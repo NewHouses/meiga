@@ -115,7 +115,7 @@ jobs:
       - name: Check the profiles and the configuration
         run: ./tools/check-profiles.ps1
 
-      - name: Check the shell integration of PowerShell
+      - name: Check the shell integration of PowerShell and cmd
         run: ./tools/check-shell.ps1
 
       - name: Check the keyboard shortcuts
