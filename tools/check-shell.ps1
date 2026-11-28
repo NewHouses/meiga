@@ -29,7 +29,7 @@ keys, so that the keyboard layout does not matter, and then Enter. The tabs
 load the profiles of the user, as meiga runs them. PSReadLine keeps out of
 its history file the lines that look like they have a secret, and the
 command has one in the name of its file: the check also checks that the
-history file of the user does not change. At the end of each start,
+history file of the user gets no line. At the end of each start,
 meiga.exe has to end with exit code 0 when its window closes.
 
 It needs PowerShell 7 (pwsh), and Windows PowerShell, which every Windows
@@ -99,7 +99,9 @@ $null = New-Item -ItemType Directory -Force -Path $work
 $history = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'Microsoft\Windows\PowerShell\PSReadLine\ConsoleHost_history.txt'
 function Get-HistoryState {
     $file = Get-Item -LiteralPath $history -Force -ErrorAction Ignore
-    if ($file) { "$($file.Length) bytes, written $($file.LastWriteTimeUtc.ToString('o'))" } else { 'none' }
+    # PSReadLine can create it empty, where there was none: without lines,
+    # as without the file.
+    if ($file -and $file.Length) { "$($file.Length) bytes, written $($file.LastWriteTimeUtc.ToString('o'))" } else { 'empty' }
 }
 $historyBefore = Get-HistoryState
 

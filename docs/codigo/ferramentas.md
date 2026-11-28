@@ -11603,7 +11603,7 @@ keys, so that the keyboard layout does not matter, and then Enter. The tabs
 load the profiles of the user, as meiga runs them. PSReadLine keeps out of
 its history file the lines that look like they have a secret, and the
 command has one in the name of its file: the check also checks that the
-history file of the user does not change. At the end of each start,
+history file of the user gets no line. At the end of each start,
 meiga.exe has to end with exit code 0 when its window closes.
 
 It needs PowerShell 7 (pwsh), and Windows PowerShell, which every Windows
@@ -11689,7 +11689,9 @@ $null = New-Item -ItemType Directory -Force -Path $work
 $history = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'Microsoft\Windows\PowerShell\PSReadLine\ConsoleHost_history.txt'
 function Get-HistoryState {
     $file = Get-Item -LiteralPath $history -Force -ErrorAction Ignore
-    if ($file) { "$($file.Length) bytes, written $($file.LastWriteTimeUtc.ToString('o'))" } else { 'none' }
+    # PSReadLine can create it empty, where there was none: without lines,
+    # as without the file.
+    if ($file -and $file.Length) { "$($file.Length) bytes, written $($file.LastWriteTimeUtc.ToString('o'))" } else { 'empty' }
 }
 $historyBefore = Get-HistoryState
 ```
@@ -11697,7 +11699,7 @@ $historyBefore = Get-HistoryState
 **O historial de PSReadLine.** PSReadLine, o editor de liñas de PowerShell, garda cada orde que se escribe nun arquivo, que comparten todas as sesións do usuario, e despois pode propolas mentres se escribe ([Tecnoloxías › A integración de PowerShell noutros programas](../tecnoloxias.md#69-a-integración-de-powershell-noutros-programas)). As tabs da comprobación cargan PSReadLine coma calquera PowerShell, e as súas ordes acabarían no historial de quen a executa. Por iso a orde que teclea leva *secret* no nome do seu arquivo (ver `Test-Start`), e a comprobación mira que o arquivo non cambia:
 
 - **Onde está:** `ConsoleHost_history.txt`, en `Microsoft\Windows\PowerShell\PSReadLine`, no cartafol dos datos móbiles (*roaming*) do usuario, o mesmo nas dúas PowerShell, coma di o comentario. `GetFolderPath('ApplicationData')` pídelle o cartafol a Windows, coma PSReadLine, e non le a variábel `APPDATA`: as tabs reciben o `APPDATA` da comprobación, pero PSReadLine escribiría no historial de verdade.
-- **`Get-HistoryState`** dá o tamaño do arquivo en bytes e a hora da súa última escritura, en UTC e co formato `o`, que leva as fraccións de segundo; ou `none`, se o arquivo non existe. `-Force` atópao tamén se está oculto, e `-ErrorAction Ignore` non dá nada, sen erro, se non existe. Unha liña máis no arquivo cambiaría as dúas cousas.
+- **`Get-HistoryState`** dá o tamaño do arquivo en bytes e a hora da súa última escritura, en UTC e co formato `o`, que leva as fraccións de segundo; ou `empty`, se o arquivo non existe ou está baleiro, coma di o comentario: PSReadLine pode crealo baleiro ao arrancar, coma na CI, nun equipo que non tiña historial, e un arquivo sen liñas é coma ningún. `-Force` atópao tamén se está oculto, e `-ErrorAction Ignore` non dá nada, sen erro, se non existe. Unha liña máis no arquivo cambiaría o tamaño e a hora.
 - **`$historyBefore`**, o estado antes de abrir meiga, que se compara co do final.
 
 ```powershell
@@ -11978,7 +11980,7 @@ finally {
 }
 ```
 
-**O historial e o final.** Despois dos catro arranques, o arquivo do historial de PSReadLine ten que ter o mesmo tamaño e a mesma hora ca ao principio: nin as catro tabs nin outra PowerShell escribiron nel mentres tanto. Se cambiou, a mensaxe di os dous estados. `$passed` di que todo foi ben. O `finally`: se todo foi ben, borra o cartafol da comprobación enteiro, cos `APPDATA`, os `LOCALAPPDATA` e as respostas; se algo fallou, déixao, e di onde está.
+**O historial e o final.** Despois dos catro arranques, o arquivo do historial de PSReadLine ten que ter o mesmo tamaño e a mesma hora ca ao principio, ou seguir sen liñas: nin as catro tabs nin outra PowerShell escribiron nel mentres tanto. Se cambiou, a mensaxe di os dous estados. `$passed` di que todo foi ben. O `finally`: se todo foi ben, borra o cartafol da comprobación enteiro, cos `APPDATA`, os `LOCALAPPDATA` e as respostas; se algo fallou, déixao, e di onde está.
 
 A CI executa este script en cada PR, despois de `check-profiles.ps1`, no paso *Check the shell integration of PowerShell* (ver [Código › .github](github.md#empaquetar-e-comprobar-o-executábel)). O *runner* ten PowerShell 7 e Windows PowerShell.
 
