@@ -1,5 +1,52 @@
 //! The shells and their command lines, and the shell integration of
-//! PowerShell (ADR 0033).
+//! PowerShell (ADR 0033) and of cmd (ADR 0034).
+
+/// The variable of the prompt of cmd.
+pub const PROMPT: &str = "PROMPT";
+
+/// What the `PROMPT` of the shell integration of cmd writes before the
+/// prompt of the user, in the codes of `PROMPT`, where `$E` is the escape:
+/// the mark A, the start of the prompt, and the folder, `$P`, in quotes, as
+/// OSC 9;9. Each sequence ends with ST.
+const CMD_BEFORE: &str = r#"$E]133;A$E\$E]9;9;"$P"$E\"#;
+
+/// And after it: the mark B, the start of the command.
+const CMD_AFTER: &str = r"$E]133;B$E\";
+
+/// The prompt that cmd shows without a `PROMPT`, or with an empty one: it
+/// sets this one.
+const CMD_DEFAULT: &str = "$P$G";
+
+/// The OSC sequences that tell a terminal the folder, or where the prompt
+/// is: OSC 7, 9;9 and 133, each one as cmd writes it, with its escape.
+const SHELL_SEQUENCES: [&str; 3] = ["\x1b]7;", "\x1b]9;9;", "\x1b]133;"];
+
+/// What the shell integration of meiga gives the shells of the tabs, unless
+/// the configuration turns it off.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Integration<'a> {
+    /// The path of the script of PowerShell, if meiga could write it (ADR
+    /// 0033).
+    pub script: Option<&'a str>,
+    /// The `PROMPT` of cmd, from [`cmd_prompt`] (ADR 0034).
+    pub prompt: Option<&'a str>,
+}
+
+impl Integration<'_> {
+    /// The arguments after `command` that make it load the script, as
+    /// [`powershell_integration`] gives them, if it is a PowerShell without
+    /// other arguments.
+    pub fn arguments(&self, command: &str) -> Option<String> {
+        self.script
+            .and_then(|script| powershell_integration(command, script))
+    }
+
+    /// The `PROMPT` that `command` gets in its environment, if it runs cmd,
+    /// with any arguments: cmd only uses it to show its prompt.
+    pub fn prompt(&self, command: &str) -> Option<String> {
+        self.prompt.filter(|_| is_cmd(command)).map(str::to_owned)
+    }
+}
 
 /// The command line of `program` with `args`, quoted so that the program
 /// reads the same arguments, or `None` if `program` has a quote, which no
@@ -96,6 +143,50 @@ pub fn powershell_integration(command: &str, script: &str) -> Option<String> {
     }
     load.push_str("' } catch {}");
     Some(format!("-NoExit -Command {}", quote(&load)))
+}
+
+/// The `PROMPT` that makes cmd tell meiga its folder, and where its prompt
+/// starts and ends (ADR 0034): `current`, the `PROMPT` of the user, or the
+/// one that cmd sets without one, `$P$G`, between the marks A and OSC 9;9
+/// before it, and B after it. cmd tells neither the exit code of a command
+/// nor when the command starts, so there is no D nor C. `None` if `current`
+/// already writes OSC 7, 9;9 or 133, as the `PROMPT` of meiga, in a meiga
+/// started from a tab of cmd, or the recipe of Windows Terminal: it already
+/// tells the terminal, and meiga leaves it as it is.
+pub fn cmd_prompt(current: Option<&str>) -> Option<String> {
+    let current = current
+        .filter(|prompt| !prompt.is_empty())
+        .unwrap_or(CMD_DEFAULT);
+    if tells_the_terminal(current) {
+        return None;
+    }
+    Some(format!("{CMD_BEFORE}{current}{CMD_AFTER}"))
+}
+
+/// Whether `prompt`, a `PROMPT` of cmd, writes OSC 7, 9;9 or 133: an escape,
+/// as `$E` or as it is, then `]` and the code. The codes of `PROMPT` do not
+/// distinguish upper and lower case, and `$$` is a `$`.
+fn tells_the_terminal(prompt: &str) -> bool {
+    let mut written = String::with_capacity(prompt.len());
+    let mut chars = prompt.chars();
+    while let Some(c) = chars.next() {
+        if c == '$' {
+            // Any other code writes something that does not start with `]`.
+            let escape = matches!(chars.next(), Some('E' | 'e'));
+            written.push(if escape { '\x1b' } else { '$' });
+        } else {
+            written.push(c);
+        }
+    }
+    SHELL_SEQUENCES
+        .iter()
+        .any(|sequence| written.contains(sequence))
+}
+
+/// Whether `command` runs cmd: the name of its program, without its folder
+/// and `.exe`, is `cmd`, in any case.
+fn is_cmd(command: &str) -> bool {
+    program_name(command).eq_ignore_ascii_case("cmd")
 }
 
 /// `arg`, quoted as the C runtime reads it, as [`command_line`] quotes
@@ -278,5 +369,105 @@ mod tests {
         assert_eq!(quote("a b"), "\"a b\"");
         assert_eq!(quote(""), "\"\"");
         assert_eq!(quote(r#"say "ola""#), r#""say \"ola\"""#);
+    }
+
+    /// `prompt` between the marks of the shell integration of cmd.
+    fn marked(prompt: &str) -> String {
+        format!(r#"$E]133;A$E\$E]9;9;"$P"$E\{prompt}$E]133;B$E\"#)
+    }
+
+    #[test]
+    fn the_prompt_of_cmd_goes_between_the_marks() {
+        // Without a PROMPT, or with an empty one, the one that cmd sets.
+        assert_eq!(cmd_prompt(None), Some(marked("$P$G")));
+        assert_eq!(cmd_prompt(Some("")), Some(marked("$P$G")));
+        // The one of the user, as it is: with colours, in two lines, with a
+        // $, a variable or an escape of its own.
+        for prompt in [
+            "$P$G",
+            "$e[32m$p$e[0m$_$g ",
+            "$$ ",
+            "[%USERNAME%] $P$G",
+            "\x1b[1m$P>",
+        ] {
+            assert_eq!(cmd_prompt(Some(prompt)), Some(marked(prompt)), "{prompt:?}");
+        }
+    }
+
+    #[test]
+    fn a_prompt_that_already_tells_the_terminal_stays_as_it_is() {
+        // The one of meiga, in a meiga started from a tab of cmd.
+        let meiga = cmd_prompt(None).unwrap();
+        assert_eq!(cmd_prompt(Some(&meiga)), None);
+        for prompt in [
+            // The recipes of Windows Terminal and of WezTerm, in any case.
+            r"$e]9;9;$P$e\$P$G",
+            r"$e]133;D$e\$e]133;A$e\$e]9;9;$P$e\$P$G$e]133;B$e\",
+            r"$E]7;file://localhost/$P$E\$P$G",
+            // With the escape as it is, and BEL.
+            "\x1b]133;A\x07$P$G",
+        ] {
+            assert_eq!(cmd_prompt(Some(prompt)), None, "{prompt:?}");
+        }
+        // Other sequences, and what only looks like one of them, get the
+        // marks.
+        for prompt in [
+            r"$E]0;title$E\$P$G",
+            r"$E]9;4;1$E\$P$G",
+            r"$E]1337;x$E\$P$G",
+            r"$$E]133;A$P$G",
+            r"]133;A$P$G",
+            r"$P]9;9;$G",
+            "$E",
+            "$",
+        ] {
+            assert_eq!(cmd_prompt(Some(prompt)), Some(marked(prompt)), "{prompt:?}");
+        }
+    }
+
+    #[test]
+    fn only_cmd_gets_the_prompt_and_only_powershell_the_arguments() {
+        let integration = Integration {
+            script: Some(r"C:\a\meiga.ps1"),
+            prompt: Some("P"),
+        };
+        // With any arguments: cmd only uses it for its prompt.
+        for command in [
+            "cmd",
+            "cmd.exe",
+            "  CMD.EXE",
+            r"C:\WINDOWS\system32\cmd.exe",
+            r#""C:\Windows\System32\cmd.exe" /k vcvars64.bat"#,
+            "cmd /c dir",
+            "cmd\t/q",
+        ] {
+            assert_eq!(
+                integration.prompt(command).as_deref(),
+                Some("P"),
+                "{command}"
+            );
+            assert_eq!(integration.arguments(command), None, "{command}");
+        }
+        for command in [
+            "pwsh",
+            "powershell.exe",
+            "wsl.exe -d Ubuntu",
+            r#""C:\Program Files\Git\bin\bash.exe" -i -l"#,
+            "cmd.com",
+            "cmd.cmd",
+            "cmdx",
+            r"C:\cmd\x.exe",
+            "",
+        ] {
+            assert_eq!(integration.prompt(command), None, "{command}");
+        }
+        assert_eq!(
+            integration.arguments("pwsh"),
+            powershell_integration("pwsh", r"C:\a\meiga.ps1")
+        );
+        // Without the shell integration, nothing.
+        let off = Integration::default();
+        assert_eq!(off.prompt("cmd.exe"), None);
+        assert_eq!(off.arguments("pwsh"), None);
     }
 }

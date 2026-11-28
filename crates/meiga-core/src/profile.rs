@@ -10,7 +10,7 @@
 
 use crate::config::{Config, Problem};
 use crate::environment::Environment;
-use crate::shell;
+use crate::shell::{self, Integration};
 
 /// The names of the profiles that meiga finds, in the order of the menu.
 /// The distributions of WSL, between Command Prompt and Git Bash, have their
@@ -54,9 +54,9 @@ pub struct Profile {
 impl Profile {
     /// How a session starts it, with `home` as the home folder of the user,
     /// if Windows gives one, and `system` as the folder of the system, where
-    /// `wsl.exe` is. With `integration`, the path of the shell integration
-    /// for PowerShell, a PowerShell loads it (ADR 0033).
-    pub fn launch(&self, home: Option<&str>, system: &str, integration: Option<&str>) -> Launch {
+    /// `wsl.exe` is. With `integration`, the shell integration, a PowerShell
+    /// loads its script (ADR 0033), and cmd gets its `PROMPT` (ADR 0034).
+    pub fn launch(&self, home: Option<&str>, system: &str, integration: Integration<'_>) -> Launch {
         let command = wsl_command(&self.command, &self.folder, system);
         let folder = match (&self.folder, &command) {
             // WSL has the folder in its command line, and starts in the home
@@ -67,8 +67,8 @@ impl Profile {
         let command = command.unwrap_or_else(|| self.command.clone());
         Launch {
             name: self.name.clone(),
-            integration: integration
-                .and_then(|script| shell::powershell_integration(&command, script)),
+            integration: integration.arguments(&command),
+            prompt: integration.prompt(&command),
             command,
             folder,
         }
@@ -84,8 +84,11 @@ pub struct Launch {
     /// start.
     pub command: String,
     /// The arguments that make it load the shell integration of meiga, after
-    /// `command` (ADR 0033).
+    /// `command`, if it is PowerShell (ADR 0033).
     pub integration: Option<String>,
+    /// The `PROMPT` of the shell integration of meiga, which it gets in its
+    /// environment, if it is cmd (ADR 0034).
+    pub prompt: Option<String>,
     /// The folder where it starts, or `None` for the one of meiga.
     pub folder: Option<String>,
 }
@@ -94,12 +97,12 @@ impl Launch {
     /// The program of the command line of meiga, `command`, which starts in
     /// the folder of meiga, and whose tab shows its name. With
     /// `integration`, as in [`Profile::launch`].
-    pub fn command_line(command: &str, integration: Option<&str>) -> Self {
+    pub fn command_line(command: &str, integration: Integration<'_>) -> Self {
         Self {
             name: shell::program_name(command).to_owned(),
             command: command.to_owned(),
-            integration: integration
-                .and_then(|script| shell::powershell_integration(command, script)),
+            integration: integration.arguments(command),
+            prompt: integration.prompt(command),
             folder: None,
         }
     }
@@ -301,6 +304,18 @@ mod tests {
     const SYSTEM: &str = r"C:\WINDOWS\system32";
     const HOME: Option<&str> = Some(r"C:\Users\ana");
 
+    /// The shell integration, with the script of PowerShell and a `PROMPT`.
+    const ON: Integration<'static> = Integration {
+        script: Some(r"C:\Users\ana\AppData\Local\meiga\meiga.ps1"),
+        prompt: Some("$P$G!"),
+    };
+
+    /// Without the shell integration.
+    const OFF: Integration<'static> = Integration {
+        script: None,
+        prompt: None,
+    };
+
     fn profile(name: &str, command: &str) -> Profile {
         Profile {
             name: name.to_owned(),
@@ -480,13 +495,14 @@ mod tests {
 
     #[test]
     fn profiles_start_in_the_home_folder_or_in_theirs() {
-        let launch = profile(COMMAND_PROMPT, "cmd.exe").launch(HOME, SYSTEM, None);
+        let launch = profile(COMMAND_PROMPT, "cmd.exe").launch(HOME, SYSTEM, OFF);
         assert_eq!(
             launch,
             Launch {
                 name: COMMAND_PROMPT.to_owned(),
                 command: "cmd.exe".to_owned(),
                 integration: None,
+                prompt: None,
                 folder: HOME.map(str::to_owned),
             }
         );
@@ -495,20 +511,21 @@ mod tests {
             ..profile("src", "cmd.exe")
         };
         assert_eq!(
-            src.launch(HOME, SYSTEM, None).folder.as_deref(),
+            src.launch(HOME, SYSTEM, OFF).folder.as_deref(),
             Some(r"C:\src")
         );
         assert_eq!(
-            profile("x", "cmd.exe").launch(None, SYSTEM, None).folder,
+            profile("x", "cmd.exe").launch(None, SYSTEM, OFF).folder,
             None
         );
         // The program of the command line of meiga starts in its folder.
         assert_eq!(
-            Launch::command_line(r#""C:\tools\my app.exe" -x"#, None),
+            Launch::command_line(r#""C:\tools\my app.exe" -x"#, OFF),
             Launch {
                 name: "my app".to_owned(),
                 command: r#""C:\tools\my app.exe" -x"#.to_owned(),
                 integration: None,
+                prompt: None,
                 folder: None,
             }
         );
@@ -521,7 +538,7 @@ mod tests {
                 folder,
                 ..profile("wsl", command)
             }
-            .launch(HOME, SYSTEM, None)
+            .launch(HOME, SYSTEM, OFF)
         };
         let launch = wsl(r"C:\WINDOWS\system32\wsl.exe -d Ubuntu", Folder::Home);
         assert_eq!(
@@ -566,31 +583,56 @@ mod tests {
 
     #[test]
     fn a_powershell_loads_the_shell_integration_and_its_tab_shows_its_command() {
-        const SCRIPT: Option<&str> = Some(r"C:\Users\ana\AppData\Local\meiga\meiga.ps1");
         const LOAD: &str =
             r#"-NoExit -Command "try { . 'C:\Users\ana\AppData\Local\meiga\meiga.ps1' } catch {}""#;
         for profile in detected().iter().take(2) {
-            let launch = profile.launch(HOME, SYSTEM, SCRIPT);
+            let launch = profile.launch(HOME, SYSTEM, ON);
             assert_eq!(launch.command, profile.command);
             assert_eq!(launch.integration.as_deref(), Some(LOAD));
+            assert_eq!(launch.prompt, None);
             assert_eq!(launch.line(), format!("{} {LOAD}", profile.command));
             // Without the path of the script, nothing.
-            let launch = profile.launch(HOME, SYSTEM, None);
+            let without = Integration { script: None, ..ON };
+            let launch = profile.launch(HOME, SYSTEM, without);
             assert_eq!(launch.integration, None);
             assert_eq!(launch.line(), profile.command);
         }
         for profile in detected().iter().skip(2) {
-            let launch = profile.launch(HOME, SYSTEM, SCRIPT);
+            let launch = profile.launch(HOME, SYSTEM, ON);
             assert_eq!(launch.integration, None, "{}", profile.name);
             assert_eq!(launch.line(), launch.command);
         }
         // The program of the command line of meiga too.
-        let launch = Launch::command_line("pwsh -NoLogo", SCRIPT);
+        let launch = Launch::command_line("pwsh -NoLogo", ON);
         assert_eq!(launch.line(), format!("pwsh -NoLogo {LOAD}"));
-        assert_eq!(Launch::command_line("pwsh -NoLogo", None).integration, None);
+        assert_eq!(Launch::command_line("pwsh -NoLogo", OFF).integration, None);
         assert_eq!(
-            Launch::command_line("pwsh -File x.ps1", SCRIPT).integration,
+            Launch::command_line("pwsh -File x.ps1", ON).integration,
             None
         );
+    }
+
+    #[test]
+    fn cmd_gets_the_prompt_of_the_shell_integration_with_its_command_line_as_it_is() {
+        let launches: Vec<Launch> = detected()
+            .iter()
+            .map(|profile| profile.launch(HOME, SYSTEM, ON))
+            .collect();
+        let prompts: Vec<Option<&str>> = launches
+            .iter()
+            .map(|launch| launch.prompt.as_deref())
+            .collect();
+        assert_eq!(prompts, [None, None, Some("$P$G!"), None, None]);
+        assert_eq!(launches[2].line(), r"C:\WINDOWS\system32\cmd.exe");
+        // Without the shell integration, or without its PROMPT, nothing.
+        let cmd = &detected()[2];
+        assert_eq!(cmd.launch(HOME, SYSTEM, OFF).prompt, None);
+        let without = Integration { prompt: None, ..ON };
+        assert_eq!(cmd.launch(HOME, SYSTEM, without).prompt, None);
+        // The program of the command line of meiga too, with any arguments.
+        let launch = Launch::command_line("cmd /k vcvars64.bat", ON);
+        assert_eq!(launch.prompt.as_deref(), Some("$P$G!"));
+        assert_eq!(launch.line(), "cmd /k vcvars64.bat");
+        assert_eq!(Launch::command_line("cmd", OFF).prompt, None);
     }
 }

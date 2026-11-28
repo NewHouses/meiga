@@ -11,9 +11,11 @@ use std::mem;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
 
+use meiga_core::environment::Environment;
 use meiga_core::geometry::GridSize;
 use meiga_core::model::TabId;
 use meiga_core::profile::Launch;
+use meiga_core::shell;
 use meiga_core::term::{Changes, Terminal};
 use meiga_win::Error;
 use meiga_win::conpty::{self, Command, Input, Output, Pty};
@@ -270,8 +272,8 @@ impl Wake for Waker {
 }
 
 /// Runs what `launch` says in a session of `size`, with the variables of
-/// `environment`, an environment block, and gives its output to the
-/// terminal of `shared`. Its reader thread wakes `waker` up with the
+/// `environment`, an environment block, and the `PROMPT` of `launch`, if it
+/// has one (ADR 0034), and gives its output to the terminal of `shared`. Its reader thread wakes `waker` up with the
 /// identifier of the tab of the session, `tab`.
 ///
 /// It returns at once: the writer thread of the session creates the
@@ -298,10 +300,15 @@ pub fn start<W: Wake>(
         launch: launch.clone(),
     };
     let line = launch.line();
+    let with_prompt = launch.prompt.as_deref().map(|prompt| {
+        let mut variables = Environment::from_block(environment);
+        variables.set(shell::PROMPT, prompt);
+        variables.block()
+    });
     let command = Command {
         line: &line,
         folder: launch.folder.as_deref(),
-        environment: Some(environment),
+        environment: Some(with_prompt.as_deref().unwrap_or(environment)),
     };
     conpty::spawn(&command, size, reader).map_err(|error| failure(launch, &error))
 }
@@ -420,6 +427,7 @@ fn ending(line: &str, new_line: bool) -> String {
 mod tests {
     use std::time::Duration;
 
+    use meiga_core::shell::Integration;
     use meiga_core::term::{CursorShape, Screen, Scroll};
 
     use super::*;
@@ -619,7 +627,7 @@ mod tests {
 
     #[test]
     fn a_program_that_cannot_start_tells_why_and_its_folder_if_it_is_not_there() {
-        let mut launch = Launch::command_line("non-existent", None);
+        let mut launch = Launch::command_line("non-existent", Integration::default());
         let error = "CreateProcessW failed";
         assert_eq!(
             start_error(&launch, &error, Some(2)),
@@ -847,7 +855,7 @@ mod tests {
     #[test]
     fn the_reader_gives_the_output_to_the_terminal_and_tells_the_end() {
         let woken = Woken::default();
-        let launch = Launch::command_line("cmd /d /c echo ola& exit 3", None);
+        let launch = Launch::command_line("cmd /d /c echo ola& exit 3", Integration::default());
         let (exit, rows, pty) = run(&launch, &woken);
         assert_eq!(exit, Exit::Code(3));
         let ola = rows.iter().position(|row| row == "ola");
@@ -862,11 +870,30 @@ mod tests {
     #[test]
     fn the_session_runs_the_arguments_of_the_shell_integration_after_the_command() {
         let woken = Woken::default();
-        let mut launch = Launch::command_line("cmd /d /c echo", None);
+        let mut launch = Launch::command_line("cmd /d /c echo", Integration::default());
         launch.integration = Some("loaded& exit 4".to_owned());
         let (exit, rows, _pty) = run(&launch, &woken);
         assert_eq!(exit, Exit::Code(4));
         assert!(rows.iter().any(|row| row == "loaded"), "{rows:?}");
+    }
+
+    #[test]
+    fn the_session_gives_cmd_the_prompt_of_the_shell_integration_in_its_environment() {
+        let woken = Woken::default();
+        let integration = Integration {
+            script: None,
+            prompt: Some("$P$G meiga"),
+        };
+        let line = "cmd /d /c echo [%PROMPT%] [%SystemRoot%]& exit 5";
+        let launch = Launch::command_line(line, integration);
+        let (exit, rows, _pty) = run(&launch, &woken);
+        assert_eq!(exit, Exit::Code(5));
+        // With the other variables.
+        let root = meiga_win::profiles::environment()
+            .get("SystemRoot")
+            .unwrap();
+        let shown = format!("[$P$G meiga] [{root}]");
+        assert!(rows.contains(&shown), "{rows:?}");
     }
 
     /// An output that drops what the session sends.
@@ -892,7 +919,7 @@ mod tests {
             waker: woken.clone(),
             tab: TabId::from_raw(7),
             answers: Vec::new(),
-            launch: Launch::command_line("cmd /d /c set /p M=", None),
+            launch: Launch::command_line("cmd /d /c set /p M=", Integration::default()),
         };
         // A question, the attributes of the terminal, which the reader
         // answers at once, and then more text, which does not wake the
@@ -917,7 +944,7 @@ mod tests {
     #[test]
     fn a_program_that_cannot_start_is_told_by_the_reader_with_its_folder() {
         let woken = Woken::default();
-        let mut launch = Launch::command_line("cmd /d /c exit", None);
+        let mut launch = Launch::command_line("cmd /d /c exit", Integration::default());
         launch.folder = Some(r"C:\meiga\no such folder".to_owned());
         let (exit, rows, pty) = run(&launch, &woken);
         assert_eq!(exit, Exit::NotStarted);
