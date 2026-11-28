@@ -371,6 +371,24 @@ fn the_prompt_of_the_user_shows_as_it_was_between_the_marks() {
 }
 
 #[test]
+fn a_script_that_adds_to_the_prompt_keeps_the_marks() {
+    // As activate.bat of a virtual environment of Python does, with the
+    // quotes of `set "NAME=value"`, which end at the last one of the line.
+    let folders = Folders::new("venv");
+    let mut session = Session::start(&folders.start, &environment(None));
+    session.prompts(1);
+    session.run(r#"set "PROMPT=(venv) %PROMPT%""#, 2);
+    session.run("cd sub", 3);
+    session.write("exit\r");
+    assert_eq!(session.end(), Some(0));
+    let (start, sub) = (&*folders.start, &*folders.sub);
+    assert_eq!(session.marks(), prompts(&[start, start, sub]));
+    // Its text goes before the mark A, and shows as it is.
+    let shown = visible(&session.output);
+    assert!(shown.contains(&format!("(venv) {sub}>")), "{shown}");
+}
+
+#[test]
 fn a_cmd_inside_the_tab_tells_its_folder_with_the_same_prompt() {
     let folders = Folders::new("nested");
     let mut session = Session::start(&folders.start, &environment(None));
