@@ -54,8 +54,9 @@ pub struct Profile {
 impl Profile {
     /// How a session starts it, with `home` as the home folder of the user,
     /// if Windows gives one, and `system` as the folder of the system, where
-    /// `wsl.exe` is.
-    pub fn launch(&self, home: Option<&str>, system: &str) -> Launch {
+    /// `wsl.exe` is. With `integration`, the path of the shell integration
+    /// for PowerShell, a PowerShell loads it (ADR 0033).
+    pub fn launch(&self, home: Option<&str>, system: &str, integration: Option<&str>) -> Launch {
         let command = wsl_command(&self.command, &self.folder, system);
         let folder = match (&self.folder, &command) {
             // WSL has the folder in its command line, and starts in the home
@@ -63,9 +64,12 @@ impl Profile {
             (_, Some(_)) | (Folder::Home, None) => home.map(str::to_owned),
             (Folder::Path(path), None) => Some(path.clone()),
         };
+        let command = command.unwrap_or_else(|| self.command.clone());
         Launch {
             name: self.name.clone(),
-            command: command.unwrap_or_else(|| self.command.clone()),
+            integration: integration
+                .and_then(|script| shell::powershell_integration(&command, script)),
+            command,
             folder,
         }
     }
@@ -76,20 +80,36 @@ impl Profile {
 pub struct Launch {
     /// What its tab shows until the program gives a title.
     pub name: String,
-    /// The program and its arguments.
+    /// The program and its arguments, which its tab shows if it cannot
+    /// start.
     pub command: String,
+    /// The arguments that make it load the shell integration of meiga, after
+    /// `command` (ADR 0033).
+    pub integration: Option<String>,
     /// The folder where it starts, or `None` for the one of meiga.
     pub folder: Option<String>,
 }
 
 impl Launch {
     /// The program of the command line of meiga, `command`, which starts in
-    /// the folder of meiga, and whose tab shows its name.
-    pub fn command_line(command: &str) -> Self {
+    /// the folder of meiga, and whose tab shows its name. With
+    /// `integration`, as in [`Profile::launch`].
+    pub fn command_line(command: &str, integration: Option<&str>) -> Self {
         Self {
             name: shell::program_name(command).to_owned(),
             command: command.to_owned(),
+            integration: integration
+                .and_then(|script| shell::powershell_integration(command, script)),
             folder: None,
+        }
+    }
+
+    /// The command line that the session runs: the command, and the
+    /// arguments of the shell integration, if it has them.
+    pub fn line(&self) -> String {
+        match &self.integration {
+            Some(arguments) => format!("{} {arguments}", self.command),
+            None => self.command.clone(),
         }
     }
 }
@@ -460,12 +480,13 @@ mod tests {
 
     #[test]
     fn profiles_start_in_the_home_folder_or_in_theirs() {
-        let launch = profile(COMMAND_PROMPT, "cmd.exe").launch(HOME, SYSTEM);
+        let launch = profile(COMMAND_PROMPT, "cmd.exe").launch(HOME, SYSTEM, None);
         assert_eq!(
             launch,
             Launch {
                 name: COMMAND_PROMPT.to_owned(),
                 command: "cmd.exe".to_owned(),
+                integration: None,
                 folder: HOME.map(str::to_owned),
             }
         );
@@ -473,14 +494,21 @@ mod tests {
             folder: Folder::Path(r"C:\src".to_owned()),
             ..profile("src", "cmd.exe")
         };
-        assert_eq!(src.launch(HOME, SYSTEM).folder.as_deref(), Some(r"C:\src"));
-        assert_eq!(profile("x", "cmd.exe").launch(None, SYSTEM).folder, None);
+        assert_eq!(
+            src.launch(HOME, SYSTEM, None).folder.as_deref(),
+            Some(r"C:\src")
+        );
+        assert_eq!(
+            profile("x", "cmd.exe").launch(None, SYSTEM, None).folder,
+            None
+        );
         // The program of the command line of meiga starts in its folder.
         assert_eq!(
-            Launch::command_line(r#""C:\tools\my app.exe" -x"#),
+            Launch::command_line(r#""C:\tools\my app.exe" -x"#, None),
             Launch {
                 name: "my app".to_owned(),
                 command: r#""C:\tools\my app.exe" -x"#.to_owned(),
+                integration: None,
                 folder: None,
             }
         );
@@ -493,7 +521,7 @@ mod tests {
                 folder,
                 ..profile("wsl", command)
             }
-            .launch(HOME, SYSTEM)
+            .launch(HOME, SYSTEM, None)
         };
         let launch = wsl(r"C:\WINDOWS\system32\wsl.exe -d Ubuntu", Folder::Home);
         assert_eq!(
@@ -533,6 +561,36 @@ mod tests {
         assert_eq!(
             wsl("wsl ls ~/src", Folder::Home).command,
             r#""wsl" --cd "~" ls ~/src"#
+        );
+    }
+
+    #[test]
+    fn a_powershell_loads_the_shell_integration_and_its_tab_shows_its_command() {
+        const SCRIPT: Option<&str> = Some(r"C:\Users\ana\AppData\Local\meiga\meiga.ps1");
+        const LOAD: &str =
+            r#"-NoExit -Command "try { . 'C:\Users\ana\AppData\Local\meiga\meiga.ps1' } catch {}""#;
+        for profile in detected().iter().take(2) {
+            let launch = profile.launch(HOME, SYSTEM, SCRIPT);
+            assert_eq!(launch.command, profile.command);
+            assert_eq!(launch.integration.as_deref(), Some(LOAD));
+            assert_eq!(launch.line(), format!("{} {LOAD}", profile.command));
+            // Without the path of the script, nothing.
+            let launch = profile.launch(HOME, SYSTEM, None);
+            assert_eq!(launch.integration, None);
+            assert_eq!(launch.line(), profile.command);
+        }
+        for profile in detected().iter().skip(2) {
+            let launch = profile.launch(HOME, SYSTEM, SCRIPT);
+            assert_eq!(launch.integration, None, "{}", profile.name);
+            assert_eq!(launch.line(), launch.command);
+        }
+        // The program of the command line of meiga too.
+        let launch = Launch::command_line("pwsh -NoLogo", SCRIPT);
+        assert_eq!(launch.line(), format!("pwsh -NoLogo {LOAD}"));
+        assert_eq!(Launch::command_line("pwsh -NoLogo", None).integration, None);
+        assert_eq!(
+            Launch::command_line("pwsh -File x.ps1", SCRIPT).integration,
+            None
         );
     }
 }

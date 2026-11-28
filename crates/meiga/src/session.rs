@@ -297,8 +297,9 @@ pub fn start<W: Wake>(
         answers: Vec::new(),
         launch: launch.clone(),
     };
+    let line = launch.line();
     let command = Command {
-        line: &launch.command,
+        line: &line,
         folder: launch.folder.as_deref(),
         environment: Some(environment),
     };
@@ -618,7 +619,7 @@ mod tests {
 
     #[test]
     fn a_program_that_cannot_start_tells_why_and_its_folder_if_it_is_not_there() {
-        let mut launch = Launch::command_line("non-existent");
+        let mut launch = Launch::command_line("non-existent", None);
         let error = "CreateProcessW failed";
         assert_eq!(
             start_error(&launch, &error, Some(2)),
@@ -846,7 +847,7 @@ mod tests {
     #[test]
     fn the_reader_gives_the_output_to_the_terminal_and_tells_the_end() {
         let woken = Woken::default();
-        let launch = Launch::command_line("cmd /d /c echo ola& exit 3");
+        let launch = Launch::command_line("cmd /d /c echo ola& exit 3", None);
         let (exit, rows, pty) = run(&launch, &woken);
         assert_eq!(exit, Exit::Code(3));
         let ola = rows.iter().position(|row| row == "ola");
@@ -856,6 +857,16 @@ mod tests {
         assert!(ola.is_some() && ola < end, "{rows:?}");
         assert!(pty.process_id().is_some());
         assert!(woken.only_for_7());
+    }
+
+    #[test]
+    fn the_session_runs_the_arguments_of_the_shell_integration_after_the_command() {
+        let woken = Woken::default();
+        let mut launch = Launch::command_line("cmd /d /c echo", None);
+        launch.integration = Some("loaded& exit 4".to_owned());
+        let (exit, rows, _pty) = run(&launch, &woken);
+        assert_eq!(exit, Exit::Code(4));
+        assert!(rows.iter().any(|row| row == "loaded"), "{rows:?}");
     }
 
     /// An output that drops what the session sends.
@@ -881,7 +892,7 @@ mod tests {
             waker: woken.clone(),
             tab: TabId::from_raw(7),
             answers: Vec::new(),
-            launch: Launch::command_line("cmd /d /c set /p M="),
+            launch: Launch::command_line("cmd /d /c set /p M=", None),
         };
         // A question, the attributes of the terminal, which the reader
         // answers at once, and then more text, which does not wake the
@@ -906,7 +917,7 @@ mod tests {
     #[test]
     fn a_program_that_cannot_start_is_told_by_the_reader_with_its_folder() {
         let woken = Woken::default();
-        let mut launch = Launch::command_line("cmd /d /c exit");
+        let mut launch = Launch::command_line("cmd /d /c exit", None);
         launch.folder = Some(r"C:\meiga\no such folder".to_owned());
         let (exit, rows, pty) = run(&launch, &woken);
         assert_eq!(exit, Exit::NotStarted);

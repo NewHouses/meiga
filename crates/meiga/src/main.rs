@@ -10,6 +10,7 @@ mod bench;
 mod blink;
 mod clipboard;
 mod frames;
+mod integration;
 mod menu;
 mod mouse;
 mod options;
