@@ -191,14 +191,24 @@ impl Keyboard {
             } else {
                 system.key_at(scan, bits.extended())
             };
-            send(KeyEvent {
+            let event = KeyEvent {
                 key,
                 scan,
                 character,
                 down: !bits.up(),
                 controls: control_keys(&system.key_state(), bits.extended()),
                 repeat: bits.repeat(),
-            });
+            };
+            send(event);
+            // Without a key, nothing goes up after it: it goes up at once, as
+            // a key. PSReadLine takes two of the same character in a row
+            // that do not go up as three.
+            if scan == 0 && event.down {
+                send(KeyEvent {
+                    down: false,
+                    ..event
+                });
+            }
         }
         Destination::Program
     }
@@ -619,7 +629,9 @@ mod tests {
         test.handle(&x, WM_KEYDOWN, 0x58, down(45));
         test.next_character(&x, down(45));
         test.next_character(&x, down(45));
-        // A character of an IME has no scan code, and no key.
+        // A character of an IME has no scan code, and no key that goes up
+        // after it: it goes down and up at once, also twice in a row.
+        test.handle(&Fake::default(), WM_CHAR, 0x4e2d, 1);
         test.handle(&Fake::default(), WM_CHAR, 0x4e2d, 1);
         assert_eq!(
             test.take(),
@@ -627,6 +639,9 @@ mod tests {
                 event(0x58, 45, 0xb4, true),
                 event(0x58, 45, 0x78, true),
                 event(0, 0, 0x4e2d, true),
+                event(0, 0, 0x4e2d, false),
+                event(0, 0, 0x4e2d, true),
+                event(0, 0, 0x4e2d, false),
             ]
         );
     }

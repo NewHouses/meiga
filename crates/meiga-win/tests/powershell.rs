@@ -173,7 +173,12 @@ impl Folders {
 
     /// The same command line without the script.
     fn plain_line(&self, program: &str, options: &str) -> String {
-        let setup = self.setup("");
+        self.plain_line_with(program, options, "")
+    }
+
+    /// The same command line without the script, with `setup`.
+    fn plain_line_with(&self, program: &str, options: &str, setup: &str) -> String {
+        let setup = self.setup(setup);
         format!("{program} -NoLogo -NoProfile {options} -NoExit -Command \"{setup}\"")
     }
 
@@ -555,6 +560,91 @@ fn an_exit_code_that_powershell_7_turns_into_an_error_stays_the_exit_code() {
 }
 
 #[test]
+fn errors_that_stop_a_command_and_lines_that_do_not_parse_are_errors() {
+    for (name, program) in powershells() {
+        let folders = Folders::new("stop", &name);
+        let line = folders.command_line(&program, "", "");
+        let mut session = Session::start(&line, &folders.start);
+        session.prompts(1);
+        // An error that stops the command leaves an exception in $Error,
+        // and not the record of an error.
+        session.write("Get-Item nope -ErrorAction Stop\r");
+        session.prompts(2);
+        session.write("cmd /c exit 3\r");
+        session.prompts(3);
+        // A line that does not parse, after a program that failed and after
+        // a command that went well, which leaves $? as it was.
+        session.write("ls )\r");
+        session.prompts(4);
+        session.write("$x = 1\r");
+        session.prompts(5);
+        session.write("ls )\r");
+        session.prompts(6);
+        session.write("exit 7\r");
+        assert_eq!(session.end(), Some(7), "{name}");
+        let start = &folders.start;
+        assert_eq!(
+            session.marks(),
+            [
+                prompt(start),
+                command(-1, start),
+                command(3, start),
+                command(-1, start),
+                command(0, start),
+                command(-1, start),
+                vec![C.to_owned()],
+            ]
+            .concat(),
+            "{name}"
+        );
+        // The default prompt of PowerShell after each of them.
+        let texts = prompt_texts(&session.output);
+        assert!(
+            texts.iter().all(|text| *text == format!("PS {start}>")),
+            "{name}: {texts:?}"
+        );
+    }
+}
+
+#[test]
+fn a_profile_that_stops_at_each_error_keeps_its_prompt_and_its_codes() {
+    for (name, program) in powershells() {
+        let folders = Folders::new("profile", &name);
+        // Windows PowerShell does not know the second one, and ignores it.
+        let setup =
+            "$ErrorActionPreference = 'Stop'; $PSNativeCommandUseErrorActionPreference = $true;";
+        let line = folders.command_line(&program, "", setup);
+        let mut session = Session::start(&line, &folders.start);
+        session.prompts(1);
+        session.write("Get-Item nope\r");
+        session.prompts(2);
+        session.write("cmd /c exit 3\r");
+        session.prompts(3);
+        session.write("$x = 1\r");
+        session.prompts(4);
+        session.write("exit 7\r");
+        assert_eq!(session.end(), Some(7), "{name}");
+        let start = &folders.start;
+        assert_eq!(
+            session.marks(),
+            [
+                prompt(start),
+                command(-1, start),
+                command(3, start),
+                command(0, start),
+                vec![C.to_owned()],
+            ]
+            .concat(),
+            "{name}"
+        );
+        let texts = prompt_texts(&session.output);
+        assert!(
+            texts.iter().all(|text| *text == format!("PS {start}>")),
+            "{name}: {texts:?}"
+        );
+    }
+}
+#[test]
 fn an_execution_policy_without_scripts_leaves_powershell_as_it_was() {
     for (name, program) in powershells() {
         let folders = Folders::new("policy", &name);
@@ -566,6 +656,103 @@ fn an_execution_policy_without_scripts_leaves_powershell_as_it_was() {
         for line in [
             folders.plain_line(&program, "-ExecutionPolicy Restricted"),
             folders.command_line(&program, "-ExecutionPolicy Restricted", ""),
+        ] {
+            let mut session = Session::start(&line, &folders.start);
+            session.wait(&prompt, |session| {
+                visible(&session.output).contains(&prompt)
+            });
+            session.write("cmd /c exit 3\r");
+            session.wait("the second prompt", |session| {
+                visible(&session.output).matches(&prompt).count() >= 2
+            });
+            session.write("exit 7\r");
+            assert_eq!(session.end(), Some(7), "{name}: {line}");
+            assert_eq!(session.marks(), Vec::<String>::new(), "{name}: {line}");
+            let text = visible(&session.output);
+            before.push(text[..text.find(&prompt).unwrap()].to_owned());
+        }
+        assert_eq!(before[0], before[1], "{name}");
+    }
+}
+#[test]
+fn psreadline_marks_the_errors_of_a_line_in_the_prompt_as_without_the_script() {
+    for (name, program) in powershells() {
+        // The prompt of PowerShell, without commands, and one with them.
+        for (setup, expected) in [
+            ("", "> "),
+            ("function prompt { (Get-Location).Path + '! ' };", ""),
+        ] {
+            let folders = Folders::new("prompttext", &name);
+            let mut said = Vec::new();
+            for line in [
+                folders.plain_line_with(&program, "", setup),
+                folders.command_line(&program, "", setup),
+            ] {
+                let mut session = Session::start(&line, &folders.start);
+                session.wait("the prompt", |session| {
+                    visible(&session.output).trim_end().ends_with(['>', '!'])
+                });
+                // The text that PSReadLine turns red while the line has an
+                // error, which it takes from the prompt.
+                session.write(
+                    "'Prompt' + 'Text=[' + ((Get-PSReadLineOption).PromptText -join '|') + ']'\r",
+                );
+                session.wait("PromptText", |session| {
+                    visible(&session.output).contains("PromptText=[")
+                });
+                session.write("exit 7\r");
+                assert_eq!(session.end(), Some(7), "{name}: {line}");
+                let text = visible(&session.output);
+                let start = text.find("PromptText=[").unwrap() + "PromptText=[".len();
+                said.push(text[start..start + text[start..].find(']').unwrap()].to_owned());
+            }
+            assert_eq!(said, [expected, expected], "{name}: {setup}");
+        }
+    }
+}
+
+#[test]
+fn the_debugger_marks_the_prompt_of_powershell_as_without_the_script() {
+    for (name, program) in powershells() {
+        // Only the prompt of PowerShell: not one of the user.
+        for (setup, normal, stopped) in [
+            ("", "PS {start}>", "[DBG]: PS {start}>>"),
+            ("function prompt { 'mine> ' };", "mine>", "mine>"),
+        ] {
+            let folders = Folders::new("debugger", &name);
+            let line = folders.command_line(&program, "", setup);
+            let mut session = Session::start(&line, &folders.start);
+            session.prompts(1);
+            // Windows PowerShell only stops in a script block.
+            session.write("& { Wait-Debugger; 1 }\r");
+            session.prompts(2);
+            session.write("c\r");
+            session.prompts(3);
+            session.write("exit 7\r");
+            assert_eq!(session.end(), Some(7), "{name}");
+            let start = &folders.start;
+            let normal = normal.replace("{start}", start);
+            let stopped = stopped.replace("{start}", start);
+            assert_eq!(
+                prompt_texts(&session.output),
+                [normal.clone(), stopped, normal],
+                "{name}: {setup}"
+            );
+        }
+    }
+}
+#[test]
+fn a_constrained_language_leaves_powershell_as_it_was() {
+    for (name, program) in powershells() {
+        let folders = Folders::new("constrained", &name);
+        let setup = "$ExecutionContext.SessionState.LanguageMode = 'ConstrainedLanguage';";
+        let prompt = format!("PS {}>", folders.start);
+        // What PowerShell shows before its first prompt, without the script
+        // and with it.
+        let mut before = Vec::new();
+        for line in [
+            folders.plain_line_with(&program, "", setup),
+            folders.command_line(&program, "", setup),
         ] {
             let mut session = Session::start(&line, &folders.start);
             session.wait(&prompt, |session| {

@@ -59,6 +59,15 @@ pub fn program_name(command_line: &str) -> &str {
 /// arguments than `-NoLogo` and `-NoProfile`, with which it could already
 /// run something.
 pub fn powershell_integration(command: &str, script: &str) -> Option<String> {
+    // A program whose quote does not close: Windows reads its name up to the
+    // next quote, which would be one of the arguments.
+    if command
+        .trim_start_matches([' ', '\t'])
+        .strip_prefix('"')
+        .is_some_and(|quoted| !quoted.contains('"'))
+    {
+        return None;
+    }
     let name = program_name(command);
     if !name.eq_ignore_ascii_case("pwsh") && !name.eq_ignore_ascii_case("powershell") {
         return None;
@@ -233,6 +242,10 @@ mod tests {
             "pwsh.cmd",
             r"C:\tools\pwsh-preview.exe",
             "powershell_ise.exe",
+            // Without the closing quote, Windows starts it as it is, but not
+            // with the arguments after it.
+            r#""C:\Program Files\PowerShell\7\pwsh.exe"#,
+            r#"  "pwsh"#,
         ] {
             assert_eq!(powershell_integration(command, script), None, "{command}");
         }

@@ -16,23 +16,52 @@
 #
 # The prompt of the profiles and PSReadLine still see the real $? and
 # $LASTEXITCODE. It uses no cmdlet that loads a module, which would make the
-# first prompt come later.
+# first prompt come later. It needs the full language of PowerShell, for the
+# methods that it calls: in constrained language, it does nothing.
 
 & {
     # Its own scope, without the strict mode that a profile can set, in which
     # reading a variable that was never set fails. Dot-sourced, this would
     # change the strict mode of the session.
     Set-StrictMode -Off
-    if ($Global:__meiga) {
+    if ($Global:__meiga -or $ExecutionContext.SessionState.LanguageMode -ne 'FullLanguage') {
         return
     }
+    # The prompt of PowerShell, which the debugger marks with [DBG]:, as
+    # PowerShell knows it.
+    $default = [System.Management.Automation.Runspaces.InitialSessionState].GetField(
+        'DefaultPromptFunctionText', [System.Reflection.BindingFlags]'NonPublic, Static')
     $Global:__meiga = @{
         # What the profiles left.
         Prompt = $function:prompt
         ReadLine = $function:PSConsoleHostReadLine
-        # A command runs, since its mark C, and the last error before it.
+        Default = $default -and $function:prompt -and
+            $function:prompt.ToString() -eq $default.GetValue($null)
+        # A command runs, since its mark C; whether its line parsed; and the
+        # last error before it.
         Running = $false
+        Parsed = $true
         Error = $null
+    }
+
+    # PSReadLine turns red the end of a prompt without commands, as the one
+    # of PowerShell, while the line has an error. It takes it the first time
+    # that it reads a line, and then the prompt is the one of the script:
+    # take it now, from the prompt of the profiles, as it would.
+    $readLine = 'Microsoft.PowerShell.PSConsoleReadLine' -as [type]
+    if ($readLine -and $Global:__meiga.ReadLine -and $Global:__meiga.Prompt) {
+        $options = $readLine::GetOptions()
+        $pure = $null -eq $Global:__meiga.Prompt.Ast.Find({
+                param($ast)
+                $ast -is [System.Management.Automation.Language.CommandAst] -or
+                $ast -is [System.Management.Automation.Language.InvokeMemberExpressionAst]
+            }, $true)
+        if ($null -eq $options.PromptText -and $pure) {
+            $text = $Global:__meiga.Prompt.InvokeReturnAsIs()
+            if ($text -is [string] -and $text.TrimEnd()) {
+                $options.PromptText = $text.Substring($text.TrimEnd().Length - 1)
+            }
+        }
     }
 
     # Writes an error that nobody sees: afterwards, $? is false, as it was.
@@ -54,10 +83,22 @@
         if ($state.Running) {
             $state.Running = $false
             $last = if ($Error.Count -gt 0) { $Error[0] } else { $null }
-            $code = if ($success) {
+            $new = $null -ne $last -and -not [object]::ReferenceEquals($last, $state.Error)
+            # An error that stops a command is in $Error as an exception, with
+            # the record of the error.
+            $record = if ($last -is [System.Management.Automation.ErrorRecord]) {
+                $last
+            } elseif ($last -is [System.Management.Automation.IContainsErrorRecord]) {
+                $last.ErrorRecord
+            }
+            $exception = if ($record) { $record.Exception } else { $last }
+            $code = if (-not $state.Parsed) {
+                # The line did not parse, and nothing ran: $? is as it was.
+                -1
+            } elseif ($success) {
                 0
-            } elseif ($last -and -not [object]::ReferenceEquals($last, $state.Error) -and
-                $last.Exception.GetType().Name -ne 'NativeCommandExitException') {
+            } elseif ($new -and $exception -and
+                $exception.GetType().Name -ne 'NativeCommandExitException') {
                 # An error of PowerShell, and not the exit code of a program
                 # that PowerShell turns into an error.
                 -1
@@ -79,6 +120,9 @@
             __meiga-Fail -ErrorAction Ignore
         }
         $text = $state.Prompt.Invoke()
+        if ($state.Default -and $PSDebugContext) {
+            $text = "[DBG]: $text"
+        }
         if ($exitCode) {
             $Global:LASTEXITCODE = $exit
         }
@@ -97,7 +141,12 @@
             $line = $state.ReadLine.Invoke()
             # An empty line, or Ctrl+C, runs nothing.
             if (-not [string]::IsNullOrWhiteSpace("$line")) {
+                $tokens = $null
+                $errors = $null
+                $null = [System.Management.Automation.Language.Parser]::ParseInput(
+                    "$line", [ref]$tokens, [ref]$errors)
                 $state.Running = $true
+                $state.Parsed = $errors.Count -eq 0
                 $state.Error = if ($Error.Count -gt 0) { $Error[0] } else { $null }
                 $Host.UI.Write("$([char]0x1b)]133;C$([char]0x1b)\")
             }
