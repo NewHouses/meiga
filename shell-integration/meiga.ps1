@@ -81,7 +81,10 @@
                 # An error of PowerShell, and not the exit code of a program
                 # that PowerShell turns into an error.
                 -1
-            } elseif ($exitCode) {
+            } elseif ($exitCode -and $exit -ne 0) {
+                # The exit code of the last program. One that ends with 0
+                # does not make $? false: then it was something else, as an
+                # error that the command ignores.
                 $exit
             } else {
                 -1
@@ -156,6 +159,12 @@
                 __meiga-Fail -ErrorAction Ignore
             }
             $line = $state.ReadLine.Invoke()
+            # If PSReadLine fails, the console reads the line itself when
+            # this gives nothing, as without the script: Invoke gives a list,
+            # also an empty one, unless it fails.
+            if ($null -eq $line) {
+                return
+            }
             # An empty line, or Ctrl+C, runs nothing.
             if (-not [string]::IsNullOrWhiteSpace("$line")) {
                 $tokens = $null

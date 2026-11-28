@@ -18,7 +18,7 @@
 
 use std::env;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
@@ -139,11 +139,21 @@ struct Folders {
     history: String,
 }
 
+/// `folder` with the long names of its folders, as PowerShell shows it: the
+/// temporary folder can have a short one, as in CI (`RUNNER~1`).
+fn long(folder: &Path) -> PathBuf {
+    let canonical = fs::canonicalize(folder).unwrap();
+    let text = canonical.to_str().unwrap();
+    PathBuf::from(text.strip_prefix(r"\\?\").unwrap_or(text))
+}
+
 impl Folders {
     fn new(test: &str, name: &str) -> Self {
         let version = if name == POWERSHELL { 7 } else { 5 };
         let root = env::temp_dir().join(format!("meiga-ps-{}-{test}-{version}", process::id()));
         let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        let root = long(&root);
         let script = root.join(r"O'Brien ’local’\meiga\meiga.ps1");
         fs::create_dir_all(script.parent().unwrap()).unwrap();
         fs::write(&script, SCRIPT).unwrap();
@@ -607,6 +617,36 @@ fn errors_that_stop_a_command_and_lines_that_do_not_parse_are_errors() {
 }
 
 #[test]
+fn a_command_that_fails_without_an_error_after_a_program_that_went_well_is_an_error() {
+    for (name, program) in powershells() {
+        let folders = Folders::new("ignored", &name);
+        let line = folders.command_line(&program, "", "");
+        let mut session = Session::start(&line, &folders.start);
+        session.prompts(1);
+        session.write("cmd /c exit 0\r");
+        session.prompts(2);
+        // An error that the command ignores leaves $? false, and nothing in
+        // $Error; $LASTEXITCODE is still the 0 of the program before.
+        session.write("Get-Item nope -ErrorAction Ignore\r");
+        session.prompts(3);
+        session.write("exit 7\r");
+        assert_eq!(session.end(), Some(7), "{name}");
+        let start = &folders.start;
+        assert_eq!(
+            session.marks(),
+            [
+                prompt(start),
+                command(0, start),
+                command(-1, start),
+                vec![C.to_owned()],
+            ]
+            .concat(),
+            "{name}"
+        );
+    }
+}
+
+#[test]
 fn a_profile_that_stops_at_each_error_keeps_its_prompt_and_its_codes() {
     for (name, program) in powershells() {
         let folders = Folders::new("profile", &name);
@@ -799,18 +839,53 @@ fn a_constrained_language_leaves_powershell_as_it_was() {
 fn without_psreadline_only_the_prompts_have_marks() {
     for (name, program) in powershells() {
         let folders = Folders::new("noreadline", &name);
-        let line = folders.command_line(&program, "", "Remove-Module PSReadLine;");
+        // Without the errors of the commands before the script, as the one
+        // of -PredictionSource in Windows PowerShell.
+        let setup = "Remove-Module PSReadLine; $Error.Clear();";
+        let line = folders.command_line(&program, "", setup);
         let mut session = Session::start(&line, &folders.start);
         session.prompts(1);
         session.write("cmd /c exit 3\r");
         session.prompts(2);
+        // The script leaves no error of its own in $Error.
+        session.write("'Errors: ' + $Error.Count\r");
+        session.prompts(3);
         session.write("exit 7\r");
         assert_eq!(session.end(), Some(7), "{name}");
         let start = &folders.start;
         assert_eq!(
             session.marks(),
-            [prompt(start), prompt(start)].concat(),
+            [prompt(start), prompt(start), prompt(start)].concat(),
             "{name}"
         );
+        assert!(visible(&session.output).contains("Errors: 0"), "{name}");
+    }
+}
+
+#[test]
+fn the_console_reads_the_lines_itself_if_the_reader_of_psreadline_fails() {
+    for (name, program) in powershells() {
+        // A reader that fails each time, as PSReadLine can: with a method
+        // that throws, as PSReadLine, and with an error of its own.
+        for setup in [
+            "function PSConsoleHostReadLine { [IO.File]::ReadAllText('') };",
+            "function PSConsoleHostReadLine { throw 'meiga' };",
+        ] {
+            let folders = Folders::new("reader", &name);
+            let line = folders.command_line(&program, "", setup);
+            let mut session = Session::start(&line, &folders.start);
+            session.prompts(1);
+            session.write("cmd /c exit 3\r");
+            session.prompts(2);
+            session.write("exit 7\r");
+            assert_eq!(session.end(), Some(7), "{name}: {setup}");
+            // As without PSReadLine: only the prompts have marks.
+            let start = &folders.start;
+            assert_eq!(
+                session.marks(),
+                [prompt(start), prompt(start)].concat(),
+                "{name}: {setup}"
+            );
+        }
     }
 }
