@@ -712,6 +712,30 @@ fn psreadline_marks_the_errors_of_a_line_in_the_prompt_as_without_the_script() {
 }
 
 #[test]
+fn psreadline_reads_the_first_line_after_a_prompt_without_commands_that_fails() {
+    for (name, program) in powershells() {
+        // Also in a profile that stops at each error.
+        for stop in ["", "$ErrorActionPreference = 'Stop';"] {
+            let folders = Folders::new("failing", &name);
+            let setup = format!("{stop} function prompt {{ 'PS ' + 1 / $null + '> ' }};");
+            let line = folders.command_line(&program, "", &setup);
+            let mut session = Session::start(&line, &folders.start);
+            // What PowerShell shows when the prompt fails.
+            session.wait("PS>", |session| visible(&session.output).contains("PS>"));
+            session.write("exit 7\r");
+            assert_eq!(session.end(), Some(7), "{name}: {stop}");
+            // PSReadLine keeps in its history the lines that it reads.
+            let history = fs::read_to_string(&folders.history).unwrap_or_default();
+            assert_eq!(
+                history.lines().collect::<Vec<_>>(),
+                ["exit 7"],
+                "{name}: {stop}"
+            );
+        }
+    }
+}
+
+#[test]
 fn the_debugger_marks_the_prompt_of_powershell_as_without_the_script() {
     for (name, program) in powershells() {
         // Only the prompt of PowerShell: not one of the user.

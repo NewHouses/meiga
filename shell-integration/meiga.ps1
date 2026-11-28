@@ -27,41 +27,20 @@
     if ($Global:__meiga -or $ExecutionContext.SessionState.LanguageMode -ne 'FullLanguage') {
         return
     }
-    # The prompt of PowerShell, which the debugger marks with [DBG]:, as
-    # PowerShell knows it.
-    $default = [System.Management.Automation.Runspaces.InitialSessionState].GetField(
-        'DefaultPromptFunctionText', [System.Reflection.BindingFlags]'NonPublic, Static')
     $Global:__meiga = @{
         # What the profiles left.
         Prompt = $function:prompt
         ReadLine = $function:PSConsoleHostReadLine
-        Default = $default -and $function:prompt -and
-            $function:prompt.ToString() -eq $default.GetValue($null)
+        # Whether that prompt is the one of PowerShell, which the debugger
+        # marks with [DBG]:, once the debugger stops; and whether PSReadLine
+        # is about to read its first line.
+        Default = $null
+        First = $true
         # A command runs, since its mark C; whether its line parsed; and the
         # last error before it.
         Running = $false
         Parsed = $true
         Error = $null
-    }
-
-    # PSReadLine turns red the end of a prompt without commands, as the one
-    # of PowerShell, while the line has an error. It takes it the first time
-    # that it reads a line, and then the prompt is the one of the script:
-    # take it now, from the prompt of the profiles, as it would.
-    $readLine = 'Microsoft.PowerShell.PSConsoleReadLine' -as [type]
-    if ($readLine -and $Global:__meiga.ReadLine -and $Global:__meiga.Prompt) {
-        $options = $readLine::GetOptions()
-        $pure = $null -eq $Global:__meiga.Prompt.Ast.Find({
-                param($ast)
-                $ast -is [System.Management.Automation.Language.CommandAst] -or
-                $ast -is [System.Management.Automation.Language.InvokeMemberExpressionAst]
-            }, $true)
-        if ($null -eq $options.PromptText -and $pure) {
-            $text = $Global:__meiga.Prompt.InvokeReturnAsIs()
-            if ($text -is [string] -and $text.TrimEnd()) {
-                $options.PromptText = $text.Substring($text.TrimEnd().Length - 1)
-            }
-        }
     }
 
     # Writes an error that nobody sees: afterwards, $? is false, as it was.
@@ -120,8 +99,18 @@
             __meiga-Fail -ErrorAction Ignore
         }
         $text = $state.Prompt.Invoke()
-        if ($state.Default -and $PSDebugContext) {
-            $text = "[DBG]: $text"
+        if ($PSDebugContext) {
+            # The prompt of PowerShell, as PowerShell knows it. Only now, as
+            # it would make the first prompt come later.
+            if ($null -eq $state.Default) {
+                $default = [System.Management.Automation.Runspaces.InitialSessionState].GetField(
+                    'DefaultPromptFunctionText', [System.Reflection.BindingFlags]'NonPublic, Static')
+                $state.Default = $default -and
+                    $state.Prompt.ToString() -eq $default.GetValue($null)
+            }
+            if ($state.Default) {
+                $text = "[DBG]: $text"
+            }
         }
         if ($exitCode) {
             $Global:LASTEXITCODE = $exit
@@ -134,6 +123,34 @@
             $success = $?
             Set-StrictMode -Off
             $state = $Global:__meiga
+            # PSReadLine turns red the end of a prompt without commands, as
+            # the one of PowerShell, while the line has an error. It takes it
+            # the first time that it reads a line, from the prompt, which is
+            # the one of the script: take it before, from the prompt of the
+            # profiles, as it would. Not when the script loads, as it would
+            # make the first prompt come later.
+            if ($state.First) {
+                $state.First = $false
+                $readLine = 'Microsoft.PowerShell.PSConsoleReadLine' -as [type]
+                if ($readLine -and $state.Prompt) {
+                    $options = $readLine::GetOptions()
+                    $pure = $null -eq $state.Prompt.Ast.Find({
+                            param($ast)
+                            $ast -is [System.Management.Automation.Language.CommandAst] -or
+                            $ast -is [System.Management.Automation.Language.InvokeMemberExpressionAst]
+                        }, $true)
+                    if ($null -eq $options.PromptText -and $pure) {
+                        try {
+                            $text = $state.Prompt.InvokeReturnAsIs()
+                            if ($text -is [string] -and $text.TrimEnd()) {
+                                $options.PromptText = $text.Substring($text.TrimEnd().Length - 1)
+                            }
+                        } catch {
+                            # A prompt that fails has no end to take.
+                        }
+                    }
+                }
+            }
             # PSReadLine reads $? too.
             if (-not $success) {
                 __meiga-Fail -ErrorAction Ignore
