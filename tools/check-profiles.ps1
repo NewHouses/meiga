@@ -51,8 +51,10 @@ depends on the font, comes from the frame that opens it. It checks that:
   line of Probe in its folder;
 - Ctrl+Shift+Space, Down and Enter open each profile that the check finds,
   whose program runs the command line that the check expects, in the home
-  folder of the user: WSL with --cd "~", in the one of Linux. Ctrl+Shift+W
-  closes it, and its program ends;
+  folder of the user: WSL with --cd "~", in the one of Linux, and the
+  PowerShells with the arguments that load the shell integration of meiga,
+  %LOCALAPPDATA%\meiga\meiga.ps1 (ADR 0033). Ctrl+Shift+W closes it, and its
+  program ends;
 - the button + opens a tab with Probe, the default profile, and Duplicate
   tab copies it, with the same command line and the same folder;
 - meiga.exe ends with exit code 0 when its window closes;
@@ -1546,14 +1548,40 @@ function Get-WslCommand([string]$Command, [string]$System) {
     "`"$program`" --cd `"~`" $arguments"
 }
 
+# $Text in single quotes for PowerShell: each of its single quotes twice,
+# also the typographic ones, which PowerShell reads as single quotes.
+function Get-SingleQuoted([string]$Text) {
+    $quoted = [Text.StringBuilder]::new("'")
+    foreach ($character in $Text.ToCharArray()) {
+        if ("'$([char]0x2018)$([char]0x2019)$([char]0x201A)$([char]0x201B)".Contains($character)) {
+            $null = $quoted.Append($character)
+        }
+        $null = $quoted.Append($character)
+    }
+    $null = $quoted.Append("'")
+    $quoted.ToString()
+}
+
+# The arguments that make a PowerShell without arguments load the shell
+# integration of meiga, as meiga writes them after its command line (see
+# crates/meiga-core/src/shell.rs): the script that it writes in the folder
+# of the local data of the user, if it has a whole path, as meiga does.
+function Get-Integration {
+    $local = [Environment]::GetEnvironmentVariable('LOCALAPPDATA')
+    if (-not $local -or -not [IO.Path]::IsPathFullyQualified($local)) { return '' }
+    " -NoExit -Command `"try { . $(Get-SingleQuoted "$local\meiga\meiga.ps1") } catch {}`""
+}
+
 # The profiles that meiga finds, in the order of its menu, without a
 # configuration, each one with its name, the command line that its tab
 # runs, and its folder, the home one (see crates/meiga-win/src/profiles.rs):
 # PowerShell, Windows PowerShell, Command Prompt, the distributions of WSL
-# and Git Bash, when their programs are there, each name only once.
+# and Git Bash, when their programs are there, each name only once. The
+# PowerShells load the shell integration of meiga.
 function Get-Detected {
     $system = [Environment]::SystemDirectory
     $userFolder = [Environment]::GetEnvironmentVariable('USERPROFILE')
+    $integration = Get-Integration
     # Each one: its name, its program, and its arguments.
     $found = [Collections.Generic.List[object]]::new()
     $pwsh = Get-PowerShell
@@ -1573,6 +1601,7 @@ function Get-Detected {
         $profileName, $file, $arguments = $candidate
         if (-not $names.Add($profileName)) { continue }
         $command = Get-CommandLine $file $arguments
+        if ($profileName -in 'PowerShell', 'Windows PowerShell') { $command += $integration }
         $wslCommand = Get-WslCommand $command $system
         [pscustomobject]@{
             Name = $profileName

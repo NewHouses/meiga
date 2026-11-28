@@ -1,9 +1,11 @@
 //! The configuration file, `config.toml` (ADR 0022): the default profile,
-//! the entries that change, hide or add to the profiles that meiga finds,
-//! and the shortcuts that change the ones of meiga (ADR 0023).
+//! whether PowerShell loads the shell integration of meiga (ADR 0033), the
+//! entries that change, hide or add to the profiles that meiga finds, and
+//! the shortcuts that change the ones of meiga (ADR 0023).
 //!
 //! ```toml
 //! default_profile = "Ubuntu"
+//! shell_integration = false
 //!
 //! [[profiles]]
 //! name = "Command Prompt"
@@ -108,15 +110,29 @@ pub struct ProfileEntry {
 }
 
 /// What the configuration file says.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Config {
     /// The name of the profile that the button + opens.
     pub default_profile: Option<Setting<String>>,
+    /// Whether PowerShell loads the shell integration of meiga: yes, unless
+    /// the file says `shell_integration = false`.
+    pub shell_integration: bool,
     /// The entries of `[[profiles]]`, in the order of the file.
     pub profiles: Vec<ProfileEntry>,
     /// The entries of `[shortcuts]`, in the order of the file, each chord
     /// once.
     pub shortcuts: Vec<shortcut::Entry>,
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Self {
+            default_profile: None,
+            shell_integration: true,
+            profiles: Vec::new(),
+            shortcuts: Vec::new(),
+        }
+    }
 }
 
 /// Reads the configuration in `bytes`, the contents of the file. Returns it,
@@ -176,6 +192,10 @@ impl Reader<'_> {
                         value: name,
                         at: self.at(value.span()),
                     });
+                }
+                "shell_integration" => {
+                    config.shell_integration =
+                        self.boolean(key, value).unwrap_or(config.shell_integration);
                 }
                 "profiles" => config.profiles = self.profiles(key, value),
                 "shortcuts" => config.shortcuts = self.shortcuts(key, value),
@@ -461,7 +481,7 @@ mod tests {
                         ..entry("Build")
                     },
                 ],
-                shortcuts: Vec::new(),
+                ..Config::default()
             }
         );
         // Inline tables too.
@@ -497,6 +517,20 @@ mod tests {
         // What is right stays.
         assert_eq!(config.default_profile, None);
         assert_eq!(config.profiles, [entry("Ubuntu"), entry("cmd")]);
+    }
+
+    #[test]
+    fn the_shell_integration_is_on_unless_the_file_turns_it_off() {
+        assert!(Config::default().shell_integration);
+        assert!(read("shell_integration = true").0.shell_integration);
+        assert!(!read("shell_integration = false").0.shell_integration);
+        // A wrong value leaves it on.
+        let (config, problems) = read("shell_integration = \"no\"");
+        assert!(config.shell_integration);
+        assert_eq!(
+            problems,
+            ["Line 1, column 21: `shell_integration` has to be true or false, not a string"]
+        );
     }
 
     #[test]

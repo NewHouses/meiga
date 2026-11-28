@@ -1,7 +1,8 @@
 //! The shells that the tabs run (ADR 0022): the profiles, which meiga finds
 //! and `config.toml` changes, hides or adds; the default one, which the
-//! button + opens; and the environment of their programs. And the shortcuts,
-//! which `config.toml` changes too (ADR 0023).
+//! button + opens; the environment of their programs; and the shell
+//! integration of PowerShell (ADR 0033). And the shortcuts, which
+//! `config.toml` changes too (ADR 0023).
 //!
 //! meiga reads `%APPDATA%\meiga\config.toml` once, when it starts, and
 //! finds the shells then and each time that the menu of the profiles opens,
@@ -12,12 +13,15 @@
 
 use std::fs::File;
 use std::io::{self, Read};
+use std::path::Path;
 
 use meiga_core::config::{self, Config, MAX_SIZE, Problem};
 use meiga_core::environment::{self, Environment};
 use meiga_core::profile::{Launch, Profiles};
 use meiga_core::shortcut::Shortcuts;
 use meiga_win::profiles;
+
+use crate::integration;
 
 /// The most problems that the message box shows: the others are only
 /// counted.
@@ -35,6 +39,9 @@ pub struct Shells {
     home: Option<String>,
     /// The folder of the system, where `wsl.exe` is.
     system: String,
+    /// The path of the shell integration that PowerShell loads, unless the
+    /// configuration turns it off, or meiga could not write it.
+    script: Option<String>,
     profiles: Profiles,
 }
 
@@ -67,12 +74,19 @@ impl Shells {
         }
         let mut terminal = environment.clone();
         environment::prepare(&mut terminal, env!("CARGO_PKG_VERSION"));
+        let script = config
+            .shell_integration
+            .then(|| environment.get("LOCALAPPDATA"))
+            .flatten()
+            .and_then(|local| integration::path(&local))
+            .filter(|path| integration::install(Path::new(path)));
         let shells = Self {
             config,
             block: terminal.block(),
             home: environment.get("USERPROFILE"),
             environment,
             system,
+            script,
             profiles,
         };
         (shells, report)
@@ -92,14 +106,22 @@ impl Shells {
     /// What a tab of the profile at `index` of the menu runs.
     pub fn launch(&self, index: usize) -> Option<Launch> {
         let profile = self.profiles.list().get(index)?;
-        Some(profile.launch(self.home.as_deref(), &self.system))
+        Some(profile.launch(self.home.as_deref(), &self.system, self.script.as_deref()))
     }
 
     /// What a tab of the default profile runs.
     pub fn default_launch(&self) -> Launch {
-        self.profiles
-            .default_profile()
-            .launch(self.home.as_deref(), &self.system)
+        self.profiles.default_profile().launch(
+            self.home.as_deref(),
+            &self.system,
+            self.script.as_deref(),
+        )
+    }
+
+    /// What a tab of `command`, the program of the command line of meiga,
+    /// runs.
+    pub fn command_line(&self, command: &str) -> Launch {
+        Launch::command_line(command, self.script.as_deref())
     }
 
     /// The environment block of the programs of the tabs.

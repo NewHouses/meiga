@@ -5,7 +5,6 @@ use std::time::Instant;
 
 use meiga_core::geometry::Rect;
 use meiga_core::model::TabId;
-use meiga_core::profile::Launch;
 use meiga_render::{Canvas, Font, FontSystem};
 use meiga_win::HDC;
 use meiga_win::event::{Event, Handler, HandlerError};
@@ -93,10 +92,10 @@ impl App {
             None => {
                 let (shells, problems) = Shells::load();
                 report = problems;
-                let first = options
-                    .command
-                    .as_deref()
-                    .map_or_else(|| shells.default_launch(), Launch::command_line);
+                let first = options.command.as_deref().map_or_else(
+                    || shells.default_launch(),
+                    |command| shells.command_line(command),
+                );
                 Content::Terminal(Box::new(Tabs::new(window, first, shells)?))
             }
         };
