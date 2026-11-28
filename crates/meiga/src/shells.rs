@@ -243,8 +243,53 @@ fn read_file(path: &str) -> io::Result<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use meiga_core::config::Position;
+    use meiga_core::profile::{COMMAND_PROMPT, Folder, POWERSHELL, Profile};
 
     use super::*;
+
+    #[test]
+    fn the_tabs_of_each_shell_get_its_shell_integration_however_they_open() {
+        let profile = |name: &str, command: &str| Profile {
+            name: name.to_owned(),
+            command: command.to_owned(),
+            folder: Folder::Home,
+        };
+        let detected = vec![
+            profile(POWERSHELL, "pwsh.exe"),
+            profile(COMMAND_PROMPT, r"C:\WINDOWS\system32\cmd.exe"),
+        ];
+        let config = Config::default();
+        let environment = Environment::default();
+        let shells = Shells {
+            profiles: Profiles::merge(detected, &config, &environment).0,
+            config,
+            environment,
+            block: Vec::new(),
+            home: Some(r"C:\Users\ana".to_owned()),
+            system: r"C:\WINDOWS\system32".to_owned(),
+            script: Some(r"C:\Users\ana\AppData\Local\meiga\meiga.ps1".to_owned()),
+            prompt: Some("$P$G!".to_owned()),
+        };
+        let load = shell::powershell_integration(
+            "pwsh.exe",
+            r"C:\Users\ana\AppData\Local\meiga\meiga.ps1",
+        );
+        assert!(load.is_some());
+        // From the menu, or with a shortcut.
+        let pwsh = shells.launch(0).unwrap();
+        assert_eq!((&pwsh.integration, &pwsh.prompt), (&load, &None));
+        let cmd = shells.launch(1).unwrap();
+        assert_eq!(
+            (cmd.integration.as_deref(), cmd.prompt.as_deref()),
+            (None, Some("$P$G!"))
+        );
+        assert_eq!(shells.launch(2), None);
+        // The default profile, and the program of the command line of meiga.
+        assert_eq!(shells.default_launch(), pwsh);
+        let line = shells.command_line("cmd /k vcvars64.bat");
+        assert_eq!(line.prompt.as_deref(), Some("$P$G!"));
+        assert_eq!(shells.command_line("pwsh.exe").integration, load);
+    }
 
     #[test]
     fn the_report_says_where_each_problem_is_and_what_meiga_did() {
