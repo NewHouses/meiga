@@ -1,6 +1,6 @@
 # Código › `meiga-core`
 
-> Estado: subfase 4.1. Contén o modelo das xanelas e as súas tabs, a disposición da barra de tabs, que as despraza cando non caben, e o que é cada parte dela para Windows, coma barra de título da xanela, os menús (as súas entradas, o elemento resaltado e onde vai cada parte), o campo de texto (unha liña que se edita, co cursor entre os grafemas, as palabras, desfacer, o pegado, o límite, o rato e a parte do texto que se ve), o arquivo de configuración, os atallos de teclado (as combinacións, as accións e os atallos de meiga, cos do arquivo por riba), os perfís e o contorno dos programas das tabs, as cores e a paleta, coa cor da selección, a xeometría (puntos, tamaños e rectángulos, e o tamaño e as celas da grella), as zonas que cambiaron (*damage*), o ritmo dos fotogramas, as celas do texto, e como cortalo con «…», a liña de comandos dun programa e o seu nome, as teclas, coma eventos e coma o que le o programa, o rato (a cela debaixo do punteiro, os clics seguidos, a roda, en partes e en filas do historial, e os informes para os programas), o texto que se pega, e o terminal: a fachada sobre `alacritty_terminal`, coas súas respostas, a súa paleta, o título do programa e os que este garda, a selección e a vista do historial, o cambio de tamaño, que coloca a pantalla coma o ConPTY e garda á parte a principal mentres se ve a alternativa, o reinicio para un programa novo na mesma tab, o escáner previo, que le o que di a shell de si mesma, e as gravacións. Na 2.1 chegou o modelo, coas súas probas e un exemplo para probalo a man, e na 2.2, para as tabs de `meiga.exe`, `Window::contents_mut` e `Screen::forget`. Na 2.3, para a barra de tabs, chegaron o módulo `ui`, coa disposición da barra, `Rect::contains_point`, `text::fit`, que corta os títulos con «…», e `shell::program_name`, o nome que mostra unha tab sen título. Na 2.4, para o menú da tab, chegaron o módulo `ui::menu`, coas entradas dun menú, o resalte e onde vai cada parte, e `Window::close_others` e `Window::close_to_the_right`, que pechan varias tabs dunha vez. Na 2.5, para os perfís, chegaron os módulos `config`, que le o `config.toml` e di onde está cada erro, `profile`, que xunta as shells que atopa meiga co que di o arquivo e escolle o perfil por defecto, `environment`, o contorno dos programas das tabs, e `sort`, unha ordenación por inserción para as listas curtas; e, na barra, o botón que abre o menú dos perfís e, nos menús, os elementos en negra. Na 2.6, para os atallos de teclado, chegou o módulo `shortcut`, coas combinacións das teclas, as accións e os atallos de meiga, que o arquivo pode engadir, cambiar ou liberar; `config` le a táboa `[shortcuts]` do `config.toml`, e `ControlKeys::alt_gr`, que di se o Ctrl e o Alt son os de AltGr, pasou a ser pública, para que AltGr non dispare ningún atallo. Na 2.7, para o fin do programa dunha tab, chegaron ao terminal `restart`, que o deixa coma o espera un programa novo, co que escribiu o anterior no historial, e `at_empty_row_start`, que di se o cursor está ao principio dunha fila baleira que non continúa a de enriba, tamén cando a vista mostra o historial. Na 2.8, para as moitas tabs, chegaron á disposición da barra o ancho mínimo das tabs, 100 píxeles a escala 100 %, e, cando nin así caben, a franxa entre dous botóns onde van, co seu desprazamento: unha tab, uns píxeles ou o mínimo para que se vexa enteira a tab que se mostra; e as tabs que manteñen o seu ancho mentres se pechan co rato. Na 2.9, para as tabs na barra de título, a disposición da barra leva, coa xanela restaurada, unha banda enriba das tabs, onde se redimensiona a xanela, e, á dereita da barra, os botóns da xanela, minimizar, maximizar ou restaurar e pechar, cun sitio para arrastrar a xanela sempre antes deles, e di o ancho da barra máis estreita; e chegou o módulo `ui::titlebar`, que di que é cada parte da barra para Windows, a barra de título, o bordo de arriba e a súa esquina, un botón da xanela ou a área cliente, tamén cun menú de meiga aberto, e o tamaño mínimo da área cliente. Na 2.10 e no M3 non cambiou o código. Na 3.1, para os títulos dinámicos, chegou ao terminal o módulo `term::title`: o terminal leva el mesmo o título do programa e os que este garda, e non `alacritty_terminal`, que os baleiraba sen avisar nun reinicio da pantalla (`ESC c`); `ESC c` mantén os dous, e `restart`, coma nun terminal novo, quítaos; garda como moito 10 títulos, ignora os de máis de 1000 unidades de UTF-16, e o mesmo título outra vez xa non é un cambio. Chegaron sete probas en `term/title.rs` e sete en `term/tests.rs`. Na 3.2, para o campo de texto, chegou o módulo `ui::field`: unha liña de texto que se edita coma nos campos de texto de Chrome en Windows, sen xanela, e que usarán renomear as tabs e os grupos e o filtro do explorador. O cursor para entre os grafemas de Unicode, que dá unha dependencia nova, `unicode-segmentation`; Ctrl e as frechas van por palabras; desfai e refai ata 100 pasos; pega nunha liña; ten un límite en unidades de UTF-16; colle o rato en celas; e mostra a parte do texto onde está o cursor. `own_character`, de `input.rs`, pasou a ser `pub(crate)`, para que o campo saiba, coma o terminal, se o carácter dunha tecla é seu. Chegaron setenta e dúas probas, todas en `ui/field/`: 55 en `tests.rs`, once en `history.rs` e seis en `segment.rs`. Na 3.3, que renomea as tabs co campo, chegou unha acción, `rename_tab`, con Ctrl+Maiús+R por defecto ([ADR 0031](../adr/0031-o-nome-das-tabs.md)), e a proba dos atallos de meiga compróbaa. Na 4.1, para o que di a shell de si mesma, o escáner previo reescribiuse ([ADR 0032](../adr/0032-o-escaner-osc.md)): xa non segue o win32-input-mode (`?9001`) nin o reinicio da pantalla (`ESC c`), que agora os segue `Hooked`, o *handler* de `vte`, na orde da saída; busca onde empeza cada OSC, `ESC ]`, con `memchr`, e le OSC 7 e OSC 9;9, o cartafol, e OSC 133, as marcas arredor do *prompt* e das ordes, coma `vte`, tamén partidos entre lecturas, e garda como moito 128 KiB do texto de cada un. Chegaron o módulo `term::shell_state`, co cartafol, a última marca e o código de saída da última orde, que dan `Terminal::shell` e `Changes::shell`; `proptest`, unha dependencia só para as probas; unha gravación de pwsh cun *prompt* que escribe OSC 133 e 9;9; e un *benchmark*, `benches/scanner.rs`, que mide o escáner fronte ao terminal. `replay --screen` mostra tamén o que dixo a shell. Chegaron vinte e sete probas, e quitáronse as dez do escáner anterior: dezaoito en `term/scanner/tests.rs`, unha delas con `proptest`, que compara o escáner con `vte`; oito en `term/tests.rs`, cinco delas do win32-input-mode, cos casos das do escáner anterior; e unha en `tests/recordings.rs`.
+> Estado: subfase 4.2. Contén o modelo das xanelas e as súas tabs, a disposición da barra de tabs, que as despraza cando non caben, e o que é cada parte dela para Windows, coma barra de título da xanela, os menús (as súas entradas, o elemento resaltado e onde vai cada parte), o campo de texto (unha liña que se edita, co cursor entre os grafemas, as palabras, desfacer, o pegado, o límite, o rato e a parte do texto que se ve), o arquivo de configuración, os atallos de teclado (as combinacións, as accións e os atallos de meiga, cos do arquivo por riba), os perfís e o contorno dos programas das tabs, as cores e a paleta, coa cor da selección, a xeometría (puntos, tamaños e rectángulos, e o tamaño e as celas da grella), as zonas que cambiaron (*damage*), o ritmo dos fotogramas, as celas do texto, e como cortalo con «…», a liña de comandos dun programa, o seu nome e os argumentos que fan que PowerShell cargue a integración de meiga, as teclas, coma eventos e coma o que le o programa, o rato (a cela debaixo do punteiro, os clics seguidos, a roda, en partes e en filas do historial, e os informes para os programas), o texto que se pega, e o terminal: a fachada sobre `alacritty_terminal`, coas súas respostas, a súa paleta, o título do programa e os que este garda, a selección e a vista do historial, o cambio de tamaño, que coloca a pantalla coma o ConPTY e garda á parte a principal mentres se ve a alternativa, o reinicio para un programa novo na mesma tab, o escáner previo, que le o que di a shell de si mesma, e as gravacións. Na 2.1 chegou o modelo, coas súas probas e un exemplo para probalo a man, e na 2.2, para as tabs de `meiga.exe`, `Window::contents_mut` e `Screen::forget`. Na 2.3, para a barra de tabs, chegaron o módulo `ui`, coa disposición da barra, `Rect::contains_point`, `text::fit`, que corta os títulos con «…», e `shell::program_name`, o nome que mostra unha tab sen título. Na 2.4, para o menú da tab, chegaron o módulo `ui::menu`, coas entradas dun menú, o resalte e onde vai cada parte, e `Window::close_others` e `Window::close_to_the_right`, que pechan varias tabs dunha vez. Na 2.5, para os perfís, chegaron os módulos `config`, que le o `config.toml` e di onde está cada erro, `profile`, que xunta as shells que atopa meiga co que di o arquivo e escolle o perfil por defecto, `environment`, o contorno dos programas das tabs, e `sort`, unha ordenación por inserción para as listas curtas; e, na barra, o botón que abre o menú dos perfís e, nos menús, os elementos en negra. Na 2.6, para os atallos de teclado, chegou o módulo `shortcut`, coas combinacións das teclas, as accións e os atallos de meiga, que o arquivo pode engadir, cambiar ou liberar; `config` le a táboa `[shortcuts]` do `config.toml`, e `ControlKeys::alt_gr`, que di se o Ctrl e o Alt son os de AltGr, pasou a ser pública, para que AltGr non dispare ningún atallo. Na 2.7, para o fin do programa dunha tab, chegaron ao terminal `restart`, que o deixa coma o espera un programa novo, co que escribiu o anterior no historial, e `at_empty_row_start`, que di se o cursor está ao principio dunha fila baleira que non continúa a de enriba, tamén cando a vista mostra o historial. Na 2.8, para as moitas tabs, chegaron á disposición da barra o ancho mínimo das tabs, 100 píxeles a escala 100 %, e, cando nin así caben, a franxa entre dous botóns onde van, co seu desprazamento: unha tab, uns píxeles ou o mínimo para que se vexa enteira a tab que se mostra; e as tabs que manteñen o seu ancho mentres se pechan co rato. Na 2.9, para as tabs na barra de título, a disposición da barra leva, coa xanela restaurada, unha banda enriba das tabs, onde se redimensiona a xanela, e, á dereita da barra, os botóns da xanela, minimizar, maximizar ou restaurar e pechar, cun sitio para arrastrar a xanela sempre antes deles, e di o ancho da barra máis estreita; e chegou o módulo `ui::titlebar`, que di que é cada parte da barra para Windows, a barra de título, o bordo de arriba e a súa esquina, un botón da xanela ou a área cliente, tamén cun menú de meiga aberto, e o tamaño mínimo da área cliente. Na 2.10 e no M3 non cambiou o código. Na 3.1, para os títulos dinámicos, chegou ao terminal o módulo `term::title`: o terminal leva el mesmo o título do programa e os que este garda, e non `alacritty_terminal`, que os baleiraba sen avisar nun reinicio da pantalla (`ESC c`); `ESC c` mantén os dous, e `restart`, coma nun terminal novo, quítaos; garda como moito 10 títulos, ignora os de máis de 1000 unidades de UTF-16, e o mesmo título outra vez xa non é un cambio. Chegaron sete probas en `term/title.rs` e sete en `term/tests.rs`. Na 3.2, para o campo de texto, chegou o módulo `ui::field`: unha liña de texto que se edita coma nos campos de texto de Chrome en Windows, sen xanela, e que usarán renomear as tabs e os grupos e o filtro do explorador. O cursor para entre os grafemas de Unicode, que dá unha dependencia nova, `unicode-segmentation`; Ctrl e as frechas van por palabras; desfai e refai ata 100 pasos; pega nunha liña; ten un límite en unidades de UTF-16; colle o rato en celas; e mostra a parte do texto onde está o cursor. `own_character`, de `input.rs`, pasou a ser `pub(crate)`, para que o campo saiba, coma o terminal, se o carácter dunha tecla é seu. Chegaron setenta e dúas probas, todas en `ui/field/`: 55 en `tests.rs`, once en `history.rs` e seis en `segment.rs`. Na 3.3, que renomea as tabs co campo, chegou unha acción, `rename_tab`, con Ctrl+Maiús+R por defecto ([ADR 0031](../adr/0031-o-nome-das-tabs.md)), e a proba dos atallos de meiga compróbaa. Na 4.1, para o que di a shell de si mesma, o escáner previo reescribiuse ([ADR 0032](../adr/0032-o-escaner-osc.md)): xa non segue o win32-input-mode (`?9001`) nin o reinicio da pantalla (`ESC c`), que agora os segue `Hooked`, o *handler* de `vte`, na orde da saída; busca onde empeza cada OSC, `ESC ]`, con `memchr`, e le OSC 7 e OSC 9;9, o cartafol, e OSC 133, as marcas arredor do *prompt* e das ordes, coma `vte`, tamén partidos entre lecturas, e garda como moito 128 KiB do texto de cada un. Chegaron o módulo `term::shell_state`, co cartafol, a última marca e o código de saída da última orde, que dan `Terminal::shell` e `Changes::shell`; `proptest`, unha dependencia só para as probas; unha gravación de pwsh cun *prompt* que escribe OSC 133 e 9;9; e un *benchmark*, `benches/scanner.rs`, que mide o escáner fronte ao terminal. `replay --screen` mostra tamén o que dixo a shell. Chegaron vinte e sete probas, e quitáronse as dez do escáner anterior: dezaoito en `term/scanner/tests.rs`, unha delas con `proptest`, que compara o escáner con `vte`; oito en `term/tests.rs`, cinco delas do win32-input-mode, cos casos das do escáner anterior; e unha en `tests/recordings.rs`. Na 4.2, para a integración de PowerShell ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), chegou `shell::powershell_integration`: os argumentos que fan que un PowerShell sen outros argumentos ca `-NoLogo` e `-NoProfile` cargue o script de meiga despois dos seus perfís, `-NoExit -Command "try { . '<script>' } catch {}"`, coa ruta entre comiñas simples e cada comiña simple dúas veces, tamén as tipográficas. `config` le unha chave nova, `shell_integration`, que a apaga con `false`, e `Config` fai o seu `Default` a man, coa integración acendida; e o `Launch` dunha tab leva eses argumentos á parte, en `integration`, que `Launch::line` pon despois da liña de comandos do perfil, a que mostra a tab se o programa non arranca. Chegaron cinco probas: tres en `shell.rs`, unha en `config.rs` e unha en `profile.rs`.
 
 **Responsabilidade:** toda a lóxica que non depende de Windows: o modelo de xanelas, tabs e grupos; a fachada do terminal; a codificación do teclado e do rato, e, desde a subfase 2.6, os atallos de teclado; a busca difusa; e a configuración, que desde a subfase 2.5 son o `config.toml`, os perfís e o contorno dos programas. Sen `unsafe` e sen APIs de Windows: o rexistro, os arquivos e o contorno de meiga lenos `meiga-win` e o programa, e a este crate só lle chegan os seus datos. Ver [Arquitectura](../arquitectura.md#2-estrutura-do-código-un-workspace-con-catro-crates).
 
@@ -13,12 +13,12 @@
 | [`src/damage.rs`](#cratesmeiga-coresrcdamagers) | `Damage`: as zonas da xanela que cambiaron desde o último fotograma. |
 | [`src/pacing.rs`](#cratesmeiga-coresrcpacingrs) | `FramePacer`: cando debuxar o seguinte fotograma. |
 | [`src/text.rs`](#cratesmeiga-coresrctextrs) | `CellChar` e `cells`: o texto como celas dunha grella; e `fit`, as celas dun texto que caben nunhas columnas, cortado con «…». |
-| [`src/shell.rs`](#cratesmeiga-coresrcshellrs) | `command_line`: a liña de comandos dun programa cos seus argumentos, entre comiñas segundo as regras de Windows; e `program_name`, o nome do programa dunha liña de comandos, o que mostra unha tab sen título. |
+| [`src/shell.rs`](#cratesmeiga-coresrcshellrs) | `command_line`: a liña de comandos dun programa cos seus argumentos, entre comiñas segundo as regras de Windows; e `program_name`, o nome do programa dunha liña de comandos, o que mostra unha tab sen título; e, desde a 4.2, `powershell_integration`, os argumentos que fan que PowerShell cargue a integración de meiga. |
 | [`src/input.rs`](#cratesmeiga-coresrcinputrs) | `KeyEvent`, unha tecla que baixa ou sobe, coas súas teclas modificadoras, `ControlKeys`, que din tamén se o Ctrl e o Alt son os de AltGr; e `KeyEncoder`, que a converte no que le o programa: en win32-input-mode ou en VT. Os eventos de foco. Desde a 3.2, o campo de texto usa tamén `own_character`, que di se o carácter dunha tecla é seu. |
 | [`src/mouse.rs`](#cratesmeiga-coresrcmousers) | O rato: `cell_at`, a cela debaixo do punteiro; `Clicks`, que conta os clics seguidos; `WheelTurns`, que suma os xiros da roda en partes, e `WheelRows`, en filas do historial; `report`, os informes para os programas que piden o rato, en SGR, en UTF-8 ou no formato do primeiro xterm; e `arrow_keys`, a roda coma frechas. |
 | [`src/paste.rs`](#cratesmeiga-coresrcpasters) | `Paste`: o texto que le o programa ao pegar, sen caracteres de control, cos fins de liña en CR e, se o pediu, entre as marcas do *bracketed paste*. |
-| [`src/config.rs`](#cratesmeiga-coresrcconfigrs) | `parse`: o arquivo de configuración, `config.toml`, lido sen serde, co perfil por defecto, as entradas dos perfís e, desde a 2.6, os atallos de `[shortcuts]`; e `Problem`, cada cousa que ignora, coa súa liña e a súa columna. |
-| [`src/profile.rs`](#cratesmeiga-coresrcprofilers) | `Profiles`: os perfís do menú, as shells que atopa meiga co que cambia, oculta ou engade a configuración, e o perfil por defecto; e `Launch`, o que corre a sesión dunha tab: o nome, a liña de comandos e o cartafol, co `--cd` de WSL. |
+| [`src/config.rs`](#cratesmeiga-coresrcconfigrs) | `parse`: o arquivo de configuración, `config.toml`, lido sen serde, co perfil por defecto, desde a 4.2 se PowerShell carga a integración de meiga (`shell_integration`), as entradas dos perfís e, desde a 2.6, os atallos de `[shortcuts]`; e `Problem`, cada cousa que ignora, coa súa liña e a súa columna. |
+| [`src/profile.rs`](#cratesmeiga-coresrcprofilers) | `Profiles`: os perfís do menú, as shells que atopa meiga co que cambia, oculta ou engade a configuración, e o perfil por defecto; e `Launch`, o que corre a sesión dunha tab: o nome, a liña de comandos e o cartafol, co `--cd` de WSL, e, desde a 4.2, os argumentos da integración de PowerShell, que `line` pon despois da liña de comandos. |
 | [`src/environment.rs`](#cratesmeiga-coresrcenvironmentrs) | `Environment`: as variábeis dun contorno, en UTF-16 coma as garda Windows, as `%NOME%` dun texto e o bloque para `CreateProcessW`; e `prepare`, o contorno dos programas das tabs, con `TERM_PROGRAM`, `COLORTERM` e o `WSLENV`. |
 | [`src/sort.rs`](#cratesmeiga-coresrcsortrs) | `insertion_sort_by`: unha ordenación estábel, por inserción, para as listas curtas, máis pequena ca a da biblioteca estándar. |
 | [`src/shortcut.rs`](#cratesmeiga-coresrcshortcutrs) | Os atallos de teclado: `Chord`, unha combinación, as teclas modificadoras e unha tecla, a dunha tecla que baixa ou a dun texto coma `ctrl+shift+t`; `Action`, o que fai un atallo, co seu nome no arquivo; e `Shortcuts`, os atallos de meiga cos do `config.toml` por riba, e a acción de cada combinación. Desde a 3.3, `rename_tab`, Ctrl+Maiús+R. |
@@ -630,9 +630,9 @@ pub fn fit(text: &str, columns: usize, out: &mut Vec<CellChar>) {
 
 ## `crates/meiga-core/src/shell.rs`
 
-Desde a subfase 1.6: a liña de comandos dun programa. `meiga.exe` recibe o programa que ten que lanzar e os seus argumentos xa divididos (`meiga [opcións] [--] [programa [argumentos]]`), pero a sesión lánzao con `CreateProcessW`, que recibe un só texto: hai que xuntalos outra vez, de forma que o programa os divida igual ([Tecnoloxías › A liña de comandos](../tecnoloxias.md#40-a-liña-de-comandos-en-windows), [ADR 0013](../adr/0013-da-saida-a-pantalla.md)). Úsao `Options::parse` ([Código › meiga › `options.rs`](meiga.md#cratesmeigasrcoptionsrs)) e, desde a subfase 2.5, `profiles::detect`, que fai así as liñas de comandos dos perfís que atopa, coas rutas completas dos seus programas ([Código › meiga-win › `profiles.rs`](meiga-win.md#cratesmeiga-winsrcprofilesrs)).
+Desde a subfase 1.6: a liña de comandos dun programa. `meiga.exe` recibe o programa que ten que lanzar e os seus argumentos xa divididos (`meiga [opcións] [--] [programa [argumentos]]`), pero a sesión lánzao con `CreateProcessW`, que recibe un só texto: hai que xuntalos outra vez, de forma que o programa os divida igual ([Tecnoloxías › A liña de comandos](../tecnoloxias.md#40-a-liña-de-comandos-en-windows), [ADR 0013](../adr/0013-da-saida-a-pantalla.md)). Úsao `Options::parse` ([Código › meiga › `options.rs`](meiga.md#cratesmeigasrcoptionsrs)) e, desde a subfase 2.5, `profiles::detect`, que fai así as liñas de comandos dos perfís que atopa, coas rutas completas dos seus programas ([Código › meiga-win › `profiles.rs`](meiga-win.md#cratesmeiga-winsrcprofilesrs)). Desde a subfase 4.2, dá tamén os argumentos que fan que PowerShell cargue a integración de meiga, que lle piden os perfís e o programa da liña de comandos de meiga ([`profile.rs`](#cratesmeiga-coresrcprofilers), [ADR 0033](../adr/0033-a-integracion-de-powershell.md)).
 
-Está en `meiga-core`, e non nun crate de Windows, aínda que as regras son as de Windows: só traballa con texto, sen chamar a ningunha API, así que se proba sen lanzar ningún programa. O módulo é para as shells e as súas liñas de comandos; desde a subfase 2.3 ten dúas funcións: `command_line` e `program_name`, o nome do programa dunha liña de comandos.
+Está en `meiga-core`, e non nun crate de Windows, aínda que as regras son as de Windows: só traballa con texto, sen chamar a ningunha API, así que se proba sen lanzar ningún programa. O módulo é para as shells e as súas liñas de comandos e, desde a 4.2, para a integración de PowerShell, como di agora o seu comentario; desde a subfase 2.3 ten dúas funcións: `command_line` e `program_name`, o nome do programa dunha liña de comandos; e, desde a 4.2, tres, con `powershell_integration`, os argumentos da integración. Axúdanlle dúas funcións privadas novas: `split_program`, que parte unha liña de comandos no programa e no resto, coma ata entón facía `program_name` dentro, e `quote`, que escribe un argumento coma `command_line`.
 
 ```rust
 pub fn command_line<S: AsRef<str>>(program: &str, args: &[S]) -> Option<String> {
@@ -717,18 +717,8 @@ fn push_argument(line: &mut String, arg: &str) {
 
 ```rust
 pub fn program_name(command_line: &str) -> &str {
-    let line = command_line.trim_start_matches([' ', '\t']);
-    let program = match line.strip_prefix('"') {
-        Some(quoted) => quoted
-            .split_once('"')
-            .map_or(quoted, |(program, _)| program),
-        None => line
-            .split_once([' ', '\t'])
-            .map_or(line, |(program, _)| program),
-    };
-    let file = program
-        .rsplit_once(['\\', '/'])
-        .map_or(program, |(_, file)| file);
+    let file = split_program(command_line).0;
+    let file = file.rsplit_once(['\\', '/']).map_or(file, |(_, file)| file);
     match file.len().checked_sub(4) {
         Some(stem) if file.is_char_boundary(stem) && file[stem..].eq_ignore_ascii_case(".exe") => {
             &file[..stem]
@@ -736,20 +726,103 @@ pub fn program_name(command_line: &str) -> &str {
         _ => file,
     }
 }
+
+fn split_program(command_line: &str) -> (&str, &str) {
+    let line = command_line.trim_start_matches([' ', '\t']);
+    match line.strip_prefix('"') {
+        Some(quoted) => quoted.split_once('"').unwrap_or((quoted, "")),
+        None => line.split_once([' ', '\t']).unwrap_or((line, "")),
+    }
+}
 ```
 
-**`program_name`**, desde a subfase 2.3, dá o nome do programa dunha liña de comandos: o que mostra unha tab mentres o seu programa non lle dá un título, coma `pwsh` ou `cmd` ([ADR 0020](../adr/0020-a-barra-de-tabs.md), decisión 4). Ata a 2.4, cada tab collíao ao abrirse, da liña de comandos que lanzou a súa sesión, ou que intentou lanzar por última vez, que lle devolvía `session::start`: a do programa que se lle deu a `meiga.exe`, na primeira tab, ou a da shell por defecto. Desde a 2.5, as tabs dos perfís mostran o nome do seu perfil, coma «PowerShell» ou «Ubuntu», e `program_name` só dá o do programa da liña de comandos de meiga, na primeira tab, a través de [`Launch::command_line`](#como-empeza-launch-e-command_line) ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 11; [Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). Paso a paso:
+**`program_name`**, desde a subfase 2.3, dá o nome do programa dunha liña de comandos: o que mostra unha tab mentres o seu programa non lle dá un título, coma `pwsh` ou `cmd` ([ADR 0020](../adr/0020-a-barra-de-tabs.md), decisión 4). Ata a 2.4, cada tab collíao ao abrirse, da liña de comandos que lanzou a súa sesión, ou que intentou lanzar por última vez, que lle devolvía `session::start`: a do programa que se lle deu a `meiga.exe`, na primeira tab, ou a da shell por defecto. Desde a 2.5, as tabs dos perfís mostran o nome do seu perfil, coma «PowerShell» ou «Ubuntu», e `program_name` só dá o do programa da liña de comandos de meiga, na primeira tab, a través de [`Launch::command_line`](#como-empeza-launch-e-command_line) ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 11; [Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). Desde a 4.2, `powershell_integration` úsao tamén para saber se un programa é PowerShell. Paso a paso:
+
+1. Colle o primeiro argumento, sen as súas comiñas, con `split_program` (debaixo).
+2. Del, o nome do arquivo: o que vai despois da última barra, `\` ou `/`, sen o cartafol.
+3. Sen `.exe`, en maiúsculas ou en minúsculas (`eq_ignore_ascii_case`): `wsl.EXE` é `wsl`. As outras extensións quedan: `build.cmd` segue sendo `build.cmd`.
+
+- Devolve un anaco do mesmo texto (`&str`), sen copialo: a tab cópiao unha vez, con `to_owned`.
+- `rsplit_once` parte o texto na última aparición dun patrón, e `map_or` dá o texto enteiro se non aparece. Coma en `command_line`, un *array* de caracteres é un patrón que busca calquera deles.
+- **`checked_sub` e `is_char_boundary`.** `.exe` son catro bytes, e `checked_sub` dá `None` cos nomes máis curtos, que non o poden levar. `file[stem..]` corta o texto nun byte, e Rust para o programa (*panic*) se ese byte está no medio dun carácter de varios: en `中文`, de seis bytes, o corte caería no medio de `中`. A garda comproba primeiro que o byte empeza un carácter; se non, o nome non remata en `.exe`, e queda enteiro.
+
+**`split_program`**, desde a 4.2, privada: o primeiro argumento dunha liña de comandos, sen as súas comiñas, e o que vai despois del, coma di o seu comentario. Ata a 4.1, estes pasos estaban dentro de `program_name`, que só quería o primeiro; desde a 4.2 son unha función, porque `powershell_integration` quere tamén o resto, os argumentos:
 
 1. Salta os espazos e os tabuladores do principio.
 2. Colle o primeiro argumento coma o le `CreateProcessW`, o mesmo que escribe `command_line`: se empeza por comiñas, ata as seguintes, ou ata o final se non as hai; se non, ata o primeiro espazo ou tabulador. Sen ningunha barra invertida especial.
-3. Del, o nome do arquivo: o que vai despois da última barra, `\` ou `/`, sen o cartafol.
-4. Sen `.exe`, en maiúsculas ou en minúsculas (`eq_ignore_ascii_case`): `wsl.EXE` é `wsl`. As outras extensións quedan: `build.cmd` segue sendo `build.cmd`.
+3. O resto é o que vai despois das comiñas que o pechan, ou do espazo ou do tabulador que o rematan; sen eles, un texto baleiro.
 
-- Devolve un anaco do mesmo texto (`&str`), sen copialo: a tab cópiao unha vez, con `to_owned`.
-- `strip_prefix` dá o texto sen as comiñas do principio, se as ten. `split_once` e `rsplit_once` parten o texto na primeira ou na última aparición dun patrón, e `map_or` dá o texto enteiro se non aparece. Coma en `command_line`, un *array* de caracteres é un patrón que busca calquera deles.
-- **`checked_sub` e `is_char_boundary`.** `.exe` son catro bytes, e `checked_sub` dá `None` cos nomes máis curtos, que non o poden levar. `file[stem..]` corta o texto nun byte, e Rust para o programa (*panic*) se ese byte está no medio dun carácter de varios: en `中文`, de seis bytes, o corte caería no medio de `中`. A garda comproba primeiro que o byte empeza un carácter; se non, o nome non remata en `.exe`, e queda enteiro.
+- `strip_prefix` dá o texto sen as comiñas do principio, se as ten. `split_once` parte o texto na primeira aparición dun patrón, e dá as dúas partes, sen el; se non aparece, `unwrap_or` dá o texto enteiro e un resto baleiro.
+- Cun programa entre comiñas, o resto empeza polo que vai despois delas, normalmente un espazo: `"C:\Program Files\PowerShell\7\pwsh.exe" -NoLogo` dá `C:\Program Files\PowerShell\7\pwsh.exe` e ` -NoLogo`. `powershell_integration` salta eses espazos.
 
-**Probas.** Cinco:
+```rust
+pub fn powershell_integration(command: &str, script: &str) -> Option<String> {
+    // A program whose quote does not close: Windows reads its name up to the
+    // next quote, which would be one of the arguments.
+    if command
+        .trim_start_matches([' ', '\t'])
+        .strip_prefix('"')
+        .is_some_and(|quoted| !quoted.contains('"'))
+    {
+        return None;
+    }
+    let name = program_name(command);
+    if !name.eq_ignore_ascii_case("pwsh") && !name.eq_ignore_ascii_case("powershell") {
+        return None;
+    }
+    let only_options = split_program(command)
+        .1
+        .split([' ', '\t'])
+        .filter(|arg| !arg.is_empty())
+        .all(|arg| {
+            ["-NoLogo", "-nol", "-NoProfile", "-nop"]
+                .iter()
+                .any(|option| arg.eq_ignore_ascii_case(option))
+        });
+    if !only_options {
+        return None;
+    }
+    // In single quotes, PowerShell takes a path as it is, with each of its
+    // single quotes twice: ' and the typographic ones, which it reads as '.
+    let mut load = String::with_capacity(script.len() + 32);
+    load.push_str("try { . '");
+    for c in script.chars() {
+        if matches!(c, '\'' | '\u{2018}' | '\u{2019}' | '\u{201A}' | '\u{201B}') {
+            load.push(c);
+        }
+        load.push(c);
+    }
+    load.push_str("' } catch {}");
+    Some(format!("-NoExit -Command {}", quote(&load)))
+}
+
+fn quote(arg: &str) -> String {
+    let mut quoted = String::with_capacity(arg.len() + 2);
+    push_argument(&mut quoted, arg);
+    quoted
+}
+```
+
+**`powershell_integration`**, desde a subfase 4.2: os argumentos que fan que `command`, se é PowerShell 7 ou Windows PowerShell, cargue a integración de meiga, o script que está en `script`, despois dos seus perfís ([ADR 0033](../adr/0033-a-integracion-de-powershell.md), decisións 2 e 3; [Tecnoloxías › A integración de PowerShell noutros programas](../tecnoloxias.md#69-a-integración-de-powershell-noutros-programas)). O script explícase en [Código › `shell-integration`](shell-integration.md#meigaps1). Co de `C:\Users\ana\AppData\Local\meiga\meiga.ps1`, son estes:
+
+```text
+-NoExit -Command "try { . 'C:\Users\ana\AppData\Local\meiga\meiga.ps1' } catch {}"
+```
+
+- **Que fan.** PowerShell corre primeiro os perfís do usuario, e despois o texto de `-Command`: `. '…'` carga o script, que envolve o `prompt` que deixaron os perfís. `-NoExit` deixa a shell aberta despois, coma sen argumentos: sen el, PowerShell sairía en canto cargase o script. E, con `-Command`, PowerShell non mostra a súa cabeceira, coma en VS Code (decisión 7).
+- **`try { … } catch {}`.** Se a directiva de execución non deixa cargar o script, coma Restricted, a de Windows PowerShell nun Windows de escritorio que ninguén cambiou, ou AllSigned, o erro cállase: PowerShell queda coma sen meiga, sen integración e sen ningunha mensaxe, coma di o comentario da función. Así meiga respecta a directiva, coma VS Code, que carga o seu script igual: cargar o texto do script coma un *scriptblock* saltaríaa, e `-EncodedCommand` é un sinal que buscan os antivirus de empresa ([ADR 0033 › Alternativas consideradas](../adr/0033-a-integracion-de-powershell.md#alternativas-consideradas)).
+- **Un programa cunhas comiñas que non se pechan**: `None`, antes de mirar nada máis, coma di o comentario. `CreateProcessW` le un programa entre comiñas ata as comiñas seguintes, e, se non as hai, ata o final da liña: un perfil coma `"C:\Program Files\PowerShell\7\pwsh.exe`, sen as comiñas do final, arranca así, pero, cos argumentos da integración detrás, o nome do programa remataría nas comiñas de `-Command "…"`, dentro dos argumentos, e xa non arrancaría. Sen eles, arranca coma sen meiga. `trim_start_matches` salta os brancos do principio, coma `split_program`; `strip_prefix` dá o que vai despois das comiñas do principio, se as hai; e `is_some_and` só dá `true` se as hai e despois non hai outras.
+- **Só PowerShell, e sen outros argumentos** (decisión 3). O nome do programa, sen o cartafol nin `.exe` (`program_name`, enriba), ten que ser `pwsh` ou `powershell`, en maiúsculas ou en minúsculas: `pwsh.cmd`, `pwsh-preview` ou `powershell_ise` son outros programas. E os seus argumentos, o resto de `split_program`, só poden ser `-NoLogo` e `-NoProfile`, ou as súas formas curtas, `-nol` e `-nop`, en calquera orde, tamén repetidos. Con calquera outro, coma `-Command`, `-File` ou `-NoExit`, o perfil xa podería executar algo, coma di o comentario da función, e outros, coma `-ExecutionPolicy`, cambian o que fai PowerShell: entón, `None`, e o perfil corre tal cal. Un argumento entre comiñas, coma `"-NoLogo"`, tamén é outro: ningún dos catro textos leva comiñas.
+- **Os argumentos, un a un.** `split` parte o resto en cada espazo e en cada tabulador, `filter` salta os anacos baleiros, que deixan dous espazos seguidos, ou un ao principio ou ao final, e `all` di se todos son unha das catro opcións: `any` compáraos con cada unha sen distinguir maiúsculas en ASCII. Sen argumentos, `all` non ten nada que mirar, e dá `true`: `pwsh` só tamén carga a integración.
+- **Por que `-NoProfile` si.** Con el, PowerShell non corre os perfís do usuario, pero o script cárgase igual. VS Code só inxecta o seu sen argumentos, ou con `-NoLogo` ou `-Login`: un perfil con `-NoProfile` quedaría sen integración ([ADR 0033 › Alternativas consideradas](../adr/0033-a-integracion-de-powershell.md#alternativas-consideradas)).
+- **A ruta, entre comiñas simples.** Nelas, PowerShell le o texto tal cal, coma di o comentario do código: un espazo, unha letra con acento ou un `$` non son nada especial, e `$c` non é unha variábel. Só as comiñas simples rematarían o texto: cada unha vai dúas veces, `O'Brien` coma `O''Brien`, e tamén as tipográficas, `‘`, `’`, `‚` e `‛` (de U+2018 a U+201B), que PowerShell le coma `'`. Sen dobralas, unha ruta con elas rompería o texto, e o script non se cargaría, en silencio, porque o erro o cala o `try`. `matches!` di se o carácter é un deses cinco, e entón vai unha vez máis.
+- **`with_capacity`** reserva a ruta e 32 bytes máis: os 21 do que vai arredor dela, `try { . '` e `' } catch {}`, e sitio para algunhas comiñas dobradas.
+- **O texto de `-Command`** vai coma un só argumento, entre comiñas dobres, coas regras do *runtime* de C, coas que PowerShell divide a súa liña de comandos (`quote`, debaixo). Unha ruta de Windows non pode levar comiñas dobres, así que, na práctica, só se lle poñen as do principio e as do final.
+- **Despois da liña de comandos.** `-Command` colle todo o que vai despois del: os argumentos teñen que ir ao final, despois dos do perfil. Quen os pon alí é [`Launch::line`](#como-empeza-launch-e-command_line), e quen os pide, `Profile::launch` e `Launch::command_line`.
+
+**`quote`**, desde a 4.2, privada: `arg` entre comiñas coma o le o *runtime* de C, coma escribe `command_line` cada argumento, coma di o seu comentario. É o mesmo `push_argument`, nun texto novo, que reserva o argumento e as dúas comiñas.
+
+**Probas.** Oito:
 
 | Proba | Que comproba |
 |---|---|
@@ -757,7 +830,10 @@ pub fn program_name(command_line: &str) -> &str {
 | `spaces_tabs_and_empty_arguments_go_in_quotes` | O programa `C:\Program Files\PowerShell\7\pwsh.exe` vai entre comiñas, e tamén un argumento con espazos, un baleiro e un cun tabulador. |
 | `quotes_and_the_backslashes_before_them_are_escaped` | As comiñas dentro dun argumento, as barras antes delas, as que non van antes de ningunhas, e as do final dun argumento con e sen comiñas: os exemplos da táboa. |
 | `a_program_cannot_have_quotes` | Un programa con comiñas dá `None`, e un baleiro, `""`. |
-| `the_name_of_a_program_is_its_file_without_the_folder_and_exe` | Desde a subfase 2.3: `pwsh` é `pwsh`; `cmd /c echo ola`, `cmd`; `  wsl.EXE\t-e bash`, `wsl`, sen os brancos do principio; `"C:\Program Files\PowerShell\7\pwsh.exe" -NoProfile`, `pwsh`; `C:\tools\build.cmd x`, `build.cmd`; e `tools/x.exe`, `x`. Cunhas comiñas que non se pechan, `"a b`, o nome chega ata o final, `a b`; unha liña baleira dá un nome baleiro; e `ñ.exe`, `ñ`. |
+| `the_name_of_a_program_is_its_file_without_the_folder_and_exe` | Desde a subfase 2.3: `pwsh` é `pwsh`; `cmd /c echo ola`, `cmd`; `  wsl.EXE\t-e bash`, `wsl`, sen os brancos do principio; `"C:\Program Files\PowerShell\7\pwsh.exe" -NoProfile`, `pwsh`; `C:\tools\build.cmd x`, `build.cmd`; e `tools/x.exe`, `x`. Cunhas comiñas que non se pechan, `"a b`, o nome chega ata o final, `a b`; unha liña baleira dá un nome baleiro; e `ñ.exe`, `ñ`. Desde a 4.2, `program_name` colle o primeiro argumento con `split_program`, e a proba segue igual. |
+| `only_a_powershell_without_other_arguments_loads_the_integration` | Desde a 4.2. Cun script en `C:\a\meiga.ps1`, levan os argumentos da integración: `pwsh`; `pwsh.exe`; `PWSH.EXE`, en maiúsculas e con dous espazos antes e despois; a ruta completa de PowerShell 7, entre comiñas, e a de Windows PowerShell; `powershell -NoLogo`; `pwsh -nol -NOP`; e `pwsh -NoProfile`, un tabulador, `-NoLogo` e `-nologo`. Non os levan, coma di o comentario, os outros programas, `cmd.exe`, `wsl.exe -d Ubuntu` e Git Bash, nin os argumentos que xa poderían executar algo: `pwsh -NoExit`, `-Command Get-Date`, `-c Get-Date`, `-File x.ps1` e `-NoLogo -NoProfile -NoExit -File x.ps1`; nin `/NoLogo`, `"-NoLogo"`, entre comiñas, ou `-NoLogoX`; nin `pwsh.cmd`, `C:\tools\pwsh-preview.exe` e `powershell_ise.exe`, que non son PowerShell; nin un programa cunhas comiñas que non se pechan, `"C:\Program Files\PowerShell\7\pwsh.exe` e `"pwsh`, con dous espazos antes, que Windows arranca tal cal, pero non cos argumentos despois, coma di o outro comentario. |
+| `the_integration_quotes_the_script_for_powershell_and_for_windows` | Desde a 4.2. Os argumentos exactos, coma no exemplo de enriba, para `C:\Users\ana\AppData\Local\meiga\meiga.ps1`; con `C:\Users\O'Brien Ó\meiga.ps1`, a comiña simple dúas veces, e o espazo e o `Ó` tal cal; e con `C:\‘a’ ‚b‛ $c\meiga.ps1`, as catro comiñas tipográficas dúas veces cada unha, e o `$` tal cal, coma di o comentario. |
+| `one_argument_is_quoted_as_in_a_command_line` | Desde a 4.2. `quote` deixa `-NoLogo` tal cal, pon entre comiñas `a b` e un argumento baleiro, e escapa as comiñas de `say "ola"`: `"say \"ola\""`, coma `command_line`. |
 
 ## `crates/meiga-core/src/input.rs`
 
@@ -1681,10 +1757,11 @@ fn trim(text: &str) -> &str {
 
 ## `crates/meiga-core/src/config.rs`
 
-Desde a subfase 2.5: o arquivo de configuración, `%APPDATA%\meiga\config.toml`, co perfil por defecto e as entradas que cambian, ocultan ou engaden perfís ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisións 1, 2 e 3; [Arquitectura › Os perfís e a configuración](../arquitectura.md#os-perfís-e-a-configuración)). Desde a 2.6, tamén os atallos que engaden, cambian ou liberan os de meiga, na táboa `[shortcuts]` ([ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisións 1 e 3; [Arquitectura › Os atallos de teclado](../arquitectura.md#os-atallos-de-teclado)). O arquivo é opcional, e meiga leo unha vez, ao arrancar: o programa ábreo e dálle os seus bytes a `parse` ([Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)). Este módulo non abre ningún arquivo, só le bytes, así que se proba con textos.
+Desde a subfase 2.5: o arquivo de configuración, `%APPDATA%\meiga\config.toml`, co perfil por defecto e as entradas que cambian, ocultan ou engaden perfís ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisións 1, 2 e 3; [Arquitectura › Os perfís e a configuración](../arquitectura.md#os-perfís-e-a-configuración)). Desde a 2.6, tamén os atallos que engaden, cambian ou liberan os de meiga, na táboa `[shortcuts]` ([ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisións 1 e 3; [Arquitectura › Os atallos de teclado](../arquitectura.md#os-atallos-de-teclado)). Desde a 4.2, tamén se PowerShell carga a integración de meiga, coa chave `shell_integration` ([ADR 0033](../adr/0033-a-integracion-de-powershell.md), decisión 4), como di agora o comentario do módulo. O arquivo é opcional, e meiga leo unha vez, ao arrancar: o programa ábreo e dálle os seus bytes a `parse` ([Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)). Este módulo non abre ningún arquivo, só le bytes, así que se proba con textos.
 
 ```toml
 default_profile = "Ubuntu"
+shell_integration = false
 
 [[profiles]]
 name = "Command Prompt"
@@ -1700,7 +1777,7 @@ directory = 'C:\src\meiga'
 "ctrl+6" = "none"
 ```
 
-Este arquivo, o do comentario do módulo (`//!`), fai de Ubuntu o perfil por defecto, oculta o Command Prompt e engade un perfil, «Build», que corre un script de PowerShell nun cartafol; e, desde a 2.6, fai de Ctrl+T outro atallo para abrir unha tab, ademais de Ctrl+Maiús+T, e libera Ctrl+6, que con meiga mostra a sexta tab, para que chegue outra vez ao programa ([`shortcut.rs`](#cratesmeiga-coresrcshortcutrs)). As cadeas entre comiñas simples van tal cal, sen escapes: así se escriben as rutas de Windows ([Tecnoloxías › Os perfís e a configuración](../tecnoloxias.md#57-os-perfís-e-a-configuración-toml-o-contorno-e-as-shells-de-windows)). As combinacións van entre comiñas: TOML non admite un `+` nunha chave sen elas.
+Este arquivo, o do comentario do módulo (`//!`), fai de Ubuntu o perfil por defecto; desde a 4.2, apaga a integración de PowerShell, e ningún PowerShell das tabs carga o script de meiga; oculta o Command Prompt e engade un perfil, «Build», que corre un script de PowerShell nun cartafol; e, desde a 2.6, fai de Ctrl+T outro atallo para abrir unha tab, ademais de Ctrl+Maiús+T, e libera Ctrl+6, que con meiga mostra a sexta tab, para que chegue outra vez ao programa ([`shortcut.rs`](#cratesmeiga-coresrcshortcutrs)). As cadeas entre comiñas simples van tal cal, sen escapes: así se escriben as rutas de Windows ([Tecnoloxías › Os perfís e a configuración](../tecnoloxias.md#57-os-perfís-e-a-configuración-toml-o-contorno-e-as-shells-de-windows)). As combinacións van entre comiñas: TOML non admite un `+` nunha chave sen elas.
 
 **Un erro non para nada** ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 2; [ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisión 3). meiga ignora o que está mal, e segue co resto:
 
@@ -1777,19 +1854,32 @@ pub struct ProfileEntry {
     pub hidden: bool,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Config {
     pub default_profile: Option<Setting<String>>,
+    pub shell_integration: bool,
     pub profiles: Vec<ProfileEntry>,
     pub shortcuts: Vec<shortcut::Entry>,
 }
+
+impl Default for Config {
+    fn default() -> Self {
+        Self {
+            default_profile: None,
+            shell_integration: true,
+            profiles: Vec::new(),
+            shortcuts: Vec::new(),
+        }
+    }
+}
 ```
 
-O que di o arquivo, coas chaves que coñece meiga ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 3; e, desde a 2.6, [ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisión 1):
+O que di o arquivo, coas chaves que coñece meiga ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 3; e, desde a 2.6, [ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisión 1; e, desde a 4.2, [ADR 0033](../adr/0033-a-integracion-de-powershell.md), decisión 4):
 
 | Chave | Valor | Que é |
 |---|---|---|
 | `default_profile` | Unha cadea | O nome do perfil por defecto, o que abren o +, Ctrl+Maiús+T e a primeira tab ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 5). |
+| `shell_integration` | `true` ou `false` | Desde a 4.2: se os PowerShell das tabs cargan a integración de meiga, o script co que lle din ao terminal o seu cartafol e as marcas arredor do *prompt* e das ordes ([`powershell_integration`](#cratesmeiga-coresrcshellrs)). Sen ela, `true`; con `false`, meiga nin escribe o script nin o inxecta en ningún perfil. Vale para todos os perfís. |
 | `[[profiles]]` | Unha lista de táboas | As entradas que cambian, ocultan ou engaden perfís, na orde do arquivo: os `ProfileEntry`. |
 | `name` | Unha cadea | O nome dun perfil que atopa meiga, para cambialo ou ocultalo, ou o dun perfil novo. Sen el, non hai entrada. |
 | `command` | Unha cadea | A liña de comandos, coma a le o programa, coas variábeis `%NOME%`. Un perfil novo necesítaa. |
@@ -1798,9 +1888,9 @@ O que di o arquivo, coas chaves que coñece meiga ([ADR 0022](../adr/0022-os-per
 | `[shortcuts]` | Unha táboa | Desde a 2.6: os atallos que engaden, cambian ou liberan os de meiga, cunha combinación de chave e o nome dunha acción, ou `"none"`, de valor. Son os [`shortcut::Entry`](#os-atallos-entry-e-shortcuts), na orde do arquivo, cada combinación unha vez ([`shortcuts`](#os-atallos-do-arquivo-shortcuts)). |
 
 - Os textos gárdanse coma no arquivo: as variábeis expándeas `Profiles::merge`, co contorno de meiga, e `~` convérteo `Folder::of` ([`profile.rs`](#cratesmeiga-coresrcprofilers)). Os atallos, en cambio, gárdanse xa lidos, coma combinacións e accións: o programa só ten que xuntalos cos de meiga, con [`Shortcuts::new`](#os-atallos-entry-e-shortcuts).
-- **`Config`** deriva `Default`: sen arquivo, ou cun arquivo que meiga ignora enteiro, a configuración é a baleira, sen perfil por defecto, entradas nin atallos.
+- **`Default`**: sen arquivo, ou cun arquivo que meiga ignora enteiro, a configuración é a de `Config::default`, sen perfil por defecto, entradas nin atallos e, desde a 4.2, coa integración de PowerShell acendida. Ata a 4.1, `Config` derivábao (`#[derive(Default)]`); desde a 4.2, vai a man, porque o `Default` derivado dálle a cada campo o seu, e o dun `bool` é `false`: sen arquivo, a integración estaría apagada, e o que quere a decisión 4 do ADR 0033 é que estea acendida salvo que o arquivo diga `false`, coma di o comentario do campo.
 - As táboas en liña tamén son entradas: `profiles = [{ name = "a" }, { name = "b", hidden = false }]` é o mesmo ca dúas `[[profiles]]`. Para o parser, os dous son unha lista de táboas. Igual cos atallos: `shortcuts = { "ctrl+shift+u" = "profile_4" }` é o mesmo ca unha táboa `[shortcuts]` con esa liña.
-- Os atallos chegaron na 2.6, coa táboa `[shortcuts]`, e concretan a decisión 3 do ADR 0022. As cores e `max_fps` chegarán na 8.4 (decisión 3): ata entón, son chaves que meiga non coñece.
+- Os atallos chegaron na 2.6, coa táboa `[shortcuts]`, e concretan a decisión 3 do ADR 0022. `shell_integration` chegou na 4.2, e concrétaa tamén, coa decisión 4 do [ADR 0033](../adr/0033-a-integracion-de-powershell.md): un só interruptor, para todos os perfís, que chega mentres só hai unha shell con integración ([› Alternativas consideradas](../adr/0033-a-integracion-de-powershell.md#alternativas-consideradas)). As cores e `max_fps` chegarán na 8.4 (decisión 3): ata entón, son chaves que meiga non coñece.
 
 ### Ler o arquivo: `parse`
 
@@ -1887,6 +1977,10 @@ fn config(&mut self, table: &DeTable<'_>) -> Config {
                     at: self.at(value.span()),
                 });
             }
+            "shell_integration" => {
+                config.shell_integration =
+                    self.boolean(key, value).unwrap_or(config.shell_integration);
+            }
             "profiles" => config.profiles = self.profiles(key, value),
             "shortcuts" => config.shortcuts = self.shortcuts(key, value),
             _ => self.unknown(key),
@@ -1898,6 +1992,7 @@ fn config(&mut self, table: &DeTable<'_>) -> Config {
 
 - **`config`**: a táboa principal do arquivo. Cada chave que coñece vai ao seu campo, e calquera outra é un erro no sitio da chave: `` unknown key `colour` ``. Desde a 2.6, `shortcuts` vai a `config.shortcuts`, que le [`shortcuts`](#os-atallos-do-arquivo-shortcuts); ata entón, era unha chave que meiga non coñecía.
 - `default_profile` garda o seu valor co sitio do valor, e non co da chave, coma os erros dos valores: en `default_profile = "Ubuntu"`, a columna 19.
+- **`shell_integration`**, desde a 4.2, coma o `hidden` dunha entrada: `boolean` dá o valor, se é `true` ou `false`; se non, anota o erro, `` `shell_integration` has to be true or false, not a string ``, e `unwrap_or` deixa o valor que había, o de `Config::default`: a integración queda acendida ([ADR 0033](../adr/0033-a-integracion-de-powershell.md), decisión 4). Unha chave repetida non chega eiquí: é un erro de TOML, e o arquivo enteiro ignórase.
 
 ```rust
 fn profiles(&mut self, key: &Key<'_>, value: &Value<'_>) -> Vec<ProfileEntry> {
@@ -2026,7 +2121,7 @@ fn at(&self, span: Range<usize>) -> Position {
 ```
 
 - **`string`**: o texto dun valor, se é unha cadea que non está baleira. Unha cadea baleira non é un nome, nin unha liña de comandos, nin un cartafol: é un erro, `` `command` cannot be empty ``, coma un valor doutro tipo, `` `directory` has to be a string, not an array ``. `to_string` copia o texto nun `String`, que xa non depende do arquivo.
-- **`boolean`** fai o mesmo con `true` e `false`: `` `hidden` has to be true or false, not a string ``.
+- **`boolean`** fai o mesmo con `true` e `false`: `` `hidden` has to be true or false, not a string ``. Desde a 4.2, le tamén `shell_integration`.
 - **`unknown`**: o erro dunha chave que meiga non coñece, no sitio da chave.
 - **`problem`** anota un erro no comezo de `span`, e **`at`** dá ese sitio.
 
@@ -2152,13 +2247,14 @@ fn position(text: &str, offset: usize) -> Position {
 - Cada erro percorre o texto ata o seu sitio, sen gardar onde empeza cada liña: cun arquivo pequeno e uns poucos erros, abonda.
 - `try_from` deixa a liña e a columna en `u32::MAX` se non cupesen nun `u32`, en vez de cortalas; con 1 MiB, nunca pasa.
 
-**Probas.** Oito. `read` le un texto que ten que ser unha configuración, e dá os seus erros coma texto; `fails`, o erro dun arquivo que meiga ignora enteiro; `entry`, unha entrada só co nome; e, desde a 2.6, `shortcut`, unha entrada de `[shortcuts]`, cunha combinación que ten que estar ben e unha acción.
+**Probas.** Nove. `read` le un texto que ten que ser unha configuración, e dá os seus erros coma texto; `fails`, o erro dun arquivo que meiga ignora enteiro; `entry`, unha entrada só co nome; e, desde a 2.6, `shortcut`, unha entrada de `[shortcuts]`, cunha combinación que ten que estar ben e unha acción.
 
 | Proba | Que comproba |
 |---|---|
 | `an_empty_file_says_nothing` | Un arquivo baleiro, e un só cun comentario e CR LF, dan a configuración por defecto, sen erros. |
-| `it_takes_the_default_profile_and_the_profiles_in_their_order` | O arquivo do exemplo, sen os atallos: `Ubuntu`, na liña 1, columna 19, e as dúas entradas na súa orde, coas comiñas e as barras invertidas das cadeas entre comiñas simples tal cal, e ningún atallo. E as táboas en liña, `profiles = [{ name = "a" }, { name = "b", hidden = false }]`, son dúas entradas. |
+| `it_takes_the_default_profile_and_the_profiles_in_their_order` | O arquivo do exemplo, sen `shell_integration` nin os atallos: `Ubuntu`, na liña 1, columna 19, e as dúas entradas na súa orde, coas comiñas e as barras invertidas das cadeas entre comiñas simples tal cal, e ningún atallo; desde a 4.2, a configuración que espera dá eses campos, e o resto, o de `Config::default()` (`..Config::default()`): tamén a integración acendida, coma sen a chave. E as táboas en liña, `profiles = [{ name = "a" }, { name = "b", hidden = false }]`, son dúas entradas. |
 | `wrong_values_and_unknown_keys_are_ignored_with_their_place` | Nun arquivo con CR LF, un `default_profile` que é un número, unha chave `colour`, un `command` baleiro, un `hidden = "yes"`, unha chave `shortcut` e un `directory` que é unha lista dan seis erros, na orde do arquivo, cada un co seu sitio: o do valor nos valores, e o da chave nas chaves. O que está ben queda: as dúas entradas, sen eses valores, e sen perfil por defecto. |
+| `the_shell_integration_is_on_unless_the_file_turns_it_off` | Desde a 4.2. Sen arquivo, a integración está acendida; `shell_integration = true` déixaa acendida, e `false` apágaa; e un valor que non é `true` nin `false`, coma a cadea `"no"`, é un erro no sitio do valor, `` Line 1, column 21: `shell_integration` has to be true or false, not a string ``, e déixaa acendida, coma di o comentario. |
 | `a_profile_needs_a_name_of_its_own` | Unha entrada sen `name` dá o erro na súa cabeceira, `Line 1, column 1`; unha con `name = 7`, só o do tipo; e a segunda chamada `a`, `` another profile is already named `a` `` no seu nome, e ignórase, co seu `hidden`. `profiles = { name = "a" }`, unha táboa, non é unha lista de táboas, e `profiles2`, na liña seguinte, é unha chave que meiga non coñece; e `profiles = ["cmd"]` ten un elemento que non é unha táboa. |
 | `shortcuts_go_in_the_order_of_the_file_and_the_first_of_a_chord_counts` | Desde a 2.6. `"ctrl+t" = "new_tab"`, `"ctrl+6" = "none"` e `"alt+a" = "tab_2"` quedan na orde do arquivo, con `NewTab`, sen acción e con `Tab(1)`; e `"Ctrl+T"`, despois, que na orde dos textos iría primeiro, é un erro: `` Line 5, column 1: `Ctrl+T` repeats the shortcut of line 2 ``. Unha táboa en liña, `shortcuts = { "ctrl+shift+u" = "profile_4" }`, tamén vale, con `Profile(3)`; e o mesmo texto dúas veces non é TOML: o arquivo enteiro ignórase, cun erro na liña 3, columna 1. |
 | `wrong_shortcuts_are_ignored_with_their_place` | Desde a 2.6. Nove erros, na orde do arquivo: catro na columna 1, a da combinación, `ctrl+a+b`, con dúas teclas, unha chave baleira, `win+e` e `alt+f4`; e cinco na columna 12, a da acción, `quit`, `tab_0`, un número, unha cadea baleira e `nwe_tab`. Só queda `"Ctrl+Y" = "duplicate_tab"`, despois de `"ctrl+y" = "nwe_tab"`: vale a primeira entrada dunha combinación que está ben. E `shortcuts = ["ctrl+t"]`, unha lista, dá un erro na columna 13, e ningún atallo. |
@@ -2169,9 +2265,11 @@ fn position(text: &str, offset: usize) -> Position {
 
 Desde a 2.6, `check-shortcuts.ps1` dálle a meiga na CI un `config.toml` cunha táboa `[shortcuts]` con catro erros: unha combinación con dúas teclas, `"ctrl+t+w"`; unha acción que non existe, `open_explorer`; `profile_0`; e `"Alt+O"`, despois de `"alt+o"`. Comproba a caixa que os mostra, cada un coa súa liña e a súa columna, a da combinación ou a da acción; e, despois, que Alt+O pecha as outras tabs, coma di a súa primeira liña, e non a tab que se mostra, coma diría a segunda ([Código › ferramentas › `check-shortcuts.ps1`](ferramentas.md#toolscheck-shortcutsps1)). As copias de meiga estragadas a propósito que non len `[shortcuts]`, que non anotan o erro dunha combinación, que poñen o erro dunha acción no sitio da combinación, ou nas que vale a última entrada dunha combinación, fallan a comprobación.
 
+Desde a 4.2, [`check-shell.ps1`](ferramentas.md#toolscheck-shellps1), unha comprobación con xanela nova, que corre tamén na CI, dálle a meiga un `config.toml` con `shell_integration = false`: meiga non escribe o script, e a tab de PowerShell 7 corre a liña de comandos do perfil soa, sen o script cargado.
+
 ## `crates/meiga-core/src/profile.rs`
 
-Desde a subfase 2.5: os perfís das tabs ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md); [Arquitectura › Os perfís e a configuración](../arquitectura.md#os-perfís-e-a-configuración)). Un perfil é unha forma de abrir unha tab: un nome, que mostran o menú dos perfís e a tab, ata que o seu programa pon un título; unha liña de comandos; e o cartafol onde empeza, o persoal se a configuración non di outro ([Tecnoloxías › Os perfís e a configuración](../tecnoloxias.md#57-os-perfís-e-a-configuración-toml-o-contorno-e-as-shells-de-windows)). Este módulo xunta as shells que atopa meiga, que lle dá `meiga-win` ([Código › meiga-win › `profiles.rs`](meiga-win.md#cratesmeiga-winsrcprofilesrs)), co que cambia, oculta ou engade o `config.toml` ([`config.rs`](#cratesmeiga-coresrcconfigrs)); escolle o perfil por defecto; e di como empeza unha sesión cada perfil, cos de WSL no cartafol persoal de Linux. Non le o rexistro nin mira ningún arquivo: recibe as shells xa atopadas, así que se proba coas dun equipo inventado.
+Desde a subfase 2.5: os perfís das tabs ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md); [Arquitectura › Os perfís e a configuración](../arquitectura.md#os-perfís-e-a-configuración)). Un perfil é unha forma de abrir unha tab: un nome, que mostran o menú dos perfís e a tab, ata que o seu programa pon un título; unha liña de comandos; e o cartafol onde empeza, o persoal se a configuración non di outro ([Tecnoloxías › Os perfís e a configuración](../tecnoloxias.md#57-os-perfís-e-a-configuración-toml-o-contorno-e-as-shells-de-windows)). Este módulo xunta as shells que atopa meiga, que lle dá `meiga-win` ([Código › meiga-win › `profiles.rs`](meiga-win.md#cratesmeiga-winsrcprofilesrs)), co que cambia, oculta ou engade o `config.toml` ([`config.rs`](#cratesmeiga-coresrcconfigrs)); escolle o perfil por defecto; e di como empeza unha sesión cada perfil, cos de WSL no cartafol persoal de Linux e, desde a 4.2, cos de PowerShell coa integración de meiga ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)). Non le o rexistro nin mira ningún arquivo: recibe as shells xa atopadas, así que se proba coas dun equipo inventado.
 
 ### Os nomes dos perfís
 
@@ -2214,6 +2312,7 @@ pub struct Profile {
 pub struct Launch {
     pub name: String,
     pub command: String,
+    pub integration: Option<String>,
     pub folder: Option<String>,
 }
 ```
@@ -2222,17 +2321,17 @@ pub struct Launch {
 |---|---|
 | `Folder` | Onde empeza un perfil: `Home`, o cartafol persoal, que nos de WSL é o de Linux, e nos outros, o do usuario en Windows, `%USERPROFILE%`; ou `Path`, un cartafol de Windows ou, nos de WSL, calquera que acepte `wsl.exe --cd`. |
 | `Profile` | Un perfil do menú: o seu nome; a liña de comandos, co programa e os seus argumentos entre comiñas coma os le o programa; e o cartafol. |
-| `Launch` | O que corre unha sesión: o nome que mostra a súa tab mentres o programa non pon un título, a liña de comandos, e o cartafol de Windows onde empeza, ou `None`, o de meiga. |
+| `Launch` | O que corre unha sesión: o nome que mostra a súa tab mentres o programa non pon un título, a liña de comandos, e o cartafol de Windows onde empeza, ou `None`, o de meiga. Desde a 4.2, tamén `integration`: os argumentos que fan que cargue a integración de meiga, se é un PowerShell que os leva, ou `None`. A sesión córreos despois da liña de comandos ([`line`](#como-empeza-launch-e-command_line)), e a liña de comandos (`command`) queda coma a do perfil: a que mostra a tab se o programa non arranca, coma di agora o seu comentario. |
 
 - **`Folder::of`** fai o cartafol dun `directory` do arquivo, xa coas variábeis expandidas: `~` é o persoal, e calquera outro texto, tamén `~/src`, é un `Path`. Move o texto ao `Path`, sen copialo.
 - **Por que `Home`, e non a ruta.** O cartafol persoal depende do programa: nos de WSL é o de Linux, que só coñece `wsl.exe`, e nos outros, o de Windows. Un perfil di «o persoal», e [`launch`](#como-empeza-launch-e-command_line) decide cal.
-- **Por que dous tipos.** `Profile` é o que mostra o menú e cambia a configuración; `Launch`, o que necesita a sesión, xa coa liña de comandos de WSL e un cartafol de Windows. Cada tab garda o seu `Launch`: a barra mostra o seu `name` mentres o programa non pon un título ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 11), e *Duplicate tab* lanza outra vez o mesmo, co mesmo nome, a mesma liña de comandos e o mesmo cartafol (decisión 10; [Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)).
+- **Por que dous tipos.** `Profile` é o que mostra o menú e cambia a configuración; `Launch`, o que necesita a sesión, xa coa liña de comandos de WSL e un cartafol de Windows. Cada tab garda o seu `Launch`: a barra mostra o seu `name` mentres o programa non pon un título ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 11), e *Duplicate tab* lanza outra vez o mesmo, co mesmo nome, a mesma liña de comandos e o mesmo cartafol (decisión 10; [Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)), e, desde a 4.2, cos mesmos argumentos da integración.
 
 ### Como empeza: `launch` e `command_line`
 
 ```rust
 impl Profile {
-    pub fn launch(&self, home: Option<&str>, system: &str) -> Launch {
+    pub fn launch(&self, home: Option<&str>, system: &str, integration: Option<&str>) -> Launch {
         let command = wsl_command(&self.command, &self.folder, system);
         let folder = match (&self.folder, &command) {
             // WSL has the folder in its command line, and starts in the home
@@ -2240,9 +2339,12 @@ impl Profile {
             (_, Some(_)) | (Folder::Home, None) => home.map(str::to_owned),
             (Folder::Path(path), None) => Some(path.clone()),
         };
+        let command = command.unwrap_or_else(|| self.command.clone());
         Launch {
             name: self.name.clone(),
-            command: command.unwrap_or_else(|| self.command.clone()),
+            integration: integration
+                .and_then(|script| shell::powershell_integration(&command, script)),
+            command,
             folder,
         }
     }
@@ -2261,20 +2363,34 @@ impl Profile {
 - Un `wsl.exe` que xa leva `--cd` ou `~` é «calquera outro»: a súa liña de comandos queda, e empeza no cartafol de Windows do perfil.
 - Sen `USERPROFILE`, `home` é `None`, e a sesión empeza no cartafol de meiga.
 - `clone` copia o nome e a liña de comandos: o perfil queda no menú, e o `Launch` vai á tab. O programa chámao co perfil escollido no menú, e co por defecto para o +, Ctrl+Maiús+T e a primeira tab ([Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)).
+- **A integración de PowerShell**, desde a 4.2 ([ADR 0033](../adr/0033-a-integracion-de-powershell.md), decisión 3), coma di agora o comentario: `launch` recibe tamén `integration`, a ruta do script da integración, se o programa lla dá. Con ela, pídelle a [`shell::powershell_integration`](#cratesmeiga-coresrcshellrs) os argumentos que o cargan, para a liña de comandos que corre a sesión: só un PowerShell sen outros argumentos ca `-NoLogo` e `-NoProfile` os leva, e un `wsl.exe` nunca. `and_then` só os pide se hai ruta: sen ela, coma cando o arquivo de configuración apaga a integración ou meiga non puido escribir o script, `None`.
+- **Á parte**, en `integration`, e non dentro de `command`: así, a liña de comandos do `Launch` segue sendo a do perfil, a que mostra a tab, co seu erro, se o programa non arranca ([Código › meiga › `start`](meiga.md#start-lanzar-o-programa)): a que atopou meiga ou escribiu o usuario no arquivo, sen os argumentos que lle engade meiga (decisión 3).
+- **A orde dos campos.** Desde a 4.2, a liña de comandos faise antes do `Launch` (`let command`), porque a usan dous campos: `integration` míraa, prestada, e `command` lévaa. No literal, `integration` vai antes ca `command`: os campos avalíanse na orde na que se escriben, e o préstamo de `&command` remata antes de que `command` se mova ao seu campo. Ata a 4.1, `command` facíase no propio campo.
 
 ```rust
 impl Launch {
-    pub fn command_line(command: &str) -> Self {
+    pub fn command_line(command: &str, integration: Option<&str>) -> Self {
         Self {
             name: shell::program_name(command).to_owned(),
             command: command.to_owned(),
+            integration: integration
+                .and_then(|script| shell::powershell_integration(command, script)),
             folder: None,
+        }
+    }
+
+    pub fn line(&self) -> String {
+        match &self.integration {
+            Some(arguments) => format!("{} {arguments}", self.command),
+            None => self.command.clone(),
         }
     }
 }
 ```
 
-**`command_line`**: o `Launch` do programa da liña de comandos de meiga, que vai á primeira tab en vez do perfil por defecto (decisión 5). O seu nome é o do programa, coma ata a 2.4 o de todas as tabs ([`program_name`](#cratesmeiga-coresrcshellrs)), e empeza no cartafol de meiga, `None`, onde estaba o usuario ao lanzalo (decisión 10). Úsao o programa ao abrir a primeira tab ([Código › meiga › `app.rs`](meiga.md#cratesmeigasrcapprs)).
+**`command_line`**: o `Launch` do programa da liña de comandos de meiga, que vai á primeira tab en vez do perfil por defecto (decisión 5). O seu nome é o do programa, coma ata a 2.4 o de todas as tabs ([`program_name`](#cratesmeiga-coresrcshellrs)), e empeza no cartafol de meiga, `None`, onde estaba o usuario ao lanzalo (decisión 10). Desde a 4.2, recibe tamén `integration`, coma `launch`: `meiga pwsh`, ou `meiga pwsh -NoLogo`, carga tamén a integración, e `meiga pwsh -File x.ps1`, non ([ADR 0033](../adr/0033-a-integracion-de-powershell.md), decisión 3). Úsao o programa ao abrir a primeira tab, desde a 4.2 a través das shells, que teñen a ruta do script ([Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)); ata a 4.1, chamábao [`App::new`](meiga.md#appnew).
+
+**`line`**, desde a 4.2: a liña de comandos que corre a sesión, coma di o seu comentario: a do perfil e, se os ten, os argumentos da integración, despois dun espazo. Os argumentos van ao final, porque `-Command` colle todo o que vai despois del ([`powershell_integration`](#cratesmeiga-coresrcshellrs)). Devolve un texto novo, cos dous xuntos (`format!`), ou unha copia da liña de comandos: chámaa a sesión cada vez que lanza o programa, ao abrir a tab, nas súas copias e nos reinicios ([Código › meiga › `start`](meiga.md#start-lanzar-o-programa)), e a copia dun texto curto, unha vez por programa, custa pouco.
 
 ### Os perfís do menú: `Profiles` e `merge`
 
@@ -2496,7 +2612,7 @@ fn wsl_command(command: &str, folder: &Folder, system: &str) -> Option<String> {
 - `if let … && …` (unha cadea de `let`) mira o `~` e o carácter que o segue nunha soa condición: `is_none_or` é certo ao final do texto, onde non hai ningún, e cun espazo.
 - `eq_ignore_ascii_case` compara sen distinguir maiúsculas só en ASCII: abonda para `wsl.exe` e para o cartafol do sistema.
 
-**Probas.** Seis. `detected` dá os perfís dun equipo con todas as shells: PowerShell 7 en `%ProgramFiles%`, Windows PowerShell e Command Prompt no cartafol do sistema, Ubuntu e Git Bash; `entry`, unha entrada só co nome; `names`, os nomes da lista; `default_named`, un `default_profile` na liña 1, columna 19; e `environment`, un contorno só con `USERPROFILE`. As tres probas que fan unha configuración a man dan os campos que usan, e os outros con `..Config::default()`: desde a 2.6, `Config` ten tamén os atallos, que quedan baleiros.
+**Probas.** Sete. `detected` dá os perfís dun equipo con todas as shells: PowerShell 7 en `%ProgramFiles%`, Windows PowerShell e Command Prompt no cartafol do sistema, Ubuntu e Git Bash; `entry`, unha entrada só co nome; `names`, os nomes da lista; `default_named`, un `default_profile` na liña 1, columna 19; e `environment`, un contorno só con `USERPROFILE`. As tres probas que fan unha configuración a man dan os campos que usan, e os outros con `..Config::default()`: desde a 2.6, `Config` ten tamén os atallos, que quedan baleiros, e, desde a 4.2, `shell_integration`, que queda en `true`, aínda que os perfís non a miran.
 
 | Proba | Que comproba |
 |---|---|
@@ -2504,10 +2620,11 @@ fn wsl_command(command: &str, folder: &Folder, system: &str) -> Option<String> {
 | `the_configuration_changes_hides_and_adds_profiles` | Un arquivo oculta Command Prompt, dálle a Ubuntu un cartafol con `%USERPROFILE%`, engade «Build», cunha liña de comandos con `%USERPROFILE%`, e cambia a liña de comandos de PowerShell e o seu cartafol, `~`; e unha entrada «Debian», oculta e sen `command` nin perfil dese nome, ignórase sen erro. Os perfís son PowerShell, Windows PowerShell, Ubuntu, Git Bash e Build, coas variábeis expandidas, e o por defecto, Build. |
 | `a_default_profile_that_is_hidden_or_not_there_is_a_problem` | Sen PowerShell e con Command Prompt oculto, un `default_profile` que é Command Prompt dá o erro do perfil oculto; e `ubuntu`, en minúsculas, o do perfil que non existe, cos nomes dos visíbeis: os nomes distinguen maiúsculas. Nos dous casos, o por defecto é Windows PowerShell. |
 | `if_all_the_profiles_are_hidden_they_are_all_shown` | Cos cinco ocultos, un erro sen sitio, e móstranse todos, co por defecto, PowerShell. |
-| `profiles_start_in_the_home_folder_or_in_theirs` | Un perfil en `Home` empeza no cartafol persoal, e un nun `Path`, nese cartafol; sen cartafol persoal, no de meiga. E o programa da liña de comandos de meiga, `"C:\tools\my app.exe" -x`, chámase `my app`, coa mesma liña de comandos, e empeza no cartafol de meiga. |
+| `profiles_start_in_the_home_folder_or_in_theirs` | Un perfil en `Home` empeza no cartafol persoal, e un nun `Path`, nese cartafol; sen cartafol persoal, no de meiga. E o programa da liña de comandos de meiga, `"C:\tools\my app.exe" -x`, chámase `my app`, coa mesma liña de comandos, e empeza no cartafol de meiga. Desde a 4.2, `launch` e `command_line` reciben `None` de script, e ningún leva os argumentos da integración (`integration: None`). |
 | `wsl_gets_its_folder_as_cd_as_in_windows_terminal` | Os casos da táboa de [`wsl_command`](#wsl-e-o-seu-cartafol-wsl_command), co cartafol de Windows de cada un: o persoal nos que reciben `--cd` e nos que quedan como están en `Home`, e `C:\src` en `wsl --cd /tmp` cun `Path`. |
+| `a_powershell_loads_the_shell_integration_and_its_tab_shows_its_command` | Desde a 4.2. Co script en `C:\Users\ana\AppData\Local\meiga\meiga.ps1`, os dous primeiros perfís de `detected`, PowerShell 7 e Windows PowerShell, levan en `integration` os argumentos que o cargan (`LOAD`), e a súa liña de comandos (`command`) segue sendo a do perfil, a que mostra a tab se o programa non arranca; `line` é esa liña, un espazo e os argumentos. Sen script, ningún argumento, e `line` é a liña do perfil. Os outros tres, Command Prompt, Ubuntu e Git Bash, nunca os levan, e `line` é a súa liña de comandos, en Ubuntu a de WSL, co seu `--cd`. E o programa da liña de comandos de meiga tamén: `pwsh -NoLogo` cos argumentos, se hai script, e sen eles, se non; e `pwsh -File x.ps1`, que xa executa algo, nunca. |
 
-**Como se comproba.** Ademais destas probas, `check-profiles.ps1` comproba na CI que a primeira tab corre o perfil por defecto do seu `config.toml`, coas variábeis da súa liña de comandos e do seu cartafol expandidas, nese cartafol; que o menú dos perfís non ten o perfil oculto; que cada perfil que atopa meiga corre a liña de comandos que espera, no cartafol persoal, e os de WSL, con `--cd "~"`; e que *Duplicate tab* repite a liña de comandos e o cartafol ([Código › ferramentas](ferramentas.md#toolscheck-profilesps1)). As copias de meiga estragadas a propósito que ignoran o cartafol, as variábeis, o perfil por defecto ou `hidden`, ou que lanzan WSL sen `--cd`, fallan a comprobación.
+**Como se comproba.** Ademais destas probas, `check-profiles.ps1` comproba na CI que a primeira tab corre o perfil por defecto do seu `config.toml`, coas variábeis da súa liña de comandos e do seu cartafol expandidas, nese cartafol; que o menú dos perfís non ten o perfil oculto; que cada perfil que atopa meiga corre a liña de comandos que espera, no cartafol persoal, e os de WSL, con `--cd "~"`, e, desde a 4.2, os dous PowerShell, cos argumentos que cargan a integración de meiga, co script en `%LOCALAPPDATA%\meiga\meiga.ps1`; e que *Duplicate tab* repite a liña de comandos e o cartafol ([Código › ferramentas](ferramentas.md#toolscheck-profilesps1)). As copias de meiga estragadas a propósito que ignoran o cartafol, as variábeis, o perfil por defecto ou `hidden`, ou que lanzan WSL sen `--cd`, fallan a comprobación.
 
 ## `crates/meiga-core/src/environment.rs`
 
