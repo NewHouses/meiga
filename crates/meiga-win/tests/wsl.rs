@@ -1,0 +1,348 @@
+//! Runs bash in WSL with the shell integration of meiga (ADR 0035) in the
+//! ConPTY of meiga, with the environment that meiga gives it: the marks that
+//! `shell-integration\meiga.bash` writes, which the line of its installer
+//! loads from `MEIGA_BASH`, as WSL translates it, and what the terminal of
+//! meiga learns from them.
+//!
+//! Each session runs the first distribution of WSL that meiga finds, with
+//! the command line of its profile, in the home folder of Linux, as a tab
+//! does. After `--` it runs an interactive bash that reads a file of the
+//! test instead of `~/.bashrc`, with the line of the installer: the tests
+//! neither read nor change the files of the user, nor their history. The
+//! script is in a folder with a quote, spaces and accents, as a name of a
+//! user can have. Without WSL, as in CI, each test says so and passes:
+//! `tools\check-bash.ps1` checks the script in the bash of Linux there.
+
+// Clippy allows them in test functions (clippy.toml), but not in the helpers
+// of an integration test, where a panic is also how a test fails.
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
+use std::env;
+use std::fs;
+use std::path::Path;
+use std::process;
+use std::sync::mpsc::{self, Receiver, Sender};
+use std::time::{Duration, Instant};
+
+use meiga_core::environment;
+use meiga_core::geometry::GridSize;
+use meiga_core::shell::{self, Integration};
+use meiga_core::term::{Folder, Mark, Terminal};
+use meiga_win::conpty::{Command, Conpty, Input, Output, Pty};
+use meiga_win::{Error, profiles};
+
+/// The script, as meiga writes it to `%LOCALAPPDATA%\meiga`.
+const SCRIPT: &str = include_str!("../../../shell-integration/meiga.bash");
+
+/// The line that the installer of the script adds to `~/.bashrc`.
+const LINE: &str = r#"if [ -r "${MEIGA_BASH-}" ]; then . "$MEIGA_BASH"; fi # meiga"#;
+
+/// The variable with the file that the bash of a session reads, which WSL
+/// translates too.
+const RC: &str = "MEIGA_TEST_RC";
+
+/// How long a test waits for WSL at most, at each step: its first session
+/// can start the virtual machine.
+const TIMEOUT: Duration = Duration::from_secs(90);
+
+const SIZE: GridSize = GridSize::new(120, 30);
+
+/// The most output that a session can show: no test needs so much.
+const MAX_OUTPUT: usize = 1 << 20;
+
+/// The most characters of the output that a failure shows.
+const MAX_SHOWN: usize = 20_000;
+
+const A: &str = "133;A";
+const B: &str = "133;B";
+const C: &str = "133;C";
+
+/// The ConPTY that tools\fetch-conpty.ps1 extracts to <target>\conpty: a
+/// folder above this test program, which runs from <target>\debug\deps.
+fn bundled() -> Conpty {
+    let exe = env::current_exe().unwrap();
+    let folder = exe
+        .ancestors()
+        .map(|folder| folder.join("conpty"))
+        .find(|folder| folder.join("conpty.dll").is_file())
+        .expect("the ConPTY of meiga is not in the target folder: run tools\\fetch-conpty.ps1");
+    Conpty::bundled(&folder).unwrap()
+}
+
+/// The command line of a tab of the first distribution of WSL that meiga
+/// finds, in the home folder of Linux, and after it, the bash of the test.
+/// `None` without WSL.
+fn wsl() -> Option<String> {
+    let environment = profiles::environment();
+    let system = profiles::system_folder().unwrap();
+    let home = environment.get("USERPROFILE");
+    let profile = profiles::detect(&environment, &system)
+        .into_iter()
+        .find(|profile| shell::program_name(&profile.command).eq_ignore_ascii_case("wsl"))?;
+    let launch = profile.launch(home.as_deref(), &system, Integration::default());
+    Some(format!(
+        r#"{} -- exec bash --noprofile --rcfile "${RC}" -i"#,
+        launch.line()
+    ))
+}
+
+/// The folders of a session, which go away with it: the one of the test,
+/// with the script, and the file that its bash reads.
+struct Folders {
+    root: String,
+    script: String,
+    rc: String,
+}
+
+impl Folders {
+    fn new(test: &str) -> Self {
+        let root = env::temp_dir().join(format!("meiga-wsl-{}-{test}", process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let local = root.join("Local O'Brien ‘á’");
+        fs::create_dir_all(local.join("meiga")).unwrap();
+        let script = local.join(r"meiga\meiga.bash");
+        fs::write(&script, SCRIPT).unwrap();
+        // Without history, in /tmp, with a prompt without the folder.
+        let rc = root.join("bashrc");
+        fs::write(
+            &rc,
+            format!("unset HISTFILE\ncd /tmp\nPS1='\\$ '\n{LINE}\n"),
+        )
+        .unwrap();
+        let text = |path: &Path| path.to_str().unwrap().to_owned();
+        Self {
+            root: text(&root),
+            script: text(&script),
+            rc: text(&rc),
+        }
+    }
+
+    /// The environment of the tabs of meiga, with the script of bash, or
+    /// without it, as when the configuration turns the shell integration
+    /// off; and the file of the test.
+    fn environment(&self, integration: bool) -> Vec<u16> {
+        let mut environment = profiles::environment();
+        environment::prepare(&mut environment, env!("CARGO_PKG_VERSION"));
+        environment::share_bash_script(&mut environment, integration.then_some(&*self.script));
+        environment.set(RC, &self.rc);
+        let wslenv = environment.get("WSLENV").unwrap_or_default();
+        environment.set("WSLENV", &format!("{wslenv}:{RC}/p"));
+        environment.block()
+    }
+}
+
+impl Drop for Folders {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.root);
+    }
+}
+
+enum Event {
+    Received(Vec<u8>),
+    Ended(Option<u32>),
+    Failed(Error),
+}
+
+/// Sends what the session shows to the test.
+struct Channel(Sender<Event>);
+
+impl Output for Channel {
+    fn received(&mut self, bytes: &[u8], _input: &Input) {
+        let _ = self.0.send(Event::Received(bytes.to_vec()));
+    }
+
+    fn ended(&mut self, exit_code: Option<u32>) {
+        let _ = self.0.send(Event::Ended(exit_code));
+    }
+
+    fn failed(&mut self, error: Error) {
+        let _ = self.0.send(Event::Failed(error));
+    }
+}
+
+/// A bash in WSL in the ConPTY of meiga, and what it has shown.
+struct Session {
+    pty: Pty,
+    events: Receiver<Event>,
+    output: Vec<u8>,
+    /// The exit code of WSL, once it ended.
+    ended: Option<Option<u32>>,
+}
+
+impl Session {
+    /// Runs `line` with `environment`, an environment block.
+    fn start(line: &str, environment: &[u16]) -> Self {
+        let command = Command {
+            line,
+            folder: None,
+            environment: Some(environment),
+        };
+        let (sender, events) = mpsc::channel();
+        let pty = bundled().spawn(&command, SIZE, Channel(sender)).unwrap();
+        Self {
+            pty,
+            events,
+            output: Vec::new(),
+            ended: None,
+        }
+    }
+
+    fn write(&self, text: &str) {
+        self.pty.write(text.as_bytes());
+    }
+
+    /// Waits until `ready` says that bash has shown `what`.
+    fn wait(&mut self, what: &str, ready: impl Fn(&Self) -> bool) {
+        let deadline = Instant::now() + TIMEOUT;
+        while !ready(self) {
+            let failed = |session: &Self, why: &str| -> ! {
+                let output = String::from_utf8_lossy(&session.output);
+                let shown: String = output.chars().take(MAX_SHOWN).collect();
+                panic!("{why} while waiting for {what}; WSL showed {shown:?}")
+            };
+            if self.ended.is_some() {
+                failed(self, "WSL ended");
+            }
+            let left = deadline.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                failed(self, "time passed");
+            }
+            if self.output.len() > MAX_OUTPUT {
+                failed(self, "WSL wrote too much");
+            }
+            match self.events.recv_timeout(left) {
+                Ok(Event::Received(bytes)) => self.output.extend(bytes),
+                Ok(Event::Ended(code)) => self.ended = Some(code),
+                Ok(Event::Failed(error)) => failed(self, &format!("WSL failed: {error}")),
+                Err(_) => failed(self, "time passed"),
+            }
+        }
+    }
+
+    /// Waits until bash has shown `count` prompts in all, by their marks B.
+    fn prompts(&mut self, count: usize) {
+        self.wait(&format!("{count} prompts"), |session| {
+            session.marks().iter().filter(|mark| *mark == B).count() >= count
+        });
+    }
+
+    /// Types `line` and Enter, and waits for the prompt after it, the
+    /// prompt number `count`.
+    fn run(&mut self, line: &str, count: usize) {
+        self.write(&format!("{line}\r"));
+        self.prompts(count);
+    }
+
+    /// Waits for the end of the session, and returns its exit code.
+    fn end(&mut self) -> Option<u32> {
+        self.wait("its end", |session| session.ended.is_some());
+        self.ended.unwrap()
+    }
+
+    fn marks(&self) -> Vec<String> {
+        marks(&self.output)
+    }
+
+    /// What the terminal of meiga learns from the session.
+    fn terminal(&self) -> Terminal {
+        let mut terminal = Terminal::new(SIZE);
+        terminal.feed(&self.output);
+        terminal
+    }
+}
+
+/// The marks of the shell integration in `output`, in their order: what
+/// OSC 133 and OSC 7 say, as `133;A` or `7;file://ana-pc/tmp`.
+fn marks(output: &[u8]) -> Vec<String> {
+    let output = String::from_utf8_lossy(output);
+    output
+        .split("\x1b]")
+        .skip(1)
+        .map(|osc| osc.split(['\x07', '\x1b']).next().unwrap_or_default())
+        .filter(|osc| osc.starts_with("133;") || osc.starts_with("7;"))
+        .map(str::to_owned)
+        .collect()
+}
+
+#[test]
+fn bash_in_wsl_tells_the_terminal_its_folder_and_where_its_prompts_and_commands_are() {
+    let Some(line) = wsl() else {
+        eprintln!("No distribution of WSL: nothing to check.");
+        return;
+    };
+    let folders = Folders::new("marks");
+    let mut session = Session::start(&line, &folders.environment(true));
+    session.prompts(1);
+    let start = session.marks();
+    let Some(Folder::Url { host, path }) = session.terminal().shell().folder().cloned() else {
+        panic!("bash did not tell its folder: {start:?}");
+    };
+    assert_eq!(path, "/tmp");
+    assert!(!host.is_empty());
+    let url = start[0].strip_suffix("/tmp").unwrap().to_owned();
+    // A folder with a space, an accent and a percent sign.
+    let folder = format!("/tmp/meiga wsl {}/á b%c", process::id());
+    session.run(&format!(r#"mkdir -p "{folder}" && cd "$_""#), 2);
+    let terminal = session.terminal();
+    assert_eq!(
+        terminal.shell().folder(),
+        Some(&Folder::Url {
+            host: host.clone(),
+            path: folder.clone()
+        })
+    );
+    assert_eq!(terminal.shell().exit_code(), Some(0));
+    session.run("false", 3);
+    let terminal = session.terminal();
+    assert_eq!(terminal.shell().exit_code(), Some(1));
+    assert_eq!(terminal.shell().mark(), Some(Mark::Command));
+    // Ctrl+C on a line that does not run: neither C nor D.
+    session.write("echo partial");
+    session.write("\x03");
+    session.prompts(4);
+    session.run(
+        &format!(r#"cd /tmp && rm -rf "/tmp/meiga wsl {}""#, process::id()),
+        5,
+    );
+    session.write("exit 3\r");
+    assert_eq!(session.end(), Some(3));
+    let encoded = format!("/tmp/meiga%20wsl%20{}/%C3%A1%20b%25c", process::id());
+    let at = |path: &str| [format!("{url}{path}"), A.to_owned(), B.to_owned()];
+    let ran = |code: i32, path: &str| {
+        [
+            vec![C.to_owned(), format!("133;D;{code}")],
+            at(path).to_vec(),
+        ]
+        .concat()
+    };
+    assert_eq!(
+        session.marks(),
+        [
+            at("/tmp").to_vec(),
+            ran(0, &encoded),
+            ran(1, &encoded),
+            at(&encoded).to_vec(),
+            ran(0, "/tmp"),
+            vec![C.to_owned()],
+        ]
+        .concat()
+    );
+}
+
+#[test]
+fn without_meiga_bash_the_line_of_the_installer_does_nothing() {
+    let Some(line) = wsl() else {
+        eprintln!("No distribution of WSL: nothing to check.");
+        return;
+    };
+    let folders = Folders::new("off");
+    let mut session = Session::start(&line, &folders.environment(false));
+    session.write("echo \"ready $((40 + 2))\"\r");
+    session.wait("its answer", |session| {
+        String::from_utf8_lossy(&session.output).contains("ready 42")
+    });
+    session.write("exit 5\r");
+    assert_eq!(session.end(), Some(5));
+    assert_eq!(session.marks(), Vec::<String>::new());
+    assert_eq!(session.terminal().shell().folder(), None);
+}

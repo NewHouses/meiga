@@ -115,7 +115,7 @@ jobs:
       - name: Check the profiles and the configuration
         run: ./tools/check-profiles.ps1
 
-      - name: Check the shell integration of PowerShell and cmd
+      - name: Check the shell integration of PowerShell, cmd and bash
         run: ./tools/check-shell.ps1
 
       - name: Check the keyboard shortcuts
@@ -215,11 +215,15 @@ jobs:
       - name: Check the bash scripts with ShellCheck
         run: |
           shellcheck --version
-          shellcheck -x -P SCRIPTDIR tools/perf/scenarios/*.sh
+          shellcheck -x -P SCRIPTDIR tools/perf/scenarios/*.sh shell-integration/meiga.bash
 
       - name: Check the load scenarios in bash
         shell: pwsh
         run: ./tools/perf/test-scenarios.ps1 -Shell bash
+
+      - name: Check the shell integration of bash
+        shell: pwsh
+        run: ./tools/check-bash.ps1
 
   deny:
     name: Dependency policy (cargo-deny)

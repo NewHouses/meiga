@@ -1,36 +1,46 @@
 <#
 .SYNOPSIS
-Checks the shell integration of PowerShell and of cmd in meiga.exe: the
-script that it writes, the command line of its PowerShell tabs, that the
-script loads in them, and the PROMPT that its tabs of cmd get.
+Checks the shell integration of PowerShell, cmd and bash in meiga.exe: the
+scripts that it writes, the command line of its PowerShell tabs, that the
+script loads in them, the PROMPT that its tabs of cmd get, and the path of
+the script of bash that all its tabs get, for WSL.
 
 .DESCRIPTION
-Starts meiga.exe seven times, each with an APPDATA of its own, for its
-config.toml, a LOCALAPPDATA of its own, whose name has quotes, spaces and an
-accent, as the folder of a user can have, and without a PROMPT, unless the
-start says one:
+Starts meiga.exe seven times, and an eighth with WSL, each with an APPDATA of
+its own, for its config.toml, a LOCALAPPDATA of its own, whose name has
+quotes, spaces and an accent, as the folder of a user can have, without a
+PROMPT, unless the start says one, and with the MEIGA_BASH and the WSLENV of
+another meiga, whose tab started it: C:\old meiga\meiga.bash, which WSL
+would not translate (MEIGA_BASH/u):
 
 - with an empty configuration, its first tab runs PowerShell 7, the default
-  profile. meiga writes the script of shell-integration\meiga.ps1, as it is,
-  to %LOCALAPPDATA%\meiga\meiga.ps1, and the tab runs the command line of
-  the profile with -NoExit -Command "try { . '<the script>' } catch {}",
-  with each single quote of the path twice;
+  profile. meiga writes the scripts of shell-integration\meiga.ps1 and
+  meiga.bash, as they are, to %LOCALAPPDATA%\meiga; the tab runs the command
+  line of the profile with -NoExit -Command "try { . '<the script>' }
+  catch {}", with each single quote of the path twice, and has the path of
+  meiga.bash in MEIGA_BASH, which WSL translates (MEIGA_BASH/p);
 - with default_profile = "Windows PowerShell", its first tab runs Windows
-  PowerShell, with the same arguments, and meiga does not write the script
+  PowerShell, with the same arguments, and meiga does not write the scripts
   again;
 - with shell_integration = false, meiga writes no script, and the tab of
-  PowerShell 7 runs the command line of the profile alone;
+  PowerShell 7 runs the command line of the profile alone, without
+  MEIGA_BASH, neither in its environment nor in WSLENV;
 - with pwsh -NoLogo as its program, its first tab runs that command line,
   with the same arguments;
 - with default_profile = "Command Prompt", its first tab runs cmd, with the
   command line of the profile alone;
 - the same with shell_integration = false;
 - with cmd as its program, and $P$_$G as its PROMPT, as a PROMPT of the
-  user, its first tab runs cmd.
+  user, its first tab runs cmd;
+- with WSL, with default_profile = the first distribution of WSL, as meiga
+  finds it, its first tab runs its command line, in the home folder of
+  Linux, and the bash there loads the script from MEIGA_BASH, as a path of
+  Linux. Without WSL, as in CI, the check says so and leaves it out.
 
 In each tab of PowerShell, the check types a command that writes to a file
-of the check whether the shell integration is loaded, and the PROMPT of the
-tab, which only cmd gets: True, True, False and True, without a PROMPT. In
+of the check whether the shell integration is loaded, the PROMPT of the
+tab, which only cmd gets, MEIGA_BASH and WSLENV: True, True, False and True,
+without a PROMPT, and with the path of meiga.bash, but for the third. In
 each tab of cmd, it types one that writes its PROMPT: the one of the shell
 integration, $E]133;A$E\$E]9;9;"$P"$E\$P$G$E]133;B$E\, the one that cmd
 sets without one, $P$G, and the one of the user between the same marks. An
@@ -40,8 +50,10 @@ their keys, so that the keyboard layout does not matter, and then Enter.
 The tabs load the profiles of the user, as meiga runs them. PSReadLine keeps
 out of its history file the lines that look like they have a secret, and
 the command has one in the name of its file: the check also checks that
-the history file of the user gets no line. At the end of each start,
-meiga.exe has to end with exit code 0 when its window closes.
+the history file of the user gets no line. In the tab of WSL, it types a
+line that unsets HISTFILE before anything else, and checks that the
+history of bash does not change. At the end of each start, meiga.exe has to
+end with exit code 0 when its window closes.
 
 It needs PowerShell 7 (pwsh), and Windows PowerShell, which every Windows
 has.
@@ -83,6 +95,17 @@ if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
 }
 $exe = Split-Path -Leaf $Path
 $scriptSource = Join-Path $PSScriptRoot '..\shell-integration\meiga.ps1'
+$bashSource = Join-Path $PSScriptRoot '..\shell-integration\meiga.bash'
+
+# The first distribution of WSL, as meiga finds it: installed (State 1), and
+# not one of the engines of Docker Desktop or Rancher Desktop.
+$distribution = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss' -ErrorAction Ignore |
+    ForEach-Object { Get-ItemProperty -LiteralPath $_.PSPath } |
+    Where-Object {
+        $_.PSObject.Properties['DistributionName'] -and $_.PSObject.Properties['State'] -and
+        $_.State -eq 1 -and $_.DistributionName -notmatch '^(docker|rancher)-desktop'
+    } |
+    Select-Object -First 1 -ExpandProperty DistributionName
 
 if (-not ('Meiga.Tools.ShellCheck' -as [type])) {
     Add-Type -Namespace Meiga.Tools -Name ShellCheck -MemberDefinition @'
@@ -150,7 +173,14 @@ function Get-CmdPrompt([string]$Prompt) {
 # set PROMPT, all the variables whose names start with it.
 $askPowerShell = {
     param([string]$File)
-    "'{0} [{1}]' -f [bool](Get-Variable __meiga -Scope Global -ValueOnly -ErrorAction Ignore), `$env:PROMPT > $(Get-SingleQuoted $File)"
+    "'{0} [{1}] [{2}] [{3}]' -f [bool](Get-Variable __meiga -Scope Global -ValueOnly -ErrorAction Ignore), `$env:PROMPT, `$env:MEIGA_BASH, `$env:WSLENV > $(Get-SingleQuoted $File)"
+}
+# bash: before anything, no history; then it loads the script, as the line
+# of its installer does, and writes where it is, and whether it is loaded,
+# to the file of the check, which WSL translates as it does MEIGA_BASH.
+$askBash = {
+    param([string]$File)
+    ' unset HISTFILE; . "$MEIGA_BASH" && printf ''%s %s\n'' "$MEIGA_BASH" "$(declare -F __meiga_prompt)" >"$MEIGA_CHECK_FILE"'
 }
 $askCmd = {
     param([string]$File)
@@ -200,6 +230,10 @@ function Test-Start([string]$Run, [string[]]$Config, [string]$Local, [string]$Pr
     $info.Environment['APPDATA'] = $appdata
     $info.Environment['LOCALAPPDATA'] = $Local
     if ($Prompt) { $info.Environment['PROMPT'] = $Prompt } else { $null = $info.Environment.Remove('PROMPT') }
+    # As from a tab of another meiga, but for the file of the check.
+    $info.Environment['MEIGA_BASH'] = 'C:\old meiga\meiga.bash'
+    $info.Environment['MEIGA_CHECK_FILE'] = $file
+    $info.Environment['WSLENV'] = 'USERPROFILE/p:MEIGA_BASH/u:MEIGA_CHECK_FILE/p'
     foreach ($argument in $Arguments) { $info.ArgumentList.Add($argument) }
     $script:process = [Diagnostics.Process]::Start($info)
     try {
@@ -266,41 +300,49 @@ try {
     $local = Join-Path $work "local O'Brien $([char]0x2019)$([char]0x00E1)$([char]0x2019)"
     $null = New-Item -ItemType Directory -Force -Path $local
     $installed = Join-Path $local 'meiga\meiga.ps1'
+    $bash = Join-Path $local 'meiga\meiga.bash'
     $ending = Get-Integration $installed
+    # What a tab of PowerShell says, with and without the shell integration:
+    # MEIGA_BASH, which WSL translates as a path, replaces the one of the
+    # other meiga, and WSLENV keeps the rest.
+    $wslenv = 'USERPROFILE/p:MEIGA_CHECK_FILE/p:TERM_PROGRAM:TERM_PROGRAM_VERSION:COLORTERM'
+    $on = "True [] [$bash] [$wslenv`:MEIGA_BASH/p]"
 
     # 1. PowerShell 7, with the default configuration.
-    $line = Test-Start '7' @('# Written by tools/check-shell.ps1.') $local 'pwsh.exe' $ending $askPowerShell 'True []'
-    if (-not (Test-Path -LiteralPath $installed -PathType Leaf)) {
-        throw "$exe did not write $installed."
+    $line = Test-Start '7' @('# Written by tools/check-shell.ps1.') $local 'pwsh.exe' $ending $askPowerShell $on
+    foreach ($script in @(@($installed, $scriptSource), @($bash, $bashSource))) {
+        if (-not (Test-Path -LiteralPath $script[0] -PathType Leaf)) {
+            throw "$exe did not write $($script[0])."
+        }
+        $written = [Convert]::ToBase64String([IO.File]::ReadAllBytes($script[0]))
+        if ($written -cne [Convert]::ToBase64String([IO.File]::ReadAllBytes($script[1]))) {
+            throw "$($script[0]) is not the same as $($script[1])."
+        }
     }
-    $written = [IO.File]::ReadAllBytes($installed)
-    if ([Convert]::ToBase64String($written) -cne [Convert]::ToBase64String($expected)) {
-        throw "$installed is not the same as shell-integration\meiga.ps1."
-    }
-    Write-Host "OK: $exe writes shell-integration\meiga.ps1, as it is, to %LOCALAPPDATA%\meiga\meiga.ps1, in a folder with quotes, spaces and an accent."
-    Write-Host "OK: its first tab, of PowerShell 7, runs $line, and the shell integration is loaded, without the PROMPT of cmd; $exe ends with exit code 0 when its window closes."
-    $writtenAt = (Get-Item -LiteralPath $installed).LastWriteTimeUtc
+    Write-Host "OK: $exe writes shell-integration\meiga.ps1 and meiga.bash, as they are, to %LOCALAPPDATA%\meiga, in a folder with quotes, spaces and an accent."
+    Write-Host "OK: its first tab, of PowerShell 7, runs $line, and the shell integration is loaded, without the PROMPT of cmd, and with MEIGA_BASH=$bash and $wslenv`:MEIGA_BASH/p as its WSLENV, instead of the ones of another meiga; $exe ends with exit code 0 when its window closes."
+    $writtenAt = (Get-Item -LiteralPath $installed).LastWriteTimeUtc, (Get-Item -LiteralPath $bash).LastWriteTimeUtc
 
-    # 2. Windows PowerShell, with the script already there.
+    # 2. Windows PowerShell, with the scripts already there.
     $config = @('# Written by tools/check-shell.ps1.', 'default_profile = "Windows PowerShell"')
-    $line = Test-Start '5' $config $local 'powershell.exe' $ending $askPowerShell 'True []'
-    if ((Get-Item -LiteralPath $installed).LastWriteTimeUtc -ne $writtenAt) {
-        throw "$exe wrote $installed again, though it was the same."
+    $line = Test-Start '5' $config $local 'powershell.exe' $ending $askPowerShell $on
+    if (((Get-Item -LiteralPath $installed).LastWriteTimeUtc, (Get-Item -LiteralPath $bash).LastWriteTimeUtc -join ' ') -ne ($writtenAt -join ' ')) {
+        throw "$exe wrote $installed or $bash again, though they were the same."
     }
-    Write-Host "OK: a tab of Windows PowerShell runs $line, and the shell integration is loaded; $exe does not write the script again, and ends with exit code 0 when its window closes."
+    Write-Host "OK: a tab of Windows PowerShell runs $line, and the shell integration is loaded, with the same MEIGA_BASH; $exe does not write the scripts again, and ends with exit code 0 when its window closes."
 
     # 3. Without the shell integration.
     $off = Join-Path $work 'local off'
     $null = New-Item -ItemType Directory -Force -Path $off
     $config = @('# Written by tools/check-shell.ps1.', 'shell_integration = false')
-    $line = Test-Start 'off' $config $off 'pwsh.exe' '' $askPowerShell 'False []'
+    $line = Test-Start 'off' $config $off 'pwsh.exe' '' $askPowerShell "False [] [] [$wslenv]"
     if (Test-Path -LiteralPath (Join-Path $off 'meiga')) {
         throw "With shell_integration = false, $exe wrote $(Join-Path $off 'meiga')."
     }
-    Write-Host "OK: with shell_integration = false, $exe writes no script, and the tab of PowerShell 7 runs $line alone, without the shell integration; $exe ends with exit code 0 when its window closes."
+    Write-Host "OK: with shell_integration = false, $exe writes no script, and the tab of PowerShell 7 runs $line alone, without the shell integration, and without MEIGA_BASH, neither the one of another meiga nor in its WSLENV, $wslenv; $exe ends with exit code 0 when its window closes."
 
     # 4. The program of the command line of meiga.
-    $line = Test-Start 'line' @('# Written by tools/check-shell.ps1.') $local 'pwsh.exe' "pwsh -NoLogo$ending" $askPowerShell 'True []' @('pwsh', '-NoLogo')
+    $line = Test-Start 'line' @('# Written by tools/check-shell.ps1.') $local 'pwsh.exe' "pwsh -NoLogo$ending" $askPowerShell $on @('pwsh', '-NoLogo')
     if ($line -cne "pwsh -NoLogo$ending") {
         throw "With pwsh -NoLogo as its program, the first tab runs '$line' instead of 'pwsh -NoLogo$ending'."
     }
@@ -333,6 +375,30 @@ try {
         throw "With cmd as its program, the first tab runs '$line' instead of 'cmd'."
     }
     Write-Host "OK: with cmd as its program and PROMPT=`$P`$_`$G, its first tab runs $line, with $answer in its environment; $exe ends with exit code 0 when its window closes."
+
+    # 8. WSL, with the first distribution as the default profile.
+    if ($distribution) {
+        # wsl.exe and Linux write UTF-8: the path has an accent.
+        $env:WSL_UTF8 = '1'
+        [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+        $bashHistory = { & wsl.exe -d $distribution -e sh -c 'sha256sum "$HOME/.bash_history" 2>/dev/null || echo none' }
+        $bashHistoryBefore = & $bashHistory
+        $wslLine = "`"$(Join-Path ([Environment]::SystemDirectory) 'wsl.exe')`" --cd `"~`" -d $distribution"
+        $translated = "$(& wsl.exe -d $distribution -e wslpath -a $bash)".Trim()
+        $config = @('# Written by tools/check-shell.ps1.', "default_profile = `"$distribution`"")
+        $line = Test-Start 'wsl' $config $local 'wsl.exe' '' $askBash "$translated __meiga_prompt"
+        if ($line -cne $wslLine) {
+            throw "The tab of $distribution runs '$line' instead of '$wslLine', the command line of its profile."
+        }
+        $bashHistoryAfter = & $bashHistory
+        if ("$bashHistoryAfter" -cne "$bashHistoryBefore") {
+            throw "The history of bash in $distribution changed: $bashHistoryBefore before the check, $bashHistoryAfter after it."
+        }
+        Write-Host "OK: a tab of $distribution runs $line, and its bash loads the script from MEIGA_BASH, $translated; its history does not change; $exe ends with exit code 0 when its window closes."
+    }
+    else {
+        Write-Host 'Without a distribution of WSL, the check leaves out its tab.'
+    }
 
     $historyAfter = Get-HistoryState
     if ($historyAfter -ne $historyBefore) {
