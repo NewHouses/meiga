@@ -273,8 +273,9 @@ impl Wake for Waker {
 
 /// Runs what `launch` says in a session of `size`, with the variables of
 /// `environment`, an environment block, and the `PROMPT` of `launch`, if it
-/// has one (ADR 0034), and gives its output to the terminal of `shared`. Its reader thread wakes `waker` up with the
-/// identifier of the tab of the session, `tab`.
+/// has one (ADR 0034), and gives its output to the terminal of `shared`.
+/// Its reader thread wakes `waker` up with the identifier of the tab of the
+/// session, `tab`.
 ///
 /// It returns at once: the writer thread of the session creates the
 /// pseudoconsole and the program, in the ConPTY next to meiga or else in

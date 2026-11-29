@@ -146,14 +146,15 @@ function Get-CmdPrompt([string]$Prompt) {
 # What the check asks a tab, with the file where it writes its answer: a
 # PowerShell, whether the shell integration is loaded, without failing in
 # the strict mode of a profile, and its PROMPT, which only cmd gets; cmd,
-# its PROMPT.
+# its PROMPT: only the line of PROMPT, which findstr keeps out of the ones of
+# set PROMPT, all the variables whose names start with it.
 $askPowerShell = {
     param([string]$File)
     "'{0} [{1}]' -f [bool](Get-Variable __meiga -Scope Global -ValueOnly -ErrorAction Ignore), `$env:PROMPT > $(Get-SingleQuoted $File)"
 }
 $askCmd = {
     param([string]$File)
-    "set PROMPT> `"$File`""
+    "set PROMPT | findstr /b /c:`"PROMPT=`"> `"$File`""
 }
 
 # Types $Text in the window: each character as an IME gives it, with
@@ -305,15 +306,23 @@ try {
     }
     Write-Host "OK: with pwsh -NoLogo as its program, its first tab runs $line, and the shell integration is loaded; $exe ends with exit code 0 when its window closes."
 
-    # 5. cmd, with the default configuration.
+    # 5. cmd, with the default configuration: the command line of its profile,
+    # as meiga finds it, in the folder of the system.
+    $cmdLine = Join-Path ([Environment]::SystemDirectory) 'cmd.exe'
     $config = @('# Written by tools/check-shell.ps1.', 'default_profile = "Command Prompt"')
     $answer = 'PROMPT=' + (Get-CmdPrompt '$P$G')
     $line = Test-Start 'cmd' $config $local 'cmd.exe' '' $askCmd $answer
+    if ($line -cne $cmdLine) {
+        throw "The tab of cmd runs '$line' instead of '$cmdLine', the command line of its profile."
+    }
     Write-Host "OK: a tab of cmd runs $line, alone, with $answer in its environment; $exe ends with exit code 0 when its window closes."
 
     # 6. cmd, without the shell integration: the PROMPT that cmd sets.
     $config = @('# Written by tools/check-shell.ps1.', 'default_profile = "Command Prompt"', 'shell_integration = false')
     $line = Test-Start 'cmd-off' $config $off 'cmd.exe' '' $askCmd 'PROMPT=$P$G'
+    if ($line -cne $cmdLine) {
+        throw "The tab of cmd runs '$line' instead of '$cmdLine', the command line of its profile."
+    }
     Write-Host "OK: with shell_integration = false, the tab of cmd runs $line, and has the PROMPT that cmd sets, PROMPT=`$P`$G; $exe ends with exit code 0 when its window closes."
 
     # 7. cmd as the program of the command line of meiga, with a PROMPT of

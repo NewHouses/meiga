@@ -4,22 +4,22 @@
 /// The variable of the prompt of cmd.
 pub const PROMPT: &str = "PROMPT";
 
-/// What the `PROMPT` of the shell integration of cmd writes before the
-/// prompt of the user, in the codes of `PROMPT`, where `$E` is the escape:
-/// the mark A, the start of the prompt, and the folder, `$P`, in quotes, as
-/// OSC 9;9. Each sequence ends with ST.
-const CMD_BEFORE: &str = r#"$E]133;A$E\$E]9;9;"$P"$E\"#;
-
-/// And after it: the mark B, the start of the command.
-const CMD_AFTER: &str = r"$E]133;B$E\";
+/// The marks of the shell integration of cmd, in the codes of `PROMPT`,
+/// where `$E` is the escape, each ended with ST: A, the start of the prompt;
+/// the folder, `$P`, in quotes, as OSC 9;9; and B, the start of the command.
+const CMD_START: &str = r"$E]133;A$E\";
+const CMD_FOLDER: &str = r#"$E]9;9;"$P"$E\"#;
+const CMD_END: &str = r"$E]133;B$E\";
 
 /// The prompt that cmd shows without a `PROMPT`, or with an empty one: it
 /// sets this one.
 const CMD_DEFAULT: &str = "$P$G";
 
-/// The OSC sequences that tell a terminal the folder, or where the prompt
-/// is: OSC 7, 9;9 and 133, each one as cmd writes it, with its escape.
-const SHELL_SEQUENCES: [&str; 3] = ["\x1b]7;", "\x1b]9;9;", "\x1b]133;"];
+/// The sequences that a `PROMPT` may already write, as cmd writes them, with
+/// the escape: the mark A; the folder, with OSC 9;9 or OSC 7; and the mark B.
+const START: &str = "\x1b]133;A";
+const FOLDERS: [&str; 2] = ["\x1b]9;9;", "\x1b]7;"];
+const END: &str = "\x1b]133;B";
 
 /// What the shell integration of meiga gives the shells of the tabs, unless
 /// the configuration turns it off.
@@ -147,40 +147,58 @@ pub fn powershell_integration(command: &str, script: &str) -> Option<String> {
 
 /// The `PROMPT` that makes cmd tell meiga its folder, and where its prompt
 /// starts and ends (ADR 0034): `current`, the `PROMPT` of the user, or the
-/// one that cmd sets without one, `$P$G`, between the marks A and OSC 9;9
-/// before it, and B after it. cmd tells neither the exit code of a command
-/// nor when the command starts, so there is no D nor C. `None` if `current`
-/// already writes OSC 7, 9;9 or 133, as the `PROMPT` of meiga, in a meiga
-/// started from a tab of cmd, or the recipe of Windows Terminal: it already
-/// tells the terminal, and meiga leaves it as it is.
+/// one that cmd sets without one, `$P$G`, with the marks that it does not
+/// write yet, as Clink does with its prompt: A and the folder, with OSC 9;9,
+/// before it, and B after it. A folder with OSC 7 counts too. cmd tells
+/// neither the exit code of a command nor when the command starts, so there
+/// is no D nor C. `None` if `current` already writes them all, as the
+/// `PROMPT` of meiga, in a meiga started from a tab of cmd, or the recipe of
+/// Windows Terminal: meiga leaves it as it is.
 pub fn cmd_prompt(current: Option<&str>) -> Option<String> {
     let current = current
         .filter(|prompt| !prompt.is_empty())
         .unwrap_or(CMD_DEFAULT);
-    if tells_the_terminal(current) {
+    let written = written(current);
+    let start = !written.contains(START);
+    let folder = !FOLDERS.iter().any(|folder| written.contains(folder));
+    let end = !written.contains(END);
+    if !(start || folder || end) {
         return None;
     }
-    Some(format!("{CMD_BEFORE}{current}{CMD_AFTER}"))
+    let mut prompt = String::with_capacity(current.len() + 48);
+    if start {
+        prompt.push_str(CMD_START);
+    }
+    if folder {
+        prompt.push_str(CMD_FOLDER);
+    }
+    prompt.push_str(current);
+    if end {
+        prompt.push_str(CMD_END);
+    }
+    Some(prompt)
 }
 
-/// Whether `prompt`, a `PROMPT` of cmd, writes OSC 7, 9;9 or 133: an escape,
-/// as `$E` or as it is, then `]` and the code. The codes of `PROMPT` do not
-/// distinguish upper and lower case, and `$$` is a `$`.
-fn tells_the_terminal(prompt: &str) -> bool {
+/// What cmd writes for `prompt`, a `PROMPT`, as far as its sequences go: the
+/// codes of `PROMPT` do not distinguish upper and lower case, `$E` is the
+/// escape and `$$` a `$`. `$+` and `$M`, the depth of `pushd` and the remote
+/// name of the drive, can write nothing, so they count as nothing; any other
+/// code writes something that does not start with `]`, and counts as a `$`.
+fn written(prompt: &str) -> String {
     let mut written = String::with_capacity(prompt.len());
     let mut chars = prompt.chars();
     while let Some(c) = chars.next() {
-        if c == '$' {
-            // Any other code writes something that does not start with `]`.
-            let escape = matches!(chars.next(), Some('E' | 'e'));
-            written.push(if escape { '\x1b' } else { '$' });
-        } else {
+        if c != '$' {
             written.push(c);
+            continue;
+        }
+        match chars.next() {
+            Some('E' | 'e') => written.push('\x1b'),
+            Some('+' | 'M' | 'm') => {}
+            _ => written.push('$'),
         }
     }
-    SHELL_SEQUENCES
-        .iter()
-        .any(|sequence| written.contains(sequence))
+    written
 }
 
 /// Whether `command` runs cmd: the name of its program, without its folder
@@ -395,23 +413,37 @@ mod tests {
     }
 
     #[test]
-    fn a_prompt_that_already_tells_the_terminal_stays_as_it_is() {
-        // The one of meiga, in a meiga started from a tab of cmd.
+    fn a_prompt_gets_only_the_marks_that_it_does_not_write() {
+        // All of them: the one of meiga, in a meiga started from a tab of
+        // cmd, and the recipe of Windows Terminal, in any case.
         let meiga = cmd_prompt(None).unwrap();
         assert_eq!(cmd_prompt(Some(&meiga)), None);
-        for prompt in [
-            // The recipes of Windows Terminal and of WezTerm, in any case.
-            r"$e]9;9;$P$e\$P$G",
-            r"$e]133;D$e\$e]133;A$e\$e]9;9;$P$e\$P$G$e]133;B$e\",
-            r"$E]7;file://localhost/$P$E\$P$G",
-            // With the escape as it is, and BEL.
-            "\x1b]133;A\x07$P$G",
+        let windows_terminal = r"$e]133;D$e\$e]133;A$e\$e]9;9;$P$e\$P$G$e]133;B$e\";
+        assert_eq!(cmd_prompt(Some(windows_terminal)), None);
+        // The others, what they lack.
+        let (a, folder, b) = (r"$E]133;A$E\", r#"$E]9;9;"$P"$E\"#, r"$E]133;B$E\");
+        let a_and_folder = format!("{a}{folder}");
+        for (prompt, before, after) in [
+            // The folder, in the recipes of Windows Terminal and of WezTerm.
+            (r"$e]9;9;$P$e\$P$G", a, b),
+            (r"$E]7;file://localhost/$P$E\$P$G", a, b),
+            // A, with the escape as it is and BEL; B; and both.
+            ("\x1b]133;A\x07$P$G", folder, b),
+            (r"$P$G$E]133;B$E\", &a_and_folder, ""),
+            (r"$E]133;A$E\$P$G$E]133;B$E\", folder, ""),
+            // $+ and $M can write nothing.
+            (r"$E$+]133;A$E\$P$G$E$m]133;B$E\", folder, ""),
         ] {
-            assert_eq!(cmd_prompt(Some(prompt)), None, "{prompt:?}");
+            assert_eq!(
+                cmd_prompt(Some(prompt)),
+                Some(format!("{before}{prompt}{after}")),
+                "{prompt:?}"
+            );
         }
-        // Other sequences, and what only looks like one of them, get the
-        // marks.
+        // D, other sequences, and what only looks like one of them, get all
+        // the marks.
         for prompt in [
+            r"$E]133;D$E\$P$G",
             r"$E]0;title$E\$P$G",
             r"$E]9;4;1$E\$P$G",
             r"$E]1337;x$E\$P$G",

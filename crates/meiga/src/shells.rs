@@ -44,8 +44,8 @@ pub struct Shells {
     /// configuration turns it off, or meiga could not write it.
     script: Option<String>,
     /// The `PROMPT` of the tabs of cmd, unless the configuration turns the
-    /// shell integration off, or the one of meiga already tells the terminal
-    /// where its prompt is.
+    /// shell integration off, or the one of meiga already writes all the marks
+    /// (ADR 0034).
     prompt: Option<String>,
     profiles: Profiles,
 }
@@ -85,10 +85,7 @@ impl Shells {
             .flatten()
             .and_then(|local| integration::path(&local))
             .filter(|path| integration::install(Path::new(path)));
-        let prompt = config
-            .shell_integration
-            .then(|| shell::cmd_prompt(environment.get(shell::PROMPT).as_deref()))
-            .flatten();
+        let prompt = cmd_prompt(&config, &environment);
         let shells = Self {
             config,
             block: terminal.block(),
@@ -187,6 +184,16 @@ impl Report {
     }
 }
 
+/// The `PROMPT` of the tabs of cmd (ADR 0034): the one of `environment`, the
+/// environment of meiga, with the marks that it does not write yet, unless
+/// `config` turns the shell integration off.
+fn cmd_prompt(config: &Config, environment: &Environment) -> Option<String> {
+    config
+        .shell_integration
+        .then(|| shell::cmd_prompt(environment.get(shell::PROMPT).as_deref()))
+        .flatten()
+}
+
 /// The path of the configuration file, if the user has a folder of
 /// application data.
 fn config_path(environment: &Environment) -> Option<String> {
@@ -246,6 +253,23 @@ mod tests {
     use meiga_core::profile::{COMMAND_PROMPT, Folder, POWERSHELL, Profile};
 
     use super::*;
+
+    #[test]
+    fn the_prompt_of_cmd_comes_from_the_environment_of_meiga_unless_the_integration_is_off() {
+        let on = Config::default();
+        let mut environment = Environment::default();
+        assert_eq!(cmd_prompt(&on, &environment), shell::cmd_prompt(None));
+        // Its name does not distinguish upper and lower case.
+        environment.set("Prompt", "$P$_$G");
+        let wrapped = shell::cmd_prompt(Some("$P$_$G"));
+        assert_ne!(wrapped, shell::cmd_prompt(None));
+        assert_eq!(cmd_prompt(&on, &environment), wrapped);
+        let off = Config {
+            shell_integration: false,
+            ..Config::default()
+        };
+        assert_eq!(cmd_prompt(&off, &environment), None);
+    }
 
     #[test]
     fn the_tabs_of_each_shell_get_its_shell_integration_however_they_open() {

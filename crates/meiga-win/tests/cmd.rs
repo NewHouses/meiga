@@ -371,6 +371,26 @@ fn the_prompt_of_the_user_shows_as_it_was_between_the_marks() {
 }
 
 #[test]
+fn a_prompt_with_the_folder_of_windows_terminal_gets_only_the_marks_of_the_prompt() {
+    // The recipe of Windows Terminal for the folder, which its tutorial
+    // saves with setx: the folder without quotes, and only once. meiga takes
+    // it whole, also with its `;`.
+    let folders = Folders::new("wt");
+    let (start, sub) = (&*folders.start, &*folders.sub);
+    let mut session = Session::start(start, &environment(Some(r"$e]9;9;$P$e\$P$G")));
+    session.prompts(1);
+    session.run("cd sub", 2);
+    session.write("exit\r");
+    assert_eq!(session.end(), Some(0));
+    let prompt = |path: &str| [A.to_owned(), format!("9;9;{path}"), B.to_owned()];
+    assert_eq!(session.marks(), [prompt(start), prompt(sub)].concat());
+    assert_eq!(
+        session.terminal().shell().folder(),
+        Some(&Folder::Windows(folders.sub.clone()))
+    );
+}
+
+#[test]
 fn a_script_that_adds_to_the_prompt_keeps_the_marks() {
     // As activate.bat of a virtual environment of Python does, with the
     // quotes of `set "NAME=value"`, which end at the last one of the line.
