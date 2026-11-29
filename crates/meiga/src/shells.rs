@@ -1,8 +1,8 @@
 //! The shells that the tabs run (ADR 0022): the profiles, which meiga finds
 //! and `config.toml` changes, hides or adds; the default one, which the
 //! button + opens; the environment of their programs; and the shell
-//! integration of PowerShell (ADR 0033). And the shortcuts, which
-//! `config.toml` changes too (ADR 0023).
+//! integration of PowerShell (ADR 0033) and of cmd (ADR 0034). And the
+//! shortcuts, which `config.toml` changes too (ADR 0023).
 //!
 //! meiga reads `%APPDATA%\meiga\config.toml` once, when it starts, and
 //! finds the shells then and each time that the menu of the profiles opens,
@@ -18,6 +18,7 @@ use std::path::Path;
 use meiga_core::config::{self, Config, MAX_SIZE, Problem};
 use meiga_core::environment::{self, Environment};
 use meiga_core::profile::{Launch, Profiles};
+use meiga_core::shell::{self, Integration};
 use meiga_core::shortcut::Shortcuts;
 use meiga_win::profiles;
 
@@ -42,6 +43,10 @@ pub struct Shells {
     /// The path of the shell integration that PowerShell loads, unless the
     /// configuration turns it off, or meiga could not write it.
     script: Option<String>,
+    /// The `PROMPT` of the tabs of cmd, unless the configuration turns the
+    /// shell integration off, or the one of meiga already writes all the marks
+    /// (ADR 0034).
+    prompt: Option<String>,
     profiles: Profiles,
 }
 
@@ -80,6 +85,7 @@ impl Shells {
             .flatten()
             .and_then(|local| integration::path(&local))
             .filter(|path| integration::install(Path::new(path)));
+        let prompt = cmd_prompt(&config, &environment);
         let shells = Self {
             config,
             block: terminal.block(),
@@ -87,6 +93,7 @@ impl Shells {
             environment,
             system,
             script,
+            prompt,
             profiles,
         };
         (shells, report)
@@ -106,7 +113,7 @@ impl Shells {
     /// What a tab of the profile at `index` of the menu runs.
     pub fn launch(&self, index: usize) -> Option<Launch> {
         let profile = self.profiles.list().get(index)?;
-        Some(profile.launch(self.home.as_deref(), &self.system, self.script.as_deref()))
+        Some(profile.launch(self.home.as_deref(), &self.system, self.integration()))
     }
 
     /// What a tab of the default profile runs.
@@ -114,14 +121,22 @@ impl Shells {
         self.profiles.default_profile().launch(
             self.home.as_deref(),
             &self.system,
-            self.script.as_deref(),
+            self.integration(),
         )
     }
 
     /// What a tab of `command`, the program of the command line of meiga,
     /// runs.
     pub fn command_line(&self, command: &str) -> Launch {
-        Launch::command_line(command, self.script.as_deref())
+        Launch::command_line(command, self.integration())
+    }
+
+    /// What the shell integration gives the shells.
+    fn integration(&self) -> Integration<'_> {
+        Integration {
+            script: self.script.as_deref(),
+            prompt: self.prompt.as_deref(),
+        }
     }
 
     /// The environment block of the programs of the tabs.
@@ -167,6 +182,16 @@ impl Report {
         });
         text
     }
+}
+
+/// The `PROMPT` of the tabs of cmd (ADR 0034): the one of `environment`, the
+/// environment of meiga, with the marks that it does not write yet, unless
+/// `config` turns the shell integration off.
+fn cmd_prompt(config: &Config, environment: &Environment) -> Option<String> {
+    config
+        .shell_integration
+        .then(|| shell::cmd_prompt(environment.get(shell::PROMPT).as_deref()))
+        .flatten()
 }
 
 /// The path of the configuration file, if the user has a folder of
@@ -225,8 +250,70 @@ fn read_file(path: &str) -> io::Result<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use meiga_core::config::Position;
+    use meiga_core::profile::{COMMAND_PROMPT, Folder, POWERSHELL, Profile};
 
     use super::*;
+
+    #[test]
+    fn the_prompt_of_cmd_comes_from_the_environment_of_meiga_unless_the_integration_is_off() {
+        let on = Config::default();
+        let mut environment = Environment::default();
+        assert_eq!(cmd_prompt(&on, &environment), shell::cmd_prompt(None));
+        // Its name does not distinguish upper and lower case.
+        environment.set("Prompt", "$P$_$G");
+        let wrapped = shell::cmd_prompt(Some("$P$_$G"));
+        assert_ne!(wrapped, shell::cmd_prompt(None));
+        assert_eq!(cmd_prompt(&on, &environment), wrapped);
+        let off = Config {
+            shell_integration: false,
+            ..Config::default()
+        };
+        assert_eq!(cmd_prompt(&off, &environment), None);
+    }
+
+    #[test]
+    fn the_tabs_of_each_shell_get_its_shell_integration_however_they_open() {
+        let profile = |name: &str, command: &str| Profile {
+            name: name.to_owned(),
+            command: command.to_owned(),
+            folder: Folder::Home,
+        };
+        let detected = vec![
+            profile(POWERSHELL, "pwsh.exe"),
+            profile(COMMAND_PROMPT, r"C:\WINDOWS\system32\cmd.exe"),
+        ];
+        let config = Config::default();
+        let environment = Environment::default();
+        let shells = Shells {
+            profiles: Profiles::merge(detected, &config, &environment).0,
+            config,
+            environment,
+            block: Vec::new(),
+            home: Some(r"C:\Users\ana".to_owned()),
+            system: r"C:\WINDOWS\system32".to_owned(),
+            script: Some(r"C:\Users\ana\AppData\Local\meiga\meiga.ps1".to_owned()),
+            prompt: Some("$P$G!".to_owned()),
+        };
+        let load = shell::powershell_integration(
+            "pwsh.exe",
+            r"C:\Users\ana\AppData\Local\meiga\meiga.ps1",
+        );
+        assert!(load.is_some());
+        // From the menu, or with a shortcut.
+        let pwsh = shells.launch(0).unwrap();
+        assert_eq!((&pwsh.integration, &pwsh.prompt), (&load, &None));
+        let cmd = shells.launch(1).unwrap();
+        assert_eq!(
+            (cmd.integration.as_deref(), cmd.prompt.as_deref()),
+            (None, Some("$P$G!"))
+        );
+        assert_eq!(shells.launch(2), None);
+        // The default profile, and the program of the command line of meiga.
+        assert_eq!(shells.default_launch(), pwsh);
+        let line = shells.command_line("cmd /k vcvars64.bat");
+        assert_eq!(line.prompt.as_deref(), Some("$P$G!"));
+        assert_eq!(shells.command_line("pwsh.exe").integration, load);
+    }
 
     #[test]
     fn the_report_says_where_each_problem_is_and_what_meiga_did() {
