@@ -1,0 +1,153 @@
+# The shell integration of meiga for bash in WSL (ADR 0035). meiga writes
+# this file to %LOCALAPPDATA%\meiga, and gives the programs of its tabs its
+# path in MEIGA_BASH, which WSL translates to a path of Linux. This line at
+# the end of ~/.bashrc loads it in the tabs of meiga, and does nothing
+# elsewhere, nor when the configuration of meiga turns the shell integration
+# off:
+#
+#   if [ -r "${MEIGA_BASH-}" ]; then . "$MEIGA_BASH"; fi # meiga
+#
+# Run instead, as `bash "$MEIGA_BASH"`, it shows that line, and adds it if
+# the user accepts.
+#
+# Loaded, it tells the terminal what the shell does, at each prompt:
+#
+#   ESC ] 133 ; D ; <code> ESC \     the last command ended, with this exit code
+#   ESC ] 7 ; file://<host><path> ESC \  the folder, percent-encoded
+#   ESC ] 133 ; A ESC \              the prompt starts
+#   ESC ] 133 ; B ESC \              the prompt ends, and the command is typed
+#   ESC ] 133 ; C ESC \              the command runs, and its output starts
+#
+# It needs bash 5.1, whose PROMPT_COMMAND can be an array: bash gives each of
+# its elements the real $?, PIPESTATUS and $_, so the one of meiga goes last,
+# after the ones of the user and of the themes, and wraps PS1 even if they
+# rewrite it at each prompt. It starts no process. In Git Bash, which gives
+# folders of its own, it does nothing yet.
+
+# Only bash reads the rest. Run by another shell, it says so.
+[ -n "${BASH_VERSION-}" ] || return 0 2>/dev/null || {
+    # shellcheck disable=SC2016 # The name of the variable, as the user types it.
+    echo 'Run it with bash: bash "$MEIGA_BASH"' >&2
+    exit 1
+}
+
+# Run, not loaded: the installer.
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
+    # shellcheck disable=SC2016 # The line expands it when bash reads ~/.bashrc.
+    line='if [ -r "${MEIGA_BASH-}" ]; then . "$MEIGA_BASH"; fi # meiga'
+    bashrc=~/.bashrc
+    if [[ $OSTYPE == msys* || $OSTYPE == cygwin* ]]; then
+        echo 'meiga does not integrate Git Bash yet: nothing changed.'
+        exit 1
+    fi
+    if [[ -f $bashrc ]] && grep -qxF -- "$line" "$bashrc"; then
+        echo 'Your ~/.bashrc already loads the shell integration of meiga.'
+        exit 0
+    fi
+    echo 'With this line at the end of ~/.bashrc, bash tells meiga its folder, and'
+    echo 'where its prompt and its commands are. Outside meiga, it does nothing.'
+    echo
+    echo "  $line"
+    echo
+    if ((BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] < 501)); then
+        echo "This bash is $BASH_VERSION: the line does nothing until bash 5.1."
+        echo
+    fi
+    # A login shell, as the one of a tab of WSL, reads the first of these
+    # and ~/.profile, which reads ~/.bashrc in Ubuntu.
+    for login in ~/.bash_profile ~/.bash_login; do
+        if [[ -f $login ]]; then
+            if ! grep -q bashrc "$login"; then
+                echo "The tabs of WSL start with $login, which does not read ~/.bashrc:"
+                echo 'the line does nothing there until it does.'
+                echo
+            fi
+            break
+        fi
+    done
+    printf 'Add it? [y/N] '
+    read -r answer || answer=
+    if [[ $answer != [yY]* ]]; then
+        echo 'Nothing changed.'
+        exit 1
+    fi
+    # On a line of its own, also after a last line without its end.
+    if [[ -s $bashrc && -n $(tail -c 1 -- "$bashrc") ]]; then
+        echo >>"$bashrc" || exit 1
+    fi
+    echo "$line" >>"$bashrc" || exit 1
+    echo 'Added: the new tabs of meiga load it. To undo it, delete that line.'
+    exit 0
+fi
+
+# Loaded: only in an interactive bash 5.1 or newer, of Linux, and once.
+if [[ $- != *i* || -n ${__meiga_loaded-} || $OSTYPE == msys* || $OSTYPE == cygwin* ]] ||
+    ((BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] < 501)); then
+    return 0
+fi
+__meiga_loaded=1
+# The number of the command that bash would run next, at the last prompt: it
+# only goes up when bash runs a command, right after it shows PS0.
+__meiga_number=
+# PS1 as meiga left it.
+__meiga_wrapped=
+
+# Percent-encodes $1, byte by byte, into __meiga_url: all but the letters
+# and the digits of ASCII and / . _ ~ -, which a path of a URL can have as
+# they are.
+__meiga_encode() {
+    local LC_ALL=C text=$1 safe encoded=
+    while [[ -n $text ]]; do
+        safe=${text%%[!a-zA-Z0-9/._~-]*}
+        encoded+=$safe
+        text=${text:${#safe}}
+        if [[ -n $text ]]; then
+            printf -v safe %%%02X "'$text"
+            encoded+=$safe
+            text=${text:1}
+        fi
+    done
+    __meiga_url=$encoded
+}
+
+__meiga_encode "$HOSTNAME"
+__meiga_host=$__meiga_url
+
+# The last element of PROMPT_COMMAND.
+__meiga_prompt() {
+    local code=$? number='\#'
+    number=${number@P}
+    # Only after a command, which made the number go up: not after an empty
+    # line, a comment, Ctrl+C or a line with a syntax error.
+    if [[ -n $__meiga_number && $number != "$__meiga_number" ]]; then
+        # shellcheck disable=SC1003 # \e\\ is ESC \, which ends the sequence.
+        printf '\e]133;D;%s\e\\' "$code"
+    fi
+    __meiga_number=$number
+    if [[ -n ${PWD-} ]]; then
+        __meiga_encode "$PWD"
+        # shellcheck disable=SC1003
+        printf '\e]7;file://%s%s\e\\' "$__meiga_host" "$__meiga_url"
+    fi
+    # The prompt between A and B, unless it already writes them, again if a
+    # theme rewrote it. \[ and \] tell readline that they take no room.
+    if [[ ${PS1-} != "$__meiga_wrapped" ]]; then
+        local start='\[\e]133;A\e\\\]' end='\[\e]133;B\e\\\]'
+        if [[ ${PS1-} == *']133;A'* ]]; then
+            start=
+        fi
+        if [[ ${PS1-} == *']133;B'* ]]; then
+            end=
+        fi
+        PS1=$start${PS1-}$end
+        __meiga_wrapped=$PS1
+    fi
+    # C after PS0, which bash writes before it runs a command, also when a
+    # theme set it. Not with \[ and \], which bash would write.
+    if [[ ${PS0-} != *']133;C'* ]]; then
+        # shellcheck disable=SC1003
+        PS0=${PS0-}'\e]133;C\e\\'
+    fi
+}
+
+PROMPT_COMMAND+=(__meiga_prompt)
