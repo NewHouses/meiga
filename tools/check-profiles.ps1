@@ -35,8 +35,10 @@ depends on the font, comes from the frame that opens it. It checks that:
 - the first tab runs Probe, with the variables of its command line and of
   its folder expanded, in its folder. Its program gets TERM_PROGRAM=meiga,
   TERM_PROGRAM_VERSION with the version of meiga, and COLORTERM=truecolor,
-  instead of the values that meiga had; WSLENV with them, and without the
-  variables of Windows Terminal; and neither WT_SESSION nor WT_PROFILE_ID;
+  instead of the values that meiga had, and MEIGA_BASH, with the path of
+  the script of bash, %LOCALAPPDATA%\meiga\meiga.bash (ADR 0035); WSLENV
+  with them, MEIGA_BASH as a path (/p), and without the variables of
+  Windows Terminal; and neither WT_SESSION nor WT_PROFILE_ID;
 - Ctrl+Shift+Space opens the menu of the profiles below the button + and
   the one of the profiles, and the frame draws only the menu: the profiles
   that the check finds, but Command Prompt, and Probe at the end, as wide as
@@ -651,7 +653,7 @@ $out = [Console]::Out
 # The cursor is hidden, so that it never blinks.
 $out.Write("$e[?25l")
 $report = [ordered]@{ pid = $PID }
-foreach ($variable in 'TERM_PROGRAM', 'TERM_PROGRAM_VERSION', 'COLORTERM', 'WSLENV', 'WT_SESSION', 'WT_PROFILE_ID', 'APPDATA') {
+foreach ($variable in 'TERM_PROGRAM', 'TERM_PROGRAM_VERSION', 'COLORTERM', 'WSLENV', 'MEIGA_BASH', 'WT_SESSION', 'WT_PROFILE_ID', 'APPDATA') {
     $report[$variable] = [Environment]::GetEnvironmentVariable($variable)
 }
 $json = ConvertTo-Json $report -Compress
@@ -779,12 +781,14 @@ $given = [ordered]@{
     COLORTERM = '24bit'
     WSLENV = 'WT_SESSION:COLORTERM/u:WT_PROFILE_ID/p:MEIGA_CHECK_WORK/p'
 }
-# And what its programs get instead.
+# And what its programs get instead: also the path of the script of bash
+# that meiga writes to its LOCALAPPDATA, which WSL translates (ADR 0035).
 $expectedVariables = [ordered]@{
     TERM_PROGRAM = 'meiga'
     TERM_PROGRAM_VERSION = $version
     COLORTERM = 'truecolor'
-    WSLENV = 'COLORTERM/u:MEIGA_CHECK_WORK/p:TERM_PROGRAM:TERM_PROGRAM_VERSION'
+    WSLENV = 'COLORTERM/u:MEIGA_CHECK_WORK/p:TERM_PROGRAM:TERM_PROGRAM_VERSION:MEIGA_BASH/p'
+    MEIGA_BASH = "$([Environment]::GetEnvironmentVariable('LOCALAPPDATA'))\meiga\meiga.bash"
     WT_SESSION = $null
     WT_PROFILE_ID = $null
     APPDATA = $appdata
@@ -1695,7 +1699,7 @@ try {
     Assert-Launch $shells[0] $probeProfile 'The first tab'
     Assert-Variables $report 'The program of the first tab'
     Wait-Shown $first @() 'With one tab'
-    Write-Host "OK: the first tab runs Probe, the default profile of config.toml, with the variables of its command line and of its folder expanded, in its folder, whose name is not ASCII; its program gets TERM_PROGRAM=meiga, TERM_PROGRAM_VERSION=$version, COLORTERM=truecolor and WSLENV=$($expectedVariables.WSLENV), and neither WT_SESSION nor WT_PROFILE_ID."
+    Write-Host "OK: the first tab runs Probe, the default profile of config.toml, with the variables of its command line and of its folder expanded, in its folder, whose name is not ASCII; its program gets TERM_PROGRAM=meiga, TERM_PROGRAM_VERSION=$version, COLORTERM=truecolor, MEIGA_BASH=$($expectedVariables.MEIGA_BASH) and WSLENV=$($expectedVariables.WSLENV), and neither WT_SESSION nor WT_PROFILE_ID."
 
     # 3. Ctrl+Shift+Space opens the menu of the profiles below the buttons,
     # with its first item highlighted. Ctrl and Shift go down for the
