@@ -16,6 +16,8 @@ the sequences that they write (ADR 0035):
   real $?, PIPESTATUS and $_, and the one of meiga goes last;
 - a theme that rewrites PS1 at each prompt, a prompt that already writes A
   and B, and a PS0 of the user: one A and one B per prompt, and C after PS0;
+  and, without line editing, a folder whose name looks like a command, which
+  the prompt shows and does not run;
 - set -u, shopt -u promptvars, the script loaded twice, and a bash inside
   another one;
 - where it does nothing: a bash that is not interactive, Git Bash, and sh;
@@ -312,6 +314,14 @@ cd /tmp
 PS1='\[\e]133;A\a\]\$ \[\e]133;B\a\]'
 . "$MEIGA_BASH"
 '@
+    # Without line editing, as with bash --noediting or in the shell of
+    # Emacs, bash drops \[ and \], and expands what is left.
+    Set-WorkFile 'noediting.bash' @'
+cd /tmp
+set +o emacs
+PS1='\W> '
+. "$MEIGA_BASH"
+'@
     $result = Invoke-Interactive 'theme.bash' @(
         'true'
         'echo "PS0=$PS0"'
@@ -326,7 +336,19 @@ PS1='\[\e]133;A\a\]\$ \[\e]133;B\a\]'
     Assert-Text 'What another tool adds to PS0' $result.Output "[late ps0]`n[ps0]`e]133;C`a"
     $result = Invoke-Interactive 'marked.bash' @('true', 'exit')
     Assert-Sequences 'A prompt with its own A and B' $result.Output @($prompt; & $ran 0; '133;C')
-    Write-Host 'OK: a theme that rewrites PS1 at each prompt gets A and B again, once each, and C goes after its PS0, and does not stop what another tool adds after it; a prompt that already writes A and B gets neither.'
+    # A folder whose name looks like a command, as in a cloned repository,
+    # which \W quotes; and what the user adds to the prompt later.
+    $folder = "/tmp/meiga-check-bash-$PID/`$(echo ran)"
+    $result = Invoke-Interactive 'noediting.bash' @(
+        "mkdir -p '$folder' && cd `"`$_`""
+        'PS1+=''$(echo late)> '''
+        "cd /tmp && rm -rf /tmp/meiga-check-bash-$PID"
+        'exit'
+    )
+    Assert-Sequences 'A shell without line editing' $result.Output @($prompt; & $ran 0 (ConvertTo-Url $folder); & $ran 0 (ConvertTo-Url $folder); & $ran 0; '133;C')
+    Assert-Text 'A shell without line editing' $result.Output "`e]133;A`a`$(echo ran)> `e]133;B`a"
+    Assert-Text 'A shell without line editing' $result.Output "`e]133;B`alate> "
+    Write-Host 'OK: a theme that rewrites PS1 at each prompt gets A and B again, once each, and C goes after its PS0, and does not stop what another tool adds after it; a prompt that already writes A and B gets neither; and without line editing, the prompt shows a folder named $(echo ran) as it is, without running it, and runs what the user adds after B.'
 
     # 4. Strict and plain shells, twice and inside another one.
     Set-WorkFile 'strict.bash' @'

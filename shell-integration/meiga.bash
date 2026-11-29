@@ -14,8 +14,8 @@
 #
 #   ESC ] 133 ; D ; <code> ESC \     the last command ended, with this exit code
 #   ESC ] 7 ; file://<host><path> ESC \  the folder, percent-encoded
-#   ESC ] 133 ; A ESC \              the prompt starts
-#   ESC ] 133 ; B ESC \              the prompt ends, and the command is typed
+#   ESC ] 133 ; A BEL                the prompt starts
+#   ESC ] 133 ; B BEL                the prompt ends, and the command is typed
 #   ESC ] 133 ; C BEL                the command runs, and its output starts
 #
 # It needs bash 5.1, whose PROMPT_COMMAND can be an array: bash gives each of
@@ -143,8 +143,13 @@ __meiga_prompt() {
     fi
     # The prompt between A and B, unless it already writes them, again if a
     # theme rewrote it. \[ and \] tell readline that they take no room.
+    # The marks that go in PS1 and PS0 end with BEL: bash expands these
+    # strings after it decodes them, and the backslash of ESC \ would quote
+    # what follows. In PS1, without line editing, where \[ and \] give
+    # nothing, the start of the prompt of the user: with \W, the $ that bash
+    # quoted in the name of a folder, which would run as a command.
     if [[ ${PS1-} != "$__meiga_wrapped" ]]; then
-        local start='\[\e]133;A\e\\\]' end='\[\e]133;B\e\\\]'
+        local start='\[\e]133;A\a\]' end='\[\e]133;B\a\]'
         if [[ ${PS1-} == *']133;A'* ]]; then
             start=
         fi
@@ -155,9 +160,9 @@ __meiga_prompt() {
         __meiga_wrapped=$PS1
     fi
     # C after PS0, which bash writes before it runs a command, also when a
-    # theme set it. Not with \[ and \], which bash would write. It ends with
-    # BEL: with ESC \, the backslash at the end of PS0 would quote the $ of
-    # what another tool adds after it, as the hook of bash-preexec.
+    # theme set it. Not with \[ and \], which bash would write. With ESC \,
+    # the backslash at the end of PS0 would quote the $ of what another tool
+    # adds after it, as the hook of bash-preexec.
     if [[ ${PS0-} != *']133;C'* ]]; then
         PS0=${PS0-}'\e]133;C\a'
     fi
