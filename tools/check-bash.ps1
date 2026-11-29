@@ -61,7 +61,9 @@ if (-not $Script) {
     $Script = Join-Path $PSScriptRoot '..\shell-integration\meiga.bash'
 }
 $Script = (Resolve-Path -LiteralPath $Script).Path
-$work = Join-Path ([IO.Path]::GetTempPath()) "meiga-check-bash-$PID"
+# The files of the check. Not in /tmp/meiga-check-bash-<PID>, the folder that
+# the shells make and then delete, which on Linux would be this one.
+$work = Join-Path ([IO.Path]::GetTempPath()) "meiga-check-bash-files-$PID"
 
 # Finds bash 5.1: in WSL on Windows, and in the path elsewhere. Returns an
 # empty string, or why it cannot run.
