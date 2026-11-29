@@ -29,11 +29,16 @@ bash of the system. They need bash 5.1: without it, the checks are skipped
 with a message. The shells never read the files of the user, nor write their
 history. CI runs the checks on Linux.
 
+.PARAMETER Script
+The script to check. Defaults to shell-integration\meiga.bash.
+
 .EXAMPLE
 pwsh -File .\tools\check-bash.ps1
 #>
 [CmdletBinding()]
-param()
+param(
+    [string]$Script
+)
 
 # Windows PowerShell 5.1 can read this file but not run it: tell how to run
 # it with PowerShell 7. tools/check-powershell.ps1 checks that this works.
@@ -48,7 +53,12 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
 $utf8 = [Text.UTF8Encoding]::new($false)
-$script = (Resolve-Path (Join-Path $PSScriptRoot '..\shell-integration\meiga.bash')).Path
+# Not in param(): there, Windows PowerShell 5.1 leaves $PSScriptRoot empty and
+# fails before the check above.
+if (-not $Script) {
+    $Script = Join-Path $PSScriptRoot '..\shell-integration\meiga.bash'
+}
+$Script = (Resolve-Path -LiteralPath $Script).Path
 $work = Join-Path ([IO.Path]::GetTempPath()) "meiga-check-bash-$PID"
 
 # Finds bash 5.1: in WSL on Windows, and in the path elsewhere. Returns an
@@ -96,7 +106,7 @@ function Invoke-Bash([string]$Code, [string]$InputText = '', [int]$Seconds = 30)
     foreach ($argument in $arguments) {
         $info.ArgumentList.Add($argument)
     }
-    $info.Environment['MEIGA_BASH'] = $script
+    $info.Environment['MEIGA_BASH'] = $Script
     $info.Environment['MEIGA_CHECK'] = $work
     $info.RedirectStandardInput = $true
     $info.RedirectStandardOutput = $true
