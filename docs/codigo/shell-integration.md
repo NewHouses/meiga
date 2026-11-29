@@ -1,8 +1,10 @@
 # Código › `shell-integration` (os scripts das shells)
 
-> Estado: subfase 4.2. Na 4.2 chegou `meiga.ps1`, a integración de PowerShell 7 e de Windows PowerShell.
+> Estado: subfase 4.3. Na 4.3, cmd non trouxo ningún script: meiga fai o seu `PROMPT` en `meiga-core`, e a introdución dío. Na 4.2 chegou `meiga.ps1`, a integración de PowerShell 7 e de Windows PowerShell.
 
-O cartafol `shell-integration/` ten os scripts que fan que unha shell lle diga a meiga o seu cartafol e en que punto está, entre o seu *prompt* e a saída dunha orde, coas secuencias OSC que le o escáner da 4.1 ([Tecnoloxías › O cartafol e o prompt que di a shell](../tecnoloxias.md#68-o-cartafol-e-o-prompt-que-di-a-shell), [ADR 0007](../adr/0007-integracion-coa-shell.md)). Desde a 4.2 ten `meiga.ps1`, o de PowerShell; na 4.3 e na 4.4 chegarán os de cmd e de bash.
+O cartafol `shell-integration/` ten os scripts que fan que unha shell lle diga a meiga o seu cartafol e en que punto está, entre o seu *prompt* e a saída dunha orde, coas secuencias OSC que le o escáner da 4.1 ([Tecnoloxías › O cartafol e o prompt que di a shell](../tecnoloxias.md#68-o-cartafol-e-o-prompt-que-di-a-shell), [ADR 0007](../adr/0007-integracion-coa-shell.md)). Desde a 4.2 ten `meiga.ps1`, o de PowerShell; na 4.4 chegará o de bash.
+
+cmd non ten ningún script eiquí, nin o necesita: non carga scripts ao arrancar, ao contrario ca PowerShell, e escribe cada *prompt* co texto da variábel `PROMPT`. Desde a 4.3, meiga fai en `meiga-core` un `PROMPT` co do usuario e as marcas que este aínda non escribe, A e o cartafol antes do *prompt* e B despois, e pono no contorno das tabs de cmd ([Código › meiga-core › `shell.rs`](meiga-core.md#cratesmeiga-coresrcshellrs), [ADR 0034](../adr/0034-a-integracion-de-cmd.md)).
 
 Os scripts non son código de Rust, pero meiga lévaos dentro: `meiga.ps1` vai en `meiga.exe` con `include_str!`, que o escribe en `%LOCALAPPDATA%\meiga\meiga.ps1` ao arrancar ([Código › meiga › `integration.rs`](meiga.md#cratesmeigasrcintegrationrs)). Por iso cada cambio no script fai un `meiga.exe` novo, e o `.gitattributes` da raíz garda o arquivo con LF, coma todos os de texto: o script que leva `meiga.exe` é sempre o mesmo, se o repositorio se descarga en Windows ou noutro sistema ([Código › configuración do workspace](workspace.md#gitattributes-e-gitignore)).
 
