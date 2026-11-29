@@ -241,7 +241,33 @@ PS1='\$ '
         & $ran 0
         '133;C'
     )
-    Write-Host "OK: bash tells its folder with OSC 7 at each prompt, percent-encoded, also with an accent, a space, % # ? and control characters ($(ConvertTo-Url $folder)), and the prompt between A and B; C and D with the exit code after each command, 0, 1 and 3, and neither after an empty line, a comment or a syntax error; exit 4 ends it with 4."
+    # The same folder where printf "'c" gives the bytes from 0x80 as on
+    # musl, as in Alpine: 0xDF80 to 0xDFFF.
+    Set-WorkFile 'musl.bash' @'
+printf() {
+    local arguments=() argument code
+    for argument in "$@"; do
+        if [[ $argument == [\'\"]?* ]]; then
+            LC_ALL=C builtin printf -v code %d "$argument"
+            if ((code >= 128)); then
+                argument=$((0xDF00 | code))
+            fi
+        fi
+        arguments+=("$argument")
+    done
+    builtin printf "${arguments[@]}"
+}
+cd /tmp
+PS1='\$ '
+. "$MEIGA_BASH"
+'@
+    $result = Invoke-Interactive 'musl.bash' @(
+        'mkdir -p "$(printf ''/tmp/meiga-check-bash-%s/á b%%c#?\033x\ay'' "' + $PID + '")" && cd "$_"'
+        "cd /tmp && rm -rf /tmp/meiga-check-bash-$PID"
+        'exit'
+    )
+    Assert-Sequences 'A shell with the printf of musl' $result.Output @($prompt; & $ran 0 (ConvertTo-Url $folder); & $ran 0; '133;C')
+    Write-Host "OK: bash tells its folder with OSC 7 at each prompt, percent-encoded, also with an accent, a space, % # ? and control characters ($(ConvertTo-Url $folder)), also where printf gives the bytes from 0x80 as musl does, and the prompt between A and B; C and D with the exit code after each command, 0, 1 and 3, and neither after an empty line, a comment or a syntax error; exit 4 ends it with 4."
 
     # 2. The prompt commands of the user.
     Set-WorkFile 'text.bash' @'
@@ -286,13 +312,21 @@ cd /tmp
 PS1='\[\e]133;A\a\]\$ \[\e]133;B\a\]'
 . "$MEIGA_BASH"
 '@
-    $result = Invoke-Interactive 'theme.bash' @('true', 'echo "PS0=$PS0"', 'exit')
-    Assert-Sequences 'A theme' $result.Output @($prompt; & $ran 0; & $ran 0; '133;C')
-    Assert-Text 'A theme' $result.Output "[ps0]`e]133;C`e\"
-    Assert-Text 'A theme' $result.Output 'PS0=[ps0]\e]133;C\e\\'
+    $result = Invoke-Interactive 'theme.bash' @(
+        'true'
+        'echo "PS0=$PS0"'
+        # Another tool adds to PS0 after meiga, as bash-preexec does.
+        'PS0+=''$(echo "[late ps0]" >&2)'''
+        'true'
+        'exit'
+    )
+    Assert-Sequences 'A theme' $result.Output @($prompt; & $ran 0; & $ran 0; & $ran 0; & $ran 0; '133;C')
+    Assert-Text 'A theme' $result.Output "[ps0]`e]133;C`a"
+    Assert-Text 'A theme' $result.Output 'PS0=[ps0]\e]133;C\a'
+    Assert-Text 'What another tool adds to PS0' $result.Output "[late ps0]`n[ps0]`e]133;C`a"
     $result = Invoke-Interactive 'marked.bash' @('true', 'exit')
     Assert-Sequences 'A prompt with its own A and B' $result.Output @($prompt; & $ran 0; '133;C')
-    Write-Host 'OK: a theme that rewrites PS1 at each prompt gets A and B again, once each, and C goes after its PS0; a prompt that already writes A and B gets neither.'
+    Write-Host 'OK: a theme that rewrites PS1 at each prompt gets A and B again, once each, and C goes after its PS0, and does not stop what another tool adds after it; a prompt that already writes A and B gets neither.'
 
     # 4. Strict and plain shells, twice and inside another one.
     Set-WorkFile 'strict.bash' @'

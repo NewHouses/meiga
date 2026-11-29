@@ -16,7 +16,7 @@
 #   ESC ] 7 ; file://<host><path> ESC \  the folder, percent-encoded
 #   ESC ] 133 ; A ESC \              the prompt starts
 #   ESC ] 133 ; B ESC \              the prompt ends, and the command is typed
-#   ESC ] 133 ; C ESC \              the command runs, and its output starts
+#   ESC ] 133 ; C BEL                the command runs, and its output starts
 #
 # It needs bash 5.1, whose PROMPT_COMMAND can be an array: bash gives each of
 # its elements the real $?, PIPESTATUS and $_, so the one of meiga goes last,
@@ -111,7 +111,10 @@ __meiga_encode() {
         encoded+=$safe
         text=${text:${#safe}}
         if [[ -n $text ]]; then
-            printf -v safe %%%02X "'$text"
+            # The value of its first byte. musl gives the ones from 0x80 in
+            # its C locale as 0xDF80 to 0xDFFF.
+            printf -v safe %d "'$text"
+            printf -v safe %%%02X "$((safe & 255))"
             encoded+=$safe
             text=${text:1}
         fi
@@ -152,10 +155,11 @@ __meiga_prompt() {
         __meiga_wrapped=$PS1
     fi
     # C after PS0, which bash writes before it runs a command, also when a
-    # theme set it. Not with \[ and \], which bash would write.
+    # theme set it. Not with \[ and \], which bash would write. It ends with
+    # BEL: with ESC \, the backslash at the end of PS0 would quote the $ of
+    # what another tool adds after it, as the hook of bash-preexec.
     if [[ ${PS0-} != *']133;C'* ]]; then
-        # shellcheck disable=SC1003
-        PS0=${PS0-}'\e]133;C\e\\'
+        PS0=${PS0-}'\e]133;C\a'
     fi
 }
 
