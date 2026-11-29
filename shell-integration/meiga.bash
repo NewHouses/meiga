@@ -24,12 +24,21 @@
 # rewrite it at each prompt. It starts no process. In Git Bash, which gives
 # folders of its own, it does nothing yet.
 
-# Only bash reads the rest. Run by another shell, it says so.
-[ -n "${BASH_VERSION-}" ] || return 0 2>/dev/null || {
-    # shellcheck disable=SC2016 # The name of the variable, as the user types it.
-    echo 'Run it with bash: bash "$MEIGA_BASH"' >&2
-    exit 1
-}
+# Only bash reads the rest. Run by another shell, it says so; loaded by one,
+# it does nothing. zsh, which loads it with its name in $0 too, never ends.
+if [ -z "${BASH_VERSION-}" ]; then
+    if [ -z "${ZSH_VERSION-}" ]; then
+        case $0 in
+        *meiga.bash)
+            # shellcheck disable=SC2016 # The variable, as the user types it.
+            echo 'Run it with bash: bash "$MEIGA_BASH"' >&2
+            exit 1
+            ;;
+        esac
+    fi
+    # shellcheck disable=SC2317 # Run under another name, return can fail.
+    return 0 2>/dev/null || exit 0
+fi
 
 # Run, not loaded: the installer.
 if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
@@ -55,10 +64,10 @@ if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
     fi
     # A login shell, as the one of a tab of WSL, reads the first of these
     # and ~/.profile, which reads ~/.bashrc in Ubuntu.
-    for login in ~/.bash_profile ~/.bash_login; do
-        if [[ -f $login ]]; then
-            if ! grep -q bashrc "$login"; then
-                echo "The tabs of WSL start with $login, which does not read ~/.bashrc:"
+    for login in .bash_profile .bash_login; do
+        if [[ -f ~/$login ]]; then
+            if ! grep -q bashrc ~/"$login"; then
+                echo "The tabs of WSL start with ~/$login, which does not read ~/.bashrc:"
                 echo 'the line does nothing there until it does.'
                 echo
             fi
