@@ -32,10 +32,12 @@ would not translate (MEIGA_BASH/u):
 - the same with shell_integration = false;
 - with cmd as its program, and $P$_$G as its PROMPT, as a PROMPT of the
   user, its first tab runs cmd;
-- with WSL, with default_profile = the first distribution of WSL, as meiga
-  finds it, its first tab runs its command line, in the home folder of
-  Linux, and the bash there loads the script from MEIGA_BASH, as a path of
-  Linux. Without WSL, as in CI, the check says so and leaves it out.
+- with WSL, with default_profile = a distribution of WSL that meiga finds,
+  its first tab runs its command line, in the home folder of Linux, and the
+  bash there loads the script from MEIGA_BASH, as a path of Linux. Without
+  WSL, as in CI, or if the login shell of that distribution is not bash 5.1
+  or newer, in which the script does nothing, the check says so and leaves
+  it out.
 
 In each tab of PowerShell, the check types a command that writes to a file
 of the check whether the shell integration is loaded, the PROMPT of the
@@ -97,8 +99,9 @@ $exe = Split-Path -Leaf $Path
 $scriptSource = Join-Path $PSScriptRoot '..\shell-integration\meiga.ps1'
 $bashSource = Join-Path $PSScriptRoot '..\shell-integration\meiga.bash'
 
-# The first distribution of WSL, as meiga finds it: installed (State 1), and
-# not one of the engines of Docker Desktop or Rancher Desktop.
+# A distribution of WSL that meiga finds: installed (State 1), and not one of
+# the engines of Docker Desktop or Rancher Desktop. The check makes it the
+# default profile.
 $distribution = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss' -ErrorAction Ignore |
     ForEach-Object { Get-ItemProperty -LiteralPath $_.PSPath } |
     Where-Object {
@@ -168,9 +171,10 @@ function Get-CmdPrompt([string]$Prompt) {
 
 # What the check asks a tab, with the file where it writes its answer: a
 # PowerShell, whether the shell integration is loaded, without failing in
-# the strict mode of a profile, and its PROMPT, which only cmd gets; cmd,
-# its PROMPT: only the line of PROMPT, which findstr keeps out of the ones of
-# set PROMPT, all the variables whose names start with it.
+# the strict mode of a profile, its PROMPT, which only cmd gets, and its
+# MEIGA_BASH and WSLENV; cmd, its PROMPT: only the line of PROMPT, which
+# findstr keeps out of the ones of set PROMPT, all the variables whose names
+# start with it.
 $askPowerShell = {
     param([string]$File)
     "'{0} [{1}] [{2}] [{3}]' -f [bool](Get-Variable __meiga -Scope Global -ValueOnly -ErrorAction Ignore), `$env:PROMPT, `$env:MEIGA_BASH, `$env:WSLENV > $(Get-SingleQuoted $File)"
@@ -295,8 +299,11 @@ function Test-Start([string]$Run, [string[]]$Config, [string]$Local, [string]$Pr
 
 $passed = $false
 $process = $null
+# Step 8 changes them for wsl.exe: they come back at the end.
+$savedWslUtf8 = $env:WSL_UTF8
+$savedOutputEncoding = [Console]::OutputEncoding
+$changedForWsl = $false
 try {
-    $expected = [IO.File]::ReadAllBytes($scriptSource)
     $local = Join-Path $work "local O'Brien $([char]0x2019)$([char]0x00E1)$([char]0x2019)"
     $null = New-Item -ItemType Directory -Force -Path $local
     $installed = Join-Path $local 'meiga\meiga.ps1'
@@ -376,11 +383,23 @@ try {
     }
     Write-Host "OK: with cmd as its program and PROMPT=`$P`$_`$G, its first tab runs $line, with $answer in its environment; $exe ends with exit code 0 when its window closes."
 
-    # 8. WSL, with the first distribution as the default profile.
+    # 8. WSL, with that distribution as the default profile, if the shell
+    # that its tabs start, the login shell of its user, is bash 5.1 or newer:
+    # in an older bash, or in another shell, the script does nothing.
+    $loginShell = $null
     if ($distribution) {
         # wsl.exe and Linux write UTF-8: the path has an accent.
         $env:WSL_UTF8 = '1'
         [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+        $changedForWsl = $true
+        $loginShell = "$(& wsl.exe -d $distribution -e sh -c 'getent passwd $(id -un) | cut -d: -f7' 2>$null)".Trim()
+        $bashVersion = "$(& wsl.exe -d $distribution -e bash -c 'echo $((BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1]))' 2>$null)".Trim()
+        if ($loginShell -notlike '*/bash' -or $bashVersion -notmatch '^\d+$' -or [int]$bashVersion -lt 501) {
+            Write-Host "The login shell of $distribution is not bash 5.1 or newer ($loginShell, $bashVersion): the check leaves out its tab."
+            $distribution = $null
+        }
+    }
+    if ($distribution) {
         $bashHistory = { & wsl.exe -d $distribution -e sh -c 'sha256sum "$HOME/.bash_history" 2>/dev/null || echo none' }
         $bashHistoryBefore = & $bashHistory
         $wslLine = "`"$(Join-Path ([Environment]::SystemDirectory) 'wsl.exe')`" --cd `"~`" -d $distribution"
@@ -396,7 +415,7 @@ try {
         }
         Write-Host "OK: a tab of $distribution runs $line, and its bash loads the script from MEIGA_BASH, $translated; its history does not change; $exe ends with exit code 0 when its window closes."
     }
-    else {
+    elseif ($null -eq $loginShell) {
         Write-Host 'Without a distribution of WSL, the check leaves out its tab.'
     }
 
@@ -408,6 +427,10 @@ try {
     $passed = $true
 }
 finally {
+    if ($changedForWsl) {
+        $env:WSL_UTF8 = $savedWslUtf8
+        [Console]::OutputEncoding = $savedOutputEncoding
+    }
     if ($passed) {
         Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
     }

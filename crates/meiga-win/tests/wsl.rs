@@ -10,7 +10,8 @@
 //! test instead of `~/.bashrc`, with the line of the installer: the tests
 //! neither read nor change the files of the user, nor their history. The
 //! script is in a folder with a quote, spaces and accents, as a name of a
-//! user can have. Without WSL, as in CI, each test says so and passes:
+//! user can have. Without WSL, as in CI, or without bash 5.1 or newer, in
+//! which the script does nothing, each test says so and passes:
 //! `tools\check-bash.ps1` checks the script in the bash of Linux there.
 
 // Clippy allows them in test functions (clippy.toml), but not in the helpers
@@ -70,17 +71,30 @@ fn bundled() -> Conpty {
 }
 
 /// The command line of a tab of the first distribution of WSL that meiga
-/// finds, in the home folder of Linux, and after it, the bash of the test.
-/// `None` without WSL.
-fn wsl() -> Option<String> {
+/// finds, in the home folder of Linux, and after it, the bash of the test;
+/// or why there is nothing to check: no WSL, or no bash 5.1 or newer, in
+/// which the script does nothing.
+fn wsl() -> Result<String, String> {
     let environment = profiles::environment();
     let system = profiles::system_folder().unwrap();
     let home = environment.get("USERPROFILE");
     let profile = profiles::detect(&environment, &system)
         .into_iter()
-        .find(|profile| shell::program_name(&profile.command).eq_ignore_ascii_case("wsl"))?;
+        .find(|profile| shell::program_name(&profile.command).eq_ignore_ascii_case("wsl"))
+        .ok_or("No distribution of WSL")?;
+    // The name of a profile of WSL is the one of its distribution.
+    let version = process::Command::new(format!(r"{system}\wsl.exe"))
+        .args(["-d", &profile.name, "-e", "bash", "-c"])
+        .arg("echo $((BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1]))")
+        .output()
+        .ok()
+        .and_then(|output| String::from_utf8(output.stdout).ok())
+        .and_then(|version| version.trim().parse::<u32>().ok());
+    if version.is_none_or(|version| version < 501) {
+        return Err(format!("{} has no bash 5.1 or newer", profile.name));
+    }
     let launch = profile.launch(home.as_deref(), &system, Integration::default());
-    Some(format!(
+    Ok(format!(
         r#"{} -- exec bash --noprofile --rcfile "${RC}" -i"#,
         launch.line()
     ))
@@ -266,9 +280,12 @@ fn marks(output: &[u8]) -> Vec<String> {
 
 #[test]
 fn bash_in_wsl_tells_the_terminal_its_folder_and_where_its_prompts_and_commands_are() {
-    let Some(line) = wsl() else {
-        eprintln!("No distribution of WSL: nothing to check.");
-        return;
+    let line = match wsl() {
+        Ok(line) => line,
+        Err(why) => {
+            eprintln!("{why}: nothing to check.");
+            return;
+        }
     };
     let folders = Folders::new("marks");
     let mut session = Session::start(&line, &folders.environment(true));
@@ -331,9 +348,12 @@ fn bash_in_wsl_tells_the_terminal_its_folder_and_where_its_prompts_and_commands_
 
 #[test]
 fn without_meiga_bash_the_line_of_the_installer_does_nothing() {
-    let Some(line) = wsl() else {
-        eprintln!("No distribution of WSL: nothing to check.");
-        return;
+    let line = match wsl() {
+        Ok(line) => line,
+        Err(why) => {
+            eprintln!("{why}: nothing to check.");
+            return;
+        }
     };
     let folders = Folders::new("off");
     let mut session = Session::start(&line, &folders.environment(false));

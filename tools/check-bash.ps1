@@ -20,7 +20,8 @@ the sequences that they write (ADR 0035):
   the prompt shows and does not run;
 - set -u, shopt -u promptvars, the script loaded twice, and a bash inside
   another one;
-- where it does nothing: a bash that is not interactive, Git Bash, and sh;
+- where it does nothing: a bash that is not interactive, Git Bash, and sh,
+  unless sh is bash itself, as in Fedora or Arch;
 - the line of the installer, which loads the script only with MEIGA_BASH;
 - the installer: it asks, adds the line once, on a line of its own, and
   warns when ~/.bash_profile does not read ~/.bashrc.
@@ -72,9 +73,16 @@ function Find-Bash {
         if (-not (Get-Command wsl.exe -ErrorAction Ignore)) {
             return 'WSL is not installed'
         }
-        # Without this, wsl.exe writes its own messages in UTF-16.
+        # Without this, wsl.exe writes its own messages in UTF-16. Only here:
+        # Invoke-Bash gives it to its own wsl.exe.
+        $saved = $env:WSL_UTF8
         $env:WSL_UTF8 = '1'
-        $distributions = & wsl.exe --list --quiet 2>$null
+        try {
+            $distributions = & wsl.exe --list --quiet 2>$null
+        }
+        finally {
+            $env:WSL_UTF8 = $saved
+        }
         if ($LASTEXITCODE -ne 0 -or -not ($distributions | Where-Object { $_.Trim() })) {
             return 'WSL has no Linux distribution'
         }
@@ -391,15 +399,22 @@ OSTYPE=msys
 '@
     $result = Invoke-Interactive 'gitbash.bash' @('true', 'exit')
     Assert-Sequences 'Git Bash' $result.Output @()
-    $result = Invoke-Bash 'sh -c ''. "$MEIGA_BASH"; echo "[sourced $?]"'''
-    Assert-Exit 'sh, sourcing it' $result 0
-    if ($result.Output.Trim() -cne '[sourced 0]') {
-        throw "sh, sourcing it, wrote: $(Show $result.Output)"
+    # Where sh is bash, as in Fedora or Arch, it runs the installer instead.
+    $shIsBash = (Invoke-Bash 'sh -c ''echo "[${BASH_VERSION-}]"''').Output.Trim() -match '^\[\d'
+    if (-not $shIsBash) {
+        $result = Invoke-Bash 'sh -c ''. "$MEIGA_BASH"; echo "[sourced $?]"'''
+        Assert-Exit 'sh, sourcing it' $result 0
+        if ($result.Output.Trim() -cne '[sourced 0]') {
+            throw "sh, sourcing it, wrote: $(Show $result.Output)"
+        }
+        $result = Invoke-Bash 'sh "$MEIGA_BASH"'
+        Assert-Exit 'sh, running it' $result 1
+        Assert-Text 'sh, running it' $result.Output 'Run it with bash: bash "$MEIGA_BASH"'
+        Write-Host 'OK: it does nothing in a bash that is not interactive, nor in Git Bash; sh that loads it goes on, and sh that runs it says to run it with bash.'
     }
-    $result = Invoke-Bash 'sh "$MEIGA_BASH"'
-    Assert-Exit 'sh, running it' $result 1
-    Assert-Text 'sh, running it' $result.Output 'Run it with bash: bash "$MEIGA_BASH"'
-    Write-Host 'OK: it does nothing in a bash that is not interactive, nor in Git Bash; sh that loads it goes on, and sh that runs it says to run it with bash.'
+    else {
+        Write-Host 'OK: it does nothing in a bash that is not interactive, nor in Git Bash; sh is bash here, so the check leaves out the cases of sh.'
+    }
 
     # 6. The installer.
     $install = @'
@@ -414,7 +429,7 @@ answer y; show; answer yes; show
 rm "$home/.bashrc"
 answer n; [ -e "$home/.bashrc" ] || echo '[none after n]'
 HOME=$home bash "$MEIGA_BASH" </dev/null; echo "[exit $?]"; [ -e "$home/.bashrc" ] || echo '[none after nothing]'
-printf 'alias x=y' >"$home/.bashrc"; answer Y; show
+printf 'alias x=y' >"$home/.bashrc"; answer Yes; show
 '@)
     $line = 'if [ -r "${MEIGA_BASH-}" ]; then . "$MEIGA_BASH"; fi # meiga'
     Assert-Text 'The installer' $result.Output "  $line`n"

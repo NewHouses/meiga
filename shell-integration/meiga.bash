@@ -24,8 +24,9 @@
 # rewrite it at each prompt. It starts no process. In Git Bash, which gives
 # folders of its own, it does nothing yet.
 
-# Only bash reads the rest. Run by another shell, it says so; loaded by one,
-# it does nothing. zsh, which loads it with its name in $0 too, never ends.
+# Only bash reads the rest. Loaded by another shell, it does nothing; run by
+# one, as sh, it says to run it with bash. But zsh, which has the name of the
+# file in $0 also when it loads it, does nothing either way.
 if [ -z "${BASH_VERSION-}" ]; then
     if [ -z "${ZSH_VERSION-}" ]; then
         case $0 in
@@ -62,8 +63,9 @@ if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
         echo "This bash is $BASH_VERSION: the line does nothing until bash 5.1."
         echo
     fi
-    # A login shell, as the one of a tab of WSL, reads the first of these
-    # and ~/.profile, which reads ~/.bashrc in Ubuntu.
+    # A login shell, as the one of a tab of WSL, reads only the first of
+    # ~/.bash_profile, ~/.bash_login and ~/.profile; the ~/.profile of Ubuntu
+    # reads ~/.bashrc. Any mention of bashrc counts, also in a comment.
     for login in .bash_profile .bash_login; do
         if [[ -f ~/$login ]]; then
             if ! grep -q bashrc ~/"$login"; then

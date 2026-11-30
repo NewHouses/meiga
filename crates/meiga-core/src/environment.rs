@@ -1,7 +1,8 @@
 //! The environment of the programs of the tabs (ADR 0022): the one of meiga,
 //! as Windows gives it when meiga starts, with the variables that tell the
-//! programs which terminal they run in, and without the ones of Windows
-//! Terminal, which meiga inherits when Windows Terminal starts it.
+//! programs which terminal they run in, and the path of the script of bash
+//! in `MEIGA_BASH`, which WSL translates (ADR 0035); and without the ones of
+//! Windows Terminal, which meiga inherits when Windows Terminal starts it.
 //!
 //! The variables are kept as Windows has them, in UTF-16: a name can have
 //! any character but `=` and the null, and a value any but the null. Names do
