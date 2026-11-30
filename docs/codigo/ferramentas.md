@@ -1,6 +1,6 @@
 # Código › ferramentas (`tools/`)
 
-> Estado: subfase 4.3. Na 4.3, [`check-shell.ps1`](#toolscheck-shellps1) comproba tamén a integración de cmd: arranca meiga sete veces, e non catro, e nos tres arranques novos a primeira tab corre cmd. Co Command Prompt coma perfil por defecto, a tab corre exactamente a liña de comandos do perfil, o `cmd.exe` do cartafol do sistema, e ten no seu contorno o `PROMPT` da integración, coas marcas arredor de `$P$G`; con `shell_integration = false`, a mesma liña e o `PROMPT` que pon cmd sen ningún, `$P$G`; e con `cmd` coma programa da liña de comandos de meiga e `$P$_$G` coma `PROMPT` do usuario, as marcas arredor del. As tabs de cmd din só a liña do seu `PROMPT`, e as de PowerShell din tamén o seu `PROMPT`, que non teñen. Os outros scripts non cambiaron, e `check-powershell.ps1` segue atopando 32. Na 4.2 chegou [`check-shell.ps1`](#toolscheck-shellps1), que comproba a integración da shell de PowerShell en meiga: que escribe o seu script tal cal en `%LOCALAPPDATA%\meiga\meiga.ps1`, tamén nun cartafol con comiñas, espazos e un acento, e non o escribe outra vez se xa está; que as súas tabs de PowerShell 7 e de Windows PowerShell, e a do programa da súa liña de comandos, `pwsh -NoLogo`, corren a liña de comandos do perfil cos argumentos que cargan o script, e que o script queda cargado nelas, despois dos perfís do usuario; que `shell_integration = false` a apaga; e que a orde que teclea nelas non queda no historial de PSReadLine do usuario; `check-profiles.ps1` espera eses argumentos nas dúas PowerShell que atopa meiga; e `check-powershell.ps1` atopa 32 scripts. Na 4.1, os scripts non cambiaron. Na 3.3 chegou [`check-rename.ps1`](#toolscheck-renameps1), que comproba coa xanela a edición do nome dunha tab: que se abre co dobre clic, con *Rename tab* no menú da tab e con Ctrl+Maiús+R, tamén nunha tab oculta, que se mostra, e que dous clics na tab cun botón entre eles non a abren; que o campo só debuxa na súa tab, onde o seu cursor pestanexa coa xanela co foco; as teclas e os clics que lle quita ao programa, e o carácter dun código de Alt, que escribe; que un botón que baixa fóra do campo, no terminal ou onde manexa o rato Windows, garda o nome, e despois fai o seu: o dobre clic no sitio para arrastrar a xanela maximízaa, e outro restáuraa; que, mentres segue abaixo un botón que baixou no terminal ou na barra, o rato é deles, e non do campo; e o nome que levan a xanela e as copias da tab, tamén cando o programa dá títulos ou se reinicia; e, como o menú dunha tab ten agora primeiro *Rename tab*, `check-menu.ps1`, `check-exit.ps1` e `check-profiles.ps1` baixan nel un elemento máis: `check-menu.ps1` conta sete entradas, nun menú de 201 píxeles de alto ao 100 %, e as súas frechas, no paso 11, son ↓ tres veces e ↑, e comproba tamén que o menú se pecha cando un botón baixa na banda de enriba das tabs, onde manexa o rato Windows; e `check-powershell.ps1` atopa 31 scripts. Na 3.2, os scripts non cambiaron. Na 3.1, `check-tabbar.ps1` comproba tamén o título dunha tab despois dun reinicio da pantalla (`ESC c`): que o reinicio o mantén, e só debuxa o terminal; que os títulos que o programa gardou, despois do reinicio e antes del, voltan cando os volta dar; e que un título de 1001 caracteres se ignora, e non debuxa nada na barra; e, no paso 7, que o mesmo título unha e outra vez, nunha tab oculta, xa non esperta a xanela, como moito 20 veces por segundo; os outros scripts non cambiaron. No mantemento M3, `check-exit.ps1` comproba tamén que a tab dun programa cuxo cartafol non existe o di, cunha liña entre o erro e o aviso, coma o Windows Terminal; le as prioridades percorrendo só os fíos de meiga, e mira o lector dun programa reiniciado nunha tab oculta desde que leva o número do programa; e, no último paso, abre unha terceira tab e pecha a xanela en canto aparece o escritor da súa sesión, para que esta se peche mentres se crea; e `check-window.ps1` pecha meiga en canto pinta, mentres a shell da súa tab arranca; os outros scripts non cambiaron. Na 2.9 chegou [`check-titlebar.ps1`](#toolscheck-titlebarps1), que comproba a barra de título de meiga, a barra de tabs, que chega ata o bordo de arriba da xanela: a banda enriba das tabs que redimensiona a xanela, e o marco de Windows nos outros lados; o que é para Windows cada parte da xanela; os botóns de minimizar, maximizar e pechar, e o menú da xanela; o dobre clic, o tamaño mínimo e o foco. As comprobacións que calculan a barra, `check-tabbar.ps1`, `check-menu.ps1`, `check-profiles.ps1`, `check-tabs.ps1`, `check-exit.ps1` e `check-manytabs.ps1`, contan coa banda e cos botóns da xanela, e `check-manytabs.ps1` usa unha xanela máis ancha, de 983 × 400 píxeles a escala 100 %, para que sigan cabendo 7 tabs e non 8; `check-exit.ps1`, `check-mouse.ps1` e `check-resize.ps1` pregúntanlle ao terminal o tamaño en píxeles da súa zona de texto, porque a área cliente xa non di as celas, e coa consola de Windows, que se traga a pregunta, as dúas primeiras calculan as celas coa xanela e avisan, e `check-resize.ps1` para no momento; e o punto ao que `Move-Pointer` aparta o punteiro, 8 píxeles por riba da área cliente, está agora fóra da xanela, por riba dela; os outros scripts non cambiaron. No mantemento M2, `check-exit.ps1` comproba tamén o peche ao saír: cando se pecha a xanela e a sesión dunha tab non remata, porque o seu programa arranca outro mentres se pecha a consola, meiga agarda por ela ata que a remata o seu escritor, cando pasan 10 s sen que remate ningún dos seus programas, e despois sae sen deixar nada das súas tabs; e `check-profiles.ps1` e `check-tabs.ps1` agardan a que se calmen as shells das tabs, e os programas que arrancaron elas, antes de pechalas, e `check-profiles.ps1` dálle a meiga para saír o tempo das shells do usuario; os outros scripts non cambiaron. Na 2.8 chegou `check-manytabs.ps1`, que comproba que meiga mantén manexábeis 30 tabs: o ancho mínimo das tabs, e a franxa onde van despois, que desprazan a roda e os seus botóns, cun clic e mantidos; que cada tab se mostra cun clic; que as tabs que pecha o rato deixan as outras no seu sitio mentres o punteiro segue na barra, e que o teclado e a última tab as recolocan no momento; que a tab que se mostra vai á vista, tamén co menú do teclado; e os indicadores dunha tab oculta, a actividade, a campá e o fin, que só debuxan o seu título; `check-tabs.ps1` conta co indicador da actividade: a saída dunha tab oculta debuxa só a súa tab na barra, unha vez; e `check-exit.ps1`, co do fin: o fin dunha tab oculta co código 4 debuxa só a súa tab; os outros scripts non cambiaron. Na 2.7 chegou `check-exit.ps1`, que comproba o que fai meiga cando remata o programa dunha tab: o código 0 pecha a tab, oculta ou á vista, e a última pecha a xanela; outro fin deixa a tab, que di como rematou o programa, ou por que non arrancou, e o que se pode facer entón; sen programa, Intro reinicia o programa na mesma tab, Ctrl+D pecha a tab, e as outras teclas non fan nada; *Restart tab* reinicia o programa dunha tab oculta sen mostrala; e os fins que chegan coa caixa de mensaxe aberta pechan as súas tabs cando se pecha ela; `check-menu.ps1` conta co elemento novo do menú, *Restart tab*; os outros scripts non cambiaron. Na 2.6 chegou `check-shortcuts.ps1`, que comproba os atallos de teclado de meiga: a caixa de mensaxe cos erros da táboa `[shortcuts]` do `config.toml`; as teclas que lle chegan ao programa, tamén con AltGr e mentres repite unha que baixou para el, e as que colle meiga, tamén mentres repiten; e os atallos que mostran, abren, duplican e pechan as tabs e abren os perfís, cos que o arquivo engade, cambia e libera; os outros scripts non cambiaron. Na 2.5 chegou `check-profiles.ps1`, que comproba os perfís e a configuración de meiga: a caixa de mensaxe cos erros do `config.toml`, o perfil e o contorno da primeira tab, o menú dos perfís, co teclado e co rato, cada perfil que atopa meiga, o botón + e *Duplicate tab*; e as comprobacións con xanela lanzan meiga cun `APPDATA` baleiro, para que o `config.toml` de quen as executa non cambie o que comproban, e `check-tabbar.ps1` e `check-menu.ps1` deixan sitio na barra para o botón dos perfís. Na 2.4 chegou `check-menu.ps1`, que comproba co rato e co teclado o menú dunha tab de meiga: onde se abre, o que debuxa cada cambio, o que fan os seus elementos, as teclas que lle quita ao programa e cando se pecha; os outros scripts non cambiaron. Na 2.3 chegou `check-tabbar.ps1`, que comproba co rato a barra de tabs de meiga: os botóns que abren e pechan as tabs, os clics nas tabs, o que debuxa cada cambio, cantas veces esperta a xanela un programa que cambia o título sen parar ou que o repite, e que a barra non perde o rato cando un atallo mostra outra tab; `check-mouse.ps1` e `check-resize.ps1` contan co alto da barra, e `check-tabs.ps1` comproba tamén que a xanela leva ao portapapeis o texto que un programa copia dentro dunha actualización sincronizada que ela remata á súa hora límite, e que non leva o que copiou unha tab oculta dentro dunha que segue aberta ao mostrala; os outros scripts non cambiaron. Na 2.2 chegou `check-tabs.ps1`, que comproba as tabs de meiga: os atallos que as abren, as mostran e as pechan, e o que fai e o que non fai unha tab oculta. No mantemento M1, `fetch-conpty.ps1` fixou o ConPTY 1.25.261109001.
+> Estado: subfase 4.4. Na 4.4 chegou [`check-bash.ps1`](#toolscheck-bashps1), que comproba a integración de bash, `shell-integration/meiga.bash`, en bash interactivas de verdade, en WSL ou no bash de Linux, cos seus sete casos, e que corre tamén na CI de Linux; [`check-shell.ps1`](#toolscheck-shellps1) comproba tamén que meiga escribe o script de bash, e lles dá ás súas tabs a súa ruta en `MEIGA_BASH`, con `MEIGA_BASH/p` no `WSLENV`, en vez dos doutro meiga, e ningún con `shell_integration = false`; e, con WSL, arranca meiga unha oitava vez, cunha tab dunha distribución que atopa meiga, cuxo bash carga o script, sen cambiar o seu historial, se a shell de *login* desa distribución é bash 5.1 ou máis novo: nove liñas `OK:` sen WSL, coma na CI, ou sen ese bash, e dez con el; [`check-profiles.ps1`](#toolscheck-profilesps1) espera tamén `MEIGA_BASH` no programa da primeira tab, e `MEIGA_BASH/p` no seu `WSLENV`; e `check-powershell.ps1` atopa 33 scripts. Na 4.3, [`check-shell.ps1`](#toolscheck-shellps1) comproba tamén a integración de cmd: arranca meiga sete veces, e non catro, e nos tres arranques novos a primeira tab corre cmd. Co Command Prompt coma perfil por defecto, a tab corre exactamente a liña de comandos do perfil, o `cmd.exe` do cartafol do sistema, e ten no seu contorno o `PROMPT` da integración, coas marcas arredor de `$P$G`; con `shell_integration = false`, a mesma liña e o `PROMPT` que pon cmd sen ningún, `$P$G`; e con `cmd` coma programa da liña de comandos de meiga e `$P$_$G` coma `PROMPT` do usuario, as marcas arredor del. As tabs de cmd din só a liña do seu `PROMPT`, e as de PowerShell din tamén o seu `PROMPT`, que non teñen. Os outros scripts non cambiaron, e `check-powershell.ps1` segue atopando 32. Na 4.2 chegou [`check-shell.ps1`](#toolscheck-shellps1), que comproba a integración da shell de PowerShell en meiga: que escribe o seu script tal cal en `%LOCALAPPDATA%\meiga\meiga.ps1`, tamén nun cartafol con comiñas, espazos e un acento, e non o escribe outra vez se xa está; que as súas tabs de PowerShell 7 e de Windows PowerShell, e a do programa da súa liña de comandos, `pwsh -NoLogo`, corren a liña de comandos do perfil cos argumentos que cargan o script, e que o script queda cargado nelas, despois dos perfís do usuario; que `shell_integration = false` a apaga; e que a orde que teclea nelas non queda no historial de PSReadLine do usuario; `check-profiles.ps1` espera eses argumentos nas dúas PowerShell que atopa meiga; e `check-powershell.ps1` atopa 32 scripts. Na 4.1, os scripts non cambiaron. Na 3.3 chegou [`check-rename.ps1`](#toolscheck-renameps1), que comproba coa xanela a edición do nome dunha tab: que se abre co dobre clic, con *Rename tab* no menú da tab e con Ctrl+Maiús+R, tamén nunha tab oculta, que se mostra, e que dous clics na tab cun botón entre eles non a abren; que o campo só debuxa na súa tab, onde o seu cursor pestanexa coa xanela co foco; as teclas e os clics que lle quita ao programa, e o carácter dun código de Alt, que escribe; que un botón que baixa fóra do campo, no terminal ou onde manexa o rato Windows, garda o nome, e despois fai o seu: o dobre clic no sitio para arrastrar a xanela maximízaa, e outro restáuraa; que, mentres segue abaixo un botón que baixou no terminal ou na barra, o rato é deles, e non do campo; e o nome que levan a xanela e as copias da tab, tamén cando o programa dá títulos ou se reinicia; e, como o menú dunha tab ten agora primeiro *Rename tab*, `check-menu.ps1`, `check-exit.ps1` e `check-profiles.ps1` baixan nel un elemento máis: `check-menu.ps1` conta sete entradas, nun menú de 201 píxeles de alto ao 100 %, e as súas frechas, no paso 11, son ↓ tres veces e ↑, e comproba tamén que o menú se pecha cando un botón baixa na banda de enriba das tabs, onde manexa o rato Windows; e `check-powershell.ps1` atopa 31 scripts. Na 3.2, os scripts non cambiaron. Na 3.1, `check-tabbar.ps1` comproba tamén o título dunha tab despois dun reinicio da pantalla (`ESC c`): que o reinicio o mantén, e só debuxa o terminal; que os títulos que o programa gardou, despois do reinicio e antes del, voltan cando os volta dar; e que un título de 1001 caracteres se ignora, e non debuxa nada na barra; e, no paso 7, que o mesmo título unha e outra vez, nunha tab oculta, xa non esperta a xanela, como moito 20 veces por segundo; os outros scripts non cambiaron. No mantemento M3, `check-exit.ps1` comproba tamén que a tab dun programa cuxo cartafol non existe o di, cunha liña entre o erro e o aviso, coma o Windows Terminal; le as prioridades percorrendo só os fíos de meiga, e mira o lector dun programa reiniciado nunha tab oculta desde que leva o número do programa; e, no último paso, abre unha terceira tab e pecha a xanela en canto aparece o escritor da súa sesión, para que esta se peche mentres se crea; e `check-window.ps1` pecha meiga en canto pinta, mentres a shell da súa tab arranca; os outros scripts non cambiaron. Na 2.9 chegou [`check-titlebar.ps1`](#toolscheck-titlebarps1), que comproba a barra de título de meiga, a barra de tabs, que chega ata o bordo de arriba da xanela: a banda enriba das tabs que redimensiona a xanela, e o marco de Windows nos outros lados; o que é para Windows cada parte da xanela; os botóns de minimizar, maximizar e pechar, e o menú da xanela; o dobre clic, o tamaño mínimo e o foco. As comprobacións que calculan a barra, `check-tabbar.ps1`, `check-menu.ps1`, `check-profiles.ps1`, `check-tabs.ps1`, `check-exit.ps1` e `check-manytabs.ps1`, contan coa banda e cos botóns da xanela, e `check-manytabs.ps1` usa unha xanela máis ancha, de 983 × 400 píxeles a escala 100 %, para que sigan cabendo 7 tabs e non 8; `check-exit.ps1`, `check-mouse.ps1` e `check-resize.ps1` pregúntanlle ao terminal o tamaño en píxeles da súa zona de texto, porque a área cliente xa non di as celas, e coa consola de Windows, que se traga a pregunta, as dúas primeiras calculan as celas coa xanela e avisan, e `check-resize.ps1` para no momento; e o punto ao que `Move-Pointer` aparta o punteiro, 8 píxeles por riba da área cliente, está agora fóra da xanela, por riba dela; os outros scripts non cambiaron. No mantemento M2, `check-exit.ps1` comproba tamén o peche ao saír: cando se pecha a xanela e a sesión dunha tab non remata, porque o seu programa arranca outro mentres se pecha a consola, meiga agarda por ela ata que a remata o seu escritor, cando pasan 10 s sen que remate ningún dos seus programas, e despois sae sen deixar nada das súas tabs; e `check-profiles.ps1` e `check-tabs.ps1` agardan a que se calmen as shells das tabs, e os programas que arrancaron elas, antes de pechalas, e `check-profiles.ps1` dálle a meiga para saír o tempo das shells do usuario; os outros scripts non cambiaron. Na 2.8 chegou `check-manytabs.ps1`, que comproba que meiga mantén manexábeis 30 tabs: o ancho mínimo das tabs, e a franxa onde van despois, que desprazan a roda e os seus botóns, cun clic e mantidos; que cada tab se mostra cun clic; que as tabs que pecha o rato deixan as outras no seu sitio mentres o punteiro segue na barra, e que o teclado e a última tab as recolocan no momento; que a tab que se mostra vai á vista, tamén co menú do teclado; e os indicadores dunha tab oculta, a actividade, a campá e o fin, que só debuxan o seu título; `check-tabs.ps1` conta co indicador da actividade: a saída dunha tab oculta debuxa só a súa tab na barra, unha vez; e `check-exit.ps1`, co do fin: o fin dunha tab oculta co código 4 debuxa só a súa tab; os outros scripts non cambiaron. Na 2.7 chegou `check-exit.ps1`, que comproba o que fai meiga cando remata o programa dunha tab: o código 0 pecha a tab, oculta ou á vista, e a última pecha a xanela; outro fin deixa a tab, que di como rematou o programa, ou por que non arrancou, e o que se pode facer entón; sen programa, Intro reinicia o programa na mesma tab, Ctrl+D pecha a tab, e as outras teclas non fan nada; *Restart tab* reinicia o programa dunha tab oculta sen mostrala; e os fins que chegan coa caixa de mensaxe aberta pechan as súas tabs cando se pecha ela; `check-menu.ps1` conta co elemento novo do menú, *Restart tab*; os outros scripts non cambiaron. Na 2.6 chegou `check-shortcuts.ps1`, que comproba os atallos de teclado de meiga: a caixa de mensaxe cos erros da táboa `[shortcuts]` do `config.toml`; as teclas que lle chegan ao programa, tamén con AltGr e mentres repite unha que baixou para el, e as que colle meiga, tamén mentres repiten; e os atallos que mostran, abren, duplican e pechan as tabs e abren os perfís, cos que o arquivo engade, cambia e libera; os outros scripts non cambiaron. Na 2.5 chegou `check-profiles.ps1`, que comproba os perfís e a configuración de meiga: a caixa de mensaxe cos erros do `config.toml`, o perfil e o contorno da primeira tab, o menú dos perfís, co teclado e co rato, cada perfil que atopa meiga, o botón + e *Duplicate tab*; e as comprobacións con xanela lanzan meiga cun `APPDATA` baleiro, para que o `config.toml` de quen as executa non cambie o que comproban, e `check-tabbar.ps1` e `check-menu.ps1` deixan sitio na barra para o botón dos perfís. Na 2.4 chegou `check-menu.ps1`, que comproba co rato e co teclado o menú dunha tab de meiga: onde se abre, o que debuxa cada cambio, o que fan os seus elementos, as teclas que lle quita ao programa e cando se pecha; os outros scripts non cambiaron. Na 2.3 chegou `check-tabbar.ps1`, que comproba co rato a barra de tabs de meiga: os botóns que abren e pechan as tabs, os clics nas tabs, o que debuxa cada cambio, cantas veces esperta a xanela un programa que cambia o título sen parar ou que o repite, e que a barra non perde o rato cando un atallo mostra outra tab; `check-mouse.ps1` e `check-resize.ps1` contan co alto da barra, e `check-tabs.ps1` comproba tamén que a xanela leva ao portapapeis o texto que un programa copia dentro dunha actualización sincronizada que ela remata á súa hora límite, e que non leva o que copiou unha tab oculta dentro dunha que segue aberta ao mostrala; os outros scripts non cambiaron. Na 2.2 chegou `check-tabs.ps1`, que comproba as tabs de meiga: os atallos que as abren, as mostran e as pechan, e o que fai e o que non fai unha tab oculta. No mantemento M1, `fetch-conpty.ps1` fixou o ConPTY 1.25.261109001.
 
 Scripts e modelos que axudan a compilar, revisar e empaquetar meiga. Non forman parte do programa. Os de medición do rendemento, en `tools/perf/`, explícanse á parte en [Código › medición](perf.md) e en [Código › escenarios de carga](escenarios.md).
 
@@ -18,8 +18,9 @@ Scripts e modelos que axudan a compilar, revisar e empaquetar meiga. Non forman 
 | [`check-tabbar.ps1`](#toolscheck-tabbarps1) | Comprobar co rato a barra de tabs de `meiga.exe`: que o botón + abre unha tab, que o × e o botón do medio as pechan e un clic as mostra, que cada cambio debuxa só o que cambia, que un programa que cambia o título sen parar, ou que pon o mesmo unha e outra vez, non esperta a xanela miles de veces por segundo, que a barra segue co rato mentres Ctrl+Tab mostra outra tab, e que un reinicio da pantalla mantén o título da tab e os títulos gardados, e un título de máis de 1000 caracteres se ignora. |
 | [`check-menu.ps1`](#toolscheck-menups1) | Comprobar co rato e co teclado o menú dunha tab de `meiga.exe`: que se abre debaixo da tab ou no punteiro, que cada cambio debuxa só o que cambia, que os seus elementos duplican e pechan tabs, que as teclas que colle non lle chegan ao programa, e as que baixaron antes para el si, ao subir, e que se pecha con Esc, tamén cun botón premido nel, cun clic fóra, tamén na banda de enriba das tabs, onde manexa o rato Windows, cando a xanela cambia de tamaño e cando se minimiza. |
 | [`check-rename.ps1`](#toolscheck-renameps1) | Comprobar coa xanela a edición do nome dunha tab de `meiga.exe`: que se abre co dobre clic, con *Rename tab* no menú da tab e con Ctrl+Maiús+R, tamén nunha tab oculta, que se mostra, e que dous clics na tab cun botón entre eles, no terminal, na banda, no campo ou no menú, non son un dobre clic; que o campo só debuxa na súa tab, onde o seu cursor pestanexa coa xanela co foco; que o programa non recibe as teclas do campo, e que as que baixaron antes para el lle chegan ao subir; que o campo escribe o carácter dun código de Alt; que a xanela captura o rato mentres o botón esquerdo segue abaixo no campo; que un clic fóra, no terminal, garda o nome, e tamén un botón que baixa onde manexa o rato Windows, que despois fai o seu, coma maximizar e restaurar a xanela; que, mentres segue abaixo un botón que baixou no terminal ou na barra, o rato é deles, e non do campo; que Intro garda o nome, que a xanela leva no seu título, Esc non, un nome só de espazos volta ao título do programa, e Intro sen cambiar o texto non garda ningún; que os títulos do programa non cambian o nome; que *Duplicate tab* copia o nome, e que reiniciar o programa o mantén; e que a edición remata coa tab cuxo programa remata. |
-| [`check-profiles.ps1`](#toolscheck-profilesps1) | Comprobar os perfís e a configuración de `meiga.exe`: que os erros do `config.toml` saen nunha caixa de mensaxe da súa xanela, sen parar nada; que a primeira tab corre o perfil por defecto, no seu cartafol e co contorno dun terminal; que Ctrl+Maiús+Espazo e o botón ▾ abren o menú dos perfís, e que cada perfil corre a súa shell no cartafol persoal, e as dúas PowerShell, coa integración da shell de meiga; e que o + abre o perfil por defecto, e *Duplicate tab* repite o perfil e o cartafol. |
-| [`check-shell.ps1`](#toolscheck-shellps1) | Comprobar a integración da shell de PowerShell e de cmd en `meiga.exe`: que escribe o seu script tal cal en `%LOCALAPPDATA%\meiga\meiga.ps1`, e non o escribe outra vez se xa está; que as súas tabs de PowerShell 7 e de Windows PowerShell, e a do programa da súa liña de comandos, corren a liña de comandos do perfil co `-NoExit -Command` que carga o script, e que o script queda cargado nelas, despois dos perfís do usuario; que as súas tabs de cmd, a do perfil e a do programa da súa liña de comandos, corren a súa liña de comandos tal cal, co `PROMPT` da integración no seu contorno, que leva entre as súas marcas o do usuario; que `shell_integration = false` apaga as dúas; e que o que teclea non queda no historial de PSReadLine do usuario. |
+| [`check-profiles.ps1`](#toolscheck-profilesps1) | Comprobar os perfís e a configuración de `meiga.exe`: que os erros do `config.toml` saen nunha caixa de mensaxe da súa xanela, sen parar nada; que a primeira tab corre o perfil por defecto, no seu cartafol e co contorno dun terminal; que Ctrl+Maiús+Espazo e o botón ▾ abren o menú dos perfís, e que cada perfil corre a súa shell no cartafol persoal, e as dúas PowerShell, coa integración da shell de meiga; que o + abre o perfil por defecto, e *Duplicate tab* repite o perfil e o cartafol; e, desde a 4.4, que o programa da primeira tab recibe a ruta do script de bash en `MEIGA_BASH`. |
+| [`check-shell.ps1`](#toolscheck-shellps1) | Comprobar a integración da shell de PowerShell, de cmd e de bash en `meiga.exe`: que escribe os seus scripts tal cal en `%LOCALAPPDATA%\meiga`, `meiga.ps1` e `meiga.bash`, e non os escribe outra vez se xa están; que as súas tabs de PowerShell 7 e de Windows PowerShell, e a do programa da súa liña de comandos, corren a liña de comandos do perfil co `-NoExit -Command` que carga o script, e que o script queda cargado nelas, despois dos perfís do usuario; que as súas tabs de cmd, a do perfil e a do programa da súa liña de comandos, corren a súa liña de comandos tal cal, co `PROMPT` da integración no seu contorno, que leva entre as súas marcas o do usuario; que as tabs levan en `MEIGA_BASH` a ruta do script de bash, en vez da doutro meiga, e, con WSL e bash 5.1 ou máis novo, que o bash dunha tab de WSL o carga; que `shell_integration = false` apaga as tres; e que o que teclea non queda no historial de PSReadLine do usuario, nin no de bash. |
+| [`check-bash.ps1`](#toolscheck-bashps1) | Comprobar a integración de bash, `shell-integration/meiga.bash`, en bash interactivas de verdade, en WSL ou en Linux: o cartafol en OSC 7, codificado, e as marcas de OSC 133, co código de cada orde que corre; os `PROMPT_COMMAND`, os temas e os `PS0` do usuario, e un *prompt* sen edición de liña; `set -u`, dúas cargas e un bash dentro doutro; onde non fai nada, tamén en `sh`, salvo onde `sh` é bash; o instalador da liña do `~/.bashrc`; e a liña. |
 | [`check-shortcuts.ps1`](#toolscheck-shortcutsps1) | Comprobar os atallos de teclado de `meiga.exe`: que os erros da táboa `[shortcuts]` do `config.toml` saen na caixa de mensaxe, coa súa liña e a súa columna; que Ctrl+T, Ctrl+W, AltGr e as combinacións que libera o arquivo chegan ao programa; que os atallos mostran, abren, duplican e pechan as tabs e abren os perfís, tamén os que engade ou cambia o arquivo; que unha tab ou un perfil que non existe non fai nada, e a súa tecla non chega ao programa; que, mentres se mantén a tecla, Ctrl+Maiús+T abre unha soa tab, e Ctrl+RePáx segue mostrando a anterior; e que AvPáx, se baixou para o programa, segue sendo del ata que sobe, aínda que se prema Ctrl. |
 | [`check-exit.ps1`](#toolscheck-exitps1) | Comprobar o que fai `meiga.exe` cando remata o programa dunha tab: que o código 0 pecha a tab, e a última a xanela, tamén despois dunha caixa de mensaxe e co programa da súa liña de comandos; que calquera outro fin deixa a tab, coa liña do fin nunha fila propia e o que se pode facer debaixo, e o mesmo cun programa que non arranca, que di tamén se o seu cartafol non existe; que, sen programa, Intro reinicia o programa na mesma tab, no mesmo cartafol, e Ctrl+D pecha a tab, sen que as súas teclas lle cheguen a outro programa, e as outras teclas non fan nada; que *Restart tab*, desactivado mentres corre o programa, reinicia o dunha tab oculta sen mostrala; e que, cando se pecha a xanela, agarda pola sesión dunha tab que non remata ata que a remata o seu escritor, e sae sen deixar nada das súas tabs, tampouco dunha tab que se abriu xusto antes. |
 | [`check-manytabs.ps1`](#toolscheck-manytabsps1) | Comprobar que `meiga.exe` mantén manexábeis 30 tabs: que se encollen ata un ancho mínimo, e despois van nunha franxa que desprazan a roda e os seus botóns, unha tab cada vez, tamén mentres se mantén o botón; que cada tab se mostra cun clic; que o × e o botón do medio pechan unha tab tras outra sen mover o rato, e o teclado e a última tab recolocan as outras no momento; que a tab que se mostra vai á vista, tamén co menú do teclado; e que unha tab oculta di que o seu programa escribiu, tocou a campá ou rematou, debuxando só o seu título. |
@@ -9102,7 +9103,7 @@ A CI executa este script en cada PR, despois de `check-menu.ps1`, no paso *Check
 
 ## `tools/check-profiles.ps1`
 
-Desde a subfase 2.5. Comproba os perfís e a configuración de `meiga.exe` ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md); [Arquitectura › Os perfís e a configuración](../arquitectura.md#os-perfís-e-a-configuración)). Os erros do `config.toml`: unha caixa de mensaxe da xanela de meiga, co título meiga e un só botón, ábrese cando a xanela xa está na pantalla e pintada, e di cada erro coa súa liña e a súa columna, e que meiga os ignorou; mentres está aberta, o programa da primeira tab xa corre, e, cando se pecha, a xanela pinta todo outra vez e debuxa o que escribiu el, só no terminal e, se deu un título, na súa tab. E, cun `config.toml` que non é TOML, a caixa di onde está mal, e que meiga ignorou o arquivo enteiro. A primeira tab: corre o perfil por defecto do arquivo, Probe, un perfil que engade o propio arquivo, coas variábeis da súa liña de comandos e do seu cartafol expandidas, e no seu cartafol, que leva no nome unha letra que non é ASCII; e, co arquivo ignorado, a shell por defecto, no cartafol persoal. O contorno do seu programa: `TERM_PROGRAM=meiga`, `TERM_PROGRAM_VERSION` coa versión de meiga e `COLORTERM=truecolor`, en vez dos valores que tiña meiga; un `WSLENV` que garda os nomes que xa tiña, coas súas opcións, menos os do Windows Terminal, e leva ao final os que faltaban; e nin `WT_SESSION` nin `WT_PROFILE_ID`. O menú dos perfís: Ctrl+Maiús+Espazo ábreo debaixo do botón + e do botón dos perfís, o ▾, e só debuxa o menú, cos perfís que atopa meiga, menos o que oculta o arquivo, e Probe ao final; as repeticións do Espazo non abren nada; e o programa non recibe as teclas que colle o menú, pero si Ctrl e Maiús, que baixaron para el. O ▾ co rato: o punteiro e o botón que baixa só debuxan o botón, e, cando o botón sobe, ábrese o menú e a xanela solta o rato; un clic en Probe abre unha tab con el. Os perfís que atopa meiga: cada un ábrese desde o menú nunha tab que corre a liña de comandos que espera a comprobación, no cartafol persoal; os de WSL, co `--cd "~"`, e, desde a subfase 4.2, as dúas PowerShell, cos argumentos que cargan a integración da shell de meiga, `%LOCALAPPDATA%\meiga\meiga.ps1` ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)). O botón + abre unha tab co perfil por defecto, e *Duplicate tab* cópiaa, coa mesma liña de comandos e no mesmo cartafol. E meiga sae co código 0 cando se pecha a súa xanela, e os programas das súas tabs e as súas consolas rematan. O código que comproba explícase en [Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs), en [Código › meiga-core › `config.rs`](meiga-core.md#cratesmeiga-coresrcconfigrs), [› `profile.rs`](meiga-core.md#cratesmeiga-coresrcprofilers), [› `environment.rs`](meiga-core.md#cratesmeiga-coresrcenvironmentrs) e, desde a 4.2, [› `shell.rs`](meiga-core.md#cratesmeiga-coresrcshellrs), e en [Código › meiga-win › `profiles.rs`](meiga-win.md#cratesmeiga-winsrcprofilesrs). Abre meiga co rexistro dos fotogramas ([`--trace-frames`](meiga.md#cratesmeigasrctracers)), sen programa, nun cartafol propio e cun `APPDATA` propio, co `config.toml` que escribe a comprobación; na súa primeira tab, Probe corre un script de PowerShell que di nun arquivo o número do seu proceso e as súas variábeis, e despois fai un paso cada vez que llo di a comprobación, coma en [`check-menu.ps1`](#toolscheck-menups1). A comprobación atopa as shells instaladas coma meiga, sen lanzar ningún proceso, para saber que perfís ten que mostrar o menú e que liña de comandos ten que correr cada un; e le a liña de comandos de cada programa en WMI, e o seu cartafol, na memoria do seu proceso. Publica as mensaxes do rato e das teclas co fío da xanela suspendido, coma `check-menu.ps1`, nos sitios da barra e do menú, que calcula coma meiga: só o ancho do menú, que depende da fonte, sae do fotograma que o abre. Leva uns 30 s, boa parte deles abrindo e pechando as shells que atopa meiga, unha por unha: máis se tardan en arrancar.
+Desde a subfase 2.5. Comproba os perfís e a configuración de `meiga.exe` ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md); [Arquitectura › Os perfís e a configuración](../arquitectura.md#os-perfís-e-a-configuración)). Os erros do `config.toml`: unha caixa de mensaxe da xanela de meiga, co título meiga e un só botón, ábrese cando a xanela xa está na pantalla e pintada, e di cada erro coa súa liña e a súa columna, e que meiga os ignorou; mentres está aberta, o programa da primeira tab xa corre, e, cando se pecha, a xanela pinta todo outra vez e debuxa o que escribiu el, só no terminal e, se deu un título, na súa tab. E, cun `config.toml` que non é TOML, a caixa di onde está mal, e que meiga ignorou o arquivo enteiro. A primeira tab: corre o perfil por defecto do arquivo, Probe, un perfil que engade o propio arquivo, coas variábeis da súa liña de comandos e do seu cartafol expandidas, e no seu cartafol, que leva no nome unha letra que non é ASCII; e, co arquivo ignorado, a shell por defecto, no cartafol persoal. O contorno do seu programa: `TERM_PROGRAM=meiga`, `TERM_PROGRAM_VERSION` coa versión de meiga e `COLORTERM=truecolor`, en vez dos valores que tiña meiga; un `WSLENV` que garda os nomes que xa tiña, coas súas opcións, menos os do Windows Terminal, e leva ao final os que faltaban; nin `WT_SESSION` nin `WT_PROFILE_ID`; e, desde a 4.4, `MEIGA_BASH`, coa ruta do script de bash, `%LOCALAPPDATA%\meiga\meiga.bash`, e `MEIGA_BASH/p` ao final do `WSLENV`, para que WSL a traduza ([ADR 0035](../adr/0035-a-integracion-de-bash.md)). O menú dos perfís: Ctrl+Maiús+Espazo ábreo debaixo do botón + e do botón dos perfís, o ▾, e só debuxa o menú, cos perfís que atopa meiga, menos o que oculta o arquivo, e Probe ao final; as repeticións do Espazo non abren nada; e o programa non recibe as teclas que colle o menú, pero si Ctrl e Maiús, que baixaron para el. O ▾ co rato: o punteiro e o botón que baixa só debuxan o botón, e, cando o botón sobe, ábrese o menú e a xanela solta o rato; un clic en Probe abre unha tab con el. Os perfís que atopa meiga: cada un ábrese desde o menú nunha tab que corre a liña de comandos que espera a comprobación, no cartafol persoal; os de WSL, co `--cd "~"`, e, desde a subfase 4.2, as dúas PowerShell, cos argumentos que cargan a integración da shell de meiga, `%LOCALAPPDATA%\meiga\meiga.ps1` ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)). O botón + abre unha tab co perfil por defecto, e *Duplicate tab* cópiaa, coa mesma liña de comandos e no mesmo cartafol. E meiga sae co código 0 cando se pecha a súa xanela, e os programas das súas tabs e as súas consolas rematan. O código que comproba explícase en [Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs), en [Código › meiga-core › `config.rs`](meiga-core.md#cratesmeiga-coresrcconfigrs), [› `profile.rs`](meiga-core.md#cratesmeiga-coresrcprofilers), [› `environment.rs`](meiga-core.md#cratesmeiga-coresrcenvironmentrs) e, desde a 4.2, [› `shell.rs`](meiga-core.md#cratesmeiga-coresrcshellrs), e en [Código › meiga-win › `profiles.rs`](meiga-win.md#cratesmeiga-winsrcprofilesrs). Abre meiga co rexistro dos fotogramas ([`--trace-frames`](meiga.md#cratesmeigasrctracers)), sen programa, nun cartafol propio e cun `APPDATA` propio, co `config.toml` que escribe a comprobación; na súa primeira tab, Probe corre un script de PowerShell que di nun arquivo o número do seu proceso e as súas variábeis, e despois fai un paso cada vez que llo di a comprobación, coma en [`check-menu.ps1`](#toolscheck-menups1). A comprobación atopa as shells instaladas coma meiga, sen lanzar ningún proceso, para saber que perfís ten que mostrar o menú e que liña de comandos ten que correr cada un; e le a liña de comandos de cada programa en WMI, e o seu cartafol, na memoria do seu proceso. Publica as mensaxes do rato e das teclas co fío da xanela suspendido, coma `check-menu.ps1`, nos sitios da barra e do menú, que calcula coma meiga: só o ancho do menú, que depende da fonte, sae do fotograma que o abre. Leva uns 30 s, boa parte deles abrindo e pechando as shells que atopa meiga, unha por unha: máis se tardan en arrancar.
 
 ```powershell
 .\tools\check-profiles.ps1                                  # comproba target\release\meiga.exe
@@ -9112,13 +9113,13 @@ Desde a subfase 2.5. Comproba os perfís e a configuración de `meiga.exe` ([ADR
 
 Necesita PowerShell 7 no `PATH`, coma `check-menu.ps1`: a liña de comandos de Probe empeza por `pwsh`, sen ruta, e Windows búscao no `PATH`. E o `Cargo.toml` do repositorio, ao lado do cartafol `tools`, onde le a versión de meiga. Funciona co ConPTY que vai con meiga, que [`package.ps1`](#toolspackageps1) deixa ao lado de `meiga.exe`, e tamén co de Windows, se ese non está: as consolas das tabs son entón `conhost.exe`, e non `OpenConsole.exe`; ao contrario ca `check-tabbar.ps1`, non avisa se falta. Non le o `config.toml` de quen a executa: meiga corre co `APPDATA` da comprobación.
 
-**Coidado:** mentres corre, non uses o rato nin o teclado, coma con `check-menu.ps1`: o punteiro por riba da xanela resaltaría o que tivese debaixo, e os seus fotogramas caerían onde a comprobación non os espera; e as teclas que premeses mesturaríanse coas da comprobación, que comparte o estado das teclas co fío da xanela. Ao principio, se o punteiro está enriba da xanela, a comprobación apártao, e ao rematar devólveo a onde estaba. Ademais, abre unha tab con cada shell que atopa meiga: arrancan coma nunha tab de meiga, coa configuración de quen executa a comprobación, coma o seu perfil de PowerShell, e unha distribución de WSL parada arranca a súa máquina virtual. Desde a 4.2, meiga escribe tamén a integración da shell no `%LOCALAPPDATA%\meiga\meiga.ps1` de quen executa a comprobación, se non está ou é outra, coma cada vez que arranca, e as tabs das dúas PowerShell cárgana. Non usa o portapapeis nin cambia o tamaño da xanela.
+**Coidado:** mentres corre, non uses o rato nin o teclado, coma con `check-menu.ps1`: o punteiro por riba da xanela resaltaría o que tivese debaixo, e os seus fotogramas caerían onde a comprobación non os espera; e as teclas que premeses mesturaríanse coas da comprobación, que comparte o estado das teclas co fío da xanela. Ao principio, se o punteiro está enriba da xanela, a comprobación apártao, e ao rematar devólveo a onde estaba. Ademais, abre unha tab con cada shell que atopa meiga: arrancan coma nunha tab de meiga, coa configuración de quen executa a comprobación, coma o seu perfil de PowerShell, e unha distribución de WSL parada arranca a súa máquina virtual. Desde a 4.2, meiga escribe tamén a integración da shell no `%LOCALAPPDATA%\meiga\meiga.ps1` de quen executa a comprobación, se non está ou é outra, coma cada vez que arranca, e as tabs das dúas PowerShell cárgana; e, desde a 4.4, o script de bash, `meiga.bash`, ao seu lado, cuxa ruta reciben os programas das súas tabs. Non usa o portapapeis nin cambia o tamaño da xanela.
 
 Saída esperada, cos valores que dependen da máquina e da pantalla:
 
 ```text
 OK: once the window is on the screen and painted, a message box owned by it, with the title meiga and one button, tells the 2 errors of config.toml, each with its line and its column, and that meiga ignored them; when it closes, the window paints all of it again, and draws what the program of the first tab wrote meanwhile, and what it writes then.
-OK: the first tab runs Probe, the default profile of config.toml, with the variables of its command line and of its folder expanded, in its folder, whose name is not ASCII; its program gets TERM_PROGRAM=meiga, TERM_PROGRAM_VERSION=…, COLORTERM=truecolor and WSLENV=COLORTERM/u:MEIGA_CHECK_WORK/p:TERM_PROGRAM:TERM_PROGRAM_VERSION, and neither WT_SESSION nor WT_PROFILE_ID.
+OK: the first tab runs Probe, the default profile of config.toml, with the variables of its command line and of its folder expanded, in its folder, whose name is not ASCII; its program gets TERM_PROGRAM=meiga, TERM_PROGRAM_VERSION=…, COLORTERM=truecolor, MEIGA_BASH=…\AppData\Local\meiga\meiga.bash and WSLENV=COLORTERM/u:MEIGA_CHECK_WORK/p:TERM_PROGRAM:TERM_PROGRAM_VERSION:MEIGA_BASH/p, and neither WT_SESSION nor WT_PROFILE_ID.
 OK: Ctrl+Shift+Space opens the menu of the profiles below the buttons + and of the profiles (… x … pixels, with cells … pixels wide), and draws only the menu: …, Probe; while Space repeats, nothing opens; Down draws only the highlights of the first two items, and Esc closes the menu; the program gets Ctrl and Shift, which went down for it, and no other key of the menu.
 OK: the pointer on the button of the profiles, and its press, draw only the button; when the left button goes up on it, the menu opens, only the button and the menu are drawn, and the window lets the mouse go; the pointer on an item draws only its highlight, and a click on Probe opens a tab, shown with one full frame, whose program runs the command line of Probe in its folder; Ctrl+Shift+W closes it, and its program ends.
 OK: Ctrl+Shift+Space, Down and Enter open …, each in a tab whose program runs the command line that meiga finds for it, in the home folder; Ctrl+Shift+W closes it, and its program ends.
@@ -9127,7 +9128,7 @@ OK: it ends with exit code 0 when its window closes, and the programs of its tab
 OK: with a config.toml that is not TOML, the message box tells where it is wrong, and that meiga ignored the file; the first tab runs the default shell, …, in the home folder, and it ends with exit code 0 when its window closes.
 ```
 
-- **A versión** da segunda liña é a de meiga, a de `[workspace.package]` en `Cargo.toml`: a que pon meiga en `TERM_PROGRAM_VERSION`.
+- **A versión** da segunda liña é a de meiga, a de `[workspace.package]` en `Cargo.toml`: a que pon meiga en `TERM_PROGRAM_VERSION`. E `MEIGA_BASH`, desde a 4.4, o script de bash no `LOCALAPPDATA` de quen executa a comprobación, coma `C:\Users\ana\AppData\Local\meiga\meiga.bash`.
 - **O título** da primeira tab: se o seu programa deu un mentres a caixa estaba aberta, ou despois, a primeira liña remata con `; its tab shows the title that the program gave, '…'`. Pásalle a PowerShell cando corre como administrador, coma no *runner* da CI: ao arrancar, pon `Administrator: ` diante do título da súa consola, que é a ruta de `pwsh.exe` ([`ConsoleHostRawUserInterface.cs`](https://github.com/PowerShell/PowerShell/blob/v7.7.0/src/Microsoft.PowerShell.ConsoleHost/host/msh/ConsoleHostRawUserInterface.cs#L40-L56), v7.7.0), coma cmd en [`check-window.ps1`](#toolscheck-windowps1). No *runner*, a liña remata en `'Administrator: C:\Program Files\PowerShell\7\pwsh.exe'.` Nunha consola sen permisos de administrador, en `and what it writes then.`
 - **Os perfís** da terceira e da quinta liña son os que atopa meiga nesa máquina, na orde do menú ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 4): PowerShell, se atopa PowerShell 7; Windows PowerShell; as distribucións de WSL instaladas, a por defecto primeiro; e Git Bash, se está. Command Prompt non sae, porque o oculta o `config.toml` da comprobación. Na terceira, Probe vai ao final; na quinta, non, porque Probe ábreno os pasos 4 e 6. Nun equipo con PowerShell 7 e só as shells de Windows, a terceira di `PowerShell, Windows PowerShell, Probe`, e a quinta, `PowerShell, Windows PowerShell`.
 - **As medidas do menú,** na terceira: o seu ancho e o seu alto, e o ancho das celas do seu texto, en píxeles. Coma en [`check-menu.ps1`](#toolscheck-menups1), dependen da escala da pantalla e, eiquí, tamén dos perfís. O alto son o bordo e o espazo, arriba e abaixo, e un elemento por perfil: ao 100 %, coma no *runner* da CI, 6 píxeles e 32 por perfil, e ao 150 %, 10 e 48 por perfil. O ancho son as celas do nome máis longo e os lados do menú: 32 píxeles ao 100 %, e 50 ao 150 %. Co menú do equipo de enriba, o nome máis longo é *Windows PowerShell*, de 18 caracteres, e, ao 150 %, con celas de 11 píxeles, coma en `check-menu.ps1`, o menú mide 248 × 154 píxeles.
@@ -9217,8 +9218,10 @@ depends on the font, comes from the frame that opens it. It checks that:
 - the first tab runs Probe, with the variables of its command line and of
   its folder expanded, in its folder. Its program gets TERM_PROGRAM=meiga,
   TERM_PROGRAM_VERSION with the version of meiga, and COLORTERM=truecolor,
-  instead of the values that meiga had; WSLENV with them, and without the
-  variables of Windows Terminal; and neither WT_SESSION nor WT_PROFILE_ID;
+  instead of the values that meiga had, and MEIGA_BASH, with the path of
+  the script of bash, %LOCALAPPDATA%\meiga\meiga.bash (ADR 0035); WSLENV
+  with them, MEIGA_BASH as a path (/p), and without the variables of
+  Windows Terminal; and neither WT_SESSION nor WT_PROFILE_ID;
 - Ctrl+Shift+Space opens the menu of the profiles below the button + and
   the one of the profiles, and the frame draws only the menu: the profiles
   that the check finds, but Command Prompt, and Probe at the end, as wide as
@@ -9284,7 +9287,7 @@ param(
 )
 ```
 
-**A axuda e os parámetros.** A axuda integrada en PowerShell di en inglés o que comproba, en que orde e como: `Get-Help .\tools\check-profiles.ps1 -Full` móstraa, cos parámetros. Os parámetros son os de `check-menu.ps1`: `-Path`, o `meiga.exe` que se comproba, e `-TimeoutSeconds`, o tempo máximo de cada espera: que se abran a xanela e a caixa de mensaxe, cada paso, e que rematen os programas da comprobación. As shells do usuario teñen o triplo para rematar, e polo menos 30 s; e, desde o mantemento M2, tamén meiga, para saír despois de pechar a xanela, porque agarda polas súas sesións (ver `$shellSeconds`, máis abaixo).
+**A axuda e os parámetros.** A axuda integrada en PowerShell di en inglés o que comproba, en que orde e como: `Get-Help .\tools\check-profiles.ps1 -Full` móstraa, cos parámetros. Desde a 4.4, di tamén que o programa da primeira tab recibe `MEIGA_BASH`, coa ruta do script de bash, e `MEIGA_BASH/p` no `WSLENV`. Os parámetros son os de `check-menu.ps1`: `-Path`, o `meiga.exe` que se comproba, e `-TimeoutSeconds`, o tempo máximo de cada espera: que se abran a xanela e a caixa de mensaxe, cada paso, e que rematen os programas da comprobación. As shells do usuario teñen o triplo para rematar, e polo menos 30 s; e, desde o mantemento M2, tamén meiga, para saír despois de pechar a xanela, porque agarda polas súas sesións (ver `$shellSeconds`, máis abaixo).
 
 ```powershell
 # Windows PowerShell 5.1 can read this file but not run it: tell how to run
@@ -9936,7 +9939,7 @@ $out = [Console]::Out
 # The cursor is hidden, so that it never blinks.
 $out.Write("$e[?25l")
 $report = [ordered]@{ pid = $PID }
-foreach ($variable in 'TERM_PROGRAM', 'TERM_PROGRAM_VERSION', 'COLORTERM', 'WSLENV', 'WT_SESSION', 'WT_PROFILE_ID', 'APPDATA') {
+foreach ($variable in 'TERM_PROGRAM', 'TERM_PROGRAM_VERSION', 'COLORTERM', 'WSLENV', 'MEIGA_BASH', 'WT_SESSION', 'WT_PROFILE_ID', 'APPDATA') {
     $report[$variable] = [Environment]::GetEnvironmentVariable($variable)
 }
 $json = ConvertTo-Json $report -Compress
@@ -9951,7 +9954,7 @@ if (-not $created) {
 
 **O script de Probe,** o que corren as tabs de Probe, cos dous parámetros de `check-menu.ps1`, `-Name` e `-Log`, que lle pon a liña de comandos de Probe (ver *O `config.toml`*):
 
-- **O informe.** Oculta o cursor, para que non pestanexe, e fai un informe co número do seu proceso, `pid`, e as variábeis que mira a comprobación: as tres que pon meiga, `WSLENV`, as dúas do Windows Terminal e `APPDATA`. `GetEnvironmentVariable` dá `$null` se unha non existe, e `ConvertTo-Json -Compress` escribe o informe nunha liña, con `null` nas que non existen.
+- **O informe.** Oculta o cursor, para que non pestanexe, e fai un informe co número do seu proceso, `pid`, e as variábeis que mira a comprobación: as tres que pon meiga, `WSLENV`, desde a 4.4 `MEIGA_BASH`, as dúas do Windows Terminal e `APPDATA`. `GetEnvironmentVariable` dá `$null` se unha non existe, e `ConvertTo-Json -Compress` escribe o informe nunha liña, con `null` nas que non existen.
 - **Quen é a primeira,** coma en `check-menu.ps1`: a primeira tab de Probe crea o evento `<Name>-first`, e as outras só o abren. Unha copia, a dunha tab de Probe que abre o menú, o + ou *Duplicate tab*, escribe o informe nun arquivo propio, o de `-Log` co número do seu proceso ao final, e agarda sen límite: ninguén sinala o evento, e o script remata cando se pecha a súa tab. Ao contrario ca en `check-menu.ps1`, non lle pon título á tab: a comprobación non o mira.
 
 ```powershell
@@ -10139,12 +10142,14 @@ $given = [ordered]@{
     COLORTERM = '24bit'
     WSLENV = 'WT_SESSION:COLORTERM/u:WT_PROFILE_ID/p:MEIGA_CHECK_WORK/p'
 }
-# And what its programs get instead.
+# And what its programs get instead: also the path of the script of bash
+# that meiga writes to its LOCALAPPDATA, which WSL translates (ADR 0035).
 $expectedVariables = [ordered]@{
     TERM_PROGRAM = 'meiga'
     TERM_PROGRAM_VERSION = $version
     COLORTERM = 'truecolor'
-    WSLENV = 'COLORTERM/u:MEIGA_CHECK_WORK/p:TERM_PROGRAM:TERM_PROGRAM_VERSION'
+    WSLENV = 'COLORTERM/u:MEIGA_CHECK_WORK/p:TERM_PROGRAM:TERM_PROGRAM_VERSION:MEIGA_BASH/p'
+    MEIGA_BASH = "$([Environment]::GetEnvironmentVariable('LOCALAPPDATA'))\meiga\meiga.bash"
     WT_SESSION = $null
     WT_PROFILE_ID = $null
     APPDATA = $appdata
@@ -10154,7 +10159,8 @@ $expectedVariables = [ordered]@{
 **O contorno** ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 9; [Tecnoloxías › Os perfís e a configuración](../tecnoloxias.md#57-os-perfís-e-a-configuración-toml-o-contorno-e-as-shells-de-windows)). `$given` é o que recibe meiga, ademais do contorno de PowerShell: o seu `APPDATA`; `MEIGA_CHECK_WORK`, o cartafol da comprobación, que expanden `command` e `directory`; e as variábeis do Windows Terminal, `WT_SESSION` e `WT_PROFILE_ID`, e outros valores para as dun terminal, coma nun terminal que abrisen o Windows Terminal ou VS Code: meiga, aberto desde el, herdaríaos. `WSLENV` pásalle a WSL algunhas delas, coas súas opcións: `/u`, só ao entrar en WSL desde Windows, e `/p`, unha ruta, que WSL traduce. `$expectedVariables` é o que teñen que recibir os programas das tabs:
 
 - `TERM_PROGRAM=meiga`, `TERM_PROGRAM_VERSION` coa versión de meiga e `COLORTERM=truecolor`, os valores de meiga, e non os que tiña;
-- o `WSLENV` de meiga, coas súas entradas na súa orde e coas súas opcións, sen as do Windows Terminal, e cos nomes que faltaban ao final, sen opcións: `COLORTERM` xa estaba, e queda coa súa `/u`, e `TERM_PROGRAM` e `TERM_PROGRAM_VERSION` engádense;
+- o `WSLENV` de meiga, coas súas entradas na súa orde e coas súas opcións, sen as do Windows Terminal, e cos nomes que faltaban ao final, sen opcións: `COLORTERM` xa estaba, e queda coa súa `/u`, e `TERM_PROGRAM` e `TERM_PROGRAM_VERSION` engádense; e, desde a 4.4, despois deles, `MEIGA_BASH/p`;
+- desde a 4.4, `MEIGA_BASH`, coa ruta do script de bash que meiga escribe no seu `LOCALAPPDATA`, coma di o comentario: o de quen executa a comprobación, que a comprobación non cambia, e le coma meiga, do contorno ([ADR 0035](../adr/0035-a-integracion-de-bash.md));
 - nin `WT_SESSION` nin `WT_PROFILE_ID`: `$null`, coma no informe dunha variábel que non existe;
 - e o mesmo `APPDATA`, que meiga non cambia: o da comprobación.
 
@@ -11209,7 +11215,7 @@ try {
     Assert-Launch $shells[0] $probeProfile 'The first tab'
     Assert-Variables $report 'The program of the first tab'
     Wait-Shown $first @() 'With one tab'
-    Write-Host "OK: the first tab runs Probe, the default profile of config.toml, with the variables of its command line and of its folder expanded, in its folder, whose name is not ASCII; its program gets TERM_PROGRAM=meiga, TERM_PROGRAM_VERSION=$version, COLORTERM=truecolor and WSLENV=$($expectedVariables.WSLENV), and neither WT_SESSION nor WT_PROFILE_ID."
+    Write-Host "OK: the first tab runs Probe, the default profile of config.toml, with the variables of its command line and of its folder expanded, in its folder, whose name is not ASCII; its program gets TERM_PROGRAM=meiga, TERM_PROGRAM_VERSION=$version, COLORTERM=truecolor, MEIGA_BASH=$($expectedVariables.MEIGA_BASH) and WSLENV=$($expectedVariables.WSLENV), and neither WT_SESSION nor WT_PROFILE_ID."
 ```
 
 **2. O perfil e o contorno da primeira tab.**
@@ -11217,7 +11223,7 @@ try {
 - O informe do script, a liña `ready` sen as seis letras do principio, é JSON: `ConvertFrom-Json` dá un obxecto, cos nomes das variábeis coma propiedades. `$first` é o número do proceso de Probe.
 - **Un só programa,** o de Probe: meiga lanzou un, o da primeira tab. Se non, a mensaxe di os que hai, cos seus números e as súas liñas de comandos.
 - **`Assert-Launch`:** a primeira tab corre Probe, o perfil por defecto (decisión 5), coa liña de comandos e o cartafol expandidos, e no seu cartafol, o da ñ (decisións 3 e 10).
-- **`Assert-Variables`:** o contorno dun terminal (decisión 9).
+- **`Assert-Variables`:** o contorno dun terminal (decisión 9), e, desde a 4.4, a ruta do script de bash.
 - **`Wait-Shown`:** a súa tab é a que se mostra, coa prioridade normal no seu lector.
 
 ```powershell
@@ -11539,7 +11545,7 @@ A CI executa este script en cada PR, despois de `check-rename.ps1` (ata a 3.2, d
 
 ## `tools/check-shell.ps1`
 
-Desde a subfase 4.2. Comproba a integración da shell de PowerShell en `meiga.exe` ([ADR 0033](../adr/0033-a-integracion-de-powershell.md); [Tecnoloxías › A integración de PowerShell noutros programas](../tecnoloxias.md#69-a-integración-de-powershell-noutros-programas)) e, desde a 4.3, a de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md); [Tecnoloxías › A integración de cmd noutros programas](../tecnoloxias.md#70-a-integración-de-cmd-noutros-programas)). O script: meiga escribe `shell-integration\meiga.ps1`, tal cal, byte a byte, en `%LOCALAPPDATA%\meiga\meiga.ps1`, tamén cando a ruta leva comiñas, espazos e un acento, e non o escribe outra vez se xa está. As tabs: a primeira, cunha configuración baleira, corre PowerShell 7, o perfil por defecto, coa liña de comandos do perfil e, detrás, os argumentos que cargan o script despois dos perfís do usuario, `-NoExit -Command "try { . '<o script>' } catch {}"`, coa ruta entre comiñas simples e cada comiña simple dúas veces, tamén as tipográficas; a de Windows PowerShell, cos mesmos argumentos; e a do programa da liña de comandos de meiga, `pwsh -NoLogo`, tamén. E o script queda cargado en cada unha. `shell_integration = false` no `config.toml` apaga a integración: meiga non escribe o script, e a tab de PowerShell 7 corre a liña de comandos do perfil soa. Desde a 4.3, as tabs de cmd: a do Command Prompt, coma perfil por defecto, corre exactamente a liña de comandos do perfil, o `cmd.exe` do cartafol do sistema, e ten no seu contorno o `PROMPT` da integración, `$E]133;A$E\$E]9;9;"$P"$E\$P$G$E]133;B$E\`, as marcas arredor do que pon cmd sen ningún; con `shell_integration = false`, só o que pon cmd, `$P$G`; e a do programa da liña de comandos de meiga, `cmd`, cun `PROMPT` do usuario no contorno de meiga, `$P$_$G`, ese entre as marcas. As tabs de PowerShell, en cambio, non teñen ningún `PROMPT`. E, en cada arranque, meiga sae co código 0 cando se pecha a súa xanela. O script explícase en [Código › `shell-integration/meiga.ps1`](shell-integration.md#meigaps1); o código que o escribe e engade os argumentos, en [Código › meiga › `integration.rs`](meiga.md#cratesmeigasrcintegrationrs) e [› `shells.rs`](meiga.md#cratesmeigasrcshellsrs), e en [Código › meiga-core › `shell.rs`](meiga-core.md#cratesmeiga-coresrcshellrs), [› `profile.rs`](meiga-core.md#cratesmeiga-coresrcprofilers) e [› `config.rs`](meiga-core.md#cratesmeiga-coresrcconfigrs); e o que fai o `PROMPT` de cmd e o pon no seu contorno, en `shell.rs` e `shells.rs` e en [Código › meiga › `start`](meiga.md#start-lanzar-o-programa). Abre meiga sete veces, e ata a 4.2 catro, cada unha cun `APPDATA` propio, co `config.toml` que escribe a comprobación, e cun `LOCALAPPDATA` da comprobación, para que meiga escriba o script nun cartafol dela, e non no de quen a executa: nos pasos 1, 2, 4, 5 e 7, un cuxo nome leva comiñas, a `'` de ASCII e a `’` tipográfica, espazos e un acento, coma pode ter o cartafol dun usuario; e nos 3 e 6, outro, baleiro. Desde a 4.3, sen ningún `PROMPT` no contorno de meiga, aínda que a comprobación corra desde cmd, salvo no paso 7, que lle dá un. Le a liña de comandos do programa de cada tab con WMI. Despois teclea na tab unha orde que escribe nun arquivo da comprobación, nas de PowerShell, se o script está cargado, `True` ou `False`, e, desde a 4.3, o seu `PROMPT`, entre corchetes; e, nas de cmd, a liña do seu `PROMPT`. Teclea os caracteres coma os dá un IME, sen as súas teclas, para que a distribución do teclado non importe, e despois Intro. As tabs cargan os perfís de PowerShell do usuario, coma en meiga, e a orde funciona tamén co seu modo estrito. PSReadLine non garda no seu historial as liñas que parecen levar un segredo, e a orde leva *secret* no nome do seu arquivo: a comprobación mira tamén que o arquivo do historial do usuario non cambia. Cada arranque leva uns segundos, máis se os perfís de PowerShell do usuario tardan en cargar.
+Desde a subfase 4.2. Comproba a integración da shell de PowerShell en `meiga.exe` ([ADR 0033](../adr/0033-a-integracion-de-powershell.md); [Tecnoloxías › A integración de PowerShell noutros programas](../tecnoloxias.md#69-a-integración-de-powershell-noutros-programas)), desde a 4.3, a de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md); [Tecnoloxías › A integración de cmd noutros programas](../tecnoloxias.md#70-a-integración-de-cmd-noutros-programas)), e, desde a 4.4, a de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md); [Tecnoloxías › A integración de bash noutros programas](../tecnoloxias.md#71-a-integración-de-bash-noutros-programas)). O script: meiga escribe `shell-integration\meiga.ps1`, tal cal, byte a byte, en `%LOCALAPPDATA%\meiga\meiga.ps1`, tamén cando a ruta leva comiñas, espazos e un acento, e non o escribe outra vez se xa está; e, desde a 4.4, `meiga.bash`, ao seu lado, igual. As tabs: a primeira, cunha configuración baleira, corre PowerShell 7, o perfil por defecto, coa liña de comandos do perfil e, detrás, os argumentos que cargan o script despois dos perfís do usuario, `-NoExit -Command "try { . '<o script>' } catch {}"`, coa ruta entre comiñas simples e cada comiña simple dúas veces, tamén as tipográficas; a de Windows PowerShell, cos mesmos argumentos; e a do programa da liña de comandos de meiga, `pwsh -NoLogo`, tamén. E o script queda cargado en cada unha. `shell_integration = false` no `config.toml` apaga a integración: meiga non escribe o script, e a tab de PowerShell 7 corre a liña de comandos do perfil soa. Desde a 4.3, as tabs de cmd: a do Command Prompt, coma perfil por defecto, corre exactamente a liña de comandos do perfil, o `cmd.exe` do cartafol do sistema, e ten no seu contorno o `PROMPT` da integración, `$E]133;A$E\$E]9;9;"$P"$E\$P$G$E]133;B$E\`, as marcas arredor do que pon cmd sen ningún; con `shell_integration = false`, só o que pon cmd, `$P$G`; e a do programa da liña de comandos de meiga, `cmd`, cun `PROMPT` do usuario no contorno de meiga, `$P$_$G`, ese entre as marcas. As tabs de PowerShell, en cambio, non teñen ningún `PROMPT`. Desde a 4.4, teñen no seu contorno `MEIGA_BASH`, coa ruta do script de bash, e `MEIGA_BASH/p` no `WSLENV`, en vez dos doutro meiga, desde cuxa tab se arrancase este; e, con `shell_integration = false`, ningún dos dous. E, con WSL, unha tab dunha distribución de WSL que atopa meiga, coma perfil por defecto, se a shell de *login* do seu usuario é bash 5.1 ou máis novo, corre exactamente a liña de comandos do seu perfil, e o seu bash carga o script desde `MEIGA_BASH`, coa ruta de Linux que dá WSL, sen cambiar o historial de bash. E, en cada arranque, meiga sae co código 0 cando se pecha a súa xanela. O script explícase en [Código › `shell-integration/meiga.ps1`](shell-integration.md#meigaps1), e o de bash, en [› `meiga.bash`](shell-integration.md#meigabash); o código que o escribe e engade os argumentos, en [Código › meiga › `integration.rs`](meiga.md#cratesmeigasrcintegrationrs) e [› `shells.rs`](meiga.md#cratesmeigasrcshellsrs), e en [Código › meiga-core › `shell.rs`](meiga-core.md#cratesmeiga-coresrcshellrs), [› `profile.rs`](meiga-core.md#cratesmeiga-coresrcprofilers) e [› `config.rs`](meiga-core.md#cratesmeiga-coresrcconfigrs); e o que fai o `PROMPT` de cmd e o pon no seu contorno, en `shell.rs` e `shells.rs` e en [Código › meiga › `start`](meiga.md#start-lanzar-o-programa); e o que pon a ruta do de bash no contorno das tabs, en `shells.rs` e en [Código › meiga-core › `environment.rs`](meiga-core.md#cratesmeiga-coresrcenvironmentrs). Abre meiga sete veces, e oito con WSL desde a 4.4, e ata a 4.2 catro, cada unha cun `APPDATA` propio, co `config.toml` que escribe a comprobación, e cun `LOCALAPPDATA` da comprobación, para que meiga escriba os scripts nun cartafol dela, e non no de quen a executa: nos pasos 1, 2, 4, 5, 7 e 8, un cuxo nome leva comiñas, a `'` de ASCII e a `’` tipográfica, espazos e un acento, coma pode ter o cartafol dun usuario; e nos 3 e 6, outro, baleiro. Desde a 4.3, sen ningún `PROMPT` no contorno de meiga, aínda que a comprobación corra desde cmd, salvo no paso 7, que lle dá un. Desde a 4.4, co `MEIGA_BASH` e o `WSLENV` doutro meiga, desde cuxa tab se arrancase: `C:\old meiga\meiga.bash`, que WSL non traduciría (`MEIGA_BASH/u`), e, no `WSLENV`, tamén `USERPROFILE/p` e o arquivo da resposta, `MEIGA_CHECK_FILE/p`. Le a liña de comandos do programa de cada tab con WMI. Despois teclea na tab unha orde que escribe nun arquivo da comprobación: nas de PowerShell, se o script está cargado, `True` ou `False`, e, desde a 4.3, o seu `PROMPT`, entre corchetes, e, desde a 4.4, o seu `MEIGA_BASH` e o seu `WSLENV`, tamén entre corchetes; nas de cmd, a liña do seu `PROMPT`; e, na de WSL, desde a 4.4, unha liña de bash que deixa de gardar o historial, carga o script desde `MEIGA_BASH`, coma a liña do instalador, e escribe a ruta e se o script quedou cargado. Teclea os caracteres coma os dá un IME, sen as súas teclas, para que a distribución do teclado non importe, e despois Intro. As tabs cargan os perfís de PowerShell do usuario, coma en meiga, e a orde funciona tamén co seu modo estrito. PSReadLine non garda no seu historial as liñas que parecen levar un segredo, e a orde leva *secret* no nome do seu arquivo: a comprobación mira tamén que o arquivo do historial do usuario non cambia. Cada arranque leva uns segundos, máis se os perfís de PowerShell do usuario tardan en cargar, ou, no paso 8, se WSL ten que arrancar.
 
 ```powershell
 .\tools\check-shell.ps1                                  # comproba target\release\meiga.exe
@@ -11547,68 +11553,82 @@ Desde a subfase 4.2. Comproba a integración da shell de PowerShell en `meiga.ex
 .\tools\check-shell.ps1 -TimeoutSeconds 60               # nunha máquina moi lenta
 ```
 
-Necesita PowerShell 7 instalado nun dos sitios onde o busca meiga, coma `%ProgramFiles%\PowerShell\7`, para que sexa o perfil por defecto (ver `Get-PowerShell` en [`check-profiles.ps1`](#toolscheck-profilesps1)), e `pwsh` no `PATH`, porque o paso 4 llo dá a meiga sen ruta; e Windows PowerShell e cmd, que trae todo Windows. Desde a 4.3, o paso 7 dálle tamén `cmd` sen ruta: Windows atópao no cartafol do sistema. E o `shell-integration\meiga.ps1` do repositorio, ao lado do cartafol `tools`, co que compara o script que escribe meiga: un `meiga.exe` compilado antes dun cambio no script leva o vello, e a comprobación falla no paso 1. Funciona co ConPTY que vai con meiga, que [`package.ps1`](#toolspackageps1) deixa ao lado de `meiga.exe`, e tamén co de Windows: busca o programa de cada tab polo seu nome, e non mira a súa consola. Non le o `config.toml` de quen a executa: meiga corre cos `APPDATA` da comprobación.
+Necesita PowerShell 7 instalado nun dos sitios onde o busca meiga, coma `%ProgramFiles%\PowerShell\7`, para que sexa o perfil por defecto (ver `Get-PowerShell` en [`check-profiles.ps1`](#toolscheck-profilesps1)), e `pwsh` no `PATH`, porque o paso 4 llo dá a meiga sen ruta; e Windows PowerShell e cmd, que trae todo Windows. Desde a 4.3, o paso 7 dálle tamén `cmd` sen ruta: Windows atópao no cartafol do sistema. E o `shell-integration\meiga.ps1` do repositorio, ao lado do cartafol `tools`, co que compara o script que escribe meiga: un `meiga.exe` compilado antes dun cambio no script leva o vello, e a comprobación falla no paso 1; desde a 4.4, tamén o `shell-integration\meiga.bash`. O paso 8, desde a 4.4, necesita WSL, cunha distribución instalada, e nela, coma shell de *login* do usuario, bash 5.1 ou máis novo: a comprobación teclea na súa tab unha liña de bash, e espera o script cargado. Sen ningunha distribución, coma no *runner*, dío, e déixao fóra; e, desde `e3105c5`, tamén cando a shell de *login* desa distribución non é bash, ou é un bash máis vello ca o 5.1, onde o script non fai nada: ata entón, a comprobación fallaba nel. Funciona co ConPTY que vai con meiga, que [`package.ps1`](#toolspackageps1) deixa ao lado de `meiga.exe`, e tamén co de Windows: busca o programa de cada tab polo seu nome, e non mira a súa consola. Non le o `config.toml` de quen a executa: meiga corre cos `APPDATA` da comprobación.
 
-**Coidado:** as tabs cargan os perfís de PowerShell de quen executa a comprobación, coma as de meiga, co seu *prompt*, os seus módulos e o seu modo estrito: un perfil que tarde máis de `TimeoutSeconds` en cargar, ou que lea do teclado, faría fallar a comprobación; e un que cargue o script el mesmo, cunha ruta fixa, faría fallar o paso 3, onde a integración ten que estar apagada. Mentres corre, non escribas ordes noutras PowerShell: PSReadLine gardaríaas no arquivo do historial, e a comprobación, que mira que non cambie, fallaría. Tampouco teclees na xanela de meiga, que se abre sete veces: as túas teclas mesturaríanse coas da comprobación. Desde a 4.3, un AutoRun de cmd no rexistro que cambie o *prompt* cambiaría tamén o `PROMPT` das tabs de cmd, que non levan `/d`, coma as de meiga, e a comprobación podería fallar nos pasos 5, 6 e 7, coma di a súa axuda; no *runner* non hai ningún. A xanela non necesita o foco, e a comprobación non move o punteiro nin usa o portapapeis.
+**Coidado:** as tabs cargan os perfís de PowerShell de quen executa a comprobación, coma as de meiga, co seu *prompt*, os seus módulos e o seu modo estrito: un perfil que tarde máis de `TimeoutSeconds` en cargar, ou que lea do teclado, faría fallar a comprobación; e un que cargue o script el mesmo, cunha ruta fixa, faría fallar o paso 3, onde a integración ten que estar apagada. Mentres corre, non escribas ordes noutras PowerShell: PSReadLine gardaríaas no arquivo do historial, e a comprobación, que mira que non cambie, fallaría. Tampouco teclees na xanela de meiga, que se abre sete veces, e oito con WSL: as túas teclas mesturaríanse coas da comprobación. Desde a 4.3, un AutoRun de cmd no rexistro que cambie o *prompt* cambiaría tamén o `PROMPT` das tabs de cmd, que non levan `/d`, coma as de meiga, e a comprobación podería fallar nos pasos 5, 6 e 7, coma di a súa axuda; no *runner* non hai ningún. Desde a 4.4, a tab de WSL arranca a shell do usuario coma unha tab de meiga, cos seus arquivos de inicio, e unha distribución parada arranca a súa máquina virtual; e a comprobación mira que o historial de bash, `~/.bash_history`, non cambia: mentres corre, non remates outra bash desa distribución, que gardaría nel as súas ordes. A xanela non necesita o foco, e a comprobación non move o punteiro nin usa o portapapeis.
 
 Saída esperada, cos valores que dependen da máquina:
 
 ```text
-OK: meiga.exe writes shell-integration\meiga.ps1, as it is, to %LOCALAPPDATA%\meiga\meiga.ps1, in a folder with quotes, spaces and an accent.
-OK: its first tab, of PowerShell 7, runs "…\pwsh.exe" -NoExit -Command "try { . '…\meiga-check-shell-…\local O''Brien ’’á’’\meiga\meiga.ps1' } catch {}", and the shell integration is loaded, without the PROMPT of cmd; meiga.exe ends with exit code 0 when its window closes.
-OK: a tab of Windows PowerShell runs …\WindowsPowerShell\v1.0\powershell.exe -NoExit -Command "try { . '…\meiga-check-shell-…\local O''Brien ’’á’’\meiga\meiga.ps1' } catch {}", and the shell integration is loaded; meiga.exe does not write the script again, and ends with exit code 0 when its window closes.
-OK: with shell_integration = false, meiga.exe writes no script, and the tab of PowerShell 7 runs "…\pwsh.exe" alone, without the shell integration; meiga.exe ends with exit code 0 when its window closes.
+OK: meiga.exe writes shell-integration\meiga.ps1 and meiga.bash, as they are, to %LOCALAPPDATA%\meiga, in a folder with quotes, spaces and an accent.
+OK: its first tab, of PowerShell 7, runs "…\pwsh.exe" -NoExit -Command "try { . '…\meiga-check-shell-…\local O''Brien ’’á’’\meiga\meiga.ps1' } catch {}", and the shell integration is loaded, without the PROMPT of cmd, and with MEIGA_BASH=…\meiga-check-shell-…\local O'Brien ’á’\meiga\meiga.bash and USERPROFILE/p:MEIGA_CHECK_FILE/p:TERM_PROGRAM:TERM_PROGRAM_VERSION:COLORTERM:MEIGA_BASH/p as its WSLENV, instead of the ones of another meiga; meiga.exe ends with exit code 0 when its window closes.
+OK: a tab of Windows PowerShell runs …\WindowsPowerShell\v1.0\powershell.exe -NoExit -Command "try { . '…\meiga-check-shell-…\local O''Brien ’’á’’\meiga\meiga.ps1' } catch {}", and the shell integration is loaded, with the same MEIGA_BASH; meiga.exe does not write the scripts again, and ends with exit code 0 when its window closes.
+OK: with shell_integration = false, meiga.exe writes no script, and the tab of PowerShell 7 runs "…\pwsh.exe" alone, without the shell integration, and without MEIGA_BASH, neither the one of another meiga nor in its WSLENV, USERPROFILE/p:MEIGA_CHECK_FILE/p:TERM_PROGRAM:TERM_PROGRAM_VERSION:COLORTERM; meiga.exe ends with exit code 0 when its window closes.
 OK: with pwsh -NoLogo as its program, its first tab runs pwsh -NoLogo -NoExit -Command "try { . '…\meiga-check-shell-…\local O''Brien ’’á’’\meiga\meiga.ps1' } catch {}", and the shell integration is loaded; meiga.exe ends with exit code 0 when its window closes.
 OK: a tab of cmd runs …\cmd.exe, alone, with PROMPT=$E]133;A$E\$E]9;9;"$P"$E\$P$G$E]133;B$E\ in its environment; meiga.exe ends with exit code 0 when its window closes.
 OK: with shell_integration = false, the tab of cmd runs …\cmd.exe, and has the PROMPT that cmd sets, PROMPT=$P$G; meiga.exe ends with exit code 0 when its window closes.
 OK: with cmd as its program and PROMPT=$P$_$G, its first tab runs cmd, with PROMPT=$E]133;A$E\$E]9;9;"$P"$E\$P$_$G$E]133;B$E\ in its environment; meiga.exe ends with exit code 0 when its window closes.
+OK: a tab of Ubuntu runs "…\wsl.exe" --cd "~" -d Ubuntu, and its bash loads the script from MEIGA_BASH, /mnt/c/…/meiga-check-shell-…/local O'Brien ’á’/meiga/meiga.bash; its history does not change; meiga.exe ends with exit code 0 when its window closes.
 OK: the history file of PSReadLine of the user did not change.
 ```
 
-- **O programa** da segunda e da cuarta liña é o PowerShell 7 que atopa meiga, entre comiñas se a súa ruta leva espazos, coma `"C:\Program Files\PowerShell\7\pwsh.exe"`; o da terceira, o `powershell.exe` de `WindowsPowerShell\v1.0`, no cartafol do sistema, sen comiñas; e, desde a 4.3, o da sexta e da sétima, o `cmd.exe` do cartafol do sistema, coma `C:\WINDOWS\system32\cmd.exe`, sen comiñas.
-- **O script** vai en `local O'Brien ’á’\meiga`, no cartafol da comprobación, `meiga-check-shell-` e o número do seu proceso, que está no cartafol temporal do usuario; na liña de comandos, co `'` e as dúas `’` dúas veces. Se a ruta do cartafol temporal leva comiñas, tamén van dúas veces.
-- **Os `PROMPT`**, desde a 4.3, van tal cal, cos seus códigos: cmd non os expande na súa variábel, só cando mostra o *prompt*. Son nove liñas `OK:`; ata a 4.2, seis.
+- **O programa** da segunda e da cuarta liña é o PowerShell 7 que atopa meiga, entre comiñas se a súa ruta leva espazos, coma `"C:\Program Files\PowerShell\7\pwsh.exe"`; o da terceira, o `powershell.exe` de `WindowsPowerShell\v1.0`, no cartafol do sistema, sen comiñas; desde a 4.3, o da sexta e da sétima, o `cmd.exe` do cartafol do sistema, coma `C:\WINDOWS\system32\cmd.exe`, sen comiñas; e, desde a 4.4, o da novena, o `wsl.exe` do cartafol do sistema, entre comiñas, coa distribución de WSL que colle a comprobación, coma `Ubuntu`.
+- **O script** vai en `local O'Brien ’á’\meiga`, no cartafol da comprobación, `meiga-check-shell-` e o número do seu proceso, que está no cartafol temporal do usuario; na liña de comandos, co `'` e as dúas `’` dúas veces. Se a ruta do cartafol temporal leva comiñas, tamén van dúas veces. En `MEIGA_BASH`, desde a 4.4, a ruta do de bash vai tal cal; e na novena, coma a dá WSL, en `/mnt/`.
+- **Os `PROMPT`**, desde a 4.3, van tal cal, cos seus códigos: cmd non os expande na súa variábel, só cando mostra o *prompt*.
+- **Sen WSL**, coma no *runner* da CI, no sitio da novena liña vai `Without a distribution of WSL, the check leaves out its tab.`: son nove liñas `OK:` sen WSL, e dez con el, desde a 4.4; na 4.3, nove, e ata a 4.2, seis. E, desde `e3105c5`, se a shell de *login* da distribución non é bash 5.1 ou máis novo, vai `The login shell of <distribución> is not bash 5.1 or newer (<shell>, <versión>): the check leaves out its tab.`, coma `(/bin/bash, 500)` en Ubuntu 20.04, e tamén son nove.
 
-Se falla unha comprobación, o script remata cun erro que explica cal, e código de saída 1; e garda o cartafol da comprobación, e di onde, cunha liña `The files of the check are in …`: nel están o `config.toml` de cada arranque, en `appdata-<arranque>\meiga`, os `LOCALAPPDATA`, co script que escribiu meiga, e as respostas das tabs, `secret-<arranque>.txt`. Pase o que pase, `meiga.exe` non queda aberto.
+Se falla unha comprobación, o script remata cun erro que explica cal, e código de saída 1; e garda o cartafol da comprobación, e di onde, cunha liña `The files of the check are in …`: nel están o `config.toml` de cada arranque, en `appdata-<arranque>\meiga`, os `LOCALAPPDATA`, cos scripts que escribiu meiga, e as respostas das tabs, `secret-<arranque>.txt`. Pase o que pase, `meiga.exe` non queda aberto.
 
-Esta comprobación só mira o que se ve desde fóra da xanela: o script que escribe meiga, a liña de comandos de cada tab, e se o script está cargado nela; e, desde a 4.3, o `PROMPT` do contorno de cada tab. Non mira o que fai o script, as marcas de OSC 133 e o cartafol con OSC 9;9, nin o *prompt* do usuario co seu modo estrito, unha carga dobre, a directiva de execución Restricted ou PowerShell sen PSReadLine: próbaos `tests/powershell.rs`, coas dúas PowerShell no ConPTY de meiga e a liña de comandos que lles dá meiga ([Código › meiga-win › `tests/powershell.rs`](meiga-win.md#cratesmeiga-wintestspowershellrs)). Que programas e argumentos levan a integración, e a escritura do script, cando non está, cando é outro e cando non se pode escribir, próbanse en Rust, sen xanela: en [Código › meiga-core › `shell.rs`](meiga-core.md#cratesmeiga-coresrcshellrs) e [› `profile.rs`](meiga-core.md#cratesmeiga-coresrcprofilers), e en [Código › meiga › `integration.rs`](meiga.md#cratesmeigasrcintegrationrs). Das tabs de cmd, tampouco mira o que fai o `PROMPT`, as marcas e o cartafol, os *prompts* do usuario, un cmd dentro da tab nin os lotes: próbaos `tests/cmd.rs`, co cmd no ConPTY de meiga ([Código › meiga-win › `tests/cmd.rs`](meiga-win.md#cratesmeiga-wintestscmdrs)); e que programas levan o `PROMPT`, e que a sesión o pon no contorno, próbanse en Rust, sen xanela, en `shell.rs` e `profile.rs`, e en [Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs) e [› `session.rs`](meiga.md#cratesmeigasrcsessionrs). E `check-profiles.ps1` mira a liña de comandos das dúas PowerShell que abre o menú dos perfís.
+Esta comprobación só mira o que se ve desde fóra da xanela: o script que escribe meiga, a liña de comandos de cada tab, e se o script está cargado nela; e, desde a 4.3, o `PROMPT` do contorno de cada tab. Non mira o que fai o script, as marcas de OSC 133 e o cartafol con OSC 9;9, nin o *prompt* do usuario co seu modo estrito, unha carga dobre, a directiva de execución Restricted ou PowerShell sen PSReadLine: próbaos `tests/powershell.rs`, coas dúas PowerShell no ConPTY de meiga e a liña de comandos que lles dá meiga ([Código › meiga-win › `tests/powershell.rs`](meiga-win.md#cratesmeiga-wintestspowershellrs)). Que programas e argumentos levan a integración, e a escritura do script, cando non está, cando é outro e cando non se pode escribir, próbanse en Rust, sen xanela: en [Código › meiga-core › `shell.rs`](meiga-core.md#cratesmeiga-coresrcshellrs) e [› `profile.rs`](meiga-core.md#cratesmeiga-coresrcprofilers), e en [Código › meiga › `integration.rs`](meiga.md#cratesmeigasrcintegrationrs). Das tabs de cmd, tampouco mira o que fai o `PROMPT`, as marcas e o cartafol, os *prompts* do usuario, un cmd dentro da tab nin os lotes: próbaos `tests/cmd.rs`, co cmd no ConPTY de meiga ([Código › meiga-win › `tests/cmd.rs`](meiga-win.md#cratesmeiga-wintestscmdrs)); e que programas levan o `PROMPT`, e que a sesión o pon no contorno, próbanse en Rust, sen xanela, en `shell.rs` e `profile.rs`, e en [Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs) e [› `session.rs`](meiga.md#cratesmeigasrcsessionrs). E `check-profiles.ps1` mira a liña de comandos das dúas PowerShell que abre o menú dos perfís. Do script de bash, desde a 4.4, só mira que meiga o escribe, a súa ruta no contorno das tabs, e, con WSL, que o bash dunha tab de WSL o carga: o que fai en cada *prompt*, as marcas e o cartafol, próbano `tests/wsl.rs`, co bash de WSL no ConPTY de meiga ([Código › meiga-win › `tests/wsl.rs`](meiga-win.md#cratesmeiga-wintestswslrs)), e [`check-bash.ps1`](#toolscheck-bashps1), en bash interactivas de verdade, tamén na CI; e a escritura do script e o contorno, en Rust, sen xanela, en `integration.rs` e `shells.rs`, e en [Código › meiga-core › `environment.rs`](meiga-core.md#cratesmeiga-coresrcenvironmentrs).
 
 Explicación por partes. O comezo e o peche da xanela son coma en [`check-window.ps1`](#toolscheck-windowps1): o código vai enteiro, e o que xa se explicou alí explícase eiquí en breve.
 
 ```powershell
 <#
 .SYNOPSIS
-Checks the shell integration of PowerShell and of cmd in meiga.exe: the
-script that it writes, the command line of its PowerShell tabs, that the
-script loads in them, and the PROMPT that its tabs of cmd get.
+Checks the shell integration of PowerShell, cmd and bash in meiga.exe: the
+scripts that it writes, the command line of its PowerShell tabs, that the
+script loads in them, the PROMPT that its tabs of cmd get, and the path of
+the script of bash that all its tabs get, for WSL.
 
 .DESCRIPTION
-Starts meiga.exe seven times, each with an APPDATA of its own, for its
-config.toml, a LOCALAPPDATA of its own, whose name has quotes, spaces and an
-accent, as the folder of a user can have, and without a PROMPT, unless the
-start says one:
+Starts meiga.exe seven times, and an eighth with WSL, each with an APPDATA of
+its own, for its config.toml, a LOCALAPPDATA of its own, whose name has
+quotes, spaces and an accent, as the folder of a user can have, without a
+PROMPT, unless the start says one, and with the MEIGA_BASH and the WSLENV of
+another meiga, whose tab started it: C:\old meiga\meiga.bash, which WSL
+would not translate (MEIGA_BASH/u):
 
 - with an empty configuration, its first tab runs PowerShell 7, the default
-  profile. meiga writes the script of shell-integration\meiga.ps1, as it is,
-  to %LOCALAPPDATA%\meiga\meiga.ps1, and the tab runs the command line of
-  the profile with -NoExit -Command "try { . '<the script>' } catch {}",
-  with each single quote of the path twice;
+  profile. meiga writes the scripts of shell-integration\meiga.ps1 and
+  meiga.bash, as they are, to %LOCALAPPDATA%\meiga; the tab runs the command
+  line of the profile with -NoExit -Command "try { . '<the script>' }
+  catch {}", with each single quote of the path twice, and has the path of
+  meiga.bash in MEIGA_BASH, which WSL translates (MEIGA_BASH/p);
 - with default_profile = "Windows PowerShell", its first tab runs Windows
-  PowerShell, with the same arguments, and meiga does not write the script
+  PowerShell, with the same arguments, and meiga does not write the scripts
   again;
 - with shell_integration = false, meiga writes no script, and the tab of
-  PowerShell 7 runs the command line of the profile alone;
+  PowerShell 7 runs the command line of the profile alone, without
+  MEIGA_BASH, neither in its environment nor in WSLENV;
 - with pwsh -NoLogo as its program, its first tab runs that command line,
   with the same arguments;
 - with default_profile = "Command Prompt", its first tab runs cmd, with the
   command line of the profile alone;
 - the same with shell_integration = false;
 - with cmd as its program, and $P$_$G as its PROMPT, as a PROMPT of the
-  user, its first tab runs cmd.
+  user, its first tab runs cmd;
+- with WSL, with default_profile = a distribution of WSL that meiga finds,
+  its first tab runs its command line, in the home folder of Linux, and the
+  bash there loads the script from MEIGA_BASH, as a path of Linux. Without
+  WSL, as in CI, or if the login shell of that distribution is not bash 5.1
+  or newer, in which the script does nothing, the check says so and leaves
+  it out.
 
 In each tab of PowerShell, the check types a command that writes to a file
-of the check whether the shell integration is loaded, and the PROMPT of the
-tab, which only cmd gets: True, True, False and True, without a PROMPT. In
+of the check whether the shell integration is loaded, the PROMPT of the
+tab, which only cmd gets, MEIGA_BASH and WSLENV: True, True, False and True,
+without a PROMPT, and with the path of meiga.bash, but for the third. In
 each tab of cmd, it types one that writes its PROMPT: the one of the shell
 integration, $E]133;A$E\$E]9;9;"$P"$E\$P$G$E]133;B$E\, the one that cmd
 sets without one, $P$G, and the one of the user between the same marks. An
@@ -11618,8 +11638,10 @@ their keys, so that the keyboard layout does not matter, and then Enter.
 The tabs load the profiles of the user, as meiga runs them. PSReadLine keeps
 out of its history file the lines that look like they have a secret, and
 the command has one in the name of its file: the check also checks that
-the history file of the user gets no line. At the end of each start,
-meiga.exe has to end with exit code 0 when its window closes.
+the history file of the user gets no line. In the tab of WSL, it types a
+line that unsets HISTFILE before anything else, and checks that the
+history of bash does not change. At the end of each start, meiga.exe has to
+end with exit code 0 when its window closes.
 
 It needs PowerShell 7 (pwsh), and Windows PowerShell, which every Windows
 has.
@@ -11639,7 +11661,7 @@ param(
 )
 ```
 
-**A axuda e os parámetros.** A axuda integrada en PowerShell di en inglés o que comproba e como: `Get-Help .\tools\check-shell.ps1 -Full` móstraa, cos parámetros. Desde a 4.3, di tamén os tres arranques de cmd, o que se pregunta en cada tab e que un AutoRun de cmd que cambie o *prompt* cambiaría a resposta. Os parámetros son os de `check-window.ps1`: `-Path`, o `meiga.exe` que se comproba, e `-TimeoutSeconds`, o tempo máximo de cada espera: que se abra a xanela, que arranque o programa da tab, que corra a orde e escriba a súa resposta, e que remate meiga cando se pecha a xanela. Por defecto, 30 s, o triplo ca en `check-window.ps1`: cada tab carga os perfís de PowerShell do usuario, que poden tardar, coma as shells do usuario en [`check-profiles.ps1`](#toolscheck-profilesps1), que teñen polo menos 30 s para rematar.
+**A axuda e os parámetros.** A axuda integrada en PowerShell di en inglés o que comproba e como: `Get-Help .\tools\check-shell.ps1 -Full` móstraa, cos parámetros. Desde a 4.3, di tamén os tres arranques de cmd, o que se pregunta en cada tab e que un AutoRun de cmd que cambie o *prompt* cambiaría a resposta. Desde a 4.4, di tamén o arranque de WSL, o `MEIGA_BASH` e o `WSLENV` doutro meiga que recibe meiga, o que responden con eles as tabs de PowerShell, e que, na tab de WSL, a comprobación teclea unha liña que deixa de gardar o historial, e mira que o historial de bash non cambia; e, desde `e3105c5`, que deixa fóra a tab de WSL tamén cando a shell de *login* da distribución non é bash 5.1 ou máis novo. Os parámetros son os de `check-window.ps1`: `-Path`, o `meiga.exe` que se comproba, e `-TimeoutSeconds`, o tempo máximo de cada espera: que se abra a xanela, que arranque o programa da tab, que corra a orde e escriba a súa resposta, e que remate meiga cando se pecha a xanela. Por defecto, 30 s, o triplo ca en `check-window.ps1`: cada tab carga os perfís de PowerShell do usuario, que poden tardar, coma as shells do usuario en [`check-profiles.ps1`](#toolscheck-profilesps1), que teñen polo menos 30 s para rematar.
 
 ```powershell
 # Windows PowerShell 5.1 can read this file but not run it: tell how to run
@@ -11665,9 +11687,23 @@ if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
 }
 $exe = Split-Path -Leaf $Path
 $scriptSource = Join-Path $PSScriptRoot '..\shell-integration\meiga.ps1'
+$bashSource = Join-Path $PSScriptRoot '..\shell-integration\meiga.bash'
+
+# A distribution of WSL that meiga finds: installed (State 1), and not one of
+# the engines of Docker Desktop or Rancher Desktop. The check makes it the
+# default profile.
+$distribution = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss' -ErrorAction Ignore |
+    ForEach-Object { Get-ItemProperty -LiteralPath $_.PSPath } |
+    Where-Object {
+        $_.PSObject.Properties['DistributionName'] -and $_.PSObject.Properties['State'] -and
+        $_.State -eq 1 -and $_.DistributionName -notmatch '^(docker|rancher)-desktop'
+    } |
+    Select-Object -First 1 -ExpandProperty DistributionName
 ```
 
-O comezo é o de todos os scripts, coma en `check-window.ps1`: a comprobación da versión de PowerShell (ver [`check-powershell.ps1`](#toolscheck-powershellps1)); as dúas liñas que deteñen o script ante calquera erro; e a ruta de `meiga.exe`, por defecto `target\release\meiga.exe`, e, se non existe, un erro que di como compilalo. **`$scriptSource`** é o script de PowerShell do repositorio, `shell-integration\meiga.ps1`, nun cartafol ao lado do de `tools`: o que leva `meiga.exe` dentro, e o que ten que escribir.
+O comezo é o de todos os scripts, coma en `check-window.ps1`: a comprobación da versión de PowerShell (ver [`check-powershell.ps1`](#toolscheck-powershellps1)); as dúas liñas que deteñen o script ante calquera erro; e a ruta de `meiga.exe`, por defecto `target\release\meiga.exe`, e, se non existe, un erro que di como compilalo. **`$scriptSource`** é o script de PowerShell do repositorio, `shell-integration\meiga.ps1`, nun cartafol ao lado do de `tools`: o que leva `meiga.exe` dentro, e o que ten que escribir; e **`$bashSource`**, desde a 4.4, o de bash, ao seu lado.
+
+**`$distribution`**, desde a 4.4, a distribución de WSL do paso 8, coma di o comentario: unha das que atopa meiga, instalada, que non sexa un motor de Docker Desktop nin de Rancher Desktop, e que a comprobación fai perfil por defecto. As distribucións do usuario están no rexistro, en `HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss`, cada unha nunha clave co seu nome (`DistributionName`) e o seu estado (`State`), onde as le meiga ([Código › meiga-win › `profiles.rs`](meiga-win.md#as-distribucións-de-wsl-distribution-distributions-e-in_order)). `Get-ChildItem` dá as claves, e `Get-ItemProperty`, os seus valores. O filtro deixa as que teñen os dous valores, instaladas (`State` 1, nin instalándose nin desinstalándose) e cun nome que non empeza por `docker-desktop` nin por `rancher-desktop`: `-notmatch` non distingue maiúsculas, coma meiga. `Select-Object -First 1` colle a primeira, na orde das claves, que son GUID; meiga, en cambio, pon no menú primeiro a distribución por defecto, e despois as outras polo seu nome. Con varias distribucións, a comprobación pode coller así outra ca a primeira de meiga, a das probas de [`tests/wsl.rs`](meiga-win.md#cratesmeiga-wintestswslrs): por iso o comentario di, desde `e3105c5`, «unha distribución que atopa meiga», e non «a primeira, coma a atopa meiga», coma ata entón. Sen WSL, ou sen ningunha distribución, `-ErrorAction Ignore` e o filtro deixan `$distribution` baleira, e o paso 8 non corre.
 
 ```powershell
 if (-not ('Meiga.Tools.ShellCheck' -as [type])) {
@@ -11754,12 +11790,20 @@ function Get-CmdPrompt([string]$Prompt) {
 
 # What the check asks a tab, with the file where it writes its answer: a
 # PowerShell, whether the shell integration is loaded, without failing in
-# the strict mode of a profile, and its PROMPT, which only cmd gets; cmd,
-# its PROMPT: only the line of PROMPT, which findstr keeps out of the ones of
-# set PROMPT, all the variables whose names start with it.
+# the strict mode of a profile, its PROMPT, which only cmd gets, and its
+# MEIGA_BASH and WSLENV; cmd, its PROMPT: only the line of PROMPT, which
+# findstr keeps out of the ones of set PROMPT, all the variables whose names
+# start with it.
 $askPowerShell = {
     param([string]$File)
-    "'{0} [{1}]' -f [bool](Get-Variable __meiga -Scope Global -ValueOnly -ErrorAction Ignore), `$env:PROMPT > $(Get-SingleQuoted $File)"
+    "'{0} [{1}] [{2}] [{3}]' -f [bool](Get-Variable __meiga -Scope Global -ValueOnly -ErrorAction Ignore), `$env:PROMPT, `$env:MEIGA_BASH, `$env:WSLENV > $(Get-SingleQuoted $File)"
+}
+# bash: before anything, no history; then it loads the script, as the line
+# of its installer does, and writes where it is, and whether it is loaded,
+# to the file of the check, which WSL translates as it does MEIGA_BASH.
+$askBash = {
+    param([string]$File)
+    ' unset HISTFILE; . "$MEIGA_BASH" && printf ''%s %s\n'' "$MEIGA_BASH" "$(declare -F __meiga_prompt)" >"$MEIGA_CHECK_FILE"'
 }
 $askCmd = {
     param([string]$File)
@@ -11767,11 +11811,12 @@ $askCmd = {
 }
 ```
 
-**O `PROMPT` de cmd e as preguntas**, desde a 4.3 ([ADR 0034](../adr/0034-a-integracion-de-cmd.md); [Código › meiga-core › `shell.rs`](meiga-core.md#cratesmeiga-coresrcshellrs)):
+**O `PROMPT` de cmd e as preguntas**, desde a 4.3 ([ADR 0034](../adr/0034-a-integracion-de-cmd.md); [Código › meiga-core › `shell.rs`](meiga-core.md#cratesmeiga-coresrcshellrs)), e, desde a 4.4, a de bash ([ADR 0035](../adr/0035-a-integracion-de-bash.md)):
 
 - **`Get-CmdPrompt`**, coma di o seu comentario, dá o `PROMPT` que meiga lle dá a cmd cun `PROMPT` do usuario, `$Prompt`, tal como o escribe meiga: entre a marca A e o cartafol, en OSC 9;9, e a marca B. meiga só lle engade as marcas que aínda non escribe: este é o dun `PROMPT` que non escribe ningunha, coma `$P$G` e `$P$_$G`, os dos pasos 5 e 7, os únicos da comprobación. As comiñas simples de PowerShell levan o texto tal cal: `$E` e `$P` non son variábeis, e as comiñas dobres de `"$P"` van dentro. É o texto de `CMD_START`, `CMD_FOLDER` e `CMD_END`, escrito outra vez: se cambiase en meiga, a comprobación fallaría ata cambialo eiquí tamén.
 - **O que se lle pregunta a cada tab**, coma di o comentario: un bloque de código (*scriptblock*) que recibe a ruta do arquivo da resposta, `$File`, e dá a orde que se teclea. `Test-Start` recibe o bloque, e chámao co seu arquivo (`& $Ask $file`). Ata a 4.2, a orde ía dentro de `Test-Start`, e só preguntaba se o script estaba cargado.
-- **`$askPowerShell`**: a orde de PowerShell, que escribe nun arquivo se o script está cargado, `True` ou `False`, coma ata a 4.2 (ver `Test-Start`), e, desde a 4.3, entre corchetes, o seu `PROMPT`, que só leva cmd: `'{0} [{1}]' -f …` pon os dous valores no texto, e `$env:PROMPT`, sen ningún, non pon nada. A resposta é `True []` ou `False []`. Así, unha copia de meiga que lles dese o `PROMPT` a todas as tabs fallaría xa no paso 1. A comprobación escribe a orde entre comiñas dobres, para meter nela a ruta do arquivo: `` `$env:PROMPT `` leva o `$` tal cal, para que o expanda a PowerShell da tab, e non a comprobación.
+- **`$askPowerShell`**: a orde de PowerShell, que escribe nun arquivo se o script está cargado, `True` ou `False`, coma ata a 4.2 (ver `Test-Start`), e, desde a 4.3, entre corchetes, o seu `PROMPT`, que só leva cmd: `'{0} [{1}]' -f …` pon os dous valores no texto, e `$env:PROMPT`, sen ningún, non pon nada. A resposta é `True []` ou `False []`. Así, unha copia de meiga que lles dese o `PROMPT` a todas as tabs fallaría xa no paso 1. A comprobación escribe a orde entre comiñas dobres, para meter nela a ruta do arquivo: `` `$env:PROMPT `` leva o `$` tal cal, para que o expanda a PowerShell da tab, e non a comprobación. Desde a 4.4, escribe tamén `$env:MEIGA_BASH` e `$env:WSLENV`, cada un entre corchetes, igual: a resposta é `True [] […] […]`, coa ruta do script de bash e o `WSLENV` da tab, ou `False [] [] […]`, sen ruta. Así, unha copia de meiga que non lles dese a ruta ás tabs, ou que deixase a doutro meiga, fallaría tamén no paso 1. O comentario dío desde `e3105c5`: ata entón, non nomeaba `MEIGA_BASH` nin `WSLENV`.
+- **`$askBash`**, desde a 4.4: a liña de bash da tab de WSL, coma di o comentario. Empeza cun espazo, e o primeiro é `unset HISTFILE`: cun `HISTCONTROL` que leva `ignorespace`, coma o `ignoreboth` do `~/.bashrc` de Ubuntu, bash non garda no historial unha liña que empeza cun espazo; e, sen `HISTFILE`, non garda o historial ao rematar, nin esta liña nin ningunha outra. Despois carga o script, `. "$MEIGA_BASH"`, coma a liña do instalador, e, se foi ben (`&&`), `printf` escribe no arquivo da comprobación a ruta, `$MEIGA_BASH`, coma a ve bash, e o que di `declare -F __meiga_prompt`: o nome da función, se o script a definiu, ou nada. O arquivo non é `$File`, a ruta de Windows, que o bloque recibe coma os outros e non usa, senón `$MEIGA_CHECK_FILE`, a variábel que lle pon `Test-Start` a meiga, e que WSL traduce coma `MEIGA_BASH` (`/p`). A orde vai entre comiñas simples de PowerShell, coas súas propias comiñas simples dúas veces, e os `$` tal cal, para bash. A resposta é a ruta de Linux do script e `__meiga_prompt`. Se o `~/.bashrc` do usuario xa ten a liña, o script xa está cargado, e esta carga non fai nada, pero a función segue estando.
 - **`$askCmd`**: a orde de cmd, `set PROMPT | findstr /b /c:"PROMPT="> "<arquivo>"`. `set PROMPT`, sen `=`, escribe as variábeis cuxo nome empeza por `PROMPT`, cada unha coma `NOME=valor`, e o `PROMPT` coma o garda cmd, cos seus códigos sen expandir. Coma di o comentario, `findstr` deixa só a liña do `PROMPT`, e non as doutras variábeis cuxo nome empeza igual, que pode ter o contorno de quen executa a comprobación: `/c:` busca o texto enteiro, `PROMPT=`, e `/b`, só ao principio da liña. Distingue maiúsculas: o nome é `PROMPT`, coma o pon meiga, ou cmd, se non ten ningún. Ao outro lado da tubaxe (`|`), cmd corre `set` noutro cmd, fillo seu, que herda o seu contorno, co mesmo `PROMPT`. E `>` leva a saída de `findstr` ao arquivo, entre comiñas dobres, porque o cartafol temporal do usuario pode levar espazos. Ao principio da 4.3, a orde era `set PROMPT> "<arquivo>"`, e unha variábel máis, coma `PROMPTX`, faría fallar a comprobación. cmd non garda as ordes en ningún arquivo de historial.
 
 ```powershell
@@ -11830,6 +11875,10 @@ function Test-Start([string]$Run, [string[]]$Config, [string]$Local, [string]$Pr
     $info.Environment['APPDATA'] = $appdata
     $info.Environment['LOCALAPPDATA'] = $Local
     if ($Prompt) { $info.Environment['PROMPT'] = $Prompt } else { $null = $info.Environment.Remove('PROMPT') }
+    # As from a tab of another meiga, but for the file of the check.
+    $info.Environment['MEIGA_BASH'] = 'C:\old meiga\meiga.bash'
+    $info.Environment['MEIGA_CHECK_FILE'] = $file
+    $info.Environment['WSLENV'] = 'USERPROFILE/p:MEIGA_BASH/u:MEIGA_CHECK_FILE/p'
     foreach ($argument in $Arguments) { $info.ArgumentList.Add($argument) }
     $script:process = [Diagnostics.Process]::Start($info)
 ```
@@ -11840,6 +11889,7 @@ function Test-Start([string]$Run, [string[]]$Config, [string]$Local, [string]$Pr
 - **A resposta** da tab irá a `secret-<arranque>.txt`, no cartafol da comprobación: `$file`, desde a 4.3, e ata a 4.2, `$answer`.
 - **meiga**, coma en `check-window.ps1`, sen pasar polo Explorador (`UseShellExecute = $false`); no cartafol da comprobación (`WorkingDirectory`), onde empezan as tabs dos pasos 4 e 7, as do programa da súa liña de comandos; e co contorno da comprobación, con `APPDATA` e `LOCALAPPDATA` cambiados, que reciben tamén os programas das súas tabs ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 9). Os argumentos van en `ArgumentList`, cada un por separado. O proceso vai en `$process`, no ámbito do script (`$script:`), onde o le `Wait-For`.
 - **O `PROMPT` de meiga**, desde a 4.3: `$Prompt`, se o hai; se non, ningún, aínda que o teña a comprobación, coma cando corre desde cmd, que o define no seu contorno, ou se o usuario ten un no rexistro. `Remove` quítao do contorno que recibirá meiga, e `$null =` descarta o `bool` que devolve, que di se estaba. Así, o `PROMPT` que fai meiga, e o que responden as tabs, non dependen de onde corre a comprobación.
+- **O `MEIGA_BASH` e o `WSLENV` doutro meiga**, desde a 4.4, coma di o comentario: coma se meiga se arrancase desde unha tab doutro meiga, `MEIGA_BASH` vale `C:\old meiga\meiga.bash`, e o `WSLENV`, `USERPROFILE/p:MEIGA_BASH/u:MEIGA_CHECK_FILE/p`. meiga ten que cambiar os dous: a súa ruta en `MEIGA_BASH`, e `MEIGA_BASH/p` ao final do `WSLENV`, en vez de `MEIGA_BASH/u`, que non traduciría a ruta; e ningún, coa integración apagada. `USERPROFILE/p`, coma o pode ter un usuario, ten que quedar como está. Fóra queda, coma di o comentario, `MEIGA_CHECK_FILE`, a ruta do arquivo da resposta, que non sería doutro meiga: con `/p`, a tab de WSL recíbea traducida, coma o seu `MEIGA_BASH`. O `WSLENV` da comprobación non chega a meiga: cámbiase enteiro.
 
 ```powershell
     try {
@@ -11874,8 +11924,8 @@ function Test-Start([string]$Run, [string[]]$Config, [string]$Local, [string]$Pr
 **A xanela e o programa da tab.**
 
 - **`WaitForInputIdle`** agarda a que meiga pinte a xanela e quede agardando mensaxes, coma en `check-window.ps1`; se meiga remata antes, ou pasa o tempo, falla. `MainWindowHandle` é a xanela, onde se teclea despois.
-- **O programa da tab** é un fillo de meiga, que lanza dous por tab: o anfitrión da consola, `OpenConsole.exe` ou `conhost.exe`, e o programa. `Get-CimInstance Win32_Process` busca, cun filtro que aplica o propio WMI, o fillo de meiga co nome do executábel, `pwsh.exe`, `powershell.exe` ou, desde a 4.3, `cmd.exe`, que é ese tamén cando a liña de comandos di só `pwsh` ou `cmd`. Desde o mantemento M3, o escritor da sesión crea o programa á vez ca o primeiro fotograma, e pode non existir aínda cando volta `WaitForInputIdle` ([ADR 0028](../adr/0028-as-sesions-fora-do-fio-da-xanela.md), decisión 7): por iso agarda con `Wait-For` ata que aparece, e falla se a tab corre outro programa. O bloque de `Wait-For` garda o proceso en `$script:shell`, no ámbito do script: o bloque corre nun ámbito seu, e unha variábel sen `script:` quedaría nel, e perderíase cando remata.
-- **A liña de comandos**, a que dá `Win32_Process` (`CommandLine`): a que lle deu meiga a Windows, tal cal. Con `$Ending`, ten que rematar nel, exactamente, distinguindo maiúsculas (`Ordinal`); o principio, o programa do perfil, depende da máquina. Sen `$Ending`, nos pasos 3, 5 e 6, non pode levar `-NoExit` nin `-Command`: os argumentos da integración de PowerShell. Nos pasos de cmd, iso só di que a liña non leva os argumentos de PowerShell: os pasos 5 e 6 compárana despois enteira coa do perfil, `$cmdLine`, e o 7, coa da liña de comandos de meiga, `cmd`.
+- **O programa da tab** é un fillo de meiga, que lanza dous por tab: o anfitrión da consola, `OpenConsole.exe` ou `conhost.exe`, e o programa. `Get-CimInstance Win32_Process` busca, cun filtro que aplica o propio WMI, o fillo de meiga co nome do executábel, `pwsh.exe`, `powershell.exe`, desde a 4.3 `cmd.exe`, ou desde a 4.4 `wsl.exe`, que é ese tamén cando a liña de comandos di só `pwsh` ou `cmd`. Desde o mantemento M3, o escritor da sesión crea o programa á vez ca o primeiro fotograma, e pode non existir aínda cando volta `WaitForInputIdle` ([ADR 0028](../adr/0028-as-sesions-fora-do-fio-da-xanela.md), decisión 7): por iso agarda con `Wait-For` ata que aparece, e falla se a tab corre outro programa. O bloque de `Wait-For` garda o proceso en `$script:shell`, no ámbito do script: o bloque corre nun ámbito seu, e unha variábel sen `script:` quedaría nel, e perderíase cando remata.
+- **A liña de comandos**, a que dá `Win32_Process` (`CommandLine`): a que lle deu meiga a Windows, tal cal. Con `$Ending`, ten que rematar nel, exactamente, distinguindo maiúsculas (`Ordinal`); o principio, o programa do perfil, depende da máquina. Sen `$Ending`, nos pasos 3, 5 e 6, e desde a 4.4 no 8, non pode levar `-NoExit` nin `-Command`: os argumentos da integración de PowerShell. Nos pasos de cmd, e no de WSL, iso só di que a liña non leva os argumentos de PowerShell: os pasos 5 e 6 compárana despois enteira coa do perfil, `$cmdLine`, o 7, coa da liña de comandos de meiga, `cmd`, e o 8, coa do perfil de WSL, `$wslLine`.
 
 ```powershell
         Send-Line $window (& $Ask $file)
@@ -11892,11 +11942,11 @@ function Test-Start([string]$Run, [string[]]$Config, [string]$Local, [string]$Pr
         }
 ```
 
-**A pregunta.** A orde que se teclea dáa `$Ask`, co arquivo da resposta (`& $Ask $file`): a das PowerShell, `$askPowerShell`, ou a de cmd, `$askCmd`. Ata a 4.2, ía eiquí, e só preguntaba se o script estaba cargado. Nas PowerShell, o script garda o seu estado na variábel global `__meiga`, que só existe se se cargou ([Código › `shell-integration/meiga.ps1`](shell-integration.md#meigaps1)):
+**A pregunta.** A orde que se teclea dáa `$Ask`, co arquivo da resposta (`& $Ask $file`): a das PowerShell, `$askPowerShell`, a de cmd, `$askCmd`, ou, desde a 4.4, a de bash, `$askBash`. Ata a 4.2, ía eiquí, e só preguntaba se o script estaba cargado. Nas PowerShell, o script garda o seu estado na variábel global `__meiga`, que só existe se se cargou ([Código › `shell-integration/meiga.ps1`](shell-integration.md#meigaps1)):
 
 - **`Get-Variable __meiga -Scope Global -ValueOnly`** dá o valor da variábel global, a táboa do script; e, con **`-ErrorAction Ignore`**, nada, sen ningún erro, se non existe. `[bool]` convérteo en `True` ou en `False`. Coma di o comentario de `$askPowerShell`, a orde non falla co modo estrito dun perfil: `$Global:__meiga` non valería, porque cun perfil que poña `Set-StrictMode -Version Latest`, ler unha variábel que nunca se escribiu é un erro, e no paso 3 a orde fallaría sen escribir nada.
 - **`>`** escribe a saída no arquivo da resposta, entre comiñas simples con `Get-SingleQuoted`, porque o cartafol temporal do usuario pode levar comiñas no seu nome. O nome do arquivo leva *secret*: PSReadLine non garda no arquivo do historial as liñas que parecen levar un segredo, coma as que din *password*, *token* ou *secret*, e esta tampouco. Comprobado na 4.2 coas dúas versións de PSReadLine: a 2.0.0, a de Windows PowerShell, e a 2.4.5, a de PowerShell 7.6.
-- **As esperas:** primeiro, a que exista o arquivo, que crea `>` cando corre a orde; se non aparece, a tab non correu a orde, por exemplo se o envoltorio de `PSConsoleHostReadLine` que pon o script non devolvese a liña. Despois, a que teña texto: PowerShell, ou cmd, pode crear o arquivo antes de escribir nel. `Get-Content -Raw` le o arquivo enteiro, en UTF-8, coma o escribe PowerShell 7, ou en UTF-16 coa súa marca, coma Windows PowerShell; o de cmd, que escribe `findstr` coma llo dá `set`, na páxina de códigos de cmd, só leva ASCII, que se le igual. Se a lectura falla, `-ErrorAction Ignore` non dá nada, e `Wait-For` proba outra vez. O texto queda en `$script:said`, polo mesmo ca `$script:shell`.
+- **As esperas:** primeiro, a que exista o arquivo, que crea `>` cando corre a orde; se non aparece, a tab non correu a orde, por exemplo se o envoltorio de `PSConsoleHostReadLine` que pon o script non devolvese a liña. Despois, a que teña texto: PowerShell, cmd ou bash poden crear o arquivo antes de escribir nel. `Get-Content -Raw` le o arquivo enteiro, en UTF-8, coma o escribe PowerShell 7, ou en UTF-16 coa súa marca, coma Windows PowerShell; o de cmd, que escribe `findstr` coma llo dá `set`, na páxina de códigos de cmd, só leva ASCII, que se le igual; e o de bash, desde a 4.4, vai en UTF-8, coma os bytes da ruta de Linux, co seu acento. Se a lectura falla, `-ErrorAction Ignore` non dá nada, e `Wait-For` proba outra vez. O texto queda en `$script:said`, polo mesmo ca `$script:shell`.
 - **A resposta,** sen os espazos e o salto de liña do final (`Trim`), ten que ser `$Answer`, desde a 4.3 distinguindo maiúsculas (`-cne`): `$P$G` e `$p$g` son o mesmo *prompt* para cmd, pero non o que escribe meiga. Ata a 4.2, `$Loaded`, con `-ne`.
 
 ```powershell
@@ -11924,91 +11974,104 @@ function Test-Start([string]$Run, [string[]]$Config, [string]$Local, [string]$Pr
 ```powershell
 $passed = $false
 $process = $null
+# Step 8 changes them for wsl.exe: they come back at the end.
+$savedWslUtf8 = $env:WSL_UTF8
+$savedOutputEncoding = [Console]::OutputEncoding
+$changedForWsl = $false
 try {
-    $expected = [IO.File]::ReadAllBytes($scriptSource)
     $local = Join-Path $work "local O'Brien $([char]0x2019)$([char]0x00E1)$([char]0x2019)"
     $null = New-Item -ItemType Directory -Force -Path $local
     $installed = Join-Path $local 'meiga\meiga.ps1'
+    $bash = Join-Path $local 'meiga\meiga.bash'
     $ending = Get-Integration $installed
+    # What a tab of PowerShell says, with and without the shell integration:
+    # MEIGA_BASH, which WSL translates as a path, replaces the one of the
+    # other meiga, and WSLENV keeps the rest.
+    $wslenv = 'USERPROFILE/p:MEIGA_CHECK_FILE/p:TERM_PROGRAM:TERM_PROGRAM_VERSION:COLORTERM'
+    $on = "True [] [$bash] [$wslenv`:MEIGA_BASH/p]"
 ```
 
 **Antes dos arranques:**
 
 - **`$passed`**, que le o `finally`, e **`$process`**, que poñerá `Test-Start`, créanse antes do `try`: con `Set-StrictMode`, ler unha variábel que non existe sería un erro.
-- **`$expected`**, os bytes do script do repositorio, para comparalos cos que escribe meiga.
-- **`$local`**, o `LOCALAPPDATA` dos pasos 1, 2 e 4 e, desde a 4.3, 5 e 7: `local O'Brien ’á’`, no cartafol da comprobación, cunha comiña de ASCII e dúas tipográficas, dous espazos e un acento, coma pode ter o nome do cartafol dun usuario, que vai na ruta de `LOCALAPPDATA`. As comiñas proban que meiga as dobra, tamén as tipográficas; os espazos, que o argumento de `-Command` vai entre comiñas dobres; e a `á` e a `’`, que non son ASCII, que a ruta chega enteira ás dúas PowerShell. Van cos seus códigos, `[char]0x2019` e `[char]0x00E1`, para que o script siga sendo ASCII (ver [`check-powershell.ps1`](#toolscheck-powershellps1)).
-- **`$installed`**, onde ten que escribir meiga o script, en `meiga`, dentro de `$local`; e **`$ending`**, como ten que rematar a liña de comandos das tabs que o cargan.
+- **`$savedWslUtf8`**, **`$savedOutputEncoding`** e **`$changedForWsl`**, desde `e3105c5`: coma di o comentario, o paso 8 cambia `WSL_UTF8` e a codificación da saída da consola para `wsl.exe`, e o `finally` voltaos deixar coma estaban, pero só se os cambiou (`$changedForWsl`). Ata entón, quedaban así despois da comprobación, na sesión de PowerShell que a corre e na súa consola, en UTF-8; atopouse ao documentala. No mesmo cambio quitouse `$expected`, os bytes do script de PowerShell do repositorio, cos que o paso 1 comparaba ata a 4.3 os que escribía meiga: desde a 4.4, o paso 1 le os dous scripts do repositorio no seu bucle, e `$expected` xa non se usaba.
+- **`$local`**, o `LOCALAPPDATA` dos pasos 1, 2 e 4, desde a 4.3 tamén do 5 e do 7, e desde a 4.4, do 8: `local O'Brien ’á’`, no cartafol da comprobación, cunha comiña de ASCII e dúas tipográficas, dous espazos e un acento, coma pode ter o nome do cartafol dun usuario, que vai na ruta de `LOCALAPPDATA`. As comiñas proban que meiga as dobra, tamén as tipográficas; os espazos, que o argumento de `-Command` vai entre comiñas dobres; e a `á` e a `’`, que non son ASCII, que a ruta chega enteira ás dúas PowerShell e, desde a 4.4, a WSL, que a traduce. Van cos seus códigos, `[char]0x2019` e `[char]0x00E1`, para que o script siga sendo ASCII (ver [`check-powershell.ps1`](#toolscheck-powershellps1)).
+- **`$installed`**, onde ten que escribir meiga o script de PowerShell, en `meiga`, dentro de `$local`; **`$bash`**, desde a 4.4, onde ten que escribir o de bash, ao seu lado; e **`$ending`**, como ten que rematar a liña de comandos das tabs que cargan o de PowerShell.
+- **`$wslenv`** e **`$on`**, desde a 4.4, o que din as tabs de PowerShell, coma di o comentario. `$wslenv` é o `WSLENV` das súas tabs sen a integración: o que lle dá a comprobación a meiga, sen o `MEIGA_BASH/u` do outro meiga, e cos tres nomes dun terminal ao final. `$on`, a resposta dunha tab coa integración: o script cargado, ningún `PROMPT`, o `MEIGA_BASH` co script de bash de `$local`, en vez do do outro meiga, e o mesmo `WSLENV`, con `MEIGA_BASH/p` ao final. `` `: `` escribe os dous puntos tal cal, despois de `$wslenv`: sen a comiña invertida, PowerShell lería `$wslenv:MEIGA_BASH` coma unha variábel con ámbito, coma `$env:PROMPT`.
 
-**Os pasos,** sete arranques desde a 4.3, e catro ata a 4.2, numerados no código, e as súas liñas `OK:`:
+**Os pasos,** oito arranques desde a 4.4, o último só con WSL, sete na 4.3 e catro ata a 4.2, numerados no código, e as súas liñas `OK:`:
 
 | Paso | `config.toml`, liña de comandos e `PROMPT` de meiga | `LOCALAPPDATA` | Que ten que pasar |
 |---|---|---|---|
-| 1 | Só un comentario; sen argumentos nin `PROMPT`. | `$local`, baleiro. | A primeira tab corre PowerShell 7 coa integración, e o script está cargado, sen `PROMPT`: `True []`. meiga escribiu o script tal cal. |
-| 2 | `default_profile = "Windows PowerShell"`; sen argumentos nin `PROMPT`. | `$local`, co script do paso 1. | A primeira tab corre Windows PowerShell coa integración, e o script está cargado, sen `PROMPT`. meiga non escribiu o script outra vez. |
-| 3 | `shell_integration = false`; sen argumentos nin `PROMPT`. | `local off`, baleiro. | A primeira tab corre PowerShell 7 sen a integración, e o script non está cargado: `False []`. meiga non escribiu nada en `LOCALAPPDATA`. |
-| 4 | Só un comentario; `pwsh -NoLogo`, sen `PROMPT`. | `$local`, co script. | A primeira tab corre `pwsh -NoLogo` coa integración, e o script está cargado, sen `PROMPT`. |
+| 1 | Só un comentario; sen argumentos nin `PROMPT`. | `$local`, baleiro. | A primeira tab corre PowerShell 7 coa integración, e o script está cargado, sen `PROMPT`, e desde a 4.4 co `MEIGA_BASH` e o `WSLENV` de meiga: `$on`. meiga escribiu o script tal cal, e desde a 4.4 os dous. |
+| 2 | `default_profile = "Windows PowerShell"`; sen argumentos nin `PROMPT`. | `$local`, cos scripts do paso 1. | A primeira tab corre Windows PowerShell coa integración, e o script está cargado, sen `PROMPT`, co mesmo `MEIGA_BASH`: `$on`. meiga non escribiu os scripts outra vez. |
+| 3 | `shell_integration = false`; sen argumentos nin `PROMPT`. | `local off`, baleiro. | A primeira tab corre PowerShell 7 sen a integración, e o script non está cargado, e desde a 4.4, sen `MEIGA_BASH`, tampouco o do outro meiga, nin no `WSLENV`: `False [] [] […]`, con `$wslenv`. meiga non escribiu nada en `LOCALAPPDATA`. |
+| 4 | Só un comentario; `pwsh -NoLogo`, sen `PROMPT`. | `$local`, cos scripts. | A primeira tab corre `pwsh -NoLogo` coa integración, e responde `$on`. |
 | 5 | Desde a 4.3. `default_profile = "Command Prompt"`; sen argumentos nin `PROMPT`. | `$local`. | A primeira tab corre exactamente a liña de comandos do perfil, o `cmd.exe` do cartafol do sistema, e o seu `PROMPT` é o da integración, coas marcas arredor de `$P$G`. |
 | 6 | Desde a 4.3. `default_profile = "Command Prompt"` e `shell_integration = false`; sen argumentos nin `PROMPT`. | `local off`. | A primeira tab corre exactamente a liña de comandos do perfil, e o seu `PROMPT` é o que pon cmd, `$P$G`. |
 | 7 | Desde a 4.3. Só un comentario; `cmd`, e o `PROMPT` `$P$_$G`. | `$local`. | A primeira tab corre `cmd`, e o seu `PROMPT` leva as marcas arredor de `$P$_$G`. |
+| 8 | Desde a 4.4, só con WSL, e, desde `e3105c5`, só se a shell de *login* da distribución é bash 5.1 ou máis novo. `default_profile` coa distribución de WSL, `$distribution`; sen argumentos nin `PROMPT`. | `$local`, cos scripts. | A primeira tab corre exactamente a liña de comandos do perfil, `wsl.exe --cd "~" -d <distribución>`, e o seu bash carga o script desde `MEIGA_BASH`, coa ruta de Linux. O historial de bash non cambia. |
 
-En cada un, meiga remata co código 0 cando se pecha a xanela. Despois dos sete, o arquivo do historial ten que estar coma ao principio.
+En cada un, meiga remata co código 0 cando se pecha a xanela. Despois deles, o arquivo do historial de PowerShell ten que estar coma ao principio.
 
 ```powershell
     # 1. PowerShell 7, with the default configuration.
-    $line = Test-Start '7' @('# Written by tools/check-shell.ps1.') $local 'pwsh.exe' $ending $askPowerShell 'True []'
-    if (-not (Test-Path -LiteralPath $installed -PathType Leaf)) {
-        throw "$exe did not write $installed."
+    $line = Test-Start '7' @('# Written by tools/check-shell.ps1.') $local 'pwsh.exe' $ending $askPowerShell $on
+    foreach ($script in @(@($installed, $scriptSource), @($bash, $bashSource))) {
+        if (-not (Test-Path -LiteralPath $script[0] -PathType Leaf)) {
+            throw "$exe did not write $($script[0])."
+        }
+        $written = [Convert]::ToBase64String([IO.File]::ReadAllBytes($script[0]))
+        if ($written -cne [Convert]::ToBase64String([IO.File]::ReadAllBytes($script[1]))) {
+            throw "$($script[0]) is not the same as $($script[1])."
+        }
     }
-    $written = [IO.File]::ReadAllBytes($installed)
-    if ([Convert]::ToBase64String($written) -cne [Convert]::ToBase64String($expected)) {
-        throw "$installed is not the same as shell-integration\meiga.ps1."
-    }
-    Write-Host "OK: $exe writes shell-integration\meiga.ps1, as it is, to %LOCALAPPDATA%\meiga\meiga.ps1, in a folder with quotes, spaces and an accent."
-    Write-Host "OK: its first tab, of PowerShell 7, runs $line, and the shell integration is loaded, without the PROMPT of cmd; $exe ends with exit code 0 when its window closes."
-    $writtenAt = (Get-Item -LiteralPath $installed).LastWriteTimeUtc
+    Write-Host "OK: $exe writes shell-integration\meiga.ps1 and meiga.bash, as they are, to %LOCALAPPDATA%\meiga, in a folder with quotes, spaces and an accent."
+    Write-Host "OK: its first tab, of PowerShell 7, runs $line, and the shell integration is loaded, without the PROMPT of cmd, and with MEIGA_BASH=$bash and $wslenv`:MEIGA_BASH/p as its WSLENV, instead of the ones of another meiga; $exe ends with exit code 0 when its window closes."
+    $writtenAt = (Get-Item -LiteralPath $installed).LastWriteTimeUtc, (Get-Item -LiteralPath $bash).LastWriteTimeUtc
 ```
 
-**1. PowerShell 7, coa configuración por defecto.** O `config.toml` só ten un comentario, que di quen o escribiu: para meiga, unha configuración baleira, coma sen arquivo, co perfil por defecto, PowerShell 7 se o atopa ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 5), e a integración acendida ([ADR 0033](../adr/0033-a-integracion-de-powershell.md), decisión 4). A tab ten que correr `pwsh.exe`, cunha liña de comandos que remate en `$ending`, e responder `True []`: o script cargado, e ningún `PROMPT`, que desde a 4.3 só leva cmd, coma di a súa liña `OK:`. Ata a 4.2, `True`. Despois:
+**1. PowerShell 7, coa configuración por defecto.** O `config.toml` só ten un comentario, que di quen o escribiu: para meiga, unha configuración baleira, coma sen arquivo, co perfil por defecto, PowerShell 7 se o atopa ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 5), e a integración acendida ([ADR 0033](../adr/0033-a-integracion-de-powershell.md), decisión 4). A tab ten que correr `pwsh.exe`, cunha liña de comandos que remate en `$ending`, e responder `$on`: o script cargado, ningún `PROMPT`, que desde a 4.3 só leva cmd, e, desde a 4.4, o `MEIGA_BASH` e o `WSLENV` de meiga, en vez dos doutro meiga, coma di a súa liña `OK:`. Na 4.3, `True []`, e ata a 4.2, `True`. Despois:
 
-- **O script escrito** ten que existir en `$installed`, e ter os mesmos bytes ca o do repositorio. `ToBase64String` converte cada lista de bytes nun texto, e `-cne` compáraos distinguindo maiúsculas, coma o Base64, onde `a` e `A` son bytes distintos: `-ne`, sen `c`, non as distinguiría, e dous scripts distintos poderían parecer o mesmo. Se `meiga.exe` se compilou antes dun cambio no script, falla eiquí: leva o vello.
-- **`$writtenAt`**, a hora á que o escribiu, para o paso 2.
+- **Os scripts escritos**, desde a 4.4 os dous, nun bucle: cada un ten que existir, en `$installed` e en `$bash`, e ter os mesmos bytes ca o do repositorio, `$scriptSource` e `$bashSource`. `ToBase64String` converte cada lista de bytes nun texto, e `-cne` compáraos distinguindo maiúsculas, coma o Base64, onde `a` e `A` son bytes distintos: `-ne`, sen `c`, non as distinguiría, e dous scripts distintos poderían parecer o mesmo. Se `meiga.exe` se compilou antes dun cambio nun script, falla eiquí: leva o vello. Ata a 4.3, só o de PowerShell, con `$expected`.
+- **`$writtenAt`**, as horas ás que os escribiu, desde a 4.4 as dos dous, para o paso 2.
 
 ```powershell
-    # 2. Windows PowerShell, with the script already there.
+    # 2. Windows PowerShell, with the scripts already there.
     $config = @('# Written by tools/check-shell.ps1.', 'default_profile = "Windows PowerShell"')
-    $line = Test-Start '5' $config $local 'powershell.exe' $ending $askPowerShell 'True []'
-    if ((Get-Item -LiteralPath $installed).LastWriteTimeUtc -ne $writtenAt) {
-        throw "$exe wrote $installed again, though it was the same."
+    $line = Test-Start '5' $config $local 'powershell.exe' $ending $askPowerShell $on
+    if (((Get-Item -LiteralPath $installed).LastWriteTimeUtc, (Get-Item -LiteralPath $bash).LastWriteTimeUtc -join ' ') -ne ($writtenAt -join ' ')) {
+        throw "$exe wrote $installed or $bash again, though they were the same."
     }
-    Write-Host "OK: a tab of Windows PowerShell runs $line, and the shell integration is loaded; $exe does not write the script again, and ends with exit code 0 when its window closes."
+    Write-Host "OK: a tab of Windows PowerShell runs $line, and the shell integration is loaded, with the same MEIGA_BASH; $exe does not write the scripts again, and ends with exit code 0 when its window closes."
 ```
 
-**2. Windows PowerShell, co script xa escrito.** `default_profile = "Windows PowerShell"` fai que a primeira tab corra Windows PowerShell, que atopa meiga en todo Windows, co mesmo `LOCALAPPDATA` e os mesmos argumentos ca PowerShell 7: o script xa está, o do paso 1. meiga non o escribe outra vez se é o mesmo ([ADR 0033](../adr/0033-a-integracion-de-powershell.md), decisión 1): a hora da súa última escritura ten que ser a do paso 1, que cambiaría con calquera escritura, tamén coa do arquivo propio que despois ocupa o seu lugar. Windows PowerShell 5.1 carga o mesmo script, e a súa tab ten que responder `True []`, desde a 4.3, e ata a 4.2, `True`.
+**2. Windows PowerShell, co script xa escrito.** `default_profile = "Windows PowerShell"` fai que a primeira tab corra Windows PowerShell, que atopa meiga en todo Windows, co mesmo `LOCALAPPDATA` e os mesmos argumentos ca PowerShell 7: os scripts xa están, os do paso 1. meiga non os escribe outra vez se son os mesmos ([ADR 0033](../adr/0033-a-integracion-de-powershell.md), decisión 1): a hora da súa última escritura ten que ser a do paso 1, que cambiaría con calquera escritura, tamén coa do arquivo propio que despois ocupa o seu lugar. Desde a 4.4, as dúas horas, xuntas nun texto (`-join ' '`), comparadas coas do paso 1. Windows PowerShell 5.1 carga o mesmo script, e a súa tab ten que responder `$on`, co mesmo `MEIGA_BASH`, desde a 4.4; na 4.3, `True []`, e ata a 4.2, `True`.
 
 ```powershell
     # 3. Without the shell integration.
     $off = Join-Path $work 'local off'
     $null = New-Item -ItemType Directory -Force -Path $off
     $config = @('# Written by tools/check-shell.ps1.', 'shell_integration = false')
-    $line = Test-Start 'off' $config $off 'pwsh.exe' '' $askPowerShell 'False []'
+    $line = Test-Start 'off' $config $off 'pwsh.exe' '' $askPowerShell "False [] [] [$wslenv]"
     if (Test-Path -LiteralPath (Join-Path $off 'meiga')) {
         throw "With shell_integration = false, $exe wrote $(Join-Path $off 'meiga')."
     }
-    Write-Host "OK: with shell_integration = false, $exe writes no script, and the tab of PowerShell 7 runs $line alone, without the shell integration; $exe ends with exit code 0 when its window closes."
+    Write-Host "OK: with shell_integration = false, $exe writes no script, and the tab of PowerShell 7 runs $line alone, without the shell integration, and without MEIGA_BASH, neither the one of another meiga nor in its WSLENV, $wslenv; $exe ends with exit code 0 when its window closes."
 ```
 
-**3. Sen a integración.** `shell_integration = false` apágaa ([ADR 0033](../adr/0033-a-integracion-de-powershell.md), decisión 4): meiga nin escribe o script nin llo engade a ningunha PowerShell. Por iso este paso ten outro `LOCALAPPDATA`, `local off`, baleiro: en `$local` o script xa está, e non se vería se meiga o escribe. A tab de PowerShell 7 corre a liña de comandos do perfil soa (`$Ending` baleiro), e ten que responder `False []`, desde a 4.3, e ata a 4.2, `False`; e en `local off` non pode haber ningún cartafol `meiga`.
+**3. Sen a integración.** `shell_integration = false` apágaa ([ADR 0033](../adr/0033-a-integracion-de-powershell.md), decisión 4): meiga nin escribe os scripts nin lle engade o de PowerShell a ningunha PowerShell, e, desde a 4.4, nin lles dá a ruta do de bash ás tabs, e quítalles a do outro meiga ([ADR 0035](../adr/0035-a-integracion-de-bash.md), decisión 7). Por iso este paso ten outro `LOCALAPPDATA`, `local off`, baleiro: en `$local` os scripts xa están, e non se vería se meiga os escribe. A tab de PowerShell 7 corre a liña de comandos do perfil soa (`$Ending` baleiro), e ten que responder `False [] [] […]`, con `$wslenv`: sen `MEIGA_BASH`, tampouco o do outro meiga, e sen el no `WSLENV`. Na 4.3, `False []`, e ata a 4.2, `False`. E en `local off` non pode haber ningún cartafol `meiga`.
 
 ```powershell
     # 4. The program of the command line of meiga.
-    $line = Test-Start 'line' @('# Written by tools/check-shell.ps1.') $local 'pwsh.exe' "pwsh -NoLogo$ending" $askPowerShell 'True []' @('pwsh', '-NoLogo')
+    $line = Test-Start 'line' @('# Written by tools/check-shell.ps1.') $local 'pwsh.exe' "pwsh -NoLogo$ending" $askPowerShell $on @('pwsh', '-NoLogo')
     if ($line -cne "pwsh -NoLogo$ending") {
         throw "With pwsh -NoLogo as its program, the first tab runs '$line' instead of 'pwsh -NoLogo$ending'."
     }
     Write-Host "OK: with pwsh -NoLogo as its program, its first tab runs $line, and the shell integration is loaded; $exe ends with exit code 0 when its window closes."
 ```
 
-**4. O programa da liña de comandos de meiga.** meiga recibe `pwsh` e `-NoLogo`, e a súa primeira tab corre ese programa, no cartafol de meiga ([Código › meiga › `options.rs`](meiga.md#cratesmeigasrcoptionsrs)). meiga engádelle tamén a integración, porque é unha PowerShell só con `-NoLogo` ([ADR 0033](../adr/0033-a-integracion-de-powershell.md), decisión 3). Windows atopa `pwsh` no `PATH`, e o programa é `pwsh.exe`. Eiquí tamén se sabe o principio da liña de comandos, e compárase enteira, distinguindo maiúsculas (`-cne`): `pwsh -NoLogo` e os argumentos, sen nada máis. A tab ten que responder `True []`.
+**4. O programa da liña de comandos de meiga.** meiga recibe `pwsh` e `-NoLogo`, e a súa primeira tab corre ese programa, no cartafol de meiga ([Código › meiga › `options.rs`](meiga.md#cratesmeigasrcoptionsrs)). meiga engádelle tamén a integración, porque é unha PowerShell só con `-NoLogo` ([ADR 0033](../adr/0033-a-integracion-de-powershell.md), decisión 3). Windows atopa `pwsh` no `PATH`, e o programa é `pwsh.exe`. Eiquí tamén se sabe o principio da liña de comandos, e compárase enteira, distinguindo maiúsculas (`-cne`): `pwsh -NoLogo` e os argumentos, sen nada máis. A tab ten que responder `$on`, desde a 4.4, e na 4.3, `True []`.
 
 ```powershell
     # 5. cmd, with the default configuration: the command line of its profile,
@@ -12051,6 +12114,54 @@ En cada un, meiga remata co código 0 cando se pecha a xanela. Despois dos sete,
 **7. cmd coma programa da liña de comandos de meiga, cun `PROMPT` do usuario**, desde a 4.3, coma di o comentario. meiga recibe `cmd`, e o seu contorno leva `PROMPT=$P$_$G`, o cartafol nunha liña e `>` na seguinte, coma o `PROMPT` dun usuario (`$Prompt`). A súa primeira tab corre `cmd`, que Windows atopa no cartafol do sistema, e o programa é `cmd.exe`; a liña de comandos ten que ser `cmd`, sen nada máis, e compárase enteira, distinguindo maiúsculas, coma nos pasos 4, 5 e 6: o `PROMPT` vai no contorno, e non nela ([ADR 0034](../adr/0034-a-integracion-de-cmd.md), decisións 2 e 3). E a tab ten que responder `PROMPT=` e as marcas arredor do `PROMPT` do usuario.
 
 ```powershell
+    # 8. WSL, with that distribution as the default profile, if the shell
+    # that its tabs start, the login shell of its user, is bash 5.1 or newer:
+    # in an older bash, or in another shell, the script does nothing.
+    $loginShell = $null
+    if ($distribution) {
+        # wsl.exe and Linux write UTF-8: the path has an accent.
+        $env:WSL_UTF8 = '1'
+        [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+        $changedForWsl = $true
+        $loginShell = "$(& wsl.exe -d $distribution -e sh -c 'getent passwd $(id -un) | cut -d: -f7' 2>$null)".Trim()
+        $bashVersion = "$(& wsl.exe -d $distribution -e bash -c 'echo $((BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1]))' 2>$null)".Trim()
+        if ($loginShell -notlike '*/bash' -or $bashVersion -notmatch '^\d+$' -or [int]$bashVersion -lt 501) {
+            Write-Host "The login shell of $distribution is not bash 5.1 or newer ($loginShell, $bashVersion): the check leaves out its tab."
+            $distribution = $null
+        }
+    }
+    if ($distribution) {
+        $bashHistory = { & wsl.exe -d $distribution -e sh -c 'sha256sum "$HOME/.bash_history" 2>/dev/null || echo none' }
+        $bashHistoryBefore = & $bashHistory
+        $wslLine = "`"$(Join-Path ([Environment]::SystemDirectory) 'wsl.exe')`" --cd `"~`" -d $distribution"
+        $translated = "$(& wsl.exe -d $distribution -e wslpath -a $bash)".Trim()
+        $config = @('# Written by tools/check-shell.ps1.', "default_profile = `"$distribution`"")
+        $line = Test-Start 'wsl' $config $local 'wsl.exe' '' $askBash "$translated __meiga_prompt"
+        if ($line -cne $wslLine) {
+            throw "The tab of $distribution runs '$line' instead of '$wslLine', the command line of its profile."
+        }
+        $bashHistoryAfter = & $bashHistory
+        if ("$bashHistoryAfter" -cne "$bashHistoryBefore") {
+            throw "The history of bash in $distribution changed: $bashHistoryBefore before the check, $bashHistoryAfter after it."
+        }
+        Write-Host "OK: a tab of $distribution runs $line, and its bash loads the script from MEIGA_BASH, $translated; its history does not change; $exe ends with exit code 0 when its window closes."
+    }
+    elseif ($null -eq $loginShell) {
+        Write-Host 'Without a distribution of WSL, the check leaves out its tab.'
+    }
+```
+
+**8. WSL, con esa distribución coma perfil por defecto**, desde a 4.4 ([ADR 0035](../adr/0035-a-integracion-de-bash.md), decisión 8), só se hai unha (`$distribution`), e, desde `e3105c5`, coma di o comentario, só se a shell que arrancan as súas tabs, a shell de *login* do seu usuario, é bash 5.1 ou máis novo: nun bash máis vello, ou noutra shell, o script non fai nada. Se non, coma no *runner*, unha liña di por que a comprobación deixa fóra a súa tab, e non hai liña `OK:` deste paso:
+
+- **UTF-8**, coma di o comentario: `WSL_UTF8=1` fai que `wsl.exe` escriba as súas propias mensaxes en UTF-8, e non en UTF-16; e `[Console]::OutputEncoding`, que PowerShell lea en UTF-8 o que escriben os programas, porque a ruta de Linux do script leva a `á` e as `’`. Ese cambio é da consola onde corre a comprobación: desde `e3105c5`, `$changedForWsl` di que o paso os cambiou, e o `finally` volta deixar os dous coma estaban. Ata entón, quedaban así despois da comprobación.
+- **A shell de *login* e a versión de bash**, desde `e3105c5`. `getent passwd $(id -un)` dá a liña do usuario da distribución na base de datos dos usuarios, coma en `/etc/passwd`, e `cut -d: -f7`, o seu sétimo campo, a súa shell de *login*, coma `/bin/bash`: a que arranca `wsl.exe` nas tabs. `$bashVersion` é a versión do bash da distribución coma un número, coma na garda do script: `BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1]`, 502 para o 5.2. As dúas ordes corren con `wsl.exe -d … -e`, sen a shell do usuario; `2>$null` cala os seus erros, e `"$(…)"` e `Trim` deixan un texto. Se a shell non remata en `/bash` (`-notlike`), ou a versión non é un número (`-notmatch '^\d+$'`), coma sen bash, ou é menor ca 501, a comprobación dío, coa shell e a versión, e baleira `$distribution`: o seguinte `if` non abre a tab. O `elseif` só escribe `Without a distribution of WSL…` se non había ningunha distribución: entón `$loginShell` segue en `$null`. Ata `e3105c5`, con zsh coma shell de *login*, ou con bash 5.0, coma en Ubuntu 20.04, a comprobación fallaba no paso 8, porque o script non se cargaba; atopouse ao documentala.
+- **O historial de bash, antes:** `$bashHistory` corre `sh` na distribución, con `wsl.exe -d … -e`, sen a shell do usuario nin os seus arquivos de inicio, e dá a suma SHA-256 de `~/.bash_history`, ou `none` se non existe.
+- **`$wslLine`**, a liña de comandos do perfil, coma a fai meiga: a ruta de `wsl.exe` no cartafol do sistema, entre comiñas, `--cd "~"`, o cartafol persoal de Linux, e `-d` coa distribución ([Código › meiga-core › `wsl_command`](meiga-core.md#wsl-e-o-seu-cartafol-wsl_command)).
+- **`$translated`**, a ruta de Linux do script de bash, coma a dá `wslpath -a` na distribución: a mesma que ten que darlle WSL ao bash da tab en `MEIGA_BASH`, polo `/p`. `"$(…)"` xunta a saída nun texto, e `Trim` quítalle o salto de liña.
+- **O arranque:** `default_profile` coa distribución, e `$local`, cos scripts. A tab ten que correr `wsl.exe`, sen os argumentos de PowerShell (`$Ending` baleiro), e responder a `$askBash` coa ruta traducida e `__meiga_prompt`: o seu bash recibiu `MEIGA_BASH` traducida, e o script cargouse e definiu a súa función. Despois, a liña de comandos compárase enteira con `$wslLine`, distinguindo maiúsculas, coma nos pasos 5 e 6.
+- **O historial de bash, despois,** ten que ter a mesma suma: nin a liña da comprobación nin ningunha outra foron a el.
+
+```powershell
     $historyAfter = Get-HistoryState
     if ($historyAfter -ne $historyBefore) {
         throw "The history file of PSReadLine of the user changed: $historyBefore before the check, $historyAfter after it."
@@ -12059,6 +12170,10 @@ En cada un, meiga remata co código 0 cando se pecha a xanela. Despois dos sete,
     $passed = $true
 }
 finally {
+    if ($changedForWsl) {
+        $env:WSL_UTF8 = $savedWslUtf8
+        [Console]::OutputEncoding = $savedOutputEncoding
+    }
     if ($passed) {
         Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
     }
@@ -12068,9 +12183,636 @@ finally {
 }
 ```
 
-**O historial e o final.** Despois dos sete arranques, o arquivo do historial de PSReadLine ten que ter o mesmo tamaño e a mesma hora ca ao principio, ou seguir sen liñas: nin as tabs de PowerShell nin outra PowerShell escribiron nel mentres tanto. Se cambiou, a mensaxe di os dous estados. `$passed` di que todo foi ben. O `finally`: se todo foi ben, borra o cartafol da comprobación enteiro, cos `APPDATA`, os `LOCALAPPDATA` e as respostas; se algo fallou, déixao, e di onde está.
+**O historial e o final.** Despois dos arranques, o arquivo do historial de PSReadLine ten que ter o mesmo tamaño e a mesma hora ca ao principio, ou seguir sen liñas: nin as tabs de PowerShell nin outra PowerShell escribiron nel mentres tanto. Se cambiou, a mensaxe di os dous estados. `$passed` di que todo foi ben. O `finally`: desde `e3105c5`, se o paso 8 cambiou `WSL_UTF8` e a codificación da consola (`$changedForWsl`), voltaos deixar coma estaban, pase o que pase; e, se todo foi ben, borra o cartafol da comprobación enteiro, cos `APPDATA`, os `LOCALAPPDATA` e as respostas; se algo fallou, déixao, e di onde está.
 
-A CI executa este script en cada PR, despois de `check-profiles.ps1`, no paso *Check the shell integration of PowerShell and cmd*, que ata a 4.2 se chamaba *Check the shell integration of PowerShell* (ver [Código › .github](github.md#empaquetar-e-comprobar-o-executábel)). O *runner* ten PowerShell 7 e Windows PowerShell, e cmd, sen ningún AutoRun.
+A CI executa este script en cada PR, despois de `check-profiles.ps1`, no paso *Check the shell integration of PowerShell, cmd and bash*, que na 4.3 se chamaba *Check the shell integration of PowerShell and cmd*, e ata a 4.2, *Check the shell integration of PowerShell* (ver [Código › .github](github.md#empaquetar-e-comprobar-o-executábel)). O *runner* ten PowerShell 7 e Windows PowerShell, e cmd, sen ningún AutoRun; e non ten WSL, así que corre os sete primeiros pasos, e o 8 só corre en local.
+
+As copias estragadas de `meiga.exe` da 4.4 contra esta comprobación: sete, cada unha cun erro feito a propósito, e cada unha falla no arranque que se esperaba, mentres a copia sen erros pasa. Cinco fallan no primeiro, no paso 1: a que non escribe o script de bash, a que o escribe con outro nome, a que non lles dá a súa ruta ás tabs, a que a pon no `WSLENV` sen `/p`, e a que deixa nel as opcións do outro meiga, `MEIGA_BASH/u`. E dúas no terceiro, coa integración apagada: a que deixa a ruta do outro meiga, e a que non fai caso do `config.toml`.
+
+## `tools/check-bash.ps1`
+
+Desde a subfase 4.4. Comproba a integración de bash, `shell-integration/meiga.bash`, nun bash de verdade ([ADR 0035](../adr/0035-a-integracion-de-bash.md), decisión 8; [Tecnoloxías › A integración de bash noutros programas](../tecnoloxias.md#71-a-integración-de-bash-noutros-programas)), sen meiga: arranca bash interactivas que cargan o script, coma a liña do `~/.bashrc` nas tabs de meiga, teclea as súas ordes por unha tubaxe, e comproba as secuencias que escriben, e o que fan. O cartafol: OSC 7 en cada *prompt*, codificado, tamén cun acento, un espazo, `%`, `#`, `?` e caracteres de control, e tamén onde `printf` dá os bytes coma en musl. As marcas: A e B arredor do *prompt*, e C e D, co código de cada orde, só cando bash executa unha: nin despois dunha liña baleira, nin dun comentario, nin dun erro de sintaxe. Os `PROMPT_COMMAND` do usuario, de texto e en lista, seguen vendo o `$?`, o `PIPESTATUS` e o `$_` de verdade, e o de meiga vai ao final. Os *prompts* do usuario: un tema que reescribe o `PS1` en cada *prompt*, un *prompt* que xa escribe A e B, un `PS0` do usuario, e o que outra ferramenta lle engade despois; e, sen edición de liña, un cartafol cun nome que parece unha orde, que o *prompt* mostra e non executa. `set -u`, `promptvars` apagado, o script cargado dúas veces e un bash dentro doutro. Onde non fai nada: nun bash que non é interactivo, en Git Bash e en `sh`, que, se o executa, di que se execute con bash; desde `e3105c5`, onde `sh` é o propio bash, coma en Fedora ou Arch, a comprobación deixa fóra os casos de `sh`. O instalador: pregunta, engade a liña unha vez, nunha liña propia, e avisa se o `~/.bash_profile` ou o `~/.bash_login` non len o `~/.bashrc`. E a liña do instalador, que só carga o script con `MEIGA_BASH`. O script explícase en [Código › `shell-integration` › `meiga.bash`](shell-integration.md#meigabash).
+
+En Windows, as bash corren en WSL, na distribución por defecto, coa ruta do script en `MEIGA_BASH`, que WSL traduce, coma desde meiga (`MEIGA_BASH/p` no `WSLENV`); noutro sistema, coma na CI, o bash do sistema. Cada bash ten un cartafol persoal propio, temporal, e le un arquivo da comprobación en vez do `~/.bashrc`: as bash nunca len os arquivos do usuario, nin escriben o seu historial. Non abre ningunha xanela, nin usa meiga, o portapapeis, o rato ou o teclado.
+
+```powershell
+.\tools\check-bash.ps1                                    # comproba shell-integration\meiga.bash
+.\tools\check-bash.ps1 -Script outro\cartafol\meiga.bash  # outra copia do script
+```
+
+Necesita PowerShell 7; e, en Windows, WSL, cunha distribución por defecto con bash 5.1 ou máis novo, coma o 5.2 de Ubuntu 24.04, ou, noutro sistema, bash 5.1 no `PATH`. Sen eles, avisa e remata co 0, sen comprobar nada:
+
+```text
+WARNING: Skipping the checks of the shell integration of bash: WSL has no Linux distribution.
+```
+
+Dentro, usa as ordes que trae calquera Linux: `mktemp`, `od`, `tr`, `tail`, `grep` e `sh`.
+
+Saída esperada, cos valores que dependen da máquina:
+
+```text
+OK: bash tells its folder with OSC 7 at each prompt, percent-encoded, also with an accent, a space, % # ? and control characters (/tmp/meiga-check-bash-…/%C3%A1%20b%25c%23%3F%1Bx%07y), also where printf gives the bytes from 0x80 as musl does, and the prompt between A and B; C and D with the exit code after each command, 0, 1 and 3, and neither after an empty line, a comment or a syntax error; exit 4 ends it with 4.
+OK: the prompt commands of the user, as text or as an array, still see the real $?, PIPESTATUS and $_ (3, 1 3 and b after false | (exit 3)), and meiga adds its own at their end, which tells the real exit code, also after one that fails.
+OK: a theme that rewrites PS1 at each prompt gets A and B again, once each, and C goes after its PS0, and does not stop what another tool adds after it; a prompt that already writes A and B gets neither; and without line editing, the prompt shows a folder named $(echo ran) as it is, without running it, and runs what the user adds after B.
+OK: with set -u and promptvars off, the same; loaded twice, it adds itself once; and a bash started inside it gets its own prompts and marks, and the first one gets the exit code of the second, 5.
+OK: it does nothing in a bash that is not interactive, nor in Git Bash; sh that loads it goes on, and sh that runs it says to run it with bash.
+OK: the installer shows the line, and adds it only with yes, once, on a line of its own; it warns when ~/.bash_profile or ~/.bash_login does not read ~/.bashrc; and in Git Bash it changes nothing.
+OK: the line of the installer loads the script with MEIGA_BASH, and does nothing, silently, with it empty, with a missing file or without it.
+```
+
+- **O cartafol** da primeira liña leva o número do proceso da comprobación, coma o seu cartafol de traballo, que se chama doutro xeito.
+- **Onde `sh` é bash**, coma en Fedora ou Arch, desde `e3105c5`, a quinta liña é `OK: it does nothing in a bash that is not interactive, nor in Git Bash; sh is bash here, so the check leaves out the cases of sh.`
+- Son sete liñas `OK:`, unha por caso.
+
+Se falla unha comprobación, o script remata cun erro que di que bash, que caso e que esperaba, coas secuencias que escribiu e as que tiña que escribir, ou o texto que non atopou, e a saída enteira, cos seus ESC, BEL e CR visíbeis, coma `\e`, `\a` e `\r`; e código de saída 1. Pase o que pase, borra o seu cartafol de traballo, e as bash borran os seus cartafoles persoais.
+
+Esta comprobación non mira meiga: que escribe o script e lles dá a súa ruta ás tabs compróbao [`check-shell.ps1`](#toolscheck-shellps1); e o script co bash de WSL no ConPTY de meiga, tamén con Ctrl+C, que unha tubaxe non pode dar, e o que aprende o terminal de meiga, as probas de [`tests/wsl.rs`](meiga-win.md#cratesmeiga-wintestswslrs). Tampouco pode mirar o que fai o script nun bash máis vello ca o 5.1, onde non fai nada, e o instalador avisa: a comprobación necesita un bash 5.1.
+
+Explicación por partes:
+
+```powershell
+<#
+.SYNOPSIS
+Checks the shell integration of bash, shell-integration/meiga.bash, in a real
+bash.
+
+.DESCRIPTION
+Starts interactive bash shells that load meiga.bash, as the line of ~/.bashrc
+does in the tabs of meiga, types their commands through a pipe, and checks
+the sequences that they write (ADR 0035):
+
+- the folder with OSC 7, percent-encoded, at each prompt, also with spaces,
+  accents, percent signs and control characters; A and B around the prompt;
+  C before each command that runs, and D with its exit code after it, but
+  neither after an empty line, a comment or a syntax error;
+- the prompt commands of the user, as text or as an array, still see the
+  real $?, PIPESTATUS and $_, and the one of meiga goes last;
+- a theme that rewrites PS1 at each prompt, a prompt that already writes A
+  and B, and a PS0 of the user: one A and one B per prompt, and C after PS0;
+  and, without line editing, a folder whose name looks like a command, which
+  the prompt shows and does not run;
+- set -u, shopt -u promptvars, the script loaded twice, and a bash inside
+  another one;
+- where it does nothing: a bash that is not interactive, Git Bash, and sh,
+  unless sh is bash itself, as in Fedora or Arch;
+- the line of the installer, which loads the script only with MEIGA_BASH;
+- the installer: it asks, adds the line once, on a line of its own, and
+  warns when ~/.bash_profile does not read ~/.bashrc.
+
+On Windows the shells run in WSL, which gets the path of the script in
+MEIGA_BASH, translated as from meiga (MEIGA_BASH/p in WSLENV); elsewhere, the
+bash of the system. They need bash 5.1: without it, the checks are skipped
+with a message. The shells never read the files of the user, nor write their
+history. CI runs the checks on Linux.
+
+.PARAMETER Script
+The script to check. Defaults to shell-integration\meiga.bash.
+
+.EXAMPLE
+pwsh -File .\tools\check-bash.ps1
+#>
+[CmdletBinding()]
+param(
+    [string]$Script
+)
+```
+
+**A axuda e o parámetro.** A axuda integrada en PowerShell di en inglés o que comproba, onde corren as bash e que necesitan: `Get-Help .\tools\check-bash.ps1 -Full` móstraa. Desde `e3105c5`, di tamén que só comproba `sh` onde non é o propio bash, coma en Fedora ou Arch. **`-Script`**, desde `d1bb346`, é o script que se comproba: por defecto, o do repositorio; con outro, unha copia cun erro feito a propósito, para ver que a comprobación o atopa. Non leva valor en `param()`, coma en todos os scripts.
+
+```powershell
+# Windows PowerShell 5.1 can read this file but not run it: tell how to run
+# it with PowerShell 7. tools/check-powershell.ps1 checks that this works.
+if ($PSVersionTable.PSVersion.Major -lt 7) {
+    $command = "pwsh -File $(Resolve-Path -Relative $PSCommandPath)"
+    if ($PSBoundParameters.Count -gt 0) { $command += ' <the same parameters>' }
+    Write-Host "This script needs PowerShell 7. Run it with: $command" -ForegroundColor Yellow
+    exit 1
+}
+
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+
+$utf8 = [Text.UTF8Encoding]::new($false)
+# Not in param(): there, Windows PowerShell 5.1 leaves $PSScriptRoot empty and
+# fails before the check above.
+if (-not $Script) {
+    $Script = Join-Path $PSScriptRoot '..\shell-integration\meiga.bash'
+}
+$Script = (Resolve-Path -LiteralPath $Script).Path
+# The files of the check. Not in /tmp/meiga-check-bash-<PID>, the folder that
+# the shells make and then delete, which on Linux would be this one.
+$work = Join-Path ([IO.Path]::GetTempPath()) "meiga-check-bash-files-$PID"
+```
+
+O comezo é o de todos os scripts, coma en [`check-window.ps1`](#toolscheck-windowps1): a comprobación da versión de PowerShell (ver [`check-powershell.ps1`](#toolscheck-powershellps1)), e as dúas liñas que deteñen o script ante calquera erro. Despois:
+
+- **`$utf8`**, UTF-8 sen marca (*BOM*), para os arquivos que le bash e para falar con el.
+- **O script**, por defecto `shell-integration\meiga.bash`, ao lado do cartafol `tools`, coma di o comentario. `Resolve-Path -LiteralPath` dá a súa ruta enteira, que recibirá bash, ou un erro se non existe.
+- **`$work`**, o cartafol de traballo, no cartafol temporal, co número do proceso da comprobación: nel van os arquivos que len as bash en vez do `~/.bashrc`. Coma di o comentario, chámase `meiga-check-bash-files-<PID>`, e non `meiga-check-bash-<PID>`, o cartafol que crean e despois borran as bash dos casos 1 e 3 en `/tmp`: en Linux, o cartafol temporal é `/tmp`, e eran o mesmo. Atopouno a CI, na primeira vez que a comprobación correu no seu job de Linux: o `rm -rf` do caso 1 borraba o cartafol de traballo, e a comprobación fallaba ao escribir o seguinte arquivo (`31a8115`). En WSL, o cartafol de traballo vai no cartafol temporal de Windows, e por iso pasaba.
+
+```powershell
+# Finds bash 5.1: in WSL on Windows, and in the path elsewhere. Returns an
+# empty string, or why it cannot run.
+function Find-Bash {
+    if ($IsWindows) {
+        if (-not (Get-Command wsl.exe -ErrorAction Ignore)) {
+            return 'WSL is not installed'
+        }
+        # Without this, wsl.exe writes its own messages in UTF-16. Only here:
+        # Invoke-Bash gives it to its own wsl.exe.
+        $saved = $env:WSL_UTF8
+        $env:WSL_UTF8 = '1'
+        try {
+            $distributions = & wsl.exe --list --quiet 2>$null
+        }
+        finally {
+            $env:WSL_UTF8 = $saved
+        }
+        if ($LASTEXITCODE -ne 0 -or -not ($distributions | Where-Object { $_.Trim() })) {
+            return 'WSL has no Linux distribution'
+        }
+    }
+    elseif (-not (Get-Command bash -ErrorAction Ignore)) {
+        return 'bash is not installed'
+    }
+    $version = (Invoke-Bash 'echo $((BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1]))').Output.Trim()
+    if ($version -notmatch '^\d+$' -or [int]$version -lt 501) {
+        return "bash is older than 5.1 ($version)"
+    }
+    ''
+}
+```
+
+**Onde está bash: `Find-Bash`**, coma di o seu comentario, dá un texto baleiro se pode correr, ou por que non:
+
+- **En Windows**, WSL: `wsl.exe` ten que estar, e ter polo menos unha distribución. `WSL_UTF8=1`, coma di o comentario, fai que `wsl.exe` escriba as súas propias mensaxes en UTF-8, e non en UTF-16; só eiquí, para `--list --quiet`, que dá os nomes das distribucións, un por liña: `Invoke-Bash` dállo ao seu propio `wsl.exe`, no seu contorno. `$saved` garda o valor de antes, e o `finally` volta poñelo, tamén se `wsl.exe` falla; se non había ningún, asignar `$null` borra a variábel. Ata `e3105c5`, `WSL_UTF8` quedaba no contorno da sesión de PowerShell que corría a comprobación; atopouse ao documentala.
+- **Noutro sistema**, `bash` no `PATH`.
+- **A versión**, co propio bash, a da distribución por defecto en WSL: `BASH_VERSINFO`, que ten os números da versión, dá 502 en bash 5.2. As comiñas simples de PowerShell deixan o `$` para bash. Se non é un número, ou é menos de 501, bash é máis vello ca o 5.1, e o script non faría nada nel.
+
+```powershell
+# Runs $Code with bash -c, without its startup files, with $InputText on its
+# standard input, and with the error output in the same pipe as the standard
+# one, as a terminal shows them both. MEIGA_BASH is the script and
+# MEIGA_CHECK the work folder: in WSL, both as paths of Linux. Returns the
+# output, as text, and the exit code.
+function Invoke-Bash([string]$Code, [string]$InputText = '', [int]$Seconds = 30) {
+    $info = [Diagnostics.ProcessStartInfo]::new()
+    $arguments = @('--noprofile', '--norc', '-c', "exec 2>&1`n$Code")
+    if ($IsWindows) {
+        $info.FileName = 'wsl.exe'
+        $arguments = @('-e', 'bash') + $arguments
+        $info.Environment['WSL_UTF8'] = '1'
+        $info.Environment['WSLENV'] = (@($env:WSLENV, 'MEIGA_BASH/p', 'MEIGA_CHECK/p') |
+                Where-Object { $_ }) -join ':'
+    }
+    else {
+        $info.FileName = 'bash'
+    }
+    foreach ($argument in $arguments) {
+        $info.ArgumentList.Add($argument)
+    }
+    $info.Environment['MEIGA_BASH'] = $Script
+    $info.Environment['MEIGA_CHECK'] = $work
+    $info.RedirectStandardInput = $true
+    $info.RedirectStandardOutput = $true
+    $info.RedirectStandardError = $true
+    $info.StandardInputEncoding = $utf8
+    $info.StandardOutputEncoding = $utf8
+    $info.StandardErrorEncoding = $utf8
+    $info.UseShellExecute = $false
+    $process = [Diagnostics.Process]::Start($info)
+    $output = $process.StandardOutput.ReadToEndAsync()
+    $errors = $process.StandardError.ReadToEndAsync()
+    $process.StandardInput.Write($InputText.Replace("`r`n", "`n"))
+    $process.StandardInput.Close()
+    if (-not $process.WaitForExit($Seconds * 1000)) {
+        $process.Kill($true)
+        throw "bash did not end in $Seconds s: $Code"
+    }
+    $process.WaitForExit()
+    [pscustomobject]@{
+        # WSL may add its own notices.
+        Output   = $output.Result + (($errors.Result -split "`n" | Where-Object { $_ -notmatch '^wsl: ' }) -join "`n")
+        ExitCode = $process.ExitCode
+    }
+}
+```
+
+**Correr bash: `Invoke-Bash`**, coma di o seu comentario: `bash -c` co código `$Code`, sen os seus arquivos de inicio (`--noprofile` e `--norc`), co texto `$InputText` na súa entrada, e a saída de erros na mesma tubaxe ca a normal, coma as mostra un terminal. Devolve a saída, coma texto, e o código de saída.
+
+- **`exec 2>&1`**, ao principio do código, leva a saída de erros de bash á normal, na súa orde: os *prompts* dunha bash interactiva, e `PS0`, saen pola de erros.
+- **En Windows**, `wsl.exe -e bash`, que corre bash sen pasar pola shell do usuario, na distribución por defecto, con `WSL_UTF8` e un `WSLENV` co do proceso, se o hai, e `MEIGA_BASH/p` e `MEIGA_CHECK/p`: WSL traduce as dúas rutas a Linux, coma a de `MEIGA_BASH` nas tabs de meiga. Noutro sistema, `bash`.
+- **`ArgumentList`** pasa cada argumento á parte, coas comiñas que necesite: o código vai enteiro nun argumento, coas súas liñas.
+- **`MEIGA_BASH`**, o script, e **`MEIGA_CHECK`**, o cartafol de traballo.
+- **As tres tubaxes**, en UTF-8 sen marca. A saída normal e a de erros lense mentres corre bash (`ReadToEndAsync`): se se lesen ao final, unha saída longa enchería a tubaxe, e bash quedaría agardando. A entrada escríbese cos fins de liña de Linux, e péchase: bash le o fin.
+- **O tempo**: se bash non remata en `$Seconds`, 30 por defecto, remata el e os seus fillos (`Kill($true)`), e a comprobación falla. Despois, `WaitForExit()` sen tempo agarda a que remate de ler as tubaxes.
+- **A saída**: a normal e a de erros, esta sen as liñas que empezan por `wsl: `, os avisos que pode engadir WSL, coma di o comentario.
+
+```powershell
+# Writes $Text to the file $Name of the work folder, with the line ends of
+# Linux.
+function Set-WorkFile([string]$Name, [string]$Text) {
+    [IO.File]::WriteAllText((Join-Path $work $Name), $Text.Replace("`r`n", "`n"), $utf8)
+}
+
+# Starts an interactive bash that reads the file $Rc of the work folder
+# instead of ~/.bashrc, in a home folder of its own, without history, and
+# types $Lines. Returns its output and its exit code.
+function Invoke-Interactive([string]$Rc, [string[]]$Lines) {
+    $code = 'HOME=$(mktemp -d) || exit 99; trap ''rm -rf "$HOME"'' EXIT' +
+    "`nHISTFILE= bash --noprofile --rcfile `"`$MEIGA_CHECK/$Rc`" -i"
+    Invoke-Bash $code (($Lines | ForEach-Object { "$_`n" }) -join '')
+}
+```
+
+- **`Set-WorkFile`** escribe un arquivo do cartafol de traballo, cos fins de liña de Linux, coma di o comentario: bash lería un CR coma parte de cada liña.
+- **`Invoke-Interactive`** arranca un bash interactivo que le o arquivo `$Rc` do cartafol de traballo en vez do `~/.bashrc`, nun cartafol persoal propio, sen historial, e teclea as liñas de `$Lines`, coma di o seu comentario. O código de `bash -c`: `HOME=$(mktemp -d)`, un cartafol temporal novo coma cartafol persoal, ou o código 99 se non se pode crear; `trap … EXIT`, que o borra ao rematar; e o bash interactivo (`-i`), cun `HISTFILE` baleiro, que non garda o historial, e o arquivo da comprobación (`--rcfile`). As comiñas simples de PowerShell van dúas veces, e `` `$ `` deixa o `$` para bash. A entrada son as liñas, cada unha co seu LF: cunha tubaxe na entrada, `-i` fai igual a bash interactivo, que mostra os seus *prompts*, e corre o `PROMPT_COMMAND` e `PS0`.
+
+```powershell
+# The sequences OSC 7 and OSC 133 of $Text, without their ESC ] and their
+# end, ESC \ or BEL.
+function Get-Sequences([string]$Text) {
+    @([regex]::Matches($Text, "\e\]((?:7|133);[^\a\e]*)(?:\a|\e\\)") | ForEach-Object { $_.Groups[1].Value })
+}
+
+# $Text with its escapes and its control characters visible.
+function Show([string]$Text) {
+    $Text.Replace("`e", '\e').Replace("`a", '\a').Replace("`r", '\r')
+}
+
+function Assert-Sequences([string]$What, [string]$Text, [string[]]$Expected) {
+    $actual = Get-Sequences $Text
+    if (($actual -join "`n") -cne ($Expected -join "`n")) {
+        throw "$What wrote the sequences:`n  $($actual -join "`n  ")`ninstead of:`n  $($Expected -join "`n  ")`nIts output:`n$(Show $Text)"
+    }
+}
+
+function Assert-Text([string]$What, [string]$Text, [string]$Expected) {
+    if (-not $Text.Contains($Expected)) {
+        throw "$What did not write '$(Show $Expected)'. Its output:`n$(Show $Text)"
+    }
+}
+
+function Assert-NoText([string]$What, [string]$Text, [string]$Unexpected) {
+    if ($Text.Contains($Unexpected)) {
+        throw "$What wrote '$(Show $Unexpected)'. Its output:`n$(Show $Text)"
+    }
+}
+
+function Assert-Exit([string]$What, $Result, [int]$Expected) {
+    if ($Result.ExitCode -ne $Expected) {
+        throw "$What ended with $($Result.ExitCode) instead of $Expected. Its output:`n$(Show $Result.Output)"
+    }
+}
+```
+
+- **`Get-Sequences`**: as secuencias OSC 7 e OSC 133 dun texto, sen o seu `ESC ]` nin o seu final, ST (`ESC \`) ou BEL, coma di o comentario: a expresión regular de .NET entende `\e` e `\a`, e o grupo colle o texto do medio, coma `133;A` ou `7;file://…`.
+- **`Show`**: o texto, cos seus ESC, BEL e CR visíbeis, para as mensaxes.
+- **`Assert-Sequences`** compara as secuencias dunha saída coas que se esperan, todas e na súa orde, distinguindo maiúsculas (`-cne`); **`Assert-Text`** e **`Assert-NoText`**, se a saída ten un texto ou non; e **`Assert-Exit`**, o código co que rematou bash. Se algo non é coma se espera, fallan, coa saída.
+
+```powershell
+# $Text percent-encoded as meiga.bash does it, byte by byte: all but the
+# letters and digits of ASCII and / . _ ~ -.
+function ConvertTo-Url([string]$Text) {
+    $builder = [Text.StringBuilder]::new()
+    foreach ($byte in $utf8.GetBytes($Text)) {
+        $c = [char]$byte
+        if ($byte -lt 0x80 -and ([char]::IsAsciiLetterOrDigit($c) -or '/._~-'.Contains($c))) {
+            [void]$builder.Append($c)
+        }
+        else {
+            [void]$builder.Append('%{0:X2}' -f $byte)
+        }
+    }
+    $builder.ToString()
+}
+```
+
+**`ConvertTo-Url`** codifica un texto coma `meiga.bash`, coma di o comentario, para saber que cartafol ten que dicir OSC 7, sen usar o propio script: os bytes de UTF-8 do texto, as letras e os díxitos de ASCII e `/ . _ ~ -` tal cal, e o resto, coma `%` e dúas cifras hexadecimais en maiúsculas. `IsAsciiLetterOrDigit` só ve as letras e os díxitos de ASCII.
+
+```powershell
+$missing = Find-Bash
+if ($missing) {
+    Write-Warning "Skipping the checks of the shell integration of bash: $missing."
+    exit 0
+}
+New-Item -ItemType Directory -Force -Path $work | Out-Null
+try {
+    $hostname = (Invoke-Bash 'printf %s "$HOSTNAME"').Output
+    $url = "7;file://$(ConvertTo-Url $hostname)"
+    $prompt = @("$url/tmp", '133;A', '133;B')
+    $ran = { param([int]$Code, [string]$Folder = '/tmp') @('133;C', "133;D;$Code", "$url$Folder", '133;A', '133;B') }
+    $idle = @("$url/tmp", '133;A', '133;B')
+```
+
+**O comezo.** Sen bash 5.1, avisa e remata co 0: non é un erro, coma nun Windows sen WSL. Se non, crea o cartafol de traballo, e, dentro do `try`:
+
+- **`$hostname`**, o equipo de bash, `$HOSTNAME`, sen salto de liña; e **`$url`**, o principio de cada OSC 7, `7;file://` e o equipo codificado.
+- **`$prompt`**, as secuencias dun *prompt* en `/tmp`: o cartafol, A e B. **`$ran`**, un bloque, as dunha orde que correu co código `$Code`, e as do seu *prompt*, no cartafol `$Folder`, `/tmp` por defecto: C, D co código, o cartafol, A e B. E **`$idle`**, as do primeiro *prompt* dun bash dentro doutro, en `/tmp`, sen D.
+
+```powershell
+    # 1. The folder and the marks.
+    Set-WorkFile 'plain.bash' @'
+cd /tmp
+PS1='\$ '
+. "$MEIGA_BASH"
+'@
+    $folder = "/tmp/meiga-check-bash-$PID/á b%c#?" + "`e" + "x`ay"
+    $result = Invoke-Interactive 'plain.bash' @(
+        'mkdir -p "$(printf ''/tmp/meiga-check-bash-%s/á b%%c#?\033x\ay'' "' + $PID + '")" && cd "$_"'
+        'false'
+        ''
+        '# a comment'
+        'echo ('
+        '(exit 3)'
+        "cd /tmp && rm -rf /tmp/meiga-check-bash-$PID"
+        'exit 4'
+    )
+    Assert-Exit 'A shell with meiga.bash' $result 4
+    Assert-Sequences 'A shell with meiga.bash' $result.Output @(
+        $prompt
+        & $ran 0 (ConvertTo-Url $folder)
+        & $ran 1 (ConvertTo-Url $folder)
+        "$url$(ConvertTo-Url $folder)", '133;A', '133;B'
+        "$url$(ConvertTo-Url $folder)", '133;A', '133;B'
+        "$url$(ConvertTo-Url $folder)", '133;A', '133;B'
+        & $ran 3 (ConvertTo-Url $folder)
+        & $ran 0
+        '133;C'
+    )
+    # The same folder where printf "'c" gives the bytes from 0x80 as on
+    # musl, as in Alpine: 0xDF80 to 0xDFFF.
+    Set-WorkFile 'musl.bash' @'
+printf() {
+    local arguments=() argument code
+    for argument in "$@"; do
+        if [[ $argument == [\'\"]?* ]]; then
+            LC_ALL=C builtin printf -v code %d "$argument"
+            if ((code >= 128)); then
+                argument=$((0xDF00 | code))
+            fi
+        fi
+        arguments+=("$argument")
+    done
+    builtin printf "${arguments[@]}"
+}
+cd /tmp
+PS1='\$ '
+. "$MEIGA_BASH"
+'@
+    $result = Invoke-Interactive 'musl.bash' @(
+        'mkdir -p "$(printf ''/tmp/meiga-check-bash-%s/á b%%c#?\033x\ay'' "' + $PID + '")" && cd "$_"'
+        "cd /tmp && rm -rf /tmp/meiga-check-bash-$PID"
+        'exit'
+    )
+    Assert-Sequences 'A shell with the printf of musl' $result.Output @($prompt; & $ran 0 (ConvertTo-Url $folder); & $ran 0; '133;C')
+    Write-Host "OK: bash tells its folder with OSC 7 at each prompt, percent-encoded, also with an accent, a space, % # ? and control characters ($(ConvertTo-Url $folder)), also where printf gives the bytes from 0x80 as musl does, and the prompt between A and B; C and D with the exit code after each command, 0, 1 and 3, and neither after an empty line, a comment or a syntax error; exit 4 ends it with 4."
+```
+
+**1. O cartafol e as marcas.** `plain.bash`, o arquivo do bash: `cd /tmp`, un *prompt* sen o cartafol, `\$ `, e o script. `$folder` é un cartafol cun acento, un espazo, `%`, `#`, `?` e dous caracteres de control, ESC e BEL, que non se poden teclear: a primeira liña créao con `printf`, que os escribe cos seus códigos, `\033` e `\a`, e entra nel (`cd "$_"`); `%%` é un `%` para `printf`, e as comiñas simples de PowerShell, dúas veces, unha para bash. Despois, `false`, unha liña baleira, un comentario, `echo (`, un erro de sintaxe, `(exit 3)`, o borrado do cartafol e `exit 4`. bash ten que rematar co 4, e as secuencias teñen que ser: o primeiro *prompt*; dúas ordes que corren no cartafol novo, co 0 e co 1; tres *prompts* sen C nin D, os da liña baleira, o comentario e o erro de sintaxe; `(exit 3)`, co 3; o borrado, co 0, en `/tmp`; e C, de `exit`.
+
+**O mesmo cartafol en musl,** coma di o comentario: `musl.bash` define unha función `printf`, que corre antes ca a orde de bash, e dá os bytes desde 0x80 coma musl, a biblioteca de C de Alpine. A cada argumento que empeza por unha comiña e ten algo detrás (`[\'\"]?*`), coma o de `printf %d "'…"`, cámbialle o valor polo número, e, se é 128 ou máis, por `0xDF00 | code`, de 0xDF80 a 0xDFFF; e chama á orde de bash (`builtin`). Co mesmo cartafol, as secuencias teñen que ser as mesmas: o script colle só o byte (`& 255`). Coa versión de antes da revisión, o cartafol saía coma `%DFC3…`.
+
+```powershell
+    # 2. The prompt commands of the user.
+    Set-WorkFile 'text.bash' @'
+cd /tmp
+PS1='\$ '
+show() { printf '[%s: ?=%s pipe=%s _=%s]\n' "$@"; }
+PROMPT_COMMAND='show text "$?" "${PIPESTATUS[*]}" "$_"'
+. "$MEIGA_BASH"
+'@
+    Set-WorkFile 'array.bash' @'
+cd /tmp
+PS1='\$ '
+show() { printf '[%s: ?=%s pipe=%s _=%s]\n' "$@"; }
+PROMPT_COMMAND=('show first "$?" "${PIPESTATUS[*]}" "$_"' 'false' 'show third "$?" "${PIPESTATUS[*]}" "$_"')
+. "$MEIGA_BASH"
+'@
+    $lines = @('true a b', 'false | (exit 3)', 'declare -p PROMPT_COMMAND', 'exit')
+    $result = Invoke-Interactive 'text.bash' $lines
+    Assert-Text 'A PROMPT_COMMAND as text' $result.Output '[text: ?=0 pipe=0 _=b]'
+    Assert-Text 'A PROMPT_COMMAND as text' $result.Output '[text: ?=3 pipe=1 3 _=b]'
+    Assert-Text 'A PROMPT_COMMAND as text' $result.Output 'declare -a PROMPT_COMMAND=([0]="show text '
+    Assert-Text 'A PROMPT_COMMAND as text' $result.Output ' [1]="__meiga_prompt")'
+    Assert-Sequences 'A PROMPT_COMMAND as text' $result.Output @($prompt; & $ran 0; & $ran 3; & $ran 0; '133;C')
+    $result = Invoke-Interactive 'array.bash' $lines
+    Assert-Text 'A PROMPT_COMMAND as an array' $result.Output '[third: ?=3 pipe=1 3 _=b]'
+    Assert-Text 'A PROMPT_COMMAND as an array' $result.Output '[2]="show third'
+    Assert-Text 'A PROMPT_COMMAND as an array' $result.Output '[3]="__meiga_prompt")'
+    Assert-Sequences 'A PROMPT_COMMAND as an array' $result.Output @($prompt; & $ran 0; & $ran 3; & $ran 0; '133;C')
+    Write-Host 'OK: the prompt commands of the user, as text or as an array, still see the real $?, PIPESTATUS and $_ (3, 1 3 and b after false | (exit 3)), and meiga adds its own at their end, which tells the real exit code, also after one that fails.'
+```
+
+**2. Os `PROMPT_COMMAND` do usuario.** `show` escribe o seu nome, o `$?`, o `PIPESTATUS` e o `$_` que recibe. `text.bash` ten un `PROMPT_COMMAND` de texto, que mostra os tres; e `array.bash`, unha lista de tres elementos: o primeiro móstraos, o segundo, `false`, falla, e o terceiro móstraos outra vez. As liñas: `true a b`, que deixa `b` en `$_`; `false | (exit 3)`, que deixa o 3 en `$?` e `1 3` en `PIPESTATUS`; `declare -p PROMPT_COMMAND`, que mostra o `PROMPT_COMMAND`; e `exit`.
+
+- **De texto**, o do usuario ve `?=0 pipe=0 _=b` despois de `true a b`, e `?=3 pipe=1 3 _=b` despois da tubaxe; e o `PROMPT_COMMAND` é agora unha lista, co texto do usuario primeiro e o elemento de meiga despois.
+- **En lista**, o terceiro ve `?=3 pipe=1 3 _=b` aínda que o segundo falle; e o de meiga vai cuarto.
+- **As secuencias**, nos dous: D co 3 despois da tubaxe, tamén despois dun elemento que falla.
+
+```powershell
+    # 3. The prompts of the user.
+    Set-WorkFile 'theme.bash' @'
+cd /tmp
+PS1='\$ '
+PS0='[ps0]'
+theme() { PS1="[\#]\\$ "; }
+PROMPT_COMMAND=theme
+. "$MEIGA_BASH"
+'@
+    Set-WorkFile 'marked.bash' @'
+cd /tmp
+PS1='\[\e]133;A\a\]\$ \[\e]133;B\a\]'
+. "$MEIGA_BASH"
+'@
+    # Without line editing, as with bash --noediting or in the shell of
+    # Emacs, bash drops \[ and \], and expands what is left.
+    Set-WorkFile 'noediting.bash' @'
+cd /tmp
+set +o emacs
+PS1='\W> '
+. "$MEIGA_BASH"
+'@
+    $result = Invoke-Interactive 'theme.bash' @(
+        'true'
+        'echo "PS0=$PS0"'
+        # Another tool adds to PS0 after meiga, as bash-preexec does.
+        'PS0+=''$(echo "[late ps0]" >&2)'''
+        'true'
+        'exit'
+    )
+    Assert-Sequences 'A theme' $result.Output @($prompt; & $ran 0; & $ran 0; & $ran 0; & $ran 0; '133;C')
+    Assert-Text 'A theme' $result.Output "[ps0]`e]133;C`a"
+    Assert-Text 'A theme' $result.Output 'PS0=[ps0]\e]133;C\a'
+    Assert-Text 'What another tool adds to PS0' $result.Output "[late ps0]`n[ps0]`e]133;C`a"
+    $result = Invoke-Interactive 'marked.bash' @('true', 'exit')
+    Assert-Sequences 'A prompt with its own A and B' $result.Output @($prompt; & $ran 0; '133;C')
+    # A folder whose name looks like a command, as in a cloned repository,
+    # which \W quotes; and what the user adds to the prompt later.
+    $folder = "/tmp/meiga-check-bash-$PID/`$(echo ran)"
+    $result = Invoke-Interactive 'noediting.bash' @(
+        "mkdir -p '$folder' && cd `"`$_`""
+        'PS1+=''$(echo late)> '''
+        "cd /tmp && rm -rf /tmp/meiga-check-bash-$PID"
+        'exit'
+    )
+    Assert-Sequences 'A shell without line editing' $result.Output @($prompt; & $ran 0 (ConvertTo-Url $folder); & $ran 0 (ConvertTo-Url $folder); & $ran 0; '133;C')
+    Assert-Text 'A shell without line editing' $result.Output "`e]133;A`a`$(echo ran)> `e]133;B`a"
+    Assert-Text 'A shell without line editing' $result.Output "`e]133;B`alate> "
+    Write-Host 'OK: a theme that rewrites PS1 at each prompt gets A and B again, once each, and C goes after its PS0, and does not stop what another tool adds after it; a prompt that already writes A and B gets neither; and without line editing, the prompt shows a folder named $(echo ran) as it is, without running it, and runs what the user adds after B.'
+```
+
+**3. Os *prompts* do usuario.** Tres arquivos:
+
+- **`theme.bash`**: un `PS0` do usuario, `[ps0]`, e un tema, `theme`, que reescribe o `PS1` en cada *prompt*, desde o `PROMPT_COMMAND`, co número de orde. As liñas: `true`; `echo "PS0=$PS0"`, que mostra o `PS0`; `PS0+='$(echo "[late ps0]" >&2)'`, coma unha ferramenta que lle engade algo despois de meiga, coma bash-preexec, coma di o comentario; `true` e `exit`. As secuencias: unha A e unha B en cada *prompt*, aínda que o tema as quite en cada un. `[ps0]` e despois C, en BEL: C vai despois do `PS0` do usuario. `PS0=[ps0]\e]133;C\a`: o texto que deixa meiga en `PS0`. E `[late ps0]`, antes de `[ps0]` e C: bash expande `PS0` antes de escribilo, e a orde que engadiu a outra ferramenta corre, e escribe primeiro. Coa marca C rematada en ST, a súa barra invertida escaparía o `$`, e a orde non correría.
+- **`marked.bash`**: un *prompt* que xa escribe A e B, rematadas en BEL. As secuencias teñen só unha A e unha B por *prompt*.
+- **`noediting.bash`**: sen edición de liña (`set +o emacs`), coma con `bash --noediting` ou na shell de Emacs, onde bash quita `\[` e `\]`, coma di o comentario; e un *prompt* co nome do cartafol, `\W`. `$folder` é un cartafol que se chama `$(echo ran)`, coma un dun repositorio clonado, que `\W` escapa, coma di o outro comentario. As liñas: créao entre comiñas simples, tal cal, e entra nel; `PS1+='$(echo late)> '`, o que lle engade o usuario ao *prompt* despois de meiga; o borrado e `exit`. As secuencias, as de tres ordes que corren, dúas no cartafol novo e unha en `/tmp`; o *prompt*, A, o nome do cartafol tal cal, `$(echo ran)> `, e B, sen executalo; e, despois de B, `late> `: o que engadiu o usuario, executado. Con A rematada en ST, coma antes da segunda revisión, a súa barra invertida escaparía a de `\W`, e o nome do cartafol executaríase; con B en ST, o `$` do usuario sairía tal cal. A comprobación falla co script de antes, e con cada unha das dúas marcas en ST.
+
+```powershell
+    # 4. Strict and plain shells, twice and inside another one.
+    Set-WorkFile 'strict.bash' @'
+cd /tmp
+set -u
+shopt -u promptvars
+PS1='$ '
+. "$MEIGA_BASH"
+. "$MEIGA_BASH"
+'@
+    $result = Invoke-Interactive 'strict.bash' @(
+        'false'
+        'declare -p PROMPT_COMMAND'
+        'bash --noprofile --rcfile "$MEIGA_CHECK/strict.bash" -i'
+        '(exit 5)'
+        'exit'
+        'exit'
+    )
+    Assert-NoText 'A shell with set -u' $result.Output 'unbound variable'
+    Assert-Text 'The script loaded twice' $result.Output 'declare -a PROMPT_COMMAND=([0]="__meiga_prompt")'
+    Assert-Sequences 'A shell with set -u and promptvars off, and another one inside it' $result.Output @(
+        $prompt; & $ran 1; & $ran 0
+        '133;C'; $idle
+        & $ran 5; '133;C'
+        @('133;D;5', "$url/tmp", '133;A', '133;B')
+        '133;C'
+    )
+    Write-Host 'OK: with set -u and promptvars off, the same; loaded twice, it adds itself once; and a bash started inside it gets its own prompts and marks, and the first one gets the exit code of the second, 5.'
+```
+
+**4. Bash estritas e simples, dúas cargas e un bash dentro doutro.** `strict.bash`: `set -u`, co que ler unha variábel que nunca se escribiu é un erro; `shopt -u promptvars`, sen expandir os `$` dos *prompts*; un *prompt* `$ `; e o script, dúas veces. As liñas: `false`; `declare -p PROMPT_COMMAND`; un bash dentro, co mesmo arquivo; `(exit 5)` nel; e dous `exit`, o do bash de dentro, que remata co código da súa última orde, o 5, e o do de fóra. Ningún `unbound variable`; o elemento de meiga, unha soa vez; e as secuencias: o primeiro *prompt*, `false` co 1, `declare` co 0, e o C do bash de dentro; os seus propios *prompts*, o primeiro sen D, `(exit 5)` co 5, e o C do seu `exit`; o D do de fóra co 5, o código do bash de dentro, e o seu *prompt*; e o C do último `exit`.
+
+```powershell
+    # 5. Where it does nothing.
+    $result = Invoke-Bash '. "$MEIGA_BASH"; declare -p PROMPT_COMMAND; echo "[${__meiga_loaded-none}]"'
+    Assert-Text 'A bash that is not interactive' $result.Output '[none]'
+    Assert-NoText 'A bash that is not interactive' $result.Output '__meiga_prompt'
+    Set-WorkFile 'gitbash.bash' @'
+cd /tmp
+OSTYPE=msys
+. "$MEIGA_BASH"
+'@
+    $result = Invoke-Interactive 'gitbash.bash' @('true', 'exit')
+    Assert-Sequences 'Git Bash' $result.Output @()
+    # Where sh is bash, as in Fedora or Arch, it runs the installer instead.
+    $shIsBash = (Invoke-Bash 'sh -c ''echo "[${BASH_VERSION-}]"''').Output.Trim() -match '^\[\d'
+    if (-not $shIsBash) {
+        $result = Invoke-Bash 'sh -c ''. "$MEIGA_BASH"; echo "[sourced $?]"'''
+        Assert-Exit 'sh, sourcing it' $result 0
+        if ($result.Output.Trim() -cne '[sourced 0]') {
+            throw "sh, sourcing it, wrote: $(Show $result.Output)"
+        }
+        $result = Invoke-Bash 'sh "$MEIGA_BASH"'
+        Assert-Exit 'sh, running it' $result 1
+        Assert-Text 'sh, running it' $result.Output 'Run it with bash: bash "$MEIGA_BASH"'
+        Write-Host 'OK: it does nothing in a bash that is not interactive, nor in Git Bash; sh that loads it goes on, and sh that runs it says to run it with bash.'
+    }
+    else {
+        Write-Host 'OK: it does nothing in a bash that is not interactive, nor in Git Bash; sh is bash here, so the check leaves out the cases of sh.'
+    }
+```
+
+**5. Onde non fai nada.** Un bash que non é interactivo, o de `Invoke-Bash`, carga o script, e non cambia nada: `__meiga_loaded` non existe, e o `PROMPT_COMMAND` non ten o elemento de meiga. `gitbash.bash` fai crer ao script que corre en Git Bash (`OSTYPE=msys`): ningunha secuencia. `sh` (dash, en Ubuntu) que carga o script segue, co 0, e sen escribir nada máis; e `sh` que o executa remata co 1, e di que se execute con bash. Pero, coma di o comentario, onde `sh` é o propio bash, coma en Fedora ou Arch, `sh` que o executa corre o instalador: por iso, desde `e3105c5`, a comprobación pregúntalle antes a `sh` o seu `BASH_VERSION`, que só ten valor nun bash, e que bash non exporta, así que un dash lanzado desde bash non o ten. As comiñas simples de `sh -c` levan `${BASH_VERSION-}` tal cal ata `sh`. Se `sh` escribe unha versión entre os corchetes, que empeza por un díxito, é bash: a comprobación deixa fóra os dous casos de `sh`, e a súa liña `OK:` dío. Se non escribe nada, ou se falta e escribe un erro, non é bash, e os casos de `sh` corren, e fallan se teñen que fallar. Ata entón, nesas distribucións, a comprobación fallaba no caso 5; atopouse ao documentala.
+
+```powershell
+    # 6. The installer.
+    $install = @'
+home=$(mktemp -d) || exit 99
+trap 'rm -rf "$home"' EXIT
+answer() { HOME=$home bash "$MEIGA_BASH" <<<"$1"; echo "[exit $?]"; }
+show() { echo "[bashrc:$(od -An -tx1 -v "$home/.bashrc" | tr -d ' \n')]"; }
+
+'@
+    $result = Invoke-Bash ($install + @'
+answer y; show; answer yes; show
+rm "$home/.bashrc"
+answer n; [ -e "$home/.bashrc" ] || echo '[none after n]'
+HOME=$home bash "$MEIGA_BASH" </dev/null; echo "[exit $?]"; [ -e "$home/.bashrc" ] || echo '[none after nothing]'
+printf 'alias x=y' >"$home/.bashrc"; answer Yes; show
+'@)
+    $line = 'if [ -r "${MEIGA_BASH-}" ]; then . "$MEIGA_BASH"; fi # meiga'
+    Assert-Text 'The installer' $result.Output "  $line`n"
+    Assert-Text 'The installer' $result.Output "Add it? [y/N] Added: the new tabs of meiga load it. To undo it, delete that line.`n[exit 0]"
+    Assert-Text 'The installer, again' $result.Output "Your ~/.bashrc already loads the shell integration of meiga.`n[exit 0]"
+    Assert-Text 'The installer, refused' $result.Output "Add it? [y/N] Nothing changed.`n[exit 1]`n[none after n]"
+    Assert-Text 'The installer, without an answer' $result.Output "Add it? [y/N] Nothing changed.`n[exit 1]`n[none after nothing]"
+    $hex = { param([string]$Text) ($utf8.GetBytes($Text) | ForEach-Object { '{0:x2}' -f $_ }) -join '' }
+    if (([regex]::Matches($result.Output, [regex]::Escape("[bashrc:$(& $hex "$line`n")]"))).Count -ne 2) {
+        throw "The installer did not leave ~/.bashrc with the line once. Its output:`n$(Show $result.Output)"
+    }
+    Assert-Text 'The installer, after a line without its end' $result.Output "[bashrc:$(& $hex "alias x=y`n$line`n")]"
+    $result = Invoke-Bash ($install + @'
+echo 'echo profile' >"$home/.bash_profile"; answer n
+echo '. ~/.bashrc' >"$home/.bash_profile"; answer n
+rm "$home/.bash_profile"; echo 'echo login' >"$home/.bash_login"; answer n
+OSTYPE=msys; BASH_ARGV0=$MEIGA_BASH; . "$MEIGA_BASH"
+'@)
+    $warning = "The tabs of WSL start with ~/{0}, which does not read ~/.bashrc:`nthe line does nothing there until it does."
+    if (([regex]::Matches($result.Output, 'does not read ~/\.bashrc')).Count -ne 2) {
+        throw "The installer did not warn exactly twice. Its output:`n$(Show $result.Output)"
+    }
+    Assert-Text 'The installer, with ~/.bash_profile' $result.Output ($warning -f '.bash_profile')
+    Assert-Text 'The installer, with ~/.bash_login' $result.Output ($warning -f '.bash_login')
+    Assert-Text 'The installer, in Git Bash' $result.Output 'meiga does not integrate Git Bash yet: nothing changed.'
+    Write-Host 'OK: the installer shows the line, and adds it only with yes, once, on a line of its own; it warns when ~/.bash_profile or ~/.bash_login does not read ~/.bashrc; and in Git Bash it changes nothing.'
+```
+
+**6. O instalador**, nun cartafol persoal temporal, `$home`, que borra o `trap`. `answer` executa o script coma o usuario, `bash "$MEIGA_BASH"`, co cartafol persoal temporal e unha resposta na entrada (`<<<`), e escribe o seu código; e `show`, os bytes do `~/.bashrc`, en hexadecimal (`od`), sen espazos nin saltos de liña (`tr`). Na primeira bash:
+
+- **`y`** engade a liña, que se mostra antes, con dous espazos diante; e **`yes`**, despois, atopa xa a liña, e di que xa a carga, co 0. O `~/.bashrc` ten a liña e o seu LF, e o mesmo despois de `yes`: dúas veces o mesmo, e non a liña dúas veces.
+- **`n`**, e **ningunha resposta** (`</dev/null`), non cambian nada, co 1: o `~/.bashrc`, que se borrou antes, non volta aparecer.
+- **Unha última liña sen o seu fin**, `alias x=y`, e **`Yes`**: a liña vai nunha liña propia, `alias x=y`, LF, a liña e LF. Desde `e3105c5`, a resposta é unha palabra enteira, e non `Y`: así, un script que só aceptase unha letra, coma `[[ $answer != [yY] ]]`, fallaría eiquí. O instalador acepta calquera resposta que empeza por `y` ou por `Y`, coma `y`, `yes` ou `Yes` ([Código › `shell-integration` › `meiga.bash`](shell-integration.md#executado-o-instalador)).
+
+Na segunda: un `~/.bash_profile` que non le o `~/.bashrc` avisa; un que o le non avisa; e un `~/.bash_login` que non o le, sen `~/.bash_profile`, avisa: dous avisos, cos seus textos. E **Git Bash**: `BASH_ARGV0` pon en `$0` a ruta do script, e o script, cargado, cre que se executa: o instalador, con `OSTYPE=msys`, di que non cambia nada.
+
+```powershell
+    # 7. The line of the installer.
+    Set-WorkFile 'line.bash' (@'
+cd /tmp
+PS1='\$ '
+{0}
+'@ -f $line)
+    $code = 'HOME=$(mktemp -d) || exit 99; trap ''rm -rf "$HOME"'' EXIT' + "`n" +
+    'HISTFILE= bash --noprofile --rcfile "$MEIGA_CHECK/line.bash" -i; echo "[with $?]"' + "`n" +
+    'MEIGA_BASH= HISTFILE= bash --noprofile --rcfile "$MEIGA_CHECK/line.bash" -i; echo "[empty $?]"' + "`n" +
+    'MEIGA_BASH=/missing/meiga.bash HISTFILE= bash --noprofile --rcfile "$MEIGA_CHECK/line.bash" -i; echo "[missing $?]"' + "`n" +
+    'unset MEIGA_BASH; HISTFILE= bash --noprofile --rcfile "$MEIGA_CHECK/line.bash" -i; echo "[unset $?]"'
+    $result = Invoke-Bash $code ("exit 6`n" * 4)
+    Assert-Sequences 'The line' $result.Output @($prompt; '133;C')
+    foreach ($case in 'with', 'empty', 'missing', 'unset') {
+        Assert-Text 'The line' $result.Output "[$case 6]"
+    }
+    Assert-NoText 'The line' $result.Output 'No such file'
+    Write-Host 'OK: the line of the installer loads the script with MEIGA_BASH, and does nothing, silently, with it empty, with a missing file or without it.'
+}
+finally {
+    Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+}
+```
+
+**7. A liña do instalador.** `line.bash` ten a liña, coma o `~/.bashrc` dun usuario (`-f` pon `$line` no sitio de `{0}`). Catro bash, unha despois da outra, no mesmo `bash -c`, cada unha cunha liña da entrada, `exit 6`: co `MEIGA_BASH` da comprobación, baleiro, cun arquivo que non existe, e sen el. Só a primeira escribe as secuencias, as do seu *prompt*, e C; as catro rematan co 6; e ningunha di `No such file`: `[ -r … ]` cala o arquivo que non está. Ao final, pase o que pase, o `finally` borra o cartafol de traballo.
+
+A CI executa este script en cada PR, no job `scenarios`, de Linux, despois de ShellCheck, que mira tamén o script, e dos escenarios de bash, no paso *Check the shell integration of bash* (ver [Código › .github](github.md#job-scenarios)). O *runner* de Ubuntu 24.04 trae bash 5.2, e dash coma `sh`. `check-powershell.ps1` comproba que pide PowerShell 7 ([`check-powershell.ps1`](#toolscheck-powershellps1)).
+
+Na 4.4, vinte e seis copias do script, cada unha cun erro feito a propósito, fallaron cada unha no caso que se esperaba (`-Script`), e a copia sen erros pasou. Entre elas, dúas desfán os arranxos da primeira revisión do código; dúas voltan rematar en ST só A ou só B, coma antes da segunda revisión, e fallan no caso 3, coma o script de antes dela; e unha, desde `e3105c5`, só acepta unha letra coma resposta, e falla co `Yes` do caso 6.
 
 ## `tools/check-shortcuts.ps1`
 
@@ -21122,10 +21864,10 @@ A comprobación só funciona se Windows PowerShell 5.1 chega a executala, e iso 
    }
    ```
 
-`check-powershell.ps1` comproba as dúas cousas en todos os `.ps1` de `tools\`, incluídos os subcartafoles; desde a subfase 4.2, con [`check-shell.ps1`](#toolscheck-shellps1), son 32. Na 2.7, con [`check-exit.ps1`](#toolscheck-exitps1), eran 28; na 2.8, con [`check-manytabs.ps1`](#toolscheck-manytabsps1), 29; na 2.9, con [`check-titlebar.ps1`](#toolscheck-titlebarps1), 30; e na 3.3, con [`check-rename.ps1`](#toolscheck-renameps1), 31:
+`check-powershell.ps1` comproba as dúas cousas en todos os `.ps1` de `tools\`, incluídos os subcartafoles; desde a subfase 4.4, con [`check-bash.ps1`](#toolscheck-bashps1), son 33. Na 2.7, con [`check-exit.ps1`](#toolscheck-exitps1), eran 28; na 2.8, con [`check-manytabs.ps1`](#toolscheck-manytabsps1), 29; na 2.9, con [`check-titlebar.ps1`](#toolscheck-titlebarps1), 30; na 3.3, con [`check-rename.ps1`](#toolscheck-renameps1), 31; e na 4.2, con [`check-shell.ps1`](#toolscheck-shellps1), 32:
 
 ```text
-OK: the 32 scripts ask for PowerShell 7, and Windows PowerShell 5.1 shows how to run them.
+OK: the 33 scripts ask for PowerShell 7, and Windows PowerShell 5.1 shows how to run them.
 ```
 
 | Comprobación | Como |
