@@ -119,6 +119,13 @@ const CLOSE_TIMEOUT: Duration = Duration::from_millis(CLOSE_TIMEOUT_MS as u64);
 /// the writer ends without waiting for it.
 const OUTPUT_TIMEOUT_MS: u32 = 1_000;
 
+/// How long the writer waits, at its end, for the thread that closes a
+/// pseudoconsole that may wait ([`close_console`]) to end: ConPTY has ended,
+/// or ends in a moment, and the close function of Windows then only frees
+/// what it had. A ConPTY that does not end keeps that thread waiting, and
+/// the writer ends without it.
+const CLOSER_TIMEOUT_MS: u32 = 1_000;
+
 /// The most objects that `WaitForMultipleObjects` waits for. It is in the
 /// `Win32_System_SystemServices` feature of `windows-sys`, which would bring
 /// thousands of declarations for it, as in `event.rs`.
@@ -559,13 +566,14 @@ fn keep_closing(writer: JoinHandle<()>) {
 /// session got stuck, has ended the programs of its job, or, if it was
 /// closed while its program started, has started it and closed it, or has
 /// not started it; and then the reader of each one has told how the session
-/// ended, and has ended too. If a session ended on its own, its programs
+/// ended, and has ended too, and so has the thread that closed its
+/// pseudoconsole, if it had one. If a session ended on its own, its programs
 /// that are not in its console, such as a window that its shell opened, go
 /// on. Call it before the process exits, once no thread closes more
 /// sessions: when a process exits, its threads end with it, a session that
 /// got stuck would stay so for ever, with its programs and its ConPTY, and
-/// a reader that ends in the middle of the heap would keep the process from
-/// ending (ADR 0026).
+/// a thread of a session that ends in the middle of the heap would keep the
+/// process from ending (ADR 0026).
 ///
 /// It waits as long as the sessions take: a session ends at once, or when
 /// its programs handle `CTRL_CLOSE_EVENT`, or [`CLOSE_TIMEOUT_MS`] after the
@@ -1020,11 +1028,12 @@ impl Drop for PseudoConsole {
 /// The writer thread: creates the pseudoconsole and starts the program in
 /// it, sends the input to the program, closes the pseudoconsole when the
 /// program ends or the session is closed, and makes sure that the session
-/// ends, and its reader with it. A session closed before its program
-/// connected ends its programs once the program connects, instead. Creating
-/// them here, and not on the thread that starts the session, means that the
-/// thread of the window never waits for Windows to create a process, which
-/// sometimes takes some hundreds of milliseconds (ADR 0028).
+/// ends, and its reader with it, and the thread that closes a pseudoconsole
+/// that may wait. A session closed before its program connected ends its
+/// programs once the program connects, instead. Creating them here, and not
+/// on the thread that starts the session, means that the thread of the
+/// window never waits for Windows to create a process, which sometimes
+/// takes some hundreds of milliseconds (ADR 0028).
 fn write_input(shared: &Shared, pipe: OwnedHandle, creation: Creation) {
     let process = create(shared, creation);
     if let Some(process) = process {
@@ -1056,13 +1065,14 @@ fn write_input(shared: &Shared, pipe: OwnedHandle, creation: Creation) {
     drop(pipe);
     // Without a program, the pseudoconsole closes at once, and ConPTY ends:
     // the reader reads its output until then.
-    if let Some(console) = console {
-        close_console(console);
-    }
+    let closer = console.and_then(close_console);
     if let Some(process) = process {
         shared.wait_for_end(process);
     }
     shared.wait_for_reader();
+    if let Some(closer) = closer {
+        wait_for_closer(&closer);
+    }
 }
 
 /// Creates the pseudoconsole, with the last size that the session was
@@ -1193,20 +1203,36 @@ fn send_input(shared: &Shared, process: &Process, pipe: &OwnedHandle) {
 /// ConPTY does not end while a program that was connecting to it when it
 /// closed waits for it: the writer would wait for ever, and never end the
 /// programs of the session (ADR 0026). So a pseudoconsole that may wait
-/// closes on a thread of its own, which ends once ConPTY ends, and nobody
-/// waits for it.
-fn close_console(console: PseudoConsole) {
+/// closes on a thread of its own, which ends once ConPTY ends: it returns
+/// that thread, which the writer waits for at its end, a while at most
+/// ([`wait_for_closer`]).
+fn close_console(console: PseudoConsole) -> Option<JoinHandle<()>> {
     if !console.may_wait {
         drop(console);
-        return;
+        return None;
     }
     // If the thread does not start, the closure is dropped here, and the
     // pseudoconsole with it: it closes on this thread, as when it does not
     // wait, and before 24H2 a session that is stuck keeps the writer there
     // for ever.
-    let _ = thread::Builder::new()
+    thread::Builder::new()
         .name("conpty close".to_owned())
-        .spawn(move || drop(console));
+        .spawn(move || drop(console))
+        .ok()
+}
+
+/// Waits, at the end of the writer, for `closer`, the thread that closes a
+/// pseudoconsole that may wait, [`CLOSER_TIMEOUT_MS`] at most: once ConPTY
+/// ends, as the output closes, the close function of Windows still frees
+/// what it had, and the thread ends, which frees memory too. So, as with
+/// the reader ([`Shared::wait_for_reader`]), the process never exits in the
+/// middle of it (ADR 0036). If ConPTY does not end, the thread waits for it
+/// in the close function, where it changes nothing, and it is not waited
+/// for any longer.
+fn wait_for_closer(closer: &JoinHandle<()>) {
+    // SAFETY: the JoinHandle keeps the handle of the thread open, also
+    // after the thread ends.
+    unsafe { WaitForSingleObject(closer.as_raw_handle(), CLOSER_TIMEOUT_MS) };
 }
 
 /// Writes all of `bytes` to `pipe`, or returns false if the pipe broke.
@@ -1784,7 +1810,7 @@ mod tests {
             may_wait,
         };
         let started = Instant::now();
-        close_console(console(1, true));
+        let closer = close_console(console(1, true));
         let waited = started.elapsed();
         assert!(
             waited < Duration::from_secs(2),
@@ -1794,15 +1820,13 @@ mod tests {
         let (released, changed) = &RELEASED;
         *released.lock().unwrap_or_else(PoisonError::into_inner) = true;
         changed.notify_all();
-        let deadline = Instant::now() + Duration::from_secs(5);
-        while closer_of(1).is_none() && Instant::now() < deadline {
-            thread::sleep(Duration::from_millis(10));
-        }
+        // The writer waits for it at its end.
+        closer.expect("a thread closes it").join().unwrap();
         let this = thread::current().id();
         assert!(closer_of(1).is_some_and(|closer| closer != this));
         // The bundled ConPTY, and the one of Windows since 24H2, close on
         // the writer.
-        close_console(console(2, false));
+        assert!(close_console(console(2, false)).is_none());
         assert_eq!(closer_of(2), Some(this));
     }
 
@@ -2784,5 +2808,42 @@ mod tests {
         let reader = pty.input.shared.reader.get().and_then(Option::as_ref);
         assert!(reader.is_some_and(JoinHandle::is_finished));
         assert!(told.try_recv().is_ok());
+    }
+
+    #[test]
+    fn the_writer_ends_once_the_thread_that_closes_its_pseudoconsole_has_ended() {
+        use std::sync::atomic::{AtomicBool, Ordering};
+
+        /// Whether [`lingering_close`] has returned.
+        static CLOSED_LATE: AtomicBool = AtomicBool::new(false);
+
+        /// Closes as ClosePseudoConsole of Windows, and then takes its time,
+        /// as the one of Windows before 24H2, which frees what it had once
+        /// ConPTY ends.
+        extern "system" fn lingering_close(console: HPCON) {
+            // SAFETY: the create function of Windows created it.
+            unsafe { ClosePseudoConsole(console) };
+            thread::sleep(Duration::from_millis(300));
+            CLOSED_LATE.store(true, Ordering::SeqCst);
+        }
+
+        let (sender, told) = mpsc::channel();
+        let conpty = Conpty {
+            close: lingering_close,
+            ..Conpty::system()
+        };
+        let mut pty = conpty
+            .spawn(
+                &Command::new("cmd /d /c exit"),
+                GridSize::new(80, 25),
+                Teller(sender),
+            )
+            .unwrap();
+        // The program ends on its own; [`wait_for_closed_sessions`] would
+        // join the writer of a closed session in the same way.
+        let writer = pty.writer.take().expect("the session is open");
+        writer.join().unwrap();
+        assert!(CLOSED_LATE.load(Ordering::SeqCst));
+        assert!(matches!(end_of(&told).0, Told::Ended(Some(0))));
     }
 }
