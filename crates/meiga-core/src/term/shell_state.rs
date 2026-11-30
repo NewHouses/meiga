@@ -25,13 +25,16 @@ impl Folder {
     /// the home folder, of Windows for a path of Windows and of Linux for a
     /// URL. A root keeps its path: `C:\` and `/`; and of a network folder,
     /// `\\server\share`, the share. Windows does not distinguish upper and
-    /// lower case, and a separator at the end does not count.
+    /// lower case: here, only in the letters of ASCII, without the tables of
+    /// Unicode, which would make meiga 7.5 KB bigger. A separator at the end
+    /// does not count.
     pub fn name<'a>(&'a self, home: Option<&str>) -> &'a str {
         match self {
             Self::Windows(path) => {
                 let trimmed = path.trim_end_matches(['\\', '/']);
                 if home.is_some_and(|home| {
-                    home.trim_end_matches(['\\', '/']).to_lowercase() == trimmed.to_lowercase()
+                    home.trim_end_matches(['\\', '/'])
+                        .eq_ignore_ascii_case(trimmed)
                 }) {
                     return "~";
                 }

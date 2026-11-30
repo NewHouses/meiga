@@ -699,11 +699,6 @@ fn the_name_of_a_folder_is_the_last_part_of_its_path() {
         assert_eq!(windows(path).name(home), name, "{path}");
     }
     assert_eq!(windows(r"C:\Users\ana").name(None), "ana");
-    // Also in letters that are not of ASCII.
-    assert_eq!(
-        windows(r"C:\USERS\ÁNXELA").name(Some(r"C:\Users\ánxela")),
-        "~"
-    );
     for (path, name) in [
         ("/home/ana/src", "src"),
         ("/tmp/á b/", "á b"),
