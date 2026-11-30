@@ -139,8 +139,8 @@ impl Output for Answering {
 struct Transcript {
     events: Receiver<Event>,
     output: Vec<u8>,
-    /// The writer started the program in its folder, because the preferred
-    /// one was not there, and it could not start there either.
+    /// The writer started the program in its folder, because it could not
+    /// start it in the preferred one, and it could not start there either.
     fell_back: bool,
 }
 

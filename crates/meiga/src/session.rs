@@ -396,8 +396,9 @@ fn failure(launch: &Launch, error: &Error) -> String {
 /// Why `launch` could not start: which program, in which folder, and
 /// `error`, whose code of Windows is `code`. When the folder is not there,
 /// a second line says so, as Windows Terminal does. The folder is the
-/// preferred one of `launch`, if it has one, where the program started
-/// unless it was not there (ADR 0036), and otherwise its own.
+/// preferred one of `launch`, if it has one, unless the writer fell back
+/// to its own, which the reader learns first (ADR 0036), and otherwise its
+/// own.
 fn start_error(launch: &Launch, error: &dyn fmt::Display, code: Option<i32>) -> String {
     let command = &launch.command;
     match launch.preferred.as_ref().or(launch.folder.as_ref()) {
