@@ -370,9 +370,7 @@ fn spawn_in<O: Output>(
         .transpose()?;
     let preferred = command
         .preferred
-        .map(|preferred| {
-            null_terminated(preferred, "the folder").map(|wide| (PathBuf::from(preferred), wide))
-        })
+        .map(|preferred| null_terminated(preferred, "the folder"))
         .transpose()?;
     let environment = command
         .environment
@@ -454,9 +452,9 @@ struct Creation {
     command_line: Vec<u16>,
     /// The folder, null-terminated, if it is not the one of meiga.
     folder: Option<Vec<u16>>,
-    /// The folder where the program starts instead, if it is there and the
-    /// program can start in it: its path, and the path null-terminated.
-    preferred: Option<(PathBuf, Vec<u16>)>,
+    /// The folder where the program starts instead, if it can start there,
+    /// null-terminated.
+    preferred: Option<Vec<u16>>,
     /// The environment block, which ends with two null characters, if it is
     /// not the one of meiga.
     environment: Option<Vec<u16>>,
@@ -493,11 +491,10 @@ pub trait Output: Send + 'static {
     /// [`Output::ended`], and also last.
     fn failed(&mut self, error: Error);
 
-    /// The folder of [`Command::preferred`] was not there, was not a folder,
-    /// or the program could not start in it, so the writer started the
-    /// program in [`Command::folder`] instead, where it could not start
-    /// either: it comes right before [`Output::failed`], and only then (ADR
-    /// 0036).
+    /// The program could not start in the folder of [`Command::preferred`],
+    /// which may not be there, so the writer started it in
+    /// [`Command::folder`] instead, where it could not start either: it
+    /// comes right before [`Output::failed`], and only then (ADR 0036).
     fn fell_back(&mut self) {}
 }
 
@@ -561,9 +558,8 @@ fn keep_closing(writer: JoinHandle<()>) {
 /// It waits as long as the sessions take: a session ends at once, or when
 /// its programs handle `CTRL_CLOSE_EVENT`, or [`CLOSE_TIMEOUT_MS`] after the
 /// last of them ended, if it gets stuck; and the writer of a session that
-/// starts its program in a folder of the network that does not answer, or
-/// checks its preferred one there, goes on until Windows gives up (ADR
-/// 0036).
+/// starts its program in a folder of the network that does not answer goes
+/// on until Windows gives up (ADR 0036).
 pub fn wait_for_closed_sessions() {
     let writers = mem::take(&mut *CLOSING.lock().unwrap_or_else(PoisonError::into_inner));
     for writer in writers {
@@ -958,8 +954,7 @@ struct State {
     /// Why the program could not start, until the reader tells it.
     failure: Option<Error>,
     /// The writer started the program in the folder of its command, because
-    /// the preferred one was not there, or the program could not start in
-    /// it.
+    /// it could not start it in the preferred one.
     fell_back: bool,
 }
 
@@ -1044,20 +1039,6 @@ fn create(shared: &Shared, creation: Creation) -> Option<&Process> {
         input,
         output,
     } = creation;
-    if shared.lock().closing {
-        return None;
-    }
-    // The preferred folder, if it is there: only this thread checks it,
-    // which a folder of the network that does not answer can stop for some
-    // seconds (ADR 0036).
-    let preferred = match preferred {
-        Some((path, preferred)) if path.is_dir() => Some(preferred),
-        Some(_) => {
-            shared.lock().fell_back = true;
-            None
-        }
-        None => None,
-    };
     let conpty = conpty.get();
     let size = {
         let state = shared.lock();
@@ -1111,9 +1092,10 @@ fn create(shared: &Shared, creation: Creation) -> Option<&Process> {
         // CreateProcessW may write to the command line: the second try gets
         // it as it was.
         Some(preferred) => run(&mut command_line.clone(), Some(&preferred)).or_else(|_| {
-            // The folder is there, but the program cannot start in it, as in
-            // one longer than MAX_PATH: then in its own, as if the preferred
-            // one were not there.
+            // The program cannot start in the preferred folder: it may not be
+            // there, or be longer than MAX_PATH. Then in its own (ADR 0036).
+            // Only this thread tries it, which a folder of the network that
+            // does not answer can stop for some seconds.
             shared.lock().fell_back = true;
             run(&mut command_line, folder.as_deref())
         }),
@@ -1384,10 +1366,9 @@ pub struct Command<'a> {
     /// The folder where the program starts, or `None` for the current
     /// folder of meiga.
     pub folder: Option<&'a str>,
-    /// A folder where the program starts instead, if it is there, is a
-    /// folder, and the program can start in it, when the writer starts it:
-    /// the writer checks it, off the thread that spawns the session, which a
-    /// folder of the network that does not answer would stop for some
+    /// A folder where the program starts instead, if it can start there: the
+    /// writer tries it first, off the thread that spawns the session, which
+    /// a folder of the network that does not answer would stop for some
     /// seconds (ADR 0036). Otherwise, it starts in `folder`, and the output
     /// learns it before it learns that the program could not start there
     /// either ([`Output::fell_back`]).

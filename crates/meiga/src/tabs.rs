@@ -375,7 +375,7 @@ impl Tab {
     /// What it runs in the folder of its shell, if its program can start
     /// there, with `system` as the folder of the system, where `wsl.exe` is
     /// (ADR 0036): a folder of Windows as the preferred one, which the writer
-    /// of the session checks, off the thread of the window.
+    /// of the session tries first, off the thread of the window.
     fn launch_here(&self, system: &str) -> Option<Launch> {
         self.folder
             .as_ref()
@@ -2136,8 +2136,8 @@ mod tests {
         assert!(tab.take_folder_now(HOME, false));
         assert_eq!(tab.label(), "src");
         let here = tab.launch_here(SYSTEM).unwrap();
-        // The session checks it, and otherwise starts in the folder of the
-        // profile.
+        // The session tries it first, and otherwise starts in the folder of
+        // the profile.
         assert_eq!(here.preferred.as_deref(), Some(r"C:\Users\ana\src"));
         assert_eq!(here.folder, tab.launch.folder);
         assert_eq!(here.command, tab.launch.command);

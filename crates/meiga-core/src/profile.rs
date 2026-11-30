@@ -100,11 +100,12 @@ pub struct Launch {
     pub prompt: Option<String>,
     /// The folder where it starts, or `None` for the one of meiga.
     pub folder: Option<String>,
-    /// A folder where it starts instead, if it is there when the session
-    /// starts the program: the last one that the shell of a tab gave, for
-    /// its copy or its program when it starts again (ADR 0036). The writer
-    /// of the session checks it, and never the window, which a folder of the
-    /// network that does not answer would stop for some seconds.
+    /// A folder where it starts instead, if it can start there when the
+    /// session starts the program: the last one that the shell of a tab
+    /// gave, for its copy or its program when it starts again (ADR 0036).
+    /// The writer of the session tries it, and never the window, which a
+    /// folder of the network that does not answer would stop for some
+    /// seconds.
     pub preferred: Option<String>,
     /// If it is a `wsl.exe` of a profile, which got its folder as `--cd`:
     /// how to start it in another one.
@@ -145,7 +146,7 @@ impl Launch {
     /// What it runs in `folder`, the last folder that its shell gave, if its
     /// program can start there (ADR 0036), with the same arguments of the
     /// shell integration: a program that is not `wsl.exe`, in a folder of
-    /// Windows, as its `preferred` one, which the session checks, and
+    /// Windows, as its `preferred` one, which the session tries first, and
     /// otherwise in its own; and a `wsl.exe` from `system`, also the program
     /// of the command line of meiga, in a folder of Linux, as `--cd`, which
     /// nobody checks: WSL starts in `/` if it is not there. `None` otherwise,
@@ -679,8 +680,8 @@ mod tests {
             path: path.to_owned(),
         };
         // PowerShell and cmd: the folder of Windows, which the session
-        // prefers if it is there, and otherwise the one of the profile, with
-        // the shell integration.
+        // prefers if the program can start there, and otherwise the one of
+        // the profile, with the shell integration.
         let pwsh = detected()[0].launch(HOME, SYSTEM, ON);
         let copy = pwsh.in_folder(&windows(r"C:\src\á b"), SYSTEM).unwrap();
         assert_eq!(
