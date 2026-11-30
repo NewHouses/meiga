@@ -534,7 +534,8 @@ impl Window {
         unsafe { SetWindowTextW(self.handle, title.as_ptr()) };
     }
 
-    /// Closes the window as Alt+F4 does, once the handler returns: the
+    /// Asks to close the window as Alt+F4 does, once the handler returns:
+    /// [`Handler::close_requested`] says whether it closes, and then the
     /// message loop of [`Window::run`] ends.
     pub fn close(&self) {
         // SAFETY: PostMessageW accepts any handle, and the message has no
@@ -1354,6 +1355,25 @@ impl State<'_> {
             unsafe { DestroyWindow(self.window.handle) };
         }
     }
+
+    /// WM_CLOSE: whether the window closes, as the handler says. While the
+    /// handler runs, it cannot say it: a message box of it is open, for
+    /// example, and the window stays. After an error of the handler, the
+    /// window is being destroyed already.
+    fn close_requested(&self) -> bool {
+        if self.failure.borrow().is_some() {
+            return false;
+        }
+        let Ok(mut handler) = self.handler.try_borrow_mut() else {
+            return false;
+        };
+        let result = handler.close_requested(self.window);
+        drop(handler);
+        result.unwrap_or_else(|error| {
+            self.check(Err(error));
+            false
+        })
+    }
 }
 
 /// Stores the state of [`Window::run`] in the window for the window
@@ -1485,6 +1505,15 @@ unsafe extern "system" fn window_proc(
     let this = state.window;
     match message {
         WM_PAINT => this.paint(state),
+        // The window closes only if the handler says so (DefWindowProcW
+        // destroys it).
+        WM_CLOSE => {
+            if state.close_requested() {
+                // SAFETY: the arguments are the ones that Windows passed to
+                // this window procedure.
+                return unsafe { DefWindowProcW(window, message, wparam, lparam) };
+            }
+        }
         WM_TIMER if wparam == FRAME_TIMER_ID => this.frame_timer_due(state),
         WM_ENTERSIZEMOVE => {
             this.enter_modal_loop();
@@ -1659,6 +1688,72 @@ mod tests {
         fn paint(&mut self, _window: &Window, _dc: HDC, _area: Rect) -> Result<(), HandlerError> {
             Ok(())
         }
+    }
+
+    /// Answers whether the window closes, and counts the questions.
+    #[derive(Default)]
+    struct Closer {
+        answer: bool,
+        asked: usize,
+        /// Whether the window stayed after the handler asked to close it
+        /// while it was answering, as from a message box.
+        stayed: bool,
+    }
+
+    impl Handler for Closer {
+        fn event(&mut self, _window: &Window, _event: Event) -> Result<(), HandlerError> {
+            Ok(())
+        }
+
+        fn paint(&mut self, _window: &Window, _dc: HDC, _area: Rect) -> Result<(), HandlerError> {
+            Ok(())
+        }
+
+        fn close_requested(&mut self, window: &Window) -> Result<bool, HandlerError> {
+            self.asked += 1;
+            // SAFETY: the window is of this thread, and the message has no
+            // parameters.
+            unsafe { SendMessageW(window.handle(), WM_CLOSE, 0, 0) };
+            // SAFETY: IsWindow accepts any handle.
+            self.stayed = unsafe { IsWindow(window.handle()) } != 0;
+            Ok(self.answer)
+        }
+    }
+
+    /// Sends WM_CLOSE to `window`, with `closer` as its handler.
+    fn ask_to_close(window: &Window, closer: &mut Closer) {
+        let state = State {
+            window,
+            handler: RefCell::new(closer),
+            failure: RefCell::new(None),
+            keyboard: Keyboard::default(),
+        };
+        let _installed = Installed::new(window.handle(), &state);
+        // SAFETY: the window is of this thread, and the message has no
+        // parameters.
+        unsafe { SendMessageW(window.handle(), WM_CLOSE, 0, 0) };
+    }
+
+    #[test]
+    fn the_window_closes_only_if_the_handler_says_so() {
+        let window = Window::create(&WindowOptions {
+            title: "meiga",
+            title_bar: false,
+        })
+        .unwrap();
+        // SAFETY: IsWindow accepts any handle.
+        let exists = || unsafe { IsWindow(window.handle()) } != 0;
+        let mut closer = Closer::default();
+        ask_to_close(&window, &mut closer);
+        // Asked to close again while it answers, it is not asked: the window
+        // stays.
+        assert_eq!((closer.asked, closer.stayed), (1, true));
+        assert!(exists());
+
+        closer.answer = true;
+        ask_to_close(&window, &mut closer);
+        assert_eq!((closer.asked, closer.stayed), (2, true));
+        assert!(!exists());
     }
 
     /// The rectangle of the window on the screen.

@@ -128,6 +128,17 @@ impl Shells {
         Launch::command_line(command, self.integration())
     }
 
+    /// The home folder of the user, which the name of a folder shows as `~`
+    /// (ADR 0036).
+    pub fn home(&self) -> Option<&str> {
+        self.home.as_deref()
+    }
+
+    /// The folder of the system, where `wsl.exe` is.
+    pub fn system(&self) -> &str {
+        &self.system
+    }
+
     /// What the shell integration gives the shells.
     fn integration(&self) -> Integration<'_> {
         Integration {

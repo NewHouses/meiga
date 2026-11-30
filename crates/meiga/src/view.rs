@@ -14,7 +14,9 @@ use meiga_core::color::{Palette, Rgb};
 use meiga_core::geometry::{GridSize, Point, Rect, Size};
 use meiga_core::input::{ControlKeys, KeyEncoder, KeyEvent, focus_sequence};
 use meiga_core::shortcut::{Action, Chord, Shortcuts};
-use meiga_core::term::{Cell, CellFlags, Columns, Cursor, CursorShape, MIN_SIZE, Screen, Scroll};
+use meiga_core::term::{
+    Cell, CellFlags, Columns, Cursor, CursorShape, Folder, MIN_SIZE, Screen, Scroll,
+};
 use meiga_core::text::CellChar;
 use meiga_render::{Canvas, Decorations, Font, FontStyle, FontSystem};
 use meiga_win::conpty::Input;
@@ -113,6 +115,10 @@ pub struct Woken {
     pub screen: bool,
     /// The program changed the title, which the next frame takes.
     pub title: bool,
+    /// The shell gave another folder, whose name the next frame takes, for
+    /// the title of the window and the label of the tab, if they show it
+    /// (ADR 0036).
+    pub folder: bool,
     /// The program ended, like this: the window closes the tab, or forgets
     /// its session.
     pub exit: Option<Exit>,
@@ -189,18 +195,20 @@ impl TerminalView {
     }
 
     /// The reader thread of the tab that the view shows woke the window up:
-    /// its title, its screen, the clipboard, or more than one, changed, its
-    /// program left a synchronized update open, or it ended. The window
-    /// takes the text for the clipboard, if it can, and leaves the title to
-    /// the next frame (ADR 0020). The next update also learns when the
-    /// synchronized update ends, even with the window minimized.
+    /// its title, the folder of its shell, its screen, the clipboard, or
+    /// more than one, changed, its program left a synchronized update open,
+    /// or it ended. The window takes the text for the clipboard, if it can,
+    /// and leaves the title and the folder to the next frame (ADR 0020 and
+    /// ADR 0036). The next update also learns when the synchronized update
+    /// ends, even with the window minimized.
     pub fn wake(&self, window: &Window) -> Woken {
-        let (clipboard, screen, title, exit) = {
+        let (clipboard, screen, title, folder, exit) = {
             let mut shared = lock(&self.shared);
             (
                 shared.take_clipboard(),
                 shared.screen_changed,
                 shared.title_changed,
+                shared.folder_changed,
                 shared.take_exit(),
             )
         };
@@ -208,6 +216,7 @@ impl TerminalView {
         Woken {
             screen,
             title,
+            folder,
             exit,
         }
     }
@@ -239,9 +248,18 @@ impl TerminalView {
         lock(&self.shared).take_title(title)
     }
 
-    /// Whether the program changed its title since the window last took it.
+    /// The folder that the shell gave since the window last took it, if it
+    /// is another one than `current`, and one of this computer (ADR 0036).
+    pub fn take_folder(&self, current: Option<&Folder>) -> Option<Folder> {
+        lock(&self.shared).take_folder(current)
+    }
+
+    /// Whether the title of the window may be another one: the program
+    /// changed its title, or its shell gave another folder (ADR 0036), since
+    /// the window last took them.
     pub fn title_pending(&self) -> bool {
-        lock(&self.shared).title_changed
+        let shared = lock(&self.shared);
+        shared.title_changed || shared.folder_changed
     }
 
     /// Shows the terminal of another tab, from `now`. What the mouse was
@@ -252,14 +270,18 @@ impl TerminalView {
     /// that fills the view, if it changed while the tab was hidden. Its
     /// title goes into `title`; what its program copied to the clipboard
     /// while it was hidden, also in that update, is dropped (ADR 0019 and
-    /// ADR 0020).
+    /// ADR 0020). Returns the folder that its shell gave while it was
+    /// hidden, if the window did not take it, it is another one than
+    /// `folder`, the one of the tab, and it is one of this computer (ADR
+    /// 0036).
     pub fn show(
         &mut self,
         window: &Window,
         terminal: TabTerminal,
         now: Instant,
         title: &mut Option<String>,
-    ) {
+        folder: Option<&Folder>,
+    ) -> Option<Folder> {
         let context = Context {
             window,
             shared: &self.shared,
@@ -277,7 +299,7 @@ impl TerminalView {
         if focused {
             self.tell_focus(true);
         }
-        let grid = {
+        let (grid, folder) = {
             let mut shared = lock(&self.shared);
             // The zoom, or the scale of the window, may have changed the
             // cells while the tab was hidden.
@@ -289,9 +311,10 @@ impl TerminalView {
             shared.end_sync(&mut self.answers);
             shared.title_changed = false;
             store_title(title, shared.terminal.title());
+            let folder = shared.take_folder(folder);
             shared.clipboard_changed = false;
             let _ = shared.terminal.take_clipboard();
-            shared.terminal.size()
+            (shared.terminal.size(), folder)
         };
         self.send();
         // The next copy takes the whole screen, in the same memory, and the
@@ -306,6 +329,7 @@ impl TerminalView {
         self.grid = grid;
         self.resized_at = None;
         self.resized(self.client);
+        folder
     }
 
     /// A key went down or up. Esc removes the selection, if there is one,

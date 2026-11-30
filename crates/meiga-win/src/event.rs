@@ -54,6 +54,15 @@ pub trait Handler {
     /// Windows asks to paint `area` of the window in `dc`, for example
     /// because it is shown for the first time or because it grew.
     fn paint(&mut self, window: &Window, dc: HDC, area: Rect) -> Result<(), HandlerError>;
+
+    /// The window is asked to close: by the user, with its button, Alt+F4,
+    /// or its menu or the one of the taskbar, or by the handler, with
+    /// [`Window::close`]. Returns whether it closes; otherwise it stays as it
+    /// was. By default, it closes.
+    fn close_requested(&mut self, window: &Window) -> Result<bool, HandlerError> {
+        let _ = window;
+        Ok(true)
+    }
 }
 
 /// Something that happened in the window. Coordinates are in pixels, from

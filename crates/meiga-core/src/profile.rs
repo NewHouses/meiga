@@ -11,6 +11,7 @@
 use crate::config::{Config, Problem};
 use crate::environment::Environment;
 use crate::shell::{self, Integration};
+use crate::term::Folder as ShellFolder;
 
 /// The names of the profiles that meiga finds, in the order of the menu.
 /// The distributions of WSL, between Command Prompt and Git Bash, have their
@@ -57,7 +58,13 @@ impl Profile {
     /// `wsl.exe` is. With `integration`, the shell integration, a PowerShell
     /// loads its script (ADR 0033), and cmd gets its `PROMPT` (ADR 0034).
     pub fn launch(&self, home: Option<&str>, system: &str, integration: Integration<'_>) -> Launch {
-        let command = wsl_command(&self.command, &self.folder, system);
+        let wsl = wsl(&self.command, system).map(|wsl| Wsl {
+            home: self.folder == Folder::Home,
+            ..wsl
+        });
+        let command = wsl
+            .as_ref()
+            .map(|wsl| wsl.command(&wsl_directory(&self.folder)));
         let folder = match (&self.folder, &command) {
             // WSL has the folder in its command line, and starts in the home
             // folder, which no folder of Linux keeps in use.
@@ -71,6 +78,7 @@ impl Profile {
             prompt: integration.prompt(&command),
             command,
             folder,
+            wsl,
         }
     }
 }
@@ -91,6 +99,9 @@ pub struct Launch {
     pub prompt: Option<String>,
     /// The folder where it starts, or `None` for the one of meiga.
     pub folder: Option<String>,
+    /// If it is a `wsl.exe` of a profile, which got its folder as `--cd`:
+    /// how to start it in another one.
+    wsl: Option<Wsl>,
 }
 
 impl Launch {
@@ -104,6 +115,7 @@ impl Launch {
             integration: integration.arguments(command),
             prompt: integration.prompt(command),
             folder: None,
+            wsl: None,
         }
     }
 
@@ -113,6 +125,47 @@ impl Launch {
         match &self.integration {
             Some(arguments) => format!("{} {arguments}", self.command),
             None => self.command.clone(),
+        }
+    }
+
+    /// Whether it starts in the home folder of Linux: it is a `wsl.exe` of a
+    /// profile that starts in the home folder.
+    pub fn starts_in_linux_home(&self) -> bool {
+        self.wsl.as_ref().is_some_and(|wsl| wsl.home)
+    }
+
+    /// What it runs in `folder`, the last folder that its shell gave, if its
+    /// program can start there (ADR 0036), with the same arguments of the
+    /// shell integration: a program that is not `wsl.exe`, in a folder of
+    /// Windows, if `exists` says that it is there; and a `wsl.exe` from
+    /// `system`, also the program of the command line of meiga, in a folder
+    /// of Linux, as `--cd`, which meiga does not check: WSL starts in `/` if
+    /// it is not there. `None` otherwise, and for a folder that
+    /// `wsl.exe` cannot take: with a quote, or with a backslash at the end,
+    /// which would quote the closing quote. A `wsl.exe` that chooses its
+    /// folder itself, with `--cd` or `~`, keeps it.
+    pub fn in_folder(
+        &self,
+        folder: &ShellFolder,
+        system: &str,
+        exists: impl FnOnce(&str) -> bool,
+    ) -> Option<Self> {
+        let wsl = self.wsl.clone().or_else(|| wsl(&self.command, system));
+        match (folder, wsl) {
+            (ShellFolder::Windows(path), None) => exists(path).then(|| Self {
+                folder: Some(path.clone()),
+                ..self.clone()
+            }),
+            (ShellFolder::Url { path, .. }, Some(wsl))
+                if !path.contains('"') && !path.ends_with('\\') =>
+            {
+                Some(Self {
+                    command: wsl.command(path),
+                    wsl: Some(Wsl { home: false, ..wsl }),
+                    ..self.clone()
+                })
+            }
+            _ => None,
         }
     }
 }
@@ -247,13 +300,33 @@ impl Profiles {
     }
 }
 
-/// The command line that starts `command` in `folder`, if it is `wsl.exe`
-/// from `system`, as Windows Terminal does (`MangleStartingDirectoryForWSL`):
-/// with the folder as `--cd`, since WSL can start in a folder of Linux,
-/// which `CreateProcessW` cannot. `None` for other programs, and for a
-/// `wsl.exe` that already has `--cd`, or `~` as an argument, which starts in
-/// the home folder.
-fn wsl_command(command: &str, folder: &Folder, system: &str) -> Option<String> {
+/// A `wsl.exe` whose folder meiga gives as `--cd`, as Windows Terminal does
+/// (`MangleStartingDirectoryForWSL`), since WSL can start in a folder of
+/// Linux, which `CreateProcessW` cannot: its program and the arguments
+/// after it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Wsl {
+    program: String,
+    arguments: String,
+    /// It starts in the home folder of Linux, `~`.
+    home: bool,
+}
+
+impl Wsl {
+    /// Its command line in `directory`, a folder that `wsl.exe --cd` takes.
+    fn command(&self, directory: &str) -> String {
+        format!(
+            r#""{}" --cd "{directory}" {}"#,
+            self.program, self.arguments
+        )
+    }
+}
+
+/// `command`, if it is `wsl.exe` from `system`, which meiga starts in a
+/// folder with `--cd`. `None` for other programs, and for a `wsl.exe` that
+/// already has `--cd`, or `~` as an argument, which starts in the home
+/// folder.
+fn wsl(command: &str, system: &str) -> Option<Wsl> {
     // The program ends at the first space or quote after its first
     // character, which can be the opening quote.
     let start = usize::from(command.starts_with('"'));
@@ -285,15 +358,23 @@ fn wsl_command(command: &str, folder: &Folder, system: &str) -> Option<String> {
     {
         return None;
     }
-    let directory = match folder {
+    Some(Wsl {
+        program: program.to_owned(),
+        arguments: arguments.to_owned(),
+        home: false,
+    })
+}
+
+/// The folder of a profile as `wsl.exe --cd` takes it.
+fn wsl_directory(folder: &Folder) -> String {
+    match folder {
         Folder::Home => "~".to_owned(),
         // `wsl.exe --cd` takes these as folders of Linux.
         Folder::Path(path) if path.starts_with("//wsl$") || path.starts_with("//wsl.localhost") => {
             path.replace('/', "\\")
         }
         Folder::Path(path) => path.clone(),
-    };
-    Some(format!(r#""{program}" --cd "{directory}" {arguments}"#))
+    }
 }
 
 #[cfg(test)]
@@ -504,6 +585,7 @@ mod tests {
                 integration: None,
                 prompt: None,
                 folder: HOME.map(str::to_owned),
+                wsl: None,
             }
         );
         let src = Profile {
@@ -527,6 +609,7 @@ mod tests {
                 integration: None,
                 prompt: None,
                 folder: None,
+                wsl: None,
             }
         );
     }
@@ -579,6 +662,90 @@ mod tests {
             wsl("wsl ls ~/src", Folder::Home).command,
             r#""wsl" --cd "~" ls ~/src"#
         );
+    }
+
+    #[test]
+    fn a_copy_starts_in_the_folder_of_its_shell_if_its_program_can() {
+        let windows = |path: &str| ShellFolder::Windows(path.to_owned());
+        let linux = |path: &str| ShellFolder::Url {
+            host: "ana-pc".to_owned(),
+            path: path.to_owned(),
+        };
+        let there = |_: &str| true;
+        // PowerShell and cmd: the folder of Windows, if it is there, with
+        // the shell integration.
+        let pwsh = detected()[0].launch(HOME, SYSTEM, ON);
+        let copy = pwsh
+            .in_folder(&windows(r"C:\src\á b"), SYSTEM, there)
+            .unwrap();
+        assert_eq!(
+            copy,
+            Launch {
+                folder: Some(r"C:\src\á b".to_owned()),
+                ..pwsh.clone()
+            }
+        );
+        let cmd = detected()[2].launch(HOME, SYSTEM, ON);
+        let copy = cmd.in_folder(&windows(r"C:\x"), SYSTEM, there).unwrap();
+        assert_eq!(copy.prompt.as_deref(), Some("$P$G!"));
+        assert_eq!(copy.folder.as_deref(), Some(r"C:\x"));
+        // One that is not there any more, and one of Linux: none.
+        let mut asked = None;
+        let gone = cmd.in_folder(&windows(r"C:\gone"), SYSTEM, |path| {
+            asked = Some(path.to_owned());
+            false
+        });
+        assert_eq!(gone, None);
+        assert_eq!(asked.as_deref(), Some(r"C:\gone"));
+        let not_asked = |_: &str| -> bool { unreachable!("a folder of Linux is not checked") };
+        assert_eq!(cmd.in_folder(&linux("/tmp"), SYSTEM, not_asked), None);
+
+        // WSL: the folder of Linux as --cd, without checking it, and the
+        // home folder of Windows, as its profile.
+        let ubuntu = detected()[3].launch(HOME, SYSTEM, ON);
+        assert!(ubuntu.starts_in_linux_home());
+        let copy = ubuntu
+            .in_folder(&linux("/tmp/á b'c;d"), SYSTEM, not_asked)
+            .unwrap();
+        assert_eq!(
+            copy.command,
+            r#""C:\WINDOWS\system32\wsl.exe" --cd "/tmp/á b'c;d" -d Ubuntu"#
+        );
+        assert_eq!(copy.folder.as_deref(), HOME);
+        assert!(!copy.starts_in_linux_home());
+        // A copy of the copy too.
+        let again = copy.in_folder(&linux("/srv"), SYSTEM, there).unwrap();
+        assert_eq!(
+            again.command,
+            r#""C:\WINDOWS\system32\wsl.exe" --cd "/srv" -d Ubuntu"#
+        );
+        // What wsl.exe cannot take, and a folder of Windows: none.
+        for folder in [linux("/tmp/a\"b"), linux(r"/tmp/a\"), windows(r"C:\x")] {
+            assert_eq!(ubuntu.in_folder(&folder, SYSTEM, there), None, "{folder:?}");
+        }
+        // A profile of WSL in a folder of its own does not start in the
+        // home one of Linux.
+        let src = Profile {
+            folder: Folder::Path(r"C:\src".to_owned()),
+            ..detected()[3].clone()
+        };
+        assert!(!src.launch(HOME, SYSTEM, OFF).starts_in_linux_home());
+
+        // The program of the command line of meiga, unless it chooses its
+        // folder itself, or is another program.
+        let line = Launch::command_line("wsl -d Debian", OFF);
+        assert!(!line.starts_in_linux_home());
+        assert_eq!(
+            line.in_folder(&linux("/x"), SYSTEM, there).unwrap().command,
+            r#""wsl" --cd "/x" -d Debian"#
+        );
+        for command in ["wsl ~", "wsl --cd /y", r"C:\tools\wsl.exe"] {
+            assert_eq!(
+                Launch::command_line(command, OFF).in_folder(&linux("/x"), SYSTEM, there),
+                None,
+                "{command}"
+            );
+        }
     }
 
     #[test]

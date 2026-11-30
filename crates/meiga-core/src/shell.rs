@@ -203,8 +203,40 @@ fn written(prompt: &str) -> String {
 
 /// Whether `command` runs cmd: the name of its program, without its folder
 /// and `.exe`, is `cmd`, in any case.
-fn is_cmd(command: &str) -> bool {
+pub fn is_cmd(command: &str) -> bool {
     program_name(command).eq_ignore_ascii_case("cmd")
+}
+
+/// What `title`, the title of a tab whose program is `command`, says, if it
+/// is the path of that program, which a console leaves as its title, as cmd
+/// and PowerShell do (ADR 0036): `Some("")` for the path alone, and the
+/// command that cmd runs, which it writes after the path and ` - `. Before
+/// the path, `Administrator: `, as Windows writes it in an elevated console
+/// in the language of the user, does not count. `None` for another title.
+pub fn program_title<'a>(title: &'a str, command: &str) -> Option<&'a str> {
+    let name = program_name(command);
+    if name.is_empty() {
+        return None;
+    }
+    let title = match title.split_once(": ") {
+        Some((prefix, rest)) if !prefix.contains(['\\', '/', ':']) => rest,
+        _ => title,
+    };
+    // Lower case of ASCII keeps the bytes where they are.
+    let lower = title.to_ascii_lowercase();
+    let file = format!("{}.exe", name.to_ascii_lowercase());
+    lower.match_indices(&file).find_map(|(at, _)| {
+        // A whole name, after a folder.
+        if at == 0 || !matches!(lower.as_bytes()[at - 1], b'\\' | b'/') {
+            return None;
+        }
+        let after = &title[at + file.len()..];
+        if after.is_empty() {
+            Some(after)
+        } else {
+            after.strip_prefix(" - ")
+        }
+    })
 }
 
 /// `arg`, quoted as the C runtime reads it, as [`command_line`] quotes
@@ -258,6 +290,63 @@ fn push_argument(line: &mut String, arg: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_title_that_a_console_leaves_with_the_path_of_its_program_says_so() {
+        const CMD: &str = r"C:\WINDOWS\system32\cmd.exe";
+        const PWSH: &str = r#""C:\Program Files\PowerShell\7\pwsh.exe""#;
+        // As cmd and PowerShell leave it, in another case, with the command
+        // that cmd runs, and in an elevated console.
+        for (title, command, says) in [
+            (r"C:\WINDOWS\system32\cmd.exe", CMD, Some("")),
+            (r"c:\windows\SYSTEM32\CMD.EXE", CMD, Some("")),
+            (
+                r"C:\WINDOWS\system32\cmd.exe - ping  -n 2 127.0.0.1",
+                CMD,
+                Some("ping  -n 2 127.0.0.1"),
+            ),
+            (
+                r"Administrator: C:\WINDOWS\system32\cmd.exe - cd  x",
+                CMD,
+                Some("cd  x"),
+            ),
+            (
+                r"Administrador:  C:\WINDOWS\system32\cmd.exe",
+                CMD,
+                Some(""),
+            ),
+            (r"C:\Program Files\PowerShell\7\pwsh.exe", PWSH, Some("")),
+            // The program of the command line of meiga, without its folder.
+            (
+                r"C:\Program Files\PowerShell\7\pwsh.exe",
+                "pwsh -NoLogo",
+                Some(""),
+            ),
+            (
+                r"C:\WINDOWS\system32\cmd.exe",
+                "cmd /k vcvars64.bat",
+                Some(""),
+            ),
+        ] {
+            assert_eq!(program_title(title, command), says, "{title}");
+        }
+        // Other titles: of another program, a name that only ends like it,
+        // without a folder, with something else after it, or a title of the
+        // user.
+        for (title, command) in [
+            (r"C:\WINDOWS\system32\cmd.exe", PWSH),
+            (r"C:\tools\mycmd.exe", CMD),
+            ("cmd.exe", CMD),
+            (r"C:\WINDOWS\system32\cmd.exe!", CMD),
+            (r"C:\WINDOWS\system32\cmd.exe -x", CMD),
+            ("build: 3 of 5", CMD),
+            ("root@ana-pc: ~", r"C:\WINDOWS\system32\wsl.exe -d Ubuntu"),
+            (r"C:\WINDOWS\system32\cmd.exe", ""),
+        ] {
+            assert_eq!(program_title(title, command), None, "{title}");
+        }
+        assert!(is_cmd(CMD) && is_cmd("CMD /d") && !is_cmd(PWSH));
+    }
 
     fn line(program: &str, args: &[&str]) -> String {
         command_line(program, args).unwrap()

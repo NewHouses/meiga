@@ -16,7 +16,7 @@ use meiga_core::geometry::GridSize;
 use meiga_core::model::TabId;
 use meiga_core::profile::Launch;
 use meiga_core::shell;
-use meiga_core::term::{Changes, Terminal};
+use meiga_core::term::{Changes, Folder, Mark, Terminal};
 use meiga_win::Error;
 use meiga_win::conpty::{self, Command, Input, Output, Pty};
 use meiga_win::window::Waker;
@@ -36,7 +36,8 @@ const ERROR_DIRECTORY: i32 = 267;
 /// window is minimized, or the tab is hidden, the window does not copy the
 /// screen, so the output does not wake it up again, except to end a
 /// synchronized update in time, and for the title, which the tab bar shows
-/// for every tab (ADR 0020). When a tab is hidden, the window forgets the
+/// for every tab (ADR 0020), and for the folder, which a tab shows while its
+/// program gives no title (ADR 0036). When a tab is hidden, the window forgets the
 /// screen and the bell, so the first output and the first bell after it
 /// wake it up, once: its tab tells them (ADR 0025). What a hidden tab
 /// copied to the clipboard waits until the tab is shown, and is dropped
@@ -51,6 +52,8 @@ pub struct Shared {
     pub screen_changed: bool,
     /// The title changed since the window last took it.
     pub title_changed: bool,
+    /// The shell gave another folder since the window last took it.
+    pub folder_changed: bool,
     /// The program copied text to the clipboard (OSC 52) since the window
     /// last took it.
     pub clipboard_changed: bool,
@@ -93,6 +96,7 @@ impl Shared {
             terminal,
             screen_changed: false,
             title_changed: false,
+            folder_changed: false,
             clipboard_changed: false,
             bell_rang: false,
             sync_noted: false,
@@ -113,13 +117,14 @@ impl Shared {
         screen || others || sync
     }
 
-    /// Notes the changes of the title, of the clipboard and the bell, and
-    /// says whether the window has to be woken up for them.
+    /// Notes the changes of the title, of the folder, of the clipboard and
+    /// the bell, and says whether the window has to be woken up for them.
     fn note_others(&mut self, changes: Changes) -> bool {
         let title = changes.title && !mem::replace(&mut self.title_changed, true);
+        let folder = changes.folder && !mem::replace(&mut self.folder_changed, true);
         let clipboard = changes.clipboard && !mem::replace(&mut self.clipboard_changed, true);
         let bell = changes.bell && !mem::replace(&mut self.bell_rang, true);
-        title || clipboard || bell
+        title || folder || clipboard || bell
     }
 
     /// Ends the synchronized update that the program has open if its time is
@@ -161,6 +166,44 @@ impl Shared {
     /// window last took it. Returns whether it is another one.
     pub fn take_title(&mut self, title: &mut Option<String>) -> bool {
         mem::take(&mut self.title_changed) && store_title(title, self.terminal.title())
+    }
+
+    /// The last folder that the shell gave, if it gave another one than
+    /// `current`, the one of the tab, since the window last took it, and it
+    /// is one of this computer (ADR 0036): a folder of another one, as in a
+    /// session of SSH, is not taken.
+    pub fn take_folder(&mut self, current: Option<&Folder>) -> Option<Folder> {
+        if !mem::take(&mut self.folder_changed) {
+            return None;
+        }
+        self.terminal
+            .shell()
+            .local_folder()
+            .filter(|&new| current != Some(new))
+            .cloned()
+    }
+
+    /// Whether the shell of `command`, the program of the tab, runs a
+    /// command (ADR 0036): from C, the start of its output, until D, its
+    /// end; or, in cmd, which writes neither, while its title says the
+    /// command that it runs. A shell that never wrote a mark has no shell
+    /// integration: meiga does not know it. A program that ended runs none.
+    pub fn runs_command(&self, command: &str) -> bool {
+        if self.exit.is_some() {
+            return false;
+        }
+        match self.terminal.shell().mark() {
+            None => false,
+            Some(Mark::Output) => true,
+            Some(_) => {
+                shell::is_cmd(command)
+                    && self
+                        .terminal
+                        .title()
+                        .and_then(|title| shell::program_title(title, command))
+                        .is_some_and(|running| !running.is_empty())
+            }
+        }
     }
 
     /// Takes the text that the program copied to the clipboard (OSC 52), if
@@ -229,6 +272,7 @@ impl Shared {
         self.terminal.restart();
         self.screen_changed = false;
         self.title_changed = false;
+        self.folder_changed = false;
         self.clipboard_changed = false;
         self.bell_rang = false;
         self.sync_noted = false;
@@ -450,6 +494,85 @@ mod tests {
         assert!(shared.note(title));
         shared.title_changed = false;
         assert!(shared.note(title));
+    }
+
+    #[test]
+    fn the_window_takes_the_folders_of_this_computer_once_they_change() {
+        let mut shared = Shared::new(Terminal::new(GridSize::new(20, 2)));
+        shared.screen_changed = true;
+        assert_eq!(shared.take_folder(None), None);
+        // Another folder wakes the window up, once, until it takes it; a
+        // mark does not.
+        let changes = shared.terminal.feed(b"\x1b]133;A\x07");
+        assert!(!shared.note(changes));
+        let changes = shared.terminal.feed(b"\x1b]9;9;C:\\x\x07");
+        assert!(shared.note(changes));
+        let changes = shared.terminal.feed(b"\x1b]9;9;C:\\y\x07");
+        assert!(!shared.note(changes));
+        let windows = Folder::Windows("C:\\y".to_owned());
+        assert_eq!(shared.take_folder(None), Some(windows.clone()));
+        assert_eq!(shared.take_folder(None), None);
+        // The one of the tab again is no other one.
+        let changes = shared
+            .terminal
+            .feed(b"\x1b]9;9;C:\\z\x07\x1b]9;9;C:\\y\x07");
+        assert!(shared.note(changes));
+        assert_eq!(shared.take_folder(Some(&windows)), None);
+        // A folder of another computer, as after ssh, wakes it up, but the
+        // window does not take it.
+        let home = Folder::Url {
+            host: "ana-pc".to_owned(),
+            path: "/home/ana".to_owned(),
+        };
+        let changes = shared.terminal.feed(b"\x1b]7;file://ana-pc/home/ana\x07");
+        assert!(shared.note(changes));
+        assert_eq!(shared.take_folder(Some(&windows)), Some(home.clone()));
+        let changes = shared.terminal.feed(b"\x1b]7;file://server/srv\x07");
+        assert!(shared.note(changes));
+        assert_eq!(shared.take_folder(Some(&home)), None);
+        // A new program forgets what the last one did not take.
+        let changes = shared.terminal.feed(b"\x1b]7;file://ana-pc/tmp\x07");
+        assert!(shared.note(changes));
+        shared.restart();
+        assert_eq!(shared.take_folder(Some(&home)), None);
+    }
+
+    #[test]
+    fn a_command_runs_from_its_start_to_its_end_and_in_cmd_while_its_title_says_it() {
+        const PWSH: &str = "pwsh";
+        const CMD: &str = r"C:\WINDOWS\system32\cmd.exe";
+        let mut shared = Shared::new(Terminal::new(GridSize::new(40, 2)));
+        // Without marks, meiga does not know it, whatever the title says.
+        shared
+            .terminal
+            .feed(b"\x1b]0;C:\\WINDOWS\\system32\\cmd.exe - ping x\x07");
+        assert!(!shared.runs_command(CMD));
+        for (output, runs) in [
+            (&b"\x1b]133;A\x07"[..], false),
+            (b"\x1b]133;B\x07", false),
+            (b"\x1b]133;C\x07", true),
+            (b"\x1b]133;D;1\x07", false),
+            (b"\x1b]133;C\x07\x1b]133;D\x07", false),
+        ] {
+            shared.terminal.feed(output);
+            assert_eq!(shared.runs_command(PWSH), runs, "{output:?}");
+        }
+        // cmd: while its title has the command, after its path; not with the
+        // path alone, nor in another program.
+        shared.terminal.feed(b"\x1b]133;A\x07\x1b]133;B\x07");
+        assert!(shared.runs_command(CMD));
+        assert!(!shared.runs_command(PWSH));
+        shared
+            .terminal
+            .feed(b"\x1b]0;C:\\WINDOWS\\system32\\cmd.exe\x07");
+        assert!(!shared.runs_command(CMD));
+        shared.terminal.feed(b"\x1b]0;title of the user\x07");
+        assert!(!shared.runs_command(CMD));
+        // Once the program ended, whatever its shell said last.
+        shared.terminal.feed(b"\x1b]133;C\x07");
+        assert!(shared.runs_command(PWSH));
+        shared.end(Some(0));
+        assert!(!shared.runs_command(PWSH));
     }
 
     #[test]
