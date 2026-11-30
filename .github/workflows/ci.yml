@@ -118,6 +118,9 @@ jobs:
       - name: Check the shell integration of PowerShell, cmd and bash
         run: ./tools/check-shell.ps1
 
+      - name: Check the folder of each tab, and the questions before closing
+        run: ./tools/check-state.ps1
+
       - name: Check the keyboard shortcuts
         run: ./tools/check-shortcuts.ps1
 
