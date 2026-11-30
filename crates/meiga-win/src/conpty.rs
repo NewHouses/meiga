@@ -368,6 +368,12 @@ fn spawn_in<O: Output>(
         .folder
         .map(|folder| null_terminated(folder, "the folder"))
         .transpose()?;
+    let preferred = command
+        .preferred
+        .map(|preferred| {
+            null_terminated(preferred, "the folder").map(|wide| (PathBuf::from(preferred), wide))
+        })
+        .transpose()?;
     let environment = command
         .environment
         .map(|block| environment_block(block).map(<[u16]>::to_vec))
@@ -394,6 +400,7 @@ fn spawn_in<O: Output>(
         conpty,
         command_line,
         folder,
+        preferred,
         environment,
         input: input_read,
         output: output_write,
@@ -447,6 +454,9 @@ struct Creation {
     command_line: Vec<u16>,
     /// The folder, null-terminated, if it is not the one of meiga.
     folder: Option<Vec<u16>>,
+    /// The folder where the program starts instead, if it is there: its
+    /// path, and the path null-terminated.
+    preferred: Option<(PathBuf, Vec<u16>)>,
     /// The environment block, which ends with two null characters, if it is
     /// not the one of meiga.
     environment: Option<Vec<u16>>,
@@ -482,6 +492,12 @@ pub trait Output: Send + 'static {
     /// program or its folder are not there. It comes instead of
     /// [`Output::ended`], and also last.
     fn failed(&mut self, error: Error);
+
+    /// The folder of [`Command::preferred`] was not there, or was not a
+    /// folder, so the writer started the program in [`Command::folder`]
+    /// instead, where it could not start either: it comes right before
+    /// [`Output::failed`], and only then (ADR 0036).
+    fn fell_back(&mut self) {}
 }
 
 /// The priority of the reader thread of a session, which gives the output of
@@ -937,6 +953,9 @@ struct State {
     size: COORD,
     /// Why the program could not start, until the reader tells it.
     failure: Option<Error>,
+    /// The writer started the program in the folder of its command, because
+    /// the preferred one was not there.
+    fell_back: bool,
 }
 
 /// A pseudoconsole, closed when it is dropped.
@@ -1015,10 +1034,22 @@ fn create(shared: &Shared, creation: Creation) -> Option<&Process> {
         conpty,
         mut command_line,
         folder,
+        preferred,
         environment,
         input,
         output,
     } = creation;
+    // The preferred folder, if it is there: only this thread checks it,
+    // which a folder of the network that does not answer can stop for some
+    // seconds (ADR 0036).
+    let folder = match preferred {
+        Some((path, preferred)) if path.is_dir() => Some(preferred),
+        Some(_) => {
+            shared.lock().fell_back = true;
+            folder
+        }
+        None => folder,
+    };
     let conpty = conpty.get();
     let size = {
         let state = shared.lock();
@@ -1256,9 +1287,17 @@ fn read_output<O: Output>(pipe: OwnedHandle, shared: Arc<Shared>, mut output: O)
     input.shared.close_output();
     // The writer notes a failure before the output can close: before it
     // closes its end of the pipe, or the pseudoconsole.
-    let failure = input.shared.lock().failure.take();
+    let (failure, fell_back) = {
+        let mut state = input.shared.lock();
+        (state.failure.take(), state.fell_back)
+    };
     match failure {
-        Some(error) => output.failed(error),
+        Some(error) => {
+            if fell_back {
+                output.fell_back();
+            }
+            output.failed(error);
+        }
         None => {
             let process = input.shared.process.get();
             output.ended(process.and_then(|process| exit_code(&process.handle)));
@@ -1321,6 +1360,13 @@ pub struct Command<'a> {
     /// The folder where the program starts, or `None` for the current
     /// folder of meiga.
     pub folder: Option<&'a str>,
+    /// A folder where the program starts instead, if it is there, and is a
+    /// folder, when the writer starts it: the writer checks it, off the
+    /// thread that spawns the session, which a folder of the network that
+    /// does not answer would stop for some seconds (ADR 0036). Otherwise, it
+    /// starts in `folder`, and the output learns it before it learns that
+    /// the program could not start there either ([`Output::fell_back`]).
+    pub preferred: Option<&'a str>,
     /// The environment of the program, or `None` for the one of meiga: an
     /// environment block, a `NAME=value` string for each variable, in the
     /// order of their names, each one ending with a null character, and
@@ -1334,6 +1380,7 @@ impl<'a> Command<'a> {
         Self {
             line,
             folder: None,
+            preferred: None,
             environment: None,
         }
     }
@@ -1885,6 +1932,7 @@ mod tests {
             conpty: Choice::Given(conpty),
             command_line: wide(line),
             folder: folder.map(wide),
+            preferred: None,
             environment: None,
             input: input_read,
             output: output_write,
@@ -2053,6 +2101,14 @@ mod tests {
         };
         assert_eq!(
             spawned(folder, GridSize::new(80, 25)).as_deref(),
+            Some("CreateProcessW failed: the folder has a null character")
+        );
+        let preferred = Command {
+            preferred: Some("C:\\x\0y"),
+            ..Command::new("cmd /c exit")
+        };
+        assert_eq!(
+            spawned(preferred, GridSize::new(80, 25)).as_deref(),
             Some("CreateProcessW failed: the folder has a null character")
         );
         let environment = Command {

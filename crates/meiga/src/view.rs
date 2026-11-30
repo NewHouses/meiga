@@ -25,7 +25,7 @@ use meiga_win::window::{self, CaretSettings, Window};
 
 use crate::frames;
 use crate::mouse::{Context, Mouse, Response};
-use crate::session::{Exit, Shared, lock, store_title};
+use crate::session::{Exit, NewFolder, Shared, lock, store_title};
 use crate::tabs::TabAction;
 use crate::{blink, clipboard};
 
@@ -250,7 +250,7 @@ impl TerminalView {
 
     /// The folder that the shell gave since the window last took it, if it
     /// is another one than `current`, and one of this computer (ADR 0036).
-    pub fn take_folder(&self, current: Option<&Folder>) -> Option<Folder> {
+    pub fn take_folder(&self, current: Option<&Folder>) -> Option<NewFolder> {
         lock(&self.shared).take_folder(current)
     }
 
@@ -281,7 +281,7 @@ impl TerminalView {
         now: Instant,
         title: &mut Option<String>,
         folder: Option<&Folder>,
-    ) -> Option<Folder> {
+    ) -> Option<NewFolder> {
         let context = Context {
             window,
             shared: &self.shared,

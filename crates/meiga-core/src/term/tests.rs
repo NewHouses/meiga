@@ -645,9 +645,12 @@ fn only_the_folders_of_this_computer_count_for_a_new_program() {
         terminal.shell().local_folder(),
         Some(&url("ana-pc", "/home/ana"))
     );
+    // Where the shell started stays, also after other folders.
+    assert_eq!(terminal.shell().first_path(), Some("/home/ana"));
     terminal.feed(b"\x1b]7;file://server/srv\x07");
     assert_eq!(terminal.shell().folder(), Some(&url("server", "/srv")));
     assert_eq!(terminal.shell().local_folder(), None);
+    assert_eq!(terminal.shell().first_path(), Some("/home/ana"));
     for (sequence, host) in [
         (&b"\x1b]7;file://ANA-PC/tmp\x07"[..], "ANA-PC"),
         (b"\x1b]7;file:///tmp\x07", ""),
@@ -662,11 +665,13 @@ fn only_the_folders_of_this_computer_count_for_a_new_program() {
     let windows = Folder::Windows("C:\\x".to_owned());
     assert_eq!(terminal.shell().local_folder(), Some(&windows));
     terminal.restart();
+    assert_eq!(terminal.shell().first_path(), None);
     terminal.feed(b"\x1b]7;file://server/srv\x07");
     assert_eq!(
         terminal.shell().local_folder(),
         Some(&url("server", "/srv"))
     );
+    assert_eq!(terminal.shell().first_path(), Some("/srv"));
 }
 
 #[test]

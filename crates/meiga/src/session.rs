@@ -90,6 +90,17 @@ impl Exit {
     }
 }
 
+/// A folder that the window takes from the shell of a tab (ADR 0036).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NewFolder {
+    /// The last folder of this computer that the shell gave.
+    pub folder: Folder,
+    /// The path of the first folder of OSC 7 that the shell gave, where it
+    /// started: for a `wsl.exe` that starts in the home folder of Linux,
+    /// that one, also if the shell gave others before the window took any.
+    pub first_path: Option<String>,
+}
+
 impl Shared {
     pub const fn new(terminal: Terminal) -> Self {
         Self {
@@ -171,16 +182,19 @@ impl Shared {
     /// The last folder that the shell gave, if it gave another one than
     /// `current`, the one of the tab, since the window last took it, and it
     /// is one of this computer (ADR 0036): a folder of another one, as in a
-    /// session of SSH, is not taken.
-    pub fn take_folder(&mut self, current: Option<&Folder>) -> Option<Folder> {
+    /// session of SSH, is not taken. With it, where the shell started.
+    pub fn take_folder(&mut self, current: Option<&Folder>) -> Option<NewFolder> {
         if !mem::take(&mut self.folder_changed) {
             return None;
         }
-        self.terminal
-            .shell()
+        let shell = self.terminal.shell();
+        shell
             .local_folder()
             .filter(|&new| current != Some(new))
-            .cloned()
+            .map(|folder| NewFolder {
+                folder: folder.clone(),
+                first_path: shell.first_path().map(str::to_owned),
+            })
     }
 
     /// Whether the shell of `command`, the program of the tab, runs a
@@ -353,6 +367,7 @@ pub fn start<W: Wake>(
     let command = Command {
         line: &line,
         folder: launch.folder.as_deref(),
+        preferred: launch.preferred.as_deref(),
         environment: Some(with_prompt.as_deref().unwrap_or(environment)),
     };
     conpty::spawn(&command, size, reader).map_err(|error| failure(launch, &error))
@@ -370,10 +385,12 @@ fn failure(launch: &Launch, error: &Error) -> String {
 
 /// Why `launch` could not start: which program, in which folder, and
 /// `error`, whose code of Windows is `code`. When the folder is not there,
-/// a second line says so, as Windows Terminal does.
+/// a second line says so, as Windows Terminal does. The folder is the
+/// preferred one of `launch`, if it has one, where the program started
+/// unless it was not there (ADR 0036), and otherwise its own.
 fn start_error(launch: &Launch, error: &dyn fmt::Display, code: Option<i32>) -> String {
     let command = &launch.command;
-    match &launch.folder {
+    match launch.preferred.as_ref().or(launch.folder.as_ref()) {
         Some(folder) if code == Some(ERROR_DIRECTORY) => format!(
             "[could not start `{command}` in `{folder}`: {error}]\r\n\
              Could not access starting directory \"{folder}\""
@@ -434,6 +451,12 @@ impl<W: Wake> Output for Reader<W> {
         // As at the end of a program: the window forgets the session, and
         // the tab tells it.
         self.waker.wake(self.tab);
+    }
+
+    fn fell_back(&mut self) {
+        // The program could not start in its own folder either, which the
+        // failure tells.
+        self.launch.preferred = None;
     }
 }
 
@@ -501,6 +524,12 @@ mod tests {
         let mut shared = Shared::new(Terminal::new(GridSize::new(20, 2)));
         shared.screen_changed = true;
         assert_eq!(shared.take_folder(None), None);
+        let taken = |folder: &Folder, first_path: Option<&str>| {
+            Some(NewFolder {
+                folder: folder.clone(),
+                first_path: first_path.map(str::to_owned),
+            })
+        };
         // Another folder wakes the window up, once, until it takes it; a
         // mark does not.
         let changes = shared.terminal.feed(b"\x1b]133;A\x07");
@@ -510,7 +539,7 @@ mod tests {
         let changes = shared.terminal.feed(b"\x1b]9;9;C:\\y\x07");
         assert!(!shared.note(changes));
         let windows = Folder::Windows("C:\\y".to_owned());
-        assert_eq!(shared.take_folder(None), Some(windows.clone()));
+        assert_eq!(shared.take_folder(None), taken(&windows, None));
         assert_eq!(shared.take_folder(None), None);
         // The one of the tab again is no other one.
         let changes = shared
@@ -519,22 +548,29 @@ mod tests {
         assert!(shared.note(changes));
         assert_eq!(shared.take_folder(Some(&windows)), None);
         // A folder of another computer, as after ssh, wakes it up, but the
-        // window does not take it.
-        let home = Folder::Url {
+        // window does not take it. Where the shell started is its first
+        // folder of OSC 7, also if another one came before the window took
+        // it.
+        let src = Folder::Url {
             host: "ana-pc".to_owned(),
-            path: "/home/ana".to_owned(),
+            path: "/home/ana/src".to_owned(),
         };
-        let changes = shared.terminal.feed(b"\x1b]7;file://ana-pc/home/ana\x07");
+        let changes = shared
+            .terminal
+            .feed(b"\x1b]7;file://ana-pc/home/ana\x07\x1b]7;file://ana-pc/home/ana/src\x07");
         assert!(shared.note(changes));
-        assert_eq!(shared.take_folder(Some(&windows)), Some(home.clone()));
+        assert_eq!(
+            shared.take_folder(Some(&windows)),
+            taken(&src, Some("/home/ana"))
+        );
         let changes = shared.terminal.feed(b"\x1b]7;file://server/srv\x07");
         assert!(shared.note(changes));
-        assert_eq!(shared.take_folder(Some(&home)), None);
+        assert_eq!(shared.take_folder(Some(&src)), None);
         // A new program forgets what the last one did not take.
         let changes = shared.terminal.feed(b"\x1b]7;file://ana-pc/tmp\x07");
         assert!(shared.note(changes));
         shared.restart();
-        assert_eq!(shared.take_folder(Some(&home)), None);
+        assert_eq!(shared.take_folder(Some(&src)), None);
     }
 
     #[test]
@@ -776,6 +812,26 @@ mod tests {
             start_error(&launch, &error, Some(ERROR_DIRECTORY)),
             "[could not start `non-existent` in `C:\\non-existent`: CreateProcessW failed]\r\n\
              Could not access starting directory \"C:\\non-existent\""
+        );
+        // A copy in the folder of its shell, which the program got, and its
+        // own one, once the writer fell back to it (ADR 0036).
+        launch.preferred = Some(r"C:\shell".to_owned());
+        assert_eq!(
+            start_error(&launch, &error, Some(2)),
+            r"[could not start `non-existent` in `C:\shell`: CreateProcessW failed]"
+        );
+        let mut reader = Reader {
+            shared: Arc::new(Mutex::new(Shared::new(Terminal::new(GridSize::new(80, 5))))),
+            waker: Woken::default(),
+            tab: TabId::from_raw(1),
+            answers: Vec::new(),
+            launch,
+        };
+        reader.fell_back();
+        assert_eq!(reader.launch.preferred, None);
+        assert_eq!(
+            start_error(&reader.launch, &error, Some(2)),
+            r"[could not start `non-existent` in `C:\non-existent`: CreateProcessW failed]"
         );
     }
 

@@ -80,6 +80,8 @@ pub struct ShellState {
     /// one where its shell runs, as the tab starts it. A shell that reaches
     /// another one, as SSH does, gives folders of that one afterwards.
     first_host: Option<String>,
+    /// The path of that first folder: where the shell started.
+    first_path: Option<String>,
     /// Something changed since the terminal last took its changes.
     changed: bool,
     /// The folder changed since the terminal last took its changes.
@@ -90,6 +92,14 @@ impl ShellState {
     /// The last folder that the shell gave.
     pub const fn folder(&self) -> Option<&Folder> {
         self.folder.as_ref()
+    }
+
+    /// The path of the first folder of OSC 7 that the program gave, where
+    /// its shell started: for a `wsl.exe` that starts in the home folder of
+    /// Linux, that one (ADR 0036). Later folders do not change it, also if
+    /// they come before anybody asks.
+    pub fn first_path(&self) -> Option<&str> {
+        self.first_path.as_deref()
     }
 
     /// The last folder that the shell gave, if it is one of this computer,
@@ -125,10 +135,11 @@ impl ShellState {
     pub(super) fn apply(&mut self, report: Report) {
         match report {
             Report::Folder(folder) => {
-                if let Folder::Url { host, .. } = &folder
+                if let Folder::Url { host, path } = &folder
                     && self.first_host.is_none()
                 {
                     self.first_host = Some(host.clone());
+                    self.first_path = Some(path.clone());
                 }
                 if self.folder.as_ref() != Some(&folder) {
                     self.folder = Some(folder);

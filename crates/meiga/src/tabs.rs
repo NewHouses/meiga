@@ -75,7 +75,6 @@
 
 use std::convert::Infallible;
 use std::mem;
-use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
@@ -98,7 +97,7 @@ use crate::menu::MenuView;
 use crate::mouse::Response;
 use crate::rename::{Done, Edit, Editor, Place, Settings};
 use crate::scrollbar::ScrollBar;
-use crate::session::{self, Exit, Shared, lock};
+use crate::session::{self, Exit, NewFolder, Shared, lock};
 use crate::shells::Shells;
 use crate::tabbar::{Frame, Indicator, Label, TabBar};
 use crate::view::{self, FONT_FAMILIES, FONT_POINTS, TabTerminal, TerminalView};
@@ -206,9 +205,15 @@ struct Tab {
     /// The name of `folder`, which the tab shows while its program gives no
     /// title, or only the path of the program (ADR 0036).
     folder_name: Option<String>,
-    /// The home folder of Linux, which its name shows as `~`: the first
-    /// folder of a `wsl.exe` that starts in it, which its copies keep.
+    /// The home folder of Linux, which its name shows as `~`: where the
+    /// shell of a `wsl.exe` that starts in it started, which its copies
+    /// keep.
     linux_home: Option<String>,
+    /// Its session started in the home folder of Linux: a `wsl.exe` of a
+    /// profile that starts there, and not a copy in another folder. Where
+    /// its shell started, the first folder of Linux that it gives, is that
+    /// one.
+    linux_start: bool,
     /// While the tab is hidden, when the synchronized update that its
     /// program has open ends, if the program does not end it first.
     sync_due: Option<Instant>,
@@ -252,6 +257,7 @@ impl Tab {
     ) -> Self {
         let mut terminal = Terminal::new(grid);
         terminal.set_cell_size(cell);
+        let linux_start = here.is_none() && launch.starts_in_linux_home();
         let mut tab = Self {
             shared: Arc::new(Mutex::new(Shared::new(terminal))),
             session: None,
@@ -259,6 +265,7 @@ impl Tab {
             folder: None,
             folder_name: None,
             linux_home: None,
+            linux_start,
             sync_due: None,
             title_due: false,
             folder_due: false,
@@ -328,6 +335,7 @@ impl Tab {
         self.exit = None;
         self.activity = false;
         self.bell = false;
+        self.linux_start = here.is_none() && self.launch.starts_in_linux_home();
         let launch = here.cloned().unwrap_or_else(|| self.launch.clone());
         self.run(&launch, environment, grid, waker, id);
     }
@@ -346,17 +354,14 @@ impl Tab {
         new.is_some_and(|new| self.set_folder(new, home))
     }
 
-    /// `folder` is the last folder of its shell, with `home` as the home
-    /// folder of Windows, for its name. The first one of a `wsl.exe` that
-    /// starts in the home folder of Linux is that one. Returns whether the
-    /// label of the tab may be another one.
-    fn set_folder(&mut self, folder: Folder, home: Option<&str>) -> bool {
-        if let Folder::Url { path, .. } = &folder
-            && self.folder.is_none()
-            && self.linux_home.is_none()
-            && self.launch.starts_in_linux_home()
-        {
-            self.linux_home = Some(path.clone());
+    /// `new` has the last folder of its shell, which it keeps, with `home`
+    /// as the home folder of Windows, for its name. Where the shell of a
+    /// session that started in the home folder of Linux started is that one.
+    /// Returns whether the label of the tab may be another one.
+    fn set_folder(&mut self, new: NewFolder, home: Option<&str>) -> bool {
+        let NewFolder { folder, first_path } = new;
+        if self.linux_start && self.linux_home.is_none() {
+            self.linux_home = first_path;
         }
         let home = match &folder {
             Folder::Windows(_) => home,
@@ -369,12 +374,12 @@ impl Tab {
 
     /// What it runs in the folder of its shell, if its program can start
     /// there, with `system` as the folder of the system, where `wsl.exe` is
-    /// (ADR 0036): a folder of Windows only if it is still there.
+    /// (ADR 0036): a folder of Windows as the preferred one, which the writer
+    /// of the session checks, off the thread of the window.
     fn launch_here(&self, system: &str) -> Option<Launch> {
-        self.folder.as_ref().and_then(|folder| {
-            self.launch
-                .in_folder(folder, system, |path| Path::new(path).is_dir())
-        })
+        self.folder
+            .as_ref()
+            .and_then(|folder| self.launch.in_folder(folder, system))
     }
 
     /// Whether the shell of its program runs a command (ADR 0036): never
@@ -1197,7 +1202,11 @@ impl Tabs {
             // Its label shows the name of the folder until its program gives
             // a title, as in the tab that it copies.
             if let Some(folder) = folder {
-                tab.set_folder(folder, self.shells.home());
+                let new = NewFolder {
+                    folder,
+                    first_path: None,
+                };
+                tab.set_folder(new, self.shells.home());
             }
         }
         // It cannot fail: the copy is the last tab, after the one at
@@ -1961,11 +1970,12 @@ mod tests {
     const PWSH: &str = r#""C:\Program Files\PowerShell\7\pwsh.exe""#;
 
     /// A tab whose program does not run, as far as it knows, with what
-    /// `launch` says.
+    /// `launch` says, as its session runs it.
     fn tab(launch: Launch) -> Tab {
         Tab {
             shared: Arc::new(Mutex::new(Shared::new(Terminal::new(GridSize::new(20, 2))))),
             session: None,
+            linux_start: launch.starts_in_linux_home(),
             launch,
             folder: None,
             folder_name: None,
@@ -2003,6 +2013,22 @@ mod tests {
         }
     }
 
+    /// `folder`, as the window takes it from a shell that started there.
+    fn taken(folder: Folder) -> NewFolder {
+        let first_path = match &folder {
+            Folder::Url { path, .. } => Some(path.clone()),
+            Folder::Windows(_) => None,
+        };
+        NewFolder { folder, first_path }
+    }
+
+    /// Feeds `output` to the terminal of `tab`, as its reader does.
+    fn feed(tab: &Tab, output: &[u8]) {
+        let mut shared = lock(&tab.shared);
+        let changes = shared.terminal.feed(output);
+        shared.note(changes);
+    }
+
     #[test]
     fn the_end_goes_before_the_bell_and_the_bell_before_what_the_program_wrote() {
         assert_eq!(indicator(true, false, false), None);
@@ -2022,12 +2048,12 @@ mod tests {
         // no title.
         pwsh.title = Some(r"C:\Program Files\PowerShell\7\pwsh.exe".to_owned());
         assert_eq!((pwsh.label(), pwsh.window_title()), ("PowerShell", TITLE));
-        assert!(pwsh.set_folder(windows(r"C:\Users\ana\src"), HOME));
+        assert!(pwsh.set_folder(taken(windows(r"C:\Users\ana\src")), HOME));
         assert_eq!((pwsh.label(), pwsh.window_title()), ("src", "src"));
         // Another folder with the same name: the label stays.
-        assert!(!pwsh.set_folder(windows(r"D:\src"), HOME));
+        assert!(!pwsh.set_folder(taken(windows(r"D:\src")), HOME));
         assert_eq!(pwsh.folder, Some(windows(r"D:\src")));
-        assert!(pwsh.set_folder(windows(r"C:\Users\ana"), HOME));
+        assert!(pwsh.set_folder(taken(windows(r"C:\Users\ana")), HOME));
         assert_eq!((pwsh.label(), pwsh.window_title()), ("~", "~"));
         // A title of the program, and a name, go before it.
         pwsh.title = Some("vim".to_owned());
@@ -2035,7 +2061,7 @@ mod tests {
         pwsh.name = Some("work".to_owned());
         assert_eq!((pwsh.label(), pwsh.window_title()), ("work", "work"));
         // cmd leaves its path too, but not while it runs a command, after it.
-        cmd.set_folder(windows(r"C:\src"), HOME);
+        cmd.set_folder(taken(windows(r"C:\src")), HOME);
         cmd.title = Some(r"Administrator: C:\WINDOWS\system32\cmd.exe".to_owned());
         assert_eq!(cmd.label(), "src");
         let running = r"C:\WINDOWS\system32\cmd.exe - ping  -n 9 ::1";
@@ -2044,33 +2070,38 @@ mod tests {
     }
 
     #[test]
-    fn the_first_folder_of_a_wsl_that_starts_in_the_home_folder_of_linux_is_that_one() {
+    fn where_a_wsl_that_starts_in_the_home_folder_of_linux_started_is_that_one() {
         let mut ubuntu = tab(launch("Ubuntu", r"C:\WINDOWS\system32\wsl.exe -d Ubuntu"));
-        ubuntu.set_folder(linux("/home/ana"), HOME);
-        assert_eq!(ubuntu.label(), "~");
-        ubuntu.set_folder(linux("/home/ana/src"), HOME);
+        // Also if the shell gave another folder before the window took the
+        // first one.
+        let src = NewFolder {
+            folder: linux("/home/ana/src"),
+            first_path: Some("/home/ana".to_owned()),
+        };
+        ubuntu.set_folder(src, HOME);
         assert_eq!(ubuntu.label(), "src");
-        ubuntu.set_folder(linux("/home/ana"), HOME);
+        ubuntu.set_folder(taken(linux("/home/ana")), HOME);
         assert_eq!(ubuntu.label(), "~");
         // The home folder of Windows is not the one of Linux.
-        ubuntu.set_folder(linux("/mnt/c/Users/ana"), HOME);
+        ubuntu.set_folder(taken(linux("/mnt/c/Users/ana")), HOME);
         assert_eq!(ubuntu.label(), "ana");
         assert_eq!(ubuntu.linux_home.as_deref(), Some("/home/ana"));
-        // A wsl.exe that starts somewhere else does not know it.
+        // Neither a wsl.exe that starts somewhere else, nor a copy in another
+        // folder, know it.
         let mut line = tab(Launch::command_line("wsl", Integration::default()));
-        line.set_folder(linux("/home/ana"), HOME);
+        line.set_folder(taken(linux("/home/ana")), HOME);
         assert_eq!((line.label(), line.linux_home.as_deref()), ("ana", None));
+        let mut copy = tab(ubuntu.launch.clone());
+        copy.linux_start = false;
+        copy.set_folder(taken(linux("/home/ana")), HOME);
+        assert_eq!((copy.label(), copy.linux_home.as_deref()), ("ana", None));
     }
 
     #[test]
     fn a_hidden_tab_takes_the_folder_of_its_shell_at_the_next_frame() {
         let mut tab = tab(launch("PowerShell", PWSH));
         let mut answers = Vec::new();
-        {
-            let mut shared = lock(&tab.shared);
-            let changes = shared.terminal.feed(b"\x1b]9;9;C:\\Users\\ana\\src\x07");
-            assert!(shared.note(changes));
-        }
+        feed(&tab, b"\x1b]9;9;C:\\Users\\ana\\src\x07");
         assert!(!tab.learn(Instant::now(), &mut answers));
         assert!(tab.folder_due);
         assert!(tab.retitle(HOME));
@@ -2078,32 +2109,33 @@ mod tests {
         // Until the shell gives another one, there is nothing to take.
         assert!(!tab.retitle(HOME));
         // Nor if it gives the same one again.
-        {
-            let mut shared = lock(&tab.shared);
-            let changes = shared.terminal.feed(b"\x1b]9;9;C:\\Users\\ana\\src\x07");
-            shared.note(changes);
-        }
+        feed(&tab, b"\x1b]9;9;C:\\Users\\ana\\src\x07");
         tab.learn(Instant::now(), &mut answers);
         assert!(!tab.retitle(HOME));
     }
 
     #[test]
-    fn a_copy_starts_in_the_folder_of_the_shell_only_if_it_is_still_there() {
+    fn a_copy_prefers_the_folder_that_the_shell_gave_also_before_the_frame() {
         let mut tab = tab(launch("PowerShell", PWSH));
         assert_eq!(tab.launch_here(SYSTEM), None);
-        let there = std::env::temp_dir();
-        let there = there.to_str().unwrap();
-        tab.set_folder(windows(there), HOME);
+        // No frame took it yet: the copy takes it now.
+        feed(&tab, b"\x1b]9;9;C:\\Users\\ana\\src\x07");
+        assert!(tab.take_folder_now(HOME, false));
+        assert_eq!(tab.label(), "src");
         let here = tab.launch_here(SYSTEM).unwrap();
-        assert_eq!(here.folder.as_deref(), Some(there));
+        // The session checks it, and otherwise starts in the folder of the
+        // profile.
+        assert_eq!(here.preferred.as_deref(), Some(r"C:\Users\ana\src"));
+        assert_eq!(here.folder, tab.launch.folder);
         assert_eq!(here.command, tab.launch.command);
-        let gone = format!(r"{there}\meiga-no-such-folder-{}", std::process::id());
-        tab.set_folder(windows(&gone), HOME);
+        assert!(!tab.take_folder_now(HOME, false));
+        // A folder of Linux is not for PowerShell.
+        feed(&tab, b"\x1b]7;file://ana-pc/home/ana\x07");
+        assert!(tab.take_folder_now(HOME, false));
         assert_eq!(tab.launch_here(SYSTEM), None);
         // A program that does not run runs no command.
         assert!(!tab.runs_command(false));
     }
-
     #[test]
     fn the_question_before_closing_says_in_how_many_tabs_a_command_runs() {
         assert_eq!(close_question(0, true), None);

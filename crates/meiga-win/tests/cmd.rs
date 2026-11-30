@@ -174,6 +174,7 @@ impl Session {
         let command = Command {
             line: &line,
             folder: Some(folder),
+            preferred: None,
             environment: Some(environment),
         };
         let (sender, events) = mpsc::channel();

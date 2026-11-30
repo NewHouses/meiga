@@ -14,12 +14,14 @@ distribution that meiga finds, if the login shell of its user is bash 5.1 or
 newer, in which the shell integration works. Without WSL, as in CI, the
 check says so and leaves it out. With each one, it checks that:
 
-1. the shell goes to a folder of the check, "secret O'Brien á;b", with a
-   space, an apostrophe, an accent and a semicolon, and the title of the
-   window becomes its name. Before that, PowerShell runs cmd /c, after which
-   the console leaves the path of PowerShell as its title, and cmd leaves
-   its own path at its prompt: neither counts as a title. The title that the
-   prompt of bash may give, as the one of Ubuntu, has to end with that name;
+1. the shell starts in the home folder, which the window shows as ~, the one
+   of Windows, or for bash, the one of Linux, where it started; and it goes
+   to a folder of the check, "secret O'Brien á;b", with a space, an
+   apostrophe, an accent and a semicolon, and the title of the window
+   becomes its name. Before that, PowerShell runs cmd /c, after which the
+   console leaves the path of PowerShell as its title, and cmd leaves its
+   own path at its prompt: neither counts as a title. The first line in bash
+   gives it a prompt without a title, unlike the one of Ubuntu;
 2. Ctrl+Shift+D opens a copy of the tab, whose shell starts in that folder:
    the check asks it to write its folder to a file. The command line of the
    copy is the one of the first tab, but for WSL, whose copy gets the folder
@@ -31,12 +33,13 @@ check says so and leaves it out. With each one, it checks that:
    box of meiga, "A command is running in this tab. Close it?": Cancel keeps
    the tab, with its shell, and OK closes it; the window shows the first tab
    again;
-5. Ctrl+Shift+W closes, without asking, a new copy of the first tab, where
-   no command ran;
-6. while a command runs in the first tab, hidden behind a copy of it,
-   closing the window asks "A command is running in one of the tabs. Close
-   them?": Cancel keeps the window, with both shells, and OK closes it;
-   meiga.exe ends with exit code 0;
+5. Ctrl+Shift+W closes, without asking, a new copy of the first tab at its
+   prompt, after a command that went to another folder, idle: once the
+   window shows its name, meiga has read the end of the command too;
+6. while a command runs in the first tab, hidden behind a copy of it, at its
+   prompt in idle, closing the window asks "A command is running in one of
+   the tabs. Close them?": Cancel keeps the window, with both shells, and OK
+   closes it; meiga.exe ends with exit code 0;
 7. in another start, when the program of the only tab ends with exit code 0,
    after exit, which PowerShell marks as a command that runs, and cmd says
    in its title, the window closes without asking, and meiga.exe ends with
@@ -299,6 +302,7 @@ $work = $api::LongPathOf($work)
 $folderName = "secret O'Brien $([char]0x00E1);b"
 $folder = Join-Path $work $folderName
 $null = New-Item -ItemType Directory -Force -Path $folder
+$null = New-Item -ItemType Directory -Force -Path (Join-Path $work 'idle')
 $local = Join-Path $work 'local'
 $null = New-Item -ItemType Directory -Force -Path $local
 
@@ -388,11 +392,10 @@ function Test-Sleeping([string]$Kind, [string]$Title) {
     }
 }
 
-# Whether $Title, the one of the window, shows the folder of the check, in a
-# shell of $Kind: its name, as the title of the tab; with bash, the title
-# that its prompt may give, which has to end with it, as \w and \W do.
-function Test-FolderTitle([string]$Kind, [string]$Title) {
-    if ($Kind -eq 'bash') { $Title.EndsWith($folderName, [StringComparison]::Ordinal) } else { $Title -ceq $folderName }
+# Whether $Title, the one of the window, is the name of a folder, $Name, as
+# the title of the tab.
+function Test-FolderTitle([string]$Name, [string]$Title) {
+    $Title -ceq $Name
 }
 
 # Waits until $Condition is true, or throws what $Failure says.
@@ -591,12 +594,15 @@ function Test-Shell {
     # line from then on, and keeps this one out of the history file, as it
     # does with a string with a secret on the right of an assignment (but
     # not with one in the arguments of a method); in bash, without HISTFILE,
-    # and with the shell integration, as the line of its installer loads it.
+    # with a prompt that gives no title, as the one of Ubuntu does, and
+    # without the title that it gave, and with the shell integration, as the
+    # line of its installer loads it.
     $first = switch ($kind) {
         'PowerShell' { "`$null = 'secret'; Set-PSReadLineOption -HistorySaveStyle SaveNothing; " }
-        'bash' { ' unset HISTFILE; . "$MEIGA_BASH"; ' }
+        'bash' { " unset HISTFILE; PS1='\$ '; printf '\033]0;\007'; . `"`$MEIGA_BASH`"; " }
         default { '' }
     }
+    $idleHere = if ($kind -eq 'bash') { "$linuxWork/idle" } else { Join-Path $work 'idle' }
     # The file of answer $Number, as a path of Windows and of the shell.
     function Get-AnswerFile([int]$Number) {
         $file = "secret-$($shell.Run)-$Number.txt"
@@ -611,13 +617,16 @@ function Test-Shell {
     try {
         Start-Meiga $appdata
 
-        # 1. The folder of the shell, and its name as the title of the window.
+        # 1. The home folder, where the shell starts, as ~, and the folder of
+        # the check, where it goes, with its name, as the title of the window.
         $one = Wait-NewShell @() 'The first tab'
+        if ($first) { Send-Line $first.TrimEnd(' ', ';') }
+        Wait-Title { param($title) Test-FolderTitle '~' $title } 'The shell of the first tab started in the home folder'
         $file = Get-AnswerFile 1
-        Send-Line ($first + (Get-Line $kind 'cd' $file.Shell $here))
+        Send-Line (Get-Line $kind 'cd' $file.Shell $here)
         Wait-Answer $file.Windows $here 'the check typed a cd in the first tab'
-        Wait-Title { param($title) Test-FolderTitle $kind $title } "The shell of the first tab went to $here"
-        Write-Host "OK: in the first tab of $name, the shell goes to $here, and the window shows '$($api::TitleOf($window))' as its title."
+        Wait-Title { param($title) Test-FolderTitle $folderName $title } "The shell of the first tab went to $here"
+        Write-Host "OK: the first tab of $name starts in the home folder, which the window shows as ~, and when its shell goes to $here, the window shows '$($api::TitleOf($window))' as its title."
 
         # 2. A copy, in that folder.
         Send-Chord 'Ctrl+Shift+D'
@@ -634,7 +643,7 @@ function Test-Shell {
         $file = Get-AnswerFile 2
         Send-Line ($first + (Get-Line $kind 'where' $file.Shell $here))
         Wait-Answer $file.Windows $here 'Ctrl+Shift+D opened a copy of the first tab'
-        Wait-Title { param($title) Test-FolderTitle $kind $title } 'Ctrl+Shift+D opened a copy of the first tab'
+        Wait-Title { param($title) Test-FolderTitle $folderName $title } 'Ctrl+Shift+D opened a copy of the first tab'
         Write-Host "OK: Ctrl+Shift+D opens a copy of the tab of $name, which runs $($two.CommandLine), and starts in $here."
 
         # 3. Its program ends with exit code 3, and starts again in the folder.
@@ -652,10 +661,10 @@ function Test-Shell {
         if ($three.CommandLine -cne $line) {
             throw "Enter starts again '$($three.CommandLine)' in the copy of the tab of $name, instead of '$line'."
         }
-        Wait-Title { param($title) Test-FolderTitle $kind $title } 'Enter started again the program of the copy'
         $file = Get-AnswerFile 3
         Send-Line ($first + (Get-Line $kind 'where' $file.Shell $here))
         Wait-Answer $file.Windows $here 'Enter started again the program of the copy'
+        Wait-Title { param($title) Test-FolderTitle $folderName $title } 'Enter started again the program of the copy'
         Write-Host "OK: when the program of the copy ends with exit code 3, Enter starts it again in $here, with '$($api::TitleOf($window))' as the title of the window."
 
         # 4. Ctrl+Shift+W, while a command runs: Cancel keeps the tab, OK closes it.
@@ -675,25 +684,35 @@ function Test-Shell {
         $dialog = Wait-Dialog $question 'Ctrl+Shift+W, again,'
         Close-Dialog $dialog $IDOK
         Wait-Gone $three.ProcessId 'OK, in the message box of Ctrl+Shift+W, closed the tab'
-        Wait-Title { param($title) Test-FolderTitle $kind $title } 'The copy closed, and the window shows the first tab'
+        Wait-Title { param($title) Test-FolderTitle $folderName $title } 'The copy closed, and the window shows the first tab'
         Assert-NoDialog 'Closing the copy'
         Write-Host "OK: while a command runs in a tab of $name, Ctrl+Shift+W asks first, '$question': Cancel keeps the tab, and OK closes it."
 
-        # 5. Ctrl+Shift+W, without a command: it closes at once.
+        # 5. Ctrl+Shift+W, at the prompt, after a command: it closes at once.
+        # The command goes to another folder, whose name shows once meiga has
+        # read the prompt after it, with the end of the command.
         Send-Chord 'Ctrl+Shift+D'
         $four = Wait-NewShell @($one.ProcessId) 'Ctrl+Shift+D, again,'
+        $file = Get-AnswerFile 4
+        Send-Line ($first + (Get-Line $kind 'cd' $file.Shell $idleHere))
+        Wait-Answer $file.Windows $idleHere 'the check typed a cd in another copy'
+        Wait-Title { param($title) Test-FolderTitle 'idle' $title } "The shell of another copy went to $idleHere"
         Send-Chord 'Ctrl+Shift+W'
         Wait-For { -not (Test-Running $four.ProcessId) -or @($api::DialogsOf($thread)).Count -gt 0 } {
-            "Ctrl+Shift+W, in a copy where no command ran, did not close it within $TimeoutSeconds s."
+            "Ctrl+Shift+W, in a copy at its prompt, did not close it within $TimeoutSeconds s."
         }
-        Assert-NoDialog 'Ctrl+Shift+W, in a copy where no command ran,'
-        Write-Host "OK: Ctrl+Shift+W closes, without asking, a copy of the tab of $name where no command ran."
+        Assert-NoDialog 'Ctrl+Shift+W, in a copy at its prompt,'
+        Write-Host "OK: Ctrl+Shift+W closes, without asking, a copy of the tab of $name at its prompt, after a command."
 
         # 6. The window, while a command runs in a hidden tab.
         Send-Line (Get-Line $kind 'sleep' '' '')
         Wait-Title { param($title) Test-Sleeping $kind $title } 'The check typed a command that gives a title in the first tab'
         Send-Chord 'Ctrl+Shift+D'
         $five = Wait-NewShell @($one.ProcessId) 'Ctrl+Shift+D, while a command ran,'
+        $file = Get-AnswerFile 5
+        Send-Line ($first + (Get-Line $kind 'cd' $file.Shell $idleHere))
+        Wait-Answer $file.Windows $idleHere 'the check typed a cd in the copy of a tab that ran a command'
+        Wait-Title { param($title) Test-FolderTitle 'idle' $title } "The shell of the copy of a tab that ran a command went to $idleHere"
         $question = 'A command is running in one of the tabs. Close them?'
         # As the button of the window, Alt+F4 or the taskbar.
         if (-not $api::PostMessageW($window, $WM_CLOSE, [UIntPtr]::Zero, [IntPtr]::Zero)) {

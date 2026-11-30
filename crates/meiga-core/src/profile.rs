@@ -78,6 +78,7 @@ impl Profile {
             prompt: integration.prompt(&command),
             command,
             folder,
+            preferred: None,
             wsl,
         }
     }
@@ -99,6 +100,12 @@ pub struct Launch {
     pub prompt: Option<String>,
     /// The folder where it starts, or `None` for the one of meiga.
     pub folder: Option<String>,
+    /// A folder where it starts instead, if it is there when the session
+    /// starts the program: the last one that the shell of a tab gave, for
+    /// its copy or its program when it starts again (ADR 0036). The writer
+    /// of the session checks it, and never the window, which a folder of the
+    /// network that does not answer would stop for some seconds.
+    pub preferred: Option<String>,
     /// If it is a `wsl.exe` of a profile, which got its folder as `--cd`:
     /// how to start it in another one.
     wsl: Option<Wsl>,
@@ -115,6 +122,7 @@ impl Launch {
             integration: integration.arguments(command),
             prompt: integration.prompt(command),
             folder: None,
+            preferred: None,
             wsl: None,
         }
     }
@@ -137,23 +145,19 @@ impl Launch {
     /// What it runs in `folder`, the last folder that its shell gave, if its
     /// program can start there (ADR 0036), with the same arguments of the
     /// shell integration: a program that is not `wsl.exe`, in a folder of
-    /// Windows, if `exists` says that it is there; and a `wsl.exe` from
-    /// `system`, also the program of the command line of meiga, in a folder
-    /// of Linux, as `--cd`, which meiga does not check: WSL starts in `/` if
-    /// it is not there. `None` otherwise, and for a folder that
-    /// `wsl.exe` cannot take: with a quote, or with a backslash at the end,
-    /// which would quote the closing quote. A `wsl.exe` that chooses its
-    /// folder itself, with `--cd` or `~`, keeps it.
-    pub fn in_folder(
-        &self,
-        folder: &ShellFolder,
-        system: &str,
-        exists: impl FnOnce(&str) -> bool,
-    ) -> Option<Self> {
+    /// Windows, as its `preferred` one, which the session checks, and
+    /// otherwise in its own; and a `wsl.exe` from `system`, also the program
+    /// of the command line of meiga, in a folder of Linux, as `--cd`, which
+    /// nobody checks: WSL starts in `/` if it is not there. `None` otherwise,
+    /// and for a folder that `wsl.exe` cannot take: with a quote, or with a
+    /// backslash at the end, which would quote the closing quote. A
+    /// `wsl.exe` that chooses its folder itself, with `--cd` or `~`, keeps
+    /// it.
+    pub fn in_folder(&self, folder: &ShellFolder, system: &str) -> Option<Self> {
         let wsl = self.wsl.clone().or_else(|| wsl(&self.command, system));
         match (folder, wsl) {
-            (ShellFolder::Windows(path), None) => exists(path).then(|| Self {
-                folder: Some(path.clone()),
+            (ShellFolder::Windows(path), None) => Some(Self {
+                preferred: Some(path.clone()),
                 ..self.clone()
             }),
             (ShellFolder::Url { path, .. }, Some(wsl))
@@ -161,6 +165,7 @@ impl Launch {
             {
                 Some(Self {
                     command: wsl.command(path),
+                    preferred: None,
                     wsl: Some(Wsl { home: false, ..wsl }),
                     ..self.clone()
                 })
@@ -585,6 +590,7 @@ mod tests {
                 integration: None,
                 prompt: None,
                 folder: HOME.map(str::to_owned),
+                preferred: None,
                 wsl: None,
             }
         );
@@ -609,6 +615,7 @@ mod tests {
                 integration: None,
                 prompt: None,
                 folder: None,
+                preferred: None,
                 wsl: None,
             }
         );
@@ -671,57 +678,49 @@ mod tests {
             host: "ana-pc".to_owned(),
             path: path.to_owned(),
         };
-        let there = |_: &str| true;
-        // PowerShell and cmd: the folder of Windows, if it is there, with
+        // PowerShell and cmd: the folder of Windows, which the session
+        // prefers if it is there, and otherwise the one of the profile, with
         // the shell integration.
         let pwsh = detected()[0].launch(HOME, SYSTEM, ON);
-        let copy = pwsh
-            .in_folder(&windows(r"C:\src\á b"), SYSTEM, there)
-            .unwrap();
+        let copy = pwsh.in_folder(&windows(r"C:\src\á b"), SYSTEM).unwrap();
         assert_eq!(
             copy,
             Launch {
-                folder: Some(r"C:\src\á b".to_owned()),
+                preferred: Some(r"C:\src\á b".to_owned()),
                 ..pwsh.clone()
             }
         );
+        assert_eq!(copy.folder.as_deref(), HOME);
         let cmd = detected()[2].launch(HOME, SYSTEM, ON);
-        let copy = cmd.in_folder(&windows(r"C:\x"), SYSTEM, there).unwrap();
+        let copy = cmd.in_folder(&windows(r"C:\x"), SYSTEM).unwrap();
         assert_eq!(copy.prompt.as_deref(), Some("$P$G!"));
-        assert_eq!(copy.folder.as_deref(), Some(r"C:\x"));
-        // One that is not there any more, and one of Linux: none.
-        let mut asked = None;
-        let gone = cmd.in_folder(&windows(r"C:\gone"), SYSTEM, |path| {
-            asked = Some(path.to_owned());
-            false
-        });
-        assert_eq!(gone, None);
-        assert_eq!(asked.as_deref(), Some(r"C:\gone"));
-        let not_asked = |_: &str| -> bool { unreachable!("a folder of Linux is not checked") };
-        assert_eq!(cmd.in_folder(&linux("/tmp"), SYSTEM, not_asked), None);
+        assert_eq!(copy.preferred.as_deref(), Some(r"C:\x"));
+        // One of Linux: none.
+        assert_eq!(cmd.in_folder(&linux("/tmp"), SYSTEM), None);
 
-        // WSL: the folder of Linux as --cd, without checking it, and the
+        // WSL: the folder of Linux as --cd, which nobody checks, and the
         // home folder of Windows, as its profile.
         let ubuntu = detected()[3].launch(HOME, SYSTEM, ON);
         assert!(ubuntu.starts_in_linux_home());
-        let copy = ubuntu
-            .in_folder(&linux("/tmp/á b'c;d"), SYSTEM, not_asked)
-            .unwrap();
+        let copy = ubuntu.in_folder(&linux("/tmp/á b'c;d"), SYSTEM).unwrap();
         assert_eq!(
             copy.command,
             r#""C:\WINDOWS\system32\wsl.exe" --cd "/tmp/á b'c;d" -d Ubuntu"#
         );
-        assert_eq!(copy.folder.as_deref(), HOME);
+        assert_eq!(
+            (copy.folder.as_deref(), copy.preferred.as_deref()),
+            (HOME, None)
+        );
         assert!(!copy.starts_in_linux_home());
         // A copy of the copy too.
-        let again = copy.in_folder(&linux("/srv"), SYSTEM, there).unwrap();
+        let again = copy.in_folder(&linux("/srv"), SYSTEM).unwrap();
         assert_eq!(
             again.command,
             r#""C:\WINDOWS\system32\wsl.exe" --cd "/srv" -d Ubuntu"#
         );
         // What wsl.exe cannot take, and a folder of Windows: none.
         for folder in [linux("/tmp/a\"b"), linux(r"/tmp/a\"), windows(r"C:\x")] {
-            assert_eq!(ubuntu.in_folder(&folder, SYSTEM, there), None, "{folder:?}");
+            assert_eq!(ubuntu.in_folder(&folder, SYSTEM), None, "{folder:?}");
         }
         // A profile of WSL in a folder of its own does not start in the
         // home one of Linux.
@@ -736,12 +735,12 @@ mod tests {
         let line = Launch::command_line("wsl -d Debian", OFF);
         assert!(!line.starts_in_linux_home());
         assert_eq!(
-            line.in_folder(&linux("/x"), SYSTEM, there).unwrap().command,
+            line.in_folder(&linux("/x"), SYSTEM).unwrap().command,
             r#""wsl" --cd "/x" -d Debian"#
         );
         for command in ["wsl ~", "wsl --cd /y", r"C:\tools\wsl.exe"] {
             assert_eq!(
-                Launch::command_line(command, OFF).in_folder(&linux("/x"), SYSTEM, there),
+                Launch::command_line(command, OFF).in_folder(&linux("/x"), SYSTEM),
                 None,
                 "{command}"
             );
