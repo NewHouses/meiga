@@ -1824,8 +1824,8 @@ mod tests {
         closer.expect("a thread closes it").join().unwrap();
         let this = thread::current().id();
         assert!(closer_of(1).is_some_and(|closer| closer != this));
-        // The bundled ConPTY, and the one of Windows since 24H2, close on
-        // the writer.
+        // The bundled ConPTY closes on the writer. The one of Windows always
+        // closes on a thread of its own, which ends at once since 24H2.
         assert!(close_console(console(2, false)).is_none());
         assert_eq!(closer_of(2), Some(this));
     }
