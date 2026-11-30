@@ -1694,6 +1694,8 @@ mod tests {
     #[derive(Default)]
     struct Closer {
         answer: bool,
+        /// It fails instead of answering.
+        fails: bool,
         asked: usize,
         /// Whether the window stayed after the handler asked to close it
         /// while it was answering, as from a message box.
@@ -1716,12 +1718,16 @@ mod tests {
             unsafe { SendMessageW(window.handle(), WM_CLOSE, 0, 0) };
             // SAFETY: IsWindow accepts any handle.
             self.stayed = unsafe { IsWindow(window.handle()) } != 0;
+            if self.fails {
+                return Err("no answer".into());
+            }
             Ok(self.answer)
         }
     }
 
-    /// Sends WM_CLOSE to `window`, with `handler` as its handler.
-    fn ask_to_close(window: &Window, handler: &mut dyn Handler) {
+    /// Sends WM_CLOSE to `window`, with `handler` as its handler. Returns
+    /// the error of the handler, if it failed.
+    fn ask_to_close(window: &Window, handler: &mut dyn Handler) -> Option<HandlerError> {
         let state = State {
             window,
             handler: RefCell::new(handler),
@@ -1732,6 +1738,7 @@ mod tests {
         // SAFETY: the window is of this thread, and the message has no
         // parameters.
         unsafe { SendMessageW(window.handle(), WM_CLOSE, 0, 0) };
+        state.failure.take()
     }
 
     #[test]
@@ -1761,6 +1768,18 @@ mod tests {
         let window = create();
         ask_to_close(&window, &mut Recorder::default());
         assert!(!exists(&window));
+        // A failure of the handler destroys it, with the error.
+        let window = create();
+        let mut failing = Closer {
+            fails: true,
+            ..Closer::default()
+        };
+        let failure = ask_to_close(&window, &mut failing);
+        assert!(!exists(&window));
+        assert_eq!(
+            failure.map(|error| error.to_string()).as_deref(),
+            Some("no answer")
+        );
     }
 
     /// The rectangle of the window on the screen.
