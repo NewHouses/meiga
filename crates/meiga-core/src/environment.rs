@@ -1,7 +1,8 @@
 //! The environment of the programs of the tabs (ADR 0022): the one of meiga,
 //! as Windows gives it when meiga starts, with the variables that tell the
-//! programs which terminal they run in, and without the ones of Windows
-//! Terminal, which meiga inherits when Windows Terminal starts it.
+//! programs which terminal they run in, and the path of the script of bash
+//! in `MEIGA_BASH`, which WSL translates (ADR 0035); and without the ones of
+//! Windows Terminal, which meiga inherits when Windows Terminal starts it.
 //!
 //! The variables are kept as Windows has them, in UTF-16: a name can have
 //! any character but `=` and the null, and a value any but the null. Names do
@@ -29,6 +30,14 @@ const WSLENV: &str = "WSLENV";
 
 /// The value of [`TERM_PROGRAM`].
 const NAME: &str = "meiga";
+
+/// The path of the script of the shell integration of bash (ADR 0035), which
+/// the line that its installer adds to `~/.bashrc` loads.
+pub const MEIGA_BASH: &str = "MEIGA_BASH";
+
+/// How WSL passes [`MEIGA_BASH`] to the programs of Linux: as a path, which
+/// it translates (`/p`), as `/mnt/c/Users/ana/AppData/Local/meiga/meiga.bash`.
+const MEIGA_BASH_TO_LINUX: &str = "MEIGA_BASH/p";
 
 /// A set of environment variables.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -163,23 +172,47 @@ pub fn prepare(environment: &mut Environment, version: &str) {
     environment.set(WSLENV, &wslenv);
 }
 
-/// `current`, the value of `WSLENV`, with the variables of `add` that it does
-/// not have yet, with or without flags, at its end, and without the ones of
-/// `drop`, nor empty items.
-fn wslenv(current: Option<&str>, add: &[&str], drop: &[&str]) -> String {
-    let named = |item: &str, name: &str| {
-        item.split_once('/')
-            .map_or(item, |(item, _)| item)
-            .eq_ignore_ascii_case(name)
+/// Gives the programs of the tabs the shell integration of bash (ADR 0035):
+/// `MEIGA_BASH`, with `script`, the path of `meiga.bash`, which WSL passes to
+/// the programs of Linux as a path of Linux. Without `script`, as when the
+/// configuration turns the shell integration off, neither, also if meiga got
+/// them from the tab of another meiga: bash does not load the script then.
+pub fn share_bash_script(environment: &mut Environment, script: Option<&str>) {
+    let current = environment.get(WSLENV);
+    let wslenv = match script {
+        Some(script) => {
+            environment.set(MEIGA_BASH, script);
+            wslenv(current.as_deref(), &[MEIGA_BASH_TO_LINUX], &[MEIGA_BASH])
+        }
+        None => {
+            environment.remove(MEIGA_BASH);
+            let Some(current) = current else { return };
+            wslenv(Some(&current), &[], &[MEIGA_BASH])
+        }
     };
+    if wslenv.is_empty() {
+        environment.remove(WSLENV);
+    } else {
+        environment.set(WSLENV, &wslenv);
+    }
+}
+
+/// `current`, the value of `WSLENV`, with the items of `add`, variables with
+/// or without flags, whose variables it does not have yet, with or without
+/// flags, at its end, and without the variables of `drop`, nor empty items.
+fn wslenv(current: Option<&str>, add: &[&str], drop: &[&str]) -> String {
+    fn name(item: &str) -> &str {
+        item.split_once('/').map_or(item, |(name, _)| name)
+    }
+    let named = |item: &str, other: &str| name(item).eq_ignore_ascii_case(other);
     let mut items: Vec<&str> = current
         .unwrap_or_default()
         .split(':')
-        .filter(|item| !item.is_empty() && !drop.iter().any(|name| named(item, name)))
+        .filter(|item| !item.is_empty() && !drop.iter().any(|other| named(item, other)))
         .collect();
-    for name in add {
-        if !items.iter().any(|item| named(item, name)) {
-            items.push(name);
+    for new in add {
+        if !items.iter().any(|item| named(item, name(new))) {
+            items.push(new);
         }
     }
     items.join(":")
@@ -334,5 +367,44 @@ mod tests {
             "A:B:C"
         );
         assert_eq!(wslenv(None, &["C"], &[]), "C");
+        // An item of `add` with flags counts by its name.
+        assert_eq!(wslenv(Some("a/p:B"), &["A/u", "C/l"], &[]), "a/p:B:C/l");
+    }
+
+    #[test]
+    fn bash_gets_the_path_of_its_script_which_wsl_translates_unless_it_is_off() {
+        let script = r"C:\Users\O'Brien Ó\AppData\Local\meiga\meiga.bash";
+        let mut env = environment(&["Path=C:\\Windows"]);
+        prepare(&mut env, "0.1.0");
+        share_bash_script(&mut env, Some(script));
+        assert_eq!(env.get(MEIGA_BASH).as_deref(), Some(script));
+        assert_eq!(
+            env.get("WSLENV").as_deref(),
+            Some("TERM_PROGRAM:TERM_PROGRAM_VERSION:COLORTERM:MEIGA_BASH/p")
+        );
+        // The ones of another meiga, whose tab started this one, give way,
+        // also with other flags, as /u, which would not translate the path,
+        // and in another case.
+        let mut env = environment(&[
+            "meiga_bash=C:\\old\\meiga.bash",
+            "WSLENV=USERPROFILE/p:Meiga_Bash/u:TERM_PROGRAM",
+        ]);
+        share_bash_script(&mut env, Some(script));
+        assert_eq!(
+            vars(&env.block()),
+            [
+                format!("MEIGA_BASH={script}"),
+                "WSLENV=USERPROFILE/p:TERM_PROGRAM:MEIGA_BASH/p".to_owned(),
+            ]
+        );
+        // Without the script, neither, and WSLENV keeps the rest.
+        share_bash_script(&mut env, None);
+        assert_eq!(vars(&env.block()), ["WSLENV=USERPROFILE/p:TERM_PROGRAM"]);
+        // Nor WSLENV, if it only had MEIGA_BASH, or it did not have one.
+        let mut env = environment(&["MEIGA_BASH=C:\\old", "WSLENV=MEIGA_BASH/p"]);
+        share_bash_script(&mut env, None);
+        assert_eq!(vars(&env.block()), Vec::<String>::new());
+        share_bash_script(&mut env, None);
+        assert_eq!(vars(&env.block()), Vec::<String>::new());
     }
 }

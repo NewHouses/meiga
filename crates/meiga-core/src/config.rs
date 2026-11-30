@@ -1,7 +1,8 @@
 //! The configuration file, `config.toml` (ADR 0022): the default profile,
-//! whether PowerShell and cmd get the shell integration of meiga (ADR 0033
-//! and ADR 0034), the entries that change, hide or add to the profiles that
-//! meiga finds, and the shortcuts that change the ones of meiga (ADR 0023).
+//! whether PowerShell, cmd and bash in WSL get the shell integration of meiga
+//! (ADR 0033, ADR 0034 and ADR 0035), the entries that change, hide or add to
+//! the profiles that meiga finds, and the shortcuts that change the ones of
+//! meiga (ADR 0023).
 //!
 //! ```toml
 //! default_profile = "Ubuntu"
@@ -114,8 +115,9 @@ pub struct ProfileEntry {
 pub struct Config {
     /// The name of the profile that the button + opens.
     pub default_profile: Option<Setting<String>>,
-    /// Whether PowerShell loads the shell integration of meiga, and cmd gets
-    /// its `PROMPT`: yes, unless the file says `shell_integration = false`.
+    /// Whether PowerShell loads the shell integration of meiga, cmd gets its
+    /// `PROMPT`, and bash in WSL gets the path of its script: yes, unless the
+    /// file says `shell_integration = false`.
     pub shell_integration: bool,
     /// The entries of `[[profiles]]`, in the order of the file.
     pub profiles: Vec<ProfileEntry>,

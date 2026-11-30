@@ -1,12 +1,12 @@
 # Código › `shell-integration` (os scripts das shells)
 
-> Estado: subfase 4.3. Na 4.3, cmd non trouxo ningún script: meiga fai o seu `PROMPT` en `meiga-core`, e a introdución dío. Na 4.2 chegou `meiga.ps1`, a integración de PowerShell 7 e de Windows PowerShell.
+> Estado: subfase 4.4. Na 4.4 chegou `meiga.bash`, a integración de bash en WSL, que meiga escribe ao lado de `meiga.ps1`, e cuxa ruta lles dá ás tabs en `MEIGA_BASH`: executado, é o instalador da liña do `~/.bashrc` que o carga; e cargado, escribe en cada *prompt* D, co código da última orde, e o cartafol, con OSC 7, e pon A e B arredor do `PS1` e C ao final de `PS0`. A introdución di agora que o cartafol ten dous scripts. Na 4.3, cmd non trouxo ningún script: meiga fai o seu `PROMPT` en `meiga-core`, e a introdución dío. Na 4.2 chegou `meiga.ps1`, a integración de PowerShell 7 e de Windows PowerShell.
 
-O cartafol `shell-integration/` ten os scripts que fan que unha shell lle diga a meiga o seu cartafol e en que punto está, entre o seu *prompt* e a saída dunha orde, coas secuencias OSC que le o escáner da 4.1 ([Tecnoloxías › O cartafol e o prompt que di a shell](../tecnoloxias.md#68-o-cartafol-e-o-prompt-que-di-a-shell), [ADR 0007](../adr/0007-integracion-coa-shell.md)). Desde a 4.2 ten `meiga.ps1`, o de PowerShell; na 4.4 chegará o de bash.
+O cartafol `shell-integration/` ten os scripts que fan que unha shell lle diga a meiga o seu cartafol e en que punto está, entre o seu *prompt* e a saída dunha orde, coas secuencias OSC que le o escáner da 4.1 ([Tecnoloxías › O cartafol e o prompt que di a shell](../tecnoloxias.md#68-o-cartafol-e-o-prompt-que-di-a-shell), [ADR 0007](../adr/0007-integracion-coa-shell.md)). Desde a 4.2 ten `meiga.ps1`, o de PowerShell, e desde a 4.4, `meiga.bash`, o de bash en WSL.
 
 cmd non ten ningún script eiquí, nin o necesita: non carga scripts ao arrancar, ao contrario ca PowerShell, e escribe cada *prompt* co texto da variábel `PROMPT`. Desde a 4.3, meiga fai en `meiga-core` un `PROMPT` co do usuario e as marcas que este aínda non escribe, A e o cartafol antes do *prompt* e B despois, e pono no contorno das tabs de cmd ([Código › meiga-core › `shell.rs`](meiga-core.md#cratesmeiga-coresrcshellrs), [ADR 0034](../adr/0034-a-integracion-de-cmd.md)).
 
-Os scripts non son código de Rust, pero meiga lévaos dentro: `meiga.ps1` vai en `meiga.exe` con `include_str!`, que o escribe en `%LOCALAPPDATA%\meiga\meiga.ps1` ao arrancar ([Código › meiga › `integration.rs`](meiga.md#cratesmeigasrcintegrationrs)). Por iso cada cambio no script fai un `meiga.exe` novo, e o `.gitattributes` da raíz garda o arquivo con LF, coma todos os de texto: o script que leva `meiga.exe` é sempre o mesmo, se o repositorio se descarga en Windows ou noutro sistema ([Código › configuración do workspace](workspace.md#gitattributes-e-gitignore)).
+Os scripts non son código de Rust, pero meiga lévaos dentro: `meiga.ps1` e, desde a 4.4, `meiga.bash` van en `meiga.exe` con `include_str!`, que os escribe en `%LOCALAPPDATA%\meiga` ao arrancar ([Código › meiga › `integration.rs`](meiga.md#cratesmeigasrcintegrationrs)). Por iso cada cambio nun script fai un `meiga.exe` novo, e o `.gitattributes` da raíz garda os arquivos con LF, coma todos os de texto: os scripts que leva `meiga.exe` son sempre os mesmos, se o repositorio se descarga en Windows ou noutro sistema ([Código › configuración do workspace](workspace.md#gitattributes-e-gitignore)). bash, ademais, necesita o LF: lería un CR ao final de cada liña coma parte da orde.
 
 ## `meiga.ps1`
 
@@ -282,3 +282,306 @@ Un *prompt* sen ordes que falla, coma un que divide entre `$null`, non ten final
 ### As probas
 
 As catorce probas de integración de `meiga-win` executan o script coas dúas PowerShell de verdade, no ConPTY de meiga e coa liña de ordes que lles dá meiga: as marcas de cada orde, o *prompt* do usuario e o seu modo estrito, unha carga dobre, un programa que PowerShell 7 converte nun erro, os erros que deteñen unha orde e as liñas que non se analizan, unha orde que falla sen erro, un perfil con `$ErrorActionPreference = 'Stop'`, o `PromptText` de PSReadLine, un *prompt* sen ordes que falla, o `[DBG]:` do depurador, a directiva Restricted, a linguaxe restrinxida, PowerShell sen PSReadLine e un lector de PSReadLine que falla ([Código › meiga-win › `tests/powershell.rs`](meiga-win.md#cratesmeiga-wintestspowershellrs)). `check-shell.ps1` compróbao nas tabs de `meiga.exe` ([Código › ferramentas › `check-shell.ps1`](ferramentas.md#toolscheck-shellps1)). E na 4.2, vinte e sete copias do script, cada unha cun erro feito a propósito, contra esas probas: fallaron vinte e seis. Sobreviviu unha, sen efecto que se poida ver: o `$?` que se lle devolve a PSReadLine, que só o usa para as súas suxestións.
+
+## `meiga.bash`
+
+Desde a subfase 4.4: a integración de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md), [Tecnoloxías › A integración de bash noutros programas](../tecnoloxias.md#71-a-integración-de-bash-noutros-programas)). Cargado nun bash interactivo de Linux, 5.1 ou máis novo, engade un elemento ao final do `PROMPT_COMMAND`, que en cada *prompt* escribe D co código da última orde, se bash executou unha, e o cartafol con OSC 7, e pon A e B arredor do `PS1` e C ao final de `PS0`. Executado, é o instalador da liña que o carga.
+
+**Como chega a bash** (decisión 1). meiga escríbeo ao arrancar en `%LOCALAPPDATA%\meiga\meiga.bash`, ao lado de `meiga.ps1`, salvo se `shell_integration = false` apaga a integración, e dálles aos programas de todas as súas tabs, no contorno común, `MEIGA_BASH`, coa ruta de Windows do script, e `MEIGA_BASH/p` no `WSLENV`, para que WSL lla pase a Linux coma unha ruta de Linux: `C:\Users\ana\AppData\Local\meiga\meiga.bash` é `/mnt/c/Users/ana/AppData/Local/meiga/meiga.bash` ([Código › meiga › `integration.rs`](meiga.md#cratesmeigasrcintegrationrs) e [› `shells.rs`](meiga.md#cratesmeigasrcshellsrs); [Código › meiga-core › `environment.rs`](meiga-core.md#cratesmeiga-coresrcenvironmentrs)). Unha tab de WSL corre `wsl.exe --cd "~" -d <distribución>`, que arranca a shell do usuario coma shell de *login* (`-bash`): esta le o `~/.profile`, e o de Ubuntu le o `~/.bashrc`, onde a liña que engade o instalador, ao final, carga o script:
+
+```bash
+if [ -r "${MEIGA_BASH-}" ]; then . "$MEIGA_BASH"; fi # meiga
+```
+
+- **Fóra de meiga non fai nada:** sen `MEIGA_BASH`, con ela baleira ou cunha ruta que non se pode ler, `[ -r … ]` é falso, en silencio. Tampouco coa integración apagada: meiga quita entón o `MEIGA_BASH` que herdase doutro meiga, tamén do `WSLENV` (decisión 7).
+- **`${MEIGA_BASH-}`** vale un texto baleiro se a variábel non existe, tamén cun `set -u` no `~/.bashrc`; e `. "$MEIGA_BASH"` carga o script na propia shell, coma `source`. `# meiga` é un comentario, para que se saiba de quen é a liña.
+- **Carga sempre o script da versión de meiga que corre,** sen copias dentro de Linux, que quedarían vellas cando meiga o cambie ([ADR 0035 › Alternativas consideradas](../adr/0035-a-integracion-de-bash.md#alternativas-consideradas)).
+- **Todas as tabs** levan `MEIGA_BASH`, e non só as de WSL (decisión 6): un `wsl` aberto desde unha tab de PowerShell ou de cmd tamén se integra.
+- **Unha liña por distribución:** o instalador corre dentro de cada unha, e só cambia o seu `~/.bashrc`.
+
+**O custo.** No estudo, ler o script desde o disco de Windows (`/mnt/c`, por 9p) facía que bash arrancase un 11 % máis tarde, e unha tab de WSL enteira, un 3 %. Cada *prompt* non lanza ningún proceso: o elemento de meiga só usa ordes da propia bash, sen `$(…)`, que crearía outra.
+
+O arquivo é só ASCII, e remata as súas liñas con LF: bash lería un CR ao final de cada liña coma parte da orde. Compróbao unha proba de `integration.rs`.
+
+```bash
+# The shell integration of meiga for bash in WSL (ADR 0035). meiga writes
+# this file to %LOCALAPPDATA%\meiga, and gives the programs of its tabs its
+# path in MEIGA_BASH, which WSL translates to a path of Linux. This line at
+# the end of ~/.bashrc loads it in the tabs of meiga, and does nothing
+# elsewhere, nor when the configuration of meiga turns the shell integration
+# off:
+#
+#   if [ -r "${MEIGA_BASH-}" ]; then . "$MEIGA_BASH"; fi # meiga
+#
+# Run instead, as `bash "$MEIGA_BASH"`, it shows that line, and adds it if
+# the user accepts.
+#
+# Loaded, it tells the terminal what the shell does, at each prompt:
+#
+#   ESC ] 133 ; D ; <code> ESC \     the last command ended, with this exit code
+#   ESC ] 7 ; file://<host><path> ESC \  the folder, percent-encoded
+#   ESC ] 133 ; A BEL                the prompt starts
+#   ESC ] 133 ; B BEL                the prompt ends, and the command is typed
+#   ESC ] 133 ; C BEL                the command runs, and its output starts
+#
+# It needs bash 5.1, whose PROMPT_COMMAND can be an array: bash gives each of
+# its elements the real $?, PIPESTATUS and $_, so the one of meiga goes last,
+# after the ones of the user and of the themes, and wraps PS1 even if they
+# rewrite it at each prompt. It starts no process. In Git Bash, which gives
+# folders of its own, it does nothing yet.
+```
+
+**A cabeceira** di para quen le o arquivo, que tamén queda no disco do usuario, que é, como o carga a liña do `~/.bashrc`, que fai executado, e que marcas escribe, na súa orde en cada *prompt*: D e o cartafol, antes do *prompt*; A, ao principio del, e B, ao final; e C cando corre unha orde. D e o cartafol rematan en ST (`ESC \`), o final das secuencias OSC que pide o estándar; A, B e C, en BEL, por unha razón que explica o comentario de [`__meiga_prompt`](#en-cada-prompt-__meiga_prompt). A última parte di por que necesita bash 5.1, e as dúas regras para quen cambie o script: o elemento de meiga vai ao final do `PROMPT_COMMAND`, e non lanza ningún proceso. En Git Bash, que dá os cartafoles á súa maneira, coma `/c/Users/ana`, aínda non fai nada (decisión 4).
+
+### Só bash: a garda das outras shells
+
+```bash
+# Only bash reads the rest. Loaded by another shell, it does nothing; run by
+# one, as sh, it says to run it with bash. But zsh, which has the name of the
+# file in $0 also when it loads it, does nothing either way.
+if [ -z "${BASH_VERSION-}" ]; then
+    if [ -z "${ZSH_VERSION-}" ]; then
+        case $0 in
+        *meiga.bash)
+            # shellcheck disable=SC2016 # The variable, as the user types it.
+            echo 'Run it with bash: bash "$MEIGA_BASH"' >&2
+            exit 1
+            ;;
+        esac
+    fi
+    # shellcheck disable=SC2317 # Run under another name, return can fail.
+    return 0 2>/dev/null || exit 0
+fi
+```
+
+Coma di o comentario, o resto só o le bash: cargado por outra shell, non fai nada, e executado por unha, coma `sh`, di que se execute con bash; pero zsh non fai nada nin nun caso nin no outro. `${BASH_VERSION-}` só ten valor en bash, e `${ZSH_VERSION-}`, en zsh. Esta parte só usa a sintaxe de `sh` (`[ ]` e `case`), que entende calquera shell de POSIX, coma dash, o `sh` de Ubuntu:
+
+- **Executado por outra shell,** coma `sh "$MEIGA_BASH"`, `$0` é a ruta do script, que remata en `meiga.bash`: di na saída de erros como executalo, con bash, e remata co 1. O comentario de ShellCheck (SC2016) di que `$MEIGA_BASH` vai tal cal, entre comiñas simples, porque é o que ten que teclear o usuario. Ao principio da 4.4, dash saía en silencio co 0, no `return` de fóra dunha función, que nel volta do arquivo coma se rematase ben; atopouse ao probalo (`018cd77`). Onde `sh` é o propio bash, coma en Fedora ou Arch, `BASH_VERSION` ten valor, e `sh "$MEIGA_BASH"` corre o instalador.
+- **Cargado por outra shell,** con `.`, `$0` é o nome da shell, coma `sh` ou `-sh`, e `return 0` volta do arquivo sen facer nada.
+- **Executado por outra shell co nome doutro arquivo,** o `case` non o recoñece, e vai tamén ao `return`, que pode fallar fóra dunha función, coma di o comentario para ShellCheck (SC2317, que cre que o resto da liña non se alcanza nunca): `2>/dev/null` cala o erro, e `exit 0` remata.
+- **zsh**, coma di o comentario, ten en `$0` o nome do arquivo tamén cando o carga, e o `case` tomaría a carga por unha execución: o `exit 1` pecharía a shell do usuario. Por iso zsh vai sempre ao `return`, e o script nunca a remata. Executado por zsh, tampouco di nada: remata co 0. Ata `e3105c5`, o comentario dicía que outra shell que o executa o di, sen a excepción de zsh; atopouse ao documentalo.
+
+### Executado: o instalador
+
+```bash
+# Run, not loaded: the installer.
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
+    # shellcheck disable=SC2016 # The line expands it when bash reads ~/.bashrc.
+    line='if [ -r "${MEIGA_BASH-}" ]; then . "$MEIGA_BASH"; fi # meiga'
+    bashrc=~/.bashrc
+    if [[ $OSTYPE == msys* || $OSTYPE == cygwin* ]]; then
+        echo 'meiga does not integrate Git Bash yet: nothing changed.'
+        exit 1
+    fi
+    if [[ -f $bashrc ]] && grep -qxF -- "$line" "$bashrc"; then
+        echo 'Your ~/.bashrc already loads the shell integration of meiga.'
+        exit 0
+    fi
+```
+
+Desde eiquí, o script é de bash, e usa a súa sintaxe, coma `[[ ]]`. **Executado, e non cargado** (decisión 2), coma di o comentario: nunha tab de WSL de meiga, `bash "$MEIGA_BASH"`. `BASH_SOURCE[0]` é o arquivo que le bash, e `$0`, o programa: executado, os dous son a ruta do script; cargado con `.`, `$0` é a shell, coma `-bash`.
+
+- **`line`**, a liña do `~/.bashrc`, entre comiñas simples: `${MEIGA_BASH-}` e `$MEIGA_BASH` van tal cal, e expándeos bash cando le o `~/.bashrc`, coma di o comentario, para ShellCheck (SC2016), que avisaría de que non se expanden.
+- **`bashrc`**: bash expande `~` nunha asignación: o cartafol persoal do usuario.
+- **En Git Bash**, ou en Cygwin, onde `OSTYPE` empeza por `msys` ou por `cygwin`, dío, e remata co 1 sen cambiar nada (decisión 4).
+- **Se a liña xa está**, dío, e remata co 0. `grep -qxF` busca a liña enteira (`-x`), coma un texto e non coma unha expresión regular (`-F`), porque leva `[`, `$` e `.`, e en silencio (`-q`); `--` remata as opcións. Só conta a liña exacta: cos espazos cambiados, ou cun CR ao final, coma a deixaría un editor de Windows, o instalador engadiríaa outra vez.
+
+```bash
+    echo 'With this line at the end of ~/.bashrc, bash tells meiga its folder, and'
+    echo 'where its prompt and its commands are. Outside meiga, it does nothing.'
+    echo
+    echo "  $line"
+    echo
+    if ((BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] < 501)); then
+        echo "This bash is $BASH_VERSION: the line does nothing until bash 5.1."
+        echo
+    fi
+    # A login shell, as the one of a tab of WSL, reads only the first of
+    # ~/.bash_profile, ~/.bash_login and ~/.profile; the ~/.profile of Ubuntu
+    # reads ~/.bashrc. Any mention of bashrc counts, also in a comment.
+    for login in .bash_profile .bash_login; do
+        if [[ -f ~/$login ]]; then
+            if ! grep -q bashrc ~/"$login"; then
+                echo "The tabs of WSL start with ~/$login, which does not read ~/.bashrc:"
+                echo 'the line does nothing there until it does.'
+                echo
+            fi
+            break
+        fi
+    done
+```
+
+**O que mostra.** Di o que fai a liña, e móstraa, con dous espazos diante. Despois, dous avisos, se fan falta:
+
+- **bash máis vello ca o 5.1:** `BASH_VERSINFO` ten os números da versión, e `5.2` dá 502. Nel, a liña non fai nada, porque o script volta sen cargar (decisión 5).
+- **Un arquivo de *login* que non le o `~/.bashrc`.** Coma di o comentario, unha shell de *login*, coma a dunha tab de WSL, le só o primeiro que exista de `~/.bash_profile`, `~/.bash_login` e `~/.profile`, e o `~/.profile` de Ubuntu le o `~/.bashrc`. O bucle mira os dous primeiros, nesa orde, e para no primeiro que existe (`break`): se non nomea `bashrc` (`grep -q`), as tabs de WSL non len o `~/.bashrc`, e a liña non fará nada nelas ata que o lea. Calquera mención conta, tamén nun comentario, coma di tamén o comentario: é unha suposición sinxela. O aviso nomea o arquivo desde o cartafol persoal (`~/`), desde `018cd77`. Se non existe ningún dos dous, bash le o `~/.profile`, e o instalador non di nada. Ata `e3105c5`, o comentario dicía que bash le o primeiro deses dous e o `~/.profile`, coma se lese os dous.
+
+```bash
+    printf 'Add it? [y/N] '
+    read -r answer || answer=
+    if [[ $answer != [yY]* ]]; then
+        echo 'Nothing changed.'
+        exit 1
+    fi
+    # On a line of its own, also after a last line without its end.
+    if [[ -s $bashrc && -n $(tail -c 1 -- "$bashrc") ]]; then
+        echo >>"$bashrc" || exit 1
+    fi
+    echo "$line" >>"$bashrc" || exit 1
+    echo 'Added: the new tabs of meiga load it. To undo it, delete that line.'
+    exit 0
+fi
+```
+
+**A pregunta e a liña.** `printf` pregunta sen saltar de liña, para que a resposta vaia ao lado, e `[y/N]`, co `N` en maiúscula, di que, sen resposta, non. `read -r` le unha liña, sen tratar as barras invertidas; se a entrada remata sen ningunha, coma con Ctrl+D ou `</dev/null`, `read` falla, e a resposta queda baleira. Só unha resposta que empeza por `y` ou por `Y` (o patrón `[yY]*`), coma `y` ou `yes`, engade a liña; calquera outra, tamén a baleira, di que nada cambiou, e remata co 1.
+
+- **Nunha liña propia**, coma di o comentario: se o `~/.bashrc` non está baleiro (`-s`), e o seu último byte non é un salto de liña, `echo` engade un antes. `tail -c 1` dá o último byte, e `$(…)` quítalle os saltos de liña do final: un arquivo que remata en LF dá un texto baleiro.
+- **Ao final do arquivo** (`>>`), co seu salto de liña, e unha vez: se non existe, `>>` créao. Se non pode escribir, bash di por que, e o instalador remata co 1 (`|| exit 1`).
+- **Ao rematar,** di que a cargan as tabs novas de meiga, e como desfacelo: borrando a liña. As tabs xa abertas non a cargan: só as novas, coma di a mensaxe. A xanela de meiga non cambia (decisión 2).
+
+### Cargado: a garda e o estado
+
+```bash
+# Loaded: only in an interactive bash 5.1 or newer, of Linux, and once.
+if [[ $- != *i* || -n ${__meiga_loaded-} || $OSTYPE == msys* || $OSTYPE == cygwin* ]] ||
+    ((BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] < 501)); then
+    return 0
+fi
+__meiga_loaded=1
+# The number of the command that bash would run next, at the last prompt: it
+# only goes up when bash runs a command, right after it shows PS0.
+__meiga_number=
+# PS1 as meiga left it.
+__meiga_wrapped=
+```
+
+**Cargado**, coma di o comentario, o script só fai algo nun bash interactivo de Linux, 5.1 ou máis novo, e unha vez; se non, `return 0` volta do arquivo, sen nada:
+
+- **Interactivo:** `$-`, as opcións da shell, ten `i`. Un script de bash que lea o `~/.bashrc` non escribe *prompts*.
+- **Unha vez:** `__meiga_loaded`, se a liña está dúas veces, ou se o usuario o carga a man despois. A variábel non se exporta: un bash lanzado dentro da tab cárgao outra vez, cos seus propios *prompts* e marcas.
+- **De Linux:** en Git Bash e en Cygwin, nada (decisión 4).
+- **bash 5.1**, co `PROMPT_COMMAND` en lista (decisión 5). `(( … ))` é unha expresión aritmética, e o `||` do final da liña segue na seguinte.
+
+**O estado**, en variábeis globais da shell, que non se exportan, co nome de meiga e dous guións baixos diante, coma en `meiga.ps1`, para non chocar coas dun usuario: `__meiga_loaded`, que xa se cargou; `__meiga_number`, coma di o seu comentario, o número da orde que executaría bash despois, no último *prompt*, que só sobe cando bash executa unha, xusto despois de mostrar `PS0`, e baleiro ata o primeiro *prompt*; e `__meiga_wrapped`, o `PS1` coma o deixou meiga. Con `set -u`, ler unha variábel que nunca se escribiu é un erro: por iso nacen baleiras eiquí, e o resto le as do usuario con `${…-}`.
+
+### O cartafol nunha URL: `__meiga_encode`
+
+```bash
+# Percent-encodes $1, byte by byte, into __meiga_url: all but the letters
+# and the digits of ASCII and / . _ ~ -, which a path of a URL can have as
+# they are.
+__meiga_encode() {
+    local LC_ALL=C text=$1 safe encoded=
+    while [[ -n $text ]]; do
+        safe=${text%%[!a-zA-Z0-9/._~-]*}
+        encoded+=$safe
+        text=${text:${#safe}}
+        if [[ -n $text ]]; then
+            # The value of its first byte. musl gives the ones from 0x80 in
+            # its C locale as 0xDF80 to 0xDFFF.
+            printf -v safe %d "'$text"
+            printf -v safe %%%02X "$((safe & 255))"
+            encoded+=$safe
+            text=${text:1}
+        fi
+    done
+    __meiga_url=$encoded
+}
+
+__meiga_encode "$HOSTNAME"
+__meiga_host=$__meiga_url
+```
+
+**`__meiga_encode`** codifica `$1` byte a byte, coma di o seu comentario, e deixa o resultado en `__meiga_url`: todo menos as letras e os díxitos de ASCII e `/ . _ ~ -`, que pode levar tal cal o camiño dunha URL, vai coma `%` e o valor do byte en hexadecimal, en maiúsculas. Así, un espazo é `%20`; un `%`, `%25`; `á`, os seus dous bytes de UTF-8, `%C3%A1`; e un ESC ou un BEL no nome dun cartafol, `%1B` e `%07`, que xa non poden cortar a secuencia OSC 7. O escáner de meiga descodifícao ([Código › meiga-core › `scanner.rs`](meiga-core.md#ler-o-texto-read-url_folder-decode-e-hex)).
+
+- **`local LC_ALL=C`**, a localización C, mentres corre a función: bash trata o texto coma bytes, e o patrón, `${#safe}` e `${text:1}` contan bytes, e non caracteres. Ao rematar, `local` volta a deixar a localización do usuario.
+- **O bucle:** `${text%%[!a-zA-Z0-9/._~-]*}` quita o sufixo máis longo que empeza por un byte que hai que codificar, e queda o principio que vai tal cal; `${text:${#safe}}`, o resto, que empeza por un byte que hai que codificar, se non está baleiro.
+- **O valor do byte:** `printf %d "'…"`, cunha comiña diante, dá o valor do primeiro carácter do texto: na localización C de glibc, o do byte. Coma di o comentario, musl, a biblioteca de C de Alpine, dá os bytes desde 0x80 coma 0xDF80–0xDFFF, e un cartafol cun acento saía coma `%DFC3`, que non é UTF-8, e meiga non o lía: `& 255` colle só o byte. Atopouno a primeira revisión do código (`4b1291c`).
+- **Sen procesos:** `printf -v` escribe nunha variábel, e o resultado vai noutra, `__meiga_url`, e non nun `$(…)`, que crearía unha subshell en cada *prompt*.
+
+**O equipo** codifícase unha vez, ao cargar, desde `$HOSTNAME`, que pon bash, e queda en `__meiga_host`.
+
+### En cada *prompt*: `__meiga_prompt`
+
+```bash
+# The last element of PROMPT_COMMAND.
+__meiga_prompt() {
+    local code=$? number='\#'
+    number=${number@P}
+    # Only after a command, which made the number go up: not after an empty
+    # line, a comment, Ctrl+C or a line with a syntax error.
+    if [[ -n $__meiga_number && $number != "$__meiga_number" ]]; then
+        # shellcheck disable=SC1003 # \e\\ is ESC \, which ends the sequence.
+        printf '\e]133;D;%s\e\\' "$code"
+    fi
+    __meiga_number=$number
+    if [[ -n ${PWD-} ]]; then
+        __meiga_encode "$PWD"
+        # shellcheck disable=SC1003
+        printf '\e]7;file://%s%s\e\\' "$__meiga_host" "$__meiga_url"
+    fi
+```
+
+O elemento de meiga do `PROMPT_COMMAND`, coma di o comentario, que bash executa antes de cada *prompt*:
+
+- **`code`**, o código da última orde, primeiro, antes de que cambie. Desde bash 5.1, cada elemento do `PROMPT_COMMAND` recibe o `$?` de verdade, aínda que un anterior falle.
+- **`number`**, o número de orde: `\#` dun *prompt*, que `${number@P}` expande coma se fose un *prompt* (desde bash 4.4). Ese número só sobe cando bash executa unha orde, despois de `PS0`.
+- **D, a orde rematou** (decisión 3), co código, só despois dunha orde, coma di o comentario: se o número subiu desde o *prompt* anterior. Nin despois dunha liña baleira, nin dun comentario, nin de Ctrl+C, nin dunha liña cun erro de sintaxe, que non executan nada; nin no primeiro *prompt*, sen número anterior. Coma en `meiga.ps1`, onde leva a conta `Running`. `printf` escribe a marca, con `\e]` diante e `\e\\`, ESC `\`, detrás; o comentario para ShellCheck (SC1003) di que `\e\\` é ESC `\`, e non un intento de escapar unha comiña simple.
+- **O cartafol**, en OSC 7 (decisión 3), en cada *prompt*, tamén se non cambiou: `file://`, o equipo e o cartafol, `$PWD`, codificados. `${PWD-}` non falla con `set -u`, e sen cartafol non se di nada.
+
+```bash
+    # The prompt between A and B, unless it already writes them, again if a
+    # theme rewrote it. \[ and \] tell readline that they take no room.
+    # The marks that go in PS1 and PS0 end with BEL: bash expands these
+    # strings after it decodes them, and the backslash of ESC \ would quote
+    # what follows. In PS1, without line editing, where \[ and \] give
+    # nothing, the start of the prompt of the user: with \W, the $ that bash
+    # quoted in the name of a folder, which would run as a command.
+    if [[ ${PS1-} != "$__meiga_wrapped" ]]; then
+        local start='\[\e]133;A\a\]' end='\[\e]133;B\a\]'
+        if [[ ${PS1-} == *']133;A'* ]]; then
+            start=
+        fi
+        if [[ ${PS1-} == *']133;B'* ]]; then
+            end=
+        fi
+        PS1=$start${PS1-}$end
+        __meiga_wrapped=$PS1
+    fi
+```
+
+**A e B arredor do `PS1`** (decisión 3), coma di o comentario: se o `PS1` non é o que deixou meiga no *prompt* anterior (`__meiga_wrapped`), porque é o primeiro, ou porque un tema, coma starship ou oh-my-posh, o reescribiu, envólveo outra vez, con A diante e B detrás. Se xa as escribe, coma un *prompt* coa receita do Windows Terminal, ou o dunha bash de fóra que exporta o `PS1`, non as repite: cada marca, unha vez por *prompt*. `__meiga_wrapped` garda o resultado, e un *prompt* co mesmo `PS1` non fai nada.
+
+- **`\[` e `\]`**, coma di o comentario, dinlle a readline, o editor de liñas de bash, que o que vai entre eles non ocupa sitio: sen eles, contaría os bytes das marcas no ancho do *prompt*, e o cursor e as liñas longas irían mal.
+- **Rematadas en BEL** (`\a`), e non en ST, coma explica o comentario. bash decodifica primeiro os códigos do `PS1` e de `PS0`, coma `\e`, `\\` ou `\W`, e despois expande o resultado coma un texto entre comiñas dobres, cos seus `$` e as súas ordes, `$(…)`: por iso, `\w` e `\W` escapan cunha barra invertida o `$` do nome dun cartafol ([Tecnoloxías › A integración de bash noutros programas](../tecnoloxias.md#71-a-integración-de-bash-noutros-programas)). A barra invertida de ST escaparía o que vai detrás. Coa edición de liña, detrás vai o 0x02 de `\]`, e non escapa nada. Pero sen ela, con `bash --noediting`, con `set +o emacs` ou na shell de Emacs, `\[` e `\]` non dan nada, e detrás de A vai o principio do *prompt* do usuario: cun `\W`, a barra de A escapaba a barra coa que bash escapa o `$` do cartafol, e un cartafol chamado `$(orde)`, coma o dun repositorio clonado, executaba esa orde en cada *prompt*. Igual co que o usuario engade despois de B. Atopouno a segunda revisión do código: ata entón, A e B remataban en ST.
+- **D e o cartafol** seguen en ST: escríbeos `printf`, e bash non os expande.
+- **`PS1=$start${PS1-}$end`**: as marcas e o *prompt* do usuario, xuntos. As comiñas simples de `start` e `end` deixan os códigos tal cal, e bash decodifícaos ao mostrar o *prompt*.
+
+```bash
+    # C after PS0, which bash writes before it runs a command, also when a
+    # theme set it. Not with \[ and \], which bash would write. With ESC \,
+    # the backslash at the end of PS0 would quote the $ of what another tool
+    # adds after it, as the hook of bash-preexec.
+    if [[ ${PS0-} != *']133;C'* ]]; then
+        PS0=${PS0-}'\e]133;C\a'
+    fi
+}
+```
+
+**C ao final de `PS0`** (decisión 3), coma di o comentario. bash mostra `PS0`, desde a 4.4, despois de ler unha orde e antes de executala, na saída de erros: non para unha liña baleira, un comentario, Ctrl+C ou un erro de sintaxe. C vai ao final, despois do que escriba o `PS0` do usuario, se ten un, e ponse outra vez no seguinte *prompt* se un tema o cambiou, salvo que xa a teña.
+
+- **Sen `\[ \]`**, coma di o comentario: `PS0` non pasa por readline, e bash escribiría os bytes 0x01 e 0x02, coma pasa coa receita do Windows Terminal ([ADR 0035 › Alternativas consideradas](../adr/0035-a-integracion-de-bash.md#alternativas-consideradas)).
+- **Rematada en BEL**, coma di o comentario: con ST, a barra invertida do final de `PS0` escaparía o `$` do que outra ferramenta lle engade despois, coma o gancho de bash-preexec, que usa atuin, e que entón non se executaba e saía escrito antes de cada orde. Atopouno a primeira revisión do código (`4b1291c`).
+- **`PS0=${PS0-}'\e]133;C\a'`**: o `PS0` que había, ou ningún, e a marca, cos seus códigos tal cal, que bash decodifica ao mostralo.
+
+### A última liña
+
+```bash
+PROMPT_COMMAND+=(__meiga_prompt)
+```
+
+**O elemento de meiga**, ao final do `PROMPT_COMMAND` (decisión 5): se non había ningún, o `PROMPT_COMMAND` pasa a ser unha lista cun elemento; se era un texto, coma `PROMPT_COMMAND='history -a'`, bash convérteo nunha lista, co texto de primeiro elemento, que segue correndo antes; e, se xa era unha lista, vai ao final. Coa liña ao final do `~/.bashrc`, vai despois dos do usuario e dos temas, e envolve o `PS1` que acaban de escribir: un tema que se cargue despois e se poña tamén ao final, en cambio, iría detrás de meiga, e o seu `PS1` quedaría sen marcas. Nun bash máis vello ca o 5.1, o `PROMPT_COMMAND` só é un texto, e meiga tería que ir primeiro e repoñer o `$?` e o `$_`, e o `PIPESTATUS` perderíase: por iso o script non fai nada nel ([ADR 0035 › Alternativas consideradas](../adr/0035-a-integracion-de-bash.md#alternativas-consideradas)).
+
+### As probas de `meiga.bash`
+
+As dúas probas de integración de `meiga-win` corren o bash de WSL de verdade, coa liña de comandos dunha tab de meiga, no ConPTY de meiga e co contorno que lle dá meiga, coa liña do instalador: o cartafol, tamén cun espazo, un acento e un `%`, e as marcas de cada orde, co seu código, sen C nin D despois de Ctrl+C; e, sen `MEIGA_BASH`, nada. Sen WSL, coma na CI, ou sen bash 5.1 ou máis novo, no que o script non fai nada, din por que non hai nada que comprobar, e pasan ([Código › meiga-win › `tests/wsl.rs`](meiga-win.md#cratesmeiga-wintestswslrs)). [`check-bash.ps1`](ferramentas.md#toolscheck-bashps1) corre bash interactivas de verdade co script, en WSL en local, e no bash de Linux na CI, despois de ShellCheck, en sete casos: o cartafol e as marcas, tamén cun `printf` coma o de musl; os `PROMPT_COMMAND` do usuario; os temas, os `PS0` e un *prompt* sen edición de liña; `set -u`, `promptvars` apagado, dúas cargas e un bash dentro doutro; onde non fai nada, tamén en `sh`, salvo onde `sh` é o propio bash; o instalador; e a liña. [`check-shell.ps1`](ferramentas.md#toolscheck-shellps1) comproba que `meiga.exe` escribe o script tal cal, e a súa ruta no contorno das tabs, e, con WSL, se a shell do usuario é bash 5.1 ou máis novo, que o bash dunha tab de WSL o carga desde `MEIGA_BASH`. E unha proba de `integration.rs` comproba que o script remata as liñas con LF ([Código › meiga › `integration.rs`](meiga.md#cratesmeigasrcintegrationrs)). Na 4.4, vinte e seis copias do script, cada unha cun erro feito a propósito, fallaron cada unha na comprobación de `check-bash.ps1 -Script` que se esperaba, e a copia sen erros pasou. Entre elas, dúas desfán os arranxos da primeira revisión; dúas voltan poñer ST só en A ou só en B, coma antes da segunda revisión, e fallan no caso 3, coma o script de antes dela; e unha, desde `e3105c5`, só acepta unha letra coma resposta, `[[ $answer != [yY] ]]`, e falla co `Yes` do caso 6.

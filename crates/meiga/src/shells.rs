@@ -1,8 +1,9 @@
 //! The shells that the tabs run (ADR 0022): the profiles, which meiga finds
 //! and `config.toml` changes, hides or adds; the default one, which the
 //! button + opens; the environment of their programs; and the shell
-//! integration of PowerShell (ADR 0033) and of cmd (ADR 0034). And the
-//! shortcuts, which `config.toml` changes too (ADR 0023).
+//! integration of PowerShell (ADR 0033), of cmd (ADR 0034) and of bash in WSL
+//! (ADR 0035). And the shortcuts, which `config.toml` changes too (ADR
+//! 0023).
 //!
 //! meiga reads `%APPDATA%\meiga\config.toml` once, when it starts, and
 //! finds the shells then and each time that the menu of the profiles opens,
@@ -34,7 +35,8 @@ pub struct Shells {
     /// the shells use.
     environment: Environment,
     /// The environment of the programs of the tabs, as an environment
-    /// block: the one of meiga, with the variables of a terminal.
+    /// block: the one of meiga, with the variables of a terminal and the
+    /// path of the script of bash (ADR 0035).
     block: Vec<u16>,
     /// The home folder of the user, where the profiles start.
     home: Option<String>,
@@ -77,18 +79,13 @@ impl Shells {
         if let Some(report) = &mut report {
             config::sort(&mut report.problems);
         }
-        let mut terminal = environment.clone();
-        environment::prepare(&mut terminal, env!("CARGO_PKG_VERSION"));
-        let script = config
-            .shell_integration
-            .then(|| environment.get("LOCALAPPDATA"))
-            .flatten()
-            .and_then(|local| integration::path(&local))
-            .filter(|path| integration::install(Path::new(path)));
+        let local = local_folder(&config, &environment);
+        let script = install(local.as_deref(), integration::POWERSHELL);
+        let bash = install(local.as_deref(), integration::BASH);
         let prompt = cmd_prompt(&config, &environment);
         let shells = Self {
             config,
-            block: terminal.block(),
+            block: terminal_environment(&environment, bash.as_deref()).block(),
             home: environment.get("USERPROFILE"),
             environment,
             system,
@@ -182,6 +179,34 @@ impl Report {
         });
         text
     }
+}
+
+/// The folder of the local data of the user, from `environment`, the one of
+/// meiga, where meiga writes the scripts of the shell integration, unless
+/// `config` turns it off.
+fn local_folder(config: &Config, environment: &Environment) -> Option<String> {
+    config
+        .shell_integration
+        .then(|| environment.get("LOCALAPPDATA"))
+        .flatten()
+}
+
+/// Writes `script` to `local`, if there is a folder of the local data of the
+/// user. Returns its path, if the shells have a script to load there.
+fn install(local: Option<&str>, script: integration::Script) -> Option<String> {
+    local
+        .and_then(|local| integration::path(local, script))
+        .filter(|path| integration::install(Path::new(path), script))
+}
+
+/// The environment of the programs of the tabs: `environment`, the one of
+/// meiga, with the variables of a terminal and `MEIGA_BASH`, the path of the
+/// script of bash, if there is one (ADR 0035).
+fn terminal_environment(environment: &Environment, bash: Option<&str>) -> Environment {
+    let mut terminal = environment.clone();
+    environment::prepare(&mut terminal, env!("CARGO_PKG_VERSION"));
+    environment::share_bash_script(&mut terminal, bash);
+    terminal
 }
 
 /// The `PROMPT` of the tabs of cmd (ADR 0034): the one of `environment`, the
@@ -313,6 +338,53 @@ mod tests {
         let line = shells.command_line("cmd /k vcvars64.bat");
         assert_eq!(line.prompt.as_deref(), Some("$P$G!"));
         assert_eq!(shells.command_line("pwsh.exe").integration, load);
+    }
+
+    #[test]
+    fn the_tabs_get_the_script_of_bash_unless_the_integration_is_off() {
+        let local = std::env::temp_dir().join(format!(
+            "meiga-shells-{}-Local O'Brien Ó",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&local);
+        let mut environment = Environment::default();
+        environment.set("LOCALAPPDATA", local.to_str().unwrap());
+        // The one of another meiga, whose tab started this one.
+        environment.set("MEIGA_BASH", r"C:\old\meiga.bash");
+        let off = Config {
+            shell_integration: false,
+            ..Config::default()
+        };
+        assert_eq!(local_folder(&off, &environment), None);
+        assert_eq!(install(None, integration::BASH), None);
+        let on = Config::default();
+        let folder = local_folder(&on, &environment);
+        assert_eq!(folder.as_deref(), local.to_str());
+        let bash = install(folder.as_deref(), integration::BASH).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(&bash).unwrap(),
+            integration::BASH.text
+        );
+        let tabs = terminal_environment(&environment, Some(&bash));
+        assert_eq!(tabs.get("MEIGA_BASH"), Some(bash));
+        assert_eq!(
+            tabs.get("WSLENV").as_deref(),
+            Some("TERM_PROGRAM:TERM_PROGRAM_VERSION:COLORTERM:MEIGA_BASH/p")
+        );
+        assert_eq!(tabs.get("TERM_PROGRAM").as_deref(), Some("meiga"));
+        // Off, the tabs do not get the one that meiga got either; meiga
+        // keeps its own environment as it was.
+        let tabs = terminal_environment(&environment, None);
+        assert_eq!(tabs.get("MEIGA_BASH"), None);
+        assert_eq!(
+            tabs.get("WSLENV").as_deref(),
+            Some("TERM_PROGRAM:TERM_PROGRAM_VERSION:COLORTERM")
+        );
+        assert_eq!(
+            environment.get("MEIGA_BASH").as_deref(),
+            Some(r"C:\old\meiga.bash")
+        );
+        std::fs::remove_dir_all(&local).unwrap();
     }
 
     #[test]
