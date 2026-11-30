@@ -349,6 +349,18 @@ mod tests {
         let line = shells.command_line("cmd /k vcvars64.bat");
         assert_eq!(line.prompt.as_deref(), Some("$P$G!"));
         assert_eq!(shells.command_line("pwsh.exe").integration, load);
+        // A copy of a `wsl.exe` of the folder of the system, on the command
+        // line, goes to the folder of its shell (ADR 0036).
+        let wsl = shells.command_line(r"C:\WINDOWS\system32\wsl.exe -d Ubuntu");
+        let srv = meiga_core::term::Folder::Url {
+            host: "ana-pc".to_owned(),
+            path: "/srv".to_owned(),
+        };
+        assert_eq!(
+            wsl.in_folder(&srv, shells.system())
+                .map(|copy| copy.command),
+            Some(r#""C:\WINDOWS\system32\wsl.exe" --cd "/srv" -d Ubuntu"#.to_owned())
+        );
     }
 
     #[test]

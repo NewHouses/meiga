@@ -257,7 +257,7 @@ impl Tab {
     ) -> Self {
         let mut terminal = Terminal::new(grid);
         terminal.set_cell_size(cell);
-        let linux_start = here.is_none() && launch.starts_in_linux_home();
+        let linux_start = linux_start(&launch, here);
         let mut tab = Self {
             shared: Arc::new(Mutex::new(Shared::new(terminal))),
             session: None,
@@ -335,7 +335,7 @@ impl Tab {
         self.exit = None;
         self.activity = false;
         self.bell = false;
-        self.linux_start = here.is_none() && self.launch.starts_in_linux_home();
+        self.linux_start = linux_start(&self.launch, here);
         let launch = here.cloned().unwrap_or_else(|| self.launch.clone());
         self.run(&launch, environment, grid, waker, id);
     }
@@ -552,6 +552,13 @@ const fn indicator(runs: bool, bell: bool, activity: bool) -> Option<Indicator> 
     } else {
         None
     }
+}
+
+/// Whether the session of a tab that runs `launch`, or `here`, its `launch`
+/// in another folder, starts in the home folder of Linux: then where its
+/// shell starts is that folder (ADR 0036).
+fn linux_start(launch: &Launch, here: Option<&Launch>) -> bool {
+    here.is_none() && launch.starts_in_linux_home()
 }
 
 /// Which tabs a close of several tabs closes, from a menu or a shortcut.
@@ -1975,7 +1982,7 @@ mod tests {
         Tab {
             shared: Arc::new(Mutex::new(Shared::new(Terminal::new(GridSize::new(20, 2))))),
             session: None,
-            linux_start: launch.starts_in_linux_home(),
+            linux_start: linux_start(&launch, None),
             launch,
             folder: None,
             folder_name: None,
@@ -2091,14 +2098,15 @@ mod tests {
         let mut line = tab(Launch::command_line("wsl", Integration::default()));
         line.set_folder(taken(linux("/home/ana")), HOME);
         assert_eq!((line.label(), line.linux_home.as_deref()), ("ana", None));
+        let here = ubuntu.launch.in_folder(&linux("/home/ana/src"), SYSTEM);
         let mut copy = tab(ubuntu.launch.clone());
-        copy.linux_start = false;
+        copy.linux_start = linux_start(&copy.launch, here.as_ref());
         copy.set_folder(taken(linux("/home/ana")), HOME);
         assert_eq!((copy.label(), copy.linux_home.as_deref()), ("ana", None));
     }
 
     #[test]
-    fn a_hidden_tab_takes_the_folder_of_its_shell_at_the_next_frame() {
+    fn a_hidden_tab_takes_the_title_of_its_program_and_the_folder_of_its_shell_at_the_next_frame() {
         let mut tab = tab(launch("PowerShell", PWSH));
         let mut answers = Vec::new();
         feed(&tab, b"\x1b]9;9;C:\\Users\\ana\\src\x07");
@@ -2112,6 +2120,11 @@ mod tests {
         feed(&tab, b"\x1b]9;9;C:\\Users\\ana\\src\x07");
         tab.learn(Instant::now(), &mut answers);
         assert!(!tab.retitle(HOME));
+        // A title alone, too.
+        feed(&tab, b"\x1b]0;vim\x07");
+        tab.learn(Instant::now(), &mut answers);
+        assert!(tab.retitle(HOME));
+        assert_eq!((tab.label(), tab.title_due), ("vim", false));
     }
 
     #[test]

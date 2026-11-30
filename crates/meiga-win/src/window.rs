@@ -1720,11 +1720,11 @@ mod tests {
         }
     }
 
-    /// Sends WM_CLOSE to `window`, with `closer` as its handler.
-    fn ask_to_close(window: &Window, closer: &mut Closer) {
+    /// Sends WM_CLOSE to `window`, with `handler` as its handler.
+    fn ask_to_close(window: &Window, handler: &mut dyn Handler) {
         let state = State {
             window,
-            handler: RefCell::new(closer),
+            handler: RefCell::new(handler),
             failure: RefCell::new(None),
             keyboard: Keyboard::default(),
         };
@@ -1736,24 +1736,31 @@ mod tests {
 
     #[test]
     fn the_window_closes_only_if_the_handler_says_so() {
-        let window = Window::create(&WindowOptions {
-            title: "meiga",
-            title_bar: false,
-        })
-        .unwrap();
+        let create = || {
+            Window::create(&WindowOptions {
+                title: "meiga",
+                title_bar: false,
+            })
+            .unwrap()
+        };
         // SAFETY: IsWindow accepts any handle.
-        let exists = || unsafe { IsWindow(window.handle()) } != 0;
+        let exists = |window: &Window| unsafe { IsWindow(window.handle()) } != 0;
+        let window = create();
         let mut closer = Closer::default();
         ask_to_close(&window, &mut closer);
         // Asked to close again while it answers, it is not asked: the window
         // stays.
         assert_eq!((closer.asked, closer.stayed), (1, true));
-        assert!(exists());
+        assert!(exists(&window));
 
         closer.answer = true;
         ask_to_close(&window, &mut closer);
         assert_eq!((closer.asked, closer.stayed), (2, true));
-        assert!(!exists());
+        assert!(!exists(&window));
+        // A handler that does not answer lets it close.
+        let window = create();
+        ask_to_close(&window, &mut Recorder::default());
+        assert!(!exists(&window));
     }
 
     /// The rectangle of the window on the screen.

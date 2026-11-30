@@ -688,6 +688,7 @@ fn the_name_of_a_folder_is_the_last_part_of_its_path() {
         ("C:/x/y", "y"),
         (r"C:\", r"C:\"),
         ("C:", "C:"),
+        (r"\\?\C:\", r"\\?\C:\"),
         (r"\\server\share", "share"),
         (r"\\server\share\docs", "docs"),
         (r"\\wsl.localhost\Ubuntu\home\ana", "ana"),

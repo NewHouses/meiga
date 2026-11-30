@@ -36,8 +36,8 @@ impl Folder {
                 }) {
                     return "~";
                 }
-                // A drive, as C: or C:\.
-                if trimmed.is_empty() || trimmed.len() == 2 && trimmed.ends_with(':') {
+                // A drive, as C: or C:\, also as \\?\C:\.
+                if trimmed.is_empty() || trimmed.ends_with(':') {
                     return path;
                 }
                 trimmed.rsplit(['\\', '/']).next().unwrap_or(trimmed)
