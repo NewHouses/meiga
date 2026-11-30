@@ -55,7 +55,10 @@ the command has one in the name of its file: the check also checks that
 the history file of the user gets no line. In the tab of WSL, it types a
 line that unsets HISTFILE before anything else, and checks that the
 history of bash does not change. At the end of each start, meiga.exe has to
-end with exit code 0 when its window closes.
+end with exit code 0 when its window closes. The check closes it once the
+command has written its answer: if the shell has not shown its prompt
+after it yet, meiga asks first whether to close the tab, and the check
+answers OK, as the user would (ADR 0036).
 
 It needs PowerShell 7 (pwsh), and Windows PowerShell, which every Windows
 has.
@@ -118,11 +121,60 @@ public static extern bool PostMessageW(IntPtr window, uint message, UIntPtr wPar
 '@
 }
 $api = [Meiga.Tools.ShellCheck]
+# The message boxes of meiga, apart, so that a session that has the type
+# above from an older check still gets them.
+if (-not ('Meiga.Tools.ShellCheckDialogs' -as [type])) {
+    Add-Type -Namespace Meiga.Tools -Name ShellCheckDialogs -MemberDefinition @'
+public delegate bool EnumProc(IntPtr window, IntPtr parameter);
+
+[DllImport("user32.dll")]
+public static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+static extern bool IsWindowVisible(IntPtr window);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+static extern bool EnumThreadWindows(uint thread, EnumProc callback, IntPtr parameter);
+
+[DllImport("user32.dll", CharSet = CharSet.Unicode)]
+static extern int GetClassNameW(IntPtr window, System.Text.StringBuilder name, int count);
+
+[DllImport("user32.dll", CharSet = CharSet.Unicode)]
+static extern uint GetDlgItemTextW(IntPtr dialog, int id, System.Text.StringBuilder text, int count);
+
+// The visible dialog boxes of the thread `thread`, as a message box.
+public static IntPtr[] DialogsOf(uint thread)
+{
+    var dialogs = new System.Collections.Generic.List<IntPtr>();
+    EnumThreadWindows(thread, (window, parameter) =>
+    {
+        var name = new System.Text.StringBuilder(256);
+        GetClassNameW(window, name, name.Capacity);
+        if (name.ToString() == "#32770" && IsWindowVisible(window)) dialogs.Add(window);
+        return true;
+    }, IntPtr.Zero);
+    return dialogs.ToArray();
+}
+
+// The text of a message box: the one of its control 0xFFFF.
+public static string MessageOf(IntPtr dialog)
+{
+    var text = new System.Text.StringBuilder(4096);
+    GetDlgItemTextW(dialog, 0xFFFF, text, text.Capacity);
+    return text.ToString();
+}
+'@
+}
+$dialogs = [Meiga.Tools.ShellCheckDialogs]
 
 $WM_KEYDOWN = 0x0100
 $WM_KEYUP = 0x0101
 $WM_CHAR = 0x0102
 $VK_RETURN = 0x0D
+$WM_COMMAND = 0x0111
+$IDOK = 1
 # The scan code of Enter.
 $enterScan = 0x1C
 
@@ -279,12 +331,27 @@ function Test-Start([string]$Run, [string[]]$Config, [string]$Local, [string]$Pr
         if ($script:said.Trim() -cne $Answer) {
             throw "The tab of $Program answers $($script:said.Trim()), instead of $Answer."
         }
-        # CloseMainWindow sends WM_CLOSE, as the X button does.
+        # CloseMainWindow sends WM_CLOSE, as the X button does. If the shell
+        # has not shown its prompt after the command yet, which the check
+        # does not wait for, meiga asks first whether to close the tab (ADR
+        # 0036): OK, as the user would.
         if (-not $process.CloseMainWindow()) {
             throw "Could not ask the window of $exe to close."
         }
-        if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
-            throw "$exe was still running $TimeoutSeconds s after its window was asked to close."
+        $owner = [uint32]0
+        $thread = $dialogs::GetWindowThreadProcessId($window, [ref]$owner)
+        $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
+        while (-not $process.WaitForExit(100)) {
+            foreach ($dialog in @($dialogs::DialogsOf($thread))) {
+                $text = $dialogs::MessageOf($dialog)
+                if ($text -cne 'A command is running in this tab. Close it?') {
+                    throw "Closing the window of $exe opened a message box that says '$text'."
+                }
+                $null = $api::PostMessageW($dialog, $WM_COMMAND, [UIntPtr]::new([uint32]$IDOK), [IntPtr]::Zero)
+            }
+            if ([DateTime]::UtcNow -gt $deadline) {
+                throw "$exe was still running $TimeoutSeconds s after its window was asked to close."
+            }
         }
         if ($process.ExitCode -ne 0) {
             throw "$exe ended with exit code $($process.ExitCode) instead of 0."
