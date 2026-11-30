@@ -38,8 +38,9 @@ const SIZE: GridSize = GridSize::new(120, 30);
 
 const USAGE: &str = "Usage: conpty [--system] [--record <file>] [--quiet] [command line]";
 
-/// The code of the end of the example, from the reader thread.
-static EXIT_CODE: AtomicI32 = AtomicI32::new(0);
+/// The code of the end of the example, from the reader thread: 1, as when
+/// the session ends without an exit code, until the reader tells another.
+static EXIT_CODE: AtomicI32 = AtomicI32::new(1);
 
 /// What `main` waits for.
 enum Event {
@@ -224,6 +225,9 @@ fn main() -> ExitCode {
         Ok(pty) => pty,
         Err(error) => {
             eprintln!("{error}");
+            // A writer that started, if the reader could not, still ends
+            // the session.
+            conpty::wait_for_closed_sessions();
             return ExitCode::from(2);
         }
     };
