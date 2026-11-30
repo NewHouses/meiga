@@ -40,10 +40,12 @@ check says so and leaves it out. With each one, it checks that:
    prompt in idle, closing the window asks "A command is running in one of
    the tabs. Close them?": Cancel keeps the window, with both shells, and OK
    closes it; meiga.exe ends with exit code 0;
-7. in another start, when the program of the only tab ends with exit code 0,
-   after exit, which PowerShell marks as a command that runs, and cmd says
-   in its title, the window closes without asking, and meiga.exe ends with
-   exit code 0.
+7. in another start, while a command runs in the only tab, after a cd to
+   idle, Ctrl+Shift+W asks first, and after OK the window closes without
+   asking again; and in a third start, when the program of the only tab
+   ends with exit code 0, after exit, which PowerShell marks as a command
+   that runs, and cmd says in its title, the window closes without asking.
+   meiga.exe ends with exit code 0 both times.
 
 The check knows that a command runs, and that meiga knows it, once the
 window shows the title that the command gives first, or for cmd, the one
@@ -739,10 +741,36 @@ function Test-Shell {
         Write-Host "OK: while a command runs in a hidden tab of $name, closing the window asks first, '$question': Cancel keeps it, with its tabs, and OK closes it; $exe ends with exit code 0."
         $process.Dispose()
 
-        # 7. The end of the program of the last tab closes the window without
-        # asking, also after a command started, as exit does.
+        # 7. The last tab closes the window without asking again: when
+        # Ctrl+Shift+W closes it while a command runs, after OK; and when its
+        # program ends, also after a command started, as exit does. Before
+        # the command, the shell starts as in step 1, and goes to idle: once
+        # the window shows its name, the shell has read its lines.
         Start-Meiga $appdata
         $one = Wait-NewShell @() 'The first tab, in another start,'
+        if ($first) { Send-Line $first.TrimEnd(' ', ';') }
+        Wait-Title { param($title) Test-FolderTitle '~' $title } 'The shell of the only tab of another start started in the home folder'
+        $file = Get-AnswerFile 6
+        Send-Line (Get-Line $kind 'cd' $file.Shell $idleHere)
+        Wait-Answer $file.Windows $idleHere 'the check typed a cd in the only tab of another start'
+        Wait-Title { param($title) Test-FolderTitle 'idle' $title } "The shell of the only tab of another start went to $idleHere"
+        Send-Line (Get-Line $kind 'sleep' '' '')
+        Wait-Title { param($title) Test-Sleeping $kind $title } 'The check typed a command that gives a title in the last tab'
+        $question = 'A command is running in this tab. Close it?'
+        Send-Chord 'Ctrl+Shift+W'
+        $dialog = Wait-Dialog $question 'Ctrl+Shift+W, while a command ran in the last tab,'
+        Split-Input
+        Close-Dialog $dialog $IDOK
+        Wait-For { $process.HasExited -or @($api::DialogsOf($thread)).Count -gt 0 } {
+            "OK, in the message box of Ctrl+Shift+W, did not close the last tab of $name and the window within $TimeoutSeconds s."
+        }
+        Assert-NoDialog "Closing the last tab of $name, after OK,"
+        if ($process.ExitCode -ne 0) {
+            throw "$exe ended with exit code $($process.ExitCode) instead of 0."
+        }
+        $process.Dispose()
+        Start-Meiga $appdata
+        $one = Wait-NewShell @() 'The first tab, in a third start,'
         Send-Line ($first + 'exit 0')
         Wait-For { $process.HasExited -or @($api::DialogsOf($thread)).Count -gt 0 } {
             "The program of the last tab of $name ended with exit code 0, but $exe was still running $TimeoutSeconds s later."
@@ -751,7 +779,7 @@ function Test-Shell {
         if ($process.ExitCode -ne 0) {
             throw "$exe ended with exit code $($process.ExitCode) instead of 0."
         }
-        Write-Host "OK: when the program of the last tab of $name ends with exit code 0, after exit, the window closes without asking; $exe ends with exit code 0."
+        Write-Host "OK: the last tab of $name closes the window without asking again: when Ctrl+Shift+W closes it while a command runs, after OK, and when its program ends with exit code 0, after exit; $exe ends with exit code 0 both times."
     }
     finally {
         Stop-Meiga
