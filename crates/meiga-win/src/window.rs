@@ -1754,19 +1754,19 @@ mod tests {
         let exists = |window: &Window| unsafe { IsWindow(window.handle()) } != 0;
         let window = create();
         let mut closer = Closer::default();
-        ask_to_close(&window, &mut closer);
+        assert!(ask_to_close(&window, &mut closer).is_none());
         // Asked to close again while it answers, it is not asked: the window
         // stays.
         assert_eq!((closer.asked, closer.stayed), (1, true));
         assert!(exists(&window));
 
         closer.answer = true;
-        ask_to_close(&window, &mut closer);
+        assert!(ask_to_close(&window, &mut closer).is_none());
         assert_eq!((closer.asked, closer.stayed), (2, true));
         assert!(!exists(&window));
         // A handler that does not answer lets it close.
         let window = create();
-        ask_to_close(&window, &mut Recorder::default());
+        assert!(ask_to_close(&window, &mut Recorder::default()).is_none());
         assert!(!exists(&window));
         // A failure of the handler destroys it, with the error.
         let window = create();

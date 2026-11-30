@@ -351,6 +351,22 @@ fn a_program_starts_in_its_preferred_folder_if_it_is_there_and_otherwise_in_its_
         "{text:?}"
     );
     assert!(!fell_back);
+    // There, but longer than MAX_PATH, which CreateProcessW does not take for
+    // the folder of a program: in its own too, without telling it.
+    let top = std::env::temp_dir().join(format!("meiga-long-{}", std::process::id()));
+    let long = top
+        .join("a".repeat(100))
+        .join("b".repeat(100))
+        .join("c".repeat(100));
+    std::fs::create_dir_all(&long).unwrap();
+    let (end, text, fell_back) = started_in(long.to_str().unwrap(), Some(&system));
+    let _ = std::fs::remove_dir_all(&top);
+    assert!(matches!(end, End::Ended(Some(0))), "{end:?}");
+    assert!(
+        text.contains(&format!("{system}\r\n").to_lowercase()),
+        "{text:?}"
+    );
+    assert!(!fell_back);
     // Nor its own: the output learns it first, and then why.
     let (end, _, fell_back) = started_in(r"C:\meiga\no such folder", Some(r"C:\meiga\nor this"));
     let End::Failed(error) = end else {

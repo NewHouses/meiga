@@ -31,8 +31,7 @@ impl Folder {
             Self::Windows(path) => {
                 let trimmed = path.trim_end_matches(['\\', '/']);
                 if home.is_some_and(|home| {
-                    home.trim_end_matches(['\\', '/'])
-                        .eq_ignore_ascii_case(trimmed)
+                    home.trim_end_matches(['\\', '/']).to_lowercase() == trimmed.to_lowercase()
                 }) {
                     return "~";
                 }

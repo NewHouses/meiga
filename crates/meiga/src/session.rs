@@ -37,9 +37,9 @@ const ERROR_DIRECTORY: i32 = 267;
 /// screen, so the output does not wake it up again, except to end a
 /// synchronized update in time, and for the title, which the tab bar shows
 /// for every tab (ADR 0020), and for the folder, which a tab shows while its
-/// program gives no title (ADR 0036). When a tab is hidden, the window forgets the
-/// screen and the bell, so the first output and the first bell after it
-/// wake it up, once: its tab tells them (ADR 0025). What a hidden tab
+/// program gives no title (ADR 0036). When a tab is hidden, the window
+/// forgets the screen and the bell, so the first output and the first bell
+/// after it wake it up, once: its tab tells them (ADR 0025). What a hidden tab
 /// copied to the clipboard waits until the tab is shown, and is dropped
 /// then (ADR 0019), also in a synchronized update that its program has not
 /// ended yet (ADR 0020). The end of the program, or the failure of a program
@@ -66,6 +66,9 @@ pub struct Shared {
     /// The program ended, or could not start, and the window has not taken
     /// it yet.
     exit: Option<Exit>,
+    /// The program ended, or could not start: its shell runs no command,
+    /// also once the window took the end.
+    ended: bool,
 }
 
 /// How the program of a session ended.
@@ -112,6 +115,7 @@ impl Shared {
             bell_rang: false,
             sync_noted: false,
             exit: None,
+            ended: false,
         }
     }
 
@@ -201,9 +205,11 @@ impl Shared {
     /// command (ADR 0036): from C, the start of its output, until D, its
     /// end; or, in cmd, which writes neither, while its title says the
     /// command that it runs. A shell that never wrote a mark has no shell
-    /// integration: meiga does not know it. A program that ended runs none.
+    /// integration: meiga does not know it. A program that ended runs none,
+    /// also once the window took its end, as a hidden tab does before the
+    /// wake-up of the end acts on it.
     pub fn runs_command(&self, command: &str) -> bool {
-        if self.exit.is_some() {
+        if self.ended {
             return false;
         }
         match self.terminal.shell().mark() {
@@ -238,6 +244,7 @@ impl Shared {
             self.tell(&exit_line(exit_code));
         }
         self.exit = Some(exit);
+        self.ended = true;
     }
 
     /// Notes that the program could not start, which the window takes with
@@ -247,6 +254,7 @@ impl Shared {
     fn fail(&mut self, failure: &str) {
         self.tell(failure);
         self.exit = Some(Exit::NotStarted);
+        self.ended = true;
     }
 
     /// Shows `failure`, why the program of the tab could not start, and
@@ -254,6 +262,7 @@ impl Shared {
     /// without a reader: the tab knows it already.
     pub fn not_started(&mut self, failure: &str) {
         self.tell(failure);
+        self.ended = true;
     }
 
     /// Shows `line`, how the program ended or why it could not start, as
@@ -275,13 +284,13 @@ impl Shared {
 
     /// Leaves the terminal as a new program expects it, for the session
     /// that starts again in its tab, as [`Terminal::restart`] says. The
-    /// title, the text for the clipboard and the end that the last program
-    /// gave, and that the window did not take, are dropped. The window
-    /// forgets the screen and the bell too, as when the tab is hidden: it
-    /// copies the whole screen when it shows the tab, at once if the tab is
-    /// shown, and the first output and the first bell of the new program
-    /// wake it up, once, also while the tab is hidden, so that its tab
-    /// tells them (ADR 0025).
+    /// title, the folder, the text for the clipboard and the end that the
+    /// last program gave, and that the window did not take, are dropped.
+    /// The window forgets the screen and the bell too, as when the tab is
+    /// hidden: it copies the whole screen when it shows the tab, at once if
+    /// the tab is shown, and the first output and the first bell of the new
+    /// program wake it up, once, also while the tab is hidden, so that its
+    /// tab tells them (ADR 0025).
     pub fn restart(&mut self) {
         self.terminal.restart();
         self.screen_changed = false;
@@ -291,6 +300,7 @@ impl Shared {
         self.bell_rang = false;
         self.sync_noted = false;
         self.exit = None;
+        self.ended = false;
     }
 }
 
@@ -604,11 +614,18 @@ mod tests {
         assert!(!shared.runs_command(CMD));
         shared.terminal.feed(b"\x1b]0;title of the user\x07");
         assert!(!shared.runs_command(CMD));
-        // Once the program ended, whatever its shell said last.
+        // Once the program ended, whatever its shell said last, also once
+        // the window took the end.
         shared.terminal.feed(b"\x1b]133;C\x07");
         assert!(shared.runs_command(PWSH));
         shared.end(Some(0));
         assert!(!shared.runs_command(PWSH));
+        assert_eq!(shared.take_exit(), Some(Exit::Code(0)));
+        assert!(!shared.runs_command(PWSH));
+        // A new program can run commands again.
+        shared.restart();
+        shared.terminal.feed(b"\x1b]133;C\x07");
+        assert!(shared.runs_command(PWSH));
     }
 
     #[test]

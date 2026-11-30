@@ -164,9 +164,9 @@ impl App {
         })
     }
 
-    /// While a message box of the view was open, the events of the window
-    /// did not reach the view: the window may have another scale or size
-    /// now. They are taken as if they had just changed.
+    /// While a message box was open, the events of the window did not reach
+    /// the view: the window may have another scale or size now. They are
+    /// taken as if they had just changed.
     fn catch_up(&mut self, window: &Window) -> Result<(), HandlerError> {
         let Content::Terminal(tabs) = &self.content else {
             return Ok(());

@@ -1073,9 +1073,9 @@ impl Tabs {
         }
     }
 
-    /// A message box of the view closed. While it was open, the events of
-    /// the window did not reach the tabs: no button of the mouse is
-    /// followed any more.
+    /// A message box of the view, or a question before closing tabs (ADR
+    /// 0036), closed. While it was open, the events of the window did not
+    /// reach the tabs: no button of the mouse is followed any more.
     pub fn dialog_closed(&mut self, window: &Window) {
         self.bar.capture_lost(&self.tabs);
         self.view.dialog_closed(window);
@@ -2149,6 +2149,7 @@ mod tests {
         // A program that does not run runs no command.
         assert!(!tab.runs_command(false));
     }
+
     #[test]
     fn the_question_before_closing_says_in_how_many_tabs_a_command_runs() {
         assert_eq!(close_question(0, true), None);
