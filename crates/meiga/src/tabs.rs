@@ -477,13 +477,16 @@ impl Tab {
     /// While the tab is hidden: takes its title, if its program gave another
     /// one, and the folder of its shell, if it gave another one, with `home`
     /// as the home folder of Windows, with the priorities of [`Tab::learn`].
-    /// Returns whether its label may be another one.
+    /// Returns whether its label shows something else now: a title that is
+    /// only the path of its program, as the one that PowerShell gives as an
+    /// administrator, does not (ADR 0036).
     fn retitle(&mut self, home: Option<&str>) -> bool {
         let title = mem::take(&mut self.title_due);
         let folder = mem::take(&mut self.folder_due);
         if !title && !folder {
             return false;
         }
+        let showed = self.program_title().is_some();
         self.set_priority(Priority::Normal);
         let (retitled, new) = {
             let mut shared = lock(&self.shared);
@@ -497,7 +500,7 @@ impl Tab {
         };
         self.set_priority(Priority::BelowNormal);
         let refoldered = new.is_some_and(|new| self.set_folder(new, home));
-        retitled || refoldered
+        shows_another(retitled, refoldered, showed, self.program_title().is_some())
     }
 
     /// The title of its program, unless it is only the path of the program,
@@ -536,6 +539,17 @@ impl Label for Tab {
     fn indicator(&self) -> Option<Indicator> {
         indicator(self.session.is_some(), self.bell, self.activity)
     }
+}
+
+/// Whether the label of a tab without a name shows something else once it
+/// took a title, if `retitled`, or the folder of its shell, if
+/// `refoldered`. It shows the title of its program, if `shows`, unless the
+/// title is only the path of the program, as the one that PowerShell gives
+/// as an administrator (ADR 0036), and otherwise the folder: a new title
+/// changes it if the title showed before, `showed`, or shows now, and a new
+/// folder if it does not.
+const fn shows_another(retitled: bool, refoldered: bool, showed: bool, shows: bool) -> bool {
+    retitled && (showed || shows) || refoldered && !shows
 }
 
 /// What the tab of a program tells: the end of the program, while it does
@@ -1039,18 +1053,27 @@ impl Tabs {
     /// Takes the title of the active tab, if its program gave another one,
     /// and the folder of its shell, if it gave another one, for the window
     /// and the bar, unless the tab has a name, which they show instead (ADR
-    /// 0031 and ADR 0036).
+    /// 0031 and ADR 0036). They draw it again only if it shows something
+    /// else: a title that is only the path of the program, as the one that
+    /// PowerShell gives as an administrator, does not.
     fn retitle_active(&mut self, window: &Window) {
+        // Each frame comes here: the title is looked at only when something
+        // may have changed it.
+        if !self.view.title_pending() {
+            return;
+        }
         let index = self.tabs.active_index();
         let id = self.tabs.active().id();
         let home = self.shells.home();
         if let Some(tab) = self.tabs.get_mut(id) {
+            let showed = tab.program_title().is_some();
             let retitled = self.view.take_title(&mut tab.title);
             let refoldered = self
                 .view
                 .take_folder(tab.folder.as_ref())
                 .is_some_and(|new| tab.set_folder(new, home));
-            if (retitled || refoldered) && tab.name.is_none() {
+            let shows = tab.program_title().is_some();
+            if shows_another(retitled, refoldered, showed, shows) && tab.name.is_none() {
                 window.set_title(tab.window_title());
                 self.bar.label_changed(index);
             }
@@ -2120,7 +2143,16 @@ mod tests {
         feed(&tab, b"\x1b]9;9;C:\\Users\\ana\\src\x07");
         tab.learn(Instant::now(), &mut answers);
         assert!(!tab.retitle(HOME));
-        // A title alone, too.
+        // Nor with a title that is only the path of its program, as the one
+        // that PowerShell gives as an administrator: the label stays.
+        feed(
+            &tab,
+            b"\x1b]0;Administrator: C:\\Program Files\\PowerShell\\7\\pwsh.exe\x07",
+        );
+        tab.learn(Instant::now(), &mut answers);
+        assert!(!tab.retitle(HOME));
+        assert_eq!((tab.label(), tab.title_due), ("src", false));
+        // Another title shows, also alone.
         feed(&tab, b"\x1b]0;vim\x07");
         tab.learn(Instant::now(), &mut answers);
         assert!(tab.retitle(HOME));
