@@ -1,6 +1,6 @@
 # ADR 0007 · Integración coa shell
 
-- **Estado:** Aceptado; concretado polos [ADR 0032](0032-o-escaner-osc.md), [ADR 0033](0033-a-integracion-de-powershell.md), [ADR 0034](0034-a-integracion-de-cmd.md) e [ADR 0035](0035-a-integracion-de-bash.md)
+- **Estado:** Aceptado; concretado polos [ADR 0032](0032-o-escaner-osc.md), [ADR 0033](0033-a-integracion-de-powershell.md), [ADR 0034](0034-a-integracion-de-cmd.md), [ADR 0035](0035-a-integracion-de-bash.md) e [ADR 0036](0036-o-estado-de-cada-tab.md)
 - **Data:** 2026-11-06
 - **Relacionados:** [ADR 0003](0003-nucleo-vt-alacritty-terminal.md)
 
