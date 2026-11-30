@@ -36,7 +36,11 @@ check says so and leaves it out. With each one, it checks that:
 6. while a command runs in the first tab, hidden behind a copy of it,
    closing the window asks "A command is running in one of the tabs. Close
    them?": Cancel keeps the window, with both shells, and OK closes it;
-   meiga.exe ends with exit code 0.
+   meiga.exe ends with exit code 0;
+7. in another start, when the program of the only tab ends with exit code 0,
+   after exit, which PowerShell marks as a command that runs, and cmd says
+   in its title, the window closes without asking, and meiga.exe ends with
+   exit code 0.
 
 The check knows that a command runs, and that meiga knows it, once the
 window shows the title that the command gives first, or for cmd, the one
@@ -604,31 +608,8 @@ function Test-Shell {
     $null = New-Item -ItemType Directory -Force -Path (Join-Path $appdata 'meiga')
     $config = '# Written by tools/check-state.ps1.', "default_profile = `"$($shell.Profile)`""
     [IO.File]::WriteAllText((Join-Path $appdata 'meiga\config.toml'), ($config -join "`n") + "`n", [Text.UTF8Encoding]::new($false))
-    $info = [Diagnostics.ProcessStartInfo]::new($Path)
-    $info.UseShellExecute = $false
-    $info.WorkingDirectory = $work
-    $info.Environment['APPDATA'] = $appdata
-    $info.Environment['LOCALAPPDATA'] = $local
-    $null = $info.Environment.Remove('PROMPT')
-    # No history for bash, in its environment too.
-    $info.Environment['HISTFILE'] = '/dev/null'
-    $info.Environment['WSLENV'] = 'HISTFILE/u'
-    $script:started = Get-Date
-    $script:process = [Diagnostics.Process]::Start($info)
     try {
-        $idle = try { $process.WaitForInputIdle($TimeoutSeconds * 1000) } catch { $false }
-        if (-not $idle) {
-            if ($process.HasExited) {
-                throw "$exe ended with exit code $($process.ExitCode) before it opened its window."
-            }
-            throw "$exe did not open its window within $TimeoutSeconds s."
-        }
-        $process.Refresh()
-        $script:window = $process.MainWindowHandle
-        $owner = 0
-        $script:thread = $api::GetWindowThreadProcessId($window, [ref]$owner)
-        $script:layout = $api::GetKeyboardLayout($thread)
-        Join-Input
+        Start-Meiga $appdata
 
         # 1. The folder of the shell, and its name as the title of the window.
         $one = Wait-NewShell @() 'The first tab'
@@ -737,10 +718,68 @@ function Test-Shell {
             throw "$exe ended with exit code $($process.ExitCode) instead of 0."
         }
         Write-Host "OK: while a command runs in a hidden tab of $name, closing the window asks first, '$question': Cancel keeps it, with its tabs, and OK closes it; $exe ends with exit code 0."
+        $process.Dispose()
+
+        # 7. The end of the program of the last tab closes the window without
+        # asking, also after a command started, as exit does.
+        Start-Meiga $appdata
+        $one = Wait-NewShell @() 'The first tab, in another start,'
+        Send-Line ($first + 'exit 0')
+        Wait-For { $process.HasExited -or @($api::DialogsOf($thread)).Count -gt 0 } {
+            "The program of the last tab of $name ended with exit code 0, but $exe was still running $TimeoutSeconds s later."
+        }
+        Assert-NoDialog "The end of the program of the last tab of $name"
+        if ($process.ExitCode -ne 0) {
+            throw "$exe ended with exit code $($process.ExitCode) instead of 0."
+        }
+        Write-Host "OK: when the program of the last tab of $name ends with exit code 0, after exit, the window closes without asking; $exe ends with exit code 0."
     }
     finally {
-        Split-Input
-        if (-not $process.HasExited) { $process.Kill($true) }
+        Stop-Meiga
+    }
+}
+
+# Starts meiga.exe with $AppData as its APPDATA, whose config.toml makes the
+# shell the default profile, and the LOCALAPPDATA of the check, and waits
+# for its window, whose input this thread shares from then on (Join-Input).
+function Start-Meiga([string]$AppData) {
+    $info = [Diagnostics.ProcessStartInfo]::new($Path)
+    $info.UseShellExecute = $false
+    $info.WorkingDirectory = $work
+    $info.Environment['APPDATA'] = $AppData
+    $info.Environment['LOCALAPPDATA'] = $local
+    $null = $info.Environment.Remove('PROMPT')
+    # No history for bash, in its environment too.
+    $info.Environment['HISTFILE'] = '/dev/null'
+    $info.Environment['WSLENV'] = 'HISTFILE/u'
+    $script:started = Get-Date
+    $script:process = [Diagnostics.Process]::Start($info)
+    $idle = try { $process.WaitForInputIdle($TimeoutSeconds * 1000) } catch { $false }
+    if (-not $idle) {
+        if ($process.HasExited) {
+            throw "$exe ended with exit code $($process.ExitCode) before it opened its window."
+        }
+        throw "$exe did not open its window within $TimeoutSeconds s."
+    }
+    $process.Refresh()
+    $script:window = $process.MainWindowHandle
+    $owner = 0
+    $script:thread = $api::GetWindowThreadProcessId($window, [ref]$owner)
+    $script:layout = $api::GetKeyboardLayout($thread)
+    Join-Input
+}
+
+# Stops sharing the input with meiga.exe, and ends it, with what it left, if
+# it is still running.
+function Stop-Meiga {
+    Split-Input
+    if ($process) {
+        try {
+            if (-not $process.HasExited) { $process.Kill($true) }
+        }
+        catch [InvalidOperationException] {
+            # Disposed already: it had ended.
+        }
         $process.Dispose()
     }
 }
