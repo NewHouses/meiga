@@ -24,7 +24,7 @@ use std::fs::File;
 use std::io::{self, BufRead, BufWriter};
 use std::path::PathBuf;
 use std::process::ExitCode;
-use std::thread;
+use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 use std::time::Instant;
 
 use meiga_core::geometry::GridSize;
@@ -35,6 +35,14 @@ use meiga_win::conpty::{self, Command, Conpty, Input, Output, Source};
 const SIZE: GridSize = GridSize::new(120, 30);
 
 const USAGE: &str = "Usage: conpty [--system] [--record <file>] [--quiet] [command line]";
+
+/// Whether `main` closed the session: then it waits for the session to end,
+/// and ends the example with the code that the reader leaves in
+/// [`EXIT_CODE`].
+static CLOSED: AtomicBool = AtomicBool::new(false);
+
+/// The code of the end of the example, from the reader thread.
+static EXIT_CODE: AtomicI32 = AtomicI32::new(0);
 
 /// Shows what the session sends, records it, and ends the example when the
 /// session ends.
@@ -81,9 +89,10 @@ impl Output for Printer {
 }
 
 impl Printer {
-    /// Finishes the recording, waits for the sessions that were closed, and
-    /// ends the example with `code`.
-    fn finish(&mut self, code: i32) -> ! {
+    /// Finishes the recording, and ends the example with `code`, unless
+    /// `main` closed the session: then `main` ends it, once the session has
+    /// ended, and its writer waits for this thread, the reader, to end.
+    fn finish(&mut self, code: i32) {
         // process::exit does not drop the recorder: it has to be finished.
         if let Some((path, recorder)) = self.recording.take() {
             let (blocks, bytes) = (recorder.blocks(), recorder.bytes());
@@ -95,10 +104,11 @@ impl Printer {
                 Err(error) => eprintln!("Could not write to {}: {error}", path.display()),
             }
         }
-        // If the session was closed, its writer may still be ending it: the
-        // output has closed, so it does not wait for this thread.
-        conpty::wait_for_closed_sessions();
-        std::process::exit(code);
+        EXIT_CODE.store(code, Ordering::SeqCst);
+        // The session ended on its own: `main` waits for a line.
+        if !CLOSED.load(Ordering::SeqCst) {
+            std::process::exit(code);
+        }
     }
 }
 
@@ -219,9 +229,10 @@ fn main() -> ExitCode {
         bytes.push(b'\r');
         pty.write(&bytes);
     }
+    CLOSED.store(true, Ordering::SeqCst);
     drop(pty);
-    // The reader thread ends the example when the session ends.
-    loop {
-        thread::park();
-    }
+    // As meiga before it exits: the writer of the session ends it, and waits
+    // for the reader, which tells how it ended.
+    conpty::wait_for_closed_sessions();
+    std::process::exit(EXIT_CODE.load(Ordering::SeqCst));
 }
