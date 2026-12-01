@@ -1,0 +1,457 @@
+//! The panel of the explorer (subphase 5.2, ADR 0038): where each part of it
+//! goes, at the scale of the window; which entries its rows show; what is
+//! under a point; and what its header shows of the path of its folder.
+//!
+//! The panel goes over the terminal, without moving it, on the left of the
+//! window, from the bottom of the tab bar to the bottom of the window, as the
+//! explorer of Visual Studio Code and of Zed: a third of the window wide,
+//! from 240 to 480 pixels at a scale of 100 %, or the whole window if it is
+//! narrower, with a border of 1 on its right, as the menus. On top goes the
+//! header, 28 high, with the path of its folder, and a line of 1 below it;
+//! then the rows of the entries, 24 high (the ones of the lists of Visual
+//! Studio Code are 22), each with an icon of 16 and the name, 8 from the
+//! sides of the row and 6 apart; and on the right of the rows, the strip of
+//! the scroll bar. A row is highlighted whole.
+//!
+//! The rows show the entries from the one at the top of the scroll on: the
+//! whole rows that fit, and part of the next one, which counts as not shown.
+//!
+//! The header shows the whole path if it fits; if not, the last parts that
+//! fit after an ellipsis, as `…\repos\meiga`; and if not even the last one
+//! fits, only that one, cut with an ellipsis at its end. Each part that it
+//! shows goes to its folder: the root with its `\`, and each name without
+//! the `\` before it, which goes nowhere. This PC, above the roots, is only
+//! its name.
+
+use std::mem;
+use std::ops::Range;
+
+use unicode_width::UnicodeWidthChar;
+
+use super::{coord, scale};
+use crate::explorer::path::{self, THIS_PC};
+use crate::geometry::{Point, Rect, Size};
+use crate::text::{self, CellChar};
+
+/// The narrowest and the widest panel, and the part of the window that it
+/// takes between them.
+const MIN_WIDTH: u32 = 240;
+const MAX_WIDTH: u32 = 480;
+const PART: u32 = 3;
+/// The border on the right of the panel.
+const BORDER: u32 = 1;
+/// The header, with the path, and the line below it.
+const HEADER: u32 = 28;
+const LINE: u32 = 1;
+/// A row; the space on the left of its icon and on the right of its name,
+/// which the header also has on its sides; the icon; and the space between
+/// the icon and the name.
+const ROW: u32 = 24;
+const PADDING: u32 = 8;
+const ICON: u32 = 16;
+const ICON_GAP: u32 = 6;
+/// How far the highlight of a part of the path goes beyond its text on its
+/// sides, and how far it stays from the top and the bottom of the header.
+const CRUMB_SIDE: u32 = 2;
+const CRUMB_GAP: u32 = 3;
+
+/// How the header calls This PC ([`THIS_PC`]), as Windows does.
+pub const THIS_PC_NAME: &str = "This PC";
+
+/// What is under a point of the window.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Part {
+    /// The part of the path at this index of the crumbs of the header.
+    Crumb(usize),
+    /// The row of the entry at this index, among the ones that the explorer
+    /// shows.
+    Entry(usize),
+    /// The strip of the scroll bar.
+    Strip,
+    /// The rest of the panel: its border, the line, the header outside the
+    /// parts of the path, and the rows without entries.
+    Panel,
+    /// The window outside the panel.
+    Outside,
+}
+
+/// Where each part of the panel goes, in the window.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Layout {
+    /// The sizes above, in pixels at the scale of the window.
+    row: u32,
+    padding: u32,
+    icon: u32,
+    icon_gap: u32,
+    crumb_side: u32,
+    crumb_gap: u32,
+    /// The cells of the text.
+    cell: Size,
+    panel: Rect,
+    border: Rect,
+    header: Rect,
+    line: Rect,
+    /// Where the rows go, without the strip.
+    list: Rect,
+    strip: Rect,
+}
+
+impl Layout {
+    /// The panel at `dpi`, whose text has cells of `cell` pixels, over
+    /// `area`, the part of the window below the tab bar, with a strip
+    /// `strip` pixels wide on the right of its rows for the scroll bar.
+    pub fn new(area: Rect, dpi: u32, cell: Size, strip: u32) -> Self {
+        let size = |pixels| scale(pixels, dpi);
+        let width = (area.width() / PART)
+            .clamp(size(MIN_WIDTH), size(MAX_WIDTH))
+            .min(area.width());
+        let panel = Rect::new(
+            area.left,
+            area.top,
+            area.left.saturating_add(coord(width.into())),
+            area.bottom,
+        );
+        let inside = panel
+            .right
+            .saturating_sub(coord(size(BORDER).into()))
+            .max(panel.left);
+        let below = |top: i32, height: u32| {
+            top.saturating_add(coord(height.into()))
+                .min(panel.bottom)
+                .max(top)
+        };
+        let header_bottom = below(panel.top, size(HEADER));
+        let line_bottom = below(header_bottom, size(LINE));
+        let strip_left = inside.saturating_sub(coord(strip.into())).max(panel.left);
+        Self {
+            row: size(ROW),
+            padding: size(PADDING),
+            icon: size(ICON),
+            icon_gap: size(ICON_GAP),
+            crumb_side: size(CRUMB_SIDE),
+            crumb_gap: size(CRUMB_GAP),
+            cell,
+            panel,
+            border: Rect::new(inside, panel.top, panel.right, panel.bottom),
+            header: Rect::new(panel.left, panel.top, inside, header_bottom),
+            line: Rect::new(panel.left, header_bottom, inside, line_bottom),
+            list: Rect::new(panel.left, line_bottom, strip_left, panel.bottom),
+            strip: Rect::new(strip_left, line_bottom, inside, panel.bottom),
+        }
+    }
+
+    /// The whole panel.
+    pub const fn panel(&self) -> Rect {
+        self.panel
+    }
+
+    /// The border on its right.
+    pub const fn border(&self) -> Rect {
+        self.border
+    }
+
+    /// The header, with the path.
+    pub const fn header(&self) -> Rect {
+        self.header
+    }
+
+    /// The line below the header.
+    pub const fn line(&self) -> Rect {
+        self.line
+    }
+
+    /// Where the rows go, without the strip.
+    pub const fn list(&self) -> Rect {
+        self.list
+    }
+
+    /// The strip of the scroll bar, on the right of the rows.
+    pub const fn strip(&self) -> Rect {
+        self.strip
+    }
+
+    pub const fn cell(&self) -> Size {
+        self.cell
+    }
+
+    /// How many whole rows fit: the ones that a page has.
+    pub const fn rows(&self) -> usize {
+        (self.list.height() / self.row) as usize
+    }
+
+    /// How many rows the list draws: the whole ones and, if there is room,
+    /// part of the next one.
+    pub const fn drawn_rows(&self) -> usize {
+        self.list.height().div_ceil(self.row) as usize
+    }
+
+    /// The row `place` rows below the top of the list, which may go beyond
+    /// its bottom.
+    pub fn row(&self, place: usize) -> Rect {
+        let top = i64::from(self.list.top) + place as i64 * i64::from(self.row);
+        let top = i32::try_from(top).unwrap_or(i32::MAX);
+        Rect::new(
+            self.list.left,
+            top,
+            self.list.right,
+            top.saturating_add(coord(self.row.into())),
+        )
+    }
+
+    /// The icon of the row `place`: a square, in the middle of its height.
+    pub fn icon(&self, place: usize) -> Rect {
+        let row = self.row(place);
+        let left = row.left.saturating_add(coord(self.padding.into()));
+        let top = row
+            .top
+            .saturating_add(coord((self.row.saturating_sub(self.icon) / 2).into()));
+        Rect::at(Point::new(left, top), Size::new(self.icon, self.icon))
+    }
+
+    /// The room of the name of the row `place`, as high as the row.
+    pub fn name(&self, place: usize) -> Rect {
+        let row = self.row(place);
+        let left = self
+            .icon(place)
+            .right
+            .saturating_add(coord(self.icon_gap.into()));
+        let right = row
+            .right
+            .saturating_sub(coord(self.padding.into()))
+            .max(left);
+        Rect::new(left, row.top, right, row.bottom)
+    }
+
+    /// How many cells the room of a name has.
+    pub fn name_columns(&self) -> usize {
+        self.columns(self.name(0).width())
+    }
+
+    /// The room of the text of the header: inside its sides.
+    pub fn header_text(&self) -> Rect {
+        let left = self.header.left.saturating_add(coord(self.padding.into()));
+        let right = self
+            .header
+            .right
+            .saturating_sub(coord(self.padding.into()))
+            .max(left);
+        Rect::new(left, self.header.top, right, self.header.bottom)
+    }
+
+    /// How many cells the text of the header has.
+    pub fn header_columns(&self) -> usize {
+        self.columns(self.header_text().width())
+    }
+
+    /// The highlight of `crumb`, a part of the path of the header: its text,
+    /// a little wider, and a little lower than the header.
+    pub fn crumb(&self, crumb: &Crumb) -> Rect {
+        let text = self.header_text();
+        let x = |column: usize| {
+            let x = i64::from(text.left) + column as i64 * i64::from(self.cell.width);
+            i32::try_from(x).unwrap_or(i32::MAX)
+        };
+        let (side, gap) = (coord(self.crumb_side.into()), coord(self.crumb_gap.into()));
+        Rect::new(
+            x(crumb.columns.start).saturating_sub(side),
+            self.header.top.saturating_add(gap),
+            x(crumb.columns.end).saturating_add(side),
+            self.header.bottom.saturating_sub(gap),
+        )
+    }
+
+    /// What is at `at`, with `header` in the header and the rows showing
+    /// `len` entries from the one at `top`.
+    pub fn part_at(&self, at: Point, header: &Header, top: usize, len: usize) -> Part {
+        if !self.panel.contains_point(at) {
+            return Part::Outside;
+        }
+        if self.strip.contains_point(at) {
+            return Part::Strip;
+        }
+        if self.list.contains_point(at) {
+            let place = (at.y - self.list.top) as u32 / self.row;
+            let index = top.saturating_add(place as usize);
+            return if index < len {
+                Part::Entry(index)
+            } else {
+                Part::Panel
+            };
+        }
+        let text = self.header_text();
+        if text.contains_point(at) && self.cell.width > 0 {
+            let column = ((at.x - text.left) as u32 / self.cell.width) as usize;
+            if let Some(index) = header
+                .crumbs
+                .iter()
+                .position(|crumb| crumb.columns.contains(&column))
+            {
+                return Part::Crumb(index);
+            }
+        }
+        Part::Panel
+    }
+
+    fn columns(&self, pixels: u32) -> usize {
+        pixels.checked_div(self.cell.width).unwrap_or(0) as usize
+    }
+}
+
+/// A part of the path that the header shows, which goes to its folder.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Crumb {
+    /// Its cells, from the left of the text of the header.
+    pub columns: Range<usize>,
+    /// The length of the path of its folder, in bytes: up to the end of its
+    /// root, with its `\`, or of its name.
+    pub folder: usize,
+}
+
+/// What the header shows of the path of a folder: the cells of its text,
+/// and its parts, from left to right.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Header {
+    pub cells: Vec<CellChar>,
+    pub crumbs: Vec<Crumb>,
+}
+
+impl Header {
+    /// What the header shows of `path`, a path of the explorer, in
+    /// `columns` cells.
+    pub fn new(path: &str, columns: usize) -> Self {
+        let mut header = Self::default();
+        if path == THIS_PC {
+            text::fit(THIS_PC_NAME, columns, &mut header.cells);
+            return header;
+        }
+        // The text of each part, as bytes of the path; the root keeps its
+        // `\`, and the path of the folder of each part ends with its text.
+        let root = path::root_len(path);
+        let mut parts: Vec<Range<usize>> = Vec::new();
+        if root > 0 {
+            parts.push(0..root);
+        }
+        let mut start = root;
+        for name in path[root..].split('\\') {
+            if !name.is_empty() {
+                parts.push(start..start + name.len());
+            }
+            start += name.len() + 1;
+        }
+        let Some(last) = parts.last().cloned() else {
+            return header;
+        };
+        // The first part that it shows, and what goes before it.
+        let ellipsis = "…\\";
+        let (first, before) = if text::width(path) <= columns {
+            (0, "")
+        } else if let Some(first) = (1..parts.len()).find(|&first| {
+            text::width(ellipsis) + text::width(&path[parts[first].start..]) <= columns
+        }) {
+            (first, ellipsis)
+        } else {
+            // Not even the last one: only that one, cut at its end.
+            text::fit(&path[last.clone()], columns, &mut header.cells);
+            header.crumbs.push(Crumb {
+                columns: 0..header.cells.len(),
+                folder: last.end,
+            });
+            return header;
+        };
+        header.cells.extend(text::cells(before));
+        let from = parts[first].start;
+        header.cells.extend(text::cells(&path[from..]));
+        let offset = text::width(before);
+        header.crumbs = parts[first..]
+            .iter()
+            .map(|part| Crumb {
+                columns: offset + text::width(&path[from..part.start])
+                    ..offset + text::width(&path[from..part.end]),
+                folder: part.end,
+            })
+            .collect();
+        header
+    }
+}
+
+/// Which entries the rows show: the one at the top, and the ones after it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Scroll {
+    top: usize,
+}
+
+impl Scroll {
+    /// The entry at the top.
+    pub const fn top(self) -> usize {
+        self.top
+    }
+
+    /// Shows the entries from the one at `top`, as far down as `rows`
+    /// whole rows of `len` entries go: the last ones fill the rows. Returns
+    /// whether it moved.
+    pub fn set(&mut self, top: usize, rows: usize, len: usize) -> bool {
+        let top = top.min(len.saturating_sub(rows));
+        mem::replace(&mut self.top, top) != top
+    }
+
+    /// Moves `delta` rows down, or up if it is negative.
+    pub fn by(&mut self, delta: isize, rows: usize, len: usize) -> bool {
+        self.set(self.top.saturating_add_signed(delta), rows, len)
+    }
+
+    /// Moves as little as it takes for the entry at `index` to be in a
+    /// whole row.
+    pub fn reveal(&mut self, index: usize, rows: usize, len: usize) -> bool {
+        let top = if index < self.top {
+            index
+        } else if rows > 0 && index >= self.top.saturating_add(rows) {
+            index + 1 - rows
+        } else {
+            self.top
+        };
+        self.set(top, rows, len)
+    }
+}
+
+/// `text` in lines of `columns` cells at most, broken at the spaces, and a
+/// word that does not fit in a line wherever it has to, with a character at
+/// least in each line; without the spaces where it breaks.
+pub fn wrap(text: &str, columns: usize) -> Vec<&str> {
+    let mut lines = Vec::new();
+    let mut rest = text.trim_matches(' ');
+    while !rest.is_empty() {
+        let mut width = 0;
+        let mut end = rest.len();
+        let mut space = None;
+        for (at, c) in rest.char_indices() {
+            let cells = c.width().unwrap_or(0);
+            if width + cells > columns {
+                end = at;
+                break;
+            }
+            if c == ' ' {
+                space = Some(at);
+            }
+            width += cells;
+        }
+        if end == rest.len() {
+            lines.push(rest);
+            break;
+        }
+        let cut = if rest[end..].starts_with(' ') {
+            end
+        } else {
+            match space {
+                Some(space) if space > 0 => space,
+                // The first character, at least.
+                _ => end.max(rest.chars().next().map_or(1, char::len_utf8)),
+            }
+        };
+        lines.push(rest[..cut].trim_end_matches(' '));
+        rest = rest[cut..].trim_start_matches(' ');
+    }
+    lines
+}
+
+#[cfg(test)]
+mod tests;

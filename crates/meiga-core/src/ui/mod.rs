@@ -2,6 +2,7 @@
 //! layouts, which say where each part goes, at the scale of the window, and
 //! what is under a point; and the text field, which edits a line of text.
 
+pub mod explorer;
 pub mod field;
 pub mod menu;
 pub mod tabbar;
