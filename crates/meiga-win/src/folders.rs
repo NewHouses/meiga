@@ -72,26 +72,7 @@ const NAME_SURROGATE: u32 = 0x2000_0000;
 /// `ERROR_CANCELLED` if `cancel` is true before a block of the folder, or
 /// before it sorts them. A file is not a folder: `ERROR_DIRECTORY`.
 pub fn read(folder: &str, cancel: &AtomicBool) -> Result<Listing, Error> {
-    let path = wide(&verbatim(folder));
-    // SAFETY: the path ends with a null. With FILE_FLAG_BACKUP_SEMANTICS,
-    // CreateFileW opens folders; the others share it, also to delete it.
-    let handle = unsafe {
-        CreateFileW(
-            path.as_ptr(),
-            FILE_LIST_DIRECTORY,
-            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
-            ptr::null(),
-            OPEN_EXISTING,
-            FILE_FLAG_BACKUP_SEMANTICS,
-            ptr::null_mut(),
-        )
-    };
-    if handle == INVALID_HANDLE_VALUE {
-        return Err(Error::last("CreateFileW"));
-    }
-    // SAFETY: CreateFileW has just opened the handle, and nothing else owns
-    // it.
-    let handle = unsafe { OwnedHandle::from_raw_handle(handle) };
+    let handle = open(folder)?;
     let mut entries = Entries::default();
     // Of u64, so that it is aligned to 8 bytes, as the records are.
     let mut block = vec![0_u64; BLOCK / 8];
@@ -123,6 +104,32 @@ pub fn read(folder: &str, cancel: &AtomicBool) -> Result<Listing, Error> {
         return Err(cancelled());
     }
     Ok(entries.sorted())
+}
+
+/// Opens `folder`, a path of the explorer, to list its entries. Meanwhile,
+/// the others can still open it, also to rename or delete it: a folder of
+/// the network can take long to list.
+fn open(folder: &str) -> Result<OwnedHandle, Error> {
+    let path = wide(&verbatim(folder));
+    // SAFETY: the path ends with a null. With FILE_FLAG_BACKUP_SEMANTICS,
+    // CreateFileW opens folders.
+    let handle = unsafe {
+        CreateFileW(
+            path.as_ptr(),
+            FILE_LIST_DIRECTORY,
+            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+            ptr::null(),
+            OPEN_EXISTING,
+            FILE_FLAG_BACKUP_SEMANTICS,
+            ptr::null_mut(),
+        )
+    };
+    if handle == INVALID_HANDLE_VALUE {
+        return Err(Error::last("CreateFileW"));
+    }
+    // SAFETY: CreateFileW has just opened the handle, and nothing else owns
+    // it.
+    Ok(unsafe { OwnedHandle::from_raw_handle(handle) })
 }
 
 /// `folder`, a path of the explorer, with `\\?\` before it, so that Windows
@@ -463,7 +470,7 @@ mod tests {
 
     use meiga_core::explorer::Explorer;
     use windows_sys::Win32::Foundation::ERROR_ACCESS_DENIED;
-    use windows_sys::Win32::Storage::FileSystem::SetFileAttributesW;
+    use windows_sys::Win32::Storage::FileSystem::{FILE_ATTRIBUTE_ARCHIVE, SetFileAttributesW};
 
     use super::*;
 
@@ -523,6 +530,43 @@ mod tests {
         // SAFETY: the path ends with a null.
         let hidden = unsafe { SetFileAttributesW(path.as_ptr(), FILE_ATTRIBUTE_HIDDEN) };
         assert_ne!(hidden, FALSE);
+    }
+
+    /// Writes in `bytes`, at `offset`, a record of `FileFullDirectoryInfo`,
+    /// as Windows fills a block in: the offset of the next one, the
+    /// attributes, the length of the name in bytes, which can say more or
+    /// less than `name`, and the name.
+    fn record(
+        bytes: &mut [u8],
+        offset: usize,
+        next: u32,
+        attributes: u32,
+        length: u32,
+        name: &str,
+    ) {
+        for (at, value) in [
+            (offset_of!(FILE_FULL_DIR_INFO, NextEntryOffset), next),
+            (offset_of!(FILE_FULL_DIR_INFO, FileAttributes), attributes),
+            (offset_of!(FILE_FULL_DIR_INFO, FileNameLength), length),
+        ] {
+            bytes[offset + at..offset + at + 4].copy_from_slice(&value.to_ne_bytes());
+        }
+        for (index, unit) in name.encode_utf16().enumerate() {
+            let at = offset + HEADER + 2 * index;
+            bytes[at..at + 2].copy_from_slice(&unit.to_ne_bytes());
+        }
+    }
+
+    /// The entries that `bytes` give, as a block that Windows filled in.
+    fn take(bytes: &[u8]) -> Result<Entries, Error> {
+        let block: Vec<u64> = bytes
+            .as_chunks::<8>()
+            .0
+            .iter()
+            .map(|&eight| u64::from_ne_bytes(eight))
+            .collect();
+        let mut entries = Entries::default();
+        entries.take(&block).map(|()| entries)
     }
 
     #[test]
@@ -585,6 +629,39 @@ mod tests {
     }
 
     #[test]
+    fn only_a_reparse_point_that_names_another_entry_is_a_link() {
+        let kind_of = |attributes, tag| {
+            kind(
+                &Record {
+                    start: 0,
+                    end: 0,
+                    attributes,
+                    tag,
+                },
+                false,
+            )
+        };
+        // A junction to a folder, and a symbolic link.
+        assert_eq!(
+            kind_of(
+                FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_DIRECTORY,
+                0xA000_0003
+            ),
+            Kind {
+                folder: true,
+                link: true,
+                ..FILE
+            }
+        );
+        assert!(kind_of(FILE_ATTRIBUTE_REPARSE_POINT, 0xA000_000C).link);
+        // A file of OneDrive is a reparse point too, which names nothing.
+        assert_eq!(kind_of(FILE_ATTRIBUTE_REPARSE_POINT, 0x9000_701A), FILE);
+        // Without the attribute, the place of the tag holds the size of the
+        // extended attributes.
+        assert_eq!(kind_of(FILE_ATTRIBUTE_ARCHIVE, 0xA000_000C), FILE);
+    }
+
+    #[test]
     fn the_order_is_the_one_of_the_explorer_of_windows() {
         // In the order of CompareStringEx with SORT_DIGITSASNUMBERS, with
         // letters that are the same in the languages of Western Europe: the
@@ -633,6 +710,25 @@ mod tests {
         let mut all = vec!["Aa", "zz"];
         all.extend(expected);
         assert_eq!(names(&listing), all);
+    }
+
+    #[test]
+    fn a_key_that_needs_more_room_than_it_gets_first_is_whole() {
+        // A ligature sorts as its letters: the key of ﬃ, as the one of
+        // `ffi`, takes about six bytes, more than the four for each
+        // character that a key gets first.
+        let name: Vec<u16> = "\u{FB03}".repeat(100).encode_utf16().collect();
+        let mut whole = vec![0; 4096];
+        let length = sort_key(&name, &mut whole).unwrap();
+        assert!(length > name.len() * 4 + 16, "{length}");
+        // When it does not fit, Windows says how much it needs.
+        assert_eq!(sort_key(&name, &mut [0; 16]), Err(Some(length)));
+        let mut keys = SortKeys {
+            bytes: Vec::new(),
+            ends: Vec::new(),
+        };
+        keys.push(&name);
+        assert_eq!(keys.get(0), &whole[..length]);
     }
 
     #[test]
@@ -693,6 +789,44 @@ mod tests {
     }
 
     #[test]
+    fn the_records_of_a_block_are_checked_before_they_are_read() {
+        // `.`, `..` and `ab`, in 72 bytes each, the last one up to the end
+        // of the block.
+        let mut good = vec![0; 3 * 72];
+        record(&mut good, 0, 72, FILE_ATTRIBUTE_DIRECTORY, 2, ".");
+        record(&mut good, 72, 72, FILE_ATTRIBUTE_DIRECTORY, 4, "..");
+        record(&mut good, 144, 0, FILE_ATTRIBUTE_HIDDEN, 4, "ab");
+        let entries = take(&good).unwrap();
+        assert_eq!(entries.units, "ab".encode_utf16().collect::<Vec<_>>());
+        assert_eq!(entries.records.len(), 1);
+        assert_eq!(entries.records[0].attributes, FILE_ATTRIBUTE_HIDDEN);
+        let broken = |bytes: &[u8]| {
+            let error = take(bytes).err().expect("a broken block");
+            assert_eq!(
+                error.os_error().map(io::Error::kind),
+                Some(io::ErrorKind::InvalidData),
+                "{error}"
+            );
+        };
+        let mut bytes = good.clone();
+        // A name that goes past the end of the block.
+        record(&mut bytes, 144, 0, 0, 6, "ab");
+        broken(&bytes);
+        // A length that UTF-16 cannot have.
+        record(&mut bytes, 144, 0, 0, 3, "ab");
+        broken(&bytes);
+        // A next record whose fields would go past the end.
+        record(&mut bytes, 144, 8, 0, 4, "ab");
+        broken(&bytes);
+        // A name that is not aligned to 2 bytes, after a record whose next
+        // one starts at an odd offset.
+        let mut bytes = vec![0; 152];
+        record(&mut bytes, 0, 73, 0, 2, "a");
+        record(&mut bytes, 73, 0, 0, 4, "ab");
+        broken(&bytes);
+    }
+
+    #[test]
     fn a_long_path_is_read() {
         let folder = Folder::new("long");
         let mut long = folder.0.clone();
@@ -732,6 +866,19 @@ mod tests {
         icacls(&["/remove:d", "*S-1-1-0"]);
         let denied = denied.unwrap_err();
         assert_eq!(os_code(&denied), Some(5), "{denied}");
+    }
+
+    #[test]
+    fn a_folder_that_is_being_read_can_be_renamed_and_deleted() {
+        let folder = Folder::new("shared");
+        folder.folder("inside");
+        let inside = folder.0.join("inside");
+        // Open, as while a folder of the network takes long to list.
+        let handle = open(inside.to_str().unwrap()).unwrap();
+        let renamed = folder.0.join("renamed");
+        fs::rename(&inside, &renamed).unwrap();
+        fs::remove_dir(&renamed).unwrap();
+        drop(handle);
     }
 
     #[test]
