@@ -1,6 +1,6 @@
 # Código › medición (`tools/perf/`)
 
-> Estado: mantemento M3, despois da subfase 2.10. No M3 os scripts non cambiaron, pero o que mide `measure-startup.ps1` xa non inclúe cargar o ConPTY nin crear a pseudoconsola e a shell, que fai o fío escritor da sesión ([ADR 0028](../adr/0028-as-sesions-fora-do-fio-da-xanela.md)). Na 2.9 e na 2.10 os scripts non cambiaron. No M2, `measure-startup.ps1` agarda 10 s máis a que remate meiga despois de pechar a súa xanela, porque meiga agarda antes de saír a que rematen as sesións das súas tabs; os outros scripts non cambiaron. Na 2.6, na 2.7 e na 2.8 os scripts non cambiaron. Na 2.5, `measure-startup.ps1` arranca meiga cun `APPDATA` baleiro, para que o `config.toml` de quen mide non cambie o resultado; os outros scripts non cambiaron. Na 1.10 os scripts non cambiaron: só chegou a ligazón ao ADR 0017.
+> Estado: subfase 5.1. Desde o M3 os scripts non cambiaron. Na 5.1 chegou un *benchmark* novo, o da lectura dos cartafoles, que mide código de `meiga-win`, e non un terminal: coma o do escáner, da 4.1, vai co seu crate, e nómease debaixo da táboa. No M3 os scripts non cambiaron, pero o que mide `measure-startup.ps1` xa non inclúe cargar o ConPTY nin crear a pseudoconsola e a shell, que fai o fío escritor da sesión ([ADR 0028](../adr/0028-as-sesions-fora-do-fio-da-xanela.md)). Na 2.9 e na 2.10 os scripts non cambiaron. No M2, `measure-startup.ps1` agarda 10 s máis a que remate meiga despois de pechar a súa xanela, porque meiga agarda antes de saír a que rematen as sesións das súas tabs; os outros scripts non cambiaron. Na 2.6, na 2.7 e na 2.8 os scripts non cambiaron. Na 2.5, `measure-startup.ps1` arranca meiga cun `APPDATA` baleiro, para que o `config.toml` de quen mide non cambie o resultado; os outros scripts non cambiaron. Na 1.10 os scripts non cambiaron: só chegou a ligazón ao ADR 0017.
 
 Ferramentas para medir canto consome un terminal, sempre da mesma maneira. Non forman parte do programa: serven para comparar meiga co Warp e co Windows Terminal e para comprobar en cada fase que cumpre os orzamentos de rendemento. Os conceptos que se miden (tempo de CPU, ciclos, cambios de contexto, memoria privada…) explícanse en [Tecnoloxías › Medición do rendemento](../tecnoloxias.md#19-medición-do-rendemento).
 
@@ -13,6 +13,8 @@ Ferramentas para medir canto consome un terminal, sempre da mesma maneira. Non f
 | [`measure-frames.ps1`](#toolsperfmeasure-framesps1) | Medir canto custan a meiga e ao sistema os fotogramas parciais, os completos e os completos de texto. |
 
 Os escenarios de carga (`scenarios/`) e os scripts que os usan (`run-scenario.ps1`, `gen-bigfile.ps1` e `test-scenarios.ps1`) explícanse en [Código › escenarios de carga](escenarios.md).
+
+Os *benchmarks* de Rust, que miden partes do código de meiga e non un terminal, van cos seus crates: o do escáner, desde a 4.1, en [Código › meiga-core › `benches/scanner.rs`](meiga-core.md#cratesmeiga-corebenchesscannerrs), e o da lectura dos cartafoles, desde a 5.1, en [Código › meiga-win › `benches/listing.rs`](meiga-win.md#cratesmeiga-winbencheslistingrs).
 
 ## Como se reparte o traballo
 

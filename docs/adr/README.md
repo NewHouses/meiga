@@ -51,6 +51,7 @@ Un **ADR** (*Architecture Decision Record*) é un documento curto que garda unha
 | [0034](0034-a-integracion-de-cmd.md) | A integración de cmd | Aceptado |
 | [0035](0035-a-integracion-de-bash.md) | A integración de bash | Aceptado |
 | [0036](0036-o-estado-de-cada-tab.md) | O estado de cada tab | Aceptado |
+| [0037](0037-a-listaxe-dos-cartafoles.md) | A listaxe dos cartafoles | Aceptado |
 
 ## Como se relacionan
 
@@ -214,6 +215,9 @@ graph TD
     A26 --> A36
     A32 --> A36
     A35 --> A36
+    A2 --> A37["0037 A listaxe dos cartafoles"]
+    A5 --> A37
+    A36 --> A37
 ```
 
 Cada frecha significa «condiciona»: por exemplo, a política de licenzas (0006) limita que núcleo de terminal (0003) e que ConPTY (0004) se poden usar.

@@ -1,7 +1,8 @@
 //! Platform-independent core of meiga.
 //!
 //! This crate holds the logic that does not depend on Windows: the window and
-//! tab model, the terminal facade, input encoding, search and configuration.
+//! tab model, the terminal facade, input encoding, the explorer of folders,
+//! search and configuration.
 //! It must stay free of `unsafe` code and of platform APIs, so that it is easy
 //! to test and fast to compile.
 
@@ -11,6 +12,7 @@ pub mod color;
 pub mod config;
 pub mod damage;
 pub mod environment;
+pub mod explorer;
 pub mod geometry;
 pub mod input;
 pub mod model;
