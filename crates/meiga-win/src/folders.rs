@@ -1094,7 +1094,10 @@ mod tests {
         )
         .unwrap();
         readings.push(slow);
-        readings.push(spawn_with(request(r"C:\"), waiting, |_, _| {}).unwrap());
+        // Kept while its thread runs, also when newer readings come.
+        for _ in 0..2 {
+            readings.push(spawn_with(request(r"C:\"), waiting, |_, _| {}).unwrap());
+        }
         let start = Instant::now();
         assert!(!readings.finish(Duration::from_millis(100)));
         let waited = start.elapsed();
