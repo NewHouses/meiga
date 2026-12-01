@@ -48,5 +48,11 @@ windows-sys = { workspace = true, features = [
     "Win32_UI_WindowsAndMessaging",
 ] }
 
+# What reading a folder costs (ADR 0037): cargo bench -p meiga-win --bench
+# listing. Without the test harness, which needs nightly.
+[[bench]]
+name = "listing"
+harness = false
+
 [lints]
 workspace = true
