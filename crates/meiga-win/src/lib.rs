@@ -9,6 +9,7 @@ pub mod clipboard;
 pub mod conpty;
 mod error;
 pub mod event;
+pub mod folders;
 mod keyboard;
 pub mod profiles;
 pub mod window;

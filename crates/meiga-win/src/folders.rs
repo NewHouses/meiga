@@ -1,0 +1,821 @@
+//! The folders of the explorer (ADR 0037): reads the entries of a folder, on
+//! a thread of its own, and puts them in the order of the Explorer of
+//! Windows, the folders first.
+//!
+//! It reads them with `GetFileInformationByHandleEx` and
+//! `FileFullDirectoryInfo`, 32 KiB at a time, the fastest of the ways that
+//! subphase 5.1 measured: `FindFirstFileExW`, which `std::fs::read_dir`
+//! uses, asks for them 4 KiB at a time, or 64 KiB with
+//! `FIND_FIRST_EX_LARGE_FETCH`, which was slower, and copies each one; and
+//! `read_dir` also makes a string of each name. Each record gives the name
+//! and the attributes of an entry and, for a reparse point, its tag, in place
+//! of the size of the extended attributes, which it cannot have: so the
+//! listing never opens an entry, which with the files of OneDrive could
+//! bring them from the network.
+//!
+//! The order is the one of the sort keys of `LCMapStringEx` with
+//! `SORT_DIGITSASNUMBERS`, in the language of the user, which is the one of
+//! the Explorer: the numbers in the names go by their values, and upper and
+//! lower case and accents only count when nothing else tells two names
+//! apart. Making the key of each name once, and comparing the keys byte by
+//! byte, is several times faster than comparing the names with
+//! `CompareStringEx`.
+//!
+//! Each listing runs on a thread of its own, which ends with it: while
+//! nothing is read, the explorer has no thread. A newer listing cancels it,
+//! before its next block; a folder of the network that does not answer keeps
+//! only its own thread waiting, until Windows gives up.
+
+use std::borrow::Cow;
+use std::io;
+use std::mem::offset_of;
+use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
+use std::ptr;
+use std::slice;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::thread::{self, JoinHandle};
+use std::time::Duration;
+
+use meiga_core::explorer::{Kind, Listing, Request, Ticket};
+use windows_sys::Win32::Foundation::{
+    ERROR_CANCELLED, ERROR_DIRECTORY, ERROR_INSUFFICIENT_BUFFER, ERROR_INVALID_PARAMETER,
+    ERROR_NO_MORE_FILES, FALSE, GetLastError, INVALID_HANDLE_VALUE, WAIT_OBJECT_0,
+};
+use windows_sys::Win32::Globalization::{LCMAP_SORTKEY, LCMapStringEx, SORT_DIGITSASNUMBERS};
+use windows_sys::Win32::Storage::FileSystem::{
+    CreateFileW, FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_HIDDEN, FILE_ATTRIBUTE_REPARSE_POINT,
+    FILE_FLAG_BACKUP_SEMANTICS, FILE_FULL_DIR_INFO, FILE_LIST_DIRECTORY, FILE_SHARE_DELETE,
+    FILE_SHARE_READ, FILE_SHARE_WRITE, FileFullDirectoryInfo, FileFullDirectoryRestartInfo,
+    GetFileInformationByHandleEx, OPEN_EXISTING,
+};
+use windows_sys::Win32::System::Threading::WaitForSingleObject;
+
+use crate::{Error, wide};
+
+/// How much of a folder each call reads: in subphase 5.1, 16 and 32 KiB were
+/// the fastest, and 4 and 64 KiB, the sizes of `FindFirstFileExW`, slower.
+const BLOCK: usize = 32 * 1024;
+
+/// The bytes of a record of `FileFullDirectoryInfo` before its name.
+const HEADER: usize = offset_of!(FILE_FULL_DIR_INFO, FileName);
+
+/// The bit of the tags of the reparse points that name another entry:
+/// symbolic links, junctions, and the symbolic links of WSL
+/// (`IsReparseTagNameSurrogate`).
+const NAME_SURROGATE: u32 = 0x2000_0000;
+
+/// Reads the entries of `folder`, a path of the explorer
+/// ([`meiga_core::explorer::path::normalize`]), and puts them in the order
+/// of the Explorer of Windows, the folders first. It stops with
+/// `ERROR_CANCELLED` if `cancel` is true before a block of the folder, or
+/// before it sorts them. A file is not a folder: `ERROR_DIRECTORY`.
+pub fn read(folder: &str, cancel: &AtomicBool) -> Result<Listing, Error> {
+    let path = wide(&verbatim(folder));
+    // SAFETY: the path ends with a null. With FILE_FLAG_BACKUP_SEMANTICS,
+    // CreateFileW opens folders; the others share it, also to delete it.
+    let handle = unsafe {
+        CreateFileW(
+            path.as_ptr(),
+            FILE_LIST_DIRECTORY,
+            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+            ptr::null(),
+            OPEN_EXISTING,
+            FILE_FLAG_BACKUP_SEMANTICS,
+            ptr::null_mut(),
+        )
+    };
+    if handle == INVALID_HANDLE_VALUE {
+        return Err(Error::last("CreateFileW"));
+    }
+    // SAFETY: CreateFileW has just opened the handle, and nothing else owns
+    // it.
+    let handle = unsafe { OwnedHandle::from_raw_handle(handle) };
+    let mut entries = Entries::default();
+    // Of u64, so that it is aligned to 8 bytes, as the records are.
+    let mut block = vec![0_u64; BLOCK / 8];
+    let mut class = FileFullDirectoryRestartInfo;
+    loop {
+        if cancel.load(Ordering::Relaxed) {
+            return Err(cancelled());
+        }
+        // SAFETY: the handle is open, and the block is valid to write for
+        // its BLOCK bytes.
+        let read = unsafe {
+            GetFileInformationByHandleEx(
+                handle.as_raw_handle(),
+                class,
+                block.as_mut_ptr().cast(),
+                BLOCK as u32,
+            )
+        };
+        if read == FALSE {
+            // SAFETY: GetLastError has no preconditions.
+            let code = unsafe { GetLastError() };
+            match code {
+                ERROR_NO_MORE_FILES => break,
+                // What a file gives, which has no entries.
+                ERROR_INVALID_PARAMETER if class == FileFullDirectoryRestartInfo => {
+                    return Err(os_error(ERROR_DIRECTORY));
+                }
+                _ => return Err(os_error(code)),
+            }
+        }
+        entries.take(&block)?;
+        class = FileFullDirectoryInfo;
+    }
+    if cancel.load(Ordering::Relaxed) {
+        return Err(cancelled());
+    }
+    Ok(entries.sorted())
+}
+
+/// `folder`, a path of the explorer, with `\\?\` before it, so that Windows
+/// takes it as it is, also if it is longer than 260 characters, as
+/// `std::fs` does with long paths: `C:\a` becomes `\\?\C:\a`, and
+/// `\\server\share\a`, `\\?\UNC\server\share\a`. One that already has
+/// `\\?\` or `\\.\`, or a relative one, stays as it is.
+fn verbatim(folder: &str) -> Cow<'_, str> {
+    if folder.starts_with(r"\\?\") || folder.starts_with(r"\\.\") {
+        return Cow::Borrowed(folder);
+    }
+    if let Some(share) = folder.strip_prefix(r"\\") {
+        return Cow::Owned(format!(r"\\?\UNC\{share}"));
+    }
+    let bytes = folder.as_bytes();
+    if bytes.len() >= 3 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' && bytes[2] == b'\\' {
+        return Cow::Owned(format!(r"\\?\{folder}"));
+    }
+    Cow::Borrowed(folder)
+}
+
+fn os_error(code: u32) -> Error {
+    // The codes of Windows go up to 0xFFFF.
+    Error::new(
+        "GetFileInformationByHandleEx",
+        io::Error::from_raw_os_error(i32::try_from(code).unwrap_or(i32::MAX)),
+    )
+}
+
+fn cancelled() -> Error {
+    os_error(ERROR_CANCELLED)
+}
+
+/// The entries of a folder as Windows gives them: their names in UTF-16, one
+/// after the other, and the attributes and the tag of each one.
+#[derive(Default)]
+struct Entries {
+    units: Vec<u16>,
+    records: Vec<Record>,
+}
+
+struct Record {
+    start: usize,
+    end: usize,
+    attributes: u32,
+    tag: u32,
+}
+
+impl Entries {
+    /// Takes the records of a block that `GetFileInformationByHandleEx`
+    /// filled in, without `.` and `..`.
+    fn take(&mut self, block: &[u64]) -> Result<(), Error> {
+        let size = size_of_val(block);
+        let start = block.as_ptr().cast::<u8>();
+        let mut offset = 0;
+        loop {
+            if offset + HEADER > size {
+                return Err(broken());
+            }
+            // SAFETY: the record starts at `offset`, and its header is in
+            // the block: each field is read without a reference, wherever
+            // it is.
+            let field =
+                |at: usize| unsafe { ptr::read_unaligned(start.add(offset + at).cast::<u32>()) };
+            let next = field(offset_of!(FILE_FULL_DIR_INFO, NextEntryOffset)) as usize;
+            let attributes = field(offset_of!(FILE_FULL_DIR_INFO, FileAttributes));
+            let length = field(offset_of!(FILE_FULL_DIR_INFO, FileNameLength)) as usize;
+            let tag = field(offset_of!(FILE_FULL_DIR_INFO, EaSize));
+            let name_at = offset + HEADER;
+            if name_at + length > size || !length.is_multiple_of(2) || !name_at.is_multiple_of(2) {
+                return Err(broken());
+            }
+            // SAFETY: the name is in the block, as the check above says, and
+            // aligned to 2 bytes, as its UTF-16 needs.
+            let name =
+                unsafe { slice::from_raw_parts(start.add(name_at).cast::<u16>(), length / 2) };
+            if name != [u16::from(b'.')] && name != [u16::from(b'.'); 2] {
+                let begin = self.units.len();
+                self.units.extend_from_slice(name);
+                self.records.push(Record {
+                    start: begin,
+                    end: self.units.len(),
+                    attributes,
+                    tag,
+                });
+            }
+            if next == 0 {
+                return Ok(());
+            }
+            offset += next;
+        }
+    }
+
+    /// The listing of the entries, in the order of the Explorer.
+    fn sorted(self) -> Listing {
+        let mut listing = Listing::with_capacity(self.records.len(), self.units.len() * 3 / 2);
+        let mut name = String::new();
+        for record in &self.records {
+            name.clear();
+            let mut lossy = false;
+            for decoded in char::decode_utf16(self.units[record.start..record.end].iter().copied())
+            {
+                name.push(decoded.unwrap_or_else(|_| {
+                    lossy = true;
+                    char::REPLACEMENT_CHARACTER
+                }));
+            }
+            listing.push(&name, kind(record, lossy));
+        }
+        let keys = SortKeys::of(&self);
+        listing.sort_by(|a, b| keys.get(a).cmp(keys.get(b)));
+        listing
+    }
+}
+
+/// What a record says that its entry is.
+fn kind(record: &Record, lossy: bool) -> Kind {
+    let reparse_point = record.attributes & FILE_ATTRIBUTE_REPARSE_POINT != 0;
+    Kind {
+        folder: record.attributes & FILE_ATTRIBUTE_DIRECTORY != 0,
+        link: reparse_point && record.tag & NAME_SURROGATE != 0,
+        hidden: record.attributes & FILE_ATTRIBUTE_HIDDEN != 0,
+        lossy,
+    }
+}
+
+fn broken() -> Error {
+    Error::new(
+        "GetFileInformationByHandleEx",
+        io::Error::from(io::ErrorKind::InvalidData),
+    )
+}
+
+/// The sort key of each name, which `LCMapStringEx` makes in the language of
+/// the user, one after the other.
+struct SortKeys {
+    bytes: Vec<u8>,
+    ends: Vec<usize>,
+}
+
+impl SortKeys {
+    fn of(entries: &Entries) -> Self {
+        let mut keys = Self {
+            // A key takes about two bytes for each character, and more with
+            // accents and numbers.
+            bytes: Vec::with_capacity(entries.units.len() * 3),
+            ends: Vec::with_capacity(entries.records.len()),
+        };
+        for record in &entries.records {
+            keys.push(&entries.units[record.start..record.end]);
+        }
+        keys
+    }
+
+    /// Adds the key of `name`: an empty one, which goes first, if Windows
+    /// cannot make it.
+    fn push(&mut self, name: &[u16]) {
+        let start = self.bytes.len();
+        let mut room = name.len() * 4 + 16;
+        loop {
+            self.bytes.resize(start + room, 0);
+            match sort_key(name, &mut self.bytes[start..]) {
+                Ok(length) => {
+                    self.bytes.truncate(start + length);
+                    break;
+                }
+                Err(Some(needed)) if needed > room => room = needed,
+                Err(_) => {
+                    self.bytes.truncate(start);
+                    break;
+                }
+            }
+        }
+        self.ends.push(self.bytes.len());
+    }
+
+    /// The key of the entry at `index`, in the order of the records.
+    fn get(&self, index: usize) -> &[u8] {
+        let start = index
+            .checked_sub(1)
+            .and_then(|before| self.ends.get(before))
+            .copied()
+            .unwrap_or(0);
+        let end = self.ends.get(index).copied().unwrap_or(start);
+        &self.bytes[start..end]
+    }
+}
+
+/// Writes in `key` the sort key of `name` and returns its length, or, if
+/// it does not fit, the length that it needs, if Windows says it.
+fn sort_key(name: &[u16], key: &mut [u8]) -> Result<usize, Option<usize>> {
+    let length = i32::try_from(name.len()).map_err(|_| None)?;
+    let room = i32::try_from(key.len()).unwrap_or(i32::MAX);
+    // SAFETY: the name has `length` code units, and `key` has room for
+    // `room` bytes: with LCMAP_SORTKEY, the destination takes bytes. A
+    // null locale is the one of the user (LOCALE_NAME_USER_DEFAULT).
+    let written = unsafe {
+        LCMapStringEx(
+            ptr::null(),
+            LCMAP_SORTKEY | SORT_DIGITSASNUMBERS,
+            name.as_ptr(),
+            length,
+            key.as_mut_ptr().cast(),
+            room,
+            ptr::null(),
+            ptr::null(),
+            0,
+        )
+    };
+    if let Ok(written @ 1..) = usize::try_from(written) {
+        return Ok(written);
+    }
+    // SAFETY: GetLastError has no preconditions.
+    if unsafe { GetLastError() } != ERROR_INSUFFICIENT_BUFFER {
+        return Err(None);
+    }
+    // SAFETY: as above; with no room, it only says how much it needs.
+    let needed = unsafe {
+        LCMapStringEx(
+            ptr::null(),
+            LCMAP_SORTKEY | SORT_DIGITSASNUMBERS,
+            name.as_ptr(),
+            length,
+            ptr::null_mut(),
+            0,
+            ptr::null(),
+            ptr::null(),
+            0,
+        )
+    };
+    Err(usize::try_from(needed).ok().filter(|&needed| needed > 0))
+}
+
+/// A folder that is read on a thread of its own ([`spawn`]). Dropping it
+/// cancels the reading.
+#[derive(Debug)]
+pub struct Reading {
+    cancel: Arc<AtomicBool>,
+    thread: Option<JoinHandle<()>>,
+}
+
+/// Reads the folder of `request` on a thread of its own, which gives its
+/// listing, or why it could not read it, to `done`, with the ticket of the
+/// request, and ends. `done` runs on that thread: it should only hand the
+/// answer over, as to the window, with a `Waker`.
+pub fn spawn(
+    request: Request,
+    done: impl FnOnce(Ticket, Result<Listing, Error>) + Send + 'static,
+) -> Result<Reading, Error> {
+    spawn_with(request, read, done)
+}
+
+/// [`spawn`], with the function that reads.
+fn spawn_with(
+    request: Request,
+    read: impl FnOnce(&str, &AtomicBool) -> Result<Listing, Error> + Send + 'static,
+    done: impl FnOnce(Ticket, Result<Listing, Error>) + Send + 'static,
+) -> Result<Reading, Error> {
+    let cancel = Arc::new(AtomicBool::new(false));
+    let thread = {
+        let cancel = Arc::clone(&cancel);
+        thread::Builder::new()
+            .name("folder reader".to_owned())
+            .spawn(move || done(request.ticket, read(&request.folder, &cancel)))
+            .map_err(|error| Error::new("CreateThread", error))?
+    };
+    Ok(Reading {
+        cancel,
+        thread: Some(thread),
+    })
+}
+
+impl Reading {
+    /// Asks the thread to stop: it does, with `ERROR_CANCELLED`, before the
+    /// next block of the folder.
+    pub fn cancel(&self) {
+        self.cancel.store(true, Ordering::Relaxed);
+    }
+
+    /// Cancels the reading, and waits `timeout` at most for its thread to
+    /// end, as meiga does with its threads before it exits (ADR 0036): one
+    /// that the end of the process stops could leave the memory of the
+    /// process taken. Returns whether the thread ended: one that waits for
+    /// a folder of the network that does not answer can take longer.
+    pub fn finish(mut self, timeout: Duration) -> bool {
+        self.cancel();
+        let Some(thread) = self.thread.take() else {
+            return true;
+        };
+        // Never INFINITE, which is u32::MAX.
+        let milliseconds =
+            u32::try_from(timeout.as_millis()).map_or(u32::MAX - 1, |ms| ms.min(u32::MAX - 1));
+        // SAFETY: the JoinHandle keeps the handle of the thread open, also
+        // after the thread ends.
+        let ended =
+            unsafe { WaitForSingleObject(thread.as_raw_handle(), milliseconds) } == WAIT_OBJECT_0;
+        if ended {
+            // The thread has ended: it does not wait.
+            let _ = thread.join();
+        }
+        ended
+    }
+}
+
+impl Drop for Reading {
+    fn drop(&mut self) {
+        self.cancel();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::ffi::OsString;
+    use std::fs;
+    use std::os::windows::ffi::OsStringExt;
+    use std::os::windows::fs::OpenOptionsExt;
+    use std::path::{Path, PathBuf};
+    use std::process::Command;
+    use std::sync::mpsc;
+    use std::time::Instant;
+
+    use meiga_core::explorer::Explorer;
+    use windows_sys::Win32::Storage::FileSystem::SetFileAttributesW;
+
+    use super::*;
+
+    const FILE: Kind = Kind {
+        folder: false,
+        link: false,
+        hidden: false,
+        lossy: false,
+    };
+
+    /// A folder of the tests, in the temporary folder, which goes away with
+    /// what is in it.
+    struct Folder(PathBuf);
+
+    impl Folder {
+        fn new(name: &str) -> Self {
+            let path =
+                std::env::temp_dir().join(format!("meiga-folders-{name}-{}", std::process::id()));
+            let _ = fs::remove_dir_all(&path);
+            fs::create_dir_all(&path).unwrap();
+            Self(path)
+        }
+
+        fn path(&self) -> &str {
+            self.0.to_str().unwrap()
+        }
+
+        fn file(&self, name: &str) {
+            fs::write(self.0.join(name), b"").unwrap();
+        }
+
+        fn folder(&self, name: &str) {
+            fs::create_dir(self.0.join(name)).unwrap();
+        }
+    }
+
+    impl Drop for Folder {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn read_now(folder: &str) -> Result<Listing, Error> {
+        read(folder, &AtomicBool::new(false))
+    }
+
+    fn os_code(error: &Error) -> Option<i32> {
+        error.os_error().and_then(io::Error::raw_os_error)
+    }
+
+    fn names(listing: &Listing) -> Vec<&str> {
+        listing.iter().map(|entry| entry.name).collect()
+    }
+
+    fn hide(path: &Path) {
+        let path = wide(path.to_str().unwrap());
+        // SAFETY: the path ends with a null.
+        let hidden = unsafe { SetFileAttributesW(path.as_ptr(), FILE_ATTRIBUTE_HIDDEN) };
+        assert_ne!(hidden, FALSE);
+    }
+
+    #[test]
+    fn it_reads_each_entry_with_what_it_is() {
+        let folder = Folder::new("kinds");
+        folder.file("notes.txt");
+        folder.folder("src");
+        folder.folder("cache");
+        hide(&folder.0.join("cache"));
+        fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .attributes(FILE_ATTRIBUTE_HIDDEN)
+            .open(folder.0.join(".secret"))
+            .unwrap();
+        // A junction, which any user can make.
+        let made = Command::new("cmd.exe")
+            .args(["/d", "/c", "mklink", "/J", "link", "src"])
+            .current_dir(&folder.0)
+            .output()
+            .unwrap();
+        assert!(made.status.success(), "{made:?}");
+        let listing = read_now(folder.path()).unwrap();
+        let entries: Vec<(&str, Kind)> = listing
+            .iter()
+            .map(|entry| (entry.name, entry.kind))
+            .collect();
+        let folder_kind = Kind {
+            folder: true,
+            ..FILE
+        };
+        assert_eq!(
+            entries,
+            [
+                (
+                    "cache",
+                    Kind {
+                        hidden: true,
+                        ..folder_kind
+                    }
+                ),
+                (
+                    "link",
+                    Kind {
+                        link: true,
+                        ..folder_kind
+                    }
+                ),
+                ("src", folder_kind),
+                (
+                    ".secret",
+                    Kind {
+                        hidden: true,
+                        ..FILE
+                    }
+                ),
+                ("notes.txt", FILE),
+            ]
+        );
+    }
+
+    #[test]
+    fn the_order_is_the_one_of_the_explorer_of_windows() {
+        // In the order of CompareStringEx with SORT_DIGITSASNUMBERS, with
+        // letters that are the same in the languages of Western Europe: the
+        // numbers by their values, and with more zeros before them first;
+        // accents and case only when nothing else counts; and `-` and `'`
+        // only then too.
+        let expected = [
+            ".gitignore",
+            "_a.txt",
+            "a b.txt",
+            "abeto.txt",
+            "Árbore.txt",
+            "arbusto.txt",
+            "cancion.mp3",
+            "canción.mp3",
+            "cancionero.mp3",
+            "file01.txt",
+            "file1.txt",
+            "file-1.txt",
+            "file2.txt",
+            "file10.txt",
+            "IMG_0001.jpg",
+            "IMG_1.jpg",
+            "IMG_2.jpg",
+            "IMG_0010.jpg",
+            "IMG_10.jpg",
+            "README.md",
+            "readme.txt",
+            "v1.9",
+            "v1.10",
+            "Zeta.txt",
+        ];
+        let folder = Folder::new("order");
+        // Made in another order, as a folder of FAT gives them.
+        for name in expected
+            .iter()
+            .rev()
+            .step_by(2)
+            .chain(expected.iter().step_by(2))
+        {
+            folder.file(name);
+        }
+        folder.folder("zz");
+        folder.folder("Aa");
+        let listing = read_now(folder.path()).unwrap();
+        let mut all = vec!["Aa", "zz"];
+        all.extend(expected);
+        assert_eq!(names(&listing), all);
+    }
+
+    #[test]
+    fn a_name_that_is_not_valid_utf16_is_shown_with_a_replacement() {
+        let folder = Folder::new("lossy");
+        let name = OsString::from_wide(&[u16::from(b'a'), 0xD800, u16::from(b'b')]);
+        fs::write(folder.0.join(&name), b"").unwrap();
+        folder.file("c");
+        let listing = read_now(folder.path()).unwrap();
+        let entries: Vec<(&str, Kind)> = listing
+            .iter()
+            .map(|entry| (entry.name, entry.kind))
+            .collect();
+        assert_eq!(
+            entries,
+            [
+                (
+                    "a\u{FFFD}b",
+                    Kind {
+                        lossy: true,
+                        ..FILE
+                    }
+                ),
+                ("c", FILE)
+            ]
+        );
+    }
+
+    #[test]
+    fn an_empty_folder_and_a_root_have_no_dots() {
+        let folder = Folder::new("empty");
+        assert!(read_now(folder.path()).unwrap().is_empty());
+        // A root has no `.` nor `..`, and the others have them first.
+        let root = read_now(r"C:\").unwrap();
+        assert!(!root.is_empty());
+        assert!(
+            root.iter()
+                .all(|entry| entry.name != "." && entry.name != "..")
+        );
+    }
+
+    #[test]
+    fn a_long_path_is_read() {
+        let folder = Folder::new("long");
+        let mut long = folder.0.clone();
+        while long.as_os_str().len() < 300 {
+            long.push("a-folder-with-a-long-name");
+        }
+        // std::fs adds \\?\ to long paths itself.
+        fs::create_dir_all(&long).unwrap();
+        fs::write(long.join("deep.txt"), b"").unwrap();
+        let listing = read_now(long.to_str().unwrap()).unwrap();
+        assert_eq!(names(&listing), ["deep.txt"]);
+    }
+
+    #[test]
+    fn a_folder_that_cannot_be_read_says_why() {
+        let folder = Folder::new("errors");
+        folder.file("file.txt");
+        let missing = read_now(&format!(r"{}\missing", folder.path())).unwrap_err();
+        assert_eq!(os_code(&missing), Some(2), "{missing}");
+        let missing = read_now(&format!(r"{}\missing\below", folder.path())).unwrap_err();
+        assert_eq!(os_code(&missing), Some(3), "{missing}");
+        let file = read_now(&format!(r"{}\file.txt", folder.path())).unwrap_err();
+        assert_eq!(os_code(&file), Some(ERROR_DIRECTORY as i32), "{file}");
+        // A folder that nobody can list.
+        folder.folder("denied");
+        let denied_path = folder.0.join("denied");
+        let icacls = |args: &[&str]| {
+            let status = Command::new("icacls.exe")
+                .arg(&denied_path)
+                .args(args)
+                .output()
+                .unwrap();
+            assert!(status.status.success(), "{status:?}");
+        };
+        icacls(&["/deny", "*S-1-1-0:(RD)"]);
+        let denied = read_now(denied_path.to_str().unwrap());
+        icacls(&["/remove:d", "*S-1-1-0"]);
+        let denied = denied.unwrap_err();
+        assert_eq!(os_code(&denied), Some(5), "{denied}");
+    }
+
+    #[test]
+    fn a_cancelled_reading_stops() {
+        let folder = Folder::new("cancelled");
+        folder.file("a");
+        let cancelled = read(folder.path(), &AtomicBool::new(true)).unwrap_err();
+        assert_eq!(
+            os_code(&cancelled),
+            Some(ERROR_CANCELLED as i32),
+            "{cancelled}"
+        );
+    }
+
+    #[test]
+    fn paths_get_their_verbatim_prefix() {
+        for (path, expected) in [
+            (r"C:\Users", r"\\?\C:\Users"),
+            (r"c:\", r"\\?\c:\"),
+            (r"\\server\share\a", r"\\?\UNC\server\share\a"),
+            (
+                r"\\wsl.localhost\Ubuntu\home",
+                r"\\?\UNC\wsl.localhost\Ubuntu\home",
+            ),
+            (r"\\?\C:\a", r"\\?\C:\a"),
+            (r"\\.\pipe\x", r"\\.\pipe\x"),
+            ("C:", "C:"),
+            (r"\a", r"\a"),
+            (r"relative\a", r"relative\a"),
+            ("", ""),
+        ] {
+            assert_eq!(verbatim(path), expected, "{path}");
+        }
+    }
+
+    #[test]
+    fn the_thread_gives_the_listing_with_the_ticket_of_its_request() {
+        let folder = Folder::new("thread");
+        folder.file("b");
+        folder.file("a");
+        let mut explorer = Explorer::new(false);
+        let request = explorer.open(folder.path());
+        let (sender, receiver) = mpsc::channel();
+        let reading = spawn(request.clone(), move |ticket, answer| {
+            let name = thread::current().name().map(str::to_owned);
+            sender.send((ticket, answer, name)).unwrap();
+        })
+        .unwrap();
+        let (ticket, answer, name) = receiver.recv_timeout(Duration::from_secs(10)).unwrap();
+        assert_eq!(ticket, request.ticket);
+        assert_eq!(name.as_deref(), Some("folder reader"));
+        assert!(reading.finish(Duration::from_secs(10)));
+        assert!(explorer.listed(ticket, answer.map_err(|error| error.to_string())));
+        let shown: Vec<&str> = explorer.entries().map(|entry| entry.name).collect();
+        assert_eq!(shown, ["a", "b"]);
+    }
+
+    /// A reading that waits until it is cancelled, for 10 s at most, and
+    /// says whether it was.
+    fn waiting(_: &str, cancel: &AtomicBool) -> Result<Listing, Error> {
+        let start = Instant::now();
+        while !cancel.load(Ordering::Relaxed) {
+            if start.elapsed() > Duration::from_secs(10) {
+                return Ok(Listing::new());
+            }
+            thread::sleep(Duration::from_millis(1));
+        }
+        Err(cancelled())
+    }
+
+    fn request(folder: &str) -> Request {
+        Explorer::new(false).open(folder)
+    }
+
+    #[test]
+    fn cancelling_finishing_or_dropping_a_reading_stops_it() {
+        for how in ["cancel", "finish", "drop"] {
+            let (sender, receiver) = mpsc::channel();
+            let reading = spawn_with(request(r"C:\"), waiting, move |_, answer| {
+                sender
+                    .send(answer.map_err(|error| os_code(&error)))
+                    .unwrap();
+            })
+            .unwrap();
+            match how {
+                "cancel" => reading.cancel(),
+                "finish" => assert!(reading.finish(Duration::from_secs(10))),
+                _ => drop(reading),
+            }
+            let answer = receiver.recv_timeout(Duration::from_secs(5)).unwrap();
+            assert_eq!(answer, Err(Some(ERROR_CANCELLED as i32)), "{how}");
+        }
+    }
+
+    #[test]
+    fn finishing_waits_for_the_thread_a_while_at_most() {
+        let (sender, receiver) = mpsc::channel::<()>();
+        // A thread that does not stop when it is cancelled, as one that waits
+        // for a folder of the network that does not answer.
+        let reading = spawn_with(
+            request(r"C:\"),
+            move |_, _| {
+                let _ = receiver.recv_timeout(Duration::from_secs(10));
+                Ok(Listing::new())
+            },
+            |_, _| {},
+        )
+        .unwrap();
+        let start = Instant::now();
+        assert!(!reading.finish(Duration::from_millis(100)));
+        let waited = start.elapsed();
+        assert!(
+            waited >= Duration::from_millis(50) && waited < Duration::from_secs(5),
+            "{waited:?}"
+        );
+        sender.send(()).unwrap();
+    }
+}

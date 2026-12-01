@@ -12,11 +12,15 @@ publish.workspace = true
 meiga-core.workspace = true
 windows-sys = { workspace = true, features = [
     "Win32_Foundation",
+    # LCMapStringEx: the sort keys of the names of the explorer, in the order
+    # of the Explorer of Windows.
+    "Win32_Globalization",
     "Win32_Graphics_Gdi",
     # CreateWaitableTimerExW, CreatePipe, CreateEventW, CreateJobObjectW and
     # CreateProcessW take SECURITY_ATTRIBUTES.
     "Win32_Security",
-    # ReadFile and WriteFile, which take an OVERLAPPED of Win32_System_IO.
+    # ReadFile and WriteFile, which take an OVERLAPPED of Win32_System_IO;
+    # and the entries of the folders of the explorer.
     "Win32_Storage_FileSystem",
     # The pseudoconsole functions of kernel32: CreatePseudoConsole,
     # ResizePseudoConsole and ClosePseudoConsole.
