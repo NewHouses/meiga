@@ -661,15 +661,34 @@ fn a_part_of_the_path_stays_pressed_while_the_entries_or_the_path_change() {
     assert!(view.woke());
     assert!(pressed(&mut view, 4));
     // The path changes, `…\ana\source\repos\work\a-very-…`, and `repos`
-    // moves: under the pointer there is another folder, which the button
-    // going up does not go to.
+    // moves: the part under the pointer does not look pressed, and `repos`
+    // does, where it went, where the button going up goes to its folder.
     view.key(&key(VK_RETURN), at(0));
     view.update(at(300));
     assert_eq!(header(&view).map(|path| path.ends_with(long)), Some(true));
-    assert!(!pressed(&mut view, 2));
-    let count = fake.count();
-    view.up(Button::Left, repos, at(400));
-    assert_eq!(fake.count(), count);
+    assert!(!pressed(&mut view, 4));
+    let moved = Point::new(8 + 15 * 7, 45);
+    view.moved(moved, at(400));
+    assert!(pressed(&mut view, 2));
+    view.up(Button::Left, moved, at(400));
+    assert_eq!(fake.last(), r"C:\Users\ana\source\repos");
+}
+
+#[test]
+fn the_highlight_stays_under_the_pointer_while_the_entries_scroll() {
+    let now = Instant::now();
+    let entries = files(100);
+    let (mut view, _) = open_in(r"C:\a", &borrowed(&entries), now);
+    let hovered = |view: &ExplorerView| view.open.as_ref().and_then(|open| open.hovered);
+    view.moved(on_row(5), now);
+    assert_eq!(hovered(&view), Some(Part::Entry(5)));
+    // The wheel, three rows down, and End, which brings the last entry into
+    // view.
+    view.wheel(on_row(5), -120, false);
+    assert_eq!(hovered(&view), Some(Part::Entry(8)));
+    view.key(&key(VK_END), now);
+    assert_eq!(view.scroll.top(), 70);
+    assert_eq!(hovered(&view), Some(Part::Entry(75)));
 }
 
 #[test]

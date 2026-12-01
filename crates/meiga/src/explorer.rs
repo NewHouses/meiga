@@ -947,7 +947,8 @@ impl ExplorerView {
     }
 
     /// Scrolls the entries `delta` rows down, or up, unless the panel shows
-    /// none: their scroll stays for when it shows them again.
+    /// none: their scroll stays for when it shows them again. The pointer
+    /// highlights the entry that comes under it.
     fn scroll_by(&mut self, delta: isize) {
         if self.hides_entries() {
             return;
@@ -959,12 +960,14 @@ impl ExplorerView {
         if self.scroll.by(delta, open.layout.rows(), len) {
             let list = open.layout.list();
             self.damage(list);
+            self.rehover();
         }
     }
 
     /// Scrolls as little as it takes for the selected entry to be in a
     /// whole row, and keeps the rows inside the entries; unless the panel
-    /// shows none, whose scroll stays.
+    /// shows none, whose scroll stays. The pointer highlights the entry that
+    /// comes under it.
     fn reveal(&mut self) {
         if self.hides_entries() {
             return;
@@ -982,6 +985,7 @@ impl ExplorerView {
         if moved || revealed {
             let list = open.layout.list();
             self.damage(list);
+            self.rehover();
         }
     }
 
