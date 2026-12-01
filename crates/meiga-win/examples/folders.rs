@@ -24,6 +24,7 @@
 use std::env;
 use std::error::Error;
 use std::io::{self, Write};
+use std::mem;
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 use std::path;
 use std::process::ExitCode;
@@ -34,7 +35,7 @@ use std::time::{Duration, Instant};
 
 use meiga_core::explorer::{Explorer, Listing, Request, Ticket};
 use meiga_core::text::{self, CellChar};
-use meiga_win::folders::{self, Reading};
+use meiga_win::folders::{self, Readings};
 use windows_sys::Win32::Foundation::{FALSE, HANDLE, WAIT_OBJECT_0};
 use windows_sys::Win32::System::Console::{
     CONSOLE_MODE, CONSOLE_SCREEN_BUFFER_INFO, ENABLE_ECHO_INPUT, ENABLE_LINE_INPUT,
@@ -68,8 +69,8 @@ const VK_C: u16 = 0x43;
 const VK_H: u16 = 0x48;
 const VK_F5: u16 = 0x74;
 
-/// How long the example waits, when it ends, for a thread that still reads:
-/// a folder of the network that does not answer may keep it longer.
+/// How long the example waits, when it ends, for the threads that still
+/// read: a folder of the network that does not answer may keep one longer.
 const FINISH: Duration = Duration::from_secs(1);
 
 fn main() -> ExitCode {
@@ -178,9 +179,9 @@ struct Answers {
     receiver: Receiver<Answer>,
     /// Set when an answer comes, to wake the example up.
     event: Arc<OwnedHandle>,
-    /// The reading of the last request: a newer one drops it, which
-    /// cancels it.
-    reading: Option<Reading>,
+    /// The reading of the last request, and the ones before it, cancelled,
+    /// until their threads end.
+    readings: Readings,
 }
 
 impl Answers {
@@ -197,7 +198,7 @@ impl Answers {
             // SAFETY: CreateEventW has just made it, and nothing else owns
             // it.
             event: Arc::new(unsafe { OwnedHandle::from_raw_handle(event) }),
-            reading: None,
+            readings: Readings::default(),
         })
     }
 
@@ -205,16 +206,18 @@ impl Answers {
         self.event.as_raw_handle()
     }
 
-    /// Reads the folder of `request` on a thread of its own.
+    /// Reads the folder of `request` on a thread of its own, and cancels the
+    /// reading before it.
     fn read(&mut self, request: Request) -> Result<(), meiga_win::Error> {
         let sender = self.sender.clone();
         let event = Arc::clone(&self.event);
         let asked = Instant::now();
-        self.reading = Some(folders::spawn(request, move |ticket, answer| {
+        let reading = folders::spawn(request, move |ticket, answer| {
             let _ = sender.send((ticket, answer, asked.elapsed()));
             // SAFETY: the event stays open while the Arc holds it.
             unsafe { SetEvent(event.as_raw_handle()) };
-        })?);
+        })?;
+        self.readings.push(reading);
         Ok(())
     }
 
@@ -228,12 +231,10 @@ impl Answers {
         }
     }
 
-    /// Cancels the reading that is not over, and waits for its thread a
-    /// while. Returns whether it ended.
+    /// Cancels the readings that are not over, and waits a while for all
+    /// their threads. Returns whether they ended.
     fn finish(&mut self) -> bool {
-        self.reading
-            .take()
-            .is_none_or(|reading| reading.finish(FINISH))
+        mem::take(&mut self.readings).finish(FINISH)
     }
 }
 

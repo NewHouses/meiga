@@ -22,9 +22,11 @@
 //! `CompareStringEx`.
 //!
 //! Each listing runs on a thread of its own, which ends with it: while
-//! nothing is read, the explorer has no thread. A newer listing cancels it,
-//! before its next block; a folder of the network that does not answer keeps
-//! only its own thread waiting, until Windows gives up.
+//! nothing is read, the explorer has no thread. [`Readings`] keeps them: a
+//! newer listing cancels the one before it, which stops before its next
+//! block, or before it sorts; and at the end of the program, it waits for
+//! all of them. A folder of the network that does not answer keeps only its
+//! own thread waiting, until Windows gives up.
 
 use std::borrow::Cow;
 use std::io;
@@ -35,7 +37,7 @@ use std::slice;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::{self, JoinHandle};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use meiga_core::explorer::{Kind, Listing, Request, Ticket};
 use windows_sys::Win32::Foundation::{
@@ -421,9 +423,14 @@ fn spawn_with(
 
 impl Reading {
     /// Asks the thread to stop: it does, with `ERROR_CANCELLED`, before the
-    /// next block of the folder.
+    /// next block of the folder, or before it sorts the entries.
     pub fn cancel(&self) {
         self.cancel.store(true, Ordering::Relaxed);
+    }
+
+    /// Whether its thread has ended.
+    fn ended(&self) -> bool {
+        self.thread.as_ref().is_none_or(JoinHandle::is_finished)
     }
 
     /// Cancels the reading, and waits `timeout` at most for its thread to
@@ -457,6 +464,49 @@ impl Drop for Reading {
     }
 }
 
+/// The readings of an explorer: the one of its last request, and the ones
+/// before it, cancelled, until their threads end. At the end of the
+/// program, [`Readings::finish`] waits for all of them, as meiga does with
+/// its threads (ADR 0036): an older reading can still wait for a folder of
+/// the network, or sort a big one, and a thread that the end of the process
+/// stops could leave the memory of the process taken.
+#[derive(Debug, Default)]
+pub struct Readings {
+    last: Option<Reading>,
+    /// The ones before, cancelled, whose threads had not ended.
+    older: Vec<Reading>,
+}
+
+impl Readings {
+    /// Keeps `reading`, the one of the last request, and cancels the one
+    /// before it. Forgets the older ones whose threads have ended.
+    pub fn push(&mut self, reading: Reading) {
+        self.older.retain(|older| !older.ended());
+        if let Some(before) = self.last.replace(reading) {
+            before.cancel();
+            self.older.push(before);
+        }
+    }
+
+    /// Cancels all the readings, and waits `timeout` at most for all their
+    /// threads to end. Returns whether they all ended.
+    pub fn finish(self, timeout: Duration) -> bool {
+        let deadline = Instant::now().checked_add(timeout);
+        let all: Vec<Reading> = self.older.into_iter().chain(self.last).collect();
+        for reading in &all {
+            reading.cancel();
+        }
+        let mut ended = true;
+        for reading in all {
+            let left = deadline.map_or(timeout, |deadline| {
+                deadline.saturating_duration_since(Instant::now())
+            });
+            ended &= reading.finish(left);
+        }
+        ended
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::ffi::OsString;
@@ -466,7 +516,6 @@ mod tests {
     use std::path::{Path, PathBuf};
     use std::process::Command;
     use std::sync::mpsc;
-    use std::time::Instant;
 
     use meiga_core::explorer::Explorer;
     use windows_sys::Win32::Foundation::ERROR_ACCESS_DENIED;
@@ -995,5 +1044,76 @@ mod tests {
             "{waited:?}"
         );
         sender.send(()).unwrap();
+    }
+
+    #[test]
+    fn a_newer_reading_cancels_the_one_before_it() {
+        let mut explorer = Explorer::new(false);
+        let requests = [explorer.open(r"C:\a"), explorer.open(r"C:\b")];
+        let (sender, receiver) = mpsc::channel();
+        let mut readings = Readings::default();
+        for request in requests.clone() {
+            let sender = sender.clone();
+            let reading = spawn_with(request, waiting, move |ticket, answer| {
+                sender
+                    .send((ticket, answer.map_err(|error| os_code(&error))))
+                    .unwrap();
+            })
+            .unwrap();
+            readings.push(reading);
+        }
+        let cancelled = Err(Some(ERROR_CANCELLED as i32));
+        let first = receiver.recv_timeout(Duration::from_secs(5)).unwrap();
+        assert_eq!(first, (requests[0].ticket, cancelled.clone()));
+        // The last one reads until the end, which cancels it, and waits for
+        // it.
+        assert!(receiver.recv_timeout(Duration::from_millis(50)).is_err());
+        assert!(readings.finish(Duration::from_secs(10)));
+        assert_eq!(receiver.try_recv(), Ok((requests[1].ticket, cancelled)));
+    }
+
+    #[test]
+    fn the_end_waits_for_the_older_readings_too() {
+        let (stop, stopped) = mpsc::channel::<()>();
+        let mut readings = Readings::default();
+        // An older reading that does not stop when it is cancelled, as one
+        // that waits for a folder of the network that does not answer.
+        let slow = spawn_with(
+            request(r"C:\slow"),
+            move |_, _| {
+                let _ = stopped.recv_timeout(Duration::from_secs(10));
+                Ok(Listing::new())
+            },
+            |_, _| {},
+        )
+        .unwrap();
+        readings.push(slow);
+        readings.push(spawn_with(request(r"C:\"), waiting, |_, _| {}).unwrap());
+        let start = Instant::now();
+        assert!(!readings.finish(Duration::from_millis(100)));
+        let waited = start.elapsed();
+        assert!(
+            waited >= Duration::from_millis(50) && waited < Duration::from_secs(5),
+            "{waited:?}"
+        );
+        stop.send(()).unwrap();
+    }
+
+    #[test]
+    fn the_readings_forget_the_ones_that_ended() {
+        let mut readings = Readings::default();
+        let done = spawn_with(request(r"C:\"), |_, _| Ok(Listing::new()), |_, _| {}).unwrap();
+        readings.push(done);
+        let start = Instant::now();
+        while !readings.last.as_ref().is_some_and(Reading::ended) {
+            assert!(start.elapsed() < Duration::from_secs(10));
+            thread::sleep(Duration::from_millis(1));
+        }
+        for _ in 0..2 {
+            readings.push(spawn_with(request(r"C:\"), waiting, |_, _| {}).unwrap());
+        }
+        // The first one ended: only the second one is kept until it ends.
+        assert_eq!(readings.older.len(), 1);
+        assert!(readings.finish(Duration::from_secs(10)));
     }
 }
