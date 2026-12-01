@@ -705,9 +705,10 @@ function Get-Band([uint32]$Dpi) {
 # The layout of the bar with $Count tabs, as meiga computes it (see
 # crates/meiga-core/src/ui/tabbar.rs): its sizes at the scale of the window,
 # rounded and at least one pixel. The band where the window is resized goes
-# above the row of tabs, and the tabs and the button + start a gap below it.
-# On the right of the bar go the three buttons of the window, and the room
-# to drag it.
+# above the row of tabs, and the button of the explorer, the tabs and the
+# button + start a gap below it; the button of the explorer, a gap from the
+# left of the bar, and the tabs, a gap after it. On the right of the bar go
+# the three buttons of the window, and the room to drag it.
 function Get-Bar([int]$Count) {
     $client = [Meiga.Tools.TabBarCheck+RECT]::new()
     if (-not $api::GetClientRect($window, [ref]$client)) {
@@ -724,10 +725,12 @@ function Get-Bar([int]$Count) {
     $closeSide = & $scale 24
     $newSide = & $scale 28
     $profilesSide = & $scale 24
-    $fixed = 3 * $gap + $newSide + $profilesSide + (& $scale 45) + 3 * (& $scale 46)
+    $explorerSide = & $scale 28
+    $lead = 2 * $gap + $explorerSide
+    $fixed = $lead + 2 * $gap + $newSide + $profilesSide + (& $scale 45) + 3 * (& $scale 46)
     $width = [int][Math]::Min((& $scale 240), [Math]::Floor([Math]::Max(0, $client.Right - $fixed) / $Count))
     $tabs = foreach ($index in 0..($Count - 1)) {
-        $left = $gap + $index * $width
+        $left = $lead + $index * $width
         $right = $left + $width
         $close = New-Rect ($right - $gap - $closeSide) ($top + [Math]::Floor(($row - $gap - $closeSide) / 2)) ($right - $gap) 0
         $close.Bottom = $close.Top + $closeSide
@@ -740,13 +743,14 @@ function Get-Bar([int]$Count) {
             Close = $close
         }
     }
-    $newLeft = $gap + $Count * $width + $gap
+    $newLeft = $lead + $Count * $width + $gap
     [pscustomobject]@{
         Rect = New-Rect 0 0 $client.Right $height
         Height = $height
         Band = $band
         Tabs = @($tabs)
         New = New-Rect $newLeft $top ($newLeft + $newSide) ($top + $newSide)
+        Explorer = New-Rect $gap $top ($gap + $explorerSide) ($top + $newSide)
         Client = $client
     }
 }

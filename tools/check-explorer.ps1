@@ -1,0 +1,1582 @@
+<#
+.SYNOPSIS
+Checks the panel of the explorer of meiga.exe, with the keyboard and with the
+mouse: where it opens, what each change draws, where it goes, the keys that it
+keeps from the program, and when it closes.
+
+.DESCRIPTION
+Makes a folder with folders and files in the temporary folder, and starts
+meiga.exe there, with its frame log (--trace-frames) and, in its first tab, a
+PowerShell script that does one step at a time, when this check tells it to,
+and reports it in a file. The copies of the tab run the same script, with the
+same arguments: they tell the terminal that their shell is in a folder of the
+folder of the check (OSC 9;9), give their tab a title, tell it in a file of
+their own, and end with exit code 0 when the check says so.
+The folder of the check has five entries, the folders first: beta, with one
+file, empty, locked, which nobody can list, many, with 60 files, and
+notes.md; and hidden, a hidden folder.
+The check posts mouse and key messages to the window, at the places of the
+layouts of the bar and of the panel, which it computes as meiga does (ADR
+0020 and ADR 0038): only the width of the cells of the text of the bar,
+which depends on the font, comes from the frame that opens the menu of the
+tab. It sees what the panel shows by what each change draws: a selection that
+moves draws its two rows, and none at the first or the last entry. It checks
+that:
+
+- the button of the explorer, on the left of the bar, opens the panel at the
+  folder of the tab, where meiga started its program: over the left of the
+  terminal, a third of the window wide, from 240 to 480 pixels at a scale of
+  100 %, from the bar to the bottom; it draws only the panel and the button;
+  while it is open, nothing is drawn when nothing changes, nor when the
+  program writes under it, and what it writes across its right side is drawn
+  only on its right;
+- in the folder, Down, End and Home draw only the rows of the selection that
+  changes, and nothing at the first and the last of its five entries, nor
+  with X; Ctrl+H shows the hidden folder, six entries, and hides it again;
+- Enter and → go into a folder, Backspace, ← and Alt+Up go up, with the
+  folder where it was selected, and F5 reads the folder again, with the same
+  entry selected: the folder of one entry, the one that is empty, and the one
+  that cannot be read, which show no entries;
+- in the folder of 60 entries, Page Down, End and Home scroll the rows, and
+  Page Up within them draws only its two rows; the wheel scrolls them
+  without moving the selection; a press on the scroll bar below its thumb
+  scrolls them, while the window keeps the mouse;
+- Backspace goes up to the root of the drive, and once more to This PC, which
+  has the drives of the computer, with the one of the folder selected; Esc
+  closes the panel, and draws again what it covered, and the button;
+- Ctrl+Shift+E opens it too; while it is open, the keys are for it: X draws
+  nothing, Ctrl+Shift+T opens no tab, and the program gets none of them,
+  neither going down nor going up, but it gets Ctrl and Shift going up, which
+  went down for it before Ctrl+Shift+E; opened again in the folder that it
+  showed, it keeps the selection;
+- it stays open, in its new place, when the window changes size, when it is
+  minimized and restored, and when the right button goes down on the band
+  above the tabs, where Windows handles the mouse: Esc closes it then, and
+  does not reach the program;
+- the pointer highlights a row; a click selects an entry, and a double click
+  goes into a folder; a click on a part of the path goes to its folder, with
+  the folder where it was selected; a button that goes down outside the
+  panel closes it, and does nothing else: the middle button on the tab does
+  not close the tab;
+- in a copy of the tab, whose shell says that it is in another folder, the
+  panel opens there; a click on another tab closes it, and does not show
+  that tab; and when the program of its tab ends, the tab closes, and the
+  panel with it: Esc reaches the program of the other tab;
+- with the panel open, closing the window ends meiga.exe with exit code 0.
+
+The first OK line tells how long the frames that opened the panel took to
+compose and present, and how long after the first one its entries came.
+
+As check-menu.ps1 does, the check moves the pointer out of the window,
+posts its messages while the thread of the window is suspended, and does not
+count on the highlights that the pointer makes staying. It types each key
+with the key state that it needs, which it shares with the thread of the
+window (see check-tabs.ps1).
+
+It needs PowerShell 7 (pwsh) in the PATH, for the script in the terminal,
+and icacls, to make the folder that nobody can list.
+
+If a check fails, the script ends meiga.exe and keeps the frame log and the
+reports of the script.
+
+.PARAMETER Path
+The executable to check. Defaults to target\release\meiga.exe.
+
+.PARAMETER TimeoutSeconds
+How long to wait for the window, for each step, and for the processes to
+end.
+#>
+[CmdletBinding()]
+param(
+    [string]$Path,
+
+    [ValidateRange(1, 600)]
+    [int]$TimeoutSeconds = 10
+)
+
+# Windows PowerShell 5.1 can read this file but not run it: tell how to run
+# it with PowerShell 7. tools/check-powershell.ps1 checks that this works.
+if ($PSVersionTable.PSVersion.Major -lt 7) {
+    $command = "pwsh -File $(Resolve-Path -Relative $PSCommandPath)"
+    if ($PSBoundParameters.Count -gt 0) { $command += ' <the same parameters>' }
+    Write-Host "This script needs PowerShell 7. Run it with: $command" -ForegroundColor Yellow
+    exit 1
+}
+
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+
+# Not in param(): there, Windows PowerShell 5.1 leaves $PSScriptRoot empty and
+# fails before the check above.
+if (-not $Path) {
+    $Path = Join-Path $PSScriptRoot '..\target\release\meiga.exe'
+}
+$Path = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
+if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+    throw "$Path does not exist. Build it first with: cargo build --release"
+}
+$exe = Split-Path -Leaf $Path
+
+if (-not ('Meiga.Tools.ExplorerCheck' -as [type])) {
+    Add-Type -Namespace Meiga.Tools -Name ExplorerCheck -MemberDefinition @'
+[StructLayout(LayoutKind.Sequential)]
+public struct RECT { public int Left, Top, Right, Bottom; }
+
+[StructLayout(LayoutKind.Sequential)]
+public struct POINT { public int X, Y; }
+
+[StructLayout(LayoutKind.Sequential)]
+public struct MSG { public IntPtr hwnd; public uint message; public UIntPtr wParam; public IntPtr lParam; public uint time; public int x, y; }
+
+[StructLayout(LayoutKind.Sequential)]
+public struct GUITHREADINFO
+{
+    public int cbSize;
+    public uint flags;
+    public IntPtr hwndActive, hwndFocus, hwndCapture, hwndMenuOwner, hwndMoveSize, hwndCaret;
+    public RECT rcCaret;
+}
+
+[DllImport("user32.dll")]
+public static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+
+[DllImport("kernel32.dll")]
+public static extern uint GetCurrentThreadId();
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool PeekMessageW(out MSG message, IntPtr window, uint first, uint last, uint remove);
+
+[DllImport("user32.dll", SetLastError = true)]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool AttachThreadInput(uint thread, uint to, [MarshalAs(UnmanagedType.Bool)] bool attach);
+
+[DllImport("user32.dll", SetLastError = true)]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool SetKeyboardState(byte[] state);
+
+[DllImport("user32.dll")]
+public static extern IntPtr GetKeyboardLayout(uint thread);
+
+[DllImport("user32.dll")]
+public static extern uint MapVirtualKeyExW(uint code, uint type, IntPtr layout);
+
+[DllImport("user32.dll", SetLastError = true)]
+[return: MarshalAs(UnmanagedType.Bool)]
+static extern bool GetGUIThreadInfo(uint thread, ref GUITHREADINFO info);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool GetClientRect(IntPtr window, out RECT rect);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool GetWindowRect(IntPtr window, out RECT rect);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool IsZoomed(IntPtr window);
+
+[DllImport("user32.dll")]
+public static extern int GetSystemMetricsForDpi(int index, uint dpi);
+
+[DllImport("user32.dll")]
+public static extern uint GetDpiForWindow(IntPtr window);
+
+[DllImport("user32.dll", SetLastError = true)]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool ShowWindowAsync(IntPtr window, int command);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool IsIconic(IntPtr window);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool GetCursorPos(out POINT point);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool SetCursorPos(int x, int y);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool ScreenToClient(IntPtr window, ref POINT point);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool ClientToScreen(IntPtr window, ref POINT point);
+
+[DllImport("user32.dll", SetLastError = true)]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool PostMessageW(IntPtr window, uint message, UIntPtr wParam, IntPtr lParam);
+
+[DllImport("user32.dll")]
+public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+
+[DllImport("kernel32.dll", SetLastError = true)]
+static extern IntPtr OpenThread(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, uint id);
+
+[DllImport("kernel32.dll")]
+static extern int GetThreadPriority(IntPtr thread);
+
+[DllImport("kernel32.dll")]
+static extern int GetThreadDescription(IntPtr thread, out IntPtr description);
+
+[DllImport("kernel32.dll")]
+static extern IntPtr LocalFree(IntPtr memory);
+
+[DllImport("kernel32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+static extern bool CloseHandle(IntPtr handle);
+
+[DllImport("kernel32.dll", SetLastError = true)]
+static extern uint SuspendThread(IntPtr thread);
+
+[DllImport("kernel32.dll")]
+static extern uint ResumeThread(IntPtr thread);
+
+[DllImport("kernel32.dll", SetLastError = true)]
+[return: MarshalAs(UnmanagedType.Bool)]
+static extern bool GetThreadContext(IntPtr thread, IntPtr context);
+
+// Posts messages to a window: each one is three numbers, the message, its
+// wParam and its lParam. The thread of the window is suspended meanwhile,
+// so it reads all of them before the input that Windows makes: a thread
+// reads the posted messages first. If `state` is not null, the thread of
+// the window gets it as its key state, which this thread shares: the key
+// state changes as the thread reads its input, so it is set while the
+// thread is suspended, for the keys of the messages.
+public static void PostAll(IntPtr window, uint thread, long[] messages, byte[] state)
+{
+    // THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT
+    IntPtr handle = OpenThread(0x0002 | 0x0008, false, thread);
+    if (handle == IntPtr.Zero) throw new System.ComponentModel.Win32Exception();
+    // A CONTEXT of x64: 1232 bytes, aligned to 16.
+    IntPtr memory = Marshal.AllocHGlobal(1232 + 16);
+    try
+    {
+        if (SuspendThread(handle) == uint.MaxValue) throw new System.ComponentModel.Win32Exception();
+        try
+        {
+            // SuspendThread does not wait until the thread stops; reading its
+            // context does. ContextFlags: CONTEXT_CONTROL of x64.
+            IntPtr context = new IntPtr((memory.ToInt64() + 15) & ~15L);
+            Marshal.WriteInt32(context, 0x30, 0x00100001);
+            if (!GetThreadContext(handle, context)) throw new System.ComponentModel.Win32Exception();
+            if (state != null && !SetKeyboardState(state)) throw new System.ComponentModel.Win32Exception();
+            for (int i = 0; i + 2 < messages.Length; i += 3)
+            {
+                if (!PostMessageW(window, (uint)messages[i], new UIntPtr((ulong)messages[i + 1]), new IntPtr(messages[i + 2])))
+                    throw new System.ComponentModel.Win32Exception();
+            }
+        }
+        finally { ResumeThread(handle); }
+    }
+    finally
+    {
+        Marshal.FreeHGlobal(memory);
+        CloseHandle(handle);
+    }
+}
+
+// The window that has the mouse captured in the thread `thread`, or zero.
+public static IntPtr CaptureOf(uint thread)
+{
+    GUITHREADINFO info = new GUITHREADINFO();
+    info.cbSize = Marshal.SizeOf(typeof(GUITHREADINFO));
+    if (!GetGUIThreadInfo(thread, ref info)) throw new System.ComponentModel.Win32Exception();
+    return info.hwndCapture;
+}
+
+// The priority of the thread of a process whose name is `name`, or null if
+// the process has none, or has ended.
+public static int? PriorityOf(int process, string name)
+{
+    System.Diagnostics.Process target;
+    try { target = System.Diagnostics.Process.GetProcessById(process); }
+    catch (ArgumentException) { return null; }
+    using (target)
+    {
+        System.Diagnostics.ProcessThreadCollection threads;
+        try { threads = target.Threads; }
+        catch (InvalidOperationException) { return null; }
+        foreach (System.Diagnostics.ProcessThread thread in threads)
+        {
+            // THREAD_QUERY_LIMITED_INFORMATION
+            IntPtr handle = OpenThread(0x0800, false, (uint)thread.Id);
+            if (handle == IntPtr.Zero) continue;
+            try
+            {
+                IntPtr text;
+                if (GetThreadDescription(handle, out text) < 0) continue;
+                string description;
+                try { description = Marshal.PtrToStringUni(text); }
+                finally { LocalFree(text); }
+                if (description == name) return GetThreadPriority(handle);
+            }
+            finally { CloseHandle(handle); }
+        }
+    }
+    return null;
+}
+'@
+}
+$api = [Meiga.Tools.ExplorerCheck]
+
+$WM_CLOSE = 0x0010
+$WM_NCRBUTTONDOWN = 0x00A4
+$WM_NCRBUTTONUP = 0x00A5
+$WM_KEYDOWN = 0x0100
+$WM_KEYUP = 0x0101
+$WM_SYSKEYDOWN = 0x0104
+$WM_SYSKEYUP = 0x0105
+$WM_MOUSEMOVE = 0x0200
+$WM_LBUTTONDOWN = 0x0201
+$WM_LBUTTONUP = 0x0202
+$WM_MBUTTONDOWN = 0x0207
+$WM_MBUTTONUP = 0x0208
+$WM_MOUSEWHEEL = 0x020A
+$MK_LBUTTON = 0x0001
+$MK_MBUTTON = 0x0010
+$WHEEL_DELTA = 120
+$HTTOP = 12
+$MAPVK_VK_TO_VSC = 0
+$VK_BACK = 0x08
+$VK_RETURN = 0x0D
+$VK_SHIFT = 0x10
+$VK_CONTROL = 0x11
+$VK_MENU = 0x12
+$VK_ESCAPE = 0x1B
+$VK_PRIOR = 0x21
+$VK_NEXT = 0x22
+$VK_END = 0x23
+$VK_HOME = 0x24
+$VK_LEFT = 0x25
+$VK_UP = 0x26
+$VK_RIGHT = 0x27
+$VK_DOWN = 0x28
+$VK_E = 0x45
+$VK_H = 0x48
+$VK_T = 0x54
+$VK_X = 0x58
+$VK_Z = 0x5A
+$VK_APPS = 0x5D
+$VK_F5 = 0x74
+$VK_LSHIFT = 0xA0
+$VK_LCONTROL = 0xA2
+$VK_LMENU = 0xA4
+# The keys that a keyboard sends as extended ones: Page Up, Page Down, End,
+# Home and the arrows.
+$extendedKeys = 0x21..0x28
+# The keys that each modifier sets down: itself and the left one.
+$ctrlKeys = $VK_CONTROL, $VK_LCONTROL
+$ctrlShiftKeys = $VK_CONTROL, $VK_LCONTROL, $VK_SHIFT, $VK_LSHIFT
+$altKeys = $VK_MENU, $VK_LMENU
+$SW_MINIMIZE = 6
+$SW_RESTORE = 9
+# SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS
+$SWP_RESIZE_ONLY = 0x0002 -bor 0x0004 -bor 0x0010 -bor 0x4000
+$THREAD_PRIORITY_NORMAL = 0
+$THREAD_PRIORITY_BELOW_NORMAL = -1
+# The console of each tab: the one of the ConPTY of meiga, or the one of
+# Windows if the ConPTY is not next to meiga.exe.
+$consoles = 'OpenConsole.exe', 'conhost.exe'
+
+# The script of the first tab. Each time the check sets the event
+# <Name>-go, it does its next step and reports it in $Log, and sets
+# <Name>-done. Its copies run it with the same arguments.
+$program = @'
+param(
+    [Parameter(Mandatory)][string]$Name,
+    [Parameter(Mandatory)][string]$Log,
+    [Parameter(Mandatory)][string]$Folder
+)
+$ErrorActionPreference = 'Stop'
+$e = [char]27
+$out = [Console]::Out
+# A copy of the first tab tells the terminal that its shell is in the folder
+# beta, gives its tab a title, tells it in a file of its own, and ends with
+# exit code 0 when the check says so.
+$created = $false
+$first = [Threading.EventWaitHandle]::new($false, [Threading.EventResetMode]::ManualReset, "$Name-first", [ref]$created)
+if (-not $created) {
+    $out.Write("$e[?25l$e]9;9;`"$Folder\beta`"$e\$e]0;meiga-explorer-copy$e\")
+    [IO.File]::WriteAllText("$Log.$PID", 'copy')
+    $quit = [Threading.EventWaitHandle]::OpenExisting("$Name-quit")
+    $null = $quit.WaitOne()
+    exit 0
+}
+$go = [Threading.EventWaitHandle]::OpenExisting("$Name-go")
+$done = [Threading.EventWaitHandle]::OpenExisting("$Name-done")
+Add-Type -Namespace MeigaCheck -Name Console -MemberDefinition @"
+[DllImport("kernel32.dll")] public static extern System.IntPtr GetStdHandle(int handle);
+[DllImport("kernel32.dll")] public static extern bool ReadConsoleInputW(System.IntPtr handle, [System.Runtime.InteropServices.Out] byte[] records, uint count, out uint read);
+"@
+$in = [MeigaCheck.Console]::GetStdHandle(-10)
+# Up to 64 INPUT_RECORD of 20 bytes: the type of the event in the first two
+# and, for a key, whether it goes down from byte 4, and its virtual-key code
+# from byte 10.
+$records = [byte[]]::new(20 * 64)
+# The keys that reach the program until Z goes up: the virtual-key code of
+# each one, with + when it goes down and - when it goes up.
+function Read-Keys {
+    $keys = [Collections.Generic.List[string]]::new()
+    while ($true) {
+        $read = 0
+        $null = [MeigaCheck.Console]::ReadConsoleInputW($in, $records, 64, [ref]$read)
+        for ($at = 0; $at -lt 20 * $read; $at += 20) {
+            if ([BitConverter]::ToUInt16($records, $at) -ne 1) { continue }
+            $down = [BitConverter]::ToInt32($records, $at + 4) -ne 0
+            $key = [BitConverter]::ToUInt16($records, $at + 10)
+            $keys.Add("$key$(if ($down) { '+' } else { '-' })")
+            if ($key -eq 0x5A -and -not $down) { return $keys -join ' ' }
+        }
+    }
+}
+$steps = @(
+    # Hide the cursor, so that it never blinks, give the tab a title, and
+    # tell the process.
+    { $out.Write("$e[?25l$e]0;meiga-explorer-1$e\$e[2J$e[H"); "ready $PID" },
+    # Write on the third row, from the third column: under the panel.
+    { $out.Write("$e[3;3Hhidden"); 'wrote' },
+    # And on the fourth one, from the third column, across its right side.
+    { $out.Write("$e[4;3H" + ('across' * 12)); 'wrote' },
+    { "keys $(Read-Keys)" },
+    { "keys $(Read-Keys)" },
+    { "keys $(Read-Keys)" },
+    { "keys $(Read-Keys)" },
+    { "keys $(Read-Keys)" },
+    { "keys $(Read-Keys)" }
+)
+foreach ($step in $steps) {
+    if (-not $go.WaitOne(60000)) { exit 1 }
+    [IO.File]::AppendAllText($Log, "$(& $step)`n")
+    $null = $done.Set()
+}
+# Until the window closes, which ends this script.
+$null = $go.WaitOne()
+'@
+
+$name = "meiga-check-explorer-$PID"
+$temp = [IO.Path]::GetTempPath()
+$log = Join-Path $temp "$name.csv"
+$reports = Join-Path $temp "$name.txt"
+$script = Join-Path $temp "$name.ps1"
+# A short name: the header of the panel shows the path of its folders.
+$folder = Join-Path $temp "meiga-explorer-$PID"
+if ($folder -notmatch '^[A-Za-z]:\\') {
+    throw "The temporary folder, $temp, is not on a drive with a letter: the check goes up from it to This PC."
+}
+Set-Content -LiteralPath $script -Value $program -Encoding utf8NoBOM
+# meiga reads its configuration from %APPDATA%\meiga\config.toml: an empty
+# folder instead gives it its default values, whatever the user has there.
+# The programs in its tabs get that folder too.
+$appdata = Join-Path $temp "$name-appdata"
+$null = New-Item -ItemType Directory -Force -Path $appdata
+Remove-Item -LiteralPath $reports -ErrorAction SilentlyContinue
+$go = [Threading.EventWaitHandle]::new($false, [Threading.EventResetMode]::AutoReset, "$name-go")
+$done = [Threading.EventWaitHandle]::new($false, [Threading.EventResetMode]::AutoReset, "$name-done")
+$quit = [Threading.EventWaitHandle]::new($false, [Threading.EventResetMode]::ManualReset, "$name-quit")
+
+# The folder of the check: beta, with one file, empty, hidden, which is
+# hidden, locked, which nobody can list, many, with 60 files, and notes.md.
+$locked = Join-Path $folder 'locked'
+$null = New-Item -ItemType Directory -Force -Path $folder
+foreach ($inner in 'beta', 'empty', 'hidden', 'locked', 'many') {
+    $null = New-Item -ItemType Directory -Path (Join-Path $folder $inner)
+}
+$null = New-Item -ItemType File -Path (Join-Path $folder 'notes.md')
+$null = New-Item -ItemType File -Path (Join-Path $folder 'beta\inner.txt')
+foreach ($number in 1..60) {
+    $null = New-Item -ItemType File -Path (Join-Path $folder ('many\file {0:00}.txt' -f $number))
+}
+(Get-Item -LiteralPath (Join-Path $folder 'hidden')).Attributes = 'Directory, Hidden'
+# Everyone (S-1-1-0) is denied listing it.
+$null = icacls $locked /deny '*S-1-1-0:(RD)'
+if ($LASTEXITCODE -ne 0) { throw "icacls could not deny listing $locked`: exit code $LASTEXITCODE." }
+
+# As per monitor (v2), the same as meiga, the size of the window is in pixels.
+$previousDpi = $api::SetThreadDpiAwarenessContext([IntPtr]::new(-4))
+
+# Waits until $Condition is true, or throws what $Failure says.
+function Wait-For([scriptblock]$Condition, [scriptblock]$Failure) {
+    $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
+    while (-not (& $Condition)) {
+        if ($process.HasExited) {
+            throw "$exe ended with exit code $($process.ExitCode): $(& $Failure)"
+        }
+        if ([DateTime]::UtcNow -gt $deadline) { throw (& $Failure) }
+        Start-Sleep -Milliseconds 20
+    }
+}
+
+# The lines of the frame log, as objects. meiga writes each line at once.
+function Get-Log {
+    if (-not (Test-Path -LiteralPath $log)) { return }
+    Get-Content -LiteralPath $log | ConvertFrom-Csv
+}
+
+# The frames after the first $From lines of the log.
+function Get-Frames([int]$From) {
+    @(Get-Log | Select-Object -Skip $From | Where-Object kind -EQ 'frame')
+}
+
+# Waits until meiga has written nothing in its log for $Milliseconds.
+function Wait-Quiet([int]$Milliseconds) {
+    $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
+    $count = -1
+    $since = [DateTime]::UtcNow
+    while ($true) {
+        $lines = @(Get-Log).Count
+        if ($lines -ne $count) {
+            $count = $lines
+            $since = [DateTime]::UtcNow
+        }
+        elseif (([DateTime]::UtcNow - $since).TotalMilliseconds -ge $Milliseconds) {
+            return
+        }
+        if ($process.HasExited) {
+            throw "$exe ended with exit code $($process.ExitCode) while the check waited for it to stop drawing."
+        }
+        if ([DateTime]::UtcNow -gt $deadline) {
+            throw "$exe kept drawing for $TimeoutSeconds s."
+        }
+        Start-Sleep -Milliseconds 50
+    }
+}
+
+function Show-Lines($Lines) {
+    $Lines | Format-Table frame, time_ms, kind, cause, width, height, rects, pixels, areas -AutoSize | Out-Host
+}
+
+# A rectangle, from its left and top, included, to its right and bottom,
+# excluded.
+function New-Rect([int]$Left, [int]$Top, [int]$Right, [int]$Bottom) {
+    [pscustomobject]@{ Left = $Left; Top = $Top; Right = $Right; Bottom = $Bottom }
+}
+
+function Show-Rect($Rect) {
+    "($($Rect.Left), $($Rect.Top)) to ($($Rect.Right), $($Rect.Bottom))"
+}
+
+# Whether $Inner is inside $Outer.
+function Test-Inside($Inner, $Outer) {
+    $Inner.Left -ge $Outer.Left -and $Inner.Top -ge $Outer.Top -and
+    $Inner.Right -le $Outer.Right -and $Inner.Bottom -le $Outer.Bottom
+}
+
+# The smallest rectangle around $Rects.
+function Get-Union($Rects) {
+    $all = @($Rects)
+    New-Rect ($all | Measure-Object -Property Left -Minimum).Minimum ($all | Measure-Object -Property Top -Minimum).Minimum `
+    ($all | Measure-Object -Property Right -Maximum).Maximum ($all | Measure-Object -Property Bottom -Maximum).Maximum
+}
+
+# The areas that the frames of $Lines presented: "x y w h;x y w h".
+function Get-Areas($Lines) {
+    foreach ($line in $Lines) {
+        foreach ($area in ($line.areas -split ';' | Where-Object { $_ })) {
+            $x, $y, $w, $h = [int[]]($area -split ' ')
+            New-Rect $x $y ($x + $w) ($y + $h)
+        }
+    }
+}
+
+# Waits until meiga stops drawing, and returns the frames after the first
+# $From lines of the log, which have to be some, all of them inside $Rect;
+# otherwise throws $What.
+function Assert-Inside([int]$From, $Rect, [string]$What) {
+    Wait-Quiet 400
+    $frames = @(Get-Frames $From)
+    $outside = @(Get-Areas $frames | Where-Object { -not (Test-Inside $_ $Rect) })
+    if ($frames.Count -eq 0 -or $outside.Count -gt 0) {
+        Show-Lines $frames
+        throw "$What`: the window did not draw only inside $(Show-Rect $Rect)."
+    }
+    $frames
+}
+
+# Waits until meiga stops drawing, and checks that the frames after the first
+# $From lines of the log drew all of $Rects, and nothing outside them but
+# $Optional, which they may draw or not; otherwise throws $What.
+function Assert-Drawn([int]$From, $Rects, [string]$What, $Optional = @()) {
+    Wait-Quiet 400
+    $frames = @(Get-Frames $From)
+    # What may be drawn: the rectangles that touch go together, as the
+    # frames put them.
+    $blocks = [Collections.Generic.List[object]]::new()
+    foreach ($rect in @(@($Rects) + @($Optional) | Sort-Object Top, Left)) {
+        $last = if ($blocks.Count -gt 0) { $blocks[$blocks.Count - 1] } else { $null }
+        if ($last -and $last.Left -eq $rect.Left -and $last.Right -eq $rect.Right -and $last.Bottom -ge $rect.Top) {
+            $blocks[$blocks.Count - 1] = Get-Union @($last, $rect)
+        }
+        else {
+            $blocks.Add($rect)
+        }
+    }
+    $areas = @(Get-Areas $frames)
+    $stray = @($areas | Where-Object { $area = $_; -not @($blocks | Where-Object { Test-Inside $area $_ }) })
+    # Each rectangle, whole: the areas over it, which may come in several
+    # frames, cover it.
+    $missing = @($Rects | Where-Object {
+            $rect = $_
+            $over = @($areas | Where-Object {
+                    $_.Left -lt $rect.Right -and $_.Right -gt $rect.Left -and $_.Top -lt $rect.Bottom -and $_.Bottom -gt $rect.Top
+                })
+            $over.Count -eq 0 -or -not (Test-Inside $rect (Get-Union $over))
+        })
+    if ($areas.Count -eq 0 -or $stray.Count -gt 0 -or $missing.Count -gt 0) {
+        Show-Lines $frames
+        $may = if (@($Optional).Count -gt 0) { ", but for $((@($Optional) | ForEach-Object { Show-Rect $_ }) -join ' and '), which it may draw" } else { '' }
+        throw "$What`: the window did not draw $((@($Rects) | ForEach-Object { Show-Rect $_ }) -join ' and '), and only that$may."
+    }
+}
+
+# Waits until meiga stops drawing, and checks that it drew nothing after the
+# first $From lines of the log; otherwise throws $What.
+function Assert-Nothing([int]$From, [string]$What) {
+    Wait-Quiet 400
+    $lines = @(Get-Log | Select-Object -Skip $From)
+    if ($lines.Count -gt 0) {
+        Show-Lines $lines
+        throw "$What`: the window drew."
+    }
+}
+
+# Waits until the window draws all of the panel after the first $From lines
+# of the log, as it does when the entries of a folder come, and then until
+# it stops drawing.
+function Wait-Panel([int]$From, [string]$What) {
+    Wait-For { @(Get-Areas (Get-Frames $From) | Where-Object { Test-Inside $panel.Rect $_ }).Count -gt 0 } {
+        "$What`: the window did not draw the panel, $(Show-Rect $panel.Rect)."
+    }
+    Wait-Quiet 400
+}
+
+# Waits until meiga stops drawing, and checks that the frames after the first
+# $From lines of the log drew the panel and the button of the explorer, and
+# nothing outside them, as when the panel opens or closes; otherwise throws
+# $What.
+function Assert-PanelAndButton([int]$From, [string]$What) {
+    $frames = @(Assert-Inside $From (Get-Union @($panel.Rect, $button)) $What)
+    $areas = @(Get-Areas $frames)
+    foreach ($rect in $panel.Rect, $button) {
+        if (-not @($areas | Where-Object { Test-Inside $rect $_ })) {
+            Show-Lines $frames
+            throw "$What`: the window did not draw $(Show-Rect $rect)."
+        }
+    }
+    $frames
+}
+
+# The reports of the script of the first tab.
+function Get-Reports {
+    if (-not (Test-Path -LiteralPath $reports)) { return @() }
+    @(Get-Content -LiteralPath $reports)
+}
+
+# Tells the script of the first tab to do its next step, waits until it has
+# done it, and returns its report.
+function Invoke-Step([string]$What) {
+    $null = $go.Set()
+    if (-not $done.WaitOne($TimeoutSeconds * 1000)) {
+        if ($process.HasExited) {
+            throw "$exe ended with exit code $($process.ExitCode) before the script of the first tab could $What."
+        }
+        throw "The script of the first tab did not $What within $TimeoutSeconds s."
+    }
+    @(Get-Reports)[-1]
+}
+
+# Checks that the program of the first tab got the keys $Expected, as the
+# codes of their keys, with + going down and - going up, ending with Z, which
+# the check types; otherwise throws what $What says.
+function Assert-Keys([string]$Expected, [string]$What) {
+    Send-Press $VK_Z
+    $keys = (Invoke-Step 'read the keys') -replace '^keys ', ''
+    if ($keys -ne $Expected) {
+        throw "$What, the program got the keys '$keys' instead of '$Expected'."
+    }
+}
+
+# The programs of the tabs: the processes that meiga started, but for the
+# consoles. A process that ended before meiga started may have had a
+# process with the same number as its parent.
+function Get-Shells {
+    @(Get-CimInstance Win32_Process -Filter "ParentProcessId = $($process.Id)" |
+            Where-Object { $_.Name -notin $consoles -and $_.CreationDate -ge $started })
+}
+
+# The priority of the reader thread of the tab whose program is $Program,
+# or $null if it has none.
+function Get-Priority([int]$Program) {
+    $api::PriorityOf($process.Id, "conpty reader $Program")
+}
+
+# Waits until the tab of $Shown is the one with the reader of normal
+# priority, and the ones of $Hidden have the lower one.
+function Wait-Shown([int]$Shown, [int[]]$Hidden, [string]$What) {
+    Wait-For {
+        (Get-Priority $Shown) -eq $THREAD_PRIORITY_NORMAL -and
+        @($Hidden | Where-Object { (Get-Priority $_) -ne $THREAD_PRIORITY_BELOW_NORMAL }).Count -eq 0
+    } {
+        $all = @($Shown) + $Hidden | ForEach-Object { "$_ $(Get-Priority $_)" }
+        "$What`: the priorities of the readers are not the expected ones (process and priority: $($all -join ', '))."
+    }
+}
+
+# Waits until the process $Id has ended, also after meiga.
+function Wait-Ended([int]$Id, [string]$What) {
+    $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
+    while (Get-Process -Id $Id -ErrorAction Ignore) {
+        if ([DateTime]::UtcNow -gt $deadline) {
+            throw "$What was still running after $TimeoutSeconds s."
+        }
+        Start-Sleep -Milliseconds 20
+    }
+}
+
+function Get-Title {
+    $process.Refresh()
+    $process.MainWindowTitle
+}
+
+# Waits until the title of the window is $Title.
+function Wait-Title([string]$Title, [string]$What) {
+    Wait-For { (Get-Title) -eq $Title } { "$What`: the title of the window is '$(Get-Title)' instead of '$Title'." }
+}
+
+# If the pointer is over the window, moves it out, above the window: the
+# moves that Windows makes at its place would reach the bar.
+function Move-Pointer {
+    $point = [Meiga.Tools.ExplorerCheck+POINT]::new()
+    if (-not $api::GetCursorPos([ref]$point)) { return }
+    $inside = [Meiga.Tools.ExplorerCheck+POINT]::new()
+    $inside.X = $point.X
+    $inside.Y = $point.Y
+    $rect = [Meiga.Tools.ExplorerCheck+RECT]::new()
+    if (-not $api::ScreenToClient($window, [ref]$inside) -or -not $api::GetClientRect($window, [ref]$rect) -or
+        $inside.X -lt 0 -or $inside.Y -lt 0 -or $inside.X -ge $rect.Right -or $inside.Y -ge $rect.Bottom) {
+        return
+    }
+    if ($null -eq $script:pointer) { $script:pointer = $point }
+    $title = [Meiga.Tools.ExplorerCheck+POINT]::new()
+    $title.X = [Math]::Floor($rect.Right / 2)
+    $title.Y = -8
+    $null = $api::ClientToScreen($window, [ref]$title)
+    if (-not $api::SetCursorPos($title.X, $title.Y)) {
+        throw "Could not move the pointer out of the window: error $([Runtime.InteropServices.Marshal]::GetLastWin32Error())."
+    }
+}
+
+# The client area of the window.
+function Get-Client {
+    $client = [Meiga.Tools.ExplorerCheck+RECT]::new()
+    if (-not $api::GetClientRect($window, [ref]$client)) {
+        throw "Could not read the size of the window of $exe."
+    }
+    $client
+}
+
+# `$Pixels` at a scale of 100 %, at the scale of the window, as meiga does:
+# rounded, and at least one.
+function Get-Scaled([int]$Pixels) {
+    [int][Math]::Max(1, [Math]::Floor(($Pixels * $dpi + 48) / 96))
+}
+
+# The band above the row of tabs, where the pointer resizes the window, as
+# meiga computes it (see crates/meiga-win/src/window.rs): as high as the
+# frame that Windows gives a window to resize it, while the window has the
+# title bar of meiga and is not maximized, and none otherwise. With the
+# title bar of meiga, the client area goes up to the top of the window.
+function Get-Band {
+    if ($api::IsZoomed($window)) { return 0 }
+    $rect = [Meiga.Tools.ExplorerCheck+RECT]::new()
+    $corner = [Meiga.Tools.ExplorerCheck+POINT]::new()
+    if (-not $api::GetWindowRect($window, [ref]$rect) -or -not $api::ClientToScreen($window, [ref]$corner)) {
+        throw "Could not read where the window of $exe is."
+    }
+    if ($corner.Y -ne $rect.Top) { return 0 }
+    # SM_CXPADDEDBORDER and SM_CYSIZEFRAME.
+    $api::GetSystemMetricsForDpi(92, $dpi) + $api::GetSystemMetricsForDpi(33, $dpi)
+}
+
+# The layout of the bar with $Count tabs, as meiga computes it (see
+# crates/meiga-core/src/ui/tabbar.rs): the band where the window is resized
+# above the row of tabs, the tabs a gap below it, after the button of the
+# explorer, and on the right of the bar the buttons of the window and the
+# room to drag it.
+function Get-Bar([int]$Count) {
+    $client = Get-Client
+    $band = Get-Band
+    $row = Get-Scaled 32
+    $height = $band + $row
+    $gap = Get-Scaled 4
+    $top = $band + $gap
+    $padding = Get-Scaled 8
+    $closeSide = Get-Scaled 24
+    $newSide = Get-Scaled 28
+    $profilesSide = Get-Scaled 24
+    # The button of the explorer, with a gap on each side, before the tabs.
+    $lead = 2 * $gap + (Get-Scaled 28)
+    $fixed = $lead + 2 * $gap + $newSide + $profilesSide + (Get-Scaled 45) + 3 * (Get-Scaled 46)
+    $width = [int][Math]::Min((Get-Scaled 240), [Math]::Floor([Math]::Max(0, $client.Right - $fixed) / $Count))
+    $tabs = foreach ($index in 0..($Count - 1)) {
+        $left = $lead + $index * $width
+        $right = $left + $width
+        $close = New-Rect ($right - $gap - $closeSide) 0 ($right - $gap) 0
+        [pscustomobject]@{
+            Rect = New-Rect $left $top $right $height
+            Title = New-Rect ($left + $padding) $top $close.Left $height
+        }
+    }
+    [pscustomobject]@{
+        Rect = New-Rect 0 0 $client.Right $height
+        Height = $height
+        Tabs = @($tabs)
+        # The button of the explorer: a gap from the left, as high as the
+        # button +.
+        Explorer = New-Rect $gap $top ($gap + (Get-Scaled 28)) ($top + $newSide)
+    }
+}
+
+# The panel of the explorer, as meiga places it (see
+# crates/meiga-core/src/ui/explorer.rs): below the bar, down to the bottom of
+# the window, a third of its width, from 240 to 480 pixels at a scale of 100
+# %, or all of it if it is narrower; a border of 1 on its right, the header
+# with the path, 28 high, a line of 1, and then the rows of the entries, 24
+# high, with the strip of the scroll bar, 12 wide, on their right.
+function Get-Panel {
+    $client = Get-Client
+    $top = (Get-Band) + (Get-Scaled 32)
+    $width = [int][Math]::Min([Math]::Min([Math]::Max([Math]::Floor($client.Right / 3), (Get-Scaled 240)), (Get-Scaled 480)), $client.Right)
+    $inside = [Math]::Max(0, $width - (Get-Scaled 1))
+    $headerBottom = $top + (Get-Scaled 28)
+    $listTop = $headerBottom + (Get-Scaled 1)
+    $stripLeft = [Math]::Max(0, $inside - (Get-Scaled 12))
+    $row = Get-Scaled 24
+    [pscustomobject]@{
+        Rect = New-Rect 0 $top $width $client.Bottom
+        Header = New-Rect 0 $top $inside $headerBottom
+        List = New-Rect 0 $listTop $stripLeft $client.Bottom
+        Strip = New-Rect $stripLeft $listTop $inside $client.Bottom
+        # The list, with its strip.
+        Entries = New-Rect 0 $listTop $inside $client.Bottom
+        Row = $row
+        Rows = [int][Math]::Floor(($client.Bottom - $listTop) / $row)
+        # Where the text of the header goes: 8 from its sides.
+        TextLeft = Get-Scaled 8
+        TextRight = $inside - (Get-Scaled 8)
+    }
+}
+
+# The row of the panel $Place rows below the top of its list, inside it.
+function Get-Row([int]$Place) {
+    $top = $panel.List.Top + $Place * $panel.Row
+    New-Rect $panel.List.Left $top $panel.List.Right ([Math]::Min($top + $panel.Row, $panel.List.Bottom))
+}
+
+# A point in the middle of the row $Place.
+function Get-RowPoint([int]$Place) {
+    $row = Get-Row $Place
+    [pscustomobject]@{ X = [Math]::Floor(($row.Left + $row.Right) / 2); Y = [Math]::Floor(($row.Top + $row.Bottom) / 2) }
+}
+
+# Waits until meiga stops drawing, and checks that the frames after the first
+# $From lines of the log drew the rows $Places, and nothing else but the
+# rows $Optional, which they may draw or not.
+function Assert-Rows([int]$From, [int[]]$Places, [string]$What, [int[]]$Optional = @()) {
+    Assert-Drawn $From @($Places | ForEach-Object { Get-Row $_ }) $What @($Optional | ForEach-Object { Get-Row $_ })
+}
+
+# The point of the part of the path $Path that is $FromEnd parts before its
+# last one, in the header of the panel, as meiga writes it there (see
+# crates/meiga-core/src/ui/explorer.rs): the whole path if it fits or, if
+# not, its last parts that fit, after "…\". Each character of the paths of
+# the check is a cell.
+function Get-CrumbPoint([string]$Path, [int]$FromEnd) {
+    $columns = [Math]::Floor(($panel.TextRight - $panel.TextLeft) / $cell)
+    # The root, with its \, and then each name.
+    $parts = [Collections.Generic.List[object]]::new()
+    $parts.Add([pscustomobject]@{ Start = 0; End = 3 })
+    $start = 3
+    foreach ($part in $Path.Substring(3).Split('\')) {
+        if ($part) { $parts.Add([pscustomobject]@{ Start = $start; End = $start + $part.Length }) }
+        $start += $part.Length + 1
+    }
+    $first, $offset = if ($Path.Length -le $columns) { 0, 0 } else {
+        $fits = @(1..($parts.Count - 1) | Where-Object { 2 + $Path.Length - $parts[$_].Start -le $columns })
+        if ($fits.Count -eq 0) { throw "The header of the panel, $columns cells, is too narrow for the check." }
+        $fits[0], 2
+    }
+    $index = $parts.Count - 1 - $FromEnd
+    if ($index -lt $first) { throw "The header of the panel, $columns cells, does not show the folder that the check clicks." }
+    $part = $parts[$index]
+    $from = $parts[$first].Start
+    $middle = $offset + [Math]::Floor(($part.Start + $part.End) / 2) - $from
+    [pscustomobject]@{
+        X = $panel.TextLeft + $middle * $cell + [Math]::Floor($cell / 2)
+        Y = [Math]::Floor(($panel.Header.Top + $panel.Header.Bottom) / 2)
+    }
+}
+
+# A point in the middle of $Rect.
+function Get-Middle($Rect) {
+    [pscustomobject]@{ X = [Math]::Floor(($Rect.Left + $Rect.Right) / 2); Y = [Math]::Floor(($Rect.Top + $Rect.Bottom) / 2) }
+}
+
+# A point of a tab, on its title, away from its close button.
+function Get-TabPoint($Tab) {
+    [pscustomobject]@{ X = $Tab.Title.Left + 4; Y = [Math]::Floor(($Tab.Rect.Top + $Tab.Rect.Bottom) / 2) }
+}
+
+# A mouse message at a point: the message, its wParam and its lParam.
+function Get-Mouse([int]$Message, [long]$WParam, $Point) {
+    $Message, $WParam, (([int]$Point.X -band 0xFFFF) -bor (([int]$Point.Y -band 0xFFFF) -shl 16))
+}
+
+# A mouse message of a part of the window where Windows handles the mouse,
+# at $Point of the client area: the message, what that part is for Windows,
+# $Hit, its answer to WM_NCHITTEST, and the point on the screen, as Windows
+# sends them.
+function Get-FrameMouse([int]$Message, [int]$Hit, $Point) {
+    Get-Mouse $Message $Hit (Get-Screen $Point)
+}
+
+# $Point of the client area, on the screen.
+function Get-Screen($Point) {
+    $screen = [Meiga.Tools.ExplorerCheck+POINT]::new()
+    $screen.X = $Point.X
+    $screen.Y = $Point.Y
+    if (-not $api::ClientToScreen($window, [ref]$screen)) {
+        throw "Could not read where the window of $exe is."
+    }
+    $screen
+}
+
+# A turn of the wheel by $Notches, forward if positive, with the pointer at
+# $Point of the client area, which Windows gives on the screen.
+function Get-Wheel([int]$Notches, $Point) {
+    Get-Mouse $WM_MOUSEWHEEL ((($Notches * $WHEEL_DELTA) -band 0xFFFF) -shl 16) (Get-Screen $Point)
+}
+
+# Posts mouse messages at once: see PostAll.
+function Send-Mouse([long[]]$Messages) {
+    $api::PostAll($window, $thread, $Messages, $null)
+}
+
+# A click of the left button at $Point, or of the middle one: the pointer
+# moves there, and the button goes down and up.
+function Send-Click($Point, [string]$Button = 'Left') {
+    $down, $up, $keys = if ($Button -eq 'Middle') {
+        $WM_MBUTTONDOWN, $WM_MBUTTONUP, $MK_MBUTTON
+    }
+    else {
+        $WM_LBUTTONDOWN, $WM_LBUTTONUP, $MK_LBUTTON
+    }
+    Send-Mouse @(
+        Get-Mouse $WM_MOUSEMOVE 0 $Point
+        Get-Mouse $down $keys $Point
+        Get-Mouse $up 0 $Point
+    )
+}
+
+# The window that has the mouse captured in the thread of the window of
+# meiga, or zero.
+function Get-Capture {
+    $api::CaptureOf($thread)
+}
+
+# Shares the input of this thread with the one of the window, whose key
+# state Send-Keys sets: SetKeyboardState sets the key state of the thread
+# that calls it. This thread needs a message queue, which PeekMessageW
+# creates.
+function Join-Input {
+    $message = [Meiga.Tools.ExplorerCheck+MSG]::new()
+    $null = $api::PeekMessageW([ref]$message, [IntPtr]::Zero, 0, 0, 0)
+    if (-not $api::AttachThreadInput($api::GetCurrentThreadId(), $thread, $true)) {
+        throw "AttachThreadInput failed: error $([Runtime.InteropServices.Marshal]::GetLastWin32Error())."
+    }
+    $script:attached = $true
+}
+
+# Stops sharing the input with the thread of the window, with no key down.
+function Split-Input {
+    if ($script:attached) {
+        $null = $api::SetKeyboardState([byte[]]::new(256))
+        $null = $api::AttachThreadInput($api::GetCurrentThreadId(), $thread, $false)
+        $script:attached = $false
+    }
+}
+
+# The message of $Code going down, or up: the message, its wParam and its
+# lParam, with the scan code of the key; as a system key if $System, with
+# the context code, Alt down; and with the bit of the extended keys for the
+# keys that a keyboard sends so.
+function Get-Key([int]$Code, [bool]$Down, [bool]$System = $false) {
+    $scan = $api::MapVirtualKeyExW($Code, $MAPVK_VK_TO_VSC, $api::GetKeyboardLayout($thread))
+    [long]$bits = 1 -bor ($scan -shl 16)
+    if ($Code -in $extendedKeys) { $bits = $bits -bor 0x01000000L }
+    if ($System) { $bits = $bits -bor 0x20000000L }
+    if ($Down) {
+        $message = if ($System) { $WM_SYSKEYDOWN } else { $WM_KEYDOWN }
+    }
+    else {
+        # The key was down (bit 30), and goes up (bit 31).
+        $bits = $bits -bor 0xC0000000L
+        $message = if ($System) { $WM_SYSKEYUP } else { $WM_KEYUP }
+    }
+    $message, $Code, $bits
+}
+
+# Posts key messages at once, with the keys of $Down down and no other one
+# (see PostAll). The input has to be shared with the thread of the window:
+# see Join-Input.
+function Send-Keys([long[]]$Messages, [int[]]$Down = @()) {
+    $state = [byte[]]::new(256)
+    foreach ($key in $Down) { $state[$key] = 0x80 }
+    $api::PostAll($window, $thread, $Messages, $state)
+}
+
+# Types $Code: it goes down and up, with the keys of $Down down.
+function Send-Press([int]$Code, [int[]]$Down = @()) {
+    Send-Keys @((Get-Key $Code $true) + (Get-Key $Code $false)) $Down
+}
+
+# Types Ctrl+Shift and $Code: Ctrl and Shift go down for the program, $Code
+# goes down and up, and then Shift and Ctrl go up, with no key down.
+function Send-CtrlShift([int]$Code) {
+    Send-Keys @(
+        Get-Key $VK_CONTROL $true
+        Get-Key $VK_SHIFT $true
+        Get-Key $Code $true
+        Get-Key $Code $false
+    ) $ctrlShiftKeys
+    Send-Keys @(Get-Key $VK_SHIFT $false; Get-Key $VK_CONTROL $false)
+}
+
+# Types Alt+Up, as Windows sends it: system keys while Alt is down, and Alt
+# going up as a key that is not a system one, which does not open the menu
+# of the window.
+function Send-AltUp {
+    Send-Keys @(
+        Get-Key $VK_MENU $true $true
+        Get-Key $VK_UP $true $true
+        Get-Key $VK_UP $false $true
+    ) $altKeys
+    Send-Keys (Get-Key $VK_MENU $false)
+}
+
+# Opens the panel with a click on its button, and waits until it draws the
+# entries of its folder.
+function Open-Panel([string]$What) {
+    $start = @(Get-Log).Count
+    Send-Click (Get-Middle $bar.Explorer)
+    Wait-Panel $start $What
+}
+
+$info = [Diagnostics.ProcessStartInfo]::new($Path)
+$info.UseShellExecute = $false
+# meiga starts its program in its own folder: the panel opens there.
+$info.WorkingDirectory = $folder
+$info.Environment['APPDATA'] = $appdata
+foreach ($argument in '--trace-frames', $log, 'pwsh', '-NoLogo', '-NoProfile', '-NonInteractive',
+    '-ExecutionPolicy', 'Bypass', '-File', $script, '-Name', $name, '-Log', $reports, '-Folder', $folder) {
+    $info.ArgumentList.Add($argument)
+}
+$process = $null
+$pointer = $null
+$attached = $false
+$passed = $false
+try {
+    $process = [Diagnostics.Process]::Start($info)
+    $started = $process.StartTime
+    $idle = try { $process.WaitForInputIdle($TimeoutSeconds * 1000) } catch { $false }
+    if (-not $idle) {
+        if ($process.HasExited) {
+            throw "$exe ended with exit code $($process.ExitCode) before it opened its window."
+        }
+        throw "$exe did not open its window within $TimeoutSeconds s."
+    }
+    $process.Refresh()
+    $window = $process.MainWindowHandle
+    $processId = [uint32]0
+    $thread = $api::GetWindowThreadProcessId($window, [ref]$processId)
+    $dpi = $api::GetDpiForWindow($window)
+    Join-Input
+
+    # 1. The first tab, alone. The menu of the tab, which the Menu key opens,
+    # gives the width of the cells of the text of the bar, which the panel
+    # uses: its longest item, Close tabs to the right, has 23 characters,
+    # between a border, some space and the highlight on each side (see
+    # crates/meiga-core/src/ui/menu.rs).
+    $first = [int]((Invoke-Step 'start') -split ' ')[1]
+    Wait-Title 'meiga-explorer-1' 'With one tab'
+    Wait-Shown $first @() 'With one tab'
+    Move-Pointer
+    Wait-Quiet 400
+    $start = @(Get-Log).Count
+    Send-Press $VK_APPS
+    Wait-Quiet 400
+    $areas = @(Get-Areas (Get-Frames $start))
+    if ($areas.Count -ne 1) {
+        Show-Lines (Get-Frames $start)
+        throw "The Menu key drew $($areas.Count) areas instead of the menu."
+    }
+    $sides = 2 * ((Get-Scaled 1) + (Get-Scaled 4) + (Get-Scaled 11))
+    $cell = ($areas[0].Right - $areas[0].Left - $sides) / 23
+    if ($cell -lt 1 -or $cell -ne [Math]::Floor($cell)) {
+        throw "The menu of the tab is $($areas[0].Right - $areas[0].Left) pixels wide: not 23 cells and $sides pixels."
+    }
+    Send-Press $VK_ESCAPE
+    Wait-Quiet 400
+
+    # 2. The button of the explorer opens the panel at the folder where
+    # meiga started the program of the tab, which says no folder: the frame
+    # draws the panel, with its button lit, and then the panel with the
+    # entries, when they come. While it is open, nothing is drawn when
+    # nothing changes, nor when the program writes under it, and what it
+    # writes across its side is drawn only on its right.
+    $bar = Get-Bar 1
+    $panel = Get-Panel
+    $button = $bar.Explorer
+    $start = @(Get-Log).Count
+    Send-Click (Get-Middle $button)
+    Wait-Panel $start 'The button of the explorer'
+    $frames = @(Assert-PanelAndButton $start 'The button of the explorer')
+    if ((Get-Capture) -ne [IntPtr]::Zero) {
+        throw 'The window kept the mouse after a click on the button of the explorer.'
+    }
+    $drawn = @($frames | Where-Object { @(Get-Areas $_ | Where-Object { Test-Inside $panel.Rect $_ }).Count -gt 0 })
+    $invariant = [Globalization.CultureInfo]::InvariantCulture
+    $took = @($drawn | ForEach-Object { (([double]$_.compose_us + [double]$_.present_us) / 1000).ToString('0.00', $invariant) })
+    $timing = if ($drawn.Count -gt 1) {
+        $later = ([double]$drawn[-1].time_ms - [double]$drawn[0].time_ms).ToString('0.0', $invariant)
+        "the frame that opened it took $($took[0]) ms to compose and present, and the one of its entries, $($took[-1]) ms, $later ms later"
+    }
+    else {
+        "one frame, with its entries, took $($took[0]) ms to compose and present"
+    }
+    $start = @(Get-Log).Count
+    Start-Sleep -Seconds 1
+    Assert-Nothing $start 'While the panel was open and nothing changed'
+    $start = @(Get-Log).Count
+    $null = Invoke-Step 'write under the panel'
+    Assert-Nothing $start 'While the panel was open, the program wrote under it'
+    $start = @(Get-Log).Count
+    $null = Invoke-Step 'write across the side of the panel'
+    Wait-For { @(Get-Frames $start).Count -gt 0 } { 'While the panel was open, the program wrote across its right side, and the window drew nothing.' }
+    Wait-Quiet 400
+    $frames = @(Get-Frames $start)
+    $left = @(Get-Areas $frames | Where-Object { $_.Left -lt $panel.Rect.Right })
+    if ($left.Count -gt 0) {
+        Show-Lines $frames
+        throw "While the panel was open, the program wrote across its right side, and the window drew under it, on the left of $($panel.Rect.Right)."
+    }
+    $size = "$($panel.Rect.Right) x $($panel.Rect.Bottom - $panel.Rect.Top)"
+    Write-Host "OK: the button of the explorer opens the panel at the folder where meiga started the program of the tab, over the left of the terminal ($size pixels), and draws only the panel and the button ($timing); while it is open, nothing is drawn when nothing changes (1 s), nor when the program writes under it, and what it writes across its right side is drawn only on its right."
+
+    # 3. The folder has five entries: beta, empty, locked, many and
+    # notes.md, the first one selected. A selection that moves draws its two
+    # rows, and none at the first or the last entry. Ctrl+H shows hidden, a
+    # sixth one, after empty.
+    $start = @(Get-Log).Count
+    Send-Press $VK_DOWN
+    Assert-Rows $start 0, 1 'Down'
+    $start = @(Get-Log).Count
+    Send-Press $VK_END
+    Assert-Rows $start 1, 4 'End'
+    $start = @(Get-Log).Count
+    Send-Press $VK_DOWN
+    Assert-Nothing $start 'Down on the last entry'
+    $start = @(Get-Log).Count
+    Send-Press $VK_HOME
+    Assert-Rows $start 4, 0 'Home'
+    $start = @(Get-Log).Count
+    Send-Press $VK_UP
+    Send-Press $VK_X
+    Assert-Nothing $start 'Up on the first entry, and X'
+    $start = @(Get-Log).Count
+    Send-Press $VK_H $ctrlKeys
+    Assert-Drawn $start @($panel.List) 'Ctrl+H'
+    $start = @(Get-Log).Count
+    Send-Press $VK_END
+    Assert-Rows $start 0, 5 'End, with the hidden entries'
+    $start = @(Get-Log).Count
+    Send-Press $VK_H $ctrlKeys
+    Assert-Drawn $start @($panel.List) 'Ctrl+H again'
+    $start = @(Get-Log).Count
+    Send-Press $VK_HOME
+    Assert-Rows $start 4, 0 'Home, without the hidden entries'
+    Write-Host 'OK: in the folder, with five entries, Down, End and Home draw only the rows of the selection that changes, and Down and Up draw nothing at the last and the first entry, nor does X; Ctrl+H shows the hidden folder, six entries, and hides it again, drawing the entries.'
+
+    # 4. Enter goes into beta, which has one entry, and Backspace goes up,
+    # with beta selected; → goes into empty, and ← up; Enter goes into
+    # locked, which cannot be read, and Alt+Up goes up; F5 reads the folder
+    # again, with many selected.
+    $start = @(Get-Log).Count
+    Send-Press $VK_RETURN
+    Wait-Panel $start 'Enter on beta'
+    $start = @(Get-Log).Count
+    Send-Press $VK_DOWN
+    Assert-Nothing $start 'Down in beta, which has one entry'
+    $start = @(Get-Log).Count
+    Send-Press $VK_BACK
+    Wait-Panel $start 'Backspace in beta'
+    $start = @(Get-Log).Count
+    Send-Press $VK_UP
+    Assert-Nothing $start 'Up after Backspace from beta, the first entry'
+    $start = @(Get-Log).Count
+    Send-Press $VK_DOWN
+    Assert-Rows $start 0, 1 'Down to empty'
+    $start = @(Get-Log).Count
+    Send-Press $VK_RIGHT
+    Wait-Panel $start 'Right on empty'
+    $start = @(Get-Log).Count
+    Send-Press $VK_DOWN
+    Send-Press $VK_UP
+    Assert-Nothing $start 'Down and Up in empty, which has no entries'
+    $start = @(Get-Log).Count
+    Send-Press $VK_LEFT
+    Wait-Panel $start 'Left in empty'
+    $start = @(Get-Log).Count
+    Send-Press $VK_DOWN
+    Assert-Rows $start 1, 2 'Down from empty, which Left selected, to locked'
+    $start = @(Get-Log).Count
+    Send-Press $VK_RETURN
+    Wait-Panel $start 'Enter on locked'
+    $start = @(Get-Log).Count
+    Send-Press $VK_DOWN
+    Assert-Nothing $start 'Down in locked, which cannot be read'
+    $start = @(Get-Log).Count
+    Send-AltUp
+    Wait-Panel $start 'Alt+Up in locked'
+    $start = @(Get-Log).Count
+    Send-Press $VK_DOWN
+    Assert-Rows $start 2, 3 'Down from locked, which Alt+Up selected, to many'
+    $start = @(Get-Log).Count
+    Send-Press $VK_F5
+    Wait-Panel $start 'F5'
+    $start = @(Get-Log).Count
+    Send-Press $VK_UP
+    Assert-Rows $start 3, 2 'Up from many, which F5 kept selected'
+    $start = @(Get-Log).Count
+    Send-Press $VK_DOWN
+    Assert-Rows $start 2, 3 'Down to many'
+    Write-Host 'OK: Enter and Right go into a folder, and Backspace, Left and Alt+Up go up, with the folder where it was selected: beta, with one entry, empty, and locked, which cannot be read, show no other entries; F5 reads the folder again, with the same entry selected.'
+
+    # 5. Many has 60 entries: more than the rows. Page Down and End scroll
+    # the rows, and the thumb of the scroll bar; Page Up within them draws
+    # only its two rows; Home scrolls them back. The wheel scrolls them
+    # without moving the selection: Up does nothing after it. A press on
+    # the scroll bar below its thumb scrolls them a page, while the window
+    # keeps the mouse.
+    $rows = $panel.Rows
+    if ($rows -lt 3 -or $rows -ge 60) {
+        throw "The panel has $rows rows: the check needs from 3 to 59."
+    }
+    $start = @(Get-Log).Count
+    Send-Press $VK_RETURN
+    Wait-Panel $start 'Enter on many'
+    $start = @(Get-Log).Count
+    Send-Press $VK_DOWN
+    Assert-Rows $start 0, 1 'Down in many'
+    foreach ($key in $VK_NEXT, $VK_END) {
+        $start = @(Get-Log).Count
+        Send-Press $key
+        $frames = @(Assert-Inside $start $panel.Entries "$([ConsoleKey]$key) in many")
+        if (-not @(Get-Areas $frames | Where-Object { Test-Inside $panel.List $_ })) {
+            Show-Lines $frames
+            throw "$([ConsoleKey]$key) in many did not scroll the rows: the window did not draw them, $(Show-Rect $panel.List)."
+        }
+    }
+    $start = @(Get-Log).Count
+    Send-Press $VK_PRIOR
+    Assert-Rows $start ($rows - 1), 0 'Page Up within the rows'
+    $start = @(Get-Log).Count
+    Send-Press $VK_HOME
+    $null = Assert-Inside $start $panel.Entries 'Home in many'
+    $start = @(Get-Log).Count
+    Send-Mouse (Get-Wheel -1 (Get-RowPoint 2))
+    $frames = @(Assert-Inside $start $panel.Entries 'The wheel in many')
+    if (-not @(Get-Areas $frames | Where-Object { Test-Inside $panel.List $_ })) {
+        Show-Lines $frames
+        throw "The wheel in many did not scroll the rows: the window did not draw them, $(Show-Rect $panel.List)."
+    }
+    $start = @(Get-Log).Count
+    Send-Press $VK_UP
+    Assert-Nothing $start 'Up after the wheel: the wheel moved the selection'
+    $below = [pscustomobject]@{ X = [Math]::Floor(($panel.Strip.Left + $panel.Strip.Right) / 2); Y = $panel.Strip.Bottom - (Get-Scaled 4) }
+    $start = @(Get-Log).Count
+    Send-Mouse @(
+        Get-Mouse $WM_MOUSEMOVE 0 $below
+        Get-Mouse $WM_LBUTTONDOWN $MK_LBUTTON $below
+    )
+    Wait-For { (Get-Capture) -ne [IntPtr]::Zero } { 'A press on the scroll bar of the panel did not capture the mouse.' }
+    Send-Mouse (Get-Mouse $WM_LBUTTONUP 0 $below)
+    Wait-For { (Get-Capture) -eq [IntPtr]::Zero } { 'The window kept the mouse after the button went up on the scroll bar of the panel.' }
+    $frames = @(Assert-Inside $start $panel.Entries 'A press on the scroll bar below its thumb')
+    if (-not @(Get-Areas $frames | Where-Object { Test-Inside $panel.List $_ })) {
+        Show-Lines $frames
+        throw "A press on the scroll bar below its thumb did not scroll the rows: the window did not draw them, $(Show-Rect $panel.List)."
+    }
+    Move-Pointer
+    $start = @(Get-Log).Count
+    Send-Press $VK_BACK
+    Wait-Panel $start 'Backspace in many'
+    Write-Host "OK: in a folder of 60 entries, more than its $rows rows, Page Down, End and Home scroll the rows, and Page Up within them draws only its two rows; the wheel scrolls them without moving the selection; and a press on the scroll bar below its thumb scrolls them, while the window keeps the mouse."
+
+    # 6. Backspace, once for each folder of the path, goes up to the root of
+    # its drive, and once more to This PC, with that drive selected: End and
+    # Home show how many drives it has, and which one is selected. Esc
+    # closes the panel: the frame draws again what it covered, and the
+    # button.
+    $depth = @($folder.Substring(3).Split('\') | Where-Object { $_ }).Count
+    $drives = @([IO.Directory]::GetLogicalDrives() | ForEach-Object { $_.ToUpperInvariant() } | Sort-Object)
+    $drive = $drives.IndexOf($folder.Substring(0, 3).ToUpperInvariant())
+    if ($drive -lt 0 -or $drives.Count -gt $rows) {
+        throw "The drives of the computer, $($drives -join ' '), do not fit the check."
+    }
+    $start = @(Get-Log).Count
+    Send-Keys @(foreach ($up in 0..$depth) { Get-Key $VK_BACK $true; Get-Key $VK_BACK $false })
+    Wait-Panel $start "Backspace $($depth + 1) times"
+    $last = $drives.Count - 1
+    $start = @(Get-Log).Count
+    Send-Press $VK_END
+    if ($drive -eq $last) { Assert-Nothing $start 'End in This PC, on its last drive' } else { Assert-Rows $start $drive, $last 'End in This PC' }
+    $start = @(Get-Log).Count
+    Send-Press $VK_HOME
+    if ($last -eq 0) { Assert-Nothing $start 'Home in This PC, with one drive' } else { Assert-Rows $start $last, 0 'Home in This PC' }
+    $start = @(Get-Log).Count
+    Send-Press $VK_ESCAPE
+    $null = Assert-PanelAndButton $start 'Esc'
+    Write-Host "OK: Backspace goes up to the root of the drive of the folder, and once more to This PC, which has the drives of the computer, $($drives -join ' '), with $($drives[$drive]) selected; Esc closes the panel, and draws again what it covered, and the button."
+
+    # 7. Ctrl+Shift+E opens the panel at the folder of the tab. While it is
+    # open, the keys are for it: X draws nothing, and Ctrl+Shift+T opens no
+    # tab. Opened again in the folder that it showed, it keeps the
+    # selection. The program gets none of those keys, but Ctrl and Shift,
+    # which went down for it before Ctrl+Shift+E, also going up.
+    $start = @(Get-Log).Count
+    Send-CtrlShift $VK_E
+    Wait-Panel $start 'Ctrl+Shift+E'
+    $null = Assert-PanelAndButton $start 'Ctrl+Shift+E'
+    $start = @(Get-Log).Count
+    Send-Press $VK_X
+    Send-CtrlShift $VK_T
+    Assert-Nothing $start 'X and Ctrl+Shift+T on the panel'
+    if (@(Get-Shells).Count -ne 1) {
+        throw 'Ctrl+Shift+T opened a tab while the panel was open.'
+    }
+    $start = @(Get-Log).Count
+    Send-Press $VK_DOWN
+    Send-Press $VK_DOWN
+    Assert-Rows $start 0, 1, 2 'Down twice'
+    $start = @(Get-Log).Count
+    Send-Press $VK_ESCAPE
+    $null = Assert-PanelAndButton $start 'Esc'
+    $start = @(Get-Log).Count
+    Send-CtrlShift $VK_E
+    Wait-Panel $start 'Ctrl+Shift+E again'
+    $start = @(Get-Log).Count
+    Send-Press $VK_UP
+    Assert-Rows $start 2, 1 'Up, opened again in the same folder'
+    Send-Press $VK_ESCAPE
+    Wait-Quiet 400
+    Assert-Keys '17+ 16+ 16- 17- 17+ 16+ 16- 17- 90+ 90-' 'After Ctrl+Shift+E twice, and keys on the panel'
+    Write-Host 'OK: Ctrl+Shift+E opens the panel too; while it is open, the keys are for it: X draws nothing, Ctrl+Shift+T opens no tab, and the program gets none of them, neither going down nor going up, but it gets Ctrl and Shift going up, which went down for it before Ctrl+Shift+E; opened again in the folder that it showed, it keeps the selection.'
+
+    # 8. The panel stays open when the window changes size, in its new place,
+    # when it is minimized and restored, and when the right button goes down
+    # on the band above the tabs: Esc closes it then, and does not reach the
+    # program.
+    Open-Panel 'The button of the explorer'
+    $rect = [Meiga.Tools.ExplorerCheck+RECT]::new()
+    if (-not $api::GetWindowRect($window, [ref]$rect)) {
+        throw "Could not read the size of the window of $exe."
+    }
+    $start = @(Get-Log).Count
+    $width = $rect.Right - $rect.Left - 90
+    $height = $rect.Bottom - $rect.Top - 60
+    if (-not $api::SetWindowPos($window, [IntPtr]::Zero, 0, 0, $width, $height, $SWP_RESIZE_ONLY)) {
+        throw 'SetWindowPos could not change the size of the window.'
+    }
+    Wait-For { @(Get-Log | Select-Object -Skip $start | Where-Object kind -EQ 'compose').Count -gt 0 } `
+    { 'The window was not composed at its new size.' }
+    Wait-Quiet 400
+    $bar = Get-Bar 1
+    $panel = Get-Panel
+    $start = @(Get-Log).Count
+    Send-Press $VK_ESCAPE
+    $null = Assert-PanelAndButton $start 'Esc, after the window changed size'
+    Assert-Keys '90+ 90-' 'After the window changed size, and Esc'
+    Open-Panel 'The button of the explorer'
+    $null = $api::ShowWindowAsync($window, $SW_MINIMIZE)
+    Wait-For { $api::IsIconic($window) } { 'The window was not minimized.' }
+    $start = @(Get-Log).Count
+    $null = $api::ShowWindowAsync($window, $SW_RESTORE)
+    Wait-For { -not $api::IsIconic($window) -and @(Get-Log | Select-Object -Skip $start | Where-Object kind -EQ 'paint').Count -gt 0 } `
+    { 'The window was not restored.' }
+    Wait-Quiet 400
+    $start = @(Get-Log).Count
+    Send-Press $VK_ESCAPE
+    $null = Assert-PanelAndButton $start 'Esc, after the window was minimized and restored'
+    Assert-Keys '90+ 90-' 'After the window was minimized and restored, and Esc'
+    $band = Get-Band
+    if ($band -gt 0) {
+        Open-Panel 'The button of the explorer'
+        $point = [pscustomobject]@{ X = (Get-TabPoint $bar.Tabs[0]).X; Y = [Math]::Floor($band / 2) }
+        Send-Mouse @(
+            Get-FrameMouse $WM_NCRBUTTONDOWN $HTTOP $point
+            Get-FrameMouse $WM_NCRBUTTONUP $HTTOP $point
+        )
+        Wait-Quiet 400
+        $start = @(Get-Log).Count
+        Send-Press $VK_ESCAPE
+        $null = Assert-PanelAndButton $start 'Esc, after the right button on the band above the tabs'
+        Assert-Keys '90+ 90-' 'After the right button on the band above the tabs, and Esc'
+    }
+    Write-Host 'OK: the panel stays open, in its new place, when the window changes size, when it is minimized and restored, and when the right button goes down on the band above the tabs, where Windows handles the mouse: Esc closes it then, and does not reach the program.'
+
+    # 9. The mouse: the pointer highlights a row, a click selects an entry,
+    # and a double click on empty goes into it; a click on the folder of the
+    # check in the path goes there, with empty selected; and the middle
+    # button on the tab closes the panel, and not the tab.
+    Open-Panel 'The button of the explorer'
+    Send-Press $VK_HOME
+    Wait-Quiet 400
+    $start = @(Get-Log).Count
+    Send-Mouse (Get-Mouse $WM_MOUSEMOVE 0 (Get-RowPoint 2))
+    $null = Assert-Inside $start (Get-Row 2) 'The pointer on a row'
+    $start = @(Get-Log).Count
+    Send-Click (Get-RowPoint 3)
+    # The pointer may still highlight locked, which it leaves.
+    Assert-Rows $start 0, 3 'A click on many' @(2)
+    $start = @(Get-Log).Count
+    $point = Get-RowPoint 1
+    Send-Mouse @(
+        Get-Mouse $WM_MOUSEMOVE 0 $point
+        Get-Mouse $WM_LBUTTONDOWN $MK_LBUTTON $point
+        Get-Mouse $WM_LBUTTONUP 0 $point
+        Get-Mouse $WM_LBUTTONDOWN $MK_LBUTTON $point
+        Get-Mouse $WM_LBUTTONUP 0 $point
+    )
+    Wait-Panel $start 'A double click on empty'
+    if ((Get-Capture) -ne [IntPtr]::Zero) {
+        throw 'The window kept the mouse after a double click on a row.'
+    }
+    $start = @(Get-Log).Count
+    Send-Click (Get-CrumbPoint "$folder\empty" 1)
+    Wait-Panel $start 'A click on the folder of the check in the path'
+    Move-Pointer
+    $start = @(Get-Log).Count
+    Send-Press $VK_UP
+    Assert-Rows $start 1, 0 'Up from empty, which the path selected'
+    $start = @(Get-Log).Count
+    Send-Click (Get-TabPoint $bar.Tabs[0]) 'Middle'
+    $frames = @(Assert-Inside $start (Get-Union @($panel.Rect, $bar.Rect)) 'The middle button on the tab')
+    if (-not @(Get-Areas $frames | Where-Object { Test-Inside $panel.Rect $_ })) {
+        Show-Lines $frames
+        throw 'The middle button on the tab did not close the panel.'
+    }
+    if ($process.HasExited -or @(Get-Shells).Count -ne 1) {
+        throw 'The middle button on the tab closed it, while the panel was open.'
+    }
+    Write-Host 'OK: the pointer highlights a row; a click selects an entry, and a double click goes into a folder; a click on a part of the path goes to its folder, with the folder where it was selected; a button that goes down outside the panel closes it, and does nothing else: the middle button on the tab does not close the tab.'
+
+    # 10. A copy of the tab, whose shell says that it is in beta: the panel
+    # opens there, with one entry, and Backspace goes up with beta selected.
+    # A click on the first tab closes the panel, and does not show the tab.
+    # When the program of the copy ends, its tab closes, and the panel with
+    # it: the first tab is shown, and Esc reaches its program.
+    Send-Press $VK_APPS
+    Wait-Quiet 400
+    Send-Press $VK_DOWN
+    Send-Press $VK_RETURN
+    Wait-For { @(Get-Shells).Count -eq 2 } { 'Duplicate tab did not open a tab with a program.' }
+    $copy = [int](@(Get-Shells | Where-Object { [int]$_.ProcessId -ne $first })[0].ProcessId)
+    Wait-Shown $copy @($first) 'After Duplicate tab'
+    Wait-For { Test-Path -LiteralPath "$reports.$copy" } { 'The program of the copy did not start.' }
+    Wait-Title 'meiga-explorer-copy' 'After Duplicate tab'
+    Wait-Quiet 400
+    $bar = Get-Bar 2
+    Open-Panel 'The button of the explorer, in the copy'
+    $start = @(Get-Log).Count
+    Send-Press $VK_DOWN
+    Assert-Nothing $start 'Down in the folder of the copy: it is not beta, which has one entry'
+    $start = @(Get-Log).Count
+    Send-Press $VK_BACK
+    Wait-Panel $start 'Backspace in beta'
+    $start = @(Get-Log).Count
+    Send-Press $VK_UP
+    Assert-Nothing $start 'Up after Backspace from beta, the first entry'
+    $start = @(Get-Log).Count
+    Send-Click (Get-TabPoint $bar.Tabs[0])
+    $frames = @(Assert-Inside $start (Get-Union @($panel.Rect, $bar.Rect)) 'A click on the first tab')
+    if (-not @(Get-Areas $frames | Where-Object { Test-Inside $panel.Rect $_ })) {
+        Show-Lines $frames
+        throw 'A click on the first tab did not close the panel.'
+    }
+    if ((Get-Priority $copy) -ne $THREAD_PRIORITY_NORMAL -or (Get-Priority $first) -ne $THREAD_PRIORITY_BELOW_NORMAL) {
+        throw 'A click on the first tab showed it, while the panel was open.'
+    }
+    Open-Panel 'The button of the explorer, in the copy, again'
+    $null = $quit.Set()
+    Wait-Ended $copy 'The program of the copy'
+    Wait-Shown $first @() 'After the program of the copy ended'
+    Wait-Title 'meiga-explorer-1' 'After the program of the copy ended'
+    Wait-Quiet 400
+    Send-Press $VK_ESCAPE
+    Assert-Keys '27+ 27- 90+ 90-' 'After the tab of the panel closed, and Esc'
+    Write-Host 'OK: in a copy of the tab, whose shell says that it is in another folder, the panel opens there; a click on another tab closes it, and does not show that tab; and when the program of its tab ends, the tab closes, and the panel with it: Esc reaches the program of the other tab.'
+
+    # 11. With the panel open, closing the window ends meiga.
+    $bar = Get-Bar 1
+    Open-Panel 'The button of the explorer'
+    Send-Mouse @($WM_CLOSE, 0, 0)
+    if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
+        throw "$exe was still running $TimeoutSeconds s after its window closed with the panel open."
+    }
+    if ($process.ExitCode -ne 0) {
+        throw "$exe ended with exit code $($process.ExitCode) instead of 0."
+    }
+    Wait-Ended $first 'The program of the first tab'
+    Write-Host 'OK: with the panel open, closing the window ends meiga.exe with exit code 0.'
+    $passed = $true
+}
+finally {
+    Split-Input
+    if ($process) {
+        if (-not $process.HasExited) {
+            $process.Kill()
+        }
+        $process.Dispose()
+    }
+    if ($null -ne $pointer) {
+        $null = $api::SetCursorPos($pointer.X, $pointer.Y)
+    }
+    $null = $api::SetThreadDpiAwarenessContext($previousDpi)
+    $go.Dispose()
+    $done.Dispose()
+    $quit.Dispose()
+    if (Test-Path -LiteralPath $locked) {
+        $null = icacls $locked /remove:d '*S-1-1-0'
+    }
+    Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $script -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $appdata -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item -Path "$reports.*" -ErrorAction SilentlyContinue
+    if ($passed) {
+        Remove-Item -LiteralPath $log, $reports -ErrorAction SilentlyContinue
+    }
+    else {
+        foreach ($file in $log, $reports) {
+            if (Test-Path -LiteralPath $file) { Write-Host "Kept $file" }
+        }
+    }
+}
