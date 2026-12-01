@@ -1,6 +1,6 @@
 # Código › configuración do workspace
 
-> Estado: subfase 4.1. Na 4.1 chegou a dependencia `proptest`, só para as probas, cos seus crates no `Cargo.lock`. Na 3.2 chegou a dependencia `unicode-segmentation`, os grafemas dun campo de texto. Na 2.5 chegou a dependencia `toml`, que le o `config.toml`, cos seus crates no `Cargo.lock`. No mantemento M1, a versión de Rust de `rust-toolchain.toml`.
+> Estado: subfase 5.1. Na 5.1 non cambiou a configuración da raíz: o `README.md` explica tamén o exemplo do explorador, `folders`, e o *benchmark* da lectura dos cartafoles, `listing`, de `meiga-win`. Na 4.1 chegou a dependencia `proptest`, só para as probas, cos seus crates no `Cargo.lock`. Na 3.2 chegou a dependencia `unicode-segmentation`, os grafemas dun campo de texto. Na 2.5 chegou a dependencia `toml`, que le o `config.toml`, cos seus crates no `Cargo.lock`. No mantemento M1, a versión de Rust de `rust-toolchain.toml`.
 
 Os arquivos da raíz do repositorio configuran como se compila e se revisa todo o proxecto. Neste documento explícanse un a un.
 
@@ -188,6 +188,6 @@ Explicados en [Tecnoloxías › Git e GitHub](../tecnoloxias.md#12-git-e-github)
 
 ## `README.md`, `LICENSE` e `SECURITY.md`
 
-- `README.md` (en inglés): que é meiga, estado, obxectivos, requisitos (entre eles, PowerShell 7 para os scripts de `tools/`), como compilalo e empaquetalo, as comprobacións que debe pasar cada cambio (desde a subfase 1.4, despois de descargar o ConPTY con `fetch-conpty.ps1`), o exemplo de consola do ConPTY e, desde a subfase 1.5, como gravar con el e o exemplo que lle dá unha gravación ao terminal, e como medir un terminal co arnés e cos escenarios de carga. Leva unha insignia (*badge*) co estado da CI en `main` e unha ligazón a esta documentación.
+- `README.md` (en inglés): que é meiga, estado, obxectivos, requisitos (entre eles, PowerShell 7 para os scripts de `tools/`), como compilalo e empaquetalo, as comprobacións que debe pasar cada cambio (desde a subfase 1.4, despois de descargar o ConPTY con `fetch-conpty.ps1`), o exemplo de consola do ConPTY e, desde a subfase 1.5, como gravar con el e o exemplo que lle dá unha gravación ao terminal; os exemplos que proban a man o modelo das tabs, desde a 2.1, o campo de texto, desde a 3.2, e o explorador, `folders`, desde a 5.1; como medir un terminal co arnés e cos escenarios de carga; e os *benchmarks* do escáner, desde a 4.1, e da lectura dos cartafoles, `listing`, desde a 5.1. Leva unha insignia (*badge*) co estado da CI en `main` e unha ligazón a esta documentación.
 - `LICENSE`: todos os dereitos reservados. O código vese en GitHub, pero non se concede permiso para usalo, copialo nin distribuílo. A única excepción son os dereitos que os termos de servizo de GitHub dan a calquera usuario: ver o repositorio e facer un *fork* dentro de GitHub. O último parágrafo lembra que os compoñentes de terceiros manteñen as súas propias licenzas, e que os seus avisos se distribúen cos binarios en `THIRD-PARTY-NOTICES.txt`.
 - `SECURITY.md`: como informar dun problema de seguridade de forma privada.

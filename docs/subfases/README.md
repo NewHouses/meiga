@@ -47,6 +47,7 @@ O diario do proxecto. meiga avanza en fases pequenas, e cada fase divídese en *
 | 4.3 | cmd | [PR #39](https://github.com/NewHouses/meiga/pull/39) | [4.3-cmd.md](4.3-cmd.md) |
 | 4.4 | bash en WSL | [PR #40](https://github.com/NewHouses/meiga/pull/40) | [4.4-bash.md](4.4-bash.md) |
 | 4.5 | Estado por tab e usos | [PR #41](https://github.com/NewHouses/meiga/pull/41) | [4.5-estado.md](4.5-estado.md) |
+| 5.1 | Listaxe de cartafoles | [PR #42](https://github.com/NewHouses/meiga/pull/42) | [5.1-listaxe.md](5.1-listaxe.md) |
 
 ## Mantemento
 

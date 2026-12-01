@@ -1,8 +1,8 @@
 # Código › `meiga-core`
 
-> Estado: subfase 4.5. Contén o modelo das xanelas e as súas tabs, a disposición da barra de tabs, que as despraza cando non caben, e o que é cada parte dela para Windows, coma barra de título da xanela, os menús (as súas entradas, o elemento resaltado e onde vai cada parte), o campo de texto (unha liña que se edita, co cursor entre os grafemas, as palabras, desfacer, o pegado, o límite, o rato e a parte do texto que se ve), o arquivo de configuración, os atallos de teclado (as combinacións, as accións e os atallos de meiga, cos do arquivo por riba), os perfís e o contorno dos programas das tabs, coa ruta do script da integración de bash, as cores e a paleta, coa cor da selección, a xeometría (puntos, tamaños e rectángulos, e o tamaño e as celas da grella), as zonas que cambiaron (*damage*), o ritmo dos fotogramas, as celas do texto, e como cortalo con «…», a liña de comandos dun programa, o seu nome, os argumentos que fan que PowerShell cargue a integración de meiga e o `PROMPT` que fai que cmd diga o seu cartafol e onde está o seu *prompt*, as teclas, coma eventos e coma o que le o programa, o rato (a cela debaixo do punteiro, os clics seguidos, a roda, en partes e en filas do historial, e os informes para os programas), o texto que se pega, e o terminal: a fachada sobre `alacritty_terminal`, coas súas respostas, a súa paleta, o título do programa e os que este garda, a selección e a vista do historial, o cambio de tamaño, que coloca a pantalla coma o ConPTY e garda á parte a principal mentres se ve a alternativa, o reinicio para un programa novo na mesma tab, o escáner previo, que le o que di a shell de si mesma, e as gravacións. Na 2.1 chegou o modelo, coas súas probas e un exemplo para probalo a man, e na 2.2, para as tabs de `meiga.exe`, `Window::contents_mut` e `Screen::forget`. Na 2.3, para a barra de tabs, chegaron o módulo `ui`, coa disposición da barra, `Rect::contains_point`, `text::fit`, que corta os títulos con «…», e `shell::program_name`, o nome que mostra unha tab sen título. Na 2.4, para o menú da tab, chegaron o módulo `ui::menu`, coas entradas dun menú, o resalte e onde vai cada parte, e `Window::close_others` e `Window::close_to_the_right`, que pechan varias tabs dunha vez. Na 2.5, para os perfís, chegaron os módulos `config`, que le o `config.toml` e di onde está cada erro, `profile`, que xunta as shells que atopa meiga co que di o arquivo e escolle o perfil por defecto, `environment`, o contorno dos programas das tabs, e `sort`, unha ordenación por inserción para as listas curtas; e, na barra, o botón que abre o menú dos perfís e, nos menús, os elementos en negra. Na 2.6, para os atallos de teclado, chegou o módulo `shortcut`, coas combinacións das teclas, as accións e os atallos de meiga, que o arquivo pode engadir, cambiar ou liberar; `config` le a táboa `[shortcuts]` do `config.toml`, e `ControlKeys::alt_gr`, que di se o Ctrl e o Alt son os de AltGr, pasou a ser pública, para que AltGr non dispare ningún atallo. Na 2.7, para o fin do programa dunha tab, chegaron ao terminal `restart`, que o deixa coma o espera un programa novo, co que escribiu o anterior no historial, e `at_empty_row_start`, que di se o cursor está ao principio dunha fila baleira que non continúa a de enriba, tamén cando a vista mostra o historial. Na 2.8, para as moitas tabs, chegaron á disposición da barra o ancho mínimo das tabs, 100 píxeles a escala 100 %, e, cando nin así caben, a franxa entre dous botóns onde van, co seu desprazamento: unha tab, uns píxeles ou o mínimo para que se vexa enteira a tab que se mostra; e as tabs que manteñen o seu ancho mentres se pechan co rato. Na 2.9, para as tabs na barra de título, a disposición da barra leva, coa xanela restaurada, unha banda enriba das tabs, onde se redimensiona a xanela, e, á dereita da barra, os botóns da xanela, minimizar, maximizar ou restaurar e pechar, cun sitio para arrastrar a xanela sempre antes deles, e di o ancho da barra máis estreita; e chegou o módulo `ui::titlebar`, que di que é cada parte da barra para Windows, a barra de título, o bordo de arriba e a súa esquina, un botón da xanela ou a área cliente, tamén cun menú de meiga aberto, e o tamaño mínimo da área cliente. Na 2.10 e no M3 non cambiou o código. Na 3.1, para os títulos dinámicos, chegou ao terminal o módulo `term::title`: o terminal leva el mesmo o título do programa e os que este garda, e non `alacritty_terminal`, que os baleiraba sen avisar nun reinicio da pantalla (`ESC c`); `ESC c` mantén os dous, e `restart`, coma nun terminal novo, quítaos; garda como moito 10 títulos, ignora os de máis de 1000 unidades de UTF-16, e o mesmo título outra vez xa non é un cambio. Chegaron sete probas en `term/title.rs` e sete en `term/tests.rs`. Na 3.2, para o campo de texto, chegou o módulo `ui::field`: unha liña de texto que se edita coma nos campos de texto de Chrome en Windows, sen xanela, e que usarán renomear as tabs e os grupos e o filtro do explorador. O cursor para entre os grafemas de Unicode, que dá unha dependencia nova, `unicode-segmentation`; Ctrl e as frechas van por palabras; desfai e refai ata 100 pasos; pega nunha liña; ten un límite en unidades de UTF-16; colle o rato en celas; e mostra a parte do texto onde está o cursor. `own_character`, de `input.rs`, pasou a ser `pub(crate)`, para que o campo saiba, coma o terminal, se o carácter dunha tecla é seu. Chegaron setenta e dúas probas, todas en `ui/field/`: 55 en `tests.rs`, once en `history.rs` e seis en `segment.rs`. Na 3.3, que renomea as tabs co campo, chegou unha acción, `rename_tab`, con Ctrl+Maiús+R por defecto ([ADR 0031](../adr/0031-o-nome-das-tabs.md)), e a proba dos atallos de meiga compróbaa. Na 4.1, para o que di a shell de si mesma, o escáner previo reescribiuse ([ADR 0032](../adr/0032-o-escaner-osc.md)): xa non segue o win32-input-mode (`?9001`) nin o reinicio da pantalla (`ESC c`), que agora os segue `Hooked`, o *handler* de `vte`, na orde da saída; busca onde empeza cada OSC, `ESC ]`, con `memchr`, e le OSC 7 e OSC 9;9, o cartafol, e OSC 133, as marcas arredor do *prompt* e das ordes, coma `vte`, tamén partidos entre lecturas, e garda como moito 128 KiB do texto de cada un. Chegaron o módulo `term::shell_state`, co cartafol, a última marca e o código de saída da última orde, que dan `Terminal::shell` e `Changes::shell`; `proptest`, unha dependencia só para as probas; unha gravación de pwsh cun *prompt* que escribe OSC 133 e 9;9; e un *benchmark*, `benches/scanner.rs`, que mide o escáner fronte ao terminal. `replay --screen` mostra tamén o que dixo a shell. Chegaron vinte e sete probas, e quitáronse as dez do escáner anterior: dezaoito en `term/scanner/tests.rs`, unha delas con `proptest`, que compara o escáner con `vte`; oito en `term/tests.rs`, cinco delas do win32-input-mode, cos casos das do escáner anterior; e unha en `tests/recordings.rs`. Na 4.2, para a integración de PowerShell ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), chegou `shell::powershell_integration`: os argumentos que fan que un PowerShell sen outros argumentos ca `-NoLogo` e `-NoProfile` cargue o script de meiga despois dos seus perfís, `-NoExit -Command "try { . '<script>' } catch {}"`, coa ruta entre comiñas simples e cada comiña simple dúas veces, tamén as tipográficas. `config` le unha chave nova, `shell_integration`, que a apaga con `false`, e `Config` fai o seu `Default` a man, coa integración acendida; e o `Launch` dunha tab leva eses argumentos á parte, en `integration`, que `Launch::line` pon despois da liña de comandos do perfil, a que mostra a tab se o programa non arranca. Chegaron cinco probas: tres en `shell.rs`, unha en `config.rs` e unha en `profile.rs`. Na 4.3, para a integración de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)), chegou `shell::cmd_prompt`: o `PROMPT` que fai que cmd diga o seu cartafol e onde empeza e remata o seu *prompt*: o do usuario, ou `$P$G` se non hai ningún, coas marcas que aínda non escribe, coma fai Clink co seu *prompt*: A e o cartafol, en OSC 9;9, antes del, e B despois, sen D nin C; ou ningún, se xa as escribe todas. Un cartafol en OSC 7 tamén conta, e `$+` e `$M`, que poden non escribir nada, non contan. Chegou tamén `shell::Integration`, o que lles dá a integración ás shells, a ruta do script de PowerShell e ese `PROMPT`, que reciben agora `Profile::launch` e `Launch::command_line` en vez da ruta do script; e o `Launch` dunha tab cuxo programa é cmd, con calquera argumento, leva o `PROMPT` á parte, en `prompt`, que a sesión pon no contorno do programa, sen cambiar a súa liña de comandos. `shell_integration = false` apágao tamén. Chegaron catro probas: tres en `shell.rs` e unha en `profile.rs`. Na 4.4, para a integración de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md)), chegaron a `environment` `MEIGA_BASH`, o nome da variábel coa ruta do script de bash, e `share_bash_script`, que lles dá esa ruta aos programas das tabs, con `MEIGA_BASH/p` no `WSLENV`, para que WSL a traduza a Linux, en vez da doutro meiga; ou que a quita, tamén a herdada, sen o script. `wslenv` conta agora os elementos de `add` polo seu nome, sen as súas opcións. E os comentarios de `config` din que `shell_integration` apaga tamén a integración de bash. Chegou unha proba, en `environment.rs`. Na 4.5, para o estado de cada tab ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)), chegaron a `term::shell_state` o nome dun cartafol, `Folder::name`, o último anaco da súa ruta ou `~`, que mostra unha tab mentres o seu programa non dá título; o último cartafol deste equipo, `local_folder`, co equipo do primeiro cartafol de OSC 7, para que un cartafol doutro, coma nunha sesión de SSH, non conte; e onde empezou a shell, `first_path`, o persoal de Linux dun `wsl.exe` que empeza nel; e ao terminal, `Changes::folder`, que di que a shell deu outro cartafol. O `Launch` dunha tab leva tamén un cartafol preferido, `preferred`, que a sesión tenta primeiro, e o seu `wsl.exe`, nun `Wsl`; `in_folder` dá o que corre a copia da tab, e o seu programa cando empeza outra vez, no cartafol da súa shell: un de Windows coma o preferido, e un de Linux, nun `wsl.exe`, coma `--cd`; `starts_in_linux_home` di se empeza no persoal de Linux; e `wsl_command` partiuse en `wsl` e `wsl_directory`. `shell::program_title` di se o título dunha tab é só a ruta do seu programa, que deixa a consola, e que orde corre cmd, que a escribe despois dela; e `shell::is_cmd` pasou a ser pública. Chegaron catro probas: dúas en `term/tests.rs`, unha en `profile.rs` e unha en `shell.rs`; e tres de `term/tests.rs` esperan tamén o cambio do cartafol.
+> Estado: subfase 5.1. Contén o modelo das xanelas e as súas tabs, a disposición da barra de tabs, que as despraza cando non caben, e o que é cada parte dela para Windows, coma barra de título da xanela, os menús (as súas entradas, o elemento resaltado e onde vai cada parte), o campo de texto (unha liña que se edita, co cursor entre os grafemas, as palabras, desfacer, o pegado, o límite, o rato e a parte do texto que se ve), o arquivo de configuración, os atallos de teclado (as combinacións, as accións e os atallos de meiga, cos do arquivo por riba), os perfís e o contorno dos programas das tabs, coa ruta do script da integración de bash, o explorador dos cartafoles, sen lelos (o cartafol que mostra, coas súas entradas, os cartafoles primeiro, e as ocultas ou sen elas, a seleccionada, as peticións á plataforma, das que só conta a última, e as rutas de Windows), as ordenacións, por inserción para as listas curtas e por mestura para as longas, as cores e a paleta, coa cor da selección, a xeometría (puntos, tamaños e rectángulos, e o tamaño e as celas da grella), as zonas que cambiaron (*damage*), o ritmo dos fotogramas, as celas do texto, e como cortalo con «…», a liña de comandos dun programa, o seu nome, os argumentos que fan que PowerShell cargue a integración de meiga e o `PROMPT` que fai que cmd diga o seu cartafol e onde está o seu *prompt*, as teclas, coma eventos e coma o que le o programa, o rato (a cela debaixo do punteiro, os clics seguidos, a roda, en partes e en filas do historial, e os informes para os programas), o texto que se pega, e o terminal: a fachada sobre `alacritty_terminal`, coas súas respostas, a súa paleta, o título do programa e os que este garda, a selección e a vista do historial, o cambio de tamaño, que coloca a pantalla coma o ConPTY e garda á parte a principal mentres se ve a alternativa, o reinicio para un programa novo na mesma tab, o escáner previo, que le o que di a shell de si mesma, e as gravacións. Na 2.1 chegou o modelo, coas súas probas e un exemplo para probalo a man, e na 2.2, para as tabs de `meiga.exe`, `Window::contents_mut` e `Screen::forget`. Na 2.3, para a barra de tabs, chegaron o módulo `ui`, coa disposición da barra, `Rect::contains_point`, `text::fit`, que corta os títulos con «…», e `shell::program_name`, o nome que mostra unha tab sen título. Na 2.4, para o menú da tab, chegaron o módulo `ui::menu`, coas entradas dun menú, o resalte e onde vai cada parte, e `Window::close_others` e `Window::close_to_the_right`, que pechan varias tabs dunha vez. Na 2.5, para os perfís, chegaron os módulos `config`, que le o `config.toml` e di onde está cada erro, `profile`, que xunta as shells que atopa meiga co que di o arquivo e escolle o perfil por defecto, `environment`, o contorno dos programas das tabs, e `sort`, unha ordenación por inserción para as listas curtas; e, na barra, o botón que abre o menú dos perfís e, nos menús, os elementos en negra. Na 2.6, para os atallos de teclado, chegou o módulo `shortcut`, coas combinacións das teclas, as accións e os atallos de meiga, que o arquivo pode engadir, cambiar ou liberar; `config` le a táboa `[shortcuts]` do `config.toml`, e `ControlKeys::alt_gr`, que di se o Ctrl e o Alt son os de AltGr, pasou a ser pública, para que AltGr non dispare ningún atallo. Na 2.7, para o fin do programa dunha tab, chegaron ao terminal `restart`, que o deixa coma o espera un programa novo, co que escribiu o anterior no historial, e `at_empty_row_start`, que di se o cursor está ao principio dunha fila baleira que non continúa a de enriba, tamén cando a vista mostra o historial. Na 2.8, para as moitas tabs, chegaron á disposición da barra o ancho mínimo das tabs, 100 píxeles a escala 100 %, e, cando nin así caben, a franxa entre dous botóns onde van, co seu desprazamento: unha tab, uns píxeles ou o mínimo para que se vexa enteira a tab que se mostra; e as tabs que manteñen o seu ancho mentres se pechan co rato. Na 2.9, para as tabs na barra de título, a disposición da barra leva, coa xanela restaurada, unha banda enriba das tabs, onde se redimensiona a xanela, e, á dereita da barra, os botóns da xanela, minimizar, maximizar ou restaurar e pechar, cun sitio para arrastrar a xanela sempre antes deles, e di o ancho da barra máis estreita; e chegou o módulo `ui::titlebar`, que di que é cada parte da barra para Windows, a barra de título, o bordo de arriba e a súa esquina, un botón da xanela ou a área cliente, tamén cun menú de meiga aberto, e o tamaño mínimo da área cliente. Na 2.10 e no M3 non cambiou o código. Na 3.1, para os títulos dinámicos, chegou ao terminal o módulo `term::title`: o terminal leva el mesmo o título do programa e os que este garda, e non `alacritty_terminal`, que os baleiraba sen avisar nun reinicio da pantalla (`ESC c`); `ESC c` mantén os dous, e `restart`, coma nun terminal novo, quítaos; garda como moito 10 títulos, ignora os de máis de 1000 unidades de UTF-16, e o mesmo título outra vez xa non é un cambio. Chegaron sete probas en `term/title.rs` e sete en `term/tests.rs`. Na 3.2, para o campo de texto, chegou o módulo `ui::field`: unha liña de texto que se edita coma nos campos de texto de Chrome en Windows, sen xanela, e que usarán renomear as tabs e os grupos e o filtro do explorador. O cursor para entre os grafemas de Unicode, que dá unha dependencia nova, `unicode-segmentation`; Ctrl e as frechas van por palabras; desfai e refai ata 100 pasos; pega nunha liña; ten un límite en unidades de UTF-16; colle o rato en celas; e mostra a parte do texto onde está o cursor. `own_character`, de `input.rs`, pasou a ser `pub(crate)`, para que o campo saiba, coma o terminal, se o carácter dunha tecla é seu. Chegaron setenta e dúas probas, todas en `ui/field/`: 55 en `tests.rs`, once en `history.rs` e seis en `segment.rs`. Na 3.3, que renomea as tabs co campo, chegou unha acción, `rename_tab`, con Ctrl+Maiús+R por defecto ([ADR 0031](../adr/0031-o-nome-das-tabs.md)), e a proba dos atallos de meiga compróbaa. Na 4.1, para o que di a shell de si mesma, o escáner previo reescribiuse ([ADR 0032](../adr/0032-o-escaner-osc.md)): xa non segue o win32-input-mode (`?9001`) nin o reinicio da pantalla (`ESC c`), que agora os segue `Hooked`, o *handler* de `vte`, na orde da saída; busca onde empeza cada OSC, `ESC ]`, con `memchr`, e le OSC 7 e OSC 9;9, o cartafol, e OSC 133, as marcas arredor do *prompt* e das ordes, coma `vte`, tamén partidos entre lecturas, e garda como moito 128 KiB do texto de cada un. Chegaron o módulo `term::shell_state`, co cartafol, a última marca e o código de saída da última orde, que dan `Terminal::shell` e `Changes::shell`; `proptest`, unha dependencia só para as probas; unha gravación de pwsh cun *prompt* que escribe OSC 133 e 9;9; e un *benchmark*, `benches/scanner.rs`, que mide o escáner fronte ao terminal. `replay --screen` mostra tamén o que dixo a shell. Chegaron vinte e sete probas, e quitáronse as dez do escáner anterior: dezaoito en `term/scanner/tests.rs`, unha delas con `proptest`, que compara o escáner con `vte`; oito en `term/tests.rs`, cinco delas do win32-input-mode, cos casos das do escáner anterior; e unha en `tests/recordings.rs`. Na 4.2, para a integración de PowerShell ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), chegou `shell::powershell_integration`: os argumentos que fan que un PowerShell sen outros argumentos ca `-NoLogo` e `-NoProfile` cargue o script de meiga despois dos seus perfís, `-NoExit -Command "try { . '<script>' } catch {}"`, coa ruta entre comiñas simples e cada comiña simple dúas veces, tamén as tipográficas. `config` le unha chave nova, `shell_integration`, que a apaga con `false`, e `Config` fai o seu `Default` a man, coa integración acendida; e o `Launch` dunha tab leva eses argumentos á parte, en `integration`, que `Launch::line` pon despois da liña de comandos do perfil, a que mostra a tab se o programa non arranca. Chegaron cinco probas: tres en `shell.rs`, unha en `config.rs` e unha en `profile.rs`. Na 4.3, para a integración de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)), chegou `shell::cmd_prompt`: o `PROMPT` que fai que cmd diga o seu cartafol e onde empeza e remata o seu *prompt*: o do usuario, ou `$P$G` se non hai ningún, coas marcas que aínda non escribe, coma fai Clink co seu *prompt*: A e o cartafol, en OSC 9;9, antes del, e B despois, sen D nin C; ou ningún, se xa as escribe todas. Un cartafol en OSC 7 tamén conta, e `$+` e `$M`, que poden non escribir nada, non contan. Chegou tamén `shell::Integration`, o que lles dá a integración ás shells, a ruta do script de PowerShell e ese `PROMPT`, que reciben agora `Profile::launch` e `Launch::command_line` en vez da ruta do script; e o `Launch` dunha tab cuxo programa é cmd, con calquera argumento, leva o `PROMPT` á parte, en `prompt`, que a sesión pon no contorno do programa, sen cambiar a súa liña de comandos. `shell_integration = false` apágao tamén. Chegaron catro probas: tres en `shell.rs` e unha en `profile.rs`. Na 4.4, para a integración de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md)), chegaron a `environment` `MEIGA_BASH`, o nome da variábel coa ruta do script de bash, e `share_bash_script`, que lles dá esa ruta aos programas das tabs, con `MEIGA_BASH/p` no `WSLENV`, para que WSL a traduza a Linux, en vez da doutro meiga; ou que a quita, tamén a herdada, sen o script. `wslenv` conta agora os elementos de `add` polo seu nome, sen as súas opcións. E os comentarios de `config` din que `shell_integration` apaga tamén a integración de bash. Chegou unha proba, en `environment.rs`. Na 4.5, para o estado de cada tab ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)), chegaron a `term::shell_state` o nome dun cartafol, `Folder::name`, o último anaco da súa ruta ou `~`, que mostra unha tab mentres o seu programa non dá título; o último cartafol deste equipo, `local_folder`, co equipo do primeiro cartafol de OSC 7, para que un cartafol doutro, coma nunha sesión de SSH, non conte; e onde empezou a shell, `first_path`, o persoal de Linux dun `wsl.exe` que empeza nel; e ao terminal, `Changes::folder`, que di que a shell deu outro cartafol. O `Launch` dunha tab leva tamén un cartafol preferido, `preferred`, que a sesión tenta primeiro, e o seu `wsl.exe`, nun `Wsl`; `in_folder` dá o que corre a copia da tab, e o seu programa cando empeza outra vez, no cartafol da súa shell: un de Windows coma o preferido, e un de Linux, nun `wsl.exe`, coma `--cd`; `starts_in_linux_home` di se empeza no persoal de Linux; e `wsl_command` partiuse en `wsl` e `wsl_directory`. `shell::program_title` di se o título dunha tab é só a ruta do seu programa, que deixa a consola, e que orde corre cmd, que a escribe despois dela; e `shell::is_cmd` pasou a ser pública. Chegaron catro probas: dúas en `term/tests.rs`, unha en `profile.rs` e unha en `shell.rs`; e tres de `term/tests.rs` esperan tamén o cambio do cartafol. Na 5.1, para a listaxe dos cartafoles ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md)), chegou o módulo `explorer`, o modelo do explorador, sen Windows: `Listing`, as entradas dun cartafol nunha soa cadea, que pon os cartafoles primeiro e despois a orde que lle dá a plataforma; `Kind`, o que é cada entrada; e `Explorer`, o cartafol que mostra, as entradas que mostra, coas ocultas ou sen elas, e a seleccionada, que lle pide cada cartafol á plataforma cun *ticket*, e só toma a resposta á última petición; e `explorer::path`, as rutas de Windows que percorre. A `sort` chegou `merge_sort_by`, unha ordenación por mestura, estábel, para as listas longas, coma as entradas dun cartafol, que non mestura as metades que xa están en orde. `meiga.exe` aínda non usa nada diso: segue coas mesmas 1 353 funcións, dos mesmos tamaños, ca na 4.5. Chegaron trinta e dúas probas: vinte e sete en `explorer/tests.rs`, dúas delas con `proptest`, e cinco en `sort.rs`, unha delas con `proptest`.
 
-**Responsabilidade:** toda a lóxica que non depende de Windows: o modelo de xanelas, tabs e grupos; a fachada do terminal; a codificación do teclado e do rato, e, desde a subfase 2.6, os atallos de teclado; a busca difusa; e a configuración, que desde a subfase 2.5 son o `config.toml`, os perfís e o contorno dos programas. Sen `unsafe` e sen APIs de Windows: o rexistro, os arquivos e o contorno de meiga lenos `meiga-win` e o programa, e a este crate só lle chegan os seus datos. Ver [Arquitectura](../arquitectura.md#2-estrutura-do-código-un-workspace-con-catro-crates).
+**Responsabilidade:** toda a lóxica que non depende de Windows: o modelo de xanelas, tabs e grupos; a fachada do terminal; a codificación do teclado e do rato, e, desde a subfase 2.6, os atallos de teclado; desde a 5.1, o modelo do explorador dos cartafoles, sen a súa lectura, que está en `meiga-win`; a busca difusa; e a configuración, que desde a subfase 2.5 son o `config.toml`, os perfís e o contorno dos programas. Sen `unsafe` e sen APIs de Windows: o rexistro, os arquivos e o contorno de meiga lenos `meiga-win` e o programa, e a este crate só lle chegan os seus datos. Ver [Arquitectura](../arquitectura.md#2-estrutura-do-código-un-workspace-con-catro-crates).
 
 | Arquivo | Contido |
 |---|---|
@@ -20,7 +20,7 @@
 | [`src/config.rs`](#cratesmeiga-coresrcconfigrs) | `parse`: o arquivo de configuración, `config.toml`, lido sen serde, co perfil por defecto, desde a 4.2 se PowerShell carga a integración de meiga (`shell_integration`), desde a 4.3 se cmd recibe a súa, e desde a 4.4 se bash en WSL recibe a ruta do seu script, as entradas dos perfís e, desde a 2.6, os atallos de `[shortcuts]`; e `Problem`, cada cousa que ignora, coa súa liña e a súa columna. |
 | [`src/profile.rs`](#cratesmeiga-coresrcprofilers) | `Profiles`: os perfís do menú, as shells que atopa meiga co que cambia, oculta ou engade a configuración, e o perfil por defecto; e `Launch`, o que corre a sesión dunha tab: o nome, a liña de comandos e o cartafol, co `--cd` de WSL, e, desde a 4.2, os argumentos da integración de PowerShell, que `line` pon despois da liña de comandos; e, desde a 4.3, o `PROMPT` da integración de cmd, que a sesión pon no contorno do programa; e, desde a 4.5, o cartafol preferido, que a sesión tenta primeiro, e `in_folder`, o que corre a copia dunha tab no cartafol da súa shell, e `starts_in_linux_home`, se empeza no persoal de Linux. |
 | [`src/environment.rs`](#cratesmeiga-coresrcenvironmentrs) | `Environment`: as variábeis dun contorno, en UTF-16 coma as garda Windows, as `%NOME%` dun texto e o bloque para `CreateProcessW`; e `prepare`, o contorno dos programas das tabs, con `TERM_PROGRAM`, `COLORTERM` e o `WSLENV`; e, desde a 4.4, `share_bash_script`, a ruta do script de bash, `MEIGA_BASH`, que WSL traduce. |
-| [`src/sort.rs`](#cratesmeiga-coresrcsortrs) | `insertion_sort_by`: unha ordenación estábel, por inserción, para as listas curtas, máis pequena ca a da biblioteca estándar. |
+| [`src/sort.rs`](#cratesmeiga-coresrcsortrs) | `insertion_sort_by`: unha ordenación estábel, por inserción, para as listas curtas, máis pequena ca a da biblioteca estándar; e, desde a 5.1, `merge_sort_by`, outra, por mestura, tamén estábel, para as listas longas, coma as entradas dun cartafol, que non mestura as metades que xa están en orde. |
 | [`src/shortcut.rs`](#cratesmeiga-coresrcshortcutrs) | Os atallos de teclado: `Chord`, unha combinación, as teclas modificadoras e unha tecla, a dunha tecla que baixa ou a dun texto coma `ctrl+shift+t`; `Action`, o que fai un atallo, co seu nome no arquivo; e `Shortcuts`, os atallos de meiga cos do `config.toml` por riba, e a acción de cada combinación. Desde a 3.3, `rename_tab`, Ctrl+Maiús+R. |
 | [`src/model/mod.rs`](#cratesmeiga-coresrcmodelmodrs) | O modelo das xanelas e as súas tabs: os identificadores, `TabId` e `WindowId`, que nunca se repiten, e os erros. |
 | [`src/model/window.rs`](#cratesmeiga-coresrcmodelwindowrs) | `Window`: as tabs dunha xanela, na orde da barra, e a activa, a enfocada e as visíbeis; abrir, pechar, tamén varias dunha vez, mover e activar. |
@@ -45,6 +45,9 @@
 | [`src/ui/field/history.rs`](#cratesmeiga-coresrcuifieldhistoryrs) | `History`: os pasos para desfacer e refacer nun campo de texto, ata 100, e cando se xunta unha edición co paso anterior. |
 | [`src/ui/field/keys.rs`](#cratesmeiga-coresrcuifieldkeysrs) | `Field::key`: o que fai cada tecla nun campo de texto, coma nos de Chrome en Windows. |
 | [`src/ui/field/tests.rs`](#cratesmeiga-coresrcuifieldtestsrs) | As probas do campo de texto, unha delas con 300 series de 45 accións ao chou. |
+| [`src/explorer/mod.rs`](#cratesmeiga-coresrcexplorermodrs) | Desde a 5.1, o explorador dos cartafoles, sen Windows: `Listing`, as entradas dun cartafol nunha soa cadea, cos cartafoles primeiro e despois na orde que dá a plataforma; `Kind`, o que é cada entrada; e `Explorer`, o cartafol que mostra, as entradas que mostra, coas ocultas ou sen elas, a seleccionada, e as peticións á plataforma, cun *ticket*, das que só conta a última. |
+| [`src/explorer/path.rs`](#cratesmeiga-coresrcexplorerpathrs) | Desde a 5.1, as rutas de Windows do explorador: onde remata a raíz de cada unha, como as garda, o seu cartafol e a ruta dunha entrada. |
+| [`src/explorer/tests.rs`](#cratesmeiga-coresrcexplorertestsrs) | Desde a 5.1, as probas do explorador e das súas rutas, dúas delas ao chou, con `proptest`. |
 | [`tests/recordings.rs`](#cratesmeiga-coretestsrecordingsrs) e `tests/data/` | Probas con gravacións reais do ConPTY. |
 | [`benches/scanner.rs`](#cratesmeiga-corebenchesscannerrs) | Desde a 4.1, o *benchmark* do escáner: o que custa fronte ao tempo do terminal, coa mesma saída. |
 | [`examples/replay.rs`](#cratesmeiga-coreexamplesreplayrs) | Un exemplo de consola que lle dá unha gravación ao terminal e mide a velocidade. Con `--screen`, mostra o que quedou, desde a 4.1 tamén o que dixo a shell. |
@@ -111,7 +114,8 @@ workspace = true
 //! Platform-independent core of meiga.
 //!
 //! This crate holds the logic that does not depend on Windows: the window and
-//! tab model, the terminal facade, input encoding, search and configuration.
+//! tab model, the terminal facade, input encoding, the explorer of folders,
+//! search and configuration.
 //! It must stay free of `unsafe` code and of platform APIs, so that it is easy
 //! to test and fast to compile.
 
@@ -121,6 +125,7 @@ pub mod color;
 pub mod config;
 pub mod damage;
 pub mod environment;
+pub mod explorer;
 pub mod geometry;
 pub mod input;
 pub mod model;
@@ -137,9 +142,9 @@ pub mod ui;
 ```
 
 - `lib.rs` é a raíz dunha biblioteca: o compilador empeza por este arquivo, e desde el decláranse os demais módulos.
-- As liñas que empezan por `//!` son **documentación do crate**. `cargo doc` convérteas en documentación HTML.
+- As liñas que empezan por `//!` son **documentación do crate**. `cargo doc` convérteas en documentación HTML. Desde a subfase 5.1, nomean tamén o explorador dos cartafoles.
 - `#![forbid(unsafe_code)]` é un **atributo interno** (`#!`), que se aplica a todo o crate. Prohíbe calquera bloque `unsafe` en `meiga-core`. Co nivel `forbid`, ningún módulo pode desactivar a regra cun `#[allow]`. Así, esta parte do programa, que será a máis grande, conta con todas as garantías de seguridade de memoria de Rust.
-- `pub mod color;` declara o módulo `color`, que está en `src/color.rs`. Con `pub`, os outros crates poden usalo como `meiga_core::color`. O mesmo cos demais; `shell` chegou na subfase 1.6, `input`, na 1.7, `mouse` e `paste`, na 1.8, `model`, na 2.1, `ui`, na 2.3, `config`, `environment`, `profile` e `sort`, na 2.5, e `shortcut`, na 2.6. `term`, desde a 1.5, `model` e `ui` teñen submódulos, así que van en cartafoles: os módulos están en `src/term/mod.rs`, en `src/model/mod.rs` e en `src/ui/mod.rs`.
+- `pub mod color;` declara o módulo `color`, que está en `src/color.rs`. Con `pub`, os outros crates poden usalo como `meiga_core::color`. O mesmo cos demais; `shell` chegou na subfase 1.6, `input`, na 1.7, `mouse` e `paste`, na 1.8, `model`, na 2.1, `ui`, na 2.3, `config`, `environment`, `profile` e `sort`, na 2.5, `shortcut`, na 2.6, e `explorer`, na 5.1. `term`, desde a 1.5, `model`, `ui` e `explorer` teñen submódulos, así que van en cartafoles: os módulos están en `src/term/mod.rs`, en `src/model/mod.rs`, en `src/ui/mod.rs` e en `src/explorer/mod.rs`.
 - As dependencias, como `alacritty_terminal`, poden ter `unsafe` dentro: `forbid` só se aplica ao código deste crate.
 
 ## `crates/meiga-core/src/color.rs`
@@ -3217,7 +3222,30 @@ pub fn share_bash_script(environment: &mut Environment, script: Option<&str>) {
 
 ## `crates/meiga-core/src/sort.rs`
 
-Desde a subfase 2.5: unha ordenación para as listas curtas de meiga: as variábeis do contorno, os erros da configuración, as versións de PowerShell e as distribucións de WSL e, desde a 2.6, os atallos do `config.toml` ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 12; [Tecnoloxías › Os perfís e a configuración](../tecnoloxias.md#57-os-perfís-e-a-configuración-toml-o-contorno-e-as-shells-de-windows)).
+Desde a subfase 2.5: unha ordenación para as listas curtas de meiga: as variábeis do contorno, os erros da configuración, as versións de PowerShell e as distribucións de WSL e, desde a 2.6, os atallos do `config.toml` ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 12; [Tecnoloxías › Os perfís e a configuración](../tecnoloxias.md#57-os-perfís-e-a-configuración-toml-o-contorno-e-as-shells-de-windows)). Desde a 5.1, outra para as listas longas, coma as entradas dun cartafol, que ordena o explorador ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md), decisión 3; [`explorer/mod.rs`](#a-orde-da-listaxe-sort_by-entry-e-name)).
+
+```rust
+//! The sorts of meiga: one for the short lists, such as the variables of the
+//! environment, the problems of the configuration, the versions of
+//! PowerShell and the distributions of WSL; and one for the long ones, such
+//! as the entries of a folder.
+//!
+//! The sorts of the standard library are made for long lists, and each
+//! kind of list that they sort adds a few kilobytes of code to `meiga.exe`:
+//! about 33 KB for those five, measured in subphase 2.5. An insertion sort
+//! takes a few hundred bytes for each, and with a few dozen items it is as
+//! fast; with a list that is nearly sorted already, as the environment that
+//! Windows gives, faster. With thousands of items it is far too slow: the
+//! entries of a folder take the merge sort, which, measured in subphase 5.1
+//! with 5 000 of them, takes about 1.5 KB, against 12 KB for the stable sort
+//! of the standard library, and sorts them in less than half of its time,
+//! because the file system gives them nearly sorted already (ADR 0037).
+
+use std::cmp::Ordering;
+```
+
+- **O comentario do módulo** (`//!`) di as dúas, desde a 5.1, e por que son propias, coma explican os parágrafos de debaixo: as da biblioteca estándar engaden uns kilobytes a `meiga.exe` por cada clase de lista que ordenan, uns 33 KB polas cinco da 2.5; unha por inserción, uns centos de bytes, e con poucas decenas de elementos é igual de rápida, e máis cunha lista case ordenada. Con miles é moito máis lenta: as entradas dun cartafol ordénaas a de mestura, que, medida na 5.1 con 5 000, ocupa uns 1,5 KB, fronte aos 12 KB da estábel da biblioteca estándar, e ordénaas en menos da metade do seu tempo, porque o sistema de arquivos as dá case ordenadas (ADR 0037, contexto). Ata a 5.1, o comentario só falaba da de inserción.
+- `Ordering` é o resultado dunha comparación: `Less`, `Equal` ou `Greater`.
 
 **Por que unha propia.** As ordenacións da biblioteca estándar están feitas para listas longas. `sort_by`, a estábel, é *driftsort*, que xunta varios algoritmos, coma un *quicksort* e outro para os anacos pequenos (*smallsort*); e, coma calquera función xenérica, compílase unha vez para cada tipo que ordena e cada comparación ([Tecnoloxías › Xenéricos e contadores atómicos](../tecnoloxias.md#53-xenéricos-e-contadores-atómicos)). Na 2.5, mentres se facía o código, `meiga.exe` tiña cinco copias dela, uns 33 KB. Unha ordenación por inserción ocupa uns centos de bytes por copia e, con unhas decenas de elementos, é tan rápida coma ela; cunha lista que xa está case ordenada, coma o contorno que dá Windows, máis. Na 2.5, cos cinco sitios ordenando con ela, e os dous que ordenan erros cunha soa función, [`config::sort`](#os-erros-na-orde-do-arquivo-sort), `meiga.exe` quedou 32 768 bytes máis pequeno. Na 2.6 chegou un sexto, os atallos do arquivo, cunha copia máis, tamén pequena.
 
@@ -3252,13 +3280,92 @@ pub fn insertion_sort_by<T>(items: &mut [T], mut compare: impl FnMut(&T, &T) -> 
 | [`Reader::shortcuts`](#os-atallos-do-arquivo-shortcuts), en `config.rs` | Desde a 2.6: as entradas de `[shortcuts]`, na orde do arquivo, para que valla a primeira de cada combinación. |
 | [`Environment::block`](#o-bloque-block) | As variábeis do contorno, polo nome, sen distinguir maiúsculas. |
 | `profiles::detect`, en `meiga-win` | As versións de PowerShell, a máis nova primeiro, e as distribucións de WSL, a por defecto primeiro e as outras polo nome ([Código › meiga-win › `profiles.rs`](meiga-win.md#cratesmeiga-winsrcprofilesrs)). |
+| [`merge_sort`](#a-ordenación-por-mestura-short-merge_sort_by-e-merge_sort), neste arquivo | Desde a 5.1: os anacos de ata 20 elementos das listas longas. |
 
-**Probas.** Dúas:
+### A ordenación por mestura: `SHORT`, `merge_sort_by` e `merge_sort`
+
+Desde a subfase 5.1, para as listas longas: as entradas dun cartafol, que ordena [`Listing::sort_by`](#a-orde-da-listaxe-sort_by-entry-e-name), miles nun cartafol grande. A de inserción sería moi lenta con elas: cunha lista ao revés, uns n²/2 cambios de sitio, 12,5 millóns con 5 000 entradas. As da biblioteca estándar engaden uns 12 KB a un binario feito coma `meiga.exe`, a estábel, ou uns 9,7 KB, a inestábel, por cada clase de lista (ADR 0037, contexto). Esta ocupa uns 1,5 KB, e con estas listas é máis rápida ca a estábel, porque o sistema de arquivos as dá case ordenadas: NTFS garda os nomes en maiúsculas, en orde binaria. Unha ordenación por montón (*heap sort*) ocuparía medio KB, pero nestas listas era de dúas a catro veces máis lenta ca esta (ADR 0037, alternativas consideradas).
+
+```rust
+/// The lists that are this long or shorter are sorted by insertion, which
+/// is faster with them than merging.
+const SHORT: usize = 20;
+
+/// Sorts `items` as `compare` orders them, in time proportional to n log n,
+/// with a buffer of half of their length. Items that it finds equal keep
+/// their order, as with [`slice::sort_by`]. Two halves that are already in
+/// order are not merged, so a list that is nearly sorted takes little more
+/// than one comparison for each item.
+pub fn merge_sort_by<T: Copy>(items: &mut [T], mut compare: impl FnMut(&T, &T) -> Ordering) {
+    let mut buffer = Vec::with_capacity(items.len() / 2);
+    merge_sort(items, &mut buffer, &mut compare);
+}
+
+fn merge_sort<T: Copy>(
+    items: &mut [T],
+    buffer: &mut Vec<T>,
+    compare: &mut impl FnMut(&T, &T) -> Ordering,
+) {
+    if items.len() <= SHORT {
+        insertion_sort_by(items, &mut *compare);
+        return;
+    }
+    let middle = items.len() / 2;
+    merge_sort(&mut items[..middle], buffer, compare);
+    merge_sort(&mut items[middle..], buffer, compare);
+    if compare(&items[middle - 1], &items[middle]) != Ordering::Greater {
+        return;
+    }
+    // The left half waits in the buffer, and each item goes to its place
+    // from the left: the right half never overtakes what it has not merged.
+    buffer.clear();
+    buffer.extend_from_slice(&items[..middle]);
+    let (mut left, mut right, mut at) = (0, middle, 0);
+    while left < buffer.len() && right < items.len() {
+        // On a tie, the item of the left half goes first: the sort is
+        // stable.
+        if compare(&items[right], &buffer[left]) == Ordering::Less {
+            items[at] = items[right];
+            right += 1;
+        } else {
+            items[at] = buffer[left];
+            left += 1;
+        }
+        at += 1;
+    }
+    // What is left of the right half is in its place already.
+    let rest = &buffer[left..];
+    items[at..at + rest.len()].copy_from_slice(rest);
+}
+```
+
+- **`SHORT`**: as listas de 20 elementos ou menos ordénaas a de inserción, que con elas é máis rápida ca mesturar, coma di o comentario.
+- **`merge_sort_by`** ordena `items` coma os ordena `compare`, coma `insertion_sort_by`, pero en tempo proporcional a n log n, cun búfer da metade da súa lonxitude, coma di o seu comentario. É estábel, coma `slice::sort_by`: os elementos que atopa iguais quedan na orde na que estaban. Reserva o búfer unha vez, e `merge_sort` fai o traballo, chamándose a si mesma co mesmo búfer.
+- **`T: Copy`**: os elementos cópianse ao búfer e de volta, sen `swap`. As entradas dun cartafol ordénanse coma números de 32 bits, as súas posicións, que se copian sen custo ([`sort_by`](#a-orde-da-listaxe-sort_by-entry-e-name)).
+
+**`merge_sort`**, paso a paso:
+
+1. **Unha lista curta**, de ata `SHORT` elementos, ordénaa `insertion_sort_by`. `&mut *compare` pásalle a comparación, prestada outra vez: `insertion_sort_by` quere un `impl FnMut`, e un `&mut` a un `FnMut` tamén o é.
+2. **As dúas metades**, cada unha coa mesma función: a esquerda ata `middle`, a metade, e a dereita desde el, cun elemento máis se a lonxitude é impar.
+3. **Dúas metades xa en orde non se mesturan**, coma di o comentario de `merge_sort_by`: se o último da esquerda non vai despois do primeiro da dereita, a lista xa está ordenada, cunha comparación. Así, unha lista xa ordenada leva unha comparación menos ca elementos: cada anaco curto, unha menos ca a súa lonxitude, e cada mestura, unha.
+4. **A mestura.** A metade esquerda cópiase ao búfer, e os elementos van ao seu sitio desde a esquerda (`at`): en cada paso, o primeiro dos que quedan na dereita, só se vai antes (`Less`), ou se non, o primeiro dos do búfer. Nun empate vai o da esquerda, e por iso é estábel, coma di o comentario. A dereita nunca pisa o que aínda non mesturou, coma di o outro: `at` é o que xa colleu das dúas metades, e `right`, `middle` máis o que colleu da dereita, así que `at` vai sempre por detrás de `right`.
+5. **O resto.** Cando unha metade se acaba, o que queda no búfer vai ao final (`copy_from_slice`); e o que queda da dereita xa está no seu sitio, coma di o último comentario.
+
+- **Canto traballa.** Cunha lista calquera, uns n log₂ n comparacións, menos nos anacos curtos; cunha xa ordenada, n − 1; e cunha case ordenada, pouco máis ca unha por elemento, coma di o comentario de `merge_sort_by`: só se mesturan as metades onde hai algo fóra do seu sitio.
+- **A memoria.** O búfer reutilízase en cada mestura (`clear` e `extend_from_slice`): a máis grande, a última, necesita a metade da lista, e esa é a capacidade que reserva `merge_sort_by`, así que nunca reserva máis.
+- **Recursiva**: unha lista de n elementos fai uns log₂(n / 20) niveis de chamadas, poucos para a pila: oito coas 5 000 entradas dun cartafol.
+
+**Probas.** Sete, cinco delas desde a 5.1. Desde a 5.1, `merge_counting` ordena cunha comparación que conta cantas veces a chaman, coma di o seu comentario.
 
 | Proba | Que comproba |
 |---|---|
 | `it_sorts_as_the_stable_sort_of_the_standard_library` | Listas de 0 a 39 elementos, con chaves do 0 ao 7, saídas dunha secuencia *xorshift* fixa, e a posición de cada elemento: quedan igual ca con `sort_by_key` da biblioteca estándar, que é estábel. Con tantas chaves repetidas, os elementos iguais só quedan na orde das súas posicións se a ordenación é estábel. |
 | `it_follows_the_order_that_it_is_given` | `[3, 1, 4, 1, 5, 9, 2, 6]`, coa comparación ao revés, queda `[9, 6, 5, 4, 3, 2, 1, 1]`. |
+| `the_merge_sort_sorts_the_lists_that_it_merges_and_the_short_ones` | Desde a 5.1. Listas ao revés, o peor caso para mesturar e para a inserción, coma di o comentario, de 0, 1, 2, 19, 20, 21, 41 e 1 000 elementos: as que ordena por inserción, a que mestura unha vez e as que mestura moitas veces quedan ordenadas. |
+| `the_merge_sort_follows_the_order_that_it_is_given` | Desde a 5.1. Os números do 0 ao 99 noutra orde (`n * 37 % 100`), coa comparación ao revés, quedan do 99 ao 0. |
+| `a_sorted_list_takes_a_comparison_for_each_item_but_one` | Desde a 5.1. Unha lista de 1 000 elementos xa ordenada leva 1000 − 64 + 63 comparacións, 999: coma di o comentario, cada un dos 64 anacos curtos, unha menos ca a súa lonxitude, e cada unha das 63 mesturas, unha. A mesma lista cos elementos 10 e 900 cambiados de sitio, que se mesturan en cada nivel ata arriba, coma di o outro comentario, e unha baralla (`n * 389 % 1000`) quedan ordenadas, e a primeira leva menos da metade das comparacións ca a segunda. Ata `8564f40` chamábase `a_sorted_list_takes_one_comparison_for_each_item_and_a_few_more`, unhas poucas máis, e leva unha menos; atopouno a documentación do código. |
+| `the_merge_sort_keeps_the_order_of_equal_items` | Desde a 5.1. 200 pares dunha chave, de 0 a 2, e a súa posición, en orde inversa: despois de ordenar polas chaves, os de cada chave seguen coas súas posicións na orde que tiñan, de maior a menor, tamén entre as metades que mestura, coma di o comentario. |
+| `the_merge_sort_is_the_stable_sort_of_the_standard_library` | Desde a 5.1, con `proptest`: 2 000 listas de ata 299 chaves de 0 a 11, coa posición de cada unha, quedan igual ca con `sort_by_key`, a estábel da biblioteca estándar, coma di o seu comentario. Con tantas chaves repetidas, só quedan iguais se a ordenación é estábel. |
 
 ## `crates/meiga-core/src/shortcut.rs`
 
@@ -10759,6 +10866,1160 @@ fn random_edits_keep_the_field_whole_and_undo_to_the_start() {
 - **Atopou un fallo** mentres se escribía o campo: o arrastre por palabras despois dun dobre clic seguía coa palabra do texto de antes ([`edited`](#editar-replace-e-edited)).
 
 **Como se comproba.** Só coas probas, a cobertura das liñas de `history.rs`, `keys.rs`, `segment.rs` e `mod.rs` é do 100 %: a primeira medida atopou en `replace` unha garda á que non chegaba ningunha chamada, e quitouse (`67295da`) ([Tecnoloxías › A cobertura e os mutantes](../tecnoloxias.md#64-a-cobertura-e-os-mutantes)). `cargo mutants --in-diff`, co *diff* da 3.2, fixo 323 mutantes: 252, collidos polas probas; 22, que fan que as probas non rematen, cun bucle sen fin ao camiñar polos grafemas ou polas palabras (*timeout*); 41, que non compilan (*unviable*); e 8, que sobrevivían (*missed*). Un mutante que sobrevivía, `<` por `<=` en `follow_caret`, era equivalente, e `follow_caret` usa agora un `clamp`, sen esa comparación (`cc18533`). Outros sete sobrevivían no mapa das teclas: coas gardas de C, V e Y sempre certas, ou con `||` en vez de `&&` nas de C, V, Y e Z, as letras soas copiaban, pegaban, desfacían ou refacían, e ningunha proba o vía, porque ningunha escribía esas letras coas súas teclas; `the_letters_of_the_commands_write_themselves_without_ctrl` (`88dd960`) cólleos os sete. E o exemplo de consola probouse enteiro a través dun ConPTY, con teclas enteiras ([Código › meiga-win › `examples/field.rs`](meiga-win.md#cratesmeiga-winexamplesfieldrs)); documentándoo, atopouse que outro número de celas non era un cambio ([`set_columns`](#os-cambios-e-as-celas-take_changes-e-set_columns), `b96fa25`). Despois, a revisión independente do código atopou dous fallos máis, arranxados en `a99de8c`, cadanseu cunha proba que falla sen o arranxo: o campo tiraba os caracteres de Ctrl+Alt que non eran do AltGr exacto ([`key`](#key-a-entrada-das-teclas)), e unha edición que deixaba o mesmo texto era un cambio do texto ([`edited`](#editar-replace-e-edited)). E, documentando o código, o axente da documentación atopou o resto do que arranxou `50d2379`: a proba ao chou non vía un cursor fóra da vista ([`check`](#a-proba-ao-chou-random_edits_keep_the_field_whole_and_undo_to_the_start)); ningunha proba comprobaba que `set_text` esquece a metade dun carácter e o arrastre; `show` miraba unha condición que sempre se cumpría, e `follow_caret` movía sen celas unha parte do texto que nada podía ver; e algúns comentarios dicían menos ca o código. Despois de cada arranxo, outra vez os mutantes das funcións que cambiaron: os 74 de `command` e `follow_caret`, collidos todos; os 26 de `key`, `edited`, `replace`, `undo`, `redo` e `track`, 25 collidos e un que non compila; e os 12 de `show`, `follow_caret` e `set_text`, collidos todos.
+
+## `crates/meiga-core/src/explorer/mod.rs`
+
+Desde a subfase 5.1: o **modelo do explorador**, sen Windows ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md), decisión 7; [Arquitectura › O explorador](../arquitectura.md#o-explorador)). O explorador fai as funcións 3 e 6 de meiga: moverse polos cartafoles sen escribir `cd`, e buscar por debaixo do cartafol da tab. A fase 5 faino por partes, e este módulo é a base das seguintes: o cartafol que mostra, coas súas entradas ou o erro que non deixou lelas; as entradas que mostra, coas ocultas ou sen elas; a seleccionada; e o cartafol ao que vai mentres a plataforma o le. Non le ningún cartafol: pídeo, e toma a resposta. A lectura, nun fío propio, está en `meiga-win` ([Código › meiga-win › `folders.rs`](meiga-win.md#cratesmeiga-winsrcfoldersrs)); e o que fan outros exploradores, do que saen estas regras, en [Tecnoloxías › Os cartafoles noutros programas](../tecnoloxias.md#73-os-cartafoles-noutros-programas). Na 5.1 úsano as súas probas e o exemplo `folders` de `meiga-win` ([`examples/folders.rs`](meiga-win.md#cratesmeiga-winexamplesfoldersrs)), pero non `meiga.exe`, que o usará desde a 5.2, co panel: por iso `meiga.exe` segue igual ca na 4.5, coas mesmas 1 353 funcións, dos mesmos tamaños.
+
+```rust
+//! The explorer of folders (ADR 0037), without Windows: the entries of a
+//! folder, the folders first, in the order that the platform gives them,
+//! which is the one of the Explorer of Windows; the ones that it shows, with
+//! the hidden ones or without them; the one that is selected; and the
+//! folders that it goes to.
+//!
+//! The explorer never reads a folder: each folder that it goes to is a
+//! [`Request`], with a [`Ticket`], and the platform reads it on a thread of
+//! its own and gives back its [`Listing`], or why it could not read it, with
+//! that ticket ([`Explorer::listed`]). Only the answer to the last request
+//! counts: one that comes after a newer request is dropped. Until the answer
+//! comes, the explorer keeps showing what it showed, and says what it reads.
+//!
+//! It selects by the exact name: when it goes up, the folder where it was;
+//! when it reads the folder again, the entry that was selected; and when it
+//! hides the hidden entries, the next one that it shows.
+//!
+//! Subphase 5.2 draws it, with the keys and the mouse; 5.3 filters its
+//! entries, 5.4 searches below its folder, 5.5 takes the shell of the tab to
+//! one of its folders, and 5.6 goes through the folders of WSL.
+
+pub mod path;
+#[cfg(test)]
+mod tests;
+
+use std::cmp::Ordering;
+
+use crate::sort::merge_sort_by;
+```
+
+- **O comentario do módulo** (`//!`) di o que garda o explorador e a súa regra principal: nunca le un cartafol. Cada cartafol ao que vai é unha petición, un [`Request`](#as-peticións-ticket-e-request), co seu número, o [`Ticket`](#as-peticións-ticket-e-request); a plataforma léo nun fío propio, e devolve a súa listaxe, ou por que non o puido ler, con ese número ([`listed`](#a-resposta-da-plataforma-listed)). Só conta a resposta á última petición: unha que chega despois doutra petición máis nova descártase. Mentres non chega, o explorador segue mostrando o que mostraba, e di que le. Despois, como selecciona, polo nome exacto; e as subfases que o usarán: a 5.2 debúxao, coas teclas e o rato; a 5.3 filtra as súas entradas; a 5.4 busca por debaixo do seu cartafol; a 5.5 leva a shell da tab a un dos seus cartafoles; e a 5.6 percorre os de WSL.
+- **`pub mod path;`**: as rutas de Windows, públicas, porque tamén as usa a plataforma: `meiga_core::explorer::path::normalize` ([`path.rs`](#cratesmeiga-coresrcexplorerpathrs)). **`mod tests;`**: as probas, só con `cargo test` (`#[cfg(test)]`), nun arquivo aparte ([`tests.rs`](#cratesmeiga-coresrcexplorertestsrs)). Coma `model`, `term` e `ui`, o módulo ten submódulos, así que vai nun cartafol, `src/explorer/`, e este arquivo é o seu `mod.rs`.
+- **`merge_sort_by`**, de [`sort.rs`](#a-ordenación-por-mestura-short-merge_sort_by-e-merge_sort), ordena as entradas ([`sort_by`](#a-orde-da-listaxe-sort_by-entry-e-name)).
+
+O camiño dun cartafol, desde que se pide ata que se mostra:
+
+1. **A petición.** Quen usa o explorador, na 5.1 o exemplo e desde a 5.2 a xanela, chama a [`open`, `enter`, `parent` ou `refresh`](#ir-a-un-cartafol-open-enter-parent-refresh-e-request), que dan un `Request`: a ruta do cartafol e o seu *ticket*. O explorador gárdao coma a petición que agarda.
+2. **A lectura.** Quen o usa pásalle o `Request` á plataforma, que le o cartafol nun fío propio, pono na orde do Explorador de Windows e devolve o *ticket* coa `Listing`, ou co erro ([`folders::spawn`](meiga-win.md#o-fío-reading-spawn-e-spawn_with)).
+3. **A resposta.** Quen o usa dálla ao explorador con [`listed`](#a-resposta-da-plataforma-listed), que só a toma se é a da petición que agarda: entón mostra ese cartafol, e selecciona a entrada que toca.
+4. **O debuxo.** Quen o usa debuxa o que mostra o explorador: o cartafol ao que vai, se le, o erro, as entradas e a seleccionada ([o que mostra](#o-que-mostra-para-quen-o-debuxa)).
+
+### O que é cada entrada: `Kind` e `Entry`
+
+```rust
+/// What an entry of a folder is, besides its name.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct Kind {
+    /// A folder, or a link to one, which the explorer can open.
+    pub folder: bool,
+    /// A link, as a symbolic link or a junction: to a folder, if it is also
+    /// one.
+    pub link: bool,
+    /// Hidden, as Windows marks some entries: the explorer shows it only if
+    /// it shows the hidden ones.
+    pub hidden: bool,
+    /// Its name is not valid UTF-16, which Windows allows: the listing has
+    /// it with U+FFFD in place of what is not, and the explorer cannot open
+    /// it, because it cannot write its path.
+    pub lossy: bool,
+}
+
+/// An entry of a folder: its name, and what it is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Entry<'a> {
+    pub name: &'a str,
+    pub kind: Kind,
+}
+```
+
+**`Kind`**: o que é unha entrada, ademais do seu nome, en catro sinais, coma din os seus comentarios:
+
+| Campo | Que di | Que fai o explorador |
+|---|---|---|
+| `folder` | Un cartafol, ou unha ligazón a un. | Van primeiro, e pódese entrar neles. |
+| `link` | Unha ligazón, coma unha ligazón simbólica ou unha *junction*: a un cartafol, se tamén é `folder`. | Nada: quen o debuxa mostra que é unha ligazón. |
+| `hidden` | Oculta, coma marca Windows algunhas entradas. | Só a mostra se mostra as ocultas. |
+| `lossy` | O seu nome non é UTF-16 válido, coma permite Windows: a listaxe ten o nome con U+FFFD (�) no lugar do que non o é. | Non entra nela nin dá a súa ruta, porque non a pode escribir. |
+
+- **Son independentes**, e decídeos a plataforma, polos atributos e a etiqueta de cada entrada ([`kind`](meiga-win.md#o-que-é-cada-entrada-kind)). `Documents and Settings`, en `C:\`, é unha *junction* oculta a un cartafol: `folder`, `link` e `hidden` á vez. Unha ligazón simbólica a un arquivo só é `link`; e unha de WSL, que non leva o atributo de cartafol, tampouco é `folder`, aínda que leve a un cartafol: a 5.6 decide que facer con elas (ADR 0037, consecuencias).
+- `derive`: `Copy`, porque son catro `bool`, catro bytes; `Default`, que dá todo `false`, un arquivo; `PartialEq` e `Eq`, que usan as probas; e `Hash`.
+- **`Entry<'a>`**: o nome e o `Kind` dunha entrada. O nome é un `&str` prestado da listaxe (`'a`): ler as entradas non copia ningún texto. Os campos son públicos, porque unha `Entry` só se le.
+
+### A listaxe: `Slot` e `Listing`
+
+```rust
+/// Where the name of an entry is in the names of its listing, and what the
+/// entry is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Slot {
+    start: u32,
+    end: u32,
+    kind: Kind,
+}
+
+/// The entries of a folder, in the order to show them: their names, one
+/// after the other in a single string, which takes far less memory and
+/// time than one for each, and what each one is.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Listing {
+    names: String,
+    slots: Vec<Slot>,
+}
+```
+
+- **`Listing`**: as entradas dun cartafol, na orde na que se mostran, coma di o seu comentario: os seus nomes, un detrás doutro nunha soa cadea, `names`, e un `Slot` para cada entrada, `slots`. Un `String` por nome reservaría memoria unha vez para cada un, e ocuparía 24 bytes ademais do texto; así, a listaxe reserva dúas veces, e cada entrada ocupa 12 bytes ademais do seu nome. É o que dá a plataforma, enteiro e ordenado, e o explorador gárdao tal cal (ADR 0037, decisión 6).
+- **`Slot`**, privado: onde está o nome dunha entrada en `names`, do byte `start` ao `end`, e o seu `Kind`, coma di o seu comentario. As posicións son `u32`, a metade ca un `usize`: os nomes dunha listaxe ocupan como moito 4 GiB (debaixo).
+- `derive`: `Clone`, porque o `Explorer` se pode copiar; `Default`, a listaxe baleira; e `PartialEq` e `Eq`, para as probas.
+
+```rust
+pub fn new() -> Self {
+    Self::default()
+}
+
+/// An empty listing with room for `entries` entries, whose names take
+/// `bytes` bytes, in UTF-8.
+pub fn with_capacity(entries: usize, bytes: usize) -> Self {
+    Self {
+        names: String::with_capacity(bytes),
+        slots: Vec::with_capacity(entries),
+    }
+}
+
+/// Adds the entry `name` at the end. The names of a listing take 4 GiB
+/// at most: one that would go past them is left out.
+pub fn push(&mut self, name: &str, kind: Kind) {
+    let start = self.names.len();
+    let (Ok(start), Ok(end)) = (u32::try_from(start), u32::try_from(start + name.len())) else {
+        return;
+    };
+    self.names.push_str(name);
+    self.slots.push(Slot { start, end, kind });
+}
+
+pub fn len(&self) -> usize {
+    self.slots.len()
+}
+
+pub fn is_empty(&self) -> bool {
+    self.slots.is_empty()
+}
+
+/// The entry at `index`.
+pub fn get(&self, index: usize) -> Option<Entry<'_>> {
+    self.slots.get(index).map(|slot| self.entry(slot))
+}
+
+/// The entries, in order.
+pub fn iter(&self) -> impl Iterator<Item = Entry<'_>> {
+    self.slots.iter().map(|slot| self.entry(slot))
+}
+
+/// The place of the entry whose name is exactly `name`.
+pub fn position(&self, name: &str) -> Option<usize> {
+    self.slots.iter().position(|slot| self.name(slot) == name)
+}
+```
+
+| Método | Que fai |
+|---|---|
+| `new()` | Unha listaxe baleira. |
+| `with_capacity(entries, bytes)` | Unha baleira, con sitio para `entries` entradas e `bytes` bytes de nomes, en UTF-8, coma di o comentario: a plataforma sabe cantas son antes de facela ([`sorted`](meiga-win.md#a-orde-do-explorador-sorted-e-sortkeys)). |
+| `push(name, kind)` | Engade unha entrada ao final: o seu nome a `names`, e o seu `Slot`. |
+| `len()` e `is_empty()` | Cantas entradas ten, e se non ten ningunha. Clippy pide un `is_empty` xunto a cada `len`. |
+| `get(index)` | A entrada nesa posición, ou `None` despois da última. |
+| `iter()` | As entradas, en orde. |
+| `position(name)` | A posición da entrada que se chama exactamente `name`, coas súas maiúsculas e os seus acentos. |
+
+- **O límite de `push`**, coma di o comentario: se o nome levase o final dos nomes máis aló do que cabe nun `u32`, 4 GiB, a entrada quédase fóra (`let … else`, que volta sen facer nada). Ningún cartafol ten tantos nomes: serían millóns de entradas de 255 caracteres.
+- **`position`** percorre as entradas ata atopar o nome exacto: con el selecciona o explorador polo nome ([`visible_place`](#o-que-mostra-shown)). Con miles de entradas, uns microsegundos, unha vez por resposta.
+- **`entry`** e **`name`**, privados, fan a `Entry` dun `Slot` ([debaixo](#a-orde-da-listaxe-sort_by-entry-e-name)).
+
+### A orde da listaxe: `sort_by`, `entry` e `name`
+
+```rust
+/// Puts the entries in the order to show them: the folders first, and
+/// then, in each group, as `compare` orders them by their places in the
+/// listing before this; the ones that it finds equal, by their names,
+/// code point by code point, so that the order is always the same. With
+/// the sort keys of Windows, it is the order of its Explorer (ADR 0037).
+pub fn sort_by(&mut self, mut compare: impl FnMut(usize, usize) -> Ordering) {
+    let count = u32::try_from(self.slots.len()).unwrap_or(u32::MAX);
+    let mut order: Vec<u32> = (0..count).collect();
+    merge_sort_by(&mut order, |&a, &b| {
+        let (first, second) = (&self.slots[a as usize], &self.slots[b as usize]);
+        second
+            .kind
+            .folder
+            .cmp(&first.kind.folder)
+            .then_with(|| compare(a as usize, b as usize))
+            .then_with(|| self.name(first).cmp(self.name(second)))
+    });
+    let sorted: Vec<Slot> = order
+        .iter()
+        .map(|&place| self.slots[place as usize])
+        .collect();
+    self.slots = sorted;
+}
+
+fn entry(&self, slot: &Slot) -> Entry<'_> {
+    Entry {
+        name: self.name(slot),
+        kind: slot.kind,
+    }
+}
+
+fn name(&self, slot: &Slot) -> &str {
+    self.names
+        .get(slot.start as usize..slot.end as usize)
+        .unwrap_or_default()
+}
+```
+
+**`sort_by`** pon as entradas na orde na que se mostran, coma di o seu comentario:
+
+1. **Os cartafoles primeiro**: `second.kind.folder.cmp(&first.kind.folder)` compara ao revés, para que `true` vaia antes ca `false`.
+2. **Despois, a orde que lle dá a plataforma**: `compare` recibe as posicións de dúas entradas na listaxe de antes de ordenar, e di cal vai antes. A plataforma dá así a orde do Explorador de Windows, coas claves de ordenación que fixo para cada entrada, na orde na que as engadiu ([`sorted`](meiga-win.md#a-orde-do-explorador-sorted-e-sortkeys)), sen que o explorador saiba como se fan (ADR 0037, decisión 3).
+3. **Dúas que `compare` atopa iguais**, polos seus nomes, punto de código a punto de código, coma di o comentario: comparar dous `str` compara os seus bytes en UTF-8, que dá esa orde. Así, a orde é sempre a mesma, tamén con dúas claves iguais.
+
+- **Ordena as posicións, e non as entradas**: `order` son os números das entradas, de 0 á última, en `u32`, e [`merge_sort_by`](#a-ordenación-por-mestura-short-merge_sort_by-e-merge_sort) ordénaos; despois, `sorted` colle os `Slot` nesa orde. Así, `compare` recibe sempre as posicións de antes, coas que a plataforma atopa as súas claves, e os nomes non se moven: só os `Slot`.
+- **A ordenación por mestura**, estábel e propia: o sistema de arquivos dá as entradas case ordenadas, e con elas é máis rápida ca a de Rust, e ocupa menos (ADR 0037, decisión 3).
+- `then_with` só chama á comparación seguinte se a anterior deu `Equal`: os nomes só se comparan entre dúas entradas que a plataforma atopa iguais.
+- `unwrap_or(u32::MAX)`: unha listaxe dun cartafol nunca ten tantas entradas, porque cada unha ten un nome, e os nomes caben en 4 GiB.
+- **`entry`** fai a `Entry` dun `Slot`, e **`name`**, o seu nome: o anaco de `names` de `start` a `end`. `get` daría `None` se as posicións non estivesen nos bordos dun carácter, e entón `unwrap_or_default`, un nome baleiro, sen `unwrap`, que Clippy non permite; pero `push` sempre as pon nos bordos dun nome.
+
+### As peticións: `Ticket` e `Request`
+
+```rust
+/// The number of a request, which its answer brings back.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Ticket(u64);
+
+impl Ticket {
+    /// The ticket as a number: each request of an explorer has the next
+    /// one.
+    pub const fn get(self) -> u64 {
+        self.0
+    }
+}
+
+/// A folder that the explorer asks the platform to read, and the ticket of
+/// the answer.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Request {
+    pub ticket: Ticket,
+    /// The path of the folder, normalized ([`path::normalize`]).
+    pub folder: String,
+}
+```
+
+- **`Ticket`**: o número dunha petición, que a súa resposta trae de volta, coma di o seu comentario. É un `u64` dentro dun tipo propio, coma [`TabId`](#tabid-e-windowid): o compilador non o confunde cun número calquera. O campo é privado: só o explorador fai *tickets*, un máis cada vez ([`request`](#ir-a-un-cartafol-open-enter-parent-refresh-e-request)), e nunca repite ningún.
+- **`get`** dá o número, coma di o comentario: cada petición dun explorador ten o seguinte. Ao contrario ca `TabId`, non hai ningunha función que volte facer o `Ticket` co seu número: o exemplo leva o `Ticket` mesmo coa resposta, nunha canle ([`Answers`](meiga-win.md#as-respostas-dos-fíos-answer-e-answers)), e na 5.1 `get` só o usa unha proba, que mira que a segunda petición leva o número seguinte ao da primeira.
+- Desde `8564f40`, o comentario de `get` di que cada petición ten o número seguinte. Ata entón dicía que a plataforma podía darlle o número á xanela coa resposta, e a plataforma non o fai: dálle o `Ticket`; atopouno a documentación do código.
+- `derive`: `Copy`, coma un número; `PartialEq` e `Eq`, para comparalo co da petición que agarda; e `Hash`.
+- **`Request`**: o cartafol que o explorador lle pide á plataforma que lea, e o *ticket* da resposta, coma di o seu comentario. O cartafol é unha ruta de Windows, xa coma as garda o explorador ([`normalize`](#como-garda-as-rutas-normalize)). Os dous campos son públicos: a plataforma le o cartafol, e devolve o *ticket*. É `Clone`, porque o explorador garda unha copia da que agarda, e `PartialEq` e `Eq`, para as probas.
+
+### O que mostra: `Shown`
+
+```rust
+/// What the explorer shows: a folder, and its entries or why it could not
+/// read them.
+#[derive(Clone, Debug)]
+struct Shown {
+    folder: String,
+    /// Empty if the folder could not be read.
+    listing: Listing,
+    failure: Option<String>,
+    /// The places in the listing of the entries that it shows, in order.
+    visible: Vec<u32>,
+    /// The entry that is selected: its place in `visible`. Always one if
+    /// there are any.
+    selected: Option<usize>,
+}
+
+impl Shown {
+    /// Takes the entries to show from the listing: all of them, or the ones
+    /// that are not hidden.
+    fn filter(&mut self, show_hidden: bool) {
+        self.visible.clear();
+        self.visible.extend(
+            self.listing
+                .slots
+                .iter()
+                .zip(0..)
+                .filter(|(slot, _)| show_hidden || !slot.kind.hidden)
+                .map(|(_, place)| place),
+        );
+    }
+
+    /// The place in `visible` of the entry whose name is exactly `name`.
+    fn visible_place(&self, name: &str) -> Option<usize> {
+        let place = u32::try_from(self.listing.position(name)?).ok()?;
+        self.visible.binary_search(&place).ok()
+    }
+
+    fn get(&self, index: usize) -> Option<Entry<'_>> {
+        let place = *self.visible.get(index)?;
+        self.listing.get(place as usize)
+    }
+
+    fn selected_entry(&self) -> Option<Entry<'_>> {
+        self.get(self.selected?)
+    }
+
+    /// The first entry that it shows, if any.
+    fn first(&self) -> Option<usize> {
+        (!self.visible.is_empty()).then_some(0)
+    }
+}
+```
+
+- **`Shown`**, privado: o que mostra o explorador, coma di o seu comentario. O cartafol, a súa ruta; a súa listaxe enteira, tamén coas ocultas, baleira se non se puido ler; `failure`, por que non se puido ler, ou `None`; as entradas que mostra, `visible`; e a seleccionada, `selected`.
+- **`visible`** garda as posicións na listaxe das entradas que mostra, en orde, coma di o comentario: todas, ou as que non son ocultas. Así, mostrar ou agochar as ocultas non copia nin move ningunha entrada, e a listaxe segue enteira.
+- **`selected`** é a posición en `visible` da seleccionada, e non na listaxe: a que debuxa quen o usa, contada entre as que se ven. Sempre hai unha, se se mostra algunha, coma di o comentario: as probas compróbano despois de cada cambio.
+
+| Método | Que fai |
+|---|---|
+| `filter(show_hidden)` | Fai `visible` outra vez: as posicións de todas as entradas, ou das que non son ocultas, coma di o comentario. `zip(0..)` dálle a cada `Slot` a súa posición, coma `u32`; `enumerate` daría un `usize`. |
+| `visible_place(name)` | A posición en `visible` da entrada que se chama exactamente `name`, se se mostra: [`position`](#a-listaxe-slot-e-listing) dá a súa posición na listaxe, e `binary_search` búscaa en `visible`, que está en orde. Se está oculta, ou non está, `None`. |
+| `get(index)` | A entrada en `index` das que se mostran. |
+| `selected_entry()` | A seleccionada, se hai: `self.selected?` volta con `None` se non hai ningunha. |
+| `first()` | A primeira das que se mostran, 0, ou `None` se non se mostra ningunha: `then_some` dá `Some(0)` se a condición é certa. |
+
+### O explorador: `Pending` e `Explorer`
+
+```rust
+/// The request that the explorer waits for, and the name of the entry to
+/// select when its answer comes.
+#[derive(Clone, Debug)]
+struct Pending {
+    request: Request,
+    select: Option<String>,
+}
+
+/// The explorer: what it shows, and the folder that it goes to.
+#[derive(Clone, Debug, Default)]
+pub struct Explorer {
+    shown: Option<Shown>,
+    pending: Option<Pending>,
+    show_hidden: bool,
+    /// The last ticket that it gave.
+    tickets: u64,
+}
+```
+
+- **`Pending`**, privado: a petición que agarda o explorador, e o nome da entrada que seleccionará cando chegue a súa resposta, coma di o seu comentario: ao subir, o cartafol de onde vén; ao ler outra vez, a que estaba seleccionada; e ao abrir ou ao entrar, ningún, que é a primeira.
+- **`Explorer`**: o que mostra, `shown`, nada ata a primeira resposta; a petición que agarda, `pending`, mentres le un cartafol; se mostra as ocultas, `show_hidden`; e o último *ticket* que deu, `tickets`, coma di o comentario. Os campos son privados: as súas regras, coma que sempre hai unha seleccionada se se mostra algunha, só as poden cambiar os seus métodos.
+- `derive`: `Clone`, `Debug` e `Default`, un explorador que non mostra nada nin agarda nada.
+
+```rust
+/// An explorer that shows nothing yet, and that will show the hidden
+/// entries if `show_hidden`.
+pub fn new(show_hidden: bool) -> Self {
+    Self {
+        show_hidden,
+        ..Self::default()
+    }
+}
+```
+
+**`new`** fai un explorador que aínda non mostra nada, e que mostrará as ocultas se `show_hidden`, coma di o comentario: o resto, o de `Default`. As ocultas van agochadas por defecto, coma no Explorador de Windows (ADR 0037, decisión 4), e o exemplo dálle `false`; a tecla que as mostra na xanela chega na 5.2.
+
+### Ir a un cartafol: `open`, `enter`, `parent`, `refresh` e `request`
+
+```rust
+/// Goes to `folder`, a path of Windows, which it normalizes
+/// ([`path::normalize`]): when its listing comes, it selects the first
+/// entry.
+pub fn open(&mut self, folder: &str) -> Request {
+    self.request(path::normalize(folder), None)
+}
+
+/// Goes into the entry that is selected, if it is a folder that it can
+/// open.
+pub fn enter(&mut self) -> Option<Request> {
+    let shown = self.shown.as_ref()?;
+    let entry = shown.selected_entry()?;
+    if !entry.kind.folder || entry.kind.lossy {
+        return None;
+    }
+    let folder = path::join(&shown.folder, entry.name);
+    Some(self.request(folder, None))
+}
+
+/// Goes up from the folder that it goes to, or else from the one that
+/// it shows, and selects there the folder where it was: pressed twice
+/// before the first answer comes, it goes up twice. A root has nowhere
+/// to go.
+pub fn parent(&mut self) -> Option<Request> {
+    let (folder, name) = path::parent(self.target()?)?;
+    let (folder, name) = (folder.to_owned(), name.to_owned());
+    Some(self.request(folder, Some(name)))
+}
+
+/// Reads again the folder that it goes to, or else the one that it
+/// shows, and keeps the entry that is selected.
+pub fn refresh(&mut self) -> Option<Request> {
+    let (folder, select) = if let Some(pending) = &self.pending {
+        (pending.request.folder.clone(), pending.select.clone())
+    } else {
+        let shown = self.shown.as_ref()?;
+        let select = shown.selected_entry().map(|entry| entry.name.to_owned());
+        (shown.folder.clone(), select)
+    };
+    Some(self.request(folder, select))
+}
+
+fn request(&mut self, folder: String, select: Option<String>) -> Request {
+    self.tickets += 1;
+    let request = Request {
+        ticket: Ticket(self.tickets),
+        folder,
+    };
+    self.pending = Some(Pending {
+        request: request.clone(),
+        select,
+    });
+    request
+}
+```
+
+As catro maneiras de ir a un cartafol dan a petición para a plataforma, ou `None` se non hai a onde ir:
+
+| Método | A onde vai | Que selecciona ao chegar |
+|---|---|---|
+| `open(folder)` | A `folder`, unha ruta de Windows, que garda coma as garda o explorador ([`normalize`](#como-garda-as-rutas-normalize)): un cartafol calquera, coma o da tab. Sempre ten a onde ir. | A primeira entrada. |
+| `enter()` | Á entrada seleccionada, se é un cartafol que pode abrir: `folder`, e non `lossy`, cuxa ruta non pode escribir. A súa ruta é a do cartafol que mostra, co seu nome ([`join`](#o-cartafol-e-a-ruta-dunha-entrada-parent-e-join)). | A primeira entrada. |
+| `parent()` | Ao cartafol de enriba do que vai ([`target`](#o-que-mostra-para-quen-o-debuxa)): o que agarda, ou, se non agarda ningún, o que mostra. Desde unha raíz, a ningún. | O cartafol de onde vén, polo seu nome. |
+| `refresh()` | Ao mesmo cartafol: o que agarda, ou o que mostra. | A que estaba seleccionada; ou, se agarda un, a que ía seleccionar nel. |
+
+- **Dúas veces ← soben dúas veces**: `parent` sobe desde o cartafol ao que vai, se agarda unha resposta, e non desde o que mostra, coma di o seu comentario (ADR 0037, decisión 7). Se subise desde o que mostra, a segunda vez pediría outra vez o mesmo cartafol, e quen preme ← dúas veces sen agardar quere subir dúas.
+- **`enter`, en cambio, entra desde o que mostra**: a seleccionada é unha das entradas que se ven, e o cartafol ao que vai aínda non se ve.
+- **`refresh` mentres agarda** pide outra vez o mesmo cartafol, co mesmo nome para seleccionar: a resposta á petición de antes xa non conta, e conta a da nova.
+- **`request`**, privado, fai a petición: un *ticket* novo, o seguinte do contador, e gárdaa coma a que agarda, co nome para seleccionar, no lugar da que agardase antes. Así, só conta a resposta á última. O contador é un `u64`: ningún explorador fai tantas peticións coma para que dea a volta.
+- `to_owned` copia o cartafol e o nome que dá [`parent`](#o-cartafol-e-a-ruta-dunha-entrada-parent-e-join), que son anacos do cartafol ao que vai, antes de cambiar a petición que agarda.
+- O explorador non mira se o cartafol existe: iso dío a resposta.
+
+### A resposta da plataforma: `listed`
+
+```rust
+/// Takes the answer of the platform to the request of `ticket`: the
+/// listing of its folder, or why it could not read it. Only the answer
+/// to the last request counts: another one is dropped. Returns whether
+/// it shows something else.
+pub fn listed(&mut self, ticket: Ticket, answer: Result<Listing, String>) -> bool {
+    let Some(pending) = self
+        .pending
+        .take_if(|pending| pending.request.ticket == ticket)
+    else {
+        return false;
+    };
+    let (listing, failure) = match answer {
+        Ok(listing) => (listing, None),
+        Err(failure) => (Listing::new(), Some(failure)),
+    };
+    let mut shown = Shown {
+        folder: pending.request.folder,
+        listing,
+        failure,
+        visible: Vec::new(),
+        selected: None,
+    };
+    shown.filter(self.show_hidden);
+    shown.selected = pending
+        .select
+        .and_then(|name| shown.visible_place(&name))
+        .or_else(|| shown.first());
+    self.shown = Some(shown);
+    true
+}
+```
+
+**`listed`** toma a resposta da plataforma á petición dun *ticket*: a listaxe do seu cartafol, ou por que non a puido ler, nun texto. Paso a paso:
+
+1. **Só a que agarda.** `take_if` saca a petición que agarda só se o seu *ticket* é este. Se non, a resposta descártase, e `listed` devolve `false`: é dunha petición á que seguiu outra, ou xa chegou. A petición que agarda segue agardando.
+2. **A listaxe ou o erro.** Cun erro, o cartafol móstrase baleiro, co texto do erro en `failure`: o explorador vai a ese cartafol, aínda que non se puidese ler, e desde el pódese subir.
+3. **As que mostra**, coas ocultas ou sen elas ([`filter`](#o-que-mostra-shown)).
+4. **A seleccionada**: a que tiña que seleccionar, polo seu nome exacto, se se mostra; e se non, porque está oculta, xa non está ou non había ningunha, a primeira. Sen entradas, ningunha.
+5. **Móstrao**, no lugar do que mostraba, e devolve `true`, coma di o comentario: mostra outra cousa, e quen o debuxa ten que debuxalo outra vez.
+
+- **O erro é un texto**: o explorador só o mostra. A plataforma escribe o seu erro de Windows, coma `CreateFileW failed: Access is denied. (os error 5)` ([`Error`](meiga-win.md#cratesmeiga-winsrcerrorrs)).
+- **O nome que agarda**: un cartafol que xa non está, ou que está oculto mentres non se mostran as ocultas, deixa seleccionada a primeira entrada (ADR 0037, decisión 7). Outro co mesmo nome noutras maiúsculas é outra entrada: só conta o nome exacto.
+
+### A selección: `select`, `select_by`, `select_first` e `select_last`
+
+```rust
+/// Selects the entry at `index` of the ones that it shows. Returns
+/// whether the selection changed.
+pub fn select(&mut self, index: usize) -> bool {
+    let Some(shown) = &mut self.shown else {
+        return false;
+    };
+    if index >= shown.visible.len() || shown.selected == Some(index) {
+        return false;
+    }
+    shown.selected = Some(index);
+    true
+}
+
+/// Moves the selection `delta` entries down, or up if it is negative,
+/// without going past the first or the last one, as the arrows and the
+/// pages of a list. Returns whether the selection changed.
+pub fn select_by(&mut self, delta: isize) -> bool {
+    let Some(shown) = &self.shown else {
+        return false;
+    };
+    let Some(selected) = shown.selected else {
+        return false;
+    };
+    let last = shown.visible.len().saturating_sub(1);
+    self.select(selected.saturating_add_signed(delta).min(last))
+}
+
+/// Selects the first entry that it shows.
+pub fn select_first(&mut self) -> bool {
+    self.select(0)
+}
+
+/// Selects the last entry that it shows.
+pub fn select_last(&mut self) -> bool {
+    let last = self.len().saturating_sub(1);
+    self.select(last)
+}
+```
+
+| Método | Que selecciona | Para que |
+|---|---|---|
+| `select(index)` | A entrada en `index` das que se mostran, se hai. | Un clic, desde a 5.2. |
+| `select_by(delta)` | A que está `delta` entradas máis abaixo, ou máis arriba se é negativo, sen pasar da primeira nin da última, coma di o comentario. | As frechas, dunha en unha, e as páxinas, coas filas que se ven. |
+| `select_first()` | A primeira. | Inicio. |
+| `select_last()` | A última. | Fin. |
+
+- **Todas din se cambiou a selección**: `false` se xa era esa, se non hai entradas ou se a posición está fóra. Quen o debuxa só debuxa outra vez se cambiou.
+- **`select_by` non pasa dos extremos**: `saturating_add_signed` suma un `isize` a un `usize`, e queda en 0 en vez de pasar a negativo; e `min(last)` queda na última. Con `isize::MIN` ou `isize::MAX`, a primeira ou a última, coma na proba.
+- **`select_last`** sen entradas: `saturating_sub(1)` dá 0, e `select(0)` non selecciona nada, porque non hai ningunha.
+
+### Os ocultos: `set_show_hidden` e `show_hidden`
+
+```rust
+/// Shows the hidden entries, or hides them. The entry that is selected
+/// stays selected if it is still shown; if not, the next one that is,
+/// or else the last one. Returns whether it shows other entries.
+pub fn set_show_hidden(&mut self, show: bool) -> bool {
+    if self.show_hidden == show {
+        return false;
+    }
+    self.show_hidden = show;
+    let Some(shown) = &mut self.shown else {
+        return false;
+    };
+    let selected = shown
+        .selected
+        .and_then(|index| shown.visible.get(index).copied());
+    let before = shown.visible.len();
+    shown.filter(show);
+    shown.selected = match selected {
+        Some(place) if !shown.visible.is_empty() => {
+            let index = shown.visible.partition_point(|&other| other < place);
+            Some(index.min(shown.visible.len() - 1))
+        }
+        _ => shown.first(),
+    };
+    shown.visible.len() != before
+}
+
+/// Whether it shows the hidden entries.
+pub const fn show_hidden(&self) -> bool {
+    self.show_hidden
+}
+```
+
+**`set_show_hidden`** mostra as entradas ocultas, ou agóchaas (ADR 0037, decisión 4). Paso a paso:
+
+1. **O mesmo que xa había**: nada, e `false`.
+2. **Garda o valor**, tamén se aínda non mostra nada: as respostas que cheguen despois fan caso del.
+3. **A seleccionada**, coma posición na listaxe (`place`): a súa posición en `visible` deixa de valer cando `visible` cambia.
+4. **As que mostra agora** ([`filter`](#o-que-mostra-shown)).
+5. **A seleccionada outra vez**, coma di o comentario: a mesma, se se segue mostrando; se non, a seguinte que se mostra; e se non hai ningunha despois, a última. `partition_point` dá a posición en `visible` da primeira entrada que non vai antes da seleccionada: ela mesma, se se mostra, ou a seguinte. Se non había ningunha seleccionada, a primeira; e se xa non se mostra ningunha, ningunha.
+6. **Devolve se mostra outras entradas**, coma di o comentario: se cambiou cantas mostra. Mostrar ou agochar as ocultas só cambia algo se hai algunha, e entón cambia cantas se mostran. Un cartafol sen ocultas mostra as mesmas, e a selección queda igual.
+
+- **`show_hidden`** di se as mostra. É `const fn`, coma `Ticket::get`: só le un campo.
+
+### O que mostra, para quen o debuxa
+
+```rust
+/// The folder that it shows.
+pub fn folder(&self) -> Option<&str> {
+    self.shown.as_ref().map(|shown| shown.folder.as_str())
+}
+
+/// The folder that it goes to: the one that it waits for, or else the
+/// one that it shows.
+pub fn target(&self) -> Option<&str> {
+    match &self.pending {
+        Some(pending) => Some(&pending.request.folder),
+        None => self.folder(),
+    }
+}
+
+/// The request that it waits for, while the platform reads its folder.
+pub fn reading(&self) -> Option<&Request> {
+    self.pending.as_ref().map(|pending| &pending.request)
+}
+
+/// Why the folder that it shows could not be read.
+pub fn failure(&self) -> Option<&str> {
+    self.shown.as_ref()?.failure.as_deref()
+}
+
+/// All the entries of the folder that it shows, also the hidden ones.
+pub fn listing(&self) -> Option<&Listing> {
+    self.shown.as_ref().map(|shown| &shown.listing)
+}
+
+/// How many entries it shows.
+pub fn len(&self) -> usize {
+    self.shown.as_ref().map_or(0, |shown| shown.visible.len())
+}
+
+pub fn is_empty(&self) -> bool {
+    self.len() == 0
+}
+
+/// The entry at `index` of the ones that it shows.
+pub fn get(&self, index: usize) -> Option<Entry<'_>> {
+    self.shown.as_ref()?.get(index)
+}
+
+/// The entries that it shows, in order.
+pub fn entries(&self) -> impl Iterator<Item = Entry<'_>> {
+    self.shown.iter().flat_map(|shown| {
+        shown
+            .visible
+            .iter()
+            .filter_map(|&place| shown.listing.get(place as usize))
+    })
+}
+
+/// The place of the entry that is selected, among the ones that it
+/// shows.
+pub fn selected(&self) -> Option<usize> {
+    self.shown.as_ref()?.selected
+}
+
+/// The entry that is selected.
+pub fn selected_entry(&self) -> Option<Entry<'_>> {
+    self.shown.as_ref()?.selected_entry()
+}
+
+/// The path of the entry that is selected, unless its name is not
+/// valid UTF-16 ([`Kind::lossy`]).
+pub fn selected_path(&self) -> Option<String> {
+    let shown = self.shown.as_ref()?;
+    let entry = shown.selected_entry()?;
+    (!entry.kind.lossy).then(|| path::join(&shown.folder, entry.name))
+}
+```
+
+| Método | Que dá |
+|---|---|
+| `folder()` | O cartafol que mostra, ou `None` ata a primeira resposta. |
+| `target()` | O cartafol ao que vai: o que agarda, ou o que mostra. |
+| `reading()` | A petición que agarda, mentres a plataforma le o seu cartafol: quen o debuxa di que le. |
+| `failure()` | Por que non se puido ler o cartafol que mostra. |
+| `listing()` | A listaxe enteira do cartafol que mostra, tamén as ocultas: o exemplo conta nela as entradas e as ocultas. |
+| `len()` e `is_empty()` | Cantas entradas mostra, e se non mostra ningunha. |
+| `get(index)` | A entrada en `index` das que mostra: as filas dunha lista que se despraza. |
+| `entries()` | As que mostra, en orde. |
+| `selected()` | A posición da seleccionada, entre as que mostra. |
+| `selected_entry()` | A seleccionada. |
+| `selected_path()` | A ruta da seleccionada, a do cartafol co seu nome ([`join`](#o-cartafol-e-a-ruta-dunha-entrada-parent-e-join)), salvo se o seu nome non é UTF-16 válido, coma di o comentario: a ruta non sería a súa. |
+
+- `self.shown.as_ref()?` volta con `None` se aínda non mostra nada: as consultas responden coma nun explorador baleiro.
+- `entries` usa `shown.iter()`, o iterador dun `Option`, que ten un elemento ou ningún, e `flat_map`: sen nada que mostrar, ningunha entrada, sen un `if`. `filter_map` saltaría unha posición que non estivese na listaxe, pero `visible` sae dela.
+
+## `crates/meiga-core/src/explorer/path.rs`
+
+Desde a subfase 5.1: as **rutas de Windows** que percorre o explorador (ADR 0037, decisión 7): onde remata a raíz de cada unha, como as garda, o seu cartafol e a ruta dunha entrada. Son texto: non miran se existen, nin len nada. O explorador úsaas para ir a un cartafol, subir e entrar ([`Explorer`](#ir-a-un-cartafol-open-enter-parent-refresh-e-request)), e a plataforma le as rutas que dan ([`read`](meiga-win.md#ler-un-cartafol-read)).
+
+```rust
+//! The paths of Windows that the explorer goes through (ADR 0037): where the
+//! root of each one ends, its folder, and the path of an entry of a folder.
+//!
+//! A path of the explorer is absolute, with `\` between its parts, and ends
+//! with one only if it is a root: a drive, as `C:\`; a share of the
+//! network, as `\\server\share\`, which is also how the folders of WSL are
+//! reached, as `\\wsl.localhost\Ubuntu\`; or the same with `\\?\` or `\\.\`
+//! before them, as `\\?\C:\` or `\\?\UNC\server\share\`. Upper and lower
+//! case stay as they come: whether they make a difference is up to each
+//! folder.
+```
+
+O comentario do módulo di como son as rutas do explorador: absolutas, con `\` entre as súas partes, e cun `\` ao final só nas raíces:
+
+| Raíz | Exemplo |
+|---|---|
+| Unha unidade | `C:\` |
+| Unha carpeta compartida da rede, coma as das distribucións de WSL | `\\server\share\` e `\\wsl.localhost\Ubuntu\` |
+| As mesmas, coa forma longa, `\\?\`, ou coa dos dispositivos, `\\.\` | `\\?\C:\` e `\\?\UNC\server\share\` |
+
+As maiúsculas e as minúsculas quedan coma veñen, coma di tamén: que se distingan ou non é cousa de cada cartafol. NTFS non as distingue, pero un cartafol de WSL si: `a` e `A` son dúas entradas.
+
+### A raíz dunha ruta: `root_len`, `part_len` e `share_len`
+
+```rust
+/// The length of the root of `path`: 0 if it has none, as a relative path.
+/// A root that is cut short, as `\\server` without its share, is the whole
+/// path.
+pub fn root_len(path: &str) -> usize {
+    if let Some(rest) = path
+        .strip_prefix(r"\\?\")
+        .or_else(|| path.strip_prefix(r"\\.\"))
+    {
+        // `get` gives nothing if the fourth byte is in the middle of a
+        // character.
+        if rest
+            .get(..4)
+            .is_some_and(|unc| unc.eq_ignore_ascii_case(r"UNC\"))
+        {
+            return 8 + share_len(&rest[4..]);
+        }
+        // A drive, as `\\?\C:\`, or a volume, as `\\?\Volume{…}\`.
+        return 4 + part_len(rest);
+    }
+    if let Some(rest) = path.strip_prefix(r"\\") {
+        return 2 + share_len(rest);
+    }
+    let bytes = path.as_bytes();
+    if bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
+        return if bytes.get(2) == Some(&b'\\') { 3 } else { 2 };
+    }
+    // The root of the drive of the process.
+    usize::from(path.starts_with('\\'))
+}
+
+/// The length of the first part of `path`, with the `\` after it, if any.
+fn part_len(path: &str) -> usize {
+    path.find('\\').map_or(path.len(), |at| at + 1)
+}
+
+/// The length of the server and the share at the start of `path`, as
+/// `server\share\`, with the `\` after the share, if any.
+fn share_len(path: &str) -> usize {
+    let server = part_len(path);
+    server + part_len(&path[server..])
+}
+```
+
+**`root_len`** dá os bytes da raíz dunha ruta, ou 0 se non ten ningunha, coma unha relativa, coma di o seu comentario. Coma na proba `roots_end_where_windows_says`:
+
+| Ruta | Raíz |
+|---|---|
+| `C:\` e `C:\Users\ana` | `C:\`, 3 |
+| `c:` e `C:a` | `c:` e `C:`, 2 |
+| `\\server\share\folder` | `\\server\share\`, 15 |
+| `\\server\share`, `\\server\` e `\\server` | A ruta enteira: 14, 9 e 8 |
+| `\\wsl.localhost\Ubuntu\home` | `\\wsl.localhost\Ubuntu\`, 23 |
+| `\\?\C:\folder` e `\\.\C:\` | `\\?\C:\` e `\\.\C:\`, 7 |
+| `\\?\UNC\server\share\folder` | `\\?\UNC\server\share\`, 21 |
+| `\\?\unc\s\h` | A ruta enteira, 11 |
+| `\\?\Volume{1234}\folder` | `\\?\Volume{1234}\`, 17 |
+| `\\?\` | A ruta enteira, 4 |
+| `\\?\añ\b` e `\\?\aññ` | `\\?\añ\`, 8, e a ruta enteira, 9 |
+| `\` e `\folder` | `\`, 1 |
+| `folder\sub`, `ñ:` e a baleira | Ningunha, 0 |
+
+Paso a paso:
+
+1. **A forma longa e a dos dispositivos**, `\\?\` e `\\.\`: despois do prefixo, se vén `UNC\`, en calquera maiúscula, unha carpeta compartida, coa súa raíz despois de `UNC\`, 8 bytes en total; e se non, coma unha unidade, `\\?\C:\`, ou un volume, `\\?\Volume{…}\`, a primeira parte, coma di o comentario. `get(..4)` dá `None` se o cuarto byte está no medio dun carácter, coma di o outro, en vez de fallar: `\\?\aññ` non ten `UNC\`, e a súa raíz é a primeira parte, enteira.
+2. **Unha carpeta compartida**, `\\server\share\`: o servidor e a carpeta (`share_len`).
+3. **Unha unidade**: unha letra de ASCII e `:`, co `\` se o ten. `C:`, sen el, é a raíz de `C:`, e [`normalize`](#como-garda-as-rutas-normalize) pono.
+4. **Un `\` só**, coma di o último comentario, a raíz da unidade do proceso, 1. O explorador non vai a estas rutas, pero `\folder` non é relativa.
+
+- **Unha raíz cortada**, coma `\\server` sen a súa carpeta, é a ruta enteira, coma di o comentario: non ten cartafol enriba ([`parent`](#o-cartafol-e-a-ruta-dunha-entrada-parent-e-join)), e `normalize` ponlle o `\` do final.
+- **`part_len`** dá os bytes da primeira parte dunha ruta, co `\` que a remata, se o ten; e **`share_len`**, os do servidor e a carpeta, `server\share\`: dúas partes, coma din os seus comentarios. Os índices son de bytes, e caen sempre despois dun `\` ou ao final, nos bordos dos caracteres: `&path[server..]` non pode fallar.
+
+### Como garda as rutas: `normalize`
+
+```rust
+/// `path` as the explorer keeps it: with `\` between its parts, which `/`
+/// also separates, without empty parts, nor `.`, nor `..`, which takes the
+/// part before it away; and with a `\` at the end only if it is a root,
+/// which always has one: a drive alone, as `C:`, is its root, `C:\`, also
+/// before a name, as `C:a`, which Windows would take from the current
+/// folder of the drive. A relative path, which the explorer does not go
+/// to, stays as it is, with `\` for `/`: without its root, `.\C:` would
+/// become a drive.
+pub fn normalize(path: &str) -> String {
+    let path = path.replace('/', "\\");
+    let root = root_len(&path);
+    if root == 0 {
+        return path;
+    }
+    let mut parts: Vec<&str> = Vec::new();
+    for part in path[root..].split('\\') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                parts.pop();
+            }
+            _ => parts.push(part),
+        }
+    }
+    let mut normal = String::with_capacity(path.len() + 1);
+    normal.push_str(&path[..root]);
+    if !normal.ends_with('\\') {
+        normal.push('\\');
+    }
+    for (index, part) in parts.iter().enumerate() {
+        if index > 0 {
+            normal.push('\\');
+        }
+        normal.push_str(part);
+    }
+    normal
+}
+```
+
+**`normalize`** dá unha ruta coma a garda o explorador, coma di o seu comentario: co `\` entre as partes, que tamén separa `/`; sen partes baleiras, nin `.`, nin `..`, que quita a parte de antes; e cun `\` ao final só nas raíces, que sempre o levan. Paso a paso:
+
+1. **`/` pasa a `\`.**
+2. **Unha relativa queda coma está**, con `\` por `/`: o explorador non vai a elas, e sen raíz non habería onde parar os `..`. Coma di o comentario, se se gardase coma as outras, `.\C:` quedaría `C:`, que é unha unidade: atopouno, mentres se escribía o código, a proba ao chou das rutas ([`tests.rs`](#as-probas-das-rutas)).
+3. **As partes**, despois da raíz: `split('\\')` dá as que hai entre os `\`; as baleiras, de `\\` ou dun `\` ao final, e `.` saltan; e `..` quita a anterior (`pop`), e na raíz non quita nada: `C:\..\..` é `C:\`.
+4. **A raíz, co seu `\`**: `C:` pasa a `C:\`, coma di o comentario; e tamén diante dun nome: `C:a` pasa a `C:\a`, desde a raíz da unidade, onde Windows tomaría `C:a` desde o cartafol actual da unidade, que o explorador non usa.
+5. **As partes**, cun `\` entre elas, e sen nada ao final.
+
+Coma na proba `paths_are_kept_with_a_separator_at_the_end_only_on_roots`:
+
+| Ruta | Como a garda |
+|---|---|
+| `C:/Users//ana/` | `C:\Users\ana` |
+| `c:` | `c:\` |
+| `C:a` | `C:\a`, coma a unidade soa, desde a súa raíz |
+| `C:\` | `C:\` |
+| `C:\a\.\b\..\c` | `C:\a\c` |
+| `C:\..\..` | `C:\` |
+| `\\server\share` | `\\server\share\` |
+| `//server/share/folder/` | `\\server\share\folder` |
+| `\\?\C:\a\` | `\\?\C:\a` |
+| `\\wsl.localhost\Ubuntu\home\` | `\\wsl.localhost\Ubuntu\home` |
+| `C:\canción\Ñ` | Igual, coas súas maiúsculas e os seus acentos |
+| `a/b/` e `.\C:`, relativas | `a\b\` e `.\C:` |
+
+- **A raíz queda coma vén**: `\\?\` e as letras, coas súas maiúsculas.
+- **Os nomes que rematan nun punto ou nun espazo** quedan coma están. Windows quítallos ao abrir unha ruta, salvo coa forma longa, `\\?\`, que pon a plataforma ([`verbatim`](meiga-win.md#a-ruta-longa-verbatim)): así, o explorador entra neles (ADR 0037, decisión 2).
+- `String::with_capacity(path.len() + 1)`: a ruta gardada nunca é máis longa ca a outra, co `\` que lle pode faltar á raíz.
+- Desde `8564f40`, o comentario nomea `C:a`, e a proba compróbao. Ata entón, o comentario só falaba da unidade soa, `C:`, e ningunha proba levaba unha unidade diante dun nome; atopouno a documentación do código.
+
+### O cartafol e a ruta dunha entrada: `parent` e `join`
+
+```rust
+/// The folder of `path`, a path of the explorer ([`normalize`]), and the
+/// name of `path` in it; `None` for a root, or a relative path, which have
+/// none.
+pub fn parent(path: &str) -> Option<(&str, &str)> {
+    let root = root_len(path);
+    if root == 0 || path.len() <= root {
+        return None;
+    }
+    let rest = &path[root..];
+    Some(match rest.rfind('\\') {
+        Some(at) => (&path[..root + at], &rest[at + 1..]),
+        None => (&path[..root], rest),
+    })
+}
+
+/// The path of the entry `name` of `folder`, a path of the explorer.
+pub fn join(folder: &str, name: &str) -> String {
+    let mut path = String::with_capacity(folder.len() + 1 + name.len());
+    path.push_str(folder);
+    if !path.ends_with('\\') {
+        path.push('\\');
+    }
+    path.push_str(name);
+    path
+}
+```
+
+**`parent`** dá o cartafol dunha ruta gardada e o nome dela nel, coma di o seu comentario: o que hai antes e despois do seu último `\`, despois da raíz. Unha raíz e unha relativa non teñen: `None`. Se despois da raíz non hai ningún `\`, o cartafol é a raíz, co seu `\`. Coma na proba `each_path_but_a_root_has_a_folder`:
+
+| Ruta | Cartafol e nome |
+|---|---|
+| `C:\a` | `C:\` e `a` |
+| `C:\a\b c` | `C:\a` e `b c` |
+| `\\server\share\a` | `\\server\share\` e `a` |
+| `\\?\C:\a` | `\\?\C:\` e `a` |
+| `\\?\UNC\s\h\a\b` | `\\?\UNC\s\h\a` e `b` |
+| `\a` | `\` e `a` |
+| `C:\`, `\\server\share\`, `a\b` e a baleira | Ningún |
+
+- Os dous son anacos da ruta (`&str`), sen copiala. O explorador sobe ao cartafol, e selecciona alí o nome ([`parent`](#ir-a-un-cartafol-open-enter-parent-refresh-e-request)).
+- **`join`** dá a ruta da entrada `name` dun cartafol, coma di o seu comentario: o cartafol, un `\` se non remata nel, coma as raíces, e o nome. `C:\` e `a` dan `C:\a`, e `C:\a` e `b c`, `C:\a\b c`. Os nomes de Windows non levan `\`, así que a ruta xa vai coma as garda o explorador.
+
+## `crates/meiga-core/src/explorer/tests.rs`
+
+Desde a subfase 5.1: as vinte e sete probas do explorador e das súas rutas, nun arquivo aparte, coma as do [modelo das tabs](#cratesmeiga-coresrcmodeltestsrs). É un submódulo de `explorer` (`#[cfg(test)] mod tests;`, en `mod.rs`), así que ve tamén o seu privado, coma `Shown` ou os campos de `Listing`. Non necesitan Windows: as listaxes fanse a man, coma as daría a plataforma, e as respostas chegan cando quere a proba, tamén fóra de orde.
+
+```rust
+use std::cmp::Ordering;
+
+use proptest::prelude::*;
+
+use super::path::{join, normalize, parent, root_len};
+use super::*;
+
+const FILE: Kind = Kind {
+    folder: false,
+    link: false,
+    hidden: false,
+    lossy: false,
+};
+
+const FOLDER: Kind = Kind {
+    folder: true,
+    ..FILE
+};
+
+const fn hidden(kind: Kind) -> Kind {
+    Kind {
+        hidden: true,
+        ..kind
+    }
+}
+
+/// A listing of `entries`, in their order.
+fn listing(entries: &[(&str, Kind)]) -> Listing {
+    let mut listing = Listing::new();
+    for &(name, kind) in entries {
+        listing.push(name, kind);
+    }
+    listing
+}
+
+/// An explorer that shows `folder`, with `entries`.
+fn showing(folder: &str, entries: &[(&str, Kind)], show_hidden: bool) -> Explorer {
+    let mut explorer = Explorer::new(show_hidden);
+    let request = explorer.open(folder);
+    assert!(explorer.listed(request.ticket, Ok(listing(entries))));
+    explorer
+}
+
+/// The names of the entries that `explorer` shows.
+fn names(explorer: &Explorer) -> Vec<&str> {
+    explorer.entries().map(|entry| entry.name).collect()
+}
+
+fn selected_name(explorer: &Explorer) -> Option<&str> {
+    explorer.selected_entry().map(|entry| entry.name)
+}
+```
+
+- `use super::path::{…}` trae as funcións das rutas, e `use super::*;` todo o de `mod.rs`, tamén o privado. `proptest::prelude::*` trae o que usan as dúas probas ao chou.
+- **`FILE`** e **`FOLDER`**: o `Kind` dun arquivo e o dun cartafol. `..FILE` copia os outros campos de `FILE`. **`hidden`** dá o mesmo `Kind`, oculto. Son `const`, e `hidden` é `const fn`: valen tamén para facer outras constantes.
+- **`listing`** fai unha listaxe coas entradas dadas, na súa orde, coma di o comentario, sen ordenala: coma se xa chegase ordenada.
+- **`showing`** fai un explorador que xa mostra un cartafol, coma di o comentario: ábreo, dálle a resposta á súa petición e comproba que a toma.
+- **`names`** dá os nomes das entradas que mostra, e **`selected_name`**, o da seleccionada.
+
+### As probas das rutas
+
+| Proba | Que comproba |
+|---|---|
+| `roots_end_where_windows_says` | As raíces da táboa de [`root_len`](#a-raíz-dunha-ruta-root_len-part_len-e-share_len): as unidades, as carpetas compartidas, tamén as cortadas e a dunha distribución de WSL, a forma longa, con `UNC` en maiúsculas e en minúsculas e cun volume, a dos dispositivos, `\\?\` só, `\` e as relativas; e que non corta un carácter de dous bytes, coma di o comentario: `\\?\añ\b` e `\\?\aññ`. |
+| `paths_are_kept_with_a_separator_at_the_end_only_on_roots` | As rutas da táboa de [`normalize`](#como-garda-as-rutas-normalize): con `/`, partes baleiras, `.` e `..`, tamén por riba da raíz, as unidades sen `\`, tamén diante dun nome, `C:a`, desde `8564f40`, as carpetas compartidas, a forma longa, WSL, os acentos e as maiúsculas; e as relativas, que quedan coma están, coma di o comentario, tamén `.\C:` e a baleira. |
+| `each_path_but_a_root_has_a_folder` | O cartafol e o nome da táboa de [`parent`](#o-cartafol-e-a-ruta-dunha-entrada-parent-e-join), tamén cun espazo e coa forma longa; e que as raíces, as relativas e a baleira non teñen. |
+| `the_path_of_an_entry_has_one_separator_before_its_name` | `join` pon un `\` entre o cartafol e o nome, e ningún máis despois dunha raíz: `C:\a`, `C:\a\b c` e `\\server\share\x`. |
+| `normalized_paths_go_up_and_come_back` | Con `proptest`, 2 000 rutas ao chou de ata 24 caracteres de `a`, `C`, `:`, `/`, `.`, `?`, `ñ`, o espazo e `\`, que fan unidades, carpetas compartidas, a forma longa, a dos dispositivos, partes baleiras, `.`, `..` e caracteres de dous bytes: coma di o seu comentario, cada ruta gardada queda igual se se garda outra vez; e, se ten cartafol, o seu nome non está baleiro nin ten `\`, o cartafol xa está gardado, e `join` volta facer a ruta. Co seu alfabeto, nunca fai `UNC`. Mentres se escribía o código, atopou que `.\C:` quedaba en `C:`. |
+
+### As probas da listaxe
+
+| Proba | Que comproba |
+|---|---|
+| `a_listing_keeps_its_entries_in_order` | Unha listaxe con sitio para tres entradas empeza baleira; con `src`, `Cargo.toml` e `canción`, oculta, ten tres, na súa orde: `get(1)` é `Cargo.toml`, un arquivo, `get(3)` ningunha, e `iter` dá os tres nomes. `position` atopa `canción`, e non `Canción`: só o nome exacto, coma di o comentario. |
+| `sorting_puts_the_folders_first_in_the_order_that_it_is_given` | Cinco entradas, `b`, `z`, cartafol, `a`, oculta, `y`, cartafol, e `c`, coas chaves 2, 9, 1, 8 e 3 polas súas posicións, coma as claves de ordenación de Windows, coma di o comentario: quedan `y` e `z`, os cartafoles, e despois `a`, `b` e `c`, cos seus `Kind`; e `position` atopa `z` no seu sitio novo, o 1. |
+| `entries_that_the_order_finds_equal_go_by_their_code_points` | `b`, `á`, `B` e `a`, cunha orde que as atopa todas iguais, quedan `B`, `a`, `b` e `á`: U+0042, U+0061, U+0062 e U+00E1. |
+
+### As probas do explorador
+
+| Proba | Que comproba |
+|---|---|
+| `a_new_explorer_shows_nothing` | Un explorador novo non mostra nin agarda nada: sen cartafol, nin erro, nin listaxe, nin entradas, nin seleccionada; non pode entrar, subir nin ler outra vez, e ningunha selección cambia nada. Non mostra as ocultas; `set_show_hidden(true)` devolve `false`, porque non cambia nada do que mostra, coma di o comentario, pero despois si as mostra. E `Explorer::new(true)` móstraas. |
+| `it_shows_a_folder_when_its_listing_comes` | `open` con `C:/Users/ana/` pide `C:\Users\ana`, que é o cartafol ao que vai e o que le, mentres aínda non mostra ningún. Coa resposta, `Documents`, `AppData`, oculto, e `notes.txt`, móstrao: xa non le, sen erro, cos dous que non son ocultos, o primeiro seleccionado, e a listaxe ten os tres. A mesma resposta outra vez xa non se toma, coma di o comentario. |
+| `only_the_answer_to_the_last_request_counts` | Dúas peticións seguidas, a `C:\a` e a `C:\b`: o *ticket* da segunda é o da primeira máis un; a resposta á primeira descártase, e o explorador segue sen mostrar nada e agardando a segunda, que mostra `C:\b`. |
+| `while_it_reads_it_keeps_showing_what_it_showed` | Mostrando `C:\a`, con `y` seleccionada, `open` de `C:\b`: segue mostrando `C:\a`, coas súas entradas e a seleccionada, mentres vai a `C:\b`. Coa resposta, baleira, mostra `C:\b`, sen seleccionada. |
+| `a_folder_that_could_not_be_read_says_why` | `C:\System Volume Information`, cun erro, `Access is denied.`: móstrao, co erro, sen entradas, sen seleccionada nin ruta, e sen poder entrar. Desde el pódese subir, coma di o comentario: a `C:\`, onde selecciona `System Volume Information`, xa sen erro. |
+| `it_enters_only_the_folders_that_it_can_open` | En `C:\`, coas ocultas: `Users`, un cartafol cun nome que non é UTF-16 válido, `Documents and Settings`, unha ligazón oculta a un cartafol, `pagefile.sys`, oculto, e `notes.txt`. `enter` entra na ligazón e en `Users`, e agarda cada vez a súa petición; no cartafol do nome que non é válido e nos arquivos, non. Coa resposta, mostra `C:\Users`, con `ana` seleccionada. |
+| `going_up_selects_the_folder_where_it_was` | Desde `C:\Users\ana\source`, `parent` pide `C:\Users\ana`, e coa súa resposta selecciona `source`, a terceira. |
+| `going_up_twice_before_the_answer_goes_up_twice` | Desde `C:\a\b\c`, dúas veces `parent` antes da primeira resposta piden `C:\a\b` e despois `C:\a`: a resposta á primeira descártase, e a da segunda selecciona `b`. |
+| `a_root_has_nowhere_to_go_up` | En `C:\`, en `\\server\share`, que garda coma `\\server\share\`, e en `\\?\C:\`, `parent` non pide nada. |
+| `the_folder_where_it_was_may_be_hidden_or_gone` | Subindo desde `C:\Users\ana\AppData`, coma din os comentarios: se `AppData` está oculto e non se mostran as ocultas, selecciona a primeira, `Documents`; se xa non está, `Desktop`; e se hai outro co nome noutras maiúsculas, `appdata`, que é outra entrada, a primeira, `a`. |
+| `reading_again_keeps_the_entry_that_was_selected` | En `C:\a`, con `y` seleccionada, `refresh` pide `C:\a`; cunha entrada nova antes, `w`, `y` segue seleccionada, aínda que agora é a terceira, coma di o comentario; e se xa non está, a primeira. |
+| `reading_again_while_it_reads_asks_again_for_the_same` | Desde `C:\a\b`, `parent` e despois `refresh`, antes da resposta, piden os dous `C:\a`, con *tickets* distintos: a resposta á primeira descártase, e a da segunda selecciona `b`, o nome que levaba a primeira. |
+| `the_selection_moves_without_going_past_the_ends` | Con catro entradas: `select_by` non pasa da primeira nin da última, tamén con 10, `isize::MIN` e `isize::MAX`, e di se cambiou; `select_first` e `select_last`, tamén cando xa o eran; `select` non selecciona fóra das entradas; e `get` dá a terceira, e nada despois da última. |
+| `an_empty_folder_has_nothing_to_select` | Un cartafol cunha soa entrada, oculta, sen mostrar as ocultas: non mostra nada, ningunha selección cambia nada, e non hai seleccionada, nin ruta, nin onde entrar. |
+| `hiding_the_hidden_entries_keeps_the_selection_or_takes_the_next_one` | Con `a`, `b`, oculta, `c` e `d`, oculta, coma din os comentarios: agochar as ocultas coa `c` seleccionada deixa `c`; coa `b`, a seguinte, `c`; e coa `d`, a última, a última que se mostra, `c`, na segunda posición. Mostralas outra vez deixa a mesma, e pedir o que xa hai non cambia nada. |
+| `a_folder_with_only_hidden_entries_selects_one_when_they_are_shown` | Con dúas ocultas, sen mostralas: ningunha seleccionada; ao mostralas, a primeira; e ao agochalas outra vez, ningunha. |
+| `a_folder_without_hidden_entries_shows_the_same_with_them` | Mostrar as ocultas nun cartafol sen ningunha devolve `false`, porque mostra as mesmas entradas, pero xa as mostra (`show_hidden`). |
+| `the_path_of_the_selected_entry` | A ruta da seleccionada, `C:\Program Files`; ningunha para un arquivo cun nome que non é UTF-16 válido; e, nunha distribución de WSL, `\\wsl.localhost\Ubuntu\home\ana`. |
+| `the_explorer_keeps_its_promises` | Con `proptest`, 1 000 series de ata 39 accións ao chou ([debaixo](#a-proba-ao-chou-do-explorador-the_explorer_keeps_its_promises)). |
+
+### A proba ao chou do explorador: `the_explorer_keeps_its_promises`
+
+```rust
+/// A step of the explorer, for the test of its promises.
+#[derive(Clone, Debug)]
+enum Step {
+    Open(u8),
+    Enter,
+    Parent,
+    Refresh,
+    /// The answer to one of the last eight requests, counting back from the
+    /// last one, which is the one that the explorer waits for: entries,
+    /// hidden or not and folders or not, or a failure.
+    Answer {
+        back: usize,
+        entries: Vec<(bool, bool)>,
+        fails: bool,
+    },
+    Select(usize),
+    By(i8),
+    First,
+    Last,
+    Hidden(bool),
+}
+
+fn step() -> impl Strategy<Value = Step> {
+    prop_oneof![
+        (0u8..4).prop_map(Step::Open),
+        Just(Step::Enter),
+        Just(Step::Parent),
+        Just(Step::Refresh),
+        (
+            0usize..8,
+            prop::collection::vec((any::<bool>(), any::<bool>()), 0..6),
+            any::<bool>()
+        )
+            .prop_map(|(back, entries, fails)| Step::Answer {
+                back,
+                entries,
+                fails
+            }),
+        (0usize..8).prop_map(Step::Select),
+        any::<i8>().prop_map(Step::By),
+        Just(Step::First),
+        Just(Step::Last),
+        any::<bool>().prop_map(Step::Hidden),
+    ]
+}
+```
+
+- **`Step`**: unha acción da proba, coma as dun usuario e as da plataforma, coma di o seu comentario: abrir un de catro cartafoles, de `C:\f0\g` a `C:\f3\g`; entrar, subir ou ler outra vez; a resposta a unha das oito últimas peticións, contando cara atrás desde a última, que é a que agarda o explorador, coas súas entradas, ocultas ou non e cartafoles ou non, ou un erro; seleccionar unha posición, mover a selección, a primeira ou a última; e mostrar ou agochar as ocultas.
+- **`step`** di como facer unha ao chou: `prop_oneof!` escolle unha das dez, todas co mesmo peso, e cada unha fai os seus datos: o cartafol, de 0 a 3; cantas peticións cara atrás, de 0 a 7; de 0 a 5 entradas, cada unha cun par de `bool`; e un `i8` calquera para mover a selección, tamén moito máis ca as entradas.
+
+```rust
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(1_000))]
+
+    /// Whatever it is asked, and whatever the answers, the explorer shows
+    /// the entries of its listing that it should, selects one of them if it
+    /// shows any, takes only the answer that it waits for, and says whether
+    /// the selection changed.
+    #[test]
+    fn the_explorer_keeps_its_promises(
+        show_hidden in any::<bool>(),
+        steps in prop::collection::vec(step(), 0..40),
+    ) {
+        let mut explorer = Explorer::new(show_hidden);
+        let mut requests: Vec<Request> = Vec::new();
+        for step in steps {
+            let before = explorer.selected();
+            match step {
+                Step::Open(number) => requests.push(explorer.open(&format!(r"C:\f{number}\g"))),
+                Step::Enter => requests.extend(explorer.enter()),
+                Step::Parent => requests.extend(explorer.parent()),
+                Step::Refresh => requests.extend(explorer.refresh()),
+                Step::Answer { back, entries, fails } => {
+                    if let Some(request) = requests.iter().rev().nth(back % requests.len().max(1)).cloned() {
+                        let waited = explorer.reading().map(|waited| waited.ticket) == Some(request.ticket);
+                        let answer = if fails {
+                            Err("It failed.".to_owned())
+                        } else {
+                            let mut listing = Listing::new();
+                            for (place, (hidden, folder)) in entries.into_iter().enumerate() {
+                                listing.push(&format!("e{place}"), Kind { folder, hidden, ..FILE });
+                            }
+                            Ok(listing)
+                        };
+                        prop_assert_eq!(explorer.listed(request.ticket, answer), waited);
+                        if waited {
+                            prop_assert_eq!(explorer.folder(), Some(request.folder.as_str()));
+                            prop_assert_eq!(explorer.reading(), None);
+                        }
+                    }
+                }
+                Step::Select(index) => {
+                    let changed = explorer.select(index);
+                    prop_assert_eq!(changed, explorer.selected() != before);
+                }
+                Step::By(delta) => {
+                    let changed = explorer.select_by(isize::from(delta));
+                    prop_assert_eq!(changed, explorer.selected() != before);
+                }
+                Step::First => {
+                    let changed = explorer.select_first();
+                    prop_assert_eq!(changed, explorer.selected() != before);
+                }
+                Step::Last => {
+                    let changed = explorer.select_last();
+                    prop_assert_eq!(changed, explorer.selected() != before);
+                }
+                Step::Hidden(show) => {
+                    explorer.set_show_hidden(show);
+                    prop_assert_eq!(explorer.show_hidden(), show);
+                }
+            }
+            let len = explorer.len();
+            prop_assert_eq!(explorer.entries().count(), len);
+            prop_assert_eq!(explorer.selected().is_some(), len > 0);
+            prop_assert!(explorer.selected().is_none_or(|selected| selected < len));
+            if let Some(listing) = explorer.listing() {
+                let expected: Vec<&str> = listing
+                    .iter()
+                    .filter(|entry| explorer.show_hidden() || !entry.kind.hidden)
+                    .map(|entry| entry.name)
+                    .collect();
+                prop_assert_eq!(names(&explorer), expected);
+            }
+            prop_assert_eq!(
+                explorer.target(),
+                explorer.reading().map(|request| request.folder.as_str()).or(explorer.folder())
+            );
+        }
+    }
+}
+```
+
+**`the_explorer_keeps_its_promises`**: 1 000 casos (`with_cases`), cada un cun explorador que mostra as ocultas ou non, e de 0 a 39 accións. Garda as peticións que fai (`requests`). Unha resposta vai a unha delas, contando cara atrás desde a última (`rev().nth`): `back`, de 0 a 7, módulo cantas hai, así que a última, que é a que agarda o explorador se aínda non a respondeu, ou unha das sete de antes, vellas ou xa respondidas, ou das que haxa se son menos; e sen ningunha, non hai resposta (`max(1)` evita dividir por cero). Leva unha listaxe de nomes `e0`, `e1`… ou un erro. Despois de cada acción comproba o que o explorador promete, coma di o comentario:
+
+- **Só toma a resposta que agarda**: `listed` devolve `true` só co *ticket* da petición que agarda, e entón mostra ese cartafol e xa non le.
+- **Di se cambiou a selección**: `select`, `select_by`, `select_first` e `select_last` devolven `true` só se cambiou.
+- **`set_show_hidden` deixa o valor que se lle pide.**
+- **Mostra as entradas que tocan**: tantas coma dá `entries`, e cos nomes da listaxe, todos ou só os que non son ocultos.
+- **Sempre hai unha seleccionada se mostra algunha**, e ningunha se non; e está entre as que mostra.
+- **Vai ao cartafol que agarda, ou ao que mostra**: `target` é o da petición que agarda, ou o que mostra.
+
+Se un caso falla, `proptest` redúceo ao máis curto que segue fallando, coma na proba do escáner ([`it_agrees_with_vte`](#a-proba-de-referencia-it_agrees_with_vte)).
+
+Desde `8564f40`, a resposta conta cara atrás. Ata entón, `request` contaba desde a primeira petición: cando había máis de oito, a proba só respondía ás oito primeiras, e nunca á que agardaba o explorador; atopouno a documentación do código.
+
+**Como se comproba.** Estas probas non necesitan Windows: as listaxes fanse a man. A lectura de verdade, coa orde do Explorador, compróbana as probas de `folders.rs`, unha delas co explorador e o fío xuntos ([Código › meiga-win › `folders.rs`](meiga-win.md#probas-dos-cartafoles)); e o exemplo `folders` próbao enteiro a man, coas teclas de verdade ([`examples/folders.rs`](meiga-win.md#cratesmeiga-winexamplesfoldersrs)). Na 5.1, o exemplo probouse de principio a fin cunha proba temporal, fóra do repositorio, que lle daba teclas enteiras a través dun ConPTY: as ocultas, entrar nun cartafol e nunha *junction* e subir, un cartafol sen permiso, Fin, → nun arquivo, F5 e Esc, todo coma di o modelo ([Subfases › 5.1](../subfases/5.1-listaxe.md#as-probas)). A cobertura das liñas, só coas probas: `path.rs` e `sort.rs`, o 100 %, e `explorer/mod.rs`, o 99,61 %: só non corre a liña que deixa fóra un nome que levaría os da listaxe máis alá de 4 GiB. Os mutantes, con `cargo mutants --in-diff` e o *diff* da 5.1: 176 en `explorer/` e `sort.rs`, 161 collidos polas probas, 14 que non compilan e un que sobrevive, equivalente: `Listing::with_capacity` sen reservar nada, que só cambia cando se reserva a memoria ([Tecnoloxías › A cobertura e os mutantes](../tecnoloxias.md#64-a-cobertura-e-os-mutantes)).
 
 ## `crates/meiga-core/tests/recordings.rs`
 

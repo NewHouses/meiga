@@ -101,6 +101,13 @@ cargo run -p meiga-win --example field
 cargo run -p meiga-win --example field -- --columns 12 --limit 30 meiga
 ```
 
+The console example `folders` of `meiga-win` tries the explorer that the next subphases will draw over the terminal: it lists a folder, the folders first, in the order of the Explorer of Windows, and goes through the folders with the arrows, Enter and Backspace; Ctrl+H shows the hidden entries, F5 reads the folder again, and Esc ends. The second line tells how long each listing took, on its own thread, from the request to the sorted listing:
+
+```powershell
+cargo run -p meiga-win --release --example folders
+cargo run -p meiga-win --release --example folders -- C:\Windows
+```
+
 The latest build of each pull request can be downloaded from the artifacts of its CI run.
 
 ## Running
@@ -206,6 +213,13 @@ The benchmark of the scanner, which finds in the output what the shell says befo
 ```powershell
 cargo bench -p meiga-core --bench scanner
 cargo bench -p meiga-core --bench scanner -- --rounds 21 .perf\bigfile.mrec
+```
+
+The benchmark of the listing reads a folder of 5 000 entries that it makes, and `System32`, in each way of Windows and as the explorer reads them, on its own thread: from the request to the sorted listing, which has to take less than 50 ms. It also reads the folders given:
+
+```powershell
+cargo bench -p meiga-win --bench listing
+cargo bench -p meiga-win --bench listing -- --rounds 41 C:\Windows\WinSxS
 ```
 
 Run `Get-Help` with `-Detailed` on each script for all the options, for example `Get-Help .\tools\perf\run-scenario.ps1 -Detailed`.
