@@ -48,7 +48,7 @@ that:
   nothing, Ctrl+Shift+T opens no tab, and the program gets none of them,
   neither going down nor going up, but it gets Ctrl and Shift going up, which
   went down for it before Ctrl+Shift+E; opened again in the folder that it
-  showed, it keeps the selection;
+  showed, it keeps the selection; and Ctrl+Shift+E closes it;
 - it stays open, in its new place, when the window changes size, when it is
   minimized and restored, and when the right button goes down on the band
   above the tabs, where Windows handles the mouse: Esc closes it then, and
@@ -1048,28 +1048,32 @@ function Send-Press([int]$Code, [int[]]$Down = @()) {
     Send-Keys @((Get-Key $Code $true) + (Get-Key $Code $false)) $Down
 }
 
-# Types Ctrl+Shift and $Code: Ctrl and Shift go down for the program, $Code
-# goes down and up, and then Shift and Ctrl go up, with no key down.
+# Types Ctrl+Shift and $Code, in one go, with Ctrl and Shift down meanwhile:
+# they go down for the program, $Code goes down and up, and they go up. In
+# one go, the thread of the window reads them all with that key state:
+# another key state that came before it read $Code would make it $Code
+# alone.
 function Send-CtrlShift([int]$Code) {
     Send-Keys @(
         Get-Key $VK_CONTROL $true
         Get-Key $VK_SHIFT $true
         Get-Key $Code $true
         Get-Key $Code $false
+        Get-Key $VK_SHIFT $false
+        Get-Key $VK_CONTROL $false
     ) $ctrlShiftKeys
-    Send-Keys @(Get-Key $VK_SHIFT $false; Get-Key $VK_CONTROL $false)
 }
 
-# Types Alt+Up, as Windows sends it: system keys while Alt is down, and Alt
-# going up as a key that is not a system one, which does not open the menu
-# of the window.
+# Types Alt+Up, as Windows sends it, in one go (see Send-CtrlShift): system
+# keys while Alt is down, and Alt going up as a key that is not a system one,
+# which does not open the menu of the window.
 function Send-AltUp {
     Send-Keys @(
         Get-Key $VK_MENU $true $true
         Get-Key $VK_UP $true $true
         Get-Key $VK_UP $false $true
+        Get-Key $VK_MENU $false
     ) $altKeys
-    Send-Keys (Get-Key $VK_MENU $false)
 }
 
 # Opens the panel with a click on its button, and waits until it draws the
@@ -1360,8 +1364,9 @@ try {
     # 7. Ctrl+Shift+E opens the panel at the folder of the tab. While it is
     # open, the keys are for it: X draws nothing, and Ctrl+Shift+T opens no
     # tab. Opened again in the folder that it showed, it keeps the
-    # selection. The program gets none of those keys, but Ctrl and Shift,
-    # which went down for it before Ctrl+Shift+E, also going up.
+    # selection, and Ctrl+Shift+E closes it. The program gets none of those
+    # keys, but Ctrl and Shift, which went down for it before Ctrl+Shift+E
+    # opened the panel, also going up.
     $start = @(Get-Log).Count
     Send-CtrlShift $VK_E
     Wait-Panel $start 'Ctrl+Shift+E'
@@ -1386,10 +1391,11 @@ try {
     $start = @(Get-Log).Count
     Send-Press $VK_UP
     Assert-Rows $start 2, 1 'Up, opened again in the same folder'
-    Send-Press $VK_ESCAPE
-    Wait-Quiet 400
-    Assert-Keys '17+ 16+ 16- 17- 17+ 16+ 16- 17- 90+ 90-' 'After Ctrl+Shift+E twice, and keys on the panel'
-    Write-Host 'OK: Ctrl+Shift+E opens the panel too; while it is open, the keys are for it: X draws nothing, Ctrl+Shift+T opens no tab, and the program gets none of them, neither going down nor going up, but it gets Ctrl and Shift going up, which went down for it before Ctrl+Shift+E; opened again in the folder that it showed, it keeps the selection.'
+    $start = @(Get-Log).Count
+    Send-CtrlShift $VK_E
+    $null = Assert-PanelAndButton $start 'Ctrl+Shift+E on the panel'
+    Assert-Keys '17+ 16+ 16- 17- 17+ 16+ 16- 17- 90+ 90-' 'After Ctrl+Shift+E three times, and keys on the panel'
+    Write-Host 'OK: Ctrl+Shift+E opens the panel too; while it is open, the keys are for it: X draws nothing, Ctrl+Shift+T opens no tab, and the program gets none of them, neither going down nor going up, but it gets Ctrl and Shift going up, which went down for it before Ctrl+Shift+E; opened again in the folder that it showed, it keeps the selection; and Ctrl+Shift+E closes it.'
 
     # 8. The panel stays open when the window changes size, in its new place,
     # when it is minimized and restored, and when the right button goes down
