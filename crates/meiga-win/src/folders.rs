@@ -138,7 +138,9 @@ fn open(folder: &str) -> Result<OwnedHandle, Error> {
 /// takes it as it is, also if it is longer than 260 characters, as
 /// `std::fs` does with long paths: `C:\a` becomes `\\?\C:\a`, and
 /// `\\server\share\a`, `\\?\UNC\server\share\a`. One that already has
-/// `\\?\` or `\\.\`, or a relative one, stays as it is.
+/// `\\?\` or `\\.\` stays as it is, and so does one that is not absolute,
+/// as `C:` or `\a`, which the explorer never gives: Windows takes those
+/// from the current folders.
 fn verbatim(folder: &str) -> Cow<'_, str> {
     if folder.starts_with(r"\\?\") || folder.starts_with(r"\\.\") {
         return Cow::Borrowed(folder);
@@ -727,8 +729,10 @@ mod tests {
             "cancion.mp3",
             "canción.mp3",
             "cancionero.mp3",
+            "can't.txt",
             "file01.txt",
             "file1.txt",
+            "file'1.txt",
             "file-1.txt",
             "file2.txt",
             "file10.txt",
@@ -744,11 +748,13 @@ mod tests {
             "Zeta.txt",
         ];
         let folder = Folder::new("order");
-        // Made in another order, as a folder of FAT gives them.
+        // Made in another order, as a folder of FAT gives them: the odd ones
+        // backwards, and then the even ones.
         for name in expected
             .iter()
-            .rev()
+            .skip(1)
             .step_by(2)
+            .rev()
             .chain(expected.iter().step_by(2))
         {
             folder.file(name);

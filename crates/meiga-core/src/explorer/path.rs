@@ -54,9 +54,11 @@ fn share_len(path: &str) -> usize {
 /// `path` as the explorer keeps it: with `\` between its parts, which `/`
 /// also separates, without empty parts, nor `.`, nor `..`, which takes the
 /// part before it away; and with a `\` at the end only if it is a root,
-/// which always has one: a drive alone, as `C:`, is its root, `C:\`. A
-/// relative path, which the explorer does not go to, stays as it is, with
-/// `\` for `/`: without its root, `.\C:` would become a drive.
+/// which always has one: a drive alone, as `C:`, is its root, `C:\`, also
+/// before a name, as `C:a`, which Windows would take from the current
+/// folder of the drive. A relative path, which the explorer does not go
+/// to, stays as it is, with `\` for `/`: without its root, `.\C:` would
+/// become a drive.
 pub fn normalize(path: &str) -> String {
     let path = path.replace('/', "\\");
     let root = root_len(&path);

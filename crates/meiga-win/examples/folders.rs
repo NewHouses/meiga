@@ -11,8 +11,8 @@
 //! Page Down, Home and End move the selection; → and Enter open the folder
 //! that is selected; ← and Backspace go up, to the folder that it is in;
 //! Ctrl+H shows or hides the hidden entries; F5 reads the folder again; and
-//! Esc ends. The first line says the folder, and the second, how many
-//! entries it has, and how long it took from the request to the sorted
+//! Esc, or Ctrl+C, ends. The first line says the folder, and the second, how
+//! many entries it has, and how long it took from the request to the sorted
 //! listing; or what it reads, or why it could not. A folder ends with `\`, a
 //! link has `->` after it, and a hidden entry is dim.
 //!
@@ -40,9 +40,9 @@ use windows_sys::Win32::Foundation::{FALSE, HANDLE, WAIT_OBJECT_0};
 use windows_sys::Win32::System::Console::{
     CONSOLE_MODE, CONSOLE_SCREEN_BUFFER_INFO, ENABLE_ECHO_INPUT, ENABLE_LINE_INPUT,
     ENABLE_PROCESSED_INPUT, ENABLE_VIRTUAL_TERMINAL_INPUT, ENABLE_VIRTUAL_TERMINAL_PROCESSING,
-    GetConsoleMode, GetConsoleScreenBufferInfo, GetStdHandle, INPUT_RECORD, KEY_EVENT,
-    LEFT_CTRL_PRESSED, RIGHT_CTRL_PRESSED, ReadConsoleInputW, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE,
-    SetConsoleMode,
+    ENABLE_WINDOW_INPUT, GetConsoleMode, GetConsoleScreenBufferInfo, GetStdHandle, INPUT_RECORD,
+    KEY_EVENT, LEFT_CTRL_PRESSED, RIGHT_CTRL_PRESSED, ReadConsoleInputW, STD_INPUT_HANDLE,
+    STD_OUTPUT_HANDLE, SetConsoleMode, WINDOW_BUFFER_SIZE_EVENT,
 };
 use windows_sys::Win32::System::Threading::{
     CreateEventW, INFINITE, SetEvent, WaitForMultipleObjects,
@@ -113,10 +113,11 @@ fn run(folder: Option<&str>) -> Result<(), Box<dyn Error>> {
             let (width, height) = console.size();
             let rows = height.saturating_sub(3).max(1);
             let page = isize::try_from(rows.saturating_sub(1).max(1)).unwrap_or(1);
-            top = scrolled(top, explorer.selected(), rows);
+            top = scrolled(top, explorer.selected(), rows, explorer.len());
             draw(&mut out, &explorer, took, top, width, rows)?;
             match console.next(answers.event())? {
                 Input::Answers => answers.take(&mut explorer, &mut took),
+                Input::Resized => {}
                 Input::Key { key, control } => {
                     let request = match key {
                         VK_UP => {
@@ -238,11 +239,13 @@ impl Answers {
     }
 }
 
-/// The first row of the entries to show: the one that shows the selection.
-fn scrolled(top: usize, selected: Option<usize>, rows: usize) -> usize {
+/// The first row of the entries to show: the one that shows the selection,
+/// without empty rows at the end while there are entries above.
+fn scrolled(top: usize, selected: Option<usize>, rows: usize, entries: usize) -> usize {
     let Some(selected) = selected else {
         return 0;
     };
+    let top = top.min(entries.saturating_sub(rows));
     if selected < top {
         selected
     } else if selected >= top + rows {
@@ -357,6 +360,8 @@ enum Input {
     Answers,
     /// A key that went down, and whether Ctrl was down.
     Key { key: u16, control: bool },
+    /// The console changed its size.
+    Resized,
 }
 
 /// The console of the example, with its keys as events, and its modes as
@@ -395,11 +400,13 @@ impl Console {
             ));
         }
         console.modes = Some((input_mode, output_mode));
-        let keys = input_mode
+        // The keys one by one, as events, and the changes of size.
+        let keys = (input_mode
             & !(ENABLE_PROCESSED_INPUT
                 | ENABLE_LINE_INPUT
                 | ENABLE_ECHO_INPUT
-                | ENABLE_VIRTUAL_TERMINAL_INPUT);
+                | ENABLE_VIRTUAL_TERMINAL_INPUT))
+            | ENABLE_WINDOW_INPUT;
         // SAFETY: both handles are of the console, as GetConsoleMode said.
         let set = unsafe {
             SetConsoleMode(input, keys) != 0
@@ -429,8 +436,8 @@ impl Console {
         )
     }
 
-    /// The next key that goes down, or the next answer, whichever comes
-    /// first.
+    /// The next key that goes down, the next answer, or the next change of
+    /// size, whichever comes first.
     fn next(&self, answers: HANDLE) -> io::Result<Input> {
         let handles = [self.input, answers];
         loop {
@@ -448,6 +455,9 @@ impl Console {
             // to write.
             if unsafe { ReadConsoleInputW(self.input, &mut record, 1, &mut read) } == 0 {
                 return Err(io::Error::last_os_error());
+            }
+            if read == 1 && u32::from(record.EventType) == WINDOW_BUFFER_SIZE_EVENT {
+                return Ok(Input::Resized);
             }
             if read == 1 && u32::from(record.EventType) == KEY_EVENT {
                 // SAFETY: the record is of a key, so its union holds a

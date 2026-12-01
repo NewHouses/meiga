@@ -144,7 +144,7 @@ mod tests {
     }
 
     #[test]
-    fn a_sorted_list_takes_one_comparison_for_each_item_and_a_few_more() {
+    fn a_sorted_list_takes_a_comparison_for_each_item_but_one() {
         // Sorted halves are not merged: with 1 000 items, each of the 64
         // short runs takes one comparison less than its length, and each
         // of the 63 merges, one.

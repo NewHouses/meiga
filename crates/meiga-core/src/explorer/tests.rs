@@ -86,6 +86,8 @@ fn paths_are_kept_with_a_separator_at_the_end_only_on_roots() {
     for (path, normal) in [
         (r"C:/Users//ana/", r"C:\Users\ana"),
         ("c:", r"c:\"),
+        // As the drive alone, its root.
+        ("C:a", r"C:\a"),
         (r"C:\", r"C:\"),
         (r"C:\a\.\b\..\c", r"C:\a\c"),
         (r"C:\..\..", r"C:\"),
@@ -601,10 +603,11 @@ enum Step {
     Enter,
     Parent,
     Refresh,
-    /// The answer to one of the requests: entries, hidden or not and
-    /// folders or not, or a failure.
+    /// The answer to one of the last eight requests, counting back from the
+    /// last one, which is the one that the explorer waits for: entries,
+    /// hidden or not and folders or not, or a failure.
     Answer {
-        request: usize,
+        back: usize,
         entries: Vec<(bool, bool)>,
         fails: bool,
     },
@@ -626,8 +629,8 @@ fn step() -> impl Strategy<Value = Step> {
             prop::collection::vec((any::<bool>(), any::<bool>()), 0..6),
             any::<bool>()
         )
-            .prop_map(|(request, entries, fails)| Step::Answer {
-                request,
+            .prop_map(|(back, entries, fails)| Step::Answer {
+                back,
                 entries,
                 fails
             }),
@@ -660,8 +663,8 @@ proptest! {
                 Step::Enter => requests.extend(explorer.enter()),
                 Step::Parent => requests.extend(explorer.parent()),
                 Step::Refresh => requests.extend(explorer.refresh()),
-                Step::Answer { request, entries, fails } => {
-                    if let Some(request) = requests.get(request % requests.len().max(1)).cloned() {
+                Step::Answer { back, entries, fails } => {
+                    if let Some(request) = requests.iter().rev().nth(back % requests.len().max(1)).cloned() {
                         let waited = explorer.reading().map(|waited| waited.ticket) == Some(request.ticket);
                         let answer = if fails {
                             Err("It failed.".to_owned())

@@ -20,7 +20,8 @@
 //! - `folders::read`, the reading of meiga, which also makes the sort keys
 //!   and puts the entries in order;
 //! - and `folders::spawn`, the same on a thread of its own, up to its
-//!   answer: the time of the gate of subphase 5.1.
+//!   answer and the end of its thread: the time of the gate of subphase
+//!   5.1.
 //!
 //! The ways of Windows only take the names, in UTF-16, and the attributes.
 //! Each round reads each folder once in each way, starting with a different
@@ -291,7 +292,10 @@ fn make(folder: &Path) -> std::io::Result<()> {
             };
             fs::create_dir(folder.join(name))?;
         } else {
-            let name = FILES[n % FILES.len()]
+            // The files, counted apart from the folders, take each name in
+            // turn.
+            let file = n - n / 10 - 1;
+            let name = FILES[file % FILES.len()]
                 .replace("{n:04}", &format!("{n:04}"))
                 .replace("{n}", &n.to_string());
             fs::write(folder.join(name), b"")?;

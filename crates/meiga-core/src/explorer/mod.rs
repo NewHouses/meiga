@@ -160,8 +160,8 @@ impl Listing {
 pub struct Ticket(u64);
 
 impl Ticket {
-    /// The ticket as a number, which the platform can give to the window
-    /// with the answer.
+    /// The ticket as a number: each request of an explorer has the next
+    /// one.
     pub const fn get(self) -> u64 {
         self.0
     }
