@@ -505,19 +505,20 @@ impl ExplorerView {
             return;
         }
         let count = open.clicks.press(button, at, now, &open.settings.clicks);
+        // A double click goes into the entry that its first click selected:
+        // that click may have scrolled it into view, and put another entry,
+        // or none, under the pointer.
+        let double = count == 2 && open.layout.list().contains_point(at);
         if !matches!(part, Part::Entry(_)) {
             open.clicks.reset();
         }
         let pressed = match part {
+            _ if double => {
+                self.enter(now);
+                Pressed::Entry
+            }
             Part::Entry(index) => {
-                // A double click goes into the entry that its first click
-                // selected: that click may have scrolled it into view, and
-                // put another one under the pointer.
-                if count == 2 {
-                    self.enter(now);
-                } else {
-                    self.select_with(|explorer| explorer.select(index));
-                }
+                self.select_with(|explorer| explorer.select(index));
                 Pressed::Entry
             }
             Part::Crumb(index) => Pressed::Crumb(index),
