@@ -241,6 +241,11 @@ impl Scrolled for Rows<'_> {
     }
 
     fn scroll_to(&mut self, offset: usize) {
+        // The thumb, dragged while the panel shows no entries, leaves their
+        // scroll as it was.
+        if self.len == 0 {
+            return;
+        }
         let top = self.last_top().saturating_sub(offset);
         self.scroll.set(top, self.rows, self.len);
     }
@@ -322,16 +327,37 @@ impl ExplorerView {
     ) {
         self.close();
         let folder = path::normalize(folder);
-        self.fresh = self.explorer.folder() != Some(folder.as_str());
-        if self.explorer.target() != Some(folder.as_str()) {
+        let shows = self.explorer.folder() == Some(folder.as_str());
+        self.fresh = !shows;
+        if self.explorer.target() == Some(folder.as_str()) {
+            // It shows that folder, or goes there already: it reads it again
+            // unless it reads it already.
+            if self.explorer.reading().is_none()
+                && let Some(request) = self.explorer.refresh()
+            {
+                self.read(request, now);
+            }
+        } else if shows {
+            // It shows that folder, but goes to another one: it goes back,
+            // and keeps its selection and its scroll.
+            let selected = self
+                .explorer
+                .selected_entry()
+                .map(|entry| entry.name.to_owned());
+            let request = match selected {
+                Some(name) => self.explorer.open_at(&folder, &name),
+                None => self.explorer.open(&folder),
+            };
+            self.read(request, now);
+        } else {
             self.scroll = Scroll::default();
             let request = self.explorer.open(&folder);
             self.read(request, now);
-        } else if self.explorer.reading().is_none()
-            && let Some(request) = self.explorer.refresh()
-        {
-            self.read(request, now);
         }
+        // The wait starts with the panel: it says that it reads a folder
+        // only after a while, also if it waited for it while it was closed.
+        self.waiting = false;
+        self.waiting_since = self.explorer.reading().map(|_| now);
         let layout = Layout::new(area, dpi, cell, ScrollBar::width_at(dpi));
         self.open = Some(Open {
             layout,
@@ -444,8 +470,13 @@ impl ExplorerView {
             }
         } else {
             open.bar.hover(part == Part::Strip);
-            let hovered = match part {
-                Part::Entry(_) | Part::Crumb(_) if open.pressed.is_none() => Some(part),
+            let hovered = match (part, open.pressed) {
+                (Part::Entry(_) | Part::Crumb(_), None) => Some(part),
+                // A part of the path that is pressed looks so only while the
+                // pointer is on it, as the buttons of the bar.
+                (Part::Crumb(index), Some(Pressed::Crumb(pressed))) if index == pressed => {
+                    Some(part)
+                }
                 _ => None,
             };
             self.hover(hovered);
@@ -506,6 +537,10 @@ impl ExplorerView {
             Part::Crumb(_) => Some(part),
             _ => None,
         });
+        // The part of the path looks pressed now, also if it was highlighted.
+        if let Pressed::Crumb(index) = pressed {
+            self.damage_part(Part::Crumb(index));
+        }
         self.update_thumb();
     }
 
@@ -789,10 +824,12 @@ impl ExplorerView {
 
     /// Asks `reader` for the folder of `request`, at `now`: the panel says
     /// that it reads it if it waits too long, counting from the first
-    /// request since the last answer.
+    /// request since the last answer. While it shows no entries, its header
+    /// follows the folder that it goes to.
     fn read(&mut self, request: Request, now: Instant) {
         self.waiting_since.get_or_insert(now);
         self.reader.read(request);
+        self.update_header();
     }
 
     /// The left button went down at `at`, at `now`, on the scroll bar.
@@ -920,8 +957,12 @@ impl ExplorerView {
         }
     }
 
-    /// Scrolls the entries `delta` rows down, or up.
+    /// Scrolls the entries `delta` rows down, or up, unless the panel shows
+    /// none: their scroll stays for when it shows them again.
     fn scroll_by(&mut self, delta: isize) {
+        if self.hides_entries() {
+            return;
+        }
         let len = self.shown_len();
         let Some(open) = &self.open else {
             return;
@@ -933,8 +974,12 @@ impl ExplorerView {
     }
 
     /// Scrolls as little as it takes for the selected entry to be in a
-    /// whole row, and keeps the rows inside the entries.
+    /// whole row, and keeps the rows inside the entries; unless the panel
+    /// shows none, whose scroll stays.
     fn reveal(&mut self) {
+        if self.hides_entries() {
+            return;
+        }
         let len = self.shown_len();
         let Some(open) = &self.open else {
             return;
@@ -1042,9 +1087,11 @@ fn push_damage(damage: &mut Vec<Rect>, area: Rect) {
 fn draw_header(canvas: &mut Canvas<'_>, font: &mut Font, open: &Open, cells: &mut Vec<CellChar>) {
     let layout = &open.layout;
     let room = layout.header_text();
-    let highlighted = match (open.pressed, open.hovered) {
-        (Some(Pressed::Crumb(index)), _) => Some((index, PRESSED)),
-        (None, Some(Part::Crumb(index))) => Some((index, HOVERED)),
+    let highlighted = match (open.hovered, open.pressed) {
+        (Some(Part::Crumb(index)), Some(Pressed::Crumb(pressed))) if index == pressed => {
+            Some((index, PRESSED))
+        }
+        (Some(Part::Crumb(index)), None) => Some((index, HOVERED)),
         _ => None,
     };
     let crumb =

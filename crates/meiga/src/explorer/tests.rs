@@ -563,6 +563,105 @@ fn it_opens_again_where_it_was_in_the_same_folder() {
 }
 
 #[test]
+fn going_up_while_it_says_that_it_reads_shows_the_new_path() {
+    let start = Instant::now();
+    let at = |ms| start + Duration::from_millis(ms);
+    let (mut view, fake) = open_in(r"C:\a\b", &[("c", FOLDER)], start);
+    view.key(&key(VK_RIGHT), at(0));
+    view.update(at(300));
+    assert_eq!(header(&view), Some(r"C:\a\b\c"));
+    damage(&mut view);
+    // ← and Backspace go up from the folder that it reads, and the header
+    // follows, with a frame.
+    view.key(&key(VK_LEFT), at(400));
+    assert_eq!(fake.last(), r"C:\a\b");
+    assert_eq!(header(&view), Some(r"C:\a\b"));
+    assert!(view.wants_frame());
+    view.key(&key(VK_BACK), at(500));
+    assert_eq!(header(&view), Some(r"C:\a"));
+    // A part of the path too: `C:\`, in the cells 0 to 3.
+    let root = Point::new(8 + 7, 45);
+    view.down(Button::Left, root, at(600));
+    view.up(Button::Left, root, at(600));
+    assert_eq!(fake.last(), r"C:\");
+    assert_eq!(header(&view), Some(r"C:\"));
+}
+
+#[test]
+fn it_opens_again_in_the_folder_that_it_shows_while_it_goes_to_another_one() {
+    let start = Instant::now();
+    let at = |ms| start + Duration::from_millis(ms);
+    let entries = files(100);
+    let (mut view, fake) = open_in(r"C:\a", &borrowed(&entries), start);
+    view.key(&key(VK_END), at(0));
+    // It goes up, and closes long before the answer.
+    view.key(&key(VK_BACK), at(0));
+    assert_eq!(fake.last(), r"C:\");
+    assert!(view.close());
+    assert_eq!(view.update(at(1000)), None);
+    // Open again in the folder that it shows: it goes back there, with its
+    // entries, its selection and its scroll, and the wait starts again.
+    view.open(r"C:\a", AREA, 96, CELL, settings(), at(1000));
+    assert_eq!(fake.last(), r"C:\a");
+    assert_eq!(view.shown_len(), 100);
+    assert_eq!(view.scroll.top(), 70);
+    assert_eq!(view.update(at(1100)), Some(at(1300)));
+    assert!(!view.waiting);
+    fake.answer(&borrowed(&entries));
+    assert!(view.woke());
+    assert_eq!(selected_name(&view), Some("f99"));
+    assert_eq!(view.scroll.top(), 70);
+}
+
+#[test]
+fn a_part_of_the_path_looks_pressed_while_the_pointer_is_on_it() {
+    let now = Instant::now();
+    let (mut view, _) = open_in(r"C:\Users\ana\src", &[], now);
+    let users = Point::new(8 + 4 * 7, 45);
+    view.moved(users, now);
+    let crumb = view
+        .open
+        .as_ref()
+        .map(|open| open.layout.crumb(&open.header.crumbs[1]))
+        .unwrap();
+    damage(&mut view);
+    view.down(Button::Left, users, now);
+    assert_eq!(damage(&mut view), [crumb]);
+    assert!(has(&draw(&mut view), crumb, PRESSED));
+    // Off it, it looks as the rest of the header, and on it again, pressed.
+    view.moved(Point::new(8, 45), now);
+    assert_eq!(damage(&mut view), [crumb]);
+    assert!(!has(&draw(&mut view), crumb, PRESSED));
+    view.moved(users, now);
+    assert_eq!(damage(&mut view), [crumb]);
+    assert!(has(&draw(&mut view), crumb, PRESSED));
+}
+
+#[test]
+fn the_scroll_stays_while_the_panel_shows_no_entries() {
+    let start = Instant::now();
+    let at = |ms| start + Duration::from_millis(ms);
+    let entries = files(100);
+    let (mut view, fake) = open_in(r"C:\a", &borrowed(&entries), start);
+    view.key(&key(VK_END), at(0));
+    // The thumb, at the bottom, grabbed.
+    view.down(Button::Left, Point::new(393, 700), at(0));
+    view.key(&key(VK_F5), at(0));
+    view.update(at(300));
+    assert_eq!(view.shown_len(), 0);
+    // Dragging the thumb, the wheel and a new place do not move it.
+    view.moved(Point::new(393, 300), at(400));
+    view.up(Button::Left, Point::new(393, 300), at(400));
+    view.wheel(on_row(0), 120, false);
+    view.place(AREA, 96, CELL);
+    assert_eq!(view.scroll.top(), 70);
+    fake.answer(&borrowed(&entries));
+    assert!(view.woke());
+    assert_eq!(selected_name(&view), Some("f99"));
+    assert_eq!(view.scroll.top(), 70);
+}
+
+#[test]
 fn a_new_size_moves_the_panel_and_keeps_the_selection_in_view() {
     let now = Instant::now();
     let entries = files(100);
