@@ -9,12 +9,13 @@
 //!
 //! It starts in `folder`, or in the current folder. The arrows, Page Up,
 //! Page Down, Home and End move the selection; → and Enter open the folder
-//! that is selected; ← and Backspace go up, to the folder that it is in;
-//! Ctrl+H shows or hides the hidden entries; F5 reads the folder again; and
-//! Esc, or Ctrl+C, ends. The first line says the folder, and the second, how
-//! many entries it has, and how long it took from the request to the sorted
-//! listing; or what it reads, or why it could not. A folder ends with `\`, a
-//! link has `->` after it, and a hidden entry is dim.
+//! that is selected; ← and Backspace go up, to the folder that it is in, or
+//! from a root to This PC, which lists the drives; Ctrl+H shows or hides
+//! the hidden entries; F5 reads the folder again; and Esc, or Ctrl+C, ends.
+//! The first line says the folder, and the second, how many entries it has,
+//! and how long it took from the request to the sorted listing; or what it
+//! reads, or why it could not. A folder ends with `\`, a link has `->` after
+//! it, and a hidden entry is dim.
 //!
 //! It is not called `explorer`: an antivirus may watch a program called
 //! `explorer.exe`, the name of the Explorer of Windows, more closely, and
@@ -33,6 +34,7 @@ use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
 
+use meiga_core::explorer::path::THIS_PC;
 use meiga_core::explorer::{Explorer, Listing, Request, Ticket};
 use meiga_core::text::{self, CellChar};
 use meiga_win::folders::{self, Readings};
@@ -255,6 +257,12 @@ fn scrolled(top: usize, selected: Option<usize>, rows: usize, entries: usize) ->
     }
 }
 
+/// How the example names `folder`, a path of the explorer: This PC, which
+/// lists the drives, by that name.
+fn place(folder: &str) -> &str {
+    if folder == THIS_PC { "This PC" } else { folder }
+}
+
 fn draw(
     out: &mut impl Write,
     explorer: &Explorer,
@@ -265,15 +273,10 @@ fn draw(
 ) -> io::Result<()> {
     let mut cells = Vec::new();
     write!(out, "\x1b[H\x1b[1m")?;
-    line(
-        out,
-        explorer.target().unwrap_or_default(),
-        width,
-        &mut cells,
-    )?;
+    line(out, explorer.target().map_or("", place), width, &mut cells)?;
     write!(out, "\x1b[0m")?;
     let second = if let Some(reading) = explorer.reading() {
-        format!("Reading {}…", reading.folder)
+        format!("Reading {}…", place(&reading.folder))
     } else if let Some(failure) = explorer.failure() {
         format!("It could not be read: {failure}")
     } else {
@@ -298,7 +301,8 @@ fn draw(
         match explorer.get(index) {
             Some(entry) => {
                 let mut name = entry.name.to_owned();
-                if entry.kind.folder {
+                // The roots of the drives of This PC already end with it.
+                if entry.kind.folder && !name.ends_with('\\') {
                     name.push('\\');
                 }
                 if entry.kind.link {

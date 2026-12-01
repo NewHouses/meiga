@@ -8,6 +8,13 @@
 //! before them, as `\\?\C:\` or `\\?\UNC\server\share\`. Upper and lower
 //! case stay as they come: whether they make a difference is up to each
 //! folder.
+//!
+//! Above the roots there is [`THIS_PC`], which lists the drives, as This PC
+//! in the Explorer: its entries are their roots, as `C:\`.
+
+/// The folder above the roots, which lists the drives: an empty path, which
+/// no other folder of the explorer is.
+pub const THIS_PC: &str = "";
 
 /// The length of the root of `path`: 0 if it has none, as a relative path.
 /// A root that is cut short, as `\\server` without its share, is the whole
@@ -37,6 +44,12 @@ pub fn root_len(path: &str) -> usize {
     }
     // The root of the drive of the process.
     usize::from(path.starts_with('\\'))
+}
+
+/// Whether `path` is a root and nothing else, as `C:\` or `\\server\share\`.
+pub fn is_root(path: &str) -> bool {
+    let root = root_len(path);
+    root > 0 && root == path.len()
 }
 
 /// The length of the first part of `path`, with the `\` after it, if any.
@@ -104,8 +117,12 @@ pub fn parent(path: &str) -> Option<(&str, &str)> {
     })
 }
 
-/// The path of the entry `name` of `folder`, a path of the explorer.
+/// The path of the entry `name` of `folder`, a path of the explorer: in
+/// [`THIS_PC`], the name, which is the root of a drive.
 pub fn join(folder: &str, name: &str) -> String {
+    if folder == THIS_PC {
+        return name.to_owned();
+    }
     let mut path = String::with_capacity(folder.len() + 1 + name.len());
     path.push_str(folder);
     if !path.ends_with('\\') {

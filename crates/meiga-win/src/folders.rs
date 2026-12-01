@@ -39,6 +39,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
+use meiga_core::explorer::path::THIS_PC;
 use meiga_core::explorer::{Kind, Listing, Request, Ticket};
 use windows_sys::Win32::Foundation::{
     ERROR_CANCELLED, ERROR_DIRECTORY, ERROR_FILE_NOT_FOUND, ERROR_INSUFFICIENT_BUFFER,
@@ -50,7 +51,7 @@ use windows_sys::Win32::Storage::FileSystem::{
     CreateFileW, FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_HIDDEN, FILE_ATTRIBUTE_REPARSE_POINT,
     FILE_FLAG_BACKUP_SEMANTICS, FILE_FULL_DIR_INFO, FILE_LIST_DIRECTORY, FILE_SHARE_DELETE,
     FILE_SHARE_READ, FILE_SHARE_WRITE, FileFullDirectoryInfo, FileFullDirectoryRestartInfo,
-    GetFileInformationByHandleEx, OPEN_EXISTING,
+    GetFileInformationByHandleEx, GetLogicalDrives, OPEN_EXISTING,
 };
 use windows_sys::Win32::System::Threading::WaitForSingleObject;
 
@@ -72,8 +73,12 @@ const NAME_SURROGATE: u32 = 0x2000_0000;
 /// ([`meiga_core::explorer::path::normalize`]), and puts them in the order
 /// of the Explorer of Windows, the folders first. It stops with
 /// `ERROR_CANCELLED` if `cancel` is true before a block of the folder, or
-/// before it sorts them. A file is not a folder: `ERROR_DIRECTORY`.
+/// before it sorts them. A file is not a folder: `ERROR_DIRECTORY`. This
+/// PC ([`THIS_PC`]) gives the drives.
 pub fn read(folder: &str, cancel: &AtomicBool) -> Result<Listing, Error> {
+    if folder == THIS_PC {
+        return drives();
+    }
     let handle = open(folder)?;
     let mut entries = Entries::default();
     // Of u64, so that it is aligned to 8 bytes, as the records are.
@@ -106,6 +111,35 @@ pub fn read(folder: &str, cancel: &AtomicBool) -> Result<Listing, Error> {
         return Err(cancelled());
     }
     Ok(entries.sorted())
+}
+
+/// The drives of This PC ([`THIS_PC`]): their roots, as `C:\`, in the order
+/// of their letters, also the drives of the network that the user
+/// connected. It reads nothing from them, which one of the network that
+/// does not answer could make wait.
+fn drives() -> Result<Listing, Error> {
+    // SAFETY: GetLogicalDrives has no preconditions.
+    let mask = unsafe { GetLogicalDrives() };
+    if mask == 0 {
+        return Err(Error::last("GetLogicalDrives"));
+    }
+    Ok(drive_roots(mask))
+}
+
+/// The roots of the drives whose letters are the bits of `mask`, from A,
+/// the lowest one, to Z, as folders.
+fn drive_roots(mask: u32) -> Listing {
+    let folder = Kind {
+        folder: true,
+        ..Kind::default()
+    };
+    let mut listing = Listing::new();
+    for (letter, bit) in (b'A'..=b'Z').zip(0..) {
+        if mask & (1 << bit) != 0 {
+            listing.push(&format!("{}:\\", char::from(letter)), folder);
+        }
+    }
+    listing
 }
 
 /// Opens `folder`, a path of the explorer, to list its entries. Meanwhile,
@@ -823,6 +857,21 @@ mod tests {
             root.iter()
                 .all(|entry| entry.name != "." && entry.name != "..")
         );
+    }
+
+    #[test]
+    fn this_pc_has_the_roots_of_the_drives() {
+        let roots = drive_roots(0b101 | 1 << 25 | 1 << 26 | 1 << 31);
+        // Only A to Z: the other bits are not drives.
+        assert_eq!(names(&roots), [r"A:\", r"C:\", r"Z:\"]);
+        assert!(roots.iter().all(|entry| entry.kind.folder
+            && !entry.kind.link
+            && !entry.kind.hidden
+            && !entry.kind.lossy));
+        assert!(drive_roots(0).is_empty());
+        let drive = std::env::var("SystemDrive").expect("the drive of Windows");
+        let this_pc = read_now(THIS_PC).unwrap();
+        assert!(names(&this_pc).contains(&format!(r"{}\", drive.to_ascii_uppercase()).as_str()));
     }
 
     #[test]
