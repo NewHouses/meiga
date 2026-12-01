@@ -194,16 +194,17 @@ struct Open {
     path: String,
     header: Header,
     bar: ScrollBar,
-    /// The entry, or the part of the path, under the pointer.
+    /// The entry, or the part of the path, that the pointer highlights.
     hovered: Option<Part>,
     pressed: Option<Pressed>,
     clicks: Clicks,
     settings: MouseSettings,
     wheel_rows: WheelRows,
     wheel_pages: WheelTurns,
-    /// Whether the pointer moved in the window since the panel opened, or
-    /// since it left the window.
-    pointer: bool,
+    /// Where the pointer is in the window, once it moved there since the
+    /// panel opened, until it leaves it: what it highlights is worked out
+    /// again from there when the entries, the path or the panel change.
+    pointer: Option<Point>,
 }
 
 /// The entries, as the scroll bar scrolls them: `len` entries in `rows`
@@ -370,7 +371,7 @@ impl ExplorerView {
             settings,
             wheel_rows: WheelRows::new(),
             wheel_pages: WheelTurns::new(),
-            pointer: false,
+            pointer: None,
         });
         self.damage(layout.panel());
         self.update_header();
@@ -400,13 +401,13 @@ impl ExplorerView {
         open.layout = Layout::new(area, dpi, cell, ScrollBar::width_at(dpi));
         open.bar.set_dpi(dpi);
         open.bar.set_area(open.layout.strip());
-        open.hovered = None;
         let new = open.layout.panel();
         self.damage(old);
         self.damage(new);
         self.update_header();
         self.reveal();
         self.update_thumb();
+        self.rehover();
     }
 
     /// The mouse settings of Windows are `settings` now.
@@ -460,7 +461,7 @@ impl ExplorerView {
         else {
             return false;
         };
-        let entered = !mem::replace(&mut open.pointer, true);
+        let entered = open.pointer.replace(at).is_none();
         if open.pressed == Some(Pressed::Strip) {
             let top = scroll.top();
             let rows = open.layout.rows();
@@ -470,15 +471,7 @@ impl ExplorerView {
             }
         } else {
             open.bar.hover(part == Part::Strip);
-            let hovered = match (part, open.pressed) {
-                (Part::Entry(_) | Part::Crumb(_), None) => Some(part),
-                // A part of the path that is pressed looks so only while the
-                // pointer is on it, as the buttons of the bar.
-                (Part::Crumb(index), Some(Pressed::Crumb(pressed))) if index == pressed => {
-                    Some(part)
-                }
-                _ => None,
-            };
+            let hovered = highlighted(part, open.pressed);
             self.hover(hovered);
         }
         self.update_thumb();
@@ -488,7 +481,7 @@ impl ExplorerView {
     /// The pointer left the window.
     pub fn left(&mut self) {
         if let Some(open) = &mut self.open {
-            open.pointer = false;
+            open.pointer = None;
             open.bar.hover(false);
         }
         self.hover(None);
@@ -533,10 +526,7 @@ impl ExplorerView {
         if let Some(open) = &mut self.open {
             open.pressed = Some(pressed);
         }
-        self.hover(match part {
-            Part::Crumb(_) => Some(part),
-            _ => None,
-        });
+        self.hover(highlighted(part, Some(pressed)));
         // The part of the path looks pressed now, also if it was highlighted.
         if let Pressed::Crumb(index) = pressed {
             self.damage_part(Part::Crumb(index));
@@ -567,12 +557,10 @@ impl ExplorerView {
                 self.go_to_crumb(index, now);
             }
         }
-        // The pointer highlights again what is under it.
-        let hovered = match part {
-            Part::Entry(_) | Part::Crumb(_) => Some(part),
-            _ => None,
-        };
-        self.hover(hovered);
+        // The pointer highlights again what is under it, in the path that
+        // the header may show now.
+        let part = self.part_at(at);
+        self.hover(highlighted(part, None));
         self.update_thumb();
     }
 
@@ -609,6 +597,7 @@ impl ExplorerView {
         if let Some(Pressed::Crumb(index)) = open.pressed.take() {
             self.damage_part(Part::Crumb(index));
         }
+        self.rehover();
         self.update_thumb();
     }
 
@@ -635,14 +624,14 @@ impl ExplorerView {
             self.waiting_since = None;
             self.waiting = false;
         }
-        if let Some(open) = &mut self.open {
-            open.hovered = None;
+        if let Some(open) = &self.open {
             let panel = open.layout.panel();
             self.damage(panel);
         }
         self.update_header();
         self.reveal();
         self.update_thumb();
+        self.rehover();
         self.is_open()
     }
 
@@ -1013,11 +1002,38 @@ impl ExplorerView {
         if open.path == path && open.header == header {
             return;
         }
+        // A part of the path that is pressed stays so where its folder is in
+        // the new header, if it is there: the button that goes up on it goes
+        // to that folder, and nowhere else.
+        if let Some(Pressed::Crumb(index)) = open.pressed {
+            let folder = open
+                .header
+                .crumbs
+                .get(index)
+                .and_then(|crumb| open.path.get(..crumb.folder));
+            let moved = folder.and_then(|folder| {
+                header
+                    .crumbs
+                    .iter()
+                    .position(|crumb| path.get(..crumb.folder) == Some(folder))
+            });
+            open.pressed = Some(moved.map_or(Pressed::Panel, Pressed::Crumb));
+        }
         open.path = path.to_owned();
         open.header = header;
-        open.hovered = open.hovered.filter(|part| !matches!(part, Part::Crumb(_)));
         let area = open.layout.header();
         self.damage(area);
+        self.rehover();
+    }
+
+    /// The pointer highlights again what is under it, if it is in the
+    /// window: the entries, the path or the panel changed.
+    fn rehover(&mut self) {
+        let hovered = self.open.as_ref().and_then(|open| {
+            let at = open.pointer?;
+            highlighted(self.part_at(at), open.pressed)
+        });
+        self.hover(hovered);
     }
 
     /// The pointer highlights `hovered` now, an entry or a part of the
@@ -1069,6 +1085,18 @@ impl ExplorerView {
 impl Drop for ExplorerView {
     fn drop(&mut self) {
         self.finish();
+    }
+}
+
+/// What the pointer on `part` highlights while `pressed` is down: an entry or
+/// a part of the path while no button is down; and while one is, only the
+/// part of the path that it pressed, which looks so only while the pointer
+/// is on it, as the buttons of the bar.
+fn highlighted(part: Part, pressed: Option<Pressed>) -> Option<Part> {
+    match (part, pressed) {
+        (Part::Entry(_) | Part::Crumb(_), None) => Some(part),
+        (Part::Crumb(index), Some(Pressed::Crumb(pressed))) if index == pressed => Some(part),
+        _ => None,
     }
 }
 

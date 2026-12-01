@@ -638,6 +638,66 @@ fn a_part_of_the_path_looks_pressed_while_the_pointer_is_on_it() {
 }
 
 #[test]
+fn a_part_of_the_path_stays_pressed_while_the_entries_or_the_path_change() {
+    let start = Instant::now();
+    let at = |ms| start + Duration::from_millis(ms);
+    let long = "a-very-long-folder-name-x";
+    let (mut view, fake) = open_in(r"C:\Users\ana\source\repos\work", &[(long, FOLDER)], start);
+    // `repos`, in the cells 20 to 25.
+    let repos = Point::new(8 + 24 * 7, 45);
+    view.moved(repos, at(0));
+    view.down(Button::Left, repos, at(0));
+    let pressed = |view: &mut ExplorerView, index: usize| {
+        let crumb = view
+            .open
+            .as_ref()
+            .map(|open| open.layout.crumb(&open.header.crumbs[index]))
+            .unwrap();
+        has(&draw(view), crumb, PRESSED)
+    };
+    // The entries come again: it still looks pressed.
+    view.key(&key(VK_F5), at(0));
+    fake.answer(&[(long, FOLDER)]);
+    assert!(view.woke());
+    assert!(pressed(&mut view, 4));
+    // The path changes, `…\ana\source\repos\work\a-very-…`, and `repos`
+    // moves: under the pointer there is another folder, which the button
+    // going up does not go to.
+    view.key(&key(VK_RETURN), at(0));
+    view.update(at(300));
+    assert_eq!(header(&view).map(|path| path.ends_with(long)), Some(true));
+    assert!(!pressed(&mut view, 2));
+    let count = fake.count();
+    view.up(Button::Left, repos, at(400));
+    assert_eq!(fake.count(), count);
+}
+
+#[test]
+fn after_a_click_on_the_path_the_pointer_highlights_the_part_under_it() {
+    let start = Instant::now();
+    let at = |ms| start + Duration::from_millis(ms);
+    let (mut view, fake) = open_in(
+        r"C:\Users\ana\source\repos\work\project\src\components\x",
+        &[],
+        start,
+    );
+    view.key(&key(VK_F5), at(0));
+    view.update(at(300));
+    // `…\Users\ana\source\repos\…`: `repos` in the cells 19 to 24.
+    let repos = Point::new(8 + 21 * 7, 45);
+    view.moved(repos, at(400));
+    view.down(Button::Left, repos, at(400));
+    view.up(Button::Left, repos, at(400));
+    assert_eq!(fake.last(), r"C:\Users\ana\source\repos");
+    // `C:\Users\ana\source\repos`: `repos`, its fifth part, under the
+    // pointer.
+    assert_eq!(
+        view.open.as_ref().and_then(|open| open.hovered),
+        Some(Part::Crumb(4))
+    );
+}
+
+#[test]
 fn the_scroll_stays_while_the_panel_shows_no_entries() {
     let start = Instant::now();
     let at = |ms| start + Duration::from_millis(ms);
