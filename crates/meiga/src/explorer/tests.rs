@@ -1,0 +1,599 @@
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+use std::sync::atomic::AtomicBool;
+
+use meiga_core::input::ControlKeys;
+use meiga_core::mouse::ClickSettings;
+use meiga_render::{FontSystem, pixel};
+
+use super::*;
+use crate::view::FONT_FAMILIES;
+
+/// The requests that the explorer made, the answers that come back, and
+/// whether it finished: what a reader of folders does, without threads.
+#[derive(Clone, Default)]
+struct Fake {
+    requests: Rc<RefCell<Vec<Request>>>,
+    answers: Rc<RefCell<Vec<Answer>>>,
+    finished: Rc<Cell<bool>>,
+}
+
+impl Reader for Fake {
+    fn read(&mut self, request: Request) {
+        self.requests.borrow_mut().push(request);
+    }
+
+    fn answers(&mut self) -> Vec<Answer> {
+        self.answers.take()
+    }
+
+    fn finish(&mut self, _: Duration) -> bool {
+        self.finished.set(true);
+        true
+    }
+}
+
+impl Fake {
+    /// The folder of the last request.
+    fn last(&self) -> String {
+        self.requests
+            .borrow()
+            .last()
+            .map(|request| request.folder.clone())
+            .unwrap_or_default()
+    }
+
+    fn count(&self) -> usize {
+        self.requests.borrow().len()
+    }
+
+    /// Answers the last request with `answer`.
+    fn reply(&self, answer: Result<Listing, String>) {
+        let ticket = self.requests.borrow().last().map(|request| request.ticket);
+        if let Some(ticket) = ticket {
+            self.answers.borrow_mut().push((ticket, answer));
+        }
+    }
+
+    /// Answers the last request with `entries`.
+    fn answer(&self, entries: &[(&str, Kind)]) {
+        let mut listing = Listing::new();
+        for &(name, kind) in entries {
+            listing.push(name, kind);
+        }
+        self.reply(Ok(listing));
+    }
+}
+
+const FILE: Kind = Kind {
+    folder: false,
+    link: false,
+    hidden: false,
+    lossy: false,
+};
+
+const FOLDER: Kind = Kind {
+    folder: true,
+    ..FILE
+};
+
+const HIDDEN: Kind = Kind {
+    hidden: true,
+    ..FILE
+};
+
+/// The part of a window of 1200 × 800 at 100 % below a bar 32 high, where
+/// the panel goes, 400 wide: its header from 32 to 60, its line, and its
+/// rows of 24 from 61, from 0 to 387, with the strip of the scroll bar from
+/// 387 to 399, and its border.
+const AREA: Rect = Rect::new(0, 32, 1200, 800);
+const PANEL: Rect = Rect::new(0, 32, 400, 800);
+const LIST: Rect = Rect::new(0, 61, 387, 800);
+
+/// The row `place` rows below the top of the list.
+const fn row(place: i32) -> Rect {
+    Rect::new(0, 61 + 24 * place, 387, 85 + 24 * place)
+}
+
+/// A point in the middle of the row `place`.
+const fn on_row(place: i32) -> Point {
+    Point::new(100, 73 + 24 * place)
+}
+
+const CELL: Size = Size::new(7, 16);
+
+fn settings() -> MouseSettings {
+    MouseSettings {
+        clicks: ClickSettings::default(),
+        wheel_lines: Some(3),
+        wheel_chars: 3,
+    }
+}
+
+/// An explorer with a fake reader, open in `folder` at `now`, with the
+/// listing of `entries`.
+fn open_in(folder: &str, entries: &[(&str, Kind)], now: Instant) -> (ExplorerView, Fake) {
+    let fake = Fake::default();
+    let mut view = ExplorerView::new(Box::new(fake.clone()));
+    view.open(folder, AREA, 96, CELL, settings(), now);
+    fake.answer(entries);
+    assert!(view.woke());
+    damage(&mut view);
+    (view, fake)
+}
+
+fn damage(view: &mut ExplorerView) -> Vec<Rect> {
+    let mut areas = Vec::new();
+    view.take_damage(&mut |area| areas.push(area));
+    areas
+}
+
+fn key_with(key: u16, controls: ControlKeys) -> KeyEvent {
+    KeyEvent {
+        key,
+        scan: 0,
+        character: 0,
+        down: true,
+        controls,
+        repeat: 1,
+    }
+}
+
+fn key(key: u16) -> KeyEvent {
+    key_with(key, ControlKeys::empty())
+}
+
+fn selected_name(view: &ExplorerView) -> Option<&str> {
+    view.explorer.selected_entry().map(|entry| entry.name)
+}
+
+/// The path that the header shows.
+fn header(view: &ExplorerView) -> Option<&str> {
+    view.open.as_ref().map(|open| open.path.as_str())
+}
+
+/// `count` files, from `f0`.
+fn files(count: usize) -> Vec<(String, Kind)> {
+    (0..count)
+        .map(|index| (format!("f{index}"), FILE))
+        .collect()
+}
+
+fn borrowed(entries: &[(String, Kind)]) -> Vec<(&str, Kind)> {
+    entries
+        .iter()
+        .map(|(name, kind)| (name.as_str(), *kind))
+        .collect()
+}
+
+/// Draws the whole window, with the panel of `view`, on a canvas cleared
+/// to 0, and returns its pixels.
+fn draw(view: &mut ExplorerView) -> Vec<u32> {
+    let fonts = FontSystem::new().unwrap();
+    let mut font = Font::new(&fonts, &FONT_FAMILIES, 9.0, 96).unwrap();
+    let mut pixels = vec![0; 1200 * 800];
+    let mut canvas = Canvas::new(&mut pixels, Size::new(1200, 800), 1200).unwrap();
+    view.draw(&mut canvas, &mut font);
+    pixels
+}
+
+fn at(pixels: &[u32], x: i32, y: i32) -> u32 {
+    pixels[y as usize * 1200 + x as usize]
+}
+
+/// Whether some pixel of `area` has `color`.
+fn has(pixels: &[u32], area: Rect, color: Rgb) -> bool {
+    (area.top..area.bottom)
+        .any(|y| (area.left..area.right).any(|x| at(pixels, x, y) == pixel(color)))
+}
+
+#[test]
+fn it_opens_over_the_left_of_the_terminal_and_shows_the_folder_when_it_comes() {
+    let fake = Fake::default();
+    let mut view = ExplorerView::new(Box::new(fake.clone()));
+    assert!(!view.is_open());
+    view.open(r"C:\a\.\b\", AREA, 96, CELL, settings(), Instant::now());
+    assert!(view.is_open());
+    assert_eq!(view.panel(), Some(PANEL));
+    assert!(view.covers(row(3)));
+    assert!(!view.covers(Rect::new(390, 100, 410, 120)));
+    assert_eq!(damage(&mut view), [PANEL]);
+    // It reads the folder, which its header shows meanwhile, and the frame
+    // has to say when to tell that it reads it.
+    assert_eq!(fake.last(), r"C:\a\b");
+    assert_eq!(header(&view), Some(r"C:\a\b"));
+    assert!(view.wants_frame());
+    fake.answer(&[("c", FOLDER), ("d", FILE)]);
+    assert!(view.woke());
+    assert_eq!(damage(&mut view), [PANEL]);
+    assert_eq!(view.explorer.len(), 2);
+    assert_eq!(selected_name(&view), Some("c"));
+    assert!(!view.wants_frame());
+    // Nothing else came.
+    assert!(!view.woke());
+    assert!(view.close());
+    assert!(!view.close());
+    assert_eq!(damage(&mut view), [PANEL]);
+    assert_eq!(view.panel(), None);
+    assert!(!view.covers(row(3)));
+}
+
+#[test]
+fn the_keys_move_the_selection_and_draw_only_the_rows_that_change() {
+    let entries = files(100);
+    let now = Instant::now();
+    let (mut view, _) = open_in(r"C:\a", &borrowed(&entries), now);
+    view.key(&key(VK_DOWN), now);
+    assert_eq!(selected_name(&view), Some("f1"));
+    assert_eq!(damage(&mut view), [row(0), row(1)]);
+    view.key(&key(VK_UP), now);
+    assert_eq!(selected_name(&view), Some("f0"));
+    assert_eq!(damage(&mut view), [row(1), row(0)]);
+    // A page: the 30 whole rows, but one.
+    view.key(&key(VK_NEXT), now);
+    assert_eq!(selected_name(&view), Some("f29"));
+    assert_eq!(damage(&mut view), [row(0), row(29)]);
+    // Below the last whole row, the rows scroll.
+    view.key(&key(VK_DOWN), now);
+    assert_eq!(selected_name(&view), Some("f30"));
+    assert_eq!(view.scroll.top(), 1);
+    assert!(damage(&mut view).contains(&LIST));
+    view.key(&key(VK_END), now);
+    assert_eq!(selected_name(&view), Some("f99"));
+    assert_eq!(view.scroll.top(), 70);
+    view.key(&key(VK_PRIOR), now);
+    assert_eq!(selected_name(&view), Some("f70"));
+    view.key(&key(VK_HOME), now);
+    assert_eq!(selected_name(&view), Some("f0"));
+    assert_eq!(view.scroll.top(), 0);
+    // The letters do nothing yet, nor a key that goes up.
+    damage(&mut view);
+    view.key(&key(0x41), now);
+    assert!(!view.has_damage());
+    let up = KeyEvent {
+        down: false,
+        ..key(VK_DOWN)
+    };
+    view.key(&up, now);
+    assert_eq!(selected_name(&view), Some("f0"));
+}
+
+#[test]
+fn the_keys_go_into_a_folder_and_up_and_read_it_again() {
+    let now = Instant::now();
+    let (mut view, fake) = open_in(r"C:\a\b", &[("c", FOLDER), ("f", FILE)], now);
+    // → and Enter go into the folder; ← and Backspace go up, to it.
+    for (go, up) in [(VK_RIGHT, VK_LEFT), (VK_RETURN, VK_BACK)] {
+        view.key(&key(go), now);
+        assert_eq!(fake.last(), r"C:\a\b\c");
+        fake.answer(&[]);
+        assert!(view.woke());
+        view.key(&key(up), now);
+        assert_eq!(fake.last(), r"C:\a\b");
+        fake.answer(&[("c", FOLDER), ("f", FILE)]);
+        assert!(view.woke());
+        assert_eq!(selected_name(&view), Some("c"));
+    }
+    // A file is not a folder: nothing yet.
+    view.key(&key(VK_DOWN), now);
+    let count = fake.count();
+    view.key(&key(VK_RETURN), now);
+    view.key(&key(VK_RIGHT), now);
+    assert_eq!(fake.count(), count);
+    // Alt+↑ goes up too, and from the root, to This PC.
+    view.key(&key_with(VK_UP, ControlKeys::LEFT_ALT), now);
+    assert_eq!(fake.last(), r"C:\a");
+    fake.answer(&[("b", FOLDER)]);
+    view.woke();
+    view.key(&key(VK_BACK), now);
+    assert_eq!(fake.last(), r"C:\");
+    fake.answer(&[("a", FOLDER)]);
+    view.woke();
+    view.key(&key(VK_BACK), now);
+    assert_eq!(fake.last(), THIS_PC);
+    fake.answer(&[(r"C:\", FOLDER)]);
+    view.woke();
+    assert_eq!(header(&view), Some(THIS_PC));
+    // F5 reads it again, and Enter goes into the drive.
+    view.key(&key(VK_F5), now);
+    assert_eq!(fake.last(), THIS_PC);
+    fake.answer(&[(r"C:\", FOLDER)]);
+    view.woke();
+    view.key(&key(VK_RETURN), now);
+    assert_eq!(fake.last(), r"C:\");
+    // Esc closes it.
+    view.key(&key(VK_ESCAPE), now);
+    assert!(!view.is_open());
+    assert_eq!(damage(&mut view), [PANEL]);
+}
+
+#[test]
+fn ctrl_h_shows_and_hides_the_hidden_entries() {
+    let now = Instant::now();
+    let (mut view, _) = open_in(r"C:\a", &[("a", HIDDEN), ("b", FILE)], now);
+    assert_eq!(view.explorer.len(), 1);
+    let ctrl_h = key_with(VK_H, ControlKeys::LEFT_CTRL);
+    view.key(&ctrl_h, now);
+    assert_eq!(view.explorer.len(), 2);
+    assert_eq!(selected_name(&view), Some("b"));
+    assert_eq!(damage(&mut view), [LIST]);
+    view.key(&ctrl_h, now);
+    assert_eq!(view.explorer.len(), 1);
+    // AltGr, which is Ctrl and Alt, and H alone, do nothing.
+    let altgr = ControlKeys::LEFT_CTRL | ControlKeys::RIGHT_ALT;
+    view.key(&key_with(VK_H, altgr), now);
+    view.key(&key(VK_H), now);
+    assert_eq!(view.explorer.len(), 1);
+}
+
+#[test]
+fn a_slow_folder_says_that_it_is_read_after_a_while() {
+    let start = Instant::now();
+    let at = |ms| start + Duration::from_millis(ms);
+    let (mut view, fake) = open_in(r"C:\a", &[("b", FOLDER), ("c", FOLDER)], start);
+    view.key(&key(VK_RIGHT), at(0));
+    // Meanwhile, the folder that it showed, and its keys.
+    assert_eq!(view.update(at(100)), Some(at(300)));
+    assert!(!view.has_damage());
+    view.key(&key(VK_DOWN), at(200));
+    assert_eq!(selected_name(&view), Some("c"));
+    damage(&mut view);
+    // After 0.3 seconds, the path of the new one, and no entries, whose
+    // keys do nothing.
+    assert_eq!(view.update(at(300)), None);
+    assert_eq!(damage(&mut view), [PANEL]);
+    assert_eq!(header(&view), Some(r"C:\a\b"));
+    assert_eq!(view.shown_len(), 0);
+    assert!(has(&draw(&mut view), row(0), DIM));
+    view.key(&key(VK_UP), at(400));
+    view.key(&key(VK_RETURN), at(400));
+    assert_eq!(selected_name(&view), Some("c"));
+    assert_eq!(fake.last(), r"C:\a\b");
+    // Going up still goes, from the folder that it reads.
+    view.key(&key(VK_LEFT), at(500));
+    assert_eq!(fake.last(), r"C:\a");
+    // The answer ends it.
+    fake.answer(&[("b", FOLDER), ("c", FOLDER)]);
+    assert!(view.woke());
+    assert!(!view.waiting);
+    assert_eq!(selected_name(&view), Some("b"));
+    assert_eq!(view.update(at(600)), None);
+}
+
+#[test]
+fn it_says_why_a_folder_could_not_be_read_and_that_one_is_empty() {
+    let now = Instant::now();
+    let (mut view, fake) = open_in(r"C:\a", &[], now);
+    // "This folder is empty.", in the first row, dim.
+    let empty = draw(&mut view);
+    assert!(has(&empty, row(0), DIM));
+    assert!(!has(&empty, row(1), DIM));
+    // A failure, in as many rows as it takes.
+    view.key(&key(VK_F5), now);
+    fake.reply(Err("Access is denied. ".repeat(4)));
+    view.woke();
+    let failed = draw(&mut view);
+    assert!(has(&failed, row(1), DIM));
+    assert!(!has(&failed, row(2), DIM));
+    // Outside the panel, nothing.
+    assert_eq!(at(&failed, 500, 100), 0);
+    assert_eq!(at(&failed, 399, 100), pixel(BORDER));
+}
+
+#[test]
+fn the_rows_have_icons_and_the_selected_one_its_background() {
+    let link = Kind {
+        link: true,
+        ..FOLDER
+    };
+    let (mut view, _) = open_in(
+        r"C:\a",
+        &[
+            ("b", FOLDER),
+            ("c", link),
+            ("d", FILE),
+            (".hidden_little_file", HIDDEN),
+        ],
+        Instant::now(),
+    );
+    view.key(&key_with(VK_H, ControlKeys::LEFT_CTRL), Instant::now());
+    let pixels = draw(&mut view);
+    // The icons go from 8 to 24, in the middle of their rows: a folder,
+    // selected; a link to a folder, with an arrow in a box on its bottom
+    // left; a page; and a hidden page, dimmer.
+    assert_eq!(at(&pixels, 2, 70), pixel(SELECTED));
+    assert_eq!(at(&pixels, 15, 78), pixel(FOLDER_ICON));
+    assert_eq!(at(&pixels, 2, 94), pixel(BACKGROUND));
+    assert_eq!(at(&pixels, 20, 95), pixel(FOLDER_ICON));
+    assert_eq!(at(&pixels, 8, 100), pixel(TEXT));
+    assert_eq!(at(&pixels, 11, 115), pixel(FILE_ICON));
+    assert_eq!(at(&pixels, 11, 139), pixel(FILE_ICON.mix(BACKGROUND, 128)));
+    // Its name, dim.
+    assert!(has(&pixels, Rect::new(30, 133, 379, 157), DIM));
+    // The header, its line and the border.
+    assert_eq!(at(&pixels, 390, 40), pixel(BACKGROUND));
+    assert_eq!(at(&pixels, 100, 60), pixel(LINE));
+    assert_eq!(at(&pixels, 399, 300), pixel(BORDER));
+}
+
+#[test]
+fn a_click_selects_a_double_click_goes_into_a_folder_and_a_click_outside_closes() {
+    let start = Instant::now();
+    let at = |ms| start + Duration::from_millis(ms);
+    let (mut view, fake) = open_in(r"C:\a", &[("b", FOLDER), ("f", FILE)], start);
+    // The first move in the window highlights the row under it.
+    assert!(view.moved(on_row(1), at(0)));
+    assert_eq!(damage(&mut view), [row(1)]);
+    assert!(!view.moved(on_row(1), at(0)));
+    view.down(Button::Left, on_row(1), at(10));
+    assert!(view.is_pressed());
+    view.up(Button::Left, on_row(1), at(20));
+    assert!(!view.is_pressed());
+    assert_eq!(selected_name(&view), Some("f"));
+    // A double click on a file does nothing yet, and on a folder goes
+    // into it.
+    let count = fake.count();
+    view.down(Button::Left, on_row(1), at(100));
+    view.up(Button::Left, on_row(1), at(110));
+    assert_eq!(fake.count(), count);
+    view.down(Button::Left, on_row(0), at(1000));
+    view.up(Button::Left, on_row(0), at(1010));
+    view.down(Button::Left, on_row(0), at(1100));
+    assert_eq!(fake.last(), r"C:\a\b");
+    view.up(Button::Left, on_row(0), at(1110));
+    // The right button, and a row without an entry, do nothing.
+    view.down(Button::Right, on_row(1), at(2000));
+    assert!(!view.is_pressed());
+    view.down(Button::Left, on_row(5), at(2100));
+    assert_eq!(selected_name(&view), Some("b"));
+    view.up(Button::Left, on_row(5), at(2110));
+    // The pointer leaves the window: nothing is highlighted.
+    view.moved(on_row(1), at(2200));
+    damage(&mut view);
+    view.left();
+    assert_eq!(damage(&mut view), [row(1)]);
+    // Outside the panel, any button closes it.
+    view.down(Button::Middle, Point::new(500, 100), at(3000));
+    assert!(!view.is_open());
+}
+
+#[test]
+fn a_part_of_the_path_goes_to_its_folder() {
+    let now = Instant::now();
+    let (mut view, fake) = open_in(r"C:\Users\ana\src", &[], now);
+    // From 8, in cells of 7: `C:\` in 0 to 3, `Users` in 3 to 8.
+    let users = Point::new(8 + 4 * 7, 45);
+    assert!(view.moved(users, now));
+    let crumb = view
+        .open
+        .as_ref()
+        .map(|open| open.layout.crumb(&open.header.crumbs[1]));
+    assert_eq!(damage(&mut view), [crumb.unwrap()]);
+    // It goes there if the button goes up on it, selecting the folder on
+    // the way.
+    view.down(Button::Left, users, now);
+    view.up(Button::Left, Point::new(8, 45), now);
+    assert_eq!(fake.last(), r"C:\Users\ana\src");
+    view.down(Button::Left, users, now);
+    view.up(Button::Left, users, now);
+    assert_eq!(fake.last(), r"C:\Users");
+    fake.answer(&[("Public", FOLDER), ("ana", FOLDER)]);
+    view.woke();
+    assert_eq!(selected_name(&view), Some("ana"));
+    // The last part is the folder that it shows: it goes nowhere.
+    let count = fake.count();
+    let last = Point::new(8 + 5 * 7, 45);
+    view.down(Button::Left, last, now);
+    view.up(Button::Left, last, now);
+    assert_eq!(fake.count(), count);
+    // Losing the mouse takes the press back.
+    view.down(Button::Left, Point::new(8, 45), now);
+    view.capture_lost();
+    assert!(!view.is_pressed());
+}
+
+#[test]
+fn the_wheel_and_the_scroll_bar_scroll_the_entries_without_the_selection() {
+    let start = Instant::now();
+    let entries = files(100);
+    let (mut view, _) = open_in(r"C:\a", &borrowed(&entries), start);
+    // Three lines a notch, forward up.
+    view.wheel(on_row(0), -120, false);
+    assert_eq!(view.scroll.top(), 3);
+    assert_eq!(selected_name(&view), Some("f0"));
+    assert!(damage(&mut view).contains(&LIST));
+    view.wheel(on_row(0), 120, false);
+    assert_eq!(view.scroll.top(), 0);
+    // Not to the sides, nor outside the panel.
+    view.wheel(on_row(0), -120, true);
+    view.wheel(Point::new(500, 100), -120, false);
+    assert_eq!(view.scroll.top(), 0);
+    // A press on the strip below the thumb: a page down, and again while
+    // it stays down.
+    let strip = Point::new(393, 700);
+    view.down(Button::Left, strip, start);
+    assert!(view.is_pressed());
+    assert_eq!(view.scroll.top(), 30);
+    assert!(view.update(start + Duration::from_millis(250)).is_some());
+    assert_eq!(view.scroll.top(), 60);
+    view.up(Button::Left, strip, start);
+    assert!(!view.is_pressed());
+    // By pages, if Windows says so.
+    if let Some(open) = &mut view.open {
+        open.settings.wheel_lines = None;
+    }
+    view.wheel(on_row(0), 120, false);
+    assert_eq!(view.scroll.top(), 30);
+    assert_eq!(selected_name(&view), Some("f0"));
+}
+
+#[test]
+fn it_opens_again_where_it_was_in_the_same_folder() {
+    let now = Instant::now();
+    let entries = files(100);
+    let (mut view, fake) = open_in(r"C:\a", &borrowed(&entries), now);
+    view.key(&key(VK_END), now);
+    assert!(view.close());
+    // The same folder: it reads it again, and keeps its place.
+    view.open(r"C:\a\", AREA, 96, CELL, settings(), now);
+    assert_eq!(fake.last(), r"C:\a");
+    assert_eq!(view.scroll.top(), 70);
+    fake.answer(&borrowed(&entries));
+    view.woke();
+    assert_eq!(selected_name(&view), Some("f99"));
+    assert_eq!(view.scroll.top(), 70);
+    // Another one: no entries until its own come, from the first one.
+    view.open(r"C:\b", AREA, 96, CELL, settings(), now);
+    assert_eq!(view.scroll.top(), 0);
+    assert_eq!(view.shown_len(), 0);
+    assert_eq!(header(&view), Some(r"C:\b"));
+    assert!(!has(&draw(&mut view), row(0), FILE_ICON));
+    view.key(&key(VK_UP), now);
+    assert_eq!(selected_name(&view), Some("f99"));
+    fake.answer(&[("x", FILE)]);
+    view.woke();
+    assert_eq!(selected_name(&view), Some("x"));
+    // An answer while it is closed changes the explorer, without a frame.
+    view.close();
+    view.open(r"C:\c", AREA, 96, CELL, settings(), now);
+    view.close();
+    fake.answer(&[("y", FILE)]);
+    assert!(!view.woke());
+    assert_eq!(selected_name(&view), Some("y"));
+}
+
+#[test]
+fn a_new_size_moves_the_panel_and_keeps_the_selection_in_view() {
+    let now = Instant::now();
+    let entries = files(100);
+    let (mut view, _) = open_in(r"C:\a", &borrowed(&entries), now);
+    view.key(&key(VK_NEXT), now);
+    damage(&mut view);
+    // Lower: 14 whole rows.
+    view.place(Rect::new(0, 32, 900, 400), 96, CELL);
+    assert_eq!(view.panel(), Some(Rect::new(0, 32, 300, 400)));
+    assert_eq!(damage(&mut view), [PANEL]);
+    assert_eq!(view.scroll.top(), 29 + 1 - 14);
+    // At 150 %, its sizes too.
+    view.place(Rect::new(0, 48, 1800, 1200), 144, Size::new(11, 24));
+    assert_eq!(view.panel(), Some(Rect::new(0, 48, 600, 1200)));
+}
+
+#[test]
+fn the_end_finishes_the_reader() {
+    let fake = Fake::default();
+    let view = ExplorerView::new(Box::new(fake.clone()));
+    drop(view);
+    assert!(fake.finished.get());
+}
+
+#[test]
+fn a_failure_is_the_message_of_windows_alone() {
+    let missing = std::env::temp_dir().join("meiga-explorer-missing-5.2");
+    let error = folders::read(missing.to_str().unwrap(), &AtomicBool::new(false)).unwrap_err();
+    let text = failure(&error);
+    assert!(!text.is_empty());
+    assert!(!text.contains("CreateFileW"), "{text}");
+    assert!(!text.contains("os error"), "{text}");
+    assert!(error.to_string().contains(&text));
+}

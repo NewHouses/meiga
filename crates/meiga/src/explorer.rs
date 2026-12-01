@@ -1,0 +1,1220 @@
+//! The panel of the explorer, as the user sees it and uses it (subphase 5.2,
+//! ADR 0038): the entries of a folder, over the left of the terminal, below
+//! the path of the folder; the keys and the mouse that go through them; and
+//! the threads that read the folders. Where each part goes is
+//! `meiga_core::ui::explorer`, and which entries it shows and where it goes,
+//! `meiga_core::explorer`.
+//!
+//! While it is open, it gets the keys that go down, and all the mouse, as
+//! the menu (ADR 0021). ↑ and ↓ move the selection, Page Up and Page Down a
+//! page, and Home and End to the first and the last entry; → and Enter go
+//! into the folder that is selected; ←, Backspace and Alt+↑ go up, to the
+//! folder where it was, or from a root to This PC, which lists the drives;
+//! Ctrl+H shows or hides the hidden entries, until meiga ends; F5 reads the
+//! folder again; and Esc closes it. Enter on a file, and the letters, do
+//! nothing yet. A click selects an entry, and a double click on a folder
+//! goes into it; a click on a part of the path goes to its folder; and the
+//! wheel scrolls the entries, as the scroll bar on their right, the one of
+//! the terminal. A button that goes down outside it closes it, and does
+//! nothing else.
+//!
+//! Each folder is read on a thread of its own, which wakes the window up
+//! with [`WAKE`]. Meanwhile, the panel shows the folder that it showed, or
+//! no entries if it just opened in another one, and after 0.3 seconds,
+//! without an animation, the path of the new one and "Reading…". A folder
+//! that could not be read shows why, as Windows says it, and an empty one,
+//! "This folder is empty." Closed, it keeps its folder, its selection and
+//! its scroll, for when it opens again in the same folder. When meiga ends,
+//! it waits a second at most for the threads that still read (ADR 0036).
+//!
+//! It only draws what changed: all of it when it opens, closes, or shows
+//! other entries; the rows whose selection or highlight changes, and the
+//! part of the path that the pointer highlights; and the entries when they
+//! scroll.
+
+use std::mem;
+use std::sync::mpsc::{self, Receiver, Sender};
+use std::time::{Duration, Instant};
+
+use meiga_core::color::Rgb;
+use meiga_core::explorer::path::{self, THIS_PC};
+use meiga_core::explorer::{Explorer, Kind, Listing, Request, Ticket};
+use meiga_core::geometry::{Point, Rect, Size};
+use meiga_core::input::KeyEvent;
+use meiga_core::mouse::{Button, Clicks, WheelRows, WheelTurns};
+use meiga_core::term::History;
+use meiga_core::text::{self, CellChar};
+use meiga_core::ui::explorer::{Header, Layout, Part, Scroll, wrap};
+use meiga_render::{Canvas, Font, FontStyle};
+use meiga_win::folders::{self, Readings};
+use meiga_win::window::{MouseSettings, Waker};
+
+use crate::scrollbar::{ScrollBar, Scrolled};
+
+/// The number with which a reading wakes the window up: no tab has it, as
+/// theirs start at 1.
+pub const WAKE: u64 = 0;
+
+/// How long the panel waits for a folder before it says that it reads it.
+const READING: Duration = Duration::from_millis(300);
+/// How long meiga waits, when it ends, for the threads that still read: one
+/// that waits for a folder of the network that does not answer can take
+/// longer.
+const FINISH: Duration = Duration::from_secs(1);
+
+/// The colours, until they can be configured (subphase 8.3): the ones of
+/// the menus, with a soft yellow for the folders, as in the Explorer of
+/// Windows, and the grey of the titles of the tabs for the files.
+const BACKGROUND: Rgb = Rgb::new(0x1c, 0x1f, 0x25);
+const BORDER: Rgb = Rgb::new(0x3a, 0x3f, 0x49);
+const LINE: Rgb = Rgb::new(0x2b, 0x2f, 0x37);
+const HOVERED: Rgb = Rgb::new(0x2b, 0x2f, 0x37);
+const SELECTED: Rgb = Rgb::new(0x37, 0x3c, 0x47);
+const PRESSED: Rgb = Rgb::new(0x3a, 0x3f, 0x49);
+const TEXT: Rgb = Rgb::new(0xd4, 0xd7, 0xdd);
+/// The hidden entries, and what the panel says instead of the entries.
+const DIM: Rgb = TEXT.mix(BACKGROUND, 112);
+const FOLDER_ICON: Rgb = Rgb::new(0xdc, 0xb6, 0x7a);
+const FILE_ICON: Rgb = Rgb::new(0x9a, 0xa0, 0xaa);
+
+/// What the panel says instead of the entries.
+const READING_TEXT: &str = "Reading…";
+const EMPTY_TEXT: &str = "This folder is empty.";
+
+/// The virtual-key codes of the keys of the panel.
+const VK_BACK: u16 = 0x08;
+const VK_RETURN: u16 = 0x0d;
+const VK_ESCAPE: u16 = 0x1b;
+const VK_PRIOR: u16 = 0x21;
+const VK_NEXT: u16 = 0x22;
+const VK_END: u16 = 0x23;
+const VK_HOME: u16 = 0x24;
+const VK_LEFT: u16 = 0x25;
+const VK_UP: u16 = 0x26;
+const VK_RIGHT: u16 = 0x27;
+const VK_DOWN: u16 = 0x28;
+const VK_H: u16 = 0x48;
+const VK_F5: u16 = 0x74;
+
+/// The answer of a reading: the listing of its folder, or why it could not
+/// be read.
+pub type Answer = (Ticket, Result<Listing, String>);
+
+/// Who reads the folders that the explorer goes to.
+pub trait Reader {
+    /// Reads the folder of `request`: its answer comes later.
+    fn read(&mut self, request: Request);
+    /// The answers that came since the last call.
+    fn answers(&mut self) -> Vec<Answer>;
+    /// Cancels the readings, and waits `timeout` at most for them to end.
+    /// Returns whether they all ended.
+    fn finish(&mut self, timeout: Duration) -> bool;
+}
+
+/// The reader of meiga: a thread for each folder, which wakes the window up
+/// with [`WAKE`] when its answer is ready.
+pub struct Threads {
+    readings: Readings,
+    sender: Sender<Answer>,
+    receiver: Receiver<Answer>,
+    waker: Waker,
+}
+
+impl Threads {
+    pub fn new(waker: Waker) -> Self {
+        let (sender, receiver) = mpsc::channel();
+        Self {
+            readings: Readings::default(),
+            sender,
+            receiver,
+            waker,
+        }
+    }
+}
+
+impl Reader for Threads {
+    fn read(&mut self, request: Request) {
+        let ticket = request.ticket;
+        let (sender, waker) = (self.sender.clone(), self.waker.clone());
+        let reading = folders::spawn(request, move |ticket, answer| {
+            // Once the window is gone, nobody takes it.
+            let _ = sender.send((ticket, answer.map_err(|error| failure(&error))));
+            waker.wake(WAKE);
+        });
+        match reading {
+            Ok(reading) => self.readings.push(reading),
+            // Without its thread, the folder could not be read.
+            Err(error) => {
+                let _ = self.sender.send((ticket, Err(failure(&error))));
+                self.waker.wake(WAKE);
+            }
+        }
+    }
+
+    fn answers(&mut self) -> Vec<Answer> {
+        self.receiver.try_iter().collect()
+    }
+
+    fn finish(&mut self, timeout: Duration) -> bool {
+        mem::take(&mut self.readings).finish(timeout)
+    }
+}
+
+/// What the panel says of a folder that could not be read: the message of
+/// Windows, without the function that failed nor the number of the error.
+fn failure(error: &meiga_win::Error) -> String {
+    let Some(error) = error.os_error() else {
+        return error.to_string();
+    };
+    let text = error.to_string();
+    match text.rfind(" (os error ") {
+        Some(end) => text[..end].to_owned(),
+        None => text,
+    }
+}
+
+/// Where a button went down in the panel, until it goes up: the window
+/// captures the mouse meanwhile.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Pressed {
+    /// On an entry, which it selected.
+    Entry,
+    /// On a part of the path, which goes to its folder if it goes up on it.
+    Crumb(usize),
+    /// On the scroll bar.
+    Strip,
+    /// Elsewhere in the panel, where it does nothing.
+    Panel,
+}
+
+/// The open panel.
+struct Open {
+    layout: Layout,
+    /// The path that the header shows, and what it shows of it.
+    path: String,
+    header: Header,
+    bar: ScrollBar,
+    /// The entry, or the part of the path, under the pointer.
+    hovered: Option<Part>,
+    pressed: Option<Pressed>,
+    clicks: Clicks,
+    settings: MouseSettings,
+    wheel_rows: WheelRows,
+    wheel_pages: WheelTurns,
+    /// Whether the pointer moved in the window since the panel opened, or
+    /// since it left the window.
+    pointer: bool,
+}
+
+/// The entries, as the scroll bar scrolls them: `len` entries in `rows`
+/// whole rows, from the top of `scroll`.
+struct Rows<'a> {
+    scroll: &'a mut Scroll,
+    rows: usize,
+    len: usize,
+}
+
+impl Rows<'_> {
+    /// The furthest down that the top can go.
+    fn last_top(&self) -> usize {
+        self.len.saturating_sub(self.rows)
+    }
+}
+
+impl Scrolled for Rows<'_> {
+    fn history(&self) -> History {
+        let last = self.last_top();
+        History {
+            rows: last,
+            offset: last - self.scroll.top().min(last),
+        }
+    }
+
+    fn rows(&self) -> u16 {
+        u16::try_from(self.rows).unwrap_or(u16::MAX)
+    }
+
+    fn page(&mut self, up: bool) -> bool {
+        let page = isize::try_from(self.rows.max(1)).unwrap_or(isize::MAX);
+        let delta = if up { -page } else { page };
+        self.scroll.by(delta, self.rows, self.len)
+    }
+
+    fn scroll_to(&mut self, offset: usize) {
+        let top = self.last_top().saturating_sub(offset);
+        self.scroll.set(top, self.rows, self.len);
+    }
+}
+
+/// The explorer of the window, with its panel open or closed.
+pub struct ExplorerView {
+    explorer: Explorer,
+    reader: Box<dyn Reader>,
+    open: Option<Open>,
+    /// Which entries the rows show: it stays while the panel is closed.
+    scroll: Scroll,
+    /// When the explorer started to wait for a folder, since the last
+    /// answer that it took.
+    waiting_since: Option<Instant>,
+    /// Whether the panel says that it reads a folder, instead of the
+    /// entries: it waited long enough.
+    waiting: bool,
+    /// Whether the panel opened in another folder than the one that the
+    /// explorer shows: until its listing comes, it shows no entries.
+    fresh: bool,
+    /// The areas that changed since the last frame.
+    damage: Vec<Rect>,
+    /// The cells of a text, kept to avoid an allocation for each one.
+    cells: Vec<CellChar>,
+}
+
+impl ExplorerView {
+    /// An explorer whose folders `reader` reads, without the hidden entries.
+    pub fn new(reader: Box<dyn Reader>) -> Self {
+        Self {
+            explorer: Explorer::new(false),
+            reader,
+            open: None,
+            scroll: Scroll::default(),
+            waiting_since: None,
+            waiting: false,
+            fresh: false,
+            damage: Vec::new(),
+            cells: Vec::new(),
+        }
+    }
+
+    pub const fn is_open(&self) -> bool {
+        self.open.is_some()
+    }
+
+    /// Whether a button went down in the panel and did not go up yet.
+    pub fn is_pressed(&self) -> bool {
+        self.open
+            .as_ref()
+            .is_some_and(|open| open.pressed.is_some())
+    }
+
+    /// The whole panel, if it is open.
+    pub fn panel(&self) -> Option<Rect> {
+        self.open.as_ref().map(|open| open.layout.panel())
+    }
+
+    /// Whether the panel covers all of `area`.
+    pub fn covers(&self, area: Rect) -> bool {
+        self.panel().is_some_and(|panel| panel.contains(area))
+    }
+
+    /// Opens the panel in `folder`, a path of Windows, at `now`, over
+    /// `area`, the part of the window below the tab bar, at `dpi`, with text
+    /// in cells of `cell` pixels and the mouse as `settings` says. If it
+    /// shows that folder already, it reads it again, and keeps its
+    /// selection and its scroll; if it goes there already, it waits; and
+    /// otherwise, it shows no entries until the ones of that folder come.
+    pub fn open(
+        &mut self,
+        folder: &str,
+        area: Rect,
+        dpi: u32,
+        cell: Size,
+        settings: MouseSettings,
+        now: Instant,
+    ) {
+        self.close();
+        let folder = path::normalize(folder);
+        self.fresh = self.explorer.folder() != Some(folder.as_str());
+        if self.explorer.target() != Some(folder.as_str()) {
+            self.scroll = Scroll::default();
+            let request = self.explorer.open(&folder);
+            self.read(request, now);
+        } else if self.explorer.reading().is_none()
+            && let Some(request) = self.explorer.refresh()
+        {
+            self.read(request, now);
+        }
+        let layout = Layout::new(area, dpi, cell, ScrollBar::width_at(dpi));
+        self.open = Some(Open {
+            layout,
+            path: String::new(),
+            header: Header::default(),
+            bar: ScrollBar::new(dpi, layout.strip()),
+            hovered: None,
+            pressed: None,
+            clicks: Clicks::new(),
+            settings,
+            wheel_rows: WheelRows::new(),
+            wheel_pages: WheelTurns::new(),
+            pointer: false,
+        });
+        self.damage(layout.panel());
+        self.update_header();
+        self.reveal();
+        self.update_thumb();
+    }
+
+    /// Closes the panel, if it is open: the next frame draws what it
+    /// covered. Returns whether it was open.
+    pub fn close(&mut self) -> bool {
+        match self.open.take() {
+            Some(open) => {
+                self.damage(open.layout.panel());
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// The part of the window below the tab bar is `area` now, at `dpi`,
+    /// with text in cells of `cell` pixels: the panel goes there.
+    pub fn place(&mut self, area: Rect, dpi: u32, cell: Size) {
+        let Some(open) = &mut self.open else {
+            return;
+        };
+        let old = open.layout.panel();
+        open.layout = Layout::new(area, dpi, cell, ScrollBar::width_at(dpi));
+        open.bar.set_dpi(dpi);
+        open.bar.set_area(open.layout.strip());
+        open.hovered = None;
+        let new = open.layout.panel();
+        self.damage(old);
+        self.damage(new);
+        self.update_header();
+        self.reveal();
+        self.update_thumb();
+    }
+
+    /// The mouse settings of Windows are `settings` now.
+    pub fn set_settings(&mut self, settings: MouseSettings) {
+        if let Some(open) = &mut self.open {
+            open.settings = settings;
+        }
+    }
+
+    /// A key went down, at `now`.
+    pub fn key(&mut self, event: &KeyEvent, now: Instant) {
+        if self.open.is_none() || !event.down {
+            return;
+        }
+        let (alt, ctrl) = (event.controls.alt(), event.controls.ctrl());
+        let page = self.page();
+        match event.key {
+            VK_ESCAPE => {
+                self.close();
+            }
+            VK_UP if alt => self.go_up(now),
+            VK_UP => self.select_by(-1),
+            VK_DOWN => self.select_by(1),
+            VK_PRIOR => self.select_by(-page),
+            VK_NEXT => self.select_by(page),
+            VK_HOME => self.select_with(Explorer::select_first),
+            VK_END => self.select_with(Explorer::select_last),
+            VK_RIGHT | VK_RETURN => self.enter(now),
+            VK_LEFT | VK_BACK => self.go_up(now),
+            VK_H if ctrl && !alt => self.toggle_hidden(),
+            VK_F5 => self.refresh(now),
+            _ => {}
+        }
+        self.update_thumb();
+    }
+
+    /// The pointer moved to `at`, in the window, at `now`: it highlights
+    /// the entry or the part of the path under it, or drags the thumb of
+    /// the scroll bar. Returns whether it is its first move since the panel
+    /// opened, or since it left the window, whose leave the window has to
+    /// follow then.
+    pub fn moved(&mut self, at: Point, now: Instant) -> bool {
+        let part = self.part_at(at);
+        let len = self.shown_len();
+        let Self {
+            open: Some(open),
+            scroll,
+            damage,
+            ..
+        } = self
+        else {
+            return false;
+        };
+        let entered = !mem::replace(&mut open.pointer, true);
+        if open.pressed == Some(Pressed::Strip) {
+            let top = scroll.top();
+            let rows = open.layout.rows();
+            open.bar.drag(at, &mut Rows { scroll, rows, len }, now);
+            if scroll.top() != top {
+                push_damage(damage, open.layout.list());
+            }
+        } else {
+            open.bar.hover(part == Part::Strip);
+            let hovered = match part {
+                Part::Entry(_) | Part::Crumb(_) if open.pressed.is_none() => Some(part),
+                _ => None,
+            };
+            self.hover(hovered);
+        }
+        self.update_thumb();
+        entered
+    }
+
+    /// The pointer left the window.
+    pub fn left(&mut self) {
+        if let Some(open) = &mut self.open {
+            open.pointer = false;
+            open.bar.hover(false);
+        }
+        self.hover(None);
+        self.update_thumb();
+    }
+
+    /// `button` went down at `at`, at `now`: outside the panel, it closes
+    /// it; in it, the left button selects an entry, and goes into it if it
+    /// is a folder with a double click, presses a part of the path, or the
+    /// scroll bar.
+    pub fn down(&mut self, button: Button, at: Point, now: Instant) {
+        let part = self.part_at(at);
+        let Some(open) = &mut self.open else {
+            return;
+        };
+        if part == Part::Outside {
+            self.close();
+            return;
+        }
+        if open.pressed.is_some() || button != Button::Left {
+            return;
+        }
+        let count = open.clicks.press(button, at, now, &open.settings.clicks);
+        if !matches!(part, Part::Entry(_)) {
+            open.clicks.reset();
+        }
+        let pressed = match part {
+            Part::Entry(index) => {
+                self.select_with(|explorer| explorer.select(index));
+                if count == 2 {
+                    self.enter(now);
+                }
+                Pressed::Entry
+            }
+            Part::Crumb(index) => Pressed::Crumb(index),
+            Part::Strip => {
+                self.press_strip(at, now);
+                Pressed::Strip
+            }
+            Part::Panel | Part::Outside => Pressed::Panel,
+        };
+        if let Some(open) = &mut self.open {
+            open.pressed = Some(pressed);
+        }
+        self.hover(match part {
+            Part::Crumb(_) => Some(part),
+            _ => None,
+        });
+        self.update_thumb();
+    }
+
+    /// `button` went up at `at`, at `now`: after a press on a part of the
+    /// path, it goes to its folder if it goes up on it.
+    pub fn up(&mut self, button: Button, at: Point, now: Instant) {
+        let part = self.part_at(at);
+        let Some(open) = &mut self.open else {
+            return;
+        };
+        if button != Button::Left {
+            return;
+        }
+        let Some(pressed) = open.pressed.take() else {
+            return;
+        };
+        if pressed == Pressed::Strip {
+            open.bar.release();
+            open.bar.hover(part == Part::Strip);
+        }
+        if let Pressed::Crumb(index) = pressed {
+            self.damage_part(Part::Crumb(index));
+            if part == Part::Crumb(index) {
+                self.go_to_crumb(index, now);
+            }
+        }
+        // The pointer highlights again what is under it.
+        let hovered = match part {
+            Part::Entry(_) | Part::Crumb(_) => Some(part),
+            _ => None,
+        };
+        self.hover(hovered);
+        self.update_thumb();
+    }
+
+    /// The wheel turned `delta` 120ths of a notch, forward when positive,
+    /// with the pointer at `at`: on the panel, it scrolls its entries, the
+    /// lines that Windows says, or by pages.
+    pub fn wheel(&mut self, at: Point, delta: i16, horizontal: bool) {
+        let Some(open) = &mut self.open else {
+            return;
+        };
+        if horizontal || !open.layout.panel().contains_point(at) {
+            return;
+        }
+        let rows = open.layout.rows();
+        let lines = match open.settings.wheel_lines {
+            Some(lines) => open.wheel_rows.add(delta, lines),
+            None => open
+                .wheel_pages
+                .add(delta, false)
+                .saturating_mul(i32::try_from(rows.max(1)).unwrap_or(i32::MAX)),
+        };
+        // Forward goes up.
+        self.scroll_by(-isize::try_from(lines).unwrap_or(0));
+        self.update_thumb();
+    }
+
+    /// The window no longer gets all the events of the mouse: the press is
+    /// taken back.
+    pub fn capture_lost(&mut self) {
+        let Some(open) = &mut self.open else {
+            return;
+        };
+        open.bar.release();
+        if let Some(Pressed::Crumb(index)) = open.pressed.take() {
+            self.damage_part(Part::Crumb(index));
+        }
+        self.update_thumb();
+    }
+
+    /// A reading woke the window up: the explorer takes the answers that
+    /// came. Returns whether a frame has to show them.
+    pub fn woke(&mut self) -> bool {
+        let mut changed = false;
+        for (ticket, answer) in self.reader.answers() {
+            let before = self.explorer.folder().map(str::to_owned);
+            if !self.explorer.listed(ticket, answer) {
+                continue;
+            }
+            changed = true;
+            self.fresh = false;
+            // A folder that it did not show starts at its first entries.
+            if self.explorer.folder() != before.as_deref() {
+                self.scroll = Scroll::default();
+            }
+        }
+        if !changed {
+            return false;
+        }
+        if self.explorer.reading().is_none() {
+            self.waiting_since = None;
+            self.waiting = false;
+        }
+        if let Some(open) = &mut self.open {
+            open.hovered = None;
+            let panel = open.layout.panel();
+            self.damage(panel);
+        }
+        self.update_header();
+        self.reveal();
+        self.update_thumb();
+        self.is_open()
+    }
+
+    /// Brings the panel up to date at `now`: it says that it reads a folder
+    /// once it waited long enough, the scroll bar goes on by pages while its
+    /// button stays down outside its thumb, and the thumb follows the
+    /// entries. Returns when to come back.
+    pub fn update(&mut self, now: Instant) -> Option<Instant> {
+        let mut next = None;
+        if let Some(since) = self.waiting_since
+            && !self.waiting
+        {
+            let due = since.checked_add(READING).unwrap_or(since);
+            if now >= due {
+                self.waiting = true;
+                if let Some(panel) = self.panel() {
+                    self.damage(panel);
+                }
+                self.update_header();
+            } else {
+                next = Some(due);
+            }
+        }
+        let len = self.shown_len();
+        let Self {
+            open: Some(open),
+            scroll,
+            damage,
+            ..
+        } = self
+        else {
+            return next;
+        };
+        let top = scroll.top();
+        let rows = open.layout.rows();
+        let repeat = open.bar.tick(&mut Rows { scroll, rows, len }, now);
+        if scroll.top() != top {
+            push_damage(damage, open.layout.list());
+        }
+        self.update_thumb();
+        next.into_iter().chain(repeat).min()
+    }
+
+    /// Whether some area changed since the last frame.
+    pub fn has_damage(&self) -> bool {
+        !self.damage.is_empty()
+    }
+
+    /// Whether a frame has to come: an area changed, or the open panel
+    /// waits for a folder, and the frame says when to tell that it reads it.
+    pub fn wants_frame(&self) -> bool {
+        self.has_damage() || (self.is_open() && self.waiting_since.is_some() && !self.waiting)
+    }
+
+    /// Gives `damage` the areas that changed since the last frame.
+    pub fn take_damage(&mut self, damage: &mut dyn FnMut(Rect)) {
+        for area in self.damage.drain(..) {
+            damage(area);
+        }
+    }
+
+    /// Draws the part of the panel that is inside the clip of `canvas`,
+    /// with `font`, if it is open.
+    pub fn draw(&mut self, canvas: &mut Canvas<'_>, font: &mut Font) {
+        let Self {
+            explorer,
+            open,
+            scroll,
+            waiting,
+            fresh,
+            cells,
+            ..
+        } = self;
+        let Some(open) = open else {
+            return;
+        };
+        let layout = &open.layout;
+        if !canvas.clip().intersects(layout.panel()) {
+            return;
+        }
+        let panel = layout.panel();
+        let border = layout.border();
+        canvas.fill(
+            Rect {
+                right: border.left,
+                ..panel
+            },
+            BACKGROUND,
+        );
+        canvas.fill(border, BORDER);
+        draw_header(canvas, font, open, cells);
+        canvas.fill(layout.line(), LINE);
+        let message = if *waiting {
+            Some(READING_TEXT)
+        } else if *fresh {
+            // Nothing yet of the folder where it opened.
+            return open.bar.draw(canvas, BACKGROUND);
+        } else if let Some(failure) = explorer.failure() {
+            Some(failure)
+        } else if explorer.listing().is_some() && explorer.is_empty() {
+            Some(EMPTY_TEXT)
+        } else {
+            None
+        };
+        if let Some(message) = message {
+            draw_message(canvas, font, layout, message, cells);
+        } else {
+            let this_pc = explorer.folder() == Some(THIS_PC);
+            for place in 0..layout.drawn_rows() {
+                let index = scroll.top() + place;
+                let Some(entry) = explorer.get(index) else {
+                    break;
+                };
+                let row = layout.row(place).intersection(layout.list());
+                if !canvas.clip().intersects(row) {
+                    continue;
+                }
+                let background = if explorer.selected() == Some(index) {
+                    SELECTED
+                } else if open.hovered == Some(Part::Entry(index)) {
+                    HOVERED
+                } else {
+                    BACKGROUND
+                };
+                let mut canvas = canvas.clipped(row);
+                canvas.fill(row, background);
+                draw_icon(
+                    &mut canvas,
+                    layout.icon(place),
+                    entry.kind,
+                    this_pc,
+                    background,
+                );
+                let room = layout.name(place);
+                text::fit(entry.name, layout.name_columns(), cells);
+                let color = if entry.kind.hidden { DIM } else { TEXT };
+                draw_text(&mut canvas, font, room, cells, color, background);
+            }
+        }
+        open.bar.draw(canvas, BACKGROUND);
+    }
+
+    /// Cancels the readings, and waits a second at most for their threads:
+    /// meiga ends. Returns whether they all ended.
+    pub fn finish(&mut self) -> bool {
+        self.reader.finish(FINISH)
+    }
+
+    /// How many entries the rows show: none while the panel says that it
+    /// reads a folder, or waits for the first one since it opened.
+    fn shown_len(&self) -> usize {
+        if self.hides_entries() {
+            0
+        } else {
+            self.explorer.len()
+        }
+    }
+
+    /// Whether the panel shows no entries: it says that it reads a folder,
+    /// or waits for the first one since it opened.
+    const fn hides_entries(&self) -> bool {
+        self.waiting || self.fresh
+    }
+
+    /// The entries of a page: the whole rows, but one, that stays in view.
+    fn page(&self) -> isize {
+        let rows = self.open.as_ref().map_or(1, |open| open.layout.rows());
+        isize::try_from(rows.saturating_sub(1).max(1)).unwrap_or(1)
+    }
+
+    /// What is at `at`, in the window.
+    fn part_at(&self, at: Point) -> Part {
+        let Some(open) = &self.open else {
+            return Part::Outside;
+        };
+        open.layout
+            .part_at(at, &open.header, self.scroll.top(), self.shown_len())
+    }
+
+    /// Asks `reader` for the folder of `request`, at `now`: the panel says
+    /// that it reads it if it waits too long, counting from the first
+    /// request since the last answer.
+    fn read(&mut self, request: Request, now: Instant) {
+        self.waiting_since.get_or_insert(now);
+        self.reader.read(request);
+    }
+
+    /// The left button went down at `at`, at `now`, on the scroll bar.
+    fn press_strip(&mut self, at: Point, now: Instant) {
+        let len = self.shown_len();
+        let Self {
+            open: Some(open),
+            scroll,
+            damage,
+            ..
+        } = self
+        else {
+            return;
+        };
+        let top = scroll.top();
+        let rows = open.layout.rows();
+        open.bar.press(at, &mut Rows { scroll, rows, len }, now);
+        if scroll.top() != top {
+            push_damage(damage, open.layout.list());
+        }
+    }
+
+    /// The thumb of the scroll bar follows the entries, and how it looks
+    /// the pointer: it is drawn again if it changed.
+    fn update_thumb(&mut self) {
+        let len = self.shown_len();
+        let Self {
+            open: Some(open),
+            scroll,
+            damage,
+            ..
+        } = self
+        else {
+            return;
+        };
+        let rows = open.layout.rows();
+        let history = Rows { scroll, rows, len }.history();
+        if let Some(area) = open
+            .bar
+            .update(history, u16::try_from(rows).unwrap_or(u16::MAX))
+        {
+            push_damage(damage, area);
+        }
+    }
+
+    /// Moves the selection `delta` entries down, or up.
+    fn select_by(&mut self, delta: isize) {
+        self.select_with(|explorer| explorer.select_by(delta));
+    }
+
+    /// Moves the selection with `select`, unless the panel shows no
+    /// entries: the rows that change are drawn again, and the selected
+    /// entry comes into view.
+    fn select_with(&mut self, select: impl FnOnce(&mut Explorer) -> bool) {
+        if self.hides_entries() {
+            return;
+        }
+        let old = self.explorer.selected();
+        if select(&mut self.explorer) {
+            let new = self.explorer.selected();
+            for index in [old, new].into_iter().flatten() {
+                self.damage_part(Part::Entry(index));
+            }
+            self.reveal();
+        }
+    }
+
+    /// Goes into the folder that is selected, unless the panel shows no
+    /// entries: it would be one that it does not show.
+    fn enter(&mut self, now: Instant) {
+        if self.hides_entries() {
+            return;
+        }
+        if let Some(request) = self.explorer.enter() {
+            self.read(request, now);
+        }
+    }
+
+    /// Goes up, to the folder where it is, or to This PC.
+    fn go_up(&mut self, now: Instant) {
+        if let Some(request) = self.explorer.parent() {
+            self.read(request, now);
+        }
+    }
+
+    /// Reads the folder again.
+    fn refresh(&mut self, now: Instant) {
+        if let Some(request) = self.explorer.refresh() {
+            self.read(request, now);
+        }
+    }
+
+    /// Goes to the folder of the part of the path at `index`, selecting the
+    /// folder after it on the path. The last part is the folder that the
+    /// header shows: it goes nowhere.
+    fn go_to_crumb(&mut self, index: usize, now: Instant) {
+        let Some(open) = &self.open else {
+            return;
+        };
+        let Some(crumb) = open.header.crumbs.get(index) else {
+            return;
+        };
+        let (folder, rest) = open.path.split_at(crumb.folder);
+        let Some(name) = rest
+            .trim_start_matches('\\')
+            .split('\\')
+            .next()
+            .filter(|name| !name.is_empty())
+        else {
+            return;
+        };
+        let request = self.explorer.open_at(folder, name);
+        self.read(request, now);
+    }
+
+    /// Shows the hidden entries, or hides them.
+    fn toggle_hidden(&mut self) {
+        let show = !self.explorer.show_hidden();
+        if self.explorer.set_show_hidden(show)
+            && let Some(open) = &self.open
+        {
+            let list = open.layout.list();
+            self.damage(list);
+            self.reveal();
+        }
+    }
+
+    /// Scrolls the entries `delta` rows down, or up.
+    fn scroll_by(&mut self, delta: isize) {
+        let len = self.shown_len();
+        let Some(open) = &self.open else {
+            return;
+        };
+        if self.scroll.by(delta, open.layout.rows(), len) {
+            let list = open.layout.list();
+            self.damage(list);
+        }
+    }
+
+    /// Scrolls as little as it takes for the selected entry to be in a
+    /// whole row, and keeps the rows inside the entries.
+    fn reveal(&mut self) {
+        let len = self.shown_len();
+        let Some(open) = &self.open else {
+            return;
+        };
+        let rows = open.layout.rows();
+        let moved = self.scroll.set(self.scroll.top(), rows, len);
+        let revealed = self
+            .explorer
+            .selected()
+            .is_some_and(|selected| self.scroll.reveal(selected, rows, len));
+        if moved || revealed {
+            let list = open.layout.list();
+            self.damage(list);
+        }
+    }
+
+    /// The header shows the folder that the panel shows or, while it shows
+    /// no entries, the one that it goes to: it is drawn again if that, or
+    /// its room, changed.
+    fn update_header(&mut self) {
+        let shown = if self.hides_entries() {
+            None
+        } else {
+            self.explorer.folder()
+        };
+        let path = shown.or(self.explorer.target()).unwrap_or_default();
+        let Some(open) = &mut self.open else {
+            return;
+        };
+        let header = Header::new(path, open.layout.header_columns());
+        if open.path == path && open.header == header {
+            return;
+        }
+        open.path = path.to_owned();
+        open.header = header;
+        open.hovered = open.hovered.filter(|part| !matches!(part, Part::Crumb(_)));
+        let area = open.layout.header();
+        self.damage(area);
+    }
+
+    /// The pointer highlights `hovered` now, an entry or a part of the
+    /// path, or nothing: both are drawn again.
+    fn hover(&mut self, hovered: Option<Part>) {
+        let Some(open) = &mut self.open else {
+            return;
+        };
+        let old = mem::replace(&mut open.hovered, hovered);
+        if old != hovered {
+            for part in [old, hovered].into_iter().flatten() {
+                self.damage_part(part);
+            }
+        }
+    }
+
+    /// The row of an entry, or the highlight of a part of the path, changed:
+    /// the next frame draws it, if it is in view.
+    fn damage_part(&mut self, part: Part) {
+        let Some(open) = &self.open else {
+            return;
+        };
+        let area = match part {
+            Part::Entry(index) => {
+                let Some(place) = index.checked_sub(self.scroll.top()) else {
+                    return;
+                };
+                if place >= open.layout.drawn_rows() {
+                    return;
+                }
+                open.layout.row(place).intersection(open.layout.list())
+            }
+            Part::Crumb(index) => match open.header.crumbs.get(index) {
+                Some(crumb) => open.layout.crumb(crumb),
+                None => return,
+            },
+            _ => return,
+        };
+        self.damage(area);
+    }
+
+    /// `area` changed: the next frame draws it, unless it draws an area
+    /// around it already.
+    fn damage(&mut self, area: Rect) {
+        push_damage(&mut self.damage, area);
+    }
+}
+
+impl Drop for ExplorerView {
+    fn drop(&mut self) {
+        self.finish();
+    }
+}
+
+/// Adds `area` to `damage`, unless an area there has it already, without
+/// the ones that it has.
+fn push_damage(damage: &mut Vec<Rect>, area: Rect) {
+    if area.is_empty() || damage.iter().any(|other| other.contains(area)) {
+        return;
+    }
+    damage.retain(|other| !area.contains(*other));
+    damage.push(area);
+}
+
+/// Draws the header of `open`: its path, with the part that the pointer
+/// highlights or presses.
+fn draw_header(canvas: &mut Canvas<'_>, font: &mut Font, open: &Open, cells: &mut Vec<CellChar>) {
+    let layout = &open.layout;
+    let room = layout.header_text();
+    let highlighted = match (open.pressed, open.hovered) {
+        (Some(Pressed::Crumb(index)), _) => Some((index, PRESSED)),
+        (None, Some(Part::Crumb(index))) => Some((index, HOVERED)),
+        _ => None,
+    };
+    let crumb =
+        highlighted.and_then(|(index, color)| Some((open.header.crumbs.get(index)?, color)));
+    cells.clear();
+    cells.extend_from_slice(&open.header.cells);
+    let Some((crumb, color)) = crumb else {
+        draw_text(canvas, font, room, cells, TEXT, BACKGROUND);
+        return;
+    };
+    canvas.fill(layout.crumb(crumb), color);
+    // The text before the part, the part on its highlight, and the rest.
+    let width = layout.cell().width as i32;
+    let x = |column: usize| {
+        room.left
+            .saturating_add((column as i32).saturating_mul(width))
+    };
+    let (start, end) = (
+        crumb.columns.start.min(cells.len()),
+        crumb.columns.end.min(cells.len()),
+    );
+    for (columns, background) in [
+        (0..start, BACKGROUND),
+        (start..end, color),
+        (end..cells.len(), BACKGROUND),
+    ] {
+        let part = Rect {
+            left: x(columns.start),
+            ..room
+        };
+        draw_text(canvas, font, part, &cells[columns], TEXT, background);
+    }
+}
+
+/// Draws `message` instead of the entries, in lines from the first row.
+fn draw_message(
+    canvas: &mut Canvas<'_>,
+    font: &mut Font,
+    layout: &Layout,
+    message: &str,
+    cells: &mut Vec<CellChar>,
+) {
+    let left = layout.icon(0).left;
+    let right = layout.name(0).right;
+    let columns = ((right - left).max(0) as u32 / layout.cell().width.max(1)) as usize;
+    for (place, line) in wrap(message, columns).into_iter().enumerate() {
+        let row = layout.row(place);
+        let room = Rect { left, right, ..row }.intersection(layout.list());
+        if room.is_empty() {
+            break;
+        }
+        cells.clear();
+        cells.extend(text::cells(line));
+        draw_text(canvas, font, room, cells, DIM, BACKGROUND);
+    }
+}
+
+/// Draws `cells` in `room`, from its left side, in the middle of its height.
+fn draw_text(
+    canvas: &mut Canvas<'_>,
+    font: &mut Font,
+    room: Rect,
+    cells: &[CellChar],
+    color: Rgb,
+    background: Rgb,
+) {
+    if !canvas.clip().intersects(room) {
+        return;
+    }
+    let cell = font.cell();
+    // A cell is a few dozen pixels.
+    let top = room.top + (room.height() as i32 - cell.height as i32) / 2;
+    font.draw(
+        &mut canvas.clipped(room),
+        Point::new(room.left, top),
+        cells,
+        FontStyle::REGULAR,
+        color,
+        background,
+    );
+}
+
+/// Draws the icon of an entry of `kind` in the square `icon`, on
+/// `background`: a drive in This PC, and otherwise a folder or a page, with
+/// an arrow for a link, dimmer if it is hidden.
+fn draw_icon(canvas: &mut Canvas<'_>, icon: Rect, kind: Kind, this_pc: bool, background: Rgb) {
+    // An icon is a few dozen pixels.
+    let side = icon.width() as i32;
+    let stroke = (side / 16).max(1);
+    let at = |sixteenths: i32| sixteenths * side / 16;
+    let rect = |left, top, right, bottom| {
+        Rect::new(
+            icon.left + at(left),
+            icon.top + at(top),
+            icon.left + at(right),
+            icon.top + at(bottom),
+        )
+    };
+    let dim = |color: Rgb| {
+        if kind.hidden {
+            color.mix(background, 128)
+        } else {
+            color
+        }
+    };
+    if this_pc {
+        // A drive: a flat box, with a light on its right.
+        let color = dim(FILE_ICON);
+        canvas.outline(rect(1, 4, 15, 12), stroke as u32, color);
+        canvas.fill(rect(11, 7, 13, 9), color);
+    } else if kind.folder {
+        // A folder: a tab on the top left, and the body.
+        let color = dim(FOLDER_ICON);
+        canvas.fill(rect(1, 2, 7, 4), color);
+        canvas.fill(rect(1, 4, 15, 14), color);
+    } else {
+        // A page, with its top right corner folded.
+        let color = dim(FILE_ICON);
+        let page = rect(3, 1, 13, 15);
+        let fold = at(4);
+        canvas.fill(
+            Rect {
+                right: page.left + stroke,
+                ..page
+            },
+            color,
+        );
+        canvas.fill(
+            Rect {
+                top: page.bottom - stroke,
+                ..page
+            },
+            color,
+        );
+        canvas.fill(
+            Rect::new(page.left, page.top, page.right - fold, page.top + stroke),
+            color,
+        );
+        canvas.fill(
+            Rect::new(
+                page.right - stroke,
+                page.top + fold,
+                page.right,
+                page.bottom,
+            ),
+            color,
+        );
+        for step in 0..fold {
+            let (x, y) = (page.right - fold + step, page.top + step);
+            canvas.fill(Rect::new(x, y, x + stroke, y + stroke), color);
+        }
+    }
+    if kind.link {
+        // An arrow up and to the right, in a box on the bottom left corner.
+        let color = dim(TEXT);
+        let arrow = rect(0, 8, 8, 16);
+        canvas.fill(arrow, background);
+        canvas.outline(arrow, stroke as u32, color);
+        let inner = at(2);
+        let (left, bottom) = (arrow.left + inner, arrow.bottom - inner);
+        let (right, top) = (arrow.right - inner, arrow.top + inner);
+        for step in 0..(right - left - stroke).max(0) {
+            let (x, y) = (left + step, bottom - stroke - step);
+            canvas.fill(Rect::new(x, y, x + stroke, y + stroke), color);
+        }
+        let head = at(3);
+        canvas.fill(Rect::new(right - head, top, right, top + stroke), color);
+        canvas.fill(Rect::new(right - stroke, top, right, top + head), color);
+    }
+}
+
+#[cfg(test)]
+mod tests;

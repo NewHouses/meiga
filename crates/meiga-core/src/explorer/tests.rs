@@ -410,6 +410,22 @@ fn going_up_selects_the_folder_where_it_was() {
 }
 
 #[test]
+fn going_to_a_folder_above_selects_the_one_on_the_way() {
+    let mut explorer = showing(r"C:\Users\ana\src", &[], false);
+    let up = explorer.open_at(r"C:\Users\", "ana");
+    assert_eq!(up.folder, r"C:\Users");
+    assert!(explorer.listed(
+        up.ticket,
+        Ok(listing(&[("Public", FOLDER), ("ana", FOLDER)]))
+    ));
+    assert_eq!(selected_name(&explorer), Some("ana"));
+    // If it is not there, the first one.
+    let up = explorer.open_at(r"C:\", "gone");
+    assert!(explorer.listed(up.ticket, Ok(listing(&[("Users", FOLDER)]))));
+    assert_eq!(selected_name(&explorer), Some("Users"));
+}
+
+#[test]
 fn going_up_twice_before_the_answer_goes_up_twice() {
     let mut explorer = showing(r"C:\a\b\c", &[], false);
     let first = explorer.parent().expect("C:\\a\\b");

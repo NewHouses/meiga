@@ -43,6 +43,16 @@
 //! and when the window loses the focus, changes size or scale, starts
 //! moving, or is minimized; and the menu of a tab, when the tab closes.
 //!
+//! Ctrl+Shift+E, or the button on the left of the bar, opens the panel of
+//! the explorer (subphase 5.2) in the folder of the tab that is shown: the
+//! last one of Windows that its shell gave, or else where its program
+//! started. As the menu, it gets all the mouse and the keys that go down,
+//! and a button that goes down outside it closes it and does nothing else;
+//! but it stays open, in its new place, when the window loses the focus,
+//! changes size or scale, moves or is minimized, and closes with its tab,
+//! with its shortcut or its button, and with Esc. The terminal goes on
+//! below it, and only what changes on its right is drawn.
+//!
 //! When the program of a tab ends with the exit code 0, the tab closes, as
 //! if the user had closed it, also while it is hidden: the last one closes
 //! the window. Otherwise, or if it could not start, the tab stays, and its
@@ -78,11 +88,13 @@ use std::mem;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
+use meiga_core::explorer::path::THIS_PC;
 use meiga_core::geometry::{GridSize, Point, Rect, Size};
 use meiga_core::input::KeyEvent;
 use meiga_core::model::{self, Close, Closed, Switch, TabId};
 use meiga_core::profile::Launch;
 use meiga_core::shell;
+use meiga_core::shortcut::Action;
 use meiga_core::term::{Folder, Terminal};
 use meiga_core::ui::menu::{Anchor, Entry};
 use meiga_core::ui::titlebar::TitleBar;
@@ -92,6 +104,7 @@ use meiga_win::event::{Event, HandlerError};
 use meiga_win::window::{self, Pointer, Waker, Window};
 
 use crate::app::TITLE;
+use crate::explorer::{ExplorerView, Threads};
 use crate::frames::{self, Scene};
 use crate::menu::MenuView;
 use crate::mouse::Response;
@@ -173,6 +186,9 @@ pub enum TabAction {
     Restart(TabId),
     /// The same with the tab that is shown: Enter, without a program.
     RestartActive,
+    /// Open the explorer in the folder of the tab that is shown, or close
+    /// it: its shortcut, or its button on the tab bar (subphase 5.2).
+    Explorer,
     /// Minimize the window: its button on the tab bar (ADR 0027).
     Minimize,
     /// Maximize the window or, if it is maximized, restore it: its button
@@ -638,6 +654,11 @@ pub struct Tabs {
     menu_tab: Option<TabId>,
     /// The editing of the name of a tab, while it is open (ADR 0031).
     editor: Option<Editor>,
+    /// The explorer, with its panel open or closed (subphase 5.2).
+    explorer: ExplorerView,
+    /// The tab in whose folder the panel of the explorer opened, while it is
+    /// open: it closes with the tab.
+    explorer_tab: Option<TabId>,
     /// Whether the window has the focus: the caret of a name blinks with it.
     focused: bool,
     shells: Shells,
@@ -688,6 +709,8 @@ impl Tabs {
             menu: MenuView::new(),
             menu_tab: None,
             editor: None,
+            explorer: ExplorerView::new(Box::new(Threads::new(window.waker()))),
+            explorer_tab: None,
             focused: false,
             shells,
             client,
@@ -735,6 +758,9 @@ impl Tabs {
         if moved {
             self.view.redraw();
         }
+        // The panel of the explorer stays open, in its new place.
+        self.explorer
+            .place(self.terminal_area(), self.view.dpi(), self.bar.cell());
         same && moved
     }
 
@@ -753,6 +779,8 @@ impl Tabs {
         // The bar can have another height: until the new size comes, the
         // terminal has the rest of the same window.
         self.view.resized(below_bar(self.client, self.bar.height()));
+        self.explorer
+            .place(self.terminal_area(), dpi, self.bar.cell());
     }
 
     /// The window gained or lost the focus, at `now`. Without it, the menu
@@ -770,6 +798,7 @@ impl Tabs {
             if let Some(editor) = &mut self.editor {
                 editor.set_settings(settings);
             }
+            self.explorer.set_settings(window::mouse_settings());
         }
         self.focused = focused;
         if let Some(editor) = &mut self.editor {
@@ -789,6 +818,100 @@ impl Tabs {
         self.menu.close()
     }
 
+    /// Opens the panel of the explorer in the folder of the tab that is
+    /// shown, at `now`, or closes it if it is open (subphase 5.2). From now
+    /// on, the mouse is for the panel, as for a menu. Returns whether a
+    /// frame has to show it.
+    fn toggle_explorer(&mut self, window: &Window, now: Instant) -> bool {
+        if self.explorer.is_open() {
+            return self.close_explorer(window);
+        }
+        let active = self.tabs.active().id();
+        // The keys may come before the frame that takes its folder.
+        self.refolder(window, active);
+        let folder = self.explorer_folder(active);
+        self.leave_bar(window);
+        self.view.forget_mouse(window);
+        window.set_pointer(Pointer::Arrow);
+        self.explorer.open(
+            &folder,
+            self.terminal_area(),
+            self.view.dpi(),
+            self.bar.cell(),
+            window::mouse_settings(),
+            now,
+        );
+        self.explorer_tab = Some(active);
+        self.bar.set_explorer(true);
+        true
+    }
+
+    /// Closes the panel of the explorer, if it is open, and lets the mouse
+    /// go if a button was down in it. Returns whether it was open: a frame
+    /// has to draw what it covered.
+    fn close_explorer(&mut self, window: &Window) -> bool {
+        if self.explorer.is_pressed() {
+            window.release_mouse();
+        }
+        let closed = self.explorer.close();
+        self.explorer_closed();
+        closed
+    }
+
+    /// The panel of the explorer may have closed: then it forgets its tab,
+    /// and its button is no longer lit.
+    fn explorer_closed(&mut self) {
+        if !self.explorer.is_open() {
+            self.explorer_tab = None;
+            self.bar.set_explorer(false);
+        }
+    }
+
+    /// The panel of the explorer closes if its tab closed.
+    fn forget_closed_explorer(&mut self, window: &Window) {
+        if self
+            .explorer_tab
+            .is_some_and(|id| self.tabs.index_of(id).is_none())
+        {
+            self.close_explorer(window);
+        }
+    }
+
+    /// Where the explorer opens for the tab `id` (ADR 0038): the last folder
+    /// of Windows that its shell gave and, without one, as in a tab of WSL
+    /// until subphase 5.6, where its program started: the folder of its
+    /// profile, which is the home folder of Windows for WSL, or the one of
+    /// meiga.
+    fn explorer_folder(&self, id: TabId) -> String {
+        let tab = self.tabs.get(id);
+        if let Some(Folder::Windows(path)) = tab.and_then(|tab| tab.folder.as_ref()) {
+            return path.clone();
+        }
+        let started = tab.and_then(|tab| tab.launch.folder.as_deref());
+        let folder = match started {
+            Some(folder) => std::path::absolute(folder).ok(),
+            None => std::env::current_dir().ok(),
+        };
+        folder
+            .and_then(|folder| folder.to_str().map(str::to_owned))
+            .or_else(|| self.shells.home().map(str::to_owned))
+            .unwrap_or_else(|| THIS_PC.to_owned())
+    }
+
+    /// The part of the window below the bar, where the terminal is.
+    fn terminal_area(&self) -> Rect {
+        Rect {
+            top: coordinate(self.bar.height()),
+            ..Rect::from_size(self.client)
+        }
+    }
+
+    /// A reading of the explorer woke the window up: it takes the answers
+    /// that came. Returns whether a frame has to show them.
+    pub fn explorer_woke(&mut self) -> bool {
+        self.explorer.woke()
+    }
+
     /// A key of the window. While the menu is open, the keys that go down
     /// are for it, and the program does not get them, nor when they go up;
     /// but one that was down before does nothing while it repeats: the
@@ -798,6 +921,9 @@ impl Tabs {
     pub fn key(&mut self, window: &Window, event: &KeyEvent) -> Response {
         if self.editor.is_some() {
             return self.edit_key(window, event);
+        }
+        if self.explorer.is_open() && event.down {
+            return self.explorer_key(window, event);
         }
         if !self.menu.is_open() || !event.down {
             return self.view.key(window, event);
@@ -815,6 +941,33 @@ impl Tabs {
         Response {
             redraw: self.menu.has_damage(),
             tab,
+            ..Response::default()
+        }
+    }
+
+    /// A key that goes down while the panel of the explorer is open: as with
+    /// the menu, it is for the panel, and the program does not get it, nor
+    /// when it goes up, and one that was down before does nothing while it
+    /// repeats. The shortcut of the explorer closes it, and the other ones
+    /// do nothing.
+    fn explorer_key(&mut self, window: &Window, event: &KeyEvent) -> Response {
+        if self.view.holds_key(event.key) || self.view.took_for_a_shortcut(event.key) {
+            return Response::default();
+        }
+        let pressed = self.explorer.is_pressed();
+        self.view.take_key(event);
+        if self.view.action(event) == Some(Action::Explorer) {
+            self.close_explorer(window);
+        } else {
+            self.explorer.key(event, Instant::now());
+            // Closed with a button down in it: the window lets the mouse go.
+            if pressed && !self.explorer.is_open() {
+                window.release_mouse();
+            }
+            self.explorer_closed();
+        }
+        Response {
+            redraw: self.explorer.wants_frame() || self.bar.has_damage(),
             ..Response::default()
         }
     }
@@ -1020,6 +1173,8 @@ impl Tabs {
         for (id, exit) in ended {
             changed |= self.ended(window, id, exit, now);
         }
+        // And the folders that the explorer read meanwhile.
+        changed |= self.explorer.woke();
         changed
     }
 
@@ -1162,6 +1317,7 @@ impl Tabs {
             TabAction::RenameActive => return redraw(self.rename(window, active, now)),
             TabAction::Restart(id) => return redraw(self.restart(window, id, now)),
             TabAction::RestartActive => return redraw(self.restart(window, active, now)),
+            TabAction::Explorer => return redraw(self.toggle_explorer(window, now)),
             // Windows does them: the window gets the events of the change
             // afterwards. The press drew the button.
             TabAction::Minimize => {
@@ -1349,8 +1505,10 @@ impl Tabs {
                 if self.menu_tab == Some(id) {
                     self.close_menu(window);
                 }
-                // And the editing of its name, without it.
+                // And the editing of its name, without it, and the panel of
+                // the explorer that opened in its folder.
                 self.forget_closed_editor(window);
+                self.forget_closed_explorer(window);
                 if let Some(to) = activated {
                     self.show(window, Switch { from: id, to }, now);
                 }
@@ -1471,6 +1629,7 @@ impl Tabs {
         // Their sessions close without waiting, as in `close`.
         drop(contents);
         self.forget_closed_editor(window);
+        self.forget_closed_explorer(window);
         self.bar.tabs_changed(&self.tabs);
         true
     }
@@ -1635,6 +1794,9 @@ impl Tabs {
     pub fn mouse(&mut self, window: &Window, event: &Event) -> Response {
         if self.menu.is_open() {
             return self.menu_mouse(window, event);
+        }
+        if self.explorer.is_open() {
+            return self.explorer_mouse(window, event);
         }
         if let Some(response) = self.edit_mouse(window, event) {
             return response;
@@ -1831,6 +1993,54 @@ impl Tabs {
             ..Response::default()
         }
     }
+
+    /// A mouse event while the panel of the explorer is open: as with the
+    /// menu, it gets all of them, and the window captures the mouse while a
+    /// button is down in it. A button that goes down outside it closes it,
+    /// and does nothing else.
+    fn explorer_mouse(&mut self, window: &Window, event: &Event) -> Response {
+        let pressed = self.explorer.is_pressed();
+        let now = Instant::now();
+        match *event {
+            Event::MouseMoved { at, .. } => {
+                window.set_pointer(Pointer::Arrow);
+                if self.explorer.moved(at, now) {
+                    window.track_mouse_leave();
+                }
+            }
+            Event::MouseDown { button, at, .. } => {
+                self.bar.forget_clicks();
+                self.explorer.down(button, at, now);
+                self.explorer_closed();
+            }
+            Event::MouseUp { button, at, .. } => self.explorer.up(button, at, now),
+            Event::Wheel {
+                at,
+                delta,
+                horizontal,
+                ..
+            } => self.explorer.wheel(at, delta, horizontal),
+            Event::MouseLeft => self.explorer.left(),
+            Event::CaptureLost => self.explorer.capture_lost(),
+            _ => {}
+        }
+        match (pressed, self.explorer.is_pressed()) {
+            (false, true) => window.capture_mouse(),
+            (true, false) if *event != Event::CaptureLost => {
+                window.release_mouse();
+                // Holding the mouse may have ended the tracking of its
+                // leave.
+                if self.explorer.is_open() {
+                    window.track_mouse_leave();
+                }
+            }
+            _ => {}
+        }
+        Response {
+            redraw: self.explorer.wants_frame() || self.bar.has_damage(),
+            ..Response::default()
+        }
+    }
 }
 
 impl Scene for Tabs {
@@ -1843,16 +2053,26 @@ impl Scene for Tabs {
         let top = coordinate(self.bar.height());
         // What changes in the bar and in the terminal under the menu, all
         // inside it, is not drawn: it shows when the menu closes, which
-        // draws again all that it covered. The view gives its areas from
-        // its own top-left corner, and the whole window when it draws all
-        // of it, with the bar: when it shows another tab, or the colours of
-        // the terminal change.
+        // draws again all that it covered. Under the panel of the explorer,
+        // which is as high as the terminal, only what changes on its right
+        // is drawn. The view gives its areas from its own top-left corner,
+        // and the whole window when it draws all of it, with the bar: when
+        // it shows another tab, or the colours of the terminal change.
         let menu = &self.menu;
+        let panel = self.explorer.panel();
         let shown = self.view.update(window, now, &mut |area| {
-            let area = if area == frames::ALL {
-                area
-            } else {
-                area.offset(Point::new(0, top))
+            if area == frames::ALL {
+                damage(area);
+                return;
+            }
+            let area = area.offset(Point::new(0, top));
+            let area = match panel {
+                Some(panel) if area.right <= panel.right => return,
+                Some(panel) => Rect {
+                    left: area.left.max(panel.right),
+                    ..area
+                },
+                None => area,
             };
             if !menu.covers(area) {
                 damage(area);
@@ -1870,6 +2090,7 @@ impl Scene for Tabs {
         // Once the bar is settled: the field of a name that is edited follows
         // the title of its tab.
         let editing = self.update_editor(now);
+        let exploring = self.explorer.update(now);
         let menu = &self.menu;
         self.bar.take_damage(&mut |area| {
             if !menu.covers(area) {
@@ -1877,7 +2098,11 @@ impl Scene for Tabs {
             }
         });
         self.menu.take_damage(damage);
-        earliest(earliest(earliest(shown, hidden), repeat), editing)
+        self.explorer.take_damage(damage);
+        earliest(
+            earliest(earliest(earliest(shown, hidden), repeat), editing),
+            exploring,
+        )
     }
 
     fn update_hidden(&mut self, window: &Window, now: Instant) -> Option<Instant> {
@@ -1903,8 +2128,9 @@ impl Scene for Tabs {
     }
 
     fn draw(&mut self, canvas: &mut Canvas<'_>) {
-        // Under the menu there is only the menu, which covers all of it.
-        if !self.menu.covers(canvas.clip()) {
+        // Under the menu there is only the menu, which covers all of it, and
+        // under the panel of the explorer, only the panel.
+        if !self.menu.covers(canvas.clip()) && !self.explorer.covers(canvas.clip()) {
             let Self {
                 editor, tabs, bar, ..
             } = self;
@@ -1921,6 +2147,7 @@ impl Scene for Tabs {
                 self.view.draw(&mut terminal);
             }
         }
+        self.explorer.draw(canvas, self.bar.font_mut());
         self.menu.draw(canvas, self.bar.font_mut());
     }
 }

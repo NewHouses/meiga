@@ -263,6 +263,13 @@ impl Explorer {
         self.request(path::normalize(folder), None)
     }
 
+    /// Goes to `folder`, as [`Explorer::open`], and selects there the entry
+    /// `name` when its listing comes, if it is there: as going up to a
+    /// folder above, which selects the folder on the way.
+    pub fn open_at(&mut self, folder: &str, name: &str) -> Request {
+        self.request(path::normalize(folder), Some(name.to_owned()))
+    }
+
     /// Goes into the entry that is selected, if it is a folder that it can
     /// open.
     pub fn enter(&mut self) -> Option<Request> {

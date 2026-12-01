@@ -479,7 +479,7 @@ impl TerminalView {
     }
 
     /// The action of the shortcut of a key that goes down, if it has one.
-    fn action(&self, event: &KeyEvent) -> Option<Action> {
+    pub fn action(&self, event: &KeyEvent) -> Option<Action> {
         self.shortcuts.action(Chord::of(event)?)
     }
 
@@ -508,6 +508,7 @@ impl TerminalView {
             Action::DuplicateTab => tab(TabAction::DuplicateActive),
             Action::CloseOtherTabs => tab(TabAction::CloseAllButActive),
             Action::CloseTabsToTheRight => tab(TabAction::CloseRightOfActive),
+            Action::Explorer => tab(TabAction::Explorer),
             Action::Copy => clipboard::copy(window, &self.shared, true).then_some(Response::REDRAW),
             Action::Paste => {
                 let cleared = lock(&self.shared).terminal.clear_selection();

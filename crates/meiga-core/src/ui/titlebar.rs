@@ -119,11 +119,13 @@ mod tests {
         assert_eq!(hit(844, 0), Hit::Caption);
         assert_eq!(hit(2, 20), Hit::Caption);
         assert_eq!(hit(5, 0), Hit::Client);
-        // The tabs and their buttons, also in the top row.
+        // The tabs and their buttons, also in the top row, and the button of
+        // the explorer.
         assert_eq!(hit(100, 0), Hit::Client);
         assert_eq!(hit(220, 10), Hit::Client);
         assert_eq!(hit(730, 0), Hit::Client);
         assert_eq!(hit(760, 20), Hit::Client);
+        assert_eq!(hit(20, 31), Hit::Client);
         // The terminal.
         assert_eq!(hit(100, 32), Hit::Client);
         assert_eq!(hit(983, 10), Hit::Client);
@@ -168,8 +170,8 @@ mod tests {
 
     #[test]
     fn the_window_is_at_least_as_big_as_the_narrowest_bar() {
-        assert_eq!(min_client(96, 8), Size::new(395, 40));
-        assert_eq!(min_client(120, 0), Size::new(495, 40));
-        assert_eq!(min_client(144, 11), Size::new(593, 59));
+        assert_eq!(min_client(96, 8), Size::new(427, 40));
+        assert_eq!(min_client(120, 0), Size::new(535, 40));
+        assert_eq!(min_client(144, 11), Size::new(641, 59));
     }
 }

@@ -9,7 +9,11 @@
 //! TabView of WinUI that it uses, all of the same width. When they do not
 //! fit, they all shrink alike, down to the narrowest. The button that opens
 //! a tab goes right after the last one and, joined to it, the one that opens
-//! the menu of the profiles, as the split button of Windows Terminal.
+//! the menu of the profiles, as the split button of Windows Terminal. On the
+//! left of the tabs, with a gap on each side, goes the button that opens the
+//! explorer (subphase 5.2), as the one that opens a tab, with a folder in
+//! its middle: right above the panel of the explorer, which opens on the
+//! left, as the explorer of Visual Studio Code.
 //!
 //! When even the narrowest tabs do not fit, the bar scrolls (ADR 0025): the
 //! tabs go in a strip between two buttons that scroll it, and the buttons
@@ -75,6 +79,12 @@ const CHEVRON: u32 = 4;
 /// side.
 const SCROLL: u32 = 24;
 const SCROLL_HIGHLIGHT: u32 = 20;
+/// The button that opens the explorer: as the one that opens a tab, with a
+/// folder in its middle, wider than it is high.
+const EXPLORER: u32 = 28;
+const EXPLORER_HIGHLIGHT: u32 = 24;
+const FOLDER_WIDTH: u32 = 12;
+const FOLDER_HEIGHT: u32 = 10;
 /// The buttons of the window, and the square of their glyphs in their
 /// middle, as the 10 by 10 of the glyphs of Segoe Fluent Icons that Windows
 /// 11 and Windows Terminal use. The glyph of restore is two squares: the one
@@ -103,6 +113,8 @@ pub enum Part {
     New,
     /// The button that opens the menu of the profiles.
     Profiles,
+    /// The button that opens the explorer, on the left of the tabs.
+    Explorer,
     /// The button that scrolls the tabs towards this side.
     Scroll(Side),
     /// A button of the window.
@@ -168,6 +180,10 @@ pub struct Layout {
     chevron: u32,
     scroll_button: u32,
     scroll_highlight: u32,
+    explorer: u32,
+    explorer_highlight: u32,
+    folder_width: u32,
+    folder_height: u32,
     caption: u32,
     glyph: u32,
     glyph_offset: u32,
@@ -214,6 +230,10 @@ impl Layout {
             chevron: size(CHEVRON),
             scroll_button: size(SCROLL),
             scroll_highlight: size(SCROLL_HIGHLIGHT),
+            explorer: size(EXPLORER),
+            explorer_highlight: size(EXPLORER_HIGHLIGHT),
+            folder_width: size(FOLDER_WIDTH),
+            folder_height: size(FOLDER_HEIGHT),
             caption: size(CAPTION),
             glyph: size(GLYPH),
             glyph_offset: size(GLYPH_OFFSET),
@@ -339,7 +359,7 @@ impl Layout {
         if !self.overflow {
             return self.bar();
         }
-        let left = u64::from(self.gap) + u64::from(self.scroll_button);
+        let left = u64::from(self.lead()) + u64::from(self.scroll_button);
         Rect::new(
             coord(left),
             0,
@@ -508,6 +528,30 @@ impl Layout {
             .map(|button| centered_size(button, self.chevron, 2 * self.chevron))
     }
 
+    /// The button that opens the explorer: on the left of the first tab or,
+    /// while the tabs do not fit, of the button that scrolls them to the
+    /// left, as high as the one that opens a tab.
+    pub fn explorer(&self) -> Rect {
+        let left = coord(self.gap.into());
+        let top = coord(self.top().into());
+        Rect::new(
+            left,
+            top,
+            left + coord(self.explorer.into()),
+            top + coord(self.new.into()),
+        )
+    }
+
+    /// The square of that button that the pointer highlights.
+    pub fn explorer_highlight(&self) -> Rect {
+        centered(self.explorer(), self.explorer_highlight)
+    }
+
+    /// The rectangle of its folder.
+    pub fn folder(&self) -> Rect {
+        centered_size(self.explorer(), self.folder_width, self.folder_height)
+    }
+
     /// The button `button` of the window, on the right of the bar, as high
     /// as the whole bar, also over the band.
     pub fn caption(&self, button: CaptionButton) -> Rect {
@@ -555,6 +599,9 @@ impl Layout {
         }
         if at.y < coord(self.band.into()) {
             return Some(Part::Empty);
+        }
+        if across(self.explorer()) {
+            return Some(Part::Explorer);
         }
         if across(self.new_tab()) {
             return Some(Part::New);
@@ -647,15 +694,22 @@ impl Layout {
         mem::replace(&mut self.scroll, scroll) != scroll
     }
 
-    /// Where the first tab is, or would be: after the gap on the left of
-    /// the bar or, while the tabs do not fit, at the left of the strip,
-    /// minus its scroll.
+    /// Where the first tab is, or would be: after the button that opens the
+    /// explorer and the gaps on its sides or, while the tabs do not fit, at
+    /// the left of the strip, minus its scroll.
     fn start(&self) -> i64 {
         if self.overflow {
             i64::from(self.strip().left) - i64::from(self.scroll)
         } else {
-            i64::from(self.gap)
+            i64::from(self.lead())
         }
+    }
+
+    /// The width on the left of the tabs, or of the button that scrolls
+    /// them to the left: the button that opens the explorer, with a gap on
+    /// each side.
+    const fn lead(&self) -> u32 {
+        self.gap.saturating_mul(2).saturating_add(self.explorer)
     }
 
     /// The top of the tabs, as they are drawn, and of the buttons that open
@@ -664,13 +718,13 @@ impl Layout {
         self.band.saturating_add(self.gap)
     }
 
-    /// The width of the bar that is not for the tabs: the gaps on the left
-    /// of the first tab, after the last one and after the button of the
-    /// profiles, the buttons that open a tab, the narrowest room to drag the
-    /// window, and the buttons of the window.
+    /// The width of the bar that is not for the tabs: the button that opens
+    /// the explorer and the gaps on its sides, the gaps after the last tab
+    /// and after the button of the profiles, the buttons that open a tab,
+    /// the narrowest room to drag the window, and the buttons of the window.
     const fn fixed(&self) -> u32 {
-        self.gap
-            .saturating_mul(3)
+        self.lead()
+            .saturating_add(self.gap.saturating_mul(2))
             .saturating_add(self.new)
             .saturating_add(self.profiles)
             .saturating_add(self.drag)
@@ -736,11 +790,12 @@ fn centered_size(rect: Rect, width: u32, height: u32) -> Rect {
 mod tests {
     use super::*;
 
-    /// Three tabs in a window of 983 pixels, at 100 %, maximized: the 800
-    /// pixels of the bar of 2.8 and the 183 of the room to drag the window
-    /// and its buttons.
+    /// Three tabs in a window of 1015 pixels, at 100 %, maximized: the 800
+    /// pixels of the bar of 2.8, the 32 of the button that opens the
+    /// explorer and its gap, and the 183 of the room to drag the window and
+    /// its buttons.
     fn three() -> Layout {
-        Layout::new(96, 983, 3, 0)
+        Layout::new(96, 1015, 3, 0)
     }
 
     #[test]
@@ -749,59 +804,73 @@ mod tests {
         assert_eq!(layout.height(), 32);
         assert_eq!(layout.band(), 0);
         assert_eq!(Layout::row_at(96), 32);
-        assert_eq!(layout.bar(), Rect::new(0, 0, 983, 32));
+        assert_eq!(layout.bar(), Rect::new(0, 0, 1015, 32));
         assert_eq!(layout.tab_width(), 240);
-        assert_eq!(layout.tab(0), Rect::new(4, 4, 244, 32));
-        assert_eq!(layout.tab(2), Rect::new(484, 4, 724, 32));
-        assert_eq!(layout.new_tab(), Rect::new(728, 4, 756, 32));
-        assert_eq!(layout.new_highlight(), Rect::new(730, 6, 754, 30));
+        assert_eq!(layout.tab(0), Rect::new(36, 4, 276, 32));
+        assert_eq!(layout.tab(2), Rect::new(516, 4, 756, 32));
+        assert_eq!(layout.new_tab(), Rect::new(760, 4, 788, 32));
+        assert_eq!(layout.new_highlight(), Rect::new(762, 6, 786, 30));
         // 11 pixels, so that both arms of a line of 1 have 5.
-        assert_eq!(layout.plus(), Rect::new(736, 12, 747, 23));
+        assert_eq!(layout.plus(), Rect::new(768, 12, 779, 23));
         // The button of the profiles, joined to it.
-        assert_eq!(layout.profiles(), Rect::new(756, 4, 780, 32));
-        assert_eq!(layout.profiles_highlight(), Rect::new(758, 6, 778, 30));
-        assert_eq!(layout.chevron(), Rect::new(764, 16, 772, 20));
+        assert_eq!(layout.profiles(), Rect::new(788, 4, 812, 32));
+        assert_eq!(layout.profiles_highlight(), Rect::new(790, 6, 810, 30));
+        assert_eq!(layout.chevron(), Rect::new(796, 16, 804, 20));
+    }
+
+    #[test]
+    fn the_button_of_the_explorer_goes_on_the_left_of_the_tabs() {
+        let layout = three();
+        // As the one that opens a tab, a gap from the left of the bar and
+        // from the first tab, with a folder 12 by 10 in its middle.
+        assert_eq!(layout.explorer(), Rect::new(4, 4, 32, 32));
+        assert_eq!(layout.explorer_highlight(), Rect::new(6, 6, 30, 30));
+        assert_eq!(layout.folder(), Rect::new(12, 13, 24, 23));
+        // Below the band, and at 150 %.
+        let layout = Layout::new(144, 2243, 2, 12);
+        assert_eq!(layout.explorer(), Rect::new(6, 18, 48, 60));
+        assert_eq!(layout.folder(), Rect::new(18, 31, 36, 46));
     }
 
     #[test]
     fn the_buttons_of_the_window_are_on_its_right_as_high_as_the_bar() {
         let layout = three();
         let caption = |button| layout.caption(button);
-        assert_eq!(caption(CaptionButton::Minimize), Rect::new(845, 0, 891, 32));
-        assert_eq!(caption(CaptionButton::Maximize), Rect::new(891, 0, 937, 32));
-        assert_eq!(caption(CaptionButton::Close), Rect::new(937, 0, 983, 32));
-        assert_eq!(layout.captions(), Rect::new(845, 0, 983, 32));
+        assert_eq!(caption(CaptionButton::Minimize), Rect::new(877, 0, 923, 32));
+        assert_eq!(caption(CaptionButton::Maximize), Rect::new(923, 0, 969, 32));
+        assert_eq!(caption(CaptionButton::Close), Rect::new(969, 0, 1015, 32));
+        assert_eq!(layout.captions(), Rect::new(877, 0, 1015, 32));
         // The glyphs, 10 by 10 in their middle, with lines of 1.
         assert_eq!(
             layout.glyph(CaptionButton::Close),
-            Rect::new(955, 11, 965, 21)
+            Rect::new(987, 11, 997, 21)
         );
         assert_eq!(
             layout.glyph(CaptionButton::Minimize),
-            Rect::new(863, 11, 873, 21)
+            Rect::new(895, 11, 905, 21)
         );
         assert_eq!(layout.glyph_offset(), 2);
         assert_eq!(layout.stroke(), 1);
         // Between the button of the profiles and the buttons of the window,
-        // the gap of 4 after the first ones, and 845 - 784 = 61 pixels to
+        // the gap of 4 after the first ones, and 877 - 816 = 61 pixels to
         // drag the window.
         assert_eq!(
             caption(CaptionButton::Minimize).left - layout.profiles().right,
             65
         );
         // At 150 %: 69 wide and 48 high, with glyphs of 15 and lines of 2.
-        let layout = Layout::new(144, 2195, 2, 0);
+        let layout = Layout::new(144, 2243, 2, 0);
         assert_eq!(
             layout.caption(CaptionButton::Close),
-            Rect::new(2126, 0, 2195, 48)
+            Rect::new(2174, 0, 2243, 48)
         );
         assert_eq!(
             layout.caption(CaptionButton::Minimize),
-            Rect::new(1988, 0, 2057, 48)
+            Rect::new(2036, 0, 2105, 48)
         );
         assert_eq!(
             layout.glyph(CaptionButton::Close),
-            Rect::new(2153, 16, 2168, 31)
+            Rect::new(2201, 16, 2216, 31)
         );
         assert_eq!(layout.glyph_offset(), 3);
     }
@@ -809,56 +878,59 @@ mod tests {
     #[test]
     fn a_tab_has_its_title_and_then_its_close_button() {
         let layout = three();
-        assert_eq!(layout.close(0), Some(Rect::new(216, 6, 240, 30)));
-        assert_eq!(layout.close_highlight(0), Some(Rect::new(218, 8, 238, 28)));
-        assert_eq!(layout.cross(0), Some(Rect::new(224, 14, 232, 22)));
-        assert_eq!(layout.title(0), Rect::new(12, 4, 216, 32));
+        assert_eq!(layout.close(0), Some(Rect::new(248, 6, 272, 30)));
+        assert_eq!(layout.close_highlight(0), Some(Rect::new(250, 8, 270, 28)));
+        assert_eq!(layout.cross(0), Some(Rect::new(256, 14, 264, 22)));
+        assert_eq!(layout.title(0), Rect::new(44, 4, 248, 32));
         // The separators go between tabs, in the first column of the second.
         assert_eq!(layout.separator(0), None);
-        assert_eq!(layout.separator(1), Some(Rect::new(244, 10, 245, 26)));
+        assert_eq!(layout.separator(1), Some(Rect::new(276, 10, 277, 26)));
         assert_eq!(layout.separator(3), None);
-        assert_eq!(layout.tab_area(0), Rect::new(4, 0, 245, 32));
+        assert_eq!(layout.tab_area(0), Rect::new(36, 0, 277, 32));
     }
 
     #[test]
     fn a_band_above_the_tabs_moves_them_down_and_the_buttons_of_the_window_cover_it() {
-        let mut layout = Layout::new(96, 983, 3, 8);
+        let mut layout = Layout::new(96, 1015, 3, 8);
         assert_eq!(layout.band(), 8);
         assert_eq!(layout.height(), 40);
-        assert_eq!(layout.bar(), Rect::new(0, 0, 983, 40));
+        assert_eq!(layout.bar(), Rect::new(0, 0, 1015, 40));
         assert_eq!(layout.tab_width(), 240);
-        assert_eq!(layout.tab(0), Rect::new(4, 12, 244, 40));
-        assert_eq!(layout.new_tab(), Rect::new(728, 12, 756, 40));
-        assert_eq!(layout.profiles(), Rect::new(756, 12, 780, 40));
-        assert_eq!(layout.close(0), Some(Rect::new(216, 14, 240, 38)));
-        assert_eq!(layout.separator(1), Some(Rect::new(244, 18, 245, 34)));
+        assert_eq!(layout.tab(0), Rect::new(36, 12, 276, 40));
+        assert_eq!(layout.explorer(), Rect::new(4, 12, 32, 40));
+        assert_eq!(layout.new_tab(), Rect::new(760, 12, 788, 40));
+        assert_eq!(layout.profiles(), Rect::new(788, 12, 812, 40));
+        assert_eq!(layout.close(0), Some(Rect::new(248, 14, 272, 38)));
+        assert_eq!(layout.separator(1), Some(Rect::new(276, 18, 277, 34)));
         // A tab does not change the band.
-        assert_eq!(layout.tab_area(0), Rect::new(4, 8, 245, 40));
+        assert_eq!(layout.tab_area(0), Rect::new(36, 8, 277, 40));
         assert_eq!(
             layout.caption(CaptionButton::Close),
-            Rect::new(937, 0, 983, 40)
+            Rect::new(969, 0, 1015, 40)
         );
         assert_eq!(
             layout.glyph(CaptionButton::Close),
-            Rect::new(955, 15, 965, 25)
+            Rect::new(987, 15, 997, 25)
         );
         let part = |x, y| layout.part_at(Point::new(x, y));
         assert_eq!(part(100, 7), Some(Part::Empty));
         assert_eq!(part(100, 8), Some(Part::Tab(0)));
-        assert_eq!(part(730, 7), Some(Part::Empty));
-        assert_eq!(part(730, 8), Some(Part::New));
-        assert_eq!(part(960, 0), Some(Part::Caption(CaptionButton::Close)));
-        assert_eq!(part(845, 7), Some(Part::Caption(CaptionButton::Minimize)));
+        assert_eq!(part(10, 7), Some(Part::Empty));
+        assert_eq!(part(10, 8), Some(Part::Explorer));
+        assert_eq!(part(762, 7), Some(Part::Empty));
+        assert_eq!(part(762, 8), Some(Part::New));
+        assert_eq!(part(992, 0), Some(Part::Caption(CaptionButton::Close)));
+        assert_eq!(part(877, 7), Some(Part::Caption(CaptionButton::Minimize)));
         assert_eq!(part(100, 40), None);
         // The buttons that scroll the strip go below the band too, and the
         // strip covers it.
-        let crowded = Layout::new(96, 983, 8, 8);
+        let crowded = Layout::new(96, 1015, 8, 8);
         assert_eq!(
             crowded.scroll_button(Side::Left),
-            Some(Rect::new(4, 12, 28, 40))
+            Some(Rect::new(36, 12, 60, 40))
         );
-        assert_eq!(crowded.strip(), Rect::new(28, 0, 716, 40));
-        assert_eq!(crowded.tab_area(6), Rect::new(628, 8, 716, 40));
+        assert_eq!(crowded.strip(), Rect::new(60, 0, 748, 40));
+        assert_eq!(crowded.tab_area(6), Rect::new(660, 8, 748, 40));
         // Maximized, without the band, it is the bar of a maximized window.
         layout.set_band(0);
         assert_eq!(layout, three());
@@ -887,7 +959,7 @@ mod tests {
         // Seven tabs that fit leave a pixel more, and eight that scroll, the
         // narrowest room, all of it.
         let room = |tabs| {
-            let layout = Layout::new(96, 983, tabs, 0);
+            let layout = Layout::new(96, 1015, tabs, 0);
             layout.caption(CaptionButton::Minimize).left - layout.profiles().right - 4
         };
         assert_eq!(room(7), 46);
@@ -896,18 +968,18 @@ mod tests {
 
     #[test]
     fn the_narrowest_bar_shows_a_whole_tab_between_the_buttons_that_scroll() {
-        // 3 gaps of 4, the buttons of 28 and 24, the room to drag of 45,
-        // the buttons of the window, 3 × 46, the buttons that scroll, 2 ×
-        // 24, and the narrowest tab, 100.
-        assert_eq!(Layout::min_width(96), 395);
-        assert_eq!(Layout::min_width(120), 495);
-        assert_eq!(Layout::min_width(144), 593);
-        let layout = Layout::new(96, 395, 2, 0);
+        // The button of the explorer, 28, 4 gaps of 4, the buttons of 28 and
+        // 24, the room to drag of 45, the buttons of the window, 3 × 46, the
+        // buttons that scroll, 2 × 24, and the narrowest tab, 100.
+        assert_eq!(Layout::min_width(96), 427);
+        assert_eq!(Layout::min_width(120), 535);
+        assert_eq!(Layout::min_width(144), 641);
+        let layout = Layout::new(96, 427, 2, 0);
         assert!(layout.overflows());
         assert_eq!(layout.strip().width(), 100);
-        assert!(Layout::new(96, 394, 2, 0).strip().width() < 100);
+        assert!(Layout::new(96, 426, 2, 0).strip().width() < 100);
         // One tab fits, wider than the narrowest.
-        let layout = Layout::new(96, 395, 1, 0);
+        let layout = Layout::new(96, 427, 1, 0);
         assert!(!layout.overflows());
         assert_eq!(layout.tab_width(), 148);
     }
@@ -915,9 +987,10 @@ mod tests {
     #[test]
     fn tabs_that_do_not_fit_shrink_alike_down_to_100_and_keep_their_close_button() {
         let mut layout = three();
-        // 983 - 3 gaps of 4 - the buttons of 28 and 24 - the room to drag
-        // of 45 - the buttons of the window, 3 × 46 = 736.
-        layout.resize(983, 7);
+        // 1015 - the button of the explorer, 28, and 4 gaps of 4 - the
+        // buttons of 28 and 24 - the room to drag of 45 - the buttons of the
+        // window, 3 × 46 = 736.
+        layout.resize(1015, 7);
         assert_eq!(layout.tab_width(), 105);
         assert!(!layout.overflows());
         assert_eq!(layout.strip(), layout.bar());
@@ -925,47 +998,52 @@ mod tests {
         assert_eq!(layout.scroll_button(Side::Right), None);
         assert_eq!(layout.max_scroll(), 0);
         assert!(!layout.can_scroll(Side::Right));
-        assert_eq!(layout.new_tab(), Rect::new(743, 4, 771, 32));
-        assert_eq!(layout.profiles(), Rect::new(771, 4, 795, 32));
-        assert_eq!(layout.close(6), Some(Rect::new(711, 6, 735, 30)));
-        assert_eq!(layout.title(6), Rect::new(642, 4, 711, 32));
-        // Down to 100 pixels: seven of them fit in 947 pixels, and not in
-        // 946.
-        layout.resize(947, 7);
+        assert_eq!(layout.new_tab(), Rect::new(775, 4, 803, 32));
+        assert_eq!(layout.profiles(), Rect::new(803, 4, 827, 32));
+        assert_eq!(layout.close(6), Some(Rect::new(743, 6, 767, 30)));
+        assert_eq!(layout.title(6), Rect::new(674, 4, 743, 32));
+        // Down to 100 pixels: seven of them fit in 979 pixels, and not in
+        // 978.
+        layout.resize(979, 7);
         assert_eq!(layout.tab_width(), 100);
         assert!(!layout.overflows());
-        layout.resize(946, 7);
+        layout.resize(978, 7);
         assert!(layout.overflows());
     }
 
     #[test]
     fn the_narrowest_tabs_that_do_not_fit_go_in_a_strip_between_two_buttons() {
         let mut layout = three();
-        layout.resize(983, 8);
+        layout.resize(1015, 8);
         assert!(layout.overflows());
         assert_eq!(layout.tab_width(), 100);
         // 736 - the two buttons of 24 = 688.
-        assert_eq!(layout.strip(), Rect::new(28, 0, 716, 32));
+        assert_eq!(layout.strip(), Rect::new(60, 0, 748, 32));
         let (left, right) = (Side::Left, Side::Right);
-        assert_eq!(layout.scroll_button(left), Some(Rect::new(4, 4, 28, 32)));
+        assert_eq!(layout.scroll_button(left), Some(Rect::new(36, 4, 60, 32)));
         assert_eq!(
             layout.scroll_button(right),
-            Some(Rect::new(716, 4, 740, 32))
+            Some(Rect::new(748, 4, 772, 32))
         );
-        assert_eq!(layout.scroll_highlight(left), Some(Rect::new(6, 6, 26, 30)));
+        assert_eq!(
+            layout.scroll_highlight(left),
+            Some(Rect::new(38, 6, 58, 30))
+        );
         // 4 pixels wide and 8 high, in the middle.
-        assert_eq!(layout.scroll_chevron(left), Some(Rect::new(14, 14, 18, 22)));
+        assert_eq!(layout.scroll_chevron(left), Some(Rect::new(46, 14, 50, 22)));
         assert_eq!(
             layout.scroll_chevron(right),
-            Some(Rect::new(726, 14, 730, 22))
+            Some(Rect::new(758, 14, 762, 22))
         );
-        // The buttons that open a tab stay on the right of the strip.
-        assert_eq!(layout.new_tab(), Rect::new(744, 4, 772, 32));
-        assert_eq!(layout.profiles(), Rect::new(772, 4, 796, 32));
-        assert_eq!(layout.tab(0), Rect::new(28, 4, 128, 32));
-        assert_eq!(layout.tab(7), Rect::new(728, 4, 828, 32));
+        // The button of the explorer stays on the left, and the buttons
+        // that open a tab on the right of the strip.
+        assert_eq!(layout.explorer(), Rect::new(4, 4, 32, 32));
+        assert_eq!(layout.new_tab(), Rect::new(776, 4, 804, 32));
+        assert_eq!(layout.profiles(), Rect::new(804, 4, 828, 32));
+        assert_eq!(layout.tab(0), Rect::new(60, 4, 160, 32));
+        assert_eq!(layout.tab(7), Rect::new(760, 4, 860, 32));
         // Their columns, as far as they are in the strip.
-        assert_eq!(layout.tab_area(6), Rect::new(628, 0, 716, 32));
+        assert_eq!(layout.tab_area(6), Rect::new(660, 0, 748, 32));
         assert!(layout.tab_area(7).is_empty());
         // 800 - 688.
         assert_eq!(layout.max_scroll(), 112);
@@ -979,11 +1057,11 @@ mod tests {
 
     #[test]
     fn the_strip_scrolls_by_tabs_by_pixels_and_to_show_a_tab() {
-        let mut layout = Layout::new(96, 983, 8, 0);
+        let mut layout = Layout::new(96, 1015, 8, 0);
         // Up to the seventh tab, which it cut.
         assert!(layout.step(Side::Right));
         assert_eq!(layout.scroll(), 12);
-        assert_eq!(layout.tab(6), Rect::new(616, 4, 716, 32));
+        assert_eq!(layout.tab(6), Rect::new(648, 4, 748, 32));
         assert!(layout.step(Side::Right));
         assert_eq!(layout.scroll(), 112);
         assert!(!layout.can_scroll(Side::Right));
@@ -996,7 +1074,7 @@ mod tests {
         assert!(!layout.step(Side::Left));
         // By pixels, as far as it can.
         assert!(layout.scroll_by(50));
-        assert_eq!(layout.tab(0), Rect::new(-22, 4, 78, 32));
+        assert_eq!(layout.tab(0), Rect::new(10, 4, 110, 32));
         assert!(layout.scroll_by(-80));
         assert_eq!(layout.scroll(), 0);
         assert!(!layout.scroll_by(-1));
@@ -1011,19 +1089,19 @@ mod tests {
         assert!(layout.reveal(7));
         assert_eq!(layout.scroll(), 112);
         // A narrower window keeps the scroll, and a wider one, as far as it
-        // can: 1033 - 247 - 48 = 738, of the 800 of the tabs.
-        layout.resize(883, 8);
+        // can: 1065 - 279 - 48 = 738, of the 800 of the tabs.
+        layout.resize(915, 8);
         assert_eq!(layout.scroll(), 112);
-        layout.resize(1033, 8);
+        layout.resize(1065, 8);
         assert_eq!(layout.scroll(), 62);
-        // Once they fit, it does not scroll: (1183 - 247) / 8 = 117.
-        layout.resize(1183, 8);
+        // Once they fit, it does not scroll: (1215 - 279) / 8 = 117.
+        layout.resize(1215, 8);
         assert!(!layout.overflows());
         assert_eq!(layout.scroll(), 0);
         assert!(!layout.reveal(7));
-        // A strip narrower than a tab shows its left side: 333 - 247 - 48 =
+        // A strip narrower than a tab shows its left side: 365 - 279 - 48 =
         // 38.
-        layout.resize(333, 8);
+        layout.resize(365, 8);
         assert!(layout.reveal(1));
         assert_eq!(layout.scroll(), 100);
     }
@@ -1031,38 +1109,39 @@ mod tests {
     #[test]
     fn tabs_keep_their_width_and_the_strip_its_scroll_when_some_close_in_place() {
         // While they fit, the + follows the last tab.
-        let mut layout = Layout::new(96, 983, 5, 0);
+        let mut layout = Layout::new(96, 1015, 5, 0);
         assert_eq!(layout.tab_width(), 147);
         layout.keep_widths(4);
         assert_eq!(layout.tab_width(), 147);
-        assert_eq!(layout.new_tab(), Rect::new(596, 4, 624, 32));
-        layout.resize(983, 4);
+        assert_eq!(layout.new_tab(), Rect::new(628, 4, 656, 32));
+        layout.resize(1015, 4);
         assert_eq!(layout.tab_width(), 184);
         // Scrolled to the end, the place of the last tab stays empty.
-        let mut layout = Layout::new(96, 983, 10, 0);
+        let mut layout = Layout::new(96, 1015, 10, 0);
         assert!(layout.scroll_by(1000));
         assert_eq!(layout.scroll(), 312);
         layout.keep_widths(9);
         assert!(layout.overflows());
         assert_eq!(layout.scroll(), 312);
         assert!(!layout.can_scroll(Side::Right));
-        assert_eq!(layout.part_at(Point::new(715, 31)), Some(Part::Empty));
-        assert_eq!(layout.part_at(Point::new(615, 31)), Some(Part::Tab(8)));
-        layout.resize(983, 9);
+        assert_eq!(layout.part_at(Point::new(747, 31)), Some(Part::Empty));
+        assert_eq!(layout.part_at(Point::new(647, 31)), Some(Part::Tab(8)));
+        layout.resize(1015, 9);
         assert_eq!(layout.scroll(), 212);
     }
 
     #[test]
     fn the_sizes_follow_the_scale() {
-        let layout = Layout::new(144, 2195, 2, 0);
+        let layout = Layout::new(144, 2243, 2, 0);
         assert_eq!(layout.height(), 48);
         assert_eq!(layout.tab_width(), 360);
-        assert_eq!(layout.tab(1), Rect::new(366, 6, 726, 48));
-        assert_eq!(layout.close(1), Some(Rect::new(684, 9, 720, 45)));
-        assert_eq!(layout.new_tab(), Rect::new(732, 6, 774, 48));
-        assert_eq!(layout.profiles(), Rect::new(774, 6, 810, 48));
-        assert_eq!(layout.profiles_highlight(), Rect::new(777, 9, 807, 45));
-        assert_eq!(layout.chevron(), Rect::new(786, 24, 798, 30));
+        assert_eq!(layout.tab(1), Rect::new(414, 6, 774, 48));
+        assert_eq!(layout.close(1), Some(Rect::new(732, 9, 768, 45)));
+        assert_eq!(layout.new_tab(), Rect::new(780, 6, 822, 48));
+        assert_eq!(layout.profiles(), Rect::new(822, 6, 858, 48));
+        assert_eq!(layout.profiles_highlight(), Rect::new(825, 9, 855, 45));
+        assert_eq!(layout.chevron(), Rect::new(834, 24, 846, 30));
+        assert_eq!(layout.explorer_highlight(), Rect::new(9, 9, 45, 45));
         assert_eq!(layout.stroke(), 2);
         // 15 pixels, and one more for arms of 7 on both sides of a line of
         // 2.
@@ -1075,80 +1154,87 @@ mod tests {
         );
         assert_eq!(Layout::row_at(120), 40);
         // The narrowest tab, 150 pixels, and the buttons that scroll, 36:
-        // 2195 - 3 gaps of 6 - 42 - 36 - the room to drag, 68, - the
-        // buttons of the window, 3 × 69 = 1824, for 12 tabs, but not 13.
-        assert_eq!(Layout::new(144, 2195, 12, 0).tab_width(), 152);
-        let crowded = Layout::new(144, 2195, 13, 0);
+        // 2243 - the button of the explorer, 42, and 4 gaps of 6 - 42 - 36
+        // - the room to drag, 68, - the buttons of the window, 3 × 69 =
+        // 1824, for 12 tabs, but not 13.
+        assert_eq!(Layout::new(144, 2243, 12, 0).tab_width(), 152);
+        let crowded = Layout::new(144, 2243, 13, 0);
         assert!(crowded.overflows());
         assert_eq!(crowded.tab_width(), 150);
         assert_eq!(
             crowded.scroll_button(Side::Left),
-            Some(Rect::new(6, 6, 42, 48))
+            Some(Rect::new(54, 6, 90, 48))
         );
         // 1824 - 2 × 36.
-        assert_eq!(crowded.strip(), Rect::new(42, 0, 1794, 48));
+        assert_eq!(crowded.strip(), Rect::new(90, 0, 1842, 48));
     }
 
     #[test]
     fn the_part_under_the_pointer_while_the_tabs_scroll() {
-        let mut layout = Layout::new(96, 983, 8, 0);
+        let mut layout = Layout::new(96, 1015, 8, 0);
         assert!(layout.scroll_by(50));
         let part = |x, y| layout.part_at(Point::new(x, y));
         assert_eq!(part(3, 20), Some(Part::Empty));
-        assert_eq!(part(4, 20), Some(Part::Scroll(Side::Left)));
-        assert_eq!(part(27, 0), Some(Part::Scroll(Side::Left)));
-        // The first tab goes from 28 - 50 = -22, and only its part in the
+        assert_eq!(part(4, 20), Some(Part::Explorer));
+        assert_eq!(part(31, 0), Some(Part::Explorer));
+        assert_eq!(part(32, 20), Some(Part::Empty));
+        assert_eq!(part(36, 20), Some(Part::Scroll(Side::Left)));
+        assert_eq!(part(59, 0), Some(Part::Scroll(Side::Left)));
+        // The first tab goes from 60 - 50 = 10, and only its part in the
         // strip is under the pointer.
-        assert_eq!(part(28, 31), Some(Part::Tab(0)));
-        assert_eq!(part(77, 31), Some(Part::Tab(0)));
-        assert_eq!(part(78, 31), Some(Part::Tab(1)));
-        // Its close button, from 78 - 4 - 24 = 50.
-        assert_eq!(part(50, 20), Some(Part::Close(0)));
-        assert_eq!(part(715, 31), Some(Part::Tab(7)));
-        assert_eq!(part(716, 20), Some(Part::Scroll(Side::Right)));
-        assert_eq!(part(739, 31), Some(Part::Scroll(Side::Right)));
-        assert_eq!(part(740, 20), Some(Part::Empty));
-        assert_eq!(part(744, 20), Some(Part::New));
-        assert_eq!(part(795, 20), Some(Part::Profiles));
-        assert_eq!(part(796, 20), Some(Part::Empty));
+        assert_eq!(part(60, 31), Some(Part::Tab(0)));
+        assert_eq!(part(109, 31), Some(Part::Tab(0)));
+        assert_eq!(part(110, 31), Some(Part::Tab(1)));
+        // Its close button, from 110 - 4 - 24 = 82.
+        assert_eq!(part(82, 20), Some(Part::Close(0)));
+        assert_eq!(part(747, 31), Some(Part::Tab(7)));
+        assert_eq!(part(748, 20), Some(Part::Scroll(Side::Right)));
+        assert_eq!(part(771, 31), Some(Part::Scroll(Side::Right)));
+        assert_eq!(part(772, 20), Some(Part::Empty));
+        assert_eq!(part(776, 20), Some(Part::New));
+        assert_eq!(part(827, 20), Some(Part::Profiles));
+        assert_eq!(part(828, 20), Some(Part::Empty));
         // The room to drag the window, and then its buttons.
-        assert_eq!(part(844, 31), Some(Part::Empty));
-        assert_eq!(part(845, 20), Some(Part::Caption(CaptionButton::Minimize)));
+        assert_eq!(part(876, 31), Some(Part::Empty));
+        assert_eq!(part(877, 20), Some(Part::Caption(CaptionButton::Minimize)));
     }
 
     #[test]
     fn the_part_under_the_pointer() {
         let layout = three();
         let part = |x, y| layout.part_at(Point::new(x, y));
-        assert_eq!(part(4, 20), Some(Part::Tab(0)));
+        assert_eq!(part(4, 20), Some(Part::Explorer));
+        assert_eq!(part(31, 31), Some(Part::Explorer));
+        assert_eq!(part(32, 20), Some(Part::Empty));
+        assert_eq!(part(36, 20), Some(Part::Tab(0)));
         // Above the drawn tab, in the gap: still the tab.
         assert_eq!(part(100, 1), Some(Part::Tab(0)));
-        assert_eq!(part(220, 10), Some(Part::Close(0)));
+        assert_eq!(part(252, 10), Some(Part::Close(0)));
         // Beside the close button, above and below it.
-        assert_eq!(part(220, 5), Some(Part::Tab(0)));
-        assert_eq!(part(220, 30), Some(Part::Tab(0)));
-        assert_eq!(part(243, 20), Some(Part::Tab(0)));
-        assert_eq!(part(244, 20), Some(Part::Tab(1)));
-        assert_eq!(part(723, 20), Some(Part::Tab(2)));
-        assert_eq!(part(725, 20), Some(Part::Empty));
-        assert_eq!(part(728, 0), Some(Part::New));
-        assert_eq!(part(755, 31), Some(Part::New));
-        assert_eq!(part(756, 20), Some(Part::Profiles));
-        assert_eq!(part(779, 0), Some(Part::Profiles));
-        assert_eq!(part(780, 20), Some(Part::Empty));
-        assert_eq!(part(844, 0), Some(Part::Empty));
+        assert_eq!(part(252, 5), Some(Part::Tab(0)));
+        assert_eq!(part(252, 30), Some(Part::Tab(0)));
+        assert_eq!(part(275, 20), Some(Part::Tab(0)));
+        assert_eq!(part(276, 20), Some(Part::Tab(1)));
+        assert_eq!(part(755, 20), Some(Part::Tab(2)));
+        assert_eq!(part(757, 20), Some(Part::Empty));
+        assert_eq!(part(760, 0), Some(Part::New));
+        assert_eq!(part(787, 31), Some(Part::New));
+        assert_eq!(part(788, 20), Some(Part::Profiles));
+        assert_eq!(part(811, 0), Some(Part::Profiles));
+        assert_eq!(part(812, 20), Some(Part::Empty));
+        assert_eq!(part(876, 0), Some(Part::Empty));
         let minimize = Some(Part::Caption(CaptionButton::Minimize));
-        assert_eq!(part(845, 0), minimize);
-        assert_eq!(part(890, 31), minimize);
+        assert_eq!(part(877, 0), minimize);
+        assert_eq!(part(922, 31), minimize);
         let maximize = Some(Part::Caption(CaptionButton::Maximize));
-        assert_eq!(part(891, 20), maximize);
-        assert_eq!(part(936, 20), maximize);
+        assert_eq!(part(923, 20), maximize);
+        assert_eq!(part(968, 20), maximize);
         let close = Some(Part::Caption(CaptionButton::Close));
-        assert_eq!(part(937, 20), close);
-        assert_eq!(part(982, 31), close);
+        assert_eq!(part(969, 20), close);
+        assert_eq!(part(1014, 31), close);
         assert_eq!(part(2, 20), Some(Part::Empty));
         assert_eq!(part(100, 32), None);
         assert_eq!(part(-1, 10), None);
-        assert_eq!(part(983, 10), None);
+        assert_eq!(part(1015, 10), None);
     }
 }
