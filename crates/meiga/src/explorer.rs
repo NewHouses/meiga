@@ -510,9 +510,13 @@ impl ExplorerView {
         }
         let pressed = match part {
             Part::Entry(index) => {
-                self.select_with(|explorer| explorer.select(index));
+                // A double click goes into the entry that its first click
+                // selected: that click may have scrolled it into view, and
+                // put another one under the pointer.
                 if count == 2 {
                     self.enter(now);
+                } else {
+                    self.select_with(|explorer| explorer.select(index));
                 }
                 Pressed::Entry
             }

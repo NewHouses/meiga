@@ -458,6 +458,25 @@ fn a_click_selects_a_double_click_goes_into_a_folder_and_a_click_outside_closes(
 }
 
 #[test]
+fn a_double_click_goes_into_the_entry_of_its_first_click_also_if_it_scrolled() {
+    let start = Instant::now();
+    let at = |ms| start + Duration::from_millis(ms);
+    let folders: Vec<(String, Kind)> = (0..40)
+        .map(|index| (format!("d{index:02}"), FOLDER))
+        .collect();
+    let (mut view, fake) = open_in(r"C:\a", &borrowed(&folders), start);
+    // The row 30 shows a part of d30, which the first click brings into
+    // view: then d31 is under the pointer.
+    let partial = Point::new(100, 790);
+    view.down(Button::Left, partial, at(0));
+    view.up(Button::Left, partial, at(10));
+    assert_eq!(view.scroll.top(), 1);
+    view.down(Button::Left, partial, at(100));
+    assert_eq!(fake.last(), r"C:\a\d30");
+    assert_eq!(selected_name(&view), Some("d30"));
+}
+
+#[test]
 fn a_part_of_the_path_goes_to_its_folder() {
     let now = Instant::now();
     let (mut view, fake) = open_in(r"C:\Users\ana\src", &[], now);
