@@ -1105,6 +1105,84 @@ fn a_narrower_panel_shows_less_of_the_path() {
 }
 
 #[test]
+fn a_closed_panel_takes_nothing() {
+    let now = Instant::now();
+    let (mut view, fake) = open_in(r"C:\a", &[("b", FOLDER), ("c", FILE)], now);
+    view.close();
+    damage(&mut view);
+    let count = fake.count();
+    view.key(&key(VK_DOWN), now);
+    assert!(!view.moved(on_row(1), now));
+    view.left();
+    view.down(Button::Left, on_row(1), now);
+    view.up(Button::Left, on_row(1), now);
+    view.wheel(on_row(1), -120, false);
+    view.capture_lost();
+    view.place(AREA, 96, CELL);
+    view.set_settings(settings());
+    assert!(!view.has_damage());
+    assert!(!view.is_pressed());
+    assert_eq!(fake.count(), count);
+    assert_eq!(selected_name(&view), Some("b"));
+    assert_eq!(view.scroll.top(), 0);
+    // Nothing to draw.
+    assert!(!has(&draw(&mut view), PANEL, BACKGROUND));
+}
+
+#[test]
+fn the_row_under_the_pointer_is_lighter() {
+    let now = Instant::now();
+    let (mut view, _) = open_in(r"C:\a", &[("b", FOLDER), ("c", FILE)], now);
+    view.moved(on_row(1), now);
+    let pixels = draw(&mut view);
+    assert_eq!(at(&pixels, 2, 100), pixel(HOVERED));
+    assert_eq!(at(&pixels, 2, 70), pixel(SELECTED));
+}
+
+#[test]
+fn an_answer_to_an_older_request_does_not_count() {
+    let now = Instant::now();
+    let (mut view, fake) = open_in(r"C:\a", &[("b", FOLDER)], now);
+    view.key(&key(VK_F5), now);
+    let old = fake.requests.borrow().last().map(|request| request.ticket);
+    view.key(&key(VK_F5), now);
+    fake.answers
+        .borrow_mut()
+        .push((old.unwrap(), Ok(Listing::new())));
+    assert!(!view.woke());
+    assert_eq!(view.explorer.len(), 1);
+}
+
+#[test]
+fn a_message_longer_than_the_list_stops_at_its_bottom() {
+    let now = Instant::now();
+    let (mut view, fake) = open_in(r"C:\a", &[], now);
+    // Two rows and a part of a third, from 61 to 120.
+    view.place(Rect::new(0, 32, 1200, 120), 96, CELL);
+    view.key(&key(VK_F5), now);
+    fake.reply(Err("Access is denied. ".repeat(12)));
+    view.woke();
+    let pixels = draw(&mut view);
+    assert!(has(&pixels, row(0), DIM));
+    assert_eq!(at(&pixels, 100, 125), 0);
+}
+
+#[test]
+fn it_opens_again_in_an_empty_folder_that_it_shows_while_it_goes_to_another_one() {
+    let now = Instant::now();
+    let (mut view, fake) = open_in(r"C:\a", &[], now);
+    view.key(&key(VK_BACK), now);
+    assert_eq!(fake.last(), r"C:\");
+    view.close();
+    view.open(r"C:\a", AREA, 96, CELL, settings(), now);
+    assert_eq!(fake.last(), r"C:\a");
+    assert_eq!(view.shown_len(), 0);
+    fake.answer(&[("d", FILE)]);
+    assert!(view.woke());
+    assert_eq!(selected_name(&view), Some("d"));
+}
+
+#[test]
 fn a_new_size_moves_the_panel_and_keeps_the_selection_in_view() {
     let now = Instant::now();
     let entries = files(100);
