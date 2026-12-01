@@ -543,6 +543,14 @@ fn shell_changed() -> Changes {
     }
 }
 
+/// The shell said another folder.
+fn folder_changed() -> Changes {
+    Changes {
+        folder: true,
+        ..shell_changed()
+    }
+}
+
 #[test]
 fn the_shell_says_its_folder_its_marks_and_the_exit_code() {
     let mut terminal = Terminal::new(GridSize::new(20, 3));
@@ -550,14 +558,14 @@ fn the_shell_says_its_folder_its_marks_and_the_exit_code() {
     assert_eq!(terminal.shell().mark(), None);
     assert_eq!(terminal.shell().exit_code(), None);
 
-    assert_eq!(terminal.feed(b"\x1b]9;9;\"C:\\x\"\x1b\\"), shell_changed());
+    assert_eq!(terminal.feed(b"\x1b]9;9;\"C:\\x\"\x1b\\"), folder_changed());
     let windows = Folder::Windows("C:\\x".to_owned());
     assert_eq!(terminal.shell().folder(), Some(&windows));
     // The same folder again is not a change, also without the quotes.
     assert_eq!(terminal.feed(b"\x1b]9;9;C:\\x\x07"), Changes::default());
     assert_eq!(
         terminal.feed(b"\x1b]7;file://h/home/x\x07"),
-        shell_changed()
+        folder_changed()
     );
     let url = Folder::Url {
         host: "h".to_owned(),
@@ -597,7 +605,7 @@ fn what_the_shell_says_counts_at_once_also_in_a_synchronized_update() {
     let mut terminal = Terminal::new(GridSize::new(10, 3));
     assert_eq!(
         terminal.feed(b"\x1b[?2026h\x1b]133;A\x07\x1b]9;9;C:\\x\x07"),
-        shell_changed()
+        folder_changed()
     );
     assert_eq!(terminal.shell().mark(), Some(Mark::Prompt));
     assert_eq!(terminal.end_sync(), Changes::default());
@@ -618,7 +626,92 @@ fn a_restart_forgets_what_the_shell_said_and_a_reset_does_not() {
     assert_eq!(terminal.shell().mark(), None);
     assert_eq!(terminal.shell().exit_code(), None);
     // What the new shell says is a change, also if the last one said it.
-    assert_eq!(terminal.feed(b"\x1b]9;9;C:\\x\x07"), shell_changed());
+    assert_eq!(terminal.feed(b"\x1b]9;9;C:\\x\x07"), folder_changed());
+}
+
+#[test]
+fn only_the_folders_of_this_computer_count_for_a_new_program() {
+    let mut terminal = Terminal::new(GridSize::new(10, 3));
+    assert_eq!(terminal.shell().local_folder(), None);
+    // The first computer is the one of the shell of the tab: its folders
+    // count, in any case, and so do the ones without a computer or of
+    // localhost; the ones of another one, as after ssh, do not.
+    let url = |host: &str, path: &str| Folder::Url {
+        host: host.to_owned(),
+        path: path.to_owned(),
+    };
+    terminal.feed(b"\x1b]7;file://ana-pc/home/ana\x07");
+    assert_eq!(
+        terminal.shell().local_folder(),
+        Some(&url("ana-pc", "/home/ana"))
+    );
+    // Where the shell started stays, also after other folders.
+    assert_eq!(terminal.shell().first_path(), Some("/home/ana"));
+    terminal.feed(b"\x1b]7;file://server/srv\x07");
+    assert_eq!(terminal.shell().folder(), Some(&url("server", "/srv")));
+    assert_eq!(terminal.shell().local_folder(), None);
+    assert_eq!(terminal.shell().first_path(), Some("/home/ana"));
+    for (sequence, host) in [
+        (&b"\x1b]7;file://ANA-PC/tmp\x07"[..], "ANA-PC"),
+        (b"\x1b]7;file:///tmp\x07", ""),
+        (b"\x1b]7;file://localhost/tmp\x07", "localhost"),
+    ] {
+        terminal.feed(sequence);
+        assert_eq!(terminal.shell().local_folder(), Some(&url(host, "/tmp")));
+    }
+    // A path of Windows is always of this computer, and a new program
+    // learns its computer again.
+    terminal.feed(b"\x1b]9;9;C:\\x\x07");
+    let windows = Folder::Windows("C:\\x".to_owned());
+    assert_eq!(terminal.shell().local_folder(), Some(&windows));
+    terminal.restart();
+    assert_eq!(terminal.shell().first_path(), None);
+    terminal.feed(b"\x1b]7;file://server/srv\x07");
+    assert_eq!(
+        terminal.shell().local_folder(),
+        Some(&url("server", "/srv"))
+    );
+    assert_eq!(terminal.shell().first_path(), Some("/srv"));
+}
+
+#[test]
+fn the_name_of_a_folder_is_the_last_part_of_its_path() {
+    let windows = |path: &str| Folder::Windows(path.to_owned());
+    let url = |path: &str| Folder::Url {
+        host: "h".to_owned(),
+        path: path.to_owned(),
+    };
+    let home = Some(r"C:\Users\ana");
+    for (path, name) in [
+        (r"C:\Users\ana\source\meiga", "meiga"),
+        (r"C:\Users\ana\source\meiga\", "meiga"),
+        ("C:/x/y", "y"),
+        (r"C:\", r"C:\"),
+        ("C:", "C:"),
+        (r"\\?\C:\", r"\\?\C:\"),
+        (r"\\server\share", "share"),
+        (r"\\server\share\docs", "docs"),
+        (r"\\wsl.localhost\Ubuntu\home\ana", "ana"),
+        // The home folder, in another case, and with a separator.
+        (r"c:\users\ANA\", "~"),
+        (r"C:\Users\ana\x", "x"),
+    ] {
+        assert_eq!(windows(path).name(home), name, "{path}");
+    }
+    assert_eq!(windows(r"C:\Users\ana").name(None), "ana");
+    for (path, name) in [
+        ("/home/ana/src", "src"),
+        ("/tmp/á b/", "á b"),
+        ("/", "/"),
+        ("//", "/"),
+        ("/home/ana", "~"),
+        ("/home/ana/", "~"),
+        // Linux distinguishes case.
+        ("/home/Ana", "Ana"),
+    ] {
+        assert_eq!(url(path).name(Some("/home/ana")), name, "{path}");
+    }
+    assert_eq!(url("/home/ana").name(None), "ana");
 }
 
 #[test]

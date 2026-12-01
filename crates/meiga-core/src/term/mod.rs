@@ -96,6 +96,8 @@ pub struct Changes {
     /// The shell said another folder, mark or exit code:
     /// [`Terminal::shell`]. Saying the same again is not a change.
     pub shell: bool,
+    /// Of those, the shell said another folder.
+    pub folder: bool,
 }
 
 /// How far to move the view of the history.
@@ -682,6 +684,7 @@ impl Terminal {
         Changes {
             title: self.titles.take_changed(),
             shell: self.shell.take_changed(),
+            folder: self.shell.take_folder_changed(),
             ..changes
         }
     }

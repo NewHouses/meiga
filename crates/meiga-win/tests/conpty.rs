@@ -78,6 +78,7 @@ enum Event {
     Received(Vec<u8>),
     Ended(Option<u32>),
     Failed(Error),
+    FellBack,
 }
 
 /// How a session ended.
@@ -103,6 +104,10 @@ impl Output for Channel {
 
     fn failed(&mut self, error: Error) {
         let _ = self.0.send(Event::Failed(error));
+    }
+
+    fn fell_back(&mut self) {
+        let _ = self.0.send(Event::FellBack);
     }
 }
 
@@ -134,6 +139,9 @@ impl Output for Answering {
 struct Transcript {
     events: Receiver<Event>,
     output: Vec<u8>,
+    /// The writer started the program in its folder, because it could not
+    /// start it in the preferred one, and it could not start there either.
+    fell_back: bool,
 }
 
 impl Transcript {
@@ -144,6 +152,10 @@ impl Transcript {
         match self.events.recv_timeout(timeout) {
             Ok(Event::Received(bytes)) => {
                 self.output.extend(bytes);
+                None
+            }
+            Ok(Event::FellBack) => {
+                self.fell_back = true;
                 None
             }
             Ok(Event::Ended(exit_code)) => Some(End::Ended(exit_code)),
@@ -223,6 +235,7 @@ fn spawn_command(conpty: &Conpty, command: &Command<'_>) -> (Pty, Transcript) {
     let transcript = Transcript {
         events,
         output: Vec::new(),
+        fell_back: false,
     };
     (pty, transcript)
 }
@@ -264,6 +277,7 @@ fn a_program_starts_in_its_folder_with_its_environment() {
     let command = Command {
         line: "cmd /d /c \"cd & echo [%MEIGA_CHECK%] [%COMPUTERNAME%]\"",
         folder: Some(&folder),
+        preferred: None,
         environment: Some(&block),
     };
     let (_pty, mut transcript) = spawn_command(&bundled(), &command);
@@ -300,6 +314,70 @@ fn a_program_does_not_start_in_a_folder_that_is_not_there() {
     // What is written to it, and its size, do nothing.
     pty.write(b"ola\r");
     pty.resize(GridSize::new(100, 30)).unwrap();
+}
+
+#[test]
+fn a_program_starts_in_its_preferred_folder_if_it_is_there_and_otherwise_in_its_own() {
+    // Short folders, which a line of the terminal holds: cmd writes them as
+    // the disk has them, so they are compared in lower case.
+    let system = profiles::system_folder().unwrap();
+    let windows = Path::new(&system)
+        .parent()
+        .and_then(Path::to_str)
+        .unwrap()
+        .to_owned();
+    let started_in = |preferred: &str, folder: Option<&str>| {
+        let command = Command {
+            folder,
+            preferred: Some(preferred),
+            ..Command::new("cmd /d /c cd")
+        };
+        let (_pty, mut transcript) = spawn_command(&bundled(), &command);
+        let end = transcript.wait_for_any_end();
+        (end, transcript.text().to_lowercase(), transcript.fell_back)
+    };
+    let (end, text, fell_back) = started_in(&windows, Some(&system));
+    assert!(matches!(end, End::Ended(Some(0))), "{end:?}");
+    assert!(
+        text.contains(&format!("{windows}\r\n").to_lowercase()),
+        "{text:?}"
+    );
+    assert!(!fell_back);
+    // Not there: in its own, without telling it.
+    let (end, text, fell_back) = started_in(r"C:\meiga\no such folder", Some(&system));
+    assert!(matches!(end, End::Ended(Some(0))), "{end:?}");
+    assert!(
+        text.contains(&format!("{system}\r\n").to_lowercase()),
+        "{text:?}"
+    );
+    assert!(!fell_back);
+    // There, but longer than MAX_PATH, which CreateProcessW does not take for
+    // the folder of a program: in its own too, without telling it.
+    let top = std::env::temp_dir().join(format!("meiga-long-{}", std::process::id()));
+    let long = top
+        .join("a".repeat(100))
+        .join("b".repeat(100))
+        .join("c".repeat(100));
+    std::fs::create_dir_all(&long).unwrap();
+    let (end, text, fell_back) = started_in(long.to_str().unwrap(), Some(&system));
+    let _ = std::fs::remove_dir_all(&top);
+    assert!(matches!(end, End::Ended(Some(0))), "{end:?}");
+    assert!(
+        text.contains(&format!("{system}\r\n").to_lowercase()),
+        "{text:?}"
+    );
+    assert!(!fell_back);
+    // Nor its own: the output learns it first, and then why.
+    let (end, _, fell_back) = started_in(r"C:\meiga\no such folder", Some(r"C:\meiga\nor this"));
+    let End::Failed(error) = end else {
+        panic!("the program started: {end:?}");
+    };
+    assert_eq!(
+        error.os_error().and_then(io::Error::raw_os_error),
+        Some(NOT_A_FOLDER),
+        "{error}"
+    );
+    assert!(fell_back);
 }
 
 #[test]
@@ -372,6 +450,7 @@ fn the_conpty_next_to_the_executable_runs_programs() {
     let mut transcript = Transcript {
         events,
         output: Vec::new(),
+        fell_back: false,
     };
     assert_eq!(transcript.wait_for_end(), Some(0));
     assert!(
@@ -514,6 +593,7 @@ fn the_reader_thread_can_answer_the_program() {
     let mut transcript = Transcript {
         events,
         output: Vec::new(),
+        fell_back: false,
     };
     assert_eq!(transcript.wait_for_end(), Some(0));
     assert!(
@@ -885,6 +965,7 @@ fn spawn_helper(conpty: &Conpty, role: &str) -> (Pty, Transcript) {
     let command = Command {
         line: &line,
         folder: None,
+        preferred: None,
         environment: Some(&block),
     };
     spawn_command(conpty, &command)

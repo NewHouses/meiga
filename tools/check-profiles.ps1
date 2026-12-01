@@ -30,8 +30,10 @@ depends on the font, comes from the frame that opens it. It checks that:
   meanwhile, the program of the first tab runs. When the box closes, the
   window paints all of it again, and draws what the program wrote meanwhile,
   and what it writes then: only in the terminal and, if the program gave a
-  title, in the first tab. PowerShell gives one while it starts as an
-  administrator: it puts "Administrator: " before the title of its console;
+  title that the tab shows, in the first tab. The one that PowerShell gives
+  while it starts as an administrator, "Administrator: " and the path of its
+  program, as a console leaves it, does not show, and the tab keeps its
+  label (ADR 0036);
 - the first tab runs Probe, with the variables of its command line and of
   its folder expanded, in its folder. Its program gets TERM_PROGRAM=meiga,
   TERM_PROGRAM_VERSION with the version of meiga, and COLORTERM=truecolor,
@@ -914,9 +916,10 @@ function Assert-Inside([int]$From, $Rect, [string]$What) {
 # $From lines of the log, which have to be some, drew only inside the
 # terminal, where the program of the first tab writes; and inside the first
 # tab too, if the window no longer has the title $Title: then the program
-# gave one, as PowerShell does while it starts as an administrator, which
-# puts "Administrator: " before the title of its console. Otherwise throws
-# $What.
+# gave one that the tab shows. Not the one that PowerShell gives while it
+# starts as an administrator, "Administrator: " and the path of its
+# program, which does not change the tab, nor draw it again (ADR 0036).
+# Otherwise throws $What.
 function Assert-Written([int]$From, [string]$Title, [string]$What) {
     Wait-Quiet 400
     $frames = @(Get-Frames $From)

@@ -131,21 +131,16 @@ impl App {
     fn respond(&mut self, window: &Window, response: Response) -> Result<(), HandlerError> {
         let mut changed = response.redraw;
         if response.dialog {
-            if let Content::Terminal(tabs) = &mut self.content {
-                tabs.dialog_closed(window);
-            }
-            self.catch_up(window)?;
-            // While the message box was open, the window lost its wake-ups,
-            // and maybe some paint: what changed meanwhile is shown now.
-            window.invalidate(None);
-            if let Content::Terminal(tabs) = &mut self.content {
-                changed |= tabs.catch_up_wakes(window, Instant::now());
-            }
+            changed |= self.dialog_closed(window)?;
         }
         if let Some(action) = response.tab
             && let Content::Terminal(tabs) = &mut self.content
         {
-            changed |= tabs.act(window, action, Instant::now());
+            let acted = tabs.act(window, action, Instant::now());
+            changed |= acted.redraw;
+            if acted.dialog {
+                changed |= self.dialog_closed(window)?;
+            }
         }
         if changed {
             self.frames.changed(window, &mut self.content)?;
@@ -153,9 +148,25 @@ impl App {
         Ok(())
     }
 
-    /// While a message box of the view was open, the events of the window
-    /// did not reach the view: the window may have another scale or size
-    /// now. They are taken as if they had just changed.
+    /// A message box closed. While it was open, the events of the window did
+    /// not reach the content, and the window lost its wake-ups, and maybe
+    /// some paint: what changed meanwhile is taken, and shown, now. Returns
+    /// whether a frame has to show it.
+    fn dialog_closed(&mut self, window: &Window) -> Result<bool, HandlerError> {
+        if let Content::Terminal(tabs) = &mut self.content {
+            tabs.dialog_closed(window);
+        }
+        self.catch_up(window)?;
+        window.invalidate(None);
+        Ok(match &mut self.content {
+            Content::Terminal(tabs) => tabs.catch_up_wakes(window, Instant::now()),
+            Content::Bench(_) => false,
+        })
+    }
+
+    /// While a message box was open, the events of the window did not reach
+    /// the view: the window may have another scale or size now. They are
+    /// taken as if they had just changed.
     fn catch_up(&mut self, window: &Window) -> Result<(), HandlerError> {
         let Content::Terminal(tabs) = &self.content else {
             return Ok(());
@@ -280,5 +291,21 @@ impl Handler for App {
 
     fn paint(&mut self, _window: &Window, dc: HDC, area: Rect) -> Result<(), HandlerError> {
         self.frames.paint(dc, area)
+    }
+
+    /// The tabs ask first, if the shells of some of them run a command (ADR
+    /// 0036). If the window stays after a message box, it takes what
+    /// changed meanwhile, as after the other ones.
+    fn close_requested(&mut self, window: &Window) -> Result<bool, HandlerError> {
+        let Content::Terminal(tabs) = &mut self.content else {
+            return Ok(true);
+        };
+        let (close, dialog) = tabs.close_requested(window);
+        if dialog && !close {
+            // The menu may have closed, and the bar lost the pointer.
+            self.dialog_closed(window)?;
+            self.frames.changed(window, &mut self.content)?;
+        }
+        Ok(close)
     }
 }

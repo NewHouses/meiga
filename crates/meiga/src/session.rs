@@ -16,7 +16,7 @@ use meiga_core::geometry::GridSize;
 use meiga_core::model::TabId;
 use meiga_core::profile::Launch;
 use meiga_core::shell;
-use meiga_core::term::{Changes, Terminal};
+use meiga_core::term::{Changes, Folder, Mark, Terminal};
 use meiga_win::Error;
 use meiga_win::conpty::{self, Command, Input, Output, Pty};
 use meiga_win::window::Waker;
@@ -36,9 +36,10 @@ const ERROR_DIRECTORY: i32 = 267;
 /// window is minimized, or the tab is hidden, the window does not copy the
 /// screen, so the output does not wake it up again, except to end a
 /// synchronized update in time, and for the title, which the tab bar shows
-/// for every tab (ADR 0020). When a tab is hidden, the window forgets the
-/// screen and the bell, so the first output and the first bell after it
-/// wake it up, once: its tab tells them (ADR 0025). What a hidden tab
+/// for every tab (ADR 0020), and for the folder, which a tab shows while its
+/// program gives no title (ADR 0036). When a tab is hidden, the window
+/// forgets the screen and the bell, so the first output and the first bell
+/// after it wake it up, once: its tab tells them (ADR 0025). What a hidden tab
 /// copied to the clipboard waits until the tab is shown, and is dropped
 /// then (ADR 0019), also in a synchronized update that its program has not
 /// ended yet (ADR 0020). The end of the program, or the failure of a program
@@ -51,6 +52,8 @@ pub struct Shared {
     pub screen_changed: bool,
     /// The title changed since the window last took it.
     pub title_changed: bool,
+    /// The shell gave another folder since the window last took it.
+    pub folder_changed: bool,
     /// The program copied text to the clipboard (OSC 52) since the window
     /// last took it.
     pub clipboard_changed: bool,
@@ -63,6 +66,9 @@ pub struct Shared {
     /// The program ended, or could not start, and the window has not taken
     /// it yet.
     exit: Option<Exit>,
+    /// The program ended, or could not start: its shell runs no command,
+    /// also once the window took the end.
+    ended: bool,
 }
 
 /// How the program of a session ended.
@@ -87,16 +93,29 @@ impl Exit {
     }
 }
 
+/// A folder that the window takes from the shell of a tab (ADR 0036).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NewFolder {
+    /// The last folder of this computer that the shell gave.
+    pub folder: Folder,
+    /// The path of the first folder of OSC 7 that the shell gave, where it
+    /// started: for a `wsl.exe` that starts in the home folder of Linux,
+    /// that one, also if the shell gave others before the window took any.
+    pub first_path: Option<String>,
+}
+
 impl Shared {
     pub const fn new(terminal: Terminal) -> Self {
         Self {
             terminal,
             screen_changed: false,
             title_changed: false,
+            folder_changed: false,
             clipboard_changed: false,
             bell_rang: false,
             sync_noted: false,
             exit: None,
+            ended: false,
         }
     }
 
@@ -113,13 +132,14 @@ impl Shared {
         screen || others || sync
     }
 
-    /// Notes the changes of the title, of the clipboard and the bell, and
-    /// says whether the window has to be woken up for them.
+    /// Notes the changes of the title, of the folder, of the clipboard and
+    /// the bell, and says whether the window has to be woken up for them.
     fn note_others(&mut self, changes: Changes) -> bool {
         let title = changes.title && !mem::replace(&mut self.title_changed, true);
+        let folder = changes.folder && !mem::replace(&mut self.folder_changed, true);
         let clipboard = changes.clipboard && !mem::replace(&mut self.clipboard_changed, true);
         let bell = changes.bell && !mem::replace(&mut self.bell_rang, true);
-        title || clipboard || bell
+        title || folder || clipboard || bell
     }
 
     /// Ends the synchronized update that the program has open if its time is
@@ -163,6 +183,49 @@ impl Shared {
         mem::take(&mut self.title_changed) && store_title(title, self.terminal.title())
     }
 
+    /// The last folder that the shell gave, if it gave another one than
+    /// `current`, the one of the tab, since the window last took it, and it
+    /// is one of this computer (ADR 0036): a folder of another one, as in a
+    /// session of SSH, is not taken. With it, where the shell started.
+    pub fn take_folder(&mut self, current: Option<&Folder>) -> Option<NewFolder> {
+        if !mem::take(&mut self.folder_changed) {
+            return None;
+        }
+        let shell = self.terminal.shell();
+        shell
+            .local_folder()
+            .filter(|&new| current != Some(new))
+            .map(|folder| NewFolder {
+                folder: folder.clone(),
+                first_path: shell.first_path().map(str::to_owned),
+            })
+    }
+
+    /// Whether the shell of `command`, the program of the tab, runs a
+    /// command (ADR 0036): from C, the start of its output, until D, its
+    /// end; or, in cmd, which writes neither, while its title says the
+    /// command that it runs. A shell that never wrote a mark has no shell
+    /// integration: meiga does not know it. A program that ended runs none,
+    /// also once the window took its end, as a hidden tab does before the
+    /// wake-up of the end acts on it.
+    pub fn runs_command(&self, command: &str) -> bool {
+        if self.ended {
+            return false;
+        }
+        match self.terminal.shell().mark() {
+            None => false,
+            Some(Mark::Output) => true,
+            Some(_) => {
+                shell::is_cmd(command)
+                    && self
+                        .terminal
+                        .title()
+                        .and_then(|title| shell::program_title(title, command))
+                        .is_some_and(|running| !running.is_empty())
+            }
+        }
+    }
+
     /// Takes the text that the program copied to the clipboard (OSC 52), if
     /// it copied some since the window last took it.
     pub fn take_clipboard(&mut self) -> Option<String> {
@@ -181,6 +244,7 @@ impl Shared {
             self.tell(&exit_line(exit_code));
         }
         self.exit = Some(exit);
+        self.ended = true;
     }
 
     /// Notes that the program could not start, which the window takes with
@@ -190,6 +254,7 @@ impl Shared {
     fn fail(&mut self, failure: &str) {
         self.tell(failure);
         self.exit = Some(Exit::NotStarted);
+        self.ended = true;
     }
 
     /// Shows `failure`, why the program of the tab could not start, and
@@ -197,6 +262,7 @@ impl Shared {
     /// without a reader: the tab knows it already.
     pub fn not_started(&mut self, failure: &str) {
         self.tell(failure);
+        self.ended = true;
     }
 
     /// Shows `line`, how the program ended or why it could not start, as
@@ -218,21 +284,23 @@ impl Shared {
 
     /// Leaves the terminal as a new program expects it, for the session
     /// that starts again in its tab, as [`Terminal::restart`] says. The
-    /// title, the text for the clipboard and the end that the last program
-    /// gave, and that the window did not take, are dropped. The window
-    /// forgets the screen and the bell too, as when the tab is hidden: it
-    /// copies the whole screen when it shows the tab, at once if the tab is
-    /// shown, and the first output and the first bell of the new program
-    /// wake it up, once, also while the tab is hidden, so that its tab
-    /// tells them (ADR 0025).
+    /// title, the folder, the text for the clipboard and the end that the
+    /// last program gave, and that the window did not take, are dropped.
+    /// The window forgets the screen and the bell too, as when the tab is
+    /// hidden: it copies the whole screen when it shows the tab, at once if
+    /// the tab is shown, and the first output and the first bell of the new
+    /// program wake it up, once, also while the tab is hidden, so that its
+    /// tab tells them (ADR 0025).
     pub fn restart(&mut self) {
         self.terminal.restart();
         self.screen_changed = false;
         self.title_changed = false;
+        self.folder_changed = false;
         self.clipboard_changed = false;
         self.bell_rang = false;
         self.sync_noted = false;
         self.exit = None;
+        self.ended = false;
     }
 }
 
@@ -309,6 +377,7 @@ pub fn start<W: Wake>(
     let command = Command {
         line: &line,
         folder: launch.folder.as_deref(),
+        preferred: launch.preferred.as_deref(),
         environment: Some(with_prompt.as_deref().unwrap_or(environment)),
     };
     conpty::spawn(&command, size, reader).map_err(|error| failure(launch, &error))
@@ -326,10 +395,13 @@ fn failure(launch: &Launch, error: &Error) -> String {
 
 /// Why `launch` could not start: which program, in which folder, and
 /// `error`, whose code of Windows is `code`. When the folder is not there,
-/// a second line says so, as Windows Terminal does.
+/// a second line says so, as Windows Terminal does. The folder is the
+/// preferred one of `launch`, if it has one, unless the writer fell back
+/// to its own, which the reader learns first (ADR 0036), and otherwise its
+/// own.
 fn start_error(launch: &Launch, error: &dyn fmt::Display, code: Option<i32>) -> String {
     let command = &launch.command;
-    match &launch.folder {
+    match launch.preferred.as_ref().or(launch.folder.as_ref()) {
         Some(folder) if code == Some(ERROR_DIRECTORY) => format!(
             "[could not start `{command}` in `{folder}`: {error}]\r\n\
              Could not access starting directory \"{folder}\""
@@ -391,6 +463,12 @@ impl<W: Wake> Output for Reader<W> {
         // the tab tells it.
         self.waker.wake(self.tab);
     }
+
+    fn fell_back(&mut self) {
+        // The program could not start in its own folder either, which the
+        // failure tells.
+        self.launch.preferred = None;
+    }
 }
 
 /// The line of the end of a program, as Windows Terminal says it, with its
@@ -450,6 +528,105 @@ mod tests {
         assert!(shared.note(title));
         shared.title_changed = false;
         assert!(shared.note(title));
+    }
+
+    #[test]
+    fn the_window_takes_the_folders_of_this_computer_once_they_change() {
+        let mut shared = Shared::new(Terminal::new(GridSize::new(20, 2)));
+        shared.screen_changed = true;
+        assert_eq!(shared.take_folder(None), None);
+        let taken = |folder: &Folder, first_path: Option<&str>| {
+            Some(NewFolder {
+                folder: folder.clone(),
+                first_path: first_path.map(str::to_owned),
+            })
+        };
+        // Another folder wakes the window up, once, until it takes it; a
+        // mark does not.
+        let changes = shared.terminal.feed(b"\x1b]133;A\x07");
+        assert!(!shared.note(changes));
+        let changes = shared.terminal.feed(b"\x1b]9;9;C:\\x\x07");
+        assert!(shared.note(changes));
+        let changes = shared.terminal.feed(b"\x1b]9;9;C:\\y\x07");
+        assert!(!shared.note(changes));
+        let windows = Folder::Windows("C:\\y".to_owned());
+        assert_eq!(shared.take_folder(None), taken(&windows, None));
+        assert_eq!(shared.take_folder(None), None);
+        // The one of the tab again is no other one.
+        let changes = shared
+            .terminal
+            .feed(b"\x1b]9;9;C:\\z\x07\x1b]9;9;C:\\y\x07");
+        assert!(shared.note(changes));
+        assert_eq!(shared.take_folder(Some(&windows)), None);
+        // A folder of another computer, as after ssh, wakes it up, but the
+        // window does not take it. Where the shell started is its first
+        // folder of OSC 7, also if another one came before the window took
+        // it.
+        let src = Folder::Url {
+            host: "ana-pc".to_owned(),
+            path: "/home/ana/src".to_owned(),
+        };
+        let changes = shared
+            .terminal
+            .feed(b"\x1b]7;file://ana-pc/home/ana\x07\x1b]7;file://ana-pc/home/ana/src\x07");
+        assert!(shared.note(changes));
+        assert_eq!(
+            shared.take_folder(Some(&windows)),
+            taken(&src, Some("/home/ana"))
+        );
+        let changes = shared.terminal.feed(b"\x1b]7;file://server/srv\x07");
+        assert!(shared.note(changes));
+        assert_eq!(shared.take_folder(Some(&src)), None);
+        // A new program forgets what the last one did not take.
+        let changes = shared.terminal.feed(b"\x1b]7;file://ana-pc/tmp\x07");
+        assert!(shared.note(changes));
+        shared.restart();
+        assert_eq!(shared.take_folder(Some(&src)), None);
+    }
+
+    #[test]
+    fn a_command_runs_from_its_start_to_its_end_and_in_cmd_while_its_title_says_it() {
+        const PWSH: &str = "pwsh";
+        const CMD: &str = r"C:\WINDOWS\system32\cmd.exe";
+        let mut shared = Shared::new(Terminal::new(GridSize::new(40, 2)));
+        // Without marks, meiga does not know it, whatever the title says.
+        shared
+            .terminal
+            .feed(b"\x1b]0;C:\\WINDOWS\\system32\\cmd.exe - ping x\x07");
+        assert!(!shared.runs_command(CMD));
+        for (output, runs) in [
+            (&b"\x1b]133;A\x07"[..], false),
+            (b"\x1b]133;B\x07", false),
+            (b"\x1b]133;C\x07", true),
+            (b"\x1b]133;D;1\x07", false),
+            (b"\x1b]133;C\x07\x1b]133;D\x07", false),
+        ] {
+            shared.terminal.feed(output);
+            assert_eq!(shared.runs_command(PWSH), runs, "{output:?}");
+        }
+        // cmd: while its title has the command, after its path; not with the
+        // path alone, nor in another program.
+        shared.terminal.feed(b"\x1b]133;A\x07\x1b]133;B\x07");
+        assert!(shared.runs_command(CMD));
+        assert!(!shared.runs_command(PWSH));
+        shared
+            .terminal
+            .feed(b"\x1b]0;C:\\WINDOWS\\system32\\cmd.exe\x07");
+        assert!(!shared.runs_command(CMD));
+        shared.terminal.feed(b"\x1b]0;title of the user\x07");
+        assert!(!shared.runs_command(CMD));
+        // Once the program ended, whatever its shell said last, also once
+        // the window took the end.
+        shared.terminal.feed(b"\x1b]133;C\x07");
+        assert!(shared.runs_command(PWSH));
+        shared.end(Some(0));
+        assert!(!shared.runs_command(PWSH));
+        assert_eq!(shared.take_exit(), Some(Exit::Code(0)));
+        assert!(!shared.runs_command(PWSH));
+        // A new program can run commands again.
+        shared.restart();
+        shared.terminal.feed(b"\x1b]133;C\x07");
+        assert!(shared.runs_command(PWSH));
     }
 
     #[test]
@@ -653,6 +830,26 @@ mod tests {
             start_error(&launch, &error, Some(ERROR_DIRECTORY)),
             "[could not start `non-existent` in `C:\\non-existent`: CreateProcessW failed]\r\n\
              Could not access starting directory \"C:\\non-existent\""
+        );
+        // A copy in the folder of its shell, which the program got, and its
+        // own one, once the writer fell back to it (ADR 0036).
+        launch.preferred = Some(r"C:\shell".to_owned());
+        assert_eq!(
+            start_error(&launch, &error, Some(2)),
+            r"[could not start `non-existent` in `C:\shell`: CreateProcessW failed]"
+        );
+        let mut reader = Reader {
+            shared: Arc::new(Mutex::new(Shared::new(Terminal::new(GridSize::new(80, 5))))),
+            waker: Woken::default(),
+            tab: TabId::from_raw(1),
+            answers: Vec::new(),
+            launch,
+        };
+        reader.fell_back();
+        assert_eq!(reader.launch.preferred, None);
+        assert_eq!(
+            start_error(&reader.launch, &error, Some(2)),
+            r"[could not start `non-existent` in `C:\non-existent`: CreateProcessW failed]"
         );
     }
 

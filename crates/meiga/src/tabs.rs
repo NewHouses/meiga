@@ -49,6 +49,15 @@
 //! terminal tells how the program ended; then, without a program, Enter
 //! starts it again in the same tab, and Ctrl+D closes the tab (ADR 0024).
 //!
+//! Each tab keeps the last folder of this computer that its shell gave, also
+//! after its program ended (ADR 0036): a duplicate of the tab, and its
+//! program when it starts again, start there, if they can; a new tab starts
+//! where its profile says. While its program gives no title, or only its own
+//! path, which a console leaves as its title, the tab and the window show
+//! the name of that folder. When the user closes tabs, or the window, while
+//! the shells of some of them run a command, a message box asks first, with
+//! Cancel chosen; the end of a program never asks.
+//!
 //! A double click on a tab, Ctrl+Shift+R or "Rename tab" in its menu edit
 //! the name of the tab, in a field in the place of its title, which gets
 //! the keys and its own clicks meanwhile (ADR 0031). Enter, or a button
@@ -73,7 +82,8 @@ use meiga_core::geometry::{GridSize, Point, Rect, Size};
 use meiga_core::input::KeyEvent;
 use meiga_core::model::{self, Close, Closed, Switch, TabId};
 use meiga_core::profile::Launch;
-use meiga_core::term::Terminal;
+use meiga_core::shell;
+use meiga_core::term::{Folder, Terminal};
 use meiga_core::ui::menu::{Anchor, Entry};
 use meiga_core::ui::titlebar::TitleBar;
 use meiga_render::{Canvas, Font, FontSystem};
@@ -87,7 +97,7 @@ use crate::menu::MenuView;
 use crate::mouse::Response;
 use crate::rename::{Done, Edit, Editor, Place, Settings};
 use crate::scrollbar::ScrollBar;
-use crate::session::{self, Exit, Shared, lock};
+use crate::session::{self, Exit, NewFolder, Shared, lock};
 use crate::shells::Shells;
 use crate::tabbar::{Frame, Indicator, Label, TabBar};
 use crate::view::{self, FONT_FAMILIES, FONT_POINTS, TabTerminal, TerminalView};
@@ -121,12 +131,13 @@ pub enum TabAction {
     /// of the menu of the profiles, from 0, at the end, and show it, if
     /// there is one: the keyboard asked for it, without the menu.
     Profile(usize),
-    /// Close the tab that is shown, and its session. The last one closes
-    /// the window.
+    /// Close the tab that is shown, and its session, asking first if its
+    /// shell runs a command (ADR 0036). The last one closes the window.
     Close,
     /// Show this tab.
     Activate(TabId),
-    /// Close this tab, and its session. The last one closes the window.
+    /// Close this tab, and its session, asking first if its shell runs a
+    /// command. The last one closes the window.
     CloseTab(TabId),
     /// Open the menu of this tab, with its top-left corner at this point of
     /// the window: the right button went up on the tab.
@@ -139,24 +150,26 @@ pub enum TabAction {
     Rename(TabId),
     /// The same with the tab that is shown: the keyboard asked for it.
     RenameActive,
-    /// Open a tab with the program of this one, right after it, and show
-    /// it.
+    /// Open a tab with the program of this one, right after it, in the
+    /// folder of its shell, if it can (ADR 0036), and show it.
     Duplicate(TabId),
     /// The same with the tab that is shown: the keyboard asked for it.
     DuplicateActive,
     /// Close all the tabs but this one, and their sessions, and show this
-    /// one.
+    /// one, asking first if the shells of some of them run a command.
     CloseOthers(TabId),
     /// The same with the tab that is shown: the keyboard asked for it.
     CloseAllButActive,
-    /// Close the tabs on the right of this one, and their sessions. If the
-    /// one that is shown is one of them, this one is shown.
+    /// Close the tabs on the right of this one, and their sessions, asking
+    /// first if the shells of some of them run a command. If the one that
+    /// is shown is one of them, this one is shown.
     CloseToTheRight(TabId),
     /// Close the tabs on the right of the one that is shown, and their
     /// sessions: the keyboard asked for it.
     CloseRightOfActive,
     /// Start again, in the same tab, the program of this tab, which ended
-    /// without a clean end or could not start (ADR 0024).
+    /// without a clean end or could not start (ADR 0024), in the last
+    /// folder of its shell, if it can (ADR 0036).
     Restart(TabId),
     /// The same with the tab that is shown: Enter, without a program.
     RestartActive,
@@ -166,7 +179,8 @@ pub enum TabAction {
     /// on the tab bar.
     ToggleMaximize,
     /// Close the window, and with it all the tabs: its button on the tab
-    /// bar.
+    /// bar. The window asks first if the shells of some tabs run a command
+    /// ([`Tabs::close_requested`]).
     CloseWindow,
 }
 
@@ -181,14 +195,34 @@ struct Tab {
     /// again.
     session: Option<Pty>,
     /// What its session runs, and the name that the bar shows while its
-    /// program gives no title: a duplicate of the tab runs it too.
+    /// program gives no title: a duplicate of the tab runs it too, in the
+    /// folder of its shell, if it can.
     launch: Launch,
+    /// The last folder of this computer that its shell gave, also after its
+    /// program ended: its copies, and its program when it starts again,
+    /// start there, if they can (ADR 0036).
+    folder: Option<Folder>,
+    /// The name of `folder`, which the tab shows while its program gives no
+    /// title, or only the path of the program (ADR 0036).
+    folder_name: Option<String>,
+    /// The home folder of Linux, which its name shows as `~`: where the
+    /// shell of a `wsl.exe` that starts in it started, which its copies
+    /// keep.
+    linux_home: Option<String>,
+    /// Its session started in the home folder of Linux: a `wsl.exe` of a
+    /// profile that starts there, and not a copy in another folder. Where
+    /// its shell started, the first folder of Linux that it gives, is that
+    /// one.
+    linux_start: bool,
     /// While the tab is hidden, when the synchronized update that its
     /// program has open ends, if the program does not end it first.
     sync_due: Option<Instant>,
     /// While the tab is hidden, its program gave another title, which the
     /// next frame takes.
     title_due: bool,
+    /// While the tab is hidden, its shell gave another folder, which the
+    /// next frame takes.
+    folder_due: bool,
     /// The title that its program gave, as the window last took it.
     title: Option<String>,
     /// The name that the user gave it, which the tab and the window show
@@ -207,12 +241,14 @@ struct Tab {
 
 impl Tab {
     /// The tab `id`: a terminal of `grid`, with cells of `cell` pixels, and
-    /// its session, which runs what `launch` says, with the variables of
+    /// its session, which runs what `launch` says, or what `here` says, if
+    /// it is `launch` in another folder, with the variables of
     /// `environment`, an environment block, and wakes `waker` up. The
     /// session starts at once, and its writer creates the program (ADR
     /// 0028): if the program cannot start, the terminal shows why.
     fn start(
         launch: Launch,
+        here: Option<&Launch>,
         environment: &[u16],
         grid: GridSize,
         cell: Size,
@@ -221,31 +257,45 @@ impl Tab {
     ) -> Self {
         let mut terminal = Terminal::new(grid);
         terminal.set_cell_size(cell);
+        let linux_start = linux_start(&launch, here);
         let mut tab = Self {
             shared: Arc::new(Mutex::new(Shared::new(terminal))),
             session: None,
             launch,
+            folder: None,
+            folder_name: None,
+            linux_home: None,
+            linux_start,
             sync_due: None,
             title_due: false,
+            folder_due: false,
             title: None,
             name: None,
             exit: None,
             activity: false,
             bell: false,
         };
-        tab.run(environment, grid, waker, id);
+        let launch = here.cloned().unwrap_or_else(|| tab.launch.clone());
+        tab.run(&launch, environment, grid, waker, id);
         tab
     }
 
-    /// Starts its session, which runs what its `launch` says in a terminal
-    /// of `grid`, with the variables of `environment`, and wakes `waker` up
+    /// Starts its session, which runs what `launch` says in a terminal of
+    /// `grid`, with the variables of `environment`, and wakes `waker` up
     /// with `id`, its identifier. It does not wait for the program, which
     /// the writer of the session creates (ADR 0028): if it cannot start, the
     /// reader tells it, as the end of a program, and the terminal shows why.
     /// If the session itself cannot start, the terminal shows it now, and
     /// the tab has no program.
-    fn run(&mut self, environment: &[u16], grid: GridSize, waker: &Waker, id: TabId) {
-        match session::start(&self.launch, environment, grid, &self.shared, waker, id) {
+    fn run(
+        &mut self,
+        launch: &Launch,
+        environment: &[u16],
+        grid: GridSize,
+        waker: &Waker,
+        id: TabId,
+    ) {
+        match session::start(launch, environment, grid, &self.shared, waker, id) {
             Ok(pty) => self.session = Some(pty),
             Err(failure) => lock(&self.shared).not_started(&failure),
         }
@@ -255,12 +305,15 @@ impl Tab {
     /// not start, as [`Tab::run`] does, in its terminal, which goes back to
     /// how a new program expects it, with `grid` and cells of `cell`
     /// pixels: what the last program wrote goes to the history (ADR 0024).
-    /// Until the new program gives a title, the tab shows the name of its
-    /// `launch` again, or the name that the user gave it, which stays.
+    /// It runs what `here` says, its `launch` in the folder of its shell, if
+    /// it can (ADR 0036), and otherwise its `launch`. Until the new program
+    /// gives a title, the tab shows the name of its folder, or of its
+    /// `launch`, again, or the name that the user gave it, which stays.
     /// Only what the new program writes, and the bells that it rings, count
     /// for the indicator of the tab.
     fn restart(
         &mut self,
+        here: Option<&Launch>,
         environment: &[u16],
         grid: GridSize,
         cell: Size,
@@ -277,11 +330,71 @@ impl Tab {
         }
         self.sync_due = None;
         self.title_due = false;
+        self.folder_due = false;
         self.title = None;
         self.exit = None;
         self.activity = false;
         self.bell = false;
-        self.run(environment, grid, waker, id);
+        self.linux_start = linux_start(&self.launch, here);
+        let launch = here.cloned().unwrap_or_else(|| self.launch.clone());
+        self.run(&launch, environment, grid, waker, id);
+    }
+
+    /// Takes now the folder of its shell, if it gave another one, as the
+    /// next frame would, with `home` as the home folder of Windows; its
+    /// reader gets the normal priority while the window holds the lock, and
+    /// the lower one afterwards if `hidden`. Returns whether its label may be
+    /// another one.
+    fn take_folder_now(&mut self, home: Option<&str>, hidden: bool) -> bool {
+        self.set_priority(Priority::Normal);
+        let new = lock(&self.shared).take_folder(self.folder.as_ref());
+        if hidden {
+            self.set_priority(Priority::BelowNormal);
+        }
+        new.is_some_and(|new| self.set_folder(new, home))
+    }
+
+    /// `new` has the last folder of its shell, which it keeps, with `home`
+    /// as the home folder of Windows, for its name. Where the shell of a
+    /// session that started in the home folder of Linux started is that one.
+    /// Returns whether the label of the tab may be another one.
+    fn set_folder(&mut self, new: NewFolder, home: Option<&str>) -> bool {
+        let NewFolder { folder, first_path } = new;
+        if self.linux_start && self.linux_home.is_none() {
+            self.linux_home = first_path;
+        }
+        let home = match &folder {
+            Folder::Windows(_) => home,
+            Folder::Url { .. } => self.linux_home.as_deref(),
+        };
+        let name = folder.name(home).to_owned();
+        self.folder = Some(folder);
+        self.folder_name.replace(name) != self.folder_name
+    }
+
+    /// What it runs in the folder of its shell, if its program can start
+    /// there, with `system` as the folder of the system, where `wsl.exe` is
+    /// (ADR 0036): a folder of Windows as the preferred one, which the writer
+    /// of the session tries first, off the thread of the window.
+    fn launch_here(&self, system: &str) -> Option<Launch> {
+        self.folder
+            .as_ref()
+            .and_then(|folder| self.launch.in_folder(folder, system))
+    }
+
+    /// Whether the shell of its program runs a command (ADR 0036): never
+    /// once its program ended. Its reader gets the normal priority while
+    /// the window holds the lock, and the lower one afterwards if `hidden`.
+    fn runs_command(&self, hidden: bool) -> bool {
+        if self.session.is_none() {
+            return false;
+        }
+        self.set_priority(Priority::Normal);
+        let runs = lock(&self.shared).runs_command(&self.launch.command);
+        if hidden {
+            self.set_priority(Priority::BelowNormal);
+        }
+        runs
     }
 
     /// Its terminal, for the view to show it.
@@ -304,12 +417,13 @@ impl Tab {
     /// While the tab is hidden: learns at `now` when the synchronized update
     /// that its program has open ends, and ends it if its time is up, with
     /// the answers to the program, which `answers` holds meanwhile, whether
-    /// its program gave another title, which the next frame takes, whether
-    /// it ended, which its wake-up acts on, and whether it wrote something
-    /// or rang the bell, which its tab tells. What it copied to the
-    /// clipboard waits until it is shown, when it is dropped. Its reader
-    /// keeps the lower priority of a hidden tab, except while the window
-    /// holds the lock. Returns whether the indicator of the tab changed.
+    /// its program gave another title, or its shell another folder, which
+    /// the next frame takes, whether it ended, which its wake-up acts on,
+    /// and whether it wrote something or rang the bell, which its tab
+    /// tells. What it copied to the clipboard waits until it is shown, when
+    /// it is dropped. Its reader keeps the lower priority of a hidden tab,
+    /// except while the window holds the lock. Returns whether the
+    /// indicator of the tab changed.
     fn learn(&mut self, now: Instant, answers: &mut Vec<u8>) -> bool {
         self.learn_since(now, answers, false)
     }
@@ -335,6 +449,7 @@ impl Tab {
             let mut shared = lock(&self.shared);
             let due = shared.end_late_sync(now, answers);
             self.title_due |= shared.title_changed;
+            self.folder_due |= shared.folder_changed;
             if let Some(exit) = shared.take_exit() {
                 self.exit = Some(exit);
             }
@@ -360,40 +475,81 @@ impl Tab {
     }
 
     /// While the tab is hidden: takes its title, if its program gave another
-    /// one, with the priorities of [`Tab::learn`]. Returns whether it is
-    /// another one.
-    fn retitle(&mut self) -> bool {
-        if !mem::take(&mut self.title_due) {
+    /// one, and the folder of its shell, if it gave another one, with `home`
+    /// as the home folder of Windows, with the priorities of [`Tab::learn`].
+    /// Returns whether its label shows something else now: a title that is
+    /// only the path of its program, as the one that PowerShell gives as an
+    /// administrator, does not (ADR 0036).
+    fn retitle(&mut self, home: Option<&str>) -> bool {
+        let title = mem::take(&mut self.title_due);
+        let folder = mem::take(&mut self.folder_due);
+        if !title && !folder {
             return false;
         }
+        let showed = self.program_title().is_some();
         self.set_priority(Priority::Normal);
-        let retitled = lock(&self.shared).take_title(&mut self.title);
+        let (retitled, new) = {
+            let mut shared = lock(&self.shared);
+            let retitled = title && shared.take_title(&mut self.title);
+            let new = if folder {
+                shared.take_folder(self.folder.as_ref())
+            } else {
+                None
+            };
+            (retitled, new)
+        };
         self.set_priority(Priority::BelowNormal);
-        retitled
+        let refoldered = new.is_some_and(|new| self.set_folder(new, home));
+        shows_another(retitled, refoldered, showed, self.program_title().is_some())
+    }
+
+    /// The title of its program, unless it is only the path of the program,
+    /// which a console leaves as its title, as cmd and PowerShell do (ADR
+    /// 0036). The one of cmd while it runs a command, with the command after
+    /// the path, stays.
+    fn program_title(&self) -> Option<&str> {
+        self.title
+            .as_deref()
+            .filter(|title| shell::program_title(title, &self.launch.command) != Some(""))
     }
 
     /// The title of the window while the tab is shown: its name, or the
-    /// title of its program, or that of meiga.
+    /// title of its program, or the name of the folder of its shell (ADR
+    /// 0036), or that of meiga.
     fn window_title(&self) -> &str {
         self.name
             .as_deref()
-            .or(self.title.as_deref())
+            .or(self.program_title())
+            .or(self.folder_name.as_deref())
             .unwrap_or(TITLE)
     }
 }
 
 impl Label for Tab {
-    /// Its name, or the title of its program, or the name of its profile.
+    /// Its name, or the title of its program, or the name of the folder of
+    /// its shell (ADR 0036), or the name of its profile.
     fn label(&self) -> &str {
         self.name
             .as_deref()
-            .or(self.title.as_deref())
+            .or(self.program_title())
+            .or(self.folder_name.as_deref())
             .unwrap_or(&self.launch.name)
     }
 
     fn indicator(&self) -> Option<Indicator> {
         indicator(self.session.is_some(), self.bell, self.activity)
     }
+}
+
+/// Whether the label of a tab without a name shows something else once it
+/// took a title, if `retitled`, or the folder of its shell, if
+/// `refoldered`. It shows the title of its program, if `shows`, unless the
+/// title is only the path of the program, as the one that PowerShell gives
+/// as an administrator (ADR 0036), and otherwise the folder: a new title
+/// changes it if the title showed before, `showed`, or shows now, and a new
+/// folder if it does not.
+const fn shows_another(retitled: bool, refoldered: bool, showed: bool, shows: bool) -> bool {
+    retitled && (showed || shows) || refoldered && !shows
 }
 
 /// What the tab of a program tells: the end of the program, while it does
@@ -409,6 +565,64 @@ const fn indicator(runs: bool, bell: bool, activity: bool) -> Option<Indicator> 
         Some(Indicator::Activity)
     } else {
         None
+    }
+}
+
+/// Whether the session of a tab that runs `launch`, or `here`, its `launch`
+/// in another folder, starts in the home folder of Linux: then where its
+/// shell starts is that folder (ADR 0036).
+fn linux_start(launch: &Launch, here: Option<&Launch>) -> bool {
+    here.is_none() && launch.starts_in_linux_home()
+}
+
+/// Which tabs a close of several tabs closes, from a menu or a shortcut.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Several {
+    /// All but this one.
+    Others(TabId),
+    /// The ones on the right of this one.
+    ToTheRight(TabId),
+}
+
+impl Several {
+    /// The tabs of `tabs` that it closes, in the order of the bar: none if
+    /// its tab is not there any more.
+    fn ids<T>(self, tabs: &model::Window<T>) -> Vec<TabId> {
+        let (Self::Others(id) | Self::ToTheRight(id)) = self;
+        let Some(index) = tabs.index_of(id) else {
+            return Vec::new();
+        };
+        tabs.tabs()
+            .iter()
+            .enumerate()
+            .filter(|&(at, _)| match self {
+                Self::Others(_) => at != index,
+                Self::ToTheRight(_) => at > index,
+            })
+            .map(|(_, tab)| tab.id())
+            .collect()
+    }
+}
+
+/// The question before closing tabs, a tab alone if `single`, in `running`
+/// of which a shell runs a command (ADR 0036): none if no command runs.
+fn close_question(running: usize, single: bool) -> Option<String> {
+    match running {
+        0 => None,
+        _ if single => Some("A command is running in this tab. Close it?".to_owned()),
+        1 => Some("A command is running in one of the tabs. Close them?".to_owned()),
+        _ => Some(format!(
+            "Commands are running in {running} tabs. Close them?"
+        )),
+    }
+}
+
+/// What the window has to do after an action that may need a frame, and
+/// showed no message box.
+fn redraw(redraw: bool) -> Response {
+    Response {
+        redraw,
+        ..Response::default()
     }
 }
 
@@ -436,6 +650,10 @@ pub struct Tabs {
     /// The answers for the programs of the hidden tabs, kept to avoid an
     /// allocation each time.
     answers: Vec<u8>,
+    /// The window closes without asking whether to close the tabs whose
+    /// shells run a command: the user said so already, or the program of
+    /// the last tab ended (ADR 0036).
+    closing: bool,
 }
 
 impl Tabs {
@@ -455,7 +673,7 @@ impl Tabs {
         let waker = window.waker();
         let environment = shells.environment();
         let Ok(tabs) = model::Window::try_new_with(|id| {
-            Ok::<_, Infallible>(Tab::start(first, environment, grid, cell, &waker, id))
+            Ok::<_, Infallible>(Tab::start(first, None, environment, grid, cell, &waker, id))
         });
         let first = tabs.active();
         let terminal = first.content().terminal();
@@ -475,6 +693,7 @@ impl Tabs {
             client,
             retitled_at: None,
             answers: Vec::new(),
+            closing: false,
         };
         tabs.title_bar(window);
         Ok(tabs)
@@ -738,14 +957,15 @@ impl Tabs {
     /// The reader thread of the tab `id` woke the window up, which takes at
     /// `now` what it can. Returns whether a frame has to bring the scene up
     /// to date: the screen of the tab that is shown changed, a program gave
-    /// another title, which the frame takes, a hidden tab has a
-    /// synchronized update open, which ends at a time that the next update
-    /// returns, its program wrote or rang the bell, which its tab tells, or
-    /// a program ended, and its tab closed or tells it.
+    /// another title, or its shell another folder, which the frame takes, a
+    /// hidden tab has a synchronized update open, which ends at a time that
+    /// the next update returns, its program wrote or rang the bell, which
+    /// its tab tells, or a program ended, and its tab closed or tells it.
     ///
-    /// The titles wait for the frame so that the window takes them at most
-    /// once per frame interval: until it does, the reader does not wake it
-    /// up again for them, however fast its program changes them.
+    /// The titles and the folders wait for the frame so that the window
+    /// takes them at most once per frame interval: until it does, the
+    /// reader does not wake it up again for them, however fast its program
+    /// changes them.
     pub fn wake(&mut self, window: &Window, id: TabId, now: Instant) -> bool {
         if id == self.tabs.active().id() {
             let woken = self.view.wake(window);
@@ -754,7 +974,7 @@ impl Tabs {
                 .exit
                 .or_else(|| self.tabs.get_mut(id).and_then(|tab| tab.exit.take()));
             let ended = exit.is_some_and(|exit| self.ended(window, id, exit, now));
-            return woken.screen || woken.title || ended;
+            return woken.screen || woken.title || woken.folder || ended;
         }
         // A hidden tab, or none: a tab that closed after its reader woke
         // the window up.
@@ -762,7 +982,7 @@ impl Tabs {
             return false;
         };
         let marked = tab.learn(now, &mut self.answers);
-        let due = tab.title_due || tab.sync_due.is_some();
+        let due = tab.title_due || tab.folder_due || tab.sync_due.is_some();
         let exit = tab.exit.take();
         if marked {
             self.bar.label_changed(index);
@@ -776,7 +996,7 @@ impl Tabs {
     /// all of them.
     pub fn catch_up_wakes(&mut self, window: &Window, now: Instant) -> bool {
         let woken = self.view.wake(window);
-        let mut changed = woken.screen || woken.title;
+        let mut changed = woken.screen || woken.title || woken.folder;
         let mut shown_exit = woken.exit;
         let active = self.tabs.active().id();
         let mut ended = Vec::new();
@@ -788,7 +1008,7 @@ impl Tabs {
                     self.bar.label_changed(index);
                     changed = true;
                 }
-                changed |= tab.title_due || tab.sync_due.is_some();
+                changed |= tab.title_due || tab.folder_due || tab.sync_due.is_some();
                 tab.exit.take()
             };
             if let Some(exit) = exit {
@@ -831,35 +1051,54 @@ impl Tabs {
     }
 
     /// Takes the title of the active tab, if its program gave another one,
-    /// for the window and the bar, unless the tab has a name, which they show
-    /// instead (ADR 0031).
+    /// and the folder of its shell, if it gave another one, for the window
+    /// and the bar, unless the tab has a name, which they show instead (ADR
+    /// 0031 and ADR 0036). They draw it again only if it shows something
+    /// else: a title that is only the path of the program, as the one that
+    /// PowerShell gives as an administrator, does not.
     fn retitle_active(&mut self, window: &Window) {
+        // Each frame comes here: the title is looked at only when something
+        // may have changed it.
+        if !self.view.title_pending() {
+            return;
+        }
         let index = self.tabs.active_index();
         let id = self.tabs.active().id();
-        if let Some(tab) = self.tabs.get_mut(id)
-            && self.view.take_title(&mut tab.title)
-            && tab.name.is_none()
-        {
-            window.set_title(tab.window_title());
-            self.bar.label_changed(index);
+        let home = self.shells.home();
+        if let Some(tab) = self.tabs.get_mut(id) {
+            let showed = tab.program_title().is_some();
+            let retitled = self.view.take_title(&mut tab.title);
+            let refoldered = self
+                .view
+                .take_folder(tab.folder.as_ref())
+                .is_some_and(|new| tab.set_folder(new, home));
+            let shows = tab.program_title().is_some();
+            if shows_another(retitled, refoldered, showed, shows) && tab.name.is_none() {
+                window.set_title(tab.window_title());
+                self.bar.label_changed(index);
+            }
         }
     }
 
-    /// Takes the titles that the programs of the hidden tabs gave, for the
-    /// bar, which shows them in the tabs without a name.
+    /// Takes the titles that the programs of the hidden tabs gave, and the
+    /// folders of their shells, for the bar, which shows them in the tabs
+    /// without a name.
     fn retitle_hidden(&mut self) {
         let active = self.tabs.active_index();
-        let Self { tabs, bar, .. } = self;
+        let Self {
+            tabs, bar, shells, ..
+        } = self;
+        let home = shells.home();
         for (index, (_, tab)) in tabs.contents_mut().enumerate() {
-            if index != active && tab.retitle() && tab.name.is_none() {
+            if index != active && tab.retitle(home) && tab.name.is_none() {
                 bar.label_changed(index);
             }
         }
     }
 
-    /// A message box of the view closed. While it was open, the events of
-    /// the window did not reach the tabs: no button of the mouse is
-    /// followed any more.
+    /// A message box of the view, or a question before closing tabs (ADR
+    /// 0036), closed. While it was open, the events of the window did not
+    /// reach the tabs: no button of the mouse is followed any more.
     pub fn dialog_closed(&mut self, window: &Window) {
         self.bar.capture_lost(&self.tabs);
         self.view.dialog_closed(window);
@@ -868,8 +1107,9 @@ impl Tabs {
     /// Does what a shortcut, a click or the menu asked for the tabs, at
     /// `now`. Returns whether a frame has to show it: the window shows
     /// another tab, the bar changed, the menu opened, or the editing of a
-    /// name.
-    pub fn act(&mut self, window: &Window, action: TabAction, now: Instant) -> bool {
+    /// name; and whether a message box asked first whether to close tabs
+    /// whose shells run a command (ADR 0036).
+    pub fn act(&mut self, window: &Window, action: TabAction, now: Instant) -> Response {
         let active = self.tabs.active().id();
         let switch = match action {
             TabAction::New => self.open(window, self.shells.default_launch()),
@@ -887,7 +1127,7 @@ impl Tabs {
                 }
             }
             TabAction::ProfileMenu { keyboard } => {
-                return self.open_profile_menu(window, keyboard);
+                return redraw(self.open_profile_menu(window, keyboard));
             }
             TabAction::Duplicate(id) => self.duplicate(window, id),
             TabAction::DuplicateActive => self.duplicate(window, active),
@@ -902,48 +1142,49 @@ impl Tabs {
                 id.and_then(|id| self.select(id))
             }
             TabAction::Activate(id) => self.select(id),
-            TabAction::Close => return self.close(window, active, now),
-            TabAction::CloseTab(id) => return self.close(window, id, now),
+            TabAction::Close => return self.close_asking(window, active, now),
+            TabAction::CloseTab(id) => return self.close_asking(window, id, now),
             TabAction::CloseOthers(id) => {
-                return self.close_several(window, now, |tabs| tabs.close_others(id));
+                return self.close_several(window, now, Several::Others(id));
             }
             TabAction::CloseAllButActive => {
-                return self.close_several(window, now, |tabs| tabs.close_others(active));
+                return self.close_several(window, now, Several::Others(active));
             }
             TabAction::CloseToTheRight(id) => {
-                return self.close_several(window, now, |tabs| tabs.close_to_the_right(id));
+                return self.close_several(window, now, Several::ToTheRight(id));
             }
             TabAction::CloseRightOfActive => {
-                return self.close_several(window, now, |tabs| tabs.close_to_the_right(active));
+                return self.close_several(window, now, Several::ToTheRight(active));
             }
-            TabAction::Menu(id, at) => return self.open_menu(window, id, Some(at)),
-            TabAction::ActiveMenu => return self.open_menu(window, active, None),
-            TabAction::Rename(id) => return self.rename(window, id, now),
-            TabAction::RenameActive => return self.rename(window, active, now),
-            TabAction::Restart(id) => return self.restart(window, id, now),
-            TabAction::RestartActive => return self.restart(window, active, now),
+            TabAction::Menu(id, at) => return redraw(self.open_menu(window, id, Some(at))),
+            TabAction::ActiveMenu => return redraw(self.open_menu(window, active, None)),
+            TabAction::Rename(id) => return redraw(self.rename(window, id, now)),
+            TabAction::RenameActive => return redraw(self.rename(window, active, now)),
+            TabAction::Restart(id) => return redraw(self.restart(window, id, now)),
+            TabAction::RestartActive => return redraw(self.restart(window, active, now)),
             // Windows does them: the window gets the events of the change
             // afterwards. The press drew the button.
             TabAction::Minimize => {
                 window.minimize();
-                return self.bar.has_damage();
+                return redraw(self.bar.has_damage());
             }
             TabAction::ToggleMaximize => {
                 window.toggle_maximize();
-                return self.bar.has_damage();
+                return redraw(self.bar.has_damage());
             }
+            // The window asks first, if it has to (`close_requested`).
             TabAction::CloseWindow => {
                 window.close();
-                return self.bar.has_damage();
+                return redraw(self.bar.has_damage());
             }
         };
-        match switch {
+        redraw(match switch {
             Some(switch) => {
                 self.show(window, switch, now);
                 true
             }
             None => self.bar.has_damage(),
-        }
+        })
     }
 
     /// Activates the tab `id`, which a shortcut or a click on it chose.
@@ -965,7 +1206,7 @@ impl Tabs {
     /// Opens a tab at the end, which runs what `launch` says, and activates
     /// it. Returns the change of the active tab.
     fn open(&mut self, window: &Window, launch: Launch) -> Option<Switch> {
-        let id = self.open_tab(window, launch);
+        let id = self.open_tab(window, launch, None);
         self.bar.tabs_changed(&self.tabs);
         // It cannot fail: the tab was just opened.
         self.tabs.activate(id).ok().flatten()
@@ -973,15 +1214,30 @@ impl Tabs {
 
     /// Opens a tab with the program of the tab `id`, right after it, and
     /// activates it, as "Duplicate tab" in Chrome and in Windows Terminal,
-    /// with its name, if it has one (ADR 0031). Returns the change of the
+    /// with its name, if it has one (ADR 0031), in the folder of its shell,
+    /// if its program can start there (ADR 0036). Returns the change of the
     /// active tab.
     fn duplicate(&mut self, window: &Window, id: TabId) -> Option<Switch> {
         let index = self.tabs.index_of(id)?;
+        self.refolder(window, id);
         let tab = self.tabs.get(id)?;
-        let (launch, name) = (tab.launch.clone(), tab.name.clone());
-        let copy = self.open_tab(window, launch);
+        let here = tab.launch_here(self.shells.system());
+        let folder = here.as_ref().and_then(|_| tab.folder.clone());
+        let (launch, name, linux_home) =
+            (tab.launch.clone(), tab.name.clone(), tab.linux_home.clone());
+        let copy = self.open_tab(window, launch, here.as_ref());
         if let Some(tab) = self.tabs.get_mut(copy) {
             tab.name = name;
+            tab.linux_home = linux_home;
+            // Its label shows the name of the folder until its program gives
+            // a title, as in the tab that it copies.
+            if let Some(folder) = folder {
+                let new = NewFolder {
+                    folder,
+                    first_path: None,
+                };
+                tab.set_folder(new, self.shells.home());
+            }
         }
         // It cannot fail: the copy is the last tab, after the one at
         // `index`.
@@ -990,46 +1246,84 @@ impl Tabs {
         self.tabs.activate(copy).ok().flatten()
     }
 
-    /// Opens a tab at the end, whose session runs what `launch` says, with
-    /// the grid that fills the window. Returns its identifier.
-    fn open_tab(&mut self, window: &Window, launch: Launch) -> TabId {
+    /// Takes now the folder of the shell of the tab `id`, if it gave another
+    /// one, as the next frame would, for its copy or the restart of its
+    /// program, which start there (ADR 0036): the keys may come before the
+    /// frame. Its label, and the title of the window if it is shown, follow.
+    fn refolder(&mut self, window: &Window, id: TabId) {
+        let shown = id == self.tabs.active().id();
+        let home = self.shells.home();
+        let (Some(index), Some(tab)) = (self.tabs.index_of(id), self.tabs.get_mut(id)) else {
+            return;
+        };
+        if tab.take_folder_now(home, !shown) && tab.name.is_none() {
+            self.bar.label_changed(index);
+            if shown {
+                window.set_title(tab.window_title());
+            }
+        }
+    }
+
+    /// Opens a tab at the end, whose session runs what `launch` says, or
+    /// what `here` says, if it is `launch` in another folder, with the grid
+    /// that fills the window. Returns its identifier.
+    fn open_tab(&mut self, window: &Window, launch: Launch, here: Option<&Launch>) -> TabId {
         let grid = self.view.window_grid();
         let cell = self.view.cell();
         let waker = window.waker();
         let environment = self.shells.environment();
         let Ok(id) = self.tabs.try_open_with(|id| {
-            Ok::<_, Infallible>(Tab::start(launch, environment, grid, cell, &waker, id))
+            Ok::<_, Infallible>(Tab::start(
+                launch,
+                here,
+                environment,
+                grid,
+                cell,
+                &waker,
+                id,
+            ))
         });
         id
     }
 
     /// Starts again, at `now`, the program of the tab `id`, if it ended
     /// without a clean end or could not start, with the grid that fills the
-    /// window (ADR 0024). Returns whether a frame has to show it: the bar,
-    /// which shows the name of its `launch` again, and the tab, if it is
-    /// shown.
+    /// window (ADR 0024), in the last folder of its shell, if it can (ADR
+    /// 0036). Returns whether a frame has to show it: the bar, which shows
+    /// the name of its folder, or of its `launch`, again, and the tab, if it
+    /// is shown.
     fn restart(&mut self, window: &Window, id: TabId, now: Instant) -> bool {
         let shown = id == self.tabs.active().id();
         let Some(index) = self.tabs.index_of(id) else {
             return false;
         };
+        // Only a program that does not run starts again.
+        if self.tabs.get(id).is_none_or(|tab| tab.session.is_some()) {
+            return false;
+        }
+        // Before its terminal forgets the folder of its last shell.
+        self.refolder(window, id);
         let grid = self.view.window_grid();
         let cell = self.view.cell();
         let waker = window.waker();
         let environment = self.shells.environment();
+        let home = self.shells.home();
+        let system = self.shells.system();
         let Some(tab) = self.tabs.get_mut(id) else {
             return false;
         };
-        // Only a program that does not run starts again.
-        if tab.session.is_some() {
-            return false;
-        }
-        tab.restart(environment, grid, cell, &waker, id);
+        let here = tab.launch_here(system);
+        tab.restart(here.as_ref(), environment, grid, cell, &waker, id);
         if shown {
             // As if the tab were shown now: the view copies its whole new
             // screen, and its keys go to the new program.
             let terminal = tab.terminal();
-            self.view.show(window, terminal, now, &mut tab.title);
+            if let Some(new) =
+                self.view
+                    .show(window, terminal, now, &mut tab.title, tab.folder.as_ref())
+            {
+                tab.set_folder(new, home);
+            }
             window.set_title(tab.window_title());
         } else {
             tab.set_priority(Priority::BelowNormal);
@@ -1039,11 +1333,11 @@ impl Tabs {
     }
 
     /// Closes the tab `id` and its session, at `now`, and its menu, if it is
-    /// open. The last tab closes the window instead. Returns whether a frame
-    /// has to show it: the bar without the tab, another tab if it was the
-    /// active one, and what its menu covered. If the mouse closed it, the
-    /// others keep their width while the pointer stays on the bar (ADR
-    /// 0025).
+    /// open, without asking. The last tab closes the window instead, which
+    /// does not ask either. Returns whether a frame has to show it: the bar
+    /// without the tab, another tab if it was the active one, and what its
+    /// menu covered. If the mouse closed it, the others keep their width
+    /// while the pointer stays on the bar (ADR 0025).
     fn close(&mut self, window: &Window, id: TabId, now: Instant) -> bool {
         let index = self.tabs.index_of(id);
         match self.tabs.close(id) {
@@ -1071,6 +1365,8 @@ impl Tabs {
                 true
             }
             Ok(Close::LastTab) => {
+                // The user said so already, or its program ended.
+                self.closing = true;
                 window.close();
                 false
             }
@@ -1079,21 +1375,90 @@ impl Tabs {
         }
     }
 
-    /// Closes the tabs that `close` closes, and their sessions, at `now`.
-    /// Returns whether a frame has to show it: the bar without them, and
-    /// another tab if the active one was one of them.
-    fn close_several(
-        &mut self,
-        window: &Window,
-        now: Instant,
-        close: impl FnOnce(&mut model::Window<Tab>) -> Result<Closed<Tab>, model::Error>,
-    ) -> bool {
+    /// The user asked to close the tab `id`, at `now`: if its shell runs a
+    /// command, a message box asks first whether to close it (ADR 0036).
+    /// Returns whether a frame has to show it, as [`Tabs::close`], and
+    /// whether the box was shown.
+    fn close_asking(&mut self, window: &Window, id: TabId, now: Instant) -> Response {
+        let (close, dialog) = self.ask_to_close(window, &[id], true);
+        let closed = close && self.close(window, id, now);
+        Response {
+            redraw: closed || dialog,
+            dialog,
+            ..Response::default()
+        }
+    }
+
+    /// The user asked to close the tabs that `several` says, at `now`: if
+    /// the shells of some of them run a command, a message box asks first
+    /// whether to close them (ADR 0036). Returns whether a frame has to show
+    /// it: the bar without them, and another tab if the active one was one
+    /// of them; and whether the box was shown.
+    fn close_several(&mut self, window: &Window, now: Instant, several: Several) -> Response {
+        let ids = several.ids(&self.tabs);
+        if ids.is_empty() {
+            return Response::default();
+        }
+        let (close, dialog) = self.ask_to_close(window, &ids, false);
+        let closed = close && self.remove_several(window, now, several);
+        Response {
+            redraw: closed || dialog,
+            dialog,
+            ..Response::default()
+        }
+    }
+
+    /// Whether to close the tabs `ids`, a tab alone if `single`: if the
+    /// shells of some of them run a command (ADR 0036), a message box asks
+    /// the user, in front of the window, with Cancel chosen. The menu closes
+    /// first, and the bar loses the pointer, which goes to the box. Returns
+    /// whether they close, and whether the box was shown.
+    fn ask_to_close(&mut self, window: &Window, ids: &[TabId], single: bool) -> (bool, bool) {
+        let active = self.tabs.active().id();
+        let running = ids
+            .iter()
+            .filter(|&&id| {
+                self.tabs
+                    .get(id)
+                    .is_some_and(|tab| tab.runs_command(id != active))
+            })
+            .count();
+        let Some(question) = close_question(running, single) else {
+            return (true, false);
+        };
+        self.close_menu(window);
+        self.leave_bar(window);
+        (window.confirm(TITLE, &question), true)
+    }
+
+    /// The window is asked to close (ADR 0036): by the user, with its
+    /// button, Alt+F4 or the taskbar, or by the tabs, once the user said so
+    /// or the program of the last tab ended, which do not ask again.
+    /// Otherwise, if the shells of some tabs run a command, a message box
+    /// asks the user first. Returns whether the window closes, and whether
+    /// the box was shown.
+    pub fn close_requested(&mut self, window: &Window) -> (bool, bool) {
+        if self.closing {
+            return (true, false);
+        }
+        let ids: Vec<TabId> = self.tabs.tabs().iter().map(|tab| tab.id()).collect();
+        self.ask_to_close(window, &ids, ids.len() == 1)
+    }
+
+    /// Closes the tabs that `several` says, and their sessions, at `now`,
+    /// without asking. Returns whether a frame has to show it: the bar
+    /// without them, and another tab if the active one was one of them.
+    fn remove_several(&mut self, window: &Window, now: Instant, several: Several) -> bool {
         let from = self.tabs.active().id();
+        let closed = match several {
+            Several::Others(keep) => self.tabs.close_others(keep),
+            Several::ToTheRight(id) => self.tabs.close_to_the_right(id),
+        };
         // A tab that already closed.
         let Ok(Closed {
             contents,
             activated,
-        }) = close(&mut self.tabs)
+        }) = closed
         else {
             return false;
         };
@@ -1208,8 +1573,8 @@ impl Tabs {
     }
 
     /// Shows the tab `switch.to`, at `now`, instead of `switch.from`, which
-    /// may have closed. Its title goes to the window, and the bar brings it
-    /// into view.
+    /// may have closed. Its title, or the name of the folder of its shell,
+    /// goes to the window, and the bar brings it into view.
     fn show(&mut self, window: &Window, switch: Switch, now: Instant) {
         // It cannot fail: the model has just activated the tab.
         let Some(to) = self.tabs.get_mut(switch.to) else {
@@ -1221,14 +1586,20 @@ impl Tabs {
         to.set_priority(Priority::Normal);
         // The view ends now the synchronized update that its program may
         // have open, and from now on the ones that follow, and takes its
-        // title, which it copies now. What its program wrote, and the bell,
-        // are seen now.
+        // title and the folder of its shell, which it copies now. What its
+        // program wrote, and the bell, are seen now.
         to.sync_due = None;
         to.title_due = false;
+        to.folder_due = false;
         to.activity = false;
         to.bell = false;
         let terminal = to.terminal();
-        self.view.show(window, terminal, now, &mut to.title);
+        if let Some(new) = self
+            .view
+            .show(window, terminal, now, &mut to.title, to.folder.as_ref())
+        {
+            to.set_folder(new, self.shells.home());
+        }
         window.set_title(to.window_title());
         self.bar.shown();
         if let Some(from) = self.tabs.get_mut(switch.from) {
@@ -1619,7 +1990,74 @@ fn earliest(first: Option<Instant>, second: Option<Instant>) -> Option<Instant> 
 
 #[cfg(test)]
 mod tests {
+    use meiga_core::profile::{self, Profile};
+    use meiga_core::shell::Integration;
+
     use super::*;
+
+    const HOME: Option<&str> = Some(r"C:\Users\ana");
+    const SYSTEM: &str = r"C:\WINDOWS\system32";
+    const PWSH: &str = r#""C:\Program Files\PowerShell\7\pwsh.exe""#;
+
+    /// A tab whose program does not run, as far as it knows, with what
+    /// `launch` says, as its session runs it.
+    fn tab(launch: Launch) -> Tab {
+        Tab {
+            shared: Arc::new(Mutex::new(Shared::new(Terminal::new(GridSize::new(20, 2))))),
+            session: None,
+            linux_start: linux_start(&launch, None),
+            launch,
+            folder: None,
+            folder_name: None,
+            linux_home: None,
+            sync_due: None,
+            title_due: false,
+            folder_due: false,
+            title: None,
+            name: None,
+            exit: None,
+            activity: false,
+            bell: false,
+        }
+    }
+
+    /// What a tab of a profile named `name`, that runs `command` in the home
+    /// folder, runs.
+    fn launch(name: &str, command: &str) -> Launch {
+        let profile = Profile {
+            name: name.to_owned(),
+            command: command.to_owned(),
+            folder: profile::Folder::Home,
+        };
+        profile.launch(HOME, SYSTEM, Integration::default())
+    }
+
+    fn windows(path: &str) -> Folder {
+        Folder::Windows(path.to_owned())
+    }
+
+    fn linux(path: &str) -> Folder {
+        Folder::Url {
+            host: "ana-pc".to_owned(),
+            path: path.to_owned(),
+        }
+    }
+
+    /// `folder`, as the window takes it from a shell that started there.
+    fn taken(folder: Folder) -> NewFolder {
+        let first_path = match &folder {
+            Folder::Url { path, .. } => Some(path.clone()),
+            Folder::Windows(_) => None,
+        };
+        NewFolder { folder, first_path }
+    }
+
+    /// Feeds `output` to the terminal of `tab`, as its reader does.
+    fn feed(tab: &Tab, output: &[u8]) {
+        let mut shared = lock(&tab.shared);
+        let changes = shared.terminal.feed(output);
+        shared.note(changes);
+    }
 
     #[test]
     fn the_end_goes_before_the_bell_and_the_bell_before_what_the_program_wrote() {
@@ -1629,5 +2067,152 @@ mod tests {
         // The end shows also while the tab is shown, which clears the rest.
         assert_eq!(indicator(false, false, false), Some(Indicator::Ended));
         assert_eq!(indicator(false, true, true), Some(Indicator::Ended));
+    }
+
+    #[test]
+    fn without_a_title_of_its_program_a_tab_shows_the_name_of_the_folder_of_its_shell() {
+        let mut pwsh = tab(launch("PowerShell", PWSH));
+        let mut cmd = tab(launch("Command Prompt", r"C:\WINDOWS\system32\cmd.exe"));
+        assert_eq!((pwsh.label(), pwsh.window_title()), ("PowerShell", TITLE));
+        // The path of the program, which a console leaves as its title, is
+        // no title.
+        pwsh.title = Some(r"C:\Program Files\PowerShell\7\pwsh.exe".to_owned());
+        assert_eq!((pwsh.label(), pwsh.window_title()), ("PowerShell", TITLE));
+        assert!(pwsh.set_folder(taken(windows(r"C:\Users\ana\src")), HOME));
+        assert_eq!((pwsh.label(), pwsh.window_title()), ("src", "src"));
+        // Another folder with the same name: the label stays.
+        assert!(!pwsh.set_folder(taken(windows(r"D:\src")), HOME));
+        assert_eq!(pwsh.folder, Some(windows(r"D:\src")));
+        assert!(pwsh.set_folder(taken(windows(r"C:\Users\ana")), HOME));
+        assert_eq!((pwsh.label(), pwsh.window_title()), ("~", "~"));
+        // A title of the program, and a name, go before it.
+        pwsh.title = Some("vim".to_owned());
+        assert_eq!((pwsh.label(), pwsh.window_title()), ("vim", "vim"));
+        pwsh.name = Some("work".to_owned());
+        assert_eq!((pwsh.label(), pwsh.window_title()), ("work", "work"));
+        // cmd leaves its path too, but not while it runs a command, after it.
+        cmd.set_folder(taken(windows(r"C:\src")), HOME);
+        cmd.title = Some(r"Administrator: C:\WINDOWS\system32\cmd.exe".to_owned());
+        assert_eq!(cmd.label(), "src");
+        let running = r"C:\WINDOWS\system32\cmd.exe - ping  -n 9 ::1";
+        cmd.title = Some(running.to_owned());
+        assert_eq!((cmd.label(), cmd.window_title()), (running, running));
+    }
+
+    #[test]
+    fn where_a_wsl_that_starts_in_the_home_folder_of_linux_started_is_that_one() {
+        let mut ubuntu = tab(launch("Ubuntu", r"C:\WINDOWS\system32\wsl.exe -d Ubuntu"));
+        // Also if the shell gave another folder before the window took the
+        // first one.
+        let src = NewFolder {
+            folder: linux("/home/ana/src"),
+            first_path: Some("/home/ana".to_owned()),
+        };
+        ubuntu.set_folder(src, HOME);
+        assert_eq!(ubuntu.label(), "src");
+        ubuntu.set_folder(taken(linux("/home/ana")), HOME);
+        assert_eq!(ubuntu.label(), "~");
+        // The home folder of Windows is not the one of Linux.
+        ubuntu.set_folder(taken(linux("/mnt/c/Users/ana")), HOME);
+        assert_eq!(ubuntu.label(), "ana");
+        assert_eq!(ubuntu.linux_home.as_deref(), Some("/home/ana"));
+        // Neither a wsl.exe that starts somewhere else, nor a copy in another
+        // folder, know it.
+        let mut line = tab(Launch::command_line("wsl", Integration::default()));
+        line.set_folder(taken(linux("/home/ana")), HOME);
+        assert_eq!((line.label(), line.linux_home.as_deref()), ("ana", None));
+        let here = ubuntu.launch.in_folder(&linux("/home/ana/src"), SYSTEM);
+        let mut copy = tab(ubuntu.launch.clone());
+        copy.linux_start = linux_start(&copy.launch, here.as_ref());
+        copy.set_folder(taken(linux("/home/ana")), HOME);
+        assert_eq!((copy.label(), copy.linux_home.as_deref()), ("ana", None));
+    }
+
+    #[test]
+    fn a_hidden_tab_takes_the_title_of_its_program_and_the_folder_of_its_shell_at_the_next_frame() {
+        let mut tab = tab(launch("PowerShell", PWSH));
+        let mut answers = Vec::new();
+        feed(&tab, b"\x1b]9;9;C:\\Users\\ana\\src\x07");
+        assert!(!tab.learn(Instant::now(), &mut answers));
+        assert!(tab.folder_due);
+        assert!(tab.retitle(HOME));
+        assert_eq!((tab.label(), tab.folder_due), ("src", false));
+        // Until the shell gives another one, there is nothing to take.
+        assert!(!tab.retitle(HOME));
+        // Nor if it gives the same one again.
+        feed(&tab, b"\x1b]9;9;C:\\Users\\ana\\src\x07");
+        tab.learn(Instant::now(), &mut answers);
+        assert!(!tab.retitle(HOME));
+        // Nor with a title that is only the path of its program, as the one
+        // that PowerShell gives as an administrator: the label stays.
+        feed(
+            &tab,
+            b"\x1b]0;Administrator: C:\\Program Files\\PowerShell\\7\\pwsh.exe\x07",
+        );
+        tab.learn(Instant::now(), &mut answers);
+        assert!(!tab.retitle(HOME));
+        assert_eq!((tab.label(), tab.title_due), ("src", false));
+        // Another title shows, also alone.
+        feed(&tab, b"\x1b]0;vim\x07");
+        tab.learn(Instant::now(), &mut answers);
+        assert!(tab.retitle(HOME));
+        assert_eq!((tab.label(), tab.title_due), ("vim", false));
+    }
+
+    #[test]
+    fn a_copy_prefers_the_folder_that_the_shell_gave_also_before_the_frame() {
+        let mut tab = tab(launch("PowerShell", PWSH));
+        assert_eq!(tab.launch_here(SYSTEM), None);
+        // No frame took it yet: the copy takes it now.
+        feed(&tab, b"\x1b]9;9;C:\\Users\\ana\\src\x07");
+        assert!(tab.take_folder_now(HOME, false));
+        assert_eq!(tab.label(), "src");
+        let here = tab.launch_here(SYSTEM).unwrap();
+        // The session tries it first, and otherwise starts in the folder of
+        // the profile.
+        assert_eq!(here.preferred.as_deref(), Some(r"C:\Users\ana\src"));
+        assert_eq!(here.folder, tab.launch.folder);
+        assert_eq!(here.command, tab.launch.command);
+        assert!(!tab.take_folder_now(HOME, false));
+        // A folder of Linux is not for PowerShell.
+        feed(&tab, b"\x1b]7;file://ana-pc/home/ana\x07");
+        assert!(tab.take_folder_now(HOME, false));
+        assert_eq!(tab.launch_here(SYSTEM), None);
+        // A program that does not run runs no command.
+        assert!(!tab.runs_command(false));
+    }
+
+    #[test]
+    fn the_question_before_closing_says_in_how_many_tabs_a_command_runs() {
+        assert_eq!(close_question(0, true), None);
+        assert_eq!(close_question(0, false), None);
+        assert_eq!(
+            close_question(1, true).as_deref(),
+            Some("A command is running in this tab. Close it?")
+        );
+        assert_eq!(
+            close_question(1, false).as_deref(),
+            Some("A command is running in one of the tabs. Close them?")
+        );
+        assert_eq!(
+            close_question(3, false).as_deref(),
+            Some("Commands are running in 3 tabs. Close them?")
+        );
+    }
+
+    #[test]
+    fn several_tabs_close_all_but_one_or_the_ones_on_its_right() {
+        let mut tabs = model::Window::new('a');
+        let a = tabs.active().id();
+        let b = tabs.open('b');
+        let c = tabs.open('c');
+        assert_eq!(Several::Others(b).ids(&tabs), [a, c]);
+        assert_eq!(Several::Others(a).ids(&tabs), [b, c]);
+        assert_eq!(Several::ToTheRight(a).ids(&tabs), [b, c]);
+        assert_eq!(Several::ToTheRight(b).ids(&tabs), [c]);
+        assert!(Several::ToTheRight(c).ids(&tabs).is_empty());
+        // A tab that closed meanwhile.
+        let _ = tabs.close(c);
+        assert!(Several::Others(c).ids(&tabs).is_empty());
     }
 }

@@ -19,6 +19,45 @@ pub enum Folder {
     Url { host: String, path: String },
 }
 
+impl Folder {
+    /// The name that a tab shows for the folder while its program gives no
+    /// title (ADR 0036): the last part of its path, or `~` if it is `home`,
+    /// the home folder, of Windows for a path of Windows and of Linux for a
+    /// URL. A root keeps its path: `C:\` and `/`; and of a network folder,
+    /// `\\server\share`, the share. Windows does not distinguish upper and
+    /// lower case: here, only in the letters of ASCII, without the tables of
+    /// Unicode, which would make meiga 7.5 KB bigger. A separator at the end
+    /// does not count.
+    pub fn name<'a>(&'a self, home: Option<&str>) -> &'a str {
+        match self {
+            Self::Windows(path) => {
+                let trimmed = path.trim_end_matches(['\\', '/']);
+                if home.is_some_and(|home| {
+                    home.trim_end_matches(['\\', '/'])
+                        .eq_ignore_ascii_case(trimmed)
+                }) {
+                    return "~";
+                }
+                // A drive, as C: or C:\, also as \\?\C:\.
+                if trimmed.is_empty() || trimmed.ends_with(':') {
+                    return path;
+                }
+                trimmed.rsplit(['\\', '/']).next().unwrap_or(trimmed)
+            }
+            Self::Url { path, .. } => {
+                let trimmed = path.trim_end_matches('/');
+                if home.is_some_and(|home| home.trim_end_matches('/') == trimmed) {
+                    return "~";
+                }
+                if trimmed.is_empty() {
+                    return "/";
+                }
+                trimmed.rsplit('/').next().unwrap_or(trimmed)
+            }
+        }
+    }
+}
+
 /// The marks of OSC 133, which the shell writes around its prompt and the
 /// commands.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -39,14 +78,48 @@ pub struct ShellState {
     folder: Option<Folder>,
     mark: Option<Mark>,
     exit_code: Option<i32>,
+    /// The computer of the first folder of OSC 7 that the program gave: the
+    /// one where its shell runs, as the tab starts it. A shell that reaches
+    /// another one, as SSH does, gives folders of that one afterwards.
+    first_host: Option<String>,
+    /// The path of that first folder: where the shell started.
+    first_path: Option<String>,
     /// Something changed since the terminal last took its changes.
     changed: bool,
+    /// The folder changed since the terminal last took its changes.
+    folder_changed: bool,
 }
 
 impl ShellState {
     /// The last folder that the shell gave.
     pub const fn folder(&self) -> Option<&Folder> {
         self.folder.as_ref()
+    }
+
+    /// The path of the first folder of OSC 7 that the program gave, where
+    /// its shell started: for a `wsl.exe` that starts in the home folder of
+    /// Linux, that one (ADR 0036). Later folders do not change it, also if
+    /// they come before anybody asks.
+    pub fn first_path(&self) -> Option<&str> {
+        self.first_path.as_deref()
+    }
+
+    /// The last folder that the shell gave, if it is one of this computer,
+    /// where a tab can start a program (ADR 0036): a path of Windows, or a
+    /// URL of the computer of the first one, or without a computer, or of
+    /// `localhost`. A computer is the same in upper or lower case.
+    pub fn local_folder(&self) -> Option<&Folder> {
+        self.folder.as_ref().filter(|folder| match folder {
+            Folder::Windows(_) => true,
+            Folder::Url { host, .. } => {
+                host.is_empty()
+                    || host.eq_ignore_ascii_case("localhost")
+                    || self
+                        .first_host
+                        .as_deref()
+                        .is_some_and(|first| first.eq_ignore_ascii_case(host))
+            }
+        })
     }
 
     /// The last mark that the shell wrote.
@@ -64,9 +137,16 @@ impl ShellState {
     pub(super) fn apply(&mut self, report: Report) {
         match report {
             Report::Folder(folder) => {
+                if let Folder::Url { host, path } = &folder
+                    && self.first_host.is_none()
+                {
+                    self.first_host = Some(host.clone());
+                    self.first_path = Some(path.clone());
+                }
                 if self.folder.as_ref() != Some(&folder) {
                     self.folder = Some(folder);
                     self.changed = true;
+                    self.folder_changed = true;
                 }
             }
             Report::Mark(mark) => {
@@ -87,5 +167,10 @@ impl ShellState {
     /// Whether something changed since the last time that this was asked.
     pub(super) fn take_changed(&mut self) -> bool {
         mem::take(&mut self.changed)
+    }
+
+    /// Whether the folder changed since the last time that this was asked.
+    pub(super) fn take_folder_changed(&mut self) -> bool {
+        mem::take(&mut self.folder_changed)
     }
 }

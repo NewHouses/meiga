@@ -10,8 +10,9 @@
 //! folder or, with `--system`, the one of Windows. Without a command line, it
 //! runs `cmd`. The arguments are joined with spaces. It ends when the session
 //! ends, with the exit code of the program, or with 2 if the program cannot
-//! start. Ctrl+Z and Enter close the session, and then, before it ends, it
-//! waits for the session to end, as meiga does before it exits.
+//! start. Ctrl+Z and Enter close the session. Before it ends, it waits for
+//! the writer and the reader of the session to end, as meiga does before it
+//! exits.
 //!
 //! With `--record`, it also writes what the session sends to a recording
 //! (`meiga_core::term::recording`), which the replay example of meiga-core
@@ -24,7 +25,8 @@ use std::fs::File;
 use std::io::{self, BufRead, BufWriter};
 use std::path::PathBuf;
 use std::process::ExitCode;
-use std::thread;
+use std::sync::atomic::{AtomicI32, Ordering};
+use std::sync::mpsc::{self, Sender};
 use std::time::Instant;
 
 use meiga_core::geometry::GridSize;
@@ -36,12 +38,25 @@ const SIZE: GridSize = GridSize::new(120, 30);
 
 const USAGE: &str = "Usage: conpty [--system] [--record <file>] [--quiet] [command line]";
 
-/// Shows what the session sends, records it, and ends the example when the
+/// The code of the end of the example, from the reader thread: 1, as when
+/// the session ends without an exit code, until the reader tells another.
+static EXIT_CODE: AtomicI32 = AtomicI32::new(1);
+
+/// What `main` waits for.
+enum Event {
+    /// A line that you typed, to send to the session.
+    Line(Vec<u8>),
+    /// The end of what you type, or of the session.
+    End,
+}
+
+/// Shows what the session sends, records it, and tells `main` when the
 /// session ends.
 struct Printer {
     start: Instant,
     quiet: bool,
     recording: Option<(PathBuf, Recorder<BufWriter<File>>)>,
+    main: Sender<Event>,
 }
 
 impl Output for Printer {
@@ -81,10 +96,12 @@ impl Output for Printer {
 }
 
 impl Printer {
-    /// Finishes the recording, waits for the sessions that were closed, and
-    /// ends the example with `code`.
-    fn finish(&mut self, code: i32) -> ! {
-        // process::exit does not drop the recorder: it has to be finished.
+    /// Finishes the recording, leaves `code` for `main`, and tells it that
+    /// the session ended. `main` ends the example once the writer of the
+    /// session has ended, which waits for this thread, the reader: as meiga,
+    /// it never ends in the middle of the threads of a session (ADR 0036).
+    fn finish(&mut self, code: i32) {
+        // Finished here, to tell what it recorded, or why it could not.
         if let Some((path, recorder)) = self.recording.take() {
             let (blocks, bytes) = (recorder.blocks(), recorder.bytes());
             match recorder.finish() {
@@ -95,10 +112,9 @@ impl Printer {
                 Err(error) => eprintln!("Could not write to {}: {error}", path.display()),
             }
         }
-        // If the session was closed, its writer may still be ending it: the
-        // output has closed, so it does not wait for this thread.
-        conpty::wait_for_closed_sessions();
-        std::process::exit(code);
+        EXIT_CODE.store(code, Ordering::SeqCst);
+        // If `main` closed the session, it no longer listens.
+        let _ = self.main.send(Event::End);
     }
 }
 
@@ -198,30 +214,50 @@ fn main() -> ExitCode {
         },
         None => None,
     };
+    let (sender, events) = mpsc::channel();
     let printer = Printer {
         start: Instant::now(),
         quiet: options.quiet,
         recording,
+        main: sender.clone(),
     };
     let pty = match conpty.spawn(&Command::new(&command_line), SIZE, printer) {
         Ok(pty) => pty,
         Err(error) => {
             eprintln!("{error}");
+            // A writer that started, if the reader could not, still ends
+            // the session.
+            conpty::wait_for_closed_sessions();
             return ExitCode::from(2);
         }
     };
     println!(
         "Running `{command_line}`. Type a line and Enter to send it; Ctrl+Z and Enter close the session."
     );
-    for line in io::stdin().lock().lines() {
-        let Ok(line) = line else { break };
-        let mut bytes = line.into_bytes();
-        bytes.push(b'\r');
-        pty.write(&bytes);
+    // The lines come from a thread of their own, so that `main` also hears
+    // from the reader when the session ends on its own.
+    std::thread::spawn(move || {
+        for line in io::stdin().lock().lines() {
+            let Ok(line) = line else { break };
+            let mut bytes = line.into_bytes();
+            bytes.push(b'\r');
+            if sender.send(Event::Line(bytes)).is_err() {
+                return;
+            }
+        }
+        let _ = sender.send(Event::End);
+    });
+    for event in &events {
+        match event {
+            Event::Line(bytes) => pty.write(&bytes),
+            Event::End => break,
+        }
     }
     drop(pty);
-    // The reader thread ends the example when the session ends.
-    loop {
-        thread::park();
-    }
+    // As meiga before it exits: the writer of the session ends it, if it has
+    // not ended, and waits for the reader, which tells how it ended. The
+    // thread of the lines may still wait for one, where ending it changes
+    // nothing.
+    conpty::wait_for_closed_sessions();
+    std::process::exit(EXIT_CODE.load(Ordering::SeqCst));
 }

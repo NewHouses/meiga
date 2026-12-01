@@ -112,6 +112,20 @@ const CLOSE_TIMEOUT_MS: u32 = 10_000;
 /// [`CLOSE_TIMEOUT_MS`], to add to a moment.
 const CLOSE_TIMEOUT: Duration = Duration::from_millis(CLOSE_TIMEOUT_MS as u64);
 
+/// How long the writer waits, at its end, for ConPTY to close the output,
+/// before it waits for the reader to end (ADR 0026): once the pseudoconsole
+/// is closed, and its programs have ended, ConPTY closes the output in a
+/// moment. A ConPTY that does not keeps the reader waiting in ReadFile, and
+/// the writer ends without waiting for it.
+const OUTPUT_TIMEOUT_MS: u32 = 1_000;
+
+/// How long the writer waits, at its end, for the thread that closes a
+/// pseudoconsole that may wait ([`close_console`]) to end: ConPTY has ended,
+/// or ends in a moment, and the close function of Windows then only frees
+/// what it had. A ConPTY that does not end keeps that thread waiting, and
+/// the writer ends without it.
+const CLOSER_TIMEOUT_MS: u32 = 1_000;
+
 /// The most objects that `WaitForMultipleObjects` waits for. It is in the
 /// `Win32_System_SystemServices` feature of `windows-sys`, which would bring
 /// thousands of declarations for it, as in `event.rs`.
@@ -368,6 +382,10 @@ fn spawn_in<O: Output>(
         .folder
         .map(|folder| null_terminated(folder, "the folder"))
         .transpose()?;
+    let preferred = command
+        .preferred
+        .map(|preferred| null_terminated(preferred, "the folder"))
+        .transpose()?;
     let environment = command
         .environment
         .map(|block| environment_block(block).map(<[u16]>::to_vec))
@@ -394,6 +412,7 @@ fn spawn_in<O: Output>(
         conpty,
         command_line,
         folder,
+        preferred,
         environment,
         input: input_read,
         output: output_write,
@@ -418,7 +437,7 @@ fn spawn_in<O: Output>(
     };
     match reader {
         Ok(reader) => {
-            input.shared.keep_reader(reader);
+            input.shared.keep_reader(Some(reader));
             Ok(Pty {
                 input,
                 writer: Some(writer),
@@ -428,7 +447,9 @@ fn spawn_in<O: Output>(
             // Nobody reads the output, and `output` is never called: the
             // writer does not start the program, or the session closes as
             // when a `Pty` is dropped, without waiting for the output, and
-            // its programs end now if they are already running.
+            // its programs end now if they are already running. The writer
+            // does not wait for a reader either.
+            input.shared.keep_reader(None);
             input.shared.terminate();
             input.shared.close_output();
             input.close();
@@ -447,6 +468,9 @@ struct Creation {
     command_line: Vec<u16>,
     /// The folder, null-terminated, if it is not the one of meiga.
     folder: Option<Vec<u16>>,
+    /// The folder where the program starts instead, if it can start there,
+    /// null-terminated.
+    preferred: Option<Vec<u16>>,
     /// The environment block, which ends with two null characters, if it is
     /// not the one of meiga.
     environment: Option<Vec<u16>>,
@@ -482,6 +506,12 @@ pub trait Output: Send + 'static {
     /// program or its folder are not there. It comes instead of
     /// [`Output::ended`], and also last.
     fn failed(&mut self, error: Error);
+
+    /// The program could not start in the folder of [`Command::preferred`],
+    /// which may not be there, so the writer started it in
+    /// [`Command::folder`] instead, where it could not start either: it
+    /// comes right before [`Output::failed`], and only then (ADR 0036).
+    fn fell_back(&mut self) {}
 }
 
 /// The priority of the reader thread of a session, which gives the output of
@@ -535,15 +565,21 @@ fn keep_closing(writer: JoinHandle<()>) {
 /// each one has seen ConPTY close the output and the program end or, if the
 /// session got stuck, has ended the programs of its job, or, if it was
 /// closed while its program started, has started it and closed it, or has
-/// not started it. If a session ended on its own, its programs that are not
-/// in its console, such as a window that its shell opened, go on. Call it
-/// before the process exits, once no thread closes more sessions: when a
-/// process exits, its threads end with it, and a session that got stuck
-/// would stay so for ever, with its programs and its ConPTY (ADR 0026).
+/// not started it; and then the reader of each one has told how the session
+/// ended, and has ended too, and so has the thread that closed its
+/// pseudoconsole, if it had one. If a session ended on its own, its programs
+/// that are not in its console, such as a window that its shell opened, go
+/// on. Call it before the process exits, once no thread closes more
+/// sessions: when a process exits, its threads end with it, a session that
+/// got stuck would stay so for ever, with its programs and its ConPTY, and
+/// a thread of a session that ends in the middle of the heap would keep the
+/// process from ending (ADR 0026).
 ///
 /// It waits as long as the sessions take: a session ends at once, or when
 /// its programs handle `CTRL_CLOSE_EVENT`, or [`CLOSE_TIMEOUT_MS`] after the
-/// last of them ended, if it gets stuck.
+/// last of them ended, if it gets stuck; and the writer of a session that
+/// starts its program in a folder of the network that does not answer goes
+/// on until Windows gives up (ADR 0036).
 pub fn wait_for_closed_sessions() {
     let writers = mem::take(&mut *CLOSING.lock().unwrap_or_else(PoisonError::into_inner));
     for writer in writers {
@@ -588,7 +624,7 @@ impl Pty {
             Priority::BelowNormal => THREAD_PRIORITY_BELOW_NORMAL,
         };
         // The session gives it its reader before it gives the `Pty`.
-        let Some(reader) = self.input.shared.reader.get() else {
+        let Some(reader) = self.input.shared.reader.get().and_then(Option::as_ref) else {
             return Ok(());
         };
         // SAFETY: the handle is the one of the reader thread, which the
@@ -695,9 +731,10 @@ struct Shared {
     /// The program, once the writer has started it.
     process: OnceLock<Process>,
     /// The reader thread, whose priority can change, from the moment that
-    /// the session starts. Dropping it does not wait for the thread: it goes
-    /// on until the output ends.
-    reader: OnceLock<JoinHandle<()>>,
+    /// the session starts, or `None` if it could not start. Dropping it does
+    /// not wait for the thread: it goes on until the output ends. The writer
+    /// waits for it, before it ends ([`Shared::wait_for_reader`]).
+    reader: OnceLock<Option<JoinHandle<()>>>,
     /// The job of the program and of the programs that it starts. They may
     /// leave it if they ask to, with `CREATE_BREAKAWAY_FROM_JOB`.
     job: OwnedHandle,
@@ -755,14 +792,42 @@ impl Shared {
     }
 
     /// Keeps the reader thread, which the thread that started the session
-    /// created after the writer. If the program has already started, it
-    /// gives the reader the number of its process, as [`Shared::started`]
-    /// does: under the lock, one of them always sees the other.
-    fn keep_reader(&self, reader: JoinHandle<()>) {
+    /// created after the writer, or `None` if it could not create it. If the
+    /// program has already started, it gives the reader the number of its
+    /// process, as [`Shared::started`] does: under the lock, one of them
+    /// always sees the other.
+    fn keep_reader(&self, reader: Option<JoinHandle<()>>) {
         let reader = self.reader.get_or_init(|| reader);
         let _state = self.lock();
-        if let Some(process) = self.process.get() {
+        if let (Some(reader), Some(process)) = (reader, self.process.get()) {
             name_reader(reader, process.id);
+        }
+    }
+
+    /// Waits, at the end of the writer, until the reader thread has ended,
+    /// once ConPTY has closed the output, which it waits for
+    /// [`OUTPUT_TIMEOUT_MS`] at most: the reader still tells how the session
+    /// ended, and drops what it has, as the terminal of a tab with its
+    /// history. So [`wait_for_closed_sessions`] waits for the readers too,
+    /// and the process never exits in the middle of one: ExitProcess would
+    /// end it there, and a thread that ends in the middle of the heap leaves
+    /// the next one that allocates, as a DLL that unloads, spinning for
+    /// ever (ADR 0026). If the output does not close, the reader waits for
+    /// it in ReadFile, where it changes nothing, and it is not waited for.
+    fn wait_for_reader(&self) {
+        // The thread that started the session keeps it right after it
+        // creates it, maybe after the writer gets here.
+        let Some(reader) = self.reader.wait() else {
+            return;
+        };
+        // SAFETY: the event is valid while `self` exists.
+        let closed =
+            unsafe { WaitForSingleObject(self.output_closed.as_raw_handle(), OUTPUT_TIMEOUT_MS) }
+                == WAIT_OBJECT_0;
+        if closed {
+            // SAFETY: the JoinHandle keeps the handle of the thread open,
+            // also after the thread ends.
+            unsafe { WaitForSingleObject(reader.as_raw_handle(), INFINITE) };
         }
     }
 
@@ -784,7 +849,7 @@ impl Shared {
             unsafe { GetCurrentThread() },
             &format!("conpty writer {}", process.id),
         );
-        if let Some(reader) = self.reader.get() {
+        if let Some(reader) = self.reader.get().and_then(Option::as_ref) {
             name_reader(reader, process.id);
         }
         self.process.get_or_init(|| process)
@@ -937,6 +1002,9 @@ struct State {
     size: COORD,
     /// Why the program could not start, until the reader tells it.
     failure: Option<Error>,
+    /// The writer started the program in the folder of its command, because
+    /// it could not start it in the preferred one.
+    fell_back: bool,
 }
 
 /// A pseudoconsole, closed when it is dropped.
@@ -960,11 +1028,12 @@ impl Drop for PseudoConsole {
 /// The writer thread: creates the pseudoconsole and starts the program in
 /// it, sends the input to the program, closes the pseudoconsole when the
 /// program ends or the session is closed, and makes sure that the session
-/// ends. A session closed before its program connected ends its programs
-/// once the program connects, instead. Creating them here, and not on the
-/// thread that starts the session, means that the thread of the window never
-/// waits for Windows to create a process, which sometimes takes some
-/// hundreds of milliseconds (ADR 0028).
+/// ends, and its reader with it, and the thread that closes a pseudoconsole
+/// that may wait. A session closed before its program connected ends its
+/// programs once the program connects, instead. Creating them here, and not
+/// on the thread that starts the session, means that the thread of the
+/// window never waits for Windows to create a process, which sometimes
+/// takes some hundreds of milliseconds (ADR 0028).
 fn write_input(shared: &Shared, pipe: OwnedHandle, creation: Creation) {
     let process = create(shared, creation);
     if let Some(process) = process {
@@ -996,11 +1065,13 @@ fn write_input(shared: &Shared, pipe: OwnedHandle, creation: Creation) {
     drop(pipe);
     // Without a program, the pseudoconsole closes at once, and ConPTY ends:
     // the reader reads its output until then.
-    if let Some(console) = console {
-        close_console(console);
-    }
+    let closer = console.and_then(close_console);
     if let Some(process) = process {
         shared.wait_for_end(process);
+    }
+    shared.wait_for_reader();
+    if let Some(closer) = closer {
+        wait_for_closer(&closer);
     }
 }
 
@@ -1015,6 +1086,7 @@ fn create(shared: &Shared, creation: Creation) -> Option<&Process> {
         conpty,
         mut command_line,
         folder,
+        preferred,
         environment,
         input,
         output,
@@ -1058,13 +1130,30 @@ fn create(shared: &Shared, creation: Creation) -> Option<&Process> {
             return None;
         }
     }
-    let program = Program {
-        command_line: &mut command_line,
-        folder: folder.as_deref(),
-        environment: environment.as_deref(),
+    let environment = environment.as_deref();
+    let run = |command_line: &mut [u16], folder: Option<&[u16]>| {
+        let program = Program {
+            command_line,
+            folder,
+            environment,
+        };
+        start(program, handle, &shared.job)
     };
     // The pseudoconsole stays open meanwhile: only this thread closes it.
-    match start(program, handle, &shared.job) {
+    let started = match preferred {
+        // CreateProcessW may write to the command line: the second try gets
+        // it as it was.
+        Some(preferred) => run(&mut command_line.clone(), Some(&preferred)).or_else(|_| {
+            // The program cannot start in the preferred folder: it may not be
+            // there, or be longer than MAX_PATH. Then in its own (ADR 0036).
+            // Only this thread tries it, which a folder of the network that
+            // does not answer can stop for some seconds.
+            shared.lock().fell_back = true;
+            run(&mut command_line, folder.as_deref())
+        }),
+        None => run(&mut command_line, folder.as_deref()),
+    };
+    match started {
         Ok(process) => Some(shared.started(process)),
         Err(error) => {
             // The output closes when the writer closes the pseudoconsole.
@@ -1114,20 +1203,36 @@ fn send_input(shared: &Shared, process: &Process, pipe: &OwnedHandle) {
 /// ConPTY does not end while a program that was connecting to it when it
 /// closed waits for it: the writer would wait for ever, and never end the
 /// programs of the session (ADR 0026). So a pseudoconsole that may wait
-/// closes on a thread of its own, which ends once ConPTY ends, and nobody
-/// waits for it.
-fn close_console(console: PseudoConsole) {
+/// closes on a thread of its own, which ends once ConPTY ends: it returns
+/// that thread, which the writer waits for at its end, a while at most
+/// ([`wait_for_closer`]).
+fn close_console(console: PseudoConsole) -> Option<JoinHandle<()>> {
     if !console.may_wait {
         drop(console);
-        return;
+        return None;
     }
     // If the thread does not start, the closure is dropped here, and the
     // pseudoconsole with it: it closes on this thread, as when it does not
     // wait, and before 24H2 a session that is stuck keeps the writer there
     // for ever.
-    let _ = thread::Builder::new()
+    thread::Builder::new()
         .name("conpty close".to_owned())
-        .spawn(move || drop(console));
+        .spawn(move || drop(console))
+        .ok()
+}
+
+/// Waits, at the end of the writer, for `closer`, the thread that closes a
+/// pseudoconsole that may wait, [`CLOSER_TIMEOUT_MS`] at most: once ConPTY
+/// ends, as the output closes, the close function of Windows still frees
+/// what it had, and the thread ends, which frees memory too. So, as with
+/// the reader ([`Shared::wait_for_reader`]), the process never exits in the
+/// middle of it (ADR 0036). If ConPTY does not end, the thread waits for it
+/// in the close function, where it changes nothing, and it is not waited
+/// for any longer.
+fn wait_for_closer(closer: &JoinHandle<()>) {
+    // SAFETY: the JoinHandle keeps the handle of the thread open, also
+    // after the thread ends.
+    unsafe { WaitForSingleObject(closer.as_raw_handle(), CLOSER_TIMEOUT_MS) };
 }
 
 /// Writes all of `bytes` to `pipe`, or returns false if the pipe broke.
@@ -1256,9 +1361,17 @@ fn read_output<O: Output>(pipe: OwnedHandle, shared: Arc<Shared>, mut output: O)
     input.shared.close_output();
     // The writer notes a failure before the output can close: before it
     // closes its end of the pipe, or the pseudoconsole.
-    let failure = input.shared.lock().failure.take();
+    let (failure, fell_back) = {
+        let mut state = input.shared.lock();
+        (state.failure.take(), state.fell_back)
+    };
     match failure {
-        Some(error) => output.failed(error),
+        Some(error) => {
+            if fell_back {
+                output.fell_back();
+            }
+            output.failed(error);
+        }
         None => {
             let process = input.shared.process.get();
             output.ended(process.and_then(|process| exit_code(&process.handle)));
@@ -1321,6 +1434,13 @@ pub struct Command<'a> {
     /// The folder where the program starts, or `None` for the current
     /// folder of meiga.
     pub folder: Option<&'a str>,
+    /// A folder where the program starts instead, if it can start there: the
+    /// writer tries it first, off the thread that spawns the session, which
+    /// a folder of the network that does not answer would stop for some
+    /// seconds (ADR 0036). Otherwise, it starts in `folder`, and the output
+    /// learns it before it learns that the program could not start there
+    /// either ([`Output::fell_back`]).
+    pub preferred: Option<&'a str>,
     /// The environment of the program, or `None` for the one of meiga: an
     /// environment block, a `NAME=value` string for each variable, in the
     /// order of their names, each one ending with a null character, and
@@ -1334,6 +1454,7 @@ impl<'a> Command<'a> {
         Self {
             line,
             folder: None,
+            preferred: None,
             environment: None,
         }
     }
@@ -1689,7 +1810,7 @@ mod tests {
             may_wait,
         };
         let started = Instant::now();
-        close_console(console(1, true));
+        let closer = close_console(console(1, true));
         let waited = started.elapsed();
         assert!(
             waited < Duration::from_secs(2),
@@ -1699,15 +1820,13 @@ mod tests {
         let (released, changed) = &RELEASED;
         *released.lock().unwrap_or_else(PoisonError::into_inner) = true;
         changed.notify_all();
-        let deadline = Instant::now() + Duration::from_secs(5);
-        while closer_of(1).is_none() && Instant::now() < deadline {
-            thread::sleep(Duration::from_millis(10));
-        }
+        // The writer waits for it at its end.
+        closer.expect("a thread closes it").join().unwrap();
         let this = thread::current().id();
         assert!(closer_of(1).is_some_and(|closer| closer != this));
-        // The bundled ConPTY, and the one of Windows since 24H2, close on
-        // the writer.
-        close_console(console(2, false));
+        // The bundled ConPTY closes on the writer. The one of Windows always
+        // closes on a thread of its own, which ends at once since 24H2.
+        assert!(close_console(console(2, false)).is_none());
         assert_eq!(closer_of(2), Some(this));
     }
 
@@ -1885,6 +2004,7 @@ mod tests {
             conpty: Choice::Given(conpty),
             command_line: wide(line),
             folder: folder.map(wide),
+            preferred: None,
             environment: None,
             input: input_read,
             output: output_write,
@@ -2055,6 +2175,14 @@ mod tests {
             spawned(folder, GridSize::new(80, 25)).as_deref(),
             Some("CreateProcessW failed: the folder has a null character")
         );
+        let preferred = Command {
+            preferred: Some("C:\\x\0y"),
+            ..Command::new("cmd /c exit")
+        };
+        assert_eq!(
+            spawned(preferred, GridSize::new(80, 25)).as_deref(),
+            Some("CreateProcessW failed: the folder has a null character")
+        );
         let environment = Command {
             environment: Some(&[65, 61, 49, 0]),
             ..Command::new("cmd /c exit")
@@ -2120,6 +2248,7 @@ mod tests {
             .shared
             .reader
             .get()
+            .and_then(Option::as_ref)
             .expect("the reader starts with the session")
             .as_raw_handle();
         let writer = pty
@@ -2189,12 +2318,12 @@ mod tests {
             };
             if program_first {
                 thread::spawn(writer).join().unwrap();
-                shared.keep_reader(reader);
+                shared.keep_reader(Some(reader));
             } else {
-                shared.keep_reader(reader);
+                shared.keep_reader(Some(reader));
                 thread::spawn(writer).join().unwrap();
             }
-            let reader = shared.reader.get().unwrap();
+            let reader = shared.reader.get().and_then(Option::as_ref).unwrap();
             assert_eq!(
                 description(reader.as_raw_handle()),
                 "conpty reader 4242",
@@ -2645,5 +2774,76 @@ mod tests {
                     && ended >= Duration::from_secs(10),
             "{shown:?} after {ended:?}"
         );
+    }
+
+    #[test]
+    fn the_writer_ends_once_its_reader_has_told_the_end_and_ended() {
+        /// Takes its time to tell the end, as the reader of a tab that drops
+        /// a long history.
+        struct Slow(mpsc::Sender<()>);
+
+        impl Output for Slow {
+            fn received(&mut self, _bytes: &[u8], _input: &Input) {}
+
+            fn ended(&mut self, _exit_code: Option<u32>) {
+                thread::sleep(Duration::from_millis(300));
+                let _ = self.0.send(());
+            }
+
+            fn failed(&mut self, _error: Error) {}
+        }
+
+        let (sender, told) = mpsc::channel();
+        let mut pty = Conpty::system()
+            .spawn(
+                &Command::new("cmd /d /c exit"),
+                GridSize::new(80, 25),
+                Slow(sender),
+            )
+            .unwrap();
+        // The program ends on its own; [`wait_for_closed_sessions`] would
+        // join the writer of a closed session in the same way.
+        let writer = pty.writer.take().expect("the session is open");
+        writer.join().unwrap();
+        let reader = pty.input.shared.reader.get().and_then(Option::as_ref);
+        assert!(reader.is_some_and(JoinHandle::is_finished));
+        assert!(told.try_recv().is_ok());
+    }
+
+    #[test]
+    fn the_writer_ends_once_the_thread_that_closes_its_pseudoconsole_has_ended() {
+        use std::sync::atomic::{AtomicBool, Ordering};
+
+        /// Whether [`lingering_close`] has returned.
+        static CLOSED_LATE: AtomicBool = AtomicBool::new(false);
+
+        /// Closes as ClosePseudoConsole of Windows, and then takes its time,
+        /// as the one of Windows before 24H2, which frees what it had once
+        /// ConPTY ends.
+        extern "system" fn lingering_close(console: HPCON) {
+            // SAFETY: the create function of Windows created it.
+            unsafe { ClosePseudoConsole(console) };
+            thread::sleep(Duration::from_millis(300));
+            CLOSED_LATE.store(true, Ordering::SeqCst);
+        }
+
+        let (sender, told) = mpsc::channel();
+        let conpty = Conpty {
+            close: lingering_close,
+            ..Conpty::system()
+        };
+        let mut pty = conpty
+            .spawn(
+                &Command::new("cmd /d /c exit"),
+                GridSize::new(80, 25),
+                Teller(sender),
+            )
+            .unwrap();
+        // The program ends on its own; [`wait_for_closed_sessions`] would
+        // join the writer of a closed session in the same way.
+        let writer = pty.writer.take().expect("the session is open");
+        writer.join().unwrap();
+        assert!(CLOSED_LATE.load(Ordering::SeqCst));
+        assert!(matches!(end_of(&told).0, Told::Ended(Some(0))));
     }
 }
