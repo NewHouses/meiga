@@ -39,8 +39,9 @@ use std::time::Duration;
 
 use meiga_core::explorer::{Kind, Listing, Request, Ticket};
 use windows_sys::Win32::Foundation::{
-    ERROR_CANCELLED, ERROR_DIRECTORY, ERROR_INSUFFICIENT_BUFFER, ERROR_INVALID_PARAMETER,
-    ERROR_NO_MORE_FILES, FALSE, GetLastError, INVALID_HANDLE_VALUE, WAIT_OBJECT_0,
+    ERROR_CANCELLED, ERROR_DIRECTORY, ERROR_FILE_NOT_FOUND, ERROR_INSUFFICIENT_BUFFER,
+    ERROR_INVALID_PARAMETER, ERROR_NO_MORE_FILES, FALSE, GetLastError, INVALID_HANDLE_VALUE,
+    WAIT_OBJECT_0,
 };
 use windows_sys::Win32::Globalization::{LCMAP_SORTKEY, LCMapStringEx, SORT_DIGITSASNUMBERS};
 use windows_sys::Win32::Storage::FileSystem::{
@@ -112,14 +113,8 @@ pub fn read(folder: &str, cancel: &AtomicBool) -> Result<Listing, Error> {
         if read == FALSE {
             // SAFETY: GetLastError has no preconditions.
             let code = unsafe { GetLastError() };
-            match code {
-                ERROR_NO_MORE_FILES => break,
-                // What a file gives, which has no entries.
-                ERROR_INVALID_PARAMETER if class == FileFullDirectoryRestartInfo => {
-                    return Err(os_error(ERROR_DIRECTORY));
-                }
-                _ => return Err(os_error(code)),
-            }
+            ended(code, class == FileFullDirectoryRestartInfo)?;
+            break;
         }
         entries.take(&block)?;
         class = FileFullDirectoryInfo;
@@ -147,6 +142,23 @@ fn verbatim(folder: &str) -> Cow<'_, str> {
         return Cow::Owned(format!(r"\\?\{folder}"));
     }
     Cow::Borrowed(folder)
+}
+
+/// Whether `code`, what `GetFileInformationByHandleEx` failed with, is the
+/// end of the entries of the folder, or an error; `first` if it was the
+/// first call on the folder.
+fn ended(code: u32, first: bool) -> Result<(), Error> {
+    match code {
+        ERROR_NO_MORE_FILES => Ok(()),
+        // A root has no `.` nor `..`: on an empty one, as a new USB stick,
+        // the first call finds nothing, and says so with this
+        // (rust-lang/rust#120040). CreateFileW has already opened the
+        // folder.
+        ERROR_FILE_NOT_FOUND if first => Ok(()),
+        // What a file gives, which has no entries.
+        ERROR_INVALID_PARAMETER if first => Err(os_error(ERROR_DIRECTORY)),
+        _ => Err(os_error(code)),
+    }
 }
 
 fn os_error(code: u32) -> Error {
@@ -450,6 +462,7 @@ mod tests {
     use std::time::Instant;
 
     use meiga_core::explorer::Explorer;
+    use windows_sys::Win32::Foundation::ERROR_ACCESS_DENIED;
     use windows_sys::Win32::Storage::FileSystem::SetFileAttributesW;
 
     use super::*;
@@ -659,6 +672,24 @@ mod tests {
             root.iter()
                 .all(|entry| entry.name != "." && entry.name != "..")
         );
+    }
+
+    #[test]
+    fn an_empty_root_is_an_empty_folder() {
+        // A root has no `.` nor `..`: the first call on an empty one, as a
+        // new USB stick, finds nothing, and Windows says that it found no
+        // file, not that the entries ended.
+        assert!(ended(ERROR_FILE_NOT_FOUND, true).is_ok());
+        assert!(ended(ERROR_NO_MORE_FILES, true).is_ok());
+        assert!(ended(ERROR_NO_MORE_FILES, false).is_ok());
+        let error = |code, first| os_code(&ended(code, first).unwrap_err());
+        assert_eq!(error(ERROR_FILE_NOT_FOUND, false), Some(2));
+        assert_eq!(
+            error(ERROR_INVALID_PARAMETER, true),
+            Some(ERROR_DIRECTORY as i32)
+        );
+        assert_eq!(error(ERROR_INVALID_PARAMETER, false), Some(87));
+        assert_eq!(error(ERROR_ACCESS_DENIED, true), Some(5));
     }
 
     #[test]
