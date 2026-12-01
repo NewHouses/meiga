@@ -603,7 +603,7 @@ impl TerminalView {
     /// interval.
     pub fn resized(&mut self, client: Size) {
         self.client = client;
-        self.mouse.bar_mut().set_client(client);
+        self.mouse.bar_mut().set_area(Rect::from_size(client));
         let grid = self.window_grid();
         self.wanted = (grid != self.grid).then_some(grid);
     }
