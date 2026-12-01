@@ -142,6 +142,9 @@ fn what_is_under_a_point() {
     assert_eq!(part(10, 31, 0, 3), Part::Outside);
     assert_eq!(part(400, 100, 0, 3), Part::Outside);
     assert_eq!(part(10, 800, 0, 3), Part::Outside);
+    // Without a width of cells, the path has no parts under the pointer.
+    let flat = Layout::new(area(1200, 800), 96, Size::new(0, 16), STRIP);
+    assert_eq!(flat.part_at(Point::new(20, 40), &header, 0, 3), Part::Panel);
 }
 
 #[test]

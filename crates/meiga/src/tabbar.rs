@@ -2328,7 +2328,16 @@ mod tests {
         assert_eq!(damage(&mut bar), [button]);
         let pixels = draw(&mut bar, &tabs);
         assert_eq!(at(&pixels, 6, 6), pixel(BUTTON_HOVERED));
-        for (x, y) in [(12, 13), (16, 14), (12, 22), (23, 15), (23, 22), (20, 15)] {
+        for (x, y) in [
+            (12, 13),
+            (14, 13),
+            (16, 14),
+            (12, 14),
+            (12, 22),
+            (23, 15),
+            (23, 22),
+            (20, 15),
+        ] {
             assert_eq!(at(&pixels, x, y), pixel(HOVERED_TEXT), "({x}, {y})");
         }
         for (x, y) in [(17, 13), (20, 14), (14, 14), (18, 18)] {

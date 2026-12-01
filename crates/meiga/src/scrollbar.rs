@@ -510,6 +510,47 @@ mod tests {
     }
 
     #[test]
+    fn a_press_below_the_thumb_moves_down_until_the_thumb_passes_the_pointer() {
+        let (mut terminal, mut bar) = setup();
+        let start = Instant::now();
+        let at = |ms| start + Duration::from_millis(ms);
+        assert!(terminal.scroll(Scroll::Top));
+        // At the top, the thumb goes from 2 to 26. At 74 there is the
+        // bottom of the thumb when the view is 5 rows above the screen,
+        // which does not pass the pointer: the pages go on to the screen.
+        bar.press(Point::new(93, 74), &mut terminal, start);
+        assert_eq!(offset(&terminal), 10);
+        assert_eq!(bar.tick(&mut terminal, at(250)), Some(at(300)));
+        assert_eq!(offset(&terminal), 5);
+        assert_eq!(bar.tick(&mut terminal, at(300)), Some(at(350)));
+        assert_eq!(offset(&terminal), 0);
+        assert_eq!(bar.tick(&mut terminal, at(350)), None);
+    }
+
+    #[test]
+    fn the_thumb_is_as_long_as_the_view_is_of_all_the_rows() {
+        // A terminal of 10 × 20 cells with 10 rows of history: at the
+        // bottom, the thumb is 96 × 20 / 30 = 64 pixels long, from 34 to
+        // 98, and a press on it grabs it.
+        let mut terminal = Terminal::new(GridSize::new(10, 20));
+        let lines: Vec<String> = (1..=30).map(|n| n.to_string()).collect();
+        terminal.feed(lines.join("\r\n").as_bytes());
+        assert_eq!(terminal.history().rows, 10);
+        let mut bar = ScrollBar::new(96, Rect::new(0, 0, 100, 100));
+        bar.press(Point::new(93, 40), &mut terminal, Instant::now());
+        assert!(bar.is_pressed());
+        assert_eq!(offset(&terminal), 0);
+        bar.release();
+        // At 150 %: the strip from 132 to 150, 3 from its ends, and the
+        // thumb 5 wide, 144 × 20 / 30 = 96 long, at the bottom.
+        let mut bar = ScrollBar::new(144, Rect::new(0, 0, 150, 150));
+        assert_eq!(
+            bar.update(terminal.history(), 20),
+            Some(Rect::new(138, 51, 143, 147))
+        );
+    }
+
+    #[test]
     fn without_history_the_strip_is_empty() {
         let mut terminal = Terminal::new(GridSize::new(10, 5));
         let mut bar = ScrollBar::new(96, Rect::new(0, 0, 100, 100));

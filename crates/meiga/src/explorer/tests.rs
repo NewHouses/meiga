@@ -322,6 +322,7 @@ fn ctrl_h_shows_and_hides_the_hidden_entries() {
     // AltGr, which is Ctrl and Alt, and H alone, do nothing.
     let altgr = ControlKeys::LEFT_CTRL | ControlKeys::RIGHT_ALT;
     view.key(&key_with(VK_H, altgr), now);
+    assert_eq!(view.explorer.len(), 1);
     view.key(&key(VK_H), now);
     assert_eq!(view.explorer.len(), 1);
 }
@@ -760,6 +761,347 @@ fn the_scroll_stays_while_the_panel_shows_no_entries() {
     assert!(view.woke());
     assert_eq!(selected_name(&view), Some("f99"));
     assert_eq!(view.scroll.top(), 70);
+}
+
+#[test]
+fn the_icons_are_drawn_with_shapes() {
+    // At 100 %: a folder, a page, a link to a folder, a hidden page and a
+    // drive.
+    let folder = [
+        "................",
+        "................",
+        ".FFFFFF.........",
+        ".FFFFFF.........",
+        ".FFFFFFFFFFFFFF.",
+        ".FFFFFFFFFFFFFF.",
+        ".FFFFFFFFFFFFFF.",
+        ".FFFFFFFFFFFFFF.",
+        ".FFFFFFFFFFFFFF.",
+        ".FFFFFFFFFFFFFF.",
+        ".FFFFFFFFFFFFFF.",
+        ".FFFFFFFFFFFFFF.",
+        ".FFFFFFFFFFFFFF.",
+        ".FFFFFFFFFFFFFF.",
+        "................",
+        "................",
+    ];
+    let page = [
+        "................",
+        "...PPPPPPP......",
+        "...P......P.....",
+        "...P.......P....",
+        "...P........P...",
+        "...P........P...",
+        "...P........P...",
+        "...P........P...",
+        "...P........P...",
+        "...P........P...",
+        "...P........P...",
+        "...P........P...",
+        "...P........P...",
+        "...P........P...",
+        "...PPPPPPPPPP...",
+        "................",
+    ];
+    let link = [
+        "................",
+        "................",
+        ".FFFFFF.........",
+        ".FFFFFF.........",
+        ".FFFFFFFFFFFFFF.",
+        ".FFFFFFFFFFFFFF.",
+        ".FFFFFFFFFFFFFF.",
+        ".FFFFFFFFFFFFFF.",
+        "AAAAAAAAFFFFFFF.",
+        "A......AFFFFFFF.",
+        "A..AAA.AFFFFFFF.",
+        "A...AA.AFFFFFFF.",
+        "A..A.A.AFFFFFFF.",
+        "A.A....AFFFFFFF.",
+        "A......A........",
+        "AAAAAAAA........",
+    ];
+    let drive = [
+        "................",
+        "................",
+        "................",
+        "................",
+        ".PPPPPPPPPPPPPP.",
+        ".P............P.",
+        ".P............P.",
+        ".P.........PP.P.",
+        ".P.........PP.P.",
+        ".P............P.",
+        ".P............P.",
+        ".PPPPPPPPPPPPPP.",
+        "................",
+        "................",
+        "................",
+        "................",
+    ];
+    let link_kind = Kind {
+        link: true,
+        ..FOLDER
+    };
+    assert_eq!(icon(FOLDER, false, 16), folder.join("\n"));
+    assert_eq!(icon(FILE, false, 16), page.join("\n"));
+    assert_eq!(icon(link_kind, false, 16), link.join("\n"));
+    assert_eq!(icon(HIDDEN, false, 16), page.join("\n").replace('P', "p"));
+    assert_eq!(icon(FOLDER, true, 16), drive.join("\n"));
+    // At 200 %, the lines are two pixels thick.
+    let page = [
+        "................................",
+        "................................",
+        "......PPPPPPPPPPPPPP............",
+        "......PPPPPPPPPPPPPPP...........",
+        "......PP...........PPP..........",
+        "......PP............PPP.........",
+        "......PP.............PPP........",
+        "......PP..............PPP.......",
+        "......PP...............PPP......",
+        "......PP................PPP.....",
+        "......PP................PPP.....",
+        "......PP................PP......",
+    ];
+    let page_bottom = [
+        "......PP................PP......",
+        "......PPPPPPPPPPPPPPPPPPPP......",
+        "......PPPPPPPPPPPPPPPPPPPP......",
+        "................................",
+        "................................",
+    ];
+    let link = [
+        "AAAAAAAAAAAAAAAAFFFFFFFFFFFFFF..",
+        "AAAAAAAAAAAAAAAAFFFFFFFFFFFFFF..",
+        "AA............AAFFFFFFFFFFFFFF..",
+        "AA............AAFFFFFFFFFFFFFF..",
+        "AA....AAAAAA..AAFFFFFFFFFFFFFF..",
+        "AA....AAAAAA..AAFFFFFFFFFFFFFF..",
+        "AA......AAAA..AAFFFFFFFFFFFFFF..",
+        "AA.....AAAAA..AAFFFFFFFFFFFFFF..",
+        "AA....AAA.AA..AAFFFFFFFFFFFFFF..",
+        "AA...AAA..AA..AAFFFFFFFFFFFFFF..",
+        "AA..AAA.......AAFFFFFFFFFFFFFF..",
+        "AA..AA........AAFFFFFFFFFFFFFF..",
+        "AA............AA................",
+        "AA............AA................",
+        "AAAAAAAAAAAAAAAA................",
+        "AAAAAAAAAAAAAAAA................",
+    ];
+    let drive = [
+        "..PPPPPPPPPPPPPPPPPPPPPPPPPPPP..",
+        "..PPPPPPPPPPPPPPPPPPPPPPPPPPPP..",
+        "..PP........................PP..",
+        "..PP........................PP..",
+        "..PP........................PP..",
+        "..PP........................PP..",
+        "..PP..................PPPP..PP..",
+        "..PP..................PPPP..PP..",
+        "..PP..................PPPP..PP..",
+        "..PP..................PPPP..PP..",
+        "..PP........................PP..",
+        "..PP........................PP..",
+        "..PP........................PP..",
+        "..PP........................PP..",
+        "..PPPPPPPPPPPPPPPPPPPPPPPPPPPP..",
+        "..PPPPPPPPPPPPPPPPPPPPPPPPPPPP..",
+    ];
+    let rows = |picture: String| -> Vec<String> { picture.lines().map(str::to_owned).collect() };
+    let big_page = rows(icon(FILE, false, 32));
+    assert_eq!(big_page[..12], page);
+    assert_eq!(big_page[27..], page_bottom);
+    assert_eq!(rows(icon(link_kind, false, 32))[16..], link);
+    assert_eq!(rows(icon(FOLDER, true, 32))[8..24], drive);
+}
+
+/// The icon of `kind` at `side` pixels, on `BACKGROUND`, as text, a line
+/// for each row of pixels: `F` for the colour of a folder, `P` for the one
+/// of a page or a drive, `A` for the one of the arrow of a link, the same
+/// letters in lower case for those colours dimmer, and `.` for the
+/// background.
+fn icon(kind: Kind, this_pc: bool, side: u32) -> String {
+    let mut pixels = vec![pixel(BACKGROUND); (side * side) as usize];
+    let mut canvas = Canvas::new(&mut pixels, Size::new(side, side), side as usize).unwrap();
+    let square = Rect::new(0, 0, side as i32, side as i32);
+    draw_icon(&mut canvas, square, kind, this_pc, BACKGROUND);
+    let letters = [
+        (BACKGROUND, '.'),
+        (FOLDER_ICON, 'F'),
+        (FILE_ICON, 'P'),
+        (TEXT, 'A'),
+        (FOLDER_ICON.mix(BACKGROUND, 128), 'f'),
+        (FILE_ICON.mix(BACKGROUND, 128), 'p'),
+        (TEXT.mix(BACKGROUND, 128), 'a'),
+    ];
+    pixels
+        .chunks(side as usize)
+        .map(|row| {
+            row.iter()
+                .map(|&value| {
+                    letters
+                        .iter()
+                        .find(|(color, _)| pixel(*color) == value)
+                        .map_or('?', |&(_, letter)| letter)
+                })
+                .collect::<String>()
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+#[test]
+fn the_text_goes_in_the_middle_of_its_room() {
+    // The same text in a room as high as a cell, and in one of a row, 24
+    // high: in this one, half of the rest lower.
+    let fonts = FontSystem::new().unwrap();
+    let mut font = Font::new(&fonts, &FONT_FAMILIES, 9.0, 96).unwrap();
+    let height = font.cell().height as usize;
+    assert!(height < 24);
+    let lower = (24 - height) / 2;
+    let cells: Vec<CellChar> = text::cells("Hello, folder!").collect();
+    let mut pixels = vec![0; 200 * 100];
+    let mut canvas = Canvas::new(&mut pixels, Size::new(200, 100), 200).unwrap();
+    let room = Rect::new(0, 0, 200, height as i32);
+    draw_text(&mut canvas, &mut font, room, &cells, TEXT, BACKGROUND);
+    draw_text(
+        &mut canvas,
+        &mut font,
+        Rect::new(0, 40, 200, 64),
+        &cells,
+        TEXT,
+        BACKGROUND,
+    );
+    let row = |y: usize| pixels[y * 200..(y + 1) * 200].to_vec();
+    for y in 0..height {
+        assert_eq!(row(y), row(40 + lower + y), "row {y}");
+    }
+    assert!((0..height).any(|y| row(y).contains(&pixel(TEXT))));
+}
+
+#[test]
+fn a_part_of_the_path_highlighted_keeps_the_text_in_its_place() {
+    let now = Instant::now();
+    let (mut view, _) = open_in(r"C:\Users\ana\src", &[], now);
+    let header = Rect::new(0, 32, 399, 60);
+    let plain = draw(&mut view);
+    view.moved(Point::new(8 + 4 * 7, 45), now);
+    let crumb = view
+        .open
+        .as_ref()
+        .map(|open| open.layout.crumb(&open.header.crumbs[1]))
+        .unwrap();
+    let lit = draw(&mut view);
+    assert!(has(&lit, crumb, HOVERED));
+    // Outside the highlight, the header is the same.
+    for y in header.top..header.bottom {
+        for x in header.left..header.right {
+            if !crumb.contains_point(Point::new(x, y)) {
+                assert_eq!(at(&lit, x, y), at(&plain, x, y), "({x}, {y})");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_message_goes_in_lines_as_wide_as_the_names() {
+    let now = Instant::now();
+    let (mut view, fake) = open_in(r"C:\a", &[], now);
+    // From 8 to 379, 53 cells: 54 letters take two lines.
+    view.key(&key(VK_F5), now);
+    fake.reply(Err("a".repeat(54)));
+    view.woke();
+    let pixels = draw(&mut view);
+    assert!(has(&pixels, row(0), DIM));
+    assert!(has(&pixels, row(1), DIM));
+    assert!(!has(&pixels, Rect::new(0, 61, 8, 109), DIM));
+    view.key(&key(VK_F5), now);
+    fake.reply(Err("a".repeat(53)));
+    view.woke();
+    assert!(!has(&draw(&mut view), row(1), DIM));
+}
+
+#[test]
+fn the_scroll_bar_of_the_panel_follows_the_entries() {
+    let start = Instant::now();
+    let at = |ms| start + Duration::from_millis(ms);
+    let entries = files(100);
+    let (mut view, _) = open_in(r"C:\a", &borrowed(&entries), start);
+    let in_strip = |areas: &[Rect]| {
+        areas
+            .iter()
+            .any(|area| area.left >= 387 && area.right <= 399)
+    };
+    // The pointer on the strip widens it.
+    view.moved(Point::new(393, 300), at(0));
+    assert!(in_strip(&damage(&mut view)));
+    // End: the rows scroll, and the thumb goes to the bottom.
+    view.key(&key(VK_END), at(0));
+    let areas = damage(&mut view);
+    assert!(areas.contains(&LIST));
+    assert!(
+        areas
+            .iter()
+            .any(|area| area.left >= 387 && area.bottom > 700)
+    );
+    // A press above the thumb: a page up, with the rows drawn again; when
+    // the button goes up on the strip, it stays wide, and the pages stop.
+    view.down(Button::Left, Point::new(393, 100), at(100));
+    assert_eq!(view.scroll.top(), 40);
+    assert!(damage(&mut view).contains(&LIST));
+    view.up(Button::Left, Point::new(393, 100), at(150));
+    assert!(!view.has_damage());
+    assert_eq!(view.update(at(1000)), None);
+    assert_eq!(view.scroll.top(), 40);
+    // Dragged, the thumb takes the rows with it.
+    view.key(&key(VK_HOME), at(1000));
+    damage(&mut view);
+    view.down(Button::Left, Point::new(393, 70), at(1100));
+    view.moved(Point::new(393, 799), at(1100));
+    assert_eq!(view.scroll.top(), 70);
+    assert!(damage(&mut view).contains(&LIST));
+    view.up(Button::Left, Point::new(393, 799), at(1200));
+}
+
+#[test]
+fn the_wheel_follows_the_settings_of_windows() {
+    let now = Instant::now();
+    let entries = files(100);
+    let (mut view, _) = open_in(r"C:\a", &borrowed(&entries), now);
+    view.set_settings(MouseSettings {
+        wheel_lines: Some(1),
+        ..settings()
+    });
+    view.wheel(on_row(0), -120, false);
+    assert_eq!(view.scroll.top(), 1);
+}
+
+#[test]
+fn reading_the_folder_again_keeps_its_scroll() {
+    let now = Instant::now();
+    let entries = files(100);
+    let (mut view, fake) = open_in(r"C:\a", &borrowed(&entries), now);
+    // f70, selected at the top of the rows.
+    view.key(&key(VK_END), now);
+    view.key(&key(VK_PRIOR), now);
+    assert_eq!(selected_name(&view), Some("f70"));
+    assert_eq!(view.scroll.top(), 70);
+    view.key(&key(VK_F5), now);
+    fake.answer(&borrowed(&entries));
+    assert!(view.woke());
+    assert_eq!(view.scroll.top(), 70);
+    assert_eq!(selected_name(&view), Some("f70"));
+}
+
+#[test]
+fn a_narrower_panel_shows_less_of_the_path() {
+    let now = Instant::now();
+    let (mut view, _) = open_in(r"C:\Users\ana\source\repos\work\project", &[], now);
+    let crumbs = |view: &ExplorerView| view.open.as_ref().map(|open| open.header.crumbs.len());
+    assert_eq!(crumbs(&view), Some(7));
+    // 240 wide: 223 pixels for the path, 31 cells, and `…\` and the last
+    // parts that fit.
+    view.place(Rect::new(0, 32, 600, 800), 96, CELL);
+    assert!(crumbs(&view).is_some_and(|crumbs| crumbs < 7));
 }
 
 #[test]
