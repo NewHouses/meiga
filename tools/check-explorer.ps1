@@ -79,6 +79,10 @@ that:
 The first OK line tells how long the frames that opened the panel took to
 compose and present, and how long after the first one its entries came.
 
+On a screen so tall that the panel would have 60 rows or more, as at a
+scale of 100 %, the check makes the window lower first, with 40 rows: the
+folder of 60 entries has to scroll.
+
 As check-menu.ps1 does, the check moves the pointer out of the window,
 posts its messages while the thread of the window is suspended, and does not
 count on the highlights that the pointer makes staying. It types each key
@@ -1252,8 +1256,28 @@ function Send-AltCode([int]$Character) {
     Send-Keys @((Get-Key $VK_MENU $false) + @($WM_CHAR, $Character, 1))
 }
 
-# Opens the panel with a click on its button, and waits until it draws the
-# entries of its folder.
+# Makes the window lower, with the same width, if its panel would have 60
+# rows or more: the folder of 60 entries has to scroll. On a tall screen at
+# a scale of 100 %, meiga opens its window that high. 40 rows, as at 150 %
+# on a screen of 1080 lines.
+function Resize-Short {
+    $panel = Get-Panel
+    if ($panel.Rows -lt 60) { return }
+    $client = Get-Client
+    $outer = [Meiga.Tools.ExplorerCheck+RECT]::new()
+    if (-not $api::GetWindowRect($window, [ref]$outer)) {
+        throw "Could not read the size of the window of $exe."
+    }
+    $height = $client.Bottom - ($panel.Rows - 40) * $panel.Row
+    $outerHeight = $height + ($outer.Bottom - $outer.Top - $client.Bottom)
+    if (-not $api::SetWindowPos($window, [IntPtr]::Zero, 0, 0, $outer.Right - $outer.Left, $outerHeight, $SWP_RESIZE_ONLY)) {
+        throw 'SetWindowPos could not change the size of the window.'
+    }
+    Wait-For { (Get-Client).Bottom -eq $height } { "The window of $exe did not get a client area $height pixels high." }
+    Wait-Quiet 400
+}
+
+# Opens the panel with a click on its button, and waits until it draws the# entries of its folder.
 function Open-Panel([string]$What) {
     $start = @(Get-Log).Count
     Send-Click (Get-Middle $bar.Explorer)
@@ -1298,6 +1322,7 @@ try {
     $first = [int]((Invoke-Step 'start') -split ' ')[1]
     Wait-Title 'meiga-explorer-1' 'With one tab'
     Wait-Shown $first @() 'With one tab'
+    Resize-Short
     Move-Pointer
     Wait-Quiet 400
     $start = @(Get-Log).Count
