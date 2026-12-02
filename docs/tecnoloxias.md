@@ -1,6 +1,6 @@
 # Tecnoloxías
 
-> Estado: subfase 5.1. Este documento crece con cada PR: cada tecnoloxía nova engádese cando se empeza a usar. No M3 chegaron [§63](#63-crear-os-procesos-fóra-do-fío-da-interface), crear os procesos fóra do fío da interface, e [§64](#64-a-cobertura-e-os-mutantes), a cobertura e os mutantes; na 3.1, [§65](#65-os-títulos-da-tab), os títulos da tab; na 3.2, [§66](#66-os-grafemas-e-as-palabras-dun-campo-de-texto), os grafemas e as palabras dun campo de texto; na 3.3, [§67](#67-renomear-unha-tab-noutros-programas), renomear unha tab noutros programas; na 4.1, [§68](#68-o-cartafol-e-o-prompt-que-di-a-shell), o cartafol e o *prompt* que di a shell; na 4.2, [§69](#69-a-integración-de-powershell-noutros-programas), a integración de PowerShell noutros programas; na 4.3, [§70](#70-a-integración-de-cmd-noutros-programas), a integración de cmd noutros programas; na 4.4, [§71](#71-a-integración-de-bash-noutros-programas), a integración de bash noutros programas; na 4.5, [§72](#72-o-estado-de-cada-tab-noutros-programas), o estado de cada tab noutros programas; e na 5.1, [§73](#73-os-cartafoles-noutros-programas), os cartafoles noutros programas.
+> Estado: subfase 5.2. Este documento crece con cada PR: cada tecnoloxía nova engádese cando se empeza a usar. No M3 chegaron [§63](#63-crear-os-procesos-fóra-do-fío-da-interface), crear os procesos fóra do fío da interface, e [§64](#64-a-cobertura-e-os-mutantes), a cobertura e os mutantes; na 3.1, [§65](#65-os-títulos-da-tab), os títulos da tab; na 3.2, [§66](#66-os-grafemas-e-as-palabras-dun-campo-de-texto), os grafemas e as palabras dun campo de texto; na 3.3, [§67](#67-renomear-unha-tab-noutros-programas), renomear unha tab noutros programas; na 4.1, [§68](#68-o-cartafol-e-o-prompt-que-di-a-shell), o cartafol e o *prompt* que di a shell; na 4.2, [§69](#69-a-integración-de-powershell-noutros-programas), a integración de PowerShell noutros programas; na 4.3, [§70](#70-a-integración-de-cmd-noutros-programas), a integración de cmd noutros programas; na 4.4, [§71](#71-a-integración-de-bash-noutros-programas), a integración de bash noutros programas; na 4.5, [§72](#72-o-estado-de-cada-tab-noutros-programas), o estado de cada tab noutros programas; na 5.1, [§73](#73-os-cartafoles-noutros-programas), os cartafoles noutros programas; e na 5.2, [§74](#74-os-paneis-de-cartafoles-noutros-programas), os paneis de cartafoles noutros programas.
 
 Para cada tecnoloxía explícase que é, por que a usamos e como está configurada en meiga. A explicación liña a liña de cada arquivo está en [Código](codigo/README.md).
 
@@ -1111,7 +1111,7 @@ Un clic co botón dereito na columna 5 e na fila 3 é `ESC [ M " % #` no primeir
 1. [`OpenClipboard`](https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-openclipboard) abre o portapapeis para unha xanela. Só o pode ter aberto un programa á vez: se outro o ten, falla. meiga téntao outra vez despois de 10, 20, 40 e 80 ms, como moito 150 ms, coma o Windows Terminal.
 2. Para copiar, `EmptyClipboard` baleira o portapapeis e fai a xanela a súa dona, e [`SetClipboardData`](https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-setclipboarddata) pon o texto: unha memoria global ([`GlobalAlloc`](https://learn.microsoft.com/windows/win32/api/winbase/nf-winbase-globalalloc) con `GMEM_MOVEABLE`), que desde ese momento é do portapapeis.
 3. Para pegar, `GetClipboardData(CF_UNICODETEXT)` dá a memoria do texto, que se le entre `GlobalLock` e `GlobalUnlock` mentres o portapapeis está aberto. Se non hai texto, por exemplo cunha imaxe, non dá nada.
-4. `CloseClipboard` pécha o portapapeis.
+4. `CloseClipboard` pecha o portapapeis.
 
 **Quen máis o le.** O historial do portapapeis (Win + V) e a sincronización entre dispositivos len cada texto novo, e para iso abren o portapapeis un intre. O Escritorio remoto tamén o le, para levalo ao outro equipo.
 
@@ -2097,3 +2097,36 @@ Git para Windows marca oculto o cartafol `.git`, e os outros que empezan por pun
 | A listaxe chega enteira e ordenada, e mentres tanto o explorador mostra o que mostraba | A orde non cambia diante do usuario, e a selección non salta |
 
 O código explícase en [Código › meiga-core](codigo/meiga-core.md) e [Código › meiga-win](codigo/meiga-win.md).
+
+## 74. Os paneis de cartafoles noutros programas
+
+**Onde van.** Os editores teñen o explorador nunha barra lateral á esquerda: VS Code abre o seu con Ctrl+Maiús+E ([`userinterface.md`](https://github.com/microsoft/vscode-docs/blob/8012cbd1f5704f82f0c4916839efcad26abe2468/docs/editing/getting-started/userinterface.md#L28-L44)), coma Zed ([`project-panel.md`](https://github.com/zed-industries/zed/blob/c7bb7fe2f8138f8c5fc4cd09a780833530aaea44/docs/src/project-panel.md#L8-L29), [`default-windows.json`](https://github.com/zed-industries/zed/blob/c7bb7fe2f8138f8c5fc4cd09a780833530aaea44/assets/keymaps/default-windows.json#L691-L700)), e Warp ten unha árbore na súa barra de ferramentas ([File Tree](https://docs.warp.dev/code/code-editor/file-tree/)). Os exploradores de terminal ocupan todo o panel: kitty, co seu escolledor ([`choose-files.rst`](https://github.com/kovidgoyal/kitty/blob/a3e20028ae4ebf322916980a3335df828e55416a/docs/kittens/choose-files.rst#L8-L44)), yazi, lf, ranger e nnn. As paletas, coma a de ordes de Windows Terminal ([`command-palette.md`](https://github.com/MicrosoftDocs/terminal/blob/886e4d1083adcf5d0ea6bd80a33d499a87b01da0/TerminalDocs/command-palette.md#L8-L14)) ou o Quick Open de VS Code, son unha caixa arriba no centro. Wave mostra os cartafoles nun bloque do seu mosaico ([`widgets.mdx`](https://github.com/wavetermdev/waveterm/blob/9f1c9670d407be3b93cf090319a63ef30bf54d0e/docs/docs/widgets.mdx#L53-L100)); WezTerm non ten explorador, só unha lista xenérica que configura o usuario ([`InputSelector.md`](https://github.com/wezterm/wezterm/blob/b65608c35ff43c8cc746945b48f1f6d96472e116/docs/config/lua/keyassignment/InputSelector.md#L10-L31)).
+
+**As teclas e o rato:**
+
+| | Entrar e subir | Ocultos e ler outra vez | Rato |
+|---|---|---|---|
+| O Explorador de Windows | Intro abre; Alt+↑ sobe; Retroceso volta atrás no historial ([atallos de teclado](https://support.microsoft.com/en-us/accessibility/windows/keyboard-shortcuts-in-windows)) | Ocultos no menú Ver; F5 | Dobre clic abre; migas de pan na ruta |
+| Far Manager | Intro abre; Ctrl+RePáx sobe ([`FarEng.hlf.m4`](https://github.com/FarGroup/FarManager/blob/2519315020b14bc5a712e7276fb476defd3a733b/far/FarEng.hlf.m4#L350-L409)) | Ctrl+H; Ctrl+R | A roda despraza |
+| Total Commander | Intro abre; Retroceso sobe | F2 le outra vez | Migas de pan que se poden premer ([capturas](https://www.ghisler.com/screenshots_new/en/09.html)) |
+| kitty 0.45 | Tab entra, Maiús+Tab sobe, Intro acepta e insire a ruta | Lembra os ocultos | Un clic |
+| yazi 26.9 | ← e → ([`keymap-default.toml`](https://github.com/sxyazi/yazi/blob/59fb32105725453098c544cc27eda3fd4db8dd20/yazi-config/preset/keymap-default.toml#L16-L42)); Intro abre cun programa | `.` | Un clic selecciona; a roda move a selección |
+| lf r42 | ← e → ([`doc.md`](https://github.com/gokcehan/lf/blob/8b8780299a834a589c4bcfdc54e59164bef89c8b/doc.md#L408-L435)) | `zh`; Ctrl+R | Apagado por defecto |
+| nnn 5.3 | ← e → ([`nnn.1`](https://github.com/jarun/nnn/blob/a93d0bd4c1871bc442165c792c1433984bd1cde5/nnn.1#L223-L255)) | `.` | Un clic selecciona, dobre abre; premer a ruta sobe |
+| Wave | Alt+↑ sobe; Intro abre ([`preview-directory.tsx`](https://github.com/wavetermdev/waveterm/blob/9f1c9670d407be3b93cf090319a63ef30bf54d0e/frontend/app/view/preview/preview-directory.tsx#L586-L695)) | Un botón | Un clic selecciona, dobre abre |
+
+**Mentres le.** Ningún mostra que le ao instante: VS Code pon a icona de carga nun nodo lento despois de 800 ms ([`asyncDataTree.ts`](https://github.com/microsoft/vscode/blob/8a54d5abd3a5a01a293ee60ec5686ce5e2caf6e8/src/vs/base/browser/ui/tree/asyncDataTree.ts#L1141-L1181)); ranger mostra `...`, e `not accessible` se falla ([`browsercolumn.py`](https://github.com/ranger/ranger/blob/4bd20bb023bcbaddb03a5bf6680817fc8a68d9e8/ranger/gui/widgets/browsercolumn.py#L62-L105)); yazi distingue «Loading…», «No items» e «Error: …» ([`current.lua`](https://github.com/sxyazi/yazi/blob/59fb32105725453098c544cc27eda3fd4db8dd20/yazi-plugin/preset/components/current.lua#L13-L24)); e Wave, unha capa «Cannot Read Directory» ([`preview-model.tsx`](https://github.com/wavetermdev/waveterm/blob/9f1c9670d407be3b93cf090319a63ef30bf54d0e/frontend/app/view/preview/preview-model.tsx#L227-L257)).
+
+**En meiga**, desde a 5.2 ([ADR 0038](adr/0038-o-panel-do-explorador.md)):
+
+| Regra | Por que |
+|---|---|
+| Un panel á esquerda, por riba do terminal, desde a barra ata abaixo, dun terzo do ancho entre 240 e 480 píxeles ao 100 % | Coma VS Code e Zed, co mesmo atallo; o terminal non cambia de tamaño, e debúxase á dereita sen redebuxar o panel |
+| Abre no cartafol da tab: o último de Windows que deu a súa shell, ou onde empezou o seu programa | O cartafol onde traballa o usuario |
+| As teclas: ↑↓, RePáx e AvPáx, Inicio e Fin; → e Intro entran; ←, Retroceso e Alt+↑ soben; Ctrl+H, ocultos; F5, ler outra vez; Esc pecha | As do plan, e as do Explorador e de Far |
+| Un clic selecciona, o dobre entra; a roda despraza sen mover a selección; as partes da ruta levan aos seus cartafoles; a barra de desprazamento do terminal | Coma o Explorador e os de terminal con rato |
+| Por riba das raíces, This PC, coas letras das unidades | Ir a outra unidade sen escribir |
+| «Reading…» só despois de 0,3 segundos, sen animación | Nin escintila nos cartafoles rápidos, nin parece parado nos de rede |
+| Modal coma o menú, pero non se pecha ao perder o foco nin ao cambiar o tamaño | As teclas non chegan ao programa, e a navegación non se perde |
+
+O código explícase en [Código › meiga-core](codigo/meiga-core.md) e [Código › meiga](codigo/meiga.md).

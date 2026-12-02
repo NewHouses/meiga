@@ -156,6 +156,7 @@ enum Target {
     Close(TabId),
     New,
     Profiles,
+    Explorer,
     Scroll(Side),
     /// A button of the window.
     Caption(CaptionButton),
@@ -166,7 +167,11 @@ impl Target {
     const fn tab(self) -> Option<TabId> {
         match self {
             Target::Tab(id) | Target::Close(id) => Some(id),
-            Target::New | Target::Profiles | Target::Scroll(_) | Target::Caption(_) => None,
+            Target::New
+            | Target::Profiles
+            | Target::Explorer
+            | Target::Scroll(_)
+            | Target::Caption(_) => None,
         }
     }
 }
@@ -181,6 +186,8 @@ enum Press {
     New,
     /// The left button, on the button that opens the menu of the profiles.
     Profiles,
+    /// The left button, on the button that opens the explorer.
+    Explorer,
     /// The left button, on a button that scrolls the tabs: they scrolled,
     /// and scroll again while it stays down.
     Scroll(Side),
@@ -241,6 +248,8 @@ pub struct TabBar {
     /// Whether the window has the focus: the glyphs of its buttons are
     /// dimmer without it.
     focused: bool,
+    /// Whether the panel of the explorer is open: its button stays lit.
+    explorer: bool,
     /// When Windows takes two clicks as a double click.
     click_settings: ClickSettings,
     /// The clicks of the left button on the tabs, and the tab of the last
@@ -280,6 +289,7 @@ impl TabBar {
             reveal: false,
             frame,
             focused: false,
+            explorer: false,
             click_settings: ClickSettings::default(),
             clicks: Clicks::new(),
             clicked: None,
@@ -404,6 +414,14 @@ impl TabBar {
     /// Windows takes two clicks as a double click as `settings` says.
     pub const fn set_click_settings(&mut self, settings: ClickSettings) {
         self.click_settings = settings;
+    }
+
+    /// The panel of the explorer opened, or closed: its button is lit while
+    /// it is open.
+    pub fn set_explorer(&mut self, open: bool) {
+        if mem::replace(&mut self.explorer, open) != open {
+            self.damage(self.layout.explorer());
+        }
     }
 
     /// A button went down where the bar does not get it: as in Windows, a
@@ -532,6 +550,7 @@ impl TabBar {
             (Button::Left, Target::Close(id)) => Press::Close(id),
             (Button::Left, Target::New) => Press::New,
             (Button::Left, Target::Profiles) => Press::Profiles,
+            (Button::Left, Target::Explorer) => Press::Explorer,
             (Button::Left, Target::Caption(caption)) => Press::Caption(caption),
             (Button::Left, Target::Scroll(side)) => {
                 if !self.scroll(tabs, side, |layout| layout.step(side)) {
@@ -589,6 +608,9 @@ impl TabBar {
             }
             (Press::Profiles, Button::Left) => (self.hover == Some(Target::Profiles))
                 .then_some(TabAction::ProfileMenu { keyboard: false }),
+            (Press::Explorer, Button::Left) => {
+                (self.hover == Some(Target::Explorer)).then_some(TabAction::Explorer)
+            }
             (Press::Caption(caption), Button::Left) => {
                 (self.hover == Some(Target::Caption(caption))).then_some(match caption {
                     CaptionButton::Minimize => TabAction::Minimize,
@@ -767,6 +789,9 @@ impl TabBar {
         }
         if clip.intersects(self.layout.profiles()) {
             self.draw_profiles(canvas);
+        }
+        if clip.intersects(self.layout.explorer()) {
+            self.draw_explorer(canvas);
         }
         if self.frame.buttons {
             for button in CaptionButton::ALL {
@@ -994,6 +1019,23 @@ impl TabBar {
         draw_diagonals(canvas, self.layout.chevron(), self.layout.stroke(), color);
     }
 
+    /// Draws the button that opens the explorer, lit while its panel is
+    /// open.
+    fn draw_explorer(&self, canvas: &mut Canvas<'_>) {
+        let fill = self
+            .button_color(Target::Explorer, Press::Explorer)
+            .or(self.explorer.then_some(BUTTON_HOVERED));
+        if let Some(fill) = fill {
+            canvas.fill(self.layout.explorer_highlight(), fill);
+        }
+        let color = if self.explorer || self.hover == Some(Target::Explorer) {
+            HOVERED_TEXT
+        } else {
+            TEXT
+        };
+        draw_folder(canvas, self.layout.folder(), self.layout.stroke(), color);
+    }
+
     /// Draws the button `button` of the window: its highlight, as big as
     /// the button, and its glyph, restore while the window is maximized.
     fn draw_caption(&self, canvas: &mut Canvas<'_>, button: CaptionButton) {
@@ -1060,6 +1102,7 @@ impl TabBar {
             Part::Close(index) => id(index).map(Target::Close),
             Part::New => Some(Target::New),
             Part::Profiles => Some(Target::Profiles),
+            Part::Explorer => Some(Target::Explorer),
             // A button that cannot scroll the tabs is not highlighted, and a
             // press on it does nothing.
             Part::Scroll(side) => self.layout.can_scroll(side).then_some(Target::Scroll(side)),
@@ -1090,6 +1133,7 @@ impl TabBar {
                 Target::Close(id) => self.damage_close(tabs, id),
                 Target::New => self.damage(self.layout.new_tab()),
                 Target::Profiles => self.damage(self.layout.profiles()),
+                Target::Explorer => self.damage(self.layout.explorer()),
                 Target::Scroll(side) => self.damage_scroll(side),
                 Target::Caption(button) => self.damage(self.layout.caption(button)),
                 Target::Tab(_) => {}
@@ -1103,6 +1147,7 @@ impl TabBar {
             Press::Close(id) => self.damage_close(tabs, id),
             Press::New => self.damage(self.layout.new_tab()),
             Press::Profiles => self.damage(self.layout.profiles()),
+            Press::Explorer => self.damage(self.layout.explorer()),
             Press::Scroll(side) => self.damage_scroll(side),
             Press::Caption(button) => self.damage(self.layout.caption(button)),
             Press::Middle(_) | Press::Right(_) => {}
@@ -1262,6 +1307,28 @@ fn draw_outline(canvas: &mut Canvas<'_>, rect: Rect, stroke: u32, color: Rgb) {
     );
 }
 
+/// Draws a folder in `rect`, with lines `stroke` pixels thick: the outline
+/// of its body, from a fifth of its height down, and above it, on the left,
+/// the outline of its tab, as wide as five twelfths of it.
+fn draw_folder(canvas: &mut Canvas<'_>, rect: Rect, stroke: u32, color: Rgb) {
+    // A glyph is a few pixels.
+    let (width, height, thick) = (rect.width() as i32, rect.height() as i32, stroke as i32);
+    let tab = rect.left + width * 5 / 12;
+    let body = rect.top + height / 5;
+    draw_outline(
+        canvas,
+        Rect::new(rect.left, body, rect.right, rect.bottom),
+        stroke,
+        color,
+    );
+    canvas.fill(Rect::new(rect.left, rect.top, tab, rect.top + thick), color);
+    canvas.fill(
+        Rect::new(rect.left, rect.top, rect.left + thick, body),
+        color,
+    );
+    canvas.fill(Rect::new(tab - thick, rect.top, tab, body), color);
+}
+
 /// Draws the glyph of restore in the square `rect`, with lines `stroke`
 /// pixels thick: a square in front, in its bottom left corner, and another
 /// one behind it, `offset` pixels up and to the right, without what the
@@ -1313,18 +1380,19 @@ mod tests {
         maximized: true,
     };
 
-    /// The tabs of `programs`, the first one active, in a window of 983
+    /// The tabs of `programs`, the first one active, in a window of 1015
     /// pixels at 100 %, maximized, with the title bar of meiga, and their
-    /// bar: the buttons of the window on its right, from 845, and 736 pixels
-    /// for the tabs, as the 800 of the bar of 2.8, which had no buttons of
-    /// the window nor room to drag it. The window does not have the focus.
+    /// bar: the button of the explorer on its left, up to 32, the buttons
+    /// of the window on its right, from 877, and 736 pixels for the tabs,
+    /// as the 800 of the bar of 2.8, which had neither of them nor room to
+    /// drag the window. The window does not have the focus.
     fn bar(programs: &[&str]) -> (TabBar, model::Window<String>) {
         let mut tabs = model::Window::new(programs[0].to_owned());
         for program in &programs[1..] {
             tabs.open((*program).to_owned());
         }
         let fonts = FontSystem::new().unwrap();
-        let bar = TabBar::new(&fonts, 96, 983, tabs.tab_count(), MAXIMIZED).unwrap();
+        let bar = TabBar::new(&fonts, 96, 1015, tabs.tab_count(), MAXIMIZED).unwrap();
         (bar, tabs)
     }
 
@@ -1332,10 +1400,10 @@ mod tests {
         bar(&["pwsh", "cmd", "wsl"])
     }
 
-    /// `count` tabs, the first one active, in a window of 983 pixels at
+    /// `count` tabs, the first one active, in a window of 1015 pixels at
     /// 100 %. From 8 on, they do not fit even at their narrowest, 100
-    /// pixels: the strip, from 28 to 716, is between the buttons that scroll
-    /// it, from 4 to 28 and from 716 to 740.
+    /// pixels: the strip, from 60 to 748, is between the buttons that scroll
+    /// it, from 36 to 60 and from 748 to 772.
     fn many(count: usize) -> (TabBar, model::Window<String>) {
         let names: Vec<String> = (1..=count).map(|tab| tab.to_string()).collect();
         let names: Vec<&str> = names.iter().map(String::as_str).collect();
@@ -1370,54 +1438,54 @@ mod tests {
     }
 
     /// The whole bar, as its damage says when it is drawn again.
-    const WHOLE: Rect = Rect::new(0, 0, 983, 32);
+    const WHOLE: Rect = Rect::new(0, 0, 1015, 32);
 
     #[test]
     fn the_pointer_draws_again_only_what_it_highlights() {
         let (mut bar, tabs) = three();
         // Onto the second tab, which the window follows from now on.
-        assert!(bar.moved(&tabs, Point::new(300, 20)));
-        assert_eq!(damage(&mut bar), [Rect::new(244, 0, 485, 32)]);
-        assert!(!bar.moved(&tabs, Point::new(310, 2)));
+        assert!(bar.moved(&tabs, Point::new(332, 20)));
+        assert_eq!(damage(&mut bar), [Rect::new(276, 0, 517, 32)]);
+        assert!(!bar.moved(&tabs, Point::new(342, 2)));
         assert_eq!(damage(&mut bar), []);
         // Onto its close button: only the button.
-        bar.moved(&tabs, Point::new(460, 20));
-        assert_eq!(damage(&mut bar), [Rect::new(456, 6, 480, 30)]);
+        bar.moved(&tabs, Point::new(492, 20));
+        assert_eq!(damage(&mut bar), [Rect::new(488, 6, 512, 30)]);
         // Onto the next tab: both tabs, with the button.
-        bar.moved(&tabs, Point::new(500, 20));
+        bar.moved(&tabs, Point::new(532, 20));
         assert_eq!(
             damage(&mut bar),
-            [Rect::new(244, 0, 485, 32), Rect::new(484, 0, 725, 32)]
+            [Rect::new(276, 0, 517, 32), Rect::new(516, 0, 757, 32)]
         );
         bar.left(&tabs);
-        assert_eq!(damage(&mut bar), [Rect::new(484, 0, 725, 32)]);
+        assert_eq!(damage(&mut bar), [Rect::new(516, 0, 757, 32)]);
         // The button that opens a tab, the one that opens the menu of the
         // profiles, joined to it, and the empty bar.
-        assert!(bar.moved(&tabs, Point::new(740, 10)));
-        assert_eq!(damage(&mut bar), [Rect::new(728, 4, 756, 32)]);
-        bar.moved(&tabs, Point::new(770, 10));
+        assert!(bar.moved(&tabs, Point::new(772, 10)));
+        assert_eq!(damage(&mut bar), [Rect::new(760, 4, 788, 32)]);
+        bar.moved(&tabs, Point::new(802, 10));
         assert_eq!(
             damage(&mut bar),
-            [Rect::new(728, 4, 756, 32), Rect::new(756, 4, 780, 32)]
+            [Rect::new(760, 4, 788, 32), Rect::new(788, 4, 812, 32)]
         );
-        bar.moved(&tabs, Point::new(780, 10));
-        assert_eq!(damage(&mut bar), [Rect::new(756, 4, 780, 32)]);
-        assert!(!bar.moved(&tabs, Point::new(790, 10)));
+        bar.moved(&tabs, Point::new(812, 10));
+        assert_eq!(damage(&mut bar), [Rect::new(788, 4, 812, 32)]);
+        assert!(!bar.moved(&tabs, Point::new(822, 10)));
         assert!(!bar.has_damage());
         // The menu of the profiles opens below both.
-        assert_eq!(bar.buttons(), Rect::new(728, 4, 780, 32));
+        assert_eq!(bar.buttons(), Rect::new(760, 4, 812, 32));
     }
 
     #[test]
     fn the_left_button_shows_a_tab_when_it_goes_down() {
         let (mut bar, tabs) = three();
-        bar.moved(&tabs, Point::new(300, 20));
+        bar.moved(&tabs, Point::new(332, 20));
         let action = down(&mut bar, &tabs, Button::Left);
         assert_eq!(action, Some(TabAction::Activate(id(&tabs, 1))));
         assert!(!bar.is_pressed());
         assert_eq!(bar.up(&tabs, Button::Left), None);
         // The empty bar does nothing: Windows drags the window from it.
-        bar.moved(&tabs, Point::new(790, 20));
+        bar.moved(&tabs, Point::new(822, 20));
         assert_eq!(down(&mut bar, &tabs, Button::Left), None);
         assert_eq!(down(&mut bar, &tabs, Button::Right), None);
         assert!(!bar.is_pressed());
@@ -1425,7 +1493,7 @@ mod tests {
 
     #[test]
     fn a_double_click_on_a_tab_edits_its_name() {
-        // The second tab goes from 244 to 484, after the first one.
+        // The second tab goes from 276 to 516, after the first one.
         let (mut bar, tabs) = three();
         let (first, second) = (id(&tabs, 0), id(&tabs, 1));
         let start = Instant::now();
@@ -1434,71 +1502,71 @@ mod tests {
             bar.moved(&tabs, Point::new(x, 20));
             bar.down(&tabs, Button::Left, start + after * ms)
         };
-        assert_eq!(click(&mut bar, 300, 0), Some(TabAction::Activate(second)));
-        assert_eq!(click(&mut bar, 300, 400), Some(TabAction::Rename(second)));
+        assert_eq!(click(&mut bar, 332, 0), Some(TabAction::Activate(second)));
+        assert_eq!(click(&mut bar, 332, 400), Some(TabAction::Rename(second)));
         // As in Windows, a third click is a first one again, and a fourth
         // one a second one.
-        assert_eq!(click(&mut bar, 300, 500), Some(TabAction::Activate(second)));
-        assert_eq!(click(&mut bar, 300, 600), Some(TabAction::Rename(second)));
+        assert_eq!(click(&mut bar, 332, 500), Some(TabAction::Activate(second)));
+        assert_eq!(click(&mut bar, 332, 600), Some(TabAction::Rename(second)));
         // So is a click after the time of a double click, 500 ms by default.
         assert_eq!(
-            click(&mut bar, 300, 1200),
+            click(&mut bar, 332, 1200),
             Some(TabAction::Activate(second))
         );
         assert_eq!(
-            click(&mut bar, 300, 1800),
+            click(&mut bar, 332, 1800),
             Some(TabAction::Activate(second))
         );
-        assert_eq!(click(&mut bar, 300, 1900), Some(TabAction::Rename(second)));
+        assert_eq!(click(&mut bar, 332, 1900), Some(TabAction::Rename(second)));
         // Near the last click, but on another tab: for Windows, a double
         // click all the same, after which a click is a first one.
-        assert_eq!(click(&mut bar, 243, 3000), Some(TabAction::Activate(first)));
+        assert_eq!(click(&mut bar, 275, 3000), Some(TabAction::Activate(first)));
         assert_eq!(
-            click(&mut bar, 245, 3100),
+            click(&mut bar, 277, 3100),
             Some(TabAction::Activate(second))
         );
         assert_eq!(
-            click(&mut bar, 245, 3200),
+            click(&mut bar, 277, 3200),
             Some(TabAction::Activate(second))
         );
-        assert_eq!(click(&mut bar, 245, 3300), Some(TabAction::Rename(second)));
+        assert_eq!(click(&mut bar, 277, 3300), Some(TabAction::Rename(second)));
         // Another press between them: as in Windows, no double click.
         assert_eq!(
-            click(&mut bar, 300, 5000),
+            click(&mut bar, 332, 5000),
             Some(TabAction::Activate(second))
         );
         bar.down(&tabs, Button::Right, start + 5100 * ms);
         bar.up(&tabs, Button::Right);
         assert_eq!(
-            click(&mut bar, 300, 5200),
+            click(&mut bar, 332, 5200),
             Some(TabAction::Activate(second))
         );
         // Far from the first click of the pair: neither.
         assert_eq!(
-            click(&mut bar, 303, 5300),
+            click(&mut bar, 335, 5300),
             Some(TabAction::Activate(second))
         );
         // Nor with a press that the bar does not get between them, as on
         // the terminal.
         assert_eq!(
-            click(&mut bar, 300, 6000),
+            click(&mut bar, 332, 6000),
             Some(TabAction::Activate(second))
         );
         bar.forget_clicks();
         assert_eq!(
-            click(&mut bar, 300, 6100),
+            click(&mut bar, 332, 6100),
             Some(TabAction::Activate(second))
         );
         // Nor with one on the bar where it has nothing, as the room to drag
         // the window, between the button of the profiles and the buttons of
         // the window.
         assert_eq!(
-            click(&mut bar, 300, 6700),
+            click(&mut bar, 332, 6700),
             Some(TabAction::Activate(second))
         );
-        assert_eq!(click(&mut bar, 810, 6750), None);
+        assert_eq!(click(&mut bar, 842, 6750), None);
         assert_eq!(
-            click(&mut bar, 300, 6800),
+            click(&mut bar, 332, 6800),
             Some(TabAction::Activate(second))
         );
         // With the double-click time of Windows at 100 ms, two clicks 200 ms
@@ -1508,19 +1576,19 @@ mod tests {
             ..ClickSettings::default()
         });
         let activate = Some(TabAction::Activate(second));
-        assert_eq!(click(&mut bar, 300, 7000), activate);
-        assert_eq!(click(&mut bar, 300, 7200), activate);
-        assert_eq!(click(&mut bar, 300, 7250), Some(TabAction::Rename(second)));
+        assert_eq!(click(&mut bar, 332, 7000), activate);
+        assert_eq!(click(&mut bar, 332, 7200), activate);
+        assert_eq!(click(&mut bar, 332, 7250), Some(TabAction::Rename(second)));
     }
 
     #[test]
     fn buttons_act_when_the_left_button_goes_up_on_them() {
         let (mut bar, tabs) = three();
-        bar.moved(&tabs, Point::new(460, 20));
+        bar.moved(&tabs, Point::new(492, 20));
         damage(&mut bar);
         assert_eq!(down(&mut bar, &tabs, Button::Left), None);
         assert!(bar.is_pressed());
-        assert_eq!(damage(&mut bar), [Rect::new(456, 6, 480, 30)]);
+        assert_eq!(damage(&mut bar), [Rect::new(488, 6, 512, 30)]);
         // Other buttons do nothing meanwhile.
         assert_eq!(down(&mut bar, &tabs, Button::Middle), None);
         assert_eq!(bar.up(&tabs, Button::Middle), None);
@@ -1528,56 +1596,56 @@ mod tests {
         let action = bar.up(&tabs, Button::Left);
         assert_eq!(action, Some(TabAction::CloseTab(id(&tabs, 1))));
         assert!(!bar.is_pressed());
-        assert_eq!(damage(&mut bar), [Rect::new(456, 6, 480, 30)]);
+        assert_eq!(damage(&mut bar), [Rect::new(488, 6, 512, 30)]);
 
         // Moving away takes the click back.
-        bar.moved(&tabs, Point::new(740, 10));
+        bar.moved(&tabs, Point::new(772, 10));
         down(&mut bar, &tabs, Button::Left);
-        bar.moved(&tabs, Point::new(740, 100));
+        bar.moved(&tabs, Point::new(772, 100));
         assert_eq!(bar.up(&tabs, Button::Left), None);
         assert!(!bar.is_pressed());
         // And coming back gives it again.
-        bar.moved(&tabs, Point::new(740, 10));
+        bar.moved(&tabs, Point::new(772, 10));
         down(&mut bar, &tabs, Button::Left);
-        bar.moved(&tabs, Point::new(300, 10));
-        bar.moved(&tabs, Point::new(745, 25));
+        bar.moved(&tabs, Point::new(332, 10));
+        bar.moved(&tabs, Point::new(777, 25));
         assert_eq!(bar.up(&tabs, Button::Left), Some(TabAction::New));
 
         // The button that opens the menu of the profiles, which is not the
         // one that opens a tab, although they are joined.
-        bar.moved(&tabs, Point::new(770, 10));
+        bar.moved(&tabs, Point::new(802, 10));
         damage(&mut bar);
         assert_eq!(down(&mut bar, &tabs, Button::Left), None);
-        assert_eq!(damage(&mut bar), [Rect::new(756, 4, 780, 32)]);
-        bar.moved(&tabs, Point::new(750, 10));
+        assert_eq!(damage(&mut bar), [Rect::new(788, 4, 812, 32)]);
+        bar.moved(&tabs, Point::new(782, 10));
         assert_eq!(bar.up(&tabs, Button::Left), None);
-        bar.moved(&tabs, Point::new(760, 10));
+        bar.moved(&tabs, Point::new(792, 10));
         down(&mut bar, &tabs, Button::Left);
         let action = bar.up(&tabs, Button::Left);
         assert_eq!(action, Some(TabAction::ProfileMenu { keyboard: false }));
-        bar.moved(&tabs, Point::new(750, 10));
+        bar.moved(&tabs, Point::new(782, 10));
         down(&mut bar, &tabs, Button::Left);
-        bar.moved(&tabs, Point::new(760, 10));
+        bar.moved(&tabs, Point::new(792, 10));
         assert_eq!(bar.up(&tabs, Button::Left), None);
     }
 
     #[test]
     fn the_middle_button_closes_the_tab_where_it_goes_down_and_up() {
         let (mut bar, tabs) = three();
-        bar.moved(&tabs, Point::new(100, 20));
+        bar.moved(&tabs, Point::new(132, 20));
         assert_eq!(down(&mut bar, &tabs, Button::Middle), None);
         assert!(bar.is_pressed());
         // Its close button is part of the tab.
-        bar.moved(&tabs, Point::new(220, 20));
+        bar.moved(&tabs, Point::new(252, 20));
         let action = bar.up(&tabs, Button::Middle);
         assert_eq!(action, Some(TabAction::CloseTab(id(&tabs, 0))));
         // Not on another tab.
-        bar.moved(&tabs, Point::new(300, 20));
+        bar.moved(&tabs, Point::new(332, 20));
         down(&mut bar, &tabs, Button::Middle);
-        bar.moved(&tabs, Point::new(100, 20));
+        bar.moved(&tabs, Point::new(132, 20));
         assert_eq!(bar.up(&tabs, Button::Middle), None);
         // Not on the button that opens a tab.
-        bar.moved(&tabs, Point::new(740, 20));
+        bar.moved(&tabs, Point::new(772, 20));
         assert_eq!(down(&mut bar, &tabs, Button::Middle), None);
         assert!(!bar.is_pressed());
     }
@@ -1585,7 +1653,7 @@ mod tests {
     #[test]
     fn the_right_button_opens_the_menu_of_the_tab_where_it_goes_down_and_up() {
         let (mut bar, tabs) = three();
-        bar.moved(&tabs, Point::new(300, 20));
+        bar.moved(&tabs, Point::new(332, 20));
         damage(&mut bar);
         // It does not show the tab, and draws nothing.
         assert_eq!(down(&mut bar, &tabs, Button::Right), None);
@@ -1593,22 +1661,22 @@ mod tests {
         assert!(!bar.has_damage());
         // The menu opens where the button goes up, also on the close button
         // of the tab.
-        bar.moved(&tabs, Point::new(460, 20));
+        bar.moved(&tabs, Point::new(492, 20));
         let action = bar.up(&tabs, Button::Right);
-        let menu = TabAction::Menu(id(&tabs, 1), Point::new(460, 20));
+        let menu = TabAction::Menu(id(&tabs, 1), Point::new(492, 20));
         assert_eq!(action, Some(menu));
         assert!(!bar.is_pressed());
         // Not on another tab, nor below the bar.
-        bar.moved(&tabs, Point::new(100, 20));
+        bar.moved(&tabs, Point::new(132, 20));
         down(&mut bar, &tabs, Button::Right);
-        bar.moved(&tabs, Point::new(300, 20));
+        bar.moved(&tabs, Point::new(332, 20));
         assert_eq!(bar.up(&tabs, Button::Right), None);
-        bar.moved(&tabs, Point::new(100, 20));
+        bar.moved(&tabs, Point::new(132, 20));
         down(&mut bar, &tabs, Button::Right);
-        bar.moved(&tabs, Point::new(100, 40));
+        bar.moved(&tabs, Point::new(132, 40));
         assert_eq!(bar.up(&tabs, Button::Right), None);
         // Not on the buttons that open a tab and the menu of the profiles.
-        for x in [740, 770] {
+        for x in [772, 802] {
             bar.moved(&tabs, Point::new(x, 20));
             assert_eq!(down(&mut bar, &tabs, Button::Right), None);
             assert!(!bar.is_pressed());
@@ -1618,19 +1686,19 @@ mod tests {
     #[test]
     fn losing_the_mouse_takes_the_click_back() {
         let (mut bar, tabs) = three();
-        bar.moved(&tabs, Point::new(220, 20));
+        bar.moved(&tabs, Point::new(252, 20));
         down(&mut bar, &tabs, Button::Left);
         damage(&mut bar);
         bar.capture_lost(&tabs);
         assert!(!bar.is_pressed());
-        assert_eq!(damage(&mut bar), [Rect::new(216, 6, 240, 30)]);
+        assert_eq!(damage(&mut bar), [Rect::new(248, 6, 272, 30)]);
         assert_eq!(bar.up(&tabs, Button::Left), None);
     }
 
     #[test]
     fn a_new_layout_draws_the_whole_bar_and_finds_the_pointer_again() {
         let (mut bar, mut tabs) = three();
-        bar.moved(&tabs, Point::new(300, 20));
+        bar.moved(&tabs, Point::new(332, 20));
         damage(&mut bar);
         let closed = tabs.close(id(&tabs, 1));
         assert!(matches!(
@@ -1646,22 +1714,22 @@ mod tests {
         assert_eq!(bar.hover, Some(Target::Tab(id(&tabs, 1))));
         bar.label_changed(1);
         bar.label_changed(1);
-        assert_eq!(damage(&mut bar), [Rect::new(252, 4, 456, 32)]);
+        assert_eq!(damage(&mut bar), [Rect::new(284, 4, 488, 32)]);
         // The same width is no change; another one is.
-        bar.resize(983, &tabs);
+        bar.resize(1015, &tabs);
         assert!(!bar.has_damage());
-        bar.resize(783, &tabs);
-        assert_eq!(damage(&mut bar), [Rect::new(0, 0, 783, 32)]);
+        bar.resize(815, &tabs);
+        assert_eq!(damage(&mut bar), [Rect::new(0, 0, 815, 32)]);
         bar.set_dpi(144, &tabs);
         assert_eq!(bar.height(), 48);
-        assert_eq!(damage(&mut bar), [Rect::new(0, 0, 783, 48)]);
+        assert_eq!(damage(&mut bar), [Rect::new(0, 0, 815, 48)]);
     }
 
     #[test]
     fn the_wheel_scrolls_a_tab_for_each_step_while_the_tabs_do_not_fit() {
         // While they fit, it does nothing.
         let (mut bar, tabs) = three();
-        bar.moved(&tabs, Point::new(300, 20));
+        bar.moved(&tabs, Point::new(332, 20));
         damage(&mut bar);
         bar.wheel(&tabs, -120, false);
         assert!(!bar.has_damage());
@@ -1669,7 +1737,7 @@ mod tests {
         // 112 pixels of the row of tabs do not fit in the strip.
         let (mut bar, tabs) = many(8);
         assert_eq!(bar.layout.max_scroll(), 112);
-        bar.moved(&tabs, Point::new(250, 20));
+        bar.moved(&tabs, Point::new(282, 20));
         damage(&mut bar);
         // Backward, a tab towards the last one, which draws all the bar,
         // and the pointer is on the next tab.
@@ -1677,7 +1745,7 @@ mod tests {
         assert_eq!(bar.layout.scroll(), 100);
         assert_eq!(damage(&mut bar), [WHOLE]);
         assert!(bar.tab(0).is_empty());
-        assert_eq!(bar.tab(1), Rect::new(28, 4, 128, 32));
+        assert_eq!(bar.tab(1), Rect::new(60, 4, 160, 32));
         assert_eq!(bar.hover, Some(Target::Tab(id(&tabs, 3))));
         // As far as they can, and then nothing.
         bar.wheel(&tabs, -120, false);
@@ -1711,13 +1779,13 @@ mod tests {
         let after = |milliseconds| now + Duration::from_millis(milliseconds);
         // Towards the first tab, they cannot scroll: the pointer on the
         // button highlights nothing, and the press does nothing.
-        bar.moved(&tabs, Point::new(10, 20));
+        bar.moved(&tabs, Point::new(42, 20));
         assert_eq!(bar.hover, None);
         assert_eq!(down(&mut bar, &tabs, Button::Left), None);
         assert!(!bar.is_pressed());
         // Towards the last one, until the first tab that the strip hides,
         // even in part, is all in it.
-        bar.moved(&tabs, Point::new(720, 20));
+        bar.moved(&tabs, Point::new(752, 20));
         damage(&mut bar);
         assert_eq!(down(&mut bar, &tabs, Button::Left), None);
         assert!(bar.is_pressed());
@@ -1728,12 +1796,12 @@ mod tests {
         assert_eq!(bar.tick(&tabs, after(249)), Some(after(250)));
         assert_eq!(bar.layout.scroll(), 12);
         // Not while the pointer is out of the button.
-        bar.moved(&tabs, Point::new(700, 20));
+        bar.moved(&tabs, Point::new(732, 20));
         assert_eq!(bar.tick(&tabs, after(300)), None);
         assert_eq!(bar.layout.scroll(), 12);
         // Back on it, at once, and then every 100 ms, until they cannot
         // scroll further.
-        bar.moved(&tabs, Point::new(720, 20));
+        bar.moved(&tabs, Point::new(752, 20));
         assert_eq!(bar.tick(&tabs, after(400)), Some(after(500)));
         assert_eq!(bar.layout.scroll(), 112);
         assert_eq!(bar.tick(&tabs, after(450)), Some(after(500)));
@@ -1751,7 +1819,7 @@ mod tests {
 
         // Towards the first one, until the tab on the left of the first one
         // that is all in the strip is all in it too.
-        bar.moved(&tabs, Point::new(10, 20));
+        bar.moved(&tabs, Point::new(42, 20));
         assert_eq!(down(&mut bar, &tabs, Button::Left), None);
         assert_eq!(bar.layout.scroll(), 300);
         assert!(bar.tick(&tabs, after(1000)).is_some());
@@ -1765,10 +1833,10 @@ mod tests {
     #[test]
     fn what_cannot_scroll_the_strip_changes_nothing() {
         // Ten tabs, scrolled to the end, and the sixth closed with the mouse,
-        // with its close button from (288, 6) to (312, 30): the others keep
+        // with its close button from (320, 6) to (344, 30): the others keep
         // their width, and the strip its scroll, past the end of the row.
         let (mut bar, mut tabs) = many(10);
-        bar.moved(&tabs, Point::new(300, 20));
+        bar.moved(&tabs, Point::new(332, 20));
         bar.wheel(&tabs, -4 * 120, false);
         assert_eq!(bar.layout.scroll(), 312);
         close_with_mouse(&mut bar, &mut tabs, 5);
@@ -1776,9 +1844,9 @@ mod tests {
         // The pointer on the button that scrolls the strip to the right,
         // which cannot, draws nothing, and the left button there does
         // nothing.
-        bar.moved(&tabs, Point::new(742, 20));
+        bar.moved(&tabs, Point::new(774, 20));
         damage(&mut bar);
-        bar.moved(&tabs, Point::new(720, 20));
+        bar.moved(&tabs, Point::new(752, 20));
         assert_eq!(bar.hover, None);
         assert!(!bar.has_damage());
         assert_eq!(down(&mut bar, &tabs, Button::Left), None);
@@ -1789,12 +1857,12 @@ mod tests {
         assert!(!bar.has_damage());
         // Nor, towards the first one, while the middle button is down on a
         // tab: the middle button is the wheel.
-        bar.moved(&tabs, Point::new(250, 20));
+        bar.moved(&tabs, Point::new(282, 20));
         assert_eq!(down(&mut bar, &tabs, Button::Middle), None);
         bar.wheel(&tabs, 120, false);
         assert_eq!(bar.layout.scroll(), 312);
         assert!(bar.frozen);
-        bar.moved(&tabs, Point::new(742, 20));
+        bar.moved(&tabs, Point::new(774, 20));
         assert_eq!(bar.up(&tabs, Button::Middle), None);
         // No one scrolled the strip: once the pointer leaves the bar, the
         // tabs get their width, and the strip shows the tab that is shown,
@@ -1806,12 +1874,12 @@ mod tests {
         // A button that the strip, as it is drawn, can scroll lets the tabs
         // get their width first, also if then they fit, and it scrolls
         // nothing: eight tabs, and the close button of the third, from
-        // (300, 6) to (324, 30), closes it.
+        // (332, 6) to (356, 30), closes it.
         let (mut bar, mut tabs) = many(8);
-        bar.moved(&tabs, Point::new(310, 20));
+        bar.moved(&tabs, Point::new(342, 20));
         close_with_mouse(&mut bar, &mut tabs, 2);
         assert!(bar.layout.can_scroll(Side::Right));
-        bar.moved(&tabs, Point::new(720, 20));
+        bar.moved(&tabs, Point::new(752, 20));
         assert_eq!(bar.hover, Some(Target::Scroll(Side::Right)));
         assert_eq!(down(&mut bar, &tabs, Button::Left), None);
         assert!(!bar.frozen);
@@ -1822,10 +1890,10 @@ mod tests {
     #[test]
     fn tabs_closed_with_the_mouse_keep_their_width_until_the_pointer_leaves_the_bar() {
         // Six tabs of 122 pixels: the close button of the third goes from
-        // (342, 6) to (366, 30).
+        // (374, 6) to (398, 30).
         let (mut bar, mut tabs) = many(6);
         assert_eq!(bar.layout.tab_width(), 122);
-        bar.moved(&tabs, Point::new(350, 20));
+        bar.moved(&tabs, Point::new(382, 20));
         close_with_mouse(&mut bar, &mut tabs, 2);
         // The next tab takes its place, with its close button under the
         // pointer.
@@ -1846,7 +1914,7 @@ mod tests {
         bar.tab_closed(&tabs, 0);
         assert_eq!(bar.layout.tab_width(), 122);
         // A button that opens a tab follows the last one.
-        assert_eq!(bar.buttons(), Rect::new(374, 4, 426, 32));
+        assert_eq!(bar.buttons(), Rect::new(406, 4, 458, 32));
         // Once the pointer leaves the bar, they get their width.
         damage(&mut bar);
         bar.left(&tabs);
@@ -1856,20 +1924,20 @@ mod tests {
 
     #[test]
     fn the_last_tab_and_the_keyboard_let_the_others_get_their_width_at_once() {
-        // The close button of the last of six tabs goes from (708, 6) to
-        // (732, 30).
+        // The close button of the last of six tabs goes from (740, 6) to
+        // (764, 30).
         let (mut bar, mut tabs) = many(6);
-        bar.moved(&tabs, Point::new(720, 20));
+        bar.moved(&tabs, Point::new(752, 20));
         close_with_mouse(&mut bar, &mut tabs, 5);
         assert_eq!(bar.layout.tab_width(), 147);
         // With the pointer on the bar, the keyboard does not keep them.
-        bar.moved(&tabs, Point::new(300, 20));
+        bar.moved(&tabs, Point::new(332, 20));
         let first = id(&tabs, 0);
         assert!(tabs.close(first).is_ok());
         bar.tab_closed(&tabs, 0);
         assert_eq!(bar.layout.tab_width(), 184);
         // Nor the mouse, once the pointer is out of the bar: a menu has it.
-        bar.moved(&tabs, Point::new(200, 20));
+        bar.moved(&tabs, Point::new(232, 20));
         let tab = id(&tabs, 1);
         down(&mut bar, &tabs, Button::Middle);
         assert_eq!(
@@ -1890,7 +1958,7 @@ mod tests {
         damage(&mut bar);
         bar.settle(&tabs);
         assert_eq!(bar.layout.scroll(), 312);
-        assert_eq!(bar.tab(9), Rect::new(616, 4, 716, 32));
+        assert_eq!(bar.tab(9), Rect::new(648, 4, 748, 32));
         assert_eq!(damage(&mut bar), [WHOLE]);
         // Once: the wheel takes it away.
         bar.wheel(&tabs, 4 * 120, false);
@@ -1914,9 +1982,9 @@ mod tests {
         assert_eq!(bar.layout.scroll(), 312);
 
         // While the tabs keep their width, they do not scroll: the close
-        // button of the third, from (300, 6) to (324, 30), closes it.
+        // button of the third, from (332, 6) to (356, 30), closes it.
         bar.scroll_to_tab(&tabs, 0);
-        bar.moved(&tabs, Point::new(310, 20));
+        bar.moved(&tabs, Point::new(342, 20));
         close_with_mouse(&mut bar, &mut tabs, 2);
         assert!(tabs.activate(id(&tabs, 8)).is_ok());
         bar.shown();
@@ -1934,34 +2002,34 @@ mod tests {
         let palette = Palette::MEIGA;
         // The strip hides half of the first tab, the active one, on its
         // left: both buttons can scroll it. Their chevrons point to their
-        // sides, from (17, 14) to the middle of (14, 14) to (18, 22), and
-        // from (726, 14) to the middle of (726, 14) to (730, 22).
+        // sides, from (49, 14) to the middle of (46, 14) to (50, 22), and
+        // from (758, 14) to the middle of (758, 14) to (762, 22).
         bar.wheel(&tabs, -60, false);
         assert_eq!(bar.layout.scroll(), 50);
         let pixels = draw(&mut bar, &tabs);
-        assert_eq!(at(&pixels, 27, 31), pixel(BAR));
-        assert_eq!(at(&pixels, 28, 31), pixel(palette.background));
-        assert_eq!(at(&pixels, 77, 31), pixel(palette.background));
-        for (x, y) in [(17, 14), (14, 17), (14, 18), (17, 21), (726, 14), (729, 18)] {
+        assert_eq!(at(&pixels, 59, 31), pixel(BAR));
+        assert_eq!(at(&pixels, 60, 31), pixel(palette.background));
+        assert_eq!(at(&pixels, 109, 31), pixel(palette.background));
+        for (x, y) in [(49, 14), (46, 17), (46, 18), (49, 21), (758, 14), (761, 18)] {
             assert_eq!(at(&pixels, x, y), pixel(TEXT), "({x}, {y})");
         }
-        assert_eq!(at(&pixels, 15, 14), pixel(BAR));
+        assert_eq!(at(&pixels, 47, 14), pixel(BAR));
         // At the first tab, the button on the left is darker, and the
         // pointer does not highlight it.
         bar.wheel(&tabs, 120, false);
-        bar.moved(&tabs, Point::new(10, 20));
+        bar.moved(&tabs, Point::new(42, 20));
         let pixels = draw(&mut bar, &tabs);
-        assert_eq!(at(&pixels, 17, 14), pixel(DISABLED_TEXT));
-        assert_eq!(at(&pixels, 6, 6), pixel(BAR));
-        assert_eq!(at(&pixels, 726, 14), pixel(TEXT));
-        // The one on the right is highlighted, from (718, 6) to (738, 30).
-        bar.moved(&tabs, Point::new(720, 20));
+        assert_eq!(at(&pixels, 49, 14), pixel(DISABLED_TEXT));
+        assert_eq!(at(&pixels, 38, 6), pixel(BAR));
+        assert_eq!(at(&pixels, 758, 14), pixel(TEXT));
+        // The one on the right is highlighted, from (750, 6) to (770, 30).
+        bar.moved(&tabs, Point::new(752, 20));
         let pixels = draw(&mut bar, &tabs);
-        assert_eq!(at(&pixels, 718, 6), pixel(BUTTON_HOVERED));
-        assert_eq!(at(&pixels, 726, 14), pixel(HOVERED_TEXT));
+        assert_eq!(at(&pixels, 750, 6), pixel(BUTTON_HOVERED));
+        assert_eq!(at(&pixels, 758, 14), pixel(HOVERED_TEXT));
         down(&mut bar, &tabs, Button::Left);
         let pixels = draw(&mut bar, &tabs);
-        assert_eq!(at(&pixels, 737, 29), pixel(BUTTON_PRESSED));
+        assert_eq!(at(&pixels, 769, 29), pixel(BUTTON_PRESSED));
     }
 
     /// The content of a tab with an indicator.
@@ -1979,15 +2047,15 @@ mod tests {
 
     #[test]
     fn an_indicator_goes_before_the_title_with_a_blank_cell() {
-        // Tabs of 184 pixels: the title of the second one goes from 196 to
-        // 344, of the third from 380 to 528, and of the fourth from 564 to
-        // 712. The tabs are plain.
+        // Tabs of 184 pixels: the title of the second one goes from 228 to
+        // 376, of the third from 412 to 560, and of the fourth from 596 to
+        // 744. The tabs are plain.
         let mut tabs = model::Window::new(Marked("pwsh", None));
         tabs.open(Marked("cmd", Some(Indicator::Ended)));
         tabs.open(Marked("wsl", Some(Indicator::Activity)));
         tabs.open(Marked("ssh", Some(Indicator::Bell)));
         let fonts = FontSystem::new().unwrap();
-        let mut bar = TabBar::new(&fonts, 96, 983, tabs.tab_count(), MAXIMIZED).unwrap();
+        let mut bar = TabBar::new(&fonts, 96, 1015, tabs.tab_count(), MAXIMIZED).unwrap();
         // A cell is a few pixels.
         let cell = bar.font_mut().cell().width as i32;
         let pixels = draw(&mut bar, &tabs);
@@ -1997,51 +2065,51 @@ mod tests {
         let side = cell.min(28);
         let top = 4 + (28 - side) / 2;
         for (x, y) in [
-            (196, top),
-            (196 + side - 1, top),
-            (196, top + side - 1),
-            (196 + side - 1, top + side - 1),
+            (228, top),
+            (228 + side - 1, top),
+            (228, top + side - 1),
+            (228 + side - 1, top + side - 1),
         ] {
             assert_eq!(at(&pixels, x as usize, y as usize), pixel(ENDED));
         }
         assert_eq!(
-            at(&pixels, (196 + side / 2) as usize, top as usize),
+            at(&pixels, (228 + side / 2) as usize, top as usize),
             pixel(BAR)
         );
-        let title = Rect::new(196 + 2 * cell, 4, 344, 32);
+        let title = Rect::new(228 + 2 * cell, 4, 376, 32);
         assert!(text_in(&pixels, title, TEXT, BAR));
         // The activity, in the colour of the title.
-        let dot = Rect::new(380, 4, 380 + cell, 32);
+        let dot = Rect::new(412, 4, 412 + cell, 32);
         assert!(text_in(&pixels, dot, TEXT, BAR));
         // The bell, two cells wide, in amber.
-        let bell = Rect::new(564, 4, 564 + 2 * cell, 32);
+        let bell = Rect::new(596, 4, 596 + 2 * cell, 32);
         assert!(text_in(&pixels, bell, BELL, BAR));
-        let title = Rect::new(564 + 3 * cell, 4, 712, 32);
+        let title = Rect::new(596 + 3 * cell, 4, 744, 32);
         assert!(text_in(&pixels, title, TEXT, BAR));
     }
 
     #[test]
     fn the_cells_of_an_area_are_whole_cells() {
-        assert_eq!(columns(Rect::new(10, 0, 45, 32), 10), 3);
-        assert_eq!(columns(Rect::new(10, 0, 50, 32), 10), 4);
-        assert_eq!(columns(Rect::new(10, 0, 19, 32), 10), 0);
+        assert_eq!(columns(Rect::new(42, 0, 77, 32), 10), 3);
+        assert_eq!(columns(Rect::new(42, 0, 82, 32), 10), 4);
+        assert_eq!(columns(Rect::new(42, 0, 51, 32), 10), 0);
     }
 
     #[test]
     fn an_indicator_needs_room_for_itself_and_a_blank_cell() {
         // Three cells of 10 pixels: the dot, a blank one and one of title.
-        let three = Rect::new(10, 4, 40, 32);
+        let three = Rect::new(42, 4, 72, 32);
         let dot = Some(Indicator::Activity);
-        let slot = Rect::new(10, 4, 20, 32);
-        let expected = (Rect::new(30, 4, 40, 32), Some((Indicator::Activity, slot)));
+        let slot = Rect::new(42, 4, 52, 32);
+        let expected = (Rect::new(62, 4, 72, 32), Some((Indicator::Activity, slot)));
         assert_eq!(split_title(three, 10, dot), expected);
         // The bell, two cells, and the blank one: no room left for the title.
         let bell = Some(Indicator::Bell);
-        let slot = Rect::new(10, 4, 30, 32);
-        let expected = (Rect::new(40, 4, 40, 32), Some((Indicator::Bell, slot)));
+        let slot = Rect::new(42, 4, 62, 32);
+        let expected = (Rect::new(72, 4, 72, 32), Some((Indicator::Bell, slot)));
         assert_eq!(split_title(three, 10, bell), expected);
         // Without room for the blank cell, without an indicator.
-        let two = Rect::new(10, 4, 30, 32);
+        let two = Rect::new(42, 4, 62, 32);
         assert_eq!(split_title(two, 10, bell), (two, None));
         assert_eq!(split_title(three, 10, None), (three, None));
     }
@@ -2055,98 +2123,98 @@ mod tests {
         tabs.open(Marked("wsl", Some(Indicator::Activity)));
         tabs.open(Marked("ssh", Some(Indicator::Bell)));
         let fonts = FontSystem::new().unwrap();
-        let bar = TabBar::new(&fonts, 96, 983, tabs.tab_count(), MAXIMIZED).unwrap();
+        let bar = TabBar::new(&fonts, 96, 1015, tabs.tab_count(), MAXIMIZED).unwrap();
         let cell = bar.cell().width as i32;
-        assert_eq!(bar.text_area(0, None), Rect::new(12, 4, 160, 32));
+        assert_eq!(bar.text_area(0, None), Rect::new(44, 4, 192, 32));
         let ended = Some(Indicator::Ended);
         assert_eq!(
             bar.text_area(1, ended),
-            Rect::new(196 + 2 * cell, 4, 344, 32)
+            Rect::new(228 + 2 * cell, 4, 376, 32)
         );
         let bell = Some(Indicator::Bell);
         assert_eq!(
             bar.text_area(3, bell),
-            Rect::new(564 + 3 * cell, 4, 712, 32)
+            Rect::new(596 + 3 * cell, 4, 744, 32)
         );
-        // Out of the strip, nothing. The first tab goes from 28 to 128, and
-        // its close button from 100.
+        // Out of the strip, nothing. The first tab goes from 60 to 160, and
+        // its close button from 132.
         let (bar, _) = many(10);
-        assert_eq!(bar.text_area(0, None), Rect::new(36, 4, 100, 32));
+        assert_eq!(bar.text_area(0, None), Rect::new(68, 4, 132, 32));
         assert!(bar.text_area(7, None).is_empty());
     }
 
     /// Draws the whole bar of `tabs` on a canvas of its size, and returns
     /// its pixels.
     fn draw<T: Label>(bar: &mut TabBar, tabs: &model::Window<T>) -> Vec<u32> {
-        let size = Size::new(983, bar.height());
+        let size = Size::new(1015, bar.height());
         let mut pixels = vec![0; size.area() as usize];
-        let mut canvas = Canvas::new(&mut pixels, size, 983).unwrap();
+        let mut canvas = Canvas::new(&mut pixels, size, 1015).unwrap();
         bar.draw(&mut canvas, tabs, &Palette::MEIGA, None);
         pixels
     }
 
     fn at(pixels: &[u32], x: usize, y: usize) -> u32 {
-        pixels[y * 983 + x]
+        pixels[y * 1015 + x]
     }
 
     #[test]
     fn the_active_tab_has_the_colours_of_the_terminal() {
         // Tabs of 184 pixels, and the pointer on the fourth.
         let (mut bar, tabs) = bar(&["pwsh", "cmd", "wsl", "ssh"]);
-        bar.moved(&tabs, Point::new(600, 20));
+        bar.moved(&tabs, Point::new(632, 20));
         let pixels = draw(&mut bar, &tabs);
         let palette = Palette::MEIGA;
         // Above the tabs, the bar; the active tab, down to its bottom; the
         // tab under the pointer; and a plain one.
-        assert_eq!(at(&pixels, 100, 2), pixel(BAR));
-        assert_eq!(at(&pixels, 5, 31), pixel(palette.background));
-        assert_eq!(at(&pixels, 590, 31), pixel(HOVERED_TAB));
-        assert_eq!(at(&pixels, 250, 31), pixel(BAR));
+        assert_eq!(at(&pixels, 132, 2), pixel(BAR));
+        assert_eq!(at(&pixels, 37, 31), pixel(palette.background));
+        assert_eq!(at(&pixels, 622, 31), pixel(HOVERED_TAB));
+        assert_eq!(at(&pixels, 282, 31), pixel(BAR));
         // A separator only between two plain tabs: the second and the
         // third.
-        assert_eq!(at(&pixels, 372, 18), pixel(SEPARATOR));
-        assert_eq!(at(&pixels, 188, 18), pixel(BAR));
-        assert_eq!(at(&pixels, 556, 18), pixel(HOVERED_TAB));
+        assert_eq!(at(&pixels, 404, 18), pixel(SEPARATOR));
+        assert_eq!(at(&pixels, 220, 18), pixel(BAR));
+        assert_eq!(at(&pixels, 588, 18), pixel(HOVERED_TAB));
         // Each title, in the colours of its tab.
         for (title, text, background) in [
             (
-                Rect::new(12, 4, 160, 32),
+                Rect::new(44, 4, 192, 32),
                 palette.foreground,
                 palette.background,
             ),
-            (Rect::new(196, 4, 344, 32), TEXT, BAR),
-            (Rect::new(564, 4, 712, 32), HOVERED_TEXT, HOVERED_TAB),
+            (Rect::new(228, 4, 376, 32), TEXT, BAR),
+            (Rect::new(596, 4, 744, 32), HOVERED_TEXT, HOVERED_TAB),
         ] {
             assert!(text_in(&pixels, title, text, background), "{title:?}");
         }
         // The crosses, as steps, in the colour of the text of their tabs.
-        for (x, y) in [(168, 14), (175, 14), (171, 17), (172, 17), (175, 21)] {
+        for (x, y) in [(200, 14), (207, 14), (203, 17), (204, 17), (207, 21)] {
             assert_eq!(at(&pixels, x, y), pixel(palette.foreground));
         }
-        assert_eq!(at(&pixels, 169, 14), pixel(palette.background));
-        assert_eq!(at(&pixels, 352, 14), pixel(TEXT));
-        assert_eq!(at(&pixels, 720, 14), pixel(HOVERED_TEXT));
-        // The plus, with arms of 5 pixels around its middle, (757, 17).
-        for (x, y) in [(752, 17), (762, 17), (757, 12), (757, 22), (757, 17)] {
+        assert_eq!(at(&pixels, 201, 14), pixel(palette.background));
+        assert_eq!(at(&pixels, 384, 14), pixel(TEXT));
+        assert_eq!(at(&pixels, 752, 14), pixel(HOVERED_TEXT));
+        // The plus, with arms of 5 pixels around its middle, (789, 17).
+        for (x, y) in [(784, 17), (794, 17), (789, 12), (789, 22), (789, 17)] {
             assert_eq!(at(&pixels, x, y), pixel(TEXT));
         }
-        for (x, y) in [(756, 16), (763, 17), (757, 23)] {
+        for (x, y) in [(788, 16), (795, 17), (789, 23)] {
             assert_eq!(at(&pixels, x, y), pixel(BAR));
         }
-        // The chevron, from (780, 16) to (788, 20): two lines as steps,
+        // The chevron, from (812, 16) to (820, 20): two lines as steps,
         // which meet in the middle of its bottom.
-        for (x, y) in [(780, 16), (787, 16), (783, 19), (784, 19)] {
+        for (x, y) in [(812, 16), (819, 16), (815, 19), (816, 19)] {
             assert_eq!(at(&pixels, x, y), pixel(TEXT));
         }
-        for (x, y) in [(781, 16), (783, 18), (783, 20)] {
+        for (x, y) in [(813, 16), (815, 18), (815, 20)] {
             assert_eq!(at(&pixels, x, y), pixel(BAR));
         }
     }
 
     #[test]
     fn the_field_of_a_name_shows_its_selection_and_its_caret() {
-        // Tabs of 184 pixels: the title of the active one goes from 12 to
-        // 160, and its cells are in the middle of the height of the tab.
+        // Tabs of 184 pixels: the title of the active one goes from 44 to
+        // 192, and its cells are in the middle of the height of the tab.
         let (mut bar, tabs) = bar(&["pwsh", "cmd", "wsl", "ssh"]);
         let cell = bar.cell();
         let (width, height) = (cell.width as i32, cell.height as i32);
@@ -2160,22 +2228,22 @@ mod tests {
             },
             caret: Some(2),
         };
-        let size = Size::new(983, bar.height());
+        let size = Size::new(1015, bar.height());
         let mut pixels = vec![0; size.area() as usize];
-        let mut canvas = Canvas::new(&mut pixels, size, 983).unwrap();
+        let mut canvas = Canvas::new(&mut pixels, size, 1015).unwrap();
         bar.draw(&mut canvas, &tabs, &Palette::MEIGA, Some((0, field)));
         let palette = Palette::MEIGA;
         // The selected cells on the background of the selection of the
         // terminal, and the other one on the background of the tab, which is
         // above and below them too.
-        let selected = Rect::new(12, top, 12 + 2 * width, top + height);
+        let selected = Rect::new(44, top, 44 + 2 * width, top + height);
         assert!(text_in(
             &pixels,
             selected,
             palette.foreground,
             palette.selection
         ));
-        let other = Rect::new(12 + 2 * width, top, 12 + 3 * width, top + height);
+        let other = Rect::new(44 + 2 * width, top, 44 + 3 * width, top + height);
         assert!(text_in(
             &pixels,
             other,
@@ -2183,14 +2251,14 @@ mod tests {
             palette.background
         ));
         assert_eq!(
-            at(&pixels, 12, (top - 1) as usize),
+            at(&pixels, 44, (top - 1) as usize),
             pixel(palette.background)
         );
         let below = (top + height) as usize;
-        assert_eq!(at(&pixels, 12, below), pixel(palette.background));
+        assert_eq!(at(&pixels, 44, below), pixel(palette.background));
         // The caret, two pixels wide, on the left side of the fourth cell, as
         // high as a cell.
-        let caret = 12 + 3 * width;
+        let caret = 44 + 3 * width;
         for y in [top, top + height - 1] {
             for x in [caret, caret + 1] {
                 assert_eq!(
@@ -2205,7 +2273,7 @@ mod tests {
         );
         // And nothing of the title after it.
         for y in 4..32 {
-            for x in caret + 2..160 {
+            for x in caret + 2..192 {
                 assert_eq!(
                     at(&pixels, x as usize, y as usize),
                     pixel(palette.background)
@@ -2217,11 +2285,12 @@ mod tests {
     #[test]
     fn the_field_of_a_tab_that_the_strip_cuts_starts_where_the_strip_does() {
         // Three tenths of a notch of the wheel scroll the tabs 30 pixels:
-        // the title of the first one goes from 6 to 70, and the strip shows
-        // it from 28, where the clicks of the field find its first cell.
+        // the title of the first one goes from 38 to 102, and the strip
+        // shows it from 60, where the clicks of the field find its first
+        // cell.
         let (mut bar, tabs) = many(10);
         bar.wheel(&tabs, -36, false);
-        assert_eq!(bar.text_area(0, None), Rect::new(28, 4, 70, 32));
+        assert_eq!(bar.text_area(0, None), Rect::new(60, 4, 102, 32));
         let cell = bar.cell();
         let (width, height) = (cell.width as i32, cell.height as i32);
         let top = 4 + (28 - height) / 2;
@@ -2234,12 +2303,12 @@ mod tests {
             },
             caret: None,
         };
-        let size = Size::new(983, bar.height());
+        let size = Size::new(1015, bar.height());
         let mut pixels = vec![0; size.area() as usize];
-        let mut canvas = Canvas::new(&mut pixels, size, 983).unwrap();
+        let mut canvas = Canvas::new(&mut pixels, size, 1015).unwrap();
         bar.draw(&mut canvas, &tabs, &Palette::MEIGA, Some((0, field)));
         let palette = Palette::MEIGA;
-        let selected = Rect::new(28, top, 28 + 3 * width, top + height);
+        let selected = Rect::new(60, top, 60 + 3 * width, top + height);
         assert!(text_in(
             &pixels,
             selected,
@@ -2249,47 +2318,98 @@ mod tests {
     }
 
     #[test]
+    fn the_button_of_the_explorer_opens_it_and_stays_lit_while_it_is_open() {
+        // The button goes from (4, 4) to (32, 32), its highlight from (6, 6)
+        // to (30, 30), and its folder from (12, 13) to (24, 23): the outline
+        // of its body from 15 down, and of its tab on the left of 17 above.
+        let (mut bar, tabs) = three();
+        let button = Rect::new(4, 4, 32, 32);
+        assert!(bar.moved(&tabs, Point::new(20, 20)));
+        assert_eq!(damage(&mut bar), [button]);
+        let pixels = draw(&mut bar, &tabs);
+        assert_eq!(at(&pixels, 6, 6), pixel(BUTTON_HOVERED));
+        for (x, y) in [
+            (12, 13),
+            (14, 13),
+            (16, 14),
+            (12, 14),
+            (12, 22),
+            (23, 15),
+            (23, 22),
+            (20, 15),
+        ] {
+            assert_eq!(at(&pixels, x, y), pixel(HOVERED_TEXT), "({x}, {y})");
+        }
+        for (x, y) in [(17, 13), (20, 14), (14, 14), (18, 18)] {
+            assert_eq!(at(&pixels, x, y), pixel(BUTTON_HOVERED), "({x}, {y})");
+        }
+        assert_eq!(down(&mut bar, &tabs, Button::Left), None);
+        assert_eq!(damage(&mut bar), [button]);
+        assert_eq!(at(&draw(&mut bar, &tabs), 6, 6), pixel(BUTTON_PRESSED));
+        assert_eq!(bar.up(&tabs, Button::Left), Some(TabAction::Explorer));
+        // Not when it goes up elsewhere.
+        down(&mut bar, &tabs, Button::Left);
+        bar.moved(&tabs, Point::new(100, 20));
+        assert_eq!(bar.up(&tabs, Button::Left), None);
+        // Lit while the panel is open, also without the pointer.
+        bar.left(&tabs);
+        damage(&mut bar);
+        bar.set_explorer(true);
+        assert_eq!(damage(&mut bar), [button]);
+        bar.set_explorer(true);
+        assert!(!bar.has_damage());
+        let pixels = draw(&mut bar, &tabs);
+        assert_eq!(at(&pixels, 6, 6), pixel(BUTTON_HOVERED));
+        assert_eq!(at(&pixels, 12, 13), pixel(HOVERED_TEXT));
+        bar.set_explorer(false);
+        assert_eq!(damage(&mut bar), [button]);
+        let pixels = draw(&mut bar, &tabs);
+        assert_eq!(at(&pixels, 6, 6), pixel(BAR));
+        assert_eq!(at(&pixels, 12, 13), pixel(TEXT));
+    }
+
+    #[test]
     fn buttons_are_highlighted_under_the_pointer_and_while_pressed() {
         // The highlight of the close button of the second tab goes from
-        // (458, 8) to (478, 28), the one of the button that opens a tab
-        // from (730, 6) to (754, 30), and the one of the button that opens
-        // the menu of the profiles from (758, 6) to (778, 30).
+        // (490, 8) to (510, 28), the one of the button that opens a tab
+        // from (762, 6) to (786, 30), and the one of the button that opens
+        // the menu of the profiles from (790, 6) to (810, 30).
         let (mut bar, tabs) = three();
-        bar.moved(&tabs, Point::new(460, 20));
-        assert_eq!(at(&draw(&mut bar, &tabs), 458, 8), pixel(BUTTON_HOVERED));
+        bar.moved(&tabs, Point::new(492, 20));
+        assert_eq!(at(&draw(&mut bar, &tabs), 490, 8), pixel(BUTTON_HOVERED));
         down(&mut bar, &tabs, Button::Left);
-        assert_eq!(at(&draw(&mut bar, &tabs), 477, 27), pixel(BUTTON_PRESSED));
+        assert_eq!(at(&draw(&mut bar, &tabs), 509, 27), pixel(BUTTON_PRESSED));
         // While it is pressed, no other button is highlighted.
-        bar.moved(&tabs, Point::new(740, 10));
+        bar.moved(&tabs, Point::new(772, 10));
         let pixels = draw(&mut bar, &tabs);
-        assert_eq!(at(&pixels, 458, 8), pixel(BAR));
-        assert_eq!(at(&pixels, 730, 6), pixel(BAR));
+        assert_eq!(at(&pixels, 490, 8), pixel(BAR));
+        assert_eq!(at(&pixels, 762, 6), pixel(BAR));
         assert_eq!(bar.up(&tabs, Button::Left), None);
-        assert_eq!(at(&draw(&mut bar, &tabs), 730, 6), pixel(BUTTON_HOVERED));
+        assert_eq!(at(&draw(&mut bar, &tabs), 762, 6), pixel(BUTTON_HOVERED));
         // The pointer on the chevron gives it the colour of the hovered
-        // text, (764, 16) being its first pixel.
-        bar.moved(&tabs, Point::new(770, 10));
+        // text, (796, 16) being its first pixel.
+        bar.moved(&tabs, Point::new(802, 10));
         let pixels = draw(&mut bar, &tabs);
-        assert_eq!(at(&pixels, 730, 6), pixel(BAR));
-        assert_eq!(at(&pixels, 757, 6), pixel(BAR));
-        assert_eq!(at(&pixels, 758, 6), pixel(BUTTON_HOVERED));
-        assert_eq!(at(&pixels, 764, 16), pixel(HOVERED_TEXT));
+        assert_eq!(at(&pixels, 762, 6), pixel(BAR));
+        assert_eq!(at(&pixels, 789, 6), pixel(BAR));
+        assert_eq!(at(&pixels, 790, 6), pixel(BUTTON_HOVERED));
+        assert_eq!(at(&pixels, 796, 16), pixel(HOVERED_TEXT));
         down(&mut bar, &tabs, Button::Left);
         let pixels = draw(&mut bar, &tabs);
-        assert_eq!(at(&pixels, 777, 29), pixel(BUTTON_PRESSED));
-        assert_eq!(at(&pixels, 764, 16), pixel(HOVERED_TEXT));
+        assert_eq!(at(&pixels, 809, 29), pixel(BUTTON_PRESSED));
+        assert_eq!(at(&pixels, 796, 16), pixel(HOVERED_TEXT));
     }
 
     #[test]
     fn the_buttons_of_the_window_act_when_the_left_button_goes_up_on_them() {
-        // Minimize from 845 to 891, maximize to 937 and close to 983, as
+        // Minimize from 877 to 923, maximize to 969 and close to 1015, as
         // high as the bar: at the top row of the screen, and close at its
         // corner, while the window is maximized.
         let (mut bar, tabs) = three();
         for (at, action) in [
-            (Point::new(860, 20), TabAction::Minimize),
-            (Point::new(900, 0), TabAction::ToggleMaximize),
-            (Point::new(982, 0), TabAction::CloseWindow),
+            (Point::new(892, 20), TabAction::Minimize),
+            (Point::new(932, 0), TabAction::ToggleMaximize),
+            (Point::new(1014, 0), TabAction::CloseWindow),
         ] {
             bar.moved(&tabs, at);
             assert_eq!(down(&mut bar, &tabs, Button::Left), None);
@@ -2298,15 +2418,15 @@ mod tests {
             assert!(!bar.is_pressed());
         }
         // Moving away takes the click back, also onto another button.
-        bar.moved(&tabs, Point::new(960, 10));
+        bar.moved(&tabs, Point::new(992, 10));
         down(&mut bar, &tabs, Button::Left);
-        bar.moved(&tabs, Point::new(900, 10));
+        bar.moved(&tabs, Point::new(932, 10));
         assert_eq!(bar.up(&tabs, Button::Left), None);
         // And coming back gives it again.
-        bar.moved(&tabs, Point::new(960, 10));
+        bar.moved(&tabs, Point::new(992, 10));
         down(&mut bar, &tabs, Button::Left);
-        bar.moved(&tabs, Point::new(960, 100));
-        bar.moved(&tabs, Point::new(970, 30));
+        bar.moved(&tabs, Point::new(992, 100));
+        bar.moved(&tabs, Point::new(1002, 30));
         assert_eq!(bar.up(&tabs, Button::Left), Some(TabAction::CloseWindow));
         // The other buttons of the mouse do nothing on them.
         for button in [Button::Middle, Button::Right] {
@@ -2318,12 +2438,12 @@ mod tests {
     #[test]
     fn the_pointer_and_the_press_draw_again_only_the_button_of_the_window() {
         let (mut bar, tabs) = three();
-        let (minimize, maximize) = (Rect::new(845, 0, 891, 32), Rect::new(891, 0, 937, 32));
-        assert!(bar.moved(&tabs, Point::new(860, 20)));
+        let (minimize, maximize) = (Rect::new(877, 0, 923, 32), Rect::new(923, 0, 969, 32));
+        assert!(bar.moved(&tabs, Point::new(892, 20)));
         assert_eq!(damage(&mut bar), [minimize]);
-        assert!(!bar.moved(&tabs, Point::new(870, 2)));
+        assert!(!bar.moved(&tabs, Point::new(902, 2)));
         assert_eq!(damage(&mut bar), []);
-        bar.moved(&tabs, Point::new(900, 20));
+        bar.moved(&tabs, Point::new(932, 20));
         assert_eq!(damage(&mut bar), [minimize, maximize]);
         down(&mut bar, &tabs, Button::Left);
         assert_eq!(damage(&mut bar), [maximize]);
@@ -2354,22 +2474,22 @@ mod tests {
         };
         bar.set_frame(restored, &tabs);
         assert_eq!(bar.height(), 40);
-        assert_eq!(damage(&mut bar), [Rect::new(0, 0, 983, 40)]);
+        assert_eq!(damage(&mut bar), [Rect::new(0, 0, 1015, 40)]);
         bar.set_frame(restored, &tabs);
         assert!(!bar.has_damage());
         // The band, which Windows uses to resize the window, is not a part
         // of the tabs.
-        bar.moved(&tabs, Point::new(300, 5));
+        bar.moved(&tabs, Point::new(332, 5));
         assert!(!bar.has_damage());
         assert_eq!(down(&mut bar, &tabs, Button::Left), None);
         assert!(!bar.is_pressed());
-        bar.moved(&tabs, Point::new(300, 10));
-        assert_eq!(damage(&mut bar), [Rect::new(244, 8, 485, 40)]);
+        bar.moved(&tabs, Point::new(332, 10));
+        assert_eq!(damage(&mut bar), [Rect::new(276, 8, 517, 40)]);
         // The buttons of the window are as high as the whole bar.
-        bar.moved(&tabs, Point::new(960, 2));
+        bar.moved(&tabs, Point::new(992, 2));
         damage(&mut bar);
         down(&mut bar, &tabs, Button::Left);
-        assert_eq!(damage(&mut bar), [Rect::new(937, 0, 983, 40)]);
+        assert_eq!(damage(&mut bar), [Rect::new(969, 0, 1015, 40)]);
         assert_eq!(bar.up(&tabs, Button::Left), Some(TabAction::CloseWindow));
         // Without the band again, the tabs keep their width.
         let width = bar.tab(1).width();
@@ -2390,12 +2510,12 @@ mod tests {
         bar.set_frame(windows, &tabs);
         assert_eq!(damage(&mut bar), [WHOLE]);
         bar.set_focused(true);
-        bar.moved(&tabs, Point::new(960, 10));
+        bar.moved(&tabs, Point::new(992, 10));
         assert!(!bar.has_damage());
         assert_eq!(down(&mut bar, &tabs, Button::Left), None);
         assert!(!bar.is_pressed());
         let pixels = draw(&mut bar, &tabs);
-        for (x, y) in [(865, 15), (911, 11), (955, 11), (960, 10)] {
+        for (x, y) in [(897, 15), (943, 11), (987, 11), (992, 10)] {
             assert_eq!(at(&pixels, x, y), pixel(BAR), "({x}, {y})");
         }
         // With it again, they are there, under the pointer.
@@ -2411,50 +2531,50 @@ mod tests {
         let (mut bar, tabs) = three();
         bar.set_focused(true);
         let pixels = draw(&mut bar, &tabs);
-        // Minimize: a line across the middle of its square, from (863, 11)
-        // to (873, 21).
-        for x in 863..873 {
+        // Minimize: a line across the middle of its square, from (895, 11)
+        // to (905, 21).
+        for x in 895..905 {
             assert_eq!(at(&pixels, x, 15), pixel(TEXT));
         }
-        for (x, y) in [(862, 15), (873, 15), (867, 14), (867, 16)] {
+        for (x, y) in [(894, 15), (905, 15), (899, 14), (899, 16)] {
             assert_eq!(at(&pixels, x, y), pixel(BAR), "({x}, {y})");
         }
         // Restore, while the window is maximized: the square in front, from
-        // (909, 13) to (917, 21), and of the one behind, from (911, 11) to
-        // (919, 19), what shows.
+        // (941, 13) to (949, 21), and of the one behind, from (943, 11) to
+        // (951, 19), what shows.
         for (x, y) in [
-            (909, 13),
-            (916, 13),
-            (909, 17),
-            (909, 20),
-            (913, 20),
-            (916, 20),
-            (911, 11),
-            (918, 11),
-            (918, 18),
-            (911, 12),
-            (917, 18),
+            (941, 13),
+            (948, 13),
+            (941, 17),
+            (941, 20),
+            (945, 20),
+            (948, 20),
+            (943, 11),
+            (950, 11),
+            (950, 18),
+            (943, 12),
+            (949, 18),
         ] {
             assert_eq!(at(&pixels, x, y), pixel(TEXT), "({x}, {y})");
         }
-        for (x, y) in [(910, 11), (914, 12), (912, 15), (917, 15), (918, 19)] {
+        for (x, y) in [(942, 11), (946, 12), (944, 15), (949, 15), (950, 19)] {
             assert_eq!(at(&pixels, x, y), pixel(BAR), "({x}, {y})");
         }
-        // Close: a cross, as steps, from (955, 11) to (965, 21).
+        // Close: a cross, as steps, from (987, 11) to (997, 21).
         for (x, y) in [
-            (955, 11),
-            (964, 11),
-            (959, 15),
-            (960, 15),
-            (955, 20),
-            (964, 20),
+            (987, 11),
+            (996, 11),
+            (991, 15),
+            (992, 15),
+            (987, 20),
+            (996, 20),
         ] {
             assert_eq!(at(&pixels, x, y), pixel(TEXT), "({x}, {y})");
         }
-        assert_eq!(at(&pixels, 960, 11), pixel(BAR));
+        assert_eq!(at(&pixels, 992, 11), pixel(BAR));
 
         // Maximize, once the window is restored, below the band: the sides
-        // of its square, from (909, 15) to (919, 25).
+        // of its square, from (941, 15) to (951, 25).
         let restored = Frame {
             band: 8,
             maximized: false,
@@ -2463,18 +2583,18 @@ mod tests {
         bar.set_frame(restored, &tabs);
         let pixels = draw(&mut bar, &tabs);
         for (x, y) in [
-            (909, 15),
-            (913, 15),
-            (918, 15),
-            (909, 20),
-            (918, 20),
-            (909, 24),
-            (913, 24),
-            (918, 24),
+            (941, 15),
+            (945, 15),
+            (950, 15),
+            (941, 20),
+            (950, 20),
+            (941, 24),
+            (945, 24),
+            (950, 24),
         ] {
             assert_eq!(at(&pixels, x, y), pixel(TEXT), "({x}, {y})");
         }
-        for (x, y) in [(910, 16), (913, 20), (917, 23), (919, 20), (913, 25)] {
+        for (x, y) in [(942, 16), (945, 20), (949, 23), (951, 20), (945, 25)] {
             assert_eq!(at(&pixels, x, y), pixel(BAR), "({x}, {y})");
         }
     }
@@ -2483,51 +2603,51 @@ mod tests {
     fn the_close_button_of_the_window_is_red_and_the_others_grey() {
         let (mut bar, tabs) = three();
         bar.set_focused(true);
-        bar.moved(&tabs, Point::new(960, 20));
+        bar.moved(&tabs, Point::new(992, 20));
         let pixels = draw(&mut bar, &tabs);
-        assert_eq!(at(&pixels, 936, 0), pixel(BAR));
-        assert_eq!(at(&pixels, 937, 0), pixel(CLOSE_HOVERED));
-        assert_eq!(at(&pixels, 982, 31), pixel(CLOSE_HOVERED));
-        assert_eq!(at(&pixels, 955, 11), pixel(CLOSE_GLYPH));
+        assert_eq!(at(&pixels, 968, 0), pixel(BAR));
+        assert_eq!(at(&pixels, 969, 0), pixel(CLOSE_HOVERED));
+        assert_eq!(at(&pixels, 1014, 31), pixel(CLOSE_HOVERED));
+        assert_eq!(at(&pixels, 987, 11), pixel(CLOSE_GLYPH));
         down(&mut bar, &tabs, Button::Left);
         let pixels = draw(&mut bar, &tabs);
-        assert_eq!(at(&pixels, 937, 0), pixel(CLOSE_PRESSED));
-        assert_eq!(at(&pixels, 955, 11), pixel(CLOSE_PRESSED_GLYPH));
+        assert_eq!(at(&pixels, 969, 0), pixel(CLOSE_PRESSED));
+        assert_eq!(at(&pixels, 987, 11), pixel(CLOSE_PRESSED_GLYPH));
         assert_eq!(bar.up(&tabs, Button::Left), Some(TabAction::CloseWindow));
 
-        bar.moved(&tabs, Point::new(860, 20));
+        bar.moved(&tabs, Point::new(892, 20));
         let pixels = draw(&mut bar, &tabs);
-        assert_eq!(at(&pixels, 845, 0), pixel(BUTTON_HOVERED));
-        assert_eq!(at(&pixels, 865, 15), pixel(HOVERED_TEXT));
-        assert_eq!(at(&pixels, 937, 0), pixel(BAR));
-        assert_eq!(at(&pixels, 955, 11), pixel(TEXT));
+        assert_eq!(at(&pixels, 877, 0), pixel(BUTTON_HOVERED));
+        assert_eq!(at(&pixels, 897, 15), pixel(HOVERED_TEXT));
+        assert_eq!(at(&pixels, 969, 0), pixel(BAR));
+        assert_eq!(at(&pixels, 987, 11), pixel(TEXT));
         down(&mut bar, &tabs, Button::Left);
         let pixels = draw(&mut bar, &tabs);
-        assert_eq!(at(&pixels, 890, 31), pixel(BUTTON_PRESSED));
-        assert_eq!(at(&pixels, 865, 15), pixel(HOVERED_TEXT));
+        assert_eq!(at(&pixels, 922, 31), pixel(BUTTON_PRESSED));
+        assert_eq!(at(&pixels, 897, 15), pixel(HOVERED_TEXT));
         // While it is down, the pointer on another button highlights
         // nothing, and gives its glyph the colour of the hovered text.
-        bar.moved(&tabs, Point::new(960, 20));
+        bar.moved(&tabs, Point::new(992, 20));
         let pixels = draw(&mut bar, &tabs);
-        assert_eq!(at(&pixels, 845, 0), pixel(BAR));
-        assert_eq!(at(&pixels, 865, 15), pixel(TEXT));
-        assert_eq!(at(&pixels, 937, 0), pixel(BAR));
-        assert_eq!(at(&pixels, 955, 11), pixel(HOVERED_TEXT));
+        assert_eq!(at(&pixels, 877, 0), pixel(BAR));
+        assert_eq!(at(&pixels, 897, 15), pixel(TEXT));
+        assert_eq!(at(&pixels, 969, 0), pixel(BAR));
+        assert_eq!(at(&pixels, 987, 11), pixel(HOVERED_TEXT));
     }
 
     #[test]
     fn without_the_focus_the_glyphs_of_the_buttons_of_the_window_are_dimmer() {
         let (mut bar, tabs) = three();
-        let captions = Rect::new(845, 0, 983, 32);
+        let captions = Rect::new(877, 0, 1015, 32);
         let pixels = draw(&mut bar, &tabs);
-        for (x, y) in [(865, 15), (911, 11), (955, 11)] {
+        for (x, y) in [(897, 15), (943, 11), (987, 11)] {
             assert_eq!(at(&pixels, x, y), pixel(INACTIVE_GLYPH), "({x}, {y})");
         }
         // The pointer still highlights them.
-        bar.moved(&tabs, Point::new(860, 20));
+        bar.moved(&tabs, Point::new(892, 20));
         let pixels = draw(&mut bar, &tabs);
-        assert_eq!(at(&pixels, 845, 0), pixel(BUTTON_HOVERED));
-        assert_eq!(at(&pixels, 865, 15), pixel(HOVERED_TEXT));
+        assert_eq!(at(&pixels, 877, 0), pixel(BUTTON_HOVERED));
+        assert_eq!(at(&pixels, 897, 15), pixel(HOVERED_TEXT));
         bar.left(&tabs);
         damage(&mut bar);
         // The focus draws the three again, once.
@@ -2535,10 +2655,10 @@ mod tests {
         assert_eq!(damage(&mut bar), [captions]);
         bar.set_focused(true);
         assert!(!bar.has_damage());
-        assert_eq!(at(&draw(&mut bar, &tabs), 865, 15), pixel(TEXT));
+        assert_eq!(at(&draw(&mut bar, &tabs), 897, 15), pixel(TEXT));
         bar.set_focused(false);
         assert_eq!(damage(&mut bar), [captions]);
-        assert_eq!(at(&draw(&mut bar, &tabs), 865, 15), pixel(INACTIVE_GLYPH));
+        assert_eq!(at(&draw(&mut bar, &tabs), 897, 15), pixel(INACTIVE_GLYPH));
     }
 
     /// Whether `area` has text of `text` on `background`: some of its

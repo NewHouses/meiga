@@ -11,9 +11,10 @@
 //! counts: one that comes after a newer request is dropped. Until the answer
 //! comes, the explorer keeps showing what it showed, and says what it reads.
 //!
-//! It selects by the exact name: when it goes up, the folder where it was;
-//! when it reads the folder again, the entry that was selected; and when it
-//! hides the hidden entries, the next one that it shows.
+//! It selects by the exact name: when it goes up, the folder where it was,
+//! or from a root, its drive in This PC ([`path::THIS_PC`]), which lists
+//! the drives; when it reads the folder again, the entry that was selected;
+//! and when it hides the hidden entries, the next one that it shows.
 //!
 //! Subphase 5.2 draws it, with the keys and the mouse; 5.3 filters its
 //! entries, 5.4 searches below its folder, 5.5 takes the shell of the tab to
@@ -262,6 +263,13 @@ impl Explorer {
         self.request(path::normalize(folder), None)
     }
 
+    /// Goes to `folder`, as [`Explorer::open`], and selects there the entry
+    /// `name` when its listing comes, if it is there: as going up to a
+    /// folder above, which selects the folder on the way.
+    pub fn open_at(&mut self, folder: &str, name: &str) -> Request {
+        self.request(path::normalize(folder), Some(name.to_owned()))
+    }
+
     /// Goes into the entry that is selected, if it is a folder that it can
     /// open.
     pub fn enter(&mut self) -> Option<Request> {
@@ -276,11 +284,19 @@ impl Explorer {
 
     /// Goes up from the folder that it goes to, or else from the one that
     /// it shows, and selects there the folder where it was: pressed twice
-    /// before the first answer comes, it goes up twice. A root has nowhere
-    /// to go.
+    /// before the first answer comes, it goes up twice. From a root, it
+    /// goes to [`path::THIS_PC`], and selects there its drive, if it is
+    /// one, whose letter This PC has in upper case. This PC has nowhere to
+    /// go.
     pub fn parent(&mut self) -> Option<Request> {
-        let (folder, name) = path::parent(self.target()?)?;
-        let (folder, name) = (folder.to_owned(), name.to_owned());
+        let target = self.target()?;
+        let (folder, name) = match path::parent(target) {
+            Some((folder, name)) => (folder.to_owned(), name.to_owned()),
+            None if path::is_root(target) => {
+                (path::THIS_PC.to_owned(), target.to_ascii_uppercase())
+            }
+            None => return None,
+        };
         Some(self.request(folder, Some(name)))
     }
 

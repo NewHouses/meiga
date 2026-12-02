@@ -11,9 +11,9 @@ own, whose config.toml has two profiles, Light, which runs cmd with a hidden
 cursor, and Probe, the default one, which runs a PowerShell script that
 writes the text that the check gives it, and ends when the check tells it
 to; and hides the shells that meiga finds. The window gets a client area of
-983 x 400 pixels at a scale of 100 %, so that 7 tabs fit in the bar, beside
-its buttons, the room to drag the window and the buttons of the window, and
-8 do not.
+1015 x 400 pixels at a scale of 100 %, so that 7 tabs fit in the bar, beside
+the button of the explorer, the buttons + and of the profiles, the room to
+drag the window and the buttons of the window, and 8 do not.
 
 The check computes the layout of the bar as meiga does (see
 crates/meiga-core/src/ui/tabbar.rs), and follows the tab that is shown by
@@ -954,6 +954,7 @@ $closeSide = 0
 $newSide = 0
 $profilesSide = 0
 $scrollSide = 0
+$explorerSide = 0
 $dragSide = 0
 $captionSide = 0
 $maxTab = 0
@@ -981,11 +982,11 @@ function Get-Band {
     $api::GetSystemMetricsForDpi(92, $dpi) + $api::GetSystemMetricsForDpi(33, $dpi)
 }
 
-# The width of the bar without what is not for the tabs: three gaps, the
-# buttons that open a tab, the narrowest room to drag the window, and the
-# three buttons of the window.
+# The width of the bar without what is not for the tabs: the button of the
+# explorer, four gaps, the buttons that open a tab, the narrowest room to
+# drag the window, and the three buttons of the window.
 function Get-Room {
-    [Math]::Max(0, $barWidth - 3 * $gap - $newSide - $profilesSide - $dragSide - 3 * $captionSide)
+    [Math]::Max(0, $barWidth - $explorerSide - 4 * $gap - $newSide - $profilesSide - $dragSide - 3 * $captionSide)
 }
 
 # The width of the strip while the tabs do not fit.
@@ -1009,13 +1010,14 @@ function Update-Fit {
 
 function Get-Strip {
     if (-not $barOverflow) { return New-Rect 0 0 $barWidth $barHeight }
-    $left = $gap + $scrollSide
+    $left = 2 * $gap + $explorerSide + $scrollSide
     New-Rect $left 0 ($left + (Get-Viewport)) $barHeight
 }
 
-# Where the first tab is, or would be.
+# Where the first tab is, or would be: after the button of the explorer,
+# with a gap on each side, or in the strip.
 function Get-Start {
-    if ($barOverflow) { (Get-Strip).Left - $barScroll } else { $gap }
+    if ($barOverflow) { (Get-Strip).Left - $barScroll } else { 2 * $gap + $explorerSide }
 }
 
 # The tab at $Index, from a gap below the band to the bottom of the bar.
@@ -1388,7 +1390,7 @@ try {
     $thread = $api::GetWindowThreadProcessId($window, [ref]$processId)
     $layout = $api::GetKeyboardLayout($thread)
     $dpi = $api::GetDpiForWindow($window)
-    $barWidth = Get-Scaled 983
+    $barWidth = Get-Scaled 1015
     $band = Get-Band
     $rowHeight = Get-Scaled 32
     $barHeight = $band + $rowHeight
@@ -1398,6 +1400,7 @@ try {
     $newSide = Get-Scaled 28
     $profilesSide = Get-Scaled 24
     $scrollSide = Get-Scaled 24
+    $explorerSide = Get-Scaled 28
     $dragSide = Get-Scaled 45
     $captionSide = Get-Scaled 46
     $maxTab = Get-Scaled 240

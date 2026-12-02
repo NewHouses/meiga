@@ -1199,10 +1199,11 @@ function Get-Band {
 
 # The layout of the bar with $Count tabs, as meiga computes it (see
 # crates/meiga-core/src/ui/tabbar.rs): its height, with the band where the
-# window is resized above the row of tabs, the first tab, the button + after
-# the last tab, the one of the profiles joined to it, and both of them,
-# which the menu of the profiles opens below. On the right of the bar go the
-# buttons of the window, and the room to drag it.
+# window is resized above the row of tabs, the first tab, after the button
+# of the explorer, the button + after the last tab, the one of the profiles
+# joined to it, and both of them, which the menu of the profiles opens
+# below. On the right of the bar go the buttons of the window, and the room
+# to drag it.
 function Get-Bar([int]$Count) {
     $client = Get-Client
     $band = Get-Band
@@ -1211,14 +1212,16 @@ function Get-Bar([int]$Count) {
     $top = $band + $gap
     $newSide = Get-Scaled 28
     $profilesSide = Get-Scaled 24
-    $fixed = 3 * $gap + $newSide + $profilesSide + (Get-Scaled 45) + 3 * (Get-Scaled 46)
+    # The button of the explorer, with a gap on each side, before the tabs.
+    $lead = 2 * $gap + (Get-Scaled 28)
+    $fixed = $lead + 2 * $gap + $newSide + $profilesSide + (Get-Scaled 45) + 3 * (Get-Scaled 46)
     $width = [int][Math]::Min((Get-Scaled 240), [Math]::Floor([Math]::Max(0, $client.Right - $fixed) / $Count))
-    $left = $gap + $Count * $width + $gap
+    $left = $lead + $Count * $width + $gap
     $new = New-Rect $left $top ($left + $newSide) ($top + $newSide)
     $profiles = New-Rect $new.Right $new.Top ($new.Right + $profilesSide) $new.Bottom
     [pscustomobject]@{
         Height = $height
-        FirstTab = New-Rect $gap $top ($gap + $width) $height
+        FirstTab = New-Rect $lead $top ($lead + $width) $height
         New = $new
         Profiles = $profiles
         Buttons = Get-Union @($new, $profiles)

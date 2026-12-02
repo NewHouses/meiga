@@ -11,6 +11,7 @@ use meiga_win::event::{Event, Handler, HandlerError};
 use meiga_win::window::Window;
 
 use crate::bench::Bench;
+use crate::explorer;
 use crate::frames::{Frames, Scene};
 use crate::mouse::Response;
 use crate::options::{BenchMode, Options};
@@ -116,12 +117,18 @@ impl App {
 
     /// The reader thread of the session of a tab, whose identifier is
     /// `tab`, woke the window up: its title, its screen, the clipboard, a
-    /// synchronized update, or more than one, changed.
+    /// synchronized update, or more than one, changed. Or a thread of the
+    /// explorer, with [`explorer::WAKE`]: the listing of a folder came.
     fn wake(&mut self, window: &Window, tab: u64) -> Result<(), HandlerError> {
         let Content::Terminal(tabs) = &mut self.content else {
             return Ok(());
         };
-        if tabs.wake(window, TabId::from_raw(tab), Instant::now()) {
+        let changed = if tab == explorer::WAKE {
+            tabs.explorer_woke()
+        } else {
+            tabs.wake(window, TabId::from_raw(tab), Instant::now())
+        };
+        if changed {
             self.frames.changed(window, &mut self.content)?;
         }
         Ok(())

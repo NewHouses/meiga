@@ -759,10 +759,11 @@ function Get-Band {
 
 # The layout of the bar with $Count tabs, as meiga computes it (see
 # crates/meiga-core/src/ui/tabbar.rs): the band where the window is resized
-# above the row of tabs, the tabs a gap below it, and on the right of the
-# bar the buttons of the window and the room to drag it. Each tab with its
-# area, from the band to the bottom of the bar, and one pixel more on its
-# right, where a change of the tab draws (see Layout::tab_area).
+# above the row of tabs, the tabs a gap below it, after the button of the
+# explorer, and on the right of the bar the buttons of the window and the
+# room to drag it. Each tab with its area, from the band to the bottom of
+# the bar, and one pixel more on its right, where a change of the tab draws
+# (see Layout::tab_area).
 function Get-Bar([int]$Count) {
     $client = Get-Client
     $band = Get-Band
@@ -774,10 +775,12 @@ function Get-Bar([int]$Count) {
     $closeSide = Get-Scaled 24
     $newSide = Get-Scaled 28
     $profilesSide = Get-Scaled 24
-    $fixed = 3 * $gap + $newSide + $profilesSide + (Get-Scaled 45) + 3 * (Get-Scaled 46)
+    # The button of the explorer, with a gap on each side, before the tabs.
+    $lead = 2 * $gap + (Get-Scaled 28)
+    $fixed = $lead + 2 * $gap + $newSide + $profilesSide + (Get-Scaled 45) + 3 * (Get-Scaled 46)
     $width = [int][Math]::Min((Get-Scaled 240), [Math]::Floor([Math]::Max(0, $client.Right - $fixed) / $Count))
     $tabs = foreach ($index in 0..($Count - 1)) {
-        $left = $gap + $index * $width
+        $left = $lead + $index * $width
         $right = $left + $width
         $close = New-Rect ($right - $gap - $closeSide) 0 ($right - $gap) 0
         [pscustomobject]@{

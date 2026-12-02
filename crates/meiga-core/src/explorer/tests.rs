@@ -2,7 +2,7 @@ use std::cmp::Ordering;
 
 use proptest::prelude::*;
 
-use super::path::{join, normalize, parent, root_len};
+use super::path::{THIS_PC, is_root, join, normalize, parent, root_len};
 use super::*;
 
 const FILE: Kind = Kind {
@@ -131,6 +131,26 @@ fn the_path_of_an_entry_has_one_separator_before_its_name() {
     assert_eq!(join(r"C:\", "a"), r"C:\a");
     assert_eq!(join(r"C:\a", "b c"), r"C:\a\b c");
     assert_eq!(join(r"\\server\share\", "x"), r"\\server\share\x");
+    // In This PC, the name is the root of a drive.
+    assert_eq!(join(THIS_PC, r"D:\"), r"D:\");
+}
+
+#[test]
+fn only_a_whole_root_is_a_root() {
+    for (path, root) in [
+        (r"C:\", true),
+        (r"\\server\share\", true),
+        (r"\\?\C:\", true),
+        (r"\", true),
+        // A root that is cut short is the whole path.
+        (r"\\server", true),
+        (r"C:\a", false),
+        (r"\\server\share\a", false),
+        (r"a\b", false),
+        (THIS_PC, false),
+    ] {
+        assert_eq!(is_root(path), root, "{path}");
+    }
 }
 
 proptest! {
@@ -390,6 +410,22 @@ fn going_up_selects_the_folder_where_it_was() {
 }
 
 #[test]
+fn going_to_a_folder_above_selects_the_one_on_the_way() {
+    let mut explorer = showing(r"C:\Users\ana\src", &[], false);
+    let up = explorer.open_at(r"C:\Users\", "ana");
+    assert_eq!(up.folder, r"C:\Users");
+    assert!(explorer.listed(
+        up.ticket,
+        Ok(listing(&[("Public", FOLDER), ("ana", FOLDER)]))
+    ));
+    assert_eq!(selected_name(&explorer), Some("ana"));
+    // If it is not there, the first one.
+    let up = explorer.open_at(r"C:\", "gone");
+    assert!(explorer.listed(up.ticket, Ok(listing(&[("Users", FOLDER)]))));
+    assert_eq!(selected_name(&explorer), Some("Users"));
+}
+
+#[test]
 fn going_up_twice_before_the_answer_goes_up_twice() {
     let mut explorer = showing(r"C:\a\b\c", &[], false);
     let first = explorer.parent().expect("C:\\a\\b");
@@ -402,9 +438,22 @@ fn going_up_twice_before_the_answer_goes_up_twice() {
 }
 
 #[test]
-fn a_root_has_nowhere_to_go_up() {
-    for root in [r"C:\", r"\\server\share", r"\\?\C:\"] {
+fn a_root_goes_up_to_this_pc_which_has_nowhere_to_go() {
+    let drives = [(r"C:\", FOLDER), (r"D:\", FOLDER)];
+    for (root, selected) in [
+        (r"D:\", r"D:\"),
+        // The letter in upper case, as This PC has it.
+        (r"d:\", r"D:\"),
+        // Not a drive: the first one.
+        (r"\\server\share", r"C:\"),
+        (r"\\?\D:\", r"C:\"),
+    ] {
         let mut explorer = showing(root, &[("x", FOLDER)], false);
+        let up = explorer.parent().expect("This PC");
+        assert_eq!(up.folder, THIS_PC, "{root}");
+        assert!(explorer.listed(up.ticket, Ok(listing(&drives))));
+        assert_eq!(explorer.folder(), Some(THIS_PC));
+        assert_eq!(selected_name(&explorer), Some(selected), "{root}");
         assert_eq!(explorer.parent(), None, "{root}");
         assert_eq!(explorer.reading(), None);
     }
@@ -593,6 +642,13 @@ fn the_path_of_the_selected_entry() {
     assert_eq!(
         explorer.selected_path().as_deref(),
         Some(r"\\wsl.localhost\Ubuntu\home\ana")
+    );
+    // In This PC, the root of the drive, which it enters.
+    let mut explorer = showing(THIS_PC, &[(r"C:\", FOLDER)], false);
+    assert_eq!(explorer.selected_path().as_deref(), Some(r"C:\"));
+    assert_eq!(
+        explorer.enter().map(|request| request.folder).as_deref(),
+        Some(r"C:\")
     );
 }
 

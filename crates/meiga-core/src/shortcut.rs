@@ -275,6 +275,9 @@ pub enum Action {
     CloseOtherTabs,
     /// Close the tabs on the right of the one that is shown, as its menu.
     CloseTabsToTheRight,
+    /// Open the explorer in the folder of the tab that is shown, or close
+    /// it, as the button of the bar with a folder (subphase 5.2).
+    Explorer,
     /// Copy the selection, if there is one: without it, the key goes to the
     /// program.
     Copy,
@@ -297,7 +300,7 @@ pub enum Action {
 }
 
 /// The names of the actions without a number, as `config.toml` writes them.
-const ACTIONS: [(&str, Action); 22] = [
+const ACTIONS: [(&str, Action); 23] = [
     ("new_tab", Action::NewTab),
     ("close_tab", Action::CloseTab),
     ("next_tab", Action::NextTab),
@@ -309,6 +312,7 @@ const ACTIONS: [(&str, Action); 22] = [
     ("duplicate_tab", Action::DuplicateTab),
     ("close_other_tabs", Action::CloseOtherTabs),
     ("close_tabs_to_the_right", Action::CloseTabsToTheRight),
+    ("explorer", Action::Explorer),
     ("copy", Action::Copy),
     ("paste", Action::Paste),
     ("scroll_up", Action::ScrollUp),
@@ -437,8 +441,9 @@ impl Shortcuts {
 /// The shortcuts of meiga: the ones of Windows Terminal for the tabs, the
 /// profiles, the menus, copying and pasting, the history and the zoom; the
 /// ones of Chrome to show a tab by its place, the last one, the previous
-/// one and the next one; and Ctrl+Shift+R, which renames the tab that is
-/// shown. Ctrl+T and Ctrl+W go to the program.
+/// one and the next one; Ctrl+Shift+R, which renames the tab that is shown;
+/// and Ctrl+Shift+E, which opens the explorer, as in Visual Studio Code.
+/// Ctrl+T and Ctrl+W go to the program.
 fn defaults() -> Vec<(Chord, Action)> {
     const CTRL: u8 = Chord::CTRL;
     const SHIFT: u8 = Chord::SHIFT;
@@ -457,6 +462,7 @@ fn defaults() -> Vec<(Chord, Action)> {
         (Chord::new(SHIFT, VK_F10), Action::TabMenu),
         (key(CTRL | SHIFT, b'R'), Action::RenameTab),
         (key(CTRL | SHIFT, b'D'), Action::DuplicateTab),
+        (key(CTRL | SHIFT, b'E'), Action::Explorer),
         (key(CTRL, b'C'), Action::Copy),
         (key(CTRL | SHIFT, b'C'), Action::Copy),
         (key(CTRL, b'V'), Action::Paste),
@@ -648,6 +654,8 @@ mod tests {
         assert_eq!(action("ctrl+shift+d"), Some(Action::DuplicateTab));
         assert_eq!(action("ctrl+shift+r"), Some(Action::RenameTab));
         assert_eq!(action("ctrl+r"), None);
+        assert_eq!(action("ctrl+shift+e"), Some(Action::Explorer));
+        assert_eq!(action("ctrl+e"), None);
         assert_eq!(action("ctrl+shift+space"), Some(Action::ProfileMenu));
         assert_eq!(action("menu"), Some(Action::TabMenu));
         assert_eq!(action("shift+menu"), Some(Action::TabMenu));

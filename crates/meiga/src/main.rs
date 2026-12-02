@@ -9,6 +9,7 @@ mod app;
 mod bench;
 mod blink;
 mod clipboard;
+mod explorer;
 mod frames;
 mod integration;
 mod menu;

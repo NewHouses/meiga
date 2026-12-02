@@ -12,7 +12,7 @@ use std::mem;
 use std::sync::Mutex;
 use std::time::Instant;
 
-use meiga_core::geometry::{GridPoint, GridSize, Point, Size};
+use meiga_core::geometry::{GridPoint, GridSize, Point, Rect, Size};
 use meiga_core::input::KeyEncoder;
 use meiga_core::mouse::{
     self, Button, Clicks, Modifiers, MouseAction, Wheel, WheelRows, WheelTurns, arrow_keys, cell_at,
@@ -127,7 +127,7 @@ impl Mouse {
             wheel_rows: WheelRows::new(),
             encoder: KeyEncoder::new(),
             bytes: Vec::new(),
-            bar: ScrollBar::new(dpi, client),
+            bar: ScrollBar::new(dpi, Rect::from_size(client)),
             autoscroll: None,
             captured: false,
             dpi,

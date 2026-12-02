@@ -403,9 +403,10 @@ $steps = @(
     # Hide the cursor, so that it never blinks, give the tab a title, and
     # tell the process.
     { $out.Write("$e[?25l$e]0;meiga-menu-1$e\$e[2J$e[H"); "ready $PID" },
-    # Write on the third row, from the third column: under the menu that
-    # opens below the first tab.
-    { $out.Write("$e[3;3Hhidden"); 'wrote' },
+    # Write on the third row, from the tenth column: under the menu that
+    # opens below the first tab, which goes after the button of the
+    # explorer.
+    { $out.Write("$e[3;10Hhidden"); 'wrote' },
     # And on the fourth one, from the third column, across its right side.
     { $out.Write("$e[4;3H" + ('across' * 6)); 'wrote' },
     { "keys $(Read-Keys)" },
@@ -729,8 +730,9 @@ function Get-Band {
 
 # The layout of the bar with $Count tabs, as meiga computes it (see
 # crates/meiga-core/src/ui/tabbar.rs): the band where the window is resized
-# above the row of tabs, the tabs a gap below it, and on the right of the
-# bar the buttons of the window and the room to drag it.
+# above the row of tabs, the tabs a gap below it, after the button of the
+# explorer, and on the right of the bar the buttons of the window and the
+# room to drag it.
 function Get-Bar([int]$Count) {
     $client = Get-Client
     $band = Get-Band
@@ -742,10 +744,12 @@ function Get-Bar([int]$Count) {
     $closeSide = Get-Scaled 24
     $newSide = Get-Scaled 28
     $profilesSide = Get-Scaled 24
-    $fixed = 3 * $gap + $newSide + $profilesSide + (Get-Scaled 45) + 3 * (Get-Scaled 46)
+    # The button of the explorer, with a gap on each side, before the tabs.
+    $lead = 2 * $gap + (Get-Scaled 28)
+    $fixed = $lead + 2 * $gap + $newSide + $profilesSide + (Get-Scaled 45) + 3 * (Get-Scaled 46)
     $width = [int][Math]::Min((Get-Scaled 240), [Math]::Floor([Math]::Max(0, $client.Right - $fixed) / $Count))
     $tabs = foreach ($index in 0..($Count - 1)) {
-        $left = $gap + $index * $width
+        $left = $lead + $index * $width
         $right = $left + $width
         $close = New-Rect ($right - $gap - $closeSide) 0 ($right - $gap) 0
         [pscustomobject]@{
