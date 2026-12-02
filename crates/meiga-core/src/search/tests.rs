@@ -267,6 +267,55 @@ fn each_letter_scores_by_where_it_goes() {
         Some(first(BONUS_START) + next(BONUS_START))
     );
     assert_eq!(score(".", "x.y"), Some(first(BONUS_SIGN)));
+    // On a space, out of a run; and after a space, or a sign, that are not
+    // ASCII: a no-break space, and an en dash.
+    assert_eq!(score(" ", "a b"), Some(first(BONUS_START)));
+    assert_eq!(score("b", "a\u{a0}b"), Some(first(BONUS_START)));
+    assert_eq!(score("b", "a\u{2013}b"), Some(first(BONUS_SIGN)));
+    // An upper-case letter with a mark after a lower-case one; and an
+    // ideograph, which has no case, after a letter, as a lower-case one.
+    assert_eq!(score("é", "fooÉte"), Some(first(BONUS_CAMEL)));
+    assert_eq!(score("中", "a中"), Some(first(0)));
+    // A gap so long that the score is below zero.
+    assert_eq!(
+        score("ab", &format!("a{}b", "x".repeat(100))),
+        Some(first(BONUS_START) + GAP_START + 99 * GAP_EXTENSION + next(0))
+    );
+}
+
+#[test]
+fn long_gaps_score_below_zero_and_keep_the_way_of_the_letters() {
+    let first = |bonus| MATCH + FIRST_TIMES * bonus;
+    let next = |bonus| MATCH + bonus;
+    let gap = |length: i32| GAP_START + (length - 1) * GAP_EXTENSION;
+    let gaps = "x".repeat(100);
+    // A run after a letter whose score is below zero.
+    let run = format!("a{gaps}bc");
+    let score_of_run = first(BONUS_START) + gap(100) + next(0) + next(BONUS_RUN);
+    assert!(score_of_run < 0);
+    assert_eq!(found("abc", &run), Some((score_of_run, vec![0, 101, 102])));
+    assert_eq!(score("abc", &run), Some(score_of_run));
+    // A gap after one.
+    let apart = format!("a{gaps}b{gaps}c");
+    let score_apart = first(BONUS_START) + 2 * (gap(100) + next(0));
+    assert_eq!(found("abc", &apart), Some((score_apart, vec![0, 101, 202])));
+    assert_eq!(score("abc", &apart), Some(score_apart));
+    // Twice the same letters, apart: the score of the best way, the first
+    // one, is below the one of the first two letters of the second time,
+    // which do not count for the whole filter.
+    let o = "o".repeat(40);
+    let twice = format!("wx{o}y{o}zwx{o}y{o}z");
+    assert_eq!(
+        score("wxyz", &twice),
+        Some(first(BONUS_START) + next(BONUS_START) + 2 * (gap(40) + next(0)))
+    );
+    // And with three letters, the score of the first letter alone of the
+    // second time.
+    let twice = format!("x{o}y{o}zx{o}y{o}z");
+    assert_eq!(
+        score("xyz", &twice),
+        Some(first(BONUS_START) + 2 * (gap(40) + next(0)))
+    );
 }
 
 #[test]
@@ -352,6 +401,14 @@ fn a_long_filter_on_a_long_name_gives_its_memory_back() {
     assert_eq!(positions.len(), 200);
     assert!(matcher.scores.capacity() <= KEEP_SCORES);
     assert!(matcher.score(&Query::new(&filter), &name).is_some());
+    // A filter and a name as the ones of a folder keep it, for the next
+    // name.
+    assert!(
+        matcher
+            .positions(&Query::new("src"), "src-old.txt", &mut positions)
+            .is_some()
+    );
+    assert!(matcher.scores.capacity() > 0);
 }
 
 /// The characters of `name` that are not marks, and the byte offset of

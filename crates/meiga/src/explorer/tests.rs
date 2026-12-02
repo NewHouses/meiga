@@ -1436,9 +1436,10 @@ fn the_letters_filter_the_entries_in_a_row_below_the_path() {
     let pixels = draw(&mut view);
     assert!(has(&pixels, FILTER_ICON, FILE_ICON));
     assert!(has(&pixels, FILTER_TEXT, TEXT));
-    // How many match, on the right: `2 of 5`, 6 cells of 7.
+    // How many match, on the right: `2 of 5`, 6 cells of 7, from the first.
     let count = Rect::new(391 - 6 * 7, 61, 391, 89);
     assert!(has(&pixels, count, DIM));
+    assert!(has(&pixels, Rect::new(391 - 6 * 7, 61, 391 - 5 * 7, 89), DIM));
     assert!(!has(&pixels, Rect::new(30, 61, 391 - 6 * 7, 89), DIM));
     assert_eq!(
         view.open.as_ref().map(|open| open.count.as_str()),
@@ -1465,6 +1466,18 @@ fn the_letters_that_match_are_blue_and_bold() {
     assert!(has(&pixels, Rect::new(30, 90, 37, 114), MATCH));
     assert!(!has(&pixels, Rect::new(37, 90, 44, 114), MATCH));
     assert!(has(&pixels, Rect::new(44, 90, 58, 114), MATCH));
+    // In bold: the `c` that matches has more ink than the one that does
+    // not, in `cc`.
+    let (mut view, _) = open_in(r"C:\x", &[("cc", FILE)], now);
+    type_in(&mut view, "c", now);
+    let pixels = draw(&mut view);
+    let ink = |left: i32| {
+        (90..114)
+            .flat_map(|y| (left..left + 7).map(move |x| (x, y)))
+            .filter(|&(x, y)| at(&pixels, x, y) != pixel(SELECTED))
+            .count()
+    };
+    assert!(ink(30) > ink(37), "{} {}", ink(30), ink(37));
     // A hidden entry, dimmer.
     let mut view = open_in(r"C:\x", &ENTRIES, now).0;
     view.key(&key_with(VK_H, ControlKeys::LEFT_CTRL), now);
@@ -1778,10 +1791,15 @@ fn the_caret_of_the_filter_blinks_while_the_window_has_the_focus() {
     let (mut view, _) = open_in(r"C:\x", &ENTRIES, start);
     assert_eq!(view.update(start), None);
     type_in(&mut view, "s", at(0));
-    // After the `s`, in the cell 1.
+    // After the `s`, in the cell 1, as high as the text, in the middle of
+    // the row.
     let caret = Rect::new(30 + 7, 67, 30 + 7 + 1, 83);
     assert_eq!(view.update(at(0)), Some(at(500)));
-    assert!(has(&draw(&mut view), caret, TEXT));
+    let pixels = draw(&mut view);
+    let color = |x, y| self::at(&pixels, x, y);
+    assert!((caret.top..caret.bottom).all(|y| color(caret.left, y) == pixel(TEXT)));
+    assert_ne!(color(caret.left, caret.top - 1), pixel(TEXT));
+    assert_ne!(color(caret.left, caret.bottom), pixel(TEXT));
     damage(&mut view);
     assert_eq!(view.update(at(500)), Some(at(1000)));
     assert_eq!(damage(&mut view), [FILTER]);
@@ -1802,6 +1820,19 @@ fn the_caret_of_the_filter_blinks_while_the_window_has_the_focus() {
     // Without the row, it neither blinks nor comes back.
     view.key(&key(VK_ESCAPE), at(6000));
     assert_eq!(view.update(at(6100)), None);
+}
+
+#[test]
+fn the_caret_of_the_filter_is_as_wide_as_windows_says_at_its_scale() {
+    let now = Instant::now();
+    let mut view = ExplorerView::new(Box::new(Fake::default()));
+    let thickness = |view: &ExplorerView| view.open.as_ref().map(|open| open.thickness);
+    // The pixel that Windows says, at 200 %: two; also when the window
+    // reads the settings again.
+    view.open(r"C:\x", AREA, 192, CELL, settings(), now);
+    assert_eq!(thickness(&view), Some(2));
+    view.set_settings(settings());
+    assert_eq!(thickness(&view), Some(2));
 }
 
 #[test]
