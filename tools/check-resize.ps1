@@ -807,7 +807,14 @@ try {
     Send-Key 'L'
     $null = Wait-Screen $before 'The lines'
     Compare-Screen 'The lines of many lengths'
-    foreach ($size in @(45, 14), @(90, 18), @(60, 24)) {
+    # 50 x 13 cells. Since subphase 5.2, the window cannot be narrower than
+    # the bar with its buttons, which is wider than 45 cells of 9 pixels at
+    # 96 DPI, as in CI. And the screen has to start at a line, line 25: when
+    # the window gets wider, meiga joins a line that starts in its history
+    # with its rows on the screen, and the ConPTY, which has no history,
+    # cannot (ADR 0016). At 50 x 14, the first row would be the end of line
+    # 24.
+    foreach ($size in @(50, 13), @(90, 18), @(60, 24)) {
         $what = "At $($size[0]) x $($size[1]) cells"
         Set-Grid $size[0] $size[1] $what
         Compare-Screen $what

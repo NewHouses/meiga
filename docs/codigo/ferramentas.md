@@ -3034,7 +3034,7 @@ try {
 
 | Paso | Que fai a comprobación | Que ten que pasar |
 |---|---|---|
-| O tamaño | Fai a xanela de 70 × 20 celas, e o script escribe as liñas longas (L). Despois, de 45 × 14, de 90 × 18 e de 60 × 24, e en cada tamaño o script escribe dous caracteres (W). | O programa recibe cada grella, e a pantalla de meiga ten as filas da consola, antes e despois de escribir. |
+| O tamaño | Fai a xanela de 70 × 20 celas, e o script escribe as liñas longas (L). Despois, de 50 × 13, de 90 × 18 e de 60 × 24, e en cada tamaño o script escribe dous caracteres (W). | O programa recibe cada grella, e a pantalla de meiga ten as filas da consola, antes e despois de escribir. |
 | A pantalla alternativa | O script pasa á alternativa (A); a xanela, a 50 × 16; e o script volta á principal (B). | A alternativa, e despois a principal, xa co tamaño novo, teñen as filas da consola. |
 | A caixa de mensaxe | Dúas liñas no portapapeis, e Ctrl+V: meiga pregunta antes de pegar. Coa caixa aberta, a xanela pasa a 66 × 15; despois, *Cancel*. | Ao pecharse a caixa, o programa recibe a grella de 66 × 15, e a pantalla de meiga ten as filas da consola. |
 | O historial | A xanela de 60 × 20, e as liñas curtas (H). Unha parte da roda, Maiús+RePáx, Ctrl+Maiús+↑, Ctrl+Maiús+Inicio e Ctrl+Maiús+Fin. | A vista sobe o que corresponde a cada un, chega ao principio do historial e volta á pantalla. |
@@ -3050,7 +3050,14 @@ try {
     Send-Key 'L'
     $null = Wait-Screen $before 'The lines'
     Compare-Screen 'The lines of many lengths'
-    foreach ($size in @(45, 14), @(90, 18), @(60, 24)) {
+    # 50 x 13 cells. Since subphase 5.2, the window cannot be narrower than
+    # the bar with its buttons, which is wider than 45 cells of 9 pixels at
+    # 96 DPI, as in CI. And the screen has to start at a line, line 25: when
+    # the window gets wider, meiga joins a line that starts in its history
+    # with its rows on the screen, and the ConPTY, which has no history,
+    # cannot (ADR 0016). At 50 x 14, the first row would be the end of line
+    # 24.
+    foreach ($size in @(50, 13), @(90, 18), @(60, 24)) {
         $what = "At $($size[0]) x $($size[1]) cells"
         Set-Grid $size[0] $size[1] $what
         Compare-Screen $what
@@ -3066,9 +3073,9 @@ try {
 
 - Primeiro, a xanela de 70 × 20 celas, antes de escribir nada: o programa ten que recibir a grella que enche a xanela, sen a barra de tabs nin a franxa da barra de desprazamento ([ADR 0016](../adr/0016-o-historial-o-tamano-e-o-zoom.md), decisión 2, e [ADR 0020](../adr/0020-a-barra-de-tabs.md), decisión 1). A copia que non reserva a franxa falla eiquí.
 - Coa L, o script escribe as liñas longas, e a pantalla de meiga ten que ter as filas da consola.
-- Despois, tres tamaños: 45 × 14, máis estreita e máis baixa; 90 × 18, máis ancha; e 60 × 24, máis estreita e máis alta. Con cada un, o ConPTY reparte o seu búfer ([Tecnoloxías › Cambiar o tamaño do ConPTY](../tecnoloxias.md#48-cambiar-o-tamaño-do-conpty-o-seu-reflow-e-a-pregunta-polo-cursor)), e meiga a súa grella, que despois coloca a pantalla onde a pon o ConPTY (decisión 4): as filas teñen que coincidir.
+- Despois, tres tamaños: 50 × 13, máis estreita e máis baixa; 90 × 18, máis ancha; e 60 × 24, máis estreita e máis alta. Con cada un, o ConPTY reparte o seu búfer ([Tecnoloxías › Cambiar o tamaño do ConPTY](../tecnoloxias.md#48-cambiar-o-tamaño-do-conpty-o-seu-reflow-e-a-pregunta-polo-cursor)), e meiga a súa grella, que despois coloca a pantalla onde a pon o ConPTY (decisión 4): as filas teñen que coincidir. Ata a 5.2, o primeiro era de 45 × 14; desde entón, a xanela non pode ser máis estreita ca a barra cos seus botóns, que a 96 DPI, coma na CI, mide máis ca 45 celas de 9 píxeles, e a grella quedaba de 46 columnas. E 13 filas, e non 14, para que a pantalla empece nunha liña, a 25: con 14, a primeira fila sería o final da 24, e ao ensanchar a xanela meiga xunta esa liña coa súa parte do historial, e o ConPTY, que non ten historial, non (un dos casos raros do [ADR 0016](../adr/0016-o-historial-o-tamano-e-o-zoom.md), consecuencias).
 - Despois de cada tamaño, coa W, o script escribe `w|` onde está o cursor, e a comprobación compara outra vez: o que escribe o programa despois do cambio tamén ten que quedar igual nas dúas pantallas.
-- `@(45, 14), @(90, 18), @(60, 24)` é unha lista de listas: en cada volta, `$size[0]` son as columnas, e `$size[1]`, as filas.
+- `@(50, 13), @(90, 18), @(60, 24)` é unha lista de listas: en cada volta, `$size[0]` son as columnas, e `$size[1]`, as filas.
 
 ```powershell
     $before = Get-Screens
