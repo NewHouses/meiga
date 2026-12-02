@@ -594,6 +594,8 @@ impl ExplorerView {
             }
             VK_LEFT => self.go_up(now),
             VK_BACK if !self.spent_back => self.go_up(now),
+            // The one that emptied the filter, while it repeats.
+            VK_BACK => {}
             VK_H if ctrl && !alt => self.toggle_hidden(),
             VK_F5 => self.refresh(now),
             VK_V if ctrl && !alt => return Keyed::Paste,
@@ -617,8 +619,6 @@ impl ExplorerView {
         };
         open.field.paste(text);
         self.filter_edited(now);
-        self.relayout();
-        self.update_thumb();
     }
 
     /// The pointer moved to `at`, in the window, at `now`: it highlights
@@ -1117,9 +1117,11 @@ impl ExplorerView {
     }
 
     /// The field of the filter may have changed, at `now`: if it did, its
-    /// caret blinks again from the start, and its row is drawn again; and if
+    /// caret blinks again from the start, and its row is drawn again; if
     /// its text changed, the explorer filters its entries with it, and the
-    /// selected one comes into view.
+    /// selected one comes into view; and the row of the filter, its count
+    /// and the scroll bar follow, also after a key that goes up, as Alt
+    /// with the character of its code.
     fn filter_edited(&mut self, now: Instant) {
         let Some(open) = &mut self.open else {
             return;
@@ -1134,6 +1136,8 @@ impl ExplorerView {
             push_damage(&mut self.damage, open.layout.list());
             self.reveal();
         }
+        self.relayout();
+        self.update_thumb();
     }
 
     /// Brings the row of the filter up to date: the field follows the

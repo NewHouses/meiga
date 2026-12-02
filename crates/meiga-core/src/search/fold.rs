@@ -80,12 +80,15 @@ pub const fn is_mark(c: char) -> bool {
     matches!(c, '\u{300}'..='\u{36f}')
 }
 
-/// `c` as the filter compares it: a Latin letter with a mark, its base
-/// letter in lower case; and any other character, in lower case.
+/// `c` as the filter compares it: in lower case, and a Latin letter with a
+/// mark, its base letter. The lower case goes first: some letters of the
+/// tables have their other case out of them, as `Ɓ` and `ɓ`.
 pub fn fold(c: char) -> char {
     if c.is_ascii() {
         return c.to_ascii_lowercase();
     }
+    // Only `İ` has a lower case of more than one character: `i` and a mark.
+    let c = c.to_lowercase().next().unwrap_or(c);
     let (table, first) = match c {
         '\u{c0}'..='\u{24f}' => (LATIN, 0xc0),
         '\u{1e00}'..='\u{1eff}' => (LATIN_ADDITIONAL, 0x1e00),
@@ -93,8 +96,19 @@ pub fn fold(c: char) -> char {
     };
     match table.as_bytes().get((c as usize).wrapping_sub(first)) {
         Some(&base) if base != b'-' => char::from(base),
-        // Only `İ`, which the table folds, has a lower case of more than
-        // one character.
-        _ => c.to_lowercase().next().unwrap_or(c),
+        _ => match c {
+            // The lower case of the capitals of the tables that are out of
+            // them.
+            'ɓ' => 'b',
+            'ɗ' => 'd',
+            'ɠ' => 'g',
+            'ɨ' => 'i',
+            'ɲ' => 'n',
+            'ɵ' => 'o',
+            'ʈ' | 'ⱦ' => 't',
+            'ʋ' => 'v',
+            'ⱥ' => 'a',
+            _ => c,
+        },
     }
 }

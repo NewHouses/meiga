@@ -509,21 +509,28 @@ impl Explorer {
     /// The filter is `filter` now. If it shows the folder that it goes to,
     /// it shows only the entries whose names have the letters of the filter
     /// in order, from the best score down, and selects the best one; or
-    /// without letters, all of them, with the same entry selected. If it
-    /// waits for another folder, it filters that one when it comes; and the
-    /// entry that it was going to select there, the folder where it was,
-    /// gives way to the best one. Returns whether it shows other entries,
-    /// or selects another one.
+    /// without letters, all of them, with the same entry selected; and if it
+    /// reads that folder again, it keeps that entry selected when it comes.
+    /// If it waits for another folder, it filters that one when it comes;
+    /// and the entry that it was going to select there, the folder where it
+    /// was, gives way to the best one. Returns whether it shows other
+    /// entries, or selects another one.
     pub fn set_filter(&mut self, filter: &str) -> bool {
         if self.filter == filter {
             return false;
         }
         self.filter.clear();
         self.filter.push_str(filter);
-        if let Some(pending) = &mut self.pending {
-            pending.select = None;
+        let changed = self.apply_filter();
+        let Self { shown, pending, .. } = self;
+        if let Some(pending) = pending {
+            pending.select = shown
+                .as_ref()
+                .filter(|shown| shown.folder == pending.request.folder)
+                .and_then(Shown::selected_entry)
+                .map(|entry| entry.name.to_owned());
         }
-        self.apply_filter()
+        changed
     }
 
     /// Goes to another folder without a filter: if it is the one that it

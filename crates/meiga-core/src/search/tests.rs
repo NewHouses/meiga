@@ -59,8 +59,27 @@ fn latin_letters_fold_to_their_base_letter_in_lower_case() {
         // The dotless i, and the i with a dot.
         ('ı', 'i'),
         ('İ', 'i'),
+        // A capital in the table, whose lower case is out of it, and the
+        // other way round.
+        ('Ɓ', 'b'),
+        ('ɓ', 'b'),
+        ('ⱦ', 't'),
+        ('Ȿ', 's'),
+        ('Ɋ', 'q'),
+        // The sign of the ångström, whose lower case is `å`.
+        ('\u{212b}', 'a'),
     ] {
         assert_eq!(fold(c), folded, "{c}");
+    }
+}
+
+#[test]
+fn each_letter_folds_as_its_lower_case() {
+    for c in (0..=0x10ffff).filter_map(char::from_u32) {
+        let mut lower = c.to_lowercase();
+        if let (Some(first), None) = (lower.next(), lower.next()) {
+            assert_eq!(fold(c), fold(first), "U+{:04X}", u32::from(c));
+        }
     }
 }
 
@@ -104,8 +123,9 @@ fn the_tables_have_the_latin_letters_with_marks() {
         }
     }
     // As many as the names of Unicode say: the 488 that it decomposes, and
-    // 75 with a stroke, a hook or a bar, or dotless.
-    assert_eq!(letters, 563);
+    // 75 with a stroke, a hook or a bar, or dotless; and `Ɋ`, whose name is
+    // of a small q, through its lower case.
+    assert_eq!(letters, 564);
 }
 
 #[test]

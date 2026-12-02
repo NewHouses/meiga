@@ -872,6 +872,15 @@ fn reading_again_keeps_the_filter_and_the_selection() {
     assert_eq!(explorer.filtered(), Some((explorer.len(), 6)));
     assert!(explorer.listed(request.ticket, Ok(listing(&entries))));
     assert_eq!(explorer.filter(), "tx");
+    // And without the filter, while it reads it again, the entry that it
+    // kept selected stays so when the folder comes.
+    assert!(explorer.set_filter("not"));
+    assert_eq!(selected_name(&explorer), Some("notes.txt"));
+    let request = explorer.refresh().expect("C:\\x");
+    assert!(explorer.set_filter(""));
+    assert_eq!(selected_name(&explorer), Some("notes.txt"));
+    assert!(explorer.listed(request.ticket, Ok(listing(&entries))));
+    assert_eq!(selected_name(&explorer), Some("notes.txt"));
 }
 
 #[test]
