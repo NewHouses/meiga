@@ -47,6 +47,14 @@ pub fn width(text: &str) -> usize {
     cells(text).count()
 }
 
+/// The byte offset in `text` of the character of each of its cells, as
+/// [`cells`] gives them: twice for a character that takes two cells, and
+/// never for one that takes none.
+pub fn offsets(text: &str) -> impl Iterator<Item = usize> + '_ {
+    text.char_indices()
+        .flat_map(|(at, c)| std::iter::repeat_n(at, c.width().unwrap_or_default()))
+}
+
 /// Puts in `out` the cells of `text` that fit in `columns`: all of them, if
 /// they fit, and otherwise the first ones and an ellipsis (`…`) in the last
 /// cell. A wide character whose two halves do not both fit before the
@@ -111,6 +119,15 @@ mod tests {
             [CellChar::Narrow('e'), CellChar::Narrow('x'),]
         );
         assert_eq!(width(""), 0);
+    }
+
+    #[test]
+    fn each_cell_has_the_offset_of_its_character() {
+        assert_eq!(offsets("a 中b").collect::<Vec<_>>(), [0, 1, 2, 2, 5]);
+        assert_eq!(offsets("e\u{301}\t\u{200b}x").collect::<Vec<_>>(), [0, 7]);
+        for text in ["a 中b", "e\u{301}x", "😀z", ""] {
+            assert_eq!(offsets(text).count(), cells(text).count(), "{text}");
+        }
     }
 
     fn fitted(text: &str, columns: usize) -> Vec<CellChar> {

@@ -1,38 +1,53 @@
 //! The panel of the explorer, as the user sees it and uses it (subphase 5.2,
 //! ADR 0038): the entries of a folder, over the left of the terminal, below
-//! the path of the folder; the keys and the mouse that go through them; and
-//! the threads that read the folders. Where each part goes is
-//! `meiga_core::ui::explorer`, and which entries it shows and where it goes,
-//! `meiga_core::explorer`.
+//! the path of the folder; the filter of its entries (subphase 5.3, ADR
+//! 0039); the keys and the mouse that go through them; and the threads that
+//! read the folders. Where each part goes is `meiga_core::ui::explorer`,
+//! which entries it shows and where it goes, `meiga_core::explorer`, and how
+//! a name matches the filter, `meiga_core::search`.
 //!
 //! While it is open, it gets the keys that go down, and all the mouse, as
 //! the menu (ADR 0021). ↑ and ↓ move the selection, Page Up and Page Down a
 //! page, and Home and End to the first and the last entry; → and Enter go
-//! into the folder that is selected; ←, Backspace and Alt+↑ go up, to the
-//! folder where it was, or from a root to This PC, which lists the drives;
-//! Ctrl+H shows or hides the hidden entries, until meiga ends; F5 reads the
-//! folder again; and Esc closes it. Enter on a file, and the letters, do
-//! nothing yet. A click selects an entry, and a double click on a folder
-//! goes into it; a click on This PC, on the left of the path, goes there,
-//! selecting the drive where it was, and one on a part of the path, to its
-//! folder; and the wheel scrolls the entries, as the scroll bar on their
-//! right, the one of the terminal. A button that goes down outside it closes
-//! it, and does nothing else, but not one on the frame of the window, where
-//! Windows handles the mouse.
+//! into the folder that is selected; ← and Alt+↑ go up, to the folder where
+//! it was, or from a root to This PC, which lists the drives; Ctrl+H shows
+//! or hides the hidden entries, until meiga ends; and F5 reads the folder
+//! again. Enter on a file does nothing yet.
+//!
+//! The letters, the digits, the signs and the space write the filter, in a
+//! text field (ADR 0030) whose caret is always at its end, in a row below
+//! the path, while it has letters: the entries that match it, from the best
+//! one, selected, with their letters that match in the colour of the
+//! highlight and in bold, and how many of them there are. Backspace deletes
+//! the last character of the filter, Ctrl+Backspace its last word, and with
+//! the filter empty, Backspace goes up, as ←; but one that emptied the
+//! filter does not, while it repeats, until it goes up. Ctrl+V and
+//! Shift+Insert paste in the filter. Esc deletes the filter, and without one
+//! closes the panel. Going to another folder, and closing the panel, delete
+//! the filter too.
+//!
+//! A click selects an entry, and a double click on a folder goes into it; a
+//! click on This PC, on the left of the path, goes there, selecting the
+//! drive where it was, and one on a part of the path, to its folder; and
+//! the wheel scrolls the entries, as the scroll bar on their right, the one
+//! of the terminal. A button that goes down outside it closes it, and does
+//! nothing else, but not one on the frame of the window, where Windows
+//! handles the mouse.
 //!
 //! Each folder is read on a thread of its own, which wakes the window up
 //! with [`WAKE`]. Meanwhile, the panel shows the folder that it showed, or
 //! no entries if it just opened in another one, and after 0.3 seconds,
 //! without an animation, the path of the new one and "Reading…". A folder
-//! that could not be read shows why, as Windows says it, and an empty one,
-//! "This folder is empty." Closed, it keeps its folder, its selection and
-//! its scroll, for when it opens again in the same folder. When meiga ends,
-//! it waits a second at most for the threads that still read (ADR 0036).
+//! that could not be read shows why, as Windows says it, an empty one,
+//! "This folder is empty.", and a filter that no entry matches, "No
+//! matching entries." Closed, it keeps its folder, its selection and its
+//! scroll, for when it opens again in the same folder. When meiga ends, it
+//! waits a second at most for the threads that still read (ADR 0036).
 //!
 //! It only draws what changed: all of it when it opens, closes, or shows
-//! other entries; the rows whose selection or highlight changes, and the
-//! part of the path that the pointer highlights; and the entries when they
-//! scroll.
+//! other entries; the rows whose selection or highlight changes, This PC or
+//! the part of the path that the pointer highlights, and the row of the
+//! filter when it or its caret change; and the entries when they scroll.
 
 use std::mem;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -42,20 +57,26 @@ use meiga_core::color::Rgb;
 use meiga_core::explorer::path::{self, THIS_PC};
 use meiga_core::explorer::{Explorer, Kind, Listing, Request, Ticket};
 use meiga_core::geometry::{Point, Rect, Size};
-use meiga_core::input::KeyEvent;
+use meiga_core::input::{KeyEvent, own_character};
 use meiga_core::mouse::{Button, Clicks, WheelRows, WheelTurns};
 use meiga_core::term::History;
 use meiga_core::text::{self, CellChar};
 use meiga_core::ui::explorer::{Header, Layout, Part, Scroll, wrap};
+use meiga_core::ui::field::Field;
 use meiga_render::{Canvas, Font, FontStyle};
 use meiga_win::folders::{self, Readings};
-use meiga_win::window::{MouseSettings, Waker};
+use meiga_win::window::{CaretSettings, MouseSettings, Waker};
 
+use crate::blink;
 use crate::scrollbar::{ScrollBar, Scrolled};
 
 /// The number with which a reading wakes the window up: no tab has it, as
 /// theirs start at 1.
 pub const WAKE: u64 = 0;
+
+/// The most UTF-16 code units of the filter: as many as the longest name of
+/// Windows.
+pub const FILTER_LIMIT: usize = 255;
 
 /// How long the panel waits for a folder before it says that it reads it.
 const READING: Duration = Duration::from_millis(300);
@@ -66,7 +87,9 @@ const FINISH: Duration = Duration::from_secs(1);
 
 /// The colours, until they can be configured (subphase 8.3): the ones of
 /// the menus, with a soft yellow for the folders, as in the Explorer of
-/// Windows, and the grey of the titles of the tabs for the files.
+/// Windows, the grey of the titles of the tabs for the files, and for the
+/// letters that match the filter, the blue of the highlight of the lists of
+/// Visual Studio Code.
 const BACKGROUND: Rgb = Rgb::new(0x1c, 0x1f, 0x25);
 const BORDER: Rgb = Rgb::new(0x3a, 0x3f, 0x49);
 const LINE: Rgb = Rgb::new(0x2b, 0x2f, 0x37);
@@ -74,18 +97,24 @@ const HOVERED: Rgb = Rgb::new(0x2b, 0x2f, 0x37);
 const SELECTED: Rgb = Rgb::new(0x37, 0x3c, 0x47);
 const PRESSED: Rgb = Rgb::new(0x3a, 0x3f, 0x49);
 const TEXT: Rgb = Rgb::new(0xd4, 0xd7, 0xdd);
-/// The hidden entries, and what the panel says instead of the entries.
+/// The hidden entries, what the panel says instead of the entries, and how
+/// many entries match the filter.
 const DIM: Rgb = TEXT.mix(BACKGROUND, 112);
 const FOLDER_ICON: Rgb = Rgb::new(0xdc, 0xb6, 0x7a);
 const FILE_ICON: Rgb = Rgb::new(0x9a, 0xa0, 0xaa);
+const MATCH: Rgb = Rgb::new(0x2a, 0xaa, 0xff);
+/// The letters that match in the hidden entries.
+const DIM_MATCH: Rgb = MATCH.mix(BACKGROUND, 112);
 
 /// What the panel says instead of the entries.
 const READING_TEXT: &str = "Reading…";
 const EMPTY_TEXT: &str = "This folder is empty.";
+const NO_MATCHES_TEXT: &str = "No matching entries.";
 
 /// The virtual-key codes of the keys of the panel.
 const VK_BACK: u16 = 0x08;
 const VK_RETURN: u16 = 0x0d;
+const VK_MENU: u16 = 0x12;
 const VK_ESCAPE: u16 = 0x1b;
 const VK_PRIOR: u16 = 0x21;
 const VK_NEXT: u16 = 0x22;
@@ -95,7 +124,9 @@ const VK_LEFT: u16 = 0x25;
 const VK_UP: u16 = 0x26;
 const VK_RIGHT: u16 = 0x27;
 const VK_DOWN: u16 = 0x28;
+const VK_INSERT: u16 = 0x2d;
 const VK_H: u16 = 0x48;
+const VK_V: u16 = 0x56;
 const VK_F5: u16 = 0x74;
 
 /// The answer of a reading: the listing of its folder, or why it could not
@@ -198,7 +229,8 @@ struct Open {
     path: String,
     header: Header,
     bar: ScrollBar,
-    /// The entry, or the part of the path, that the pointer highlights.
+    /// The entry, This PC or the part of the path that the pointer
+    /// highlights.
     hovered: Option<Part>,
     pressed: Option<Pressed>,
     clicks: Clicks,
@@ -209,6 +241,39 @@ struct Open {
     /// panel opened, until it leaves it: what it highlights is worked out
     /// again from there when the entries, the path or the panel change.
     pointer: Option<Point>,
+    /// The filter, in a field whose caret is always at its end: only the
+    /// keys that write or delete at the end go to it.
+    field: Field,
+    /// How many entries match the filter, as its row says it: empty while
+    /// the entries that the panel shows did not pass the filter.
+    count: String,
+    /// The settings of the caret of the filter, and its width at the scale
+    /// of the window.
+    caret: CaretSettings,
+    thickness: u32,
+    /// When the caret started to blink: at the last key or paste that the
+    /// filter took, or when the window got the focus.
+    since: Instant,
+    /// Whether the last frame showed the caret.
+    caret_shown: bool,
+}
+
+/// What the panel takes of Windows: the settings of the mouse, and those of
+/// the caret of the filter.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Settings {
+    pub mouse: MouseSettings,
+    pub caret: CaretSettings,
+}
+
+/// What a key that the panel took asks of its window.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Keyed {
+    /// Nothing.
+    Nothing,
+    /// The text of the clipboard goes to [`ExplorerView::paste`]: Ctrl+V and
+    /// Shift+Insert.
+    Paste,
 }
 
 /// The entries, as the scroll bar scrolls them: `len` entries in `rows`
@@ -272,10 +337,20 @@ pub struct ExplorerView {
     /// Whether the panel opened in another folder than the one that the
     /// explorer shows: until its listing comes, it shows no entries.
     fresh: bool,
+    /// Whether the window has the focus: without it, the caret of the filter
+    /// is not shown.
+    focused: bool,
+    /// Whether Backspace emptied the filter and did not go up since: until
+    /// it does, it does not go up to the folder above while it repeats.
+    spent_back: bool,
     /// The areas that changed since the last frame.
     damage: Vec<Rect>,
-    /// The cells of a text, kept to avoid an allocation for each one.
+    /// The cells of a text, where the letters of the filter go in a name,
+    /// and which of its cells they take, kept to avoid an allocation for
+    /// each one.
     cells: Vec<CellChar>,
+    positions: Vec<usize>,
+    marked: Vec<bool>,
 }
 
 impl ExplorerView {
@@ -289,8 +364,12 @@ impl ExplorerView {
             waiting_since: None,
             waiting: false,
             fresh: false,
+            focused: true,
+            spent_back: false,
             damage: Vec::new(),
             cells: Vec::new(),
+            positions: Vec::new(),
+            marked: Vec::new(),
         }
     }
 
@@ -327,7 +406,7 @@ impl ExplorerView {
         area: Rect,
         dpi: u32,
         cell: Size,
-        settings: MouseSettings,
+        settings: Settings,
         now: Instant,
     ) {
         self.close();
@@ -363,6 +442,7 @@ impl ExplorerView {
         // only after a while, also if it waited for it while it was closed.
         self.waiting = false;
         self.waiting_since = self.explorer.reading().map(|_| now);
+        self.spent_back = false;
         let layout = Layout::new(area, dpi, cell, ScrollBar::width_at(dpi));
         self.open = Some(Open {
             layout,
@@ -372,22 +452,31 @@ impl ExplorerView {
             hovered: None,
             pressed: None,
             clicks: Clicks::new(),
-            settings,
+            settings: settings.mouse,
             wheel_rows: WheelRows::new(),
             wheel_pages: WheelTurns::new(),
             pointer: None,
+            field: Field::new(FILTER_LIMIT),
+            count: String::new(),
+            caret: settings.caret,
+            thickness: blink::thickness(settings.caret, dpi),
+            since: now,
+            caret_shown: false,
         });
         self.damage(layout.panel());
         self.update_header();
+        self.relayout();
         self.reveal();
         self.update_thumb();
     }
 
-    /// Closes the panel, if it is open: the next frame draws what it
-    /// covered. Returns whether it was open.
+    /// Closes the panel, if it is open, without its filter: the next frame
+    /// draws what it covered. Returns whether it was open.
     pub fn close(&mut self) -> bool {
         match self.open.take() {
             Some(open) => {
+                self.explorer.set_filter("");
+                self.spent_back = false;
                 self.damage(open.layout.panel());
                 true
             }
@@ -402,33 +491,89 @@ impl ExplorerView {
             return;
         };
         let old = open.layout.panel();
-        open.layout = Layout::new(area, dpi, cell, ScrollBar::width_at(dpi));
+        open.layout = Layout::new(area, dpi, cell, ScrollBar::width_at(dpi))
+            .with_filter(open.layout.is_filtering());
         open.bar.set_dpi(dpi);
         open.bar.set_area(open.layout.strip());
+        open.thickness = blink::thickness(open.caret, dpi);
         let new = open.layout.panel();
         self.damage(old);
         self.damage(new);
         self.update_header();
+        self.relayout();
         self.reveal();
         self.update_thumb();
         self.rehover();
     }
 
-    /// The mouse settings of Windows are `settings` now.
-    pub fn set_settings(&mut self, settings: MouseSettings) {
+    /// The settings of Windows are `settings` now.
+    pub fn set_settings(&mut self, settings: Settings) {
         if let Some(open) = &mut self.open {
-            open.settings = settings;
+            open.settings = settings.mouse;
+            open.caret = settings.caret;
+            open.thickness = blink::thickness(settings.caret, open.layout.dpi());
+            let row = open.layout.filter();
+            self.damage(row);
         }
     }
 
-    /// A key went down, at `now`.
-    pub fn key(&mut self, event: &KeyEvent, now: Instant) {
-        if self.open.is_none() || !event.down {
+    /// The window gained or lost the focus, at `now`: with it, the caret of
+    /// the filter blinks again from the start; without it, it is not shown.
+    /// The keys that were down go up in another window.
+    pub fn focus(&mut self, focused: bool, now: Instant) {
+        self.spent_back = false;
+        if focused == self.focused {
             return;
         }
-        let (alt, ctrl) = (event.controls.alt(), event.controls.ctrl());
+        self.focused = focused;
+        if let Some(open) = &mut self.open {
+            open.since = now;
+            let row = open.layout.filter();
+            self.damage(row);
+        }
+    }
+
+    /// A key went down or up, at `now`. The ones that go up only matter for
+    /// the filter: Backspace, which may go up to the folder above again, and
+    /// Alt, which writes the character of the code typed with it on the
+    /// numeric keypad.
+    pub fn key(&mut self, event: &KeyEvent, now: Instant) -> Keyed {
+        if self.open.is_none() {
+            return Keyed::Nothing;
+        }
+        if !event.down {
+            if event.key == VK_BACK {
+                self.spent_back = false;
+            } else if event.key == VK_MENU && event.character != 0 {
+                self.edit(event, now);
+            }
+            return Keyed::Nothing;
+        }
+        let (alt, ctrl, shift) = (
+            event.controls.alt(),
+            event.controls.ctrl(),
+            event.controls.shift(),
+        );
+        // A character that is not of its key goes to the filter: the one of
+        // a dead key that does not join with Backspace, Enter, Tab or Esc,
+        // which Windows writes with them. The key comes next, with its own
+        // character.
+        if event.character != 0 && !own_character(event.key, event.character) {
+            self.edit(event, now);
+            return Keyed::Nothing;
+        }
         let page = self.page();
+        let filtered = self
+            .open
+            .as_ref()
+            .is_some_and(|open| !open.field.text().is_empty());
         match event.key {
+            VK_ESCAPE if filtered => {
+                if let Some(open) = &mut self.open {
+                    open.field.set_text("");
+                }
+                self.filter_edited(now);
+            }
             VK_ESCAPE => {
                 self.close();
             }
@@ -440,11 +585,39 @@ impl ExplorerView {
             VK_HOME => self.select_with(Explorer::select_first),
             VK_END => self.select_with(Explorer::select_last),
             VK_RIGHT | VK_RETURN => self.enter(now),
-            VK_LEFT | VK_BACK => self.go_up(now),
+            VK_BACK if filtered => {
+                self.edit(event, now);
+                self.spent_back = self
+                    .open
+                    .as_ref()
+                    .is_some_and(|open| open.field.text().is_empty());
+            }
+            VK_LEFT => self.go_up(now),
+            VK_BACK if !self.spent_back => self.go_up(now),
             VK_H if ctrl && !alt => self.toggle_hidden(),
             VK_F5 => self.refresh(now),
+            VK_V if ctrl && !alt => return Keyed::Paste,
+            VK_INSERT if shift && !ctrl && !alt => return Keyed::Paste,
+            // The keys that write a character, also with AltGr, which is
+            // Ctrl+Alt for Windows; the field leaves out the control
+            // characters, and the ones with Alt alone.
+            _ if event.character != 0 && (!ctrl || alt) => self.edit(event, now),
             _ => {}
         }
+        self.relayout();
+        self.update_thumb();
+        Keyed::Nothing
+    }
+
+    /// Pastes `text`, the text of the clipboard, at the end of the filter,
+    /// at `now`: in a line, as much as fits.
+    pub fn paste(&mut self, text: &str, now: Instant) {
+        let Some(open) = &mut self.open else {
+            return;
+        };
+        open.field.paste(text);
+        self.filter_edited(now);
+        self.relayout();
         self.update_thumb();
     }
 
@@ -544,6 +717,8 @@ impl ExplorerView {
             Pressed::Crumb(index) => self.damage_part(Part::Crumb(index)),
             _ => {}
         }
+        // A double click may have gone into a folder, without the filter.
+        self.relayout();
         self.update_thumb();
     }
 
@@ -579,8 +754,10 @@ impl ExplorerView {
             }
             _ => {}
         }
-        // The pointer highlights again what is under it, in the path that
-        // the header may show now.
+        // Without the filter, if it went to another folder; and the pointer
+        // highlights again what is under it, in the path that the header may
+        // show now.
+        self.relayout();
         let part = self.part_at(at);
         self.hover(highlighted(part, None));
         self.update_thumb();
@@ -653,6 +830,7 @@ impl ExplorerView {
             self.damage(panel);
         }
         self.update_header();
+        self.relayout();
         self.reveal();
         self.update_thumb();
         self.rehover();
@@ -661,8 +839,8 @@ impl ExplorerView {
 
     /// Brings the panel up to date at `now`: it says that it reads a folder
     /// once it waited long enough, the scroll bar goes on by pages while its
-    /// button stays down outside its thumb, and the thumb follows the
-    /// entries. Returns when to come back.
+    /// button stays down outside its thumb, the thumb follows the entries,
+    /// and the caret of the filter blinks. Returns when to come back.
     pub fn update(&mut self, now: Instant) -> Option<Instant> {
         let mut next = None;
         if let Some(since) = self.waiting_since
@@ -696,7 +874,8 @@ impl ExplorerView {
             push_damage(damage, open.layout.list());
         }
         self.update_thumb();
-        next.into_iter().chain(repeat).min()
+        let caret = self.update_caret(now);
+        next.into_iter().chain(repeat).chain(caret).min()
     }
 
     /// Whether some area changed since the last frame.
@@ -727,6 +906,8 @@ impl ExplorerView {
             waiting,
             fresh,
             cells,
+            positions,
+            marked,
             ..
         } = self;
         let Some(open) = open else {
@@ -748,6 +929,10 @@ impl ExplorerView {
         canvas.fill(border, BORDER);
         draw_header(canvas, font, open, cells);
         canvas.fill(layout.line(), LINE);
+        if layout.is_filtering() {
+            draw_filter(canvas, font, open, cells);
+            canvas.fill(layout.filter_line(), LINE);
+        }
         let message = if *waiting {
             Some(READING_TEXT)
         } else if *fresh {
@@ -755,8 +940,10 @@ impl ExplorerView {
             return open.bar.draw(canvas, BACKGROUND);
         } else if let Some(failure) = explorer.failure() {
             Some(failure)
-        } else if explorer.listing().is_some() && explorer.is_empty() {
+        } else if explorer.listing().is_some() && explorer.total() == 0 {
             Some(EMPTY_TEXT)
+        } else if explorer.listing().is_some() && explorer.is_empty() {
+            Some(NO_MATCHES_TEXT)
         } else {
             None
         };
@@ -764,15 +951,20 @@ impl ExplorerView {
             draw_message(canvas, font, layout, message, cells);
         } else {
             let this_pc = explorer.folder() == Some(THIS_PC);
+            let columns = layout.name_columns();
             for place in 0..layout.drawn_rows() {
                 let index = scroll.top() + place;
-                let Some(entry) = explorer.get(index) else {
-                    break;
-                };
                 let row = layout.row(place).intersection(layout.list());
+                if index >= explorer.len() {
+                    break;
+                }
                 if !canvas.clip().intersects(row) {
                     continue;
                 }
+                let filtered = explorer.positions(index, positions);
+                let Some(entry) = explorer.get(index) else {
+                    break;
+                };
                 let background = if explorer.selected() == Some(index) {
                     SELECTED
                 } else if open.hovered == Some(Part::Entry(index)) {
@@ -790,9 +982,32 @@ impl ExplorerView {
                     background,
                 );
                 let room = layout.name(place);
-                text::fit(entry.name, layout.name_columns(), cells);
-                let color = if entry.kind.hidden { DIM } else { TEXT };
-                draw_text(&mut canvas, font, room, cells, color, background);
+                text::fit(entry.name, columns, cells);
+                // The cells of the letters that match the filter: all but
+                // the ellipsis of a name that does not fit.
+                marked.clear();
+                if filtered {
+                    let cut = usize::from(text::width(entry.name) > columns);
+                    marked.extend(
+                        text::offsets(entry.name)
+                            .take(cells.len().saturating_sub(cut))
+                            .map(|offset| positions.binary_search(&offset).is_ok()),
+                    );
+                }
+                let (color, highlight) = if entry.kind.hidden {
+                    (DIM, DIM_MATCH)
+                } else {
+                    (TEXT, MATCH)
+                };
+                draw_marked(
+                    &mut canvas,
+                    font,
+                    room,
+                    cells,
+                    marked,
+                    [color, highlight],
+                    background,
+                );
             }
         }
         open.bar.draw(canvas, BACKGROUND);
@@ -891,6 +1106,99 @@ impl ExplorerView {
     /// Moves the selection `delta` entries down, or up.
     fn select_by(&mut self, delta: isize) {
         self.select_with(|explorer| explorer.select_by(delta));
+    }
+
+    /// Gives `event` to the field of the filter, at `now`.
+    fn edit(&mut self, event: &KeyEvent, now: Instant) {
+        if let Some(open) = &mut self.open {
+            open.field.key(event);
+        }
+        self.filter_edited(now);
+    }
+
+    /// The field of the filter may have changed, at `now`: if it did, its
+    /// caret blinks again from the start, and its row is drawn again; and if
+    /// its text changed, the explorer filters its entries with it, and the
+    /// selected one comes into view.
+    fn filter_edited(&mut self, now: Instant) {
+        let Some(open) = &mut self.open else {
+            return;
+        };
+        let changes = open.field.take_changes();
+        if !changes.shown && !changes.text {
+            return;
+        }
+        open.since = now;
+        push_damage(&mut self.damage, open.layout.filter());
+        if changes.text && self.explorer.set_filter(open.field.text()) {
+            push_damage(&mut self.damage, open.layout.list());
+            self.reveal();
+        }
+    }
+
+    /// Brings the row of the filter up to date: the field follows the
+    /// filter of the explorer, which going to another folder deletes; the
+    /// row is there while the filter has letters, with the rows of the
+    /// entries below it; and it says how many entries match the filter, if
+    /// the ones that it shows passed it.
+    fn relayout(&mut self) {
+        let Some(open) = &mut self.open else {
+            return;
+        };
+        if open.field.text() != self.explorer.filter() {
+            open.field.set_text(self.explorer.filter());
+        }
+        let filtering = !open.field.text().is_empty();
+        let moved = open.layout.is_filtering() != filtering;
+        if moved {
+            open.layout = open.layout.with_filter(filtering);
+            open.bar.set_area(open.layout.strip());
+            push_damage(&mut self.damage, open.layout.panel());
+        }
+        let count = self
+            .explorer
+            .filtered()
+            .map_or_else(String::new, |(matching, total)| {
+                format!("{matching} of {total}")
+            });
+        if count != open.count {
+            open.count = count;
+            push_damage(&mut self.damage, open.layout.filter());
+        }
+        // The count, and a cell between it and the filter.
+        let used = match open.count.as_str() {
+            "" => 0,
+            count => text::width(count) + 1,
+        };
+        open.field
+            .set_columns(open.layout.filter_columns().saturating_sub(used));
+        if open.field.take_changes().shown {
+            push_damage(&mut self.damage, open.layout.filter());
+        }
+        if moved {
+            self.reveal();
+            self.update_thumb();
+            self.rehover();
+        }
+    }
+
+    /// The caret of the filter blinks at `now`, while the filter has
+    /// letters and the window has the focus: its row is drawn again when it
+    /// shows or hides. Returns when it changes next.
+    fn update_caret(&mut self, now: Instant) -> Option<Instant> {
+        let open = self.open.as_mut()?;
+        let filtering = open.layout.is_filtering();
+        let (shown, next) = if filtering {
+            blink::phase(&open.caret, self.focused, open.since, now)
+        } else {
+            (false, None)
+        };
+        let shown = shown && filtering && self.focused;
+        if shown != open.caret_shown {
+            open.caret_shown = shown;
+            push_damage(&mut self.damage, open.layout.filter());
+        }
+        next
     }
 
     /// Moves the selection with `select`, unless the panel shows no
@@ -1227,20 +1535,125 @@ fn draw_text(
     color: Rgb,
     background: Rgb,
 ) {
+    draw_marked(canvas, font, room, cells, &[], [color, color], background);
+}
+
+/// Draws `cells` in `room`, from its left side, in the middle of its height:
+/// in the first of `colors`, and the ones that `marked` says, the letters
+/// that match the filter, in bold and in the second one. A cell without a
+/// place in `marked` is not marked.
+fn draw_marked(
+    canvas: &mut Canvas<'_>,
+    font: &mut Font,
+    room: Rect,
+    cells: &[CellChar],
+    marked: &[bool],
+    colors: [Rgb; 2],
+    background: Rgb,
+) {
     if !canvas.clip().intersects(room) {
         return;
     }
     let cell = font.cell();
     // A cell is a few dozen pixels.
     let top = room.top + (room.height() as i32 - cell.height as i32) / 2;
-    font.draw(
-        &mut canvas.clipped(room),
-        Point::new(room.left, top),
-        cells,
-        FontStyle::REGULAR,
-        color,
-        background,
-    );
+    let is_marked = |index: usize| marked.get(index).copied().unwrap_or(false);
+    let mut canvas = canvas.clipped(room);
+    let mut start = 0;
+    // In runs of cells that are marked, or not; the two halves of a wide
+    // character, the same.
+    while start < cells.len() {
+        let mark = is_marked(start);
+        let end = (start..cells.len())
+            .find(|&index| is_marked(index) != mark)
+            .unwrap_or(cells.len());
+        let left = i64::from(room.left) + start as i64 * i64::from(cell.width);
+        let style = FontStyle {
+            bold: mark,
+            ..FontStyle::REGULAR
+        };
+        font.draw(
+            &mut canvas,
+            Point::new(i32::try_from(left).unwrap_or(i32::MAX), top),
+            &cells[start..end],
+            style,
+            colors[usize::from(mark)],
+            background,
+        );
+        start = end;
+    }
+}
+
+/// Draws the row of the filter of `open`: the magnifying glass, the filter
+/// with its caret, if it is shown, and on the right, how many entries match
+/// it.
+fn draw_filter(canvas: &mut Canvas<'_>, font: &mut Font, open: &Open, cells: &mut Vec<CellChar>) {
+    let layout = &open.layout;
+    let row = layout.filter();
+    if !canvas.clip().intersects(row) {
+        return;
+    }
+    draw_glass(canvas, layout.filter_icon(), FILE_ICON);
+    let room = layout.filter_text();
+    let shown = open.field.show(cells);
+    draw_text(canvas, font, room, cells, TEXT, BACKGROUND);
+    let cell = layout.cell();
+    if open.caret_shown {
+        // On the left side of its cell, as high as the text.
+        let left = i64::from(room.left) + shown.caret as i64 * i64::from(cell.width);
+        let left = i32::try_from(left).unwrap_or(i32::MAX);
+        let top = room.top + (room.height() as i32 - cell.height as i32) / 2;
+        let caret = Rect::new(
+            left,
+            top,
+            left.saturating_add(i32::try_from(open.thickness).unwrap_or(1)),
+            top.saturating_add(i32::try_from(cell.height).unwrap_or(0)),
+        );
+        canvas.fill(caret.intersection(row), TEXT);
+    }
+    if !open.count.is_empty() {
+        cells.clear();
+        cells.extend(text::cells(&open.count));
+        let width = i64::try_from(cells.len()).unwrap_or(0) * i64::from(cell.width);
+        let left = (i64::from(room.right) - width).max(i64::from(room.left));
+        let count = Rect {
+            left: i32::try_from(left).unwrap_or(room.left),
+            ..room
+        };
+        draw_text(canvas, font, count, cells, DIM, BACKGROUND);
+    }
+}
+
+/// Draws a magnifying glass in the square `icon`, in `color`: a ring on its
+/// top left, and a handle down to its bottom right corner.
+fn draw_glass(canvas: &mut Canvas<'_>, icon: Rect, color: Rgb) {
+    // An icon is a few dozen pixels, as its sixteenths.
+    let side = icon.width() as i32;
+    if side == 0 {
+        return;
+    }
+    for y in 0..side {
+        for x in 0..side {
+            // The middle of the pixel, in 32nds of the icon.
+            let (u, v) = ((2 * x + 1) * 16 / side, (2 * y + 1) * 16 / side);
+            // The ring: from 6 to 9 32nds around (13, 13), squared.
+            let ring = (u - 13).pow(2) + (v - 13).pow(2);
+            let on_ring = (36..=81).contains(&ring);
+            // The handle: along the diagonal, from 20 to 30.
+            let on_handle = (20..=30).contains(&u) && (u - v).abs() <= 2;
+            if on_ring || on_handle {
+                canvas.fill(
+                    Rect::new(
+                        icon.left + x,
+                        icon.top + y,
+                        icon.left + x + 1,
+                        icon.top + y + 1,
+                    ),
+                    color,
+                );
+            }
+        }
+    }
 }
 
 /// Draws the icon of an entry of `kind` in the square `icon`, on

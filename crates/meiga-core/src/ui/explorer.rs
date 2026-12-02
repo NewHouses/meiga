@@ -202,6 +202,11 @@ impl Layout {
         self.panel
     }
 
+    /// The scale that it has.
+    pub const fn dpi(&self) -> u32 {
+        self.dpi
+    }
+
     /// The border on its right.
     pub const fn border(&self) -> Rect {
         self.border
