@@ -153,6 +153,11 @@ jobs:
       - name: Check the listing measurement
         run: cargo bench -p meiga-win --bench listing --locked
 
+      # What filtering a folder of 5 000 entries costs, key by key (ADR
+      # 0039): it shows the numbers, and judges nothing.
+      - name: Check the filter measurement
+        run: cargo bench -p meiga-core --bench filter --locked
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: dist/*.zip
