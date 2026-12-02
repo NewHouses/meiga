@@ -44,8 +44,8 @@ end.
 The check uses the clipboard: if it had text, the check puts it back at the
 end, as text; if it has something else, such as an image or files, which it
 could not put back, the check stops before it changes it. Do not use the
-mouse nor the keyboard while it runs. It needs PowerShell 7 (pwsh) in the PATH, for
-the scripts in the terminal.
+mouse nor the keyboard while it runs. It needs PowerShell 7 (pwsh) in the
+PATH, for the scripts in the terminal.
 
 .PARAMETER Path
 The executable to check. Defaults to target\release\meiga.exe.
@@ -179,6 +179,7 @@ public static extern int CountClipboardFormats();
 [DllImport("user32.dll")]
 [return: MarshalAs(UnmanagedType.Bool)]
 public static extern bool IsClipboardFormatAvailable(uint format);
+
 [DllImport("user32.dll")]
 [return: MarshalAs(UnmanagedType.Bool)]
 public static extern bool OpenClipboard(IntPtr owner);

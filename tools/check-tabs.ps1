@@ -200,6 +200,7 @@ public static extern int CountClipboardFormats();
 [DllImport("user32.dll")]
 [return: MarshalAs(UnmanagedType.Bool)]
 public static extern bool IsClipboardFormatAvailable(uint format);
+
 [DllImport("user32.dll")]
 [return: MarshalAs(UnmanagedType.Bool)]
 public static extern bool OpenClipboard(IntPtr owner);
