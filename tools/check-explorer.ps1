@@ -530,6 +530,25 @@ foreach ($step in $steps) {
 $null = $go.WaitOne()
 '@
 
+# The text that the clipboard has, which the check puts back at its end:
+# it pastes in the filter of the panel. Another program can keep the
+# clipboard open for a moment: then, it tries again; and if it cannot read
+# it, it stops before it changes it.
+$saved = $null
+$read = $false
+for ($try = 0; $try -lt 40 -and -not $read; $try++) {
+    try {
+        $saved = Get-Clipboard -Raw
+        $read = $true
+    }
+    catch {
+        Start-Sleep -Milliseconds 50
+    }
+}
+if (-not $read) {
+    throw 'Could not read the clipboard, which another program keeps open: the check did not change it.'
+}
+
 $name = "meiga-check-explorer-$PID"
 $temp = [IO.Path]::GetTempPath()
 $log = Join-Path $temp "$name.csv"
@@ -1225,10 +1244,6 @@ function Open-Panel([string]$What) {
     Wait-Panel $start $What
 }
 
-# The text that the clipboard has, which the check puts back at its end:
-# it pastes in the filter of the panel.
-$saved = Get-Text
-
 $info = [Diagnostics.ProcessStartInfo]::new($Path)
 $info.UseShellExecute = $false
 # meiga starts its program in its own folder: the panel opens there.
@@ -1424,13 +1439,13 @@ try {
     # drawn again, as when the filter goes; the next ones, the row and the
     # entries. E leaves empty first, and beta, locked and notes.md; em, with
     # the m of an Alt code, which comes when Alt goes up, empty and notes.md;
-    # and Backspace takes the m back. Esc deletes the filter,
-    # with notes.md still selected. Z leaves no entry. The Backspace that
-    # empties the filter does not go up while it repeats, but once it went
-    # up, the next one does, with the folder of the check selected. Ctrl+V
-    # pastes in the filter: man leaves many. Without the focus, the caret of
-    # the filter goes, and with the focus it comes back, and blinks if Windows
-    # lets it. Esc keeps many selected.
+    # and Backspace takes the m back. Esc deletes the filter, with notes.md
+    # still selected. Z leaves no entry. The Backspace that empties the
+    # filter does not go up while it repeats, but once it went up, the next
+    # one does, with the folder of the check selected. Ctrl+V pastes in the
+    # filter: man leaves many. Without the focus, the caret of the filter
+    # goes, and with the focus it comes back, and blinks if Windows lets it.
+    # Esc keeps many selected.
     $start = @(Get-Log).Count
     Send-Press $VK_E
     Assert-Drawn $start @($panel.Rect) 'E'

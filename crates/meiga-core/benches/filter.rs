@@ -11,8 +11,9 @@
 //! folders and 4 500 files, with numbers, accents and upper and lower case;
 //! then the ones of the folder of the system (`System32`, of about 5 000
 //! entries), and those of the folders given. It does not read the entries:
-//! only their names, which it takes as the explorer has them, the folders
-//! first.
+//! only their names, the folders first, as the explorer has them, but each
+//! group in the order in which the folder gives them, which only changes
+//! the order of the ones that score the same.
 //!
 //! Each typing is a few keys, each one a change of the filter: a word with
 //! an accent, letter by letter; one letter that most names have; letters

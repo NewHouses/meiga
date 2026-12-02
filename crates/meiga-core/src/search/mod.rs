@@ -11,10 +11,10 @@
 //! which the letters of the filter can go on the letters of the name. Each
 //! letter adds [`MATCH`] points, and a bonus for where it goes:
 //!
-//! - at the start of the name, after a space, or on a space:
-//!   [`BONUS_START`];
-//! - after another sign, such as `.`, `_`, `-` or `(`, or on a sign:
-//!   [`BONUS_SIGN`];
+//! - on a space, and after a space or at the start of the name, but for a
+//!   sign: [`BONUS_START`];
+//! - on another sign, such as `.`, `_`, `-` or `(`, also at the start of the
+//!   name, or after one: [`BONUS_SIGN`];
 //! - on an upper-case letter after a lower-case one (camelCase), or on a
 //!   digit after a letter: [`BONUS_CAMEL`];
 //! - right after the letter before it: the highest bonus of its run of
@@ -51,10 +51,11 @@ pub const MATCH: i32 = 16;
 /// each one after it.
 pub const GAP_START: i32 = -3;
 pub const GAP_EXTENSION: i32 = -1;
-/// The bonus of a letter at the start of the name, after a space, or on a
-/// space.
+/// The bonus of a letter on a space, and after a space or at the start of
+/// the name, but for a sign.
 pub const BONUS_START: i32 = 10;
-/// The bonus of a letter after another sign, or on a sign.
+/// The bonus of a letter on another sign, also at the start of the name, or
+/// after one.
 pub const BONUS_SIGN: i32 = 8;
 /// The bonus of an upper-case letter after a lower-case one, or of a digit
 /// after a letter.

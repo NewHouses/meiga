@@ -585,6 +585,10 @@ impl ExplorerView {
             VK_HOME => self.select_with(Explorer::select_first),
             VK_END => self.select_with(Explorer::select_last),
             VK_RIGHT | VK_RETURN => self.enter(now),
+            // Alt+Backspace and Alt+Shift+Backspace, which undo and redo in
+            // a text field, do nothing with the filter, which has no
+            // history, as Ctrl+Z.
+            VK_BACK if filtered && alt => {}
             VK_BACK if filtered => {
                 self.edit(event, now);
                 self.spent_back = self

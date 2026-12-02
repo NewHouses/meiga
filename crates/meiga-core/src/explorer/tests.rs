@@ -653,7 +653,7 @@ fn the_path_of_the_selected_entry() {
 }
 
 /// The explorer of the tests of the filter: in `C:\x`, two folders and
-/// three files, one of them hidden, none selected yet but the first one.
+/// four files, one of them hidden, none selected yet but the first one.
 fn filtering() -> Explorer {
     showing(
         r"C:\x",
@@ -927,13 +927,14 @@ enum Step {
     First,
     Last,
     Hidden(bool),
-    /// One of [`FILTERS`], for the names of the answers, `e0`, `e1`…
+    /// One of [`FILTERS`], for the names of the answers, `e0`, `x.e1`, `e2`…
     Filter(usize),
 }
 
 /// The filters of the test of the promises: none, one that all the names
-/// match, a few that some match, and one that none does.
-const FILTERS: [&str; 5] = ["", "e", "1", "E2", "x"];
+/// match, with a better score at the start than after a sign, a few that
+/// some match, and one that none does.
+const FILTERS: [&str; 5] = ["", "e", "1", "E2", "z"];
 
 fn step() -> impl Strategy<Value = Step> {
     prop_oneof![
@@ -989,7 +990,8 @@ proptest! {
                         } else {
                             let mut listing = Listing::new();
                             for (place, (hidden, folder)) in entries.into_iter().enumerate() {
-                                listing.push(&format!("e{place}"), Kind { folder, hidden, ..FILE });
+                                let name = if place % 2 == 0 { format!("e{place}") } else { format!("x.e{place}") };
+                                listing.push(&name, Kind { folder, hidden, ..FILE });
                             }
                             Ok(listing)
                         };

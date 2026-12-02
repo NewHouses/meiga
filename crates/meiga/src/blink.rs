@@ -1,6 +1,6 @@
 //! When a caret that blinks is shown, as the caret of Windows: the cursor of
-//! the terminal (ADR 0013), and the caret of the name of a tab while it is
-//! edited (ADR 0031).
+//! the terminal (ADR 0013), the caret of the name of a tab while it is
+//! edited (ADR 0031), and the one of the filter of the explorer (ADR 0039).
 
 use std::time::Instant;
 

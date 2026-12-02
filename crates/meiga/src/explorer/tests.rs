@@ -260,7 +260,7 @@ fn the_keys_move_the_selection_and_draw_only_the_rows_that_change() {
     view.key(&key(VK_HOME), now);
     assert_eq!(selected_name(&view), Some("f0"));
     assert_eq!(view.scroll.top(), 0);
-    // The letters do nothing yet, nor a key that goes up.
+    // A key without a character does nothing, nor a key that goes up.
     damage(&mut view);
     view.key(&key(0x41), now);
     assert!(!view.has_damage());
@@ -1234,7 +1234,7 @@ fn a_narrower_panel_shows_less_of_the_path() {
     let (mut view, _) = open_in(r"C:\Users\ana\source\repos\work\project", &[], now);
     let crumbs = |view: &ExplorerView| view.open.as_ref().map(|open| open.header.crumbs.len());
     assert_eq!(crumbs(&view), Some(7));
-    // 240 wide: 223 pixels for the path, 31 cells, and `…\` and the last
+    // 240 wide: 201 pixels for the path, 28 cells, and `…\` and the last
     // parts that fit.
     view.place(Rect::new(0, 32, 600, 800), 96, CELL);
     assert!(crumbs(&view).is_some_and(|crumbs| crumbs < 7));
@@ -1439,7 +1439,11 @@ fn the_letters_filter_the_entries_in_a_row_below_the_path() {
     // How many match, on the right: `2 of 5`, 6 cells of 7, from the first.
     let count = Rect::new(391 - 6 * 7, 61, 391, 89);
     assert!(has(&pixels, count, DIM));
-    assert!(has(&pixels, Rect::new(391 - 6 * 7, 61, 391 - 5 * 7, 89), DIM));
+    assert!(has(
+        &pixels,
+        Rect::new(391 - 6 * 7, 61, 391 - 5 * 7, 89),
+        DIM
+    ));
     assert!(!has(&pixels, Rect::new(30, 61, 391 - 6 * 7, 89), DIM));
     assert_eq!(
         view.open.as_ref().map(|open| open.count.as_str()),
@@ -1556,10 +1560,42 @@ fn backspace_deletes_the_filter_and_goes_up_only_after_it_goes_up() {
     view.key(&released(VK_ESCAPE), now);
     view.key(&key(VK_BACK), now);
     assert_eq!(fake.count(), 1);
-    // Nor the window losing the focus, where the key went up elsewhere.
+    // The window losing the focus does: the key went up in another window.
     view.focus(false, now);
     view.focus(true, now);
     view.key(&key(VK_BACK), now);
+    assert_eq!(fake.last(), r"C:\a");
+}
+
+#[test]
+fn alt_backspace_does_nothing_with_the_filter() {
+    let now = Instant::now();
+    let (mut view, fake) = open_in(r"C:\a\b", &ENTRIES, now);
+    // As Windows gives it, with its character.
+    let alt_back = |controls| KeyEvent {
+        character: 0x08,
+        ..key_with(VK_BACK, controls)
+    };
+    // It neither undoes nor redoes, as in a text field.
+    type_in(&mut view, "ab", now);
+    view.key(&key(VK_BACK), now);
+    damage(&mut view);
+    for controls in [
+        ControlKeys::LEFT_ALT,
+        ControlKeys::LEFT_ALT | ControlKeys::SHIFT,
+    ] {
+        view.key(&alt_back(controls), now);
+    }
+    assert_eq!(filter(&view), Some("a"));
+    assert_eq!(damage(&mut view), []);
+    // Nor while the Backspace that emptied the filter repeats.
+    view.key(&key(VK_BACK), now);
+    view.key(&alt_back(ControlKeys::LEFT_ALT), now);
+    assert_eq!(filter(&view), Some(""));
+    assert_eq!(fake.count(), 1);
+    // Without a filter, it goes up, as Backspace.
+    view.key(&released(VK_BACK), now);
+    view.key(&alt_back(ControlKeys::LEFT_ALT), now);
     assert_eq!(fake.last(), r"C:\a");
 }
 
