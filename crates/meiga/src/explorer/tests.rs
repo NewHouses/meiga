@@ -1003,6 +1003,33 @@ fn a_part_of_the_path_highlighted_keeps_the_text_in_its_place() {
 }
 
 #[test]
+fn the_highlight_of_a_part_of_the_path_goes_under_the_text_beside_it() {
+    let now = Instant::now();
+    let (mut view, _) = open_in(r"C:\Users\ana\src", &[], now);
+    let plain = draw(&mut view);
+    view.moved(Point::new(8 + 4 * 7, 45), now);
+    let crumb = view
+        .open
+        .as_ref()
+        .map(|open| open.layout.crumb(&open.header.crumbs[1]))
+        .unwrap();
+    let lit = draw(&mut view);
+    // The highlight of `Users` is wider than its text, under a part of the
+    // `\` on each side: wherever the header has no ink, it has the
+    // highlight, and the ink that it has stays.
+    for y in crumb.top..crumb.bottom {
+        for x in crumb.left..crumb.right {
+            let before = at(&plain, x, y);
+            if before == pixel(BACKGROUND) {
+                assert_eq!(at(&lit, x, y), pixel(HOVERED), "({x}, {y})");
+            } else if before == pixel(TEXT) {
+                assert_eq!(at(&lit, x, y), pixel(TEXT), "({x}, {y})");
+            }
+        }
+    }
+}
+
+#[test]
 fn a_message_goes_in_lines_as_wide_as_the_names() {
     let now = Instant::now();
     let (mut view, fake) = open_in(r"C:\a", &[], now);

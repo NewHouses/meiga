@@ -1135,32 +1135,22 @@ fn draw_header(canvas: &mut Canvas<'_>, font: &mut Font, open: &Open, cells: &mu
         highlighted.and_then(|(index, color)| Some((open.header.crumbs.get(index)?, color)));
     cells.clear();
     cells.extend_from_slice(&open.header.cells);
+    draw_text(canvas, font, room, cells, TEXT, BACKGROUND);
     let Some((crumb, color)) = crumb else {
-        draw_text(canvas, font, room, cells, TEXT, BACKGROUND);
         return;
     };
-    canvas.fill(layout.crumb(crumb), color);
-    // The text before the part, the part on its highlight, and the rest.
-    let width = layout.cell().width as i32;
-    let x = |column: usize| {
-        room.left
-            .saturating_add((column as i32).saturating_mul(width))
-    };
-    let (start, end) = (
-        crumb.columns.start.min(cells.len()),
-        crumb.columns.end.min(cells.len()),
+    // The highlight is a little wider than its part: the text in it, also
+    // the one beside the part, goes again on it.
+    let highlight = layout.crumb(crumb);
+    canvas.fill(highlight, color);
+    draw_text(
+        &mut canvas.clipped(highlight),
+        font,
+        room,
+        cells,
+        TEXT,
+        color,
     );
-    for (columns, background) in [
-        (0..start, BACKGROUND),
-        (start..end, color),
-        (end..cells.len(), BACKGROUND),
-    ] {
-        let part = Rect {
-            left: x(columns.start),
-            ..room
-        };
-        draw_text(canvas, font, part, &cells[columns], TEXT, background);
-    }
 }
 
 /// Draws `message` instead of the entries, in lines from the first row.
