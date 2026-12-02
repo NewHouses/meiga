@@ -86,7 +86,9 @@ with the key state that it needs, which it shares with the thread of the
 window (see check-tabs.ps1).
 
 The check uses the clipboard, to paste in the filter: if it had text, the
-check puts it back at the end.
+check puts it back at the end, as text; if it has something else, such as an
+image or files, which it could not put back, the check stops before it
+changes it.
 
 It needs PowerShell 7 (pwsh) in the PATH, for the script in the terminal,
 and icacls, to make the folder that nobody can list.
@@ -240,6 +242,12 @@ public static extern int GetSystemMetrics(int index);
 [return: MarshalAs(UnmanagedType.Bool)]
 public static extern bool SystemParametersInfoW(uint action, uint param, ref uint value, uint winIni);
 
+[DllImport("user32.dll")]
+public static extern int CountClipboardFormats();
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool IsClipboardFormatAvailable(uint format);
 [DllImport("user32.dll")]
 [return: MarshalAs(UnmanagedType.Bool)]
 static extern bool OpenClipboard(IntPtr owner);
@@ -530,23 +538,30 @@ foreach ($step in $steps) {
 $null = $go.WaitOne()
 '@
 
-# The text that the clipboard has, which the check puts back at its end:
-# it pastes in the filter of the panel. Another program can keep the
-# clipboard open for a moment: then, it tries again; and if it cannot read
-# it, it stops before it changes it.
+# The text that the clipboard has, which the check puts back at its end.
+# Another program can keep the clipboard open for a moment: then, it tries
+# again. If it cannot read it, or if the clipboard has something that is
+# not text, as an image or files, which the check could not put back, it
+# stops before it changes it.
+$CF_UNICODETEXT = 13
 $saved = $null
-$read = $false
-for ($try = 0; $try -lt 40 -and -not $read; $try++) {
-    try {
-        $saved = Get-Clipboard -Raw
-        $read = $true
+if ($api::CountClipboardFormats() -gt 0) {
+    if (-not $api::IsClipboardFormatAvailable($CF_UNICODETEXT)) {
+        throw 'The clipboard has something that is not text, which the check could not put back: copy a text, or empty it, and run the check again.'
     }
-    catch {
-        Start-Sleep -Milliseconds 50
+    $read = $false
+    for ($try = 0; $try -lt 40 -and -not $read; $try++) {
+        try {
+            $saved = Get-Clipboard -Raw
+            $read = $true
+        }
+        catch {
+            Start-Sleep -Milliseconds 50
+        }
     }
-}
-if (-not $read) {
-    throw 'Could not read the clipboard, which another program keeps open: the check did not change it.'
+    if (-not $read) {
+        throw 'Could not read the clipboard, which another program keeps open: the check did not change it.'
+    }
 }
 
 $name = "meiga-check-explorer-$PID"

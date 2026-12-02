@@ -36,8 +36,10 @@ closes.
 As in check-mouse.ps1, the messages of each action go at once, while the
 thread of the window is suspended, and the pointer goes out of the window,
 above it, if it is over the window. The check uses the clipboard: if it
-had text, the check puts it back at the end, but anything else, such as an
-image, is lost. Do not use the mouse nor the keyboard while it runs. It
+had text, the check puts it back at the end, as text; if it has something
+else, such as an image or files, which it could not put back, the check
+stops before it changes it. Do not use the mouse nor the keyboard while it
+runs. It
 needs PowerShell 7 (pwsh) in the PATH, for the script in the terminal, and
 the ConPTY of meiga next to meiga.exe, which tools\package.ps1 copies there:
 the console of Windows swallows the question of the script for the size of
@@ -170,6 +172,12 @@ public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
 [return: MarshalAs(UnmanagedType.Bool)]
 public static extern bool SystemParametersInfoW(uint action, uint parameter, out uint value, uint winIni);
 
+[DllImport("user32.dll")]
+public static extern int CountClipboardFormats();
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool IsClipboardFormatAvailable(uint format);
 [DllImport("user32.dll")]
 [return: MarshalAs(UnmanagedType.Bool)]
 public static extern bool OpenClipboard(IntPtr owner);
@@ -367,6 +375,32 @@ while ($true) {
 $name = "meiga-check-resize-$PID"
 $log = Join-Path ([IO.Path]::GetTempPath()) "$name.txt"
 $script = Join-Path ([IO.Path]::GetTempPath()) "$name.ps1"
+# The text that the clipboard has, which the check puts back at its end.
+# Another program can keep the clipboard open for a moment: then, it tries
+# again. If it cannot read it, or if the clipboard has something that is
+# not text, as an image or files, which the check could not put back, it
+# stops before it changes it.
+$CF_UNICODETEXT = 13
+$saved = $null
+if ($api::CountClipboardFormats() -gt 0) {
+    if (-not $api::IsClipboardFormatAvailable($CF_UNICODETEXT)) {
+        throw 'The clipboard has something that is not text, which the check could not put back: copy a text, or empty it, and run the check again.'
+    }
+    $read = $false
+    for ($try = 0; $try -lt 40 -and -not $read; $try++) {
+        try {
+            $saved = Get-Clipboard -Raw
+            $read = $true
+        }
+        catch {
+            Start-Sleep -Milliseconds 50
+        }
+    }
+    if (-not $read) {
+        throw 'Could not read the clipboard, which another program keeps open: the check did not change it.'
+    }
+}
+
 Set-Content -LiteralPath $script -Value $program -Encoding utf8NoBOM
 # meiga reads its configuration from %APPDATA%\meiga\config.toml: an empty
 # folder instead gives it its default values, whatever the user has there.
@@ -795,7 +829,6 @@ $presses = 0
 $strip = 0
 $bar = 0
 $passed = $false
-$saved = Get-Text
 try {
     Start-Meiga
     Connect-Keyboard
