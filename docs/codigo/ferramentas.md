@@ -15574,7 +15574,10 @@ first; and hides the shells that meiga finds. The script of each tab writes
 its folder and the size of its console in a file of its own, and in another
 one the keys that its program gets; it writes the text that the check gives
 it, and it ends when the check tells it to, with an exit code, after some
-text or none.
+text or none. A window narrower than 1015 pixels at a scale of 100 %, as
+the one that meiga opens in CI, gets that width, as in check-manytabs.ps1,
+so that the five tabs of the first step fit in the bar, beside the button
+of the explorer, without scrolling it.
 
 The check reads the lines of the terminal with a triple click, which copies
 them to the clipboard, and types the keys as check-shortcuts.ps1 does. The
@@ -15748,6 +15751,10 @@ public static extern uint GetDpiForWindow(IntPtr window);
 [DllImport("user32.dll")]
 [return: MarshalAs(UnmanagedType.Bool)]
 public static extern bool GetWindowRect(IntPtr window, out RECT rect);
+
+[DllImport("user32.dll", SetLastError = true)]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
 
 [DllImport("user32.dll")]
 [return: MarshalAs(UnmanagedType.Bool)]
@@ -16152,6 +16159,9 @@ $WM_RBUTTONDOWN = 0x0204
 $WM_RBUTTONUP = 0x0205
 $MK_LBUTTON = 0x0001
 $MK_RBUTTON = 0x0002
+$SWP_NOMOVE = 0x0002
+$SWP_NOZORDER = 0x0004
+$SWP_NOACTIVATE = 0x0010
 $MAPVK_VK_TO_VSC = 0
 $GW_OWNER = 4
 $IDCANCEL = 2
@@ -16866,6 +16876,34 @@ function Get-Scaled([int]$Pixels) {
     [int][Math]::Max(1, [Math]::Floor(($Pixels * $dpi + 48) / 96))
 }
 
+# Makes the window 1015 pixels wide at a scale of 100 %, if it is narrower,
+# with the same height, as the one of check-manytabs.ps1, where seven tabs
+# fit: the window that meiga opens on a small screen, as in CI, is too
+# narrow for five, which would scroll the bar. The grid of the first tab
+# changes, but not its cells.
+function Resize-Wide {
+    $width = Get-Scaled 1015
+    $client = Get-Client
+    if ($client.Right -ge $width) { return }
+    $outer = [Meiga.Tools.ExitCheck+RECT]::new()
+    if (-not $api::GetWindowRect($window, [ref]$outer)) {
+        throw "Could not read the size of the window of $exe."
+    }
+    $outerWidth = $width + ($outer.Right - $outer.Left - $client.Right)
+    if (-not $api::SetWindowPos($window, [IntPtr]::Zero, 0, 0, $outerWidth, $outer.Bottom - $outer.Top, $SWP_NOMOVE -bor $SWP_NOZORDER -bor $SWP_NOACTIVATE)) {
+        throw "SetWindowPos failed: error $([Runtime.InteropServices.Marshal]::GetLastWin32Error())."
+    }
+    $client = Get-Client
+    if ($client.Right -ne $width) {
+        throw "The window of $exe has a client area $($client.Right) pixels wide instead of $width."
+    }
+    $script:grid = [pscustomobject]@{
+        Columns = [int][Math]::Floor(($client.Right - (Get-Scaled 12)) / $cell.Width)
+        Rows = [int][Math]::Floor(($client.Bottom - $barHeight) / $cell.Height)
+    }
+    Wait-Quiet 400
+}
+
 # The band above the row of tabs, where the pointer resizes the window, as
 # meiga computes it (see crates/meiga-win/src/window.rs): as high as the
 # frame that Windows gives a window to resize it, while the window has the
@@ -16925,6 +16963,7 @@ function Get-Y([int]$Row) {
 
 - **`Get-Client`** é a de `check-menu.ps1`, coa clase desta comprobación: a área cliente da xanela, ou un erro.
 - **`Get-Scaled`** é a de `check-menu.ps1`: uns píxeles ao 100 %, á escala da xanela, coma os escala meiga: redondeados, e polo menos un.
+- **`Resize-Wide`,** desde a 5.2, fai a xanela de 1015 píxeles ao 100 %, coma a de `check-manytabs.ps1`, onde caben sete tabs, se é máis estreita, co mesmo alto: a que abre meiga nunha pantalla pequena, coma na CI, de 750 píxeles, é estreita de máis para cinco tabs, xunto ao botón do explorador, e a barra desprazaríase; entón o botón dereito do paso 2 non caería na primeira tab. `SetWindowPos` recibe o tamaño de fóra da xanela: o da área cliente, máis o que lle sobra á xanela arredor dela. As celas non cambian, pero a grella si: `$script:grid` sae da área cliente nova, coma en `Measure-Cells` sen o tamaño en píxeles. Despois, agarda a que meiga deixe de debuxar (`Wait-Quiet`). Unha xanela máis ancha, coma en local, queda coma está.
 - **`Get-Band`**, desde a 2.9, é o de `check-menu.ps1`, coa clase desta comprobación: o alto da banda que redimensiona a xanela, enriba das tabs, se a xanela ten a barra de título de meiga e non está maximizada, e 0 se non (ver *A banda: `Get-Band`*, en [`check-mouse.ps1`](#toolscheck-mouseps1)). A comprobación nunca maximiza a xanela.
 - **`Measure-Cells`** calcula a grella e as celas coma `check-mouse.ps1` (ver alí *As celas*). O tamaño da grella sae do arquivo `info` do programa dunha tab; e, desde a 2.9, tamén o das celas, exacto, se o terminal dixo o tamaño da súa zona de texto en píxeles: o alto entre as filas, e o ancho entre as columnas. `$script:exact` garda se as celas son exactas.
 - **Sen o tamaño en píxeles,** a consola das tabs é a de Windows, que se traga a pregunta. Entón a comprobación avisa, con `Write-Warning`, e calcula as celas coa área cliente, coma ata a 2.8: a grella enche a área cliente debaixo da barra das tabs, menos a franxa da barra de desprazamento, de 12 píxeles ao 100 %, e menos dunha cela. Se sobran máis píxeles ca filas, a división dá unha cela máis alta do que é, e o medio dunha fila podería caer noutra.
@@ -17419,6 +17458,7 @@ try {
     Wait-Shown $first @() 'With one tab'
     Assert-Folder $first $work 'The first tab'
     Measure-Cells $first
+    Resize-Wide
     Join-Input
     Move-Pointer
     $second = Open-Tab 'Ctrl+Shift+T' @($first)
@@ -17432,7 +17472,7 @@ try {
 
 - **A xanela e o seu fío,** coma en `check-shortcuts.ps1`: `WindowOf` agarda a xanela de meiga, e `GetWindowThreadProcessId` dá o seu fío; `$layout` é a distribución do teclado dese fío, para os códigos de exploración, e `$dpi`, a escala da xanela, para `Get-Scaled`.
 - **A primeira tab:** un só programa, que corre `$probeLine`, a liña de Probe, o perfil por defecto (`Wait-NewShell`), e se mostra (`Wait-Shown`), no cartafol da comprobación, o de Probe (`Assert-Folder`).
-- **As medidas:** `Measure-Cells` le o tamaño da grella que escribiu o script da primeira tab, e calcula as celas: desde a 2.9, coa zona de texto que lle dixo o terminal, ou, se non a dixo, coa xanela, e entón avisa. Despois, `Join-Input`, para teclear, e `Move-Pointer`.
+- **As medidas:** `Measure-Cells` le o tamaño da grella que escribiu o script da primeira tab, e calcula as celas: desde a 2.9, coa zona de texto que lle dixo o terminal, ou, se non a dixo, coa xanela, e entón avisa. Despois, desde a 5.2, `Resize-Wide`, que fai a xanela de 1015 píxeles ao 100 %, se é máis estreita; `Join-Input`, para teclear; e `Move-Pointer`.
 - **Catro tabs máis,** con Ctrl+Maiús+T (`Open-Tab`): de `$second` a `$fifth`. A quinta, a última, móstrase, e as outras catro quedan ocultas: o paso 2 pecha tres delas.
 - Ao final, a liña da grella: as súas columnas e as súas filas, e o ancho e o alto das celas, en píxeles.
 
