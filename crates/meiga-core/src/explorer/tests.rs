@@ -812,6 +812,29 @@ fn going_to_another_folder_starts_without_a_filter() {
 }
 
 #[test]
+fn this_pc_selects_the_drive_where_it_was() {
+    let mut explorer = showing(r"C:\Users\ana", &[("a", FILE)], false);
+    assert!(explorer.set_filter("a"));
+    let request = explorer.this_pc().expect("This PC");
+    assert_eq!(request.folder, THIS_PC);
+    assert_eq!(explorer.filter(), "");
+    let drives = [(r"A:\", FOLDER), (r"C:\", FOLDER), (r"D:\", FOLDER)];
+    assert!(explorer.listed(request.ticket, Ok(listing(&drives))));
+    assert_eq!(selected_name(&explorer), Some(r"C:\"));
+    // From This PC, nowhere.
+    assert_eq!(explorer.this_pc(), None);
+    // From the folder that it goes to, in lower case; and from a share,
+    // which This PC does not list, the first drive.
+    for (from, selected) in [(r"d:\x", r"D:\"), (r"\\server\share\x", r"A:\")] {
+        explorer.open(from);
+        let request = explorer.this_pc().expect("This PC");
+        assert!(explorer.listed(request.ticket, Ok(listing(&drives))));
+        assert_eq!(selected_name(&explorer), Some(selected), "{from}");
+    }
+    assert_eq!(Explorer::new(false).this_pc(), None);
+}
+
+#[test]
 fn going_again_to_the_folder_that_it_shows_shows_all_its_entries() {
     let mut explorer = filtering();
     assert!(explorer.set_filter("src"));

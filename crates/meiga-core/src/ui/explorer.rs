@@ -7,21 +7,25 @@
 //! explorer of Visual Studio Code and of Zed: a third of the window wide,
 //! from 240 to 480 pixels at a scale of 100 %, or the whole window if it is
 //! narrower, with a border of 1 on its right, as the menus. On top goes the
-//! header, 28 high, with the path of its folder, and a line of 1 below it;
-//! then the rows of the entries, 24 high (the ones of the lists of Visual
-//! Studio Code are 22), each with an icon of 16 and the name, 8 from the
-//! sides of the row and 6 apart; and on the right of the rows, the strip of
-//! the scroll bar. A row is highlighted whole.
+//! header, 28 high, with This PC and the path of its folder, and a line of 1
+//! below it; while the filter has letters (subphase 5.3, ADR 0039), a row of
+//! 28 with the filter, and another line; then the rows of the entries, 24
+//! high (the ones of the lists of Visual Studio Code are 22), each with an
+//! icon of 16 and the name, 8 from the sides of the row and 6 apart; and on
+//! the right of the rows, the strip of the scroll bar. A row is highlighted
+//! whole. The filter has its icon and its text where the rows have theirs.
 //!
 //! The rows show the entries from the one at the top of the scroll on: the
 //! whole rows that fit, and part of the next one, which counts as not shown.
 //!
-//! The header shows the whole path if it fits; if not, the last parts that
-//! fit after an ellipsis, as `…\repos\meiga`; and if not even the last one
-//! fits, only that one, cut with an ellipsis at its end. Each part that it
-//! shows goes to its folder: the root with its `\`, and each name without
-//! the `\` before it, which goes nowhere. This PC, above the roots, is only
-//! its name.
+//! The header starts with This PC, an icon of 16 as the one of the drives
+//! there, which goes to it (since subphase 5.3); then it shows the whole
+//! path if it fits; if not, the last parts that fit after an ellipsis, as
+//! `…\repos\meiga`; and if not even the last one fits, only that one, cut
+//! with an ellipsis at its end. Each part that it shows goes to its folder:
+//! the root with its `\`, and each name without the `\` before it, which
+//! goes nowhere. This PC itself is only its name, and its icon goes
+//! nowhere.
 
 use std::mem;
 use std::ops::Range;
@@ -43,15 +47,19 @@ const BORDER: u32 = 1;
 /// The header, with the path, and the line below it.
 const HEADER: u32 = 28;
 const LINE: u32 = 1;
+/// The row of the filter, with another line below it.
+const FILTER: u32 = 28;
 /// A row; the space on the left of its icon and on the right of its name,
-/// which the header also has on its sides; the icon; and the space between
-/// the icon and the name.
+/// which the header and the row of the filter also have on their sides; the
+/// icon, as the one of This PC and the one of the filter; and the space
+/// between the icon and the name.
 const ROW: u32 = 24;
 const PADDING: u32 = 8;
 const ICON: u32 = 16;
 const ICON_GAP: u32 = 6;
-/// How far the highlight of a part of the path goes beyond its text on its
-/// sides, and how far it stays from the top and the bottom of the header.
+/// How far the highlight of a part of the path, or of This PC, goes beyond
+/// its text or its icon on its sides, and how far it stays from the top and
+/// the bottom of the header.
 const CRUMB_SIDE: u32 = 2;
 const CRUMB_GAP: u32 = 3;
 
@@ -61,6 +69,8 @@ pub const THIS_PC_NAME: &str = "This PC";
 /// What is under a point of the window.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Part {
+    /// The icon of This PC, on the left of the header, which goes there.
+    ThisPc,
     /// The part of the path at this index of the crumbs of the header.
     Crumb(usize),
     /// The row of the entry at this index, among the ones that the explorer
@@ -68,8 +78,9 @@ pub enum Part {
     Entry(usize),
     /// The strip of the scroll bar.
     Strip,
-    /// The rest of the panel: its border, the line, the header outside the
-    /// parts of the path, and the rows without entries.
+    /// The rest of the panel: its border, the lines, the header outside This
+    /// PC and the parts of the path, the row of the filter, and the rows
+    /// without entries.
     Panel,
     /// The window outside the panel.
     Outside,
@@ -78,6 +89,13 @@ pub enum Part {
 /// Where each part of the panel goes, in the window.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Layout {
+    /// What it was made from: the part of the window below the tab bar, the
+    /// scale, the width of the strip, and whether it has the row of the
+    /// filter.
+    area: Rect,
+    dpi: u32,
+    strip_width: u32,
+    filtering: bool,
     /// The sizes above, in pixels at the scale of the window.
     row: u32,
     padding: u32,
@@ -91,6 +109,10 @@ pub struct Layout {
     border: Rect,
     header: Rect,
     line: Rect,
+    this_pc: Rect,
+    /// The row of the filter and the line below it: empty without it.
+    filter: Rect,
+    filter_line: Rect,
     /// Where the rows go, without the strip.
     list: Rect,
     strip: Rect,
@@ -99,8 +121,19 @@ pub struct Layout {
 impl Layout {
     /// The panel at `dpi`, whose text has cells of `cell` pixels, over
     /// `area`, the part of the window below the tab bar, with a strip
-    /// `strip` pixels wide on the right of its rows for the scroll bar.
+    /// `strip` pixels wide on the right of its rows for the scroll bar; and
+    /// without the row of the filter.
     pub fn new(area: Rect, dpi: u32, cell: Size, strip: u32) -> Self {
+        Self::build(area, dpi, cell, strip, false)
+    }
+
+    /// The same panel, with the row of the filter if `filtering`, or
+    /// without it.
+    pub fn with_filter(&self, filtering: bool) -> Self {
+        Self::build(self.area, self.dpi, self.cell, self.strip_width, filtering)
+    }
+
+    fn build(area: Rect, dpi: u32, cell: Size, strip: u32, filtering: bool) -> Self {
         let size = |pixels| scale(pixels, dpi);
         let width = (area.width() / PART)
             .clamp(size(MIN_WIDTH), size(MAX_WIDTH))
@@ -122,21 +155,45 @@ impl Layout {
         };
         let header_bottom = below(panel.top, size(HEADER));
         let line_bottom = below(header_bottom, size(LINE));
+        let (filter_bottom, filter_line_bottom) = if filtering {
+            let filter_bottom = below(line_bottom, size(FILTER));
+            (filter_bottom, below(filter_bottom, size(LINE)))
+        } else {
+            (line_bottom, line_bottom)
+        };
         let strip_left = inside.saturating_sub(coord(strip.into())).max(panel.left);
+        let header = Rect::new(panel.left, panel.top, inside, header_bottom);
+        let icon = size(ICON);
+        let this_pc = Rect::at(
+            Point::new(
+                header.left.saturating_add(coord(size(PADDING).into())),
+                header
+                    .top
+                    .saturating_add(coord((header.height().saturating_sub(icon) / 2).into())),
+            ),
+            Size::new(icon, icon),
+        );
         Self {
+            area,
+            dpi,
+            strip_width: strip,
+            filtering,
             row: size(ROW),
             padding: size(PADDING),
-            icon: size(ICON),
+            icon,
             icon_gap: size(ICON_GAP),
             crumb_side: size(CRUMB_SIDE),
             crumb_gap: size(CRUMB_GAP),
             cell,
             panel,
             border: Rect::new(inside, panel.top, panel.right, panel.bottom),
-            header: Rect::new(panel.left, panel.top, inside, header_bottom),
+            header,
             line: Rect::new(panel.left, header_bottom, inside, line_bottom),
-            list: Rect::new(panel.left, line_bottom, strip_left, panel.bottom),
-            strip: Rect::new(strip_left, line_bottom, inside, panel.bottom),
+            this_pc,
+            filter: Rect::new(panel.left, line_bottom, inside, filter_bottom),
+            filter_line: Rect::new(panel.left, filter_bottom, inside, filter_line_bottom),
+            list: Rect::new(panel.left, filter_line_bottom, strip_left, panel.bottom),
+            strip: Rect::new(strip_left, filter_line_bottom, inside, panel.bottom),
         }
     }
 
@@ -158,6 +215,69 @@ impl Layout {
     /// The line below the header.
     pub const fn line(&self) -> Rect {
         self.line
+    }
+
+    /// Whether it has the row of the filter.
+    pub const fn is_filtering(&self) -> bool {
+        self.filtering
+    }
+
+    /// The row of the filter, below the line of the header: empty without
+    /// it.
+    pub const fn filter(&self) -> Rect {
+        self.filter
+    }
+
+    /// The line below the row of the filter: empty without it.
+    pub const fn filter_line(&self) -> Rect {
+        self.filter_line
+    }
+
+    /// The icon of the filter, a magnifying glass: a square on the left of
+    /// its row, in the middle of its height, where the rows have theirs.
+    pub fn filter_icon(&self) -> Rect {
+        let left = self.filter.left.saturating_add(coord(self.padding.into()));
+        let top = self.filter.top.saturating_add(coord(
+            (self.filter.height().saturating_sub(self.icon) / 2).into(),
+        ));
+        Rect::at(Point::new(left, top), Size::new(self.icon, self.icon))
+    }
+
+    /// The room of the text of the filter, as high as its row, where the
+    /// rows have their names.
+    pub fn filter_text(&self) -> Rect {
+        let left = self
+            .filter_icon()
+            .right
+            .saturating_add(coord(self.icon_gap.into()));
+        let right = self
+            .filter
+            .right
+            .saturating_sub(coord(self.padding.into()))
+            .max(left);
+        Rect::new(left, self.filter.top, right, self.filter.bottom)
+    }
+
+    /// How many cells the text of the filter has.
+    pub fn filter_columns(&self) -> usize {
+        self.columns(self.filter_text().width())
+    }
+
+    /// The icon of This PC, on the left of the header.
+    pub const fn this_pc(&self) -> Rect {
+        self.this_pc
+    }
+
+    /// The highlight of This PC: its icon, a little wider, and as high as
+    /// the highlight of a part of the path.
+    pub fn this_pc_highlight(&self) -> Rect {
+        let (side, gap) = (coord(self.crumb_side.into()), coord(self.crumb_gap.into()));
+        Rect::new(
+            self.this_pc.left.saturating_sub(side),
+            self.header.top.saturating_add(gap),
+            self.this_pc.right.saturating_add(side),
+            self.header.bottom.saturating_sub(gap),
+        )
     }
 
     /// Where the rows go, without the strip.
@@ -227,9 +347,13 @@ impl Layout {
         self.columns(self.name(0).width())
     }
 
-    /// The room of the text of the header: inside its sides.
+    /// The room of the text of the header: after This PC, and inside its
+    /// right side.
     pub fn header_text(&self) -> Rect {
-        let left = self.header.left.saturating_add(coord(self.padding.into()));
+        let left = self
+            .this_pc
+            .right
+            .saturating_add(coord(self.icon_gap.into()));
         let right = self
             .header
             .right
@@ -279,6 +403,9 @@ impl Layout {
             };
         }
         let text = self.header_text();
+        if header.this_pc && self.this_pc_highlight().contains_point(at) {
+            return Part::ThisPc;
+        }
         if text.contains_point(at) && self.cell.width > 0 {
             let column = ((at.x - text.left) as u32 / self.cell.width) as usize;
             if let Some(index) = header
@@ -308,18 +435,24 @@ pub struct Crumb {
 }
 
 /// What the header shows of the path of a folder: the cells of its text,
-/// and its parts, from left to right.
+/// and its parts, from left to right; and whether This PC, on its left,
+/// goes somewhere.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Header {
     pub cells: Vec<CellChar>,
     pub crumbs: Vec<Crumb>,
+    /// Whether This PC goes there: not if the path is This PC.
+    pub this_pc: bool,
 }
 
 impl Header {
     /// What the header shows of `path`, a path of the explorer, in
     /// `columns` cells.
     pub fn new(path: &str, columns: usize) -> Self {
-        let mut header = Self::default();
+        let mut header = Self {
+            this_pc: path != THIS_PC,
+            ..Self::default()
+        };
         if path == THIS_PC {
             text::fit(THIS_PC_NAME, columns, &mut header.cells);
             return header;

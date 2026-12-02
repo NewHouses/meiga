@@ -102,6 +102,10 @@ const fn on_row(place: i32) -> Point {
 
 const CELL: Size = Size::new(7, 16);
 
+/// The left of the text of the header: after This PC, an icon of 16 from 8,
+/// and a gap of 6.
+const TEXT_LEFT: i32 = 30;
+
 fn settings() -> MouseSettings {
     MouseSettings {
         clicks: ClickSettings::default(),
@@ -484,8 +488,8 @@ fn a_double_click_goes_into_the_entry_of_its_first_click_also_if_it_scrolled() {
 fn a_part_of_the_path_goes_to_its_folder() {
     let now = Instant::now();
     let (mut view, fake) = open_in(r"C:\Users\ana\src", &[], now);
-    // From 8, in cells of 7: `C:\` in 0 to 3, `Users` in 3 to 8.
-    let users = Point::new(8 + 4 * 7, 45);
+    // In cells of 7 from the left of the text: `C:\` in 0 to 3, `Users` in 3 to 8.
+    let users = Point::new(TEXT_LEFT + 4 * 7, 45);
     assert!(view.moved(users, now));
     let crumb = view
         .open
@@ -495,7 +499,7 @@ fn a_part_of_the_path_goes_to_its_folder() {
     // It goes there if the button goes up on it, selecting the folder on
     // the way.
     view.down(Button::Left, users, now);
-    view.up(Button::Left, Point::new(8, 45), now);
+    view.up(Button::Left, Point::new(TEXT_LEFT - 2, 45), now);
     assert_eq!(fake.last(), r"C:\Users\ana\src");
     view.down(Button::Left, users, now);
     view.up(Button::Left, users, now);
@@ -505,14 +509,66 @@ fn a_part_of_the_path_goes_to_its_folder() {
     assert_eq!(selected_name(&view), Some("ana"));
     // The last part is the folder that it shows: it goes nowhere.
     let count = fake.count();
-    let last = Point::new(8 + 5 * 7, 45);
+    let last = Point::new(TEXT_LEFT + 5 * 7, 45);
     view.down(Button::Left, last, now);
     view.up(Button::Left, last, now);
     assert_eq!(fake.count(), count);
     // Losing the mouse takes the press back.
-    view.down(Button::Left, Point::new(8, 45), now);
+    view.down(Button::Left, Point::new(TEXT_LEFT, 45), now);
     view.capture_lost();
     assert!(!view.is_pressed());
+}
+
+#[test]
+fn this_pc_on_the_left_of_the_path_goes_there() {
+    let now = Instant::now();
+    let (mut view, fake) = open_in(r"C:\Users\ana", &[("x", FILE)], now);
+    let highlight = Rect::new(6, 35, 26, 57);
+    let icon = Rect::new(8, 38, 24, 54);
+    let plain = draw(&mut view);
+    assert!(has(&plain, icon, FILE_ICON));
+    assert!(!has(&plain, highlight, HOVERED));
+    // Under the pointer, lighter.
+    let on = Point::new(15, 45);
+    view.moved(on, now);
+    assert_eq!(damage(&mut view), [highlight]);
+    assert!(has(&draw(&mut view), highlight, HOVERED));
+    // Pressed, and off it while pressed, as a part of the path.
+    view.down(Button::Left, on, now);
+    assert_eq!(damage(&mut view), [highlight]);
+    assert!(has(&draw(&mut view), highlight, PRESSED));
+    view.moved(Point::new(TEXT_LEFT - 2, 45), now);
+    assert!(!has(&draw(&mut view), highlight, PRESSED));
+    let count = fake.count();
+    view.up(Button::Left, Point::new(TEXT_LEFT - 2, 45), now);
+    assert_eq!(fake.count(), count);
+    // Up on it, it goes there, and selects the drive where it was.
+    view.down(Button::Left, on, now);
+    view.up(Button::Left, on, now);
+    assert_eq!(fake.last(), THIS_PC);
+    assert!(damage(&mut view).contains(&highlight));
+    fake.answer(&[(r"C:\", FOLDER), (r"D:\", FOLDER)]);
+    assert!(view.woke());
+    assert_eq!(header(&view), Some(THIS_PC));
+    assert_eq!(selected_name(&view), Some(r"C:\"));
+    // There, it goes nowhere, and the pointer does not light it.
+    view.moved(on, now);
+    assert_eq!(view.open.as_ref().and_then(|open| open.hovered), None);
+    let count = fake.count();
+    view.down(Button::Left, on, now);
+    view.up(Button::Left, on, now);
+    assert_eq!(fake.count(), count);
+    assert!(has(&draw(&mut view), icon, FILE_ICON));
+    assert!(!has(&draw(&mut view), highlight, HOVERED));
+    // Losing the mouse takes a press back.
+    let (mut view, fake) = open_in(r"D:\a", &[], now);
+    view.down(Button::Left, on, now);
+    damage(&mut view);
+    view.capture_lost();
+    assert!(!view.is_pressed());
+    assert_eq!(damage(&mut view), [highlight]);
+    view.up(Button::Left, on, now);
+    assert_eq!(fake.last(), r"D:\a");
 }
 
 #[test]
@@ -603,7 +659,7 @@ fn going_up_while_it_says_that_it_reads_shows_the_new_path() {
     view.key(&key(VK_BACK), at(500));
     assert_eq!(header(&view), Some(r"C:\a"));
     // A part of the path too: `C:\`, in the cells 0 to 3.
-    let root = Point::new(8 + 7, 45);
+    let root = Point::new(TEXT_LEFT + 7, 45);
     view.down(Button::Left, root, at(600));
     view.up(Button::Left, root, at(600));
     assert_eq!(fake.last(), r"C:\");
@@ -640,7 +696,7 @@ fn it_opens_again_in_the_folder_that_it_shows_while_it_goes_to_another_one() {
 fn a_part_of_the_path_looks_pressed_while_the_pointer_is_on_it() {
     let now = Instant::now();
     let (mut view, _) = open_in(r"C:\Users\ana\src", &[], now);
-    let users = Point::new(8 + 4 * 7, 45);
+    let users = Point::new(TEXT_LEFT + 4 * 7, 45);
     view.moved(users, now);
     let crumb = view
         .open
@@ -652,7 +708,7 @@ fn a_part_of_the_path_looks_pressed_while_the_pointer_is_on_it() {
     assert_eq!(damage(&mut view), [crumb]);
     assert!(has(&draw(&mut view), crumb, PRESSED));
     // Off it, it looks as the rest of the header, and on it again, pressed.
-    view.moved(Point::new(8, 45), now);
+    view.moved(Point::new(TEXT_LEFT - 2, 45), now);
     assert_eq!(damage(&mut view), [crumb]);
     assert!(!has(&draw(&mut view), crumb, PRESSED));
     view.moved(users, now);
@@ -667,7 +723,7 @@ fn a_part_of_the_path_stays_pressed_while_the_entries_or_the_path_change() {
     let long = "a-very-long-folder-name-x";
     let (mut view, fake) = open_in(r"C:\Users\ana\source\repos\work", &[(long, FOLDER)], start);
     // `repos`, in the cells 20 to 25.
-    let repos = Point::new(8 + 24 * 7, 45);
+    let repos = Point::new(TEXT_LEFT + 24 * 7, 45);
     view.moved(repos, at(0));
     view.down(Button::Left, repos, at(0));
     let pressed = |view: &mut ExplorerView, index: usize| {
@@ -690,7 +746,7 @@ fn a_part_of_the_path_stays_pressed_while_the_entries_or_the_path_change() {
     view.update(at(300));
     assert_eq!(header(&view).map(|path| path.ends_with(long)), Some(true));
     assert!(!pressed(&mut view, 4));
-    let moved = Point::new(8 + 15 * 7, 45);
+    let moved = Point::new(TEXT_LEFT + 15 * 7, 45);
     view.moved(moved, at(400));
     assert!(pressed(&mut view, 2));
     view.up(Button::Left, moved, at(400));
@@ -725,17 +781,17 @@ fn after_a_click_on_the_path_the_pointer_highlights_the_part_under_it() {
     );
     view.key(&key(VK_F5), at(0));
     view.update(at(300));
-    // `…\Users\ana\source\repos\…`: `repos` in the cells 19 to 24.
-    let repos = Point::new(8 + 21 * 7, 45);
+    // `…\ana\source\repos\…`: `repos` in the cells 13 to 18.
+    let repos = Point::new(TEXT_LEFT + 15 * 7, 45);
     view.moved(repos, at(400));
     view.down(Button::Left, repos, at(400));
     view.up(Button::Left, repos, at(400));
     assert_eq!(fake.last(), r"C:\Users\ana\source\repos");
-    // `C:\Users\ana\source\repos`: `repos`, its fifth part, under the
-    // pointer.
+    // `C:\Users\ana\source\repos`: `source`, its fourth part, in the cells
+    // 13 to 19, under the pointer.
     assert_eq!(
         view.open.as_ref().and_then(|open| open.hovered),
-        Some(Part::Crumb(4))
+        Some(Part::Crumb(3))
     );
 }
 
@@ -984,7 +1040,7 @@ fn a_part_of_the_path_highlighted_keeps_the_text_in_its_place() {
     let (mut view, _) = open_in(r"C:\Users\ana\src", &[], now);
     let header = Rect::new(0, 32, 399, 60);
     let plain = draw(&mut view);
-    view.moved(Point::new(8 + 4 * 7, 45), now);
+    view.moved(Point::new(TEXT_LEFT + 4 * 7, 45), now);
     let crumb = view
         .open
         .as_ref()
@@ -1007,7 +1063,7 @@ fn the_highlight_of_a_part_of_the_path_goes_under_the_text_beside_it() {
     let now = Instant::now();
     let (mut view, _) = open_in(r"C:\Users\ana\src", &[], now);
     let plain = draw(&mut view);
-    view.moved(Point::new(8 + 4 * 7, 45), now);
+    view.moved(Point::new(TEXT_LEFT + 4 * 7, 45), now);
     let crumb = view
         .open
         .as_ref()

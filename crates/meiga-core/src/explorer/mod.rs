@@ -360,6 +360,21 @@ impl Explorer {
         Some(request)
     }
 
+    /// Goes to This PC ([`path::THIS_PC`]) from the folder that it goes to,
+    /// or else from the one that it shows, without a filter, and selects
+    /// there its drive, if it is on one, whose letter This PC has in upper
+    /// case. From This PC, it goes nowhere.
+    pub fn this_pc(&mut self) -> Option<Request> {
+        let target = self.target()?;
+        if target == path::THIS_PC {
+            return None;
+        }
+        let drive = target[..path::root_len(target)].to_ascii_uppercase();
+        let request = self.request(path::THIS_PC.to_owned(), Some(drive));
+        self.clear_filter();
+        Some(request)
+    }
+
     /// Reads again the folder that it goes to, or else the one that it
     /// shows, and keeps the entry that is selected, and the filter.
     pub fn refresh(&mut self) -> Option<Request> {

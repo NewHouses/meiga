@@ -13,11 +13,12 @@
 //! Ctrl+H shows or hides the hidden entries, until meiga ends; F5 reads the
 //! folder again; and Esc closes it. Enter on a file, and the letters, do
 //! nothing yet. A click selects an entry, and a double click on a folder
-//! goes into it; a click on a part of the path goes to its folder; and the
-//! wheel scrolls the entries, as the scroll bar on their right, the one of
-//! the terminal. A button that goes down outside it closes it, and does
-//! nothing else, but not one on the frame of the window, where Windows
-//! handles the mouse.
+//! goes into it; a click on This PC, on the left of the path, goes there,
+//! selecting the drive where it was, and one on a part of the path, to its
+//! folder; and the wheel scrolls the entries, as the scroll bar on their
+//! right, the one of the terminal. A button that goes down outside it closes
+//! it, and does nothing else, but not one on the frame of the window, where
+//! Windows handles the mouse.
 //!
 //! Each folder is read on a thread of its own, which wakes the window up
 //! with [`WAKE`]. Meanwhile, the panel shows the folder that it showed, or
@@ -180,6 +181,8 @@ fn failure(error: &meiga_win::Error) -> String {
 enum Pressed {
     /// On an entry, which it selected.
     Entry,
+    /// On This PC, which goes there if it goes up on it.
+    ThisPc,
     /// On a part of the path, which goes to its folder if it goes up on it.
     Crumb(usize),
     /// On the scroll bar.
@@ -522,6 +525,7 @@ impl ExplorerView {
                 self.select_with(|explorer| explorer.select(index));
                 Pressed::Entry
             }
+            Part::ThisPc => Pressed::ThisPc,
             Part::Crumb(index) => Pressed::Crumb(index),
             Part::Strip => {
                 self.press_strip(at, now);
@@ -533,15 +537,18 @@ impl ExplorerView {
             open.pressed = Some(pressed);
         }
         self.hover(highlighted(part, Some(pressed)));
-        // The part of the path looks pressed now, also if it was highlighted.
-        if let Pressed::Crumb(index) = pressed {
-            self.damage_part(Part::Crumb(index));
+        // This PC, or the part of the path, looks pressed now, also if it was
+        // highlighted.
+        match pressed {
+            Pressed::ThisPc => self.damage_part(Part::ThisPc),
+            Pressed::Crumb(index) => self.damage_part(Part::Crumb(index)),
+            _ => {}
         }
         self.update_thumb();
     }
 
-    /// `button` went up at `at`, at `now`: after a press on a part of the
-    /// path, it goes to its folder if it goes up on it.
+    /// `button` went up at `at`, at `now`: after a press on This PC or on a
+    /// part of the path, it goes to its folder if it goes up on it.
     pub fn up(&mut self, button: Button, at: Point, now: Instant) {
         let part = self.part_at(at);
         let Some(open) = &mut self.open else {
@@ -557,11 +564,20 @@ impl ExplorerView {
             open.bar.release();
             open.bar.hover(part == Part::Strip);
         }
-        if let Pressed::Crumb(index) = pressed {
-            self.damage_part(Part::Crumb(index));
-            if part == Part::Crumb(index) {
-                self.go_to_crumb(index, now);
+        match pressed {
+            Pressed::ThisPc => {
+                self.damage_part(Part::ThisPc);
+                if part == Part::ThisPc {
+                    self.go_to_this_pc(now);
+                }
             }
+            Pressed::Crumb(index) => {
+                self.damage_part(Part::Crumb(index));
+                if part == Part::Crumb(index) {
+                    self.go_to_crumb(index, now);
+                }
+            }
+            _ => {}
         }
         // The pointer highlights again what is under it, in the path that
         // the header may show now.
@@ -600,8 +616,10 @@ impl ExplorerView {
             return;
         };
         open.bar.release();
-        if let Some(Pressed::Crumb(index)) = open.pressed.take() {
-            self.damage_part(Part::Crumb(index));
+        match open.pressed.take() {
+            Some(Pressed::ThisPc) => self.damage_part(Part::ThisPc),
+            Some(Pressed::Crumb(index)) => self.damage_part(Part::Crumb(index)),
+            _ => {}
         }
         self.rehover();
         self.update_thumb();
@@ -917,6 +935,13 @@ impl ExplorerView {
         }
     }
 
+    /// Goes to This PC, selecting there the drive where it was.
+    fn go_to_this_pc(&mut self, now: Instant) {
+        if let Some(request) = self.explorer.this_pc() {
+            self.read(request, now);
+        }
+    }
+
     /// Goes to the folder of the part of the path at `index`, selecting the
     /// folder after it on the path. The last part is the folder that the
     /// header shows: it goes nowhere.
@@ -1014,20 +1039,25 @@ impl ExplorerView {
         }
         // A part of the path that is pressed stays so where its folder is in
         // the new header, if it is there: the button that goes up on it goes
-        // to that folder, and nowhere else.
-        if let Some(Pressed::Crumb(index)) = open.pressed {
-            let folder = open
-                .header
-                .crumbs
-                .get(index)
-                .and_then(|crumb| open.path.get(..crumb.folder));
-            let moved = folder.and_then(|folder| {
-                header
+        // to that folder, and nowhere else. This PC stays pressed while it
+        // goes somewhere.
+        match open.pressed {
+            Some(Pressed::Crumb(index)) => {
+                let folder = open
+                    .header
                     .crumbs
-                    .iter()
-                    .position(|crumb| path.get(..crumb.folder) == Some(folder))
-            });
-            open.pressed = Some(moved.map_or(Pressed::Panel, Pressed::Crumb));
+                    .get(index)
+                    .and_then(|crumb| open.path.get(..crumb.folder));
+                let moved = folder.and_then(|folder| {
+                    header
+                        .crumbs
+                        .iter()
+                        .position(|crumb| path.get(..crumb.folder) == Some(folder))
+                });
+                open.pressed = Some(moved.map_or(Pressed::Panel, Pressed::Crumb));
+            }
+            Some(Pressed::ThisPc) if !header.this_pc => open.pressed = Some(Pressed::Panel),
+            _ => {}
         }
         open.path = path.to_owned();
         open.header = header;
@@ -1076,6 +1106,7 @@ impl ExplorerView {
                 }
                 open.layout.row(place).intersection(open.layout.list())
             }
+            Part::ThisPc => open.layout.this_pc_highlight(),
             Part::Crumb(index) => match open.header.crumbs.get(index) {
                 Some(crumb) => open.layout.crumb(crumb),
                 None => return,
@@ -1098,13 +1129,14 @@ impl Drop for ExplorerView {
     }
 }
 
-/// What the pointer on `part` highlights while `pressed` is down: an entry or
-/// a part of the path while no button is down; and while one is, only the
-/// part of the path that it pressed, which looks so only while the pointer
-/// is on it, as the buttons of the bar.
+/// What the pointer on `part` highlights while `pressed` is down: an entry,
+/// This PC or a part of the path while no button is down; and while one is,
+/// only This PC or the part of the path that it pressed, which looks so only
+/// while the pointer is on it, as the buttons of the bar.
 fn highlighted(part: Part, pressed: Option<Pressed>) -> Option<Part> {
     match (part, pressed) {
-        (Part::Entry(_) | Part::Crumb(_), None) => Some(part),
+        (Part::Entry(_) | Part::ThisPc | Part::Crumb(_), None)
+        | (Part::ThisPc, Some(Pressed::ThisPc)) => Some(part),
         (Part::Crumb(index), Some(Pressed::Crumb(pressed))) if index == pressed => Some(part),
         _ => None,
     }
@@ -1120,10 +1152,19 @@ fn push_damage(damage: &mut Vec<Rect>, area: Rect) {
     damage.push(area);
 }
 
-/// Draws the header of `open`: its path, with the part that the pointer
-/// highlights or presses.
+/// Draws the header of `open`: This PC, and the path, with This PC or the
+/// part of the path that the pointer highlights or presses.
 fn draw_header(canvas: &mut Canvas<'_>, font: &mut Font, open: &Open, cells: &mut Vec<CellChar>) {
     let layout = &open.layout;
+    let this_pc = match (open.hovered, open.pressed) {
+        (Some(Part::ThisPc), Some(Pressed::ThisPc)) => PRESSED,
+        (Some(Part::ThisPc), None) => HOVERED,
+        _ => BACKGROUND,
+    };
+    if this_pc != BACKGROUND {
+        canvas.fill(layout.this_pc_highlight(), this_pc);
+    }
+    draw_icon(canvas, layout.this_pc(), Kind::default(), true, this_pc);
     let room = layout.header_text();
     let highlighted = match (open.hovered, open.pressed) {
         (Some(Part::Crumb(index)), Some(Pressed::Crumb(pressed))) if index == pressed => {
