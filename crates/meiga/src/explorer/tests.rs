@@ -1691,10 +1691,13 @@ fn going_into_a_folder_deletes_the_filter_and_the_next_letters_filter_it() {
     assert_eq!(fake.last(), r"C:\x\src");
     assert_eq!(filter(&view), Some(""));
     assert!(!filtering(&view));
-    // Letters while it reads: the row shows them, and they filter the folder
-    // that comes.
+    // Letters while it reads: the row shows them, without a count, and they
+    // filter the folder that comes.
     type_in(&mut view, "m", now);
     assert!(filtering(&view));
+    let pixels = draw(&mut view);
+    assert!(has(&pixels, FILTER_TEXT, TEXT));
+    assert!(!has(&pixels, FILTER_TEXT, DIM));
     fake.answer(&[("lib.rs", FILE), ("main.rs", FILE), ("mod.rs", FILE)]);
     assert!(view.woke());
     assert_eq!(names(&view), ["main.rs", "mod.rs"]);
