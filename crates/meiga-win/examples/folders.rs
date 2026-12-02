@@ -1,7 +1,8 @@
 //! Tries the explorer of meiga by hand, in the console: the model of
-//! `meiga_core::explorer`, which the panel of subphase 5.2 will draw, with
-//! the folders that `meiga_win::folders` reads, each one on a thread of its
-//! own, in the order of the Explorer of Windows, the folders first.
+//! `meiga_core::explorer`, which the panel of the window draws too (subphase
+//! 5.2), with the folders that `meiga_win::folders` reads, each one on a
+//! thread of its own, in the order of the Explorer of Windows, the folders
+//! first.
 //!
 //! ```text
 //! cargo run -p meiga-win --release --example folders -- [folder]

@@ -1160,8 +1160,8 @@ function Get-Y([int]$Row) {
 # crates/meiga-core/src/ui/tabbar.rs): the bar, with the band where the
 # window is resized above the row of tabs, its tabs a gap below the band,
 # after the button of the explorer, and its buttons + and of the profiles;
-# on the right of the bar go the
-# buttons of the window, and the room to drag it.
+# on the right of the bar go the buttons of the window, and the room to drag
+# it.
 function Get-Bar([int]$Count) {
     $client = Get-Client
     $band = Get-Band

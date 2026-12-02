@@ -761,9 +761,9 @@ function Get-Band {
 # crates/meiga-core/src/ui/tabbar.rs): the band where the window is resized
 # above the row of tabs, the tabs a gap below it, after the button of the
 # explorer, and on the right of the bar the buttons of the window and the
-# room to drag it. Each tab with its
-# area, from the band to the bottom of the bar, and one pixel more on its
-# right, where a change of the tab draws (see Layout::tab_area).
+# room to drag it. Each tab with its area, from the band to the bottom of
+# the bar, and one pixel more on its right, where a change of the tab draws
+# (see Layout::tab_area).
 function Get-Bar([int]$Count) {
     $client = Get-Client
     $band = Get-Band

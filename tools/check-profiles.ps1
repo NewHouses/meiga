@@ -1200,10 +1200,10 @@ function Get-Band {
 # The layout of the bar with $Count tabs, as meiga computes it (see
 # crates/meiga-core/src/ui/tabbar.rs): its height, with the band where the
 # window is resized above the row of tabs, the first tab, after the button
-# of the explorer, the button + after
-# the last tab, the one of the profiles joined to it, and both of them,
-# which the menu of the profiles opens below. On the right of the bar go the
-# buttons of the window, and the room to drag it.
+# of the explorer, the button + after the last tab, the one of the profiles
+# joined to it, and both of them, which the menu of the profiles opens
+# below. On the right of the bar go the buttons of the window, and the room
+# to drag it.
 function Get-Bar([int]$Count) {
     $client = Get-Client
     $band = Get-Band

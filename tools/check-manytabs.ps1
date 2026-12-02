@@ -12,8 +12,8 @@ cursor, and Probe, the default one, which runs a PowerShell script that
 writes the text that the check gives it, and ends when the check tells it
 to; and hides the shells that meiga finds. The window gets a client area of
 1015 x 400 pixels at a scale of 100 %, so that 7 tabs fit in the bar, beside
-its buttons, the room to drag the window and the buttons of the window, and
-8 do not.
+the button of the explorer, the buttons + and of the profiles, the room to
+drag the window and the buttons of the window, and 8 do not.
 
 The check computes the layout of the bar as meiga does (see
 crates/meiga-core/src/ui/tabbar.rs), and follows the tab that is shown by

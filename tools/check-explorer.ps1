@@ -650,12 +650,17 @@ function Assert-Nothing([int]$From, [string]$What) {
 
 # Waits until the window draws all of the panel after the first $From lines
 # of the log, as it does when the entries of a folder come, and then until
-# it stops drawing.
+# it stops drawing. A folder that takes more than 0.3 s to read shows
+# "Reading…" first, also over all of the panel, and never before: if the
+# panel was drawn that late after the key or the click, the check waits
+# longer, for its entries.
 function Wait-Panel([int]$From, [string]$What) {
+    $called = [DateTime]::UtcNow
     Wait-For { @(Get-Areas (Get-Frames $From) | Where-Object { Test-Inside $panel.Rect $_ }).Count -gt 0 } {
         "$What`: the window did not draw the panel, $(Show-Rect $panel.Rect)."
     }
-    Wait-Quiet 400
+    $late = ([DateTime]::UtcNow - $called).TotalMilliseconds -ge 250
+    Wait-Quiet $(if ($late) { 1500 } else { 400 })
 }
 
 # Waits until meiga stops drawing, and checks that the frames after the first
@@ -900,6 +905,11 @@ function Assert-Rows([int]$From, [int[]]$Places, [string]$What, [int[]]$Optional
 # not, its last parts that fit, after "…\". Each character of the paths of
 # the check is a cell.
 function Get-CrumbPoint([string]$Path, [int]$FromEnd) {
+    # Not a cell: the wide characters, as the ones of Chinese, the ones that
+    # go on another, and the ones of two UTF-16 units, as an emoji.
+    if ($Path -match '[\u0300-\u036F\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uD800-\uDFFF\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6]') {
+        throw "The path $Path has characters that are not a cell each, and the check cannot tell where its parts are."
+    }
     $columns = [Math]::Floor(($panel.TextRight - $panel.TextLeft) / $cell)
     # The root, with its \, and then each name.
     $parts = [Collections.Generic.List[object]]::new()

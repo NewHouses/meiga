@@ -48,10 +48,12 @@
 //! last one of Windows that its shell gave, or else where its program
 //! started. As the menu, it gets all the mouse and the keys that go down,
 //! and a button that goes down outside it closes it and does nothing else;
-//! but it stays open, in its new place, when the window loses the focus,
-//! changes size or scale, moves or is minimized, and closes with its tab,
-//! with its shortcut or its button, and with Esc. The terminal goes on
-//! below it, and only what changes on its right is drawn.
+//! but it stays open, in its new place, when a button goes down on the
+//! frame of the window, where Windows handles the mouse, and when the
+//! window loses the focus, changes size or scale, moves or is minimized;
+//! and it closes with its tab, with its shortcut or its button, and with
+//! Esc. The terminal goes on below it, and only what changes on its right
+//! is drawn.
 //!
 //! When the program of a tab ends with the exit code 0, the tab closes, as
 //! if the user had closed it, also while it is hidden: the last one closes
@@ -784,21 +786,22 @@ impl Tabs {
     }
 
     /// The window gained or lost the focus, at `now`. Without it, the menu
-    /// closes, and the buttons of the window on the bar look dimmer; the
-    /// editing of a name goes on, without its caret, until the window gets
-    /// the focus again (ADR 0031). With it, the bar and the editing read
-    /// again how fast two clicks are a double click, and the editing how its
-    /// caret blinks, which can change while meiga runs.
+    /// closes, but not the explorer, and the buttons of the window on the
+    /// bar look dimmer; the editing of a name goes on, without its caret,
+    /// until the window gets the focus again (ADR 0031). With it, the bar,
+    /// the editing and the explorer read again how fast two clicks are a
+    /// double click, the explorer also how far the wheel scrolls, and the
+    /// editing how its caret blinks, which can change while meiga runs.
     pub fn focus(&mut self, window: &Window, focused: bool, now: Instant) {
         if !focused {
             self.close_menu(window);
         } else if !self.focused {
-            let settings = Settings::read(window.dpi());
-            self.bar.set_click_settings(settings.clicks);
+            let mouse = window::mouse_settings();
+            self.bar.set_click_settings(mouse.clicks);
             if let Some(editor) = &mut self.editor {
-                editor.set_settings(settings);
+                editor.set_settings(Settings::read(window.dpi()));
             }
-            self.explorer.set_settings(window::mouse_settings());
+            self.explorer.set_settings(mouse);
         }
         self.focused = focused;
         if let Some(editor) = &mut self.editor {
@@ -917,7 +920,8 @@ impl Tabs {
     /// but one that was down before does nothing while it repeats: the
     /// program gets it when it goes up, if it went down for the program,
     /// and nobody does, if a shortcut took it, as the one that opened the
-    /// menu. While a name is edited, the keys are for it in the same way.
+    /// menu. While a name is edited, or the explorer is open, the keys are
+    /// for them in the same way.
     pub fn key(&mut self, window: &Window, event: &KeyEvent) -> Response {
         if self.editor.is_some() {
             return self.edit_key(window, event);

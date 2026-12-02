@@ -16,7 +16,8 @@
 //! goes into it; a click on a part of the path goes to its folder; and the
 //! wheel scrolls the entries, as the scroll bar on their right, the one of
 //! the terminal. A button that goes down outside it closes it, and does
-//! nothing else.
+//! nothing else, but not one on the frame of the window, where Windows
+//! handles the mouse.
 //!
 //! Each folder is read on a thread of its own, which wakes the window up
 //! with [`WAKE`]. Meanwhile, the panel shows the folder that it showed, or

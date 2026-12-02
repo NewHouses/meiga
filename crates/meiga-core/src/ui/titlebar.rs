@@ -100,35 +100,35 @@ pub fn min_client(dpi: u32, band: u32) -> Size {
 mod tests {
     use super::*;
 
-    /// Three tabs in a window of 983 pixels, at 100 %, with a band `band`
-    /// pixels high.
+    /// Three tabs in a window of 1015 pixels, at 100 %, with a band `band`
+    /// pixels high: as in the tests of the bar.
     fn bar(band: u32, menu: bool) -> TitleBar {
-        TitleBar::new(Layout::new(96, 983, 3, band), menu)
+        TitleBar::new(Layout::new(96, 1015, 3, band), menu)
     }
 
     #[test]
     fn maximized_the_bar_drags_the_window_and_its_top_row_belongs_to_what_is_below() {
         let bar = bar(0, false);
         let hit = |x, y| bar.hit(Point::new(x, y), 10);
-        assert_eq!(hit(845, 0), Hit::Minimize);
-        assert_eq!(hit(891, 31), Hit::Maximize);
+        assert_eq!(hit(877, 0), Hit::Minimize);
+        assert_eq!(hit(923, 31), Hit::Maximize);
         // The last pixel on the right, in the top row: Fitts.
-        assert_eq!(hit(982, 0), Hit::Close);
+        assert_eq!(hit(1014, 0), Hit::Close);
         // The room to drag the window, the gaps and the bar beside the tabs.
-        assert_eq!(hit(800, 10), Hit::Caption);
-        assert_eq!(hit(844, 0), Hit::Caption);
+        assert_eq!(hit(832, 10), Hit::Caption);
+        assert_eq!(hit(876, 0), Hit::Caption);
         assert_eq!(hit(2, 20), Hit::Caption);
         assert_eq!(hit(5, 0), Hit::Client);
         // The tabs and their buttons, also in the top row, and the button of
         // the explorer.
         assert_eq!(hit(100, 0), Hit::Client);
-        assert_eq!(hit(220, 10), Hit::Client);
-        assert_eq!(hit(730, 0), Hit::Client);
-        assert_eq!(hit(760, 20), Hit::Client);
+        assert_eq!(hit(252, 10), Hit::Client);
+        assert_eq!(hit(762, 0), Hit::Client);
+        assert_eq!(hit(792, 20), Hit::Client);
         assert_eq!(hit(20, 31), Hit::Client);
         // The terminal.
         assert_eq!(hit(100, 32), Hit::Client);
-        assert_eq!(hit(983, 10), Hit::Client);
+        assert_eq!(hit(1015, 10), Hit::Client);
     }
 
     #[test]
@@ -139,11 +139,11 @@ mod tests {
         assert_eq!(hit(9, 7), Hit::TopLeft);
         assert_eq!(hit(10, 0), Hit::Top);
         assert_eq!(hit(100, 7), Hit::Top);
-        assert_eq!(hit(800, 0), Hit::Top);
-        assert_eq!(hit(845, 0), Hit::Minimize);
-        assert_eq!(hit(982, 0), Hit::Close);
+        assert_eq!(hit(832, 0), Hit::Top);
+        assert_eq!(hit(877, 0), Hit::Minimize);
+        assert_eq!(hit(1014, 0), Hit::Close);
         assert_eq!(hit(100, 8), Hit::Client);
-        assert_eq!(hit(800, 8), Hit::Caption);
+        assert_eq!(hit(832, 8), Hit::Caption);
         assert_eq!(hit(2, 8), Hit::Caption);
         assert_eq!(hit(100, 40), Hit::Client);
     }
@@ -152,11 +152,11 @@ mod tests {
     fn with_a_menu_open_the_bar_is_for_meiga_but_the_edge_and_the_buttons_are_not() {
         let bar = bar(8, true);
         let hit = |x, y| bar.hit(Point::new(x, y), 10);
-        assert_eq!(hit(800, 10), Hit::Client);
+        assert_eq!(hit(832, 10), Hit::Client);
         assert_eq!(hit(2, 20), Hit::Client);
         assert_eq!(hit(100, 7), Hit::Top);
         assert_eq!(hit(0, 0), Hit::TopLeft);
-        assert_eq!(hit(960, 0), Hit::Close);
+        assert_eq!(hit(992, 0), Hit::Close);
         assert_eq!(hit(100, 20), Hit::Client);
     }
 

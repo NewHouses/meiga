@@ -750,7 +750,6 @@ function Get-Bar([int]$Count) {
         Band = $band
         Tabs = @($tabs)
         New = New-Rect $newLeft $top ($newLeft + $newSide) ($top + $newSide)
-        Explorer = New-Rect $gap $top ($gap + $explorerSide) ($top + $newSide)
         Client = $client
     }
 }

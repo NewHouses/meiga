@@ -713,7 +713,7 @@ impl Layout {
     }
 
     /// The top of the tabs, as they are drawn, and of the buttons that open
-    /// a tab or scroll the strip: the gap below the band.
+    /// the explorer or a tab, or scroll the strip: the gap below the band.
     const fn top(&self) -> u32 {
         self.band.saturating_add(self.gap)
     }
