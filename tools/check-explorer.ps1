@@ -1277,7 +1277,8 @@ function Resize-Short {
     Wait-Quiet 400
 }
 
-# Opens the panel with a click on its button, and waits until it draws the# entries of its folder.
+# Opens the panel with a click on its button, and waits until it draws the
+# entries of its folder.
 function Open-Panel([string]$What) {
     $start = @(Get-Log).Count
     Send-Click (Get-Middle $bar.Explorer)
