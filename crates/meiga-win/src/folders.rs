@@ -79,6 +79,18 @@ pub fn read(folder: &str, cancel: &AtomicBool) -> Result<Listing, Error> {
     if folder == THIS_PC {
         return drives();
     }
+    let entries = entries(folder, cancel)?;
+    if cancel.load(Ordering::Relaxed) {
+        return Err(cancelled());
+    }
+    Ok(entries.sorted())
+}
+
+/// The entries of `folder`, a path of the explorer, as Windows gives them,
+/// without `.` and `..`, nor an order. It stops with `ERROR_CANCELLED` if
+/// `cancel` is true before a block of the folder. A file is not a folder:
+/// `ERROR_DIRECTORY`.
+pub(crate) fn entries(folder: &str, cancel: &AtomicBool) -> Result<Entries, Error> {
     let handle = open(folder)?;
     let mut entries = Entries::default();
     // Of u64, so that it is aligned to 8 bytes, as the records are.
@@ -102,15 +114,11 @@ pub fn read(folder: &str, cancel: &AtomicBool) -> Result<Listing, Error> {
             // SAFETY: GetLastError has no preconditions.
             let code = unsafe { GetLastError() };
             ended(code, class == FileFullDirectoryRestartInfo)?;
-            break;
+            return Ok(entries);
         }
         entries.take(&block)?;
         class = FileFullDirectoryInfo;
     }
-    if cancel.load(Ordering::Relaxed) {
-        return Err(cancelled());
-    }
-    Ok(entries.sorted())
 }
 
 /// The drives of This PC ([`THIS_PC`]): their roots, as `C:\`, in the order
@@ -221,16 +229,16 @@ fn cancelled() -> Error {
 /// The entries of a folder as Windows gives them: their names in UTF-16, one
 /// after the other, and the attributes and the tag of each one.
 #[derive(Default)]
-struct Entries {
-    units: Vec<u16>,
-    records: Vec<Record>,
+pub(crate) struct Entries {
+    pub(crate) units: Vec<u16>,
+    pub(crate) records: Vec<Record>,
 }
 
-struct Record {
-    start: usize,
-    end: usize,
-    attributes: u32,
-    tag: u32,
+pub(crate) struct Record {
+    pub(crate) start: usize,
+    pub(crate) end: usize,
+    pub(crate) attributes: u32,
+    pub(crate) tag: u32,
 }
 
 impl Entries {
@@ -301,7 +309,7 @@ impl Entries {
 }
 
 /// What a record says that its entry is.
-fn kind(record: &Record, lossy: bool) -> Kind {
+pub(crate) fn kind(record: &Record, lossy: bool) -> Kind {
     let reparse_point = record.attributes & FILE_ATTRIBUTE_REPARSE_POINT != 0;
     Kind {
         folder: record.attributes & FILE_ATTRIBUTE_DIRECTORY != 0,
