@@ -302,6 +302,19 @@ pub struct Batch {
     pub progress: Progress,
 }
 
+/// What a part of the answer to a search changes in what the explorer
+/// shows ([`Explorer::found`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Change {
+    /// Nothing: the part is of another search, or tells nothing new.
+    Nothing,
+    /// Only how many entries the search walked and how many match, or
+    /// where it is.
+    Counts,
+    /// The entries found below that it shows, and maybe the counts.
+    Entries,
+}
+
 /// What the explorer shows in a place of its list: an entry of its folder,
 /// by its place in the listing, or one found below, by its place among the
 /// ones found.
@@ -922,21 +935,21 @@ impl Explorer {
     /// ticket: only the answer to the last search counts. The entries found
     /// below go among the ones that it shows, by their scores, the best
     /// [`KEPT`] of them; the best one stays selected, or if the user moved
-    /// the selection, the entry that was selected. Returns whether it shows
-    /// something else: other entries, or other counts.
-    pub fn found(&mut self, batch: Batch) -> bool {
+    /// the selection, the entry that was selected. Returns what it changes
+    /// in what it shows: the entries, only the counts, or nothing.
+    pub fn found(&mut self, batch: Batch) -> Change {
         let Some(shown) = &mut self.shown else {
-            return false;
+            return Change::Nothing;
         };
         if shown.left(self.pending.as_ref()) {
-            return false;
+            return Change::Nothing;
         }
         let mark = shown.mark();
         let Some(below) = &mut shown.below else {
-            return false;
+            return Change::Nothing;
         };
         if below.search.ticket != batch.ticket {
-            return false;
+            return Change::Nothing;
         }
         let counted = (below.searched, below.matched, below.progress)
             != (batch.searched, batch.matched, batch.progress);
@@ -944,7 +957,11 @@ impl Explorer {
         below.matched = batch.matched;
         below.progress = batch.progress;
         if !below.keep(batch.found) {
-            return counted;
+            return if counted {
+                Change::Counts
+            } else {
+                Change::Nothing
+            };
         }
         shown.merge();
         let found = if shown.following {
@@ -956,7 +973,7 @@ impl Explorer {
             shown.following = true;
         }
         shown.selected = found.or_else(|| shown.first());
-        true
+        Change::Entries
     }
 
     /// How many entries pass the filter, and how many it shows without it,

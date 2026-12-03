@@ -2182,10 +2182,12 @@ fn the_entries_found_below_go_among_the_ones_of_the_folder() {
     assert!(areas.contains(&FILTERED_LIST), "{areas:?}");
     assert!(areas.contains(&FILTER), "{areas:?}");
     assert_eq!(count(&view), Some("5 of 15…"));
-    // The last part, which ends it.
+    // The last part, which ends it: only the count changes.
+    damage(&mut view);
     fake.found(&[], 12, 2, Progress::Done);
     assert!(view.woke());
     assert_eq!(count(&view), Some("5 of 17"));
+    assert_eq!(damage(&mut view), [FILTER]);
     assert!(!view.woke());
     // A limit may have left out more.
     type_in(&mut view, "r", now);
@@ -2279,8 +2281,15 @@ fn while_it_searches_below_without_matches_it_says_so() {
     let (mut view, fake) = open_in(r"C:\x", &ENTRIES, now);
     type_in(&mut view, "zz", now);
     assert_eq!(strip(&draw(&mut view), 90), message(SEARCHING_TEXT));
+    // The counts, while it searches, only in the row of the filter.
+    damage(&mut view);
+    fake.found(&[], 1, 0, Progress::Searching);
+    assert!(view.woke());
+    assert_eq!(damage(&mut view), [FILTER]);
+    // Once it ends, it says that nothing matches.
     fake.found(&[], 3, 0, Progress::Done);
     assert!(view.woke());
+    assert!(damage(&mut view).contains(&FILTERED_LIST));
     assert_eq!(strip(&draw(&mut view), 90), message(NO_MATCHES_TEXT));
 }
 

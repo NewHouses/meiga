@@ -1065,7 +1065,7 @@ proptest! {
                         let batch = Batch { ticket, found, searched: walked * 2, matched: walked, progress };
                         let changed = explorer.found(batch);
                         if !current {
-                            prop_assert!(!changed);
+                            prop_assert_eq!(changed, Change::Nothing);
                         }
                     }
                 }
@@ -1278,7 +1278,10 @@ fn showing_the_hidden_entries_drops_the_ones_found_below() {
         0,
         score("meiga", "meiga.txt"),
     )];
-    assert!(explorer.found(batch(&explorer, below, 1, 1, Progress::Done)));
+    assert_eq!(
+        explorer.found(batch(&explorer, below, 1, 1, Progress::Done)),
+        Change::Entries
+    );
     assert_eq!(paths(&explorer), ["meiga", r"sub\meiga.txt"]);
     // As many entries, but others.
     assert!(explorer.set_show_hidden(true));
@@ -1302,7 +1305,7 @@ fn going_to_another_folder_stops_the_search() {
         matched: 1,
         progress: Progress::Done,
     };
-    assert!(!explorer.found(late));
+    assert_eq!(explorer.found(late), Change::Nothing);
     assert_eq!(names(&explorer), ["meiga"]);
     explorer.listed(request.ticket, Ok(listing(&[("crates", FOLDER)])));
     assert_eq!(explorer.search(), None);
@@ -1324,7 +1327,10 @@ fn the_entries_found_below_go_among_the_ones_of_the_folder_by_their_scores() {
         found(r"a\b\mod", FOLDER, 2, 3, here + 10),
         found(r"x\m_o_d", FILE, 1, 4, here - 30),
     ];
-    assert!(explorer.found(batch(&explorer, found, 40, 5, Progress::Searching)));
+    assert_eq!(
+        explorer.found(batch(&explorer, found, 40, 5, Progress::Searching)),
+        Change::Entries
+    );
     assert_eq!(
         paths(&explorer),
         [
@@ -1369,12 +1375,12 @@ fn only_the_answer_to_the_last_search_counts() {
         matched: 1,
         progress: Progress::Done,
     };
-    assert!(!explorer.found(stale.clone()));
+    assert_eq!(explorer.found(stale.clone()), Change::Nothing);
     assert_eq!(explorer.len(), 0);
     assert_eq!(explorer.filtered(), Some((0, 1)));
     // Nor without a filter.
     explorer.set_filter("");
-    assert!(!explorer.found(stale));
+    assert_eq!(explorer.found(stale), Change::Nothing);
     assert_eq!(explorer.len(), 1);
 }
 
@@ -1382,10 +1388,12 @@ fn only_the_answer_to_the_last_search_counts() {
 fn a_part_without_entries_changes_only_the_counts() {
     let mut explorer = showing(r"C:\src", &[("notes", FOLDER)], false);
     explorer.set_filter("x");
-    assert!(explorer.found(batch(&explorer, vec![], 100, 0, Progress::Searching)));
+    let searching = batch(&explorer, vec![], 100, 0, Progress::Searching);
+    assert_eq!(explorer.found(searching.clone()), Change::Counts);
     assert_eq!(explorer.filtered(), Some((0, 101)));
-    assert!(!explorer.found(batch(&explorer, vec![], 100, 0, Progress::Searching)));
-    assert!(explorer.found(batch(&explorer, vec![], 100, 0, Progress::Limited)));
+    assert_eq!(explorer.found(searching), Change::Nothing);
+    let limited = batch(&explorer, vec![], 100, 0, Progress::Limited);
+    assert_eq!(explorer.found(limited), Change::Counts);
     assert_eq!(explorer.progress(), Some(Progress::Limited));
 }
 
@@ -1400,7 +1408,10 @@ fn it_keeps_the_best_entries_found_below() {
             found(&format!(r"d\a{order}"), FILE, 1, order, score)
         })
         .collect();
-    assert!(explorer.found(batch(&explorer, many, 5000, 1010, Progress::Done)));
+    assert_eq!(
+        explorer.found(batch(&explorer, many, 5000, 1010, Progress::Done)),
+        Change::Entries
+    );
     assert_eq!(explorer.len(), KEPT);
     // The best first: the last ones of the walk, which score the most.
     assert_eq!(
@@ -1414,11 +1425,17 @@ fn it_keeps_the_best_entries_found_below() {
     // One worse than all the kept ones is left out, but counted; a better
     // one goes in, first.
     let worse = vec![found(r"d\worse", FILE, 1, 2000, 0)];
-    assert!(explorer.found(batch(&explorer, worse, 5001, 1011, Progress::Done)));
+    assert_eq!(
+        explorer.found(batch(&explorer, worse, 5001, 1011, Progress::Done)),
+        Change::Counts
+    );
     assert_eq!(explorer.len(), KEPT);
     assert!(!paths(&explorer).contains(&r"d\worse".to_owned()));
     let best = vec![found(r"d\best", FILE, 1, 2001, 10_000)];
-    assert!(explorer.found(batch(&explorer, best, 5002, 1012, Progress::Done)));
+    assert_eq!(
+        explorer.found(batch(&explorer, best, 5002, 1012, Progress::Done)),
+        Change::Entries
+    );
     assert_eq!(explorer.len(), KEPT);
     assert_eq!(explorer.get(0).map(|entry| entry.name), Some("best"));
     assert_eq!(explorer.filtered(), Some((1012, 5002)));

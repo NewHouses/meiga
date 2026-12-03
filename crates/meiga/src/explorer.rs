@@ -72,7 +72,9 @@ use std::time::{Duration, Instant};
 
 use meiga_core::color::Rgb;
 use meiga_core::explorer::path::{self, THIS_PC};
-use meiga_core::explorer::{Batch, Explorer, Kind, Listing, Progress, Request, Search, Ticket};
+use meiga_core::explorer::{
+    Batch, Change, Explorer, Kind, Listing, Progress, Request, Search, Ticket,
+};
 use meiga_core::geometry::{Point, Rect, Size};
 use meiga_core::input::{KeyEvent, own_character};
 use meiga_core::mouse::{Button, Clicks, WheelRows, WheelTurns};
@@ -901,7 +903,8 @@ impl ExplorerView {
     /// answers that came. Returns whether a frame has to show them.
     pub fn woke(&mut self) -> bool {
         let selected = self.explorer.selected();
-        let (mut listed, mut found) = (false, false);
+        let progress = self.explorer.progress();
+        let (mut listed, mut found, mut counted) = (false, false, false);
         for answer in self.reader.answers() {
             match answer {
                 Answer::Listed(ticket, answer) => {
@@ -917,7 +920,11 @@ impl ExplorerView {
                         self.scroll = Scroll::default();
                     }
                 }
-                Answer::Found(batch) => found |= self.explorer.found(batch),
+                Answer::Found(batch) => match self.explorer.found(batch) {
+                    Change::Entries => found = true,
+                    Change::Counts => counted = true,
+                    Change::Nothing => {}
+                },
             }
         }
         if listed {
@@ -931,11 +938,14 @@ impl ExplorerView {
                 self.damage(panel);
             }
             self.update_header();
-        } else if !found {
+        } else if !found && !counted {
             return false;
-        } else if let Some(open) = &self.open {
-            // The entries found below, and the count, which `relayout`
-            // follows.
+        } else if let Some(open) = &self.open
+            && (found || (self.explorer.is_empty() && self.explorer.progress() != progress))
+        {
+            // The entries found below, or the message that says that it
+            // searches, which the end of the search changes; the counts go
+            // in the row of the filter, which `relayout` follows.
             let list = open.layout.list();
             self.damage(list);
         }
