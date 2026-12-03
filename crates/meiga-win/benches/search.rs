@@ -17,15 +17,26 @@
 //!
 //! It searches four names: one that a few entries have near the folder, one
 //! that many have deep below, one that only a folder has, deep below, and
-//! letters that no entry has, which walk all. Of each one, from the start
-//! of its search, it measures when the first entries found come, and when
-//! the search ends; and then, with the walk done, the same when it filters
-//! what it walked again, as when the filter changes. Each round searches
-//! each name once, after a round that is not counted; it shows the median
-//! of the rounds, 21 unless `--rounds` says otherwise, and the lowest and
-//! the highest time. The gate is the slowest first entries of a name that
-//! some entries have; only a run with `source\repos` measures the budget,
-//! and the folder that it makes up, the same work in less.
+//! letters that no entry has, which walk all. It measures each one in three
+//! ways, from a key to the first entries found for it, and to the end of
+//! its search:
+//!
+//! - pasted, all at once: the walk starts with the whole name, the worst
+//!   case for a name found deep below, which the walk reaches last;
+//! - again, with the walk done, as when the filter changes: it filters what
+//!   the search walked, without walking again;
+//! - typed, a key every 100 ms, faster than most people type: the walk
+//!   starts with the first letter, as in the explorer, and each key filters
+//!   what it walked so far and what comes; of the keys that find some
+//!   entries, the slowest, and the last one.
+//!
+//! Each round measures each name once in each way, after a round that is
+//! not counted; it shows the median of the rounds, 11 unless `--rounds`
+//! says otherwise, as the keys of a typing take their time, and the lowest
+//! and the highest time. The gate is the slowest first entries of a name
+//! that some entries have, typed and pasted; only a run with
+//! `source\repos` measures the budget, and the folder that it makes up,
+//! the same work in less.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -33,13 +44,16 @@ use std::process::ExitCode;
 use std::sync::mpsc::{self, Receiver};
 use std::time::{Duration, Instant};
 
-use meiga_core::explorer::{Batch, Explorer, IGNORED, Listing, Progress, Search};
+use meiga_core::explorer::{Batch, Explorer, IGNORED, Listing, Progress, Search, Ticket};
 use meiga_win::walk::Searcher;
 
 const USAGE: &str = "Usage: search [--rounds <n>] [<folder>...]";
 
 /// What the gate of subphase 5.4 allows for the first entries found.
 const BUDGET: Duration = Duration::from_millis(100);
+
+/// How long between two keys of a typing: ten keys a second.
+const TYPING: Duration = Duration::from_millis(100);
 
 /// The names that it searches, and where the entries that have them are.
 const NAMES: [(&str, &str); 4] = [
@@ -69,7 +83,7 @@ const DEPTH: usize = 4;
 
 /// When the first entries found came, and when the search ended, from its
 /// start; how many entries it walked, and how many of them match.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Default)]
 struct Times {
     first: Option<Duration>,
     end: Duration,
@@ -77,6 +91,25 @@ struct Times {
     matching: usize,
 }
 
+/// Of a name typed a key every [`TYPING`]: the slowest time from a key to
+/// the first entries found for it, of the keys that find some, and the
+/// time of the last key.
+#[derive(Clone, Copy, Default)]
+struct Typed {
+    slowest: Option<Duration>,
+    last: Option<Duration>,
+}
+
+/// What a round measures of a name.
+#[derive(Clone, Copy, Default)]
+struct Round {
+    pasted: Times,
+    again: Times,
+    typed: Typed,
+}
+
+/// A part of the answer to a search, and when it came.
+type Part = (Instant, Batch);
 /// Makes the folder of the benchmark.
 fn make(folder: &Path) -> std::io::Result<()> {
     for (index, repository) in REPOSITORIES.iter().enumerate() {
@@ -138,17 +171,9 @@ fn explorer(folder: &str) -> Explorer {
 
 /// Takes the parts of the answer to `search` that come to `receiver`, until
 /// the last one, since `start`.
-fn take(receiver: &Receiver<(Instant, Batch)>, search: &Search, start: Instant) -> Times {
+fn take(receiver: &Receiver<Part>, search: &Search, start: Instant) -> Times {
     let mut first = None;
-    loop {
-        let Ok((at, batch)) = receiver.recv() else {
-            return Times {
-                first,
-                end: start.elapsed(),
-                walked: 0,
-                matching: 0,
-            };
-        };
+    while let Ok((at, batch)) = receiver.recv() {
         if batch.ticket != search.ticket {
             continue;
         }
@@ -164,28 +189,29 @@ fn take(receiver: &Receiver<(Instant, Batch)>, search: &Search, start: Instant) 
             };
         }
     }
+    Times::default()
 }
 
-/// Searches `name` below `folder`, skipping `ignore`: the times of the walk,
-/// and of filtering again what it walked.
-fn search(folder: &str, name: &str, ignore: &[String]) -> (Times, Times) {
+/// Searches `name` below `folder`, skipping `ignore`, pasted: the times of
+/// the walk, and of filtering again what it walked.
+fn paste(folder: &str, name: &str, ignore: &[String]) -> (Times, Times) {
     let mut explorer = explorer(folder);
     explorer.set_filter(name);
     let Some(first) = explorer.search().cloned() else {
-        return (Times::none(), Times::none());
+        return Default::default();
     };
     let (sender, receiver) = mpsc::channel();
     let start = Instant::now();
     let Ok(searcher) = Searcher::spawn(&first, ignore, move |batch| {
         let _ = sender.send((Instant::now(), batch));
     }) else {
-        return (Times::none(), Times::none());
+        return Default::default();
     };
     let walked = take(&receiver, &first, start);
     explorer.set_filter("");
     explorer.set_filter(name);
     let Some(again) = explorer.search().cloned() else {
-        return (walked, Times::none());
+        return (walked, Times::default());
     };
     let start = Instant::now();
     searcher.filter(&again);
@@ -194,14 +220,76 @@ fn search(folder: &str, name: &str, ignore: &[String]) -> (Times, Times) {
     (walked, filtered)
 }
 
-impl Times {
-    const fn none() -> Self {
-        Self {
-            first: None,
-            end: Duration::ZERO,
-            walked: 0,
-            matching: 0,
+/// The filters after each key of typing `text`, letter by letter.
+fn letters(text: &str) -> Vec<String> {
+    text.char_indices()
+        .map(|(at, c)| text[..at + c.len_utf8()].to_owned())
+        .collect()
+}
+
+/// Notes in `firsts` when the first entries found for each key of `keys`
+/// came, from the key.
+fn note(keys: &[(Ticket, Instant)], firsts: &mut [Option<Duration>], (at, batch): &Part) {
+    if batch.found.is_empty() {
+        return;
+    }
+    if let Some(index) = keys.iter().position(|(ticket, _)| *ticket == batch.ticket)
+        && firsts[index].is_none()
+    {
+        firsts[index] = Some(at.duration_since(keys[index].1));
+    }
+}
+
+/// Types `name` below `folder`, skipping `ignore`, a key every [`TYPING`].
+fn typing(folder: &str, name: &str, ignore: &[String]) -> Typed {
+    let mut explorer = explorer(folder);
+    let letters = letters(name);
+    let mut firsts = vec![None; letters.len()];
+    let mut keys = Vec::with_capacity(letters.len());
+    let (sender, receiver) = mpsc::channel();
+    let mut searcher: Option<Searcher> = None;
+    let start = Instant::now();
+    for (index, filter) in letters.iter().enumerate() {
+        let due = start + TYPING * u32::try_from(index).unwrap_or(u32::MAX);
+        // The parts that come before the key.
+        while let Some(left) = due.checked_duration_since(Instant::now()) {
+            let Ok(part) = receiver.recv_timeout(left) else {
+                break;
+            };
+            note(&keys, &mut firsts, &part);
         }
+        explorer.set_filter(filter);
+        let Some(search) = explorer.search().cloned() else {
+            return Typed::default();
+        };
+        keys.push((search.ticket, Instant::now()));
+        if let Some(searcher) = &searcher {
+            searcher.filter(&search);
+        } else {
+            let sender = sender.clone();
+            let Ok(spawned) = Searcher::spawn(&search, ignore, move |batch| {
+                let _ = sender.send((Instant::now(), batch));
+            }) else {
+                return Typed::default();
+            };
+            searcher = Some(spawned);
+        }
+    }
+    drop(sender);
+    // The parts of the last key, until its search ends.
+    let last = keys.last().map(|(ticket, _)| *ticket);
+    while let Ok(part) = receiver.recv() {
+        note(&keys, &mut firsts, &part);
+        if Some(part.1.ticket) == last && part.1.progress != Progress::Searching {
+            break;
+        }
+    }
+    if let Some(searcher) = searcher {
+        searcher.finish(Duration::from_secs(10));
+    }
+    Typed {
+        slowest: firsts.iter().flatten().max().copied(),
+        last: firsts.last().copied().flatten(),
     }
 }
 
@@ -233,26 +321,114 @@ fn column(times: Vec<Duration>) -> String {
     )
 }
 
-/// The times of each name of [`NAMES`] below `folder`: of the walk, and of
-/// filtering again.
-fn measure(folder: &str, rounds: usize, ignore: &[String]) -> Vec<[Vec<Times>; 2]> {
+/// What each round measured of each name of [`NAMES`] below `folder`.
+fn measure(folder: &str, rounds: usize, ignore: &[String]) -> Vec<Vec<Round>> {
+    let round = |name| {
+        let (pasted, again) = paste(folder, name, ignore);
+        let typed = typing(folder, name, ignore);
+        Round {
+            pasted,
+            again,
+            typed,
+        }
+    };
     // A round that is not counted, to have the folders in the cache.
     for (name, _) in NAMES {
-        search(folder, name, ignore);
+        round(name);
     }
-    let mut times = vec![[Vec::with_capacity(rounds), Vec::with_capacity(rounds)]; NAMES.len()];
+    let mut measured = vec![Vec::with_capacity(rounds); NAMES.len()];
     for _ in 0..rounds {
         for (index, (name, _)) in NAMES.iter().enumerate() {
-            let (walked, filtered) = search(folder, name, ignore);
-            times[index][0].push(walked);
-            times[index][1].push(filtered);
+            measured[index].push(round(name));
         }
     }
-    times
+    measured
+}
+
+/// Shows what `measured` says of `folder`, and returns its slowest first
+/// entries, typed and pasted.
+fn show(folder: &Path, measured: &[Vec<Round>]) -> (Option<Duration>, Option<Duration>) {
+    let walked = measured
+        .iter()
+        .flatten()
+        .map(|round| round.pasted.walked)
+        .max()
+        .unwrap_or(0);
+    println!("{} ({walked} entries walked)", folder.display());
+    let header = |title: &str, first: &str, end: &str| {
+        println!(
+            "  {title:<32} {:>8}  {first:>10}  {:<17}{end:>10}  Lowest–highest",
+            "Matching", "Lowest–highest"
+        );
+    };
+    let row = |(name, place): &(&str, &str), matching: usize, first, end| {
+        let name = format!("{name}, {place}");
+        println!(
+            "  {name:<32} {matching:>8}  {}{}",
+            column(first),
+            column(end)
+        );
+    };
+    let mut pasted = None;
+    for (title, again) in [("Pasted", false), ("Again, filtering what it walked", true)] {
+        header(title, "First ms", "End ms");
+        for (name, rounds) in NAMES.iter().zip(measured) {
+            let times: Vec<Times> = rounds
+                .iter()
+                .map(|round| if again { round.again } else { round.pasted })
+                .collect();
+            let firsts: Vec<Duration> = times.iter().filter_map(|times| times.first).collect();
+            if !again && let Some((median, _, _)) = spread(firsts.clone()) {
+                pasted = pasted.max(Some(median));
+            }
+            let matching = times.last().map_or(0, |times| times.matching);
+            row(
+                name,
+                matching,
+                firsts,
+                times.iter().map(|times| times.end).collect(),
+            );
+        }
+    }
+    let mut typed = None;
+    header(
+        &format!("Typed, a key every {} ms", TYPING.as_millis()),
+        "Slowest ms",
+        "Last ms",
+    );
+    for (name, rounds) in NAMES.iter().zip(measured) {
+        let slowest: Vec<Duration> = rounds
+            .iter()
+            .filter_map(|round| round.typed.slowest)
+            .collect();
+        if let Some((median, _, _)) = spread(slowest.clone()) {
+            typed = typed.max(Some(median));
+        }
+        let matching = rounds.last().map_or(0, |round| round.pasted.matching);
+        row(
+            name,
+            matching,
+            slowest,
+            rounds.iter().filter_map(|round| round.typed.last).collect(),
+        );
+    }
+    let show = |time: Option<Duration>| {
+        time.map_or_else(
+            || "–".to_owned(),
+            |time| format!("{:.3}", milliseconds(time)),
+        )
+    };
+    println!(
+        "  The slowest first entries: {} ms typed, {} ms pasted, against a budget of {} ms.",
+        show(typed),
+        show(pasted),
+        BUDGET.as_millis()
+    );
+    (typed, pasted)
 }
 
 fn main() -> ExitCode {
-    let mut rounds = 21;
+    let mut rounds = 11;
     let mut given = Vec::new();
     let mut arguments = std::env::args().skip(1);
     while let Some(argument) = arguments.next() {
@@ -293,58 +469,18 @@ fn main() -> ExitCode {
             println!("{}: its path is not valid UTF-16", folder.display());
             continue;
         };
-        let times = measure(path, rounds, &ignore);
-        let walked = times
-            .iter()
-            .flat_map(|[walk, _]| walk.iter().map(|times| times.walked))
-            .max()
-            .unwrap_or(0);
-        println!("{} ({walked} entries walked)", folder.display());
-        let mut slowest = None;
-        for (part, title) in ["Walking and filtering", "Filtering again what it walked"]
-            .iter()
-            .enumerate()
-        {
-            println!(
-                "  {title:<32} {:>8}  {:>10}  {:<17}{:>10}  Lowest–highest",
-                "Matching", "First ms", "Lowest–highest", "End ms"
-            );
-            for ((name, place), measured) in NAMES.iter().zip(&times) {
-                let measured = &measured[part];
-                let firsts: Vec<Duration> =
-                    measured.iter().filter_map(|times| times.first).collect();
-                let ends: Vec<Duration> = measured.iter().map(|times| times.end).collect();
-                let matching = measured.last().map_or(0, |times| times.matching);
-                if part == 0
-                    && let Some((median, _, _)) = spread(firsts.clone())
-                {
-                    slowest = slowest.max(Some(median));
-                }
-                println!(
-                    "  {:<32} {matching:>8}  {}{}",
-                    format!("{name}, {place}"),
-                    column(firsts),
-                    column(ends),
-                );
-            }
-        }
-        if let Some(slowest) = slowest {
-            println!(
-                "  The slowest first entries: {:.3} ms, against a budget of {} ms.",
-                milliseconds(slowest),
-                BUDGET.as_millis()
-            );
-        }
+        let slowest = show(folder, &measure(path, rounds, &ignore));
         if *folder == made {
-            gate = slowest;
+            gate = Some(slowest);
         }
     }
     let _ = fs::remove_dir_all(&made);
-    if let Some(gate) = gate {
+    if let Some((Some(typed), Some(pasted))) = gate {
         println!(
-            "The gate of subphase 5.4, made up: the first entries found below {} repositories in {:.3} ms, against a budget of {} ms in source\\repos.",
+            "The gate of subphase 5.4, made up: the first entries found below {} repositories in {:.3} ms typed and {:.3} ms pasted, against a budget of {} ms in source\\repos.",
             REPOSITORIES.len(),
-            milliseconds(gate),
+            milliseconds(typed),
+            milliseconds(pasted),
             BUDGET.as_millis()
         );
     }
