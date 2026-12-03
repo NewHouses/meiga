@@ -945,7 +945,8 @@ impl Explorer {
     /// entries that it shows passed it: the platform walks the folders below
     /// and gives back what it finds ([`Explorer::found`]). Another ticket is
     /// another search, and none, that none is needed: without a filter, in
-    /// This PC, or while it waits for another folder.
+    /// This PC, below a folder that it could not read, or while it waits for
+    /// another folder.
     pub fn search(&self) -> Option<&Search> {
         let shown = self.shown.as_ref()?;
         if shown.left(self.pending.as_ref()) {

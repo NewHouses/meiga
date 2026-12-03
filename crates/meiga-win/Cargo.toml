@@ -13,7 +13,8 @@ meiga-core.workspace = true
 windows-sys = { workspace = true, features = [
     "Win32_Foundation",
     # LCMapStringEx: the sort keys of the names of the explorer, in the order
-    # of the Explorer of Windows.
+    # of the Explorer of Windows; and CompareStringOrdinal: the names of the
+    # folders that its search skips, without upper or lower case.
     "Win32_Globalization",
     "Win32_Graphics_Gdi",
     # CreateWaitableTimerExW, CreatePipe, CreateEventW, CreateJobObjectW and
@@ -55,7 +56,7 @@ name = "listing"
 harness = false
 
 # What searching below a folder costs (ADR 0040): cargo bench -p meiga-win
-# --bench search.
+# --bench search. Without the test harness too.
 [[bench]]
 name = "search"
 harness = false

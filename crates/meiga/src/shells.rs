@@ -376,6 +376,29 @@ mod tests {
     }
 
     #[test]
+    fn the_search_of_the_explorer_skips_the_folders_of_the_configuration_or_the_usual_ones() {
+        let shells = |config: Config| {
+            let environment = Environment::default();
+            Shells {
+                profiles: Profiles::merge(Vec::new(), &config, &environment).0,
+                config,
+                environment,
+                block: Vec::new(),
+                home: None,
+                system: String::new(),
+                script: None,
+                prompt: None,
+            }
+        };
+        assert_eq!(shells(Config::default()).ignored(), explorer::IGNORED);
+        let config = Config {
+            explorer_ignore: Some(vec!["dist".to_owned()]),
+            ..Config::default()
+        };
+        assert_eq!(shells(config).ignored(), ["dist"]);
+    }
+
+    #[test]
     fn the_tabs_get_the_script_of_bash_unless_the_integration_is_off() {
         let local = std::env::temp_dir().join(format!(
             "meiga-shells-{}-Local O'Brien Ó",

@@ -59,7 +59,8 @@ use crate::folders::{self, Entries};
 pub const DEPTH: u16 = 10;
 /// How many entries below the folder it walks.
 pub const ENTRIES: usize = 100_000;
-/// How long it walks.
+/// How long it walks and filters, from the start of its thread: it looks at
+/// the clock after each folder.
 pub const TIME: Duration = Duration::from_secs(5);
 /// How often it gives what it found of a filter, after the first entries.
 pub const EVERY: Duration = Duration::from_millis(50);
@@ -260,10 +261,10 @@ pub struct Searches {
 
 impl Searches {
     /// Searches what `search` asks for: the last search filters again with
-    /// its filter, if it walks what `search` asks to walk; or else a new
-    /// one walks it, which cancels the one before. `found` gets the parts
-    /// of the answer of a new search. Forgets the older searches whose
-    /// threads have ended.
+    /// its filter, if it walks what `search` asks to walk, and its thread
+    /// has not ended; or else a new one walks it, which cancels the one
+    /// before. `found` gets the parts of the answer of a new search. Forgets
+    /// the older searches whose threads have ended.
     pub fn search(
         &mut self,
         search: &Search,
@@ -273,6 +274,7 @@ impl Searches {
         self.older.retain(|older| !older.ended());
         if let Some(last) = &self.last
             && last.walks(search)
+            && !last.ended()
         {
             last.filter(search);
             return Ok(());
@@ -1071,6 +1073,66 @@ mod tests {
         found.sort();
         assert_eq!(found, [r"sub\alpha.txt", r"sub\alpine.txt"]);
         searches.stop();
+        assert!(searches.finish(Duration::from_secs(5)));
+    }
+
+    #[test]
+    fn a_search_walks_only_its_folder_read_once_with_the_same_hidden_entries() {
+        let folder = Folder::new("walks");
+        let explorer = explorer(&folder, "a", false);
+        let (searcher, _receiver) = spawn(&explorer, &[], LIMITS);
+        let search = explorer.search().unwrap().clone();
+        // Another filter, the same walk.
+        let filter = Search {
+            filter: "b".to_owned(),
+            ..search.clone()
+        };
+        assert!(searcher.walks(&filter));
+        let below = Search {
+            folder: format!(r"{}\sub", search.folder),
+            ..search.clone()
+        };
+        let again = Search {
+            reading: search.ticket,
+            ..search.clone()
+        };
+        let hidden = Search {
+            show_hidden: true,
+            ..search.clone()
+        };
+        for other in [below, again, hidden] {
+            assert!(!searcher.walks(&other), "{other:?}");
+        }
+    }
+
+    #[test]
+    fn a_search_whose_thread_ended_walks_again() {
+        let folder = Folder::new("ended");
+        folder.file(r"sub\alpha.txt");
+        let mut explorer = explorer(&folder, "alpha", false);
+        let mut searches = Searches::default();
+        let (sender, receiver) = mpsc::channel();
+        let found = |sender: &mpsc::Sender<Batch>| {
+            let sender = sender.clone();
+            move |batch| {
+                let _ = sender.send(batch);
+            }
+        };
+        let search = explorer.search().unwrap().clone();
+        searches.search(&search, &[], found(&sender)).unwrap();
+        take(&mut explorer, &receiver);
+        // Its thread ends, as if it had failed.
+        if let Some(last) = &searches.last {
+            last.cancel();
+            while !last.ended() {
+                thread::sleep(Duration::from_millis(1));
+            }
+        }
+        explorer.set_filter("alp");
+        let search = explorer.search().unwrap().clone();
+        searches.search(&search, &[], found(&sender)).unwrap();
+        take(&mut explorer, &receiver);
+        assert_eq!(below(&explorer), [r"sub\alpha.txt"]);
         assert!(searches.finish(Duration::from_secs(5)));
     }
 

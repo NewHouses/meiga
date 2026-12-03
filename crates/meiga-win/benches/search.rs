@@ -70,7 +70,7 @@ const REPOSITORIES: [&str; 12] = [
     "meiga", "crus", "cva", "api", "web", "tools", "docs", "infra", "mobile", "sdk", "bots", "data",
 ];
 
-/// The folders of each folder of the sources, down to the fifth below
+/// The folders of each folder of the sources, down to the fourth below
 /// `src`, and the files of each one.
 const MODULES: [&str; 3] = ["core", "ui", "net"];
 const SOURCES: [&str; 6] = [
