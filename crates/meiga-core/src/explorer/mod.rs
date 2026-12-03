@@ -782,7 +782,14 @@ impl Explorer {
             return false;
         };
         let selected = shown.selected_place();
-        let before = shown.visible.len();
+        // The entries found below go, with the search that found them.
+        let before = (
+            shown.visible.len(),
+            shown
+                .below
+                .as_ref()
+                .is_some_and(|below| !below.found.is_empty()),
+        );
         shown.show(show, &mut self.matcher);
         self.search_below();
         let Some(shown) = &mut self.shown else {
@@ -801,7 +808,7 @@ impl Explorer {
             }),
             _ => shown.first(),
         };
-        shown.visible.len() != before
+        shown.visible.len() != before.0 || before.1
     }
 
     /// The filter of the folder that it goes to.

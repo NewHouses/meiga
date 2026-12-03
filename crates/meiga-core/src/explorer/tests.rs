@@ -1264,6 +1264,28 @@ fn reading_the_folder_again_or_the_hidden_entries_search_again() {
 }
 
 #[test]
+fn showing_the_hidden_entries_drops_the_ones_found_below() {
+    let hidden = Kind {
+        hidden: true,
+        ..FILE
+    };
+    let mut explorer = showing(r"C:\src", &[("meiga", FOLDER), (".meiga", hidden)], false);
+    explorer.set_filter("meiga");
+    let below = vec![found(
+        r"sub\meiga.txt",
+        FILE,
+        1,
+        0,
+        score("meiga", "meiga.txt"),
+    )];
+    assert!(explorer.found(batch(&explorer, below, 1, 1, Progress::Done)));
+    assert_eq!(paths(&explorer), ["meiga", r"sub\meiga.txt"]);
+    // As many entries, but others.
+    assert!(explorer.set_show_hidden(true));
+    assert_eq!(paths(&explorer), ["meiga", ".meiga"]);
+}
+
+#[test]
 fn going_to_another_folder_stops_the_search() {
     let mut explorer = showing(r"C:\src", &[("meiga", FOLDER), ("notes", FOLDER)], false);
     explorer.set_filter("me");
