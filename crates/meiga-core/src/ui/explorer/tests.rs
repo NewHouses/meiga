@@ -341,3 +341,38 @@ fn messages_break_at_the_spaces() {
     assert_eq!(wrap("日本", 1), ["日", "本"]);
     assert_eq!(wrap("ab", 0), ["a", "b"]);
 }
+
+#[test]
+fn a_note_goes_at_the_bottom_and_the_rows_end_above_it() {
+    let layout = layout().with_note(2);
+    // Two lines of 16, with 4 above and below them, and the line above.
+    assert_eq!(layout.note_lines(), 2);
+    assert_eq!(layout.note(), Rect::new(0, 760, 399, 800));
+    assert_eq!(layout.note_line(), Rect::new(0, 759, 399, 760));
+    assert_eq!(layout.list(), Rect::new(0, 61, 387, 759));
+    assert_eq!(layout.strip(), Rect::new(387, 61, 399, 759));
+    // 698 pixels: 29 whole rows.
+    assert_eq!(layout.rows(), 29);
+    assert_eq!(layout.note_text(0), Rect::new(8, 764, 391, 780));
+    assert_eq!(layout.note_text(1), Rect::new(8, 780, 391, 796));
+    // 383 pixels: 54 cells of 7.
+    assert_eq!(layout.note_columns(), 54);
+    // The note has nothing to point at.
+    let header = Header::new(r"C:\x", layout.header_columns());
+    assert_eq!(
+        layout.part_at(Point::new(100, 770), &header, 0, 100),
+        Part::Panel
+    );
+    // The filter keeps the note, and the note the filter.
+    let both = layout.with_filter(true);
+    assert_eq!(both.note(), layout.note());
+    assert_eq!(both.with_note(0), self::layout().with_filter(true));
+    assert_eq!(layout.with_note(0), self::layout());
+    // In a panel too short, the note never takes the room of the filter.
+    let short = Layout::new(area(1200, 120), 96, CELL, STRIP)
+        .with_filter(true)
+        .with_note(3);
+    assert_eq!(short.filter(), Rect::new(0, 61, 399, 89));
+    assert_eq!(short.note(), Rect::new(0, 90, 399, 120));
+    assert_eq!(short.list().height(), 0);
+}
