@@ -26,11 +26,18 @@
 //! A path with a control character, which Windows allows in a name from DEL
 //! on, cannot be written: the shells read the keys of those characters,
 //! and meiga sends no control characters as text ([`crate::paste`]).
+//!
+//! The shell is the one that the mark B says, which the shell integration of
+//! meiga writes at the end of each prompt ([`IntegratedShell`], ADR 0041), also
+//! inside another shell: with the quotes of another one, a name could run
+//! something, as `&` does in cmd, and ’ in PowerShell. And the path has to
+//! be one that Windows can have: the folder that a shell gave can be any
+//! text, also one with a `"`, which would close the quotes of cmd.
 
 use std::borrow::Cow;
 
 use crate::shell::{self, push_powershell_literal};
-use crate::term::Folder;
+use crate::term::{Folder, IntegratedShell};
 
 /// A shell at its prompt, as meiga writes to it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -43,27 +50,28 @@ pub enum Shell {
 }
 
 impl Shell {
-    /// The shell at the prompt of a tab, as `folder`, the last folder that it
-    /// gave, if it is one of this computer, says: a folder of Windows comes
-    /// from PowerShell or from cmd, when the program of the tab, `command`,
-    /// is one of them; and a URL, from a shell of Linux in WSL, when the
-    /// program of the tab is `wsl.exe`, or when its computer is this one,
-    /// `computer`, as a WSL started from PowerShell or cmd gives it. `None`
-    /// for any other shell, as one in another computer, or the bash of Git,
-    /// whose folders are not the ones of WSL.
-    pub fn at(folder: Option<&Folder>, command: &str, computer: Option<&str>) -> Option<Self> {
-        let name = shell::program_name(command);
-        match folder? {
-            Folder::Windows(_) => {
-                if name.eq_ignore_ascii_case("pwsh") || name.eq_ignore_ascii_case("powershell") {
-                    Some(Self::PowerShell)
-                } else if shell::is_cmd(command) {
-                    Some(Self::Cmd)
-                } else {
-                    None
-                }
-            }
-            Folder::Url { host, .. } => {
+    /// The shell at the prompt of a tab, as `integration`, the shell that the
+    /// last mark B says, tells: PowerShell and cmd, as they are; and bash,
+    /// only in WSL, when `folder`, the last folder that it gave, if it is one
+    /// of this computer, is a URL of WSL: in a tab whose program, `command`,
+    /// is `wsl.exe`, or with the name of this computer, `computer`, as a WSL
+    /// started from PowerShell or cmd gives it. `None` for bash in another
+    /// computer, or for the bash of Git, whose folders are not the ones of
+    /// WSL.
+    pub fn at(
+        integration: IntegratedShell,
+        folder: Option<&Folder>,
+        command: &str,
+        computer: Option<&str>,
+    ) -> Option<Self> {
+        match integration {
+            IntegratedShell::PowerShell => Some(Self::PowerShell),
+            IntegratedShell::Cmd => Some(Self::Cmd),
+            IntegratedShell::Bash => {
+                let Folder::Url { host, .. } = folder? else {
+                    return None;
+                };
+                let name = shell::program_name(command);
                 let here = name.eq_ignore_ascii_case("wsl")
                     || host.is_empty()
                     || host.eq_ignore_ascii_case("localhost")
@@ -112,9 +120,20 @@ impl Shell {
 }
 
 /// Whether `path` can be written at a prompt: it is not empty, as This PC,
-/// and has no control characters.
+/// it can be a path ([`possible`]), and it has no control characters.
 pub fn writable(path: &str) -> bool {
-    !path.is_empty() && !path.chars().any(char::is_control)
+    !path.is_empty() && possible(path) && !path.chars().any(char::is_control)
+}
+
+/// Whether `path` can be a path of Windows, as far as its characters go:
+/// without any of the ones that Windows does not allow in a name, `"`, `<`,
+/// `>`, `|`, `*` and `?`, after the `\\?\` that can start it. The folder
+/// that a shell gave can be any text (ADR 0041).
+pub fn possible(path: &str) -> bool {
+    !path
+        .strip_prefix(r"\\?\")
+        .unwrap_or(path)
+        .contains(['"', '<', '>', '|', '*', '?'])
 }
 
 /// `text` between single quotes, as PowerShell reads it.
@@ -219,49 +238,57 @@ mod tests {
     }
 
     #[test]
-    fn a_folder_of_windows_comes_from_the_powershell_or_the_cmd_of_the_tab() {
-        let at = |command| Shell::at(Some(&windows()), command, Some("PC"));
-        assert_eq!(at(PWSH), Some(Shell::PowerShell));
-        assert_eq!(at(POWERSHELL), Some(Shell::PowerShell));
-        assert_eq!(at("pwsh"), Some(Shell::PowerShell));
-        assert_eq!(at(CMD), Some(Shell::Cmd));
-        assert_eq!(at("CMD.EXE /k echo"), Some(Shell::Cmd));
-        // Another program, which cannot be told how to quote.
-        assert_eq!(at(r"C:\tools\nu.exe"), None);
-        assert_eq!(at(WSL), None);
-        assert_eq!(at(GIT_BASH), None);
-        // Without a folder, meiga does not know the shell.
-        assert_eq!(Shell::at(None, PWSH, Some("PC")), None);
+    fn powershell_and_cmd_are_the_ones_that_their_mark_says_in_any_tab() {
+        // Also inside another shell, and with a folder of OSC 7, as the
+        // one of oh-my-posh, or without one.
+        for command in [PWSH, POWERSHELL, CMD, WSL, GIT_BASH, r"C:\tools\nu.exe"] {
+            for folder in [Some(windows()), Some(url("PC")), None] {
+                let at = |integration| Shell::at(integration, folder.as_ref(), command, Some("PC"));
+                assert_eq!(
+                    at(IntegratedShell::PowerShell),
+                    Some(Shell::PowerShell),
+                    "{command} {folder:?}"
+                );
+                assert_eq!(
+                    at(IntegratedShell::Cmd),
+                    Some(Shell::Cmd),
+                    "{command} {folder:?}"
+                );
+            }
+        }
     }
 
     #[test]
-    fn a_url_comes_from_wsl_in_its_tab_or_on_this_computer() {
+    fn bash_is_the_one_of_wsl_with_a_url_of_this_computer() {
+        let at = |folder: Option<Folder>, command, computer| {
+            Shell::at(IntegratedShell::Bash, folder.as_ref(), command, computer)
+        };
         // In a tab of WSL, the folder already is one of this computer, also
         // with another name.
         assert_eq!(
-            Shell::at(Some(&url("ubuntu-box")), WSL, Some("PC")),
+            at(Some(url("ubuntu-box")), WSL, Some("PC")),
             Some(Shell::Wsl)
         );
-        assert_eq!(
-            Shell::at(Some(&url("ubuntu-box")), "wsl", None),
-            Some(Shell::Wsl)
-        );
+        assert_eq!(at(Some(url("ubuntu-box")), "wsl", None), Some(Shell::Wsl));
         // A WSL started from PowerShell or cmd gives the name of the
         // computer, in any case, or none.
         for host in ["PC", "pc", "localhost", ""] {
             for command in [PWSH, CMD] {
                 assert_eq!(
-                    Shell::at(Some(&url(host)), command, Some("PC")),
+                    at(Some(url(host)), command, Some("PC")),
                     Some(Shell::Wsl),
                     "{host} {command}"
                 );
             }
         }
         // Another computer, as through ssh, or an unknown one.
-        assert_eq!(Shell::at(Some(&url("server")), PWSH, Some("PC")), None);
-        assert_eq!(Shell::at(Some(&url("PC")), PWSH, None), None);
+        assert_eq!(at(Some(url("server")), PWSH, Some("PC")), None);
+        assert_eq!(at(Some(url("PC")), PWSH, None), None);
         // The bash of Git gives its own paths, as /c/Users.
-        assert_eq!(Shell::at(Some(&url("PC")), GIT_BASH, Some("PC")), None);
+        assert_eq!(at(Some(url("PC")), GIT_BASH, Some("PC")), None);
+        // A folder of Windows, or none, is not one of WSL.
+        assert_eq!(at(Some(windows()), WSL, Some("PC")), None);
+        assert_eq!(at(None, WSL, Some("PC")), None);
     }
 
     #[test]
@@ -306,8 +333,8 @@ mod tests {
             Some(r#"cd /d "C:\Users\ana""#)
         );
         assert_eq!(
-            go(r"D:\a b\ñandú\Bob's\[1]\&|<>^()!").as_deref(),
-            Some(r#"cd /d "D:\a b\ñandú\Bob's\[1]\&|<>^()!""#)
+            go(r"D:\a b\ñandú\Bob's\[1]\&^()!").as_deref(),
+            Some(r#"cd /d "D:\a b\ñandú\Bob's\[1]\&^()!""#)
         );
         assert_eq!(
             go(r"C:\100%\%PATH%").as_deref(),
@@ -346,8 +373,8 @@ mod tests {
             Some("cd '/mnt/c/Users/ana'")
         );
         assert_eq!(
-            go(r"D:\a b\ñandú\Bob's\$x\`y`\[1]\*?").as_deref(),
-            Some(r"cd '/mnt/d/a b/ñandú/Bob'\''s/$x/`y`/[1]/*?'")
+            go(r"D:\a b\ñandú\Bob's\$x\`y`\[1]\~!").as_deref(),
+            Some(r"cd '/mnt/d/a b/ñandú/Bob'\''s/$x/`y`/[1]/~!'")
         );
         assert_eq!(go(r"C:\").as_deref(), Some("cd '/mnt/c'"));
         assert_eq!(go(r"\\?\E:\x").as_deref(), Some("cd '/mnt/e/x'"));
@@ -388,6 +415,36 @@ mod tests {
                 assert_eq!(shell.go_to(path), None, "{shell:?} {path:?}");
                 assert_eq!(shell.quote(path), None, "{shell:?} {path:?}");
             }
+        }
+    }
+
+    #[test]
+    fn a_path_that_windows_cannot_have_is_not_written() {
+        // As the folder of a shell can be: a " would close the quotes of
+        // cmd, and run what comes after them.
+        for path in [
+            r#"C:\x" & calc & ""#,
+            r"C:\a<b",
+            r"C:\a>b",
+            r"C:\a|b",
+            r"C:\a*",
+            r"C:\a?",
+            r#"\\?\C:\x""#,
+            r"\\?\C:\x?",
+        ] {
+            assert!(!possible(path), "{path}");
+            for shell in [Shell::PowerShell, Shell::Cmd, Shell::Wsl] {
+                assert_eq!(shell.go_to(path), None, "{shell:?} {path}");
+                assert_eq!(shell.quote(path), None, "{shell:?} {path}");
+            }
+        }
+        // The ? of \\?\, and the other characters of names.
+        for path in [
+            r"\\?\C:\x",
+            r"\\?\UNC\server\share",
+            r"C:\a b\Bob's\100%\&^()!$`[]{};,~",
+        ] {
+            assert!(possible(path), "{path}");
         }
     }
 }

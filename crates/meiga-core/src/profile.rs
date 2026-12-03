@@ -10,6 +10,7 @@
 
 use crate::config::{Config, Problem};
 use crate::environment::Environment;
+use crate::prompt;
 use crate::shell::{self, Integration};
 use crate::term::Folder as ShellFolder;
 
@@ -182,29 +183,37 @@ impl Launch {
     /// its own; a `wsl.exe` from `system` gets it as `--cd`, which WSL
     /// takes as a folder of Windows, as Windows Terminal gives it; and a
     /// `wsl.exe` that chooses its folder itself, with `--cd` or `~`, keeps
-    /// it.
-    pub fn at(&self, folder: &str, system: &str) -> Self {
-        match self.wsl.clone().or_else(|| wsl(&self.command, system)) {
-            Some(wsl) => {
-                // One backslash at the end, as the one of a root, would quote
-                // the closing quote: two give one.
-                let folder = if folder.ends_with('\\') {
-                    format!("{folder}\\")
-                } else {
-                    folder.to_owned()
-                };
-                Self {
-                    command: wsl.command(&folder),
-                    preferred: None,
-                    wsl: Some(Wsl { home: false, ..wsl }),
-                    ..self.clone()
-                }
-            }
-            None => Self {
-                preferred: Some(folder.to_owned()),
-                ..self.clone()
-            },
+    /// it. `None` for a folder that cannot be a path of Windows
+    /// ([`prompt::possible`]), as one that a shell gave with a quote, which
+    /// would end the `--cd` and give `wsl.exe` other arguments (ADR 0041), or
+    /// an empty one.
+    pub fn at(&self, folder: &str, system: &str) -> Option<Self> {
+        if folder.is_empty() || !prompt::possible(folder) {
+            return None;
         }
+        Some(
+            match self.wsl.clone().or_else(|| wsl(&self.command, system)) {
+                Some(wsl) => {
+                    // One backslash at the end, as the one of a root, would quote
+                    // the closing quote: two give one.
+                    let folder = if folder.ends_with('\\') {
+                        format!("{folder}\\")
+                    } else {
+                        folder.to_owned()
+                    };
+                    Self {
+                        command: wsl.command(&folder),
+                        preferred: None,
+                        wsl: Some(Wsl { home: false, ..wsl }),
+                        ..self.clone()
+                    }
+                }
+                None => Self {
+                    preferred: Some(folder.to_owned()),
+                    ..self.clone()
+                },
+            },
+        )
     }
 }
 
@@ -787,17 +796,22 @@ mod tests {
         let pwsh = detected()[0].launch(HOME, SYSTEM, ON);
         assert_eq!(
             pwsh.at(r"D:\a b\ñ", SYSTEM),
-            Launch {
+            Some(Launch {
                 preferred: Some(r"D:\a b\ñ".to_owned()),
                 ..pwsh.clone()
-            }
+            })
         );
         let cmd = detected()[2].launch(HOME, SYSTEM, ON);
-        assert_eq!(cmd.at(r"C:\x", SYSTEM).prompt.as_deref(), Some("$P$G!"));
+        let tab = cmd.at(r"C:\x", SYSTEM).unwrap();
+        assert_eq!(tab.prompt.as_deref(), Some("$P$G!"));
         // WSL takes the folder of Windows as --cd, a root with its backslash
-        // twice, and no longer starts in the home folder of Linux.
-        let ubuntu = detected()[3].launch(HOME, SYSTEM, ON);
-        let tab = ubuntu.at(r"D:\a b\Bob's", SYSTEM);
+        // twice, and no longer starts in the home folder of Linux, nor in a
+        // folder of Windows that its tab had.
+        let ubuntu = Launch {
+            preferred: Some(r"C:\before".to_owned()),
+            ..detected()[3].launch(HOME, SYSTEM, ON)
+        };
+        let tab = ubuntu.at(r"D:\a b\Bob's", SYSTEM).unwrap();
         assert_eq!(
             tab.command,
             r#""C:\WINDOWS\system32\wsl.exe" --cd "D:\a b\Bob's" -d Ubuntu"#
@@ -808,12 +822,22 @@ mod tests {
         );
         assert!(!tab.starts_in_linux_home());
         assert_eq!(
-            ubuntu.at(r"C:\", SYSTEM).command,
+            ubuntu.at(r"C:\", SYSTEM).unwrap().command,
             r#""C:\WINDOWS\system32\wsl.exe" --cd "C:\\" -d Ubuntu"#
         );
         // A wsl.exe that chooses its folder itself keeps it.
         let fixed = Launch::command_line("wsl --cd /tmp", OFF);
-        assert_eq!(fixed.at(r"D:\src", SYSTEM).command, "wsl --cd /tmp");
+        assert_eq!(
+            fixed.at(r"D:\src", SYSTEM).unwrap().command,
+            "wsl --cd /tmp"
+        );
+        // A folder that a shell gave, and that cannot be one, as with the
+        // quote that would end --cd, nor an empty one.
+        for launch in [&pwsh, &cmd, &ubuntu] {
+            assert_eq!(launch.at(r#"C:\x" -e calc.exe ""#, SYSTEM), None);
+            assert_eq!(launch.at(r"C:\a|b", SYSTEM), None);
+            assert_eq!(launch.at("", SYSTEM), None);
+        }
     }
 
     #[test]

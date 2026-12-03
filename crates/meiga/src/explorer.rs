@@ -756,9 +756,9 @@ impl ExplorerView {
             VK_HOME => self.select_with(Explorer::select_first),
             VK_END => self.select_with(Explorer::select_last),
             VK_RIGHT => self.enter(now),
-            // Not with Alt, nor with AltGr, which is Ctrl+Alt for Windows.
+            // Not with Alt, nor with AltGr, which is Ctrl+Alt for Windows:
+            // then it does nothing, as the filter does not take Enter.
             VK_RETURN if !alt => self.accept(ctrl, shift),
-            VK_RETURN => {}
             // Alt+Backspace and Alt+Shift+Backspace, which undo and redo in
             // a text field, do nothing with the filter, which has no
             // history, as Ctrl+Z.

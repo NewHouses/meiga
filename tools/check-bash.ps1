@@ -220,9 +220,11 @@ New-Item -ItemType Directory -Force -Path $work | Out-Null
 try {
     $hostname = (Invoke-Bash 'printf %s "$HOSTNAME"').Output
     $url = "7;file://$(ConvertTo-Url $hostname)"
-    $prompt = @("$url/tmp", '133;A', '133;B')
-    $ran = { param([int]$Code, [string]$Folder = '/tmp') @('133;C', "133;D;$Code", "$url$Folder", '133;A', '133;B') }
-    $idle = @("$url/tmp", '133;A', '133;B')
+    # The mark B of meiga says that bash wrote it (ADR 0041).
+    $b = '133;B;meiga=bash'
+    $prompt = @("$url/tmp", '133;A', $b)
+    $ran = { param([int]$Code, [string]$Folder = '/tmp') @('133;C', "133;D;$Code", "$url$Folder", '133;A', $b) }
+    $idle = @("$url/tmp", '133;A', $b)
 
     # 1. The folder and the marks.
     Set-WorkFile 'plain.bash' @'
@@ -246,9 +248,9 @@ PS1='\$ '
         $prompt
         & $ran 0 (ConvertTo-Url $folder)
         & $ran 1 (ConvertTo-Url $folder)
-        "$url$(ConvertTo-Url $folder)", '133;A', '133;B'
-        "$url$(ConvertTo-Url $folder)", '133;A', '133;B'
-        "$url$(ConvertTo-Url $folder)", '133;A', '133;B'
+        "$url$(ConvertTo-Url $folder)", '133;A', $b
+        "$url$(ConvertTo-Url $folder)", '133;A', $b
+        "$url$(ConvertTo-Url $folder)", '133;A', $b
         & $ran 3 (ConvertTo-Url $folder)
         & $ran 0
         '133;C'
@@ -345,7 +347,9 @@ PS1='\W> '
     Assert-Text 'A theme' $result.Output 'PS0=[ps0]\e]133;C\a'
     Assert-Text 'What another tool adds to PS0' $result.Output "[late ps0]`n[ps0]`e]133;C`a"
     $result = Invoke-Interactive 'marked.bash' @('true', 'exit')
-    Assert-Sequences 'A prompt with its own A and B' $result.Output @($prompt; & $ran 0; '133;C')
+    # Its own B, which says no shell.
+    $own = @("$url/tmp", '133;A', '133;B')
+    Assert-Sequences 'A prompt with its own A and B' $result.Output @($own; '133;C', '133;D;0'; $own; '133;C')
     # A folder whose name looks like a command, as in a cloned repository,
     # which \W quotes; and what the user adds to the prompt later.
     $folder = "/tmp/meiga-check-bash-$PID/`$(echo ran)"
@@ -356,9 +360,9 @@ PS1='\W> '
         'exit'
     )
     Assert-Sequences 'A shell without line editing' $result.Output @($prompt; & $ran 0 (ConvertTo-Url $folder); & $ran 0 (ConvertTo-Url $folder); & $ran 0; '133;C')
-    Assert-Text 'A shell without line editing' $result.Output "`e]133;A`a`$(echo ran)> `e]133;B`a"
-    Assert-Text 'A shell without line editing' $result.Output "`e]133;B`alate> "
-    Write-Host 'OK: a theme that rewrites PS1 at each prompt gets A and B again, once each, and C goes after its PS0, and does not stop what another tool adds after it; a prompt that already writes A and B gets neither; and without line editing, the prompt shows a folder named $(echo ran) as it is, without running it, and runs what the user adds after B.'
+    Assert-Text 'A shell without line editing' $result.Output "`e]133;A`a`$(echo ran)> `e]133;B;meiga=bash`a"
+    Assert-Text 'A shell without line editing' $result.Output "`e]133;B;meiga=bash`alate> "
+    Write-Host 'OK: a theme that rewrites PS1 at each prompt gets A and B again, once each, and C goes after its PS0, and does not stop what another tool adds after it; a prompt that already writes A and B gets neither, and its B says no shell; and without line editing, the prompt shows a folder named $(echo ran) as it is, without running it, and runs what the user adds after B.'
 
     # 4. Strict and plain shells, twice and inside another one.
     Set-WorkFile 'strict.bash' @'
@@ -383,7 +387,7 @@ PS1='$ '
         $prompt; & $ran 1; & $ran 0
         '133;C'; $idle
         & $ran 5; '133;C'
-        @('133;D;5', "$url/tmp", '133;A', '133;B')
+        @('133;D;5', "$url/tmp", '133;A', $b)
         '133;C'
     )
     Write-Host 'OK: with set -u and promptvars off, the same; loaded twice, it adds itself once; and a bash started inside it gets its own prompts and marks, and the first one gets the exit code of the second, 5.'

@@ -17,7 +17,7 @@
 
 use memchr::memmem::Finder;
 
-use super::shell_state::{Folder, Mark};
+use super::shell_state::{Folder, IntegratedShell, Mark};
 
 /// The most bytes of text that the scanner keeps of an OSC that it reads:
 /// the longest path of Windows, 32 767 characters, fits in UTF-8 with its
@@ -351,16 +351,29 @@ fn conemu_folder(text: &[u8]) -> Option<Folder> {
     String::from_utf8(path.to_vec()).ok().map(Folder::Windows)
 }
 
-/// OSC 133: a letter, and for D the exit code, if it is a number. The other
-/// letters, and the options after them, are ignored, as the proposal of the
-/// semantic prompts asks.
+/// OSC 133: a letter; for B, the shell whose integration of meiga wrote it,
+/// in its option `meiga=` (ADR 0041); and for D, the exit code, if it is a
+/// number. The other letters, and the other options after them, are
+/// ignored, as the proposal of the semantic prompts asks.
 fn mark(text: &[u8]) -> Option<Mark> {
     let mut fields = text.split(|&byte| byte == b';');
     match fields.next()? {
         b"A" => Some(Mark::Prompt),
-        b"B" => Some(Mark::Command),
+        b"B" => Some(Mark::Command(fields.find_map(integration))),
         b"C" => Some(Mark::Output),
         b"D" => Some(Mark::Done(fields.next().and_then(exit_code))),
+        _ => None,
+    }
+}
+
+/// The shell of an option of the mark B, `meiga=` and its name, as the shell
+/// integration of meiga writes it: `None` for another option, or another
+/// name.
+fn integration(option: &[u8]) -> Option<IntegratedShell> {
+    match option {
+        b"meiga=powershell" => Some(IntegratedShell::PowerShell),
+        b"meiga=cmd" => Some(IntegratedShell::Cmd),
+        b"meiga=bash" => Some(IntegratedShell::Bash),
         _ => None,
     }
 }

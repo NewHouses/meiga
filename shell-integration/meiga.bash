@@ -15,7 +15,9 @@
 #   ESC ] 133 ; D ; <code> ESC \     the last command ended, with this exit code
 #   ESC ] 7 ; file://<host><path> ESC \  the folder, percent-encoded
 #   ESC ] 133 ; A BEL                the prompt starts
-#   ESC ] 133 ; B BEL                the prompt ends, and the command is typed
+#   ESC ] 133 ; B ; meiga=bash BEL   the prompt ends, and the command is typed:
+#                                    bash reads it, as the explorer of meiga
+#                                    writes to it (ADR 0041)
 #   ESC ] 133 ; C BEL                the command runs, and its output starts
 #
 # It needs bash 5.1, whose PROMPT_COMMAND can be an array: bash gives each of
@@ -144,14 +146,15 @@ __meiga_prompt() {
         printf '\e]7;file://%s%s\e\\' "$__meiga_host" "$__meiga_url"
     fi
     # The prompt between A and B, unless it already writes them, again if a
-    # theme rewrote it. \[ and \] tell readline that they take no room.
+    # theme rewrote it: then its B says no shell, and the explorer of meiga
+    # does not write to it. \[ and \] tell readline that they take no room.
     # The marks that go in PS1 and PS0 end with BEL: bash expands these
     # strings after it decodes them, and the backslash of ESC \ would quote
     # what follows. In PS1, without line editing, where \[ and \] give
     # nothing, the start of the prompt of the user: with \W, the $ that bash
     # quoted in the name of a folder, which would run as a command.
     if [[ ${PS1-} != "$__meiga_wrapped" ]]; then
-        local start='\[\e]133;A\a\]' end='\[\e]133;B\a\]'
+        local start='\[\e]133;A\a\]' end='\[\e]133;B;meiga=bash\a\]'
         if [[ ${PS1-} == *']133;A'* ]]; then
             start=
         fi

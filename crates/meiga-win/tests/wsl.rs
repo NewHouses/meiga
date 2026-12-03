@@ -29,7 +29,7 @@ use meiga_core::environment;
 use meiga_core::geometry::GridSize;
 use meiga_core::prompt::Shell;
 use meiga_core::shell::{self, Integration};
-use meiga_core::term::{Folder, Mark, Terminal};
+use meiga_core::term::{Folder, IntegratedShell, Mark, Terminal};
 use meiga_win::conpty::{Command, Conpty, Input, Output, Pty};
 use meiga_win::{Error, profiles};
 
@@ -55,8 +55,10 @@ const MAX_OUTPUT: usize = 1 << 20;
 /// The most characters of the output that a failure shows.
 const MAX_SHOWN: usize = 20_000;
 
+/// The marks of the prompt and of the command, as the script writes them:
+/// B says that bash wrote it (ADR 0041).
 const A: &str = "133;A";
-const B: &str = "133;B";
+const B: &str = "133;B;meiga=bash";
 const C: &str = "133;C";
 
 /// The ConPTY that tools\fetch-conpty.ps1 extracts to <target>\conpty: a
@@ -314,7 +316,10 @@ fn bash_in_wsl_tells_the_terminal_its_folder_and_where_its_prompts_and_commands_
     session.run("false", 3);
     let terminal = session.terminal();
     assert_eq!(terminal.shell().exit_code(), Some(1));
-    assert_eq!(terminal.shell().mark(), Some(Mark::Command));
+    assert_eq!(
+        terminal.shell().mark(),
+        Some(Mark::Command(Some(IntegratedShell::Bash)))
+    );
     // Ctrl+C on a line that does not run: neither C nor D.
     session.write("echo partial");
     session.write("\x03");

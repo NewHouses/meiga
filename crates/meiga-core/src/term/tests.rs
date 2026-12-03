@@ -578,7 +578,7 @@ fn the_shell_says_its_folder_its_marks_and_the_exit_code() {
         terminal.feed(b"\x1b]133;A\x07PS> \x1b]133;B\x07"),
         shell_changed()
     );
-    assert_eq!(terminal.shell().mark(), Some(Mark::Command));
+    assert_eq!(terminal.shell().mark(), Some(Mark::Command(None)));
     assert_eq!(
         terminal.feed(b"dir\r\n\x1b]133;C\x07out\r\n"),
         shell_changed()
@@ -700,7 +700,7 @@ fn the_command_line_of_a_prompt_is_untouched_until_something_is_written_after_it
     terminal.feed(PROMPT);
     assert!(terminal.prompt_untouched());
     assert_eq!(terminal.shell().prompts(), 2);
-    assert_eq!(terminal.shell().mark(), Some(Mark::Command));
+    assert_eq!(terminal.shell().mark(), Some(Mark::Command(None)));
 }
 
 #[test]
@@ -714,6 +714,26 @@ fn what_comes_after_the_prompt_in_the_same_read_counts() {
     terminal.feed(b"\r\n\x1b]133;A\x07$ \x1b]133;B\x07x\r\n\x1b]133;A\x07$ \x1b]133;B\x07");
     assert!(terminal.prompt_untouched());
     assert_eq!(terminal.shell().prompts(), 3);
+}
+
+#[test]
+fn only_the_mark_b_counts_a_prompt_whatever_shell_it_says() {
+    let mut terminal = Terminal::new(GridSize::new(20, 4));
+    terminal.feed(b"\x1b]133;A\x07\x1b]133;C\x07\x1b]133;D;0\x07\x1b]133;A\x07");
+    assert_eq!(terminal.shell().prompts(), 0);
+    terminal.feed(b"$ \x1b]133;B;meiga=bash\x07");
+    assert_eq!(terminal.shell().prompts(), 1);
+    assert_eq!(
+        terminal.shell().mark(),
+        Some(Mark::Command(Some(IntegratedShell::Bash)))
+    );
+    assert!(terminal.prompt_untouched());
+    // A B that says no shell, as one of a theme before the one of meiga, is
+    // a mark of its own.
+    terminal.feed(b"\r\n\x1b]133;A\x07$ \x1b]133;B\x07");
+    assert_eq!(terminal.shell().prompts(), 2);
+    assert_eq!(terminal.shell().mark(), Some(Mark::Command(None)));
+    assert!(terminal.prompt_untouched());
 }
 
 #[test]

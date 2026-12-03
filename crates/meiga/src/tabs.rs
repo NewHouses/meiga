@@ -1017,6 +1017,10 @@ impl Tabs {
         self.pending = None;
         let (path, go) = match action {
             explorer::Action::NewTab(folder) => {
+                // As the folder that a shell gave: it cannot be one.
+                if !prompt::possible(&folder) {
+                    return self.explorer.cannot(Cannot::Name);
+                }
                 self.close_explorer(window);
                 if let Some(switch) = self.open_at(window, id, &folder) {
                     self.show(window, switch, now);
@@ -1063,12 +1067,13 @@ impl Tabs {
     /// Opens a tab with the program of the tab `id`, right after it, in
     /// `folder`, which the explorer chose (subphase 5.5), and activates it.
     /// Until its program gives a title, it shows the name of the folder.
-    /// Returns the change of the active tab.
+    /// Returns the change of the active tab: none for a folder that cannot
+    /// be one ([`Launch::at`]).
     fn open_at(&mut self, window: &Window, id: TabId, folder: &str) -> Option<Switch> {
         let index = self.tabs.index_of(id)?;
         let tab = self.tabs.get(id)?;
         let (launch, linux_home) = (tab.launch.clone(), tab.linux_home.clone());
-        let here = launch.at(folder, self.shells.system());
+        let here = launch.at(folder, self.shells.system())?;
         let new = self.open_tab(window, launch, Some(&here));
         if let Some(tab) = self.tabs.get_mut(new) {
             tab.linux_home = linux_home;

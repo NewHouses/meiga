@@ -64,12 +64,28 @@ impl Folder {
 pub enum Mark {
     /// A: the prompt starts.
     Prompt,
-    /// B: the prompt ends, and the command that is typed starts.
-    Command,
+    /// B: the prompt ends, and the command that is typed starts; with the
+    /// shell whose integration of meiga wrote it, if it says it.
+    Command(Option<IntegratedShell>),
     /// C: the command runs, and its output starts.
     Output,
     /// D: the command ended, with its exit code, if the shell gave one.
     Done(Option<i32>),
+}
+
+/// The shell whose integration of meiga wrote a mark B, as it says in it, in
+/// its option `meiga=` (ADR 0041): the shell that reads what is typed after
+/// it, also inside another one. Another B, as the one of the recipe of
+/// Windows Terminal, says no shell.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum IntegratedShell {
+    /// `meiga=powershell`: PowerShell 7 or Windows PowerShell, with
+    /// `shell-integration/meiga.ps1` (ADR 0033).
+    PowerShell,
+    /// `meiga=cmd`: cmd, with the `PROMPT` of meiga (ADR 0034).
+    Cmd,
+    /// `meiga=bash`: bash, with `shell-integration/meiga.bash` (ADR 0035).
+    Bash,
 }
 
 /// What the shell said last.
@@ -160,7 +176,7 @@ impl ShellState {
                 }
             }
             Report::Mark(mark) => {
-                if mark == Mark::Command {
+                if matches!(mark, Mark::Command(_)) {
                     self.prompts += 1;
                 }
                 if self.mark != Some(mark) {

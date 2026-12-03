@@ -51,7 +51,7 @@ fn it_finds_the_marks_of_osc_133() {
         scanned(&[b"\x1b]133;A\x07\x1b]133;B\x07\x1b]133;C\x07\x1b]133;D;0\x07\x1b]133;D\x1b\\"]);
     let expected = [
         Report::Mark(Mark::Prompt),
-        Report::Mark(Mark::Command),
+        Report::Mark(Mark::Command(None)),
         Report::Mark(Mark::Output),
         done(Some(0)),
         done(None),
@@ -86,12 +86,47 @@ fn the_exit_code_is_a_number_of_32_bits() {
 fn other_letters_and_options_of_osc_133_are_ignored() {
     assert_eq!(
         scanned(&[b"\x1b]133;A;aid=1;cl=m\x07\x1b]133;B;k=i\x07"]),
-        [Report::Mark(Mark::Prompt), Report::Mark(Mark::Command)]
+        [
+            Report::Mark(Mark::Prompt),
+            Report::Mark(Mark::Command(None))
+        ]
     );
     for text in ["P;k=i", "N", "L", "I", "a", "Ax", "AB", "", ";A"] {
         let osc = format!("\x1b]133;{text}\x07");
         assert_eq!(scanned(&[osc.as_bytes()]), [], "{text:?}");
     }
+}
+
+#[test]
+fn the_mark_b_says_the_shell_whose_integration_of_meiga_wrote_it() {
+    let b = |options: &str| scanned(&[format!("\x1b]133;B{options}\x1b\\").as_bytes()]);
+    let shell = |shell| [Report::Mark(Mark::Command(Some(shell)))];
+    assert_eq!(b(";meiga=powershell"), shell(IntegratedShell::PowerShell));
+    assert_eq!(b(";meiga=cmd"), shell(IntegratedShell::Cmd));
+    assert_eq!(b(";meiga=bash"), shell(IntegratedShell::Bash));
+    // Among other options, the first one.
+    assert_eq!(b(";k=i;meiga=bash;meiga=cmd"), shell(IntegratedShell::Bash));
+    // Another shell, in another case, or another option, says none.
+    for options in [
+        "",
+        ";meiga=zsh",
+        ";meiga=CMD",
+        ";meiga=",
+        ";meiga",
+        ";x=meiga=cmd",
+        ";k=i",
+    ] {
+        assert_eq!(
+            b(options),
+            [Report::Mark(Mark::Command(None))],
+            "{options:?}"
+        );
+    }
+    // Only B says it.
+    assert_eq!(
+        scanned(&[b"\x1b]133;A;meiga=cmd\x07\x1b]133;C;meiga=cmd\x07"]),
+        [Report::Mark(Mark::Prompt), Report::Mark(Mark::Output)]
+    );
 }
 
 #[test]
@@ -214,7 +249,7 @@ fn it_finds_them_when_they_come_split() {
         done(Some(0)),
         Report::Mark(Mark::Prompt),
         windows("C:\\x y"),
-        Report::Mark(Mark::Command),
+        Report::Mark(Mark::Command(None)),
         Report::Mark(Mark::Output),
         url("h", "/a b"),
         done(Some(1)),
@@ -298,7 +333,7 @@ fn it_says_where_each_osc_ends_in_its_read() {
         found,
         [
             (Report::Mark(Mark::Prompt), 9),
-            (Report::Mark(Mark::Command), 19),
+            (Report::Mark(Mark::Command(None)), 19),
             (Report::Mark(Mark::Output), 3),
         ]
     );
@@ -329,7 +364,7 @@ fn many_brackets_without_an_esc_do_not_hide_an_osc() {
     // A ] at the start of a read, after one that did not end with ESC.
     assert_eq!(
         scanned(&[b"[1", b"]133;A\x07\x1b]133;B\x07"]),
-        [Report::Mark(Mark::Command)]
+        [Report::Mark(Mark::Command(None))]
     );
 }
 
@@ -439,6 +474,8 @@ fn part() -> impl Strategy<Value = Vec<u8>> {
         "9;hello",
         "133;A",
         "133;B;k=i",
+        "133;B;meiga=cmd",
+        "133;B;k=i;meiga=bash",
         "133;C",
         "133;D",
         "133;D;0",

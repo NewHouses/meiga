@@ -44,11 +44,12 @@ of the check whether the shell integration is loaded, the PROMPT of the
 tab, which only cmd gets, MEIGA_BASH and WSLENV: True, True, False and True,
 without a PROMPT, and with the path of meiga.bash, but for the third. In
 each tab of cmd, it types one that writes its PROMPT: the one of the shell
-integration, $E]133;A$E\$E]9;9;"$P"$E\$P$G$E]133;B$E\, the one that cmd
-sets without one, $P$G, and the one of the user between the same marks. An
-AutoRun of cmd in the registry that sets another prompt would change it. The
-check types the characters of the command as an IME gives them, without
-their keys, so that the keyboard layout does not matter, and then Enter.
+integration, $E]133;A$E\$E]9;9;"$P"$E\$P$G$E]133;B;meiga=cmd$E\, the one
+that cmd sets without one, $P$G, and the one of the user between the same
+marks. An AutoRun of cmd in the registry that sets another prompt would
+change it. The check types the characters of the command as an IME gives
+them, without their keys, so that the keyboard layout does not matter, and
+then Enter.
 The tabs load the profiles of the user, as meiga runs them. PSReadLine keeps
 out of its history file the lines that look like they have a secret, and
 the command has one in the name of its file: the check also checks that
@@ -216,9 +217,9 @@ function Get-Integration([string]$Script) {
 
 # The PROMPT that meiga gives cmd from $Prompt, the one of the user, as it
 # writes it (see crates/meiga-core/src/shell.rs): between the marks A and
-# OSC 9;9, with the folder, and B.
+# OSC 9;9, with the folder, and B, which says that cmd wrote it.
 function Get-CmdPrompt([string]$Prompt) {
-    '$E]133;A$E\$E]9;9;"$P"$E\' + $Prompt + '$E]133;B$E\'
+    '$E]133;A$E\$E]9;9;"$P"$E\' + $Prompt + '$E]133;B;meiga=cmd$E\'
 }
 
 # What the check asks a tab, with the file where it writes its answer: a

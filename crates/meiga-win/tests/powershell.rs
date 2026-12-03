@@ -48,9 +48,10 @@ const MAX_OUTPUT: usize = 1 << 20;
 /// The most characters of the output that a failure shows.
 const MAX_SHOWN: usize = 20_000;
 
-/// The marks of the prompt and of the command, as the script writes them.
+/// The marks of the prompt and of the command, as the script writes them:
+/// B says that PowerShell wrote it (ADR 0041).
 const A: &str = "133;A";
-const B: &str = "133;B";
+const B: &str = "133;B;meiga=powershell";
 const C: &str = "133;C";
 
 /// The mark of the end of a command, with its exit code.

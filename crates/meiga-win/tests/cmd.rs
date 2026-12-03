@@ -25,7 +25,7 @@ use meiga_core::geometry::GridSize;
 use meiga_core::profile::COMMAND_PROMPT;
 use meiga_core::prompt::Shell;
 use meiga_core::shell;
-use meiga_core::term::{Folder, Mark, Terminal};
+use meiga_core::term::{Folder, IntegratedShell, Mark, Terminal};
 use meiga_win::conpty::{Command, Conpty, Input, Output, Pty};
 use meiga_win::{Error, profiles};
 
@@ -40,9 +40,10 @@ const MAX_OUTPUT: usize = 1 << 20;
 /// The most characters of the output that a failure shows.
 const MAX_SHOWN: usize = 20_000;
 
-/// The marks of the prompt, as the `PROMPT` of meiga writes them.
+/// The marks of the prompt, as the `PROMPT` of meiga writes them: B says
+/// that cmd wrote it (ADR 0041).
 const A: &str = "133;A";
-const B: &str = "133;B";
+const B: &str = "133;B;meiga=cmd";
 
 /// The marks of a prompt in each of `paths`, one after the other: A, the
 /// folder and B.
@@ -344,7 +345,10 @@ fn the_folder_follows_cd_pushd_and_popd_and_the_marks_follow_the_prompts() {
     let terminal = session.terminal();
     let shell = terminal.shell();
     assert_eq!(shell.folder(), Some(&Folder::Windows(drive.to_owned())));
-    assert_eq!(shell.mark(), Some(Mark::Command));
+    assert_eq!(
+        shell.mark(),
+        Some(Mark::Command(Some(IntegratedShell::Cmd)))
+    );
     assert_eq!(shell.exit_code(), None);
 }
 
@@ -491,7 +495,24 @@ fn the_explorer_takes_cmd_to_any_folder_and_writes_any_path() {
     session.prompts(1);
     // Nothing typed yet: the command line is as cmd left it.
     assert!(session.terminal().prompt_untouched());
-    let mut count = 1;
+    // At its prompt, the title of the console is the path of cmd alone, or
+    // the one with which it started, which the ConPTY does not send: it
+    // says that cmd runs no command (ADR 0041), also after each one.
+    let line = cmd();
+    let own_title = |session: &Session| {
+        let terminal = session.terminal();
+        match terminal.title() {
+            Some(title) => shell::program_title(title, &line) == Some(""),
+            None => !terminal.gave_title(),
+        }
+    };
+    assert!(own_title(&session));
+    // While a command runs, cmd says it in its title.
+    session.write("ping -n 3 127.0.0.1 >nul\r");
+    session.wait("the title of the command", |session| !own_title(session));
+    session.prompts(2);
+    session.wait("the own title of cmd", own_title);
+    let mut count = 2;
     let drive = folders.root[..3].to_owned();
     for path in paths.iter().chain([&drive]) {
         count += 1;
@@ -502,6 +523,7 @@ fn the_explorer_takes_cmd_to_any_folder_and_writes_any_path() {
             Some(&Folder::Windows(path.clone()))
         );
         assert!(terminal.prompt_untouched(), "{path}");
+        session.wait("the own title of cmd", own_title);
     }
     // A folder of the network, with a letter of drive, while the computer
     // lets the user read its own disk through it.

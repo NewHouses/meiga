@@ -32,7 +32,7 @@ use alacritty_terminal::vte::ansi::{self, CursorStyle, NamedColor, Processor};
 pub use scanner::{Report, Scanner};
 pub use screen::{Cell, CellFlags, Color, Columns, Cursor, CursorShape, Screen};
 pub use selection::{SelectionKind, Side};
-pub use shell_state::{Folder, Mark, ShellState};
+pub use shell_state::{Folder, IntegratedShell, Mark, ShellState};
 
 use crate::color::{Palette, Rgb};
 use crate::geometry::{GridSize, Size};
@@ -368,7 +368,7 @@ impl Terminal {
         let shell = &mut self.shell;
         let mut prompt_end = None;
         self.scanner.scan(bytes, |report, end| {
-            if report == Report::Mark(Mark::Command) {
+            if matches!(report, Report::Mark(Mark::Command(_))) {
                 prompt_end = Some(end);
             }
             shell.apply(report);
@@ -417,6 +417,13 @@ impl Terminal {
     /// The title that the program gave, if it gave one.
     pub fn title(&self) -> Option<&str> {
         self.titles.current()
+    }
+
+    /// Whether the program gave a title, also an empty one: until then, its
+    /// console keeps the one with which it started, the path of the
+    /// program, which the ConPTY does not send (ADR 0041).
+    pub const fn gave_title(&self) -> bool {
+        self.titles.given()
     }
 
     /// What the shell said last: its folder, its last mark, and the exit

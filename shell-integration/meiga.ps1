@@ -11,7 +11,10 @@
 #   ESC ] 133 ; D ; <code> ESC \   the last command ended, with this exit code
 #   ESC ] 133 ; A ESC \            the prompt starts
 #   ESC ] 9 ; 9 ; "<folder>" ESC \ the folder, as Windows Terminal reads it
-#   ESC ] 133 ; B ESC \            the prompt ends, and the command is typed
+#   ESC ] 133 ; B ; meiga=powershell ESC \
+#                                  the prompt ends, and the command is typed:
+#                                  PowerShell reads it, as the explorer of
+#                                  meiga writes to it (ADR 0041)
 #   ESC ] 133 ; C ESC \            the command runs, and its output starts
 #
 # The prompt of the profiles and PSReadLine still see the real $? and
@@ -118,7 +121,7 @@
         if ($exitCode) {
             $Global:LASTEXITCODE = $exit
         }
-        "$text$esc]133;B$esc\"
+        "$text$esc]133;B;meiga=powershell$esc\"
     }
 
     if ($Global:__meiga.ReadLine) {
