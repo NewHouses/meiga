@@ -496,12 +496,16 @@ impl Shown {
         self.index_of(place)
     }
 
-    /// The place in the listing of the entry that is selected, if it is one
-    /// of the folder.
+    /// The place in the listing of the entry that is selected or, for one
+    /// found below, of the folder of the listing on the way to it.
     fn selected_place(&self) -> Option<u32> {
         match *self.visible.get(self.selected?)? {
             Item::Here(place) => Some(place),
-            Item::Below(_) => None,
+            Item::Below(index) => {
+                let found = self.below.as_ref()?.found.get(index as usize)?;
+                let folder = found.path.split('\\').next()?;
+                u32::try_from(self.listing.position(folder)?).ok()
+            }
         }
     }
 
@@ -832,12 +836,13 @@ impl Explorer {
     /// The filter is `filter` now. If it shows the folder that it goes to,
     /// it shows only the entries whose names have the letters of the filter
     /// in order, from the best score down, and selects the best one; or
-    /// without letters, all of them, with the same entry selected; and if it
-    /// reads that folder again, it keeps that entry selected when it comes.
-    /// If it waits for another folder, it filters that one when it comes;
-    /// and the entry that it was going to select there, the folder where it
-    /// was, gives way to the best one. Returns whether it shows other
-    /// entries, or selects another one.
+    /// without letters, all of them, with the same entry selected, or for
+    /// one found below, the folder on the way to it; and if it reads that
+    /// folder again, it keeps that entry selected when it comes. If it
+    /// waits for another folder, it filters that one when it comes; and the
+    /// entry that it was going to select there, the folder where it was,
+    /// gives way to the best one. Returns whether it shows other entries,
+    /// or selects another one.
     pub fn set_filter(&mut self, filter: &str) -> bool {
         if self.filter == filter {
             return false;

@@ -1289,6 +1289,27 @@ fn showing_the_hidden_entries_drops_the_ones_found_below() {
 }
 
 #[test]
+fn without_letters_the_folder_on_the_way_to_an_entry_found_below_is_selected() {
+    let mut explorer = showing(
+        r"C:\src",
+        &[("alpha", FOLDER), ("beta", FOLDER), ("notes", FILE)],
+        false,
+    );
+    explorer.set_filter("info");
+    let below = vec![found(
+        r"beta\deep\info.log",
+        FILE,
+        2,
+        0,
+        score("info", "info.log"),
+    )];
+    explorer.found(batch(&explorer, below, 3, 1, Progress::Done));
+    assert_eq!(selected_name(&explorer), Some("info.log"));
+    explorer.set_filter("");
+    assert_eq!(selected_name(&explorer), Some("beta"));
+}
+
+#[test]
 fn going_to_another_folder_stops_the_search() {
     let mut explorer = showing(r"C:\src", &[("meiga", FOLDER), ("notes", FOLDER)], false);
     explorer.set_filter("me");
