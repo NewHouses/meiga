@@ -1627,6 +1627,8 @@ fn reading_again_with_an_entry_found_below_selected_selects_the_best() {
         explorer.selected_entry().map(|entry| entry.folder),
         Some("a")
     );
+    // Selected by the user too.
+    assert!(!explorer.select(0));
     // Its name is not one of the folder: F5 does not look for it there,
     // and selects the best one, also if the folder has one with that name.
     let request = explorer.refresh().expect("a request");
@@ -1637,4 +1639,30 @@ fn reading_again_with_an_entry_found_below_selected_selects_the_best() {
     assert_eq!(score("main", "main"), score("main", "main.rs"));
     assert_eq!(explorer.selected(), Some(0));
     assert_eq!(selected_name(&explorer), Some("main.rs"));
+    // And the selection follows the best one again.
+    let better = vec![found(r"b\main", FOLDER, 1, 0, score("main", "main.rs") + 2)];
+    explorer.found(batch(&explorer, better, 10, 1, Progress::Done));
+    assert_eq!(
+        explorer.selected_entry().map(|entry| entry.folder),
+        Some("b")
+    );
+}
+
+#[test]
+fn showing_the_hidden_entries_does_not_keep_the_folder_on_the_way_to_the_selected_entry() {
+    let mut explorer = showing(r"C:\src", &[("model", FOLDER), ("mods", FOLDER)], false);
+    explorer.set_filter("mod");
+    let below = vec![found(r"mods\mod.rs", FILE, 1, 0, score("mod", "mod.rs"))];
+    explorer.found(batch(&explorer, below, 1, 1, Progress::Searching));
+    let index = paths(&explorer)
+        .iter()
+        .position(|path| path == r"mods\mod.rs")
+        .unwrap();
+    assert!(explorer.select(index));
+    // Ctrl+H: the folder on the way, mods, matches, but the user did not
+    // select it: the selection follows the best one.
+    explorer.set_show_hidden(true);
+    let better = vec![found(r"b\mod", FOLDER, 1, 0, score("mod", "model") + 10)];
+    explorer.found(batch(&explorer, better, 1, 1, Progress::Done));
+    assert_eq!(selected_name(&explorer), Some("mod"));
 }
