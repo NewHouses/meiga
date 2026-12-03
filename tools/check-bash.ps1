@@ -225,6 +225,8 @@ try {
     $prompt = @("$url/tmp", '133;A', $b)
     $ran = { param([int]$Code, [string]$Folder = '/tmp') @('133;C', "133;D;$Code", "$url$Folder", '133;A', $b) }
     $idle = @("$url/tmp", '133;A', $b)
+    # exit runs as a command, and bash says that it ended (ADR 0041).
+    $end = @('133;C', '133;D')
 
     # 1. The folder and the marks.
     Set-WorkFile 'plain.bash' @'
@@ -253,7 +255,7 @@ PS1='\$ '
         "$url$(ConvertTo-Url $folder)", '133;A', $b
         & $ran 3 (ConvertTo-Url $folder)
         & $ran 0
-        '133;C'
+        $end
     )
     # The same folder where printf "'c" gives the bytes from 0x80 as on
     # musl, as in Alpine: 0xDF80 to 0xDFFF.
@@ -280,7 +282,7 @@ PS1='\$ '
         "cd /tmp && rm -rf /tmp/meiga-check-bash-$PID"
         'exit'
     )
-    Assert-Sequences 'A shell with the printf of musl' $result.Output @($prompt; & $ran 0 (ConvertTo-Url $folder); & $ran 0; '133;C')
+    Assert-Sequences 'A shell with the printf of musl' $result.Output @($prompt; & $ran 0 (ConvertTo-Url $folder); & $ran 0; $end)
     Write-Host "OK: bash tells its folder with OSC 7 at each prompt, percent-encoded, also with an accent, a space, % # ? and control characters ($(ConvertTo-Url $folder)), also where printf gives the bytes from 0x80 as musl does, and the prompt between A and B; C and D with the exit code after each command, 0, 1 and 3, and neither after an empty line, a comment or a syntax error; exit 4 ends it with 4."
 
     # 2. The prompt commands of the user.
@@ -304,13 +306,25 @@ PROMPT_COMMAND=('show first "$?" "${PIPESTATUS[*]}" "$_"' 'false' 'show third "$
     Assert-Text 'A PROMPT_COMMAND as text' $result.Output '[text: ?=3 pipe=1 3 _=b]'
     Assert-Text 'A PROMPT_COMMAND as text' $result.Output 'declare -a PROMPT_COMMAND=([0]="show text '
     Assert-Text 'A PROMPT_COMMAND as text' $result.Output ' [1]="__meiga_prompt")'
-    Assert-Sequences 'A PROMPT_COMMAND as text' $result.Output @($prompt; & $ran 0; & $ran 3; & $ran 0; '133;C')
+    Assert-Sequences 'A PROMPT_COMMAND as text' $result.Output @($prompt; & $ran 0; & $ran 3; & $ran 0; $end)
     $result = Invoke-Interactive 'array.bash' $lines
     Assert-Text 'A PROMPT_COMMAND as an array' $result.Output '[third: ?=3 pipe=1 3 _=b]'
     Assert-Text 'A PROMPT_COMMAND as an array' $result.Output '[2]="show third'
     Assert-Text 'A PROMPT_COMMAND as an array' $result.Output '[3]="__meiga_prompt")'
-    Assert-Sequences 'A PROMPT_COMMAND as an array' $result.Output @($prompt; & $ran 0; & $ran 3; & $ran 0; '133;C')
-    Write-Host 'OK: the prompt commands of the user, as text or as an array, still see the real $?, PIPESTATUS and $_ (3, 1 3 and b after false | (exit 3)), and meiga adds its own at their end, which tells the real exit code, also after one that fails.'
+    Assert-Sequences 'A PROMPT_COMMAND as an array' $result.Output @($prompt; & $ran 0; & $ran 3; & $ran 0; $end)
+    # A trap of EXIT of the user, with an apostrophe, still runs after D,
+    # with the real $?.
+    Set-WorkFile 'trap.bash' @'
+cd /tmp
+PS1='\$ '
+trap 'echo "[user exit $?] it'\''s"' EXIT
+. "$MEIGA_BASH"
+'@
+    $result = Invoke-Interactive 'trap.bash' @('(exit 7)', 'exit')
+    Assert-Exit 'A trap of EXIT of the user' $result 7
+    Assert-Text 'A trap of EXIT of the user' $result.Output "`e]133;D`e\[user exit 7] it's"
+    Assert-Sequences 'A trap of EXIT of the user' $result.Output @($prompt; & $ran 7; $end)
+    Write-Host 'OK: the prompt commands of the user, as text or as an array, still see the real $?, PIPESTATUS and $_ (3, 1 3 and b after false | (exit 3)), and meiga adds its own at their end, which tells the real exit code, also after one that fails; and the trap of EXIT of the user still runs after the D of the end, with the real $?, 7.'
 
     # 3. The prompts of the user.
     Set-WorkFile 'theme.bash' @'
@@ -342,14 +356,14 @@ PS1='\W> '
         'true'
         'exit'
     )
-    Assert-Sequences 'A theme' $result.Output @($prompt; & $ran 0; & $ran 0; & $ran 0; & $ran 0; '133;C')
+    Assert-Sequences 'A theme' $result.Output @($prompt; & $ran 0; & $ran 0; & $ran 0; & $ran 0; $end)
     Assert-Text 'A theme' $result.Output "[ps0]`e]133;C`a"
     Assert-Text 'A theme' $result.Output 'PS0=[ps0]\e]133;C\a'
     Assert-Text 'What another tool adds to PS0' $result.Output "[late ps0]`n[ps0]`e]133;C`a"
     $result = Invoke-Interactive 'marked.bash' @('true', 'exit')
     # Its own B, which says no shell.
     $own = @("$url/tmp", '133;A', '133;B')
-    Assert-Sequences 'A prompt with its own A and B' $result.Output @($own; '133;C', '133;D;0'; $own; '133;C')
+    Assert-Sequences 'A prompt with its own A and B' $result.Output @($own; '133;C', '133;D;0'; $own; $end)
     # A folder whose name looks like a command, as in a cloned repository,
     # which \W quotes; and what the user adds to the prompt later.
     $folder = "/tmp/meiga-check-bash-$PID/`$(echo ran)"
@@ -359,7 +373,7 @@ PS1='\W> '
         "cd /tmp && rm -rf /tmp/meiga-check-bash-$PID"
         'exit'
     )
-    Assert-Sequences 'A shell without line editing' $result.Output @($prompt; & $ran 0 (ConvertTo-Url $folder); & $ran 0 (ConvertTo-Url $folder); & $ran 0; '133;C')
+    Assert-Sequences 'A shell without line editing' $result.Output @($prompt; & $ran 0 (ConvertTo-Url $folder); & $ran 0 (ConvertTo-Url $folder); & $ran 0; $end)
     Assert-Text 'A shell without line editing' $result.Output "`e]133;A`a`$(echo ran)> `e]133;B;meiga=bash`a"
     Assert-Text 'A shell without line editing' $result.Output "`e]133;B;meiga=bash`alate> "
     Write-Host 'OK: a theme that rewrites PS1 at each prompt gets A and B again, once each, and C goes after its PS0, and does not stop what another tool adds after it; a prompt that already writes A and B gets neither, and its B says no shell; and without line editing, the prompt shows a folder named $(echo ran) as it is, without running it, and runs what the user adds after B.'
@@ -386,9 +400,9 @@ PS1='$ '
     Assert-Sequences 'A shell with set -u and promptvars off, and another one inside it' $result.Output @(
         $prompt; & $ran 1; & $ran 0
         '133;C'; $idle
-        & $ran 5; '133;C'
+        & $ran 5; $end
         @('133;D;5', "$url/tmp", '133;A', $b)
-        '133;C'
+        $end
     )
     Write-Host 'OK: with set -u and promptvars off, the same; loaded twice, it adds itself once; and a bash started inside it gets its own prompts and marks, and the first one gets the exit code of the second, 5.'
 
@@ -473,7 +487,7 @@ PS1='\$ '
     'MEIGA_BASH=/missing/meiga.bash HISTFILE= bash --noprofile --rcfile "$MEIGA_CHECK/line.bash" -i; echo "[missing $?]"' + "`n" +
     'unset MEIGA_BASH; HISTFILE= bash --noprofile --rcfile "$MEIGA_CHECK/line.bash" -i; echo "[unset $?]"'
     $result = Invoke-Bash $code ("exit 6`n" * 4)
-    Assert-Sequences 'The line' $result.Output @($prompt; '133;C')
+    Assert-Sequences 'The line' $result.Output @($prompt; $end)
     foreach ($case in 'with', 'empty', 'missing', 'unset') {
         Assert-Text 'The line' $result.Output "[$case 6]"
     }

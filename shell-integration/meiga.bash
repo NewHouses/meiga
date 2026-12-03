@@ -19,6 +19,7 @@
 #                                    bash reads it, as the explorer of meiga
 #                                    writes to it (ADR 0041)
 #   ESC ] 133 ; C BEL                the command runs, and its output starts
+#   ESC ] 133 ; D ESC \              bash ended, also with Ctrl+D
 #
 # It needs bash 5.1, whose PROMPT_COMMAND can be an array: bash gives each of
 # its elements the real $?, PIPESTATUS and $_, so the one of meiga goes last,
@@ -174,3 +175,21 @@ __meiga_prompt() {
 }
 
 PROMPT_COMMAND+=(__meiga_prompt)
+
+# D when bash ends, without a code, as a command that ended: the B of its
+# last prompt no longer says that bash reads what is typed, also when it
+# leaves with Ctrl+D, which runs no command, nor PS0 (ADR 0041). Then the
+# trap of EXIT that bash already had, which still gets the real $?.
+__meiga_exit() {
+    local code=$?
+    # shellcheck disable=SC1003 # \e\\ is ESC \, which ends the sequence.
+    printf '\e]133;D\e\\'
+    return "$code"
+}
+__meiga_trap=$(trap -p EXIT)
+if [[ -n $__meiga_trap ]]; then
+    # As trap -p quotes it: trap -- '<the command>' EXIT.
+    __meiga_trap=${__meiga_trap#'trap -- '}
+    eval "__meiga_trap=${__meiga_trap%' EXIT'}"
+fi
+trap '__meiga_exit; eval "$__meiga_trap"' EXIT

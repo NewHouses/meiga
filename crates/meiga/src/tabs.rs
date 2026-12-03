@@ -706,13 +706,15 @@ fn redraw(redraw: bool) -> Response {
 
 /// The command that takes the shell of the tab of the explorer to a folder,
 /// after the Ctrl+C that cancelled its command line (subphase 5.5, ADR
-/// 0041): it goes when the new prompt comes, if it comes in time.
+/// 0041): it goes when the new prompt comes, if it comes in time, quoted as
+/// the shell at that prompt reads it, which can be another one, as the cmd
+/// where a bash inside it ended.
 struct Pending {
     tab: TabId,
     /// How many prompts the shell had ended when Ctrl+C went.
     prompts: u64,
-    /// The command, without its Enter.
-    command: String,
+    /// The folder where the shell goes.
+    folder: String,
     /// Until when it waits.
     until: Instant,
 }
@@ -1055,7 +1057,7 @@ impl Tabs {
             self.pending = Some(Pending {
                 tab: id,
                 prompts: at.prompts,
-                command: text,
+                folder: path,
                 until: now + NEW_PROMPT,
             });
             return;
@@ -1092,9 +1094,11 @@ impl Tabs {
 
     /// The command that waits for the new prompt of the shell of the tab of
     /// the explorer (subphase 5.5) goes when the prompt comes, with its
-    /// command line untouched, and the panel closes; at its time, or if the
-    /// program ended, it gives up, and the note of the panel says it. It
-    /// gives up too if the panel closed. Returns until when it waits.
+    /// command line untouched, and the panel closes: quoted for the shell at
+    /// that prompt, or, if that one has no path for the folder, the note of
+    /// the panel says it. At its time, or if the program ended, it gives up,
+    /// and the note says it. It gives up too if the panel closed. Returns
+    /// until when it waits.
     fn update_pending(&mut self, window: &Window, now: Instant) -> Option<Instant> {
         let pending = self.pending.take()?;
         if self.explorer_tab != Some(pending.tab) {
@@ -1103,8 +1107,13 @@ impl Tabs {
         let tab = self.tabs.get(pending.tab)?;
         match tab.at_prompt(self.shells.computer()) {
             Ok(at) if at.prompts > pending.prompts && at.untouched => {
-                tab.type_at_prompt(&pending.command, &at.modes, true);
-                self.close_explorer(window);
+                match at.shell.go_to(&pending.folder) {
+                    Some(command) => {
+                        tab.type_at_prompt(&command, &at.modes, true);
+                        self.close_explorer(window);
+                    }
+                    None => self.explorer.cannot(Cannot::Path),
+                }
                 None
             }
             Err(Cannot::Ended) => {

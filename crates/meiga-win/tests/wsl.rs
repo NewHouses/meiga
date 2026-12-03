@@ -56,10 +56,11 @@ const MAX_OUTPUT: usize = 1 << 20;
 const MAX_SHOWN: usize = 20_000;
 
 /// The marks of the prompt and of the command, as the script writes them:
-/// B says that bash wrote it (ADR 0041).
+/// B says that bash wrote it (ADR 0041), and D without a code, that it ended.
 const A: &str = "133;A";
 const B: &str = "133;B;meiga=bash";
 const C: &str = "133;C";
+const D: &str = "133;D";
 
 /// The ConPTY that tools\fetch-conpty.ps1 extracts to <target>\conpty: a
 /// folder above this test program, which runs from <target>\debug\deps.
@@ -347,10 +348,32 @@ fn bash_in_wsl_tells_the_terminal_its_folder_and_where_its_prompts_and_commands_
             ran(1, &encoded),
             at(&encoded).to_vec(),
             ran(0, "/tmp"),
-            vec![C.to_owned()],
+            // exit runs as a command, and bash says that it ended.
+            vec![C.to_owned(), D.to_owned()],
         ]
         .concat()
     );
+}
+
+#[test]
+fn bash_says_that_it_ended_also_with_ctrl_d() {
+    let line = match wsl() {
+        Ok(line) => line,
+        Err(why) => {
+            eprintln!("{why}: nothing to check.");
+            return;
+        }
+    };
+    let folders = Folders::new("ctrl-d");
+    let mut session = Session::start(&line, &folders.environment(true));
+    session.prompts(1);
+    session.write("\x04");
+    session.end();
+    // Ctrl+D runs no command, nor PS0, so no C: D comes right after the B
+    // of the last prompt, which no longer says that bash reads (ADR 0041).
+    let marks = session.marks();
+    assert_eq!(marks[marks.len() - 2..], [B.to_owned(), D.to_owned()]);
+    assert_eq!(session.terminal().shell().mark(), Some(Mark::Done(None)));
 }
 
 #[test]
