@@ -2,18 +2,27 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::atomic::AtomicBool;
 
+use meiga_core::explorer::Found;
 use meiga_core::input::ControlKeys;
 use meiga_core::mouse::ClickSettings;
+use meiga_core::search::{Matcher, Query};
 use meiga_render::{FontSystem, pixel};
 
 use super::*;
 use crate::view::FONT_FAMILIES;
 
-/// The requests that the explorer made, the answers that come back, and
-/// whether it finished: what a reader of folders does, without threads.
+/// The readings and the searches that the explorer asked for, the answers
+/// that come back, and whether it finished: what a reader of folders does,
+/// without threads.
 #[derive(Clone, Default)]
 struct Fake {
     requests: Rc<RefCell<Vec<Request>>>,
+    searches: Rc<RefCell<Vec<Search>>>,
+    /// How many times it paused the last search, and stopped it.
+    pauses: Rc<Cell<usize>>,
+    stops: Rc<Cell<usize>>,
+    /// The place in the walk of the next entry found below.
+    order: Rc<Cell<u32>>,
     answers: Rc<RefCell<Vec<Answer>>>,
     finished: Rc<Cell<bool>>,
 }
@@ -21,6 +30,18 @@ struct Fake {
 impl Reader for Fake {
     fn read(&mut self, request: Request) {
         self.requests.borrow_mut().push(request);
+    }
+
+    fn search(&mut self, search: &Search) {
+        self.searches.borrow_mut().push(search.clone());
+    }
+
+    fn pause(&mut self) {
+        self.pauses.set(self.pauses.get() + 1);
+    }
+
+    fn stop(&mut self) {
+        self.stops.set(self.stops.get() + 1);
     }
 
     fn answers(&mut self) -> Vec<Answer> {
@@ -51,7 +72,9 @@ impl Fake {
     fn reply(&self, answer: Result<Listing, String>) {
         let ticket = self.requests.borrow().last().map(|request| request.ticket);
         if let Some(ticket) = ticket {
-            self.answers.borrow_mut().push((ticket, answer));
+            self.answers
+                .borrow_mut()
+                .push(Answer::Listed(ticket, answer));
         }
     }
 
@@ -62,6 +85,44 @@ impl Fake {
             listing.push(name, kind);
         }
         self.reply(Ok(listing));
+    }
+
+    /// The last search.
+    fn search(&self) -> Search {
+        self.searches.borrow().last().cloned().expect("a search")
+    }
+
+    /// Answers the last search with a part: `entries` found below, by their
+    /// paths from the folder, as `src\mod.rs`, with their scores for its
+    /// filter; `searched` entries walked, `matched` of them that match, and
+    /// `progress`.
+    fn found(&self, entries: &[(&str, Kind)], searched: usize, matched: usize, progress: Progress) {
+        let search = self.search();
+        let query = Query::new(&search.filter);
+        let mut matcher = Matcher::new();
+        let found = entries
+            .iter()
+            .map(|&(path, kind)| {
+                let name = path.rfind('\\').map_or(0, |at| at + 1);
+                let order = self.order.get();
+                self.order.set(order + 1);
+                Found {
+                    path: path.to_owned(),
+                    name,
+                    kind,
+                    depth: u16::try_from(path.matches('\\').count()).unwrap(),
+                    order,
+                    score: matcher.score(&query, &path[name..]).expect("a match"),
+                }
+            })
+            .collect();
+        self.answers.borrow_mut().push(Answer::Found(Batch {
+            ticket: search.ticket,
+            found,
+            searched,
+            matched,
+            progress,
+        }));
     }
 }
 
@@ -1284,7 +1345,7 @@ fn an_answer_to_an_older_request_does_not_count() {
     view.key(&key(VK_F5), now);
     fake.answers
         .borrow_mut()
-        .push((old.unwrap(), Ok(Listing::new())));
+        .push(Answer::Listed(old.unwrap(), Ok(Listing::new())));
     assert!(!view.woke());
     assert_eq!(view.explorer.len(), 1);
 }
@@ -1436,23 +1497,24 @@ fn the_letters_filter_the_entries_in_a_row_below_the_path() {
     let pixels = draw(&mut view);
     assert!(has(&pixels, FILTER_ICON, FILE_ICON));
     assert!(has(&pixels, FILTER_TEXT, TEXT));
-    // How many match, on the right: `2 of 5`, 6 cells of 7, from the first.
-    let count = Rect::new(391 - 6 * 7, 61, 391, 89);
+    // How many match, on the right, while it searches below the folder:
+    // `2 of 5…`, 7 cells of 7, from the first.
+    let count = Rect::new(391 - 7 * 7, 61, 391, 89);
     assert!(has(&pixels, count, DIM));
     assert!(has(
         &pixels,
-        Rect::new(391 - 6 * 7, 61, 391 - 5 * 7, 89),
+        Rect::new(391 - 7 * 7, 61, 391 - 6 * 7, 89),
         DIM
     ));
-    assert!(!has(&pixels, Rect::new(30, 61, 391 - 6 * 7, 89), DIM));
+    assert!(!has(&pixels, Rect::new(30, 61, 391 - 7 * 7, 89), DIM));
     assert_eq!(
         view.open.as_ref().map(|open| open.count.as_str()),
-        Some("2 of 5")
+        Some("2 of 5…")
     );
     // The selected entry, the best one, in the first row below the filter.
     assert!(has(&pixels, filtered_row(0), SELECTED));
     assert!(!has(&pixels, filtered_row(1), SELECTED));
-    // Nothing went to the reader.
+    // No folder was read.
     assert_eq!(fake.count(), 1);
 }
 
@@ -1667,7 +1729,7 @@ fn the_keys_of_the_list_still_move_through_it_with_the_filter() {
     assert_eq!(names(&view), ["src", "Src-old.txt", "src.bak", "notes.txt"]);
     assert_eq!(
         view.open.as_ref().map(|open| open.count.as_str()),
-        Some("4 of 6")
+        Some("4 of 6…")
     );
     view.key(&key(VK_F5), now);
     assert_eq!(fake.last(), r"C:\x");
@@ -1704,7 +1766,7 @@ fn going_into_a_folder_deletes_the_filter_and_the_next_letters_filter_it() {
     assert_eq!(selected_name(&view), Some("main.rs"));
     assert_eq!(
         view.open.as_ref().map(|open| open.count.as_str()),
-        Some("2 of 3")
+        Some("2 of 3…")
     );
     // A double click into a folder, a part of the path, and This PC, also
     // without it.
@@ -1734,11 +1796,14 @@ fn a_filter_that_nothing_matches_says_so() {
     let (mut view, fake) = open_in(r"C:\x", &ENTRIES, now);
     type_in(&mut view, "zz", now);
     assert!(names(&view).is_empty());
+    // Once the search below the folder found nothing either.
+    fake.found(&[], 3, 0, Progress::Done);
+    assert!(view.woke());
     let pixels = draw(&mut view);
     assert!(has(&pixels, filtered_row(0), DIM));
     assert_eq!(
         view.open.as_ref().map(|open| open.count.as_str()),
-        Some("0 of 5")
+        Some("0 of 8")
     );
     // Enter does nothing.
     view.key(&key(VK_RETURN), now);
@@ -1907,7 +1972,7 @@ fn alt_and_the_numeric_keypad_and_a_dead_key_write_in_the_filter() {
     assert!(filtering(&view));
     assert_eq!(
         view.open.as_ref().map(|open| open.count.as_str()),
-        Some("2 of 5")
+        Some("2 of 5…")
     );
     assert!(damage(&mut view).contains(&PANEL));
     // Without a character, nothing.
@@ -1974,7 +2039,7 @@ fn alt_and_the_numeric_keypad_and_a_dead_key_write_in_the_filter() {
 fn a_long_filter_shows_its_end_before_the_count() {
     let now = Instant::now();
     let (mut view, _) = open_in(r"C:\x", &ENTRIES, now);
-    // 51 cells: `0 of 5` and a cell leave 44 for the filter, its last 43
+    // 51 cells: `0 of 5…` and a cell leave 43 for the filter, its last 42
     // characters and the caret after them.
     let long = "s".repeat(60);
     type_in(&mut view, &long, now);
@@ -1983,9 +2048,321 @@ fn a_long_filter_shows_its_end_before_the_count() {
         let shown = open.field.show(&mut cells);
         (cells.len(), shown.caret)
     });
-    assert_eq!(shown, Some((43, 43)));
+    assert_eq!(shown, Some((42, 42)));
     assert_eq!(
         view.open.as_ref().map(|open| open.count.as_str()),
-        Some("0 of 5")
+        Some("0 of 5…")
     );
+}
+
+/// The rows of the entries, below the filter.
+const FILTERED_LIST: Rect = Rect::new(0, 90, 387, 800);
+
+/// The entries that the panel shows, with the folders of the ones found
+/// below, as `src\mod.rs`.
+fn shown(view: &ExplorerView) -> Vec<String> {
+    view.explorer
+        .entries()
+        .map(|entry| {
+            if entry.folder.is_empty() {
+                entry.name.to_owned()
+            } else {
+                format!(r"{}\{}", entry.folder, entry.name)
+            }
+        })
+        .collect()
+}
+
+/// The text of the count of the filter.
+fn count(view: &ExplorerView) -> Option<&str> {
+    view.open.as_ref().map(|open| open.count.as_str())
+}
+
+/// The pixels of a row of a message, from `top`: from the left of the
+/// icons to the right of the names.
+fn strip(pixels: &[u32], top: i32) -> Vec<u32> {
+    (top..top + 24)
+        .flat_map(|y| (8..379).map(move |x| at(pixels, x, y)))
+        .collect()
+}
+
+#[test]
+fn the_filter_searches_below_the_folder_while_it_has_letters() {
+    let now = Instant::now();
+    let (mut view, fake) = open_in(r"C:\x", &ENTRIES, now);
+    let reading = fake.requests.borrow()[0].ticket;
+    assert!(fake.searches.borrow().is_empty());
+    // From the first letter, and again with each one, in the same walk.
+    type_in(&mut view, "sr", now);
+    let searches = fake.searches.borrow().clone();
+    assert_eq!(searches.len(), 2);
+    let last = &searches[1];
+    assert_eq!(
+        (last.folder.as_str(), last.filter.as_str(), last.show_hidden),
+        (r"C:\x", "sr", false)
+    );
+    assert_eq!(last.reading, reading);
+    assert_ne!(last.ticket, searches[0].ticket);
+    // Without letters, it only stops filtering, and keeps what it walked.
+    view.key(&key(VK_ESCAPE), now);
+    assert_eq!((fake.pauses.get(), fake.stops.get()), (1, 0));
+    type_in(&mut view, "n", now);
+    assert_eq!(fake.searches.borrow().len(), 3);
+    assert_eq!(
+        (fake.search().filter.as_str(), fake.search().reading),
+        ("n", reading)
+    );
+    // Ctrl+H asks for another walk: without letters, the one that it kept
+    // ends.
+    view.key(&key(VK_ESCAPE), now);
+    view.key(&key_with(VK_H, ControlKeys::LEFT_CTRL), now);
+    assert_eq!((fake.pauses.get(), fake.stops.get()), (2, 1));
+    type_in(&mut view, "n", now);
+    assert!(fake.search().show_hidden);
+    // F5 keeps the search until the new listing comes, which is walked
+    // again.
+    view.key(&key(VK_F5), now);
+    assert_eq!(fake.searches.borrow().len(), 4);
+    fake.answer(&ENTRIES);
+    assert!(view.woke());
+    assert_eq!(fake.searches.borrow().len(), 5);
+    assert_ne!(fake.search().reading, reading);
+    assert_eq!(fake.stops.get(), 1);
+    // Going to another folder ends it; closing then has nothing to end.
+    view.key(&key(VK_LEFT), now);
+    assert_eq!(fake.last(), r"C:\");
+    assert_eq!(fake.stops.get(), 2);
+    assert!(view.close());
+    assert_eq!(fake.stops.get(), 2);
+    // Closing ends it, and a part that comes later does not count.
+    let (mut view, fake) = open_in(r"C:\x", &ENTRIES, now);
+    type_in(&mut view, "sr", now);
+    assert!(view.close());
+    assert_eq!(fake.stops.get(), 1);
+    fake.found(&[(r"build\src", FOLDER)], 1, 1, Progress::Done);
+    assert!(!view.woke());
+    // Not in This PC.
+    let (mut view, fake) = open_in(r"C:\", &[("x", FOLDER)], now);
+    view.key(&key(VK_LEFT), now);
+    assert_eq!(fake.last(), THIS_PC);
+    fake.answer(&[("C:", FOLDER)]);
+    assert!(view.woke());
+    type_in(&mut view, "c", now);
+    assert!(fake.searches.borrow().is_empty());
+}
+
+#[test]
+fn the_entries_found_below_go_among_the_ones_of_the_folder() {
+    let now = Instant::now();
+    let (mut view, fake) = open_in(r"C:\x", &ENTRIES, now);
+    type_in(&mut view, "s", now);
+    assert_eq!(count(&view), Some("3 of 5…"));
+    damage(&mut view);
+    fake.found(
+        &[(r"build\src", FOLDER), (r"docs\old\srv.txt", FILE)],
+        10,
+        2,
+        Progress::Searching,
+    );
+    assert!(view.woke());
+    // By their scores: in a tie, the ones of the folder first, and then the
+    // less deep.
+    assert_eq!(
+        shown(&view),
+        [
+            "src",
+            "Src-old.txt",
+            r"build\src",
+            r"docs\old\srv.txt",
+            "notes.txt"
+        ]
+    );
+    // The entries, and the count, which goes on.
+    let areas = damage(&mut view);
+    assert!(areas.contains(&FILTERED_LIST), "{areas:?}");
+    assert!(areas.contains(&FILTER), "{areas:?}");
+    assert_eq!(count(&view), Some("5 of 15…"));
+    // The last part, which ends it: only the count changes.
+    damage(&mut view);
+    fake.found(&[], 12, 2, Progress::Done);
+    assert!(view.woke());
+    assert_eq!(count(&view), Some("5 of 17"));
+    assert_eq!(damage(&mut view), [FILTER]);
+    assert!(!view.woke());
+    // A limit may have left out more.
+    type_in(&mut view, "r", now);
+    fake.found(&[(r"build\src", FOLDER)], 100_000, 7, Progress::Limited);
+    assert!(view.woke());
+    assert_eq!(count(&view), Some("9 of 100005+"));
+}
+
+#[test]
+fn an_entry_found_below_shows_its_folder_after_its_name_dimmer() {
+    let now = Instant::now();
+    let (mut view, fake) = open_in(r"C:\x", &[("src", FOLDER)], now);
+    type_in(&mut view, "src", now);
+    let columns = view
+        .open
+        .as_ref()
+        .map_or(0, |open| open.layout.name_columns());
+    // A folder that does not fit.
+    let long = format!(r"{}\deep\src", "d".repeat(columns));
+    // A name that fills the row, which leaves no room for its folder.
+    let wide = format!(r"deep\src{}", "x".repeat(columns));
+    // A folder whose end, the part that fits, is blank.
+    let blank = format!(r"{}{}\src", "d".repeat(columns), " ".repeat(columns));
+    fake.found(
+        &[
+            (r"build\src", FOLDER),
+            (&long, FILE),
+            (&wide, FILE),
+            (&blank, FILE),
+        ],
+        4,
+        4,
+        Progress::Done,
+    );
+    assert!(view.woke());
+    let rows: Vec<Rect> = [
+        "src",
+        r"build\src",
+        long.as_str(),
+        wide.as_str(),
+        blank.as_str(),
+    ]
+    .iter()
+    .map(|path| {
+        let place = shown(&view).iter().position(|other| other == path);
+        filtered_row(i32::try_from(place.unwrap()).unwrap())
+    })
+    .collect();
+    let pixels = draw(&mut view);
+    let cells = |row: Rect, from: usize, to: usize| Rect {
+        left: 30 + 7 * i32::try_from(from).unwrap(),
+        right: 30 + 7 * i32::try_from(to).unwrap(),
+        ..row
+    };
+    // `src`, two cells, and `build`, dimmer.
+    assert!(has(&pixels, cells(rows[1], 0, 3), MATCH));
+    assert!(!has(&pixels, cells(rows[1], 3, 5), DIM));
+    assert!(has(&pixels, cells(rows[1], 5, 10), DIM));
+    assert!(!has(&pixels, cells(rows[1], 10, columns), DIM));
+    // Its end, up to the last cell of the name.
+    assert!(has(&pixels, cells(rows[2], columns - 4, columns), DIM));
+    // No folder after a name that fills the row.
+    assert!(!has(&pixels, rows[3], DIM));
+    // The ellipsis, and then the end of the folder, not its start.
+    assert!(has(&pixels, cells(rows[4], 5, 6), DIM));
+    assert!(!has(&pixels, cells(rows[4], 6, columns), DIM));
+    // The entry of the folder has none.
+    assert!(!has(&pixels, rows[0], DIM));
+}
+
+#[test]
+fn enter_goes_into_a_folder_found_below_or_to_the_folder_of_a_file() {
+    let now = Instant::now();
+    let (mut view, fake) = open_in(r"C:\x", &ENTRIES, now);
+    type_in(&mut view, "srv", now);
+    fake.found(
+        &[(r"build\srv", FOLDER), (r"docs\old\srv.txt", FILE)],
+        3,
+        2,
+        Progress::Done,
+    );
+    assert!(view.woke());
+    assert_eq!(shown(&view), [r"build\srv", r"docs\old\srv.txt"]);
+    view.key(&key(VK_RETURN), now);
+    assert_eq!(fake.last(), r"C:\x\build\srv");
+    assert_eq!(filter(&view), Some(""));
+    // A file: to its folder, which selects it.
+    let (mut view, fake) = open_in(r"C:\x", &ENTRIES, now);
+    type_in(&mut view, "srv", now);
+    fake.found(&[(r"docs\old\srv.txt", FILE)], 3, 1, Progress::Done);
+    assert!(view.woke());
+    view.key(&key(VK_RIGHT), now);
+    assert_eq!(fake.last(), r"C:\x\docs\old");
+    fake.answer(&[("a.txt", FILE), ("srv.txt", FILE)]);
+    assert!(view.woke());
+    assert_eq!(selected_name(&view), Some("srv.txt"));
+}
+
+/// The pixels of the first row of `text`, as the message of a folder that
+/// could not be read, which goes one row higher than with the filter.
+fn message(text: &str) -> Vec<u32> {
+    let now = Instant::now();
+    let (mut view, fake) = open_in(r"C:\y", &[], now);
+    view.key(&key(VK_F5), now);
+    fake.reply(Err(text.to_owned()));
+    view.woke();
+    strip(&draw(&mut view), 61)
+}
+
+#[test]
+fn while_it_searches_below_without_matches_it_says_so() {
+    let now = Instant::now();
+    let (mut view, fake) = open_in(r"C:\x", &ENTRIES, now);
+    type_in(&mut view, "zz", now);
+    assert_eq!(strip(&draw(&mut view), 90), message(SEARCHING_TEXT));
+    // The counts, while it searches, only in the row of the filter.
+    damage(&mut view);
+    fake.found(&[], 1, 0, Progress::Searching);
+    assert!(view.woke());
+    assert_eq!(damage(&mut view), [FILTER]);
+    // Once it ends, it says that nothing matches.
+    fake.found(&[], 3, 0, Progress::Done);
+    assert!(view.woke());
+    assert!(damage(&mut view).contains(&FILTERED_LIST));
+    assert_eq!(strip(&draw(&mut view), 90), message(NO_MATCHES_TEXT));
+    // Ctrl+H searches again, and says so, though the entries are the same.
+    view.key(&key_with(VK_H, ControlKeys::LEFT_CTRL), now);
+    assert!(damage(&mut view).contains(&FILTERED_LIST));
+    assert_eq!(strip(&draw(&mut view), 90), message(SEARCHING_TEXT));
+}
+
+#[test]
+fn showing_the_hidden_entries_draws_the_same_entries_only_in_the_count() {
+    let now = Instant::now();
+    let (mut view, fake) = open_in(r"C:\x", &ENTRIES, now);
+    type_in(&mut view, "not", now);
+    fake.found(&[], 3, 0, Progress::Done);
+    assert!(view.woke());
+    damage(&mut view);
+    // It searches again, with the hidden entries, but none of them matches.
+    view.key(&key_with(VK_H, ControlKeys::LEFT_CTRL), now);
+    assert_eq!(shown(&view), ["notes.txt"]);
+    assert_eq!(view.explorer.progress(), Some(Progress::Searching));
+    assert_eq!(damage(&mut view), [FILTER]);
+}
+
+#[test]
+fn the_entries_found_below_keep_the_scroll_unless_the_selection_moves() {
+    let now = Instant::now();
+    let entries: Vec<(String, Kind)> = (0..60).map(|index| (format!("xa{index}"), FILE)).collect();
+    let (mut view, fake) = open_in(r"C:\x", &borrowed(&entries), now);
+    type_in(&mut view, "a", now);
+    let rows = view.open.as_ref().map_or(0, |open| open.layout.rows());
+    // The wheel takes the best one, selected, out of view: a better one
+    // found below takes its place, and the entries stay where they are.
+    view.wheel(on_row(3), -120, false);
+    let top = view.scroll.top();
+    assert!(top > 0);
+    fake.found(&[(r"sub\a", FILE)], 1, 1, Progress::Searching);
+    assert!(view.woke());
+    assert_eq!(view.explorer.selected(), Some(0));
+    assert_eq!(shown(&view)[0], r"sub\a");
+    assert_eq!(view.scroll.top(), top);
+    // The one that the user selected, in the last row, goes one down when
+    // another one comes before it: the entries follow it.
+    view.wheel(on_row(3), 120, false);
+    assert_eq!(view.scroll.top(), 0);
+    for _ in 1..rows {
+        view.key(&key(VK_DOWN), now);
+    }
+    assert_eq!(view.scroll.top(), 0);
+    let selected = selected_name(&view).map(str::to_owned);
+    fake.found(&[(r"sub\b\a", FILE)], 2, 2, Progress::Done);
+    assert!(view.woke());
+    assert_eq!(view.explorer.selected(), Some(rows));
+    assert_eq!(selected_name(&view).map(str::to_owned), selected);
+    assert_eq!(view.scroll.top(), 1);
 }

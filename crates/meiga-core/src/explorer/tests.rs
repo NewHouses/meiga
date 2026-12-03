@@ -183,7 +183,8 @@ fn a_listing_keeps_its_entries_in_order() {
         listing.get(1),
         Some(Entry {
             name: "Cargo.toml",
-            kind: FILE
+            kind: FILE,
+            folder: "",
         })
     );
     assert_eq!(listing.get(3), None);
@@ -929,6 +930,14 @@ enum Step {
     Hidden(bool),
     /// One of [`FILTERS`], for the names of the answers, `e0`, `x.e1`, `e2`…
     Filter(usize),
+    /// A part of the answer to one of the last three searches below the
+    /// folder, counting back from the last one: entries found below, with
+    /// their scores, folders or not, and whether a limit stopped it.
+    Found {
+        back: usize,
+        entries: Vec<(i8, bool)>,
+        limited: bool,
+    },
 }
 
 /// The filters of the test of the promises: none, one that all the names
@@ -958,6 +967,16 @@ fn step() -> impl Strategy<Value = Step> {
         Just(Step::Last),
         any::<bool>().prop_map(Step::Hidden),
         (0..FILTERS.len()).prop_map(Step::Filter),
+        (
+            0usize..3,
+            prop::collection::vec((any::<i8>(), any::<bool>()), 0..5),
+            any::<bool>()
+        )
+            .prop_map(|(back, entries, limited)| Step::Found {
+                back,
+                entries,
+                limited
+            }),
     ]
 }
 
@@ -965,9 +984,10 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(1_000))]
 
     /// Whatever it is asked, and whatever the answers, the explorer shows
-    /// the entries of its listing that it should, selects one of them if it
-    /// shows any, takes only the answer that it waits for, and says whether
-    /// the selection changed.
+    /// the entries of its listing that it should, among the ones found
+    /// below by their scores, selects one of them if it shows any, takes
+    /// only the answers that it waits for, asks for a search below when it
+    /// should, and says whether the selection changed.
     #[test]
     fn the_explorer_keeps_its_promises(
         show_hidden in any::<bool>(),
@@ -975,6 +995,8 @@ proptest! {
     ) {
         let mut explorer = Explorer::new(show_hidden);
         let mut requests: Vec<Request> = Vec::new();
+        let mut searches: Vec<Ticket> = Vec::new();
+        let mut order = 0_u32;
         for step in steps {
             let before = explorer.selected();
             match step {
@@ -1026,6 +1048,32 @@ proptest! {
                     explorer.set_filter(FILTERS[index]);
                     prop_assert_eq!(explorer.filter(), FILTERS[index]);
                 }
+                Step::Found { back, entries, limited } => {
+                    if let Some(&ticket) = searches.iter().rev().nth(back % searches.len().max(1)) {
+                        let current = explorer.search().map(|search| search.ticket) == Some(ticket);
+                        let found: Vec<Found> = entries
+                            .into_iter()
+                            .map(|(score, folder)| {
+                                order += 1;
+                                let depth = u16::try_from(1 + order % 3).unwrap();
+                                let kind = Kind { folder, ..FILE };
+                                found(&format!(r"d{order}\e{order}"), kind, depth, order, i32::from(score))
+                            })
+                            .collect();
+                        let progress = if limited { Progress::Limited } else { Progress::Searching };
+                        let walked = order as usize;
+                        let batch = Batch { ticket, found, searched: walked * 2, matched: walked, progress };
+                        let changed = explorer.found(batch);
+                        if !current {
+                            prop_assert_eq!(changed, Change::Nothing);
+                        }
+                    }
+                }
+            }
+            if let Some(search) = explorer.search()
+                && searches.last() != Some(&search.ticket)
+            {
+                searches.push(search.ticket);
             }
             let len = explorer.len();
             prop_assert_eq!(explorer.entries().count(), len);
@@ -1045,13 +1093,50 @@ proptest! {
                     .collect();
                 expected.sort_by_key(|&(score, _)| Reverse(score));
                 let expected: Vec<&str> = expected.into_iter().map(|(_, name)| name).collect();
-                prop_assert_eq!(names(&explorer), expected);
+                let here: Vec<&str> = explorer
+                    .entries()
+                    .filter(|entry| entry.folder.is_empty())
+                    .map(|entry| entry.name)
+                    .collect();
+                prop_assert_eq!(here, expected);
+                // Among them, the ones found below, at most the best KEPT,
+                // and never one before a better one, nor one found below
+                // before one of the folder with the same score.
+                prop_assert!(explorer.entries().filter(|entry| !entry.folder.is_empty()).count() <= KEPT);
+                if !shown.query.is_empty() {
+                    let scores: Vec<(i32, bool)> = shown
+                        .visible
+                        .iter()
+                        .map(|&item| match item {
+                            Item::Here(place) => {
+                                let name = shown.listing.get(place as usize).expect("an entry").name;
+                                (matcher.score(&shown.query, name).expect("a match"), false)
+                            }
+                            Item::Below(index) => {
+                                let below = shown.below.as_ref().expect("a search");
+                                (below.found[index as usize].score, true)
+                            }
+                        })
+                        .collect();
+                    for pair in scores.windows(2) {
+                        prop_assert!(pair[0].0 > pair[1].0 || (pair[0].0 == pair[1].0 && (!pair[0].1 || pair[1].1)));
+                    }
+                }
                 let other = explorer
                     .reading()
                     .is_some_and(|request| request.folder != shown.folder);
+                let (searched, matched) = shown
+                    .below
+                    .as_ref()
+                    .map_or((0, 0), |below| (below.searched, below.matched));
                 prop_assert_eq!(
                     explorer.filtered(),
-                    (!shown.query.is_empty() && !other).then_some((len, explorer.total()))
+                    (!shown.query.is_empty() && !other)
+                        .then_some((shown.here.len() + matched, explorer.total() + searched))
+                );
+                prop_assert_eq!(
+                    explorer.search().is_some(),
+                    !shown.query.is_empty() && !other && shown.folder != THIS_PC && shown.failure.is_none()
                 );
                 if !other {
                     prop_assert_eq!(&shown.query, &Query::new(explorer.filter()));
@@ -1063,4 +1148,521 @@ proptest! {
             );
         }
     }
+}
+
+/// An entry found below the folder, at `path`, `depth` folders down, the
+/// `order`-th of the walk, with `score`.
+fn found(path: &str, kind: Kind, depth: u16, order: u32, score: i32) -> Found {
+    Found {
+        path: path.to_owned(),
+        name: path.rfind('\\').map_or(0, |separator| separator + 1),
+        kind,
+        depth,
+        order,
+        score,
+    }
+}
+
+/// A part of the answer to the search of `explorer`, with `found`.
+fn batch(
+    explorer: &Explorer,
+    found: Vec<Found>,
+    searched: usize,
+    matched: usize,
+    progress: Progress,
+) -> Batch {
+    Batch {
+        ticket: explorer.search().expect("a search").ticket,
+        found,
+        searched,
+        matched,
+        progress,
+    }
+}
+
+/// The entries that `explorer` shows, with the folders of the ones found
+/// below, as `src\mod.rs`.
+fn paths(explorer: &Explorer) -> Vec<String> {
+    explorer
+        .entries()
+        .map(|entry| {
+            if entry.folder.is_empty() {
+                entry.name.to_owned()
+            } else {
+                format!(r"{}\{}", entry.folder, entry.name)
+            }
+        })
+        .collect()
+}
+
+fn score(filter: &str, name: &str) -> i32 {
+    Matcher::new()
+        .score(&Query::new(filter), name)
+        .expect("a match")
+}
+
+#[test]
+fn a_filter_asks_for_a_search_below_the_folder() {
+    let mut explorer = showing(r"C:\src", &[("meiga", FOLDER), ("notes.txt", FILE)], false);
+    assert_eq!(explorer.search(), None);
+    explorer.set_filter("me");
+    let search = explorer.search().expect("a search").clone();
+    assert_eq!(search.folder, r"C:\src");
+    assert_eq!(search.filter, "me");
+    assert!(!search.show_hidden);
+    assert_ne!(search.ticket, search.reading);
+    // Another letter is another search, below the same reading.
+    explorer.set_filter("mei");
+    let next = explorer.search().expect("a search").clone();
+    assert_ne!(next.ticket, search.ticket);
+    assert_eq!(next.reading, search.reading);
+    assert_eq!(next.filter, "mei");
+    // The same letters in upper case are the same filter.
+    explorer.set_filter("MEI");
+    assert_eq!(
+        explorer.search().map(|search| search.ticket),
+        Some(next.ticket)
+    );
+    // Without letters, none.
+    explorer.set_filter("");
+    assert_eq!(explorer.search(), None);
+    assert_eq!(explorer.progress(), None);
+}
+
+#[test]
+fn there_is_no_search_below_this_pc_nor_below_a_folder_that_could_not_be_read() {
+    let mut explorer = showing(THIS_PC, &[(r"C:\", FOLDER), (r"D:\", FOLDER)], false);
+    explorer.set_filter("c");
+    assert_eq!(explorer.search(), None);
+    assert_eq!(explorer.filtered(), Some((1, 2)));
+    assert_eq!(explorer.progress(), None);
+    let mut explorer = Explorer::new(false);
+    let request = explorer.open(r"C:\locked");
+    explorer.listed(request.ticket, Err("Access is denied.".to_owned()));
+    explorer.set_filter("a");
+    assert_eq!(explorer.search(), None);
+}
+
+#[test]
+fn reading_the_folder_again_or_the_hidden_entries_search_again() {
+    let mut explorer = showing(r"C:\src", &[("meiga", FOLDER)], false);
+    explorer.set_filter("m");
+    let first = explorer.search().expect("a search").clone();
+    // While it reads the same folder again, it goes on searching below it.
+    let request = explorer.refresh().expect("a request");
+    assert_eq!(explorer.search(), Some(&first));
+    explorer.listed(request.ticket, Ok(listing(&[("meiga", FOLDER)])));
+    let again = explorer.search().expect("a search").clone();
+    assert_eq!(again.reading, request.ticket);
+    assert_ne!(again.ticket, first.ticket);
+    assert_eq!(again.filter, "m");
+    // With the hidden entries, another search, which counts them.
+    explorer.set_show_hidden(true);
+    let hidden = explorer.search().expect("a search");
+    assert!(hidden.show_hidden);
+    assert_ne!(hidden.ticket, again.ticket);
+}
+
+#[test]
+fn showing_the_hidden_entries_drops_the_ones_found_below() {
+    let hidden = Kind {
+        hidden: true,
+        ..FILE
+    };
+    let mut explorer = showing(r"C:\src", &[("meiga", FOLDER), (".meiga", hidden)], false);
+    explorer.set_filter("meiga");
+    let below = vec![found(
+        r"sub\meiga.txt",
+        FILE,
+        1,
+        0,
+        score("meiga", "meiga.txt"),
+    )];
+    assert_eq!(
+        explorer.found(batch(&explorer, below, 1, 1, Progress::Done)),
+        Change::Entries
+    );
+    assert_eq!(paths(&explorer), ["meiga", r"sub\meiga.txt"]);
+    // As many entries, but others.
+    assert!(explorer.set_show_hidden(true));
+    assert_eq!(paths(&explorer), ["meiga", ".meiga"]);
+}
+
+#[test]
+fn without_letters_the_folder_on_the_way_to_an_entry_found_below_is_selected() {
+    let mut explorer = showing(
+        r"C:\src",
+        &[("alpha", FOLDER), ("beta", FOLDER), ("notes", FILE)],
+        false,
+    );
+    explorer.set_filter("info");
+    let below = vec![found(
+        r"beta\deep\info.log",
+        FILE,
+        2,
+        0,
+        score("info", "info.log"),
+    )];
+    explorer.found(batch(&explorer, below, 3, 1, Progress::Done));
+    assert_eq!(selected_name(&explorer), Some("info.log"));
+    explorer.set_filter("");
+    assert_eq!(selected_name(&explorer), Some("beta"));
+}
+
+#[test]
+fn reading_again_keeps_the_entry_that_the_user_selected_while_the_search_comes_again() {
+    let entries = [("main.rs", FILE), ("mod.rs", FILE)];
+    let mut explorer = showing(r"C:\src", &entries, false);
+    explorer.set_filter("m");
+    assert_eq!(selected_name(&explorer), Some("main.rs"));
+    assert!(explorer.select_by(1));
+    let request = explorer.refresh().expect("a request");
+    explorer.listed(request.ticket, Ok(listing(&entries)));
+    assert_eq!(selected_name(&explorer), Some("mod.rs"));
+    // The entries found below come again, and the selection stays.
+    let better = vec![found(r"a\m", FILE, 1, 0, score("m", "main.rs") + 10)];
+    explorer.found(batch(&explorer, better, 1, 1, Progress::Done));
+    assert_eq!(selected_name(&explorer), Some("mod.rs"));
+}
+
+#[test]
+fn showing_the_hidden_entries_follows_the_best_one_if_the_selected_one_goes() {
+    let mut explorer = showing(r"C:\src", &[("model", FOLDER)], false);
+    explorer.set_filter("mod");
+    let below = vec![found(r"a\mod.rs", FILE, 1, 0, score("mod", "mod.rs"))];
+    explorer.found(batch(&explorer, below, 1, 1, Progress::Searching));
+    let index = paths(&explorer)
+        .iter()
+        .position(|path| path == r"a\mod.rs")
+        .unwrap();
+    assert!(explorer.select(index));
+    // The entry found below goes with its search: the best one is selected,
+    // and followed while the next search finds a better one.
+    explorer.set_show_hidden(true);
+    assert_eq!(selected_name(&explorer), Some("model"));
+    let better = vec![found(r"b\mod", FOLDER, 1, 0, score("mod", "model") + 10)];
+    explorer.found(batch(&explorer, better, 1, 1, Progress::Done));
+    assert_eq!(selected_name(&explorer), Some("mod"));
+}
+
+#[test]
+fn going_to_another_folder_stops_the_search() {
+    let mut explorer = showing(r"C:\src", &[("meiga", FOLDER), ("notes", FOLDER)], false);
+    explorer.set_filter("me");
+    let ticket = explorer.search().expect("a search").ticket;
+    let request = explorer.enter().expect("a request");
+    // It waits for another folder: no search, nor counts, and the parts of
+    // the answer to the one before, which may still come, are dropped.
+    assert_eq!(explorer.search(), None);
+    assert_eq!(explorer.filtered(), None);
+    let late = Batch {
+        ticket,
+        found: vec![found(r"a\meiga", FOLDER, 1, 0, 40)],
+        searched: 5,
+        matched: 1,
+        progress: Progress::Done,
+    };
+    assert_eq!(explorer.found(late), Change::Nothing);
+    assert_eq!(names(&explorer), ["meiga"]);
+    explorer.listed(request.ticket, Ok(listing(&[("crates", FOLDER)])));
+    assert_eq!(explorer.search(), None);
+}
+
+#[test]
+fn the_entries_found_below_go_among_the_ones_of_the_folder_by_their_scores() {
+    let mut explorer = showing(r"C:\src", &[("mod.rs", FILE), ("model", FOLDER)], false);
+    explorer.set_filter("mod");
+    let here = score("mod", "mod.rs");
+    assert_eq!(score("mod", "model"), here);
+    let found = vec![
+        // The same score as the ones of the folder: after them, the less
+        // deep first, and then the first that came.
+        found(r"b\c\mod.rs", FILE, 2, 0, here),
+        found(r"c\mod.rs", FILE, 1, 2, here),
+        found(r"a\mod.rs", FILE, 1, 1, here),
+        // Better than all, and worse than all.
+        found(r"a\b\mod", FOLDER, 2, 3, here + 10),
+        found(r"x\m_o_d", FILE, 1, 4, here - 30),
+    ];
+    assert_eq!(
+        explorer.found(batch(&explorer, found, 40, 5, Progress::Searching)),
+        Change::Entries
+    );
+    assert_eq!(
+        paths(&explorer),
+        [
+            r"a\b\mod",
+            "mod.rs",
+            "model",
+            r"a\mod.rs",
+            r"c\mod.rs",
+            r"b\c\mod.rs",
+            r"x\m_o_d",
+        ]
+    );
+    // The entries found below have their folders, and the best one is
+    // selected.
+    assert_eq!(
+        explorer
+            .get(0)
+            .map(|entry| (entry.name, entry.folder, entry.kind)),
+        Some(("mod", r"a\b", FOLDER))
+    );
+    assert_eq!(explorer.selected(), Some(0));
+    // The counts: the two of the folder and the five found below, of the
+    // two of the folder and the forty below.
+    assert_eq!(explorer.filtered(), Some((7, 42)));
+    assert_eq!(explorer.progress(), Some(Progress::Searching));
+    // The letters of the filter go in the name.
+    let mut positions = Vec::new();
+    assert!(explorer.positions(3, &mut positions));
+    assert_eq!(positions, [0, 1, 2]);
+}
+
+#[test]
+fn only_the_answer_to_the_last_search_counts() {
+    let mut explorer = showing(r"C:\src", &[("notes", FOLDER)], false);
+    explorer.set_filter("m");
+    let old = explorer.search().expect("a search").ticket;
+    explorer.set_filter("mo");
+    let stale = Batch {
+        ticket: old,
+        found: vec![found(r"a\mod.rs", FILE, 1, 0, 50)],
+        searched: 10,
+        matched: 1,
+        progress: Progress::Done,
+    };
+    assert_eq!(explorer.found(stale.clone()), Change::Nothing);
+    assert_eq!(explorer.len(), 0);
+    assert_eq!(explorer.filtered(), Some((0, 1)));
+    // Nor without a filter.
+    explorer.set_filter("");
+    assert_eq!(explorer.found(stale), Change::Nothing);
+    assert_eq!(explorer.len(), 1);
+}
+
+#[test]
+fn a_part_without_entries_changes_only_the_counts() {
+    let mut explorer = showing(r"C:\src", &[("notes", FOLDER)], false);
+    explorer.set_filter("x");
+    let searching = batch(&explorer, vec![], 100, 0, Progress::Searching);
+    assert_eq!(explorer.found(searching.clone()), Change::Counts);
+    assert_eq!(explorer.filtered(), Some((0, 101)));
+    assert_eq!(explorer.found(searching), Change::Nothing);
+    let limited = batch(&explorer, vec![], 100, 0, Progress::Limited);
+    assert_eq!(explorer.found(limited), Change::Counts);
+    assert_eq!(explorer.progress(), Some(Progress::Limited));
+}
+
+#[test]
+fn it_keeps_the_best_entries_found_below() {
+    let mut explorer = showing(r"C:\src", &[], false);
+    explorer.set_filter("a");
+    let count = u32::try_from(KEPT).unwrap() + 10;
+    let many: Vec<Found> = (0..count)
+        .map(|order| {
+            let score = i32::try_from(order).unwrap();
+            found(&format!(r"d\a{order}"), FILE, 1, order, score)
+        })
+        .collect();
+    assert_eq!(
+        explorer.found(batch(&explorer, many, 5000, 1010, Progress::Done)),
+        Change::Entries
+    );
+    assert_eq!(explorer.len(), KEPT);
+    // The best first: the last ones of the walk, which score the most.
+    assert_eq!(
+        explorer.get(0).map(|entry| entry.name.to_owned()),
+        Some(format!("a{}", count - 1))
+    );
+    assert_eq!(
+        explorer.get(KEPT - 1).map(|entry| entry.name.to_owned()),
+        Some("a10".to_owned())
+    );
+    // One worse than all the kept ones is left out, but counted; a better
+    // one goes in, first.
+    let worse = vec![found(r"d\worse", FILE, 1, 2000, 0)];
+    assert_eq!(
+        explorer.found(batch(&explorer, worse, 5001, 1011, Progress::Done)),
+        Change::Counts
+    );
+    assert_eq!(explorer.len(), KEPT);
+    assert!(!paths(&explorer).contains(&r"d\worse".to_owned()));
+    let best = vec![found(r"d\best", FILE, 1, 2001, 10_000)];
+    assert_eq!(
+        explorer.found(batch(&explorer, best, 5002, 1012, Progress::Done)),
+        Change::Entries
+    );
+    assert_eq!(explorer.len(), KEPT);
+    assert_eq!(explorer.get(0).map(|entry| entry.name), Some("best"));
+    assert_eq!(explorer.filtered(), Some((1012, 5002)));
+}
+
+#[test]
+fn the_best_entry_stays_selected_until_the_user_moves_the_selection() {
+    let mut explorer = showing(r"C:\src", &[("main.rs", FILE)], false);
+    explorer.set_filter("main");
+    let here = score("main", "main.rs");
+    // A better one comes: it is the one selected.
+    let better = vec![found(r"a\main", FOLDER, 1, 0, here + 1)];
+    explorer.found(batch(&explorer, better, 10, 1, Progress::Searching));
+    assert_eq!(explorer.selected(), Some(0));
+    assert_eq!(
+        explorer.selected_entry().map(|entry| entry.folder),
+        Some("a")
+    );
+    // The user selects main.rs: it stays selected while better ones come.
+    assert!(explorer.select(1));
+    let more = vec![found(r"b\main", FOLDER, 1, 1, here + 2)];
+    explorer.found(batch(&explorer, more, 20, 2, Progress::Searching));
+    assert_eq!(explorer.selected(), Some(2));
+    assert_eq!(
+        explorer
+            .selected_entry()
+            .map(|entry| (entry.name, entry.folder)),
+        Some(("main.rs", ""))
+    );
+    // And one found below, by its path.
+    assert!(explorer.select(1));
+    let even = vec![found(r"c\main", FOLDER, 1, 2, here + 3)];
+    explorer.found(batch(&explorer, even, 30, 3, Progress::Done));
+    assert_eq!(explorer.selected(), Some(2));
+    assert_eq!(
+        explorer
+            .selected_entry()
+            .map(|entry| (entry.name, entry.folder)),
+        Some(("main", "a"))
+    );
+    // Another letter: the best one again.
+    explorer.set_filter("mai");
+    assert_eq!(explorer.selected(), Some(0));
+}
+
+#[test]
+fn a_selected_entry_that_is_no_longer_kept_gives_way_to_the_best_one() {
+    let mut explorer = showing(r"C:\src", &[], false);
+    explorer.set_filter("a");
+    let two = vec![found(r"d\a", FILE, 1, 0, 2), found(r"d\b", FILE, 1, 1, 1)];
+    explorer.found(batch(&explorer, two, 2, 2, Progress::Searching));
+    assert!(explorer.select(1));
+    let better: Vec<Found> = (0..u32::try_from(KEPT).unwrap())
+        .map(|order| found(&format!(r"e\a{order}"), FILE, 1, order + 2, 5))
+        .collect();
+    explorer.found(batch(&explorer, better, 1002, 1002, Progress::Searching));
+    assert_eq!(explorer.selected(), Some(0));
+    // From then on, it follows the best one.
+    let top = vec![found(r"f\top", FILE, 1, 2000, 9)];
+    explorer.found(batch(&explorer, top, 1003, 1003, Progress::Done));
+    assert_eq!(
+        explorer.selected_entry().map(|entry| entry.name),
+        Some("top")
+    );
+}
+
+#[test]
+fn enter_goes_into_a_folder_found_below_or_to_the_folder_of_a_file() {
+    let entries = || {
+        vec![
+            found(r"crates\explorer", FOLDER, 1, 0, 50),
+            found(r"crates\explorer\mod.rs", FILE, 2, 1, 40),
+            found(
+                "crates\\a\\\u{FFFD}",
+                Kind {
+                    lossy: true,
+                    ..FOLDER
+                },
+                2,
+                2,
+                30,
+            ),
+        ]
+    };
+    let mut explorer = showing(r"C:\src", &[], false);
+    explorer.set_filter("mod");
+    explorer.found(batch(&explorer, entries(), 10, 3, Progress::Done));
+    assert_eq!(
+        explorer.selected_path().as_deref(),
+        Some(r"C:\src\crates\explorer")
+    );
+    let request = explorer.enter().expect("a request");
+    assert_eq!(request.folder, r"C:\src\crates\explorer");
+    assert_eq!(explorer.filter(), "");
+    explorer.listed(request.ticket, Ok(listing(&[("mod.rs", FILE)])));
+    assert_eq!(selected_name(&explorer), Some("mod.rs"));
+
+    // A file: its folder, with it selected.
+    let mut explorer = showing(r"C:\src", &[], false);
+    explorer.set_filter("mod");
+    explorer.found(batch(&explorer, entries(), 10, 3, Progress::Done));
+    assert!(explorer.select(1));
+    assert_eq!(
+        explorer.selected_path().as_deref(),
+        Some(r"C:\src\crates\explorer\mod.rs")
+    );
+    let request = explorer.enter().expect("a request");
+    assert_eq!(request.folder, r"C:\src\crates\explorer");
+    assert_eq!(explorer.filter(), "");
+    explorer.listed(
+        request.ticket,
+        Ok(listing(&[("lib.rs", FILE), ("mod.rs", FILE)])),
+    );
+    assert_eq!(selected_name(&explorer), Some("mod.rs"));
+
+    // One whose name is not valid UTF-16 cannot be opened.
+    let mut explorer = showing(r"C:\src", &[], false);
+    explorer.set_filter("mod");
+    explorer.found(batch(&explorer, entries(), 10, 3, Progress::Done));
+    assert!(explorer.select(2));
+    assert_eq!(explorer.selected_path(), None);
+    assert_eq!(explorer.enter(), None);
+}
+
+#[test]
+fn reading_again_with_an_entry_found_below_selected_selects_the_best() {
+    let mut explorer = showing(r"C:\src", &[("main.rs", FILE)], false);
+    explorer.set_filter("main");
+    let below = vec![found(r"a\main", FOLDER, 1, 0, score("main", "main.rs") + 1)];
+    explorer.found(batch(&explorer, below, 10, 1, Progress::Done));
+    assert_eq!(
+        explorer.selected_entry().map(|entry| entry.folder),
+        Some("a")
+    );
+    // Selected by the user too.
+    assert!(!explorer.select(0));
+    // Its name is not one of the folder: F5 does not look for it there,
+    // and selects the best one, also if the folder has one with that name.
+    let request = explorer.refresh().expect("a request");
+    explorer.listed(
+        request.ticket,
+        Ok(listing(&[("main.rs", FILE), ("main", FILE)])),
+    );
+    assert_eq!(score("main", "main"), score("main", "main.rs"));
+    assert_eq!(explorer.selected(), Some(0));
+    assert_eq!(selected_name(&explorer), Some("main.rs"));
+    // And the selection follows the best one again.
+    let better = vec![found(r"b\main", FOLDER, 1, 0, score("main", "main.rs") + 2)];
+    explorer.found(batch(&explorer, better, 10, 1, Progress::Done));
+    assert_eq!(
+        explorer.selected_entry().map(|entry| entry.folder),
+        Some("b")
+    );
+}
+
+#[test]
+fn showing_the_hidden_entries_does_not_keep_the_folder_on_the_way_to_the_selected_entry() {
+    let mut explorer = showing(r"C:\src", &[("model", FOLDER), ("mods", FOLDER)], false);
+    explorer.set_filter("mod");
+    let below = vec![found(r"mods\mod.rs", FILE, 1, 0, score("mod", "mod.rs"))];
+    explorer.found(batch(&explorer, below, 1, 1, Progress::Searching));
+    let index = paths(&explorer)
+        .iter()
+        .position(|path| path == r"mods\mod.rs")
+        .unwrap();
+    assert!(explorer.select(index));
+    // Ctrl+H: the folder on the way, mods, matches, but the user did not
+    // select it: the selection follows the best one.
+    explorer.set_show_hidden(true);
+    let better = vec![found(r"b\mod", FOLDER, 1, 0, score("mod", "model") + 10)];
+    explorer.found(batch(&explorer, better, 1, 1, Progress::Done));
+    assert_eq!(selected_name(&explorer), Some("mod"));
 }

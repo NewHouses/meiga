@@ -3,7 +3,7 @@
 //! button + opens; the environment of their programs; and the shell
 //! integration of PowerShell (ADR 0033), of cmd (ADR 0034) and of bash in WSL
 //! (ADR 0035). And the shortcuts, which `config.toml` changes too (ADR
-//! 0023).
+//! 0023), and the folders that the search of the explorer skips (ADR 0040).
 //!
 //! meiga reads `%APPDATA%\meiga\config.toml` once, when it starts, and
 //! finds the shells then and each time that the menu of the profiles opens,
@@ -18,6 +18,7 @@ use std::path::Path;
 
 use meiga_core::config::{self, Config, MAX_SIZE, Problem};
 use meiga_core::environment::{self, Environment};
+use meiga_core::explorer;
 use meiga_core::profile::{Launch, Profiles};
 use meiga_core::shell::{self, Integration};
 use meiga_core::shortcut::Shortcuts;
@@ -156,6 +157,17 @@ impl Shells {
     /// them.
     pub fn shortcuts(&self) -> Shortcuts {
         Shortcuts::new(&self.config.shortcuts)
+    }
+
+    /// The names of the folders that the search of the explorer skips: the
+    /// ones of the configuration, or else the usual ones.
+    pub fn ignored(&self) -> Vec<String> {
+        self.config.explorer_ignore.clone().unwrap_or_else(|| {
+            explorer::IGNORED
+                .iter()
+                .map(|&name| name.to_owned())
+                .collect()
+        })
     }
 }
 
@@ -361,6 +373,29 @@ mod tests {
                 .map(|copy| copy.command),
             Some(r#""C:\WINDOWS\system32\wsl.exe" --cd "/srv" -d Ubuntu"#.to_owned())
         );
+    }
+
+    #[test]
+    fn the_search_of_the_explorer_skips_the_folders_of_the_configuration_or_the_usual_ones() {
+        let shells = |config: Config| {
+            let environment = Environment::default();
+            Shells {
+                profiles: Profiles::merge(Vec::new(), &config, &environment).0,
+                config,
+                environment,
+                block: Vec::new(),
+                home: None,
+                system: String::new(),
+                script: None,
+                prompt: None,
+            }
+        };
+        assert_eq!(shells(Config::default()).ignored(), explorer::IGNORED);
+        let config = Config {
+            explorer_ignore: Some(vec!["dist".to_owned()]),
+            ..Config::default()
+        };
+        assert_eq!(shells(config).ignored(), ["dist"]);
     }
 
     #[test]

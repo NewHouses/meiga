@@ -704,6 +704,7 @@ impl Tabs {
         let view = TerminalView::new(terminal, fonts, font, dpi, area, shortcuts);
         // The clicks select text until the program asks for the mouse.
         window.set_pointer(Pointer::Text);
+        let reader = Threads::new(window.waker(), shells.ignored());
         let tabs = Self {
             tabs,
             view,
@@ -711,7 +712,7 @@ impl Tabs {
             menu: MenuView::new(),
             menu_tab: None,
             editor: None,
-            explorer: ExplorerView::new(Box::new(Threads::new(window.waker()))),
+            explorer: ExplorerView::new(Box::new(reader)),
             explorer_tab: None,
             focused: false,
             shells,
@@ -917,8 +918,8 @@ impl Tabs {
         }
     }
 
-    /// A reading of the explorer woke the window up: it takes the answers
-    /// that came. Returns whether a frame has to show them.
+    /// A reading or the search of the explorer woke the window up: it takes
+    /// the answers that came. Returns whether a frame has to show them.
     pub fn explorer_woke(&mut self) -> bool {
         self.explorer.woke()
     }
@@ -1203,7 +1204,8 @@ impl Tabs {
         for (id, exit) in ended {
             changed |= self.ended(window, id, exit, now);
         }
-        // And the folders that the explorer read meanwhile.
+        // And the folders that the explorer read meanwhile, and what it found
+        // below them.
         changed |= self.explorer.woke();
         changed
     }

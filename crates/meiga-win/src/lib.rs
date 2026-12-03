@@ -12,6 +12,7 @@ pub mod event;
 pub mod folders;
 mod keyboard;
 pub mod profiles;
+pub mod walk;
 pub mod window;
 
 pub use error::Error;

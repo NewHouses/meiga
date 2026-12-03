@@ -74,6 +74,29 @@ pub fn fit(text: &str, columns: usize, out: &mut Vec<CellChar>) {
     }
 }
 
+/// Puts in `out` the cells of `text` that fit in `columns`, from its end:
+/// all of them, if they fit, and otherwise an ellipsis (`…`) in the first
+/// cell and the last ones, as a path whose start does not fit. A wide
+/// character whose two halves do not both fit after the ellipsis is left
+/// out.
+pub fn fit_end(text: &str, columns: usize, out: &mut Vec<CellChar>) {
+    out.clear();
+    out.extend(cells(text));
+    if out.len() <= columns {
+        return;
+    }
+    if columns == 0 {
+        out.clear();
+        return;
+    }
+    let mut start = out.len() - (columns - 1);
+    if matches!(out.get(start), Some(CellChar::WideRight(_))) {
+        start += 1;
+    }
+    out.drain(..start);
+    out.insert(0, CellChar::Narrow('…'));
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -151,5 +174,24 @@ mod tests {
         // A wide character that would lose its right half is left out.
         assert_eq!(fitted("a中文", 4), layout("a中…"));
         assert_eq!(fitted("a中文", 3), layout("a…"));
+    }
+
+    fn fitted_end(text: &str, columns: usize) -> Vec<CellChar> {
+        let mut out = vec![CellChar::Narrow('z')];
+        fit_end(text, columns, &mut out);
+        out
+    }
+
+    #[test]
+    fn longer_text_keeps_its_end_after_an_ellipsis_in_its_first_cell() {
+        assert_eq!(fitted_end(r"src\explorer", 12), layout(r"src\explorer"));
+        assert_eq!(fitted_end(r"src\explorer", 20), layout(r"src\explorer"));
+        assert_eq!(fitted_end(r"src\explorer", 9), layout("…explorer"));
+        assert_eq!(fitted_end("ab", 1), layout("…"));
+        assert_eq!(fitted_end("ab", 0), []);
+        assert_eq!(fitted_end("", 3), []);
+        // A wide character that would lose its left half is left out.
+        assert_eq!(fitted_end("中文a", 4), layout("…文a"));
+        assert_eq!(fitted_end("中文a", 3), layout("…a"));
     }
 }

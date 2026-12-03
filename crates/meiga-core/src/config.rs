@@ -1,8 +1,9 @@
 //! The configuration file, `config.toml` (ADR 0022): the default profile,
 //! whether PowerShell, cmd and bash in WSL get the shell integration of meiga
 //! (ADR 0033, ADR 0034 and ADR 0035), the entries that change, hide or add to
-//! the profiles that meiga finds, and the shortcuts that change the ones of
-//! meiga (ADR 0023).
+//! the profiles that meiga finds, the shortcuts that change the ones of
+//! meiga (ADR 0023), and the folders that the search of the explorer skips
+//! (ADR 0040).
 //!
 //! ```toml
 //! default_profile = "Ubuntu"
@@ -20,15 +21,19 @@
 //! [shortcuts]
 //! "ctrl+t" = "new_tab"
 //! "ctrl+6" = "none"
+//!
+//! [explorer]
+//! ignore = [".git", "node_modules", "target", "dist"]
 //! ```
 //!
 //! The file is optional, and meiga reads it when it starts. A file that is
 //! not TOML, that is not UTF-8 text, or that has more than 1 MiB, is
 //! ignored whole; a value that is wrong, or a key that meiga does not know,
 //! only itself; a profile without a name, or with the name of another
-//! one, all of it; and a shortcut that is wrong, or whose chord an earlier
-//! one has, only itself. Each of them is a [`Problem`], with its line and
-//! its column, which the window shows.
+//! one, all of it; a shortcut that is wrong, or whose chord an earlier
+//! one has, only itself; and a name of a folder to skip that is wrong, only
+//! itself. Each of them is a [`Problem`], with its line and its column,
+//! which the window shows.
 //!
 //! The file is read without serde: the parser of the `toml` crate gives each
 //! key and each value with its place in the file, and this module takes the
@@ -124,6 +129,11 @@ pub struct Config {
     /// The entries of `[shortcuts]`, in the order of the file, each chord
     /// once.
     pub shortcuts: Vec<shortcut::Entry>,
+    /// The names of the folders that the search below a folder of the
+    /// explorer skips, from `ignore` in `[explorer]`, in the order of the
+    /// file: in place of the ones of meiga (`explorer::IGNORED`), if the
+    /// file has it.
+    pub explorer_ignore: Option<Vec<String>>,
 }
 
 impl Default for Config {
@@ -133,6 +143,7 @@ impl Default for Config {
             shell_integration: true,
             profiles: Vec::new(),
             shortcuts: Vec::new(),
+            explorer_ignore: None,
         }
     }
 }
@@ -201,10 +212,81 @@ impl Reader<'_> {
                 }
                 "profiles" => config.profiles = self.profiles(key, value),
                 "shortcuts" => config.shortcuts = self.shortcuts(key, value),
+                "explorer" => {
+                    if let Some(ignore) = self.explorer(key, value) {
+                        config.explorer_ignore = Some(ignore);
+                    }
+                }
                 _ => self.unknown(key),
             }
         }
         config
+    }
+
+    /// The table `[explorer]`: the folders that the search below a folder
+    /// skips, if it says them.
+    fn explorer(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<Vec<String>> {
+        let DeValue::Table(table) = value.get_ref() else {
+            self.problem(
+                value.span(),
+                format!(
+                    "`{}` has to be a table ([explorer]), not {}",
+                    key.get_ref(),
+                    kind(value.get_ref())
+                ),
+            );
+            return None;
+        };
+        let mut ignore = None;
+        for (key, value) in table {
+            match key.get_ref().as_ref() {
+                "ignore" => ignore = self.folder_names(key, value),
+                _ => self.unknown(key),
+            }
+        }
+        ignore
+    }
+
+    /// The names of folders of `value`, an array of strings, in its order:
+    /// one that is not a string, that is empty, or that is a path, with a
+    /// `\` or a `/`, is left out, with its problem. An empty array is no
+    /// folder.
+    fn folder_names(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<Vec<String>> {
+        let DeValue::Array(array) = value.get_ref() else {
+            self.problem(
+                value.span(),
+                format!(
+                    "`{}` has to be an array of names of folders, not {}",
+                    key.get_ref(),
+                    kind(value.get_ref())
+                ),
+            );
+            return None;
+        };
+        let mut names = Vec::with_capacity(array.len());
+        for item in array {
+            match item.get_ref() {
+                DeValue::String(name) if name.is_empty() => {
+                    self.problem(item.span(), "the name of a folder cannot be empty");
+                }
+                DeValue::String(name) if name.contains(['\\', '/']) => {
+                    self.problem(
+                        item.span(),
+                        format!("`{name}` is not the name of a folder: it has a \\ or a /"),
+                    );
+                }
+                DeValue::String(name) => names.push(name.to_string()),
+                other => self.problem(
+                    item.span(),
+                    format!(
+                        "a folder of `{}` has to be a string, not {}",
+                        key.get_ref(),
+                        kind(other)
+                    ),
+                ),
+            }
+        }
+        Some(names)
     }
 
     /// The entries of `[shortcuts]`: a chord, and the name of its action.
@@ -692,5 +774,62 @@ mod tests {
         let large = vec![b'#'; MAX_SIZE + 1];
         assert_eq!(fails(&large), "the file has more than 1 MiB");
         assert!(parse(&large[..MAX_SIZE]).is_ok());
+    }
+
+    #[test]
+    fn the_folders_that_the_search_of_the_explorer_skips() {
+        let (config, problems) =
+            read("[explorer]\nignore = [\".git\", \"dist\", \"Node_Modules\"]\n");
+        assert_eq!(
+            config.explorer_ignore,
+            Some(vec![
+                ".git".to_owned(),
+                "dist".to_owned(),
+                "Node_Modules".to_owned()
+            ])
+        );
+        assert!(problems.is_empty());
+        // Without them, the ones of meiga.
+        assert_eq!(read("").0.explorer_ignore, None);
+        assert_eq!(read("[explorer]\n").0.explorer_ignore, None);
+        // An empty list skips no folder.
+        assert_eq!(
+            read("[explorer]\nignore = []\n").0.explorer_ignore,
+            Some(Vec::new())
+        );
+    }
+
+    #[test]
+    fn wrong_folders_to_skip_are_left_out_with_their_place() {
+        let (config, problems) = read(
+            "[explorer]\n\
+             ignore = [\"bin\", \"\", 3, 'a\\b', \"c/d\", \"obj\"]\n\
+             colour = 1\n",
+        );
+        assert_eq!(
+            config.explorer_ignore,
+            Some(vec!["bin".to_owned(), "obj".to_owned()])
+        );
+        assert_eq!(
+            problems,
+            [
+                "Line 2, column 18: the name of a folder cannot be empty",
+                "Line 2, column 22: a folder of `ignore` has to be a string, not an integer",
+                "Line 2, column 25: `a\\b` is not the name of a folder: it has a \\ or a /",
+                "Line 2, column 32: `c/d` is not the name of a folder: it has a \\ or a /",
+                "Line 3, column 1: unknown key `colour`",
+            ]
+        );
+        let (config, problems) = read("[explorer]\nignore = \".git\"\n");
+        assert_eq!(config.explorer_ignore, None);
+        assert_eq!(
+            problems,
+            ["Line 2, column 10: `ignore` has to be an array of names of folders, not a string"]
+        );
+        let (_, problems) = read("explorer = 1\n");
+        assert_eq!(
+            problems,
+            ["Line 1, column 12: `explorer` has to be a table ([explorer]), not an integer"]
+        );
     }
 }
