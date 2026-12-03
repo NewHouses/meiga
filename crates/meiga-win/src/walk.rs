@@ -441,6 +441,8 @@ struct Filter {
     /// When it started, and when it gave the last part, if any.
     started: Instant,
     given: Option<Instant>,
+    /// Whether it gave some entries already: the first ones go at once.
+    gave_entries: bool,
     /// What the last part said: how many entries it walked and how many
     /// match, and where the search was.
     told: Option<(usize, usize, Progress)>,
@@ -458,6 +460,7 @@ impl Filter {
             matched: 0,
             started: Instant::now(),
             given: None,
+            gave_entries: false,
             told: None,
         }
     }
@@ -498,9 +501,10 @@ impl Filter {
     }
 
     /// Gives `found` what it found, with how many entries `store` has and
-    /// where the search is, if it is time: the first entries at once, and
-    /// then every [`EVERY`], also only to tell the counts; and always at the
-    /// end, `last`, once.
+    /// where the search is, if it is time: the first entries that it finds
+    /// at once, also after parts that only told the counts, and then every
+    /// [`EVERY`], also only to tell the counts; and always at the end,
+    /// `last`, once.
     fn give(
         &mut self,
         store: &Store,
@@ -513,14 +517,16 @@ impl Filter {
             return;
         }
         let now = Instant::now();
-        let first = self.given.is_none() && !self.found.is_empty();
+        let first = !self.gave_entries && !self.found.is_empty();
         let due = now.duration_since(self.given.unwrap_or(self.started)) >= EVERY;
         if !last && !first && !due {
             return;
         }
+        let entries = mem::take(&mut self.found);
+        self.gave_entries |= !entries.is_empty();
         found(Batch {
             ticket: self.ticket,
-            found: mem::take(&mut self.found),
+            found: entries,
             searched: counts.0,
             matched: counts.1,
             progress,
@@ -696,7 +702,7 @@ mod tests {
     use std::process::Command;
     use std::sync::mpsc::{self, Receiver};
 
-    use meiga_core::explorer::Explorer;
+    use meiga_core::explorer::{Explorer, Listing};
     use windows_sys::Win32::Foundation::FALSE;
     use windows_sys::Win32::Storage::FileSystem::SetFileAttributesW;
 
@@ -1052,6 +1058,32 @@ mod tests {
         take(&mut explorer, &receiver);
         assert_eq!(explorer.len(), KEPT);
         assert_eq!(explorer.filtered(), Some((count, count + 1)));
+    }
+
+    #[test]
+    fn the_first_entries_found_go_at_once_also_after_a_part_with_only_counts() {
+        let mut explorer = Explorer::new(false);
+        let request = explorer.open(r"C:\nowhere");
+        explorer.listed(request.ticket, Ok(Listing::new()));
+        explorer.set_filter("a");
+        let mut filter = Filter::new(explorer.search().unwrap().ticket, "a");
+        let mut store = Store::default();
+        let root = store.add_folder("").unwrap();
+        let mut parts = Vec::new();
+        // A part with only the counts, which goes now.
+        assert!(store.add_entry(root, "b", Kind::default(), 1));
+        filter.filter(&store, CHUNK);
+        filter.give(&store, Progress::Searching, true, &mut |part| {
+            parts.push(part);
+        });
+        // The first entry that matches does not wait for the next part.
+        assert!(store.add_entry(root, "a", Kind::default(), 1));
+        filter.filter(&store, CHUNK);
+        filter.give(&store, Progress::Searching, false, &mut |part| {
+            parts.push(part);
+        });
+        let found: Vec<usize> = parts.iter().map(|part| part.found.len()).collect();
+        assert_eq!(found, [0, 1]);
     }
 
     #[test]
