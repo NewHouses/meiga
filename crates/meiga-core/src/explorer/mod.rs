@@ -23,18 +23,50 @@
 //! that it goes to: going to another folder starts without one, and reading
 //! the same one again keeps it.
 //!
-//! Subphase 5.2 draws it, with the keys and the mouse; 5.4 searches below
-//! its folder, 5.5 takes the shell of the tab to one of its folders, and 5.6
-//! goes through the folders of WSL.
+//! With a filter, it also searches below its folder (subphase 5.4, ADR
+//! 0040), but not in This PC: it asks the platform for a [`Search`], which
+//! walks the folders below once, on a thread of its own, and gives back the
+//! entries whose names match the filter, by [`Batch`]es, with the ticket of
+//! the search. Each letter asks for another search, and the platform filters
+//! again what it walked. The explorer keeps the best [`KEPT`] entries found
+//! below, and shows them among the ones of its folder, by their scores: with
+//! the same score, first the ones of the folder, then the ones that are less
+//! deep, and then in the order in which they came. Until the user moves the
+//! selection, the best entry stays selected.
+//!
+//! Subphase 5.2 draws it, with the keys and the mouse; 5.5 takes the shell
+//! of the tab to one of its folders, and 5.6 goes through the folders of
+//! WSL.
 
 pub mod path;
 #[cfg(test)]
 mod tests;
 
-use std::cmp::Ordering;
+use std::cmp::{Ordering, Reverse};
 
 use crate::search::{Matcher, Query};
 use crate::sort::merge_sort_by;
+
+/// The folders that the search below a folder skips, unless the
+/// configuration says others (`[explorer] ignore`): the ones of the version
+/// control systems, and the ones of the packages and the builds, which have
+/// many entries and nothing to look for. By their names, without upper or
+/// lower case.
+pub const IGNORED: [&str; 9] = [
+    ".git",
+    ".hg",
+    ".jj",
+    ".svn",
+    ".vs",
+    "bin",
+    "node_modules",
+    "obj",
+    "target",
+];
+
+/// How many of the entries found below the folder the explorer keeps: the
+/// best ones. How many match is counted in full.
+pub const KEPT: usize = 1000;
 
 /// What an entry of a folder is, besides its name.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -53,11 +85,15 @@ pub struct Kind {
     pub lossy: bool,
 }
 
-/// An entry of a folder: its name, and what it is.
+/// An entry of a folder, or found below it: its name, what it is, and where
+/// it is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Entry<'a> {
     pub name: &'a str,
     pub kind: Kind,
+    /// For an entry found below the folder, the path of its own folder from
+    /// there, as `src\explorer`; empty for an entry of the folder.
+    pub folder: &'a str,
 }
 
 /// Where the name of an entry is in the names of its listing, and what the
@@ -154,6 +190,7 @@ impl Listing {
         Entry {
             name: self.name(slot),
             kind: slot.kind,
+            folder: "",
         }
     }
 
@@ -185,35 +222,184 @@ pub struct Request {
     pub folder: String,
 }
 
+/// A search below a folder that the explorer asks the platform for: the
+/// entries below `folder` whose names match `filter`, and the ticket of its
+/// answers. The platform walks the folders below once for each reading of
+/// the folder, `reading`, with the hidden entries or without them, and
+/// filters again what it walked for each other filter.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Search {
+    pub ticket: Ticket,
+    /// The folder, as the explorer shows it.
+    pub folder: String,
+    /// The ticket of the request whose listing of the folder the explorer
+    /// shows: reading the folder again gives another one.
+    pub reading: Ticket,
+    /// The text of the filter.
+    pub filter: String,
+    /// Whether the hidden entries count, as they do in the explorer.
+    pub show_hidden: bool,
+}
+
+/// An entry found below the folder.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Found {
+    /// Its path from the folder, as `src\explorer\mod.rs`.
+    pub path: String,
+    /// Where its name starts in `path`.
+    pub name: usize,
+    pub kind: Kind,
+    /// How many folders below the folder it is: 1 for an entry of one of
+    /// its folders.
+    pub depth: u16,
+    /// Its place in the walk: of two with the same score and depth, the one
+    /// that came first goes first.
+    pub order: u32,
+    /// The score of its name for the filter.
+    pub score: i32,
+}
+
+impl Found {
+    fn name(&self) -> &str {
+        self.path.get(self.name..).unwrap_or_default()
+    }
+
+    /// The path of its own folder from the folder, as `src\explorer`.
+    fn folder(&self) -> &str {
+        self.path
+            .get(..self.name.saturating_sub(1))
+            .unwrap_or_default()
+    }
+
+    /// Its place among the ones found: from the best score down, then the
+    /// less deep first, and then the first that came.
+    fn key(&self) -> (Reverse<i32>, u16, u32) {
+        (Reverse(self.score), self.depth, self.order)
+    }
+}
+
+/// Where a search below the folder is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Progress {
+    /// It walks the folders below, or filters what it walked.
+    Searching,
+    /// It walked and filtered all the folders below.
+    Done,
+    /// It ended, but a limit left out folders below: their depth, how many
+    /// entries it walked, or how long it took.
+    Limited,
+}
+
+/// A part of the answer to a search: the entries that it found since the
+/// last part that are among the best ones, how many entries below the folder
+/// it walked and how many of them match, and where it is.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Batch {
+    pub ticket: Ticket,
+    pub found: Vec<Found>,
+    pub searched: usize,
+    pub matched: usize,
+    pub progress: Progress,
+}
+
+/// What the explorer shows in a place of its list: an entry of its folder,
+/// by its place in the listing, or one found below, by its place among the
+/// ones found.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Item {
+    Here(u32),
+    Below(u32),
+}
+
+/// What is selected, to find it again when the list changes: an entry of
+/// the folder, by its place in the listing, or one found below, by its
+/// path.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Mark {
+    Here(u32),
+    Below(String),
+}
+
+/// The search below the folder that the explorer shows, and what it found.
+#[derive(Clone, Debug)]
+struct Below {
+    search: Search,
+    /// The best ones that it found, in order ([`Found::key`]): [`KEPT`] at
+    /// most.
+    found: Vec<Found>,
+    searched: usize,
+    matched: usize,
+    progress: Progress,
+}
+
+impl Below {
+    fn new(search: Search) -> Self {
+        Self {
+            search,
+            found: Vec::new(),
+            searched: 0,
+            matched: 0,
+            progress: Progress::Searching,
+        }
+    }
+
+    /// Keeps the entries of `found` that are among the best ones. Returns
+    /// whether it kept any.
+    fn keep(&mut self, found: Vec<Found>) -> bool {
+        let mut kept = false;
+        for entry in found {
+            let place = self
+                .found
+                .partition_point(|other| other.key() <= entry.key());
+            if place < KEPT {
+                self.found.insert(place, entry);
+                self.found.truncate(KEPT);
+                kept = true;
+            }
+        }
+        kept
+    }
+}
+
 /// What the explorer shows: a folder, and its entries or why it could not
-/// read them.
+/// read them; and with a filter, the entries found below it.
 #[derive(Clone, Debug)]
 struct Shown {
     folder: String,
+    /// The ticket of the request whose answer it shows.
+    ticket: Ticket,
     /// Empty if the folder could not be read.
     listing: Listing,
     failure: Option<String>,
     /// The query of the filter that the entries that it shows passed:
     /// empty, without a filter.
     query: Query,
-    /// The places in the listing of the entries that it shows, in order:
-    /// the one of the listing without a filter, and with one, from the best
-    /// score down.
-    visible: Vec<u32>,
-    /// How many entries it shows without the filter.
+    /// With a query, the places in the listing of the entries that match
+    /// it, with their scores, from the best score down.
+    here: Vec<(i32, u32)>,
+    /// What it shows, in order: without a filter, the entries of the
+    /// listing, in its order; with one, the ones that match it and the ones
+    /// found below, from the best score down.
+    visible: Vec<Item>,
+    /// How many entries of the folder it shows without the filter.
     total: usize,
     /// The entry that is selected: its place in `visible`. Always one if
     /// there are any.
     selected: Option<usize>,
+    /// Whether the best entry stays selected while the ones found below
+    /// come: until the user moves the selection.
+    following: bool,
+    /// The search below the folder: with a filter, but not in This PC.
+    below: Option<Below>,
 }
 
 impl Shown {
     /// Takes the entries to show from the listing: all of them, or the ones
     /// that are not hidden; and of those, with a query, the ones that match
     /// it, from the best score down, the ones with the same score in the
-    /// order of the listing.
+    /// order of the listing, among the ones found below.
     fn show(&mut self, show_hidden: bool, matcher: &mut Matcher) {
-        self.visible.clear();
+        self.here.clear();
         let shown = self
             .listing
             .slots
@@ -221,49 +407,127 @@ impl Shown {
             .zip(0..)
             .filter(|(slot, _)| show_hidden || !slot.kind.hidden);
         if self.query.is_empty() {
-            self.visible.extend(shown.map(|(_, place)| place));
+            self.visible.clear();
+            self.visible
+                .extend(shown.map(|(_, place)| Item::Here(place)));
             self.total = self.visible.len();
             return;
         }
         let mut total = 0;
-        let mut scored: Vec<(i32, u32)> = Vec::new();
         for (slot, place) in shown {
             total += 1;
             if let Some(score) = matcher.score(&self.query, self.listing.name(slot)) {
-                scored.push((score, place));
+                self.here.push((score, place));
             }
         }
         // Stable: the ones with the same score keep the order of the
         // listing, the folders first.
-        merge_sort_by(&mut scored, |a, b| b.0.cmp(&a.0));
-        self.visible.extend(scored.iter().map(|&(_, place)| place));
+        merge_sort_by(&mut self.here, |a, b| b.0.cmp(&a.0));
         self.total = total;
+        self.merge();
+    }
+
+    /// Puts in `visible` the entries of the folder that match the query and
+    /// the ones found below, from the best score down: with the same score,
+    /// the ones of the folder first.
+    fn merge(&mut self) {
+        self.visible.clear();
+        let found = self
+            .below
+            .as_ref()
+            .map_or(&[][..], |below| &below.found[..]);
+        let mut here = self.here.iter().peekable();
+        let mut below = found.iter().zip(0..).peekable();
+        loop {
+            let item = match (here.peek(), below.peek()) {
+                (Some(&&(score, place)), Some(&(found, _))) if score >= found.score => {
+                    here.next();
+                    Item::Here(place)
+                }
+                (Some(&&(_, place)), None) => {
+                    here.next();
+                    Item::Here(place)
+                }
+                (_, Some(&(_, index))) => {
+                    below.next();
+                    Item::Below(index)
+                }
+                (None, None) => break,
+            };
+            self.visible.push(item);
+        }
     }
 
     /// The index in `visible` of the entry at `place` in the listing, if it
     /// shows it.
     fn index_of(&self, place: u32) -> Option<usize> {
         if self.query.is_empty() {
-            self.visible.binary_search(&place).ok()
+            // All of them are of the folder, in the order of the listing.
+            self.visible
+                .binary_search_by_key(&place, |&item| match item {
+                    Item::Here(other) => other,
+                    Item::Below(_) => u32::MAX,
+                })
+                .ok()
         } else {
-            self.visible.iter().position(|&other| other == place)
+            self.visible
+                .iter()
+                .position(|&item| item == Item::Here(place))
         }
     }
 
-    /// The place in `visible` of the entry whose name is exactly `name`.
+    /// The place in `visible` of the entry of the folder whose name is
+    /// exactly `name`.
     fn visible_place(&self, name: &str) -> Option<usize> {
         let place = u32::try_from(self.listing.position(name)?).ok()?;
         self.index_of(place)
     }
 
-    /// The place in the listing of the entry that is selected.
+    /// The place in the listing of the entry that is selected, if it is one
+    /// of the folder.
     fn selected_place(&self) -> Option<u32> {
-        self.visible.get(self.selected?).copied()
+        match *self.visible.get(self.selected?)? {
+            Item::Here(place) => Some(place),
+            Item::Below(_) => None,
+        }
+    }
+
+    /// What is selected, to find it again.
+    fn mark(&self) -> Option<Mark> {
+        match *self.visible.get(self.selected?)? {
+            Item::Here(place) => Some(Mark::Here(place)),
+            Item::Below(index) => {
+                let found = self.below.as_ref()?.found.get(index as usize)?;
+                Some(Mark::Below(found.path.clone()))
+            }
+        }
+    }
+
+    /// The index in `visible` of what `mark` marks, if it shows it.
+    fn find(&self, mark: &Mark) -> Option<usize> {
+        match mark {
+            Mark::Here(place) => self.index_of(*place),
+            Mark::Below(path) => {
+                let below = self.below.as_ref()?;
+                let index = below.found.iter().position(|found| &found.path == path)?;
+                let item = Item::Below(u32::try_from(index).ok()?);
+                self.visible.iter().position(|&other| other == item)
+            }
+        }
     }
 
     fn get(&self, index: usize) -> Option<Entry<'_>> {
-        let place = *self.visible.get(index)?;
-        self.listing.get(place as usize)
+        match *self.visible.get(index)? {
+            Item::Here(place) => self.listing.get(place as usize),
+            Item::Below(index) => {
+                let found = self.below.as_ref()?.found.get(index as usize)?;
+                Some(Entry {
+                    name: found.name(),
+                    kind: found.kind,
+                    folder: found.folder(),
+                })
+            }
+        }
     }
 
     fn selected_entry(&self) -> Option<Entry<'_>> {
@@ -273,6 +537,11 @@ impl Shown {
     /// The first entry that it shows, if any.
     fn first(&self) -> Option<usize> {
         (!self.visible.is_empty()).then_some(0)
+    }
+
+    /// Whether it waits for another folder than the one that it shows.
+    fn left(&self, pending: Option<&Pending>) -> bool {
+        pending.is_some_and(|pending| pending.request.folder != self.folder)
     }
 }
 
@@ -327,15 +596,29 @@ impl Explorer {
     }
 
     /// Goes into the entry that is selected, if it is a folder that it can
-    /// open, without a filter.
+    /// open, without a filter. One found below is opened by its path; and
+    /// for a file found below, it goes to its folder, and selects it there
+    /// when its listing comes.
     pub fn enter(&mut self) -> Option<Request> {
         let shown = self.shown.as_ref()?;
         let entry = shown.selected_entry()?;
-        if !entry.kind.folder || entry.kind.lossy {
+        if entry.kind.lossy {
             return None;
         }
-        let folder = path::join(&shown.folder, entry.name);
-        let request = self.request(folder, None);
+        let (folder, select) = if entry.folder.is_empty() {
+            if !entry.kind.folder {
+                return None;
+            }
+            (path::join(&shown.folder, entry.name), None)
+        } else {
+            let parent = path::join(&shown.folder, entry.folder);
+            if entry.kind.folder {
+                (path::join(&parent, entry.name), None)
+            } else {
+                (parent, Some(entry.name.to_owned()))
+            }
+        };
+        let request = self.request(folder, select);
         self.clear_filter();
         Some(request)
     }
@@ -376,13 +659,17 @@ impl Explorer {
     }
 
     /// Reads again the folder that it goes to, or else the one that it
-    /// shows, and keeps the entry that is selected, and the filter.
+    /// shows, and keeps the entry of the folder that is selected, and the
+    /// filter, with which it searches below it again.
     pub fn refresh(&mut self) -> Option<Request> {
         let (folder, select) = if let Some(pending) = &self.pending {
             (pending.request.folder.clone(), pending.select.clone())
         } else {
             let shown = self.shown.as_ref()?;
-            let select = shown.selected_entry().map(|entry| entry.name.to_owned());
+            let select = shown
+                .selected_entry()
+                .filter(|entry| entry.folder.is_empty())
+                .map(|entry| entry.name.to_owned());
             (shown.folder.clone(), select)
         };
         Some(self.request(folder, select))
@@ -418,12 +705,16 @@ impl Explorer {
         };
         let mut shown = Shown {
             folder: pending.request.folder,
+            ticket,
             listing,
             failure,
             query: Query::new(&self.filter),
+            here: Vec::new(),
             visible: Vec::new(),
             total: 0,
             selected: None,
+            following: true,
+            below: None,
         };
         shown.show(self.show_hidden, &mut self.matcher);
         shown.selected = pending
@@ -431,16 +722,22 @@ impl Explorer {
             .and_then(|name| shown.visible_place(&name))
             .or_else(|| shown.first());
         self.shown = Some(shown);
+        self.search_below();
         true
     }
 
-    /// Selects the entry at `index` of the ones that it shows. Returns
+    /// Selects the entry at `index` of the ones that it shows: from then on,
+    /// the same one stays selected while the ones found below come. Returns
     /// whether the selection changed.
     pub fn select(&mut self, index: usize) -> bool {
         let Some(shown) = &mut self.shown else {
             return false;
         };
-        if index >= shown.visible.len() || shown.selected == Some(index) {
+        if index >= shown.visible.len() {
+            return false;
+        }
+        shown.following = false;
+        if shown.selected == Some(index) {
             return false;
         }
         shown.selected = Some(index);
@@ -487,10 +784,16 @@ impl Explorer {
         let selected = shown.selected_place();
         let before = shown.visible.len();
         shown.show(show, &mut self.matcher);
+        self.search_below();
+        let Some(shown) = &mut self.shown else {
+            return false;
+        };
         shown.selected = match selected {
             Some(place) if !shown.visible.is_empty() => shown.index_of(place).or_else(|| {
                 if shown.query.is_empty() {
-                    let index = shown.visible.partition_point(|&other| other < place);
+                    let index = shown.visible.partition_point(
+                        |&item| matches!(item, Item::Here(other) if other < place),
+                    );
                     Some(index.min(shown.visible.len() - 1))
                 } else {
                     shown.first()
@@ -528,6 +831,7 @@ impl Explorer {
                 .as_ref()
                 .filter(|shown| shown.folder == pending.request.folder)
                 .and_then(Shown::selected_entry)
+                .filter(|entry| entry.folder.is_empty())
                 .map(|entry| entry.name.to_owned());
         }
         changed
@@ -541,18 +845,14 @@ impl Explorer {
     }
 
     /// Filters the entries that it shows with the filter, if it shows the
-    /// folder that it goes to and the filter is another one: the best entry
-    /// is selected, or without letters, the one that was selected. Returns
-    /// whether they changed.
+    /// folder that it goes to and the filter is another one, and searches
+    /// below it: the best entry is selected, or without letters, the one
+    /// that was selected. Returns whether they changed.
     fn apply_filter(&mut self) -> bool {
         let Some(shown) = &mut self.shown else {
             return false;
         };
-        if self
-            .pending
-            .as_ref()
-            .is_some_and(|pending| pending.request.folder != shown.folder)
-        {
+        if shown.left(self.pending.as_ref()) {
             return false;
         }
         let query = Query::new(&self.filter);
@@ -562,6 +862,11 @@ impl Explorer {
         let selected = shown.selected_place();
         shown.query = query;
         shown.show(self.show_hidden, &mut self.matcher);
+        self.search_below();
+        let Some(shown) = &mut self.shown else {
+            return false;
+        };
+        shown.following = true;
         shown.selected = if shown.query.is_empty() {
             selected.and_then(|place| shown.index_of(place))
         } else {
@@ -571,20 +876,104 @@ impl Explorer {
         true
     }
 
-    /// How many entries pass the filter, and how many it shows without it,
-    /// while the entries that it shows passed it: not without a filter, nor
-    /// while it waits for another folder, which starts without one.
-    pub fn filtered(&self) -> Option<(usize, usize)> {
+    /// Asks for another search below the folder that it shows, with the
+    /// filter, which drops what the one before found; or for none, without
+    /// letters, in This PC, or if it could not read the folder.
+    fn search_below(&mut self) {
+        let Some(shown) = &mut self.shown else {
+            return;
+        };
+        shown.below = None;
+        if shown.query.is_empty() || shown.folder == path::THIS_PC || shown.failure.is_some() {
+            return;
+        }
+        self.tickets += 1;
+        shown.below = Some(Below::new(Search {
+            ticket: Ticket(self.tickets),
+            folder: shown.folder.clone(),
+            reading: shown.ticket,
+            filter: self.filter.clone(),
+            show_hidden: self.show_hidden,
+        }));
+        shown.merge();
+    }
+
+    /// The search below the folder that it shows, for its filter, while the
+    /// entries that it shows passed it: the platform walks the folders below
+    /// and gives back what it finds ([`Explorer::found`]). Another ticket is
+    /// another search, and none, that none is needed: without a filter, in
+    /// This PC, or while it waits for another folder.
+    pub fn search(&self) -> Option<&Search> {
         let shown = self.shown.as_ref()?;
-        if shown.query.is_empty()
-            || self
-                .pending
-                .as_ref()
-                .is_some_and(|pending| pending.request.folder != shown.folder)
-        {
+        if shown.left(self.pending.as_ref()) {
             return None;
         }
-        Some((shown.visible.len(), shown.total))
+        shown.below.as_ref().map(|below| &below.search)
+    }
+
+    /// Takes a part of the answer of the platform to the search of its
+    /// ticket: only the answer to the last search counts. The entries found
+    /// below go among the ones that it shows, by their scores, the best
+    /// [`KEPT`] of them; the best one stays selected, or if the user moved
+    /// the selection, the entry that was selected. Returns whether it shows
+    /// something else: other entries, or other counts.
+    pub fn found(&mut self, batch: Batch) -> bool {
+        let Some(shown) = &mut self.shown else {
+            return false;
+        };
+        if shown.left(self.pending.as_ref()) {
+            return false;
+        }
+        let mark = shown.mark();
+        let Some(below) = &mut shown.below else {
+            return false;
+        };
+        if below.search.ticket != batch.ticket {
+            return false;
+        }
+        let counted = (below.searched, below.matched, below.progress)
+            != (batch.searched, batch.matched, batch.progress);
+        below.searched = batch.searched;
+        below.matched = batch.matched;
+        below.progress = batch.progress;
+        if !below.keep(batch.found) {
+            return counted;
+        }
+        shown.merge();
+        let found = if shown.following {
+            None
+        } else {
+            mark.and_then(|mark| shown.find(&mark))
+        };
+        if found.is_none() {
+            shown.following = true;
+        }
+        shown.selected = found.or_else(|| shown.first());
+        true
+    }
+
+    /// How many entries pass the filter, and how many it shows without it,
+    /// while the entries that it shows passed it: not without a filter, nor
+    /// while it waits for another folder, which starts without one. Both
+    /// count the entries below too, as far as the search walked: all the
+    /// ones that match, also the ones that it does not keep.
+    pub fn filtered(&self) -> Option<(usize, usize)> {
+        let shown = self.shown.as_ref()?;
+        if shown.query.is_empty() || shown.left(self.pending.as_ref()) {
+            return None;
+        }
+        let (searched, matched) = shown
+            .below
+            .as_ref()
+            .map_or((0, 0), |below| (below.searched, below.matched));
+        Some((shown.here.len() + matched, shown.total + searched))
+    }
+
+    /// Where the search below the folder is, while the entries that it
+    /// shows passed the filter, if it searches below.
+    pub fn progress(&self) -> Option<Progress> {
+        self.filtered()?;
+        Some(self.shown.as_ref()?.below.as_ref()?.progress)
     }
 
     /// How many entries it shows without the filter.
@@ -661,12 +1050,9 @@ impl Explorer {
 
     /// The entries that it shows, in order.
     pub fn entries(&self) -> impl Iterator<Item = Entry<'_>> {
-        self.shown.iter().flat_map(|shown| {
-            shown
-                .visible
-                .iter()
-                .filter_map(|&place| shown.listing.get(place as usize))
-        })
+        self.shown
+            .iter()
+            .flat_map(|shown| (0..shown.visible.len()).filter_map(|index| shown.get(index)))
     }
 
     /// The place of the entry that is selected, among the ones that it
@@ -680,11 +1066,20 @@ impl Explorer {
         self.shown.as_ref()?.selected_entry()
     }
 
-    /// The path of the entry that is selected, unless its name is not
-    /// valid UTF-16 ([`Kind::lossy`]).
+    /// The path of the entry that is selected, also one found below, unless
+    /// its name is not valid UTF-16 ([`Kind::lossy`]).
     pub fn selected_path(&self) -> Option<String> {
         let shown = self.shown.as_ref()?;
         let entry = shown.selected_entry()?;
-        (!entry.kind.lossy).then(|| path::join(&shown.folder, entry.name))
+        if entry.kind.lossy {
+            return None;
+        }
+        if entry.folder.is_empty() {
+            return Some(path::join(&shown.folder, entry.name));
+        }
+        Some(path::join(
+            &path::join(&shown.folder, entry.folder),
+            entry.name,
+        ))
     }
 }
