@@ -2266,18 +2266,20 @@ fn enter_goes_into_a_folder_found_below_or_to_the_folder_of_a_file() {
     assert_eq!(selected_name(&view), Some("srv.txt"));
 }
 
+/// The pixels of the first row of `text`, as the message of a folder that
+/// could not be read, which goes one row higher than with the filter.
+fn message(text: &str) -> Vec<u32> {
+    let now = Instant::now();
+    let (mut view, fake) = open_in(r"C:\y", &[], now);
+    view.key(&key(VK_F5), now);
+    fake.reply(Err(text.to_owned()));
+    view.woke();
+    strip(&draw(&mut view), 61)
+}
+
 #[test]
 fn while_it_searches_below_without_matches_it_says_so() {
     let now = Instant::now();
-    // The messages, as the ones of a folder that could not be read, one
-    // row higher, without the row of the filter.
-    let message = |text: &str| {
-        let (mut view, fake) = open_in(r"C:\y", &[], now);
-        view.key(&key(VK_F5), now);
-        fake.reply(Err(text.to_owned()));
-        view.woke();
-        strip(&draw(&mut view), 61)
-    };
     let (mut view, fake) = open_in(r"C:\x", &ENTRIES, now);
     type_in(&mut view, "zz", now);
     assert_eq!(strip(&draw(&mut view), 90), message(SEARCHING_TEXT));
@@ -2291,6 +2293,10 @@ fn while_it_searches_below_without_matches_it_says_so() {
     assert!(view.woke());
     assert!(damage(&mut view).contains(&FILTERED_LIST));
     assert_eq!(strip(&draw(&mut view), 90), message(NO_MATCHES_TEXT));
+    // Ctrl+H searches again, and says so, though the entries are the same.
+    view.key(&key_with(VK_H, ControlKeys::LEFT_CTRL), now);
+    assert!(damage(&mut view).contains(&FILTERED_LIST));
+    assert_eq!(strip(&draw(&mut view), 90), message(SEARCHING_TEXT));
 }
 
 #[test]

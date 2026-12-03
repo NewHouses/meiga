@@ -1465,9 +1465,14 @@ impl ExplorerView {
     /// walks it again with them, or without them.
     fn toggle_hidden(&mut self) {
         let show = !self.explorer.show_hidden();
+        let progress = self.explorer.progress();
         let changed = self.explorer.set_show_hidden(show);
         self.update_search(false);
-        if changed && let Some(open) = &self.open {
+        // Without entries, the message says whether it searches again.
+        let searching = self.explorer.is_empty() && self.explorer.progress() != progress;
+        if (changed || searching)
+            && let Some(open) = &self.open
+        {
             let list = open.layout.list();
             self.damage(list);
             self.reveal();
