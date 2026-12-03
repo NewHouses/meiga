@@ -15,15 +15,33 @@ use meiga_core::environment::Environment;
 use meiga_core::geometry::GridSize;
 use meiga_core::model::TabId;
 use meiga_core::profile::Launch;
+use meiga_core::prompt::Shell;
 use meiga_core::shell;
-use meiga_core::term::{Changes, Folder, Mark, Terminal};
+use meiga_core::term::{Changes, Folder, Mark, Modes, Terminal};
 use meiga_win::Error;
 use meiga_win::conpty::{self, Command, Input, Output, Pty};
 use meiga_win::window::Waker;
 
+use crate::explorer::Cannot;
+
 /// `ERROR_DIRECTORY`: the error of Windows when the folder where a program
 /// starts is not there, or is not a folder.
 const ERROR_DIRECTORY: i32 = 267;
+
+/// The shell of a tab at its prompt, as the explorer writes to it
+/// ([`Shared::at_prompt`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AtPrompt {
+    pub shell: Shell,
+    /// Its command line is as the shell left it, empty
+    /// ([`Terminal::prompt_untouched`]).
+    pub untouched: bool,
+    /// How many prompts it ended: one more says that a new one came.
+    pub prompts: u64,
+    /// The modes of the terminal, with which meiga writes the keys and the
+    /// text.
+    pub modes: Modes,
+}
 
 /// What the reader thread of the session and the window share, behind a
 /// mutex: the terminal, and what the window has been woken up for.
@@ -232,6 +250,40 @@ impl Shared {
         mem::take(&mut self.clipboard_changed)
             .then(|| self.terminal.take_clipboard())
             .flatten()
+    }
+
+    /// The shell of `command`, the program of the tab, at its prompt, for
+    /// the explorer to write to it (subphase 5.5, ADR 0041), with `computer`
+    /// as the name of this computer: the last mark that it wrote is B, the
+    /// end of a prompt, and meiga knows how to write to it ([`Shell::at`]).
+    /// Otherwise, why it cannot: its program ended, a program uses the
+    /// alternate screen, a command runs, the shell never wrote a mark, or
+    /// shows its prompt or ended a command, which is not the prompt yet, or
+    /// it is one that meiga does not know.
+    pub fn at_prompt(&self, command: &str, computer: Option<&str>) -> Result<AtPrompt, Cannot> {
+        if self.ended {
+            return Err(Cannot::Ended);
+        }
+        let modes = self.terminal.modes();
+        if modes.alt_screen {
+            return Err(Cannot::FullScreen);
+        }
+        if self.runs_command(command) {
+            return Err(Cannot::Running);
+        }
+        let shell = self.terminal.shell();
+        match shell.mark() {
+            None => return Err(Cannot::Shell),
+            Some(Mark::Command) => {}
+            Some(_) => return Err(Cannot::NotReady),
+        }
+        let kind = Shell::at(shell.local_folder(), command, computer).ok_or(Cannot::Shell)?;
+        Ok(AtPrompt {
+            shell: kind,
+            untouched: self.terminal.prompt_untouched(),
+            prompts: shell.prompts(),
+            modes,
+        })
     }
 
     /// Notes that the program ended with `exit_code`, or without one, which
@@ -627,6 +679,69 @@ mod tests {
         shared.restart();
         shared.terminal.feed(b"\x1b]133;C\x07");
         assert!(shared.runs_command(PWSH));
+    }
+
+    #[test]
+    fn the_explorer_writes_only_to_a_shell_that_meiga_knows_at_its_prompt() {
+        const PWSH: &str = "pwsh";
+        const CMD: &str = r"C:\WINDOWS\system32\cmd.exe";
+        const GIT_BASH: &str = r#""C:\Program Files\Git\bin\bash.exe" -i -l"#;
+        let at = |shared: &Shared, command| {
+            shared
+                .at_prompt(command, Some("ANA-PC"))
+                .map(|at| (at.shell, at.untouched))
+        };
+        let mut shared = Shared::new(Terminal::new(GridSize::new(40, 4)));
+        // Without marks, meiga does not know the shell.
+        assert_eq!(at(&shared, PWSH), Err(Cannot::Shell));
+        // At its prompt, after B, with a folder of Windows: PowerShell or
+        // cmd, as the program of the tab; another one, meiga does not know.
+        shared
+            .terminal
+            .feed(b"\x1b]133;A\x07\x1b]9;9;\"C:\\x\"\x07PS> \x1b]133;B\x07");
+        assert_eq!(at(&shared, PWSH), Ok((Shell::PowerShell, true)));
+        assert_eq!(at(&shared, CMD), Ok((Shell::Cmd, true)));
+        assert_eq!(at(&shared, GIT_BASH), Err(Cannot::Shell));
+        let prompts = shared.at_prompt(PWSH, None).unwrap().prompts;
+        // What the user types touches the command line.
+        shared.terminal.feed(b"dir");
+        assert_eq!(at(&shared, PWSH), Ok((Shell::PowerShell, false)));
+        // A command runs, and in it a program on the alternate screen.
+        shared.terminal.feed(b"\x1b]133;C\x07");
+        assert_eq!(at(&shared, PWSH), Err(Cannot::Running));
+        shared.terminal.feed(b"\x1b[?1049h");
+        assert_eq!(at(&shared, PWSH), Err(Cannot::FullScreen));
+        shared.terminal.feed(b"\x1b[?1049l");
+        // The command ended, and the prompt starts: not yet.
+        shared.terminal.feed(b"\x1b]133;D;0\x07");
+        assert_eq!(at(&shared, PWSH), Err(Cannot::NotReady));
+        shared.terminal.feed(b"\x1b]133;A\x07");
+        assert_eq!(at(&shared, PWSH), Err(Cannot::NotReady));
+        shared.terminal.feed(b"PS> \x1b]133;B\x07");
+        let again = shared.at_prompt(PWSH, None).unwrap();
+        assert_eq!((again.prompts, again.untouched), (prompts + 1, true));
+        // cmd, while its title says the command that it runs.
+        shared
+            .terminal
+            .feed(b"\x1b]0;C:\\WINDOWS\\system32\\cmd.exe - ping x\x07");
+        assert_eq!(at(&shared, CMD), Err(Cannot::Running));
+        shared
+            .terminal
+            .feed(b"\x1b]0;C:\\WINDOWS\\system32\\cmd.exe\x07");
+        assert_eq!(at(&shared, CMD), Ok((Shell::Cmd, true)));
+        // A shell of WSL, also in a tab of PowerShell, but not one in another
+        // computer.
+        shared
+            .terminal
+            .feed(b"\x1b]7;file://ANA-PC/home/ana\x07\x1b]133;A\x07$ \x1b]133;B\x07");
+        assert_eq!(at(&shared, PWSH), Ok((Shell::Wsl, true)));
+        shared
+            .terminal
+            .feed(b"\x1b]7;file://server/srv\x07\x1b]133;A\x07$ \x1b]133;B\x07");
+        assert_eq!(at(&shared, PWSH), Err(Cannot::Shell));
+        // Once the program ended.
+        shared.end(Some(1));
+        assert_eq!(at(&shared, PWSH), Err(Cannot::Ended));
     }
 
     #[test]

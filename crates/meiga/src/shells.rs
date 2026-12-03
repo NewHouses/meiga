@@ -41,6 +41,9 @@ pub struct Shells {
     block: Vec<u16>,
     /// The home folder of the user, where the profiles start.
     home: Option<String>,
+    /// The name of this computer, which a shell of WSL gives with its
+    /// folders also from a tab of PowerShell or cmd (subphase 5.5).
+    computer: Option<String>,
     /// The folder of the system, where `wsl.exe` is.
     system: String,
     /// The path of the shell integration that PowerShell loads, unless the
@@ -88,6 +91,7 @@ impl Shells {
             config,
             block: terminal_environment(&environment, bash.as_deref()).block(),
             home: environment.get("USERPROFILE"),
+            computer: environment.get("COMPUTERNAME"),
             environment,
             system,
             script,
@@ -138,6 +142,11 @@ impl Shells {
     /// The folder of the system, where `wsl.exe` is.
     pub fn system(&self) -> &str {
         &self.system
+    }
+
+    /// The name of this computer, if Windows gives it.
+    pub fn computer(&self) -> Option<&str> {
+        self.computer.as_deref()
     }
 
     /// What the shell integration gives the shells.
@@ -338,6 +347,7 @@ mod tests {
             environment,
             block: Vec::new(),
             home: Some(r"C:\Users\ana".to_owned()),
+            computer: Some("ANA-PC".to_owned()),
             system: r"C:\WINDOWS\system32".to_owned(),
             script: Some(r"C:\Users\ana\AppData\Local\meiga\meiga.ps1".to_owned()),
             prompt: Some("$P$G!".to_owned()),
@@ -385,6 +395,7 @@ mod tests {
                 environment,
                 block: Vec::new(),
                 home: None,
+                computer: None,
                 system: String::new(),
                 script: None,
                 prompt: None,

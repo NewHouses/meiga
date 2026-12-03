@@ -10,11 +10,18 @@
 //!
 //! While it is open, it gets the keys that go down, and all the mouse, as
 //! the menu (ADR 0021). ↑ and ↓ move the selection, Page Up and Page Down a
-//! page, and Home and End to the first and the last entry; → and Enter go
-//! into the folder that is selected; ← and Alt+↑ go up, to the folder where
-//! it was, or from a root to This PC, which lists the drives; Ctrl+H shows
-//! or hides the hidden entries, until meiga ends; and F5 reads the folder
-//! again. Enter on a file of the folder does nothing yet.
+//! page, and Home and End to the first and the last entry; → goes into the
+//! folder that is selected; ← and Alt+↑ go up, to the folder where it was,
+//! or from a root to This PC, which lists the drives; Ctrl+H shows or hides
+//! the hidden entries, until meiga ends; and F5 reads the folder again.
+//!
+//! Enter takes the shell of the tab to the folder that is selected, and
+//! writes the path of a file at its prompt; Shift+Enter takes it to the
+//! folder that the panel shows; and Ctrl+Enter, or Ctrl+Shift+Enter, opens
+//! a tab there, or in the folder of the file (subphase 5.5, ADR 0041). The
+//! panel asks it of its window ([`ExplorerView::take_action`]), which closes
+//! it once it did it, or tells it why it cannot ([`ExplorerView::cannot`]):
+//! a note at its bottom says it, until the next key or click.
 //!
 //! The letters, the digits, the signs and the space write the filter, in a
 //! text field (ADR 0030) whose caret is always at its end, in a row below
@@ -35,13 +42,15 @@
 //! each with its own folder after its name, dimmer, cut on the left with
 //! `…` if it does not fit. While it searches, the count ends with `…`, and
 //! with `+` if a limit left out folders below; and with no entry that
-//! matches yet, the panel says "Searching…". Enter, → and a double click go
-//! into a folder found below, and on a file found below, to its folder,
-//! selecting it there. Without letters, the search keeps what it walked for
+//! matches yet, the panel says "Searching…". → goes into a folder found
+//! below, and on a file found below, to its folder, selecting it there;
+//! Enter and a double click do with them what they do with the entries of
+//! the folder. Without letters, the search keeps what it walked for
 //! the next ones, until the panel goes to another folder, reads it again,
 //! shows or hides the hidden entries, or closes.
 //!
-//! A click selects an entry, and a double click on a folder goes into it; a
+//! A click selects an entry, and a double click goes into a folder, and on
+//! a file does what Enter does; a
 //! click on This PC, on the left of the path, goes there, selecting the
 //! drive where it was, and one on a part of the path, to its folder; and
 //! the wheel scrolls the entries, as the scroll bar on their right, the one
@@ -339,6 +348,9 @@ struct Open {
     since: Instant,
     /// Whether the last frame showed the caret.
     caret_shown: bool,
+    /// Why the panel cannot do what the user asked last, which its note
+    /// says, until the next key or click.
+    note: Option<Cannot>,
 }
 
 /// What the panel takes of Windows: the settings of the mouse, and those of
@@ -357,6 +369,66 @@ pub enum Keyed {
     /// The text of the clipboard goes to [`ExplorerView::paste`]: Ctrl+V and
     /// Shift+Insert.
     Paste,
+}
+
+/// What the panel asks of the tab whose folder it shows, which takes it
+/// with [`ExplorerView::take_action`] (subphase 5.5, ADR 0041).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Action {
+    /// Take the shell of the tab to this folder: Enter on a folder, and
+    /// Shift+Enter, to the one that the panel shows.
+    GoTo(String),
+    /// Write this path at the prompt of the shell, where its cursor is:
+    /// Enter, or a double click, on a file.
+    Insert(String),
+    /// Open a tab with the profile of the tab in this folder, right after
+    /// it: Ctrl+Enter on a folder, or in the folder of a file, and
+    /// Ctrl+Shift+Enter in the one that the panel shows.
+    NewTab(String),
+}
+
+/// Why the panel cannot do what the user asked, which its note says until
+/// the next key or click ([`ExplorerView::cannot`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Cannot {
+    /// Shift+Enter in This PC, which is not a folder.
+    ThisPc,
+    /// The name of the entry is not valid UTF-16, or its path has a control
+    /// character, which the shells read as keys.
+    Name,
+    /// The program of the tab ended.
+    Ended,
+    /// meiga does not know where the prompt of the shell is, or how to write
+    /// to it: a shell without the shell integration, the bash of Git, or
+    /// one in another computer.
+    Shell,
+    /// The shell runs a command.
+    Running,
+    /// The shell is not at its prompt yet: it shows it, or a command ended.
+    NotReady,
+    /// A program uses the alternate screen, as the full-screen ones do.
+    FullScreen,
+    /// The shell has no path for that one: one of the network in WSL.
+    Path,
+    /// After Ctrl+C, no new prompt came in time.
+    NotCleared,
+}
+
+impl Cannot {
+    /// What the note says.
+    pub const fn text(self) -> &'static str {
+        match self {
+            Self::ThisPc => "This PC is not a folder.",
+            Self::Name => "meiga cannot write this name.",
+            Self::Ended => "The program of this tab ended.",
+            Self::Shell => "meiga does not know the prompt of this shell.",
+            Self::Running => "A command is running.",
+            Self::NotReady => "The shell is not at its prompt yet.",
+            Self::FullScreen => "A full-screen program is running.",
+            Self::Path => "This shell has no path for it.",
+            Self::NotCleared => "The shell did not cancel its command line.",
+        }
+    }
 }
 
 /// The entries, as the scroll bar scrolls them: `len` entries in `rows`
@@ -432,6 +504,9 @@ pub struct ExplorerView {
     /// Whether the reader keeps a walk of the folders below the folder,
     /// also paused, without a filter.
     walking: bool,
+    /// What the panel asks of the tab of its folder, until the window takes
+    /// it.
+    action: Option<Action>,
     /// The areas that changed since the last frame.
     damage: Vec<Rect>,
     /// The cells of a text, where the letters of the filter go in a name,
@@ -457,6 +532,7 @@ impl ExplorerView {
             spent_back: false,
             searching: None,
             walking: false,
+            action: None,
             damage: Vec::new(),
             cells: Vec::new(),
             positions: Vec::new(),
@@ -553,6 +629,7 @@ impl ExplorerView {
             thickness: blink::thickness(settings.caret, dpi),
             since: now,
             caret_shown: false,
+            note: None,
         });
         self.damage(layout.panel());
         self.update_header();
@@ -647,6 +724,7 @@ impl ExplorerView {
             event.controls.ctrl(),
             event.controls.shift(),
         );
+        self.clear_note();
         // A character that is not of its key goes to the filter: the one of
         // a dead key that does not join with Backspace, Enter, Tab or Esc,
         // which Windows writes with them. The key comes next, with its own
@@ -677,7 +755,10 @@ impl ExplorerView {
             VK_NEXT => self.select_by(page),
             VK_HOME => self.select_with(Explorer::select_first),
             VK_END => self.select_with(Explorer::select_last),
-            VK_RIGHT | VK_RETURN => self.enter(now),
+            VK_RIGHT => self.enter(now),
+            // Not with Alt, nor with AltGr, which is Ctrl+Alt for Windows.
+            VK_RETURN if !alt => self.accept(ctrl, shift),
+            VK_RETURN => {}
             // Alt+Backspace and Alt+Shift+Backspace, which undo and redo in
             // a text field, do nothing with the filter, which has no
             // history, as Ctrl+Z.
@@ -716,6 +797,23 @@ impl ExplorerView {
         };
         open.field.paste(text);
         self.filter_edited(now);
+    }
+
+    /// Takes what the panel asks of the tab of its folder, if a key or a
+    /// double click asked something since it was last taken.
+    pub fn take_action(&mut self) -> Option<Action> {
+        self.action.take()
+    }
+
+    /// Says in the note, at the bottom of the panel, why it cannot do what
+    /// the user asked, until the next key or click.
+    pub fn cannot(&mut self, why: Cannot) {
+        if let Some(open) = &mut self.open {
+            open.note = Some(why);
+            self.relayout();
+            self.reveal();
+            self.update_thumb();
+        }
     }
 
     /// The pointer moved to `at`, in the window, at `now`: it highlights
@@ -763,18 +861,20 @@ impl ExplorerView {
     }
 
     /// `button` went down at `at`, at `now`: outside the panel, it closes
-    /// it; in it, the left button selects an entry, and goes into it if it
-    /// is a folder with a double click, presses a part of the path, or the
+    /// it; in it, it takes the note away, and the left button selects an
+    /// entry, and with a double click goes into it if it is a folder, or
+    /// writes its path if it is a file, presses a part of the path, or the
     /// scroll bar.
     pub fn down(&mut self, button: Button, at: Point, now: Instant) {
         let part = self.part_at(at);
-        let Some(open) = &mut self.open else {
-            return;
-        };
         if part == Part::Outside {
             self.close();
             return;
         }
+        self.clear_note();
+        let Some(open) = &mut self.open else {
+            return;
+        };
         if open.pressed.is_some() || button != Button::Left {
             return;
         }
@@ -788,7 +888,7 @@ impl ExplorerView {
         }
         let pressed = match part {
             _ if double => {
-                self.enter(now);
+                self.open_entry(now);
                 Pressed::Entry
             }
             Part::Entry(index) => {
@@ -1057,6 +1157,9 @@ impl ExplorerView {
             draw_filter(canvas, font, open, cells);
             canvas.fill(layout.filter_line(), LINE);
         }
+        if let Some(why) = open.note {
+            draw_note(canvas, font, layout, why, cells);
+        }
         let message = if *waiting {
             Some(READING_TEXT)
         } else if *fresh {
@@ -1316,12 +1419,13 @@ impl ExplorerView {
         self.update_thumb();
     }
 
-    /// Brings the row of the filter up to date: the field follows the
-    /// filter of the explorer, which going to another folder deletes; the
-    /// row is there while the filter has letters, with the rows of the
-    /// entries below it; and it says how many entries match the filter, if
-    /// the ones that it shows passed it, with `…` while the search below
-    /// the folder goes on, and `+` if a limit stopped it.
+    /// Brings the row of the filter, and the note, up to date: the field
+    /// follows the filter of the explorer, which going to another folder
+    /// deletes; the row is there while the filter has letters, with the
+    /// rows of the entries below it; and it says how many entries match the
+    /// filter, if the ones that it shows passed it, with `…` while the
+    /// search below the folder goes on, and `+` if a limit stopped it. The
+    /// note, at the bottom, has the lines of its text.
     fn relayout(&mut self) {
         let Some(open) = &mut self.open else {
             return;
@@ -1330,9 +1434,13 @@ impl ExplorerView {
             open.field.set_text(self.explorer.filter());
         }
         let filtering = !open.field.text().is_empty();
-        let moved = open.layout.is_filtering() != filtering;
+        let note_lines = open.note.map_or(0, |why| {
+            wrap(why.text(), open.layout.note_columns()).len().max(1)
+        });
+        let moved =
+            open.layout.is_filtering() != filtering || open.layout.note_lines() != note_lines;
         if moved {
-            open.layout = open.layout.with_filter(filtering);
+            open.layout = open.layout.with_filter(filtering).with_note(note_lines);
             open.bar.set_area(open.layout.strip());
             push_damage(&mut self.damage, open.layout.panel());
         }
@@ -1414,6 +1522,73 @@ impl ExplorerView {
         }
         if let Some(request) = self.explorer.enter() {
             self.read(request, now);
+        }
+    }
+
+    /// Asks the tab of the folder for what Enter does (subphase 5.5): with
+    /// Shift, on the folder that the panel shows, and otherwise on the entry
+    /// that is selected, unless the panel shows no entries. On a folder, it
+    /// takes the shell of the tab there, and on a file it writes its path
+    /// at its prompt; with Ctrl, it opens a tab in the folder, or in the
+    /// one of the file. This PC is not a folder, and the path of a name that
+    /// is not valid UTF-16 cannot be written: the note says it.
+    fn accept(&mut self, new_tab: bool, shown: bool) {
+        if self.hides_entries() {
+            return;
+        }
+        let action = if shown {
+            match self.explorer.folder() {
+                None => return,
+                Some(THIS_PC) => return self.cannot(Cannot::ThisPc),
+                Some(folder) if new_tab => Action::NewTab(folder.to_owned()),
+                Some(folder) => Action::GoTo(folder.to_owned()),
+            }
+        } else {
+            let Some(folder) = self
+                .explorer
+                .selected_entry()
+                .map(|entry| entry.kind.folder)
+            else {
+                return;
+            };
+            let Some(path) = self.explorer.selected_path() else {
+                return self.cannot(Cannot::Name);
+            };
+            match (folder, new_tab) {
+                (true, false) => Action::GoTo(path),
+                (true, true) => Action::NewTab(path),
+                (false, false) => Action::Insert(path),
+                (false, true) => match path::parent(&path) {
+                    Some((parent, _)) => Action::NewTab(parent.to_owned()),
+                    None => return,
+                },
+            }
+        };
+        self.action = Some(action);
+    }
+
+    /// What a double click does on the entry that is selected, as in the
+    /// Explorer: it goes into a folder, as →, and writes the path of a file
+    /// at the prompt, as Enter.
+    fn open_entry(&mut self, now: Instant) {
+        let file = self
+            .explorer
+            .selected_entry()
+            .is_some_and(|entry| !entry.kind.folder);
+        if file {
+            self.accept(false, false);
+        } else {
+            self.enter(now);
+        }
+    }
+
+    /// Takes the note away, if the panel has one.
+    fn clear_note(&mut self) {
+        if let Some(open) = &mut self.open
+            && open.note.take().is_some()
+        {
+            self.relayout();
+            self.update_thumb();
         }
     }
 
@@ -1717,6 +1892,27 @@ fn draw_message(
         cells.clear();
         cells.extend(text::cells(line));
         draw_text(canvas, font, room, cells, DIM, BACKGROUND);
+    }
+}
+
+/// Draws the note of the panel, `why`, at its bottom, below its line, in
+/// as many lines as it needs.
+fn draw_note(
+    canvas: &mut Canvas<'_>,
+    font: &mut Font,
+    layout: &Layout,
+    why: Cannot,
+    cells: &mut Vec<CellChar>,
+) {
+    canvas.fill(layout.note_line(), LINE);
+    for (place, line) in wrap(why.text(), layout.note_columns())
+        .into_iter()
+        .enumerate()
+    {
+        let room = layout.note_text(place).intersection(layout.note());
+        cells.clear();
+        cells.extend(text::cells(line));
+        draw_text(canvas, font, room, cells, TEXT, BACKGROUND);
     }
 }
 

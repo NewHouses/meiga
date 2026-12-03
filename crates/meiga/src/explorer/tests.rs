@@ -337,9 +337,9 @@ fn the_keys_move_the_selection_and_draw_only_the_rows_that_change() {
 fn the_keys_go_into_a_folder_and_up_and_read_it_again() {
     let now = Instant::now();
     let (mut view, fake) = open_in(r"C:\a\b", &[("c", FOLDER), ("f", FILE)], now);
-    // → and Enter go into the folder; ← and Backspace go up, to it.
-    for (go, up) in [(VK_RIGHT, VK_LEFT), (VK_RETURN, VK_BACK)] {
-        view.key(&key(go), now);
+    // → goes into the folder; ← and Backspace go up, to it.
+    for up in [VK_LEFT, VK_BACK] {
+        view.key(&key(VK_RIGHT), now);
         assert_eq!(fake.last(), r"C:\a\b\c");
         fake.answer(&[]);
         assert!(view.woke());
@@ -349,12 +349,18 @@ fn the_keys_go_into_a_folder_and_up_and_read_it_again() {
         assert!(view.woke());
         assert_eq!(selected_name(&view), Some("c"));
     }
-    // A file is not a folder: nothing yet.
+    // → on a file does nothing, and Enter does not go into a folder: it
+    // asks the tab for it (subphase 5.5).
     view.key(&key(VK_DOWN), now);
     let count = fake.count();
-    view.key(&key(VK_RETURN), now);
     view.key(&key(VK_RIGHT), now);
+    view.key(&key(VK_UP), now);
+    view.key(&key(VK_RETURN), now);
     assert_eq!(fake.count(), count);
+    assert_eq!(
+        view.take_action(),
+        Some(Action::GoTo(r"C:\a\b\c".to_owned()))
+    );
     // Alt+↑ goes up too, and from the root, to This PC.
     view.key(&key_with(VK_UP, ControlKeys::LEFT_ALT), now);
     assert_eq!(fake.last(), r"C:\a");
@@ -369,12 +375,12 @@ fn the_keys_go_into_a_folder_and_up_and_read_it_again() {
     fake.answer(&[(r"C:\", FOLDER)]);
     view.woke();
     assert_eq!(header(&view), Some(THIS_PC));
-    // F5 reads it again, and Enter goes into the drive.
+    // F5 reads it again, and → goes into the drive.
     view.key(&key(VK_F5), now);
     assert_eq!(fake.last(), THIS_PC);
     fake.answer(&[(r"C:\", FOLDER)]);
     view.woke();
-    view.key(&key(VK_RETURN), now);
+    view.key(&key(VK_RIGHT), now);
     assert_eq!(fake.last(), r"C:\");
     // Esc closes it.
     view.key(&key(VK_ESCAPE), now);
@@ -425,6 +431,7 @@ fn a_slow_folder_says_that_it_is_read_after_a_while() {
     view.key(&key(VK_RETURN), at(400));
     assert_eq!(selected_name(&view), Some("c"));
     assert_eq!(fake.last(), r"C:\a\b");
+    assert_eq!(view.take_action(), None);
     // Going up still goes, from the folder that it reads.
     view.key(&key(VK_LEFT), at(500));
     assert_eq!(fake.last(), r"C:\a");
@@ -506,16 +513,21 @@ fn a_click_selects_a_double_click_goes_into_a_folder_and_a_click_outside_closes(
     view.up(Button::Left, on_row(1), at(20));
     assert!(!view.is_pressed());
     assert_eq!(selected_name(&view), Some("f"));
-    // A double click on a file does nothing yet, and on a folder goes
-    // into it.
+    // A double click on a file asks the tab to write its path (subphase
+    // 5.5), and on a folder goes into it.
     let count = fake.count();
     view.down(Button::Left, on_row(1), at(100));
     view.up(Button::Left, on_row(1), at(110));
     assert_eq!(fake.count(), count);
+    assert_eq!(
+        view.take_action(),
+        Some(Action::Insert(r"C:\a\f".to_owned()))
+    );
     view.down(Button::Left, on_row(0), at(1000));
     view.up(Button::Left, on_row(0), at(1010));
     view.down(Button::Left, on_row(0), at(1100));
     assert_eq!(fake.last(), r"C:\a\b");
+    assert_eq!(view.take_action(), None);
     view.up(Button::Left, on_row(0), at(1110));
     // The right button, and a row without an entry, do nothing.
     view.down(Button::Right, on_row(1), at(2000));
@@ -655,7 +667,7 @@ fn this_pc_stays_pressed_while_the_path_changes_but_not_in_this_pc() {
     let (mut view, fake) = open_in(r"C:\Users\ana", &[("src", FOLDER)], now);
     view.moved(on, now);
     view.down(Button::Left, on, now);
-    view.key(&key(VK_RETURN), now);
+    view.key(&key(VK_RIGHT), now);
     fake.answer(&[]);
     assert!(view.woke());
     assert_eq!(header(&view), Some(r"C:\Users\ana\src"));
@@ -853,7 +865,7 @@ fn a_part_of_the_path_stays_pressed_while_the_entries_or_the_path_change() {
     // The path changes, `…\ana\source\repos\work\a-very-…`, and `repos`
     // moves: the part under the pointer does not look pressed, and `repos`
     // does, where it went, where the button going up goes to its folder.
-    view.key(&key(VK_RETURN), at(0));
+    view.key(&key(VK_RIGHT), at(0));
     view.update(at(300));
     assert_eq!(header(&view).map(|path| path.ends_with(long)), Some(true));
     assert!(!pressed(&mut view, 4));
@@ -1749,7 +1761,7 @@ fn going_into_a_folder_deletes_the_filter_and_the_next_letters_filter_it() {
     let now = Instant::now();
     let (mut view, fake) = open_in(r"C:\x", &ENTRIES, now);
     type_in(&mut view, "sr", now);
-    view.key(&key(VK_RETURN), now);
+    view.key(&key(VK_RIGHT), now);
     assert_eq!(fake.last(), r"C:\x\src");
     assert_eq!(filter(&view), Some(""));
     assert!(!filtering(&view));
@@ -1808,6 +1820,7 @@ fn a_filter_that_nothing_matches_says_so() {
     // Enter does nothing.
     view.key(&key(VK_RETURN), now);
     assert_eq!(fake.count(), 1);
+    assert_eq!(view.take_action(), None);
     // In an empty folder, it says that it is empty, in the first row below
     // the filter.
     let (mut view, _) = open_in(r"C:\x", &[], now);
@@ -2259,7 +2272,7 @@ fn an_entry_found_below_shows_its_folder_after_its_name_dimmer() {
 }
 
 #[test]
-fn enter_goes_into_a_folder_found_below_or_to_the_folder_of_a_file() {
+fn right_goes_into_a_folder_found_below_or_to_the_folder_of_a_file() {
     let now = Instant::now();
     let (mut view, fake) = open_in(r"C:\x", &ENTRIES, now);
     type_in(&mut view, "srv", now);
@@ -2271,7 +2284,26 @@ fn enter_goes_into_a_folder_found_below_or_to_the_folder_of_a_file() {
     );
     assert!(view.woke());
     assert_eq!(shown(&view), [r"build\srv", r"docs\old\srv.txt"]);
+    // Enter asks the tab to go to one, and to write the path of the other,
+    // or for a tab in its folder.
     view.key(&key(VK_RETURN), now);
+    assert_eq!(
+        view.take_action(),
+        Some(Action::GoTo(r"C:\x\build\srv".to_owned()))
+    );
+    view.key(&key(VK_DOWN), now);
+    view.key(&key(VK_RETURN), now);
+    assert_eq!(
+        view.take_action(),
+        Some(Action::Insert(r"C:\x\docs\old\srv.txt".to_owned()))
+    );
+    view.key(&key_with(VK_RETURN, ControlKeys::LEFT_CTRL), now);
+    assert_eq!(
+        view.take_action(),
+        Some(Action::NewTab(r"C:\x\docs\old".to_owned()))
+    );
+    view.key(&key(VK_UP), now);
+    view.key(&key(VK_RIGHT), now);
     assert_eq!(fake.last(), r"C:\x\build\srv");
     assert_eq!(filter(&view), Some(""));
     // A file: to its folder, which selects it.
@@ -2284,6 +2316,143 @@ fn enter_goes_into_a_folder_found_below_or_to_the_folder_of_a_file() {
     fake.answer(&[("a.txt", FILE), ("srv.txt", FILE)]);
     assert!(view.woke());
     assert_eq!(selected_name(&view), Some("srv.txt"));
+}
+
+#[test]
+fn enter_asks_the_tab_for_the_folder_the_path_or_a_new_tab() {
+    let now = Instant::now();
+    let (mut view, fake) = open_in(r"C:\a", &[("b c", FOLDER), ("f.txt", FILE)], now);
+    let count = fake.count();
+    let (ctrl, shift) = (ControlKeys::LEFT_CTRL, ControlKeys::SHIFT);
+    // On a folder, the shell goes there; on a file, its path.
+    view.key(&key(VK_RETURN), now);
+    assert_eq!(
+        view.take_action(),
+        Some(Action::GoTo(r"C:\a\b c".to_owned()))
+    );
+    assert_eq!(view.take_action(), None);
+    view.key(&key(VK_DOWN), now);
+    view.key(&key(VK_RETURN), now);
+    assert_eq!(
+        view.take_action(),
+        Some(Action::Insert(r"C:\a\f.txt".to_owned()))
+    );
+    // With Ctrl, a new tab in the folder of the file, or in the folder.
+    view.key(&key_with(VK_RETURN, ctrl), now);
+    assert_eq!(view.take_action(), Some(Action::NewTab(r"C:\a".to_owned())));
+    view.key(&key(VK_UP), now);
+    view.key(&key_with(VK_RETURN, ctrl), now);
+    assert_eq!(
+        view.take_action(),
+        Some(Action::NewTab(r"C:\a\b c".to_owned()))
+    );
+    // With Shift, the folder that the panel shows.
+    view.key(&key_with(VK_RETURN, shift), now);
+    assert_eq!(view.take_action(), Some(Action::GoTo(r"C:\a".to_owned())));
+    view.key(&key_with(VK_RETURN, ctrl | shift), now);
+    assert_eq!(view.take_action(), Some(Action::NewTab(r"C:\a".to_owned())));
+    // Not with Alt, nor with AltGr, which is Ctrl and Alt.
+    view.key(&key_with(VK_RETURN, ControlKeys::LEFT_ALT), now);
+    view.key(&key_with(VK_RETURN, ctrl | ControlKeys::RIGHT_ALT), now);
+    assert_eq!(view.take_action(), None);
+    // None of them reads a folder, nor closes the panel: its window does.
+    assert_eq!(fake.count(), count);
+    assert!(view.is_open());
+    // In an empty folder, only Shift.
+    let (mut view, _) = open_in(r"C:\e", &[], now);
+    view.key(&key(VK_RETURN), now);
+    view.key(&key_with(VK_RETURN, ctrl), now);
+    assert_eq!(view.take_action(), None);
+    view.key(&key_with(VK_RETURN, shift), now);
+    assert_eq!(view.take_action(), Some(Action::GoTo(r"C:\e".to_owned())));
+}
+
+/// The note of the panel, if it has one.
+fn note(view: &ExplorerView) -> Option<Cannot> {
+    view.open.as_ref().and_then(|open| open.note)
+}
+
+#[test]
+fn this_pc_and_a_name_that_is_not_valid_utf_16_have_no_path() {
+    let now = Instant::now();
+    let (mut view, _) = open_in(THIS_PC, &[(r"C:\", FOLDER)], now);
+    // Shift+Enter: This PC is not a folder.
+    view.key(&key_with(VK_RETURN, ControlKeys::SHIFT), now);
+    assert_eq!(view.take_action(), None);
+    assert_eq!(note(&view), Some(Cannot::ThisPc));
+    // Enter on a drive: its root. The key takes the note away.
+    view.key(&key(VK_RETURN), now);
+    assert_eq!(note(&view), None);
+    assert_eq!(view.take_action(), Some(Action::GoTo(r"C:\".to_owned())));
+    // A name that is not valid UTF-16, also with a double click.
+    let lossy = Kind {
+        lossy: true,
+        ..FILE
+    };
+    let start = Instant::now();
+    let (mut view, _) = open_in(r"C:\a", &[("x\u{fffd}", lossy)], start);
+    view.key(&key(VK_RETURN), start);
+    assert_eq!(view.take_action(), None);
+    assert_eq!(note(&view), Some(Cannot::Name));
+    view.down(Button::Left, on_row(0), start);
+    view.up(Button::Left, on_row(0), start);
+    assert_eq!(note(&view), None);
+    view.down(Button::Left, on_row(0), start + Duration::from_millis(100));
+    assert_eq!(view.take_action(), None);
+    assert_eq!(note(&view), Some(Cannot::Name));
+}
+
+#[test]
+fn the_note_says_why_at_the_bottom_until_the_next_key_or_click() {
+    let now = Instant::now();
+    let entries = files(40);
+    let (mut view, _) = open_in(r"C:\a", &borrowed(&entries), now);
+    view.key(&key(VK_END), now);
+    damage(&mut view);
+    view.cannot(Cannot::Running);
+    assert_eq!(note(&view), Some(Cannot::Running));
+    // A line of text, with 4 above and below it, and the line above: the
+    // rows end higher, and the selection stays in view.
+    assert_eq!(damage(&mut view), [PANEL]);
+    let layout = view.open.as_ref().map(|open| open.layout).unwrap();
+    assert_eq!(layout.note(), Rect::new(0, 776, 399, 800));
+    assert_eq!(layout.list(), Rect::new(0, 61, 387, 775));
+    assert!(view.scroll.top() + layout.rows() > 39);
+    let pixels = draw(&mut view);
+    assert!(has(&pixels, layout.note_text(0), TEXT));
+    assert!(has(&pixels, layout.note_line(), LINE));
+    // A key takes it away, and the rows go to the bottom again.
+    view.key(&key(VK_UP), now);
+    assert_eq!(note(&view), None);
+    assert_eq!(
+        view.open.as_ref().map(|open| open.layout.list()),
+        Some(LIST)
+    );
+    // So does a click, also on the scroll bar.
+    view.cannot(Cannot::FullScreen);
+    view.down(Button::Left, Point::new(393, 300), now);
+    assert_eq!(note(&view), None);
+    // In a narrow panel, a longer note goes in two lines.
+    let fake = Fake::default();
+    let mut view = ExplorerView::new(Box::new(fake.clone()));
+    view.open(
+        r"C:\a",
+        Rect::new(0, 32, 720, 800),
+        96,
+        CELL,
+        settings(),
+        now,
+    );
+    fake.answer(&[]);
+    assert!(view.woke());
+    view.cannot(Cannot::NotCleared);
+    let layout = view.open.as_ref().map(|open| open.layout).unwrap();
+    assert_eq!(layout.note_lines(), 2);
+    assert_eq!(layout.note(), Rect::new(0, 760, 239, 800));
+    // Closing the panel takes it away too.
+    view.close();
+    view.open(r"C:\a", AREA, 96, CELL, settings(), now);
+    assert_eq!(note(&view), None);
 }
 
 /// The pixels of the first row of `text`, as the message of a folder that

@@ -88,16 +88,18 @@
 use std::convert::Infallible;
 use std::mem;
 use std::sync::{Arc, Mutex};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use meiga_core::explorer::path::THIS_PC;
 use meiga_core::geometry::{GridSize, Point, Rect, Size};
-use meiga_core::input::KeyEvent;
+use meiga_core::input::{ControlKeys, KeyEncoder, KeyEvent};
 use meiga_core::model::{self, Close, Closed, Switch, TabId};
+use meiga_core::paste::Paste;
 use meiga_core::profile::Launch;
+use meiga_core::prompt;
 use meiga_core::shell;
 use meiga_core::shortcut::Action;
-use meiga_core::term::{Folder, Terminal};
+use meiga_core::term::{Folder, Modes, Scroll, Terminal};
 use meiga_core::ui::menu::{Anchor, Entry};
 use meiga_core::ui::titlebar::TitleBar;
 use meiga_render::{Canvas, Font, FontSystem};
@@ -106,13 +108,13 @@ use meiga_win::event::{Event, HandlerError};
 use meiga_win::window::{self, Pointer, Waker, Window};
 
 use crate::app::TITLE;
-use crate::explorer::{self, ExplorerView, Threads};
+use crate::explorer::{self, Cannot, ExplorerView, Threads};
 use crate::frames::{self, Scene};
 use crate::menu::MenuView;
 use crate::mouse::Response;
 use crate::rename::{Done, Edit, Editor, Place, Settings};
 use crate::scrollbar::ScrollBar;
-use crate::session::{self, Exit, NewFolder, Shared, lock};
+use crate::session::{self, AtPrompt, Exit, NewFolder, Shared, lock};
 use crate::shells::Shells;
 use crate::tabbar::{Frame, Indicator, Label, TabBar};
 use crate::view::{self, FONT_FAMILIES, FONT_POINTS, TabTerminal, TerminalView};
@@ -120,6 +122,15 @@ use crate::view::{self, FONT_FAMILIES, FONT_POINTS, TabTerminal, TerminalView};
 /// Alt: when it goes up, it brings the character of the code typed with it
 /// on the numeric keypad.
 const VK_MENU: u16 = 0x12;
+
+/// The key C, as Windows gives it, which with Ctrl cancels the command line
+/// of a shell: its virtual-key code, and its scan code.
+const VK_C: u16 = 0x43;
+const SCAN_C: u16 = 0x2e;
+
+/// How long the command that takes a shell to a folder waits for the new
+/// prompt that Ctrl+C brings (subphase 5.5).
+const NEW_PROMPT: Duration = Duration::from_secs(2);
 
 /// What a shortcut, a click on the tab bar, or an item of a menu asks for
 /// the tabs.
@@ -415,6 +426,55 @@ impl Tab {
         runs
     }
 
+    /// The shell of its program at its prompt, for the explorer to write to
+    /// it (subphase 5.5), with `computer` as the name of this computer, or
+    /// why it cannot. The tab of the explorer is the one that is shown: its
+    /// reader has the normal priority.
+    fn at_prompt(&self, computer: Option<&str>) -> Result<AtPrompt, Cannot> {
+        if self.session.is_none() {
+            return Err(Cannot::Ended);
+        }
+        lock(&self.shared).at_prompt(&self.launch.command, computer)
+    }
+
+    /// Writes `text` at the prompt of its shell, as a paste with the `modes`
+    /// of its terminal, and Enter after it if `enter`. The view goes back to
+    /// the screen, where the shell writes.
+    fn type_at_prompt(&self, text: &str, modes: &Modes, enter: bool) {
+        let Some(session) = &self.session else {
+            return;
+        };
+        let mut bytes = Vec::with_capacity(text.len() + 16);
+        Paste::new(text, modes).write_to(&mut bytes);
+        if enter {
+            bytes.push(b'\r');
+        }
+        session.write(&bytes);
+        lock(&self.shared).terminal.scroll(Scroll::Bottom);
+    }
+
+    /// Cancels the command line of its shell with Ctrl+C, which goes down and
+    /// up as a key with the `modes` of its terminal.
+    fn cancel_line(&self, modes: &Modes) {
+        let Some(session) = &self.session else {
+            return;
+        };
+        let mut bytes = Vec::with_capacity(32);
+        let mut encoder = KeyEncoder::new();
+        for down in [true, false] {
+            let ctrl_c = KeyEvent {
+                key: VK_C,
+                scan: SCAN_C,
+                character: 0x03,
+                down,
+                controls: ControlKeys::LEFT_CTRL,
+                repeat: 1,
+            };
+            encoder.encode(&ctrl_c, modes, &mut bytes);
+        }
+        session.write(&bytes);
+    }
+
     /// Its terminal, for the view to show it.
     fn terminal(&self) -> TabTerminal {
         TabTerminal {
@@ -644,6 +704,19 @@ fn redraw(redraw: bool) -> Response {
     }
 }
 
+/// The command that takes the shell of the tab of the explorer to a folder,
+/// after the Ctrl+C that cancelled its command line (subphase 5.5, ADR
+/// 0041): it goes when the new prompt comes, if it comes in time.
+struct Pending {
+    tab: TabId,
+    /// How many prompts the shell had ended when Ctrl+C went.
+    prompts: u64,
+    /// The command, without its Enter.
+    command: String,
+    /// Until when it waits.
+    until: Instant,
+}
+
 /// The tabs of the window, the view, which shows the active one, the tab
 /// bar, the menu that may be open, and the shells that new tabs run.
 pub struct Tabs {
@@ -661,6 +734,8 @@ pub struct Tabs {
     /// The tab in whose folder the panel of the explorer opened, while it is
     /// open: it closes with the tab.
     explorer_tab: Option<TabId>,
+    /// The command that waits for the new prompt of the shell of that tab.
+    pending: Option<Pending>,
     /// Whether the window has the focus: the caret of a name blinks with it.
     focused: bool,
     shells: Shells,
@@ -714,6 +789,7 @@ impl Tabs {
             editor: None,
             explorer: ExplorerView::new(Box::new(reader)),
             explorer_tab: None,
+            pending: None,
             focused: false,
             shells,
             client,
@@ -924,6 +1000,124 @@ impl Tabs {
         self.explorer.woke()
     }
 
+    /// Does what the panel of the explorer asked of its tab, if it asked
+    /// something (subphase 5.5, ADR 0041): a tab after it, in a folder; or,
+    /// at the prompt of its shell, the command that takes it to a folder,
+    /// or a path; and then the panel closes. If the shell is not at its
+    /// prompt, or cannot take it, the note of the panel says why. If the
+    /// user typed something at the prompt, Ctrl+C cancels it first, and the
+    /// command waits for the new prompt ([`Tabs::update_pending`]).
+    fn explorer_action(&mut self, window: &Window, now: Instant) {
+        let Some(action) = self.explorer.take_action() else {
+            return;
+        };
+        let Some(id) = self.explorer_tab else {
+            return;
+        };
+        self.pending = None;
+        let (path, go) = match action {
+            explorer::Action::NewTab(folder) => {
+                self.close_explorer(window);
+                if let Some(switch) = self.open_at(window, id, &folder) {
+                    self.show(window, switch, now);
+                }
+                return;
+            }
+            explorer::Action::GoTo(folder) => (folder, true),
+            explorer::Action::Insert(path) => (path, false),
+        };
+        let Some(tab) = self.tabs.get(id) else {
+            return;
+        };
+        let at = match tab.at_prompt(self.shells.computer()) {
+            Ok(at) => at,
+            Err(why) => return self.explorer.cannot(why),
+        };
+        let text = if go {
+            at.shell.go_to(&path)
+        } else {
+            at.shell.quote(&path)
+        };
+        let Some(text) = text else {
+            let why = if prompt::writable(&path) {
+                Cannot::Path
+            } else {
+                Cannot::Name
+            };
+            return self.explorer.cannot(why);
+        };
+        if go && !at.untouched {
+            tab.cancel_line(&at.modes);
+            self.pending = Some(Pending {
+                tab: id,
+                prompts: at.prompts,
+                command: text,
+                until: now + NEW_PROMPT,
+            });
+            return;
+        }
+        tab.type_at_prompt(&text, &at.modes, go);
+        self.close_explorer(window);
+    }
+
+    /// Opens a tab with the program of the tab `id`, right after it, in
+    /// `folder`, which the explorer chose (subphase 5.5), and activates it.
+    /// Until its program gives a title, it shows the name of the folder.
+    /// Returns the change of the active tab.
+    fn open_at(&mut self, window: &Window, id: TabId, folder: &str) -> Option<Switch> {
+        let index = self.tabs.index_of(id)?;
+        let tab = self.tabs.get(id)?;
+        let (launch, linux_home) = (tab.launch.clone(), tab.linux_home.clone());
+        let here = launch.at(folder, self.shells.system());
+        let new = self.open_tab(window, launch, Some(&here));
+        if let Some(tab) = self.tabs.get_mut(new) {
+            tab.linux_home = linux_home;
+            let folder = NewFolder {
+                folder: Folder::Windows(folder.to_owned()),
+                first_path: None,
+            };
+            tab.set_folder(folder, self.shells.home());
+        }
+        // It cannot fail: the new tab is the last one, after the one at
+        // `index`.
+        let _ = self.tabs.move_tab(new, index + 1);
+        self.bar.tabs_changed(&self.tabs);
+        self.tabs.activate(new).ok().flatten()
+    }
+
+    /// The command that waits for the new prompt of the shell of the tab of
+    /// the explorer (subphase 5.5) goes when the prompt comes, with its
+    /// command line untouched, and the panel closes; at its time, or if the
+    /// program ended, it gives up, and the note of the panel says it. It
+    /// gives up too if the panel closed. Returns until when it waits.
+    fn update_pending(&mut self, window: &Window, now: Instant) -> Option<Instant> {
+        let pending = self.pending.take()?;
+        if self.explorer_tab != Some(pending.tab) {
+            return None;
+        }
+        let tab = self.tabs.get(pending.tab)?;
+        match tab.at_prompt(self.shells.computer()) {
+            Ok(at) if at.prompts > pending.prompts && at.untouched => {
+                tab.type_at_prompt(&pending.command, &at.modes, true);
+                self.close_explorer(window);
+                None
+            }
+            Err(Cannot::Ended) => {
+                self.explorer.cannot(Cannot::Ended);
+                None
+            }
+            _ if now >= pending.until => {
+                self.explorer.cannot(Cannot::NotCleared);
+                None
+            }
+            _ => {
+                let until = pending.until;
+                self.pending = Some(pending);
+                Some(until)
+            }
+        }
+    }
+
     /// A key of the window. While the menu is open, the keys that go down
     /// are for it, and the program does not get them, nor when they go up;
     /// but one that was down before does nothing while it repeats: the
@@ -982,6 +1176,9 @@ impl Tabs {
         }
         let pressed = self.explorer.is_pressed();
         self.view.take_key(event);
+        // A key in the panel: the command that waits for a new prompt does
+        // not go any more.
+        self.pending = None;
         if self.view.action(event) == Some(Action::Explorer) {
             self.close_explorer(window);
         } else {
@@ -991,6 +1188,7 @@ impl Tabs {
             {
                 self.explorer.paste(&text, now);
             }
+            self.explorer_action(window, now);
             // Closed with a button down in it: the window lets the mouse go.
             if pressed && !self.explorer.is_open() {
                 window.release_mouse();
@@ -2042,7 +2240,9 @@ impl Tabs {
             }
             Event::MouseDown { button, at, .. } => {
                 self.bar.forget_clicks();
+                self.pending = None;
                 self.explorer.down(button, at, now);
+                self.explorer_action(window, now);
                 self.explorer_closed();
             }
             Event::MouseUp { button, at, .. } => self.explorer.up(button, at, now),
@@ -2122,6 +2322,9 @@ impl Scene for Tabs {
         // Once the bar is settled: the field of a name that is edited follows
         // the title of its tab.
         let editing = self.update_editor(now);
+        // Before the panel of the explorer gives its damage: the command that
+        // waits for a new prompt may close it.
+        let waiting = self.update_pending(window, now);
         let exploring = self.explorer.update(now);
         let menu = &self.menu;
         self.bar.take_damage(&mut |area| {
@@ -2133,7 +2336,7 @@ impl Scene for Tabs {
         self.explorer.take_damage(damage);
         earliest(
             earliest(earliest(earliest(shown, hidden), repeat), editing),
-            exploring,
+            earliest(exploring, waiting),
         )
     }
 
@@ -2156,7 +2359,10 @@ impl Scene for Tabs {
             self.retitle_active(window);
             None
         };
-        earliest(earliest(shown, hidden), title)
+        // The command that waits for a new prompt goes too: the panel that it
+        // closes is drawn when the window is restored.
+        let waiting = self.update_pending(window, now);
+        earliest(earliest(shown, hidden), earliest(title, waiting))
     }
 
     fn draw(&mut self, canvas: &mut Canvas<'_>) {
