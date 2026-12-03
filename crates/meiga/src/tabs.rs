@@ -704,6 +704,7 @@ impl Tabs {
         let view = TerminalView::new(terminal, fonts, font, dpi, area, shortcuts);
         // The clicks select text until the program asks for the mouse.
         window.set_pointer(Pointer::Text);
+        let reader = Threads::new(window.waker(), shells.ignored());
         let tabs = Self {
             tabs,
             view,
@@ -711,7 +712,7 @@ impl Tabs {
             menu: MenuView::new(),
             menu_tab: None,
             editor: None,
-            explorer: ExplorerView::new(Box::new(Threads::new(window.waker()))),
+            explorer: ExplorerView::new(Box::new(reader)),
             explorer_tab: None,
             focused: false,
             shells,

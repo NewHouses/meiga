@@ -1,10 +1,12 @@
 //! The panel of the explorer, as the user sees it and uses it (subphase 5.2,
 //! ADR 0038): the entries of a folder, over the left of the terminal, below
 //! the path of the folder; the filter of its entries (subphase 5.3, ADR
-//! 0039); the keys and the mouse that go through them; and the threads that
-//! read the folders. Where each part goes is `meiga_core::ui::explorer`,
-//! which entries it shows and where it goes, `meiga_core::explorer`, and how
-//! a name matches the filter, `meiga_core::search`.
+//! 0039), which searches below the folder too (subphase 5.4, ADR 0040); the
+//! keys and the mouse that go through them; and the threads that read the
+//! folders and search below them. Where each part goes is
+//! `meiga_core::ui::explorer`, which entries it shows and where it goes,
+//! `meiga_core::explorer`, and how a name matches the filter,
+//! `meiga_core::search`.
 //!
 //! While it is open, it gets the keys that go down, and all the mouse, as
 //! the menu (ADR 0021). ↑ and ↓ move the selection, Page Up and Page Down a
@@ -12,7 +14,7 @@
 //! into the folder that is selected; ← and Alt+↑ go up, to the folder where
 //! it was, or from a root to This PC, which lists the drives; Ctrl+H shows
 //! or hides the hidden entries, until meiga ends; and F5 reads the folder
-//! again. Enter on a file does nothing yet.
+//! again. Enter on a file of the folder does nothing yet.
 //!
 //! The letters, the digits, the signs and the space write the filter, in a
 //! text field (ADR 0030) whose caret is always at its end, in a row below
@@ -25,6 +27,19 @@
 //! Shift+Insert paste in the filter. Esc deletes the filter, and without one
 //! closes the panel. Going to another folder, and closing the panel, delete
 //! the filter too.
+//!
+//! From its first letter, the filter searches below the folder too, but not
+//! in This PC: a thread walks the folders below, without the ones to ignore,
+//! and filters what it walked with each letter (`meiga_win::walk`). The
+//! entries that it finds go among the ones of the folder, by their scores,
+//! each with its own folder after its name, dimmer, cut on the left with
+//! `…` if it does not fit. While it searches, the count ends with `…`, and
+//! with `+` if a limit left out folders below; and with no entry that
+//! matches yet, the panel says "Searching…". Enter, → and a double click go
+//! into a folder found below, and on a file found below, to its folder,
+//! selecting it there. Without letters, the search keeps what it walked for
+//! the next ones, until the panel goes to another folder, reads it again,
+//! shows or hides the hidden entries, or closes.
 //!
 //! A click selects an entry, and a double click on a folder goes into it; a
 //! click on This PC, on the left of the path, goes there, selecting the
@@ -42,12 +57,14 @@
 //! "This folder is empty.", and a filter that no entry matches, "No
 //! matching entries." Closed, it keeps its folder, its selection and its
 //! scroll, for when it opens again in the same folder. When meiga ends, it
-//! waits a second at most for the threads that still read (ADR 0036).
+//! waits a second at most for the threads that still read or search (ADR
+//! 0036).
 //!
 //! It only draws what changed: all of it when it opens, closes, or shows
 //! other entries; the rows whose selection or highlight changes, This PC or
 //! the part of the path that the pointer highlights, and the row of the
-//! filter when it or its caret change; and the entries when they scroll.
+//! filter when it or its caret change; and the entries when they scroll, or
+//! the search finds more.
 
 use std::mem;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -55,7 +72,7 @@ use std::time::{Duration, Instant};
 
 use meiga_core::color::Rgb;
 use meiga_core::explorer::path::{self, THIS_PC};
-use meiga_core::explorer::{Explorer, Kind, Listing, Request, Ticket};
+use meiga_core::explorer::{Batch, Explorer, Kind, Listing, Progress, Request, Search, Ticket};
 use meiga_core::geometry::{Point, Rect, Size};
 use meiga_core::input::{KeyEvent, own_character};
 use meiga_core::mouse::{Button, Clicks, WheelRows, WheelTurns};
@@ -65,6 +82,7 @@ use meiga_core::ui::explorer::{Header, Layout, Part, Scroll, wrap};
 use meiga_core::ui::field::Field;
 use meiga_render::{Canvas, Font, FontStyle};
 use meiga_win::folders::{self, Readings};
+use meiga_win::walk::Searches;
 use meiga_win::window::{CaretSettings, MouseSettings, Waker};
 
 use crate::blink;
@@ -110,6 +128,11 @@ const DIM_MATCH: Rgb = MATCH.mix(BACKGROUND, 112);
 const READING_TEXT: &str = "Reading…";
 const EMPTY_TEXT: &str = "This folder is empty.";
 const NO_MATCHES_TEXT: &str = "No matching entries.";
+const SEARCHING_TEXT: &str = "Searching…";
+
+/// How many cells go between the name of an entry found below the folder
+/// and its own folder.
+const FOLDER_GAP: usize = 2;
 
 /// The virtual-key codes of the keys of the panel.
 const VK_BACK: u16 = 0x08;
@@ -129,35 +152,55 @@ const VK_H: u16 = 0x48;
 const VK_V: u16 = 0x56;
 const VK_F5: u16 = 0x74;
 
-/// The answer of a reading: the listing of its folder, or why it could not
-/// be read.
-pub type Answer = (Ticket, Result<Listing, String>);
+/// An answer of the reader: the listing of the folder of a reading, or why
+/// it could not be read; or a part of the answer to a search below a
+/// folder.
+#[derive(Debug)]
+pub enum Answer {
+    Listed(Ticket, Result<Listing, String>),
+    Found(Batch),
+}
 
-/// Who reads the folders that the explorer goes to.
+/// Who reads the folders that the explorer goes to, and searches below
+/// them.
 pub trait Reader {
     /// Reads the folder of `request`: its answer comes later.
     fn read(&mut self, request: Request);
+    /// Searches below a folder what `search` asks for: the parts of its
+    /// answer come later.
+    fn search(&mut self, search: &Search);
+    /// The last search stops filtering, and keeps what it walked of its
+    /// folder for the next filter.
+    fn pause(&mut self);
+    /// Ends the last search, and drops what it walked.
+    fn stop(&mut self);
     /// The answers that came since the last call.
     fn answers(&mut self) -> Vec<Answer>;
-    /// Cancels the readings, and waits `timeout` at most for them to end.
-    /// Returns whether they all ended.
+    /// Cancels the readings and the searches, and waits `timeout` at most
+    /// for them to end. Returns whether they all ended.
     fn finish(&mut self, timeout: Duration) -> bool;
 }
 
-/// The reader of meiga: a thread for each folder, which wakes the window up
-/// with [`WAKE`] when its answer is ready.
+/// The reader of meiga: a thread for each folder, and one for the search
+/// below the folder, which wake the window up with [`WAKE`] when an answer
+/// is ready.
 pub struct Threads {
     readings: Readings,
+    searches: Searches,
+    /// The names of the folders that the searches skip.
+    ignore: Vec<String>,
     sender: Sender<Answer>,
     receiver: Receiver<Answer>,
     waker: Waker,
 }
 
 impl Threads {
-    pub fn new(waker: Waker) -> Self {
+    pub fn new(waker: Waker, ignore: Vec<String>) -> Self {
         let (sender, receiver) = mpsc::channel();
         Self {
             readings: Readings::default(),
+            searches: Searches::default(),
+            ignore,
             sender,
             receiver,
             waker,
@@ -171,17 +214,48 @@ impl Reader for Threads {
         let (sender, waker) = (self.sender.clone(), self.waker.clone());
         let reading = folders::spawn(request, move |ticket, answer| {
             // Once the window is gone, nobody takes it.
-            let _ = sender.send((ticket, answer.map_err(|error| failure(&error))));
+            let answer = answer.map_err(|error| failure(&error));
+            let _ = sender.send(Answer::Listed(ticket, answer));
             waker.wake(WAKE);
         });
         match reading {
             Ok(reading) => self.readings.push(reading),
             // Without its thread, the folder could not be read.
             Err(error) => {
-                let _ = self.sender.send((ticket, Err(failure(&error))));
+                let _ = self
+                    .sender
+                    .send(Answer::Listed(ticket, Err(failure(&error))));
                 self.waker.wake(WAKE);
             }
         }
+    }
+
+    fn search(&mut self, search: &Search) {
+        let (sender, waker) = (self.sender.clone(), self.waker.clone());
+        let searched = self.searches.search(search, &self.ignore, move |batch| {
+            let _ = sender.send(Answer::Found(batch));
+            waker.wake(WAKE);
+        });
+        // Without its thread, it found nothing below, and says that there
+        // may be more.
+        if searched.is_err() {
+            let _ = self.sender.send(Answer::Found(Batch {
+                ticket: search.ticket,
+                found: Vec::new(),
+                searched: 0,
+                matched: 0,
+                progress: Progress::Limited,
+            }));
+            self.waker.wake(WAKE);
+        }
+    }
+
+    fn pause(&mut self) {
+        self.searches.pause();
+    }
+
+    fn stop(&mut self) {
+        self.searches.stop();
     }
 
     fn answers(&mut self) -> Vec<Answer> {
@@ -189,7 +263,14 @@ impl Reader for Threads {
     }
 
     fn finish(&mut self, timeout: Duration) -> bool {
-        mem::take(&mut self.readings).finish(timeout)
+        let deadline = Instant::now().checked_add(timeout);
+        // Cancelled first, the search ends while it waits for the readings.
+        self.searches.stop();
+        let read = mem::take(&mut self.readings).finish(timeout);
+        let left = deadline.map_or(timeout, |deadline| {
+            deadline.saturating_duration_since(Instant::now())
+        });
+        mem::take(&mut self.searches).finish(left) && read
     }
 }
 
@@ -343,6 +424,12 @@ pub struct ExplorerView {
     /// Whether Backspace emptied the filter and did not go up since: until
     /// it does, it does not go up to the folder above while it repeats.
     spent_back: bool,
+    /// The ticket of the search below the folder that the reader filters
+    /// for the explorer, if any.
+    searching: Option<Ticket>,
+    /// Whether the reader keeps a walk of the folders below the folder,
+    /// also paused, without a filter.
+    walking: bool,
     /// The areas that changed since the last frame.
     damage: Vec<Rect>,
     /// The cells of a text, where the letters of the filter go in a name,
@@ -366,6 +453,8 @@ impl ExplorerView {
             fresh: false,
             focused: true,
             spent_back: false,
+            searching: None,
+            walking: false,
             damage: Vec::new(),
             cells: Vec::new(),
             positions: Vec::new(),
@@ -470,12 +559,14 @@ impl ExplorerView {
         self.update_thumb();
     }
 
-    /// Closes the panel, if it is open, without its filter: the next frame
-    /// draws what it covered. Returns whether it was open.
+    /// Closes the panel, if it is open, without its filter, which ends the
+    /// search below its folder: the next frame draws what it covered.
+    /// Returns whether it was open.
     pub fn close(&mut self) -> bool {
         match self.open.take() {
             Some(open) => {
                 self.explorer.set_filter("");
+                self.update_search(false);
                 self.spent_back = false;
                 self.damage(open.layout.panel());
                 true
@@ -806,36 +897,55 @@ impl ExplorerView {
         self.update_thumb();
     }
 
-    /// A reading woke the window up: the explorer takes the answers that
-    /// came. Returns whether a frame has to show them.
+    /// A reading or the search woke the window up: the explorer takes the
+    /// answers that came. Returns whether a frame has to show them.
     pub fn woke(&mut self) -> bool {
-        let mut changed = false;
-        for (ticket, answer) in self.reader.answers() {
-            let before = self.explorer.folder().map(str::to_owned);
-            if !self.explorer.listed(ticket, answer) {
-                continue;
-            }
-            changed = true;
-            self.fresh = false;
-            // A folder that it did not show starts at its first entries.
-            if self.explorer.folder() != before.as_deref() {
-                self.scroll = Scroll::default();
+        let selected = self.explorer.selected();
+        let (mut listed, mut found) = (false, false);
+        for answer in self.reader.answers() {
+            match answer {
+                Answer::Listed(ticket, answer) => {
+                    let before = self.explorer.folder().map(str::to_owned);
+                    if !self.explorer.listed(ticket, answer) {
+                        continue;
+                    }
+                    listed = true;
+                    self.fresh = false;
+                    // A folder that it did not show starts at its first
+                    // entries.
+                    if self.explorer.folder() != before.as_deref() {
+                        self.scroll = Scroll::default();
+                    }
+                }
+                Answer::Found(batch) => found |= self.explorer.found(batch),
             }
         }
-        if !changed {
+        if listed {
+            if self.explorer.reading().is_none() {
+                self.waiting_since = None;
+                self.waiting = false;
+            }
+            // Another listing, another search, or none.
+            self.update_search(false);
+            if let Some(panel) = self.panel() {
+                self.damage(panel);
+            }
+            self.update_header();
+        } else if !found {
             return false;
+        } else if let Some(open) = &self.open {
+            // The entries found below, and the count, which `relayout`
+            // follows.
+            let list = open.layout.list();
+            self.damage(list);
         }
-        if self.explorer.reading().is_none() {
-            self.waiting_since = None;
-            self.waiting = false;
-        }
-        if let Some(open) = &self.open {
-            let panel = open.layout.panel();
-            self.damage(panel);
-        }
-        self.update_header();
         self.relayout();
-        self.reveal();
+        // Among the ones found below, the selection scrolls into view only
+        // if it goes to another place: not while the wheel or the scroll
+        // bar took it out of view.
+        if listed || self.explorer.selected() != selected {
+            self.reveal();
+        }
         self.update_thumb();
         self.rehover();
         self.is_open()
@@ -947,7 +1057,12 @@ impl ExplorerView {
         } else if explorer.listing().is_some() && explorer.total() == 0 {
             Some(EMPTY_TEXT)
         } else if explorer.listing().is_some() && explorer.is_empty() {
-            Some(NO_MATCHES_TEXT)
+            // Until the search below the folder ends, something may match.
+            if explorer.progress() == Some(Progress::Searching) {
+                Some(SEARCHING_TEXT)
+            } else {
+                Some(NO_MATCHES_TEXT)
+            }
         } else {
             None
         };
@@ -1012,13 +1127,25 @@ impl ExplorerView {
                     [color, highlight],
                     background,
                 );
+                // The folder of an entry found below, dimmer, after its name:
+                // as much of its end as fits, the part nearest to it.
+                let used = cells.len() + FOLDER_GAP;
+                if !entry.folder.is_empty() && used < columns {
+                    text::fit_end(entry.folder, columns - used, cells);
+                    let left = i64::from(room.left) + used as i64 * i64::from(layout.cell().width);
+                    let folder = Rect {
+                        left: i32::try_from(left).unwrap_or(room.right),
+                        ..room
+                    };
+                    draw_text(&mut canvas, font, folder, cells, DIM, background);
+                }
             }
         }
         open.bar.draw(canvas, BACKGROUND);
     }
 
-    /// Cancels the readings, and waits a second at most for their threads:
-    /// meiga ends. Returns whether they all ended.
+    /// Cancels the readings and the search, and waits a second at most for
+    /// their threads: meiga ends. Returns whether they all ended.
     pub fn finish(&mut self) -> bool {
         self.reader.finish(FINISH)
     }
@@ -1057,11 +1184,42 @@ impl ExplorerView {
     /// Asks `reader` for the folder of `request`, at `now`: the panel says
     /// that it reads it if it waits too long, counting from the first
     /// request since the last answer. While it shows no entries, its header
-    /// follows the folder that it goes to.
+    /// follows the folder that it goes to. The search below a folder that it
+    /// leaves ends, and so does the walk that a search without letters
+    /// kept; one with letters goes on until the new listing comes.
     fn read(&mut self, request: Request, now: Instant) {
         self.waiting_since.get_or_insert(now);
         self.reader.read(request);
+        self.update_search(false);
         self.update_header();
+    }
+
+    /// The reader searches below the folder what the explorer asks for, if
+    /// it asks for another search. Without one, the last one ends, and what
+    /// it walked with it; or if `keep`, as when the filter loses its last
+    /// letter, it only stops filtering, and keeps what it walked for the
+    /// next letters.
+    fn update_search(&mut self, keep: bool) {
+        match self.explorer.search() {
+            Some(search) => {
+                if self.searching != Some(search.ticket) {
+                    self.searching = Some(search.ticket);
+                    self.walking = true;
+                    self.reader.search(search);
+                }
+            }
+            None if keep => {
+                if self.searching.take().is_some() {
+                    self.reader.pause();
+                }
+            }
+            None => {
+                self.searching = None;
+                if mem::take(&mut self.walking) {
+                    self.reader.stop();
+                }
+            }
+        }
     }
 
     /// The left button went down at `at`, at `now`, on the scroll bar.
@@ -1123,9 +1281,10 @@ impl ExplorerView {
     /// The field of the filter may have changed, at `now`: if it did, its
     /// caret blinks again from the start, and its row is drawn again; if
     /// its text changed, the explorer filters its entries with it, and the
-    /// selected one comes into view; and the row of the filter, its count
-    /// and the scroll bar follow, also after a key that goes up, as Alt
-    /// with the character of its code.
+    /// selected one comes into view, and the search below the folder
+    /// follows it; and the row of the filter, its count and the scroll bar
+    /// follow, also after a key that goes up, as Alt with the character of
+    /// its code.
     fn filter_edited(&mut self, now: Instant) {
         let Some(open) = &mut self.open else {
             return;
@@ -1136,9 +1295,12 @@ impl ExplorerView {
         }
         open.since = now;
         push_damage(&mut self.damage, open.layout.filter());
-        if changes.text && self.explorer.set_filter(open.field.text()) {
-            push_damage(&mut self.damage, open.layout.list());
-            self.reveal();
+        if changes.text {
+            if self.explorer.set_filter(open.field.text()) {
+                push_damage(&mut self.damage, open.layout.list());
+                self.reveal();
+            }
+            self.update_search(true);
         }
         self.relayout();
         self.update_thumb();
@@ -1148,7 +1310,8 @@ impl ExplorerView {
     /// filter of the explorer, which going to another folder deletes; the
     /// row is there while the filter has letters, with the rows of the
     /// entries below it; and it says how many entries match the filter, if
-    /// the ones that it shows passed it.
+    /// the ones that it shows passed it, with `…` while the search below
+    /// the folder goes on, and `+` if a limit stopped it.
     fn relayout(&mut self) {
         let Some(open) = &mut self.open else {
             return;
@@ -1163,11 +1326,18 @@ impl ExplorerView {
             open.bar.set_area(open.layout.strip());
             push_damage(&mut self.damage, open.layout.panel());
         }
+        // While it searches below the folder, the count goes on; and a limit
+        // may have left out more.
+        let more = match self.explorer.progress() {
+            Some(Progress::Searching) => "…",
+            Some(Progress::Limited) => "+",
+            Some(Progress::Done) | None => "",
+        };
         let count = self
             .explorer
             .filtered()
             .map_or_else(String::new, |(matching, total)| {
-                format!("{matching} of {total}")
+                format!("{matching} of {total}{more}")
             });
         if count != open.count {
             open.count = count;
@@ -1281,12 +1451,13 @@ impl ExplorerView {
         self.read(request, now);
     }
 
-    /// Shows the hidden entries, or hides them.
+    /// Shows the hidden entries, or hides them: the search below the folder
+    /// walks it again with them, or without them.
     fn toggle_hidden(&mut self) {
         let show = !self.explorer.show_hidden();
-        if self.explorer.set_show_hidden(show)
-            && let Some(open) = &self.open
-        {
+        let changed = self.explorer.set_show_hidden(show);
+        self.update_search(false);
+        if changed && let Some(open) = &self.open {
             let list = open.layout.list();
             self.damage(list);
             self.reveal();
