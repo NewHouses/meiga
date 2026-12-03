@@ -17,7 +17,7 @@ use meiga_core::model::TabId;
 use meiga_core::profile::Launch;
 use meiga_core::prompt::Shell;
 use meiga_core::shell;
-use meiga_core::term::{Changes, Folder, Mark, Modes, Terminal};
+use meiga_core::term::{Changes, Folder, IntegratedShell, Mark, Modes, Terminal};
 use meiga_win::Error;
 use meiga_win::conpty::{self, Command, Input, Output, Pty};
 use meiga_win::window::Waker;
@@ -222,10 +222,13 @@ impl Shared {
     /// Whether the shell of `command`, the program of the tab, runs a
     /// command (ADR 0036): from C, the start of its output, until D, its
     /// end; or, in cmd, which writes neither, unless its title is its own
-    /// ([`Shared::cmd_title_is_own`], ADR 0041). A shell that never wrote a
-    /// mark has no shell integration: meiga does not know it. A program
-    /// that ended runs none, also once the window took its end, as a hidden
-    /// tab does before the wake-up of the end acts on it.
+    /// ([`Shared::cmd_title_is_own`], ADR 0041): after a B of cmd, in any
+    /// tab, as a cmd inside another shell, and in a tab of cmd, after a mark
+    /// that says no shell. After a B of PowerShell or bash, which say with C
+    /// when a command runs, none, also inside a cmd. A shell that never
+    /// wrote a mark has no shell integration: meiga does not know it. A
+    /// program that ended runs none, also once the window took its end, as
+    /// a hidden tab does before the wake-up of the end acts on it.
     pub fn runs_command(&self, command: &str) -> bool {
         if self.ended {
             return false;
@@ -233,17 +236,19 @@ impl Shared {
         match self.terminal.shell().mark() {
             None => false,
             Some(Mark::Output) => true,
+            Some(Mark::Command(Some(IntegratedShell::Cmd))) => !self.cmd_title_is_own(command),
+            Some(Mark::Command(Some(_))) => false,
             Some(_) => shell::is_cmd(command) && !self.cmd_title_is_own(command),
         }
     }
 
-    /// Whether the title of cmd, the program `command`, is its own, which
-    /// says that it runs no command (ADR 0041): its path alone, as cmd gives
-    /// it again after each command, or the one of its console when it
-    /// started, which is the same, while it gave none, as the ConPTY does
-    /// not send it. While it runs a command, cmd writes it after its path,
-    /// and a program can give another title, as node does, also an empty
-    /// one.
+    /// Whether the title of a cmd in the tab of `command` is its own, which
+    /// says that it runs no command (ADR 0041): the path of the program of
+    /// the tab alone, as cmd gives it again after each command, or the one
+    /// of its console when it started, which is the same, while it gave
+    /// none, as the ConPTY does not send it. While it runs a command, cmd
+    /// writes it after that path, also as a cmd inside another shell, and a
+    /// program can give another title, as node does, also an empty one.
     fn cmd_title_is_own(&self, command: &str) -> bool {
         match self.terminal.title() {
             Some(title) => shell::program_title(title, command) == Some(""),
@@ -667,12 +672,16 @@ mod tests {
         }
         // cmd, unless its title is its own: not while it says the command
         // after its path, nor with the title of a program or of the user,
-        // also an empty one; only in cmd.
+        // also an empty one.
         shared
             .terminal
             .feed(b"\x1b]133;A\x07\x1b]133;B;meiga=cmd\x07");
         assert!(shared.runs_command(CMD));
-        assert!(!shared.runs_command(PWSH));
+        let titled = |shared: &mut Shared, title: &[u8]| {
+            shared
+                .terminal
+                .feed(&[&b"\x1b]0;"[..], title, &b"\x07"[..]].concat());
+        };
         for (title, runs) in [
             (&b"C:\\WINDOWS\\system32\\cmd.exe"[..], false),
             (b"Administrator: C:\\WINDOWS\\system32\\cmd.exe", false),
@@ -680,11 +689,36 @@ mod tests {
             (b"title of the user", true),
             (b"", true),
         ] {
-            shared
-                .terminal
-                .feed(&[&b"\x1b]0;"[..], title, &b"\x07"[..]].concat());
+            titled(&mut shared, title);
             assert_eq!(shared.runs_command(CMD), runs, "{title:?}");
         }
+        // Also a cmd inside another shell, whose console has the path of
+        // the program of the tab as its title.
+        for (title, runs) in [
+            (&b"C:\\Program Files\\PowerShell\\7\\pwsh.exe"[..], false),
+            (
+                b"C:\\Program Files\\PowerShell\\7\\pwsh.exe - npm run dev",
+                true,
+            ),
+            (b"npm run dev", true),
+        ] {
+            titled(&mut shared, title);
+            assert_eq!(shared.runs_command(PWSH), runs, "{title:?}");
+        }
+        // After a B of PowerShell or bash, inside a cmd, their C says it,
+        // whatever the title of cmd says; after a B that says no shell, in a
+        // tab of cmd, its title.
+        titled(&mut shared, b"C:\\WINDOWS\\system32\\cmd.exe - wsl");
+        for b in [
+            &b"\x1b]133;B;meiga=bash\x07"[..],
+            b"\x1b]133;B;meiga=powershell\x07",
+        ] {
+            shared.terminal.feed(b);
+            assert!(!shared.runs_command(CMD), "{b:?}");
+        }
+        shared.terminal.feed(b"\x1b]133;B\x07");
+        assert!(shared.runs_command(CMD));
+        assert!(!shared.runs_command(PWSH));
         // The one with which its console started, while it gave none: the
         // ConPTY does not send it.
         let mut fresh = Shared::new(Terminal::new(GridSize::new(40, 2)));
@@ -752,6 +786,11 @@ mod tests {
             (again.shell, again.prompts, again.untouched),
             (Shell::Cmd, prompts + 1, true)
         );
+        // That cmd, inside a tab of PowerShell, while it runs a program.
+        shared
+            .terminal
+            .feed(b"\x1b]0;C:\\Program Files\\PowerShell\\7\\pwsh.exe - npm run dev\x07");
+        assert_eq!(at(&shared, PWSH), Err(Cannot::Running));
         // A PowerShell that gives its folder with OSC 7, as oh-my-posh can,
         // is not one of WSL.
         shared
@@ -759,8 +798,10 @@ mod tests {
             .feed(b"\x1b]7;file://ANA-PC/C:/x\x07PS> \x1b]133;B;meiga=powershell\x07");
         assert_eq!(at(&shared, PWSH), Ok((Shell::PowerShell, true)));
         // cmd, while its title says the command that it runs, or another
-        // program gives one.
-        shared.terminal.feed(b"C:\\x>\x1b]133;B;meiga=cmd\x07");
+        // program gives one; not with its own.
+        shared
+            .terminal
+            .feed(b"\x1b]0;C:\\WINDOWS\\system32\\cmd.exe\x07C:\\x>\x1b]133;B;meiga=cmd\x07");
         assert_eq!(at(&shared, CMD), Ok((Shell::Cmd, true)));
         shared
             .terminal
@@ -772,12 +813,17 @@ mod tests {
             .terminal
             .feed(b"\x1b]0;C:\\WINDOWS\\system32\\cmd.exe\x07");
         assert_eq!(at(&shared, CMD), Ok((Shell::Cmd, true)));
-        // bash of WSL, also in a tab of PowerShell, but not one in another
-        // computer, nor one whose B says no shell.
+        // bash of WSL, also in a tab of PowerShell, and in one of cmd, whose
+        // title says wsl, but not one in another computer, nor one whose B
+        // says no shell.
         shared
             .terminal
             .feed(b"\x1b]7;file://ANA-PC/home/ana\x07\x1b]133;A\x07$ \x1b]133;B;meiga=bash\x07");
         assert_eq!(at(&shared, PWSH), Ok((Shell::Wsl, true)));
+        shared
+            .terminal
+            .feed(b"\x1b]0;C:\\WINDOWS\\system32\\cmd.exe - wsl\x07");
+        assert_eq!(at(&shared, CMD), Ok((Shell::Wsl, true)));
         shared
             .terminal
             .feed(b"\x1b]7;file://server/srv\x07\x1b]133;A\x07$ \x1b]133;B;meiga=bash\x07");
