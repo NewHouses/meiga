@@ -26,7 +26,9 @@
 //! then every [`EVERY`], with how many entries it walked and how many of
 //! them match. When it walked and filtered all, it says so, and waits,
 //! without working, for another filter, until the search is dropped, which
-//! ends its thread.
+//! ends its thread. Paused, while the filter of the explorer has no letters,
+//! it walks and keeps what it walks for the next filter, but filters
+//! nothing, nor gives anything.
 
 use std::cmp::Reverse;
 use std::collections::VecDeque;
@@ -100,11 +102,20 @@ pub struct Searcher {
     show_hidden: bool,
 }
 
+/// What the thread of a search does with what it walks.
+#[derive(Debug)]
+enum Next {
+    /// Filters it with a filter, whose ticket the parts of the answer bring.
+    Filter(Ticket, String),
+    /// Only keeps it, for the next filter.
+    Pause,
+}
+
 /// What the search and its thread share.
 #[derive(Debug, Default)]
 struct Shared {
-    /// The last filter that the thread has not taken yet.
-    filter: Mutex<Option<(Ticket, String)>>,
+    /// What the thread does from now on, until it takes it.
+    filter: Mutex<Option<Next>>,
     /// Wakes the thread when it waits for another filter.
     wake: Condvar,
     cancel: AtomicBool,
@@ -138,7 +149,7 @@ impl Searcher {
         found: impl FnMut(Batch) + Send + 'static,
     ) -> Result<Self, Error> {
         let shared = Arc::new(Shared {
-            filter: Mutex::new(Some((search.ticket, search.filter.clone()))),
+            filter: Mutex::new(Some(Next::Filter(search.ticket, search.filter.clone()))),
             ..Shared::default()
         });
         let walk = Walk {
@@ -177,7 +188,17 @@ impl Searcher {
     /// Filters what it walked, and what it walks from now on, with the
     /// filter of `search`, whose ticket the parts of the answer bring.
     pub fn filter(&self, search: &Search) {
-        *lock(&self.shared.filter) = Some((search.ticket, search.filter.clone()));
+        self.tell(Next::Filter(search.ticket, search.filter.clone()));
+    }
+
+    /// Stops filtering: it walks and keeps what it walks for the next
+    /// filter, but gives nothing until it comes.
+    pub fn pause(&self) {
+        self.tell(Next::Pause);
+    }
+
+    fn tell(&self, next: Next) {
+        *lock(&self.shared.filter) = Some(next);
         self.shared.wake.notify_one();
     }
 
@@ -259,6 +280,15 @@ impl Searches {
         self.stop();
         self.last = Some(Searcher::spawn(search, ignore, found)?);
         Ok(())
+    }
+
+    /// The last search, if there is one, stops filtering: it keeps what it
+    /// walked, and walks, for the next filter of its walk
+    /// ([`Searcher::pause`]).
+    pub fn pause(&self) {
+        if let Some(last) = &self.last {
+            last.pause();
+        }
     }
 
     /// Cancels the last search, if there is one.
@@ -519,8 +549,11 @@ fn run(walk: &Walk, shared: &Shared, mut found: impl FnMut(Batch)) {
         if shared.cancel.load(Ordering::Relaxed) {
             return;
         }
-        if let Some((ticket, text)) = lock(&shared.filter).take() {
-            filter = Some(Filter::new(ticket, &text));
+        let next = lock(&shared.filter).take();
+        match next {
+            Some(Next::Filter(ticket, text)) => filter = Some(Filter::new(ticket, &text)),
+            Some(Next::Pause) => filter = None,
+            None => {}
         }
         let progress = if walking {
             Progress::Searching
@@ -930,6 +963,44 @@ mod tests {
             first.last().unwrap().searched
         );
         assert!(searcher.finish(Duration::from_secs(5)));
+    }
+
+    #[test]
+    fn a_paused_search_walks_on_but_gives_nothing() {
+        let folder = Folder::new("pause");
+        folder.file(r"sub\alpha.txt");
+        folder.file(r"sub\deeper\alpine.txt");
+        let mut explorer = explorer(&folder, "alpha", false);
+        let mut searches = Searches::default();
+        let (sender, receiver) = mpsc::channel();
+        // The thread waits after its first part, until the search is paused.
+        let (go, wait) = mpsc::channel::<()>();
+        let mut first = true;
+        let search = explorer.search().unwrap().clone();
+        searches
+            .search(&search, &[], move |batch| {
+                let _ = sender.send(batch);
+                if mem::take(&mut first) {
+                    let _ = wait.recv();
+                }
+            })
+            .unwrap();
+        let part = receiver.recv_timeout(Duration::from_secs(20)).unwrap();
+        assert_eq!(part.progress, Progress::Searching);
+        searches.pause();
+        go.send(()).unwrap();
+        // Not even the part that says that it ended.
+        assert!(receiver.recv_timeout(Duration::from_millis(200)).is_err());
+        // What it walked meanwhile is there for the next filter.
+        explorer.set_filter("alp");
+        let search = explorer.search().unwrap().clone();
+        searches.search(&search, &[], |_| {}).unwrap();
+        take(&mut explorer, &receiver);
+        let mut found = below(&explorer);
+        found.sort();
+        assert_eq!(found, [r"sub\alpha.txt", r"sub\deeper\alpine.txt"]);
+        assert_eq!(explorer.progress(), Some(Progress::Done));
+        assert!(searches.finish(Duration::from_secs(5)));
     }
 
     #[test]
