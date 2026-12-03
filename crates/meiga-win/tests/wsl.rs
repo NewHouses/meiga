@@ -27,6 +27,7 @@ use std::time::{Duration, Instant};
 
 use meiga_core::environment;
 use meiga_core::geometry::GridSize;
+use meiga_core::prompt::Shell;
 use meiga_core::shell::{self, Integration};
 use meiga_core::term::{Folder, Mark, Terminal};
 use meiga_win::conpty::{Command, Conpty, Input, Output, Pty};
@@ -366,4 +367,67 @@ fn without_meiga_bash_the_line_of_the_installer_does_nothing() {
     assert_eq!(session.end(), Some(5));
     assert_eq!(session.marks(), Vec::<String>::new());
     assert_eq!(session.terminal().shell().folder(), None);
+}
+
+/// Where WSL mounts `path`, a path of Windows on a drive: as `/mnt/c/a`.
+fn mounted(path: &str) -> String {
+    let (drive, rest) = path.split_at(2);
+    format!(
+        "/mnt/{}{}",
+        drive[..1].to_ascii_lowercase(),
+        rest.replace('\\', "/")
+    )
+}
+
+#[test]
+fn the_explorer_takes_bash_in_wsl_to_any_folder_of_windows() {
+    let line = match wsl() {
+        Ok(line) => line,
+        Err(why) => {
+            eprintln!("{why}: nothing to check.");
+            return;
+        }
+    };
+    let folders = Folders::new("explorer");
+    // Names that bash reads in its own way without the quotes.
+    let paths: Vec<String> = ["a b", "ñandú ü", "Bob's", "$HOME `x`", "!&;(){}%#~="]
+        .iter()
+        .map(|name| {
+            let path = Path::new(&folders.root).join(name);
+            fs::create_dir_all(&path).unwrap();
+            path.to_str().unwrap().to_owned()
+        })
+        .collect();
+    let mut session = Session::start(&line, &folders.environment(true));
+    session.prompts(1);
+    // Nothing typed yet: the command line is as bash left it.
+    assert!(session.terminal().prompt_untouched());
+    let mut count = 1;
+    for path in &paths {
+        count += 1;
+        session.run(&Shell::Wsl.go_to(path).unwrap(), count);
+        let terminal = session.terminal();
+        let folder = terminal.shell().folder();
+        assert!(
+            matches!(folder, Some(Folder::Url { path: linux, .. }) if *linux == mounted(path)),
+            "{path}: {folder:?}"
+        );
+        assert!(terminal.prompt_untouched(), "{path}");
+    }
+    // Typed text touches it; Ctrl+C cancels it, and the new prompt is
+    // untouched again.
+    session.write("abc");
+    session.wait("abc", |session| {
+        let output = String::from_utf8_lossy(&session.output);
+        output
+            .rsplit_once("\x1b]133;B")
+            .is_some_and(|(_, after)| after.contains("abc"))
+    });
+    assert!(!session.terminal().prompt_untouched());
+    session.write("\x03");
+    count += 1;
+    session.prompts(count);
+    assert!(session.terminal().prompt_untouched());
+    session.write("exit 3\r");
+    assert_eq!(session.end(), Some(3));
 }
