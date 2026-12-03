@@ -20,6 +20,7 @@ pub mod mouse;
 pub mod pacing;
 pub mod paste;
 pub mod profile;
+pub mod prompt;
 pub mod search;
 pub mod shell;
 pub mod shortcut;

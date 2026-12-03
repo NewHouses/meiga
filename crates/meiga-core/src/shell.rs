@@ -135,14 +135,21 @@ pub fn powershell_integration(command: &str, script: &str) -> Option<String> {
     // single quotes twice: ' and the typographic ones, which it reads as '.
     let mut load = String::with_capacity(script.len() + 32);
     load.push_str("try { . '");
-    for c in script.chars() {
-        if matches!(c, '\'' | '\u{2018}' | '\u{2019}' | '\u{201A}' | '\u{201B}') {
-            load.push(c);
-        }
-        load.push(c);
-    }
+    push_powershell_literal(&mut load, script);
     load.push_str("' } catch {}");
     Some(format!("-NoExit -Command {}", quote(&load)))
+}
+
+/// Adds `text` to `out` as it goes between single quotes for PowerShell,
+/// which reads it as it is: each of its single quotes twice, ' and the
+/// typographic ones, ‘ ’ ‚ ‛, which PowerShell also reads as '.
+pub(crate) fn push_powershell_literal(out: &mut String, text: &str) {
+    for c in text.chars() {
+        if matches!(c, '\'' | '\u{2018}' | '\u{2019}' | '\u{201A}' | '\u{201B}') {
+            out.push(c);
+        }
+        out.push(c);
+    }
 }
 
 /// The `PROMPT` that makes cmd tell meiga its folder, and where its prompt
