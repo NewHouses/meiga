@@ -36,7 +36,7 @@ Un **ADR** (*Architecture Decision Record*) é un documento curto que garda unha
 | [0019](0019-varias-sesions-e-tabs-en-segundo-plano.md) | Varias sesións e as tabs en segundo plano | Aceptado; concretado polos [0020](0020-a-barra-de-tabs.md), [0021](0021-os-menus-e-o-menu-da-tab.md), [0022](0022-os-perfis-e-a-configuracion.md), [0023](0023-os-atallos-de-teclado.md), [0024](0024-o-fin-do-programa-e-o-reinicio.md) e [0025](0025-moitas-tabs-e-os-indicadores.md) |
 | [0020](0020-a-barra-de-tabs.md) | A barra de tabs | Aceptado; concretado polos [0021](0021-os-menus-e-o-menu-da-tab.md), [0022](0022-os-perfis-e-a-configuracion.md), [0025](0025-moitas-tabs-e-os-indicadores.md), [0027](0027-a-barra-de-tabs-coma-barra-de-titulo.md) e [0031](0031-o-nome-das-tabs.md) |
 | [0021](0021-os-menus-e-o-menu-da-tab.md) | Os menús e o menú da tab | Aceptado; concretado polos [0022](0022-os-perfis-e-a-configuracion.md), [0023](0023-os-atallos-de-teclado.md), [0024](0024-o-fin-do-programa-e-o-reinicio.md), [0025](0025-moitas-tabs-e-os-indicadores.md), [0027](0027-a-barra-de-tabs-coma-barra-de-titulo.md), [0031](0031-o-nome-das-tabs.md) e [0036](0036-o-estado-de-cada-tab.md) |
-| [0022](0022-os-perfis-e-a-configuracion.md) | Os perfís e a configuración | Aceptado; concretado polos [0023](0023-os-atallos-de-teclado.md), [0024](0024-o-fin-do-programa-e-o-reinicio.md), [0033](0033-a-integracion-de-powershell.md), [0034](0034-a-integracion-de-cmd.md), [0035](0035-a-integracion-de-bash.md) e [0036](0036-o-estado-de-cada-tab.md) |
+| [0022](0022-os-perfis-e-a-configuracion.md) | Os perfís e a configuración | Aceptado; concretado polos [0023](0023-os-atallos-de-teclado.md), [0024](0024-o-fin-do-programa-e-o-reinicio.md), [0033](0033-a-integracion-de-powershell.md), [0034](0034-a-integracion-de-cmd.md), [0035](0035-a-integracion-de-bash.md), [0036](0036-o-estado-de-cada-tab.md) e [0040](0040-a-busca-recursiva-do-explorador.md) |
 | [0023](0023-os-atallos-de-teclado.md) | Os atallos de teclado | Aceptado; concretado polos [0024](0024-o-fin-do-programa-e-o-reinicio.md) e [0031](0031-o-nome-das-tabs.md) |
 | [0024](0024-o-fin-do-programa-e-o-reinicio.md) | O fin do programa e o reinicio | Aceptado; concretado polos [0025](0025-moitas-tabs-e-os-indicadores.md), [0028](0028-as-sesions-fora-do-fio-da-xanela.md), [0029](0029-o-titulo-da-tab-e-os-titulos-gardados.md) e [0036](0036-o-estado-de-cada-tab.md) |
 | [0025](0025-moitas-tabs-e-os-indicadores.md) | Moitas tabs: o ancho mínimo, o desprazamento da barra e os indicadores | Aceptado; concretado polo [0027](0027-a-barra-de-tabs-coma-barra-de-titulo.md) |
@@ -54,6 +54,7 @@ Un **ADR** (*Architecture Decision Record*) é un documento curto que garda unha
 | [0037](0037-a-listaxe-dos-cartafoles.md) | A listaxe dos cartafoles | Aceptado |
 | [0038](0038-o-panel-do-explorador.md) | O panel do explorador | Aceptado |
 | [0039](0039-o-filtro-do-explorador.md) | O filtro do explorador | Aceptado |
+| [0040](0040-a-busca-recursiva-do-explorador.md) | A busca recursiva do explorador | Aceptado |
 
 ## Como se relacionan
 
@@ -231,6 +232,12 @@ graph TD
     A31 --> A39
     A37 --> A39
     A38 --> A39
+    A5 --> A40["0040 A busca recursiva do explorador"]
+    A22 --> A40
+    A36 --> A40
+    A37 --> A40
+    A38 --> A40
+    A39 --> A40
 ```
 
 Cada frecha significa «condiciona»: por exemplo, a política de licenzas (0006) limita que núcleo de terminal (0003) e que ConPTY (0004) se poden usar.

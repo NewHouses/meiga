@@ -1,13 +1,13 @@
 # Código › `meiga-win`
 
-> Estado: subfase 5.3. Contén a xanela, que o programa tamén pode pechar, minimizar, maximizar e restaurar, e que lle pregunta ao programa antes de pecharse, coa barra de título de meiga, da que o programa lle di que é cada parte, o bucle de mensaxes co temporizador dos fotogramas, os eventos que recibe o programa, entre eles o de que a xanela xa está na pantalla e pintada e o dun botón que baixa onde manexa o rato Windows, o teclado, que converte as mensaxes das teclas en eventos coma os da consola, o rato, cos seus tres botóns, a roda, as teclas modificadoras, a súa captura, a forma do punteiro e o aviso de cando sae da xanela, o DPI da xanela, tamén cando cambia, e o seu título, se está en primeiro plano, o aviso que a esperta desde outro fío, cun número que di quen avisa, os axustes do cursor e do rato de Windows, a caixa de mensaxe que pregunta antes de pegar e a que só avisa, o portapapeis, as sesións de ConPTY, que crea o seu fío escritor, co cartafol e o contorno do seu programa, e un cartafol preferido, se o programa pode arrancar nel, ás que se lles pode cambiar o tamaño e a prioridade do fío lector, tamén mentres se crean, e a lista das sesións pechadas, polas que agarda un proceso antes de saír, cun exemplo que as mostra e as grava, as shells instaladas, que atopa sen lanzar ningún proceso, o contorno de meiga e o cartafol do sistema, a lectura dos cartafoles do explorador, cada un no seu fío, na orde do Explorador de Windows, e as unidades de This PC, o tipo dos erros de Windows, dous exemplos que proban na consola o campo de texto e o explorador de `meiga-core`, e un *benchmark* das maneiras de ler un cartafol. Na 2.3 e na 2.4 non cambiou o código. Na 2.5 chegaron `profiles.rs`, coas shells instaladas, o contorno de meiga e o cartafol do sistema; `Command`, co que unha sesión recibe tamén o cartafol onde empeza o seu programa e o seu contorno; `Event::Shown`, o aviso de que a xanela xa está na pantalla e pintada; e `Window::alert`, a caixa de mensaxe que só avisa. Na 2.6, na 2.7 e na 2.8 non cambiou o código. No M2, o fío escritor dunha sesión pechada ve rematar cada un dos programas que tiña, e unha sesión bloqueada remata 10 s despois do último deles, e non 10 ou 20 s despois de pecharse; o `Pty` garda o seu fío escritor e, ao pecharse a sesión, pásao á lista `CLOSING`, pola que agarda `wait_for_closed_sessions`: meiga chámaa antes de saír, e o exemplo `conpty` tamén; co ConPTY de Windows, o escritor pecha a pseudoconsola nun fío propio, que ninguén agarda, porque antes de Windows 11 24H2 ese peche agarda a que remate o ConPTY, cunha proba unitaria; e chegaron dúas probas de integración, que lanzan coma axudante o propio programa das probas. Na 2.9, a xanela quita a barra de título de Windows, e o programa dille que é cada parte da súa barra de tabs, que é a barra de título, para que ela llo diga a Windows ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md)): os botóns da xanela, que debuxa o programa, minimizan, maximizan ou restauran e pechan coma os de Windows; o botón dereito nas partes libres da barra abre o menú da xanela, e Alt+Espazo ábreo debaixo da barra; a banda enriba das tabs redimensiona a xanela restaurada; a xanela maximizada deixa sitio para a barra de tarefas que se oculta, e a máis pequena ten sitio para a barra máis estreita; e o aviso da saída do punteiro chega cando sae da xanela, e non cando pasa a unha parte da barra que non é área cliente para Windows. Chegaron catro probas unitarias, dúas en `event.rs` e dúas en `window.rs`. Na 2.10 non cambiou o código. No M3, o fío escritor de cada sesión crea a pseudoconsola e o programa, e `spawn` volta no momento, sen agardar por Windows ([ADR 0028](../adr/0028-as-sesions-fora-do-fio-da-xanela.md)): mentres tanto, a sesión garda a entrada e o tamaño, e o fío lector xa está, coa súa prioridade; un programa que non arranca dío o lector, co método novo `Output::failed`; a función nova `conpty::spawn`, a que usa meiga, usa o ConPTY que está ao lado do executábel, que carga unha vez o primeiro escritor; os fíos reciben o número do programa no seu nome cando este arranca, e `Pty::process_id` é opcional; e chegaron vinte probas unitarias en `conpty.rs`, a maioría con ConPTY falsos, e oito de integración. Na 3.1 non cambiou o código do crate: chegou unha proba de integración, que comproba que o ConPTY empaquetado lle pasa ao terminal sen cambios as secuencias do título dun programa e o reinicio da pantalla, cun programa axudante novo, `titler` ([ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md)). Na 3.2 non cambiou o código do crate: chegou un exemplo, `field`, que proba a man na consola o campo de texto de `meiga-core` ([ADR 0030](../adr/0030-o-campo-de-texto.md)), coas teclas que dá a consola, que son as que recibe meiga, e co portapapeis de Windows, a través dunha xanela do crate que nunca se mostra. Na 3.3, a xanela dálle ao programa un evento novo, `Event::FrameMouseDown`, cando un botón do rato baixa onde manexa o rato Windows, tamén cun dobre clic: coa barra de título de meiga, nas partes libres da barra, na banda ou no marco; e sen ela, na barra de título ou no marco de Windows. Chega antes de que Windows mova, redimensione, maximice ou restaure a xanela, e meiga pecha así o seu menú, se está aberto, e garda o nome dunha tab que se está a editar ([ADR 0031](../adr/0031-o-nome-das-tabs.md), decisión 5). Compróbano a proba da barra de título de meiga e unha proba nova, cunha xanela sen ela: o crate ten 52 probas unitarias. Na 4.1 non cambiou o código do crate: chegou unha proba de integración, que comproba que o ConPTY empaquetado lle pasa ao terminal sen cambios o que di a shell de si mesma, o seu cartafol e as marcas arredor do seu *prompt* e das súas ordes, que le o escáner de meiga ([ADR 0032](../adr/0032-o-escaner-osc.md)), cun programa axudante novo, `marker`, que escribe as secuencias coa mesma función ca `titler`, `write_sequences`. Na 4.2, o teclado envía un carácter sen tecla, coma os dun IME ou os que publica un programa, baixando e subindo á vez: PSReadLine lía coma tres dous caracteres iguais seguidos que só baixaban, e atopouno `check-shell.ps1`. E chegaron catorce probas de integración, en `tests/powershell.rs`, que corren PowerShell 7 e Windows PowerShell coa integración de meiga ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), no ConPTY empaquetado e coa liña de comandos que lles dá meiga: comproban as marcas que escribe o script arredor dos *prompts* e das ordes, co cartafol e o código de saída de cada orde, tamén cos erros que paran unha orde, coas liñas que non se poden analizar e coas ordes que fallan sen erro, e o que aprende delas o terminal de meiga; e que PowerShell queda coma sen o script, co seu *prompt*, o do depurador e o texto que PSReadLine pon en vermello, e coa directiva Restricted e a linguaxe restrinxida; que PSReadLine le a primeira liña despois dun *prompt* que falla; e que a consola le as liñas ela mesma se falla PSReadLine. Na 4.3 non cambiou o código do crate: chegaron seis probas de integración, en `tests/cmd.rs`, que corren o cmd de Windows coa integración de meiga ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)), no ConPTY empaquetado, co perfil de cmd que atopa meiga e o `PROMPT` que lle dá meiga no seu contorno: comproban as marcas que escribe ese `PROMPT` arredor de cada *prompt*, co cartafol, despois de `cd`, `pushd` e `popd`, nun cartafol cos caracteres que cmd le á súa maneira, e o que aprende delas o terminal de meiga; que o *prompt* do usuario se ve igual entre as marcas, e que o de meiga queda como está; que un `PROMPT` que xa di o cartafol, coma a receita do Windows Terminal, recibe só as marcas do *prompt*; que un script que lle engade texto ao `PROMPT`, coma o dun contorno virtual de Python, conserva as marcas; que un cmd lanzado dentro da tab di tamén o seu cartafol; e que un lote con `echo on` mostra o *prompt*, coas súas marcas, antes de cada liña, e un con `echo off`, non. Na 4.4 non cambiou o código do crate: chegaron dúas probas de integración, en `tests/wsl.rs`, que corren o bash da primeira distribución de WSL que atopa meiga coa integración de meiga ([ADR 0035](../adr/0035-a-integracion-de-bash.md)), coa liña de comandos dunha tab de meiga, no ConPTY empaquetado e co contorno que lle dá meiga, coa ruta do script en `MEIGA_BASH`, que WSL traduce, e coa liña do seu instalador: comproban as marcas que escribe o script arredor dos *prompts* e das ordes, co cartafol, tamén cun espazo, un acento e un `%`, e o código de cada orde, sen C nin D despois de Ctrl+C, e o que aprende delas o terminal de meiga; e que, sen `MEIGA_BASH`, a liña do instalador non fai nada. Sen WSL, coma na CI, din que non hai nada que comprobar, e pasan. Na 4.5, a xanela pregúntalle ao *handler* antes de pecharse, cun método novo, `Handler::close_requested`, que por defecto a deixa pechar, e que meiga usa para preguntar se se pecha cunha orde en marcha ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)); e o `Command` dunha sesión pode levar un cartafol preferido, onde arranca o programa se pode, que tenta primeiro o fío escritor, e non o que lanza a sesión: se o programa non arranca nel, porque non está ou por outra razón, arranca no cartafol do `Command`, e, se tampouco arranca alí, o `Output` sábeo antes do fallo, cun método novo, `Output::fell_back`. E o escritor de cada sesión agarda, ao rematar, a que remate o seu lector, que aínda conta o fin e solta o que ten, coma o terminal dunha tab, e, co ConPTY de Windows, o fío que pecha a súa pseudoconsola, que aínda libera o que tiña, un segundo como moito: así, a espera polas sesións pechadas agarda tamén por eles, e o proceso non sae no medio dun ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md), decisión 9). Chegaron tres probas unitarias, unha en `window.rs` e dúas en `conpty.rs`, e unha de integración, en `tests/conpty.rs`. Na 5.1 chegou `folders.rs`, a lectura dos cartafoles do explorador de `meiga-core` ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md)): `read` le as entradas dun cartafol con `GetFileInformationByHandleEx`, en bloques de 32 KiB, coa ruta longa, e pono na orde do Explorador de Windows, coas claves de ordenación de `LCMapStringEx` na lingua do usuario, os cartafoles primeiro; e `spawn` faino nun fío propio, que remata con ela e devolve a listaxe co *ticket* da petición, e cun `Reading` que a cancela ou agarda por ela un tempo como moito; e, desde `129edac`, `Readings` garda as lecturas dun explorador, a da última petición e as anteriores, canceladas, ata que rematan os seus fíos, e ao final agarda por todas. Para iso, o `Cargo.toml` pide unha *feature* nova de `windows-sys`, `Win32_Globalization`. Chegaron dezanove probas unitarias, en `folders.rs`, con cartafoles de verdade e con rexistros feitos a man: unha desde `1370194`, que le unha raíz baleira coma un cartafol baleiro; catro desde `26d13ee`, polo que atoparon os mutantes; e tres desde `129edac`, as de `Readings`. Chegaron tamén un exemplo, `folders`, que proba o explorador a man na consola; e un *benchmark*, `listing`, que mide as maneiras de ler un cartafol e a porta da subfase, e que corre a CI. Na 5.2, para o panel do explorador ([ADR 0038](../adr/0038-o-panel-do-explorador.md)), `read` le tamén This PC, a ruta baleira por riba das raíces: as unidades, coas letras de `GetLogicalDrives`, tamén as de rede, coma cartafoles, sen ler nada delas; e o exemplo `folders` sobe desde unha raíz a This PC, e móstrao con ese nome. A lectura dos cartafoles chega con iso a `meiga.exe`, ao panel de cada xanela. Chegou unha proba unitaria, en `folders.rs`. Na 5.3 non cambiou o código do crate: chegou unha proba de integración, en `tests/fold.rs`, que compara a táboa coa que o filtro do explorador de `meiga-core` dobra as letras latinas coa normalización de Windows, `NormalizeString`: as 488 letras que Windows descompón nunha letra de ASCII e as súas marcas dóbranse a esa letra, e as súas marcas son das que o filtro deixa fóra ([ADR 0039](../adr/0039-o-filtro-do-explorador.md)).
+> Estado: subfase 5.4. Contén a xanela, que o programa tamén pode pechar, minimizar, maximizar e restaurar, e que lle pregunta ao programa antes de pecharse, coa barra de título de meiga, da que o programa lle di que é cada parte, o bucle de mensaxes co temporizador dos fotogramas, os eventos que recibe o programa, entre eles o de que a xanela xa está na pantalla e pintada e o dun botón que baixa onde manexa o rato Windows, o teclado, que converte as mensaxes das teclas en eventos coma os da consola, o rato, cos seus tres botóns, a roda, as teclas modificadoras, a súa captura, a forma do punteiro e o aviso de cando sae da xanela, o DPI da xanela, tamén cando cambia, e o seu título, se está en primeiro plano, o aviso que a esperta desde outro fío, cun número que di quen avisa, os axustes do cursor e do rato de Windows, a caixa de mensaxe que pregunta antes de pegar e a que só avisa, o portapapeis, as sesións de ConPTY, que crea o seu fío escritor, co cartafol e o contorno do seu programa, e un cartafol preferido, se o programa pode arrancar nel, ás que se lles pode cambiar o tamaño e a prioridade do fío lector, tamén mentres se crean, e a lista das sesións pechadas, polas que agarda un proceso antes de saír, cun exemplo que as mostra e as grava, as shells instaladas, que atopa sen lanzar ningún proceso, o contorno de meiga e o cartafol do sistema, a lectura dos cartafoles do explorador, cada un no seu fío, na orde do Explorador de Windows, e as unidades de This PC, a busca por debaixo dun cartafol do explorador, nun fío de fondo que percorre unha vez os cartafoles de debaixo e filtra o que garda con cada filtro, o tipo dos erros de Windows, dous exemplos que proban na consola o campo de texto e o explorador de `meiga-core`, e dous *benchmarks*, o das maneiras de ler un cartafol e o da busca por debaixo dun. Na 2.3 e na 2.4 non cambiou o código. Na 2.5 chegaron `profiles.rs`, coas shells instaladas, o contorno de meiga e o cartafol do sistema; `Command`, co que unha sesión recibe tamén o cartafol onde empeza o seu programa e o seu contorno; `Event::Shown`, o aviso de que a xanela xa está na pantalla e pintada; e `Window::alert`, a caixa de mensaxe que só avisa. Na 2.6, na 2.7 e na 2.8 non cambiou o código. No M2, o fío escritor dunha sesión pechada ve rematar cada un dos programas que tiña, e unha sesión bloqueada remata 10 s despois do último deles, e non 10 ou 20 s despois de pecharse; o `Pty` garda o seu fío escritor e, ao pecharse a sesión, pásao á lista `CLOSING`, pola que agarda `wait_for_closed_sessions`: meiga chámaa antes de saír, e o exemplo `conpty` tamén; co ConPTY de Windows, o escritor pecha a pseudoconsola nun fío propio, que ninguén agarda, porque antes de Windows 11 24H2 ese peche agarda a que remate o ConPTY, cunha proba unitaria; e chegaron dúas probas de integración, que lanzan coma axudante o propio programa das probas. Na 2.9, a xanela quita a barra de título de Windows, e o programa dille que é cada parte da súa barra de tabs, que é a barra de título, para que ela llo diga a Windows ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md)): os botóns da xanela, que debuxa o programa, minimizan, maximizan ou restauran e pechan coma os de Windows; o botón dereito nas partes libres da barra abre o menú da xanela, e Alt+Espazo ábreo debaixo da barra; a banda enriba das tabs redimensiona a xanela restaurada; a xanela maximizada deixa sitio para a barra de tarefas que se oculta, e a máis pequena ten sitio para a barra máis estreita; e o aviso da saída do punteiro chega cando sae da xanela, e non cando pasa a unha parte da barra que non é área cliente para Windows. Chegaron catro probas unitarias, dúas en `event.rs` e dúas en `window.rs`. Na 2.10 non cambiou o código. No M3, o fío escritor de cada sesión crea a pseudoconsola e o programa, e `spawn` volta no momento, sen agardar por Windows ([ADR 0028](../adr/0028-as-sesions-fora-do-fio-da-xanela.md)): mentres tanto, a sesión garda a entrada e o tamaño, e o fío lector xa está, coa súa prioridade; un programa que non arranca dío o lector, co método novo `Output::failed`; a función nova `conpty::spawn`, a que usa meiga, usa o ConPTY que está ao lado do executábel, que carga unha vez o primeiro escritor; os fíos reciben o número do programa no seu nome cando este arranca, e `Pty::process_id` é opcional; e chegaron vinte probas unitarias en `conpty.rs`, a maioría con ConPTY falsos, e oito de integración. Na 3.1 non cambiou o código do crate: chegou unha proba de integración, que comproba que o ConPTY empaquetado lle pasa ao terminal sen cambios as secuencias do título dun programa e o reinicio da pantalla, cun programa axudante novo, `titler` ([ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md)). Na 3.2 non cambiou o código do crate: chegou un exemplo, `field`, que proba a man na consola o campo de texto de `meiga-core` ([ADR 0030](../adr/0030-o-campo-de-texto.md)), coas teclas que dá a consola, que son as que recibe meiga, e co portapapeis de Windows, a través dunha xanela do crate que nunca se mostra. Na 3.3, a xanela dálle ao programa un evento novo, `Event::FrameMouseDown`, cando un botón do rato baixa onde manexa o rato Windows, tamén cun dobre clic: coa barra de título de meiga, nas partes libres da barra, na banda ou no marco; e sen ela, na barra de título ou no marco de Windows. Chega antes de que Windows mova, redimensione, maximice ou restaure a xanela, e meiga pecha así o seu menú, se está aberto, e garda o nome dunha tab que se está a editar ([ADR 0031](../adr/0031-o-nome-das-tabs.md), decisión 5). Compróbano a proba da barra de título de meiga e unha proba nova, cunha xanela sen ela: o crate ten 52 probas unitarias. Na 4.1 non cambiou o código do crate: chegou unha proba de integración, que comproba que o ConPTY empaquetado lle pasa ao terminal sen cambios o que di a shell de si mesma, o seu cartafol e as marcas arredor do seu *prompt* e das súas ordes, que le o escáner de meiga ([ADR 0032](../adr/0032-o-escaner-osc.md)), cun programa axudante novo, `marker`, que escribe as secuencias coa mesma función ca `titler`, `write_sequences`. Na 4.2, o teclado envía un carácter sen tecla, coma os dun IME ou os que publica un programa, baixando e subindo á vez: PSReadLine lía coma tres dous caracteres iguais seguidos que só baixaban, e atopouno `check-shell.ps1`. E chegaron catorce probas de integración, en `tests/powershell.rs`, que corren PowerShell 7 e Windows PowerShell coa integración de meiga ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), no ConPTY empaquetado e coa liña de comandos que lles dá meiga: comproban as marcas que escribe o script arredor dos *prompts* e das ordes, co cartafol e o código de saída de cada orde, tamén cos erros que paran unha orde, coas liñas que non se poden analizar e coas ordes que fallan sen erro, e o que aprende delas o terminal de meiga; e que PowerShell queda coma sen o script, co seu *prompt*, o do depurador e o texto que PSReadLine pon en vermello, e coa directiva Restricted e a linguaxe restrinxida; que PSReadLine le a primeira liña despois dun *prompt* que falla; e que a consola le as liñas ela mesma se falla PSReadLine. Na 4.3 non cambiou o código do crate: chegaron seis probas de integración, en `tests/cmd.rs`, que corren o cmd de Windows coa integración de meiga ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)), no ConPTY empaquetado, co perfil de cmd que atopa meiga e o `PROMPT` que lle dá meiga no seu contorno: comproban as marcas que escribe ese `PROMPT` arredor de cada *prompt*, co cartafol, despois de `cd`, `pushd` e `popd`, nun cartafol cos caracteres que cmd le á súa maneira, e o que aprende delas o terminal de meiga; que o *prompt* do usuario se ve igual entre as marcas, e que o de meiga queda como está; que un `PROMPT` que xa di o cartafol, coma a receita do Windows Terminal, recibe só as marcas do *prompt*; que un script que lle engade texto ao `PROMPT`, coma o dun contorno virtual de Python, conserva as marcas; que un cmd lanzado dentro da tab di tamén o seu cartafol; e que un lote con `echo on` mostra o *prompt*, coas súas marcas, antes de cada liña, e un con `echo off`, non. Na 4.4 non cambiou o código do crate: chegaron dúas probas de integración, en `tests/wsl.rs`, que corren o bash da primeira distribución de WSL que atopa meiga coa integración de meiga ([ADR 0035](../adr/0035-a-integracion-de-bash.md)), coa liña de comandos dunha tab de meiga, no ConPTY empaquetado e co contorno que lle dá meiga, coa ruta do script en `MEIGA_BASH`, que WSL traduce, e coa liña do seu instalador: comproban as marcas que escribe o script arredor dos *prompts* e das ordes, co cartafol, tamén cun espazo, un acento e un `%`, e o código de cada orde, sen C nin D despois de Ctrl+C, e o que aprende delas o terminal de meiga; e que, sen `MEIGA_BASH`, a liña do instalador non fai nada. Sen WSL, coma na CI, din que non hai nada que comprobar, e pasan. Na 4.5, a xanela pregúntalle ao *handler* antes de pecharse, cun método novo, `Handler::close_requested`, que por defecto a deixa pechar, e que meiga usa para preguntar se se pecha cunha orde en marcha ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)); e o `Command` dunha sesión pode levar un cartafol preferido, onde arranca o programa se pode, que tenta primeiro o fío escritor, e non o que lanza a sesión: se o programa non arranca nel, porque non está ou por outra razón, arranca no cartafol do `Command`, e, se tampouco arranca alí, o `Output` sábeo antes do fallo, cun método novo, `Output::fell_back`. E o escritor de cada sesión agarda, ao rematar, a que remate o seu lector, que aínda conta o fin e solta o que ten, coma o terminal dunha tab, e, co ConPTY de Windows, o fío que pecha a súa pseudoconsola, que aínda libera o que tiña, un segundo como moito: así, a espera polas sesións pechadas agarda tamén por eles, e o proceso non sae no medio dun ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md), decisión 9). Chegaron tres probas unitarias, unha en `window.rs` e dúas en `conpty.rs`, e unha de integración, en `tests/conpty.rs`. Na 5.1 chegou `folders.rs`, a lectura dos cartafoles do explorador de `meiga-core` ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md)): `read` le as entradas dun cartafol con `GetFileInformationByHandleEx`, en bloques de 32 KiB, coa ruta longa, e pono na orde do Explorador de Windows, coas claves de ordenación de `LCMapStringEx` na lingua do usuario, os cartafoles primeiro; e `spawn` faino nun fío propio, que remata con ela e devolve a listaxe co *ticket* da petición, e cun `Reading` que a cancela ou agarda por ela un tempo como moito; e, desde `129edac`, `Readings` garda as lecturas dun explorador, a da última petición e as anteriores, canceladas, ata que rematan os seus fíos, e ao final agarda por todas. Para iso, o `Cargo.toml` pide unha *feature* nova de `windows-sys`, `Win32_Globalization`. Chegaron dezanove probas unitarias, en `folders.rs`, con cartafoles de verdade e con rexistros feitos a man: unha desde `1370194`, que le unha raíz baleira coma un cartafol baleiro; catro desde `26d13ee`, polo que atoparon os mutantes; e tres desde `129edac`, as de `Readings`. Chegaron tamén un exemplo, `folders`, que proba o explorador a man na consola; e un *benchmark*, `listing`, que mide as maneiras de ler un cartafol e a porta da subfase, e que corre a CI. Na 5.2, para o panel do explorador ([ADR 0038](../adr/0038-o-panel-do-explorador.md)), `read` le tamén This PC, a ruta baleira por riba das raíces: as unidades, coas letras de `GetLogicalDrives`, tamén as de rede, coma cartafoles, sen ler nada delas; e o exemplo `folders` sobe desde unha raíz a This PC, e móstrao con ese nome. A lectura dos cartafoles chega con iso a `meiga.exe`, ao panel de cada xanela. Chegou unha proba unitaria, en `folders.rs`. Na 5.3 non cambiou o código do crate: chegou unha proba de integración, en `tests/fold.rs`, que compara a táboa coa que o filtro do explorador de `meiga-core` dobra as letras latinas coa normalización de Windows, `NormalizeString`: as 488 letras que Windows descompón nunha letra de ASCII e as súas marcas dóbranse a esa letra, e as súas marcas son das que o filtro deixa fóra ([ADR 0039](../adr/0039-o-filtro-do-explorador.md)). Na 5.4, para a busca recursiva do explorador ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md)), chegou `walk.rs`: `Searcher` percorre os cartafoles de debaixo dun cartafol nun fío propio, `folder search`, que baixa as súas prioridades co modo de fondo de Windows, en anchura, cada cartafol en bloques de 32 KiB e sen ordenalo, ata 10 cartafoles de fondo, 100 000 entradas ou 5 segundos; salta os cartafoles que lle din, polo nome, sen maiúsculas, coma os compara Windows, e as ocultas, se a busca non as conta, e non entra nas ligazóns, nos cartafoles con entradas fóra do disco nin nos que teñen un nome que non é UTF-16 válido; garda os nomes, e a ruta de cada cartafol unha vez, e filtra o gardado con cada filtro que chega, en anacos de 4 096 nomes, sen percorrer outra vez; dá as entradas que están entre as 1 000 mellores, as primeiras ao momento e despois cada 50 ms, coas contas, e a última ao rematar; e, en pausa, mentres o filtro non ten letras, segue percorrendo e gardando, sen dar nada. `Searches` garda as buscas dun explorador, a do cartafol que mostra e as anteriores, canceladas, e ao final agarda por todas. Para ela, o bucle que le as entradas dun cartafol pasou de `read` a `entries`, en `folders.rs`, e `Entries`, `Record` e `kind` son `pub(crate)`. Chegaron dezanove probas unitarias, en `walk.rs`, con cartafoles de verdade e *junctions*; e un *benchmark*, `search`, que busca catro nomes nun cartafol de doce repositorios que fai, e nos que se lle dean, pegados, outra vez e tecleados, e que corre a CI.
 
 **Responsabilidade:** a capa de plataforma. Envolve todo o que é específico de Windows: ConPTY, a detección das shells instaladas e o contorno dos seus programas, o sistema de arquivos, o portapapeis, a xanela Win32 e a xestión do DPI. Ver [Arquitectura](../arquitectura.md#2-estrutura-do-código-un-workspace-con-catro-crates).
 
 | Arquivo | Contido |
 |---|---|
-| [`Cargo.toml`](#cratesmeiga-wincargotoml) | As dependencias: `meiga-core` e `windows-sys`. |
-| [`src/lib.rs`](#cratesmeiga-winsrclibrs) | A raíz do crate: os módulos, os tipos que se publican e a conversión dos textos a UTF-16. |
+| [`Cargo.toml`](#cratesmeiga-wincargotoml) | As dependencias: `meiga-core` e `windows-sys`; e os *benchmarks*, desde a 5.1 o da lectura e desde a 5.4 o da busca. |
+| [`src/lib.rs`](#cratesmeiga-winsrclibrs) | A raíz do crate: os módulos, os tipos que se publican e a conversión dos textos a UTF-16. Desde a 5.4, tamén `walk`. |
 | [`src/error.rs`](#cratesmeiga-winsrcerrorrs) | `Error`: unha chamada a Windows que fallou, e o erro que deu. |
 | [`src/event.rs`](#cratesmeiga-winsrceventrs) | Os eventos da xanela, tamén os do rato, o cambio de escala e o aviso de que a xanela xa está pintada, e o *trait* `Handler`, que os recibe. Desde a subfase 2.9, tamén as mensaxes do rato no marco da xanela. Desde a 3.3, o evento dun botón que baixa onde manexa o rato Windows. Desde a 4.5, a pregunta antes de pechar a xanela. |
 | [`src/keyboard.rs`](#cratesmeiga-winsrckeyboardrs) | O teclado da xanela: as mensaxes das teclas e dos seus caracteres, xuntas en eventos de tecla, e as que son para Windows. Desde a 4.2, un carácter sen tecla, coma os dun IME, baixa e sobe á vez. |
@@ -15,7 +15,8 @@
 | [`src/clipboard.rs`](#cratesmeiga-winsrcclipboardrs) | O portapapeis de Windows: ler e escribir texto. |
 | [`src/conpty.rs`](#cratesmeiga-winsrcconptyrs) | As sesións: un programa nunha pseudoconsola, co cartafol onde empeza e o seu contorno, cos seus fíos lector e escritor, a prioridade do lector, que se pode cambiar mentres a sesión corre, e a súa entrada, que se pode usar desde calquera fío, tamén para cambiar o tamaño da pseudoconsola. Desde o mantemento M2, tamén a espera polas sesións pechadas, que fai un proceso antes de saír. Desde o mantemento M3, o fío escritor crea a pseudoconsola e o programa, e a sesión recibe mentres tanto a entrada, o tamaño e a prioridade; un programa que non arranca dío o `Output`; e `spawn`, sen `Conpty`, usa o ConPTY que está ao lado do executábel, que carga o primeiro escritor. Desde a subfase 4.5, o cartafol preferido do programa, que tenta primeiro o escritor, e o aviso de que o programa non arrancou nel, se tampouco arranca no seu; e o escritor agarda polo seu lector e, co ConPTY de Windows, polo fío que pecha a súa pseudoconsola, antes de rematar, así que a espera polas sesións pechadas agarda tamén por eles. |
 | [`src/profiles.rs`](#cratesmeiga-winsrcprofilesrs) | As shells instaladas, atopadas sen lanzar ningún proceso, nos cartafoles onde as deixan os seus instaladores e no rexistro de Windows; o contorno de meiga e o cartafol do sistema. |
-| [`src/folders.rs`](#cratesmeiga-winsrcfoldersrs) | Desde a subfase 5.1, a lectura dos cartafoles do explorador: as súas entradas, con `GetFileInformationByHandleEx`, na orde do Explorador de Windows, os cartafoles primeiro, nun fío propio para cada lectura, que se pode cancelar ou agardar un tempo; e as lecturas dun explorador, que se cancelan cando chega outra petición, e que se agardan todas ao final. Desde a 5.2, tamén This PC: as unidades, coas letras de `GetLogicalDrives`. |
+| [`src/folders.rs`](#cratesmeiga-winsrcfoldersrs) | Desde a subfase 5.1, a lectura dos cartafoles do explorador: as súas entradas, con `GetFileInformationByHandleEx`, na orde do Explorador de Windows, os cartafoles primeiro, nun fío propio para cada lectura, que se pode cancelar ou agardar un tempo; e as lecturas dun explorador, que se cancelan cando chega outra petición, e que se agardan todas ao final. Desde a 5.2, tamén This PC: as unidades, coas letras de `GetLogicalDrives`. Desde a 5.4, `entries`, as entradas dun cartafol sen ordenar, que le tamén a busca por debaixo dun cartafol. |
+| [`src/walk.rs`](#cratesmeiga-winsrcwalkrs) | Desde a subfase 5.4, a busca por debaixo dun cartafol do explorador: un fío de fondo que percorre unha vez os cartafoles de debaixo, en anchura, sen os que salta, as ocultas nin as ligazóns, ata os seus límites, garda os nomes e fíltraos con cada filtro que chega, e dá por partes as mellores entradas que casan; e as buscas dun explorador, que se cancelan cando cambia o que percorren, e que se agardan todas ao final. |
 | [`tests/conpty.rs`](#cratesmeiga-wintestsconptyrs) | Probas de integración: programas de verdade nos dous ConPTY, tamén nun cartafol e cun contorno; e, desde o M2, unha sesión que tarda en pecharse e un proceso que agarda polas súas sesións antes de saír; e, desde o M3, o que pasa mentres o escritor crea a sesión, os programas que non arrancan, o ConPTY que está ao lado do executábel e os erros do empaquetado; e, desde a 3.1, as secuencias do título e o reinicio da pantalla, e, desde a 4.1, o que di a shell de si mesma, que o ConPTY empaquetado pasa sen cambios; e, desde a 4.5, o cartafol preferido do programa. |
 | [`tests/profiles.rs`](#cratesmeiga-wintestsprofilesrs) | Probas de integración: as shells do equipo onde corren e o contorno do programa da proba. |
 | [`tests/powershell.rs`](#cratesmeiga-wintestspowershellrs) | Desde a subfase 4.2, probas de integración: PowerShell 7 e Windows PowerShell coa integración de meiga, no ConPTY empaquetado e coa liña de comandos que lles dá meiga; as marcas que escribe o script arredor dos *prompts* e das ordes, co cartafol, tamén cun *prompt* do usuario, co script cargado dúas veces, cos erros que paran unha orde, coas liñas que non se poden analizar e sen PSReadLine; o que aprende delas o terminal de meiga; e PowerShell coma sen o script: o *prompt* do depurador, o texto que PSReadLine pon en vermello, a directiva Restricted e a linguaxe restrinxida. |
@@ -23,13 +24,14 @@
 | [`tests/wsl.rs`](#cratesmeiga-wintestswslrs) | Desde a subfase 4.4, probas de integración: o bash da primeira distribución de WSL que atopa meiga, coa liña de comandos dunha tab e coa integración de meiga, no ConPTY empaquetado e co contorno que lle dá meiga, coa ruta do script en `MEIGA_BASH`; as marcas que escribe o script, co cartafol, tamén cun espazo, un acento e un `%`, e o código de cada orde, tamén despois de Ctrl+C; o que aprende delas o terminal de meiga; e que, sen `MEIGA_BASH`, a liña do instalador non fai nada. Sen WSL, ou sen bash 5.1 ou máis novo, din que non hai nada que comprobar. |
 | [`tests/fold.rs`](#cratesmeiga-wintestsfoldrs) | Desde a subfase 5.3, unha proba de integración: a táboa do filtro do explorador de `meiga-core` fronte á normalización de Windows, coas letras latinas que Windows descompón nunha letra de ASCII e as súas marcas. |
 | [`benches/listing.rs`](#cratesmeiga-winbencheslistingrs) | Desde a subfase 5.1, o *benchmark* da lectura dos cartafoles: o que custa ler un cartafol de cada maneira de Windows, e coma o le meiga, no seu fío, desde a petición ata a listaxe ordenada, cun cartafol de 5 000 entradas que fai, `System32` e os que se lle dean. |
+| [`benches/search.rs`](#cratesmeiga-winbenchessearchrs) | Desde a subfase 5.4, o *benchmark* da busca por debaixo dun cartafol: o que tardan as primeiras entradas que atopa, e o fin, con catro nomes, pegados dunha vez, outra vez co percorrido feito e tecleados, nun cartafol de doce repositorios que fai e nos que se lle dean. |
 | [`examples/conpty.rs`](#cratesmeiga-winexamplesconptyrs) | Un programa de consola que mostra o que escribe un programa nunha pseudoconsola, e envíalle o que se teclea. Desde o M2, se pecha a sesión, agarda a que remate antes de saír. Desde o M3, se o programa non arranca, dío e sae co código 2. Desde a 4.5, sae sempre desde o fío principal, despois do escritor e do lector da sesión, tamén cando falla `spawn`. |
 | [`examples/field.rs`](#cratesmeiga-winexamplesfieldrs) | Desde a subfase 3.2, un programa de consola que proba a man o campo de texto de `meiga-core`: móstrao nunha liña, coas teclas da consola, que son as que recibe meiga, e copia e pega co portapapeis de Windows. |
 | [`examples/folders.rs`](#cratesmeiga-winexamplesfoldersrs) | Desde a subfase 5.1, un programa de consola que proba a man o explorador de `meiga-core`, cos cartafoles que le `folders.rs`: entrar e subir, desde a 5.2 tamén a This PC, as ocultas e ler outra vez, coas teclas da consola, e o tempo de cada lectura. |
 
-Os conceptos de Win32 (xanelas, clases, mensaxes, bucle de mensaxes) explícanse en [Tecnoloxías › Xanelas Win32](../tecnoloxias.md#22-xanelas-win32-e-o-bucle-de-mensaxes); os temporizadores, en [Tecnoloxías › Temporizadores](../tecnoloxias.md#26-temporizadores-e-a-espera-do-fío-da-interface); os avisos desde outros fíos, en [Tecnoloxías › Avisar á xanela desde outro fío](../tecnoloxias.md#36-avisar-á-xanela-desde-outro-fío-postmessage); o cursor, o foco e o título, en [Tecnoloxías › O cursor de Windows](../tecnoloxias.md#38-o-cursor-de-windows-pestanexo-tempo-e-grosor) e [› O foco e o título](../tecnoloxias.md#39-o-foco-e-o-título-da-xanela); o teclado, en [Tecnoloxías › O teclado en Windows](../tecnoloxias.md#41-o-teclado-en-windows); o rato, en [Tecnoloxías › O rato en Windows](../tecnoloxias.md#44-o-rato-en-windows); o portapapeis e a caixa que pregunta antes de pegar, en [Tecnoloxías › O portapapeis de Windows](../tecnoloxias.md#46-o-portapapeis-de-windows) e [› Pegar no terminal](../tecnoloxias.md#47-pegar-no-terminal-o-filtro-e-o-bracketed-paste); o cambio de escala e a saída do punteiro, en [Tecnoloxías › A escala cambia](../tecnoloxias.md#50-a-escala-cambia-wm_dpichanged) e [› O punteiro sae da xanela](../tecnoloxias.md#51-o-punteiro-sae-da-xanela-trackmouseevent); o marco da xanela e a barra de título de meiga, en [Tecnoloxías › O marco da xanela e a barra de título](../tecnoloxias.md#62-o-marco-da-xanela-e-a-barra-de-título); o ConPTY, os procesos e as tubaxes, en [Tecnoloxías › ConPTY](../tecnoloxias.md#31-conpty-a-pseudoconsola-de-windows) e [Tecnoloxías › Procesos, tubaxes e eventos](../tecnoloxias.md#32-procesos-tubaxes-e-eventos), e o cambio do tamaño dunha pseudoconsola, en [Tecnoloxías › Cambiar o tamaño do ConPTY](../tecnoloxias.md#48-cambiar-o-tamaño-do-conpty-o-seu-reflow-e-a-pregunta-polo-cursor); a prioridade dos fíos, en [Tecnoloxías › A prioridade dos fíos](../tecnoloxias.md#54-a-prioridade-dos-fíos-setthreadpriority); a creación das sesións fóra do fío da xanela, e os nomes dos fíos, en [Tecnoloxías › Crear os procesos fóra do fío da interface](../tecnoloxias.md#63-crear-os-procesos-fóra-do-fío-da-interface); o que fai o ConPTY cos títulos dun programa, que comproba unha proba de integración, en [Tecnoloxías › Os títulos da tab](../tecnoloxias.md#65-os-títulos-da-tab), e co que di a shell de si mesma, que comproba outra, en [Tecnoloxías › O cartafol e o prompt que di a shell](../tecnoloxias.md#68-o-cartafol-e-o-prompt-que-di-a-shell); a integración de PowerShell, que proban as probas de `tests/powershell.rs`, en [Tecnoloxías › A integración de PowerShell noutros programas](../tecnoloxias.md#69-a-integración-de-powershell-noutros-programas), e a de cmd, que proban as de `tests/cmd.rs`, en [Tecnoloxías › A integración de cmd noutros programas](../tecnoloxias.md#70-a-integración-de-cmd-noutros-programas), e a de bash, que proban as de `tests/wsl.rs`, en [Tecnoloxías › A integración de bash noutros programas](../tecnoloxias.md#71-a-integración-de-bash-noutros-programas); os eventos de tecla da consola, que le o exemplo `field`, en [Tecnoloxías › As teclas no terminal](../tecnoloxias.md#42-as-teclas-no-terminal-win32-input-mode-e-vt), e os grafemas e as palabras do campo de texto que proba, en [Tecnoloxías › Os grafemas e as palabras dun campo de texto](../tecnoloxias.md#66-os-grafemas-e-as-palabras-dun-campo-de-texto); as shells instaladas, o rexistro de Windows e o contorno e o cartafol dos programas, en [Tecnoloxías › Os perfís e a configuración](../tecnoloxias.md#57-os-perfís-e-a-configuración-toml-o-contorno-e-as-shells-de-windows); e a lectura dos cartafoles e a orde do Explorador de Windows, que proban as probas de `folders.rs`, o exemplo `folders` e o *benchmark* `listing`, en [Tecnoloxías › Os cartafoles noutros programas](../tecnoloxias.md#73-os-cartafoles-noutros-programas). O camiño dun clic, da xanela á selección, ao portapapeis ou ao programa, está en [Arquitectura › O rato, a selección e o portapapeis](../arquitectura.md#o-rato-a-selección-e-o-portapapeis); o dun cambio de tamaño, da xanela ao ConPTY, en [Arquitectura › O historial, o tamaño e o zoom](../arquitectura.md#o-historial-o-tamaño-e-o-zoom); e o dun perfil, do arquivo de configuración e das shells instaladas á sesión dunha tab, en [Arquitectura › Os perfís e a configuración](../arquitectura.md#os-perfís-e-a-configuración); e o da barra de título de meiga, do programa a Windows, en [Arquitectura › As tabs na barra de título](../arquitectura.md#as-tabs-na-barra-de-título); e o do campo de texto, en [Arquitectura › O campo de texto](../arquitectura.md#o-campo-de-texto); e o dun cartafol, do explorador ao fío que o le e de volta, en [Arquitectura › O explorador](../arquitectura.md#o-explorador). As tabs, cada unha coa súa sesión, e o que fan as que non se ven, coa prioridade do seu fío lector máis baixa, decídense no [ADR 0019](../adr/0019-varias-sesions-e-tabs-en-segundo-plano.md); e os perfís, coas shells que atopa meiga e o contorno e o cartafol dos seus programas, no [ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md); e a barra de tabs coma barra de título, no [ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md); e as sesións que crea o seu fío escritor, fóra do fío da xanela, no [ADR 0028](../adr/0028-as-sesions-fora-do-fio-da-xanela.md); e o campo de texto, que proba o exemplo `field`, no [ADR 0030](../adr/0030-o-campo-de-texto.md); e a integración de PowerShell, que proban as probas de `tests/powershell.rs`, no [ADR 0033](../adr/0033-a-integracion-de-powershell.md); e a de cmd, que proban as de `tests/cmd.rs`, no [ADR 0034](../adr/0034-a-integracion-de-cmd.md); e a de bash, que proban as de `tests/wsl.rs`, no [ADR 0035](../adr/0035-a-integracion-de-bash.md); e a listaxe dos cartafoles, coa súa lectura nun fío, o exemplo `folders` e o *benchmark* `listing`, no [ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md).
+Os conceptos de Win32 (xanelas, clases, mensaxes, bucle de mensaxes) explícanse en [Tecnoloxías › Xanelas Win32](../tecnoloxias.md#22-xanelas-win32-e-o-bucle-de-mensaxes); os temporizadores, en [Tecnoloxías › Temporizadores](../tecnoloxias.md#26-temporizadores-e-a-espera-do-fío-da-interface); os avisos desde outros fíos, en [Tecnoloxías › Avisar á xanela desde outro fío](../tecnoloxias.md#36-avisar-á-xanela-desde-outro-fío-postmessage); o cursor, o foco e o título, en [Tecnoloxías › O cursor de Windows](../tecnoloxias.md#38-o-cursor-de-windows-pestanexo-tempo-e-grosor) e [› O foco e o título](../tecnoloxias.md#39-o-foco-e-o-título-da-xanela); o teclado, en [Tecnoloxías › O teclado en Windows](../tecnoloxias.md#41-o-teclado-en-windows); o rato, en [Tecnoloxías › O rato en Windows](../tecnoloxias.md#44-o-rato-en-windows); o portapapeis e a caixa que pregunta antes de pegar, en [Tecnoloxías › O portapapeis de Windows](../tecnoloxias.md#46-o-portapapeis-de-windows) e [› Pegar no terminal](../tecnoloxias.md#47-pegar-no-terminal-o-filtro-e-o-bracketed-paste); o cambio de escala e a saída do punteiro, en [Tecnoloxías › A escala cambia](../tecnoloxias.md#50-a-escala-cambia-wm_dpichanged) e [› O punteiro sae da xanela](../tecnoloxias.md#51-o-punteiro-sae-da-xanela-trackmouseevent); o marco da xanela e a barra de título de meiga, en [Tecnoloxías › O marco da xanela e a barra de título](../tecnoloxias.md#62-o-marco-da-xanela-e-a-barra-de-título); o ConPTY, os procesos e as tubaxes, en [Tecnoloxías › ConPTY](../tecnoloxias.md#31-conpty-a-pseudoconsola-de-windows) e [Tecnoloxías › Procesos, tubaxes e eventos](../tecnoloxias.md#32-procesos-tubaxes-e-eventos), e o cambio do tamaño dunha pseudoconsola, en [Tecnoloxías › Cambiar o tamaño do ConPTY](../tecnoloxias.md#48-cambiar-o-tamaño-do-conpty-o-seu-reflow-e-a-pregunta-polo-cursor); a prioridade dos fíos, en [Tecnoloxías › A prioridade dos fíos](../tecnoloxias.md#54-a-prioridade-dos-fíos-setthreadpriority); a creación das sesións fóra do fío da xanela, e os nomes dos fíos, en [Tecnoloxías › Crear os procesos fóra do fío da interface](../tecnoloxias.md#63-crear-os-procesos-fóra-do-fío-da-interface); o que fai o ConPTY cos títulos dun programa, que comproba unha proba de integración, en [Tecnoloxías › Os títulos da tab](../tecnoloxias.md#65-os-títulos-da-tab), e co que di a shell de si mesma, que comproba outra, en [Tecnoloxías › O cartafol e o prompt que di a shell](../tecnoloxias.md#68-o-cartafol-e-o-prompt-que-di-a-shell); a integración de PowerShell, que proban as probas de `tests/powershell.rs`, en [Tecnoloxías › A integración de PowerShell noutros programas](../tecnoloxias.md#69-a-integración-de-powershell-noutros-programas), e a de cmd, que proban as de `tests/cmd.rs`, en [Tecnoloxías › A integración de cmd noutros programas](../tecnoloxias.md#70-a-integración-de-cmd-noutros-programas), e a de bash, que proban as de `tests/wsl.rs`, en [Tecnoloxías › A integración de bash noutros programas](../tecnoloxias.md#71-a-integración-de-bash-noutros-programas); os eventos de tecla da consola, que le o exemplo `field`, en [Tecnoloxías › As teclas no terminal](../tecnoloxias.md#42-as-teclas-no-terminal-win32-input-mode-e-vt), e os grafemas e as palabras do campo de texto que proba, en [Tecnoloxías › Os grafemas e as palabras dun campo de texto](../tecnoloxias.md#66-os-grafemas-e-as-palabras-dun-campo-de-texto); as shells instaladas, o rexistro de Windows e o contorno e o cartafol dos programas, en [Tecnoloxías › Os perfís e a configuración](../tecnoloxias.md#57-os-perfís-e-a-configuración-toml-o-contorno-e-as-shells-de-windows); e a lectura dos cartafoles e a orde do Explorador de Windows, que proban as probas de `folders.rs`, o exemplo `folders` e o *benchmark* `listing`, en [Tecnoloxías › Os cartafoles noutros programas](../tecnoloxias.md#73-os-cartafoles-noutros-programas); e a busca por debaixo dun cartafol, que proban as probas de `walk.rs` e mide o *benchmark* `search`, en [Tecnoloxías › As buscas recursivas noutros programas](../tecnoloxias.md#76-as-buscas-recursivas-noutros-programas). O camiño dun clic, da xanela á selección, ao portapapeis ou ao programa, está en [Arquitectura › O rato, a selección e o portapapeis](../arquitectura.md#o-rato-a-selección-e-o-portapapeis); o dun cambio de tamaño, da xanela ao ConPTY, en [Arquitectura › O historial, o tamaño e o zoom](../arquitectura.md#o-historial-o-tamaño-e-o-zoom); e o dun perfil, do arquivo de configuración e das shells instaladas á sesión dunha tab, en [Arquitectura › Os perfís e a configuración](../arquitectura.md#os-perfís-e-a-configuración); e o da barra de título de meiga, do programa a Windows, en [Arquitectura › As tabs na barra de título](../arquitectura.md#as-tabs-na-barra-de-título); e o do campo de texto, en [Arquitectura › O campo de texto](../arquitectura.md#o-campo-de-texto); e o dun cartafol, do explorador ao fío que o le e de volta, e, desde a 5.4, o dunha busca por debaixo del, en [Arquitectura › O explorador](../arquitectura.md#o-explorador). As tabs, cada unha coa súa sesión, e o que fan as que non se ven, coa prioridade do seu fío lector máis baixa, decídense no [ADR 0019](../adr/0019-varias-sesions-e-tabs-en-segundo-plano.md); e os perfís, coas shells que atopa meiga e o contorno e o cartafol dos seus programas, no [ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md); e a barra de tabs coma barra de título, no [ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md); e as sesións que crea o seu fío escritor, fóra do fío da xanela, no [ADR 0028](../adr/0028-as-sesions-fora-do-fio-da-xanela.md); e o campo de texto, que proba o exemplo `field`, no [ADR 0030](../adr/0030-o-campo-de-texto.md); e a integración de PowerShell, que proban as probas de `tests/powershell.rs`, no [ADR 0033](../adr/0033-a-integracion-de-powershell.md); e a de cmd, que proban as de `tests/cmd.rs`, no [ADR 0034](../adr/0034-a-integracion-de-cmd.md); e a de bash, que proban as de `tests/wsl.rs`, no [ADR 0035](../adr/0035-a-integracion-de-bash.md); e a listaxe dos cartafoles, coa súa lectura nun fío, o exemplo `folders` e o *benchmark* `listing`, no [ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md); e a busca por debaixo dun cartafol, co seu fío de fondo e o *benchmark* `search`, no [ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md).
 
-O crate ten 75 probas unitarias nos arquivos de `src/`, unha delas nova na 5.2, en `folders.rs` (74 desde a 5.1, que trouxo dezanove, en `folders.rs`; 55 desde a 4.5, que trouxo tres, unha en `window.rs` e dúas en `conpty.rs`; 52 desde a 3.3, que trouxo unha en `window.rs`; 51 desde o M3, que trouxo vinte, en `conpty.rs`; 31 na 2.9, que trouxo catro, dúas en `event.rs` e dúas en `window.rs`; 27 no M2, que trouxo unha en `conpty.rs`; 26 na 2.5, que trouxo unha en `conpty.rs` e dúas en `profiles.rs`; e 23 na 2.4, as mesmas ca na subfase 1.9), e 49 de integración, 50 desde a 5.3: as 25 de [`tests/conpty.rs`](#cratesmeiga-wintestsconptyrs) (24 ata a 4.4, 23 ata a 3.3, 22 no M3, 14 ata a 2.10, 12 ata a 2.8, 10 na 2.4 e 9 na 1.9), as 2 de [`tests/profiles.rs`](#cratesmeiga-wintestsprofilesrs), novas na 2.5, as 14 de [`tests/powershell.rs`](#cratesmeiga-wintestspowershellrs), novas na 4.2, as 6 de [`tests/cmd.rs`](#cratesmeiga-wintestscmdrs), novas na 4.3, as 2 de [`tests/wsl.rs`](#cratesmeiga-wintestswslrs), novas na 4.4, e a de [`tests/fold.rs`](#cratesmeiga-wintestsfoldrs), nova na 5.3. `cargo test -p meiga-win` córreas todas. Desde o M2, `tests/conpty.rs` ten ademais `helper`, unha proba ignorada que non comproba nada: é a entrada dos programas axudantes das outras, e Cargo non a corre: cóntaa á parte (`25 passed; 1 ignored`). A 3.2 non trouxo ningunha proba: o seu exemplo, [`field`](#cratesmeiga-winexamplesfieldrs), próbase a man. A 3.3 trouxo unha, en `window.rs`, que comproba o evento novo, `FrameMouseDown`, nunha xanela sen a barra de título de meiga; a proba da barra de título de meiga compróbao tamén ([Probas](#probas-1)). A 4.1 trouxo unha de integración, en `tests/conpty.rs`, que comproba que o ConPTY empaquetado pasa sen cambios o que di a shell de si mesma. A 4.2 trouxo catorce de integración, en `tests/powershell.rs`, que corren a integración de PowerShell coas dúas PowerShell de verdade; e a proba dos caracteres sen tecla, en `keyboard.rs`, comproba tamén que un do IME baixa e sobe á vez. A 4.3 trouxo seis de integración, en `tests/cmd.rs`, que corren a integración de cmd co cmd de verdade. A 4.4 trouxo dúas de integración, en `tests/wsl.rs`, que corren a integración de bash co bash de WSL de verdade; sen WSL, coma na CI, din que non hai nada que comprobar, e pasan. A 4.5 trouxo tres: unha en `window.rs`, que comproba que a xanela se pecha só se o seu *handler* o di, e dúas en `conpty.rs`, que comproban que o escritor dunha sesión remata despois do seu lector e despois do fío que pecha a súa pseudoconsola; e unha de integración, en `tests/conpty.rs`, que comproba que un programa arranca no seu cartafol preferido, se pode, e senón no do seu `Command`; e a proba do que non vale, en `conpty.rs`, comproba tamén un cartafol preferido cun carácter nulo. A 5.1 trouxo dezanove, en `folders.rs`, a maioría con cartafoles de verdade: o que é cada entrada, a orde do Explorador, un nome que non é UTF-16 válido, un cartafol baleiro e unha raíz, unha ruta longa, os erros, unha lectura cancelada, a ruta longa que pon `verbatim` e o fío; desde `1370194`, unha raíz baleira; desde `26d13ee`, os puntos de reanálise que non son ligazóns, unha clave que non cabe no primeiro sitio, os bloques rotos e un cartafol que se renomea e se borra mentres está aberto; e desde `129edac`, as lecturas dun explorador ([Probas dos cartafoles](#probas-dos-cartafoles)). A 5.2 trouxo unha, en `folders.rs`, que comproba as raíces das unidades de This PC, cunha máscara feita a man e coas unidades de verdade. A 5.3 non trouxo ningunha unitaria: o seu código está en `meiga-core`; trouxo unha de integración, en `tests/fold.rs`, que compara a táboa do filtro do explorador coa normalización de Windows. `cargo test` compila tamén os tres exemplos, sen correlos, pero non o *benchmark*; e a CI revísaos todos con Clippy (`--all-targets`).
+O crate ten 94 probas unitarias nos arquivos de `src/`, dezanove delas novas na 5.4, en `walk.rs` (75 desde a 5.2, que trouxo unha, en `folders.rs`; 74 desde a 5.1, que trouxo dezanove, en `folders.rs`; 55 desde a 4.5, que trouxo tres, unha en `window.rs` e dúas en `conpty.rs`; 52 desde a 3.3, que trouxo unha en `window.rs`; 51 desde o M3, que trouxo vinte, en `conpty.rs`; 31 na 2.9, que trouxo catro, dúas en `event.rs` e dúas en `window.rs`; 27 no M2, que trouxo unha en `conpty.rs`; 26 na 2.5, que trouxo unha en `conpty.rs` e dúas en `profiles.rs`; e 23 na 2.4, as mesmas ca na subfase 1.9), e 49 de integración, 50 desde a 5.3: as 25 de [`tests/conpty.rs`](#cratesmeiga-wintestsconptyrs) (24 ata a 4.4, 23 ata a 3.3, 22 no M3, 14 ata a 2.10, 12 ata a 2.8, 10 na 2.4 e 9 na 1.9), as 2 de [`tests/profiles.rs`](#cratesmeiga-wintestsprofilesrs), novas na 2.5, as 14 de [`tests/powershell.rs`](#cratesmeiga-wintestspowershellrs), novas na 4.2, as 6 de [`tests/cmd.rs`](#cratesmeiga-wintestscmdrs), novas na 4.3, as 2 de [`tests/wsl.rs`](#cratesmeiga-wintestswslrs), novas na 4.4, e a de [`tests/fold.rs`](#cratesmeiga-wintestsfoldrs), nova na 5.3. `cargo test -p meiga-win` córreas todas. Desde o M2, `tests/conpty.rs` ten ademais `helper`, unha proba ignorada que non comproba nada: é a entrada dos programas axudantes das outras, e Cargo non a corre: cóntaa á parte (`25 passed; 1 ignored`). A 3.2 non trouxo ningunha proba: o seu exemplo, [`field`](#cratesmeiga-winexamplesfieldrs), próbase a man. A 3.3 trouxo unha, en `window.rs`, que comproba o evento novo, `FrameMouseDown`, nunha xanela sen a barra de título de meiga; a proba da barra de título de meiga compróbao tamén ([Probas](#probas-1)). A 4.1 trouxo unha de integración, en `tests/conpty.rs`, que comproba que o ConPTY empaquetado pasa sen cambios o que di a shell de si mesma. A 4.2 trouxo catorce de integración, en `tests/powershell.rs`, que corren a integración de PowerShell coas dúas PowerShell de verdade; e a proba dos caracteres sen tecla, en `keyboard.rs`, comproba tamén que un do IME baixa e sobe á vez. A 4.3 trouxo seis de integración, en `tests/cmd.rs`, que corren a integración de cmd co cmd de verdade. A 4.4 trouxo dúas de integración, en `tests/wsl.rs`, que corren a integración de bash co bash de WSL de verdade; sen WSL, coma na CI, din que non hai nada que comprobar, e pasan. A 4.5 trouxo tres: unha en `window.rs`, que comproba que a xanela se pecha só se o seu *handler* o di, e dúas en `conpty.rs`, que comproban que o escritor dunha sesión remata despois do seu lector e despois do fío que pecha a súa pseudoconsola; e unha de integración, en `tests/conpty.rs`, que comproba que un programa arranca no seu cartafol preferido, se pode, e senón no do seu `Command`; e a proba do que non vale, en `conpty.rs`, comproba tamén un cartafol preferido cun carácter nulo. A 5.1 trouxo dezanove, en `folders.rs`, a maioría con cartafoles de verdade: o que é cada entrada, a orde do Explorador, un nome que non é UTF-16 válido, un cartafol baleiro e unha raíz, unha ruta longa, os erros, unha lectura cancelada, a ruta longa que pon `verbatim` e o fío; desde `1370194`, unha raíz baleira; desde `26d13ee`, os puntos de reanálise que non son ligazóns, unha clave que non cabe no primeiro sitio, os bloques rotos e un cartafol que se renomea e se borra mentres está aberto; e desde `129edac`, as lecturas dun explorador ([Probas dos cartafoles](#probas-dos-cartafoles)). A 5.2 trouxo unha, en `folders.rs`, que comproba as raíces das unidades de This PC, cunha máscara feita a man e coas unidades de verdade. A 5.3 non trouxo ningunha unitaria: o seu código está en `meiga-core`; trouxo unha de integración, en `tests/fold.rs`, que compara a táboa do filtro do explorador coa normalización de Windows. A 5.4 trouxo dezanove, en `walk.rs`, a maioría con cartafoles de verdade e *junctions*: as entradas atopadas polos seus nomes, os cartafoles que salta, as ocultas, as ligazóns, os cartafoles na nube e os que teñen un nome que non é UTF-16 válido, un cartafol que non pode ler, os límites, outro filtro sen percorrer outra vez, a pausa, as buscas dun explorador, o que percorre unha busca, unha busca cuxo fío rematou, o fin dos fíos e se rematan a tempo, as mellores, as contas cada 50 ms, as primeiras entradas despois dunha parte só coas contas e as que veñen despois delas, e os nomes sen maiúsculas ([Probas da busca](#probas-da-busca)). `cargo test` compila tamén os tres exemplos, sen correlos, pero non os *benchmarks*; e a CI revísaos todos con Clippy (`--all-targets`).
 
 ## `crates/meiga-win/Cargo.toml`
 
@@ -49,7 +51,8 @@ meiga-core.workspace = true
 windows-sys = { workspace = true, features = [
     "Win32_Foundation",
     # LCMapStringEx: the sort keys of the names of the explorer, in the order
-    # of the Explorer of Windows.
+    # of the Explorer of Windows; and CompareStringOrdinal: the names of the
+    # folders that its search skips, without upper or lower case.
     "Win32_Globalization",
     "Win32_Graphics_Gdi",
     # CreateWaitableTimerExW, CreatePipe, CreateEventW, CreateJobObjectW and
@@ -90,6 +93,12 @@ windows-sys = { workspace = true, features = [
 name = "listing"
 harness = false
 
+# What searching below a folder costs (ADR 0040): cargo bench -p meiga-win
+# --bench search. Without the test harness too.
+[[bench]]
+name = "search"
+harness = false
+
 [lints]
 workspace = true
 ```
@@ -101,11 +110,11 @@ Os metadatos e as regras de calidade son os comúns, como en [`meiga-render`](me
 
 | *Feature* | Que trae | Que se usa |
 |---|---|---|
-| `Win32_Foundation` | Os tipos básicos. | `HWND`, `HANDLE`, `RECT`, `WPARAM`, `LPARAM`, `LRESULT`, `FALSE`, `TRUE`, `CloseHandle` e os resultados das esperas (`WAIT_OBJECT_0`, `WAIT_TIMEOUT` e `WAIT_FAILED`). Desde a subfase 1.8, tamén `POINT`, para o punto da roda, e a memoria global do portapapeis: o seu tipo, `HGLOBAL`, e `GlobalFree`. Desde a 2.5, `ERROR_SUCCESS` e `ERROR_MORE_DATA`, dous dos resultados das funcións do rexistro. Desde o mantemento M2, `TRUE` só o usan as probas de integración: [`wait_for_end`](#a-espera-do-fin-wait_for_end) xa non agarda por todos os obxectos á vez. Desde a 2.9, `ERROR_CLASS_ALREADY_EXISTS`, o erro de `RegisterClassExW` cunha clase xa rexistrada ([`create`](#windowcreate)). Desde o mantemento M3, nas probas unitarias de `conpty.rs`, `LocalFree`, que libera o nome dun fío que dá `GetThreadDescription`. Desde a subfase 5.1, en [`folders.rs`](#cratesmeiga-winsrcfoldersrs), `INVALID_HANDLE_VALUE`, o que dá `CreateFileW` se falla; `GetLastError`, co que a lectura le o erro de `GetFileInformationByHandleEx`, e os erros que mira: `ERROR_NO_MORE_FILES`, `ERROR_FILE_NOT_FOUND`, desde `1370194`, `ERROR_INVALID_PARAMETER`, `ERROR_DIRECTORY`, `ERROR_CANCELLED` e `ERROR_INSUFFICIENT_BUFFER`; e, nas súas probas, `ERROR_ACCESS_DENIED`. |
-| `Win32_Globalization` | As linguas e as súas regras: as ordes, os formatos, as conversións entre textos… | Desde a subfase 5.1, `LCMapStringEx`, coas opcións `LCMAP_SORTKEY` e `SORT_DIGITSASNUMBERS`: as claves de ordenación dos nomes do explorador, na orde do Explorador de Windows, coma di o seu comentario ([`sort_key`](#a-clave-dun-nome-sort_key)). Desde a 5.3, nunha proba de integración, `NormalizeString` e `NormalizationD`, a forma descomposta dunha letra, coa que se compara a táboa do filtro do explorador ([`tests/fold.rs`](#cratesmeiga-wintestsfoldrs)). |
+| `Win32_Foundation` | Os tipos básicos. | `HWND`, `HANDLE`, `RECT`, `WPARAM`, `LPARAM`, `LRESULT`, `FALSE`, `TRUE`, `CloseHandle` e os resultados das esperas (`WAIT_OBJECT_0`, `WAIT_TIMEOUT` e `WAIT_FAILED`). Desde a subfase 1.8, tamén `POINT`, para o punto da roda, e a memoria global do portapapeis: o seu tipo, `HGLOBAL`, e `GlobalFree`. Desde a 2.5, `ERROR_SUCCESS` e `ERROR_MORE_DATA`, dous dos resultados das funcións do rexistro. Desde o mantemento M2, `TRUE` só o usan as probas de integración: [`wait_for_end`](#a-espera-do-fin-wait_for_end) xa non agarda por todos os obxectos á vez; e, desde a 5.4, tamén [`walk.rs`](#cratesmeiga-winsrcwalkrs), co que `CompareStringOrdinal` compara os nomes sen distinguir maiúsculas ([`same_name`](#o-que-percorre-walk-ignores-e-same_name)). Desde a 2.9, `ERROR_CLASS_ALREADY_EXISTS`, o erro de `RegisterClassExW` cunha clase xa rexistrada ([`create`](#windowcreate)). Desde o mantemento M3, nas probas unitarias de `conpty.rs`, `LocalFree`, que libera o nome dun fío que dá `GetThreadDescription`. Desde a subfase 5.1, en [`folders.rs`](#cratesmeiga-winsrcfoldersrs), `INVALID_HANDLE_VALUE`, o que dá `CreateFileW` se falla; `GetLastError`, co que a lectura le o erro de `GetFileInformationByHandleEx`, e os erros que mira: `ERROR_NO_MORE_FILES`, `ERROR_FILE_NOT_FOUND`, desde `1370194`, `ERROR_INVALID_PARAMETER`, `ERROR_DIRECTORY`, `ERROR_CANCELLED` e `ERROR_INSUFFICIENT_BUFFER`; e, nas súas probas, `ERROR_ACCESS_DENIED`. |
+| `Win32_Globalization` | As linguas e as súas regras: as ordes, os formatos, as conversións entre textos… | Desde a subfase 5.1, `LCMapStringEx`, coas opcións `LCMAP_SORTKEY` e `SORT_DIGITSASNUMBERS`: as claves de ordenación dos nomes do explorador, na orde do Explorador de Windows, coma di o seu comentario ([`sort_key`](#a-clave-dun-nome-sort_key)). Desde a 5.3, nunha proba de integración, `NormalizeString` e `NormalizationD`, a forma descomposta dunha letra, coa que se compara a táboa do filtro do explorador ([`tests/fold.rs`](#cratesmeiga-wintestsfoldrs)). Desde a 5.4, `CompareStringOrdinal`, co seu resultado `CSTR_EQUAL`: os nomes dos cartafoles que salta a busca do explorador, comparados coma os compara Windows, sen maiúsculas ([`same_name`](#o-que-percorre-walk-ignores-e-same_name)), coma di o comentario da *feature* desde `0003bcb`. Ata entón, o comentario só nomeaba `LCMapStringEx`; atopouno a documentación do código. |
 | `Win32_Graphics_Gdi` | GDI, a API clásica de debuxo. | `BeginPaint`, `EndPaint`, `InvalidateRect`, `ValidateRect` e `UpdateWindow`. Desde a 1.8, tamén `ScreenToClient`, que pasa o punto da roda á área cliente. Desde a 2.9, `MonitorFromRect`, `GetMonitorInfoW`, `MONITORINFO` e `MONITOR_DEFAULTTONEAREST`, o monitor da xanela maximizada ([a barra de tarefas que se oculta](#a-barra-de-tarefas-que-se-oculta-appbardata-app_bar_message-e-leave_room_for_hidden_taskbars)); e `ClientToScreen`, que pasa un punto da área cliente á pantalla, para o menú que abre Alt+Espazo ([`screen_point`](#o-menú-co-teclado-keyboard_menu-screen_point-e-is_alt_space)) e nas probas. |
 | `Win32_Security` | A seguridade dos obxectos de Windows. | Nada directamente: `CreateWaitableTimerExW`, `CreatePipe`, `CreateEventW`, `CreateJobObjectW` e `CreateProcessW` reciben uns `SECURITY_ATTRIBUTES`, e `windows-sys` só declara cada función se existen os tipos que usa. Por iso vai co comentario. |
-| `Win32_Storage_FileSystem` | Os arquivos e o que se le e escribe coma eles. | `ReadFile` e `WriteFile`, para as tubaxes, desde a subfase 1.4; e, desde a 2.5, `GetFileAttributesW`, `INVALID_FILE_ATTRIBUTES` e `FILE_ATTRIBUTE_DIRECTORY`, que din se un programa existe ([`is_file`](#is_file)). Desde a 5.1, as entradas dos cartafoles do explorador, coma di agora o comentario ([`read`](#ler-un-cartafol-read) e [`open`](#abrir-o-cartafol-open)): `CreateFileW`, co dereito `FILE_LIST_DIRECTORY`, os modos `FILE_SHARE_READ`, `FILE_SHARE_WRITE` e `FILE_SHARE_DELETE`, `OPEN_EXISTING` e `FILE_FLAG_BACKUP_SEMANTICS`; `GetFileInformationByHandleEx`, coas clases `FileFullDirectoryRestartInfo` e `FileFullDirectoryInfo` e a estrutura dos seus rexistros, `FILE_FULL_DIR_INFO`; e os atributos `FILE_ATTRIBUTE_HIDDEN` e `FILE_ATTRIBUTE_REPARSE_POINT`. Nas súas probas, `SetFileAttributesW`, que marca oculto un cartafol, e, desde `26d13ee`, `FILE_ATTRIBUTE_ARCHIVE`, o atributo dun arquivo calquera, que non é un punto de reanálise; e, no *benchmark*, `FindFirstFileExW`, `FindNextFileW`, `FindClose`, `WIN32_FIND_DATAW`, `FindExInfoBasic`, `FindExSearchNameMatch` e `FIND_FIRST_EX_LARGE_FETCH`. Desde a 5.2, `GetLogicalDrives`, as unidades de This PC ([`drives`](#this-pc-drives-e-drive_roots)). |
+| `Win32_Storage_FileSystem` | Os arquivos e o que se le e escribe coma eles. | `ReadFile` e `WriteFile`, para as tubaxes, desde a subfase 1.4; e, desde a 2.5, `GetFileAttributesW`, `INVALID_FILE_ATTRIBUTES` e `FILE_ATTRIBUTE_DIRECTORY`, que din se un programa existe ([`is_file`](#is_file)). Desde a 5.1, as entradas dos cartafoles do explorador, coma di agora o comentario ([`read`](#ler-un-cartafol-read) e [`open`](#abrir-o-cartafol-open)): `CreateFileW`, co dereito `FILE_LIST_DIRECTORY`, os modos `FILE_SHARE_READ`, `FILE_SHARE_WRITE` e `FILE_SHARE_DELETE`, `OPEN_EXISTING` e `FILE_FLAG_BACKUP_SEMANTICS`; `GetFileInformationByHandleEx`, coas clases `FileFullDirectoryRestartInfo` e `FileFullDirectoryInfo` e a estrutura dos seus rexistros, `FILE_FULL_DIR_INFO`; e os atributos `FILE_ATTRIBUTE_HIDDEN` e `FILE_ATTRIBUTE_REPARSE_POINT`. Nas súas probas, `SetFileAttributesW`, que marca oculto un cartafol, e, desde `26d13ee`, `FILE_ATTRIBUTE_ARCHIVE`, o atributo dun arquivo calquera, que non é un punto de reanálise; e, no *benchmark*, `FindFirstFileExW`, `FindNextFileW`, `FindClose`, `WIN32_FIND_DATAW`, `FindExInfoBasic`, `FindExSearchNameMatch` e `FIND_FIRST_EX_LARGE_FETCH`. Desde a 5.2, `GetLogicalDrives`, as unidades de This PC ([`drives`](#this-pc-drives-e-drive_roots)). Desde a 5.4, na busca por debaixo do cartafol ([`walk.rs`](#cratesmeiga-winsrcwalkrs)), `FILE_ATTRIBUTE_HIDDEN` e os atributos dun cartafol cuxas entradas non están todas no disco, `FILE_ATTRIBUTE_OFFLINE`, `FILE_ATTRIBUTE_RECALL_ON_OPEN` e `FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS` ([`ELSEWHERE`](#os-límites-depth-entries-time-every-chunk-elsewhere-limits-e-limits)); e, nas súas probas, `SetFileAttributesW`, que marca unha entrada oculta ou, desde `a2c57dc`, fóra do disco (`FILE_ATTRIBUTE_OFFLINE`). |
 | `Win32_System_Console` | A consola. | `CreatePseudoConsole`, `ClosePseudoConsole`, `HPCON` e `COORD`, desde a 1.4, e `ResizePseudoConsole`, desde a 1.9. Desde o M2, nas probas de integración, `SetConsoleCtrlHandler` e `CTRL_CLOSE_EVENT`, cos que os programas axudantes atenden o peche da súa consola. Desde a 3.1, tamén nas probas de integración, `GetStdHandle`, `STD_OUTPUT_HANDLE`, `GetConsoleMode`, `SetConsoleMode`, `ENABLE_PROCESSED_OUTPUT` e `ENABLE_VIRTUAL_TERMINAL_PROCESSING`, cos que o axudante `titler` activa na súa consola o procesamento das secuencias de control, desde a 4.1 en `write_sequences`, que usa tamén o axudante `marker`. Desde a 3.2, no exemplo [`field`](#cratesmeiga-winexamplesfieldrs): a entrada da consola, con `STD_INPUT_HANDLE`, `ReadConsoleInputW`, `INPUT_RECORD`, `KEY_EVENT` e `KEY_EVENT_RECORD`; os modos que quita da entrada, `ENABLE_PROCESSED_INPUT`, `ENABLE_LINE_INPUT`, `ENABLE_ECHO_INPUT` e `ENABLE_VIRTUAL_TERMINAL_INPUT`, co seu tipo, `CONSOLE_MODE`; o ancho da consola, con `GetConsoleScreenBufferInfo` e `CONSOLE_SCREEN_BUFFER_INFO`; e, coma o `titler`, `GetStdHandle`, `STD_OUTPUT_HANDLE`, `GetConsoleMode`, `SetConsoleMode` e `ENABLE_VIRTUAL_TERMINAL_PROCESSING`. Desde a 5.1, no exemplo [`folders`](#cratesmeiga-winexamplesfoldersrs), o mesmo ca no `field`, sen `KEY_EVENT_RECORD`, e `LEFT_CTRL_PRESSED` e `RIGHT_CTRL_PRESSED`, os bits dos dous Ctrl nun evento de tecla; e, desde `8564f40`, `ENABLE_WINDOW_INPUT` e `WINDOW_BUFFER_SIZE_EVENT`, cos que a consola lle avisa dos seus cambios de tamaño. |
 | `Win32_System_DataExchange` | O intercambio de datos entre programas, coma o portapapeis. | `OpenClipboard`, `CloseClipboard`, `EmptyClipboard`, `GetClipboardData` e `SetClipboardData`, desde a subfase 1.8. |
 | `Win32_System_Environment` | As variábeis de contorno. | `GetEnvironmentStringsW` e `FreeEnvironmentStringsW`, desde a subfase 2.5: o bloque co contorno de meiga ([`environment`](#environment)). |
@@ -116,18 +125,18 @@ Os metadatos e as regras de calidade son os comúns, como en [`meiga-render`](me
 | `Win32_System_Pipes` | As tubaxes. | `CreatePipe`, desde a 1.4. |
 | `Win32_System_Registry` | O rexistro de Windows. | Desde a subfase 2.5, `RegOpenKeyExW`, `RegEnumKeyExW`, `RegGetValueW` e `RegCloseKey`, co tipo das chaves, `HKEY`, as dúas raíces que le meiga, `HKEY_CURRENT_USER` e `HKEY_LOCAL_MACHINE`, o dereito `KEY_ENUMERATE_SUB_KEYS` e as opcións `RRF_RT_REG_SZ` e `RRF_RT_REG_DWORD`, que din que tipo de valor se le: as distribucións de WSL e o cartafol de Git for Windows ([`profiles.rs`](#cratesmeiga-winsrcprofilesrs)). |
 | `Win32_System_SystemInformation` | A información do sistema: a súa versión, o hardware, os seus cartafoles… | `GetSystemDirectoryW`, desde a 2.5: o cartafol do sistema ([`system_folder`](#system_folder)). |
-| `Win32_System_Threading` | Fíos, procesos e obxectos de sincronización. | O temporizador: `CreateWaitableTimerExW`, `SetWaitableTimer`, `CancelWaitableTimer` e `INFINITE`. Desde a 1.4, tamén os procesos e os eventos: `CreateProcessW`, `STARTUPINFOEXW`, a lista de atributos e os seus dous atributos, `OpenProcess` e `PROCESS_SYNCHRONIZE`, `CreateEventW`, `SetEvent`, as esperas e `GetExitCodeProcess`. A estrutura dos límites estendidos dos *jobs* tamén a necesita, porque leva uns `IO_COUNTERS`. Desde a 2.2, a prioridade dos fíos: `SetThreadPriority`, o tipo `THREAD_PRIORITY` e as dúas prioridades que usa meiga, `THREAD_PRIORITY_NORMAL` e `THREAD_PRIORITY_BELOW_NORMAL`, coas que cambia a do fío lector dunha sesión; e, nas probas de integración, `GetCurrentThread` e `GetThreadPriority`, coas que a le. Desde a 2.5, `CREATE_UNICODE_ENVIRONMENT`, a opción de `CreateProcessW` para un bloque do contorno en UTF-16. Desde o M3, os nomes dos fíos: `SetThreadDescription`, co que o escritor dunha sesión lles pon aos seus dous fíos o número do programa, e `GetCurrentThread`, co que un fío se nomea a si mesmo ([os nomes dos fíos](#os-nomes-dos-fíos-keep_reader-started-name_thread-e-name_reader)); nas probas unitarias, `GetThreadDescription`, que le o nome dun fío; e, nas probas de integración, `OpenProcess`, `PROCESS_QUERY_LIMITED_INFORMATION`, `QueryFullProcessImageNameW` e `PROCESS_NAME_WIN32`, cos que `image_name` le o nome do programa dun proceso. Desde a 5.1, `WaitForSingleObject`, co que [`Reading::finish`](#cancelar-e-agardar-cancel-ended-finish-e-drop) agarda polo fío dunha lectura; e, no exemplo `folders`, `CreateEventW`, `SetEvent`, `WaitForMultipleObjects` e `INFINITE`, o evento que activa o fío dunha lectura e a espera por el e polas teclas. |
+| `Win32_System_Threading` | Fíos, procesos e obxectos de sincronización. | O temporizador: `CreateWaitableTimerExW`, `SetWaitableTimer`, `CancelWaitableTimer` e `INFINITE`. Desde a 1.4, tamén os procesos e os eventos: `CreateProcessW`, `STARTUPINFOEXW`, a lista de atributos e os seus dous atributos, `OpenProcess` e `PROCESS_SYNCHRONIZE`, `CreateEventW`, `SetEvent`, as esperas e `GetExitCodeProcess`. A estrutura dos límites estendidos dos *jobs* tamén a necesita, porque leva uns `IO_COUNTERS`. Desde a 2.2, a prioridade dos fíos: `SetThreadPriority`, o tipo `THREAD_PRIORITY` e as dúas prioridades que usa meiga, `THREAD_PRIORITY_NORMAL` e `THREAD_PRIORITY_BELOW_NORMAL`, coas que cambia a do fío lector dunha sesión; e, nas probas de integración, `GetCurrentThread` e `GetThreadPriority`, coas que a le. Desde a 2.5, `CREATE_UNICODE_ENVIRONMENT`, a opción de `CreateProcessW` para un bloque do contorno en UTF-16. Desde o M3, os nomes dos fíos: `SetThreadDescription`, co que o escritor dunha sesión lles pon aos seus dous fíos o número do programa, e `GetCurrentThread`, co que un fío se nomea a si mesmo ([os nomes dos fíos](#os-nomes-dos-fíos-keep_reader-started-name_thread-e-name_reader)); nas probas unitarias, `GetThreadDescription`, que le o nome dun fío; e, nas probas de integración, `OpenProcess`, `PROCESS_QUERY_LIMITED_INFORMATION`, `QueryFullProcessImageNameW` e `PROCESS_NAME_WIN32`, cos que `image_name` le o nome do programa dun proceso. Desde a 5.1, `WaitForSingleObject`, co que [`Reading::finish`](#cancelar-e-agardar-cancel-ended-finish-e-drop) agarda polo fío dunha lectura; e, no exemplo `folders`, `CreateEventW`, `SetEvent`, `WaitForMultipleObjects` e `INFINITE`, o evento que activa o fío dunha lectura e a espera por el e polas teclas. Desde a 5.4, `THREAD_MODE_BACKGROUND_BEGIN`, co que o fío da busca baixa as súas prioridades, coa súa `SetThreadPriority` e `GetCurrentThread` ([`run`](#o-fío-run)); e `WaitForSingleObject`, co que [`Searcher::finish`](#filtrar-outra-vez-pausar-e-cancelar-walks-filter-pause-tell-cancel-ended-finish-e-drop) agarda polo seu fío. |
 | `Win32_UI_HiDpi` | A escala e o DPI. | `GetDpiForWindow`, desde a subfase 1.3. Desde a 2.9, `GetSystemMetricsForDpi`, o marco de Windows a un DPI ([`frame`](#window_dpi-e-frame)). |
 | `Win32_UI_Input_KeyboardAndMouse` | O teclado e o rato. | `SetCapture`, `GetCapture` e `ReleaseCapture`, que capturan o rato; desde a subfase 1.7, o teclado: `GetKeyboardState`, `ToUnicodeEx`, `GetKeyboardLayout`, `MapVirtualKeyW` e os códigos de tecla virtual (`VK_…`); desde a 1.8, `GetKeyState`, que di se Alt está premido cos eventos do rato, e `GetDoubleClickTime`; e, desde a 1.9, `TrackMouseEvent`, coa súa estrutura, `TRACKMOUSEEVENT`, e `TME_LEAVE`, que piden o aviso de cando o punteiro sae da xanela. Desde a 2.9, `TME_NONCLIENT`, o aviso de cando sae das partes da xanela que non son área cliente ([`track_mouse_leave`](#windowtrack_mouse_leave)), e `VK_SHIFT` e `VK_CONTROL`, coas que a xanela pregunta polas teclas modificadoras nas mensaxes do rato no marco. |
 | `Win32_UI_WindowsAndMessaging` | As xanelas, as mensaxes, os temporizadores das xanelas, os cursores e as caixas de mensaxe. | O resto. |
 
 Algunhas constantes defínense no propio código en vez de activar a súa *feature*, que traería milleiros de declaracións por uns poucos números: os bits dos botóns e das teclas modificadoras nas mensaxes do rato (`MK_LBUTTON`…), de `Win32_System_SystemServices` (ver [`event.rs`](#cratesmeiga-winsrceventrs)); desde a subfase 1.8, o formato do texto no portapapeis, `CF_UNICODETEXT`, de `Win32_System_Ole` (ver [`clipboard.rs`](#cratesmeiga-winsrcclipboardrs)); e, desde a 1.9, a mensaxe que chega cando o punteiro sae da xanela, `WM_MOUSELEAVE`, de `Win32_UI_Controls` (ver [`decode`](#decode)); e, desde o M2, os obxectos que agarda como moito `WaitForMultipleObjects`, `MAXIMUM_WAIT_OBJECTS`, tamén de `Win32_System_SystemServices` (ver [`conpty.rs`](#constantes-e-tipos)); e, desde a 2.9, a estrutura `APPBARDATA` e as constantes de `SHAppBarMessage` (`ABM_GETSTATE`…), de `Win32_UI_Shell` (ver [a barra de tarefas que se oculta](#a-barra-de-tarefas-que-se-oculta-appbardata-app_bar_message-e-leave_room_for_hidden_taskbars)). Outra, `WHEEL_PAGE`, o `WHEEL_PAGESCROLL` de Windows, non está en `windows-sys` (ver [`mouse_settings`](#mousesettings-e-mouse_settings)); nin, desde a 5.1, `NAME_SURROGATE`, o bit das etiquetas dos puntos de reanálise que nomean outra entrada, que Windows dá coa macro de C `IsReparseTagNameSurrogate` (ver [`folders.rs`](#as-constantes-block-header-e-name_surrogate)). O tipo `HRESULT` está en `windows_sys::core`, que non necesita ningunha *feature*, coma `BOOL`, que usan desde o M2 as probas de integración, e `PWSTR`, o texto que dá `GetThreadDescription` nas probas unitarias de `conpty.rs`, desde o M3.
 
-A subfase 1.6 non necesitou ningunha *feature* nova: `PostMessageW`, `SetWindowTextW`, `GetCaretBlinkTime`, `SystemParametersInfoW`, `WM_APP` e as mensaxes do foco están todas en `Win32_UI_WindowsAndMessaging`. A 1.7 tampouco: as funcións do teclado están en `Win32_UI_Input_KeyboardAndMouse`, que xa estaba pola captura do rato, e as súas mensaxes (`WM_KEYUP`, `WM_CHAR`…) e `PeekMessageW`, en `Win32_UI_WindowsAndMessaging`. A 1.8 necesitou dúas, para o portapapeis: `Win32_System_DataExchange`, coas súas funcións, e `Win32_System_Memory`, coa memoria global onde vai o texto. O resto xa estaba nas que había: as mensaxes do rato, `WM_SETCURSOR`, `SetCursor`, `GetForegroundWindow`, as medidas do dobre clic e as preferencias da roda (`SM_CXDOUBLECLK`, `SPI_GETWHEELSCROLLLINES`…) e as opcións das caixas de mensaxe, en `Win32_UI_WindowsAndMessaging`; `GetKeyState` e `GetDoubleClickTime`, en `Win32_UI_Input_KeyboardAndMouse`; e `ScreenToClient`, en `Win32_Graphics_Gdi`. A 1.9 non necesitou ningunha: `ResizePseudoConsole` está en `Win32_System_Console`, coas outras funcións das pseudoconsolas; `TrackMouseEvent`, en `Win32_UI_Input_KeyboardAndMouse`, coma a captura do rato; e as funcións que usa a proba do cambio de escala, `SendMessageW` e `GetWindowRect`, en `Win32_UI_WindowsAndMessaging`. A 2.2 tampouco: `SetThreadPriority`, as prioridades dos fíos, `GetCurrentThread` e `GetThreadPriority` están en `Win32_System_Threading`, coas outras funcións dos fíos; e `WM_CLOSE`, a mensaxe coa que o programa pecha a xanela, en `Win32_UI_WindowsAndMessaging`, coas outras mensaxes. A 2.3 e a 2.4 non cambiaron o crate. A 2.5 necesitou tres, coma din os seus comentarios: `Win32_System_Environment`, para o contorno de meiga, que reciben os programas das tabs con poucos cambios; `Win32_System_Registry`, para o rexistro, onde WSL garda as súas distribucións e Git for Windows o seu cartafol; e `Win32_System_SystemInformation`, para `GetSystemDirectoryW`, o cartafol de `cmd.exe`, `wsl.exe` e Windows PowerShell. O resto xa estaba: `GetFileAttributesW`, en `Win32_Storage_FileSystem`, coma `ReadFile`; `ERROR_SUCCESS` e `ERROR_MORE_DATA`, en `Win32_Foundation`; e `CREATE_UNICODE_ENVIRONMENT`, en `Win32_System_Threading`, con `CreateProcessW`. A 2.6, a 2.7 e a 2.8 non cambiaron o crate. O M2 non necesitou ningunha *feature* nova: `WaitForMultipleObjects` xa estaba en `Win32_System_Threading`; e o que usan as súas probas de integración, en `Win32_System_Console`, coas funcións das pseudoconsolas, en `Win32_System_JobObjects`, coas dos *jobs*, e en `Win32_Foundation`. A 2.9 tampouco: as mensaxes do marco, `WM_GETMINMAXINFO`, `WM_SYSCOMMAND`, as respostas de `WM_NCHITTEST`, o menú da xanela e as súas ordes, `SWP_FRAMECHANGED`, `IsZoomed`, `GetCursorPos`, `WindowFromPoint` e `GetWindowRect` están en `Win32_UI_WindowsAndMessaging`; `GetSystemMetricsForDpi`, en `Win32_UI_HiDpi`, con `GetDpiForWindow`; `TME_NONCLIENT`, en `Win32_UI_Input_KeyboardAndMouse`, con `TME_LEAVE`; o monitor da xanela, en `Win32_Graphics_Gdi`; e `ERROR_CLASS_ALREADY_EXISTS`, en `Win32_Foundation`. `Win32_UI_Shell`, a de `SHAppBarMessage`, non: meiga carga a función ela mesma, e define a súa estrutura e as súas constantes. A 2.10 non cambiou o crate. O M3 non necesitou ningunha *feature* nova: `SetThreadDescription`, `GetThreadDescription` e `QueryFullProcessImageNameW` están en `Win32_System_Threading`, coas outras funcións dos fíos e dos procesos; e `LocalFree`, en `Win32_Foundation`. A 3.1 tampouco: o que usa a súa proba de integración para o modo da consola está en `Win32_System_Console`, coas funcións das pseudoconsolas. A 3.2 tampouco: o exemplo `field` usa a consola, en `Win32_System_Console`; a espera coas mensaxes, `MsgWaitForMultipleObjects`, `PeekMessageW` e `DispatchMessageW`, en `Win32_UI_WindowsAndMessaging`, coma o bucle de mensaxes da xanela; `HANDLE` e `WAIT_OBJECT_0`, en `Win32_Foundation`; e `INFINITE`, en `Win32_System_Threading`. A 3.3 tampouco: as mensaxes dos botóns que baixan no marco, que a xanela trata tamén sen a barra de título de meiga (`WM_NCLBUTTONDOWN`…), están en `Win32_UI_WindowsAndMessaging`, coas outras mensaxes do marco. A 4.1 tampouco: o axudante novo da súa proba de integración, `marker`, usa o mesmo ca `titler`. A 4.2 tampouco: o teclado, que envía tamén o evento de subir dos caracteres sen tecla, non chama a nada novo, e as súas probas de integración, as de PowerShell, non usan `windows-sys`. A 4.3 non cambiou o crate, e as súas probas de integración, as de cmd, tampouco usan `windows-sys`. A 5.1 necesitou unha, `Win32_Globalization`, coma di o seu comentario: `LCMapStringEx`, coas súas opcións, as claves de ordenación dos nomes do explorador, na orde do Explorador de Windows. O resto xa estaba: abrir un cartafol e ler as súas entradas, en `Win32_Storage_FileSystem`, coma `ReadFile`, e por iso o seu comentario di agora que tamén trae as entradas dos cartafoles do explorador; os erros, en `Win32_Foundation`; e a espera polo fío dunha lectura e, no exemplo `folders`, o evento, en `Win32_System_Threading`.
+A subfase 1.6 non necesitou ningunha *feature* nova: `PostMessageW`, `SetWindowTextW`, `GetCaretBlinkTime`, `SystemParametersInfoW`, `WM_APP` e as mensaxes do foco están todas en `Win32_UI_WindowsAndMessaging`. A 1.7 tampouco: as funcións do teclado están en `Win32_UI_Input_KeyboardAndMouse`, que xa estaba pola captura do rato, e as súas mensaxes (`WM_KEYUP`, `WM_CHAR`…) e `PeekMessageW`, en `Win32_UI_WindowsAndMessaging`. A 1.8 necesitou dúas, para o portapapeis: `Win32_System_DataExchange`, coas súas funcións, e `Win32_System_Memory`, coa memoria global onde vai o texto. O resto xa estaba nas que había: as mensaxes do rato, `WM_SETCURSOR`, `SetCursor`, `GetForegroundWindow`, as medidas do dobre clic e as preferencias da roda (`SM_CXDOUBLECLK`, `SPI_GETWHEELSCROLLLINES`…) e as opcións das caixas de mensaxe, en `Win32_UI_WindowsAndMessaging`; `GetKeyState` e `GetDoubleClickTime`, en `Win32_UI_Input_KeyboardAndMouse`; e `ScreenToClient`, en `Win32_Graphics_Gdi`. A 1.9 non necesitou ningunha: `ResizePseudoConsole` está en `Win32_System_Console`, coas outras funcións das pseudoconsolas; `TrackMouseEvent`, en `Win32_UI_Input_KeyboardAndMouse`, coma a captura do rato; e as funcións que usa a proba do cambio de escala, `SendMessageW` e `GetWindowRect`, en `Win32_UI_WindowsAndMessaging`. A 2.2 tampouco: `SetThreadPriority`, as prioridades dos fíos, `GetCurrentThread` e `GetThreadPriority` están en `Win32_System_Threading`, coas outras funcións dos fíos; e `WM_CLOSE`, a mensaxe coa que o programa pecha a xanela, en `Win32_UI_WindowsAndMessaging`, coas outras mensaxes. A 2.3 e a 2.4 non cambiaron o crate. A 2.5 necesitou tres, coma din os seus comentarios: `Win32_System_Environment`, para o contorno de meiga, que reciben os programas das tabs con poucos cambios; `Win32_System_Registry`, para o rexistro, onde WSL garda as súas distribucións e Git for Windows o seu cartafol; e `Win32_System_SystemInformation`, para `GetSystemDirectoryW`, o cartafol de `cmd.exe`, `wsl.exe` e Windows PowerShell. O resto xa estaba: `GetFileAttributesW`, en `Win32_Storage_FileSystem`, coma `ReadFile`; `ERROR_SUCCESS` e `ERROR_MORE_DATA`, en `Win32_Foundation`; e `CREATE_UNICODE_ENVIRONMENT`, en `Win32_System_Threading`, con `CreateProcessW`. A 2.6, a 2.7 e a 2.8 non cambiaron o crate. O M2 non necesitou ningunha *feature* nova: `WaitForMultipleObjects` xa estaba en `Win32_System_Threading`; e o que usan as súas probas de integración, en `Win32_System_Console`, coas funcións das pseudoconsolas, en `Win32_System_JobObjects`, coas dos *jobs*, e en `Win32_Foundation`. A 2.9 tampouco: as mensaxes do marco, `WM_GETMINMAXINFO`, `WM_SYSCOMMAND`, as respostas de `WM_NCHITTEST`, o menú da xanela e as súas ordes, `SWP_FRAMECHANGED`, `IsZoomed`, `GetCursorPos`, `WindowFromPoint` e `GetWindowRect` están en `Win32_UI_WindowsAndMessaging`; `GetSystemMetricsForDpi`, en `Win32_UI_HiDpi`, con `GetDpiForWindow`; `TME_NONCLIENT`, en `Win32_UI_Input_KeyboardAndMouse`, con `TME_LEAVE`; o monitor da xanela, en `Win32_Graphics_Gdi`; e `ERROR_CLASS_ALREADY_EXISTS`, en `Win32_Foundation`. `Win32_UI_Shell`, a de `SHAppBarMessage`, non: meiga carga a función ela mesma, e define a súa estrutura e as súas constantes. A 2.10 non cambiou o crate. O M3 non necesitou ningunha *feature* nova: `SetThreadDescription`, `GetThreadDescription` e `QueryFullProcessImageNameW` están en `Win32_System_Threading`, coas outras funcións dos fíos e dos procesos; e `LocalFree`, en `Win32_Foundation`. A 3.1 tampouco: o que usa a súa proba de integración para o modo da consola está en `Win32_System_Console`, coas funcións das pseudoconsolas. A 3.2 tampouco: o exemplo `field` usa a consola, en `Win32_System_Console`; a espera coas mensaxes, `MsgWaitForMultipleObjects`, `PeekMessageW` e `DispatchMessageW`, en `Win32_UI_WindowsAndMessaging`, coma o bucle de mensaxes da xanela; `HANDLE` e `WAIT_OBJECT_0`, en `Win32_Foundation`; e `INFINITE`, en `Win32_System_Threading`. A 3.3 tampouco: as mensaxes dos botóns que baixan no marco, que a xanela trata tamén sen a barra de título de meiga (`WM_NCLBUTTONDOWN`…), están en `Win32_UI_WindowsAndMessaging`, coas outras mensaxes do marco. A 4.1 tampouco: o axudante novo da súa proba de integración, `marker`, usa o mesmo ca `titler`. A 4.2 tampouco: o teclado, que envía tamén o evento de subir dos caracteres sen tecla, non chama a nada novo, e as súas probas de integración, as de PowerShell, non usan `windows-sys`. A 4.3 non cambiou o crate, e as súas probas de integración, as de cmd, tampouco usan `windows-sys`. A 5.1 necesitou unha, `Win32_Globalization`, coma di o seu comentario: `LCMapStringEx`, coas súas opcións, as claves de ordenación dos nomes do explorador, na orde do Explorador de Windows. O resto xa estaba: abrir un cartafol e ler as súas entradas, en `Win32_Storage_FileSystem`, coma `ReadFile`, e por iso o seu comentario di agora que tamén trae as entradas dos cartafoles do explorador; os erros, en `Win32_Foundation`; e a espera polo fío dunha lectura e, no exemplo `folders`, o evento, en `Win32_System_Threading`. A 5.4 non necesitou ningunha: `CompareStringOrdinal` e `CSTR_EQUAL` están en `Win32_Globalization`, con `LCMapStringEx`; os atributos dos cartafoles cuxas entradas non están todas no disco, en `Win32_Storage_FileSystem`, cos outros atributos; e `THREAD_MODE_BACKGROUND_BEGIN`, en `Win32_System_Threading`, con `SetThreadPriority`.
 
-**As DLL.** Cada función de `windows-sys` di de que DLL vén, e `meiga.exe` importa as DLL das funcións que usa. As do rexistro (`RegOpenKeyExW`, `RegEnumKeyExW`, `RegGetValueW` e `RegCloseKey`) están en `advapi32.dll`, que `meiga.exe` non importaba ata a 2.5; as outras funcións novas, `GetEnvironmentStringsW`, `FreeEnvironmentStringsW`, `GetSystemDirectoryW` e `GetFileAttributesW`, en `kernel32.dll`, coma as dos procesos e as tubaxes. Desde a 2.5, [`check-imports.ps1`](ferramentas.md#toolscheck-importsps1) mostra `meiga.exe imports: kernel32.dll, dwrite.dll, ntdll.dll, oleaut32.dll, combase.dll, api-ms-win-core-synch-l1-2-0.dll, gdi32.dll, user32.dll, advapi32.dll`: todas son do sistema ([Código › meiga](meiga.md#comprobacións-feitas)). A 2.9 non engade ningunha: as súas funcións novas están en `user32.dll`, coma as outras das xanelas, tamén as do monitor e `GetSystemMetricsForDpi`. `SHAppBarMessage` está en `shell32.dll`, que non vai na táboa de importacións: meiga cárgaa mentres corre, só do cartafol do sistema, e só a primeira vez que se maximiza unha xanela ([`app_bar_message`](#a-barra-de-tarefas-que-se-oculta-appbardata-app_bar_message-e-leave_room_for_hidden_taskbars)). `dwmapi.dll` segue sen cargarse: meiga non estende o marco do DWM na área cliente ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), decisión 11). O M3 tampouco engade ningunha: `SetThreadDescription` está en `kernel32.dll`, coma as outras funcións dos fíos. A 5.1 tampouco: `CreateFileW`, `GetFileInformationByHandleEx` e `LCMapStringEx` están en `kernel32.dll`, e `meiga.exe` non as importa ata a 5.2, que usa a lectura.
+**As DLL.** Cada función de `windows-sys` di de que DLL vén, e `meiga.exe` importa as DLL das funcións que usa. As do rexistro (`RegOpenKeyExW`, `RegEnumKeyExW`, `RegGetValueW` e `RegCloseKey`) están en `advapi32.dll`, que `meiga.exe` non importaba ata a 2.5; as outras funcións novas, `GetEnvironmentStringsW`, `FreeEnvironmentStringsW`, `GetSystemDirectoryW` e `GetFileAttributesW`, en `kernel32.dll`, coma as dos procesos e as tubaxes. Desde a 2.5, [`check-imports.ps1`](ferramentas.md#toolscheck-importsps1) mostra `meiga.exe imports: kernel32.dll, dwrite.dll, ntdll.dll, oleaut32.dll, combase.dll, api-ms-win-core-synch-l1-2-0.dll, gdi32.dll, user32.dll, advapi32.dll`: todas son do sistema ([Código › meiga](meiga.md#comprobacións-feitas)). A 2.9 non engade ningunha: as súas funcións novas están en `user32.dll`, coma as outras das xanelas, tamén as do monitor e `GetSystemMetricsForDpi`. `SHAppBarMessage` está en `shell32.dll`, que non vai na táboa de importacións: meiga cárgaa mentres corre, só do cartafol do sistema, e só a primeira vez que se maximiza unha xanela ([`app_bar_message`](#a-barra-de-tarefas-que-se-oculta-appbardata-app_bar_message-e-leave_room_for_hidden_taskbars)). `dwmapi.dll` segue sen cargarse: meiga non estende o marco do DWM na área cliente ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), decisión 11). O M3 tampouco engade ningunha: `SetThreadDescription` está en `kernel32.dll`, coma as outras funcións dos fíos. A 5.1 tampouco: `CreateFileW`, `GetFileInformationByHandleEx` e `LCMapStringEx` están en `kernel32.dll`, e `meiga.exe` non as importa ata a 5.2, que usa a lectura. A 5.4 tampouco: `CompareStringOrdinal` está en `kernel32.dll`, coma `LCMapStringEx`, e `SetThreadPriority`, coma as outras funcións dos fíos.
 
-**`[[bench]]`**, desde a 5.1: o *benchmark* da lectura dos cartafoles, [`benches/listing.rs`](#cratesmeiga-winbencheslistingrs), que se executa con `cargo bench -p meiga-win --bench listing`, coma di o comentario. `harness = false` quítalle o arnés das probas, que nos *benchmarks* só funciona con Rust *nightly*: é un programa co seu `main`, que mide el mesmo, coma o do escáner de `meiga-core` ([Código › meiga-core › `Cargo.toml`](meiga-core.md#cratesmeiga-corecargotoml)). Non necesita ningunha dependencia nova: usa o crate, coma un exemplo, e as *features* de `windows-sys` que xa ten.
+**`[[bench]]`**, desde a 5.1: o *benchmark* da lectura dos cartafoles, [`benches/listing.rs`](#cratesmeiga-winbencheslistingrs), que se executa con `cargo bench -p meiga-win --bench listing`, coma di o comentario. `harness = false` quítalle o arnés das probas, que nos *benchmarks* só funciona con Rust *nightly*: é un programa co seu `main`, que mide el mesmo, coma o do escáner de `meiga-core` ([Código › meiga-core › `Cargo.toml`](meiga-core.md#cratesmeiga-corecargotoml)). Non necesita ningunha dependencia nova: usa o crate, coma un exemplo, e as *features* de `windows-sys` que xa ten. Desde a 5.4, outro, o da busca por debaixo dun cartafol, [`benches/search.rs`](#cratesmeiga-winbenchessearchrs), que se executa con `cargo bench -p meiga-win --bench search`, tamén sen o arnés, coma di o seu comentario: desde `0003bcb`, que lle engadiu «Without the test harness too.»; e tampouco necesita nada novo: nin sequera usa `windows-sys`, só a busca do crate e o explorador de `meiga-core`.
 
 ## `crates/meiga-win/src/lib.rs`
 
@@ -146,6 +155,7 @@ pub mod event;
 pub mod folders;
 mod keyboard;
 pub mod profiles;
+pub mod walk;
 pub mod window;
 
 pub use error::Error;
@@ -165,10 +175,10 @@ pub(crate) fn wide(text: &str) -> Vec<u16> {
 - A documentación do crate lembra a súa regra principal: este é o lugar con máis código `unsafe` do proxecto, e cada bloque ten que explicar por que é seguro. Clippy compróbao (`undocumented_unsafe_blocks`, ver [Tecnoloxías › *Lints*](../tecnoloxias.md#7-lints-rustc-e-clippy)). Desde a subfase 2.5, di tamén o que fai o crate coas shells: atopalas e preparar o contorno dos seus programas.
 - `mod error;` declara o módulo `error` (`src/error.rs`) sen `pub`: é privado.
 - `pub use error::Error;` publica o tipo `Error` na raíz do crate. Os outros crates escriben `meiga_win::Error`, e non `meiga_win::error::Error`: o módulo só contén ese tipo, e non achega nada ao nome.
-- `pub mod clipboard;`, `pub mod conpty;`, `pub mod event;`, `pub mod folders;`, `pub mod profiles;` e `pub mod window;` declaran os seis módulos públicos: `meiga_win::clipboard::read_text`, `meiga_win::conpty::Conpty`, `meiga_win::event::Event`, `meiga_win::folders::spawn`, `meiga_win::profiles::detect`, `meiga_win::window::Window`. `conpty` existe desde a subfase 1.4; `clipboard`, desde a 1.8; `profiles`, desde a 2.5; e `folders`, desde a 5.1. Os seus tipos e funcións non se publican na raíz, coma `Error`: os outros crates nómeanos co seu módulo, coma `meiga_win::conpty::Command`, desde a 2.5 o que corre unha sesión, ou `meiga_win::profiles::environment`.
+- `pub mod clipboard;`, `pub mod conpty;`, `pub mod event;`, `pub mod folders;`, `pub mod profiles;`, `pub mod walk;` e `pub mod window;` declaran os sete módulos públicos: `meiga_win::clipboard::read_text`, `meiga_win::conpty::Conpty`, `meiga_win::event::Event`, `meiga_win::folders::spawn`, `meiga_win::profiles::detect`, `meiga_win::walk::Searches`, `meiga_win::window::Window`. `conpty` existe desde a subfase 1.4; `clipboard`, desde a 1.8; `profiles`, desde a 2.5; `folders`, desde a 5.1; e `walk`, a busca por debaixo dun cartafol do explorador, desde a 5.4. Os seus tipos e funcións non se publican na raíz, coma `Error`: os outros crates nómeanos co seu módulo, coma `meiga_win::conpty::Command`, desde a 2.5 o que corre unha sesión, ou `meiga_win::profiles::environment`.
 - `mod keyboard;`, desde a subfase 1.7, é privado coma `error`: só o usa a xanela, e os outros crates reciben as teclas coma eventos.
 - **`HWND` e `HDC`.** O programa (`meiga`) recibe destes tipos de `meiga-win` e pásaos a `meiga-render`, que presenta o *framebuffer* na xanela. Publicalos eiquí permite que o programa os nomee sen depender de `windows-sys`. En `windows-sys`, os dous son o mesmo tipo, `*mut c_void`, un punteiro sen tipo: copialos é seguro, e só os usan as funcións de Windows, sempre dentro dos crates que teñen `unsafe`. Por iso o programa segue con `#![forbid(unsafe_code)]`.
-- **`wide`.** As funcións de Windows que rematan en `W` (de *wide*) usan textos en UTF-16 rematados nun 0, como en C. Os textos de Rust son UTF-8 e levan a súa lonxitude, sen 0 ao final. `encode_utf16()` dá as unidades UTF-16 do texto, `.chain(Some(0))` engade o 0 ao final e `collect()` xúntaas nun `Vec<u16>`. Quen chama ten que manter o vector vivo mentres Windows usa o punteiro (`as_ptr()`). Ata a subfase 1.3 estaba en `window.rs`; desde a 1.4 está eiquí, porque tamén a usa `conpty.rs`. Desde a 5.1, úsaa tamén `folders.rs`, coa ruta de cada cartafol que le. Con `pub(crate)`, véna todos os módulos do crate, pero non os outros crates.
+- **`wide`.** As funcións de Windows que rematan en `W` (de *wide*) usan textos en UTF-16 rematados nun 0, como en C. Os textos de Rust son UTF-8 e levan a súa lonxitude, sen 0 ao final. `encode_utf16()` dá as unidades UTF-16 do texto, `.chain(Some(0))` engade o 0 ao final e `collect()` xúntaas nun `Vec<u16>`. Quen chama ten que manter o vector vivo mentres Windows usa o punteiro (`as_ptr()`). Ata a subfase 1.3 estaba en `window.rs`; desde a 1.4 está eiquí, porque tamén a usa `conpty.rs`. Desde a 5.1, úsaa tamén `folders.rs`, coa ruta de cada cartafol que le; e, desde a 5.4, as probas de `walk.rs`, coa ruta das entradas que marcan ocultas ou fóra do disco. Con `pub(crate)`, véna todos os módulos do crate, pero non os outros crates.
 
 ## `crates/meiga-win/src/error.rs`
 
@@ -6429,7 +6439,7 @@ O resto do módulo necesita o Windows de verdade, co seu rexistro e os seus arqu
 
 ## `crates/meiga-win/src/folders.rs`
 
-Desde a subfase 5.1: a **lectura dos cartafoles** do explorador ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md), decisións 2, 3 e 5; [Arquitectura › O explorador](../arquitectura.md#o-explorador); [Tecnoloxías › Os cartafoles noutros programas](../tecnoloxias.md#73-os-cartafoles-noutros-programas)). `read` le as entradas dun cartafol e pono na orde do Explorador de Windows, cos cartafoles primeiro; `spawn` faino nun fío propio, que remata con ela, e que se cancela ou se agarda co seu `Reading`; e `Readings` garda as lecturas dun explorador, a da última petición e as anteriores, canceladas, e ao final agarda por todas. O modelo do explorador, que pide os cartafoles e toma as respostas, está en `meiga-core`, sen Windows ([Código › meiga-core › `explorer/mod.rs`](meiga-core.md#cratesmeiga-coresrcexplorermodrs)): eiquí só vai o que necesita Windows, a lectura, coas claves de ordenación de Windows, e o fío. Na 5.1 úsano as súas probas, o exemplo [`folders`](#cratesmeiga-winexamplesfoldersrs) e o *benchmark* [`listing`](#cratesmeiga-winbencheslistingrs); `meiga.exe` aínda non: a 5.2 conéctao á xanela. Desde a 5.2 úsao tamén o panel do explorador de cada xanela ([Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs); [ADR 0038](../adr/0038-o-panel-do-explorador.md)), e `read` le tamén This PC, as unidades ([This PC](#this-pc-drives-e-drive_roots)). Os fragmentos de código levan os comentarios `// SAFETY:`, coma os do [portapapeis](#cratesmeiga-winsrcclipboardrs).
+Desde a subfase 5.1: a **lectura dos cartafoles** do explorador ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md), decisións 2, 3 e 5; [Arquitectura › O explorador](../arquitectura.md#o-explorador); [Tecnoloxías › Os cartafoles noutros programas](../tecnoloxias.md#73-os-cartafoles-noutros-programas)). `read` le as entradas dun cartafol e pono na orde do Explorador de Windows, cos cartafoles primeiro; `spawn` faino nun fío propio, que remata con ela, e que se cancela ou se agarda co seu `Reading`; e `Readings` garda as lecturas dun explorador, a da última petición e as anteriores, canceladas, e ao final agarda por todas. O modelo do explorador, que pide os cartafoles e toma as respostas, está en `meiga-core`, sen Windows ([Código › meiga-core › `explorer/mod.rs`](meiga-core.md#cratesmeiga-coresrcexplorermodrs)): eiquí só vai o que necesita Windows, a lectura, coas claves de ordenación de Windows, e o fío. Na 5.1 úsano as súas probas, o exemplo [`folders`](#cratesmeiga-winexamplesfoldersrs) e o *benchmark* [`listing`](#cratesmeiga-winbencheslistingrs); `meiga.exe` aínda non: a 5.2 conéctao á xanela. Desde a 5.2 úsao tamén o panel do explorador de cada xanela ([Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs); [ADR 0038](../adr/0038-o-panel-do-explorador.md)), e `read` le tamén This PC, as unidades ([This PC](#this-pc-drives-e-drive_roots)). Desde a 5.4, o bucle que le as entradas dun cartafol vai en `entries`, que usa tamén a busca por debaixo do cartafol, en [`walk.rs`](#cratesmeiga-winsrcwalkrs), para ler sen ordenar cada cartafol que percorre; e `Entries`, `Record` e `kind`, coas que esta mira o que é cada entrada, son `pub(crate)` ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), decisión 16). Os fragmentos de código levan os comentarios `// SAFETY:`, coma os do [portapapeis](#cratesmeiga-winsrcclipboardrs).
 
 ### O módulo e as súas importacións
 
@@ -6541,6 +6551,30 @@ pub fn read(folder: &str, cancel: &AtomicBool) -> Result<Listing, Error> {
     if folder == THIS_PC {
         return drives();
     }
+    let entries = entries(folder, cancel)?;
+    if cancel.load(Ordering::Relaxed) {
+        return Err(cancelled());
+    }
+    Ok(entries.sorted())
+}
+```
+
+**`read`** le as entradas dun cartafol, unha ruta do explorador, e pono na orde do Explorador de Windows, cos cartafoles primeiro, coma di o seu comentario. Desde a 5.2, This PC ([`THIS_PC`](meiga-core.md#this-pc-this_pc)), a ruta baleira por riba das raíces, dá as unidades, coma di agora o comentario: [`drives`](#this-pc-drives-e-drive_roots), sen abrir nada nin mirar `cancel`. Paso a paso, para os outros cartafoles:
+
+1. **As entradas**, coma as dá Windows, con [`entries`](#as-entradas-sen-orde-entries): se non se pode abrir o cartafol, ou se se cancela antes dun bloque, `?` devolve o erro.
+2. **Antes de ordenar**, outra vez `cancel`, coma di o comentario: ordenar miles de entradas leva máis ca ler un bloque, e unha lectura cancelada non o necesita.
+3. **A listaxe ordenada**, que fai [`sorted`](#a-orde-do-explorador-sorted-e-sortkeys).
+
+- **Desde a 5.4**, o bucle que le os bloques está en `entries`, para que o use tamén a busca por debaixo do cartafol, que le cada cartafol coma `read`, en bloques de 32 KiB, pero sen ordenalo ([Os cartafoles de debaixo](#os-cartafoles-de-debaixo-read-e-keep)). Ata a 5.4, o bucle ía eiquí; `read` fai o mesmo ca antes.
+
+### As entradas, sen orde: `entries`
+
+```rust
+/// The entries of `folder`, a path of the explorer, as Windows gives them,
+/// without `.` and `..`, nor an order. It stops with `ERROR_CANCELLED` if
+/// `cancel` is true before a block of the folder. A file is not a folder:
+/// `ERROR_DIRECTORY`.
+pub(crate) fn entries(folder: &str, cancel: &AtomicBool) -> Result<Entries, Error> {
     let handle = open(folder)?;
     let mut entries = Entries::default();
     // Of u64, so that it is aligned to 8 bytes, as the records are.
@@ -6564,29 +6598,25 @@ pub fn read(folder: &str, cancel: &AtomicBool) -> Result<Listing, Error> {
             // SAFETY: GetLastError has no preconditions.
             let code = unsafe { GetLastError() };
             ended(code, class == FileFullDirectoryRestartInfo)?;
-            break;
+            return Ok(entries);
         }
         entries.take(&block)?;
         class = FileFullDirectoryInfo;
     }
-    if cancel.load(Ordering::Relaxed) {
-        return Err(cancelled());
-    }
-    Ok(entries.sorted())
 }
 ```
 
-**`read`** le as entradas dun cartafol, unha ruta do explorador, e pono na orde do Explorador de Windows, cos cartafoles primeiro, coma di o seu comentario. Desde a 5.2, This PC ([`THIS_PC`](meiga-core.md#this-pc-this_pc)), a ruta baleira por riba das raíces, dá as unidades, coma di agora o comentario: [`drives`](#this-pc-drives-e-drive_roots), sen abrir nada nin mirar `cancel`. Paso a paso, para os outros cartafoles:
+**`entries`**, desde a subfase 5.4, dá as entradas dun cartafol, unha ruta do explorador, coma as dá Windows, sen `.` nin `..`, e sen orde, coma di o seu comentario. Ata a 5.4 era o bucle de `read`, e por iso as notas de debaixo nomean `read`. Paso a paso:
 
-1. **Abrir o cartafol**, con [`open`](#abrir-o-cartafol-open), que dá o seu *handle* nun `OwnedHandle`, que o pecha cando `read` remata, tamén cun erro. Se non se pode abrir, `?` devolve o erro de `CreateFileW` (ADR 0037, decisión 2): un cartafol que non existe, 2, ou debaixo dun que non existe, 3; sen permiso, 5; ou nun servidor que non está.
+1. **Abrir o cartafol**, con [`open`](#abrir-o-cartafol-open), que dá o seu *handle* nun `OwnedHandle`, que o pecha cando `entries` remata, tamén cun erro. Se non se pode abrir, `?` devolve o erro de `CreateFileW` (ADR 0037, decisión 2): un cartafol que non existe, 2, ou debaixo dun que non existe, 3; sen permiso, 5; ou nun servidor que non está.
 2. **O bloque**, de `BLOCK` bytes, coma un `Vec<u64>`, para que estea aliñado a 8 bytes, coma os rexistros, coma di o comentario.
 3. **Bloque a bloque.** Antes de cada un, se `cancel` está activado, para cun erro, `ERROR_CANCELLED`. `GetFileInformationByHandleEx` enche o bloque cos rexistros seguintes: a primeira vez, con `FileFullDirectoryRestartInfo`, desde o principio do cartafol; e as seguintes, con `FileFullDirectoryInfo`, desde onde quedou. [`take`](#as-entradas-entries-record-e-take) colle os rexistros de cada bloque.
-4. **O fin, ou un erro.** Cando a chamada falla, `GetLastError` dá o seu código, e [`ended`](#o-fin-das-entradas-ended) di se é o fin das entradas, e entón o bucle remata, ou un erro, que `?` devolve: o fin é `ERROR_NO_MORE_FILES`, cando xa non quedan máis, ou, na primeira chamada, `ERROR_FILE_NOT_FOUND`, nunha raíz baleira; e un arquivo dá `ERROR_DIRECTORY`, coma di o comentario de `read`.
-5. **Antes de ordenar**, outra vez `cancel`, coma di o comentario: ordenar miles de entradas leva máis ca ler un bloque, e unha lectura cancelada non o necesita. Despois, [`sorted`](#a-orde-do-explorador-sorted-e-sortkeys) fai a listaxe ordenada.
+4. **O fin, ou un erro.** Cando a chamada falla, `GetLastError` dá o seu código, e [`ended`](#o-fin-das-entradas-ended) di se é o fin das entradas, e entón devolve as que leu, ou un erro, que `?` devolve: o fin é `ERROR_NO_MORE_FILES`, cando xa non quedan máis, ou, na primeira chamada, `ERROR_FILE_NOT_FOUND`, nunha raíz baleira; e un arquivo dá `ERROR_DIRECTORY`, coma di o comentario.
 
-- **Cancelar non interrompe unha chamada a Windows**: un cartafol de rede que non responde detén o fío en `CreateFileW` ou en `GetFileInformationByHandleEx` ata que Windows desiste, e só despois mira `cancel`. Por iso cada lectura ten o seu fío ([`spawn`](#o-fío-reading-spawn-e-spawn_with)).
+- **Cancelar non interrompe unha chamada a Windows**: un cartafol de rede que non responde detén o fío en `CreateFileW` ou en `GetFileInformationByHandleEx` ata que Windows desiste, e só despois mira `cancel`. Por iso cada lectura ten o seu fío ([`spawn`](#o-fío-reading-spawn-e-spawn_with)), e a busca, o seu ([`Searcher`](#a-busca-e-o-seu-fío-searcher-next-shared-e-lock)).
 - **`Ordering::Relaxed`** chega para `cancel`: só importa que o fío o vexa, e non a orde con outros datos.
 - `BLOCK as u32`: 32 768 cabe nun `u32`.
+- **`pub(crate)`**: véna todos os módulos do crate, coma `walk.rs`, pero non os outros crates, que len os cartafoles enteiros e ordenados, con `read`. As entradas que dá, [`Entries`](#as-entradas-entries-record-e-take), tamén son `pub(crate)` desde a 5.4.
 - Desde `1370194`, o código de cada fallo mírao `ended`. Ata entón, `read` mirábao ela mesma, e só `ERROR_NO_MORE_FILES` era o fin.
 - Desde `26d13ee`, abrir o cartafol vai en `open`, para que unha proba o teña aberto mentres lle cambia o nome e o borra. Ata entón, `read` chamaba a `CreateFileW` ela mesma.
 
@@ -6771,20 +6801,20 @@ fn broken() -> Error {
 /// The entries of a folder as Windows gives them: their names in UTF-16, one
 /// after the other, and the attributes and the tag of each one.
 #[derive(Default)]
-struct Entries {
-    units: Vec<u16>,
-    records: Vec<Record>,
+pub(crate) struct Entries {
+    pub(crate) units: Vec<u16>,
+    pub(crate) records: Vec<Record>,
 }
 
-struct Record {
-    start: usize,
-    end: usize,
-    attributes: u32,
-    tag: u32,
+pub(crate) struct Record {
+    pub(crate) start: usize,
+    pub(crate) end: usize,
+    pub(crate) attributes: u32,
+    pub(crate) tag: u32,
 }
 ```
 
-**`Entries`**: as entradas coma as dá Windows, coma di o seu comentario: os seus nomes en UTF-16, un detrás doutro, en `units`; e un `Record` para cada unha, en `records`, coa posición do seu nome, de `start` a `end`, os seus atributos e a súa etiqueta. Gárdanse en UTF-16 ata o final: as claves de ordenación fanse cos nomes tal cal os dá Windows, tamén os que non son UTF-16 válido.
+**`Entries`**: as entradas coma as dá Windows, coma di o seu comentario: os seus nomes en UTF-16, un detrás doutro, en `units`; e un `Record` para cada unha, en `records`, coa posición do seu nome, de `start` a `end`, os seus atributos e a súa etiqueta. Gárdanse en UTF-16 ata o final: as claves de ordenación fanse cos nomes tal cal os dá Windows, tamén os que non son UTF-16 válido. Desde a 5.4, os dous tipos e os seus campos son `pub(crate)`: a busca por debaixo do cartafol le os rexistros de cada cartafol que percorre, e decide con eles que garda e en que entra ([`keep`](#os-cartafoles-de-debaixo-read-e-keep)), sen ordenalos.
 
 ```rust
 /// Takes the records of a block that `GetFileInformationByHandleEx`
@@ -6848,7 +6878,7 @@ fn take(&mut self, block: &[u64]) -> Result<(), Error> {
 
 ```rust
 /// What a record says that its entry is.
-fn kind(record: &Record, lossy: bool) -> Kind {
+pub(crate) fn kind(record: &Record, lossy: bool) -> Kind {
     let reparse_point = record.attributes & FILE_ATTRIBUTE_REPARSE_POINT != 0;
     Kind {
         folder: record.attributes & FILE_ATTRIBUTE_DIRECTORY != 0,
@@ -6870,6 +6900,7 @@ fn kind(record: &Record, lossy: bool) -> Kind {
 
 - **A etiqueta só se mira nos puntos de reanálise**: nas outras entradas, `EaSize` é o tamaño dos seus atributos estendidos, que pode ter calquera bit.
 - **As ligazóns de WSL** non levan o atributo de cartafol, tampouco as que levan a un: o explorador móstraas coma arquivos, e a 5.6 decide que facer con elas (ADR 0037, consecuencias).
+- **`pub(crate)`**, desde a 5.4: a busca por debaixo do cartafol fai con ela o `Kind` de cada entrada que garda, coma a listaxe, e mira nel se é un cartafol, unha ligazón ou un nome que non é UTF-16 válido, para saber se entra nel ([`keep`](#os-cartafoles-de-debaixo-read-e-keep)).
 - Desde `26d13ee`, unha proba comproba `kind` con rexistros feitos a man ([`only_a_reparse_point_that_names_another_entry_is_a_link`](#probas-dos-cartafoles)): un punto de reanálise que non nomea nada, coma un arquivo de OneDrive, non é unha ligazón, nin o é unha entrada sen o atributo, aínda que `EaSize` teña o bit. O cartafol de verdade da outra proba só ten unha *junction*, e entradas sen atributos estendidos; atopárono os mutantes.
 
 ### A orde do Explorador: `sorted` e `SortKeys`
@@ -7190,7 +7221,7 @@ impl Readings {
 
 ### Probas dos cartafoles
 
-Vinte, dezanove desde a 5.1: unha desde `1370194`; catro desde `26d13ee`, polo que atoparon os mutantes; tres desde `129edac`, as de `Readings`; e, desde a 5.2, a de This PC. A maioría corren o Windows de verdade: crean cartafoles e arquivos no cartafol temporal, e len tamén `C:\` e, desde a 5.2, This PC. As outras usan rexistros e bloques feitos a man, ou fíos que non len ningún cartafol.
+Vinte, dezanove desde a 5.1: unha desde `1370194`; catro desde `26d13ee`, polo que atoparon os mutantes; tres desde `129edac`, as de `Readings`; e, desde a 5.2, a de This PC. A 5.4 non trouxo ningunha: `entries` compróbana estas, a través de `read`, e as da busca, que le con ela os cartafoles de debaixo ([Probas da busca](#probas-da-busca)). A maioría corren o Windows de verdade: crean cartafoles e arquivos no cartafol temporal, e len tamén `C:\` e, desde a 5.2, This PC. As outras usan rexistros e bloques feitos a man, ou fíos que non len ningún cartafol.
 
 ```rust
 use std::ffi::OsString;
@@ -7405,6 +7436,1131 @@ Os arquivos créanse noutra orde, coma di o comentario: un de cada dous, desde o
 Desde `8564f40`, a proba ten `can't.txt` e `file'1.txt`, e crea os arquivos así con calquera número de nomes: os das posicións impares, contando desde 0, cara atrás, e despois os das pares. Ata entón, ningún nome levaba `'`, aínda que o comentario o nomeaba; e os arquivos creábanse un de cada dous desde o último, e despois un de cada dous desde o primeiro: cun número par de nomes, coma os 24 de entón ou os 26 de agora, é a mesma orde, pero cun número impar crearía dúas veces a metade deles, e nunca a outra metade. Atopouno a documentación do código.
 
 **Como se comproba.** As probas que len cartafoles corren o Windows de verdade, tamén na CI ([Código › GitHub › Comprobacións](github.md#comprobacións)), e a orde supón unha lingua de Europa occidental, coma a da CI (ADR 0037, consecuencias). Non se le un cartafol de rede que non responde, nin unha raíz baleira de verdade, nin un arquivo de OneDrive: a CI non ten ningún. No seu lugar, un fío que agarda sen ler nada fai de cartafol de rede, e os códigos de `ended` e os rexistros feitos a man, de raíz baleira e de arquivo de OneDrive; tamén os bloques rotos, que Windows nunca dá. O exemplo [`folders`](#cratesmeiga-winexamplesfoldersrs) próbao todo a man, xunto co explorador, e o [*benchmark*](#cratesmeiga-winbencheslistingrs) mide o seu tempo. A cobertura das liñas, só coas probas: `folders.rs`, o 98,76 %; das súas liñas, só non corren sete, que ningunha proba pode facer correr: a cancelación xusto antes de ordenar, tres dunha clave que Windows non pode facer por algo que non é a falta de sitio, un fío que non se pode crear, o `finish` dunha lectura que xa non ten fío, e a espera de 10 s dunha proba, se non a cancelasen. Os mutantes, con `cargo mutants --in-diff` e o *diff* da 5.1: co código de `cb16041`, 108 en `folders.rs`, 64 collidos, 8 que non compilan, 2 que non rematan e 34 que sobrevivían: dezanove tiñan proba posíbel, e téñena (`1370194` e `26d13ee`), e quince son equivalentes, que non cambian nada que se vexa; e con todo `folders.rs` e o código de `970e039`, 119: 92 collidos, 9 que non compilan, 2 que non rematan e 16 que sobreviven, os quince equivalentes e `Reading::ended`, que agora colle a súa proba (`c568866`) ([Tecnoloxías › A cobertura e os mutantes](../tecnoloxias.md#64-a-cobertura-e-os-mutantes)). Antes de `26d13ee`, os mutantes atoparon catro comprobacións que ningunha proba alcanzaba: as dos rexistros dun bloque, os puntos de reanálise que non son ligazóns, unha clave que non cabe no primeiro sitio e o que comparte un cartafol aberto; desde ese *commit*, cada unha ten a súa proba. E antes de `c568866`, que `Reading::ended` podía dicir sempre `true` sen que fallase ningunha. Na 5.2, a proba de This PC le as unidades de verdade, polo menos a de Windows, e as que a CI non ten, coma a A ou a Z, cunha máscara feita a man. A cobertura das liñas, só coas probas, co código de `94995c4`: `folders.rs`, o 98,69 %, e na 5.1 o 98,76 %; e todo o código, o 83,06 %, e na 5.1 o 82,79 %. Os mutantes da 5.2 están cos do panel ([Código › meiga › `explorer/tests.rs`](meiga.md#cratesmeigasrcexplorertestsrs)): co código de `65703bb`, dos 537 do *diff* da 5.2 (`cargo mutants --in-diff`) sobreviven 74, 67 que só corren cunha xanela e 7 equivalentes.
+
+## `crates/meiga-win/src/walk.rs`
+
+Desde a subfase 5.4: a **busca por debaixo dun cartafol** do explorador ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), decisións 1, 3, 5, 6, 7, 13, 14 e 16; [Arquitectura › O explorador](../arquitectura.md#o-explorador); [Tecnoloxías › As buscas recursivas noutros programas](../tecnoloxias.md#76-as-buscas-recursivas-noutros-programas)). Mentres o filtro do panel ten letras, un fío percorre unha vez os cartafoles de debaixo do seu cartafol, garda os nomes das súas entradas e fíltraos con cada filtro que chega, sen percorrer outra vez, coma fzf, Helix, VS Code e Zed; e dálle ao panel, por partes, as entradas que casan. O modelo do explorador, que pide cada busca e mestura as partes coas entradas do cartafol, está en `meiga-core`, sen Windows ([Código › meiga-core › A busca por debaixo do cartafol](meiga-core.md#a-busca-por-debaixo-do-cartafol-search_below-search-found-e-progress)): eiquí vai o que necesita Windows, o fío, a lectura de cada cartafol, coa de [`folders.rs`](#as-entradas-sen-orde-entries) pero sen ordenala, e a comparación dos nomes coma a fai Windows. Úsao o lector dos cartafoles de cada xanela de meiga, que lle pasa as buscas que pide o explorador e os cartafoles que salta, os da configuración ou os de meiga ([Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs)); e mídeo o *benchmark* [`search`](#cratesmeiga-winbenchessearchrs). Os fragmentos de código levan os comentarios `// SAFETY:`, coma os de [`folders.rs`](#cratesmeiga-winsrcfoldersrs).
+
+Unha busca, de principio a fin:
+
+1. **O fío**, `folder search`, baixa as súas prioridades co modo de fondo de Windows (decisión 7).
+2. **O percorrido**, en anchura: le o cartafol, despois os seus cartafoles, despois os deles, e así, cada un en bloques de 32 KiB, coma a lectura dos cartafoles, e garda os nomes das entradas, e a ruta de cada cartafol unha vez. Salta os cartafoles ignorados e as entradas ocultas, e non entra nas ligazóns, nos cartafoles con entradas fóra do disco nin nos que teñen un nome que non é UTF-16 válido (decisións 5 e 6). Para nos seus límites: 10 cartafoles de fondo, 100 000 entradas ou 5 segundos (decisión 3).
+3. **O filtro**: cada filtro que chega filtra outra vez, desde o principio, o que gardou, e despois o que segue chegando, en anacos de 4 096 nomes; un filtro novo deixa o de antes (decisión 1).
+4. **As partes**: dálle ao panel as entradas que están entre as 1 000 mellores, as primeiras ao momento, e despois unha parte cada 50 ms, tamén só coas contas, e a última ao rematar (decisións 4 e 13).
+5. **A espera**: cando percorreu e filtrou todo, agarda sen traballar outro filtro.
+6. **A pausa**: mentres o filtro do panel non ten letras, segue percorrendo e gardando, pero non filtra nin dá nada (decisión 14).
+7. **O fin**: cancelada, ao ir a outro cartafol, ao ler outra vez o mesmo, ao mostrar ou agochar as ocultas ou ao pechar o panel, para antes do seguinte bloque dun cartafol ou do seguinte anaco que filtra, e no momento se agarda; e o seu fío remata, e solta o que gardou.
+
+### O módulo da busca e as súas importacións
+
+```rust
+//! The search below a folder of the explorer (subphase 5.4, ADR 0040): it
+//! walks the folders below the folder once, on a thread of its own, and
+//! filters what it walked for each filter that comes, without walking
+//! again, giving back the entries whose names match, by parts.
+//!
+//! The thread lowers its own priorities with `THREAD_MODE_BACKGROUND_BEGIN`:
+//! the one of the processor, and the ones of the disk and of the memory, as
+//! Microsoft advises for work in the background that reads the disk. It
+//! walks breadth first, so that the entries nearer the folder come first,
+//! and reads each folder as [`crate::folders`] does, 32 KiB at a time, but
+//! without sorting it. It skips the folders that it is told to ignore, by
+//! their names, without upper or lower case, as Windows compares them, and
+//! the hidden entries, unless the search counts them. It does not go into a
+//! link, a symbolic link or a junction, which could make it walk a folder
+//! twice or forever, nor into a folder whose entries are not all on the
+//! disk, as the ones of OneDrive that are only in the cloud, which listing
+//! would bring from the network, nor into one whose name is not valid
+//! UTF-16, whose path it cannot write: it finds those, but it does not walk
+//! them. It stops at its [`Limits`]: [`DEPTH`] folders down, [`ENTRIES`]
+//! entries, or [`TIME`].
+//!
+//! It keeps the names of what it walked, and the path of each folder that it
+//! walked once: each filter filters them again, a chunk at a time, so that
+//! the next one waits little. Of each filter, it gives the entries that are
+//! among the best [`KEPT`] ones as they come: the first ones at once, and
+//! then every [`EVERY`], with how many entries it walked and how many of
+//! them match. When it walked and filtered all, it says so, and waits,
+//! without working, for another filter, until the search is dropped, which
+//! ends its thread. Paused, while the filter of the explorer has no letters,
+//! it walks and keeps what it walks for the next filter, but filters
+//! nothing, nor gives anything.
+
+use std::cmp::Reverse;
+use std::collections::VecDeque;
+use std::mem;
+use std::os::windows::io::AsRawHandle;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+use std::thread::{self, JoinHandle};
+use std::time::{Duration, Instant};
+
+use meiga_core::explorer::{Batch, Found, KEPT, Kind, Progress, Search, Ticket, path};
+use meiga_core::search::{Matcher, Query};
+use windows_sys::Win32::Foundation::{TRUE, WAIT_OBJECT_0};
+use windows_sys::Win32::Globalization::{CSTR_EQUAL, CompareStringOrdinal};
+use windows_sys::Win32::Storage::FileSystem::{
+    FILE_ATTRIBUTE_HIDDEN, FILE_ATTRIBUTE_OFFLINE, FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS,
+    FILE_ATTRIBUTE_RECALL_ON_OPEN,
+};
+use windows_sys::Win32::System::Threading::{
+    GetCurrentThread, SetThreadPriority, THREAD_MODE_BACKGROUND_BEGIN, WaitForSingleObject,
+};
+
+use crate::Error;
+use crate::folders::{self, Entries};
+```
+
+O comentario do módulo resume a busca:
+
+- **Percorrer unha vez e filtrar o gardado** (decisión 1): o fío percorre unha vez os cartafoles de debaixo do cartafol, e filtra o que percorreu para cada filtro que chega, sen percorrer outra vez, e dá por partes as entradas cuxos nomes casan.
+- **O modo de fondo** (decisión 7): o fío baixa as súas prioridades con `THREAD_MODE_BACKGROUND_BEGIN`, a do procesador, e as do disco e da memoria, coma recomenda Microsoft para o traballo de fondo que le o disco. Nun prototipo, coa máquina medio ocupada, foi tan rápido coma a prioridade normal (ADR 0040, contexto).
+- **En anchura**: para que cheguen antes as entradas máis próximas ao cartafol; e le cada cartafol coma [`folders`](#as-entradas-sen-orde-entries), 32 KiB cada vez, pero sen ordenalo.
+- **O que salta**: os cartafoles que lle din que ignore, polo nome, sen maiúsculas, coma os compara Windows; e as entradas ocultas, salvo que a busca as conte (decisións 5 e 6). Non entra nunha ligazón, unha ligazón simbólica ou unha *junction*, que poderían facelo percorrer un cartafol dúas veces ou sen fin; nin nun cartafol con entradas que non están todas no disco, coma os de OneDrive que só están na nube, que listar traería da rede; nin nun cartafol cun nome que non é UTF-16 válido, cuxa ruta non pode escribir: atópaos, pero non os percorre.
+- **Os límites**: `DEPTH` cartafoles de fondo, `ENTRIES` entradas, ou `TIME` (decisión 3).
+- **O que garda**: os nomes do que percorreu, e a ruta de cada cartafol unha vez. Cada filtro fíltraos outra vez, un anaco cada vez, para que o seguinte agarde pouco; e dá as entradas que están entre as `KEPT` mellores, segundo chegan: as primeiras ao momento, e despois cada `EVERY`, con cantas entradas percorreu e cantas casan (decisión 13).
+- **O fin e a pausa**: cando percorreu e filtrou todo, dío, e agarda, sen traballar, outro filtro, ata que se solta a busca, que remata o seu fío. En pausa, mentres o filtro do explorador non ten letras, percorre e garda o que percorre para o filtro seguinte, pero non filtra nin dá nada (decisión 14). Desde `e43106c`, que trouxo a pausa.
+
+As importacións:
+
+- **De `meiga-core`**: o que pide o explorador e o que lle dá a busca, `Search`, `Batch` e `Found`, co seu `Ticket`, `Progress`, `KEPT` e `Kind`, e as rutas do explorador, `path` ([Código › meiga-core › A busca](meiga-core.md#a-busca-search-found-progress-batch-e-change)); e as letras dun filtro e quen puntúa os nomes, `Query` e `Matcher` ([Código › meiga-core › `search`](meiga-core.md#cratesmeiga-coresrcsearchmodrs)).
+- **De `windows-sys`**: `TRUE` e o resultado das esperas, en `Win32_Foundation`; `CompareStringOrdinal` e `CSTR_EQUAL`, en `Win32_Globalization`; os atributos das entradas, en `Win32_Storage_FileSystem`; e a prioridade e a espera dun fío, en `Win32_System_Threading` ([`Cargo.toml`](#cratesmeiga-wincargotoml)).
+- **Do crate**: o seu `Error`; e, de [`folders`](#cratesmeiga-winsrcfoldersrs), as entradas dun cartafol, `Entries`, e, co nome do módulo, `entries` e `kind`, que son `pub(crate)` desde a 5.4.
+- **Da biblioteca estándar**: `Reverse`, para a orde das mellores; `VecDeque`, a cola dos cartafoles por percorrer; `mem`, para `take`; `AsRawHandle`, o *handle* do fío, para agardar por el; `Arc`, `Mutex`, `Condvar` e `AtomicBool`, o que comparten a busca e o seu fío; `JoinHandle`, o fío; e `Duration` e `Instant`, os límites e os tempos das partes.
+
+### Os límites: `DEPTH`, `ENTRIES`, `TIME`, `EVERY`, `CHUNK`, `ELSEWHERE`, `Limits` e `LIMITS`
+
+```rust
+/// How many folders down it walks: the entries of the folders of the folder
+/// are one down.
+pub const DEPTH: u16 = 10;
+/// How many entries below the folder it walks.
+pub const ENTRIES: usize = 100_000;
+/// How long it walks and filters, from the start of its thread: it looks at
+/// the clock after each folder.
+pub const TIME: Duration = Duration::from_secs(5);
+/// How often it gives what it found of a filter, after the first entries.
+pub const EVERY: Duration = Duration::from_millis(50);
+
+/// How many entries it filters before it looks for another filter.
+const CHUNK: usize = 4096;
+
+/// The attributes of a folder whose entries are not all on the disk:
+/// listing it would bring them, as OneDrive does with the ones that are
+/// only in the cloud.
+const ELSEWHERE: u32 =
+    FILE_ATTRIBUTE_OFFLINE | FILE_ATTRIBUTE_RECALL_ON_OPEN | FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS;
+
+/// Where a walk stops.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Limits {
+    /// How many folders down.
+    pub depth: u16,
+    /// How many entries.
+    pub entries: usize,
+    /// How long.
+    pub time: Duration,
+}
+
+/// The limits of the search of the explorer.
+pub const LIMITS: Limits = Limits {
+    depth: DEPTH,
+    entries: ENTRIES,
+    time: TIME,
+};
+```
+
+| Constante | Valor | Que é, coma din os comentarios |
+|---|---|---|
+| `DEPTH` | 10 | Cantos cartafoles de fondo percorre: as entradas dos cartafoles do cartafol están a 1. |
+| `ENTRIES` | 100 000 | Cantas entradas de debaixo do cartafol percorre. |
+| `TIME` | 5 s | Canto tempo percorre e filtra, desde que empeza o seu fío: mira o reloxo despois de cada cartafol. |
+| `EVERY` | 50 ms | Cada canto dá o que atopou dun filtro, despois das primeiras entradas. |
+| `CHUNK` | 4 096 | Privada: cantas entradas filtra antes de mirar se chegou outro filtro. |
+| `ELSEWHERE` | `FILE_ATTRIBUTE_OFFLINE`, `FILE_ATTRIBUTE_RECALL_ON_OPEN` e `FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS` | Privada: os atributos dun cartafol cuxas entradas non están todas no disco; listalo traeríaas, coma fai OneDrive coas que só están na nube. |
+
+- **Fixos** (ADR 0040, decisión 3): non se configuran. Uns límites fixos dan un custo coñecido, e o «+» da conta di cando paran ([`Progress::Limited`](meiga-core.md#a-busca-search-found-progress-batch-e-change)). No prototipo da decisión, nun cartafol de repositorios grande, polo menos nove de cada dez entradas estaban a 10 cartafoles ou menos de fondo (ADR 0040, contexto).
+- **Cando se miran**: a fondura, ao ler un cartafol, cos seus cartafoles; as entradas, ao gardar cada unha; e o tempo, despois de cada cartafol que le, contado desde que empezou o fío, tamén o que leva filtrar, coma di o seu comentario desde `0003bcb` (ata entón, dicía só canto percorre; atopouno a documentación do código). Ningún interrompe unha chamada a Windows: un cartafol de rede que tarda pode pasar do tempo ([`read`](#os-cartafoles-de-debaixo-read-e-keep), [`run`](#o-fío-run)).
+- **`Limits`**: os tres xuntos, coma di o seu comentario; e **`LIMITS`**, os da busca do explorador. As probas pasan outros, máis pequenos, a `spawn_with`. `Copy`, coma un `u16`, un `usize` e un `Duration`; e `PartialEq` e `Eq`, que deriva con eles.
+- **`EVERY`**, 50 ms: como moito vinte partes por segundo, e o panel debuxa só o que cambia en cada unha ([Código › meiga-core › `Change`](meiga-core.md#a-busca-search-found-progress-batch-e-change)).
+- **`CHUNK`**: un filtro novo agarda como moito a que o de antes filtre 4 096 nomes, ou a que remate o cartafol que se le.
+- **`ELSEWHERE`**: `FILE_ATTRIBUTE_OFFLINE`, os datos que non están dispoñíbeis no momento, noutro almacenamento; `FILE_ATTRIBUTE_RECALL_ON_OPEN`, unha entrada que non está no disco, e que abrila trae; e `FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS`, nun cartafol, que parte das súas entradas están noutro sitio. Os cartafoles de OneDrive son puntos de reanálise, pero non ligazóns ([`kind`](#o-que-é-cada-entrada-kind)): sen estes atributos, a busca entraría neles.
+
+### A busca e o seu fío: `Searcher`, `Next`, `Shared` e `lock`
+
+```rust
+/// A search below a folder, walked on a thread of its own
+/// ([`Searcher::spawn`]). Dropping it ends the search.
+#[derive(Debug)]
+pub struct Searcher {
+    shared: Arc<Shared>,
+    thread: Option<JoinHandle<()>>,
+    folder: String,
+    reading: Ticket,
+    show_hidden: bool,
+}
+
+/// What the thread of a search does with what it walks.
+#[derive(Debug)]
+enum Next {
+    /// Filters it with a filter, whose ticket the parts of the answer bring.
+    Filter(Ticket, String),
+    /// Only keeps it, for the next filter.
+    Pause,
+}
+
+/// What the search and its thread share.
+#[derive(Debug, Default)]
+struct Shared {
+    /// What the thread does from now on, until it takes it.
+    filter: Mutex<Option<Next>>,
+    /// Wakes the thread when it waits for another filter.
+    wake: Condvar,
+    cancel: AtomicBool,
+}
+
+/// The lock of `mutex`, also if a thread panicked with it: the filter is
+/// always whole.
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+```
+
+- **`Searcher`**: unha busca por debaixo dun cartafol, percorrida nun fío propio, coma di o seu comentario; soltala remata a busca. Garda o que comparte co fío, `shared`; o fío, `thread`, nun `Option` que baleira `finish`; e o que percorre: o cartafol, a súa lectura, `reading`, o *ticket* da petición da listaxe que mostra o explorador, e se conta as ocultas. Con eses tres sabe se outra busca percorre o mesmo ([`walks`](#filtrar-outra-vez-pausar-e-cancelar-walks-filter-pause-tell-cancel-ended-finish-e-drop)). É coma [`Reading`](#o-fío-reading-spawn-e-spawn_with), de `folders.rs`.
+- **`Next`**, privado: o que fai o fío co que percorre, coma din os comentarios: `Filter`, filtralo cun filtro, co *ticket* que levarán as partes da resposta e o texto do filtro; ou `Pause`, só gardalo, para o filtro seguinte.
+- **`Shared`**, privado: o que comparten a busca e o seu fío, coma di o seu comentario: `filter`, o que fai o fío desde agora, ata que o colle, nun `Mutex`; `wake`, un `Condvar` que esperta o fío cando agarda outro filtro; e `cancel`, o sinal que o para, coma o dunha lectura. `Default` fai un sen nada que facer e sen cancelar.
+- **Un sitio, e non unha cola**: o fío só fai o último que lle din. Se chegan dous filtros mentres filtra un anaco, o segundo substitúe o primeiro, que xa non conta: o seu *ticket* xa non é o que pide o explorador ([Código › meiga-core › `found`](meiga-core.md#a-busca-por-debaixo-do-cartafol-search_below-search-found-e-progress)). Desde `e43106c`, o sitio garda un `Next`; ata entón, só o filtro seguinte, e non había pausa.
+- **`lock`**, privada, dá o candado dun `Mutex`, tamén se outro fío entrou en pánico con el, coma di o seu comentario: o filtro sempre está enteiro, porque se substitúe dunha vez. `unwrap_or_else(PoisonError::into_inner)` colle o candado que leva o erro, sen un `unwrap`, que Clippy non deixa.
+
+### Lanzar a busca: `spawn` e `spawn_with`
+
+```rust
+/// Walks the folders below the folder of `search`, on a thread of its
+/// own, skipping the ones named in `ignore`, and filters what it walks
+/// with the filter of `search`. `found` gets the parts of the answer,
+/// with the ticket of the search, on that thread: it should only hand
+/// them over, as to the window, with a `Waker`.
+pub fn spawn(
+    search: &Search,
+    ignore: &[String],
+    found: impl FnMut(Batch) + Send + 'static,
+) -> Result<Self, Error> {
+    Self::spawn_with(search, ignore, LIMITS, found)
+}
+
+/// [`Searcher::spawn`], with other limits.
+fn spawn_with(
+    search: &Search,
+    ignore: &[String],
+    limits: Limits,
+    found: impl FnMut(Batch) + Send + 'static,
+) -> Result<Self, Error> {
+    let shared = Arc::new(Shared {
+        filter: Mutex::new(Some(Next::Filter(search.ticket, search.filter.clone()))),
+        ..Shared::default()
+    });
+    let walk = Walk {
+        folder: search.folder.clone(),
+        show_hidden: search.show_hidden,
+        ignore: ignore
+            .iter()
+            .map(|name| name.encode_utf16().collect())
+            .collect(),
+        limits,
+    };
+    let thread = {
+        let shared = Arc::clone(&shared);
+        thread::Builder::new()
+            .name("folder search".to_owned())
+            .spawn(move || run(&walk, &shared, found))
+            .map_err(|error| Error::new("CreateThread", error))?
+    };
+    Ok(Self {
+        shared,
+        thread: Some(thread),
+        folder: search.folder.clone(),
+        reading: search.reading,
+        show_hidden: search.show_hidden,
+    })
+}
+```
+
+- **`spawn`** percorre os cartafoles de debaixo do cartafol de `search`, nun fío propio, saltando os nomeados en `ignore`, e filtra o que percorre co filtro de `search`, coma di o seu comentario. `found` recibe as partes da resposta, co *ticket* da busca, nese fío: só debe pasalas, coma á xanela, cun `Waker`. O lector de meiga envíaas por unha canle e esperta a xanela ([Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs)). Se o fío non se pode crear, un erro, coma en [`folders::spawn`](#o-fío-reading-spawn-e-spawn_with).
+- **`spawn_with`** é `spawn` con outros límites, coma di o seu comentario: os das probas.
+- **O primeiro filtro** vai xa no sitio de `shared`, coma se chegase con `filter`: o fío filtra o primeiro cartafol que le, sen agardar outra letra (ADR 0040, decisión 12).
+- **`Walk`**, o que percorre, vai ao fío (`move`): o cartafol, as ocultas, os nomes que salta, xa en UTF-16, para comparalos cos que dá Windows sen convertelos, e os límites.
+- **O fío** chámase `folder search`, coma as lecturas, `folder reader`: así se ve nun depurador, e a comprobación con xanela atópao polo nome e mira a súa prioridade ([Ferramentas › `check-explorer.ps1`](ferramentas.md#toolscheck-explorerps1)). Leva unha copia de `shared` e chama a [`run`](#o-fío-run).
+- **A busca garda** o cartafol, a lectura e as ocultas, para `walks`; os nomes que salta, non: o lector dunha xanela pásalle sempre os mesmos.
+
+### Filtrar outra vez, pausar e cancelar: `walks`, `filter`, `pause`, `tell`, `cancel`, `ended`, `finish` e `Drop`
+
+```rust
+/// Whether it walks what `search` asks to walk: the same folder, read
+/// the same time, with the hidden entries or without them.
+pub fn walks(&self, search: &Search) -> bool {
+    self.folder == search.folder
+        && self.reading == search.reading
+        && self.show_hidden == search.show_hidden
+}
+
+/// Filters what it walked, and what it walks from now on, with the
+/// filter of `search`, whose ticket the parts of the answer bring.
+pub fn filter(&self, search: &Search) {
+    self.tell(Next::Filter(search.ticket, search.filter.clone()));
+}
+
+/// Stops filtering: it walks and keeps what it walks for the next
+/// filter, but gives nothing until it comes.
+pub fn pause(&self) {
+    self.tell(Next::Pause);
+}
+
+fn tell(&self, next: Next) {
+    *lock(&self.shared.filter) = Some(next);
+    self.shared.wake.notify_one();
+}
+
+/// Asks the thread to stop: it does before the next block of a folder,
+/// or the next chunk that it filters, and at once if it waits.
+pub fn cancel(&self) {
+    self.shared.cancel.store(true, Ordering::Relaxed);
+    // With the lock, so that the thread cannot miss it between looking
+    // at the flag and waiting.
+    let _filter = lock(&self.shared.filter);
+    self.shared.wake.notify_one();
+}
+
+/// Whether its thread has ended.
+fn ended(&self) -> bool {
+    self.thread.as_ref().is_none_or(JoinHandle::is_finished)
+}
+
+/// Cancels the search, and waits `timeout` at most for its thread to
+/// end, as meiga does with its threads before it exits (ADR 0036).
+/// Returns whether the thread ended: one that waits for a folder of the
+/// network that does not answer can take longer.
+pub fn finish(mut self, timeout: Duration) -> bool {
+    self.cancel();
+    let Some(thread) = self.thread.take() else {
+        return true;
+    };
+    // Never INFINITE, which is u32::MAX.
+    let milliseconds =
+        u32::try_from(timeout.as_millis()).map_or(u32::MAX - 1, |ms| ms.min(u32::MAX - 1));
+    // SAFETY: the JoinHandle keeps the handle of the thread open, also
+    // after the thread ends.
+    let ended =
+        unsafe { WaitForSingleObject(thread.as_raw_handle(), milliseconds) } == WAIT_OBJECT_0;
+    if ended {
+        // The thread has ended: it does not wait.
+        let _ = thread.join();
+    }
+    ended
+}
+
+impl Drop for Searcher {
+    fn drop(&mut self) {
+        self.cancel();
+    }
+}
+```
+
+| Método | Que fai |
+|---|---|
+| `walks(search)` | Se percorre o que pide `search`, coma di o seu comentario: o mesmo cartafol, lido a mesma vez, coas ocultas ou sen elas. Entón, `search` só trae outro filtro. |
+| `filter(search)` | Filtra o que percorreu, e o que percorre desde agora, co filtro de `search`, coma di o seu comentario: as partes levan o seu *ticket*. |
+| `pause()` | Deixa de filtrar, coma di o seu comentario: percorre e garda o que percorre para o filtro seguinte, pero non dá nada ata que chega. |
+| `tell(next)` | Privado: pon `next` no sitio do que fai o fío, e espértao, se agarda. |
+| `cancel()` | Pídelle ao fío que pare, coma di o seu comentario: antes do seguinte bloque dun cartafol, ou do seguinte anaco que filtra, e no momento se agarda. |
+| `ended()` | Privado: se o seu fío rematou, sen agardar, coma `Reading::ended`. Úsao `Searches`, para esquecer as anteriores que remataron e, desde `0003bcb`, para non darlle un filtro á última, se o seu fío rematou. |
+| `finish(timeout)` | Cancela a busca, e agarda polo seu fío `timeout` como moito, coma fai meiga cos seus fíos antes de saír ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)), coma di o seu comentario. Devolve se rematou: un que agarda por un cartafol de rede que non responde pode tardar máis. |
+| `Drop` | Cancela a busca, sen agardar. |
+
+- **Ningún aviso perdido**: `cancel` activa o sinal e despois colle o candado do sitio antes de espertar o fío, coma di o comentario. O fío mira o sinal co candado collido, e sóltao só ao agardar (`Condvar::wait`): o aviso nunca chega entre que mira e que agarda. `tell` pon o que fai o fío co candado, e despois espértao; o fío mira o sitio co candado, e vale o mesmo.
+- **`Ordering::Relaxed`** chega para o sinal, coma nas lecturas: só importa que o fío o vexa; e o candado garda a orde co sitio.
+- **`finish`** é coma [`Reading::finish`](#cancelar-e-agardar-cancel-ended-finish-e-drop): `WaitForSingleObject` agarda polo *handle* do fío, que o `JoinHandle` mantén aberto tamén despois de que remate, coma di o `// SAFETY:`, e nunca `INFINITE`, coma di o comentario; e, se rematou, `join` recólleo sen agardar.
+- **`Drop`** cancela a busca sen agardar: o fío queda solto, e para pronto. Por iso as buscas dun explorador van en `Searches`, que agarda por todas ao final.
+
+### As buscas dun explorador: `Searches`
+
+```rust
+/// The searches of an explorer: the one of the folder that it shows, and
+/// the ones before it, cancelled, until their threads end. At the end of
+/// the program, [`Searches::finish`] waits for all of them, as meiga does
+/// with its threads (ADR 0036).
+#[derive(Debug, Default)]
+pub struct Searches {
+    last: Option<Searcher>,
+    /// The ones before, cancelled, whose threads had not ended.
+    older: Vec<Searcher>,
+}
+
+impl Searches {
+    /// Searches what `search` asks for: the last search filters again with
+    /// its filter, if it walks what `search` asks to walk, and its thread
+    /// has not ended; or else a new one walks it, which cancels the one
+    /// before. `found` gets the parts of the answer of a new search. Forgets
+    /// the older searches whose threads have ended.
+    pub fn search(
+        &mut self,
+        search: &Search,
+        ignore: &[String],
+        found: impl FnMut(Batch) + Send + 'static,
+    ) -> Result<(), Error> {
+        self.older.retain(|older| !older.ended());
+        if let Some(last) = &self.last
+            && last.walks(search)
+            && !last.ended()
+        {
+            last.filter(search);
+            return Ok(());
+        }
+        self.stop();
+        self.last = Some(Searcher::spawn(search, ignore, found)?);
+        Ok(())
+    }
+
+    /// The last search, if there is one, stops filtering: it keeps what it
+    /// walked, and walks, for the next filter of its walk
+    /// ([`Searcher::pause`]).
+    pub fn pause(&self) {
+        if let Some(last) = &self.last {
+            last.pause();
+        }
+    }
+
+    /// Cancels the last search, if there is one.
+    pub fn stop(&mut self) {
+        if let Some(last) = self.last.take() {
+            last.cancel();
+            self.older.push(last);
+        }
+    }
+
+    /// Cancels all the searches, and waits `timeout` at most for all their
+    /// threads to end. Returns whether they all ended.
+    pub fn finish(self, timeout: Duration) -> bool {
+        let deadline = Instant::now().checked_add(timeout);
+        let all: Vec<Searcher> = self.older.into_iter().chain(self.last).collect();
+        for searcher in &all {
+            searcher.cancel();
+        }
+        let mut ended = true;
+        for searcher in all {
+            let left = deadline.map_or(timeout, |deadline| {
+                deadline.saturating_duration_since(Instant::now())
+            });
+            ended &= searcher.finish(left);
+        }
+        ended
+    }
+}
+```
+
+**`Searches`** garda as buscas dun explorador, coma di o seu comentario: a do cartafol que mostra, `last`, e as anteriores, canceladas, en `older`, ata que rematan os seus fíos; e ao final do programa, `finish` agarda por todas, coma meiga fai cos seus fíos ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md), decisión 9). É coma [`Readings`](#as-lecturas-dun-explorador-readings), con buscas en vez de lecturas.
+
+| Método | Que fai |
+|---|---|
+| `search(search, ignore, found)` | Busca o que pide `search`, coma di o seu comentario: se a última busca percorre o que pide, e o seu fío non rematou, filtra outra vez co seu filtro; e se non, unha nova percórreo, e cancela a de antes. Antes, esquece as anteriores que xa remataron. `found` só recibe as partes dunha busca nova: a última segue dándollas a quen llas daba. |
+| `pause()` | A última, se hai, deixa de filtrar: garda o que percorreu, e percorre, para o filtro seguinte do seu percorrido, coma di o seu comentario. |
+| `stop()` | Cancela a última, se hai, coma di o seu comentario, e pásaa a `older`, ata que remate o seu fío. |
+| `finish(timeout)` | Cancela todas, e agarda por todos os seus fíos `timeout` como moito, entre todos, coma di o seu comentario: devolve se remataron todos. Coma `Readings::finish`. |
+
+- **Un percorrido por lectura, e non por letra** (ADR 0040, decisión 1): as letras dun mesmo cartafol filtran o mesmo percorrido; só outra lectura do cartafol, outro cartafol ou as ocultas, que cambian o que percorre, lanzan outro fío ([`walks`](#filtrar-outra-vez-pausar-e-cancelar-walks-filter-pause-tell-cancel-ended-finish-e-drop)).
+- **`if let … && …`**: unha cadea de `let` nun `if`, de Rust 2024, que mira á vez se hai unha última busca, se percorre o mesmo e se o seu fío segue, sen anidar tres `if`.
+- **Un fío que rematou** non recibe filtros: o fío dunha busca só remata se o cancelan, ou se falla, e entón non daría ningunha parte máis, e o panel quedaría buscando. Unha busca nova percorre outra vez. Desde `0003bcb`; ata entón, a última recibía cada filtro novo se percorría o mesmo, aínda que o seu fío rematase; atopouno a documentación do código.
+- **Quen decide**: o panel pausa a busca cando o filtro perde a súa última letra, e remátaa ao ir a outro cartafol, ao ler outra vez o mesmo, ao mostrar ou agochar as ocultas ou ao pechar ([Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs)). `Searches` só garda as buscas.
+- `Default` fai unhas `Searches` baleiras; e soltalas solta cada `Searcher`, que cancela a súa busca, sen agardar.
+
+### O que percorre: `Walk`, `ignores` e `same_name`
+
+```rust
+/// What a search walks.
+struct Walk {
+    /// The folder, a path of the explorer.
+    folder: String,
+    show_hidden: bool,
+    /// The names of the folders that it skips, in UTF-16.
+    ignore: Vec<Vec<u16>>,
+    limits: Limits,
+}
+
+impl Walk {
+    /// Whether it skips a folder named `name`, in UTF-16.
+    fn ignores(&self, name: &[u16]) -> bool {
+        self.ignore.iter().any(|ignored| same_name(ignored, name))
+    }
+}
+
+/// Whether two names, in UTF-16, are the same without upper or lower case,
+/// as Windows compares the names of the files: letter by letter, with its
+/// table of upper case.
+fn same_name(a: &[u16], b: &[u16]) -> bool {
+    let (Ok(a_length), Ok(b_length)) = (i32::try_from(a.len()), i32::try_from(b.len())) else {
+        return false;
+    };
+    // SAFETY: both slices are valid to read for their lengths.
+    a.len() == b.len()
+        && unsafe { CompareStringOrdinal(a.as_ptr(), a_length, b.as_ptr(), b_length, TRUE) }
+            == CSTR_EQUAL
+}
+```
+
+- **`Walk`**, privado: o que percorre unha busca, coma din os comentarios: o cartafol, unha ruta do explorador; se conta as ocultas; os nomes dos cartafoles que salta, en UTF-16; e os límites. É do fío, que o presta a `read` e a `keep`.
+- **`ignores`** di se salta un cartafol, polo seu nome en UTF-16, coma di o seu comentario: se é o mesmo ca algún dos que salta.
+- **`same_name`** di se dous nomes en UTF-16 son o mesmo sen distinguir maiúsculas, coma Windows compara os nomes dos arquivos: letra a letra, coa súa táboa de maiúsculas, coma di o seu comentario. `CompareStringOrdinal`, co último argumento en `TRUE`, compara así, unidade a unidade, sen a lingua do usuario: `Node_Modules` e `node_modules`, e `ÑAME` e `ñame`, son o mesmo nome (ADR 0040, decisión 5).
+- **Primeiro a lonxitude**: esa comparación non cambia o número de unidades, así que dous nomes de lonxitudes distintas nunca son o mesmo, e `a.len() == b.len()` aforra a chamada. As lonxitudes van en `i32`: un nome máis longo, que non pode haber, non é o mesmo ca ningún (`try_from`).
+- `== CSTR_EQUAL`: `CompareStringOrdinal` dá `CSTR_LESS_THAN`, `CSTR_EQUAL` ou `CSTR_GREATER_THAN`, ou 0 se falla, que tampouco é o mesmo.
+
+### O que garda: `Store` e `Stored`
+
+```rust
+/// What a walk keeps: the path of each folder that it walks, from the
+/// folder, and the entries that it found below it.
+#[derive(Default)]
+struct Store {
+    /// The paths of the folders, one after the other: the first one, the
+    /// folder itself, is empty.
+    paths: String,
+    folders: Vec<(u32, u32)>,
+    /// The names of the entries, one after the other.
+    names: String,
+    entries: Vec<Stored>,
+}
+
+/// An entry that a walk found: in which of its folders it is, where its
+/// name is in the names, what it is, and how many folders down.
+struct Stored {
+    folder: u32,
+    start: u32,
+    end: u32,
+    kind: Kind,
+    depth: u16,
+}
+
+impl Store {
+    /// Keeps the folder at `path` from the folder, to walk it. Returns its
+    /// number, or none if the paths would go past 4 GiB.
+    fn add_folder(&mut self, path: &str) -> Option<u32> {
+        let start = u32::try_from(self.paths.len()).ok()?;
+        let end = u32::try_from(self.paths.len() + path.len()).ok()?;
+        let number = u32::try_from(self.folders.len()).ok()?;
+        self.paths.push_str(path);
+        self.folders.push((start, end));
+        Some(number)
+    }
+
+    fn folder(&self, number: u32) -> &str {
+        let (start, end) = self.folders[number as usize];
+        &self.paths[start as usize..end as usize]
+    }
+
+    /// Keeps the entry `name`, of the folder `folder`, `depth` folders down.
+    /// Returns whether it could: the names take 4 GiB at most.
+    fn add_entry(&mut self, folder: u32, name: &str, kind: Kind, depth: u16) -> bool {
+        let (Ok(start), Ok(end)) = (
+            u32::try_from(self.names.len()),
+            u32::try_from(self.names.len() + name.len()),
+        ) else {
+            return false;
+        };
+        self.names.push_str(name);
+        self.entries.push(Stored {
+            folder,
+            start,
+            end,
+            kind,
+            depth,
+        });
+        true
+    }
+
+    fn name(&self, entry: &Stored) -> &str {
+        &self.names[entry.start as usize..entry.end as usize]
+    }
+
+    /// The path of `entry` from the folder, and where its name starts in it.
+    fn path(&self, entry: &Stored) -> (String, usize) {
+        let folder = self.folder(entry.folder);
+        let name = self.name(entry);
+        if folder.is_empty() {
+            return (name.to_owned(), 0);
+        }
+        (format!(r"{folder}\{name}"), folder.len() + 1)
+    }
+}
+```
+
+**`Store`**, privado: o que garda un percorrido, coma di o seu comentario: a ruta de cada cartafol que percorre, desde o cartafol, e as entradas que atopou debaixo del. Coma unha [`Listing`](meiga-core.md#a-listaxe-slot-e-listing), garda os textos un detrás doutro, nunha cadea, coas súas posicións en `u32`:
+
+| Campo | Que garda |
+|---|---|
+| `paths` | As rutas dos cartafoles, unha detrás doutra: a primeira, a do cartafol mesmo, baleira. |
+| `folders` | Onde empeza e onde remata en `paths` a ruta de cada cartafol: o seu número é a súa posición. |
+| `names` | Os nomes das entradas, un detrás doutro. |
+| `entries` | Cada entrada, nun `Stored`, coma di o seu comentario: en cal dos seus cartafoles está, polo seu número, onde está o seu nome en `names`, o que é e a cantos cartafoles de fondo. |
+
+- **A ruta de cada cartafol, unha vez** (ADR 0040, decisión 1): as entradas só levan o número do seu cartafol, e a súa ruta enteira só se fai para as que están entre as mellores ([`filter`](#cada-filtro-filter-caught_up-e-filter)). Con 100 000 entradas, unha cadea para cada unha reservaría memoria 100 000 veces.
+- **`add_folder`** garda a ruta dun cartafol, para percorrelo, e dá o seu número, coma di o seu comentario; ou ningún, se as rutas pasasen de 4 GiB. **`folder`** dá a ruta dun cartafol polo seu número.
+- **`add_entry`** garda unha entrada, coma di o seu comentario, e devolve se puido: os nomes ocupan como moito 4 GiB. **`name`** dá o nome dunha entrada.
+- **`path`** dá a ruta dunha entrada desde o cartafol, e onde empeza nela o seu nome, coma di o seu comentario: a do seu cartafol, un `\` e o nome; ou só o nome, nun cartafol de ruta baleira, o cartafol mesmo, cuxas entradas nunca garda ([`keep`](#os-cartafoles-de-debaixo-read-e-keep)). É o que levan `path` e `name` nun [`Found`](meiga-core.md#a-busca-search-found-progress-batch-e-change).
+- **Os 4 GiB** dos nomes non se alcanzan: 100 000 nomes de 255 unidades de UTF-16 ocupan menos de 80 MiB en UTF-8. As rutas dos cartafoles, en teoría, si, con moitos cartafoles de rutas moi longas: entón quedan fóra, coma cun límite.
+- `folder` e `name` cortan as cadeas sen `get`: as posicións son sempre os bordos dun texto que se engadiu enteiro.
+
+### Cada filtro: `Filter`, `caught_up` e `filter`
+
+```rust
+/// A filter of the search, and what it found with it.
+struct Filter {
+    ticket: Ticket,
+    query: Query,
+    matcher: Matcher,
+    /// The first entry of the store that it has not filtered yet.
+    next: usize,
+    /// The places of the best ones that it found, in order: from the best
+    /// score down, then the less deep, and then the first that came, as
+    /// the explorer keeps them. [`KEPT`] at most.
+    best: Vec<(Reverse<i32>, u16, u32)>,
+    /// The ones that it put among the best, and has not given yet.
+    found: Vec<Found>,
+    /// How many entries match.
+    matched: usize,
+    /// When it started, and when it gave the last part, if any.
+    started: Instant,
+    given: Option<Instant>,
+    /// Whether it gave some entries already: the first ones go at once.
+    gave_entries: bool,
+    /// What the last part said: how many entries it walked and how many
+    /// match, and where the search was.
+    told: Option<(usize, usize, Progress)>,
+}
+```
+
+**`Filter`**, privado: un filtro da busca, e o que atopou con el, coma di o seu comentario:
+
+| Campo | Que é, coma din os comentarios |
+|---|---|
+| `ticket` | O *ticket* da busca que pediu este filtro, que levan as súas partes. |
+| `query` e `matcher` | As letras do filtro e quen puntúa os nomes, coma no explorador ([Código › meiga-core › `search`](meiga-core.md#cratesmeiga-coresrcsearchmodrs)). |
+| `next` | A primeira entrada do que garda que aínda non filtrou. |
+| `best` | Os sitios das mellores que atopou, en orde: da mellor puntuación para abaixo, despois as menos fondas, e despois a primeira que chegou, coma as garda o explorador; como moito `KEPT`. |
+| `found` | As que puxo entre as mellores, e aínda non deu. |
+| `matched` | Cantas casan. |
+| `started` e `given` | Cando empezou, e cando deu a última parte, se deu algunha. |
+| `gave_entries` | Se xa deu algunhas entradas: as primeiras van ao momento. |
+| `told` | O que dixo a última parte: cantas entradas percorrera e cantas casaban, e onde estaba a busca. |
+
+```rust
+fn new(ticket: Ticket, filter: &str) -> Self {
+    Self {
+        ticket,
+        query: Query::new(filter),
+        matcher: Matcher::new(),
+        next: 0,
+        best: Vec::new(),
+        found: Vec::new(),
+        matched: 0,
+        started: Instant::now(),
+        given: None,
+        gave_entries: false,
+        told: None,
+    }
+}
+
+/// Whether it filtered all the entries of `store`.
+fn caught_up(&self, store: &Store) -> bool {
+    self.next >= store.entries.len()
+}
+
+/// Filters the next `count` entries of `store`.
+fn filter(&mut self, store: &Store, count: usize) {
+    let end = store.entries.len().min(self.next.saturating_add(count));
+    for index in self.next..end {
+        let entry = &store.entries[index];
+        let Some(score) = self.matcher.score(&self.query, store.name(entry)) else {
+            continue;
+        };
+        self.matched += 1;
+        let order = u32::try_from(index).unwrap_or(u32::MAX);
+        let key = (Reverse(score), entry.depth, order);
+        let place = self.best.partition_point(|other| *other <= key);
+        if place >= KEPT {
+            continue;
+        }
+        self.best.insert(place, key);
+        self.best.truncate(KEPT);
+        let (path, name) = store.path(entry);
+        self.found.push(Found {
+            path,
+            name,
+            kind: entry.kind,
+            depth: entry.depth,
+            order,
+            score,
+        });
+    }
+    self.next = end;
+}
+```
+
+- **`new`** empeza un filtro sen nada filtrado nin atopado, co seu *ticket*, as súas letras e un `Matcher` novo; e `started`, agora.
+- **`caught_up`** di se filtrou todas as entradas do que garda, coma di o seu comentario.
+- **`filter`** filtra as `count` entradas seguintes do que garda, coma di o seu comentario. Para cada unha:
+  1. **Puntúa o seu nome**: se non casa, a seguinte. Casa o nome, e non a ruta (ADR 0040, decisión 2).
+  2. **Cóntaa** en `matched`: todas as que casan, tamén as que non vai gardar.
+  3. **A súa clave**: a puntuación, con `Reverse`, a fondura, e a súa posición no que garda, que é a súa orde no percorrido; a mesma ca a de [`Found::key`](meiga-core.md#a-busca-search-found-progress-batch-e-change).
+  4. **O seu sitio entre as mellores**, con `partition_point`, despois das que teñen unha clave menor ou igual: se non está entre as `KEPT` primeiras, a seguinte. Se o está, métea en `best`, e `truncate` quita a que queda despois da última.
+  5. **A súa ruta**, que só fai agora ([`path`](#o-que-garda-store-e-stored)): a entrada vai a `found`, para a parte seguinte.
+- **`best` garda só as claves**, e non as entradas: abonda para saber se unha nova está entre as mellores. As que entran van a `found`, aínda que despois outra mellor as quite de `best`: o explorador tamén garda só as mellores, coa mesma clave ([Código › meiga-core › `Below::keep`](meiga-core.md#as-filas-a-seleccionada-e-o-atopado-item-mark-e-below)).
+- **Desde o principio**: un filtro novo filtra todo o que gardou, desde a primeira entrada (`next` en 0), e despois o que segue chegando. Cada letra filtra outra vez todas as entradas, e non só as que casaban coa de antes, coma no explorador: as letras poden cambiar no medio, ou borrarse.
+- `saturating_add` e `min` deixan o final dentro das entradas que garda. `unwrap_or(u32::MAX)`: con `ENTRIES` entradas, a posición sempre cabe nun `u32`.
+
+### As partes da resposta: `give`
+
+```rust
+/// Gives `found` what it found, with how many entries `store` has and
+/// where the search is, if it is time, at `now`: the first entries that
+/// it finds at once, also after parts that only told the counts, and
+/// then every [`EVERY`], also only to tell the counts; and always at the
+/// end, `last`, once.
+fn give(
+    &mut self,
+    store: &Store,
+    progress: Progress,
+    last: bool,
+    now: Instant,
+    found: &mut impl FnMut(Batch),
+) {
+    let counts = (store.entries.len(), self.matched, progress);
+    if self.found.is_empty() && self.told == Some(counts) {
+        return;
+    }
+    let first = !self.gave_entries && !self.found.is_empty();
+    let due = now.duration_since(self.given.unwrap_or(self.started)) >= EVERY;
+    if !last && !first && !due {
+        return;
+    }
+    let entries = mem::take(&mut self.found);
+    self.gave_entries |= !entries.is_empty();
+    found(Batch {
+        ticket: self.ticket,
+        found: entries,
+        searched: counts.0,
+        matched: counts.1,
+        progress,
+    });
+    self.given = Some(now);
+    self.told = Some(counts);
+}
+```
+
+**`give`** dálle a `found` o que atopou, con cantas entradas ten o que garda e onde está a busca, se é a hora, á hora `now`, coma di o seu comentario:
+
+1. **Nada novo**: sen entradas que dar, e coas mesmas contas e o mesmo estado ca a parte de antes (`told`), nada. Así, a última parte só vai unha vez.
+2. **Cando**: as primeiras entradas que atopa van ao momento (`first`), tamén despois de partes só coas contas; despois, cada `EVERY` desde a parte anterior, ou desde que empezou o filtro, ata `now` (`due`), tamén só coas contas; e sempre ao final (`last`). Se non é ningún deles, agarda: as entradas seguen en `found`, para a parte seguinte.
+3. **A parte**: o *ticket*; as entradas, que `mem::take` colle sen copialas, e deixa `found` baleiro; cantas entradas percorreu e cantas casan; e onde está. Despois anota se xa deu entradas, cando deu esta parte, `now`, e o que dixo.
+
+- **As primeiras, ao momento** (ADR 0040, decisión 13): quen escribe ve as primeiras entradas en canto as hai. Desde `9c25aa0`, tamén despois dunha parte só coas contas. Ata entón, só a primeira parte ía ao momento: se esa só levaba as contas, 50 ms despois de empezar, as primeiras entradas agardaban á seguinte, ata 50 ms máis; atopouno o *benchmark*, cun nome que só hai fondo.
+- **As contas, cada 50 ms**: «N of M…» medra mentres percorre, aínda que non case ningunha nova; e, cunha parte só coas contas, o panel debuxa só a fila do filtro ([Código › meiga-core › `Change`](meiga-core.md#a-busca-search-found-progress-batch-e-change)).
+- `searched`, a primeira conta, é cantas entradas garda o percorrido ata agora, e non cantas filtrou este filtro: cantas mirou a busca.
+- **A hora, de quen a chama**: `give` non mira o reloxo. O fío dálle `Instant::now()` en cada chamada ([`run`](#o-fío-run)), e as probas, as horas que queiran, sen agardar. Desde `a736dc6`; ata entón, collía ela mesma `Instant::now()`, e a proba das entradas despois das primeiras agardaba `EVERY` con `thread::sleep`, e fallaría se entre as súas dúas primeiras chamadas a `give` pasasen 50 ms; atopouno a documentación do código.
+
+### O fío: `run`
+
+```rust
+/// The thread of a search: walks what `walk` says, and filters it with each
+/// filter of `shared`, until it is cancelled.
+fn run(walk: &Walk, shared: &Shared, mut found: impl FnMut(Batch)) {
+    // SAFETY: the pseudo handle of the current thread, which this thread
+    // runs on.
+    unsafe { SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN) };
+    let started = Instant::now();
+    let mut store = Store::default();
+    let mut queue = VecDeque::new();
+    if let Some(folder) = store.add_folder("") {
+        queue.push_back((folder, 0));
+    }
+    let mut walking = true;
+    let mut limited = false;
+    let mut filter: Option<Filter> = None;
+    loop {
+        if shared.cancel.load(Ordering::Relaxed) {
+            return;
+        }
+        let next = lock(&shared.filter).take();
+        match next {
+            Some(Next::Filter(ticket, text)) => filter = Some(Filter::new(ticket, &text)),
+            Some(Next::Pause) => filter = None,
+            None => {}
+        }
+        let progress = if walking {
+            Progress::Searching
+        } else if limited {
+            Progress::Limited
+        } else {
+            Progress::Done
+        };
+        if let Some(filter) = &mut filter
+            && !filter.caught_up(&store)
+        {
+            filter.filter(&store, CHUNK);
+            let searching = walking || !filter.caught_up(&store);
+            let progress = if searching {
+                Progress::Searching
+            } else {
+                progress
+            };
+            filter.give(&store, progress, !searching, Instant::now(), &mut found);
+            continue;
+        }
+        if walking {
+            match queue.pop_front() {
+                Some((folder, depth)) => {
+                    limited |= read(walk, &mut store, folder, depth, &mut queue, &shared.cancel);
+                    if store.entries.len() >= walk.limits.entries
+                        || started.elapsed() >= walk.limits.time
+                    {
+                        walking = false;
+                        limited |= !queue.is_empty();
+                    }
+                }
+                None => walking = false,
+            }
+            continue;
+        }
+        if let Some(filter) = &mut filter {
+            filter.give(&store, progress, true, Instant::now(), &mut found);
+        }
+        // Nothing to do until another filter comes, or the search ends.
+        let mut waiting = lock(&shared.filter);
+        while waiting.is_none() && !shared.cancel.load(Ordering::Relaxed) {
+            waiting = shared
+                .wake
+                .wait(waiting)
+                .unwrap_or_else(PoisonError::into_inner);
+        }
+    }
+}
+```
+
+**`run`** é o fío dunha busca, coma di o seu comentario: percorre o que di `walk`, e fíltrao con cada filtro de `shared`, ata que o cancelan. Paso a paso:
+
+1. **O modo de fondo**: `SetThreadPriority` con `THREAD_MODE_BACKGROUND_BEGIN` baixa as prioridades do fío, a do procesador, a do disco e a da memoria (ADR 0040, decisión 7). Só vale para o fío que a chama, e por iso chámaa o fío mesmo, co seu pseudo-*handle*, `GetCurrentThread`, coma di o `// SAFETY:`. A súa prioridade, coma a dá `GetThreadPriority`, baixa de 0, a normal, a un número que depende do Windows, coma −4 nun Windows 11 e −2 no *runner* da CI: a comprobación con xanela mira que é máis baixa ca a normal ([Ferramentas › `check-explorer.ps1`](ferramentas.md#toolscheck-explorerps1)).
+2. **O cartafol primeiro**: o que garda empeza co cartafol mesmo, de ruta baleira, na cola, a 0 cartafoles de fondo.
+3. **O bucle**, que mira o sinal ao principio de cada volta, e remata se o cancelaron:
+   1. **O que fai desde agora**: colle o que haxa no sitio de `shared` (`take`), e déixao baleiro: un filtro novo empeza desde o principio, e a pausa deixa o fío sen filtro.
+   2. **Onde está**: `Searching` mentres percorre; despois, `Limited` se un límite deixou algo fóra, e se non, `Done`.
+   3. **Filtrar primeiro**: se ten un filtro que non filtrou todo o que garda, filtra un anaco, `CHUNK` entradas, e dá unha parte, se é a hora, coa hora do reloxo, `Instant::now()`; segue buscando mentres percorre ou lle queda por filtrar, e a parte que o deixa ao día co percorrido rematado é a última. Despois, outra volta: así mira o sinal e o sitio cada 4 096 nomes.
+   4. **Percorrer despois**: se aínda percorre, le o cartafol seguinte da cola ([`read`](#os-cartafoles-de-debaixo-read-e-keep)), e deixa de percorrer se a cola se baleira, ou se chegou a `ENTRIES` entradas ou a `TIME`: entón, se quedaban cartafoles na cola, un límite deixounos fóra.
+   5. **Ao día, e sen percorrer**: dá a última parte do filtro, se aínda non a deu ([`give`](#as-partes-da-resposta-give), con `last` e a hora do reloxo), e agarda, sen traballar, a que chegue outra cousa que facer ou a que o cancelen. `Condvar::wait` solta o candado mentres agarda; e o `while` volta mirar ao espertar, porque un `Condvar` pode espertar sen aviso.
+
+- **Filtrar antes de percorrer**: as entradas novas de cada cartafol fíltranse antes de ler o seguinte, e as partes chegan mentres percorre; un filtro novo empeza no momento, sen agardar ao percorrido.
+- **En anchura**: `VecDeque` é a cola dos cartafoles por percorrer, co seu número e a fondura das súas entradas. `pop_front` colle o primeiro, e `read` pon os seus cartafoles ao final: primeiro todos os de 1 de fondo, despois os de 2, e así. Quen pega dunha vez un nome que só hai moi fondo agarda a que o percorrido chegue alí (ADR 0040, consecuencias).
+- **En pausa**, sen filtro, percorre ata o final, e despois agarda, sen dar nada; cando chega un filtro, filtra todo o que gardou.
+- **Ao rematar**, `return`: o fío acaba, e solta todo o que gardou, como moito 100 000 nomes (ADR 0040, consecuencias).
+
+### Os cartafoles de debaixo: `read` e `keep`
+
+```rust
+/// Reads the folder `folder` of `store`, whose entries are `depth` folders
+/// down, and keeps the ones that it does not skip, if they are below the
+/// folder, and of those, the folders to walk, in `queue`. Returns whether
+/// a limit left out some of them.
+fn read(
+    walk: &Walk,
+    store: &mut Store,
+    folder: u32,
+    depth: u16,
+    queue: &mut VecDeque<(u32, u16)>,
+    cancel: &AtomicBool,
+) -> bool {
+    let from = store.folder(folder).to_owned();
+    let full = if from.is_empty() {
+        walk.folder.clone()
+    } else {
+        path::join(&walk.folder, &from)
+    };
+    // One that cannot be read is left out, as a folder with nothing: the
+    // panel says why when it goes there.
+    let Ok(entries) = folders::entries(&full, cancel) else {
+        return false;
+    };
+    keep(walk, store, folder, depth, &from, &entries, queue)
+}
+
+/// Keeps the entries of `entries`, of the folder `folder` of `store`, which
+/// is at `from`, as [`read`] says.
+fn keep(
+    walk: &Walk,
+    store: &mut Store,
+    folder: u32,
+    depth: u16,
+    from: &str,
+    entries: &Entries,
+    queue: &mut VecDeque<(u32, u16)>,
+) -> bool {
+    let mut left_out = false;
+    let mut name = String::new();
+    for record in &entries.records {
+        if record.attributes & FILE_ATTRIBUTE_HIDDEN != 0 && !walk.show_hidden {
+            continue;
+        }
+        let units = &entries.units[record.start..record.end];
+        name.clear();
+        let mut lossy = false;
+        for decoded in char::decode_utf16(units.iter().copied()) {
+            name.push(decoded.unwrap_or_else(|_| {
+                lossy = true;
+                char::REPLACEMENT_CHARACTER
+            }));
+        }
+        let kind = folders::kind(record, lossy);
+        if kind.folder && walk.ignores(units) {
+            continue;
+        }
+        // The entries of the folder itself are the ones of the explorer.
+        if depth > 0 {
+            if store.entries.len() >= walk.limits.entries {
+                return true;
+            }
+            if !store.add_entry(folder, &name, kind, depth) {
+                return true;
+            }
+        }
+        if !kind.folder || kind.link || kind.lossy || record.attributes & ELSEWHERE != 0 {
+            continue;
+        }
+        if depth >= walk.limits.depth {
+            left_out = true;
+            continue;
+        }
+        let path = if from.is_empty() {
+            name.clone()
+        } else {
+            format!(r"{from}\{name}")
+        };
+        match store.add_folder(&path) {
+            Some(number) => queue.push_back((number, depth + 1)),
+            None => left_out = true,
+        }
+    }
+    left_out
+}
+```
+
+**`read`** le o cartafol `folder` do que garda, cuxas entradas están a `depth` cartafoles de fondo, e garda as que non salta, se están por debaixo do cartafol, e delas, os cartafoles que percorrer, na cola, coma di o seu comentario. Devolve se un límite deixou fóra algunha.
+
+- **A ruta do cartafol**: a do cartafol da busca, para o cartafol mesmo; ou esa coa súa ruta desde el, que xunta [`join`](meiga-core.md#o-cartafol-e-a-ruta-dunha-entrada-parent-e-join).
+- **As súas entradas**, con [`folders::entries`](#as-entradas-sen-orde-entries), co sinal da busca: para antes de cada bloque, se a cancelan.
+- **Un cartafol que non se pode ler** déixase fóra, coma un cartafol sen nada, coma di o comentario: o panel di por que cando se vai a el. Tampouco é un límite: `false`. Desde `0fca4ee`, compróbao unha proba, cun cartafol que `icacls` non deixa listar ([Probas da busca](#probas-da-busca)).
+
+**`keep`** garda as entradas dun cartafol, coma di `read`, coma di o seu comentario. Para cada unha, na orde na que as dá Windows:
+
+1. **As ocultas**, se a busca non as conta, sáltaas (ADR 0040, decisión 6).
+2. **O seu nome**, de UTF-16, coma en [`sorted`](#a-orde-do-explorador-sorted-e-sortkeys): o que non é válido, con U+FFFD, e `lossy`. `name` garda a súa memoria dunha entrada á seguinte (`clear`).
+3. **O que é** ([`kind`](#o-que-é-cada-entrada-kind)). Un cartafol que se salta polo seu nome nin se garda nin se percorre (decisión 5).
+4. **Gárdaa**, se está por debaixo do cartafol: as do cartafol mesmo, a 0 de fondo, son as do explorador, coma di o comentario, que xa as ten. Se xa garda `ENTRIES` entradas, ou se os nomes pasasen de 4 GiB, para: un límite deixou fóra o resto.
+5. **Percórrea?** Só se é un cartafol, e non é unha ligazón, nin ten un nome que non é UTF-16 válido, nin as súas entradas fóra do disco (`ELSEWHERE`) (decisión 6).
+6. **A fondura**: se as súas entradas estarían máis fondas ca `DEPTH`, non a percorre, e un límite deixou algo fóra (decisión 3).
+7. **Á cola**, coa súa ruta desde o cartafol e a fondura seguinte; se as rutas pasasen de 4 GiB, déixase fóra, coma cun límite.
+
+- **As ligazóns atópanse, pero non se percorren** (ADR 0040, decisión 6 e alternativas consideradas): unha *junction* a un cartafol de enriba faría un percorrido sen fin, e unha a outro disco ou á rede levaría alí a busca. Tamén os puntos de montaxe dos volumes, que levan a etiqueta das *junctions*.
+- **`left_out`** non mira se o cartafol que deixa fóra ten algo: un cartafol baleiro na fondura do límite xa fai a busca `Limited`. O «+» di que pode haber máis, e non que o haxa.
+- **O nome, antes de gardar**: os cartafoles do cartafol mesmo, que non se gardan, si se percorren, e necesitan o seu nome para a súa ruta.
+
+### Probas da busca
+
+Dezanove, todas novas na 5.4: nove desde `2435d93`, co fío; unha desde `e43106c`, a da pausa; outra desde `9c25aa0`, a das primeiras entradas; outra desde `a2c57dc`, a dos cartafoles na nube e dos que teñen un nome que non é UTF-16 válido; dúas desde `0003bcb`, a do que percorre unha busca e a dunha busca cuxo fío rematou; catro desde `f2bbca2`, para o código que non miraba ningunha proba, que atoparon os mutantes: o fin dos fíos, se rematan a tempo, as contas cada 50 ms e as entradas despois das primeiras; e outra desde `0fca4ee`, a dun cartafol que non pode ler, que ningunha percorría, coma atopou a cobertura das liñas. Desde `f2bbca2` tamén, a das mellores mira que só dá esas, e outro filtro de máis entradas ca un anaco. A maioría corren o Windows de verdade, coma as de `folders.rs`: fan cartafoles e arquivos no cartafol temporal, e *junctions* con `mklink /J`; e dan as partes da resposta ao explorador de `meiga-core`, coma o panel. As outras tres usan o que garda e o filtro por dentro, ou só a comparación dos nomes.
+
+```rust
+use std::ffi::OsString;
+use std::fs;
+use std::os::windows::ffi::OsStringExt;
+use std::path::PathBuf;
+use std::process::Command;
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
+
+use meiga_core::explorer::{Explorer, Listing};
+use windows_sys::Win32::Foundation::FALSE;
+use windows_sys::Win32::Storage::FileSystem::SetFileAttributesW;
+
+use super::*;
+use crate::wide;
+
+/// A folder of the tests, in the temporary folder, which goes away with
+/// what is in it.
+struct Folder(PathBuf);
+
+impl Folder {
+    fn new(name: &str) -> Self {
+        let path =
+            std::env::temp_dir().join(format!("meiga-walk-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&path);
+        fs::create_dir_all(&path).unwrap();
+        Self(path)
+    }
+
+    fn path(&self) -> &str {
+        self.0.to_str().unwrap()
+    }
+
+    /// Makes the file at `path` from the folder, and the folders on its
+    /// way.
+    fn file(&self, path: &str) {
+        let full = self.0.join(path);
+        fs::create_dir_all(full.parent().unwrap()).unwrap();
+        fs::write(full, b"").unwrap();
+    }
+
+    fn hide(&self, path: &str) {
+        let full = wide(self.0.join(path).to_str().unwrap());
+        // SAFETY: the path ends with a null.
+        let hidden = unsafe { SetFileAttributesW(full.as_ptr(), FILE_ATTRIBUTE_HIDDEN) };
+        assert_ne!(hidden, FALSE);
+    }
+
+    /// Makes a junction at `path` to the folder `target`, both from the
+    /// folder: any user can make one.
+    fn junction(&self, path: &str, target: &str) {
+        let made = Command::new("cmd.exe")
+            .args(["/d", "/c", "mklink", "/J", path, target])
+            .current_dir(&self.0)
+            .output()
+            .unwrap();
+        assert!(made.status.success(), "{made:?}");
+    }
+
+    /// Denies everybody listing the folder at `path`, from the folder,
+    /// or lets them again.
+    fn lock(&self, path: &str, locked: bool) {
+        let rule = if locked {
+            ["/deny", "*S-1-1-0:(RD)"]
+        } else {
+            ["/remove:d", "*S-1-1-0"]
+        };
+        let done = Command::new("icacls.exe")
+            .arg(path)
+            .args(rule)
+            .current_dir(&self.0)
+            .output()
+            .unwrap();
+        assert!(done.status.success(), "{done:?}");
+    }
+}
+
+impl Drop for Folder {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+/// An explorer that shows `folder`, read from the disk, with `filter`.
+fn explorer(folder: &Folder, filter: &str, show_hidden: bool) -> Explorer {
+    let mut explorer = Explorer::new(show_hidden);
+    let request = explorer.open(folder.path());
+    let listing = folders::read(&request.folder, &AtomicBool::new(false)).unwrap();
+    assert!(explorer.listed(request.ticket, Ok(listing)));
+    explorer.set_filter(filter);
+    explorer
+}
+
+/// Searches what `explorer` asks for, skipping `ignore`, with `limits`.
+fn spawn(explorer: &Explorer, ignore: &[&str], limits: Limits) -> (Searcher, Receiver<Batch>) {
+    let (sender, receiver) = mpsc::channel();
+    let ignore: Vec<String> = ignore.iter().map(|&name| name.to_owned()).collect();
+    let search = explorer.search().expect("a search");
+    let searcher = Searcher::spawn_with(search, &ignore, limits, move |batch| {
+        let _ = sender.send(batch);
+    })
+    .unwrap();
+    (searcher, receiver)
+}
+
+/// Gives `explorer` the parts of the answer that come to `receiver`,
+/// until the last one. Returns them.
+fn take(explorer: &mut Explorer, receiver: &Receiver<Batch>) -> Vec<Batch> {
+    let mut parts = Vec::new();
+    loop {
+        let batch = receiver
+            .recv_timeout(Duration::from_secs(20))
+            .expect("a part of the answer");
+        let last = batch.progress != Progress::Searching;
+        explorer.found(batch.clone());
+        parts.push(batch);
+        if last {
+            return parts;
+        }
+    }
+}
+
+/// The entries that `explorer` shows, with the folders of the ones found
+/// below, as `src\mod.rs`.
+fn shown(explorer: &Explorer) -> Vec<String> {
+    explorer
+        .entries()
+        .map(|entry| {
+            if entry.folder.is_empty() {
+                entry.name.to_owned()
+            } else {
+                format!(r"{}\{}", entry.folder, entry.name)
+            }
+        })
+        .collect()
+}
+
+/// The entries that `explorer` shows found below, in order.
+fn below(explorer: &Explorer) -> Vec<String> {
+    explorer
+        .entries()
+        .filter(|entry| !entry.folder.is_empty())
+        .map(|entry| format!(r"{}\{}", entry.folder, entry.name))
+        .collect()
+}
+
+/// Waits for the thread whose parts come to `receiver` to end: the
+/// sender of its `found` goes with it.
+fn wait_end(receiver: &Receiver<Batch>) {
+    loop {
+        match receiver.recv_timeout(Duration::from_secs(10)) {
+            Ok(_) => {}
+            Err(RecvTimeoutError::Disconnected) => return,
+            Err(RecvTimeoutError::Timeout) => panic!("the thread did not end"),
+        }
+    }
+}
+```
+
+- `use super::*;` trae todo o módulo, tamén o privado, coma `Filter`, `Store`, `same_name` ou `spawn_with`, e os atributos que importa, coma `FILE_ATTRIBUTE_OFFLINE`. As probas usan tamén o explorador de `meiga-core`, `Explorer` e `Listing`; `FALSE` e `SetFileAttributesW`, que marca unha entrada oculta ou fóra do disco; `wide`, do crate; desde `a2c57dc`, `OsString` e `OsStringExt`, co que `from_wide` fai un nome que non é UTF-16 válido; e, desde `f2bbca2`, `RecvTimeoutError`, co que `wait_end` distingue a canle pechada da espera que pasou do tempo.
+- **`Folder`**: un cartafol das probas, no cartafol temporal, co nome da proba e o número do proceso, que se borra con todo o que ten, coma di o comentario, coma o de `folders.rs`. **`file`** fai un arquivo baleiro nunha ruta, cos cartafoles do seu camiño, coma di o seu comentario; **`hide`** márcao oculto; e **`junction`** fai unha *junction* a outro cartafol, con `mklink /J` en `cmd.exe`, coma di o seu comentario: pode facela calquera usuario, e unha ligazón simbólica non. Desde `0fca4ee`, **`lock`** négalle a todos listar un cartafol, ou déixallo outra vez, coma di o seu comentario, con `icacls.exe`: `/deny *S-1-1-0:(RD)` engade unha regra que lle nega a `S-1-1-0`, Todos, ler as entradas do cartafol (`RD`), co seu SID, co `*` diante, porque o nome depende do idioma de Windows; e `/remove:d *S-1-1-0` quita as regras que lle negan algo.
+- **`explorer`** fai un explorador que mostra o cartafol, lido do disco con [`folders::read`](#ler-un-cartafol-read), co filtro, coma di o seu comentario.
+- **`spawn`** busca o que pide o explorador, saltando `ignore`, cos límites que se lle dean, e dá as partes nunha canle, coma di o seu comentario.
+- **`take`** dálle ao explorador as partes que chegan, ata a última, que xa non di `Searching`, e devólveas, coma di o seu comentario: como moito 20 s por parte.
+- **`shown`** dá as entradas que mostra o explorador, as de abaixo co seu cartafol; e **`below`**, só as de abaixo, en orde, coma din os comentarios.
+- **`wait_end`**, desde `f2bbca2`, agarda a que remate o fío cuxas partes chegan á canle, coma di o seu comentario: o emisor do seu `found` vaise con el, e a canle queda pechada. Deixa pasar as partes que aínda cheguen; se en 10 s non chega ningunha e a canle segue aberta, a proba falla: o fío non rematou.
+
+| Proba | Que comproba |
+|---|---|
+| `it_finds_the_entries_below_the_folder_by_their_names` | Con `main.rs`, `a\main.rs`, `a\b\main.c` e `c\readme.md`, `main` atopa as dúas de abaixo, e o explorador mostra primeiro a do cartafol e despois as de abaixo, coa mesma puntuación, a menos fonda primeiro, coma di o comentario; 3 de 7, das tres do cartafol e as catro de abaixo, coma di o outro; e `Done`. As atopadas levan a súa fondura, 1 e 2, e o `Kind` dun arquivo. |
+| `it_skips_the_folders_to_ignore_without_upper_or_lower_case` | Saltando `target`, `Node_Modules` e `ñame`, os cartafoles `Target`, `sub\node_modules` e `sub\ÑAME` non se percorren, e `rs` só atopa `sub\keep.rs`; e tampouco se atopan, coma di o comentario: `node` non atopa ningunha, 0 de 3. |
+| `hidden_entries_count_only_if_the_search_counts_them` | Cun cartafol oculto, `sub\.cache`, e un arquivo oculto, `sub\.secret.txt`, `txt` só atopa `sub\b.txt`; e, cun explorador que mostra as ocultas, as tres, tamén `sub\.cache\a.txt`. |
+| `it_finds_the_links_but_does_not_walk_them` | Con `sub\inside.txt` e dúas *junctions* a `sub`, `link` e `sub\deep`, que faría un percorrido sen fin: `inside` só atopa `sub\inside.txt`, nin `link\inside.txt` nin `sub\deep\inside.txt`; e `deep` atopa `sub\deep`, cartafol e ligazón, e a busca remata (`Done`). |
+| `it_finds_the_folders_in_the_cloud_or_without_a_path_but_does_not_walk_them` | Desde `a2c57dc`. Con `sub\cloud`, marcado con `FILE_ATTRIBUTE_OFFLINE`, coma un cartafol de OneDrive cuxas entradas só están na nube, coma di o comentario, e un cartafol cun nome que non é UTF-16 válido, `x` e 0xD800, que non ten ruta, coma di o outro, cada un cun `x.txt`: `x` só atopa o segundo, `sub\x�`, e ningún dos dous `x.txt`; e `cloud` atopa `sub\cloud`. |
+| `it_leaves_out_a_folder_that_it_cannot_read` | Desde `0fca4ee`. Con `locked\alpha.txt` e `open\alpha.txt`, e `locked` pechado con `lock`: `alpha` só atopa `open\alpha.txt`, e a busca remata, `Done`, e non `Limited`. Coma un cartafol sen nada, e o percorrido segue, coma di o comentario: o panel di por que cando se vai a el. A proba quita a regra antes de comprobar nada, así que `Folder` pode borrar o cartafol aínda que unha comprobación falle. `finish` remata o fío. |
+| `it_stops_at_its_limits` | Con `d1\d2\d3\f.txt` e cinco arquivos en `sub`, coma din os comentarios: con 2 cartafoles de fondo, `d3` atópase, pero non se percorre, e `Limited`; con 3 entradas, a última parte di 3, e `Limited`; sen tempo, só se le o cartafol mesmo, 0 entradas, e `Limited`; e cos límites da busca, que non alcanza, as 8, e `Done`. |
+| `another_filter_filters_again_what_it_walked` | Con `sub\alpha.txt`, `alpha` atópao; un arquivo feito despois, `sub\alpine.txt`, non o atopa `alp`, outro filtro, porque non percorre outra vez, coma di o comentario: a última parte di as mesmas entradas ca antes. E `finish` remata o fío. |
+| `a_paused_search_walks_on_but_gives_nothing` | Desde `e43106c`. O fío agarda despois da súa primeira parte ata que a busca está en pausa, coma di o comentario; despois, en 200 ms non chega ningunha parte, nin a que di que rematou, coma di o outro. Cun filtro novo, `alp`, o que percorreu mentres tanto está alí, coma di o terceiro: `sub\alpha.txt` e `sub\deeper\alpine.txt`, e `Done`. |
+| `the_searches_of_an_explorer_walk_once_for_each_reading_of_its_folder` | Con `Searches`: outra letra filtra o mesmo percorrido, coma di o comentario, e non atopa un arquivo feito despois; e o cartafol lido outra vez, cunha listaxe nova, percórrese outra vez, e atópao, coma di o outro. `stop` e `finish` rematan os fíos. |
+| `a_search_walks_only_its_folder_read_once_with_the_same_hidden_entries` | Desde `0003bcb`, só [`walks`](#filtrar-outra-vez-pausar-e-cancelar-walks-filter-pause-tell-cancel-ended-finish-e-drop): unha busca con outro filtro percorre o mesmo, coma di o comentario; e unha doutro cartafol, o de debaixo, doutra lectura ou coas ocultas, non. |
+| `a_search_whose_thread_ended_walks_again` | Desde `0003bcb`. Con `Searches`: despois das partes da busca de `alpha`, cancela o fío da última e agarda a que remate, coma se fallase, coma di o comentario; e con `alp`, outra busca percorre outra vez, e atopa `sub\alpha.txt`. `finish` remata os fíos. |
+| `the_thread_of_a_search_ends_when_it_stops_or_goes` | Desde `f2bbca2`. Con `Searches`, despois das partes da busca de `alpha`, `stop`: o fío xa non agarda outro filtro, coma di o comentario, e remata (`wait_end`); e `finish` di que remataron todos. E, coma di o outro, tampouco agarda cando xa ninguén garda o seu `Searcher`: soltalo (`drop`) cancela a busca, e o fío remata. |
+| `finishing_says_whether_the_threads_ended_in_time` | Desde `f2bbca2`. O fío dunha busca de `alpha` que agarda na súa primeira parte ata que a proba solta `go`, coma di o comentario: con 50 ms, `finish` di que non rematou. E `Searches` agarda tamén polas anteriores, que garda mentres os seus fíos non rematan, coma di o outro: cunha busca así, e despois dúas máis, doutra lectura e coas ocultas, que cancelan cada unha a de antes, `finish`, cun segundo, tempo de abondo para que rematen as outras dúas, coma di o terceiro, di que non remataron todos. Soltando `go`, os fíos que agardaban rematan (`wait_end`). |
+| `it_gives_the_best_ones_and_counts_all_of_them` | Con `CHUNK` + 50 arquivos en `sub`, `a` dálle ao explorador as `KEPT` mellores, e conta todas: `CHUNK` + 50 de `CHUNK` + 51, contando `sub`; e as partes dan só esas, `KEPT` entre todas, coma di o comentario: cada nome despois delas é peor, porque todas puntúan igual e as que chegan despois van detrás. Despois, outro filtro, `a.`, filtra outra vez todo o que percorreu, un anaco cada vez, e di que rematou, `Done`, só cando o filtrou todo, coma di o outro: as mesmas contas. `finish` remata o fío. Desde `f2bbca2`, máis arquivos ca un anaco, para ese filtro, coma di o comentario, e as partes e o outro filtro; ata entón, `KEPT` + 50 arquivos, e só as contas e as entradas que mostra o explorador. |
+| `while_it_walks_it_tells_the_counts_every_50_ms` | Desde `f2bbca2`. Con 100 cartafoles, cada un cun `x.txt`, `zz` non atopa ningunha, 0 de 200; e as partes, só coas contas, non son unha por cartafol, coma di o comentario, senón como moito unha cada `EVERY`, e a última: non máis ca o que tardou entre `EVERY`, máis dúas. |
+| `the_first_entries_found_go_at_once_also_after_a_part_with_only_counts` | Desde `9c25aa0`, só `Filter` e `Store`, sen fío nin cartafoles: unha parte só coas contas, que vai agora, coma di o comentario; e a primeira entrada que casa, despois, non agarda á parte seguinte, coma di o outro: as partes levan 0 entradas e 1. Desde `a736dc6`, as dúas á mesma hora, `now`: a segunda só vai por ser a primeira con entradas, e non porque pasase o tempo. |
+| `the_entries_after_the_first_ones_wait_for_the_next_part` | Desde `f2bbca2`, só `Filter` e `Store` tamén, cun explorador dun cartafol baleiro, sen ler o disco: `a`, e despois `ab`, cada un filtrado e dado mentres percorre, 10 ms despois. A primeira foi ao momento, e a seguinte agarda, `EVERY` despois dela, coma di o comentario: unha parte; e, `EVERY` despois da primeira, outra. As partes levan unha entrada cada unha. Desde `a736dc6`, coas horas que lle dá a proba, sen agardar: `now`, `now` + 10 ms e `now` + `EVERY`. Ata entón, durmía `EVERY` con `thread::sleep`, e as dúas primeiras ían á hora do reloxo. |
+| `names_are_the_same_without_upper_or_lower_case` | `same_name`: `node_modules` e `Node_Modules`, e `ñame` e `ÑAME`, son o mesmo nome; e `bin` e `bins`, `obj` e `ob`, e `target` e `tarjet`, non. |
+
+**Como se comproba.** As probas que len cartafoles corren o Windows de verdade, tamén na CI ([Código › GitHub › Comprobacións](github.md#comprobacións)). Un cartafol de OneDrive só na nube faino `FILE_ATTRIBUTE_OFFLINE`, que pode poñer `SetFileAttributesW`; e, desde `0fca4ee`, un cartafol que non pode ler, `icacls`, que lle nega a todos listalo. Os outros dous atributos de `ELSEWHERE`, que só pon o sistema, non teñen proba, nin un cartafol de rede que non responde. O ritmo das partes compróbano, desde `f2bbca2`, dúas probas: que mentres percorre non dá máis dunha cada 50 ms, co reloxo; e que as entradas despois das primeiras agardan á parte seguinte, 50 ms despois, desde `a736dc6` coas horas que lle dá a proba, sen agardar. A busca co panel compróbana as probas do panel, cun lector falso ([Código › meiga › `explorer/tests.rs`](meiga.md#cratesmeigasrcexplorertestsrs)); e a comprobación con xanela, no seu paso sexto, coa busca de verdade: o fío, o seu nome e a súa prioridade, Intro nunha entrada atopada, as ocultas con Ctrl+H, a pausa sen letras, e que o fío remata ao pechar o panel, e despois meiga case non usa o procesador ([Ferramentas › `check-explorer.ps1`](ferramentas.md#toolscheck-explorerps1)). O *benchmark* mide o seu tempo ([`search`](#cratesmeiga-winbenchessearchrs)). A cobertura das liñas, só coas probas, co código de `0fca4ee`: `walk.rs`, o 98,11 %, e `folders.rs`, o 98,69 %. Das liñas que cambian, non corren oito gardas que nunca se dan (un fío que non se pode crear, un `finish` sen fío, unha pausa sen busca, a raíz que non se puido gardar, e nomes, entradas ou cartafoles que pasarían de 2³¹ unidades, de 4 GiB ou de 2³² cartafoles), a cancelación entre ler e ordenar un cartafol, en `folders.rs`, e tres liñas das probas, de casos que non se dan cando pasan. Por ela chegou a proba dun cartafol que non se pode ler (`0fca4ee`). Os mutantes, con `cargo mutants --in-diff` e o *diff* da 5.4, co código de `0003bcb`: 132 en `meiga-win`, 100 collidos, 11 que non compilan, 4 que non rematan e 17 sen coller. Doce teñen proba desde `f2bbca2`: o fío, que remata ao parar a busca ou ao soltala; o final, que di se os fíos remataron a tempo, tamén os das buscas vellas; as entradas despois das primeiras, e as contas, cada 50 ms; só as mellores; e outro filtro de máis entradas ca un bloque. Catro son equivalentes: dous `|` por `^` en `ELSEWHERE`, cuxos bits non se tocan, e dous `-` por `/` no prazo de `finish`, que só cambian un de máis de 49 días. E un precisa un cartafol na nube: o `&` de `ELSEWHERE` deixa só `FILE_ATTRIBUTE_OFFLINE`, e os outros dous atributos, `FILE_ATTRIBUTE_RECALL_ON_OPEN` e `FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS`, só os pon un provedor da nube, coma OneDrive. Nas súas liñas, co código de `f2bbca2`, as probas colleron os doce; dos equivalentes, un `|` por `^` saíu collido, porque unha proba de PowerShell fallou pola carga da máquina. E nas liñas de `a736dc6`, 6, todos collidos.
 
 ## `crates/meiga-win/tests/conpty.rs`
 
@@ -10856,6 +12012,69 @@ The gate of subphase 5.1: 5000 entries in … ms on a thread, against a budget o
 O resultado da porta está en [Subfases › 5.1 › Resultados](../subfases/5.1-listaxe.md#resultados).
 
 **Na CI**, o paso *Check the listing measurement* do job `windows` execútao con `--locked`, despois da medida do escáner, e mostra os números sen xulgalos, coma as outras medidas ([Código › GitHub › Job `windows`](github.md#job-windows)).
+
+## `crates/meiga-win/benches/search.rs`
+
+Desde a subfase 5.4: o *benchmark* da busca por debaixo dun cartafol ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), decisión 15). Mide o que tarda a busca do explorador, coma a pide o panel, desde unha tecla ata as primeiras entradas que atopa, e ata o fin: a porta da subfase é que en `source\repos` as primeiras entradas cheguen en menos de 100 ms. Mídea en local, cos cartafoles que se lle dean; e corre tamén na CI, co cartafol que fai.
+
+```text
+cargo bench -p meiga-win --bench search -- [--rounds <n>] [<folder>...]
+```
+
+- **Sen o arnés das probas** (`harness = false`, no [`Cargo.toml`](#cratesmeiga-wincargotoml)), coma o da lectura ([`benches/listing.rs`](#cratesmeiga-winbencheslistingrs)): é un programa co seu `main`, que mide el mesmo con `Instant`. Non usa `windows-sys`: só a busca do crate, [`Searcher`](#a-busca-e-o-seu-fío-searcher-next-shared-e-lock), e o explorador de `meiga-core`, coma o panel.
+- **O cartafol que fai**, coma di o comentario, no cartafol temporal, `meiga-search-` co número do proceso, coma un `source\repos` (`make`): doce repositorios (`REPOSITORIES`), cada un con `README.md`, `Cargo.toml`, `.gitignore` e `LICENSE`; cos cartafoles que salta a busca, `.git`, con 16 cartafoles de 4 obxectos, e, por quendas, `target` ou `node_modules`, con 10 cartafoles de 10 arquivos `mod0.rs`… `mod9.rs`; e coas súas fontes en `src`, seis arquivos en cada cartafol (`SOURCES`), `mod.rs`, `tests.rs`, `types.rs`, `util.rs`, `error.rs` e `config.rs`, e tres cartafoles, `core`, `ui` e `net` (`MODULES`), ata catro cartafoles por debaixo de `src` (`DEPTH` e `sources`), cinco por debaixo do repositorio. E, no primeiro, `meiga\crates\meiga\src\explorer`, cun `tests.rs`. A busca percorre del 10 217 entradas, ata 6 cartafoles de fondo. Bórrao ao final, e tamén se non o puido facer enteiro.
+- **Os catro nomes** (`NAMES`), coma di o comentario: `readme`, que teñen uns poucos preto do cartafol, os doce `README.md`; `mod.rs`, que teñen moitos, fondos, 1 452, máis dos 1 000 que garda o explorador; `explorer`, que só ten un cartafol, fondo, o de `meiga\crates\meiga\src`; e `zqzq`, letras que non ten ningunha entrada, que percorren todo.
+- **Tres maneiras**, para cada nome, desde unha tecla ata as primeiras entradas que atopa para ela, e ata o fin da súa busca, coma di o comentario:
+
+  | Maneira | Que mide |
+  |---|---|
+  | Pegado (`paste`) | O nome enteiro dunha vez: o percorrido empeza co nome enteiro, o peor caso para un nome que só hai fondo, ao que o percorrido chega o último. |
+  | Outra vez (`paste`, despois) | Co percorrido feito, coma cando cambia o filtro: filtra o que percorreu a busca, sen percorrer outra vez. |
+  | Tecleado (`typing`) | Unha tecla cada 100 ms (`TYPING`), máis rápido ca escribe a maioría da xente: o percorrido empeza coa primeira letra, coma no panel, e cada tecla filtra o que percorreu ata entón e o que chega. Das teclas que atopan algunha entrada, a máis lenta, ata as súas primeiras entradas ou, se a tecla seguinte chegou antes delas, ata as primeiras dunha tecla posterior, que tamén son súas; e a última. |
+
+- **Coma o panel**: cada busca fai un explorador que mostra o cartafol, cunha listaxe baleira (`explorer`), dálle o filtro, e pásalle a `Searcher::spawn` a busca que pide, sen as ocultas e cos cartafoles que salta meiga, [`IGNORED`](meiga-core.md#os-cartafoles-que-salta-a-busca-e-os-que-garda-ignored-e-kept). As partes chegan por unha canle, coa hora á que chegou cada unha (`Part`); e `take` colle as dunha busca ata a última, e anota cando chegaron as primeiras entradas, cando rematou, cantas entradas percorreu e cantas casan (`Times`).
+- **Outra vez**: baleirar o filtro e escribir outra vez o nome dá outra busca do mesmo percorrido, e `filter` fai que o fío filtre outra vez o que gardou.
+- **Tecleado**: cada tecla, á súa hora, pon o filtro cunha letra máis (`letters`), e pásalle a busca nova ao fío que xa percorre (`filter`), ou lánzao, coa primeira. `Keys` garda de cada tecla o *ticket* da súa busca e cando se escribiu (`typed`), cando chegaron as súas primeiras entradas (`firsts`) e se a súa busca rematou (`ended`), coma din os comentarios; `note` anota o que trae cada parte que chega, entre tecla e tecla e, despois da última, ata o fin da súa busca. Ao final, `waits` dá o que agardou o usuario despois de cada tecla para ver entradas, coma di o seu comentario: ata as súas primeiras ou, se a tecla seguinte chegou antes delas, ata as primeiras dunha tecla posterior, que tamén son súas; e nada despois dunha tecla cuxa busca rematou sen ningunha. A máis lenta e a da última son as de `Typed`.
+- **Cada rolda** mide cada nome unha vez de cada maneira, despois dunha rolda que non conta, para ter os cartafoles na caché (`measure`); mostra a mediana das roldas, 11 salvo que `--rounds` diga outra cousa, porque as teclas dun nome levan o seu tempo, e o tempo máis baixo e o máis alto, coma di o comentario.
+- **O que mostra**, para cada cartafol (`show`): a súa ruta, e cantas entradas percorreu; e tres táboas, pegado, outra vez e tecleado, cunha fila por nome: cantas entradas casan, e a mediana, o tempo máis baixo e o máis alto das primeiras entradas e do fin, ou, tecleado, da tecla máis lenta e da última. Despois, as primeiras entradas máis lentas, tecleado e pegado, fronte ao orzamento, `BUDGET`, 100 ms; e, ao final, a porta, co cartafol que fai. Mostra os números, sen xulgalos: non falla se pasan do orzamento.
+- **A porta**, coma di o comentario, son as primeiras entradas máis lentas dun nome que algunhas entradas teñen, tecleado e pegado: só unha corrida con `source\repos` mide o orzamento, e o cartafol que fai, o mesmo traballo en menos.
+- `--bench`, que `cargo bench` lle dá a todos os *benchmarks*, ignórase. Unha opción que non existe, ou `--rounds` sen un número maior ca 0, mostra o uso e remata co código 2; se non pode facer o seu cartafol, co 1. Un cartafol cuxa ruta non é UTF-16 válido dío, e sáltase.
+
+Por exemplo, co cartafol de repositorios dun usuario:
+
+```text
+cargo bench -p meiga-win --bench search -- C:\Users\ana\source\repos
+```
+
+```text
+C:\Users\ana\AppData\Local\Temp\meiga-search-… (10217 entries walked)
+  Pasted                           Matching    First ms  Lowest–highest       End ms  Lowest–highest
+  readme, a few, near the folder         12           …  …–…                       …  …–…
+  mod.rs, many, deep below             1452           …  …–…                       …  …–…
+  explorer, a folder, deep below          1           …  …–…                       …  …–…
+  zqzq, none                              0           –                            …  …–…
+  Again, filtering what it walked  Matching    First ms  Lowest–highest       End ms  Lowest–highest
+  readme, a few, near the folder         12           …  …–…                       …  …–…
+  mod.rs, many, deep below             1452           …  …–…                       …  …–…
+  explorer, a folder, deep below          1           …  …–…                       …  …–…
+  zqzq, none                              0           –                            …  …–…
+  Typed, a key every 100 ms        Matching  Slowest ms  Lowest–highest      Last ms  Lowest–highest
+  readme, a few, near the folder         12           …  …–…                       …  …–…
+  mod.rs, many, deep below             1452           …  …–…                       …  …–…
+  explorer, a folder, deep below          1           …  …–…                       …  …–…
+  zqzq, none                              0           –                            –
+  The slowest first entries: … ms typed, … ms pasted, against a budget of 100 ms.
+C:\Users\ana\source\repos (… entries walked)
+…
+The gate of subphase 5.4, made up: the first entries found below 12 repositories in … ms typed and … ms pasted, against a budget of 100 ms in source\repos.
+```
+
+**O que mediu na 5.4**: os números de cada máquina, e da CI, cambian; o que mostran é que, tecleado, a tecla máis lenta dá as súas primeiras entradas moi por debaixo dos 100 ms da porta, tamén nun `source\repos` grande, e que un nome pegado dunha vez que só ten un cartafol moi fondo se achega a eles (ADR 0040, consecuencias). O resultado da porta está en [Subfases › 5.4](../subfases/5.4-busca.md).
+
+- **Tecleado, as teclas lentas contan**: o fío deixa o filtro dunha tecla en canto chega a seguinte, e unha tecla que aínda non deu entradas xa non as dá; pero as que dá unha posterior son tamén as que agardaba o usuario. Así desde `f1168da`; ata entón, cada tecla só contaba ata as súas primeiras entradas, e unha cuxas entradas aínda non chegaran cando chegaba a seguinte quedaba fóra, coma unha que non atopa ningunha: precisamente as lentas, as que busca a porta.
+- **Desde `e64c286`**, o *benchmark* mide tamén o tecleado, con 11 roldas. Ata entón, só pegado e outra vez, con 21; e, en `9c25aa0`, foi o pegado o que mostrou que as primeiras entradas dun nome que só hai fondo agardaban á parte seguinte ([`give`](#as-partes-da-resposta-give)).
+
+**Na CI**, o paso *Check the search measurement* do job `windows` execútao con `--locked`, despois da medida do filtro, co cartafol que fai, e mostra os números sen xulgalos, coma as outras medidas ([Código › GitHub › Job `windows`](github.md#job-windows)).
 
 ## `crates/meiga-win/examples/conpty.rs`
 
