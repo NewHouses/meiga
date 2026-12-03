@@ -755,6 +755,23 @@ mod tests {
                 .unwrap();
             assert!(made.status.success(), "{made:?}");
         }
+
+        /// Denies everybody listing the folder at `path`, from the folder,
+        /// or lets them again.
+        fn lock(&self, path: &str, locked: bool) {
+            let rule = if locked {
+                ["/deny", "*S-1-1-0:(RD)"]
+            } else {
+                ["/remove:d", "*S-1-1-0"]
+            };
+            let done = Command::new("icacls.exe")
+                .arg(path)
+                .args(rule)
+                .current_dir(&self.0)
+                .output()
+                .unwrap();
+            assert!(done.status.success(), "{done:?}");
+        }
     }
 
     impl Drop for Folder {
@@ -948,6 +965,23 @@ mod tests {
         searcher.filter(explorer.search().unwrap());
         take(&mut explorer, &receiver);
         assert_eq!(below(&explorer), [r"sub\cloud"]);
+    }
+
+    #[test]
+    fn it_leaves_out_a_folder_that_it_cannot_read() {
+        let folder = Folder::new("locked");
+        folder.file(r"locked\alpha.txt");
+        folder.file(r"open\alpha.txt");
+        folder.lock("locked", true);
+        let mut explorer = explorer(&folder, "alpha", false);
+        let (searcher, receiver) = spawn(&explorer, &[], LIMITS);
+        take(&mut explorer, &receiver);
+        folder.lock("locked", false);
+        // As a folder with nothing, and the walk goes on: the panel says why
+        // when it goes there.
+        assert_eq!(below(&explorer), [r"open\alpha.txt"]);
+        assert_eq!(explorer.progress(), Some(Progress::Done));
+        assert!(searcher.finish(Duration::from_secs(5)));
     }
 
     #[test]
