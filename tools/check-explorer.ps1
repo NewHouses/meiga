@@ -14,7 +14,9 @@ folder of the check (OSC 9;9), give their tab a title, tell it in a file of
 their own, and end with exit code 0 when the check says so.
 The folder of the check has five entries, the folders first: beta, with one
 file, empty, locked, which nobody can list, many, with 60 files, and
-notes.md; and hidden, a hidden folder.
+notes.md; and hidden, a hidden folder, with a folder of one file. Out of
+the hidden folder, no name below the folder has the letters that the check
+types to filter it.
 The check posts mouse and key messages to the window, at the places of the
 layouts of the bar and of the panel, which it computes as meiga does (ADR
 0020 and ADR 0038): only the width of the cells of the text of the bar,
@@ -47,6 +49,14 @@ that:
   the filter goes, and with it, it comes back, and blinks if Windows lets
   it, drawing only the row of the filter, which the check lets it do while
   the filter has letters;
+- the letters search below the folder too, on a thread of its own, named
+  folder search, of a lower priority: a name that only a file below has
+  finds it, and Enter goes to its folder, which ends the search and its
+  thread, with the file selected; a folder below the hidden one is found
+  only once Ctrl+H shows the hidden entries, and Enter goes into it; Esc
+  deletes the filter, with the folder on the way to the file selected, and
+  the search keeps its thread while the panel stays in the folder; once the
+  panel closes, the thread ends, and meiga uses next to no processor;
 - in the folder of 60 entries, Page Down, End and Home scroll the rows, and
   Page Up within them draws only its two rows; the wheel scrolls them
   without moving the selection; a press on the scroll bar below its thumb
@@ -591,17 +601,23 @@ $done = [Threading.EventWaitHandle]::new($false, [Threading.EventResetMode]::Aut
 $quit = [Threading.EventWaitHandle]::new($false, [Threading.EventResetMode]::ManualReset, "$name-quit")
 
 # The folder of the check: beta, with one file, empty, hidden, which is
-# hidden, locked, which nobody can list, many, with 60 files, and notes.md.
+# hidden, with a folder of one file, locked, which nobody can list, many,
+# with 60 files, and notes.md. Out of the hidden folder, the names below the
+# folder have none of the letters that the check types to filter it, e, m, z
+# and x, nor man; w 02 finds one of them, and nest, with the hidden entries,
+# the folder in hidden.
 $locked = Join-Path $folder 'locked'
 $null = New-Item -ItemType Directory -Force -Path $folder
 foreach ($inner in 'beta', 'empty', 'hidden', 'locked', 'many') {
     $null = New-Item -ItemType Directory -Path (Join-Path $folder $inner)
 }
 $null = New-Item -ItemType File -Path (Join-Path $folder 'notes.md')
-$null = New-Item -ItemType File -Path (Join-Path $folder 'beta\inner.txt')
+$null = New-Item -ItemType File -Path (Join-Path $folder 'beta\info.log')
 foreach ($number in 1..60) {
-    $null = New-Item -ItemType File -Path (Join-Path $folder ('many\file {0:00}.txt' -f $number))
+    $null = New-Item -ItemType File -Path (Join-Path $folder ('many\row {0:00}.csv' -f $number))
 }
+$null = New-Item -ItemType Directory -Path (Join-Path $folder 'hidden\nest')
+$null = New-Item -ItemType File -Path (Join-Path $folder 'hidden\nest\egg.log')
 (Get-Item -LiteralPath (Join-Path $folder 'hidden')).Attributes = 'Directory, Hidden'
 # Everyone (S-1-1-0) is denied listing it.
 $null = icacls $locked /deny '*S-1-1-0:(RD)'
@@ -1584,7 +1600,106 @@ try {
     }
     Write-Host "OK: the letters filter the entries, also the character of an Alt code when Alt goes up, in a row below the path, from the best one, selected: the first letter and the last one draw the panel, and the others the row and the entries; Backspace deletes the last letter, and the one that empties the filter does not go up while it repeats, but the next one, once it went up, does; Esc deletes the filter, with the same entry selected; Ctrl+V pastes in the filter; and without the focus the caret of the filter goes, and with it, it $caret."
 
-    # 6. Many has 60 entries: more than the rows. Page Down and End scroll
+    # 6. The letters search below the folder too, on a thread of its own,
+    # named folder search, which lowers its priority: w 02, which no entry
+    # of the folder has, finds many\row 02.csv, and Enter goes to many,
+    # with it selected, the second of its entries, which ends the search,
+    # and its thread: Down draws its row and the next one. Backspace goes
+    # up, with many selected. nest finds nothing, as the folder hidden is
+    # hidden, and Enter does nothing; Ctrl+H walks again with the hidden
+    # entries, and finds hidden\nest, into which Enter goes: Down draws
+    # nothing there, with one entry. Backspace twice goes up to the folder
+    # of the check, with hidden selected, and Ctrl+H hides it again, with
+    # locked selected. From notes.md, with w 02 again, Esc deletes the
+    # filter, with many selected, on the way to row 02.csv, and the search
+    # keeps its thread, and what it walked; Esc closes the panel, which
+    # ends it, and then meiga uses next to no processor. Opened again, the
+    # panel keeps its selection.
+    $start = @(Get-Log).Count
+    Set-Text 'w 02'
+    Send-Press $VK_V $ctrlKeys
+    Assert-Drawn $start @($panel.Rect) 'Ctrl+V, with w 02 in the clipboard'
+    Wait-For {
+        $priority = $api::PriorityOf($process.Id, 'folder search')
+        $null -ne $priority -and $priority -lt $THREAD_PRIORITY_NORMAL
+    } {
+        "With the filter w 02, the thread of the search, folder search, did not have a priority lower than normal, but '$($api::PriorityOf($process.Id, 'folder search'))'."
+    }
+    $priority = $api::PriorityOf($process.Id, 'folder search')
+    $start = @(Get-Log).Count
+    Send-Press $VK_RETURN
+    Wait-Panel $start 'Enter on row 02.csv, found below the folder, in many'
+    Wait-For { $null -eq $api::PriorityOf($process.Id, 'folder search') } {
+        'In many, the thread of the search below the folder of the check did not end.'
+    }
+    $start = @(Get-Log).Count
+    Send-Press $VK_DOWN
+    Assert-Rows $start 1, 2 'Down in many, from row 02.csv, which Enter on it selected'
+    $start = @(Get-Log).Count
+    Send-Press $VK_BACK
+    Wait-Panel $start 'Backspace in many'
+    $start = @(Get-Log).Count
+    Set-Text 'nest'
+    Send-Press $VK_V $ctrlKeys
+    Assert-Drawn $start @($panel.Rect) 'Ctrl+V, with nest in the clipboard'
+    $start = @(Get-Log).Count
+    Send-Press $VK_RETURN
+    Assert-Caret $start 'Enter, with the filter nest, which no entry matches without the hidden ones'
+    $start = @(Get-Log).Count
+    Send-Press $VK_H $ctrlKeys
+    $null = Assert-Inside $start $panel.Rect 'Ctrl+H, with the filter nest'
+    $start = @(Get-Log).Count
+    Send-Press $VK_RETURN
+    Wait-Panel $start 'Enter on nest, found below the folder, in hidden'
+    $start = @(Get-Log).Count
+    Send-Press $VK_DOWN
+    Assert-Nothing $start 'Down in nest, where Enter went'
+    foreach ($from in 'nest', 'hidden') {
+        $start = @(Get-Log).Count
+        Send-Press $VK_BACK
+        Wait-Panel $start "Backspace in $from"
+    }
+    $start = @(Get-Log).Count
+    Send-Press $VK_H $ctrlKeys
+    Assert-Drawn $start @($panel.List) 'Ctrl+H, with hidden selected'
+    $start = @(Get-Log).Count
+    Send-Press $VK_DOWN
+    Send-Press $VK_DOWN
+    Assert-Rows $start 2, 3, 4 'Down twice, from locked, which Ctrl+H selected, to notes.md'
+    $start = @(Get-Log).Count
+    Set-Text 'w 02'
+    Send-Press $VK_V $ctrlKeys
+    Assert-Drawn $start @($panel.Rect) 'Ctrl+V, with w 02 in the clipboard again'
+    $start = @(Get-Log).Count
+    Send-Press $VK_ESCAPE
+    Assert-Drawn $start @($panel.Rect) 'Esc, with the filter w 02'
+    if ($null -eq $api::PriorityOf($process.Id, 'folder search')) {
+        throw 'Without the letters of the filter, the thread of the search ended: it has to keep what it walked while the panel stays in the folder.'
+    }
+    $start = @(Get-Log).Count
+    Send-Press $VK_UP
+    Assert-Rows $start 3, 2 'Up from many, which Esc selected, on the way to row 02.csv'
+    $start = @(Get-Log).Count
+    Send-Press $VK_ESCAPE
+    $null = Assert-PanelAndButton $start 'Esc, after the search'
+    Wait-For { $null -eq $api::PriorityOf($process.Id, 'folder search') } {
+        'Once the panel closed, the thread of the search did not end.'
+    }
+    $process.Refresh()
+    $before = $process.TotalProcessorTime
+    Start-Sleep -Seconds 1
+    $process.Refresh()
+    $used = [int]($process.TotalProcessorTime - $before).TotalMilliseconds
+    if ($used -ge 100) {
+        throw "Once the panel closed, meiga used $used ms of processor in a second."
+    }
+    Open-Panel 'The button of the explorer, after the search'
+    $start = @(Get-Log).Count
+    Send-Press $VK_DOWN
+    Assert-Rows $start 2, 3 'Down from locked, which the panel kept, to many'
+    Write-Host "OK: the letters search below the folder too, on a thread of its own, folder search, with the priority $($priority): w 02 finds many\row 02.csv, and Enter goes to many, with it selected, which ends the search and its thread; nest finds hidden\nest only once Ctrl+H shows the hidden entries, and Enter goes into it; Esc deletes the filter, with many selected, on the way to row 02.csv, and the search keeps its thread until the panel closes; then meiga used $used ms of processor in a second."
+
+    # 7. Many has 60 entries: more than the rows. Page Down and End scroll
     # the rows, and the thumb of the scroll bar; Page Up within them draws
     # only its two rows; Home scrolls them back. The wheel scrolls them
     # without moving the selection: Up does nothing after it. A press on
@@ -1645,7 +1760,7 @@ try {
     Wait-Panel $start 'Backspace in many'
     Write-Host "OK: in a folder of 60 entries, more than its $rows rows, Page Down, End and Home scroll the rows, and Page Up within them draws only its two rows; the wheel scrolls them without moving the selection; and a press on the scroll bar below its thumb scrolls them, while the window keeps the mouse."
 
-    # 7. Backspace, once for each folder of the path, goes up to the root of
+    # 8. Backspace, once for each folder of the path, goes up to the root of
     # its drive, and once more to This PC, with that drive selected: End and
     # Home show how many drives it has, and which one is selected. Esc
     # closes the panel: the frame draws again what it covered, and the
@@ -1671,7 +1786,7 @@ try {
     $null = Assert-PanelAndButton $start 'Esc'
     Write-Host "OK: Backspace goes up to the root of the drive of the folder, and once more to This PC, which has the drives of the computer, $($drives -join ' '), with $($drives[$drive]) selected; Esc closes the panel, and draws again what it covered, and the button."
 
-    # 8. Ctrl+Shift+E opens the panel at the folder of the tab. While it is
+    # 9. Ctrl+Shift+E opens the panel at the folder of the tab. While it is
     # open, the keys are for it: Tab draws nothing, Ctrl+Shift+T opens no
     # tab, and X writes in the filter, which Esc deletes. Opened again in the
     # folder that it showed, it keeps the selection, and Ctrl+Shift+E closes
@@ -1713,7 +1828,7 @@ try {
     Assert-Keys '17+ 16+ 16- 17- 17+ 16+ 16- 17- 90+ 90-' 'After Ctrl+Shift+E three times, and keys on the panel'
     Write-Host 'OK: Ctrl+Shift+E opens the panel too; while it is open, the keys are for it: Tab draws nothing, Ctrl+Shift+T opens no tab, X writes in the filter and Esc deletes it, and the program gets none of them, neither going down nor going up, but it gets Ctrl and Shift going up, which went down for it before Ctrl+Shift+E; opened again in the folder that it showed, it keeps the selection; and Ctrl+Shift+E closes it.'
 
-    # 9. The panel stays open when the window changes size, in its new place,
+    # 10. The panel stays open when the window changes size, in its new place,
     # when it is minimized and restored, and when the right button goes down
     # on the band above the tabs: Esc closes it then, and does not reach the
     # program.
@@ -1765,7 +1880,7 @@ try {
     }
     Write-Host 'OK: the panel stays open, in its new place, when the window changes size, when it is minimized and restored, and when the right button goes down on the band above the tabs, where Windows handles the mouse: Esc closes it then, and does not reach the program.'
 
-    # 10. The mouse: the pointer highlights a row, a click selects an entry,
+    # 11. The mouse: the pointer highlights a row, a click selects an entry,
     # and a double click on empty goes into it; a click on the folder of the
     # check in the path goes there, with empty selected; a click on This PC
     # goes there, with the drive of the folder selected; and the middle
@@ -1825,7 +1940,7 @@ try {
     }
     Write-Host 'OK: the pointer highlights a row; a click selects an entry, and a double click goes into a folder; a click on a part of the path goes to its folder, with the folder where it was selected, and one on This PC, on its left, goes there, with the drive where it was selected; a button that goes down outside the panel closes it, and does nothing else: the middle button on the tab does not close the tab.'
 
-    # 11. A copy of the tab, whose shell says that it is in beta: the panel
+    # 12. A copy of the tab, whose shell says that it is in beta: the panel
     # opens there, with one entry, and Backspace goes up with beta selected.
     # A click on the first tab closes the panel, and does not show the tab.
     # When the program of the copy ends, its tab closes, and the panel with
@@ -1871,7 +1986,7 @@ try {
     Assert-Keys '27+ 27- 90+ 90-' 'After the tab of the panel closed, and Esc'
     Write-Host 'OK: in a copy of the tab, whose shell says that it is in another folder, the panel opens there; a click on another tab closes it, and does not show that tab; and when the program of its tab ends, the tab closes, and the panel with it: Esc reaches the program of the other tab.'
 
-    # 12. With the panel open, closing the window ends meiga.
+    # 13. With the panel open, closing the window ends meiga.
     $bar = Get-Bar 1
     Open-Panel 'The button of the explorer'
     Send-Mouse @($WM_CLOSE, 0, 0)
