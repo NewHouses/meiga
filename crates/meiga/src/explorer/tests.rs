@@ -2207,20 +2207,35 @@ fn an_entry_found_below_shows_its_folder_after_its_name_dimmer() {
         .map_or(0, |open| open.layout.name_columns());
     // A folder that does not fit.
     let long = format!(r"{}\deep\src", "d".repeat(columns));
+    // A name that fills the row, which leaves no room for its folder.
+    let wide = format!(r"deep\src{}", "x".repeat(columns));
+    // A folder whose end, the part that fits, is blank.
+    let blank = format!(r"{}{}\src", "d".repeat(columns), " ".repeat(columns));
     fake.found(
-        &[(r"build\src", FOLDER), (&long, FILE)],
-        2,
-        2,
+        &[
+            (r"build\src", FOLDER),
+            (&long, FILE),
+            (&wide, FILE),
+            (&blank, FILE),
+        ],
+        4,
+        4,
         Progress::Done,
     );
     assert!(view.woke());
-    let rows: Vec<Rect> = ["src", r"build\src", long.as_str()]
-        .iter()
-        .map(|path| {
-            let place = shown(&view).iter().position(|other| other == path);
-            filtered_row(i32::try_from(place.unwrap()).unwrap())
-        })
-        .collect();
+    let rows: Vec<Rect> = [
+        "src",
+        r"build\src",
+        long.as_str(),
+        wide.as_str(),
+        blank.as_str(),
+    ]
+    .iter()
+    .map(|path| {
+        let place = shown(&view).iter().position(|other| other == path);
+        filtered_row(i32::try_from(place.unwrap()).unwrap())
+    })
+    .collect();
     let pixels = draw(&mut view);
     let cells = |row: Rect, from: usize, to: usize| Rect {
         left: 30 + 7 * i32::try_from(from).unwrap(),
@@ -2234,6 +2249,11 @@ fn an_entry_found_below_shows_its_folder_after_its_name_dimmer() {
     assert!(!has(&pixels, cells(rows[1], 10, columns), DIM));
     // Its end, up to the last cell of the name.
     assert!(has(&pixels, cells(rows[2], columns - 4, columns), DIM));
+    // No folder after a name that fills the row.
+    assert!(!has(&pixels, rows[3], DIM));
+    // The ellipsis, and then the end of the folder, not its start.
+    assert!(has(&pixels, cells(rows[4], 5, 6), DIM));
+    assert!(!has(&pixels, cells(rows[4], 6, columns), DIM));
     // The entry of the folder has none.
     assert!(!has(&pixels, rows[0], DIM));
 }
@@ -2297,6 +2317,21 @@ fn while_it_searches_below_without_matches_it_says_so() {
     view.key(&key_with(VK_H, ControlKeys::LEFT_CTRL), now);
     assert!(damage(&mut view).contains(&FILTERED_LIST));
     assert_eq!(strip(&draw(&mut view), 90), message(SEARCHING_TEXT));
+}
+
+#[test]
+fn showing_the_hidden_entries_draws_the_same_entries_only_in_the_count() {
+    let now = Instant::now();
+    let (mut view, fake) = open_in(r"C:\x", &ENTRIES, now);
+    type_in(&mut view, "not", now);
+    fake.found(&[], 3, 0, Progress::Done);
+    assert!(view.woke());
+    damage(&mut view);
+    // It searches again, with the hidden entries, but none of them matches.
+    view.key(&key_with(VK_H, ControlKeys::LEFT_CTRL), now);
+    assert_eq!(shown(&view), ["notes.txt"]);
+    assert_eq!(view.explorer.progress(), Some(Progress::Searching));
+    assert_eq!(damage(&mut view), [FILTER]);
 }
 
 #[test]

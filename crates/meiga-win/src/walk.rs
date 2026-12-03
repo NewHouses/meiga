@@ -704,7 +704,7 @@ mod tests {
     use std::os::windows::ffi::OsStringExt;
     use std::path::PathBuf;
     use std::process::Command;
-    use std::sync::mpsc::{self, Receiver};
+    use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 
     use meiga_core::explorer::{Explorer, Listing};
     use windows_sys::Win32::Foundation::FALSE;
@@ -824,6 +824,18 @@ mod tests {
             .filter(|entry| !entry.folder.is_empty())
             .map(|entry| format!(r"{}\{}", entry.folder, entry.name))
             .collect()
+    }
+
+    /// Waits for the thread whose parts come to `receiver` to end: the
+    /// sender of its `found` goes with it.
+    fn wait_end(receiver: &Receiver<Batch>) {
+        loop {
+            match receiver.recv_timeout(Duration::from_secs(10)) {
+                Ok(_) => {}
+                Err(RecvTimeoutError::Disconnected) => return,
+                Err(RecvTimeoutError::Timeout) => panic!("the thread did not end"),
+            }
+        }
     }
 
     #[test]
@@ -1137,17 +1149,122 @@ mod tests {
     }
 
     #[test]
+    fn the_thread_of_a_search_ends_when_it_stops_or_goes() {
+        let folder = Folder::new("end");
+        folder.file(r"sub\alpha.txt");
+        let mut explorer = explorer(&folder, "alpha", false);
+        // Stopped, it no longer waits for another filter.
+        let mut searches = Searches::default();
+        let (sender, receiver) = mpsc::channel();
+        let search = explorer.search().unwrap().clone();
+        searches
+            .search(&search, &[], move |batch| {
+                let _ = sender.send(batch);
+            })
+            .unwrap();
+        take(&mut explorer, &receiver);
+        searches.stop();
+        wait_end(&receiver);
+        assert!(searches.finish(Duration::from_secs(5)));
+        // Nor once nobody keeps it.
+        let (searcher, receiver) = spawn(&explorer, &[], LIMITS);
+        drop(searcher);
+        wait_end(&receiver);
+    }
+
+    #[test]
+    fn finishing_says_whether_the_threads_ended_in_time() {
+        let folder = Folder::new("late");
+        folder.file(r"sub\alpha.txt");
+        let explorer = explorer(&folder, "alpha", false);
+        let search = explorer.search().unwrap().clone();
+        // A thread that waits in its first part, until `go` goes.
+        let stuck = || {
+            let (sender, receiver) = mpsc::channel();
+            let (go, wait) = mpsc::channel::<()>();
+            let found = move |batch: Batch| {
+                let _ = sender.send(batch);
+                let _ = wait.recv();
+            };
+            (found, receiver, go)
+        };
+        let (found, receiver, go) = stuck();
+        let searcher = Searcher::spawn(&search, &[], found).unwrap();
+        receiver.recv_timeout(Duration::from_secs(20)).unwrap();
+        assert!(!searcher.finish(Duration::from_millis(50)));
+        drop(go);
+        wait_end(&receiver);
+        // The searches of an explorer wait for the older ones too, which
+        // they keep while their threads have not ended.
+        let mut searches = Searches::default();
+        let (found, receiver, go) = stuck();
+        searches.search(&search, &[], found).unwrap();
+        receiver.recv_timeout(Duration::from_secs(20)).unwrap();
+        let again = Search {
+            reading: search.ticket,
+            ..search.clone()
+        };
+        searches.search(&again, &[], |_| {}).unwrap();
+        let hidden = Search {
+            show_hidden: true,
+            ..again
+        };
+        searches.search(&hidden, &[], |_| {}).unwrap();
+        // Time enough for the other two to end.
+        assert!(!searches.finish(Duration::from_secs(1)));
+        drop(go);
+        wait_end(&receiver);
+    }
+
+    #[test]
     fn it_gives_the_best_ones_and_counts_all_of_them() {
         let folder = Folder::new("best");
-        let count = KEPT + 50;
+        // More than a chunk, for the filter that comes after the walk.
+        let count = CHUNK + 50;
         for number in 0..count {
             folder.file(&format!(r"sub\a{number}.txt"));
         }
         let mut explorer = explorer(&folder, "a", false);
-        let (_searcher, receiver) = spawn(&explorer, &[], LIMITS);
-        take(&mut explorer, &receiver);
+        let (searcher, receiver) = spawn(&explorer, &[], LIMITS);
+        let parts = take(&mut explorer, &receiver);
+        // It gives only those: each name after them is worse, as they all
+        // score the same, and the later ones go after.
+        let given: usize = parts.iter().map(|part| part.found.len()).sum();
+        assert_eq!(given, KEPT);
         assert_eq!(explorer.len(), KEPT);
         assert_eq!(explorer.filtered(), Some((count, count + 1)));
+        // Another filter filters again all that it walked, a chunk at a
+        // time, and says that it ended only once it filtered all of it.
+        explorer.set_filter("a.");
+        let search = explorer.search().unwrap().clone();
+        searcher.filter(&search);
+        take(&mut explorer, &receiver);
+        assert_eq!(explorer.filtered(), Some((count, count + 1)));
+        assert_eq!(explorer.progress(), Some(Progress::Done));
+        assert!(searcher.finish(Duration::from_secs(5)));
+    }
+
+    #[test]
+    fn while_it_walks_it_tells_the_counts_every_50_ms() {
+        let folder = Folder::new("every");
+        let folders = 100;
+        for number in 0..folders {
+            folder.file(&format!(r"f{number}\x.txt"));
+        }
+        let mut explorer = explorer(&folder, "zz", false);
+        let started = Instant::now();
+        let (searcher, receiver) = spawn(&explorer, &[], LIMITS);
+        let parts = take(&mut explorer, &receiver);
+        let took = started.elapsed();
+        assert_eq!(explorer.filtered(), Some((0, 2 * folders)));
+        // Not one for each folder: one every EVERY, at most, and the last.
+        let most = usize::try_from(took.as_millis() / EVERY.as_millis()).unwrap_or(usize::MAX);
+        assert!(
+            parts.len() <= most.saturating_add(2),
+            "{} parts in {took:?}",
+            parts.len()
+        );
+        assert!(searcher.finish(Duration::from_secs(5)));
     }
 
     #[test]
@@ -1174,6 +1291,33 @@ mod tests {
         });
         let found: Vec<usize> = parts.iter().map(|part| part.found.len()).collect();
         assert_eq!(found, [0, 1]);
+    }
+
+    #[test]
+    fn the_entries_after_the_first_ones_wait_for_the_next_part() {
+        let mut explorer = Explorer::new(false);
+        let request = explorer.open(r"C:\nowhere");
+        explorer.listed(request.ticket, Ok(Listing::new()));
+        explorer.set_filter("a");
+        let mut filter = Filter::new(explorer.search().unwrap().ticket, "a");
+        let mut store = Store::default();
+        let root = store.add_folder("").unwrap();
+        let mut parts = Vec::new();
+        for name in ["a", "ab"] {
+            assert!(store.add_entry(root, name, Kind::default(), 1));
+            filter.filter(&store, CHUNK);
+            filter.give(&store, Progress::Searching, false, &mut |part| {
+                parts.push(part);
+            });
+        }
+        // The first one went at once; the next one waits, EVERY after it.
+        assert_eq!(parts.len(), 1);
+        thread::sleep(EVERY);
+        filter.give(&store, Progress::Searching, false, &mut |part| {
+            parts.push(part);
+        });
+        let found: Vec<usize> = parts.iter().map(|part| part.found.len()).collect();
+        assert_eq!(found, [1, 1]);
     }
 
     #[test]
