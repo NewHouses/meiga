@@ -697,7 +697,9 @@ fn keep(
 
 #[cfg(test)]
 mod tests {
+    use std::ffi::OsString;
     use std::fs;
+    use std::os::windows::ffi::OsStringExt;
     use std::path::PathBuf;
     use std::process::Command;
     use std::sync::mpsc::{self, Receiver};
@@ -906,6 +908,32 @@ mod tests {
         let kind = explorer.get(0).unwrap().kind;
         assert!(kind.folder && kind.link);
         assert_eq!(explorer.progress(), Some(Progress::Done));
+    }
+
+    #[test]
+    fn it_finds_the_folders_in_the_cloud_or_without_a_path_but_does_not_walk_them() {
+        let folder = Folder::new("elsewhere");
+        // As a folder of OneDrive whose entries are only in the cloud.
+        folder.file(r"sub\cloud\x.txt");
+        let cloud = wide(folder.0.join(r"sub\cloud").to_str().unwrap());
+        // SAFETY: the path ends with a null.
+        let offline = unsafe { SetFileAttributesW(cloud.as_ptr(), FILE_ATTRIBUTE_OFFLINE) };
+        assert_ne!(offline, FALSE);
+        // And one whose name is not valid UTF-16, which has no path.
+        let lossy = folder
+            .0
+            .join("sub")
+            .join(OsString::from_wide(&[u16::from(b'x'), 0xD800]));
+        fs::create_dir_all(&lossy).unwrap();
+        fs::write(lossy.join("x.txt"), b"").unwrap();
+        let mut explorer = explorer(&folder, "x", false);
+        let (searcher, receiver) = spawn(&explorer, &[], LIMITS);
+        take(&mut explorer, &receiver);
+        assert_eq!(below(&explorer), ["sub\\x\u{FFFD}"]);
+        explorer.set_filter("cloud");
+        searcher.filter(explorer.search().unwrap());
+        take(&mut explorer, &receiver);
+        assert_eq!(below(&explorer), [r"sub\cloud"]);
     }
 
     #[test]
