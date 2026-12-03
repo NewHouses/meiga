@@ -28,7 +28,9 @@
 //! - typed, a key every 100 ms, faster than most people type: the walk
 //!   starts with the first letter, as in the explorer, and each key filters
 //!   what it walked so far and what comes; of the keys that find some
-//!   entries, the slowest, and the last one.
+//!   entries, the slowest, up to its first entries or, if the next key
+//!   came before them, up to the first ones of a later key, which are also
+//!   its; and the last one.
 //!
 //! Each round measures each name once in each way, after a round that is
 //! not counted; it shows the median of the rounds, 11 unless `--rounds`
@@ -91,9 +93,9 @@ struct Times {
     matching: usize,
 }
 
-/// Of a name typed a key every [`TYPING`]: the slowest time from a key to
-/// the first entries found for it, of the keys that find some, and the
-/// time of the last key.
+/// Of a name typed a key every [`TYPING`]: the slowest wait after a key for
+/// entries found ([`Keys::waits`]), of the keys that find some, and the one
+/// of the last key.
 #[derive(Clone, Copy, Default)]
 struct Typed {
     slowest: Option<Duration>,
@@ -227,16 +229,57 @@ fn letters(text: &str) -> Vec<String> {
         .collect()
 }
 
-/// Notes in `firsts` when the first entries found for each key of `keys`
-/// came, from the key.
-fn note(keys: &[(Ticket, Instant)], firsts: &mut [Option<Duration>], (at, batch): &Part) {
-    if batch.found.is_empty() {
-        return;
+/// What came for each key of a typing: when its first entries found came,
+/// and whether its search ended.
+struct Keys {
+    /// The ticket of the search of each key, and when it was typed.
+    typed: Vec<(Ticket, Instant)>,
+    firsts: Vec<Option<Instant>>,
+    ended: Vec<bool>,
+}
+
+impl Keys {
+    fn new(count: usize) -> Self {
+        Self {
+            typed: Vec::with_capacity(count),
+            firsts: vec![None; count],
+            ended: vec![false; count],
+        }
     }
-    if let Some(index) = keys.iter().position(|(ticket, _)| *ticket == batch.ticket)
-        && firsts[index].is_none()
-    {
-        firsts[index] = Some(at.duration_since(keys[index].1));
+
+    /// Notes what `part` brings for its key.
+    fn note(&mut self, (at, batch): &Part) {
+        let Some(index) = self
+            .typed
+            .iter()
+            .position(|(ticket, _)| *ticket == batch.ticket)
+        else {
+            return;
+        };
+        if !batch.found.is_empty() && self.firsts[index].is_none() {
+            self.firsts[index] = Some(*at);
+        }
+        self.ended[index] |= batch.progress != Progress::Searching;
+    }
+
+    /// How long the user waited after each key for entries found: up to its
+    /// first ones or, if the next key came before them, up to the first ones
+    /// of a later key, which are also its; but not after a key whose search
+    /// ended without any.
+    fn waits(&self) -> Vec<Option<Duration>> {
+        self.typed
+            .iter()
+            .enumerate()
+            .map(|(index, &(_, typed))| {
+                let first = self.firsts[index].or_else(|| {
+                    if self.ended[index] {
+                        return None;
+                    }
+                    self.firsts[index + 1..].iter().flatten().min().copied()
+                })?;
+                Some(first.duration_since(typed))
+            })
+            .collect()
     }
 }
 
@@ -244,8 +287,7 @@ fn note(keys: &[(Ticket, Instant)], firsts: &mut [Option<Duration>], (at, batch)
 fn typing(folder: &str, name: &str, ignore: &[String]) -> Typed {
     let mut explorer = explorer(folder);
     let letters = letters(name);
-    let mut firsts = vec![None; letters.len()];
-    let mut keys = Vec::with_capacity(letters.len());
+    let mut keys = Keys::new(letters.len());
     let (sender, receiver) = mpsc::channel();
     let mut searcher: Option<Searcher> = None;
     let start = Instant::now();
@@ -256,13 +298,13 @@ fn typing(folder: &str, name: &str, ignore: &[String]) -> Typed {
             let Ok(part) = receiver.recv_timeout(left) else {
                 break;
             };
-            note(&keys, &mut firsts, &part);
+            keys.note(&part);
         }
         explorer.set_filter(filter);
         let Some(search) = explorer.search().cloned() else {
             return Typed::default();
         };
-        keys.push((search.ticket, Instant::now()));
+        keys.typed.push((search.ticket, Instant::now()));
         if let Some(searcher) = &searcher {
             searcher.filter(&search);
         } else {
@@ -277,9 +319,9 @@ fn typing(folder: &str, name: &str, ignore: &[String]) -> Typed {
     }
     drop(sender);
     // The parts of the last key, until its search ends.
-    let last = keys.last().map(|(ticket, _)| *ticket);
+    let last = keys.typed.last().map(|(ticket, _)| *ticket);
     while let Ok(part) = receiver.recv() {
-        note(&keys, &mut firsts, &part);
+        keys.note(&part);
         if Some(part.1.ticket) == last && part.1.progress != Progress::Searching {
             break;
         }
@@ -287,12 +329,12 @@ fn typing(folder: &str, name: &str, ignore: &[String]) -> Typed {
     if let Some(searcher) = searcher {
         searcher.finish(Duration::from_secs(10));
     }
+    let waits = keys.waits();
     Typed {
-        slowest: firsts.iter().flatten().max().copied(),
-        last: firsts.last().copied().flatten(),
+        slowest: waits.iter().flatten().max().copied(),
+        last: waits.last().copied().flatten(),
     }
 }
-
 fn milliseconds(time: Duration) -> f64 {
     time.as_secs_f64() * 1e3
 }
