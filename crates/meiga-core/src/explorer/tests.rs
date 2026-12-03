@@ -1310,6 +1310,42 @@ fn without_letters_the_folder_on_the_way_to_an_entry_found_below_is_selected() {
 }
 
 #[test]
+fn reading_again_keeps_the_entry_that_the_user_selected_while_the_search_comes_again() {
+    let entries = [("main.rs", FILE), ("mod.rs", FILE)];
+    let mut explorer = showing(r"C:\src", &entries, false);
+    explorer.set_filter("m");
+    assert_eq!(selected_name(&explorer), Some("main.rs"));
+    assert!(explorer.select_by(1));
+    let request = explorer.refresh().expect("a request");
+    explorer.listed(request.ticket, Ok(listing(&entries)));
+    assert_eq!(selected_name(&explorer), Some("mod.rs"));
+    // The entries found below come again, and the selection stays.
+    let better = vec![found(r"a\m", FILE, 1, 0, score("m", "main.rs") + 10)];
+    explorer.found(batch(&explorer, better, 1, 1, Progress::Done));
+    assert_eq!(selected_name(&explorer), Some("mod.rs"));
+}
+
+#[test]
+fn showing_the_hidden_entries_follows_the_best_one_if_the_selected_one_goes() {
+    let mut explorer = showing(r"C:\src", &[("model", FOLDER)], false);
+    explorer.set_filter("mod");
+    let below = vec![found(r"a\mod.rs", FILE, 1, 0, score("mod", "mod.rs"))];
+    explorer.found(batch(&explorer, below, 1, 1, Progress::Searching));
+    let index = paths(&explorer)
+        .iter()
+        .position(|path| path == r"a\mod.rs")
+        .unwrap();
+    assert!(explorer.select(index));
+    // The entry found below goes with its search: the best one is selected,
+    // and followed while the next search finds a better one.
+    explorer.set_show_hidden(true);
+    assert_eq!(selected_name(&explorer), Some("model"));
+    let better = vec![found(r"b\mod", FOLDER, 1, 0, score("mod", "model") + 10)];
+    explorer.found(batch(&explorer, better, 1, 1, Progress::Done));
+    assert_eq!(selected_name(&explorer), Some("mod"));
+}
+
+#[test]
 fn going_to_another_folder_stops_the_search() {
     let mut explorer = showing(r"C:\src", &[("meiga", FOLDER), ("notes", FOLDER)], false);
     explorer.set_filter("me");

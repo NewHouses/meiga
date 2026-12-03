@@ -496,9 +496,18 @@ impl Shown {
         self.index_of(place)
     }
 
+    /// The place in the listing of the entry that is selected, if it is one
+    /// of the folder.
+    fn selected_place(&self) -> Option<u32> {
+        match *self.visible.get(self.selected?)? {
+            Item::Here(place) => Some(place),
+            Item::Below(_) => None,
+        }
+    }
+
     /// The place in the listing of the entry that is selected or, for one
     /// found below, of the folder of the listing on the way to it.
-    fn selected_place(&self) -> Option<u32> {
+    fn selected_way(&self) -> Option<u32> {
         match *self.visible.get(self.selected?)? {
             Item::Here(place) => Some(place),
             Item::Below(index) => {
@@ -720,6 +729,13 @@ impl Explorer {
             Ok(listing) => (listing, None),
             Err(failure) => (Listing::new(), Some(failure)),
         };
+        // Read again, the folder keeps the entry that the user selected, also
+        // while the entries found below come again.
+        let following = self
+            .shown
+            .as_ref()
+            .filter(|shown| shown.folder == pending.request.folder)
+            .is_none_or(|shown| shown.following);
         let mut shown = Shown {
             folder: pending.request.folder,
             ticket,
@@ -734,10 +750,9 @@ impl Explorer {
             below: None,
         };
         shown.show(self.show_hidden, &mut self.matcher);
-        shown.selected = pending
-            .select
-            .and_then(|name| shown.visible_place(&name))
-            .or_else(|| shown.first());
+        let kept = pending.select.and_then(|name| shown.visible_place(&name));
+        shown.following = following || kept.is_none();
+        shown.selected = kept.or_else(|| shown.first());
         self.shown = Some(shown);
         self.search_below();
         true
@@ -789,7 +804,8 @@ impl Explorer {
     /// Shows the hidden entries, or hides them. The entry that is selected
     /// stays selected if it is still shown; if not, without a filter, the
     /// next one that is, or else the last one, and with a filter, the best
-    /// one. Returns whether it shows other entries.
+    /// one, which the selection follows from then on. Returns whether it
+    /// shows other entries.
     pub fn set_show_hidden(&mut self, show: bool) -> bool {
         if self.show_hidden == show {
             return false;
@@ -812,8 +828,10 @@ impl Explorer {
         let Some(shown) = &mut self.shown else {
             return false;
         };
+        let kept = selected.and_then(|place| shown.index_of(place));
+        shown.following |= kept.is_none();
         shown.selected = match selected {
-            Some(place) if !shown.visible.is_empty() => shown.index_of(place).or_else(|| {
+            Some(place) if !shown.visible.is_empty() => kept.or_else(|| {
                 if shown.query.is_empty() {
                     let index = shown.visible.partition_point(
                         |&item| matches!(item, Item::Here(other) if other < place),
@@ -884,7 +902,7 @@ impl Explorer {
         if query == shown.query {
             return false;
         }
-        let selected = shown.selected_place();
+        let selected = shown.selected_way();
         shown.query = query;
         shown.show(self.show_hidden, &mut self.matcher);
         self.search_below();
