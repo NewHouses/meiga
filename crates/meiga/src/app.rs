@@ -118,7 +118,8 @@ impl App {
     /// The reader thread of the session of a tab, whose identifier is
     /// `tab`, woke the window up: its title, its screen, the clipboard, a
     /// synchronized update, or more than one, changed. Or a thread of the
-    /// explorer, with [`explorer::WAKE`]: the listing of a folder came.
+    /// explorer, with [`explorer::WAKE`]: the listing of a folder came, or a
+    /// part of the search below it.
     fn wake(&mut self, window: &Window, tab: u64) -> Result<(), HandlerError> {
         let Content::Terminal(tabs) = &mut self.content else {
             return Ok(());

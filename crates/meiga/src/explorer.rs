@@ -90,8 +90,8 @@ use meiga_win::window::{CaretSettings, MouseSettings, Waker};
 use crate::blink;
 use crate::scrollbar::{ScrollBar, Scrolled};
 
-/// The number with which a reading wakes the window up: no tab has it, as
-/// theirs start at 1.
+/// The number with which a reading or the search wakes the window up: no
+/// tab has it, as theirs start at 1.
 pub const WAKE: u64 = 0;
 
 /// The most UTF-16 code units of the filter: as many as the longest name of
@@ -100,9 +100,9 @@ pub const FILTER_LIMIT: usize = 255;
 
 /// How long the panel waits for a folder before it says that it reads it.
 const READING: Duration = Duration::from_millis(300);
-/// How long meiga waits, when it ends, for the threads that still read: one
-/// that waits for a folder of the network that does not answer can take
-/// longer.
+/// How long meiga waits, when it ends, for the threads that still read or
+/// search: one that waits for a folder of the network that does not answer
+/// can take longer.
 const FINISH: Duration = Duration::from_secs(1);
 
 /// The colours, until they can be configured (subphase 8.3): the ones of
@@ -117,8 +117,8 @@ const HOVERED: Rgb = Rgb::new(0x2b, 0x2f, 0x37);
 const SELECTED: Rgb = Rgb::new(0x37, 0x3c, 0x47);
 const PRESSED: Rgb = Rgb::new(0x3a, 0x3f, 0x49);
 const TEXT: Rgb = Rgb::new(0xd4, 0xd7, 0xdd);
-/// The hidden entries, what the panel says instead of the entries, and how
-/// many entries match the filter.
+/// The hidden entries, the folders of the entries found below, what the
+/// panel says instead of the entries, and how many entries match the filter.
 const DIM: Rgb = TEXT.mix(BACKGROUND, 112);
 const FOLDER_ICON: Rgb = Rgb::new(0xdc, 0xb6, 0x7a);
 const FILE_ICON: Rgb = Rgb::new(0x9a, 0xa0, 0xaa);
