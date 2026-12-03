@@ -158,6 +158,12 @@ jobs:
       - name: Check the filter measurement
         run: cargo bench -p meiga-core --bench filter --locked
 
+      # What searching below a made-up folder of twelve repositories costs,
+      # up to the first entries found and to the end (ADR 0040): it shows
+      # the numbers, and judges nothing.
+      - name: Check the search measurement
+        run: cargo bench -p meiga-win --bench search --locked
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: dist/*.zip

@@ -54,5 +54,11 @@ windows-sys = { workspace = true, features = [
 name = "listing"
 harness = false
 
+# What searching below a folder costs (ADR 0040): cargo bench -p meiga-win
+# --bench search.
+[[bench]]
+name = "search"
+harness = false
+
 [lints]
 workspace = true
