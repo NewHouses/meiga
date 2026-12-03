@@ -8,7 +8,7 @@ fn scanned(parts: &[&[u8]]) -> Vec<Report> {
     let mut scanner = Scanner::new();
     let mut found = Vec::new();
     for part in parts {
-        scanner.scan(part, |report| found.push(report));
+        scanner.scan(part, |report, _| found.push(report));
     }
     found
 }
@@ -273,12 +273,35 @@ fn a_text_longer_than_the_maximum_is_ignored_whole() {
     let mut found = Vec::new();
     // In pieces, and followed by another one, which counts.
     for piece in osc(&longer).as_bytes().chunks(1000) {
-        scanner.scan(piece, |report| found.push(report));
+        scanner.scan(piece, |report, _| found.push(report));
     }
-    scanner.scan(b"\x1b]133;A\x07", |report| found.push(report));
+    scanner.scan(b"\x1b]133;A\x07", |report, _| found.push(report));
     assert_eq!(found, [Report::Mark(Mark::Prompt)]);
     // The text gave its memory back.
     assert!(scanner.text.capacity() <= KEPT_CAPACITY);
+}
+
+#[test]
+fn it_says_where_each_osc_ends_in_its_read() {
+    let mut scanner = Scanner::new();
+    let mut found = Vec::new();
+    // BEL ends the first one, the ESC of ST the second one, and the third
+    // one ends in the next read.
+    scanner.scan(
+        b"ab\x1b]133;A\x07$ \x1b]133;B\x1b\\x\x1b]13",
+        |report, end| {
+            found.push((report, end));
+        },
+    );
+    scanner.scan(b"3;C\x07", |report, end| found.push((report, end)));
+    assert_eq!(
+        found,
+        [
+            (Report::Mark(Mark::Prompt), 9),
+            (Report::Mark(Mark::Command), 19),
+            (Report::Mark(Mark::Output), 3),
+        ]
+    );
 }
 
 #[test]
@@ -324,13 +347,13 @@ fn the_text_keeps_the_memory_of_a_usual_path_and_gives_back_the_rest() {
     let osc = |len: usize| format!("\x1b]9;9;C:\\{}\x07", "x".repeat(len));
     // A long path, as a prompt gives it again and again: its memory stays,
     // and the next one does not ask for more.
-    scanner.scan(osc(3000).as_bytes(), |_| {});
+    scanner.scan(osc(3000).as_bytes(), |_, _| {});
     let kept = scanner.text.capacity();
     assert!(kept >= 3000, "{kept}");
-    scanner.scan(osc(3000).as_bytes(), |_| {});
+    scanner.scan(osc(3000).as_bytes(), |_, _| {});
     assert_eq!(scanner.text.capacity(), kept);
     // A much longer one gives back what goes over 4 KiB.
-    scanner.scan(osc(100_000).as_bytes(), |_| {});
+    scanner.scan(osc(100_000).as_bytes(), |_, _| {});
     assert!(scanner.text.capacity() <= 4 * 1024);
 }
 
@@ -467,7 +490,7 @@ proptest! {
                 break;
             }
             let (piece, after) = rest.split_at(size.min(rest.len()));
-            scanner.scan(piece, |report| found.push(report));
+            scanner.scan(piece, |report, _| found.push(report));
             rest = after;
         }
         prop_assert_eq!(found, reference.found, "{:?}", output);

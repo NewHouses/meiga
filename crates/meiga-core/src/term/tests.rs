@@ -674,6 +674,78 @@ fn only_the_folders_of_this_computer_count_for_a_new_program() {
     assert_eq!(terminal.shell().first_path(), Some("/srv"));
 }
 
+/// A prompt of PowerShell after a new line, between its marks A and B.
+const PROMPT: &[u8] = b"\r\n\x1b]133;A\x1b\\PS C:\\> \x1b]133;B\x1b\\";
+
+#[test]
+fn the_command_line_of_a_prompt_is_untouched_until_something_is_written_after_it() {
+    let mut terminal = Terminal::new(GridSize::new(20, 4));
+    // Before the first prompt, the terminal does not know.
+    assert!(!terminal.prompt_untouched());
+    assert_eq!(terminal.shell().prompts(), 0);
+    terminal.feed(PROMPT);
+    assert!(terminal.prompt_untouched());
+    assert_eq!(terminal.shell().prompts(), 1);
+    // Modes, colours, a title and the cursor put again where it is.
+    terminal.feed(b"\x1b[?25l\x1b[?25h\x1b[32m\x1b]0;x\x07\x1b[2;9H");
+    assert!(terminal.prompt_untouched());
+    // What the user types, the shell writes; deleting it, the line was
+    // touched anyway.
+    terminal.feed(b"abc");
+    assert!(!terminal.prompt_untouched());
+    terminal.feed(b"\x08\x08\x08\x1b[K");
+    assert!(!terminal.prompt_untouched());
+    // Ctrl+C leaves the line, and a new prompt comes with the same mark.
+    terminal.feed(b"^C");
+    terminal.feed(PROMPT);
+    assert!(terminal.prompt_untouched());
+    assert_eq!(terminal.shell().prompts(), 2);
+    assert_eq!(terminal.shell().mark(), Some(Mark::Command));
+}
+
+#[test]
+fn what_comes_after_the_prompt_in_the_same_read_counts() {
+    let mut terminal = Terminal::new(GridSize::new(20, 6));
+    let mut read = PROMPT.to_vec();
+    read.extend_from_slice(b"dir");
+    terminal.feed(&read);
+    assert!(!terminal.prompt_untouched());
+    // Of two prompts in a read, with BEL, the last one.
+    terminal.feed(b"\r\n\x1b]133;A\x07$ \x1b]133;B\x07x\r\n\x1b]133;A\x07$ \x1b]133;B\x07");
+    assert!(terminal.prompt_untouched());
+    assert_eq!(terminal.shell().prompts(), 3);
+}
+
+#[test]
+fn moving_the_cursor_or_the_rows_touches_the_command_line() {
+    let mut terminal = Terminal::new(GridSize::new(20, 4));
+    terminal.feed(PROMPT);
+    terminal.feed(b"\x1b[D");
+    assert!(!terminal.prompt_untouched());
+    // The rows go up into the history, without a new line.
+    terminal.feed(PROMPT);
+    terminal.feed(b"\x1b[S");
+    assert!(!terminal.prompt_untouched());
+    // A new size, a reset and a new start move the rows.
+    terminal.feed(PROMPT);
+    terminal.resize(GridSize::new(30, 4));
+    assert!(!terminal.prompt_untouched());
+    terminal.feed(PROMPT);
+    terminal.feed(b"\x1bc");
+    assert!(!terminal.prompt_untouched());
+    terminal.feed(PROMPT);
+    terminal.restart();
+    assert!(!terminal.prompt_untouched());
+    // In a synchronized update, the cursor is not there yet.
+    terminal.feed(b"\x1b[?2026h");
+    terminal.feed(PROMPT);
+    assert!(!terminal.prompt_untouched());
+    terminal.end_sync();
+    assert!(!terminal.prompt_untouched());
+    terminal.feed(PROMPT);
+    assert!(terminal.prompt_untouched());
+}
+
 #[test]
 fn the_name_of_a_folder_is_the_last_part_of_its_path() {
     let windows = |path: &str| Folder::Windows(path.to_owned());

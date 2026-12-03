@@ -104,14 +104,18 @@ impl Scanner {
     }
 
     /// Reads the next bytes of the output, and gives `report` what the shell
-    /// said in them, in order.
-    pub fn scan(&mut self, bytes: &[u8], mut report: impl FnMut(Report)) {
+    /// said in them, in order, with where in `bytes` each one ends: the byte
+    /// that ends its OSC, BEL, CAN, SUB or ESC, which `vte` reads next. The
+    /// cursor of the screen is where it was before the OSC, which moves
+    /// nothing.
+    pub fn scan(&mut self, bytes: &[u8], mut report: impl FnMut(Report, usize)) {
         let mut rest = bytes;
         while !rest.is_empty() {
+            let start = bytes.len() - rest.len();
             rest = match self.state {
                 State::Ground { escape } => self.find_start(rest, escape),
                 State::Number => self.read_number(rest),
-                State::Text(kind) => self.read_text(rest, kind, &mut report),
+                State::Text(kind) => self.read_text(rest, kind, start, &mut report),
             };
         }
     }
@@ -230,22 +234,24 @@ impl Scanner {
     }
 
     /// Reads the text of an OSC of `kind`, gives `report` what it says when it
-    /// ends, and returns what comes after the part of `bytes` that it read.
+    /// ends, with where it ends, from `start`, where `bytes` start in the read,
+    /// and returns what comes after the part of `bytes` that it read.
     fn read_text<'a>(
         &mut self,
         bytes: &'a [u8],
         kind: Kind,
-        report: &mut impl FnMut(Report),
+        start: usize,
+        report: &mut impl FnMut(Report, usize),
     ) -> &'a [u8] {
         for (at, &byte) in bytes.iter().enumerate() {
             match byte {
                 0x00..=0x06 | 0x08..=0x17 | 0x19 | 0x1c..=0x1f => {}
                 BEL | CAN | SUB => {
-                    self.end_text(kind, report);
+                    self.end_text(kind, start + at, report);
                     return &bytes[at + 1..];
                 }
                 ESC => {
-                    self.end_text(kind, report);
+                    self.end_text(kind, start + at, report);
                     return &bytes[at..];
                 }
                 _ => {
@@ -260,13 +266,14 @@ impl Scanner {
         &[]
     }
 
-    /// The OSC ended: what it says goes to `report`, unless it was too long.
-    fn end_text(&mut self, kind: Kind, report: &mut impl FnMut(Report)) {
+    /// The OSC ended at `end`: what it says goes to `report`, unless it was
+    /// too long.
+    fn end_text(&mut self, kind: Kind, end: usize, report: &mut impl FnMut(Report, usize)) {
         self.state = State::Ground { escape: false };
         if !self.too_long
             && let Some(said) = read(kind, &self.text)
         {
-            report(said);
+            report(said, end);
         }
         self.text.clear();
         self.text.shrink_to(KEPT_CAPACITY);

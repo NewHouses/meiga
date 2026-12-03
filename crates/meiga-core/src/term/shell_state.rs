@@ -84,6 +84,9 @@ pub struct ShellState {
     first_host: Option<String>,
     /// The path of that first folder: where the shell started.
     first_path: Option<String>,
+    /// How many prompts the shell ended, with the mark B, also the same mark
+    /// again: one more says that a new prompt came.
+    prompts: u64,
     /// Something changed since the terminal last took its changes.
     changed: bool,
     /// The folder changed since the terminal last took its changes.
@@ -127,6 +130,13 @@ impl ShellState {
         self.mark
     }
 
+    /// How many prompts the shell ended, with the mark B: when the number
+    /// goes up, a new prompt came, also if the last mark already was B, as
+    /// after Ctrl+C on a command line.
+    pub const fn prompts(&self) -> u64 {
+        self.prompts
+    }
+
     /// The exit code of the last command that ended (D), if the shell gave
     /// it. It stays while the next prompt is shown and a new command runs.
     pub const fn exit_code(&self) -> Option<i32> {
@@ -150,6 +160,9 @@ impl ShellState {
                 }
             }
             Report::Mark(mark) => {
+                if mark == Mark::Command {
+                    self.prompts += 1;
+                }
                 if self.mark != Some(mark) {
                     self.mark = Some(mark);
                     self.changed = true;

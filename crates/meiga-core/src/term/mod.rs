@@ -262,6 +262,14 @@ pub struct Terminal {
     titles: Titles,
     /// What the shell said last.
     shell: ShellState,
+    /// Where the command line of the last prompt starts: the cursor at its
+    /// mark B, with the rows that the history had then. `None` before the
+    /// first prompt, and when the rows moved since in another way than
+    /// with what the program wrote: a new size, or a new start.
+    prompt_start: Option<(usize, Point)>,
+    /// The program wrote a character or a new line after that mark
+    /// ([`Hooked`]).
+    written_after_prompt: bool,
     /// The colours of the theme, which the program can change.
     theme: Palette,
     /// The size of a cell in pixels, or 0 × 0 while it is not known.
@@ -306,6 +314,8 @@ impl Terminal {
             size,
             titles: Titles::default(),
             shell: ShellState::default(),
+            prompt_start: None,
+            written_after_prompt: false,
             theme: Palette::MEIGA,
             cell: Size::new(0, 0),
             damaged: Vec::new(),
@@ -352,18 +362,44 @@ impl Terminal {
         palette
     }
 
-    /// Reads what the program wrote.
+    /// Reads what the program wrote. Where the last mark B of the read
+    /// ends, the cursor is where the command line of the prompt starts.
     pub fn feed(&mut self, bytes: &[u8]) -> Changes {
         let shell = &mut self.shell;
-        self.scanner.scan(bytes, |report| shell.apply(report));
+        let mut prompt_end = None;
+        self.scanner.scan(bytes, |report, end| {
+            if report == Report::Mark(Mark::Command) {
+                prompt_end = Some(end);
+            }
+            shell.apply(report);
+        });
         let mut hooked = Hooked {
             term: &mut self.term,
             primary: &mut self.primary,
             region_below_top: &mut self.region_below_top,
             titles: &mut self.titles,
             win32_input: &mut self.win32_input,
+            written: &mut self.written_after_prompt,
         };
-        self.parser.advance(&mut hooked, bytes);
+        match prompt_end {
+            Some(end) => {
+                self.parser.advance(&mut hooked, &bytes[..end]);
+                // In a synchronized update, the parser keeps the output for
+                // later, and the cursor is not there yet.
+                self.prompt_start =
+                    self.parser
+                        .sync_timeout()
+                        .sync_timeout()
+                        .is_none()
+                        .then(|| {
+                            let grid = hooked.term.grid();
+                            (grid.history_size(), grid.cursor.point)
+                        });
+                *hooked.written = false;
+                self.parser.advance(&mut hooked, &bytes[end..]);
+            }
+            None => self.parser.advance(&mut hooked, bytes),
+        }
         self.take_changes()
     }
 
@@ -387,6 +423,19 @@ impl Terminal {
     /// code of the last command.
     pub const fn shell(&self) -> &ShellState {
         &self.shell
+    }
+
+    /// Whether the command line of the last prompt is as the shell left it,
+    /// empty: since its mark B, the program wrote no character nor new line,
+    /// and the cursor stayed there, as it does not when the user types, or
+    /// the shell writes. Not before the first prompt, nor after a new size,
+    /// whose rows can be others, until the next prompt.
+    pub fn prompt_untouched(&self) -> bool {
+        !self.written_after_prompt
+            && self.prompt_start.is_some_and(|(history, cursor)| {
+                let grid = self.term.grid();
+                grid.history_size() == history && grid.cursor.point == cursor
+            })
     }
 
     pub fn modes(&self) -> Modes {
@@ -421,6 +470,7 @@ impl Terminal {
             return;
         }
         self.size = size;
+        self.prompt_start = None;
         self.region_below_top = false;
         if self.term.mode().contains(TermMode::ALT_SCREEN) {
             if self.primary.is_none() {
@@ -483,6 +533,7 @@ impl Terminal {
             region_below_top: &mut self.region_below_top,
             titles: &mut self.titles,
             win32_input: &mut self.win32_input,
+            written: &mut self.written_after_prompt,
         };
         self.parser.stop_sync(&mut hooked);
         self.take_changes()
@@ -522,6 +573,7 @@ impl Terminal {
         self.scroll(Scroll::Bottom);
         self.titles = Titles::default();
         self.shell = ShellState::default();
+        self.prompt_start = None;
         let mut pending = lock(&self.pending);
         pending.responses.clear();
         pending.clipboard = None;

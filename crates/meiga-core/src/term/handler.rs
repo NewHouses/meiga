@@ -51,6 +51,9 @@ pub(super) struct Hooked<'a> {
     pub titles: &'a mut Titles,
     /// win32-input-mode is on.
     pub win32_input: &'a mut bool,
+    /// The program wrote a character or a new line, which the terminal
+    /// clears at each mark B, where the command line of a prompt starts.
+    pub written: &'a mut bool,
 }
 
 impl Hooked<'_> {
@@ -200,6 +203,7 @@ impl Handler for Hooked<'_> {
     /// scrolls the region at its bottom.
     #[inline]
     fn input(&mut self, c: char) {
+        *self.written = true;
         let view = self.view_to_keep(*self.region_below_top);
         <Term<Listener> as Handler>::input(self.term, c);
         self.keep_view(view);
@@ -208,6 +212,7 @@ impl Handler for Hooked<'_> {
     /// A tab after the last column goes to the next row, like a character.
     #[inline]
     fn put_tab(&mut self, count: u16) {
+        *self.written = true;
         let view = self.view_to_keep(*self.region_below_top);
         <Term<Listener> as Handler>::put_tab(self.term, count);
         self.keep_view(view);
@@ -217,6 +222,7 @@ impl Handler for Hooked<'_> {
     /// scrolls.
     #[inline]
     fn linefeed(&mut self) {
+        *self.written = true;
         let view = self.view_to_keep(*self.region_below_top);
         <Term<Listener> as Handler>::linefeed(self.term);
         self.keep_view(view);
@@ -226,6 +232,7 @@ impl Handler for Hooked<'_> {
     /// does not use it.
     #[inline]
     fn newline(&mut self) {
+        *self.written = true;
         let view = self.view_to_keep(*self.region_below_top);
         <Term<Listener> as Handler>::newline(self.term);
         self.keep_view(view);
@@ -288,12 +295,14 @@ impl Handler for Hooked<'_> {
     /// `ESC c`: the reset also leaves the alternate screen, and empties the
     /// primary one, history included. The scrolling region is the whole
     /// screen again, and win32-input-mode is off, as every mode. The title,
-    /// and the ones that the program saved, stay.
+    /// and the ones that the program saved, stay. The command line of the
+    /// last prompt is not where it was.
     #[inline]
     fn reset_state(&mut self) {
         <Term<Listener> as Handler>::reset_state(self.term);
         *self.region_below_top = false;
         *self.win32_input = false;
+        *self.written = true;
         if self.primary.take().is_some() {
             resize::new_primary(self.term);
         }
