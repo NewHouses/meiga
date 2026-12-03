@@ -392,6 +392,39 @@ public static int? PriorityOf(int process, string name)
     }
     return null;
 }
+
+// Whether the thread of a process whose name is `name` waits, as the thread
+// of the search below a folder of the explorer does once it has given all
+// that it found; null if the process has none, or has ended.
+public static bool? WaitsOf(int process, string name)
+{
+    System.Diagnostics.Process target;
+    try { target = System.Diagnostics.Process.GetProcessById(process); }
+    catch (ArgumentException) { return null; }
+    using (target)
+    {
+        System.Diagnostics.ProcessThreadCollection threads;
+        try { threads = target.Threads; }
+        catch (InvalidOperationException) { return null; }
+        foreach (System.Diagnostics.ProcessThread thread in threads)
+        {
+            // THREAD_QUERY_LIMITED_INFORMATION
+            IntPtr handle = OpenThread(0x0800, false, (uint)thread.Id);
+            if (handle == IntPtr.Zero) continue;
+            try
+            {
+                IntPtr text;
+                if (GetThreadDescription(handle, out text) < 0) continue;
+                string description;
+                try { description = Marshal.PtrToStringUni(text); }
+                finally { LocalFree(text); }
+                if (description == name) return thread.ThreadState == System.Diagnostics.ThreadState.Wait;
+            }
+            finally { CloseHandle(handle); }
+        }
+    }
+    return null;
+}
 '@
 }
 $api = [Meiga.Tools.ExplorerCheck]
@@ -825,6 +858,27 @@ function Send-EnterOnFound([string]$What) {
             throw "$What`: the window did not draw the panel, $(Show-Rect $panel.Rect)."
         }
     }
+}
+
+# Waits until the search below the folder has given all that it found for
+# its filter, and the window has drawn it: then its thread waits for another
+# filter, for 200 ms in a row. While it walks, it only waits for the disk,
+# for moments.
+function Wait-Search([string]$What) {
+    $state = @{ Since = $null }
+    Wait-For {
+        if ($api::WaitsOf($process.Id, 'folder search')) {
+            if ($null -eq $state.Since) { $state.Since = [DateTime]::UtcNow }
+            ([DateTime]::UtcNow - $state.Since).TotalMilliseconds -ge 200
+        }
+        else {
+            $state.Since = $null
+            $false
+        }
+    } {
+        "$What`: the thread of the search below the folder, folder search, did not end its walk."
+    }
+    Wait-Quiet 400
 }
 
 # Waits until meiga stops drawing, and checks that the frames after the first
@@ -1694,6 +1748,7 @@ try {
     Set-Text 'w 02'
     Send-Press $VK_V $ctrlKeys
     Assert-Drawn $start @($panel.Rect) 'Ctrl+V, with w 02 in the clipboard again'
+    Wait-Search 'With the filter w 02 again'
     $start = @(Get-Log).Count
     Send-Press $VK_ESCAPE
     Assert-Drawn $start @($panel.Rect) 'Esc, with the filter w 02'
