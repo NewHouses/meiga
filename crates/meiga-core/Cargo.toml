@@ -31,5 +31,11 @@ proptest.workspace = true
 name = "scanner"
 harness = false
 
+# What filtering the entries of a folder costs, key by key (ADR 0039): cargo
+# bench -p meiga-core --bench filter.
+[[bench]]
+name = "filter"
+harness = false
+
 [lints]
 workspace = true

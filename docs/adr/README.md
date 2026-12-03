@@ -53,6 +53,7 @@ Un **ADR** (*Architecture Decision Record*) é un documento curto que garda unha
 | [0036](0036-o-estado-de-cada-tab.md) | O estado de cada tab | Aceptado |
 | [0037](0037-a-listaxe-dos-cartafoles.md) | A listaxe dos cartafoles | Aceptado |
 | [0038](0038-o-panel-do-explorador.md) | O panel do explorador | Aceptado |
+| [0039](0039-o-filtro-do-explorador.md) | O filtro do explorador | Aceptado |
 
 ## Como se relacionan
 
@@ -225,6 +226,11 @@ graph TD
     A27 --> A38
     A36 --> A38
     A37 --> A38
+    A14 --> A39["0039 O filtro do explorador"]
+    A30 --> A39
+    A31 --> A39
+    A37 --> A39
+    A38 --> A39
 ```
 
 Cada frecha significa «condiciona»: por exemplo, a política de licenzas (0006) limita que núcleo de terminal (0003) e que ConPTY (0004) se poden usar.

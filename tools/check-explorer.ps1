@@ -32,11 +32,21 @@ that:
   only on its right;
 - in the folder, Down, End and Home draw only the rows of the selection that
   changes, and nothing at the first and the last of its five entries, nor
-  with X; Ctrl+H shows the hidden folder, six entries, and hides it again;
+  with Tab; Ctrl+H shows the hidden folder, six entries, and hides it again;
 - Enter and → go into a folder, Backspace, ← and Alt+Up go up, with the
   folder where it was selected, and F5 reads the folder again, with the same
   entry selected: the folder of one entry, the one that is empty, and the one
   that cannot be read, which show no entries;
+- the letters filter the entries, also the character of an Alt code, which
+  comes when Alt goes up, in a row below the path, from the best one,
+  selected: the first letter and the last one draw the panel, and the
+  others the row and the entries; Backspace deletes the last letter, and the
+  one that empties the filter does not go up while it repeats, but the next
+  one, once it went up, does; Esc deletes the filter, with the same entry
+  selected; Ctrl+V pastes in the filter; and without the focus the caret of
+  the filter goes, and with it, it comes back, and blinks if Windows lets
+  it, drawing only the row of the filter, which the check lets it do while
+  the filter has letters;
 - in the folder of 60 entries, Page Down, End and Home scroll the rows, and
   Page Up within them draws only its two rows; the wheel scrolls them
   without moving the selection; a press on the scroll bar below its thumb
@@ -44,20 +54,22 @@ that:
 - Backspace goes up to the root of the drive, and once more to This PC, which
   has the drives of the computer, with the one of the folder selected; Esc
   closes the panel, and draws again what it covered, and the button;
-- Ctrl+Shift+E opens it too; while it is open, the keys are for it: X draws
-  nothing, Ctrl+Shift+T opens no tab, and the program gets none of them,
-  neither going down nor going up, but it gets Ctrl and Shift going up, which
-  went down for it before Ctrl+Shift+E; opened again in the folder that it
-  showed, it keeps the selection; and Ctrl+Shift+E closes it;
+- Ctrl+Shift+E opens it too; while it is open, the keys are for it: Tab
+  draws nothing, Ctrl+Shift+T opens no tab, X writes in the filter and Esc
+  deletes it, and the program gets none of them, neither going down nor
+  going up, but it gets Ctrl and Shift going up, which went down for it
+  before Ctrl+Shift+E; opened again in the folder that it showed, it keeps
+  the selection; and Ctrl+Shift+E closes it;
 - it stays open, in its new place, when the window changes size, when it is
   minimized and restored, and when the right button goes down on the band
   above the tabs, where Windows handles the mouse: Esc closes it then, and
   does not reach the program;
 - the pointer highlights a row; a click selects an entry, and a double click
   goes into a folder; a click on a part of the path goes to its folder, with
-  the folder where it was selected; a button that goes down outside the
-  panel closes it, and does nothing else: the middle button on the tab does
-  not close the tab;
+  the folder where it was selected, and one on This PC, on its left, goes
+  there, with the drive where it was selected; a button that goes down
+  outside the panel closes it, and does nothing else: the middle button on
+  the tab does not close the tab;
 - in a copy of the tab, whose shell says that it is in another folder, the
   panel opens there; a click on another tab closes it, and does not show
   that tab; and when the program of its tab ends, the tab closes, and the
@@ -67,11 +79,20 @@ that:
 The first OK line tells how long the frames that opened the panel took to
 compose and present, and how long after the first one its entries came.
 
+On a screen so tall that the panel would have 60 rows or more, as at a
+scale of 100 %, the check makes the window lower first, with 40 rows: the
+folder of 60 entries has to scroll.
+
 As check-menu.ps1 does, the check moves the pointer out of the window,
 posts its messages while the thread of the window is suspended, and does not
 count on the highlights that the pointer makes staying. It types each key
 with the key state that it needs, which it shares with the thread of the
 window (see check-tabs.ps1).
+
+The check uses the clipboard, to paste in the filter: if it had text, the
+check puts it back at the end, as text; if it has something else, such as an
+image or files, which it could not put back, the check stops before it
+changes it.
 
 It needs PowerShell 7 (pwsh) in the PATH, for the script in the terminal,
 and icacls, to make the folder that nobody can list.
@@ -216,6 +237,43 @@ public static extern bool ClientToScreen(IntPtr window, ref POINT point);
 public static extern bool PostMessageW(IntPtr window, uint message, UIntPtr wParam, IntPtr lParam);
 
 [DllImport("user32.dll")]
+public static extern uint GetCaretBlinkTime();
+
+[DllImport("user32.dll")]
+public static extern int GetSystemMetrics(int index);
+
+[DllImport("user32.dll", SetLastError = true)]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool SystemParametersInfoW(uint action, uint param, ref uint value, uint winIni);
+
+[DllImport("user32.dll")]
+public static extern int CountClipboardFormats();
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool IsClipboardFormatAvailable(uint format);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+static extern bool OpenClipboard(IntPtr owner);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+static extern bool EmptyClipboard();
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+static extern bool CloseClipboard();
+
+// Empties the clipboard. Returns whether it could.
+public static bool ClearClipboard()
+{
+    if (!OpenClipboard(IntPtr.Zero)) return false;
+    try { return EmptyClipboard(); }
+    finally { CloseClipboard(); }
+}
+
+[DllImport("user32.dll")]
 public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
 
 [DllImport("kernel32.dll", SetLastError = true)]
@@ -328,11 +386,14 @@ public static int? PriorityOf(int process, string name)
 }
 $api = [Meiga.Tools.ExplorerCheck]
 
+$WM_SETFOCUS = 0x0007
+$WM_KILLFOCUS = 0x0008
 $WM_CLOSE = 0x0010
 $WM_NCRBUTTONDOWN = 0x00A4
 $WM_NCRBUTTONUP = 0x00A5
 $WM_KEYDOWN = 0x0100
 $WM_KEYUP = 0x0101
+$WM_CHAR = 0x0102
 $WM_SYSKEYDOWN = 0x0104
 $WM_SYSKEYUP = 0x0105
 $WM_MOUSEMOVE = 0x0200
@@ -347,6 +408,7 @@ $WHEEL_DELTA = 120
 $HTTOP = 12
 $MAPVK_VK_TO_VSC = 0
 $VK_BACK = 0x08
+$VK_TAB = 0x09
 $VK_RETURN = 0x0D
 $VK_SHIFT = 0x10
 $VK_CONTROL = 0x11
@@ -363,6 +425,7 @@ $VK_DOWN = 0x28
 $VK_E = 0x45
 $VK_H = 0x48
 $VK_T = 0x54
+$VK_V = 0x56
 $VK_X = 0x58
 $VK_Z = 0x5A
 $VK_APPS = 0x5D
@@ -377,6 +440,8 @@ $extendedKeys = 0x21..0x28
 $ctrlKeys = $VK_CONTROL, $VK_LCONTROL
 $ctrlShiftKeys = $VK_CONTROL, $VK_LCONTROL, $VK_SHIFT, $VK_LSHIFT
 $altKeys = $VK_MENU, $VK_LMENU
+$SM_CARETBLINKINGENABLED = 0x2002
+$SPI_GETCARETTIMEOUT = 0x2022
 $SW_MINIMIZE = 6
 $SW_RESTORE = 9
 # SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS
@@ -386,6 +451,22 @@ $THREAD_PRIORITY_BELOW_NORMAL = -1
 # The console of each tab: the one of the ConPTY of meiga, or the one of
 # Windows if the ConPTY is not next to meiga.exe.
 $consoles = 'OpenConsole.exe', 'conhost.exe'
+
+# Whether the caret of the filter blinks, as meiga reads it (see
+# caret_settings in crates/meiga-win/src/window.rs): every $blinkTime ms, up
+# to 10 s, until the timeout of the caret after the last key, 5 s by default.
+# Its frames draw only the row of the filter, which the check lets them do
+# while the filter has letters. The check waits for it if it blinks fast
+# enough, and long enough: then it changes at least twice in $blinkWait
+# milliseconds.
+$blinkTime = $api::GetCaretBlinkTime()
+$caretTimeout = [uint32]0
+if (-not $api::SystemParametersInfoW($SPI_GETCARETTIMEOUT, 0, [ref]$caretTimeout, 0) -or $caretTimeout -eq 0) {
+    $caretTimeout = 5000
+}
+$blinking = $api::GetSystemMetrics($SM_CARETBLINKINGENABLED) -ne 0 -and $blinkTime -ge 1 -and $blinkTime -le 10000
+$blinks = $blinking -and $blinkTime -le 1000 -and $caretTimeout -ge 2 * $blinkTime + 400
+$blinkWait = if ($blinks) { 2 * $blinkTime + 200 } else { 1200 }
 
 # The script of the first tab. Each time the check sets the event
 # <Name>-go, it does its next step and reports it in $Log, and sets
@@ -462,6 +543,32 @@ foreach ($step in $steps) {
 $null = $go.WaitOne()
 '@
 
+# The text that the clipboard has, which the check puts back at its end.
+# Another program can keep the clipboard open for a moment: then, it tries
+# again. If it cannot read it, or if the clipboard has something that is
+# not text, as an image or files, which the check could not put back, it
+# stops before it changes it.
+$CF_UNICODETEXT = 13
+$saved = $null
+if ($api::CountClipboardFormats() -gt 0) {
+    if (-not $api::IsClipboardFormatAvailable($CF_UNICODETEXT)) {
+        throw 'The clipboard has something that is not text, which the check could not put back: copy a text, or empty it, and run the check again.'
+    }
+    $read = $false
+    for ($try = 0; $try -lt 40 -and -not $read; $try++) {
+        try {
+            $saved = Get-Clipboard -Raw
+            $read = $true
+        }
+        catch {
+            Start-Sleep -Milliseconds 50
+        }
+    }
+    if (-not $read) {
+        throw 'Could not read the clipboard, which another program keeps open: the check did not change it.'
+    }
+}
+
 $name = "meiga-check-explorer-$PID"
 $temp = [IO.Path]::GetTempPath()
 $log = Join-Path $temp "$name.csv"
@@ -526,7 +633,9 @@ function Get-Frames([int]$From) {
     @(Get-Log | Select-Object -Skip $From | Where-Object kind -EQ 'frame')
 }
 
-# Waits until meiga has written nothing in its log for $Milliseconds.
+# Waits until meiga has written nothing in its log for $Milliseconds. While
+# the filter has letters, its caret blinks: then it waits between two
+# changes, or until the caret stops blinking.
 function Wait-Quiet([int]$Milliseconds) {
     $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
     $count = -1
@@ -645,6 +754,18 @@ function Assert-Nothing([int]$From, [string]$What) {
     if ($lines.Count -gt 0) {
         Show-Lines $lines
         throw "$What`: the window drew."
+    }
+}
+
+# The same, while the filter has letters: its caret may blink, and draw its
+# row, but nothing else.
+function Assert-Caret([int]$From, [string]$What) {
+    Wait-Quiet 400
+    $lines = @(Get-Log | Select-Object -Skip $From)
+    $stray = @($lines | Where-Object { $_.kind -ne 'frame' -or @(Get-Areas $_ | Where-Object { -not (Test-Inside $_ $panel.Filter) }).Count -gt 0 })
+    if ($stray.Count -gt 0) {
+        Show-Lines $lines
+        throw "$What`: the window drew more than the caret of the filter, in $(Show-Rect $panel.Filter)."
     }
 }
 
@@ -854,8 +975,10 @@ function Get-Bar([int]$Count) {
 # crates/meiga-core/src/ui/explorer.rs): below the bar, down to the bottom of
 # the window, a third of its width, from 240 to 480 pixels at a scale of 100
 # %, or all of it if it is narrower; a border of 1 on its right, the header
-# with the path, 28 high, a line of 1, and then the rows of the entries, 24
-# high, with the strip of the scroll bar, 12 wide, on their right.
+# with This PC and the path, 28 high, a line of 1, and then the rows of the
+# entries, 24 high, with the strip of the scroll bar, 12 wide, on their
+# right. While the filter has letters, a row of 28 and another line go
+# between the header and the rows.
 function Get-Panel {
     $client = Get-Client
     $top = (Get-Band) + (Get-Scaled 32)
@@ -863,6 +986,8 @@ function Get-Panel {
     $inside = [Math]::Max(0, $width - (Get-Scaled 1))
     $headerBottom = $top + (Get-Scaled 28)
     $listTop = $headerBottom + (Get-Scaled 1)
+    $filterBottom = $listTop + (Get-Scaled 28)
+    $filteredTop = $filterBottom + (Get-Scaled 1)
     $stripLeft = [Math]::Max(0, $inside - (Get-Scaled 12))
     $row = Get-Scaled 24
     [pscustomobject]@{
@@ -874,9 +999,17 @@ function Get-Panel {
         Entries = New-Rect 0 $listTop $inside $client.Bottom
         Row = $row
         Rows = [int][Math]::Floor(($client.Bottom - $listTop) / $row)
-        # Where the text of the header goes: 8 from its sides.
-        TextLeft = Get-Scaled 8
+        # This PC, an icon of 16, 8 from the left of the header, in the
+        # middle of its height.
+        ThisPc = [pscustomobject]@{ X = (Get-Scaled 8) + [Math]::Floor((Get-Scaled 16) / 2); Y = [Math]::Floor(($top + $headerBottom) / 2) }
+        # Where the text of the header goes: after This PC and a gap of 6,
+        # and 8 from its right side.
+        TextLeft = (Get-Scaled 8) + (Get-Scaled 16) + (Get-Scaled 6)
         TextRight = $inside - (Get-Scaled 8)
+        # With the filter: its row, and the list and its strip below it.
+        Filter = New-Rect 0 $listTop $inside $filterBottom
+        FilteredList = New-Rect 0 $filteredTop $stripLeft $client.Bottom
+        FilteredStrip = New-Rect $stripLeft $filteredTop $inside $client.Bottom
     }
 }
 
@@ -884,6 +1017,12 @@ function Get-Panel {
 function Get-Row([int]$Place) {
     $top = $panel.List.Top + $Place * $panel.Row
     New-Rect $panel.List.Left $top $panel.List.Right ([Math]::Min($top + $panel.Row, $panel.List.Bottom))
+}
+
+# The row $Place below the top of the list, while the filter has letters.
+function Get-FilteredRow([int]$Place) {
+    $top = $panel.FilteredList.Top + $Place * $panel.Row
+    New-Rect $panel.FilteredList.Left $top $panel.FilteredList.Right ([Math]::Min($top + $panel.Row, $panel.FilteredList.Bottom))
 }
 
 # A point in the middle of the row $Place.
@@ -897,6 +1036,24 @@ function Get-RowPoint([int]$Place) {
 # rows $Optional, which they may draw or not.
 function Assert-Rows([int]$From, [int[]]$Places, [string]$What, [int[]]$Optional = @()) {
     Assert-Drawn $From @($Places | ForEach-Object { Get-Row $_ }) $What @($Optional | ForEach-Object { Get-Row $_ })
+}
+
+# The same, while the filter has letters, whose caret may blink in its row.
+function Assert-FilteredRows([int]$From, [int[]]$Places, [string]$What) {
+    Assert-Drawn $From @($Places | ForEach-Object { Get-FilteredRow $_ }) $What @($panel.Filter)
+}
+
+# The text of the clipboard: nothing if it has none, or if another program
+# keeps it open.
+function Get-Text {
+    try { Get-Clipboard -Raw } catch { $null }
+}
+
+# Puts $Text in the clipboard. Another program can keep it open for a moment,
+# such as the clipboard history of Windows: then, it tries again.
+function Set-Text([string]$Text) {
+    Wait-For { try { Set-Clipboard -Value $Text } catch { $null }; (Get-Text) -ceq $Text } `
+    { "Could not put '$Text' in the clipboard." }
 }
 
 # The point of the part of the path $Path that is $FromEnd parts before its
@@ -1086,6 +1243,40 @@ function Send-AltUp {
     ) $altKeys
 }
 
+# An Alt code that writes $Character, as Windows sends it once Alt goes up
+# after the digits of the numeric keypad, which the panel does not take: Alt
+# goes down, as a system key, with the bit that says that Alt is down (29),
+# and then up, as a key that is not a system one after another key, with the
+# character in the queue. They go apart: the window takes a character that
+# is in the queue when a key goes down as the one of that key.
+function Send-AltCode([int]$Character) {
+    $scan = $api::MapVirtualKeyExW($VK_MENU, $MAPVK_VK_TO_VSC, $api::GetKeyboardLayout($thread))
+    Send-Keys @($WM_SYSKEYDOWN, $VK_MENU, (1 -bor ($scan -shl 16) -bor 0x20000000L)) $altKeys
+    Wait-Quiet 400
+    Send-Keys @((Get-Key $VK_MENU $false) + @($WM_CHAR, $Character, 1))
+}
+
+# Makes the window lower, with the same width, if its panel would have 60
+# rows or more: the folder of 60 entries has to scroll. On a tall screen at
+# a scale of 100 %, meiga opens its window that high. 40 rows, as at 150 %
+# on a screen of 1080 lines.
+function Resize-Short {
+    $panel = Get-Panel
+    if ($panel.Rows -lt 60) { return }
+    $client = Get-Client
+    $outer = [Meiga.Tools.ExplorerCheck+RECT]::new()
+    if (-not $api::GetWindowRect($window, [ref]$outer)) {
+        throw "Could not read the size of the window of $exe."
+    }
+    $height = $client.Bottom - ($panel.Rows - 40) * $panel.Row
+    $outerHeight = $height + ($outer.Bottom - $outer.Top - $client.Bottom)
+    if (-not $api::SetWindowPos($window, [IntPtr]::Zero, 0, 0, $outer.Right - $outer.Left, $outerHeight, $SWP_RESIZE_ONLY)) {
+        throw 'SetWindowPos could not change the size of the window.'
+    }
+    Wait-For { (Get-Client).Bottom -eq $height } { "The window of $exe did not get a client area $height pixels high." }
+    Wait-Quiet 400
+}
+
 # Opens the panel with a click on its button, and waits until it draws the
 # entries of its folder.
 function Open-Panel([string]$What) {
@@ -1132,6 +1323,7 @@ try {
     $first = [int]((Invoke-Step 'start') -split ' ')[1]
     Wait-Title 'meiga-explorer-1' 'With one tab'
     Wait-Shown $first @() 'With one tab'
+    Resize-Short
     Move-Pointer
     Wait-Quiet 400
     $start = @(Get-Log).Count
@@ -1197,8 +1389,8 @@ try {
 
     # 3. The folder has five entries: beta, empty, locked, many and
     # notes.md, the first one selected. A selection that moves draws its two
-    # rows, and none at the first or the last entry. Ctrl+H shows hidden, a
-    # sixth one, after empty.
+    # rows, and none at the first or the last entry, nor Tab, which writes
+    # nothing in the filter. Ctrl+H shows hidden, a sixth one, after empty.
     $start = @(Get-Log).Count
     Send-Press $VK_DOWN
     Assert-Rows $start 0, 1 'Down'
@@ -1213,8 +1405,8 @@ try {
     Assert-Rows $start 4, 0 'Home'
     $start = @(Get-Log).Count
     Send-Press $VK_UP
-    Send-Press $VK_X
-    Assert-Nothing $start 'Up on the first entry, and X'
+    Send-Press $VK_TAB
+    Assert-Nothing $start 'Up on the first entry, and Tab'
     $start = @(Get-Log).Count
     Send-Press $VK_H $ctrlKeys
     Assert-Drawn $start @($panel.List) 'Ctrl+H'
@@ -1227,7 +1419,7 @@ try {
     $start = @(Get-Log).Count
     Send-Press $VK_HOME
     Assert-Rows $start 4, 0 'Home, without the hidden entries'
-    Write-Host 'OK: in the folder, with five entries, Down, End and Home draw only the rows of the selection that changes, and Down and Up draw nothing at the last and the first entry, nor does X; Ctrl+H shows the hidden folder, six entries, and hides it again, drawing the entries.'
+    Write-Host 'OK: in the folder, with five entries, Down, End and Home draw only the rows of the selection that changes, and Down and Up draw nothing at the last and the first entry, nor does Tab; Ctrl+H shows the hidden folder, six entries, and hides it again, drawing the entries.'
 
     # 4. Enter goes into beta, which has one entry, and Backspace goes up,
     # with beta selected; → goes into empty, and ← up; Enter goes into
@@ -1284,7 +1476,115 @@ try {
     Assert-Rows $start 2, 3 'Down to many'
     Write-Host 'OK: Enter and Right go into a folder, and Backspace, Left and Alt+Up go up, with the folder where it was selected: beta, with one entry, empty, and locked, which cannot be read, show no other entries; F5 reads the folder again, with the same entry selected.'
 
-    # 5. Many has 60 entries: more than the rows. Page Down and End scroll
+    # 5. The letters filter the entries, in a row below the path, from the
+    # best one, selected: the first letter brings the row, and the panel is
+    # drawn again, as when the filter goes; the next ones, the row and the
+    # entries. E leaves empty first, and beta, locked and notes.md; em, with
+    # the m of an Alt code, which comes when Alt goes up, empty and notes.md;
+    # and Backspace takes the m back. Esc deletes the filter, with notes.md
+    # still selected. Z leaves no entry. The Backspace that empties the
+    # filter does not go up while it repeats, but once it went up, the next
+    # one does, with the folder of the check selected. Ctrl+V pastes in the
+    # filter: man leaves many. Without the focus, the caret of the filter
+    # goes, and with the focus it comes back, and blinks if Windows lets it.
+    # Esc keeps many selected.
+    $start = @(Get-Log).Count
+    Send-Press $VK_E
+    Assert-Drawn $start @($panel.Rect) 'E'
+    $start = @(Get-Log).Count
+    Send-Press $VK_DOWN
+    Assert-FilteredRows $start 0, 1 'Down, with the filter e'
+    $start = @(Get-Log).Count
+    Send-Press $VK_END
+    Assert-FilteredRows $start 1, 3 'End, with the filter e'
+    $start = @(Get-Log).Count
+    Send-Press $VK_DOWN
+    Assert-Caret $start 'Down on the last of the four entries of the filter e'
+    $start = @(Get-Log).Count
+    Send-AltCode 0x6D
+    Assert-Drawn $start @($panel.Filter, $panel.FilteredList) 'The m of an Alt code, after e' @($panel.FilteredStrip)
+    $start = @(Get-Log).Count
+    Send-Press $VK_END
+    Assert-FilteredRows $start 0, 1 'End, with the filter em'
+    $start = @(Get-Log).Count
+    Send-Press $VK_BACK
+    Assert-Drawn $start @($panel.Filter, $panel.FilteredList) 'Backspace, from em' @($panel.FilteredStrip)
+    $start = @(Get-Log).Count
+    Send-Press $VK_END
+    Assert-FilteredRows $start 0, 3 'End, with the filter e again'
+    $start = @(Get-Log).Count
+    Send-Press $VK_ESCAPE
+    Assert-Drawn $start @($panel.Rect) 'Esc, with the filter e'
+    $start = @(Get-Log).Count
+    Send-Press $VK_UP
+    Assert-Rows $start 4, 3 'Up from notes.md, which the filter selected'
+    $start = @(Get-Log).Count
+    Send-Press $VK_Z
+    Assert-Drawn $start @($panel.Rect) 'Z'
+    $start = @(Get-Log).Count
+    Send-Press $VK_DOWN
+    Assert-Caret $start 'Down, with no entry that matches z'
+    $start = @(Get-Log).Count
+    Send-Keys @(Get-Key $VK_BACK $true)
+    Assert-Drawn $start @($panel.Rect) 'Backspace going down, with the filter z'
+    $start = @(Get-Log).Count
+    Send-Keys @(Get-Key $VK_BACK $true)
+    Assert-Nothing $start 'Backspace again, still down, without a filter'
+    $start = @(Get-Log).Count
+    Send-Keys @((Get-Key $VK_BACK $false) + (Get-Key $VK_BACK $true) + (Get-Key $VK_BACK $false))
+    Wait-Panel $start 'Backspace, once it went up'
+    $start = @(Get-Log).Count
+    Send-Press $VK_RETURN
+    Wait-Panel $start 'Enter on the folder of the check, which Backspace selected'
+    Set-Text 'man'
+    $start = @(Get-Log).Count
+    Send-Press $VK_V $ctrlKeys
+    Assert-Drawn $start @($panel.Rect) 'Ctrl+V, with man in the clipboard'
+    $start = @(Get-Log).Count
+    Send-Press $VK_DOWN
+    Assert-Caret $start 'Down, with the filter man, which only many matches'
+    # Without the focus, the caret goes, and its row is drawn, with what the
+    # focus changes in the bar and the terminal, and then nothing; with the
+    # focus again, the caret comes back, and blinks if Windows lets it.
+    $whole = Get-Client
+    $anywhere = New-Rect 0 0 $whole.Right $whole.Bottom
+    $start = @(Get-Log).Count
+    $api::PostAll($window, $thread, @($WM_KILLFOCUS, 0, 0), $null)
+    Assert-Drawn $start @($panel.Filter) 'Without the focus, with the filter man' @($anywhere)
+    $start = @(Get-Log).Count
+    Start-Sleep -Milliseconds $blinkWait
+    Assert-Nothing $start 'Without the focus, with the filter man, later'
+    $start = @(Get-Log).Count
+    $api::PostAll($window, $thread, @($WM_SETFOCUS, 0, 0), $null)
+    Assert-Drawn $start @($panel.Filter) 'With the focus again, with the filter man' @($anywhere)
+    $blinked = @(Get-Log).Count
+    Start-Sleep -Milliseconds $blinkWait
+    $frames = @(Get-Frames $blinked)
+    if ($blinks -and @($frames | Where-Object { @(Get-Areas $_ | Where-Object { -not (Test-Inside $_ $panel.Filter) }).Count -eq 0 }).Count -lt 2) {
+        Show-Lines $frames
+        throw 'With the focus again, the caret of the filter did not blink.'
+    }
+    $start = @(Get-Log).Count
+    Send-Press $VK_ESCAPE
+    Assert-Drawn $start @($panel.Rect) 'Esc, with the filter man'
+    $start = @(Get-Log).Count
+    Send-Press $VK_UP
+    Assert-Rows $start 3, 2 'Up from many, which the filter selected'
+    $start = @(Get-Log).Count
+    Send-Press $VK_DOWN
+    Assert-Rows $start 2, 3 'Down to many'
+    $caret = if ($blinks) {
+        "comes back, and blinks every $blinkTime ms"
+    }
+    elseif ($blinking) {
+        "comes back, and blinks every $blinkTime ms for $caretTimeout ms, which the check does not wait for"
+    }
+    else {
+        'comes back, and Windows does not let it blink'
+    }
+    Write-Host "OK: the letters filter the entries, also the character of an Alt code when Alt goes up, in a row below the path, from the best one, selected: the first letter and the last one draw the panel, and the others the row and the entries; Backspace deletes the last letter, and the one that empties the filter does not go up while it repeats, but the next one, once it went up, does; Esc deletes the filter, with the same entry selected; Ctrl+V pastes in the filter; and without the focus the caret of the filter goes, and with it, it $caret."
+
+    # 6. Many has 60 entries: more than the rows. Page Down and End scroll
     # the rows, and the thumb of the scroll bar; Page Up within them draws
     # only its two rows; Home scrolls them back. The wheel scrolls them
     # without moving the selection: Up does nothing after it. A press on
@@ -1345,7 +1645,7 @@ try {
     Wait-Panel $start 'Backspace in many'
     Write-Host "OK: in a folder of 60 entries, more than its $rows rows, Page Down, End and Home scroll the rows, and Page Up within them draws only its two rows; the wheel scrolls them without moving the selection; and a press on the scroll bar below its thumb scrolls them, while the window keeps the mouse."
 
-    # 6. Backspace, once for each folder of the path, goes up to the root of
+    # 7. Backspace, once for each folder of the path, goes up to the root of
     # its drive, and once more to This PC, with that drive selected: End and
     # Home show how many drives it has, and which one is selected. Esc
     # closes the panel: the frame draws again what it covered, and the
@@ -1371,23 +1671,29 @@ try {
     $null = Assert-PanelAndButton $start 'Esc'
     Write-Host "OK: Backspace goes up to the root of the drive of the folder, and once more to This PC, which has the drives of the computer, $($drives -join ' '), with $($drives[$drive]) selected; Esc closes the panel, and draws again what it covered, and the button."
 
-    # 7. Ctrl+Shift+E opens the panel at the folder of the tab. While it is
-    # open, the keys are for it: X draws nothing, and Ctrl+Shift+T opens no
-    # tab. Opened again in the folder that it showed, it keeps the
-    # selection, and Ctrl+Shift+E closes it. The program gets none of those
-    # keys, but Ctrl and Shift, which went down for it before Ctrl+Shift+E
-    # opened the panel, also going up.
+    # 8. Ctrl+Shift+E opens the panel at the folder of the tab. While it is
+    # open, the keys are for it: Tab draws nothing, Ctrl+Shift+T opens no
+    # tab, and X writes in the filter, which Esc deletes. Opened again in the
+    # folder that it showed, it keeps the selection, and Ctrl+Shift+E closes
+    # it. The program gets none of those keys, but Ctrl and Shift, which went
+    # down for it before Ctrl+Shift+E opened the panel, also going up.
     $start = @(Get-Log).Count
     Send-CtrlShift $VK_E
     Wait-Panel $start 'Ctrl+Shift+E'
     $null = Assert-PanelAndButton $start 'Ctrl+Shift+E'
     $start = @(Get-Log).Count
-    Send-Press $VK_X
+    Send-Press $VK_TAB
     Send-CtrlShift $VK_T
-    Assert-Nothing $start 'X and Ctrl+Shift+T on the panel'
+    Assert-Nothing $start 'Tab and Ctrl+Shift+T on the panel'
     if (@(Get-Shells).Count -ne 1) {
         throw 'Ctrl+Shift+T opened a tab while the panel was open.'
     }
+    $start = @(Get-Log).Count
+    Send-Press $VK_X
+    Assert-Drawn $start @($panel.Rect) 'X on the panel'
+    $start = @(Get-Log).Count
+    Send-Press $VK_ESCAPE
+    Assert-Drawn $start @($panel.Rect) 'Esc, with the filter x'
     $start = @(Get-Log).Count
     Send-Press $VK_DOWN
     Send-Press $VK_DOWN
@@ -1405,9 +1711,9 @@ try {
     Send-CtrlShift $VK_E
     $null = Assert-PanelAndButton $start 'Ctrl+Shift+E on the panel'
     Assert-Keys '17+ 16+ 16- 17- 17+ 16+ 16- 17- 90+ 90-' 'After Ctrl+Shift+E three times, and keys on the panel'
-    Write-Host 'OK: Ctrl+Shift+E opens the panel too; while it is open, the keys are for it: X draws nothing, Ctrl+Shift+T opens no tab, and the program gets none of them, neither going down nor going up, but it gets Ctrl and Shift going up, which went down for it before Ctrl+Shift+E; opened again in the folder that it showed, it keeps the selection; and Ctrl+Shift+E closes it.'
+    Write-Host 'OK: Ctrl+Shift+E opens the panel too; while it is open, the keys are for it: Tab draws nothing, Ctrl+Shift+T opens no tab, X writes in the filter and Esc deletes it, and the program gets none of them, neither going down nor going up, but it gets Ctrl and Shift going up, which went down for it before Ctrl+Shift+E; opened again in the folder that it showed, it keeps the selection; and Ctrl+Shift+E closes it.'
 
-    # 8. The panel stays open when the window changes size, in its new place,
+    # 9. The panel stays open when the window changes size, in its new place,
     # when it is minimized and restored, and when the right button goes down
     # on the band above the tabs: Esc closes it then, and does not reach the
     # program.
@@ -1459,9 +1765,10 @@ try {
     }
     Write-Host 'OK: the panel stays open, in its new place, when the window changes size, when it is minimized and restored, and when the right button goes down on the band above the tabs, where Windows handles the mouse: Esc closes it then, and does not reach the program.'
 
-    # 9. The mouse: the pointer highlights a row, a click selects an entry,
+    # 10. The mouse: the pointer highlights a row, a click selects an entry,
     # and a double click on empty goes into it; a click on the folder of the
-    # check in the path goes there, with empty selected; and the middle
+    # check in the path goes there, with empty selected; a click on This PC
+    # goes there, with the drive of the folder selected; and the middle
     # button on the tab closes the panel, and not the tab.
     Open-Panel 'The button of the explorer'
     Send-Press $VK_HOME
@@ -1493,6 +1800,19 @@ try {
     $start = @(Get-Log).Count
     Send-Press $VK_UP
     Assert-Rows $start 1, 0 'Up from empty, which the path selected'
+    # This PC, on the left of the path, goes there, with the drive of the
+    # folder of the check selected: End and Home tell which one, as after
+    # Backspace from the root.
+    $start = @(Get-Log).Count
+    Send-Click $panel.ThisPc
+    Wait-Panel $start 'A click on This PC'
+    Move-Pointer
+    $start = @(Get-Log).Count
+    Send-Press $VK_END
+    if ($drive -eq $last) { Assert-Nothing $start 'End in This PC, after the click' } else { Assert-Rows $start $drive, $last 'End in This PC, after the click' }
+    $start = @(Get-Log).Count
+    Send-Press $VK_HOME
+    if ($last -eq 0) { Assert-Nothing $start 'Home in This PC, after the click' } else { Assert-Rows $start $last, 0 'Home in This PC, after the click' }
     $start = @(Get-Log).Count
     Send-Click (Get-TabPoint $bar.Tabs[0]) 'Middle'
     $frames = @(Assert-Inside $start (Get-Union @($panel.Rect, $bar.Rect)) 'The middle button on the tab')
@@ -1503,9 +1823,9 @@ try {
     if ($process.HasExited -or @(Get-Shells).Count -ne 1) {
         throw 'The middle button on the tab closed it, while the panel was open.'
     }
-    Write-Host 'OK: the pointer highlights a row; a click selects an entry, and a double click goes into a folder; a click on a part of the path goes to its folder, with the folder where it was selected; a button that goes down outside the panel closes it, and does nothing else: the middle button on the tab does not close the tab.'
+    Write-Host 'OK: the pointer highlights a row; a click selects an entry, and a double click goes into a folder; a click on a part of the path goes to its folder, with the folder where it was selected, and one on This PC, on its left, goes there, with the drive where it was selected; a button that goes down outside the panel closes it, and does nothing else: the middle button on the tab does not close the tab.'
 
-    # 10. A copy of the tab, whose shell says that it is in beta: the panel
+    # 11. A copy of the tab, whose shell says that it is in beta: the panel
     # opens there, with one entry, and Backspace goes up with beta selected.
     # A click on the first tab closes the panel, and does not show the tab.
     # When the program of the copy ends, its tab closes, and the panel with
@@ -1551,7 +1871,7 @@ try {
     Assert-Keys '27+ 27- 90+ 90-' 'After the tab of the panel closed, and Esc'
     Write-Host 'OK: in a copy of the tab, whose shell says that it is in another folder, the panel opens there; a click on another tab closes it, and does not show that tab; and when the program of its tab ends, the tab closes, and the panel with it: Esc reaches the program of the other tab.'
 
-    # 11. With the panel open, closing the window ends meiga.
+    # 12. With the panel open, closing the window ends meiga.
     $bar = Get-Bar 1
     Open-Panel 'The button of the explorer'
     Send-Mouse @($WM_CLOSE, 0, 0)
@@ -1577,6 +1897,17 @@ finally {
         $null = $api::SetCursorPos($pointer.X, $pointer.Y)
     }
     $null = $api::SetThreadDpiAwarenessContext($previousDpi)
+    # The text that the clipboard had, or nothing.
+    for ($try = 0; $try -lt 20; $try++) {
+        $restored = if ($null -ne $saved) {
+            try { Set-Clipboard -Value $saved; (Get-Text) -ceq $saved } catch { $false }
+        }
+        else {
+            $api::ClearClipboard()
+        }
+        if ($restored) { break }
+        Start-Sleep -Milliseconds 50
+    }
     $go.Dispose()
     $done.Dispose()
     $quit.Dispose()

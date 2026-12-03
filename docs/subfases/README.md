@@ -49,6 +49,7 @@ O diario do proxecto. meiga avanza en fases pequenas, e cada fase divídese en *
 | 4.5 | Estado por tab e usos | [PR #41](https://github.com/NewHouses/meiga/pull/41) | [4.5-estado.md](4.5-estado.md) |
 | 5.1 | Listaxe de cartafoles | [PR #42](https://github.com/NewHouses/meiga/pull/42) | [5.1-listaxe.md](5.1-listaxe.md) |
 | 5.2 | Panel do explorador | [PR #43](https://github.com/NewHouses/meiga/pull/43) | [5.2-panel.md](5.2-panel.md) |
+| 5.3 | Filtro difuso | [PR #44](https://github.com/NewHouses/meiga/pull/44) | [5.3-filtro.md](5.3-filtro.md) |
 
 ## Mantemento
 

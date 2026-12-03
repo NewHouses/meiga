@@ -1,20 +1,20 @@
 # Código › `meiga-core`
 
-> Estado: subfase 5.2. Contén o modelo das xanelas e as súas tabs, a disposición da barra de tabs, que as despraza cando non caben, co botón do explorador á súa esquerda, e o que é cada parte dela para Windows, coma barra de título da xanela, os menús (as súas entradas, o elemento resaltado e onde vai cada parte), a disposición do panel do explorador (onde vai cada parte, as súas filas, o que hai debaixo dun punto, o que mostra a súa cabeceira da ruta e as súas partes, que entradas mostran as filas, e as mensaxes en liñas), o campo de texto (unha liña que se edita, co cursor entre os grafemas, as palabras, desfacer, o pegado, o límite, o rato e a parte do texto que se ve), o arquivo de configuración, os atallos de teclado (as combinacións, as accións e os atallos de meiga, cos do arquivo por riba), os perfís e o contorno dos programas das tabs, coa ruta do script da integración de bash, o explorador dos cartafoles, sen lelos (o cartafol que mostra, coas súas entradas, os cartafoles primeiro, e as ocultas ou sen elas, a seleccionada, as peticións á plataforma, das que só conta a última, as rutas de Windows, e This PC, por riba das raíces), as ordenacións, por inserción para as listas curtas e por mestura para as longas, as cores e a paleta, coa cor da selección, a xeometría (puntos, tamaños e rectángulos, e o tamaño e as celas da grella), as zonas que cambiaron (*damage*), o ritmo dos fotogramas, as celas do texto, e como cortalo con «…», a liña de comandos dun programa, o seu nome, os argumentos que fan que PowerShell cargue a integración de meiga e o `PROMPT` que fai que cmd diga o seu cartafol e onde está o seu *prompt*, as teclas, coma eventos e coma o que le o programa, o rato (a cela debaixo do punteiro, os clics seguidos, a roda, en partes e en filas do historial, e os informes para os programas), o texto que se pega, e o terminal: a fachada sobre `alacritty_terminal`, coas súas respostas, a súa paleta, o título do programa e os que este garda, a selección e a vista do historial, o cambio de tamaño, que coloca a pantalla coma o ConPTY e garda á parte a principal mentres se ve a alternativa, o reinicio para un programa novo na mesma tab, o escáner previo, que le o que di a shell de si mesma, e as gravacións. Na 2.1 chegou o modelo, coas súas probas e un exemplo para probalo a man, e na 2.2, para as tabs de `meiga.exe`, `Window::contents_mut` e `Screen::forget`. Na 2.3, para a barra de tabs, chegaron o módulo `ui`, coa disposición da barra, `Rect::contains_point`, `text::fit`, que corta os títulos con «…», e `shell::program_name`, o nome que mostra unha tab sen título. Na 2.4, para o menú da tab, chegaron o módulo `ui::menu`, coas entradas dun menú, o resalte e onde vai cada parte, e `Window::close_others` e `Window::close_to_the_right`, que pechan varias tabs dunha vez. Na 2.5, para os perfís, chegaron os módulos `config`, que le o `config.toml` e di onde está cada erro, `profile`, que xunta as shells que atopa meiga co que di o arquivo e escolle o perfil por defecto, `environment`, o contorno dos programas das tabs, e `sort`, unha ordenación por inserción para as listas curtas; e, na barra, o botón que abre o menú dos perfís e, nos menús, os elementos en negra. Na 2.6, para os atallos de teclado, chegou o módulo `shortcut`, coas combinacións das teclas, as accións e os atallos de meiga, que o arquivo pode engadir, cambiar ou liberar; `config` le a táboa `[shortcuts]` do `config.toml`, e `ControlKeys::alt_gr`, que di se o Ctrl e o Alt son os de AltGr, pasou a ser pública, para que AltGr non dispare ningún atallo. Na 2.7, para o fin do programa dunha tab, chegaron ao terminal `restart`, que o deixa coma o espera un programa novo, co que escribiu o anterior no historial, e `at_empty_row_start`, que di se o cursor está ao principio dunha fila baleira que non continúa a de enriba, tamén cando a vista mostra o historial. Na 2.8, para as moitas tabs, chegaron á disposición da barra o ancho mínimo das tabs, 100 píxeles a escala 100 %, e, cando nin así caben, a franxa entre dous botóns onde van, co seu desprazamento: unha tab, uns píxeles ou o mínimo para que se vexa enteira a tab que se mostra; e as tabs que manteñen o seu ancho mentres se pechan co rato. Na 2.9, para as tabs na barra de título, a disposición da barra leva, coa xanela restaurada, unha banda enriba das tabs, onde se redimensiona a xanela, e, á dereita da barra, os botóns da xanela, minimizar, maximizar ou restaurar e pechar, cun sitio para arrastrar a xanela sempre antes deles, e di o ancho da barra máis estreita; e chegou o módulo `ui::titlebar`, que di que é cada parte da barra para Windows, a barra de título, o bordo de arriba e a súa esquina, un botón da xanela ou a área cliente, tamén cun menú de meiga aberto, e o tamaño mínimo da área cliente. Na 2.10 e no M3 non cambiou o código. Na 3.1, para os títulos dinámicos, chegou ao terminal o módulo `term::title`: o terminal leva el mesmo o título do programa e os que este garda, e non `alacritty_terminal`, que os baleiraba sen avisar nun reinicio da pantalla (`ESC c`); `ESC c` mantén os dous, e `restart`, coma nun terminal novo, quítaos; garda como moito 10 títulos, ignora os de máis de 1000 unidades de UTF-16, e o mesmo título outra vez xa non é un cambio. Chegaron sete probas en `term/title.rs` e sete en `term/tests.rs`. Na 3.2, para o campo de texto, chegou o módulo `ui::field`: unha liña de texto que se edita coma nos campos de texto de Chrome en Windows, sen xanela, e que usarán renomear as tabs e os grupos e o filtro do explorador. O cursor para entre os grafemas de Unicode, que dá unha dependencia nova, `unicode-segmentation`; Ctrl e as frechas van por palabras; desfai e refai ata 100 pasos; pega nunha liña; ten un límite en unidades de UTF-16; colle o rato en celas; e mostra a parte do texto onde está o cursor. `own_character`, de `input.rs`, pasou a ser `pub(crate)`, para que o campo saiba, coma o terminal, se o carácter dunha tecla é seu. Chegaron setenta e dúas probas, todas en `ui/field/`: 55 en `tests.rs`, once en `history.rs` e seis en `segment.rs`. Na 3.3, que renomea as tabs co campo, chegou unha acción, `rename_tab`, con Ctrl+Maiús+R por defecto ([ADR 0031](../adr/0031-o-nome-das-tabs.md)), e a proba dos atallos de meiga compróbaa. Na 4.1, para o que di a shell de si mesma, o escáner previo reescribiuse ([ADR 0032](../adr/0032-o-escaner-osc.md)): xa non segue o win32-input-mode (`?9001`) nin o reinicio da pantalla (`ESC c`), que agora os segue `Hooked`, o *handler* de `vte`, na orde da saída; busca onde empeza cada OSC, `ESC ]`, con `memchr`, e le OSC 7 e OSC 9;9, o cartafol, e OSC 133, as marcas arredor do *prompt* e das ordes, coma `vte`, tamén partidos entre lecturas, e garda como moito 128 KiB do texto de cada un. Chegaron o módulo `term::shell_state`, co cartafol, a última marca e o código de saída da última orde, que dan `Terminal::shell` e `Changes::shell`; `proptest`, unha dependencia só para as probas; unha gravación de pwsh cun *prompt* que escribe OSC 133 e 9;9; e un *benchmark*, `benches/scanner.rs`, que mide o escáner fronte ao terminal. `replay --screen` mostra tamén o que dixo a shell. Chegaron vinte e sete probas, e quitáronse as dez do escáner anterior: dezaoito en `term/scanner/tests.rs`, unha delas con `proptest`, que compara o escáner con `vte`; oito en `term/tests.rs`, cinco delas do win32-input-mode, cos casos das do escáner anterior; e unha en `tests/recordings.rs`. Na 4.2, para a integración de PowerShell ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), chegou `shell::powershell_integration`: os argumentos que fan que un PowerShell sen outros argumentos ca `-NoLogo` e `-NoProfile` cargue o script de meiga despois dos seus perfís, `-NoExit -Command "try { . '<script>' } catch {}"`, coa ruta entre comiñas simples e cada comiña simple dúas veces, tamén as tipográficas. `config` le unha chave nova, `shell_integration`, que a apaga con `false`, e `Config` fai o seu `Default` a man, coa integración acendida; e o `Launch` dunha tab leva eses argumentos á parte, en `integration`, que `Launch::line` pon despois da liña de comandos do perfil, a que mostra a tab se o programa non arranca. Chegaron cinco probas: tres en `shell.rs`, unha en `config.rs` e unha en `profile.rs`. Na 4.3, para a integración de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)), chegou `shell::cmd_prompt`: o `PROMPT` que fai que cmd diga o seu cartafol e onde empeza e remata o seu *prompt*: o do usuario, ou `$P$G` se non hai ningún, coas marcas que aínda non escribe, coma fai Clink co seu *prompt*: A e o cartafol, en OSC 9;9, antes del, e B despois, sen D nin C; ou ningún, se xa as escribe todas. Un cartafol en OSC 7 tamén conta, e `$+` e `$M`, que poden non escribir nada, non contan. Chegou tamén `shell::Integration`, o que lles dá a integración ás shells, a ruta do script de PowerShell e ese `PROMPT`, que reciben agora `Profile::launch` e `Launch::command_line` en vez da ruta do script; e o `Launch` dunha tab cuxo programa é cmd, con calquera argumento, leva o `PROMPT` á parte, en `prompt`, que a sesión pon no contorno do programa, sen cambiar a súa liña de comandos. `shell_integration = false` apágao tamén. Chegaron catro probas: tres en `shell.rs` e unha en `profile.rs`. Na 4.4, para a integración de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md)), chegaron a `environment` `MEIGA_BASH`, o nome da variábel coa ruta do script de bash, e `share_bash_script`, que lles dá esa ruta aos programas das tabs, con `MEIGA_BASH/p` no `WSLENV`, para que WSL a traduza a Linux, en vez da doutro meiga; ou que a quita, tamén a herdada, sen o script. `wslenv` conta agora os elementos de `add` polo seu nome, sen as súas opcións. E os comentarios de `config` din que `shell_integration` apaga tamén a integración de bash. Chegou unha proba, en `environment.rs`. Na 4.5, para o estado de cada tab ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)), chegaron a `term::shell_state` o nome dun cartafol, `Folder::name`, o último anaco da súa ruta ou `~`, que mostra unha tab mentres o seu programa non dá título; o último cartafol deste equipo, `local_folder`, co equipo do primeiro cartafol de OSC 7, para que un cartafol doutro, coma nunha sesión de SSH, non conte; e onde empezou a shell, `first_path`, o persoal de Linux dun `wsl.exe` que empeza nel; e ao terminal, `Changes::folder`, que di que a shell deu outro cartafol. O `Launch` dunha tab leva tamén un cartafol preferido, `preferred`, que a sesión tenta primeiro, e o seu `wsl.exe`, nun `Wsl`; `in_folder` dá o que corre a copia da tab, e o seu programa cando empeza outra vez, no cartafol da súa shell: un de Windows coma o preferido, e un de Linux, nun `wsl.exe`, coma `--cd`; `starts_in_linux_home` di se empeza no persoal de Linux; e `wsl_command` partiuse en `wsl` e `wsl_directory`. `shell::program_title` di se o título dunha tab é só a ruta do seu programa, que deixa a consola, e que orde corre cmd, que a escribe despois dela; e `shell::is_cmd` pasou a ser pública. Chegaron catro probas: dúas en `term/tests.rs`, unha en `profile.rs` e unha en `shell.rs`; e tres de `term/tests.rs` esperan tamén o cambio do cartafol. Na 5.1, para a listaxe dos cartafoles ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md)), chegou o módulo `explorer`, o modelo do explorador, sen Windows: `Listing`, as entradas dun cartafol nunha soa cadea, que pon os cartafoles primeiro e despois a orde que lle dá a plataforma; `Kind`, o que é cada entrada; e `Explorer`, o cartafol que mostra, as entradas que mostra, coas ocultas ou sen elas, e a seleccionada, que lle pide cada cartafol á plataforma cun *ticket*, e só toma a resposta á última petición; e `explorer::path`, as rutas de Windows que percorre. A `sort` chegou `merge_sort_by`, unha ordenación por mestura, estábel, para as listas longas, coma as entradas dun cartafol, que non mestura as metades que xa están en orde. `meiga.exe` aínda non usa nada diso: segue coas mesmas 1 353 funcións, dos mesmos tamaños, ca na 4.5. Chegaron trinta e dúas probas: vinte e sete en `explorer/tests.rs`, dúas delas con `proptest`, e cinco en `sort.rs`, unha delas con `proptest`. Na 5.2, para o panel do explorador ([ADR 0038](../adr/0038-o-panel-do-explorador.md)), chegou o módulo `ui::explorer`, a disposición do panel, sen Windows: `Layout`, onde van o panel, á esquerda da xanela por riba do terminal, e cada parte del, á escala da xanela, as súas filas, e o que hai debaixo dun punto (`Part`); `Header`, o que mostra a cabeceira da ruta do seu cartafol, enteira, as súas últimas partes despois de «…\» ou a última cortada, e as súas partes (`Crumb`), que levan cada unha ao seu cartafol; `Scroll`, que entradas mostran as filas, sen saír delas; e `wrap`, un texto en liñas, coma a mensaxe dun cartafol que non se puido ler. Ao explorador chegaron This PC, `path::THIS_PC`, unha ruta baleira por riba das raíces, que lista as unidades, á que sobe `parent` desde unha raíz, seleccionando nela a súa unidade; `path::is_root`, se unha ruta é só unha raíz; `join`, que en This PC dá o nome mesmo, a raíz dunha unidade; e `Explorer::open_at`, que vai a un cartafol e selecciona nel unha entrada. Á barra de tabs chegou o botón do explorador, á esquerda das tabs, que van 32 píxeles máis á dereita a escala 100 %, e a barra máis estreita, e con ela a xanela, é 32 píxeles máis ancha: 427 a 100 %. E aos atallos chegou unha acción, `explorer`, con Ctrl+Maiús+E. Con todo isto, o modelo do explorador chega a `meiga.exe`. Chegaron catorce probas: once en `ui/explorer/tests.rs`, dúas en `explorer/tests.rs` e unha en `ui/tabbar.rs`; e as da barra e da barra de título, que contan píxeles, cambiaron os seus números, en xanelas 32 píxeles máis anchas, as de `ui/titlebar.rs` desde `5e139f6`: 359 en total, 345 na 5.1.
+> Estado: subfase 5.3. Contén o modelo das xanelas e as súas tabs, a disposición da barra de tabs, que as despraza cando non caben, co botón do explorador á súa esquerda, e o que é cada parte dela para Windows, coma barra de título da xanela, os menús (as súas entradas, o elemento resaltado e onde vai cada parte), a disposición do panel do explorador (onde vai cada parte, as súas filas, a fila do filtro, o que hai debaixo dun punto, This PC e o que mostra a súa cabeceira da ruta e as súas partes, que entradas mostran as filas, e as mensaxes en liñas), o campo de texto (unha liña que se edita, co cursor entre os grafemas, as palabras, desfacer, o pegado, o límite, o rato e a parte do texto que se ve), o arquivo de configuración, os atallos de teclado (as combinacións, as accións e os atallos de meiga, cos do arquivo por riba), os perfís e o contorno dos programas das tabs, coa ruta do script da integración de bash, o explorador dos cartafoles, sen lelos (o cartafol que mostra, coas súas entradas, os cartafoles primeiro, as ocultas ou sen elas, e co filtro as que casan, da mellor para abaixo, a seleccionada, as peticións á plataforma, das que só conta a última, as rutas de Windows, e This PC, por riba das raíces), a busca difusa (as letras sen maiúsculas nin acentos, a puntuación dun nome coas regras de fzf e onde van nel as letras do filtro), as ordenacións, por inserción para as listas curtas e por mestura para as longas, as cores e a paleta, coa cor da selección, a xeometría (puntos, tamaños e rectángulos, e o tamaño e as celas da grella), as zonas que cambiaron (*damage*), o ritmo dos fotogramas, as celas do texto, o sitio do carácter de cada unha, e como cortalo con «…», a liña de comandos dun programa, o seu nome, os argumentos que fan que PowerShell cargue a integración de meiga e o `PROMPT` que fai que cmd diga o seu cartafol e onde está o seu *prompt*, as teclas, coma eventos e coma o que le o programa, o rato (a cela debaixo do punteiro, os clics seguidos, a roda, en partes e en filas do historial, e os informes para os programas), o texto que se pega, e o terminal: a fachada sobre `alacritty_terminal`, coas súas respostas, a súa paleta, o título do programa e os que este garda, a selección e a vista do historial, o cambio de tamaño, que coloca a pantalla coma o ConPTY e garda á parte a principal mentres se ve a alternativa, o reinicio para un programa novo na mesma tab, o escáner previo, que le o que di a shell de si mesma, e as gravacións. Na 2.1 chegou o modelo, coas súas probas e un exemplo para probalo a man, e na 2.2, para as tabs de `meiga.exe`, `Window::contents_mut` e `Screen::forget`. Na 2.3, para a barra de tabs, chegaron o módulo `ui`, coa disposición da barra, `Rect::contains_point`, `text::fit`, que corta os títulos con «…», e `shell::program_name`, o nome que mostra unha tab sen título. Na 2.4, para o menú da tab, chegaron o módulo `ui::menu`, coas entradas dun menú, o resalte e onde vai cada parte, e `Window::close_others` e `Window::close_to_the_right`, que pechan varias tabs dunha vez. Na 2.5, para os perfís, chegaron os módulos `config`, que le o `config.toml` e di onde está cada erro, `profile`, que xunta as shells que atopa meiga co que di o arquivo e escolle o perfil por defecto, `environment`, o contorno dos programas das tabs, e `sort`, unha ordenación por inserción para as listas curtas; e, na barra, o botón que abre o menú dos perfís e, nos menús, os elementos en negra. Na 2.6, para os atallos de teclado, chegou o módulo `shortcut`, coas combinacións das teclas, as accións e os atallos de meiga, que o arquivo pode engadir, cambiar ou liberar; `config` le a táboa `[shortcuts]` do `config.toml`, e `ControlKeys::alt_gr`, que di se o Ctrl e o Alt son os de AltGr, pasou a ser pública, para que AltGr non dispare ningún atallo. Na 2.7, para o fin do programa dunha tab, chegaron ao terminal `restart`, que o deixa coma o espera un programa novo, co que escribiu o anterior no historial, e `at_empty_row_start`, que di se o cursor está ao principio dunha fila baleira que non continúa a de enriba, tamén cando a vista mostra o historial. Na 2.8, para as moitas tabs, chegaron á disposición da barra o ancho mínimo das tabs, 100 píxeles a escala 100 %, e, cando nin así caben, a franxa entre dous botóns onde van, co seu desprazamento: unha tab, uns píxeles ou o mínimo para que se vexa enteira a tab que se mostra; e as tabs que manteñen o seu ancho mentres se pechan co rato. Na 2.9, para as tabs na barra de título, a disposición da barra leva, coa xanela restaurada, unha banda enriba das tabs, onde se redimensiona a xanela, e, á dereita da barra, os botóns da xanela, minimizar, maximizar ou restaurar e pechar, cun sitio para arrastrar a xanela sempre antes deles, e di o ancho da barra máis estreita; e chegou o módulo `ui::titlebar`, que di que é cada parte da barra para Windows, a barra de título, o bordo de arriba e a súa esquina, un botón da xanela ou a área cliente, tamén cun menú de meiga aberto, e o tamaño mínimo da área cliente. Na 2.10 e no M3 non cambiou o código. Na 3.1, para os títulos dinámicos, chegou ao terminal o módulo `term::title`: o terminal leva el mesmo o título do programa e os que este garda, e non `alacritty_terminal`, que os baleiraba sen avisar nun reinicio da pantalla (`ESC c`); `ESC c` mantén os dous, e `restart`, coma nun terminal novo, quítaos; garda como moito 10 títulos, ignora os de máis de 1000 unidades de UTF-16, e o mesmo título outra vez xa non é un cambio. Chegaron sete probas en `term/title.rs` e sete en `term/tests.rs`. Na 3.2, para o campo de texto, chegou o módulo `ui::field`: unha liña de texto que se edita coma nos campos de texto de Chrome en Windows, sen xanela, e que usarán renomear as tabs e os grupos e o filtro do explorador. O cursor para entre os grafemas de Unicode, que dá unha dependencia nova, `unicode-segmentation`; Ctrl e as frechas van por palabras; desfai e refai ata 100 pasos; pega nunha liña; ten un límite en unidades de UTF-16; colle o rato en celas; e mostra a parte do texto onde está o cursor. `own_character`, de `input.rs`, pasou a ser `pub(crate)`, para que o campo saiba, coma o terminal, se o carácter dunha tecla é seu. Chegaron setenta e dúas probas, todas en `ui/field/`: 55 en `tests.rs`, once en `history.rs` e seis en `segment.rs`. Na 3.3, que renomea as tabs co campo, chegou unha acción, `rename_tab`, con Ctrl+Maiús+R por defecto ([ADR 0031](../adr/0031-o-nome-das-tabs.md)), e a proba dos atallos de meiga compróbaa. Na 4.1, para o que di a shell de si mesma, o escáner previo reescribiuse ([ADR 0032](../adr/0032-o-escaner-osc.md)): xa non segue o win32-input-mode (`?9001`) nin o reinicio da pantalla (`ESC c`), que agora os segue `Hooked`, o *handler* de `vte`, na orde da saída; busca onde empeza cada OSC, `ESC ]`, con `memchr`, e le OSC 7 e OSC 9;9, o cartafol, e OSC 133, as marcas arredor do *prompt* e das ordes, coma `vte`, tamén partidos entre lecturas, e garda como moito 128 KiB do texto de cada un. Chegaron o módulo `term::shell_state`, co cartafol, a última marca e o código de saída da última orde, que dan `Terminal::shell` e `Changes::shell`; `proptest`, unha dependencia só para as probas; unha gravación de pwsh cun *prompt* que escribe OSC 133 e 9;9; e un *benchmark*, `benches/scanner.rs`, que mide o escáner fronte ao terminal. `replay --screen` mostra tamén o que dixo a shell. Chegaron vinte e sete probas, e quitáronse as dez do escáner anterior: dezaoito en `term/scanner/tests.rs`, unha delas con `proptest`, que compara o escáner con `vte`; oito en `term/tests.rs`, cinco delas do win32-input-mode, cos casos das do escáner anterior; e unha en `tests/recordings.rs`. Na 4.2, para a integración de PowerShell ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), chegou `shell::powershell_integration`: os argumentos que fan que un PowerShell sen outros argumentos ca `-NoLogo` e `-NoProfile` cargue o script de meiga despois dos seus perfís, `-NoExit -Command "try { . '<script>' } catch {}"`, coa ruta entre comiñas simples e cada comiña simple dúas veces, tamén as tipográficas. `config` le unha chave nova, `shell_integration`, que a apaga con `false`, e `Config` fai o seu `Default` a man, coa integración acendida; e o `Launch` dunha tab leva eses argumentos á parte, en `integration`, que `Launch::line` pon despois da liña de comandos do perfil, a que mostra a tab se o programa non arranca. Chegaron cinco probas: tres en `shell.rs`, unha en `config.rs` e unha en `profile.rs`. Na 4.3, para a integración de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)), chegou `shell::cmd_prompt`: o `PROMPT` que fai que cmd diga o seu cartafol e onde empeza e remata o seu *prompt*: o do usuario, ou `$P$G` se non hai ningún, coas marcas que aínda non escribe, coma fai Clink co seu *prompt*: A e o cartafol, en OSC 9;9, antes del, e B despois, sen D nin C; ou ningún, se xa as escribe todas. Un cartafol en OSC 7 tamén conta, e `$+` e `$M`, que poden non escribir nada, non contan. Chegou tamén `shell::Integration`, o que lles dá a integración ás shells, a ruta do script de PowerShell e ese `PROMPT`, que reciben agora `Profile::launch` e `Launch::command_line` en vez da ruta do script; e o `Launch` dunha tab cuxo programa é cmd, con calquera argumento, leva o `PROMPT` á parte, en `prompt`, que a sesión pon no contorno do programa, sen cambiar a súa liña de comandos. `shell_integration = false` apágao tamén. Chegaron catro probas: tres en `shell.rs` e unha en `profile.rs`. Na 4.4, para a integración de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md)), chegaron a `environment` `MEIGA_BASH`, o nome da variábel coa ruta do script de bash, e `share_bash_script`, que lles dá esa ruta aos programas das tabs, con `MEIGA_BASH/p` no `WSLENV`, para que WSL a traduza a Linux, en vez da doutro meiga; ou que a quita, tamén a herdada, sen o script. `wslenv` conta agora os elementos de `add` polo seu nome, sen as súas opcións. E os comentarios de `config` din que `shell_integration` apaga tamén a integración de bash. Chegou unha proba, en `environment.rs`. Na 4.5, para o estado de cada tab ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)), chegaron a `term::shell_state` o nome dun cartafol, `Folder::name`, o último anaco da súa ruta ou `~`, que mostra unha tab mentres o seu programa non dá título; o último cartafol deste equipo, `local_folder`, co equipo do primeiro cartafol de OSC 7, para que un cartafol doutro, coma nunha sesión de SSH, non conte; e onde empezou a shell, `first_path`, o persoal de Linux dun `wsl.exe` que empeza nel; e ao terminal, `Changes::folder`, que di que a shell deu outro cartafol. O `Launch` dunha tab leva tamén un cartafol preferido, `preferred`, que a sesión tenta primeiro, e o seu `wsl.exe`, nun `Wsl`; `in_folder` dá o que corre a copia da tab, e o seu programa cando empeza outra vez, no cartafol da súa shell: un de Windows coma o preferido, e un de Linux, nun `wsl.exe`, coma `--cd`; `starts_in_linux_home` di se empeza no persoal de Linux; e `wsl_command` partiuse en `wsl` e `wsl_directory`. `shell::program_title` di se o título dunha tab é só a ruta do seu programa, que deixa a consola, e que orde corre cmd, que a escribe despois dela; e `shell::is_cmd` pasou a ser pública. Chegaron catro probas: dúas en `term/tests.rs`, unha en `profile.rs` e unha en `shell.rs`; e tres de `term/tests.rs` esperan tamén o cambio do cartafol. Na 5.1, para a listaxe dos cartafoles ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md)), chegou o módulo `explorer`, o modelo do explorador, sen Windows: `Listing`, as entradas dun cartafol nunha soa cadea, que pon os cartafoles primeiro e despois a orde que lle dá a plataforma; `Kind`, o que é cada entrada; e `Explorer`, o cartafol que mostra, as entradas que mostra, coas ocultas ou sen elas, e a seleccionada, que lle pide cada cartafol á plataforma cun *ticket*, e só toma a resposta á última petición; e `explorer::path`, as rutas de Windows que percorre. A `sort` chegou `merge_sort_by`, unha ordenación por mestura, estábel, para as listas longas, coma as entradas dun cartafol, que non mestura as metades que xa están en orde. `meiga.exe` aínda non usa nada diso: segue coas mesmas 1 353 funcións, dos mesmos tamaños, ca na 4.5. Chegaron trinta e dúas probas: vinte e sete en `explorer/tests.rs`, dúas delas con `proptest`, e cinco en `sort.rs`, unha delas con `proptest`. Na 5.2, para o panel do explorador ([ADR 0038](../adr/0038-o-panel-do-explorador.md)), chegou o módulo `ui::explorer`, a disposición do panel, sen Windows: `Layout`, onde van o panel, á esquerda da xanela por riba do terminal, e cada parte del, á escala da xanela, as súas filas, e o que hai debaixo dun punto (`Part`); `Header`, o que mostra a cabeceira da ruta do seu cartafol, enteira, as súas últimas partes despois de «…\» ou a última cortada, e as súas partes (`Crumb`), que levan cada unha ao seu cartafol; `Scroll`, que entradas mostran as filas, sen saír delas; e `wrap`, un texto en liñas, coma a mensaxe dun cartafol que non se puido ler. Ao explorador chegaron This PC, `path::THIS_PC`, unha ruta baleira por riba das raíces, que lista as unidades, á que sobe `parent` desde unha raíz, seleccionando nela a súa unidade; `path::is_root`, se unha ruta é só unha raíz; `join`, que en This PC dá o nome mesmo, a raíz dunha unidade; e `Explorer::open_at`, que vai a un cartafol e selecciona nel unha entrada. Á barra de tabs chegou o botón do explorador, á esquerda das tabs, que van 32 píxeles máis á dereita a escala 100 %, e a barra máis estreita, e con ela a xanela, é 32 píxeles máis ancha: 427 a 100 %. E aos atallos chegou unha acción, `explorer`, con Ctrl+Maiús+E. Con todo isto, o modelo do explorador chega a `meiga.exe`. Chegaron catorce probas: once en `ui/explorer/tests.rs`, dúas en `explorer/tests.rs` e unha en `ui/tabbar.rs`; e as da barra e da barra de título, que contan píxeles, cambiaron os seus números, en xanelas 32 píxeles máis anchas, as de `ui/titlebar.rs` desde `5e139f6`: 359 en total, 345 na 5.1. Na 5.3, para o filtro do explorador ([ADR 0039](../adr/0039-o-filtro-do-explorador.md)), chegou o módulo `search`, a busca difusa: `search::fold`, as letras coma as compara o filtro, en minúscula e, as latinas con marcas, na súa letra base, cunha táboa propia de 656 bytes, sen as marcas que van soltas; `Query`, as letras dun filtro; e `Matcher`, que puntúa un nome coas regras e os números de fzf, polo mellor xeito de pór nel as letras, cunha matriz, e di onde van. O explorador filtra as súas entradas (`set_filter`): mostra as que casan, da mellor para abaixo, coa mellor seleccionada, e, sen filtro, todas, coa mesma seleccionada; ir a outro cartafol baleira o filtro, e ler outra vez o mesmo consérvao; `filtered`, `total` e `positions` danlle ao panel os números do filtro e as letras que casan; e `this_pc` vai a This PC desde calquera cartafol. A disposición do panel ten a fila do filtro, con `with_filter`, e a icona de This PC á esquerda da ruta, que agora empeza a 30 píxeles do lado esquerdo do panel, e non a 8; `text::offsets` dá o sitio do carácter de cada cela; e `input::own_character` pasou a ser pública, para o filtro. Chegaron un *benchmark*, `benches/filter.rs`, que mide o filtro tecla a tecla, e trinta e tres probas: dezanove en `search/tests.rs`, dúas delas con `proptest`, unha que compara a puntuación coa mellor de todos os xeitos; doce en `explorer/tests.rs`; unha en `ui/explorer/tests.rs`; e unha en `text.rs`; e as da disposición do panel cambiaron os seus números, coa ruta despois de This PC: 392 en total, 359 na 5.2.
 
-**Responsabilidade:** toda a lóxica que non depende de Windows: o modelo de xanelas, tabs e grupos; a fachada do terminal; a codificación do teclado e do rato, e, desde a subfase 2.6, os atallos de teclado; desde a 5.1, o modelo do explorador dos cartafoles, sen a súa lectura, que está en `meiga-win`, e, desde a 5.2, a disposición do seu panel; a busca difusa; e a configuración, que desde a subfase 2.5 son o `config.toml`, os perfís e o contorno dos programas. Sen `unsafe` e sen APIs de Windows: o rexistro, os arquivos e o contorno de meiga lenos `meiga-win` e o programa, e a este crate só lle chegan os seus datos. Ver [Arquitectura](../arquitectura.md#2-estrutura-do-código-un-workspace-con-catro-crates).
+**Responsabilidade:** toda a lóxica que non depende de Windows: o modelo de xanelas, tabs e grupos; a fachada do terminal; a codificación do teclado e do rato, e, desde a subfase 2.6, os atallos de teclado; desde a 5.1, o modelo do explorador dos cartafoles, sen a súa lectura, que está en `meiga-win`, e, desde a 5.2, a disposición do seu panel; desde a 5.3, a busca difusa do seu filtro; e a configuración, que desde a subfase 2.5 son o `config.toml`, os perfís e o contorno dos programas. Sen `unsafe` e sen APIs de Windows: o rexistro, os arquivos e o contorno de meiga lenos `meiga-win` e o programa, e a este crate só lle chegan os seus datos. Ver [Arquitectura](../arquitectura.md#2-estrutura-do-código-un-workspace-con-catro-crates).
 
 | Arquivo | Contido |
 |---|---|
-| [`Cargo.toml`](#cratesmeiga-corecargotoml) | O crate e as súas dependencias: `alacritty_terminal`, `memchr`, `toml`, `unicode-segmentation`, desde a 3.2, e `unicode-width`; e, desde a 4.1, `proptest`, só para as probas, e o *benchmark* do escáner. |
+| [`Cargo.toml`](#cratesmeiga-corecargotoml) | O crate e as súas dependencias: `alacritty_terminal`, `memchr`, `toml`, `unicode-segmentation`, desde a 3.2, e `unicode-width`; e, desde a 4.1, `proptest`, só para as probas, e o *benchmark* do escáner; e, desde a 5.3, o do filtro do explorador. |
 | [`src/lib.rs`](#cratesmeiga-coresrclibrs) | A raíz do crate: os módulos. |
 | [`src/color.rs`](#cratesmeiga-coresrccolorrs) | `Rgb`, o tipo das cores, e `Palette`, as cores dun terminal: as 16 do esquema *Campbell*, as 256 do xterm e a da selección. |
 | [`src/geometry.rs`](#cratesmeiga-coresrcgeometryrs) | `Point`, `Size` e `Rect`: posicións, tamaños e rectángulos en píxeles; `GridSize`, o tamaño da grella en celas; e `GridPoint`, unha cela da grella. |
 | [`src/damage.rs`](#cratesmeiga-coresrcdamagers) | `Damage`: as zonas da xanela que cambiaron desde o último fotograma. |
 | [`src/pacing.rs`](#cratesmeiga-coresrcpacingrs) | `FramePacer`: cando debuxar o seguinte fotograma. |
-| [`src/text.rs`](#cratesmeiga-coresrctextrs) | `CellChar` e `cells`: o texto como celas dunha grella; e `fit`, as celas dun texto que caben nunhas columnas, cortado con «…». |
+| [`src/text.rs`](#cratesmeiga-coresrctextrs) | `CellChar` e `cells`: o texto como celas dunha grella; e `fit`, as celas dun texto que caben nunhas columnas, cortado con «…»; e, desde a 5.3, `offsets`, o sitio no texto do carácter de cada cela. |
 | [`src/shell.rs`](#cratesmeiga-coresrcshellrs) | `command_line`: a liña de comandos dun programa cos seus argumentos, entre comiñas segundo as regras de Windows; e `program_name`, o nome do programa dunha liña de comandos, o que mostra unha tab sen título; desde a 4.2, `powershell_integration`, os argumentos que fan que PowerShell cargue a integración de meiga; e, desde a 4.3, `cmd_prompt`, o `PROMPT` que fai que cmd diga o seu cartafol e onde está o seu *prompt*, e `Integration`, o que lles dá a integración ás shells; e, desde a 4.5, `program_title`, o que di o título dunha tab cando é a ruta do seu programa, e `is_cmd`, que pasa a ser pública. |
-| [`src/input.rs`](#cratesmeiga-coresrcinputrs) | `KeyEvent`, unha tecla que baixa ou sobe, coas súas teclas modificadoras, `ControlKeys`, que din tamén se o Ctrl e o Alt son os de AltGr; e `KeyEncoder`, que a converte no que le o programa: en win32-input-mode ou en VT. Os eventos de foco. Desde a 3.2, o campo de texto usa tamén `own_character`, que di se o carácter dunha tecla é seu. |
+| [`src/input.rs`](#cratesmeiga-coresrcinputrs) | `KeyEvent`, unha tecla que baixa ou sobe, coas súas teclas modificadoras, `ControlKeys`, que din tamén se o Ctrl e o Alt son os de AltGr; e `KeyEncoder`, que a converte no que le o programa: en win32-input-mode ou en VT. Os eventos de foco. Desde a 3.2, o campo de texto usa tamén `own_character`, que di se o carácter dunha tecla é seu, e, desde a 5.3, que é pública, o filtro do explorador. |
 | [`src/mouse.rs`](#cratesmeiga-coresrcmousers) | O rato: `cell_at`, a cela debaixo do punteiro; `Clicks`, que conta os clics seguidos; `WheelTurns`, que suma os xiros da roda en partes, e `WheelRows`, en filas do historial; `report`, os informes para os programas que piden o rato, en SGR, en UTF-8 ou no formato do primeiro xterm; e `arrow_keys`, a roda coma frechas. |
 | [`src/paste.rs`](#cratesmeiga-coresrcpasters) | `Paste`: o texto que le o programa ao pegar, sen caracteres de control, cos fins de liña en CR e, se o pediu, entre as marcas do *bracketed paste*. |
 | [`src/config.rs`](#cratesmeiga-coresrcconfigrs) | `parse`: o arquivo de configuración, `config.toml`, lido sen serde, co perfil por defecto, desde a 4.2 se PowerShell carga a integración de meiga (`shell_integration`), desde a 4.3 se cmd recibe a súa, e desde a 4.4 se bash en WSL recibe a ruta do seu script, as entradas dos perfís e, desde a 2.6, os atallos de `[shortcuts]`; e `Problem`, cada cousa que ignora, coa súa liña e a súa columna. |
@@ -45,13 +45,17 @@
 | [`src/ui/field/history.rs`](#cratesmeiga-coresrcuifieldhistoryrs) | `History`: os pasos para desfacer e refacer nun campo de texto, ata 100, e cando se xunta unha edición co paso anterior. |
 | [`src/ui/field/keys.rs`](#cratesmeiga-coresrcuifieldkeysrs) | `Field::key`: o que fai cada tecla nun campo de texto, coma nos de Chrome en Windows. |
 | [`src/ui/field/tests.rs`](#cratesmeiga-coresrcuifieldtestsrs) | As probas do campo de texto, unha delas con 300 series de 45 accións ao chou. |
-| [`src/ui/explorer.rs`](#cratesmeiga-coresrcuiexplorerrs) | Desde a 5.2, a disposición do panel do explorador, sen Windows: `Layout`, onde van o panel, á esquerda da xanela por riba do terminal, e as súas partes, ao DPI da xanela, as súas filas, e `Part`, a parte do panel que hai debaixo dun punto; `Header`, o que mostra a cabeceira da ruta do cartafol, e as súas partes, `Crumb`; `Scroll`, que entradas mostran as filas; e `wrap`, un texto en liñas. |
+| [`src/ui/explorer.rs`](#cratesmeiga-coresrcuiexplorerrs) | Desde a 5.2, a disposición do panel do explorador, sen Windows: `Layout`, onde van o panel, á esquerda da xanela por riba do terminal, e as súas partes, ao DPI da xanela, as súas filas, e `Part`, a parte do panel que hai debaixo dun punto; `Header`, o que mostra a cabeceira da ruta do cartafol, e as súas partes, `Crumb`; `Scroll`, que entradas mostran as filas; e `wrap`, un texto en liñas. Desde a 5.3, a fila do filtro, mentres ten letras, e This PC, unha icona á esquerda da ruta. |
 | [`src/ui/explorer/tests.rs`](#cratesmeiga-coresrcuiexplorertestsrs) | Desde a 5.2, as probas da disposición do panel do explorador. |
-| [`src/explorer/mod.rs`](#cratesmeiga-coresrcexplorermodrs) | Desde a 5.1, o explorador dos cartafoles, sen Windows: `Listing`, as entradas dun cartafol nunha soa cadea, cos cartafoles primeiro e despois na orde que dá a plataforma; `Kind`, o que é cada entrada; e `Explorer`, o cartafol que mostra, as entradas que mostra, coas ocultas ou sen elas, a seleccionada, e as peticións á plataforma, cun *ticket*, das que só conta a última; desde a 5.2, `open_at`, que vai a un cartafol e selecciona nel unha entrada, e This PC, por riba das raíces, á que sobe `parent` desde unha raíz. |
+| [`src/explorer/mod.rs`](#cratesmeiga-coresrcexplorermodrs) | Desde a 5.1, o explorador dos cartafoles, sen Windows: `Listing`, as entradas dun cartafol nunha soa cadea, cos cartafoles primeiro e despois na orde que dá a plataforma; `Kind`, o que é cada entrada; e `Explorer`, o cartafol que mostra, as entradas que mostra, coas ocultas ou sen elas, a seleccionada, e as peticións á plataforma, cun *ticket*, das que só conta a última; desde a 5.2, `open_at`, que vai a un cartafol e selecciona nel unha entrada, e This PC, por riba das raíces, á que sobe `parent` desde unha raíz; e, desde a 5.3, o filtro, que mostra só as entradas que casan, da mellor para abaixo, e `this_pc`, que vai a This PC. |
 | [`src/explorer/path.rs`](#cratesmeiga-coresrcexplorerpathrs) | Desde a 5.1, as rutas de Windows do explorador: onde remata a raíz de cada unha, como as garda, o seu cartafol e a ruta dunha entrada; e, desde a 5.2, This PC, `THIS_PC`, unha ruta baleira por riba das raíces, e `is_root`, se unha ruta é só unha raíz. |
-| [`src/explorer/tests.rs`](#cratesmeiga-coresrcexplorertestsrs) | Desde a 5.1, as probas do explorador e das súas rutas, dúas delas ao chou, con `proptest`. |
+| [`src/explorer/tests.rs`](#cratesmeiga-coresrcexplorertestsrs) | Desde a 5.1, as probas do explorador e das súas rutas, dúas delas ao chou, con `proptest`; desde a 5.3, tamén as do filtro. |
+| [`src/search/mod.rs`](#cratesmeiga-coresrcsearchmodrs) | Desde a 5.3, a busca difusa do filtro do explorador: `Query`, as letras dun filtro, sen maiúsculas nin acentos; e `Matcher`, que puntúa os nomes que teñen esas letras en orde, coas regras e os números de fzf, e di onde van nel. |
+| [`src/search/fold.rs`](#cratesmeiga-coresrcsearchfoldrs) | Desde a 5.3, as letras coma as compara o filtro: `fold`, en minúscula e, as latinas con marcas, na súa letra base, cunha táboa propia; e `is_mark`, as marcas que van soltas despois da súa letra, que non contan. |
+| [`src/search/tests.rs`](#cratesmeiga-coresrcsearchtestsrs) | Desde a 5.3, as probas da busca, dúas delas con `proptest`, unha que compara a puntuación coa mellor de todas as maneiras de casar as letras. |
 | [`tests/recordings.rs`](#cratesmeiga-coretestsrecordingsrs) e `tests/data/` | Probas con gravacións reais do ConPTY. |
 | [`benches/scanner.rs`](#cratesmeiga-corebenchesscannerrs) | Desde a 4.1, o *benchmark* do escáner: o que custa fronte ao tempo do terminal, coa mesma saída. |
+| [`benches/filter.rs`](#cratesmeiga-corebenchesfilterrs) | Desde a 5.3, o *benchmark* do filtro do explorador: o que custa cada tecla, en 5 000 nomes inventados, nos de System32 e nos dos cartafoles que se lle dean. |
 | [`examples/replay.rs`](#cratesmeiga-coreexamplesreplayrs) | Un exemplo de consola que lle dá unha gravación ao terminal e mide a velocidade. Con `--screen`, mostra o que quedou, desde a 4.1 tamén o que dixo a shell. |
 | [`examples/tabs.rs`](#cratesmeiga-coreexamplestabsrs) | Un exemplo de consola para probar o modelo das tabs a man. |
 
@@ -91,6 +95,12 @@ proptest.workspace = true
 name = "scanner"
 harness = false
 
+# What filtering the entries of a folder costs, key by key (ADR 0039): cargo
+# bench -p meiga-core --bench filter.
+[[bench]]
+name = "filter"
+harness = false
+
 [lints]
 workspace = true
 ```
@@ -107,7 +117,7 @@ workspace = true
 
   Os cinco son código Rust que non usa APIs de ningún sistema desde o que chama meiga, así que respectan as regras deste crate. `alacritty_terminal` ten tamén un PTY propio con código de Windows, que meiga non usa e que o ligador elimina.
 - `[dev-dependencies]`, desde a subfase 4.1: as dependencias que só usan as probas, e que non chegan a `meiga.exe`. **`proptest`** proba moitas entradas ao chou e, cando unha falla, redúcea á máis curta que segue fallando ([ADR 0032](../adr/0032-o-escaner-osc.md), decisión 6). Úsao a proba que compara o escáner con `vte` ([`scanner/tests.rs`](#cratesmeiga-coresrctermscannertestsrs)). O `Cargo.toml` raíz pídeo só coa *feature* `std`, sen as que van por defecto, coma `fork` e `timeout`, que executan os casos noutro proceso e cun tempo máximo, nin as súas dependencias, coma di o seu comentario ([Código › workspace](workspace.md#cargotoml-raíz)). Con el entran no `Cargo.lock` once crates máis, coma `rand`, `rand_xorshift` e `chacha20`, cos que fai os seus números aleatorios. A política de licenzas xa o permitía para as probas ([ADR 0006](../adr/0006-licenzas-e-dependencias.md)); na 2.1, para a proba ao chou do modelo, preferiuse unha secuencia *xorshift* fixa, sen dependencias ([ADR 0018](../adr/0018-o-modelo-das-tabs.md)), e as outras probas ao chou de meiga seguen así.
-- `[[bench]]`, desde a 4.1: o *benchmark* do escáner, [`benches/scanner.rs`](#cratesmeiga-corebenchesscannerrs), que se executa con `cargo bench -p meiga-core --bench scanner`, coma di o comentario. `harness = false` quítalle o arnés das probas, que nos *benchmarks* só funciona con Rust *nightly*: é un programa co seu `main`, que mide el mesmo.
+- `[[bench]]`, desde a 4.1: o *benchmark* do escáner, [`benches/scanner.rs`](#cratesmeiga-corebenchesscannerrs), que se executa con `cargo bench -p meiga-core --bench scanner`, coma di o comentario. `harness = false` quítalle o arnés das probas, que nos *benchmarks* só funciona con Rust *nightly*: é un programa co seu `main`, que mide el mesmo. Desde a 5.3, outro, o do filtro do explorador, [`benches/filter.rs`](#cratesmeiga-corebenchesfilterrs), tamén sen o arnés, que mide tecla a tecla o que custa filtrar as entradas dun cartafol: `cargo bench -p meiga-core --bench filter` ([ADR 0039](../adr/0039-o-filtro-do-explorador.md), decisión 10).
 - `[lints] workspace = true`: aplica as regras de calidade comúns.
 
 ## `crates/meiga-core/src/lib.rs`
@@ -135,6 +145,7 @@ pub mod mouse;
 pub mod pacing;
 pub mod paste;
 pub mod profile;
+pub mod search;
 pub mod shell;
 pub mod shortcut;
 pub mod sort;
@@ -144,9 +155,9 @@ pub mod ui;
 ```
 
 - `lib.rs` é a raíz dunha biblioteca: o compilador empeza por este arquivo, e desde el decláranse os demais módulos.
-- As liñas que empezan por `//!` son **documentación do crate**. `cargo doc` convérteas en documentación HTML. Desde a subfase 5.1, nomean tamén o explorador dos cartafoles.
+- As liñas que empezan por `//!` son **documentación do crate**. `cargo doc` convérteas en documentación HTML. Desde a subfase 5.1, nomean tamén o explorador dos cartafoles. A busca, que xa nomeaban, chegou na 5.3.
 - `#![forbid(unsafe_code)]` é un **atributo interno** (`#!`), que se aplica a todo o crate. Prohíbe calquera bloque `unsafe` en `meiga-core`. Co nivel `forbid`, ningún módulo pode desactivar a regra cun `#[allow]`. Así, esta parte do programa, que será a máis grande, conta con todas as garantías de seguridade de memoria de Rust.
-- `pub mod color;` declara o módulo `color`, que está en `src/color.rs`. Con `pub`, os outros crates poden usalo como `meiga_core::color`. O mesmo cos demais; `shell` chegou na subfase 1.6, `input`, na 1.7, `mouse` e `paste`, na 1.8, `model`, na 2.1, `ui`, na 2.3, `config`, `environment`, `profile` e `sort`, na 2.5, `shortcut`, na 2.6, e `explorer`, na 5.1. `term`, desde a 1.5, `model`, `ui` e `explorer` teñen submódulos, así que van en cartafoles: os módulos están en `src/term/mod.rs`, en `src/model/mod.rs`, en `src/ui/mod.rs` e en `src/explorer/mod.rs`.
+- `pub mod color;` declara o módulo `color`, que está en `src/color.rs`. Con `pub`, os outros crates poden usalo como `meiga_core::color`. O mesmo cos demais; `shell` chegou na subfase 1.6, `input`, na 1.7, `mouse` e `paste`, na 1.8, `model`, na 2.1, `ui`, na 2.3, `config`, `environment`, `profile` e `sort`, na 2.5, `shortcut`, na 2.6, `explorer`, na 5.1, e `search`, a busca difusa do filtro do explorador, na 5.3. `term`, desde a 1.5, `model`, `ui`, `explorer` e `search` teñen submódulos, así que van en cartafoles: os módulos están en `src/term/mod.rs`, en `src/model/mod.rs`, en `src/ui/mod.rs`, en `src/explorer/mod.rs` e en `src/search/mod.rs`.
 - As dependencias, como `alacritty_terminal`, poden ter `unsafe` dentro: `forbid` só se aplica ao código deste crate.
 
 ## `crates/meiga-core/src/color.rs`
@@ -548,7 +559,7 @@ Algo cambiou no instante `now`: cando se debuxa?
 
 ## `crates/meiga-core/src/text.rs`
 
-O texto como celas dunha grella: que caracteres ocupan unha cela, cales dúas e cales ningunha ([Tecnoloxías › O ancho dos caracteres](../tecnoloxias.md#29-o-ancho-dos-caracteres-unicode-width)). Desde a subfase 2.3, tamén como cortar un texto, con «…», para que caiba nunhas columnas: os títulos das tabs.
+O texto como celas dunha grella: que caracteres ocupan unha cela, cales dúas e cales ningunha ([Tecnoloxías › O ancho dos caracteres](../tecnoloxias.md#29-o-ancho-dos-caracteres-unicode-width)). Desde a subfase 2.3, tamén como cortar un texto, con «…», para que caiba nunhas columnas: os títulos das tabs. Desde a 5.3, tamén onde está no texto o carácter de cada cela: o panel do explorador sabe así que celas son das letras que casan co filtro.
 
 ```rust
 pub enum CellChar {
@@ -599,6 +610,19 @@ pub fn width(text: &str) -> usize {
 - **`width`** conta as celas que ocupa un texto. Desde a subfase 2.4, a disposición dos menús mide con ela os textos dos seus elementos ([`Layout::new`](#facer-o-menú-layoutnew)). Desde a 3.2, o campo de texto mostra o seu texto con `cells`, e mide con `width` onde van o cursor, a selección e cada grafema ([`ui/field/mod.rs`](#cratesmeiga-coresrcuifieldmodrs)).
 
 ```rust
+pub fn offsets(text: &str) -> impl Iterator<Item = usize> + '_ {
+    text.char_indices()
+        .flat_map(|(at, c)| std::iter::repeat_n(at, c.width().unwrap_or_default()))
+}
+```
+
+**`offsets`**, desde a subfase 5.3, dá o sitio en `text`, en bytes, do carácter de cada unha das súas celas, coas mesmas celas ca `cells`: dúas veces o dun carácter que ocupa dúas, e nunca o dun que non ocupa ningunha.
+
+- `char_indices` dá cada carácter co seu sitio, e `repeat_n` repíteo tantas veces coma celas ocupa o carácter. Un carácter de control, sen ancho (`None`), ocupa 0 celas, coma en `cells`: `unwrap_or_default`.
+- Por exemplo: `a 中b` dá 0, 1, 2, 2 e 5, porque `中` ocupa tres bytes en UTF-8 e dúas celas.
+- **Para que.** O filtro do explorador di as letras que casan nun nome polo seu sitio en bytes ([`Matcher::positions`](#a-matriz-matcher)), e o panel debúxao en celas: con `offsets` sabe que celas do nome son desas letras, para debuxalas en azul e en negra ([Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs)).
+
+```rust
 pub fn fit(text: &str, columns: usize, out: &mut Vec<CellChar>) {
     out.clear();
     out.extend(cells(text).take(columns.saturating_add(1)));
@@ -628,12 +652,13 @@ pub fn fit(text: &str, columns: usize, out: &mut Vec<CellChar>) {
 - **Sen reservar memoria.** Quen chama garda `out` entre un texto e outro, coma a barra, que usa o mesmo `Vec` para todos os títulos: `clear` baleirao sen soltar a súa memoria, e só se reserva máis cando un título ocupa máis celas ca os anteriores.
 - `saturating_add` e `saturating_sub` evitan desbordar nos extremos: con `usize::MAX` columnas, e sen ningunha. `matches!` compara a última cela co patrón sen movela.
 
-**Probas.** Cinco: as letras, `ñ` e `€` ocupan unha cela, e o espazo é unha cela en branco; `中` e `😀` ocupan dúas cada un, e `日本語 abc`, dez; os caracteres de control (o tabulador) e os que non teñen ancho (un acento que se combina e o espazo de ancho cero) non ocupan ningunha; e, desde a subfase 2.3, dúas de `fit`. Nelas, `fitted` empeza cun `out` que xa ten unha cela, para comprobar tamén que `fit` o baleira:
+**Probas.** Seis: as letras, `ñ` e `€` ocupan unha cela, e o espazo é unha cela en branco; `中` e `😀` ocupan dúas cada un, e `日本語 abc`, dez; os caracteres de control (o tabulador) e os que non teñen ancho (un acento que se combina e o espazo de ancho cero) non ocupan ningunha; desde a subfase 2.3, dúas de `fit`; e, desde a 5.3, unha de `offsets`. Nas de `fit`, `fitted` empeza cun `out` que xa ten unha cela, para comprobar tamén que `fit` o baleira:
 
 | Proba | Que comproba |
 |---|---|
 | `text_that_fits_keeps_all_its_cells` | `pwsh` en 4 columnas e en 10 queda enteiro, e un texto baleiro non ten ningunha cela. |
 | `longer_text_ends_with_an_ellipsis_in_its_last_cell` | `meiga-tabs` en 5 columnas é `meig…`; `ab` en 1, `…`, e en 0, nada; e un carácter ancho que perdería a súa metade dereita queda fóra: `a中文` en 4 columnas é `a中…`, e en 3, `a…`. |
+| `each_cell_has_the_offset_of_its_character` | Desde a 5.3: `a 中b` dá 0, 1, 2, 2 e 5, e `e`, un acento que se combina, un tabulador, un espazo de ancho cero e `x`, só 0 e 7; e catro textos, tamén un baleiro, teñen tantos sitios coma celas. |
 
 ## `crates/meiga-core/src/shell.rs`
 
@@ -1419,7 +1444,7 @@ pub(crate) fn push_decimal(out: &mut Vec<u8>, value: u16) {
 - O módulo **`vk`** ten os códigos de tecla virtual que a codificación VT trata á parte, e `F5_TO_F12`, os números das teclas de función, que saltan algúns por razóns históricas. `meiga-core` non depende de `windows-sys`, así que define os seus.
 
 ```rust
-pub(crate) fn own_character(key: u16, unit: u16) -> bool {
+pub fn own_character(key: u16, unit: u16) -> bool {
     match key {
         vk::BACK => matches!(unit, 0 | 0x08 | 0x7f),
         vk::TAB => matches!(unit, 0 | 0x09),
@@ -1437,7 +1462,7 @@ fn push_utf8(out: &mut Vec<u8>, character: char) {
 }
 ```
 
-- **`own_character`** di se o carácter dun evento é da súa tecla, ou se non trae ningún: só entón envían a súa secuencia as teclas que a teñen ([`push_vt`](#keyencoder)). Retroceso escribe `BS`, e con Ctrl `DEL`; Tab, `HT`; Intro, `CR`, e con Ctrl `LF`; Esc, `ESC`; e Ctrl+Inter, `ETX`. As frechas, Inicio, Fin, Insert, Supr, RePáx, AvPáx, Pausa e as teclas de función non escriben ningún. As outras teclas non teñen secuencia, e envían sempre o seu carácter. Desde a subfase 3.2 é `pub(crate)`, coma `push_decimal`, e o seu comentario di que tamén a usa o campo de texto, coa mesma regra: unha tecla que trae un carácter que non é seu escribe ese carácter, e a tecla chega despois co seu e fai o seu traballo ([`Field::key`](#key-a-entrada-das-teclas)).
+- **`own_character`** di se o carácter dun evento é da súa tecla, ou se non trae ningún: só entón envían a súa secuencia as teclas que a teñen ([`push_vt`](#keyencoder)). Retroceso escribe `BS`, e con Ctrl `DEL`; Tab, `HT`; Intro, `CR`, e con Ctrl `LF`; Esc, `ESC`; e Ctrl+Inter, `ETX`. As frechas, Inicio, Fin, Insert, Supr, RePáx, AvPáx, Pausa e as teclas de función non escriben ningún. As outras teclas non teñen secuencia, e envían sempre o seu carácter. Desde a subfase 3.2 é `pub(crate)`, coma `push_decimal`, e o seu comentario di que tamén a usa o campo de texto, coa mesma regra: unha tecla que trae un carácter que non é seu escribe ese carácter, e a tecla chega despois co seu e fai o seu traballo ([`Field::key`](#key-a-entrada-das-teclas)). Desde a 5.3 é pública, e o seu comentario di que tamén a usa o filtro do explorador, en `meiga`, coa mesma regra: o acento dunha tecla morta que non se xunta con Retroceso escribe no filtro, e non o borra nin sobe ao cartafol de enriba ([ADR 0039](../adr/0039-o-filtro-do-explorador.md), decisión 7; [Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs)).
 - **`push_utf8`** escribe o carácter en UTF-8 nun *array* de 4 bytes, sen reservar memoria. Úsano `encode`, para o carácter de Alt cando sobe, e `push_vt_character`.
 
 **Probas.** Doce:
@@ -10945,10 +10970,10 @@ fn random_edits_keep_the_field_whole_and_undo_to_the_start() {
 
 ## `crates/meiga-core/src/ui/explorer.rs`
 
-Desde a subfase 5.2: a **disposición do panel do explorador**, sen Windows ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisións 1, 2, 4 e 10; [Arquitectura › O explorador](../arquitectura.md#o-explorador); [Tecnoloxías › Os paneis de cartafoles noutros programas](../tecnoloxias.md#74-os-paneis-de-cartafoles-noutros-programas)). Coma a da barra de tabs e a dos menús ([`ui/tabbar.rs`](#cratesmeiga-coresrcuitabbarrs), [`ui/menu.rs`](#cratesmeiga-coresrcuimenurs)), só fai contas, e próbase só, con coordenadas exactas. Ten catro partes:
+Desde a subfase 5.2: a **disposición do panel do explorador**, sen Windows ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisións 1, 2, 4 e 10; [Arquitectura › O explorador](../arquitectura.md#o-explorador); [Tecnoloxías › Os paneis de cartafoles noutros programas](../tecnoloxias.md#74-os-paneis-de-cartafoles-noutros-programas)). Coma a da barra de tabs e a dos menús ([`ui/tabbar.rs`](#cratesmeiga-coresrcuitabbarrs), [`ui/menu.rs`](#cratesmeiga-coresrcuimenurs)), só fai contas, e próbase só, con coordenadas exactas. Desde a 5.3, tamén a fila do filtro, entre a cabeceira e as filas, mentres o filtro ten letras, e a icona de This PC, á esquerda da ruta, que leva alí ([ADR 0039](../adr/0039-o-filtro-do-explorador.md), decisións 6 e 9). Ten catro partes:
 
-- **`Layout`**: onde van o panel e cada parte del, á escala da xanela, cantas filas se ven, e que hai debaixo dun punto (`Part`);
-- **`Header`** e **`Crumb`**: o que mostra a cabeceira da ruta do seu cartafol, e as súas partes, que levan cada unha ao seu cartafol;
+- **`Layout`**: onde van o panel e cada parte del, á escala da xanela, cantas filas se ven, e que hai debaixo dun punto (`Part`); desde a 5.3, coa fila do filtro ou sen ela, e con This PC;
+- **`Header`** e **`Crumb`**: o que mostra a cabeceira da ruta do seu cartafol, e as súas partes, que levan cada unha ao seu cartafol; e, desde a 5.3, se This PC leva a algures;
 - **`Scroll`**: que entradas mostran as filas, desde a de arriba;
 - e **`wrap`**: un texto en liñas, coma a mensaxe de Windows dun cartafol que non se puido ler.
 
@@ -10959,7 +10984,8 @@ O panel que se ve e se usa, `ExplorerView`, está no programa: debúxao con este
 - á esquerda da xanela, desde o bordo de abaixo da barra de tabs ata o de abaixo da xanela, por riba do terminal, que non cambia de tamaño nin se move, coma o explorador de Visual Studio Code e o de Zed;
 - un terzo do ancho da xanela, entre 240 e 480, ou toda a xanela se é máis estreita ca 240; sen redimensionar;
 - un bordo de 1 á súa dereita, coma os menús;
-- arriba, a cabeceira, de 28, coa ruta do seu cartafol a 8 dos seus lados, e unha liña de 1 debaixo dela;
+- arriba, a cabeceira, de 28, e unha liña de 1 debaixo dela. Desde a 5.3, leva á esquerda a icona de This PC, de 16, a 8 do seu lado esquerdo e no medio do seu alto, coma as iconas das filas, e a ruta despois dela, a 6, coma os nomes, e ata 8 antes do lado dereito: o texto da ruta empeza a 30 do lado esquerdo do panel. Ata a 5.2, a ruta ía a 8 dos dous lados;
+- desde a 5.3, mentres o filtro ten letras, a fila do filtro, de 28, debaixo da liña da cabeceira, e outra liña de 1 debaixo dela: a lupa, de 16, e o texto do filtro van onde as filas teñen a súa icona e o seu nome, e as filas, debaixo;
 - despois, as filas das entradas, de 24 (as das listas de Visual Studio Code miden 22), cada unha cunha icona de 16, a 8 do lado esquerdo da fila e no medio do seu alto, e o nome, a 6 da icona e ata 8 antes do lado dereito da fila; unha fila resáltase enteira;
 - á dereita das filas, a franxa da barra de desprazamento, co ancho que lle dea quen o usa: o programa dálle a da barra do terminal, 12 ([Código › meiga › `scrollbar.rs`](meiga.md#cratesmeigasrcscrollbarrs));
 - as filas enteiras que caben e, se queda sitio, parte da seguinte, que conta coma non mostrada;
@@ -10972,7 +10998,9 @@ O panel que se ve e se usa, `ExplorerView`, está no programa: debúxao con este
 | O panel | `panel()` | (0, 32, 400, 800) |
 | O seu bordo | `border()` | (399, 32, 400, 800) |
 | A cabeceira | `header()` | (0, 32, 399, 60) |
-| O sitio do texto da ruta | `header_text()` | (8, 32, 391, 60) |
+| A icona de This PC | `this_pc()` | (8, 38, 24, 54) |
+| O seu resalte | `this_pc_highlight()` | (6, 35, 26, 57) |
+| O sitio do texto da ruta | `header_text()` | (30, 32, 391, 60) |
 | A liña debaixo dela | `line()` | (0, 60, 399, 61) |
 | As filas | `list()` | (0, 61, 387, 800) |
 | A franxa | `strip()` | (387, 61, 399, 800) |
@@ -10981,9 +11009,23 @@ O panel que se ve e se usa, `ExplorerView`, está no programa: debúxao con este
 | A súa icona | `icon(2)` | (8, 113, 24, 129) |
 | O sitio do seu nome | `name(2)` | (30, 109, 379, 133) |
 | A fila 31, que a xanela corta | `row(30)` | (0, 781, 387, 805) |
-| O resalte de `Users` en `C:\Users\ana` | `crumb(…)` | (27, 35, 66, 57) |
+| O resalte de `Users` en `C:\Users\ana` | `crumb(…)` | (49, 35, 88, 57) |
 
-Os rectángulos van coma en [`Rect`](#cratesmeiga-coresrcgeometryrs), (`left`, `top`, `right`, `bottom`), e os dous últimos non se inclúen. O panel mide un terzo dos 1200, 400. As filas teñen 739 píxeles de alto: caben 30 enteiras, de 24, e 19 píxeles da seguinte, que se debuxa cortada. O sitio dun nome mide 349 píxeles, 49 celas de 7; e o da ruta, 383, 54 celas. A 150 % (144 DPI), nunha xanela de 1800 × 1200, con celas de 11 × 24 e unha franxa de 18, o panel mide 600, e as outras medidas, a metade máis: o bordo e a liña, 2, a cabeceira, 42, e as filas, 36, cunha icona de 24, a 12 do lado da fila e a 9 do nome.
+Os rectángulos van coma en [`Rect`](#cratesmeiga-coresrcgeometryrs), (`left`, `top`, `right`, `bottom`), e os dous últimos non se inclúen. O panel mide un terzo dos 1200, 400. As filas teñen 739 píxeles de alto: caben 30 enteiras, de 24, e 19 píxeles da seguinte, que se debuxa cortada. O sitio dun nome mide 349 píxeles, 49 celas de 7; e o da ruta, desde a 5.3, 361, 51 celas: ata a 5.2, sen This PC, ía desde o 8, e medía 383, 54 celas, e o resalte de `Users` ía de 27 a 66. A 150 % (144 DPI), nunha xanela de 1800 × 1200, con celas de 11 × 24 e unha franxa de 18, o panel mide 600, e as outras medidas, a metade máis: o bordo e a liña, 2, a cabeceira, 42, e as filas, 36, cunha icona de 24, a 12 do lado da fila e a 9 do nome.
+
+**Co filtro**, desde a 5.3, no mesmo exemplo ([`with_filter(true)`](#facer-o-panel-layoutnew-with_filter-e-build)), a cabeceira e a súa liña quedan igual, e a fila do filtro vai debaixo, coas filas despois dela:
+
+| Parte | Método | Rectángulo |
+|---|---|---|
+| A fila do filtro | `filter()` | (0, 61, 399, 89) |
+| A súa lupa | `filter_icon()` | (8, 67, 24, 83) |
+| O sitio do texto do filtro | `filter_text()` | (30, 61, 391, 89) |
+| A liña debaixo dela | `filter_line()` | (0, 89, 399, 90) |
+| As filas | `list()` | (0, 90, 387, 800) |
+| A franxa | `strip()` | (387, 90, 399, 800) |
+| A primeira fila | `row(0)` | (0, 90, 387, 114) |
+
+As filas teñen agora 710 píxeles de alto: caben 29 enteiras, e parte doutra. O texto do filtro ten 361 píxeles, 51 celas, coma o da ruta. A 150 %, a fila do filtro mide 42, e a súa liña, 2.
 
 ```rust
 //! The panel of the explorer (subphase 5.2, ADR 0038): where each part of it
@@ -10995,21 +11037,25 @@ Os rectángulos van coma en [`Rect`](#cratesmeiga-coresrcgeometryrs), (`left`, `
 //! explorer of Visual Studio Code and of Zed: a third of the window wide,
 //! from 240 to 480 pixels at a scale of 100 %, or the whole window if it is
 //! narrower, with a border of 1 on its right, as the menus. On top goes the
-//! header, 28 high, with the path of its folder, and a line of 1 below it;
-//! then the rows of the entries, 24 high (the ones of the lists of Visual
-//! Studio Code are 22), each with an icon of 16 and the name, 8 from the
-//! sides of the row and 6 apart; and on the right of the rows, the strip of
-//! the scroll bar. A row is highlighted whole.
+//! header, 28 high, with This PC and the path of its folder, and a line of 1
+//! below it; while the filter has letters (subphase 5.3, ADR 0039), a row of
+//! 28 with the filter, and another line; then the rows of the entries, 24
+//! high (the ones of the lists of Visual Studio Code are 22), each with an
+//! icon of 16 and the name, 8 from the sides of the row and 6 apart; and on
+//! the right of the rows, the strip of the scroll bar. A row is highlighted
+//! whole. The filter has its icon and its text where the rows have theirs.
 //!
 //! The rows show the entries from the one at the top of the scroll on: the
 //! whole rows that fit, and part of the next one, which counts as not shown.
 //!
-//! The header shows the whole path if it fits; if not, the last parts that
-//! fit after an ellipsis, as `…\repos\meiga`; and if not even the last one
-//! fits, only that one, cut with an ellipsis at its end. Each part that it
-//! shows goes to its folder: the root with its `\`, and each name without
-//! the `\` before it, which goes nowhere. This PC, above the roots, is only
-//! its name.
+//! The header starts with This PC, an icon of 16 as the one of the drives
+//! there, which goes to it (since subphase 5.3); then it shows the whole
+//! path if it fits; if not, the last parts that fit after an ellipsis, as
+//! `…\repos\meiga`; and if not even the last one fits, only that one, cut
+//! with an ellipsis at its end. Each part that it shows goes to its folder:
+//! the root with its `\`, and each name without the `\` before it, which
+//! goes nowhere. This PC itself is only its name, and its icon goes
+//! nowhere.
 
 use std::mem;
 use std::ops::Range;
@@ -11022,7 +11068,7 @@ use crate::geometry::{Point, Rect, Size};
 use crate::text::{self, CellChar};
 ```
 
-- **O comentario do módulo** (`//!`) resume o mesmo ca os parágrafos de enriba: as tres cousas que calcula, onde vai o panel, coas súas medidas, que filas mostra, e o que mostra a cabeceira da ruta ([`Header`](#a-ruta-na-cabeceira-crumb-e-header)).
+- **O comentario do módulo** (`//!`) resume o mesmo ca os parágrafos de enriba: as tres cousas que calcula, onde vai o panel, coas súas medidas, que filas mostra, e o que mostra a cabeceira da ruta ([`Header`](#a-ruta-na-cabeceira-crumb-e-header)). Desde a 5.3, di tamén que a cabeceira leva This PC, e que mentres o filtro ten letras vai a súa fila, de 28, con outra liña, e a súa icona e o seu texto onde as filas teñen os seus; e que a cabeceira empeza coa icona de This PC, que leva alí, agás en This PC mesmo, onde non leva a ningures.
 - **`mem`**, para `mem::replace`, en [`Scroll::set`](#que-entradas-mostran-as-filas-scroll); **`Range`**, as celas de cada parte da ruta e os seus bytes; e **`UnicodeWidthChar`**, o ancho de cada carácter, en [`wrap`](#as-mensaxes-en-liñas-wrap), coma o mide `alacritty_terminal`.
 - **`scale`** e **`coord`**, os axudantes de `ui` ([Os axudantes](#os-axudantes-base_dpi-scale-e-coord)), coma na barra e nos menús; **`path`** e **`THIS_PC`**, as rutas do explorador ([`path.rs`](#cratesmeiga-coresrcexplorerpathrs)), para a raíz de cada ruta e para This PC; e **`text`** e **`CellChar`**, as celas dun texto, e o seu corte con «…» ([`text.rs`](#cratesmeiga-coresrctextrs)).
 
@@ -11039,15 +11085,19 @@ const BORDER: u32 = 1;
 /// The header, with the path, and the line below it.
 const HEADER: u32 = 28;
 const LINE: u32 = 1;
+/// The row of the filter, with another line below it.
+const FILTER: u32 = 28;
 /// A row; the space on the left of its icon and on the right of its name,
-/// which the header also has on its sides; the icon; and the space between
-/// the icon and the name.
+/// which the header and the row of the filter also have on their sides; the
+/// icon, as the one of This PC and the one of the filter; and the space
+/// between the icon and the name.
 const ROW: u32 = 24;
 const PADDING: u32 = 8;
 const ICON: u32 = 16;
 const ICON_GAP: u32 = 6;
-/// How far the highlight of a part of the path goes beyond its text on its
-/// sides, and how far it stays from the top and the bottom of the header.
+/// How far the highlight of a part of the path, or of This PC, goes beyond
+/// its text or its icon on its sides, and how far it stays from the top and
+/// the bottom of the header.
 const CRUMB_SIDE: u32 = 2;
 const CRUMB_GAP: u32 = 3;
 
@@ -11055,7 +11105,7 @@ const CRUMB_GAP: u32 = 3;
 pub const THIS_PC_NAME: &str = "This PC";
 ```
 
-As medidas, en píxeles a escala 100 %, que [`Layout::new`](#facer-o-panel-layoutnew) escala ao DPI da xanela con [`scale`](#os-axudantes-base_dpi-scale-e-coord), coma as da barra:
+As medidas, en píxeles a escala 100 %, que [`Layout::new`](#facer-o-panel-layoutnew-with_filter-e-build) escala ao DPI da xanela con [`scale`](#os-axudantes-base_dpi-scale-e-coord), coma as da barra:
 
 | Constante | A 100 % (96 DPI) | A 150 % (144 DPI) | Que é |
 |---|---|---|---|
@@ -11064,15 +11114,16 @@ As medidas, en píxeles a escala 100 %, que [`Layout::new`](#facer-o-panel-layou
 | `PART` | 3 | 3 | A parte da xanela que colle entre eles: un terzo. Non se escala. |
 | `BORDER` | 1 | 2 | O bordo á dereita do panel, coma o dos menús. |
 | `HEADER` | 28 | 42 | O alto da cabeceira, coa ruta, coma un elemento dun menú. |
-| `LINE` | 1 | 2 | A liña debaixo dela. |
+| `LINE` | 1 | 2 | A liña debaixo dela; desde a 5.3, tamén a de debaixo da fila do filtro. |
+| `FILTER` | 28 | 42 | Desde a 5.3, o alto da fila do filtro, coma a cabeceira (ADR 0039, decisión 6). |
 | `ROW` | 24 | 36 | O alto dunha fila. |
-| `PADDING` | 8 | 12 | O espazo á esquerda da icona e á dereita do nome, que ten tamén a cabeceira aos seus lados. |
-| `ICON` | 16 | 24 | O lado da icona. |
-| `ICON_GAP` | 6 | 9 | O espazo entre a icona e o nome. |
-| `CRUMB_SIDE` | 2 | 3 | Canto vai o resalte dunha parte da ruta máis alá do seu texto, a cada lado. |
+| `PADDING` | 8 | 12 | O espazo á esquerda da icona e á dereita do nome, que ten tamén a cabeceira aos seus lados, e desde a 5.3 a fila do filtro. |
+| `ICON` | 16 | 24 | O lado da icona; desde a 5.3, tamén o da de This PC e o da lupa do filtro. |
+| `ICON_GAP` | 6 | 9 | O espazo entre a icona e o nome; desde a 5.3, tamén entre This PC e a ruta, e entre a lupa e o texto do filtro. |
+| `CRUMB_SIDE` | 2 | 3 | Canto vai o resalte dunha parte da ruta máis alá do seu texto, a cada lado; desde a 5.3, tamén o de This PC, máis alá da súa icona. |
 | `CRUMB_GAP` | 3 | 5 | Canto se aparta ese resalte do bordo de arriba e do de abaixo da cabeceira. |
 
-- **As filas de 24**, e non de 28 coma os elementos dos menús: caben máis entradas, e o nome vai coa fonte da barra, que cabe de sobra; as listas de Visual Studio Code miden 22 (ADR 0038, decisión 2). Coma di o comentario, o espazo dos lados da fila vale tamén para os da cabeceira.
+- **As filas de 24**, e non de 28 coma os elementos dos menús: caben máis entradas, e o nome vai coa fonte da barra, que cabe de sobra; as listas de Visual Studio Code miden 22 (ADR 0038, decisión 2). Coma di o comentario, o espazo dos lados da fila vale tamén para os da cabeceira, e desde a 5.3, para os da fila do filtro; e a icona, para This PC e para a lupa.
 - Son privadas, coma as dos menús: fóra do módulo só se ven escaladas, a través de `Layout`. `PART` non é unha medida, e non se escala: o ancho do panel sae del antes de limitalo.
 - **`THIS_PC_NAME`**: como chama a cabeceira a This PC, a ruta baleira por riba das raíces ([`THIS_PC`](#this-pc-this_pc)), coma Windows, coma di o seu comentario. É pública, coma o resto dos textos que mostra o panel, en inglés coma toda a interface (ADR 0038, decisión 10).
 
@@ -11082,6 +11133,8 @@ As medidas, en píxeles a escala 100 %, que [`Layout::new`](#facer-o-panel-layou
 /// What is under a point of the window.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Part {
+    /// The icon of This PC, on the left of the header, which goes there.
+    ThisPc,
     /// The part of the path at this index of the crumbs of the header.
     Crumb(usize),
     /// The row of the entry at this index, among the ones that the explorer
@@ -11089,8 +11142,9 @@ pub enum Part {
     Entry(usize),
     /// The strip of the scroll bar.
     Strip,
-    /// The rest of the panel: its border, the line, the header outside the
-    /// parts of the path, and the rows without entries.
+    /// The rest of the panel: its border, the lines, the header outside This
+    /// PC and the parts of the path, the row of the filter, and the rows
+    /// without entries.
     Panel,
     /// The window outside the panel.
     Outside,
@@ -11101,10 +11155,11 @@ A parte do panel que hai nun punto da xanela, a resposta de [`part_at`](#o-que-h
 
 | Variante | Que é |
 |---|---|
+| `ThisPc` | Desde a 5.3, a icona de This PC, á esquerda da cabeceira, co seu resalte: leva a This PC ([`this_pc_highlight`](#this-pc-this_pc-e-this_pc_highlight)). |
 | `Crumb(índice)` | A parte da ruta nesa posición das da cabeceira ([`Header`](#a-ruta-na-cabeceira-crumb-e-header)): leva ao seu cartafol. |
 | `Entry(índice)` | A fila da entrada nesa posición, entre as que mostra o explorador, contada desde a primeira, e non desde a de arriba. |
 | `Strip` | A franxa da barra de desprazamento. |
-| `Panel` | O resto do panel: o bordo, a liña, a cabeceira fóra das partes da ruta e as filas sen entradas, onde un clic non fai nada. |
+| `Panel` | O resto do panel: o bordo, as liñas, a cabeceira fóra de This PC e das partes da ruta, desde a 5.3 a fila do filtro, e as filas sen entradas, onde un clic non fai nada. |
 | `Outside` | A xanela fóra do panel: a barra de tabs e o terminal á dereita do panel. |
 
 - **`Entry` leva o índice da entrada**, e non o da fila: o programa selecciona esa entrada sen saber que fila é. A fila de arriba é a entrada de arriba do desprazamento ([`Scroll`](#que-entradas-mostran-as-filas-scroll)).
@@ -11117,6 +11172,13 @@ A parte do panel que hai nun punto da xanela, a resposta de [`part_at`](#o-que-h
 /// Where each part of the panel goes, in the window.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Layout {
+    /// What it was made from: the part of the window below the tab bar, the
+    /// scale, the width of the strip, and whether it has the row of the
+    /// filter.
+    area: Rect,
+    dpi: u32,
+    strip_width: u32,
+    filtering: bool,
     /// The sizes above, in pixels at the scale of the window.
     row: u32,
     padding: u32,
@@ -11130,36 +11192,54 @@ pub struct Layout {
     border: Rect,
     header: Rect,
     line: Rect,
+    this_pc: Rect,
+    /// The row of the filter and the line below it: empty without it.
+    filter: Rect,
+    filter_line: Rect,
     /// Where the rows go, without the strip.
     list: Rect,
     strip: Rect,
 }
 ```
 
-Onde van as partes do panel na xanela, para un DPI, un tamaño das celas do texto, unha área e un ancho da franxa:
+Onde van as partes do panel na xanela, para un DPI, un tamaño das celas do texto, unha área e un ancho da franxa, e, desde a 5.3, coa fila do filtro ou sen ela:
 
 | Campo | Que é |
 |---|---|
-| De `row` a `crumb_gap` | As medidas que fan falta despois de facer o panel, xa escaladas ao DPI da xanela, coma di o comentario. As do ancho, do bordo, da cabeceira e da liña só se usan ao facelo, e non se gardan. |
+| De `area` a `filtering` | Desde a 5.3, aquilo co que se fixo, coma di o comentario: a parte da xanela debaixo da barra de tabs, a escala, o ancho da franxa e se ten a fila do filtro. [`with_filter`](#facer-o-panel-layoutnew-with_filter-e-build) fai con eles o mesmo panel, coa fila ou sen ela. |
+| De `row` a `crumb_gap` | As medidas que fan falta despois de facer o panel, xa escaladas ao DPI da xanela, coma di o comentario. As do ancho, do bordo, da cabeceira, da liña e da fila do filtro só se usan ao facelo, e non se gardan. |
 | `cell` | O tamaño dunha cela do texto, a da fonte da barra: con el saen as columnas dun nome e da ruta, e onde vai cada parte da ruta. |
 | `panel` | O panel enteiro, co seu bordo. |
 | `border` | O bordo, á dereita. |
 | `header` | A cabeceira, sen o bordo. |
 | `line` | A liña debaixo dela. |
+| `this_pc` | Desde a 5.3, a icona de This PC, á esquerda da cabeceira. |
+| `filter` e `filter_line` | Desde a 5.3, a fila do filtro e a liña debaixo dela, coma di o comentario: baleiras sen ela, no bordo de abaixo da liña da cabeceira. |
 | `list` | Onde van as filas, sen a franxa, coma di o comentario. |
 | `strip` | A franxa da barra de desprazamento, á dereita das filas. |
 
-- **Todo se calcula unha vez**, ao abrir o panel e cando a xanela cambia de tamaño ou de escala ([Código › meiga › `place`](meiga.md#abrir-pechar-e-poñer-no-seu-sitio-open-close-place-e-set_settings)), e as consultas só len rectángulos, coma no menú. Ao contrario ca o menú, o panel non se pecha con eses cambios: vai ao seu sitio novo (ADR 0038, decisión 8).
+- **Todo se calcula unha vez**, ao abrir o panel e cando a xanela cambia de tamaño ou de escala ([Código › meiga › `place`](meiga.md#abrir-pechar-e-poñer-no-seu-sitio-open-close-place-set_settings-e-focus)), e desde a 5.3 cando a fila do filtro chega ou se vai, e as consultas só len rectángulos, coma no menú. Ao contrario ca o menú, o panel non se pecha con eses cambios: vai ao seu sitio novo (ADR 0038, decisión 8).
 - Os campos son privados: cada parte sempre corresponde ao panel.
-- É `Copy`, ao contrario ca a disposición dos menús, que leva un vector: seis números de 32 bits, un tamaño e seis rectángulos. O programa cópiaa para usala mentres cambia outras partes do panel.
+- É `Copy`, ao contrario ca a disposición dos menús, que leva un vector: oito números de 32 bits, un `bool`, un tamaño e dez rectángulos, desde a 5.3; ata entón, seis números, un tamaño e seis rectángulos. O programa cópiaa para usala mentres cambia outras partes do panel.
 
-### Facer o panel: `Layout::new`
+### Facer o panel: `Layout::new`, `with_filter` e `build`
 
 ```rust
 /// The panel at `dpi`, whose text has cells of `cell` pixels, over
 /// `area`, the part of the window below the tab bar, with a strip
-/// `strip` pixels wide on the right of its rows for the scroll bar.
+/// `strip` pixels wide on the right of its rows for the scroll bar; and
+/// without the row of the filter.
 pub fn new(area: Rect, dpi: u32, cell: Size, strip: u32) -> Self {
+    Self::build(area, dpi, cell, strip, false)
+}
+
+/// The same panel, with the row of the filter if `filtering`, or
+/// without it.
+pub fn with_filter(&self, filtering: bool) -> Self {
+    Self::build(self.area, self.dpi, self.cell, self.strip_width, filtering)
+}
+
+fn build(area: Rect, dpi: u32, cell: Size, strip: u32, filtering: bool) -> Self {
     let size = |pixels| scale(pixels, dpi);
     let width = (area.width() / PART)
         .clamp(size(MIN_WIDTH), size(MAX_WIDTH))
@@ -11181,42 +11261,73 @@ pub fn new(area: Rect, dpi: u32, cell: Size, strip: u32) -> Self {
     };
     let header_bottom = below(panel.top, size(HEADER));
     let line_bottom = below(header_bottom, size(LINE));
+    let (filter_bottom, filter_line_bottom) = if filtering {
+        let filter_bottom = below(line_bottom, size(FILTER));
+        (filter_bottom, below(filter_bottom, size(LINE)))
+    } else {
+        (line_bottom, line_bottom)
+    };
     let strip_left = inside.saturating_sub(coord(strip.into())).max(panel.left);
+    let header = Rect::new(panel.left, panel.top, inside, header_bottom);
+    let icon = size(ICON);
+    let this_pc = Rect::at(
+        Point::new(
+            header.left.saturating_add(coord(size(PADDING).into())),
+            header
+                .top
+                .saturating_add(coord((header.height().saturating_sub(icon) / 2).into())),
+        ),
+        Size::new(icon, icon),
+    );
     Self {
+        area,
+        dpi,
+        strip_width: strip,
+        filtering,
         row: size(ROW),
         padding: size(PADDING),
-        icon: size(ICON),
+        icon,
         icon_gap: size(ICON_GAP),
         crumb_side: size(CRUMB_SIDE),
         crumb_gap: size(CRUMB_GAP),
         cell,
         panel,
         border: Rect::new(inside, panel.top, panel.right, panel.bottom),
-        header: Rect::new(panel.left, panel.top, inside, header_bottom),
+        header,
         line: Rect::new(panel.left, header_bottom, inside, line_bottom),
-        list: Rect::new(panel.left, line_bottom, strip_left, panel.bottom),
-        strip: Rect::new(strip_left, line_bottom, inside, panel.bottom),
+        this_pc,
+        filter: Rect::new(panel.left, line_bottom, inside, filter_bottom),
+        filter_line: Rect::new(panel.left, filter_bottom, inside, filter_line_bottom),
+        list: Rect::new(panel.left, filter_line_bottom, strip_left, panel.bottom),
+        strip: Rect::new(strip_left, filter_line_bottom, inside, panel.bottom),
     }
 }
 ```
 
-**`new`** fai o panel a `dpi`, co texto en celas de `cell` píxeles, por riba de `area`, a parte da xanela debaixo da barra de tabs, cunha franxa de `strip` píxeles á dereita das súas filas, coma di o comentario. O programa dálle a área do terminal, as celas da fonte da barra e o ancho da franxa da barra de desprazamento a ese DPI ([`ScrollBar::width_at`](meiga.md#scrollbar)). Paso a paso:
+**`new`** fai o panel a `dpi`, co texto en celas de `cell` píxeles, por riba de `area`, a parte da xanela debaixo da barra de tabs, cunha franxa de `strip` píxeles á dereita das súas filas, coma di o comentario; desde a 5.3, sen a fila do filtro. O programa dálle a área do terminal, as celas da fonte da barra e o ancho da franxa da barra de desprazamento a ese DPI ([`ScrollBar::width_at`](meiga.md#scrollbar)). **`with_filter`**, desde a 5.3, fai o mesmo panel, coa fila do filtro se `filtering`, ou sen ela, co que gardou o panel ao facelo, coma di o comentario: o programa chámao cando o filtro ten a primeira letra e cando perde a última ([Código › meiga › `relayout`](meiga.md#cratesmeigasrcexplorerrs)). Os dous chaman a **`build`**, privado, que o fai. Paso a paso:
 
 1. **O ancho.** Un terzo da área, entre o mínimo e o máximo escalados (`clamp`), e como moito a área enteira (`min`): nunha área máis estreita ca o mínimo, o panel cóllea toda. `clamp` vai antes ca `min`, e por iso o panel non pasa nunca da xanela.
 2. **O panel**, desde a esquina de arriba á esquerda da área, co seu ancho e todo o seu alto.
 3. **O bordo**, á dereita: `inside` é onde empeza, o lado dereito do resto do panel. `max(panel.left)` non o deixa antes do panel nun panel máis estreito ca o bordo.
 4. **A cabeceira e a liña**, unha debaixo da outra, desde arriba. A *closure* `below` dá o bordo de abaixo dunha parte que empeza en `top` e mide `height`, sen pasar do de abaixo do panel nin quedar por riba de `top`: nunha xanela máis baixa ca a cabeceira, a liña e as filas quedan baleiras.
-5. **As filas e a franxa**, debaixo da liña ata abaixo: a franxa, de `strip` píxeles, contra o bordo, e as filas, á súa esquerda. Nun panel máis estreito ca a franxa, as filas quedan baleiras.
+5. **A fila do filtro e a súa liña**, desde a 5.3, debaixo da liña da cabeceira, tamén con `below`, se `filtering`; sen ela, as dúas rematan onde remata a liña da cabeceira, e quedan baleiras. Nunha xanela que só ten sitio para a cabeceira e parte da fila do filtro, a súa liña e as filas quedan baleiras, coma na proba.
+6. **As filas e a franxa**, debaixo da última liña ata abaixo: a franxa, de `strip` píxeles, contra o bordo, e as filas, á súa esquerda. Nun panel máis estreito ca a franxa, as filas quedan baleiras.
+7. **This PC**, desde a 5.3: un cadrado de `icon`, a `padding` do lado esquerdo da cabeceira, no medio do seu alto, coma a icona dunha fila ([`icon`](#as-filas-rows-drawn_rows-row-icon-name-e-name_columns)). A cabeceira e o lado da icona calcúlanse antes, porque This PC sae deles.
 
 - **Sen desbordar**, coma a barra: as sumas e as restas saturan, e [`coord`](#os-axudantes-base_dpi-scale-e-coord) converte as medidas en coordenadas.
 - **A franxa non se escala eiquí**: chega xa á escala da xanela, porque é a da barra de desprazamento, que a escala ela ([Código › meiga › `scrollbar.rs`](meiga.md#cratesmeigasrcscrollbarrs)). Coma a banda da barra de tabs.
 
-### As partes: `panel`, `border`, `header`, `line`, `list`, `strip` e `cell`
+### As partes: `panel`, `dpi`, `border`, `header`, `line`, `list`, `strip` e `cell`
 
 ```rust
 /// The whole panel.
 pub const fn panel(&self) -> Rect {
     self.panel
+}
+
+/// The scale that it has.
+pub const fn dpi(&self) -> u32 {
+    self.dpi
 }
 
 /// The border on its right.
@@ -11252,14 +11363,113 @@ pub const fn cell(&self) -> Size {
 | Método | Que dá | No exemplo |
 |---|---|---|
 | `panel()` | O panel enteiro. O programa debúxao enteiro ao abrilo e cando mostra outras entradas, e debuxa outra vez todo o que tapaba ao pechalo. | (0, 32, 400, 800) |
+| `dpi()` | Desde a 5.3, a escala que ten: o programa calcula con ela o grosor do cursor do filtro, coma o do cursor de Windows a esa escala. | 96 |
 | `border()` | O bordo, á dereita. | (399, 32, 400, 800) |
 | `header()` | A cabeceira, coa ruta: o programa debúxaa outra vez cando cambia a ruta que mostra. | (0, 32, 399, 60) |
 | `line()` | A liña debaixo da cabeceira. | (0, 60, 399, 61) |
-| `list()` | As filas, sen a franxa: o programa debúxaas outra vez cando se desprazan. | (0, 61, 387, 800) |
+| `list()` | As filas, sen a franxa: o programa debúxaas outra vez cando se desprazan. Desde a 5.3, debaixo da fila do filtro, se a ten. | (0, 61, 387, 800) |
 | `strip()` | A franxa da barra de desprazamento, que o programa lle dá á barra coma a súa área ([`set_area`](meiga.md#scrollbar)). | (387, 61, 399, 800) |
 | `cell()` | O tamaño dunha cela do texto. | 7 × 16 |
 
 Son `const fn`: só len un campo.
+
+### A fila do filtro: `is_filtering`, `filter`, `filter_line`, `filter_icon`, `filter_text` e `filter_columns`
+
+```rust
+/// Whether it has the row of the filter.
+pub const fn is_filtering(&self) -> bool {
+    self.filtering
+}
+
+/// The row of the filter, below the line of the header: empty without
+/// it.
+pub const fn filter(&self) -> Rect {
+    self.filter
+}
+
+/// The line below the row of the filter: empty without it.
+pub const fn filter_line(&self) -> Rect {
+    self.filter_line
+}
+
+/// The icon of the filter, a magnifying glass: a square on the left of
+/// its row, in the middle of its height, where the rows have theirs.
+pub fn filter_icon(&self) -> Rect {
+    let left = self.filter.left.saturating_add(coord(self.padding.into()));
+    let top = self.filter.top.saturating_add(coord(
+        (self.filter.height().saturating_sub(self.icon) / 2).into(),
+    ));
+    Rect::at(Point::new(left, top), Size::new(self.icon, self.icon))
+}
+
+/// The room of the text of the filter, as high as its row, where the
+/// rows have their names.
+pub fn filter_text(&self) -> Rect {
+    let left = self
+        .filter_icon()
+        .right
+        .saturating_add(coord(self.icon_gap.into()));
+    let right = self
+        .filter
+        .right
+        .saturating_sub(coord(self.padding.into()))
+        .max(left);
+    Rect::new(left, self.filter.top, right, self.filter.bottom)
+}
+
+/// How many cells the text of the filter has.
+pub fn filter_columns(&self) -> usize {
+    self.columns(self.filter_text().width())
+}
+```
+
+Desde a subfase 5.3: a fila do filtro, que o programa mostra mentres o filtro ten letras, entre a liña da cabeceira e as filas, de 28 e cunha liña de 1 debaixo dela, coma a cabeceira; leva unha lupa e o texto do filtro onde as filas teñen a súa icona e o seu nome ([ADR 0039](../adr/0039-o-filtro-do-explorador.md), decisión 6). Sen ela, o panel é coma na 5.2.
+
+| Método | Que dá | No exemplo, co filtro |
+|---|---|---|
+| `is_filtering()` | Se ten a fila do filtro: o que lle pediu [`with_filter`](#facer-o-panel-layoutnew-with_filter-e-build). | `true` |
+| `filter()` | A fila do filtro, debaixo da liña da cabeceira; sen ela, baleira, coma di o comentario. O programa debúxaa outra vez cando cambia o filtro, ou o seu cursor. | (0, 61, 399, 89) |
+| `filter_line()` | A liña debaixo dela; sen ela, baleira. | (0, 89, 399, 90) |
+| `filter_icon()` | A lupa: un cadrado de `icon`, a `padding` do lado esquerdo da fila, no medio do seu alto, coma a icona dunha fila, coma di o comentario. | (8, 67, 24, 83) |
+| `filter_text()` | O sitio do texto do filtro, tan alto coma a súa fila: desde `icon_gap` despois da lupa ata `padding` antes do lado dereito da fila, coma o nome dunha fila. O programa pon nel o texto, o cursor e, á dereita, cantas entradas casan. | (30, 61, 391, 89) |
+| `filter_columns()` | Cantas celas ten ese sitio: o programa dálle ao campo do filtro as que lle quedan despois do número. | 361 / 7 = 51 |
+
+- **A fila vai enteira, e as filas debaixo**: coma a cabeceira, a fila do filtro vai de lado a lado do panel, sen o bordo, e non ten a franxa da barra de desprazamento; as filas e a franxa empezan despois da súa liña, e caben menos: 29 enteiras no exemplo, e non 30.
+- **`filter_icon`** e **`filter_text`** fan coa fila do filtro o mesmo ca [`icon`](#as-filas-rows-drawn_rows-row-icon-name-e-name_columns) e [`name`](#as-filas-rows-drawn_rows-row-icon-name-e-name_columns) cunha fila: a lupa vai baixo as iconas, e o texto, baixo os nomes. Sen a fila, os dous saen dun rectángulo baleiro.
+- **Nada leva a ningures na fila do filtro**: un clic nela non fai nada ([`part_at`](#o-que-hai-nun-punto-part_at)).
+- `is_filtering`, `filter` e `filter_line` son `const fn`: só len un campo.
+
+### This PC: `this_pc` e `this_pc_highlight`
+
+```rust
+/// The icon of This PC, on the left of the header.
+pub const fn this_pc(&self) -> Rect {
+    self.this_pc
+}
+
+/// The highlight of This PC: its icon, a little wider, and as high as
+/// the highlight of a part of the path.
+pub fn this_pc_highlight(&self) -> Rect {
+    let (side, gap) = (coord(self.crumb_side.into()), coord(self.crumb_gap.into()));
+    Rect::new(
+        self.this_pc.left.saturating_sub(side),
+        self.header.top.saturating_add(gap),
+        self.this_pc.right.saturating_add(side),
+        self.header.bottom.saturating_sub(gap),
+    )
+}
+```
+
+Desde a subfase 5.3: a icona de This PC, á esquerda da ruta, que leva a This PC co rato ([ADR 0039](../adr/0039-o-filtro-do-explorador.md), decisión 9). É a das unidades nas filas de This PC, e ocupa unhas dúas celas da cabeceira.
+
+| Método | Que dá | No exemplo |
+|---|---|---|
+| `this_pc()` | A icona de This PC, á esquerda da cabeceira, coma di o comentario: a [`build`](#facer-o-panel-layoutnew-with_filter-e-build) púxoa a `padding` do lado esquerdo da cabeceira, no medio do seu alto. | (8, 38, 24, 54) |
+| `this_pc_highlight()` | O seu resalte, coma di o comentario: a icona, `crumb_side` máis ancha a cada lado, e tan alta coma o resalte dunha parte da ruta, `crumb_gap` por debaixo do bordo de arriba da cabeceira e por riba do de abaixo. O programa debúxao co punteiro enriba, e máis escuro mentres o botón esquerdo segue abaixo nel, coma o dunha parte da ruta. | (6, 35, 26, 57) |
+
+- **Coma unha parte da ruta**: o resalte de This PC mide coma o dunha parte ([`crumb`](#a-cabeceira-header_text-header_columns-crumb-e-columns)), e o punteiro colle This PC en todo o resalte ([`part_at`](#o-que-hai-nun-punto-part_at)).
+- **A ruta vai despois**: o texto da cabeceira empeza `icon_gap` despois da icona ([`header_text`](#a-cabeceira-header_text-header_columns-crumb-e-columns)).
+- `this_pc` é `const fn`, e `this_pc_highlight`, coma `crumb`, fai contas que saturan.
 
 ### As filas: `rows`, `drawn_rows`, `row`, `icon`, `name` e `name_columns`
 
@@ -11335,9 +11545,13 @@ pub fn name_columns(&self) -> usize {
 ### A cabeceira: `header_text`, `header_columns`, `crumb` e `columns`
 
 ```rust
-/// The room of the text of the header: inside its sides.
+/// The room of the text of the header: after This PC, and inside its
+/// right side.
 pub fn header_text(&self) -> Rect {
-    let left = self.header.left.saturating_add(coord(self.padding.into()));
+    let left = self
+        .this_pc
+        .right
+        .saturating_add(coord(self.icon_gap.into()));
     let right = self
         .header
         .right
@@ -11375,9 +11589,9 @@ fn columns(&self, pixels: u32) -> usize {
 
 | Método | Que dá | No exemplo |
 |---|---|---|
-| `header_text()` | O sitio do texto da cabeceira, a ruta: dentro dos seus lados, a `padding` deles, e de todo o seu alto. | (8, 32, 391, 60) |
-| `header_columns()` | Cantas celas ten: [`Header::new`](#a-ruta-na-cabeceira-crumb-e-header) fai a ruta para elas. | 383 / 7 = 54 |
-| `crumb(crumb)` | O resalte dunha parte da ruta, coma di o comentario: o seu texto, `crumb_side` máis ancho a cada lado, e `crumb_gap` por debaixo do bordo de arriba da cabeceira e por riba do de abaixo. | `Users`, nas celas de 3 a 8: (27, 35, 66, 57) |
+| `header_text()` | O sitio do texto da cabeceira, a ruta: desde a 5.3, despois de This PC, a `icon_gap` da súa icona, coma o nome dunha fila despois da súa, e ata `padding` antes do lado dereito, de todo o seu alto, coma di o comentario. Ata a 5.2, dentro dos dous lados, a `padding` deles, desde o 8. | (30, 32, 391, 60) |
+| `header_columns()` | Cantas celas ten: [`Header::new`](#a-ruta-na-cabeceira-crumb-e-header) fai a ruta para elas. | 361 / 7 = 51 |
+| `crumb(crumb)` | O resalte dunha parte da ruta, coma di o comentario: o seu texto, `crumb_side` máis ancho a cada lado, e `crumb_gap` por debaixo do bordo de arriba da cabeceira e por riba do de abaixo. | `Users`, nas celas de 3 a 8: (49, 35, 88, 57) |
 | `columns(pixels)` | Privado: cantas celas enteiras caben en `pixels`; 0 con celas de ancho 0, sen dividir entre 0 (`checked_div`). | |
 
 - **O resalte dunha parte** é coma o dos botóns da barra: un pouco máis ancho ca o texto, e máis baixo ca a cabeceira. O programa debúxao co punteiro enriba da parte, e máis escuro mentres o botón esquerdo segue abaixo nela ([Código › meiga › `draw_header`](meiga.md#debuxar-draw-draw_header-draw_message-e-draw_text)); e é o que debuxa outra vez cando cambia o resalte.
@@ -11405,6 +11619,9 @@ pub fn part_at(&self, at: Point, header: &Header, top: usize, len: usize) -> Par
         };
     }
     let text = self.header_text();
+    if header.this_pc && self.this_pc_highlight().contains_point(at) {
+        return Part::ThisPc;
+    }
     if text.contains_point(at) && self.cell.width > 0 {
         let column = ((at.x - text.left) as u32 / self.cell.width) as usize;
         if let Some(index) = header
@@ -11423,9 +11640,10 @@ pub fn part_at(&self, at: Point, header: &Header, top: usize, len: usize) -> Par
 
 1. **Fóra do panel**, `Outside`.
 2. **Na franxa**, `Strip`.
-3. **Nas filas**, a fila sae dunha división, coma as tabs da barra: a distancia desde o bordo de arriba da lista, entre o alto dunha fila. A entrada é a de arriba, `top`, máis esa fila; se existe, `Entry`, e se non, `Panel`: as filas despois da última entrada. A fila cortada abaixo tamén conta.
-4. **No texto da cabeceira**, a columna sae doutra división, desde o lado esquerdo do texto, entre o ancho dunha cela; se está nas celas dunha parte da ruta (`contains`), `Crumb`. O `\` entre dúas partes non é de ningunha: non leva a ningún sitio.
-5. **O resto**, `Panel`: o bordo, a liña, os lados da cabeceira e a cabeceira fóra das partes da ruta.
+3. **Nas filas**, a fila sae dunha división, coma as tabs da barra: a distancia desde o bordo de arriba da lista, entre o alto dunha fila. A entrada é a de arriba, `top`, máis esa fila; se existe, `Entry`, e se non, `Panel`: as filas despois da última entrada. A fila cortada abaixo tamén conta. Desde a 5.3, a lista empeza debaixo da fila do filtro, se a ten.
+4. **This PC**, desde a 5.3: no seu resalte, `ThisPc`, se a cabeceira di que leva a algures (`header.this_pc`); en This PC mesmo, non, e ese punto é `Panel`.
+5. **No texto da cabeceira**, a columna sae doutra división, desde o lado esquerdo do texto, entre o ancho dunha cela; se está nas celas dunha parte da ruta (`contains`), `Crumb`. O `\` entre dúas partes non é de ningunha: non leva a ningún sitio.
+6. **O resto**, `Panel`: o bordo, as liñas, os lados da cabeceira e a cabeceira fóra de This PC e das partes da ruta; e, desde a 5.3, a fila do filtro, que non está nin na lista nin no texto da cabeceira.
 
 - **As partes da ruta, en todo o alto da cabeceira**, e non só no seu resalte, coma as tabs da barra en todo o alto da súa fila.
 - As divisións non poden fallar: o punto está na lista ou no texto, así que as restas non son negativas, e `self.row` nunca é 0. O ancho da cela si pode ser 0, nunha fonte que non existe: entón a cabeceira non ten partes (`self.cell.width > 0`), coma comproba a proba desde `65703bb`; ata entón, ningunha probaba ese caso, e atopárono os mutantes.
@@ -11442,14 +11660,18 @@ No exemplo, coa ruta `C:\Users\ana` na cabeceira, `what_is_under_a_point` compro
 | (10, 799) | | `Entry(35)` | A fila cortada abaixo, a 31, tamén. |
 | (387, 100) e (398, 799) | | `Strip` | O primeiro píxel da franxa, e o último, abaixo á dereita. |
 | (399, 100) e (10, 60) | | `Panel` | O bordo e a liña. |
-| (8, 40) e (28, 40) | | `Crumb(0)` | `C:\`, nas celas de 0 a 3, desde o 8, en celas de 7: o seu primeiro e o seu último píxel. |
-| (29, 32) e (63, 59) | | `Crumb(1)` | `Users`, nas de 3 a 8, tamén na fila de arriba e na de abaixo da cabeceira. |
-| (64, 40) | | `Panel` | O `\` entre `Users` e `ana`. |
-| (71, 40) e (91, 40) | | `Crumb(2)` | `ana`, nas de 9 a 12. |
-| (92, 40) e (7, 40) | | `Panel` | Despois da ruta, e no lado esquerdo da cabeceira. |
+| (6, 35) e (25, 56) | | `ThisPc` | Desde a 5.3, This PC, co seu resalte, de 6 a 26 e de 35 a 57: o seu primeiro e o seu último píxel. |
+| (5, 40), (26, 40), (10, 34) e (10, 57) | | `Panel` | Á esquerda, á dereita, enriba e debaixo do resalte de This PC. |
+| (30, 40) e (50, 40) | | `Crumb(0)` | `C:\`, nas celas de 0 a 3, desde o 30, en celas de 7: o seu primeiro e o seu último píxel. Ata a 5.2, sen This PC, desde o 8: (8, 40) e (28, 40). |
+| (51, 32) e (85, 59) | | `Crumb(1)` | `Users`, nas de 3 a 8, tamén na fila de arriba e na de abaixo da cabeceira. |
+| (86, 40) | | `Panel` | O `\` entre `Users` e `ana`. |
+| (93, 40) e (113, 40) | | `Crumb(2)` | `ana`, nas de 9 a 12. |
+| (114, 40) e (29, 40) | | `Panel` | Despois da ruta, e entre This PC e a ruta. |
 | (10, 31), (400, 100) e (10, 800) | | `Outside` | A barra, o terminal á dereita do panel, e debaixo da xanela. |
 
-E, desde `65703bb`, nun panel con celas de ancho 0, coma o daría unha fonte sen ancho, o punto (20, 40), no texto da cabeceira, é `Panel`: a ruta non ten partes debaixo do punteiro, coma di o comentario, e `part_at` non divide entre 0.
+E, desde `65703bb`, nun panel con celas de ancho 0, coma o daría unha fonte sen ancho, un punto no texto da cabeceira, desde a 5.3 o (40, 40), e ata entón o (20, 40), é `Panel`: a ruta non ten partes debaixo do punteiro, coma di o comentario, e `part_at` non divide entre 0. E, desde a 5.3, en This PC, o punto (10, 40), na súa icona, é `Panel`: alí This PC non leva a ningures.
+
+Co filtro, desde a 5.3, `the_row_of_the_filter_goes_between_the_header_and_the_rows` comproba tamén que a fila do filtro e a súa liña son `Panel`: (40, 70) e (40, 89); e que a primeira fila empeza debaixo, en (40, 90), `Entry(0)`.
 
 ### A ruta na cabeceira: `Crumb` e `Header`
 
@@ -11465,23 +11687,29 @@ pub struct Crumb {
 }
 
 /// What the header shows of the path of a folder: the cells of its text,
-/// and its parts, from left to right.
+/// and its parts, from left to right; and whether This PC, on its left,
+/// goes somewhere.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Header {
     pub cells: Vec<CellChar>,
     pub crumbs: Vec<Crumb>,
+    /// Whether This PC goes there: not if the path is This PC.
+    pub this_pc: bool,
 }
 ```
 
-- **`Crumb`**: unha parte da ruta que mostra a cabeceira, que leva ao seu cartafol, coma din os comentarios: as súas celas, desde o lado esquerdo do texto da cabeceira (`columns`), e onde remata a ruta do seu cartafol, en bytes (`folder`): ata o final da súa raíz, co seu `\`, ou do seu nome. O programa corta a ruta aí para ir ao cartafol da parte, e selecciona nel o seguinte do camiño ([Código › meiga › `go_to_crumb`](meiga.md#ir-a-un-cartafol-enter-go_up-refresh-go_to_crumb-e-toggle_hidden)).
-- **`Header`**: o que mostra a cabeceira da ruta dun cartafol, coma di o seu comentario: as celas do seu texto, e as súas partes, de esquerda a dereita. Os campos son públicos: o programa debuxa as celas e mira as partes. `Default` é unha cabeceira baleira.
+- **`Crumb`**: unha parte da ruta que mostra a cabeceira, que leva ao seu cartafol, coma din os comentarios: as súas celas, desde o lado esquerdo do texto da cabeceira (`columns`), e onde remata a ruta do seu cartafol, en bytes (`folder`): ata o final da súa raíz, co seu `\`, ou do seu nome. O programa corta a ruta aí para ir ao cartafol da parte, e selecciona nel o seguinte do camiño ([Código › meiga › `go_to_crumb`](meiga.md#ir-a-un-cartafol-enter-go_up-refresh-go_to_this_pc-go_to_crumb-e-toggle_hidden)).
+- **`Header`**: o que mostra a cabeceira da ruta dun cartafol, coma di o seu comentario: as celas do seu texto, e as súas partes, de esquerda a dereita; e, desde a 5.3, se This PC, á súa esquerda, leva a algures, `this_pc`: sempre, agás cando a ruta é This PC mesmo, coma di o comentario do campo. Os campos son públicos: o programa debuxa as celas e mira as partes. `Default` é unha cabeceira baleira, sen This PC.
 - Derivan `PartialEq` e `Eq`: o programa compara a cabeceira nova coa que mostra, e non debuxa nada se é a mesma.
 
 ```rust
 /// What the header shows of `path`, a path of the explorer, in
 /// `columns` cells.
 pub fn new(path: &str, columns: usize) -> Self {
-    let mut header = Self::default();
+    let mut header = Self {
+        this_pc: path != THIS_PC,
+        ..Self::default()
+    };
     if path == THIS_PC {
         text::fit(THIS_PC_NAME, columns, &mut header.cells);
         return header;
@@ -11536,9 +11764,9 @@ pub fn new(path: &str, columns: usize) -> Self {
 }
 ```
 
-**`Header::new`** fai o que mostra a cabeceira da ruta `path`, unha ruta do explorador, en `columns` celas, coma di o seu comentario (ADR 0038, decisións 2 e 4). Paso a paso:
+**`Header::new`** fai o que mostra a cabeceira da ruta `path`, unha ruta do explorador, en `columns` celas, coma di o seu comentario (ADR 0038, decisións 2 e 4). Desde a 5.3, empeza cunha cabeceira baleira onde This PC leva a algures se a ruta non é This PC ([ADR 0039](../adr/0039-o-filtro-do-explorador.md), decisión 9); ata entón, empezaba co `Default`. Paso a paso:
 
-1. **This PC** é só o seu nome, `This PC`, cortado se non cabe, sen partes: por riba del non hai nada.
+1. **This PC** é só o seu nome, `This PC`, cortado se non cabe, sen partes: por riba del non hai nada, e, desde a 5.3, a súa icona tampouco leva a ningures.
 2. **As partes da ruta**, coma rangos de bytes, coma di o comentario: a raíz, co seu `\`, coma `C:\` ou `\\server\share\`, e despois cada nome, sen o `\` de antes. O cartafol de cada parte remata xusto onde remata o seu texto (`end`). Os nomes baleiros saltan; nunha ruta gardada non os hai ([`normalize`](#como-garda-as-rutas-normalize)). Sen partes, a cabeceira queda baleira.
 3. **A primeira parte que mostra**, e o que vai antes:
    - se a ruta enteira cabe, desde a primeira, sen nada antes;
@@ -11561,11 +11789,11 @@ Coma nas probas:
 | `C:\a\averyveryverylongname` | 10 | `averyvery…` | Unha, en todas as celas, ao cartafol enteiro (26): nin `…\` e o último nome caben. |
 | `\\server\share\` | 8 | `\\serve…` | A raíz, cortada, ao cartafol enteiro (15). |
 | `C:\a` | 0 | Nada | |
-| This PC | 20 e 4 | `This PC` e `Thi…` | Ningunha. |
+| This PC | 20 e 4 | `This PC` e `Thi…` | Ningunha; e, desde a 5.3, This PC non leva a ningures. En `C:\` e en `\\server\share\`, aínda en 0 celas, si. |
 
 - **As últimas partes, e non as primeiras**, coma no Explorador de Windows e en Total Commander: o cartafol que se mostra e os de enriba del son os que se usan; a raíz, a máis lonxe, é a primeira que se perde (ADR 0038, decisión 2). `…\` di que hai máis ruta antes.
 - **O `\` entre dúas partes non é de ningunha**, e un clic nel non vai a ningún sitio, coma di o comentario do módulo; o da raíz si é da raíz, porque `C:` sen el non sería o seu cartafol.
-- **A última parte é o cartafol que se mostra**: tamén ten as súas celas, e o punteiro resáltaa, pero o programa non vai a ningún sitio con ela ([`go_to_crumb`](meiga.md#ir-a-un-cartafol-enter-go_up-refresh-go_to_crumb-e-toggle_hidden)).
+- **A última parte é o cartafol que se mostra**: tamén ten as súas celas, e o punteiro resáltaa, pero o programa non vai a ningún sitio con ela ([`go_to_crumb`](meiga.md#ir-a-un-cartafol-enter-go_up-refresh-go_to_this_pc-go_to_crumb-e-toggle_hidden)).
 - **Os anchos**, en celas, coma os conta o terminal ([`text::width`](#cratesmeiga-coresrctextrs)): os caracteres sen ancho, coma os acentos que se combinan, non ocupan ningunha, e as partes contan igual ca as celas que se debuxan.
 - **`path[root..]`** e os outros anacos non poden fallar: a raíz e os `\` son de ASCII, e as partes empezan e rematan nos bordos dos caracteres.
 
@@ -11694,7 +11922,7 @@ pub fn wrap(text: &str, columns: usize) -> Vec<&str> {
 
 ## `crates/meiga-core/src/ui/explorer/tests.rs`
 
-Desde a subfase 5.2: as once probas da disposición do panel, nun arquivo aparte, coma as do campo de texto ([`ui/field/tests.rs`](#cratesmeiga-coresrcuifieldtestsrs)): é un submódulo de `ui::explorer` (`#[cfg(test)] mod tests;`, ao final de `explorer.rs`), que ve tamén o seu privado. Non necesitan Windows nin fontes: as celas son as da fonte da barra a 100 %, coma números.
+Desde a subfase 5.2: as probas da disposición do panel, once na 5.2 e doce desde a 5.3, nun arquivo aparte, coma as do campo de texto ([`ui/field/tests.rs`](#cratesmeiga-coresrcuifieldtestsrs)): é un submódulo de `ui::explorer` (`#[cfg(test)] mod tests;`, ao final de `explorer.rs`), que ve tamén o seu privado. Non necesitan Windows nin fontes: as celas son as da fonte da barra a 100 %, coma números.
 
 ```rust
 use super::*;
@@ -11737,29 +11965,30 @@ const fn crumb(columns: Range<usize>, folder: usize) -> Crumb {
 | Proba | Que comproba |
 |---|---|
 | `the_panel_takes_a_third_of_the_window_between_its_limits` | O panel, desde a barra ata abaixo, cun terzo do ancho, entre os límites: 400 en 1200, 300 en 900, 240 en 600, o mínimo, e 480 en 2400, o máximo; en 200, máis estreita ca o mínimo, a xanela enteira, coma di o comentario, e en 0, nada. A 150 %, entre 360 e 720: 600 en 1800, 360 en 900 e 720 en 3000. |
-| `the_header_the_rows_the_strip_and_the_border_have_their_places` | As partes da táboa do [exemplo](#cratesmeiga-coresrcuiexplorerrs): o bordo, a cabeceira, a liña, as filas, a franxa e as celas; 30 filas enteiras nos 739 píxeles e 31 que se debuxan, coma di o comentario; a primeira fila, a terceira e a 31, cortada; a icona e o nome da terceira; 49 celas para un nome e 54 para a ruta; e o resalte de `Users`. |
-| `the_sizes_grow_with_the_scale` | A 150 %, con celas de 11 × 24 e unha franxa de 18, coma di o comentario: o bordo de 2, en (598, 32, 600, 1200); a cabeceira de 42; a liña de 2; a franxa, en (580, 76, 598, 1200); a segunda fila, de 36, en (0, 112, 580, 148); a súa icona, de 24, a 12 do lado; e o seu nome, a 9 dela, en (45, 112, 568, 148). |
+| `the_header_the_rows_the_strip_and_the_border_have_their_places` | As partes da táboa do [exemplo](#cratesmeiga-coresrcuiexplorerrs): o bordo, a cabeceira, a liña, as filas, a franxa e as celas; 30 filas enteiras nos 739 píxeles e 31 que se debuxan, coma di o comentario; a primeira fila, a terceira e a 31, cortada; a icona e o nome da terceira; 49 celas para un nome; e o resalte de `Users`. Desde a 5.3, This PC e o seu resalte, coma as iconas das filas, e a ruta despois, coma os seus nomes, coma di o comentario: 51 celas para a ruta, que ata a 5.2 eran 54, e o resalte de `Users` 22 píxeles máis á dereita; e, sen a fila do filtro, `is_filtering` é `false`, e a fila e a súa liña están baleiras, no 61. |
+| `the_row_of_the_filter_goes_between_the_header_and_the_rows` | Desde a 5.3, a táboa do exemplo co filtro: `with_filter(true)` deixa a cabeceira e a súa liña coma estaban, e pon a fila do filtro e a súa liña debaixo, e as filas e a franxa desde o 90; 29 filas enteiras nos 710 píxeles e 30 que se debuxan, coma di o comentario; a lupa e o texto do filtro onde as filas teñen os seus, con 51 celas; a fila e a súa liña son `Panel`, e a primeira fila, `Entry(0)`; `with_filter(false)` volta ao panel do exemplo, e `with_filter(true)` dúas veces dá o mesmo. E, nunha xanela de 80 de alto, que só ten sitio para a cabeceira e parte da fila, coma di o comentario, a fila remata no 80, e a súa liña e as filas quedan baleiras. |
+| `the_sizes_grow_with_the_scale` | A 150 %, con celas de 11 × 24 e unha franxa de 18, coma di o comentario: o bordo de 2, en (598, 32, 600, 1200); a cabeceira de 42; a liña de 2; a franxa, en (580, 76, 598, 1200); a segunda fila, de 36, en (0, 112, 580, 148); a súa icona, de 24, a 12 do lado; e o seu nome, a 9 dela, en (45, 112, 568, 148). Desde a 5.3, This PC, de 24, en (12, 41, 36, 65), e a ruta desde o 45; e, co filtro, a súa fila de 42, en (0, 76, 598, 118), coa súa liña de 2, a lupa en (12, 85, 36, 109), o texto desde o 45, e a primeira fila desde o 120. |
 | `a_window_lower_than_the_header_has_no_rows` | Nunha xanela de 50 de alto, a cabeceira remata no 50, e a liña e as filas quedan baleiras, sen ningunha fila. E nunha de 10 de ancho, máis estreita ca a franxa, coma di o comentario, as filas non teñen ancho, e nin o nome nin a ruta teñen celas. |
-| `what_is_under_a_point` | Os puntos da táboa de [`part_at`](#o-que-hai-nun-punto-part_at), coa ruta `C:\Users\ana`: as filas, tamén desde a de arriba do desprazamento e na cortada, a franxa, o bordo, a liña, as partes da ruta e o que hai entre elas, e fóra do panel; e, desde `65703bb`, un panel sen ancho das celas, sen partes da ruta. |
+| `what_is_under_a_point` | Os puntos da táboa de [`part_at`](#o-que-hai-nun-punto-part_at), coa ruta `C:\Users\ana`: as filas, tamén desde a de arriba do desprazamento e na cortada, a franxa, o bordo, a liña, as partes da ruta e o que hai entre elas, e fóra do panel; e, desde `65703bb`, un panel sen ancho das celas, sen partes da ruta. Desde a 5.3, This PC, co seu resalte, e o que hai ao seu redor; as partes da ruta, desde o 30, coma di o comentario; e en This PC, a súa icona, que non leva a ningures. |
 | `the_header_shows_the_whole_path_if_it_fits` | As catro primeiras rutas da táboa de [`Header::new`](#a-ruta-na-cabeceira-crumb-e-header): unha unidade, unha carpeta compartida, unha raíz soa e os caracteres anchos. |
 | `a_long_path_shows_the_last_parts_that_fit` | A ruta de 31 celas en 20, en 19 e en 30, co cartafol da primeira parte que mostra, `C:\Users\ana\source`; e, coma din os comentarios, unha cuxa última parte nin cabe despois de `…\`, cortada; a raíz soa, cortada; e sen sitio, nada. |
-| `this_pc_is_its_name_without_parts` | This PC, en 20 celas, `This PC`, sen partes; e en 4, `Thi…`. |
+| `this_pc_is_its_name_without_parts` | This PC, en 20 celas, `This PC`, sen partes; e en 4, `Thi…`. Desde a 5.3, alí This PC non leva a ningures, e en todas as outras, coma di o comentario, si: en `C:\`, e en `\\server\share\` en 0 celas. |
 | `the_scroll_stays_inside_the_entries` | Os casos de `set` e `by` de [`Scroll`](#que-entradas-mostran-as-filas-scroll), con 10 filas enteiras e 25 entradas, coma di o comentario, e con menos entradas ca filas: sempre desde a primeira; e que devolven se se moveu. |
 | `revealing_an_entry_moves_as_little_as_it_takes` | Os casos de `reveal`: unha entrada que se ve queda; unha por debaixo vai á última fila enteira, e unha por riba, á primeira, coma din os comentarios; e sen filas enteiras, queda. |
 | `messages_break_at_the_spaces` | As liñas da táboa de [`wrap`](#as-mensaxes-en-liñas-wrap): nos espazos, unha palabra máis longa ca unha liña onde ten que ser, sen os espazos dos extremos nin onde parte, as baleiras, e os caracteres anchos, cun carácter polo menos en cada liña, coma din os comentarios. |
 
-**Como se comproba.** Estas probas comproban os rectángulos e as contas, sen debuxar nada. Que o programa debuxa o panel con eles, e leva a el o teclado e o rato, compróbano as probas de `explorer.rs`, cun lector de cartafoles falso ([Código › meiga › `explorer/tests.rs`](meiga.md#cratesmeigasrcexplorertestsrs)); e, coa xanela de meiga na pantalla, [`check-explorer.ps1`](ferramentas.md#toolscheck-explorerps1), que calcula o panel coma `Layout::new`, as súas filas e as partes da ruta, e mira no rexistro dos fotogramas que cada cambio debuxa só o que ten que debuxar. A cobertura das liñas, só coas probas: `ui/explorer.rs`, o 99,19 %. Os mutantes, con `cargo mutants --in-diff` e o *diff* da 5.2, están cos do panel ([Código › meiga › `explorer/tests.rs`](meiga.md#cratesmeigasrcexplorertestsrs)): co código de `65703bb`, 537, e os 74 que sobreviven son 67 que só corren cunha xanela e 7 equivalentes ([Tecnoloxías › A cobertura e os mutantes](../tecnoloxias.md#64-a-cobertura-e-os-mutantes)).
+**Como se comproba.** Estas probas comproban os rectángulos e as contas, sen debuxar nada. Que o programa debuxa o panel con eles, e leva a el o teclado e o rato, compróbano as probas de `explorer.rs`, cun lector de cartafoles falso ([Código › meiga › `explorer/tests.rs`](meiga.md#cratesmeigasrcexplorertestsrs)); e, coa xanela de meiga na pantalla, [`check-explorer.ps1`](ferramentas.md#toolscheck-explorerps1), que calcula o panel coma `Layout::new`, as súas filas e as partes da ruta, desde a 5.3 tamén This PC e, co filtro, a súa fila, e mira no rexistro dos fotogramas que cada cambio debuxa só o que ten que debuxar. A cobertura das liñas, só coas probas, na 5.2: `ui/explorer.rs`, o 99,19 %. Os mutantes, con `cargo mutants --in-diff` e o *diff* da 5.2, están cos do panel ([Código › meiga › `explorer/tests.rs`](meiga.md#cratesmeigasrcexplorertestsrs)): co código de `65703bb`, 537, e os 74 que sobreviven son 67 que só corren cunha xanela e 7 equivalentes ([Tecnoloxías › A cobertura e os mutantes](../tecnoloxias.md#64-a-cobertura-e-os-mutantes)). Os da 5.3, coa súa cobertura, tamén están cos do panel.
 
 ## `crates/meiga-core/src/explorer/mod.rs`
 
-Desde a subfase 5.1: o **modelo do explorador**, sen Windows ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md), decisión 7; [Arquitectura › O explorador](../arquitectura.md#o-explorador)). O explorador fai as funcións 3 e 6 de meiga: moverse polos cartafoles sen escribir `cd`, e buscar por debaixo do cartafol da tab. A fase 5 faino por partes, e este módulo é a base das seguintes: o cartafol que mostra, coas súas entradas ou o erro que non deixou lelas; as entradas que mostra, coas ocultas ou sen elas; a seleccionada; e o cartafol ao que vai mentres a plataforma o le. Non le ningún cartafol: pídeo, e toma a resposta. A lectura, nun fío propio, está en `meiga-win` ([Código › meiga-win › `folders.rs`](meiga-win.md#cratesmeiga-winsrcfoldersrs)); e o que fan outros exploradores, do que saen estas regras, en [Tecnoloxías › Os cartafoles noutros programas](../tecnoloxias.md#73-os-cartafoles-noutros-programas). Na 5.1 úsano as súas probas e o exemplo `folders` de `meiga-win` ([`examples/folders.rs`](meiga-win.md#cratesmeiga-winexamplesfoldersrs)), pero non `meiga.exe`, que o usará desde a 5.2, co panel: por iso `meiga.exe` segue igual ca na 4.5, coas mesmas 1 353 funcións, dos mesmos tamaños. Desde a 5.2 úsao o panel do explorador ([Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs); [ADR 0038](../adr/0038-o-panel-do-explorador.md)), que o debuxa, co teclado e co rato, e que chega con el a This PC, por riba das raíces, que lista as unidades ([`THIS_PC`](#this-pc-this_pc)). Para o panel chegaron eiquí `open_at`, que abre un cartafol seleccionando nel unha entrada, coma as partes da ruta na súa cabeceira, e a subida desde unha raíz a This PC ([Ir a un cartafol](#ir-a-un-cartafol-open-open_at-enter-parent-refresh-e-request)); e, con eles, o modelo e a lectura dos cartafoles da 5.1 chegan por fin a `meiga.exe`.
+Desde a subfase 5.1: o **modelo do explorador**, sen Windows ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md), decisión 7; [Arquitectura › O explorador](../arquitectura.md#o-explorador)). O explorador fai as funcións 3 e 6 de meiga: moverse polos cartafoles sen escribir `cd`, e buscar por debaixo do cartafol da tab. A fase 5 faino por partes, e este módulo é a base das seguintes: o cartafol que mostra, coas súas entradas ou o erro que non deixou lelas; as entradas que mostra, coas ocultas ou sen elas; a seleccionada; e o cartafol ao que vai mentres a plataforma o le. Non le ningún cartafol: pídeo, e toma a resposta. A lectura, nun fío propio, está en `meiga-win` ([Código › meiga-win › `folders.rs`](meiga-win.md#cratesmeiga-winsrcfoldersrs)); e o que fan outros exploradores, do que saen estas regras, en [Tecnoloxías › Os cartafoles noutros programas](../tecnoloxias.md#73-os-cartafoles-noutros-programas). Na 5.1 úsano as súas probas e o exemplo `folders` de `meiga-win` ([`examples/folders.rs`](meiga-win.md#cratesmeiga-winexamplesfoldersrs)), pero non `meiga.exe`, que o usará desde a 5.2, co panel: por iso `meiga.exe` segue igual ca na 4.5, coas mesmas 1 353 funcións, dos mesmos tamaños. Desde a 5.2 úsao o panel do explorador ([Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs); [ADR 0038](../adr/0038-o-panel-do-explorador.md)), que o debuxa, co teclado e co rato, e que chega con el a This PC, por riba das raíces, que lista as unidades ([`THIS_PC`](#this-pc-this_pc)). Para o panel chegaron eiquí `open_at`, que abre un cartafol seleccionando nel unha entrada, coma as partes da ruta na súa cabeceira, e a subida desde unha raíz a This PC ([Ir a un cartafol](#ir-a-un-cartafol-open-open_at-enter-parent-this_pc-refresh-e-request)); e, con eles, o modelo e a lectura dos cartafoles da 5.1 chegan por fin a `meiga.exe`. Desde a 5.3, filtra as entradas ([ADR 0039](../adr/0039-o-filtro-do-explorador.md), decisións 4 e 8): mostra só as que teñen as letras do filtro en orde, da mellor puntuación para abaixo, coa mellor seleccionada, coa busca de [`search`](#cratesmeiga-coresrcsearchmodrs); e, sen filtro, todas outra vez, coa mesma seleccionada. O filtro é o do cartafol ao que vai: ir a outro empeza sen el, e ler outra vez o mesmo consérvao ([O filtro](#o-filtro-filter-set_filter-clear_filter-apply_filter-filtered-total-e-positions)). E chegou `this_pc`, que vai a This PC desde calquera cartafol, para a icona á esquerda da ruta (decisión 9).
 
 ```rust
 //! The explorer of folders (ADR 0037), without Windows: the entries of a
 //! folder, the folders first, in the order that the platform gives them,
 //! which is the one of the Explorer of Windows; the ones that it shows, with
-//! the hidden ones or without them; the one that is selected; and the
-//! folders that it goes to.
+//! the hidden ones or without them, and with a filter or without it; the one
+//! that is selected; and the folders that it goes to.
 //!
 //! The explorer never reads a folder: each folder that it goes to is a
 //! [`Request`], with a [`Ticket`], and the platform reads it on a thread of
@@ -11773,9 +12002,16 @@ Desde a subfase 5.1: o **modelo do explorador**, sen Windows ([ADR 0037](../adr/
 //! the drives; when it reads the folder again, the entry that was selected;
 //! and when it hides the hidden entries, the next one that it shows.
 //!
-//! Subphase 5.2 draws it, with the keys and the mouse; 5.3 filters its
-//! entries, 5.4 searches below its folder, 5.5 takes the shell of the tab to
-//! one of its folders, and 5.6 goes through the folders of WSL.
+//! With a filter (subphase 5.3, ADR 0039), it shows only the entries whose
+//! names have its letters in order, from the best score down
+//! ([`crate::search`]), and selects the best one; without it again, all of
+//! them, with the same entry selected. The filter is the one of the folder
+//! that it goes to: going to another folder starts without one, and reading
+//! the same one again keeps it.
+//!
+//! Subphase 5.2 draws it, with the keys and the mouse; 5.4 searches below
+//! its folder, 5.5 takes the shell of the tab to one of its folders, and 5.6
+//! goes through the folders of WSL.
 
 pub mod path;
 #[cfg(test)]
@@ -11783,18 +12019,20 @@ mod tests;
 
 use std::cmp::Ordering;
 
+use crate::search::{Matcher, Query};
 use crate::sort::merge_sort_by;
 ```
 
-- **O comentario do módulo** (`//!`) di o que garda o explorador e a súa regra principal: nunca le un cartafol. Cada cartafol ao que vai é unha petición, un [`Request`](#as-peticións-ticket-e-request), co seu número, o [`Ticket`](#as-peticións-ticket-e-request); a plataforma léo nun fío propio, e devolve a súa listaxe, ou por que non o puido ler, con ese número ([`listed`](#a-resposta-da-plataforma-listed)). Só conta a resposta á última petición: unha que chega despois doutra petición máis nova descártase. Mentres non chega, o explorador segue mostrando o que mostraba, e di que le. Despois, como selecciona, polo nome exacto; e as subfases que o usarán: a 5.2 debúxao, coas teclas e o rato; a 5.3 filtra as súas entradas; a 5.4 busca por debaixo do seu cartafol; a 5.5 leva a shell da tab a un dos seus cartafoles; e a 5.6 percorre os de WSL. Desde a 5.2, di tamén que, ao subir desde unha raíz, selecciona a súa unidade en This PC, que lista as unidades.
+- **O comentario do módulo** (`//!`) di o que garda o explorador e a súa regra principal: nunca le un cartafol. Cada cartafol ao que vai é unha petición, un [`Request`](#as-peticións-ticket-e-request), co seu número, o [`Ticket`](#as-peticións-ticket-e-request); a plataforma léo nun fío propio, e devolve a súa listaxe, ou por que non o puido ler, con ese número ([`listed`](#a-resposta-da-plataforma-listed)). Só conta a resposta á última petición: unha que chega despois doutra petición máis nova descártase. Mentres non chega, o explorador segue mostrando o que mostraba, e di que le. Despois, como selecciona, polo nome exacto; e as subfases que o usarán: a 5.2 debúxao, coas teclas e o rato; a 5.4 busca por debaixo do seu cartafol; a 5.5 leva a shell da tab a un dos seus cartafoles; e a 5.6 percorre os de WSL. Desde a 5.2, di tamén que, ao subir desde unha raíz, selecciona a súa unidade en This PC, que lista as unidades. Desde a 5.3, di tamén que, cun filtro, só mostra as entradas que teñen as súas letras en orde, da mellor puntuación para abaixo, e selecciona a mellor; que sen el mostra todas outra vez, coa mesma seleccionada; e que o filtro é o do cartafol ao que vai: ir a outro empeza sen filtro, e ler outra vez o mesmo consérvao. Ata a 5.2, a lista das subfases dicía tamén que a 5.3 filtraría as súas entradas.
 - **`pub mod path;`**: as rutas de Windows, públicas, porque tamén as usa a plataforma: `meiga_core::explorer::path::normalize` ([`path.rs`](#cratesmeiga-coresrcexplorerpathrs)). **`mod tests;`**: as probas, só con `cargo test` (`#[cfg(test)]`), nun arquivo aparte ([`tests.rs`](#cratesmeiga-coresrcexplorertestsrs)). Coma `model`, `term` e `ui`, o módulo ten submódulos, así que vai nun cartafol, `src/explorer/`, e este arquivo é o seu `mod.rs`.
-- **`merge_sort_by`**, de [`sort.rs`](#a-ordenación-por-mestura-short-merge_sort_by-e-merge_sort), ordena as entradas ([`sort_by`](#a-orde-da-listaxe-sort_by-entry-e-name)).
+- **`Matcher`** e **`Query`**, desde a 5.3, da busca ([`search`](#cratesmeiga-coresrcsearchmodrs)): as letras do filtro, e quen puntúa os nomes con elas e di onde van nelas.
+- **`merge_sort_by`**, de [`sort.rs`](#a-ordenación-por-mestura-short-merge_sort_by-e-merge_sort), ordena as entradas ([`sort_by`](#a-orde-da-listaxe-sort_by-entry-e-name)) e, desde a 5.3, as que pasan o filtro, pola súa puntuación ([`show`](#o-que-mostra-shown)).
 
 O camiño dun cartafol, desde que se pide ata que se mostra:
 
-1. **A petición.** Quen usa o explorador, na 5.1 o exemplo e desde a 5.2 a xanela, chama a [`open`, `open_at`, `enter`, `parent` ou `refresh`](#ir-a-un-cartafol-open-open_at-enter-parent-refresh-e-request), que dan un `Request`: a ruta do cartafol e o seu *ticket*. O explorador gárdao coma a petición que agarda.
+1. **A petición.** Quen usa o explorador, na 5.1 o exemplo e desde a 5.2 a xanela, chama a [`open`, `open_at`, `enter`, `parent`, `this_pc` ou `refresh`](#ir-a-un-cartafol-open-open_at-enter-parent-this_pc-refresh-e-request), que dan un `Request`: a ruta do cartafol e o seu *ticket*. O explorador gárdao coma a petición que agarda.
 2. **A lectura.** Quen o usa pásalle o `Request` á plataforma, que le o cartafol nun fío propio, pono na orde do Explorador de Windows e devolve o *ticket* coa `Listing`, ou co erro ([`folders::spawn`](meiga-win.md#o-fío-reading-spawn-e-spawn_with)).
-3. **A resposta.** Quen o usa dálla ao explorador con [`listed`](#a-resposta-da-plataforma-listed), que só a toma se é a da petición que agarda: entón mostra ese cartafol, e selecciona a entrada que toca.
+3. **A resposta.** Quen o usa dálla ao explorador con [`listed`](#a-resposta-da-plataforma-listed), que só a toma se é a da petición que agarda: entón mostra ese cartafol, desde a 5.3 coas entradas que pasan o filtro, se o hai, e selecciona a entrada que toca.
 4. **O debuxo.** Quen o usa debuxa o que mostra o explorador: o cartafol ao que vai, se le, o erro, as entradas e a seleccionada ([o que mostra](#o-que-mostra-para-quen-o-debuxa)).
 
 ### O que é cada entrada: `Kind` e `Entry`
@@ -11978,7 +12216,7 @@ fn name(&self, slot: &Slot) -> &str {
 - **A ordenación por mestura**, estábel e propia: o sistema de arquivos dá as entradas case ordenadas, e con elas é máis rápida ca a de Rust, e ocupa menos (ADR 0037, decisión 3).
 - `then_with` só chama á comparación seguinte se a anterior deu `Equal`: os nomes só se comparan entre dúas entradas que a plataforma atopa iguais.
 - `unwrap_or(u32::MAX)`: unha listaxe dun cartafol nunca ten tantas entradas, porque cada unha ten un nome, e os nomes caben en 4 GiB.
-- **`entry`** fai a `Entry` dun `Slot`, e **`name`**, o seu nome: o anaco de `names` de `start` a `end`. `get` daría `None` se as posicións non estivesen nos bordos dun carácter, e entón `unwrap_or_default`, un nome baleiro, sen `unwrap`, que Clippy non permite; pero `push` sempre as pon nos bordos dun nome.
+- **`entry`** fai a `Entry` dun `Slot`, e **`name`**, o seu nome: o anaco de `names` de `start` a `end`. `get` daría `None` se as posicións non estivesen nos bordos dun carácter, e entón `unwrap_or_default`, un nome baleiro, sen `unwrap`, que Clippy non permite; pero `push` sempre as pon nos bordos dun nome. Desde a 5.3, `name` dálle tamén os nomes ao filtro ([`show`](#o-que-mostra-shown)).
 
 ### As peticións: `Ticket` e `Request`
 
@@ -12005,7 +12243,7 @@ pub struct Request {
 }
 ```
 
-- **`Ticket`**: o número dunha petición, que a súa resposta trae de volta, coma di o seu comentario. É un `u64` dentro dun tipo propio, coma [`TabId`](#tabid-e-windowid): o compilador non o confunde cun número calquera. O campo é privado: só o explorador fai *tickets*, un máis cada vez ([`request`](#ir-a-un-cartafol-open-open_at-enter-parent-refresh-e-request)), e nunca repite ningún.
+- **`Ticket`**: o número dunha petición, que a súa resposta trae de volta, coma di o seu comentario. É un `u64` dentro dun tipo propio, coma [`TabId`](#tabid-e-windowid): o compilador non o confunde cun número calquera. O campo é privado: só o explorador fai *tickets*, un máis cada vez ([`request`](#ir-a-un-cartafol-open-open_at-enter-parent-this_pc-refresh-e-request)), e nunca repite ningún.
 - **`get`** dá o número, coma di o comentario: cada petición dun explorador ten o seguinte. Ao contrario ca `TabId`, non hai ningunha función que volte facer o `Ticket` co seu número: o exemplo leva o `Ticket` mesmo coa resposta, nunha canle ([`Answers`](meiga-win.md#as-respostas-dos-fíos-answer-e-answers)), e na 5.1 `get` só o usa unha proba, que mira que a segunda petición leva o número seguinte ao da primeira.
 - Desde `8564f40`, o comentario de `get` di que cada petición ten o número seguinte. Ata entón dicía que a plataforma podía darlle o número á xanela coa resposta, e a plataforma non o fai: dálle o `Ticket`; atopouno a documentación do código.
 - `derive`: `Copy`, coma un número; `PartialEq` e `Eq`, para comparalo co da petición que agarda; e `Hash`.
@@ -12022,8 +12260,15 @@ struct Shown {
     /// Empty if the folder could not be read.
     listing: Listing,
     failure: Option<String>,
-    /// The places in the listing of the entries that it shows, in order.
+    /// The query of the filter that the entries that it shows passed:
+    /// empty, without a filter.
+    query: Query,
+    /// The places in the listing of the entries that it shows, in order:
+    /// the one of the listing without a filter, and with one, from the best
+    /// score down.
     visible: Vec<u32>,
+    /// How many entries it shows without the filter.
+    total: usize,
     /// The entry that is selected: its place in `visible`. Always one if
     /// there are any.
     selected: Option<usize>,
@@ -12031,23 +12276,56 @@ struct Shown {
 
 impl Shown {
     /// Takes the entries to show from the listing: all of them, or the ones
-    /// that are not hidden.
-    fn filter(&mut self, show_hidden: bool) {
+    /// that are not hidden; and of those, with a query, the ones that match
+    /// it, from the best score down, the ones with the same score in the
+    /// order of the listing.
+    fn show(&mut self, show_hidden: bool, matcher: &mut Matcher) {
         self.visible.clear();
-        self.visible.extend(
-            self.listing
-                .slots
-                .iter()
-                .zip(0..)
-                .filter(|(slot, _)| show_hidden || !slot.kind.hidden)
-                .map(|(_, place)| place),
-        );
+        let shown = self
+            .listing
+            .slots
+            .iter()
+            .zip(0..)
+            .filter(|(slot, _)| show_hidden || !slot.kind.hidden);
+        if self.query.is_empty() {
+            self.visible.extend(shown.map(|(_, place)| place));
+            self.total = self.visible.len();
+            return;
+        }
+        let mut total = 0;
+        let mut scored: Vec<(i32, u32)> = Vec::new();
+        for (slot, place) in shown {
+            total += 1;
+            if let Some(score) = matcher.score(&self.query, self.listing.name(slot)) {
+                scored.push((score, place));
+            }
+        }
+        // Stable: the ones with the same score keep the order of the
+        // listing, the folders first.
+        merge_sort_by(&mut scored, |a, b| b.0.cmp(&a.0));
+        self.visible.extend(scored.iter().map(|&(_, place)| place));
+        self.total = total;
+    }
+
+    /// The index in `visible` of the entry at `place` in the listing, if it
+    /// shows it.
+    fn index_of(&self, place: u32) -> Option<usize> {
+        if self.query.is_empty() {
+            self.visible.binary_search(&place).ok()
+        } else {
+            self.visible.iter().position(|&other| other == place)
+        }
     }
 
     /// The place in `visible` of the entry whose name is exactly `name`.
     fn visible_place(&self, name: &str) -> Option<usize> {
         let place = u32::try_from(self.listing.position(name)?).ok()?;
-        self.visible.binary_search(&place).ok()
+        self.index_of(place)
+    }
+
+    /// The place in the listing of the entry that is selected.
+    fn selected_place(&self) -> Option<u32> {
+        self.visible.get(self.selected?).copied()
     }
 
     fn get(&self, index: usize) -> Option<Entry<'_>> {
@@ -12066,17 +12344,24 @@ impl Shown {
 }
 ```
 
-- **`Shown`**, privado: o que mostra o explorador, coma di o seu comentario. O cartafol, a súa ruta; a súa listaxe enteira, tamén coas ocultas, baleira se non se puido ler; `failure`, por que non se puido ler, ou `None`; as entradas que mostra, `visible`; e a seleccionada, `selected`.
-- **`visible`** garda as posicións na listaxe das entradas que mostra, en orde, coma di o comentario: todas, ou as que non son ocultas. Así, mostrar ou agochar as ocultas non copia nin move ningunha entrada, e a listaxe segue enteira.
+- **`Shown`**, privado: o que mostra o explorador, coma di o seu comentario. O cartafol, a súa ruta; a súa listaxe enteira, tamén coas ocultas, baleira se non se puido ler; `failure`, por que non se puido ler, ou `None`; desde a 5.3, `query`, as letras do filtro que pasaron as entradas que mostra, baleira sen filtro; as entradas que mostra, `visible`; desde a 5.3, `total`, cantas mostraría sen o filtro; e a seleccionada, `selected`.
+- **`visible`** garda as posicións na listaxe das entradas que mostra, en orde, coma di o comentario: todas, ou as que non son ocultas; e, desde a 5.3, cun filtro, só as que casan, da mellor puntuación para abaixo. Así, mostrar ou agochar as ocultas, ou filtrar, non copia nin move ningunha entrada, e a listaxe segue enteira. Sen filtro, as posicións van en orde, de menor a maior; cun filtro, non.
+- **`query`**, e non o filtro do explorador: as entradas que se ven pasaron este filtro. Mentres le outro cartafol, o explorador xa non ten filtro, pero o que mostra segue filtrado ([O filtro](#o-filtro-filter-set_filter-clear_filter-apply_filter-filtered-total-e-positions)), e as súas letras resáltanse con este.
 - **`selected`** é a posición en `visible` da seleccionada, e non na listaxe: a que debuxa quen o usa, contada entre as que se ven. Sempre hai unha, se se mostra algunha, coma di o comentario: as probas compróbano despois de cada cambio.
 
 | Método | Que fai |
 |---|---|
-| `filter(show_hidden)` | Fai `visible` outra vez: as posicións de todas as entradas, ou das que non son ocultas, coma di o comentario. `zip(0..)` dálle a cada `Slot` a súa posición, coma `u32`; `enumerate` daría un `usize`. |
-| `visible_place(name)` | A posición en `visible` da entrada que se chama exactamente `name`, se se mostra: [`position`](#a-listaxe-slot-e-listing) dá a súa posición na listaxe, e `binary_search` búscaa en `visible`, que está en orde. Se está oculta, ou non está, `None`. |
+| `show(show_hidden, matcher)` | Desde a 5.3, e ata entón `filter(show_hidden)`: fai `visible` outra vez, coma di o comentario. Sen filtro, as posicións de todas as entradas, ou das que non son ocultas, coma ata a 5.3, e `total`, cantas son. Cun filtro, de esas, as que casan, coa súa puntuación (`score`), ordenadas da mellor para abaixo; `total` conta todas as que mirou. `zip(0..)` dálle a cada `Slot` a súa posición, coma `u32`; `enumerate` daría un `usize`. |
+| `index_of(place)` | Desde a 5.3: a posición en `visible` da entrada que está en `place` na listaxe, se se mostra. Sen filtro, `visible` está en orde, e `binary_search` búscaa; cun filtro, non, e `position` percórrea. |
+| `visible_place(name)` | A posición en `visible` da entrada que se chama exactamente `name`, se se mostra: [`position`](#a-listaxe-slot-e-listing) dá a súa posición na listaxe, e `index_of` búscaa en `visible`; ata a 5.3, `binary_search`. Se está oculta, non casa co filtro, ou non está, `None`. |
+| `selected_place()` | Desde a 5.3: a posición na listaxe da seleccionada, que segue valendo cando `visible` cambia. |
 | `get(index)` | A entrada en `index` das que se mostran. |
 | `selected_entry()` | A seleccionada, se hai: `self.selected?` volta con `None` se non hai ningunha. |
-| `first()` | A primeira das que se mostran, 0, ou `None` se non se mostra ningunha: `then_some` dá `Some(0)` se a condición é certa. |
+| `first()` | A primeira das que se mostran, 0, ou `None` se non se mostra ningunha: `then_some` dá `Some(0)` se a condición é certa. Cun filtro, a mellor. |
+
+- **A orde das que puntúan igual**: [`merge_sort_by`](#a-ordenación-por-mestura-short-merge_sort_by-e-merge_sort) é estábel, coma di o comentario, así que as entradas coa mesma puntuación quedan na orde da listaxe, cos cartafoles primeiro (ADR 0039, decisión 4). Compara ao revés, `b.0.cmp(&a.0)`, para que a puntuación máis alta vaia primeiro.
+- **Só puntúa**: `score` non di onde van as letras, que só fai falta nas filas que se debuxan ([`positions`](#o-filtro-filter-set_filter-clear_filter-apply_filter-filtered-total-e-positions)). Un nome que non ten as letras en orde descártase antes, sen a matriz ([`Matcher::score`](#a-matriz-matcher)).
+- **`scored`** é un vector novo cada vez, co sitio que precisa; `visible` conserva a súa memoria.
 
 ### O explorador: `Pending` e `Explorer`
 
@@ -12097,12 +12382,16 @@ pub struct Explorer {
     show_hidden: bool,
     /// The last ticket that it gave.
     tickets: u64,
+    /// The filter of the folder that it goes to.
+    filter: String,
+    /// Scores the names for the filter, with the memory that it keeps.
+    matcher: Matcher,
 }
 ```
 
-- **`Pending`**, privado: a petición que agarda o explorador, e o nome da entrada que seleccionará cando chegue a súa resposta, coma di o seu comentario: ao subir, o cartafol de onde vén; ao ler outra vez, a que estaba seleccionada; e ao abrir ou ao entrar, ningún, que é a primeira.
-- **`Explorer`**: o que mostra, `shown`, nada ata a primeira resposta; a petición que agarda, `pending`, mentres le un cartafol; se mostra as ocultas, `show_hidden`; e o último *ticket* que deu, `tickets`, coma di o comentario. Os campos son privados: as súas regras, coma que sempre hai unha seleccionada se se mostra algunha, só as poden cambiar os seus métodos.
-- `derive`: `Clone`, `Debug` e `Default`, un explorador que non mostra nada nin agarda nada.
+- **`Pending`**, privado: a petición que agarda o explorador, e o nome da entrada que seleccionará cando chegue a súa resposta, coma di o seu comentario: ao subir, o cartafol de onde vén; ao ler outra vez, a que estaba seleccionada; e ao abrir ou ao entrar, ningún, que é a primeira. Desde a 5.3, un filtro que cambia mentres agarda cambia tamén ese nome ([`set_filter`](#o-filtro-filter-set_filter-clear_filter-apply_filter-filtered-total-e-positions)).
+- **`Explorer`**: o que mostra, `shown`, nada ata a primeira resposta; a petición que agarda, `pending`, mentres le un cartafol; se mostra as ocultas, `show_hidden`; e o último *ticket* que deu, `tickets`, coma di o comentario. Desde a 5.3, tamén o filtro do cartafol ao que vai, `filter`, o texto que escribiu o usuario, e `matcher`, que puntúa os nomes, e garda a súa memoria dun nome ao seguinte, coma din os comentarios. Os campos son privados: as súas regras, coma que sempre hai unha seleccionada se se mostra algunha, só as poden cambiar os seus métodos.
+- `derive`: `Clone`, `Debug` e `Default`, un explorador que non mostra nada nin agarda nada, sen filtro.
 
 ```rust
 /// An explorer that shows nothing yet, and that will show the hidden
@@ -12117,25 +12406,29 @@ pub fn new(show_hidden: bool) -> Self {
 
 **`new`** fai un explorador que aínda non mostra nada, e que mostrará as ocultas se `show_hidden`, coma di o comentario: o resto, o de `Default`. As ocultas van agochadas por defecto, coma no Explorador de Windows (ADR 0037, decisión 4), e o exemplo dálle `false`; desde a 5.2, tamén o panel, e Ctrl+H móstraas e agóchaas ata que meiga remata ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisións 3 e 9; [Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs)).
 
-### Ir a un cartafol: `open`, `open_at`, `enter`, `parent`, `refresh` e `request`
+### Ir a un cartafol: `open`, `open_at`, `enter`, `parent`, `this_pc`, `refresh` e `request`
 
 ```rust
 /// Goes to `folder`, a path of Windows, which it normalizes
-/// ([`path::normalize`]): when its listing comes, it selects the first
-/// entry.
+/// ([`path::normalize`]), without a filter: when its listing comes, it
+/// selects the first entry.
 pub fn open(&mut self, folder: &str) -> Request {
-    self.request(path::normalize(folder), None)
+    let request = self.request(path::normalize(folder), None);
+    self.clear_filter();
+    request
 }
 
 /// Goes to `folder`, as [`Explorer::open`], and selects there the entry
 /// `name` when its listing comes, if it is there: as going up to a
 /// folder above, which selects the folder on the way.
 pub fn open_at(&mut self, folder: &str, name: &str) -> Request {
-    self.request(path::normalize(folder), Some(name.to_owned()))
+    let request = self.request(path::normalize(folder), Some(name.to_owned()));
+    self.clear_filter();
+    request
 }
 
 /// Goes into the entry that is selected, if it is a folder that it can
-/// open.
+/// open, without a filter.
 pub fn enter(&mut self) -> Option<Request> {
     let shown = self.shown.as_ref()?;
     let entry = shown.selected_entry()?;
@@ -12143,15 +12436,17 @@ pub fn enter(&mut self) -> Option<Request> {
         return None;
     }
     let folder = path::join(&shown.folder, entry.name);
-    Some(self.request(folder, None))
+    let request = self.request(folder, None);
+    self.clear_filter();
+    Some(request)
 }
 
 /// Goes up from the folder that it goes to, or else from the one that
-/// it shows, and selects there the folder where it was: pressed twice
-/// before the first answer comes, it goes up twice. From a root, it
-/// goes to [`path::THIS_PC`], and selects there its drive, if it is
-/// one, whose letter This PC has in upper case. This PC has nowhere to
-/// go.
+/// it shows, without a filter, and selects there the folder where it
+/// was: pressed twice before the first answer comes, it goes up twice.
+/// From a root, it goes to [`path::THIS_PC`], and selects there its
+/// drive, if it is one, whose letter This PC has in upper case. This PC
+/// has nowhere to go.
 pub fn parent(&mut self) -> Option<Request> {
     let target = self.target()?;
     let (folder, name) = match path::parent(target) {
@@ -12161,11 +12456,28 @@ pub fn parent(&mut self) -> Option<Request> {
         }
         None => return None,
     };
-    Some(self.request(folder, Some(name)))
+    let request = self.request(folder, Some(name));
+    self.clear_filter();
+    Some(request)
+}
+
+/// Goes to This PC ([`path::THIS_PC`]) from the folder that it goes to,
+/// or else from the one that it shows, without a filter, and selects
+/// there its drive, if it is on one, whose letter This PC has in upper
+/// case. From This PC, it goes nowhere.
+pub fn this_pc(&mut self) -> Option<Request> {
+    let target = self.target()?;
+    if target == path::THIS_PC {
+        return None;
+    }
+    let drive = target[..path::root_len(target)].to_ascii_uppercase();
+    let request = self.request(path::THIS_PC.to_owned(), Some(drive));
+    self.clear_filter();
+    Some(request)
 }
 
 /// Reads again the folder that it goes to, or else the one that it
-/// shows, and keeps the entry that is selected.
+/// shows, and keeps the entry that is selected, and the filter.
 pub fn refresh(&mut self) -> Option<Request> {
     let (folder, select) = if let Some(pending) = &self.pending {
         (pending.request.folder.clone(), pending.select.clone())
@@ -12191,7 +12503,7 @@ fn request(&mut self, folder: String, select: Option<String>) -> Request {
 }
 ```
 
-As catro maneiras de ir a un cartafol dan a petición para a plataforma, ou `None` se non hai a onde ir:
+As cinco maneiras de ir a un cartafol, catro ata a 5.3, dan a petición para a plataforma, ou `None` se non hai a onde ir:
 
 | Método | A onde vai | Que selecciona ao chegar |
 |---|---|---|
@@ -12199,18 +12511,22 @@ As catro maneiras de ir a un cartafol dan a petición para a plataforma, ou `Non
 | `open_at(folder, name)` | Desde a 5.2, a `folder`, coma `open`. | A entrada `name`, se está alí, e se non, a primeira. |
 | `enter()` | Á entrada seleccionada, se é un cartafol que pode abrir: `folder`, e non `lossy`, cuxa ruta non pode escribir. A súa ruta é a do cartafol que mostra, co seu nome ([`join`](#o-cartafol-e-a-ruta-dunha-entrada-parent-e-join)). | A primeira entrada. |
 | `parent()` | Ao cartafol de enriba do que vai ([`target`](#o-que-mostra-para-quen-o-debuxa)): o que agarda, ou, se non agarda ningún, o que mostra. Desde unha raíz, desde a 5.2, a This PC; e desde This PC, a ningún. | O cartafol de onde vén, polo seu nome; en This PC, a unidade de onde vén, coa letra en maiúscula. |
+| `this_pc()` | Desde a 5.3, a This PC, desde o cartafol ao que vai: o que agarda, ou o que mostra. Desde This PC, a ningún. | A unidade de onde vén, coa letra en maiúscula, se é unha unidade; e se non, a primeira. |
 | `refresh()` | Ao mesmo cartafol: o que agarda, ou o que mostra. | A que estaba seleccionada; ou, se agarda un, a que ía seleccionar nel. |
 
+- **Sen filtro**, desde a 5.3: todas, agás `refresh`, empezan sen filtro, coma din os seus comentarios (ADR 0039, decisión 8). Fan a petición e despois chaman a `clear_filter`, que baleira o filtro e, se o cartafol ao que van é o que mostra, móstraas todas outra vez ([O filtro](#o-filtro-filter-set_filter-clear_filter-apply_filter-filtered-total-e-positions)); se é outro, o que mostra queda filtrado coma estaba, mentres le o novo, que chega sen filtro. A orde importa: antes da petición, `clear_filter` aínda vería que o explorador vai ao cartafol que mostra, e mostraría outra vez todas as súas entradas mentres le outro. `refresh` le outra vez o mesmo cartafol, e conserva o filtro.
+
 - **Dúas veces ← soben dúas veces**: `parent` sobe desde o cartafol ao que vai, se agarda unha resposta, e non desde o que mostra, coma di o seu comentario (ADR 0037, decisión 7). Se subise desde o que mostra, a segunda vez pediría outra vez o mesmo cartafol, e quen preme ← dúas veces sen agardar quere subir dúas.
-- **`open_at`**, desde a 5.2, vai a un cartafol coma `open`, e selecciona nel a entrada `name` cando chega a súa listaxe, se está alí, coma di o seu comentario: coma ao subir a un cartafol de enriba, que selecciona o cartafol do camiño. Úsao o panel cando se preme unha parte da ruta da súa cabeceira, que vai ao seu cartafol seleccionando o seguinte do camiño, e cando se abre outra vez no cartafol que mostraba mentres ía a outro, que volta a el coa mesma seleccionada ([Código › meiga › `open`](meiga.md#abrir-pechar-e-poñer-no-seu-sitio-open-close-place-e-set_settings)). Se a entrada non está, ou está oculta, a primeira, coma en `parent` ([`listed`](#a-resposta-da-plataforma-listed)).
+- **`open_at`**, desde a 5.2, vai a un cartafol coma `open`, e selecciona nel a entrada `name` cando chega a súa listaxe, se está alí, coma di o seu comentario: coma ao subir a un cartafol de enriba, que selecciona o cartafol do camiño. Úsao o panel cando se preme unha parte da ruta da súa cabeceira, que vai ao seu cartafol seleccionando o seguinte do camiño, e cando se abre outra vez no cartafol que mostraba mentres ía a outro, que volta a el coa mesma seleccionada ([Código › meiga › `open`](meiga.md#abrir-pechar-e-poñer-no-seu-sitio-open-close-place-set_settings-e-focus)). Se a entrada non está, ou está oculta, a primeira, coma en `parent` ([`listed`](#a-resposta-da-plataforma-listed)).
 - **Desde unha raíz, a This PC**, desde a 5.2 ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisión 6). Unha raíz non ten cartafol enriba ([`path::parent`](#o-cartafol-e-a-ruta-dunha-entrada-parent-e-join)): se o que lle falta é que é unha raíz enteira ([`is_root`](#a-raíz-dunha-ruta-root_len-is_root-part_len-e-share_len)), `parent` pide This PC, e selecciona nel a raíz de onde vén, en maiúsculas (`to_ascii_uppercase`), coma as lista This PC ([`drive_roots`](meiga-win.md#this-pc-drives-e-drive_roots)): de `d:\`, `D:\`. Só unha unidade está nel: desde `\\server\share\`, ou desde `\\?\D:\`, que This PC non ten así, selecciona a primeira, coma na proba. Desde This PC, a ruta baleira, que nin ten cartafol nin é unha raíz, non hai a onde ir: `None`. Ata a 5.2, desde unha raíz tampouco.
 - **O `match`**: `path::parent` dá anacos de `target`, que se copian (`to_owned`) antes de facer a petición, que cambia a que agarda; e a garda `if path::is_root(target)` só se mira cando non hai cartafol enriba. Ata a 5.2, dous `?` facían o mesmo sen This PC.
+- **`this_pc`**, desde a 5.3, vai a This PC desde calquera cartafol, e non só desde unha raíz, coma `parent` ([ADR 0039](../adr/0039-o-filtro-do-explorador.md), decisión 9): selecciona nel a raíz do cartafol ao que vai ([`root_len`](#a-raíz-dunha-ruta-root_len-is_root-part_len-e-share_len)), en maiúsculas, coma as lista This PC: desde `d:\x`, `D:\`. Desde `\\server\share\x`, a súa raíz, `\\SERVER\SHARE\`, non está en This PC, e selecciona a primeira, coma na proba. Desde This PC mesmo, `None`; e sen cartafol ningún, tamén (`target()?`). Úsao a icona de This PC, á esquerda da ruta ([Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs)).
 - **`enter`, en cambio, entra desde o que mostra**: a seleccionada é unha das entradas que se ven, e o cartafol ao que vai aínda non se ve. En This PC, desde a 5.2, entra na raíz da unidade seleccionada ([`join`](#o-cartafol-e-a-ruta-dunha-entrada-parent-e-join)).
 - **`refresh` mentres agarda** pide outra vez o mesmo cartafol, co mesmo nome para seleccionar: a resposta á petición de antes xa non conta, e conta a da nova.
 - **`request`**, privado, fai a petición: un *ticket* novo, o seguinte do contador, e gárdaa coma a que agarda, co nome para seleccionar, no lugar da que agardase antes. Así, só conta a resposta á última. O contador é un `u64`: ningún explorador fai tantas peticións coma para que dea a volta.
 - `to_owned` copia o cartafol e o nome que dá [`parent`](#o-cartafol-e-a-ruta-dunha-entrada-parent-e-join), que son anacos do cartafol ao que vai, antes de cambiar a petición que agarda; e, desde a 5.2, `open_at` copia o nome que recibe, que garda a petición.
 - O explorador non mira se o cartafol existe: iso dío a resposta.
-- Desde a 5.2, o panel do programa chama a estes métodos co teclado e co rato ([Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs)): `open`, ao abrirse noutro cartafol; `open_at`, coas partes da ruta e ao abrirse outra vez; `enter`, con → e Intro e co dobre clic; `parent`, con ←, Retroceso e Alt+↑; e `refresh`, con F5 e ao abrirse outra vez no cartafol que mostra.
+- Desde a 5.2, o panel do programa chama a estes métodos co teclado e co rato ([Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs)): `open`, ao abrirse noutro cartafol; `open_at`, coas partes da ruta e ao abrirse outra vez; `enter`, con → e Intro e co dobre clic; `parent`, con ←, Retroceso e Alt+↑; `refresh`, con F5 e ao abrirse outra vez no cartafol que mostra; e, desde a 5.3, `this_pc`, coa icona de This PC.
 
 ### A resposta da plataforma: `listed`
 
@@ -12234,10 +12550,12 @@ pub fn listed(&mut self, ticket: Ticket, answer: Result<Listing, String>) -> boo
         folder: pending.request.folder,
         listing,
         failure,
+        query: Query::new(&self.filter),
         visible: Vec::new(),
+        total: 0,
         selected: None,
     };
-    shown.filter(self.show_hidden);
+    shown.show(self.show_hidden, &mut self.matcher);
     shown.selected = pending
         .select
         .and_then(|name| shown.visible_place(&name))
@@ -12251,8 +12569,8 @@ pub fn listed(&mut self, ticket: Ticket, answer: Result<Listing, String>) -> boo
 
 1. **Só a que agarda.** `take_if` saca a petición que agarda só se o seu *ticket* é este. Se non, a resposta descártase, e `listed` devolve `false`: é dunha petición á que seguiu outra, ou xa chegou. A petición que agarda segue agardando.
 2. **A listaxe ou o erro.** Cun erro, o cartafol móstrase baleiro, co texto do erro en `failure`: o explorador vai a ese cartafol, aínda que non se puidese ler, e desde el pódese subir.
-3. **As que mostra**, coas ocultas ou sen elas ([`filter`](#o-que-mostra-shown)).
-4. **A seleccionada**: a que tiña que seleccionar, polo seu nome exacto, se se mostra; e se non, porque está oculta, xa non está ou non había ningunha, a primeira. Sen entradas, ningunha.
+3. **As que mostra**, coas ocultas ou sen elas ([`show`](#o-que-mostra-shown)); e, desde a 5.3, co filtro que ten o explorador cando chega, se ten un, da mellor para abaixo: as letras que se escribiron mentres o lía (ADR 0039, decisión 8).
+4. **A seleccionada**: a que tiña que seleccionar, polo seu nome exacto, se se mostra; e se non, porque está oculta, non casa co filtro, xa non está ou non había ningunha, a primeira, que cun filtro é a mellor. Sen entradas, ningunha.
 5. **Móstrao**, no lugar do que mostraba, e devolve `true`, coma di o comentario: mostra outra cousa, e quen o debuxa ten que debuxalo outra vez.
 
 - **O erro é un texto**: o explorador só o mostra. A plataforma escribe o seu erro de Windows, coma `CreateFileW failed: Access is denied. (os error 5)` ([`Error`](meiga-win.md#cratesmeiga-winsrcerrorrs)); desde a 5.2, o panel dálle só a mensaxe de Windows, sen a función nin o número, `Access is denied.` ([Código › meiga › `failure`](meiga.md#o-lector-dos-cartafoles-reader-threads-e-failure)).
@@ -12315,8 +12633,9 @@ pub fn select_last(&mut self) -> bool {
 
 ```rust
 /// Shows the hidden entries, or hides them. The entry that is selected
-/// stays selected if it is still shown; if not, the next one that is,
-/// or else the last one. Returns whether it shows other entries.
+/// stays selected if it is still shown; if not, without a filter, the
+/// next one that is, or else the last one, and with a filter, the best
+/// one. Returns whether it shows other entries.
 pub fn set_show_hidden(&mut self, show: bool) -> bool {
     if self.show_hidden == show {
         return false;
@@ -12325,16 +12644,18 @@ pub fn set_show_hidden(&mut self, show: bool) -> bool {
     let Some(shown) = &mut self.shown else {
         return false;
     };
-    let selected = shown
-        .selected
-        .and_then(|index| shown.visible.get(index).copied());
+    let selected = shown.selected_place();
     let before = shown.visible.len();
-    shown.filter(show);
+    shown.show(show, &mut self.matcher);
     shown.selected = match selected {
-        Some(place) if !shown.visible.is_empty() => {
-            let index = shown.visible.partition_point(|&other| other < place);
-            Some(index.min(shown.visible.len() - 1))
-        }
+        Some(place) if !shown.visible.is_empty() => shown.index_of(place).or_else(|| {
+            if shown.query.is_empty() {
+                let index = shown.visible.partition_point(|&other| other < place);
+                Some(index.min(shown.visible.len() - 1))
+            } else {
+                shown.first()
+            }
+        }),
         _ => shown.first(),
     };
     shown.visible.len() != before
@@ -12350,12 +12671,165 @@ pub const fn show_hidden(&self) -> bool {
 
 1. **O mesmo que xa había**: nada, e `false`.
 2. **Garda o valor**, tamén se aínda non mostra nada: as respostas que cheguen despois fan caso del.
-3. **A seleccionada**, coma posición na listaxe (`place`): a súa posición en `visible` deixa de valer cando `visible` cambia.
-4. **As que mostra agora** ([`filter`](#o-que-mostra-shown)).
-5. **A seleccionada outra vez**, coma di o comentario: a mesma, se se segue mostrando; se non, a seguinte que se mostra; e se non hai ningunha despois, a última. `partition_point` dá a posición en `visible` da primeira entrada que non vai antes da seleccionada: ela mesma, se se mostra, ou a seguinte. Se non había ningunha seleccionada, a primeira; e se xa non se mostra ningunha, ningunha.
-6. **Devolve se mostra outras entradas**, coma di o comentario: se cambiou cantas mostra. Mostrar ou agochar as ocultas só cambia algo se hai algunha, e entón cambia cantas se mostran. Un cartafol sen ocultas mostra as mesmas, e a selección queda igual.
+3. **A seleccionada**, coma posición na listaxe (`place`): a súa posición en `visible` deixa de valer cando `visible` cambia. Desde a 5.3, con `selected_place`.
+4. **As que mostra agora** ([`show`](#o-que-mostra-shown)), desde a 5.3 co filtro do que mostra.
+5. **A seleccionada outra vez**, coma di o comentario: a mesma, se se segue mostrando (`index_of`); se non, sen filtro, a seguinte que se mostra, e se non hai ningunha despois, a última; e, desde a 5.3, cun filtro, a mellor, a primeira, porque as que se mostran xa non van na orde da listaxe. `partition_point` dá a posición en `visible` da primeira entrada que non vai antes da seleccionada: sen filtro, a seguinte. Se non había ningunha seleccionada, a primeira; e se xa non se mostra ningunha, ningunha.
+6. **Devolve se mostra outras entradas**, coma di o comentario: se cambiou cantas mostra. Mostrar ou agochar as ocultas só cambia algo se hai algunha, e entón cambia cantas se mostran. Un cartafol sen ocultas mostra as mesmas, e a selección queda igual. Cun filtro, só se algunha oculta casa con el.
 
 - **`show_hidden`** di se as mostra. É `const fn`, coma `Ticket::get`: só le un campo.
+
+### O filtro: `filter`, `set_filter`, `clear_filter`, `apply_filter`, `filtered`, `total` e `positions`
+
+```rust
+/// The filter of the folder that it goes to.
+pub fn filter(&self) -> &str {
+    &self.filter
+}
+
+/// The filter is `filter` now. If it shows the folder that it goes to,
+/// it shows only the entries whose names have the letters of the filter
+/// in order, from the best score down, and selects the best one; or
+/// without letters, all of them, with the same entry selected; and if it
+/// reads that folder again, it keeps that entry selected when it comes.
+/// If it waits for another folder, it filters that one when it comes;
+/// and the entry that it was going to select there, the folder where it
+/// was, gives way to the best one. Returns whether it shows other
+/// entries, or selects another one.
+pub fn set_filter(&mut self, filter: &str) -> bool {
+    if self.filter == filter {
+        return false;
+    }
+    self.filter.clear();
+    self.filter.push_str(filter);
+    let changed = self.apply_filter();
+    let Self { shown, pending, .. } = self;
+    if let Some(pending) = pending {
+        pending.select = shown
+            .as_ref()
+            .filter(|shown| shown.folder == pending.request.folder)
+            .and_then(Shown::selected_entry)
+            .map(|entry| entry.name.to_owned());
+    }
+    changed
+}
+
+/// Goes to another folder without a filter: if it is the one that it
+/// shows, its entries are all shown again.
+fn clear_filter(&mut self) {
+    self.filter.clear();
+    self.apply_filter();
+}
+
+/// Filters the entries that it shows with the filter, if it shows the
+/// folder that it goes to and the filter is another one: the best entry
+/// is selected, or without letters, the one that was selected. Returns
+/// whether they changed.
+fn apply_filter(&mut self) -> bool {
+    let Some(shown) = &mut self.shown else {
+        return false;
+    };
+    if self
+        .pending
+        .as_ref()
+        .is_some_and(|pending| pending.request.folder != shown.folder)
+    {
+        return false;
+    }
+    let query = Query::new(&self.filter);
+    if query == shown.query {
+        return false;
+    }
+    let selected = shown.selected_place();
+    shown.query = query;
+    shown.show(self.show_hidden, &mut self.matcher);
+    shown.selected = if shown.query.is_empty() {
+        selected.and_then(|place| shown.index_of(place))
+    } else {
+        None
+    }
+    .or_else(|| shown.first());
+    true
+}
+
+/// How many entries pass the filter, and how many it shows without it,
+/// while the entries that it shows passed it: not without a filter, nor
+/// while it waits for another folder, which starts without one.
+pub fn filtered(&self) -> Option<(usize, usize)> {
+    let shown = self.shown.as_ref()?;
+    if shown.query.is_empty()
+        || self
+            .pending
+            .as_ref()
+            .is_some_and(|pending| pending.request.folder != shown.folder)
+    {
+        return None;
+    }
+    Some((shown.visible.len(), shown.total))
+}
+
+/// How many entries it shows without the filter.
+pub fn total(&self) -> usize {
+    self.shown.as_ref().map_or(0, |shown| shown.total)
+}
+
+/// Where the letters of the filter that the entries that it shows
+/// passed go in the name of the one at `index`, as the byte offsets of
+/// their characters, in order, in `positions`, instead of what it had:
+/// none without a filter. Returns whether there are any.
+pub fn positions(&mut self, index: usize, positions: &mut Vec<usize>) -> bool {
+    positions.clear();
+    let Self { shown, matcher, .. } = self;
+    let Some(shown) = shown else {
+        return false;
+    };
+    let Some(entry) = shown.get(index) else {
+        return false;
+    };
+    matcher
+        .positions(&shown.query, entry.name, positions)
+        .is_some()
+        && !positions.is_empty()
+}
+```
+
+Desde a subfase 5.3: o filtro das entradas ([ADR 0039](../adr/0039-o-filtro-do-explorador.md), decisións 4 e 8). O explorador garda o texto do filtro, coma o escribiu o usuario (`filter`), e o que mostra garda as letras que pasaron as súas entradas (`query`, en [`Shown`](#o-que-mostra-shown)): son as mesmas, agás mentres le outro cartafol. As letras son as dunha [`Query`](#as-letras-dun-filtro-query), sen maiúsculas nin acentos, e o `Matcher` do explorador puntúa con elas os nomes ([`search`](#cratesmeiga-coresrcsearchmodrs)).
+
+| Método | Que fai |
+|---|---|
+| `filter()` | O filtro do cartafol ao que vai, coma di o comentario: o texto que lle deu `set_filter`, baleiro despois de ir a outro cartafol. O panel compara con el o texto do seu campo. |
+| `set_filter(filter)` | O filtro é `filter`, coma di o comentario: se mostra o cartafol ao que vai, filtra as súas entradas; se agarda outro, filtrarao cando chegue. Devolve se mostra outras entradas, ou outra seleccionada. |
+| `clear_filter()` | Privado: baleira o filtro ao ir a outro cartafol, coma di o comentario; se é o que mostra, móstraas todas outra vez. |
+| `apply_filter()` | Privado: filtra as entradas que mostra co filtro, se mostra o cartafol ao que vai e o filtro cambiou, e selecciona a mellor, ou, sen letras, a que estaba seleccionada. Devolve se cambiaron. |
+| `filtered()` | Cantas entradas pasan o filtro, e cantas mostraría sen el, mentres as que mostra pasaron un filtro, coma di o comentario: sen filtro, ou mentres agarda outro cartafol, `None`. |
+| `total()` | Cantas entradas mostraría sen o filtro, coas ocultas ou sen elas; 0 se non mostra nada. |
+| `positions(index, positions)` | Onde van as letras do filtro no nome da entrada en `index` das que mostra, coma os sitios dos seus caracteres en bytes, en orde, en `positions`, no lugar do que tiña, coma di o comentario: as do filtro que pasaron as entradas que mostra, e ningunha sen filtro. Devolve se hai algunha. |
+
+**`set_filter`**, paso a paso:
+
+1. **O mesmo texto**: nada, e `false`.
+2. **Garda o texto** no do filtro, sen soltar a súa memoria (`clear` e `push_str`).
+3. **Filtra** as que mostra, se mostra o cartafol ao que vai (`apply_filter`).
+4. **O nome que seleccionará a resposta**, se agarda unha. Se é a do cartafol que mostra, que le outra vez, a entrada que deixou seleccionada o filtro: a mellor, ou, sen letras, a que estaba; así segue seleccionada cando chega a resposta. Se é doutro cartafol, ningún: cando chegue, a mellor, e non o cartafol de onde vén ao subir, nin a entrada que ía seleccionar. `let Self { shown, pending, .. } = self` colle os dous campos á vez, un para ler e outro para cambiar.
+5. **Devolve se cambiou** o que mostra ou a seleccionada: o que dixo `apply_filter`.
+
+**`apply_filter`**, paso a paso:
+
+1. **Sen nada que mostrar**, nada.
+2. **Se agarda outro cartafol**, nada: o filtro é dese, e aplícase cando chegue ([`listed`](#a-resposta-da-plataforma-listed)). O que mostra queda coma estaba, co seu filtro.
+3. **As mesmas letras**, nada: `Query` garda as letras xa dobradas, así que `SR`, `sr` e `SR` cun acento solto son o mesmo filtro, e a seleccionada non cambia, coma na proba.
+4. **Filtra**: garda a seleccionada coma posición na listaxe, pon as letras novas no que mostra, e fai `visible` outra vez ([`show`](#o-que-mostra-shown)).
+5. **A seleccionada**: cun filtro, a mellor, a primeira; sen letras, a mesma que estaba, que agora se mostra outra vez entre todas (`index_of`); e, se non había ningunha, a primeira.
+6. **Devolve `true`**: mostra outras entradas.
+
+- **A mellor, despois de cada cambio** (ADR 0039, decisión 4): tamén cando outra letra deixa as mesmas entradas, coma na proba. Quen escribe busca unha entrada, e a mellor vai arriba, seleccionada: Intro entra nela.
+- **Sen filtro, a mesma seleccionada**: quen filtra para chegar a unha entrada e despois borra o filtro segue nela, agora entre todas.
+- **Cada cambio puntúa outra vez todas as entradas** do cartafol, coas ocultas ou sen elas, e non só as que pasaron o filtro de antes: a medida di canto custa, tecla a tecla ([`benches/filter.rs`](#cratesmeiga-corebenchesfilterrs)).
+- **Mentres le outro cartafol** (decisión 8): ir a outro baleira o filtro ([Ir a un cartafol](#ir-a-un-cartafol-open-open_at-enter-parent-this_pc-refresh-e-request)), pero o que mostra queda coma estaba, filtrado, e `filtered` non di cantas pasan un filtro que xa non é o do cartafol ao que vai. As letras que se escriben despois son do cartafol novo: `apply_filter` non as aplica ao que mostra, e `listed` aplícaas cando chega, coa súa mellor entrada seleccionada.
+- **Ler outra vez o mesmo cartafol**, con F5, conserva o filtro: `refresh` non chama a `clear_filter`, e o filtro que cambia mentres o le aplícase xa ao que mostra, que é ese cartafol.
+
+- **`filtered`** dá os dous números do panel, coma «12 of 340», á dereita do filtro ([Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs)). Sen filtro non hai número; e mentres le outro cartafol, tampouco, coma di o comentario: o que mostra pasou un filtro que xa non é o do cartafol ao que vai, que empeza sen el.
+- **`total`** distingue no panel un cartafol baleiro, «This folder is empty.», dun filtro co que non casa ningunha entrada, «No matching entries.» (ADR 0039, decisión 6).
+- **`positions`** só se chama para as filas que se debuxan (decisión 5): o filtro, con `score`, non garda onde van as letras. Usa as letras do que mostra (`shown.query`), e non o filtro do explorador: mentres le outro cartafol, as letras resaltadas son as do filtro que pasaron as entradas que se ven. `let Self { shown, matcher, .. } = self` colle o que mostra e o `Matcher` á vez, un para ler e outro para cambiar: o `Matcher` garda a súa memoria. Sen filtro, `Matcher::positions` dá `Some(0)` sen ningunha posición, e `positions` devolve `false`.
 
 ### O que mostra, para quen o debuxa
 
@@ -12452,7 +12926,7 @@ pub fn selected_path(&self) -> Option<String> {
 
 ## `crates/meiga-core/src/explorer/path.rs`
 
-Desde a subfase 5.1: as **rutas de Windows** que percorre o explorador (ADR 0037, decisión 7): onde remata a raíz de cada unha, como as garda, o seu cartafol e a ruta dunha entrada. Son texto: non miran se existen, nin len nada. O explorador úsaas para ir a un cartafol, subir e entrar ([`Explorer`](#ir-a-un-cartafol-open-open_at-enter-parent-refresh-e-request)), e a plataforma le as rutas que dan ([`read`](meiga-win.md#ler-un-cartafol-read)). Desde a 5.2, tamén This PC, o cartafol por riba das raíces, que lista as unidades, e que é unha ruta baleira ([`THIS_PC`](#this-pc-this_pc)); e se unha ruta é só unha raíz ([`is_root`](#a-raíz-dunha-ruta-root_len-is_root-part_len-e-share_len)), desde a que o explorador sobe a This PC ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisión 6).
+Desde a subfase 5.1: as **rutas de Windows** que percorre o explorador (ADR 0037, decisión 7): onde remata a raíz de cada unha, como as garda, o seu cartafol e a ruta dunha entrada. Son texto: non miran se existen, nin len nada. O explorador úsaas para ir a un cartafol, subir e entrar ([`Explorer`](#ir-a-un-cartafol-open-open_at-enter-parent-this_pc-refresh-e-request)), e a plataforma le as rutas que dan ([`read`](meiga-win.md#ler-un-cartafol-read)). Desde a 5.2, tamén This PC, o cartafol por riba das raíces, que lista as unidades, e que é unha ruta baleira ([`THIS_PC`](#this-pc-this_pc)); e se unha ruta é só unha raíz ([`is_root`](#a-raíz-dunha-ruta-root_len-is_root-part_len-e-share_len)), desde a que o explorador sobe a This PC ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisión 6).
 
 ```rust
 //! The paths of Windows that the explorer goes through (ADR 0037): where the
@@ -12492,7 +12966,7 @@ pub const THIS_PC: &str = "";
 
 Desde a subfase 5.2: **`THIS_PC`**, o cartafol por riba das raíces, que lista as unidades, coma di o seu comentario: unha ruta baleira, que non é ningún outro cartafol do explorador, porque as outras rutas sempre teñen polo menos unha raíz ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisión 6).
 
-- **Por que unha ruta baleira, e non un tipo propio.** O explorador vai a This PC coma a calquera cartafol: unha petición coa súa ruta, e a plataforma dá a súa listaxe ([`parent`](#ir-a-un-cartafol-open-open_at-enter-parent-refresh-e-request)). A ruta baleira pasa sen cambios por [`normalize`](#como-garda-as-rutas-normalize), coma as relativas, non ten cartafol enriba ([`parent`](#o-cartafol-e-a-ruta-dunha-entrada-parent-e-join)), e non é unha raíz ([`is_root`](#a-raíz-dunha-ruta-root_len-is_root-part_len-e-share_len)): desde This PC non se sobe a ningún sitio. Só [`join`](#o-cartafol-e-a-ruta-dunha-entrada-parent-e-join) a trata á parte.
+- **Por que unha ruta baleira, e non un tipo propio.** O explorador vai a This PC coma a calquera cartafol: unha petición coa súa ruta, e a plataforma dá a súa listaxe ([`parent`](#ir-a-un-cartafol-open-open_at-enter-parent-this_pc-refresh-e-request)). A ruta baleira pasa sen cambios por [`normalize`](#como-garda-as-rutas-normalize), coma as relativas, non ten cartafol enriba ([`parent`](#o-cartafol-e-a-ruta-dunha-entrada-parent-e-join)), e non é unha raíz ([`is_root`](#a-raíz-dunha-ruta-root_len-is_root-part_len-e-share_len)): desde This PC non se sobe a ningún sitio. Só [`join`](#o-cartafol-e-a-ruta-dunha-entrada-parent-e-join) a trata á parte.
 - **Quen a mira**: a lectura, que para ela non abre ningún cartafol, e lista as letras das unidades con `GetLogicalDrives` ([`drives`](meiga-win.md#this-pc-drives-e-drive_roots)); o panel do programa, que a chama *This PC* na súa cabeceira ([`THIS_PC_NAME`](#as-medidas-do-panel-e-this_pc_name)) e debuxa unha unidade no canto dun cartafol diante de cada entrada ([Código › meiga › `draw_icon`](meiga.md#as-iconas-draw_icon)); e o exemplo `folders`, que a chama igual ([Código › meiga-win › `examples/folders.rs`](meiga-win.md#cratesmeiga-winexamplesfoldersrs)).
 - `&str`, e non `String`: unha constante, que se compara coas rutas (`folder == THIS_PC`) sen reservar memoria.
 
@@ -12575,7 +13049,7 @@ Paso a paso:
 
 - **Unha raíz cortada**, coma `\\server` sen a súa carpeta, é a ruta enteira, coma di o comentario: non ten cartafol enriba ([`parent`](#o-cartafol-e-a-ruta-dunha-entrada-parent-e-join)), e `normalize` ponlle o `\` do final.
 - **`part_len`** dá os bytes da primeira parte dunha ruta, co `\` que a remata, se o ten; e **`share_len`**, os do servidor e a carpeta, `server\share\`: dúas partes, coma din os seus comentarios. Os índices son de bytes, e caen sempre despois dun `\` ou ao final, nos bordos dos caracteres: `&path[server..]` non pode fallar.
-- **`is_root`**, desde a 5.2: se a ruta é unha raíz e nada máis, coma `C:\` ou `\\server\share\`, coma di o seu comentario: ten raíz, e a raíz é a ruta enteira. Desde unha ruta así, o explorador sobe a This PC ([`parent`](#ir-a-un-cartafol-open-open_at-enter-parent-refresh-e-request)). Coma na proba `only_a_whole_root_is_a_root`, son raíces `C:\`, `\\server\share\`, `\\?\C:\`, `\` e `\\server`, unha raíz cortada, que é a ruta enteira, coma di o comentario da proba; e non o son `C:\a`, `\\server\share\a`, `a\b`, que non ten raíz, nin This PC, a ruta baleira, que tampouco. As raíces gardadas sempre rematan nun `\` ([`normalize`](#como-garda-as-rutas-normalize)), pero `is_root` non o necesita: `C:` tamén é unha raíz, enteira.
+- **`is_root`**, desde a 5.2: se a ruta é unha raíz e nada máis, coma `C:\` ou `\\server\share\`, coma di o seu comentario: ten raíz, e a raíz é a ruta enteira. Desde unha ruta así, o explorador sobe a This PC ([`parent`](#ir-a-un-cartafol-open-open_at-enter-parent-this_pc-refresh-e-request)). Coma na proba `only_a_whole_root_is_a_root`, son raíces `C:\`, `\\server\share\`, `\\?\C:\`, `\` e `\\server`, unha raíz cortada, que é a ruta enteira, coma di o comentario da proba; e non o son `C:\a`, `\\server\share\a`, `a\b`, que non ten raíz, nin This PC, a ruta baleira, que tampouco. As raíces gardadas sempre rematan nun `\` ([`normalize`](#como-garda-as-rutas-normalize)), pero `is_root` non o necesita: `C:` tamén é unha raíz, enteira.
 
 ### Como garda as rutas: `normalize`
 
@@ -12695,16 +13169,16 @@ pub fn join(folder: &str, name: &str) -> String {
 | `\a` | `\` e `a` |
 | `C:\`, `\\server\share\`, `a\b` e a baleira | Ningún |
 
-- Os dous son anacos da ruta (`&str`), sen copiala. O explorador sobe ao cartafol, e selecciona alí o nome ([`parent`](#ir-a-un-cartafol-open-open_at-enter-parent-refresh-e-request)). Desde unha raíz, `parent` non dá nada, e desde a 5.2 o explorador sobe entón a This PC ([`is_root`](#a-raíz-dunha-ruta-root_len-is_root-part_len-e-share_len)).
+- Os dous son anacos da ruta (`&str`), sen copiala. O explorador sobe ao cartafol, e selecciona alí o nome ([`parent`](#ir-a-un-cartafol-open-open_at-enter-parent-this_pc-refresh-e-request)). Desde unha raíz, `parent` non dá nada, e desde a 5.2 o explorador sobe entón a This PC ([`is_root`](#a-raíz-dunha-ruta-root_len-is_root-part_len-e-share_len)).
 - **`join`** dá a ruta da entrada `name` dun cartafol, coma di o seu comentario: o cartafol, un `\` se non remata nel, coma as raíces, e o nome. `C:\` e `a` dan `C:\a`, e `C:\a` e `b c`, `C:\a\b c`. Os nomes de Windows non levan `\`, así que a ruta xa vai coma as garda o explorador.
 - **En This PC**, desde a 5.2, a ruta é o nome mesmo, coma di o comentario: as entradas de This PC son as raíces das unidades, coma `D:\`, e entrar nunha vai á súa raíz. Sen este caso, `join` daría `\D:\`, cun `\` diante, que xa non é unha unidade.
 
 ## `crates/meiga-core/src/explorer/tests.rs`
 
-Desde a subfase 5.1: as probas do explorador e das súas rutas, vinte e sete na 5.1 e vinte e nove desde a 5.2, nun arquivo aparte, coma as do [modelo das tabs](#cratesmeiga-coresrcmodeltestsrs). É un submódulo de `explorer` (`#[cfg(test)] mod tests;`, en `mod.rs`), así que ve tamén o seu privado, coma `Shown` ou os campos de `Listing`. Non necesitan Windows: as listaxes fanse a man, coma as daría a plataforma, e as respostas chegan cando quere a proba, tamén fóra de orde.
+Desde a subfase 5.1: as probas do explorador e das súas rutas, vinte e sete na 5.1, vinte e nove na 5.2 e corenta e unha desde a 5.3, nun arquivo aparte, coma as do [modelo das tabs](#cratesmeiga-coresrcmodeltestsrs). É un submódulo de `explorer` (`#[cfg(test)] mod tests;`, en `mod.rs`), así que ve tamén o seu privado, coma `Shown` ou os campos de `Listing`. Non necesitan Windows: as listaxes fanse a man, coma as daría a plataforma, e as respostas chegan cando quere a proba, tamén fóra de orde.
 
 ```rust
-use std::cmp::Ordering;
+use std::cmp::{Ordering, Reverse};
 
 use proptest::prelude::*;
 
@@ -12757,7 +13231,7 @@ fn selected_name(explorer: &Explorer) -> Option<&str> {
 }
 ```
 
-- `use super::path::{…}` trae as funcións das rutas, desde a 5.2 tamén `THIS_PC` e `is_root`, e `use super::*;` todo o de `mod.rs`, tamén o privado. `proptest::prelude::*` trae o que usan as dúas probas ao chou.
+- `use super::path::{…}` trae as funcións das rutas, desde a 5.2 tamén `THIS_PC` e `is_root`, e `use super::*;` todo o de `mod.rs`, tamén o privado e, desde a 5.3, `Matcher` e `Query`, que `mod.rs` importa. `proptest::prelude::*` trae o que usan as dúas probas ao chou; e, desde a 5.3, `Reverse`, coa que a proba ao chou ordena da puntuación máis alta á máis baixa.
 - **`FILE`** e **`FOLDER`**: o `Kind` dun arquivo e o dun cartafol. `..FILE` copia os outros campos de `FILE`. **`hidden`** dá o mesmo `Kind`, oculto. Son `const`, e `hidden` é `const fn`: valen tamén para facer outras constantes.
 - **`listing`** fai unha listaxe coas entradas dadas, na súa orde, coma di o comentario, sen ordenala: coma se xa chegase ordenada.
 - **`showing`** fai un explorador que xa mostra un cartafol, coma di o comentario: ábreo, dálle a resposta á súa petición e comproba que a toma.
@@ -12807,6 +13281,46 @@ fn selected_name(explorer: &Explorer) -> Option<&str> {
 | `the_path_of_the_selected_entry` | A ruta da seleccionada, `C:\Program Files`; ningunha para un arquivo cun nome que non é UTF-16 válido; e, nunha distribución de WSL, `\\wsl.localhost\Ubuntu\home\ana`. Desde a 5.2, en This PC, coma di o comentario, a raíz da unidade, `C:\`, onde entra `enter`. |
 | `the_explorer_keeps_its_promises` | Con `proptest`, 1 000 series de ata 39 accións ao chou ([debaixo](#a-proba-ao-chou-do-explorador-the_explorer_keeps_its_promises)). |
 
+### As probas do filtro
+
+Desde a subfase 5.3: doce probas do filtro ([O filtro](#o-filtro-filter-set_filter-clear_filter-apply_filter-filtered-total-e-positions)), a maioría co mesmo cartafol:
+
+```rust
+/// The explorer of the tests of the filter: in `C:\x`, two folders and
+/// four files, one of them hidden, none selected yet but the first one.
+fn filtering() -> Explorer {
+    showing(
+        r"C:\x",
+        &[
+            ("build", FOLDER),
+            ("src", FOLDER),
+            ("canción.mp3", FILE),
+            ("notes.txt", FILE),
+            ("Src-old.txt", FILE),
+            ("src.bak", hidden(FILE)),
+        ],
+        false,
+    )
+}
+```
+
+**`filtering`** fai un explorador que mostra `C:\x`, o das probas do filtro, coma di o comentario: dous cartafoles, `build` e `src`, e os arquivos `canción.mp3`, `notes.txt`, `Src-old.txt` e `src.bak`, oculto, que non se mostra; a primeira entrada, seleccionada.
+
+| Proba | Que comproba |
+|---|---|
+| `a_filter_shows_the_entries_that_match_from_the_best_score_down` | Coa cuarta seleccionada, `sr` mostra `src` e `Src-old.txt`, que puntúan igual, na orde da listaxe, cos cartafoles primeiro, coma di o comentario, e selecciona a mellor, `src`: 2 de 5, e 5 sen o filtro. Con `o`, primeiro `Src-old.txt`, onde a `o` vai despois dun signo, e despois `canción.mp3` e `notes.txt`, onde vai no medio dunha palabra, na orde da listaxe; e `CANCION` atopa `canción.mp3`, sen acentos nin maiúsculas. |
+| `without_the_filter_the_selected_entry_stays` | Con `not`, `notes.txt` seleccionada; sen filtro, as cinco outra vez, coa mesma seleccionada, e `filtered` non dá números; e baleiralo outra vez non cambia nada. |
+| `the_best_entry_is_selected_after_each_change` | Con `s`, a primeira; coa última seleccionada, `sr` selecciona outra vez a primeira; e coa segunda, `src`, que deixa as mesmas entradas, tamén, coma di o comentario. |
+| `a_filter_of_the_same_letters_changes_nothing` | Con `sr` e a segunda seleccionada, `SR` e `SR` cun acento solto, que son as mesmas letras, coma di o comentario, non cambian nada, e a segunda segue seleccionada; pero o filtro garda o texto novo. |
+| `a_filter_that_nothing_matches_shows_nothing` | `zzz` non mostra ningunha entrada, nin selecciona ningunha: 0 de 5. As seleccións non fan nada, e `enter` non vai a ningures. Sen filtro, outra vez as entradas, coma di o comentario, coa primeira seleccionada. |
+| `the_hidden_entries_follow_the_filter` | Con `src`, `src` e `Src-old.txt`; mostrando as ocultas, tamén `src.bak`: 3 de 6. A seleccionada segue seleccionada mentres se mostra, coma di o comentario: `Src-old.txt`, ao agochar e ao mostrar as ocultas; e se se agocha, coma `src.bak`, a mellor, `src`. |
+| `the_positions_of_the_letters_of_the_filter` | Sen filtro, ningunha posición, e o vector, que tiña un número, queda baleiro; con `cnc`, en `canción.mp3`, 0, 2 e 3; na segunda entrada, que non hai, ningunha; e nun explorador novo, ningunha. |
+| `going_to_another_folder_starts_without_a_filter` | Con `src`, entrar en `src` baleira o filtro; mentres o le, mostra o que mostraba, filtrado, sen dicir cantas pasan, coma di o comentario; e chega sen filtro, con `main.rs`. `parent`, `open` e `open_at` tamén o baleiran. |
+| `this_pc_selects_the_drive_where_it_was` | Desde `C:\Users\ana`, cun filtro, `this_pc` pide This PC e baleira o filtro, e coa resposta selecciona `C:\`. Desde This PC, nada; desde o cartafol ao que vai, en minúsculas, `d:\x`, `D:\`; desde unha carpeta compartida, que This PC non lista, a primeira unidade, coma di o comentario; e un explorador novo non vai a ningures. |
+| `going_again_to_the_folder_that_it_shows_shows_all_its_entries` | Con `src` e a segunda seleccionada, `open_at` do mesmo cartafol baleira o filtro, e xa mostra as cinco, coa mesma seleccionada, `Src-old.txt`, sen números. |
+| `reading_again_keeps_the_filter_and_the_selection` | Con `t` e a segunda seleccionada, `refresh` conserva o filtro e os seus números; coa resposta, que trae unha entrada nova, o mesmo filtro e a mesma seleccionada. Mentres o le outra vez, `tx` filtra xa o que mostra, coma di o comentario, e segue ao chegar. E, coma di o outro comentario, cun filtro, `not`, que se borra mentres o le outra vez, `notes.txt` segue seleccionada cando chega. |
+| `letters_typed_while_it_reads_another_folder_filter_it_when_it_comes` | Subindo desde `C:\a\xc`, `c` non cambia o que mostra, coma di o comentario, nin dá números; coa resposta, mostra `c1`, `c2` e `xc`, 3 de 4, coa mellor seleccionada, `c1`, e non `xc`, de onde vén. E, coma di o outro comentario, unha letra escrita e borrada mentres le tampouco deixa seleccionado `xc`: a primeira, `a0`. |
+
 ### A proba ao chou do explorador: `the_explorer_keeps_its_promises`
 
 ```rust
@@ -12830,7 +13344,14 @@ enum Step {
     First,
     Last,
     Hidden(bool),
+    /// One of [`FILTERS`], for the names of the answers, `e0`, `x.e1`, `e2`…
+    Filter(usize),
 }
+
+/// The filters of the test of the promises: none, one that all the names
+/// match, with a better score at the start than after a sign, a few that
+/// some match, and one that none does.
+const FILTERS: [&str; 5] = ["", "e", "1", "E2", "z"];
 
 fn step() -> impl Strategy<Value = Step> {
     prop_oneof![
@@ -12853,12 +13374,13 @@ fn step() -> impl Strategy<Value = Step> {
         Just(Step::First),
         Just(Step::Last),
         any::<bool>().prop_map(Step::Hidden),
+        (0..FILTERS.len()).prop_map(Step::Filter),
     ]
 }
 ```
 
-- **`Step`**: unha acción da proba, coma as dun usuario e as da plataforma, coma di o seu comentario: abrir un de catro cartafoles, de `C:\f0\g` a `C:\f3\g`; entrar, subir ou ler outra vez; a resposta a unha das oito últimas peticións, contando cara atrás desde a última, que é a que agarda o explorador, coas súas entradas, ocultas ou non e cartafoles ou non, ou un erro; seleccionar unha posición, mover a selección, a primeira ou a última; e mostrar ou agochar as ocultas.
-- **`step`** di como facer unha ao chou: `prop_oneof!` escolle unha das dez, todas co mesmo peso, e cada unha fai os seus datos: o cartafol, de 0 a 3; cantas peticións cara atrás, de 0 a 7; de 0 a 5 entradas, cada unha cun par de `bool`; e un `i8` calquera para mover a selección, tamén moito máis ca as entradas.
+- **`Step`**: unha acción da proba, coma as dun usuario e as da plataforma, coma di o seu comentario: abrir un de catro cartafoles, de `C:\f0\g` a `C:\f3\g`; entrar, subir ou ler outra vez; a resposta a unha das oito últimas peticións, contando cara atrás desde a última, que é a que agarda o explorador, coas súas entradas, ocultas ou non e cartafoles ou non, ou un erro; seleccionar unha posición, mover a selección, a primeira ou a última; e mostrar ou agochar as ocultas. Desde a 5.3, tamén poñer un dos cinco filtros de **`FILTERS`**, coma din os comentarios: ningún; `e`, co que casan todos os nomes das respostas, `e0`, `x.e1`, `e2`…, cunha puntuación máis alta ao principio do nome ca despois dun signo; `1` e `E2`, cos que casa un, cada un; e `z`, co que non casa ningún. Ata `a7fc63c`, os nomes eran `e0`, `e1`, `e2`…, e o último filtro, `x`, que agora casaría cos nomes con `x.`.
+- **`step`** di como facer unha ao chou: `prop_oneof!` escolle unha das dez, desde a 5.3 das once, todas co mesmo peso, e cada unha fai os seus datos: o cartafol, de 0 a 3; cantas peticións cara atrás, de 0 a 7; de 0 a 5 entradas, cada unha cun par de `bool`; un `i8` calquera para mover a selección, tamén moito máis ca as entradas; e o filtro, de 0 a 4.
 
 ```rust
 proptest! {
@@ -12890,7 +13412,8 @@ proptest! {
                         } else {
                             let mut listing = Listing::new();
                             for (place, (hidden, folder)) in entries.into_iter().enumerate() {
-                                listing.push(&format!("e{place}"), Kind { folder, hidden, ..FILE });
+                                let name = if place % 2 == 0 { format!("e{place}") } else { format!("x.e{place}") };
+                                listing.push(&name, Kind { folder, hidden, ..FILE });
                             }
                             Ok(listing)
                         };
@@ -12921,18 +13444,40 @@ proptest! {
                     explorer.set_show_hidden(show);
                     prop_assert_eq!(explorer.show_hidden(), show);
                 }
+                Step::Filter(index) => {
+                    explorer.set_filter(FILTERS[index]);
+                    prop_assert_eq!(explorer.filter(), FILTERS[index]);
+                }
             }
             let len = explorer.len();
             prop_assert_eq!(explorer.entries().count(), len);
             prop_assert_eq!(explorer.selected().is_some(), len > 0);
             prop_assert!(explorer.selected().is_none_or(|selected| selected < len));
-            if let Some(listing) = explorer.listing() {
-                let expected: Vec<&str> = listing
+            if let Some(shown) = &explorer.shown {
+                // The entries that pass the filter of what it shows, from
+                // the best score down, the same ones in their order.
+                let mut matcher = Matcher::new();
+                let mut expected: Vec<(i32, &str)> = shown
+                    .listing
                     .iter()
                     .filter(|entry| explorer.show_hidden() || !entry.kind.hidden)
-                    .map(|entry| entry.name)
+                    .filter_map(|entry| {
+                        matcher.score(&shown.query, entry.name).map(|score| (score, entry.name))
+                    })
                     .collect();
+                expected.sort_by_key(|&(score, _)| Reverse(score));
+                let expected: Vec<&str> = expected.into_iter().map(|(_, name)| name).collect();
                 prop_assert_eq!(names(&explorer), expected);
+                let other = explorer
+                    .reading()
+                    .is_some_and(|request| request.folder != shown.folder);
+                prop_assert_eq!(
+                    explorer.filtered(),
+                    (!shown.query.is_empty() && !other).then_some((len, explorer.total()))
+                );
+                if !other {
+                    prop_assert_eq!(&shown.query, &Query::new(explorer.filter()));
+                }
             }
             prop_assert_eq!(
                 explorer.target(),
@@ -12943,12 +13488,13 @@ proptest! {
 }
 ```
 
-**`the_explorer_keeps_its_promises`**: 1 000 casos (`with_cases`), cada un cun explorador que mostra as ocultas ou non, e de 0 a 39 accións. Garda as peticións que fai (`requests`). Unha resposta vai a unha delas, contando cara atrás desde a última (`rev().nth`): `back`, de 0 a 7, módulo cantas hai, así que a última, que é a que agarda o explorador se aínda non a respondeu, ou unha das sete de antes, vellas ou xa respondidas, ou das que haxa se son menos; e sen ningunha, non hai resposta (`max(1)` evita dividir por cero). Leva unha listaxe de nomes `e0`, `e1`… ou un erro. Despois de cada acción comproba o que o explorador promete, coma di o comentario:
+**`the_explorer_keeps_its_promises`**: 1 000 casos (`with_cases`), cada un cun explorador que mostra as ocultas ou non, e de 0 a 39 accións. Garda as peticións que fai (`requests`). Unha resposta vai a unha delas, contando cara atrás desde a última (`rev().nth`): `back`, de 0 a 7, módulo cantas hai, así que a última, que é a que agarda o explorador se aínda non a respondeu, ou unha das sete de antes, vellas ou xa respondidas, ou das que haxa se son menos; e sen ningunha, non hai resposta (`max(1)` evita dividir por cero). Leva unha listaxe de nomes ou un erro: desde `a7fc63c`, coma di o comentario de `Step`, `e0`, `x.e1`, `e2`, `x.e3` e `e4`, cada un co seu número, despois de `x.` nos impares. Despois de cada acción comproba o que o explorador promete, coma di o comentario:
 
 - **Só toma a resposta que agarda**: `listed` devolve `true` só co *ticket* da petición que agarda, e entón mostra ese cartafol e xa non le.
 - **Di se cambiou a selección**: `select`, `select_by`, `select_first` e `select_last` devolven `true` só se cambiou.
-- **`set_show_hidden` deixa o valor que se lle pide.**
-- **Mostra as entradas que tocan**: tantas coma dá `entries`, e cos nomes da listaxe, todos ou só os que non son ocultos.
+- **`set_show_hidden` deixa o valor que se lle pide**, e, desde a 5.3, **`set_filter`, o filtro que se lle pide**.
+- **Mostra as entradas que tocan**: tantas coma dá `entries`, e cos nomes da listaxe, todos ou só os que non son ocultos. Desde a 5.3, só os que pasan o filtro do que mostra, da puntuación máis alta á máis baixa, e os que puntúan igual na súa orde, coma di o comentario: a proba puntúaos cun `Matcher` propio, e ordénaos con `sort_by_key`, que é estábel, e `Reverse`, que pon primeiro a puntuación máis alta.
+- **Os números do filtro**, desde a 5.3: `filtered` dá cantas mostra e cantas mostraría sen o filtro só se o que mostra pasou un filtro e non agarda outro cartafol; e, se non agarda outro, as letras do que mostra son as do filtro do explorador.
 - **Sempre hai unha seleccionada se mostra algunha**, e ningunha se non; e está entre as que mostra.
 - **Vai ao cartafol que agarda, ou ao que mostra**: `target` é o da petición que agarda, ou o que mostra.
 
@@ -12956,7 +13502,954 @@ Se un caso falla, `proptest` redúceo ao máis curto que segue fallando, coma na
 
 Desde `8564f40`, a resposta conta cara atrás. Ata entón, `request` contaba desde a primeira petición: cando había máis de oito, a proba só respondía ás oito primeiras, e nunca á que agardaba o explorador; atopouno a documentación do código.
 
-**Como se comproba.** Estas probas non necesitan Windows: as listaxes fanse a man. A lectura de verdade, coa orde do Explorador, compróbana as probas de `folders.rs`, unha delas co explorador e o fío xuntos ([Código › meiga-win › `folders.rs`](meiga-win.md#probas-dos-cartafoles)); e o exemplo `folders` próbao enteiro a man, coas teclas de verdade ([`examples/folders.rs`](meiga-win.md#cratesmeiga-winexamplesfoldersrs)). Na 5.1, o exemplo probouse de principio a fin cunha proba temporal, fóra do repositorio, que lle daba teclas enteiras a través dun ConPTY: as ocultas, entrar nun cartafol e nunha *junction* e subir, un cartafol sen permiso, Fin, → nun arquivo, F5 e Esc, todo coma di o modelo ([Subfases › 5.1](../subfases/5.1-listaxe.md#as-probas)). A cobertura das liñas, só coas probas: `path.rs` e `sort.rs`, o 100 %, e `explorer/mod.rs`, o 99,61 %: só non corre a liña que deixa fóra un nome que levaría os da listaxe máis alá de 4 GiB. Os mutantes, con `cargo mutants --in-diff` e o *diff* da 5.1: 176 en `explorer/` e `sort.rs`, 161 collidos polas probas, 14 que non compilan e un que sobrevive, equivalente: `Listing::with_capacity` sen reservar nada, que só cambia cando se reserva a memoria ([Tecnoloxías › A cobertura e os mutantes](../tecnoloxias.md#64-a-cobertura-e-os-mutantes)). Desde a 5.2, This PC e `open_at` compróbaos tamén o panel do programa, coas súas probas, cun lector de cartafoles falso, e a comprobación con xanela, que sobe desde o seu cartafol ata This PC, que le de verdade ([Código › meiga › `explorer/tests.rs`](meiga.md#cratesmeigasrcexplorertestsrs), [Ferramentas › `check-explorer.ps1`](ferramentas.md#toolscheck-explorerps1)). Coas probas da 5.2, `path.rs` segue no 100 %, e `explorer/mod.rs` está no 99,62 %.
+**Como se comproba.** Estas probas non necesitan Windows: as listaxes fanse a man. A lectura de verdade, coa orde do Explorador, compróbana as probas de `folders.rs`, unha delas co explorador e o fío xuntos ([Código › meiga-win › `folders.rs`](meiga-win.md#probas-dos-cartafoles)); e o exemplo `folders` próbao enteiro a man, coas teclas de verdade ([`examples/folders.rs`](meiga-win.md#cratesmeiga-winexamplesfoldersrs)). Na 5.1, o exemplo probouse de principio a fin cunha proba temporal, fóra do repositorio, que lle daba teclas enteiras a través dun ConPTY: as ocultas, entrar nun cartafol e nunha *junction* e subir, un cartafol sen permiso, Fin, → nun arquivo, F5 e Esc, todo coma di o modelo ([Subfases › 5.1](../subfases/5.1-listaxe.md#as-probas)). A cobertura das liñas, só coas probas: `path.rs` e `sort.rs`, o 100 %, e `explorer/mod.rs`, o 99,61 %: só non corre a liña que deixa fóra un nome que levaría os da listaxe máis alá de 4 GiB. Os mutantes, con `cargo mutants --in-diff` e o *diff* da 5.1: 176 en `explorer/` e `sort.rs`, 161 collidos polas probas, 14 que non compilan e un que sobrevive, equivalente: `Listing::with_capacity` sen reservar nada, que só cambia cando se reserva a memoria ([Tecnoloxías › A cobertura e os mutantes](../tecnoloxias.md#64-a-cobertura-e-os-mutantes)). Desde a 5.2, This PC e `open_at` compróbaos tamén o panel do programa, coas súas probas, cun lector de cartafoles falso, e a comprobación con xanela, que sobe desde o seu cartafol ata This PC, que le de verdade ([Código › meiga › `explorer/tests.rs`](meiga.md#cratesmeigasrcexplorertestsrs), [Ferramentas › `check-explorer.ps1`](ferramentas.md#toolscheck-explorerps1)). Coas probas da 5.2, `path.rs` segue no 100 %, e `explorer/mod.rs` está no 99,62 %. Desde a 5.3, o filtro compróbano tamén as probas do panel, que escriben nel, e a comprobación con xanela, no seu paso quinto; e a busca, as súas probas ([`search/tests.rs`](#cratesmeiga-coresrcsearchtestsrs)). A cobertura e os mutantes da 5.3 están cos do panel ([Código › meiga › `explorer/tests.rs`](meiga.md#cratesmeigasrcexplorertestsrs)).
+
+Nos nomes da proba ao chou, desde `a7fc63c`, `e` casa con todos, pero puntúa máis en `e0`, `e2` e `e4`, ao principio do nome, ca en `x.e1` e `x.e3`, despois dun signo ([`BONUS_START` e `BONUS_SIGN`](#os-puntos-as-constantes-levels-e-none)): así a proba compara tamén puntuacións distintas, e comproba a orde da mellor para abaixo. Ata entón, os nomes eran `e0`, `e1`…, `e` puntuaba igual en todos, e `1` e `E2` casaban só cun: a proba nunca comparaba dúas puntuacións distintas; atopouno a documentación do código. A orde compróbana tamén as [probas do filtro](#as-probas-do-filtro), coma `a_filter_shows_the_entries_that_match_from_the_best_score_down`.
+
+## `crates/meiga-core/src/search/mod.rs`
+
+Desde a subfase 5.3: a **busca difusa** do filtro do explorador, sen Windows ([ADR 0039](../adr/0039-o-filtro-do-explorador.md), decisións 1, 2, 3 e 11; [Tecnoloxías › Os filtros difusos noutros programas](../tecnoloxias.md#75-os-filtros-difusos-noutros-programas)). Dun filtro e dun nome, di se o nome casa, cunha puntuación, e onde van nel as letras do filtro. O explorador puntúa con ela as entradas do cartafol, e móstraas da mellor para abaixo ([`show`](#o-que-mostra-shown)); e o panel resalta as letras que casan nas filas que debuxa ([Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs)). Non sabe nada do explorador: só de letras e de nomes. Ten tres partes:
+
+- as letras coma as compara, sen maiúsculas nin acentos, en [`fold.rs`](#cratesmeiga-coresrcsearchfoldrs);
+- **`Query`**, as letras dun filtro, que tamén di, nunha pasada, se un nome as ten en orde;
+- e **`Matcher`**, que puntúa un nome e atopa onde van nel as letras, cunha matriz.
+
+**As regras**, as do comentario do módulo:
+
+- un nome casa se ten as letras do filtro na súa orde, con calquera cousa entre elas: `cfg` casa con `config.toml` (decisión 1);
+- nin as maiúsculas nin as marcas das letras latinas contan: `cancion` casa con `canción`, e `canción` con `cancion` (decisión 2); e o espazo é unha letra coma as outras (decisión 3);
+- cada letra suma `MATCH`, 16, e unha bonificación polo sitio onde vai: 10 nun espazo, e despois dun espazo ou ao principio do nome, menos nun signo; 8 noutro signo, coma `.`, `_`, `-` ou `(`, tamén ao principio do nome, ou despois dun; 7 nunha maiúscula despois dunha minúscula (*camelCase*) ou nun díxito despois dunha letra; e, se vai xusto despois da letra de antes, nunha racha, a bonificación máis alta da racha, e polo menos 4;
+- a primeira letra do filtro conta a súa bonificación dúas veces;
+- cada oco entre dúas letras resta 3 polo seu primeiro carácter, e 1 por cada un dos seguintes; os caracteres antes da primeira letra e despois da última non restan;
+- e a puntuación dun nome é a do mellor de todos os xeitos de pór nel as letras do filtro.
+
+Son as regras e os números de fzf ([Tecnoloxías › Os filtros difusos noutros programas](../tecnoloxias.md#75-os-filtros-difusos-noutros-programas)), agás nas rachas: fzf mantén a bonificación da primeira letra da racha, ou dun principio de palabra que veña despois nela, e meiga, a máis alta. Así, unha racha que empeza unha palabra segue contando coma o seu principio, coma di o comentario: `fol` puntúa en `folders` 36 + 26 + 26 = 88, coa `f` ao principio, dúas veces 10, e `o` e `l` na súa racha, cos 10 dela; en `Foto lol`, 36 + 26, un oco de tres, −5, e a `l` despois dun espazo, 26: 83; e en `Cartafol 10`, no medio dunha palabra, 16 + 20 + 20 = 56, coma comproban as probas.
+
+**O mellor xeito**, por programación dinámica, coma fzf na súa versión 2, a paleta de ordes do Windows Terminal, Zed e Helix (ADR 0039, decisión 1): unha matriz cunha fila por cada letra do filtro e unha columna por cada letra do nome, onde cada cela garda a mellor puntuación das letras do filtro ata a da súa fila, con esa letra na letra do nome da súa columna. Cada fila sae da de enriba, e enchela toda leva un tempo proporcional ás letras do filtro por as do nome ([`fill`](#encher-a-matriz-index-best_at-e-fill)). Antes, unha pasada que só mira se o nome ten as letras en orde deixa fóra os que non casan, sen a matriz ([`matches`](#as-letras-dun-filtro-query)); e cada letra do filtro só se mira entre a primeira e a última letra do nome onde pode ir ([`prepare`](#onde-pode-ir-cada-letra-prepare)).
+
+```rust
+//! Finding the entries of a folder by typing a few letters of their names
+//! (subphase 5.3, ADR 0039).
+//!
+//! A name matches a filter if it has the letters of the filter in their
+//! order, with anything between them, as in the fuzzy finders, such as fzf:
+//! `cfg` matches `config.toml`. Neither upper and lower case count, nor the
+//! marks of the Latin letters ([`fold`]): `cancion` matches `canción`, and
+//! `canción` matches `cancion`. A space is a letter as any other.
+//!
+//! Each name that matches has a score, which is the best of all the ways in
+//! which the letters of the filter can go on the letters of the name. Each
+//! letter adds [`MATCH`] points, and a bonus for where it goes:
+//!
+//! - on a space, and after a space or at the start of the name, but for a
+//!   sign: [`BONUS_START`];
+//! - on another sign, such as `.`, `_`, `-` or `(`, also at the start of the
+//!   name, or after one: [`BONUS_SIGN`];
+//! - on an upper-case letter after a lower-case one (camelCase), or on a
+//!   digit after a letter: [`BONUS_CAMEL`];
+//! - right after the letter before it: the highest bonus of its run of
+//!   letters, and at least [`BONUS_RUN`]. A run that starts a word goes on
+//!   counting as its start: `fol` scores more in `folders` than in `Foto
+//!   lol`.
+//!
+//! The first letter of the filter counts its bonus twice. Each gap between
+//! two letters takes points away: [`GAP_START`] for its first character, and
+//! [`GAP_EXTENSION`] for each one after it. The characters before the first
+//! letter and after the last one take nothing. These are the rules of fzf,
+//! with its numbers; but in a run, fzf keeps the bonus of its first letter,
+//! or of a later start of a word, and this keeps the highest one.
+//!
+//! The best way is found by dynamic programming, as fzf (in its version 2),
+//! the command palette of Windows Terminal, Zed and Helix do, in time
+//! proportional to the letters of the filter times those of the name: for
+//! each letter of the filter, each letter of the name where it can go, and
+//! the highest bonus of the run that ends there, the best score of the
+//! letters up to it. Only the names that have the letters of the filter in
+//! order get that far, after a pass that only checks it; and each letter of
+//! the filter only goes from the first letter of the name where it can go to
+//! the last one.
+
+mod fold;
+#[cfg(test)]
+mod tests;
+
+pub use self::fold::{fold, is_mark};
+```
+
+- **O comentario do módulo** (`//!`) di as regras de enriba, e como se atopa o mellor xeito.
+- **`mod fold;`**, privado, coas letras ([`fold.rs`](#cratesmeiga-coresrcsearchfoldrs)), e **`pub use self::fold::{fold, is_mark};`**, que fai públicas eiquí as súas dúas funcións: `meiga_core::search::fold`, que usa a proba de `meiga-win`. **`mod tests;`**: as probas, só con `cargo test` (`#[cfg(test)]`), nun arquivo aparte ([`tests.rs`](#cratesmeiga-coresrcsearchtestsrs)). Coma o módulo ten submódulos, vai nun cartafol, `src/search/`, e este arquivo é o seu `mod.rs`.
+
+### Os puntos: as constantes, `LEVELS` e `NONE`
+
+```rust
+/// The points of each letter of the filter, wherever it goes.
+pub const MATCH: i32 = 16;
+/// The points of the first character of a gap between two letters, and of
+/// each one after it.
+pub const GAP_START: i32 = -3;
+pub const GAP_EXTENSION: i32 = -1;
+/// The bonus of a letter on a space, and after a space or at the start of
+/// the name, but for a sign.
+pub const BONUS_START: i32 = 10;
+/// The bonus of a letter on another sign, also at the start of the name, or
+/// after one.
+pub const BONUS_SIGN: i32 = 8;
+/// The bonus of an upper-case letter after a lower-case one, or of a digit
+/// after a letter.
+pub const BONUS_CAMEL: i32 = 7;
+/// The least bonus of a letter right after the letter before it.
+pub const BONUS_RUN: i32 = 4;
+/// How many times the first letter of the filter counts its bonus.
+pub const FIRST_TIMES: i32 = 2;
+
+/// The bonuses that a run of letters can have, from the lowest one: the
+/// level of a run is its place here.
+const LEVELS: [i32; 4] = [BONUS_RUN, BONUS_CAMEL, BONUS_SIGN, BONUS_START];
+
+/// A score that no way reaches: no letter of the filter goes there. Adding
+/// the points of a name to it leaves it far below any score.
+const NONE: i32 = i32::MIN / 4;
+```
+
+| Constante | Valor | Que é |
+|---|---|---|
+| `MATCH` | 16 | Os puntos de cada letra do filtro, onde queira que vaia. |
+| `GAP_START` | −3 | Os do primeiro carácter dun oco entre dúas letras. |
+| `GAP_EXTENSION` | −1 | Os de cada un dos seguintes. |
+| `BONUS_START` | 10 | A bonificación dunha letra nun espazo, e despois dun espazo ou ao principio do nome, menos nun signo. |
+| `BONUS_SIGN` | 8 | A dunha letra noutro signo, tamén ao principio do nome, ou despois dun. |
+| `BONUS_CAMEL` | 7 | A dunha maiúscula despois dunha minúscula, ou dun díxito despois dunha letra. |
+| `BONUS_RUN` | 4 | A menor dunha letra xusto despois da letra de antes. |
+| `FIRST_TIMES` | 2 | Cantas veces conta a súa bonificación a primeira letra do filtro. |
+
+- Son **públicas**, coma as regras que din, e as probas escriben con elas as puntuacións que esperan; **`LEVELS`** e **`NONE`**, privadas, son do algoritmo.
+- **`LEVELS`**: as bonificacións que pode ter unha racha, da menor á maior, coma di o comentario: `BONUS_RUN`, `BONUS_CAMEL`, `BONUS_SIGN` e `BONUS_START`. O nivel dunha racha é o seu sitio nesta lista, de 0 a 3, e a matriz garda unha puntuación por cada nivel ([`Matcher`](#a-matriz-matcher)). Abondan catro: a bonificación dunha letra só pode ser 0, 7, 8 ou 10, e nunha racha 0 conta coma 4.
+- **`NONE`**: unha puntuación á que non chega ningún xeito, coma di o comentario: ningunha letra do filtro vai alí. É `i32::MIN / 4`: sumarlle os puntos dun nome, positivos ou negativos, déixaa moi por debaixo de calquera puntuación, sen desbordar; e as celas por riba de `NONE / 2` son as dun xeito de verdade.
+
+### Que é cada carácter: `Class`, `class`, `bonus`, `level` e `gap`
+
+```rust
+/// What a character of a name is, for the bonus of the one after it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Class {
+    Space,
+    Sign,
+    Lower,
+    Upper,
+    Digit,
+}
+
+/// What `c` is: a letter, in upper or lower case (or without case, as the
+/// ideographs, which count as lower case), a digit, a space or another
+/// sign.
+fn class(c: char) -> Class {
+    match c {
+        'a'..='z' => Class::Lower,
+        'A'..='Z' => Class::Upper,
+        '0'..='9' => Class::Digit,
+        ' ' => Class::Space,
+        _ if c.is_ascii() => Class::Sign,
+        _ if c.is_alphanumeric() => {
+            if c.to_lowercase().next() == Some(c) {
+                Class::Lower
+            } else {
+                Class::Upper
+            }
+        }
+        _ if c.is_whitespace() => Class::Space,
+        _ => Class::Sign,
+    }
+}
+
+/// The bonus of a letter of a name that is `current`, after one that is
+/// `previous`: the start of the name is after a space.
+fn bonus(previous: Class, current: Class) -> i32 {
+    match (previous, current) {
+        (_, Class::Space) => BONUS_START,
+        (_, Class::Sign) => BONUS_SIGN,
+        (Class::Space, _) => BONUS_START,
+        (Class::Sign, _) => BONUS_SIGN,
+        (Class::Lower, Class::Upper) | (Class::Lower | Class::Upper, Class::Digit) => BONUS_CAMEL,
+        _ => 0,
+    }
+}
+
+/// The level of a run whose highest bonus is `bonus`.
+fn level(bonus: i32) -> usize {
+    LEVELS
+        .iter()
+        .rposition(|&level| level <= bonus)
+        .unwrap_or(0)
+}
+
+/// The points of a gap of `length` characters, at least one.
+fn gap(length: usize) -> i32 {
+    let extension = i32::try_from(length - 1).unwrap_or(i32::MAX / 2);
+    GAP_START + GAP_EXTENSION * extension
+}
+```
+
+- **`Class`**: o que é un carácter dun nome para a bonificación do seguinte, coma di o comentario: un espazo, outro signo, unha minúscula, unha maiúscula ou un díxito.
+- **`class`** dá a clase dun carácter, coma di o comentario. Primeiro, o ASCII, o máis común: `a`–`z`, `A`–`Z`, `0`–`9`, o espazo, e o resto do ASCII, signos. Fóra do ASCII, unha letra ou un díxito (`is_alphanumeric`) é minúscula se a súa minúscula é ela mesma, e se non, maiúscula: as letras sen maiúsculas, coma os ideogramas, contan coma minúsculas, coma di o comentario, e tamén os díxitos doutras escrituras. Un espazo de Unicode (`is_whitespace`) é un espazo, e o resto, coma `€` ou `—`, un signo.
+- **`bonus`**: a bonificación dun carácter que é `current`, despois doutro que é `previous`, coma di o comentario. Na orde do `match`:
+
+  | Antes | Agora | Bonificación |
+  |---|---|---|
+  | Calquera | Un espazo | `BONUS_START`, 10 |
+  | Calquera | Un signo | `BONUS_SIGN`, 8 |
+  | Un espazo, ou o principio do nome | Unha letra ou un díxito | `BONUS_START`, 10 |
+  | Un signo | Unha letra ou un díxito | `BONUS_SIGN`, 8 |
+  | Unha minúscula | Unha maiúscula | `BONUS_CAMEL`, 7 |
+  | Unha minúscula ou unha maiúscula | Un díxito | `BONUS_CAMEL`, 7 |
+  | O resto | | 0 |
+
+  O principio do nome é coma despois dun espazo, coma di o comentario: [`prepare`](#onde-pode-ir-cada-letra-prepare) empeza con `Class::Space`. Por iso un signo ao principio do nome, coma o `.` de `.gitignore`, ten a bonificación dun signo, 8, e non a do principio: a regra dos signos vai antes. Desde `a7fc63c`, dino así o comentario do módulo e os das constantes; ata entón, dicían que unha letra ao principio do nome tiña sempre `BONUS_START`, tamén un signo; atopouno a documentación do código.
+- **`level`**: o nivel dunha racha cuxa bonificación máis alta é `bonus`, coma di o comentario: o último de `LEVELS` que non pasa dela (`rposition`); e 0 se todos pasan, coma con 0, que nunha racha conta coma 4.
+- **`gap`**: os puntos dun oco de `length` caracteres, polo menos un, coma di o comentario: −3 polo primeiro, e −1 por cada un dos outros. `try_from` non desborda cun oco imposíbel de máis de 2 000 millóns de caracteres. Só o usa `trace`: `fill` leva a conta dos ocos carácter a carácter.
+
+### As letras dun filtro: `Query`
+
+```rust
+/// The letters of a filter, as it compares them: folded ([`fold`]), and
+/// without the marks that come apart ([`is_mark`]).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Query {
+    letters: Vec<char>,
+}
+
+impl Query {
+    /// The query of the filter `filter`.
+    pub fn new(filter: &str) -> Self {
+        Self {
+            letters: filter.chars().filter(|&c| !is_mark(c)).map(fold).collect(),
+        }
+    }
+
+    /// Whether it has no letters: it matches every name, with a score of
+    /// 0. A filter of only marks has none.
+    pub fn is_empty(&self) -> bool {
+        self.letters.is_empty()
+    }
+
+    /// Whether `name` has its letters in order: it matches, with some
+    /// score.
+    pub fn matches(&self, name: &str) -> bool {
+        let mut letters = self.letters.iter();
+        let mut next = letters.next();
+        for c in name.chars() {
+            let Some(&letter) = next else {
+                break;
+            };
+            if !is_mark(c) && fold(c) == letter {
+                next = letters.next();
+            }
+        }
+        next.is_none()
+    }
+}
+```
+
+- **`Query`**: as letras dun filtro, coma as compara, coma di o comentario: dobradas ([`fold`](#dobrar-unha-letra-is_mark-e-fold)), e sen as marcas que van soltas ([`is_mark`](#dobrar-unha-letra-is_mark-e-fold)). Deriva `PartialEq` e `Eq`: o explorador compara as letras novas coas que xa pasaron as entradas, e non as filtra outra vez se son as mesmas, coma con `SR` e `sr` ([`apply_filter`](#o-filtro-filter-set_filter-clear_filter-apply_filter-filtered-total-e-positions)). `Default` é un filtro baleiro.
+- **`new`** fai as letras dun filtro: os seus caracteres, sen as marcas, dobrados.
+- **`is_empty`**: se non ten letras, coma di o comentario: entón casa con todos os nomes, con 0 puntos. Un filtro só de marcas non ten ningunha.
+- **`matches`**: se `name` ten as letras en orde, coma di o comentario, nunha pasada: percorre o nome, sen as súas marcas, e cada carácter que, dobrado, é a letra que toca, pasa á seguinte; casa se non queda ningunha. É o primeiro paso de `score` e de `positions`: os nomes que non casan quedan fóra sen facer a matriz.
+
+### A matriz: `Matcher`
+
+```rust
+/// Scores names for a query, and finds where its letters go in them. It
+/// keeps the memory that it needs from one name to the next.
+#[derive(Clone, Debug, Default)]
+pub struct Matcher {
+    /// Of the name: its characters that are not marks, folded; the bonus of
+    /// each one; and where each one starts in the name, in bytes.
+    letters: Vec<char>,
+    bonuses: Vec<i32>,
+    offsets: Vec<usize>,
+    /// Of each letter of the query: the first and the last letter of the
+    /// name where it can go.
+    first: Vec<usize>,
+    last: Vec<usize>,
+    /// The best scores of the rows of the query that it keeps (two, or all
+    /// of them to find the way back): in each row, for each letter of the
+    /// name and each level of the run that ends there.
+    scores: Vec<i32>,
+}
+
+/// Beyond this many scores, the memory of a [`Matcher`] that found where
+/// the letters go is given back: only a very long filter on a very long
+/// name needs it.
+const KEEP_SCORES: usize = 1 << 16;
+```
+
+**`Matcher`** puntúa os nomes para un filtro, e atopa onde van nel as súas letras, coma di o comentario. Garda a memoria que necesita dun nome ao seguinte: o explorador ten un só, que puntúa todas as entradas sen reservar memoria para cada unha.
+
+| Campo | Que é |
+|---|---|
+| `letters` | As letras do nome: os seus caracteres que non son marcas, dobrados. |
+| `bonuses` | A bonificación de cada unha. |
+| `offsets` | Onde empeza cada unha no nome, en bytes: os sitios que dá `positions`. |
+| `first` e `last` | De cada letra do filtro, a primeira e a última letra do nome onde pode ir. |
+| `scores` | A matriz: as mellores puntuacións das filas que garda, dúas, ou todas para voltar atrás, de cada letra do nome e de cada nivel da racha que remata nela. |
+
+**A matriz** ten unha fila por cada letra do filtro, e en cada fila, catro puntuacións por cada letra do nome, unha por nivel: na fila da letra `i` do filtro, a cela da letra `at` do nome e do nivel `l` garda a mellor puntuación das letras do filtro ata a `i`, coa `i` na `at`, nunha racha que remata nela e cuxa bonificación máis alta é a do nivel `l`. Os niveis fan falta porque a bonificación das letras seguintes dunha racha depende da máis alta dela: un xeito con menos puntos agora pode ser mellor despois, se a súa racha ten unha bonificación máis alta. Gardando o mellor de cada nivel, ningún se perde, e a matriz ten catro veces as celas: as letras do filtro, por as do nome, por catro. As celas onde non vai ningún xeito valen `NONE`.
+
+- **`KEEP_SCORES`**: 65 536 puntuacións, 256 KiB. Despois de atopar onde van as letras, que garda todas as filas, se a matriz pasou diso, sóltase a súa memoria, coma di o comentario: só a necesita un filtro moi longo nun nome moi longo, coma as 200 letras dun filtro nun nome de 400 da proba, que son 320 000.
+
+### Puntuar un nome e atopar as súas letras: `new`, `score` e `positions`
+
+```rust
+pub fn new() -> Self {
+    Self::default()
+}
+
+/// The score of `name` for `query`, if it matches: the higher, the
+/// better.
+pub fn score(&mut self, query: &Query, name: &str) -> Option<i32> {
+    let letters = &query.letters;
+    if letters.is_empty() {
+        return Some(0);
+    }
+    if !query.matches(name) {
+        return None;
+    }
+    self.prepare(letters, name);
+    self.fill(letters, false);
+    self.best((letters.len() - 1) % 2)
+        .map(|(score, _, _)| score)
+}
+
+/// The score of `name` for `query`, if it matches, as
+/// [`Matcher::score`]; and in `positions`, instead of what it had, where
+/// the letters of the query go in `name`, as the byte offsets of their
+/// characters, in order: those of one of the best ways, the one that
+/// ends first, with its runs as long and its gaps as short as they can
+/// be, from its end.
+pub fn positions(
+    &mut self,
+    query: &Query,
+    name: &str,
+    positions: &mut Vec<usize>,
+) -> Option<i32> {
+    positions.clear();
+    let letters = &query.letters;
+    if letters.is_empty() {
+        return Some(0);
+    }
+    if !query.matches(name) {
+        return None;
+    }
+    self.prepare(letters, name);
+    self.fill(letters, true);
+    let found = self
+        .best(letters.len() - 1)
+        .and_then(|(score, end, level)| {
+            self.trace(letters, end, level, positions)?;
+            Some(score)
+        });
+    if self.scores.capacity() > KEEP_SCORES {
+        self.scores = Vec::new();
+    }
+    found
+}
+```
+
+| Método | Que fai |
+|---|---|
+| `new()` | Un `Matcher` sen memoria aínda. |
+| `score(query, name)` | A puntuación de `name` para `query`, se casa: canto máis alta, mellor, coma di o comentario. Un filtro sen letras casa con 0; un nome que non ten as letras en orde, `None`, sen a matriz. Se non, prepara o nome ([`prepare`](#onde-pode-ir-cada-letra-prepare)), enche a matriz con dúas filas ([`fill`](#encher-a-matriz-index-best_at-e-fill)), e dá a mellor puntuación da última letra do filtro, que está na fila `(len - 1) % 2` ([`best`](#a-mellor-puntuación-e-o-camiño-de-volta-best-e-trace)). |
+| `positions(query, name, positions)` | O mesmo, e en `positions`, no lugar do que tiña, onde van as letras do filtro en `name`, coma os sitios en bytes dos seus caracteres, en orde, coma di o comentario: as dun dos mellores xeitos, o que remata antes, coas súas rachas o máis longas e os seus ocos o máis curtos que poidan ser, desde o seu final. Enche a matriz con todas as filas, e volta atrás desde a mellor ([`trace`](#a-mellor-puntuación-e-o-camiño-de-volta-best-e-trace)). Despois, solta a memoria da matriz, se pasou de `KEEP_SCORES`. Sen letras no filtro, ou se o nome non casa, `positions` queda baleiro. |
+
+- **Só puntuar é o común**: o explorador puntúa todas as entradas en cada tecla, e só busca as letras nas filas que debuxa (ADR 0039, decisión 5). Por iso `score` garda só dúas filas, e só `positions` as garda todas.
+- **Os sitios, en bytes**: o panel saca deles as celas das letras ([`text::offsets`](#cratesmeiga-coresrctextrs)). Unha letra cun acento solto, coma a `é` de `cafe` e U+0301, está no sitio da súa letra, o 3, coma na proba.
+- **`and_then`**: `trace` volta con `None` se non atopa o camiño, e entón `positions` tamén. Non pasa: cada puntuación da matriz saíu dunha das contas que `trace` mira, e a proba ao chou compróbao.
+
+### Onde pode ir cada letra: `prepare`
+
+```rust
+/// Takes the letters of `name`, which has those of `query` in order,
+/// and where each letter of the query can go: from the first place
+/// where the letters before it leave it, to the last one where the ones
+/// after it still fit.
+fn prepare(&mut self, query: &[char], name: &str) {
+    self.letters.clear();
+    self.bonuses.clear();
+    self.offsets.clear();
+    let mut previous = Class::Space;
+    for (at, c) in name.char_indices() {
+        if is_mark(c) {
+            continue;
+        }
+        let current = class(c);
+        self.letters.push(fold(c));
+        self.bonuses.push(bonus(previous, current));
+        self.offsets.push(at);
+        previous = current;
+    }
+    self.first.clear();
+    let mut at = 0;
+    for &letter in query {
+        while self.letters.get(at).is_some_and(|&c| c != letter) {
+            at += 1;
+        }
+        self.first.push(at);
+        at += 1;
+    }
+    self.last.clear();
+    self.last.resize(query.len(), 0);
+    let mut end = self.letters.len();
+    for (index, &letter) in query.iter().enumerate().rev() {
+        end = self.letters[..end]
+            .iter()
+            .rposition(|&c| c == letter)
+            .unwrap_or(0);
+        self.last[index] = end;
+    }
+}
+```
+
+**`prepare`** colle as letras dun nome que ten as do filtro en orde, e onde pode ir cada letra do filtro, coma di o comentario. Paso a paso:
+
+1. **As letras do nome**: cada carácter que non é unha marca, dobrado, coa súa bonificación, que sae da súa clase e da do carácter de antes, e co seu sitio en bytes. O de antes do primeiro é un espazo: o principio do nome ten a bonificación dun principio. As marcas sáltanse, e non contan coma o carácter de antes: en `cafe` e U+0301, a `é` é unha `e`, no sitio 3.
+2. **A primeira letra do nome onde pode ir cada letra do filtro** (`first`), de esquerda a dereita: a primeira igual despois de onde vai a anterior, coma en `matches`. Antes non pode ir, porque as letras de antes non caberían.
+3. **A última** (`last`), de dereita a esquerda, desde a última letra do filtro: a última igual antes de onde vai a seguinte (`rposition`). Despois non pode ir, porque as letras de despois non caberían. `unwrap_or(0)` non se usa nunca: o nome ten as letras.
+
+Por exemplo, `ab` en `xxxxxxxxab`: a `a` só pode ir na letra 8, e a `b` na 9, e a matriz só mira esas.
+
+### Encher a matriz: `index`, `best_at` e `fill`
+
+```rust
+/// The index in `scores` of the letter `at` of the name, at `level`, in
+/// the row `row`.
+fn index(&self, row: usize, at: usize, level: usize) -> usize {
+    (row * self.letters.len() + at) * LEVELS.len() + level
+}
+
+/// The best score at the letter `at` of the name in the row `row`, of
+/// any level.
+fn best_at(&self, row: usize, at: usize) -> i32 {
+    let start = self.index(row, at, 0);
+    self.scores[start..start + LEVELS.len()]
+        .iter()
+        .copied()
+        .max()
+        .unwrap_or(NONE)
+}
+
+/// Fills the scores of `query` on the name: of all its rows if
+/// `keep_all`, to find the way back, and otherwise of the last two.
+fn fill(&mut self, query: &[char], keep_all: bool) {
+    let rows = if keep_all { query.len() } else { 2 };
+    let width = self.letters.len() * LEVELS.len();
+    self.scores.clear();
+    self.scores.resize(rows * width, NONE);
+    for (index, &letter) in query.iter().enumerate() {
+        let row = if keep_all { index } else { index % 2 };
+        let previous = index.checked_sub(1).map(|before| {
+            let row = if keep_all { before } else { before % 2 };
+            (row, self.first[before])
+        });
+        if !keep_all && index >= 2 {
+            self.scores[row * width..(row + 1) * width].fill(NONE);
+        }
+        let (low, high) = (self.first[index], self.last[index]);
+        // A gap ends at a letter two or more after the first one where
+        // the letter before can go.
+        let start = previous.map_or(low, |(_, first)| low.min(first + 2));
+        // The best score of the row before at a letter before this one,
+        // and of the gap after it up to this one.
+        let mut after_gap = NONE;
+        for at in start..=high {
+            if let Some((before, first)) = previous
+                && at >= first + 2
+            {
+                let from = self.best_at(before, at - 2);
+                after_gap = (after_gap + GAP_EXTENSION).max(from + GAP_START);
+            }
+            if at < low || self.letters[at] != letter {
+                continue;
+            }
+            let bonus = self.bonuses[at];
+            let Some((before, _)) = previous else {
+                let slot = self.index(row, at, level(bonus));
+                self.scores[slot] = MATCH + FIRST_TIMES * bonus;
+                continue;
+            };
+            // A run that starts after a gap.
+            let slot = self.index(row, at, level(bonus));
+            self.scores[slot] = self.scores[slot].max(after_gap + MATCH + bonus);
+            // The run of the letter before goes on here.
+            if at == 0 {
+                continue;
+            }
+            for from in 0..LEVELS.len() {
+                let score = self.scores[self.index(before, at - 1, from)];
+                if score <= NONE / 2 {
+                    continue;
+                }
+                let to = from.max(level(bonus));
+                let slot = self.index(row, at, to);
+                self.scores[slot] = self.scores[slot].max(score + MATCH + LEVELS[to]);
+            }
+        }
+    }
+}
+```
+
+- **`index`**: o sitio en `scores` da cela da letra `at` do nome, no nivel `level`, na fila `row`, coma di o comentario: as filas unha tras outra, en cada fila as letras do nome, e en cada letra os catro niveis.
+- **`best_at`**: a mellor puntuación da letra `at` na fila `row`, de calquera nivel, coma di o comentario.
+
+**`fill`** enche a matriz para as letras do filtro, coma di o comentario: todas as súas filas se `keep_all`, para voltar atrás, e se non, só as dúas últimas. Para cada letra do filtro, de arriba abaixo:
+
+1. **A súa fila**: con todas, a súa; con dúas, a 0 e a 1, unha despois da outra (`index % 2`), e a que se vai encher baléirase antes, con `NONE`, porque ten a fila de dúas letras atrás. A fila de antes é a da letra anterior, coa primeira letra onde pode ir esta.
+2. **As letras do nome onde pode ir**, de `low` a `high`, coma dixo `prepare`; pero desde dúas despois da primeira onde pode ir a letra de antes, se é antes, para levar a conta dos ocos desde o seu principio (`start`), coma di o comentario.
+3. **O mellor oco ata eiquí** (`after_gap`), coma di o comentario: a mellor puntuación da fila de antes nunha letra polo menos dúas antes desta, co oco que vai dela ata esta. En cada letra, os ocos que xa había crecen un carácter, −1, e empeza un novo, dun carácter, −3, desde a letra dúas antes. Así, a conta de todos os ocos posíbeis é un só número, que pasa de letra en letra, sen mirar outra vez todas as de antes.
+4. **Se a letra do nome é a do filtro**, coa súa bonificación:
+   - **a primeira letra do filtro** empeza unha racha: `MATCH` e dúas veces a súa bonificación, no nivel da súa bonificación;
+   - **unha racha que empeza despois dun oco**, coma di o comentario: o mellor oco, `MATCH` e a súa bonificación, no nivel da súa bonificación, se é mellor ca o que xa había alí;
+   - **a racha da letra de antes segue eiquí**, coma di o outro comentario, se a de antes vai na letra de antes do nome: desde cada nivel desa racha onde chegou algún xeito, a racha pasa ao nivel máis alto dos dous, o seu e o da bonificación desta letra, e suma `MATCH` e a bonificación dese nivel, polo menos `BONUS_RUN`.
+
+- **O tempo**: cada letra do filtro mira as letras do nome onde pode ir, e en cada unha, como moito, catro niveis. Coa conta dos ocos, ningunha mira as de antes outra vez: o tempo é proporcional ás letras do filtro por as do nome.
+- **`score <= NONE / 2`**: unha cela onde non chegou ningún xeito non segue ningunha racha.
+
+Por exemplo, `img12` en `IMG_0012.jpg`: `i`, `m` e `g` van ao principio, nunha racha de nivel 3, con 10 cada unha, e a `i` dúas veces; despois dun oco de tres, `_00`, o `1` vai sen bonificación, porque segue a un díxito; e o `2`, na súa racha, coa menor, 4: 36 + 26 + 26 − 5 + 16 + 20 = 119, coma na proba.
+
+### A mellor puntuación e o camiño de volta: `best` e `trace`
+
+```rust
+/// The best score in the row `row`, the last one of the query: the
+/// score, the letter of the name where it ends, the leftmost one of the
+/// best ones, and the level of its run.
+fn best(&self, row: usize) -> Option<(i32, usize, usize)> {
+    let index = self.last.len().checked_sub(1)?;
+    let mut best: Option<(i32, usize, usize)> = None;
+    for at in self.first[index]..=self.last[index] {
+        for level in 0..LEVELS.len() {
+            let score = self.scores[self.index(row, at, level)];
+            if score > NONE / 2 && best.is_none_or(|(top, _, _)| score > top) {
+                best = Some((score, at, level));
+            }
+        }
+    }
+    best
+}
+
+/// Goes back from the last letter of `query`, at the letter `end` of
+/// the name and in a run of the level `level_at_end`, through the scores
+/// of all the rows, and puts in `positions` the byte offsets of the
+/// letters where the query goes. A run that goes on is taken before a
+/// gap, and a gap as short as it can be.
+fn trace(
+    &self,
+    query: &[char],
+    end: usize,
+    level_at_end: usize,
+    positions: &mut Vec<usize>,
+) -> Option<()> {
+    positions.clear();
+    positions.resize(query.len(), 0);
+    let (mut at, mut run) = (end, level_at_end);
+    let mut score = self.scores[self.index(query.len() - 1, at, run)];
+    for row in (0..query.len()).rev() {
+        positions[row] = self.offsets[at];
+        if row == 0 {
+            break;
+        }
+        let bonus = self.bonuses[at];
+        let mut next = None;
+        if at > 0 {
+            next = (0..LEVELS.len()).find_map(|from| {
+                let before = self.scores[self.index(row - 1, at - 1, from)];
+                (before > NONE / 2
+                    && from.max(level(bonus)) == run
+                    && before + MATCH + LEVELS[run] == score)
+                    .then_some((at - 1, from, before))
+            });
+        }
+        if next.is_none() && run == level(bonus) {
+            let low = self.first[row - 1];
+            next = (low..at.saturating_sub(1)).rev().find_map(|from_at| {
+                (0..LEVELS.len()).find_map(|from| {
+                    let before = self.scores[self.index(row - 1, from_at, from)];
+                    (before > NONE / 2
+                        && before + gap(at - from_at - 1) + MATCH + bonus == score)
+                        .then_some((from_at, from, before))
+                })
+            });
+        }
+        (at, run, score) = next?;
+    }
+    Some(())
+}
+```
+
+- **`best`**: a mellor puntuación na fila `row`, a da última letra do filtro, coma di o comentario, coa letra do nome onde remata e o nivel da súa racha. Percorre as letras onde pode ir a última letra do filtro, e en cada unha os niveis, e só colle unha puntuación maior ca a que tiña (`>`): de varias iguais, a da letra máis á esquerda, e nela, a do nivel máis baixo. As celas onde non chegou ningún xeito non contan.
+- **`trace`** volta atrás desde a última letra do filtro, na letra `end` do nome e nunha racha do nivel `level_at_end`, polas puntuacións de todas as filas, e pon en `positions` os sitios en bytes das letras onde vai o filtro, coma di o comentario. En cada fila, de abaixo arriba, a letra vai onde está, e busca de onde veu a súa puntuación:
+  1. **A racha**, primeiro: a letra de antes do filtro na letra de antes do nome, nun nivel desde o que a racha chega a este, cunha puntuación que, con `MATCH` e a bonificación do nivel, dá esta;
+  2. **un oco**, se non, e se a racha empezou eiquí, no nivel da súa bonificación: a letra de antes do filtro nunha letra do nome polo menos dúas antes, desde a máis próxima, cunha puntuación que, co oco, `MATCH` e a bonificación desta letra, dá esta.
+
+  Así, de varios xeitos coa mesma puntuación, colle as rachas máis longas e os ocos máis curtos, desde o final, coma di o comentario. Se non atopase ningún, `?` voltaría con `None`.
+
+Coma nas probas: `ab` en `ab ab` resalta o primeiro `ab`, que remata antes; e `ac` en `axx_axc` dá o mesmo co `a` do principio, dúas veces 10 e un oco de cinco, ca co `a` despois dun signo, dúas veces 8 e un oco de un: `axx_[a]x[c]`, o do oco máis curto.
+
+## `crates/meiga-core/src/search/fold.rs`
+
+Desde a subfase 5.3: **as letras coma as compara o filtro**, sen maiúsculas nin minúsculas, e sen as marcas das letras latinas ([ADR 0039](../adr/0039-o-filtro-do-explorador.md), decisión 2; [Tecnoloxías › Os filtros difusos noutros programas](../tecnoloxias.md#75-os-filtros-difusos-noutros-programas)). Unha letra latina con marcas vale a súa letra base, en minúscula: as que levan acentos, coma `á`, `ê`, `ñ`, `ç`, `ü`, `ő` ou `ạ`, e tamén as que levan un trazo, un gancho ou unha barra, coma `ø`, `ł`, `đ`, `ħ` ou `ƒ`, que Unicode non descompón, coma na táboa de fzf. Os outros caracteres, a súa minúscula. E as marcas que van soltas despois da súa letra, coma nun nome escrito descomposto (NFD, coma os escribe macOS), non contan. Ao contrario ca fzf e Helix, que só ignoran os acentos dos nomes cando a letra do filtro non leva ningún, meiga ignóraos sempre, nos dous lados, coma lf: `canción` atopa `cancion`.
+
+```rust
+//! The letters as the filter compares them: without upper and lower case,
+//! and without the marks of the Latin letters (subphase 5.3, ADR 0039).
+//!
+//! A Latin letter with a mark folds to its base letter, in lower case: the
+//! accented ones (`á`, `ê`, `ñ`, `ç`, `ü`, `ő`, `ạ`…), and also the ones with
+//! a stroke, a hook or a bar, which Unicode does not decompose (`ø`, `ł`,
+//! `đ`, `ħ`, `ƒ`…), as the table of fzf. The other characters fold to their
+//! lower case, as Rust gives it. The marks that come apart, after their
+//! letter, as in a name written decomposed (NFD, as macOS writes them), do
+//! not count.
+
+/// The base letter of each character from U+00C0 to U+024F, from the
+/// Latin-1 Supplement to the Latin Extended-B, in lower case; `-` for the
+/// characters that are not a Latin letter with a mark. Each line has 16, as
+/// the charts of Unicode, from the one in its comment.
+///
+/// Made from the names of Unicode: a letter called `LATIN SMALL LETTER x
+/// WITH …` or `LATIN CAPITAL LETTER x WITH …` folds to `x`, as the dotless
+/// `ı` and `ȷ`; but not the digraphs, as `ǅ` (`… D WITH SMALL LETTER Z WITH
+/// CARON`), which are two letters. The ones that Unicode decomposes into a
+/// letter and its marks are the same that this rule gives: a test of
+/// `meiga-win` checks them against the normalization of Windows.
+const LATIN: &str = concat!(
+    "aaaaaa-ceeeeiiii", // U+00C0
+    "-nooooo-ouuuuy--", // U+00D0
+    "aaaaaa-ceeeeiiii", // U+00E0
+    "-nooooo-ouuuuy-y", // U+00F0
+    "aaaaaaccccccccdd", // U+0100
+    "ddeeeeeeeeeegggg", // U+0110
+    "gggghhhhiiiiiiii", // U+0120
+    "ii--jjkk-lllllll", // U+0130
+    "lllnnnnnn---oooo", // U+0140
+    "oo--rrrrrrssssss", // U+0150
+    "ssttttttuuuuuuuu", // U+0160
+    "uuuuwwyyyzzzzzz-", // U+0170
+    "bbbb---cc-ddd---", // U+0180
+    "-ffg---ikkl--nno", // U+0190
+    "oo--pp-----ttttu", // U+01A0
+    "u-vyyzz---------", // U+01B0
+    "-------------aai", // U+01C0
+    "ioouuuuuuuuuu-aa", // U+01D0
+    "aa--ggggkkoooo--", // U+01E0
+    "j---gg--nnaa--oo", // U+01F0
+    "aaaaeeeeiiiioooo", // U+0200
+    "rrrruuuusstt--hh", // U+0210
+    "nd--zzaaeeoooooo", // U+0220
+    "ooyylntj--acclts", // U+0230
+    "z--b--eejj-qrryy", // U+0240
+);
+
+/// The same, from U+1E00 to U+1EFF, the Latin Extended Additional, with the
+/// letters of Vietnamese.
+const LATIN_ADDITIONAL: &str = concat!(
+    "aabbbbbbccdddddd", // U+1E00
+    "ddddeeeeeeeeeeff", // U+1E10
+    "gghhhhhhhhhhiiii", // U+1E20
+    "kkkkkkllllllllmm", // U+1E30
+    "mmmmnnnnnnnnoooo", // U+1E40
+    "oooopppprrrrrrrr", // U+1E50
+    "sssssssssstttttt", // U+1E60
+    "ttuuuuuuuuuuvvvv", // U+1E70
+    "wwwwwwwwwwxxxxyy", // U+1E80
+    "zzzzzzhtwya-----", // U+1E90
+    "aaaaaaaaaaaaaaaa", // U+1EA0
+    "aaaaaaaaeeeeeeee", // U+1EB0
+    "eeeeeeeeiiiioooo", // U+1EC0
+    "oooooooooooooooo", // U+1ED0
+    "oooouuuuuuuuuuuu", // U+1EE0
+    "uuyyyyyyyy----yy", // U+1EF0
+);
+
+const _: () = assert!(LATIN.len() == 0x250 - 0xc0);
+const _: () = assert!(LATIN_ADDITIONAL.len() == 0x100);
+```
+
+- **O comentario do módulo** (`//!`) di o mesmo.
+- **`LATIN`**: a letra base, en minúscula, de cada carácter de U+00C0 a U+024F, do suplemento Latin-1 ao Latin Extended-B, coma di o comentario: un byte de ASCII por carácter, e `-` para os que non son unha letra latina con marcas, en liñas de 16, coma as táboas de Unicode, co primeiro carácter de cada liña no seu comentario. Son 400 bytes.
+- **`LATIN_ADDITIONAL`**: o mesmo, de U+1E00 a U+1EFF, o Latin Extended Additional, coas letras do vietnamita: 256 bytes. As dúas, 656, van no executábel tal cal, coma texto (`&str`).
+- **Feitas cos nomes de Unicode**, coma di o comentario: unha letra que se chama `LATIN SMALL LETTER x WITH …` ou `LATIN CAPITAL LETTER x WITH …` vale `x`, e tamén as sen punto, `ı` e `ȷ`; pero non os dígrafos, coma `ǅ` (`… D WITH SMALL LETTER Z WITH CARON`), que son dúas letras. Son 563 letras: as 488 que Unicode descompón nunha letra e as súas marcas, que dan a mesma letra ca esa regra, e 75 cun trazo, un gancho ou unha barra, ou sen punto. Unha proba de `meiga-win` compara as primeiras coa normalización de Windows ([Código › meiga-win › `tests/fold.rs`](meiga-win.md#cratesmeiga-wintestsfoldrs)).
+- **Os `assert!` constantes** (`const _: () = …`) comproban ao compilar que cada táboa ten un carácter por cada un do seu bloque: un de máis ou de menos nunha liña movería todos os seguintes, e o crate non compilaría.
+
+### Dobrar unha letra: `is_mark` e `fold`
+
+```rust
+/// Whether `c` is a combining mark of the block Combining Diacritical Marks
+/// (U+0300–U+036F): the accents of the Latin, Greek and Cyrillic letters
+/// when they come apart, after their letter. They do not count, neither in
+/// the filter nor in the names.
+pub const fn is_mark(c: char) -> bool {
+    matches!(c, '\u{300}'..='\u{36f}')
+}
+
+/// `c` as the filter compares it: in lower case, and a Latin letter with a
+/// mark, its base letter. The lower case goes first: some letters of the
+/// tables have their other case out of them, as `Ɓ` and `ɓ`.
+pub fn fold(c: char) -> char {
+    if c.is_ascii() {
+        return c.to_ascii_lowercase();
+    }
+    // Only `İ` has a lower case of more than one character: `i` and a mark.
+    let c = c.to_lowercase().next().unwrap_or(c);
+    let (table, first) = match c {
+        '\u{c0}'..='\u{24f}' => (LATIN, 0xc0),
+        '\u{1e00}'..='\u{1eff}' => (LATIN_ADDITIONAL, 0x1e00),
+        _ => ("", 0),
+    };
+    match table.as_bytes().get((c as usize).wrapping_sub(first)) {
+        Some(&base) if base != b'-' => char::from(base),
+        _ => match c {
+            // The lower case of the capitals of the tables that are out of
+            // them.
+            'ɓ' => 'b',
+            'ɗ' => 'd',
+            'ɠ' => 'g',
+            'ɨ' => 'i',
+            'ɲ' => 'n',
+            'ɵ' => 'o',
+            'ʈ' | 'ⱦ' => 't',
+            'ʋ' => 'v',
+            'ⱥ' => 'a',
+            _ => c,
+        },
+    }
+}
+```
+
+- **`is_mark`**: se `c` é unha marca do bloque Combining Diacritical Marks, de U+0300 a U+036F, coma di o comentario: os acentos das letras latinas, gregas e cirílicas cando van soltos, despois da súa letra. Non contan, nin no filtro nin nos nomes: `Query` e `Matcher` sáltanos. É `const fn`.
+- **`fold`**: `c` coma o compara o filtro, coma di o comentario. Paso a paso:
+  1. **O ASCII**, o máis común: a súa minúscula, e xa está.
+  2. **A minúscula**, primeiro, coas táboas de Unicode de Rust (`to_lowercase`): o seu primeiro carácter, porque só `İ` ten unha minúscula de dous, `i` e unha marca, coma di o comentario. Vai antes ca a táboa porque algunhas letras das táboas teñen a súa outra forma fóra delas, coma `Ɓ` e `ɓ`, coma di o comentario da función: `Ȿ`, fóra, é `ȿ`, dentro, e vale `s`; e o signo do ángström, `Å`, é `å`, que vale `a`.
+  3. **A táboa** do seu bloque, se está nun deles: a súa letra base, se non é `-`. Fóra dos bloques, `wrapping_sub` dá un sitio enorme, e `get`, nada.
+  4. **As dez minúsculas que están fóra das táboas**, das maiúsculas que están nelas, coma di o comentario: `ɓ`, `ɗ`, `ɠ`, `ɨ`, `ɲ`, `ɵ`, `ʈ`, `ʋ`, `ⱥ` e `ⱦ`, coa letra base das súas maiúsculas: `Ɓ` e `ɓ` valen `b`.
+  5. **O resto**, a súa minúscula: `Æ` é `æ`, `Ω` é `ω`, e `Й` é `й`, coa súa marca, porque só se quitan as das letras latinas.
+
+- **Unha táboa propia**, e non a normalización de Windows: non sería un algoritmo propio, e chamaríase para cada nome en cada tecla, ou habería que gardar outra copia dos nomes (ADR 0039, alternativas). E Unicode non descompón as letras do trazo, coma `ø` ou `ł`, que a táboa si dobra.
+- **Só as latinas**: as letras do grego e do cirílico conservan as súas marcas, porque a táboa sería máis grande e, en ruso, `й` e `и` son letras distintas (ADR 0039, alternativas). Pero `is_mark` quita as marcas soltas despois de calquera letra: un nome escrito en NFD, con `и` e U+0306, atópao `и`, e non `й`, ao contrario ca o mesmo nome escrito en NFC. Coma di o ADR nas súas alternativas e nas súas consecuencias, queda así: só pasa cos nomes escritos descompostos, raros en Windows, e compoñer esas letras coas súas marcas pediría outra táboa.
+- **O que non dobra**, coma di o ADR: `ß` non é `ss`, nin `æ` é `ae`. E `to_lowercase` non é o pregado de maiúsculas de Unicode: as formas que só existen en minúscula, coma o sigma final, `ς`, a `ſ` longa ou o signo micro, `µ`, quedan coma están, e non valen o mesmo ca `σ`, `s` ou `μ`, as minúsculas das súas maiúsculas: coma en fzf e en VS Code, que tamén pasan as letras a minúscula e nada máis (ADR 0039, alternativas e consecuencias).
+
+## `crates/meiga-core/src/search/tests.rs`
+
+Desde a subfase 5.3: as probas da busca, dezanove, dúas delas con `proptest`, nun arquivo aparte, coma as do explorador ([`explorer/tests.rs`](#cratesmeiga-coresrcexplorertestsrs)). É un submódulo de `search` (`#[cfg(test)] mod tests;`, en `mod.rs`), así que ve tamén o seu privado, coma `class`, `bonus`, as letras dunha `Query` ou a matriz dun `Matcher`.
+
+```rust
+use proptest::prelude::*;
+
+use super::*;
+
+fn score(query: &str, name: &str) -> Option<i32> {
+    Matcher::new().score(&Query::new(query), name)
+}
+
+/// The score of `query` in `name`, and where its letters go.
+fn found(query: &str, name: &str) -> Option<(i32, Vec<usize>)> {
+    let mut positions = vec![usize::MAX];
+    let score = Matcher::new().positions(&Query::new(query), name, &mut positions)?;
+    Some((score, positions))
+}
+
+/// `name`, with the characters where the letters of `query` go in
+/// brackets.
+fn highlight(query: &str, name: &str) -> Option<String> {
+    let (_, positions) = found(query, name)?;
+    Some(
+        name.char_indices()
+            .map(|(at, c)| {
+                if positions.contains(&at) {
+                    format!("[{c}]")
+                } else {
+                    c.to_string()
+                }
+            })
+            .collect(),
+    )
+}
+```
+
+- `use proptest::prelude::*;` trae o que usan as dúas probas ao chou, e `use super::*;`, todo o de `mod.rs`, tamén `fold` e `is_mark`.
+- **`score`**: a puntuación dun nome, cun `Matcher` novo. **`found`**: a puntuación e onde van as letras, coma di o comentario; empeza cun vector que xa ten un número, `usize::MAX`, para comprobar que `positions` o baleira. **`highlight`**: o nome, cos caracteres onde van as letras do filtro entre corchetes, coma di o comentario: `readers.[r][s]`.
+
+### As probas das regras
+
+| Proba | Que comproba |
+|---|---|
+| `latin_letters_fold_to_their_base_letter_in_lower_case` | `A` é `a`, e `z`, `z`; `á`, `Á`, `ñ`, `Ñ`, `ç`, `ü`, `ő`, `ạ`, `Ố`, `ÿ` e `Ÿ`, a súa letra base en minúscula; tamén as do trazo, o gancho e a barra, coma di o comentario: `ø`, `Ø`, `ł`, `Ł`, `đ`, `ħ`, `ƒ`, `ȼ` e `ỿ`; e `ı`, sen punto, e `İ`, co punto, `i`. E, coma din os outros comentarios, unha maiúscula da táboa cuxa minúscula está fóra, e ao revés: `Ɓ` e `ɓ`, `b`; `ⱦ`, `t`; `Ȿ`, `s`; e `Ɋ`, `q`; e o signo do ángström, `a`. |
+| `each_letter_folds_as_its_lower_case` | Desde `0582c0a`, polo que atopou a revisión. Cada carácter de Unicode cunha minúscula dun só carácter dóbrase coma ela. |
+| `the_other_characters_only_fold_their_case` | `7`, `_`, `€` e `中` quedan coma están; as letras latinas sen marcas e os dígrafos, coma di o comentario, só pasan a minúsculas: `Æ`, `æ`; `ß`; `Œ`, `œ`; `Ð`, `ð`; `Þ`, `þ`; `ǅ` e `Ǆ`, `ǆ`; `×` e `÷` quedan; e as letras doutras escrituras conservan as súas marcas: `Ά`, `ά`; `Ω`, `ω`; `Ё`, `ё`; e `Й`, `й`. |
+| `the_tables_have_the_latin_letters_with_marks` | Nos dous bloques das táboas, cada carácter que se dobra a ASCII queda nunha minúscula, e cada un dos outros, na súa minúscula; e os primeiros son 564, coma din os nomes de Unicode, coma di o comentario: as 488 letras que descompón, as 75 cun trazo, un gancho ou unha barra, ou sen punto, e `Ɋ`, cuxo nome é o dunha `q` pequena, pola súa minúscula, que está na táboa. |
+| `marks_that_come_apart_do_not_count` | U+0300, U+0301 e U+036F son marcas, e U+02FF, U+0370 e `a`, non. `cancion` atopa `cancio`, o acento solto e `n.mp3`, coma o escribe macOS, e o filtro co acento solto atopa `canción.mp3`, coma di o comentario; e un filtro só cun acento non ten letras. |
+| `a_query_folds_its_letters` | `Canción` e `CANCIO`, o acento solto e `N`, son as mesmas letras ca `cancion`; o filtro baleiro non ten letras, e un espazo si. |
+| `a_name_matches_with_the_letters_of_the_filter_in_order` | `cnc` casa con `canción.mp3`, e `ncc` e `cancions`, non; o filtro baleiro casa con todo, e `a` non casa cun nome baleiro; e un nome que non casa non ten puntuación nin letras. |
+| `neither_case_nor_accents_count_either_way` | Sete pares casan, nos dous sentidos: `cancion` en `Canción 2.mp3`, `canción` en `cancion.txt`, `ÁRBORE` en `arbore`, `arbore` en `Árbore_1.txt`, `lodz` en `Łódź`, `łódź` en `Lodz`, e `NOTA` en `nota1.TXT`. |
+| `a_space_is_a_letter_as_any_other` | `foto 1` resalta `Foto 1` en `Foto 1 (copia).png`; `foto1` e `informefinal` saltan os signos entre as palabras; e as palabras van na súa orde, coma din os comentarios: `copia foto` non casa. |
+| `an_empty_query_matches_everything_with_nothing_highlighted` | O filtro baleiro casa con 0 puntos e sen letras, tamén cun nome baleiro. |
+| `each_letter_scores_by_where_it_goes` | As puntuacións, coas constantes, coma din os comentarios: `fol` en `folders`, unha racha desde o principio; en `Cartafol 10`, no medio dunha palabra, coa menor bonificación dunha racha; en `Foto lol`, unha racha, un oco de tres e unha letra despois dun espazo; `rs` en `readers.rs`, despois dun signo, e a súa racha; `fb` en `fooBar`, unha maiúscula despois dunha minúscula; `a12` en `a_x12`, un díxito despois dunha letra, e a racha que empeza; `img12` en `IMG_0012.jpg`; e un espazo e un signo do filtro: `a b` en `a b`, `x.` en `x.y`, e `.` en `x.y`. E, desde `4a11859`, polo que atoparon os mutantes: un espazo do filtro nun espazo, fóra dunha racha; `b` despois dun espazo e dun signo que non son de ASCII, un espazo que non parte as liñas (U+00A0) e un trazo medio (U+2013); `é` en `fooÉte`, unha maiúscula cun acento despois dunha minúscula; `中` despois dunha letra, sen bonificación, coma unha minúscula, porque os ideogramas non teñen maiúsculas nin minúsculas; e `ab` cun oco de 100 caracteres, tan longo que a puntuación queda por debaixo de cero, e aínda casa. |
+| `long_gaps_score_below_zero_and_keep_the_way_of_the_letters` | Desde `4a11859`, polo que atoparon os mutantes. Ocos de 100 caracteres, coas puntuacións por debaixo de cero, coma din os comentarios: `abc` en `a`, cen `x` e `bc`, unha racha despois dunha letra cuxa puntuación é negativa, nos bytes 0, 101 e 102; e en `a`, cen `x`, `b`, cen `x` e `c`, un oco despois doutro, nos 0, 101 e 202; e as dúas, coa mesma puntuación con `score`. E as mesmas letras dúas veces, separadas por ocos de 40: `wxyz` puntúa o mellor xeito, o primeiro, que queda por debaixo da puntuación das dúas primeiras letras da segunda vez, que non contan para o filtro enteiro; e `xyz`, por debaixo da da primeira letra soa da segunda vez. Así, a fila da matriz que se usa outra vez ten que empezar baleira ([`fill`](#encher-a-matriz-index-best_at-e-fill)): se non, `best` atoparía nela esas letras da segunda vez. |
+| `a_run_from_the_start_of_a_word_scores_more` | `fol` puntúa máis en `folders` ca en `Foto lol`, e máis en `Foto lol` ca en `Cartafol 10`. |
+| `the_letters_go_the_best_way` | Onde van as letras, en dez nomes: `rs` en `readers.[r][s]`, e non en `reade[r][s]`; `abc` no `abc` do final de `a_b_c_abc`; `cancion` en `canción 12.mp3`; `s10` en `[s]rc-[1][0]`; `readme` no primeiro de `README_and_readme.md`; `ntpd` en `[n]o[t]e[p]a[d].exe`; `anx` en `[Á][n][x]eles 20`; e, coma din os comentarios, de dous xeitos iguais, o que remata antes, `[a] a` e `[a][b] ab`; e, de dous iguais ata a última letra, o do oco máis curto, `axx_[a]x[c]`. |
+| `the_positions_are_byte_offsets_of_the_characters` | `中b` en `a中文b` vai nos bytes 1 e 7, coa mesma puntuación ca con `score`; e `é` en `cafe` cun acento solto, no 3. |
+| `a_matcher_scores_one_name_after_another` | O mesmo `Matcher` puntúa varios nomes, cos mesmos números ca un novo para cada un: `ab` en `xxxxxxxxab`, nos bytes 8 e 9; en `ab`; e en `a_b`, nos 0 e 2; e `ba` non casa, e deixa as posicións baleiras. |
+| `a_long_filter_on_a_long_name_gives_its_memory_back` | 200 letras, `ab` cen veces, en 400, `ab` douscentas veces: atopa as 200, despois a matriz non garda máis de `KEEP_SCORES`, e puntúa outra vez; e, desde `4a11859`, un filtro e un nome coma os dun cartafol, `src` en `src-old.txt`, gardan a matriz para o nome seguinte, coma di o comentario. |
+| `the_score_is_the_best_of_all_the_ways` | **A referencia**: con `proptest`, 3 000 nomes de ata 9 caracteres e filtros de ata 4 ([debaixo](#a-referencia-reference-exhaustive-e-the_score_is_the_best_of_all_the_ways)). |
+| `a_filter_from_the_name_matches_it` | Con `proptest`, 3 000 nomes de 1 a 29 caracteres, cada un cun filtro feito con algúns dos seus caracteres, sen as marcas: sempre casa, coas súas letras. |
+
+### A referencia: `reference`, `exhaustive` e `the_score_is_the_best_of_all_the_ways`
+
+```rust
+/// The characters of `name` that are not marks, and the byte offset of
+/// each one.
+fn letters_of(name: &str) -> (Vec<char>, Vec<usize>) {
+    name.char_indices()
+        .filter(|&(_, c)| !is_mark(c))
+        .map(|(at, c)| (c, at))
+        .unzip()
+}
+
+/// The score of the letters of a query on the characters of `name` at
+/// `places`, counted from scratch, as the module says.
+fn reference(name: &[char], places: &[usize]) -> i32 {
+    let mut bonuses = Vec::new();
+    let mut previous = class(' ');
+    for &c in name {
+        let current = class(c);
+        bonuses.push(bonus(previous, current));
+        previous = current;
+    }
+    let mut total = 0;
+    let mut run = 0;
+    for (index, &place) in places.iter().enumerate() {
+        let bonus = bonuses[place];
+        if index > 0 && place == places[index - 1] + 1 {
+            run = run.max(bonus);
+            total += MATCH + run.max(BONUS_RUN);
+        } else {
+            if index > 0 {
+                let length = place - places[index - 1] - 1;
+                total += GAP_START + GAP_EXTENSION * (length as i32 - 1);
+            }
+            run = bonus;
+            let times = if index == 0 { FIRST_TIMES } else { 1 };
+            total += MATCH + times * bonus;
+        }
+    }
+    total
+}
+
+/// The best score of all the ways in which `query` goes on `name`, trying
+/// them all.
+fn exhaustive(query: &[char], name: &[char]) -> Option<i32> {
+    fn go(
+        query: &[char],
+        name: &[char],
+        from: usize,
+        places: &mut Vec<usize>,
+        best: &mut Option<i32>,
+    ) {
+        let Some(&letter) = query.get(places.len()) else {
+            let score = reference(name, places);
+            *best = Some(best.map_or(score, |best| best.max(score)));
+            return;
+        };
+        for at in from..name.len() {
+            if fold(name[at]) == letter {
+                places.push(at);
+                go(query, name, at + 1, places, best);
+                places.pop();
+            }
+        }
+    }
+    let mut best = None;
+    go(query, name, 0, &mut Vec::new(), &mut best);
+    best
+}
+
+/// Names of a few characters: letters in both cases and with accents,
+/// digits, spaces, signs, a mark apart and a wide character.
+fn name_strategy(length: std::ops::Range<usize>) -> impl Strategy<Value = String> {
+    prop::collection::vec(
+        prop::sample::select(vec![
+            'a', 'b', 'A', 'B', 'á', 'Ñ', 'n', '1', '2', ' ', '_', '.', '\u{301}', '中',
+        ]),
+        length,
+    )
+    .prop_map(|chars| chars.into_iter().collect())
+}
+```
+
+- **`letters_of`**: os caracteres dun nome que non son marcas, e o sitio en bytes de cada un, coma di o comentario.
+- **`reference`**: a puntuación das letras dun filtro nos caracteres do nome en `places`, contada desde cero, coma di o módulo, coma di o comentario: as bonificacións, coas mesmas `class` e `bonus`; e despois, letra a letra, unha racha, coa bonificación máis alta ata ela e polo menos `BONUS_RUN`, ou un oco, coa súa conta, e a bonificación da letra, dúas veces na primeira. É a regra escrita outra vez, sen a matriz nin os niveis.
+- **`exhaustive`**: a mellor puntuación de todos os xeitos de pór o filtro no nome, probándoos todos, coma di o comentario: `go` pon cada letra en cada sitio posíbel despois da anterior, unha tras outra, e puntúa cada xeito enteiro con `reference`. Nun nome de nove caracteres e un filtro de catro, como moito 126 xeitos.
+- **`name_strategy`**: nomes de poucos caracteres, coma di o comentario: letras nas dúas formas e con acentos, díxitos, espazos, signos, un acento solto e un carácter ancho: `a`, `b`, `A`, `B`, `á`, `Ñ`, `n`, `1`, `2`, o espazo, `_`, `.`, U+0301 e `中`. Con tan poucos, as letras repítense, e hai moitos xeitos de casar.
+
+```rust
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(3_000))]
+
+    /// The score is the best of all the ways, and the positions are one of
+    /// them with that score: the characters of the name, in order, that are
+    /// the letters of the query.
+    #[test]
+    fn the_score_is_the_best_of_all_the_ways(
+        name in name_strategy(0..10),
+        filter in name_strategy(0..5),
+    ) {
+        let query = Query::new(&filter);
+        let (letters, offsets) = letters_of(&name);
+        let best = if query.is_empty() {
+            Some(0)
+        } else {
+            exhaustive(&query.letters, &letters)
+        };
+        let mut matcher = Matcher::new();
+        prop_assert_eq!(matcher.score(&query, &name), best);
+        prop_assert_eq!(query.matches(&name), best.is_some());
+        let mut positions = Vec::new();
+        prop_assert_eq!(matcher.positions(&query, &name, &mut positions), best);
+        if best.is_none() || query.is_empty() {
+            prop_assert!(positions.is_empty());
+            return Ok(());
+        }
+        let places: Vec<usize> = positions
+            .iter()
+            .map(|offset| offsets.iter().position(|at| at == offset).expect("a character"))
+            .collect();
+        prop_assert!(places.windows(2).all(|pair| pair[0] < pair[1]), "{:?}", places);
+        let folded: Vec<char> = places.iter().map(|&place| fold(letters[place])).collect();
+        prop_assert_eq!(&folded, &query.letters);
+        prop_assert_eq!(Some(reference(&letters, &places)), best);
+    }
+
+    /// A filter made of characters of a name always matches it.
+    #[test]
+    fn a_filter_from_the_name_matches_it(
+        name in name_strategy(1..30),
+        keep in prop::collection::vec(any::<bool>(), 30),
+    ) {
+        let filter: String = name
+            .chars()
+            .zip(&keep)
+            .filter(|&(c, &kept)| kept && !is_mark(c))
+            .map(|(c, _)| c)
+            .collect();
+        let mut positions = Vec::new();
+        prop_assert!(Matcher::new().positions(&Query::new(&filter), &name, &mut positions).is_some());
+        prop_assert_eq!(positions.len(), Query::new(&filter).letters.len());
+    }
+}
+```
+
+- **`the_score_is_the_best_of_all_the_ways`**: 3 000 casos (`with_cases`), cun nome de 0 a 9 caracteres e un filtro de 0 a 4, dos mesmos. Comproba, coma di o comentario, que `score` dá a mellor puntuación de todos os xeitos, a de `exhaustive`, e `positions` tamén; que `matches` casa se hai algún xeito; e que as posicións son un deles: caracteres do nome, en orde, que son as letras do filtro, e cuxa puntuación, contada desde cero, é esa. Sen xeito, ou sen letras, ningunha posición.
+- **`a_filter_from_the_name_matches_it`**: tamén 3 000 casos, cun nome de 1 a 29 caracteres e un filtro cos seus caracteres que `keep` garda, sen as marcas: casa sempre, coma di o comentario, e as posicións son tantas coma as letras do filtro.
+- Coma na proba do escáner, se un caso falla, `proptest` redúceo ao máis curto que segue fallando ([`it_agrees_with_vte`](#a-proba-de-referencia-it_agrees_with_vte)).
+
+**Como se comproba.** Estas probas non necesitan Windows. A táboa compárana coa normalización de Windows a proba de `meiga-win` ([Código › meiga-win › `tests/fold.rs`](meiga-win.md#cratesmeiga-wintestsfoldrs)); o que custa filtrar, tecla a tecla, mídeo o *benchmark* ([`benches/filter.rs`](#cratesmeiga-corebenchesfilterrs)); e o filtro no panel, as probas de `meiga` e a comprobación con xanela ([Código › meiga › `explorer/tests.rs`](meiga.md#cratesmeigasrcexplorertestsrs)), onde están tamén a cobertura e os mutantes da 5.3.
 
 ## `crates/meiga-core/tests/recordings.rs`
 
@@ -13037,6 +14530,41 @@ shell-marks.mrec          2292     201     14            …            …  …
 O escáner de antes non miraba os `]` nin lía os OSC, e por iso custaba menos con listas e cun *prompt* cada 20 filas; pero parábase en cada ESC, e coas cores custaba moito máis. Os OSC moi seguidos custan máis, pero a ritmos que ninguén escribe; e nas gravacións pequenas, de poucos bytes por bloque, pesa máis o reloxo ca o escáner.
 
 **Na CI**, o paso *Check the scanner measurement* do job `windows` execútao con `--locked`, despois da medida dos fotogramas, e mostra os números sen xulgalos, coma as medidas do arranque e dos fotogramas ([Código › GitHub › Job `windows`](github.md#job-windows)).
+
+## `crates/meiga-core/benches/filter.rs`
+
+Desde a subfase 5.3: o *benchmark* do filtro do explorador, que mide o que custa cada tecla que cambia o filtro ([ADR 0039](../adr/0039-o-filtro-do-explorador.md), decisión 10). A porta da subfase pide que cada unha leve menos de 16 ms nun cartafol de 5 000 entradas, coma di o comentario do arquivo.
+
+```text
+cargo bench -p meiga-core --bench filter -- [--rounds <n>] [<folder>...]
+```
+
+- **Sen o arnés das probas** (`harness = false`, no [`Cargo.toml`](#cratesmeiga-corecargotoml)), coma o do escáner ([`benches/scanner.rs`](#cratesmeiga-corebenchesscannerrs)): un programa co seu `main`, que mide el mesmo con `Instant`, sen dependencias.
+- **Os cartafoles.** Primeiro, un de 5 000 entradas que fai el (`made_up`): unha de cada dez, un cartafol, 500, `Cartafol`, `src-`, `Ánxeles` e `build_` co seu número; e 4 500 arquivos, cos nomes do *benchmark* da listaxe da 5.1 ([Código › meiga-win › `benches/listing.rs`](meiga-win.md#cratesmeiga-winbencheslistingrs)), con números, acentos, maiúsculas e minúsculas, coma `IMG_0001.jpg`, `canción 3.mp3` ou `Árbore_4.txt`. Despois, o do sistema, `System32`, dunhas 5 000 entradas, e os que se lle dean. Deles só le os nomes, e se son cartafoles, con `read_dir`, e pon os cartafoles primeiro, coma o explorador, pero cada grupo na orde na que os dá o cartafol, e non na do Explorador de Windows, o que só cambia a orde dos que puntúan igual, coma di o comentario. Ata `a7fc63c`, o comentario dicía que os tomaba coma os ten o explorador; atopouno a documentación do código. Un cartafol que non se pode ler di `it could not be read`.
+- **As escrituras**, cada unha unhas teclas, e cada tecla, un cambio do filtro (`typings`): `canción`, letra a letra; `src`; `img_12`; `notepad`; `e`, que teñen a maioría dos nomes; `zqzq`, que non ten ningún; `foto 12 (copia)`, pegado dunha vez; e Retroceso desde `cancion`, letra a letra, ata o filtro baleiro.
+- **Cada tecla** é o filtro do explorador, [`set_filter`](#o-filtro-filter-set_filter-clear_filter-apply_filter-filtered-total-e-positions), que puntúa todos os nomes, ordénaos e selecciona o mellor, e despois onde van as súas letras nas 60 primeiras entradas, as filas dun panel alto, para o resalte ([`positions`](#o-filtro-filter-set_filter-clear_filter-apply_filter-filtered-total-e-positions)): o que fai o panel en cada tecla (`time_keys`). `black_box` impide que o compilador quite o que non se usa.
+- **Cada rolda** escribe cada escritura unha vez, desde o seu filtro, que non se mide. Primeiro fai unha rolda que non conta; despois, 21, salvo que `--rounds` diga outra cousa. De cada escritura, mostra a súa tecla máis lenta, coa mediana das roldas, e o tempo máis baixo e o máis alto desa tecla; e cantas entradas deixa a súa última tecla (`Left`).
+- **A porta** é a tecla máis lenta do cartafol que fai el, coma di o comentario: a última liña compárase cos 16 ms, sen xulgar. O programa remata sempre co código 0; só unha opción que non existe, ou `--rounds` sen un número maior ca 0, mostra o uso e remata co 2. `--bench`, o que `cargo bench` lle dá a todos os *benchmarks*, ignórase.
+
+Por exemplo:
+
+```text
+cargo bench -p meiga-core --bench filter
+```
+
+```text
+Made up (5000 entries)
+  Typing                             Left   Slowest key ms  Lowest–highest
+  canción, letter by letter           450                …  …–…
+  …
+C:\Windows\System32 (… entries)
+  …
+The gate of subphase 5.3: the slowest key with 5000 entries in … ms, against a budget of 16 ms.
+```
+
+A tecla máis lenta do cartafol de 5 000 entradas leva moito menos dos 16 ms da porta, coma di o ADR (decisión 10).
+
+**Na CI**, o paso *Check the filter measurement* do job `windows` execútao con `--locked`, despois da medida da listaxe, e mostra os números sen xulgalos, coma as outras medidas ([Código › GitHub › Job `windows`](github.md#job-windows)).
 
 ## `crates/meiga-core/examples/replay.rs`
 

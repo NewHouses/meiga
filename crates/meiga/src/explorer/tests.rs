@@ -102,13 +102,27 @@ const fn on_row(place: i32) -> Point {
 
 const CELL: Size = Size::new(7, 16);
 
-fn settings() -> MouseSettings {
-    MouseSettings {
-        clicks: ClickSettings::default(),
-        wheel_lines: Some(3),
-        wheel_chars: 3,
+/// The left of the text of the header: after This PC, an icon of 16 from 8,
+/// and a gap of 6.
+const TEXT_LEFT: i32 = 30;
+
+fn settings() -> Settings {
+    Settings {
+        mouse: MouseSettings {
+            clicks: ClickSettings::default(),
+            wheel_lines: Some(3),
+            wheel_chars: 3,
+        },
+        caret: CaretSettings {
+            blink: Some(BLINK),
+            timeout: Duration::from_secs(5),
+            width: 1,
+        },
     }
 }
+
+/// How long the caret of the filter stays shown, and then hidden.
+const BLINK: Duration = Duration::from_millis(500);
 
 /// An explorer with a fake reader, open in `folder` at `now`, with the
 /// listing of `entries`.
@@ -246,7 +260,7 @@ fn the_keys_move_the_selection_and_draw_only_the_rows_that_change() {
     view.key(&key(VK_HOME), now);
     assert_eq!(selected_name(&view), Some("f0"));
     assert_eq!(view.scroll.top(), 0);
-    // The letters do nothing yet, nor a key that goes up.
+    // A key without a character does nothing, nor a key that goes up.
     damage(&mut view);
     view.key(&key(0x41), now);
     assert!(!view.has_damage());
@@ -484,8 +498,8 @@ fn a_double_click_goes_into_the_entry_of_its_first_click_also_if_it_scrolled() {
 fn a_part_of_the_path_goes_to_its_folder() {
     let now = Instant::now();
     let (mut view, fake) = open_in(r"C:\Users\ana\src", &[], now);
-    // From 8, in cells of 7: `C:\` in 0 to 3, `Users` in 3 to 8.
-    let users = Point::new(8 + 4 * 7, 45);
+    // In cells of 7 from the left of the text: `C:\` in 0 to 3, `Users` in 3 to 8.
+    let users = Point::new(TEXT_LEFT + 4 * 7, 45);
     assert!(view.moved(users, now));
     let crumb = view
         .open
@@ -495,7 +509,7 @@ fn a_part_of_the_path_goes_to_its_folder() {
     // It goes there if the button goes up on it, selecting the folder on
     // the way.
     view.down(Button::Left, users, now);
-    view.up(Button::Left, Point::new(8, 45), now);
+    view.up(Button::Left, Point::new(TEXT_LEFT - 2, 45), now);
     assert_eq!(fake.last(), r"C:\Users\ana\src");
     view.down(Button::Left, users, now);
     view.up(Button::Left, users, now);
@@ -505,14 +519,100 @@ fn a_part_of_the_path_goes_to_its_folder() {
     assert_eq!(selected_name(&view), Some("ana"));
     // The last part is the folder that it shows: it goes nowhere.
     let count = fake.count();
-    let last = Point::new(8 + 5 * 7, 45);
+    let last = Point::new(TEXT_LEFT + 5 * 7, 45);
     view.down(Button::Left, last, now);
     view.up(Button::Left, last, now);
     assert_eq!(fake.count(), count);
     // Losing the mouse takes the press back.
-    view.down(Button::Left, Point::new(8, 45), now);
+    view.down(Button::Left, Point::new(TEXT_LEFT, 45), now);
     view.capture_lost();
     assert!(!view.is_pressed());
+}
+
+#[test]
+fn this_pc_on_the_left_of_the_path_goes_there() {
+    let now = Instant::now();
+    let (mut view, fake) = open_in(r"C:\Users\ana", &[("x", FILE)], now);
+    let highlight = Rect::new(6, 35, 26, 57);
+    let icon = Rect::new(8, 38, 24, 54);
+    let plain = draw(&mut view);
+    assert!(has(&plain, icon, FILE_ICON));
+    assert!(!has(&plain, highlight, HOVERED));
+    // Under the pointer, lighter.
+    let on = Point::new(15, 45);
+    view.moved(on, now);
+    assert_eq!(damage(&mut view), [highlight]);
+    assert!(has(&draw(&mut view), highlight, HOVERED));
+    // Pressed, and off it while pressed, as a part of the path.
+    view.down(Button::Left, on, now);
+    assert_eq!(damage(&mut view), [highlight]);
+    assert!(has(&draw(&mut view), highlight, PRESSED));
+    view.moved(Point::new(TEXT_LEFT - 2, 45), now);
+    assert!(!has(&draw(&mut view), highlight, PRESSED));
+    let count = fake.count();
+    view.up(Button::Left, Point::new(TEXT_LEFT - 2, 45), now);
+    assert_eq!(fake.count(), count);
+    // Up on it, it goes there, and selects the drive where it was.
+    view.down(Button::Left, on, now);
+    view.up(Button::Left, on, now);
+    assert_eq!(fake.last(), THIS_PC);
+    assert!(damage(&mut view).contains(&highlight));
+    fake.answer(&[(r"C:\", FOLDER), (r"D:\", FOLDER)]);
+    assert!(view.woke());
+    assert_eq!(header(&view), Some(THIS_PC));
+    assert_eq!(selected_name(&view), Some(r"C:\"));
+    // There, it goes nowhere, and the pointer does not light it.
+    view.moved(on, now);
+    assert_eq!(view.open.as_ref().and_then(|open| open.hovered), None);
+    let count = fake.count();
+    view.down(Button::Left, on, now);
+    view.up(Button::Left, on, now);
+    assert_eq!(fake.count(), count);
+    assert!(has(&draw(&mut view), icon, FILE_ICON));
+    assert!(!has(&draw(&mut view), highlight, HOVERED));
+    // Losing the mouse takes a press back: under the pointer, it looks
+    // lighter again.
+    let (mut view, fake) = open_in(r"D:\a", &[], now);
+    view.moved(on, now);
+    view.down(Button::Left, on, now);
+    damage(&mut view);
+    view.capture_lost();
+    assert!(!view.is_pressed());
+    assert_eq!(damage(&mut view), [highlight]);
+    let pixels = draw(&mut view);
+    assert!(has(&pixels, highlight, HOVERED));
+    assert!(!has(&pixels, highlight, PRESSED));
+    view.up(Button::Left, on, now);
+    assert_eq!(fake.last(), r"D:\a");
+}
+
+#[test]
+fn this_pc_stays_pressed_while_the_path_changes_but_not_in_this_pc() {
+    let now = Instant::now();
+    let on = Point::new(15, 45);
+    // Into a folder, while it is pressed: up on it, it goes to This PC.
+    let (mut view, fake) = open_in(r"C:\Users\ana", &[("src", FOLDER)], now);
+    view.moved(on, now);
+    view.down(Button::Left, on, now);
+    view.key(&key(VK_RETURN), now);
+    fake.answer(&[]);
+    assert!(view.woke());
+    assert_eq!(header(&view), Some(r"C:\Users\ana\src"));
+    view.up(Button::Left, on, now);
+    assert_eq!(fake.last(), THIS_PC);
+    // Up to This PC, which has no icon to press: up on it, nothing.
+    let (mut view, fake) = open_in(r"C:\", &[("Users", FOLDER)], now);
+    view.moved(on, now);
+    view.down(Button::Left, on, now);
+    view.key(&key(VK_BACK), now);
+    fake.answer(&[(r"C:\", FOLDER)]);
+    assert!(view.woke());
+    assert_eq!(header(&view), Some(THIS_PC));
+    damage(&mut view);
+    let count = fake.count();
+    view.up(Button::Left, on, now);
+    assert_eq!(fake.count(), count);
+    assert_eq!(damage(&mut view), []);
 }
 
 #[test]
@@ -603,7 +703,7 @@ fn going_up_while_it_says_that_it_reads_shows_the_new_path() {
     view.key(&key(VK_BACK), at(500));
     assert_eq!(header(&view), Some(r"C:\a"));
     // A part of the path too: `C:\`, in the cells 0 to 3.
-    let root = Point::new(8 + 7, 45);
+    let root = Point::new(TEXT_LEFT + 7, 45);
     view.down(Button::Left, root, at(600));
     view.up(Button::Left, root, at(600));
     assert_eq!(fake.last(), r"C:\");
@@ -640,7 +740,7 @@ fn it_opens_again_in_the_folder_that_it_shows_while_it_goes_to_another_one() {
 fn a_part_of_the_path_looks_pressed_while_the_pointer_is_on_it() {
     let now = Instant::now();
     let (mut view, _) = open_in(r"C:\Users\ana\src", &[], now);
-    let users = Point::new(8 + 4 * 7, 45);
+    let users = Point::new(TEXT_LEFT + 4 * 7, 45);
     view.moved(users, now);
     let crumb = view
         .open
@@ -652,12 +752,18 @@ fn a_part_of_the_path_looks_pressed_while_the_pointer_is_on_it() {
     assert_eq!(damage(&mut view), [crumb]);
     assert!(has(&draw(&mut view), crumb, PRESSED));
     // Off it, it looks as the rest of the header, and on it again, pressed.
-    view.moved(Point::new(8, 45), now);
+    view.moved(Point::new(TEXT_LEFT - 2, 45), now);
     assert_eq!(damage(&mut view), [crumb]);
     assert!(!has(&draw(&mut view), crumb, PRESSED));
     view.moved(users, now);
     assert_eq!(damage(&mut view), [crumb]);
     assert!(has(&draw(&mut view), crumb, PRESSED));
+    // Losing the mouse takes the press back.
+    view.capture_lost();
+    assert_eq!(damage(&mut view), [crumb]);
+    let pixels = draw(&mut view);
+    assert!(has(&pixels, crumb, HOVERED));
+    assert!(!has(&pixels, crumb, PRESSED));
 }
 
 #[test]
@@ -667,7 +773,7 @@ fn a_part_of_the_path_stays_pressed_while_the_entries_or_the_path_change() {
     let long = "a-very-long-folder-name-x";
     let (mut view, fake) = open_in(r"C:\Users\ana\source\repos\work", &[(long, FOLDER)], start);
     // `repos`, in the cells 20 to 25.
-    let repos = Point::new(8 + 24 * 7, 45);
+    let repos = Point::new(TEXT_LEFT + 24 * 7, 45);
     view.moved(repos, at(0));
     view.down(Button::Left, repos, at(0));
     let pressed = |view: &mut ExplorerView, index: usize| {
@@ -690,7 +796,7 @@ fn a_part_of_the_path_stays_pressed_while_the_entries_or_the_path_change() {
     view.update(at(300));
     assert_eq!(header(&view).map(|path| path.ends_with(long)), Some(true));
     assert!(!pressed(&mut view, 4));
-    let moved = Point::new(8 + 15 * 7, 45);
+    let moved = Point::new(TEXT_LEFT + 15 * 7, 45);
     view.moved(moved, at(400));
     assert!(pressed(&mut view, 2));
     view.up(Button::Left, moved, at(400));
@@ -725,17 +831,17 @@ fn after_a_click_on_the_path_the_pointer_highlights_the_part_under_it() {
     );
     view.key(&key(VK_F5), at(0));
     view.update(at(300));
-    // `…\Users\ana\source\repos\…`: `repos` in the cells 19 to 24.
-    let repos = Point::new(8 + 21 * 7, 45);
+    // `…\ana\source\repos\…`: `repos` in the cells 13 to 18.
+    let repos = Point::new(TEXT_LEFT + 15 * 7, 45);
     view.moved(repos, at(400));
     view.down(Button::Left, repos, at(400));
     view.up(Button::Left, repos, at(400));
     assert_eq!(fake.last(), r"C:\Users\ana\source\repos");
-    // `C:\Users\ana\source\repos`: `repos`, its fifth part, under the
-    // pointer.
+    // `C:\Users\ana\source\repos`: `source`, its fourth part, in the cells
+    // 13 to 19, under the pointer.
     assert_eq!(
         view.open.as_ref().and_then(|open| open.hovered),
-        Some(Part::Crumb(4))
+        Some(Part::Crumb(3))
     );
 }
 
@@ -984,7 +1090,7 @@ fn a_part_of_the_path_highlighted_keeps_the_text_in_its_place() {
     let (mut view, _) = open_in(r"C:\Users\ana\src", &[], now);
     let header = Rect::new(0, 32, 399, 60);
     let plain = draw(&mut view);
-    view.moved(Point::new(8 + 4 * 7, 45), now);
+    view.moved(Point::new(TEXT_LEFT + 4 * 7, 45), now);
     let crumb = view
         .open
         .as_ref()
@@ -1007,7 +1113,7 @@ fn the_highlight_of_a_part_of_the_path_goes_under_the_text_beside_it() {
     let now = Instant::now();
     let (mut view, _) = open_in(r"C:\Users\ana\src", &[], now);
     let plain = draw(&mut view);
-    view.moved(Point::new(8 + 4 * 7, 45), now);
+    view.moved(Point::new(TEXT_LEFT + 4 * 7, 45), now);
     let crumb = view
         .open
         .as_ref()
@@ -1094,8 +1200,11 @@ fn the_wheel_follows_the_settings_of_windows() {
     let now = Instant::now();
     let entries = files(100);
     let (mut view, _) = open_in(r"C:\a", &borrowed(&entries), now);
-    view.set_settings(MouseSettings {
-        wheel_lines: Some(1),
+    view.set_settings(Settings {
+        mouse: MouseSettings {
+            wheel_lines: Some(1),
+            ..settings().mouse
+        },
         ..settings()
     });
     view.wheel(on_row(0), -120, false);
@@ -1125,7 +1234,7 @@ fn a_narrower_panel_shows_less_of_the_path() {
     let (mut view, _) = open_in(r"C:\Users\ana\source\repos\work\project", &[], now);
     let crumbs = |view: &ExplorerView| view.open.as_ref().map(|open| open.header.crumbs.len());
     assert_eq!(crumbs(&view), Some(7));
-    // 240 wide: 223 pixels for the path, 31 cells, and `…\` and the last
+    // 240 wide: 201 pixels for the path, 28 cells, and `…\` and the last
     // parts that fit.
     view.place(Rect::new(0, 32, 600, 800), 96, CELL);
     assert!(crumbs(&view).is_some_and(|crumbs| crumbs < 7));
@@ -1243,4 +1352,640 @@ fn a_failure_is_the_message_of_windows_alone() {
     assert!(!text.contains("CreateFileW"), "{text}");
     assert!(!text.contains("os error"), "{text}");
     assert!(error.to_string().contains(&text));
+}
+
+/// The row of the filter, its text, and the rows of the entries below it.
+const FILTER: Rect = Rect::new(0, 61, 399, 89);
+const FILTER_TEXT: Rect = Rect::new(30, 61, 391, 89);
+const FILTER_ICON: Rect = Rect::new(8, 67, 24, 83);
+
+/// The row `place` rows below the top of the list, with the filter.
+const fn filtered_row(place: i32) -> Rect {
+    Rect::new(0, 90 + 24 * place, 387, 114 + 24 * place)
+}
+
+/// The entries of the tests of the filter.
+const ENTRIES: [(&str, Kind); 6] = [
+    ("build", FOLDER),
+    ("src", FOLDER),
+    ("canción.mp3", FILE),
+    ("notes.txt", FILE),
+    ("Src-old.txt", FILE),
+    ("src.bak", HIDDEN),
+];
+
+/// A key that writes `c`, without a key of its own.
+fn typing(c: char) -> KeyEvent {
+    KeyEvent {
+        character: c as u16,
+        ..key(0)
+    }
+}
+
+/// Types `text`, key by key.
+fn type_in(view: &mut ExplorerView, text: &str, now: Instant) {
+    for c in text.chars() {
+        assert_eq!(view.key(&typing(c), now), Keyed::Nothing, "{c}");
+    }
+}
+
+/// `key` going up.
+fn released(key: u16) -> KeyEvent {
+    KeyEvent {
+        down: false,
+        ..key_with(key, ControlKeys::empty())
+    }
+}
+
+/// The text of the filter.
+fn filter(view: &ExplorerView) -> Option<&str> {
+    view.open.as_ref().map(|open| open.field.text())
+}
+
+/// The names of the entries that the panel shows.
+fn names(view: &ExplorerView) -> Vec<&str> {
+    view.explorer.entries().map(|entry| entry.name).collect()
+}
+
+/// Whether the panel has the row of the filter.
+fn filtering(view: &ExplorerView) -> bool {
+    view.open
+        .as_ref()
+        .is_some_and(|open| open.layout.is_filtering())
+}
+
+#[test]
+fn the_letters_filter_the_entries_in_a_row_below_the_path() {
+    let now = Instant::now();
+    let (mut view, fake) = open_in(r"C:\x", &ENTRIES, now);
+    assert!(!filtering(&view));
+    assert!(!has(&draw(&mut view), FILTER_ICON, FILE_ICON));
+    // The first letter brings the row, and moves the entries down.
+    type_in(&mut view, "s", now);
+    assert!(filtering(&view));
+    assert_eq!(filter(&view), Some("s"));
+    assert!(damage(&mut view).contains(&PANEL));
+    assert_eq!(names(&view), ["src", "Src-old.txt", "notes.txt"]);
+    assert_eq!(view.explorer.selected(), Some(0));
+    // The next one, only the row and the entries.
+    type_in(&mut view, "r", now);
+    assert_eq!(names(&view), ["src", "Src-old.txt"]);
+    let areas = damage(&mut view);
+    assert!(areas.contains(&FILTER), "{areas:?}");
+    assert!(!areas.contains(&PANEL), "{areas:?}");
+    let pixels = draw(&mut view);
+    assert!(has(&pixels, FILTER_ICON, FILE_ICON));
+    assert!(has(&pixels, FILTER_TEXT, TEXT));
+    // How many match, on the right: `2 of 5`, 6 cells of 7, from the first.
+    let count = Rect::new(391 - 6 * 7, 61, 391, 89);
+    assert!(has(&pixels, count, DIM));
+    assert!(has(
+        &pixels,
+        Rect::new(391 - 6 * 7, 61, 391 - 5 * 7, 89),
+        DIM
+    ));
+    assert!(!has(&pixels, Rect::new(30, 61, 391 - 6 * 7, 89), DIM));
+    assert_eq!(
+        view.open.as_ref().map(|open| open.count.as_str()),
+        Some("2 of 5")
+    );
+    // The selected entry, the best one, in the first row below the filter.
+    assert!(has(&pixels, filtered_row(0), SELECTED));
+    assert!(!has(&pixels, filtered_row(1), SELECTED));
+    // Nothing went to the reader.
+    assert_eq!(fake.count(), 1);
+}
+
+#[test]
+fn the_letters_that_match_are_blue_and_bold() {
+    let now = Instant::now();
+    let (mut view, _) = open_in(r"C:\x", &ENTRIES, now);
+    type_in(&mut view, "cnc", now);
+    assert_eq!(names(&view), ["canción.mp3"]);
+    let pixels = draw(&mut view);
+    let name = Rect::new(30, 90, 379, 114);
+    assert!(has(&pixels, name, MATCH));
+    assert!(has(&pixels, name, TEXT));
+    // `c`, `n` and `c`, in the cells 0, 2 and 3, and not `a`, in the cell 1.
+    assert!(has(&pixels, Rect::new(30, 90, 37, 114), MATCH));
+    assert!(!has(&pixels, Rect::new(37, 90, 44, 114), MATCH));
+    assert!(has(&pixels, Rect::new(44, 90, 58, 114), MATCH));
+    // In bold: the `c` that matches has more ink than the one that does
+    // not, in `cc`.
+    let (mut view, _) = open_in(r"C:\x", &[("cc", FILE)], now);
+    type_in(&mut view, "c", now);
+    let pixels = draw(&mut view);
+    let ink = |left: i32| {
+        (90..114)
+            .flat_map(|y| (left..left + 7).map(move |x| (x, y)))
+            .filter(|&(x, y)| at(&pixels, x, y) != pixel(SELECTED))
+            .count()
+    };
+    assert!(ink(30) > ink(37), "{} {}", ink(30), ink(37));
+    // A hidden entry, dimmer.
+    let mut view = open_in(r"C:\x", &ENTRIES, now).0;
+    view.key(&key_with(VK_H, ControlKeys::LEFT_CTRL), now);
+    type_in(&mut view, "bak", now);
+    assert_eq!(names(&view), ["src.bak"]);
+    let pixels = draw(&mut view);
+    assert!(has(&pixels, Rect::new(30, 90, 379, 114), DIM_MATCH));
+    assert!(!has(&pixels, Rect::new(30, 90, 379, 114), MATCH));
+}
+
+#[test]
+fn the_ellipsis_of_a_name_that_does_not_fit_is_not_highlighted() {
+    let now = Instant::now();
+    let columns = open_in(r"C:\x", &[], now)
+        .0
+        .open
+        .as_ref()
+        .map_or(0, |open| open.layout.name_columns());
+    // A name as wide as the row, whose last letter matches, and one a
+    // letter wider, whose ellipsis goes where the letter that matches is.
+    let fits = format!("{}z", "a".repeat(columns - 1));
+    let cut = format!("{}zz", "a".repeat(columns - 1));
+    let (mut view, _) = open_in(r"C:\x", &[(&fits, FILE), (&cut, FILE)], now);
+    type_in(&mut view, "z", now);
+    assert_eq!(names(&view), [fits.as_str(), cut.as_str()]);
+    let pixels = draw(&mut view);
+    assert!(has(&pixels, filtered_row(0), MATCH));
+    assert!(has(&pixels, filtered_row(1), TEXT));
+    assert!(!has(&pixels, filtered_row(1), MATCH));
+}
+
+#[test]
+fn esc_deletes_the_filter_and_then_closes_the_panel() {
+    let now = Instant::now();
+    let (mut view, _) = open_in(r"C:\x", &ENTRIES, now);
+    type_in(&mut view, "not", now);
+    assert_eq!(names(&view), ["notes.txt"]);
+    view.key(&key(VK_ESCAPE), now);
+    assert!(view.is_open());
+    assert_eq!(filter(&view), Some(""));
+    assert!(!filtering(&view));
+    assert_eq!(names(&view).len(), 5);
+    // The entry that was selected stays.
+    assert_eq!(selected_name(&view), Some("notes.txt"));
+    assert!(damage(&mut view).contains(&PANEL));
+    view.key(&key(VK_ESCAPE), now);
+    assert!(!view.is_open());
+}
+
+#[test]
+fn backspace_deletes_the_filter_and_goes_up_only_after_it_goes_up() {
+    let now = Instant::now();
+    let (mut view, fake) = open_in(r"C:\a\b", &ENTRIES, now);
+    type_in(&mut view, "ab cd", now);
+    // Ctrl+Backspace, the last word, and Backspace, a character.
+    view.key(&key_with(VK_BACK, ControlKeys::LEFT_CTRL), now);
+    assert_eq!(filter(&view), Some("ab "));
+    view.key(&key(VK_BACK), now);
+    view.key(&key(VK_BACK), now);
+    assert_eq!(filter(&view), Some("a"));
+    // The one that empties the filter, and its repeats, do not go up.
+    view.key(&key(VK_BACK), now);
+    assert_eq!(filter(&view), Some(""));
+    assert!(!filtering(&view));
+    view.key(&key(VK_BACK), now);
+    view.key(&key(VK_BACK), now);
+    assert_eq!(fake.count(), 1);
+    // Up, and down again: it goes up.
+    view.key(&released(VK_BACK), now);
+    view.key(&key(VK_BACK), now);
+    assert_eq!(fake.last(), r"C:\a");
+    // Another key going up does not let it go up.
+    let (mut view, fake) = open_in(r"C:\a\b", &ENTRIES, now);
+    type_in(&mut view, "a", now);
+    view.key(&key(VK_BACK), now);
+    view.key(&released(VK_ESCAPE), now);
+    view.key(&key(VK_BACK), now);
+    assert_eq!(fake.count(), 1);
+    // The window losing the focus does: the key went up in another window.
+    view.focus(false, now);
+    view.focus(true, now);
+    view.key(&key(VK_BACK), now);
+    assert_eq!(fake.last(), r"C:\a");
+}
+
+#[test]
+fn alt_backspace_does_nothing_with_the_filter() {
+    let now = Instant::now();
+    let (mut view, fake) = open_in(r"C:\a\b", &ENTRIES, now);
+    // As Windows gives it, with its character.
+    let alt_back = |controls| KeyEvent {
+        character: 0x08,
+        ..key_with(VK_BACK, controls)
+    };
+    // It neither undoes nor redoes, as in a text field.
+    type_in(&mut view, "ab", now);
+    view.key(&key(VK_BACK), now);
+    damage(&mut view);
+    for controls in [
+        ControlKeys::LEFT_ALT,
+        ControlKeys::LEFT_ALT | ControlKeys::SHIFT,
+    ] {
+        view.key(&alt_back(controls), now);
+    }
+    assert_eq!(filter(&view), Some("a"));
+    assert_eq!(damage(&mut view), []);
+    // Nor while the Backspace that emptied the filter repeats.
+    view.key(&key(VK_BACK), now);
+    view.key(&alt_back(ControlKeys::LEFT_ALT), now);
+    assert_eq!(filter(&view), Some(""));
+    assert_eq!(fake.count(), 1);
+    // Without a filter, it goes up, as Backspace.
+    view.key(&released(VK_BACK), now);
+    view.key(&alt_back(ControlKeys::LEFT_ALT), now);
+    assert_eq!(fake.last(), r"C:\a");
+}
+
+#[test]
+fn ctrl_v_and_shift_insert_paste_in_the_filter() {
+    let now = Instant::now();
+    let (mut view, _) = open_in(r"C:\x", &ENTRIES, now);
+    let ctrl_v = key_with(VK_V, ControlKeys::LEFT_CTRL);
+    assert_eq!(view.key(&ctrl_v, now), Keyed::Paste);
+    let shift_insert = key_with(VK_INSERT, ControlKeys::SHIFT);
+    assert_eq!(view.key(&shift_insert, now), Keyed::Paste);
+    view.paste("not\r\nes", now);
+    assert_eq!(filter(&view), Some("not es"));
+    assert!(filtering(&view));
+    assert_eq!(names(&view), Vec::<&str>::new());
+    // Nothing more than what fits: the longest name of Windows.
+    view.paste(&"x".repeat(300), now);
+    assert_eq!(filter(&view).map(str::len), Some(FILTER_LIMIT));
+    // The other keys with Ctrl write nothing, and the ones of the field do
+    // not move its caret, nor select.
+    let (mut view, _) = open_in(r"C:\x", &ENTRIES, now);
+    type_in(&mut view, "s", now);
+    for (key, controls) in [
+        (0x41, ControlKeys::LEFT_CTRL),
+        (0x43, ControlKeys::LEFT_CTRL),
+        (0x5a, ControlKeys::LEFT_CTRL),
+        (0x2e, ControlKeys::empty()),
+    ] {
+        view.key(
+            &KeyEvent {
+                character: 1,
+                ..key_with(key, controls)
+            },
+            now,
+        );
+    }
+    assert_eq!(filter(&view), Some("s"));
+    type_in(&mut view, "r", now);
+    assert_eq!(filter(&view), Some("sr"));
+    // V alone writes, as any letter; Insert alone, and Ctrl+Insert, which
+    // copies in Windows, do nothing.
+    let v = KeyEvent {
+        character: u16::from(b'v'),
+        ..key(VK_V)
+    };
+    assert_eq!(view.key(&v, now), Keyed::Nothing);
+    assert_eq!(filter(&view), Some("srv"));
+    for controls in [ControlKeys::empty(), ControlKeys::LEFT_CTRL] {
+        let insert = key_with(VK_INSERT, controls);
+        assert_eq!(view.key(&insert, now), Keyed::Nothing, "{controls:?}");
+    }
+    assert_eq!(filter(&view), Some("srv"));
+}
+
+#[test]
+fn the_keys_of_the_list_still_move_through_it_with_the_filter() {
+    let now = Instant::now();
+    let (mut view, fake) = open_in(r"C:\x", &ENTRIES, now);
+    type_in(&mut view, "s", now);
+    view.key(&key(VK_END), now);
+    assert_eq!(selected_name(&view), Some("notes.txt"));
+    view.key(&key(VK_HOME), now);
+    assert_eq!(selected_name(&view), Some("src"));
+    view.key(&key(VK_DOWN), now);
+    assert_eq!(selected_name(&view), Some("Src-old.txt"));
+    assert_eq!(filter(&view), Some("s"));
+    // Ctrl+H and F5 keep it.
+    view.key(&key_with(VK_H, ControlKeys::LEFT_CTRL), now);
+    assert_eq!(names(&view), ["src", "Src-old.txt", "src.bak", "notes.txt"]);
+    assert_eq!(
+        view.open.as_ref().map(|open| open.count.as_str()),
+        Some("4 of 6")
+    );
+    view.key(&key(VK_F5), now);
+    assert_eq!(fake.last(), r"C:\x");
+    fake.answer(&ENTRIES);
+    assert!(view.woke());
+    assert_eq!(filter(&view), Some("s"));
+    assert_eq!(names(&view).len(), 4);
+    // ← goes up, without it.
+    view.key(&key(VK_LEFT), now);
+    assert_eq!(fake.last(), r"C:\");
+    assert_eq!(filter(&view), Some(""));
+    assert!(!filtering(&view));
+}
+
+#[test]
+fn going_into_a_folder_deletes_the_filter_and_the_next_letters_filter_it() {
+    let now = Instant::now();
+    let (mut view, fake) = open_in(r"C:\x", &ENTRIES, now);
+    type_in(&mut view, "sr", now);
+    view.key(&key(VK_RETURN), now);
+    assert_eq!(fake.last(), r"C:\x\src");
+    assert_eq!(filter(&view), Some(""));
+    assert!(!filtering(&view));
+    // Letters while it reads: the row shows them, without a count, and they
+    // filter the folder that comes.
+    type_in(&mut view, "m", now);
+    assert!(filtering(&view));
+    let pixels = draw(&mut view);
+    assert!(has(&pixels, FILTER_TEXT, TEXT));
+    assert!(!has(&pixels, FILTER_TEXT, DIM));
+    fake.answer(&[("lib.rs", FILE), ("main.rs", FILE), ("mod.rs", FILE)]);
+    assert!(view.woke());
+    assert_eq!(names(&view), ["main.rs", "mod.rs"]);
+    assert_eq!(selected_name(&view), Some("main.rs"));
+    assert_eq!(
+        view.open.as_ref().map(|open| open.count.as_str()),
+        Some("2 of 3")
+    );
+    // A double click into a folder, a part of the path, and This PC, also
+    // without it.
+    let (mut view, fake) = open_in(r"C:\x", &ENTRIES, now);
+    type_in(&mut view, "b", now);
+    let first = Point::new(100, 90 + 12);
+    view.down(Button::Left, first, now);
+    view.up(Button::Left, first, now);
+    view.down(Button::Left, first, now);
+    assert_eq!(fake.last(), r"C:\x\build");
+    assert_eq!(filter(&view), Some(""));
+    view.up(Button::Left, first, now);
+    for at in [Point::new(TEXT_LEFT + 1, 45), Point::new(15, 45)] {
+        type_in(&mut view, "b", now);
+        assert!(filtering(&view));
+        view.down(Button::Left, at, now);
+        view.up(Button::Left, at, now);
+        assert_eq!(filter(&view), Some(""));
+        assert!(!filtering(&view));
+    }
+    assert_eq!(fake.last(), THIS_PC);
+}
+
+#[test]
+fn a_filter_that_nothing_matches_says_so() {
+    let now = Instant::now();
+    let (mut view, fake) = open_in(r"C:\x", &ENTRIES, now);
+    type_in(&mut view, "zz", now);
+    assert!(names(&view).is_empty());
+    let pixels = draw(&mut view);
+    assert!(has(&pixels, filtered_row(0), DIM));
+    assert_eq!(
+        view.open.as_ref().map(|open| open.count.as_str()),
+        Some("0 of 5")
+    );
+    // Enter does nothing.
+    view.key(&key(VK_RETURN), now);
+    assert_eq!(fake.count(), 1);
+    // In an empty folder, it says that it is empty, in the first row below
+    // the filter.
+    let (mut view, _) = open_in(r"C:\x", &[], now);
+    type_in(&mut view, "zz", now);
+    let empty = draw(&mut view);
+    let (mut view, _) = open_in(r"C:\x", &[], now);
+    let unfiltered = draw(&mut view);
+    let shifted: Vec<u32> = (0..24)
+        .flat_map(|y| (30..200).map(move |x| (x, 90 + y)))
+        .map(|(x, y)| at(&empty, x, y))
+        .collect();
+    let plain: Vec<u32> = (0..24)
+        .flat_map(|y| (30..200).map(move |x| (x, 61 + y)))
+        .map(|(x, y)| at(&unfiltered, x, y))
+        .collect();
+    assert_eq!(shifted, plain);
+    assert!(has(&unfiltered, row(0), DIM));
+    // And not as when nothing matches.
+    let no_match: Vec<u32> = (0..24)
+        .flat_map(|y| (30..200).map(move |x| (x, 90 + y)))
+        .map(|(x, y)| at(&pixels, x, y))
+        .collect();
+    assert_ne!(no_match, shifted);
+}
+
+/// The magnifying glass at `side` pixels, on `BACKGROUND`, as text, a line
+/// for each row of pixels: `P` for its colour, and `.` for the background.
+fn glass(side: u32) -> String {
+    let mut pixels = vec![pixel(BACKGROUND); (side * side) as usize];
+    let mut canvas = Canvas::new(&mut pixels, Size::new(side, side), side as usize).unwrap();
+    draw_glass(
+        &mut canvas,
+        Rect::new(0, 0, side as i32, side as i32),
+        FILE_ICON,
+    );
+    pixels
+        .chunks(side as usize)
+        .map(|row| {
+            row.iter()
+                .map(|&value| if value == pixel(FILE_ICON) { 'P' } else { '.' })
+                .collect::<String>()
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+#[test]
+fn the_glass_of_the_filter_is_a_ring_and_a_handle() {
+    let small = [
+        "................",
+        "................",
+        "....PPPPP.......",
+        "...PPPPPPP......",
+        "..PP.....PP.....",
+        "..PP.....PP.....",
+        "..PP.....PP.....",
+        "..PP.....PP.....",
+        "..PP.....PP.....",
+        "...PPPPPPPP.....",
+        "....PPPPP.PP....",
+        "..........PPP...",
+        "...........PPP..",
+        "............PPP.",
+        ".............PP.",
+        "..............P.",
+    ];
+    assert_eq!(glass(16), small.join("\n"));
+    // At 150 %, the same shape, larger.
+    let large = glass(24);
+    let rows: Vec<&str> = large.lines().collect();
+    assert_eq!(rows[4], "......PPPPPPPP..........");
+    assert_eq!(rows[8], "....PP........PP........");
+    assert_eq!(rows[23], "......................P.");
+    // Without room, nothing.
+    let mut pixels = vec![pixel(BACKGROUND); 4];
+    let mut canvas = Canvas::new(&mut pixels, Size::new(2, 2), 2).unwrap();
+    draw_glass(&mut canvas, Rect::new(1, 1, 1, 1), FILE_ICON);
+    assert!(pixels.iter().all(|&value| value == pixel(BACKGROUND)));
+}
+
+#[test]
+fn the_caret_of_the_filter_blinks_while_the_window_has_the_focus() {
+    let start = Instant::now();
+    let at = |ms| start + Duration::from_millis(ms);
+    let (mut view, _) = open_in(r"C:\x", &ENTRIES, start);
+    assert_eq!(view.update(start), None);
+    type_in(&mut view, "s", at(0));
+    // After the `s`, in the cell 1, as high as the text, in the middle of
+    // the row.
+    let caret = Rect::new(30 + 7, 67, 30 + 7 + 1, 83);
+    assert_eq!(view.update(at(0)), Some(at(500)));
+    let pixels = draw(&mut view);
+    let color = |x, y| self::at(&pixels, x, y);
+    assert!((caret.top..caret.bottom).all(|y| color(caret.left, y) == pixel(TEXT)));
+    assert_ne!(color(caret.left, caret.top - 1), pixel(TEXT));
+    assert_ne!(color(caret.left, caret.bottom), pixel(TEXT));
+    damage(&mut view);
+    assert_eq!(view.update(at(500)), Some(at(1000)));
+    assert_eq!(damage(&mut view), [FILTER]);
+    assert!(!has(&draw(&mut view), caret, TEXT));
+    // A key starts again, shown.
+    type_in(&mut view, "r", at(700));
+    assert_eq!(view.update(at(700)), Some(at(1200)));
+    // Without the focus, it is not shown, and nothing comes back for it.
+    view.focus(false, at(800));
+    assert_eq!(view.update(at(800)), None);
+    let after_sr = Rect::new(30 + 14, 67, 30 + 14 + 1, 83);
+    assert!(!has(&draw(&mut view), after_sr, TEXT));
+    view.focus(true, at(900));
+    assert_eq!(view.update(at(900)), Some(at(1400)));
+    assert!(has(&draw(&mut view), after_sr, TEXT));
+    // After the timeout of the caret, it stays shown.
+    assert_eq!(view.update(at(6000)), None);
+    // Without the row, it neither blinks nor comes back.
+    view.key(&key(VK_ESCAPE), at(6000));
+    assert_eq!(view.update(at(6100)), None);
+}
+
+#[test]
+fn the_caret_of_the_filter_is_as_wide_as_windows_says_at_its_scale() {
+    let now = Instant::now();
+    let mut view = ExplorerView::new(Box::new(Fake::default()));
+    let thickness = |view: &ExplorerView| view.open.as_ref().map(|open| open.thickness);
+    // The pixel that Windows says, at 200 %: two; also when the window
+    // reads the settings again.
+    view.open(r"C:\x", AREA, 192, CELL, settings(), now);
+    assert_eq!(thickness(&view), Some(2));
+    view.set_settings(settings());
+    assert_eq!(thickness(&view), Some(2));
+}
+
+#[test]
+fn closing_deletes_the_filter_and_keeps_the_entry_that_it_selected() {
+    let now = Instant::now();
+    let (mut view, fake) = open_in(r"C:\x", &ENTRIES, now);
+    type_in(&mut view, "not", now);
+    assert!(view.close());
+    assert_eq!(view.explorer.filter(), "");
+    view.open(r"C:\x", AREA, 96, CELL, settings(), now);
+    assert_eq!(filter(&view), Some(""));
+    assert!(!filtering(&view));
+    fake.answer(&ENTRIES);
+    assert!(view.woke());
+    assert_eq!(names(&view).len(), 5);
+    assert_eq!(selected_name(&view), Some("notes.txt"));
+}
+
+#[test]
+fn alt_and_the_numeric_keypad_and_a_dead_key_write_in_the_filter() {
+    let now = Instant::now();
+    let (mut view, _) = open_in(r"C:\x", &ENTRIES, now);
+    // Alt, going up with the character of the code typed with it: the row
+    // of the filter comes, with its count, as with any other letter.
+    view.key(
+        &KeyEvent {
+            character: u16::from(b'n'),
+            ..released(VK_MENU)
+        },
+        now,
+    );
+    assert_eq!(filter(&view), Some("n"));
+    assert!(filtering(&view));
+    assert_eq!(
+        view.open.as_ref().map(|open| open.count.as_str()),
+        Some("2 of 5")
+    );
+    assert!(damage(&mut view).contains(&PANEL));
+    // Without a character, nothing.
+    view.key(&released(VK_MENU), now);
+    assert_eq!(filter(&view), Some("n"));
+    // The accent of a dead key, which Windows writes with Backspace: it goes
+    // to the filter, and the Backspace that comes next deletes it.
+    view.key(
+        &KeyEvent {
+            character: 0xb4,
+            ..key(VK_BACK)
+        },
+        now,
+    );
+    assert_eq!(filter(&view), Some("n\u{b4}"));
+    view.key(&key(VK_BACK), now);
+    assert_eq!(filter(&view), Some("n"));
+    // AltGr, Ctrl and Alt for Windows, writes; Alt alone does not.
+    let altgr = ControlKeys::LEFT_CTRL | ControlKeys::RIGHT_ALT;
+    view.key(
+        &KeyEvent {
+            character: u16::from(b'@'),
+            ..key_with(0x32, altgr)
+        },
+        now,
+    );
+    assert_eq!(filter(&view), Some("n@"));
+    damage(&mut view);
+    view.key(
+        &KeyEvent {
+            character: u16::from(b'x'),
+            ..key_with(0x58, ControlKeys::LEFT_ALT)
+        },
+        now,
+    );
+    assert_eq!(filter(&view), Some("n@"));
+    // Nor a key that goes up, with a character of its own: the field did
+    // not change, and nothing is drawn.
+    view.key(
+        &KeyEvent {
+            character: u16::from(b'x'),
+            ..released(0x58)
+        },
+        now,
+    );
+    assert_eq!(filter(&view), Some("n@"));
+    assert_eq!(damage(&mut view), []);
+    // The accent of a dead key before Backspace, with the filter empty,
+    // writes in it too, and brings its row: it does not go up.
+    let (mut view, fake) = open_in(r"C:\a\b", &ENTRIES, now);
+    view.key(
+        &KeyEvent {
+            character: 0xb4,
+            ..key(VK_BACK)
+        },
+        now,
+    );
+    assert_eq!(filter(&view), Some("\u{b4}"));
+    assert!(filtering(&view));
+    assert_eq!(fake.count(), 1);
+}
+
+#[test]
+fn a_long_filter_shows_its_end_before_the_count() {
+    let now = Instant::now();
+    let (mut view, _) = open_in(r"C:\x", &ENTRIES, now);
+    // 51 cells: `0 of 5` and a cell leave 44 for the filter, its last 43
+    // characters and the caret after them.
+    let long = "s".repeat(60);
+    type_in(&mut view, &long, now);
+    let shown = view.open.as_mut().map(|open| {
+        let mut cells = Vec::new();
+        let shown = open.field.show(&mut cells);
+        (cells.len(), shown.caret)
+    });
+    assert_eq!(shown, Some((43, 43)));
+    assert_eq!(
+        view.open.as_ref().map(|open| open.count.as_str()),
+        Some("0 of 5")
+    );
 }

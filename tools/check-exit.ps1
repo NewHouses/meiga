@@ -86,7 +86,9 @@ closes, the script starts cmd in it, which runs ping. The job tells what
 meiga leaves, and ends it.
 
 It needs PowerShell 7 (pwsh) in the PATH, for the script of the tabs. It
-uses the clipboard, and puts back the text that it had.
+uses the clipboard, and puts back the text that it had, as text; if it has
+something else, such as an image or files, which it could not put back, it
+stops before it changes it.
 
 If a check fails, the script ends meiga.exe, and what it left in the job of
 the last run, and keeps its folder, with the frame logs and the files of the
@@ -235,6 +237,13 @@ static extern int GetClassNameW(IntPtr window, System.Text.StringBuilder name, i
 
 [DllImport("user32.dll", CharSet = CharSet.Unicode)]
 static extern uint GetDlgItemTextW(IntPtr dialog, int id, System.Text.StringBuilder text, int count);
+
+[DllImport("user32.dll")]
+public static extern int CountClipboardFormats();
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool IsClipboardFormatAvailable(uint format);
 
 [DllImport("user32.dll")]
 [return: MarshalAs(UnmanagedType.Bool)]
@@ -718,6 +727,32 @@ $log = Join-Path $work 'frames.csv'
 # not there.
 $later = Join-Path $work 'later'
 Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+# The text that the clipboard has, which the check puts back at its end.
+# Another program can keep the clipboard open for a moment: then, it tries
+# again. If it cannot read it, or if the clipboard has something that is
+# not text, as an image or files, which the check could not put back, it
+# stops before it changes it.
+$CF_UNICODETEXT = 13
+$saved = $null
+if ($api::CountClipboardFormats() -gt 0) {
+    if (-not $api::IsClipboardFormatAvailable($CF_UNICODETEXT)) {
+        throw 'The clipboard has something that is not text, which the check could not put back: copy a text, or empty it, and run the check again.'
+    }
+    $read = $false
+    for ($try = 0; $try -lt 40 -and -not $read; $try++) {
+        try {
+            $saved = Get-Clipboard -Raw
+            $read = $true
+        }
+        catch {
+            Start-Sleep -Milliseconds 50
+        }
+    }
+    if (-not $read) {
+        throw 'Could not read the clipboard, which another program keeps open: the check did not change it.'
+    }
+}
+
 $null = New-Item -ItemType Directory -Force -Path (Split-Path $config)
 Set-Content -LiteralPath $script -Value $program -Encoding utf8NoBOM
 
@@ -1559,7 +1594,6 @@ $job = [IntPtr]::Zero
 $closerProgram = $null
 $tabConsoles = @()
 $passed = $false
-$saved = Get-Text
 try {
     $process = [Diagnostics.Process]::Start($info)
     $started = $process.StartTime

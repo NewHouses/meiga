@@ -1,4 +1,4 @@
-use std::cmp::Ordering;
+use std::cmp::{Ordering, Reverse};
 
 use proptest::prelude::*;
 
@@ -652,6 +652,261 @@ fn the_path_of_the_selected_entry() {
     );
 }
 
+/// The explorer of the tests of the filter: in `C:\x`, two folders and
+/// four files, one of them hidden, none selected yet but the first one.
+fn filtering() -> Explorer {
+    showing(
+        r"C:\x",
+        &[
+            ("build", FOLDER),
+            ("src", FOLDER),
+            ("canción.mp3", FILE),
+            ("notes.txt", FILE),
+            ("Src-old.txt", FILE),
+            ("src.bak", hidden(FILE)),
+        ],
+        false,
+    )
+}
+
+#[test]
+fn a_filter_shows_the_entries_that_match_from_the_best_score_down() {
+    let mut explorer = filtering();
+    assert!(explorer.select(3));
+    assert!(explorer.set_filter("sr"));
+    assert_eq!(explorer.filter(), "sr");
+    // The same score: the order of the listing, the folders first; and the
+    // best one is selected.
+    assert_eq!(names(&explorer), ["src", "Src-old.txt"]);
+    assert_eq!(selected_name(&explorer), Some("src"));
+    assert_eq!(explorer.filtered(), Some((2, 5)));
+    assert_eq!(explorer.total(), 5);
+    // A better score first: "o" after a sign in "Src-old.txt", and in the
+    // middle of a word in the others.
+    assert!(explorer.set_filter("o"));
+    assert_eq!(
+        names(&explorer),
+        ["Src-old.txt", "canción.mp3", "notes.txt"]
+    );
+    assert_eq!(selected_name(&explorer), Some("Src-old.txt"));
+    // Without accents nor case.
+    assert!(explorer.set_filter("CANCION"));
+    assert_eq!(names(&explorer), ["canción.mp3"]);
+}
+
+#[test]
+fn without_the_filter_the_selected_entry_stays() {
+    let mut explorer = filtering();
+    assert!(explorer.set_filter("not"));
+    assert_eq!(selected_name(&explorer), Some("notes.txt"));
+    assert!(explorer.set_filter(""));
+    assert_eq!(
+        names(&explorer),
+        ["build", "src", "canción.mp3", "notes.txt", "Src-old.txt"]
+    );
+    assert_eq!(selected_name(&explorer), Some("notes.txt"));
+    assert_eq!(explorer.filtered(), None);
+    assert!(!explorer.set_filter(""));
+}
+
+#[test]
+fn the_best_entry_is_selected_after_each_change() {
+    let mut explorer = filtering();
+    assert!(explorer.set_filter("s"));
+    assert_eq!(explorer.selected(), Some(0));
+    assert!(explorer.select_last());
+    assert!(explorer.set_filter("sr"));
+    assert_eq!(explorer.selected(), Some(0));
+    assert!(explorer.select(1));
+    // Another letter that leaves the same entries still selects the best.
+    assert!(explorer.set_filter("src"));
+    assert_eq!(explorer.selected(), Some(0));
+}
+
+#[test]
+fn a_filter_of_the_same_letters_changes_nothing() {
+    let mut explorer = filtering();
+    assert!(explorer.set_filter("sr"));
+    assert!(explorer.select(1));
+    // Other case, and an accent apart: the same query.
+    assert!(!explorer.set_filter("SR"));
+    assert!(!explorer.set_filter("SR\u{301}"));
+    assert_eq!(explorer.filter(), "SR\u{301}");
+    assert_eq!(explorer.selected(), Some(1));
+}
+
+#[test]
+fn a_filter_that_nothing_matches_shows_nothing() {
+    let mut explorer = filtering();
+    assert!(explorer.set_filter("zzz"));
+    assert!(explorer.is_empty());
+    assert_eq!(explorer.selected(), None);
+    assert_eq!(explorer.filtered(), Some((0, 5)));
+    assert_eq!(explorer.total(), 5);
+    assert!(!explorer.select_by(1));
+    assert!(!explorer.select_first());
+    assert_eq!(explorer.enter(), None);
+    // Back to the entries, the first one selected.
+    assert!(explorer.set_filter(""));
+    assert_eq!(selected_name(&explorer), Some("build"));
+}
+
+#[test]
+fn the_hidden_entries_follow_the_filter() {
+    let mut explorer = filtering();
+    assert!(explorer.set_filter("src"));
+    assert_eq!(names(&explorer), ["src", "Src-old.txt"]);
+    assert!(explorer.set_show_hidden(true));
+    assert_eq!(names(&explorer), ["src", "Src-old.txt", "src.bak"]);
+    assert_eq!(explorer.filtered(), Some((3, 6)));
+    // The selected entry stays, while it is shown.
+    assert!(explorer.select(1));
+    assert!(explorer.set_show_hidden(false));
+    assert_eq!(selected_name(&explorer), Some("Src-old.txt"));
+    assert!(explorer.set_show_hidden(true));
+    assert_eq!(selected_name(&explorer), Some("Src-old.txt"));
+    // A hidden one that goes away: the best one.
+    assert!(explorer.select(2));
+    assert!(explorer.set_show_hidden(false));
+    assert_eq!(selected_name(&explorer), Some("src"));
+}
+
+#[test]
+fn the_positions_of_the_letters_of_the_filter() {
+    let mut explorer = filtering();
+    let mut positions = vec![99];
+    assert!(!explorer.positions(0, &mut positions));
+    assert!(positions.is_empty());
+    assert!(explorer.set_filter("cnc"));
+    assert!(explorer.positions(0, &mut positions));
+    assert_eq!(positions, [0, 2, 3]);
+    assert!(!explorer.positions(1, &mut positions));
+    assert!(positions.is_empty());
+    assert!(!Explorer::new(false).positions(0, &mut positions));
+}
+
+#[test]
+fn going_to_another_folder_starts_without_a_filter() {
+    let mut explorer = filtering();
+    assert!(explorer.set_filter("src"));
+    let request = explorer.enter().expect("src");
+    assert_eq!(request.folder, r"C:\x\src");
+    assert_eq!(explorer.filter(), "");
+    // Meanwhile, it shows what it showed, without saying how many pass a
+    // filter that is not the one of the folder that it goes to.
+    assert_eq!(names(&explorer), ["src", "Src-old.txt"]);
+    assert_eq!(explorer.filtered(), None);
+    assert!(explorer.listed(request.ticket, Ok(listing(&[("main.rs", FILE)]))));
+    assert_eq!(names(&explorer), ["main.rs"]);
+    let goes: [fn(&mut Explorer) -> Option<Request>; 2] =
+        [Explorer::parent, |explorer| Some(explorer.open(r"C:\y"))];
+    for go in goes {
+        explorer.set_filter("m");
+        assert_eq!(explorer.filter(), "m");
+        assert!(go(&mut explorer).is_some());
+        assert_eq!(explorer.filter(), "");
+    }
+    explorer.set_filter("m");
+    explorer.open_at(r"C:\x", "src");
+    assert_eq!(explorer.filter(), "");
+}
+
+#[test]
+fn this_pc_selects_the_drive_where_it_was() {
+    let mut explorer = showing(r"C:\Users\ana", &[("a", FILE)], false);
+    assert!(explorer.set_filter("a"));
+    let request = explorer.this_pc().expect("This PC");
+    assert_eq!(request.folder, THIS_PC);
+    assert_eq!(explorer.filter(), "");
+    let drives = [(r"A:\", FOLDER), (r"C:\", FOLDER), (r"D:\", FOLDER)];
+    assert!(explorer.listed(request.ticket, Ok(listing(&drives))));
+    assert_eq!(selected_name(&explorer), Some(r"C:\"));
+    // From This PC, nowhere.
+    assert_eq!(explorer.this_pc(), None);
+    // From the folder that it goes to, in lower case; and from a share,
+    // which This PC does not list, the first drive.
+    for (from, selected) in [(r"d:\x", r"D:\"), (r"\\server\share\x", r"A:\")] {
+        explorer.open(from);
+        let request = explorer.this_pc().expect("This PC");
+        assert!(explorer.listed(request.ticket, Ok(listing(&drives))));
+        assert_eq!(selected_name(&explorer), Some(selected), "{from}");
+    }
+    assert_eq!(Explorer::new(false).this_pc(), None);
+}
+
+#[test]
+fn going_again_to_the_folder_that_it_shows_shows_all_its_entries() {
+    let mut explorer = filtering();
+    assert!(explorer.set_filter("src"));
+    assert!(explorer.select(1));
+    explorer.open_at(r"C:\x", "notes.txt");
+    assert_eq!(explorer.filter(), "");
+    assert_eq!(explorer.len(), 5);
+    assert_eq!(selected_name(&explorer), Some("Src-old.txt"));
+    assert_eq!(explorer.filtered(), None);
+}
+
+#[test]
+fn reading_again_keeps_the_filter_and_the_selection() {
+    let mut explorer = filtering();
+    assert!(explorer.set_filter("t"));
+    assert!(explorer.select(1));
+    let selected = selected_name(&explorer).map(str::to_owned);
+    let request = explorer.refresh().expect("C:\\x");
+    assert_eq!(explorer.filter(), "t");
+    assert_eq!(explorer.filtered(), Some((explorer.len(), 5)));
+    let entries = [
+        ("build", FOLDER),
+        ("src", FOLDER),
+        ("canción.mp3", FILE),
+        ("notes.txt", FILE),
+        ("Src-old.txt", FILE),
+        ("new.txt", FILE),
+    ];
+    assert!(explorer.listed(request.ticket, Ok(listing(&entries))));
+    assert_eq!(explorer.filter(), "t");
+    assert_eq!(selected_name(&explorer).map(str::to_owned), selected);
+    // While it reads it again, the filter goes on.
+    let request = explorer.refresh().expect("C:\\x");
+    assert!(explorer.set_filter("tx"));
+    assert_eq!(explorer.filtered(), Some((explorer.len(), 6)));
+    assert!(explorer.listed(request.ticket, Ok(listing(&entries))));
+    assert_eq!(explorer.filter(), "tx");
+    // And without the filter, while it reads it again, the entry that it
+    // kept selected stays so when the folder comes.
+    assert!(explorer.set_filter("not"));
+    assert_eq!(selected_name(&explorer), Some("notes.txt"));
+    let request = explorer.refresh().expect("C:\\x");
+    assert!(explorer.set_filter(""));
+    assert_eq!(selected_name(&explorer), Some("notes.txt"));
+    assert!(explorer.listed(request.ticket, Ok(listing(&entries))));
+    assert_eq!(selected_name(&explorer), Some("notes.txt"));
+}
+
+#[test]
+fn letters_typed_while_it_reads_another_folder_filter_it_when_it_comes() {
+    let mut explorer = showing(r"C:\a\xc", &[("x", FILE)], false);
+    let request = explorer.parent().expect("C:\\a");
+    // The folder that it shows stays as it was.
+    assert!(!explorer.set_filter("c"));
+    assert_eq!(names(&explorer), ["x"]);
+    assert_eq!(explorer.filtered(), None);
+    let entries = [("a0", FOLDER), ("xc", FOLDER), ("c1", FOLDER), ("c2", FILE)];
+    assert!(explorer.listed(request.ticket, Ok(listing(&entries))));
+    assert_eq!(names(&explorer), ["c1", "c2", "xc"]);
+    // The best one, and not the folder where it was.
+    assert_eq!(selected_name(&explorer), Some("c1"));
+    assert_eq!(explorer.filtered(), Some((3, 4)));
+    // Typed and deleted: without letters, the folder where it was is not
+    // selected either.
+    let mut explorer = showing(r"C:\a\xc", &[("x", FILE)], false);
+    let request = explorer.parent().expect("C:\\a");
+    assert!(!explorer.set_filter("c"));
+    assert!(!explorer.set_filter(""));
+    assert!(explorer.listed(request.ticket, Ok(listing(&entries))));
+    assert_eq!(selected_name(&explorer), Some("a0"));
+}
+
 /// A step of the explorer, for the test of its promises.
 #[derive(Clone, Debug)]
 enum Step {
@@ -672,7 +927,14 @@ enum Step {
     First,
     Last,
     Hidden(bool),
+    /// One of [`FILTERS`], for the names of the answers, `e0`, `x.e1`, `e2`…
+    Filter(usize),
 }
+
+/// The filters of the test of the promises: none, one that all the names
+/// match, with a better score at the start than after a sign, a few that
+/// some match, and one that none does.
+const FILTERS: [&str; 5] = ["", "e", "1", "E2", "z"];
 
 fn step() -> impl Strategy<Value = Step> {
     prop_oneof![
@@ -695,6 +957,7 @@ fn step() -> impl Strategy<Value = Step> {
         Just(Step::First),
         Just(Step::Last),
         any::<bool>().prop_map(Step::Hidden),
+        (0..FILTERS.len()).prop_map(Step::Filter),
     ]
 }
 
@@ -727,7 +990,8 @@ proptest! {
                         } else {
                             let mut listing = Listing::new();
                             for (place, (hidden, folder)) in entries.into_iter().enumerate() {
-                                listing.push(&format!("e{place}"), Kind { folder, hidden, ..FILE });
+                                let name = if place % 2 == 0 { format!("e{place}") } else { format!("x.e{place}") };
+                                listing.push(&name, Kind { folder, hidden, ..FILE });
                             }
                             Ok(listing)
                         };
@@ -758,18 +1022,40 @@ proptest! {
                     explorer.set_show_hidden(show);
                     prop_assert_eq!(explorer.show_hidden(), show);
                 }
+                Step::Filter(index) => {
+                    explorer.set_filter(FILTERS[index]);
+                    prop_assert_eq!(explorer.filter(), FILTERS[index]);
+                }
             }
             let len = explorer.len();
             prop_assert_eq!(explorer.entries().count(), len);
             prop_assert_eq!(explorer.selected().is_some(), len > 0);
             prop_assert!(explorer.selected().is_none_or(|selected| selected < len));
-            if let Some(listing) = explorer.listing() {
-                let expected: Vec<&str> = listing
+            if let Some(shown) = &explorer.shown {
+                // The entries that pass the filter of what it shows, from
+                // the best score down, the same ones in their order.
+                let mut matcher = Matcher::new();
+                let mut expected: Vec<(i32, &str)> = shown
+                    .listing
                     .iter()
                     .filter(|entry| explorer.show_hidden() || !entry.kind.hidden)
-                    .map(|entry| entry.name)
+                    .filter_map(|entry| {
+                        matcher.score(&shown.query, entry.name).map(|score| (score, entry.name))
+                    })
                     .collect();
+                expected.sort_by_key(|&(score, _)| Reverse(score));
+                let expected: Vec<&str> = expected.into_iter().map(|(_, name)| name).collect();
                 prop_assert_eq!(names(&explorer), expected);
+                let other = explorer
+                    .reading()
+                    .is_some_and(|request| request.folder != shown.folder);
+                prop_assert_eq!(
+                    explorer.filtered(),
+                    (!shown.query.is_empty() && !other).then_some((len, explorer.total()))
+                );
+                if !other {
+                    prop_assert_eq!(&shown.query, &Query::new(explorer.filter()));
+                }
             }
             prop_assert_eq!(
                 explorer.target(),

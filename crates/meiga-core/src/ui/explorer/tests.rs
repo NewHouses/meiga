@@ -70,13 +70,63 @@ fn the_header_the_rows_the_strip_and_the_border_have_their_places() {
     assert_eq!(layout.name(2), Rect::new(30, 109, 379, 133));
     // 349 pixels: 49 cells of 7.
     assert_eq!(layout.name_columns(), 49);
-    assert_eq!(layout.header_text(), Rect::new(8, 32, 391, 60));
-    // 383 pixels: 54 cells.
-    assert_eq!(layout.header_columns(), 54);
+    // This PC, as the icons of the rows, and the path after it, as their
+    // names.
+    assert_eq!(layout.this_pc(), Rect::new(8, 38, 24, 54));
+    assert_eq!(layout.this_pc_highlight(), Rect::new(6, 35, 26, 57));
+    assert_eq!(layout.header_text(), Rect::new(30, 32, 391, 60));
+    // 361 pixels: 51 cells.
+    assert_eq!(layout.header_columns(), 51);
     assert_eq!(
         layout.crumb(&crumb(3..8, 8)),
-        Rect::new(8 + 21 - 2, 35, 8 + 56 + 2, 57)
+        Rect::new(30 + 21 - 2, 35, 30 + 56 + 2, 57)
     );
+    // Without the row of the filter.
+    assert!(!layout.is_filtering());
+    assert_eq!(layout.filter(), Rect::new(0, 61, 399, 61));
+    assert_eq!(layout.filter_line(), Rect::new(0, 61, 399, 61));
+}
+
+#[test]
+fn the_row_of_the_filter_goes_between_the_header_and_the_rows() {
+    let layout = layout().with_filter(true);
+    assert!(layout.is_filtering());
+    assert_eq!(layout.header(), Rect::new(0, 32, 399, 60));
+    assert_eq!(layout.line(), Rect::new(0, 60, 399, 61));
+    assert_eq!(layout.filter(), Rect::new(0, 61, 399, 89));
+    assert_eq!(layout.filter_line(), Rect::new(0, 89, 399, 90));
+    assert_eq!(layout.list(), Rect::new(0, 90, 387, 800));
+    assert_eq!(layout.strip(), Rect::new(387, 90, 399, 800));
+    // 710 pixels: 29 whole rows, and part of another one.
+    assert_eq!(layout.rows(), 29);
+    assert_eq!(layout.drawn_rows(), 30);
+    assert_eq!(layout.row(0), Rect::new(0, 90, 387, 114));
+    // Its icon and its text where the rows have theirs.
+    assert_eq!(layout.filter_icon(), Rect::new(8, 67, 24, 83));
+    assert_eq!(layout.filter_text(), Rect::new(30, 61, 391, 89));
+    assert_eq!(layout.filter_columns(), 51);
+    // Nothing goes anywhere there.
+    let header = Header::new(r"C:\Users\ana", layout.header_columns());
+    assert_eq!(
+        layout.part_at(Point::new(40, 70), &header, 0, 3),
+        Part::Panel
+    );
+    assert_eq!(
+        layout.part_at(Point::new(40, 89), &header, 0, 3),
+        Part::Panel
+    );
+    assert_eq!(
+        layout.part_at(Point::new(40, 90), &header, 0, 3),
+        Part::Entry(0)
+    );
+    // And back without it.
+    assert_eq!(layout.with_filter(false), self::layout());
+    assert_eq!(layout.with_filter(true), layout);
+    // A window that only has room for the header and the row of the filter.
+    let layout = Layout::new(area(1200, 80), 96, CELL, STRIP).with_filter(true);
+    assert_eq!(layout.filter(), Rect::new(0, 61, 399, 80));
+    assert!(layout.filter_line().is_empty());
+    assert!(layout.list().is_empty());
 }
 
 #[test]
@@ -91,6 +141,15 @@ fn the_sizes_grow_with_the_scale() {
     assert_eq!(layout.row(1), Rect::new(0, 112, 580, 148));
     assert_eq!(layout.icon(1), Rect::new(12, 118, 36, 142));
     assert_eq!(layout.name(1), Rect::new(45, 112, 568, 148));
+    assert_eq!(layout.this_pc(), Rect::new(12, 41, 36, 65));
+    assert_eq!(layout.header_text().left, 45);
+    // And a row of the filter of 42, with a line of 2.
+    let layout = layout.with_filter(true);
+    assert_eq!(layout.filter(), Rect::new(0, 76, 598, 118));
+    assert_eq!(layout.filter_line(), Rect::new(0, 118, 598, 120));
+    assert_eq!(layout.filter_icon(), Rect::new(12, 85, 36, 109));
+    assert_eq!(layout.filter_text().left, 45);
+    assert_eq!(layout.row(0).top, 120);
 }
 
 #[test]
@@ -127,24 +186,37 @@ fn what_is_under_a_point() {
     // The border and the line.
     assert_eq!(part(399, 100, 0, 3), Part::Panel);
     assert_eq!(part(10, 60, 0, 3), Part::Panel);
-    // The parts of the path, from the left of its text, 8 pixels in, in
+    // This PC, with its highlight, from 6 to 26 and from 35 to 57.
+    assert_eq!(part(6, 35, 0, 3), Part::ThisPc);
+    assert_eq!(part(25, 56, 0, 3), Part::ThisPc);
+    assert_eq!(part(5, 40, 0, 3), Part::Panel);
+    assert_eq!(part(26, 40, 0, 3), Part::Panel);
+    assert_eq!(part(10, 34, 0, 3), Part::Panel);
+    assert_eq!(part(10, 57, 0, 3), Part::Panel);
+    // The parts of the path, from the left of its text, 30 pixels in, in
     // cells of 7: `C:\` in 0..3, `Users` in 3..8, `\`, and `ana` in 9..12.
-    assert_eq!(part(8, 40, 0, 3), Part::Crumb(0));
-    assert_eq!(part(28, 40, 0, 3), Part::Crumb(0));
-    assert_eq!(part(29, 32, 0, 3), Part::Crumb(1));
-    assert_eq!(part(63, 59, 0, 3), Part::Crumb(1));
-    assert_eq!(part(64, 40, 0, 3), Part::Panel);
-    assert_eq!(part(71, 40, 0, 3), Part::Crumb(2));
-    assert_eq!(part(91, 40, 0, 3), Part::Crumb(2));
-    assert_eq!(part(92, 40, 0, 3), Part::Panel);
-    assert_eq!(part(7, 40, 0, 3), Part::Panel);
+    assert_eq!(part(30, 40, 0, 3), Part::Crumb(0));
+    assert_eq!(part(50, 40, 0, 3), Part::Crumb(0));
+    assert_eq!(part(51, 32, 0, 3), Part::Crumb(1));
+    assert_eq!(part(85, 59, 0, 3), Part::Crumb(1));
+    assert_eq!(part(86, 40, 0, 3), Part::Panel);
+    assert_eq!(part(93, 40, 0, 3), Part::Crumb(2));
+    assert_eq!(part(113, 40, 0, 3), Part::Crumb(2));
+    assert_eq!(part(114, 40, 0, 3), Part::Panel);
+    assert_eq!(part(29, 40, 0, 3), Part::Panel);
     // Outside: the bar, and the terminal.
     assert_eq!(part(10, 31, 0, 3), Part::Outside);
     assert_eq!(part(400, 100, 0, 3), Part::Outside);
     assert_eq!(part(10, 800, 0, 3), Part::Outside);
     // Without a width of cells, the path has no parts under the pointer.
     let flat = Layout::new(area(1200, 800), 96, Size::new(0, 16), STRIP);
-    assert_eq!(flat.part_at(Point::new(20, 40), &header, 0, 3), Part::Panel);
+    assert_eq!(flat.part_at(Point::new(40, 40), &header, 0, 3), Part::Panel);
+    // In This PC, its icon goes nowhere.
+    let header = Header::new(THIS_PC, layout.header_columns());
+    assert_eq!(
+        layout.part_at(Point::new(10, 40), &header, 0, 3),
+        Part::Panel
+    );
 }
 
 #[test]
@@ -203,7 +275,11 @@ fn this_pc_is_its_name_without_parts() {
     let header = Header::new(THIS_PC, 20);
     assert_eq!(text_of(&header), "This PC");
     assert!(header.crumbs.is_empty());
+    assert!(!header.this_pc);
     assert_eq!(text_of(&Header::new(THIS_PC, 4)), "Thi…");
+    // Everywhere else, This PC goes there.
+    assert!(Header::new(r"C:\", 20).this_pc);
+    assert!(Header::new(r"\\server\share\", 0).this_pc);
 }
 
 #[test]

@@ -106,7 +106,7 @@ use meiga_win::event::{Event, HandlerError};
 use meiga_win::window::{self, Pointer, Waker, Window};
 
 use crate::app::TITLE;
-use crate::explorer::{ExplorerView, Threads};
+use crate::explorer::{self, ExplorerView, Threads};
 use crate::frames::{self, Scene};
 use crate::menu::MenuView;
 use crate::mouse::Response;
@@ -787,11 +787,12 @@ impl Tabs {
 
     /// The window gained or lost the focus, at `now`. Without it, the menu
     /// closes, but not the explorer, and the buttons of the window on the
-    /// bar look dimmer; the editing of a name goes on, without its caret,
-    /// until the window gets the focus again (ADR 0031). With it, the bar,
-    /// the editing and the explorer read again how fast two clicks are a
-    /// double click, the explorer also how far the wheel scrolls, and the
-    /// editing how its caret blinks, which can change while meiga runs.
+    /// bar look dimmer; the editing of a name, and the filter of the
+    /// explorer, go on without their caret until the window gets the focus
+    /// again (ADR 0031). With it, the bar, the editing and the explorer read
+    /// again how fast two clicks are a double click, the explorer also how
+    /// far the wheel scrolls, and the editing and the explorer how their
+    /// caret blinks, which can change while meiga runs.
     pub fn focus(&mut self, window: &Window, focused: bool, now: Instant) {
         if !focused {
             self.close_menu(window);
@@ -801,12 +802,16 @@ impl Tabs {
             if let Some(editor) = &mut self.editor {
                 editor.set_settings(Settings::read(window.dpi()));
             }
-            self.explorer.set_settings(mouse);
+            self.explorer.set_settings(explorer::Settings {
+                mouse,
+                caret: window::caret_settings(),
+            });
         }
         self.focused = focused;
         if let Some(editor) = &mut self.editor {
             editor.focus(focused, now);
         }
+        self.explorer.focus(focused, now);
         self.bar.set_focused(focused);
         self.view.focus(focused, now);
     }
@@ -841,7 +846,10 @@ impl Tabs {
             self.terminal_area(),
             self.view.dpi(),
             self.bar.cell(),
-            window::mouse_settings(),
+            explorer::Settings {
+                mouse: window::mouse_settings(),
+                caret: window::caret_settings(),
+            },
             now,
         );
         self.explorer_tab = Some(active);
@@ -921,13 +929,25 @@ impl Tabs {
     /// program gets it when it goes up, if it went down for the program,
     /// and nobody does, if a shortcut took it, as the one that opened the
     /// menu. While a name is edited, or the explorer is open, the keys are
-    /// for them in the same way.
+    /// for them in the same way; and the explorer also gets the ones that go
+    /// up, for its filter: Backspace, and Alt, which brings the character of
+    /// the code typed with it on the numeric keypad.
     pub fn key(&mut self, window: &Window, event: &KeyEvent) -> Response {
         if self.editor.is_some() {
             return self.edit_key(window, event);
         }
         if self.explorer.is_open() && event.down {
             return self.explorer_key(window, event);
+        }
+        if self.explorer.is_open() {
+            let code =
+                event.key == VK_MENU && event.character != 0 && !self.view.holds_key(VK_MENU);
+            let mut response = self.view.key(window, event);
+            if event.key != VK_MENU || code {
+                self.explorer.key(event, Instant::now());
+            }
+            response.redraw |= self.explorer.wants_frame();
+            return response;
         }
         if !self.menu.is_open() || !event.down {
             return self.view.key(window, event);
@@ -953,7 +973,8 @@ impl Tabs {
     /// the menu, it is for the panel, and the program does not get it, nor
     /// when it goes up, and one that was down before does nothing while it
     /// repeats. The shortcut of the explorer closes it, and the other ones
-    /// do nothing.
+    /// do nothing. What it pastes in its filter comes from the clipboard of
+    /// `window`; if another program keeps the clipboard open, nothing.
     fn explorer_key(&mut self, window: &Window, event: &KeyEvent) -> Response {
         if self.view.holds_key(event.key) || self.view.took_for_a_shortcut(event.key) {
             return Response::default();
@@ -963,7 +984,12 @@ impl Tabs {
         if self.view.action(event) == Some(Action::Explorer) {
             self.close_explorer(window);
         } else {
-            self.explorer.key(event, Instant::now());
+            let now = Instant::now();
+            if self.explorer.key(event, now) == explorer::Keyed::Paste
+                && let Ok(Some(text)) = meiga_win::clipboard::read_text(window)
+            {
+                self.explorer.paste(&text, now);
+            }
             // Closed with a button down in it: the window lets the mouse go.
             if pressed && !self.explorer.is_open() {
                 window.release_mouse();
