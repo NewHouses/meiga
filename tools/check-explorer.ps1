@@ -800,6 +800,33 @@ function Wait-Panel([int]$From, [string]$What) {
     Wait-Quiet $(if ($late) { 1500 } else { 400 })
 }
 
+# Enter on the entry that the search below the folder found, which goes to
+# its folder, as Wait-Panel waits for. The search, in the background mode of
+# Windows, gives way to everything else: on a busy machine, it may not have
+# found the entry yet, and Enter without entries does nothing. So, while the
+# panel does not go there, Enter again, every second.
+function Send-EnterOnFound([string]$What) {
+    $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
+    while ($true) {
+        $start = @(Get-Log).Count
+        Send-Press $VK_RETURN
+        $again = [DateTime]::UtcNow.AddSeconds(1)
+        while ([DateTime]::UtcNow -lt $again) {
+            if (@(Get-Areas (Get-Frames $start) | Where-Object { Test-Inside $panel.Rect $_ }).Count -gt 0) {
+                Wait-Panel $start $What
+                return
+            }
+            Start-Sleep -Milliseconds 20
+        }
+        if ($process.HasExited) {
+            throw "$exe ended with exit code $($process.ExitCode): $What`: the window did not draw the panel, $(Show-Rect $panel.Rect)."
+        }
+        if ([DateTime]::UtcNow -gt $deadline) {
+            throw "$What`: the window did not draw the panel, $(Show-Rect $panel.Rect)."
+        }
+    }
+}
+
 # Waits until meiga stops drawing, and checks that the frames after the first
 # $From lines of the log drew the panel and the button of the explorer, and
 # nothing outside them, as when the panel opens or closes; otherwise throws
@@ -1614,7 +1641,8 @@ try {
     # filter, with many selected, on the way to row 02.csv, and the search
     # keeps its thread, and what it walked; Esc closes the panel, which
     # ends it, and then meiga uses next to no processor. Opened again, the
-    # panel keeps its selection.
+    # panel keeps its selection. Enter on an entry found below goes again
+    # until the search has found it (Send-EnterOnFound).
     $start = @(Get-Log).Count
     Set-Text 'w 02'
     Send-Press $VK_V $ctrlKeys
@@ -1626,9 +1654,7 @@ try {
         "With the filter w 02, the thread of the search, folder search, did not have a priority lower than normal, but '$($api::PriorityOf($process.Id, 'folder search'))'."
     }
     $priority = $api::PriorityOf($process.Id, 'folder search')
-    $start = @(Get-Log).Count
-    Send-Press $VK_RETURN
-    Wait-Panel $start 'Enter on row 02.csv, found below the folder, in many'
+    Send-EnterOnFound 'Enter on row 02.csv, found below the folder, in many'
     Wait-For { $null -eq $api::PriorityOf($process.Id, 'folder search') } {
         'In many, the thread of the search below the folder of the check did not end.'
     }
@@ -1648,9 +1674,7 @@ try {
     $start = @(Get-Log).Count
     Send-Press $VK_H $ctrlKeys
     $null = Assert-Inside $start $panel.Rect 'Ctrl+H, with the filter nest'
-    $start = @(Get-Log).Count
-    Send-Press $VK_RETURN
-    Wait-Panel $start 'Enter on nest, found below the folder, in hidden'
+    Send-EnterOnFound 'Enter on nest, found below the folder, in hidden'
     $start = @(Get-Log).Count
     Send-Press $VK_DOWN
     Assert-Nothing $start 'Down in nest, where Enter went'
