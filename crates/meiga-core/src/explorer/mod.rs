@@ -35,8 +35,9 @@
 //! selection, the best entry stays selected.
 //!
 //! Subphase 5.2 draws it, with the keys and the mouse; 5.5 takes the shell
-//! of the tab to one of its folders, and 5.6 goes through the folders of
-//! WSL.
+//! of the tab to one of its folders; and 5.6 goes through the folders of
+//! WSL (ADR 0042): to the drive itself from where the distribution of the
+//! tab mounts it, and This PC lists the distributions, with the drives.
 
 pub mod path;
 #[cfg(test)]
@@ -46,6 +47,7 @@ use std::cmp::{Ordering, Reverse};
 
 use crate::search::{Matcher, Query};
 use crate::sort::merge_sort_by;
+use crate::wsl::Distribution;
 
 /// The folders that the search below a folder skips, unless the
 /// configuration says others (`[explorer] ignore`): the ones of the version
@@ -591,6 +593,9 @@ pub struct Explorer {
     filter: String,
     /// Scores the names for the filter, with the memory that it keeps.
     matcher: Matcher,
+    /// The distribution of WSL of the shell of its tab, whose folders where
+    /// it mounts the drives are the drives (ADR 0042).
+    distribution: Option<Distribution>,
 }
 
 impl Explorer {
@@ -601,6 +606,15 @@ impl Explorer {
             show_hidden,
             ..Self::default()
         }
+    }
+
+    /// The distribution of WSL where the shell of its tab runs, if it is a
+    /// bash of WSL (ADR 0042): from now on, going to one of its folders
+    /// where it mounts the drives of Windows, through its share, which does
+    /// not serve them, goes to the drive, as `\\wsl.localhost\Ubuntu\mnt\c`
+    /// to `C:\`.
+    pub fn set_distribution(&mut self, distribution: Option<Distribution>) {
+        self.distribution = distribution;
     }
 
     /// Goes to `folder`, a path of Windows, which it normalizes
@@ -653,15 +667,13 @@ impl Explorer {
     /// it shows, without a filter, and selects there the folder where it
     /// was: pressed twice before the first answer comes, it goes up twice.
     /// From a root, it goes to [`path::THIS_PC`], and selects there its
-    /// drive, if it is one, whose letter This PC has in upper case. This PC
-    /// has nowhere to go.
+    /// drive, or its distribution of WSL, if it is one, as This PC lists
+    /// them ([`path::this_pc_name`]). This PC has nowhere to go.
     pub fn parent(&mut self) -> Option<Request> {
         let target = self.target()?;
         let (folder, name) = match path::parent(target) {
             Some((folder, name)) => (folder.to_owned(), name.to_owned()),
-            None if path::is_root(target) => {
-                (path::THIS_PC.to_owned(), target.to_ascii_uppercase())
-            }
+            None if path::is_root(target) => (path::THIS_PC.to_owned(), path::this_pc_name(target)),
             None => return None,
         };
         let request = self.request(folder, Some(name));
@@ -671,15 +683,15 @@ impl Explorer {
 
     /// Goes to This PC ([`path::THIS_PC`]) from the folder that it goes to,
     /// or else from the one that it shows, without a filter, and selects
-    /// there its drive, if it is on one, whose letter This PC has in upper
-    /// case. From This PC, it goes nowhere.
+    /// there its drive, or its distribution of WSL, if it is on one, as This
+    /// PC lists them ([`path::this_pc_name`]). From This PC, it goes nowhere.
     pub fn this_pc(&mut self) -> Option<Request> {
         let target = self.target()?;
         if target == path::THIS_PC {
             return None;
         }
-        let drive = target[..path::root_len(target)].to_ascii_uppercase();
-        let request = self.request(path::THIS_PC.to_owned(), Some(drive));
+        let root = path::this_pc_name(&target[..path::root_len(target)]);
+        let request = self.request(path::THIS_PC.to_owned(), Some(root));
         self.clear_filter();
         Some(request)
     }
@@ -701,7 +713,15 @@ impl Explorer {
         Some(self.request(folder, select))
     }
 
+    /// A request for `folder`, which selects `select` when its answer comes:
+    /// a folder of the distribution of its tab where it mounts the drives, as
+    /// the drive itself ([`Explorer::set_distribution`]).
     fn request(&mut self, folder: String, select: Option<String>) -> Request {
+        let folder = self
+            .distribution
+            .as_ref()
+            .and_then(|distribution| distribution.drive_path(&folder))
+            .unwrap_or(folder);
         self.tickets += 1;
         let request = Request {
             ticket: Ticket(self.tickets),

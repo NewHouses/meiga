@@ -27,6 +27,11 @@
 //! block, or before it sorts; and at the end of the program, it waits for
 //! all of them. A folder of the network that does not answer keeps only its
 //! own thread waiting, until Windows gives up.
+//!
+//! This PC lists the drives and the distributions of WSL (ADR 0042), whose
+//! folders Windows serves through `\\wsl.localhost` over 9P: there, the
+//! names that start with a dot are hidden, as `ls` hides them, since WSL
+//! gives them without the attribute.
 
 use std::borrow::Cow;
 use std::io;
@@ -41,6 +46,7 @@ use std::time::{Duration, Instant};
 
 use meiga_core::explorer::path::THIS_PC;
 use meiga_core::explorer::{Kind, Listing, Request, Ticket};
+use meiga_core::wsl;
 use windows_sys::Win32::Foundation::{
     ERROR_CANCELLED, ERROR_DIRECTORY, ERROR_FILE_NOT_FOUND, ERROR_INSUFFICIENT_BUFFER,
     ERROR_INVALID_PARAMETER, ERROR_NO_MORE_FILES, FALSE, GetLastError, INVALID_HANDLE_VALUE,
@@ -55,7 +61,7 @@ use windows_sys::Win32::Storage::FileSystem::{
 };
 use windows_sys::Win32::System::Threading::WaitForSingleObject;
 
-use crate::{Error, wide};
+use crate::{Error, profiles, wide};
 
 /// How much of a folder each call reads: in subphase 5.1, 16 and 32 KiB were
 /// the fastest, and 4 and 64 KiB, the sizes of `FindFirstFileExW`, slower.
@@ -74,16 +80,18 @@ const NAME_SURROGATE: u32 = 0x2000_0000;
 /// of the Explorer of Windows, the folders first. It stops with
 /// `ERROR_CANCELLED` if `cancel` is true before a block of the folder, or
 /// before it sorts them. A file is not a folder: `ERROR_DIRECTORY`. This
-/// PC ([`THIS_PC`]) gives the drives.
+/// PC ([`THIS_PC`]) gives the drives and the distributions of WSL. In a
+/// folder of a distribution, a name that starts with a dot is hidden
+/// ([`hidden`]).
 pub fn read(folder: &str, cancel: &AtomicBool) -> Result<Listing, Error> {
     if folder == THIS_PC {
-        return drives();
+        return this_pc();
     }
     let entries = entries(folder, cancel)?;
     if cancel.load(Ordering::Relaxed) {
         return Err(cancelled());
     }
-    Ok(entries.sorted())
+    Ok(entries.sorted(wsl::is_wsl(folder)))
 }
 
 /// The entries of `folder`, a path of the explorer, as Windows gives them,
@@ -121,22 +129,26 @@ pub(crate) fn entries(folder: &str, cancel: &AtomicBool) -> Result<Entries, Erro
     }
 }
 
-/// The drives of This PC ([`THIS_PC`]): their roots, as `C:\`, in the order
-/// of their letters, also the drives of the network that the user
-/// connected. It reads nothing from them, which one of the network that
-/// does not answer could make wait.
-fn drives() -> Result<Listing, Error> {
+/// The entries of This PC ([`THIS_PC`]): the roots of the drives, as `C:\`,
+/// in the order of their letters, also the drives of the network that the
+/// user connected; and then the roots of the distributions of WSL, as
+/// `\\wsl.localhost\Ubuntu\` (ADR 0042), from the registry, in the order of
+/// the menu of the profiles ([`profiles::distributions`]). It reads nothing
+/// from them, which a drive of the network that does not answer, or a
+/// distribution that is not running, could make wait.
+fn this_pc() -> Result<Listing, Error> {
     // SAFETY: GetLogicalDrives has no preconditions.
     let mask = unsafe { GetLogicalDrives() };
     if mask == 0 {
         return Err(Error::last("GetLogicalDrives"));
     }
-    Ok(drive_roots(mask))
+    Ok(this_pc_roots(mask, &profiles::distributions()))
 }
 
 /// The roots of the drives whose letters are the bits of `mask`, from A,
-/// the lowest one, to Z, as folders.
-fn drive_roots(mask: u32) -> Listing {
+/// the lowest one, to Z, and then the ones of the `distributions` of WSL,
+/// as folders.
+fn this_pc_roots(mask: u32, distributions: &[String]) -> Listing {
     let folder = Kind {
         folder: true,
         ..Kind::default()
@@ -146,6 +158,9 @@ fn drive_roots(mask: u32) -> Listing {
         if mask & (1 << bit) != 0 {
             listing.push(&format!("{}:\\", char::from(letter)), folder);
         }
+    }
+    for name in distributions {
+        listing.push(&wsl::root(name), folder);
     }
     listing
 }
@@ -286,21 +301,23 @@ impl Entries {
         }
     }
 
-    /// The listing of the entries, in the order of the Explorer.
-    fn sorted(self) -> Listing {
+    /// The listing of the entries, in the order of the Explorer; in a folder
+    /// of a distribution of WSL, if `linux`, with the names that start with a
+    /// dot hidden ([`hidden`]).
+    fn sorted(self, linux: bool) -> Listing {
         let mut listing = Listing::with_capacity(self.records.len(), self.units.len() * 3 / 2);
         let mut name = String::new();
         for record in &self.records {
             name.clear();
             let mut lossy = false;
-            for decoded in char::decode_utf16(self.units[record.start..record.end].iter().copied())
-            {
+            let units = &self.units[record.start..record.end];
+            for decoded in char::decode_utf16(units.iter().copied()) {
                 name.push(decoded.unwrap_or_else(|_| {
                     lossy = true;
                     char::REPLACEMENT_CHARACTER
                 }));
             }
-            listing.push(&name, kind(record, lossy));
+            listing.push(&name, kind(record, units, lossy, linux));
         }
         let keys = SortKeys::of(&self);
         listing.sort_by(|a, b| keys.get(a).cmp(keys.get(b)));
@@ -308,15 +325,25 @@ impl Entries {
     }
 }
 
-/// What a record says that its entry is.
-pub(crate) fn kind(record: &Record, lossy: bool) -> Kind {
+/// What a record says that its entry is, whose name is `name`, in UTF-16;
+/// `linux` if it is in a folder of a distribution of WSL ([`hidden`]).
+pub(crate) fn kind(record: &Record, name: &[u16], lossy: bool, linux: bool) -> Kind {
     let reparse_point = record.attributes & FILE_ATTRIBUTE_REPARSE_POINT != 0;
     Kind {
         folder: record.attributes & FILE_ATTRIBUTE_DIRECTORY != 0,
         link: reparse_point && record.tag & NAME_SURROGATE != 0,
-        hidden: record.attributes & FILE_ATTRIBUTE_HIDDEN != 0,
+        hidden: hidden(record, name, linux),
         lossy,
     }
+}
+
+/// Whether the entry of a record, whose name is `name`, in UTF-16, is
+/// hidden: its attribute says so; or, in a folder of a distribution of WSL,
+/// if `linux`, its name starts with a dot, as `ls` hides it, since WSL gives
+/// its files without the attribute (ADR 0042).
+pub(crate) fn hidden(record: &Record, name: &[u16], linux: bool) -> bool {
+    record.attributes & FILE_ATTRIBUTE_HIDDEN != 0
+        || (linux && name.first() == Some(&u16::from(b'.')))
 }
 
 fn broken() -> Error {
@@ -731,6 +758,8 @@ mod tests {
                     attributes,
                     tag,
                 },
+                &[],
+                false,
                 false,
             )
         };
@@ -868,18 +897,58 @@ mod tests {
     }
 
     #[test]
-    fn this_pc_has_the_roots_of_the_drives() {
-        let roots = drive_roots(0b101 | 1 << 25 | 1 << 26 | 1 << 31);
-        // Only A to Z: the other bits are not drives.
-        assert_eq!(names(&roots), [r"A:\", r"C:\", r"Z:\"]);
+    fn this_pc_has_the_roots_of_the_drives_and_of_the_distributions_of_wsl() {
+        let distributions = ["Ubuntu".to_owned(), "Debian".to_owned()];
+        let roots = this_pc_roots(0b101 | 1 << 25 | 1 << 26 | 1 << 31, &distributions);
+        // Only A to Z: the other bits are not drives. The distributions
+        // after them, in their order.
+        assert_eq!(
+            names(&roots),
+            [
+                r"A:\",
+                r"C:\",
+                r"Z:\",
+                r"\\wsl.localhost\Ubuntu\",
+                r"\\wsl.localhost\Debian\"
+            ]
+        );
         assert!(roots.iter().all(|entry| entry.kind.folder
             && !entry.kind.link
             && !entry.kind.hidden
             && !entry.kind.lossy));
-        assert!(drive_roots(0).is_empty());
+        assert!(this_pc_roots(0, &[]).is_empty());
         let drive = std::env::var("SystemDrive").expect("the drive of Windows");
         let this_pc = read_now(THIS_PC).unwrap();
         assert!(names(&this_pc).contains(&format!(r"{}\", drive.to_ascii_uppercase()).as_str()));
+        // The distributions of this computer, as the profiles find them.
+        let found: Vec<String> = profiles::distributions()
+            .iter()
+            .map(|name| wsl::root(name))
+            .collect();
+        assert!(names(&this_pc).ends_with(&found.iter().map(String::as_str).collect::<Vec<_>>()));
+    }
+
+    #[test]
+    fn in_a_folder_of_wsl_the_names_that_start_with_a_dot_are_hidden() {
+        // As WSL gives them: without the attribute. Records of 88 bytes, to
+        // fit the names after their headers.
+        let mut block = vec![0; 4 * 88];
+        record(&mut block, 0, 88, 0, 14, ".bashrc");
+        record(&mut block, 88, 88, FILE_ATTRIBUTE_DIRECTORY, 12, ".cache");
+        record(&mut block, 176, 88, FILE_ATTRIBUTE_DIRECTORY, 6, "src");
+        record(&mut block, 264, 0, FILE_ATTRIBUTE_HIDDEN, 2, "h");
+        let hidden_names = |linux| {
+            let listing = take(&block).unwrap().sorted(linux);
+            let mut hidden: Vec<String> = listing
+                .iter()
+                .filter(|entry| entry.kind.hidden)
+                .map(|entry| entry.name.to_owned())
+                .collect();
+            hidden.sort();
+            hidden
+        };
+        assert_eq!(hidden_names(true), [".bashrc", ".cache", "h"]);
+        assert_eq!(hidden_names(false), ["h"]);
     }
 
     #[test]
