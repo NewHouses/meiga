@@ -115,13 +115,14 @@ impl Shell {
 
     /// Whether the shell can get `path`, a path of Windows, as far as its
     /// characters go: it is [`writable`] and, in WSL, it has none of the
-    /// characters that WSL gives for the control characters of Linux. One
-    /// that it can get, but that [`Shell::go_to`] or [`Shell::quote`] does
-    /// not give, is one that the shell has no path for.
+    /// characters that WSL gives for the control characters of Linux,
+    /// `U+F001` to `U+F01F`. One that it can get, but that [`Shell::go_to`]
+    /// or [`Shell::quote`] does not give, is one that the shell has no path
+    /// for.
     pub fn takes(&self, path: &str) -> bool {
         writable(path)
             && !(matches!(self, Self::Wsl(_))
-                && path.chars().any(|c| ('\u{F000}'..='\u{F01F}').contains(&c)))
+                && path.chars().any(|c| ('\u{F001}'..='\u{F01F}').contains(&c)))
     }
 }
 
@@ -406,14 +407,20 @@ mod tests {
         }
         // In WSL, nor one with the characters that WSL gives for the control
         // characters, which it would turn into them; the other shells take
-        // them as they are.
+        // them as they are. The one of NUL, which no name of Linux has, is
+        // itself.
         let path = "\\\\wsl.localhost\\Ubuntu\\a\u{F009}b";
         let wsl = Shell::Wsl(ubuntu());
         assert_eq!(wsl.go_to(path), None);
-        assert_eq!(wsl.quote("C:\\a\u{F000}"), None);
+        assert_eq!(wsl.quote("C:\\a\u{F001}"), None);
         assert!(!wsl.takes(path));
         assert!(Shell::PowerShell.takes(path));
         assert!(Shell::PowerShell.go_to(path).is_some());
+        assert_eq!(
+            wsl.quote("C:\\a\u{F000}").as_deref(),
+            Some("'/mnt/c/a\u{F000}'")
+        );
+        assert!(wsl.takes("C:\\a\u{F000}"));
         // One that it takes, without a path in it.
         assert!(wsl.takes(r"\\server\share"));
     }

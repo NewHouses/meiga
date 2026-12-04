@@ -50,7 +50,11 @@ impl Distribution {
     /// a name that cannot go in a path of Windows, as an empty one, or one
     /// with a `\`; and a folder that is not absolute is none.
     pub fn new(name: &str, drives: Option<&str>) -> Option<Self> {
-        if name.is_empty() || name.chars().any(|c| c == '/' || needs_escape(c)) {
+        if name.is_empty()
+            || name
+                .chars()
+                .any(|c| c == '/' || c == '\0' || needs_escape(c))
+        {
             return None;
         }
         let drives = drives
@@ -188,10 +192,10 @@ fn split(path: &str) -> Option<(&str, &str)> {
 }
 
 /// Whether Windows does not allow `c` in names, so that WSL gives it as
-/// another character.
+/// another character: not NUL, which no name of Linux has, so that the
+/// character of NUL, `U+F000`, stays itself, as WSL leaves it.
 fn needs_escape(c: char) -> bool {
-    (c.is_ascii_control() && c != '\x7f')
-        || matches!(c, '"' | '*' | ':' | '<' | '>' | '?' | '\\' | '|')
+    ('\x01'..='\x1f').contains(&c) || matches!(c, '"' | '*' | ':' | '<' | '>' | '?' | '\\' | '|')
 }
 
 /// Adds to `windows`, a path of Windows that ends with `\`, the parts of
@@ -292,10 +296,17 @@ mod tests {
         );
         assert_eq!(ubuntu.windows_path("/mnt/c/a:b"), "C:\\a\u{F03A}b");
         // The others stay: DEL, which Windows allows, and the ones of
-        // Windows that a name can have.
+        // Windows that a name can have; and the character of NUL, which no
+        // name of Linux has, both ways.
         assert_eq!(
-            ubuntu.windows_path("/a\u{7f}b/c d'e%f~g.é"),
-            "\\\\wsl.localhost\\Ubuntu\\a\u{7f}b\\c d'e%f~g.é"
+            ubuntu.windows_path("/a\u{7f}b/c d'e%f~g.é/\u{F000}"),
+            "\\\\wsl.localhost\\Ubuntu\\a\u{7f}b\\c d'e%f~g.é\\\u{F000}"
+        );
+        assert_eq!(
+            ubuntu
+                .linux_path("\\\\wsl.localhost\\Ubuntu\\a\u{F000}b")
+                .as_deref(),
+            Some("/a\u{F000}b")
         );
     }
 
@@ -404,6 +415,10 @@ mod tests {
     }
 
     proptest! {
+        // Without the characters of the area for private use that WSL gives
+        // for the ones that Windows does not allow, as `U+F03A`: a name of
+        // Linux that has one comes back as the character that it stands for,
+        // as with WSL itself, which gives both the same way.
         #[test]
         fn a_folder_of_linux_goes_and_comes_back(
             parts in proptest::collection::vec("[a-z:*?\"<>|\\\\\t\u{1}\u{7f} é.%'~-]{1,6}", 0..5),
