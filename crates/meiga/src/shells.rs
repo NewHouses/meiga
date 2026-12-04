@@ -3,7 +3,9 @@
 //! button + opens; the environment of their programs; and the shell
 //! integration of PowerShell (ADR 0033), of cmd (ADR 0034) and of bash in WSL
 //! (ADR 0035). And the shortcuts, which `config.toml` changes too (ADR
-//! 0023), and the folders that the search of the explorer skips (ADR 0040).
+//! 0023), the folders that the search of the explorer skips (ADR 0040), and
+//! the name of this computer, with which the explorer knows a shell of WSL
+//! in a tab of PowerShell or cmd (ADR 0041).
 //!
 //! meiga reads `%APPDATA%\meiga\config.toml` once, when it starts, and
 //! finds the shells then and each time that the menu of the profiles opens,

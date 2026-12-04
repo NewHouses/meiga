@@ -394,7 +394,9 @@ pub enum Cannot {
     /// Shift+Enter in This PC, which is not a folder.
     ThisPc,
     /// The name of the entry is not valid UTF-16, or its path has a control
-    /// character, which the shells read as keys.
+    /// character, which the shells read as keys, or one that Windows does
+    /// not allow in a name, as `"`, which the folder that a shell gave can
+    /// have (ADR 0041).
     Name,
     /// The program of the tab ended.
     Ended,
@@ -1525,13 +1527,15 @@ impl ExplorerView {
         }
     }
 
-    /// Asks the tab of the folder for what Enter does (subphase 5.5): with
-    /// Shift, on the folder that the panel shows, and otherwise on the entry
-    /// that is selected, unless the panel shows no entries. On a folder, it
-    /// takes the shell of the tab there, and on a file it writes its path
-    /// at its prompt; with Ctrl, it opens a tab in the folder, or in the
-    /// one of the file. This PC is not a folder, and the path of a name that
-    /// is not valid UTF-16 cannot be written: the note says it.
+    /// Asks the tab of the folder for what Enter does (subphase 5.5), unless
+    /// the panel shows no entries, while it reads a folder, which is not
+    /// sure yet: with Shift, on the folder that the panel shows, also one
+    /// that it could not read, and otherwise on the entry that is selected.
+    /// On a folder, it takes the shell of the tab there, and on a file it
+    /// writes its path at its prompt; with Ctrl, it opens a tab in the
+    /// folder, or in the one of the file. This PC is not a folder, and the
+    /// path of a name that is not valid UTF-16 cannot be written: the note
+    /// says it.
     fn accept(&mut self, new_tab: bool, shown: bool) {
         if self.hides_entries() {
             return;

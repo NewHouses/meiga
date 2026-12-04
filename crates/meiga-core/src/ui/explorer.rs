@@ -86,8 +86,8 @@ pub enum Part {
     /// The strip of the scroll bar.
     Strip,
     /// The rest of the panel: its border, the lines, the header outside This
-    /// PC and the parts of the path, the row of the filter, and the rows
-    /// without entries.
+    /// PC and the parts of the path, the row of the filter, the rows without
+    /// entries, and the note at its bottom.
     Panel,
     /// The window outside the panel.
     Outside,

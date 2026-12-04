@@ -54,10 +54,10 @@ impl Shell {
     /// last mark B says, tells: PowerShell and cmd, as they are; and bash,
     /// only in WSL, when `folder`, the last folder that it gave, if it is one
     /// of this computer, is a URL of WSL: in a tab whose program, `command`,
-    /// is `wsl.exe`, or with the name of this computer, `computer`, as a WSL
-    /// started from PowerShell or cmd gives it. `None` for bash in another
-    /// computer, or for the bash of Git, whose folders are not the ones of
-    /// WSL.
+    /// is `wsl.exe`; or, in any tab, without a computer, or of `localhost`,
+    /// or with the name of this computer, `computer`, as a WSL started from
+    /// PowerShell or cmd gives it. `None` for bash in another computer, or
+    /// for the bash of Git, whose folders are not the ones of WSL.
     pub fn at(
         integration: IntegratedShell,
         folder: Option<&Folder>,
@@ -126,9 +126,13 @@ pub fn writable(path: &str) -> bool {
 }
 
 /// Whether `path` can be a path of Windows, as far as its characters go:
-/// without any of the ones that Windows does not allow in a name, `"`, `<`,
-/// `>`, `|`, `*` and `?`, after the `\\?\` that can start it. The folder
-/// that a shell gave can be any text (ADR 0041).
+/// without any of the ones that Windows does not allow in a name and that
+/// can close or end quotes, or a command, `"`, `<`, `>`, `|`, `*` and `?`,
+/// after the `\\?\` that can start it. The folder that a shell gave can be
+/// any text (ADR 0041). The control characters, which the shells read as
+/// keys, are for [`writable`]; and a `:` after the drive, as of a stream of
+/// NTFS, quotes as any other character, and the shell says that it cannot
+/// go there.
 pub fn possible(path: &str) -> bool {
     !path
         .strip_prefix(r"\\?\")
