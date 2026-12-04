@@ -422,7 +422,7 @@ fn main() -> ExitCode {
 /// session of the distribution starts it, also after the share started the
 /// distribution.
 fn wsl_folder() -> Option<PathBuf> {
-    let Some(name) = profiles::distributions().into_iter().next() else {
+    let Some(name) = profiles::installed_distributions().into_iter().next() else {
         println!("No distribution of WSL: the reading through 9P is left out.");
         return None;
     };

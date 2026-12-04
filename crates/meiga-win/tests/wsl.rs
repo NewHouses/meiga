@@ -14,7 +14,10 @@
 //! script is in a folder with a quote, spaces and accents, as a name of a
 //! user can have. Without WSL, as in CI, or without bash 5.1 or newer, in
 //! which the script does nothing, each test says so and passes:
-//! `tools\check-bash.ps1` checks the script in the bash of Linux there.
+//! `tools\check-bash.ps1` checks the script in the bash of Linux there. The
+//! tests suppose that WSL mounts the drives in `/mnt/`, as it does unless
+//! `/etc/wsl.conf` says another folder: with another one, or none, they
+//! fail.
 
 // Clippy allows them in test functions (clippy.toml), but not in the helpers
 // of an integration test, where a panic is also how a test fails.
@@ -29,11 +32,12 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
 
 use meiga_core::environment;
+use meiga_core::explorer::path::THIS_PC;
 use meiga_core::geometry::GridSize;
 use meiga_core::prompt::Shell;
 use meiga_core::shell::{self, Integration};
 use meiga_core::term::{Folder, IntegratedShell, Mark, Terminal};
-use meiga_core::wsl::Distribution;
+use meiga_core::wsl::{self, Distribution};
 use meiga_win::conpty::{Command, Conpty, Input, Output, Pty};
 use meiga_win::{Error, folders, profiles};
 
@@ -552,6 +556,8 @@ fn the_explorer_takes_bash_in_wsl_to_its_own_folders_by_their_paths_of_windows()
     // started the distribution, and wrote there, before.
     let linux_root = format!("/var/tmp/meiga-wsl-{}-linux", process::id());
     let root = LinuxFolder(distribution.windows_path(&linux_root));
+    // Without what a run with the same number of process left.
+    let _ = fs::remove_dir_all(&root.0);
     let paths: Vec<(String, String)> = LINUX_NAMES
         .iter()
         .map(|(linux, windows)| {
@@ -569,6 +575,9 @@ fn the_explorer_takes_bash_in_wsl_to_its_own_folders_by_their_paths_of_windows()
     }
     let dot = listing.get(listing.position(".hidden").unwrap()).unwrap();
     assert!(dot.kind.hidden);
+    // This PC has its root, after the drives.
+    let this_pc = folders::read(THIS_PC, &AtomicBool::new(false)).unwrap();
+    assert!(this_pc.position(&wsl::root(&name)).is_some(), "{name}");
     let mut session = Session::start(&line, &folders.environment(true));
     session.prompts(1);
     let shell = Shell::at(
@@ -612,13 +621,17 @@ fn the_explorer_takes_bash_in_wsl_to_its_own_folders_by_their_paths_of_windows()
         "{files:?}: {output:?}"
     );
     // Below a link of Linux, which Windows does not follow through the
-    // share, bash gives its folder without the link.
+    // share, bash gives its folder without the link; and the share gives it
+    // as a link, not a folder, which the explorer does not go into.
     count += 1;
     session.run(
         &format!("ln -s '{linux_root}/a:b' {linux_root}/link && cd {linux_root}/link"),
         count,
     );
     assert_eq!(folder(&session), format!("{linux_root}/a:b"));
+    let listing = folders::read(&root.0, &AtomicBool::new(false)).unwrap();
+    let link = listing.get(listing.position("link").unwrap()).unwrap();
+    assert!(link.kind.link && !link.kind.folder, "{:?}", link.kind);
     session.write("exit\r");
     session.end();
 }

@@ -34,9 +34,10 @@
 //!   its; and the last one.
 //!
 //! Each round measures each name once in each way, after a round that is
-//! not counted; it shows the median of the rounds, 11 unless `--rounds`
-//! says otherwise, as the keys of a typing take their time, and the lowest
-//! and the highest time. The gate is the slowest first entries of a name
+//! not counted; it shows the median of the rounds, as the keys of a typing
+//! take their time, and the lowest and the highest time: of 11 rounds
+//! unless `--rounds` says otherwise, or of 3 through 9P, where each search
+//! below `/usr` walks up to its limit of 5 s. The gate is the slowest first entries of a name
 //! that some entries have, typed and pasted; only a run with
 //! `source\repos` measures the budget, and the folder that it makes up,
 //! the same work in less.
@@ -473,7 +474,11 @@ fn show(folder: &Path, measured: &[Vec<Round>]) -> (Option<Duration>, Option<Dur
 }
 
 fn main() -> ExitCode {
-    let mut rounds = 11;
+    // Through 9P, each search below /usr walks up to its limit of 5 s: fewer
+    // rounds there, unless --rounds says how many.
+    const ROUNDS: usize = 11;
+    const ROUNDS_THROUGH_9P: usize = 3;
+    let mut rounds = None;
     let mut given = Vec::new();
     let mut arguments = std::env::args().skip(1);
     while let Some(argument) = arguments.next() {
@@ -487,7 +492,7 @@ fn main() -> ExitCode {
                     eprintln!("--rounds needs a number greater than 0\n{USAGE}");
                     return ExitCode::from(2);
                 };
-                rounds = n;
+                rounds = Some(n);
             }
             // What cargo bench gives to every benchmark.
             "--bench" => {}
@@ -507,7 +512,7 @@ fn main() -> ExitCode {
     }
     let ignore: Vec<String> = IGNORED.iter().map(|&name| name.to_owned()).collect();
     let mut folders = vec![made.clone()];
-    match profiles::distributions().into_iter().next() {
+    match profiles::installed_distributions().into_iter().next() {
         Some(name) => folders.push(PathBuf::from(format!(r"{}usr", wsl::root(&name)))),
         None => println!("No distribution of WSL: the search through 9P is left out."),
     }
@@ -518,7 +523,12 @@ fn main() -> ExitCode {
             println!("{}: its path is not valid UTF-16", folder.display());
             continue;
         };
-        let slowest = show(folder, &measure(path, rounds, &ignore));
+        let default = if wsl::is_wsl(path) {
+            ROUNDS_THROUGH_9P
+        } else {
+            ROUNDS
+        };
+        let slowest = show(folder, &measure(path, rounds.unwrap_or(default), &ignore));
         if *folder == made {
             gate = Some(slowest);
         }

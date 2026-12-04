@@ -133,16 +133,17 @@ pub(crate) fn entries(folder: &str, cancel: &AtomicBool) -> Result<Entries, Erro
 /// in the order of their letters, also the drives of the network that the
 /// user connected; and then the roots of the distributions of WSL, as
 /// `\\wsl.localhost\Ubuntu\` (ADR 0042), from the registry, in the order of
-/// the menu of the profiles ([`profiles::distributions`]). It reads nothing
-/// from them, which a drive of the network that does not answer, or a
-/// distribution that is not running, could make wait.
+/// the menu of the profiles, if WSL is there
+/// ([`profiles::installed_distributions`]). It reads nothing from them,
+/// which a drive of the network that does not answer, or a distribution
+/// that is not running, could make wait.
 fn this_pc() -> Result<Listing, Error> {
     // SAFETY: GetLogicalDrives has no preconditions.
     let mask = unsafe { GetLogicalDrives() };
     if mask == 0 {
         return Err(Error::last("GetLogicalDrives"));
     }
-    Ok(this_pc_roots(mask, &profiles::distributions()))
+    Ok(this_pc_roots(mask, &profiles::installed_distributions()))
 }
 
 /// The roots of the drives whose letters are the bits of `mask`, from A,
@@ -693,6 +694,9 @@ mod tests {
     fn it_reads_each_entry_with_what_it_is() {
         let folder = Folder::new("kinds");
         folder.file("notes.txt");
+        // Not hidden in a folder of Windows without the attribute, as in one
+        // of WSL (ADR 0042).
+        folder.file(".config");
         folder.folder("src");
         folder.folder("cache");
         hide(&folder.0.join("cache"));
@@ -736,6 +740,7 @@ mod tests {
                     }
                 ),
                 ("src", folder_kind),
+                (".config", FILE),
                 (
                     ".secret",
                     Kind {

@@ -914,11 +914,16 @@ mod tests {
         folder.hide(r"sub\.cache");
         folder.file(r"sub\.secret.txt");
         folder.hide(r"sub\.secret.txt");
+        // Not hidden in a folder of Windows without the attribute, as in one
+        // of WSL (ADR 0042).
+        folder.file(r"sub\.profile.txt");
         folder.file(r"sub\b.txt");
         let mut explorer = explorer(&folder, "txt", false);
         let (_searcher, receiver) = spawn(&explorer, &[], LIMITS);
         take(&mut explorer, &receiver);
-        assert_eq!(below(&explorer), [r"sub\b.txt"]);
+        let mut found = below(&explorer);
+        found.sort();
+        assert_eq!(found, [r"sub\.profile.txt", r"sub\b.txt"]);
         let mut explorer = self::explorer(&folder, "txt", true);
         let (_searcher, receiver) = spawn(&explorer, &[], LIMITS);
         take(&mut explorer, &receiver);
@@ -926,7 +931,12 @@ mod tests {
         found.sort();
         assert_eq!(
             found,
-            [r"sub\.cache\a.txt", r"sub\.secret.txt", r"sub\b.txt"]
+            [
+                r"sub\.cache\a.txt",
+                r"sub\.profile.txt",
+                r"sub\.secret.txt",
+                r"sub\b.txt"
+            ]
         );
     }
 
