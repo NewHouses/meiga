@@ -93,10 +93,12 @@ pub struct Changes {
     /// The program copied text to the clipboard (OSC 52):
     /// [`Terminal::take_clipboard`].
     pub clipboard: bool,
-    /// The shell said another folder, mark or exit code:
+    /// The shell said another folder, mark or exit code, or, in the mark B
+    /// of bash, another distribution of WSL (ADR 0042):
     /// [`Terminal::shell`]. Saying the same again is not a change.
     pub shell: bool,
-    /// Of those, the shell said another folder.
+    /// Of those, the shell said another folder, or another distribution,
+    /// which its folders of Linux are in.
     pub folder: bool,
 }
 
@@ -426,8 +428,8 @@ impl Terminal {
         self.titles.given()
     }
 
-    /// What the shell said last: its folder, its last mark, and the exit
-    /// code of the last command.
+    /// What the shell said last: its folder, its last mark, the exit code of
+    /// the last command, and the distribution of WSL of its bash.
     pub const fn shell(&self) -> &ShellState {
         &self.shell
     }

@@ -12,9 +12,10 @@
 //! comes, the explorer keeps showing what it showed, and says what it reads.
 //!
 //! It selects by the exact name: when it goes up, the folder where it was,
-//! or from a root, its drive in This PC ([`path::THIS_PC`]), which lists
-//! the drives; when it reads the folder again, the entry that was selected;
-//! and when it hides the hidden entries, the next one that it shows.
+//! or from a root, its drive or its distribution of WSL in This PC
+//! ([`path::THIS_PC`]), which lists them; when it reads the folder again,
+//! the entry that was selected; and when it hides the hidden entries, the
+//! next one that it shows.
 //!
 //! With a filter (subphase 5.3, ADR 0039), it shows only the entries whose
 //! names have its letters in order, from the best score down

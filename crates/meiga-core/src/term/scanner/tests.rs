@@ -468,7 +468,14 @@ impl Perform for Reference {
         if params.len() < 2 {
             return;
         }
-        if let Some(report) = read(kind, &params[1..].join(&b';')) {
+        let text = params[1..].join(&b';');
+        // A mark B of bash says its distribution of WSL first.
+        if kind == Kind::Mark
+            && let Some(distribution) = distribution(&text)
+        {
+            self.found.push(Report::Distribution(distribution));
+        }
+        if let Some(report) = read(kind, &text) {
             self.found.push(report);
         }
     }
@@ -527,6 +534,8 @@ fn part() -> impl Strategy<Value = Vec<u8>> {
         "133;B;k=i",
         "133;B;meiga=cmd",
         "133;B;k=i;meiga=bash",
+        "133;B;meiga=bash;wsl=Ubuntu%20x;mnt=/mnt/",
+        "133;B;meiga=bash;wsl=;wsl=%FF;mnt=/",
         "133;C",
         "133;D",
         "133;D;0",
