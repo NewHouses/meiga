@@ -716,7 +716,10 @@ if ($LASTEXITCODE -ne 0) { throw "icacls could not deny listing $locked`: exit c
 # it leaves out the step. And it mounts the drives in /mnt/, as WSL does
 # unless /etc/wsl.conf says another folder, which the check does not read.
 $lxss = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss'
-$default = (Get-ItemProperty -LiteralPath $lxss -ErrorAction Ignore).DefaultDistribution
+# The key can be there without DefaultDistribution, as in CI: GetValue gives
+# $null then, where a missing property stops strict mode.
+$lxssKey = Get-Item -LiteralPath $lxss -ErrorAction Ignore
+$default = if ($lxssKey) { $lxssKey.GetValue('DefaultDistribution') }
 $wslExe = Test-Path -LiteralPath (Join-Path ([Environment]::SystemDirectory) 'wsl.exe')
 $distributions = @(Get-ChildItem $lxss -ErrorAction Ignore |
         Where-Object { $wslExe } |
