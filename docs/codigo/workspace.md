@@ -1,6 +1,6 @@
 # Código › configuración do workspace
 
-> Estado: subfase 5.1. Na 5.1 non cambiou a configuración da raíz: o `README.md` explica tamén o exemplo do explorador, `folders`, e o *benchmark* da lectura dos cartafoles, `listing`, de `meiga-win`. Na 4.1 chegou a dependencia `proptest`, só para as probas, cos seus crates no `Cargo.lock`. Na 3.2 chegou a dependencia `unicode-segmentation`, os grafemas dun campo de texto. Na 2.5 chegou a dependencia `toml`, que le o `config.toml`, cos seus crates no `Cargo.lock`. No mantemento M1, a versión de Rust de `rust-toolchain.toml`.
+> Estado: PR #52, despois da subfase 5.6, coa versión de Rust de `rust-toolchain.toml`, a 1.100.1. Na 5.1 non cambiou a configuración da raíz: o `README.md` explica tamén o exemplo do explorador, `folders`, e o *benchmark* da lectura dos cartafoles, `listing`, de `meiga-win`. Na 4.1 chegou a dependencia `proptest`, só para as probas, cos seus crates no `Cargo.lock`. Na 3.2 chegou a dependencia `unicode-segmentation`, os grafemas dun campo de texto. Na 2.5 chegou a dependencia `toml`, que le o `config.toml`, cos seus crates no `Cargo.lock`. No mantemento M1, a versión de Rust de `rust-toolchain.toml`.
 
 Os arquivos da raíz do repositorio configuran como se compila e se revisa todo o proxecto. Neste documento explícanse un a un.
 
@@ -125,7 +125,7 @@ Xérao Cargo automaticamente e **non se edita a man**. Garda a versión exacta d
 
 ```toml
 [toolchain]
-channel = "1.100.0"
+channel = "1.100.1"
 components = ["clippy", "rustfmt"]
 profile = "minimal"
 ```
