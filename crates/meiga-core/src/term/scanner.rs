@@ -274,18 +274,18 @@ impl Scanner {
 
     /// The OSC ended at `end`: what it says goes to `report`, unless it was
     /// too long; for a mark B of bash, first its distribution of WSL, if it
-    /// says one.
+    /// says one. The mark is read once, as this runs at the four marks of
+    /// each prompt.
     fn end_text(&mut self, kind: Kind, end: usize, report: &mut impl FnMut(Report, usize)) {
         self.state = State::Ground { escape: false };
-        if !self.too_long {
-            if kind == Kind::Mark
-                && let Some(distribution) = distribution(&self.text)
-            {
+        if !self.too_long
+            && let Some(said) = read(kind, &self.text)
+        {
+            let bash = said == Report::Mark(Mark::Command(Some(IntegratedShell::Bash)));
+            if bash && let Some(distribution) = distribution(&self.text) {
                 report(Report::Distribution(distribution), end);
             }
-            if let Some(said) = read(kind, &self.text) {
-                report(said, end);
-            }
+            report(said, end);
         }
         self.text.clear();
         self.text.shrink_to(KEPT_CAPACITY);
@@ -390,15 +390,12 @@ fn integration(option: &[u8]) -> Option<IntegratedShell> {
     }
 }
 
-/// The distribution of WSL that a mark B of bash says, as the shell
-/// integration of meiga writes it (ADR 0042): its name after `wsl=`, and
-/// where it mounts the drives of Windows after `mnt=`, if it mounts them,
-/// both percent-encoded. `None` for another mark, the B of another shell, or
-/// a B without a name that a path of Windows can have.
+/// The distribution of WSL that the text of a mark B of bash says, as the
+/// shell integration of meiga writes it (ADR 0042): its name after `wsl=`,
+/// and where it mounts the drives of Windows after `mnt=`, if it mounts
+/// them, both percent-encoded. `None` for a B without a name that a path of
+/// Windows can have.
 fn distribution(text: &[u8]) -> Option<Distribution> {
-    if mark(text)? != Mark::Command(Some(IntegratedShell::Bash)) {
-        return None;
-    }
     let (mut name, mut drives) = (None, None);
     for option in text.split(|&byte| byte == b';').skip(1) {
         if let Some(value) = option.strip_prefix(b"wsl=") {
