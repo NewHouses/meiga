@@ -231,7 +231,8 @@ try {
     $url = "7;file://$(ConvertTo-Url $hostname)"
     # The mark B of meiga says that bash wrote it (ADR 0041) and, in WSL,
     # its distribution and where it mounts the drives, where WSL mounts them
-    # by default (ADR 0042).
+    # by default (ADR 0042): a distribution whose /etc/wsl.conf mounts them
+    # in another folder, or none, fails the check.
     $distribution = (Invoke-Bash 'printf %s "${WSL_DISTRO_NAME-}"').Output
     $b = '133;B;meiga=bash'
     if ($distribution) {
@@ -543,6 +544,17 @@ PS1='\$ '
     foreach ($name in $expected.Keys) {
         Assert-Text "The mounts $name" $result.Output "[$name=$($expected[$name])]"
     }
+    # A folder with a tab, a new line and a backslash, which the mounts give
+    # in octal; and the mounts read with an IFS of the user that does not
+    # split their lines.
+    Set-WorkFile 'mounts-escapes' "C:\134 /a\011b\012c\134d/c 9p rw,aname=drvfs;path=C:\ 0 0`n"
+    $result = Invoke-Interactive 'plain.bash' @(
+        '__meiga_find_drives "$MEIGA_CHECK/mounts-escapes"; printf ''[escapes=%q]\n'' "$__meiga_drives"'
+        'IFS=$''\n'' __meiga_find_drives "$MEIGA_CHECK/mounts-wsl2"; printf ''[ifs=%s]\n'' "$__meiga_drives"'
+        'exit'
+    )
+    Assert-Text 'The mounts with escapes' $result.Output '[escapes=$''/a\tb\nc\\d/'']'
+    Assert-Text 'The mounts with the IFS of the user' $result.Output '[ifs=/mnt/]'
     # The distribution in B, percent-encoded, in any bash: with WSL_DISTRO_NAME.
     $code = 'HOME=$(mktemp -d) || exit 99; trap ''rm -rf "$HOME"'' EXIT' + "`n" +
     'WSL_DISTRO_NAME=''Ubuntu x'' HISTFILE= bash --noprofile --rcfile "$MEIGA_CHECK/plain.bash" -i'
@@ -559,7 +571,20 @@ PS1='\$ '
     )
     Assert-Text 'A folder below a link' $result.Output "[/tmp/meiga-check-bash-$PID/link/sub]"
     Assert-Sequences 'A folder below a link' $result.Output @($prompt; & $ran 0 "$real/sub"; & $ran 0 "$real/sub"; & $ran 0; $end)
-    Write-Host 'OK: it finds where WSL mounts the drives in the mounts of WSL 2 and WSL 1, also in / and with spaces, not by a mount made by hand elsewhere, nor without drives; B says the distribution of WSL_DISTRO_NAME, percent-encoded, and where it mounts the drives; and below a link, OSC 7 gives the folder without it, as pwd -P, while $PWD keeps the link.'
+    # Below the folder of a drive, a letter in the folder of the drives,
+    # Windows follows the links itself: the folder as it is; below another
+    # one, as a digit, the folder without them.
+    $drives = "/tmp/meiga-check-bash-$PID/drives"
+    $result = Invoke-Interactive 'plain.bash' @(
+        "mkdir -p '$drives/c/real/sub' '$drives/1/real/sub' && ln -s real '$drives/c/link' && ln -s real '$drives/1/link'"
+        "__meiga_drives='$drives/'"
+        "cd '$drives/c/link/sub'"
+        "cd '$drives/1/link/sub'"
+        "cd /tmp && rm -rf /tmp/meiga-check-bash-$PID"
+        'exit'
+    )
+    Assert-Sequences 'The folders of the drives' $result.Output @($prompt; & $ran 0; & $ran 0; & $ran 0 "$drives/c/link/sub"; & $ran 0 "$drives/1/real/sub"; & $ran 0; $end)
+    Write-Host 'OK: it finds where WSL mounts the drives in the mounts of WSL 2 and WSL 1, also in / and with spaces, tabs, new lines and backslashes, and with an IFS of the user, not by a mount made by hand elsewhere, nor without drives; B says the distribution of WSL_DISTRO_NAME, percent-encoded, and where it mounts the drives; and below a link, OSC 7 gives the folder without it, as pwd -P, while $PWD keeps the link, but not below the folder of a drive, where Windows follows the links itself.'
 }
 finally {
     Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue

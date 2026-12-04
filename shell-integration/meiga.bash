@@ -136,21 +136,28 @@ __meiga_encode() {
 __meiga_encode "$HOSTNAME"
 __meiga_host=$__meiga_url
 
+# The letters of the drives, as WSL names the folders where it mounts them,
+# and as meiga takes them: to go between brackets in a pattern, one by one,
+# without ranges, which bash could read with other letters, as the
+# collation of the locale orders them, without globasciiranges.
+__meiga_letters=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ
+
 # Where WSL mounts the drives of Windows, as /mnt/, the root of [automount]
 # in /etc/wsl.conf, into __meiga_drives: the folder of the first mount of
 # DrvFs in the mounts of the file $1, as /proc/self/mounts, that is in a
 # folder named as its letter, as WSL mounts them: `C:\134 /mnt/c 9p
 # rw,...,aname=drvfs;...` in WSL 2, or `C: /mnt/c drvfs ...` in WSL 1. Empty if
 # there is none, as when wsl.conf turns automount off. It starts no
-# process.
+# process, and splits the lines as the mounts do, also if the user changed
+# IFS.
 __meiga_find_drives() {
-    local device folder type options rest letter
+    local device folder type options rest letter IFS=$' \t\n'
     __meiga_drives=
     if [[ ! -r $1 ]]; then
         return 0
     fi
     while read -r device folder type options rest; do
-        if [[ $device != [A-Za-z]:* ]] ||
+        if [[ $device != [$__meiga_letters]:* ]] ||
             [[ $type != drvfs && ($type != 9p || $options != *aname=drvfs*) ]]; then
             continue
         fi
@@ -187,14 +194,15 @@ fi
 # links of Linux in it, as pwd -P gives it, which Windows cannot follow
 # through the share of WSL, as ~/code to /mnt/c/Users/ana/code (ADR 0042).
 # It looks at each folder of $PWD, without a process, down to where WSL
-# mounts a drive, below which Windows follows its own links; and only below
-# a link, it asks pwd -P, in a subshell.
+# mounts a drive, a letter in the folder of the drives, below which Windows
+# follows its own links; and only below a link, it asks pwd -P, in a
+# subshell.
 __meiga_physical() {
     local rest=${PWD#/} folder=
     __meiga_folder=$PWD
     while [[ -n $rest ]]; do
         folder+=/${rest%%/*}
-        if [[ -n $__meiga_drives && $folder == "$__meiga_drives"? ]]; then
+        if [[ -n $__meiga_drives && $folder == "$__meiga_drives"[$__meiga_letters] ]]; then
             return 0
         fi
         if [[ -L $folder ]]; then
