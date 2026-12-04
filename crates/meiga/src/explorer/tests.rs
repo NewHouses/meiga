@@ -2472,6 +2472,20 @@ fn the_note_says_why_at_the_bottom_until_the_next_key_or_click() {
     assert_eq!(note(&view), None);
 }
 
+#[test]
+fn a_new_tab_that_cannot_start_in_a_folder_says_why() {
+    // A name that meiga cannot write in the --cd of WSL, and a folder that
+    // the shell has no path for, as one of another distribution (ADR 0042).
+    assert_eq!(
+        Cannot::from(Refused::Name).text(),
+        "meiga cannot write this name."
+    );
+    assert_eq!(
+        Cannot::from(Refused::Path).text(),
+        "This shell has no path for it."
+    );
+}
+
 /// The pixels of the first row of `text`, as the message of a folder that
 /// could not be read, which goes one row higher than with the filter.
 fn message(text: &str) -> Vec<u32> {

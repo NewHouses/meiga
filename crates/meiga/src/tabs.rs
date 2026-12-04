@@ -48,14 +48,13 @@
 //! last one of this computer that its shell gave, as a path of Windows, also
 //! one of Linux, through its distribution of WSL (subphase 5.6, ADR 0042),
 //! or else where its program started. As the menu, it gets all the mouse
-//! and the keys that go down,
-//! and a button that goes down outside it closes it and does nothing else;
-//! but it stays open, in its new place, when a button goes down on the
-//! frame of the window, where Windows handles the mouse, and when the
-//! window loses the focus, changes size or scale, moves or is minimized;
-//! and it closes with its tab, with its shortcut or its button, with Esc,
-//! and after one of its actions. The terminal goes on below it, and only
-//! what changes on its right is drawn.
+//! and the keys that go down, and a button that goes down outside it closes
+//! it and does nothing else; but it stays open, in its new place, when a
+//! button goes down on the frame of the window, where Windows handles the
+//! mouse, and when the window loses the focus, changes size or scale, moves
+//! or is minimized; and it closes with its tab, with its shortcut or its
+//! button, with Esc, and after one of its actions. The terminal goes on
+//! below it, and only what changes on its right is drawn.
 //!
 //! Enter, and Enter with Shift or Ctrl, on the panel ask its tab for an
 //! action (subphase 5.5, ADR 0041): at the prompt of its shell, the command
@@ -105,7 +104,7 @@ use meiga_core::geometry::{GridSize, Point, Rect, Size};
 use meiga_core::input::{ControlKeys, KeyEncoder, KeyEvent};
 use meiga_core::model::{self, Close, Closed, Switch, TabId};
 use meiga_core::paste::Paste;
-use meiga_core::profile::{Launch, Refused};
+use meiga_core::profile::Launch;
 use meiga_core::shell;
 use meiga_core::shortcut::Action;
 use meiga_core::term::{Folder, Modes, Scroll, Terminal};
@@ -1076,8 +1075,7 @@ impl Tabs {
                         .at(&folder, self.shells.system(), tab.distribution.as_ref())
                     {
                         Ok(here) => here,
-                        Err(Refused::Name) => return self.explorer.cannot(Cannot::Name),
-                        Err(Refused::Path) => return self.explorer.cannot(Cannot::Path),
+                        Err(refused) => return self.explorer.cannot(refused.into()),
                     };
                 self.close_explorer(window);
                 if let Some(switch) = self.open_at(window, id, &here, &folder) {

@@ -88,6 +88,7 @@ use meiga_core::explorer::{
 use meiga_core::geometry::{Point, Rect, Size};
 use meiga_core::input::{KeyEvent, own_character};
 use meiga_core::mouse::{Button, Clicks, WheelRows, WheelTurns};
+use meiga_core::profile::Refused;
 use meiga_core::term::History;
 use meiga_core::text::{self, CellChar};
 use meiga_core::ui::explorer::{Header, Layout, Part, Scroll, wrap};
@@ -398,8 +399,10 @@ pub enum Cannot {
     /// The name of the entry is not valid UTF-16, or its path has a control
     /// character, which the shells read as keys, or one that Windows does
     /// not allow in a name, as `"`, which the folder that a shell gave can
-    /// have (ADR 0041); or, for a new tab of WSL, its path of Linux has one
-    /// that `wsl.exe` does not take in its `--cd` (ADR 0042).
+    /// have (ADR 0041); or, for a new tab of WSL, its `--cd` would have one
+    /// that `wsl.exe` does not take: a control character, also one that WSL
+    /// gives as `U+F001` to `U+F01F`, a quote, or a backslash at the end of
+    /// its path of Linux (ADR 0042, [`Refused::Name`]).
     Name,
     /// The program of the tab ended.
     Ended,
@@ -435,6 +438,20 @@ impl Cannot {
             Self::FullScreen => "A full-screen program is running.",
             Self::Path => "This shell has no path for it.",
             Self::NotCleared => "The shell did not cancel its command line.",
+        }
+    }
+}
+
+impl From<Refused> for Cannot {
+    /// Why a new tab cannot start in a folder ([`Launch::at`]), as the note
+    /// says it: meiga cannot write its name, or the shell has no path for
+    /// it (ADR 0042).
+    ///
+    /// [`Launch::at`]: meiga_core::profile::Launch::at
+    fn from(refused: Refused) -> Self {
+        match refused {
+            Refused::Name => Self::Name,
+            Refused::Path => Self::Path,
         }
     }
 }

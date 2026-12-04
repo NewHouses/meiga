@@ -2471,7 +2471,8 @@ function global:w {
         Write-Host "OK: in a bash of WSL, in $distribution, inside a copy of the tab with PowerShell, the panel opens at its folder through \\wsl.localhost, and Enter on beta takes the bash there; from the root of the distribution, mnt and $("$systemLetter".ToLowerInvariant()) go to the drive $systemLetter`:, where Shift+Enter in $windows takes the bash to $mounted."
     }
     elseif ($distribution) {
-        Write-Host "OK: $distribution, the first distribution of WSL here, has no bash 5.1 or newer ($bashVersion): the panel in a bash of WSL is left out."
+        $found = if ($bashVersion -match '^\d+$') { "bash $([Math]::Floor([int]$bashVersion / 100)).$([int]$bashVersion % 100)" } else { 'no bash that answers' }
+        Write-Host "OK: $distribution, the first distribution of WSL here, has $found, not bash 5.1 or newer: the panel in a bash of WSL is left out."
     }
     else {
         Write-Host 'OK: WSL has no distribution here: the panel in a bash of WSL is left out.'

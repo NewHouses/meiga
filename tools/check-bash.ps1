@@ -31,9 +31,12 @@ the sequences that they write (ADR 0035):
 - the installer: it asks, adds the line once, on a line of its own, and
   warns when ~/.bash_profile does not read ~/.bashrc;
 - WSL (ADR 0042): where it mounts the drives, from mounts as WSL 2 and
-  WSL 1 write them; the distribution of WSL_DISTRO_NAME in B, with where it
-  mounts the drives, as WSL does by default; and, below a link of Linux,
-  the folder without it in OSC 7, as pwd -P gives it.
+  WSL 1 write them, also with their escapes and an IFS of the user; the
+  distribution of WSL_DISTRO_NAME in B, with where it mounts the drives, as
+  WSL does by default, in /mnt/: another folder in /etc/wsl.conf, or none,
+  fails the check; and, below a link of Linux, the folder without it in
+  OSC 7, as pwd -P gives it, but not below the letter of a drive, where
+  Windows follows the links itself.
 
 On Windows the shells run in WSL, which gets the path of the script in
 MEIGA_BASH, translated as from meiga (MEIGA_BASH/p in WSLENV); elsewhere, the
@@ -555,7 +558,8 @@ PS1='\$ '
     )
     Assert-Text 'The mounts with escapes' $result.Output '[escapes=$''/a\tb\nc\\d/'']'
     Assert-Text 'The mounts with the IFS of the user' $result.Output '[ifs=/mnt/]'
-    # The distribution in B, percent-encoded, in any bash: with WSL_DISTRO_NAME.
+    # The distribution in B, percent-encoded, in any bash: with
+    # WSL_DISTRO_NAME.
     $code = 'HOME=$(mktemp -d) || exit 99; trap ''rm -rf "$HOME"'' EXIT' + "`n" +
     'WSL_DISTRO_NAME=''Ubuntu x'' HISTFILE= bash --noprofile --rcfile "$MEIGA_CHECK/plain.bash" -i'
     $result = Invoke-Bash $code "exit`n"
