@@ -313,18 +313,26 @@ PROMPT_COMMAND=('show first "$?" "${PIPESTATUS[*]}" "$_"' 'false' 'show third "$
     Assert-Text 'A PROMPT_COMMAND as an array' $result.Output '[3]="__meiga_prompt")'
     Assert-Sequences 'A PROMPT_COMMAND as an array' $result.Output @($prompt; & $ran 0; & $ran 3; & $ran 0; $end)
     # A trap of EXIT of the user, with an apostrophe, still runs after D,
-    # with the real $?.
+    # with the real $?, also when set -e ends the shell; and a trap of ERR
+    # runs once for each command that fails, and not again at the end.
     Set-WorkFile 'trap.bash' @'
 cd /tmp
 PS1='\$ '
 trap 'echo "[user exit $?] it'\''s"' EXIT
+trap 'echo "[err $?]"' ERR
 . "$MEIGA_BASH"
 '@
-    $result = Invoke-Interactive 'trap.bash' @('(exit 7)', 'exit')
-    Assert-Exit 'A trap of EXIT of the user' $result 7
-    Assert-Text 'A trap of EXIT of the user' $result.Output "`e]133;D`e\[user exit 7] it's"
-    Assert-Sequences 'A trap of EXIT of the user' $result.Output @($prompt; & $ran 7; $end)
-    Write-Host 'OK: the prompt commands of the user, as text or as an array, still see the real $?, PIPESTATUS and $_ (3, 1 3 and b after false | (exit 3)), and meiga adds its own at their end, which tells the real exit code, also after one that fails; and the trap of EXIT of the user still runs after the D of the end, with the real $?, 7.'
+    $result = Invoke-Interactive 'trap.bash' @('(exit 7)', 'set -e', 'false')
+    Assert-Exit 'A trap of EXIT of the user' $result 1
+    Assert-Text 'A trap of EXIT of the user' $result.Output "`e]133;D`e\[user exit 1] it's"
+    foreach ($err in '[err 7]', '[err 1]') {
+        $count = ([regex]::Matches($result.Output, [regex]::Escape($err))).Count
+        if ($count -ne 1) {
+            throw "A trap of ERR wrote $err $count times instead of once. Its output:`n$(Show $result.Output)"
+        }
+    }
+    Assert-Sequences 'A trap of EXIT of the user' $result.Output @($prompt; & $ran 7; & $ran 0; $end)
+    Write-Host 'OK: the prompt commands of the user, as text or as an array, still see the real $?, PIPESTATUS and $_ (3, 1 3 and b after false | (exit 3)), and meiga adds its own at their end, which tells the real exit code, also after one that fails; and the trap of EXIT of the user still runs after the D of the end, with the real $?, 1, also when set -e ends the shell, and a trap of ERR runs once for each command that fails.'
 
     # 3. The prompts of the user.
     Set-WorkFile 'theme.bash' @'
@@ -410,6 +418,11 @@ PS1='$ '
     $result = Invoke-Bash '. "$MEIGA_BASH"; declare -p PROMPT_COMMAND; echo "[${__meiga_loaded-none}]"'
     Assert-Text 'A bash that is not interactive' $result.Output '[none]'
     Assert-NoText 'A bash that is not interactive' $result.Output '__meiga_prompt'
+    # An interactive bash that runs a command and ends, as bash -ic, loads
+    # it, but shows no prompt: it writes no D at its end, in an output that
+    # may be captured.
+    $result = Invoke-Bash 'home=$(mktemp -d) || exit 99; out=$(HOME=$home HISTFILE= bash --noprofile --rcfile "$MEIGA_CHECK/plain.bash" -i -c ''echo inner''); rm -rf "$home"; if [[ $out == inner ]]; then echo "[clean]"; else printf "[dirty %q]\n" "$out"; fi'
+    Assert-Text 'bash -ic' $result.Output '[clean]'
     Set-WorkFile 'gitbash.bash' @'
 cd /tmp
 OSTYPE=msys
@@ -428,10 +441,10 @@ OSTYPE=msys
         $result = Invoke-Bash 'sh "$MEIGA_BASH"'
         Assert-Exit 'sh, running it' $result 1
         Assert-Text 'sh, running it' $result.Output 'Run it with bash: bash "$MEIGA_BASH"'
-        Write-Host 'OK: it does nothing in a bash that is not interactive, nor in Git Bash; sh that loads it goes on, and sh that runs it says to run it with bash.'
+        Write-Host 'OK: it does nothing in a bash that is not interactive, nor in Git Bash, and a bash -ic, which shows no prompt, writes no D at its end; sh that loads it goes on, and sh that runs it says to run it with bash.'
     }
     else {
-        Write-Host 'OK: it does nothing in a bash that is not interactive, nor in Git Bash; sh is bash here, so the check leaves out the cases of sh.'
+        Write-Host 'OK: it does nothing in a bash that is not interactive, nor in Git Bash, and a bash -ic, which shows no prompt, writes no D at its end; sh is bash here, so the check leaves out the cases of sh.'
     }
 
     # 6. The installer.

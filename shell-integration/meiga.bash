@@ -178,12 +178,17 @@ PROMPT_COMMAND+=(__meiga_prompt)
 
 # D when bash ends, without a code, as a command that ended: the B of its
 # last prompt no longer says that bash reads what is typed, also when it
-# leaves with Ctrl+D, which runs no command, nor PS0 (ADR 0041). Then the
-# trap of EXIT that bash already had, which still gets the real $?.
+# leaves with Ctrl+D, which runs no command, nor PS0 (ADR 0041). Only once
+# it showed a prompt: not a bash that runs a command and ends, as bash -ic,
+# whose output may be captured. Then the trap of EXIT that bash already
+# had, which still gets the real $?: as the condition of an if, where
+# neither errexit nor a trap of ERR acts on the code that it gives back.
 __meiga_exit() {
     local code=$?
-    # shellcheck disable=SC1003 # \e\\ is ESC \, which ends the sequence.
-    printf '\e]133;D\e\\'
+    if [[ -n $__meiga_number ]]; then
+        # shellcheck disable=SC1003 # \e\\ is ESC \, which ends the sequence.
+        printf '\e]133;D\e\\'
+    fi
     return "$code"
 }
 __meiga_trap=$(trap -p EXIT)
@@ -192,4 +197,4 @@ if [[ -n $__meiga_trap ]]; then
     __meiga_trap=${__meiga_trap#'trap -- '}
     eval "__meiga_trap=${__meiga_trap%' EXIT'}"
 fi
-trap '__meiga_exit; eval "$__meiga_trap"' EXIT
+trap 'if __meiga_exit; then eval "$__meiga_trap"; else eval "$__meiga_trap"; fi' EXIT
