@@ -2162,9 +2162,10 @@ function global:prompt {
 . $(& $quoted $integration)
 "@
     $shellEvent = [Threading.EventWaitHandle]::new($true, [Threading.EventResetMode]::ManualReset, "$name-shell")
-    # The folder of each prompt of the shell, and of the last one.
+    # The folder of each prompt of the shell, and of the last one: none
+    # before the first one.
     $readPrompts = { if (Test-Path -LiteralPath $prompts) { @(Get-Content -LiteralPath $prompts) } else { @() } }
-    $readShown = { @(& $readPrompts)[-1] }
+    $readShown = { @(& $readPrompts) | Select-Object -Last 1 }
     $assertPrompts = {
         param([int]$Count, [string]$What)
         $all = @(& $readPrompts)
