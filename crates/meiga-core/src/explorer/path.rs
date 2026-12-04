@@ -10,11 +10,24 @@
 //! folder.
 //!
 //! Above the roots there is [`THIS_PC`], which lists the drives, as This PC
-//! in the Explorer: its entries are their roots, as `C:\`.
+//! in the Explorer, and the distributions of WSL (ADR 0042): its entries are
+//! their roots, as `C:\` and `\\wsl.localhost\Ubuntu\`.
 
-/// The folder above the roots, which lists the drives: an empty path, which
-/// no other folder of the explorer is.
+/// The folder above the roots, which lists the drives and the distributions
+/// of WSL: an empty path, which no other folder of the explorer is.
 pub const THIS_PC: &str = "";
+
+/// The name of the entry of [`THIS_PC`] for `root`, the root of a path of
+/// the explorer: of a drive, its root, whose letter This PC has in upper
+/// case, as `C:\`; and of a distribution of WSL, also through `\\wsl$`, its
+/// root as This PC lists it, `\\wsl.localhost\Ubuntu\`. Another one, as a
+/// share of the network, which This PC does not list, in upper case too.
+pub fn this_pc_name(root: &str) -> String {
+    match crate::wsl::distribution(root) {
+        Some(name) => crate::wsl::root(name),
+        None => root.to_ascii_uppercase(),
+    }
+}
 
 /// The length of the root of `path`: 0 if it has none, as a relative path.
 /// A root that is cut short, as `\\server` without its share, is the whole

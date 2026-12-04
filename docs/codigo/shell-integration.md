@@ -1,8 +1,8 @@
 # Código › `shell-integration` (os scripts das shells)
 
-> Estado: subfase 5.5. Na 5.5, para as accións do explorador ([ADR 0041](../adr/0041-as-accions-do-explorador.md)), a marca B dos dous scripts di a súa shell, `133;B;meiga=powershell` e `133;B;meiga=bash`, coma o `PROMPT` de cmd di `meiga=cmd`; e `meiga.bash` escribe D, sen código, cando bash remata despois de mostrar un *prompt*, tamén con Ctrl+D, cunha *trap* de EXIT que corre despois a que tivese o usuario. Da 4.5 á 5.4 non cambiaron os scripts. Na 4.4 chegou `meiga.bash`, a integración de bash en WSL, que meiga escribe ao lado de `meiga.ps1`, e cuxa ruta lles dá ás tabs en `MEIGA_BASH`: executado, é o instalador da liña do `~/.bashrc` que o carga; e cargado, escribe en cada *prompt* D, co código da última orde, e o cartafol, con OSC 7, e pon A e B arredor do `PS1` e C ao final de `PS0`. A introdución di agora que o cartafol ten dous scripts. Na 4.3, cmd non trouxo ningún script: meiga fai o seu `PROMPT` en `meiga-core`, e a introdución dío. Na 4.2 chegou `meiga.ps1`, a integración de PowerShell 7 e de Windows PowerShell.
+> Estado: subfase 5.6. Na 5.6, para as rutas de WSL ([ADR 0042](../adr/0042-as-rutas-de-wsl.md)), a marca B de `meiga.bash` di tamén, en WSL, a distribución, de `WSL_DISTRO_NAME`, e onde monta as unidades de Windows, que `__meiga_find_drives` le ao cargar en `/proc/self/mounts`, codificadas coma unha URL: `133;B;meiga=bash;wsl=Ubuntu;mnt=/mnt/`, un B que fai unha vez, en `__meiga_b`; e o cartafol de OSC 7 vai sen as ligazóns de Linux, coma o dá `pwd -P`, con `__meiga_physical`, que mira cada parte ata a montaxe dunha unidade, unha das letras de `__meiga_letters` no cartafol das unidades, e só lanza un proceso nun cartafol debaixo dunha ligazón. Na 5.5, para as accións do explorador ([ADR 0041](../adr/0041-as-accions-do-explorador.md)), a marca B dos dous scripts di a súa shell, `133;B;meiga=powershell` e `133;B;meiga=bash`, coma o `PROMPT` de cmd di `meiga=cmd`; e `meiga.bash` escribe D, sen código, cando bash remata despois de mostrar un *prompt*, tamén con Ctrl+D, cunha *trap* de EXIT que corre despois a que tivese o usuario. Da 4.5 á 5.4 non cambiaron os scripts. Na 4.4 chegou `meiga.bash`, a integración de bash en WSL, que meiga escribe ao lado de `meiga.ps1`, e cuxa ruta lles dá ás tabs en `MEIGA_BASH`: executado, é o instalador da liña do `~/.bashrc` que o carga; e cargado, escribe en cada *prompt* D, co código da última orde, e o cartafol, con OSC 7, e pon A e B arredor do `PS1` e C ao final de `PS0`. A introdución di agora que o cartafol ten dous scripts. Na 4.3, cmd non trouxo ningún script: meiga fai o seu `PROMPT` en `meiga-core`, e a introdución dío. Na 4.2 chegou `meiga.ps1`, a integración de PowerShell 7 e de Windows PowerShell.
 
-O cartafol `shell-integration/` ten os scripts que fan que unha shell lle diga a meiga o seu cartafol e en que punto está, entre o seu *prompt* e a saída dunha orde, coas secuencias OSC que le o escáner da 4.1 ([Tecnoloxías › O cartafol e o prompt que di a shell](../tecnoloxias.md#68-o-cartafol-e-o-prompt-que-di-a-shell), [ADR 0007](../adr/0007-integracion-coa-shell.md)). Desde a 4.2 ten `meiga.ps1`, o de PowerShell, e desde a 4.4, `meiga.bash`, o de bash en WSL. Desde a 5.5, a marca B que remata cada *prompt* di tamén que shell a escribiu, coa opción `meiga=`: o explorador só escribe no *prompt* dunha shell que di quen é, e coas súas comiñas ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 1; [Código › meiga-core › `prompt.rs`](meiga-core.md#cratesmeiga-coresrcpromptrs)).
+O cartafol `shell-integration/` ten os scripts que fan que unha shell lle diga a meiga o seu cartafol e en que punto está, entre o seu *prompt* e a saída dunha orde, coas secuencias OSC que le o escáner da 4.1 ([Tecnoloxías › O cartafol e o prompt que di a shell](../tecnoloxias.md#68-o-cartafol-e-o-prompt-que-di-a-shell), [ADR 0007](../adr/0007-integracion-coa-shell.md)). Desde a 4.2 ten `meiga.ps1`, o de PowerShell, e desde a 4.4, `meiga.bash`, o de bash en WSL. Desde a 5.5, a marca B que remata cada *prompt* di tamén que shell a escribiu, coa opción `meiga=`: o explorador só escribe no *prompt* dunha shell que di quen é, e coas súas comiñas ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 1; [Código › meiga-core › `prompt.rs`](meiga-core.md#cratesmeiga-coresrcpromptrs)). Desde a 5.6, a de bash en WSL di tamén a súa distribución e onde monta as unidades de Windows, coas opcións `wsl=` e `mnt=`: con elas, o explorador traduce as rutas entre Linux e Windows ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisións 1, 2 e 3; [Código › meiga-core › `wsl.rs`](meiga-core.md#cratesmeiga-coresrcwslrs)).
 
 cmd non ten ningún script eiquí, nin o necesita: non carga scripts ao arrancar, ao contrario ca PowerShell, e escribe cada *prompt* co texto da variábel `PROMPT`. Desde a 4.3, meiga fai en `meiga-core` un `PROMPT` co do usuario e as marcas que este aínda non escribe, A e o cartafol antes do *prompt* e B despois, e desde a 5.5 un B que di `meiga=cmd`, e pono no contorno das tabs de cmd ([Código › meiga-core › `shell.rs`](meiga-core.md#cratesmeiga-coresrcshellrs), [ADR 0034](../adr/0034-a-integracion-de-cmd.md)).
 
@@ -288,7 +288,7 @@ As quince probas de integración de `meiga-win` executan o script coas dúas Pow
 
 ## `meiga.bash`
 
-Desde a subfase 4.4: a integración de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md), [Tecnoloxías › A integración de bash noutros programas](../tecnoloxias.md#71-a-integración-de-bash-noutros-programas)). Cargado nun bash interactivo de Linux, 5.1 ou máis novo, engade un elemento ao final do `PROMPT_COMMAND`, que en cada *prompt* escribe D co código da última orde, se bash executou unha, e o cartafol con OSC 7, e pon A e B arredor do `PS1` e C ao final de `PS0`. Executado, é o instalador da liña que o carga. Desde a 5.5, o seu B di que o escribiu bash, `meiga=bash`; e, cando bash remata despois de mostrar un *prompt*, tamén con Ctrl+D, escribe D, sen código, cunha *trap* de EXIT, e corre despois a que tivese o usuario ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 1).
+Desde a subfase 4.4: a integración de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md), [Tecnoloxías › A integración de bash noutros programas](../tecnoloxias.md#71-a-integración-de-bash-noutros-programas)). Cargado nun bash interactivo de Linux, 5.1 ou máis novo, engade un elemento ao final do `PROMPT_COMMAND`, que en cada *prompt* escribe D co código da última orde, se bash executou unha, e o cartafol con OSC 7, e pon A e B arredor do `PS1` e C ao final de `PS0`. Executado, é o instalador da liña que o carga. Desde a 5.5, o seu B di que o escribiu bash, `meiga=bash`; e, cando bash remata despois de mostrar un *prompt*, tamén con Ctrl+D, escribe D, sen código, cunha *trap* de EXIT, e corre despois a que tivese o usuario ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 1). Desde a 5.6, en WSL, o seu B di tamén a distribución, de `WSL_DISTRO_NAME`, e onde monta as unidades de Windows, que le ao cargar en `/proc/self/mounts`, coma `133;B;meiga=bash;wsl=Ubuntu;mnt=/mnt/`; e o cartafol de OSC 7 vai sen as ligazóns de Linux, coma o dá `pwd -P`, porque Windows non as segue polo 9P ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisións 1, 2 e 5).
 
 **Como chega a bash** (decisión 1). meiga escríbeo ao arrancar en `%LOCALAPPDATA%\meiga\meiga.bash`, ao lado de `meiga.ps1`, salvo se `shell_integration = false` apaga a integración, e dálles aos programas de todas as súas tabs, no contorno común, `MEIGA_BASH`, coa ruta de Windows do script, e `MEIGA_BASH/p` no `WSLENV`, para que WSL lla pase a Linux coma unha ruta de Linux: `C:\Users\ana\AppData\Local\meiga\meiga.bash` é `/mnt/c/Users/ana/AppData/Local/meiga/meiga.bash` ([Código › meiga › `integration.rs`](meiga.md#cratesmeigasrcintegrationrs) e [› `shells.rs`](meiga.md#cratesmeigasrcshellsrs); [Código › meiga-core › `environment.rs`](meiga-core.md#cratesmeiga-coresrcenvironmentrs)). Unha tab de WSL corre `wsl.exe --cd "~" -d <distribución>`, que arranca a shell do usuario coma shell de *login* (`-bash`): esta le o `~/.profile`, e o de Ubuntu le o `~/.bashrc`, onde a liña que engade o instalador, ao final, carga o script:
 
@@ -302,7 +302,7 @@ if [ -r "${MEIGA_BASH-}" ]; then . "$MEIGA_BASH"; fi # meiga
 - **Todas as tabs** levan `MEIGA_BASH`, e non só as de WSL (decisión 6): un `wsl` aberto desde unha tab de PowerShell ou de cmd tamén se integra.
 - **Unha liña por distribución:** o instalador corre dentro de cada unha, e só cambia o seu `~/.bashrc`.
 
-**O custo.** No estudo, ler o script desde o disco de Windows (`/mnt/c`, por 9p) facía que bash arrancase un 11 % máis tarde, e unha tab de WSL enteira, un 3 %. Cada *prompt* non lanza ningún proceso: o elemento de meiga só usa ordes da propia bash, sen `$(…)`, que crearía outra.
+**O custo.** No estudo, ler o script desde o disco de Windows (`/mnt/c`, por 9p) facía que bash arrancase un 11 % máis tarde, e unha tab de WSL enteira, un 3 %. Cada *prompt* non lanza ningún proceso: o elemento de meiga só usa ordes da propia bash, sen `$(…)`, que crearía outra. Desde a 5.6, salvo nun cartafol debaixo dunha ligazón de Linux, onde lle pregunta a `pwd -P` o cartafol sen ela, nunha *subshell* ([`__meiga_physical`](#o-cartafol-sen-as-ligazóns-__meiga_physical)); e ao cargar, le `/proc/self/mounts` sen ningún proceso tampouco ([`__meiga_find_drives`](#onde-monta-wsl-as-unidades-__meiga_find_drives)).
 
 O arquivo é só ASCII, e remata as súas liñas con LF: bash lería un CR ao final de cada liña coma parte da orde. Compróbao unha proba de `integration.rs`.
 
@@ -322,22 +322,28 @@ O arquivo é só ASCII, e remata as súas liñas con LF: bash lería un CR ao fi
 # Loaded, it tells the terminal what the shell does, at each prompt:
 #
 #   ESC ] 133 ; D ; <code> ESC \     the last command ended, with this exit code
-#   ESC ] 7 ; file://<host><path> ESC \  the folder, percent-encoded
+#   ESC ] 7 ; file://<host><path> ESC \  the folder, percent-encoded, without
+#                                    the links of Linux in it (ADR 0042)
 #   ESC ] 133 ; A BEL                the prompt starts
 #   ESC ] 133 ; B ; meiga=bash BEL   the prompt ends, and the command is typed:
 #                                    bash reads it, as the explorer of meiga
-#                                    writes to it (ADR 0041)
+#                                    writes to it (ADR 0041); in WSL, with
+#                                    ;wsl=<distribution>;mnt=<folder> after
+#                                    it, percent-encoded: the distribution,
+#                                    and where it mounts the drives of
+#                                    Windows, if it mounts them (ADR 0042)
 #   ESC ] 133 ; C BEL                the command runs, and its output starts
 #   ESC ] 133 ; D ESC \              bash ended, also with Ctrl+D
 #
 # It needs bash 5.1, whose PROMPT_COMMAND can be an array: bash gives each of
 # its elements the real $?, PIPESTATUS and $_, so the one of meiga goes last,
 # after the ones of the user and of the themes, and wraps PS1 even if they
-# rewrite it at each prompt. It starts no process. In Git Bash, which gives
-# folders of its own, it does nothing yet.
+# rewrite it at each prompt. It starts no process at a prompt, but one in a
+# folder below a link of Linux, for its folder without the link. In Git
+# Bash, which gives folders of its own, it does nothing yet.
 ```
 
-**A cabeceira** di para quen le o arquivo, que tamén queda no disco do usuario, que é, como o carga a liña do `~/.bashrc`, que fai executado, e que marcas escribe, na súa orde en cada *prompt*: D e o cartafol, antes do *prompt*; A, ao principio del, e B, ao final; e C cando corre unha orde. Desde a 5.5, di tamén que B leva `meiga=bash`, porque bash le o que se teclea despois del, e así lle escribe o explorador de meiga; e que, cando bash remata, tamén con Ctrl+D, escribe D, sen código e rematado en ST. D e o cartafol rematan en ST (`ESC \`), o final das secuencias OSC que pide o estándar; A, B e C, en BEL, por unha razón que explica o comentario de [`__meiga_prompt`](#en-cada-prompt-__meiga_prompt). A última parte di por que necesita bash 5.1, e as dúas regras para quen cambie o script: o elemento de meiga vai ao final do `PROMPT_COMMAND`, e non lanza ningún proceso. En Git Bash, que dá os cartafoles á súa maneira, coma `/c/Users/ana`, aínda non fai nada (decisión 4).
+**A cabeceira** di para quen le o arquivo, que tamén queda no disco do usuario, que é, como o carga a liña do `~/.bashrc`, que fai executado, e que marcas escribe, na súa orde en cada *prompt*: D e o cartafol, antes do *prompt*; A, ao principio del, e B, ao final; e C cando corre unha orde. Desde a 5.5, di tamén que B leva `meiga=bash`, porque bash le o que se teclea despois del, e así lle escribe o explorador de meiga; e que, cando bash remata, tamén con Ctrl+D, escribe D, sen código e rematado en ST. Desde a 5.6, di que o cartafol vai sen as ligazóns de Linux que haxa nel; e que, en WSL, B leva despois `;wsl=<distribución>;mnt=<cartafol>`, codificadas coma o cartafol: a distribución, e onde monta as unidades de Windows, se as monta ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisións 1, 2 e 5). D e o cartafol rematan en ST (`ESC \`), o final das secuencias OSC que pide o estándar; A, B e C, en BEL, por unha razón que explica o comentario de [`__meiga_prompt`](#en-cada-prompt-__meiga_prompt). A última parte di por que necesita bash 5.1, e as dúas regras para quen cambie o script: o elemento de meiga vai ao final do `PROMPT_COMMAND`, e non lanza ningún proceso nun *prompt*, desde a 5.6 salvo un nun cartafol debaixo dunha ligazón de Linux, para o seu cartafol sen ela. En Git Bash, que dá os cartafoles á súa maneira, coma `/c/Users/ana`, aínda non fai nada (decisión 4).
 
 ### Só bash: a garda das outras shells
 
@@ -505,7 +511,135 @@ __meiga_host=$__meiga_url
 - **O valor do byte:** `printf %d "'…"`, cunha comiña diante, dá o valor do primeiro carácter do texto: na localización C de glibc, o do byte. Coma di o comentario, musl, a biblioteca de C de Alpine, dá os bytes desde 0x80 coma 0xDF80–0xDFFF, e un cartafol cun acento saía coma `%DFC3`, que non é UTF-8, e meiga non o lía: `& 255` colle só o byte. Atopouno a primeira revisión do código (`4b1291c`).
 - **Sen procesos:** `printf -v` escribe nunha variábel, e o resultado vai noutra, `__meiga_url`, e non nun `$(…)`, que crearía unha subshell en cada *prompt*.
 
-**O equipo** codifícase unha vez, ao cargar, desde `$HOSTNAME`, que pon bash, e queda en `__meiga_host`.
+**O equipo** codifícase unha vez, ao cargar, desde `$HOSTNAME`, que pon bash, e queda en `__meiga_host`. Desde a 5.6, meiga xa non o compara co nome do seu equipo para saber se é un bash de WSL deste: abonda con que o B diga a distribución ([`__meiga_b`](#o-que-di-o-b-__meiga_b)).
+
+### As letras das unidades: `__meiga_letters`
+
+```bash
+# The letters of the drives, as WSL names the folders where it mounts them,
+# and as meiga takes them: to go between brackets in a pattern, one by one,
+# without ranges, which bash could read with other letters, as the
+# collation of the locale orders them, without globasciiranges.
+__meiga_letters=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ
+```
+
+Desde `020f9c7`, na subfase 5.6 ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisións 2 e 5). **As letras das unidades**, coma di o comentario: as 52 de ASCII, en minúscula e en maiúscula. As montaxes levan a letra en maiúscula no dispositivo, coma `C:`, e WSL nomea en minúscula os cartafoles onde as monta, coma `/mnt/c`; e meiga toma unha ruta debaixo da raíz das unidades e de calquera letra, maiúscula ou minúscula, coma unha ruta desa unidade ([Código › meiga-core › `wsl.rs`](meiga-core.md#cratesmeiga-coresrcwslrs)). Van entre corchetes nos patróns de [`__meiga_find_drives`](#onde-monta-wsl-as-unidades-__meiga_find_drives) e de [`__meiga_physical`](#o-cartafol-sen-as-ligazóns-__meiga_physical), `[$__meiga_letters]`: unha calquera delas.
+
+- **Unha a unha, sen rangos**, coma di tamén o comentario: un rango coma `[A-Za-z]` vai na orde na que a localización do usuario ordena as letras, salvo coa opción `globasciiranges`, que bash 5 acende por defecto; sen ela, nalgunhas localizacións collería tamén outras letras, coma as que levan acento. Cada letra escrita vale só por ela mesma.
+- **Sen comiñas no patrón**: dentro de `[[ … == … ]]`, a variábel sen comiñas fai parte do patrón, e os corchetes de arredor collen un dos seus caracteres. Non leva ningún carácter que signifique algo dentro deles, coma `]`, `!`, `^` ou `-`.
+
+### Onde monta WSL as unidades: `__meiga_find_drives`
+
+```bash
+# Where WSL mounts the drives of Windows, as /mnt/, the root of [automount]
+# in /etc/wsl.conf, into __meiga_drives: the folder of the first mount of
+# DrvFs in the mounts of the file $1, as /proc/self/mounts, that is in a
+# folder named as its letter, as WSL mounts them: `C:\134 /mnt/c 9p
+# rw,...,aname=drvfs;...` in WSL 2, or `C: /mnt/c drvfs ...` in WSL 1. Empty if
+# there is none, as when wsl.conf turns automount off. It starts no
+# process, and splits the lines as the mounts do, also if the user changed
+# IFS.
+__meiga_find_drives() {
+    local device folder type options rest letter IFS=$' \t\n'
+    __meiga_drives=
+    if [[ ! -r $1 ]]; then
+        return 0
+    fi
+    while read -r device folder type options rest; do
+        if [[ $device != [$__meiga_letters]:* ]] ||
+            [[ $type != drvfs && ($type != 9p || $options != *aname=drvfs*) ]]; then
+            continue
+        fi
+        # The mounts write a space, a tab, a new line and a backslash in
+        # octal.
+        folder=${folder//\\040/ }
+        folder=${folder//\\011/$'\t'}
+        folder=${folder//\\012/$'\n'}
+        folder=${folder//\\134/\\}
+        letter=${device:0:1}
+        if [[ ${folder##*/} == "${letter,,}" ]]; then
+            __meiga_drives=${folder%/*}/
+            return 0
+        fi
+    done <"$1"
+}
+__meiga_find_drives /proc/self/mounts
+```
+
+Desde a subfase 5.6 ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisión 2). **Onde monta WSL as unidades de Windows**, coma di o comentario: a primeira montaxe de DrvFs, o sistema de arquivos co que WSL monta as unidades, nun cartafol co nome da súa letra, coma `/mnt/c`, e o cartafol de enriba del, `/mnt/`. É a raíz de `[automount]` en `/etc/wsl.conf`, `/mnt/` se non di outra; pero o script non le ese arquivo, senón as montaxes de verdade, que dá `/proc/self/mounts` (ADR 0042, alternativas consideradas). Queda en `__meiga_drives`: baleira se non hai ningunha, coma cando `wsl.conf` apaga as unidades (`automount`), e entón o B non leva `mnt=`, e as rutas das unidades non teñen ruta en Linux.
+
+- **Unha liña por montaxe**, cos seus campos separados por espazos: o dispositivo, o cartafol, o tipo, as opcións e dous números, que van en `rest`. `read -r` le cada liña e reparte os campos nas variábeis, todas `local`; `-r` deixa as barras invertidas tal cal, coma a de `C:\134`. Desde `020f9c7`, `IFS` tamén é `local`, co espazo, o tabulador e o salto de liña, os separadores que usa bash se non se lle din outros: `read` parte as liñas coma as escriben as montaxes, tamén se o usuario cambiou o `IFS`, coma di agora o comentario. Ata entón, cun `IFS=$'\n'` no `~/.bashrc`, a liña enteira ía ao dispositivo, e non atopaba ningunha unidade; atopouno a documentación do código. O arquivo é `$1`, e non sempre `/proc/self/mounts`: así o proba `check-bash.ps1` con outras montaxes. Un arquivo que non se pode ler (`-r`), coma un que non existe, deixa `__meiga_drives` baleira, sen ningún erro.
+- **Só DrvFs**, coma di o comentario: o dispositivo empeza por unha letra e `:` (`[$__meiga_letters]:*`, con [`__meiga_letters`](#as-letras-das-unidades-__meiga_letters), desde `020f9c7`; ata entón, o rango `[A-Za-z]`), e o tipo é `drvfs`, en WSL 1, ou `9p` con `aname=drvfs` nas opcións, en WSL 2, que serve as unidades por 9P. As outras montaxes de 9P de WSL, coma `/usr/lib/wsl/drivers` (`aname=drivers`), e as carpetas compartidas montadas a man, cuxo dispositivo empeza por `\\`, saltan (`continue`).
+- **Os escapes**, coma di o outro comentario: as montaxes escriben un espazo, un tabulador, un salto de liña e unha barra invertida en octal, `\040`, `\011`, `\012` e `\134`, para que ningún campo leve espazos. `${folder//…/…}` cambia cada un polo seu carácter; `$'\t'` e `$'\n'` son o tabulador e o salto de liña. A barra vai a última: un nome con `\040` de verdade, catro caracteres, chega coma `\134040`; cambiando primeiro a barra, quedaría `\040`, que despois sería un espazo.
+- **Nun cartafol co nome da súa letra**, coma as monta WSL: a última parte do cartafol (`${folder##*/}`) ten que ser a letra do dispositivo en minúscula (`${letter,,}`), coma `/mnt/c` para `C:\134`. Unha montaxe de DrvFs feita a man noutro sitio, coma `/data`, non conta. A raíz é o cartafol de enriba, cunha `/` ao final (`${folder%/*}/`): `/mnt/` para `/mnt/c`, e `/` para `/c`. A primeira que casa remata a función (`return 0`).
+- **Sen ningún proceso**, e coas liñas partidas coma as escriben as montaxes, coma di o comentario: `read` e as expansións son da propia bash. Chámase unha vez, ao cargar, co `/proc/self/mounts` do propio bash.
+- **O que non distingue** (ADR 0042, consecuencias): unha montaxe de DrvFs feita a man nun cartafol co nome dunha letra, antes das de WSL en `/proc/self/mounts`, daría outra raíz. E co `.wslconfig` en `virtio9p` ou en `virtiofs`, WSL 2 monta as unidades cunha etiqueta, e non coa letra, coma dispositivo, e en `virtiofs` co tipo `virtiofs`: non atopa ningunha, e as unidades non teñen ruta en Linux. É un límite.
+- `check-bash.ps1` compróbaa coas montaxes de WSL 2 e de WSL 1, nunha raíz `/`, cun espazo, cunha feita a man noutro sitio, sen ningunha e sen o arquivo; e, desde `020f9c7`, cun tabulador, un salto de liña e unha barra invertida no cartafol, e co `IFS=$'\n'` dun usuario ([As probas](#as-probas-de-meigabash)).
+
+### O que di o B: `__meiga_b`
+
+```bash
+# What the mark B says after its letter: the shell (ADR 0041) and, in WSL,
+# its distribution and where it mounts the drives of Windows,
+# percent-encoded, with which the explorer of meiga turns the paths of
+# Linux into the ones of Windows, and back (ADR 0042).
+__meiga_b='133;B;meiga=bash'
+if [[ -n ${WSL_DISTRO_NAME-} ]]; then
+    __meiga_encode "$WSL_DISTRO_NAME"
+    __meiga_b+=";wsl=$__meiga_url"
+    if [[ -n $__meiga_drives ]]; then
+        __meiga_encode "$__meiga_drives"
+        __meiga_b+=";mnt=$__meiga_url"
+    fi
+fi
+```
+
+Desde a 5.6 ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisións 1 e 2). **O que di a marca B despois da súa letra**, coma di o comentario: a shell, `meiga=bash` ([ADR 0041](../adr/0041-as-accions-do-explorador.md)), e, en WSL, a súa distribución e onde monta as unidades de Windows, codificadas, coas que o explorador de meiga traduce as rutas de Linux ás de Windows, e ao revés. Faise unha vez, ao cargar, coma o equipo, e [`__meiga_prompt`](#en-cada-prompt-__meiga_prompt) pono no `PS1`.
+
+- **En WSL**, `WSL_DISTRO_NAME` é o nome da distribución, coma `Ubuntu`, que WSL pon no contorno dos seus programas: con el, `;wsl=` e o nome; e, se [`__meiga_find_drives`](#onde-monta-wsl-as-unidades-__meiga_find_drives) atopou onde monta as unidades, `;mnt=` e ese cartafol. `${WSL_DISTRO_NAME-}` non falla con `set -u`. `+=` engade ao final do texto.
+- **Sen `WSL_DISTRO_NAME`**, o B é o da 5.5, `133;B;meiga=bash`: un bash de Linux fóra de WSL, ou un despois de `su -`, que baleira o contorno. Entón o explorador non lle escribe, e o panel abre no cartafol persoal de Windows, coma antes da 5.6 (ADR 0042, decisión 1).
+- **Codificadas** con [`__meiga_encode`](#o-cartafol-nunha-url-__meiga_encode), coma o cartafol: `/mnt/` vai tal cal, e un nome cun espazo, coma o `Ubuntu x` de `check-bash.ps1`, vai coma `Ubuntu%20x`. Así, ningunha leva un `;`, que cortaría a opción, nin nada que bash expanda no `PS1`, coma `$`. O escáner de meiga le `wsl=` e `mnt=`, a primeira de cada unha, descodificadas ([Código › meiga-core › `scanner.rs`](meiga-core.md#cratesmeiga-coresrctermscannerrs)).
+- **Un B cunha distribución** é un bash de WSL deste equipo, en calquera tab, tamén dentro dunha PowerShell, dunha cmd ou doutra distribución: meiga xa non compara o equipo do OSC 7 co seu, o `COMPUTERNAME`, de 15 caracteres, cando WSL dá o nome de DNS, de ata 64, ou o de `wsl.conf` (ADR 0042, decisión 1).
+
+### O cartafol sen as ligazóns: `__meiga_physical`
+
+```bash
+# The folder of the shell for OSC 7, into __meiga_folder: $PWD without the
+# links of Linux in it, as pwd -P gives it, which Windows cannot follow
+# through the share of WSL, as ~/code to /mnt/c/Users/ana/code (ADR 0042).
+# It looks at each folder of $PWD, without a process, down to where WSL
+# mounts a drive, a letter in the folder of the drives, below which Windows
+# follows its own links; and only below a link, it asks pwd -P, in a
+# subshell.
+__meiga_physical() {
+    local rest=${PWD#/} folder=
+    __meiga_folder=$PWD
+    while [[ -n $rest ]]; do
+        folder+=/${rest%%/*}
+        if [[ -n $__meiga_drives && $folder == "$__meiga_drives"[$__meiga_letters] ]]; then
+            return 0
+        fi
+        if [[ -L $folder ]]; then
+            __meiga_folder=$(builtin pwd -P 2>/dev/null) || __meiga_folder=
+            if [[ -z $__meiga_folder ]]; then
+                __meiga_folder=$PWD
+            fi
+            return 0
+        fi
+        if [[ $rest != */* ]]; then
+            return 0
+        fi
+        rest=${rest#*/}
+    done
+}
+```
+
+Desde a 5.6 ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisión 5). **O cartafol da shell para OSC 7**, coma di o comentario: `$PWD` sen as ligazóns de Linux que haxa nel, coma o dá `pwd -P`, porque Windows non as pode seguir polo recurso de WSL: `~/code`, unha ligazón a `/mnt/c/Users/ana/code`, é `C:\Users\ana\code`, e `\\wsl.localhost\Ubuntu\home\ana\code` non se abriría. Queda en `__meiga_folder`. O panel abre no cartafol de verdade, e o nome da tab e as súas copias van tamén con el; `$PWD`, o que mostra o *prompt* do usuario, segue coa ligazón.
+
+- **Parte a parte**, sen ningún proceso: `rest` é `$PWD` sen a primeira `/`, e `folder`, o camiño ata agora. Cada volta engade a `folder` a parte seguinte, ata a primeira `/` de `rest` (`${rest%%/*}`), e quítaa de `rest` (`${rest#*/}`). Despois da última, a que non ten `/` detrás, remata, e o cartafol é `$PWD` tal cal; en `/`, `rest` está baleira, e tamén.
+- **Ata a montaxe dunha unidade**, unha letra no cartafol das unidades, coma di o comentario: un `folder` que é a raíz das unidades e unha letra, coma `/mnt/c`, remata, co cartafol tal cal. Na comparación, a raíz vai entre comiñas, tal cal, e `[$__meiga_letters]` é unha das letras de [`__meiga_letters`](#as-letras-das-unidades-__meiga_letters), coma as toma meiga, que só traduce á súa unidade unha ruta debaixo da raíz e dunha letra ([Código › meiga-core › `wsl.rs`](meiga-core.md#cratesmeiga-coresrcwslrs)). Debaixo, o cartafol está nunha unidade de Windows, e Windows segue as súas propias ligazóns, as *junctions* e as ligazóns simbólicas de Windows. Sen raíz, mira todas as partes. Ata `020f9c7`, abondaba un carácter calquera (`?`): debaixo doutro, coma `/mnt/1`, que meiga non toma por unha unidade, non miraba as ligazóns, e o panel ía polo 9P a un cartafol debaixo dunha ligazón, que o 9P non segue; atopouno a documentación do código. `check-bash.ps1` compróbao desde entón: debaixo de `c`, no cartafol das unidades, o cartafol vai tal cal, coa ligazón, e debaixo de `1`, sen ela.
+- **Unha ligazón**: `[[ -L … ]]` mira se esa parte é unha ligazón simbólica, sen ningún proceso. Só mira a última parte dun camiño, e segue as ligazóns das de antes: por iso mira parte a parte, e a primeira ligazón que atopa remata. Só entón lle pregunta a `pwd -P` o cartafol sen ligazóns, nunha *subshell* (`$(…)`): un proceso, coma di o comentario. `builtin` corre o `pwd` da propia bash, e non unha función ou un alias do usuario con ese nome. Se falla, coma nun cartafol que xa non existe, `2>/dev/null` cala o erro, e o cartafol é `$PWD` tal cal.
+- **O custo**: unha comprobación por parte do cartafol, ata a montaxe dunha unidade; e un proceso en cada *prompt*, só nun cartafol debaixo dunha ligazón. `pwd -P` en todos os *prompts* lanzaría un proceso en cada un (ADR 0042, alternativas consideradas).
 
 ### En cada *prompt*: `__meiga_prompt`
 
@@ -522,7 +656,8 @@ __meiga_prompt() {
     fi
     __meiga_number=$number
     if [[ -n ${PWD-} ]]; then
-        __meiga_encode "$PWD"
+        __meiga_physical
+        __meiga_encode "$__meiga_folder"
         # shellcheck disable=SC1003
         printf '\e]7;file://%s%s\e\\' "$__meiga_host" "$__meiga_url"
     fi
@@ -533,7 +668,7 @@ O elemento de meiga do `PROMPT_COMMAND`, coma di o comentario, que bash executa 
 - **`code`**, o código da última orde, primeiro, antes de que cambie. Desde bash 5.1, cada elemento do `PROMPT_COMMAND` recibe o `$?` de verdade, aínda que un anterior falle.
 - **`number`**, o número de orde: `\#` dun *prompt*, que `${number@P}` expande coma se fose un *prompt* (desde bash 4.4). Ese número só sobe cando bash executa unha orde, despois de `PS0`.
 - **D, a orde rematou** (decisión 3), co código, só despois dunha orde, coma di o comentario: se o número subiu desde o *prompt* anterior. Nin despois dunha liña baleira, nin dun comentario, nin de Ctrl+C, nin dunha liña cun erro de sintaxe, que non executan nada; nin no primeiro *prompt*, sen número anterior. Coma en `meiga.ps1`, onde leva a conta `Running`. `printf` escribe a marca, con `\e]` diante e `\e\\`, ESC `\`, detrás; o comentario para ShellCheck (SC1003) di que `\e\\` é ESC `\`, e non un intento de escapar unha comiña simple.
-- **O cartafol**, en OSC 7 (decisión 3), en cada *prompt*, tamén se non cambiou: `file://`, o equipo e o cartafol, `$PWD`, codificados. `${PWD-}` non falla con `set -u`, e sen cartafol non se di nada.
+- **O cartafol**, en OSC 7 (decisión 3), en cada *prompt*, tamén se non cambiou: `file://`, o equipo e o cartafol, codificados. Desde a 5.6, o cartafol é o de [`__meiga_physical`](#o-cartafol-sen-as-ligazóns-__meiga_physical), `$PWD` sen as ligazóns de Linux; ata entón, `$PWD` tal cal. `${PWD-}` non falla con `set -u`, e sen cartafol non se di nada.
 
 ```bash
     # The prompt between A and B, unless it already writes them, again if a
@@ -545,7 +680,7 @@ O elemento de meiga do `PROMPT_COMMAND`, coma di o comentario, que bash executa 
     # nothing, the start of the prompt of the user: with \W, the $ that bash
     # quoted in the name of a folder, which would run as a command.
     if [[ ${PS1-} != "$__meiga_wrapped" ]]; then
-        local start='\[\e]133;A\a\]' end='\[\e]133;B;meiga=bash\a\]'
+        local start='\[\e]133;A\a\]' end='\[\e]'"$__meiga_b"'\a\]'
         if [[ ${PS1-} == *']133;A'* ]]; then
             start=
         fi
@@ -557,7 +692,7 @@ O elemento de meiga do `PROMPT_COMMAND`, coma di o comentario, que bash executa 
     fi
 ```
 
-**A e B arredor do `PS1`** (decisión 3), coma di o comentario: se o `PS1` non é o que deixou meiga no *prompt* anterior (`__meiga_wrapped`), porque é o primeiro, ou porque un tema, coma starship ou oh-my-posh, o reescribiu, envólveo outra vez, con A diante e B detrás. Se xa as escribe, coma un *prompt* coa receita do Windows Terminal, ou o dunha bash de fóra que exporta o `PS1`, non as repite: cada marca, unha vez por *prompt*. `__meiga_wrapped` garda o resultado, e un *prompt* co mesmo `PS1` non fai nada. Desde a 5.5, o B de meiga leva a opción `meiga=bash`, que di que o escribiu a integración de meiga en bash ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 1): o explorador escribe despois del o `cd` coas comiñas de bash. Un `PS1` que xa escribe o seu propio B queda con el, coma di agora o comentario: ese B non di ningunha shell, e o explorador non lle escribe. Basta `]133;B` para que conte coma un B, tamén con outras opcións.
+**A e B arredor do `PS1`** (decisión 3), coma di o comentario: se o `PS1` non é o que deixou meiga no *prompt* anterior (`__meiga_wrapped`), porque é o primeiro, ou porque un tema, coma starship ou oh-my-posh, o reescribiu, envólveo outra vez, con A diante e B detrás. Se xa as escribe, coma un *prompt* coa receita do Windows Terminal, ou o dunha bash de fóra que exporta o `PS1`, non as repite: cada marca, unha vez por *prompt*. `__meiga_wrapped` garda o resultado, e un *prompt* co mesmo `PS1` non fai nada. Desde a 5.5, o B de meiga leva a opción `meiga=bash`, que di que o escribiu a integración de meiga en bash ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 1): o explorador escribe despois del o `cd` coas comiñas de bash. Desde a 5.6, o texto do B é o de [`__meiga_b`](#o-que-di-o-b-__meiga_b), que en WSL leva tamén a distribución e a raíz das unidades: `end` xunta as comiñas simples do principio e do final, que deixan os códigos tal cal, e a variábel no medio, entre comiñas dobres, que se expande ao envolver o `PS1`; codificado, o seu texto non ten nada que bash expanda despois, ao mostrar o *prompt*. Un `PS1` que xa escribe o seu propio B queda con el, coma di agora o comentario: ese B non di ningunha shell, e o explorador non lle escribe. Basta `]133;B` para que conte coma un B, tamén con outras opcións.
 
 - **`\[` e `\]`**, coma di o comentario, dinlle a readline, o editor de liñas de bash, que o que vai entre eles non ocupa sitio: sen eles, contaría os bytes das marcas no ancho do *prompt*, e o cursor e as liñas longas irían mal.
 - **Rematadas en BEL** (`\a`), e non en ST, coma explica o comentario. bash decodifica primeiro os códigos do `PS1` e de `PS0`, coma `\e`, `\\` ou `\W`, e despois expande o resultado coma un texto entre comiñas dobres, cos seus `$` e as súas ordes, `$(…)`: por iso, `\w` e `\W` escapan cunha barra invertida o `$` do nome dun cartafol ([Tecnoloxías › A integración de bash noutros programas](../tecnoloxias.md#71-a-integración-de-bash-noutros-programas)). A barra invertida de ST escaparía o que vai detrás. Coa edición de liña, detrás vai o 0x02 de `\]`, e non escapa nada. Pero sen ela, con `bash --noediting`, con `set +o emacs` ou na shell de Emacs, `\[` e `\]` non dan nada, e detrás de A vai o principio do *prompt* do usuario: cun `\W`, a barra de A escapaba a barra coa que bash escapa o `$` do cartafol, e un cartafol chamado `$(orde)`, coma o dun repositorio clonado, executaba esa orde en cada *prompt*. Igual co que o usuario engade despois de B. Atopouno a segunda revisión do código: ata entón, A e B remataban en ST.
@@ -626,4 +761,4 @@ Desde a subfase 5.5 ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisi
 
 ### As probas de `meiga.bash`
 
-As catro probas de integración de `meiga-win` corren o bash de WSL de verdade, coa liña de comandos dunha tab de meiga, no ConPTY de meiga e co contorno que lle dá meiga, coa liña do instalador: o cartafol, tamén cun espazo, un acento e un `%`, e as marcas de cada orde, co seu código, sen C nin D despois de Ctrl+C; sen `MEIGA_BASH`, nada; e, desde a 5.5, o D do fin, tamén con Ctrl+D, e o `cd` do explorador a cartafoles de Windows, coa liña do *prompt* sen tocar ata que se teclea, e, desde `1ac6a30`, as rutas dos seus arquivos entre as comiñas do explorador. Esperan o B con `meiga=bash`. Sen WSL, coma na CI, ou sen bash 5.1 ou máis novo, no que o script non fai nada, din por que non hai nada que comprobar, e pasan ([Código › meiga-win › `tests/wsl.rs`](meiga-win.md#cratesmeiga-wintestswslrs)). [`check-bash.ps1`](ferramentas.md#toolscheck-bashps1) corre bash interactivas de verdade co script, en WSL en local, e no bash de Linux na CI, despois de ShellCheck, en sete casos: o cartafol e as marcas, tamén cun `printf` coma o de musl; os `PROMPT_COMMAND` do usuario, e, desde a 5.5, unha *trap* de EXIT do usuario, cun apóstrofo, que corre despois do D co `$?` de verdade, tamén cando `set -e` remata a shell, e unha de ERR, que corre unha vez por cada orde que falla, e non outra vez ao final; os temas, os `PS0` e un *prompt* sen edición de liña, e, desde a 5.5, un *prompt* co seu propio B, que non di ningunha shell; `set -u`, `promptvars` apagado, dúas cargas e un bash dentro doutro; onde non fai nada, tamén en `sh`, salvo onde `sh` é o propio bash, e, desde a 5.5, que un `bash -ic`, que non mostra ningún *prompt*, non escribe D ao final; o instalador; e a liña. Desde a 5.5, as súas marcas esperan o B con `meiga=bash`, e, ao final de cada sesión, o C da última orde, coma `exit`, e o D do fin. [`check-shell.ps1`](ferramentas.md#toolscheck-shellps1) comproba que `meiga.exe` escribe o script tal cal, e a súa ruta no contorno das tabs, e, con WSL, se a shell do usuario é bash 5.1 ou máis novo, que o bash dunha tab de WSL o carga desde `MEIGA_BASH`. E unha proba de `integration.rs` comproba que o script remata as liñas con LF ([Código › meiga › `integration.rs`](meiga.md#cratesmeigasrcintegrationrs)). Na 4.4, vinte e seis copias do script, cada unha cun erro feito a propósito, fallaron cada unha na comprobación de `check-bash.ps1 -Script` que se esperaba, e a copia sen erros pasou. Entre elas, dúas desfán os arranxos da primeira revisión; dúas voltan poñer ST só en A ou só en B, coma antes da segunda revisión, e fallan no caso 3, coma o script de antes dela; e unha, desde `e3105c5`, só acepta unha letra coma resposta, `[[ $answer != [yY] ]]`, e falla co `Yes` do caso 6.
+As cinco probas de integración de `meiga-win` corren o bash de WSL de verdade, coa liña de comandos dunha tab de meiga, no ConPTY de meiga e co contorno que lle dá meiga, coa liña do instalador: o cartafol, tamén cun espazo, un acento e un `%`, e as marcas de cada orde, co seu código, sen C nin D despois de Ctrl+C; sen `MEIGA_BASH`, nada; desde a 5.5, o D do fin, tamén con Ctrl+D, e o `cd` do explorador a cartafoles de Windows, coa liña do *prompt* sen tocar ata que se teclea, e, desde `1ac6a30`, as rutas dos seus arquivos entre as comiñas do explorador; e, desde a 5.6, o `cd` do explorador aos cartafoles de Linux da súa distribución polas súas rutas de Windows, cos nomes que Windows non deixa, tamén por `\\wsl$`, e debaixo dunha ligazón de Linux, onde o cartafol que di vai sen ela. Esperan o B con `meiga=bash`, e, desde a 5.6, coa distribución e a raíz onde WSL monta as unidades por defecto, `mnt=/mnt/`: nunha distribución cuxo `/etc/wsl.conf` as monte noutro cartafol, ou non as monte, fallan, coma di o comentario do seu arquivo. É un límite das probas (ADR 0042, consecuencias). Sen WSL, coma na CI, ou sen bash 5.1 ou máis novo, no que o script non fai nada, din por que non hai nada que comprobar, e pasan ([Código › meiga-win › `tests/wsl.rs`](meiga-win.md#cratesmeiga-wintestswslrs)). [`check-bash.ps1`](ferramentas.md#toolscheck-bashps1) corre bash interactivas de verdade co script, en WSL en local, e no bash de Linux na CI, despois de ShellCheck, en oito casos: o cartafol e as marcas, tamén cun `printf` coma o de musl; os `PROMPT_COMMAND` do usuario, e, desde a 5.5, unha *trap* de EXIT do usuario, cun apóstrofo, que corre despois do D co `$?` de verdade, tamén cando `set -e` remata a shell, e unha de ERR, que corre unha vez por cada orde que falla, e non outra vez ao final; os temas, os `PS0` e un *prompt* sen edición de liña, e, desde a 5.5, un *prompt* co seu propio B, que non di ningunha shell; `set -u`, `promptvars` apagado, dúas cargas e un bash dentro doutro; onde non fai nada, tamén en `sh`, salvo onde `sh` é o propio bash, e, desde a 5.5, que un `bash -ic`, que non mostra ningún *prompt*, non escribe D ao final; o instalador; a liña; e, desde a 5.6, WSL: onde monta as unidades, coas montaxes de WSL 2 e de WSL 1, nunha raíz `/`, cun espazo, cunha feita a man noutro sitio, que non conta, sen ningunha e sen o arquivo, e, desde `020f9c7`, cun tabulador, un salto de liña e unha barra invertida no cartafol, e co `IFS=$'\n'` dun usuario; o B coa distribución de `WSL_DISTRO_NAME`, `Ubuntu x`, codificada, en calquera bash; e, debaixo dunha ligazón, o cartafol sen ela en OSC 7, mentres `$PWD` a garda; e, desde `020f9c7`, que debaixo do cartafol dunha unidade, unha letra no cartafol das unidades, onde Windows segue as ligazóns, o cartafol vai tal cal, e debaixo doutro, coma un díxito, sen elas. Desde a 5.5, as súas marcas esperan o B con `meiga=bash`, e, ao final de cada sesión, o C da última orde, coma `exit`, e o D do fin; e, desde a 5.6, en WSL, o B coa distribución e `mnt=/mnt/`: nunha distribución que monte as unidades noutro cartafol, falla, coma di o seu comentario desde `020f9c7`. [`check-shell.ps1`](ferramentas.md#toolscheck-shellps1) comproba que `meiga.exe` escribe o script tal cal, e a súa ruta no contorno das tabs, e, con WSL, se a shell do usuario é bash 5.1 ou máis novo, que o bash dunha tab de WSL o carga desde `MEIGA_BASH`. Desde a 5.6, [`check-explorer.ps1`](ferramentas.md#toolscheck-explorerps1), con WSL, e desde `d84cf23` só se a primeira distribución ten bash 5.1 ou máis novo, abre o panel dunha xanela de `meiga.exe` nun bash de WSL de verdade co script, no cartafol do bash, navega polos cartafoles de Linux ata unha unidade de Windows, e leva o bash a eles; supón tamén `/mnt/`. E unha proba de `integration.rs` comproba que o script remata as liñas con LF ([Código › meiga › `integration.rs`](meiga.md#cratesmeigasrcintegrationrs)). Na 4.4, vinte e seis copias do script, cada unha cun erro feito a propósito, fallaron cada unha na comprobación de `check-bash.ps1 -Script` que se esperaba, e a copia sen erros pasou. Entre elas, dúas desfán os arranxos da primeira revisión; dúas voltan poñer ST só en A ou só en B, coma antes da segunda revisión, e fallan no caso 3, coma o script de antes dela; e unha, desde `e3105c5`, só acepta unha letra coma resposta, `[[ $answer != [yY] ]]`, e falla co `Yes` do caso 6.

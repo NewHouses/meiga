@@ -2,7 +2,9 @@
 //! ConPTY of meiga, with the environment that meiga gives it: the marks that
 //! `shell-integration\meiga.bash` writes, which the line of its installer
 //! loads from `MEIGA_BASH`, as WSL translates it, and what the terminal of
-//! meiga learns from them.
+//! meiga learns from them; and how the explorer takes it to the folders of
+//! Windows and of its own distribution, through their paths of Windows (ADR
+//! 0041 and ADR 0042).
 //!
 //! Each session runs the first distribution of WSL that meiga finds, with
 //! the command line of its profile, in the home folder of Linux, as a tab
@@ -12,7 +14,10 @@
 //! script is in a folder with a quote, spaces and accents, as a name of a
 //! user can have. Without WSL, as in CI, or without bash 5.1 or newer, in
 //! which the script does nothing, each test says so and passes:
-//! `tools\check-bash.ps1` checks the script in the bash of Linux there.
+//! `tools\check-bash.ps1` checks the script in the bash of Linux there. The
+//! tests suppose that WSL mounts the drives in `/mnt/`, as it does unless
+//! `/etc/wsl.conf` says another folder: with another one, or none, they
+//! fail.
 
 // Clippy allows them in test functions (clippy.toml), but not in the helpers
 // of an integration test, where a panic is also how a test fails.
@@ -22,16 +27,19 @@ use std::env;
 use std::fs;
 use std::path::Path;
 use std::process;
+use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
 
 use meiga_core::environment;
+use meiga_core::explorer::path::THIS_PC;
 use meiga_core::geometry::GridSize;
 use meiga_core::prompt::Shell;
 use meiga_core::shell::{self, Integration};
 use meiga_core::term::{Folder, IntegratedShell, Mark, Terminal};
+use meiga_core::wsl::{self, Distribution};
 use meiga_win::conpty::{Command, Conpty, Input, Output, Pty};
-use meiga_win::{Error, profiles};
+use meiga_win::{Error, folders, profiles};
 
 /// The script, as meiga writes it to `%LOCALAPPDATA%\meiga`.
 const SCRIPT: &str = include_str!("../../../shell-integration/meiga.bash");
@@ -56,11 +64,19 @@ const MAX_OUTPUT: usize = 1 << 20;
 const MAX_SHOWN: usize = 20_000;
 
 /// The marks of the prompt and of the command, as the script writes them:
-/// B says that bash wrote it (ADR 0041), and D without a code, that it ended.
+/// B says that bash wrote it (ADR 0041), and after this, its distribution
+/// and where it mounts the drives ([`b`], ADR 0042); and D without a code,
+/// that it ended.
 const A: &str = "133;A";
 const B: &str = "133;B;meiga=bash";
 const C: &str = "133;C";
 const D: &str = "133;D";
+
+/// The mark B of a bash of the distribution `name`, which mounts the drives
+/// where WSL mounts them by default.
+fn b(name: &str) -> String {
+    format!("{B};wsl={name};mnt=/mnt/")
+}
 
 /// The ConPTY that tools\fetch-conpty.ps1 extracts to <target>\conpty: a
 /// folder above this test program, which runs from <target>\debug\deps.
@@ -75,10 +91,10 @@ fn bundled() -> Conpty {
 }
 
 /// The command line of a tab of the first distribution of WSL that meiga
-/// finds, in the home folder of Linux, and after it, the bash of the test;
-/// or why there is nothing to check: no WSL, or no bash 5.1 or newer, in
-/// which the script does nothing.
-fn wsl() -> Result<String, String> {
+/// finds, in the home folder of Linux, and after it, the bash of the test,
+/// with the name of the distribution; or why there is nothing to check: no
+/// WSL, or no bash 5.1 or newer, in which the script does nothing.
+fn wsl() -> Result<(String, String), String> {
     let environment = profiles::environment();
     let system = profiles::system_folder().unwrap();
     let home = environment.get("USERPROFILE");
@@ -98,9 +114,12 @@ fn wsl() -> Result<String, String> {
         return Err(format!("{} has no bash 5.1 or newer", profile.name));
     }
     let launch = profile.launch(home.as_deref(), &system, Integration::default());
-    Ok(format!(
-        r#"{} -- exec bash --noprofile --rcfile "${RC}" -i"#,
-        launch.line()
+    Ok((
+        format!(
+            r#"{} -- exec bash --noprofile --rcfile "${RC}" -i"#,
+            launch.line()
+        ),
+        profile.name,
     ))
 }
 
@@ -241,7 +260,12 @@ impl Session {
     /// Waits until bash has shown `count` prompts in all, by their marks B.
     fn prompts(&mut self, count: usize) {
         self.wait(&format!("{count} prompts"), |session| {
-            session.marks().iter().filter(|mark| *mark == B).count() >= count
+            session
+                .marks()
+                .iter()
+                .filter(|mark| mark.split(';').take(3).eq(B.split(';')))
+                .count()
+                >= count
         });
     }
 
@@ -285,8 +309,8 @@ fn marks(output: &[u8]) -> Vec<String> {
 
 #[test]
 fn bash_in_wsl_tells_the_terminal_its_folder_and_where_its_prompts_and_commands_are() {
-    let line = match wsl() {
-        Ok(line) => line,
+    let (line, name) = match wsl() {
+        Ok(found) => found,
         Err(why) => {
             eprintln!("{why}: nothing to check.");
             return;
@@ -301,6 +325,11 @@ fn bash_in_wsl_tells_the_terminal_its_folder_and_where_its_prompts_and_commands_
     };
     assert_eq!(path, "/tmp");
     assert!(!host.is_empty());
+    // Its distribution, where WSL mounts the drives by default.
+    assert_eq!(
+        session.terminal().shell().distribution(),
+        Distribution::new(&name, Some("/mnt/")).as_ref()
+    );
     let url = start[0].strip_suffix("/tmp").unwrap().to_owned();
     // A folder with a space, an accent and a percent sign.
     let folder = format!("/tmp/meiga wsl {}/á b%c", process::id());
@@ -332,7 +361,7 @@ fn bash_in_wsl_tells_the_terminal_its_folder_and_where_its_prompts_and_commands_
     session.write("exit 3\r");
     assert_eq!(session.end(), Some(3));
     let encoded = format!("/tmp/meiga%20wsl%20{}/%C3%A1%20b%25c", process::id());
-    let at = |path: &str| [format!("{url}{path}"), A.to_owned(), B.to_owned()];
+    let at = |path: &str| [format!("{url}{path}"), A.to_owned(), b(&name)];
     let ran = |code: i32, path: &str| {
         [
             vec![C.to_owned(), format!("133;D;{code}")],
@@ -357,8 +386,8 @@ fn bash_in_wsl_tells_the_terminal_its_folder_and_where_its_prompts_and_commands_
 
 #[test]
 fn bash_says_that_it_ended_also_with_ctrl_d() {
-    let line = match wsl() {
-        Ok(line) => line,
+    let (line, name) = match wsl() {
+        Ok(found) => found,
         Err(why) => {
             eprintln!("{why}: nothing to check.");
             return;
@@ -372,14 +401,14 @@ fn bash_says_that_it_ended_also_with_ctrl_d() {
     // Ctrl+D runs no command, nor PS0, so no C: D comes right after the B
     // of the last prompt, which no longer says that bash reads (ADR 0041).
     let marks = session.marks();
-    assert_eq!(marks[marks.len() - 2..], [B.to_owned(), D.to_owned()]);
+    assert_eq!(marks[marks.len() - 2..], [b(&name), D.to_owned()]);
     assert_eq!(session.terminal().shell().mark(), Some(Mark::Done(None)));
 }
 
 #[test]
 fn without_meiga_bash_the_line_of_the_installer_does_nothing() {
-    let line = match wsl() {
-        Ok(line) => line,
+    let (line, _) = match wsl() {
+        Ok(found) => found,
         Err(why) => {
             eprintln!("{why}: nothing to check.");
             return;
@@ -409,8 +438,8 @@ fn mounted(path: &str) -> String {
 
 #[test]
 fn the_explorer_takes_bash_in_wsl_to_any_folder_of_windows() {
-    let line = match wsl() {
-        Ok(line) => line,
+    let (line, _) = match wsl() {
+        Ok(found) => found,
         Err(why) => {
             eprintln!("{why}: nothing to check.");
             return;
@@ -431,10 +460,16 @@ fn the_explorer_takes_bash_in_wsl_to_any_folder_of_windows() {
     session.prompts(1);
     // Nothing typed yet: the command line is as bash left it.
     assert!(session.terminal().prompt_untouched());
+    // The shell that its B says, in its distribution.
+    let shell = Shell::at(
+        IntegratedShell::Bash,
+        session.terminal().shell().distribution(),
+    )
+    .unwrap();
     let mut count = 1;
     for path in &paths {
         count += 1;
-        session.run(&Shell::Wsl.go_to(path).unwrap(), count);
+        session.run(&shell.go_to(path).unwrap(), count);
         let terminal = session.terminal();
         let folder = terminal.shell().folder();
         assert!(
@@ -463,7 +498,7 @@ fn the_explorer_takes_bash_in_wsl_to_any_folder_of_windows() {
         .iter()
         .map(|path| {
             let file = Path::new(path).join("f.txt");
-            Shell::Wsl.quote(file.to_str().unwrap()).unwrap()
+            shell.quote(file.to_str().unwrap()).unwrap()
         })
         .collect();
     count += 1;
@@ -481,4 +516,122 @@ fn the_explorer_takes_bash_in_wsl_to_any_folder_of_windows() {
     );
     session.write("exit 3\r");
     assert_eq!(session.end(), Some(3));
+}
+
+/// Names of folders of Linux that Windows does not allow, or that the
+/// shells read in their own way, and their names in Windows, as WSL gives
+/// them through its share (ADR 0042).
+const LINUX_NAMES: [(&str, &str); 5] = [
+    ("a:b", "a\u{F03A}b"),
+    ("it's \"q\"", "it's \u{F022}q\u{F022}"),
+    ("back\\slash", "back\u{F05C}slash"),
+    ("x*?<>|", "x\u{F02A}\u{F03F}\u{F03C}\u{F03E}\u{F07C}"),
+    ("ñ á $HOME `x`", "ñ á $HOME `x`"),
+];
+
+/// A folder of Linux, made through the share of its distribution, which
+/// goes away with what is in it.
+struct LinuxFolder(String);
+
+impl Drop for LinuxFolder {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+#[test]
+fn the_explorer_takes_bash_in_wsl_to_its_own_folders_by_their_paths_of_windows() {
+    let (line, name) = match wsl() {
+        Ok(found) => found,
+        Err(why) => {
+            eprintln!("{why}: nothing to check.");
+            return;
+        }
+    };
+    let folders = Folders::new("linux");
+    let distribution = Distribution::new(&name, Some("/mnt/")).unwrap();
+    // Made from Windows, through the share of the distribution, as the
+    // panel goes there. In /var/tmp: systemd empties /tmp when it starts,
+    // which the first session of a distribution does, also when the share
+    // started the distribution, and wrote there, before.
+    let linux_root = format!("/var/tmp/meiga-wsl-{}-linux", process::id());
+    let root = LinuxFolder(distribution.windows_path(&linux_root));
+    // Without what a run with the same number of process left.
+    let _ = fs::remove_dir_all(&root.0);
+    let paths: Vec<(String, String)> = LINUX_NAMES
+        .iter()
+        .map(|(linux, windows)| {
+            let path = format!(r"{}\{windows}", root.0);
+            fs::create_dir_all(&path).unwrap();
+            fs::write(format!(r"{path}\f.txt"), "x").unwrap();
+            (format!("{linux_root}/{linux}"), path)
+        })
+        .collect();
+    fs::write(format!(r"{}\.hidden", root.0), "x").unwrap();
+    // The panel reads it there, with the names that start with a dot hidden.
+    let listing = folders::read(&root.0, &AtomicBool::new(false)).unwrap();
+    for (_, windows) in LINUX_NAMES {
+        assert!(listing.position(windows).is_some(), "{windows}");
+    }
+    let dot = listing.get(listing.position(".hidden").unwrap()).unwrap();
+    assert!(dot.kind.hidden);
+    // This PC has its root.
+    let this_pc = folders::read(THIS_PC, &AtomicBool::new(false)).unwrap();
+    assert!(this_pc.position(&wsl::root(&name)).is_some(), "{name}");
+    let mut session = Session::start(&line, &folders.environment(true));
+    session.prompts(1);
+    let shell = Shell::at(
+        IntegratedShell::Bash,
+        session.terminal().shell().distribution(),
+    )
+    .unwrap();
+    assert_eq!(shell, Shell::Wsl(distribution.clone()));
+    let folder = |session: &Session| match session.terminal().shell().folder() {
+        Some(Folder::Url { path, .. }) => path.clone(),
+        other => panic!("not a folder of Linux: {other:?}"),
+    };
+    let mut count = 1;
+    for (linux, windows) in &paths {
+        count += 1;
+        session.run(&shell.go_to(windows).unwrap(), count);
+        assert_eq!(folder(&session), *linux, "{windows}");
+        assert_eq!(distribution.windows_path(linux), *windows);
+    }
+    // Also through \\wsl$, the share of before.
+    count += 1;
+    let old = root.0.replacen(r"\\wsl.localhost\", r"\\wsl$\", 1);
+    session.run(&shell.go_to(&old).unwrap(), count);
+    assert_eq!(folder(&session), linux_root);
+    // Each file between its quotes: bash finds them all.
+    let files: Vec<String> = paths
+        .iter()
+        .map(|(_, windows)| shell.quote(&format!(r"{windows}\f.txt")).unwrap())
+        .collect();
+    count += 1;
+    session.run(
+        &format!(
+            "n=0; for f in {}; do [ -f \"$f\" ] && n=$((n + 1)); done; echo \"found $n\"",
+            files.join(" ")
+        ),
+        count,
+    );
+    let output = String::from_utf8_lossy(&session.output);
+    assert!(
+        output.contains(&format!("found {}", paths.len())),
+        "{files:?}: {output:?}"
+    );
+    // Below a link of Linux, which Windows does not follow through the
+    // share, bash gives its folder without the link; and the share gives it
+    // as a link, not a folder, which the explorer does not go into.
+    count += 1;
+    session.run(
+        &format!("ln -s '{linux_root}/a:b' {linux_root}/link && cd {linux_root}/link"),
+        count,
+    );
+    assert_eq!(folder(&session), format!("{linux_root}/a:b"));
+    let listing = folders::read(&root.0, &AtomicBool::new(false)).unwrap();
+    let link = listing.get(listing.position("link").unwrap()).unwrap();
+    assert!(link.kind.link && !link.kind.folder, "{:?}", link.kind);
+    session.write("exit\r");
+    session.end();
 }

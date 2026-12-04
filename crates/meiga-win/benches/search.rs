@@ -9,11 +9,12 @@
 //! It makes up a folder of twelve repositories in the temporary folder, as
 //! a `source\repos`, each with its sources five folders down, and with the
 //! folders that the search skips, `.git` and `target` or `node_modules`;
-//! and removes it at the end. Then it searches below it, and below the
-//! folders given, as the explorer does: on a thread of its own
-//! ([`Searcher`]), which walks the folders below, without the hidden
-//! entries nor the folders to ignore of meiga ([`IGNORED`]), and filters
-//! what it walks.
+//! and removes it at the end. Then it searches below it, below `/usr` of
+//! the default distribution of WSL, if there is one, which Windows reads
+//! through 9P (ADR 0042), and below the folders given, as the explorer
+//! does: on a thread of its own ([`Searcher`]), which walks the folders
+//! below, without the hidden entries nor the folders to ignore of meiga
+//! ([`IGNORED`]), and filters what it walks.
 //!
 //! It searches four names: one that a few entries have near the folder, one
 //! that many have deep below, one that only a folder has, deep below, and
@@ -33,12 +34,13 @@
 //!   its; and the last one.
 //!
 //! Each round measures each name once in each way, after a round that is
-//! not counted; it shows the median of the rounds, 11 unless `--rounds`
-//! says otherwise, as the keys of a typing take their time, and the lowest
-//! and the highest time. The gate is the slowest first entries of a name
-//! that some entries have, typed and pasted; only a run with
-//! `source\repos` measures the budget, and the folder that it makes up,
-//! the same work in less.
+//! not counted; it shows the median of the rounds, as the keys of a typing
+//! take their time, and the lowest and the highest time: of 11 rounds
+//! unless `--rounds` says otherwise, or of 3 through 9P, where each search
+//! below `/usr` walks up to its limit of 5 s. The gate is the slowest first
+//! entries of a name that some entries have, typed and pasted; only a run
+//! with `source\repos` measures the budget, and the folder that it makes
+//! up, the same work in less.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -47,6 +49,8 @@ use std::sync::mpsc::{self, Receiver};
 use std::time::{Duration, Instant};
 
 use meiga_core::explorer::{Batch, Explorer, IGNORED, Listing, Progress, Search, Ticket};
+use meiga_core::wsl;
+use meiga_win::profiles;
 use meiga_win::walk::Searcher;
 
 const USAGE: &str = "Usage: search [--rounds <n>] [<folder>...]";
@@ -470,7 +474,11 @@ fn show(folder: &Path, measured: &[Vec<Round>]) -> (Option<Duration>, Option<Dur
 }
 
 fn main() -> ExitCode {
-    let mut rounds = 11;
+    // Through 9P, each search below /usr walks up to its limit of 5 s: fewer
+    // rounds there, unless --rounds says how many.
+    const ROUNDS: usize = 11;
+    const ROUNDS_THROUGH_9P: usize = 3;
+    let mut rounds = None;
     let mut given = Vec::new();
     let mut arguments = std::env::args().skip(1);
     while let Some(argument) = arguments.next() {
@@ -484,7 +492,7 @@ fn main() -> ExitCode {
                     eprintln!("--rounds needs a number greater than 0\n{USAGE}");
                     return ExitCode::from(2);
                 };
-                rounds = n;
+                rounds = Some(n);
             }
             // What cargo bench gives to every benchmark.
             "--bench" => {}
@@ -504,6 +512,10 @@ fn main() -> ExitCode {
     }
     let ignore: Vec<String> = IGNORED.iter().map(|&name| name.to_owned()).collect();
     let mut folders = vec![made.clone()];
+    match profiles::installed_distributions().into_iter().next() {
+        Some(name) => folders.push(PathBuf::from(format!(r"{}usr", wsl::root(&name)))),
+        None => println!("No distribution of WSL: the search through 9P is left out."),
+    }
     folders.extend(given);
     let mut gate = None;
     for folder in &folders {
@@ -511,7 +523,12 @@ fn main() -> ExitCode {
             println!("{}: its path is not valid UTF-16", folder.display());
             continue;
         };
-        let slowest = show(folder, &measure(path, rounds, &ignore));
+        let default = if wsl::is_wsl(path) {
+            ROUNDS_THROUGH_9P
+        } else {
+            ROUNDS
+        };
+        let slowest = show(folder, &measure(path, rounds.unwrap_or(default), &ignore));
         if *folder == made {
             gate = Some(slowest);
         }

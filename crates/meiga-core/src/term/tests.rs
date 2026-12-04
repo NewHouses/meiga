@@ -1,5 +1,6 @@
 use super::*;
 use crate::geometry::GridPoint;
+use crate::wsl::Distribution;
 
 fn copy(terminal: &mut Terminal) -> Screen {
     let mut screen = Screen::new();
@@ -749,6 +750,37 @@ fn only_the_mark_b_counts_a_prompt_whatever_shell_it_says() {
     assert_eq!(terminal.shell().prompts(), 2);
     assert_eq!(terminal.shell().mark(), Some(Mark::Command(None)));
     assert!(terminal.prompt_untouched());
+}
+
+#[test]
+fn a_bash_of_wsl_says_its_distribution_at_each_prompt() {
+    let mut terminal = Terminal::new(GridSize::new(20, 4));
+    let prompt = b"\r\n\x1b]133;A\x07$ \x1b]133;B;meiga=bash;wsl=Ubuntu;mnt=/mnt/\x07";
+    terminal.feed(b"\x1b]7;file://h/home/ana\x07");
+    // Its folder of Linux is in it now: a change of the folder.
+    assert_eq!(terminal.feed(prompt), folder_changed());
+    let ubuntu = Distribution::new("Ubuntu", Some("/mnt/")).unwrap();
+    assert_eq!(terminal.shell().distribution(), Some(&ubuntu));
+    // The same again is not.
+    assert_eq!(terminal.feed(prompt), shell_changed());
+    assert_eq!(terminal.shell().distribution(), Some(&ubuntu));
+    // Nor are the other marks, which say none.
+    terminal.feed(b"ls\r\n\x1b]133;C\x07\x1b]133;D;0\x07\x1b]133;A\x07");
+    assert_eq!(terminal.shell().distribution(), Some(&ubuntu));
+    // A B of another shell, as the PowerShell where the bash ended, or of a
+    // bash that does not say it, says none.
+    assert_eq!(
+        terminal.feed(b"\x1b]133;B;meiga=powershell\x07"),
+        folder_changed()
+    );
+    assert_eq!(terminal.shell().distribution(), None);
+    terminal.feed(prompt);
+    terminal.feed(b"\x1b]133;B;meiga=bash\x07");
+    assert_eq!(terminal.shell().distribution(), None);
+    // A new program forgets it.
+    terminal.feed(prompt);
+    terminal.restart();
+    assert_eq!(terminal.shell().distribution(), None);
 }
 
 #[test]

@@ -12,8 +12,9 @@
 //! the menu (ADR 0021). ↑ and ↓ move the selection, Page Up and Page Down a
 //! page, and Home and End to the first and the last entry; → goes into the
 //! folder that is selected; ← and Alt+↑ go up, to the folder where it was,
-//! or from a root to This PC, which lists the drives; Ctrl+H shows or hides
-//! the hidden entries, until meiga ends; and F5 reads the folder again.
+//! or from a root to This PC, which lists the drives and the distributions
+//! of WSL; Ctrl+H shows or hides the hidden entries, until meiga ends; and
+//! F5 reads the folder again.
 //!
 //! Enter takes the shell of the tab to the folder that is selected, and
 //! writes the path of a file at its prompt; Shift+Enter takes it to the
@@ -87,10 +88,12 @@ use meiga_core::explorer::{
 use meiga_core::geometry::{Point, Rect, Size};
 use meiga_core::input::{KeyEvent, own_character};
 use meiga_core::mouse::{Button, Clicks, WheelRows, WheelTurns};
+use meiga_core::profile::Refused;
 use meiga_core::term::History;
 use meiga_core::text::{self, CellChar};
 use meiga_core::ui::explorer::{Header, Layout, Part, Scroll, wrap};
 use meiga_core::ui::field::Field;
+use meiga_core::wsl::Distribution;
 use meiga_render::{Canvas, Font, FontStyle};
 use meiga_win::folders::{self, Readings};
 use meiga_win::walk::Searches;
@@ -396,7 +399,10 @@ pub enum Cannot {
     /// The name of the entry is not valid UTF-16, or its path has a control
     /// character, which the shells read as keys, or one that Windows does
     /// not allow in a name, as `"`, which the folder that a shell gave can
-    /// have (ADR 0041).
+    /// have (ADR 0041); or, for a new tab of WSL, its `--cd` would have one
+    /// that `wsl.exe` does not take: a control character, also one that WSL
+    /// gives as `U+F001` to `U+F01F`, a quote, or a backslash at the end of
+    /// its path of Linux (ADR 0042, [`Refused::Name`]).
     Name,
     /// The program of the tab ended.
     Ended,
@@ -410,7 +416,10 @@ pub enum Cannot {
     NotReady,
     /// A program uses the alternate screen, as the full-screen ones do.
     FullScreen,
-    /// The shell has no path for that one: one of the network in WSL.
+    /// The shell has no path for that one: in WSL, one of the network, of
+    /// another distribution, or on a drive that it does not mount; and a new
+    /// tab of a `wsl.exe` that runs another distribution than the one of its
+    /// bash (ADR 0042).
     Path,
     /// After Ctrl+C, no new prompt came in time.
     NotCleared,
@@ -429,6 +438,20 @@ impl Cannot {
             Self::FullScreen => "A full-screen program is running.",
             Self::Path => "This shell has no path for it.",
             Self::NotCleared => "The shell did not cancel its command line.",
+        }
+    }
+}
+
+impl From<Refused> for Cannot {
+    /// Why a new tab cannot start in a folder ([`Launch::at`]), as the note
+    /// says it: meiga cannot write its name, or the shell has no path for
+    /// it (ADR 0042).
+    ///
+    /// [`Launch::at`]: meiga_core::profile::Launch::at
+    fn from(refused: Refused) -> Self {
+        match refused {
+            Refused::Name => Self::Name,
+            Refused::Path => Self::Path,
         }
     }
 }
@@ -561,6 +584,13 @@ impl ExplorerView {
     /// Whether the panel covers all of `area`.
     pub fn covers(&self, area: Rect) -> bool {
         self.panel().is_some_and(|panel| panel.contains(area))
+    }
+
+    /// The distribution of WSL where the shell of the tab of the panel runs,
+    /// if it is a bash of WSL (ADR 0042): going to its folders where it
+    /// mounts the drives goes to the drives ([`Explorer::set_distribution`]).
+    pub fn set_distribution(&mut self, distribution: Option<Distribution>) {
+        self.explorer.set_distribution(distribution);
     }
 
     /// Opens the panel in `folder`, a path of Windows, at `now`, over

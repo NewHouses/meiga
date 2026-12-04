@@ -1,8 +1,8 @@
 # Código › `meiga-core`
 
-> Estado: subfase 5.5. Contén o modelo das xanelas e as súas tabs, a disposición da barra de tabs, que as despraza cando non caben, co botón do explorador á súa esquerda, e o que é cada parte dela para Windows, coma barra de título da xanela, os menús (as súas entradas, o elemento resaltado e onde vai cada parte), a disposición do panel do explorador (onde vai cada parte, as súas filas, a fila do filtro, o que hai debaixo dun punto, This PC e o que mostra a súa cabeceira da ruta e as súas partes, que entradas mostran as filas, as mensaxes en liñas e a nota ao seu pé, que di por que non pode facer o que se lle pide), o campo de texto (unha liña que se edita, co cursor entre os grafemas, as palabras, desfacer, o pegado, o límite, o rato e a parte do texto que se ve), o arquivo de configuración, os atallos de teclado (as combinacións, as accións e os atallos de meiga, cos do arquivo por riba), os perfís e o contorno dos programas das tabs, coa ruta do script da integración de bash, o explorador dos cartafoles, sen lelos (o cartafol que mostra, coas súas entradas, os cartafoles primeiro, as ocultas ou sen elas, e co filtro as que casan, da mellor para abaixo, mesturadas coas que atopa a busca por debaixo do cartafol, a seleccionada, as peticións á plataforma, das que só conta a última, tamén as das buscas, as rutas de Windows, e This PC, por riba das raíces), a busca difusa (as letras sen maiúsculas nin acentos, a puntuación dun nome coas regras de fzf e onde van nel as letras do filtro), as ordenacións, por inserción para as listas curtas e por mestura para as longas, as cores e a paleta, coa cor da selección, a xeometría (puntos, tamaños e rectángulos, e o tamaño e as celas da grella), as zonas que cambiaron (*damage*), o ritmo dos fotogramas, as celas do texto, o sitio do carácter de cada unha, e como cortalo con «…», polo final ou polo principio, a liña de comandos dun programa, o seu nome, os argumentos que fan que PowerShell cargue a integración de meiga e o `PROMPT` que fai que cmd diga o seu cartafol e onde está o seu *prompt*, o que escribe meiga no *prompt* dunha shell (a orde que a leva a un cartafol e unha ruta entre as súas comiñas, en PowerShell, en cmd e en bash en WSL), as teclas, coma eventos e coma o que le o programa, o rato (a cela debaixo do punteiro, os clics seguidos, a roda, en partes e en filas do historial, e os informes para os programas), o texto que se pega, e o terminal: a fachada sobre `alacritty_terminal`, coas súas respostas, a súa paleta, o título do programa e os que este garda, a selección e a vista do historial, o cambio de tamaño, que coloca a pantalla coma o ConPTY e garda á parte a principal mentres se ve a alternativa, o reinicio para un programa novo na mesma tab, o escáner previo, que le o que di a shell de si mesma, tamén que shell escribiu a marca B, e se a liña do *prompt* segue sen tocar, e as gravacións. Na 2.1 chegou o modelo, coas súas probas e un exemplo para probalo a man, e na 2.2, para as tabs de `meiga.exe`, `Window::contents_mut` e `Screen::forget`. Na 2.3, para a barra de tabs, chegaron o módulo `ui`, coa disposición da barra, `Rect::contains_point`, `text::fit`, que corta os títulos con «…», e `shell::program_name`, o nome que mostra unha tab sen título. Na 2.4, para o menú da tab, chegaron o módulo `ui::menu`, coas entradas dun menú, o resalte e onde vai cada parte, e `Window::close_others` e `Window::close_to_the_right`, que pechan varias tabs dunha vez. Na 2.5, para os perfís, chegaron os módulos `config`, que le o `config.toml` e di onde está cada erro, `profile`, que xunta as shells que atopa meiga co que di o arquivo e escolle o perfil por defecto, `environment`, o contorno dos programas das tabs, e `sort`, unha ordenación por inserción para as listas curtas; e, na barra, o botón que abre o menú dos perfís e, nos menús, os elementos en negra. Na 2.6, para os atallos de teclado, chegou o módulo `shortcut`, coas combinacións das teclas, as accións e os atallos de meiga, que o arquivo pode engadir, cambiar ou liberar; `config` le a táboa `[shortcuts]` do `config.toml`, e `ControlKeys::alt_gr`, que di se o Ctrl e o Alt son os de AltGr, pasou a ser pública, para que AltGr non dispare ningún atallo. Na 2.7, para o fin do programa dunha tab, chegaron ao terminal `restart`, que o deixa coma o espera un programa novo, co que escribiu o anterior no historial, e `at_empty_row_start`, que di se o cursor está ao principio dunha fila baleira que non continúa a de enriba, tamén cando a vista mostra o historial. Na 2.8, para as moitas tabs, chegaron á disposición da barra o ancho mínimo das tabs, 100 píxeles a escala 100 %, e, cando nin así caben, a franxa entre dous botóns onde van, co seu desprazamento: unha tab, uns píxeles ou o mínimo para que se vexa enteira a tab que se mostra; e as tabs que manteñen o seu ancho mentres se pechan co rato. Na 2.9, para as tabs na barra de título, a disposición da barra leva, coa xanela restaurada, unha banda enriba das tabs, onde se redimensiona a xanela, e, á dereita da barra, os botóns da xanela, minimizar, maximizar ou restaurar e pechar, cun sitio para arrastrar a xanela sempre antes deles, e di o ancho da barra máis estreita; e chegou o módulo `ui::titlebar`, que di que é cada parte da barra para Windows, a barra de título, o bordo de arriba e a súa esquina, un botón da xanela ou a área cliente, tamén cun menú de meiga aberto, e o tamaño mínimo da área cliente. Na 2.10 e no M3 non cambiou o código. Na 3.1, para os títulos dinámicos, chegou ao terminal o módulo `term::title`: o terminal leva el mesmo o título do programa e os que este garda, e non `alacritty_terminal`, que os baleiraba sen avisar nun reinicio da pantalla (`ESC c`); `ESC c` mantén os dous, e `restart`, coma nun terminal novo, quítaos; garda como moito 10 títulos, ignora os de máis de 1000 unidades de UTF-16, e o mesmo título outra vez xa non é un cambio. Chegaron sete probas en `term/title.rs` e sete en `term/tests.rs`. Na 3.2, para o campo de texto, chegou o módulo `ui::field`: unha liña de texto que se edita coma nos campos de texto de Chrome en Windows, sen xanela, e que usarán renomear as tabs e os grupos e o filtro do explorador. O cursor para entre os grafemas de Unicode, que dá unha dependencia nova, `unicode-segmentation`; Ctrl e as frechas van por palabras; desfai e refai ata 100 pasos; pega nunha liña; ten un límite en unidades de UTF-16; colle o rato en celas; e mostra a parte do texto onde está o cursor. `own_character`, de `input.rs`, pasou a ser `pub(crate)`, para que o campo saiba, coma o terminal, se o carácter dunha tecla é seu. Chegaron setenta e dúas probas, todas en `ui/field/`: 55 en `tests.rs`, once en `history.rs` e seis en `segment.rs`. Na 3.3, que renomea as tabs co campo, chegou unha acción, `rename_tab`, con Ctrl+Maiús+R por defecto ([ADR 0031](../adr/0031-o-nome-das-tabs.md)), e a proba dos atallos de meiga compróbaa. Na 4.1, para o que di a shell de si mesma, o escáner previo reescribiuse ([ADR 0032](../adr/0032-o-escaner-osc.md)): xa non segue o win32-input-mode (`?9001`) nin o reinicio da pantalla (`ESC c`), que agora os segue `Hooked`, o *handler* de `vte`, na orde da saída; busca onde empeza cada OSC, `ESC ]`, con `memchr`, e le OSC 7 e OSC 9;9, o cartafol, e OSC 133, as marcas arredor do *prompt* e das ordes, coma `vte`, tamén partidos entre lecturas, e garda como moito 128 KiB do texto de cada un. Chegaron o módulo `term::shell_state`, co cartafol, a última marca e o código de saída da última orde, que dan `Terminal::shell` e `Changes::shell`; `proptest`, unha dependencia só para as probas; unha gravación de pwsh cun *prompt* que escribe OSC 133 e 9;9; e un *benchmark*, `benches/scanner.rs`, que mide o escáner fronte ao terminal. `replay --screen` mostra tamén o que dixo a shell. Chegaron vinte e sete probas, e quitáronse as dez do escáner anterior: dezaoito en `term/scanner/tests.rs`, unha delas con `proptest`, que compara o escáner con `vte`; oito en `term/tests.rs`, cinco delas do win32-input-mode, cos casos das do escáner anterior; e unha en `tests/recordings.rs`. Na 4.2, para a integración de PowerShell ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), chegou `shell::powershell_integration`: os argumentos que fan que un PowerShell sen outros argumentos ca `-NoLogo` e `-NoProfile` cargue o script de meiga despois dos seus perfís, `-NoExit -Command "try { . '<script>' } catch {}"`, coa ruta entre comiñas simples e cada comiña simple dúas veces, tamén as tipográficas. `config` le unha chave nova, `shell_integration`, que a apaga con `false`, e `Config` fai o seu `Default` a man, coa integración acendida; e o `Launch` dunha tab leva eses argumentos á parte, en `integration`, que `Launch::line` pon despois da liña de comandos do perfil, a que mostra a tab se o programa non arranca. Chegaron cinco probas: tres en `shell.rs`, unha en `config.rs` e unha en `profile.rs`. Na 4.3, para a integración de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)), chegou `shell::cmd_prompt`: o `PROMPT` que fai que cmd diga o seu cartafol e onde empeza e remata o seu *prompt*: o do usuario, ou `$P$G` se non hai ningún, coas marcas que aínda non escribe, coma fai Clink co seu *prompt*: A e o cartafol, en OSC 9;9, antes del, e B despois, sen D nin C; ou ningún, se xa as escribe todas. Un cartafol en OSC 7 tamén conta, e `$+` e `$M`, que poden non escribir nada, non contan. Chegou tamén `shell::Integration`, o que lles dá a integración ás shells, a ruta do script de PowerShell e ese `PROMPT`, que reciben agora `Profile::launch` e `Launch::command_line` en vez da ruta do script; e o `Launch` dunha tab cuxo programa é cmd, con calquera argumento, leva o `PROMPT` á parte, en `prompt`, que a sesión pon no contorno do programa, sen cambiar a súa liña de comandos. `shell_integration = false` apágao tamén. Chegaron catro probas: tres en `shell.rs` e unha en `profile.rs`. Na 4.4, para a integración de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md)), chegaron a `environment` `MEIGA_BASH`, o nome da variábel coa ruta do script de bash, e `share_bash_script`, que lles dá esa ruta aos programas das tabs, con `MEIGA_BASH/p` no `WSLENV`, para que WSL a traduza a Linux, en vez da doutro meiga; ou que a quita, tamén a herdada, sen o script. `wslenv` conta agora os elementos de `add` polo seu nome, sen as súas opcións. E os comentarios de `config` din que `shell_integration` apaga tamén a integración de bash. Chegou unha proba, en `environment.rs`. Na 4.5, para o estado de cada tab ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)), chegaron a `term::shell_state` o nome dun cartafol, `Folder::name`, o último anaco da súa ruta ou `~`, que mostra unha tab mentres o seu programa non dá título; o último cartafol deste equipo, `local_folder`, co equipo do primeiro cartafol de OSC 7, para que un cartafol doutro, coma nunha sesión de SSH, non conte; e onde empezou a shell, `first_path`, o persoal de Linux dun `wsl.exe` que empeza nel; e ao terminal, `Changes::folder`, que di que a shell deu outro cartafol. O `Launch` dunha tab leva tamén un cartafol preferido, `preferred`, que a sesión tenta primeiro, e o seu `wsl.exe`, nun `Wsl`; `in_folder` dá o que corre a copia da tab, e o seu programa cando empeza outra vez, no cartafol da súa shell: un de Windows coma o preferido, e un de Linux, nun `wsl.exe`, coma `--cd`; `starts_in_linux_home` di se empeza no persoal de Linux; e `wsl_command` partiuse en `wsl` e `wsl_directory`. `shell::program_title` di se o título dunha tab é só a ruta do seu programa, que deixa a consola, e que orde corre cmd, que a escribe despois dela; e `shell::is_cmd` pasou a ser pública. Chegaron catro probas: dúas en `term/tests.rs`, unha en `profile.rs` e unha en `shell.rs`; e tres de `term/tests.rs` esperan tamén o cambio do cartafol. Na 5.1, para a listaxe dos cartafoles ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md)), chegou o módulo `explorer`, o modelo do explorador, sen Windows: `Listing`, as entradas dun cartafol nunha soa cadea, que pon os cartafoles primeiro e despois a orde que lle dá a plataforma; `Kind`, o que é cada entrada; e `Explorer`, o cartafol que mostra, as entradas que mostra, coas ocultas ou sen elas, e a seleccionada, que lle pide cada cartafol á plataforma cun *ticket*, e só toma a resposta á última petición; e `explorer::path`, as rutas de Windows que percorre. A `sort` chegou `merge_sort_by`, unha ordenación por mestura, estábel, para as listas longas, coma as entradas dun cartafol, que non mestura as metades que xa están en orde. `meiga.exe` aínda non usa nada diso: segue coas mesmas 1 353 funcións, dos mesmos tamaños, ca na 4.5. Chegaron trinta e dúas probas: vinte e sete en `explorer/tests.rs`, dúas delas con `proptest`, e cinco en `sort.rs`, unha delas con `proptest`. Na 5.2, para o panel do explorador ([ADR 0038](../adr/0038-o-panel-do-explorador.md)), chegou o módulo `ui::explorer`, a disposición do panel, sen Windows: `Layout`, onde van o panel, á esquerda da xanela por riba do terminal, e cada parte del, á escala da xanela, as súas filas, e o que hai debaixo dun punto (`Part`); `Header`, o que mostra a cabeceira da ruta do seu cartafol, enteira, as súas últimas partes despois de «…\» ou a última cortada, e as súas partes (`Crumb`), que levan cada unha ao seu cartafol; `Scroll`, que entradas mostran as filas, sen saír delas; e `wrap`, un texto en liñas, coma a mensaxe dun cartafol que non se puido ler. Ao explorador chegaron This PC, `path::THIS_PC`, unha ruta baleira por riba das raíces, que lista as unidades, á que sobe `parent` desde unha raíz, seleccionando nela a súa unidade; `path::is_root`, se unha ruta é só unha raíz; `join`, que en This PC dá o nome mesmo, a raíz dunha unidade; e `Explorer::open_at`, que vai a un cartafol e selecciona nel unha entrada. Á barra de tabs chegou o botón do explorador, á esquerda das tabs, que van 32 píxeles máis á dereita a escala 100 %, e a barra máis estreita, e con ela a xanela, é 32 píxeles máis ancha: 427 a 100 %. E aos atallos chegou unha acción, `explorer`, con Ctrl+Maiús+E. Con todo isto, o modelo do explorador chega a `meiga.exe`. Chegaron catorce probas: once en `ui/explorer/tests.rs`, dúas en `explorer/tests.rs` e unha en `ui/tabbar.rs`; e as da barra e da barra de título, que contan píxeles, cambiaron os seus números, en xanelas 32 píxeles máis anchas, as de `ui/titlebar.rs` desde `5e139f6`: 359 en total, 345 na 5.1. Na 5.3, para o filtro do explorador ([ADR 0039](../adr/0039-o-filtro-do-explorador.md)), chegou o módulo `search`, a busca difusa: `search::fold`, as letras coma as compara o filtro, en minúscula e, as latinas con marcas, na súa letra base, cunha táboa propia de 656 bytes, sen as marcas que van soltas; `Query`, as letras dun filtro; e `Matcher`, que puntúa un nome coas regras e os números de fzf, polo mellor xeito de pór nel as letras, cunha matriz, e di onde van. O explorador filtra as súas entradas (`set_filter`): mostra as que casan, da mellor para abaixo, coa mellor seleccionada, e, sen filtro, todas, coa mesma seleccionada; ir a outro cartafol baleira o filtro, e ler outra vez o mesmo consérvao; `filtered`, `total` e `positions` danlle ao panel os números do filtro e as letras que casan; e `this_pc` vai a This PC desde calquera cartafol. A disposición do panel ten a fila do filtro, con `with_filter`, e a icona de This PC á esquerda da ruta, que agora empeza a 30 píxeles do lado esquerdo do panel, e non a 8; `text::offsets` dá o sitio do carácter de cada cela; e `input::own_character` pasou a ser pública, para o filtro. Chegaron un *benchmark*, `benches/filter.rs`, que mide o filtro tecla a tecla, e trinta e tres probas: dezanove en `search/tests.rs`, dúas delas con `proptest`, unha que compara a puntuación coa mellor de todos os xeitos; doce en `explorer/tests.rs`; unha en `ui/explorer/tests.rs`; e unha en `text.rs`; e as da disposición do panel cambiaron os seus números, coa ruta despois de This PC: 392 en total, 359 na 5.2. Na 5.4, para a busca recursiva do explorador ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md)), o explorador busca tamén por debaixo do seu cartafol mentres o filtro ten letras, fóra de This PC: pídelle á plataforma unha busca (`Search`), cun *ticket* novo para cada filtro, cada lectura do cartafol e cada vez que se mostran ou agochan as ocultas, e toma as partes da súa resposta (`Batch`), coas entradas atopadas (`Found`), as contas e onde está a busca (`Progress`). Garda as 1 000 mellores (`KEPT`), e móstraas mesturadas coas do cartafol pola puntuación, nos empates primeiro as do cartafol, despois as menos fondas e despois na orde na que chegaron, cada unha co seu cartafol (`Entry::folder`); a mellor segue seleccionada ata que o usuario move a selección, e a que el escolle queda, tamén ao ler outra vez o cartafol, e sen letras a selección pasa ao cartafol que leva á de abaixo que estaba seleccionada; `found` di que cambia cada parte, as entradas ou só as contas (`Change`); `filtered` conta tamén as de abaixo, e `progress` di onde está a busca; e `enter` entra nun cartafol atopado por debaixo, ou vai ao cartafol dun arquivo, seleccionándoo nel. Chegaron tamén `IGNORED`, os cartafoles que salta a busca, que a configuración substitúe coa chave `ignore` dunha táboa nova, `[explorer]` (`Config::explorer_ignore`); e `text::fit_end`, que corta un texto polo principio, con «…», para o cartafol dunha entrada de abaixo. O percorrido dos cartafoles está en `meiga-win`. Chegaron vinte probas: dezasete en `explorer/tests.rs`, tres delas desde `cdad26c` e `8afd3a1`, e a proba ao chou do explorador dá tamén partes da busca; dúas en `config.rs`; e unha en `text.rs`: 412 en total, 392 na 5.3. Na 5.5, para as accións do explorador ([ADR 0041](../adr/0041-as-accions-do-explorador.md)), chegou o módulo `prompt`, o que escribe meiga no *prompt* dunha shell, sen Windows: `Shell`, a shell que di a marca B, PowerShell, cmd ou unha de Linux en WSL, coa orde que a leva a un cartafol (`go_to`), `Set-Location -LiteralPath '…'`, `cd /d "…"` ou, nas rutas de rede, `pushd "…"`, e `cd '…'`, con `C:\x` coma `/mnt/c/x`, e unha ruta entre as súas comiñas (`quote`); `writable`, as rutas que se poden escribir, sen caracteres de control; e `possible`, as que pode ter Windows, sen `"`, `<`, `>`, `|`, `*` nin `?`. O texto entre comiñas simples de PowerShell saíu de `powershell_integration` a `shell::push_powershell_literal`, que usa tamén `prompt`; e o B do `PROMPT` de cmd di que o escribiu cmd: `133;B;meiga=cmd`. O escáner le esa opción, `meiga=`, nas marcas B, e `Mark::Command` leva agora a shell que di, un `IntegratedShell`; e dille ao terminal onde remata cada OSC na lectura. Con isto, o terminal apunta onde empeza a liña do último *prompt*, e di se segue sen tocar (`prompt_untouched`), porque `Hooked` apunta se o programa escribiu algo despois do B; `ShellState::prompts` conta os *prompts*; e `gave_title` di se o programa deu algún título. `Launch::at` dá o que corre unha tab nova do explorador nun cartafol de Windows, co `--cd` de WSL; e a disposición do panel ten a nota ao seu pé (`with_note`). Chegaron dezaoito probas: oito en `prompt.rs`, cinco en `term/tests.rs`, unha delas desde `2167907`, dúas en `term/scanner/tests.rs`, unha en `term/title.rs`, unha en `profile.rs` e unha en `ui/explorer/tests.rs`: 430 en total, 412 na 5.4.
+> Estado: subfase 5.6. Contén o modelo das xanelas e as súas tabs, a disposición da barra de tabs, que as despraza cando non caben, co botón do explorador á súa esquerda, e o que é cada parte dela para Windows, coma barra de título da xanela, os menús (as súas entradas, o elemento resaltado e onde vai cada parte), a disposición do panel do explorador (onde vai cada parte, as súas filas, a fila do filtro, o que hai debaixo dun punto, This PC e o que mostra a súa cabeceira da ruta e as súas partes, que entradas mostran as filas, as mensaxes en liñas e a nota ao seu pé, que di por que non pode facer o que se lle pide), o campo de texto (unha liña que se edita, co cursor entre os grafemas, as palabras, desfacer, o pegado, o límite, o rato e a parte do texto que se ve), o arquivo de configuración, os atallos de teclado (as combinacións, as accións e os atallos de meiga, cos do arquivo por riba), os perfís e o contorno dos programas das tabs, coa ruta do script da integración de bash, o explorador dos cartafoles, sen lelos (o cartafol que mostra, coas súas entradas, os cartafoles primeiro, as ocultas ou sen elas, e co filtro as que casan, da mellor para abaixo, mesturadas coas que atopa a busca por debaixo do cartafol, a seleccionada, as peticións á plataforma, das que só conta a última, tamén as das buscas, as rutas de Windows, e This PC, por riba das raíces, coas unidades e as distribucións de WSL), a busca difusa (as letras sen maiúsculas nin acentos, a puntuación dun nome coas regras de fzf e onde van nel as letras do filtro), as ordenacións, por inserción para as listas curtas e por mestura para as longas, as cores e a paleta, coa cor da selección, a xeometría (puntos, tamaños e rectángulos, e o tamaño e as celas da grella), as zonas que cambiaron (*damage*), o ritmo dos fotogramas, as celas do texto, o sitio do carácter de cada unha, e como cortalo con «…», polo final ou polo principio, a liña de comandos dun programa, o seu nome, os argumentos que fan que PowerShell cargue a integración de meiga e o `PROMPT` que fai que cmd diga o seu cartafol e onde está o seu *prompt*, o que escribe meiga no *prompt* dunha shell (a orde que a leva a un cartafol e unha ruta entre as súas comiñas, en PowerShell, en cmd e en bash en WSL), as rutas de WSL (a de Windows dunha ruta de Linux, na súa unidade ou polo recurso da súa distribución, e ao revés, cos caracteres que Windows non deixa nos nomes coma os dá WSL), as teclas, coma eventos e coma o que le o programa, o rato (a cela debaixo do punteiro, os clics seguidos, a roda, en partes e en filas do historial, e os informes para os programas), o texto que se pega, e o terminal: a fachada sobre `alacritty_terminal`, coas súas respostas, a súa paleta, o título do programa e os que este garda, a selección e a vista do historial, o cambio de tamaño, que coloca a pantalla coma o ConPTY e garda á parte a principal mentres se ve a alternativa, o reinicio para un programa novo na mesma tab, o escáner previo, que le o que di a shell de si mesma, tamén que shell escribiu a marca B e, nun bash de WSL, a súa distribución, e se a liña do *prompt* segue sen tocar, e as gravacións. Na 2.1 chegou o modelo, coas súas probas e un exemplo para probalo a man, e na 2.2, para as tabs de `meiga.exe`, `Window::contents_mut` e `Screen::forget`. Na 2.3, para a barra de tabs, chegaron o módulo `ui`, coa disposición da barra, `Rect::contains_point`, `text::fit`, que corta os títulos con «…», e `shell::program_name`, o nome que mostra unha tab sen título. Na 2.4, para o menú da tab, chegaron o módulo `ui::menu`, coas entradas dun menú, o resalte e onde vai cada parte, e `Window::close_others` e `Window::close_to_the_right`, que pechan varias tabs dunha vez. Na 2.5, para os perfís, chegaron os módulos `config`, que le o `config.toml` e di onde está cada erro, `profile`, que xunta as shells que atopa meiga co que di o arquivo e escolle o perfil por defecto, `environment`, o contorno dos programas das tabs, e `sort`, unha ordenación por inserción para as listas curtas; e, na barra, o botón que abre o menú dos perfís e, nos menús, os elementos en negra. Na 2.6, para os atallos de teclado, chegou o módulo `shortcut`, coas combinacións das teclas, as accións e os atallos de meiga, que o arquivo pode engadir, cambiar ou liberar; `config` le a táboa `[shortcuts]` do `config.toml`, e `ControlKeys::alt_gr`, que di se o Ctrl e o Alt son os de AltGr, pasou a ser pública, para que AltGr non dispare ningún atallo. Na 2.7, para o fin do programa dunha tab, chegaron ao terminal `restart`, que o deixa coma o espera un programa novo, co que escribiu o anterior no historial, e `at_empty_row_start`, que di se o cursor está ao principio dunha fila baleira que non continúa a de enriba, tamén cando a vista mostra o historial. Na 2.8, para as moitas tabs, chegaron á disposición da barra o ancho mínimo das tabs, 100 píxeles a escala 100 %, e, cando nin así caben, a franxa entre dous botóns onde van, co seu desprazamento: unha tab, uns píxeles ou o mínimo para que se vexa enteira a tab que se mostra; e as tabs que manteñen o seu ancho mentres se pechan co rato. Na 2.9, para as tabs na barra de título, a disposición da barra leva, coa xanela restaurada, unha banda enriba das tabs, onde se redimensiona a xanela, e, á dereita da barra, os botóns da xanela, minimizar, maximizar ou restaurar e pechar, cun sitio para arrastrar a xanela sempre antes deles, e di o ancho da barra máis estreita; e chegou o módulo `ui::titlebar`, que di que é cada parte da barra para Windows, a barra de título, o bordo de arriba e a súa esquina, un botón da xanela ou a área cliente, tamén cun menú de meiga aberto, e o tamaño mínimo da área cliente. Na 2.10 e no M3 non cambiou o código. Na 3.1, para os títulos dinámicos, chegou ao terminal o módulo `term::title`: o terminal leva el mesmo o título do programa e os que este garda, e non `alacritty_terminal`, que os baleiraba sen avisar nun reinicio da pantalla (`ESC c`); `ESC c` mantén os dous, e `restart`, coma nun terminal novo, quítaos; garda como moito 10 títulos, ignora os de máis de 1000 unidades de UTF-16, e o mesmo título outra vez xa non é un cambio. Chegaron sete probas en `term/title.rs` e sete en `term/tests.rs`. Na 3.2, para o campo de texto, chegou o módulo `ui::field`: unha liña de texto que se edita coma nos campos de texto de Chrome en Windows, sen xanela, e que usarán renomear as tabs e os grupos e o filtro do explorador. O cursor para entre os grafemas de Unicode, que dá unha dependencia nova, `unicode-segmentation`; Ctrl e as frechas van por palabras; desfai e refai ata 100 pasos; pega nunha liña; ten un límite en unidades de UTF-16; colle o rato en celas; e mostra a parte do texto onde está o cursor. `own_character`, de `input.rs`, pasou a ser `pub(crate)`, para que o campo saiba, coma o terminal, se o carácter dunha tecla é seu. Chegaron setenta e dúas probas, todas en `ui/field/`: 55 en `tests.rs`, once en `history.rs` e seis en `segment.rs`. Na 3.3, que renomea as tabs co campo, chegou unha acción, `rename_tab`, con Ctrl+Maiús+R por defecto ([ADR 0031](../adr/0031-o-nome-das-tabs.md)), e a proba dos atallos de meiga compróbaa. Na 4.1, para o que di a shell de si mesma, o escáner previo reescribiuse ([ADR 0032](../adr/0032-o-escaner-osc.md)): xa non segue o win32-input-mode (`?9001`) nin o reinicio da pantalla (`ESC c`), que agora os segue `Hooked`, o *handler* de `vte`, na orde da saída; busca onde empeza cada OSC, `ESC ]`, con `memchr`, e le OSC 7 e OSC 9;9, o cartafol, e OSC 133, as marcas arredor do *prompt* e das ordes, coma `vte`, tamén partidos entre lecturas, e garda como moito 128 KiB do texto de cada un. Chegaron o módulo `term::shell_state`, co cartafol, a última marca e o código de saída da última orde, que dan `Terminal::shell` e `Changes::shell`; `proptest`, unha dependencia só para as probas; unha gravación de pwsh cun *prompt* que escribe OSC 133 e 9;9; e un *benchmark*, `benches/scanner.rs`, que mide o escáner fronte ao terminal. `replay --screen` mostra tamén o que dixo a shell. Chegaron vinte e sete probas, e quitáronse as dez do escáner anterior: dezaoito en `term/scanner/tests.rs`, unha delas con `proptest`, que compara o escáner con `vte`; oito en `term/tests.rs`, cinco delas do win32-input-mode, cos casos das do escáner anterior; e unha en `tests/recordings.rs`. Na 4.2, para a integración de PowerShell ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), chegou `shell::powershell_integration`: os argumentos que fan que un PowerShell sen outros argumentos ca `-NoLogo` e `-NoProfile` cargue o script de meiga despois dos seus perfís, `-NoExit -Command "try { . '<script>' } catch {}"`, coa ruta entre comiñas simples e cada comiña simple dúas veces, tamén as tipográficas. `config` le unha chave nova, `shell_integration`, que a apaga con `false`, e `Config` fai o seu `Default` a man, coa integración acendida; e o `Launch` dunha tab leva eses argumentos á parte, en `integration`, que `Launch::line` pon despois da liña de comandos do perfil, a que mostra a tab se o programa non arranca. Chegaron cinco probas: tres en `shell.rs`, unha en `config.rs` e unha en `profile.rs`. Na 4.3, para a integración de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)), chegou `shell::cmd_prompt`: o `PROMPT` que fai que cmd diga o seu cartafol e onde empeza e remata o seu *prompt*: o do usuario, ou `$P$G` se non hai ningún, coas marcas que aínda non escribe, coma fai Clink co seu *prompt*: A e o cartafol, en OSC 9;9, antes del, e B despois, sen D nin C; ou ningún, se xa as escribe todas. Un cartafol en OSC 7 tamén conta, e `$+` e `$M`, que poden non escribir nada, non contan. Chegou tamén `shell::Integration`, o que lles dá a integración ás shells, a ruta do script de PowerShell e ese `PROMPT`, que reciben agora `Profile::launch` e `Launch::command_line` en vez da ruta do script; e o `Launch` dunha tab cuxo programa é cmd, con calquera argumento, leva o `PROMPT` á parte, en `prompt`, que a sesión pon no contorno do programa, sen cambiar a súa liña de comandos. `shell_integration = false` apágao tamén. Chegaron catro probas: tres en `shell.rs` e unha en `profile.rs`. Na 4.4, para a integración de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md)), chegaron a `environment` `MEIGA_BASH`, o nome da variábel coa ruta do script de bash, e `share_bash_script`, que lles dá esa ruta aos programas das tabs, con `MEIGA_BASH/p` no `WSLENV`, para que WSL a traduza a Linux, en vez da doutro meiga; ou que a quita, tamén a herdada, sen o script. `wslenv` conta agora os elementos de `add` polo seu nome, sen as súas opcións. E os comentarios de `config` din que `shell_integration` apaga tamén a integración de bash. Chegou unha proba, en `environment.rs`. Na 4.5, para o estado de cada tab ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)), chegaron a `term::shell_state` o nome dun cartafol, `Folder::name`, o último anaco da súa ruta ou `~`, que mostra unha tab mentres o seu programa non dá título; o último cartafol deste equipo, `local_folder`, co equipo do primeiro cartafol de OSC 7, para que un cartafol doutro, coma nunha sesión de SSH, non conte; e onde empezou a shell, `first_path`, o persoal de Linux dun `wsl.exe` que empeza nel; e ao terminal, `Changes::folder`, que di que a shell deu outro cartafol. O `Launch` dunha tab leva tamén un cartafol preferido, `preferred`, que a sesión tenta primeiro, e o seu `wsl.exe`, nun `Wsl`; `in_folder` dá o que corre a copia da tab, e o seu programa cando empeza outra vez, no cartafol da súa shell: un de Windows coma o preferido, e un de Linux, nun `wsl.exe`, coma `--cd`; `starts_in_linux_home` di se empeza no persoal de Linux; e `wsl_command` partiuse en `wsl` e `wsl_directory`. `shell::program_title` di se o título dunha tab é só a ruta do seu programa, que deixa a consola, e que orde corre cmd, que a escribe despois dela; e `shell::is_cmd` pasou a ser pública. Chegaron catro probas: dúas en `term/tests.rs`, unha en `profile.rs` e unha en `shell.rs`; e tres de `term/tests.rs` esperan tamén o cambio do cartafol. Na 5.1, para a listaxe dos cartafoles ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md)), chegou o módulo `explorer`, o modelo do explorador, sen Windows: `Listing`, as entradas dun cartafol nunha soa cadea, que pon os cartafoles primeiro e despois a orde que lle dá a plataforma; `Kind`, o que é cada entrada; e `Explorer`, o cartafol que mostra, as entradas que mostra, coas ocultas ou sen elas, e a seleccionada, que lle pide cada cartafol á plataforma cun *ticket*, e só toma a resposta á última petición; e `explorer::path`, as rutas de Windows que percorre. A `sort` chegou `merge_sort_by`, unha ordenación por mestura, estábel, para as listas longas, coma as entradas dun cartafol, que non mestura as metades que xa están en orde. `meiga.exe` aínda non usa nada diso: segue coas mesmas 1 353 funcións, dos mesmos tamaños, ca na 4.5. Chegaron trinta e dúas probas: vinte e sete en `explorer/tests.rs`, dúas delas con `proptest`, e cinco en `sort.rs`, unha delas con `proptest`. Na 5.2, para o panel do explorador ([ADR 0038](../adr/0038-o-panel-do-explorador.md)), chegou o módulo `ui::explorer`, a disposición do panel, sen Windows: `Layout`, onde van o panel, á esquerda da xanela por riba do terminal, e cada parte del, á escala da xanela, as súas filas, e o que hai debaixo dun punto (`Part`); `Header`, o que mostra a cabeceira da ruta do seu cartafol, enteira, as súas últimas partes despois de «…\» ou a última cortada, e as súas partes (`Crumb`), que levan cada unha ao seu cartafol; `Scroll`, que entradas mostran as filas, sen saír delas; e `wrap`, un texto en liñas, coma a mensaxe dun cartafol que non se puido ler. Ao explorador chegaron This PC, `path::THIS_PC`, unha ruta baleira por riba das raíces, que lista as unidades, á que sobe `parent` desde unha raíz, seleccionando nela a súa unidade; `path::is_root`, se unha ruta é só unha raíz; `join`, que en This PC dá o nome mesmo, a raíz dunha unidade; e `Explorer::open_at`, que vai a un cartafol e selecciona nel unha entrada. Á barra de tabs chegou o botón do explorador, á esquerda das tabs, que van 32 píxeles máis á dereita a escala 100 %, e a barra máis estreita, e con ela a xanela, é 32 píxeles máis ancha: 427 a 100 %. E aos atallos chegou unha acción, `explorer`, con Ctrl+Maiús+E. Con todo isto, o modelo do explorador chega a `meiga.exe`. Chegaron catorce probas: once en `ui/explorer/tests.rs`, dúas en `explorer/tests.rs` e unha en `ui/tabbar.rs`; e as da barra e da barra de título, que contan píxeles, cambiaron os seus números, en xanelas 32 píxeles máis anchas, as de `ui/titlebar.rs` desde `5e139f6`: 359 en total, 345 na 5.1. Na 5.3, para o filtro do explorador ([ADR 0039](../adr/0039-o-filtro-do-explorador.md)), chegou o módulo `search`, a busca difusa: `search::fold`, as letras coma as compara o filtro, en minúscula e, as latinas con marcas, na súa letra base, cunha táboa propia de 656 bytes, sen as marcas que van soltas; `Query`, as letras dun filtro; e `Matcher`, que puntúa un nome coas regras e os números de fzf, polo mellor xeito de pór nel as letras, cunha matriz, e di onde van. O explorador filtra as súas entradas (`set_filter`): mostra as que casan, da mellor para abaixo, coa mellor seleccionada, e, sen filtro, todas, coa mesma seleccionada; ir a outro cartafol baleira o filtro, e ler outra vez o mesmo consérvao; `filtered`, `total` e `positions` danlle ao panel os números do filtro e as letras que casan; e `this_pc` vai a This PC desde calquera cartafol. A disposición do panel ten a fila do filtro, con `with_filter`, e a icona de This PC á esquerda da ruta, que agora empeza a 30 píxeles do lado esquerdo do panel, e non a 8; `text::offsets` dá o sitio do carácter de cada cela; e `input::own_character` pasou a ser pública, para o filtro. Chegaron un *benchmark*, `benches/filter.rs`, que mide o filtro tecla a tecla, e trinta e tres probas: dezanove en `search/tests.rs`, dúas delas con `proptest`, unha que compara a puntuación coa mellor de todos os xeitos; doce en `explorer/tests.rs`; unha en `ui/explorer/tests.rs`; e unha en `text.rs`; e as da disposición do panel cambiaron os seus números, coa ruta despois de This PC: 392 en total, 359 na 5.2. Na 5.4, para a busca recursiva do explorador ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md)), o explorador busca tamén por debaixo do seu cartafol mentres o filtro ten letras, fóra de This PC: pídelle á plataforma unha busca (`Search`), cun *ticket* novo para cada filtro, cada lectura do cartafol e cada vez que se mostran ou agochan as ocultas, e toma as partes da súa resposta (`Batch`), coas entradas atopadas (`Found`), as contas e onde está a busca (`Progress`). Garda as 1 000 mellores (`KEPT`), e móstraas mesturadas coas do cartafol pola puntuación, nos empates primeiro as do cartafol, despois as menos fondas e despois na orde na que chegaron, cada unha co seu cartafol (`Entry::folder`); a mellor segue seleccionada ata que o usuario move a selección, e a que el escolle queda, tamén ao ler outra vez o cartafol, e sen letras a selección pasa ao cartafol que leva á de abaixo que estaba seleccionada; `found` di que cambia cada parte, as entradas ou só as contas (`Change`); `filtered` conta tamén as de abaixo, e `progress` di onde está a busca; e `enter` entra nun cartafol atopado por debaixo, ou vai ao cartafol dun arquivo, seleccionándoo nel. Chegaron tamén `IGNORED`, os cartafoles que salta a busca, que a configuración substitúe coa chave `ignore` dunha táboa nova, `[explorer]` (`Config::explorer_ignore`); e `text::fit_end`, que corta un texto polo principio, con «…», para o cartafol dunha entrada de abaixo. O percorrido dos cartafoles está en `meiga-win`. Chegaron vinte probas: dezasete en `explorer/tests.rs`, tres delas desde `cdad26c` e `8afd3a1`, e a proba ao chou do explorador dá tamén partes da busca; dúas en `config.rs`; e unha en `text.rs`: 412 en total, 392 na 5.3. Na 5.5, para as accións do explorador ([ADR 0041](../adr/0041-as-accions-do-explorador.md)), chegou o módulo `prompt`, o que escribe meiga no *prompt* dunha shell, sen Windows: `Shell`, a shell que di a marca B, PowerShell, cmd ou unha de Linux en WSL, coa orde que a leva a un cartafol (`go_to`), `Set-Location -LiteralPath '…'`, `cd /d "…"` ou, nas rutas de rede, `pushd "…"`, e `cd '…'`, con `C:\x` coma `/mnt/c/x`, e unha ruta entre as súas comiñas (`quote`); `writable`, as rutas que se poden escribir, sen caracteres de control; e `possible`, as que pode ter Windows, sen `"`, `<`, `>`, `|`, `*` nin `?`. O texto entre comiñas simples de PowerShell saíu de `powershell_integration` a `shell::push_powershell_literal`, que usa tamén `prompt`; e o B do `PROMPT` de cmd di que o escribiu cmd: `133;B;meiga=cmd`. O escáner le esa opción, `meiga=`, nas marcas B, e `Mark::Command` leva agora a shell que di, un `IntegratedShell`; e dille ao terminal onde remata cada OSC na lectura. Con isto, o terminal apunta onde empeza a liña do último *prompt*, e di se segue sen tocar (`prompt_untouched`), porque `Hooked` apunta se o programa escribiu algo despois do B; `ShellState::prompts` conta os *prompts*; e `gave_title` di se o programa deu algún título. `Launch::at` dá o que corre unha tab nova do explorador nun cartafol de Windows, co `--cd` de WSL; e a disposición do panel ten a nota ao seu pé (`with_note`). Chegaron dezaoito probas: oito en `prompt.rs`, cinco en `term/tests.rs`, unha delas desde `2167907`, dúas en `term/scanner/tests.rs`, unha en `term/title.rs`, unha en `profile.rs` e unha en `ui/explorer/tests.rs`: 430 en total, 412 na 5.4. Na 5.6, para as rutas de WSL ([ADR 0042](../adr/0042-as-rutas-de-wsl.md)), chegou o módulo `wsl`, sen Windows: `Distribution`, a distribución de WSL dun bash, co seu nome e onde monta as unidades de Windows, que traduce as súas rutas sen ningún proceso: `windows_path`, a de Windows dunha ruta de Linux, na súa unidade debaixo da raíz das unidades e dunha letra, coma `/mnt/c/x` → `C:\x`, e se non, polo recurso da distribución, `\\wsl.localhost\Ubuntu\…`; `linux_path`, ao revés, tamén por `\\wsl$` e con `\\?\UNC\`, só as da súa distribución e as das unidades; e `drive_path`, a unidade dun cartafol onde a monta, que o recurso non serve; cos caracteres que Windows non deixa nos nomes coma os dá WSL, U+F000 máis o seu código, nos dous sentidos; e `root`, `distribution` e `is_wsl`, a raíz dunha distribución e a distribución dunha ruta. O escáner le no B dun bash a súa distribución, `wsl=`, e onde monta as unidades, `mnt=`, e dáa xusto antes del (`Report::Distribution`), e o estado da shell gárdaa en cada B (`ShellState::distribution`), cun cambio do cartafol se é outra. A shell de WSL do *prompt* leva a súa distribución (`Shell::Wsl`), que dá o B, sen mirar xa o nome do equipo, e o seu `cd` vai tamén aos cartafoles da distribución, coa súa ruta de Linux; `Shell` deixa de ser `Copy`; e `Shell::takes` di se a shell pode recibir unha ruta, para que o panel diga se non ten ruta para ela. `Launch::in_folder` e `Launch::at` reciben a distribución do bash da tab: un `wsl.exe` cuxos argumentos din outra non empeza nos seus cartafoles, e unha tab nova de WSL recibe a ruta de Linux do cartafol; e `Launch::at` di por que non pode (`Refused`): un cartafol que meiga non lle pode dar, ou un para o que o seu programa non ten ruta. O explorador, coa distribución da tab (`set_distribution`), vai desde o cartafol onde esta monta unha unidade á unidade; e This PC, que lista tamén as distribucións, selecciona a de onde vén (`path::this_pc_name`). Chegaron once probas: sete en `wsl.rs`, unha delas con `proptest`, que leva un cartafol de Linux a Windows e de volta; unha en `profile.rs`; unha en `term/scanner/tests.rs`; unha en `term/tests.rs`; e unha en `explorer/tests.rs`; e tres de `prompt.rs` cambiaron de nome, coa shell de WSL na súa distribución: 441 en total, 430 na 5.5.
 
-**Responsabilidade:** toda a lóxica que non depende de Windows: o modelo de xanelas, tabs e grupos; a fachada do terminal; a codificación do teclado e do rato, e, desde a subfase 2.6, os atallos de teclado; desde a 5.1, o modelo do explorador dos cartafoles, sen a súa lectura, que está en `meiga-win`, e, desde a 5.2, a disposición do seu panel; desde a 5.3, a busca difusa do seu filtro; desde a 5.4, o que pide e toma da busca por debaixo do seu cartafol, que percorre `meiga-win`; desde a 5.5, o que escribe meiga no *prompt* dunha shell, coas súas comiñas, cando o explorador a leva a un cartafol ou escribe unha ruta; e a configuración, que desde a subfase 2.5 son o `config.toml`, os perfís e o contorno dos programas. Sen `unsafe` e sen APIs de Windows: o rexistro, os arquivos e o contorno de meiga lenos `meiga-win` e o programa, e a este crate só lle chegan os seus datos. Ver [Arquitectura](../arquitectura.md#2-estrutura-do-código-un-workspace-con-catro-crates).
+**Responsabilidade:** toda a lóxica que non depende de Windows: o modelo de xanelas, tabs e grupos; a fachada do terminal; a codificación do teclado e do rato, e, desde a subfase 2.6, os atallos de teclado; desde a 5.1, o modelo do explorador dos cartafoles, sen a súa lectura, que está en `meiga-win`, e, desde a 5.2, a disposición do seu panel; desde a 5.3, a busca difusa do seu filtro; desde a 5.4, o que pide e toma da busca por debaixo do seu cartafol, que percorre `meiga-win`; desde a 5.5, o que escribe meiga no *prompt* dunha shell, coas súas comiñas, cando o explorador a leva a un cartafol ou escribe unha ruta; desde a 5.6, as rutas de WSL, as de Linux dunha distribución coma as de Windows, e ao revés; e a configuración, que desde a subfase 2.5 son o `config.toml`, os perfís e o contorno dos programas. Sen `unsafe` e sen APIs de Windows: o rexistro, os arquivos e o contorno de meiga lenos `meiga-win` e o programa, e a este crate só lle chegan os seus datos. Ver [Arquitectura](../arquitectura.md#2-estrutura-do-código-un-workspace-con-catro-crates).
 
 | Arquivo | Contido |
 |---|---|
@@ -14,27 +14,28 @@
 | [`src/pacing.rs`](#cratesmeiga-coresrcpacingrs) | `FramePacer`: cando debuxar o seguinte fotograma. |
 | [`src/text.rs`](#cratesmeiga-coresrctextrs) | `CellChar` e `cells`: o texto como celas dunha grella; e `fit`, as celas dun texto que caben nunhas columnas, cortado con «…»; e, desde a 5.3, `offsets`, o sitio no texto do carácter de cada cela; e, desde a 5.4, `fit_end`, as celas que caben desde o final, coa «…» na primeira. |
 | [`src/shell.rs`](#cratesmeiga-coresrcshellrs) | `command_line`: a liña de comandos dun programa cos seus argumentos, entre comiñas segundo as regras de Windows; e `program_name`, o nome do programa dunha liña de comandos, o que mostra unha tab sen título; desde a 4.2, `powershell_integration`, os argumentos que fan que PowerShell cargue a integración de meiga; e, desde a 4.3, `cmd_prompt`, o `PROMPT` que fai que cmd diga o seu cartafol e onde está o seu *prompt*, e `Integration`, o que lles dá a integración ás shells; e, desde a 4.5, `program_title`, o que di o título dunha tab cando é a ruta do seu programa, e `is_cmd`, que pasa a ser pública; e, desde a 5.5, `push_powershell_literal`, un texto coma vai entre as comiñas simples de PowerShell, que usa tamén `prompt`, e a marca B do `PROMPT` de cmd, que di a súa shell. |
-| [`src/prompt.rs`](#cratesmeiga-coresrcpromptrs) | Desde a 5.5, o que escribe meiga no *prompt* dunha shell: `Shell`, a shell que di a marca B, PowerShell, cmd ou unha de Linux en WSL, coa orde que a leva a un cartafol e unha ruta entre as súas comiñas; `writable`, as rutas que se poden escribir; e `possible`, as que pode ter Windows. |
+| [`src/prompt.rs`](#cratesmeiga-coresrcpromptrs) | Desde a 5.5, o que escribe meiga no *prompt* dunha shell: `Shell`, a shell que di a marca B, PowerShell, cmd ou unha de Linux en WSL, coa orde que a leva a un cartafol e unha ruta entre as súas comiñas; `writable`, as rutas que se poden escribir; e `possible`, as que pode ter Windows. Desde a 5.6, a de WSL leva a súa distribución, e o seu `cd` vai tamén aos cartafoles dela; e `takes` di se a shell pode recibir unha ruta. |
+| [`src/wsl.rs`](#cratesmeiga-coresrcwslrs) | Desde a 5.6, as rutas de WSL: `Distribution`, a distribución dun bash, co seu nome e onde monta as unidades de Windows, e as súas rutas, as de Linux coma as de Windows, na súa unidade ou polo seu recurso, `\\wsl.localhost`, e ao revés, cos caracteres que Windows non deixa nos nomes coma os dá WSL; e a raíz dunha distribución e a distribución dunha ruta. |
 | [`src/input.rs`](#cratesmeiga-coresrcinputrs) | `KeyEvent`, unha tecla que baixa ou sobe, coas súas teclas modificadoras, `ControlKeys`, que din tamén se o Ctrl e o Alt son os de AltGr; e `KeyEncoder`, que a converte no que le o programa: en win32-input-mode ou en VT. Os eventos de foco. Desde a 3.2, o campo de texto usa tamén `own_character`, que di se o carácter dunha tecla é seu, e, desde a 5.3, que é pública, o filtro do explorador. |
 | [`src/mouse.rs`](#cratesmeiga-coresrcmousers) | O rato: `cell_at`, a cela debaixo do punteiro; `Clicks`, que conta os clics seguidos; `WheelTurns`, que suma os xiros da roda en partes, e `WheelRows`, en filas do historial; `report`, os informes para os programas que piden o rato, en SGR, en UTF-8 ou no formato do primeiro xterm; e `arrow_keys`, a roda coma frechas. |
 | [`src/paste.rs`](#cratesmeiga-coresrcpasters) | `Paste`: o texto que le o programa ao pegar, sen caracteres de control, cos fins de liña en CR e, se o pediu, entre as marcas do *bracketed paste*. |
 | [`src/config.rs`](#cratesmeiga-coresrcconfigrs) | `parse`: o arquivo de configuración, `config.toml`, lido sen serde, co perfil por defecto, desde a 4.2 se PowerShell carga a integración de meiga (`shell_integration`), desde a 4.3 se cmd recibe a súa, e desde a 4.4 se bash en WSL recibe a ruta do seu script, as entradas dos perfís e, desde a 2.6, os atallos de `[shortcuts]`, e, desde a 5.4, os cartafoles que salta a busca do explorador, de `[explorer]`; e `Problem`, cada cousa que ignora, coa súa liña e a súa columna. |
-| [`src/profile.rs`](#cratesmeiga-coresrcprofilers) | `Profiles`: os perfís do menú, as shells que atopa meiga co que cambia, oculta ou engade a configuración, e o perfil por defecto; e `Launch`, o que corre a sesión dunha tab: o nome, a liña de comandos e o cartafol, co `--cd` de WSL, e, desde a 4.2, os argumentos da integración de PowerShell, que `line` pon despois da liña de comandos; e, desde a 4.3, o `PROMPT` da integración de cmd, que a sesión pon no contorno do programa; e, desde a 4.5, o cartafol preferido, que a sesión tenta primeiro, e `in_folder`, o que corre a copia dunha tab no cartafol da súa shell, e `starts_in_linux_home`, se empeza no persoal de Linux; e, desde a 5.5, `at`, o que corre unha tab nova do explorador nun cartafol de Windows, co `--cd` de WSL. |
+| [`src/profile.rs`](#cratesmeiga-coresrcprofilers) | `Profiles`: os perfís do menú, as shells que atopa meiga co que cambia, oculta ou engade a configuración, e o perfil por defecto; e `Launch`, o que corre a sesión dunha tab: o nome, a liña de comandos e o cartafol, co `--cd` de WSL, e, desde a 4.2, os argumentos da integración de PowerShell, que `line` pon despois da liña de comandos; e, desde a 4.3, o `PROMPT` da integración de cmd, que a sesión pon no contorno do programa; e, desde a 4.5, o cartafol preferido, que a sesión tenta primeiro, e `in_folder`, o que corre a copia dunha tab no cartafol da súa shell, e `starts_in_linux_home`, se empeza no persoal de Linux; e, desde a 5.5, `at`, o que corre unha tab nova do explorador nun cartafol de Windows, co `--cd` de WSL; e, desde a 5.6, a distribución do bash da tab, coa que un `wsl.exe` só empeza nos cartafoles de Linux da súa, e unha tab nova de WSL recibe a ruta de Linux do cartafol, e `Refused`, por que unha tab nova non pode empezar nun cartafol. |
 | [`src/environment.rs`](#cratesmeiga-coresrcenvironmentrs) | `Environment`: as variábeis dun contorno, en UTF-16 coma as garda Windows, as `%NOME%` dun texto e o bloque para `CreateProcessW`; e `prepare`, o contorno dos programas das tabs, con `TERM_PROGRAM`, `COLORTERM` e o `WSLENV`; e, desde a 4.4, `share_bash_script`, a ruta do script de bash, `MEIGA_BASH`, que WSL traduce. |
 | [`src/sort.rs`](#cratesmeiga-coresrcsortrs) | `insertion_sort_by`: unha ordenación estábel, por inserción, para as listas curtas, máis pequena ca a da biblioteca estándar; e, desde a 5.1, `merge_sort_by`, outra, por mestura, tamén estábel, para as listas longas, coma as entradas dun cartafol, que non mestura as metades que xa están en orde. |
 | [`src/shortcut.rs`](#cratesmeiga-coresrcshortcutrs) | Os atallos de teclado: `Chord`, unha combinación, as teclas modificadoras e unha tecla, a dunha tecla que baixa ou a dun texto coma `ctrl+shift+t`; `Action`, o que fai un atallo, co seu nome no arquivo; e `Shortcuts`, os atallos de meiga cos do `config.toml` por riba, e a acción de cada combinación. Desde a 3.3, `rename_tab`, Ctrl+Maiús+R; e, desde a 5.2, `explorer`, Ctrl+Maiús+E. |
 | [`src/model/mod.rs`](#cratesmeiga-coresrcmodelmodrs) | O modelo das xanelas e as súas tabs: os identificadores, `TabId` e `WindowId`, que nunca se repiten, e os erros. |
 | [`src/model/window.rs`](#cratesmeiga-coresrcmodelwindowrs) | `Window`: as tabs dunha xanela, na orde da barra, e a activa, a enfocada e as visíbeis; abrir, pechar, tamén varias dunha vez, mover e activar. |
 | [`src/model/tests.rs`](#cratesmeiga-coresrcmodeltestsrs) | As probas do modelo, unha delas con 10 000 cambios ao chou. |
-| [`src/term/mod.rs`](#cratesmeiga-coresrctermmodrs) | `Terminal`: a fachada sobre `alacritty_terminal`, cos seus eventos, modos e respostas, a paleta, o cambio de tamaño, a vista do historial e a copia do que cambia, coas celas seleccionadas; desde a 2.7, o reinicio para o programa que empeza outra vez na súa tab; e, desde a 4.1, o que di a shell de si mesma, `Terminal::shell`; e, desde a 4.5, `Changes::folder`, que di que a shell deu outro cartafol; e, desde a 5.5, `prompt_untouched`, se a liña do último *prompt* segue sen tocar, e `gave_title`, se o programa deu algún título. |
+| [`src/term/mod.rs`](#cratesmeiga-coresrctermmodrs) | `Terminal`: a fachada sobre `alacritty_terminal`, cos seus eventos, modos e respostas, a paleta, o cambio de tamaño, a vista do historial e a copia do que cambia, coas celas seleccionadas; desde a 2.7, o reinicio para o programa que empeza outra vez na súa tab; e, desde a 4.1, o que di a shell de si mesma, `Terminal::shell`; e, desde a 4.5, `Changes::folder`, que di que a shell deu outro cartafol; e, desde a 5.5, `prompt_untouched`, se a liña do último *prompt* segue sen tocar, e `gave_title`, se o programa deu algún título; e, desde a 5.6, `Changes::folder` di tamén que o bash dixo outra distribución de WSL. |
 | [`src/term/resize.rs`](#cratesmeiga-coresrctermresizers) | O cambio de tamaño da pantalla principal, que reparte o texto e coloca a pantalla onde a pon o ConPTY, seguindo a primeira fila e o cursor cunhas marcas; e a pantalla principal á parte mentres se ve a alternativa. |
 | [`src/term/handler.rs`](#cratesmeiga-coresrctermhandlerrs) | `Hooked`: o `Handler` entre o parser e o `Term`, que lle pasa as ordes, devolve a pantalla principal cando o programa deixa a alternativa ou reinicia o terminal, e deixa a vista do historial onde está cando se despraza unha rexión que non empeza arriba; desde a 3.1, o título e os títulos gardados non llos pasa: lévaos ao terminal; e, desde a 4.1, segue o win32-input-mode (`?9001`), que `alacritty_terminal` ignora; e, desde a 5.5, apunta se o programa escribiu algo despois da última marca B. |
 | [`src/term/title.rs`](#cratesmeiga-coresrctermtitlers) | `Titles`, desde a 3.1: o título que lle dá o programa á súa tab e os que garda para dalos outra vez, como moito 10; un título baleiro é ningún, un de máis de 1000 unidades de UTF-16 ignórase, e o mesmo outra vez non é un cambio. Desde a 5.5, tamén se o programa deu algún título. |
 | [`src/term/screen.rs`](#cratesmeiga-coresrctermscreenrs) | `Screen`: o que mostra o terminal, en tipos de meiga, coa súa paleta, e as celas que cambiaron. |
 | [`src/term/selection.rs`](#cratesmeiga-coresrctermselectionrs) | A selección: creala, movela e quitala, o seu texto, e as súas celas, na grella de `alacritty_terminal`. |
-| [`src/term/scanner.rs`](#cratesmeiga-coresrctermscannerrs) | `Scanner`: o escáner que le a saída antes do parser. Desde a 4.1, busca nela onde empeza cada OSC, `ESC ]`, e le o que di a shell, o seu cartafol (OSC 7 e 9;9) e as marcas arredor do *prompt* (OSC 133), coma `vte`, tamén partido entre lecturas; ata entón, seguía `?9001`. Desde a 5.5, le tamén que shell escribiu a marca B, e di onde remata cada OSC na lectura. |
+| [`src/term/scanner.rs`](#cratesmeiga-coresrctermscannerrs) | `Scanner`: o escáner que le a saída antes do parser. Desde a 4.1, busca nela onde empeza cada OSC, `ESC ]`, e le o que di a shell, o seu cartafol (OSC 7 e 9;9) e as marcas arredor do *prompt* (OSC 133), coma `vte`, tamén partido entre lecturas; ata entón, seguía `?9001`. Desde a 5.5, le tamén que shell escribiu a marca B, e di onde remata cada OSC na lectura. Desde a 5.6, tamén a distribución de WSL que di o B dun bash, con `wsl=` e `mnt=`. |
 | [`src/term/scanner/tests.rs`](#cratesmeiga-coresrctermscannertestsrs) | Desde a 4.1, as probas do escáner, unha delas con `proptest`, que o compara con `vte` en saídas aleatorias partidas en anacos aleatorios. |
-| [`src/term/shell_state.rs`](#cratesmeiga-coresrctermshell_staters) | Desde a 4.1, `ShellState`: o que dixo a shell dunha tab, o seu cartafol (`Folder`), a súa última marca (`Mark`) e o código de saída da última orde. Desde a 4.5, tamén o seu último cartafol deste equipo e onde empezou, e o nome dun cartafol, `Folder::name`. Desde a 5.5, a shell que escribiu a marca B, `IntegratedShell`, e cantos *prompts* rematou. |
+| [`src/term/shell_state.rs`](#cratesmeiga-coresrctermshell_staters) | Desde a 4.1, `ShellState`: o que dixo a shell dunha tab, o seu cartafol (`Folder`), a súa última marca (`Mark`) e o código de saída da última orde. Desde a 4.5, tamén o seu último cartafol deste equipo e onde empezou, e o nome dun cartafol, `Folder::name`. Desde a 5.5, a shell que escribiu a marca B, `IntegratedShell`, e cantos *prompts* rematou. Desde a 5.6, a distribución de WSL que dixo o último B dun bash. |
 | [`src/term/recording.rs`](#cratesmeiga-coresrctermrecordingrs) | `Recorder` e `Recording`: gravar a saída dun programa e lela. |
 | [`src/term/tests.rs`](#cratesmeiga-coresrctermtestsrs) | As probas do terminal. |
 | [`src/ui/mod.rs`](#cratesmeiga-coresrcuimodrs) | As partes da interface que debuxa meiga, sen Windows: as disposicións da barra de tabs e dos menús, e, desde a 2.9, o que é a barra de tabs para Windows, coma barra de título; `scale`, que leva as súas medidas ao DPI da xanela; e, desde a 3.2, o campo de texto, que edita unha liña de texto; e, desde a 5.2, a disposición do panel do explorador. |
@@ -48,9 +49,9 @@
 | [`src/ui/field/tests.rs`](#cratesmeiga-coresrcuifieldtestsrs) | As probas do campo de texto, unha delas con 300 series de 45 accións ao chou. |
 | [`src/ui/explorer.rs`](#cratesmeiga-coresrcuiexplorerrs) | Desde a 5.2, a disposición do panel do explorador, sen Windows: `Layout`, onde van o panel, á esquerda da xanela por riba do terminal, e as súas partes, ao DPI da xanela, as súas filas, e `Part`, a parte do panel que hai debaixo dun punto; `Header`, o que mostra a cabeceira da ruta do cartafol, e as súas partes, `Crumb`; `Scroll`, que entradas mostran as filas; e `wrap`, un texto en liñas. Desde a 5.3, a fila do filtro, mentres ten letras, e This PC, unha icona á esquerda da ruta. Desde a 5.5, a nota ao pé do panel, que di por que non pode facer o que se lle pide. |
 | [`src/ui/explorer/tests.rs`](#cratesmeiga-coresrcuiexplorertestsrs) | Desde a 5.2, as probas da disposición do panel do explorador. |
-| [`src/explorer/mod.rs`](#cratesmeiga-coresrcexplorermodrs) | Desde a 5.1, o explorador dos cartafoles, sen Windows: `Listing`, as entradas dun cartafol nunha soa cadea, cos cartafoles primeiro e despois na orde que dá a plataforma; `Kind`, o que é cada entrada; e `Explorer`, o cartafol que mostra, as entradas que mostra, coas ocultas ou sen elas, a seleccionada, e as peticións á plataforma, cun *ticket*, das que só conta a última; desde a 5.2, `open_at`, que vai a un cartafol e selecciona nel unha entrada, e This PC, por riba das raíces, á que sobe `parent` desde unha raíz; e, desde a 5.3, o filtro, que mostra só as entradas que casan, da mellor para abaixo, e `this_pc`, que vai a This PC; e, desde a 5.4, a busca por debaixo do cartafol: `Search`, o que lle pide á plataforma, e `Batch`, cada parte da súa resposta, con `Found`, as entradas atopadas, e `Progress`, onde está; as mellores `KEPT`, mesturadas coas do cartafol pola puntuación; `Change`, o que cambia cada parte; e `IGNORED`, os cartafoles que salta. |
-| [`src/explorer/path.rs`](#cratesmeiga-coresrcexplorerpathrs) | Desde a 5.1, as rutas de Windows do explorador: onde remata a raíz de cada unha, como as garda, o seu cartafol e a ruta dunha entrada; e, desde a 5.2, This PC, `THIS_PC`, unha ruta baleira por riba das raíces, e `is_root`, se unha ruta é só unha raíz. |
-| [`src/explorer/tests.rs`](#cratesmeiga-coresrcexplorertestsrs) | Desde a 5.1, as probas do explorador e das súas rutas, dúas delas ao chou, con `proptest`; desde a 5.3, tamén as do filtro; e, desde a 5.4, as da busca por debaixo do cartafol. |
+| [`src/explorer/mod.rs`](#cratesmeiga-coresrcexplorermodrs) | Desde a 5.1, o explorador dos cartafoles, sen Windows: `Listing`, as entradas dun cartafol nunha soa cadea, cos cartafoles primeiro e despois na orde que dá a plataforma; `Kind`, o que é cada entrada; e `Explorer`, o cartafol que mostra, as entradas que mostra, coas ocultas ou sen elas, a seleccionada, e as peticións á plataforma, cun *ticket*, das que só conta a última; desde a 5.2, `open_at`, que vai a un cartafol e selecciona nel unha entrada, e This PC, por riba das raíces, á que sobe `parent` desde unha raíz; e, desde a 5.3, o filtro, que mostra só as entradas que casan, da mellor para abaixo, e `this_pc`, que vai a This PC; e, desde a 5.4, a busca por debaixo do cartafol: `Search`, o que lle pide á plataforma, e `Batch`, cada parte da súa resposta, con `Found`, as entradas atopadas, e `Progress`, onde está; as mellores `KEPT`, mesturadas coas do cartafol pola puntuación; `Change`, o que cambia cada parte; e `IGNORED`, os cartafoles que salta; e, desde a 5.6, `set_distribution`, a distribución de WSL da tab, coa que vai desde o cartafol onde esta monta unha unidade á unidade, e This PC, que lista tamén as distribucións. |
+| [`src/explorer/path.rs`](#cratesmeiga-coresrcexplorerpathrs) | Desde a 5.1, as rutas de Windows do explorador: onde remata a raíz de cada unha, como as garda, o seu cartafol e a ruta dunha entrada; e, desde a 5.2, This PC, `THIS_PC`, unha ruta baleira por riba das raíces, e `is_root`, se unha ruta é só unha raíz; e, desde a 5.6, `this_pc_name`, o nome da entrada dunha raíz en This PC, tamén da dunha distribución de WSL. |
+| [`src/explorer/tests.rs`](#cratesmeiga-coresrcexplorertestsrs) | Desde a 5.1, as probas do explorador e das súas rutas, dúas delas ao chou, con `proptest`; desde a 5.3, tamén as do filtro; e, desde a 5.4, as da busca por debaixo do cartafol; e, desde a 5.6, as das distribucións de WSL. |
 | [`src/search/mod.rs`](#cratesmeiga-coresrcsearchmodrs) | Desde a 5.3, a busca difusa do filtro do explorador: `Query`, as letras dun filtro, sen maiúsculas nin acentos; e `Matcher`, que puntúa os nomes que teñen esas letras en orde, coas regras e os números de fzf, e di onde van nel. |
 | [`src/search/fold.rs`](#cratesmeiga-coresrcsearchfoldrs) | Desde a 5.3, as letras coma as compara o filtro: `fold`, en minúscula e, as latinas con marcas, na súa letra base, cunha táboa propia; e `is_mark`, as marcas que van soltas despois da súa letra, que non contan. |
 | [`src/search/tests.rs`](#cratesmeiga-coresrcsearchtestsrs) | Desde a 5.3, as probas da busca, dúas delas con `proptest`, unha que compara a puntuación coa mellor de todas as maneiras de casar as letras. |
@@ -154,12 +155,13 @@ pub mod sort;
 pub mod term;
 pub mod text;
 pub mod ui;
+pub mod wsl;
 ```
 
 - `lib.rs` é a raíz dunha biblioteca: o compilador empeza por este arquivo, e desde el decláranse os demais módulos.
 - As liñas que empezan por `//!` son **documentación do crate**. `cargo doc` convérteas en documentación HTML. Desde a subfase 5.1, nomean tamén o explorador dos cartafoles. A busca, que xa nomeaban, chegou na 5.3.
 - `#![forbid(unsafe_code)]` é un **atributo interno** (`#!`), que se aplica a todo o crate. Prohíbe calquera bloque `unsafe` en `meiga-core`. Co nivel `forbid`, ningún módulo pode desactivar a regra cun `#[allow]`. Así, esta parte do programa, que será a máis grande, conta con todas as garantías de seguridade de memoria de Rust.
-- `pub mod color;` declara o módulo `color`, que está en `src/color.rs`. Con `pub`, os outros crates poden usalo como `meiga_core::color`. O mesmo cos demais; `shell` chegou na subfase 1.6, `input`, na 1.7, `mouse` e `paste`, na 1.8, `model`, na 2.1, `ui`, na 2.3, `config`, `environment`, `profile` e `sort`, na 2.5, `shortcut`, na 2.6, `explorer`, na 5.1, `search`, a busca difusa do filtro do explorador, na 5.3, e `prompt`, o que escribe meiga no *prompt* dunha shell, na 5.5. `term`, desde a 1.5, `model`, `ui`, `explorer` e `search` teñen submódulos, así que van en cartafoles: os módulos están en `src/term/mod.rs`, en `src/model/mod.rs`, en `src/ui/mod.rs`, en `src/explorer/mod.rs` e en `src/search/mod.rs`.
+- `pub mod color;` declara o módulo `color`, que está en `src/color.rs`. Con `pub`, os outros crates poden usalo como `meiga_core::color`. O mesmo cos demais; `shell` chegou na subfase 1.6, `input`, na 1.7, `mouse` e `paste`, na 1.8, `model`, na 2.1, `ui`, na 2.3, `config`, `environment`, `profile` e `sort`, na 2.5, `shortcut`, na 2.6, `explorer`, na 5.1, `search`, a busca difusa do filtro do explorador, na 5.3, `prompt`, o que escribe meiga no *prompt* dunha shell, na 5.5, e `wsl`, as rutas de WSL, entre Linux e Windows, na 5.6. `term`, desde a 1.5, `model`, `ui`, `explorer` e `search` teñen submódulos, así que van en cartafoles: os módulos están en `src/term/mod.rs`, en `src/model/mod.rs`, en `src/ui/mod.rs`, en `src/explorer/mod.rs` e en `src/search/mod.rs`.
 - As dependencias, como `alacritty_terminal`, poden ter `unsafe` dentro: `forbid` só se aplica ao código deste crate.
 
 ## `crates/meiga-core/src/color.rs`
@@ -1092,20 +1094,22 @@ fn is_absolute(path: &str) -> bool {
 
 ## `crates/meiga-core/src/prompt.rs`
 
-Desde a subfase 5.5: **o que escribe meiga no *prompt* dunha shell**, sen Windows ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisións 1, 4, 5, 7, 12, 13 e 16; [Tecnoloxías › Levar a shell a un cartafol noutros programas](../tecnoloxias.md#77-levar-a-shell-a-un-cartafol-noutros-programas)): a orde que leva a shell a un cartafol, e unha ruta entre as comiñas coas que a shell a le tal cal. O panel do explorador pídelle á súa tab que leve a súa shell a un cartafol, ou que escriba a ruta dun arquivo no seu *prompt*, e a tab escribe o que dá este módulo, se a shell está no seu *prompt* ([Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs) e [› `tabs.rs`](meiga.md#cratesmeigasrctabsrs)); a sesión da tab di que shell é, coa marca B que escribiu ([› `session.rs`](meiga.md#cratesmeigasrcsessionrs)). O módulo só fai texto, e próbase só, coas comiñas de cada shell escritas a man. Que as shells de verdade len eses textos coma o cartafol e a ruta compróbano as probas de `meiga-win`, con PowerShell, cmd e o bash de WSL no ConPTY ([Código › meiga-win › `tests/powershell.rs`](meiga-win.md#cratesmeiga-wintestspowershellrs), [› `tests/cmd.rs`](meiga-win.md#cratesmeiga-wintestscmdrs) e [› `tests/wsl.rs`](meiga-win.md#cratesmeiga-wintestswslrs)).
+Desde a subfase 5.5: **o que escribe meiga no *prompt* dunha shell**, sen Windows ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisións 1, 4, 5, 7, 12, 13 e 16; [Tecnoloxías › Levar a shell a un cartafol noutros programas](../tecnoloxias.md#77-levar-a-shell-a-un-cartafol-noutros-programas)): a orde que leva a shell a un cartafol, e unha ruta entre as comiñas coas que a shell a le tal cal. O panel do explorador pídelle á súa tab que leve a súa shell a un cartafol, ou que escriba a ruta dun arquivo no seu *prompt*, e a tab escribe o que dá este módulo, se a shell está no seu *prompt* ([Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs) e [› `tabs.rs`](meiga.md#cratesmeigasrctabsrs)); a sesión da tab di que shell é, coa marca B que escribiu ([› `session.rs`](meiga.md#cratesmeigasrcsessionrs)). O módulo só fai texto, e próbase só, coas comiñas de cada shell escritas a man. Que as shells de verdade len eses textos coma o cartafol e a ruta compróbano as probas de `meiga-win`, con PowerShell, cmd e o bash de WSL no ConPTY ([Código › meiga-win › `tests/powershell.rs`](meiga-win.md#cratesmeiga-wintestspowershellrs), [› `tests/cmd.rs`](meiga-win.md#cratesmeiga-wintestscmdrs) e [› `tests/wsl.rs`](meiga-win.md#cratesmeiga-wintestswslrs)). Desde a 5.6, a shell de WSL leva a súa distribución, que di a marca B do seu bash, e o seu `cd` vai tamén aos cartafoles da distribución, coa súa ruta de Linux, e ás unidades onde ela as monte, tamén cos nomes que Windows non deixa ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisións 1, 3, 4 e 7; [`wsl.rs`](#cratesmeiga-coresrcwslrs)).
 
-**O `cd` de cada shell** (decisións 4, 12 e 13), coma nas probas:
+**O `cd` de cada shell** (decisións 4, 12 e 13; e, desde a 5.6, ADR 0042, decisións 3 e 7), coma nas probas, co bash nunha distribución Ubuntu que monta as unidades en `/mnt/`:
 
-| Cartafol | PowerShell | cmd | bash en WSL |
+| Cartafol | PowerShell | cmd | bash en Ubuntu, en WSL |
 |---|---|---|---|
 | `C:\Users\ana` | `Set-Location -LiteralPath 'C:\Users\ana'` | `cd /d "C:\Users\ana"` | `cd '/mnt/c/Users/ana'` |
 | `D:\a b\ñandú\Bob's` | `Set-Location -LiteralPath 'D:\a b\ñandú\Bob''s'` | `cd /d "D:\a b\ñandú\Bob's"` | `cd '/mnt/d/a b/ñandú/Bob'\''s'` |
 | `C:\100%\%PATH%` | `Set-Location -LiteralPath 'C:\100%\%PATH%'` | `cd /d "C:\100"^%"\"^%"PATH"^%""` | `cd '/mnt/c/100%/%PATH%'` |
 | `C:\` | `Set-Location -LiteralPath 'C:\'` | `cd /d "C:\"` | `cd '/mnt/c'` |
 | `\\?\C:\x` | `Set-Location -LiteralPath '\\?\C:\x'` | `cd /d "C:\x"` | `cd '/mnt/c/x'` |
-| `\\server\share\x` | `Set-Location -LiteralPath '\\server\share\x'` | `pushd "\\server\share\x"` | Ningún, ata a 5.6 |
+| `\\server\share\x` | `Set-Location -LiteralPath '\\server\share\x'` | `pushd "\\server\share\x"` | Ningún |
+| `\\wsl.localhost\Ubuntu\home` | `Set-Location -LiteralPath '\\wsl.localhost\Ubuntu\home'` | `pushd "\\wsl.localhost\Ubuntu\home"` | `cd '/home'`, desde a 5.6; ata entón, ningún |
+| `\\wsl.localhost\Debian\home` | `Set-Location -LiteralPath '\\wsl.localhost\Debian\home'` | `pushd "\\wsl.localhost\Debian\home"` | Ningún: é doutra distribución |
 
-E a ruta do arquivo `C:\a b\Bob's ‘x’\100%\f.txt`, que Intro escribe no *prompt* (decisión 7), é `'C:\a b\Bob''s ‘‘x’’\100%\f.txt'` en PowerShell, `"C:\a b\Bob's ‘x’\100"^%"\f.txt"` en cmd e `'/mnt/c/a b/Bob'\''s ‘x’/100%/f.txt'` en bash.
+E a ruta do arquivo `C:\a b\Bob's ‘x’\100%\f.txt`, que Intro escribe no *prompt* (decisión 7), é `'C:\a b\Bob''s ‘‘x’’\100%\f.txt'` en PowerShell, `"C:\a b\Bob's ‘x’\100"^%"\f.txt"` en cmd e `'/mnt/c/a b/Bob'\''s ‘x’/100%/f.txt'` en bash. Desde a 5.6, bash recibe os nomes de verdade, cos caracteres que Windows non deixa, que en Windows son U+F000 máis o seu código (ADR 0042, decisión 4): a ruta `\\wsl.localhost\Ubuntu\srv\a`, U+F03A e `b.txt`, é `'/srv/a:b.txt'`.
 
 ```rust
 //! What meiga writes at the prompt of a shell (subphase 5.5, ADR 0041): the
@@ -1127,97 +1131,84 @@ E a ruta do arquivo `C:\a b\Bob's ‘x’\100%\f.txt`, que Intro escribe no *pro
 //!   cmd reads as a `%` and nothing else. cmd cannot be in a folder of the
 //!   network: for one, `pushd "…"`, which gives it a free letter of drive
 //!   until `popd`, or until cmd ends.
-//! - A shell of Linux in WSL, as bash: `cd '…'`, with the path where WSL
-//!   mounts the drives of Windows, as `/mnt/c/…`, as Windows Terminal writes
-//!   it. Between single quotes, a POSIX shell reads a text as it is, and a
-//!   `'` goes as `'\''`. A folder of the network, or of WSL itself, has no
-//!   such path (subphase 5.6).
+//! - A shell of Linux in WSL, as bash: `cd '…'`, with the path of Linux of
+//!   the folder in its distribution ([`crate::wsl`], ADR 0042): on a drive,
+//!   where the distribution mounts it, as `/mnt/c/…`, and in the
+//!   distribution, through `\\wsl.localhost` or `\\wsl$`, its own, as
+//!   `/home/ana`. Between single quotes, a POSIX shell reads a text as it
+//!   is, and a `'` goes as `'\''`. A folder of the network, or of another
+//!   distribution, has no such path.
 //!
 //! A path with a control character, which Windows allows in a name from DEL
 //! on, cannot be written: the shells read the keys of those characters,
-//! and meiga sends no control characters as text ([`crate::paste`]).
+//! and meiga sends no control characters as text ([`crate::paste`]). Nor can
+//! one in WSL with the characters that WSL gives for the control characters
+//! of Linux, which it would turn into them.
 //!
 //! The shell is the one that the mark B says, which the shell integration of
 //! meiga writes at the end of each prompt ([`IntegratedShell`], ADR 0041), also
-//! inside another shell: with the quotes of another one, a name could run
-//! something, as `&` does in cmd, and ’ in PowerShell. And the path has to
-//! be one that Windows can have: the folder that a shell gave can be any
-//! text, also one with a `"`, which would close the quotes of cmd.
+//! inside another shell, and for bash, its distribution too: with the quotes
+//! of another one, a name could run something, as `&` does in cmd, and ’ in
+//! PowerShell. And the path has to be one that Windows can have: the folder
+//! that a shell gave can be any text, also one with a `"`, which would close
+//! the quotes of cmd.
 
 use std::borrow::Cow;
 
-use crate::shell::{self, push_powershell_literal};
-use crate::term::{Folder, IntegratedShell};
+use crate::shell::push_powershell_literal;
+use crate::term::IntegratedShell;
+use crate::wsl::Distribution;
 ```
 
-- **O comentario do módulo** (`//!`) di o mesmo ca os parágrafos de enriba, e por que cada shell vai coas súas comiñas. En PowerShell, `Set-Location`, e non `cd`, que un perfil pode converter noutra orde, coma fai zoxide; e `-LiteralPath`, co que `[` e `]` non son comodíns, coma con `-Path`. En cmd, `cd /d`, que cambia tamén a unidade, e `pushd` nos cartafoles de rede, onde cmd non pode estar: dálle unha letra de unidade libre ata `popd` ou ata que remata. E en bash, a ruta onde WSL monta as unidades de Windows, coma a escribe o Windows Terminal. Un nome con caracteres de control non se pode escribir, porque as shells len as súas teclas, e meiga non manda caracteres de control coma texto ([`paste.rs`](#cratesmeiga-coresrcpasters)). E as comiñas son as da shell que di a marca B, tamén dentro doutra: coas doutra, un nome podería executar algo, coma `&` en cmd ou `’` en PowerShell.
-- **`Cow`**, un texto prestado ou propio: `cmd_path` dá a mesma ruta sen copiala, ou unha nova, sen o `\\?\UNC\`. De **`shell`**, `program_name`, para o programa da tab, e `push_powershell_literal`, as comiñas simples de PowerShell ([`shell.rs`](#cratesmeiga-coresrcshellrs)); e do terminal, **`Folder`**, o cartafol que deu a shell, e **`IntegratedShell`**, a shell que di a marca B ([`shell_state.rs`](#cratesmeiga-coresrctermshell_staters)).
+- **O comentario do módulo** (`//!`) di o mesmo ca os parágrafos de enriba, e por que cada shell vai coas súas comiñas. En PowerShell, `Set-Location`, e non `cd`, que un perfil pode converter noutra orde, coma fai zoxide; e `-LiteralPath`, co que `[` e `]` non son comodíns, coma con `-Path`. En cmd, `cd /d`, que cambia tamén a unidade, e `pushd` nos cartafoles de rede, onde cmd non pode estar: dálle unha letra de unidade libre ata `popd` ou ata que remata. E en bash, desde a 5.6, a ruta de Linux do cartafol na súa distribución ([`wsl.rs`](#cratesmeiga-coresrcwslrs)): nunha unidade, onde a monta a distribución, coma `/mnt/c/…`, e na distribución, por `\\wsl.localhost` ou `\\wsl$`, a súa, coma `/home/ana`; un cartafol da rede, ou doutra distribución, non ten ruta nela. Ata a 5.6, a ruta onde WSL monta as unidades de Windows, coma a escribe o Windows Terminal; e o comentario dicía que un cartafol da rede, ou do propio WSL, non tiña esa ruta, «ata a subfase 5.6». Un nome con caracteres de control non se pode escribir, porque as shells len as súas teclas, e meiga non manda caracteres de control coma texto ([`paste.rs`](#cratesmeiga-coresrcpasters)); e, desde a 5.6, en WSL tampouco un cos caracteres que dá WSL polos de control de Linux, que bash recibiría coma eses ([`takes`](#o-que-pode-recibir-a-shell-takes)). E as comiñas son as da shell que di a marca B, tamén dentro doutra, e, desde a 5.6, para bash, tamén a súa distribución: coas doutra, un nome podería executar algo, coma `&` en cmd ou `’` en PowerShell.
+- **`Cow`**, un texto prestado ou propio: `cmd_path` dá a mesma ruta sen copiala, ou unha nova, sen o `\\?\UNC\`. De **`shell`**, `push_powershell_literal`, as comiñas simples de PowerShell ([`shell.rs`](#cratesmeiga-coresrcshellrs)); do terminal, **`IntegratedShell`**, a shell que di a marca B ([`shell_state.rs`](#cratesmeiga-coresrctermshell_staters)); e, desde a 5.6, **`Distribution`**, a distribución de WSL dun bash ([`wsl.rs`](#cratesmeiga-coresrcwslrs)). Ata a 5.6, `at` usaba tamén `shell::program_name`, para o programa da tab, e o `Folder` do terminal, o cartafol que deu a shell.
 
 ### A shell no seu *prompt*: `Shell` e `at`
 
 ```rust
 /// A shell at its prompt, as meiga writes to it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Shell {
     /// PowerShell 7 or Windows PowerShell.
     PowerShell,
     Cmd,
-    /// A shell of Linux in WSL, as bash.
-    Wsl,
+    /// A shell of Linux in WSL, as bash, in its distribution.
+    Wsl(Distribution),
 }
 
 impl Shell {
     /// The shell at the prompt of a tab, as `integration`, the shell that the
     /// last mark B says, tells: PowerShell and cmd, as they are; and bash,
-    /// only in WSL, when `folder`, the last folder that it gave, if it is one
-    /// of this computer, is a URL of WSL: in a tab whose program, `command`,
-    /// is `wsl.exe`; or, in any tab, without a computer, or of `localhost`,
-    /// or with the name of this computer, `computer`, as a WSL started from
-    /// PowerShell, cmd or a bash of Windows gives it. `None` for bash in
-    /// another computer. The bash of Git, whose folders are not the ones of
-    /// WSL, never says it: the script of meiga does nothing in it (ADR 0041).
-    pub fn at(
-        integration: IntegratedShell,
-        folder: Option<&Folder>,
-        command: &str,
-        computer: Option<&str>,
-    ) -> Option<Self> {
+    /// only in WSL, with `distribution`, the distribution that its B says
+    /// too (ADR 0042), in any tab. `None` for a bash whose B does not say it:
+    /// one in another computer, as through ssh, or one whose environment
+    /// lost it, as after `su -`. The bash of Git, whose folders are not the
+    /// ones of WSL, never says it: the script of meiga does nothing in it
+    /// (ADR 0041).
+    pub fn at(integration: IntegratedShell, distribution: Option<&Distribution>) -> Option<Self> {
         match integration {
             IntegratedShell::PowerShell => Some(Self::PowerShell),
             IntegratedShell::Cmd => Some(Self::Cmd),
-            IntegratedShell::Bash => {
-                let Folder::Url { host, .. } = folder? else {
-                    return None;
-                };
-                let here = shell::program_name(command).eq_ignore_ascii_case("wsl")
-                    || host.is_empty()
-                    || host.eq_ignore_ascii_case("localhost")
-                    || computer.is_some_and(|computer| computer.eq_ignore_ascii_case(host));
-                here.then_some(Self::Wsl)
-            }
+            IntegratedShell::Bash => distribution.cloned().map(Self::Wsl),
         }
     }
 }
 ```
 
-**`Shell`**: unha shell no seu *prompt*, coma lle escribe meiga, coma di o seu comentario: `PowerShell`, PowerShell 7 ou Windows PowerShell, que escriben igual; `Cmd`; e `Wsl`, unha shell de Linux en WSL, coma bash. É `Copy`: unha variante.
+**`Shell`**: unha shell no seu *prompt*, coma lle escribe meiga, coma di o seu comentario: `PowerShell`, PowerShell 7 ou Windows PowerShell, que escriben igual; `Cmd`; e `Wsl`, unha shell de Linux en WSL, coma bash, desde a 5.6 na súa distribución ([`Distribution`](#a-distribución-distribution-new-name-e-drives)): onde monta as unidades, e cales son os seus cartafoles ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisión 3). Ata a 5.6, `Wsl` ía só, e `Shell` era `Copy`, unha variante; desde entón, coa distribución, que leva texto, é só `Clone`, e `go_to`, `quote` e `takes` préstana (`&self`).
 
-**`at`**: a shell no *prompt* dunha tab, coma di `integration`, a shell da última marca B, coma di o seu comentario (decisión 1). Chámao a sesión dunha tab cando o explorador lle quere escribir, cando a última marca da súa shell é un B que di a súa shell, con `folder`, o último cartafol deste equipo que deu a shell ([`local_folder`](#o-que-dixo-a-shell-shellstate)), `command`, a liña de comandos da tab, e `computer`, o nome deste equipo, o `COMPUTERNAME` que len as shells de meiga ([Código › meiga › `session.rs`](meiga.md#cratesmeigasrcsessionrs) e [› `shells.rs`](meiga.md#cratesmeigasrcshellsrs)):
+**`at`**: a shell no *prompt* dunha tab, coma di `integration`, a shell da última marca B, coma di o seu comentario (decisión 1). Chámao a sesión dunha tab cando o explorador lle quere escribir, cando a última marca da súa shell é un B que di a súa shell, desde a 5.6 con `distribution`, a distribución de WSL que dixo ese B ([`ShellState::distribution`](#o-que-dixo-a-shell-shellstate); [Código › meiga › `session.rs`](meiga.md#cratesmeigasrcsessionrs)):
 
-| A marca B | O cartafol | O programa da tab | A shell |
-|---|---|---|---|
-| `meiga=powershell` | Calquera, ou ningún | Calquera | `PowerShell` |
-| `meiga=cmd` | Calquera, ou ningún | Calquera | `Cmd` |
-| `meiga=bash` | Unha URL | `wsl.exe` | `Wsl` |
-| `meiga=bash` | Unha URL sen equipo, de `localhost` ou co nome deste equipo, sen distinguir maiúsculas | Calquera, tamén Git Bash ou o `bash.exe` do sistema | `Wsl` |
-| `meiga=bash` | Unha URL doutro equipo; ou, sen o nome deste, unha con equipo que non é `localhost` | Outro, que non é `wsl.exe` | `None` |
-| `meiga=bash` | Unha ruta de Windows, ou ningún | Calquera | `None` |
+| A marca B | A distribución | A shell |
+|---|---|---|
+| `meiga=powershell` | Calquera, ou ningunha | `PowerShell` |
+| `meiga=cmd` | Calquera, ou ningunha | `Cmd` |
+| `meiga=bash` | Unha, coma `wsl=Ubuntu;mnt=/mnt/` | `Wsl`, con ela |
+| `meiga=bash` | Ningunha | `None` |
 
 - **PowerShell e cmd, coma son**, en calquera tab, tamén dentro doutra shell: unha cmd lanzada nunha tab de PowerShell recibe as comiñas de cmd. O cartafol non conta: unha PowerShell que di o seu cartafol con OSC 7, coma con oh-my-posh, segue sendo PowerShell. Ata `6c0d035`, que chegou coa revisión do código, a shell escollíase polo programa da tab e polo tipo do seu cartafol, e unha shell aniñada recibía as comiñas doutra (ADR 0041, alternativas).
-- **bash, só en WSL**, coma di o comentario: os seus cartafoles son de Linux, coma `/mnt/c/…`, e o `cd` vai a eles. O cartafol ten que ser unha URL, de OSC 7: `folder?` volta con `None` se non hai ningún, e `let … else`, se é unha ruta de Windows. Nunha tab de `wsl.exe` (`program_name`), a URL xa é deste equipo, tamén co nome que lle dea a distribución: `local_folder` só deixa os do primeiro equipo da tab. Noutra tab, coma unha de PowerShell, de cmd ou dun bash de Windows onde se lanzou `wsl`, a URL ten que ser deste equipo, coma di o comentario: sen equipo, de `localhost` ou co seu nome, `computer`, sen distinguir maiúsculas en ASCII. Ata `a05b058`, o comentario só nomeaba o nome do equipo, e non os outros dous, que a proba xa comprobaba: atopouse ao documentalo. Sen `computer`, só eses dous.
-- **O nome do equipo** é o `COMPUTERNAME`, o nome NetBIOS, de 15 caracteres como moito, e bash dá o seu, `$HOSTNAME` ([Código › `shell-integration`](shell-integration.md#o-cartafol-nunha-url-__meiga_encode)): fóra dunha tab de `wsl.exe`, un bash de WSL cun nome de máis de 15 caracteres, ou con outro en `wsl.conf`, non recibe nada ata a 5.6 ([ADR 0041 › Consecuencias](../adr/0041-as-accions-do-explorador.md#consecuencias)). Atopouse ao documentalo.
-- **Tamén nunha tab dun bash de Windows**, desde `af10093`, coma di o comentario: unha de Git Bash, ou do `bash.exe` do sistema, que lanza WSL, coma na proba, onde se lanzou un bash de WSL. Nela, un B de bash só pode vir dese bash de WSL, ou dun doutro equipo, coma por ssh, que rexeita o nome do equipo: Git Bash, cuxos cartafoles, coma `/c/Users`, non son os de WSL, nunca o di, coma di tamén o comentario, porque `meiga.bash` non fai nada nel ([Código › `shell-integration`](shell-integration.md#meigabash)). Ata `af10093`, unha tab cuxo programa se chamase `bash` non recibía nada, tampouco un bash de WSL lanzado nela: atopouse ao documentalo (ADR 0041, alternativas).
-- **`then_some`** dá `Some(Self::Wsl)` se `here` é certo, e `None` se non.
+- **bash, só coa súa distribución**, desde a 5.6, en calquera tab, coma di o comentario (ADR 0042, decisión 1): un B cunha distribución é dun bash de WSL deste equipo, tamén dentro dunha PowerShell, dunha cmd ou doutra distribución. `cloned` copia a distribución, que se presta, e `map` fai con ela o `Wsl`. Sen ela, `None`: un bash cuxo B non a di, coma un noutro equipo, por ssh, ou un que perdeu o seu contorno, coma despois de `su -`, que baleira `WSL_DISTRO_NAME`. Git Bash, cuxos cartafoles, coma `/c/Users`, non son os de WSL, nunca a di, coma di tamén o comentario, porque `meiga.bash` non fai nada nel ([Código › `shell-integration`](shell-integration.md#meigabash)).
+- **Ata a 5.6**, sen a distribución no B, `at` recibía tamén `folder`, o último cartafol deste equipo que dera a shell ([`local_folder`](#o-que-dixo-a-shell-shellstate)), `command`, a liña de comandos da tab, e `computer`, o nome deste equipo, o `COMPUTERNAME` que len as shells de meiga; e bash era o de WSL cando o seu cartafol era unha URL: nunha tab de `wsl.exe`, de calquera equipo, e en calquera outra, desde `af10093` tamén na dun bash de Windows, sen equipo, de `localhost` ou co nome deste, sen distinguir maiúsculas. O `COMPUTERNAME`, o nome NetBIOS, ten 15 caracteres como moito, e un bash de WSL dá o seu nome de DNS, `$HOSTNAME`, de ata 64, ou o de `[network] hostname` en `wsl.conf`: fóra dunha tab de `wsl.exe`, un bash de WSL con outro nome non recibía nada ([ADR 0041 › Consecuencias](../adr/0041-as-accions-do-explorador.md#consecuencias)). Desde a 5.6, o nome do equipo xa non conta, e meiga xa non le o `COMPUTERNAME` (ADR 0042, decisión 1 e alternativas).
 
 ### O `cd` e a ruta: `go_to` e `quote`
 
@@ -1225,7 +1216,7 @@ impl Shell {
 impl Shell {
     /// The command that takes the shell to `folder`, a path of Windows,
     /// without the Enter that runs it: `None` if it cannot go there.
-    pub fn go_to(self, folder: &str) -> Option<String> {
+    pub fn go_to(&self, folder: &str) -> Option<String> {
         if !writable(folder) {
             return None;
         }
@@ -1243,32 +1234,60 @@ impl Shell {
                 };
                 Some(format!("{command} {}", cmd_quoted(&folder)))
             }
-            Self::Wsl => wsl_path(folder).map(|path| format!("cd {}", posix_quoted(&path))),
+            Self::Wsl(distribution) => {
+                linux_path(distribution, folder).map(|path| format!("cd {}", posix_quoted(&path)))
+            }
         }
     }
 
     /// `path`, a path of Windows, between the quotes of the shell, as it reads
     /// it: `None` if the shell cannot read it.
-    pub fn quote(self, path: &str) -> Option<String> {
+    pub fn quote(&self, path: &str) -> Option<String> {
         if !writable(path) {
             return None;
         }
         match self {
             Self::PowerShell => Some(powershell_quoted(path)),
             Self::Cmd => cmd_path(path).map(|path| cmd_quoted(&path)),
-            Self::Wsl => wsl_path(path).map(|path| posix_quoted(&path)),
+            Self::Wsl(distribution) => {
+                linux_path(distribution, path).map(|path| posix_quoted(&path))
+            }
         }
     }
 }
 ```
 
-**`go_to`**: a orde que leva a shell a `folder`, unha ruta de Windows, sen o Intro que a executa, coma di o seu comentario: a tab escríbea coma un pegado, cun CR ao final ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs); decisión 15). `None` se non pode ir alí: unha ruta que non se pode escribir ([`writable`](#o-que-se-pode-escribir-writable-e-possible)), ou que a shell non pode ler; entón o panel di por que.
+**`go_to`**: a orde que leva a shell a `folder`, unha ruta de Windows, sen o Intro que a executa, coma di o seu comentario: a tab escríbea coma un pegado, cun CR ao final ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs); decisión 15). `None` se non pode ir alí: unha ruta que non se pode escribir ([`writable`](#o-que-se-pode-escribir-writable-e-possible)), ou que a shell non pode ler; entón o panel di por que ([`takes`](#o-que-pode-recibir-a-shell-takes)).
 
 - **PowerShell**: `Set-Location -LiteralPath` e o cartafol entre comiñas simples ([`powershell_quoted`](#as-comiñas-de-powershell-powershell_quoted)), sempre.
 - **cmd**: o cartafol coma o colle cmd ([`cmd_path`](#as-de-cmd-cmd_path-e-cmd_quoted)), ou `None`, que `?` devolve; `pushd` se empeza por `\\`, un cartafol de rede, e se non, `cd /d`; e o cartafol entre comiñas dobres, cos `%` fóra ([`cmd_quoted`](#as-de-cmd-cmd_path-e-cmd_quoted)) (decisión 13).
-- **bash en WSL**: `cd` e a ruta onde WSL monta a unidade, entre comiñas simples ([`wsl_path` e `posix_quoted`](#as-de-bash-en-wsl-wsl_path-is_drive_path-e-posix_quoted)); `None` se non está nunha unidade, coma un cartafol de rede ou de `\\wsl.localhost`, ata a 5.6 (decisión 12). `map` só fai a orde se hai ruta.
+- **bash en WSL**: `cd` e, desde a 5.6, a ruta de Linux do cartafol na súa distribución, entre comiñas simples ([`linux_path` e `posix_quoted`](#as-de-bash-en-wsl-wsl_path-is_drive_path-e-posix_quoted)): nunha unidade, onde a monta a distribución, e na distribución, por `\\wsl.localhost` ou `\\wsl$`, a súa, cos caracteres que dá WSL polos que Windows non deixa coma os de verdade (ADR 0042, decisións 3 e 4). `None` para un cartafol da rede ou doutra distribución, para unha unidade se non as monta, e para unha ruta coas que dá WSL polos caracteres de control (ADR 0042, decisión 7, e [`takes`](#o-que-pode-recibir-a-shell-takes)). `map` só fai a orde se hai ruta. Ata a 5.6, a ruta onde WSL monta a unidade, sempre en `/mnt`, e `None` fóra dunha unidade, coma un cartafol de rede ou de `\\wsl.localhost` (ADR 0041, decisión 12).
+- **`&self`**, desde a 5.6: `Shell` xa non é `Copy`. `match self`, cunha referencia, dá a distribución tamén prestada, `Self::Wsl(distribution)`.
 
 **`quote`**: `path`, unha ruta de Windows, entre as comiñas da shell, coma a le ela, coma di o seu comentario: o que escribe Intro nun arquivo, onde está o cursor, sen espazo despois nin Intro (decisión 7). As mesmas comiñas ca o `cd`, e os mesmos `None`.
+
+### O que pode recibir a shell: `takes`
+
+```rust
+impl Shell {
+    /// Whether the shell can get `path`, a path of Windows, as far as its
+    /// characters go: it is [`writable`] and, in WSL, it has none of the
+    /// characters that WSL gives for the control characters of Linux,
+    /// `U+F001` to `U+F01F`. One that it can get, but that [`Shell::go_to`]
+    /// or [`Shell::quote`] does not give, is one that the shell has no path
+    /// for.
+    pub fn takes(&self, path: &str) -> bool {
+        writable(path)
+            && !(matches!(self, Self::Wsl(_))
+                && path.chars().any(|c| ('\u{F001}'..='\u{F01F}').contains(&c)))
+    }
+}
+```
+
+Desde a subfase 5.6. **`takes`**: se a shell pode recibir `path`, unha ruta de Windows, no que toca aos seus caracteres, coma di o seu comentario: se se pode escribir ([`writable`](#o-que-se-pode-escribir-writable-e-possible)) e, en WSL, se non ten ningún dos que dá WSL polos caracteres de control de Linux, de U+F001 a U+F01F, que bash recibiría coma eses, e que non se escriben, coma ningún de control ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisión 4; ADR 0041, decisión 6). U+F000, o de NUL, que ningún nome de Linux ten, é el mesmo, e recíbeo ([`needs_escape`](#os-nomes-que-windows-non-deixa-needs_escape-push_windows-e-push_linux)). Ata `20e7fbe`, o rango empezaba en U+F000, coma `needs_escape` contaba NUL, e unha ruta con el non se escribía. Atopouse ao documentalo. As outras shells recíbenos tal cal: para elas son caracteres coma outros. Unha ruta que recibe, pero para a que `go_to` ou `quote` non dan nada, é unha para a que a shell non ten ruta, coma di tamén o comentario: un cartafol da rede ou doutra distribución en bash, ou un dispositivo en cmd.
+
+- **Para que.** Cando `go_to` ou `quote` dan `None`, as tabs de meiga míranna para que a nota do panel diga por que: «This shell has no path for it.» se a shell a recibe, e «meiga cannot write this name.» se non ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). Ata a 5.6, miraban `writable`.
+- `matches!(self, Self::Wsl(_))` mira só a variante, sen a distribución; e `('\u{F001}'..='\u{F01F}').contains(&c)`, se o carácter está entre eses dous, os dous incluídos.
 
 ### O que se pode escribir: `writable` e `possible`
 
@@ -1295,9 +1314,9 @@ pub fn possible(path: &str) -> bool {
 }
 ```
 
-**`writable`**: se `path` se pode escribir nun *prompt*, coma di o seu comentario: non está baleira, coma This PC, a ruta baleira por riba das raíces ([`THIS_PC`](#this-pc-this_pc)); pode ser unha ruta (`possible`); e non ten caracteres de control. `char::is_control` di se un carácter é de control en Unicode: de U+0000 a U+001F, DEL e de U+0080 a U+009F. Windows non deixa os primeiros nos nomes, pero si os outros: a listaxe pode dalos, e o `cd` non os pode levar (ADR 0041, decisión 6). `go_to` e `quote` empezan por ela, e as tabs de meiga míranna para dicir por que non escriben: un nome, ou unha shell sen ruta para el ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)).
+**`writable`**: se `path` se pode escribir nun *prompt*, coma di o seu comentario: non está baleira, coma This PC, a ruta baleira por riba das raíces ([`THIS_PC`](#this-pc-this_pc)); pode ser unha ruta (`possible`); e non ten caracteres de control. `char::is_control` di se un carácter é de control en Unicode: de U+0000 a U+001F, DEL e de U+0080 a U+009F. Windows non deixa os primeiros nos nomes, pero si os outros: a listaxe pode dalos, e o `cd` non os pode levar (ADR 0041, decisión 6). `go_to`, `quote` e, desde a 5.6, [`takes`](#o-que-pode-recibir-a-shell-takes) empezan por ela; entre `589b647` e `84dc855`, tamén [`Launch::at`](#a-tab-nova-do-explorador-at), para a tab nova, que agora mira `possible`; ata a 5.6, as tabs de meiga mirábana para dicir por que non escribían: un nome, ou unha shell sen ruta para el ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)).
 
-**`possible`**: se `path` pode ser unha ruta de Windows, no que toca aos seus caracteres, coma di o seu comentario: sen ningún dos que Windows non deixa nun nome e que poden pechar ou rematar unhas comiñas, ou unha orde, `"`, `<`, `>`, `|`, `*` e `?`, despois do `\\?\` que pode empezala, que leva un `?` (decisión 5). O cartafol que mostra o panel pode vir do que dixo unha shell (OSC 9;9), coma di o comentario, e iso pode ser calquera texto, tamén a saída dun programa: unha `"` pecharía as comiñas de cmd, e o resto executaríase, coma en `C:\x" & calc & "`; ou remataría o `--cd` dunha tab nova de WSL, e daríalle a `wsl.exe` outros argumentos. Úsana `writable`; [`Launch::at`](#a-tab-nova-do-explorador-at), para a tab nova; e as tabs de meiga, antes de abrila. Non mira `/` nin `\`, que van nas rutas, nin `:`, que vai despois da unidade: outro máis adiante, coma o dun fluxo de NTFS, `C:\a:x`, vai entre comiñas coma calquera outro carácter, e a shell di que non pode ir alí, coma di o comentario. Nin os caracteres de control, que as shells len coma teclas: míraos `writable`, tamén coma di o comentario, e o escáner nunca pon os de U+0001 a U+001F nun cartafol ([`read_text`](#o-texto-read_text-e-end_text)). Ata `a05b058`, o comentario non dicía nada deles: atopouse ao documentalo.
+**`possible`**: se `path` pode ser unha ruta de Windows, no que toca aos seus caracteres, coma di o seu comentario: sen ningún dos que Windows non deixa nun nome e que poden pechar ou rematar unhas comiñas, ou unha orde, `"`, `<`, `>`, `|`, `*` e `?`, despois do `\\?\` que pode empezala, que leva un `?` (decisión 5). O cartafol que mostra o panel pode vir do que dixo unha shell (OSC 9;9), coma di o comentario, e iso pode ser calquera texto, tamén a saída dun programa: unha `"` pecharía as comiñas de cmd, e o resto executaríase, coma en `C:\x" & calc & "`; ou remataría o `--cd` dunha tab nova de WSL, e daríalle a `wsl.exe` outros argumentos. Úsana `writable` e [`Launch::at`](#a-tab-nova-do-explorador-at), para a tab nova, coma ata `589b647`, cando tamén a miraban antes as tabs de meiga; entre `589b647` e `84dc855`, `Launch::at` usaba `writable`. Non mira `/` nin `\`, que van nas rutas, nin `:`, que vai despois da unidade: outro máis adiante, coma o dun fluxo de NTFS, `C:\a:x`, vai entre comiñas coma calquera outro carácter, e a shell di que non pode ir alí, coma di o comentario. Nin os caracteres de control, que as shells len coma teclas: míraos `writable`, tamén coma di o comentario, e o escáner nunca pon os de U+0001 a U+001F nun cartafol ([`read_text`](#o-texto-read_text-e-end_text)). Ata `a05b058`, o comentario non dicía nada deles: atopouse ao documentalo.
 
 - `strip_prefix` quita o `\\?\` do principio, se o ten, e `unwrap_or` deixa a ruta enteira se non; `contains` cun *array* busca calquera dos seis.
 
@@ -1372,22 +1391,13 @@ fn cmd_quoted(text: &str) -> String {
 ### As de bash en WSL: `wsl_path`, `is_drive_path` e `posix_quoted`
 
 ```rust
-/// `path`, a path of Windows on a drive, where WSL mounts it, as
-/// `/mnt/c/Users`, and a drive alone, as `/mnt/c`: `None` for another path,
-/// as one of the network.
-fn wsl_path(path: &str) -> Option<String> {
-    let path = path.strip_prefix(r"\\?\").unwrap_or(path);
-    if !is_drive_path(path) {
-        return None;
-    }
-    let mut linux = String::with_capacity(path.len() + 4);
-    linux.push_str("/mnt/");
-    linux.push(char::from(path.as_bytes()[0].to_ascii_lowercase()));
-    for part in path[3..].split('\\').filter(|part| !part.is_empty()) {
-        linux.push('/');
-        linux.push_str(part);
-    }
-    Some(linux)
+/// `path`, a path of Windows, as a path of Linux in `distribution`
+/// ([`Distribution::linux_path`]), without the control characters that the
+/// ones that WSL gives for them become: `None` otherwise.
+fn linux_path(distribution: &Distribution, path: &str) -> Option<String> {
+    distribution
+        .linux_path(path)
+        .filter(|linux| !linux.chars().any(char::is_control))
 }
 
 /// Whether `path` is on a drive, as `C:\` or `C:\Users`.
@@ -1411,26 +1421,413 @@ fn posix_quoted(text: &str) -> String {
 }
 ```
 
-**`wsl_path`**, privada: `path`, unha ruta de Windows nunha unidade, onde a monta WSL, e unha unidade soa, coma di o seu comentario: `C:\Users\ana` é `/mnt/c/Users/ana`; `C:\`, `/mnt/c`; e `\\?\E:\x`, `/mnt/e/x`, sen o `\\?\`. A letra vai en minúscula, coma a monta WSL, e cada parte despois dunha `/`, sen as baleiras, que deixarían `//`. `None` para outra ruta, coma unha de rede ou de `\\wsl.localhost`: a 5.6 tradúceas (decisión 12). Supón que WSL monta as unidades en `/mnt`, coma por defecto: un `wsl.conf` que o cambie non se mira ata a 5.6. Reserva catro bytes máis, os que medra `C:\` ao pasar a `/mnt/c/`; o resto da ruta non medra. `path[3..]` non pode fallar: `is_drive_path` xa mirou os tres primeiros bytes, de ASCII.
+Desde a subfase 5.6, **`linux_path`**, privada, no sitio de `wsl_path`: `path`, unha ruta de Windows, coma unha ruta de Linux en `distribution` ([`Distribution::linux_path`](#de-windows-a-linux-linux_path-e-drive_path)), sen os caracteres de control nos que se converten os que dá WSL por eles, coma di o seu comentario: `None` se non ten ruta nela, ou se a súa ruta de Linux ten algún carácter de control (`char::is_control`), coma o tabulador que vén de U+F009. `filter` deixa a ruta só se non ten ningún. En Ubuntu, coas unidades en `/mnt/`: `C:\Users\ana` é `/mnt/c/Users/ana`; `C:\`, `/mnt/c`; `\\?\E:\x`, `/mnt/e/x`; `\\wsl.localhost\Ubuntu\home\ana`, `/home/ana`; e `\\wsl$\Ubuntu\`, `/`. Chámana `go_to` e `quote`, e só para bash.
 
-**`is_drive_path`**, privada: se `path` está nunha unidade, coma `C:\` ou `C:\Users`, coma di o seu comentario: unha letra de ASCII, `:` e `\`. O patrón dos bytes non deixa pasar un texto máis curto, e a garda (`if`) mira a letra.
+- **Ata a 5.6**, `wsl_path` daba a ruta dunha unidade onde a monta WSL por defecto, `/mnt/` e a letra en minúscula, e cada parte despois dunha `/`, e `None` para calquera outra, coma unha de rede ou de `\\wsl.localhost` (ADR 0041, decisión 12): non sabía en que distribución estaba bash, e un `wsl.conf` que cambiase a raíz das unidades non se miraba. O título desta sección segue nomeándoa, para que non cambie a súa áncora, á que ligan outros documentos.
 
-**`posix_quoted`**, privada: `text` entre comiñas simples, coma o le unha shell de POSIX, coma di o seu comentario. Entre elas nada é especial: `$`, os acentos graves, `!`, `~` ou `[1]` van tal cal; e un apóstrofo non pode ir dentro, así que vai coma `'\''`: pecha as comiñas, un apóstrofo escapado e ábreas outra vez.
+**`is_drive_path`**, privada: se `path` está nunha unidade, coma `C:\` ou `C:\Users`, coma di o seu comentario: unha letra de ASCII, `:` e `\`. O patrón dos bytes non deixa pasar un texto máis curto, e a garda (`if`) mira a letra. Desde a 5.6, só a usa [`cmd_path`](#as-de-cmd-cmd_path-e-cmd_quoted): as rutas de bash dáas `Distribution::linux_path`.
 
-**Probas.** Oito, ao final do arquivo, coas liñas de comandos das shells nunhas constantes: `PWSH`, `POWERSHELL`, `CMD`, `WSL` e `GIT_BASH`; e dous cartafoles, `windows`, `C:\Users\ana`, e `url`, `/home/ana` nun equipo.
+**`posix_quoted`**, privada: `text` entre comiñas simples, coma o le unha shell de POSIX, coma di o seu comentario. Entre elas nada é especial: `$`, os acentos graves, `!`, `~` ou `[1]` van tal cal, e desde a 5.6, nos nomes de Linux, tamén `"`, `:`, `*`, `?`, `<`, `>`, `|` e `\`; e un apóstrofo non pode ir dentro, así que vai coma `'\''`: pecha as comiñas, un apóstrofo escapado e ábreas outra vez.
+
+**Probas.** Oito, ao final do arquivo. Desde a 5.6, dous axudantes, coma din os seus comentarios: `ubuntu`, a distribución das probas, Ubuntu, coas unidades en `/mnt/`; e `shells`, as tres shells, a de WSL en Ubuntu. Ata a 5.6, as liñas de comandos das shells ían nunhas constantes, `PWSH`, `POWERSHELL`, `CMD`, `WSL` e `GIT_BASH`, e había dous cartafoles, `windows`, `C:\Users\ana`, e `url`, `/home/ana` nun equipo, para `at`.
 
 | Proba | Que comproba |
 |---|---|
-| `powershell_and_cmd_are_the_ones_that_their_mark_says_in_any_tab` | Coma di o comentario, PowerShell e cmd son os que di o seu B en calquera tab, tamén dentro doutra shell, e cun cartafol de OSC 7, coma o de oh-my-posh, ou sen ningún: nas tabs de pwsh, de Windows PowerShell, de cmd, de WSL, de Git Bash e dun `nu.exe`, cun cartafol de Windows, unha URL deste equipo ou ningún. |
-| `bash_is_the_one_of_wsl_with_a_url_of_this_computer` | Coma din os comentarios: nunha tab de WSL, a URL xa é deste equipo, tamén con outro nome, `ubuntu-box`, e tamén co programa `wsl` só e sen o nome do equipo; nas de pwsh e de cmd, a de `PC`, `pc`, `localhost` ou sen equipo, co equipo `PC`; e, desde `af10093`, nunha de Git Bash ou do `bash.exe` do sistema, a de `PC`. E non: `server`, outro equipo, coma por ssh, tamén nesas dúas; `PC` sen saber o nome deste; e un cartafol de Windows ou ningún, tamén nunha tab de WSL. Ata `af10093`, comprobaba que Git Bash non recibía nada. |
+| `powershell_and_cmd_are_the_ones_that_their_mark_says` | Desde a 5.6, e ata entón `powershell_and_cmd_are_the_ones_that_their_mark_says_in_any_tab`, que comprobaba o mesmo nas tabs de pwsh, de Windows PowerShell, de cmd, de WSL, de Git Bash e dun `nu.exe`, cun cartafol de Windows, unha URL deste equipo ou ningún. Agora, PowerShell e cmd son os que di o seu B coa distribución de Ubuntu e sen ningunha: coma di o comentario, tamén dentro dun bash de WSL, cuxa distribución era a última. |
+| `bash_is_the_one_of_wsl_whose_mark_says_its_distribution` | Desde a 5.6, e ata entón `bash_is_the_one_of_wsl_with_a_url_of_this_computer`, que comprobaba as URL deste equipo: nunha tab de WSL, calquera; nas de pwsh, cmd, Git Bash e o `bash.exe` do sistema, sen equipo, de `localhost` ou co seu nome; e ningunha doutro, coma `server`. Agora, un B de bash con Ubuntu é `Wsl` en Ubuntu, e, coma di o comentario, sen distribución, coma noutro equipo, ningunha. |
 | `powershell_goes_to_a_folder_as_it_is_between_single_quotes` | `Set-Location -LiteralPath 'C:\Users\ana\src'`; e, coma di o comentario, espazos, acentos, apóstrofos, as comiñas tipográficas, que van dúas veces, os comodíns, as variábeis e o resto, tal cal: `ñandú`, `Bob's`, `‘x’ ‚y‛`, `[1]`, `$HOME`, `` `n ``, `%PATH%` e `!&;(){}@#`. E, coma di o outro, unha raíz, un cartafol de rede, un de `\\wsl.localhost` e unha ruta con `\\?\`, tal cal. |
 | `cmd_goes_to_a_folder_between_double_quotes_with_each_percent_outside` | `cd /d "C:\Users\ana"`; espazos, acentos, `'`, `[1]` e `&^()!` tal cal; cada `%` de `C:\100%\%PATH%` coma `"^%"`; e a raíz, `cd /d "C:\"`. Sen o `\\?\`, que cmd non colle, coma di o comentario; `pushd`, coma di o outro, nos cartafoles de rede, tamén con `\\?\UNC\` en maiúsculas e en minúsculas, e en `\\wsl.localhost`; e, coma di o último, `None` cun dispositivo e cun volume sen unidade. |
-| `wsl_goes_to_the_folder_where_it_mounts_the_drive` | `cd '/mnt/c/Users/ana'`; en `D:`, espazos, acentos, `$x`, `` `y` ``, `[1]` e `~!` tal cal, e o apóstrofo coma `'\''`; a raíz, `/mnt/c`; e `\\?\E:\x`, `/mnt/e/x`. Ata a 5.6, coma di o comentario, `None` fóra dunha unidade: un cartafol de rede, un de `\\wsl.localhost` e un con `\\?\UNC\`. |
-| `a_path_goes_between_the_quotes_of_each_shell` | A ruta `C:\a b\Bob's ‘x’\100%\f.txt` entre as comiñas de cada shell, coma enriba; unha ruta de rede non ten ruta en WSL; e cmd quítalle o `\\?\UNC\` a unha. |
-| `this_pc_and_a_path_with_a_control_character_cannot_be_written` | Nas tres shells, This PC, a ruta baleira, e unha ruta con DEL, U+0085 ou U+009F, que Windows deixa nos nomes, non dan nin `cd` nin ruta. |
+| `wsl_goes_to_the_folder_of_linux_on_a_drive_or_in_its_distribution` | Desde a 5.6, e ata entón `wsl_goes_to_the_folder_where_it_mounts_the_drive`, en Ubuntu: `cd '/mnt/c/Users/ana'`; en `D:`, espazos, acentos, `$x`, `` `y` ``, `[1]` e `~!` tal cal, e o apóstrofo coma `'\''`; a raíz, `/mnt/c`; e `\\?\E:\x`, `/mnt/e/x`. Coma di o primeiro comentario, na súa distribución, `\\wsl.localhost\Ubuntu\home\ana` é `cd '/home/ana'`, e `\\wsl$\Ubuntu\`, `cd '/'`; e os caracteres que dá WSL, U+F03A, U+F022 e U+F05C, son `:`, `"` e `\`: `cd '/tmp/a:b/it"s\x'`. Coma di o segundo, en Arch, coas unidades en `/`, `C:\x` é `cd '/c/x'`. E, coma di o último, ningún para un cartafol da rede, tamén con `\\?\UNC\`, nin para un de Debian; e en Ubuntu sen unidades, ningún para `C:\x`, e `cd '/x'` para `\\wsl.localhost\Ubuntu\x`. Ata a 5.6, comprobaba que un de `\\wsl.localhost` non tiña ningún. |
+| `a_path_goes_between_the_quotes_of_each_shell` | A ruta `C:\a b\Bob's ‘x’\100%\f.txt` entre as comiñas de cada shell, coma enriba; desde a 5.6, `\\wsl.localhost\Ubuntu\srv\a`, U+F03A e `b.txt`, en WSL, `'/srv/a:b.txt'`; unha ruta de rede non ten ruta en WSL; e cmd quítalle o `\\?\UNC\` a unha. |
+| `this_pc_and_a_path_with_a_control_character_cannot_be_written` | Nas tres shells (`shells`), This PC, a ruta baleira, e unha ruta con DEL, U+0085 ou U+009F, que Windows deixa nos nomes, non dan nin `cd` nin ruta, e, desde a 5.6, a shell non os recibe (`takes`). E, coma din os comentarios, desde a 5.6: en WSL, unha ruta co U+F009 que dá WSL polo tabulador non dá `cd`, nin `C:\a` e U+F001 ruta, e a shell non a recibe; PowerShell recíbea, e vai alí; desde `20e7fbe`, `C:\a` e U+F000, o de NUL, que é el mesmo, vai entre comiñas, `'/mnt/c/a`, U+F000 e `'`, e a shell recíbea, e ata entón non tiña ruta; e WSL recibe `\\server\share`, para o que non ten ruta. |
 | `a_path_that_windows_cannot_have_is_not_written` | Coma di o comentario, coma pode ser o cartafol dunha shell: `C:\x" & calc & "`, que pecharía as comiñas de cmd e executaría o que vén despois, e as rutas con `<`, `>`, `|`, `*` ou `?`, tamén despois de `\\?\`, non son posíbeis, e ningunha shell as escribe. E, coma di o outro, o `?` de `\\?\`, un cartafol de rede con `\\?\UNC\` e os outros caracteres dos nomes, `%`, `&`, `^`, `!`, `$`, o acento grave, `[ ]`, `{ }`, `;`, `,` e `~`, si. |
 
-**Como se comproba.** Estas probas comproban os textos, escritos a man. Que as shells de verdade os len coma o cartafol e a ruta compróbano as probas de `meiga-win`, que levan PowerShell 7, Windows PowerShell, cmd e o bash de WSL a cartafoles con eses nomes, co `cd` de `go_to`, e miran o cartafol que din despois; e que cada ruta de `quote` é a do seu arquivo, en bash desde `1ac6a30` ([Código › meiga-win › `tests/powershell.rs`](meiga-win.md#cratesmeiga-wintestspowershellrs), [› `tests/cmd.rs`](meiga-win.md#cratesmeiga-wintestscmdrs) e [› `tests/wsl.rs`](meiga-win.md#cratesmeiga-wintestswslrs)). E [`check-explorer.ps1`](ferramentas.md#toolscheck-explorerps1) fai o mesmo co panel, nunha PowerShell interactiva, na xanela de meiga. Os mutantes, con `cargo mutants --in-diff` e o *diff* da 5.5: en `prompt.rs`, todos os que compilan, collidos, tamén os da regra de bash de `af10093`; e no resto de `meiga-core`, todos agás un equivalente, `Hooked::newline`, que o analizador nunca chama, despois de tres probas novas: a do `preferred` de `Launch::at` e a da conta dos *prompts* (`6c0d035`), e a de `Terminal::gave_title` (`2167907`). A cobertura das liñas, só coas probas: `prompt.rs`, `shell.rs`, `shell_state.rs` e `title.rs`, ao 100 %, co código de `af10093` ([Tecnoloxías › A cobertura e os mutantes](../tecnoloxias.md#64-a-cobertura-e-os-mutantes)).
+**Como se comproba.** Estas probas comproban os textos, escritos a man. Que as shells de verdade os len coma o cartafol e a ruta compróbano as probas de `meiga-win`, que levan PowerShell 7, Windows PowerShell, cmd e o bash de WSL a cartafoles con eses nomes, co `cd` de `go_to`, e miran o cartafol que din despois; e que cada ruta de `quote` é a do seu arquivo, en bash desde `1ac6a30` ([Código › meiga-win › `tests/powershell.rs`](meiga-win.md#cratesmeiga-wintestspowershellrs), [› `tests/cmd.rs`](meiga-win.md#cratesmeiga-wintestscmdrs) e [› `tests/wsl.rs`](meiga-win.md#cratesmeiga-wintestswslrs)). Desde a 5.6, unha proba nova de `meiga-win` leva tamén o bash de WSL aos cartafoles da súa distribución polas súas rutas de Windows, cos nomes que Windows non deixa, coa shell que dá o seu B ([`wsl.rs`](#cratesmeiga-coresrcwslrs)). E [`check-explorer.ps1`](ferramentas.md#toolscheck-explorerps1) fai o mesmo co panel, nunha PowerShell interactiva, na xanela de meiga, e, desde a 5.6, tamén nun bash de WSL. Os mutantes, con `cargo mutants --in-diff` e o *diff* da 5.5: en `prompt.rs`, todos os que compilan, collidos, tamén os da regra de bash de `af10093`; e no resto de `meiga-core`, todos agás un equivalente, `Hooked::newline`, que o analizador nunca chama, despois de tres probas novas: a do `preferred` de `Launch::at` e a da conta dos *prompts* (`6c0d035`), e a de `Terminal::gave_title` (`2167907`). A cobertura das liñas, só coas probas: `prompt.rs`, `shell.rs`, `shell_state.rs` e `title.rs`, ao 100 %, co código de `af10093` ([Tecnoloxías › A cobertura e os mutantes](../tecnoloxias.md#64-a-cobertura-e-os-mutantes)). Os da 5.6, co seu *diff*, en [`wsl.rs`](#cratesmeiga-coresrcwslrs).
+
+## `crates/meiga-core/src/wsl.rs`
+
+Desde a subfase 5.6: **as rutas de WSL**, as de Linux dunha distribución coma as de Windows, e ao revés, sen Windows ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisións 1 a 4 e 14; [Tecnoloxías › As rutas de WSL noutros programas](../tecnoloxias.md#78-as-rutas-de-wsl-noutros-programas)). Un bash de WSL di o seu cartafol en OSC 7 cunha ruta de Linux, e o explorador percorre cartafoles de Windows. A integración de bash di na súa marca B a distribución onde corre, de `WSL_DISTRO_NAME`, e onde monta WSL as unidades de Windows, coma `/mnt/` ([Código › `shell-integration`](shell-integration.md#meigabash)); o escáner léas ([`distribution`](#o-cartafol-de-conemu-e-as-marcas-conemu_folder-mark-e-exit_code)), e o estado da tab gárdaas ([`ShellState`](#o-que-dixo-a-shell-shellstate)). Con elas, este módulo traduce as rutas el só, sen `wslpath` nin ningún proceso (decisión 3): a tab abre o panel no cartafol do bash pola súa ruta de Windows ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)), o explorador vai desde o cartafol onde monta unha unidade á unidade ([`request`](#ir-a-un-cartafol-open-open_at-enter-parent-this_pc-refresh-e-request)), e o `cd` que escribe no bash leva a ruta de Linux ([`prompt.rs`](#cratesmeiga-coresrcpromptrs)), coma a tab nova de Ctrl+Intro ([`at`](#a-tab-nova-do-explorador-at)). Coma `prompt`, só fai texto, e próbase só; que as rutas son as de verdade compróbao unha proba de `meiga-win`, cun bash de WSL de verdade ([Código › meiga-win › `tests/wsl.rs`](meiga-win.md#cratesmeiga-wintestswslrs)).
+
+**As rutas**, coma nas probas, nunha distribución Ubuntu que monta as unidades en `/mnt/`:
+
+| Linux | Windows |
+|---|---|
+| `/mnt/c` e `/mnt/c/` | `C:\` |
+| `/mnt/d/Users/ana` | `D:\Users\ana` |
+| `/` | `\\wsl.localhost\Ubuntu\` |
+| `/home/ana` | `\\wsl.localhost\Ubuntu\home\ana` |
+| `/mnt`, `/mnt/wslg` e `/mnt/c1/x`, que non son unidades | `\\wsl.localhost\Ubuntu\mnt`, `\\wsl.localhost\Ubuntu\mnt\wslg` e `\\wsl.localhost\Ubuntu\mnt\c1\x` |
+| `/tmp/a:b` | `\\wsl.localhost\Ubuntu\tmp\a`, U+F03A e `b` |
+
+E ao revés, tamén `\\wsl$\Ubuntu\tmp` e `\\WSL.LocalHost\ubuntu\tmp`, que son `/tmp`; `\\?\UNC\wsl.localhost\Ubuntu\srv`, `/srv`; `\\?\E:\x\`, `/mnt/e/x`; e `D:`, `/mnt/d`. Unha ruta doutra distribución, coma `\\wsl.localhost\Debian\home`, da rede, dun dispositivo ou dun volume, ou unha relativa, non ten ruta de Linux en Ubuntu.
+
+```rust
+//! The folders of WSL as paths of Windows, and back (subphase 5.6, ADR 0042).
+//!
+//! A shell of Linux in WSL gives its folder as a path of Linux, as
+//! `/home/ana` (OSC 7), and the explorer goes through folders of Windows. The
+//! shell integration of bash says in its mark B the distribution where it
+//! runs, from `$WSL_DISTRO_NAME`, and where it mounts the drives of Windows,
+//! as `/mnt/`, the root of `[automount]` in `/etc/wsl.conf`
+//! ([`Distribution`]): with them, a folder of Linux below where it mounts the
+//! drives is a folder of the drive, as `/mnt/c/Users` is `C:\Users`, and
+//! any other one is reached through `\\wsl.localhost\<distribution>\`, where
+//! Windows serves the files of the distribution over 9P. And back, for the
+//! paths that the explorer writes at the prompt of bash.
+//!
+//! Windows does not allow some characters in names that Linux allows: `"`,
+//! `*`, `:`, `<`, `>`, `?`, `\`, `|` and the control characters. WSL gives
+//! each one to Windows as the character `U+F000` plus its code, in the area
+//! for private use, as `a:b` → `a\u{F03A}b`, both through its share and in
+//! the drives that it mounts, and takes them back: so do these paths.
+//!
+//! The 9P server of WSL does not serve the folders where it mounts the
+//! drives (`\\wsl.localhost\Ubuntu\mnt\c` is denied), nor follows the links
+//! of Linux: a folder below one, as `~/code` → `/mnt/c/Users/ana/code`,
+//! cannot be read through `\\wsl.localhost`. So the integration of bash gives
+//! its folder without links, and the explorer goes to the drive itself.
+```
+
+- **O comentario do módulo** (`//!`) di o mesmo ca os parágrafos de enriba, e por que: o servidor 9P de WSL non serve os cartafoles onde monta as unidades, `\\wsl.localhost\Ubuntu\mnt\c` está denegado, nin segue as ligazóns de Linux, así que a integración de bash dá o seu cartafol sen elas (decisión 5), e o explorador vai á unidade mesma (decisión 10). E os caracteres que Windows non deixa nos nomes, `"`, `*`, `:`, `<`, `>`, `?`, `\`, `|` e os de control, WSL dállos a Windows coma U+F000 máis o seu código, na área de uso privado de Unicode, tanto polo seu recurso coma nas unidades que monta, e tómaos de volta: estas rutas tamén (decisión 4). Os de control son de 0x01 a 0x1F: NUL non pode estar nun nome de Linux, e U+F000 queda el mesmo ([`needs_escape`](#os-nomes-que-windows-non-deixa-needs_escape-push_windows-e-push_linux)).
+- **Sen `use`**: só traballa con texto, coa biblioteca estándar.
+
+### Os servidores e os nomes escapados: `SERVERS` e `ESCAPED`
+
+```rust
+/// The servers through which Windows reaches the files of the distributions:
+/// the one of Windows 11 and Windows 10 since its build 21354, and the one of
+/// before, which still works.
+const SERVERS: [&str; 2] = ["wsl.localhost", "wsl$"];
+
+/// The first character of the area for private use where WSL gives the
+/// characters that Windows does not allow in names: each one is this one plus
+/// its code.
+const ESCAPED: u32 = 0xF000;
+```
+
+- **`SERVERS`**: os servidores polos que Windows chega aos arquivos das distribucións, coma di o seu comentario: `wsl.localhost`, o de Windows 11 e de Windows 10 desde a súa compilación 21354, e `wsl$`, o de antes, que segue funcionando. As rutas que fai este módulo levan o primeiro ([`root`](#as-raíces-e-a-distribución-dunha-ruta-root-distribution-is_wsl-e-split)), coma as lista This PC; e as que le valen cos dous, sen distinguir maiúsculas ([`split`](#as-raíces-e-a-distribución-dunha-ruta-root-distribution-is_wsl-e-split)).
+- **`ESCAPED`**: o primeiro carácter da área de uso privado onde WSL dá os caracteres que Windows non deixa nos nomes, coma di o seu comentario: cada un é este máis o seu código, e `:`, 0x3A, é U+F03A, e o tabulador, 0x09, U+F009. É un `u32`, coma o código dun carácter, para sumalos.
+
+### A distribución: `Distribution`, `new`, `name` e `drives`
+
+```rust
+/// A distribution of WSL, as the shell integration of meiga in its bash says
+/// it (ADR 0042).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Distribution {
+    /// Its name, as `Ubuntu`.
+    name: String,
+    /// Where it mounts the drives of Windows, as `/mnt/`, with a `/` at the
+    /// end: `None` if it mounts none.
+    drives: Option<String>,
+}
+
+impl Distribution {
+    /// The distribution `name`, which mounts the drives of Windows in
+    /// `drives`, a folder of Linux, as `/mnt/` or `/mnt`, or none. `None` for
+    /// a name that cannot go in a path of Windows, as an empty one, or one
+    /// with a `\`; and a folder that is not absolute is none.
+    pub fn new(name: &str, drives: Option<&str>) -> Option<Self> {
+        if name.is_empty()
+            || name
+                .chars()
+                .any(|c| c == '/' || c == '\0' || needs_escape(c))
+        {
+            return None;
+        }
+        let drives = drives
+            .filter(|drives| drives.starts_with('/'))
+            .map(|drives| {
+                let mut drives = drives.to_owned();
+                if !drives.ends_with('/') {
+                    drives.push('/');
+                }
+                drives
+            });
+        Some(Self {
+            name: name.to_owned(),
+            drives,
+        })
+    }
+
+    /// Its name.
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// Where it mounts the drives of Windows, as `/mnt/`, if it mounts them.
+    pub fn drives(&self) -> Option<&str> {
+        self.drives.as_deref()
+    }
+}
+```
+
+**`Distribution`**: unha distribución de WSL, coma a di a integración de meiga no seu bash, coma di o seu comentario: o seu nome, `name`, coma `Ubuntu`; e onde monta as unidades de Windows, `drives`, coma `/mnt/`, sempre cunha `/` ao final, ou `None` se non monta ningunha, coma cando `wsl.conf` as apaga (decisión 2). Os campos son privados: `new` comproba o nome e pon a `/`, e `name` e `drives` lénos. `derive`: `Clone`, `Debug`, `PartialEq` e `Eq`; non `Copy`, porque leva texto. Por iso a shell de WSL do *prompt*, que a leva, deixou de ser `Copy` ([`Shell`](#a-shell-no-seu-prompt-shell-e-at)); e o escáner dá a distribución do B nun `Report` á parte, e `Mark` e `IntegratedShell` seguen sendo `Copy` ([`Report`](#o-que-atopa-report-kind-e-state)).
+
+**`new`**: a distribución `name`, que monta as unidades de Windows en `drives`, un cartafol de Linux, coma `/mnt/` ou `/mnt`, ou en ningún, coma di o seu comentario. `None` para un nome que non pode ir nunha ruta de Windows: baleiro, ou cunha `/`, que partiría a ruta, ou cun dos caracteres que Windows non deixa nos nomes ([`needs_escape`](#os-nomes-que-windows-non-deixa-needs_escape-push_windows-e-push_linux)), coma `\` ou `:`, tamén os de control; e, desde `20e7fbe`, con NUL, que `needs_escape` xa non conta, pero que ningún nome de Linux ten: o nome vai tal cal en `\\wsl.localhost\<nome>\`. Un cartafol que non empeza por `/` non é absoluto, e é ningún: `filter` déixao fóra, e `map` copia o que queda e ponlle a `/` do final se non a ten. Chámaa o escáner, co que di o B ([`distribution`](#o-cartafol-de-conemu-e-as-marcas-conemu_folder-mark-e-exit_code)); e as probas, tamén as de `meiga-win`.
+
+| `name` | `drives` | A distribución |
+|---|---|---|
+| `Ubuntu-24.04` | `/mnt` ou `/mnt/` | Coas unidades en `/mnt/` |
+| `Ubuntu` | `/` | Coas unidades en `/` |
+| `Ubuntu` | `mnt/`, ou ningún | Sen unidades |
+| Baleiro, `a/b`, `a\b`, `a:b`, `a` cun tabulador e `b`, `a?`, ou `a`, NUL e `b` | Calquera | `None` |
+
+**`name`** e **`drives`**: o seu nome, e onde monta as unidades, se as monta, prestados, coma din os seus comentarios. `as_deref` dá un `Option<&str>` do `Option<String>`.
+
+### De Linux a Windows: `windows_path`
+
+```rust
+impl Distribution {
+    /// `path`, an absolute path of Linux in the distribution, as a path of
+    /// Windows: below where it mounts the drives, the one of the drive, as
+    /// `/mnt/c/Users` → `C:\Users` and `/mnt/c` → `C:\`; otherwise, through
+    /// its share, as `/home/ana` → `\\wsl.localhost\Ubuntu\home\ana` and
+    /// `/` → `\\wsl.localhost\Ubuntu\`. The characters that Windows does not
+    /// allow in names go as WSL gives them.
+    pub fn windows_path(&self, path: &str) -> String {
+        if let Some(rest) = self
+            .drives
+            .as_deref()
+            .and_then(|drives| path.strip_prefix(drives))
+            && let [letter, after @ ..] = rest.as_bytes()
+            && letter.is_ascii_alphabetic()
+            && matches!(after, [] | [b'/', ..])
+        {
+            let mut windows = format!("{}:\\", char::from(letter.to_ascii_uppercase()));
+            push_windows(&mut windows, &rest[1..]);
+            return windows;
+        }
+        let mut windows = root(&self.name);
+        push_windows(&mut windows, path);
+        windows
+    }
+}
+```
+
+**`windows_path`**: `path`, unha ruta absoluta de Linux na distribución, coma unha de Windows, coma di o seu comentario (decisión 3):
+
+1. **Debaixo de onde monta as unidades e dunha letra**, a da unidade: `strip_prefix` quita a raíz das unidades, coma `/mnt/`, e o patrón dos bytes colle o que vén despois, unha letra de ASCII seguida de nada ou dunha `/`. A unidade vai en maiúscula, coma a escribe Windows, con `:\`, e o resto despois (`push_windows`): `/mnt/c` e `/mnt/c/` son `C:\`, e `/mnt/d/Users/ana`, `D:\Users\ana`.
+2. **Se non**, polo recurso da distribución ([`root`](#as-raíces-e-a-distribución-dunha-ruta-root-distribution-is_wsl-e-split)), coa ruta enteira despois: `/` é `\\wsl.localhost\Ubuntu\`, e `/home/ana`, `\\wsl.localhost\Ubuntu\home\ana`. Tamén os cartafoles debaixo da raíz das unidades que non son unha: `/mnt`, `/mnt/wslg` e `/mnt/c1/x`.
+
+- **Sen unidades** (`drives` en `None`), todas van polo recurso: en Debian sen unidades, `/mnt/c/x` é `\\wsl.localhost\Debian\mnt\c\x`. **Con outra raíz**, a súa: en Arch, coas unidades en `/`, `/c/Users` é `C:\Users`, e `/home`, `\\wsl.localhost\Arch\home`.
+- **Calquera cartafol dunha letra** debaixo da raíz das unidades é unha unidade, tamén en maiúscula, coma `/mnt/C`, e tamén se non hai nada montado nel: a raíz é a de verdade, a da primeira montaxe de DrvFs ([Código › `shell-integration`](shell-integration.md#meigabash)), pero o que hai nela non se mira. WSL monta cada unidade nun cartafol co nome da súa letra en minúscula.
+- **Os caracteres que Windows non deixa** van coma os dá WSL, coma di o comentario ([`push_windows`](#os-nomes-que-windows-non-deixa-needs_escape-push_windows-e-push_linux)): `/mnt/c/a:b` é `C:\a`, U+F03A e `b`.
+- `if let … && let … && …`, unha cadea de `let` (*let chains*): o prefixo, os bytes e a letra nunha condición. `matches!(after, [] | [b'/', ..])` casa cun anaco baleiro ou que empeza por `/`. `&rest[1..]` non pode fallar: o primeiro byte é unha letra de ASCII.
+- Chámana as tabs de meiga, para abrir o panel no cartafol do bash ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)), e `drive_path`; e en `meiga-win`, a proba de WSL, que fai con ela os cartafoles de Linux polo recurso.
+
+### De Windows a Linux: `linux_path` e `drive_path`
+
+```rust
+impl Distribution {
+    /// `path`, a path of Windows, as a path of Linux in the distribution:
+    /// one on a drive, where it mounts the drive, as `C:\Users` →
+    /// `/mnt/c/Users`; and one of the distribution, through
+    /// `\\wsl.localhost` or `\\wsl$`, as its path, as
+    /// `\\wsl.localhost\Ubuntu\home` → `/home`; with the characters that WSL
+    /// gives for the ones that Windows does not allow, these ones. `None`
+    /// for another one: of another distribution, of the network, a device,
+    /// or on a drive, if it mounts none.
+    pub fn linux_path(&self, path: &str) -> Option<String> {
+        if let Some((name, rest)) = split(path) {
+            if !name.eq_ignore_ascii_case(&self.name) {
+                return None;
+            }
+            let mut linux = String::with_capacity(rest.len() + 1);
+            push_linux(&mut linux, rest);
+            if linux.is_empty() {
+                linux.push('/');
+            }
+            return Some(linux);
+        }
+        let drives = self.drives.as_deref()?;
+        let path = path.strip_prefix(r"\\?\").unwrap_or(path);
+        let [letter, b':', after @ ..] = path.as_bytes() else {
+            return None;
+        };
+        if !letter.is_ascii_alphabetic() || !matches!(after, [] | [b'\\', ..]) {
+            return None;
+        }
+        let mut linux = String::with_capacity(drives.len() + path.len());
+        linux.push_str(drives);
+        linux.push(char::from(letter.to_ascii_lowercase()));
+        push_linux(&mut linux, &path[2..]);
+        Some(linux)
+    }
+
+    /// The path of `path` on its drive, if it is a path of the distribution
+    /// through its share below where it mounts the drives, which its share
+    /// does not serve: as `\\wsl.localhost\Ubuntu\mnt\c\x` → `C:\x`.
+    pub fn drive_path(&self, path: &str) -> Option<String> {
+        split(path)?;
+        let windows = self.windows_path(&self.linux_path(path)?);
+        (!windows.starts_with(r"\\")).then_some(windows)
+    }
+}
+```
+
+**`linux_path`**: `path`, unha ruta de Windows, coma unha de Linux na distribución, coma di o seu comentario (decisión 3):
+
+1. **Unha ruta dunha distribución**, por `\\wsl.localhost` ou `\\wsl$`, tamén con `\\?\UNC\` diante ([`split`](#as-raíces-e-a-distribución-dunha-ruta-root-distribution-is_wsl-e-split)): se é desta, sen distinguir maiúsculas no nome, en ASCII, a súa ruta, despois del: `\\wsl.localhost\Ubuntu\home\ana` é `/home/ana`, e `\\wsl.localhost\Ubuntu\` e `\\wsl.localhost\Ubuntu`, `/`. Se é doutra, `None`: o `/home` de Debian non é o de Ubuntu (decisión 7).
+2. **Unha ruta nunha unidade**, se a distribución monta as unidades (`?` volta con `None` se non): sen o `\\?\` do principio, unha letra de ASCII e `:`, seguidos de nada ou de `\`; e entón a raíz das unidades, a letra en minúscula, coma a monta WSL, e o resto: `C:\Users\ana` é `/mnt/c/Users/ana`; `C:\`, `/mnt/c`; `D:`, `/mnt/d`; e `\\?\E:\x\`, `/mnt/e/x`. En Arch, coas unidades en `/`, `C:\Users` é `/c/Users`.
+3. **Calquera outra**, `None`: da rede, coma `\\server\share\x` ou `\\?\UNC\server\share`; un dispositivo, `\\.\pipe\x`; un volume sen unidade, `\\?\Volume{0b1a}\x`; `C:x`, relativa ao cartafol actual da unidade; unha relativa; ou a baleira, This PC.
+
+- **Os caracteres que dá WSL** polos que Windows non deixa voltan ser eses ([`push_linux`](#os-nomes-que-windows-non-deixa-needs_escape-push_windows-e-push_linux)): `\\wsl.localhost\Ubuntu\tmp\a`, U+F03A e `b`, é `/tmp/a:b`, e nunha unidade igual. Os outros da área privada quedan, coma U+F041 e U+F07F, que WSL non dá, e, desde `20e7fbe`, U+F000, o de NUL: `\\wsl.localhost\Ubuntu\a`, U+F000 e `b`, é `/a`, U+F000 e `b`.
+- **A memoria**: reserva o que pode ocupar a ruta, que non medra: un carácter escapado, de tres bytes en UTF-8, queda nun só. `let [letter, b':', after @ ..] = path.as_bytes() else { … }` colle a letra, o `:` e o resto, ou volta con `None` (*let-else*); `&path[2..]` non pode fallar.
+- Chámana o *prompt* de bash ([`linux_path`](#as-de-bash-en-wsl-wsl_path-is_drive_path-e-posix_quoted), en `prompt.rs`), a tab nova de WSL ([`at`](#a-tab-nova-do-explorador-at)) e `drive_path`.
+
+**`drive_path`**: a ruta de `path` na súa unidade, se é unha ruta da distribución polo seu recurso debaixo de onde monta as unidades, que o seu recurso non serve, coma di o seu comentario (decisión 10): `\\wsl.localhost\Ubuntu\mnt\c` é `C:\`, e `\\wsl$\ubuntu\mnt\d\x y`, `D:\x y`. É `linux_path` e despois `windows_path`: se esa volta dá a ruta dunha unidade, e non outra do recurso, que empeza por `\\`, esa. `None` para `\\wsl.localhost\Ubuntu\mnt`, `\\wsl.localhost\Ubuntu\mnt\wslg`, `\\wsl.localhost\Ubuntu\home`, a montaxe noutra distribución, coma `\\wsl.localhost\Debian\mnt\c`, e unha ruta que xa é dunha unidade, coma `C:\x`: `split(path)?` mira primeiro que sexa dunha distribución, porque a volta dunha ruta de unidade dá a mesma. Chámaa o explorador en cada petición, coa distribución da tab ([`request`](#ir-a-un-cartafol-open-open_at-enter-parent-this_pc-refresh-e-request)).
+
+### As raíces e a distribución dunha ruta: `root`, `distribution`, `is_wsl` e `split`
+
+```rust
+/// The root of the distribution `name`, as Windows reaches it:
+/// `\\wsl.localhost\Ubuntu\`.
+pub fn root(name: &str) -> String {
+    format!(r"\\{}\{name}\", SERVERS[0])
+}
+
+/// The name of the distribution of `path`, a path of Windows, if it is a
+/// path of one: after `\\wsl.localhost\` or `\\wsl$\`, also with `\\?\UNC\`
+/// before them, in any case.
+pub fn distribution(path: &str) -> Option<&str> {
+    split(path).map(|(name, _)| name)
+}
+
+/// Whether `path`, a path of Windows, is a path of a distribution of WSL
+/// ([`distribution`]).
+pub fn is_wsl(path: &str) -> bool {
+    split(path).is_some()
+}
+
+/// The name of the distribution of `path` and the rest of the path after
+/// it, without its `\`, if it is a path of a distribution.
+fn split(path: &str) -> Option<(&str, &str)> {
+    let share = match path.strip_prefix(r"\\?\") {
+        Some(rest) => rest
+            .get(..4)
+            .filter(|unc| unc.eq_ignore_ascii_case(r"UNC\"))
+            .map(|unc| &rest[unc.len()..])?,
+        None => path.strip_prefix(r"\\")?,
+    };
+    let (server, rest) = share.split_once('\\')?;
+    if !SERVERS
+        .iter()
+        .any(|known| known.eq_ignore_ascii_case(server))
+    {
+        return None;
+    }
+    let (name, rest) = rest.split_once('\\').unwrap_or((rest, ""));
+    (!name.is_empty()).then_some((name, rest))
+}
+```
+
+**`root`**: a raíz da distribución `name`, coma chega a ela Windows, coma di o seu comentario: `\\wsl.localhost\Ubuntu\`, co primeiro servidor, e coa `\` do final, coma as raíces que garda o explorador ([`normalize`](#como-garda-as-rutas-normalize)). Úsana `windows_path` e [`this_pc_name`](#a-entrada-dunha-raíz-en-this-pc-this_pc_name); e en `meiga-win`, This PC, que lista así as distribucións, e os *benchmarks* (decisións 9 e 13; [Código › meiga-win › `folders.rs`](meiga-win.md#cratesmeiga-winsrcfoldersrs)). `format!` leva `{}` para o servidor e `{name}` para o argumento, nun texto sen escapes (`r"…"`), coas barras tal cal.
+
+**`distribution`**: o nome da distribución de `path`, unha ruta de Windows, se é dunha, coma di o seu comentario: despois de `\\wsl.localhost\` ou `\\wsl$\`, tamén con `\\?\UNC\` diante, en calquera maiúscula: `Ubuntu` en `\\wsl.localhost\Ubuntu\home`, `Debian` en `\\wsl$\Debian` e `Arch` en `\\?\UNC\WSL.LOCALHOST\Arch\`. O nome vai coma está na ruta, prestado. Úsaa `this_pc_name`.
+
+**`is_wsl`**: se `path`, unha ruta de Windows, é dunha distribución de WSL, coma di o seu comentario. Úsana en `meiga-win` a lectura dos cartafoles e a busca por debaixo deles, que ocultan nas distribucións os nomes que empezan por punto, coma `ls` (decisión 11; [Código › meiga-win › `folders.rs`](meiga-win.md#cratesmeiga-winsrcfoldersrs) e [› `walk.rs`](meiga-win.md#cratesmeiga-winsrcwalkrs)).
+
+**`split`**, privada: o nome da distribución de `path` e o resto da ruta despois del, sen a súa `\`, se é dunha distribución, coma di o seu comentario:
+
+1. **O recurso**, despois de `\\?\UNC\`, en calquera maiúscula, ou de `\\`. `get(..4)` dá `None`, e non un *panic*, cunha ruta máis curta ou se o cuarto byte cae no medio dun carácter, coma en [`cmd_path`](#as-de-cmd-cmd_path-e-cmd_quoted); e `\\?\C:\x`, sen `UNC\`, non é dunha distribución.
+2. **O servidor**, ata a primeira `\`, ten que ser un de `SERVERS`, sen distinguir maiúsculas en ASCII.
+3. **O nome**, ata a seguinte `\` ou ata o final, e o resto despois dela, ou nada: `\\wsl.localhost\Ubuntu` é `Ubuntu` e nada. Un nome baleiro, coma en `\\wsl.localhost\`, non é unha distribución, nin `\\wsl.localhost` ou `\\wsl$` sen `\`: Windows non lista o recurso só (decisión 9).
+
+- `?` volta con `None` en cada paso; `then_some` dá o par só se o nome non está baleiro.
+
+### Os nomes que Windows non deixa: `needs_escape`, `push_windows` e `push_linux`
+
+```rust
+/// Whether Windows does not allow `c` in names, so that WSL gives it as
+/// another character: not NUL, which no name of Linux has, so that the
+/// character of NUL, `U+F000`, stays itself, as WSL leaves it.
+fn needs_escape(c: char) -> bool {
+    ('\x01'..='\x1f').contains(&c) || matches!(c, '"' | '*' | ':' | '<' | '>' | '?' | '\\' | '|')
+}
+
+/// Adds to `windows`, a path of Windows that ends with `\`, the parts of
+/// `linux`, a path of Linux, with `\` between them, and the characters that
+/// Windows does not allow as WSL gives them.
+fn push_windows(windows: &mut String, linux: &str) {
+    for (index, part) in linux.split('/').filter(|part| !part.is_empty()).enumerate() {
+        if index > 0 {
+            windows.push('\\');
+        }
+        windows.extend(part.chars().map(|c| {
+            if needs_escape(c) {
+                char::from_u32(ESCAPED + u32::from(c)).unwrap_or(c)
+            } else {
+                c
+            }
+        }));
+    }
+}
+
+/// Adds to `linux` each part of `windows`, the rest of a path of Windows,
+/// after a `/`, with the characters that WSL gives for the ones that Windows
+/// does not allow as these ones.
+fn push_linux(linux: &mut String, windows: &str) {
+    for part in windows.split('\\').filter(|part| !part.is_empty()) {
+        linux.push('/');
+        linux.extend(part.chars().map(|c| {
+            u32::from(c)
+                .checked_sub(ESCAPED)
+                .and_then(char::from_u32)
+                .filter(|&escaped| needs_escape(escaped))
+                .unwrap_or(c)
+        }));
+    }
+}
+```
+
+**`needs_escape`**, privada: se Windows non deixa `c` nos nomes, así que WSL o dá coma outro carácter, coma di o seu comentario: os de control de 0x01 a 0x1F, e `"`, `*`, `:`, `<`, `>`, `?`, `\` e `|` (decisión 4). Non DEL, U+007F, que Windows deixa; nin NUL, que ningún nome de Linux ten, así que o seu carácter, U+F000, queda el mesmo, coma o deixa WSL, coma di tamén o comentario. Ata `20e7fbe`, era `is_ascii_control` sen DEL, que conta tamén NUL: `push_linux` facía NUL de U+F000, unha ruta con el non se escribía no *prompt*, e Ctrl+Intro levábao ao `--cd` dunha tab nova, que entón non arrancaba. Atopouse ao documentalo. `('\x01'..='\x1f').contains(&c)` mira o rango, cos dous extremos. Úsana `new`, para os nomes, e as dúas seguintes.
+
+**`push_windows`**, privada: engade a `windows`, unha ruta de Windows que remata en `\`, as partes de `linux`, unha ruta de Linux, con `\` entre elas, e os caracteres que Windows non deixa coma os dá WSL, coma di o seu comentario: U+F000 máis o código (`ESCAPED + u32::from(c)`). Sen as partes baleiras: `//`, e a `/` do principio e a do final, non deixan nada. `.` e `..` irían tal cal: o cartafol que dá bash nunca os ten. `char::from_u32` só dá `None` nos substitutos (*surrogates*) e despois de U+10FFFF, e de U+F000 a U+F07F nunca: `unwrap_or(c)` non chega a usarse. `extend` engade os caracteres un a un.
+
+**`push_linux`**, privada: engade a `linux` cada parte de `windows`, o resto dunha ruta de Windows, despois dunha `/`, cos caracteres que dá WSL polos que Windows non deixa coma estes, coma di o seu comentario: un carácter desde U+F000 cuxo código, menos U+F000, é un dos que Windows non deixa (`needs_escape`) é ese; e calquera outro queda, tamén os da área privada que WSL non dá, coma U+F041, unha `A`, ou U+F07F, DEL, e, desde `20e7fbe`, U+F000, o de NUL. `checked_sub` dá `None` debaixo de U+F000, e `filter` deixa só os escapados. Sen as partes baleiras: `C:\` só deixa `/mnt/c`, e a `\` do final non deixa nada.
+
+**Probas.** Sete, ao final do arquivo, unha delas con `proptest`; `ubuntu` dá a distribución das probas, Ubuntu, coas unidades en `/mnt/`.
+
+| Proba | Que comproba |
+|---|---|
+| `a_distribution_has_a_name_that_a_path_can_have` | Os casos da táboa de [`new`](#a-distribución-distribution-new-name-e-drives): `/mnt` e `/mnt/` dan a mesma distribución, coa `/` ao final; `/` vale; e, coma di o comentario, `mnt/`, que non é absoluto, é ningún, coma `None`. E sen nome, ou con `/`, `\`, `:`, un tabulador, `?` ou, desde `84dc855`, NUL, ningunha distribución. |
+| `a_folder_of_linux_is_on_its_drive_or_in_the_share_of_the_distribution` | As rutas da táboa de enriba, de Linux a Windows: `/`, `/home/ana`, `/mnt/c`, `/mnt/c/` e `/mnt/d/Users/ana`; e, coma di o primeiro comentario, `/mnt`, `/mnt/wslg` e `/mnt/c1/x`, que non son unidades. Coma di o segundo, sen unidades, todas polo recurso, coma `/mnt/c/x` en Debian; e en Arch, coas unidades en `/`, `/c/Users` é `C:\Users`, `/home` vai polo recurso, e `/` é a súa raíz. |
+| `the_characters_that_windows_does_not_allow_go_as_wsl_gives_them` | `:`, `"`, `*`, `?`, `<`, `>`, `|`, `\` e o tabulador, nunha ruta do recurso, e `:` nunha unidade, van coma U+F000 máis o seu código. E, coma di o comentario, os outros quedan: DEL, que Windows deixa, e os que pode ter un nome de Windows, o espazo, `'`, `%`, `~`, `.` e `é`; e, desde `20e7fbe`, U+F000, o de NUL, que ningún nome de Linux ten, nos dous sentidos: `/a`, U+F000 e `b`, e a súa ruta do recurso. |
+| `a_path_of_windows_is_one_of_linux_on_a_drive_or_in_the_distribution` | De Windows a Linux: nas unidades, `C:\Users\ana`, `C:\`, `D:` e `\\?\E:\x\`; na distribución, por `\\wsl.localhost`, coa `\` da raíz e sen ela, por `\\wsl$`, noutras maiúsculas e con `\\?\UNC\` e `\\?\unc\`; e os caracteres escapados, U+F03A, U+F05C e U+F009, tamén nunha unidade. Coma di o primeiro comentario, U+F041 e U+F07F, que WSL non dá, quedan. Coma di o segundo, ningunha para outra distribución, `\\wsl.localhost\` e `\\wsl$` sen nome, a rede, tamén con `\\?\UNC\`, un dispositivo, un volume, `C:x`, unha relativa e a baleira. E, coma di o último, sen unidades, ningunha nunha unidade, pero si na distribución; e en Arch, `C:\Users` é `/c/Users`. |
+| `a_folder_of_the_drives_through_the_share_is_the_drive` | Os casos de [`drive_path`](#de-windows-a-linux-linux_path-e-drive_path): `\\wsl.localhost\Ubuntu\mnt\c` é `C:\`, e `\\wsl$\ubuntu\mnt\d\x y`, `D:\x y`; e `mnt`, `mnt\wslg` e `home` de Ubuntu, a montaxe en Debian e `C:\x`, ningunha. |
+| `a_path_of_windows_says_its_distribution` | `distribution` dá `Ubuntu`, `Debian` e `Arch`, este con `\\?\UNC\` e o servidor en maiúsculas; e ningunha, e `is_wsl` `false`, para `\\wsl.localhost\`, `\\wsl.localhost`, `\\server\share`, `C:\wsl.localhost\x` e `\\?\C:\x`. `is_wsl` é certo en `\\wsl.localhost\Ubuntu\`, e `root("Ubuntu")` é esa raíz. |
+| `a_folder_of_linux_goes_and_comes_back` | Con `proptest`, cada ruta de Linux volta de Windows coma era (debaixo). |
+
+```rust
+proptest! {
+    // Without the characters of the area for private use that WSL gives
+    // for the ones that Windows does not allow, as `U+F03A`: a name of
+    // Linux that has one comes back as the character that it stands for,
+    // as with WSL itself, which gives both the same way.
+    #[test]
+    fn a_folder_of_linux_goes_and_comes_back(
+        parts in proptest::collection::vec("[a-z:*?\"<>|\\\\\t\u{1}\u{7f} é.%'~-]{1,6}", 0..5),
+        drive in proptest::option::of("[a-z]"),
+    ) {
+        let ubuntu = ubuntu();
+        let mut path = drive.map_or_else(String::new, |letter| format!("/mnt/{letter}"));
+        for part in &parts {
+            path.push('/');
+            path.push_str(part);
+        }
+        if path.is_empty() {
+            path.push('/');
+        }
+        let windows = ubuntu.windows_path(&path);
+        prop_assert_eq!(ubuntu.linux_path(&windows), Some(path));
+    }
+}
+```
+
+- **`a_folder_of_linux_goes_and_comes_back`**: os 256 casos de `proptest` por defecto. Cada un fai unha ruta de Linux con ata catro partes de un a seis caracteres: de `a` a `z`, os oito que Windows non deixa, o tabulador, U+0001, DEL, o espazo, `é`, `.`, `%`, `'`, `~` e `-`; e, ás veces, debaixo dunha unidade, `/mnt/` e unha letra. Sen partes nin unidade, é `/`. A súa ruta de Windows (`windows_path`) ten que voltar a ser ela con `linux_path` (`prop_assert_eq!`). Coma di o comentario de enriba, desde `20e7fbe`, o alfabeto non leva os caracteres da área privada que dá WSL polos que Windows non deixa, coma U+F03A, que un nome de Linux pode ter: un nome con un volta coma o carácter que representa, `:`, coma con WSL mesmo, que dá os dous igual.
+
+**Como se comproba.** Estas probas comproban as traducións, escritas a man e unha ao chou. Que son as rutas de verdade compróbao unha proba nova de `meiga-win`, `the_explorer_takes_bash_in_wsl_to_its_own_folders_by_their_paths_of_windows`, cun bash de WSL de verdade: fai polo recurso da súa distribución, con `windows_path`, cartafoles de Linux cos nomes que Windows non deixa; o bash vai a eles co `cd` de `go_to`, coa shell que dá o seu B, e di as súas rutas de Linux, cuxa ruta de Windows é a de cada un; tamén por `\\wsl$`; atopa os arquivos cuxas rutas dá `quote`; e debaixo dunha ligazón de Linux, di o cartafol sen ela ([Código › meiga-win › `tests/wsl.rs`](meiga-win.md#cratesmeiga-wintestswslrs); decisión 15). E [`check-explorer.ps1`](ferramentas.md#toolscheck-explorerps1), desde a 5.6, abre o panel no cartafol de Linux dun bash de WSL de verdade, leva o bash a outro, sobe ata a raíz da distribución, vai desde o cartafol onde esta monta a unidade do sistema á unidade, e leva o bash a un cartafol dela, coa súa ruta de Linux. Os mutantes, con `cargo mutants --in-diff` e o *diff* da 5.6: en `meiga-core`, ningún sen coller, co código de `f0c925b` nin coas liñas que cambiaron despois: `Scanner::end_text` baleiro non remata, co código de `f0c925b` e co de `4cca695`, e os outros, collidos ou sen compilar. A cobertura das liñas, só coas probas: `wsl.rs`, `prompt.rs`, `profile.rs`, `term/shell_state.rs` e `explorer/path.rs`, ao 100 %, co código de `518e2a7` ([Tecnoloxías › A cobertura e os mutantes](../tecnoloxias.md#64-a-cobertura-e-os-mutantes)).
 
 ## `crates/meiga-core/src/input.rs`
 
@@ -2969,7 +3366,7 @@ Desde a 4.2, [`check-shell.ps1`](ferramentas.md#toolscheck-shellps1), unha compr
 
 ## `crates/meiga-core/src/profile.rs`
 
-Desde a subfase 2.5: os perfís das tabs ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md); [Arquitectura › Os perfís e a configuración](../arquitectura.md#os-perfís-e-a-configuración)). Un perfil é unha forma de abrir unha tab: un nome, que mostran o menú dos perfís e a tab, ata que o seu programa pon un título; unha liña de comandos; e o cartafol onde empeza, o persoal se a configuración non di outro ([Tecnoloxías › Os perfís e a configuración](../tecnoloxias.md#57-os-perfís-e-a-configuración-toml-o-contorno-e-as-shells-de-windows)). Este módulo xunta as shells que atopa meiga, que lle dá `meiga-win` ([Código › meiga-win › `profiles.rs`](meiga-win.md#cratesmeiga-winsrcprofilesrs)), co que cambia, oculta ou engade o `config.toml` ([`config.rs`](#cratesmeiga-coresrcconfigrs)); escolle o perfil por defecto; e di como empeza unha sesión cada perfil, cos de WSL no cartafol persoal de Linux e, desde a 4.2, cos de PowerShell coa integración de meiga ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), e, desde a 4.3, cos de cmd co `PROMPT` da súa ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)). Desde a 4.5, di tamén o que corre a copia dunha tab, e o seu programa cando empeza outra vez, no último cartafol que deu a súa shell, se pode ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md), decisións 1 e 8): un cartafol de Windows, coma o cartafol preferido do programa, que a sesión tenta primeiro, e un de Linux, nun `wsl.exe`, coma `--cd`. Non le o rexistro nin mira ningún arquivo: recibe as shells xa atopadas, así que se proba coas dun equipo inventado. Desde a 4.5, para o cartafol da shell, importa tamén o `Folder` do terminal, co nome `ShellFolder`, que non se confunde co `Folder` dos perfís (`use crate::term::Folder as ShellFolder;`). Desde a 5.5, di tamén o que corre unha tab nova que abre o explorador nun cartafol de Windows, cos mesmos argumentos da integración: o cartafol, coma o preferido do programa ou, nun `wsl.exe`, coma `--cd` ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 8); e, para iso, importa `prompt`, que di se un cartafol pode ser unha ruta de Windows (`use crate::prompt;`).
+Desde a subfase 2.5: os perfís das tabs ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md); [Arquitectura › Os perfís e a configuración](../arquitectura.md#os-perfís-e-a-configuración)). Un perfil é unha forma de abrir unha tab: un nome, que mostran o menú dos perfís e a tab, ata que o seu programa pon un título; unha liña de comandos; e o cartafol onde empeza, o persoal se a configuración non di outro ([Tecnoloxías › Os perfís e a configuración](../tecnoloxias.md#57-os-perfís-e-a-configuración-toml-o-contorno-e-as-shells-de-windows)). Este módulo xunta as shells que atopa meiga, que lle dá `meiga-win` ([Código › meiga-win › `profiles.rs`](meiga-win.md#cratesmeiga-winsrcprofilesrs)), co que cambia, oculta ou engade o `config.toml` ([`config.rs`](#cratesmeiga-coresrcconfigrs)); escolle o perfil por defecto; e di como empeza unha sesión cada perfil, cos de WSL no cartafol persoal de Linux e, desde a 4.2, cos de PowerShell coa integración de meiga ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), e, desde a 4.3, cos de cmd co `PROMPT` da súa ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)). Desde a 4.5, di tamén o que corre a copia dunha tab, e o seu programa cando empeza outra vez, no último cartafol que deu a súa shell, se pode ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md), decisións 1 e 8): un cartafol de Windows, coma o cartafol preferido do programa, que a sesión tenta primeiro, e un de Linux, nun `wsl.exe`, coma `--cd`. Non le o rexistro nin mira ningún arquivo: recibe as shells xa atopadas, así que se proba coas dun equipo inventado. Desde a 4.5, para o cartafol da shell, importa tamén o `Folder` do terminal, co nome `ShellFolder`, que non se confunde co `Folder` dos perfís (`use crate::term::Folder as ShellFolder;`). Desde a 5.5, di tamén o que corre unha tab nova que abre o explorador nun cartafol de Windows, cos mesmos argumentos da integración: o cartafol, coma o preferido do programa ou, nun `wsl.exe`, coma `--cd` ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 8); e, para iso, importa `prompt`, que di se un cartafol pode ser unha ruta de Windows (`use crate::prompt;`). Desde a 5.6, recibe tamén a distribución de WSL que di a marca B do bash da tab: unha tab de `wsl.exe` cuxos argumentos din outra distribución non empeza nos cartafoles de Linux dese bash, e unha tab nova de WSL recibe a ruta de Linux do cartafol na súa ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisión 8); e, para iso, importa `Distribution` (`use crate::wsl::Distribution;`). E, desde `589b647`, despois da documentación do código, di tamén por que non pode empezar unha tab nova nun cartafol ([`Refused`](#por-que-non-refused-e-takes)), e mira con `prompt::writable` se o cartafol se pode escribir, e non só se pode ser unha ruta de Windows.
 
 ### Os nomes dos perfís
 
@@ -3114,7 +3511,12 @@ impl Launch {
         self.wsl.as_ref().is_some_and(|wsl| wsl.home)
     }
 
-    pub fn in_folder(&self, folder: &ShellFolder, system: &str) -> Option<Self> {
+    pub fn in_folder(
+        &self,
+        folder: &ShellFolder,
+        system: &str,
+        distribution: Option<&Distribution>,
+    ) -> Option<Self> {
         let wsl = self.wsl.clone().or_else(|| wsl(&self.command, system));
         match (folder, wsl) {
             (ShellFolder::Windows(path), None) => Some(Self {
@@ -3122,7 +3524,7 @@ impl Launch {
                 ..self.clone()
             }),
             (ShellFolder::Url { path, .. }, Some(wsl))
-                if !path.contains('"') && !path.ends_with('\\') =>
+                if takes(path) && !wsl.runs_another(distribution) =>
             {
                 Some(Self {
                     command: wsl.command(path),
@@ -3141,41 +3543,63 @@ Desde a subfase 4.5: a copia dunha tab, e o seu programa cando empeza outra vez,
 
 **`starts_in_linux_home`**: se empeza no cartafol persoal de Linux, coma di o seu comentario: é un `wsl.exe` dun perfil que empeza no persoal, co seu `Wsl` e `home` (enriba, [`launch`](#como-empeza-launch-e-command_line)). Entón o primeiro cartafol de OSC 7 que dá a súa shell, onde empeza, é o persoal de Linux, que a tab mostra coma `~`. O programa da liña de comandos de meiga non leva `Wsl`, e unha copia noutro cartafol leva `home` en `false`: ningún dos dous empeza no persoal. `is_some_and` dá `false` sen `Wsl`.
 
-**`in_folder`**: o que corre en `folder`, o último cartafol que deu a súa shell, se o seu programa pode empezar alí, cos mesmos argumentos da integración, coma di o seu comentario; e `None` se non pode, e entón a tab corre o seu `Launch`, no cartafol do perfil. `system` é o cartafol do sistema, onde está `wsl.exe`:
+**`in_folder`**: o que corre en `folder`, o último cartafol que deu a súa shell, se o seu programa pode empezar alí, cos mesmos argumentos da integración, coma di o seu comentario; e `None` se non pode, e entón a tab corre o seu `Launch`, no cartafol do perfil. `system` é o cartafol do sistema, onde está `wsl.exe`; e, desde a 5.6, `distribution`, a distribución de WSL que dixo a última marca B do bash da tab, se a dixo ([`ShellState::distribution`](#o-que-dixo-a-shell-shellstate)):
 
 | O programa | O cartafol da shell | O que corre |
 |---|---|---|
 | Un que non é o `wsl.exe` do sistema, coma PowerShell ou cmd | Un de Windows, de OSC 9;9 | O mesmo `Launch`, con ese cartafol en `preferred`: a sesión téntao primeiro, e, se o programa non arranca alí, arráncao no seu `folder`, o do perfil. |
 | O mesmo | Unha URL, de OSC 7 | `None`. |
-| O `wsl.exe` do sistema, dun perfil ou da liña de comandos de meiga, sen `--cd` nin `~` | Unha URL, cunha ruta sen `"` nin `\` ao final | A súa liña de comandos, coa ruta coma `--cd`, sen comprobala: WSL empeza en `/` se non existe. O seu `folder` é o de antes, e non leva `preferred`. |
-| O mesmo | Un de Windows, ou unha URL cunha `"` ou cunha `\` ao final | `None`. |
+| O `wsl.exe` do sistema, dun perfil ou da liña de comandos de meiga, sen `--cd` nin `~` | Unha URL, cunha ruta que colle o `--cd`: sen `"`, sen `\` ao final e, desde `589b647`, sen caracteres de control ([`takes`](#por-que-non-refused-e-takes)); e, desde a 5.6, se os argumentos do `wsl.exe` din a súa distribución, dun bash dela, ou dun que non a dixo | A súa liña de comandos, coa ruta coma `--cd`, sen comprobala: WSL empeza en `/` se non existe. O seu `folder` é o de antes, e non leva `preferred`. |
+| O mesmo | Un de Windows, ou unha URL cunha `"`, cunha `\` ao final ou, desde `589b647`, cun carácter de control; ou, desde a 5.6, dun bash doutra distribución ca a que din os argumentos do `wsl.exe` | `None`. |
 
 - **Que é un `wsl.exe`.** O `Wsl` que gardou `launch`, nun perfil; ou, sen el, o que di [`wsl`](#wsl-e-o-seu-cartafol-wsl-wsl-e-wsl_directory) da liña de comandos, no programa da liña de comandos de meiga, que non o leva: a copia dunha tab de `meiga wsl -d Debian` recibe tamén `--cd`. Un `wsl.exe` que xa escolle o seu cartafol, con `--cd` ou `~`, non ten ningún, e queda coma está, coma di o comentario. Cun cartafol de Windows, conta coma outro programa, e recibe o preferido, que só cambia o cartafol de Windows do proceso de `wsl.exe`, e non onde empeza a súa shell. `clone` copia o `Wsl` do `Launch`, e `or_else` só mira a liña de comandos se non hai.
 - **O cartafol de Windows, preferido.** `..self.clone()` copia o resto: o mesmo nome, a mesma liña de comandos, os mesmos argumentos da integración, o mesmo `PROMPT`, e o seu `folder`, o do perfil. `in_folder` non mira se o cartafol existe: o escritor da sesión tenta primeiro arrancar o programa nel, e se non pode, arráncao no `folder`; nunca o fío da xanela, que un cartafol de rede que non responde detería ata uns 20 s (decisión 1; [Código › meiga-win › `create`](meiga-win.md#o-fío-escritor-write_input-create-send_input-close_console-e-write_all)).
-- **O cartafol de Linux, coma `--cd`.** A liña de comandos é a de `Wsl::command`, coa ruta da URL entre comiñas: `wsl.exe --cd` colle espazos, acentos, `'`, `;` e `\`, pero unha `"` romperíaa, e `wsl.exe` non ten como escapala; e unha `\` ao final escaparía as comiñas que a pechan, coma di o comentario. O equipo da URL xa o mirou quen chama: só os cartafoles deste equipo chegan á tab ([`local_folder`](#o-que-dixo-a-shell-shellstate)). A copia leva un `Wsl` con `home` en `false`: non empeza no persoal de Linux, e unha copia dela recibe tamén `--cd`.
-- **Un `match` cun par**, `(folder, wsl)`: cada brazo mira os dous de vez, e o `if` do segundo, a garda, deixa fóra as rutas que non colle `wsl.exe`, que van ao último brazo. `Url { path, .. }` colle só a ruta.
+- **O cartafol de Linux, coma `--cd`.** A liña de comandos é a de `Wsl::command`, coa ruta da URL entre comiñas: `wsl.exe --cd` colle espazos, acentos, `'`, `;` e `\`, pero unha `"` romperíaa, e `wsl.exe` non ten como escapala; e unha `\` ao final escaparía as comiñas que a pechan. Desde `589b647`, míraas [`takes`](#por-que-non-refused-e-takes), á que remite o comentario; e `takes` tampouco deixa caracteres de control, coma un tabulador que dea a URL coma `%09`: meiga non os pon nunha liña de comandos, coma non os escribe nun *prompt* (ADR 0042). Ata entón, o comentario nomeaba as dúas primeiras, e a garda mirábaas ela mesma. O equipo da URL xa o mirou quen chama: só os cartafoles deste equipo chegan á tab ([`local_folder`](#o-que-dixo-a-shell-shellstate)). A copia leva un `Wsl` con `home` en `false`: non empeza no persoal de Linux, e unha copia dela recibe tamén `--cd`.
+- **Outra distribución**, desde a 5.6, despois da revisión do código, en `e7616ac` ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisión 8), coma di o comentario: se os argumentos do `wsl.exe` din a súa distribución, con `-d` ou `--distribution`, e o bash da tab dixo outra, coma un `wsl -d Debian` dentro dunha tab de Ubuntu, `None` ([`runs_another`](#a-distribución-dun-wslexe-distribution-e-runs_another)): as rutas de Linux doutra distribución non son as súas, e a copia, ou o programa cando empeza outra vez, empezan onde di o perfil. Sen `-d`, coa distribución por defecto, cuxo nome meiga non mira, vale a do B: unha tab de `wsl` cun bash doutra distribución dentro levaría a por defecto a unha ruta da outra (ADR 0042, consecuencias). E sen distribución, coma nun bash sen a integración, a ruta tal cal, coma ata a 5.6.
+- **Un `match` cun par**, `(folder, wsl)`: cada brazo mira os dous de vez, e o `if` do segundo, a garda, deixa fóra as rutas que non colle `wsl.exe` (`takes`) e, desde a 5.6, as dun bash doutra distribución, que van ao último brazo. `Url { path, .. }` colle só a ruta.
 - Devolve un `Launch` novo, unha copia: a tab garda o seu, para as copias seguintes, que empezan no cartafol que teña entón a súa shell.
 
 ### A tab nova do explorador: `at`
 
 ```rust
 impl Launch {
-    pub fn at(&self, folder: &str, system: &str) -> Option<Self> {
+    pub fn at(
+        &self,
+        folder: &str,
+        system: &str,
+        distribution: Option<&Distribution>,
+    ) -> Result<Self, Refused> {
         if folder.is_empty() || !prompt::possible(folder) {
-            return None;
+            return Err(Refused::Name);
         }
-        Some(
+        Ok(
             match self.wsl.clone().or_else(|| wsl(&self.command, system)) {
                 Some(wsl) => {
-                    // One backslash at the end, as the one of a root, would quote
-                    // the closing quote: two give one.
-                    let folder = if folder.ends_with('\\') {
-                        format!("{folder}\\")
-                    } else {
-                        folder.to_owned()
+                    // The paths of a bash of another distribution, started
+                    // inside it, are not the ones of the one that it runs.
+                    if wsl.runs_another(distribution) {
+                        return Err(Refused::Path);
+                    }
+                    let directory = match distribution {
+                        // As a folder of its shell ([`Launch::in_folder`]).
+                        Some(distribution) => {
+                            let linux = distribution.linux_path(folder).ok_or(Refused::Path)?;
+                            if !takes(&linux) {
+                                return Err(Refused::Name);
+                            }
+                            linux
+                        }
+                        // Nor does a folder of Windows give it a control
+                        // character; one backslash at the end, as the one of
+                        // a root, would quote the closing quote: two give one.
+                        None if folder.chars().any(char::is_control) => {
+                            return Err(Refused::Name);
+                        }
+                        None if folder.ends_with('\\') => format!("{folder}\\"),
+                        None => folder.to_owned(),
                     };
                     Self {
-                        command: wsl.command(&folder),
+                        command: wsl.command(&directory),
                         preferred: None,
                         wsl: Some(Wsl { home: false, ..wsl }),
                         ..self.clone()
@@ -3191,19 +3615,49 @@ impl Launch {
 }
 ```
 
-Desde a subfase 5.5. **`at`**: o que corre en `folder`, un cartafol de Windows que escolleu o explorador para unha tab nova, cos mesmos argumentos da integración, coma di o seu comentario ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 8). Pídeno Ctrl+Intro e Ctrl+Maiús+Intro no panel: a tab nova corre o `Launch` da tab do panel, co seu perfil, nese cartafol, xusto despois dela ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). `system` é o cartafol do sistema, onde está `wsl.exe`:
+Desde a subfase 5.5. **`at`**: o que corre en `folder`, un cartafol de Windows que escolleu o explorador para unha tab nova, cos mesmos argumentos da integración, coma di o seu comentario ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 8). Pídeno Ctrl+Intro e Ctrl+Maiús+Intro no panel: a tab nova corre o `Launch` da tab do panel, co seu perfil, nese cartafol, xusto despois dela ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). `system` é o cartafol do sistema, onde está `wsl.exe`; e, desde a 5.6, `distribution`, a distribución de WSL que dixo a última marca B do bash da tab do panel, se a dixo ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisión 8). Desde `589b647`, devolve un `Result`: o `Launch`, ou por que non pode, coma di o comentario ([`Refused`](#por-que-non-refused-e-takes)); ata entón, un `Option`, con `None` en todos os casos.
 
 | O programa | O que corre |
 |---|---|
-| Un que non é o `wsl.exe` do sistema, coma PowerShell ou cmd | O mesmo `Launch`, co cartafol en `preferred`: a sesión téntao primeiro, e, se o programa non arranca alí, arráncao no seu `folder`, o do perfil. |
-| O `wsl.exe` do sistema, dun perfil ou da liña de comandos de meiga, sen `--cd` nin `~` | A súa liña de comandos, co cartafol coma `--cd`, que WSL toma coma un cartafol de Windows, coma llo dá o Windows Terminal, coma `"C:\WINDOWS\system32\wsl.exe" --cd "D:\a b\Bob's" -d Ubuntu`. Sen `preferred`, co `folder` de antes, e xa non empeza no persoal de Linux. |
+| Un que non é o `wsl.exe` do sistema, coma PowerShell ou cmd | O mesmo `Launch`, co cartafol en `preferred`, tamén cunha distribución, que só lle importa a WSL, e cun carácter de control, que Windows deixa nos nomes desde DEL: a sesión téntao primeiro, e, se o programa non arranca alí, arráncao no seu `folder`, o do perfil. |
+| O `wsl.exe` do sistema, dun perfil ou da liña de comandos de meiga, sen `--cd` nin `~`, sen distribución | A súa liña de comandos, co cartafol coma `--cd`, que WSL toma coma un cartafol de Windows, nunha unidade e na súa propia distribución, coma llo dá o Windows Terminal, coma `"C:\WINDOWS\system32\wsl.exe" --cd "D:\a b\Bob's" -d Ubuntu`. Sen `preferred`, co `folder` de antes, e xa non empeza no persoal de Linux. Desde `589b647`, `Err(Refused::Name)` cun carácter de control, que o `--cd` non leva. |
+| O mesmo, coa distribución do seu bash, desde a 5.6 | A súa liña de comandos, coa ruta de Linux do cartafol nesa distribución coma `--cd` ([`linux_path`](#de-windows-a-linux-linux_path-e-drive_path)): `\\wsl.localhost\Ubuntu\home\ana` é `--cd "/home/ana"`, e `C:\a b\x`, U+F03A e `y`, `--cd "/mnt/c/a b/x:y"`. `Err(Refused::Path)` se non ten ruta nela, coma un cartafol da rede ou doutra distribución, que WSL non traduciría: a súa shell empezaría no seu cartafol persoal, coma di o comentario de `Path`. E `Err(Refused::Name)` se o `--cd` non colle a ruta, cunha `"`, cunha `\` ao final ou, desde `589b647`, cun carácter de control ([`takes`](#por-que-non-refused-e-takes)). |
+| O mesmo, se os seus argumentos din outra distribución ca a do bash, desde a 5.6 | `Err(Refused::Path)`. |
 | Un `wsl.exe` que xa escolle o seu cartafol, con `--cd` ou `~` | A súa liña, tal cal, coma di o comentario: coma calquera outro programa, leva o cartafol en `preferred`, que só cambia o cartafol de Windows do proceso de `wsl.exe`, e non onde empeza a súa shell. |
-| Calquera, cun cartafol baleiro ou que non pode ser unha ruta de Windows | `None`. |
+| Calquera, cun cartafol baleiro ou que non pode ser unha ruta de Windows | `Err(Refused::Name)`. |
 
-- **Só un cartafol posíbel** (decisión 5): un baleiro, coma This PC, ou un que Windows non pode ter ([`prompt::possible`](#o-que-se-pode-escribir-writable-e-possible)) dá `None`, coma di o comentario: o cartafol que mostra o panel pode vir do que dixo unha shell, e unha `"` remataría o `--cd` e daríalle a `wsl.exe` outros argumentos, coma `-e calc.exe`. As tabs de meiga míranos antes, para que o panel diga por que non abre a tab.
-- **A barra do final**, coma di o comentario: unha `\` xusto antes das comiñas que pechan o `--cd`, coma a dunha raíz, `C:\`, escaparíaas, coas regras do *runtime* de C ([`push_argument`](#cratesmeiga-coresrcshellrs)); dúas dan unha: `--cd "C:\\"`. Só dobra unha: o explorador garda as rutas sen barras ao final, agás as raíces, que levan unha ([`normalize`](#como-garda-as-rutas-normalize)). `in_folder`, en cambio, non dá copia cunha ruta de Linux con `\` ao final, que `wsl.exe` tomaría coma outra.
+- **Só un cartafol que pode ser unha ruta** (decisión 5): `at` empeza por mirar que `folder` non estea baleiro, coma This PC, e que poida ser unha ruta de Windows ([`prompt::possible`](#o-que-se-pode-escribir-writable-e-possible)); se non, `Err(Refused::Name)`: o cartafol que mostra o panel pode vir do que dixo unha shell, e unha `"` remataría o `--cd` e daríalle a `wsl.exe` outros argumentos, coma `-e calc.exe`. Ata `589b647`, as tabs de meiga mirábano tamén antes, para que o panel dixese por que non abría a tab; agora din a nota de cada `Refused`. Entre `589b647` e `84dc855`, `at` empezaba por [`prompt::writable`](#o-que-se-pode-escribir-writable-e-possible), que refuga tamén os caracteres de control, en calquera programa: PowerShell e cmd, que levan o cartafol en `preferred`, e non nunha liña de comandos, deixaron de abrir unha tab nova nun cartafol cun DEL ou cun C1, que Windows deixa nos nomes, e desde `84dc855` ábrena outra vez. Atopouse ao documentalo.
+- **A ruta de Linux**, desde a 5.6, coa distribución do bash (ADR 0042, decisión 8): o bash da tab dixo onde están os seus cartafoles, e o `--cd` leva a súa ruta neles, coma a dun cartafol da shell, coma di o comentario de dentro ([`in_folder`](#a-copia-no-cartafol-da-shell-starts_in_linux_home-e-in_folder)): ten que collela o `--cd` ([`takes`](#por-que-non-refused-e-takes)), sen unha `"`, que o remataría, sen unha `\` ao final, que escaparía as comiñas que o pechan, e, desde `589b647`, sen caracteres de control; se non, `Err(Refused::Name)`. Os nomes de Linux poden telos, que en Windows son U+F022, U+F05C e de U+F001 a U+F01F. Por que a ruta de Linux, e non a de Windows: cun `--cd` de Windows, `wsl.exe` entra el mesmo nese cartafol, e o *init* da distribución non traduce a ruta doutra distribución nin a da rede, así que a shell empezaría no seu cartafol persoal, e non no da tab nova; e, se esa outra distribución non existe, `wsl.exe` nin arrancaría (`Wsl/ERROR_BAD_NET_NAME`). A ruta de Linux vale igual (ADR 0042, alternativas). `ok_or(Refused::Path)?` volta con `Err(Refused::Path)` se non ten ruta nela, desde dentro do `match`, coma os dous `return Err(…)`.
+- **Outra distribución**, desde a 5.6, despois da revisión do código, en `e7616ac`, coma di o primeiro comentario de dentro: se os argumentos do `wsl.exe` din outra ca a do bash ([`runs_another`](#a-distribución-dun-wslexe-distribution-e-runs_another)), coma un `wsl -d Debian` dentro dunha tab de Ubuntu, `Err(Refused::Path)`, tamén nunha unidade: as rutas do bash de Debian non son as de Ubuntu, e o panel di a nota de que a shell non ten ruta para el ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)).
+- **Os caracteres de control e a barra do final**, sen distribución, coma di o comentario: o cartafol de Windows tampouco lle dá ao `--cd` un carácter de control, coma U+0085, e, desde `84dc855`, unha garda volta con `Err(Refused::Name)`, coma cunha ruta de Linux con el ([`takes`](#por-que-non-refused-e-takes)): iría tal cal nunha liña de comandos, onde meiga non os pon. E unha `\` xusto antes das comiñas que pechan o `--cd`, coma a dunha raíz, `C:\`, escaparíaas, coas regras do *runtime* de C ([`push_argument`](#cratesmeiga-coresrcshellrs)); dúas dan unha: `--cd "C:\\"`. Só dobra unha: o explorador garda as rutas sen barras ao final, agás as raíces, que levan unha ([`normalize`](#como-garda-as-rutas-normalize)). `in_folder`, en cambio, non dá copia cunha ruta de Linux con `\` ao final, que `wsl.exe` tomaría coma outra; e, desde a 5.6, `at` tampouco, coa distribución.
 - **Ao contrario ca `in_folder`**, que recibe o último cartafol da shell, de Windows ou de Linux, e non dá copia dun programa que non pode empezar nel, `at` recibe sempre un cartafol de Windows, e vale para calquera programa, tamén para un `wsl.exe`, que o toma en `--cd`.
-- **Que é un `wsl.exe`**, coma en `in_folder`: o `Wsl` do `Launch`, ou, sen el, o que di [`wsl`](#wsl-e-o-seu-cartafol-wsl-wsl-e-wsl_directory) da liña de comandos. `..self.clone()` copia o resto: o nome, os argumentos da integración, o `PROMPT` e o `folder`. `Some(match …)`: as dúas ramas dan un `Launch`.
+- **Que é un `wsl.exe`**, coma en `in_folder`: o `Wsl` do `Launch`, ou, sen el, o que di [`wsl`](#wsl-e-o-seu-cartafol-wsl-wsl-e-wsl_directory) da liña de comandos. `..self.clone()` copia o resto: o nome, os argumentos da integración, o `PROMPT` e o `folder`. `Ok(match …)`, desde `589b647`, e ata entón `Some(match …)`: as dúas ramas dan un `Launch`; e, desde a 5.6, `directory`, o cartafol do `--cd`, sae doutro `match`, coa distribución ou sen ela, cunha garda (`None if …`) para a barra do final, e, desde `84dc855`, outra antes, para os caracteres de control, que volta con `Err(Refused::Name)`.
+
+### Por que non: `Refused` e `takes`
+
+```rust
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Refused {
+    Name,
+    Path,
+}
+
+fn takes(path: &str) -> bool {
+    !path.contains('"') && !path.ends_with('\\') && !path.chars().any(char::is_control)
+}
+```
+
+Desde a subfase 5.6, despois da documentación do código, en `589b647` ([ADR 0042](../adr/0042-as-rutas-de-wsl.md)). **`Refused`**: por que unha tab nova non pode empezar no cartafol que escolleu o explorador ([`at`](#a-tab-nova-do-explorador-at)), coma di o seu comentario:
+
+| Variante | Cando, coma din os seus comentarios | A nota do panel |
+|---|---|---|
+| `Name` | meiga non lle pode dar o cartafol: un baleiro, coma This PC; un que non pode ser unha ruta de Windows ([`prompt::possible`](#o-que-se-pode-escribir-writable-e-possible)), coma un que deu unha shell cunha comiña, que remataría o `--cd` e daríalle a `wsl.exe` outros argumentos (ADR 0041); e, a un `wsl.exe`, un cuxo `--cd` levaría un carácter de control, ou cuxa ruta de Linux non colle (`takes`), cos caracteres que WSL dá coma outros en Windows, coma U+F022, que é unha `"`. Un programa que empeza no cartafol si os colle. Ata `84dc855`, o comentario dicía que meiga non podía escribir o cartafol na liña de comandos do seu programa, con [`prompt::writable`](#o-que-se-pode-escribir-writable-e-possible), tamén cun carácter de control en calquera programa ([`at`](#a-tab-nova-do-explorador-at)). | «meiga cannot write this name.» |
+| `Path` | O seu programa non ten ruta para el: un `wsl.exe` cuxa distribución non ten ningunha, coma para un cartafol da rede ou doutra distribución, que WSL non traduciría, e cuxa shell empezaría no seu cartafol persoal; ou un que corre outra distribución ca a do seu bash, coma cando ese bash corre dentro del, cuxas rutas de Linux non son as súas. | «This shell has no path for it.» |
+
+- **Para que**: as tabs de meiga non abren a tab, e o panel di a nota de cada variante ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)), que desde `74c452f` dá a conversión ao seu `Cannot`, `From<Refused>` ([› `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs)). Ata `589b647`, `at` daba `None` en todos os casos, e as tabs miraban antes `prompt::possible`, para a nota do nome; despois, calquera `None` levaba a nota de que a shell non ten ruta, tamén un nome que o `--cd` non colle. Atopouse ao documentalo.
+- `derive`: `Clone`, `Copy`, `Debug`, `PartialEq` e `Eq`: dúas variantes sen datos, que as probas comparan (`Err(Refused::Path)`).
+
+**`takes`**, privada: se `wsl.exe` colle `path`, unha ruta de Linux, coma `--cd "…"`, coma di o seu comentario: sen comiñas, que o rematarían; sen unha `\` ao final, que escaparía as comiñas que o pechan; e sen caracteres de control, que meiga non pon nunha liña de comandos, coma non os escribe nun *prompt*. `char::is_control` é certo de U+0000 a U+001F, en DEL e de U+0080 a U+009F. Úsana [`in_folder`](#a-copia-no-cartafol-da-shell-starts_in_linux_home-e-in_folder), co cartafol de Linux que deu a shell, e `at`, coa ruta de Linux dun cartafol de Windows. Sen distribución, `at` mira o mesmo no cartafol de Windows: a comiña, con `possible`; os caracteres de control, desde `84dc855`, cunha garda; e a barra do final, que dobra. Ata `589b647`, as dúas miraban só as comiñas e a barra do final, e un carácter de control, coma o tabulador dun U+F009, ía tal cal no `--cd`; e, se era o NUL que daba U+F000 ata `20e7fbe`, o programa da tab nova non arrancaba: `meiga-win` non lle dá a `CreateProcessW` unha liña de comandos con el, que a cortaría ([Código › meiga-win › `conpty.rs`](meiga-win.md#cratesmeiga-winsrcconptyrs)). Atopouse ao documentalo.
 
 ### Os perfís do menú: `Profiles` e `merge`
 
@@ -3454,7 +3908,37 @@ fn wsl_directory(folder: &Folder) -> String {
 - `eq_ignore_ascii_case` compara sen distinguir maiúsculas só en ASCII: abonda para `wsl.exe` e para o cartafol do sistema.
 - **`derive`**: o `Launch` deriva `Clone`, `Debug`, `PartialEq` e `Eq`, e cada campo seu ten que telos, tamén o `Wsl`.
 
-**Probas.** Dez, unha delas desde a 5.5. `detected` dá os perfís dun equipo con todas as shells: PowerShell 7 en `%ProgramFiles%`, Windows PowerShell e Command Prompt no cartafol do sistema, Ubuntu e Git Bash; `entry`, unha entrada só co nome; `names`, os nomes da lista; `default_named`, un `default_profile` na liña 1, columna 19; e `environment`, un contorno só con `USERPROFILE`. Desde a 4.3, dúas constantes, coma din os seus comentarios: `ON`, a integración co script en `C:\Users\ana\AppData\Local\meiga\meiga.ps1` e un `PROMPT`, `$P$G!`, e `OFF`, sen ela. As tres probas que fan unha configuración a man dan os campos que usan, e os outros con `..Config::default()`: desde a 2.6, `Config` ten tamén os atallos, que quedan baleiros, e, desde a 4.2, `shell_integration`, que queda en `true`, aínda que os perfís non a miran.
+### A distribución dun `wsl.exe`: `distribution` e `runs_another`
+
+```rust
+impl Wsl {
+    fn distribution(&self) -> Option<&str> {
+        let mut words = self.arguments.split_whitespace();
+        while let Some(word) = words.next() {
+            match word {
+                "-d" | "--distribution" => return words.next().map(|name| name.trim_matches('"')),
+                "--" | "-e" | "--exec" => return None,
+                _ => {}
+            }
+        }
+        None
+    }
+
+    fn runs_another(&self, distribution: Option<&Distribution>) -> bool {
+        distribution
+            .zip(self.distribution())
+            .is_some_and(|(said, runs)| !said.name().eq_ignore_ascii_case(runs))
+    }
+}
+```
+
+Desde a subfase 5.6, despois da revisión do código, en `e7616ac` ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisión 8): a distribución que corre un `wsl.exe`, para que as súas copias e as súas tabs novas non vaian aos cartafoles de Linux doutra.
+
+**`distribution`**, privada: a distribución que corre, se os seus argumentos a din, coma `-d Ubuntu` ou `--distribution Ubuntu`, antes da orde de Linux, se a hai, coma di o seu comentario; sen eles, a por defecto de WSL, cuxo nome non sabe: `None`. Percorre os argumentos, separados polos espazos (`split_whitespace`): despois de `-d` ou de `--distribution`, a palabra seguinte, sen as comiñas dos extremos (`trim_matches`), coma en `-d "Ubuntu-24.04"`; e en `--`, `-e` ou `--exec`, onde empeza a orde de Linux, cuxos `-d` non son de `wsl.exe`, `None`, coma en `wsl -- ls -d x`. Un `-d` ao final, sen nome, tamén `None`. `while let` co iterador, e non `for`, porque o brazo de `-d` colle a palabra seguinte do mesmo iterador. As palabras pártense nos espazos, tamén dentro dunhas comiñas.
+
+**`runs_another`**, privada: se `distribution`, onde dixo o bash da súa tab que corre, non é a que corre o `wsl.exe`, se os seus argumentos a din, coma di o seu comentario: coma un bash doutra lanzado dentro del, cuxas rutas de Linux non son as desta. Sen a do bash, ou sen a dos argumentos, `false`: `zip` só dá un par se están as dúas, e `is_some_and` dá `false` sen el. Os nomes compáranse sen distinguir maiúsculas en ASCII: `ubuntu` é `Ubuntu`. Chámana [`in_folder`](#a-copia-no-cartafol-da-shell-starts_in_linux_home-e-in_folder) e [`at`](#a-tab-nova-do-explorador-at).
+
+**Probas.** Once, unha delas desde a 5.5 e outra desde a 5.6. `detected` dá os perfís dun equipo con todas as shells: PowerShell 7 en `%ProgramFiles%`, Windows PowerShell e Command Prompt no cartafol do sistema, Ubuntu e Git Bash; `entry`, unha entrada só co nome; `names`, os nomes da lista; `default_named`, un `default_profile` na liña 1, columna 19; e `environment`, un contorno só con `USERPROFILE`. Desde a 4.3, dúas constantes, coma din os seus comentarios: `ON`, a integración co script en `C:\Users\ana\AppData\Local\meiga\meiga.ps1` e un `PROMPT`, `$P$G!`, e `OFF`, sen ela. As tres probas que fan unha configuración a man dan os campos que usan, e os outros con `..Config::default()`: desde a 2.6, `Config` ten tamén os atallos, que quedan baleiros, e, desde a 4.2, `shell_integration`, que queda en `true`, aínda que os perfís non a miran.
 
 | Proba | Que comproba |
 |---|---|
@@ -3464,8 +3948,9 @@ fn wsl_directory(folder: &Folder) -> String {
 | `if_all_the_profiles_are_hidden_they_are_all_shown` | Cos cinco ocultos, un erro sen sitio, e móstranse todos, co por defecto, PowerShell. |
 | `profiles_start_in_the_home_folder_or_in_theirs` | Un perfil en `Home` empeza no cartafol persoal, e un nun `Path`, nese cartafol; sen cartafol persoal, no de meiga. E o programa da liña de comandos de meiga, `"C:\tools\my app.exe" -x`, chámase `my app`, coa mesma liña de comandos, e empeza no cartafol de meiga. Desde a 4.2, `launch` e `command_line` reciben `None` de script, e ningún leva os argumentos da integración (`integration: None`); desde a 4.3, reciben `OFF`, e ningún leva tampouco o `PROMPT` (`prompt: None`), nin o Command Prompt; e, desde a 4.5, ningún leva cartafol preferido nin `Wsl` (`preferred: None` e `wsl: None`). |
 | `wsl_gets_its_folder_as_cd_as_in_windows_terminal` | Os casos da táboa de [`wsl`](#wsl-e-o-seu-cartafol-wsl-wsl-e-wsl_directory), co cartafol de Windows de cada un: o persoal nos que reciben `--cd` e nos que quedan como están en `Home`, e `C:\src` en `wsl --cd /tmp` cun `Path`. Desde a 4.5, `launch` fai a liña con `wsl` e `wsl_directory`, e a proba segue igual. |
-| `a_copy_starts_in_the_folder_of_its_shell_if_its_program_can` | Desde a 4.5, coma din os seus comentarios. `windows` e `linux` fan os cartafoles da shell, este co equipo `ana-pc`. A copia de PowerShell 7 en `C:\src\á b` é o mesmo `Launch`, coa integración, con ese cartafol en `preferred`, e o seu `folder` segue sendo o persoal; a de cmd, en `C:\x`, leva o mesmo `PROMPT`, `$P$G!`, e o seu cartafol preferido; e cmd nun cartafol de Linux non ten copia. Ubuntu empeza no persoal de Linux (`starts_in_linux_home`), e a súa copia en `/tmp/á b'c;d` corre `"C:\WINDOWS\system32\wsl.exe" --cd "/tmp/á b'c;d" -d Ubuntu`, sen cartafol preferido e co persoal de Windows coma `folder`, e xa non empeza no persoal de Linux; e a copia da copia, en `/srv`, recibe o seu `--cd`. O que non colle `wsl.exe`, `/tmp/a"b` e `/tmp/a\`, e un cartafol de Windows non teñen copia. Un perfil de WSL nun cartafol seu, `C:\src`, non empeza no persoal de Linux. E o programa da liña de comandos de meiga, `wsl -d Debian`, non empeza no persoal de Linux, e a súa copia en `/x` corre `"wsl" --cd "/x" -d Debian`; e `wsl ~` e `wsl --cd /y`, que escollen o seu cartafol, e `C:\tools\wsl.exe`, outro programa, non teñen copia nun cartafol de Linux. |
-| `a_tab_of_the_explorer_starts_in_its_folder_also_in_wsl` | Desde a 5.5, coma din os seus comentarios. PowerShell 7 en `D:\a b\ñ` é o mesmo `Launch`, coa integración, co cartafol en `preferred`; e cmd en `C:\x` leva o mesmo `PROMPT`, `$P$G!`. Ubuntu, cun cartafol preferido de antes, `C:\before`, en `D:\a b\Bob's` corre `"C:\WINDOWS\system32\wsl.exe" --cd "D:\a b\Bob's" -d Ubuntu`, sen cartafol preferido, co persoal de Windows coma `folder`, e xa non empeza no persoal de Linux; e na raíz `C:\`, con `--cd "C:\\"`, a barra dúas veces. `wsl --cd /tmp`, que escolle o seu cartafol, segue igual. E, nos tres, coma di o último comentario, `C:\x" -e calc.exe "`, coa comiña que remataría o `--cd`, `C:\a|b` e un cartafol baleiro dan `None`. |
+| `a_copy_starts_in_the_folder_of_its_shell_if_its_program_can` | Desde a 4.5, coma din os seus comentarios. `windows` e `linux` fan os cartafoles da shell, este co equipo `ana-pc`. A copia de PowerShell 7 en `C:\src\á b` é o mesmo `Launch`, coa integración, con ese cartafol en `preferred`, e o seu `folder` segue sendo o persoal; a de cmd, en `C:\x`, leva o mesmo `PROMPT`, `$P$G!`, e o seu cartafol preferido; e cmd nun cartafol de Linux non ten copia. Ubuntu empeza no persoal de Linux (`starts_in_linux_home`), e a súa copia en `/tmp/á b'c;d` corre `"C:\WINDOWS\system32\wsl.exe" --cd "/tmp/á b'c;d" -d Ubuntu`, sen cartafol preferido e co persoal de Windows coma `folder`, e xa non empeza no persoal de Linux; e a copia da copia, en `/srv`, recibe o seu `--cd`. O que non colle `wsl.exe`, `/tmp/a"b`, `/tmp/a\` e, desde `589b647`, coma di agora o comentario, `/tmp/a` cun tabulador e `b`, e un cartafol de Windows non teñen copia. Un perfil de WSL nun cartafol seu, `C:\src`, non empeza no persoal de Linux. E o programa da liña de comandos de meiga, `wsl -d Debian`, non empeza no persoal de Linux, e a súa copia en `/x` corre `"wsl" --cd "/x" -d Debian`; e `wsl ~` e `wsl --cd /y`, que escollen o seu cartafol, e `C:\tools\wsl.exe`, outro programa, non teñen copia nun cartafol de Linux. Desde a 5.6, `in_folder` recibe tamén a distribución do bash, ningunha nos casos de antes; e, coma din os comentarios novos, a copia de Ubuntu en `/srv` co B de `Ubuntu`, ou de `ubuntu`, é a mesma ca sen distribución, e co de `Debian`, un bash doutra lanzado dentro, non hai copia; a de `wsl -d Debian` co B de `Ubuntu`, tampouco; e a de `wsl`, sen `-d`, co B de `Debian`, corre `"wsl" --cd "/x" `, coa distribución por defecto. |
+| `the_distribution_of_a_wsl_exe_is_the_one_of_its_arguments` | Desde a 5.6. Os casos de [`distribution`](#a-distribución-dun-wslexe-distribution-e-runs_another): `wsl -d Ubuntu` corre Ubuntu; `wsl.exe --distribution Debian -u root`, Debian; e `wsl -d "Ubuntu-24.04"`, `Ubuntu-24.04`, sen as comiñas. E, coma di o comentario, ningunha, a por defecto, en `wsl` e `wsl -u root`; nin en `wsl -- ls -d x` e `wsl -e grep -d x`, cuxos `-d` son da orde de Linux; nin en `wsl -d`, sen nome. |
+| `a_tab_of_the_explorer_starts_in_its_folder_also_in_wsl` | Desde a 5.5, coma din os seus comentarios. PowerShell 7 en `D:\a b\ñ` é o mesmo `Launch`, coa integración, co cartafol en `preferred`, desde a 5.6 tamén coa distribución de Ubuntu, que só lle importa a WSL; e cmd en `C:\x` leva o mesmo `PROMPT`, `$P$G!`. Ubuntu, cun cartafol preferido de antes, `C:\before`, en `D:\a b\Bob's` corre `"C:\WINDOWS\system32\wsl.exe" --cd "D:\a b\Bob's" -d Ubuntu`, sen cartafol preferido, co persoal de Windows coma `folder`, e xa non empeza no persoal de Linux; e na raíz `C:\`, con `--cd "C:\\"`, a barra dúas veces. Desde a 5.6, coa distribución do seu bash, Ubuntu, a ruta de Linux: `\\wsl.localhost\Ubuntu\home\ana` corre `--cd "/home/ana"`, e `C:\a b\x`, U+F03A e `y`, `--cd "/mnt/c/a b/x:y"`. Coma di o comentario, desde `589b647`, sen ruta nela, `Err(Refused::Path)`, para `\\wsl.localhost\Debian\home` e `\\server\share`; e cunha que o `--cd` non colle, `Err(Refused::Name)`, para as rutas con U+F022, unha `"`, con U+F05C ao final, unha `\`, e con U+F009, un tabulador. Ata entón, as cinco daban `None`. E, coma di outro comentario, cun bash de Debian lanzado dentro da tab de Ubuntu, `Err(Refused::Path)`, tamén en `C:\x`. `wsl --cd /tmp`, que escolle o seu cartafol, segue igual. E, nos tres, coma di o último comentario, `C:\x" -e calc.exe "`, coa comiña que remataría o `--cd`, `C:\a|b` e un cartafol baleiro dan `Err(Refused::Name)`, ata `589b647` `None`. Desde `84dc855`, coma segue o comentario, cun carácter de control, que Windows deixa desde DEL, `C:\a`, DEL e `b`, e `C:\a`, U+0085 e `b`, PowerShell 7 e cmd levan o cartafol en `preferred`, e Ubuntu, sen distribución, dá `Err(Refused::Name)`: o `--cd` de WSL non o colle. Entre `589b647` e `84dc855`, os tres daban `Err(Refused::Name)` con `C:\a`, un tabulador e `b`. |
 | `a_powershell_loads_the_shell_integration_and_its_tab_shows_its_command` | Desde a 4.2. Co script en `C:\Users\ana\AppData\Local\meiga\meiga.ps1`, desde a 4.3 o de `ON`, os dous primeiros perfís de `detected`, PowerShell 7 e Windows PowerShell, levan en `integration` os argumentos que o cargan (`LOAD`), e, desde a 4.3, ningún `PROMPT`; e a súa liña de comandos (`command`) segue sendo a do perfil, a que mostra a tab se o programa non arranca; `line` é esa liña, un espazo e os argumentos. Sen script, desde a 4.3 `ON` sen el, ningún argumento, e `line` é a liña do perfil. Os outros tres, Command Prompt, Ubuntu e Git Bash, nunca os levan, e `line` é a súa liña de comandos, en Ubuntu a de WSL, co seu `--cd`. E o programa da liña de comandos de meiga tamén: `pwsh -NoLogo` cos argumentos, con `ON`, e sen eles, con `OFF`; e `pwsh -File x.ps1`, que xa executa algo, nunca. |
 | `cmd_gets_the_prompt_of_the_shell_integration_with_its_command_line_as_it_is` | Desde a 4.3. Con `ON`, dos cinco perfís de `detected`, só o terceiro, Command Prompt, leva o `PROMPT`, `$P$G!`, e a súa liña (`line`) segue sendo a do perfil, `C:\WINDOWS\system32\cmd.exe`, sen nada máis. Sen a integración, `OFF`, ou sen o seu `PROMPT`, coma di o comentario, ningún. E o programa da liña de comandos de meiga tamén, con calquera argumento: `cmd /k vcvars64.bat` leva o `PROMPT`, e a súa liña segue sendo esa; e `cmd`, con `OFF`, non. |
 
@@ -4997,7 +5482,7 @@ Comprobouse tamén ao revés, con catro copias do modelo estragadas a propósito
 
 ## `crates/meiga-core/src/term/mod.rs`
 
-O terminal: a fachada sobre `alacritty_terminal` ([ADR 0003](../adr/0003-nucleo-vt-alacritty-terminal.md) e [ADR 0012](../adr/0012-fachada-do-terminal.md)). meiga dálle o que escribe o programa e le del o que hai que mostrar e o que hai que responder, en tipos propios. Desde a subfase 1.6 ten tamén a paleta coa que se debuxan as celas, e responde ás preguntas polas cores e polo tamaño en píxeles ([ADR 0013](../adr/0013-da-saida-a-pantalla.md)). Desde a 1.8 ten a selección, que vive na grella de `alacritty_terminal` e que a copia do que cambia marca nas celas ([ADR 0015](../adr/0015-o-rato-a-seleccion-e-o-portapapeis.md)). Desde a 1.9, cando cambia o tamaño, coloca a pantalla onde a pon o ConPTY e garda á parte a pantalla principal mentres se ve a alternativa, e move a vista do historial ([ADR 0016](../adr/0016-o-historial-o-tamano-e-o-zoom.md)). Desde a 2.7, para o programa que empeza outra vez na mesma tab, volta ao estado no que o espera un programa novo, co que escribiu o anterior no historial; e di se o cursor está ao principio da súa fila, para a liña do fin do programa ([ADR 0024](../adr/0024-o-fin-do-programa-e-o-reinicio.md)). Desde a 3.1, leva el mesmo o título do programa e os que este garda, que xa non lle chegan a `alacritty_terminal` ([ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md), [`term/title.rs`](#cratesmeiga-coresrctermtitlers)). Desde a 4.1, garda o que di a shell de si mesma, que atopa o escáner ([ADR 0032](../adr/0032-o-escaner-osc.md), [`term/shell_state.rs`](#cratesmeiga-coresrctermshell_staters)), e segue el mesmo o win32-input-mode, no [`Hooked`](#cratesmeiga-coresrctermhandlerrs). Desde a 5.5, apunta onde empeza a liña de ordes do último *prompt*, para dicir se segue sen tocar, e se o programa deu algún título, para as accións do explorador ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisións 2 e 3). Só este módulo usa os tipos de `alacritty_terminal`: cambialo por outro núcleo, ou actualizalo a unha versión cunha API distinta, só cambia este módulo. Como encaixa co resto, en [Arquitectura › O terminal](../arquitectura.md#o-terminal-da-saída-ao-que-se-mostra), [› Da saída á pantalla](../arquitectura.md#da-saída-á-pantalla-o-aviso-a-copia-e-o-fotograma), [› O rato, a selección e o portapapeis](../arquitectura.md#o-rato-a-selección-e-o-portapapeis), [› O historial, o tamaño e o zoom](../arquitectura.md#o-historial-o-tamaño-e-o-zoom) e [› O fin do programa e o reinicio](../arquitectura.md#o-fin-do-programa-e-o-reinicio).
+O terminal: a fachada sobre `alacritty_terminal` ([ADR 0003](../adr/0003-nucleo-vt-alacritty-terminal.md) e [ADR 0012](../adr/0012-fachada-do-terminal.md)). meiga dálle o que escribe o programa e le del o que hai que mostrar e o que hai que responder, en tipos propios. Desde a subfase 1.6 ten tamén a paleta coa que se debuxan as celas, e responde ás preguntas polas cores e polo tamaño en píxeles ([ADR 0013](../adr/0013-da-saida-a-pantalla.md)). Desde a 1.8 ten a selección, que vive na grella de `alacritty_terminal` e que a copia do que cambia marca nas celas ([ADR 0015](../adr/0015-o-rato-a-seleccion-e-o-portapapeis.md)). Desde a 1.9, cando cambia o tamaño, coloca a pantalla onde a pon o ConPTY e garda á parte a pantalla principal mentres se ve a alternativa, e move a vista do historial ([ADR 0016](../adr/0016-o-historial-o-tamano-e-o-zoom.md)). Desde a 2.7, para o programa que empeza outra vez na mesma tab, volta ao estado no que o espera un programa novo, co que escribiu o anterior no historial; e di se o cursor está ao principio da súa fila, para a liña do fin do programa ([ADR 0024](../adr/0024-o-fin-do-programa-e-o-reinicio.md)). Desde a 3.1, leva el mesmo o título do programa e os que este garda, que xa non lle chegan a `alacritty_terminal` ([ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md), [`term/title.rs`](#cratesmeiga-coresrctermtitlers)). Desde a 4.1, garda o que di a shell de si mesma, que atopa o escáner ([ADR 0032](../adr/0032-o-escaner-osc.md), [`term/shell_state.rs`](#cratesmeiga-coresrctermshell_staters)), e segue el mesmo o win32-input-mode, no [`Hooked`](#cratesmeiga-coresrctermhandlerrs). Desde a 5.5, apunta onde empeza a liña de ordes do último *prompt*, para dicir se segue sen tocar, e se o programa deu algún título, para as accións do explorador ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisións 2 e 3). Desde a 5.6, o que garda da shell leva tamén a distribución de WSL dun bash, que di a súa marca B ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisión 1). Só este módulo usa os tipos de `alacritty_terminal`: cambialo por outro núcleo, ou actualizalo a unha versión cunha API distinta, só cambia este módulo. Como encaixa co resto, en [Arquitectura › O terminal](../arquitectura.md#o-terminal-da-saída-ao-que-se-mostra), [› Da saída á pantalla](../arquitectura.md#da-saída-á-pantalla-o-aviso-a-copia-e-o-fotograma), [› O rato, a selección e o portapapeis](../arquitectura.md#o-rato-a-selección-e-o-portapapeis), [› O historial, o tamaño e o zoom](../arquitectura.md#o-historial-o-tamaño-e-o-zoom) e [› O fin do programa e o reinicio](../arquitectura.md#o-fin-do-programa-e-o-reinicio).
 
 ```rust
 mod handler;
@@ -5052,7 +5537,7 @@ pub struct Changes {
 }
 ```
 
-- **`Changes`**: o que pasou ao ler a saída, ademais dos cambios na pantalla: hai respostas para o programa (`take_responses`), cambiou o título (`title`), soou a campá, hai texto para o portapapeis (`take_clipboard`) ou, desde a subfase 4.1, cambiou o que di a shell (`shell`), e, desde a 4.5, o seu cartafol (`folder`). Devólveno `feed` e `end_sync`, e quen chama só ten que facer algo máis cando un campo é `true`. Desde a subfase 3.1, `title` só é `true` se o título é outro: dar outra vez o mesmo non é un cambio, coma di o seu comentario ([ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md), decisión 2). Ata entón, cada OSC 0 ou 2, e cada `CSI 23 t` cun título gardado, era un cambio, tamén co mesmo título. Un título distinto e outra vez o de antes, na mesma lectura, si son un cambio, aínda que o título remate igual ([`take_changed`](#o-cambio-take_changed-e-replace)). Desde a 4.1, `shell`, coma o título: a shell dixo outro cartafol, outra marca ou outro código de saída, que dá [`Terminal::shell`](#terminal); dicir o mesmo outra vez non é un cambio, coma di o seu comentario ([`apply`](#o-que-dixo-a-shell-shellstate)). Cambia cando o escáner le a saída, en `feed`, tamén dentro dunha actualización sincronizada: `end_sync` nunca o trae. Desde a 4.5, `folder`, coma di o seu comentario: deses cambios, a shell dixo outro cartafol. A sesión de cada tab esperta con el a xanela, que colle o cartafol da tab no seguinte fotograma, coma o título ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md), decisión 8; [Código › meiga › `Shared`](meiga.md#shared-e-lock)): unha marca ou un código de saída novos non a espertan. Tamén cambia só en `feed`, e sempre co `shell`.
+- **`Changes`**: o que pasou ao ler a saída, ademais dos cambios na pantalla: hai respostas para o programa (`take_responses`), cambiou o título (`title`), soou a campá, hai texto para o portapapeis (`take_clipboard`) ou, desde a subfase 4.1, cambiou o que di a shell (`shell`), e, desde a 4.5, o seu cartafol (`folder`). Devólveno `feed` e `end_sync`, e quen chama só ten que facer algo máis cando un campo é `true`. Desde a subfase 3.1, `title` só é `true` se o título é outro: dar outra vez o mesmo non é un cambio, coma di o seu comentario ([ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md), decisión 2). Ata entón, cada OSC 0 ou 2, e cada `CSI 23 t` cun título gardado, era un cambio, tamén co mesmo título. Un título distinto e outra vez o de antes, na mesma lectura, si son un cambio, aínda que o título remate igual ([`take_changed`](#o-cambio-take_changed-e-replace)). Desde a 4.1, `shell`, coma o título: a shell dixo outro cartafol, outra marca ou outro código de saída, que dá [`Terminal::shell`](#terminal), e, desde a 5.6, no B de bash, outra distribución de WSL, coma di o seu comentario desde `518e2a7`; dicir o mesmo outra vez non é un cambio, coma di o seu comentario ([`apply`](#o-que-dixo-a-shell-shellstate)). Cambia cando o escáner le a saída, en `feed`, tamén dentro dunha actualización sincronizada: `end_sync` nunca o trae. Desde a 4.5, `folder`, coma di o seu comentario: deses cambios, a shell dixo outro cartafol; e, desde a 5.6, tamén o bash dixo outra distribución de WSL, na que están os seus cartafoles de Linux ([`apply`](#o-que-dixo-a-shell-shellstate)), coma di tamén o comentario desde `518e2a7`, cando se atopou ao documentalo que non o dicía. A sesión de cada tab esperta con el a xanela, que colle o cartafol da tab no seguinte fotograma, coma o título ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md), decisión 8; [Código › meiga › `Shared`](meiga.md#shared-e-lock)): unha marca ou un código de saída novos non a espertan. Tamén cambia só en `feed`, e sempre co `shell`.
 - **`Modes`**: os modos que activou o programa e que cambian o que meiga lle envía: como se codifican as teclas (win32-input-mode, as frechas e o teclado numérico en modo aplicación), os eventos de foco, o pegado entre marcas (*bracketed paste*), que eventos do rato quere e en que formato, se a roda envía frechas, se está na pantalla alternativa, se se ve o cursor, e se o salto de liña volta tamén á primeira columna. Os números de cada modo están en [Tecnoloxías › As secuencias de control](../tecnoloxias.md#35-as-secuencias-de-control). O win32-input-mode (`win32_input`) ségueo o propio terminal, porque `alacritty_terminal` non o coñece: desde a subfase 4.1, no [`Hooked`](#os-métodos-de-handler), e ata entón, no escáner; o resto dáo `alacritty_terminal`. Desde a subfase 1.8, os modos do rato deciden se os clics seleccionan texto ou van ao programa, e en que formato ([`mouse.rs`](#cratesmeiga-coresrcmousers)), e o *bracketed paste*, como se pega o texto ([`paste.rs`](#cratesmeiga-coresrcpasters)). Desde a 1.9, na pantalla alternativa (`alt_screen`), que non ten historial, as teclas do historial van ao programa ([Código › meiga › `view.rs`](meiga.md#cratesmeigasrcviewrs)).
 
 ### Os eventos: `Pending` e `Listener`
@@ -5136,7 +5621,7 @@ pub struct Terminal {
 | `pending` | A cola dos eventos, compartida co `Listener`. |
 | `size` | O tamaño da grella. |
 | `titles` | Desde a subfase 3.1: o título que deu o programa, os que gardou e se o título cambiou desde que o terminal colleu os seus cambios ([`Titles`](#titles)). Ata a 3.1 era `title`, o último título que deu o programa, que `take_changes` collía da cola dos eventos. |
-| `shell` | Desde a subfase 4.1: o último que dixo a shell, o seu cartafol, a súa última marca e o código de saída da última orde, e se cambiou desde que o terminal colleu os seus cambios ([`ShellState`](#o-que-dixo-a-shell-shellstate)). |
+| `shell` | Desde a subfase 4.1: o último que dixo a shell, o seu cartafol, a súa última marca e o código de saída da última orde, e se cambiou desde que o terminal colleu os seus cambios ([`ShellState`](#o-que-dixo-a-shell-shellstate)); e, desde a 5.6, a distribución de WSL dun bash. |
 | `prompt_start` | Desde a subfase 5.5: onde empeza a liña de ordes do último *prompt*, coma di o seu comentario: o cursor na súa marca B, coas filas que tiña entón o historial. `None` antes do primeiro *prompt*, e cando as filas se moveron doutro xeito ca co que escribiu o programa: un tamaño novo, ou un programa novo na tab. `Point` é a cela do cursor de `alacritty_terminal`, coa súa fila na pantalla e a súa columna. |
 | `written_after_prompt` | Desde a 5.5: o programa escribiu un carácter ou un salto de liña despois desa marca, coma di o seu comentario. Ségueo o [`Hooked`](#hooked), e `feed` pono en `false` en cada B. |
 | `theme` | Desde a subfase 1.6: as cores do tema, `Palette::MEIGA` ata que haxa temas. As que cambia o programa non van eiquí: gárdaas `alacritty_terminal` ([A paleta](#a-paleta-o-tema-e-os-cambios-do-programa)). |
@@ -5248,7 +5733,7 @@ pub fn feed(&mut self, bytes: &[u8]) -> Changes {
 | `take_clipboard` | O último texto que o programa copiou ao portapapeis; despois, ningún. Se copiou varios antes de recollelos, só queda o último, como no portapapeis. Desde a subfase 1.8, a xanela recólleo e pono no portapapeis de Windows, só se ten o foco e está en primeiro plano ([ADR 0015](../adr/0015-o-rato-a-seleccion-e-o-portapapeis.md), [Código › meiga › `app.rs`](meiga.md#cratesmeigasrcapprs)). |
 | `title` | O título que deu o programa, se deu algún: nunca un texto baleiro. Desde a subfase 3.1 dállo [`Titles::current`](#o-título-current-e-set); ata entón, o campo `title`. |
 | `gave_title` | Desde a subfase 5.5: se o programa deu algún título, tamén un baleiro, coma di o seu comentario ([`Titles::given`](#se-deu-algún-título-given)). Ata entón, a súa consola ten o título co que arrancou, a ruta do programa, que o ConPTY non manda. Con el, a sesión dunha tab sabe que unha cmd que aínda non deu ningún ten o seu título propio, e non corre ningunha orde ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 2; [Código › meiga › `session.rs`](meiga.md#cratesmeigasrcsessionrs)). |
-| `shell` | Desde a subfase 4.1: o que dixo a shell, prestado: o seu último cartafol, a súa última marca e o código de saída da última orde ([`ShellState`](#o-que-dixo-a-shell-shellstate)). Ata a 4.4, só o mostraba `replay --screen` ([`examples/replay.rs`](#cratesmeiga-coreexamplesreplayrs)); desde a 4.5, úsao a xanela, para o cartafol de cada tab e para saber se a súa shell ten unha orde en marcha ([Código › meiga › `session.rs`](meiga.md#cratesmeigasrcsessionrs)). |
+| `shell` | Desde a subfase 4.1: o que dixo a shell, prestado: o seu último cartafol, a súa última marca e o código de saída da última orde ([`ShellState`](#o-que-dixo-a-shell-shellstate)); e, desde a 5.6, a distribución de WSL que dixo o último B dun bash, coma di tamén o seu comentario desde `518e2a7`. Ata a 4.4, só o mostraba `replay --screen` ([`examples/replay.rs`](#cratesmeiga-coreexamplesreplayrs)); desde a 4.5, úsao a xanela, para o cartafol de cada tab e para saber se a súa shell ten unha orde en marcha ([Código › meiga › `session.rs`](meiga.md#cratesmeigasrcsessionrs)). |
 | `prompt_untouched` | Desde a subfase 5.5: se a liña de ordes do último *prompt* está coma a deixou a shell, baleira, coma di o seu comentario: desde a súa marca B, o programa non escribiu ningún carácter nin salto de liña (`written_after_prompt`), e o cursor e as filas do historial seguen coma estaban (`prompt_start`), o que non pasa cando se teclea, nin cando a shell escribe. Antes do primeiro *prompt*, e despois dun tamaño novo, cuxas filas poden ser outras, non, ata o seguinte *prompt*. Con el, a tab do panel do explorador escribe o `cd` no momento, ou manda antes Ctrl+C e agarda o *prompt* seguinte ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 3; [Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). `is_some_and` dá `false` sen *prompt*. |
 | `modes` | Os modos, traducidos de `TermMode` (uns *bitflags*) aos campos de `Modes`. `win32_input` é o campo do terminal, que segue o `Hooked` desde a subfase 4.1; ata entón, preguntábaselle ao escáner. |
 | `resize(size)` | Cambia o tamaño da grella, con polo menos `MIN_SIZE`, e todo queda danado. Ata a subfase 1.8, `alacritty_terminal` repartía as liñas longas da pantalla principal (*reflow*) e colocaba a pantalla á súa maneira, e a selección só se ía se cambiaba o número de columnas. Desde a 1.9, a pantalla queda onde a pon o ConPTY, e a selección vaise sempre ([O tamaño](#o-tamaño-resize)). Desde a 5.5, esquece onde empeza a liña do *prompt*. |
@@ -5668,7 +6153,7 @@ Copia na `Screen` o que cambiou desde a copia anterior ([ADR 0012](../adr/0012-f
   }
   ```
 
-  [`take_changed`](#o-cambio-take_changed-e-replace) di se o título cambiou desde a última vez, e esquéceo, e o [de `ShellState`](#o-que-dixo-a-shell-shellstate), se cambiou o que di a shell, e `take_folder_changed`, se cambiou o seu cartafol; `..changes` dá aos outros campos os valores de `changes`. Ata a 3.1, o aviso do título viña na cola, coma os outros, e o título, en `Pending`: `take_changes` movíao ao campo `title` do terminal só se cambiara.
+  [`take_changed`](#o-cambio-take_changed-e-replace) di se o título cambiou desde a última vez, e esquéceo, e o [de `ShellState`](#o-que-dixo-a-shell-shellstate), se cambiou o que di a shell, e `take_folder_changed`, se cambiou o seu cartafol, ou, desde a 5.6, a súa distribución; `..changes` dá aos outros campos os valores de `changes`. Ata a 3.1, o aviso do título viña na cola, coma os outros, e o título, en `Pending`: `take_changes` movíao ao campo `title` do terminal só se cambiara.
 
 ### Os axudantes
 
@@ -6858,7 +7343,7 @@ As probas da selección están en [`tests.rs`](#cratesmeiga-coresrctermtestsrs),
 
 ## `crates/meiga-core/src/term/scanner.rs`
 
-O escáner que le a saída do programa antes do parser, para atopar o que di a shell de si mesma e `vte` ignora ([ADR 0007](../adr/0007-integracion-coa-shell.md) e [ADR 0032](../adr/0032-o-escaner-osc.md), [Tecnoloxías › O cartafol e o prompt que di a shell](../tecnoloxias.md#68-o-cartafol-e-o-prompt-que-di-a-shell)): o seu cartafol, con OSC 7 ou OSC 9;9, e onde está entre o seu *prompt* e a saída dunha orde, con OSC 133. Só le os bytes: o parser recibe exactamente os mesmos. O que atopa dállo, en orde, a quen o chama, e o terminal gárdao nun [`ShellState`](#cratesmeiga-coresrctermshell_staters) ([`feed`](#terminal)). Desde a 5.5, le tamén na marca B a shell que a escribiu, coa opción `meiga=` que escriben as integracións de meiga, e dille a quen o chama onde remata cada OSC na lectura: o terminal apunta alí onde empeza a liña de ordes do *prompt* ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisións 1 e 3).
+O escáner que le a saída do programa antes do parser, para atopar o que di a shell de si mesma e `vte` ignora ([ADR 0007](../adr/0007-integracion-coa-shell.md) e [ADR 0032](../adr/0032-o-escaner-osc.md), [Tecnoloxías › O cartafol e o prompt que di a shell](../tecnoloxias.md#68-o-cartafol-e-o-prompt-que-di-a-shell)): o seu cartafol, con OSC 7 ou OSC 9;9, e onde está entre o seu *prompt* e a saída dunha orde, con OSC 133. Só le os bytes: o parser recibe exactamente os mesmos. O que atopa dállo, en orde, a quen o chama, e o terminal gárdao nun [`ShellState`](#cratesmeiga-coresrctermshell_staters) ([`feed`](#terminal)). Desde a 5.5, le tamén na marca B a shell que a escribiu, coa opción `meiga=` que escriben as integracións de meiga, e dille a quen o chama onde remata cada OSC na lectura: o terminal apunta alí onde empeza a liña de ordes do *prompt* ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisións 1 e 3). Desde a 5.6, le tamén no B dun bash a súa distribución de WSL, `wsl=`, e onde monta as unidades de Windows, `mnt=`, que dá xusto antes do B ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisións 1 e 2).
 
 **Ata a subfase 4.1** seguía o win32-input-mode (`?9001`) e o reinicio que o apaga (`ESC c`): lía as secuencias de control coas regras de `vte`, e parábase en cada ESC. Con saída chea de cores, coma a de `bigfile`, con 4,4 ESC cada 100 bytes, custaba o 3,2 % do tempo do terminal, e só percorrer os ESC un a un xa levaba arredor do 3 %: lendo tamén os OSC, non podía quedar por baixo do 1 % que pide o plan. Desde a 4.1, `?9001` e `ESC c` ségueos o [`Hooked`](#os-métodos-de-handler), que os recibe de `vte` na súa orde e sen custo, e o escáner só busca os OSC (decisión 1).
 
@@ -6866,8 +7351,9 @@ O escáner que le a saída do programa antes do parser, para atopar o que di a s
 //! The scanner that reads the output of the program before the parser, to
 //! find what the shell says about itself, which `vte` ignores (ADR 0007 and
 //! ADR 0032): its folder, with OSC 7 or OSC 9;9, and where it is between its
-//! prompt and the output of a command, with OSC 133. It only reads the
-//! bytes: the parser gets them unchanged.
+//! prompt and the output of a command, with OSC 133, whose mark B of bash
+//! also says its distribution of WSL (ADR 0042). It only reads the bytes:
+//! the parser gets them unchanged.
 //!
 //! An OSC starts at `ESC ]`. The scanner looks for its `]` with `memchr`,
 //! many bytes at a time, and checks that an ESC comes right before it, so it
@@ -6883,10 +7369,11 @@ O escáner que le a saída do programa antes do parser, para atopar o que di a s
 use memchr::memmem::Finder;
 
 use super::shell_state::{Folder, IntegratedShell, Mark};
+use crate::wsl::Distribution;
 ```
 
-- O comentario do módulo (`//!`) di o mesmo ca os parágrafos de enriba, e como o fai: atopa onde empeza cada OSC sen pararse no resto da saída, e le o OSC coma `vte`.
-- `use` trae `Finder`, o buscador de `memmem`, e os tipos do que di a shell, `Folder` e `Mark`, e, desde a 5.5, `IntegratedShell`, do módulo irmán, [`shell_state`](#cratesmeiga-coresrctermshell_staters).
+- O comentario do módulo (`//!`) di o mesmo ca os parágrafos de enriba, e como o fai: atopa onde empeza cada OSC sen pararse no resto da saída, e le o OSC coma `vte`. Desde a 5.6, di tamén que a marca B de bash di a súa distribución de WSL.
+- `use` trae `Finder`, o buscador de `memmem`, e os tipos do que di a shell, `Folder` e `Mark`, e, desde a 5.5, `IntegratedShell`, do módulo irmán, [`shell_state`](#cratesmeiga-coresrctermshell_staters); e, desde a 5.6, `Distribution`, a distribución de WSL ([`wsl.rs`](#cratesmeiga-coresrcwslrs)).
 - O módulo é privado (`mod scanner;`, en [`term/mod.rs`](#cratesmeiga-coresrctermmodrs)), pero `Scanner` e `Report` reexpórtanse con `pub use`: o [*benchmark*](#cratesmeiga-corebenchesscannerrs) mide o escáner só, desde fóra do crate.
 
 **Coma `vte`.** O escáner ten que ver un OSC só cando o ve `vte`, e co mesmo texto, tamén cando chega partido entre dúas lecturas. Por iso le cada un coas regras de `vte` 0.15.0 ([o OSC](https://github.com/alacritty/vte/blob/v0.15.0/src/lib.rs#L407-L434) e [o seu texto](https://github.com/alacritty/vte/blob/v0.15.0/src/lib.rs#L543-L559), en `src/lib.rs`):
@@ -6923,6 +7410,7 @@ const ESC: u8 = 0x1b;
 pub enum Report {
     Folder(Folder),
     Mark(Mark),
+    Distribution(Distribution),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -6940,7 +7428,7 @@ enum State {
 }
 ```
 
-- **`Report`**: o que dixo a shell, na orde na que o dixo: un cartafol, de OSC 7 ou OSC 9;9, ou unha marca, de OSC 133. Os seus tipos, `Folder` e `Mark`, son os de [`shell_state.rs`](#cratesmeiga-coresrctermshell_staters), que os garda.
+- **`Report`**: o que dixo a shell, na orde na que o dixo: un cartafol, de OSC 7 ou OSC 9;9, ou unha marca, de OSC 133. Os seus tipos, `Folder` e `Mark`, son os de [`shell_state.rs`](#cratesmeiga-coresrctermshell_staters), que os garda. Desde a 5.6, tamén `Distribution`: a distribución de WSL onde corre o bash da marca B que vén xusto despois, coma a di nela a integración de meiga, con `wsl=` e `mnt=`, coma di o seu comentario ([`distribution`](#o-cartafol-de-conemu-e-as-marcas-conemu_folder-mark-e-exit_code)). Vai á parte, e non dentro do B: `Mark` segue sendo `Copy`, e a distribución leva texto ([`Distribution`](#a-distribución-distribution-new-name-e-drives)).
 - **`Kind`**: os OSC que le: `Url`, OSC 7, o cartafol coma URL; `ConEmu`, OSC 9, de ConEmu, que con 9;9 é o cartafol coma ruta de Windows; e `Mark`, OSC 133, as marcas arredor do *prompt* e das ordes.
 - **`State`**: onde está o escáner, tamén entre dúas lecturas. Dos estados de `vte`, só lle importan os do OSC: o resto da saída é `Ground` para el.
 
@@ -7181,6 +7669,10 @@ fn end_text(&mut self, kind: Kind, end: usize, report: &mut impl FnMut(Report, u
     if !self.too_long
         && let Some(said) = read(kind, &self.text)
     {
+        let bash = said == Report::Mark(Mark::Command(Some(IntegratedShell::Bash)));
+        if bash && let Some(distribution) = distribution(&self.text) {
+            report(Report::Distribution(distribution), end);
+        }
         report(said, end);
     }
     self.text.clear();
@@ -7191,7 +7683,8 @@ fn end_text(&mut self, kind: Kind, end: usize, report: &mut impl FnMut(Report, u
 - **`read_text`** garda o texto do OSC despois do `;` do número, sen os controis que `vte` ignora nel; o resto vai ao texto, tamén `;`, DEL e os bytes desde 0x80. Ata o final do OSC, o mesmo ca en `vte`: BEL, CAN, SUB ou calquera ESC, tamén o de `ESC \` (ST) e o dun ESC que empeza outra secuencia, coma `ESC [ 0 m`. `vte` despacha o OSC nos catro casos, e o escáner tamén o le. Cun ESC, `read_text` volta sen lelo, coma `read_number`.
 - **Máis de `MAX_TEXT` bytes**: o texto deixa de medrar, e `too_long` marca o OSC, que se ignora cando remata. O escáner segue lendo ata o final, sen gardar nada máis, porque só alí sabe onde empeza o seguinte.
 - **`end_text`**: o OSC rematou. Se non era longo, [`read`](#ler-o-texto-read-url_folder-decode-e-hex) di o que di o texto, se di algo que garda o terminal, e vai a `report`, desde a 5.5 con `end`, onde remata o OSC na lectura, coma di agora o comentario: `read_text` dálle `start + at`, a posición do byte que o remata, BEL, CAN, SUB ou ESC, tamén cando ese byte non se consome, coma o ESC. Despois, o texto baléirase, e `shrink_to(KEPT_CAPACITY)` devolve a memoria que pase de 4 KiB: unha ruta habitual, que o *prompt* dá outra vez despois de cada orde, non reserva memoria outra vez, e despois dun OSC longo só quedan 4 KiB. Se a capacidade xa é menor, `shrink_to` non fai nada.
-- `if !self.too_long && let Some(said) = read(kind, &self.text)` encadea unha condición e un `if let` (*let chains*, da edición 2024): `read` só se chama se o OSC non era longo.
+- **A distribución, antes do B**, desde a 5.6, coma di agora o comentario ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisión 1): nun OSC 133, se é un B de bash que di a súa distribución ([`distribution`](#o-cartafol-de-conemu-e-as-marcas-conemu_folder-mark-e-exit_code)), primeiro `Report::Distribution`, e despois a marca, os dous co mesmo `end`. O estado da shell garda a distribución ata ese B, que a toma ([`apply`](#o-que-dixo-a-shell-shellstate)); e o terminal, que parte a lectura no último B, ve os dous antes del ([`feed`](#terminal)).
+- `if !self.too_long && let Some(said) = read(kind, &self.text)` encadea unha condición e un `if let` (*let chains*, da edición 2024): `read` le só os OSC que non eran longos. Dentro, `bash` di se o que leu é o B de bash, `Command(Some(Bash))`, e só entón `distribution` busca a distribución nas súas opcións, coma di agora o comentario: cada marca lese unha vez, e isto corre en cada *prompt*. Así desde `4cca695`: ata entón, na 5.6, `end_text` chamaba a `distribution` en cada OSC 133, e esta lía a marca con `mark` antes de que `read` a lese outra vez; na CI, o *benchmark* cun *prompt* cada 20 filas levaba un 18 % máis de escáner ca na 5.5, 3,010 ms en vez de 2,555 ms; e co arranxo, na CI do PR, 2,389 ms.
 
 ### Ler o texto: `read`, `url_folder`, `decode` e `hex`
 
@@ -7287,6 +7780,18 @@ fn integration(option: &[u8]) -> Option<IntegratedShell> {
     }
 }
 
+fn distribution(text: &[u8]) -> Option<Distribution> {
+    let (mut name, mut drives) = (None, None);
+    for option in text.split(|&byte| byte == b';').skip(1) {
+        if let Some(value) = option.strip_prefix(b"wsl=") {
+            name = name.or_else(|| decode(value));
+        } else if let Some(value) = option.strip_prefix(b"mnt=") {
+            drives = drives.or_else(|| decode(value));
+        }
+    }
+    Distribution::new(&name?, drives.as_deref())
+}
+
 fn exit_code(field: &[u8]) -> Option<i32> {
     let text = std::str::from_utf8(field).ok()?;
     text.parse::<i32>()
@@ -7299,19 +7804,25 @@ fn exit_code(field: &[u8]) -> Option<i32> {
 - O patrón `[b'"', inside @ .., b'"']` casa cun anaco de polo menos dous bytes que empeza e remata en `"`, e garda en `inside` os do medio: unha `"` soa non casa, e é a ruta.
 - **`mark`**, OSC 133: a primeira parte, ata o primeiro `;`, é a letra. A, o *prompt* empeza; B, o *prompt* remata, e empeza a orde que se escribe; C, a orde corre, e empeza a súa saída; e D, a orde rematou. As outras letras da proposta dos *semantic prompts* (P, N, L e I), e as opcións despois da letra (`aid=`, `k=`, `err=`…), ignóranse, coma pide a proposta. A letra vai soa: `Ax` ou `a` non son marcas.
 - De D, a segunda parte é o código de saída, se é un número (`exit_code`); se non o é, ou se non hai, a orde rematou sen código: `Done(None)`.
-- **De B, a shell**, desde a subfase 5.5, coma di agora o comentario ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 1): a primeira das súas opcións que é a dunha integración de meiga, coa función `integration` (debaixo), que `find_map` proba nas partes despois da letra, en orde; sen ningunha, `Command(None)`, un B que non di a shell, coma o da receita do Windows Terminal. As outras opcións seguen ignorándose. A opción só conta no B: un A ou un C con ela son a marca de sempre.
+- **De B, a shell**, desde a subfase 5.5, coma di agora o comentario ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 1): a primeira das súas opcións que é a dunha integración de meiga, coa función `integration` (debaixo), que `find_map` proba nas partes despois da letra, en orde; sen ningunha, `Command(None)`, un B que non di a shell, coma o da receita do Windows Terminal. As outras opcións seguen ignorándose eiquí: desde a 5.6, as de `wsl=` e `mnt=` léas `distribution` (debaixo). A opción só conta no B: un A ou un C con ela son a marca de sempre.
 - **`integration`**, desde a 5.5: a shell dunha opción da marca B, `meiga=` e o seu nome, coma a escribe a integración de meiga, coma di o seu comentario: `meiga=powershell`, `meiga=cmd` e `meiga=bash`, enteiras e en minúsculas, coma as escriben [`meiga.ps1`](shell-integration.md#meigaps1), o [`PROMPT` de cmd](#cratesmeiga-coresrcshellrs) e [`meiga.bash`](shell-integration.md#meigabash); `None` con outra opción ou outro nome, coma `meiga=zsh`, `meiga=CMD` ou `meiga=` só.
+- **`distribution`**, desde a 5.6: a distribución de WSL que di unha marca B de bash, coma a escribe a integración de meiga, coma di o seu comentario ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisións 1 e 2): o seu nome despois de `wsl=`, e onde monta as unidades de Windows despois de `mnt=`, se as monta, as dúas codificadas coma nas URL, coma `133;B;meiga=bash;wsl=Ubuntu;mnt=/mnt/` ([Código › `shell-integration`](shell-integration.md#meigabash)). Paso a paso:
+  1. **Só no B de bash**: chámaa `end_text` só cando `read` leu un B de bash, `Command(Some(Bash))`; outra marca, o B doutra shell, coma `meiga=cmd;wsl=Ubuntu`, ou un B que non di a súa shell, non din ningunha.
+  2. **As opcións**, despois da letra (`skip(1)`), en calquera orde: a primeira `wsl=` que se descodifica ([`decode`](#ler-o-texto-read-url_folder-decode-e-hex)) é o nome, e a primeira `mnt=`, a raíz das unidades; as seguintes ignóranse (`or_else` só descodifica se aínda non hai ningunha). Un valor que non é UTF-8, coma `%FF`, non conta, e unha opción seguinte co mesmo nome si.
+  3. **A distribución**, con [`Distribution::new`](#a-distribución-distribution-new-name-e-drives): sen nome, ou cun que non pode ir nunha ruta de Windows, coma `a%5Cb` ou `a%2Fb`, ningunha; e unha raíz das unidades que non empeza por `/`, coma `mnt=mnt`, é ningunha, coma sen `mnt=`.
+
+  Chámaa [`end_text`](#o-texto-read_text-e-end_text), despois de `read`, só no B de bash: cada marca pasa unha vez por `mark`. Ata `4cca695`, chamábaa en cada OSC 133, e cada un pasaba dúas veces por `mark`, eiquí e en `read`.
 - **`exit_code`**: un número que cabe nun `i32`, con signo ou sen el, ou un de 32 bits sen signo, coma os dá Windows, que queda no `i32` que garda Windows: `3221225477`, `0xC0000005`, é −1073741819. `u32::cast_signed` toma os mesmos 32 bits coma un número con signo. `+7` é 7, porque `parse` admite o signo; `1` cun espazo diante non é un número; e `4294967296` non cabe en 32 bits.
 
 **O que custa.** Medido co [*benchmark*](#cratesmeiga-corebenchesscannerrs), coma o le meiga, cada bloque aínda na caché despois de ReadFile, o escáner leva do tempo do terminal o 0,1 % con texto e cunha gravación de `bigfile`, o 0,25 % con listas e coa saída máis densa en cores, unha cor para cada carácter, e o 0,9 % coa resposta dunha IA gravada, `ai-stream.mrec`, de bloques pequenos, nos que pesa o reloxo que mide cada un. O escáner de antes, medido igual, levaba o 3,2 % con `bigfile`, e o 5,0 % coa saída máis densa en cores. Cada OSC custa máis ca o texto: cun *prompt* cada 20 filas, que le enteiro, arredor do 2,9 %, e con dúas ligazóns en cada fila, que salta, arredor do 1,7 % (co escáner de antes, o 3,3 %), a ritmos que ninguén escribe.
 
-**Probas.** Vinte, dúas delas desde a 5.5, nun arquivo aparte: [`scanner/tests.rs`](#cratesmeiga-coresrctermscannertestsrs). Ata a 4.1, as dez do escáner anterior ían ao final deste arquivo; as súas regras, as do win32-input-mode, compróbanas agora cinco probas do terminal, a través de `feed` ([`tests.rs`](#cratesmeiga-coresrctermtestsrs)).
+**Probas.** Vinte e unha, dúas delas desde a 5.5 e unha desde a 5.6, nun arquivo aparte: [`scanner/tests.rs`](#cratesmeiga-coresrctermscannertestsrs). Ata a 4.1, as dez do escáner anterior ían ao final deste arquivo; as súas regras, as do win32-input-mode, compróbanas agora cinco probas do terminal, a través de `feed` ([`tests.rs`](#cratesmeiga-coresrctermtestsrs)).
 
 **Como se comproba.** A proba de referencia compara o escáner con `vte` en saídas aleatorias partidas en anacos aleatorios, e `proptest` reduce un fallo á saída máis curta que o mostra. Unha gravación de pwsh, cun *prompt* que escribe OSC 133 e 9;9, próbao con saída de verdade ([`tests/recordings.rs`](#cratesmeiga-coretestsrecordingsrs)); e, en `meiga-win`, a proba `the_conpty_passes_what_the_shell_says_unchanged` comproba que o ConPTY empaquetado lle pasa ao terminal OSC 133, OSC 9;9 e OSC 7 tal cal, enteiros, en orde e sen nada entre eles ([Código › meiga-win › `tests/conpty.rs`](meiga-win.md#cratesmeiga-wintestsconptyrs)). `cargo mutants` atopou que cambiar calquera dos dous límites, `MAX_TEXT` ou `KEPT_CAPACITY`, pasaba sen que ningunha proba o vise, porque as probas usaban as mesmas constantes: desde `c23211c`, dúas probas compróbanos con números escritos a man, a ruta máis longa de Windows e a memoria dunha ruta habitual ([Tecnoloxías › A cobertura e os mutantes](../tecnoloxias.md#64-a-cobertura-e-os-mutantes)).
 
 ## `crates/meiga-core/src/term/scanner/tests.rs`
 
-Desde a subfase 4.1: as vinte probas do escáner, dúas delas desde a 5.5, nun arquivo aparte para que `scanner.rs` sexa máis curto. É un submódulo de `scanner` (`#[cfg(test)] mod tests;`, ao final de `scanner.rs`), así que ve tamén o seu privado, coma `Kind`, `read`, `LONE_BRACKETS` ou o campo `text`. Rust busca o arquivo dun submódulo de `scanner.rs` no cartafol `scanner/`, ao seu lado.
+Desde a subfase 4.1: as vinte e unha probas do escáner, dúas delas desde a 5.5 e unha desde a 5.6, nun arquivo aparte para que `scanner.rs` sexa máis curto. É un submódulo de `scanner` (`#[cfg(test)] mod tests;`, ao final de `scanner.rs`), así que ve tamén o seu privado, coma `Kind`, `read`, `LONE_BRACKETS` ou o campo `text`. Rust busca o arquivo dun submódulo de `scanner.rs` no cartafol `scanner/`, ao seu lado.
 
 ```rust
 use alacritty_terminal::vte::{Parser, Perform};
@@ -7320,7 +7831,7 @@ use proptest::prelude::*;
 use super::*;
 ```
 
-- `use super::*;` trae todo o de `scanner.rs`, tamén o privado e o que este importa, coma `Folder` e `Mark`.
+- `use super::*;` trae todo o de `scanner.rs`, tamén o privado e o que este importa, coma `Folder` e `Mark`, e, desde a 5.6, `Distribution`.
 - `Parser` é o parser de `vte`, o mesmo que hai dentro de `alacritty_terminal`, e `Perform`, o trait que recibe o que le: son a referencia da última proba. E `proptest::prelude::*` trae o que usa `proptest`: a macro `proptest!`, `Strategy`, `prop_oneof!`, `any`…
 
 ### Os axudantes: `scanned`, `windows`, `url` e `done`
@@ -7348,6 +7859,7 @@ fn scanned(parts: &[&[u8]]) -> Vec<Report> {
 | `the_exit_code_is_a_number_of_32_bits` | `1`, `-1`, `+7` e os dous extremos dun `i32` son eses números; sen signo, coma os dá Windows, `3221225477` é −1073741819, e `4294967295`, −1. `4294967296`, `-2147483649`, `x`, nada e `1` cun espazo diante non son códigos: a orde remata sen el. As opcións despois do código ignóranse, e unha opción no sitio do código (`aid=7`) non é un código. |
 | `other_letters_and_options_of_osc_133_are_ignored` | A e B coas súas opcións son marcas, e o B con `k=i` non di ningunha shell; P, N, L, I, `a`, `Ax`, `AB`, nada e `;A`, non. |
 | `the_mark_b_says_the_shell_whose_integration_of_meiga_wrote_it` | Desde a 5.5. `meiga=powershell`, `meiga=cmd` e `meiga=bash` dan cada un a súa shell; e, coma di o comentario, entre outras opcións, a primeira: `;k=i;meiga=bash;meiga=cmd` é bash. Coma di o outro, sen opcións, `meiga=zsh`, `meiga=CMD`, `meiga=`, `meiga` só, `x=meiga=cmd` e `k=i` non din ningunha. E, coma di o último, só o B o di: un A e un C con `meiga=cmd` son as marcas de sempre. |
+| `the_mark_b_of_bash_says_its_distribution_of_wsl_right_before_it` | Desde a 5.6. `;meiga=bash;wsl=Ubuntu;mnt=/mnt/` dá a distribución Ubuntu, coas unidades en `/mnt/`, e despois a marca, o B de bash. Coma di o primeiro comentario, codificadas coma nas URL, en calquera orde, e a primeira de cada unha: `;mnt=%2Fwin%20drives%2F;wsl=Ubuntu;meiga=bash;wsl=Debian;mnt=/mnt/` é Ubuntu, coas unidades en `/win drives/`; e `wsl=Ubuntu%20Preview`, `Ubuntu Preview`, sen unidades. Coma di o segundo, sen `mnt=`, ou con `mnt=mnt`, que non é absoluto, sen unidades. Coma di o terceiro, sen un nome que poida ir nunha ruta de Windows, só a marca: sen `wsl=`, con `wsl=` baleiro, con `a%5Cb`, `a%2Fb` ou `%FF`, e só con `mnt=`. E, coma di o último, ningunha no B doutra shell, `meiga=cmd`, nin no que non di a súa, nin noutra marca, coma un A con `meiga=bash;wsl=Ubuntu`. |
 | `what_is_not_a_folder_is_ignored` | Non son cartafoles: OSC 7 con `http://`, con `file:/`, sen ruta, baleiro ou só co número; os outros OSC 9, o progreso, unha notificación ou `9;99`; unha ruta baleira, tamén entre comiñas; un texto que non é UTF-8, tamén despois de descodificar os `%XX`; e os OSC doutros números, coma os le `vte`: `07`, `9` cun espazo detrás, `1337` e `0`. |
 | `the_url_is_percent_decoded` | `%41%62%2f` é `Ab/`; un `%` sen dúas cifras queda, en `%4`, en `%zz%` e no primeiro de `%%41`, que dá `%A`; o equipo descodifícase tamén, e o esquema vale en maiúsculas; e os caracteres de varios bytes, en `%XX` ou tal cal, chegan enteiros. |
 | `only_the_quotes_around_the_path_go` | As comiñas só se quitan se están nos dous extremos; unha `"` soa é a ruta; e a ruta é todo o que vén despois de `9;9;`, tamén con `;`, con comiñas ou sen elas. |
@@ -7388,7 +7900,14 @@ impl Perform for Reference {
         if params.len() < 2 {
             return;
         }
-        if let Some(report) = read(kind, &params[1..].join(&b';')) {
+        let text = params[1..].join(&b';');
+        // A mark B of bash says its distribution of WSL first.
+        if kind == Kind::Mark
+            && let Some(distribution) = distribution(&text)
+        {
+            self.found.push(Report::Distribution(distribution));
+        }
+        if let Some(report) = read(kind, &text) {
             self.found.push(report);
         }
     }
@@ -7399,7 +7918,7 @@ const fn stays_in_the_escape(byte: u8) -> bool {
 }
 ```
 
-- **`Reference`**: o que le `vte` nunha saída, coma ten que velo o escáner. Implementa `Perform`, o trait co que o parser de `vte` dá o que le, e del só `osc_dispatch`: os outros métodos teñen unha implementación por defecto que non fai nada. `vte` chámao con cada OSC que remata, cos seus parámetros, partidos nos `;`. Se o primeiro é `7`, `9` ou `133` e hai máis, `join` xúntaos outra vez con `;`, que é o texto que garda o escáner, e a mesma [`read`](#ler-o-texto-read-url_folder-decode-e-hex) le ese texto. Así, a proba compara onde empeza e onde remata cada OSC, e que bytes leva; o que di cada texto compróbano as outras probas.
+- **`Reference`**: o que le `vte` nunha saída, coma ten que velo o escáner. Implementa `Perform`, o trait co que o parser de `vte` dá o que le, e del só `osc_dispatch`: os outros métodos teñen unha implementación por defecto que non fai nada. `vte` chámao con cada OSC que remata, cos seus parámetros, partidos nos `;`. Se o primeiro é `7`, `9` ou `133` e hai máis, `join` xúntaos outra vez con `;`, que é o texto que garda o escáner, e a mesma [`read`](#ler-o-texto-read-url_folder-decode-e-hex) le ese texto. Desde `518e2a7`, coma di o comentario, nun OSC 133 a mesma [`distribution`](#o-cartafol-de-conemu-e-as-marcas-conemu_folder-mark-e-exit_code) dá antes a distribución dun B de bash, coma o escáner ([`end_text`](#o-texto-read_text-e-end_text)): o texto vai nunha variábel, `text`, que len as dúas. Así, a proba compara onde empeza e onde remata cada OSC, e que bytes leva; o que di cada texto compróbano as outras probas.
 - **`cut`**: `vte` garda como moito 16 parámetros dun OSC, e o texto despois deles pérdese. Un OSC con 16 marca a saída, que non se pode comparar.
 - **`stays_in_the_escape`**: os bytes que non saen do escape en `vte` despois dun ESC: os controis, menos CAN, SUB e ESC, que executa, e DEL e os bytes desde 0x80, que ignora. O escáner non ve un OSC despois deles.
 
@@ -7437,7 +7956,7 @@ fn part() -> impl Strategy<Value = Vec<u8>> {
 | Peso | Anaco |
 |---|---|
 | 3 de 11 | Un de 27 anacos que importan (`select`): ESC, `ESC ]` e `ESC ]` cos comezos dos números (`1`, `13`, `133`, `133;`, `7`, `7;`, `9;` e `9;9;`), outros OSC (un título, unha ligazón, o portapapeis e OSC 1337), unha DCS e unha APC, `ESC [`, dúas cores, ST, `ESC c`, `]`, `;`, BEL, CAN, SUB e CRLF. |
-| 3 de 11 | Un OSC enteiro: `ESC ]`, un de 20 textos, uns que le o escáner e outros que ignora, coma `07;file://h/x`, desde a 5.5 tamén dous B coa shell, `133;B;meiga=cmd` e `133;B;k=i;meiga=bash`, e un de sete finais, BEL, ST, ESC, CAN, SUB, `ESC [ 0 m` ou ningún. |
+| 3 de 11 | Un OSC enteiro: `ESC ]`, un de 22 textos, uns que le o escáner e outros que ignora, coma `07;file://h/x`, desde a 5.5 tamén dous B coa shell, `133;B;meiga=cmd` e `133;B;k=i;meiga=bash`, e desde `518e2a7` dous B de bash coa súa distribución, `133;B;meiga=bash;wsl=Ubuntu%20x;mnt=/mnt/` e `133;B;meiga=bash;wsl=;wsl=%FF;mnt=/`, que non di ningunha, porque o seu primeiro nome está baleiro; e un de sete finais, BEL, ST, ESC, CAN, SUB, `ESC [ 0 m` ou ningún. |
 | 2 de 11 | Texto: de 0 a 12 caracteres, ASCII imprimíbeis, `á` ou `中`, cunha expresión regular. |
 | 1 de 11 | Unha lista: de 8 a 48 caracteres de `[`, `]`, cifras e comas, con moitos `]` sen ESC, coma di o comentario. |
 | 2 de 11 | Un byte calquera. |
@@ -7478,27 +7997,29 @@ proptest! {
 }
 ```
 
-- **`it_agrees_with_vte`**: 2 000 casos (`with_cases`). Cada un xunta ata 39 anacos nunha saída, e cada byte que segue a un ESC e deixaría `vte` no escape pasa a ser un `x`, coma di o comentario: así a saída queda fóra do único que o escáner non ve, adrede. `vte` le a saída enteira, nunha lectura; e o escáner, en anacos de ata 15 tamaños aleatorios, un detrás doutro e outra vez desde o primeiro (`cycle`): tres de cada catro curtos, de 1 a 23 bytes, e un longo, de 24 a 2047 bytes, con moitos `]` nunha lectura. O escáner ten que atopar exactamente o mesmo ca `vte`, na mesma orde (`prop_assert_eq!`), e a mensaxe dun fallo leva a saída (`{:?}`). `prop_assume!` descarta os casos con `cut`. Desde a 5.5, o escáner dá tamén onde remata cada OSC, que a proba ignora (`|report, _|`): `vte` non o di, e compróbao só `it_says_where_each_osc_ends_in_its_read`, nun caso.
+- **`it_agrees_with_vte`**: 2 000 casos (`with_cases`). Cada un xunta ata 39 anacos nunha saída, e cada byte que segue a un ESC e deixaría `vte` no escape pasa a ser un `x`, coma di o comentario: así a saída queda fóra do único que o escáner non ve, adrede. `vte` le a saída enteira, nunha lectura; e o escáner, en anacos de ata 15 tamaños aleatorios, un detrás doutro e outra vez desde o primeiro (`cycle`): tres de cada catro curtos, de 1 a 23 bytes, e un longo, de 24 a 2047 bytes, con moitos `]` nunha lectura. O escáner ten que atopar exactamente o mesmo ca `vte`, na mesma orde (`prop_assert_eq!`), e a mensaxe dun fallo leva a saída (`{:?}`). `prop_assume!` descarta os casos con `cut`. Desde a 5.5, o escáner dá tamén onde remata cada OSC, que a proba ignora (`|report, _|`): `vte` non o di, e compróbao só `it_says_where_each_osc_ends_in_its_read`, nun caso. E, desde a 5.6, o escáner dá tamén a distribución dun B de bash, que, desde `518e2a7`, dá tamén a referencia, e dous textos levan `wsl=`: así compróbase tamén partida entre lecturas, e antes do seu B. Ata entón, a referencia non a daba, os textos non levaban `wsl=`, e comprobábaa só `the_mark_b_of_bash_says_its_distribution_of_wsl_right_before_it`, nunha lectura. Atopouse ao documentalo.
 - **`proptest`** fai os casos ao chou e, se un falla, redúceo (*shrinking*): quita anacos e simplifica os que quedan mentres o caso siga fallando, e mostra o máis pequeno que falla. Ao contrario das outras probas ao chou de meiga, que repiten sempre a mesma secuencia *xorshift*, cada execución proba casos novos.
 
 ## `crates/meiga-core/src/term/shell_state.rs`
 
-Desde a subfase 4.1: o que di de si mesma a shell dunha tab ([ADR 0007](../adr/0007-integracion-coa-shell.md) e [ADR 0032](../adr/0032-o-escaner-osc.md), decisión 5): o seu cartafol, e onde está entre o seu *prompt* e a saída dunha orde, co código de saída da última. O [escáner](#cratesmeiga-coresrctermscannerrs) atópao na saída, e o terminal gárdao eiquí, ata que empeza outro programa na tab. Dáo [`Terminal::shell`](#terminal), e [`Changes::shell`](#changes-e-modes) avisa cando cambia. Ata a 4.4, só o mostraba `replay --screen` ([`examples/replay.rs`](#cratesmeiga-coreexamplesreplayrs)); desde a 4.5, úsao a xanela ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)): o cartafol de cada tab, para as súas copias, para o seu programa cando empeza outra vez e para o seu nome, e as marcas, para saber se a súa shell ten unha orde en marcha ([Código › meiga › `session.rs`](meiga.md#cratesmeigasrcsessionrs) e [› `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). Para iso chegaron eiquí, na 4.5, o nome dun cartafol, `Folder::name`; o último cartafol deste equipo, `local_folder`, co equipo do primeiro cartafol de OSC 7; onde empezou a shell, `first_path`; e o aviso de que cambiou o cartafol, que dá `Changes::folder`. Desde a 5.5, para as accións do explorador, a marca B leva a shell que a escribiu, se o di (`IntegratedShell`), e o estado conta os *prompts* que rematou a shell (`prompts`): a tab só escribe nunha shell que di quen é, e, despois de Ctrl+C, agarda o seu *prompt* seguinte ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisións 1 e 3).
+Desde a subfase 4.1: o que di de si mesma a shell dunha tab ([ADR 0007](../adr/0007-integracion-coa-shell.md) e [ADR 0032](../adr/0032-o-escaner-osc.md), decisión 5): o seu cartafol, e onde está entre o seu *prompt* e a saída dunha orde, co código de saída da última. O [escáner](#cratesmeiga-coresrctermscannerrs) atópao na saída, e o terminal gárdao eiquí, ata que empeza outro programa na tab. Dáo [`Terminal::shell`](#terminal), e [`Changes::shell`](#changes-e-modes) avisa cando cambia. Ata a 4.4, só o mostraba `replay --screen` ([`examples/replay.rs`](#cratesmeiga-coreexamplesreplayrs)); desde a 4.5, úsao a xanela ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)): o cartafol de cada tab, para as súas copias, para o seu programa cando empeza outra vez e para o seu nome, e as marcas, para saber se a súa shell ten unha orde en marcha ([Código › meiga › `session.rs`](meiga.md#cratesmeigasrcsessionrs) e [› `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). Para iso chegaron eiquí, na 4.5, o nome dun cartafol, `Folder::name`; o último cartafol deste equipo, `local_folder`, co equipo do primeiro cartafol de OSC 7; onde empezou a shell, `first_path`; e o aviso de que cambiou o cartafol, que dá `Changes::folder`. Desde a 5.5, para as accións do explorador, a marca B leva a shell que a escribiu, se o di (`IntegratedShell`), e o estado conta os *prompts* que rematou a shell (`prompts`): a tab só escribe nunha shell que di quen é, e, despois de Ctrl+C, agarda o seu *prompt* seguinte ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisións 1 e 3). Desde a 5.6, para as rutas de WSL, garda tamén a distribución de WSL que di a marca B dun bash coa integración de meiga, onde están os seus cartafoles de Linux (`distribution`): a tab abre con ela o panel no cartafol do bash pola súa ruta de Windows, e escolle a ruta de Linux que escribe ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisión 1).
 
 ```rust
 //! What the shell of a tab says about itself (ADR 0007 and ADR 0032): its
 //! folder, and where it is between its prompt and the output of a command,
-//! with the exit code of the last one. The scanner finds it in the output
+//! with the exit code of the last one; and, for a bash of WSL, its
+//! distribution (ADR 0042). The scanner finds it in the output
 //! ([`super::scanner`]), and the terminal keeps it here, until a new program
 //! starts in the tab.
 
 use std::mem;
 
 use super::scanner::Report;
+use crate::wsl::Distribution;
 ```
 
 - O comentario do módulo (`//!`) di o mesmo ca o parágrafo de enriba.
-- `use` trae `mem`, para `mem::take`, e `Report`, o que atopa o escáner.
+- `use` trae `mem`, para `mem::take`, e `Report`, o que atopa o escáner; e, desde a 5.6, `Distribution`, a distribución de WSL ([`wsl.rs`](#cratesmeiga-coresrcwslrs)).
 - O módulo é privado (`mod shell_state;`, en [`term/mod.rs`](#cratesmeiga-coresrctermmodrs)), pero os seus tipos reexpórtanse con `pub use`: fóra úsanse como `meiga_core::term::ShellState`, `meiga_core::term::Folder` e `meiga_core::term::Mark`, e, desde a 5.5, `meiga_core::term::IntegratedShell`.
 
 ### O cartafol e as marcas: `Folder` e `Mark`
@@ -7523,7 +8044,7 @@ pub enum Mark {
   - `Windows`: unha ruta de Windows, de OSC 9;9, coma a dan PowerShell e cmd;
   - `Url`: o equipo e a ruta dunha URL, de OSC 7, coma a dan as shells de Linux. En WSL, a ruta é de Linux; e o equipo pode ser outro, coma nunha sesión de SSH, ou ningún, coma en `file:///home/ana`.
 
-  Os dous van en UTF-8, coma os escribiu a shell: meiga non mira se o cartafol existe. Que facer cun cartafol doutro equipo, ou cunha ruta de Linux, decídese cando se use, na 4.5 e na 5.6 ([ADR 0032](../adr/0032-o-escaner-osc.md), decisión 4): desde a 4.5, unha tab só garda os deste equipo ([`local_folder`](#o-que-dixo-a-shell-shellstate)), e unha ruta de Linux só lle vale a un `wsl.exe` ([`in_folder`](#a-copia-no-cartafol-da-shell-starts_in_linux_home-e-in_folder)). Non é o `Folder` dos perfís, onde empeza un perfil ([`profile.rs`](#folder-profile-e-launch)): este é onde está a shell; por iso `profile.rs` o importa co nome `ShellFolder`. Desde a 4.5, ten tamén un método, `name` ([debaixo](#o-nome-dun-cartafol-foldername)), entre os dous tipos.
+  Os dous van en UTF-8, coma os escribiu a shell: meiga non mira se o cartafol existe. Que facer cun cartafol doutro equipo, ou cunha ruta de Linux, decídese cando se use, na 4.5 e na 5.6 ([ADR 0032](../adr/0032-o-escaner-osc.md), decisión 4): desde a 4.5, unha tab só garda os deste equipo ([`local_folder`](#o-que-dixo-a-shell-shellstate)), e unha ruta de Linux só lle vale a un `wsl.exe` ([`in_folder`](#a-copia-no-cartafol-da-shell-starts_in_linux_home-e-in_folder)); e, desde a 5.6, coa distribución que di o B do bash, unha ruta de Linux é tamén un cartafol de Windows, onde abre o panel ([`windows_path`](#de-linux-a-windows-windows_path)). Non é o `Folder` dos perfís, onde empeza un perfil ([`profile.rs`](#folder-profile-e-launch)): este é onde está a shell; por iso `profile.rs` o importa co nome `ShellFolder`. Desde a 4.5, ten tamén un método, `name` ([debaixo](#o-nome-dun-cartafol-foldername)), entre os dous tipos.
 - **`Mark`**: as marcas de OSC 133, que a shell escribe arredor do seu *prompt* e das ordes:
 
   | Variante | Letra | Que di |
@@ -7556,7 +8077,7 @@ Desde a subfase 5.5. **`IntegratedShell`**: a shell cuxa integración de meiga e
 
 - **Por que na marca**, e non polo programa da tab: unha cmd lanzada nunha tab de PowerShell escribe o seu B, e as comiñas teñen que ser as súas; e unha PowerShell que di o seu cartafol con OSC 7 segue sendo PowerShell. O explorador escolle con ela as comiñas ([`Shell::at`](#a-shell-no-seu-prompt-shell-e-at)), e a sesión dunha tab, se cmd corre unha orde ([Código › meiga › `session.rs`](meiga.md#cratesmeigasrcsessionrs)).
 - Atópaa o escáner, en [`integration`](#o-cartafol-de-conemu-e-as-marcas-conemu_folder-mark-e-exit_code). Calquera programa pode escribir unha marca así, coma en todos os terminais: as marcas non levan segredo (ADR 0041, alternativas e consecuencias).
-- É `Copy`, coma `Mark`, que a leva.
+- É `Copy`, coma `Mark`, que a leva. Desde a 5.6, os dous seguen séndoo: a distribución dun bash, que leva texto, vai á parte, nun `Report` propio ([`Report`](#o-que-atopa-report-kind-e-state)).
 
 ### O nome dun cartafol: `Folder::name`
 
@@ -7626,6 +8147,8 @@ pub struct ShellState {
     first_host: Option<String>,
     first_path: Option<String>,
     prompts: u64,
+    distribution: Option<Distribution>,
+    next_distribution: Option<Distribution>,
     changed: bool,
     folder_changed: bool,
 }
@@ -7661,6 +8184,10 @@ impl ShellState {
         self.prompts
     }
 
+    pub const fn distribution(&self) -> Option<&Distribution> {
+        self.distribution.as_ref()
+    }
+
     pub const fn exit_code(&self) -> Option<i32> {
         self.exit_code
     }
@@ -7680,9 +8207,16 @@ impl ShellState {
                     self.folder_changed = true;
                 }
             }
+            Report::Distribution(distribution) => self.next_distribution = Some(distribution),
             Report::Mark(mark) => {
                 if matches!(mark, Mark::Command(_)) {
                     self.prompts += 1;
+                    let distribution = self.next_distribution.take();
+                    if self.distribution != distribution {
+                        self.distribution = distribution;
+                        self.changed = true;
+                        self.folder_changed = true;
+                    }
                 }
                 if self.mark != Some(mark) {
                     self.mark = Some(mark);
@@ -7716,8 +8250,10 @@ impl ShellState {
 | `first_host` | Desde a subfase 4.5: o equipo do primeiro cartafol de OSC 7 que deu o programa, o da súa shell, coma a arranca a tab, coma di o seu comentario. Unha shell que chega a outro, coma con SSH, dá despois cartafoles dese. |
 | `first_path` | Desde a 4.5: a ruta dese primeiro cartafol, onde empezou a shell. |
 | `prompts` | Desde a 5.5: cantos *prompts* rematou a shell, coa marca B, tamén coa mesma marca outra vez, coma di o seu comentario: un máis di que chegou un *prompt* novo. |
+| `distribution` | Desde a 5.6: a distribución de WSL que dixo a última marca B, dun bash de WSL coa integración de meiga, coma di o seu comentario. |
+| `next_distribution` | Desde a 5.6: a distribución que deu o escáner para a marca B que vén xusto despois, coma di o seu comentario. |
 | `changed` | Algo cambiou desde que o terminal colleu os seus cambios por última vez. |
-| `folder_changed` | Desde a 4.5: o cartafol cambiou desde que o terminal colleu os seus cambios por última vez. |
+| `folder_changed` | Desde a 4.5: o cartafol cambiou desde que o terminal colleu os seus cambios por última vez; e, desde a 5.6, tamén a distribución onde está a súa ruta de Linux, coma di o seu comentario. |
 
 - **`#[derive(Default)]`**: un estado sen nada e sen cambios, o dunha tab nova. Fano [`Terminal::new`](#terminal) e, para o programa que empeza outra vez na tab, [`restart`](#o-fin-do-programa-e-o-reinicio-restart-e-at_empty_row_start): desde a 4.5, o programa novo aprende outra vez o seu primeiro equipo.
 - **`folder`**, **`mark`** e **`exit_code`** len o estado; son `const fn`, coma [`Terminal::shell`](#terminal), que o presta.
@@ -7726,11 +8262,13 @@ impl ShellState {
 - **`apply`** colle un `Report` do escáner. Un cartafol ou unha marca só se gardan, e só son un cambio, se son outros: dicir o mesmo outra vez non o é, coma co título ([`replace`](#o-cambio-take_changed-e-replace)). Así, un *prompt* que dá o seu cartafol despois de cada orde non avisa de nada se o cartafol non cambiou. `self.folder.as_ref() != Some(&folder)` compara sen copiar. Desde a 4.5, o primeiro cartafol de OSC 7, mentres non hai primeiro equipo, garda o seu equipo e a súa ruta, en `first_host` e `first_path`; e un cartafol que é outro pon tamén `folder_changed`. `if let … && …`, unha cadea de `let`, mira o cartafol e o primeiro equipo nunha soa condición; e `clone` copia o equipo e a ruta, porque o cartafol vai despois a `folder`.
 - **O código de saída** só o cambia D, e queda mentres se mostra o seguinte *prompt* e corre a seguinte orde, ata o D seguinte. Un D sen código deixa a orde sen el, coma no Windows Terminal: o código de antes era doutra orde. O mesmo D outra vez, co mesmo código, non é un cambio.
 - **`prompts`**, desde a 5.5: cantos *prompts* rematou a shell, coa marca B, coma di o seu comentario. Cada B, diga ou non a súa shell, suma un en `apply`, tamén se a última marca xa era ese B, coma despois de Ctrl+C nunha liña, onde a shell mostra outro *prompt* sen escribir C nin D: entón a marca non cambia, e non é un cambio, pero o número sobe. A tab do panel do explorador apunta o número cando manda Ctrl+C, e escribe o `cd` cando sobe, cun *prompt* novo e a súa liña sen tocar ([Código › meiga › `session.rs`](meiga.md#cratesmeigasrcsessionrs) e [› `tabs.rs`](meiga.md#cratesmeigasrctabsrs); [ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 3). Un `u64` non se enche: nin cun *prompt* cada microsegundo. É `const fn`, coma `mark`.
-- **`take_changed`** di se algo cambiou desde a última vez que se lle preguntou, e esquéceo: `mem::take` devolve o valor e deixa `false`. Pregúntao [`take_changes`](#cursor-e-take_changes) ao final de cada `feed` e de cada `end_sync`, para `Changes::shell`. **`take_folder_changed`**, desde a 4.5, igual, pero só para o cartafol, coma di o seu comentario, para `Changes::folder`.
+- **`distribution`**, desde a 5.6: a distribución de WSL onde corre a shell, coma dixo a última marca B, se é un bash de WSL coa integración de meiga, coma di o seu comentario ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisión 1): os seus cartafoles de Linux están nela. Un B doutra shell, ou dun bash que non a di, coma noutro equipo ou despois de `su -`, non di ningunha. Dáa prestada, e é `const fn`, coma `folder`. Lena a sesión da tab, que a garda co seu cartafol ([Código › meiga › `session.rs`](meiga.md#cratesmeigasrcsessionrs)), e, con ela, a shell de WSL do *prompt* ([`Shell::at`](#a-shell-no-seu-prompt-shell-e-at)).
+- **A distribución, no seu B**, desde a 5.6, coma di agora o comentario de `apply`: o escáner dá `Report::Distribution` xusto antes do B que a di ([`end_text`](#o-texto-read_text-e-end_text)), e `apply` gárdaa en `next_distribution`, sen ningún cambio. Cada B, diga ou non a súa shell, toma a súa (`take`), ou ningunha, e, se é outra ca a de antes, gárdaa en `distribution`, cun cambio, tamén do cartafol: a mesma ruta de Linux é outro cartafol de Windows noutra distribución, e a xanela colle outra vez o cartafol da tab. As outras marcas non a cambian, e a mesma outra vez non é un cambio. `take` deixa `next_distribution` en `None`: unha distribución só vale para o seu B.
+- **`take_changed`** di se algo cambiou desde a última vez que se lle preguntou, e esquéceo: `mem::take` devolve o valor e deixa `false`. Pregúntao [`take_changes`](#cursor-e-take_changes) ao final de cada `feed` e de cada `end_sync`, para `Changes::shell`. **`take_folder_changed`**, desde a 4.5, igual, pero só para o cartafol, para `Changes::folder`; e, desde a 5.6, tamén cando cambia a distribución de WSL, onde están os seus cartafoles de Linux, coma di o seu comentario desde `84dc855`. Ata entón, o comentario non a nomeaba: atopouse ao documentalo.
 - `apply`, `take_changed` e, desde a 4.5, `take_folder_changed` son `pub(super)`: só os chama o módulo `term`. Fóra, o estado só se le.
 - **As marcas non levan fila**: o terminal sabe en que punto está a shell, pero non en que fila da pantalla escribiu cada marca. Para levala, habería que aplicar cada marca na orde de `vte`, tamén despois dunha actualización sincronizada; e o plan só pide o cartafol, o estado e o código ([ADR 0032 › Alternativas consideradas](../adr/0032-o-escaner-osc.md#alternativas-consideradas)).
 
-**Probas.** Non ten probas propias: compróbano cinco probas do terminal ([`tests.rs`](#cratesmeiga-coresrctermtestsrs)), as tres da 4.1 a través de `feed`, coa saída dun programa, e, desde a 4.5, dúas máis: unha de `local_folder` e `first_path`, tamén a través de `feed`, e outra de `Folder::name`, con cartafoles feitos a man; e a gravación de pwsh, coa saída de verdade ([`tests/recordings.rs`](#cratesmeiga-coretestsrecordingsrs)). Desde a 5.5, tres das catro probas novas do terminal miran tamén `prompts` e a marca B coa súa shell, ou sen ela; e as do escáner, a shell que le no B.
+**Probas.** Non ten probas propias: compróbano cinco probas do terminal ([`tests.rs`](#cratesmeiga-coresrctermtestsrs)), as tres da 4.1 a través de `feed`, coa saída dun programa, e, desde a 4.5, dúas máis: unha de `local_folder` e `first_path`, tamén a través de `feed`, e outra de `Folder::name`, con cartafoles feitos a man; e a gravación de pwsh, coa saída de verdade ([`tests/recordings.rs`](#cratesmeiga-coretestsrecordingsrs)). Desde a 5.5, tres das catro probas novas do terminal miran tamén `prompts` e a marca B coa súa shell, ou sen ela; e as do escáner, a shell que le no B. Desde a 5.6, unha proba nova do terminal, `a_bash_of_wsl_says_its_distribution_at_each_prompt`, mira a distribución de cada B, cos cambios do cartafol; e unha do escáner, a que le no B.
 
 ## `crates/meiga-core/src/term/recording.rs`
 
@@ -7774,7 +8312,7 @@ E despois, para cada bloque:
 
 ## `crates/meiga-core/src/term/tests.rs`
 
-As sesenta e unha probas do terminal, nun arquivo aparte para que `mod.rs` sexa máis curto. É un submódulo de `term` (`#[cfg(test)] mod tests;`, ao final de `mod.rs`), así que ve tamén os seus tipos privados. Doce axudantes: `copy` copia o terminal enteiro nunha `Screen` nova; `responses` recolle as respostas; `narrow` crea unha cela cun carácter, sen cores nin estilos; desde a subfase 1.8, `marks` mostra as celas seleccionadas dunha fila, `#` as que levan `CellFlags::SELECTED` e `.` as outras; desde a 1.9, `texts` dá o texto de cada fila que se ve, `cursor_at`, a fila e a columna do cursor, e `ten_lines`, un terminal de 10 × 3 coas liñas do 1 ao 10, 7 delas no historial; desde a revisión do código da 1.9, `assert_the_rows_go_into_the_history`, que, coa vista dúas filas arriba, comproba que dúas liñas novas ao final da pantalla meten dúas filas no historial e que a vista segue mostrando as mesmas; desde a 3.1, `title_changed`, os `Changes` só cun título que cambiou; e, desde a 4.1, `win32_input_after`, se o win32-input-mode está activo nun terminal novo despois dunhas lecturas, e `shell_changed`, os `Changes` só cun cambio do que di a shell; e, desde a 4.5, `folder_changed`, os de `shell_changed` cun cartafol novo, coma di o seu comentario. Desde a 5.5, tamén unha constante, `PROMPT`: un *prompt* de PowerShell despois dun salto de liña, entre as súas marcas A e B, rematadas en ST, coma di o seu comentario. Desde a 1.8, cinco probas comproban a selección, e a proba aleatoria cámbiaa tamén. Desde a 1.9, trece comproban o cambio de tamaño, a pantalla principal á parte e a vista do historial, e a proba aleatoria move tamén a vista. Desde a 2.7, dúas comproban o reinicio e se o cursor está ao principio dunha fila baleira. Desde a 3.1, sete comproban o título e os títulos gardados a través de `feed`, coa saída dun programa ([ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md); as dos `Titles` sós están en [`term/title.rs`](#cratesmeiga-coresrctermtitlers)): co código do M3, cinco delas fallan, e as outras dúas, `saving_no_title_gives_back_no_title` e `osc_1_and_21_do_not_change_the_title`, describen o que xa pasaba. E desde a 4.1 ([ADR 0032](../adr/0032-o-escaner-osc.md)), cinco comproban o win32-input-mode, que desde entón segue o [`Hooked`](#os-métodos-de-handler): cos casos das dez probas do escáner anterior, agora a través de `feed`, e co que trae o cambio, o reinicio na orde da saída e a actualización sincronizada. Outras tres comproban o que di a shell; desde a 4.5 ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)), esperan tamén `Changes::folder` cos cartafoles novos, e dúas máis comproban os cartafoles deste equipo, con onde empezou a shell, e o nome dun cartafol. E desde a 5.5 ([ADR 0041](../adr/0041-as-accions-do-explorador.md)), cinco: catro comproban onde empeza a liña de ordes do *prompt*, se segue sen tocar, e os *prompts* que conta a shell; e unha, desde `2167907`, se o programa deu algún título.
+As sesenta e dúas probas do terminal, nun arquivo aparte para que `mod.rs` sexa máis curto. É un submódulo de `term` (`#[cfg(test)] mod tests;`, ao final de `mod.rs`), así que ve tamén os seus tipos privados. Doce axudantes: `copy` copia o terminal enteiro nunha `Screen` nova; `responses` recolle as respostas; `narrow` crea unha cela cun carácter, sen cores nin estilos; desde a subfase 1.8, `marks` mostra as celas seleccionadas dunha fila, `#` as que levan `CellFlags::SELECTED` e `.` as outras; desde a 1.9, `texts` dá o texto de cada fila que se ve, `cursor_at`, a fila e a columna do cursor, e `ten_lines`, un terminal de 10 × 3 coas liñas do 1 ao 10, 7 delas no historial; desde a revisión do código da 1.9, `assert_the_rows_go_into_the_history`, que, coa vista dúas filas arriba, comproba que dúas liñas novas ao final da pantalla meten dúas filas no historial e que a vista segue mostrando as mesmas; desde a 3.1, `title_changed`, os `Changes` só cun título que cambiou; e, desde a 4.1, `win32_input_after`, se o win32-input-mode está activo nun terminal novo despois dunhas lecturas, e `shell_changed`, os `Changes` só cun cambio do que di a shell; e, desde a 4.5, `folder_changed`, os de `shell_changed` cun cartafol novo, coma di o seu comentario. Desde a 5.5, tamén unha constante, `PROMPT`: un *prompt* de PowerShell despois dun salto de liña, entre as súas marcas A e B, rematadas en ST, coma di o seu comentario. Desde a 1.8, cinco probas comproban a selección, e a proba aleatoria cámbiaa tamén. Desde a 1.9, trece comproban o cambio de tamaño, a pantalla principal á parte e a vista do historial, e a proba aleatoria move tamén a vista. Desde a 2.7, dúas comproban o reinicio e se o cursor está ao principio dunha fila baleira. Desde a 3.1, sete comproban o título e os títulos gardados a través de `feed`, coa saída dun programa ([ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md); as dos `Titles` sós están en [`term/title.rs`](#cratesmeiga-coresrctermtitlers)): co código do M3, cinco delas fallan, e as outras dúas, `saving_no_title_gives_back_no_title` e `osc_1_and_21_do_not_change_the_title`, describen o que xa pasaba. E desde a 4.1 ([ADR 0032](../adr/0032-o-escaner-osc.md)), cinco comproban o win32-input-mode, que desde entón segue o [`Hooked`](#os-métodos-de-handler): cos casos das dez probas do escáner anterior, agora a través de `feed`, e co que trae o cambio, o reinicio na orde da saída e a actualización sincronizada. Outras tres comproban o que di a shell; desde a 4.5 ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)), esperan tamén `Changes::folder` cos cartafoles novos, e dúas máis comproban os cartafoles deste equipo, con onde empezou a shell, e o nome dun cartafol. E desde a 5.5 ([ADR 0041](../adr/0041-as-accions-do-explorador.md)), cinco: catro comproban onde empeza a liña de ordes do *prompt*, se segue sen tocar, e os *prompts* que conta a shell; e unha, desde `2167907`, se o programa deu algún título. E desde a 5.6 ([ADR 0042](../adr/0042-as-rutas-de-wsl.md)), unha, a distribución de WSL que di o B dun bash, coa `Distribution` que o arquivo importa desde entón.
 
 | Proba | Que comproba |
 |---|---|
@@ -7806,6 +8344,7 @@ As sesenta e unha probas do terminal, nun arquivo aparte para que `mod.rs` sexa 
 | `the_command_line_of_a_prompt_is_untouched_until_something_is_written_after_it` | Desde a 5.5. Nun terminal de 20 × 4, coma di o primeiro comentario, antes do primeiro *prompt* o terminal non sabe, e a shell non rematou ningún. Despois de `PROMPT`, a liña está sen tocar, e a shell rematou un. Coma di o segundo, modos, cores, un título e o cursor posto outra vez onde está non a tocan. O que se teclea, que escribe a shell, `abc`, si; e borralo con tres BS e `CSI K` non a deixa sen tocar, coma di o terceiro. E, coma di o último, despois de Ctrl+C, `^C`, un *prompt* novo coa mesma marca está sen tocar outra vez, e a shell rematou dous, aínda que a marca segue sendo o mesmo B, que non di ningunha shell. |
 | `what_comes_after_the_prompt_in_the_same_read_counts` | Desde a 5.5. Na mesma lectura ca `PROMPT`, `dir` toca a liña. E, coma di o comentario, de dous *prompts* nunha lectura, rematados en BEL, con `x` e un salto de liña entre eles, conta o último: a liña está sen tocar, e a shell rematou tres. |
 | `only_the_mark_b_counts_a_prompt_whatever_shell_it_says` | Desde a 5.5. A, C, D e outro A non rematan ningún *prompt*. Un B de bash, `meiga=bash`, remata un, coa marca `Command(Some(Bash))`, e a liña está sen tocar; e, coma di o comentario, un B que non di ningunha shell, coma o dun tema antes do de meiga, é unha marca máis: remata outro, coa marca `Command(None)`, e a súa liña tamén está sen tocar. |
+| `a_bash_of_wsl_says_its_distribution_at_each_prompt` | Desde a 5.6. Nun terminal de 20 × 4, despois do OSC 7 de `/home/ana`, un *prompt* de bash cuxo B di `wsl=Ubuntu;mnt=/mnt/`: coma di o primeiro comentario, a súa ruta de Linux xa está nela, un cambio do cartafol (`folder_changed`), e a distribución é Ubuntu, coas unidades en `/mnt/`. Coma di o segundo, o mesmo *prompt* outra vez non o é, só da shell (`shell_changed`), coa mesma distribución; e, coma di o terceiro, as outras marcas, C, D e A, non din ningunha, e queda. Coma di o cuarto, un B doutra shell, coma a PowerShell onde rematou o bash, non di ningunha, e é un cambio do cartafol; e un B de bash que non a di, tampouco. E, coma di o último, un programa novo (`restart`) esquéceo. |
 | `moving_the_cursor_or_the_rows_touches_the_command_line` | Desde a 5.5. Despois de `PROMPT`, o cursor movido unha columna á esquerda (`CSI D`) toca a liña; e, coma di o primeiro comentario, as filas que soben ao historial sen un salto de liña (`CSI S`), tamén. Coma di o segundo, un tamaño novo, un reinicio (`ESC c`) e un programa novo (`restart`), despois de cadanseu `PROMPT`, tamén. E, coma di o último, un `PROMPT` dentro dunha actualización sincronizada non deixa a liña sen tocar, nin cando `end_sync` a mostra: o seguinte `PROMPT`, fóra dela, si. |
 | `the_name_of_a_folder_is_the_last_part_of_its_path` | Desde a 4.5. Os nomes da táboa de [`Folder::name`](#o-nome-dun-cartafol-foldername): co persoal `C:\Users\ana`, os das rutas de Windows, desde `ff7fa7b` tamén `\\?\C:\`, que queda enteira, e o persoal noutras maiúsculas e cun separador, coma di o comentario, e `C:\Users\ana\x`, que non o é; sen persoal, `C:\Users\ana` é `ana`. Co persoal `/home/ana`, os das URL, tamén `/home/Ana`, porque Linux distingue maiúsculas, coma di o outro comentario; e sen el, `/home/ana` é `ana`. |
 | `colours_and_styles_reach_the_cells` | As cores de 16, de 256 e *truecolor*, do texto e do fondo, e todos os estilos, tamén os cinco subliñados. |
@@ -12780,7 +13319,7 @@ const fn crumb(columns: Range<usize>, folder: usize) -> Crumb {
 
 ## `crates/meiga-core/src/explorer/mod.rs`
 
-Desde a subfase 5.1: o **modelo do explorador**, sen Windows ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md), decisión 7; [Arquitectura › O explorador](../arquitectura.md#o-explorador)). O explorador fai as funcións 3 e 6 de meiga: moverse polos cartafoles sen escribir `cd`, e buscar por debaixo do cartafol da tab. A fase 5 faino por partes, e este módulo é a base das seguintes: o cartafol que mostra, coas súas entradas ou o erro que non deixou lelas; as entradas que mostra, coas ocultas ou sen elas; a seleccionada; e o cartafol ao que vai mentres a plataforma o le. Non le ningún cartafol: pídeo, e toma a resposta. A lectura, nun fío propio, está en `meiga-win` ([Código › meiga-win › `folders.rs`](meiga-win.md#cratesmeiga-winsrcfoldersrs)); e o que fan outros exploradores, do que saen estas regras, en [Tecnoloxías › Os cartafoles noutros programas](../tecnoloxias.md#73-os-cartafoles-noutros-programas). Na 5.1 úsano as súas probas e o exemplo `folders` de `meiga-win` ([`examples/folders.rs`](meiga-win.md#cratesmeiga-winexamplesfoldersrs)), pero non `meiga.exe`, que o usará desde a 5.2, co panel: por iso `meiga.exe` segue igual ca na 4.5, coas mesmas 1 353 funcións, dos mesmos tamaños. Desde a 5.2 úsao o panel do explorador ([Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs); [ADR 0038](../adr/0038-o-panel-do-explorador.md)), que o debuxa, co teclado e co rato, e que chega con el a This PC, por riba das raíces, que lista as unidades ([`THIS_PC`](#this-pc-this_pc)). Para o panel chegaron eiquí `open_at`, que abre un cartafol seleccionando nel unha entrada, coma as partes da ruta na súa cabeceira, e a subida desde unha raíz a This PC ([Ir a un cartafol](#ir-a-un-cartafol-open-open_at-enter-parent-this_pc-refresh-e-request)); e, con eles, o modelo e a lectura dos cartafoles da 5.1 chegan por fin a `meiga.exe`. Desde a 5.3, filtra as entradas ([ADR 0039](../adr/0039-o-filtro-do-explorador.md), decisións 4 e 8): mostra só as que teñen as letras do filtro en orde, da mellor puntuación para abaixo, coa mellor seleccionada, coa busca de [`search`](#cratesmeiga-coresrcsearchmodrs); e, sen filtro, todas outra vez, coa mesma seleccionada. O filtro é o do cartafol ao que vai: ir a outro empeza sen el, e ler outra vez o mesmo consérvao ([O filtro](#o-filtro-filter-set_filter-clear_filter-apply_filter-filtered-total-e-positions)). E chegou `this_pc`, que vai a This PC desde calquera cartafol, para a icona á esquerda da ruta (decisión 9). Desde a 5.4, cun filtro, busca tamén por debaixo do seu cartafol, fóra de This PC ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), decisión 16): pídelle á plataforma unha busca ([`Search`](#a-busca-search-found-progress-batch-e-change)), que percorre unha vez os cartafoles de debaixo nun fío propio e filtra o que gardou con cada filtro ([Código › meiga-win › `walk.rs`](meiga-win.md#cratesmeiga-winsrcwalkrs)), e toma as partes da súa resposta, das que garda as mellores entradas, mesturadas coas do cartafol pola puntuación ([A busca por debaixo do cartafol](#a-busca-por-debaixo-do-cartafol-search_below-search-found-e-progress)). Con ela chegaron `IGNORED`, os cartafoles que salta a busca, e `KEPT`, cantas das súas entradas garda o explorador; o cartafol de cada entrada atopada por debaixo, `Entry::folder`; e `enter` entra nun cartafol atopado por debaixo, ou vai ao cartafol dun arquivo, seleccionándoo nel (decisión 10).
+Desde a subfase 5.1: o **modelo do explorador**, sen Windows ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md), decisión 7; [Arquitectura › O explorador](../arquitectura.md#o-explorador)). O explorador fai as funcións 3 e 6 de meiga: moverse polos cartafoles sen escribir `cd`, e buscar por debaixo do cartafol da tab. A fase 5 faino por partes, e este módulo é a base das seguintes: o cartafol que mostra, coas súas entradas ou o erro que non deixou lelas; as entradas que mostra, coas ocultas ou sen elas; a seleccionada; e o cartafol ao que vai mentres a plataforma o le. Non le ningún cartafol: pídeo, e toma a resposta. A lectura, nun fío propio, está en `meiga-win` ([Código › meiga-win › `folders.rs`](meiga-win.md#cratesmeiga-winsrcfoldersrs)); e o que fan outros exploradores, do que saen estas regras, en [Tecnoloxías › Os cartafoles noutros programas](../tecnoloxias.md#73-os-cartafoles-noutros-programas). Na 5.1 úsano as súas probas e o exemplo `folders` de `meiga-win` ([`examples/folders.rs`](meiga-win.md#cratesmeiga-winexamplesfoldersrs)), pero non `meiga.exe`, que o usará desde a 5.2, co panel: por iso `meiga.exe` segue igual ca na 4.5, coas mesmas 1 353 funcións, dos mesmos tamaños. Desde a 5.2 úsao o panel do explorador ([Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs); [ADR 0038](../adr/0038-o-panel-do-explorador.md)), que o debuxa, co teclado e co rato, e que chega con el a This PC, por riba das raíces, que lista as unidades ([`THIS_PC`](#this-pc-this_pc)). Para o panel chegaron eiquí `open_at`, que abre un cartafol seleccionando nel unha entrada, coma as partes da ruta na súa cabeceira, e a subida desde unha raíz a This PC ([Ir a un cartafol](#ir-a-un-cartafol-open-open_at-enter-parent-this_pc-refresh-e-request)); e, con eles, o modelo e a lectura dos cartafoles da 5.1 chegan por fin a `meiga.exe`. Desde a 5.3, filtra as entradas ([ADR 0039](../adr/0039-o-filtro-do-explorador.md), decisións 4 e 8): mostra só as que teñen as letras do filtro en orde, da mellor puntuación para abaixo, coa mellor seleccionada, coa busca de [`search`](#cratesmeiga-coresrcsearchmodrs); e, sen filtro, todas outra vez, coa mesma seleccionada. O filtro é o do cartafol ao que vai: ir a outro empeza sen el, e ler outra vez o mesmo consérvao ([O filtro](#o-filtro-filter-set_filter-clear_filter-apply_filter-filtered-total-e-positions)). E chegou `this_pc`, que vai a This PC desde calquera cartafol, para a icona á esquerda da ruta (decisión 9). Desde a 5.4, cun filtro, busca tamén por debaixo do seu cartafol, fóra de This PC ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), decisión 16): pídelle á plataforma unha busca ([`Search`](#a-busca-search-found-progress-batch-e-change)), que percorre unha vez os cartafoles de debaixo nun fío propio e filtra o que gardou con cada filtro ([Código › meiga-win › `walk.rs`](meiga-win.md#cratesmeiga-winsrcwalkrs)), e toma as partes da súa resposta, das que garda as mellores entradas, mesturadas coas do cartafol pola puntuación ([A busca por debaixo do cartafol](#a-busca-por-debaixo-do-cartafol-search_below-search-found-e-progress)). Con ela chegaron `IGNORED`, os cartafoles que salta a busca, e `KEPT`, cantas das súas entradas garda o explorador; o cartafol de cada entrada atopada por debaixo, `Entry::folder`; e `enter` entra nun cartafol atopado por debaixo, ou vai ao cartafol dun arquivo, seleccionándoo nel (decisión 10). Desde a 5.6, vai tamén polos cartafoles de WSL ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisións 9 e 10): coa distribución do bash da tab ([`set_distribution`](#o-explorador-pending-e-explorer)), o cartafol onde esta monta unha unidade, coma `\\wsl.localhost\Ubuntu\mnt\c`, que o seu recurso denega, é a unidade mesma, `C:\` ([`request`](#ir-a-un-cartafol-open-open_at-enter-parent-this_pc-refresh-e-request)); e This PC lista tamén as distribucións, coma `\\wsl.localhost\Ubuntu\`, e subir desde a raíz dunha selecciónaa nel ([`this_pc_name`](#a-entrada-dunha-raíz-en-this-pc-this_pc_name)).
 
 ```rust
 //! The explorer of folders (ADR 0037), without Windows: the entries of a
@@ -12797,9 +13336,10 @@ Desde a subfase 5.1: o **modelo do explorador**, sen Windows ([ADR 0037](../adr/
 //! comes, the explorer keeps showing what it showed, and says what it reads.
 //!
 //! It selects by the exact name: when it goes up, the folder where it was,
-//! or from a root, its drive in This PC ([`path::THIS_PC`]), which lists
-//! the drives; when it reads the folder again, the entry that was selected;
-//! and when it hides the hidden entries, the next one that it shows.
+//! or from a root, its drive or its distribution of WSL in This PC
+//! ([`path::THIS_PC`]), which lists them; when it reads the folder again,
+//! the entry that was selected; and when it hides the hidden entries, the
+//! next one that it shows.
 //!
 //! With a filter (subphase 5.3, ADR 0039), it shows only the entries whose
 //! names have its letters in order, from the best score down
@@ -12820,8 +13360,9 @@ Desde a subfase 5.1: o **modelo do explorador**, sen Windows ([ADR 0037](../adr/
 //! selection, the best entry stays selected.
 //!
 //! Subphase 5.2 draws it, with the keys and the mouse; 5.5 takes the shell
-//! of the tab to one of its folders, and 5.6 goes through the folders of
-//! WSL.
+//! of the tab to one of its folders; and 5.6 goes through the folders of
+//! WSL (ADR 0042): to the drive itself from where the distribution of the
+//! tab mounts it, and This PC lists the distributions, with the drives.
 
 pub mod path;
 #[cfg(test)]
@@ -12831,13 +13372,15 @@ use std::cmp::{Ordering, Reverse};
 
 use crate::search::{Matcher, Query};
 use crate::sort::merge_sort_by;
+use crate::wsl::Distribution;
 ```
 
-- **O comentario do módulo** (`//!`) di o que garda o explorador e a súa regra principal: nunca le un cartafol. Cada cartafol ao que vai é unha petición, un [`Request`](#as-peticións-ticket-e-request), co seu número, o [`Ticket`](#as-peticións-ticket-e-request); a plataforma léo nun fío propio, e devolve a súa listaxe, ou por que non o puido ler, con ese número ([`listed`](#a-resposta-da-plataforma-listed)). Só conta a resposta á última petición: unha que chega despois doutra petición máis nova descártase. Mentres non chega, o explorador segue mostrando o que mostraba, e di que le. Despois, como selecciona, polo nome exacto; e as subfases que o usarán: a 5.2 debúxao, coas teclas e o rato; a 5.5 leva a shell da tab a un dos seus cartafoles; e a 5.6 percorre os de WSL. Desde a 5.2, di tamén que, ao subir desde unha raíz, selecciona a súa unidade en This PC, que lista as unidades. Desde a 5.3, di tamén que, cun filtro, só mostra as entradas que teñen as súas letras en orde, da mellor puntuación para abaixo, e selecciona a mellor; que sen el mostra todas outra vez, coa mesma seleccionada; e que o filtro é o do cartafol ao que vai: ir a outro empeza sen filtro, e ler outra vez o mesmo consérvao. Ata a 5.2, a lista das subfases dicía tamén que a 5.3 filtraría as súas entradas. Desde a 5.4, di tamén que, cun filtro, busca por debaixo do seu cartafol, agás en This PC: pídelle á plataforma unha [`Search`](#a-busca-search-found-progress-batch-e-change), que percorre unha vez os cartafoles de debaixo, nun fío propio, e devolve por partes, os [`Batch`](#a-busca-search-found-progress-batch-e-change), as entradas cuxos nomes casan co filtro, co *ticket* da busca; que cada letra pide outra busca, e a plataforma filtra outra vez o que percorreu; e que o explorador garda as mellores [`KEPT`](#os-cartafoles-que-salta-a-busca-e-os-que-garda-ignored-e-kept) entradas de abaixo, e móstraas entre as do seu cartafol, pola súa puntuación: coa mesma, primeiro as do cartafol, despois as menos fondas, e despois na orde na que chegaron; e que, mentres o usuario non move a selección, segue seleccionada a mellor. Ata a 5.3, a lista das subfases dicía tamén que a 5.4 buscaría por debaixo do seu cartafol.
+- **O comentario do módulo** (`//!`) di o que garda o explorador e a súa regra principal: nunca le un cartafol. Cada cartafol ao que vai é unha petición, un [`Request`](#as-peticións-ticket-e-request), co seu número, o [`Ticket`](#as-peticións-ticket-e-request); a plataforma léo nun fío propio, e devolve a súa listaxe, ou por que non o puido ler, con ese número ([`listed`](#a-resposta-da-plataforma-listed)). Só conta a resposta á última petición: unha que chega despois doutra petición máis nova descártase. Mentres non chega, o explorador segue mostrando o que mostraba, e di que le. Despois, como selecciona, polo nome exacto; e as subfases que o usarán: a 5.2 debúxao, coas teclas e o rato; a 5.5 leva a shell da tab a un dos seus cartafoles; e a 5.6 percorre os de WSL. Desde a 5.2, di tamén que, ao subir desde unha raíz, selecciona a súa unidade en This PC, que lista as unidades. Desde a 5.3, di tamén que, cun filtro, só mostra as entradas que teñen as súas letras en orde, da mellor puntuación para abaixo, e selecciona a mellor; que sen el mostra todas outra vez, coa mesma seleccionada; e que o filtro é o do cartafol ao que vai: ir a outro empeza sen filtro, e ler outra vez o mesmo consérvao. Ata a 5.2, a lista das subfases dicía tamén que a 5.3 filtraría as súas entradas. Desde a 5.4, di tamén que, cun filtro, busca por debaixo do seu cartafol, agás en This PC: pídelle á plataforma unha [`Search`](#a-busca-search-found-progress-batch-e-change), que percorre unha vez os cartafoles de debaixo, nun fío propio, e devolve por partes, os [`Batch`](#a-busca-search-found-progress-batch-e-change), as entradas cuxos nomes casan co filtro, co *ticket* da busca; que cada letra pide outra busca, e a plataforma filtra outra vez o que percorreu; e que o explorador garda as mellores [`KEPT`](#os-cartafoles-que-salta-a-busca-e-os-que-garda-ignored-e-kept) entradas de abaixo, e móstraas entre as do seu cartafol, pola súa puntuación: coa mesma, primeiro as do cartafol, despois as menos fondas, e despois na orde na que chegaron; e que, mentres o usuario non move a selección, segue seleccionada a mellor. Ata a 5.3, a lista das subfases dicía tamén que a 5.4 buscaría por debaixo do seu cartafol. Desde a 5.6, a lista das subfases di o que fai a 5.6: vai á unidade mesma desde o cartafol onde a monta a distribución da tab, e This PC lista as distribucións, coas unidades; ata entón, dicía só que a 5.6 percorrería os cartafoles de WSL. Desde `518e2a7`, o parágrafo da selección di tamén que, subindo desde unha raíz, selecciona a súa unidade ou a súa distribución de WSL en This PC, que as lista; ata entón, dicía só a súa unidade, e que This PC lista as unidades.
 - **`pub mod path;`**: as rutas de Windows, públicas, porque tamén as usa a plataforma: `meiga_core::explorer::path::normalize` ([`path.rs`](#cratesmeiga-coresrcexplorerpathrs)). **`mod tests;`**: as probas, só con `cargo test` (`#[cfg(test)]`), nun arquivo aparte ([`tests.rs`](#cratesmeiga-coresrcexplorertestsrs)). Coma `model`, `term` e `ui`, o módulo ten submódulos, así que vai nun cartafol, `src/explorer/`, e este arquivo é o seu `mod.rs`.
 - **`Matcher`** e **`Query`**, desde a 5.3, da busca ([`search`](#cratesmeiga-coresrcsearchmodrs)): as letras do filtro, e quen puntúa os nomes con elas e di onde van nelas.
 - **`merge_sort_by`**, de [`sort.rs`](#a-ordenación-por-mestura-short-merge_sort_by-e-merge_sort), ordena as entradas ([`sort_by`](#a-orde-da-listaxe-sort_by-entry-e-name)) e, desde a 5.3, as que pasan o filtro, pola súa puntuación ([`show`](#o-que-mostra-shown)).
 - **`Reverse`**, desde a 5.4, de `std::cmp`, dálle a volta a unha orde: na clave das entradas atopadas por debaixo, a puntuación máis alta vai primeiro ([`Found::key`](#a-busca-search-found-progress-batch-e-change)).
+- **`Distribution`**, desde a 5.6, a distribución de WSL do bash da tab ([`wsl.rs`](#cratesmeiga-coresrcwslrs)), coa que o explorador vai desde as montaxes das unidades ás unidades.
 
 O camiño dun cartafol, desde que se pide ata que se mostra:
 
@@ -12918,7 +13461,7 @@ pub struct Entry<'a> {
 | `hidden` | Oculta, coma marca Windows algunhas entradas. | Só a mostra se mostra as ocultas. |
 | `lossy` | O seu nome non é UTF-16 válido, coma permite Windows: a listaxe ten o nome con U+FFFD (�) no lugar do que non o é. | Non entra nela nin dá a súa ruta, porque non a pode escribir. |
 
-- **Son independentes**, e decídeos a plataforma, polos atributos e a etiqueta de cada entrada ([`kind`](meiga-win.md#o-que-é-cada-entrada-kind)). `Documents and Settings`, en `C:\`, é unha *junction* oculta a un cartafol: `folder`, `link` e `hidden` á vez. Unha ligazón simbólica a un arquivo só é `link`; e unha de WSL, que non leva o atributo de cartafol, tampouco é `folder`, aínda que leve a un cartafol: a 5.6 decide que facer con elas (ADR 0037, consecuencias).
+- **Son independentes**, e decídeos a plataforma, polos atributos e a etiqueta de cada entrada ([`kind`](meiga-win.md#o-que-é-cada-entrada-kind)). `Documents and Settings`, en `C:\`, é unha *junction* oculta a un cartafol: `folder`, `link` e `hidden` á vez. Unha ligazón simbólica a un arquivo só é `link`; e unha de WSL, que non leva o atributo de cartafol, tampouco é `folder`, aínda que leve a un cartafol: a 5.6 decide que facer con elas (ADR 0037, consecuencias), e quedan así, ligazóns e non cartafoles, porque Windows non as abre polo recurso de WSL: → non entra nelas, e Intro escribe a súa ruta ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisión 6). Desde a 5.6, nos cartafoles de `\\wsl.localhost` e de `\\wsl$`, a plataforma marca tamén `hidden` os nomes que empezan por punto, coma os oculta `ls` (decisión 11; [Código › meiga-win › `folders.rs`](meiga-win.md#cratesmeiga-winsrcfoldersrs)).
 - **Na busca por debaixo do cartafol**, desde a 5.4, a plataforma percorre só os cartafoles que non son `link` nin `lossy`: as ligazóns e os cartafoles cun nome que non é UTF-16 válido atópanse, pero non se percorren; e as ocultas só contan se o explorador as mostra ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), decisión 6; [Código › meiga-win › `keep`](meiga-win.md#os-cartafoles-de-debaixo-read-e-keep)).
 - `derive`: `Copy`, porque son catro `bool`, catro bytes; `Default`, que dá todo `false`, un arquivo; `PartialEq` e `Eq`, que usan as probas; e `Hash`.
 - **`Entry<'a>`**: o nome e o `Kind` dunha entrada. O nome é un `&str` prestado da listaxe (`'a`): ler as entradas non copia ningún texto. Os campos son públicos, porque unha `Entry` só se le. Desde a 5.4, é tamén unha entrada atopada por debaixo do cartafol, e leva `folder`, onde está, coma din os comentarios: o seu cartafol desde o do explorador, coma `src\explorer`, que o panel mostra despois do nome; e, nas do cartafol, un texto baleiro. Os dous textos dunha de abaixo son anacos da súa ruta, que garda o explorador ([`Found`](#a-busca-search-found-progress-batch-e-change)).
@@ -13593,12 +14136,15 @@ pub struct Explorer {
     filter: String,
     /// Scores the names for the filter, with the memory that it keeps.
     matcher: Matcher,
+    /// The distribution of WSL of the shell of its tab, whose folders where
+    /// it mounts the drives are the drives (ADR 0042).
+    distribution: Option<Distribution>,
 }
 ```
 
 - **`Pending`**, privado: a petición que agarda o explorador, e o nome da entrada que seleccionará cando chegue a súa resposta, coma di o seu comentario: ao subir, o cartafol de onde vén; ao ler outra vez, a que estaba seleccionada; e ao abrir ou ao entrar, ningún, que é a primeira. Desde a 5.3, un filtro que cambia mentres agarda cambia tamén ese nome ([`set_filter`](#o-filtro-filter-set_filter-clear_filter-apply_filter-filtered-total-e-positions)).
-- **`Explorer`**: o que mostra, `shown`, nada ata a primeira resposta; a petición que agarda, `pending`, mentres le un cartafol; se mostra as ocultas, `show_hidden`; e o último *ticket* que deu, `tickets`, coma di o comentario: desde a 5.4, tamén ás buscas por debaixo do cartafol. Desde a 5.3, tamén o filtro do cartafol ao que vai, `filter`, o texto que escribiu o usuario, e `matcher`, que puntúa os nomes, e garda a súa memoria dun nome ao seguinte, coma din os comentarios. Os campos son privados: as súas regras, coma que sempre hai unha seleccionada se se mostra algunha, só as poden cambiar os seus métodos.
-- `derive`: `Clone`, `Debug` e `Default`, un explorador que non mostra nada nin agarda nada, sen filtro.
+- **`Explorer`**: o que mostra, `shown`, nada ata a primeira resposta; a petición que agarda, `pending`, mentres le un cartafol; se mostra as ocultas, `show_hidden`; e o último *ticket* que deu, `tickets`, coma di o comentario: desde a 5.4, tamén ás buscas por debaixo do cartafol. Desde a 5.3, tamén o filtro do cartafol ao que vai, `filter`, o texto que escribiu o usuario, e `matcher`, que puntúa os nomes, e garda a súa memoria dun nome ao seguinte, coma din os comentarios. Desde a 5.6, tamén `distribution`, a distribución de WSL da shell da súa tab, cuxos cartafoles onde monta as unidades son as unidades, coma di o seu comentario ([`set_distribution`](#o-explorador-pending-e-explorer)). Os campos son privados: as súas regras, coma que sempre hai unha seleccionada se se mostra algunha, só as poden cambiar os seus métodos.
+- `derive`: `Clone`, `Debug` e `Default`, un explorador que non mostra nada nin agarda nada, sen filtro, e, desde a 5.6, sen distribución.
 
 ```rust
 /// An explorer that shows nothing yet, and that will show the hidden
@@ -13612,6 +14158,19 @@ pub fn new(show_hidden: bool) -> Self {
 ```
 
 **`new`** fai un explorador que aínda non mostra nada, e que mostrará as ocultas se `show_hidden`, coma di o comentario: o resto, o de `Default`. As ocultas van agochadas por defecto, coma no Explorador de Windows (ADR 0037, decisión 4), e o exemplo dálle `false`; desde a 5.2, tamén o panel, e Ctrl+H móstraas e agóchaas ata que meiga remata ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisións 3 e 9; [Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs)).
+
+```rust
+/// The distribution of WSL where the shell of its tab runs, if it is a
+/// bash of WSL (ADR 0042): from now on, going to one of its folders
+/// where it mounts the drives of Windows, through its share, which does
+/// not serve them, goes to the drive, as `\\wsl.localhost\Ubuntu\mnt\c`
+/// to `C:\`.
+pub fn set_distribution(&mut self, distribution: Option<Distribution>) {
+    self.distribution = distribution;
+}
+```
+
+Desde a subfase 5.6. **`set_distribution`**: a distribución de WSL onde corre a shell da súa tab, se é un bash de WSL, coma di o seu comentario ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisión 10): desde entón, ir a un dos seus cartafoles onde monta as unidades de Windows, polo seu recurso, que non os serve, vai á unidade, coma `\\wsl.localhost\Ubuntu\mnt\c` a `C:\` ([`request`](#ir-a-un-cartafol-open-open_at-enter-parent-this_pc-refresh-e-request)). Dálla o panel do programa cada vez que se abre, coa distribución da tab, ou ningunha ([Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs) e [› `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). Só cambia as peticións seguintes, e non o que mostra nin o que agarda. Nas outras distribucións, o seu recurso segue denegando as montaxes das unidades: o explorador só sabe onde as monta a da tab (ADR 0042, consecuencias).
 
 ### Ir a un cartafol: `open`, `open_at`, `enter`, `parent`, `this_pc`, `refresh` e `request`
 
@@ -13666,15 +14225,13 @@ pub fn enter(&mut self) -> Option<Request> {
 /// it shows, without a filter, and selects there the folder where it
 /// was: pressed twice before the first answer comes, it goes up twice.
 /// From a root, it goes to [`path::THIS_PC`], and selects there its
-/// drive, if it is one, whose letter This PC has in upper case. This PC
-/// has nowhere to go.
+/// drive, or its distribution of WSL, if it is one, as This PC lists
+/// them ([`path::this_pc_name`]). This PC has nowhere to go.
 pub fn parent(&mut self) -> Option<Request> {
     let target = self.target()?;
     let (folder, name) = match path::parent(target) {
         Some((folder, name)) => (folder.to_owned(), name.to_owned()),
-        None if path::is_root(target) => {
-            (path::THIS_PC.to_owned(), target.to_ascii_uppercase())
-        }
+        None if path::is_root(target) => (path::THIS_PC.to_owned(), path::this_pc_name(target)),
         None => return None,
     };
     let request = self.request(folder, Some(name));
@@ -13684,15 +14241,15 @@ pub fn parent(&mut self) -> Option<Request> {
 
 /// Goes to This PC ([`path::THIS_PC`]) from the folder that it goes to,
 /// or else from the one that it shows, without a filter, and selects
-/// there its drive, if it is on one, whose letter This PC has in upper
-/// case. From This PC, it goes nowhere.
+/// there its drive, or its distribution of WSL, if it is on one, as This
+/// PC lists them ([`path::this_pc_name`]). From This PC, it goes nowhere.
 pub fn this_pc(&mut self) -> Option<Request> {
     let target = self.target()?;
     if target == path::THIS_PC {
         return None;
     }
-    let drive = target[..path::root_len(target)].to_ascii_uppercase();
-    let request = self.request(path::THIS_PC.to_owned(), Some(drive));
+    let root = path::this_pc_name(&target[..path::root_len(target)]);
+    let request = self.request(path::THIS_PC.to_owned(), Some(root));
     self.clear_filter();
     Some(request)
 }
@@ -13714,7 +14271,15 @@ pub fn refresh(&mut self) -> Option<Request> {
     Some(self.request(folder, select))
 }
 
+/// A request for `folder`, which selects `select` when its answer comes:
+/// a folder of the distribution of its tab where it mounts the drives, as
+/// the drive itself ([`Explorer::set_distribution`]).
 fn request(&mut self, folder: String, select: Option<String>) -> Request {
+    let folder = self
+        .distribution
+        .as_ref()
+        .and_then(|distribution| distribution.drive_path(&folder))
+        .unwrap_or(folder);
     self.tickets += 1;
     let request = Request {
         ticket: Ticket(self.tickets),
@@ -13735,22 +14300,22 @@ As cinco maneiras de ir a un cartafol, catro ata a 5.3, dan a petición para a p
 | `open(folder)` | A `folder`, unha ruta de Windows, que garda coma as garda o explorador ([`normalize`](#como-garda-as-rutas-normalize)): un cartafol calquera, coma o da tab. Sempre ten a onde ir. | A primeira entrada. |
 | `open_at(folder, name)` | Desde a 5.2, a `folder`, coma `open`. | A entrada `name`, se está alí, e se non, a primeira. |
 | `enter()` | Á entrada seleccionada, se é un cartafol que pode abrir: `folder`, e non `lossy`, cuxa ruta non pode escribir. A súa ruta é a do cartafol que mostra, co seu nome ([`join`](#o-cartafol-e-a-ruta-dunha-entrada-parent-e-join)). Desde a 5.4, se é unha atopada por debaixo, pola súa ruta: a un cartafol, a el; e a un arquivo, ao seu cartafol. | A primeira entrada; e, desde a 5.4, no cartafol dun arquivo atopado por debaixo, ese arquivo. |
-| `parent()` | Ao cartafol de enriba do que vai ([`target`](#o-que-mostra-para-quen-o-debuxa)): o que agarda, ou, se non agarda ningún, o que mostra. Desde unha raíz, desde a 5.2, a This PC; e desde This PC, a ningún. | O cartafol de onde vén, polo seu nome; en This PC, a unidade de onde vén, coa letra en maiúscula. |
-| `this_pc()` | Desde a 5.3, a This PC, desde o cartafol ao que vai: o que agarda, ou o que mostra. Desde This PC, a ningún. | A unidade de onde vén, coa letra en maiúscula, se é unha unidade; e se non, a primeira. |
+| `parent()` | Ao cartafol de enriba do que vai ([`target`](#o-que-mostra-para-quen-o-debuxa)): o que agarda, ou, se non agarda ningún, o que mostra. Desde unha raíz, desde a 5.2, a This PC; e desde This PC, a ningún. | O cartafol de onde vén, polo seu nome; en This PC, a unidade de onde vén, coa letra en maiúscula, ou, desde a 5.6, a súa distribución de WSL, coma a lista This PC. |
+| `this_pc()` | Desde a 5.3, a This PC, desde o cartafol ao que vai: o que agarda, ou o que mostra. Desde This PC, a ningún. | A unidade de onde vén, coa letra en maiúscula, se é unha unidade, ou, desde a 5.6, a súa distribución de WSL, coma a lista This PC; e se non, a primeira. |
 | `refresh()` | Ao mesmo cartafol: o que agarda, ou o que mostra. | A que estaba seleccionada, desde a 5.4 se é do cartafol; ou, se agarda un, a que ía seleccionar nel. Unha atopada por debaixo, a primeira. |
 
 - **Sen filtro**, desde a 5.3: todas, agás `refresh`, empezan sen filtro, coma din os seus comentarios (ADR 0039, decisión 8). Fan a petición e despois chaman a `clear_filter`, que baleira o filtro e, se o cartafol ao que van é o que mostra, móstraas todas outra vez ([O filtro](#o-filtro-filter-set_filter-clear_filter-apply_filter-filtered-total-e-positions)); se é outro, o que mostra queda filtrado coma estaba, mentres le o novo, que chega sen filtro. A orde importa: antes da petición, `clear_filter` aínda vería que o explorador vai ao cartafol que mostra, e mostraría outra vez todas as súas entradas mentres le outro. `refresh` le outra vez o mesmo cartafol, e conserva o filtro.
 
 - **Dúas veces ← soben dúas veces**: `parent` sobe desde o cartafol ao que vai, se agarda unha resposta, e non desde o que mostra, coma di o seu comentario (ADR 0037, decisión 7). Se subise desde o que mostra, a segunda vez pediría outra vez o mesmo cartafol, e quen preme ← dúas veces sen agardar quere subir dúas.
 - **`open_at`**, desde a 5.2, vai a un cartafol coma `open`, e selecciona nel a entrada `name` cando chega a súa listaxe, se está alí, coma di o seu comentario: coma ao subir a un cartafol de enriba, que selecciona o cartafol do camiño. Úsao o panel cando se preme unha parte da ruta da súa cabeceira, que vai ao seu cartafol seleccionando o seguinte do camiño, e cando se abre outra vez no cartafol que mostraba mentres ía a outro, que volta a el coa mesma seleccionada ([Código › meiga › `open`](meiga.md#abrir-pechar-e-poñer-no-seu-sitio-open-close-place-set_settings-e-focus)). Se a entrada non está, ou está oculta, a primeira, coma en `parent` ([`listed`](#a-resposta-da-plataforma-listed)).
-- **Desde unha raíz, a This PC**, desde a 5.2 ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisión 6). Unha raíz non ten cartafol enriba ([`path::parent`](#o-cartafol-e-a-ruta-dunha-entrada-parent-e-join)): se o que lle falta é que é unha raíz enteira ([`is_root`](#a-raíz-dunha-ruta-root_len-is_root-part_len-e-share_len)), `parent` pide This PC, e selecciona nel a raíz de onde vén, en maiúsculas (`to_ascii_uppercase`), coma as lista This PC ([`drive_roots`](meiga-win.md#this-pc-drives-e-drive_roots)): de `d:\`, `D:\`. Só unha unidade está nel: desde `\\server\share\`, ou desde `\\?\D:\`, que This PC non ten así, selecciona a primeira, coma na proba. Desde This PC, a ruta baleira, que nin ten cartafol nin é unha raíz, non hai a onde ir: `None`. Ata a 5.2, desde unha raíz tampouco.
+- **Desde unha raíz, a This PC**, desde a 5.2 ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisión 6). Unha raíz non ten cartafol enriba ([`path::parent`](#o-cartafol-e-a-ruta-dunha-entrada-parent-e-join)): se o que lle falta é que é unha raíz enteira ([`is_root`](#a-raíz-dunha-ruta-root_len-is_root-part_len-e-share_len)), `parent` pide This PC, e selecciona nel a raíz de onde vén, en maiúsculas (`to_ascii_uppercase`), coma as lista This PC ([`drive_roots`](meiga-win.md#this-pc-drives-e-drive_roots)): de `d:\`, `D:\`. Só unha unidade está nel: desde `\\server\share\`, ou desde `\\?\D:\`, que This PC non ten así, selecciona a primeira, coma na proba. Desde This PC, a ruta baleira, que nin ten cartafol nin é unha raíz, non hai a onde ir: `None`. Ata a 5.2, desde unha raíz tampouco. Desde a 5.6, o nome da raíz en This PC dáo [`path::this_pc_name`](#a-entrada-dunha-raíz-en-this-pc-this_pc_name), coma di agora o comentario: dunha unidade, a súa raíz en maiúsculas, coma ata entón; e dunha distribución de WSL, tamén por `\\wsl$` ou con `\\?\UNC\`, a súa raíz coma a lista This PC, `\\wsl.localhost\Ubuntu\`, que selecciona nel ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisión 9). Desde `\\wsl.localhost\Debian\`, que This PC non lista na proba, a primeira.
 - **O `match`**: `path::parent` dá anacos de `target`, que se copian (`to_owned`) antes de facer a petición, que cambia a que agarda; e a garda `if path::is_root(target)` só se mira cando non hai cartafol enriba. Ata a 5.2, dous `?` facían o mesmo sen This PC.
-- **`this_pc`**, desde a 5.3, vai a This PC desde calquera cartafol, e non só desde unha raíz, coma `parent` ([ADR 0039](../adr/0039-o-filtro-do-explorador.md), decisión 9): selecciona nel a raíz do cartafol ao que vai ([`root_len`](#a-raíz-dunha-ruta-root_len-is_root-part_len-e-share_len)), en maiúsculas, coma as lista This PC: desde `d:\x`, `D:\`. Desde `\\server\share\x`, a súa raíz, `\\SERVER\SHARE\`, non está en This PC, e selecciona a primeira, coma na proba. Desde This PC mesmo, `None`; e sen cartafol ningún, tamén (`target()?`). Úsao a icona de This PC, á esquerda da ruta ([Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs)).
+- **`this_pc`**, desde a 5.3, vai a This PC desde calquera cartafol, e non só desde unha raíz, coma `parent` ([ADR 0039](../adr/0039-o-filtro-do-explorador.md), decisión 9): selecciona nel a raíz do cartafol ao que vai ([`root_len`](#a-raíz-dunha-ruta-root_len-is_root-part_len-e-share_len)), en maiúsculas, coma as lista This PC: desde `d:\x`, `D:\`; e, desde a 5.6, coma `parent`, co nome de `this_pc_name`, a dunha distribución coma a lista This PC: desde `\\wsl$\Ubuntu\home\ana`, `\\wsl.localhost\Ubuntu\`. Desde `\\server\share\x`, a súa raíz, `\\SERVER\SHARE\`, non está en This PC, e selecciona a primeira, coma na proba. Desde This PC mesmo, `None`; e sen cartafol ningún, tamén (`target()?`). Úsao a icona de This PC, á esquerda da ruta ([Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs)).
 - **`enter`, en cambio, entra desde o que mostra**: a seleccionada é unha das entradas que se ven, e o cartafol ao que vai aínda non se ve. En This PC, desde a 5.2, entra na raíz da unidade seleccionada ([`join`](#o-cartafol-e-a-ruta-dunha-entrada-parent-e-join)).
 - **`enter` nunha atopada por debaixo**, desde a 5.4 ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), decisión 10), coma di o seu comentario: a súa ruta é a do cartafol que mostra, co seu cartafol, `entry.folder`, e o seu nome, con dous `join`. Nun cartafol, entra nel; nun arquivo, vai ao seu cartafol, e selecciona alí o arquivo cando chega a súa listaxe, coma `open_at`: así se ve onde está. Un arquivo do cartafol, en cambio, segue sen facer nada. Despois, coma sempre, sen filtro: as letras eran do cartafol de antes. Ata a 5.4, `enter` miraba á vez se a entrada era un cartafol e se era `lossy`; agora, primeiro `lossy`, que nunca se abre, veña de onde veña.
 - **`refresh` cunha atopada por debaixo seleccionada**, desde a 5.4, non a busca polo nome na listaxe nova, coma di o seu comentario, que fala da entrada do cartafol: o seu nome non é o dunha do cartafol, e podería selo doutra entrada co mesmo nome. Coa resposta, a primeira, a mellor; e o filtro, que conserva, pide outra busca, que percorre outra vez o cartafol ([`listed`](#a-resposta-da-plataforma-listed)).
 - **`refresh` mentres agarda** pide outra vez o mesmo cartafol, co mesmo nome para seleccionar: a resposta á petición de antes xa non conta, e conta a da nova.
-- **`request`**, privado, fai a petición: un *ticket* novo, o seguinte do contador, e gárdaa coma a que agarda, co nome para seleccionar, no lugar da que agardase antes. Así, só conta a resposta á última. O contador é un `u64`: ningún explorador fai tantas peticións coma para que dea a volta.
+- **`request`**, privado, fai a petición: un *ticket* novo, o seguinte do contador, e gárdaa coma a que agarda, co nome para seleccionar, no lugar da que agardase antes. Así, só conta a resposta á última. O contador é un `u64`: ningún explorador fai tantas peticións coma para que dea a volta. Desde a 5.6, coma di o seu comentario, co cartafol dunha montaxe das unidades na distribución da tab, a unidade mesma ([`drive_path`](#de-windows-a-linux-linux_path-e-drive_path)): `\\wsl.localhost\Ubuntu\mnt\c`, ou `\\wsl$\Ubuntu\mnt\d\a b`, é `C:\`, ou `D:\a b` ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisión 10). Vale para todas as maneiras de ir a un cartafol, que pasan por eiquí: entrar en `c` desde `\\wsl.localhost\Ubuntu\mnt` leva a `C:\`, e subir desde alí, a This PC. Os outros cartafoles quedan como estaban, e todos sen distribución. `and_then` só mira se hai distribución, e `unwrap_or`, se non é unha montaxe, deixa o cartafol.
 - `to_owned` copia o cartafol e o nome que dá [`parent`](#o-cartafol-e-a-ruta-dunha-entrada-parent-e-join), que son anacos do cartafol ao que vai, antes de cambiar a petición que agarda; e, desde a 5.2, `open_at` copia o nome que recibe, que garda a petición.
 - O explorador non mira se o cartafol existe: iso dío a resposta.
 - Desde a 5.2, o panel do programa chama a estes métodos co teclado e co rato ([Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs)): `open`, ao abrirse noutro cartafol; `open_at`, coas partes da ruta e ao abrirse outra vez; `enter`, con → e Intro e co dobre clic; `parent`, con ←, Retroceso e Alt+↑; `refresh`, con F5 e ao abrirse outra vez no cartafol que mostra; e, desde a 5.3, `this_pc`, coa icona de This PC.
@@ -14333,7 +14898,7 @@ pub fn selected_path(&self) -> Option<String> {
 
 ## `crates/meiga-core/src/explorer/path.rs`
 
-Desde a subfase 5.1: as **rutas de Windows** que percorre o explorador (ADR 0037, decisión 7): onde remata a raíz de cada unha, como as garda, o seu cartafol e a ruta dunha entrada. Son texto: non miran se existen, nin len nada. O explorador úsaas para ir a un cartafol, subir e entrar ([`Explorer`](#ir-a-un-cartafol-open-open_at-enter-parent-this_pc-refresh-e-request)), e a plataforma le as rutas que dan ([`read`](meiga-win.md#ler-un-cartafol-read)). Desde a 5.2, tamén This PC, o cartafol por riba das raíces, que lista as unidades, e que é unha ruta baleira ([`THIS_PC`](#this-pc-this_pc)); e se unha ruta é só unha raíz ([`is_root`](#a-raíz-dunha-ruta-root_len-is_root-part_len-e-share_len)), desde a que o explorador sobe a This PC ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisión 6).
+Desde a subfase 5.1: as **rutas de Windows** que percorre o explorador (ADR 0037, decisión 7): onde remata a raíz de cada unha, como as garda, o seu cartafol e a ruta dunha entrada. Son texto: non miran se existen, nin len nada. O explorador úsaas para ir a un cartafol, subir e entrar ([`Explorer`](#ir-a-un-cartafol-open-open_at-enter-parent-this_pc-refresh-e-request)), e a plataforma le as rutas que dan ([`read`](meiga-win.md#ler-un-cartafol-read)). Desde a 5.2, tamén This PC, o cartafol por riba das raíces, que lista as unidades, e que é unha ruta baleira ([`THIS_PC`](#this-pc-this_pc)); e se unha ruta é só unha raíz ([`is_root`](#a-raíz-dunha-ruta-root_len-is_root-part_len-e-share_len)), desde a que o explorador sobe a This PC ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisión 6). Desde a 5.6, This PC lista tamén as distribucións de WSL, e `this_pc_name` dá o nome en This PC da raíz dunha ruta, para seleccionala ao subir ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisión 9).
 
 ```rust
 //! The paths of Windows that the explorer goes through (ADR 0037): where the
@@ -14348,7 +14913,8 @@ Desde a subfase 5.1: as **rutas de Windows** que percorre o explorador (ADR 0037
 //! folder.
 //!
 //! Above the roots there is [`THIS_PC`], which lists the drives, as This PC
-//! in the Explorer: its entries are their roots, as `C:\`.
+//! in the Explorer, and the distributions of WSL (ADR 0042): its entries are
+//! their roots, as `C:\` and `\\wsl.localhost\Ubuntu\`.
 ```
 
 O comentario do módulo di como son as rutas do explorador: absolutas, con `\` entre as súas partes, e cun `\` ao final só nas raíces:
@@ -14361,21 +14927,49 @@ O comentario do módulo di como son as rutas do explorador: absolutas, con `\` e
 
 As maiúsculas e as minúsculas quedan coma veñen, coma di tamén: que se distingan ou non é cousa de cada cartafol. NTFS non as distingue, pero un cartafol de WSL si: `a` e `A` son dúas entradas.
 
-Desde a 5.2, o comentario di tamén que por riba das raíces está This PC, que lista as unidades, coma *Este equipo* no Explorador de Windows, e cuxas entradas son as súas raíces, coma `C:\` (ADR 0038, decisión 6).
+Desde a 5.2, o comentario di tamén que por riba das raíces está This PC, que lista as unidades, coma *Este equipo* no Explorador de Windows, e cuxas entradas son as súas raíces, coma `C:\` (ADR 0038, decisión 6). Desde a 5.6, tamén as distribucións de WSL, coas súas raíces, coma `\\wsl.localhost\Ubuntu\` ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisión 9).
 
 ### This PC: `THIS_PC`
 
 ```rust
-/// The folder above the roots, which lists the drives: an empty path, which
-/// no other folder of the explorer is.
+/// The folder above the roots, which lists the drives and the distributions
+/// of WSL: an empty path, which no other folder of the explorer is.
 pub const THIS_PC: &str = "";
 ```
 
-Desde a subfase 5.2: **`THIS_PC`**, o cartafol por riba das raíces, que lista as unidades, coma di o seu comentario: unha ruta baleira, que non é ningún outro cartafol do explorador, porque as outras rutas sempre teñen polo menos unha raíz ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisión 6).
+Desde a subfase 5.2: **`THIS_PC`**, o cartafol por riba das raíces, que lista as unidades e, desde a 5.6, as distribucións de WSL, coma di o seu comentario: unha ruta baleira, que non é ningún outro cartafol do explorador, porque as outras rutas sempre teñen polo menos unha raíz ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisión 6).
 
 - **Por que unha ruta baleira, e non un tipo propio.** O explorador vai a This PC coma a calquera cartafol: unha petición coa súa ruta, e a plataforma dá a súa listaxe ([`parent`](#ir-a-un-cartafol-open-open_at-enter-parent-this_pc-refresh-e-request)). A ruta baleira pasa sen cambios por [`normalize`](#como-garda-as-rutas-normalize), coma as relativas, non ten cartafol enriba ([`parent`](#o-cartafol-e-a-ruta-dunha-entrada-parent-e-join)), e non é unha raíz ([`is_root`](#a-raíz-dunha-ruta-root_len-is_root-part_len-e-share_len)): desde This PC non se sobe a ningún sitio. Só [`join`](#o-cartafol-e-a-ruta-dunha-entrada-parent-e-join) a trata á parte.
-- **Quen a mira**: a lectura, que para ela non abre ningún cartafol, e lista as letras das unidades con `GetLogicalDrives` ([`drives`](meiga-win.md#this-pc-drives-e-drive_roots)); o panel do programa, que a chama *This PC* na súa cabeceira ([`THIS_PC_NAME`](#as-medidas-do-panel-e-this_pc_name)) e debuxa unha unidade no canto dun cartafol diante de cada entrada ([Código › meiga › `draw_icon`](meiga.md#as-iconas-draw_icon)); e o exemplo `folders`, que a chama igual ([Código › meiga-win › `examples/folders.rs`](meiga-win.md#cratesmeiga-winexamplesfoldersrs)).
+- **Quen a mira**: a lectura, que para ela non abre ningún cartafol, e lista as letras das unidades con `GetLogicalDrives` ([`drives`](meiga-win.md#this-pc-drives-e-drive_roots)), e, desde a 5.6, despois delas, as distribucións de WSL, do rexistro, sen arrancalas, se o cartafol do sistema ten `wsl.exe` ([Código › meiga-win › `folders.rs`](meiga-win.md#cratesmeiga-winsrcfoldersrs)); o panel do programa, que a chama *This PC* na súa cabeceira ([`THIS_PC_NAME`](#as-medidas-do-panel-e-this_pc_name)) e debuxa unha unidade no canto dun cartafol diante de cada entrada ([Código › meiga › `draw_icon`](meiga.md#as-iconas-draw_icon)); e o exemplo `folders`, que a chama igual ([Código › meiga-win › `examples/folders.rs`](meiga-win.md#cratesmeiga-winexamplesfoldersrs)).
 - `&str`, e non `String`: unha constante, que se compara coas rutas (`folder == THIS_PC`) sen reservar memoria.
+
+### A entrada dunha raíz en This PC: `this_pc_name`
+
+```rust
+/// The name of the entry of [`THIS_PC`] for `root`, the root of a path of
+/// the explorer: of a drive, its root, whose letter This PC has in upper
+/// case, as `C:\`; and of a distribution of WSL, also through `\\wsl$`, its
+/// root as This PC lists it, `\\wsl.localhost\Ubuntu\`. Another one, as a
+/// share of the network, which This PC does not list, in upper case too.
+pub fn this_pc_name(root: &str) -> String {
+    match crate::wsl::distribution(root) {
+        Some(name) => crate::wsl::root(name),
+        None => root.to_ascii_uppercase(),
+    }
+}
+```
+
+Desde a subfase 5.6. **`this_pc_name`**: o nome da entrada de [`THIS_PC`](#this-pc-this_pc) para `root`, a raíz dunha ruta do explorador, coma di o seu comentario ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisión 9): o explorador selecciona en This PC, polo seu nome exacto, a raíz de onde vén ([`parent` e `this_pc`](#ir-a-un-cartafol-open-open_at-enter-parent-this_pc-refresh-e-request)).
+
+| Raíz | Nome en This PC |
+|---|---|
+| `d:\` | `D:\`, a letra en maiúscula, coma ata a 5.6 |
+| `\\wsl.localhost\Ubuntu`, `\\WSL$\Ubuntu\` e `\\?\UNC\wsl.localhost\Ubuntu\` | `\\wsl.localhost\Ubuntu\`, coma a lista This PC |
+| `\\server\share\`, que This PC non lista | `\\SERVER\SHARE\`, tamén en maiúsculas |
+
+- **Unha distribución**, coma a recoñece [`wsl::distribution`](#as-raíces-e-a-distribución-dunha-ruta-root-distribution-is_wsl-e-split), por `\\wsl.localhost` ou `\\wsl$`, tamén con `\\?\UNC\` diante: a súa raíz, coma a fai [`wsl::root`](#as-raíces-e-a-distribución-dunha-ruta-root-distribution-is_wsl-e-split), co primeiro servidor e a `\` do final. O nome da distribución queda coma vén na ruta: unha ruta co nome noutras maiúsculas ca o rexistro non o atopa, e selecciona a primeira.
+- **Calquera outra**, en maiúsculas, coma ata a 5.6 facían `parent` e `this_pc` (`to_ascii_uppercase`): unha unidade, coma as lista This PC; e outra, coma unha carpeta compartida da rede, que This PC non lista, e entón selecciona a primeira.
+- Devolve un `String` novo: a petición garda o nome que selecciona.
 
 ### A raíz dunha ruta: `root_len`, `is_root`, `part_len` e `share_len`
 
@@ -14583,7 +15177,7 @@ pub fn join(folder: &str, name: &str) -> String {
 
 ## `crates/meiga-core/src/explorer/tests.rs`
 
-Desde a subfase 5.1: as probas do explorador e das súas rutas, vinte e sete na 5.1, vinte e nove na 5.2, corenta e unha na 5.3 e cincuenta e oito desde a 5.4, nun arquivo aparte, coma as do [modelo das tabs](#cratesmeiga-coresrcmodeltestsrs). É un submódulo de `explorer` (`#[cfg(test)] mod tests;`, en `mod.rs`), así que ve tamén o seu privado, coma `Shown` ou os campos de `Listing`. Non necesitan Windows: as listaxes fanse a man, coma as daría a plataforma, e as respostas chegan cando quere a proba, tamén fóra de orde.
+Desde a subfase 5.1: as probas do explorador e das súas rutas, vinte e sete na 5.1, vinte e nove na 5.2, corenta e unha na 5.3, cincuenta e oito na 5.4 e na 5.5, e cincuenta e nove desde a 5.6, nun arquivo aparte, coma as do [modelo das tabs](#cratesmeiga-coresrcmodeltestsrs). É un submódulo de `explorer` (`#[cfg(test)] mod tests;`, en `mod.rs`), así que ve tamén o seu privado, coma `Shown` ou os campos de `Listing`. Non necesitan Windows: as listaxes fanse a man, coma as daría a plataforma, e as respostas chegan cando quere a proba, tamén fóra de orde.
 
 ```rust
 use std::cmp::{Ordering, Reverse};
@@ -14639,7 +15233,7 @@ fn selected_name(explorer: &Explorer) -> Option<&str> {
 }
 ```
 
-- `use super::path::{…}` trae as funcións das rutas, desde a 5.2 tamén `THIS_PC` e `is_root`, e `use super::*;` todo o de `mod.rs`, tamén o privado e, desde a 5.3, `Matcher` e `Query`, que `mod.rs` importa; e, desde a 5.4, o da busca, `Found`, `Batch`, `Progress`, `Change`, `KEPT` e, nas comprobacións da proba ao chou, `Item`. `proptest::prelude::*` trae o que usan as dúas probas ao chou; e, desde a 5.3, `Reverse`, coa que a proba ao chou ordena da puntuación máis alta á máis baixa.
+- `use super::path::{…}` trae as funcións das rutas, desde a 5.2 tamén `THIS_PC` e `is_root`, e `use super::*;` todo o de `mod.rs`, tamén o privado e, desde a 5.3, `Matcher` e `Query`, que `mod.rs` importa; e, desde a 5.4, o da busca, `Found`, `Batch`, `Progress`, `Change`, `KEPT` e, nas comprobacións da proba ao chou, `Item`; e, desde a 5.6, `Distribution`, que `mod.rs` importa. `proptest::prelude::*` trae o que usan as dúas probas ao chou; e, desde a 5.3, `Reverse`, coa que a proba ao chou ordena da puntuación máis alta á máis baixa.
 - **`FILE`** e **`FOLDER`**: o `Kind` dun arquivo e o dun cartafol. `..FILE` copia os outros campos de `FILE`. **`hidden`** dá o mesmo `Kind`, oculto. Son `const`, e `hidden` é `const fn`: valen tamén para facer outras constantes.
 - **`listing`** fai unha listaxe coas entradas dadas, na súa orde, coma di o comentario, sen ordenala: coma se xa chegase ordenada.
 - **`showing`** fai un explorador que xa mostra un cartafol, coma di o comentario: ábreo, dálle a resposta á súa petición e comproba que a toma.
@@ -14677,7 +15271,8 @@ fn selected_name(explorer: &Explorer) -> Option<&str> {
 | `going_up_selects_the_folder_where_it_was` | Desde `C:\Users\ana\source`, `parent` pide `C:\Users\ana`, e coa súa resposta selecciona `source`, a terceira. |
 | `going_to_a_folder_above_selects_the_one_on_the_way` | Desde a 5.2, desde `C:\Users\ana\src`, `open_at` con `C:\Users\` e `ana` pide `C:\Users`, gardado sen o `\` do final, e coa súa resposta, `Public` e `ana`, selecciona `ana`, o cartafol do camiño. Se non está, coma di o comentario, a primeira: con `C:\` e `gone`, `Users`. |
 | `going_up_twice_before_the_answer_goes_up_twice` | Desde `C:\a\b\c`, dúas veces `parent` antes da primeira resposta piden `C:\a\b` e despois `C:\a`: a resposta á primeira descártase, e a da segunda selecciona `b`. |
-| `a_root_goes_up_to_this_pc_which_has_nowhere_to_go` | Desde a 5.2, e ata entón `a_root_has_nowhere_to_go_up`, que comprobaba que en `C:\`, en `\\server\share` e en `\\?\C:\` `parent` non pedía nada. Agora, desde catro raíces, `parent` pide This PC, e coa súa resposta, `C:\` e `D:\`, móstrao: desde `D:\`, e desde `d:\`, coa letra en maiúscula, coma a ten This PC, coma di o comentario, selecciona `D:\`; e desde `\\server\share`, que non é unha unidade, e desde `\\?\D:\`, a primeira, `C:\`. Desde This PC, `parent` xa non pide nada, e o explorador non agarda ningunha resposta. |
+| `a_root_goes_up_to_this_pc_which_has_nowhere_to_go` | Desde a 5.2, e ata entón `a_root_has_nowhere_to_go_up`, que comprobaba que en `C:\`, en `\\server\share` e en `\\?\C:\` `parent` non pedía nada. Agora, desde oito raíces, catro ata a 5.6, `parent` pide This PC, e coa súa resposta, `C:\`, `D:\` e, desde a 5.6, `\\wsl.localhost\Ubuntu\`, móstrao: desde `D:\`, e desde `d:\`, coa letra en maiúscula, coma a ten This PC, coma di o comentario, selecciona `D:\`; desde a 5.6, coma di o outro, desde a raíz de Ubuntu, sen a `\` do final, por `\\WSL$` e con `\\?\UNC\`, `\\wsl.localhost\Ubuntu\`; e, coma di o último, desde `\\server\share`, desde `\\?\D:\` e, desde a 5.6, desde a raíz de Debian, que This PC non lista, a primeira, `C:\`. Desde This PC, `parent` xa non pide nada, e o explorador non agarda ningunha resposta. |
+| `the_folders_where_the_distribution_of_the_tab_mounts_the_drives_are_the_drives` | Desde a 5.6. Coma di o primeiro comentario, sen a distribución da tab, entrar en `c` desde `\\wsl.localhost\Ubuntu\mnt` pide `\\wsl.localhost\Ubuntu\mnt\c`, que o recurso denega; e con Ubuntu, coas unidades en `/mnt/` (`set_distribution`), `C:\`. Coma di o segundo, tamén debaixo dunha unidade e por `\\wsl$`: `open` de `\\wsl$\Ubuntu\mnt\d\a b` pide `D:\a b`; e `\\wsl.localhost\Ubuntu\mnt\wslg`, `\\wsl.localhost\Ubuntu\home` e a montaxe en Debian, `\\wsl.localhost\Debian\mnt\c`, quedan. E sen distribución outra vez, a montaxe de Ubuntu queda tamén. |
 | `the_folder_where_it_was_may_be_hidden_or_gone` | Subindo desde `C:\Users\ana\AppData`, coma din os comentarios: se `AppData` está oculto e non se mostran as ocultas, selecciona a primeira, `Documents`; se xa non está, `Desktop`; e se hai outro co nome noutras maiúsculas, `appdata`, que é outra entrada, a primeira, `a`. |
 | `reading_again_keeps_the_entry_that_was_selected` | En `C:\a`, con `y` seleccionada, `refresh` pide `C:\a`; cunha entrada nova antes, `w`, `y` segue seleccionada, aínda que agora é a terceira, coma di o comentario; e se xa non está, a primeira. |
 | `reading_again_while_it_reads_asks_again_for_the_same` | Desde `C:\a\b`, `parent` e despois `refresh`, antes da resposta, piden os dous `C:\a`, con *tickets* distintos: a resposta á primeira descártase, e a da segunda selecciona `b`, o nome que levaba a primeira. |
@@ -14724,7 +15319,7 @@ fn filtering() -> Explorer {
 | `the_hidden_entries_follow_the_filter` | Con `src`, `src` e `Src-old.txt`; mostrando as ocultas, tamén `src.bak`: 3 de 6. A seleccionada segue seleccionada mentres se mostra, coma di o comentario: `Src-old.txt`, ao agochar e ao mostrar as ocultas; e se se agocha, coma `src.bak`, a mellor, `src`. |
 | `the_positions_of_the_letters_of_the_filter` | Sen filtro, ningunha posición, e o vector, que tiña un número, queda baleiro; con `cnc`, en `canción.mp3`, 0, 2 e 3; na segunda entrada, que non hai, ningunha; e nun explorador novo, ningunha. |
 | `going_to_another_folder_starts_without_a_filter` | Con `src`, entrar en `src` baleira o filtro; mentres o le, mostra o que mostraba, filtrado, sen dicir cantas pasan, coma di o comentario; e chega sen filtro, con `main.rs`. `parent`, `open` e `open_at` tamén o baleiran. |
-| `this_pc_selects_the_drive_where_it_was` | Desde `C:\Users\ana`, cun filtro, `this_pc` pide This PC e baleira o filtro, e coa resposta selecciona `C:\`. Desde This PC, nada; desde o cartafol ao que vai, en minúsculas, `d:\x`, `D:\`; desde unha carpeta compartida, que This PC non lista, a primeira unidade, coma di o comentario; e un explorador novo non vai a ningures. |
+| `this_pc_selects_the_drive_where_it_was` | Desde `C:\Users\ana`, cun filtro, `this_pc` pide This PC e baleira o filtro, e coa resposta selecciona `C:\`. Desde This PC, nada; desde o cartafol ao que vai, en minúsculas, `d:\x`, `D:\`; desde a 5.6, desde un cartafol dunha distribución, por `\\wsl$`, a súa raíz coma a lista This PC, `\\wsl.localhost\Ubuntu\`; desde unha carpeta compartida, que This PC non lista, a primeira unidade, coma di o comentario; e un explorador novo non vai a ningures. |
 | `going_again_to_the_folder_that_it_shows_shows_all_its_entries` | Con `src` e a segunda seleccionada, `open_at` do mesmo cartafol baleira o filtro, e xa mostra as cinco, coa mesma seleccionada, `Src-old.txt`, sen números. |
 | `reading_again_keeps_the_filter_and_the_selection` | Con `t` e a segunda seleccionada, `refresh` conserva o filtro e os seus números; coa resposta, que trae unha entrada nova, o mesmo filtro e a mesma seleccionada. Mentres o le outra vez, `tx` filtra xa o que mostra, coma di o comentario, e segue ao chegar. E, coma di o outro comentario, cun filtro, `not`, que se borra mentres o le outra vez, `notes.txt` segue seleccionada cando chega. |
 | `letters_typed_while_it_reads_another_folder_filter_it_when_it_comes` | Subindo desde `C:\a\xc`, `c` non cambia o que mostra, coma di o comentario, nin dá números; coa resposta, mostra `c1`, `c2` e `xc`, 3 de 4, coa mellor seleccionada, `c1`, e non `xc`, de onde vén. E, coma di o outro comentario, unha letra escrita e borrada mentres le tampouco deixa seleccionado `xc`: a primeira, `a0`. |

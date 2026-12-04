@@ -10,14 +10,15 @@
 //! and reads each folder as [`crate::folders`] does, 32 KiB at a time, but
 //! without sorting it. It skips the folders that it is told to ignore, by
 //! their names, without upper or lower case, as Windows compares them, and
-//! the hidden entries, unless the search counts them. It does not go into a
-//! link, a symbolic link or a junction, which could make it walk a folder
-//! twice or forever, nor into a folder whose entries are not all on the
-//! disk, as the ones of OneDrive that are only in the cloud, which listing
-//! would bring from the network, nor into one whose name is not valid
-//! UTF-16, whose path it cannot write: it finds those, but it does not walk
-//! them. It stops at its [`Limits`]: [`DEPTH`] folders down, [`ENTRIES`]
-//! entries, or [`TIME`].
+//! the hidden entries, unless the search counts them: in a folder of a
+//! distribution of WSL, also the ones whose names start with a dot, as the
+//! explorer hides them (ADR 0042). It does not go into a link, a symbolic
+//! link or a junction, which could make it walk a folder twice or forever,
+//! nor into a folder whose entries are not all on the disk, as the ones of
+//! OneDrive that are only in the cloud, which listing would bring from the
+//! network, nor into one whose name is not valid UTF-16, whose path it
+//! cannot write: it finds those, but it does not walk them. It stops at its
+//! [`Limits`]: [`DEPTH`] folders down, [`ENTRIES`] entries, or [`TIME`].
 //!
 //! It keeps the names of what it walked, and the path of each folder that it
 //! walked once: each filter filters them again, a chunk at a time, so that
@@ -41,11 +42,11 @@ use std::time::{Duration, Instant};
 
 use meiga_core::explorer::{Batch, Found, KEPT, Kind, Progress, Search, Ticket, path};
 use meiga_core::search::{Matcher, Query};
+use meiga_core::wsl;
 use windows_sys::Win32::Foundation::{TRUE, WAIT_OBJECT_0};
 use windows_sys::Win32::Globalization::{CSTR_EQUAL, CompareStringOrdinal};
 use windows_sys::Win32::Storage::FileSystem::{
-    FILE_ATTRIBUTE_HIDDEN, FILE_ATTRIBUTE_OFFLINE, FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS,
-    FILE_ATTRIBUTE_RECALL_ON_OPEN,
+    FILE_ATTRIBUTE_OFFLINE, FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS, FILE_ATTRIBUTE_RECALL_ON_OPEN,
 };
 use windows_sys::Win32::System::Threading::{
     GetCurrentThread, SetThreadPriority, THREAD_MODE_BACKGROUND_BEGIN, WaitForSingleObject,
@@ -156,6 +157,7 @@ impl Searcher {
         let walk = Walk {
             folder: search.folder.clone(),
             show_hidden: search.show_hidden,
+            linux: wsl::is_wsl(&search.folder),
             ignore: ignore
                 .iter()
                 .map(|name| name.encode_utf16().collect())
@@ -325,6 +327,9 @@ struct Walk {
     /// The folder, a path of the explorer.
     folder: String,
     show_hidden: bool,
+    /// The folder is one of a distribution of WSL, where the names that
+    /// start with a dot are hidden ([`folders::hidden`]).
+    linux: bool,
     /// The names of the folders that it skips, in UTF-16.
     ignore: Vec<Vec<u16>>,
     limits: Limits,
@@ -652,10 +657,10 @@ fn keep(
     let mut left_out = false;
     let mut name = String::new();
     for record in &entries.records {
-        if record.attributes & FILE_ATTRIBUTE_HIDDEN != 0 && !walk.show_hidden {
+        let units = &entries.units[record.start..record.end];
+        if !walk.show_hidden && folders::hidden(record, units, walk.linux) {
             continue;
         }
-        let units = &entries.units[record.start..record.end];
         name.clear();
         let mut lossy = false;
         for decoded in char::decode_utf16(units.iter().copied()) {
@@ -664,7 +669,7 @@ fn keep(
                 char::REPLACEMENT_CHARACTER
             }));
         }
-        let kind = folders::kind(record, lossy);
+        let kind = folders::kind(record, units, lossy, walk.linux);
         if kind.folder && walk.ignores(units) {
             continue;
         }
@@ -708,7 +713,9 @@ mod tests {
 
     use meiga_core::explorer::{Explorer, Listing};
     use windows_sys::Win32::Foundation::FALSE;
-    use windows_sys::Win32::Storage::FileSystem::SetFileAttributesW;
+    use windows_sys::Win32::Storage::FileSystem::{
+        FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_HIDDEN, SetFileAttributesW,
+    };
 
     use super::*;
     use crate::wide;
@@ -906,11 +913,16 @@ mod tests {
         folder.hide(r"sub\.cache");
         folder.file(r"sub\.secret.txt");
         folder.hide(r"sub\.secret.txt");
+        // Not hidden in a folder of Windows without the attribute, as in one
+        // of WSL (ADR 0042).
+        folder.file(r"sub\.profile.txt");
         folder.file(r"sub\b.txt");
         let mut explorer = explorer(&folder, "txt", false);
         let (_searcher, receiver) = spawn(&explorer, &[], LIMITS);
         take(&mut explorer, &receiver);
-        assert_eq!(below(&explorer), [r"sub\b.txt"]);
+        let mut found = below(&explorer);
+        found.sort();
+        assert_eq!(found, [r"sub\.profile.txt", r"sub\b.txt"]);
         let mut explorer = self::explorer(&folder, "txt", true);
         let (_searcher, receiver) = spawn(&explorer, &[], LIMITS);
         take(&mut explorer, &receiver);
@@ -918,8 +930,75 @@ mod tests {
         found.sort();
         assert_eq!(
             found,
-            [r"sub\.cache\a.txt", r"sub\.secret.txt", r"sub\b.txt"]
+            [
+                r"sub\.cache\a.txt",
+                r"sub\.profile.txt",
+                r"sub\.secret.txt",
+                r"sub\b.txt"
+            ]
         );
+    }
+
+    #[test]
+    fn in_a_folder_of_wsl_the_names_that_start_with_a_dot_are_hidden_too() {
+        // As WSL gives them: without the attribute.
+        let mut entries = Entries::default();
+        for (name, attributes) in [
+            (".bashrc", 0),
+            (".cache", FILE_ATTRIBUTE_DIRECTORY),
+            ("src", FILE_ATTRIBUTE_DIRECTORY),
+            ("a.txt", 0),
+        ] {
+            let start = entries.units.len();
+            entries.units.extend(name.encode_utf16());
+            entries.records.push(folders::Record {
+                start,
+                end: entries.units.len(),
+                attributes,
+                tag: 0,
+            });
+        }
+        for (linux, show_hidden, kept, walked) in [
+            (true, false, &["src", "a.txt"][..], &[r"sub\src"][..]),
+            (
+                true,
+                true,
+                &[".bashrc", ".cache", "src", "a.txt"],
+                &[r"sub\.cache", r"sub\src"],
+            ),
+            (
+                false,
+                false,
+                &[".bashrc", ".cache", "src", "a.txt"],
+                &[r"sub\.cache", r"sub\src"],
+            ),
+        ] {
+            let walk = Walk {
+                folder: r"\\wsl.localhost\Ubuntu\home".to_owned(),
+                show_hidden,
+                linux,
+                ignore: Vec::new(),
+                limits: LIMITS,
+            };
+            let mut store = Store::default();
+            store.add_folder("");
+            let sub = store.add_folder("sub").unwrap();
+            let mut queue = VecDeque::new();
+            assert!(!keep(
+                &walk, &mut store, sub, 1, "sub", &entries, &mut queue
+            ));
+            let names: Vec<&str> = store
+                .entries
+                .iter()
+                .map(|entry| store.name(entry))
+                .collect();
+            assert_eq!(names, kept, "{linux} {show_hidden}");
+            let folders: Vec<&str> = queue
+                .iter()
+                .map(|&(number, _)| store.folder(number))
+                .collect();
+            assert_eq!(folders, walked, "{linux} {show_hidden}");
+        }
     }
 
     #[test]

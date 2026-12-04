@@ -1,12 +1,14 @@
 //! What the shell of a tab says about itself (ADR 0007 and ADR 0032): its
 //! folder, and where it is between its prompt and the output of a command,
-//! with the exit code of the last one. The scanner finds it in the output
+//! with the exit code of the last one; and, for a bash of WSL, its
+//! distribution (ADR 0042). The scanner finds it in the output
 //! ([`super::scanner`]), and the terminal keeps it here, until a new program
 //! starts in the tab.
 
 use std::mem;
 
 use super::scanner::Report;
+use crate::wsl::Distribution;
 
 /// The folder of the shell.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -103,9 +105,16 @@ pub struct ShellState {
     /// How many prompts the shell ended, with the mark B, also the same mark
     /// again: one more says that a new prompt came.
     prompts: u64,
+    /// The distribution of WSL that the last mark B said, of a bash of WSL
+    /// with the shell integration of meiga.
+    distribution: Option<Distribution>,
+    /// The distribution that the scanner gave for the mark B that comes
+    /// right after it.
+    next_distribution: Option<Distribution>,
     /// Something changed since the terminal last took its changes.
     changed: bool,
-    /// The folder changed since the terminal last took its changes.
+    /// The folder changed since the terminal last took its changes, or the
+    /// distribution where its path of Linux is.
     folder_changed: bool,
 }
 
@@ -153,13 +162,22 @@ impl ShellState {
         self.prompts
     }
 
+    /// The distribution of WSL where the shell runs, as the last mark B
+    /// said, if it is a bash of WSL with the shell integration of meiga (ADR
+    /// 0042): its folders of Linux are in it. A B of another shell, or of a
+    /// bash that does not say it, says none.
+    pub const fn distribution(&self) -> Option<&Distribution> {
+        self.distribution.as_ref()
+    }
+
     /// The exit code of the last command that ended (D), if the shell gave
     /// it. It stays while the next prompt is shown and a new command runs.
     pub const fn exit_code(&self) -> Option<i32> {
         self.exit_code
     }
 
-    /// Takes what the shell said. Saying the same again is not a change.
+    /// Takes what the shell said. Saying the same again is not a change; nor
+    /// is a distribution, until the mark B that it comes before.
     pub(super) fn apply(&mut self, report: Report) {
         match report {
             Report::Folder(folder) => {
@@ -175,9 +193,16 @@ impl ShellState {
                     self.folder_changed = true;
                 }
             }
+            Report::Distribution(distribution) => self.next_distribution = Some(distribution),
             Report::Mark(mark) => {
                 if matches!(mark, Mark::Command(_)) {
                     self.prompts += 1;
+                    let distribution = self.next_distribution.take();
+                    if self.distribution != distribution {
+                        self.distribution = distribution;
+                        self.changed = true;
+                        self.folder_changed = true;
+                    }
                 }
                 if self.mark != Some(mark) {
                     self.mark = Some(mark);
@@ -198,7 +223,9 @@ impl ShellState {
         mem::take(&mut self.changed)
     }
 
-    /// Whether the folder changed since the last time that this was asked.
+    /// Whether the folder changed since the last time that this was asked,
+    /// also by another distribution of WSL, which its folders of Linux are
+    /// in.
     pub(super) fn take_folder_changed(&mut self) -> bool {
         mem::take(&mut self.folder_changed)
     }

@@ -1,8 +1,9 @@
 //! The scanner that reads the output of the program before the parser, to
 //! find what the shell says about itself, which `vte` ignores (ADR 0007 and
 //! ADR 0032): its folder, with OSC 7 or OSC 9;9, and where it is between its
-//! prompt and the output of a command, with OSC 133. It only reads the
-//! bytes: the parser gets them unchanged.
+//! prompt and the output of a command, with OSC 133, whose mark B of bash
+//! also says its distribution of WSL (ADR 0042). It only reads the bytes:
+//! the parser gets them unchanged.
 //!
 //! An OSC starts at `ESC ]`. The scanner looks for its `]` with `memchr`,
 //! many bytes at a time, and checks that an ESC comes right before it, so it
@@ -18,6 +19,7 @@
 use memchr::memmem::Finder;
 
 use super::shell_state::{Folder, IntegratedShell, Mark};
+use crate::wsl::Distribution;
 
 /// The most bytes of text that the scanner keeps of an OSC that it reads:
 /// the longest path of Windows, 32 767 characters, fits in UTF-8 with its
@@ -45,6 +47,10 @@ pub enum Report {
     Folder(Folder),
     /// Where it is: OSC 133.
     Mark(Mark),
+    /// The distribution of WSL where the bash of the mark B that comes right
+    /// after this runs, as the shell integration of meiga says in it, with
+    /// `wsl=` and `mnt=` (ADR 0042).
+    Distribution(Distribution),
 }
 
 /// The OSCs that the scanner reads.
@@ -267,12 +273,18 @@ impl Scanner {
     }
 
     /// The OSC ended at `end`: what it says goes to `report`, unless it was
-    /// too long.
+    /// too long; for a mark B of bash, first its distribution of WSL, if it
+    /// says one. The mark is read once, as this runs at the four marks of
+    /// each prompt.
     fn end_text(&mut self, kind: Kind, end: usize, report: &mut impl FnMut(Report, usize)) {
         self.state = State::Ground { escape: false };
         if !self.too_long
             && let Some(said) = read(kind, &self.text)
         {
+            let bash = said == Report::Mark(Mark::Command(Some(IntegratedShell::Bash)));
+            if bash && let Some(distribution) = distribution(&self.text) {
+                report(Report::Distribution(distribution), end);
+            }
             report(said, end);
         }
         self.text.clear();
@@ -376,6 +388,23 @@ fn integration(option: &[u8]) -> Option<IntegratedShell> {
         b"meiga=bash" => Some(IntegratedShell::Bash),
         _ => None,
     }
+}
+
+/// The distribution of WSL that the text of a mark B of bash says, as the
+/// shell integration of meiga writes it (ADR 0042): its name after `wsl=`,
+/// and where it mounts the drives of Windows after `mnt=`, if it mounts
+/// them, both percent-encoded. `None` for a B without a name that a path of
+/// Windows can have.
+fn distribution(text: &[u8]) -> Option<Distribution> {
+    let (mut name, mut drives) = (None, None);
+    for option in text.split(|&byte| byte == b';').skip(1) {
+        if let Some(value) = option.strip_prefix(b"wsl=") {
+            name = name.or_else(|| decode(value));
+        } else if let Some(value) = option.strip_prefix(b"mnt=") {
+            drives = drives.or_else(|| decode(value));
+        }
+    }
+    Distribution::new(&name?, drives.as_deref())
 }
 
 /// An exit code: a number that fits in an `i32`, or one of 32 bits without

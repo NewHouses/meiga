@@ -440,24 +440,75 @@ fn going_up_twice_before_the_answer_goes_up_twice() {
 
 #[test]
 fn a_root_goes_up_to_this_pc_which_has_nowhere_to_go() {
-    let drives = [(r"C:\", FOLDER), (r"D:\", FOLDER)];
+    let roots = [
+        (r"C:\", FOLDER),
+        (r"D:\", FOLDER),
+        (r"\\wsl.localhost\Ubuntu\", FOLDER),
+    ];
     for (root, selected) in [
         (r"D:\", r"D:\"),
         // The letter in upper case, as This PC has it.
         (r"d:\", r"D:\"),
-        // Not a drive: the first one.
+        // A distribution of WSL, as This PC lists it, also through \\wsl$.
+        (r"\\wsl.localhost\Ubuntu", r"\\wsl.localhost\Ubuntu\"),
+        (r"\\WSL$\Ubuntu\", r"\\wsl.localhost\Ubuntu\"),
+        (r"\\?\UNC\wsl.localhost\Ubuntu\", r"\\wsl.localhost\Ubuntu\"),
+        // Not one that This PC lists: the first one.
         (r"\\server\share", r"C:\"),
         (r"\\?\D:\", r"C:\"),
+        (r"\\wsl.localhost\Debian\", r"C:\"),
     ] {
         let mut explorer = showing(root, &[("x", FOLDER)], false);
         let up = explorer.parent().expect("This PC");
         assert_eq!(up.folder, THIS_PC, "{root}");
-        assert!(explorer.listed(up.ticket, Ok(listing(&drives))));
+        assert!(explorer.listed(up.ticket, Ok(listing(&roots))));
         assert_eq!(explorer.folder(), Some(THIS_PC));
         assert_eq!(selected_name(&explorer), Some(selected), "{root}");
         assert_eq!(explorer.parent(), None, "{root}");
         assert_eq!(explorer.reading(), None);
     }
+}
+
+#[test]
+fn the_folders_where_the_distribution_of_the_tab_mounts_the_drives_are_the_drives() {
+    let mnt = [("c", FOLDER), ("wslg", FOLDER)];
+    // Without the distribution of the tab, the share, which denies them.
+    let mut explorer = showing(r"\\wsl.localhost\Ubuntu\mnt", &mnt, false);
+    assert_eq!(
+        explorer.enter().map(|request| request.folder).as_deref(),
+        Some(r"\\wsl.localhost\Ubuntu\mnt\c")
+    );
+    explorer.set_distribution(Distribution::new("Ubuntu", Some("/mnt/")));
+    let request = explorer.open(r"\\wsl.localhost\Ubuntu\mnt");
+    assert!(explorer.listed(request.ticket, Ok(listing(&mnt))));
+    assert_eq!(
+        explorer.enter().map(|request| request.folder).as_deref(),
+        Some(r"C:\")
+    );
+    // Also below a drive, through \\wsl$; and not the other folders, nor
+    // the ones of another distribution.
+    for (folder, goes) in [
+        (r"\\wsl$\Ubuntu\mnt\d\a b", r"D:\a b"),
+        (
+            r"\\wsl.localhost\Ubuntu\mnt\wslg",
+            r"\\wsl.localhost\Ubuntu\mnt\wslg",
+        ),
+        (
+            r"\\wsl.localhost\Ubuntu\home",
+            r"\\wsl.localhost\Ubuntu\home",
+        ),
+        (
+            r"\\wsl.localhost\Debian\mnt\c",
+            r"\\wsl.localhost\Debian\mnt\c",
+        ),
+    ] {
+        assert_eq!(explorer.open(folder).folder, goes, "{folder}");
+    }
+    explorer.set_distribution(None);
+    assert_eq!(
+        explorer.open(r"\\wsl.localhost\Ubuntu\mnt\c").folder,
+        r"\\wsl.localhost\Ubuntu\mnt\c"
+    );
 }
 
 #[test]
@@ -824,12 +875,23 @@ fn this_pc_selects_the_drive_where_it_was() {
     assert_eq!(selected_name(&explorer), Some(r"C:\"));
     // From This PC, nowhere.
     assert_eq!(explorer.this_pc(), None);
-    // From the folder that it goes to, in lower case; and from a share,
-    // which This PC does not list, the first drive.
-    for (from, selected) in [(r"d:\x", r"D:\"), (r"\\server\share\x", r"A:\")] {
+    // From the folder that it goes to, in lower case; from a distribution
+    // of WSL, as This PC lists it; and from a share, which This PC does not
+    // list, the first drive.
+    let roots = [
+        (r"A:\", FOLDER),
+        (r"C:\", FOLDER),
+        (r"D:\", FOLDER),
+        (r"\\wsl.localhost\Ubuntu\", FOLDER),
+    ];
+    for (from, selected) in [
+        (r"d:\x", r"D:\"),
+        (r"\\wsl$\Ubuntu\home\ana", r"\\wsl.localhost\Ubuntu\"),
+        (r"\\server\share\x", r"A:\"),
+    ] {
         explorer.open(from);
         let request = explorer.this_pc().expect("This PC");
-        assert!(explorer.listed(request.ticket, Ok(listing(&drives))));
+        assert!(explorer.listed(request.ticket, Ok(listing(&roots))));
         assert_eq!(selected_name(&explorer), Some(selected), "{from}");
     }
     assert_eq!(Explorer::new(false).this_pc(), None);
