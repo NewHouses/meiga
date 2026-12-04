@@ -91,10 +91,12 @@ that:
 - Enter, in a tab whose program tells no prompt, says so in a note at the
   bottom of the panel, which stays in its folder; in a copy of the tab with
   the interactive PowerShell, Enter on a folder takes the shell there,
-  Enter on a file writes its path at the prompt, Enter on a folder after a
-  line typed at the prompt cancels it with Ctrl+C first, and Ctrl+Enter on
-  a folder opens a tab there; and the panel closes after each (subphase
-  5.5);
+  without a Ctrl+C when nothing was typed, Enter on a file writes its path
+  at the prompt, Enter on a folder after a line typed at the prompt cancels
+  it with Ctrl+C first, and, when Ctrl+C does not cancel it, the note says
+  so after 2 s, unless a key or a click came first; Ctrl+Enter on a folder
+  opens a tab there, right after the tab of the panel; and the panel closes
+  after each (subphase 5.5);
 - with the panel open, closing the window ends meiga.exe with exit code 0.
 
 The first OK line tells how long the frames that opened the panel took to
@@ -485,6 +487,7 @@ $VK_T = 0x54
 $VK_V = 0x56
 $VK_W = 0x57
 $VK_X = 0x58
+$VK_Y = 0x59
 $VK_Z = 0x5A
 $VK_APPS = 0x5D
 $VK_F5 = 0x74
@@ -1363,6 +1366,17 @@ function Send-Ctrl([int]$Code) {
     ) $ctrlKeys
 }
 
+# Types Shift and $Code, in one go (see Send-CtrlShift), with Shift down
+# meanwhile.
+function Send-Shift([int]$Code) {
+    Send-Keys @(
+        Get-Key $VK_SHIFT $true
+        Get-Key $Code $true
+        Get-Key $Code $false
+        Get-Key $VK_SHIFT $false
+    ) $VK_SHIFT, $VK_LSHIFT
+}
+
 # Types Alt+Up, as Windows sends it, in one go (see Send-CtrlShift): system
 # keys while Alt is down, and Alt going up as a key that is not a system one,
 # which does not open the menu of the window.
@@ -2104,12 +2118,17 @@ try {
     # 13. Enter, in the first tab, whose program tells no prompt, does not go
     # into beta: the note says why, and the next Down takes it away. Then a
     # copy of the tab is an interactive PowerShell with the shell integration
-    # of meiga, whose prompt writes its folder in a file, and whose history
-    # goes to another one: Enter on beta takes it there; Enter on info.log
+    # of meiga, whose prompt adds its folder to a file, one line for each
+    # prompt, and whose history goes to another one: Enter on beta takes it
+    # there, with one prompt more, without a Ctrl+C before; Enter on info.log
     # writes its path at its prompt, which Enter runs; Enter on many, after
-    # abc at the prompt, cancels the line with Ctrl+C and takes it there; and
-    # Ctrl+Enter on many opens a tab in it. After each, the panel closed: its
-    # button opens it again. Ctrl+Shift+W closes the two tabs.
+    # abc at the prompt, cancels the line with Ctrl+C, a prompt more, and
+    # takes it there; with xyz selected at the prompt, which Ctrl+C copies
+    # instead, the note says after 2 s that the shell did not cancel its
+    # line, unless a key or a click in the panel came first; and Ctrl+Enter
+    # on many opens a tab in it, right after the one of the shell, which
+    # Ctrl+Page Up shows. After each, the panel closed: its button opens it
+    # again. Ctrl+Shift+W closes the two tabs.
     $bar = Get-Bar 1
     Open-Panel 'The button of the explorer, for Enter without a prompt'
     Send-Press $VK_HOME
@@ -2125,7 +2144,7 @@ try {
     Assert-Rows $start 1, 2 'Down again: the panel stayed in the folder of the check'
     Send-Press $VK_ESCAPE
     Wait-Quiet 400
-    $shown = "$reports.folder"
+    $prompts = "$reports.prompts"
     $history = "$reports.history"
     $integration = Join-Path $env:LOCALAPPDATA 'meiga\meiga.ps1'
     if (-not (Test-Path -LiteralPath $integration)) {
@@ -2137,13 +2156,22 @@ try {
 Set-PSReadLineOption -HistorySavePath $(& $quoted $history)
 Set-PSReadLineOption -PredictionSource None
 function global:prompt {
-    [IO.File]::WriteAllText($(& $quoted $shown), `$ExecutionContext.SessionState.Path.CurrentLocation.ProviderPath)
+    [IO.File]::AppendAllText($(& $quoted $prompts), `$ExecutionContext.SessionState.Path.CurrentLocation.ProviderPath + "``n")
     'PS> '
 }
 . $(& $quoted $integration)
 "@
     $shellEvent = [Threading.EventWaitHandle]::new($true, [Threading.EventResetMode]::ManualReset, "$name-shell")
-    $readShown = { if (Test-Path -LiteralPath $shown) { Get-Content -LiteralPath $shown -Raw } }
+    # The folder of each prompt of the shell, and of the last one.
+    $readPrompts = { if (Test-Path -LiteralPath $prompts) { @(Get-Content -LiteralPath $prompts) } else { @() } }
+    $readShown = { @(& $readPrompts)[-1] }
+    $assertPrompts = {
+        param([int]$Count, [string]$What)
+        $all = @(& $readPrompts)
+        if ($all.Count -ne $Count) {
+            throw "$What`: the shell showed $($all.Count) prompts instead of $Count, in $($all -join ', ')."
+        }
+    }
     $readHistory = { if (Test-Path -LiteralPath $history) { @(Get-Content -LiteralPath $history) -join ' | ' } }
     Send-Press $VK_APPS
     Wait-Quiet 400
@@ -2161,6 +2189,7 @@ function global:prompt {
     Send-Press $VK_RETURN
     Wait-For { (& $readShown) -eq "$folder\beta" } { "Enter on beta took the shell to $(& $readShown)." }
     Wait-Quiet 400
+    & $assertPrompts 2 'Enter on beta, with nothing typed at the prompt'
     Open-Panel 'The button of the explorer, in beta'
     Send-Press $VK_HOME
     Wait-Quiet 400
@@ -2172,6 +2201,7 @@ function global:prompt {
         (& $quoted "$folder\beta\info.log")
     )
     Wait-For { (& $readHistory) -eq ($expected -join ' | ') } { "The history of the shell is '$(& $readHistory)' instead of '$($expected -join ' | ')'." }
+    Wait-For { @(& $readPrompts).Count -eq 3 } { "The path of info.log ran without a prompt after it: $(@(& $readPrompts) -join ', ')." }
     Wait-Quiet 400
     foreach ($key in $VK_A, $VK_B, $VK_C) { Send-Press $key }
     Wait-Quiet 400
@@ -2186,6 +2216,65 @@ function global:prompt {
     $expected += "Set-Location -LiteralPath $(& $quoted "$folder\many")"
     Wait-For { (& $readHistory) -eq ($expected -join ' | ') } { "The history of the shell is '$(& $readHistory)' instead of '$($expected -join ' | ')'." }
     Wait-Quiet 400
+    & $assertPrompts 5 'Enter on many, after abc: the prompt of Ctrl+C, and the one of many'
+    # xyz at the prompt, selected with Shift+Home: Ctrl+C copies it, and
+    # does not cancel the line. Enter on many waits for a new prompt, with
+    # the panel open, and after 2 s the note says that the shell did not
+    # cancel its line; a key in the panel, while it waits, leaves the cd
+    # unwritten, without a note. Esc, at the prompt, takes xyz away.
+    foreach ($key in $VK_X, $VK_Y, $VK_Z) { Send-Press $key }
+    Send-Shift $VK_HOME
+    Wait-Quiet 400
+    Open-Panel 'The button of the explorer, with xyz selected at the prompt'
+    $start = @(Get-Log).Count
+    Send-Press $VK_LEFT
+    Wait-Panel $start 'Left from many, with xyz selected at the prompt'
+    $sent = [DateTime]::UtcNow
+    $start = @(Get-Log).Count
+    Send-Press $VK_RETURN
+    Wait-Panel $start 'Enter on many, which waits for a prompt that does not come'
+    $waited = ([DateTime]::UtcNow - $sent).TotalSeconds
+    if ($waited -lt 2) {
+        throw "Enter on many, with xyz selected at the prompt, drew the panel after $([Math]::Round($waited, 2)) s, before the 2 s of the wait."
+    }
+    & $assertPrompts 5 'Ctrl+C with xyz selected copied it, and did not cancel the line'
+    Send-Press $VK_ESCAPE
+    Wait-Quiet 400
+    Send-Press $VK_END
+    Send-Shift $VK_HOME
+    Wait-Quiet 400
+    Open-Panel 'The button of the explorer, with xyz selected again'
+    $start = @(Get-Log).Count
+    Send-Press $VK_LEFT
+    Wait-Panel $start 'Left from many, with xyz selected again'
+    $start = @(Get-Log).Count
+    Send-Press $VK_RETURN
+    Send-Press $VK_DOWN
+    Start-Sleep -Milliseconds 2500
+    Assert-Rows $start 3, 4 'Enter on many, and Down while it waits: no note after 2 s'
+    Send-Press $VK_ESCAPE
+    Wait-Quiet 400
+    Send-Press $VK_END
+    Send-Shift $VK_HOME
+    Wait-Quiet 400
+    Open-Panel 'The button of the explorer, with xyz selected a third time'
+    $start = @(Get-Log).Count
+    Send-Press $VK_LEFT
+    Wait-Panel $start 'Left from many, with xyz selected a third time'
+    # The pointer on empty first: leaving the button of the bar draws it.
+    Send-Mouse (Get-Mouse $WM_MOUSEMOVE 0 (Get-RowPoint 1))
+    Wait-Quiet 400
+    $start = @(Get-Log).Count
+    Send-Press $VK_RETURN
+    Send-Click (Get-RowPoint 1)
+    Start-Sleep -Milliseconds 2500
+    Assert-Rows $start 1, 3 'Enter on many, and a click on empty while it waits: no note after 2 s'
+    Move-Pointer
+    Send-Press $VK_ESCAPE
+    Wait-Quiet 400
+    Send-Press $VK_ESCAPE
+    Wait-Quiet 400
+    & $assertPrompts 5 'Ctrl+C with xyz selected copied it three times, and cancelled no line'
     Open-Panel 'The button of the explorer, in many'
     $start = @(Get-Log).Count
     Send-Press $VK_LEFT
@@ -2198,6 +2287,11 @@ function global:prompt {
         "The tab of Ctrl+Enter on many did not start there: $(Get-Content -LiteralPath "$reports.$newTab" -Raw -ErrorAction Ignore)."
     }
     Wait-Quiet 400
+    Send-Ctrl $VK_PRIOR
+    Wait-Shown $shellTab @($first, $newTab) 'Ctrl+Page Up from the tab of Ctrl+Enter, which is right after the one of the shell'
+    Send-Ctrl $VK_NEXT
+    Wait-Shown $newTab @($first, $shellTab) 'Ctrl+Page Down, back to the tab of Ctrl+Enter'
+    Wait-Quiet 400
     Send-CtrlShift $VK_W
     Wait-Ended $newTab 'The program of the tab of Ctrl+Enter, which Ctrl+Shift+W closed'
     Wait-Shown $shellTab @($first) 'After Ctrl+Shift+W closed the tab of Ctrl+Enter'
@@ -2206,7 +2300,7 @@ function global:prompt {
     Wait-Shown $first @() 'After Ctrl+Shift+W closed the tabs of the shell'
     Wait-Title 'meiga-explorer-1' 'After Ctrl+Shift+W closed the tabs of the shell'
     Wait-Quiet 400
-    Write-Host 'OK: Enter in a tab whose program tells no prompt does not go into the folder, and the note says why; in a copy with PowerShell and the shell integration, Enter on beta takes the shell there, Enter on info.log writes its path at the prompt, Enter on many after abc at the prompt cancels it with Ctrl+C and takes the shell there, and Ctrl+Enter on many opens a tab in it, as the history of the shell and its prompt tell; the panel closed after each.'
+    Write-Host 'OK: Enter in a tab whose program tells no prompt does not go into the folder, and the note says why; in a copy with PowerShell and the shell integration, Enter on beta takes the shell there, without a Ctrl+C before, Enter on info.log writes its path at the prompt, Enter on many after abc at the prompt cancels it with Ctrl+C and takes the shell there, as the history of the shell and its prompts tell, with xyz selected, which Ctrl+C copies, the note says after 2 s that the shell did not cancel its line, unless a key or a click came first, and Ctrl+Enter on many opens a tab in it, right after the one of the shell; the panel closed after each.'
 
     # 14. With the panel open, closing the window ends meiga.
     $bar = Get-Bar 1
