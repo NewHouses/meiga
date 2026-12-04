@@ -95,8 +95,8 @@ that:
   at the prompt, Enter on a folder after a line typed at the prompt cancels
   it with Ctrl+C first, and, when Ctrl+C does not cancel it, the note says
   so after 2 s, unless a key or a click came first; Ctrl+Enter on a folder
-  opens a tab there, right after the tab of the panel; and the panel closes
-  after each (subphase 5.5);
+  opens a tab there, right after the tab of the panel, also when another
+  tab follows it; and the panel closes after each (subphase 5.5);
 - with the panel open, closing the window ends meiga.exe with exit code 0.
 
 The first OK line tells how long the frames that opened the panel took to
@@ -2127,8 +2127,9 @@ try {
     # instead, the note says after 2 s that the shell did not cancel its
     # line, unless a key or a click in the panel came first; and Ctrl+Enter
     # on many opens a tab in it, right after the one of the shell, which
-    # Ctrl+Page Up shows. After each, the panel closed: its button opens it
-    # again. Ctrl+Shift+W closes the two tabs.
+    # Ctrl+Page Up shows, and before the next one, a copy of the first tab
+    # that waits, which Ctrl+Page Down shows. After each, the panel closed:
+    # its button opens it again. Ctrl+Shift+W closes the three tabs.
     $bar = Get-Bar 1
     Open-Panel 'The button of the explorer, for Enter without a prompt'
     Send-Press $VK_HOME
@@ -2143,6 +2144,23 @@ try {
     Send-Press $VK_DOWN
     Assert-Rows $start 1, 2 'Down again: the panel stayed in the folder of the check'
     Send-Press $VK_ESCAPE
+    Wait-Quiet 400
+    # A copy of the first tab, which waits, as the one of step 12 did: the
+    # tab of the shell goes between the two, as Duplicate tab puts a tab
+    # right after its own, and the one of Ctrl+Enter has to go right after
+    # the tab of the shell, before this one, not at the end.
+    $null = $quit.Reset()
+    Send-Press $VK_APPS
+    Wait-Quiet 400
+    Send-Press $VK_DOWN
+    Send-Press $VK_RETURN
+    Wait-For { @(Get-Shells).Count -eq 2 } { 'Duplicate tab did not open the copy that goes after the tab of the shell.' }
+    $otherTab = [int](@(Get-Shells | Where-Object { [int]$_.ProcessId -ne $first })[0].ProcessId)
+    Wait-Shown $otherTab @($first) 'After Duplicate tab, with the copy that goes after the tab of the shell'
+    Wait-Quiet 400
+    Send-Ctrl $VK_PRIOR
+    Wait-Shown $first @($otherTab) 'Ctrl+Page Up, back to the first tab'
+    Wait-Title 'meiga-explorer-1' 'Ctrl+Page Up, back to the first tab'
     Wait-Quiet 400
     $prompts = "$reports.prompts"
     $history = "$reports.history"
@@ -2178,12 +2196,12 @@ function global:prompt {
     Wait-Quiet 400
     Send-Press $VK_DOWN
     Send-Press $VK_RETURN
-    Wait-For { @(Get-Shells).Count -eq 2 } { 'Duplicate tab did not open the tab of the shell.' }
-    $shellTab = [int](@(Get-Shells | Where-Object { [int]$_.ProcessId -ne $first })[0].ProcessId)
-    Wait-Shown $shellTab @($first) 'After Duplicate tab, with the shell'
+    Wait-For { @(Get-Shells).Count -eq 3 } { 'Duplicate tab did not open the tab of the shell.' }
+    $shellTab = [int](@(Get-Shells | Where-Object { [int]$_.ProcessId -notin $first, $otherTab })[0].ProcessId)
+    Wait-Shown $shellTab @($first, $otherTab) 'After Duplicate tab, with the shell'
     Wait-For { (& $readShown) -eq $folder } { "The PowerShell of the copy showed no prompt in $folder`: $(& $readShown)." }
     Wait-Quiet 400
-    $bar = Get-Bar 2
+    $bar = Get-Bar 3
     Open-Panel 'The button of the explorer, in the shell'
     Send-Press $VK_HOME
     Wait-Quiet 400
@@ -2281,18 +2299,23 @@ function global:prompt {
     Send-Press $VK_LEFT
     Wait-Panel $start 'Left from many'
     Send-Ctrl $VK_RETURN
-    Wait-For { @(Get-Shells).Count -eq 3 } { 'Ctrl+Enter on many opened no tab with a program.' }
-    $newTab = [int](@(Get-Shells | Where-Object { [int]$_.ProcessId -notin $first, $shellTab })[0].ProcessId)
-    Wait-Shown $newTab @($first, $shellTab) 'After Ctrl+Enter on many'
+    Wait-For { @(Get-Shells).Count -eq 4 } { 'Ctrl+Enter on many opened no tab with a program.' }
+    $newTab = [int](@(Get-Shells | Where-Object { [int]$_.ProcessId -notin $first, $shellTab, $otherTab })[0].ProcessId)
+    Wait-Shown $newTab @($first, $shellTab, $otherTab) 'After Ctrl+Enter on many'
     Wait-For { (Test-Path -LiteralPath "$reports.$newTab") -and (Get-Content -LiteralPath "$reports.$newTab" -Raw) -eq "shell $folder\many" } {
         "The tab of Ctrl+Enter on many did not start there: $(Get-Content -LiteralPath "$reports.$newTab" -Raw -ErrorAction Ignore)."
     }
     Wait-Quiet 400
     Send-Ctrl $VK_PRIOR
-    Wait-Shown $shellTab @($first, $newTab) 'Ctrl+Page Up from the tab of Ctrl+Enter, which is right after the one of the shell'
+    Wait-Shown $shellTab @($first, $newTab, $otherTab) 'Ctrl+Page Up from the tab of Ctrl+Enter, which is right after the one of the shell'
     Send-Ctrl $VK_NEXT
-    Wait-Shown $newTab @($first, $shellTab) 'Ctrl+Page Down, back to the tab of Ctrl+Enter'
+    Wait-Shown $newTab @($first, $shellTab, $otherTab) 'Ctrl+Page Down, back to the tab of Ctrl+Enter'
+    Send-Ctrl $VK_NEXT
+    Wait-Shown $otherTab @($first, $shellTab, $newTab) 'Ctrl+Page Down from the tab of Ctrl+Enter, which is right before the copy after the tab of the shell'
     Wait-Quiet 400
+    Send-CtrlShift $VK_W
+    Wait-Ended $otherTab 'The program of the copy after the tab of the shell, which Ctrl+Shift+W closed'
+    Wait-Shown $newTab @($first, $shellTab) 'After Ctrl+Shift+W closed the copy, the last tab'
     Send-CtrlShift $VK_W
     Wait-Ended $newTab 'The program of the tab of Ctrl+Enter, which Ctrl+Shift+W closed'
     Wait-Shown $shellTab @($first) 'After Ctrl+Shift+W closed the tab of Ctrl+Enter'
@@ -2301,7 +2324,7 @@ function global:prompt {
     Wait-Shown $first @() 'After Ctrl+Shift+W closed the tabs of the shell'
     Wait-Title 'meiga-explorer-1' 'After Ctrl+Shift+W closed the tabs of the shell'
     Wait-Quiet 400
-    Write-Host 'OK: Enter in a tab whose program tells no prompt does not go into the folder, and the note says why; in a copy with PowerShell and the shell integration, Enter on beta takes the shell there, without a Ctrl+C before, Enter on info.log writes its path at the prompt, Enter on many after abc at the prompt cancels it with Ctrl+C and takes the shell there, as the history of the shell and its prompts tell, with xyz selected, which Ctrl+C copies, the note says after 2 s that the shell did not cancel its line, unless a key or a click came first, and Ctrl+Enter on many opens a tab in it, right after the one of the shell; the panel closed after each.'
+    Write-Host 'OK: Enter in a tab whose program tells no prompt does not go into the folder, and the note says why; in a copy with PowerShell and the shell integration, Enter on beta takes the shell there, without a Ctrl+C before, Enter on info.log writes its path at the prompt, Enter on many after abc at the prompt cancels it with Ctrl+C and takes the shell there, as the history of the shell and its prompts tell, with xyz selected, which Ctrl+C copies, the note says after 2 s that the shell did not cancel its line, unless a key or a click came first, and Ctrl+Enter on many opens a tab in it, right after the one of the shell, before the next one; the panel closed after each.'
 
     # 14. With the panel open, closing the window ends meiga.
     $bar = Get-Bar 1
