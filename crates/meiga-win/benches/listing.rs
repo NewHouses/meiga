@@ -10,6 +10,8 @@
 //! and 4 500 files, with names as the ones of a real folder, with numbers,
 //! accents and upper and lower case, and removes it at the end; then it
 //! reads it, the folder of the system (`System32`, of about 5 000 entries),
+//! the same folder in `/tmp` of the default distribution of WSL, if there is
+//! one, made through its share, which Windows reads through 9P (ADR 0042),
 //! and the folders given, in each of these ways:
 //!
 //! - `std::fs::read_dir`, with the name and the attributes of each entry;
@@ -44,7 +46,8 @@ use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 use meiga_core::explorer::Explorer;
-use meiga_win::folders;
+use meiga_core::wsl;
+use meiga_win::{folders, profiles};
 use windows_sys::Win32::Foundation::{CloseHandle, FALSE, INVALID_HANDLE_VALUE};
 use windows_sys::Win32::Storage::FileSystem::{
     CreateFileW, FILE_FLAG_BACKUP_SEMANTICS, FILE_FULL_DIR_INFO, FILE_LIST_DIRECTORY,
@@ -363,8 +366,11 @@ fn main() -> ExitCode {
     }
     let mut folders = vec![made.clone()];
     folders.extend(std::env::var_os("SystemRoot").map(|root| Path::new(&root).join("System32")));
+    let through_9p = wsl_folder();
+    folders.extend(through_9p.clone());
     folders.extend(given);
     let mut gate = None;
+    let mut wsl_time = None;
     for folder in &folders {
         let times = measure(folder, rounds);
         let entries = times.last().map_or(0, |(_, entries)| *entries);
@@ -380,12 +386,19 @@ fn main() -> ExitCode {
                 milliseconds(times[0]),
                 milliseconds(times[times.len() - 1]),
             );
-            if *folder == made && index == WAYS.len() - 1 {
-                gate = Some(median);
+            if index == WAYS.len() - 1 {
+                if *folder == made {
+                    gate = Some(median);
+                } else if through_9p.as_ref() == Some(folder) {
+                    wsl_time = Some(median);
+                }
             }
         }
     }
     let _ = fs::remove_dir_all(&made);
+    if let Some(folder) = &through_9p {
+        let _ = fs::remove_dir_all(folder);
+    }
     if let Some(gate) = gate {
         println!(
             "The gate of subphase 5.1: {ENTRIES} entries in {:.3} ms on a thread, against a budget of {} ms.",
@@ -393,5 +406,36 @@ fn main() -> ExitCode {
             BUDGET.as_millis()
         );
     }
+    if let Some(time) = wsl_time {
+        println!(
+            "Through 9P, in WSL: {ENTRIES} entries in {:.3} ms on a thread, without a budget until the gate of the phase, in subphase 5.7.",
+            milliseconds(time)
+        );
+    }
     ExitCode::SUCCESS
+}
+
+/// The folder of the benchmark in `/tmp` of the default distribution of WSL,
+/// made through its share, which the explorer reads through 9P (ADR 0042):
+/// none without a distribution, or if it cannot be made, which it says.
+fn wsl_folder() -> Option<PathBuf> {
+    let Some(name) = profiles::distributions().into_iter().next() else {
+        println!("No distribution of WSL: the reading through 9P is left out.");
+        return None;
+    };
+    let folder = PathBuf::from(format!(
+        r"{}tmp\meiga-listing-{}",
+        wsl::root(&name),
+        std::process::id()
+    ));
+    let _ = fs::remove_dir_all(&folder);
+    if let Err(error) = make(&folder) {
+        println!(
+            "Could not make {}: {error}. The reading through 9P is left out.",
+            folder.display()
+        );
+        let _ = fs::remove_dir_all(&folder);
+        return None;
+    }
+    Some(folder)
 }

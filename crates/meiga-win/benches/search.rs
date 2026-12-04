@@ -9,11 +9,12 @@
 //! It makes up a folder of twelve repositories in the temporary folder, as
 //! a `source\repos`, each with its sources five folders down, and with the
 //! folders that the search skips, `.git` and `target` or `node_modules`;
-//! and removes it at the end. Then it searches below it, and below the
-//! folders given, as the explorer does: on a thread of its own
-//! ([`Searcher`]), which walks the folders below, without the hidden
-//! entries nor the folders to ignore of meiga ([`IGNORED`]), and filters
-//! what it walks.
+//! and removes it at the end. Then it searches below it, below `/usr` of
+//! the default distribution of WSL, if there is one, which Windows reads
+//! through 9P (ADR 0042), and below the folders given, as the explorer
+//! does: on a thread of its own ([`Searcher`]), which walks the folders
+//! below, without the hidden entries nor the folders to ignore of meiga
+//! ([`IGNORED`]), and filters what it walks.
 //!
 //! It searches four names: one that a few entries have near the folder, one
 //! that many have deep below, one that only a folder has, deep below, and
@@ -47,6 +48,8 @@ use std::sync::mpsc::{self, Receiver};
 use std::time::{Duration, Instant};
 
 use meiga_core::explorer::{Batch, Explorer, IGNORED, Listing, Progress, Search, Ticket};
+use meiga_core::wsl;
+use meiga_win::profiles;
 use meiga_win::walk::Searcher;
 
 const USAGE: &str = "Usage: search [--rounds <n>] [<folder>...]";
@@ -504,6 +507,10 @@ fn main() -> ExitCode {
     }
     let ignore: Vec<String> = IGNORED.iter().map(|&name| name.to_owned()).collect();
     let mut folders = vec![made.clone()];
+    match profiles::distributions().into_iter().next() {
+        Some(name) => folders.push(PathBuf::from(format!(r"{}usr", wsl::root(&name)))),
+        None => println!("No distribution of WSL: the search through 9P is left out."),
+    }
     folders.extend(given);
     let mut gate = None;
     for folder in &folders {
