@@ -46,16 +46,17 @@ Un **ADR** (*Architecture Decision Record*) é un documento curto que garda unha
 | [0029](0029-o-titulo-da-tab-e-os-titulos-gardados.md) | O título da tab e os títulos gardados | Aceptado; concretado polo [0032](0032-o-escaner-osc.md) |
 | [0030](0030-o-campo-de-texto.md) | O campo de texto | Aceptado; concretado polo [0031](0031-o-nome-das-tabs.md) |
 | [0031](0031-o-nome-das-tabs.md) | O nome das tabs | Aceptado |
-| [0032](0032-o-escaner-osc.md) | O escáner OSC | Aceptado; concretado polo [0041](0041-as-accions-do-explorador.md) |
+| [0032](0032-o-escaner-osc.md) | O escáner OSC | Aceptado; concretado polos [0041](0041-as-accions-do-explorador.md) e [0042](0042-as-rutas-de-wsl.md) |
 | [0033](0033-a-integracion-de-powershell.md) | A integración de PowerShell | Aceptado; concretado polo [0041](0041-as-accions-do-explorador.md) |
 | [0034](0034-a-integracion-de-cmd.md) | A integración de cmd | Aceptado; concretado polo [0041](0041-as-accions-do-explorador.md) |
-| [0035](0035-a-integracion-de-bash.md) | A integración de bash | Aceptado; concretado polo [0041](0041-as-accions-do-explorador.md) |
-| [0036](0036-o-estado-de-cada-tab.md) | O estado de cada tab | Aceptado; concretado polo [0041](0041-as-accions-do-explorador.md) |
-| [0037](0037-a-listaxe-dos-cartafoles.md) | A listaxe dos cartafoles | Aceptado |
-| [0038](0038-o-panel-do-explorador.md) | O panel do explorador | Aceptado; concretado polo [0041](0041-as-accions-do-explorador.md) |
+| [0035](0035-a-integracion-de-bash.md) | A integración de bash | Aceptado; concretado polos [0041](0041-as-accions-do-explorador.md) e [0042](0042-as-rutas-de-wsl.md) |
+| [0036](0036-o-estado-de-cada-tab.md) | O estado de cada tab | Aceptado; concretado polos [0041](0041-as-accions-do-explorador.md) e [0042](0042-as-rutas-de-wsl.md) |
+| [0037](0037-a-listaxe-dos-cartafoles.md) | A listaxe dos cartafoles | Aceptado; concretado polo [0042](0042-as-rutas-de-wsl.md) |
+| [0038](0038-o-panel-do-explorador.md) | O panel do explorador | Aceptado; concretado polos [0041](0041-as-accions-do-explorador.md) e [0042](0042-as-rutas-de-wsl.md) |
 | [0039](0039-o-filtro-do-explorador.md) | O filtro do explorador | Aceptado |
-| [0040](0040-a-busca-recursiva-do-explorador.md) | A busca recursiva do explorador | Aceptado; concretado polo [0041](0041-as-accions-do-explorador.md) |
-| [0041](0041-as-accions-do-explorador.md) | As accións do explorador | Aceptado |
+| [0040](0040-a-busca-recursiva-do-explorador.md) | A busca recursiva do explorador | Aceptado; concretado polos [0041](0041-as-accions-do-explorador.md) e [0042](0042-as-rutas-de-wsl.md) |
+| [0041](0041-as-accions-do-explorador.md) | As accións do explorador | Aceptado; concretado polo [0042](0042-as-rutas-de-wsl.md) |
+| [0042](0042-as-rutas-de-wsl.md) | As rutas de WSL | Aceptado |
 
 ## Como se relacionan
 
@@ -249,6 +250,15 @@ graph TD
     A36 --> A41
     A38 --> A41
     A40 --> A41
+    A7 --> A42["0042 As rutas de WSL"]
+    A22 --> A42
+    A32 --> A42
+    A35 --> A42
+    A36 --> A42
+    A37 --> A42
+    A38 --> A42
+    A40 --> A42
+    A41 --> A42
 ```
 
 Cada frecha significa «condiciona»: por exemplo, a política de licenzas (0006) limita que núcleo de terminal (0003) e que ConPTY (0004) se poden usar.

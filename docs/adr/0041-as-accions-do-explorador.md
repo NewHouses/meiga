@@ -1,6 +1,6 @@
 # ADR 0041 · As accións do explorador
 
-- **Estado:** Aceptado
+- **Estado:** Aceptado; concretado polo [ADR 0042](0042-as-rutas-de-wsl.md)
 - **Data:** 2026-12-03
 - **Relacionados:** [ADR 0014](0014-o-teclado.md), [ADR 0015](0015-o-rato-a-seleccion-e-o-portapapeis.md), [ADR 0022](0022-os-perfis-e-a-configuracion.md), [ADR 0032](0032-o-escaner-osc.md), [ADR 0033](0033-a-integracion-de-powershell.md), [ADR 0034](0034-a-integracion-de-cmd.md), [ADR 0035](0035-a-integracion-de-bash.md), [ADR 0036](0036-o-estado-de-cada-tab.md), [ADR 0038](0038-o-panel-do-explorador.md), [ADR 0040](0040-a-busca-recursiva-do-explorador.md)
 

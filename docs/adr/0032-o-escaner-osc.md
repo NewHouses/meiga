@@ -1,6 +1,6 @@
 # ADR 0032 · O escáner OSC
 
-- **Estado:** Aceptado; concretado polo [ADR 0041](0041-as-accions-do-explorador.md)
+- **Estado:** Aceptado; concretado polos [ADR 0041](0041-as-accions-do-explorador.md) e [ADR 0042](0042-as-rutas-de-wsl.md)
 - **Data:** 2026-11-27
 - **Relacionados:** [ADR 0003](0003-nucleo-vt-alacritty-terminal.md), [ADR 0007](0007-integracion-coa-shell.md), [ADR 0012](0012-fachada-do-terminal.md), [ADR 0014](0014-o-teclado.md), [ADR 0029](0029-o-titulo-da-tab-e-os-titulos-gardados.md)
 
