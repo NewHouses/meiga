@@ -1,8 +1,8 @@
 # Código › `meiga-core`
 
-> Estado: subfase 5.4. Contén o modelo das xanelas e as súas tabs, a disposición da barra de tabs, que as despraza cando non caben, co botón do explorador á súa esquerda, e o que é cada parte dela para Windows, coma barra de título da xanela, os menús (as súas entradas, o elemento resaltado e onde vai cada parte), a disposición do panel do explorador (onde vai cada parte, as súas filas, a fila do filtro, o que hai debaixo dun punto, This PC e o que mostra a súa cabeceira da ruta e as súas partes, que entradas mostran as filas, e as mensaxes en liñas), o campo de texto (unha liña que se edita, co cursor entre os grafemas, as palabras, desfacer, o pegado, o límite, o rato e a parte do texto que se ve), o arquivo de configuración, os atallos de teclado (as combinacións, as accións e os atallos de meiga, cos do arquivo por riba), os perfís e o contorno dos programas das tabs, coa ruta do script da integración de bash, o explorador dos cartafoles, sen lelos (o cartafol que mostra, coas súas entradas, os cartafoles primeiro, as ocultas ou sen elas, e co filtro as que casan, da mellor para abaixo, mesturadas coas que atopa a busca por debaixo do cartafol, a seleccionada, as peticións á plataforma, das que só conta a última, tamén as das buscas, as rutas de Windows, e This PC, por riba das raíces), a busca difusa (as letras sen maiúsculas nin acentos, a puntuación dun nome coas regras de fzf e onde van nel as letras do filtro), as ordenacións, por inserción para as listas curtas e por mestura para as longas, as cores e a paleta, coa cor da selección, a xeometría (puntos, tamaños e rectángulos, e o tamaño e as celas da grella), as zonas que cambiaron (*damage*), o ritmo dos fotogramas, as celas do texto, o sitio do carácter de cada unha, e como cortalo con «…», polo final ou polo principio, a liña de comandos dun programa, o seu nome, os argumentos que fan que PowerShell cargue a integración de meiga e o `PROMPT` que fai que cmd diga o seu cartafol e onde está o seu *prompt*, as teclas, coma eventos e coma o que le o programa, o rato (a cela debaixo do punteiro, os clics seguidos, a roda, en partes e en filas do historial, e os informes para os programas), o texto que se pega, e o terminal: a fachada sobre `alacritty_terminal`, coas súas respostas, a súa paleta, o título do programa e os que este garda, a selección e a vista do historial, o cambio de tamaño, que coloca a pantalla coma o ConPTY e garda á parte a principal mentres se ve a alternativa, o reinicio para un programa novo na mesma tab, o escáner previo, que le o que di a shell de si mesma, e as gravacións. Na 2.1 chegou o modelo, coas súas probas e un exemplo para probalo a man, e na 2.2, para as tabs de `meiga.exe`, `Window::contents_mut` e `Screen::forget`. Na 2.3, para a barra de tabs, chegaron o módulo `ui`, coa disposición da barra, `Rect::contains_point`, `text::fit`, que corta os títulos con «…», e `shell::program_name`, o nome que mostra unha tab sen título. Na 2.4, para o menú da tab, chegaron o módulo `ui::menu`, coas entradas dun menú, o resalte e onde vai cada parte, e `Window::close_others` e `Window::close_to_the_right`, que pechan varias tabs dunha vez. Na 2.5, para os perfís, chegaron os módulos `config`, que le o `config.toml` e di onde está cada erro, `profile`, que xunta as shells que atopa meiga co que di o arquivo e escolle o perfil por defecto, `environment`, o contorno dos programas das tabs, e `sort`, unha ordenación por inserción para as listas curtas; e, na barra, o botón que abre o menú dos perfís e, nos menús, os elementos en negra. Na 2.6, para os atallos de teclado, chegou o módulo `shortcut`, coas combinacións das teclas, as accións e os atallos de meiga, que o arquivo pode engadir, cambiar ou liberar; `config` le a táboa `[shortcuts]` do `config.toml`, e `ControlKeys::alt_gr`, que di se o Ctrl e o Alt son os de AltGr, pasou a ser pública, para que AltGr non dispare ningún atallo. Na 2.7, para o fin do programa dunha tab, chegaron ao terminal `restart`, que o deixa coma o espera un programa novo, co que escribiu o anterior no historial, e `at_empty_row_start`, que di se o cursor está ao principio dunha fila baleira que non continúa a de enriba, tamén cando a vista mostra o historial. Na 2.8, para as moitas tabs, chegaron á disposición da barra o ancho mínimo das tabs, 100 píxeles a escala 100 %, e, cando nin así caben, a franxa entre dous botóns onde van, co seu desprazamento: unha tab, uns píxeles ou o mínimo para que se vexa enteira a tab que se mostra; e as tabs que manteñen o seu ancho mentres se pechan co rato. Na 2.9, para as tabs na barra de título, a disposición da barra leva, coa xanela restaurada, unha banda enriba das tabs, onde se redimensiona a xanela, e, á dereita da barra, os botóns da xanela, minimizar, maximizar ou restaurar e pechar, cun sitio para arrastrar a xanela sempre antes deles, e di o ancho da barra máis estreita; e chegou o módulo `ui::titlebar`, que di que é cada parte da barra para Windows, a barra de título, o bordo de arriba e a súa esquina, un botón da xanela ou a área cliente, tamén cun menú de meiga aberto, e o tamaño mínimo da área cliente. Na 2.10 e no M3 non cambiou o código. Na 3.1, para os títulos dinámicos, chegou ao terminal o módulo `term::title`: o terminal leva el mesmo o título do programa e os que este garda, e non `alacritty_terminal`, que os baleiraba sen avisar nun reinicio da pantalla (`ESC c`); `ESC c` mantén os dous, e `restart`, coma nun terminal novo, quítaos; garda como moito 10 títulos, ignora os de máis de 1000 unidades de UTF-16, e o mesmo título outra vez xa non é un cambio. Chegaron sete probas en `term/title.rs` e sete en `term/tests.rs`. Na 3.2, para o campo de texto, chegou o módulo `ui::field`: unha liña de texto que se edita coma nos campos de texto de Chrome en Windows, sen xanela, e que usarán renomear as tabs e os grupos e o filtro do explorador. O cursor para entre os grafemas de Unicode, que dá unha dependencia nova, `unicode-segmentation`; Ctrl e as frechas van por palabras; desfai e refai ata 100 pasos; pega nunha liña; ten un límite en unidades de UTF-16; colle o rato en celas; e mostra a parte do texto onde está o cursor. `own_character`, de `input.rs`, pasou a ser `pub(crate)`, para que o campo saiba, coma o terminal, se o carácter dunha tecla é seu. Chegaron setenta e dúas probas, todas en `ui/field/`: 55 en `tests.rs`, once en `history.rs` e seis en `segment.rs`. Na 3.3, que renomea as tabs co campo, chegou unha acción, `rename_tab`, con Ctrl+Maiús+R por defecto ([ADR 0031](../adr/0031-o-nome-das-tabs.md)), e a proba dos atallos de meiga compróbaa. Na 4.1, para o que di a shell de si mesma, o escáner previo reescribiuse ([ADR 0032](../adr/0032-o-escaner-osc.md)): xa non segue o win32-input-mode (`?9001`) nin o reinicio da pantalla (`ESC c`), que agora os segue `Hooked`, o *handler* de `vte`, na orde da saída; busca onde empeza cada OSC, `ESC ]`, con `memchr`, e le OSC 7 e OSC 9;9, o cartafol, e OSC 133, as marcas arredor do *prompt* e das ordes, coma `vte`, tamén partidos entre lecturas, e garda como moito 128 KiB do texto de cada un. Chegaron o módulo `term::shell_state`, co cartafol, a última marca e o código de saída da última orde, que dan `Terminal::shell` e `Changes::shell`; `proptest`, unha dependencia só para as probas; unha gravación de pwsh cun *prompt* que escribe OSC 133 e 9;9; e un *benchmark*, `benches/scanner.rs`, que mide o escáner fronte ao terminal. `replay --screen` mostra tamén o que dixo a shell. Chegaron vinte e sete probas, e quitáronse as dez do escáner anterior: dezaoito en `term/scanner/tests.rs`, unha delas con `proptest`, que compara o escáner con `vte`; oito en `term/tests.rs`, cinco delas do win32-input-mode, cos casos das do escáner anterior; e unha en `tests/recordings.rs`. Na 4.2, para a integración de PowerShell ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), chegou `shell::powershell_integration`: os argumentos que fan que un PowerShell sen outros argumentos ca `-NoLogo` e `-NoProfile` cargue o script de meiga despois dos seus perfís, `-NoExit -Command "try { . '<script>' } catch {}"`, coa ruta entre comiñas simples e cada comiña simple dúas veces, tamén as tipográficas. `config` le unha chave nova, `shell_integration`, que a apaga con `false`, e `Config` fai o seu `Default` a man, coa integración acendida; e o `Launch` dunha tab leva eses argumentos á parte, en `integration`, que `Launch::line` pon despois da liña de comandos do perfil, a que mostra a tab se o programa non arranca. Chegaron cinco probas: tres en `shell.rs`, unha en `config.rs` e unha en `profile.rs`. Na 4.3, para a integración de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)), chegou `shell::cmd_prompt`: o `PROMPT` que fai que cmd diga o seu cartafol e onde empeza e remata o seu *prompt*: o do usuario, ou `$P$G` se non hai ningún, coas marcas que aínda non escribe, coma fai Clink co seu *prompt*: A e o cartafol, en OSC 9;9, antes del, e B despois, sen D nin C; ou ningún, se xa as escribe todas. Un cartafol en OSC 7 tamén conta, e `$+` e `$M`, que poden non escribir nada, non contan. Chegou tamén `shell::Integration`, o que lles dá a integración ás shells, a ruta do script de PowerShell e ese `PROMPT`, que reciben agora `Profile::launch` e `Launch::command_line` en vez da ruta do script; e o `Launch` dunha tab cuxo programa é cmd, con calquera argumento, leva o `PROMPT` á parte, en `prompt`, que a sesión pon no contorno do programa, sen cambiar a súa liña de comandos. `shell_integration = false` apágao tamén. Chegaron catro probas: tres en `shell.rs` e unha en `profile.rs`. Na 4.4, para a integración de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md)), chegaron a `environment` `MEIGA_BASH`, o nome da variábel coa ruta do script de bash, e `share_bash_script`, que lles dá esa ruta aos programas das tabs, con `MEIGA_BASH/p` no `WSLENV`, para que WSL a traduza a Linux, en vez da doutro meiga; ou que a quita, tamén a herdada, sen o script. `wslenv` conta agora os elementos de `add` polo seu nome, sen as súas opcións. E os comentarios de `config` din que `shell_integration` apaga tamén a integración de bash. Chegou unha proba, en `environment.rs`. Na 4.5, para o estado de cada tab ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)), chegaron a `term::shell_state` o nome dun cartafol, `Folder::name`, o último anaco da súa ruta ou `~`, que mostra unha tab mentres o seu programa non dá título; o último cartafol deste equipo, `local_folder`, co equipo do primeiro cartafol de OSC 7, para que un cartafol doutro, coma nunha sesión de SSH, non conte; e onde empezou a shell, `first_path`, o persoal de Linux dun `wsl.exe` que empeza nel; e ao terminal, `Changes::folder`, que di que a shell deu outro cartafol. O `Launch` dunha tab leva tamén un cartafol preferido, `preferred`, que a sesión tenta primeiro, e o seu `wsl.exe`, nun `Wsl`; `in_folder` dá o que corre a copia da tab, e o seu programa cando empeza outra vez, no cartafol da súa shell: un de Windows coma o preferido, e un de Linux, nun `wsl.exe`, coma `--cd`; `starts_in_linux_home` di se empeza no persoal de Linux; e `wsl_command` partiuse en `wsl` e `wsl_directory`. `shell::program_title` di se o título dunha tab é só a ruta do seu programa, que deixa a consola, e que orde corre cmd, que a escribe despois dela; e `shell::is_cmd` pasou a ser pública. Chegaron catro probas: dúas en `term/tests.rs`, unha en `profile.rs` e unha en `shell.rs`; e tres de `term/tests.rs` esperan tamén o cambio do cartafol. Na 5.1, para a listaxe dos cartafoles ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md)), chegou o módulo `explorer`, o modelo do explorador, sen Windows: `Listing`, as entradas dun cartafol nunha soa cadea, que pon os cartafoles primeiro e despois a orde que lle dá a plataforma; `Kind`, o que é cada entrada; e `Explorer`, o cartafol que mostra, as entradas que mostra, coas ocultas ou sen elas, e a seleccionada, que lle pide cada cartafol á plataforma cun *ticket*, e só toma a resposta á última petición; e `explorer::path`, as rutas de Windows que percorre. A `sort` chegou `merge_sort_by`, unha ordenación por mestura, estábel, para as listas longas, coma as entradas dun cartafol, que non mestura as metades que xa están en orde. `meiga.exe` aínda non usa nada diso: segue coas mesmas 1 353 funcións, dos mesmos tamaños, ca na 4.5. Chegaron trinta e dúas probas: vinte e sete en `explorer/tests.rs`, dúas delas con `proptest`, e cinco en `sort.rs`, unha delas con `proptest`. Na 5.2, para o panel do explorador ([ADR 0038](../adr/0038-o-panel-do-explorador.md)), chegou o módulo `ui::explorer`, a disposición do panel, sen Windows: `Layout`, onde van o panel, á esquerda da xanela por riba do terminal, e cada parte del, á escala da xanela, as súas filas, e o que hai debaixo dun punto (`Part`); `Header`, o que mostra a cabeceira da ruta do seu cartafol, enteira, as súas últimas partes despois de «…\» ou a última cortada, e as súas partes (`Crumb`), que levan cada unha ao seu cartafol; `Scroll`, que entradas mostran as filas, sen saír delas; e `wrap`, un texto en liñas, coma a mensaxe dun cartafol que non se puido ler. Ao explorador chegaron This PC, `path::THIS_PC`, unha ruta baleira por riba das raíces, que lista as unidades, á que sobe `parent` desde unha raíz, seleccionando nela a súa unidade; `path::is_root`, se unha ruta é só unha raíz; `join`, que en This PC dá o nome mesmo, a raíz dunha unidade; e `Explorer::open_at`, que vai a un cartafol e selecciona nel unha entrada. Á barra de tabs chegou o botón do explorador, á esquerda das tabs, que van 32 píxeles máis á dereita a escala 100 %, e a barra máis estreita, e con ela a xanela, é 32 píxeles máis ancha: 427 a 100 %. E aos atallos chegou unha acción, `explorer`, con Ctrl+Maiús+E. Con todo isto, o modelo do explorador chega a `meiga.exe`. Chegaron catorce probas: once en `ui/explorer/tests.rs`, dúas en `explorer/tests.rs` e unha en `ui/tabbar.rs`; e as da barra e da barra de título, que contan píxeles, cambiaron os seus números, en xanelas 32 píxeles máis anchas, as de `ui/titlebar.rs` desde `5e139f6`: 359 en total, 345 na 5.1. Na 5.3, para o filtro do explorador ([ADR 0039](../adr/0039-o-filtro-do-explorador.md)), chegou o módulo `search`, a busca difusa: `search::fold`, as letras coma as compara o filtro, en minúscula e, as latinas con marcas, na súa letra base, cunha táboa propia de 656 bytes, sen as marcas que van soltas; `Query`, as letras dun filtro; e `Matcher`, que puntúa un nome coas regras e os números de fzf, polo mellor xeito de pór nel as letras, cunha matriz, e di onde van. O explorador filtra as súas entradas (`set_filter`): mostra as que casan, da mellor para abaixo, coa mellor seleccionada, e, sen filtro, todas, coa mesma seleccionada; ir a outro cartafol baleira o filtro, e ler outra vez o mesmo consérvao; `filtered`, `total` e `positions` danlle ao panel os números do filtro e as letras que casan; e `this_pc` vai a This PC desde calquera cartafol. A disposición do panel ten a fila do filtro, con `with_filter`, e a icona de This PC á esquerda da ruta, que agora empeza a 30 píxeles do lado esquerdo do panel, e non a 8; `text::offsets` dá o sitio do carácter de cada cela; e `input::own_character` pasou a ser pública, para o filtro. Chegaron un *benchmark*, `benches/filter.rs`, que mide o filtro tecla a tecla, e trinta e tres probas: dezanove en `search/tests.rs`, dúas delas con `proptest`, unha que compara a puntuación coa mellor de todos os xeitos; doce en `explorer/tests.rs`; unha en `ui/explorer/tests.rs`; e unha en `text.rs`; e as da disposición do panel cambiaron os seus números, coa ruta despois de This PC: 392 en total, 359 na 5.2. Na 5.4, para a busca recursiva do explorador ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md)), o explorador busca tamén por debaixo do seu cartafol mentres o filtro ten letras, fóra de This PC: pídelle á plataforma unha busca (`Search`), cun *ticket* novo para cada filtro, cada lectura do cartafol e cada vez que se mostran ou agochan as ocultas, e toma as partes da súa resposta (`Batch`), coas entradas atopadas (`Found`), as contas e onde está a busca (`Progress`). Garda as 1 000 mellores (`KEPT`), e móstraas mesturadas coas do cartafol pola puntuación, nos empates primeiro as do cartafol, despois as menos fondas e despois na orde na que chegaron, cada unha co seu cartafol (`Entry::folder`); a mellor segue seleccionada ata que o usuario move a selección, e a que el escolle queda, tamén ao ler outra vez o cartafol, e sen letras a selección pasa ao cartafol que leva á de abaixo que estaba seleccionada; `found` di que cambia cada parte, as entradas ou só as contas (`Change`); `filtered` conta tamén as de abaixo, e `progress` di onde está a busca; e `enter` entra nun cartafol atopado por debaixo, ou vai ao cartafol dun arquivo, seleccionándoo nel. Chegaron tamén `IGNORED`, os cartafoles que salta a busca, que a configuración substitúe coa chave `ignore` dunha táboa nova, `[explorer]` (`Config::explorer_ignore`); e `text::fit_end`, que corta un texto polo principio, con «…», para o cartafol dunha entrada de abaixo. O percorrido dos cartafoles está en `meiga-win`. Chegaron vinte probas: dezasete en `explorer/tests.rs`, tres delas desde `cdad26c` e `8afd3a1`, e a proba ao chou do explorador dá tamén partes da busca; dúas en `config.rs`; e unha en `text.rs`: 412 en total, 392 na 5.3.
+> Estado: subfase 5.5. Contén o modelo das xanelas e as súas tabs, a disposición da barra de tabs, que as despraza cando non caben, co botón do explorador á súa esquerda, e o que é cada parte dela para Windows, coma barra de título da xanela, os menús (as súas entradas, o elemento resaltado e onde vai cada parte), a disposición do panel do explorador (onde vai cada parte, as súas filas, a fila do filtro, o que hai debaixo dun punto, This PC e o que mostra a súa cabeceira da ruta e as súas partes, que entradas mostran as filas, as mensaxes en liñas e a nota ao seu pé, que di por que non pode facer o que se lle pide), o campo de texto (unha liña que se edita, co cursor entre os grafemas, as palabras, desfacer, o pegado, o límite, o rato e a parte do texto que se ve), o arquivo de configuración, os atallos de teclado (as combinacións, as accións e os atallos de meiga, cos do arquivo por riba), os perfís e o contorno dos programas das tabs, coa ruta do script da integración de bash, o explorador dos cartafoles, sen lelos (o cartafol que mostra, coas súas entradas, os cartafoles primeiro, as ocultas ou sen elas, e co filtro as que casan, da mellor para abaixo, mesturadas coas que atopa a busca por debaixo do cartafol, a seleccionada, as peticións á plataforma, das que só conta a última, tamén as das buscas, as rutas de Windows, e This PC, por riba das raíces), a busca difusa (as letras sen maiúsculas nin acentos, a puntuación dun nome coas regras de fzf e onde van nel as letras do filtro), as ordenacións, por inserción para as listas curtas e por mestura para as longas, as cores e a paleta, coa cor da selección, a xeometría (puntos, tamaños e rectángulos, e o tamaño e as celas da grella), as zonas que cambiaron (*damage*), o ritmo dos fotogramas, as celas do texto, o sitio do carácter de cada unha, e como cortalo con «…», polo final ou polo principio, a liña de comandos dun programa, o seu nome, os argumentos que fan que PowerShell cargue a integración de meiga e o `PROMPT` que fai que cmd diga o seu cartafol e onde está o seu *prompt*, o que escribe meiga no *prompt* dunha shell (a orde que a leva a un cartafol e unha ruta entre as súas comiñas, en PowerShell, en cmd e en bash en WSL), as teclas, coma eventos e coma o que le o programa, o rato (a cela debaixo do punteiro, os clics seguidos, a roda, en partes e en filas do historial, e os informes para os programas), o texto que se pega, e o terminal: a fachada sobre `alacritty_terminal`, coas súas respostas, a súa paleta, o título do programa e os que este garda, a selección e a vista do historial, o cambio de tamaño, que coloca a pantalla coma o ConPTY e garda á parte a principal mentres se ve a alternativa, o reinicio para un programa novo na mesma tab, o escáner previo, que le o que di a shell de si mesma, tamén que shell escribiu a marca B, e se a liña do *prompt* segue sen tocar, e as gravacións. Na 2.1 chegou o modelo, coas súas probas e un exemplo para probalo a man, e na 2.2, para as tabs de `meiga.exe`, `Window::contents_mut` e `Screen::forget`. Na 2.3, para a barra de tabs, chegaron o módulo `ui`, coa disposición da barra, `Rect::contains_point`, `text::fit`, que corta os títulos con «…», e `shell::program_name`, o nome que mostra unha tab sen título. Na 2.4, para o menú da tab, chegaron o módulo `ui::menu`, coas entradas dun menú, o resalte e onde vai cada parte, e `Window::close_others` e `Window::close_to_the_right`, que pechan varias tabs dunha vez. Na 2.5, para os perfís, chegaron os módulos `config`, que le o `config.toml` e di onde está cada erro, `profile`, que xunta as shells que atopa meiga co que di o arquivo e escolle o perfil por defecto, `environment`, o contorno dos programas das tabs, e `sort`, unha ordenación por inserción para as listas curtas; e, na barra, o botón que abre o menú dos perfís e, nos menús, os elementos en negra. Na 2.6, para os atallos de teclado, chegou o módulo `shortcut`, coas combinacións das teclas, as accións e os atallos de meiga, que o arquivo pode engadir, cambiar ou liberar; `config` le a táboa `[shortcuts]` do `config.toml`, e `ControlKeys::alt_gr`, que di se o Ctrl e o Alt son os de AltGr, pasou a ser pública, para que AltGr non dispare ningún atallo. Na 2.7, para o fin do programa dunha tab, chegaron ao terminal `restart`, que o deixa coma o espera un programa novo, co que escribiu o anterior no historial, e `at_empty_row_start`, que di se o cursor está ao principio dunha fila baleira que non continúa a de enriba, tamén cando a vista mostra o historial. Na 2.8, para as moitas tabs, chegaron á disposición da barra o ancho mínimo das tabs, 100 píxeles a escala 100 %, e, cando nin así caben, a franxa entre dous botóns onde van, co seu desprazamento: unha tab, uns píxeles ou o mínimo para que se vexa enteira a tab que se mostra; e as tabs que manteñen o seu ancho mentres se pechan co rato. Na 2.9, para as tabs na barra de título, a disposición da barra leva, coa xanela restaurada, unha banda enriba das tabs, onde se redimensiona a xanela, e, á dereita da barra, os botóns da xanela, minimizar, maximizar ou restaurar e pechar, cun sitio para arrastrar a xanela sempre antes deles, e di o ancho da barra máis estreita; e chegou o módulo `ui::titlebar`, que di que é cada parte da barra para Windows, a barra de título, o bordo de arriba e a súa esquina, un botón da xanela ou a área cliente, tamén cun menú de meiga aberto, e o tamaño mínimo da área cliente. Na 2.10 e no M3 non cambiou o código. Na 3.1, para os títulos dinámicos, chegou ao terminal o módulo `term::title`: o terminal leva el mesmo o título do programa e os que este garda, e non `alacritty_terminal`, que os baleiraba sen avisar nun reinicio da pantalla (`ESC c`); `ESC c` mantén os dous, e `restart`, coma nun terminal novo, quítaos; garda como moito 10 títulos, ignora os de máis de 1000 unidades de UTF-16, e o mesmo título outra vez xa non é un cambio. Chegaron sete probas en `term/title.rs` e sete en `term/tests.rs`. Na 3.2, para o campo de texto, chegou o módulo `ui::field`: unha liña de texto que se edita coma nos campos de texto de Chrome en Windows, sen xanela, e que usarán renomear as tabs e os grupos e o filtro do explorador. O cursor para entre os grafemas de Unicode, que dá unha dependencia nova, `unicode-segmentation`; Ctrl e as frechas van por palabras; desfai e refai ata 100 pasos; pega nunha liña; ten un límite en unidades de UTF-16; colle o rato en celas; e mostra a parte do texto onde está o cursor. `own_character`, de `input.rs`, pasou a ser `pub(crate)`, para que o campo saiba, coma o terminal, se o carácter dunha tecla é seu. Chegaron setenta e dúas probas, todas en `ui/field/`: 55 en `tests.rs`, once en `history.rs` e seis en `segment.rs`. Na 3.3, que renomea as tabs co campo, chegou unha acción, `rename_tab`, con Ctrl+Maiús+R por defecto ([ADR 0031](../adr/0031-o-nome-das-tabs.md)), e a proba dos atallos de meiga compróbaa. Na 4.1, para o que di a shell de si mesma, o escáner previo reescribiuse ([ADR 0032](../adr/0032-o-escaner-osc.md)): xa non segue o win32-input-mode (`?9001`) nin o reinicio da pantalla (`ESC c`), que agora os segue `Hooked`, o *handler* de `vte`, na orde da saída; busca onde empeza cada OSC, `ESC ]`, con `memchr`, e le OSC 7 e OSC 9;9, o cartafol, e OSC 133, as marcas arredor do *prompt* e das ordes, coma `vte`, tamén partidos entre lecturas, e garda como moito 128 KiB do texto de cada un. Chegaron o módulo `term::shell_state`, co cartafol, a última marca e o código de saída da última orde, que dan `Terminal::shell` e `Changes::shell`; `proptest`, unha dependencia só para as probas; unha gravación de pwsh cun *prompt* que escribe OSC 133 e 9;9; e un *benchmark*, `benches/scanner.rs`, que mide o escáner fronte ao terminal. `replay --screen` mostra tamén o que dixo a shell. Chegaron vinte e sete probas, e quitáronse as dez do escáner anterior: dezaoito en `term/scanner/tests.rs`, unha delas con `proptest`, que compara o escáner con `vte`; oito en `term/tests.rs`, cinco delas do win32-input-mode, cos casos das do escáner anterior; e unha en `tests/recordings.rs`. Na 4.2, para a integración de PowerShell ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), chegou `shell::powershell_integration`: os argumentos que fan que un PowerShell sen outros argumentos ca `-NoLogo` e `-NoProfile` cargue o script de meiga despois dos seus perfís, `-NoExit -Command "try { . '<script>' } catch {}"`, coa ruta entre comiñas simples e cada comiña simple dúas veces, tamén as tipográficas. `config` le unha chave nova, `shell_integration`, que a apaga con `false`, e `Config` fai o seu `Default` a man, coa integración acendida; e o `Launch` dunha tab leva eses argumentos á parte, en `integration`, que `Launch::line` pon despois da liña de comandos do perfil, a que mostra a tab se o programa non arranca. Chegaron cinco probas: tres en `shell.rs`, unha en `config.rs` e unha en `profile.rs`. Na 4.3, para a integración de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)), chegou `shell::cmd_prompt`: o `PROMPT` que fai que cmd diga o seu cartafol e onde empeza e remata o seu *prompt*: o do usuario, ou `$P$G` se non hai ningún, coas marcas que aínda non escribe, coma fai Clink co seu *prompt*: A e o cartafol, en OSC 9;9, antes del, e B despois, sen D nin C; ou ningún, se xa as escribe todas. Un cartafol en OSC 7 tamén conta, e `$+` e `$M`, que poden non escribir nada, non contan. Chegou tamén `shell::Integration`, o que lles dá a integración ás shells, a ruta do script de PowerShell e ese `PROMPT`, que reciben agora `Profile::launch` e `Launch::command_line` en vez da ruta do script; e o `Launch` dunha tab cuxo programa é cmd, con calquera argumento, leva o `PROMPT` á parte, en `prompt`, que a sesión pon no contorno do programa, sen cambiar a súa liña de comandos. `shell_integration = false` apágao tamén. Chegaron catro probas: tres en `shell.rs` e unha en `profile.rs`. Na 4.4, para a integración de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md)), chegaron a `environment` `MEIGA_BASH`, o nome da variábel coa ruta do script de bash, e `share_bash_script`, que lles dá esa ruta aos programas das tabs, con `MEIGA_BASH/p` no `WSLENV`, para que WSL a traduza a Linux, en vez da doutro meiga; ou que a quita, tamén a herdada, sen o script. `wslenv` conta agora os elementos de `add` polo seu nome, sen as súas opcións. E os comentarios de `config` din que `shell_integration` apaga tamén a integración de bash. Chegou unha proba, en `environment.rs`. Na 4.5, para o estado de cada tab ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)), chegaron a `term::shell_state` o nome dun cartafol, `Folder::name`, o último anaco da súa ruta ou `~`, que mostra unha tab mentres o seu programa non dá título; o último cartafol deste equipo, `local_folder`, co equipo do primeiro cartafol de OSC 7, para que un cartafol doutro, coma nunha sesión de SSH, non conte; e onde empezou a shell, `first_path`, o persoal de Linux dun `wsl.exe` que empeza nel; e ao terminal, `Changes::folder`, que di que a shell deu outro cartafol. O `Launch` dunha tab leva tamén un cartafol preferido, `preferred`, que a sesión tenta primeiro, e o seu `wsl.exe`, nun `Wsl`; `in_folder` dá o que corre a copia da tab, e o seu programa cando empeza outra vez, no cartafol da súa shell: un de Windows coma o preferido, e un de Linux, nun `wsl.exe`, coma `--cd`; `starts_in_linux_home` di se empeza no persoal de Linux; e `wsl_command` partiuse en `wsl` e `wsl_directory`. `shell::program_title` di se o título dunha tab é só a ruta do seu programa, que deixa a consola, e que orde corre cmd, que a escribe despois dela; e `shell::is_cmd` pasou a ser pública. Chegaron catro probas: dúas en `term/tests.rs`, unha en `profile.rs` e unha en `shell.rs`; e tres de `term/tests.rs` esperan tamén o cambio do cartafol. Na 5.1, para a listaxe dos cartafoles ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md)), chegou o módulo `explorer`, o modelo do explorador, sen Windows: `Listing`, as entradas dun cartafol nunha soa cadea, que pon os cartafoles primeiro e despois a orde que lle dá a plataforma; `Kind`, o que é cada entrada; e `Explorer`, o cartafol que mostra, as entradas que mostra, coas ocultas ou sen elas, e a seleccionada, que lle pide cada cartafol á plataforma cun *ticket*, e só toma a resposta á última petición; e `explorer::path`, as rutas de Windows que percorre. A `sort` chegou `merge_sort_by`, unha ordenación por mestura, estábel, para as listas longas, coma as entradas dun cartafol, que non mestura as metades que xa están en orde. `meiga.exe` aínda non usa nada diso: segue coas mesmas 1 353 funcións, dos mesmos tamaños, ca na 4.5. Chegaron trinta e dúas probas: vinte e sete en `explorer/tests.rs`, dúas delas con `proptest`, e cinco en `sort.rs`, unha delas con `proptest`. Na 5.2, para o panel do explorador ([ADR 0038](../adr/0038-o-panel-do-explorador.md)), chegou o módulo `ui::explorer`, a disposición do panel, sen Windows: `Layout`, onde van o panel, á esquerda da xanela por riba do terminal, e cada parte del, á escala da xanela, as súas filas, e o que hai debaixo dun punto (`Part`); `Header`, o que mostra a cabeceira da ruta do seu cartafol, enteira, as súas últimas partes despois de «…\» ou a última cortada, e as súas partes (`Crumb`), que levan cada unha ao seu cartafol; `Scroll`, que entradas mostran as filas, sen saír delas; e `wrap`, un texto en liñas, coma a mensaxe dun cartafol que non se puido ler. Ao explorador chegaron This PC, `path::THIS_PC`, unha ruta baleira por riba das raíces, que lista as unidades, á que sobe `parent` desde unha raíz, seleccionando nela a súa unidade; `path::is_root`, se unha ruta é só unha raíz; `join`, que en This PC dá o nome mesmo, a raíz dunha unidade; e `Explorer::open_at`, que vai a un cartafol e selecciona nel unha entrada. Á barra de tabs chegou o botón do explorador, á esquerda das tabs, que van 32 píxeles máis á dereita a escala 100 %, e a barra máis estreita, e con ela a xanela, é 32 píxeles máis ancha: 427 a 100 %. E aos atallos chegou unha acción, `explorer`, con Ctrl+Maiús+E. Con todo isto, o modelo do explorador chega a `meiga.exe`. Chegaron catorce probas: once en `ui/explorer/tests.rs`, dúas en `explorer/tests.rs` e unha en `ui/tabbar.rs`; e as da barra e da barra de título, que contan píxeles, cambiaron os seus números, en xanelas 32 píxeles máis anchas, as de `ui/titlebar.rs` desde `5e139f6`: 359 en total, 345 na 5.1. Na 5.3, para o filtro do explorador ([ADR 0039](../adr/0039-o-filtro-do-explorador.md)), chegou o módulo `search`, a busca difusa: `search::fold`, as letras coma as compara o filtro, en minúscula e, as latinas con marcas, na súa letra base, cunha táboa propia de 656 bytes, sen as marcas que van soltas; `Query`, as letras dun filtro; e `Matcher`, que puntúa un nome coas regras e os números de fzf, polo mellor xeito de pór nel as letras, cunha matriz, e di onde van. O explorador filtra as súas entradas (`set_filter`): mostra as que casan, da mellor para abaixo, coa mellor seleccionada, e, sen filtro, todas, coa mesma seleccionada; ir a outro cartafol baleira o filtro, e ler outra vez o mesmo consérvao; `filtered`, `total` e `positions` danlle ao panel os números do filtro e as letras que casan; e `this_pc` vai a This PC desde calquera cartafol. A disposición do panel ten a fila do filtro, con `with_filter`, e a icona de This PC á esquerda da ruta, que agora empeza a 30 píxeles do lado esquerdo do panel, e non a 8; `text::offsets` dá o sitio do carácter de cada cela; e `input::own_character` pasou a ser pública, para o filtro. Chegaron un *benchmark*, `benches/filter.rs`, que mide o filtro tecla a tecla, e trinta e tres probas: dezanove en `search/tests.rs`, dúas delas con `proptest`, unha que compara a puntuación coa mellor de todos os xeitos; doce en `explorer/tests.rs`; unha en `ui/explorer/tests.rs`; e unha en `text.rs`; e as da disposición do panel cambiaron os seus números, coa ruta despois de This PC: 392 en total, 359 na 5.2. Na 5.4, para a busca recursiva do explorador ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md)), o explorador busca tamén por debaixo do seu cartafol mentres o filtro ten letras, fóra de This PC: pídelle á plataforma unha busca (`Search`), cun *ticket* novo para cada filtro, cada lectura do cartafol e cada vez que se mostran ou agochan as ocultas, e toma as partes da súa resposta (`Batch`), coas entradas atopadas (`Found`), as contas e onde está a busca (`Progress`). Garda as 1 000 mellores (`KEPT`), e móstraas mesturadas coas do cartafol pola puntuación, nos empates primeiro as do cartafol, despois as menos fondas e despois na orde na que chegaron, cada unha co seu cartafol (`Entry::folder`); a mellor segue seleccionada ata que o usuario move a selección, e a que el escolle queda, tamén ao ler outra vez o cartafol, e sen letras a selección pasa ao cartafol que leva á de abaixo que estaba seleccionada; `found` di que cambia cada parte, as entradas ou só as contas (`Change`); `filtered` conta tamén as de abaixo, e `progress` di onde está a busca; e `enter` entra nun cartafol atopado por debaixo, ou vai ao cartafol dun arquivo, seleccionándoo nel. Chegaron tamén `IGNORED`, os cartafoles que salta a busca, que a configuración substitúe coa chave `ignore` dunha táboa nova, `[explorer]` (`Config::explorer_ignore`); e `text::fit_end`, que corta un texto polo principio, con «…», para o cartafol dunha entrada de abaixo. O percorrido dos cartafoles está en `meiga-win`. Chegaron vinte probas: dezasete en `explorer/tests.rs`, tres delas desde `cdad26c` e `8afd3a1`, e a proba ao chou do explorador dá tamén partes da busca; dúas en `config.rs`; e unha en `text.rs`: 412 en total, 392 na 5.3. Na 5.5, para as accións do explorador ([ADR 0041](../adr/0041-as-accions-do-explorador.md)), chegou o módulo `prompt`, o que escribe meiga no *prompt* dunha shell, sen Windows: `Shell`, a shell que di a marca B, PowerShell, cmd ou unha de Linux en WSL, coa orde que a leva a un cartafol (`go_to`), `Set-Location -LiteralPath '…'`, `cd /d "…"` ou, nas rutas de rede, `pushd "…"`, e `cd '…'`, con `C:\x` coma `/mnt/c/x`, e unha ruta entre as súas comiñas (`quote`); `writable`, as rutas que se poden escribir, sen caracteres de control; e `possible`, as que pode ter Windows, sen `"`, `<`, `>`, `|`, `*` nin `?`. O texto entre comiñas simples de PowerShell saíu de `powershell_integration` a `shell::push_powershell_literal`, que usa tamén `prompt`; e o B do `PROMPT` de cmd di que o escribiu cmd: `133;B;meiga=cmd`. O escáner le esa opción, `meiga=`, nas marcas B, e `Mark::Command` leva agora a shell que di, un `IntegratedShell`; e dille ao terminal onde remata cada OSC na lectura. Con isto, o terminal apunta onde empeza a liña do último *prompt*, e di se segue sen tocar (`prompt_untouched`), porque `Hooked` apunta se o programa escribiu algo despois do B; `ShellState::prompts` conta os *prompts*; e `gave_title` di se o programa deu algún título. `Launch::at` dá o que corre unha tab nova do explorador nun cartafol de Windows, co `--cd` de WSL; e a disposición do panel ten a nota ao seu pé (`with_note`). Chegaron dezaoito probas: oito en `prompt.rs`, cinco en `term/tests.rs`, unha delas desde `2167907`, dúas en `term/scanner/tests.rs`, unha en `term/title.rs`, unha en `profile.rs` e unha en `ui/explorer/tests.rs`: 430 en total, 412 na 5.4.
 
-**Responsabilidade:** toda a lóxica que non depende de Windows: o modelo de xanelas, tabs e grupos; a fachada do terminal; a codificación do teclado e do rato, e, desde a subfase 2.6, os atallos de teclado; desde a 5.1, o modelo do explorador dos cartafoles, sen a súa lectura, que está en `meiga-win`, e, desde a 5.2, a disposición do seu panel; desde a 5.3, a busca difusa do seu filtro; desde a 5.4, o que pide e toma da busca por debaixo do seu cartafol, que percorre `meiga-win`; e a configuración, que desde a subfase 2.5 son o `config.toml`, os perfís e o contorno dos programas. Sen `unsafe` e sen APIs de Windows: o rexistro, os arquivos e o contorno de meiga lenos `meiga-win` e o programa, e a este crate só lle chegan os seus datos. Ver [Arquitectura](../arquitectura.md#2-estrutura-do-código-un-workspace-con-catro-crates).
+**Responsabilidade:** toda a lóxica que non depende de Windows: o modelo de xanelas, tabs e grupos; a fachada do terminal; a codificación do teclado e do rato, e, desde a subfase 2.6, os atallos de teclado; desde a 5.1, o modelo do explorador dos cartafoles, sen a súa lectura, que está en `meiga-win`, e, desde a 5.2, a disposición do seu panel; desde a 5.3, a busca difusa do seu filtro; desde a 5.4, o que pide e toma da busca por debaixo do seu cartafol, que percorre `meiga-win`; desde a 5.5, o que escribe meiga no *prompt* dunha shell, coas súas comiñas, cando o explorador a leva a un cartafol ou escribe unha ruta; e a configuración, que desde a subfase 2.5 son o `config.toml`, os perfís e o contorno dos programas. Sen `unsafe` e sen APIs de Windows: o rexistro, os arquivos e o contorno de meiga lenos `meiga-win` e o programa, e a este crate só lle chegan os seus datos. Ver [Arquitectura](../arquitectura.md#2-estrutura-do-código-un-workspace-con-catro-crates).
 
 | Arquivo | Contido |
 |---|---|
@@ -13,27 +13,28 @@
 | [`src/damage.rs`](#cratesmeiga-coresrcdamagers) | `Damage`: as zonas da xanela que cambiaron desde o último fotograma. |
 | [`src/pacing.rs`](#cratesmeiga-coresrcpacingrs) | `FramePacer`: cando debuxar o seguinte fotograma. |
 | [`src/text.rs`](#cratesmeiga-coresrctextrs) | `CellChar` e `cells`: o texto como celas dunha grella; e `fit`, as celas dun texto que caben nunhas columnas, cortado con «…»; e, desde a 5.3, `offsets`, o sitio no texto do carácter de cada cela; e, desde a 5.4, `fit_end`, as celas que caben desde o final, coa «…» na primeira. |
-| [`src/shell.rs`](#cratesmeiga-coresrcshellrs) | `command_line`: a liña de comandos dun programa cos seus argumentos, entre comiñas segundo as regras de Windows; e `program_name`, o nome do programa dunha liña de comandos, o que mostra unha tab sen título; desde a 4.2, `powershell_integration`, os argumentos que fan que PowerShell cargue a integración de meiga; e, desde a 4.3, `cmd_prompt`, o `PROMPT` que fai que cmd diga o seu cartafol e onde está o seu *prompt*, e `Integration`, o que lles dá a integración ás shells; e, desde a 4.5, `program_title`, o que di o título dunha tab cando é a ruta do seu programa, e `is_cmd`, que pasa a ser pública. |
+| [`src/shell.rs`](#cratesmeiga-coresrcshellrs) | `command_line`: a liña de comandos dun programa cos seus argumentos, entre comiñas segundo as regras de Windows; e `program_name`, o nome do programa dunha liña de comandos, o que mostra unha tab sen título; desde a 4.2, `powershell_integration`, os argumentos que fan que PowerShell cargue a integración de meiga; e, desde a 4.3, `cmd_prompt`, o `PROMPT` que fai que cmd diga o seu cartafol e onde está o seu *prompt*, e `Integration`, o que lles dá a integración ás shells; e, desde a 4.5, `program_title`, o que di o título dunha tab cando é a ruta do seu programa, e `is_cmd`, que pasa a ser pública; e, desde a 5.5, `push_powershell_literal`, un texto coma vai entre as comiñas simples de PowerShell, que usa tamén `prompt`, e a marca B do `PROMPT` de cmd, que di a súa shell. |
+| [`src/prompt.rs`](#cratesmeiga-coresrcpromptrs) | Desde a 5.5, o que escribe meiga no *prompt* dunha shell: `Shell`, a shell que di a marca B, PowerShell, cmd ou unha de Linux en WSL, coa orde que a leva a un cartafol e unha ruta entre as súas comiñas; `writable`, as rutas que se poden escribir; e `possible`, as que pode ter Windows. |
 | [`src/input.rs`](#cratesmeiga-coresrcinputrs) | `KeyEvent`, unha tecla que baixa ou sobe, coas súas teclas modificadoras, `ControlKeys`, que din tamén se o Ctrl e o Alt son os de AltGr; e `KeyEncoder`, que a converte no que le o programa: en win32-input-mode ou en VT. Os eventos de foco. Desde a 3.2, o campo de texto usa tamén `own_character`, que di se o carácter dunha tecla é seu, e, desde a 5.3, que é pública, o filtro do explorador. |
 | [`src/mouse.rs`](#cratesmeiga-coresrcmousers) | O rato: `cell_at`, a cela debaixo do punteiro; `Clicks`, que conta os clics seguidos; `WheelTurns`, que suma os xiros da roda en partes, e `WheelRows`, en filas do historial; `report`, os informes para os programas que piden o rato, en SGR, en UTF-8 ou no formato do primeiro xterm; e `arrow_keys`, a roda coma frechas. |
 | [`src/paste.rs`](#cratesmeiga-coresrcpasters) | `Paste`: o texto que le o programa ao pegar, sen caracteres de control, cos fins de liña en CR e, se o pediu, entre as marcas do *bracketed paste*. |
 | [`src/config.rs`](#cratesmeiga-coresrcconfigrs) | `parse`: o arquivo de configuración, `config.toml`, lido sen serde, co perfil por defecto, desde a 4.2 se PowerShell carga a integración de meiga (`shell_integration`), desde a 4.3 se cmd recibe a súa, e desde a 4.4 se bash en WSL recibe a ruta do seu script, as entradas dos perfís e, desde a 2.6, os atallos de `[shortcuts]`, e, desde a 5.4, os cartafoles que salta a busca do explorador, de `[explorer]`; e `Problem`, cada cousa que ignora, coa súa liña e a súa columna. |
-| [`src/profile.rs`](#cratesmeiga-coresrcprofilers) | `Profiles`: os perfís do menú, as shells que atopa meiga co que cambia, oculta ou engade a configuración, e o perfil por defecto; e `Launch`, o que corre a sesión dunha tab: o nome, a liña de comandos e o cartafol, co `--cd` de WSL, e, desde a 4.2, os argumentos da integración de PowerShell, que `line` pon despois da liña de comandos; e, desde a 4.3, o `PROMPT` da integración de cmd, que a sesión pon no contorno do programa; e, desde a 4.5, o cartafol preferido, que a sesión tenta primeiro, e `in_folder`, o que corre a copia dunha tab no cartafol da súa shell, e `starts_in_linux_home`, se empeza no persoal de Linux. |
+| [`src/profile.rs`](#cratesmeiga-coresrcprofilers) | `Profiles`: os perfís do menú, as shells que atopa meiga co que cambia, oculta ou engade a configuración, e o perfil por defecto; e `Launch`, o que corre a sesión dunha tab: o nome, a liña de comandos e o cartafol, co `--cd` de WSL, e, desde a 4.2, os argumentos da integración de PowerShell, que `line` pon despois da liña de comandos; e, desde a 4.3, o `PROMPT` da integración de cmd, que a sesión pon no contorno do programa; e, desde a 4.5, o cartafol preferido, que a sesión tenta primeiro, e `in_folder`, o que corre a copia dunha tab no cartafol da súa shell, e `starts_in_linux_home`, se empeza no persoal de Linux; e, desde a 5.5, `at`, o que corre unha tab nova do explorador nun cartafol de Windows, co `--cd` de WSL. |
 | [`src/environment.rs`](#cratesmeiga-coresrcenvironmentrs) | `Environment`: as variábeis dun contorno, en UTF-16 coma as garda Windows, as `%NOME%` dun texto e o bloque para `CreateProcessW`; e `prepare`, o contorno dos programas das tabs, con `TERM_PROGRAM`, `COLORTERM` e o `WSLENV`; e, desde a 4.4, `share_bash_script`, a ruta do script de bash, `MEIGA_BASH`, que WSL traduce. |
 | [`src/sort.rs`](#cratesmeiga-coresrcsortrs) | `insertion_sort_by`: unha ordenación estábel, por inserción, para as listas curtas, máis pequena ca a da biblioteca estándar; e, desde a 5.1, `merge_sort_by`, outra, por mestura, tamén estábel, para as listas longas, coma as entradas dun cartafol, que non mestura as metades que xa están en orde. |
 | [`src/shortcut.rs`](#cratesmeiga-coresrcshortcutrs) | Os atallos de teclado: `Chord`, unha combinación, as teclas modificadoras e unha tecla, a dunha tecla que baixa ou a dun texto coma `ctrl+shift+t`; `Action`, o que fai un atallo, co seu nome no arquivo; e `Shortcuts`, os atallos de meiga cos do `config.toml` por riba, e a acción de cada combinación. Desde a 3.3, `rename_tab`, Ctrl+Maiús+R; e, desde a 5.2, `explorer`, Ctrl+Maiús+E. |
 | [`src/model/mod.rs`](#cratesmeiga-coresrcmodelmodrs) | O modelo das xanelas e as súas tabs: os identificadores, `TabId` e `WindowId`, que nunca se repiten, e os erros. |
 | [`src/model/window.rs`](#cratesmeiga-coresrcmodelwindowrs) | `Window`: as tabs dunha xanela, na orde da barra, e a activa, a enfocada e as visíbeis; abrir, pechar, tamén varias dunha vez, mover e activar. |
 | [`src/model/tests.rs`](#cratesmeiga-coresrcmodeltestsrs) | As probas do modelo, unha delas con 10 000 cambios ao chou. |
-| [`src/term/mod.rs`](#cratesmeiga-coresrctermmodrs) | `Terminal`: a fachada sobre `alacritty_terminal`, cos seus eventos, modos e respostas, a paleta, o cambio de tamaño, a vista do historial e a copia do que cambia, coas celas seleccionadas; desde a 2.7, o reinicio para o programa que empeza outra vez na súa tab; e, desde a 4.1, o que di a shell de si mesma, `Terminal::shell`; e, desde a 4.5, `Changes::folder`, que di que a shell deu outro cartafol. |
+| [`src/term/mod.rs`](#cratesmeiga-coresrctermmodrs) | `Terminal`: a fachada sobre `alacritty_terminal`, cos seus eventos, modos e respostas, a paleta, o cambio de tamaño, a vista do historial e a copia do que cambia, coas celas seleccionadas; desde a 2.7, o reinicio para o programa que empeza outra vez na súa tab; e, desde a 4.1, o que di a shell de si mesma, `Terminal::shell`; e, desde a 4.5, `Changes::folder`, que di que a shell deu outro cartafol; e, desde a 5.5, `prompt_untouched`, se a liña do último *prompt* segue sen tocar, e `gave_title`, se o programa deu algún título. |
 | [`src/term/resize.rs`](#cratesmeiga-coresrctermresizers) | O cambio de tamaño da pantalla principal, que reparte o texto e coloca a pantalla onde a pon o ConPTY, seguindo a primeira fila e o cursor cunhas marcas; e a pantalla principal á parte mentres se ve a alternativa. |
-| [`src/term/handler.rs`](#cratesmeiga-coresrctermhandlerrs) | `Hooked`: o `Handler` entre o parser e o `Term`, que lle pasa as ordes, devolve a pantalla principal cando o programa deixa a alternativa ou reinicia o terminal, e deixa a vista do historial onde está cando se despraza unha rexión que non empeza arriba; desde a 3.1, o título e os títulos gardados non llos pasa: lévaos ao terminal; e, desde a 4.1, segue o win32-input-mode (`?9001`), que `alacritty_terminal` ignora. |
-| [`src/term/title.rs`](#cratesmeiga-coresrctermtitlers) | `Titles`, desde a 3.1: o título que lle dá o programa á súa tab e os que garda para dalos outra vez, como moito 10; un título baleiro é ningún, un de máis de 1000 unidades de UTF-16 ignórase, e o mesmo outra vez non é un cambio. |
+| [`src/term/handler.rs`](#cratesmeiga-coresrctermhandlerrs) | `Hooked`: o `Handler` entre o parser e o `Term`, que lle pasa as ordes, devolve a pantalla principal cando o programa deixa a alternativa ou reinicia o terminal, e deixa a vista do historial onde está cando se despraza unha rexión que non empeza arriba; desde a 3.1, o título e os títulos gardados non llos pasa: lévaos ao terminal; e, desde a 4.1, segue o win32-input-mode (`?9001`), que `alacritty_terminal` ignora; e, desde a 5.5, apunta se o programa escribiu algo despois da última marca B. |
+| [`src/term/title.rs`](#cratesmeiga-coresrctermtitlers) | `Titles`, desde a 3.1: o título que lle dá o programa á súa tab e os que garda para dalos outra vez, como moito 10; un título baleiro é ningún, un de máis de 1000 unidades de UTF-16 ignórase, e o mesmo outra vez non é un cambio. Desde a 5.5, tamén se o programa deu algún título. |
 | [`src/term/screen.rs`](#cratesmeiga-coresrctermscreenrs) | `Screen`: o que mostra o terminal, en tipos de meiga, coa súa paleta, e as celas que cambiaron. |
 | [`src/term/selection.rs`](#cratesmeiga-coresrctermselectionrs) | A selección: creala, movela e quitala, o seu texto, e as súas celas, na grella de `alacritty_terminal`. |
-| [`src/term/scanner.rs`](#cratesmeiga-coresrctermscannerrs) | `Scanner`: o escáner que le a saída antes do parser. Desde a 4.1, busca nela onde empeza cada OSC, `ESC ]`, e le o que di a shell, o seu cartafol (OSC 7 e 9;9) e as marcas arredor do *prompt* (OSC 133), coma `vte`, tamén partido entre lecturas; ata entón, seguía `?9001`. |
+| [`src/term/scanner.rs`](#cratesmeiga-coresrctermscannerrs) | `Scanner`: o escáner que le a saída antes do parser. Desde a 4.1, busca nela onde empeza cada OSC, `ESC ]`, e le o que di a shell, o seu cartafol (OSC 7 e 9;9) e as marcas arredor do *prompt* (OSC 133), coma `vte`, tamén partido entre lecturas; ata entón, seguía `?9001`. Desde a 5.5, le tamén que shell escribiu a marca B, e di onde remata cada OSC na lectura. |
 | [`src/term/scanner/tests.rs`](#cratesmeiga-coresrctermscannertestsrs) | Desde a 4.1, as probas do escáner, unha delas con `proptest`, que o compara con `vte` en saídas aleatorias partidas en anacos aleatorios. |
-| [`src/term/shell_state.rs`](#cratesmeiga-coresrctermshell_staters) | Desde a 4.1, `ShellState`: o que dixo a shell dunha tab, o seu cartafol (`Folder`), a súa última marca (`Mark`) e o código de saída da última orde. Desde a 4.5, tamén o seu último cartafol deste equipo e onde empezou, e o nome dun cartafol, `Folder::name`. |
+| [`src/term/shell_state.rs`](#cratesmeiga-coresrctermshell_staters) | Desde a 4.1, `ShellState`: o que dixo a shell dunha tab, o seu cartafol (`Folder`), a súa última marca (`Mark`) e o código de saída da última orde. Desde a 4.5, tamén o seu último cartafol deste equipo e onde empezou, e o nome dun cartafol, `Folder::name`. Desde a 5.5, a shell que escribiu a marca B, `IntegratedShell`, e cantos *prompts* rematou. |
 | [`src/term/recording.rs`](#cratesmeiga-coresrctermrecordingrs) | `Recorder` e `Recording`: gravar a saída dun programa e lela. |
 | [`src/term/tests.rs`](#cratesmeiga-coresrctermtestsrs) | As probas do terminal. |
 | [`src/ui/mod.rs`](#cratesmeiga-coresrcuimodrs) | As partes da interface que debuxa meiga, sen Windows: as disposicións da barra de tabs e dos menús, e, desde a 2.9, o que é a barra de tabs para Windows, coma barra de título; `scale`, que leva as súas medidas ao DPI da xanela; e, desde a 3.2, o campo de texto, que edita unha liña de texto; e, desde a 5.2, a disposición do panel do explorador. |
@@ -45,7 +46,7 @@
 | [`src/ui/field/history.rs`](#cratesmeiga-coresrcuifieldhistoryrs) | `History`: os pasos para desfacer e refacer nun campo de texto, ata 100, e cando se xunta unha edición co paso anterior. |
 | [`src/ui/field/keys.rs`](#cratesmeiga-coresrcuifieldkeysrs) | `Field::key`: o que fai cada tecla nun campo de texto, coma nos de Chrome en Windows. |
 | [`src/ui/field/tests.rs`](#cratesmeiga-coresrcuifieldtestsrs) | As probas do campo de texto, unha delas con 300 series de 45 accións ao chou. |
-| [`src/ui/explorer.rs`](#cratesmeiga-coresrcuiexplorerrs) | Desde a 5.2, a disposición do panel do explorador, sen Windows: `Layout`, onde van o panel, á esquerda da xanela por riba do terminal, e as súas partes, ao DPI da xanela, as súas filas, e `Part`, a parte do panel que hai debaixo dun punto; `Header`, o que mostra a cabeceira da ruta do cartafol, e as súas partes, `Crumb`; `Scroll`, que entradas mostran as filas; e `wrap`, un texto en liñas. Desde a 5.3, a fila do filtro, mentres ten letras, e This PC, unha icona á esquerda da ruta. |
+| [`src/ui/explorer.rs`](#cratesmeiga-coresrcuiexplorerrs) | Desde a 5.2, a disposición do panel do explorador, sen Windows: `Layout`, onde van o panel, á esquerda da xanela por riba do terminal, e as súas partes, ao DPI da xanela, as súas filas, e `Part`, a parte do panel que hai debaixo dun punto; `Header`, o que mostra a cabeceira da ruta do cartafol, e as súas partes, `Crumb`; `Scroll`, que entradas mostran as filas; e `wrap`, un texto en liñas. Desde a 5.3, a fila do filtro, mentres ten letras, e This PC, unha icona á esquerda da ruta. Desde a 5.5, a nota ao pé do panel, que di por que non pode facer o que se lle pide. |
 | [`src/ui/explorer/tests.rs`](#cratesmeiga-coresrcuiexplorertestsrs) | Desde a 5.2, as probas da disposición do panel do explorador. |
 | [`src/explorer/mod.rs`](#cratesmeiga-coresrcexplorermodrs) | Desde a 5.1, o explorador dos cartafoles, sen Windows: `Listing`, as entradas dun cartafol nunha soa cadea, cos cartafoles primeiro e despois na orde que dá a plataforma; `Kind`, o que é cada entrada; e `Explorer`, o cartafol que mostra, as entradas que mostra, coas ocultas ou sen elas, a seleccionada, e as peticións á plataforma, cun *ticket*, das que só conta a última; desde a 5.2, `open_at`, que vai a un cartafol e selecciona nel unha entrada, e This PC, por riba das raíces, á que sobe `parent` desde unha raíz; e, desde a 5.3, o filtro, que mostra só as entradas que casan, da mellor para abaixo, e `this_pc`, que vai a This PC; e, desde a 5.4, a busca por debaixo do cartafol: `Search`, o que lle pide á plataforma, e `Batch`, cada parte da súa resposta, con `Found`, as entradas atopadas, e `Progress`, onde está; as mellores `KEPT`, mesturadas coas do cartafol pola puntuación; `Change`, o que cambia cada parte; e `IGNORED`, os cartafoles que salta. |
 | [`src/explorer/path.rs`](#cratesmeiga-coresrcexplorerpathrs) | Desde a 5.1, as rutas de Windows do explorador: onde remata a raíz de cada unha, como as garda, o seu cartafol e a ruta dunha entrada; e, desde a 5.2, This PC, `THIS_PC`, unha ruta baleira por riba das raíces, e `is_root`, se unha ruta é só unha raíz. |
@@ -145,6 +146,7 @@ pub mod mouse;
 pub mod pacing;
 pub mod paste;
 pub mod profile;
+pub mod prompt;
 pub mod search;
 pub mod shell;
 pub mod shortcut;
@@ -157,7 +159,7 @@ pub mod ui;
 - `lib.rs` é a raíz dunha biblioteca: o compilador empeza por este arquivo, e desde el decláranse os demais módulos.
 - As liñas que empezan por `//!` son **documentación do crate**. `cargo doc` convérteas en documentación HTML. Desde a subfase 5.1, nomean tamén o explorador dos cartafoles. A busca, que xa nomeaban, chegou na 5.3.
 - `#![forbid(unsafe_code)]` é un **atributo interno** (`#!`), que se aplica a todo o crate. Prohíbe calquera bloque `unsafe` en `meiga-core`. Co nivel `forbid`, ningún módulo pode desactivar a regra cun `#[allow]`. Así, esta parte do programa, que será a máis grande, conta con todas as garantías de seguridade de memoria de Rust.
-- `pub mod color;` declara o módulo `color`, que está en `src/color.rs`. Con `pub`, os outros crates poden usalo como `meiga_core::color`. O mesmo cos demais; `shell` chegou na subfase 1.6, `input`, na 1.7, `mouse` e `paste`, na 1.8, `model`, na 2.1, `ui`, na 2.3, `config`, `environment`, `profile` e `sort`, na 2.5, `shortcut`, na 2.6, `explorer`, na 5.1, e `search`, a busca difusa do filtro do explorador, na 5.3. `term`, desde a 1.5, `model`, `ui`, `explorer` e `search` teñen submódulos, así que van en cartafoles: os módulos están en `src/term/mod.rs`, en `src/model/mod.rs`, en `src/ui/mod.rs`, en `src/explorer/mod.rs` e en `src/search/mod.rs`.
+- `pub mod color;` declara o módulo `color`, que está en `src/color.rs`. Con `pub`, os outros crates poden usalo como `meiga_core::color`. O mesmo cos demais; `shell` chegou na subfase 1.6, `input`, na 1.7, `mouse` e `paste`, na 1.8, `model`, na 2.1, `ui`, na 2.3, `config`, `environment`, `profile` e `sort`, na 2.5, `shortcut`, na 2.6, `explorer`, na 5.1, `search`, a busca difusa do filtro do explorador, na 5.3, e `prompt`, o que escribe meiga no *prompt* dunha shell, na 5.5. `term`, desde a 1.5, `model`, `ui`, `explorer` e `search` teñen submódulos, así que van en cartafoles: os módulos están en `src/term/mod.rs`, en `src/model/mod.rs`, en `src/ui/mod.rs`, en `src/explorer/mod.rs` e en `src/search/mod.rs`.
 - As dependencias, como `alacritty_terminal`, poden ter `unsafe` dentro: `forbid` só se aplica ao código deste crate.
 
 ## `crates/meiga-core/src/color.rs`
@@ -696,9 +698,9 @@ pub fn fit_end(text: &str, columns: usize, out: &mut Vec<CellChar>) {
 
 ## `crates/meiga-core/src/shell.rs`
 
-Desde a subfase 1.6: a liña de comandos dun programa. `meiga.exe` recibe o programa que ten que lanzar e os seus argumentos xa divididos (`meiga [opcións] [--] [programa [argumentos]]`), pero a sesión lánzao con `CreateProcessW`, que recibe un só texto: hai que xuntalos outra vez, de forma que o programa os divida igual ([Tecnoloxías › A liña de comandos](../tecnoloxias.md#40-a-liña-de-comandos-en-windows), [ADR 0013](../adr/0013-da-saida-a-pantalla.md)). Úsao `Options::parse` ([Código › meiga › `options.rs`](meiga.md#cratesmeigasrcoptionsrs)) e, desde a subfase 2.5, `profiles::detect`, que fai así as liñas de comandos dos perfís que atopa, coas rutas completas dos seus programas ([Código › meiga-win › `profiles.rs`](meiga-win.md#cratesmeiga-winsrcprofilesrs)). Desde a subfase 4.2, dá tamén os argumentos que fan que PowerShell cargue a integración de meiga, que lle piden os perfís e o programa da liña de comandos de meiga ([`profile.rs`](#cratesmeiga-coresrcprofilers), [ADR 0033](../adr/0033-a-integracion-de-powershell.md)). Desde a 4.3, dá tamén o `PROMPT` que fai que cmd diga o seu cartafol e onde empeza e remata o seu *prompt* ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)), e `Integration`, co que os perfís e o programa da liña de comandos de meiga piden os argumentos de PowerShell e ese `PROMPT`. Desde a 4.5, di tamén se o título dunha tab é só a ruta do seu programa, que deixa a consola, para que a tab mostre no seu lugar o nome do cartafol da súa shell, e que orde corre cmd, que a escribe despois da ruta ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md), decisións 3 e 6).
+Desde a subfase 1.6: a liña de comandos dun programa. `meiga.exe` recibe o programa que ten que lanzar e os seus argumentos xa divididos (`meiga [opcións] [--] [programa [argumentos]]`), pero a sesión lánzao con `CreateProcessW`, que recibe un só texto: hai que xuntalos outra vez, de forma que o programa os divida igual ([Tecnoloxías › A liña de comandos](../tecnoloxias.md#40-a-liña-de-comandos-en-windows), [ADR 0013](../adr/0013-da-saida-a-pantalla.md)). Úsao `Options::parse` ([Código › meiga › `options.rs`](meiga.md#cratesmeigasrcoptionsrs)) e, desde a subfase 2.5, `profiles::detect`, que fai así as liñas de comandos dos perfís que atopa, coas rutas completas dos seus programas ([Código › meiga-win › `profiles.rs`](meiga-win.md#cratesmeiga-winsrcprofilesrs)). Desde a subfase 4.2, dá tamén os argumentos que fan que PowerShell cargue a integración de meiga, que lle piden os perfís e o programa da liña de comandos de meiga ([`profile.rs`](#cratesmeiga-coresrcprofilers), [ADR 0033](../adr/0033-a-integracion-de-powershell.md)). Desde a 4.3, dá tamén o `PROMPT` que fai que cmd diga o seu cartafol e onde empeza e remata o seu *prompt* ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)), e `Integration`, co que os perfís e o programa da liña de comandos de meiga piden os argumentos de PowerShell e ese `PROMPT`. Desde a 4.5, di tamén se o título dunha tab é só a ruta do seu programa, que deixa a consola, para que a tab mostre no seu lugar o nome do cartafol da súa shell, e que orde corre cmd, que a escribe despois da ruta ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md), decisións 3 e 6). Desde a 5.5, o B do `PROMPT` de cmd di que o escribiu cmd, `meiga=cmd`, porque o explorador só escribe nunha shell que di quen é; e o texto entre comiñas simples de PowerShell, que xa facía `powershell_integration` coa ruta do script, sae a unha función, `push_powershell_literal`, coa que o módulo [`prompt`](#cratesmeiga-coresrcpromptrs) escribe tamén o `cd` e as rutas en PowerShell ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisións 1 e 4).
 
-Está en `meiga-core`, e non nun crate de Windows, aínda que as regras son as de Windows: só traballa con texto, sen chamar a ningunha API, así que se proba sen lanzar ningún programa. O módulo é para as shells e as súas liñas de comandos e, desde a 4.2, para a integración de PowerShell, e, desde a 4.3, tamén para a de cmd, como di agora o seu comentario; desde a subfase 2.3 ten dúas funcións: `command_line` e `program_name`, o nome do programa dunha liña de comandos; desde a 4.2, tres, con `powershell_integration`, os argumentos da integración; desde a 4.3, catro, con `cmd_prompt`, o `PROMPT` de cmd, e un tipo, `Integration`; e, desde a 4.5, seis, con `program_title`, o que di o título dunha tab cando é a ruta do seu programa, e `is_cmd`, que pasa a ser pública. Na 4.2 chegaron dúas funcións privadas que lles axudan: `split_program`, que parte unha liña de comandos no programa e no resto, coma ata entón facía `program_name` dentro, e `quote`, que escribe un argumento coma `command_line`; e, na 4.3, outras dúas: `written`, o que escribe cmd cun `PROMPT`, no que toca ás secuencias, e `is_cmd`, que di se unha liña de comandos corre cmd, e que desde a 4.5 usa tamén a sesión de `meiga`; e, na 4.5, outra, `is_absolute`, que di se un texto empeza coma unha ruta absoluta de Windows.
+Está en `meiga-core`, e non nun crate de Windows, aínda que as regras son as de Windows: só traballa con texto, sen chamar a ningunha API, así que se proba sen lanzar ningún programa. O módulo é para as shells e as súas liñas de comandos e, desde a 4.2, para a integración de PowerShell, e, desde a 4.3, tamén para a de cmd, como di agora o seu comentario; desde a subfase 2.3 ten dúas funcións: `command_line` e `program_name`, o nome do programa dunha liña de comandos; desde a 4.2, tres, con `powershell_integration`, os argumentos da integración; desde a 4.3, catro, con `cmd_prompt`, o `PROMPT` de cmd, e un tipo, `Integration`; e, desde a 4.5, seis, con `program_title`, o que di o título dunha tab cando é a ruta do seu programa, e `is_cmd`, que pasa a ser pública. Na 4.2 chegaron dúas funcións privadas que lles axudan: `split_program`, que parte unha liña de comandos no programa e no resto, coma ata entón facía `program_name` dentro, e `quote`, que escribe un argumento coma `command_line`; e, na 4.3, outras dúas: `written`, o que escribe cmd cun `PROMPT`, no que toca ás secuencias, e `is_cmd`, que di se unha liña de comandos corre cmd, e que desde a 4.5 usa tamén a sesión de `meiga`; e, na 4.5, outra, `is_absolute`, que di se un texto empeza coma unha ruta absoluta de Windows. E, na 5.5, outra, `push_powershell_literal`, que sae de `powershell_integration`, e que ve todo o crate (`pub(crate)`), para que a use tamén `prompt`.
 
 ```rust
 pub fn command_line<S: AsRef<str>>(program: &str, args: &[S]) -> Option<String> {
@@ -852,14 +854,18 @@ pub fn powershell_integration(command: &str, script: &str) -> Option<String> {
     // single quotes twice: ' and the typographic ones, which it reads as '.
     let mut load = String::with_capacity(script.len() + 32);
     load.push_str("try { . '");
-    for c in script.chars() {
-        if matches!(c, '\'' | '\u{2018}' | '\u{2019}' | '\u{201A}' | '\u{201B}') {
-            load.push(c);
-        }
-        load.push(c);
-    }
+    push_powershell_literal(&mut load, script);
     load.push_str("' } catch {}");
     Some(format!("-NoExit -Command {}", quote(&load)))
+}
+
+pub(crate) fn push_powershell_literal(out: &mut String, text: &str) {
+    for c in text.chars() {
+        if matches!(c, '\'' | '\u{2018}' | '\u{2019}' | '\u{201A}' | '\u{201B}') {
+            out.push(c);
+        }
+        out.push(c);
+    }
 }
 
 fn quote(arg: &str) -> String {
@@ -881,19 +887,21 @@ fn quote(arg: &str) -> String {
 - **Só PowerShell, e sen outros argumentos** (decisión 3). O nome do programa, sen o cartafol nin `.exe` (`program_name`, enriba), ten que ser `pwsh` ou `powershell`, en maiúsculas ou en minúsculas: `pwsh.cmd`, `pwsh-preview` ou `powershell_ise` son outros programas. E os seus argumentos, o resto de `split_program`, só poden ser `-NoLogo` e `-NoProfile`, ou as súas formas curtas, `-nol` e `-nop`, en calquera orde, tamén repetidos. Con calquera outro, coma `-Command`, `-File` ou `-NoExit`, o perfil xa podería executar algo, coma di o comentario da función, e outros, coma `-ExecutionPolicy`, cambian o que fai PowerShell: entón, `None`, e o perfil corre tal cal. Un argumento entre comiñas, coma `"-NoLogo"`, tamén é outro: ningún dos catro textos leva comiñas.
 - **Os argumentos, un a un.** `split` parte o resto en cada espazo e en cada tabulador, `filter` salta os anacos baleiros, que deixan dous espazos seguidos, ou un ao principio ou ao final, e `all` di se todos son unha das catro opcións: `any` compáraos con cada unha sen distinguir maiúsculas en ASCII. Sen argumentos, `all` non ten nada que mirar, e dá `true`: `pwsh` só tamén carga a integración.
 - **Por que `-NoProfile` si.** Con el, PowerShell non corre os perfís do usuario, pero o script cárgase igual. VS Code só inxecta o seu sen argumentos, ou con `-NoLogo` ou `-Login`: un perfil con `-NoProfile` quedaría sen integración ([ADR 0033 › Alternativas consideradas](../adr/0033-a-integracion-de-powershell.md#alternativas-consideradas)).
-- **A ruta, entre comiñas simples.** Nelas, PowerShell le o texto tal cal, coma di o comentario do código: un espazo, unha letra con acento ou un `$` non son nada especial, e `$c` non é unha variábel. Só as comiñas simples rematarían o texto: cada unha vai dúas veces, `O'Brien` coma `O''Brien`, e tamén as tipográficas, `‘`, `’`, `‚` e `‛` (de U+2018 a U+201B), que PowerShell le coma `'`. Sen dobralas, unha ruta con elas rompería o texto, e o script non se cargaría, en silencio, porque o erro o cala o `try`. `matches!` di se o carácter é un deses cinco, e entón vai unha vez máis.
+- **A ruta, entre comiñas simples.** Nelas, PowerShell le o texto tal cal, coma di o comentario do código: un espazo, unha letra con acento ou un `$` non son nada especial, e `$c` non é unha variábel. Só as comiñas simples rematarían o texto: cada unha vai dúas veces, `O'Brien` coma `O''Brien`, e tamén as tipográficas, `‘`, `’`, `‚` e `‛` (de U+2018 a U+201B), que PowerShell le coma `'`. Sen dobralas, unha ruta con elas rompería o texto, e o script non se cargaría, en silencio, porque o erro o cala o `try`. Desde a 5.5, dóbraas `push_powershell_literal` (debaixo); ata entón, o mesmo bucle ía eiquí dentro.
 - **`with_capacity`** reserva a ruta e 32 bytes máis: os 21 do que vai arredor dela, `try { . '` e `' } catch {}`, e sitio para algunhas comiñas dobradas.
 - **O texto de `-Command`** vai coma un só argumento, entre comiñas dobres, coas regras do *runtime* de C, coas que PowerShell divide a súa liña de comandos (`quote`, debaixo). Unha ruta de Windows non pode levar comiñas dobres, así que, na práctica, só se lle poñen as do principio e as do final.
 - **Despois da liña de comandos.** `-Command` colle todo o que vai despois del: os argumentos teñen que ir ao final, despois dos do perfil. Quen os pon alí é [`Launch::line`](#como-empeza-launch-e-command_line), e quen os pide, `Profile::launch` e `Launch::command_line`.
 
 **`quote`**, desde a 4.2, privada: `arg` entre comiñas coma o le o *runtime* de C, coma escribe `command_line` cada argumento, coma di o seu comentario. É o mesmo `push_argument`, nun texto novo, que reserva o argumento e as dúas comiñas.
 
+**`push_powershell_literal`**, desde a subfase 5.5: engade `text` a `out` coma vai entre comiñas simples para PowerShell, que o le tal cal, coma di o seu comentario: cada unha das súas comiñas simples dúas veces, `'` e as tipográficas, ‘ ’ ‚ ‛, que PowerShell le tamén coma `'`. É o bucle que ata a 5.4 ía dentro de `powershell_integration`, sen cambios: `matches!` di se o carácter é un deses cinco, e entón vai unha vez máis. Non pon as comiñas do principio nin as do final: quen chama ponas, e escribe antes e despois o que queira no mesmo texto, sen copias. Úsana `powershell_integration`, coa ruta do script, e, desde a 5.5, [`prompt`](#as-comiñas-de-powershell-powershell_quoted), co cartafol do `cd` e coas rutas que escribe o explorador ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 4). É `pub(crate)`: só a ve este crate.
+
 ```rust
 pub const PROMPT: &str = "PROMPT";
 
 const CMD_START: &str = r"$E]133;A$E\";
 const CMD_FOLDER: &str = r#"$E]9;9;"$P"$E\"#;
-const CMD_END: &str = r"$E]133;B$E\";
+const CMD_END: &str = r"$E]133;B;meiga=cmd$E\";
 
 const CMD_DEFAULT: &str = "$P$G";
 
@@ -930,21 +938,21 @@ pub fn cmd_prompt(current: Option<&str>) -> Option<String> {
 **`cmd_prompt`**, desde a subfase 4.3: o `PROMPT` que fai que cmd lle diga a meiga o seu cartafol, e onde empeza e remata o seu *prompt*, coma di o seu comentario ([ADR 0034](../adr/0034-a-integracion-de-cmd.md), decisións 1 e 3; [Tecnoloxías › A integración de cmd noutros programas](../tecnoloxias.md#70-a-integración-de-cmd-noutros-programas)). cmd non carga ningún script, ao contrario ca PowerShell: escribe cada *prompt* co texto da variábel `PROMPT`, que le do seu contorno ao arrancar, cos seus códigos, en maiúsculas ou en minúsculas: `$E` é o ESC, `$P` o cartafol, `$G` o `>`, `$_` un salto de liña e `$$` un `$`. Por iso cmd non ten ningún script en `shell-integration/` ([Código › `shell-integration`](shell-integration.md)): meiga fai eiquí o seu `PROMPT`. Sen ningún `PROMPT` no contorno de meiga, dá este:
 
 ```text
-$E]133;A$E\$E]9;9;"$P"$E\$P$G$E]133;B$E\
+$E]133;A$E\$E]9;9;"$P"$E\$P$G$E]133;B;meiga=cmd$E\
 ```
 
 E cmd escribe, no cartafol `C:\Users\ana`:
 
 ```text
-ESC ]133;A ESC \ ESC ]9;9;"C:\Users\ana" ESC \ C:\Users\ana> ESC ]133;B ESC \
+ESC ]133;A ESC \ ESC ]9;9;"C:\Users\ana" ESC \ C:\Users\ana> ESC ]133;B;meiga=cmd ESC \
 ```
 
-- **As marcas** (decisión 1), coma di o comentario das constantes, nos códigos de `PROMPT` e cada unha rematada en ST, `ESC \`: `CMD_START`, a marca A, que di que empeza o *prompt*; `CMD_FOLDER`, o cartafol, `$P` entre comiñas, en OSC 9;9, coma o escribe o script de PowerShell; e `CMD_END`, a marca B, que remata o *prompt* e empeza a orde que se teclea. As dúas primeiras van antes do *prompt* do usuario, e a terceira, despois. O escáner do terminal le as tres, e quítalle ao cartafol as comiñas ([`term/scanner.rs`](#cratesmeiga-coresrctermscannerrs)).
+- **As marcas** (decisión 1), coma di o comentario das constantes, nos códigos de `PROMPT` e cada unha rematada en ST, `ESC \`: `CMD_START`, a marca A, que di que empeza o *prompt*; `CMD_FOLDER`, o cartafol, `$P` entre comiñas, en OSC 9;9, coma o escribe o script de PowerShell; e `CMD_END`, a marca B, que remata o *prompt* e empeza a orde que se teclea, e que, desde a 5.5, di que a escribiu cmd, coa opción `meiga=cmd`, coma di agora o comentario: o explorador só escribe despois dun B que di a súa shell, e escribe coas comiñas desa shell, tamén cunha cmd dentro doutra ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 1). As dúas primeiras van antes do *prompt* do usuario, e a terceira, despois. O escáner do terminal le as tres, e quítalle ao cartafol as comiñas ([`term/scanner.rs`](#cratesmeiga-coresrctermscannerrs)).
 - **Sen D nin C**, coma di o comentario da función. cmd non sabe o código de saída dunha orde: expande as variábeis do `PROMPT`, coma `%ERRORLEVEL%`, cando garda o `PROMPT`, e non en cada *prompt*. Nin ten ningún gancho antes de cada orde, onde escribir C. E un D sen código borraríalle o seu a Clink, que escribe o seu D, co código, xusto antes do *prompt* ([ADR 0034 › Alternativas consideradas](../adr/0034-a-integracion-de-cmd.md#alternativas-consideradas)).
 - **O *prompt* do usuario** (decisión 3): `current`, o `PROMPT` do contorno de meiga, vai tal cal, e vese igual: con cores, en dúas liñas ou cunha variábel, coma `[%USERNAME%] $P$G`, que cmd mostra tal cal. Sen ningún, ou cun baleiro, o que pon cmd, `CMD_DEFAULT`, `$P$G`, coma di o seu comentario: `filter` deixa fóra o texto baleiro, e `unwrap_or` pon o de cmd.
-- **Só as marcas que aínda non escribe** (decisión 3), coma di o comentario da función, coma fai Clink co seu *prompt*. `written` (debaixo) dá o que escribe cmd con el, e cada marca vai só se non está nel, coma din os comentarios das constantes: A, se non escribe `START`, `ESC ]133;A`; o cartafol, se non escribe ningún dos de `FOLDERS`, `ESC ]9;9;` nin `ESC ]7;`, porque un cartafol en OSC 7 tamén conta; e B, se non escribe `END`, `ESC ]133;B`. Así, a receita do cartafol do Windows Terminal, `$e]9;9;$P$e\$P$G`, que o seu titorial garda con `setx`, recibe A e B, e o seu cartafol non se repite. A orde non depende de onde as escriba o usuario: un `PROMPT` que só escribe A recibe o cartafol ao principio, antes da súa A, e B ao final. Ao principio da 4.3, un `PROMPT` que xa escribía OSC 7, 9;9 ou 133 quedaba como estaba, e esa receita quedaba sen as marcas do *prompt*, que necesita a 4.5: cambiouse ao atopalo documentando o código ([ADR 0034 › Alternativas consideradas](../adr/0034-a-integracion-de-cmd.md#alternativas-consideradas)).
-- **`None`** se xa as escribe todas, coma di o comentario: o de meiga, nun meiga arrancado desde unha tab de cmd, ou a receita enteira do Windows Terminal, con D, A, 9;9 e B. Entón meiga déixao como está: as tabs de cmd herdan o do contorno de meiga, coma calquera outra variábel, e cada meiga arrancado desde unha tab de cmd non engade outras marcas.
-- **O texto novo** reserva o `PROMPT` e 48 bytes máis, que abondan para as tres marcas, 36 (`with_capacity`), e `push_str` pon cada parte na súa orde.
+- **Só as marcas que aínda non escribe** (decisión 3), coma di o comentario da función, coma fai Clink co seu *prompt*. `written` (debaixo) dá o que escribe cmd con el, e cada marca vai só se non está nel, coma din os comentarios das constantes: A, se non escribe `START`, `ESC ]133;A`; o cartafol, se non escribe ningún dos de `FOLDERS`, `ESC ]9;9;` nin `ESC ]7;`, porque un cartafol en OSC 7 tamén conta; e B, se non escribe `END`, `ESC ]133;B`. Un `PROMPT` que escribe o seu propio B non recibe o de meiga, e desde a 5.5 ese B non di ningunha shell: o explorador non escribe despois del, coma di agora o comentario da proba. Así, a receita do cartafol do Windows Terminal, `$e]9;9;$P$e\$P$G`, que o seu titorial garda con `setx`, recibe A e B, e o seu cartafol non se repite. A orde non depende de onde as escriba o usuario: un `PROMPT` que só escribe A recibe o cartafol ao principio, antes da súa A, e B ao final. Ao principio da 4.3, un `PROMPT` que xa escribía OSC 7, 9;9 ou 133 quedaba como estaba, e esa receita quedaba sen as marcas do *prompt*, que necesita a 4.5: cambiouse ao atopalo documentando o código ([ADR 0034 › Alternativas consideradas](../adr/0034-a-integracion-de-cmd.md#alternativas-consideradas)).
+- **`None`** se xa as escribe todas, coma di o comentario: o de meiga, nun meiga arrancado desde unha tab de cmd, ou a receita enteira do Windows Terminal, con D, A, 9;9 e B. Entón meiga déixao como está: as tabs de cmd herdan o do contorno de meiga, coma calquera outra variábel, e cada meiga arrancado desde unha tab de cmd non engade outras marcas. Desde a 5.5, o comentario di tamén que o explorador non escribe despois dun B que non di ningunha shell, coma o da receita do Windows Terminal; nin despois do dun `PROMPT` herdado dun meiga anterior á 5.5, que escribe B sen `meiga=cmd` e tamén se queda como está.
+- **O texto novo** reserva o `PROMPT` e 48 bytes máis, que abondan para as tres marcas, 46 desde a 5.5, coa opción `meiga=cmd`, e 36 ata entón (`with_capacity`), e `push_str` pon cada parte na súa orde.
 - **`PROMPT`**, pública: o nome da variábel, coma di o seu comentario. Úsana as shells de `meiga`, para ler o do contorno de meiga, e a sesión, para poñer o novo no contorno de cmd ([Código › meiga › `load`](meiga.md#ler-e-atopar-load) e [› `start`](meiga.md#start-lanzar-o-programa)).
 - **`r#"…"#`** é un texto sen escapes que pode levar comiñas dobres: `CMD_FOLDER` leva as de `$P`. En `r"…"`, a `\` do final é unha barra, e non escapa as comiñas. `START`, `FOLDERS` e `END`, en cambio, son textos con escapes, onde `\x1b` é o ESC.
 
@@ -1065,7 +1073,7 @@ fn is_absolute(path: &str) -> bool {
 
 **`is_absolute`**, desde `ff7fa7b`, privada: se `path` empeza coma unha ruta absoluta de Windows, coma di o seu comentario: cunha unidade, `C:\` ou `C:/`, ou coas dúas barras invertidas dun cartafol de rede, `\\`, tamén as de `\\?\`. `r"\\"` é un texto sen escapes, coas dúas barras. O patrón dos bytes, `[_, b':', b'\\' | b'/', ..]`, encaixa con calquera primeiro byte, os dous puntos e unha barra, e despois calquera cousa (`..`): un texto máis curto non encaixa. Non mira que o primeiro byte sexa unha letra.
 
-**Probas.** Doce. Desde a 4.3, `marked` dá un *prompt* entre as marcas da integración de cmd, coma di o seu comentario, co texto das marcas escrito outra vez, e non coas constantes: unha marca cambiada nelas faría fallar as probas. Coas probas da 4.3, a proba de mutación do *diff* da 4.3 (`cargo mutants --in-diff`), co código de `a37e29b`, non deixa sen coller ningún mutante de `cmd_prompt` nin de `written`: borrar cada `!`, cambiar `||` por `&&` ou borrar o caso de `$+` e `$M` fan fallar algunha.
+**Probas.** Doce. Desde a 4.3, `marked` dá un *prompt* entre as marcas da integración de cmd, coma di o seu comentario, co texto das marcas escrito outra vez, e non coas constantes: unha marca cambiada nelas faría fallar as probas. Desde a 5.5, `marked` escribe o B con `meiga=cmd`. Coas probas da 4.3, a proba de mutación do *diff* da 4.3 (`cargo mutants --in-diff`), co código de `a37e29b`, non deixa sen coller ningún mutante de `cmd_prompt` nin de `written`: borrar cada `!`, cambiar `||` por `&&` ou borrar o caso de `$+` e `$M` fan fallar algunha.
 
 | Proba | Que comproba |
 |---|---|
@@ -1077,10 +1085,352 @@ fn is_absolute(path: &str) -> bool {
 | `only_a_powershell_without_other_arguments_loads_the_integration` | Desde a 4.2. Cun script en `C:\a\meiga.ps1`, levan os argumentos da integración: `pwsh`; `pwsh.exe`; `PWSH.EXE`, en maiúsculas e con dous espazos antes e despois; a ruta completa de PowerShell 7, entre comiñas, e a de Windows PowerShell; `powershell -NoLogo`; `pwsh -nol -NOP`; e `pwsh -NoProfile`, un tabulador, `-NoLogo` e `-nologo`. Non os levan, coma di o comentario, os outros programas, `cmd.exe`, `wsl.exe -d Ubuntu` e Git Bash, nin os argumentos que xa poderían executar algo: `pwsh -NoExit`, `-Command Get-Date`, `-c Get-Date`, `-File x.ps1` e `-NoLogo -NoProfile -NoExit -File x.ps1`; nin `/NoLogo`, `"-NoLogo"`, entre comiñas, ou `-NoLogoX`; nin `pwsh.cmd`, `C:\tools\pwsh-preview.exe` e `powershell_ise.exe`, que non son PowerShell; nin un programa cunhas comiñas que non se pechan, `"C:\Program Files\PowerShell\7\pwsh.exe` e `"pwsh`, con dous espazos antes, que Windows arranca tal cal, pero non cos argumentos despois, coma di o outro comentario. |
 | `the_integration_quotes_the_script_for_powershell_and_for_windows` | Desde a 4.2. Os argumentos exactos, coma no exemplo de enriba, para `C:\Users\ana\AppData\Local\meiga\meiga.ps1`; con `C:\Users\O'Brien Ó\meiga.ps1`, a comiña simple dúas veces, e o espazo e o `Ó` tal cal; e con `C:\‘a’ ‚b‛ $c\meiga.ps1`, as catro comiñas tipográficas dúas veces cada unha, e o `$` tal cal, coma di o comentario. |
 | `one_argument_is_quoted_as_in_a_command_line` | Desde a 4.2. `quote` deixa `-NoLogo` tal cal, pon entre comiñas `a b` e un argumento baleiro, e escapa as comiñas de `say "ola"`: `"say \"ola\""`, coma `command_line`. |
-| `the_prompt_of_cmd_goes_between_the_marks` | Desde a 4.3. Sen `PROMPT`, ou cun baleiro, o que pon cmd, `$P$G`, entre as marcas; e o do usuario tal cal, coma di o comentario: `$P$G`; `$e[32m$p$e[0m$_$g `, con cores e en dúas liñas, en minúsculas; `$$ `, cun `$`; `[%USERNAME%] $P$G`, cunha variábel; e `\x1b[1m$P>`, co seu propio ESC. |
-| `a_prompt_gets_only_the_marks_that_it_does_not_write` | Desde a 4.3; ao principio, `a_prompt_that_already_tells_the_terminal_stays_as_it_is`, que esperaba `None` cos que xa escribían OSC 7, 9;9 ou 133. Coma di o comentario, dan `None` os que xa as escriben todas: o de meiga, coma nun meiga arrancado desde unha tab de cmd, e a receita enteira do Windows Terminal, con D, A, 9;9 e B, en minúsculas. Os outros reciben o que lles falta, coma din os outros comentarios: A e B, as receitas do cartafol do Windows Terminal, con 9;9, e de WezTerm, con OSC 7; o cartafol e B, un que escribe A, co ESC tal cal e BEL; A e o cartafol, diante, un que escribe B; e o cartafol, un que escribe A e B, e outro que as escribe despois de `$+` e de `$m`, que poden non escribir nada. E levan as tres, coma di o último comentario, un que só escribe D, as outras secuencias, OSC 0, 9;4 e 1337, e o que só parece unha das marcas: `$$E]133;A`, que escribe un `$`; `]133;A`, sen ESC; `$P]9;9;$G`, co cartafol antes de `]`; e `$E` e `$` sós. |
+| `the_prompt_of_cmd_goes_between_the_marks` | Desde a 4.3. Sen `PROMPT`, ou cun baleiro, o que pon cmd, `$P$G`, entre as marcas; e o do usuario tal cal, coma di o comentario: `$P$G`; `$e[32m$p$e[0m$_$g `, con cores e en dúas liñas, en minúsculas; `$$ `, cun `$`; `[%USERNAME%] $P$G`, cunha variábel; e `\x1b[1m$P>`, co seu propio ESC. Desde a 5.5, co B de `marked`, que di `meiga=cmd`. |
+| `a_prompt_gets_only_the_marks_that_it_does_not_write` | Desde a 4.3; ao principio, `a_prompt_that_already_tells_the_terminal_stays_as_it_is`, que esperaba `None` cos que xa escribían OSC 7, 9;9 ou 133. Coma di o comentario, dan `None` os que xa as escriben todas: o de meiga, coma nun meiga arrancado desde unha tab de cmd, e a receita enteira do Windows Terminal, con D, A, 9;9 e B, en minúsculas. Os outros reciben o que lles falta, coma din os outros comentarios: A e B, as receitas do cartafol do Windows Terminal, con 9;9, e de WezTerm, con OSC 7; o cartafol e B, un que escribe A, co ESC tal cal e BEL; A e o cartafol, diante, un que escribe B; e o cartafol, un que escribe A e B, e outro que as escribe despois de `$+` e de `$m`, que poden non escribir nada. E levan as tres, coma di o último comentario, un que só escribe D, as outras secuencias, OSC 0, 9;4 e 1337, e o que só parece unha das marcas: `$$E]133;A`, que escribe un `$`; `]133;A`, sen ESC; `$P]9;9;$G`, co cartafol antes de `]`; e `$E` e `$` sós. Desde a 5.5, o B que reciben di `meiga=cmd`, e, coma di agora o comentario, o B propio dos que xa escriben o seu non di ningunha shell. |
 | `only_cmd_gets_the_prompt_and_only_powershell_the_arguments` | Desde a 4.3. Cunha integración co script `C:\a\meiga.ps1` e o `PROMPT` `P`, levan o `PROMPT`, e non os argumentos, `cmd`, `cmd.exe`, `  CMD.EXE`, `C:\WINDOWS\system32\cmd.exe`, `"C:\Windows\System32\cmd.exe" /k vcvars64.bat`, `cmd /c dir` e `cmd`, un tabulador e `/q`: con calquera argumento, coma di o comentario. Non o levan `pwsh`, `powershell.exe`, `wsl.exe -d Ubuntu`, Git Bash, `cmd.com`, `cmd.cmd`, `cmdx`, `C:\cmd\x.exe`, un programa nun cartafol que se chama `cmd`, nin unha liña baleira. `arguments("pwsh")` dá o mesmo ca `powershell_integration`; e, sen a integración (`Integration::default()`), nin `PROMPT` nin argumentos, coma di o último comentario. |
 | `the_title_that_a_console_leaves_with_the_path_of_its_program_says_so` | Desde a 4.5. Coma di o comentario, dan a ruta soa, `Some("")`, os títulos que deixan cmd e PowerShell: `C:\WINDOWS\system32\cmd.exe`, co cmd do sistema, tamén en maiúsculas e minúsculas mesturadas, e despois de `Administrador: ` e dous espazos; e `C:\Program Files\PowerShell\7\pwsh.exe`, co PowerShell 7 do perfil, entre comiñas, e, desde `ff7fa7b`, `\\server\tools\pwsh.exe`, nun cartafol de rede. E a orde que corre cmd despois da ruta: `ping  -n 2 127.0.0.1`; desde `ff7fa7b`, `echo a: b`, cun `: `; e `cd  x`, nunha consola elevada, despois de `Administrator: `. Coma di o outro comentario, o programa da liña de comandos de meiga, sen cartafol, `pwsh -NoLogo`, e `cmd /k vcvars64.bat`, recoñecen tamén a súa ruta. Dan `None`, coma di o terceiro, a ruta de cmd nunha tab de PowerShell, `C:\tools\mycmd.exe`, un nome que só remata coma o de cmd, `cmd.exe`, sen cartafol, desde `ff7fa7b` `Edit C:\WINDOWS\system32\cmd.exe`, cun texto antes da ruta, a ruta con `!` ou con ` -x` despois, `build: 3 of 5`, un título do usuario, `root@ana-pc: ~` nunha tab de WSL, e calquera título cun programa baleiro. E `is_cmd`, agora pública, di que o cmd do sistema e `CMD /d` son cmd, e PowerShell 7 non. |
+
+## `crates/meiga-core/src/prompt.rs`
+
+Desde a subfase 5.5: **o que escribe meiga no *prompt* dunha shell**, sen Windows ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisións 1, 4, 5, 7, 12, 13 e 16; [Tecnoloxías › Levar a shell a un cartafol noutros programas](../tecnoloxias.md#77-levar-a-shell-a-un-cartafol-noutros-programas)): a orde que leva a shell a un cartafol, e unha ruta entre as comiñas coas que a shell a le tal cal. O panel do explorador pídelle á súa tab que leve a súa shell a un cartafol, ou que escriba a ruta dun arquivo no seu *prompt*, e a tab escribe o que dá este módulo, se a shell está no seu *prompt* ([Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs) e [› `tabs.rs`](meiga.md#cratesmeigasrctabsrs)); a sesión da tab di que shell é, coa marca B que escribiu ([› `session.rs`](meiga.md#cratesmeigasrcsessionrs)). O módulo só fai texto, e próbase só, coas comiñas de cada shell escritas a man. Que as shells de verdade len eses textos coma o cartafol e a ruta compróbano as probas de `meiga-win`, con PowerShell, cmd e o bash de WSL no ConPTY ([Código › meiga-win › `tests/powershell.rs`](meiga-win.md#cratesmeiga-wintestspowershellrs), [› `tests/cmd.rs`](meiga-win.md#cratesmeiga-wintestscmdrs) e [› `tests/wsl.rs`](meiga-win.md#cratesmeiga-wintestswslrs)).
+
+**O `cd` de cada shell** (decisións 4, 12 e 13), coma nas probas:
+
+| Cartafol | PowerShell | cmd | bash en WSL |
+|---|---|---|---|
+| `C:\Users\ana` | `Set-Location -LiteralPath 'C:\Users\ana'` | `cd /d "C:\Users\ana"` | `cd '/mnt/c/Users/ana'` |
+| `D:\a b\ñandú\Bob's` | `Set-Location -LiteralPath 'D:\a b\ñandú\Bob''s'` | `cd /d "D:\a b\ñandú\Bob's"` | `cd '/mnt/d/a b/ñandú/Bob'\''s'` |
+| `C:\100%\%PATH%` | `Set-Location -LiteralPath 'C:\100%\%PATH%'` | `cd /d "C:\100"^%"\"^%"PATH"^%""` | `cd '/mnt/c/100%/%PATH%'` |
+| `C:\` | `Set-Location -LiteralPath 'C:\'` | `cd /d "C:\"` | `cd '/mnt/c'` |
+| `\\?\C:\x` | `Set-Location -LiteralPath '\\?\C:\x'` | `cd /d "C:\x"` | `cd '/mnt/c/x'` |
+| `\\server\share\x` | `Set-Location -LiteralPath '\\server\share\x'` | `pushd "\\server\share\x"` | Ningún, ata a 5.6 |
+
+E a ruta do arquivo `C:\a b\Bob's ‘x’\100%\f.txt`, que Intro escribe no *prompt* (decisión 7), é `'C:\a b\Bob''s ‘‘x’’\100%\f.txt'` en PowerShell, `"C:\a b\Bob's ‘x’\100"^%"\f.txt"` en cmd e `'/mnt/c/a b/Bob'\''s ‘x’/100%/f.txt'` en bash.
+
+```rust
+//! What meiga writes at the prompt of a shell (subphase 5.5, ADR 0041): the
+//! command that takes it to a folder, and a path between the quotes with
+//! which the shell reads it as it is. The explorer writes them to change the
+//! folder of the shell of a tab, and to put the path of a file in its command
+//! line.
+//!
+//! Each shell quotes in its own way:
+//!
+//! - PowerShell 7 and Windows PowerShell: `Set-Location -LiteralPath '…'`.
+//!   Between single quotes, PowerShell reads a text as it is, with each
+//!   single quote in it twice, also the typographic ones, ‘ ’ ‚ ‛, which it
+//!   reads as `'`; and `-LiteralPath` does not read `[` and `]` as wildcards,
+//!   as `-Path` does. `Set-Location`, and not `cd`, which a profile can turn
+//!   into another command, as zoxide does.
+//! - cmd: `cd /d "…"`, which changes the drive too. Between double quotes,
+//!   cmd still expands `%VAR%`, so each `%` goes outside them, as `^%`, which
+//!   cmd reads as a `%` and nothing else. cmd cannot be in a folder of the
+//!   network: for one, `pushd "…"`, which gives it a free letter of drive
+//!   until `popd`, or until cmd ends.
+//! - A shell of Linux in WSL, as bash: `cd '…'`, with the path where WSL
+//!   mounts the drives of Windows, as `/mnt/c/…`, as Windows Terminal writes
+//!   it. Between single quotes, a POSIX shell reads a text as it is, and a
+//!   `'` goes as `'\''`. A folder of the network, or of WSL itself, has no
+//!   such path (subphase 5.6).
+//!
+//! A path with a control character, which Windows allows in a name from DEL
+//! on, cannot be written: the shells read the keys of those characters,
+//! and meiga sends no control characters as text ([`crate::paste`]).
+//!
+//! The shell is the one that the mark B says, which the shell integration of
+//! meiga writes at the end of each prompt ([`IntegratedShell`], ADR 0041), also
+//! inside another shell: with the quotes of another one, a name could run
+//! something, as `&` does in cmd, and ’ in PowerShell. And the path has to
+//! be one that Windows can have: the folder that a shell gave can be any
+//! text, also one with a `"`, which would close the quotes of cmd.
+
+use std::borrow::Cow;
+
+use crate::shell::{self, push_powershell_literal};
+use crate::term::{Folder, IntegratedShell};
+```
+
+- **O comentario do módulo** (`//!`) di o mesmo ca os parágrafos de enriba, e por que cada shell vai coas súas comiñas. En PowerShell, `Set-Location`, e non `cd`, que un perfil pode converter noutra orde, coma fai zoxide; e `-LiteralPath`, co que `[` e `]` non son comodíns, coma con `-Path`. En cmd, `cd /d`, que cambia tamén a unidade, e `pushd` nos cartafoles de rede, onde cmd non pode estar: dálle unha letra de unidade libre ata `popd` ou ata que remata. E en bash, a ruta onde WSL monta as unidades de Windows, coma a escribe o Windows Terminal. Un nome con caracteres de control non se pode escribir, porque as shells len as súas teclas, e meiga non manda caracteres de control coma texto ([`paste.rs`](#cratesmeiga-coresrcpasters)). E as comiñas son as da shell que di a marca B, tamén dentro doutra: coas doutra, un nome podería executar algo, coma `&` en cmd ou `’` en PowerShell.
+- **`Cow`**, un texto prestado ou propio: `cmd_path` dá a mesma ruta sen copiala, ou unha nova, sen o `\\?\UNC\`. De **`shell`**, `program_name`, para o programa da tab, e `push_powershell_literal`, as comiñas simples de PowerShell ([`shell.rs`](#cratesmeiga-coresrcshellrs)); e do terminal, **`Folder`**, o cartafol que deu a shell, e **`IntegratedShell`**, a shell que di a marca B ([`shell_state.rs`](#cratesmeiga-coresrctermshell_staters)).
+
+### A shell no seu *prompt*: `Shell` e `at`
+
+```rust
+/// A shell at its prompt, as meiga writes to it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Shell {
+    /// PowerShell 7 or Windows PowerShell.
+    PowerShell,
+    Cmd,
+    /// A shell of Linux in WSL, as bash.
+    Wsl,
+}
+
+impl Shell {
+    /// The shell at the prompt of a tab, as `integration`, the shell that the
+    /// last mark B says, tells: PowerShell and cmd, as they are; and bash,
+    /// only in WSL, when `folder`, the last folder that it gave, if it is one
+    /// of this computer, is a URL of WSL: in a tab whose program, `command`,
+    /// is `wsl.exe`; or, in any tab, without a computer, or of `localhost`,
+    /// or with the name of this computer, `computer`, as a WSL started from
+    /// PowerShell, cmd or a bash of Windows gives it. `None` for bash in
+    /// another computer. The bash of Git, whose folders are not the ones of
+    /// WSL, never says it: the script of meiga does nothing in it (ADR 0041).
+    pub fn at(
+        integration: IntegratedShell,
+        folder: Option<&Folder>,
+        command: &str,
+        computer: Option<&str>,
+    ) -> Option<Self> {
+        match integration {
+            IntegratedShell::PowerShell => Some(Self::PowerShell),
+            IntegratedShell::Cmd => Some(Self::Cmd),
+            IntegratedShell::Bash => {
+                let Folder::Url { host, .. } = folder? else {
+                    return None;
+                };
+                let here = shell::program_name(command).eq_ignore_ascii_case("wsl")
+                    || host.is_empty()
+                    || host.eq_ignore_ascii_case("localhost")
+                    || computer.is_some_and(|computer| computer.eq_ignore_ascii_case(host));
+                here.then_some(Self::Wsl)
+            }
+        }
+    }
+}
+```
+
+**`Shell`**: unha shell no seu *prompt*, coma lle escribe meiga, coma di o seu comentario: `PowerShell`, PowerShell 7 ou Windows PowerShell, que escriben igual; `Cmd`; e `Wsl`, unha shell de Linux en WSL, coma bash. É `Copy`: unha variante.
+
+**`at`**: a shell no *prompt* dunha tab, coma di `integration`, a shell da última marca B, coma di o seu comentario (decisión 1). Chámao a sesión dunha tab cando o explorador lle quere escribir, cando a última marca da súa shell é un B que di a súa shell, con `folder`, o último cartafol deste equipo que deu a shell ([`local_folder`](#o-que-dixo-a-shell-shellstate)), `command`, a liña de comandos da tab, e `computer`, o nome deste equipo, o `COMPUTERNAME` que len as shells de meiga ([Código › meiga › `session.rs`](meiga.md#cratesmeigasrcsessionrs) e [› `shells.rs`](meiga.md#cratesmeigasrcshellsrs)):
+
+| A marca B | O cartafol | O programa da tab | A shell |
+|---|---|---|---|
+| `meiga=powershell` | Calquera, ou ningún | Calquera | `PowerShell` |
+| `meiga=cmd` | Calquera, ou ningún | Calquera | `Cmd` |
+| `meiga=bash` | Unha URL | `wsl.exe` | `Wsl` |
+| `meiga=bash` | Unha URL sen equipo, de `localhost` ou co nome deste equipo, sen distinguir maiúsculas | Calquera, tamén Git Bash ou o `bash.exe` do sistema | `Wsl` |
+| `meiga=bash` | Unha URL doutro equipo; ou, sen o nome deste, unha con equipo que non é `localhost` | Outro, que non é `wsl.exe` | `None` |
+| `meiga=bash` | Unha ruta de Windows, ou ningún | Calquera | `None` |
+
+- **PowerShell e cmd, coma son**, en calquera tab, tamén dentro doutra shell: unha cmd lanzada nunha tab de PowerShell recibe as comiñas de cmd. O cartafol non conta: unha PowerShell que di o seu cartafol con OSC 7, coma con oh-my-posh, segue sendo PowerShell. Ata `6c0d035`, que chegou coa revisión do código, a shell escollíase polo programa da tab e polo tipo do seu cartafol, e unha shell aniñada recibía as comiñas doutra (ADR 0041, alternativas).
+- **bash, só en WSL**, coma di o comentario: os seus cartafoles son de Linux, coma `/mnt/c/…`, e o `cd` vai a eles. O cartafol ten que ser unha URL, de OSC 7: `folder?` volta con `None` se non hai ningún, e `let … else`, se é unha ruta de Windows. Nunha tab de `wsl.exe` (`program_name`), a URL xa é deste equipo, tamén co nome que lle dea a distribución: `local_folder` só deixa os do primeiro equipo da tab. Noutra tab, coma unha de PowerShell, de cmd ou dun bash de Windows onde se lanzou `wsl`, a URL ten que ser deste equipo, coma di o comentario: sen equipo, de `localhost` ou co seu nome, `computer`, sen distinguir maiúsculas en ASCII. Ata `a05b058`, o comentario só nomeaba o nome do equipo, e non os outros dous, que a proba xa comprobaba: atopouse ao documentalo. Sen `computer`, só eses dous.
+- **O nome do equipo** é o `COMPUTERNAME`, o nome NetBIOS, de 15 caracteres como moito, e bash dá o seu, `$HOSTNAME` ([Código › `shell-integration`](shell-integration.md#o-cartafol-nunha-url-__meiga_encode)): fóra dunha tab de `wsl.exe`, un bash de WSL cun nome de máis de 15 caracteres, ou con outro en `wsl.conf`, non recibe nada ata a 5.6 ([ADR 0041 › Consecuencias](../adr/0041-as-accions-do-explorador.md#consecuencias)). Atopouse ao documentalo.
+- **Tamén nunha tab dun bash de Windows**, desde `af10093`, coma di o comentario: unha de Git Bash, ou do `bash.exe` do sistema, que lanza WSL, coma na proba, onde se lanzou un bash de WSL. Nela, un B de bash só pode vir dese bash de WSL, ou dun doutro equipo, coma por ssh, que rexeita o nome do equipo: Git Bash, cuxos cartafoles, coma `/c/Users`, non son os de WSL, nunca o di, coma di tamén o comentario, porque `meiga.bash` non fai nada nel ([Código › `shell-integration`](shell-integration.md#meigabash)). Ata `af10093`, unha tab cuxo programa se chamase `bash` non recibía nada, tampouco un bash de WSL lanzado nela: atopouse ao documentalo (ADR 0041, alternativas).
+- **`then_some`** dá `Some(Self::Wsl)` se `here` é certo, e `None` se non.
+
+### O `cd` e a ruta: `go_to` e `quote`
+
+```rust
+impl Shell {
+    /// The command that takes the shell to `folder`, a path of Windows,
+    /// without the Enter that runs it: `None` if it cannot go there.
+    pub fn go_to(self, folder: &str) -> Option<String> {
+        if !writable(folder) {
+            return None;
+        }
+        match self {
+            Self::PowerShell => Some(format!(
+                "Set-Location -LiteralPath {}",
+                powershell_quoted(folder)
+            )),
+            Self::Cmd => {
+                let folder = cmd_path(folder)?;
+                let command = if folder.starts_with(r"\\") {
+                    "pushd"
+                } else {
+                    "cd /d"
+                };
+                Some(format!("{command} {}", cmd_quoted(&folder)))
+            }
+            Self::Wsl => wsl_path(folder).map(|path| format!("cd {}", posix_quoted(&path))),
+        }
+    }
+
+    /// `path`, a path of Windows, between the quotes of the shell, as it reads
+    /// it: `None` if the shell cannot read it.
+    pub fn quote(self, path: &str) -> Option<String> {
+        if !writable(path) {
+            return None;
+        }
+        match self {
+            Self::PowerShell => Some(powershell_quoted(path)),
+            Self::Cmd => cmd_path(path).map(|path| cmd_quoted(&path)),
+            Self::Wsl => wsl_path(path).map(|path| posix_quoted(&path)),
+        }
+    }
+}
+```
+
+**`go_to`**: a orde que leva a shell a `folder`, unha ruta de Windows, sen o Intro que a executa, coma di o seu comentario: a tab escríbea coma un pegado, cun CR ao final ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs); decisión 15). `None` se non pode ir alí: unha ruta que non se pode escribir ([`writable`](#o-que-se-pode-escribir-writable-e-possible)), ou que a shell non pode ler; entón o panel di por que.
+
+- **PowerShell**: `Set-Location -LiteralPath` e o cartafol entre comiñas simples ([`powershell_quoted`](#as-comiñas-de-powershell-powershell_quoted)), sempre.
+- **cmd**: o cartafol coma o colle cmd ([`cmd_path`](#as-de-cmd-cmd_path-e-cmd_quoted)), ou `None`, que `?` devolve; `pushd` se empeza por `\\`, un cartafol de rede, e se non, `cd /d`; e o cartafol entre comiñas dobres, cos `%` fóra ([`cmd_quoted`](#as-de-cmd-cmd_path-e-cmd_quoted)) (decisión 13).
+- **bash en WSL**: `cd` e a ruta onde WSL monta a unidade, entre comiñas simples ([`wsl_path` e `posix_quoted`](#as-de-bash-en-wsl-wsl_path-is_drive_path-e-posix_quoted)); `None` se non está nunha unidade, coma un cartafol de rede ou de `\\wsl.localhost`, ata a 5.6 (decisión 12). `map` só fai a orde se hai ruta.
+
+**`quote`**: `path`, unha ruta de Windows, entre as comiñas da shell, coma a le ela, coma di o seu comentario: o que escribe Intro nun arquivo, onde está o cursor, sen espazo despois nin Intro (decisión 7). As mesmas comiñas ca o `cd`, e os mesmos `None`.
+
+### O que se pode escribir: `writable` e `possible`
+
+```rust
+/// Whether `path` can be written at a prompt: it is not empty, as This PC,
+/// it can be a path ([`possible`]), and it has no control characters.
+pub fn writable(path: &str) -> bool {
+    !path.is_empty() && possible(path) && !path.chars().any(char::is_control)
+}
+
+/// Whether `path` can be a path of Windows, as far as its characters go:
+/// without any of the ones that Windows does not allow in a name and that
+/// can close or end quotes, or a command, `"`, `<`, `>`, `|`, `*` and `?`,
+/// after the `\\?\` that can start it. The folder that a shell gave can be
+/// any text (ADR 0041). The control characters, which the shells read as
+/// keys, are for [`writable`]; and a `:` after the drive, as of a stream of
+/// NTFS, quotes as any other character, and the shell says that it cannot
+/// go there.
+pub fn possible(path: &str) -> bool {
+    !path
+        .strip_prefix(r"\\?\")
+        .unwrap_or(path)
+        .contains(['"', '<', '>', '|', '*', '?'])
+}
+```
+
+**`writable`**: se `path` se pode escribir nun *prompt*, coma di o seu comentario: non está baleira, coma This PC, a ruta baleira por riba das raíces ([`THIS_PC`](#this-pc-this_pc)); pode ser unha ruta (`possible`); e non ten caracteres de control. `char::is_control` di se un carácter é de control en Unicode: de U+0000 a U+001F, DEL e de U+0080 a U+009F. Windows non deixa os primeiros nos nomes, pero si os outros: a listaxe pode dalos, e o `cd` non os pode levar (ADR 0041, decisión 6). `go_to` e `quote` empezan por ela, e as tabs de meiga míranna para dicir por que non escriben: un nome, ou unha shell sen ruta para el ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)).
+
+**`possible`**: se `path` pode ser unha ruta de Windows, no que toca aos seus caracteres, coma di o seu comentario: sen ningún dos que Windows non deixa nun nome e que poden pechar ou rematar unhas comiñas, ou unha orde, `"`, `<`, `>`, `|`, `*` e `?`, despois do `\\?\` que pode empezala, que leva un `?` (decisión 5). O cartafol que mostra o panel pode vir do que dixo unha shell (OSC 9;9), coma di o comentario, e iso pode ser calquera texto, tamén a saída dun programa: unha `"` pecharía as comiñas de cmd, e o resto executaríase, coma en `C:\x" & calc & "`; ou remataría o `--cd` dunha tab nova de WSL, e daríalle a `wsl.exe` outros argumentos. Úsana `writable`; [`Launch::at`](#a-tab-nova-do-explorador-at), para a tab nova; e as tabs de meiga, antes de abrila. Non mira `/` nin `\`, que van nas rutas, nin `:`, que vai despois da unidade: outro máis adiante, coma o dun fluxo de NTFS, `C:\a:x`, vai entre comiñas coma calquera outro carácter, e a shell di que non pode ir alí, coma di o comentario. Nin os caracteres de control, que as shells len coma teclas: míraos `writable`, tamén coma di o comentario, e o escáner nunca pon os de U+0001 a U+001F nun cartafol ([`read_text`](#o-texto-read_text-e-end_text)). Ata `a05b058`, o comentario non dicía nada deles: atopouse ao documentalo.
+
+- `strip_prefix` quita o `\\?\` do principio, se o ten, e `unwrap_or` deixa a ruta enteira se non; `contains` cun *array* busca calquera dos seis.
+
+### As comiñas de PowerShell: `powershell_quoted`
+
+```rust
+/// `text` between single quotes, as PowerShell reads it.
+fn powershell_quoted(text: &str) -> String {
+    let mut quoted = String::with_capacity(text.len() + 2);
+    quoted.push('\'');
+    push_powershell_literal(&mut quoted, text);
+    quoted.push('\'');
+    quoted
+}
+```
+
+**`powershell_quoted`**, privada: `text` entre comiñas simples, coma o le PowerShell, coma di o seu comentario. Entre elas, PowerShell le o texto tal cal: `$HOME`, `` `n ``, `%PATH%`, `[1]` ou `&` non son nada especial. Só as comiñas simples rematarían o texto, tamén as tipográficas, ‘ ’ ‚ ‛, que PowerShell le coma `'`: [`push_powershell_literal`](#cratesmeiga-coresrcshellrs) pon cada unha dúas veces, coma na ruta do script da integración. Reserva o texto e as dúas comiñas; as dobradas fan medrar o texto despois.
+
+### As de cmd: `cmd_path` e `cmd_quoted`
+
+```rust
+/// `path` as cmd takes it: without the `\\?\` that tells Windows to read a
+/// path as it is, which cmd does not take, as `\\?\C:\…` or
+/// `\\?\UNC\server\share\…`. `None` for a path that needs it, as a device.
+fn cmd_path(path: &str) -> Option<Cow<'_, str>> {
+    let Some(rest) = path.strip_prefix(r"\\?\") else {
+        return (!path.starts_with(r"\\.\")).then_some(Cow::Borrowed(path));
+    };
+    if let Some(share) = rest
+        .get(..4)
+        .filter(|unc| unc.eq_ignore_ascii_case(r"UNC\"))
+        .map(|unc| &rest[unc.len()..])
+    {
+        return Some(Cow::Owned(format!(r"\\{share}")));
+    }
+    is_drive_path(rest).then_some(Cow::Borrowed(rest))
+}
+
+/// `text` between double quotes, as cmd reads it, with each `%` outside
+/// them as `^%`, which cmd does not expand.
+fn cmd_quoted(text: &str) -> String {
+    let mut quoted = String::with_capacity(text.len() + 2);
+    quoted.push('"');
+    for c in text.chars() {
+        if c == '%' {
+            quoted.push_str(r#""^%""#);
+        } else {
+            quoted.push(c);
+        }
+    }
+    quoted.push('"');
+    quoted
+}
+```
+
+**`cmd_path`**, privada: `path` coma o colle cmd, coma di o seu comentario: sen o `\\?\` que lle di a Windows que lea unha ruta tal cal, que cmd non colle. `None` para unha ruta que o necesita, coma un dispositivo:
+
+| Ruta | Para cmd |
+|---|---|
+| `C:\x` ou `\\server\share\x` | A mesma, prestada |
+| `\\?\C:\x` | `C:\x`, prestada |
+| `\\?\UNC\server\share\x`, tamén `\\?\unc\…` | `\\server\share\x`, nova |
+| `\\.\PhysicalDrive0`, un dispositivo | `None` |
+| `\\?\Volume{0b1a}\x`, un volume sen unidade | `None` |
+
+- **Sen `\\?\`**, a ruta vai tal cal, salvo se empeza por `\\.\`, o espazo dos dispositivos. `then_some` dá `Some` só se a condición se cumpre.
+- **Con `\\?\UNC\`**, en maiúsculas ou en minúsculas, un cartafol de rede: `\\`, e o servidor e o resto. `get(..4)` dá `None`, e non un *panic*, se a ruta é máis curta ou se o byte 4 cae no medio dun carácter; `filter` deixa `UNC\`; e `map`, o que vai despois.
+- **Con `\\?\` e unha unidade**, coma `\\?\C:\x`, o que vai despois (`is_drive_path`, debaixo); calquera outra cousa, coma un volume, `None`.
+
+**`cmd_quoted`**, privada: `text` entre comiñas dobres, coma o le cmd, con cada `%` fóra delas coma `^%`, que cmd non expande, coma di o seu comentario. Entre as comiñas, cmd non le `&`, `^`, `(`, `)` nin os espazos á súa maneira, pero si expande `%VAR%`. Cada `%` vai coma `"^%"`: pecha as comiñas, `^%` fóra, e ábreas outra vez. cmd expande as variábeis antes de ler as comiñas e os `^`, pero o que queda entre dous `%`, coma `"PATH"^` en `"C:\"^%"PATH"^%""`, leva comiñas e un `^`, e ningunha variábel se chama así: queda tal cal, e despois o `^` deixa cada `%` coma un `%`. Unha `"` no nome pecharía as comiñas, pero `writable` xa non a deixa pasar. `r#""^%""#` é o texto `"^%"`, sen escapes.
+
+### As de bash en WSL: `wsl_path`, `is_drive_path` e `posix_quoted`
+
+```rust
+/// `path`, a path of Windows on a drive, where WSL mounts it, as
+/// `/mnt/c/Users`, and a drive alone, as `/mnt/c`: `None` for another path,
+/// as one of the network.
+fn wsl_path(path: &str) -> Option<String> {
+    let path = path.strip_prefix(r"\\?\").unwrap_or(path);
+    if !is_drive_path(path) {
+        return None;
+    }
+    let mut linux = String::with_capacity(path.len() + 4);
+    linux.push_str("/mnt/");
+    linux.push(char::from(path.as_bytes()[0].to_ascii_lowercase()));
+    for part in path[3..].split('\\').filter(|part| !part.is_empty()) {
+        linux.push('/');
+        linux.push_str(part);
+    }
+    Some(linux)
+}
+
+/// Whether `path` is on a drive, as `C:\` or `C:\Users`.
+fn is_drive_path(path: &str) -> bool {
+    matches!(path.as_bytes(), [letter, b':', b'\\', ..] if letter.is_ascii_alphabetic())
+}
+
+/// `text` between single quotes, as a POSIX shell reads it.
+fn posix_quoted(text: &str) -> String {
+    let mut quoted = String::with_capacity(text.len() + 2);
+    quoted.push('\'');
+    for c in text.chars() {
+        if c == '\'' {
+            quoted.push_str(r"'\''");
+        } else {
+            quoted.push(c);
+        }
+    }
+    quoted.push('\'');
+    quoted
+}
+```
+
+**`wsl_path`**, privada: `path`, unha ruta de Windows nunha unidade, onde a monta WSL, e unha unidade soa, coma di o seu comentario: `C:\Users\ana` é `/mnt/c/Users/ana`; `C:\`, `/mnt/c`; e `\\?\E:\x`, `/mnt/e/x`, sen o `\\?\`. A letra vai en minúscula, coma a monta WSL, e cada parte despois dunha `/`, sen as baleiras, que deixarían `//`. `None` para outra ruta, coma unha de rede ou de `\\wsl.localhost`: a 5.6 tradúceas (decisión 12). Supón que WSL monta as unidades en `/mnt`, coma por defecto: un `wsl.conf` que o cambie non se mira ata a 5.6. Reserva catro bytes máis, os que medra `C:\` ao pasar a `/mnt/c/`; o resto da ruta non medra. `path[3..]` non pode fallar: `is_drive_path` xa mirou os tres primeiros bytes, de ASCII.
+
+**`is_drive_path`**, privada: se `path` está nunha unidade, coma `C:\` ou `C:\Users`, coma di o seu comentario: unha letra de ASCII, `:` e `\`. O patrón dos bytes non deixa pasar un texto máis curto, e a garda (`if`) mira a letra.
+
+**`posix_quoted`**, privada: `text` entre comiñas simples, coma o le unha shell de POSIX, coma di o seu comentario. Entre elas nada é especial: `$`, os acentos graves, `!`, `~` ou `[1]` van tal cal; e un apóstrofo non pode ir dentro, así que vai coma `'\''`: pecha as comiñas, un apóstrofo escapado e ábreas outra vez.
+
+**Probas.** Oito, ao final do arquivo, coas liñas de comandos das shells nunhas constantes: `PWSH`, `POWERSHELL`, `CMD`, `WSL` e `GIT_BASH`; e dous cartafoles, `windows`, `C:\Users\ana`, e `url`, `/home/ana` nun equipo.
+
+| Proba | Que comproba |
+|---|---|
+| `powershell_and_cmd_are_the_ones_that_their_mark_says_in_any_tab` | Coma di o comentario, PowerShell e cmd son os que di o seu B en calquera tab, tamén dentro doutra shell, e cun cartafol de OSC 7, coma o de oh-my-posh, ou sen ningún: nas tabs de pwsh, de Windows PowerShell, de cmd, de WSL, de Git Bash e dun `nu.exe`, cun cartafol de Windows, unha URL deste equipo ou ningún. |
+| `bash_is_the_one_of_wsl_with_a_url_of_this_computer` | Coma din os comentarios: nunha tab de WSL, a URL xa é deste equipo, tamén con outro nome, `ubuntu-box`, e tamén co programa `wsl` só e sen o nome do equipo; nas de pwsh e de cmd, a de `PC`, `pc`, `localhost` ou sen equipo, co equipo `PC`; e, desde `af10093`, nunha de Git Bash ou do `bash.exe` do sistema, a de `PC`. E non: `server`, outro equipo, coma por ssh, tamén nesas dúas; `PC` sen saber o nome deste; e un cartafol de Windows ou ningún, tamén nunha tab de WSL. Ata `af10093`, comprobaba que Git Bash non recibía nada. |
+| `powershell_goes_to_a_folder_as_it_is_between_single_quotes` | `Set-Location -LiteralPath 'C:\Users\ana\src'`; e, coma di o comentario, espazos, acentos, apóstrofos, as comiñas tipográficas, que van dúas veces, os comodíns, as variábeis e o resto, tal cal: `ñandú`, `Bob's`, `‘x’ ‚y‛`, `[1]`, `$HOME`, `` `n ``, `%PATH%` e `!&;(){}@#`. E, coma di o outro, unha raíz, un cartafol de rede, un de `\\wsl.localhost` e unha ruta con `\\?\`, tal cal. |
+| `cmd_goes_to_a_folder_between_double_quotes_with_each_percent_outside` | `cd /d "C:\Users\ana"`; espazos, acentos, `'`, `[1]` e `&^()!` tal cal; cada `%` de `C:\100%\%PATH%` coma `"^%"`; e a raíz, `cd /d "C:\"`. Sen o `\\?\`, que cmd non colle, coma di o comentario; `pushd`, coma di o outro, nos cartafoles de rede, tamén con `\\?\UNC\` en maiúsculas e en minúsculas, e en `\\wsl.localhost`; e, coma di o último, `None` cun dispositivo e cun volume sen unidade. |
+| `wsl_goes_to_the_folder_where_it_mounts_the_drive` | `cd '/mnt/c/Users/ana'`; en `D:`, espazos, acentos, `$x`, `` `y` ``, `[1]` e `~!` tal cal, e o apóstrofo coma `'\''`; a raíz, `/mnt/c`; e `\\?\E:\x`, `/mnt/e/x`. Ata a 5.6, coma di o comentario, `None` fóra dunha unidade: un cartafol de rede, un de `\\wsl.localhost` e un con `\\?\UNC\`. |
+| `a_path_goes_between_the_quotes_of_each_shell` | A ruta `C:\a b\Bob's ‘x’\100%\f.txt` entre as comiñas de cada shell, coma enriba; unha ruta de rede non ten ruta en WSL; e cmd quítalle o `\\?\UNC\` a unha. |
+| `this_pc_and_a_path_with_a_control_character_cannot_be_written` | Nas tres shells, This PC, a ruta baleira, e unha ruta con DEL, U+0085 ou U+009F, que Windows deixa nos nomes, non dan nin `cd` nin ruta. |
+| `a_path_that_windows_cannot_have_is_not_written` | Coma di o comentario, coma pode ser o cartafol dunha shell: `C:\x" & calc & "`, que pecharía as comiñas de cmd e executaría o que vén despois, e as rutas con `<`, `>`, `|`, `*` ou `?`, tamén despois de `\\?\`, non son posíbeis, e ningunha shell as escribe. E, coma di o outro, o `?` de `\\?\`, un cartafol de rede con `\\?\UNC\` e os outros caracteres dos nomes, `%`, `&`, `^`, `!`, `$`, o acento grave, `[ ]`, `{ }`, `;`, `,` e `~`, si. |
+
+**Como se comproba.** Estas probas comproban os textos, escritos a man. Que as shells de verdade os len coma o cartafol e a ruta compróbano as probas de `meiga-win`, que levan PowerShell 7, Windows PowerShell, cmd e o bash de WSL a cartafoles con eses nomes, co `cd` de `go_to`, e miran o cartafol que din despois; e que cada ruta de `quote` é a do seu arquivo, en bash desde `1ac6a30` ([Código › meiga-win › `tests/powershell.rs`](meiga-win.md#cratesmeiga-wintestspowershellrs), [› `tests/cmd.rs`](meiga-win.md#cratesmeiga-wintestscmdrs) e [› `tests/wsl.rs`](meiga-win.md#cratesmeiga-wintestswslrs)). E [`check-explorer.ps1`](ferramentas.md#toolscheck-explorerps1) fai o mesmo co panel, nunha PowerShell interactiva, na xanela de meiga. Os mutantes, con `cargo mutants --in-diff` e o *diff* da 5.5: en `prompt.rs`, todos os que compilan, collidos, tamén os da regra de bash de `af10093`; e no resto de `meiga-core`, todos agás un equivalente, `Hooked::newline`, que o analizador nunca chama, despois de tres probas novas: a do `preferred` de `Launch::at` e a da conta dos *prompts* (`6c0d035`), e a de `Terminal::gave_title` (`2167907`). A cobertura das liñas, só coas probas: `prompt.rs`, `shell.rs`, `shell_state.rs` e `title.rs`, ao 100 %, co código de `af10093` ([Tecnoloxías › A cobertura e os mutantes](../tecnoloxias.md#64-a-cobertura-e-os-mutantes)).
 
 ## `crates/meiga-core/src/input.rs`
 
@@ -2619,7 +2969,7 @@ Desde a 4.2, [`check-shell.ps1`](ferramentas.md#toolscheck-shellps1), unha compr
 
 ## `crates/meiga-core/src/profile.rs`
 
-Desde a subfase 2.5: os perfís das tabs ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md); [Arquitectura › Os perfís e a configuración](../arquitectura.md#os-perfís-e-a-configuración)). Un perfil é unha forma de abrir unha tab: un nome, que mostran o menú dos perfís e a tab, ata que o seu programa pon un título; unha liña de comandos; e o cartafol onde empeza, o persoal se a configuración non di outro ([Tecnoloxías › Os perfís e a configuración](../tecnoloxias.md#57-os-perfís-e-a-configuración-toml-o-contorno-e-as-shells-de-windows)). Este módulo xunta as shells que atopa meiga, que lle dá `meiga-win` ([Código › meiga-win › `profiles.rs`](meiga-win.md#cratesmeiga-winsrcprofilesrs)), co que cambia, oculta ou engade o `config.toml` ([`config.rs`](#cratesmeiga-coresrcconfigrs)); escolle o perfil por defecto; e di como empeza unha sesión cada perfil, cos de WSL no cartafol persoal de Linux e, desde a 4.2, cos de PowerShell coa integración de meiga ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), e, desde a 4.3, cos de cmd co `PROMPT` da súa ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)). Desde a 4.5, di tamén o que corre a copia dunha tab, e o seu programa cando empeza outra vez, no último cartafol que deu a súa shell, se pode ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md), decisións 1 e 8): un cartafol de Windows, coma o cartafol preferido do programa, que a sesión tenta primeiro, e un de Linux, nun `wsl.exe`, coma `--cd`. Non le o rexistro nin mira ningún arquivo: recibe as shells xa atopadas, así que se proba coas dun equipo inventado. Desde a 4.5, para o cartafol da shell, importa tamén o `Folder` do terminal, co nome `ShellFolder`, que non se confunde co `Folder` dos perfís (`use crate::term::Folder as ShellFolder;`).
+Desde a subfase 2.5: os perfís das tabs ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md); [Arquitectura › Os perfís e a configuración](../arquitectura.md#os-perfís-e-a-configuración)). Un perfil é unha forma de abrir unha tab: un nome, que mostran o menú dos perfís e a tab, ata que o seu programa pon un título; unha liña de comandos; e o cartafol onde empeza, o persoal se a configuración non di outro ([Tecnoloxías › Os perfís e a configuración](../tecnoloxias.md#57-os-perfís-e-a-configuración-toml-o-contorno-e-as-shells-de-windows)). Este módulo xunta as shells que atopa meiga, que lle dá `meiga-win` ([Código › meiga-win › `profiles.rs`](meiga-win.md#cratesmeiga-winsrcprofilesrs)), co que cambia, oculta ou engade o `config.toml` ([`config.rs`](#cratesmeiga-coresrcconfigrs)); escolle o perfil por defecto; e di como empeza unha sesión cada perfil, cos de WSL no cartafol persoal de Linux e, desde a 4.2, cos de PowerShell coa integración de meiga ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), e, desde a 4.3, cos de cmd co `PROMPT` da súa ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)). Desde a 4.5, di tamén o que corre a copia dunha tab, e o seu programa cando empeza outra vez, no último cartafol que deu a súa shell, se pode ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md), decisións 1 e 8): un cartafol de Windows, coma o cartafol preferido do programa, que a sesión tenta primeiro, e un de Linux, nun `wsl.exe`, coma `--cd`. Non le o rexistro nin mira ningún arquivo: recibe as shells xa atopadas, así que se proba coas dun equipo inventado. Desde a 4.5, para o cartafol da shell, importa tamén o `Folder` do terminal, co nome `ShellFolder`, que non se confunde co `Folder` dos perfís (`use crate::term::Folder as ShellFolder;`). Desde a 5.5, di tamén o que corre unha tab nova que abre o explorador nun cartafol de Windows, cos mesmos argumentos da integración: o cartafol, coma o preferido do programa ou, nun `wsl.exe`, coma `--cd` ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 8); e, para iso, importa `prompt`, que di se un cartafol pode ser unha ruta de Windows (`use crate::prompt;`).
 
 ### Os nomes dos perfís
 
@@ -2678,7 +3028,7 @@ pub struct Launch {
 
 - **`Folder::of`** fai o cartafol dun `directory` do arquivo, xa coas variábeis expandidas: `~` é o persoal, e calquera outro texto, tamén `~/src`, é un `Path`. Move o texto ao `Path`, sen copialo.
 - **Por que `Home`, e non a ruta.** O cartafol persoal depende do programa: nos de WSL é o de Linux, que só coñece `wsl.exe`, e nos outros, o de Windows. Un perfil di «o persoal», e [`launch`](#como-empeza-launch-e-command_line) decide cal.
-- **Por que dous tipos.** `Profile` é o que mostra o menú e cambia a configuración; `Launch`, o que necesita a sesión, xa coa liña de comandos de WSL e un cartafol de Windows. Cada tab garda o seu `Launch`: a barra mostra o seu `name` mentres o programa non pon un título ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 11), e *Duplicate tab* lanza outra vez o mesmo, co mesmo nome, a mesma liña de comandos e o mesmo cartafol (decisión 10; [Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)), e, desde a 4.2, cos mesmos argumentos da integración, e, desde a 4.3, co mesmo `PROMPT`. Desde a 4.5, a copia, e o programa da tab cando empeza outra vez, corren o `Launch` da tab no cartafol da súa shell, se o seu programa pode empezar alí ([`in_folder`](#a-copia-no-cartafol-da-shell-starts_in_linux_home-e-in_folder)), e a tab garda o seu `Launch` de sempre, para as copias seguintes.
+- **Por que dous tipos.** `Profile` é o que mostra o menú e cambia a configuración; `Launch`, o que necesita a sesión, xa coa liña de comandos de WSL e un cartafol de Windows. Cada tab garda o seu `Launch`: a barra mostra o seu `name` mentres o programa non pon un título ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 11), e *Duplicate tab* lanza outra vez o mesmo, co mesmo nome, a mesma liña de comandos e o mesmo cartafol (decisión 10; [Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)), e, desde a 4.2, cos mesmos argumentos da integración, e, desde a 4.3, co mesmo `PROMPT`. Desde a 4.5, a copia, e o programa da tab cando empeza outra vez, corren o `Launch` da tab no cartafol da súa shell, se o seu programa pode empezar alí ([`in_folder`](#a-copia-no-cartafol-da-shell-starts_in_linux_home-e-in_folder)), e a tab garda o seu `Launch` de sempre, para as copias seguintes. Desde a 5.5, unha tab nova do explorador corre tamén o `Launch` da tab do panel nun cartafol ([`at`](#a-tab-nova-do-explorador-at)), e garda o de sempre, coma unha copia.
 
 ### Como empeza: `launch` e `command_line`
 
@@ -2805,6 +3155,55 @@ Desde a subfase 4.5: a copia dunha tab, e o seu programa cando empeza outra vez,
 - **O cartafol de Linux, coma `--cd`.** A liña de comandos é a de `Wsl::command`, coa ruta da URL entre comiñas: `wsl.exe --cd` colle espazos, acentos, `'`, `;` e `\`, pero unha `"` romperíaa, e `wsl.exe` non ten como escapala; e unha `\` ao final escaparía as comiñas que a pechan, coma di o comentario. O equipo da URL xa o mirou quen chama: só os cartafoles deste equipo chegan á tab ([`local_folder`](#o-que-dixo-a-shell-shellstate)). A copia leva un `Wsl` con `home` en `false`: non empeza no persoal de Linux, e unha copia dela recibe tamén `--cd`.
 - **Un `match` cun par**, `(folder, wsl)`: cada brazo mira os dous de vez, e o `if` do segundo, a garda, deixa fóra as rutas que non colle `wsl.exe`, que van ao último brazo. `Url { path, .. }` colle só a ruta.
 - Devolve un `Launch` novo, unha copia: a tab garda o seu, para as copias seguintes, que empezan no cartafol que teña entón a súa shell.
+
+### A tab nova do explorador: `at`
+
+```rust
+impl Launch {
+    pub fn at(&self, folder: &str, system: &str) -> Option<Self> {
+        if folder.is_empty() || !prompt::possible(folder) {
+            return None;
+        }
+        Some(
+            match self.wsl.clone().or_else(|| wsl(&self.command, system)) {
+                Some(wsl) => {
+                    // One backslash at the end, as the one of a root, would quote
+                    // the closing quote: two give one.
+                    let folder = if folder.ends_with('\\') {
+                        format!("{folder}\\")
+                    } else {
+                        folder.to_owned()
+                    };
+                    Self {
+                        command: wsl.command(&folder),
+                        preferred: None,
+                        wsl: Some(Wsl { home: false, ..wsl }),
+                        ..self.clone()
+                    }
+                }
+                None => Self {
+                    preferred: Some(folder.to_owned()),
+                    ..self.clone()
+                },
+            },
+        )
+    }
+}
+```
+
+Desde a subfase 5.5. **`at`**: o que corre en `folder`, un cartafol de Windows que escolleu o explorador para unha tab nova, cos mesmos argumentos da integración, coma di o seu comentario ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 8). Pídeno Ctrl+Intro e Ctrl+Maiús+Intro no panel: a tab nova corre o `Launch` da tab do panel, co seu perfil, nese cartafol, xusto despois dela ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). `system` é o cartafol do sistema, onde está `wsl.exe`:
+
+| O programa | O que corre |
+|---|---|
+| Un que non é o `wsl.exe` do sistema, coma PowerShell ou cmd | O mesmo `Launch`, co cartafol en `preferred`: a sesión téntao primeiro, e, se o programa non arranca alí, arráncao no seu `folder`, o do perfil. |
+| O `wsl.exe` do sistema, dun perfil ou da liña de comandos de meiga, sen `--cd` nin `~` | A súa liña de comandos, co cartafol coma `--cd`, que WSL toma coma un cartafol de Windows, coma llo dá o Windows Terminal, coma `"C:\WINDOWS\system32\wsl.exe" --cd "D:\a b\Bob's" -d Ubuntu`. Sen `preferred`, co `folder` de antes, e xa non empeza no persoal de Linux. |
+| Un `wsl.exe` que xa escolle o seu cartafol, con `--cd` ou `~` | A súa liña, tal cal, coma di o comentario: coma calquera outro programa, leva o cartafol en `preferred`, que só cambia o cartafol de Windows do proceso de `wsl.exe`, e non onde empeza a súa shell. |
+| Calquera, cun cartafol baleiro ou que non pode ser unha ruta de Windows | `None`. |
+
+- **Só un cartafol posíbel** (decisión 5): un baleiro, coma This PC, ou un que Windows non pode ter ([`prompt::possible`](#o-que-se-pode-escribir-writable-e-possible)) dá `None`, coma di o comentario: o cartafol que mostra o panel pode vir do que dixo unha shell, e unha `"` remataría o `--cd` e daríalle a `wsl.exe` outros argumentos, coma `-e calc.exe`. As tabs de meiga míranos antes, para que o panel diga por que non abre a tab.
+- **A barra do final**, coma di o comentario: unha `\` xusto antes das comiñas que pechan o `--cd`, coma a dunha raíz, `C:\`, escaparíaas, coas regras do *runtime* de C ([`push_argument`](#cratesmeiga-coresrcshellrs)); dúas dan unha: `--cd "C:\\"`. Só dobra unha: o explorador garda as rutas sen barras ao final, agás as raíces, que levan unha ([`normalize`](#como-garda-as-rutas-normalize)). `in_folder`, en cambio, non dá copia cunha ruta de Linux con `\` ao final, que `wsl.exe` tomaría coma outra.
+- **Ao contrario ca `in_folder`**, que recibe o último cartafol da shell, de Windows ou de Linux, e non dá copia dun programa que non pode empezar nel, `at` recibe sempre un cartafol de Windows, e vale para calquera programa, tamén para un `wsl.exe`, que o toma en `--cd`.
+- **Que é un `wsl.exe`**, coma en `in_folder`: o `Wsl` do `Launch`, ou, sen el, o que di [`wsl`](#wsl-e-o-seu-cartafol-wsl-wsl-e-wsl_directory) da liña de comandos. `..self.clone()` copia o resto: o nome, os argumentos da integración, o `PROMPT` e o `folder`. `Some(match …)`: as dúas ramas dan un `Launch`.
 
 ### Os perfís do menú: `Profiles` e `merge`
 
@@ -3027,7 +3426,7 @@ fn wsl_directory(folder: &Folder) -> String {
 }
 ```
 
-**`Wsl`**, desde a subfase 4.5, privado: un `wsl.exe` cuxo cartafol lle dá meiga coma `--cd`, coma fai o Windows Terminal (`MangleStartingDirectoryForWSL`), porque WSL pode empezar nun cartafol de Linux, e `CreateProcessW` non: o seu programa, tal cal na liña de comandos, e os argumentos despois del, coma di o seu comentario; e, coma di o do campo, `home`, se empeza no persoal de Linux, `~`. `Wsl::command` dá a súa liña de comandos en `directory`, un cartafol coma o colle `wsl.exe --cd`: o programa entre comiñas, `--cd` co cartafol entre comiñas, e os argumentos. Úsana [`launch`](#como-empeza-launch-e-command_line), co cartafol do perfil, e [`in_folder`](#a-copia-no-cartafol-da-shell-starts_in_linux_home-e-in_folder), co da shell. `format!` leva `{}` para os dous campos, que non se poden nomear dentro do texto, e `{directory}` para o argumento.
+**`Wsl`**, desde a subfase 4.5, privado: un `wsl.exe` cuxo cartafol lle dá meiga coma `--cd`, coma fai o Windows Terminal (`MangleStartingDirectoryForWSL`), porque WSL pode empezar nun cartafol de Linux, e `CreateProcessW` non: o seu programa, tal cal na liña de comandos, e os argumentos despois del, coma di o seu comentario; e, coma di o do campo, `home`, se empeza no persoal de Linux, `~`. `Wsl::command` dá a súa liña de comandos en `directory`, un cartafol coma o colle `wsl.exe --cd`: o programa entre comiñas, `--cd` co cartafol entre comiñas, e os argumentos. Úsana [`launch`](#como-empeza-launch-e-command_line), co cartafol do perfil, e [`in_folder`](#a-copia-no-cartafol-da-shell-starts_in_linux_home-e-in_folder), co da shell; e, desde a 5.5, [`at`](#a-tab-nova-do-explorador-at), co do explorador. `format!` leva `{}` para os dous campos, que non se poden nomear dentro do texto, e `{directory}` para o argumento.
 
 **`wsl`**, privada: `command`, se é o `wsl.exe` do cartafol do sistema, `system`, que meiga empeza nun cartafol con `--cd`, coma di o seu comentario. `None` cos outros programas, e cun `wsl.exe` que xa leva `--cd`, ou `~` coma argumento, que empeza no persoal. Ata a 4.4, era `wsl_command`, que recibía tamén o cartafol do perfil e devolvía a liña de comandos; desde a 4.5, devolve o programa e os argumentos, para facer a liña de comandos noutros cartafoles, e o cartafol do perfil dáo `wsl_directory`. Paso a paso:
 
@@ -3055,7 +3454,7 @@ fn wsl_directory(folder: &Folder) -> String {
 - `eq_ignore_ascii_case` compara sen distinguir maiúsculas só en ASCII: abonda para `wsl.exe` e para o cartafol do sistema.
 - **`derive`**: o `Launch` deriva `Clone`, `Debug`, `PartialEq` e `Eq`, e cada campo seu ten que telos, tamén o `Wsl`.
 
-**Probas.** Nove. `detected` dá os perfís dun equipo con todas as shells: PowerShell 7 en `%ProgramFiles%`, Windows PowerShell e Command Prompt no cartafol do sistema, Ubuntu e Git Bash; `entry`, unha entrada só co nome; `names`, os nomes da lista; `default_named`, un `default_profile` na liña 1, columna 19; e `environment`, un contorno só con `USERPROFILE`. Desde a 4.3, dúas constantes, coma din os seus comentarios: `ON`, a integración co script en `C:\Users\ana\AppData\Local\meiga\meiga.ps1` e un `PROMPT`, `$P$G!`, e `OFF`, sen ela. As tres probas que fan unha configuración a man dan os campos que usan, e os outros con `..Config::default()`: desde a 2.6, `Config` ten tamén os atallos, que quedan baleiros, e, desde a 4.2, `shell_integration`, que queda en `true`, aínda que os perfís non a miran.
+**Probas.** Dez, unha delas desde a 5.5. `detected` dá os perfís dun equipo con todas as shells: PowerShell 7 en `%ProgramFiles%`, Windows PowerShell e Command Prompt no cartafol do sistema, Ubuntu e Git Bash; `entry`, unha entrada só co nome; `names`, os nomes da lista; `default_named`, un `default_profile` na liña 1, columna 19; e `environment`, un contorno só con `USERPROFILE`. Desde a 4.3, dúas constantes, coma din os seus comentarios: `ON`, a integración co script en `C:\Users\ana\AppData\Local\meiga\meiga.ps1` e un `PROMPT`, `$P$G!`, e `OFF`, sen ela. As tres probas que fan unha configuración a man dan os campos que usan, e os outros con `..Config::default()`: desde a 2.6, `Config` ten tamén os atallos, que quedan baleiros, e, desde a 4.2, `shell_integration`, que queda en `true`, aínda que os perfís non a miran.
 
 | Proba | Que comproba |
 |---|---|
@@ -3066,6 +3465,7 @@ fn wsl_directory(folder: &Folder) -> String {
 | `profiles_start_in_the_home_folder_or_in_theirs` | Un perfil en `Home` empeza no cartafol persoal, e un nun `Path`, nese cartafol; sen cartafol persoal, no de meiga. E o programa da liña de comandos de meiga, `"C:\tools\my app.exe" -x`, chámase `my app`, coa mesma liña de comandos, e empeza no cartafol de meiga. Desde a 4.2, `launch` e `command_line` reciben `None` de script, e ningún leva os argumentos da integración (`integration: None`); desde a 4.3, reciben `OFF`, e ningún leva tampouco o `PROMPT` (`prompt: None`), nin o Command Prompt; e, desde a 4.5, ningún leva cartafol preferido nin `Wsl` (`preferred: None` e `wsl: None`). |
 | `wsl_gets_its_folder_as_cd_as_in_windows_terminal` | Os casos da táboa de [`wsl`](#wsl-e-o-seu-cartafol-wsl-wsl-e-wsl_directory), co cartafol de Windows de cada un: o persoal nos que reciben `--cd` e nos que quedan como están en `Home`, e `C:\src` en `wsl --cd /tmp` cun `Path`. Desde a 4.5, `launch` fai a liña con `wsl` e `wsl_directory`, e a proba segue igual. |
 | `a_copy_starts_in_the_folder_of_its_shell_if_its_program_can` | Desde a 4.5, coma din os seus comentarios. `windows` e `linux` fan os cartafoles da shell, este co equipo `ana-pc`. A copia de PowerShell 7 en `C:\src\á b` é o mesmo `Launch`, coa integración, con ese cartafol en `preferred`, e o seu `folder` segue sendo o persoal; a de cmd, en `C:\x`, leva o mesmo `PROMPT`, `$P$G!`, e o seu cartafol preferido; e cmd nun cartafol de Linux non ten copia. Ubuntu empeza no persoal de Linux (`starts_in_linux_home`), e a súa copia en `/tmp/á b'c;d` corre `"C:\WINDOWS\system32\wsl.exe" --cd "/tmp/á b'c;d" -d Ubuntu`, sen cartafol preferido e co persoal de Windows coma `folder`, e xa non empeza no persoal de Linux; e a copia da copia, en `/srv`, recibe o seu `--cd`. O que non colle `wsl.exe`, `/tmp/a"b` e `/tmp/a\`, e un cartafol de Windows non teñen copia. Un perfil de WSL nun cartafol seu, `C:\src`, non empeza no persoal de Linux. E o programa da liña de comandos de meiga, `wsl -d Debian`, non empeza no persoal de Linux, e a súa copia en `/x` corre `"wsl" --cd "/x" -d Debian`; e `wsl ~` e `wsl --cd /y`, que escollen o seu cartafol, e `C:\tools\wsl.exe`, outro programa, non teñen copia nun cartafol de Linux. |
+| `a_tab_of_the_explorer_starts_in_its_folder_also_in_wsl` | Desde a 5.5, coma din os seus comentarios. PowerShell 7 en `D:\a b\ñ` é o mesmo `Launch`, coa integración, co cartafol en `preferred`; e cmd en `C:\x` leva o mesmo `PROMPT`, `$P$G!`. Ubuntu, cun cartafol preferido de antes, `C:\before`, en `D:\a b\Bob's` corre `"C:\WINDOWS\system32\wsl.exe" --cd "D:\a b\Bob's" -d Ubuntu`, sen cartafol preferido, co persoal de Windows coma `folder`, e xa non empeza no persoal de Linux; e na raíz `C:\`, con `--cd "C:\\"`, a barra dúas veces. `wsl --cd /tmp`, que escolle o seu cartafol, segue igual. E, nos tres, coma di o último comentario, `C:\x" -e calc.exe "`, coa comiña que remataría o `--cd`, `C:\a|b` e un cartafol baleiro dan `None`. |
 | `a_powershell_loads_the_shell_integration_and_its_tab_shows_its_command` | Desde a 4.2. Co script en `C:\Users\ana\AppData\Local\meiga\meiga.ps1`, desde a 4.3 o de `ON`, os dous primeiros perfís de `detected`, PowerShell 7 e Windows PowerShell, levan en `integration` os argumentos que o cargan (`LOAD`), e, desde a 4.3, ningún `PROMPT`; e a súa liña de comandos (`command`) segue sendo a do perfil, a que mostra a tab se o programa non arranca; `line` é esa liña, un espazo e os argumentos. Sen script, desde a 4.3 `ON` sen el, ningún argumento, e `line` é a liña do perfil. Os outros tres, Command Prompt, Ubuntu e Git Bash, nunca os levan, e `line` é a súa liña de comandos, en Ubuntu a de WSL, co seu `--cd`. E o programa da liña de comandos de meiga tamén: `pwsh -NoLogo` cos argumentos, con `ON`, e sen eles, con `OFF`; e `pwsh -File x.ps1`, que xa executa algo, nunca. |
 | `cmd_gets_the_prompt_of_the_shell_integration_with_its_command_line_as_it_is` | Desde a 4.3. Con `ON`, dos cinco perfís de `detected`, só o terceiro, Command Prompt, leva o `PROMPT`, `$P$G!`, e a súa liña (`line`) segue sendo a do perfil, `C:\WINDOWS\system32\cmd.exe`, sen nada máis. Sen a integración, `OFF`, ou sen o seu `PROMPT`, coma di o comentario, ningún. E o programa da liña de comandos de meiga tamén, con calquera argumento: `cmd /k vcvars64.bat` leva o `PROMPT`, e a súa liña segue sendo esa; e `cmd`, con `OFF`, non. |
 
@@ -4597,7 +4997,7 @@ Comprobouse tamén ao revés, con catro copias do modelo estragadas a propósito
 
 ## `crates/meiga-core/src/term/mod.rs`
 
-O terminal: a fachada sobre `alacritty_terminal` ([ADR 0003](../adr/0003-nucleo-vt-alacritty-terminal.md) e [ADR 0012](../adr/0012-fachada-do-terminal.md)). meiga dálle o que escribe o programa e le del o que hai que mostrar e o que hai que responder, en tipos propios. Desde a subfase 1.6 ten tamén a paleta coa que se debuxan as celas, e responde ás preguntas polas cores e polo tamaño en píxeles ([ADR 0013](../adr/0013-da-saida-a-pantalla.md)). Desde a 1.8 ten a selección, que vive na grella de `alacritty_terminal` e que a copia do que cambia marca nas celas ([ADR 0015](../adr/0015-o-rato-a-seleccion-e-o-portapapeis.md)). Desde a 1.9, cando cambia o tamaño, coloca a pantalla onde a pon o ConPTY e garda á parte a pantalla principal mentres se ve a alternativa, e move a vista do historial ([ADR 0016](../adr/0016-o-historial-o-tamano-e-o-zoom.md)). Desde a 2.7, para o programa que empeza outra vez na mesma tab, volta ao estado no que o espera un programa novo, co que escribiu o anterior no historial; e di se o cursor está ao principio da súa fila, para a liña do fin do programa ([ADR 0024](../adr/0024-o-fin-do-programa-e-o-reinicio.md)). Desde a 3.1, leva el mesmo o título do programa e os que este garda, que xa non lle chegan a `alacritty_terminal` ([ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md), [`term/title.rs`](#cratesmeiga-coresrctermtitlers)). Desde a 4.1, garda o que di a shell de si mesma, que atopa o escáner ([ADR 0032](../adr/0032-o-escaner-osc.md), [`term/shell_state.rs`](#cratesmeiga-coresrctermshell_staters)), e segue el mesmo o win32-input-mode, no [`Hooked`](#cratesmeiga-coresrctermhandlerrs). Só este módulo usa os tipos de `alacritty_terminal`: cambialo por outro núcleo, ou actualizalo a unha versión cunha API distinta, só cambia este módulo. Como encaixa co resto, en [Arquitectura › O terminal](../arquitectura.md#o-terminal-da-saída-ao-que-se-mostra), [› Da saída á pantalla](../arquitectura.md#da-saída-á-pantalla-o-aviso-a-copia-e-o-fotograma), [› O rato, a selección e o portapapeis](../arquitectura.md#o-rato-a-selección-e-o-portapapeis), [› O historial, o tamaño e o zoom](../arquitectura.md#o-historial-o-tamaño-e-o-zoom) e [› O fin do programa e o reinicio](../arquitectura.md#o-fin-do-programa-e-o-reinicio).
+O terminal: a fachada sobre `alacritty_terminal` ([ADR 0003](../adr/0003-nucleo-vt-alacritty-terminal.md) e [ADR 0012](../adr/0012-fachada-do-terminal.md)). meiga dálle o que escribe o programa e le del o que hai que mostrar e o que hai que responder, en tipos propios. Desde a subfase 1.6 ten tamén a paleta coa que se debuxan as celas, e responde ás preguntas polas cores e polo tamaño en píxeles ([ADR 0013](../adr/0013-da-saida-a-pantalla.md)). Desde a 1.8 ten a selección, que vive na grella de `alacritty_terminal` e que a copia do que cambia marca nas celas ([ADR 0015](../adr/0015-o-rato-a-seleccion-e-o-portapapeis.md)). Desde a 1.9, cando cambia o tamaño, coloca a pantalla onde a pon o ConPTY e garda á parte a pantalla principal mentres se ve a alternativa, e move a vista do historial ([ADR 0016](../adr/0016-o-historial-o-tamano-e-o-zoom.md)). Desde a 2.7, para o programa que empeza outra vez na mesma tab, volta ao estado no que o espera un programa novo, co que escribiu o anterior no historial; e di se o cursor está ao principio da súa fila, para a liña do fin do programa ([ADR 0024](../adr/0024-o-fin-do-programa-e-o-reinicio.md)). Desde a 3.1, leva el mesmo o título do programa e os que este garda, que xa non lle chegan a `alacritty_terminal` ([ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md), [`term/title.rs`](#cratesmeiga-coresrctermtitlers)). Desde a 4.1, garda o que di a shell de si mesma, que atopa o escáner ([ADR 0032](../adr/0032-o-escaner-osc.md), [`term/shell_state.rs`](#cratesmeiga-coresrctermshell_staters)), e segue el mesmo o win32-input-mode, no [`Hooked`](#cratesmeiga-coresrctermhandlerrs). Desde a 5.5, apunta onde empeza a liña de ordes do último *prompt*, para dicir se segue sen tocar, e se o programa deu algún título, para as accións do explorador ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisións 2 e 3). Só este módulo usa os tipos de `alacritty_terminal`: cambialo por outro núcleo, ou actualizalo a unha versión cunha API distinta, só cambia este módulo. Como encaixa co resto, en [Arquitectura › O terminal](../arquitectura.md#o-terminal-da-saída-ao-que-se-mostra), [› Da saída á pantalla](../arquitectura.md#da-saída-á-pantalla-o-aviso-a-copia-e-o-fotograma), [› O rato, a selección e o portapapeis](../arquitectura.md#o-rato-a-selección-e-o-portapapeis), [› O historial, o tamaño e o zoom](../arquitectura.md#o-historial-o-tamaño-e-o-zoom) e [› O fin do programa e o reinicio](../arquitectura.md#o-fin-do-programa-e-o-reinicio).
 
 ```rust
 mod handler;
@@ -4612,11 +5012,11 @@ mod title;
 pub use scanner::{Report, Scanner};
 pub use screen::{Cell, CellFlags, Color, Columns, Cursor, CursorShape, Screen};
 pub use selection::{SelectionKind, Side};
-pub use shell_state::{Folder, Mark, ShellState};
+pub use shell_state::{Folder, IntegratedShell, Mark, ShellState};
 ```
 
 - Os outros arquivos do cartafol `src/term/` son os submódulos de `term`.
-- `recording` é público: o exemplo `replay`, as probas e, desde a 4.1, o *benchmark* usan as gravacións como `meiga_core::term::recording`. `scanner`, `screen` e, desde a subfase 1.8, `selection` son privados, coma, desde a 1.9, `handler` e `resize`, desde a 3.1, `title`, e, desde a 4.1, `shell_state`, pero os tipos de `screen` e de `selection` reexpórtanse con `pub use`: fóra úsanse como `meiga_core::term::Screen` ou `meiga_core::term::SelectionKind`, sen saber en que arquivo están. Desde a 4.1, tamén os de `shell_state`, `Folder`, `Mark` e `ShellState`, o que dá [`Terminal::shell`](#terminal); e os de `scanner`, `Scanner` e `Report`, para que o [*benchmark*](#cratesmeiga-corebenchesscannerrs) mida o escáner só, desde fóra do crate. Os de `title`, non: fóra da fachada, o título é un `Option<&str>`.
+- `recording` é público: o exemplo `replay`, as probas e, desde a 4.1, o *benchmark* usan as gravacións como `meiga_core::term::recording`. `scanner`, `screen` e, desde a subfase 1.8, `selection` son privados, coma, desde a 1.9, `handler` e `resize`, desde a 3.1, `title`, e, desde a 4.1, `shell_state`, pero os tipos de `screen` e de `selection` reexpórtanse con `pub use`: fóra úsanse como `meiga_core::term::Screen` ou `meiga_core::term::SelectionKind`, sen saber en que arquivo están. Desde a 4.1, tamén os de `shell_state`, `Folder`, `Mark` e `ShellState`, o que dá [`Terminal::shell`](#terminal), e, desde a 5.5, `IntegratedShell`, a shell que di a marca B; e os de `scanner`, `Scanner` e `Report`, para que o [*benchmark*](#cratesmeiga-corebenchesscannerrs) mida o escáner só, desde fóra do crate. Os de `title`, non: fóra da fachada, o título é un `Option<&str>`.
 - Desde a 1.9, `use alacritty_terminal::grid::{self, Dimensions, Grid};` trae tamén o módulo `grid` (`self`): o `Scroll` de `alacritty_terminal` escríbese `grid::Scroll`, porque `Scroll` é o tipo de meiga ([O historial e a súa vista](#o-historial-e-a-súa-vista)). E `use handler::Hooked;` trae o `Handler` que recibe a saída do programa ([`term/handler.rs`](#cratesmeiga-coresrctermhandlerrs)). Desde a 3.1, `use title::Titles;` trae os títulos do programa, que garda o terminal ([`term/title.rs`](#cratesmeiga-coresrctermtitlers)). Ata a 4.1, `use scanner::Scanner;` traía o escáner, que agora trae o `pub use`.
 - Desde a 2.7, `use std::io::Write;` trae o trait `Write`, co que [`restart`](#o-fin-do-programa-e-o-reinicio-restart-e-at_empty_row_start) escribe con `write!` nun `Vec<u8>` as secuencias das tabulacións.
 
@@ -4716,6 +5116,8 @@ pub struct Terminal {
     size: GridSize,
     titles: Titles,
     shell: ShellState,
+    prompt_start: Option<(usize, Point)>,
+    written_after_prompt: bool,
     theme: Palette,
     cell: Size,
     damaged: Vec<LineDamageBounds>,
@@ -4735,6 +5137,8 @@ pub struct Terminal {
 | `size` | O tamaño da grella. |
 | `titles` | Desde a subfase 3.1: o título que deu o programa, os que gardou e se o título cambiou desde que o terminal colleu os seus cambios ([`Titles`](#titles)). Ata a 3.1 era `title`, o último título que deu o programa, que `take_changes` collía da cola dos eventos. |
 | `shell` | Desde a subfase 4.1: o último que dixo a shell, o seu cartafol, a súa última marca e o código de saída da última orde, e se cambiou desde que o terminal colleu os seus cambios ([`ShellState`](#o-que-dixo-a-shell-shellstate)). |
+| `prompt_start` | Desde a subfase 5.5: onde empeza a liña de ordes do último *prompt*, coma di o seu comentario: o cursor na súa marca B, coas filas que tiña entón o historial. `None` antes do primeiro *prompt*, e cando as filas se moveron doutro xeito ca co que escribiu o programa: un tamaño novo, ou un programa novo na tab. `Point` é a cela do cursor de `alacritty_terminal`, coa súa fila na pantalla e a súa columna. |
+| `written_after_prompt` | Desde a 5.5: o programa escribiu un carácter ou un salto de liña despois desa marca, coma di o seu comentario. Ségueo o [`Hooked`](#hooked), e `feed` pono en `false` en cada B. |
 | `theme` | Desde a subfase 1.6: as cores do tema, `Palette::MEIGA` ata que haxa temas. As que cambia o programa non van eiquí: gárdaas `alacritty_terminal` ([A paleta](#a-paleta-o-tema-e-os-cambios-do-programa)). |
 | `cell` | Desde a 1.6: o tamaño dunha cela en píxeles, para responder a `CSI 14 t`; 0 × 0 mentres non se sabe. |
 | `damaged` | As filas danadas, nun `Vec` que se reutiliza en cada copia para non reservar memoria. |
@@ -4770,6 +5174,8 @@ pub fn new(size: GridSize) -> Self {
         …
         titles: Titles::default(),
         shell: ShellState::default(),
+        prompt_start: None,
+        written_after_prompt: false,
         theme: Palette::MEIGA,
         cell: Size::new(0, 0),
         damaged: Vec::new(),
@@ -4779,15 +5185,40 @@ pub fn new(size: GridSize) -> Self {
 
 pub fn feed(&mut self, bytes: &[u8]) -> Changes {
     let shell = &mut self.shell;
-    self.scanner.scan(bytes, |report| shell.apply(report));
+    let mut prompt_end = None;
+    self.scanner.scan(bytes, |report, end| {
+        if matches!(report, Report::Mark(Mark::Command(_))) {
+            prompt_end = Some(end);
+        }
+        shell.apply(report);
+    });
     let mut hooked = Hooked {
         term: &mut self.term,
         primary: &mut self.primary,
         region_below_top: &mut self.region_below_top,
         titles: &mut self.titles,
         win32_input: &mut self.win32_input,
+        written: &mut self.written_after_prompt,
     };
-    self.parser.advance(&mut hooked, bytes);
+    match prompt_end {
+        Some(end) => {
+            self.parser.advance(&mut hooked, &bytes[..end]);
+            // In a synchronized update, the parser keeps the output for
+            // later, and the cursor is not there yet.
+            self.prompt_start =
+                self.parser
+                    .sync_timeout()
+                    .sync_timeout()
+                    .is_none()
+                    .then(|| {
+                        let grid = hooked.term.grid();
+                        (grid.history_size(), grid.cursor.point)
+                    });
+            *hooked.written = false;
+            self.parser.advance(&mut hooked, &bytes[end..]);
+        }
+        None => self.parser.advance(&mut hooked, bytes),
+    }
     self.take_changes()
 }
 ```
@@ -4800,10 +5231,12 @@ pub fn feed(&mut self, bytes: &[u8]) -> Changes {
   - desde a subfase 1.8, os caracteres que rematan unha palabra nun dobre clic (`semantic_escape_chars`), os de meiga, [`WORD_DELIMITERS`](#word_delimiters-selectionkind-e-side): `alacritty_terminal` úsaos para estender as seleccións de palabras. `to_owned` copia o texto nun `String`, que é o que garda a configuración;
   - o resto, cos valores por defecto (`..Config::default()`).
 
-  Ten as cores de meiga (`Palette::MEIGA`), ningunha selección e, desde a subfase 1.9, ningunha pantalla principal á parte (`primary: None`) e a rexión de desprazamento na pantalla enteira (`region_below_top: false`); desde a 3.1, ningún título nin ningún gardado (`Titles::default()`); desde a 4.1, o win32-input-mode apagado (`win32_input: false`) e nada do que di a shell (`ShellState::default()`); e aínda non sabe o tamaño da cela: 0 × 0 ata que llo dean con `set_cell_size`. `Processor::new()` reserva xa o búfer das actualizacións sincronizadas, de 2 MiB, que Windows conta como memoria privada aínda que non se use. Que facer con el decidirase na subfase 2.2, coa memoria por tab ([ADR 0012 › Consecuencias](../adr/0012-fachada-do-terminal.md#consecuencias)).
+  Ten as cores de meiga (`Palette::MEIGA`), ningunha selección e, desde a subfase 1.9, ningunha pantalla principal á parte (`primary: None`) e a rexión de desprazamento na pantalla enteira (`region_below_top: false`); desde a 3.1, ningún título nin ningún gardado (`Titles::default()`); desde a 4.1, o win32-input-mode apagado (`win32_input: false`) e nada do que di a shell (`ShellState::default()`); desde a 5.5, ningún *prompt* (`prompt_start: None`) nin nada escrito despois del; e aínda non sabe o tamaño da cela: 0 × 0 ata que llo dean con `set_cell_size`. `Processor::new()` reserva xa o búfer das actualizacións sincronizadas, de 2 MiB, que Windows conta como memoria privada aínda que non se use. Que facer con el decidirase na subfase 2.2, coa memoria por tab ([ADR 0012 › Consecuencias](../adr/0012-fachada-do-terminal.md#consecuencias)).
 - **`feed`** le o que escribiu o programa: primeiro o escáner e despois o parser, cos mesmos bytes, sen copialos nin cambialos. Devolve os `Changes`.
   - Desde a subfase 4.1, o escáner dálle o que di a shell, `Report` a `Report`, a [`ShellState::apply`](#o-que-dixo-a-shell-shellstate), cunha *closure* que só toma prestado o campo `shell` (`let shell = &mut self.shell;`), mentres le o escáner, que é outro campo. Así, o que di a shell conta ao ler a saída, antes ca a pantalla, tamén dentro dunha actualización sincronizada, que `vte` garda sen ler ata que remata ([ADR 0032](../adr/0032-o-escaner-osc.md), decisión 5). Compróbao a proba `what_the_shell_says_counts_at_once_also_in_a_synchronized_update`.
-  - Desde a subfase 1.9, o parser non lle dá a saída directamente ao `Term`, senón a un [`Hooked`](#hooked): pásalle as ordes e, cando o programa deixa a pantalla alternativa ou reinicia o terminal, devolve no momento a pantalla principal que deixou á parte un cambio de tamaño, antes da saída que vén despois. Tamén deixa a vista do historial onde está cando se despraza unha rexión que non empeza arriba ([O historial e a súa vista](#o-historial-e-a-súa-vista)). E, desde a 3.1, o título e os gardados non llos pasa ao `Term`: lévaos aos `titles` do terminal ([`term/title.rs`](#cratesmeiga-coresrctermtitlers)). Desde a 4.1, segue tamén o win32-input-mode, que `alacritty_terminal` ignora ([`term/handler.rs`](#cratesmeiga-coresrctermhandlerrs)). `Hooked` toma prestados cinco campos do terminal, `term`, `primary`, `region_below_top`, desde a 3.1, `titles` e, desde a 4.1, `win32_input`, mentres le o parser, que é outro: o compilador permite as seis referencias mutábeis porque son campos distintos.
+  - Desde a subfase 1.9, o parser non lle dá a saída directamente ao `Term`, senón a un [`Hooked`](#hooked): pásalle as ordes e, cando o programa deixa a pantalla alternativa ou reinicia o terminal, devolve no momento a pantalla principal que deixou á parte un cambio de tamaño, antes da saída que vén despois. Tamén deixa a vista do historial onde está cando se despraza unha rexión que non empeza arriba ([O historial e a súa vista](#o-historial-e-a-súa-vista)). E, desde a 3.1, o título e os gardados non llos pasa ao `Term`: lévaos aos `titles` do terminal ([`term/title.rs`](#cratesmeiga-coresrctermtitlers)). Desde a 4.1, segue tamén o win32-input-mode, que `alacritty_terminal` ignora ([`term/handler.rs`](#cratesmeiga-coresrctermhandlerrs)). `Hooked` toma prestados seis campos do terminal, `term`, `primary`, `region_below_top`, desde a 3.1, `titles`, desde a 4.1, `win32_input` e, desde a 5.5, `written_after_prompt`, mentres le o parser, que é outro: o compilador permite as sete referencias mutábeis porque son campos distintos.
+  - **Desde a subfase 5.5, onde empeza a liña do *prompt*** ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 3), coma di agora o comentario: onde remata o último B da lectura, o cursor está onde empeza a liña de ordes do *prompt*. O escáner dálle a cada `Report` tamén onde remata o seu OSC na lectura, e a *closure* garda en `prompt_end` onde remata o último B (`Mark::Command`, diga ou non a súa shell). Se a lectura ten un, o parser le primeiro ata el, sen o byte que o remata: para `vte`, o OSC aínda non rematou, pero un OSC non move o cursor, que xa está despois do *prompt*. Entón o terminal apunta a fila e a columna do cursor e as filas do historial (`prompt_start`), e esquece o que se escribiu antes (`written` en `false`); e o parser le o resto, desde ese byte, que remata o OSC: o que vai despois na mesma lectura, coma o que se teclea, xa conta. Nunha lectura con dous *prompts*, conta o último. Compróbano as probas `what_comes_after_the_prompt_in_the_same_read_counts` e `the_command_line_of_a_prompt_is_untouched_until_something_is_written_after_it`.
+  - **Nunha actualización sincronizada**, coma di o comentario, o parser garda a saída para despois, e o cursor aínda non está alí: `prompt_start` queda en `None`, e a liña non está «sen tocar» ata o seguinte *prompt* fóra dela. O tempo da actualización, `sync_timeout()`, é o mesmo que dá [`sync_deadline`](#terminal), pero pedido ao parser, que é outro campo: `self.sync_deadline()` pediría o terminal enteiro, mentres o `Hooked` ten prestados os outros. Sen ningún B na lectura, o parser le todos os bytes dunha vez, coma ata a 5.4.
 
 | Método | Que fai |
 |---|---|
@@ -4814,11 +5247,13 @@ pub fn feed(&mut self, bytes: &[u8]) -> Changes {
 | `take_responses(into)` | Move as respostas ao final de `into`, para envialas ao programa. `Vec::append` deixa a cola baleira pero coa súa memoria: a seguinte resposta non reserva nada. |
 | `take_clipboard` | O último texto que o programa copiou ao portapapeis; despois, ningún. Se copiou varios antes de recollelos, só queda o último, como no portapapeis. Desde a subfase 1.8, a xanela recólleo e pono no portapapeis de Windows, só se ten o foco e está en primeiro plano ([ADR 0015](../adr/0015-o-rato-a-seleccion-e-o-portapapeis.md), [Código › meiga › `app.rs`](meiga.md#cratesmeigasrcapprs)). |
 | `title` | O título que deu o programa, se deu algún: nunca un texto baleiro. Desde a subfase 3.1 dállo [`Titles::current`](#o-título-current-e-set); ata entón, o campo `title`. |
+| `gave_title` | Desde a subfase 5.5: se o programa deu algún título, tamén un baleiro, coma di o seu comentario ([`Titles::given`](#se-deu-algún-título-given)). Ata entón, a súa consola ten o título co que arrancou, a ruta do programa, que o ConPTY non manda. Con el, a sesión dunha tab sabe que unha cmd que aínda non deu ningún ten o seu título propio, e non corre ningunha orde ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 2; [Código › meiga › `session.rs`](meiga.md#cratesmeigasrcsessionrs)). |
 | `shell` | Desde a subfase 4.1: o que dixo a shell, prestado: o seu último cartafol, a súa última marca e o código de saída da última orde ([`ShellState`](#o-que-dixo-a-shell-shellstate)). Ata a 4.4, só o mostraba `replay --screen` ([`examples/replay.rs`](#cratesmeiga-coreexamplesreplayrs)); desde a 4.5, úsao a xanela, para o cartafol de cada tab e para saber se a súa shell ten unha orde en marcha ([Código › meiga › `session.rs`](meiga.md#cratesmeigasrcsessionrs)). |
+| `prompt_untouched` | Desde a subfase 5.5: se a liña de ordes do último *prompt* está coma a deixou a shell, baleira, coma di o seu comentario: desde a súa marca B, o programa non escribiu ningún carácter nin salto de liña (`written_after_prompt`), e o cursor e as filas do historial seguen coma estaban (`prompt_start`), o que non pasa cando se teclea, nin cando a shell escribe. Antes do primeiro *prompt*, e despois dun tamaño novo, cuxas filas poden ser outras, non, ata o seguinte *prompt*. Con el, a tab do panel do explorador escribe o `cd` no momento, ou manda antes Ctrl+C e agarda o *prompt* seguinte ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 3; [Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). `is_some_and` dá `false` sen *prompt*. |
 | `modes` | Os modos, traducidos de `TermMode` (uns *bitflags*) aos campos de `Modes`. `win32_input` é o campo do terminal, que segue o `Hooked` desde a subfase 4.1; ata entón, preguntábaselle ao escáner. |
-| `resize(size)` | Cambia o tamaño da grella, con polo menos `MIN_SIZE`, e todo queda danado. Ata a subfase 1.8, `alacritty_terminal` repartía as liñas longas da pantalla principal (*reflow*) e colocaba a pantalla á súa maneira, e a selección só se ía se cambiaba o número de columnas. Desde a 1.9, a pantalla queda onde a pon o ConPTY, e a selección vaise sempre ([O tamaño](#o-tamaño-resize)). |
+| `resize(size)` | Cambia o tamaño da grella, con polo menos `MIN_SIZE`, e todo queda danado. Ata a subfase 1.8, `alacritty_terminal` repartía as liñas longas da pantalla principal (*reflow*) e colocaba a pantalla á súa maneira, e a selección só se ía se cambiaba o número de columnas. Desde a 1.9, a pantalla queda onde a pon o ConPTY, e a selección vaise sempre ([O tamaño](#o-tamaño-resize)). Desde a 5.5, esquece onde empeza a liña do *prompt*. |
 | `sync_deadline` | Cando hai que mostrar a actualización sincronizada (`?2026`) que empezou o programa, aínda que non a remate: `vte` gárdaa como moito 150 ms desde o último `?2026h`, ou ata encher o búfer. Mentres tanto, a saída non chega á pantalla. |
-| `end_sync` | Mostra a saída da actualización sincronizada que agarda, e devolve os `Changes`. É para cando vence: o terminal non ten temporizador. Desde a subfase 1.6, remátaa a xanela: antes de cada fotograma consulta `sync_deadline`, e o temporizador dos fotogramas vence a esa hora, tamén coa xanela minimizada, que non debuxa ([Código › meiga › `session.rs`](meiga.md#cratesmeigasrcsessionrs)). Desde a 1.9, coma `feed`: a saída pasa polo `Hooked`, co mesmo préstamo dos campos do terminal, desde a 3.1 tamén os `titles` e, desde a 4.1, `win32_input`: dentro dunha actualización sincronizada, o win32-input-mode cambia cando esta se mostra. O escáner, non: xa leu eses bytes no `feed` que os trouxo, e `end_sync` nunca trae `Changes::shell`. Desde a 2.7, chámao tamén `restart`, antes de reiniciar o terminal. |
+| `end_sync` | Mostra a saída da actualización sincronizada que agarda, e devolve os `Changes`. É para cando vence: o terminal non ten temporizador. Desde a subfase 1.6, remátaa a xanela: antes de cada fotograma consulta `sync_deadline`, e o temporizador dos fotogramas vence a esa hora, tamén coa xanela minimizada, que non debuxa ([Código › meiga › `session.rs`](meiga.md#cratesmeigasrcsessionrs)). Desde a 1.9, coma `feed`: a saída pasa polo `Hooked`, co mesmo préstamo dos campos do terminal, desde a 3.1 tamén os `titles` e, desde a 4.1, `win32_input`: dentro dunha actualización sincronizada, o win32-input-mode cambia cando esta se mostra. Desde a 5.5, tamén `written_after_prompt`: o que escribe a actualización cando se mostra conta coma escrito despois do *prompt*. O escáner, non: xa leu eses bytes no `feed` que os trouxo, e `end_sync` nunca trae `Changes::shell`. Desde a 2.7, chámao tamén `restart`, antes de reiniciar o terminal. |
 
 Desde a subfase 1.8, `Terminal` ten tamén os métodos da selección, noutro arquivo do módulo: `select`, `select_to`, `clear_selection`, `has_selection` e `selection_text` ([`term/selection.rs`](#cratesmeiga-coresrctermselectionrs)). Desde a 1.9, ten tamén os do historial: `scroll`, `scroll_to` e `history` ([O historial e a súa vista](#o-historial-e-a-súa-vista)). E desde a 2.7, `restart` e `at_empty_row_start`, para o fin do programa ([O fin do programa e o reinicio](#o-fin-do-programa-e-o-reinicio-restart-e-at_empty_row_start)).
 
@@ -4833,6 +5268,7 @@ pub fn resize(&mut self, size: GridSize) {
         return;
     }
     self.size = size;
+    self.prompt_start = None;
     self.region_below_top = false;
     if self.term.mode().contains(TermMode::ALT_SCREEN) {
         if self.primary.is_none() {
@@ -4853,6 +5289,7 @@ pub fn resize(&mut self, size: GridSize) {
 - **Na pantalla alternativa**, a primeira vez, [`set_aside_primary`](#a-pantalla-principal-á-parte) garda á parte a principal, sen repartila. Despois, `term.resize` cambia a alternativa, que nin o ConPTY nin `alacritty_terminal` reparten: córtase ou énchese pola dereita e por abaixo. `alacritty_terminal` reparte tamén a grella que ocupa o sitio da principal, que, baleira e sen historial, non custa nada. Os seguintes cambios xa atopan a principal á parte (`is_none`), e esta recibe o tamaño do terminal unha vez, cando o programa volta a ela, coma no ConPTY ([`term/handler.rs`](#cratesmeiga-coresrctermhandlerrs)).
 - **A selección vaise sempre**, coma no Windows Terminal: `alacritty_terminal` quítaa se cambian as columnas, pero se só cambian as filas, móvea co texto. Na pantalla principal, quítaa `resize::resize`.
 - **A rexión de desprazamento volta ser a pantalla enteira**: `alacritty_terminal` faino sempre que cambia o tamaño, nas dúas pantallas. Desde a revisión do código, `region_below_top`, que a segue, volta a `false` ([`Hooked`](#hooked)).
+- **A liña do *prompt***, desde a subfase 5.5: `prompt_start` queda en `None`, coma di o comentario de `prompt_untouched`: coas filas repartidas, ou a pantalla noutro sitio, as filas e o cursor poden ser outros, aínda que a liña siga baleira. Ata o seguinte *prompt*, a liña non está «sen tocar», e o explorador manda Ctrl+C antes do `cd`.
 
 ### O historial e a súa vista
 
@@ -5097,6 +5534,7 @@ pub fn restart(&mut self) {
     self.scroll(Scroll::Bottom);
     self.titles = Titles::default();
     self.shell = ShellState::default();
+    self.prompt_start = None;
     let mut pending = lock(&self.pending);
     pending.responses.clear();
     pending.clipboard = None;
@@ -5110,8 +5548,8 @@ pub fn restart(&mut self) {
 3. **As tabulacións**, unha cada 8 columnas desde a primeira, coma nun terminal novo, onde `alacritty_terminal` as pon así ([`TabStops::new`](https://github.com/alacritty/alacritty/blob/94e7c8874e526b1e67b349d9ba30ddf81669119e/alacritty_terminal/src/term/mod.rs#L2323-L2327), en `term/mod.rs`). `ESC [ 3 g` (TBC) quítaas todas e, en cada columna 1, 9, 17…, `ESC [ columna G` (CHA) leva alí o cursor e `ESC H` (HTS) pon unha. Noutros terminais abondaría con `CSI ? 5 W` (DECST8C), pero `alacritty_terminal` ignórao: `vte` chama con el a [`set_tabs(8)`](https://github.com/alacritty/vte/blob/3b3da71c34cc1256c7e20981cf03f8eb95e08ffc/src/ansi.rs#L1580), que `Term` non implementa, e queda [o método do trait, que non fai nada](https://github.com/alacritty/vte/blob/3b3da71c34cc1256c7e20981cf03f8eb95e08ffc/src/ansi.rs#L616), os dous en `src/ansi.rs` de `vte` 0.15.0.
 4. **O cursor**, despois das tabulacións, que o moven, e no mesmo `feed`: `ESC [ H` (CUP) lévao á esquina de arriba á esquerda, e `ESC 7` (DECSC) gárdao alí, coas cores por defecto e os xogos de caracteres en ASCII, que `alacritty_terminal` garda con el. Un `ESC 8` (DECRC) do programa novo lévao alí, coma nun terminal novo, ata que garde outro.
 5. **A vista volta á pantalla** (`Scroll::Bottom`). Se mostraba o historial, `ESC [ 2 J` subiuna coas filas que entraron nel, e seguiría mostrándoas.
-6. **Sen títulos**, desde a subfase 3.1: uns [`Titles`](#titles) novos, sen título nin gardados, coma nun terminal novo. Van despois dos dous `feed`, para que tampouco quede un título que o último programa deixase nunha actualización sincronizada aberta, que mostra o paso 1. Tampouco queda ningún cambio do título por avisar: os `feed` xa colleron os seus, e os `Titles` novos non teñen ningún. Ata a 3.1, quitaba o título o `OSC 0 ;` de `RESTART`, e os gardados quedaban.
-7. **Sen o que dixo a shell**, desde a subfase 4.1: un [`ShellState`](#o-que-dixo-a-shell-shellstate) novo, sen cartafol, marca nin código, coma nunha tab nova ([ADR 0032](../adr/0032-o-escaner-osc.md), decisión 5), e, desde a 4.5, sen o primeiro equipo nin onde empezou a shell, que o programa novo dá outra vez. Vai tamén despois dos dous `feed`, para que non quede o que dicía un OSC que o último programa deixou a medias, e que rematou o primeiro ESC de `RESTART`. Nin queda ningún cambio por avisar: o que diga a shell nova é un cambio, aínda que a vella dixese o mesmo. Compróbao a proba `a_restart_forgets_what_the_shell_said_and_a_reset_does_not`.
+6. **Sen títulos**, desde a subfase 3.1: uns [`Titles`](#titles) novos, sen título nin gardados, coma nun terminal novo. Van despois dos dous `feed`, para que tampouco quede un título que o último programa deixase nunha actualización sincronizada aberta, que mostra o paso 1. Tampouco queda ningún cambio do título por avisar: os `feed` xa colleron os seus, e os `Titles` novos non teñen ningún. Ata a 3.1, quitaba o título o `OSC 0 ;` de `RESTART`, e os gardados quedaban. Desde a 5.5, os `Titles` novos din tamén que o programa novo aínda non deu ningún título (`gave_title`), coma a súa consola, que empeza coa súa ruta.
+7. **Sen o que dixo a shell**, desde a subfase 4.1: un [`ShellState`](#o-que-dixo-a-shell-shellstate) novo, sen cartafol, marca nin código, coma nunha tab nova ([ADR 0032](../adr/0032-o-escaner-osc.md), decisión 5), e, desde a 4.5, sen o primeiro equipo nin onde empezou a shell, que o programa novo dá outra vez. Vai tamén despois dos dous `feed`, para que non quede o que dicía un OSC que o último programa deixou a medias, e que rematou o primeiro ESC de `RESTART`. Nin queda ningún cambio por avisar: o que diga a shell nova é un cambio, aínda que a vella dixese o mesmo. Compróbao a proba `a_restart_forgets_what_the_shell_said_and_a_reset_does_not`. E, desde a 5.5, sen o *prompt* do programa vello (`prompt_start` en `None`): ata o primeiro do novo, a liña non está «sen tocar».
 8. **O que quedaba pendente vaise**: as respostas ás preguntas que o último programa deixou nunha actualización sincronizada, e o texto que copiou ao portapapeis. O programa que as fixo xa rematou, e o novo non as espera. `restart` tampouco devolve os `Changes`: a sesión esquece tamén os avisos que a xanela non colleu ([Código › meiga › `session.rs`](meiga.md#cratesmeigasrcsessionrs)).
 
 - **`write!` nun `Vec`.** O trait `std::io::Write` deixa escribir texto con formato nun `Vec<u8>`, sen un `String` no medio. Nun `Vec` nunca falla, e `let _ =` ignora o `Result`. Cada tabulación leva 5 bytes e as cifras da súa columna: a capacidade, 8 bytes por tabulación e 8 máis, abonda mentres as columnas teñen ata tres cifras, e nunha grella máis ancha o `Vec` medra.
@@ -5632,7 +6070,7 @@ As probas están en [`tests.rs`](#cratesmeiga-coresrctermtestsrs), coas do termi
 
 ## `crates/meiga-core/src/term/handler.rs`
 
-Desde a subfase 1.9: o terminal de `alacritty_terminal` coma o ve o parser. O parser de `vte` chama a un `Handler` por cada orde da saída ([Tecnoloxías › `alacritty_terminal` e `vte`](../tecnoloxias.md#34-alacritty_terminal-e-vte-o-núcleo-do-terminal)). Ata a 1.8 era o propio `Term`; desde a 1.9 é `Hooked`, que lle pasa ao `Term` as ordes e, cando o programa deixa a pantalla alternativa ou reinicia o terminal, devolve a pantalla principal que un cambio de tamaño deixou á parte ([`term/resize.rs`](#cratesmeiga-coresrctermresizers), [ADR 0016](../adr/0016-o-historial-o-tamano-e-o-zoom.md)). Desde a revisión do código, tamén deixa a vista do historial onde está cando se despraza unha rexión que non empeza arriba ([Manter a vista](#manter-a-vista-view_to_keep-e-keep_view)). E, desde a subfase 3.1, o título do programa e os que este garda non llos pasa ao `Term`, que os baleiraba nun reinicio (`ESC c`) sen avisar: lévaos ao terminal, que os garda ([`term/title.rs`](#cratesmeiga-coresrctermtitlers), [ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md)). Ata a 3.1, pasáballe todas as ordes. E, desde a 4.1, segue o win32-input-mode (`?9001`), que `alacritty_terminal` ignora e que ata entón seguía o escáner ([ADR 0032](../adr/0032-o-escaner-osc.md), decisión 1).
+Desde a subfase 1.9: o terminal de `alacritty_terminal` coma o ve o parser. O parser de `vte` chama a un `Handler` por cada orde da saída ([Tecnoloxías › `alacritty_terminal` e `vte`](../tecnoloxias.md#34-alacritty_terminal-e-vte-o-núcleo-do-terminal)). Ata a 1.8 era o propio `Term`; desde a 1.9 é `Hooked`, que lle pasa ao `Term` as ordes e, cando o programa deixa a pantalla alternativa ou reinicia o terminal, devolve a pantalla principal que un cambio de tamaño deixou á parte ([`term/resize.rs`](#cratesmeiga-coresrctermresizers), [ADR 0016](../adr/0016-o-historial-o-tamano-e-o-zoom.md)). Desde a revisión do código, tamén deixa a vista do historial onde está cando se despraza unha rexión que non empeza arriba ([Manter a vista](#manter-a-vista-view_to_keep-e-keep_view)). E, desde a subfase 3.1, o título do programa e os que este garda non llos pasa ao `Term`, que os baleiraba nun reinicio (`ESC c`) sen avisar: lévaos ao terminal, que os garda ([`term/title.rs`](#cratesmeiga-coresrctermtitlers), [ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md)). Ata a 3.1, pasáballe todas as ordes. E, desde a 4.1, segue o win32-input-mode (`?9001`), que `alacritty_terminal` ignora e que ata entón seguía o escáner ([ADR 0032](../adr/0032-o-escaner-osc.md), decisión 1). E, desde a 5.5, apunta se o programa escribe algo despois da última marca B, para que o terminal diga se a liña do *prompt* segue sen tocar ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 3).
 
 **Por que dentro do parser.** A pantalla principal ten que voltar no momento en que o programa deixa a alternativa: a saída que vén despois de `?1049l`, na mesma lectura ou na mesma actualización sincronizada (`?2026`), xa é para ela, e ten que caer nas súas filas, co tamaño novo. `feed` só volta cando o parser leu o bloque enteiro; `vte` garda a saída dunha actualización sincronizada e dálla ao `Handler` dunha vez, cando remata ou cando vence (`end_sync`); e ningún evento de `alacritty_terminal` avisa do cambio de pantalla. Despois de ler, sería tarde. Compróbao a proba `the_output_after_leaving_the_alternate_screen_reaches_the_primary_one`, nos tres casos.
 
@@ -5649,11 +6087,12 @@ pub(super) struct Hooked<'a> {
     pub region_below_top: &'a mut bool,
     pub titles: &'a mut Titles,
     pub win32_input: &'a mut bool,
+    pub written: &'a mut bool,
 }
 ```
 
-- **`Hooked`**: o terminal, a pantalla principal que un cambio de tamaño deixou á parte, desde a revisión do código, se a rexión de desprazamento do programa empeza máis abaixo da primeira fila da pantalla, desde a subfase 3.1, o que o terminal garda do programa, o seu título e os que gardou ([`Titles`](#titles)), e, desde a 4.1, se o win32-input-mode está activo. Son os campos `term`, `primary`, `region_below_top`, `titles` e `win32_input` do [`Terminal`](#terminal), prestados mentres le o parser. `feed` e `end_sync` crean un en cada lectura: son cinco referencias, sen copiar nada.
-- `'a` é o tempo de vida dos cinco préstamos: `Hooked` non pode durar máis ca eles. Os campos son públicos, pero o tipo só se ve no módulo `term` (`pub(super)`).
+- **`Hooked`**: o terminal, a pantalla principal que un cambio de tamaño deixou á parte, desde a revisión do código, se a rexión de desprazamento do programa empeza máis abaixo da primeira fila da pantalla, desde a subfase 3.1, o que o terminal garda do programa, o seu título e os que gardou ([`Titles`](#titles)), desde a 4.1, se o win32-input-mode está activo, e, desde a 5.5, se o programa escribiu un carácter ou un salto de liña, que o terminal esquece en cada marca B, onde empeza a liña de ordes dun *prompt*, coma di o comentario de `written`. Son os campos `term`, `primary`, `region_below_top`, `titles`, `win32_input` e `written_after_prompt` do [`Terminal`](#terminal), prestados mentres le o parser. `feed` e `end_sync` crean un en cada lectura: son seis referencias, sen copiar nada.
+- `'a` é o tempo de vida dos seis préstamos: `Hooked` non pode durar máis ca eles. Os campos son públicos, pero o tipo só se ve no módulo `term` (`pub(super)`).
 - **`WIN32_INPUT_MODE`**, desde a 4.1: o número do modo privado do win32-input-mode, 9001, que `vte` non coñece. Ata a 4.1, a mesma constante estaba no escáner.
 - `Cell`, neste arquivo, é a cela de `alacritty_terminal`. E `Titles` vén do módulo irmán, `title` (`use super::title::Titles;`).
 
@@ -5811,6 +6250,7 @@ impl Handler for Hooked<'_> {
 
     #[inline]
     fn input(&mut self, c: char) {
+        *self.written = true;
         let view = self.view_to_keep(*self.region_below_top);
         <Term<Listener> as Handler>::input(self.term, c);
         self.keep_view(view);
@@ -5818,6 +6258,7 @@ impl Handler for Hooked<'_> {
 
     #[inline]
     fn put_tab(&mut self, count: u16) {
+        *self.written = true;
         let view = self.view_to_keep(*self.region_below_top);
         <Term<Listener> as Handler>::put_tab(self.term, count);
         self.keep_view(view);
@@ -5825,6 +6266,7 @@ impl Handler for Hooked<'_> {
 
     #[inline]
     fn linefeed(&mut self) {
+        *self.written = true;
         let view = self.view_to_keep(*self.region_below_top);
         <Term<Listener> as Handler>::linefeed(self.term);
         self.keep_view(view);
@@ -5832,6 +6274,7 @@ impl Handler for Hooked<'_> {
 
     #[inline]
     fn newline(&mut self) {
+        *self.written = true;
         let view = self.view_to_keep(*self.region_below_top);
         <Term<Listener> as Handler>::newline(self.term);
         self.keep_view(view);
@@ -5886,6 +6329,7 @@ impl Handler for Hooked<'_> {
         <Term<Listener> as Handler>::reset_state(self.term);
         *self.region_below_top = false;
         *self.win32_input = false;
+        *self.written = true;
         if self.primary.take().is_some() {
             resize::new_primary(self.term);
         }
@@ -5899,18 +6343,19 @@ impl Handler for Hooked<'_> {
 - **Todos os métodos.** Os 71 métodos de `Handler` en `vte` 0.15.0 teñen unha implementación por defecto que non fai nada. Se unha versión nova engadise outro, `Hooked` usaría esa, e a orde non chegaría ao `Term`, sen ningún erro. O *lint* de Clippy `missing_trait_methods`, do grupo *restriction*, que non está activo por defecto, avisa de cada método dun trait que unha implementación non escribe; co nivel `deny`, só neste `impl`, é un erro, e a CI falla ([Tecnoloxías › *Lints*](../tecnoloxias.md#7-lints-rustc-e-clippy)). `pass!` escribe 58 deles, e os outros trece fan algo máis; ata a subfase 3.1, 61 e dez.
 - **`set_title`, `push_title` e `pop_title`**, desde a subfase 3.1: OSC 0 e OSC 2, `CSI 22 t` e `CSI 23 t` ([Tecnoloxías › Os títulos da tab](../tecnoloxias.md#65-os-títulos-da-tab)). Non van ao `Term`, senón aos títulos do terminal: [`set`](#o-título-current-e-set), [`push` e `pop`](#os-gardados-push-e-pop) de `Titles`, que deciden tamén se o título cambia ([ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md), decisión 2). `vte` dálle a `set_title` o texto do OSC sen os espazos dos extremos, e chama a `push_title` e `pop_title` sen o segundo número da secuencia. Ata a 3.1, `pass!` pasáballos ao `Term`, que gardaba o título e ata 4096 gardados, e avisaba con `Title` ou `ResetTitle` ([Os eventos](#os-eventos-pending-e-listener)); e o seu reinicio baleirábaos sen avisar.
 - **`input`, `put_tab`, `linefeed`, `newline` e `scroll_up`**, desde a revisión do código: as ordes que desprazan a rexión de desprazamento cara arriba, desde a súa primeira fila. Un carácter despois da última columna pasa á fila seguinte (`input`), e tamén un tabulador (`put_tab`); ao final da rexión, iso despráza, coma unha liña nova (`linefeed`, que fan LF, VT, FF, `ESC D` e `ESC E`). `newline` é unha liña nova e, no modo `LNM`, un retorno de carro, pero o parser de `vte` 0.15 non o chama. E `CSI n S` despraza a rexión `n` filas (`scroll_up`). Se a rexión empeza máis abaixo da primeira fila da pantalla (`region_below_top`), a vista queda onde estaba ([Manter a vista](#manter-a-vista-view_to_keep-e-keep_view)).
+- **O que escribe o programa despois do *prompt***, desde a subfase 5.5: `input`, `put_tab`, `linefeed` e `newline` poñen `written` en `true`, antes de nada, coma din os comentarios do campo e do terminal: un carácter, un tabulador ou un salto de liña. Así, o que se teclea no *prompt*, que a shell escribe, e o que a shell escribe nel, tocan a liña; un modo, unha cor, un título ou o cursor que volta ao mesmo sitio, non. Borrar o tecleado tampouco a deixa sen tocar: `written` queda en `true` ata a seguinte marca B, onde o pon en `false` [`feed`](#terminal). Mover o cursor non é escribir, pero tamén toca a liña: o terminal compara o cursor co da marca ([`prompt_untouched`](#terminal)).
 - **`delete_lines`** (`CSI n M`) borra `n` filas desde a do cursor e sobe as de debaixo, dentro da rexión: despraza desde a fila do cursor. Se non é a primeira da pantalla, non entra nada no historial, aínda que a rexión empece arriba, e a vista queda onde estaba. `cursor.point.line.0` é a fila do cursor na pantalla, desde 0.
 - **`set_scrolling_region`** (`ESC [ superior ; inferior r`) pásalle a orde ao `Term`, e [`follow_region`](#seguir-a-rexión-follow_region-e-follow_column_mode) segue a rexión nova.
 - **`set_private_mode`** e **`unset_private_mode`**, con DECCOLM (`?3h` e `?3l`), seguen tamén a rexión que pon o `Term` ([`follow_column_mode`](#seguir-a-rexión-follow_region-e-follow_column_mode)).
 - **O win32-input-mode**, desde a subfase 4.1: despois de pasarlle a orde ao `Term`, que ignora os modos que non coñece, `set_private_mode` actívao con `?9001h`, e `unset_private_mode` desactívao con `?9001l`. `vte` dálle `PrivateMode::Unknown(9001)`, porque non o coñece, e chama a estes métodos unha vez por cada parámetro dunha secuencia privada que remata en `h` ou en `l`, co seu primeiro número: `?1004;9001h` activa os dous modos, `?9001:1h` activa este, e `?1:9001h`, non. Unha secuencia sen `?`, con outra marca, con outro byte intermedio ou con máis de 32 números non chega eiquí. Compróbano as cinco probas do win32-input-mode de [`tests.rs`](#cratesmeiga-coresrctermtestsrs), tamén coa saída que escribe o ConPTY ao arrancar, partida en todas as posicións.
 - **`unset_private_mode`**: despois de que o `Term` desactive o modo, se xa non está na pantalla alternativa e hai unha principal á parte, devólvea con [`bring_back_primary`](#a-pantalla-principal-á-parte), que lle dá o tamaño do terminal. Só pasa con `?1049l`, o único modo co que `alacritty_terminal` deixa a pantalla alternativa. `take` colle a principal e deixa `None` no seu sitio. Se o tamaño da principal cambia, a rexión volta ser a pantalla enteira.
-- **`reset_state`**: o reinicio (`ESC c`) de `alacritty_terminal` deixa tamén a pantalla alternativa e baleira a principal, co seu historial, e a rexión volta ser a pantalla enteira. Se a principal estaba á parte, o reinicio baleirou a grella que ocupaba o seu sitio: entón a principal á parte vaise, e [`new_primary`](#a-pantalla-principal-á-parte) pon unha nova, con historial. Desde a subfase 3.1, o título e os gardados quedan, coma di o seu comentario: coma no Windows Terminal, en xterm e en Kitty, e coma o título da consola do ConPTY ([ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md), decisións 1 e 3). `reset_state` non toca os `titles`, e `alacritty_terminal` só baleira os seus, que xa non usa ninguén. Compróbao a proba `a_reset_keeps_the_title_and_the_saved_ones`, tamén coa principal á parte e dentro dunha actualización sincronizada. Desde a 4.1, apaga tamén o win32-input-mode, coma todos os modos, na orde da saída: despois de `?9001h` e `ESC c`, na mesma lectura ou noutra, está apagado, e o ConPTY actívao outra vez despois do reinicio. `ESC ( c`, que escolle un xogo de caracteres, non é un reinicio, e non chega eiquí; `ESC`, os bytes dun `á`, que `vte` ignora despois dun ESC, e `c`, si.
+- **`reset_state`**: o reinicio (`ESC c`) de `alacritty_terminal` deixa tamén a pantalla alternativa e baleira a principal, co seu historial, e a rexión volta ser a pantalla enteira. Se a principal estaba á parte, o reinicio baleirou a grella que ocupaba o seu sitio: entón a principal á parte vaise, e [`new_primary`](#a-pantalla-principal-á-parte) pon unha nova, con historial. Desde a subfase 3.1, o título e os gardados quedan, coma di o seu comentario: coma no Windows Terminal, en xterm e en Kitty, e coma o título da consola do ConPTY ([ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md), decisións 1 e 3). `reset_state` non toca os `titles`, e `alacritty_terminal` só baleira os seus, que xa non usa ninguén. Compróbao a proba `a_reset_keeps_the_title_and_the_saved_ones`, tamén coa principal á parte e dentro dunha actualización sincronizada. Desde a 4.1, apaga tamén o win32-input-mode, coma todos os modos, na orde da saída: despois de `?9001h` e `ESC c`, na mesma lectura ou noutra, está apagado, e o ConPTY actívao outra vez despois do reinicio. `ESC ( c`, que escolle un xogo de caracteres, non é un reinicio, e non chega eiquí; `ESC`, os bytes dun `á`, que `vte` ignora despois dun ESC, e `c`, si. Desde a 5.5, pon tamén `written` en `true`, coma di agora o seu comentario: a liña de ordes do último *prompt* xa non está onde estaba, nin baleira, e o explorador agarda o *prompt* seguinte.
 - `if … && let Some(primary) = self.primary.take() && resize::bring_back_primary(…)` encadea condicións e un `if let` (*let chains*, da edición 2024): cada unha só se avalía se se cumpre a anterior, así que `take` só se chama fóra da pantalla alternativa, e `bring_back_primary` só se hai unha principal á parte.
 - Un programa que activa a pantalla alternativa estando xa nela (`?1049h` dúas veces) non cambia nada en `alacritty_terminal`: a principal segue á parte ata que o programa volta a ela ([ADR 0016 › Consecuencias](../adr/0016-o-historial-o-tamano-e-o-zoom.md#consecuencias)).
 
 ## `crates/meiga-core/src/term/title.rs`
 
-Desde a subfase 3.1: o título que lle dá o programa á súa tab, e os que garda para dalos outra vez máis tarde ([ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md), [Arquitectura › O terminal](../arquitectura.md#o-terminal-da-saída-ao-que-se-mostra), [Tecnoloxías › Os títulos da tab](../tecnoloxias.md#65-os-títulos-da-tab)). O programa pon o título con OSC 0 ou OSC 2, e gárdao e dáo outra vez con `CSI 22 t` e `CSI 23 t` (XTWINOPS), coma vim, que o garda ao entrar e o dá outra vez ao saír. O parser pásalle esas catro ordes ao [`Hooked`](#os-métodos-de-handler), e este, aos `Titles` do [`Terminal`](#terminal), que dá o título con `title` e di que cambiou con [`Changes::title`](#changes-e-modes).
+Desde a subfase 3.1: o título que lle dá o programa á súa tab, e os que garda para dalos outra vez máis tarde ([ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md), [Arquitectura › O terminal](../arquitectura.md#o-terminal-da-saída-ao-que-se-mostra), [Tecnoloxías › Os títulos da tab](../tecnoloxias.md#65-os-títulos-da-tab)). O programa pon o título con OSC 0 ou OSC 2, e gárdao e dáo outra vez con `CSI 22 t` e `CSI 23 t` (XTWINOPS), coma vim, que o garda ao entrar e o dá outra vez ao saír. O parser pásalle esas catro ordes ao [`Hooked`](#os-métodos-de-handler), e este, aos `Titles` do [`Terminal`](#terminal), que dá o título con `title` e di que cambiou con [`Changes::title`](#changes-e-modes). Desde a 5.5, os `Titles` din tamén se o programa deu algún título, que dá `gave_title` ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 2).
 
 **Por que o terminal, e non `alacritty_terminal`.** Ata a 3.1 levábaos `alacritty_terminal`, que avisaba á fachada con `Title` ou `ResetTitle` ([Os eventos](#os-eventos-pending-e-listener)), e a fachada levaba unha copia do título. Pero o seu reinicio da pantalla (`ESC c`) baleiraba por dentro o título e os gardados, sen avisar: a tab mantiña o título, pero se despois o programa o gardaba e o daba outra vez, a tab quedaba co nome do seu perfil. O reinicio da sesión na súa tab quitaba o título, cun OSC 0 baleiro, pero non os gardados: un `CSI 23 t` do programa novo traía un título do vello. E un título non tiña límite de lonxitude, e cada `CSI 22 t` gardaba outra copia del, ata 4096. Levalos no terminal arranxa as tres cousas, e unha versión nova de `alacritty_terminal` que os trate doutra maneira non cambia nada en meiga ([ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md), decisión 2).
 
@@ -5956,6 +6401,7 @@ pub(super) const MAX_TITLE: usize = 1000;
 pub(super) struct Titles {
     current: Option<String>,
     saved: VecDeque<Option<String>>,
+    given: bool,
     changed: bool,
 }
 ```
@@ -5964,9 +6410,10 @@ pub(super) struct Titles {
 |---|---|
 | `current` | O título que deu o programa, se deu algún. `None` é «sen título»: a tab mostra o nome do seu perfil. Nunca é un texto baleiro, nin un de máis de `MAX_TITLE` unidades. |
 | `saved` | Os títulos que gardou, o máis novo ao final, como moito `SAVED_TITLES`. Cada un é un `Option`: tamén se garda «sen título». |
+| `given` | Desde a subfase 5.5: o programa deu un título, tamén un baleiro, ou un gardado, coma di o seu comentario ([`given`](#se-deu-algún-título-given)). |
 | `changed` | O título cambiou desde que o terminal colleu os seus cambios por última vez. |
 
-- **`#[derive(Default)]`**: uns `Titles` sen título, sen gardados e sen cambios, os dun terminal novo. Fanos [`Terminal::new`](#terminal) e, para o programa que empeza outra vez na tab, [`restart`](#o-fin-do-programa-e-o-reinicio-restart-e-at_empty_row_start). Un `VecDeque` baleiro non reserva memoria ata que o programa garda o primeiro título.
+- **`#[derive(Default)]`**: uns `Titles` sen título, sen gardados e sen cambios, e, desde a 5.5, sen ningún título dado: os dun terminal novo. Fanos [`Terminal::new`](#terminal) e, para o programa que empeza outra vez na tab, [`restart`](#o-fin-do-programa-e-o-reinicio-restart-e-at_empty_row_start). Un `VecDeque` baleiro non reserva memoria ata que o programa garda o primeiro título.
 - **`VecDeque`**, unha cola dobre: o programa garda e dá outra vez polo mesmo extremo, o do máis novo, coma nunha pila, e, cando xa non caben, o máis vello sae polo outro, sen mover os demais. `alacritty_terminal` gardábaos nun `Vec`, e quitaba o primeiro con `remove(0)`, que move todos os outros.
 
 ### O título: `current` e `set`
@@ -5977,6 +6424,7 @@ pub fn current(&self) -> Option<&str> {
 }
 
 pub fn set(&mut self, title: Option<String>) {
+    self.given = true;
     let title = title.filter(|title| !title.is_empty());
     if title.as_deref().is_some_and(too_long) {
         return;
@@ -5987,10 +6435,27 @@ pub fn set(&mut self, title: Option<String>) {
 
 - **`current`**: o título, prestado, sen copialo: o que dá [`Terminal::title`](#terminal). `as_deref` converte o `&Option<String>` nun `Option<&str>`.
 - **`set`** atende OSC 0 e OSC 2, desde [`Hooked::set_title`](#os-métodos-de-handler). Paso a paso:
-  1. `vte` dálle o texto do OSC sen os espazos dos extremos, coas súas partes xuntas con `;`. Se queda baleiro, coma con `OSC 0 ;` ou cun título só de espazos, é «sen título» (`filter`), coma no Windows Terminal: a tab mostra o nome do seu perfil, ou o do programa da liña de comandos de meiga ([`Launch`](#folder-profile-e-launch) e [`program_name`](#cratesmeiga-coresrcshellrs)), e a xanela, «meiga» ([ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md), decisión 2).
-  2. Un título de máis de `MAX_TITLE` unidades ignórase: dío [`too_long`](#os-títulos-longos-too_long), e `set` volta sen cambiar nada, nin o título nin `changed` (decisión 6). «Sen título» nunca é longo: `as_deref` presta o texto sen copialo, e `is_some_and` só chama a `too_long` se hai un.
-  3. Se non, [`replace`](#o-cambio-take_changed-e-replace) pono, e anota o cambio só se é outro.
+  1. Desde a 5.5, apunta que o programa deu un título (`given`), antes de miralo: tamén un baleiro, ou un longo, que se ignora.
+  2. `vte` dálle o texto do OSC sen os espazos dos extremos, coas súas partes xuntas con `;`. Se queda baleiro, coma con `OSC 0 ;` ou cun título só de espazos, é «sen título» (`filter`), coma no Windows Terminal: a tab mostra o nome do seu perfil, ou o do programa da liña de comandos de meiga ([`Launch`](#folder-profile-e-launch) e [`program_name`](#cratesmeiga-coresrcshellrs)), e a xanela, «meiga» ([ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md), decisión 2).
+  3. Un título de máis de `MAX_TITLE` unidades ignórase: dío [`too_long`](#os-títulos-longos-too_long), e `set` volta sen cambiar nada, nin o título nin `changed` (decisión 6). «Sen título» nunca é longo: `as_deref` presta o texto sen copialo, e `is_some_and` só chama a `too_long` se hai un.
+  4. Se non, [`replace`](#o-cambio-take_changed-e-replace) pono, e anota o cambio só se é outro.
 - `vte` sempre lle dá un texto (`Some`), aínda que sexa baleiro; `None`, que o trait `Handler` tamén permite, sería tamén «sen título». Ata a 3.1, o título baleiro filtrábao o `Listener`, ao recibir o evento `Title` ([Os eventos](#os-eventos-pending-e-listener)).
+
+### Se deu algún título: `given`
+
+```rust
+pub const fn given(&self) -> bool {
+    self.given
+}
+```
+
+Desde a subfase 5.5. **`given`**: se o programa deu un título, tamén un baleiro, ou un longo, que se ignora, ou se deu outra vez un que gardara, coma di o seu comentario; dáo [`Terminal::gave_title`](#terminal). Ata entón, a súa consola ten o título co que arrancou, a ruta do programa, que o ConPTY non manda: a tab non ten título, pero a consola si ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 2). cmd volta poñer ese título despois de cada orde, e escribe a orde despois del mentres corre: a sesión dunha tab sabe así se unha cmd está no seu *prompt*, tamén antes de que dea ningún título ([Código › meiga › `session.rs`](meiga.md#cratesmeigasrcsessionrs)).
+
+- **Calquera título conta**, coma di o comentario, e non só os que cambian o da tab: tamén un baleiro, que deixa «sen título», co que a consola xa non ten a súa ruta; e un longo, que se ignora. Por iso `set` o apunta antes de mirar o título.
+- **Os gardados**: `pop` apúntao só se había un gardado que dar, e `push`, que só garda, non.
+- **Un terminal novo** non ten ningún, e tampouco o programa novo dunha tab despois de [`restart`](#o-fin-do-programa-e-o-reinicio-restart-e-at_empty_row_start), que pon uns `Titles` novos; `ESC c`, que mantén o título, mantén tamén `given`.
+- Compróbano `a_title_counts_as_given_also_empty_too_long_or_saved`, cos `Titles` sós (debaixo), e, desde `2167907`, `the_program_gave_a_title_also_an_empty_one_until_a_restart`, a través do terminal ([`tests.rs`](#cratesmeiga-coresrctermtestsrs)).
+- É `const fn`: só le un campo.
 
 ### Os gardados: `push` e `pop`
 
@@ -6004,13 +6469,14 @@ pub fn push(&mut self) {
 
 pub fn pop(&mut self) {
     if let Some(title) = self.saved.pop_back() {
+        self.given = true;
         self.replace(title);
     }
 }
 ```
 
 - **`push`** atende `CSI 22 t`: garda ao final unha copia do título, tamén «sen título» (`None`), que se dá outra vez coma calquera outro: entón a tab mostra outra vez o nome do seu perfil, coma en Alacritty (decisión 5). Se xa hai `SAVED_TITLES`, quita antes o máis vello, o do principio (`pop_front`): un programa que garda sen parar non enche a memoria, e quedan os 10 últimos.
-- **`pop`** atende `CSI 23 t`: quita o último gardado, o máis novo (`pop_back`), e dáo outra vez con `replace`, que só anota o cambio se é outro título. Sen ningún gardado, non fai nada: nin cambia o título nin avisa (decisión 5).
+- **`pop`** atende `CSI 23 t`: quita o último gardado, o máis novo (`pop_back`), e dáo outra vez con `replace`, que só anota o cambio se é outro título. Desde a 5.5, apunta tamén que o programa deu un título (`given`). Sen ningún gardado, non fai nada: nin cambia o título nin avisa (decisión 5).
 - O título que se dá outra vez non pasa por `set`: xa pasou cando se puxo, así que nin é baleiro nin longo.
 - **Sen o segundo número.** `vte` chama a `push_title` e a `pop_title` sen o segundo número da secuencia, que en xterm escolle o título da xanela, o da icona ou os dous. meiga só ten un, e sempre o garda e o dá outra vez: `CSI 22 ; 1 t`, que en xterm garda só o da icona, gárdao tamén. Os programas gardan e dan outra vez en parellas, coma vim, así que dá o mesmo ([ADR 0029 › Consecuencias](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md#consecuencias)).
 
@@ -6045,10 +6511,11 @@ fn too_long(title: &str) -> bool {
 - **`too_long`** di se `title` ten máis de `MAX_TITLE` unidades de UTF-16. `encode_utf16` dá as unidades unha a unha, sen copiar o texto nin reservar memoria, e `nth(MAX_TITLE)` salta as 1000 primeiras e dá a seguinte, a 1001.ª, se a hai: entón o título é longo. Coma di o comentario, conta como moito unha máis ca o límite: dun título de 1 MB só le o principio.
 - **Sen atallo.** Un texto ten polo menos tantos bytes en UTF-8 coma unidades en UTF-16, así que un título de ata 1000 bytes nunca é longo, e unha primeira versión miraba antes `title.len() > MAX_TITLE`. Pero non facía falta, porque `nth` xa para ao final dun título curto, e o seu mutante, `>` por `>=`, sobrevivía ás probas, porque daba o mesmo: quitouse ([Tecnoloxías › A cobertura e os mutantes](../tecnoloxias.md#64-a-cobertura-e-os-mutantes)).
 
-**Probas.** Sete, cos `Titles` sós, sen terminal nin parser. `titled(título)` dá uns `Titles` con ese título, co seu cambio xa collido:
+**Probas.** Oito, cos `Titles` sós, sen terminal nin parser; unha delas desde a 5.5. `titled(título)` dá uns `Titles` con ese título, co seu cambio xa collido:
 
 | Proba | Que comproba |
 |---|---|
+| `a_title_counts_as_given_also_empty_too_long_or_saved` | Desde a 5.5. Uns `Titles` novos non deron ningún título; si, despois dun título, dun baleiro, dun de 1001 `x`, que se ignora, e de gardar o título e dalo outra vez. Coma di o comentario, gardalo só non dá ningún, nin `pop` sen nada gardado. `given`, unha *closure*, fai uns `Titles` novos, chama con eles a unha función, e di se deron un título. |
 | `a_title_is_a_change_only_when_it_is_another_one` | Ao principio, sen título nin cambio. `pwsh` é un cambio, que se colle unha vez; `pwsh` outra vez, non. E `vim` e outra vez `pwsh`, antes de coller os cambios, son un cambio, e o título é `pwsh`. |
 | `an_empty_title_is_no_title` | Con `pwsh`, un título baleiro e `None` deixan «sen título», cun cambio; e outra vez, xa sen cambio. |
 | `a_title_of_more_than_1000_utf16_code_units_is_ignored` | Con catro caracteres que ocupan un, dous, tres e catro bytes en UTF-8, `x`, `ñ`, `中` e `😀`, o último de dúas unidades en UTF-16: un título de 1000 unidades, mil dos tres primeiros ou 500 emoji, cabe, e é un cambio; cun `x` máis, ou tres veces máis longo, ignórase, sen cambio. |
@@ -6057,7 +6524,7 @@ fn too_long(title: &str) -> bool {
 | `giving_again_the_same_title_is_not_a_change` | `pwsh`, gardado e dado outra vez, segue sendo `pwsh`, sen cambio. |
 | `saving_more_than_10_titles_drops_the_oldest` | Gardados once títulos, do `0` ao `10`, e con `last` de título, `pop` dá do `10` ao `1`; despois, sen o `0`, que se foi, non cambia nada. |
 
-**Como se comproba.** Ademais destas probas, sete do terminal comproban as mesmas regras a través de `feed`, coa saída dun programa, tamén cos dous reinicios ([`tests.rs`](#cratesmeiga-coresrctermtestsrs)). En `meiga-win`, a proba de integración `the_conpty_passes_the_titles_of_the_program_unchanged` comproba que o ConPTY empaquetado lle pasa ao terminal OSC 0, OSC 2, `CSI 22 t`, OSC 1, OSC 21, `CSI 23 t` e `ESC c` tal cal, enteiros, nesa orde e sen nada entre eles, e despois do reinicio só `ESC [ ? 1004 h ESC [ ? 9001 h`, sen título: un título que o ConPTY dese pola súa conta cambiaría o da tab ([Código › meiga-win › `tests/conpty.rs`](meiga-win.md#cratesmeiga-wintestsconptyrs)). E `check-tabbar.ps1` comproba na CI, no seu paso 12, coa xanela de meiga, que un reinicio da pantalla mantén o título da tab e só debuxa o terminal, que os títulos gardados despois do reinicio e antes del se dan outra vez, e que un título de 1001 caracteres se ignora, sen debuxar nada na barra ([Código › ferramentas › `check-tabbar.ps1`](ferramentas.md#toolscheck-tabbarps1)).
+**Como se comproba.** Ademais destas probas, sete do terminal comproban as mesmas regras a través de `feed`, coa saída dun programa, tamén cos dous reinicios ([`tests.rs`](#cratesmeiga-coresrctermtestsrs)); e, desde `2167907`, na 5.5, outra comproba `given` a través de `Terminal::gave_title`. En `meiga-win`, a proba de integración `the_conpty_passes_the_titles_of_the_program_unchanged` comproba que o ConPTY empaquetado lle pasa ao terminal OSC 0, OSC 2, `CSI 22 t`, OSC 1, OSC 21, `CSI 23 t` e `ESC c` tal cal, enteiros, nesa orde e sen nada entre eles, e despois do reinicio só `ESC [ ? 1004 h ESC [ ? 9001 h`, sen título: un título que o ConPTY dese pola súa conta cambiaría o da tab ([Código › meiga-win › `tests/conpty.rs`](meiga-win.md#cratesmeiga-wintestsconptyrs)). E `check-tabbar.ps1` comproba na CI, no seu paso 12, coa xanela de meiga, que un reinicio da pantalla mantén o título da tab e só debuxa o terminal, que os títulos gardados despois do reinicio e antes del se dan outra vez, e que un título de 1001 caracteres se ignora, sen debuxar nada na barra ([Código › ferramentas › `check-tabbar.ps1`](ferramentas.md#toolscheck-tabbarps1)).
 
 As trece comprobacións con xanela pasan coa compilación *release* da 3.1, e `check-tabbar.ps1` dá as súas doce liñas `OK:` tamén cunha copia de `meiga.exe` sen o seu ConPTY ao lado, coa consola de Windows. Desde a revisión, o seu paso 7 comproba tamén que o mesmo título unha e outra vez, nunha tab oculta, non esperta a xanela, como moito 20 veces por segundo: desde a 3.1 non é un cambio para o terminal ([`take_changed`](#o-cambio-take_changed-e-replace) e `Changes::title`), así que alí non a esperta nada; ata a 3.1, espertábaa unha vez por intervalo dos fotogramas. Así, a compilación de `main`, sen a 3.1, falla `check-tabbar.ps1` no paso 7, despois de catro liñas `OK:`, porque esperta a xanela decenas de veces por segundo, antes de chegar ao paso 12; e tamén o falla unha copia de meiga na que `replace` marca sempre un cambio, de xeito que o mesmo título outra vez é un cambio, coma ata a 3.1. As outras tres copias estragadas a man fallan o paso 12, cada unha no seu punto: a que co reinicio volta ao nome do perfil e a que non ten límite para a lonxitude dos títulos debuxan a barra, e a que co reinicio baleira os títulos gardados non trae outra vez o gardado antes del. A copia sen cambios pasa.
 
@@ -6391,7 +6858,7 @@ As probas da selección están en [`tests.rs`](#cratesmeiga-coresrctermtestsrs),
 
 ## `crates/meiga-core/src/term/scanner.rs`
 
-O escáner que le a saída do programa antes do parser, para atopar o que di a shell de si mesma e `vte` ignora ([ADR 0007](../adr/0007-integracion-coa-shell.md) e [ADR 0032](../adr/0032-o-escaner-osc.md), [Tecnoloxías › O cartafol e o prompt que di a shell](../tecnoloxias.md#68-o-cartafol-e-o-prompt-que-di-a-shell)): o seu cartafol, con OSC 7 ou OSC 9;9, e onde está entre o seu *prompt* e a saída dunha orde, con OSC 133. Só le os bytes: o parser recibe exactamente os mesmos. O que atopa dállo, en orde, a quen o chama, e o terminal gárdao nun [`ShellState`](#cratesmeiga-coresrctermshell_staters) ([`feed`](#terminal)).
+O escáner que le a saída do programa antes do parser, para atopar o que di a shell de si mesma e `vte` ignora ([ADR 0007](../adr/0007-integracion-coa-shell.md) e [ADR 0032](../adr/0032-o-escaner-osc.md), [Tecnoloxías › O cartafol e o prompt que di a shell](../tecnoloxias.md#68-o-cartafol-e-o-prompt-que-di-a-shell)): o seu cartafol, con OSC 7 ou OSC 9;9, e onde está entre o seu *prompt* e a saída dunha orde, con OSC 133. Só le os bytes: o parser recibe exactamente os mesmos. O que atopa dállo, en orde, a quen o chama, e o terminal gárdao nun [`ShellState`](#cratesmeiga-coresrctermshell_staters) ([`feed`](#terminal)). Desde a 5.5, le tamén na marca B a shell que a escribiu, coa opción `meiga=` que escriben as integracións de meiga, e dille a quen o chama onde remata cada OSC na lectura: o terminal apunta alí onde empeza a liña de ordes do *prompt* ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisións 1 e 3).
 
 **Ata a subfase 4.1** seguía o win32-input-mode (`?9001`) e o reinicio que o apaga (`ESC c`): lía as secuencias de control coas regras de `vte`, e parábase en cada ESC. Con saída chea de cores, coma a de `bigfile`, con 4,4 ESC cada 100 bytes, custaba o 3,2 % do tempo do terminal, e só percorrer os ESC un a un xa levaba arredor do 3 %: lendo tamén os OSC, non podía quedar por baixo do 1 % que pide o plan. Desde a 4.1, `?9001` e `ESC c` ségueos o [`Hooked`](#os-métodos-de-handler), que os recibe de `vte` na súa orde e sen custo, e o escáner só busca os OSC (decisión 1).
 
@@ -6415,11 +6882,11 @@ O escáner que le a saída do programa antes do parser, para atopar o que di a s
 
 use memchr::memmem::Finder;
 
-use super::shell_state::{Folder, Mark};
+use super::shell_state::{Folder, IntegratedShell, Mark};
 ```
 
 - O comentario do módulo (`//!`) di o mesmo ca os parágrafos de enriba, e como o fai: atopa onde empeza cada OSC sen pararse no resto da saída, e le o OSC coma `vte`.
-- `use` trae `Finder`, o buscador de `memmem`, e os tipos do que di a shell, `Folder` e `Mark`, do módulo irmán, [`shell_state`](#cratesmeiga-coresrctermshell_staters).
+- `use` trae `Finder`, o buscador de `memmem`, e os tipos do que di a shell, `Folder` e `Mark`, e, desde a 5.5, `IntegratedShell`, do módulo irmán, [`shell_state`](#cratesmeiga-coresrctermshell_staters).
 - O módulo é privado (`mod scanner;`, en [`term/mod.rs`](#cratesmeiga-coresrctermmodrs)), pero `Scanner` e `Report` reexpórtanse con `pub use`: o [*benchmark*](#cratesmeiga-corebenchesscannerrs) mide o escáner só, desde fóra do crate.
 
 **Coma `vte`.** O escáner ten que ver un OSC só cando o ve `vte`, e co mesmo texto, tamén cando chega partido entre dúas lecturas. Por iso le cada un coas regras de `vte` 0.15.0 ([o OSC](https://github.com/alacritty/vte/blob/v0.15.0/src/lib.rs#L407-L434) e [o seu texto](https://github.com/alacritty/vte/blob/v0.15.0/src/lib.rs#L543-L559), en `src/lib.rs`):
@@ -6530,20 +6997,22 @@ impl Scanner {
 ### Ler a saída: `scan`
 
 ```rust
-pub fn scan(&mut self, bytes: &[u8], mut report: impl FnMut(Report)) {
+pub fn scan(&mut self, bytes: &[u8], mut report: impl FnMut(Report, usize)) {
     let mut rest = bytes;
     while !rest.is_empty() {
+        let start = bytes.len() - rest.len();
         rest = match self.state {
             State::Ground { escape } => self.find_start(rest, escape),
             State::Number => self.read_number(rest),
-            State::Text(kind) => self.read_text(rest, kind, &mut report),
+            State::Text(kind) => self.read_text(rest, kind, start, &mut report),
         };
     }
 }
 ```
 
 - **`scan`** le os seguintes bytes da saída, e dálle a `report`, en orde, o que dixo a shell neles. Cada estado le o que pode de `rest` e devolve o que queda despois: buscar o comezo dun OSC, ler o seu número ou ler o seu texto. Cada volta le polo menos un byte ou cambia de estado: o bucle sempre avanza, e remata cando non queda nada.
-- `impl FnMut(Report)`: `report` é calquera función ou *closure* que recibe un `Report` e pode cambiar o que captura. O terminal pásalle unha que o aplica ao seu `ShellState`, e o *benchmark*, unha que conta. `scan` é xenérica, así que o compilador fai unha copia dela para cada unha, sen chamadas indirectas.
+- **Onde remata cada un**, desde a subfase 5.5, coma di agora o comentario: `report` recibe tamén a posición en `bytes` do byte que remata o OSC, BEL, CAN, SUB ou ESC, o que `vte` le despois; o cursor da pantalla está onde estaba antes do OSC, que non move nada. `start` é onde empeza `rest` nos bytes da lectura, e `read_text` súmao á posición do byte no seu anaco. Un OSC que empezou nunha lectura anterior remata nesta, e a posición é desta. O terminal parte con ela a lectura no último B ([`feed`](#terminal)); o *benchmark* e as probas, que non a necesitan, ignórana.
+- `impl FnMut(Report, usize)`: `report` é calquera función ou *closure* que recibe un `Report` e a súa posición, e pode cambiar o que captura. O terminal pásalle unha que o aplica ao seu `ShellState` e apunta onde remata o último B, e o *benchmark*, unha que conta. `scan` é xenérica, así que o compilador fai unha copia dela para cada unha, sen chamadas indirectas.
 - Os bytes nunca se copian: `rest` é un anaco de `bytes`, cada vez máis curto.
 
 ### Buscar o comezo: `find_start`, `next_start` e `start`
@@ -6681,17 +7150,18 @@ fn read_text<'a>(
     &mut self,
     bytes: &'a [u8],
     kind: Kind,
-    report: &mut impl FnMut(Report),
+    start: usize,
+    report: &mut impl FnMut(Report, usize),
 ) -> &'a [u8] {
     for (at, &byte) in bytes.iter().enumerate() {
         match byte {
             0x00..=0x06 | 0x08..=0x17 | 0x19 | 0x1c..=0x1f => {}
             BEL | CAN | SUB => {
-                self.end_text(kind, report);
+                self.end_text(kind, start + at, report);
                 return &bytes[at + 1..];
             }
             ESC => {
-                self.end_text(kind, report);
+                self.end_text(kind, start + at, report);
                 return &bytes[at..];
             }
             _ => {
@@ -6706,12 +7176,12 @@ fn read_text<'a>(
     &[]
 }
 
-fn end_text(&mut self, kind: Kind, report: &mut impl FnMut(Report)) {
+fn end_text(&mut self, kind: Kind, end: usize, report: &mut impl FnMut(Report, usize)) {
     self.state = State::Ground { escape: false };
     if !self.too_long
         && let Some(said) = read(kind, &self.text)
     {
-        report(said);
+        report(said, end);
     }
     self.text.clear();
     self.text.shrink_to(KEPT_CAPACITY);
@@ -6720,7 +7190,7 @@ fn end_text(&mut self, kind: Kind, report: &mut impl FnMut(Report)) {
 
 - **`read_text`** garda o texto do OSC despois do `;` do número, sen os controis que `vte` ignora nel; o resto vai ao texto, tamén `;`, DEL e os bytes desde 0x80. Ata o final do OSC, o mesmo ca en `vte`: BEL, CAN, SUB ou calquera ESC, tamén o de `ESC \` (ST) e o dun ESC que empeza outra secuencia, coma `ESC [ 0 m`. `vte` despacha o OSC nos catro casos, e o escáner tamén o le. Cun ESC, `read_text` volta sen lelo, coma `read_number`.
 - **Máis de `MAX_TEXT` bytes**: o texto deixa de medrar, e `too_long` marca o OSC, que se ignora cando remata. O escáner segue lendo ata o final, sen gardar nada máis, porque só alí sabe onde empeza o seguinte.
-- **`end_text`**: o OSC rematou. Se non era longo, [`read`](#ler-o-texto-read-url_folder-decode-e-hex) di o que di o texto, se di algo que garda o terminal, e vai a `report`. Despois, o texto baléirase, e `shrink_to(KEPT_CAPACITY)` devolve a memoria que pase de 4 KiB: unha ruta habitual, que o *prompt* dá outra vez despois de cada orde, non reserva memoria outra vez, e despois dun OSC longo só quedan 4 KiB. Se a capacidade xa é menor, `shrink_to` non fai nada.
+- **`end_text`**: o OSC rematou. Se non era longo, [`read`](#ler-o-texto-read-url_folder-decode-e-hex) di o que di o texto, se di algo que garda o terminal, e vai a `report`, desde a 5.5 con `end`, onde remata o OSC na lectura, coma di agora o comentario: `read_text` dálle `start + at`, a posición do byte que o remata, BEL, CAN, SUB ou ESC, tamén cando ese byte non se consome, coma o ESC. Despois, o texto baléirase, e `shrink_to(KEPT_CAPACITY)` devolve a memoria que pase de 4 KiB: unha ruta habitual, que o *prompt* dá outra vez despois de cada orde, non reserva memoria outra vez, e despois dun OSC longo só quedan 4 KiB. Se a capacidade xa é menor, `shrink_to` non fai nada.
 - `if !self.too_long && let Some(said) = read(kind, &self.text)` encadea unha condición e un `if let` (*let chains*, da edición 2024): `read` só se chama se o OSC non era longo.
 
 ### Ler o texto: `read`, `url_folder`, `decode` e `hex`
@@ -6801,9 +7271,18 @@ fn mark(text: &[u8]) -> Option<Mark> {
     let mut fields = text.split(|&byte| byte == b';');
     match fields.next()? {
         b"A" => Some(Mark::Prompt),
-        b"B" => Some(Mark::Command),
+        b"B" => Some(Mark::Command(fields.find_map(integration))),
         b"C" => Some(Mark::Output),
         b"D" => Some(Mark::Done(fields.next().and_then(exit_code))),
+        _ => None,
+    }
+}
+
+fn integration(option: &[u8]) -> Option<IntegratedShell> {
+    match option {
+        b"meiga=powershell" => Some(IntegratedShell::PowerShell),
+        b"meiga=cmd" => Some(IntegratedShell::Cmd),
+        b"meiga=bash" => Some(IntegratedShell::Bash),
         _ => None,
     }
 }
@@ -6820,17 +7299,19 @@ fn exit_code(field: &[u8]) -> Option<i32> {
 - O patrón `[b'"', inside @ .., b'"']` casa cun anaco de polo menos dous bytes que empeza e remata en `"`, e garda en `inside` os do medio: unha `"` soa non casa, e é a ruta.
 - **`mark`**, OSC 133: a primeira parte, ata o primeiro `;`, é a letra. A, o *prompt* empeza; B, o *prompt* remata, e empeza a orde que se escribe; C, a orde corre, e empeza a súa saída; e D, a orde rematou. As outras letras da proposta dos *semantic prompts* (P, N, L e I), e as opcións despois da letra (`aid=`, `k=`, `err=`…), ignóranse, coma pide a proposta. A letra vai soa: `Ax` ou `a` non son marcas.
 - De D, a segunda parte é o código de saída, se é un número (`exit_code`); se non o é, ou se non hai, a orde rematou sen código: `Done(None)`.
+- **De B, a shell**, desde a subfase 5.5, coma di agora o comentario ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 1): a primeira das súas opcións que é a dunha integración de meiga, coa función `integration` (debaixo), que `find_map` proba nas partes despois da letra, en orde; sen ningunha, `Command(None)`, un B que non di a shell, coma o da receita do Windows Terminal. As outras opcións seguen ignorándose. A opción só conta no B: un A ou un C con ela son a marca de sempre.
+- **`integration`**, desde a 5.5: a shell dunha opción da marca B, `meiga=` e o seu nome, coma a escribe a integración de meiga, coma di o seu comentario: `meiga=powershell`, `meiga=cmd` e `meiga=bash`, enteiras e en minúsculas, coma as escriben [`meiga.ps1`](shell-integration.md#meigaps1), o [`PROMPT` de cmd](#cratesmeiga-coresrcshellrs) e [`meiga.bash`](shell-integration.md#meigabash); `None` con outra opción ou outro nome, coma `meiga=zsh`, `meiga=CMD` ou `meiga=` só.
 - **`exit_code`**: un número que cabe nun `i32`, con signo ou sen el, ou un de 32 bits sen signo, coma os dá Windows, que queda no `i32` que garda Windows: `3221225477`, `0xC0000005`, é −1073741819. `u32::cast_signed` toma os mesmos 32 bits coma un número con signo. `+7` é 7, porque `parse` admite o signo; `1` cun espazo diante non é un número; e `4294967296` non cabe en 32 bits.
 
 **O que custa.** Medido co [*benchmark*](#cratesmeiga-corebenchesscannerrs), coma o le meiga, cada bloque aínda na caché despois de ReadFile, o escáner leva do tempo do terminal o 0,1 % con texto e cunha gravación de `bigfile`, o 0,25 % con listas e coa saída máis densa en cores, unha cor para cada carácter, e o 0,9 % coa resposta dunha IA gravada, `ai-stream.mrec`, de bloques pequenos, nos que pesa o reloxo que mide cada un. O escáner de antes, medido igual, levaba o 3,2 % con `bigfile`, e o 5,0 % coa saída máis densa en cores. Cada OSC custa máis ca o texto: cun *prompt* cada 20 filas, que le enteiro, arredor do 2,9 %, e con dúas ligazóns en cada fila, que salta, arredor do 1,7 % (co escáner de antes, o 3,3 %), a ritmos que ninguén escribe.
 
-**Probas.** Dezaoito, nun arquivo aparte: [`scanner/tests.rs`](#cratesmeiga-coresrctermscannertestsrs). Ata a 4.1, as dez do escáner anterior ían ao final deste arquivo; as súas regras, as do win32-input-mode, compróbanas agora cinco probas do terminal, a través de `feed` ([`tests.rs`](#cratesmeiga-coresrctermtestsrs)).
+**Probas.** Vinte, dúas delas desde a 5.5, nun arquivo aparte: [`scanner/tests.rs`](#cratesmeiga-coresrctermscannertestsrs). Ata a 4.1, as dez do escáner anterior ían ao final deste arquivo; as súas regras, as do win32-input-mode, compróbanas agora cinco probas do terminal, a través de `feed` ([`tests.rs`](#cratesmeiga-coresrctermtestsrs)).
 
 **Como se comproba.** A proba de referencia compara o escáner con `vte` en saídas aleatorias partidas en anacos aleatorios, e `proptest` reduce un fallo á saída máis curta que o mostra. Unha gravación de pwsh, cun *prompt* que escribe OSC 133 e 9;9, próbao con saída de verdade ([`tests/recordings.rs`](#cratesmeiga-coretestsrecordingsrs)); e, en `meiga-win`, a proba `the_conpty_passes_what_the_shell_says_unchanged` comproba que o ConPTY empaquetado lle pasa ao terminal OSC 133, OSC 9;9 e OSC 7 tal cal, enteiros, en orde e sen nada entre eles ([Código › meiga-win › `tests/conpty.rs`](meiga-win.md#cratesmeiga-wintestsconptyrs)). `cargo mutants` atopou que cambiar calquera dos dous límites, `MAX_TEXT` ou `KEPT_CAPACITY`, pasaba sen que ningunha proba o vise, porque as probas usaban as mesmas constantes: desde `c23211c`, dúas probas compróbanos con números escritos a man, a ruta máis longa de Windows e a memoria dunha ruta habitual ([Tecnoloxías › A cobertura e os mutantes](../tecnoloxias.md#64-a-cobertura-e-os-mutantes)).
 
 ## `crates/meiga-core/src/term/scanner/tests.rs`
 
-Desde a subfase 4.1: as dezaoito probas do escáner, nun arquivo aparte para que `scanner.rs` sexa máis curto. É un submódulo de `scanner` (`#[cfg(test)] mod tests;`, ao final de `scanner.rs`), así que ve tamén o seu privado, coma `Kind`, `read`, `LONE_BRACKETS` ou o campo `text`. Rust busca o arquivo dun submódulo de `scanner.rs` no cartafol `scanner/`, ao seu lado.
+Desde a subfase 4.1: as vinte probas do escáner, dúas delas desde a 5.5, nun arquivo aparte para que `scanner.rs` sexa máis curto. É un submódulo de `scanner` (`#[cfg(test)] mod tests;`, ao final de `scanner.rs`), así que ve tamén o seu privado, coma `Kind`, `read`, `LONE_BRACKETS` ou o campo `text`. Rust busca o arquivo dun submódulo de `scanner.rs` no cartafol `scanner/`, ao seu lado.
 
 ```rust
 use alacritty_terminal::vte::{Parser, Perform};
@@ -6849,13 +7330,13 @@ fn scanned(parts: &[&[u8]]) -> Vec<Report> {
     let mut scanner = Scanner::new();
     let mut found = Vec::new();
     for part in parts {
-        scanner.scan(part, |report| found.push(report));
+        scanner.scan(part, |report, _| found.push(report));
     }
     found
 }
 ```
 
-- **`scanned`**: o que atopa un escáner novo en `parts`, lidas unha despois doutra, coma lecturas: así se proba unha saída partida.
+- **`scanned`**: o que atopa un escáner novo en `parts`, lidas unha despois doutra, coma lecturas: así se proba unha saída partida. Desde a 5.5, sen onde remata cada OSC, que só mira unha proba.
 - **`windows`**, **`url`** e **`done`** escriben os `Report` que se esperan: un cartafol de Windows, un de URL co seu equipo e a súa ruta, e o fin dunha orde co seu código.
 
 ### As probas de cada regra
@@ -6863,9 +7344,10 @@ fn scanned(parts: &[&[u8]]) -> Vec<Report> {
 | Proba | Que comproba |
 |---|---|
 | `it_finds_the_folder_of_osc_7_and_osc_9_9` | OSC 7 de `ana-pc`, cun `%20`, dá o equipo e a ruta `/C:/x y`; un sen equipo, rematado en `ESC \`, `/home/ana`; e OSC 9;9, entre comiñas e sen elas, a ruta de Windows. |
-| `it_finds_the_marks_of_osc_133` | A, B, C, D co código 0 e D sen código, seguidos, dan as cinco marcas, en orde. |
+| `it_finds_the_marks_of_osc_133` | A, B, C, D co código 0 e D sen código, seguidos, dan as cinco marcas, en orde. Desde a 5.5, o B, sen opcións, non di ningunha shell (`Command(None)`). |
 | `the_exit_code_is_a_number_of_32_bits` | `1`, `-1`, `+7` e os dous extremos dun `i32` son eses números; sen signo, coma os dá Windows, `3221225477` é −1073741819, e `4294967295`, −1. `4294967296`, `-2147483649`, `x`, nada e `1` cun espazo diante non son códigos: a orde remata sen el. As opcións despois do código ignóranse, e unha opción no sitio do código (`aid=7`) non é un código. |
-| `other_letters_and_options_of_osc_133_are_ignored` | A e B coas súas opcións son marcas; P, N, L, I, `a`, `Ax`, `AB`, nada e `;A`, non. |
+| `other_letters_and_options_of_osc_133_are_ignored` | A e B coas súas opcións son marcas, e o B con `k=i` non di ningunha shell; P, N, L, I, `a`, `Ax`, `AB`, nada e `;A`, non. |
+| `the_mark_b_says_the_shell_whose_integration_of_meiga_wrote_it` | Desde a 5.5. `meiga=powershell`, `meiga=cmd` e `meiga=bash` dan cada un a súa shell; e, coma di o comentario, entre outras opcións, a primeira: `;k=i;meiga=bash;meiga=cmd` é bash. Coma di o outro, sen opcións, `meiga=zsh`, `meiga=CMD`, `meiga=`, `meiga` só, `x=meiga=cmd` e `k=i` non din ningunha. E, coma di o último, só o B o di: un A e un C con `meiga=cmd` son as marcas de sempre. |
 | `what_is_not_a_folder_is_ignored` | Non son cartafoles: OSC 7 con `http://`, con `file:/`, sen ruta, baleiro ou só co número; os outros OSC 9, o progreso, unha notificación ou `9;99`; unha ruta baleira, tamén entre comiñas; un texto que non é UTF-8, tamén despois de descodificar os `%XX`; e os OSC doutros números, coma os le `vte`: `07`, `9` cun espazo detrás, `1337` e `0`. |
 | `the_url_is_percent_decoded` | `%41%62%2f` é `Ab/`; un `%` sen dúas cifras queda, en `%4`, en `%zz%` e no primeiro de `%%41`, que dá `%A`; o equipo descodifícase tamén, e o esquema vale en maiúsculas; e os caracteres de varios bytes, en `%XX` ou tal cal, chegan enteiros. |
 | `only_the_quotes_around_the_path_go` | As comiñas só se quitan se están nos dous extremos; unha `"` soa é a ruta; e a ruta é todo o que vén despois de `9;9;`, tamén con `;`, con comiñas ou sen elas. |
@@ -6876,6 +7358,7 @@ fn scanned(parts: &[&[u8]]) -> Vec<Report> {
 | `an_esc_at_the_end_of_a_read_can_start_one_in_the_next` | Un ESC ao final dunha lectura e un `]` ao principio da seguinte empezan un OSC, tamén despois doutro ESC só, e cunha lectura baleira no medio; pero non se a seguinte empeza por outro byte, coma `x` ou `[`. |
 | `it_misses_an_osc_with_bytes_between_its_esc_and_its_bracket` | O que non ve, adrede: `ESC`, 0x80 e `]`, e `ESC`, LF e `]`, bytes que non saen do escape en `vte`, que os le coma OSC. Outro ESC non é un deses bytes: o OSC empeza no último. |
 | `a_text_longer_than_the_maximum_is_ignored_whole` | Unha ruta que, co seu `9;`, ocupa `MAX_TEXT` bytes cabe; cun byte máis, lida en anacos de 1000 bytes, ignórase enteira, e o OSC 133 que vén despois conta. Ao final, o texto devolveu a súa memoria, ata `KEPT_CAPACITY`. |
+| `it_says_where_each_osc_ends_in_its_read` | Desde a 5.5, coma di o comentario: nunha lectura, `ab`, A rematado en BEL, `$ `, B rematado en ST, `x` e o principio dun C que remata na seguinte, as posicións son as do BEL, a 9, e a do ESC do ST, a 19; e a do C, a 3, a do seu BEL na segunda lectura. |
 | `many_brackets_without_an_esc_do_not_hide_an_osc` | Con 0, 1, 15, 16, 17 e 200 `[1]` antes dun OSC 133, e outros tantos `]` antes dun OSC 9;9, atópanse os dous: antes de que o escáner pase a buscar a parella, e despois. E un `]` ao principio dunha lectura, despois doutra que non rematou nun ESC, non empeza ningún OSC. |
 | `the_longest_path_of_windows_fits` | 32 767 caracteres de tres bytes en UTF-8, `中`, entre comiñas, son un cartafol. |
 | `the_text_keeps_the_memory_of_a_usual_path_and_gives_back_the_rest` | Despois dunha ruta de 3000 caracteres, o texto conserva a súa memoria, e outra igual non pide máis; despois dunha de 100 000, quédanlle como moito 4 KiB. |
@@ -6954,7 +7437,7 @@ fn part() -> impl Strategy<Value = Vec<u8>> {
 | Peso | Anaco |
 |---|---|
 | 3 de 11 | Un de 27 anacos que importan (`select`): ESC, `ESC ]` e `ESC ]` cos comezos dos números (`1`, `13`, `133`, `133;`, `7`, `7;`, `9;` e `9;9;`), outros OSC (un título, unha ligazón, o portapapeis e OSC 1337), unha DCS e unha APC, `ESC [`, dúas cores, ST, `ESC c`, `]`, `;`, BEL, CAN, SUB e CRLF. |
-| 3 de 11 | Un OSC enteiro: `ESC ]`, un de 18 textos, uns que le o escáner e outros que ignora, coma `07;file://h/x`, e un de sete finais, BEL, ST, ESC, CAN, SUB, `ESC [ 0 m` ou ningún. |
+| 3 de 11 | Un OSC enteiro: `ESC ]`, un de 20 textos, uns que le o escáner e outros que ignora, coma `07;file://h/x`, desde a 5.5 tamén dous B coa shell, `133;B;meiga=cmd` e `133;B;k=i;meiga=bash`, e un de sete finais, BEL, ST, ESC, CAN, SUB, `ESC [ 0 m` ou ningún. |
 | 2 de 11 | Texto: de 0 a 12 caracteres, ASCII imprimíbeis, `á` ou `中`, cunha expresión regular. |
 | 1 de 11 | Unha lista: de 8 a 48 caracteres de `[`, `]`, cifras e comas, con moitos `]` sen ESC, coma di o comentario. |
 | 2 de 11 | Un byte calquera. |
@@ -6987,7 +7470,7 @@ proptest! {
                 break;
             }
             let (piece, after) = rest.split_at(size.min(rest.len()));
-            scanner.scan(piece, |report| found.push(report));
+            scanner.scan(piece, |report, _| found.push(report));
             rest = after;
         }
         prop_assert_eq!(found, reference.found, "{:?}", output);
@@ -6995,12 +7478,12 @@ proptest! {
 }
 ```
 
-- **`it_agrees_with_vte`**: 2 000 casos (`with_cases`). Cada un xunta ata 39 anacos nunha saída, e cada byte que segue a un ESC e deixaría `vte` no escape pasa a ser un `x`, coma di o comentario: así a saída queda fóra do único que o escáner non ve, adrede. `vte` le a saída enteira, nunha lectura; e o escáner, en anacos de ata 15 tamaños aleatorios, un detrás doutro e outra vez desde o primeiro (`cycle`): tres de cada catro curtos, de 1 a 23 bytes, e un longo, de 24 a 2047 bytes, con moitos `]` nunha lectura. O escáner ten que atopar exactamente o mesmo ca `vte`, na mesma orde (`prop_assert_eq!`), e a mensaxe dun fallo leva a saída (`{:?}`). `prop_assume!` descarta os casos con `cut`.
+- **`it_agrees_with_vte`**: 2 000 casos (`with_cases`). Cada un xunta ata 39 anacos nunha saída, e cada byte que segue a un ESC e deixaría `vte` no escape pasa a ser un `x`, coma di o comentario: así a saída queda fóra do único que o escáner non ve, adrede. `vte` le a saída enteira, nunha lectura; e o escáner, en anacos de ata 15 tamaños aleatorios, un detrás doutro e outra vez desde o primeiro (`cycle`): tres de cada catro curtos, de 1 a 23 bytes, e un longo, de 24 a 2047 bytes, con moitos `]` nunha lectura. O escáner ten que atopar exactamente o mesmo ca `vte`, na mesma orde (`prop_assert_eq!`), e a mensaxe dun fallo leva a saída (`{:?}`). `prop_assume!` descarta os casos con `cut`. Desde a 5.5, o escáner dá tamén onde remata cada OSC, que a proba ignora (`|report, _|`): `vte` non o di, e compróbao só `it_says_where_each_osc_ends_in_its_read`, nun caso.
 - **`proptest`** fai os casos ao chou e, se un falla, redúceo (*shrinking*): quita anacos e simplifica os que quedan mentres o caso siga fallando, e mostra o máis pequeno que falla. Ao contrario das outras probas ao chou de meiga, que repiten sempre a mesma secuencia *xorshift*, cada execución proba casos novos.
 
 ## `crates/meiga-core/src/term/shell_state.rs`
 
-Desde a subfase 4.1: o que di de si mesma a shell dunha tab ([ADR 0007](../adr/0007-integracion-coa-shell.md) e [ADR 0032](../adr/0032-o-escaner-osc.md), decisión 5): o seu cartafol, e onde está entre o seu *prompt* e a saída dunha orde, co código de saída da última. O [escáner](#cratesmeiga-coresrctermscannerrs) atópao na saída, e o terminal gárdao eiquí, ata que empeza outro programa na tab. Dáo [`Terminal::shell`](#terminal), e [`Changes::shell`](#changes-e-modes) avisa cando cambia. Ata a 4.4, só o mostraba `replay --screen` ([`examples/replay.rs`](#cratesmeiga-coreexamplesreplayrs)); desde a 4.5, úsao a xanela ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)): o cartafol de cada tab, para as súas copias, para o seu programa cando empeza outra vez e para o seu nome, e as marcas, para saber se a súa shell ten unha orde en marcha ([Código › meiga › `session.rs`](meiga.md#cratesmeigasrcsessionrs) e [› `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). Para iso chegaron eiquí, na 4.5, o nome dun cartafol, `Folder::name`; o último cartafol deste equipo, `local_folder`, co equipo do primeiro cartafol de OSC 7; onde empezou a shell, `first_path`; e o aviso de que cambiou o cartafol, que dá `Changes::folder`.
+Desde a subfase 4.1: o que di de si mesma a shell dunha tab ([ADR 0007](../adr/0007-integracion-coa-shell.md) e [ADR 0032](../adr/0032-o-escaner-osc.md), decisión 5): o seu cartafol, e onde está entre o seu *prompt* e a saída dunha orde, co código de saída da última. O [escáner](#cratesmeiga-coresrctermscannerrs) atópao na saída, e o terminal gárdao eiquí, ata que empeza outro programa na tab. Dáo [`Terminal::shell`](#terminal), e [`Changes::shell`](#changes-e-modes) avisa cando cambia. Ata a 4.4, só o mostraba `replay --screen` ([`examples/replay.rs`](#cratesmeiga-coreexamplesreplayrs)); desde a 4.5, úsao a xanela ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)): o cartafol de cada tab, para as súas copias, para o seu programa cando empeza outra vez e para o seu nome, e as marcas, para saber se a súa shell ten unha orde en marcha ([Código › meiga › `session.rs`](meiga.md#cratesmeigasrcsessionrs) e [› `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). Para iso chegaron eiquí, na 4.5, o nome dun cartafol, `Folder::name`; o último cartafol deste equipo, `local_folder`, co equipo do primeiro cartafol de OSC 7; onde empezou a shell, `first_path`; e o aviso de que cambiou o cartafol, que dá `Changes::folder`. Desde a 5.5, para as accións do explorador, a marca B leva a shell que a escribiu, se o di (`IntegratedShell`), e o estado conta os *prompts* que rematou a shell (`prompts`): a tab só escribe nunha shell que di quen é, e, despois de Ctrl+C, agarda o seu *prompt* seguinte ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisións 1 e 3).
 
 ```rust
 //! What the shell of a tab says about itself (ADR 0007 and ADR 0032): its
@@ -7016,7 +7499,7 @@ use super::scanner::Report;
 
 - O comentario do módulo (`//!`) di o mesmo ca o parágrafo de enriba.
 - `use` trae `mem`, para `mem::take`, e `Report`, o que atopa o escáner.
-- O módulo é privado (`mod shell_state;`, en [`term/mod.rs`](#cratesmeiga-coresrctermmodrs)), pero os seus tipos reexpórtanse con `pub use`: fóra úsanse como `meiga_core::term::ShellState`, `meiga_core::term::Folder` e `meiga_core::term::Mark`.
+- O módulo é privado (`mod shell_state;`, en [`term/mod.rs`](#cratesmeiga-coresrctermmodrs)), pero os seus tipos reexpórtanse con `pub use`: fóra úsanse como `meiga_core::term::ShellState`, `meiga_core::term::Folder` e `meiga_core::term::Mark`, e, desde a 5.5, `meiga_core::term::IntegratedShell`.
 
 ### O cartafol e as marcas: `Folder` e `Mark`
 
@@ -7030,7 +7513,7 @@ pub enum Folder {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mark {
     Prompt,
-    Command,
+    Command(Option<IntegratedShell>),
     Output,
     Done(Option<i32>),
 }
@@ -7046,11 +7529,34 @@ pub enum Mark {
   | Variante | Letra | Que di |
   |---|---|---|
   | `Prompt` | A | Empeza o *prompt*. |
-  | `Command` | B | Remata o *prompt*, e empeza a orde que se escribe. |
+  | `Command(shell)` | B | Remata o *prompt*, e empeza a orde que se escribe; desde a 5.5, coa shell cuxa integración de meiga a escribiu, se o di ([`IntegratedShell`](#a-shell-da-marca-b-integratedshell)). Ata a 5.4, `Command`, sen nada. |
   | `Output` | C | A orde corre, e empeza a súa saída. |
   | `Done(code)` | D | A orde rematou, co seu código de saída, se a shell o deu. |
 
 - `Mark` é `Copy`, porque é pequena: `mark` dáa sen prestala. `Folder` non, porque leva texto: `folder` présta o cartafol, sen copialo.
+
+### A shell da marca B: `IntegratedShell`
+
+```rust
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum IntegratedShell {
+    PowerShell,
+    Cmd,
+    Bash,
+}
+```
+
+Desde a subfase 5.5. **`IntegratedShell`**: a shell cuxa integración de meiga escribiu unha marca B, coma di nela, na súa opción `meiga=`, coma di o seu comentario ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 1): a shell que le o que se teclea despois dela, tamén dentro doutra. Outro B, coma o da receita do Windows Terminal, non di ningunha, e é `Command(None)`:
+
+| Variante | A opción | Quen a escribe |
+|---|---|---|
+| `PowerShell` | `meiga=powershell` | PowerShell 7 ou Windows PowerShell, con `shell-integration/meiga.ps1` ([ADR 0033](../adr/0033-a-integracion-de-powershell.md); [Código › `shell-integration`](shell-integration.md#meigaps1)). |
+| `Cmd` | `meiga=cmd` | cmd, co `PROMPT` de meiga ([ADR 0034](../adr/0034-a-integracion-de-cmd.md); [`shell.rs`](#cratesmeiga-coresrcshellrs)). |
+| `Bash` | `meiga=bash` | bash, con `shell-integration/meiga.bash` ([ADR 0035](../adr/0035-a-integracion-de-bash.md); [Código › `shell-integration`](shell-integration.md#meigabash)). |
+
+- **Por que na marca**, e non polo programa da tab: unha cmd lanzada nunha tab de PowerShell escribe o seu B, e as comiñas teñen que ser as súas; e unha PowerShell que di o seu cartafol con OSC 7 segue sendo PowerShell. O explorador escolle con ela as comiñas ([`Shell::at`](#a-shell-no-seu-prompt-shell-e-at)), e a sesión dunha tab, se cmd corre unha orde ([Código › meiga › `session.rs`](meiga.md#cratesmeigasrcsessionrs)).
+- Atópaa o escáner, en [`integration`](#o-cartafol-de-conemu-e-as-marcas-conemu_folder-mark-e-exit_code). Calquera programa pode escribir unha marca así, coma en todos os terminais: as marcas non levan segredo (ADR 0041, alternativas e consecuencias).
+- É `Copy`, coma `Mark`, que a leva.
 
 ### O nome dun cartafol: `Folder::name`
 
@@ -7119,6 +7625,7 @@ pub struct ShellState {
     exit_code: Option<i32>,
     first_host: Option<String>,
     first_path: Option<String>,
+    prompts: u64,
     changed: bool,
     folder_changed: bool,
 }
@@ -7150,6 +7657,10 @@ impl ShellState {
         self.mark
     }
 
+    pub const fn prompts(&self) -> u64 {
+        self.prompts
+    }
+
     pub const fn exit_code(&self) -> Option<i32> {
         self.exit_code
     }
@@ -7170,6 +7681,9 @@ impl ShellState {
                 }
             }
             Report::Mark(mark) => {
+                if matches!(mark, Mark::Command(_)) {
+                    self.prompts += 1;
+                }
                 if self.mark != Some(mark) {
                     self.mark = Some(mark);
                     self.changed = true;
@@ -7201,6 +7715,7 @@ impl ShellState {
 | `exit_code` | O código de saída da última orde que rematou (D), se a shell o deu. |
 | `first_host` | Desde a subfase 4.5: o equipo do primeiro cartafol de OSC 7 que deu o programa, o da súa shell, coma a arranca a tab, coma di o seu comentario. Unha shell que chega a outro, coma con SSH, dá despois cartafoles dese. |
 | `first_path` | Desde a 4.5: a ruta dese primeiro cartafol, onde empezou a shell. |
+| `prompts` | Desde a 5.5: cantos *prompts* rematou a shell, coa marca B, tamén coa mesma marca outra vez, coma di o seu comentario: un máis di que chegou un *prompt* novo. |
 | `changed` | Algo cambiou desde que o terminal colleu os seus cambios por última vez. |
 | `folder_changed` | Desde a 4.5: o cartafol cambiou desde que o terminal colleu os seus cambios por última vez. |
 
@@ -7210,11 +7725,12 @@ impl ShellState {
 - **`local_folder`**, desde a 4.5: o último cartafol que deu a shell, se é deste equipo, onde unha tab pode empezar un programa, coma di o seu comentario (decisión 8): unha ruta de Windows, sempre; e unha URL sen equipo, coma `file:///tmp`, de `localhost` ou do primeiro equipo, sen distinguir maiúsculas. Un cartafol doutro equipo, coma nunha sesión de SSH desde unha tab de WSL, non: a tab non pode empezar alí unha copia. O equipo das URL de bash en WSL é o nome de Windows, que cada distribución pode cambiar: por iso compara co primeiro, e non co nome do equipo. `filter` deixa o cartafol só se o `match` di que si; `is_some_and`, sen primeiro equipo, dá `false`.
 - **`apply`** colle un `Report` do escáner. Un cartafol ou unha marca só se gardan, e só son un cambio, se son outros: dicir o mesmo outra vez non o é, coma co título ([`replace`](#o-cambio-take_changed-e-replace)). Así, un *prompt* que dá o seu cartafol despois de cada orde non avisa de nada se o cartafol non cambiou. `self.folder.as_ref() != Some(&folder)` compara sen copiar. Desde a 4.5, o primeiro cartafol de OSC 7, mentres non hai primeiro equipo, garda o seu equipo e a súa ruta, en `first_host` e `first_path`; e un cartafol que é outro pon tamén `folder_changed`. `if let … && …`, unha cadea de `let`, mira o cartafol e o primeiro equipo nunha soa condición; e `clone` copia o equipo e a ruta, porque o cartafol vai despois a `folder`.
 - **O código de saída** só o cambia D, e queda mentres se mostra o seguinte *prompt* e corre a seguinte orde, ata o D seguinte. Un D sen código deixa a orde sen el, coma no Windows Terminal: o código de antes era doutra orde. O mesmo D outra vez, co mesmo código, non é un cambio.
+- **`prompts`**, desde a 5.5: cantos *prompts* rematou a shell, coa marca B, coma di o seu comentario. Cada B, diga ou non a súa shell, suma un en `apply`, tamén se a última marca xa era ese B, coma despois de Ctrl+C nunha liña, onde a shell mostra outro *prompt* sen escribir C nin D: entón a marca non cambia, e non é un cambio, pero o número sobe. A tab do panel do explorador apunta o número cando manda Ctrl+C, e escribe o `cd` cando sobe, cun *prompt* novo e a súa liña sen tocar ([Código › meiga › `session.rs`](meiga.md#cratesmeigasrcsessionrs) e [› `tabs.rs`](meiga.md#cratesmeigasrctabsrs); [ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 3). Un `u64` non se enche: nin cun *prompt* cada microsegundo. É `const fn`, coma `mark`.
 - **`take_changed`** di se algo cambiou desde a última vez que se lle preguntou, e esquéceo: `mem::take` devolve o valor e deixa `false`. Pregúntao [`take_changes`](#cursor-e-take_changes) ao final de cada `feed` e de cada `end_sync`, para `Changes::shell`. **`take_folder_changed`**, desde a 4.5, igual, pero só para o cartafol, coma di o seu comentario, para `Changes::folder`.
 - `apply`, `take_changed` e, desde a 4.5, `take_folder_changed` son `pub(super)`: só os chama o módulo `term`. Fóra, o estado só se le.
 - **As marcas non levan fila**: o terminal sabe en que punto está a shell, pero non en que fila da pantalla escribiu cada marca. Para levala, habería que aplicar cada marca na orde de `vte`, tamén despois dunha actualización sincronizada; e o plan só pide o cartafol, o estado e o código ([ADR 0032 › Alternativas consideradas](../adr/0032-o-escaner-osc.md#alternativas-consideradas)).
 
-**Probas.** Non ten probas propias: compróbano cinco probas do terminal ([`tests.rs`](#cratesmeiga-coresrctermtestsrs)), as tres da 4.1 a través de `feed`, coa saída dun programa, e, desde a 4.5, dúas máis: unha de `local_folder` e `first_path`, tamén a través de `feed`, e outra de `Folder::name`, con cartafoles feitos a man; e a gravación de pwsh, coa saída de verdade ([`tests/recordings.rs`](#cratesmeiga-coretestsrecordingsrs)).
+**Probas.** Non ten probas propias: compróbano cinco probas do terminal ([`tests.rs`](#cratesmeiga-coresrctermtestsrs)), as tres da 4.1 a través de `feed`, coa saída dun programa, e, desde a 4.5, dúas máis: unha de `local_folder` e `first_path`, tamén a través de `feed`, e outra de `Folder::name`, con cartafoles feitos a man; e a gravación de pwsh, coa saída de verdade ([`tests/recordings.rs`](#cratesmeiga-coretestsrecordingsrs)). Desde a 5.5, tres das catro probas novas do terminal miran tamén `prompts` e a marca B coa súa shell, ou sen ela; e as do escáner, a shell que le no B.
 
 ## `crates/meiga-core/src/term/recording.rs`
 
@@ -7258,7 +7774,7 @@ E despois, para cada bloque:
 
 ## `crates/meiga-core/src/term/tests.rs`
 
-As cincuenta e seis probas do terminal, nun arquivo aparte para que `mod.rs` sexa máis curto. É un submódulo de `term` (`#[cfg(test)] mod tests;`, ao final de `mod.rs`), así que ve tamén os seus tipos privados. Doce axudantes: `copy` copia o terminal enteiro nunha `Screen` nova; `responses` recolle as respostas; `narrow` crea unha cela cun carácter, sen cores nin estilos; desde a subfase 1.8, `marks` mostra as celas seleccionadas dunha fila, `#` as que levan `CellFlags::SELECTED` e `.` as outras; desde a 1.9, `texts` dá o texto de cada fila que se ve, `cursor_at`, a fila e a columna do cursor, e `ten_lines`, un terminal de 10 × 3 coas liñas do 1 ao 10, 7 delas no historial; desde a revisión do código da 1.9, `assert_the_rows_go_into_the_history`, que, coa vista dúas filas arriba, comproba que dúas liñas novas ao final da pantalla meten dúas filas no historial e que a vista segue mostrando as mesmas; desde a 3.1, `title_changed`, os `Changes` só cun título que cambiou; e, desde a 4.1, `win32_input_after`, se o win32-input-mode está activo nun terminal novo despois dunhas lecturas, e `shell_changed`, os `Changes` só cun cambio do que di a shell; e, desde a 4.5, `folder_changed`, os de `shell_changed` cun cartafol novo, coma di o seu comentario. Desde a 1.8, cinco probas comproban a selección, e a proba aleatoria cámbiaa tamén. Desde a 1.9, trece comproban o cambio de tamaño, a pantalla principal á parte e a vista do historial, e a proba aleatoria move tamén a vista. Desde a 2.7, dúas comproban o reinicio e se o cursor está ao principio dunha fila baleira. Desde a 3.1, sete comproban o título e os títulos gardados a través de `feed`, coa saída dun programa ([ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md); as dos `Titles` sós están en [`term/title.rs`](#cratesmeiga-coresrctermtitlers)): co código do M3, cinco delas fallan, e as outras dúas, `saving_no_title_gives_back_no_title` e `osc_1_and_21_do_not_change_the_title`, describen o que xa pasaba. E desde a 4.1 ([ADR 0032](../adr/0032-o-escaner-osc.md)), cinco comproban o win32-input-mode, que desde entón segue o [`Hooked`](#os-métodos-de-handler): cos casos das dez probas do escáner anterior, agora a través de `feed`, e co que trae o cambio, o reinicio na orde da saída e a actualización sincronizada. Outras tres comproban o que di a shell; desde a 4.5 ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)), esperan tamén `Changes::folder` cos cartafoles novos, e dúas máis comproban os cartafoles deste equipo, con onde empezou a shell, e o nome dun cartafol.
+As sesenta e unha probas do terminal, nun arquivo aparte para que `mod.rs` sexa máis curto. É un submódulo de `term` (`#[cfg(test)] mod tests;`, ao final de `mod.rs`), así que ve tamén os seus tipos privados. Doce axudantes: `copy` copia o terminal enteiro nunha `Screen` nova; `responses` recolle as respostas; `narrow` crea unha cela cun carácter, sen cores nin estilos; desde a subfase 1.8, `marks` mostra as celas seleccionadas dunha fila, `#` as que levan `CellFlags::SELECTED` e `.` as outras; desde a 1.9, `texts` dá o texto de cada fila que se ve, `cursor_at`, a fila e a columna do cursor, e `ten_lines`, un terminal de 10 × 3 coas liñas do 1 ao 10, 7 delas no historial; desde a revisión do código da 1.9, `assert_the_rows_go_into_the_history`, que, coa vista dúas filas arriba, comproba que dúas liñas novas ao final da pantalla meten dúas filas no historial e que a vista segue mostrando as mesmas; desde a 3.1, `title_changed`, os `Changes` só cun título que cambiou; e, desde a 4.1, `win32_input_after`, se o win32-input-mode está activo nun terminal novo despois dunhas lecturas, e `shell_changed`, os `Changes` só cun cambio do que di a shell; e, desde a 4.5, `folder_changed`, os de `shell_changed` cun cartafol novo, coma di o seu comentario. Desde a 5.5, tamén unha constante, `PROMPT`: un *prompt* de PowerShell despois dun salto de liña, entre as súas marcas A e B, rematadas en ST, coma di o seu comentario. Desde a 1.8, cinco probas comproban a selección, e a proba aleatoria cámbiaa tamén. Desde a 1.9, trece comproban o cambio de tamaño, a pantalla principal á parte e a vista do historial, e a proba aleatoria move tamén a vista. Desde a 2.7, dúas comproban o reinicio e se o cursor está ao principio dunha fila baleira. Desde a 3.1, sete comproban o título e os títulos gardados a través de `feed`, coa saída dun programa ([ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md); as dos `Titles` sós están en [`term/title.rs`](#cratesmeiga-coresrctermtitlers)): co código do M3, cinco delas fallan, e as outras dúas, `saving_no_title_gives_back_no_title` e `osc_1_and_21_do_not_change_the_title`, describen o que xa pasaba. E desde a 4.1 ([ADR 0032](../adr/0032-o-escaner-osc.md)), cinco comproban o win32-input-mode, que desde entón segue o [`Hooked`](#os-métodos-de-handler): cos casos das dez probas do escáner anterior, agora a través de `feed`, e co que trae o cambio, o reinicio na orde da saída e a actualización sincronizada. Outras tres comproban o que di a shell; desde a 4.5 ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)), esperan tamén `Changes::folder` cos cartafoles novos, e dúas máis comproban os cartafoles deste equipo, con onde empezou a shell, e o nome dun cartafol. E desde a 5.5 ([ADR 0041](../adr/0041-as-accions-do-explorador.md)), cinco: catro comproban onde empeza a liña de ordes do *prompt*, se segue sen tocar, e os *prompts* que conta a shell; e unha, desde `2167907`, se o programa deu algún título.
 
 | Proba | Que comproba |
 |---|---|
@@ -7271,6 +7787,7 @@ As cincuenta e seis probas do terminal, nun arquivo aparte para que `mod.rs` sex
 | `the_same_title_again_is_not_a_change` | Desde a subfase 3.1. Nun terminal novo, `OSC 0 ;` e un título só de espazos, por OSC 2, non cambian nada: xa non había título. `pwsh` é un cambio; `pwsh` outra vez, por OSC 2, e `pwsh` cun espazo en cada extremo, por OSC 0, que `vte` dá sen eles, non. E `vim` e outra vez `pwsh`, na mesma lectura, son un cambio, aínda que o título remate igual. |
 | `a_reset_keeps_the_title_and_the_saved_ones` | Desde a 3.1. Con `pwsh` gardado e `vim` de título, `ESC c` non cambia nada, e o título segue sendo `vim`. Gardado despois do reinicio, e con `less` de título, un `CSI 23 t` dá outra vez `vim`; outro, `pwsh`, o gardado antes do reinicio; e un terceiro, xa sen gardados, non cambia nada. E na pantalla alternativa, con `top` de título e a principal á parte por un cambio de tamaño: gardar o título, `ESC c` e `full`, dentro dunha actualización sincronizada, non cambian nada ata que a remata `end_sync`; despois, o título é `full`, xa na pantalla principal, e `CSI 23 t` dá outra vez `top`. |
 | `a_restart_forgets_the_title_and_the_saved_ones` | Desde a 3.1. Con `pwsh` e `vim` gardados, e `late` de título nunha actualización sincronizada que o programa deixou aberta, `restart` deixa o terminal sen título: tampouco queda `late`, que mostra primeiro. Sen nada gardado, `CSI 23 t` non cambia nada; e `vim`, o título do programa novo, é un cambio, aínda que o dese o anterior. |
+| `the_program_gave_a_title_also_an_empty_one_until_a_restart` | Desde `2167907`, na 5.5. Coma di o comentario, ata que o programa dá un título, a súa consola ten o co que arrancou, que o ConPTY non manda: nun terminal novo, `gave_title` é `false`, e segue sendo `false` despois dun OSC 1, o título da icona, que `vte` non pasa; un OSC 0 baleiro deixa a tab sen título, pero o programa deu un; e despois de `restart`, o programa novo aínda non deu ningún. Ata `2167907`, só a proba dos `Titles` sós miraba `given`, e os mutantes de `Terminal::gave_title`, que só usan as probas doutros crates, sobrevivían. |
 | `a_title_longer_than_1000_characters_is_ignored` | Desde a 3.1. Con `pwsh` de título, un de 1001 `x` non cambia nada, e `pwsh` queda. Ignorado, tampouco se garda: despois del, `CSI 22 t` garda `pwsh`, o título que quedou, e, despois de `vim`, `CSI 23 t` dá outra vez `pwsh`. 500 emoji, 1000 unidades de UTF-16, con dous espazos en cada extremo, que `vte` quita antes de que meiga as conte, caben, tamén partidos entre dúas lecturas no medio dun emoji, coma poden chegar do ConPTY: a primeira lectura non cambia nada, e a segunda pon o título. Cun `x` máis, 1001 unidades, ignórase. |
 | `the_program_saves_at_most_10_titles` | Desde a 3.1. O programa garda once títulos, do `0` ao `10`, e pon `last`: dez `CSI 23 t` dan do `10` ao `1`, cada un cun cambio, e o seguinte non cambia nada: o `0`, o máis vello, xa non estaba. |
 | `saving_no_title_gives_back_no_title` | Desde a 3.1. Nun terminal novo, `CSI 22 t` garda «sen título», e `vim` é un cambio; `CSI 23 t` deixa outra vez «sen título», tamén cun cambio: a tab mostra outra vez o nome do seu perfil. Co código do M3, xa pasaba. |
@@ -7282,10 +7799,14 @@ As cincuenta e seis probas do terminal, nun arquivo aparte para que `mod.rs` sex
 | `controls_cancel_or_restart_the_sequence_of_win32_input_mode` | Desde a 4.1. CAN no medio cancela a secuencia; un ESC empeza outra, que o activa; e un salto de liña no medio execútase, e a secuencia segue ata activalo. Un OSC remata nun ESC, que empeza a secuencia; e `ESC`, 0x80 e `[ ? 9001 h` activan o modo, porque `vte` ignora o 0x80 despois do ESC. |
 | `a_reset_turns_win32_input_mode_off_in_the_order_of_the_output` | Desde a 4.1. `ESC c` desactiva o modo, na lectura seguinte ou na mesma; e `ESC c`, `?1004h` e `?9001h`, coma o escribe o ConPTY despois dun reinicio, déixao activo. `ESC ( c`, que escolle un xogo de caracteres, non é un reinicio; `ESC`, `á` e `c` si, porque `vte` ignora os bytes de `á` despois do ESC. |
 | `in_a_synchronized_update_win32_input_mode_changes_when_the_update_is_shown` | Desde a 4.1. Co modo activo, `?9001l` dentro dunha actualización sincronizada non o desactiva ata que `end_sync` a mostra; e `?9001h` noutra non o activa ata que o programa a remata, con `?2026l`. |
-| `the_shell_says_its_folder_its_marks_and_the_exit_code` | Desde a 4.1. Nun terminal novo, nin cartafol, nin marca, nin código. OSC 9;9 entre comiñas é un cambio, co cartafol de Windows; o mesmo sen as comiñas, non. OSC 7 é outro cartafol, co equipo e a ruta. A, o *prompt* e B, nunha lectura, son un cambio, e a marca é B; a orde, C e a súa saída, outro, coa marca C; e D co código 3, outro, coa marca e o código. O A seguinte é un cambio, e o código segue sendo 3; o mesmo A outra vez, non. Un D sen código deixa a orde sen el. E os OSC non deixan nada na pantalla: `PS> dir`, `out` e unha fila baleira. Desde a 4.5, os dous cartafoles son tamén un cambio do cartafol (`folder_changed`), e as marcas, non. |
+| `the_shell_says_its_folder_its_marks_and_the_exit_code` | Desde a 4.1. Nun terminal novo, nin cartafol, nin marca, nin código. OSC 9;9 entre comiñas é un cambio, co cartafol de Windows; o mesmo sen as comiñas, non. OSC 7 é outro cartafol, co equipo e a ruta. A, o *prompt* e B, nunha lectura, son un cambio, e a marca é B; a orde, C e a súa saída, outro, coa marca C; e D co código 3, outro, coa marca e o código. O A seguinte é un cambio, e o código segue sendo 3; o mesmo A outra vez, non. Un D sen código deixa a orde sen el. E os OSC non deixan nada na pantalla: `PS> dir`, `out` e unha fila baleira. Desde a 4.5, os dous cartafoles son tamén un cambio do cartafol (`folder_changed`), e as marcas, non. Desde a 5.5, ese B, sen opcións, non di ningunha shell: `Command(None)`. |
 | `what_the_shell_says_counts_at_once_also_in_a_synchronized_update` | Desde a 4.1. Dentro dunha actualización sincronizada, A e OSC 9;9 son un cambio no mesmo `feed`, e a marca xa é A; `end_sync` xa non trae ningún. Desde a 4.5, o `feed` trae tamén o do cartafol. |
 | `a_restart_forgets_what_the_shell_said_and_a_reset_does_not` | Desde a 4.1. Despois de OSC 9;9 e D co código 1, `ESC c` non cambia nada, e o cartafol e o código quedan. Con outro OSC 9;9 a medias, `restart` deixa o terminal sen cartafol, sen marca e sen código: tampouco queda o cartafol a medias, que remata o primeiro ESC de `RESTART`. E o cartafol da shell nova é un cambio, desde a 4.5 tamén do cartafol, aínda que a vella dese o mesmo. |
 | `only_the_folders_of_this_computer_count_for_a_new_program` | Desde a 4.5. Nun terminal novo, ningún cartafol deste equipo. Coma di o primeiro comentario, o primeiro equipo, `ana-pc`, é o da shell da tab: o seu cartafol conta, e o seu é onde empezou a shell, `/home/ana`, que queda despois doutros cartafoles, coma di o segundo; o de `server`, coma despois dun ssh, non conta, e queda coma o último cartafol, pero non coma o deste equipo. Os de `ANA-PC`, noutras maiúsculas, sen equipo e de `localhost`, si. Coma di o terceiro, unha ruta de Windows é sempre deste equipo, e un programa novo, despois de `restart`, aprende outra vez o seu equipo: non sabe onde empezou ata o seu primeiro cartafol, o de `server`, que entón conta, e empezou en `/srv`. |
+| `the_command_line_of_a_prompt_is_untouched_until_something_is_written_after_it` | Desde a 5.5. Nun terminal de 20 × 4, coma di o primeiro comentario, antes do primeiro *prompt* o terminal non sabe, e a shell non rematou ningún. Despois de `PROMPT`, a liña está sen tocar, e a shell rematou un. Coma di o segundo, modos, cores, un título e o cursor posto outra vez onde está non a tocan. O que se teclea, que escribe a shell, `abc`, si; e borralo con tres BS e `CSI K` non a deixa sen tocar, coma di o terceiro. E, coma di o último, despois de Ctrl+C, `^C`, un *prompt* novo coa mesma marca está sen tocar outra vez, e a shell rematou dous, aínda que a marca segue sendo o mesmo B, que non di ningunha shell. |
+| `what_comes_after_the_prompt_in_the_same_read_counts` | Desde a 5.5. Na mesma lectura ca `PROMPT`, `dir` toca a liña. E, coma di o comentario, de dous *prompts* nunha lectura, rematados en BEL, con `x` e un salto de liña entre eles, conta o último: a liña está sen tocar, e a shell rematou tres. |
+| `only_the_mark_b_counts_a_prompt_whatever_shell_it_says` | Desde a 5.5. A, C, D e outro A non rematan ningún *prompt*. Un B de bash, `meiga=bash`, remata un, coa marca `Command(Some(Bash))`, e a liña está sen tocar; e, coma di o comentario, un B que non di ningunha shell, coma o dun tema antes do de meiga, é unha marca máis: remata outro, coa marca `Command(None)`, e a súa liña tamén está sen tocar. |
+| `moving_the_cursor_or_the_rows_touches_the_command_line` | Desde a 5.5. Despois de `PROMPT`, o cursor movido unha columna á esquerda (`CSI D`) toca a liña; e, coma di o primeiro comentario, as filas que soben ao historial sen un salto de liña (`CSI S`), tamén. Coma di o segundo, un tamaño novo, un reinicio (`ESC c`) e un programa novo (`restart`), despois de cadanseu `PROMPT`, tamén. E, coma di o último, un `PROMPT` dentro dunha actualización sincronizada non deixa a liña sen tocar, nin cando `end_sync` a mostra: o seguinte `PROMPT`, fóra dela, si. |
 | `the_name_of_a_folder_is_the_last_part_of_its_path` | Desde a 4.5. Os nomes da táboa de [`Folder::name`](#o-nome-dun-cartafol-foldername): co persoal `C:\Users\ana`, os das rutas de Windows, desde `ff7fa7b` tamén `\\?\C:\`, que queda enteira, e o persoal noutras maiúsculas e cun separador, coma di o comentario, e `C:\Users\ana\x`, que non o é; sen persoal, `C:\Users\ana` é `ana`. Co persoal `/home/ana`, os das URL, tamén `/home/Ana`, porque Linux distingue maiúsculas, coma di o outro comentario; e sen el, `/home/ana` é `ana`. |
 | `colours_and_styles_reach_the_cells` | As cores de 16, de 256 e *truecolor*, do texto e do fondo, e todos os estilos, tamén os cinco subliñados. |
 | `a_wide_character_takes_two_cells` | Un carácter ancho ocupa as súas dúas metades; se non cabe ao final da fila, vai á seguinte. |
@@ -11107,9 +11628,9 @@ fn random_edits_keep_the_field_whole_and_undo_to_the_start() {
 
 ## `crates/meiga-core/src/ui/explorer.rs`
 
-Desde a subfase 5.2: a **disposición do panel do explorador**, sen Windows ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisións 1, 2, 4 e 10; [Arquitectura › O explorador](../arquitectura.md#o-explorador); [Tecnoloxías › Os paneis de cartafoles noutros programas](../tecnoloxias.md#74-os-paneis-de-cartafoles-noutros-programas)). Coma a da barra de tabs e a dos menús ([`ui/tabbar.rs`](#cratesmeiga-coresrcuitabbarrs), [`ui/menu.rs`](#cratesmeiga-coresrcuimenurs)), só fai contas, e próbase só, con coordenadas exactas. Desde a 5.3, tamén a fila do filtro, entre a cabeceira e as filas, mentres o filtro ten letras, e a icona de This PC, á esquerda da ruta, que leva alí ([ADR 0039](../adr/0039-o-filtro-do-explorador.md), decisións 6 e 9). Ten catro partes:
+Desde a subfase 5.2: a **disposición do panel do explorador**, sen Windows ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisións 1, 2, 4 e 10; [Arquitectura › O explorador](../arquitectura.md#o-explorador); [Tecnoloxías › Os paneis de cartafoles noutros programas](../tecnoloxias.md#74-os-paneis-de-cartafoles-noutros-programas)). Coma a da barra de tabs e a dos menús ([`ui/tabbar.rs`](#cratesmeiga-coresrcuitabbarrs), [`ui/menu.rs`](#cratesmeiga-coresrcuimenurs)), só fai contas, e próbase só, con coordenadas exactas. Desde a 5.3, tamén a fila do filtro, entre a cabeceira e as filas, mentres o filtro ten letras, e a icona de This PC, á esquerda da ruta, que leva alí ([ADR 0039](../adr/0039-o-filtro-do-explorador.md), decisións 6 e 9). Desde a 5.5, tamén a nota ao pé do panel, que di por que non pode facer o que se lle pide ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 6). Ten catro partes:
 
-- **`Layout`**: onde van o panel e cada parte del, á escala da xanela, cantas filas se ven, e que hai debaixo dun punto (`Part`); desde a 5.3, coa fila do filtro ou sen ela, e con This PC;
+- **`Layout`**: onde van o panel e cada parte del, á escala da xanela, cantas filas se ven, e que hai debaixo dun punto (`Part`); desde a 5.3, coa fila do filtro ou sen ela, e con This PC; e, desde a 5.5, coa nota ou sen ela;
 - **`Header`** e **`Crumb`**: o que mostra a cabeceira da ruta do seu cartafol, e as súas partes, que levan cada unha ao seu cartafol; e, desde a 5.3, se This PC leva a algures;
 - **`Scroll`**: que entradas mostran as filas, desde a de arriba;
 - e **`wrap`**: un texto en liñas, coma a mensaxe de Windows dun cartafol que non se puido ler.
@@ -11125,6 +11646,7 @@ O panel que se ve e se usa, `ExplorerView`, está no programa: debúxao con este
 - desde a 5.3, mentres o filtro ten letras, a fila do filtro, de 28, debaixo da liña da cabeceira, e outra liña de 1 debaixo dela: a lupa, de 16, e o texto do filtro van onde as filas teñen a súa icona e o seu nome, e as filas, debaixo;
 - despois, as filas das entradas, de 24 (as das listas de Visual Studio Code miden 22), cada unha cunha icona de 16, a 8 do lado esquerdo da fila e no medio do seu alto, e o nome, a 6 da icona e ata 8 antes do lado dereito da fila; unha fila resáltase enteira;
 - á dereita das filas, a franxa da barra de desprazamento, co ancho que lle dea quen o usa: o programa dálle a da barra do terminal, 12 ([Código › meiga › `scrollbar.rs`](meiga.md#cratesmeigasrcscrollbarrs));
+- desde a 5.5, mentres o panel di por que non pode facer o que se lle pide, a nota, abaixo de todo, coa súa liña de 1 enriba, en tantas liñas de texto coma precise, con 4 enriba e debaixo delas: as filas e a franxa rematan enriba da súa liña, pero a nota nunca colle o sitio da fila do filtro;
 - as filas enteiras que caben e, se queda sitio, parte da seguinte, que conta coma non mostrada;
 - e todas as medidas, escaladas co DPI da xanela, redondeadas e de polo menos un píxel, coma as da barra.
 
@@ -11164,6 +11686,19 @@ Os rectángulos van coma en [`Rect`](#cratesmeiga-coresrcgeometryrs), (`left`, `
 
 As filas teñen agora 710 píxeles de alto: caben 29 enteiras, e parte doutra. O texto do filtro ten 361 píxeles, 51 celas, coma o da ruta. A 150 %, a fila do filtro mide 42, e a súa liña, 2.
 
+**Coa nota**, desde a 5.5, no mesmo exemplo, sen o filtro e cunha nota de dúas liñas ([`with_note(2)`](#facer-o-panel-layoutnew-with_filter-e-build)), a nota vai abaixo, coa súa liña enriba, e as filas e a franxa rematan enriba dela:
+
+| Parte | Método | Rectángulo |
+|---|---|---|
+| As filas | `list()` | (0, 61, 387, 759) |
+| A franxa | `strip()` | (387, 61, 399, 759) |
+| A liña enriba da nota | `note_line()` | (0, 759, 399, 760) |
+| A nota | `note()` | (0, 760, 399, 800) |
+| O sitio da súa primeira liña | `note_text(0)` | (8, 764, 391, 780) |
+| O da segunda | `note_text(1)` | (8, 780, 391, 796) |
+
+A nota mide dúas liñas de 16, as celas da fonte da barra, e 4 enriba e debaixo delas: 40 píxeles, desde o 760. As filas teñen 698 píxeles de alto: caben 29 enteiras. Cada liña da nota ten 383 píxeles, 54 celas de 7, entre os lados do panel, a 8, onde as filas teñen as súas iconas e os seus nomes.
+
 ```rust
 //! The panel of the explorer (subphase 5.2, ADR 0038): where each part of it
 //! goes, at the scale of the window; which entries its rows show; what is
@@ -11181,6 +11716,10 @@ As filas teñen agora 710 píxeles de alto: caben 29 enteiras, e parte doutra. O
 //! icon of 16 and the name, 8 from the sides of the row and 6 apart; and on
 //! the right of the rows, the strip of the scroll bar. A row is highlighted
 //! whole. The filter has its icon and its text where the rows have theirs.
+//! While the panel says why it cannot do what the user asked (subphase 5.5,
+//! ADR 0041), its note goes at the bottom, with a line of 1 above it, in as
+//! many lines of text as it needs, with 4 above and below them: the rows and
+//! the strip end above it, but the note never takes the room of the filter.
 //!
 //! The rows show the entries from the one at the top of the scroll on: the
 //! whole rows that fit, and part of the next one, which counts as not shown.
@@ -11205,7 +11744,7 @@ use crate::geometry::{Point, Rect, Size};
 use crate::text::{self, CellChar};
 ```
 
-- **O comentario do módulo** (`//!`) resume o mesmo ca os parágrafos de enriba: as tres cousas que calcula, onde vai o panel, coas súas medidas, que filas mostra, e o que mostra a cabeceira da ruta ([`Header`](#a-ruta-na-cabeceira-crumb-e-header)). Desde a 5.3, di tamén que a cabeceira leva This PC, e que mentres o filtro ten letras vai a súa fila, de 28, con outra liña, e a súa icona e o seu texto onde as filas teñen os seus; e que a cabeceira empeza coa icona de This PC, que leva alí, agás en This PC mesmo, onde non leva a ningures.
+- **O comentario do módulo** (`//!`) resume o mesmo ca os parágrafos de enriba: as tres cousas que calcula, onde vai o panel, coas súas medidas, que filas mostra, e o que mostra a cabeceira da ruta ([`Header`](#a-ruta-na-cabeceira-crumb-e-header)). Desde a 5.3, di tamén que a cabeceira leva This PC, e que mentres o filtro ten letras vai a súa fila, de 28, con outra liña, e a súa icona e o seu texto onde as filas teñen os seus; e que a cabeceira empeza coa icona de This PC, que leva alí, agás en This PC mesmo, onde non leva a ningures. Desde a 5.5, di tamén que, mentres o panel di por que non pode facer o que se lle pediu, a súa nota vai abaixo, coa súa liña, e que nunca colle o sitio do filtro.
 - **`mem`**, para `mem::replace`, en [`Scroll::set`](#que-entradas-mostran-as-filas-scroll); **`Range`**, as celas de cada parte da ruta e os seus bytes; e **`UnicodeWidthChar`**, o ancho de cada carácter, en [`wrap`](#as-mensaxes-en-liñas-wrap), coma o mide `alacritty_terminal`.
 - **`scale`** e **`coord`**, os axudantes de `ui` ([Os axudantes](#os-axudantes-base_dpi-scale-e-coord)), coma na barra e nos menús; **`path`** e **`THIS_PC`**, as rutas do explorador ([`path.rs`](#cratesmeiga-coresrcexplorerpathrs)), para a raíz de cada ruta e para This PC; e **`text`** e **`CellChar`**, as celas dun texto, e o seu corte con «…» ([`text.rs`](#cratesmeiga-coresrctextrs)).
 
@@ -11224,6 +11763,9 @@ const HEADER: u32 = 28;
 const LINE: u32 = 1;
 /// The row of the filter, with another line below it.
 const FILTER: u32 = 28;
+/// The space above and below the lines of the note, at the bottom of the
+/// panel, with a line above it.
+const NOTE_GAP: u32 = 4;
 /// A row; the space on the left of its icon and on the right of its name,
 /// which the header and the row of the filter also have on their sides; the
 /// icon, as the one of This PC and the one of the filter; and the space
@@ -11251,8 +11793,9 @@ As medidas, en píxeles a escala 100 %, que [`Layout::new`](#facer-o-panel-layou
 | `PART` | 3 | 3 | A parte da xanela que colle entre eles: un terzo. Non se escala. |
 | `BORDER` | 1 | 2 | O bordo á dereita do panel, coma o dos menús. |
 | `HEADER` | 28 | 42 | O alto da cabeceira, coa ruta, coma un elemento dun menú. |
-| `LINE` | 1 | 2 | A liña debaixo dela; desde a 5.3, tamén a de debaixo da fila do filtro. |
+| `LINE` | 1 | 2 | A liña debaixo dela; desde a 5.3, tamén a de debaixo da fila do filtro, e desde a 5.5, a de enriba da nota. |
 | `FILTER` | 28 | 42 | Desde a 5.3, o alto da fila do filtro, coma a cabeceira (ADR 0039, decisión 6). |
+| `NOTE_GAP` | 4 | 6 | Desde a 5.5, o espazo enriba e debaixo das liñas da nota, ao pé do panel, que leva enriba unha liña de `LINE` (ADR 0041, decisión 6). |
 | `ROW` | 24 | 36 | O alto dunha fila. |
 | `PADDING` | 8 | 12 | O espazo á esquerda da icona e á dereita do nome, que ten tamén a cabeceira aos seus lados, e desde a 5.3 a fila do filtro. |
 | `ICON` | 16 | 24 | O lado da icona; desde a 5.3, tamén o da de This PC e o da lupa do filtro. |
@@ -11280,8 +11823,8 @@ pub enum Part {
     /// The strip of the scroll bar.
     Strip,
     /// The rest of the panel: its border, the lines, the header outside This
-    /// PC and the parts of the path, the row of the filter, and the rows
-    /// without entries.
+    /// PC and the parts of the path, the row of the filter, the rows without
+    /// entries, and the note at its bottom.
     Panel,
     /// The window outside the panel.
     Outside,
@@ -11296,7 +11839,7 @@ A parte do panel que hai nun punto da xanela, a resposta de [`part_at`](#o-que-h
 | `Crumb(índice)` | A parte da ruta nesa posición das da cabeceira ([`Header`](#a-ruta-na-cabeceira-crumb-e-header)): leva ao seu cartafol. |
 | `Entry(índice)` | A fila da entrada nesa posición, entre as que mostra o explorador, contada desde a primeira, e non desde a de arriba. |
 | `Strip` | A franxa da barra de desprazamento. |
-| `Panel` | O resto do panel: o bordo, as liñas, a cabeceira fóra de This PC e das partes da ruta, desde a 5.3 a fila do filtro, e as filas sen entradas, onde un clic non fai nada. |
+| `Panel` | O resto do panel: o bordo, as liñas, a cabeceira fóra de This PC e das partes da ruta, desde a 5.3 a fila do filtro, e as filas sen entradas, onde un clic non fai nada. Desde a 5.5, tamén a nota ao seu pé, coa súa liña, coma di o comentario desde `a05b058`. |
 | `Outside` | A xanela fóra do panel: a barra de tabs e o terminal á dereita do panel. |
 
 - **`Entry` leva o índice da entrada**, e non o da fila: o programa selecciona esa entrada sen saber que fila é. A fila de arriba é a entrada de arriba do desprazamento ([`Scroll`](#que-entradas-mostran-as-filas-scroll)).
@@ -11310,12 +11853,13 @@ A parte do panel que hai nun punto da xanela, a resposta de [`part_at`](#o-que-h
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Layout {
     /// What it was made from: the part of the window below the tab bar, the
-    /// scale, the width of the strip, and whether it has the row of the
-    /// filter.
+    /// scale, the width of the strip, whether it has the row of the filter,
+    /// and how many lines the note has.
     area: Rect,
     dpi: u32,
     strip_width: u32,
     filtering: bool,
+    note_lines: usize,
     /// The sizes above, in pixels at the scale of the window.
     row: u32,
     padding: u32,
@@ -11323,6 +11867,7 @@ pub struct Layout {
     icon_gap: u32,
     crumb_side: u32,
     crumb_gap: u32,
+    note_gap: u32,
     /// The cells of the text.
     cell: Size,
     panel: Rect,
@@ -11336,15 +11881,19 @@ pub struct Layout {
     /// Where the rows go, without the strip.
     list: Rect,
     strip: Rect,
+    /// The line above the note, and the note, at the bottom: empty without
+    /// it.
+    note_line: Rect,
+    note: Rect,
 }
 ```
 
-Onde van as partes do panel na xanela, para un DPI, un tamaño das celas do texto, unha área e un ancho da franxa, e, desde a 5.3, coa fila do filtro ou sen ela:
+Onde van as partes do panel na xanela, para un DPI, un tamaño das celas do texto, unha área e un ancho da franxa, e, desde a 5.3, coa fila do filtro ou sen ela, e, desde a 5.5, cunha nota dunhas liñas ou sen ela:
 
 | Campo | Que é |
 |---|---|
-| De `area` a `filtering` | Desde a 5.3, aquilo co que se fixo, coma di o comentario: a parte da xanela debaixo da barra de tabs, a escala, o ancho da franxa e se ten a fila do filtro. [`with_filter`](#facer-o-panel-layoutnew-with_filter-e-build) fai con eles o mesmo panel, coa fila ou sen ela. |
-| De `row` a `crumb_gap` | As medidas que fan falta despois de facer o panel, xa escaladas ao DPI da xanela, coma di o comentario. As do ancho, do bordo, da cabeceira, da liña e da fila do filtro só se usan ao facelo, e non se gardan. |
+| De `area` a `note_lines` | Desde a 5.3, aquilo co que se fixo, coma di o comentario: a parte da xanela debaixo da barra de tabs, a escala, o ancho da franxa e se ten a fila do filtro; e, desde a 5.5, cantas liñas ten a nota, 0 sen ela. [`with_filter`](#facer-o-panel-layoutnew-with_filter-e-build) e `with_note` fan con eles o mesmo panel, coa fila ou sen ela, e coa nota ou sen ela. |
+| De `row` a `note_gap` | As medidas que fan falta despois de facer o panel, xa escaladas ao DPI da xanela, coma di o comentario; desde a 5.5, tamén `note_gap`, o espazo enriba e debaixo das liñas da nota. As do ancho, do bordo, da cabeceira, da liña e da fila do filtro só se usan ao facelo, e non se gardan. |
 | `cell` | O tamaño dunha cela do texto, a da fonte da barra: con el saen as columnas dun nome e da ruta, e onde vai cada parte da ruta. |
 | `panel` | O panel enteiro, co seu bordo. |
 | `border` | O bordo, á dereita. |
@@ -11352,12 +11901,13 @@ Onde van as partes do panel na xanela, para un DPI, un tamaño das celas do text
 | `line` | A liña debaixo dela. |
 | `this_pc` | Desde a 5.3, a icona de This PC, á esquerda da cabeceira. |
 | `filter` e `filter_line` | Desde a 5.3, a fila do filtro e a liña debaixo dela, coma di o comentario: baleiras sen ela, no bordo de abaixo da liña da cabeceira. |
-| `list` | Onde van as filas, sen a franxa, coma di o comentario. |
+| `list` | Onde van as filas, sen a franxa, coma di o comentario: desde a 5.5, ata a liña da nota, se a hai. |
 | `strip` | A franxa da barra de desprazamento, á dereita das filas. |
+| `note_line` e `note` | Desde a 5.5, a liña enriba da nota e a nota, abaixo, coma di o comentario: baleiras sen ela, no bordo de abaixo do panel. |
 
-- **Todo se calcula unha vez**, ao abrir o panel e cando a xanela cambia de tamaño ou de escala ([Código › meiga › `place`](meiga.md#abrir-pechar-e-poñer-no-seu-sitio-open-close-place-set_settings-e-focus)), e desde a 5.3 cando a fila do filtro chega ou se vai, e as consultas só len rectángulos, coma no menú. Ao contrario ca o menú, o panel non se pecha con eses cambios: vai ao seu sitio novo (ADR 0038, decisión 8).
+- **Todo se calcula unha vez**, ao abrir o panel e cando a xanela cambia de tamaño ou de escala ([Código › meiga › `place`](meiga.md#abrir-pechar-e-poñer-no-seu-sitio-open-close-place-set_settings-e-focus)), e desde a 5.3 cando a fila do filtro chega ou se vai, e desde a 5.5 cando a nota chega, cambia de liñas ou se vai, e as consultas só len rectángulos, coma no menú. Ao contrario ca o menú, o panel non se pecha con eses cambios: vai ao seu sitio novo (ADR 0038, decisión 8).
 - Os campos son privados: cada parte sempre corresponde ao panel.
-- É `Copy`, ao contrario ca a disposición dos menús, que leva un vector: oito números de 32 bits, un `bool`, un tamaño e dez rectángulos, desde a 5.3; ata entón, seis números, un tamaño e seis rectángulos. O programa cópiaa para usala mentres cambia outras partes do panel.
+- É `Copy`, ao contrario ca a disposición dos menús, que leva un vector: desde a 5.5, nove números de 32 bits, un `bool`, un `usize`, un tamaño e doce rectángulos; na 5.3, oito números, un `bool`, un tamaño e dez rectángulos; e ata entón, seis números, un tamaño e seis rectángulos. O programa cópiaa para usala mentres cambia outras partes do panel.
 
 ### Facer o panel: `Layout::new`, `with_filter` e `build`
 
@@ -11365,18 +11915,46 @@ Onde van as partes do panel na xanela, para un DPI, un tamaño das celas do text
 /// The panel at `dpi`, whose text has cells of `cell` pixels, over
 /// `area`, the part of the window below the tab bar, with a strip
 /// `strip` pixels wide on the right of its rows for the scroll bar; and
-/// without the row of the filter.
+/// without the row of the filter, nor a note.
 pub fn new(area: Rect, dpi: u32, cell: Size, strip: u32) -> Self {
-    Self::build(area, dpi, cell, strip, false)
+    Self::build(area, dpi, cell, strip, false, 0)
 }
 
 /// The same panel, with the row of the filter if `filtering`, or
 /// without it.
 pub fn with_filter(&self, filtering: bool) -> Self {
-    Self::build(self.area, self.dpi, self.cell, self.strip_width, filtering)
+    Self::build(
+        self.area,
+        self.dpi,
+        self.cell,
+        self.strip_width,
+        filtering,
+        self.note_lines,
+    )
 }
 
-fn build(area: Rect, dpi: u32, cell: Size, strip: u32, filtering: bool) -> Self {
+/// The same panel, with a note of `lines` lines at its bottom, below the
+/// rows, or without one if they are 0: why it cannot do what the user
+/// asked (subphase 5.5).
+pub fn with_note(&self, lines: usize) -> Self {
+    Self::build(
+        self.area,
+        self.dpi,
+        self.cell,
+        self.strip_width,
+        self.filtering,
+        lines,
+    )
+}
+
+fn build(
+    area: Rect,
+    dpi: u32,
+    cell: Size,
+    strip: u32,
+    filtering: bool,
+    note_lines: usize,
+) -> Self {
     let size = |pixels| scale(pixels, dpi);
     let width = (area.width() / PART)
         .clamp(size(MIN_WIDTH), size(MAX_WIDTH))
@@ -11405,6 +11983,25 @@ fn build(area: Rect, dpi: u32, cell: Size, strip: u32, filtering: bool) -> Self 
         (line_bottom, line_bottom)
     };
     let strip_left = inside.saturating_sub(coord(strip.into())).max(panel.left);
+    // The note takes its lines and its gaps from the bottom, and the line
+    // above it, but never the room of the filter.
+    let (note_top, note_line_top) = if note_lines == 0 {
+        (panel.bottom, panel.bottom)
+    } else {
+        let lines = u32::try_from(note_lines).unwrap_or(u32::MAX);
+        let height = cell
+            .height
+            .saturating_mul(lines)
+            .saturating_add(size(NOTE_GAP).saturating_mul(2));
+        let note_top = panel
+            .bottom
+            .saturating_sub(coord(height.into()))
+            .max(filter_line_bottom);
+        let line_top = note_top
+            .saturating_sub(coord(size(LINE).into()))
+            .max(filter_line_bottom);
+        (note_top, line_top)
+    };
     let header = Rect::new(panel.left, panel.top, inside, header_bottom);
     let icon = size(ICON);
     let this_pc = Rect::at(
@@ -11421,12 +12018,14 @@ fn build(area: Rect, dpi: u32, cell: Size, strip: u32, filtering: bool) -> Self 
         dpi,
         strip_width: strip,
         filtering,
+        note_lines,
         row: size(ROW),
         padding: size(PADDING),
         icon,
         icon_gap: size(ICON_GAP),
         crumb_side: size(CRUMB_SIDE),
         crumb_gap: size(CRUMB_GAP),
+        note_gap: size(NOTE_GAP),
         cell,
         panel,
         border: Rect::new(inside, panel.top, panel.right, panel.bottom),
@@ -11435,21 +12034,24 @@ fn build(area: Rect, dpi: u32, cell: Size, strip: u32, filtering: bool) -> Self 
         this_pc,
         filter: Rect::new(panel.left, line_bottom, inside, filter_bottom),
         filter_line: Rect::new(panel.left, filter_bottom, inside, filter_line_bottom),
-        list: Rect::new(panel.left, filter_line_bottom, strip_left, panel.bottom),
-        strip: Rect::new(strip_left, filter_line_bottom, inside, panel.bottom),
+        list: Rect::new(panel.left, filter_line_bottom, strip_left, note_line_top),
+        strip: Rect::new(strip_left, filter_line_bottom, inside, note_line_top),
+        note_line: Rect::new(panel.left, note_line_top, inside, note_top),
+        note: Rect::new(panel.left, note_top, inside, panel.bottom),
     }
 }
 ```
 
-**`new`** fai o panel a `dpi`, co texto en celas de `cell` píxeles, por riba de `area`, a parte da xanela debaixo da barra de tabs, cunha franxa de `strip` píxeles á dereita das súas filas, coma di o comentario; desde a 5.3, sen a fila do filtro. O programa dálle a área do terminal, as celas da fonte da barra e o ancho da franxa da barra de desprazamento a ese DPI ([`ScrollBar::width_at`](meiga.md#scrollbar)). **`with_filter`**, desde a 5.3, fai o mesmo panel, coa fila do filtro se `filtering`, ou sen ela, co que gardou o panel ao facelo, coma di o comentario: o programa chámao cando o filtro ten a primeira letra e cando perde a última ([Código › meiga › `relayout`](meiga.md#cratesmeigasrcexplorerrs)). Os dous chaman a **`build`**, privado, que o fai. Paso a paso:
+**`new`** fai o panel a `dpi`, co texto en celas de `cell` píxeles, por riba de `area`, a parte da xanela debaixo da barra de tabs, cunha franxa de `strip` píxeles á dereita das súas filas, coma di o comentario; desde a 5.3, sen a fila do filtro, e desde a 5.5, sen nota. O programa dálle a área do terminal, as celas da fonte da barra e o ancho da franxa da barra de desprazamento a ese DPI ([`ScrollBar::width_at`](meiga.md#scrollbar)). **`with_filter`**, desde a 5.3, fai o mesmo panel, coa fila do filtro se `filtering`, ou sen ela, co que gardou o panel ao facelo, coma di o comentario, e desde a 5.5, coa mesma nota: o programa chámao cando o filtro ten a primeira letra e cando perde a última ([Código › meiga › `relayout`](meiga.md#cratesmeigasrcexplorerrs)). **`with_note`**, desde a 5.5, fai o mesmo panel, coa mesma fila do filtro ou sen ela, cunha nota de `lines` liñas ao seu pé, debaixo das filas, ou sen ela con 0, coma di o comentario: por que o panel non pode facer o que se lle pediu. O programa chámao cando a nota chega, cambia ou se vai, coas liñas nas que [`wrap`](#as-mensaxes-en-liñas-wrap) parte o seu texto, polo menos unha ([Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs); [ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 6). Os tres chaman a **`build`**, privado, que o fai. Paso a paso:
 
 1. **O ancho.** Un terzo da área, entre o mínimo e o máximo escalados (`clamp`), e como moito a área enteira (`min`): nunha área máis estreita ca o mínimo, o panel cóllea toda. `clamp` vai antes ca `min`, e por iso o panel non pasa nunca da xanela.
 2. **O panel**, desde a esquina de arriba á esquerda da área, co seu ancho e todo o seu alto.
 3. **O bordo**, á dereita: `inside` é onde empeza, o lado dereito do resto do panel. `max(panel.left)` non o deixa antes do panel nun panel máis estreito ca o bordo.
 4. **A cabeceira e a liña**, unha debaixo da outra, desde arriba. A *closure* `below` dá o bordo de abaixo dunha parte que empeza en `top` e mide `height`, sen pasar do de abaixo do panel nin quedar por riba de `top`: nunha xanela máis baixa ca a cabeceira, a liña e as filas quedan baleiras.
 5. **A fila do filtro e a súa liña**, desde a 5.3, debaixo da liña da cabeceira, tamén con `below`, se `filtering`; sen ela, as dúas rematan onde remata a liña da cabeceira, e quedan baleiras. Nunha xanela que só ten sitio para a cabeceira e parte da fila do filtro, a súa liña e as filas quedan baleiras, coma na proba.
-6. **As filas e a franxa**, debaixo da última liña ata abaixo: a franxa, de `strip` píxeles, contra o bordo, e as filas, á súa esquerda. Nun panel máis estreito ca a franxa, as filas quedan baleiras.
-7. **This PC**, desde a 5.3: un cadrado de `icon`, a `padding` do lado esquerdo da cabeceira, no medio do seu alto, coma a icona dunha fila ([`icon`](#as-filas-rows-drawn_rows-row-icon-name-e-name_columns)). A cabeceira e o lado da icona calcúlanse antes, porque This PC sae deles.
+6. **A nota e a súa liña**, desde a 5.5, coma di o comentario, desde abaixo: as súas liñas, do alto dunha cela cada unha, e `NOTE_GAP` enriba e debaixo delas, e, enriba, a súa liña, de `LINE`. Nunca suben da liña de debaixo da fila do filtro, ou da da cabeceira, sen ela (`max(filter_line_bottom)`): nun panel baixo, a nota queda máis curta, e a súa liña e as filas, baleiras, coma na proba. Sen nota, as dúas rematan abaixo do panel, e quedan baleiras. `try_from` deixa un número de liñas que non cabe nun `u32` no máximo, e as multiplicacións e as sumas saturan.
+7. **As filas e a franxa**, debaixo da última liña ata abaixo ou, desde a 5.5, ata a liña da nota: a franxa, de `strip` píxeles, contra o bordo, e as filas, á súa esquerda. Nun panel máis estreito ca a franxa, as filas quedan baleiras.
+8. **This PC**, desde a 5.3: un cadrado de `icon`, a `padding` do lado esquerdo da cabeceira, no medio do seu alto, coma a icona dunha fila ([`icon`](#as-filas-rows-drawn_rows-row-icon-name-e-name_columns)). A cabeceira e o lado da icona calcúlanse antes, porque This PC sae deles.
 
 - **Sen desbordar**, coma a barra: as sumas e as restas saturan, e [`coord`](#os-axudantes-base_dpi-scale-e-coord) converte as medidas en coordenadas.
 - **A franxa non se escala eiquí**: chega xa á escala da xanela, porque é a da barra de desprazamento, que a escala ela ([Código › meiga › `scrollbar.rs`](meiga.md#cratesmeigasrcscrollbarrs)). Coma a banda da barra de tabs.
@@ -11509,6 +12111,65 @@ pub const fn cell(&self) -> Size {
 | `cell()` | O tamaño dunha cela do texto. | 7 × 16 |
 
 Son `const fn`: só len un campo.
+
+### A nota: `note_lines`, `note_line`, `note`, `note_columns` e `note_text`
+
+```rust
+/// How many lines the note has: 0 without one.
+pub const fn note_lines(&self) -> usize {
+    self.note_lines
+}
+
+/// The line above the note: empty without it.
+pub const fn note_line(&self) -> Rect {
+    self.note_line
+}
+
+/// The note, at the bottom of the panel: empty without it.
+pub const fn note(&self) -> Rect {
+    self.note
+}
+
+/// How many cells a line of the note has: as many as fit between the
+/// sides of the panel, where the rows have their icons and their names.
+pub fn note_columns(&self) -> usize {
+    self.columns(
+        self.note
+            .width()
+            .saturating_sub(self.padding.saturating_mul(2)),
+    )
+}
+
+/// The room of the line `place` of the note, as high as a cell.
+pub fn note_text(&self, place: usize) -> Rect {
+    let top = i64::from(self.note.top)
+        + i64::from(self.note_gap)
+        + place as i64 * i64::from(self.cell.height);
+    let top = i32::try_from(top).unwrap_or(i32::MAX);
+    let padding = coord(self.padding.into());
+    Rect::new(
+        self.note.left.saturating_add(padding),
+        top,
+        self.note.right.saturating_sub(padding).max(self.note.left),
+        top.saturating_add(coord(self.cell.height.into())),
+    )
+}
+```
+
+Desde a subfase 5.5: a nota ao pé do panel, que o programa mostra mentres di por que non pode facer o que se lle pediu, coma «A command is running.», ata a tecla ou o clic seguinte ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 6; [Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs)). Sen ela, o panel é coma na 5.3.
+
+| Método | Que dá | No exemplo, cunha nota de dúas liñas |
+|---|---|---|
+| `note_lines()` | Cantas liñas ten a nota, 0 sen ela, coma di o comentario: as que lle pediu [`with_note`](#facer-o-panel-layoutnew-with_filter-e-build). O programa compáraas coas do seu texto, para facer outra vez o panel só se cambian. | 2 |
+| `note_line()` | A liña enriba da nota; sen ela, baleira. | (0, 759, 399, 760) |
+| `note()` | A nota, abaixo do panel, de lado a lado, sen o bordo; sen ela, baleira. O programa debúxaa enteira, e corta nela o texto de cada liña. | (0, 760, 399, 800) |
+| `note_columns()` | Cantas celas ten unha liña da nota, coma di o comentario: as que caben entre os lados do panel, a `padding` deles, onde as filas teñen as súas iconas e os seus nomes. O programa parte o texto nelas ([`wrap`](#as-mensaxes-en-liñas-wrap)). | 383 / 7 = 54 |
+| `note_text(place)` | O sitio da liña `place` da nota, tan alto coma unha cela, coma di o comentario: `note_gap` debaixo do bordo de arriba da nota, e unha cela máis abaixo por cada liña. | `note_text(0)`: (8, 764, 391, 780); `note_text(1)`: (8, 780, 391, 796) |
+
+- **De lado a lado, coma a fila do filtro**: a nota non ten a franxa da barra de desprazamento, que remata enriba dela, coas filas.
+- **`note_text`** calcula en `i64`, coma `row`, para que ningunha `place` desborde, e queda en `i32::MAX` se non cabe; non recorta a liña á nota: nun panel baixo, as liñas poden pasar do seu bordo de abaixo, e o programa recórtaas. O lado dereito non vai antes do esquerdo da nota (`max(self.note.left)`), pero, nun panel máis estreito ca dúas veces `padding`, pode ir antes do esquerdo da liña, `padding` máis á dereita: entón o rectángulo queda baleiro, porque o seu ancho é 0 ([`Rect`](#cratesmeiga-coresrcgeometryrs)). Os sitios dos nomes e do filtro, en cambio, non van antes do seu esquerdo (`max(left)`).
+- **Nada leva a ningures na nota**: un clic nela non fai nada, coma na fila do filtro ([`part_at`](#o-que-hai-nun-punto-part_at)).
+- `note_lines`, `note_line` e `note` son `const fn`: só len un campo.
 
 ### A fila do filtro: `is_filtering`, `filter`, `filter_line`, `filter_icon`, `filter_text` e `filter_columns`
 
@@ -11777,10 +12438,10 @@ pub fn part_at(&self, at: Point, header: &Header, top: usize, len: usize) -> Par
 
 1. **Fóra do panel**, `Outside`.
 2. **Na franxa**, `Strip`.
-3. **Nas filas**, a fila sae dunha división, coma as tabs da barra: a distancia desde o bordo de arriba da lista, entre o alto dunha fila. A entrada é a de arriba, `top`, máis esa fila; se existe, `Entry`, e se non, `Panel`: as filas despois da última entrada. A fila cortada abaixo tamén conta. Desde a 5.3, a lista empeza debaixo da fila do filtro, se a ten.
+3. **Nas filas**, a fila sae dunha división, coma as tabs da barra: a distancia desde o bordo de arriba da lista, entre o alto dunha fila. A entrada é a de arriba, `top`, máis esa fila; se existe, `Entry`, e se non, `Panel`: as filas despois da última entrada. A fila cortada abaixo tamén conta. Desde a 5.3, a lista empeza debaixo da fila do filtro, se a ten, e desde a 5.5 remata enriba da liña da nota, se a ten.
 4. **This PC**, desde a 5.3: no seu resalte, `ThisPc`, se a cabeceira di que leva a algures (`header.this_pc`); en This PC mesmo, non, e ese punto é `Panel`.
 5. **No texto da cabeceira**, a columna sae doutra división, desde o lado esquerdo do texto, entre o ancho dunha cela; se está nas celas dunha parte da ruta (`contains`), `Crumb`. O `\` entre dúas partes non é de ningunha: non leva a ningún sitio.
-6. **O resto**, `Panel`: o bordo, as liñas, os lados da cabeceira e a cabeceira fóra de This PC e das partes da ruta; e, desde a 5.3, a fila do filtro, que non está nin na lista nin no texto da cabeceira.
+6. **O resto**, `Panel`: o bordo, as liñas, os lados da cabeceira e a cabeceira fóra de This PC e das partes da ruta; e, desde a 5.3, a fila do filtro, que non está nin na lista nin no texto da cabeceira; e, desde a 5.5, a nota e a súa liña, que tampouco, coma comproba a súa proba. O comentario de `Part::Panel` nomea a nota desde `a05b058`: atopouse ao documentalo.
 
 - **As partes da ruta, en todo o alto da cabeceira**, e non só no seu resalte, coma as tabs da barra en todo o alto da súa fila.
 - As divisións non poden fallar: o punto está na lista ou no texto, así que as restas non son negativas, e `self.row` nunca é 0. O ancho da cela si pode ser 0, nunha fonte que non existe: entón a cabeceira non ten partes (`self.cell.width > 0`), coma comproba a proba desde `65703bb`; ata entón, ningunha probaba ese caso, e atopárono os mutantes.
@@ -12059,7 +12720,7 @@ pub fn wrap(text: &str, columns: usize) -> Vec<&str> {
 
 ## `crates/meiga-core/src/ui/explorer/tests.rs`
 
-Desde a subfase 5.2: as probas da disposición do panel, once na 5.2 e doce desde a 5.3, nun arquivo aparte, coma as do campo de texto ([`ui/field/tests.rs`](#cratesmeiga-coresrcuifieldtestsrs)): é un submódulo de `ui::explorer` (`#[cfg(test)] mod tests;`, ao final de `explorer.rs`), que ve tamén o seu privado. Non necesitan Windows nin fontes: as celas son as da fonte da barra a 100 %, coma números.
+Desde a subfase 5.2: as probas da disposición do panel, once na 5.2, doce desde a 5.3 e trece desde a 5.5, nun arquivo aparte, coma as do campo de texto ([`ui/field/tests.rs`](#cratesmeiga-coresrcuifieldtestsrs)): é un submódulo de `ui::explorer` (`#[cfg(test)] mod tests;`, ao final de `explorer.rs`), que ve tamén o seu privado. Non necesitan Windows nin fontes: as celas son as da fonte da barra a 100 %, coma números.
 
 ```rust
 use super::*;
@@ -12113,8 +12774,9 @@ const fn crumb(columns: Range<usize>, folder: usize) -> Crumb {
 | `the_scroll_stays_inside_the_entries` | Os casos de `set` e `by` de [`Scroll`](#que-entradas-mostran-as-filas-scroll), con 10 filas enteiras e 25 entradas, coma di o comentario, e con menos entradas ca filas: sempre desde a primeira; e que devolven se se moveu. |
 | `revealing_an_entry_moves_as_little_as_it_takes` | Os casos de `reveal`: unha entrada que se ve queda; unha por debaixo vai á última fila enteira, e unha por riba, á primeira, coma din os comentarios; e sen filas enteiras, queda. |
 | `messages_break_at_the_spaces` | As liñas da táboa de [`wrap`](#as-mensaxes-en-liñas-wrap): nos espazos, unha palabra máis longa ca unha liña onde ten que ser, sen os espazos dos extremos nin onde parte, as baleiras, e os caracteres anchos, cun carácter polo menos en cada liña, coma din os comentarios. |
+| `a_note_goes_at_the_bottom_and_the_rows_end_above_it` | Desde a 5.5. A táboa do exemplo coa nota: dúas liñas de 16, con 4 enriba e debaixo delas, e a liña enriba, coma di o comentario; as filas e a franxa ata o 759; 29 filas enteiras nos 698 píxeles; os sitios das dúas liñas; e 54 celas de 7 nos 383 píxeles. Coma din os outros comentarios, a nota non leva a ningures, `Panel`; o filtro conserva a nota, e a nota o filtro, e sen nota o panel volta ser o do exemplo, co filtro ou sen el. E, nun panel de 120 de alto, co filtro e unha nota de tres liñas, a nota nunca colle o sitio do filtro: empeza no 90, debaixo da súa liña, e as filas quedan sen alto. |
 
-**Como se comproba.** Estas probas comproban os rectángulos e as contas, sen debuxar nada. Que o programa debuxa o panel con eles, e leva a el o teclado e o rato, compróbano as probas de `explorer.rs`, cun lector de cartafoles falso ([Código › meiga › `explorer/tests.rs`](meiga.md#cratesmeigasrcexplorertestsrs)); e, coa xanela de meiga na pantalla, [`check-explorer.ps1`](ferramentas.md#toolscheck-explorerps1), que calcula o panel coma `Layout::new`, as súas filas e as partes da ruta, desde a 5.3 tamén This PC e, co filtro, a súa fila, e mira no rexistro dos fotogramas que cada cambio debuxa só o que ten que debuxar. A cobertura das liñas, só coas probas, na 5.2: `ui/explorer.rs`, o 99,19 %. Os mutantes, con `cargo mutants --in-diff` e o *diff* da 5.2, están cos do panel ([Código › meiga › `explorer/tests.rs`](meiga.md#cratesmeigasrcexplorertestsrs)): co código de `65703bb`, 537, e os 74 que sobreviven son 67 que só corren cunha xanela e 7 equivalentes ([Tecnoloxías › A cobertura e os mutantes](../tecnoloxias.md#64-a-cobertura-e-os-mutantes)). Os da 5.3, coa súa cobertura, tamén están cos do panel.
+**Como se comproba.** Estas probas comproban os rectángulos e as contas, sen debuxar nada. Que o programa debuxa o panel con eles, e leva a el o teclado e o rato, compróbano as probas de `explorer.rs`, cun lector de cartafoles falso ([Código › meiga › `explorer/tests.rs`](meiga.md#cratesmeigasrcexplorertestsrs)); e, coa xanela de meiga na pantalla, [`check-explorer.ps1`](ferramentas.md#toolscheck-explorerps1), que calcula o panel coma `Layout::new`, as súas filas e as partes da ruta, desde a 5.3 tamén This PC e, co filtro, a súa fila, e mira no rexistro dos fotogramas que cada cambio debuxa só o que ten que debuxar; desde a 5.5, mira tamén que Intro, nunha tab sen *prompt*, dá unha nota. A cobertura das liñas, só coas probas, na 5.2: `ui/explorer.rs`, o 99,19 %. Os mutantes, con `cargo mutants --in-diff` e o *diff* da 5.2, están cos do panel ([Código › meiga › `explorer/tests.rs`](meiga.md#cratesmeigasrcexplorertestsrs)): co código de `65703bb`, 537, e os 74 que sobreviven son 67 que só corren cunha xanela e 7 equivalentes ([Tecnoloxías › A cobertura e os mutantes](../tecnoloxias.md#64-a-cobertura-e-os-mutantes)). Os da 5.3, coa súa cobertura, tamén están cos do panel.
 
 ## `crates/meiga-core/src/explorer/mod.rs`
 
@@ -15410,7 +16072,7 @@ cargo bench -p meiga-core --bench scanner -- [--rounds <n>] [<recording>...]
   | `links` | Arquivos con ligazóns, dous OSC 8 en cada fila, coma os escribe `ls --hyperlink`. |
 
   Despois, as catro gravacións das probas de `meiga-core`, que entran no programa con `include_bytes!`, e as que se lle dean, cos seus bloques e o seu tamaño (`Output::recorded`).
-- **Cada rolda** le cada saída cun escáner novo e despois cun terminal novo, do tamaño da saída, bloque a bloque, coma o fío lector dunha tab (`round`): cada bloque cópiase primeiro, sen medilo, nun búfer do tamaño do maior, coma o escribe ReadFile, e despois mídense nel o escáner, contando o que atopa, ou o terminal, con `feed`, que inclúe o escáner; e, ao final, `end_sync`, se queda aberta unha actualización sincronizada. Así, coma en meiga, o escáner le o que acaba de escribir ReadFile, e o parser, o que acaba de ler o escáner: se lese os bloques uns detrás doutros desde a memoria, o escáner, o primeiro en tocalos, pagaría traelos á caché, e coa saída máis densa en cores levaría o 1,1 % e non o 0,25 % (a primeira versión, [ADR 0032 › Alternativas consideradas](../adr/0032-o-escaner-osc.md#alternativas-consideradas)). O reloxo que mide cada bloque, `Instant`, pesa máis ca o escáner nos bloques de poucos bytes, coma os das gravacións pequenas. `black_box` impide que o compilador quite un traballo cuxo resultado non se usa, ou que adiante algo porque coñece os bytes. Primeiro fai unha rolda que non conta, para ter todo na memoria; despois, 11, salvo que `--rounds` diga outra cousa.
+- **Cada rolda** le cada saída cun escáner novo e despois cun terminal novo, do tamaño da saída, bloque a bloque, coma o fío lector dunha tab (`round`): cada bloque cópiase primeiro, sen medilo, nun búfer do tamaño do maior, coma o escribe ReadFile, e despois mídense nel o escáner, contando o que atopa, ou o terminal, con `feed`, que inclúe o escáner; e, ao final, `end_sync`, se queda aberta unha actualización sincronizada. Así, coma en meiga, o escáner le o que acaba de escribir ReadFile, e o parser, o que acaba de ler o escáner: se lese os bloques uns detrás doutros desde a memoria, o escáner, o primeiro en tocalos, pagaría traelos á caché, e coa saída máis densa en cores levaría o 1,1 % e non o 0,25 % (a primeira versión, [ADR 0032 › Alternativas consideradas](../adr/0032-o-escaner-osc.md#alternativas-consideradas)). O reloxo que mide cada bloque, `Instant`, pesa máis ca o escáner nos bloques de poucos bytes, coma os das gravacións pequenas. `black_box` impide que o compilador quite un traballo cuxo resultado non se usa, ou que adiante algo porque coñece os bytes. Desde a 5.5, o escáner dálle a cada `Report` tamén onde remata o seu OSC, e os dous van a `black_box` (`|report, end|`). Primeiro fai unha rolda que non conta, para ter todo na memoria; despois, 11, salvo que `--rounds` diga outra cousa.
 - **O que mostra**, unha fila por saída: os bytes, os bloques, o que atopou o escáner, a mediana dos tempos do escáner e do terminal, e o tempo do escáner fronte ao do terminal, en %: a mediana das roldas, e a máis baixa e a máis alta. Cada porcentaxe compara as dúas medidas dunha rolda, coa mesma saída. `median` ordena os valores e dá o do medio; despois, as porcentaxes quedan ordenadas, e a primeira e a última son a máis baixa e a máis alta. `max(1e-9)` evita dividir por cero.
 - **Unha ruta relativa** dunha gravación tómase desde o cartafol do *workspace*, onde se executa cargo (`from_workspace`): `cargo bench` executa o *benchmark* no cartafol de `meiga-core`, e unha ruta coma `.perf\bigfile.mrec` non se atoparía (`e7be009`). `env!("CARGO_MANIFEST_DIR")` é o cartafol de `meiga-core` ao compilar, e os dous `..` levan ao do *workspace*.
 - `--bench`, o argumento que `cargo bench` lle dá a todos os *benchmarks*, ignórase. Unha opción que non existe, ou `--rounds` sen un número maior ca 0, mostra o uso e remata co código 2; unha gravación que non se pode ler, co 1.
@@ -15492,7 +16154,7 @@ cargo run --release -p meiga-core --example replay -- <recording> [--rounds <n>]
 - Cada rolda dálle todos os bloques, en orde e tal como chegaron, a un terminal novo do tamaño da gravación, e mide o tempo, en MB de saída por segundo (1 MB = 1 000 000 bytes). Hai 5 roldas, salvo que `--rounds` diga outra cousa, e ao final mostra a mediana, a mínima e a máxima. A velocidade só di algo cunha gravación grande: as pequenas len en microsegundos.
 - **As actualizacións sincronizadas** que o programa non remata móstranse cando vence o seu tempo, contado cos momentos da gravación, como fai meiga desde a subfase 1.6 co temporizador dos fotogramas: `sync_end` é o momento da gravación en que vence a que está pendente, e o primeiro bloque que chega despois remátaa con `end_sync`.
 - As respostas recóllense despois de cada bloque, como fai o fío lector, que llas envía ao programa.
-- **`--screen`** mostra ao final o que hai na pantalla: as filas con texto, numeradas desde 1 como nas secuencias de control; o cursor; o título; desde a subfase 4.1, o que dixo a shell, o seu cartafol, de Windows ou dunha URL co seu equipo, a súa última marca, coa súa letra, e o código de saída da última orde; os modos activos; e as respostas, cos caracteres de control á vista (␛ é ESC, ␍ é CR…), como o exemplo `conpty`. Se queda unha actualización sincronizada pendente, móstraa antes.
+- **`--screen`** mostra ao final o que hai na pantalla: as filas con texto, numeradas desde 1 como nas secuencias de control; o cursor; o título; desde a subfase 4.1, o que dixo a shell, o seu cartafol, de Windows ou dunha URL co seu equipo, a súa última marca, coa súa letra, e o código de saída da última orde; os modos activos; e as respostas, cos caracteres de control á vista (␛ é ESC, ␍ é CR…), como o exemplo `conpty`. Se queda unha actualización sincronizada pendente, móstraa antes. Desde a 5.5, un B móstrase igual, `B, the command`, diga ou non a súa shell (`Mark::Command(_)`): `replay` non mostra a shell que di.
 - Os erros de uso (sen gravación, unha opción que non existe, `--rounds` sen un número maior ca 0 ou dúas gravacións) mostran o uso e rematan co código 2; unha gravación que non se pode ler, co 1.
 
 Por exemplo, coa gravación de `cmd /c echo ola`:

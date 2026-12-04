@@ -1,6 +1,6 @@
 # Código › ferramentas (`tools/`)
 
-> Estado: subfase 5.4. Na 5.4, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén a busca debaixo do cartafol do panel, nun paso novo, o sexto: que as letras buscan tamén nos cartafoles de debaixo, nun fío propio, `folder search`, de prioridade máis baixa ca a normal; que Intro nun arquivo atopado debaixo vai ao seu cartafol, co arquivo seleccionado, e remata a busca e o seu fío; que un cartafol de debaixo do oculto só se atopa con Ctrl+H, e Intro entra nel; que Esc borra o filtro, co cartafol que leva ao arquivo seleccionado, e a busca garda o seu fío mentres o panel segue no cartafol; e que, cando o panel se pecha, o fío remata, e despois meiga case non usa o procesador. Fóra do oculto, os nomes debaixo do cartafol da comprobación xa non teñen as letras que teclea para filtralo, `beta\info.log` e `many\row NN.csv`, e o oculto ten dentro un cartafol cun arquivo, `nest\egg.log`; os pasos de despois do quinto levan un número máis: 12 liñas `OK:`. Na 5.3, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén o filtro do explorador, nun paso novo, o quinto: que as letras, tamén o carácter dun código de Alt, filtran as entradas, nunha fila debaixo da ruta, desde a mellor, seleccionada, debuxando o panel enteiro só cando a fila chega e cando se vai; que Retroceso borra a última letra, e o que baleira o filtro non sobe ao cartafol de enriba mentres se repite; que Esc borra o filtro, coa mesma entrada seleccionada; que Ctrl+V pega nel; e que o cursor do filtro se vai sen o foco, e volta e pestanexa con el, cos axustes do cursor de Windows, coma `check-rename.ps1`; e, no décimo, que un clic en This PC, á esquerda da ruta, vai alí, coa unidade de onde vén seleccionada. Tab ocupa o sitio de X coma a tecla que non debuxa nada, porque X escribe agora no filtro; e a comprobación usa o portapapeis, e devólvelle ao final o texto que tiña: 11 liñas `OK:`. E as cinco comprobacións que usan o portapapeis, [`check-mouse.ps1`](#toolscheck-mouseps1), [`check-resize.ps1`](#toolscheck-resizeps1), [`check-tabs.ps1`](#toolscheck-tabsps1), [`check-exit.ps1`](#toolscheck-exitps1) e `check-explorer.ps1`, len o seu texto antes de facer nada, outra vez mentres outro programa o teña aberto, e paran antes de cambialo se ten outra cousa ca texto, coma unha imaxe ou arquivos, ou se non o poden ler; ao final, devolven o texto coma texto. Ata entón, perdían o que non era texto, e baleiraban o portapapeis se outro programa o tiña aberto cando o lían. Na 5.2 chegou [`check-explorer.ps1`](#toolscheck-explorerps1), que comproba co teclado e co rato o panel do explorador: onde se abre, o que debuxa cada cambio, os cartafoles nos que entra e dos que sobe, ata This PC, as teclas que lle colle ao programa, que segue aberto cando a xanela cambia de tamaño ou se minimiza, e que se pecha co seu atallo, con Esc, cun botón que baixa fóra del, que non fai nada máis, coa súa tab e coa xanela: 10 liñas `OK:`; corre na CI despois de `check-titlebar.ps1`. As oito comprobacións que calculan a barra, `check-tabs.ps1`, `check-tabbar.ps1`, `check-menu.ps1`, `check-rename.ps1`, `check-profiles.ps1`, `check-exit.ps1`, `check-manytabs.ps1` e `check-titlebar.ps1`, poñen as tabs despois do botón do explorador, e as que o necesitan, tamén o seu rectángulo; `check-menu.ps1` escribe o seu texto debaixo do menú desde a décima columna; `check-manytabs.ps1` usa unha xanela de 1015 × 400 píxeles a escala 100 %, 32 máis ancha, para que sigan cabendo 7 tabs; e `check-powershell.ps1` atopa 35 scripts. Na 5.1, os scripts non cambiaron. Na 4.5 chegou [`check-state.ps1`](#toolscheck-stateps1), que comproba coa xanela o estado de cada tab, coas catro shells: que a copia dunha tab e o reinicio do seu programa empezan no cartafol da súa shell, tamén en WSL, co seu `--cd`; que a xanela mostra o nome dese cartafol, ou `~` no persoal, mentres o programa non dá título, ou só a súa ruta; que pechar unha tab, ou a xanela, mentres corre unha orde nela pregunta antes, nunha caixa de mensaxe, e no seu *prompt* non; e que o fin do programa da última tab pecha a xanela sen preguntar: 22 liñas `OK:` sen WSL, coma na CI, e 30 con el; `check-shortcuts.ps1` corre na CI despois del; e `check-powershell.ps1` atopa 34 scripts. Na 4.4 chegou [`check-bash.ps1`](#toolscheck-bashps1), que comproba a integración de bash, `shell-integration/meiga.bash`, en bash interactivas de verdade, en WSL ou no bash de Linux, cos seus sete casos, e que corre tamén na CI de Linux; [`check-shell.ps1`](#toolscheck-shellps1) comproba tamén que meiga escribe o script de bash, e lles dá ás súas tabs a súa ruta en `MEIGA_BASH`, con `MEIGA_BASH/p` no `WSLENV`, en vez dos doutro meiga, e ningún con `shell_integration = false`; e, con WSL, arranca meiga unha oitava vez, cunha tab dunha distribución que atopa meiga, cuxo bash carga o script, sen cambiar o seu historial, se a shell de *login* desa distribución é bash 5.1 ou máis novo: nove liñas `OK:` sen WSL, coma na CI, ou sen ese bash, e dez con el; [`check-profiles.ps1`](#toolscheck-profilesps1) espera tamén `MEIGA_BASH` no programa da primeira tab, e `MEIGA_BASH/p` no seu `WSLENV`; e `check-powershell.ps1` atopa 33 scripts. Na 4.3, [`check-shell.ps1`](#toolscheck-shellps1) comproba tamén a integración de cmd: arranca meiga sete veces, e non catro, e nos tres arranques novos a primeira tab corre cmd. Co Command Prompt coma perfil por defecto, a tab corre exactamente a liña de comandos do perfil, o `cmd.exe` do cartafol do sistema, e ten no seu contorno o `PROMPT` da integración, coas marcas arredor de `$P$G`; con `shell_integration = false`, a mesma liña e o `PROMPT` que pon cmd sen ningún, `$P$G`; e con `cmd` coma programa da liña de comandos de meiga e `$P$_$G` coma `PROMPT` do usuario, as marcas arredor del. As tabs de cmd din só a liña do seu `PROMPT`, e as de PowerShell din tamén o seu `PROMPT`, que non teñen. Os outros scripts non cambiaron, e `check-powershell.ps1` segue atopando 32. Na 4.2 chegou [`check-shell.ps1`](#toolscheck-shellps1), que comproba a integración da shell de PowerShell en meiga: que escribe o seu script tal cal en `%LOCALAPPDATA%\meiga\meiga.ps1`, tamén nun cartafol con comiñas, espazos e un acento, e non o escribe outra vez se xa está; que as súas tabs de PowerShell 7 e de Windows PowerShell, e a do programa da súa liña de comandos, `pwsh -NoLogo`, corren a liña de comandos do perfil cos argumentos que cargan o script, e que o script queda cargado nelas, despois dos perfís do usuario; que `shell_integration = false` a apaga; e que a orde que teclea nelas non queda no historial de PSReadLine do usuario; `check-profiles.ps1` espera eses argumentos nas dúas PowerShell que atopa meiga; e `check-powershell.ps1` atopa 32 scripts. Na 4.1, os scripts non cambiaron. Na 3.3 chegou [`check-rename.ps1`](#toolscheck-renameps1), que comproba coa xanela a edición do nome dunha tab: que se abre co dobre clic, con *Rename tab* no menú da tab e con Ctrl+Maiús+R, tamén nunha tab oculta, que se mostra, e que dous clics na tab cun botón entre eles non a abren; que o campo só debuxa na súa tab, onde o seu cursor pestanexa coa xanela co foco; as teclas e os clics que lle quita ao programa, e o carácter dun código de Alt, que escribe; que un botón que baixa fóra do campo, no terminal ou onde manexa o rato Windows, garda o nome, e despois fai o seu: o dobre clic no sitio para arrastrar a xanela maximízaa, e outro restáuraa; que, mentres segue abaixo un botón que baixou no terminal ou na barra, o rato é deles, e non do campo; e o nome que levan a xanela e as copias da tab, tamén cando o programa dá títulos ou se reinicia; e, como o menú dunha tab ten agora primeiro *Rename tab*, `check-menu.ps1`, `check-exit.ps1` e `check-profiles.ps1` baixan nel un elemento máis: `check-menu.ps1` conta sete entradas, nun menú de 201 píxeles de alto ao 100 %, e as súas frechas, no paso 11, son ↓ tres veces e ↑, e comproba tamén que o menú se pecha cando un botón baixa na banda de enriba das tabs, onde manexa o rato Windows; e `check-powershell.ps1` atopa 31 scripts. Na 3.2, os scripts non cambiaron. Na 3.1, `check-tabbar.ps1` comproba tamén o título dunha tab despois dun reinicio da pantalla (`ESC c`): que o reinicio o mantén, e só debuxa o terminal; que os títulos que o programa gardou, despois do reinicio e antes del, voltan cando os volta dar; e que un título de 1001 caracteres se ignora, e non debuxa nada na barra; e, no paso 7, que o mesmo título unha e outra vez, nunha tab oculta, xa non esperta a xanela, como moito 20 veces por segundo; os outros scripts non cambiaron. No mantemento M3, `check-exit.ps1` comproba tamén que a tab dun programa cuxo cartafol non existe o di, cunha liña entre o erro e o aviso, coma o Windows Terminal; le as prioridades percorrendo só os fíos de meiga, e mira o lector dun programa reiniciado nunha tab oculta desde que leva o número do programa; e, no último paso, abre unha terceira tab e pecha a xanela en canto aparece o escritor da súa sesión, para que esta se peche mentres se crea; e `check-window.ps1` pecha meiga en canto pinta, mentres a shell da súa tab arranca; os outros scripts non cambiaron. Na 2.9 chegou [`check-titlebar.ps1`](#toolscheck-titlebarps1), que comproba a barra de título de meiga, a barra de tabs, que chega ata o bordo de arriba da xanela: a banda enriba das tabs que redimensiona a xanela, e o marco de Windows nos outros lados; o que é para Windows cada parte da xanela; os botóns de minimizar, maximizar e pechar, e o menú da xanela; o dobre clic, o tamaño mínimo e o foco. As comprobacións que calculan a barra, `check-tabbar.ps1`, `check-menu.ps1`, `check-profiles.ps1`, `check-tabs.ps1`, `check-exit.ps1` e `check-manytabs.ps1`, contan coa banda e cos botóns da xanela, e `check-manytabs.ps1` usa unha xanela máis ancha, de 983 × 400 píxeles a escala 100 %, para que sigan cabendo 7 tabs e non 8; `check-exit.ps1`, `check-mouse.ps1` e `check-resize.ps1` pregúntanlle ao terminal o tamaño en píxeles da súa zona de texto, porque a área cliente xa non di as celas, e coa consola de Windows, que se traga a pregunta, as dúas primeiras calculan as celas coa xanela e avisan, e `check-resize.ps1` para no momento; e o punto ao que `Move-Pointer` aparta o punteiro, 8 píxeles por riba da área cliente, está agora fóra da xanela, por riba dela; os outros scripts non cambiaron. No mantemento M2, `check-exit.ps1` comproba tamén o peche ao saír: cando se pecha a xanela e a sesión dunha tab non remata, porque o seu programa arranca outro mentres se pecha a consola, meiga agarda por ela ata que a remata o seu escritor, cando pasan 10 s sen que remate ningún dos seus programas, e despois sae sen deixar nada das súas tabs; e `check-profiles.ps1` e `check-tabs.ps1` agardan a que se calmen as shells das tabs, e os programas que arrancaron elas, antes de pechalas, e `check-profiles.ps1` dálle a meiga para saír o tempo das shells do usuario; os outros scripts non cambiaron. Na 2.8 chegou `check-manytabs.ps1`, que comproba que meiga mantén manexábeis 30 tabs: o ancho mínimo das tabs, e a franxa onde van despois, que desprazan a roda e os seus botóns, cun clic e mantidos; que cada tab se mostra cun clic; que as tabs que pecha o rato deixan as outras no seu sitio mentres o punteiro segue na barra, e que o teclado e a última tab as recolocan no momento; que a tab que se mostra vai á vista, tamén co menú do teclado; e os indicadores dunha tab oculta, a actividade, a campá e o fin, que só debuxan o seu título; `check-tabs.ps1` conta co indicador da actividade: a saída dunha tab oculta debuxa só a súa tab na barra, unha vez; e `check-exit.ps1`, co do fin: o fin dunha tab oculta co código 4 debuxa só a súa tab; os outros scripts non cambiaron. Na 2.7 chegou `check-exit.ps1`, que comproba o que fai meiga cando remata o programa dunha tab: o código 0 pecha a tab, oculta ou á vista, e a última pecha a xanela; outro fin deixa a tab, que di como rematou o programa, ou por que non arrancou, e o que se pode facer entón; sen programa, Intro reinicia o programa na mesma tab, Ctrl+D pecha a tab, e as outras teclas non fan nada; *Restart tab* reinicia o programa dunha tab oculta sen mostrala; e os fins que chegan coa caixa de mensaxe aberta pechan as súas tabs cando se pecha ela; `check-menu.ps1` conta co elemento novo do menú, *Restart tab*; os outros scripts non cambiaron. Na 2.6 chegou `check-shortcuts.ps1`, que comproba os atallos de teclado de meiga: a caixa de mensaxe cos erros da táboa `[shortcuts]` do `config.toml`; as teclas que lle chegan ao programa, tamén con AltGr e mentres repite unha que baixou para el, e as que colle meiga, tamén mentres repiten; e os atallos que mostran, abren, duplican e pechan as tabs e abren os perfís, cos que o arquivo engade, cambia e libera; os outros scripts non cambiaron. Na 2.5 chegou `check-profiles.ps1`, que comproba os perfís e a configuración de meiga: a caixa de mensaxe cos erros do `config.toml`, o perfil e o contorno da primeira tab, o menú dos perfís, co teclado e co rato, cada perfil que atopa meiga, o botón + e *Duplicate tab*; e as comprobacións con xanela lanzan meiga cun `APPDATA` baleiro, para que o `config.toml` de quen as executa non cambie o que comproban, e `check-tabbar.ps1` e `check-menu.ps1` deixan sitio na barra para o botón dos perfís. Na 2.4 chegou `check-menu.ps1`, que comproba co rato e co teclado o menú dunha tab de meiga: onde se abre, o que debuxa cada cambio, o que fan os seus elementos, as teclas que lle quita ao programa e cando se pecha; os outros scripts non cambiaron. Na 2.3 chegou `check-tabbar.ps1`, que comproba co rato a barra de tabs de meiga: os botóns que abren e pechan as tabs, os clics nas tabs, o que debuxa cada cambio, cantas veces esperta a xanela un programa que cambia o título sen parar ou que o repite, e que a barra non perde o rato cando un atallo mostra outra tab; `check-mouse.ps1` e `check-resize.ps1` contan co alto da barra, e `check-tabs.ps1` comproba tamén que a xanela leva ao portapapeis o texto que un programa copia dentro dunha actualización sincronizada que ela remata á súa hora límite, e que non leva o que copiou unha tab oculta dentro dunha que segue aberta ao mostrala; os outros scripts non cambiaron. Na 2.2 chegou `check-tabs.ps1`, que comproba as tabs de meiga: os atallos que as abren, as mostran e as pechan, e o que fai e o que non fai unha tab oculta. No mantemento M1, `fetch-conpty.ps1` fixou o ConPTY 1.25.261109001.
+> Estado: subfase 5.5. Na 5.5, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén as accións do panel, nun paso novo, o décimo terceiro: que Intro, nunha tab cuxo programa non di o seu *prompt*, non entra no cartafol, e unha nota ao pé do panel di por que; e, nunha copia da tab cunha PowerShell interactiva coa integración de meiga, que Intro nun cartafol leva alí a shell, sen Ctrl+C se non se tecleou nada, que Intro nun arquivo escribe a súa ruta no *prompt*, que Intro nun cartafol despois dunha liña tecleada a cancela antes con Ctrl+C, que, cando Ctrl+C non a cancela, a nota dío aos 2 s, salvo que antes chegue unha tecla ou un clic, e que Ctrl+Intro abre alí unha tab, xusto despois da do panel; e que o panel se pecha despois de cada acción. Os pasos 4 a 7 entran nos cartafoles con →, que segue entrando, e non con Intro, e o último leva un número máis: 13 liñas `OK:`. [`check-shell.ps1`](#toolscheck-shellps1) espera no `PROMPT` de cmd a marca B que di a súa shell, `$E]133;B;meiga=cmd$E\`; e [`check-bash.ps1`](#toolscheck-bashps1), a de bash, `133;B;meiga=bash`, e o D que escribe bash ao saír, e comproba tamén que unha *trap* de EXIT do usuario segue correndo despois dese D, co `$?` de verdade, tamén cando `set -e` remata a shell, e unha de ERR, unha vez por cada orde que falla; e que un `bash -ic`, que non mostra ningún *prompt*, non deixa ningún D na súa saída. Na 5.4, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén a busca debaixo do cartafol do panel, nun paso novo, o sexto: que as letras buscan tamén nos cartafoles de debaixo, nun fío propio, `folder search`, de prioridade máis baixa ca a normal; que Intro nun arquivo atopado debaixo vai ao seu cartafol, co arquivo seleccionado, e remata a busca e o seu fío; que un cartafol de debaixo do oculto só se atopa con Ctrl+H, e Intro entra nel; que Esc borra o filtro, co cartafol que leva ao arquivo seleccionado, e a busca garda o seu fío mentres o panel segue no cartafol; e que, cando o panel se pecha, o fío remata, e despois meiga case non usa o procesador. Fóra do oculto, os nomes debaixo do cartafol da comprobación xa non teñen as letras que teclea para filtralo, `beta\info.log` e `many\row NN.csv`, e o oculto ten dentro un cartafol cun arquivo, `nest\egg.log`; os pasos de despois do quinto levan un número máis: 12 liñas `OK:`. Na 5.3, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén o filtro do explorador, nun paso novo, o quinto: que as letras, tamén o carácter dun código de Alt, filtran as entradas, nunha fila debaixo da ruta, desde a mellor, seleccionada, debuxando o panel enteiro só cando a fila chega e cando se vai; que Retroceso borra a última letra, e o que baleira o filtro non sobe ao cartafol de enriba mentres se repite; que Esc borra o filtro, coa mesma entrada seleccionada; que Ctrl+V pega nel; e que o cursor do filtro se vai sen o foco, e volta e pestanexa con el, cos axustes do cursor de Windows, coma `check-rename.ps1`; e, no décimo, que un clic en This PC, á esquerda da ruta, vai alí, coa unidade de onde vén seleccionada. Tab ocupa o sitio de X coma a tecla que non debuxa nada, porque X escribe agora no filtro; e a comprobación usa o portapapeis, e devólvelle ao final o texto que tiña: 11 liñas `OK:`. E as cinco comprobacións que usan o portapapeis, [`check-mouse.ps1`](#toolscheck-mouseps1), [`check-resize.ps1`](#toolscheck-resizeps1), [`check-tabs.ps1`](#toolscheck-tabsps1), [`check-exit.ps1`](#toolscheck-exitps1) e `check-explorer.ps1`, len o seu texto antes de facer nada, outra vez mentres outro programa o teña aberto, e paran antes de cambialo se ten outra cousa ca texto, coma unha imaxe ou arquivos, ou se non o poden ler; ao final, devolven o texto coma texto. Ata entón, perdían o que non era texto, e baleiraban o portapapeis se outro programa o tiña aberto cando o lían. Na 5.2 chegou [`check-explorer.ps1`](#toolscheck-explorerps1), que comproba co teclado e co rato o panel do explorador: onde se abre, o que debuxa cada cambio, os cartafoles nos que entra e dos que sobe, ata This PC, as teclas que lle colle ao programa, que segue aberto cando a xanela cambia de tamaño ou se minimiza, e que se pecha co seu atallo, con Esc, cun botón que baixa fóra del, que non fai nada máis, coa súa tab e coa xanela: 10 liñas `OK:`; corre na CI despois de `check-titlebar.ps1`. As oito comprobacións que calculan a barra, `check-tabs.ps1`, `check-tabbar.ps1`, `check-menu.ps1`, `check-rename.ps1`, `check-profiles.ps1`, `check-exit.ps1`, `check-manytabs.ps1` e `check-titlebar.ps1`, poñen as tabs despois do botón do explorador, e as que o necesitan, tamén o seu rectángulo; `check-menu.ps1` escribe o seu texto debaixo do menú desde a décima columna; `check-manytabs.ps1` usa unha xanela de 1015 × 400 píxeles a escala 100 %, 32 máis ancha, para que sigan cabendo 7 tabs; e `check-powershell.ps1` atopa 35 scripts. Na 5.1, os scripts non cambiaron. Na 4.5 chegou [`check-state.ps1`](#toolscheck-stateps1), que comproba coa xanela o estado de cada tab, coas catro shells: que a copia dunha tab e o reinicio do seu programa empezan no cartafol da súa shell, tamén en WSL, co seu `--cd`; que a xanela mostra o nome dese cartafol, ou `~` no persoal, mentres o programa non dá título, ou só a súa ruta; que pechar unha tab, ou a xanela, mentres corre unha orde nela pregunta antes, nunha caixa de mensaxe, e no seu *prompt* non; e que o fin do programa da última tab pecha a xanela sen preguntar: 22 liñas `OK:` sen WSL, coma na CI, e 30 con el; `check-shortcuts.ps1` corre na CI despois del; e `check-powershell.ps1` atopa 34 scripts. Na 4.4 chegou [`check-bash.ps1`](#toolscheck-bashps1), que comproba a integración de bash, `shell-integration/meiga.bash`, en bash interactivas de verdade, en WSL ou no bash de Linux, cos seus sete casos, e que corre tamén na CI de Linux; [`check-shell.ps1`](#toolscheck-shellps1) comproba tamén que meiga escribe o script de bash, e lles dá ás súas tabs a súa ruta en `MEIGA_BASH`, con `MEIGA_BASH/p` no `WSLENV`, en vez dos doutro meiga, e ningún con `shell_integration = false`; e, con WSL, arranca meiga unha oitava vez, cunha tab dunha distribución que atopa meiga, cuxo bash carga o script, sen cambiar o seu historial, se a shell de *login* desa distribución é bash 5.1 ou máis novo: nove liñas `OK:` sen WSL, coma na CI, ou sen ese bash, e dez con el; [`check-profiles.ps1`](#toolscheck-profilesps1) espera tamén `MEIGA_BASH` no programa da primeira tab, e `MEIGA_BASH/p` no seu `WSLENV`; e `check-powershell.ps1` atopa 33 scripts. Na 4.3, [`check-shell.ps1`](#toolscheck-shellps1) comproba tamén a integración de cmd: arranca meiga sete veces, e non catro, e nos tres arranques novos a primeira tab corre cmd. Co Command Prompt coma perfil por defecto, a tab corre exactamente a liña de comandos do perfil, o `cmd.exe` do cartafol do sistema, e ten no seu contorno o `PROMPT` da integración, coas marcas arredor de `$P$G`; con `shell_integration = false`, a mesma liña e o `PROMPT` que pon cmd sen ningún, `$P$G`; e con `cmd` coma programa da liña de comandos de meiga e `$P$_$G` coma `PROMPT` do usuario, as marcas arredor del. As tabs de cmd din só a liña do seu `PROMPT`, e as de PowerShell din tamén o seu `PROMPT`, que non teñen. Os outros scripts non cambiaron, e `check-powershell.ps1` segue atopando 32. Na 4.2 chegou [`check-shell.ps1`](#toolscheck-shellps1), que comproba a integración da shell de PowerShell en meiga: que escribe o seu script tal cal en `%LOCALAPPDATA%\meiga\meiga.ps1`, tamén nun cartafol con comiñas, espazos e un acento, e non o escribe outra vez se xa está; que as súas tabs de PowerShell 7 e de Windows PowerShell, e a do programa da súa liña de comandos, `pwsh -NoLogo`, corren a liña de comandos do perfil cos argumentos que cargan o script, e que o script queda cargado nelas, despois dos perfís do usuario; que `shell_integration = false` a apaga; e que a orde que teclea nelas non queda no historial de PSReadLine do usuario; `check-profiles.ps1` espera eses argumentos nas dúas PowerShell que atopa meiga; e `check-powershell.ps1` atopa 32 scripts. Na 4.1, os scripts non cambiaron. Na 3.3 chegou [`check-rename.ps1`](#toolscheck-renameps1), que comproba coa xanela a edición do nome dunha tab: que se abre co dobre clic, con *Rename tab* no menú da tab e con Ctrl+Maiús+R, tamén nunha tab oculta, que se mostra, e que dous clics na tab cun botón entre eles non a abren; que o campo só debuxa na súa tab, onde o seu cursor pestanexa coa xanela co foco; as teclas e os clics que lle quita ao programa, e o carácter dun código de Alt, que escribe; que un botón que baixa fóra do campo, no terminal ou onde manexa o rato Windows, garda o nome, e despois fai o seu: o dobre clic no sitio para arrastrar a xanela maximízaa, e outro restáuraa; que, mentres segue abaixo un botón que baixou no terminal ou na barra, o rato é deles, e non do campo; e o nome que levan a xanela e as copias da tab, tamén cando o programa dá títulos ou se reinicia; e, como o menú dunha tab ten agora primeiro *Rename tab*, `check-menu.ps1`, `check-exit.ps1` e `check-profiles.ps1` baixan nel un elemento máis: `check-menu.ps1` conta sete entradas, nun menú de 201 píxeles de alto ao 100 %, e as súas frechas, no paso 11, son ↓ tres veces e ↑, e comproba tamén que o menú se pecha cando un botón baixa na banda de enriba das tabs, onde manexa o rato Windows; e `check-powershell.ps1` atopa 31 scripts. Na 3.2, os scripts non cambiaron. Na 3.1, `check-tabbar.ps1` comproba tamén o título dunha tab despois dun reinicio da pantalla (`ESC c`): que o reinicio o mantén, e só debuxa o terminal; que os títulos que o programa gardou, despois do reinicio e antes del, voltan cando os volta dar; e que un título de 1001 caracteres se ignora, e non debuxa nada na barra; e, no paso 7, que o mesmo título unha e outra vez, nunha tab oculta, xa non esperta a xanela, como moito 20 veces por segundo; os outros scripts non cambiaron. No mantemento M3, `check-exit.ps1` comproba tamén que a tab dun programa cuxo cartafol non existe o di, cunha liña entre o erro e o aviso, coma o Windows Terminal; le as prioridades percorrendo só os fíos de meiga, e mira o lector dun programa reiniciado nunha tab oculta desde que leva o número do programa; e, no último paso, abre unha terceira tab e pecha a xanela en canto aparece o escritor da súa sesión, para que esta se peche mentres se crea; e `check-window.ps1` pecha meiga en canto pinta, mentres a shell da súa tab arranca; os outros scripts non cambiaron. Na 2.9 chegou [`check-titlebar.ps1`](#toolscheck-titlebarps1), que comproba a barra de título de meiga, a barra de tabs, que chega ata o bordo de arriba da xanela: a banda enriba das tabs que redimensiona a xanela, e o marco de Windows nos outros lados; o que é para Windows cada parte da xanela; os botóns de minimizar, maximizar e pechar, e o menú da xanela; o dobre clic, o tamaño mínimo e o foco. As comprobacións que calculan a barra, `check-tabbar.ps1`, `check-menu.ps1`, `check-profiles.ps1`, `check-tabs.ps1`, `check-exit.ps1` e `check-manytabs.ps1`, contan coa banda e cos botóns da xanela, e `check-manytabs.ps1` usa unha xanela máis ancha, de 983 × 400 píxeles a escala 100 %, para que sigan cabendo 7 tabs e non 8; `check-exit.ps1`, `check-mouse.ps1` e `check-resize.ps1` pregúntanlle ao terminal o tamaño en píxeles da súa zona de texto, porque a área cliente xa non di as celas, e coa consola de Windows, que se traga a pregunta, as dúas primeiras calculan as celas coa xanela e avisan, e `check-resize.ps1` para no momento; e o punto ao que `Move-Pointer` aparta o punteiro, 8 píxeles por riba da área cliente, está agora fóra da xanela, por riba dela; os outros scripts non cambiaron. No mantemento M2, `check-exit.ps1` comproba tamén o peche ao saír: cando se pecha a xanela e a sesión dunha tab non remata, porque o seu programa arranca outro mentres se pecha a consola, meiga agarda por ela ata que a remata o seu escritor, cando pasan 10 s sen que remate ningún dos seus programas, e despois sae sen deixar nada das súas tabs; e `check-profiles.ps1` e `check-tabs.ps1` agardan a que se calmen as shells das tabs, e os programas que arrancaron elas, antes de pechalas, e `check-profiles.ps1` dálle a meiga para saír o tempo das shells do usuario; os outros scripts non cambiaron. Na 2.8 chegou `check-manytabs.ps1`, que comproba que meiga mantén manexábeis 30 tabs: o ancho mínimo das tabs, e a franxa onde van despois, que desprazan a roda e os seus botóns, cun clic e mantidos; que cada tab se mostra cun clic; que as tabs que pecha o rato deixan as outras no seu sitio mentres o punteiro segue na barra, e que o teclado e a última tab as recolocan no momento; que a tab que se mostra vai á vista, tamén co menú do teclado; e os indicadores dunha tab oculta, a actividade, a campá e o fin, que só debuxan o seu título; `check-tabs.ps1` conta co indicador da actividade: a saída dunha tab oculta debuxa só a súa tab na barra, unha vez; e `check-exit.ps1`, co do fin: o fin dunha tab oculta co código 4 debuxa só a súa tab; os outros scripts non cambiaron. Na 2.7 chegou `check-exit.ps1`, que comproba o que fai meiga cando remata o programa dunha tab: o código 0 pecha a tab, oculta ou á vista, e a última pecha a xanela; outro fin deixa a tab, que di como rematou o programa, ou por que non arrancou, e o que se pode facer entón; sen programa, Intro reinicia o programa na mesma tab, Ctrl+D pecha a tab, e as outras teclas non fan nada; *Restart tab* reinicia o programa dunha tab oculta sen mostrala; e os fins que chegan coa caixa de mensaxe aberta pechan as súas tabs cando se pecha ela; `check-menu.ps1` conta co elemento novo do menú, *Restart tab*; os outros scripts non cambiaron. Na 2.6 chegou `check-shortcuts.ps1`, que comproba os atallos de teclado de meiga: a caixa de mensaxe cos erros da táboa `[shortcuts]` do `config.toml`; as teclas que lle chegan ao programa, tamén con AltGr e mentres repite unha que baixou para el, e as que colle meiga, tamén mentres repiten; e os atallos que mostran, abren, duplican e pechan as tabs e abren os perfís, cos que o arquivo engade, cambia e libera; os outros scripts non cambiaron. Na 2.5 chegou `check-profiles.ps1`, que comproba os perfís e a configuración de meiga: a caixa de mensaxe cos erros do `config.toml`, o perfil e o contorno da primeira tab, o menú dos perfís, co teclado e co rato, cada perfil que atopa meiga, o botón + e *Duplicate tab*; e as comprobacións con xanela lanzan meiga cun `APPDATA` baleiro, para que o `config.toml` de quen as executa non cambie o que comproban, e `check-tabbar.ps1` e `check-menu.ps1` deixan sitio na barra para o botón dos perfís. Na 2.4 chegou `check-menu.ps1`, que comproba co rato e co teclado o menú dunha tab de meiga: onde se abre, o que debuxa cada cambio, o que fan os seus elementos, as teclas que lle quita ao programa e cando se pecha; os outros scripts non cambiaron. Na 2.3 chegou `check-tabbar.ps1`, que comproba co rato a barra de tabs de meiga: os botóns que abren e pechan as tabs, os clics nas tabs, o que debuxa cada cambio, cantas veces esperta a xanela un programa que cambia o título sen parar ou que o repite, e que a barra non perde o rato cando un atallo mostra outra tab; `check-mouse.ps1` e `check-resize.ps1` contan co alto da barra, e `check-tabs.ps1` comproba tamén que a xanela leva ao portapapeis o texto que un programa copia dentro dunha actualización sincronizada que ela remata á súa hora límite, e que non leva o que copiou unha tab oculta dentro dunha que segue aberta ao mostrala; os outros scripts non cambiaron. Na 2.2 chegou `check-tabs.ps1`, que comproba as tabs de meiga: os atallos que as abren, as mostran e as pechan, e o que fai e o que non fai unha tab oculta. No mantemento M1, `fetch-conpty.ps1` fixou o ConPTY 1.25.261109001.
 
 Scripts e modelos que axudan a compilar, revisar e empaquetar meiga. Non forman parte do programa. Os de medición do rendemento, en `tools/perf/`, explícanse á parte en [Código › medición](perf.md) e en [Código › escenarios de carga](escenarios.md).
 
@@ -20,13 +20,13 @@ Scripts e modelos que axudan a compilar, revisar e empaquetar meiga. Non forman 
 | [`check-rename.ps1`](#toolscheck-renameps1) | Comprobar coa xanela a edición do nome dunha tab de `meiga.exe`: que se abre co dobre clic, con *Rename tab* no menú da tab e con Ctrl+Maiús+R, tamén nunha tab oculta, que se mostra, e que dous clics na tab cun botón entre eles, no terminal, na banda, no campo ou no menú, non son un dobre clic; que o campo só debuxa na súa tab, onde o seu cursor pestanexa coa xanela co foco; que o programa non recibe as teclas do campo, e que as que baixaron antes para el lle chegan ao subir; que o campo escribe o carácter dun código de Alt; que a xanela captura o rato mentres o botón esquerdo segue abaixo no campo; que un clic fóra, no terminal, garda o nome, e tamén un botón que baixa onde manexa o rato Windows, que despois fai o seu, coma maximizar e restaurar a xanela; que, mentres segue abaixo un botón que baixou no terminal ou na barra, o rato é deles, e non do campo; que Intro garda o nome, que a xanela leva no seu título, Esc non, un nome só de espazos volta ao título do programa, e Intro sen cambiar o texto non garda ningún; que os títulos do programa non cambian o nome; que *Duplicate tab* copia o nome, e que reiniciar o programa o mantén; e que a edición remata coa tab cuxo programa remata. |
 | [`check-profiles.ps1`](#toolscheck-profilesps1) | Comprobar os perfís e a configuración de `meiga.exe`: que os erros do `config.toml` saen nunha caixa de mensaxe da súa xanela, sen parar nada; que a primeira tab corre o perfil por defecto, no seu cartafol e co contorno dun terminal; que Ctrl+Maiús+Espazo e o botón ▾ abren o menú dos perfís, e que cada perfil corre a súa shell no cartafol persoal, e as dúas PowerShell, coa integración da shell de meiga; que o + abre o perfil por defecto, e *Duplicate tab* repite o perfil e o cartafol; e, desde a 4.4, que o programa da primeira tab recibe a ruta do script de bash en `MEIGA_BASH`. |
 | [`check-shell.ps1`](#toolscheck-shellps1) | Comprobar a integración da shell de PowerShell, de cmd e de bash en `meiga.exe`: que escribe os seus scripts tal cal en `%LOCALAPPDATA%\meiga`, `meiga.ps1` e `meiga.bash`, e non os escribe outra vez se xa están; que as súas tabs de PowerShell 7 e de Windows PowerShell, e a do programa da súa liña de comandos, corren a liña de comandos do perfil co `-NoExit -Command` que carga o script, e que o script queda cargado nelas, despois dos perfís do usuario; que as súas tabs de cmd, a do perfil e a do programa da súa liña de comandos, corren a súa liña de comandos tal cal, co `PROMPT` da integración no seu contorno, que leva entre as súas marcas o do usuario; que as tabs levan en `MEIGA_BASH` a ruta do script de bash, en vez da doutro meiga, e, con WSL e bash 5.1 ou máis novo, que o bash dunha tab de WSL o carga; que `shell_integration = false` apaga as tres; e que o que teclea non queda no historial de PSReadLine do usuario, nin no de bash. |
-| [`check-bash.ps1`](#toolscheck-bashps1) | Comprobar a integración de bash, `shell-integration/meiga.bash`, en bash interactivas de verdade, en WSL ou en Linux: o cartafol en OSC 7, codificado, e as marcas de OSC 133, co código de cada orde que corre; os `PROMPT_COMMAND`, os temas e os `PS0` do usuario, e un *prompt* sen edición de liña; `set -u`, dúas cargas e un bash dentro doutro; onde non fai nada, tamén en `sh`, salvo onde `sh` é bash; o instalador da liña do `~/.bashrc`; e a liña. |
+| [`check-bash.ps1`](#toolscheck-bashps1) | Comprobar a integración de bash, `shell-integration/meiga.bash`, en bash interactivas de verdade, en WSL ou en Linux: o cartafol en OSC 7, codificado, e as marcas de OSC 133, co código de cada orde que corre, e, desde a 5.5, a shell na marca B, e o D do fin, coas *traps* de EXIT e de ERR do usuario, e ningún nun `bash -ic`; os `PROMPT_COMMAND`, os temas e os `PS0` do usuario, e un *prompt* sen edición de liña; `set -u`, dúas cargas e un bash dentro doutro; onde non fai nada, tamén en `sh`, salvo onde `sh` é bash; o instalador da liña do `~/.bashrc`; e a liña. |
 | [`check-state.ps1`](#toolscheck-stateps1) | Comprobar o estado de cada tab de `meiga.exe`, coas catro shells: que a copia dunha tab, con Ctrl+Maiús+D, e o reinicio do seu programa, con Intro, empezan no cartafol da súa shell, tamén en WSL, co seu `--cd`; que a xanela mostra o nome dese cartafol, ou `~` no persoal, mentres o programa non dá título, ou só a súa ruta; que Ctrl+Maiús+W e o peche da xanela preguntan antes, nunha caixa de mensaxe, mentres corre unha orde nunha das súas tabs, e que *Cancel* as deixa; que unha tab no seu *prompt* se pecha sen preguntar, e que o fin do programa da última tab pecha a xanela sen preguntar; e que o que teclea non queda no historial de PSReadLine do usuario, nin no de bash. |
 | [`check-shortcuts.ps1`](#toolscheck-shortcutsps1) | Comprobar os atallos de teclado de `meiga.exe`: que os erros da táboa `[shortcuts]` do `config.toml` saen na caixa de mensaxe, coa súa liña e a súa columna; que Ctrl+T, Ctrl+W, AltGr e as combinacións que libera o arquivo chegan ao programa; que os atallos mostran, abren, duplican e pechan as tabs e abren os perfís, tamén os que engade ou cambia o arquivo; que unha tab ou un perfil que non existe non fai nada, e a súa tecla non chega ao programa; que, mentres se mantén a tecla, Ctrl+Maiús+T abre unha soa tab, e Ctrl+RePáx segue mostrando a anterior; e que AvPáx, se baixou para o programa, segue sendo del ata que sobe, aínda que se prema Ctrl. |
 | [`check-exit.ps1`](#toolscheck-exitps1) | Comprobar o que fai `meiga.exe` cando remata o programa dunha tab: que o código 0 pecha a tab, e a última a xanela, tamén despois dunha caixa de mensaxe e co programa da súa liña de comandos; que calquera outro fin deixa a tab, coa liña do fin nunha fila propia e o que se pode facer debaixo, e o mesmo cun programa que non arranca, que di tamén se o seu cartafol non existe; que, sen programa, Intro reinicia o programa na mesma tab, no mesmo cartafol, e Ctrl+D pecha a tab, sen que as súas teclas lle cheguen a outro programa, e as outras teclas non fan nada; que *Restart tab*, desactivado mentres corre o programa, reinicia o dunha tab oculta sen mostrala; e que, cando se pecha a xanela, agarda pola sesión dunha tab que non remata ata que a remata o seu escritor, e sae sen deixar nada das súas tabs, tampouco dunha tab que se abriu xusto antes. |
 | [`check-manytabs.ps1`](#toolscheck-manytabsps1) | Comprobar que `meiga.exe` mantén manexábeis 30 tabs: que se encollen ata un ancho mínimo, e despois van nunha franxa que desprazan a roda e os seus botóns, unha tab cada vez, tamén mentres se mantén o botón; que cada tab se mostra cun clic; que o × e o botón do medio pechan unha tab tras outra sen mover o rato, e o teclado e a última tab recolocan as outras no momento; que a tab que se mostra vai á vista, tamén co menú do teclado; e que unha tab oculta di que o seu programa escribiu, tocou a campá ou rematou, debuxando só o seu título. |
 | [`check-titlebar.ps1`](#toolscheck-titlebarps1) | Comprobar a barra de título de `meiga.exe`: que a barra de tabs chega ata o bordo de arriba da xanela, cunha banda que a redimensiona, e Windows mantén o seu marco nos outros lados; que Windows sabe que é cada parte da xanela, restaurada, maximizada, co tamaño mínimo e cun menú de meiga aberto; que o punteiro nos botóns da xanela só debuxa o botón; que o botón dereito na barra abre o menú da xanela; que os botóns e o dobre clic maximizan, restauran, minimizan e pechan a xanela; que a xanela non pode ser máis pequena ca a barra cunha tab; e que perder e coller o foco só debuxa os botóns da xanela. |
-| [`check-explorer.ps1`](#toolscheck-explorerps1) | Comprobar co teclado e co rato o panel do explorador de `meiga.exe`: que o seu botón e Ctrl+Maiús+E o abren no cartafol da tab, por riba da esquerda do terminal, e que cada cambio debuxa só o que cambia, e nada mentres non cambia nada, tampouco cando o programa escribe debaixo del; que as teclas e o rato moven a selección, entran nos cartafoles e soben, e as teclas, ata This PC, tamén nun baleiro e nun que non se pode ler, e desprazan as entradas, coa roda e coa barra de desprazamento; desde a 5.3, que as letras filtran as entradas, nunha fila debaixo da ruta, que Retroceso, Esc e Ctrl+V borran e pegan no filtro, que o seu cursor se vai sen o foco e volta con el, e que un clic en This PC, á esquerda da ruta, vai alí; desde a 5.4, que as letras buscan tamén debaixo do cartafol, nun fío propio de prioridade máis baixa, que remata ao pecharse o panel, e que despois meiga case non usa o procesador; que as teclas son do panel, e o programa non as recibe; que segue aberto cando a xanela cambia de tamaño, se minimiza ou se restaura; e que se pecha co seu atallo, con Esc, cun botón que baixa fóra del, que non fai nada máis, coa súa tab e coa xanela. |
+| [`check-explorer.ps1`](#toolscheck-explorerps1) | Comprobar co teclado e co rato o panel do explorador de `meiga.exe`: que o seu botón e Ctrl+Maiús+E o abren no cartafol da tab, por riba da esquerda do terminal, e que cada cambio debuxa só o que cambia, e nada mentres non cambia nada, tampouco cando o programa escribe debaixo del; que as teclas e o rato moven a selección, entran nos cartafoles e soben, e as teclas, ata This PC, tamén nun baleiro e nun que non se pode ler, e desprazan as entradas, coa roda e coa barra de desprazamento; desde a 5.3, que as letras filtran as entradas, nunha fila debaixo da ruta, que Retroceso, Esc e Ctrl+V borran e pegan no filtro, que o seu cursor se vai sen o foco e volta con el, e que un clic en This PC, á esquerda da ruta, vai alí; desde a 5.4, que as letras buscan tamén debaixo do cartafol, nun fío propio de prioridade máis baixa, que remata ao pecharse o panel, e que despois meiga case non usa o procesador; desde a 5.5, que Intro leva a shell dunha copia da tab a un cartafol, ou escribe a ruta dun arquivo no seu *prompt*, cancelando antes con Ctrl+C a liña tecleada, que unha nota ao pé do panel di por que non pode, e que Ctrl+Intro abre alí unha tab nova; que as teclas son do panel, e o programa non as recibe; que segue aberto cando a xanela cambia de tamaño, se minimiza ou se restaura; e que se pecha co seu atallo, con Esc, cun botón que baixa fóra del, que non fai nada máis, coa súa tab e coa xanela. |
 | [`terminal-sample.ps1`](#toolsterminal-sampleps1) | Escribir unha mostra do que ten que saber mostrar un terminal (cores, estilos, caracteres anchos…), para comprobala a ollo. |
 | [`check-docs.ps1`](#toolscheck-docsps1) | Comprobar as ligazóns internas da documentación. |
 | [`check-powershell.ps1`](#toolscheck-powershellps1) | Comprobar que todos os scripts piden PowerShell 7 dun xeito claro cando se abren con Windows PowerShell 5.1. |
@@ -11626,7 +11626,7 @@ A CI executa este script en cada PR, despois de `check-rename.ps1` (ata a 3.2, d
 
 ## `tools/check-shell.ps1`
 
-Desde a subfase 4.2. Comproba a integración da shell de PowerShell en `meiga.exe` ([ADR 0033](../adr/0033-a-integracion-de-powershell.md); [Tecnoloxías › A integración de PowerShell noutros programas](../tecnoloxias.md#69-a-integración-de-powershell-noutros-programas)), desde a 4.3, a de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md); [Tecnoloxías › A integración de cmd noutros programas](../tecnoloxias.md#70-a-integración-de-cmd-noutros-programas)), e, desde a 4.4, a de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md); [Tecnoloxías › A integración de bash noutros programas](../tecnoloxias.md#71-a-integración-de-bash-noutros-programas)). O script: meiga escribe `shell-integration\meiga.ps1`, tal cal, byte a byte, en `%LOCALAPPDATA%\meiga\meiga.ps1`, tamén cando a ruta leva comiñas, espazos e un acento, e non o escribe outra vez se xa está; e, desde a 4.4, `meiga.bash`, ao seu lado, igual. As tabs: a primeira, cunha configuración baleira, corre PowerShell 7, o perfil por defecto, coa liña de comandos do perfil e, detrás, os argumentos que cargan o script despois dos perfís do usuario, `-NoExit -Command "try { . '<o script>' } catch {}"`, coa ruta entre comiñas simples e cada comiña simple dúas veces, tamén as tipográficas; a de Windows PowerShell, cos mesmos argumentos; e a do programa da liña de comandos de meiga, `pwsh -NoLogo`, tamén. E o script queda cargado en cada unha. `shell_integration = false` no `config.toml` apaga a integración: meiga non escribe o script, e a tab de PowerShell 7 corre a liña de comandos do perfil soa. Desde a 4.3, as tabs de cmd: a do Command Prompt, coma perfil por defecto, corre exactamente a liña de comandos do perfil, o `cmd.exe` do cartafol do sistema, e ten no seu contorno o `PROMPT` da integración, `$E]133;A$E\$E]9;9;"$P"$E\$P$G$E]133;B$E\`, as marcas arredor do que pon cmd sen ningún; con `shell_integration = false`, só o que pon cmd, `$P$G`; e a do programa da liña de comandos de meiga, `cmd`, cun `PROMPT` do usuario no contorno de meiga, `$P$_$G`, ese entre as marcas. As tabs de PowerShell, en cambio, non teñen ningún `PROMPT`. Desde a 4.4, teñen no seu contorno `MEIGA_BASH`, coa ruta do script de bash, e `MEIGA_BASH/p` no `WSLENV`, en vez dos doutro meiga, desde cuxa tab se arrancase este; e, con `shell_integration = false`, ningún dos dous. E, con WSL, unha tab dunha distribución de WSL que atopa meiga, coma perfil por defecto, se a shell de *login* do seu usuario é bash 5.1 ou máis novo, corre exactamente a liña de comandos do seu perfil, e o seu bash carga o script desde `MEIGA_BASH`, coa ruta de Linux que dá WSL, sen cambiar o historial de bash. E, en cada arranque, meiga sae co código 0 cando se pecha a súa xanela: desde a 4.5, se pregunta antes se pecha a tab, porque a shell aínda non mostrou o seu *prompt* despois da orde, a comprobación responde *OK*, coma o faría o usuario ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)). O script explícase en [Código › `shell-integration/meiga.ps1`](shell-integration.md#meigaps1), e o de bash, en [› `meiga.bash`](shell-integration.md#meigabash); o código que o escribe e engade os argumentos, en [Código › meiga › `integration.rs`](meiga.md#cratesmeigasrcintegrationrs) e [› `shells.rs`](meiga.md#cratesmeigasrcshellsrs), e en [Código › meiga-core › `shell.rs`](meiga-core.md#cratesmeiga-coresrcshellrs), [› `profile.rs`](meiga-core.md#cratesmeiga-coresrcprofilers) e [› `config.rs`](meiga-core.md#cratesmeiga-coresrcconfigrs); e o que fai o `PROMPT` de cmd e o pon no seu contorno, en `shell.rs` e `shells.rs` e en [Código › meiga › `start`](meiga.md#start-lanzar-o-programa); e o que pon a ruta do de bash no contorno das tabs, en `shells.rs` e en [Código › meiga-core › `environment.rs`](meiga-core.md#cratesmeiga-coresrcenvironmentrs). Abre meiga sete veces, e oito con WSL desde a 4.4, e ata a 4.2 catro, cada unha cun `APPDATA` propio, co `config.toml` que escribe a comprobación, e cun `LOCALAPPDATA` da comprobación, para que meiga escriba os scripts nun cartafol dela, e non no de quen a executa: nos pasos 1, 2, 4, 5, 7 e 8, un cuxo nome leva comiñas, a `'` de ASCII e a `’` tipográfica, espazos e un acento, coma pode ter o cartafol dun usuario; e nos 3 e 6, outro, baleiro. Desde a 4.3, sen ningún `PROMPT` no contorno de meiga, aínda que a comprobación corra desde cmd, salvo no paso 7, que lle dá un. Desde a 4.4, co `MEIGA_BASH` e o `WSLENV` doutro meiga, desde cuxa tab se arrancase: `C:\old meiga\meiga.bash`, que WSL non traduciría (`MEIGA_BASH/u`), e, no `WSLENV`, tamén `USERPROFILE/p` e o arquivo da resposta, `MEIGA_CHECK_FILE/p`. Le a liña de comandos do programa de cada tab con WMI. Despois teclea na tab unha orde que escribe nun arquivo da comprobación: nas de PowerShell, se o script está cargado, `True` ou `False`, e, desde a 4.3, o seu `PROMPT`, entre corchetes, e, desde a 4.4, o seu `MEIGA_BASH` e o seu `WSLENV`, tamén entre corchetes; nas de cmd, a liña do seu `PROMPT`; e, na de WSL, desde a 4.4, unha liña de bash que deixa de gardar o historial, carga o script desde `MEIGA_BASH`, coma a liña do instalador, e escribe a ruta e se o script quedou cargado. Teclea os caracteres coma os dá un IME, sen as súas teclas, para que a distribución do teclado non importe, e despois Intro. As tabs cargan os perfís de PowerShell do usuario, coma en meiga, e a orde funciona tamén co seu modo estrito. PSReadLine non garda no seu historial as liñas que parecen levar un segredo, e a orde leva *secret* no nome do seu arquivo: a comprobación mira tamén que o arquivo do historial do usuario non cambia. Cada arranque leva uns segundos, máis se os perfís de PowerShell do usuario tardan en cargar, ou, no paso 8, se WSL ten que arrancar.
+Desde a subfase 4.2. Comproba a integración da shell de PowerShell en `meiga.exe` ([ADR 0033](../adr/0033-a-integracion-de-powershell.md); [Tecnoloxías › A integración de PowerShell noutros programas](../tecnoloxias.md#69-a-integración-de-powershell-noutros-programas)), desde a 4.3, a de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md); [Tecnoloxías › A integración de cmd noutros programas](../tecnoloxias.md#70-a-integración-de-cmd-noutros-programas)), e, desde a 4.4, a de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md); [Tecnoloxías › A integración de bash noutros programas](../tecnoloxias.md#71-a-integración-de-bash-noutros-programas)). O script: meiga escribe `shell-integration\meiga.ps1`, tal cal, byte a byte, en `%LOCALAPPDATA%\meiga\meiga.ps1`, tamén cando a ruta leva comiñas, espazos e un acento, e non o escribe outra vez se xa está; e, desde a 4.4, `meiga.bash`, ao seu lado, igual. As tabs: a primeira, cunha configuración baleira, corre PowerShell 7, o perfil por defecto, coa liña de comandos do perfil e, detrás, os argumentos que cargan o script despois dos perfís do usuario, `-NoExit -Command "try { . '<o script>' } catch {}"`, coa ruta entre comiñas simples e cada comiña simple dúas veces, tamén as tipográficas; a de Windows PowerShell, cos mesmos argumentos; e a do programa da liña de comandos de meiga, `pwsh -NoLogo`, tamén. E o script queda cargado en cada unha. `shell_integration = false` no `config.toml` apaga a integración: meiga non escribe o script, e a tab de PowerShell 7 corre a liña de comandos do perfil soa. Desde a 4.3, as tabs de cmd: a do Command Prompt, coma perfil por defecto, corre exactamente a liña de comandos do perfil, o `cmd.exe` do cartafol do sistema, e ten no seu contorno o `PROMPT` da integración, `$E]133;A$E\$E]9;9;"$P"$E\$P$G$E]133;B;meiga=cmd$E\`, as marcas arredor do que pon cmd sen ningún, desde a 5.5 coa marca B que di a súa shell ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 1); con `shell_integration = false`, só o que pon cmd, `$P$G`; e a do programa da liña de comandos de meiga, `cmd`, cun `PROMPT` do usuario no contorno de meiga, `$P$_$G`, ese entre as marcas. As tabs de PowerShell, en cambio, non teñen ningún `PROMPT`. Desde a 4.4, teñen no seu contorno `MEIGA_BASH`, coa ruta do script de bash, e `MEIGA_BASH/p` no `WSLENV`, en vez dos doutro meiga, desde cuxa tab se arrancase este; e, con `shell_integration = false`, ningún dos dous. E, con WSL, unha tab dunha distribución de WSL que atopa meiga, coma perfil por defecto, se a shell de *login* do seu usuario é bash 5.1 ou máis novo, corre exactamente a liña de comandos do seu perfil, e o seu bash carga o script desde `MEIGA_BASH`, coa ruta de Linux que dá WSL, sen cambiar o historial de bash. E, en cada arranque, meiga sae co código 0 cando se pecha a súa xanela: desde a 4.5, se pregunta antes se pecha a tab, porque a shell aínda non mostrou o seu *prompt* despois da orde, a comprobación responde *OK*, coma o faría o usuario ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)). O script explícase en [Código › `shell-integration/meiga.ps1`](shell-integration.md#meigaps1), e o de bash, en [› `meiga.bash`](shell-integration.md#meigabash); o código que o escribe e engade os argumentos, en [Código › meiga › `integration.rs`](meiga.md#cratesmeigasrcintegrationrs) e [› `shells.rs`](meiga.md#cratesmeigasrcshellsrs), e en [Código › meiga-core › `shell.rs`](meiga-core.md#cratesmeiga-coresrcshellrs), [› `profile.rs`](meiga-core.md#cratesmeiga-coresrcprofilers) e [› `config.rs`](meiga-core.md#cratesmeiga-coresrcconfigrs); e o que fai o `PROMPT` de cmd e o pon no seu contorno, en `shell.rs` e `shells.rs` e en [Código › meiga › `start`](meiga.md#start-lanzar-o-programa); e o que pon a ruta do de bash no contorno das tabs, en `shells.rs` e en [Código › meiga-core › `environment.rs`](meiga-core.md#cratesmeiga-coresrcenvironmentrs). Abre meiga sete veces, e oito con WSL desde a 4.4, e ata a 4.2 catro, cada unha cun `APPDATA` propio, co `config.toml` que escribe a comprobación, e cun `LOCALAPPDATA` da comprobación, para que meiga escriba os scripts nun cartafol dela, e non no de quen a executa: nos pasos 1, 2, 4, 5, 7 e 8, un cuxo nome leva comiñas, a `'` de ASCII e a `’` tipográfica, espazos e un acento, coma pode ter o cartafol dun usuario; e nos 3 e 6, outro, baleiro. Desde a 4.3, sen ningún `PROMPT` no contorno de meiga, aínda que a comprobación corra desde cmd, salvo no paso 7, que lle dá un. Desde a 4.4, co `MEIGA_BASH` e o `WSLENV` doutro meiga, desde cuxa tab se arrancase: `C:\old meiga\meiga.bash`, que WSL non traduciría (`MEIGA_BASH/u`), e, no `WSLENV`, tamén `USERPROFILE/p` e o arquivo da resposta, `MEIGA_CHECK_FILE/p`. Le a liña de comandos do programa de cada tab con WMI. Despois teclea na tab unha orde que escribe nun arquivo da comprobación: nas de PowerShell, se o script está cargado, `True` ou `False`, e, desde a 4.3, o seu `PROMPT`, entre corchetes, e, desde a 4.4, o seu `MEIGA_BASH` e o seu `WSLENV`, tamén entre corchetes; nas de cmd, a liña do seu `PROMPT`; e, na de WSL, desde a 4.4, unha liña de bash que deixa de gardar o historial, carga o script desde `MEIGA_BASH`, coma a liña do instalador, e escribe a ruta e se o script quedou cargado. Teclea os caracteres coma os dá un IME, sen as súas teclas, para que a distribución do teclado non importe, e despois Intro. As tabs cargan os perfís de PowerShell do usuario, coma en meiga, e a orde funciona tamén co seu modo estrito. PSReadLine non garda no seu historial as liñas que parecen levar un segredo, e a orde leva *secret* no nome do seu arquivo: a comprobación mira tamén que o arquivo do historial do usuario non cambia. Cada arranque leva uns segundos, máis se os perfís de PowerShell do usuario tardan en cargar, ou, no paso 8, se WSL ten que arrancar.
 
 ```powershell
 .\tools\check-shell.ps1                                  # comproba target\release\meiga.exe
@@ -11646,9 +11646,9 @@ OK: its first tab, of PowerShell 7, runs "…\pwsh.exe" -NoExit -Command "try { 
 OK: a tab of Windows PowerShell runs …\WindowsPowerShell\v1.0\powershell.exe -NoExit -Command "try { . '…\meiga-check-shell-…\local O''Brien ’’á’’\meiga\meiga.ps1' } catch {}", and the shell integration is loaded, with the same MEIGA_BASH; meiga.exe does not write the scripts again, and ends with exit code 0 when its window closes.
 OK: with shell_integration = false, meiga.exe writes no script, and the tab of PowerShell 7 runs "…\pwsh.exe" alone, without the shell integration, and without MEIGA_BASH, neither the one of another meiga nor in its WSLENV, USERPROFILE/p:MEIGA_CHECK_FILE/p:TERM_PROGRAM:TERM_PROGRAM_VERSION:COLORTERM; meiga.exe ends with exit code 0 when its window closes.
 OK: with pwsh -NoLogo as its program, its first tab runs pwsh -NoLogo -NoExit -Command "try { . '…\meiga-check-shell-…\local O''Brien ’’á’’\meiga\meiga.ps1' } catch {}", and the shell integration is loaded; meiga.exe ends with exit code 0 when its window closes.
-OK: a tab of cmd runs …\cmd.exe, alone, with PROMPT=$E]133;A$E\$E]9;9;"$P"$E\$P$G$E]133;B$E\ in its environment; meiga.exe ends with exit code 0 when its window closes.
+OK: a tab of cmd runs …\cmd.exe, alone, with PROMPT=$E]133;A$E\$E]9;9;"$P"$E\$P$G$E]133;B;meiga=cmd$E\ in its environment; meiga.exe ends with exit code 0 when its window closes.
 OK: with shell_integration = false, the tab of cmd runs …\cmd.exe, and has the PROMPT that cmd sets, PROMPT=$P$G; meiga.exe ends with exit code 0 when its window closes.
-OK: with cmd as its program and PROMPT=$P$_$G, its first tab runs cmd, with PROMPT=$E]133;A$E\$E]9;9;"$P"$E\$P$_$G$E]133;B$E\ in its environment; meiga.exe ends with exit code 0 when its window closes.
+OK: with cmd as its program and PROMPT=$P$_$G, its first tab runs cmd, with PROMPT=$E]133;A$E\$E]9;9;"$P"$E\$P$_$G$E]133;B;meiga=cmd$E\ in its environment; meiga.exe ends with exit code 0 when its window closes.
 OK: a tab of Ubuntu runs "…\wsl.exe" --cd "~" -d Ubuntu, and its bash loads the script from MEIGA_BASH, /mnt/c/…/meiga-check-shell-…/local O'Brien ’á’/meiga/meiga.bash; its history does not change; meiga.exe ends with exit code 0 when its window closes.
 OK: the history file of PSReadLine of the user did not change.
 ```
@@ -11711,11 +11711,12 @@ of the check whether the shell integration is loaded, the PROMPT of the
 tab, which only cmd gets, MEIGA_BASH and WSLENV: True, True, False and True,
 without a PROMPT, and with the path of meiga.bash, but for the third. In
 each tab of cmd, it types one that writes its PROMPT: the one of the shell
-integration, $E]133;A$E\$E]9;9;"$P"$E\$P$G$E]133;B$E\, the one that cmd
-sets without one, $P$G, and the one of the user between the same marks. An
-AutoRun of cmd in the registry that sets another prompt would change it. The
-check types the characters of the command as an IME gives them, without
-their keys, so that the keyboard layout does not matter, and then Enter.
+integration, $E]133;A$E\$E]9;9;"$P"$E\$P$G$E]133;B;meiga=cmd$E\, the one
+that cmd sets without one, $P$G, and the one of the user between the same
+marks. An AutoRun of cmd in the registry that sets another prompt would
+change it. The check types the characters of the command as an IME gives
+them, without their keys, so that the keyboard layout does not matter, and
+then Enter.
 The tabs load the profiles of the user, as meiga runs them. PSReadLine keeps
 out of its history file the lines that look like they have a secret, and
 the command has one in the name of its file: the check also checks that
@@ -11745,7 +11746,7 @@ param(
 )
 ```
 
-**A axuda e os parámetros.** A axuda integrada en PowerShell di en inglés o que comproba e como: `Get-Help .\tools\check-shell.ps1 -Full` móstraa, cos parámetros. Desde a 4.3, di tamén os tres arranques de cmd, o que se pregunta en cada tab e que un AutoRun de cmd que cambie o *prompt* cambiaría a resposta. Desde a 4.4, di tamén o arranque de WSL, o `MEIGA_BASH` e o `WSLENV` doutro meiga que recibe meiga, o que responden con eles as tabs de PowerShell, e que, na tab de WSL, a comprobación teclea unha liña que deixa de gardar o historial, e mira que o historial de bash non cambia; e, desde `e3105c5`, que deixa fóra a tab de WSL tamén cando a shell de *login* da distribución non é bash 5.1 ou máis novo. Desde a 4.5, di tamén que a comprobación pecha a xanela cando a orde escribiu a súa resposta, e que, se a shell aínda non mostrou o seu *prompt* despois dela, meiga pregunta antes se pecha a tab, e a comprobación responde *OK*, coma o faría o usuario ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)). Os parámetros son os de `check-window.ps1`: `-Path`, o `meiga.exe` que se comproba, e `-TimeoutSeconds`, o tempo máximo de cada espera: que se abra a xanela, que arranque o programa da tab, que corra a orde e escriba a súa resposta, e que remate meiga cando se pecha a xanela. Por defecto, 30 s, o triplo ca en `check-window.ps1`: cada tab carga os perfís de PowerShell do usuario, que poden tardar, coma as shells do usuario en [`check-profiles.ps1`](#toolscheck-profilesps1), que teñen polo menos 30 s para rematar.
+**A axuda e os parámetros.** A axuda integrada en PowerShell di en inglés o que comproba e como: `Get-Help .\tools\check-shell.ps1 -Full` móstraa, cos parámetros. Desde a 4.3, di tamén os tres arranques de cmd, o que se pregunta en cada tab e que un AutoRun de cmd que cambie o *prompt* cambiaría a resposta. Desde a 4.4, di tamén o arranque de WSL, o `MEIGA_BASH` e o `WSLENV` doutro meiga que recibe meiga, o que responden con eles as tabs de PowerShell, e que, na tab de WSL, a comprobación teclea unha liña que deixa de gardar o historial, e mira que o historial de bash non cambia; e, desde `e3105c5`, que deixa fóra a tab de WSL tamén cando a shell de *login* da distribución non é bash 5.1 ou máis novo. Desde a 4.5, di tamén que a comprobación pecha a xanela cando a orde escribiu a súa resposta, e que, se a shell aínda non mostrou o seu *prompt* despois dela, meiga pregunta antes se pecha a tab, e a comprobación responde *OK*, coma o faría o usuario ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)). Desde a 5.5, o `PROMPT` da integración que di leva na marca B a súa shell, `meiga=cmd` ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 1). Os parámetros son os de `check-window.ps1`: `-Path`, o `meiga.exe` que se comproba, e `-TimeoutSeconds`, o tempo máximo de cada espera: que se abra a xanela, que arranque o programa da tab, que corra a orde e escriba a súa resposta, e que remate meiga cando se pecha a xanela. Por defecto, 30 s, o triplo ca en `check-window.ps1`: cada tab carga os perfís de PowerShell do usuario, que poden tardar, coma as shells do usuario en [`check-profiles.ps1`](#toolscheck-profilesps1), que teñen polo menos 30 s para rematar.
 
 ```powershell
 # Windows PowerShell 5.1 can read this file but not run it: tell how to run
@@ -11916,9 +11917,9 @@ function Get-Integration([string]$Script) {
 ```powershell
 # The PROMPT that meiga gives cmd from $Prompt, the one of the user, as it
 # writes it (see crates/meiga-core/src/shell.rs): between the marks A and
-# OSC 9;9, with the folder, and B.
+# OSC 9;9, with the folder, and B, which says that cmd wrote it.
 function Get-CmdPrompt([string]$Prompt) {
-    '$E]133;A$E\$E]9;9;"$P"$E\' + $Prompt + '$E]133;B$E\'
+    '$E]133;A$E\$E]9;9;"$P"$E\' + $Prompt + '$E]133;B;meiga=cmd$E\'
 }
 
 # What the check asks a tab, with the file where it writes its answer: a
@@ -11946,7 +11947,7 @@ $askCmd = {
 
 **O `PROMPT` de cmd e as preguntas**, desde a 4.3 ([ADR 0034](../adr/0034-a-integracion-de-cmd.md); [Código › meiga-core › `shell.rs`](meiga-core.md#cratesmeiga-coresrcshellrs)), e, desde a 4.4, a de bash ([ADR 0035](../adr/0035-a-integracion-de-bash.md)):
 
-- **`Get-CmdPrompt`**, coma di o seu comentario, dá o `PROMPT` que meiga lle dá a cmd cun `PROMPT` do usuario, `$Prompt`, tal como o escribe meiga: entre a marca A e o cartafol, en OSC 9;9, e a marca B. meiga só lle engade as marcas que aínda non escribe: este é o dun `PROMPT` que non escribe ningunha, coma `$P$G` e `$P$_$G`, os dos pasos 5 e 7, os únicos da comprobación. As comiñas simples de PowerShell levan o texto tal cal: `$E` e `$P` non son variábeis, e as comiñas dobres de `"$P"` van dentro. É o texto de `CMD_START`, `CMD_FOLDER` e `CMD_END`, escrito outra vez: se cambiase en meiga, a comprobación fallaría ata cambialo eiquí tamén.
+- **`Get-CmdPrompt`**, coma di o seu comentario, dá o `PROMPT` que meiga lle dá a cmd cun `PROMPT` do usuario, `$Prompt`, tal como o escribe meiga: entre a marca A e o cartafol, en OSC 9;9, e a marca B, que, desde a 5.5, di que a escribiu cmd, `133;B;meiga=cmd`, coma di agora o comentario: o explorador só escribe nunha cmd despois dela ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 1). meiga só lle engade as marcas que aínda non escribe: este é o dun `PROMPT` que non escribe ningunha, coma `$P$G` e `$P$_$G`, os dos pasos 5 e 7, os únicos da comprobación. As comiñas simples de PowerShell levan o texto tal cal: `$E` e `$P` non son variábeis, e as comiñas dobres de `"$P"` van dentro. É o texto de `CMD_START`, `CMD_FOLDER` e `CMD_END`, escrito outra vez: se cambiase en meiga, a comprobación fallaría ata cambialo eiquí tamén, coma cambiou na 5.5, co `CMD_END` que di a shell.
 - **O que se lle pregunta a cada tab**, coma di o comentario: un bloque de código (*scriptblock*) que recibe a ruta do arquivo da resposta, `$File`, e dá a orde que se teclea. `Test-Start` recibe o bloque, e chámao co seu arquivo (`& $Ask $file`). Ata a 4.2, a orde ía dentro de `Test-Start`, e só preguntaba se o script estaba cargado.
 - **`$askPowerShell`**: a orde de PowerShell, que escribe nun arquivo se o script está cargado, `True` ou `False`, coma ata a 4.2 (ver `Test-Start`), e, desde a 4.3, entre corchetes, o seu `PROMPT`, que só leva cmd: `'{0} [{1}]' -f …` pon os dous valores no texto, e `$env:PROMPT`, sen ningún, non pon nada. A resposta é `True []` ou `False []`. Así, unha copia de meiga que lles dese o `PROMPT` a todas as tabs fallaría xa no paso 1. A comprobación escribe a orde entre comiñas dobres, para meter nela a ruta do arquivo: `` `$env:PROMPT `` leva o `$` tal cal, para que o expanda a PowerShell da tab, e non a comprobación. Desde a 4.4, escribe tamén `$env:MEIGA_BASH` e `$env:WSLENV`, cada un entre corchetes, igual: a resposta é `True [] […] […]`, coa ruta do script de bash e o `WSLENV` da tab, ou `False [] [] […]`, sen ruta. Así, unha copia de meiga que non lles dese a ruta ás tabs, ou que deixase a doutro meiga, fallaría tamén no paso 1. O comentario dío desde `e3105c5`: ata entón, non nomeaba `MEIGA_BASH` nin `WSLENV`.
 - **`$askBash`**, desde a 4.4: a liña de bash da tab de WSL, coma di o comentario. Empeza cun espazo, e o primeiro é `unset HISTFILE`: cun `HISTCONTROL` que leva `ignorespace`, coma o `ignoreboth` do `~/.bashrc` de Ubuntu, bash non garda no historial unha liña que empeza cun espazo; e, sen `HISTFILE`, non garda o historial ao rematar, nin esta liña nin ningunha outra. Despois carga o script, `. "$MEIGA_BASH"`, coma a liña do instalador, e, se foi ben (`&&`), `printf` escribe no arquivo da comprobación a ruta, `$MEIGA_BASH`, coma a ve bash, e o que di `declare -F __meiga_prompt`: o nome da función, se o script a definiu, ou nada. O arquivo non é `$File`, a ruta de Windows, que o bloque recibe coma os outros e non usa, senón `$MEIGA_CHECK_FILE`, a variábel que lle pon `Test-Start` a meiga, e que WSL traduce coma `MEIGA_BASH` (`/p`). A orde vai entre comiñas simples de PowerShell, coas súas propias comiñas simples dúas veces, e os `$` tal cal, para bash. A resposta é a ruta de Linux do script e `__meiga_prompt`. Se o `~/.bashrc` do usuario xa ten a liña, o script xa está cargado, e esta carga non fai nada, pero a función segue estando.
@@ -12342,7 +12343,7 @@ As copias estragadas de `meiga.exe` da 4.4 contra esta comprobación: sete, cada
 
 ## `tools/check-bash.ps1`
 
-Desde a subfase 4.4. Comproba a integración de bash, `shell-integration/meiga.bash`, nun bash de verdade ([ADR 0035](../adr/0035-a-integracion-de-bash.md), decisión 8; [Tecnoloxías › A integración de bash noutros programas](../tecnoloxias.md#71-a-integración-de-bash-noutros-programas)), sen meiga: arranca bash interactivas que cargan o script, coma a liña do `~/.bashrc` nas tabs de meiga, teclea as súas ordes por unha tubaxe, e comproba as secuencias que escriben, e o que fan. O cartafol: OSC 7 en cada *prompt*, codificado, tamén cun acento, un espazo, `%`, `#`, `?` e caracteres de control, e tamén onde `printf` dá os bytes coma en musl. As marcas: A e B arredor do *prompt*, e C e D, co código de cada orde, só cando bash executa unha: nin despois dunha liña baleira, nin dun comentario, nin dun erro de sintaxe. Os `PROMPT_COMMAND` do usuario, de texto e en lista, seguen vendo o `$?`, o `PIPESTATUS` e o `$_` de verdade, e o de meiga vai ao final. Os *prompts* do usuario: un tema que reescribe o `PS1` en cada *prompt*, un *prompt* que xa escribe A e B, un `PS0` do usuario, e o que outra ferramenta lle engade despois; e, sen edición de liña, un cartafol cun nome que parece unha orde, que o *prompt* mostra e non executa. `set -u`, `promptvars` apagado, o script cargado dúas veces e un bash dentro doutro. Onde non fai nada: nun bash que non é interactivo, en Git Bash e en `sh`, que, se o executa, di que se execute con bash; desde `e3105c5`, onde `sh` é o propio bash, coma en Fedora ou Arch, a comprobación deixa fóra os casos de `sh`. O instalador: pregunta, engade a liña unha vez, nunha liña propia, e avisa se o `~/.bash_profile` ou o `~/.bash_login` non len o `~/.bashrc`. E a liña do instalador, que só carga o script con `MEIGA_BASH`. O script explícase en [Código › `shell-integration` › `meiga.bash`](shell-integration.md#meigabash).
+Desde a subfase 4.4. Comproba a integración de bash, `shell-integration/meiga.bash`, nun bash de verdade ([ADR 0035](../adr/0035-a-integracion-de-bash.md), decisión 8; [Tecnoloxías › A integración de bash noutros programas](../tecnoloxias.md#71-a-integración-de-bash-noutros-programas)), sen meiga: arranca bash interactivas que cargan o script, coma a liña do `~/.bashrc` nas tabs de meiga, teclea as súas ordes por unha tubaxe, e comproba as secuencias que escriben, e o que fan. O cartafol: OSC 7 en cada *prompt*, codificado, tamén cun acento, un espazo, `%`, `#`, `?` e caracteres de control, e tamén onde `printf` dá os bytes coma en musl. As marcas: A e B arredor do *prompt*, e C e D, co código de cada orde, só cando bash executa unha: nin despois dunha liña baleira, nin dun comentario, nin dun erro de sintaxe. Os `PROMPT_COMMAND` do usuario, de texto e en lista, seguen vendo o `$?`, o `PIPESTATUS` e o `$_` de verdade, e o de meiga vai ao final. Os *prompts* do usuario: un tema que reescribe o `PS1` en cada *prompt*, un *prompt* que xa escribe A e B, un `PS0` do usuario, e o que outra ferramenta lle engade despois; e, sen edición de liña, un cartafol cun nome que parece unha orde, que o *prompt* mostra e non executa. `set -u`, `promptvars` apagado, o script cargado dúas veces e un bash dentro doutro. Onde non fai nada: nun bash que non é interactivo, en Git Bash e en `sh`, que, se o executa, di que se execute con bash; desde `e3105c5`, onde `sh` é o propio bash, coma en Fedora ou Arch, a comprobación deixa fóra os casos de `sh`. O instalador: pregunta, engade a liña unha vez, nunha liña propia, e avisa se o `~/.bash_profile` ou o `~/.bash_login` non len o `~/.bashrc`. E a liña do instalador, que só carga o script con `MEIGA_BASH`. Desde a 5.5 ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 1), a marca B di a shell, `133;B;meiga=bash`, salvo nun *prompt* que xa escribe as súas marcas; e bash escribe D, sen código, ao saír, despois do C de `exit`, e antes da *trap* de EXIT do usuario, que segue correndo co `$?` de verdade, tamén cando `set -e` remata a shell, cunha *trap* de ERR que corre unha vez por cada orde que falla; pero non un `bash -ic`, que non mostra ningún *prompt*. O script explícase en [Código › `shell-integration` › `meiga.bash`](shell-integration.md#meigabash).
 
 En Windows, as bash corren en WSL, na distribución por defecto, coa ruta do script en `MEIGA_BASH`, que WSL traduce, coma desde meiga (`MEIGA_BASH/p` no `WSLENV`); noutro sistema, coma na CI, o bash do sistema. Cada bash ten un cartafol persoal propio, temporal, e le un arquivo da comprobación en vez do `~/.bashrc`: as bash nunca len os arquivos do usuario, nin escriben o seu historial. Non abre ningunha xanela, nin usa meiga, o portapapeis, o rato ou o teclado.
 
@@ -12363,21 +12364,21 @@ Saída esperada, cos valores que dependen da máquina:
 
 ```text
 OK: bash tells its folder with OSC 7 at each prompt, percent-encoded, also with an accent, a space, % # ? and control characters (/tmp/meiga-check-bash-…/%C3%A1%20b%25c%23%3F%1Bx%07y), also where printf gives the bytes from 0x80 as musl does, and the prompt between A and B; C and D with the exit code after each command, 0, 1 and 3, and neither after an empty line, a comment or a syntax error; exit 4 ends it with 4.
-OK: the prompt commands of the user, as text or as an array, still see the real $?, PIPESTATUS and $_ (3, 1 3 and b after false | (exit 3)), and meiga adds its own at their end, which tells the real exit code, also after one that fails.
-OK: a theme that rewrites PS1 at each prompt gets A and B again, once each, and C goes after its PS0, and does not stop what another tool adds after it; a prompt that already writes A and B gets neither; and without line editing, the prompt shows a folder named $(echo ran) as it is, without running it, and runs what the user adds after B.
+OK: the prompt commands of the user, as text or as an array, still see the real $?, PIPESTATUS and $_ (3, 1 3 and b after false | (exit 3)), and meiga adds its own at their end, which tells the real exit code, also after one that fails; and the trap of EXIT of the user still runs after the D of the end, with the real $?, 1, also when set -e ends the shell, and a trap of ERR runs once for each command that fails.
+OK: a theme that rewrites PS1 at each prompt gets A and B again, once each, and C goes after its PS0, and does not stop what another tool adds after it; a prompt that already writes A and B gets neither, and its B says no shell; and without line editing, the prompt shows a folder named $(echo ran) as it is, without running it, and runs what the user adds after B.
 OK: with set -u and promptvars off, the same; loaded twice, it adds itself once; and a bash started inside it gets its own prompts and marks, and the first one gets the exit code of the second, 5.
-OK: it does nothing in a bash that is not interactive, nor in Git Bash; sh that loads it goes on, and sh that runs it says to run it with bash.
+OK: it does nothing in a bash that is not interactive, nor in Git Bash, and a bash -ic, which shows no prompt, writes no D at its end; sh that loads it goes on, and sh that runs it says to run it with bash.
 OK: the installer shows the line, and adds it only with yes, once, on a line of its own; it warns when ~/.bash_profile or ~/.bash_login does not read ~/.bashrc; and in Git Bash it changes nothing.
 OK: the line of the installer loads the script with MEIGA_BASH, and does nothing, silently, with it empty, with a missing file or without it.
 ```
 
 - **O cartafol** da primeira liña leva o número do proceso da comprobación, coma o seu cartafol de traballo, que se chama doutro xeito.
-- **Onde `sh` é bash**, coma en Fedora ou Arch, desde `e3105c5`, a quinta liña é `OK: it does nothing in a bash that is not interactive, nor in Git Bash; sh is bash here, so the check leaves out the cases of sh.`
+- **Onde `sh` é bash**, coma en Fedora ou Arch, desde `e3105c5`, a quinta liña é `OK: it does nothing in a bash that is not interactive, nor in Git Bash, and a bash -ic, which shows no prompt, writes no D at its end; sh is bash here, so the check leaves out the cases of sh.`
 - Son sete liñas `OK:`, unha por caso.
 
 Se falla unha comprobación, o script remata cun erro que di que bash, que caso e que esperaba, coas secuencias que escribiu e as que tiña que escribir, ou o texto que non atopou, e a saída enteira, cos seus ESC, BEL e CR visíbeis, coma `\e`, `\a` e `\r`; e código de saída 1. Pase o que pase, borra o seu cartafol de traballo, e as bash borran os seus cartafoles persoais.
 
-Esta comprobación non mira meiga: que escribe o script e lles dá a súa ruta ás tabs compróbao [`check-shell.ps1`](#toolscheck-shellps1); e o script co bash de WSL no ConPTY de meiga, tamén con Ctrl+C, que unha tubaxe non pode dar, e o que aprende o terminal de meiga, as probas de [`tests/wsl.rs`](meiga-win.md#cratesmeiga-wintestswslrs). Tampouco pode mirar o que fai o script nun bash máis vello ca o 5.1, onde non fai nada, e o instalador avisa: a comprobación necesita un bash 5.1.
+Esta comprobación non mira meiga: que escribe o script e lles dá a súa ruta ás tabs compróbao [`check-shell.ps1`](#toolscheck-shellps1); e o script co bash de WSL no ConPTY de meiga, tamén con Ctrl+C, que unha tubaxe non pode dar, e, desde a 5.5, o D que deixa ao saír con Ctrl+D, e o que aprende o terminal de meiga, as probas de [`tests/wsl.rs`](meiga-win.md#cratesmeiga-wintestswslrs). Tampouco pode mirar o que fai o script nun bash máis vello ca o 5.1, onde non fai nada, e o instalador avisa: a comprobación necesita un bash 5.1.
 
 Explicación por partes:
 
@@ -12393,11 +12394,15 @@ does in the tabs of meiga, types their commands through a pipe, and checks
 the sequences that they write (ADR 0035):
 
 - the folder with OSC 7, percent-encoded, at each prompt, also with spaces,
-  accents, percent signs and control characters; A and B around the prompt;
-  C before each command that runs, and D with its exit code after it, but
-  neither after an empty line, a comment or a syntax error;
+  accents, percent signs and control characters; A and B around the prompt,
+  with the shell in B, meiga=bash (ADR 0041); C before each command that
+  runs, and D with its exit code after it, but neither after an empty line,
+  a comment or a syntax error; and D when bash ends;
 - the prompt commands of the user, as text or as an array, still see the
-  real $?, PIPESTATUS and $_, and the one of meiga goes last;
+  real $?, PIPESTATUS and $_, and the one of meiga goes last; and the trap
+  of EXIT of the user still runs after the D of the end, with the real $?,
+  also when set -e ends the shell, and a trap of ERR runs once for each
+  command that fails;
 - a theme that rewrites PS1 at each prompt, a prompt that already writes A
   and B, and a PS0 of the user: one A and one B per prompt, and C after PS0;
   and, without line editing, a folder whose name looks like a command, which
@@ -12405,7 +12410,8 @@ the sequences that they write (ADR 0035):
 - set -u, shopt -u promptvars, the script loaded twice, and a bash inside
   another one;
 - where it does nothing: a bash that is not interactive, Git Bash, and sh,
-  unless sh is bash itself, as in Fedora or Arch;
+  unless sh is bash itself, as in Fedora or Arch; and a bash -ic, which
+  shows no prompt, writes no D at its end;
 - the line of the installer, which loads the script only with MEIGA_BASH;
 - the installer: it asks, adds the line once, on a line of its own, and
   warns when ~/.bash_profile does not read ~/.bashrc.
@@ -12428,7 +12434,7 @@ param(
 )
 ```
 
-**A axuda e o parámetro.** A axuda integrada en PowerShell di en inglés o que comproba, onde corren as bash e que necesitan: `Get-Help .\tools\check-bash.ps1 -Full` móstraa. Desde `e3105c5`, di tamén que só comproba `sh` onde non é o propio bash, coma en Fedora ou Arch. **`-Script`**, desde `d1bb346`, é o script que se comproba: por defecto, o do repositorio; con outro, unha copia cun erro feito a propósito, para ver que a comprobación o atopa. Non leva valor en `param()`, coma en todos os scripts.
+**A axuda e o parámetro.** A axuda integrada en PowerShell di en inglés o que comproba, onde corren as bash e que necesitan: `Get-Help .\tools\check-bash.ps1 -Full` móstraa. Desde `e3105c5`, di tamén que só comproba `sh` onde non é o propio bash, coma en Fedora ou Arch. Desde `c38dd05`, na 5.5, di tamén o B coa shell, `meiga=bash`, e o D ao saír; que a *trap* de EXIT do usuario segue correndo despois do D do final, co `$?` de verdade, tamén cando `set -e` remata a shell, e unha de ERR, unha vez por cada orde que falla; e que un `bash -ic`, que non mostra ningún *prompt*, non escribe ningún D ao final. **`-Script`**, desde `d1bb346`, é o script que se comproba: por defecto, o do repositorio; con outro, unha copia cun erro feito a propósito, para ver que a comprobación o atopa. Non leva valor en `param()`, coma en todos os scripts.
 
 ```powershell
 # Windows PowerShell 5.1 can read this file but not run it: tell how to run
@@ -12651,15 +12657,21 @@ New-Item -ItemType Directory -Force -Path $work | Out-Null
 try {
     $hostname = (Invoke-Bash 'printf %s "$HOSTNAME"').Output
     $url = "7;file://$(ConvertTo-Url $hostname)"
-    $prompt = @("$url/tmp", '133;A', '133;B')
-    $ran = { param([int]$Code, [string]$Folder = '/tmp') @('133;C', "133;D;$Code", "$url$Folder", '133;A', '133;B') }
-    $idle = @("$url/tmp", '133;A', '133;B')
+    # The mark B of meiga says that bash wrote it (ADR 0041).
+    $b = '133;B;meiga=bash'
+    $prompt = @("$url/tmp", '133;A', $b)
+    $ran = { param([int]$Code, [string]$Folder = '/tmp') @('133;C', "133;D;$Code", "$url$Folder", '133;A', $b) }
+    $idle = @("$url/tmp", '133;A', $b)
+    # exit runs as a command, and bash says that it ended (ADR 0041).
+    $end = @('133;C', '133;D')
 ```
 
 **O comezo.** Sen bash 5.1, avisa e remata co 0: non é un erro, coma nun Windows sen WSL. Se non, crea o cartafol de traballo, e, dentro do `try`:
 
 - **`$hostname`**, o equipo de bash, `$HOSTNAME`, sen salto de liña; e **`$url`**, o principio de cada OSC 7, `7;file://` e o equipo codificado.
+- **`$b`**, desde a 5.5, a marca B de meiga, que di que a escribiu bash, `133;B;meiga=bash`, coma di o comentario ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 1): o explorador de meiga só escribe nun bash despois dela. Ata a 5.5, B ía soa, `133;B`.
 - **`$prompt`**, as secuencias dun *prompt* en `/tmp`: o cartafol, A e B. **`$ran`**, un bloque, as dunha orde que correu co código `$Code`, e as do seu *prompt*, no cartafol `$Folder`, `/tmp` por defecto: C, D co código, o cartafol, A e B. E **`$idle`**, as do primeiro *prompt* dun bash dentro doutro, en `/tmp`, sen D.
+- **`$end`**, desde a 5.5, as do final dunha bash que remata con `exit`, coma di o outro comentario: C, porque `exit` corre coma unha orde, e D sen código, que escribe bash ao saír, desde unha *trap* de EXIT, para que o seu B non quede coma a última marca ([Código › `shell-integration` › `meiga.bash`](shell-integration.md#meigabash)). Ata a 5.5, só C.
 
 ```powershell
     # 1. The folder and the marks.
@@ -12684,12 +12696,12 @@ PS1='\$ '
         $prompt
         & $ran 0 (ConvertTo-Url $folder)
         & $ran 1 (ConvertTo-Url $folder)
-        "$url$(ConvertTo-Url $folder)", '133;A', '133;B'
-        "$url$(ConvertTo-Url $folder)", '133;A', '133;B'
-        "$url$(ConvertTo-Url $folder)", '133;A', '133;B'
+        "$url$(ConvertTo-Url $folder)", '133;A', $b
+        "$url$(ConvertTo-Url $folder)", '133;A', $b
+        "$url$(ConvertTo-Url $folder)", '133;A', $b
         & $ran 3 (ConvertTo-Url $folder)
         & $ran 0
-        '133;C'
+        $end
     )
     # The same folder where printf "'c" gives the bytes from 0x80 as on
     # musl, as in Alpine: 0xDF80 to 0xDFFF.
@@ -12716,11 +12728,11 @@ PS1='\$ '
         "cd /tmp && rm -rf /tmp/meiga-check-bash-$PID"
         'exit'
     )
-    Assert-Sequences 'A shell with the printf of musl' $result.Output @($prompt; & $ran 0 (ConvertTo-Url $folder); & $ran 0; '133;C')
+    Assert-Sequences 'A shell with the printf of musl' $result.Output @($prompt; & $ran 0 (ConvertTo-Url $folder); & $ran 0; $end)
     Write-Host "OK: bash tells its folder with OSC 7 at each prompt, percent-encoded, also with an accent, a space, % # ? and control characters ($(ConvertTo-Url $folder)), also where printf gives the bytes from 0x80 as musl does, and the prompt between A and B; C and D with the exit code after each command, 0, 1 and 3, and neither after an empty line, a comment or a syntax error; exit 4 ends it with 4."
 ```
 
-**1. O cartafol e as marcas.** `plain.bash`, o arquivo do bash: `cd /tmp`, un *prompt* sen o cartafol, `\$ `, e o script. `$folder` é un cartafol cun acento, un espazo, `%`, `#`, `?` e dous caracteres de control, ESC e BEL, que non se poden teclear: a primeira liña créao con `printf`, que os escribe cos seus códigos, `\033` e `\a`, e entra nel (`cd "$_"`); `%%` é un `%` para `printf`, e as comiñas simples de PowerShell, dúas veces, unha para bash. Despois, `false`, unha liña baleira, un comentario, `echo (`, un erro de sintaxe, `(exit 3)`, o borrado do cartafol e `exit 4`. bash ten que rematar co 4, e as secuencias teñen que ser: o primeiro *prompt*; dúas ordes que corren no cartafol novo, co 0 e co 1; tres *prompts* sen C nin D, os da liña baleira, o comentario e o erro de sintaxe; `(exit 3)`, co 3; o borrado, co 0, en `/tmp`; e C, de `exit`.
+**1. O cartafol e as marcas.** `plain.bash`, o arquivo do bash: `cd /tmp`, un *prompt* sen o cartafol, `\$ `, e o script. `$folder` é un cartafol cun acento, un espazo, `%`, `#`, `?` e dous caracteres de control, ESC e BEL, que non se poden teclear: a primeira liña créao con `printf`, que os escribe cos seus códigos, `\033` e `\a`, e entra nel (`cd "$_"`); `%%` é un `%` para `printf`, e as comiñas simples de PowerShell, dúas veces, unha para bash. Despois, `false`, unha liña baleira, un comentario, `echo (`, un erro de sintaxe, `(exit 3)`, o borrado do cartafol e `exit 4`. bash ten que rematar co 4, e as secuencias teñen que ser: o primeiro *prompt*; dúas ordes que corren no cartafol novo, co 0 e co 1; tres *prompts* sen C nin D, os da liña baleira, o comentario e o erro de sintaxe; `(exit 3)`, co 3; o borrado, co 0, en `/tmp`; e C, de `exit`, e, desde a 5.5, D, sen código, o fin de bash (`$end`). Desde a 5.5, cada B leva a shell (`$b`).
 
 **O mesmo cartafol en musl,** coma di o comentario: `musl.bash` define unha función `printf`, que corre antes ca a orde de bash, e dá os bytes desde 0x80 coma musl, a biblioteca de C de Alpine. A cada argumento que empeza por unha comiña e ten algo detrás (`[\'\"]?*`), coma o de `printf %d "'…"`, cámbialle o valor polo número, e, se é 128 ou máis, por `0xDF00 | code`, de 0xDF80 a 0xDFFF; e chama á orde de bash (`builtin`). Co mesmo cartafol, as secuencias teñen que ser as mesmas: o script colle só o byte (`& 255`). Coa versión de antes da revisión, o cartafol saía coma `%DFC3…`.
 
@@ -12746,13 +12758,33 @@ PROMPT_COMMAND=('show first "$?" "${PIPESTATUS[*]}" "$_"' 'false' 'show third "$
     Assert-Text 'A PROMPT_COMMAND as text' $result.Output '[text: ?=3 pipe=1 3 _=b]'
     Assert-Text 'A PROMPT_COMMAND as text' $result.Output 'declare -a PROMPT_COMMAND=([0]="show text '
     Assert-Text 'A PROMPT_COMMAND as text' $result.Output ' [1]="__meiga_prompt")'
-    Assert-Sequences 'A PROMPT_COMMAND as text' $result.Output @($prompt; & $ran 0; & $ran 3; & $ran 0; '133;C')
+    Assert-Sequences 'A PROMPT_COMMAND as text' $result.Output @($prompt; & $ran 0; & $ran 3; & $ran 0; $end)
     $result = Invoke-Interactive 'array.bash' $lines
     Assert-Text 'A PROMPT_COMMAND as an array' $result.Output '[third: ?=3 pipe=1 3 _=b]'
     Assert-Text 'A PROMPT_COMMAND as an array' $result.Output '[2]="show third'
     Assert-Text 'A PROMPT_COMMAND as an array' $result.Output '[3]="__meiga_prompt")'
-    Assert-Sequences 'A PROMPT_COMMAND as an array' $result.Output @($prompt; & $ran 0; & $ran 3; & $ran 0; '133;C')
-    Write-Host 'OK: the prompt commands of the user, as text or as an array, still see the real $?, PIPESTATUS and $_ (3, 1 3 and b after false | (exit 3)), and meiga adds its own at their end, which tells the real exit code, also after one that fails.'
+    Assert-Sequences 'A PROMPT_COMMAND as an array' $result.Output @($prompt; & $ran 0; & $ran 3; & $ran 0; $end)
+    # A trap of EXIT of the user, with an apostrophe, still runs after D,
+    # with the real $?, also when set -e ends the shell; and a trap of ERR
+    # runs once for each command that fails, and not again at the end.
+    Set-WorkFile 'trap.bash' @'
+cd /tmp
+PS1='\$ '
+trap 'echo "[user exit $?] it'\''s"' EXIT
+trap 'echo "[err $?]"' ERR
+. "$MEIGA_BASH"
+'@
+    $result = Invoke-Interactive 'trap.bash' @('(exit 7)', 'set -e', 'false')
+    Assert-Exit 'A trap of EXIT of the user' $result 1
+    Assert-Text 'A trap of EXIT of the user' $result.Output "`e]133;D`e\[user exit 1] it's"
+    foreach ($err in '[err 7]', '[err 1]') {
+        $count = ([regex]::Matches($result.Output, [regex]::Escape($err))).Count
+        if ($count -ne 1) {
+            throw "A trap of ERR wrote $err $count times instead of once. Its output:`n$(Show $result.Output)"
+        }
+    }
+    Assert-Sequences 'A trap of EXIT of the user' $result.Output @($prompt; & $ran 7; & $ran 0; $end)
+    Write-Host 'OK: the prompt commands of the user, as text or as an array, still see the real $?, PIPESTATUS and $_ (3, 1 3 and b after false | (exit 3)), and meiga adds its own at their end, which tells the real exit code, also after one that fails; and the trap of EXIT of the user still runs after the D of the end, with the real $?, 1, also when set -e ends the shell, and a trap of ERR runs once for each command that fails.'
 ```
 
 **2. Os `PROMPT_COMMAND` do usuario.** `show` escribe o seu nome, o `$?`, o `PIPESTATUS` e o `$_` que recibe. `text.bash` ten un `PROMPT_COMMAND` de texto, que mostra os tres; e `array.bash`, unha lista de tres elementos: o primeiro móstraos, o segundo, `false`, falla, e o terceiro móstraos outra vez. As liñas: `true a b`, que deixa `b` en `$_`; `false | (exit 3)`, que deixa o 3 en `$?` e `1 3` en `PIPESTATUS`; `declare -p PROMPT_COMMAND`, que mostra o `PROMPT_COMMAND`; e `exit`.
@@ -12760,6 +12792,7 @@ PROMPT_COMMAND=('show first "$?" "${PIPESTATUS[*]}" "$_"' 'false' 'show third "$
 - **De texto**, o do usuario ve `?=0 pipe=0 _=b` despois de `true a b`, e `?=3 pipe=1 3 _=b` despois da tubaxe; e o `PROMPT_COMMAND` é agora unha lista, co texto do usuario primeiro e o elemento de meiga despois.
 - **En lista**, o terceiro ve `?=3 pipe=1 3 _=b` aínda que o segundo falle; e o de meiga vai cuarto.
 - **As secuencias**, nos dous: D co 3 despois da tubaxe, tamén despois dun elemento que falla.
+- **As *traps* do usuario**, desde a 5.5, coma di o comentario ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 1): `trap.bash` pon unha *trap* de EXIT, cun apóstrofo, que escribe o `$?` que recibe, e unha de ERR, que escribe o código da orde que falla, antes de cargar o script, que encadea a súa *trap* de EXIT antes da do usuario ([Código › `shell-integration` › `meiga.bash`](shell-integration.md#meigabash)). As liñas: `(exit 7)`, que falla; `set -e`, co que a seguinte orde que falle remata a shell; e `false`, que a remata. bash remata co 1; xusto despois do D sen código vai `[user exit 1] it's`: a *trap* do usuario corre despois do D de meiga, co `$?` de verdade, e co seu apóstrofo; `[err 7]` e `[err 1]` saen unha vez cada un: a de ERR non corre outra vez ao final; e as secuencias son as do *prompt*, `(exit 7)` co 7, `set -e` co 0, e o fin (`$end`). Desde `fd196d7`: ata entón, o caso só tecleaba `(exit 7)` e `exit`, sen `set -e` nin *trap* de ERR, e a *trap* de meiga devolvía o código coma unha orde súa, co que, con `set -e`, remataba antes da do usuario, e a de ERR corría outra vez. Atopouno a cuarta revisión do código; desde entón, o código vai na condición dun `if`, onde nin `set -e` nin a *trap* de ERR fan nada.
 
 ```powershell
     # 3. The prompts of the user.
@@ -12792,12 +12825,14 @@ PS1='\W> '
         'true'
         'exit'
     )
-    Assert-Sequences 'A theme' $result.Output @($prompt; & $ran 0; & $ran 0; & $ran 0; & $ran 0; '133;C')
+    Assert-Sequences 'A theme' $result.Output @($prompt; & $ran 0; & $ran 0; & $ran 0; & $ran 0; $end)
     Assert-Text 'A theme' $result.Output "[ps0]`e]133;C`a"
     Assert-Text 'A theme' $result.Output 'PS0=[ps0]\e]133;C\a'
     Assert-Text 'What another tool adds to PS0' $result.Output "[late ps0]`n[ps0]`e]133;C`a"
     $result = Invoke-Interactive 'marked.bash' @('true', 'exit')
-    Assert-Sequences 'A prompt with its own A and B' $result.Output @($prompt; & $ran 0; '133;C')
+    # Its own B, which says no shell.
+    $own = @("$url/tmp", '133;A', '133;B')
+    Assert-Sequences 'A prompt with its own A and B' $result.Output @($own; '133;C', '133;D;0'; $own; $end)
     # A folder whose name looks like a command, as in a cloned repository,
     # which \W quotes; and what the user adds to the prompt later.
     $folder = "/tmp/meiga-check-bash-$PID/`$(echo ran)"
@@ -12807,17 +12842,17 @@ PS1='\W> '
         "cd /tmp && rm -rf /tmp/meiga-check-bash-$PID"
         'exit'
     )
-    Assert-Sequences 'A shell without line editing' $result.Output @($prompt; & $ran 0 (ConvertTo-Url $folder); & $ran 0 (ConvertTo-Url $folder); & $ran 0; '133;C')
-    Assert-Text 'A shell without line editing' $result.Output "`e]133;A`a`$(echo ran)> `e]133;B`a"
-    Assert-Text 'A shell without line editing' $result.Output "`e]133;B`alate> "
-    Write-Host 'OK: a theme that rewrites PS1 at each prompt gets A and B again, once each, and C goes after its PS0, and does not stop what another tool adds after it; a prompt that already writes A and B gets neither; and without line editing, the prompt shows a folder named $(echo ran) as it is, without running it, and runs what the user adds after B.'
+    Assert-Sequences 'A shell without line editing' $result.Output @($prompt; & $ran 0 (ConvertTo-Url $folder); & $ran 0 (ConvertTo-Url $folder); & $ran 0; $end)
+    Assert-Text 'A shell without line editing' $result.Output "`e]133;A`a`$(echo ran)> `e]133;B;meiga=bash`a"
+    Assert-Text 'A shell without line editing' $result.Output "`e]133;B;meiga=bash`alate> "
+    Write-Host 'OK: a theme that rewrites PS1 at each prompt gets A and B again, once each, and C goes after its PS0, and does not stop what another tool adds after it; a prompt that already writes A and B gets neither, and its B says no shell; and without line editing, the prompt shows a folder named $(echo ran) as it is, without running it, and runs what the user adds after B.'
 ```
 
 **3. Os *prompts* do usuario.** Tres arquivos:
 
 - **`theme.bash`**: un `PS0` do usuario, `[ps0]`, e un tema, `theme`, que reescribe o `PS1` en cada *prompt*, desde o `PROMPT_COMMAND`, co número de orde. As liñas: `true`; `echo "PS0=$PS0"`, que mostra o `PS0`; `PS0+='$(echo "[late ps0]" >&2)'`, coma unha ferramenta que lle engade algo despois de meiga, coma bash-preexec, coma di o comentario; `true` e `exit`. As secuencias: unha A e unha B en cada *prompt*, aínda que o tema as quite en cada un. `[ps0]` e despois C, en BEL: C vai despois do `PS0` do usuario. `PS0=[ps0]\e]133;C\a`: o texto que deixa meiga en `PS0`. E `[late ps0]`, antes de `[ps0]` e C: bash expande `PS0` antes de escribilo, e a orde que engadiu a outra ferramenta corre, e escribe primeiro. Coa marca C rematada en ST, a súa barra invertida escaparía o `$`, e a orde non correría.
-- **`marked.bash`**: un *prompt* que xa escribe A e B, rematadas en BEL. As secuencias teñen só unha A e unha B por *prompt*.
-- **`noediting.bash`**: sen edición de liña (`set +o emacs`), coma con `bash --noediting` ou na shell de Emacs, onde bash quita `\[` e `\]`, coma di o comentario; e un *prompt* co nome do cartafol, `\W`. `$folder` é un cartafol que se chama `$(echo ran)`, coma un dun repositorio clonado, que `\W` escapa, coma di o outro comentario. As liñas: créao entre comiñas simples, tal cal, e entra nel; `PS1+='$(echo late)> '`, o que lle engade o usuario ao *prompt* despois de meiga; o borrado e `exit`. As secuencias, as de tres ordes que corren, dúas no cartafol novo e unha en `/tmp`; o *prompt*, A, o nome do cartafol tal cal, `$(echo ran)> `, e B, sen executalo; e, despois de B, `late> `: o que engadiu o usuario, executado. Con A rematada en ST, coma antes da segunda revisión, a súa barra invertida escaparía a de `\W`, e o nome do cartafol executaríase; con B en ST, o `$` do usuario sairía tal cal. A comprobación falla co script de antes, e con cada unha das dúas marcas en ST.
+- **`marked.bash`**: un *prompt* que xa escribe A e B, rematadas en BEL. As secuencias teñen só unha A e unha B por *prompt*, as súas: desde a 5.5, coma di o comentario, o seu B non di ningunha shell, `133;B` (`$own`), e o explorador de meiga non escribe despois del ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 1); e, entre os dous *prompts*, C e D co 0, de `true`, e despois o fin (`$end`). Ata a 5.5, eran as dun *prompt* coma o de meiga, que tampouco levaba a shell.
+- **`noediting.bash`**: sen edición de liña (`set +o emacs`), coma con `bash --noediting` ou na shell de Emacs, onde bash quita `\[` e `\]`, coma di o comentario; e un *prompt* co nome do cartafol, `\W`. `$folder` é un cartafol que se chama `$(echo ran)`, coma un dun repositorio clonado, que `\W` escapa, coma di o outro comentario. As liñas: créao entre comiñas simples, tal cal, e entra nel; `PS1+='$(echo late)> '`, o que lle engade o usuario ao *prompt* despois de meiga; o borrado e `exit`. As secuencias, as de tres ordes que corren, dúas no cartafol novo e unha en `/tmp`; o *prompt*, A, o nome do cartafol tal cal, `$(echo ran)> `, e B, desde a 5.5 coa shell, `133;B;meiga=bash`, sen executalo; e, despois de B, `late> `: o que engadiu o usuario, executado. Con A rematada en ST, coma antes da segunda revisión, a súa barra invertida escaparía a de `\W`, e o nome do cartafol executaríase; con B en ST, o `$` do usuario sairía tal cal. A comprobación falla co script de antes, e con cada unha das dúas marcas en ST.
 
 ```powershell
     # 4. Strict and plain shells, twice and inside another one.
@@ -12842,20 +12877,25 @@ PS1='$ '
     Assert-Sequences 'A shell with set -u and promptvars off, and another one inside it' $result.Output @(
         $prompt; & $ran 1; & $ran 0
         '133;C'; $idle
-        & $ran 5; '133;C'
-        @('133;D;5', "$url/tmp", '133;A', '133;B')
-        '133;C'
+        & $ran 5; $end
+        @('133;D;5', "$url/tmp", '133;A', $b)
+        $end
     )
     Write-Host 'OK: with set -u and promptvars off, the same; loaded twice, it adds itself once; and a bash started inside it gets its own prompts and marks, and the first one gets the exit code of the second, 5.'
 ```
 
-**4. Bash estritas e simples, dúas cargas e un bash dentro doutro.** `strict.bash`: `set -u`, co que ler unha variábel que nunca se escribiu é un erro; `shopt -u promptvars`, sen expandir os `$` dos *prompts*; un *prompt* `$ `; e o script, dúas veces. As liñas: `false`; `declare -p PROMPT_COMMAND`; un bash dentro, co mesmo arquivo; `(exit 5)` nel; e dous `exit`, o do bash de dentro, que remata co código da súa última orde, o 5, e o do de fóra. Ningún `unbound variable`; o elemento de meiga, unha soa vez; e as secuencias: o primeiro *prompt*, `false` co 1, `declare` co 0, e o C do bash de dentro; os seus propios *prompts*, o primeiro sen D, `(exit 5)` co 5, e o C do seu `exit`; o D do de fóra co 5, o código do bash de dentro, e o seu *prompt*; e o C do último `exit`.
+**4. Bash estritas e simples, dúas cargas e un bash dentro doutro.** `strict.bash`: `set -u`, co que ler unha variábel que nunca se escribiu é un erro; `shopt -u promptvars`, sen expandir os `$` dos *prompts*; un *prompt* `$ `; e o script, dúas veces. As liñas: `false`; `declare -p PROMPT_COMMAND`; un bash dentro, co mesmo arquivo; `(exit 5)` nel; e dous `exit`, o do bash de dentro, que remata co código da súa última orde, o 5, e o do de fóra. Ningún `unbound variable`; o elemento de meiga, unha soa vez; e as secuencias: o primeiro *prompt*, `false` co 1, `declare` co 0, e o C do bash de dentro; os seus propios *prompts*, o primeiro sen D, `(exit 5)` co 5, e o C do seu `exit` e, desde a 5.5, o D do seu fin, sen código; o D do de fóra co 5, o código do bash de dentro, e o seu *prompt*; e o C do último `exit` e, desde a 5.5, o D do fin do de fóra.
 
 ```powershell
     # 5. Where it does nothing.
     $result = Invoke-Bash '. "$MEIGA_BASH"; declare -p PROMPT_COMMAND; echo "[${__meiga_loaded-none}]"'
     Assert-Text 'A bash that is not interactive' $result.Output '[none]'
     Assert-NoText 'A bash that is not interactive' $result.Output '__meiga_prompt'
+    # An interactive bash that runs a command and ends, as bash -ic, loads
+    # it, but shows no prompt: it writes no D at its end, in an output that
+    # may be captured.
+    $result = Invoke-Bash 'home=$(mktemp -d) || exit 99; out=$(HOME=$home HISTFILE= bash --noprofile --rcfile "$MEIGA_CHECK/plain.bash" -i -c ''echo inner''); rm -rf "$home"; if [[ $out == inner ]]; then echo "[clean]"; else printf "[dirty %q]\n" "$out"; fi'
+    Assert-Text 'bash -ic' $result.Output '[clean]'
     Set-WorkFile 'gitbash.bash' @'
 cd /tmp
 OSTYPE=msys
@@ -12874,14 +12914,14 @@ OSTYPE=msys
         $result = Invoke-Bash 'sh "$MEIGA_BASH"'
         Assert-Exit 'sh, running it' $result 1
         Assert-Text 'sh, running it' $result.Output 'Run it with bash: bash "$MEIGA_BASH"'
-        Write-Host 'OK: it does nothing in a bash that is not interactive, nor in Git Bash; sh that loads it goes on, and sh that runs it says to run it with bash.'
+        Write-Host 'OK: it does nothing in a bash that is not interactive, nor in Git Bash, and a bash -ic, which shows no prompt, writes no D at its end; sh that loads it goes on, and sh that runs it says to run it with bash.'
     }
     else {
-        Write-Host 'OK: it does nothing in a bash that is not interactive, nor in Git Bash; sh is bash here, so the check leaves out the cases of sh.'
+        Write-Host 'OK: it does nothing in a bash that is not interactive, nor in Git Bash, and a bash -ic, which shows no prompt, writes no D at its end; sh is bash here, so the check leaves out the cases of sh.'
     }
 ```
 
-**5. Onde non fai nada.** Un bash que non é interactivo, o de `Invoke-Bash`, carga o script, e non cambia nada: `__meiga_loaded` non existe, e o `PROMPT_COMMAND` non ten o elemento de meiga. `gitbash.bash` fai crer ao script que corre en Git Bash (`OSTYPE=msys`): ningunha secuencia. `sh` (dash, en Ubuntu) que carga o script segue, co 0, e sen escribir nada máis; e `sh` que o executa remata co 1, e di que se execute con bash. Pero, coma di o comentario, onde `sh` é o propio bash, coma en Fedora ou Arch, `sh` que o executa corre o instalador: por iso, desde `e3105c5`, a comprobación pregúntalle antes a `sh` o seu `BASH_VERSION`, que só ten valor nun bash, e que bash non exporta, así que un dash lanzado desde bash non o ten. As comiñas simples de `sh -c` levan `${BASH_VERSION-}` tal cal ata `sh`. Se `sh` escribe unha versión entre os corchetes, que empeza por un díxito, é bash: a comprobación deixa fóra os dous casos de `sh`, e a súa liña `OK:` dío. Se non escribe nada, ou se falta e escribe un erro, non é bash, e os casos de `sh` corren, e fallan se teñen que fallar. Ata entón, nesas distribucións, a comprobación fallaba no caso 5; atopouse ao documentala.
+**5. Onde non fai nada.** Un bash que non é interactivo, o de `Invoke-Bash`, carga o script, e non cambia nada: `__meiga_loaded` non existe, e o `PROMPT_COMMAND` non ten o elemento de meiga. Desde a 5.5 (`fd196d7`), un bash interactivo que corre unha orde e remata, coma `bash -ic`, coma di o comentario: carga o script, co `plain.bash` do caso 1, pero non mostra ningún *prompt*, e non escribe ningún D ao rematar, nunha saída que se pode estar a recoller. Nun cartafol persoal temporal e sen historial (`HISTFILE=`), `$(…)` recolle a saída de `echo inner`: se é `inner` e nada máis, escribe `[clean]`, e, se non, `[dirty …]`, coa saída coma a cita bash (`%q`), cos seus ESC á vista. Ata `fd196d7`, o D da *trap* de EXIT saía tamén nela, despois de `inner`, e no terminal mentres seguía a orde que lanzara ese bash; atopouno a cuarta revisión do código. `gitbash.bash` fai crer ao script que corre en Git Bash (`OSTYPE=msys`): ningunha secuencia. `sh` (dash, en Ubuntu) que carga o script segue, co 0, e sen escribir nada máis; e `sh` que o executa remata co 1, e di que se execute con bash. Pero, coma di o comentario, onde `sh` é o propio bash, coma en Fedora ou Arch, `sh` que o executa corre o instalador: por iso, desde `e3105c5`, a comprobación pregúntalle antes a `sh` o seu `BASH_VERSION`, que só ten valor nun bash, e que bash non exporta, así que un dash lanzado desde bash non o ten. As comiñas simples de `sh -c` levan `${BASH_VERSION-}` tal cal ata `sh`. Se `sh` escribe unha versión entre os corchetes, que empeza por un díxito, é bash: a comprobación deixa fóra os dous casos de `sh`, e a súa liña `OK:` dío. Se non escribe nada, ou se falta e escribe un erro, non é bash, e os casos de `sh` corren, e fallan se teñen que fallar. Ata entón, nesas distribucións, a comprobación fallaba no caso 5; atopouse ao documentala.
 
 ```powershell
     # 6. The installer.
@@ -12947,7 +12987,7 @@ PS1='\$ '
     'MEIGA_BASH=/missing/meiga.bash HISTFILE= bash --noprofile --rcfile "$MEIGA_CHECK/line.bash" -i; echo "[missing $?]"' + "`n" +
     'unset MEIGA_BASH; HISTFILE= bash --noprofile --rcfile "$MEIGA_CHECK/line.bash" -i; echo "[unset $?]"'
     $result = Invoke-Bash $code ("exit 6`n" * 4)
-    Assert-Sequences 'The line' $result.Output @($prompt; '133;C')
+    Assert-Sequences 'The line' $result.Output @($prompt; $end)
     foreach ($case in 'with', 'empty', 'missing', 'unset') {
         Assert-Text 'The line' $result.Output "[$case 6]"
     }
@@ -12959,7 +12999,7 @@ finally {
 }
 ```
 
-**7. A liña do instalador.** `line.bash` ten a liña, coma o `~/.bashrc` dun usuario (`-f` pon `$line` no sitio de `{0}`). Catro bash, unha despois da outra, no mesmo `bash -c`, cada unha cunha liña da entrada, `exit 6`: co `MEIGA_BASH` da comprobación, baleiro, cun arquivo que non existe, e sen el. Só a primeira escribe as secuencias, as do seu *prompt*, e C; as catro rematan co 6; e ningunha di `No such file`: `[ -r … ]` cala o arquivo que non está. Ao final, pase o que pase, o `finally` borra o cartafol de traballo.
+**7. A liña do instalador.** `line.bash` ten a liña, coma o `~/.bashrc` dun usuario (`-f` pon `$line` no sitio de `{0}`). Catro bash, unha despois da outra, no mesmo `bash -c`, cada unha cunha liña da entrada, `exit 6`: co `MEIGA_BASH` da comprobación, baleiro, cun arquivo que non existe, e sen el. Só a primeira escribe as secuencias, as do seu *prompt*, e C e, desde a 5.5, D, o seu fin (`$end`); as catro rematan co 6; e ningunha di `No such file`: `[ -r … ]` cala o arquivo que non está. Ao final, pase o que pase, o `finally` borra o cartafol de traballo.
 
 A CI executa este script en cada PR, no job `scenarios`, de Linux, despois de ShellCheck, que mira tamén o script, e dos escenarios de bash, no paso *Check the shell integration of bash* (ver [Código › .github](github.md#job-scenarios)). O *runner* de Ubuntu 24.04 trae bash 5.2, e dash coma `sh`. `check-powershell.ps1` comproba que pide PowerShell 7 ([`check-powershell.ps1`](#toolscheck-powershellps1)).
 
@@ -22906,11 +22946,13 @@ A CI executa este script en cada PR, despois de `check-manytabs.ps1`, no paso *C
 
 ## `tools/check-explorer.ps1`
 
-Desde a subfase 5.2. Comproba co teclado e co rato o panel do explorador de `meiga.exe` ([ADR 0038](../adr/0038-o-panel-do-explorador.md); [Arquitectura › O explorador](../arquitectura.md#o-explorador); [Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs)): onde se abre, o que debuxa cada cambio, onde vai, as teclas que lle colle ao programa, e cando se pecha. Fai no cartafol temporal un cartafol coñecido, con cartafoles e arquivos, e arranca meiga nel, co rexistro dos fotogramas e un script de PowerShell na primeira tab, coma [`check-menu.ps1`](#toolscheck-menups1). Comproba que o botón do explorador, á esquerda da barra, abre o panel no cartafol da tab, por riba da esquerda do terminal, cun terzo do ancho da xanela, debuxando só o panel e o botón, e que mentres está aberto non se debuxa nada se nada cambia, nin cando o programa escribe debaixo del, e o que escribe pasando o seu lado dereito debúxase só á súa dereita; que as frechas, Inicio e Fin debuxan só as filas da selección que cambia, e nada na primeira e na última entrada, e Ctrl+H mostra e agocha o cartafol oculto; que Intro e → entran nun cartafol, e Retroceso, ← e Alt+↑ soben, co cartafol de onde vén seleccionado, tamén nun baleiro e nun que non se pode ler, e F5 leo outra vez, coa mesma entrada seleccionada; que as letras filtran as entradas, tamén o carácter dun código de Alt, que chega cando sobe Alt, nunha fila debaixo da ruta, desde a mellor, seleccionada, e que a primeira letra e a última debuxan o panel enteiro, e as outras, a fila do filtro e as entradas; que Retroceso borra a última letra, e o que baleira o filtro non sobe mentres se repite, pero o seguinte, despois de soltalo, si; que Esc borra o filtro, coa mesma entrada seleccionada, e Ctrl+V pega nel; que sen o foco o cursor do filtro vaise, e co foco volta, e pestanexa se Windows o deixa, debuxando só a fila do filtro; que as letras buscan tamén debaixo do cartafol, nun fío propio, `folder search`, de prioridade máis baixa ca a normal, que Intro nun arquivo atopado debaixo vai ao seu cartafol, co arquivo seleccionado, e remata a busca e o seu fío, que un cartafol de debaixo do oculto só se atopa con Ctrl+H, e Intro entra nel, que Esc borra o filtro, co cartafol que leva ao arquivo seleccionado, e a busca garda o seu fío mentres o panel segue no cartafol, e que, cando o panel se pecha, o fío remata, e meiga case non usa o procesador; que nun cartafol de 60 entradas AvPáx, Fin e Inicio desprazan as filas, RePáx dentro delas debuxa só as súas dúas filas, a roda despraza sen mover a selección, e un clic na barra de desprazamento por debaixo do polgar despraza, mentres a xanela ten o rato; que Retroceso sobe ata a raíz da unidade e, unha vez máis, a This PC, coas unidades do equipo e a do cartafol seleccionada, e Esc pecha o panel; que Ctrl+Maiús+E tamén o abre, e o pecha, e que mentres está aberto as teclas son súas: X escribe no filtro, e Esc bórrao, e o programa non recibe ningunha, nin Ctrl+Maiús+T abre unha tab; que segue aberto, no seu sitio novo, cando a xanela cambia de tamaño, se minimiza e se restaura, e cando o botón dereito baixa na banda de enriba das tabs; que o punteiro resalta unha fila, un clic selecciona, un dobre clic entra nun cartafol, un clic nunha parte da ruta vai ao seu cartafol, e un en This PC, á esquerda da ruta, vai alí, coa unidade de onde vén seleccionada, e un botón que baixa fóra do panel péchao e non fai nada máis; que nunha copia da tab, cuxa shell di que está noutro cartafol, o panel ábrese alí, e péchase coa súa tab; e que, co panel aberto, pechar a xanela remata meiga co código 0.
+Desde a subfase 5.2. Comproba co teclado e co rato o panel do explorador de `meiga.exe` ([ADR 0038](../adr/0038-o-panel-do-explorador.md); [Arquitectura › O explorador](../arquitectura.md#o-explorador); [Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs)): onde se abre, o que debuxa cada cambio, onde vai, as teclas que lle colle ao programa, e cando se pecha. Fai no cartafol temporal un cartafol coñecido, con cartafoles e arquivos, e arranca meiga nel, co rexistro dos fotogramas e un script de PowerShell na primeira tab, coma [`check-menu.ps1`](#toolscheck-menups1). Comproba que o botón do explorador, á esquerda da barra, abre o panel no cartafol da tab, por riba da esquerda do terminal, cun terzo do ancho da xanela, debuxando só o panel e o botón, e que mentres está aberto non se debuxa nada se nada cambia, nin cando o programa escribe debaixo del, e o que escribe pasando o seu lado dereito debúxase só á súa dereita; que as frechas, Inicio e Fin debuxan só as filas da selección que cambia, e nada na primeira e na última entrada, e Ctrl+H mostra e agocha o cartafol oculto; que → entra nun cartafol, e Retroceso, ← e Alt+↑ soben, co cartafol de onde vén seleccionado, tamén nun baleiro e nun que non se pode ler, e F5 leo outra vez, coa mesma entrada seleccionada; que as letras filtran as entradas, tamén o carácter dun código de Alt, que chega cando sobe Alt, nunha fila debaixo da ruta, desde a mellor, seleccionada, e que a primeira letra e a última debuxan o panel enteiro, e as outras, a fila do filtro e as entradas; que Retroceso borra a última letra, e o que baleira o filtro non sobe mentres se repite, pero o seguinte, despois de soltalo, si; que Esc borra o filtro, coa mesma entrada seleccionada, e Ctrl+V pega nel; que sen o foco o cursor do filtro vaise, e co foco volta, e pestanexa se Windows o deixa, debuxando só a fila do filtro; que as letras buscan tamén debaixo do cartafol, nun fío propio, `folder search`, de prioridade máis baixa ca a normal, que → nun arquivo atopado debaixo vai ao seu cartafol, co arquivo seleccionado, e remata a busca e o seu fío, que un cartafol de debaixo do oculto só se atopa con Ctrl+H, e → entra nel, que Esc borra o filtro, co cartafol que leva ao arquivo seleccionado, e a busca garda o seu fío mentres o panel segue no cartafol, e que, cando o panel se pecha, o fío remata, e meiga case non usa o procesador; que nun cartafol de 60 entradas AvPáx, Fin e Inicio desprazan as filas, RePáx dentro delas debuxa só as súas dúas filas, a roda despraza sen mover a selección, e un clic na barra de desprazamento por debaixo do polgar despraza, mentres a xanela ten o rato; que Retroceso sobe ata a raíz da unidade e, unha vez máis, a This PC, coas unidades do equipo e a do cartafol seleccionada, e Esc pecha o panel; que Ctrl+Maiús+E tamén o abre, e o pecha, e que mentres está aberto as teclas son súas: X escribe no filtro, e Esc bórrao, e o programa non recibe ningunha, nin Ctrl+Maiús+T abre unha tab; que segue aberto, no seu sitio novo, cando a xanela cambia de tamaño, se minimiza e se restaura, e cando o botón dereito baixa na banda de enriba das tabs; que o punteiro resalta unha fila, un clic selecciona, un dobre clic entra nun cartafol, un clic nunha parte da ruta vai ao seu cartafol, e un en This PC, á esquerda da ruta, vai alí, coa unidade de onde vén seleccionada, e un botón que baixa fóra do panel péchao e non fai nada máis; que nunha copia da tab, cuxa shell di que está noutro cartafol, o panel ábrese alí, e péchase coa súa tab; que Intro, nunha tab cuxo programa non di o seu *prompt*, non entra no cartafol, e unha nota ao pé do panel di por que, ata a tecla seguinte; que, nunha copia da tab cunha PowerShell interactiva coa integración de meiga, Intro nun cartafol leva alí a shell, sen Ctrl+C antes se non se tecleou nada, Intro nun arquivo escribe a súa ruta no *prompt*, e Intro nun cartafol despois dunha liña tecleada cancélaa antes con Ctrl+C, coma din os *prompts* da shell e o seu historial; que, cando Ctrl+C non cancela a liña, porque copia o texto seleccionado nela, a nota dío aos 2 s, salvo que antes chegue unha tecla ou un clic no panel; que Ctrl+Intro abre unha tab no cartafol, xusto despois da do panel, tamén cando outra tab vai despois dela; e que o panel se pecha despois de cada acción; e que, co panel aberto, pechar a xanela remata meiga co código 0.
 
 Desde a subfase 5.3 ([ADR 0039](../adr/0039-o-filtro-do-explorador.md)), comproba tamén o filtro das entradas, nun paso novo, o quinto, co cursor do filtro, que pestanexa, e o clic en This PC, no décimo: os pasos de despois do cuarto levan un número máis. Para o cursor, le os axustes do cursor de Windows, coma `check-rename.ps1`, e déixao debuxar a súa fila mentres o filtro ten letras; e teclea unha letra cun código de Alt, coma `check-rename.ps1`. Tab ocupa o sitio de X coma a tecla que non debuxa nada, porque desde a 5.3 X escribe no filtro; e usa o portapapeis, para pegar no filtro, e ao final devólvelle o texto que tiña, coma texto, ou, se ao principio ten outra cousa ou non o pode ler, para sen cambialo. Son 11 liñas `OK:`, e na 5.2 eran 10.
 
 Desde a subfase 5.4 ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md)), comproba tamén a busca debaixo do cartafol, nun paso novo, o sexto (`87bf5c4`): os pasos de despois do quinto levan un número máis, e o clic en This PC vai agora no undécimo. Para que a busca non lles engada entradas aos pasos que filtran, os nomes debaixo do cartafol cambian, e fóra do oculto ningún ten as letras que teclea para filtralo: `beta` ten `info.log`, e non `inner.txt`, e `many`, de `row 01.csv` a `row 60.csv`, e non de `file 01.txt` a `file 60.txt`; e o cartafol oculto ten dentro un cartafol, `nest`, cun arquivo, `egg.log`, que a busca só atopa con Ctrl+H. O paso sexto busca `w 02`, que só casa con `many\row 02.csv`, e `nest`. Le a prioridade do fío da busca coma a dos lectores das tabs, polo seu nome, e o procesador que usa meiga despois de pecharse o panel. Son 12 liñas `OK:`, e na 5.3 eran 11.
+
+Desde a subfase 5.5 ([ADR 0041](../adr/0041-as-accions-do-explorador.md)), comproba tamén as accións do panel, nun paso novo, o décimo terceiro, e o de pechar a xanela é agora o décimo cuarto. Intro fai agora a acción, e xa non entra nos cartafoles: os pasos 4 a 7 entran neles con →, que segue entrando, tamén nos de debaixo, e `Send-EnterOnFound` chámase `Send-RightOnFound`. Para as accións, unha copia da tab corre unha PowerShell interactiva, coa integración de meiga, mentres está o evento `<Name>-shell`: o seu *prompt* apunta nun arquivo o seu cartafol, unha liña por *prompt*, e o PSReadLine garda o seu historial noutro. Así sabe a comprobación o que escribe meiga no *prompt*, e cando a shell mostra outro. Teclea nel `abc`, e `xyz`, que selecciona con Maiús+Inicio, e usa Ctrl+Intro, Ctrl+RePáx e Ctrl+AvPáx, con dúas funcións novas, `Send-Ctrl` e `Send-Shift`. Outra copia da primeira tab, que agarda, coma a do paso 12, vai despois da tab da shell: así, a tab de Ctrl+Intro ten que ir entre as dúas, e non ao final da barra. Son 13 liñas `OK:`, e na 5.4 eran 12.
 
 ```powershell
 .\tools\check-explorer.ps1                                  # comproba target\release\meiga.exe
@@ -22918,24 +22960,25 @@ Desde a subfase 5.4 ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md))
 .\tools\check-explorer.ps1 -TimeoutSeconds 30               # nunha máquina moi lenta
 ```
 
-Necesita PowerShell 7 no `PATH`, coma `check-menu.ps1`: meiga lanza o script da primeira tab con `pwsh`, e as súas copias tamén. E `icacls`, que trae Windows, para facer o cartafol que ninguén pode listar. O cartafol temporal ten que estar nunha unidade cunha letra: a comprobación sobe desde el ata This PC. Coma `check-menu.ps1`, arranca meiga cun `APPDATA` propio e baleiro, así que non le o `config.toml` de quen a executa: os atallos son os de meiga, coma Ctrl+Maiús+E.
+Necesita PowerShell 7 no `PATH`, coma `check-menu.ps1`: meiga lanza o script da primeira tab con `pwsh`, e as súas copias tamén; e, desde a 5.5, unha copia lanza con el a PowerShell interactiva, co seu PSReadLine, que trae PowerShell 7, e co script da integración que meiga escribe ao arrancar en `%LOCALAPPDATA%\meiga\meiga.ps1`: se non está alí, a comprobación para, e dío. E `icacls`, que trae Windows, para facer o cartafol que ninguén pode listar. O cartafol temporal ten que estar nunha unidade cunha letra: a comprobación sobe desde el ata This PC. Coma `check-menu.ps1`, arranca meiga cun `APPDATA` propio e baleiro, así que non le o `config.toml` de quen a executa: os atallos son os de meiga, coma Ctrl+Maiús+E.
 
-**Coidado:** mentres corre, non uses o rato nin o teclado, coma con `check-menu.ps1`: o punteiro por riba da xanela resaltaría filas e partes da ruta, e os seus fotogramas caerían onde a comprobación non os espera; e as teclas que premeses mesturaríanse coas da comprobación, que comparte o estado das teclas co fío da xanela. Un clic noutra xanela non pecha o panel, pero quitaríalle o foco a meiga. Ao principio, se o punteiro está enriba da xanela, a comprobación apártao, e ao rematar devólveo a onde estaba. Desde a 5.3, usa o portapapeis, coma `check-mouse.ps1`: pon nel `man` e, desde a 5.4, `w 02` e `nest`, para pegalos no filtro, e ao final devólvelle o texto que tiña, coma texto, ou, se estaba baleiro, baléirao; e, se ao principio ten outra cousa ca texto, coma unha imaxe ou arquivos, ou non o pode ler, para sen cambialo. Ata a 5.2, non o usaba. E a xanela de meiga cambia de tamaño unha vez, e minimízase e restáurase outra.
+**Coidado:** mentres corre, non uses o rato nin o teclado, coma con `check-menu.ps1`: o punteiro por riba da xanela resaltaría filas e partes da ruta, e os seus fotogramas caerían onde a comprobación non os espera; e as teclas que premeses mesturaríanse coas da comprobación, que comparte o estado das teclas co fío da xanela. Un clic noutra xanela non pecha o panel, pero quitaríalle o foco a meiga. Ao principio, se o punteiro está enriba da xanela, a comprobación apártao, e ao rematar devólveo a onde estaba. Desde a 5.3, usa o portapapeis, coma `check-mouse.ps1`: pon nel `man` e, desde a 5.4, `w 02` e `nest`, para pegalos no filtro, e, desde a 5.5, a PowerShell da copia copia nel `xyz`, cando Ctrl+C non cancela a súa liña; e ao final devólvelle o texto que tiña, coma texto, ou, se estaba baleiro, baléirao; e, se ao principio ten outra cousa ca texto, coma unha imaxe ou arquivos, ou non o pode ler, para sen cambialo. Ata a 5.2, non o usaba. E a xanela de meiga cambia de tamaño unha vez, e minimízase e restáurase outra. Desde a 5.5, a PowerShell interactiva da copia garda o seu historial nun arquivo da comprobación, e non no do usuario, e non carga os seus perfís (`-NoProfile`).
 
 Saída esperada, cos tamaños e os tempos que dependen da pantalla e da máquina, e coa unidade `C:\` soa:
 
 ```text
 OK: the button of the explorer opens the panel at the folder where meiga started the program of the tab, over the left of the terminal (… x … pixels), and draws only the panel and the button (the frame that opened it took … ms to compose and present, and the one of its entries, … ms, … ms later); while it is open, nothing is drawn when nothing changes (1 s), nor when the program writes under it, and what it writes across its right side is drawn only on its right.
 OK: in the folder, with five entries, Down, End and Home draw only the rows of the selection that changes, and Down and Up draw nothing at the last and the first entry, nor does Tab; Ctrl+H shows the hidden folder, six entries, and hides it again, drawing the entries.
-OK: Enter and Right go into a folder, and Backspace, Left and Alt+Up go up, with the folder where it was selected: beta, with one entry, empty, and locked, which cannot be read, show no other entries; F5 reads the folder again, with the same entry selected.
+OK: Right goes into a folder, and Backspace, Left and Alt+Up go up, with the folder where it was selected: beta, with one entry, empty, and locked, which cannot be read, show no other entries; F5 reads the folder again, with the same entry selected.
 OK: the letters filter the entries, also the character of an Alt code when Alt goes up, in a row below the path, from the best one, selected: the first letter and the last one draw the panel, and the others the row and the entries; Backspace deletes the last letter, and the one that empties the filter does not go up while it repeats, but the next one, once it went up, does; Esc deletes the filter, with the same entry selected; Ctrl+V pastes in the filter; and without the focus the caret of the filter goes, and with it, it comes back, and blinks every 530 ms.
-OK: the letters search below the folder too, on a thread of its own, folder search, with the priority …: w 02 finds many\row 02.csv, and Enter goes to many, with it selected, which ends the search and its thread; nest finds hidden\nest only once Ctrl+H shows the hidden entries, and Enter goes into it; Esc deletes the filter, with many selected, on the way to row 02.csv, and the search keeps its thread until the panel closes; then meiga used … ms of processor in a second.
+OK: the letters search below the folder too, on a thread of its own, folder search, with the priority …: w 02 finds many\row 02.csv, and Right goes to many, with it selected, which ends the search and its thread; nest finds hidden\nest only once Ctrl+H shows the hidden entries, and Right goes into it; Esc deletes the filter, with many selected, on the way to row 02.csv, and the search keeps its thread until the panel closes; then meiga used … ms of processor in a second.
 OK: in a folder of 60 entries, more than its … rows, Page Down, End and Home scroll the rows, and Page Up within them draws only its two rows; the wheel scrolls them without moving the selection; and a press on the scroll bar below its thumb scrolls them, while the window keeps the mouse.
 OK: Backspace goes up to the root of the drive of the folder, and once more to This PC, which has the drives of the computer, C:\, with C:\ selected; Esc closes the panel, and draws again what it covered, and the button.
 OK: Ctrl+Shift+E opens the panel too; while it is open, the keys are for it: Tab draws nothing, Ctrl+Shift+T opens no tab, X writes in the filter and Esc deletes it, and the program gets none of them, neither going down nor going up, but it gets Ctrl and Shift going up, which went down for it before Ctrl+Shift+E; opened again in the folder that it showed, it keeps the selection; and Ctrl+Shift+E closes it.
 OK: the panel stays open, in its new place, when the window changes size, when it is minimized and restored, and when the right button goes down on the band above the tabs, where Windows handles the mouse: Esc closes it then, and does not reach the program.
 OK: the pointer highlights a row; a click selects an entry, and a double click goes into a folder; a click on a part of the path goes to its folder, with the folder where it was selected, and one on This PC, on its left, goes there, with the drive where it was selected; a button that goes down outside the panel closes it, and does nothing else: the middle button on the tab does not close the tab.
 OK: in a copy of the tab, whose shell says that it is in another folder, the panel opens there; a click on another tab closes it, and does not show that tab; and when the program of its tab ends, the tab closes, and the panel with it: Esc reaches the program of the other tab.
+OK: Enter in a tab whose program tells no prompt does not go into the folder, and the note says why; in a copy with PowerShell and the shell integration, Enter on beta takes the shell there, without a Ctrl+C before, Enter on info.log writes its path at the prompt, Enter on many after abc at the prompt cancels it with Ctrl+C and takes the shell there, as the history of the shell and its prompts tell, with xyz selected, which Ctrl+C copies, the note says after 2 s that the shell did not cancel its line, unless a key or a click came first, and Ctrl+Enter on many opens a tab in it, right after the one of the shell, before the next one; the panel closed after each.
 OK: with the panel open, closing the window ends meiga.exe with exit code 0.
 ```
 
@@ -22948,7 +22991,7 @@ OK: with the panel open, closing the window ends meiga.exe with exit code 0.
 
 Se falla unha comprobación, o script remata cun erro que explica cal, e código de saída 1; se é dos fotogramas, antes mostra as liñas do rexistro que o demostran, coas zonas que presentou cada unha, coma `check-menu.ps1`, e, se é das teclas, a mensaxe di as que leu o programa. E garda o rexistro dos fotogramas e os informes do script.
 
-Esta comprobación non mira os píxeles: nin as iconas, nin as cores, nin o texto da ruta e das entradas, nin a mensaxe dun cartafol que non se puido ler; nin, desde a 5.3, o texto do filtro, o seu cursor, cantas entradas casan, as letras que casan, en azul e en negra, ou «No matching entries.»; nin, desde a 5.4, o cartafol das entradas atopadas debaixo, o «…» e o «+» da conta, ou «Searching…». Da busca, ve o seu fío, e as entradas que atopa polo que fan Intro e as frechas nelas. Ve o que mostra o panel polo que debuxa cada cambio: unha selección que se move debuxa as súas dúas filas, e nada na primeira ou na última entrada; así sabe cantas entradas ten un cartafol, e cal está seleccionada, tamén co filtro, coas filas debaixo da súa. Os píxeles próbanos as probas de [Código › meiga › `explorer/tests.rs`](meiga.md#cratesmeigasrcexplorertestsrs), sen xanela. Tampouco ve «Reading…», que só sae se un cartafol tarda máis de 0,3 s: os da comprobación lense ao momento, e, se un tarda, `Wait-Panel` agarda polas súas entradas. Nin un cartafol de rede, nin un dunha tab de WSL, que o explorador aínda non percorre.
+Esta comprobación non mira os píxeles: nin as iconas, nin as cores, nin o texto da ruta e das entradas, nin a mensaxe dun cartafol que non se puido ler; nin, desde a 5.3, o texto do filtro, o seu cursor, cantas entradas casan, as letras que casan, en azul e en negra, ou «No matching entries.»; nin, desde a 5.4, o cartafol das entradas atopadas debaixo, o «…» e o «+» da conta, ou «Searching…»; nin, desde a 5.5, o texto da nota, que ve polo panel enteiro que debuxa ao chegar e ao irse. Da busca, ve o seu fío, e as entradas que atopa polo que fan → e as frechas nelas. Das accións, ve o que fai a PowerShell da copia: os seus *prompts*, e as liñas do seu historial, que son o que escribe meiga; e a tab nova de Ctrl+Intro polo seu programa, que di onde empezou, e polo seu sitio na barra. As comiñas das outras shells, cmd e bash, e as dos nomes con espazos, acentos, apóstrofos ou `%`, próbanas sen panel as probas de [`tests/powershell.rs`](meiga-win.md#cratesmeiga-wintestspowershellrs), [`tests/cmd.rs`](meiga-win.md#cratesmeiga-wintestscmdrs) e [`tests/wsl.rs`](meiga-win.md#cratesmeiga-wintestswslrs), coas shells de verdade; e Maiús+Intro, Ctrl+Maiús+Intro, o dobre clic nun arquivo e as notas que non ve, as de [Código › meiga › `explorer/tests.rs`](meiga.md#cratesmeigasrcexplorertestsrs). Ve o que mostra o panel polo que debuxa cada cambio: unha selección que se move debuxa as súas dúas filas, e nada na primeira ou na última entrada; así sabe cantas entradas ten un cartafol, e cal está seleccionada, tamén co filtro, coas filas debaixo da súa. Os píxeles próbanos as probas de [Código › meiga › `explorer/tests.rs`](meiga.md#cratesmeigasrcexplorertestsrs), sen xanela. Tampouco ve «Reading…», que só sae se un cartafol tarda máis de 0,3 s: os da comprobación lense ao momento, e, se un tarda, `Wait-Panel` agarda polas súas entradas. Nin un cartafol de rede, nin un dunha tab de WSL, que o explorador aínda non percorre.
 
 Explicación por partes. Moito é coma en [`check-menu.ps1`](#toolscheck-menups1), en [`check-manytabs.ps1`](#toolscheck-manytabsps1) e en [`check-titlebar.ps1`](#toolscheck-titlebarps1): o código vai enteiro, e o que xa se explicou alí explícase eiquí en breve.
 
@@ -22966,7 +23009,11 @@ PowerShell script that does one step at a time, when this check tells it to,
 and reports it in a file. The copies of the tab run the same script, with the
 same arguments: they tell the terminal that their shell is in a folder of the
 folder of the check (OSC 9;9), give their tab a title, tell it in a file of
-their own, and end with exit code 0 when the check says so.
+their own, and end with exit code 0 when the check says so. While the event
+<Name>-shell is there, a copy runs instead an interactive PowerShell, with
+the shell integration of meiga, from %LOCALAPPDATA%\meiga, whose prompt
+writes its folder in a file, and whose history goes to another one: what
+meiga writes at its prompt.
 The folder of the check has five entries, the folders first: beta, with one
 file, empty, locked, which nobody can list, many, with 60 files, and
 notes.md; and hidden, a hidden folder, with a folder of one file. Out of
@@ -22990,10 +23037,10 @@ that:
 - in the folder, Down, End and Home draw only the rows of the selection that
   changes, and nothing at the first and the last of its five entries, nor
   with Tab; Ctrl+H shows the hidden folder, six entries, and hides it again;
-- Enter and → go into a folder, Backspace, ← and Alt+Up go up, with the
-  folder where it was selected, and F5 reads the folder again, with the same
-  entry selected: the folder of one entry, the one that is empty, and the one
-  that cannot be read, which show no entries;
+- → goes into a folder, Backspace, ← and Alt+Up go up, with the folder where
+  it was selected, and F5 reads the folder again, with the same entry
+  selected: the folder of one entry, the one that is empty, and the one that
+  cannot be read, which show no entries;
 - the letters filter the entries, also the character of an Alt code, which
   comes when Alt goes up, in a row below the path, from the best one,
   selected: the first letter and the last one draw the panel, and the
@@ -23006,9 +23053,9 @@ that:
   the filter has letters;
 - the letters search below the folder too, on a thread of its own, named
   folder search, of a lower priority: a name that only a file below has
-  finds it, and Enter goes to its folder, which ends the search and its
+  finds it, and → goes to its folder, which ends the search and its
   thread, with the file selected; a folder below the hidden one is found
-  only once Ctrl+H shows the hidden entries, and Enter goes into it; Esc
+  only once Ctrl+H shows the hidden entries, and → goes into it; Esc
   deletes the filter, with the folder on the way to the file selected, and
   the search keeps its thread while the panel stays in the folder; once the
   panel closes, the thread ends, and meiga uses next to no processor;
@@ -23039,6 +23086,15 @@ that:
   panel opens there; a click on another tab closes it, and does not show
   that tab; and when the program of its tab ends, the tab closes, and the
   panel with it: Esc reaches the program of the other tab;
+- Enter, in a tab whose program tells no prompt, says so in a note at the
+  bottom of the panel, which stays in its folder; in a copy of the tab with
+  the interactive PowerShell, Enter on a folder takes the shell there,
+  without a Ctrl+C when nothing was typed, Enter on a file writes its path
+  at the prompt, Enter on a folder after a line typed at the prompt cancels
+  it with Ctrl+C first, and, when Ctrl+C does not cancel it, the note says
+  so after 2 s, unless a key or a click came first; Ctrl+Enter on a folder
+  opens a tab there, right after the tab of the panel, also when another
+  tab follows it; and the panel closes after each (subphase 5.5);
 - with the panel open, closing the window ends meiga.exe with exit code 0.
 
 The first OK line tells how long the frames that opened the panel took to
@@ -23081,7 +23137,7 @@ param(
 )
 ```
 
-**A axuda e os parámetros**, coma os de `check-menu.ps1`: a axuda integrada di en inglés o que comproba, en que orde e como, e `Get-Help .\tools\check-explorer.ps1 -Full` móstraa; `-Path`, o `meiga.exe` que se comproba, e `-TimeoutSeconds`, canto agardar pola xanela, por cada paso e polos procesos ao final. Desde a 5.3, a axuda di tamén o que comproba do filtro, coma a súa liña `OK:`, e o clic en This PC; Tab en vez de X, que escribe no filtro; e que a comprobación usa o portapapeis, para pegar no filtro, e que ao final lle devolve o texto que tiña, coma texto, e, desde `6403693`, que, se ten outra cousa, coma unha imaxe ou arquivos, que non podería devolver, para antes de cambialo. E, desde `a302530`, nun parágrafo novo despois do da primeira liña `OK:`, que nunha pantalla tan alta que o panel tería 60 filas ou máis, coma a escala 100 %, a comprobación fai antes a xanela máis baixa, con 40 filas: o cartafol de 60 entradas ten que desprazarse. Desde a 5.4, di tamén o que comproba da busca, coma a súa liña `OK:`; que o cartafol oculto ten dentro un cartafol cun arquivo; e que, fóra do cartafol oculto, ningún nome debaixo do cartafol ten as letras que teclea a comprobación para filtralo, coma di tamén o comentario do cartafol.
+**A axuda e os parámetros**, coma os de `check-menu.ps1`: a axuda integrada di en inglés o que comproba, en que orde e como, e `Get-Help .\tools\check-explorer.ps1 -Full` móstraa; `-Path`, o `meiga.exe` que se comproba, e `-TimeoutSeconds`, canto agardar pola xanela, por cada paso e polos procesos ao final. Desde a 5.3, a axuda di tamén o que comproba do filtro, coma a súa liña `OK:`, e o clic en This PC; Tab en vez de X, que escribe no filtro; e que a comprobación usa o portapapeis, para pegar no filtro, e que ao final lle devolve o texto que tiña, coma texto, e, desde `6403693`, que, se ten outra cousa, coma unha imaxe ou arquivos, que non podería devolver, para antes de cambialo. E, desde `a302530`, nun parágrafo novo despois do da primeira liña `OK:`, que nunha pantalla tan alta que o panel tería 60 filas ou máis, coma a escala 100 %, a comprobación fai antes a xanela máis baixa, con 40 filas: o cartafol de 60 entradas ten que desprazarse. Desde a 5.4, di tamén o que comproba da busca, coma a súa liña `OK:`; que o cartafol oculto ten dentro un cartafol cun arquivo; e que, fóra do cartafol oculto, ningún nome debaixo do cartafol ten as letras que teclea a comprobación para filtralo, coma di tamén o comentario do cartafol. Desde a 5.5, di tamén que, mentres está o evento `<Name>-shell`, unha copia corre no seu lugar unha PowerShell interactiva, coa integración de meiga, cuxo *prompt* apunta o seu cartafol nun arquivo, e cuxo historial vai a outro; que → entra nos cartafoles, tamén nos atopados debaixo; e o que comproba das accións, coma a súa liña `OK:`.
 
 ```powershell
 # Windows PowerShell 5.1 can read this file but not run it: tell how to run
@@ -23456,11 +23512,16 @@ $VK_LEFT = 0x25
 $VK_UP = 0x26
 $VK_RIGHT = 0x27
 $VK_DOWN = 0x28
+$VK_A = 0x41
+$VK_B = 0x42
+$VK_C = 0x43
 $VK_E = 0x45
 $VK_H = 0x48
 $VK_T = 0x54
 $VK_V = 0x56
+$VK_W = 0x57
 $VK_X = 0x58
+$VK_Y = 0x59
 $VK_Z = 0x5A
 $VK_APPS = 0x5D
 $VK_F5 = 0x74
@@ -23487,7 +23548,7 @@ $THREAD_PRIORITY_BELOW_NORMAL = -1
 $consoles = 'OpenConsole.exe', 'conhost.exe'
 ```
 
-**As constantes**: as mensaxes da xanela, do rato e das teclas, e os códigos de tecla virtual que usa a comprobación, coma en Windows; as teclas que un teclado envía coma estendidas, RePáx, AvPáx, Fin, Inicio e as frechas (`$extendedKeys`); as que pon abaixo cada modificadora, ela e a esquerda (`$ctrlKeys`, `$ctrlShiftKeys` e `$altKeys`); `SW_MINIMIZE` e `SW_RESTORE`; as opcións de `SetWindowPos` que só cambian o tamaño, sen mover nin activar a xanela, e sen agardar por ela (`$SWP_RESIZE_ONLY`); as dúas prioridades dos lectores; e as consolas das tabs, que non son programas das tabs (`$consoles`), coma en `check-menu.ps1`. Desde a 5.3, tamén `WM_SETFOCUS` e `WM_KILLFOCUS`, co foco que gaña e perde a xanela; `WM_CHAR`, o carácter dun código de Alt; Tab e V (`$VK_TAB` e `$VK_V`): Tab, que non escribe nada no filtro, no sitio de X, que agora si, e V, para Ctrl+V; e `SM_CARETBLINKINGENABLED` e `SPI_GETCARETTIMEOUT`, as preguntas polo cursor de Windows, coma en `check-rename.ps1`.
+**As constantes**: as mensaxes da xanela, do rato e das teclas, e os códigos de tecla virtual que usa a comprobación, coma en Windows; as teclas que un teclado envía coma estendidas, RePáx, AvPáx, Fin, Inicio e as frechas (`$extendedKeys`); as que pon abaixo cada modificadora, ela e a esquerda (`$ctrlKeys`, `$ctrlShiftKeys` e `$altKeys`); `SW_MINIMIZE` e `SW_RESTORE`; as opcións de `SetWindowPos` que só cambian o tamaño, sen mover nin activar a xanela, e sen agardar por ela (`$SWP_RESIZE_ONLY`); as dúas prioridades dos lectores; e as consolas das tabs, que non son programas das tabs (`$consoles`), coma en `check-menu.ps1`. Desde a 5.3, tamén `WM_SETFOCUS` e `WM_KILLFOCUS`, co foco que gaña e perde a xanela; `WM_CHAR`, o carácter dun código de Alt; Tab e V (`$VK_TAB` e `$VK_V`): Tab, que non escribe nada no filtro, no sitio de X, que agora si, e V, para Ctrl+V; e `SM_CARETBLINKINGENABLED` e `SPI_GETCARETTIMEOUT`, as preguntas polo cursor de Windows, coma en `check-rename.ps1`. Desde a 5.5, tamén A, B e C, e Y, que con X e Z escriben no *prompt* da PowerShell da copia `abc` e `xyz`, e W, para Ctrl+Maiús+W, que pecha as súas tabs.
 
 ```powershell
 # Whether the caret of the filter blinks, as meiga reads it (see
@@ -23528,6 +23589,15 @@ $out = [Console]::Out
 $created = $false
 $first = [Threading.EventWaitHandle]::new($false, [Threading.EventResetMode]::ManualReset, "$Name-first", [ref]$created)
 if (-not $created) {
+    # With the event <Name>-shell, an interactive PowerShell, which the check
+    # sets up in a script of its own, in the folder where the copy started,
+    # which it tells; the copy ends when that PowerShell ends.
+    $shell = $null
+    if ([Threading.EventWaitHandle]::TryOpenExisting("$Name-shell", [ref]$shell)) {
+        [IO.File]::WriteAllText("$Log.$PID", "shell $((Get-Location).ProviderPath)")
+        & pwsh -NoLogo -NoProfile -NoExit -ExecutionPolicy Bypass -File "$Log.shell.ps1"
+        exit 0
+    }
     $out.Write("$e[?25l$e]9;9;`"$Folder\beta`"$e\$e]0;meiga-explorer-copy$e\")
     [IO.File]::WriteAllText("$Log.$PID", 'copy')
     $quit = [Threading.EventWaitHandle]::OpenExisting("$Name-quit")
@@ -23589,6 +23659,7 @@ $null = $go.WaitOne()
 **O script da primeira tab**, coma o de `check-menu.ps1`, coa súa comunicación por eventos con nome: cada vez que a comprobación activa `<Name>-go`, fai o seu seguinte paso, apúntao no informe e activa `<Name>-done`.
 
 - **As copias da tab** corren o mesmo script, cos mesmos argumentos, e saben que son copias porque o evento `<Name>-first` xa existe. Ocultan o cursor, dinlle ao terminal que a súa shell está no cartafol `beta`, entre comiñas (OSC 9;9, coma a integración de PowerShell, [Código › `shell-integration`](shell-integration.md#meigaps1)), dan á súa tab o título `meiga-explorer-copy`, apúntano nun arquivo propio, e rematan co código 0 cando a comprobación activa `<Name>-quit`.
+- **A copia coa shell**, desde a 5.5, coma di o comentario: se existe o evento `<Name>-shell`, que crea o paso 13, a copia apunta no seu arquivo `shell` e o cartafol onde empezou, e corre no seu lugar unha PowerShell interactiva, `pwsh -NoLogo -NoProfile -NoExit`, co script que lle prepara a comprobación, `<informe>.shell.ps1`, que carga a integración de meiga; e remata co código 0 cando remata esa PowerShell. `TryOpenExisting` di se o evento existe, sen crealo.
 - **`Read-Keys`** le da consola as teclas que lle chegan ao programa, coma en `check-menu.ps1`: o código de cada unha, con `+` ao baixar e `-` ao subir, ata que sobe Z, que teclea a comprobación ao final.
 - **Os pasos**: ocultar o cursor, para que non pestanexe, dar o título `meiga-explorer-1` e dicir o seu proceso; escribir `hidden` na terceira fila, desde a terceira columna, debaixo do panel; escribir `across` doce veces na cuarta fila, desde a terceira columna, 72 caracteres, que pasan o lado dereito do panel; e seis lecturas das teclas, as das comprobacións das teclas (`Assert-Keys`). Despois, agarda ata que se pecha a xanela.
 
@@ -23854,16 +23925,16 @@ function Wait-Panel([int]$From, [string]$What) {
     Wait-Quiet $(if ($late) { 1500 } else { 400 })
 }
 
-# Enter on the entry that the search below the folder found, which goes to
-# its folder, as Wait-Panel waits for. The search, in the background mode of
+# → on the entry that the search below the folder found, which goes to its
+# folder, as Wait-Panel waits for. The search, in the background mode of
 # Windows, gives way to everything else: on a busy machine, it may not have
-# found the entry yet, and Enter without entries does nothing. So, while the
-# panel does not go there, Enter again, every second.
-function Send-EnterOnFound([string]$What) {
+# found the entry yet, and → without entries does nothing. So, while the
+# panel does not go there, → again, every second.
+function Send-RightOnFound([string]$What) {
     $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
     while ($true) {
         $start = @(Get-Log).Count
-        Send-Press $VK_RETURN
+        Send-Press $VK_RIGHT
         $again = [DateTime]::UtcNow.AddSeconds(1)
         while ([DateTime]::UtcNow -lt $again) {
             if (@(Get-Areas (Get-Frames $start) | Where-Object { Test-Inside $panel.Rect $_ }).Count -gt 0) {
@@ -23924,7 +23995,7 @@ function Assert-PanelAndButton([int]$From, [string]$What) {
 - **`Assert-Drawn`**, coma a de `check-manytabs.ps1`, comproba que os fotogramas debuxaron enteiros uns rectángulos, e nada fóra deles, salvo outros que poden debuxar ou non, coma din os comentarios: os rectángulos que se tocan van xuntos, coma os xunta o fotograma, e as zonas que tocan cada un teñen que cubrilo, aínda que veñan en varios fotogramas.
 - **`Assert-Caret`**, desde a 5.3, é `Assert-Nothing` mentres o filtro ten letras, coma di o comentario: o seu cursor pode pestanexar, e debuxar a súa fila (`$panel.Filter`), pero nada máis. Agarda a que meiga leve 400 ms sen escribir no rexistro, e todas as liñas despois das `$From` primeiras teñen que ser fotogramas, cuxas zonas caian enteiras na fila do filtro.
 - **`Wait-Panel`** agarda a que a xanela debuxe todo o panel, coma cando chegan as entradas dun cartafol, e despois a que deixe de debuxar, coma di o comentario. Así sabe a comprobación que o panel xa mostra o cartafol ao que foi, antes da seguinte tecla. Un cartafol que tarda máis de 0,3 s en lerse mostra antes «Reading…», tamén en todo o panel, e nunca antes: desde `5e139f6`, se o panel chegou 250 ms ou máis despois da tecla ou do clic, a comprobación agarda 1500 ms sen ningunha liña no rexistro, e non 400, polas súas entradas. Ata entón, podía tomar «Reading…» polas entradas, e as teclas seguintes caían mentres o panel lía, cando as que moven a selección ou entran non fan nada.
-- **`Send-EnterOnFound`**, desde `649180c`, preme Intro nunha entrada que atopou a busca debaixo do cartafol, que vai ao seu cartafol, e agarda por el coma `Wait-Panel`, coma di o comentario: a busca, no modo de fondo de Windows, cede a todo o demais, e nunha máquina moi ocupada pode non ter atopado aínda a entrada, e Intro sen entradas non fai nada. Así que, mentres ningún fotograma debuxa todo o panel, preme Intro outra vez, cada segundo, ata `$TimeoutSeconds`; e, cando o debuxa, `Wait-Panel` agarda o resto. Se meiga remata ou se acaba o tempo, falla, coma `Wait-Panel`. Chegou porque, nunha máquina moi ocupada, a comprobación fallou unha vez cun `meiga.exe` sen ningún fallo: Intro en `nest`, xusto despois de Ctrl+H, chegou antes de que a busca o atopase.
+- **`Send-RightOnFound`**, desde `649180c`, e ata a 5.5 `Send-EnterOnFound`, preme → nunha entrada que atopou a busca debaixo do cartafol, que vai ao seu cartafol, e agarda por el coma `Wait-Panel`, coma di o comentario: a busca, no modo de fondo de Windows, cede a todo o demais, e nunha máquina moi ocupada pode non ter atopado aínda a entrada, e → sen entradas non fai nada. Así que, mentres ningún fotograma debuxa todo o panel, preme → outra vez, cada segundo, ata `$TimeoutSeconds`; e, cando o debuxa, `Wait-Panel` agarda o resto. Se meiga remata ou se acaba o tempo, falla, coma `Wait-Panel`. Chegou porque, nunha máquina moi ocupada, a comprobación fallou unha vez cun `meiga.exe` sen ningún fallo: Intro en `nest`, xusto despois de Ctrl+H, chegou antes de que a busca o atopase. Ata a 5.5, premía Intro, que entón entraba nos cartafoles; desde a 5.5, Intro pídelle á tab a súa acción, e → segue entrando ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 14).
 - **`Wait-Search`**, desde `a74c147`, agarda a que a busca debaixo do cartafol dea todo o que atopou para o seu filtro, e a xanela o debuxe, coma di o comentario: entón o seu fío espera polo filtro seguinte (`WaitsOf`), e a función agarda a que espere 200 ms seguidos, porque mentres percorre só espera polo disco, uns instantes; e despois, a que meiga leve 400 ms sen escribir no rexistro (`Wait-Quiet`). A condición de `Wait-For` corre no seu propio ámbito, e unha variábel que garde nel non dura dunha vez á seguinte: desde cando espera o fío vai nunha táboa de fóra (`$state`), que si dura. Se o fío non espera 200 ms seguidos a tempo, falla, e di que non rematou o seu percorrido.
 - **`Assert-PanelAndButton`** comproba que os fotogramas debuxaron o panel e o botón do explorador, e nada fóra deles, coma cando o panel se abre ou se pecha, coma di o comentario: o panel, enteiro, e o botón, que se acende ou se apaga.
 
@@ -24386,6 +24457,28 @@ function Send-CtrlShift([int]$Code) {
     ) $ctrlShiftKeys
 }
 
+# Types Ctrl and $Code, in one go (see Send-CtrlShift), with Ctrl down
+# meanwhile.
+function Send-Ctrl([int]$Code) {
+    Send-Keys @(
+        Get-Key $VK_CONTROL $true
+        Get-Key $Code $true
+        Get-Key $Code $false
+        Get-Key $VK_CONTROL $false
+    ) $ctrlKeys
+}
+
+# Types Shift and $Code, in one go (see Send-CtrlShift), with Shift down
+# meanwhile.
+function Send-Shift([int]$Code) {
+    Send-Keys @(
+        Get-Key $VK_SHIFT $true
+        Get-Key $Code $true
+        Get-Key $Code $false
+        Get-Key $VK_SHIFT $false
+    ) $VK_SHIFT, $VK_LSHIFT
+}
+
 # Types Alt+Up, as Windows sends it, in one go (see Send-CtrlShift): system
 # keys while Alt is down, and Alt going up as a key that is not a system one,
 # which does not open the menu of the window.
@@ -24444,6 +24537,7 @@ function Open-Panel([string]$What) {
 **As teclas**, coma en `check-menu.ps1`: `Join-Input` e `Split-Input` comparten a entrada co fío da xanela, e deixan de compartila sen ningunha tecla abaixo; `Get-Key`, a mensaxe dunha tecla que baixa ou sobe, co seu código de exploración, coma tecla do sistema se vai con Alt, e co bit das teclas estendidas para as que un teclado envía así, coma di o comentario; `Send-Keys`, varias de vez, co estado das teclas que poñen abaixo as modificadoras; e `Send-Press`, unha tecla que baixa e sobe.
 
 - **`Send-CtrlShift`**, desde `f4cbfbd`, coma a de `check-rename.ps1`, teclea Ctrl+Maiús e unha tecla dunha vez, coas dúas abaixo mentres tanto, coma di o comentario: baixan para o programa, a tecla baixa e sobe, e soben. Dunha vez, o fío da xanela le todas co mesmo estado das teclas; ata entón, Maiús e Ctrl subían noutra publicación, sen ningunha tecla abaixo, e, se o fío aínda non lera a tecla, lía a tecla soa, e o panel non se pechaba, ás veces.
+- **`Send-Ctrl`** e **`Send-Shift`**, desde a 5.5, teclean do mesmo xeito Ctrl e unha tecla, e Maiús e unha tecla, coa súa modificadora abaixo mentres tanto, coma din os seus comentarios: Ctrl+Intro, Ctrl+RePáx e Ctrl+AvPáx, no panel e entre as tabs, e Maiús+Inicio, que selecciona o texto do *prompt* da PowerShell da copia.
 - **`Send-AltUp`** teclea Alt+↑ coma o envía Windows, tamén dunha vez desde `f4cbfbd`: teclas do sistema mentres Alt está abaixo, e Alt subindo coma unha tecla que non é do sistema, que non abre o menú da xanela, coma di o comentario.
 - **`Send-AltCode`**, desde a 5.3, é a de `check-rename.ps1`, co panel no sitio do campo (ver *Un código de Alt* alí): o carácter dun código de Alt, coma o manda Windows cando Alt sobe despois das cifras do teclado numérico, que o panel non colle e a comprobación non teclea. Alt baixa coma unha tecla do sistema, co bit 29, e, despois de `Wait-Quiet`, sobe coma unha tecla que non é do sistema, co `WM_CHAR` do carácter detrás, sen ningunha tecla abaixo: por separado, para que a xanela non colla o carácter coma o de Alt que baixa, coma di o comentario.
 - **`Resize-Short`**, desde `a302530`, fai a xanela máis baixa, co mesmo ancho, se o seu panel tería 60 filas ou máis, coma di o comentario: o cartafol de 60 entradas ten que desprazarse (o paso 7, e ata a 5.3, o 6), e, nunha pantalla alta a escala 100 %, meiga abre a súa xanela tan alta. Déixalle ao panel 40 filas, as que ten a 150 % nunha pantalla de 1 080 liñas: a área cliente nova é a de agora menos as filas de máis (`Get-Panel`), e a xanela, esa área e o seu marco, a diferenza entre o tamaño que dá `GetWindowRect` e a área cliente de agora. `SetWindowPos` só cambia o tamaño (`$SWP_RESIZE_ONLY`), coma no paso 10; despois, agarda a área cliente nova, e a que meiga leve 400 ms sen debuxar. Con menos de 60 filas, non fai nada.
@@ -24463,6 +24557,7 @@ $process = $null
 $pointer = $null
 $attached = $false
 $passed = $false
+$shellEvent = $null
 try {
     $process = [Diagnostics.Process]::Start($info)
     $started = $process.StartTime
@@ -24481,7 +24576,7 @@ try {
     Join-Input
 ```
 
-**O arranque.** meiga arranca no cartafol da comprobación, coma di o comentario, que é o do seu programa: o panel ábrese alí. Co seu `APPDATA`, co rexistro dos fotogramas, e coa liña de comandos do script da primeira tab, cun `pwsh` sen o perfil de PowerShell. Despois, coma en `check-menu.ps1`: agarda a que a xanela estea lista para a entrada, le a xanela, o seu fío e o seu DPI, e comparte a entrada co fío.
+**O arranque.** meiga arranca no cartafol da comprobación, coma di o comentario, que é o do seu programa: o panel ábrese alí. Co seu `APPDATA`, co rexistro dos fotogramas, e coa liña de comandos do script da primeira tab, cun `pwsh` sen o perfil de PowerShell. Desde a 5.5, antes do `try`, tamén `$shellEvent`, sen evento: o evento `<Name>-shell`, que crea o paso 13, e que o `finally` pecha se o hai. Despois, coma en `check-menu.ps1`: agarda a que a xanela estea lista para a entrada, le a xanela, o seu fío e o seu DPI, e comparte a entrada co fío.
 
 ```powershell
     # 1. The first tab, alone. The menu of the tab, which the Menu key opens,
@@ -24602,13 +24697,13 @@ try {
 **3. O cartafol**, coas súas cinco entradas, `beta` seleccionada, coma di o comentario. ↓ debuxa as filas 0 e 1; Fin, a 1 e a 4; ↓ na última, nada; Inicio, a 4 e a 0; ↑ na primeira, e Tab, nada. Ctrl+H debuxa as filas (`List`), coa sexta entrada, `hidden`, despois de `empty`: Fin debuxa entón a 0 e a 5. Ctrl+H outra vez agóchaa, e Inicio debuxa a 4 e a 0: volta haber cinco. Ata a 5.2, X no sitio de Tab: desde a 5.3, X escribe no filtro, e Tab non escribe nada nel, coma di agora o comentario.
 
 ```powershell
-    # 4. Enter goes into beta, which has one entry, and Backspace goes up,
-    # with beta selected; → goes into empty, and ← up; Enter goes into
-    # locked, which cannot be read, and Alt+Up goes up; F5 reads the folder
-    # again, with many selected.
+    # 4. → goes into beta, which has one entry, and Backspace goes up, with
+    # beta selected; → goes into empty, and ← up; → goes into locked, which
+    # cannot be read, and Alt+Up goes up; F5 reads the folder again, with
+    # many selected. Enter, which asks the tab for the folder, is step 13.
     $start = @(Get-Log).Count
-    Send-Press $VK_RETURN
-    Wait-Panel $start 'Enter on beta'
+    Send-Press $VK_RIGHT
+    Wait-Panel $start 'Right on beta'
     $start = @(Get-Log).Count
     Send-Press $VK_DOWN
     Assert-Nothing $start 'Down in beta, which has one entry'
@@ -24635,8 +24730,8 @@ try {
     Send-Press $VK_DOWN
     Assert-Rows $start 1, 2 'Down from empty, which Left selected, to locked'
     $start = @(Get-Log).Count
-    Send-Press $VK_RETURN
-    Wait-Panel $start 'Enter on locked'
+    Send-Press $VK_RIGHT
+    Wait-Panel $start 'Right on locked'
     $start = @(Get-Log).Count
     Send-Press $VK_DOWN
     Assert-Nothing $start 'Down in locked, which cannot be read'
@@ -24655,10 +24750,10 @@ try {
     $start = @(Get-Log).Count
     Send-Press $VK_DOWN
     Assert-Rows $start 2, 3 'Down to many'
-    Write-Host 'OK: Enter and Right go into a folder, and Backspace, Left and Alt+Up go up, with the folder where it was selected: beta, with one entry, empty, and locked, which cannot be read, show no other entries; F5 reads the folder again, with the same entry selected.'
+    Write-Host 'OK: Right goes into a folder, and Backspace, Left and Alt+Up go up, with the folder where it was selected: beta, with one entry, empty, and locked, which cannot be read, show no other entries; F5 reads the folder again, with the same entry selected.'
 ```
 
-**4. Entrar e subir**, coma di o comentario. Intro entra en `beta`, que ten unha entrada: ↓ non debuxa nada. Retroceso sobe, con `beta` seleccionado: ↑ non debuxa nada. ↓ vai a `empty`, e → entra: ↓ e ↑ non debuxan nada, sen entradas. ← sobe, con `empty` seleccionado: ↓ debuxa as filas 1 e 2, ata `locked`. Intro entra en `locked`, que non se pode ler: ↓ non debuxa nada. Alt+↑ sobe (`Send-AltUp`), con `locked` seleccionado: ↓ debuxa a 2 e a 3, ata `many`. F5 le outra vez o cartafol, e `many` segue seleccionado: ↑ debuxa a 3 e a 2, e ↓ volta, coa 2 e a 3.
+**4. Entrar e subir**, coma di o comentario. → entra en `beta`, que ten unha entrada: ↓ non debuxa nada. Retroceso sobe, con `beta` seleccionado: ↑ non debuxa nada. ↓ vai a `empty`, e → entra: ↓ e ↑ non debuxan nada, sen entradas. ← sobe, con `empty` seleccionado: ↓ debuxa as filas 1 e 2, ata `locked`. → entra en `locked`, que non se pode ler: ↓ non debuxa nada. Alt+↑ sobe (`Send-AltUp`), con `locked` seleccionado: ↓ debuxa a 2 e a 3, ata `many`. F5 le outra vez o cartafol, e `many` segue seleccionado: ↑ debuxa a 3 e a 2, e ↓ volta, coa 2 e a 3. Ata a 5.5, entraba en `beta` e en `locked` con Intro, que desde a 5.5 lle pide á tab a súa acción, no paso 13, coma di agora o comentario ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 14).
 
 ```powershell
     # 5. The letters filter the entries, in a row below the path, from the
@@ -24719,8 +24814,8 @@ try {
     Send-Keys @((Get-Key $VK_BACK $false) + (Get-Key $VK_BACK $true) + (Get-Key $VK_BACK $false))
     Wait-Panel $start 'Backspace, once it went up'
     $start = @(Get-Log).Count
-    Send-Press $VK_RETURN
-    Wait-Panel $start 'Enter on the folder of the check, which Backspace selected'
+    Send-Press $VK_RIGHT
+    Wait-Panel $start 'Right on the folder of the check, which Backspace selected'
     Set-Text 'man'
     $start = @(Get-Log).Count
     Send-Press $VK_V $ctrlKeys
@@ -24776,7 +24871,7 @@ try {
 - **E** filtra as entradas: a primeira letra trae a fila do filtro, e debúxase o panel enteiro, porque as filas baixan unha fila e unha liña, coma cando o filtro se vai. Quedan catro, desde a mellor, seleccionada: `empty`, coa E ao principio do nome, e despois `beta`, `locked` e `notes.md`, coa súa E no medio dunha palabra, que puntúan igual e van na orde do cartafol; `many` non ten ningunha. Entre elas, ↓ debuxa as filas 0 e 1 debaixo do filtro (`Assert-FilteredRows`), Fin, a 1 e a 3, e ↓ na última, só o cursor (`Assert-Caret`).
 - **A M dun código de Alt**, que chega cando sobe Alt (`Send-AltCode`): o filtro `em` deixa `empty` e `notes.md`, e só se debuxan a fila do filtro e as filas, e quizais a franxa, cuxo polgar pode cambiar. Fin debuxa entón a 0 e a 1. Retroceso borra a M, e debuxa o mesmo; e Fin, a 0 e a 3, outra vez entre catro.
 - **Esc** borra o filtro, e debúxase o panel enteiro; `notes.md`, que seleccionara Fin, segue seleccionada: ↑ debuxa as filas 4 e 3, outra vez entre as cinco.
-- **Z** non deixa ningunha entrada: debúxase o panel, e ↓ só debuxa o cursor. Retroceso, que baixa e non sobe, borra a Z, e debúxase o panel; outro Retroceso que baixa sen subir, coma unha repetición, non fai nada, nin sobe. Retroceso sobe, e o seguinte, que baixa e sobe, sobe ao cartafol temporal, co da comprobación seleccionado, onde Intro volta.
+- **Z** non deixa ningunha entrada: debúxase o panel, e ↓ só debuxa o cursor. Retroceso, que baixa e non sobe, borra a Z, e debúxase o panel; outro Retroceso que baixa sen subir, coma unha repetición, non fai nada, nin sobe. Retroceso sobe, e o seguinte, que baixa e sobe, sobe ao cartafol temporal, co da comprobación seleccionado, onde → volta, desde a 5.5, e ata entón Intro.
 - **Ctrl+V**: `Set-Text` pon `man` no portapapeis, e Ctrl+V pégao no filtro: debúxase o panel, e só queda `many`, onde ↓ só debuxa o cursor.
 - **O foco**, coma di o outro comentario e coma en `check-rename.ps1` co nome dunha tab: `WM_KILLFOCUS` quítallo á xanela, e o cursor do filtro vaise: debúxase a súa fila, e o que cambia sen o foco na barra e no terminal, en calquera sitio da xanela (`$anywhere`); e despois, durante `$blinkWait`, nada. `WM_SETFOCUS` devólvello: o cursor volta, e debúxase outra vez a súa fila; e, se pestanexa (`$blinks`), durante `$blinkWait` polo menos dous fotogramas debuxan só nela.
 - **Esc** borra o filtro, e `many` segue seleccionado: ↑ debuxa a 3 e a 2, e ↓ volta, coa 2 e a 3.
@@ -24786,20 +24881,20 @@ A liña `OK:` di ao final como volta o cursor: se pestanexa, cada canto (`$blink
 ```powershell
     # 6. The letters search below the folder too, on a thread of its own,
     # named folder search, which lowers its priority: w 02, which no entry
-    # of the folder has, finds many\row 02.csv, and Enter goes to many,
+    # of the folder has, finds many\row 02.csv, and → goes to many,
     # with it selected, the second of its entries, which ends the search,
     # and its thread: Down draws its row and the next one. Backspace goes
     # up, with many selected. nest finds nothing, as the folder hidden is
     # hidden, and Enter does nothing; Ctrl+H walks again with the hidden
-    # entries, and finds hidden\nest, into which Enter goes: Down draws
+    # entries, and finds hidden\nest, into which → goes: Down draws
     # nothing there, with one entry. Backspace twice goes up to the folder
     # of the check, with hidden selected, and Ctrl+H hides it again, with
     # locked selected. From notes.md, with w 02 again, Esc deletes the
     # filter, with many selected, on the way to row 02.csv, and the search
     # keeps its thread, and what it walked; Esc closes the panel, which
     # ends it, and then meiga uses next to no processor. Opened again, the
-    # panel keeps its selection. Enter on an entry found below goes again
-    # until the search has found it (Send-EnterOnFound).
+    # panel keeps its selection. → on an entry found below goes again until
+    # the search has found it (Send-RightOnFound).
     $start = @(Get-Log).Count
     Set-Text 'w 02'
     Send-Press $VK_V $ctrlKeys
@@ -24811,13 +24906,13 @@ A liña `OK:` di ao final como volta o cursor: se pestanexa, cada canto (`$blink
         "With the filter w 02, the thread of the search, folder search, did not have a priority lower than normal, but '$($api::PriorityOf($process.Id, 'folder search'))'."
     }
     $priority = $api::PriorityOf($process.Id, 'folder search')
-    Send-EnterOnFound 'Enter on row 02.csv, found below the folder, in many'
+    Send-RightOnFound 'Right on row 02.csv, found below the folder, in many'
     Wait-For { $null -eq $api::PriorityOf($process.Id, 'folder search') } {
         'In many, the thread of the search below the folder of the check did not end.'
     }
     $start = @(Get-Log).Count
     Send-Press $VK_DOWN
-    Assert-Rows $start 1, 2 'Down in many, from row 02.csv, which Enter on it selected'
+    Assert-Rows $start 1, 2 'Down in many, from row 02.csv, which Right on it selected'
     $start = @(Get-Log).Count
     Send-Press $VK_BACK
     Wait-Panel $start 'Backspace in many'
@@ -24831,10 +24926,10 @@ A liña `OK:` di ao final como volta o cursor: se pestanexa, cada canto (`$blink
     $start = @(Get-Log).Count
     Send-Press $VK_H $ctrlKeys
     $null = Assert-Inside $start $panel.Rect 'Ctrl+H, with the filter nest'
-    Send-EnterOnFound 'Enter on nest, found below the folder, in hidden'
+    Send-RightOnFound 'Right on nest, found below the folder, in hidden'
     $start = @(Get-Log).Count
     Send-Press $VK_DOWN
-    Assert-Nothing $start 'Down in nest, where Enter went'
+    Assert-Nothing $start 'Down in nest, where Right went'
     foreach ($from in 'nest', 'hidden') {
         $start = @(Get-Log).Count
         Send-Press $VK_BACK
@@ -24879,13 +24974,13 @@ A liña `OK:` di ao final como volta o cursor: se pestanexa, cada canto (`$blink
     $start = @(Get-Log).Count
     Send-Press $VK_DOWN
     Assert-Rows $start 2, 3 'Down from locked, which the panel kept, to many'
-    Write-Host "OK: the letters search below the folder too, on a thread of its own, folder search, with the priority $($priority): w 02 finds many\row 02.csv, and Enter goes to many, with it selected, which ends the search and its thread; nest finds hidden\nest only once Ctrl+H shows the hidden entries, and Enter goes into it; Esc deletes the filter, with many selected, on the way to row 02.csv, and the search keeps its thread until the panel closes; then meiga used $used ms of processor in a second."
+    Write-Host "OK: the letters search below the folder too, on a thread of its own, folder search, with the priority $($priority): w 02 finds many\row 02.csv, and Right goes to many, with it selected, which ends the search and its thread; nest finds hidden\nest only once Ctrl+H shows the hidden entries, and Right goes into it; Esc deletes the filter, with many selected, on the way to row 02.csv, and the search keeps its thread until the panel closes; then meiga used $used ms of processor in a second."
 ```
 
 **6. A busca debaixo do cartafol**, desde a 5.4, coma di o comentario ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), decisións 1, 6, 7, 10, 14 e 15). Pega cada nome dunha vez, con Ctrl+V, coma `man` no paso quinto: `Set-Text` pono no portapapeis, e a busca empeza co nome enteiro. Mentres o filtro ten letras, a súa fila pode debuxarse, co cursor e coa conta, que segue a busca: as comprobacións dese tempo déixanllo facer, coma no paso quinto.
 
-- **`w 02`**: debúxase o panel, coa fila do filtro. Ningunha entrada do cartafol ten esas letras, pero `many\row 02.csv` si, e só ela. O fío da busca, que meiga chama `folder search` ([Código › meiga-win › `walk.rs`](meiga-win.md#cratesmeiga-winsrcwalkrs)), baixa a súa prioridade ao empezar, así que a comprobación agarda (`Wait-For`) a que `PriorityOf` dea unha máis baixa ca a normal (`$THREAD_PRIORITY_NORMAL`): se non chega, porque non hai ningún fío con ese nome ou segue coa normal, falla, e di a que ten. Despois, lea outra vez, para a liña `OK:`: a condición de `Wait-For` corre no seu propio ámbito, e o que garda nunha variábel non chega fóra. Intro vai a `many`, con `row 02.csv` seleccionado, a segunda das súas entradas, e debúxase o panel; se a busca aínda non a atopou, Intro non fai nada, e a comprobación prémeo outra vez cada segundo, coma di o final do comentario (`Send-EnterOnFound`). A busca remata, e o seu fío tamén: a comprobación agarda por iso. ↓ debuxa a 1 e a 2, desde `row 02.csv`. Retroceso sobe, con `many` seleccionado, coma di o comentario, aínda que a comprobación non o mira: o filtro seguinte cambia a selección.
-- **`nest`**: ningunha entrada casa, porque `nest` está debaixo de `hidden`, que é oculto, e a busca non o percorre: Intro non fai nada, e só pode debuxarse a fila do filtro (`Assert-Caret`). Ctrl+H mostra as ocultas, e a busca percorre outra vez os cartafoles, con elas: debuxa só no panel, e atopa `hidden\nest`, onde Intro entra, premido outra vez cada segundo ata que a busca o atopou (`Send-EnterOnFound`); cunha entrada, `egg.log`, ↓ non debuxa nada. Retroceso dúas veces sobe ao cartafol da comprobación, con `hidden` seleccionado; Ctrl+H agóchao, e debuxa as filas, coa seguinte que mostra seleccionada, `locked`: ↓ dúas veces debuxa a 2, a 3 e a 4, ata `notes.md`.
+- **`w 02`**: debúxase o panel, coa fila do filtro. Ningunha entrada do cartafol ten esas letras, pero `many\row 02.csv` si, e só ela. O fío da busca, que meiga chama `folder search` ([Código › meiga-win › `walk.rs`](meiga-win.md#cratesmeiga-winsrcwalkrs)), baixa a súa prioridade ao empezar, así que a comprobación agarda (`Wait-For`) a que `PriorityOf` dea unha máis baixa ca a normal (`$THREAD_PRIORITY_NORMAL`): se non chega, porque non hai ningún fío con ese nome ou segue coa normal, falla, e di a que ten. Despois, lea outra vez, para a liña `OK:`: a condición de `Wait-For` corre no seu propio ámbito, e o que garda nunha variábel non chega fóra. → vai a `many`, con `row 02.csv` seleccionado, a segunda das súas entradas, e debúxase o panel; se a busca aínda non a atopou, → non fai nada, e a comprobación prémeo outra vez cada segundo, coma di o final do comentario (`Send-RightOnFound`). Ata a 5.5, Intro, que agora lle pediría á tab a acción. A busca remata, e o seu fío tamén: a comprobación agarda por iso. ↓ debuxa a 1 e a 2, desde `row 02.csv`. Retroceso sobe, con `many` seleccionado, coma di o comentario, aínda que a comprobación non o mira: o filtro seguinte cambia a selección.
+- **`nest`**: ningunha entrada casa, porque `nest` está debaixo de `hidden`, que é oculto, e a busca non o percorre: Intro non fai nada, nin lle pide nada á tab, sen ningunha entrada seleccionada, e só pode debuxarse a fila do filtro (`Assert-Caret`). Ctrl+H mostra as ocultas, e a busca percorre outra vez os cartafoles, con elas: debuxa só no panel, e atopa `hidden\nest`, onde → entra, premido outra vez cada segundo ata que a busca o atopou (`Send-RightOnFound`), e ata a 5.5, Intro; cunha entrada, `egg.log`, ↓ non debuxa nada. Retroceso dúas veces sobe ao cartafol da comprobación, con `hidden` seleccionado; Ctrl+H agóchao, e debuxa as filas, coa seguinte que mostra seleccionada, `locked`: ↓ dúas veces debuxa a 2, a 3 e a 4, ata `notes.md`.
 - **`w 02` outra vez, e Esc**: a busca atopa outra vez `many\row 02.csv`, a única entrada, que queda seleccionada; desde `a74c147`, antes de Esc, a comprobación agarda a que a busca dea todo o que atopou, e a xanela o debuxe (`Wait-Search`): se Esc chegase antes, non habería ningunha entrada seleccionada, e Esc seleccionaría a primeira, `beta`. Esc borra o filtro, e debúxase o panel; o fío da busca segue, co que percorreu, porque o panel segue no cartafol, e se xa non está, a comprobación falla. ↑ debuxa a 3 e a 2: Esc deixou seleccionado `many`, o cartafol do camiño a `row 02.csv`, e non `notes.md`, a que estaba seleccionada antes do filtro.
 - **Esc pecha o panel**, e debúxanse o panel e o botón: o fío da busca remata, e a comprobación agarda por iso. Despois, mide durante un segundo o procesador que usa meiga (`TotalProcessorTime`): 100 ms ou máis, e falla. O panel, aberto outra vez, conserva a súa selección: ↓ debuxa a 2 e a 3, desde `locked` ata `many`, onde entra o paso seguinte.
 
@@ -24903,8 +24998,8 @@ A liña `OK:` di a prioridade do fío da busca, e os milisegundos de procesador.
         throw "The panel has $rows rows: the check needs from 3 to 59."
     }
     $start = @(Get-Log).Count
-    Send-Press $VK_RETURN
-    Wait-Panel $start 'Enter on many'
+    Send-Press $VK_RIGHT
+    Wait-Panel $start 'Right on many'
     $start = @(Get-Log).Count
     Send-Press $VK_DOWN
     Assert-Rows $start 0, 1 'Down in many'
@@ -24954,7 +25049,7 @@ A liña `OK:` di a prioridade do fío da busca, e os milisegundos de procesador.
     Write-Host "OK: in a folder of 60 entries, more than its $rows rows, Page Down, End and Home scroll the rows, and Page Up within them draws only its two rows; the wheel scrolls them without moving the selection; and a press on the scroll bar below its thumb scrolls them, while the window keeps the mouse."
 ```
 
-**7. Moitas entradas**, coma di o comentario: `many`, con 60, máis ca as filas. Se o panel ten menos de 3 filas ou 60 ou máis, falla antes; desde `a302530`, o paso 1 xa fixo a xanela máis baixa, se o panel tiña 60 filas ou máis, e ata entón a comprobación paraba eiquí nunha pantalla tan alta. Intro entra, e ↓ debuxa as filas 0 e 1. AvPáx e Fin desprazan as filas: debuxan só nas entradas, e as filas enteiras. RePáx dentro delas, desde a última fila, debuxa só a última e a primeira. Inicio desprázaas outra vez. A roda, un paso cara atrás no medio da fila 2, desprázaas, e ↑ despois non debuxa nada: a roda non moveu a selección, que segue na primeira. Un clic na franxa, 4 píxeles por riba do seu bordo de abaixo, por debaixo do polgar: o botón que baixa captura o rato, e o que sobe sóltao, e as filas desprázanse. Despois, Retroceso sobe ao cartafol da comprobación.
+**7. Moitas entradas**, coma di o comentario: `many`, con 60, máis ca as filas. Se o panel ten menos de 3 filas ou 60 ou máis, falla antes; desde `a302530`, o paso 1 xa fixo a xanela máis baixa, se o panel tiña 60 filas ou máis, e ata entón a comprobación paraba eiquí nunha pantalla tan alta. → entra, desde a 5.5, e ata entón Intro, e ↓ debuxa as filas 0 e 1. AvPáx e Fin desprazan as filas: debuxan só nas entradas, e as filas enteiras. RePáx dentro delas, desde a última fila, debuxa só a última e a primeira. Inicio desprázaas outra vez. A roda, un paso cara atrás no medio da fila 2, desprázaas, e ↑ despois non debuxa nada: a roda non moveu a selección, que segue na primeira. Un clic na franxa, 4 píxeles por riba do seu bordo de abaixo, por debaixo do polgar: o botón que baixa captura o rato, e o que sobe sóltao, e as filas desprázanse. Despois, Retroceso sobe ao cartafol da comprobación.
 
 ```powershell
     # 8. Backspace, once for each folder of the path, goes up to the root of
@@ -25203,7 +25298,252 @@ A liña `OK:` di a prioridade do fío da busca, e os milisegundos de procesador.
 **12. Unha copia da tab**, coma di o comentario. A tecla de menú, ↓ e Intro duplican a tab: a copia ten un programa, móstrase, o seu script empezou, e a xanela ten o seu título. O seu panel ábrese en `beta`, o cartafol que di a súa shell (decisión 9): ↓ non debuxa nada, cunha entrada. Retroceso sobe, con `beta` seleccionado: ↑ non debuxa nada. Un clic na primeira tab pecha o panel, debuxando só no panel e na barra, e non a mostra: os lectores seguen coas súas prioridades. Co panel aberto outra vez na copia, o seu programa remata (`quit`): a tab péchase, e o panel con ela (decisión 8); móstrase a primeira, co seu título, e Esc chégalle ao seu programa.
 
 ```powershell
-    # 13. With the panel open, closing the window ends meiga.
+    # 13. Enter, in the first tab, whose program tells no prompt, does not go
+    # into beta: the note says why, and the next Down takes it away. Then a
+    # copy of the tab is an interactive PowerShell with the shell integration
+    # of meiga, whose prompt adds its folder to a file, one line for each
+    # prompt, and whose history goes to another one: Enter on beta takes it
+    # there, with one prompt more, without a Ctrl+C before; Enter on info.log
+    # writes its path at its prompt, which Enter runs; Enter on many, after
+    # abc at the prompt, cancels the line with Ctrl+C, a prompt more, and
+    # takes it there; with xyz selected at the prompt, which Ctrl+C copies
+    # instead, the note says after 2 s that the shell did not cancel its
+    # line, unless a key or a click in the panel came first; and Ctrl+Enter
+    # on many opens a tab in it, right after the one of the shell, which
+    # Ctrl+Page Up shows, and before the next one, a copy of the first tab
+    # that waits, which Ctrl+Page Down shows. After each, the panel closed:
+    # its button opens it again. Ctrl+Shift+W closes the three tabs.
+    $bar = Get-Bar 1
+    Open-Panel 'The button of the explorer, for Enter without a prompt'
+    Send-Press $VK_HOME
+    Wait-Quiet 400
+    $start = @(Get-Log).Count
+    Send-Press $VK_RETURN
+    Wait-Panel $start 'Enter in a tab whose program tells no prompt'
+    $start = @(Get-Log).Count
+    Send-Press $VK_DOWN
+    Wait-Panel $start 'Down, which takes the note away'
+    $start = @(Get-Log).Count
+    Send-Press $VK_DOWN
+    Assert-Rows $start 1, 2 'Down again: the panel stayed in the folder of the check'
+    Send-Press $VK_ESCAPE
+    Wait-Quiet 400
+    # A copy of the first tab, which waits, as the one of step 12 did: the
+    # tab of the shell goes between the two, as Duplicate tab puts a tab
+    # right after its own, and the one of Ctrl+Enter has to go right after
+    # the tab of the shell, before this one, not at the end.
+    $null = $quit.Reset()
+    Send-Press $VK_APPS
+    Wait-Quiet 400
+    Send-Press $VK_DOWN
+    Send-Press $VK_RETURN
+    Wait-For { @(Get-Shells).Count -eq 2 } { 'Duplicate tab did not open the copy that goes after the tab of the shell.' }
+    $otherTab = [int](@(Get-Shells | Where-Object { [int]$_.ProcessId -ne $first })[0].ProcessId)
+    Wait-Shown $otherTab @($first) 'After Duplicate tab, with the copy that goes after the tab of the shell'
+    Wait-Quiet 400
+    Send-Ctrl $VK_PRIOR
+    Wait-Shown $first @($otherTab) 'Ctrl+Page Up, back to the first tab'
+    Wait-Title 'meiga-explorer-1' 'Ctrl+Page Up, back to the first tab'
+    Wait-Quiet 400
+    $prompts = "$reports.prompts"
+    $history = "$reports.history"
+    $integration = Join-Path $env:LOCALAPPDATA 'meiga\meiga.ps1'
+    if (-not (Test-Path -LiteralPath $integration)) {
+        throw "$exe did not write its shell integration to $integration."
+    }
+    # A path between the single quotes of PowerShell, as meiga writes it.
+    $quoted = { param([string]$Text) "'" + ($Text -replace "['‘’‚‛]", '$0$0') + "'" }
+    Set-Content -LiteralPath "$reports.shell.ps1" -Encoding utf8NoBOM -Value @"
+Set-PSReadLineOption -HistorySavePath $(& $quoted $history)
+Set-PSReadLineOption -PredictionSource None
+function global:prompt {
+    [IO.File]::AppendAllText($(& $quoted $prompts), `$ExecutionContext.SessionState.Path.CurrentLocation.ProviderPath + "``n")
+    'PS> '
+}
+. $(& $quoted $integration)
+"@
+    $shellEvent = [Threading.EventWaitHandle]::new($true, [Threading.EventResetMode]::ManualReset, "$name-shell")
+    # The folder of each prompt of the shell, and of the last one: none
+    # before the first one.
+    $readPrompts = { if (Test-Path -LiteralPath $prompts) { @(Get-Content -LiteralPath $prompts) } else { @() } }
+    $readShown = { @(& $readPrompts) | Select-Object -Last 1 }
+    $assertPrompts = {
+        param([int]$Count, [string]$What)
+        $all = @(& $readPrompts)
+        if ($all.Count -ne $Count) {
+            throw "$What`: the shell showed $($all.Count) prompts instead of $Count, in $($all -join ', ')."
+        }
+    }
+    $readHistory = { if (Test-Path -LiteralPath $history) { @(Get-Content -LiteralPath $history) -join ' | ' } }
+    Send-Press $VK_APPS
+    Wait-Quiet 400
+    Send-Press $VK_DOWN
+    Send-Press $VK_RETURN
+    Wait-For { @(Get-Shells).Count -eq 3 } { 'Duplicate tab did not open the tab of the shell.' }
+    $shellTab = [int](@(Get-Shells | Where-Object { [int]$_.ProcessId -notin $first, $otherTab })[0].ProcessId)
+    Wait-Shown $shellTab @($first, $otherTab) 'After Duplicate tab, with the shell'
+    Wait-For { (& $readShown) -eq $folder } { "The PowerShell of the copy showed no prompt in $folder`: $(& $readShown)." }
+    Wait-Quiet 400
+```
+
+**13. As accións do explorador**, desde a 5.5, coma di o comentario ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisións 1, 3, 6, 7, 8, 11 e 14):
+
+- **Sen *prompt***: co panel aberto na primeira tab, cuxo script non escribe ningunha marca, e Inicio, Intro en `beta` non entra nel: a nota di por que, que meiga non coñece o *prompt* desa shell, e debúxase o panel enteiro, porque as filas rematan máis arriba (`Wait-Panel`). ↓ quítaa, e debúxase outra vez enteiro; e o seguinte ↓ só debuxa as filas 1 e 2: o panel segue no cartafol da comprobación, e non en `beta`, que ten unha entrada. Esc pecha o panel.
+- **Outra copia, que agarda**, desde `d22f230`, coma di o comentario: `$quit.Reset()` volta deixar sen poñer o evento `<Name>-quit`, que o paso 12 puxo para que rematase a súa copia, e esta agarda por el, coma aquela; a tecla de menú, ↓ e Intro, no menú da tab, duplican a primeira, e a copia, `$otherTab`, móstrase; e Ctrl+RePáx (`Send-Ctrl`) volta á primeira, co seu título. *Duplicate tab* pon a copia xusto despois da súa tab: así, a tab da shell, outra copia da primeira, vai entre as dúas, e a tab de Ctrl+Intro ten que ir xusto despois da da shell, antes desta, e non ao final. Ata `d22f230`, a tab da shell era a última, e unha tab nova ao final tamén ía xusto despois dela: a comprobación non vía se meiga a movía. Atopouno a documentación do código.
+- **A PowerShell da copia**: `$prompts` e `$history`, dous arquivos ao lado do informe, para os seus *prompts* e o seu historial; e `$integration`, o script da integración que meiga escribiu ao arrancar en `%LOCALAPPDATA%\meiga\meiga.ps1`: se non está, a comprobación para. `$quoted` pon un texto entre as comiñas simples de PowerShell, coma meiga, coas comiñas simples, tamén as tipográficas, dúas veces, coma di o comentario. O script da PowerShell, `<informe>.shell.ps1`: o historial de PSReadLine no seu arquivo, e non no do usuario; sen predicións, que escribirían despois do B; un *prompt* que engade a `$prompts` o cartafol de cada *prompt*, nunha liña, e escribe `PS> `; e despois a integración de meiga, que envolve ese *prompt* coas súas marcas. Na cadea da comprobación, os acentos graves levan tal cal ao script a variábel `$ExecutionContext` e o salto de liña. O evento `<Name>-shell` fai que as copias seguintes da tab corran esa PowerShell no seu lugar, coma di o script da primeira tab, máis arriba. `$readPrompts`, `$readShown`, `$assertPrompts` e `$readHistory` len os cartafoles dos *prompts* e o do último, comproban cantos houbo, e len o historial, coas súas liñas xuntas con ` | `, coma din os comentarios. Antes do primeiro *prompt*, `$readShown` non dá ningún, coma di o seu comentario desde `4eb89e4`: `Select-Object -Last 1` non dá nada cunha lista baleira. Ata entón, era `@(& $readPrompts)[-1]`, que, co modo estrito da comprobación (`Set-StrictMode -Version Latest`), para cun erro, «Index was outside the bounds of the array.», se a lista está baleira, e `Wait-For` non o colle: se a PowerShell da copia tardaba en mostrar o seu primeiro *prompt*, a comprobación paraba. Atopouno a copia de meiga sen cambios, a de control das copias cun cambio feito a propósito, compilada coma elas noutro cartafol en *release* sen LTO, mentres o equipo compilaba as outras: co equipo ocupado, a comprobación mirou o último *prompt* antes de que a PowerShell mostrase o primeiro.
+- **A copia**: a tecla de menú, ↓ e Intro, no menú da primeira tab, duplícana outra vez, e a copia vai xusto despois dela, antes de `$otherTab`: hai tres programas, e a nova móstrase; e a súa PowerShell mostra o seu primeiro *prompt* no cartafol da comprobación, onde empeza a copia: a primeira tab non deu ningún cartafol.
+
+```powershell
+    $bar = Get-Bar 3
+    Open-Panel 'The button of the explorer, in the shell'
+    Send-Press $VK_HOME
+    Wait-Quiet 400
+    Send-Press $VK_RETURN
+    Wait-For { (& $readShown) -eq "$folder\beta" } { "Enter on beta took the shell to $(& $readShown)." }
+    Wait-Quiet 400
+    & $assertPrompts 2 'Enter on beta, with nothing typed at the prompt'
+    Open-Panel 'The button of the explorer, in beta'
+    Send-Press $VK_HOME
+    Wait-Quiet 400
+    Send-Press $VK_RETURN
+    Wait-Quiet 400
+    Send-Press $VK_RETURN
+    $expected = @(
+        "Set-Location -LiteralPath $(& $quoted "$folder\beta")"
+        (& $quoted "$folder\beta\info.log")
+    )
+    Wait-For { (& $readHistory) -eq ($expected -join ' | ') } { "The history of the shell is '$(& $readHistory)' instead of '$($expected -join ' | ')'." }
+    Wait-For { @(& $readPrompts).Count -eq 3 } { "The path of info.log ran without a prompt after it: $(@(& $readPrompts) -join ', ')." }
+    Wait-Quiet 400
+    foreach ($key in $VK_A, $VK_B, $VK_C) { Send-Press $key }
+    Wait-Quiet 400
+    Open-Panel 'The button of the explorer, after abc'
+    $start = @(Get-Log).Count
+    Send-Press $VK_LEFT
+    Wait-Panel $start 'Left from beta'
+    foreach ($down in 1..3) { Send-Press $VK_DOWN }
+    Wait-Quiet 400
+    Send-Press $VK_RETURN
+    Wait-For { (& $readShown) -eq "$folder\many" } { "Enter on many, after abc, took the shell to $(& $readShown)." }
+    $expected += "Set-Location -LiteralPath $(& $quoted "$folder\many")"
+    Wait-For { (& $readHistory) -eq ($expected -join ' | ') } { "The history of the shell is '$(& $readHistory)' instead of '$($expected -join ' | ')'." }
+    Wait-Quiet 400
+    & $assertPrompts 5 'Enter on many, after abc: the prompt of Ctrl+C, and the one of many'
+```
+
+- **Intro en `beta`**: co panel na copia, nunha barra de tres tabs (`Get-Bar 3`; ata `d22f230`, dúas), no cartafol da súa shell, e Inicio, Intro leva a shell a `beta`: o seu último *prompt* está en `beta`, e son dous, sen o dun Ctrl+C, porque non se tecleara nada.
+- **Intro en `info.log`**: o panel ábrese en `beta`, e Intro na súa única entrada escribe a súa ruta no *prompt*, entre comiñas e sen Intro, e o panel péchase; o Intro seguinte vai á shell, que a executa: PowerShell mostra o texto, e un *prompt* máis, o terceiro. O historial ten as dúas liñas que escribiu meiga, `Set-Location -LiteralPath '<cartafol>\beta'` e `'<cartafol>\beta\info.log'`, coas comiñas de `$quoted`.
+- **Intro en `many`, despois de `abc`**: `abc` no *prompt*; o panel ábrese en `beta`, ← sobe, con `beta` seleccionado, e ↓ tres veces leva a `many`. Intro cancela antes a liña con Ctrl+C, e escribe o `Set-Location` cando chega o *prompt* novo: a shell vai a `many`, o historial ten a terceira liña, e non `abc`, e os *prompts* son cinco: o de Ctrl+C e o de `many`.
+
+```powershell
+    # xyz at the prompt, selected with Shift+Home: Ctrl+C copies it, and
+    # does not cancel the line. Enter on many waits for a new prompt, with
+    # the panel open, and after 2 s the note says that the shell did not
+    # cancel its line; a key in the panel, while it waits, leaves the cd
+    # unwritten, without a note. Esc, at the prompt, takes xyz away.
+    foreach ($key in $VK_X, $VK_Y, $VK_Z) { Send-Press $key }
+    Send-Shift $VK_HOME
+    Wait-Quiet 400
+    Open-Panel 'The button of the explorer, with xyz selected at the prompt'
+    $start = @(Get-Log).Count
+    Send-Press $VK_LEFT
+    Wait-Panel $start 'Left from many, with xyz selected at the prompt'
+    $sent = [DateTime]::UtcNow
+    $start = @(Get-Log).Count
+    Send-Press $VK_RETURN
+    Wait-Panel $start 'Enter on many, which waits for a prompt that does not come'
+    $waited = ([DateTime]::UtcNow - $sent).TotalSeconds
+    if ($waited -lt 2) {
+        throw "Enter on many, with xyz selected at the prompt, drew the panel after $([Math]::Round($waited, 2)) s, before the 2 s of the wait."
+    }
+    & $assertPrompts 5 'Ctrl+C with xyz selected copied it, and did not cancel the line'
+    Send-Press $VK_ESCAPE
+    Wait-Quiet 400
+    Send-Press $VK_END
+    Send-Shift $VK_HOME
+    Wait-Quiet 400
+    Open-Panel 'The button of the explorer, with xyz selected again'
+    $start = @(Get-Log).Count
+    Send-Press $VK_LEFT
+    Wait-Panel $start 'Left from many, with xyz selected again'
+    $start = @(Get-Log).Count
+    Send-Press $VK_RETURN
+    Send-Press $VK_DOWN
+    Start-Sleep -Milliseconds 2500
+    Assert-Rows $start 3, 4 'Enter on many, and Down while it waits: no note after 2 s'
+    Send-Press $VK_ESCAPE
+    Wait-Quiet 400
+    Send-Press $VK_END
+    Send-Shift $VK_HOME
+    Wait-Quiet 400
+    Open-Panel 'The button of the explorer, with xyz selected a third time'
+    $start = @(Get-Log).Count
+    Send-Press $VK_LEFT
+    Wait-Panel $start 'Left from many, with xyz selected a third time'
+    # The pointer on empty first: leaving the button of the bar draws it.
+    Send-Mouse (Get-Mouse $WM_MOUSEMOVE 0 (Get-RowPoint 1))
+    Wait-Quiet 400
+    $start = @(Get-Log).Count
+    Send-Press $VK_RETURN
+    Send-Click (Get-RowPoint 1)
+    Start-Sleep -Milliseconds 2500
+    Assert-Rows $start 1, 3 'Enter on many, and a click on empty while it waits: no note after 2 s'
+    Move-Pointer
+    Send-Press $VK_ESCAPE
+    Wait-Quiet 400
+    Send-Press $VK_ESCAPE
+    Wait-Quiet 400
+    & $assertPrompts 5 'Ctrl+C with xyz selected copied it three times, and cancelled no line'
+```
+
+- **`xyz` seleccionado**, coma di o comentario: `xyz` no *prompt*, e Maiús+Inicio, que o selecciona (`Send-Shift`); con el, Ctrl+C cópiao ao portapapeis, e non cancela a liña, e a shell non mostra ningún *prompt* novo. Tres veces, o panel ábrese en `many`, onde está a shell, e ← sobe, con `many` seleccionado:
+  1. **Intro**, e a comprobación agarda a que se debuxe o panel enteiro: a nota que di que a shell non cancelou a súa liña, que ten que chegar polo menos 2 s despois de Intro (`$waited`). Os *prompts* seguen sendo cinco. Esc pecha o panel; e Fin e Maiús+Inicio, na shell, seleccionan outra vez `xyz`, que o PSReadLine deixou de seleccionar despois de copialo.
+  2. **Intro, e ↓ no panel** mentres agarda, que deixa o `cd` sen escribir: en 2,5 s, só se debuxan as filas 3 e 4, as da selección que move ↓, e non a nota. Esc, Fin e Maiús+Inicio, coma despois da primeira.
+  3. **Intro, e un clic en `empty`** mentres agarda, que fai o mesmo: só se debuxan as filas 1 e 3. Antes, o punteiro vai a `empty`, coma di o comentario: saír do botón da barra, onde quedou despois de `Open-Panel`, debúxao, e o resalte da fila 1 debúxase tamén entón, e non despois de Intro. Despois, o punteiro sae da xanela (`Move-Pointer`), Esc pecha o panel, e outro Esc, xa na shell, quita `xyz` da liña, coma di o comentario.
+
+  Ao final, os *prompts* seguen sendo cinco: Ctrl+C non cancelou ningunha liña.
+
+```powershell
+    Open-Panel 'The button of the explorer, in many'
+    $start = @(Get-Log).Count
+    Send-Press $VK_LEFT
+    Wait-Panel $start 'Left from many'
+    Send-Ctrl $VK_RETURN
+    Wait-For { @(Get-Shells).Count -eq 4 } { 'Ctrl+Enter on many opened no tab with a program.' }
+    $newTab = [int](@(Get-Shells | Where-Object { [int]$_.ProcessId -notin $first, $shellTab, $otherTab })[0].ProcessId)
+    Wait-Shown $newTab @($first, $shellTab, $otherTab) 'After Ctrl+Enter on many'
+    Wait-For { (Test-Path -LiteralPath "$reports.$newTab") -and (Get-Content -LiteralPath "$reports.$newTab" -Raw) -eq "shell $folder\many" } {
+        "The tab of Ctrl+Enter on many did not start there: $(Get-Content -LiteralPath "$reports.$newTab" -Raw -ErrorAction Ignore)."
+    }
+    Wait-Quiet 400
+    Send-Ctrl $VK_PRIOR
+    Wait-Shown $shellTab @($first, $newTab, $otherTab) 'Ctrl+Page Up from the tab of Ctrl+Enter, which is right after the one of the shell'
+    Send-Ctrl $VK_NEXT
+    Wait-Shown $newTab @($first, $shellTab, $otherTab) 'Ctrl+Page Down, back to the tab of Ctrl+Enter'
+    Send-Ctrl $VK_NEXT
+    Wait-Shown $otherTab @($first, $shellTab, $newTab) 'Ctrl+Page Down from the tab of Ctrl+Enter, which is right before the copy after the tab of the shell'
+    Wait-Quiet 400
+    Send-CtrlShift $VK_W
+    Wait-Ended $otherTab 'The program of the copy after the tab of the shell, which Ctrl+Shift+W closed'
+    Wait-Shown $newTab @($first, $shellTab) 'After Ctrl+Shift+W closed the copy, the last tab'
+    Send-CtrlShift $VK_W
+    Wait-Ended $newTab 'The program of the tab of Ctrl+Enter, which Ctrl+Shift+W closed'
+    Wait-Shown $shellTab @($first) 'After Ctrl+Shift+W closed the tab of Ctrl+Enter'
+    Send-CtrlShift $VK_W
+    Wait-Ended $shellTab 'The program of the tab of the shell, which Ctrl+Shift+W closed'
+    Wait-Shown $first @() 'After Ctrl+Shift+W closed the tabs of the shell'
+    Wait-Title 'meiga-explorer-1' 'After Ctrl+Shift+W closed the tabs of the shell'
+    Wait-Quiet 400
+    Write-Host 'OK: Enter in a tab whose program tells no prompt does not go into the folder, and the note says why; in a copy with PowerShell and the shell integration, Enter on beta takes the shell there, without a Ctrl+C before, Enter on info.log writes its path at the prompt, Enter on many after abc at the prompt cancels it with Ctrl+C and takes the shell there, as the history of the shell and its prompts tell, with xyz selected, which Ctrl+C copies, the note says after 2 s that the shell did not cancel its line, unless a key or a click came first, and Ctrl+Enter on many opens a tab in it, right after the one of the shell, before the next one; the panel closed after each.'
+```
+
+- **Ctrl+Intro en `many`**: o panel ábrese en `many`, onde está a shell, e ← sobe, con `many` seleccionado. Ctrl+Intro (`Send-Ctrl`) abre unha tab co programa da tab do panel, outra copia, que corre tamén a PowerShell, porque o evento `<Name>-shell` segue alí: hai catro programas; a tab nova móstrase, e o seu arquivo di que empezou en `many`. Ctrl+RePáx mostra a tab da shell, a anterior, e Ctrl+AvPáx volta á nova, coma di o comentario; e, desde `d22f230`, outro Ctrl+AvPáx mostra `$otherTab`, a seguinte: a tab nova vai xusto despois da da shell, antes da outra copia, e non ao final da barra, onde Ctrl+RePáx mostraría a outra copia. Ata `d22f230`, a tab da shell era a última, e unha tab nova ao final da barra estaría no mesmo sitio. Ctrl+Maiús+W pecha `$otherTab`, cuxo programa remata, e móstrase a nova, que é agora a última; outra vez, a nova, sen preguntar, porque a súa PowerShell está no seu *prompt*, e móstrase a da shell; e outra vez, a da shell, e móstrase a primeira, co seu título.
+- **O panel péchase despois de cada acción**, coma di o comentario: o seu botón ábreo outra vez cada vez (`Open-Panel`). Se seguise aberto, o clic pecharíao, e as teclas seguintes iríanlle á shell, e o historial ou os *prompts* farían fallar a comprobación.
+
+Ata a 5.4 non había este paso, e o de despois levaba un número menos.
+
+```powershell
+    # 14. With the panel open, closing the window ends meiga.
     $bar = Get-Bar 1
     Open-Panel 'The button of the explorer'
     Send-Mouse @($WM_CLOSE, 0, 0)
@@ -25219,7 +25559,7 @@ A liña `OK:` di a prioridade do fío da busca, e os milisegundos de procesador.
 }
 ```
 
-**13. A xanela péchase** co panel aberto (`WM_CLOSE`), e meiga remata en `TimeoutSeconds`, co código 0, e o programa da primeira tab tamén: o explorador agarda polos fíos que aínda len e, desde a 5.4, polo da busca, un segundo como moito entre todos ([Código › meiga › O fin](meiga.md#o-fin-finish-e-drop)). Despois, `$passed` di que todo foi ben.
+**14. A xanela péchase** co panel aberto (`WM_CLOSE`), e meiga remata en `TimeoutSeconds`, co código 0, e o programa da primeira tab tamén: o explorador agarda polos fíos que aínda len e, desde a 5.4, polo da busca, un segundo como moito entre todos ([Código › meiga › O fin](meiga.md#o-fin-finish-e-drop)). Despois, `$passed` di que todo foi ben. Ata a 5.4, era o paso 13.
 
 ```powershell
 finally {
@@ -25248,6 +25588,7 @@ finally {
     $go.Dispose()
     $done.Dispose()
     $quit.Dispose()
+    if ($shellEvent) { $shellEvent.Dispose() }
     if (Test-Path -LiteralPath $locked) {
         $null = icacls $locked /remove:d '*S-1-1-0'
     }
@@ -25266,7 +25607,7 @@ finally {
 }
 ```
 
-**Ao final**, coma en `check-menu.ps1`: deixa de compartir a entrada, remata meiga se aínda corre, devolve o punteiro a onde estaba, o fío volta á súa escala, e pecha os eventos. Desde a 5.3, coma en `check-mouse.ps1`, o portapapeis volta ter o texto que tiña, coma texto, ou, se estaba baleiro, queda baleiro (`ClearClipboard`): outro programa pode telo aberto un intre, e a comprobación téntao ata 20 veces, cada 50 ms. Quita a negación de `icacls`, para que se poida borrar `locked`, e borra o cartafol da comprobación, o script, o `APPDATA` e os informes das copias. Se todo foi ben, borra o rexistro e os informes; se non, gárdaos, e di onde.
+**Ao final**, coma en `check-menu.ps1`: deixa de compartir a entrada, remata meiga se aínda corre, devolve o punteiro a onde estaba, o fío volta á súa escala, e pecha os eventos, desde a 5.5 tamén `<Name>-shell`, se o creou o paso 13. Desde a 5.3, coma en `check-mouse.ps1`, o portapapeis volta ter o texto que tiña, coma texto, ou, se estaba baleiro, queda baleiro (`ClearClipboard`): outro programa pode telo aberto un intre, e a comprobación téntao ata 20 veces, cada 50 ms. Quita a negación de `icacls`, para que se poida borrar `locked`, e borra o cartafol da comprobación, o script, o `APPDATA` e os informes das copias, e, desde a 5.5, os arquivos da PowerShell da copia, o seu script, os seus *prompts* e o seu historial, que empezan tamén polo nome do informe (`"$reports.*"`). Se todo foi ben, borra o rexistro e os informes; se non, gárdaos, e di onde.
 
 A CI executa este script en cada PR, despois de `check-titlebar.ps1`, no paso *Check the panel of the explorer* (ver [Código › .github](github.md#empaquetar-e-comprobar-o-executábel)).
 

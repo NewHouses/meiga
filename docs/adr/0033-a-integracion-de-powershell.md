@@ -1,6 +1,6 @@
 # ADR 0033 · A integración de PowerShell
 
-- **Estado:** Aceptado
+- **Estado:** Aceptado; concretado polo [ADR 0041](0041-as-accions-do-explorador.md)
 - **Data:** 2026-11-28
 - **Relacionados:** [ADR 0007](0007-integracion-coa-shell.md), [ADR 0014](0014-o-teclado.md), [ADR 0022](0022-os-perfis-e-a-configuracion.md), [ADR 0024](0024-o-fin-do-programa-e-o-reinicio.md), [ADR 0032](0032-o-escaner-osc.md)
 

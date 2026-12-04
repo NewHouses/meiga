@@ -1,6 +1,6 @@
 # Código › `meiga-win`
 
-> Estado: subfase 5.4. Contén a xanela, que o programa tamén pode pechar, minimizar, maximizar e restaurar, e que lle pregunta ao programa antes de pecharse, coa barra de título de meiga, da que o programa lle di que é cada parte, o bucle de mensaxes co temporizador dos fotogramas, os eventos que recibe o programa, entre eles o de que a xanela xa está na pantalla e pintada e o dun botón que baixa onde manexa o rato Windows, o teclado, que converte as mensaxes das teclas en eventos coma os da consola, o rato, cos seus tres botóns, a roda, as teclas modificadoras, a súa captura, a forma do punteiro e o aviso de cando sae da xanela, o DPI da xanela, tamén cando cambia, e o seu título, se está en primeiro plano, o aviso que a esperta desde outro fío, cun número que di quen avisa, os axustes do cursor e do rato de Windows, a caixa de mensaxe que pregunta antes de pegar e a que só avisa, o portapapeis, as sesións de ConPTY, que crea o seu fío escritor, co cartafol e o contorno do seu programa, e un cartafol preferido, se o programa pode arrancar nel, ás que se lles pode cambiar o tamaño e a prioridade do fío lector, tamén mentres se crean, e a lista das sesións pechadas, polas que agarda un proceso antes de saír, cun exemplo que as mostra e as grava, as shells instaladas, que atopa sen lanzar ningún proceso, o contorno de meiga e o cartafol do sistema, a lectura dos cartafoles do explorador, cada un no seu fío, na orde do Explorador de Windows, e as unidades de This PC, a busca por debaixo dun cartafol do explorador, nun fío de fondo que percorre unha vez os cartafoles de debaixo e filtra o que garda con cada filtro, o tipo dos erros de Windows, dous exemplos que proban na consola o campo de texto e o explorador de `meiga-core`, e dous *benchmarks*, o das maneiras de ler un cartafol e o da busca por debaixo dun. Na 2.3 e na 2.4 non cambiou o código. Na 2.5 chegaron `profiles.rs`, coas shells instaladas, o contorno de meiga e o cartafol do sistema; `Command`, co que unha sesión recibe tamén o cartafol onde empeza o seu programa e o seu contorno; `Event::Shown`, o aviso de que a xanela xa está na pantalla e pintada; e `Window::alert`, a caixa de mensaxe que só avisa. Na 2.6, na 2.7 e na 2.8 non cambiou o código. No M2, o fío escritor dunha sesión pechada ve rematar cada un dos programas que tiña, e unha sesión bloqueada remata 10 s despois do último deles, e non 10 ou 20 s despois de pecharse; o `Pty` garda o seu fío escritor e, ao pecharse a sesión, pásao á lista `CLOSING`, pola que agarda `wait_for_closed_sessions`: meiga chámaa antes de saír, e o exemplo `conpty` tamén; co ConPTY de Windows, o escritor pecha a pseudoconsola nun fío propio, que ninguén agarda, porque antes de Windows 11 24H2 ese peche agarda a que remate o ConPTY, cunha proba unitaria; e chegaron dúas probas de integración, que lanzan coma axudante o propio programa das probas. Na 2.9, a xanela quita a barra de título de Windows, e o programa dille que é cada parte da súa barra de tabs, que é a barra de título, para que ela llo diga a Windows ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md)): os botóns da xanela, que debuxa o programa, minimizan, maximizan ou restauran e pechan coma os de Windows; o botón dereito nas partes libres da barra abre o menú da xanela, e Alt+Espazo ábreo debaixo da barra; a banda enriba das tabs redimensiona a xanela restaurada; a xanela maximizada deixa sitio para a barra de tarefas que se oculta, e a máis pequena ten sitio para a barra máis estreita; e o aviso da saída do punteiro chega cando sae da xanela, e non cando pasa a unha parte da barra que non é área cliente para Windows. Chegaron catro probas unitarias, dúas en `event.rs` e dúas en `window.rs`. Na 2.10 non cambiou o código. No M3, o fío escritor de cada sesión crea a pseudoconsola e o programa, e `spawn` volta no momento, sen agardar por Windows ([ADR 0028](../adr/0028-as-sesions-fora-do-fio-da-xanela.md)): mentres tanto, a sesión garda a entrada e o tamaño, e o fío lector xa está, coa súa prioridade; un programa que non arranca dío o lector, co método novo `Output::failed`; a función nova `conpty::spawn`, a que usa meiga, usa o ConPTY que está ao lado do executábel, que carga unha vez o primeiro escritor; os fíos reciben o número do programa no seu nome cando este arranca, e `Pty::process_id` é opcional; e chegaron vinte probas unitarias en `conpty.rs`, a maioría con ConPTY falsos, e oito de integración. Na 3.1 non cambiou o código do crate: chegou unha proba de integración, que comproba que o ConPTY empaquetado lle pasa ao terminal sen cambios as secuencias do título dun programa e o reinicio da pantalla, cun programa axudante novo, `titler` ([ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md)). Na 3.2 non cambiou o código do crate: chegou un exemplo, `field`, que proba a man na consola o campo de texto de `meiga-core` ([ADR 0030](../adr/0030-o-campo-de-texto.md)), coas teclas que dá a consola, que son as que recibe meiga, e co portapapeis de Windows, a través dunha xanela do crate que nunca se mostra. Na 3.3, a xanela dálle ao programa un evento novo, `Event::FrameMouseDown`, cando un botón do rato baixa onde manexa o rato Windows, tamén cun dobre clic: coa barra de título de meiga, nas partes libres da barra, na banda ou no marco; e sen ela, na barra de título ou no marco de Windows. Chega antes de que Windows mova, redimensione, maximice ou restaure a xanela, e meiga pecha así o seu menú, se está aberto, e garda o nome dunha tab que se está a editar ([ADR 0031](../adr/0031-o-nome-das-tabs.md), decisión 5). Compróbano a proba da barra de título de meiga e unha proba nova, cunha xanela sen ela: o crate ten 52 probas unitarias. Na 4.1 non cambiou o código do crate: chegou unha proba de integración, que comproba que o ConPTY empaquetado lle pasa ao terminal sen cambios o que di a shell de si mesma, o seu cartafol e as marcas arredor do seu *prompt* e das súas ordes, que le o escáner de meiga ([ADR 0032](../adr/0032-o-escaner-osc.md)), cun programa axudante novo, `marker`, que escribe as secuencias coa mesma función ca `titler`, `write_sequences`. Na 4.2, o teclado envía un carácter sen tecla, coma os dun IME ou os que publica un programa, baixando e subindo á vez: PSReadLine lía coma tres dous caracteres iguais seguidos que só baixaban, e atopouno `check-shell.ps1`. E chegaron catorce probas de integración, en `tests/powershell.rs`, que corren PowerShell 7 e Windows PowerShell coa integración de meiga ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), no ConPTY empaquetado e coa liña de comandos que lles dá meiga: comproban as marcas que escribe o script arredor dos *prompts* e das ordes, co cartafol e o código de saída de cada orde, tamén cos erros que paran unha orde, coas liñas que non se poden analizar e coas ordes que fallan sen erro, e o que aprende delas o terminal de meiga; e que PowerShell queda coma sen o script, co seu *prompt*, o do depurador e o texto que PSReadLine pon en vermello, e coa directiva Restricted e a linguaxe restrinxida; que PSReadLine le a primeira liña despois dun *prompt* que falla; e que a consola le as liñas ela mesma se falla PSReadLine. Na 4.3 non cambiou o código do crate: chegaron seis probas de integración, en `tests/cmd.rs`, que corren o cmd de Windows coa integración de meiga ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)), no ConPTY empaquetado, co perfil de cmd que atopa meiga e o `PROMPT` que lle dá meiga no seu contorno: comproban as marcas que escribe ese `PROMPT` arredor de cada *prompt*, co cartafol, despois de `cd`, `pushd` e `popd`, nun cartafol cos caracteres que cmd le á súa maneira, e o que aprende delas o terminal de meiga; que o *prompt* do usuario se ve igual entre as marcas, e que o de meiga queda como está; que un `PROMPT` que xa di o cartafol, coma a receita do Windows Terminal, recibe só as marcas do *prompt*; que un script que lle engade texto ao `PROMPT`, coma o dun contorno virtual de Python, conserva as marcas; que un cmd lanzado dentro da tab di tamén o seu cartafol; e que un lote con `echo on` mostra o *prompt*, coas súas marcas, antes de cada liña, e un con `echo off`, non. Na 4.4 non cambiou o código do crate: chegaron dúas probas de integración, en `tests/wsl.rs`, que corren o bash da primeira distribución de WSL que atopa meiga coa integración de meiga ([ADR 0035](../adr/0035-a-integracion-de-bash.md)), coa liña de comandos dunha tab de meiga, no ConPTY empaquetado e co contorno que lle dá meiga, coa ruta do script en `MEIGA_BASH`, que WSL traduce, e coa liña do seu instalador: comproban as marcas que escribe o script arredor dos *prompts* e das ordes, co cartafol, tamén cun espazo, un acento e un `%`, e o código de cada orde, sen C nin D despois de Ctrl+C, e o que aprende delas o terminal de meiga; e que, sen `MEIGA_BASH`, a liña do instalador non fai nada. Sen WSL, coma na CI, din que non hai nada que comprobar, e pasan. Na 4.5, a xanela pregúntalle ao *handler* antes de pecharse, cun método novo, `Handler::close_requested`, que por defecto a deixa pechar, e que meiga usa para preguntar se se pecha cunha orde en marcha ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)); e o `Command` dunha sesión pode levar un cartafol preferido, onde arranca o programa se pode, que tenta primeiro o fío escritor, e non o que lanza a sesión: se o programa non arranca nel, porque non está ou por outra razón, arranca no cartafol do `Command`, e, se tampouco arranca alí, o `Output` sábeo antes do fallo, cun método novo, `Output::fell_back`. E o escritor de cada sesión agarda, ao rematar, a que remate o seu lector, que aínda conta o fin e solta o que ten, coma o terminal dunha tab, e, co ConPTY de Windows, o fío que pecha a súa pseudoconsola, que aínda libera o que tiña, un segundo como moito: así, a espera polas sesións pechadas agarda tamén por eles, e o proceso non sae no medio dun ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md), decisión 9). Chegaron tres probas unitarias, unha en `window.rs` e dúas en `conpty.rs`, e unha de integración, en `tests/conpty.rs`. Na 5.1 chegou `folders.rs`, a lectura dos cartafoles do explorador de `meiga-core` ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md)): `read` le as entradas dun cartafol con `GetFileInformationByHandleEx`, en bloques de 32 KiB, coa ruta longa, e pono na orde do Explorador de Windows, coas claves de ordenación de `LCMapStringEx` na lingua do usuario, os cartafoles primeiro; e `spawn` faino nun fío propio, que remata con ela e devolve a listaxe co *ticket* da petición, e cun `Reading` que a cancela ou agarda por ela un tempo como moito; e, desde `129edac`, `Readings` garda as lecturas dun explorador, a da última petición e as anteriores, canceladas, ata que rematan os seus fíos, e ao final agarda por todas. Para iso, o `Cargo.toml` pide unha *feature* nova de `windows-sys`, `Win32_Globalization`. Chegaron dezanove probas unitarias, en `folders.rs`, con cartafoles de verdade e con rexistros feitos a man: unha desde `1370194`, que le unha raíz baleira coma un cartafol baleiro; catro desde `26d13ee`, polo que atoparon os mutantes; e tres desde `129edac`, as de `Readings`. Chegaron tamén un exemplo, `folders`, que proba o explorador a man na consola; e un *benchmark*, `listing`, que mide as maneiras de ler un cartafol e a porta da subfase, e que corre a CI. Na 5.2, para o panel do explorador ([ADR 0038](../adr/0038-o-panel-do-explorador.md)), `read` le tamén This PC, a ruta baleira por riba das raíces: as unidades, coas letras de `GetLogicalDrives`, tamén as de rede, coma cartafoles, sen ler nada delas; e o exemplo `folders` sobe desde unha raíz a This PC, e móstrao con ese nome. A lectura dos cartafoles chega con iso a `meiga.exe`, ao panel de cada xanela. Chegou unha proba unitaria, en `folders.rs`. Na 5.3 non cambiou o código do crate: chegou unha proba de integración, en `tests/fold.rs`, que compara a táboa coa que o filtro do explorador de `meiga-core` dobra as letras latinas coa normalización de Windows, `NormalizeString`: as 488 letras que Windows descompón nunha letra de ASCII e as súas marcas dóbranse a esa letra, e as súas marcas son das que o filtro deixa fóra ([ADR 0039](../adr/0039-o-filtro-do-explorador.md)). Na 5.4, para a busca recursiva do explorador ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md)), chegou `walk.rs`: `Searcher` percorre os cartafoles de debaixo dun cartafol nun fío propio, `folder search`, que baixa as súas prioridades co modo de fondo de Windows, en anchura, cada cartafol en bloques de 32 KiB e sen ordenalo, ata 10 cartafoles de fondo, 100 000 entradas ou 5 segundos; salta os cartafoles que lle din, polo nome, sen maiúsculas, coma os compara Windows, e as ocultas, se a busca non as conta, e non entra nas ligazóns, nos cartafoles con entradas fóra do disco nin nos que teñen un nome que non é UTF-16 válido; garda os nomes, e a ruta de cada cartafol unha vez, e filtra o gardado con cada filtro que chega, en anacos de 4 096 nomes, sen percorrer outra vez; dá as entradas que están entre as 1 000 mellores, as primeiras ao momento e despois cada 50 ms, coas contas, e a última ao rematar; e, en pausa, mentres o filtro non ten letras, segue percorrendo e gardando, sen dar nada. `Searches` garda as buscas dun explorador, a do cartafol que mostra e as anteriores, canceladas, e ao final agarda por todas. Para ela, o bucle que le as entradas dun cartafol pasou de `read` a `entries`, en `folders.rs`, e `Entries`, `Record` e `kind` son `pub(crate)`. Chegaron dezanove probas unitarias, en `walk.rs`, con cartafoles de verdade e *junctions*; e un *benchmark*, `search`, que busca catro nomes nun cartafol de doce repositorios que fai, e nos que se lle dean, pegados, outra vez e tecleados, e que corre a CI.
+> Estado: subfase 5.5. Contén a xanela, que o programa tamén pode pechar, minimizar, maximizar e restaurar, e que lle pregunta ao programa antes de pecharse, coa barra de título de meiga, da que o programa lle di que é cada parte, o bucle de mensaxes co temporizador dos fotogramas, os eventos que recibe o programa, entre eles o de que a xanela xa está na pantalla e pintada e o dun botón que baixa onde manexa o rato Windows, o teclado, que converte as mensaxes das teclas en eventos coma os da consola, o rato, cos seus tres botóns, a roda, as teclas modificadoras, a súa captura, a forma do punteiro e o aviso de cando sae da xanela, o DPI da xanela, tamén cando cambia, e o seu título, se está en primeiro plano, o aviso que a esperta desde outro fío, cun número que di quen avisa, os axustes do cursor e do rato de Windows, a caixa de mensaxe que pregunta antes de pegar e a que só avisa, o portapapeis, as sesións de ConPTY, que crea o seu fío escritor, co cartafol e o contorno do seu programa, e un cartafol preferido, se o programa pode arrancar nel, ás que se lles pode cambiar o tamaño e a prioridade do fío lector, tamén mentres se crean, e a lista das sesións pechadas, polas que agarda un proceso antes de saír, cun exemplo que as mostra e as grava, as shells instaladas, que atopa sen lanzar ningún proceso, o contorno de meiga e o cartafol do sistema, a lectura dos cartafoles do explorador, cada un no seu fío, na orde do Explorador de Windows, e as unidades de This PC, a busca por debaixo dun cartafol do explorador, nun fío de fondo que percorre unha vez os cartafoles de debaixo e filtra o que garda con cada filtro, o tipo dos erros de Windows, dous exemplos que proban na consola o campo de texto e o explorador de `meiga-core`, e dous *benchmarks*, o das maneiras de ler un cartafol e o da busca por debaixo dun. Na 2.3 e na 2.4 non cambiou o código. Na 2.5 chegaron `profiles.rs`, coas shells instaladas, o contorno de meiga e o cartafol do sistema; `Command`, co que unha sesión recibe tamén o cartafol onde empeza o seu programa e o seu contorno; `Event::Shown`, o aviso de que a xanela xa está na pantalla e pintada; e `Window::alert`, a caixa de mensaxe que só avisa. Na 2.6, na 2.7 e na 2.8 non cambiou o código. No M2, o fío escritor dunha sesión pechada ve rematar cada un dos programas que tiña, e unha sesión bloqueada remata 10 s despois do último deles, e non 10 ou 20 s despois de pecharse; o `Pty` garda o seu fío escritor e, ao pecharse a sesión, pásao á lista `CLOSING`, pola que agarda `wait_for_closed_sessions`: meiga chámaa antes de saír, e o exemplo `conpty` tamén; co ConPTY de Windows, o escritor pecha a pseudoconsola nun fío propio, que ninguén agarda, porque antes de Windows 11 24H2 ese peche agarda a que remate o ConPTY, cunha proba unitaria; e chegaron dúas probas de integración, que lanzan coma axudante o propio programa das probas. Na 2.9, a xanela quita a barra de título de Windows, e o programa dille que é cada parte da súa barra de tabs, que é a barra de título, para que ela llo diga a Windows ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md)): os botóns da xanela, que debuxa o programa, minimizan, maximizan ou restauran e pechan coma os de Windows; o botón dereito nas partes libres da barra abre o menú da xanela, e Alt+Espazo ábreo debaixo da barra; a banda enriba das tabs redimensiona a xanela restaurada; a xanela maximizada deixa sitio para a barra de tarefas que se oculta, e a máis pequena ten sitio para a barra máis estreita; e o aviso da saída do punteiro chega cando sae da xanela, e non cando pasa a unha parte da barra que non é área cliente para Windows. Chegaron catro probas unitarias, dúas en `event.rs` e dúas en `window.rs`. Na 2.10 non cambiou o código. No M3, o fío escritor de cada sesión crea a pseudoconsola e o programa, e `spawn` volta no momento, sen agardar por Windows ([ADR 0028](../adr/0028-as-sesions-fora-do-fio-da-xanela.md)): mentres tanto, a sesión garda a entrada e o tamaño, e o fío lector xa está, coa súa prioridade; un programa que non arranca dío o lector, co método novo `Output::failed`; a función nova `conpty::spawn`, a que usa meiga, usa o ConPTY que está ao lado do executábel, que carga unha vez o primeiro escritor; os fíos reciben o número do programa no seu nome cando este arranca, e `Pty::process_id` é opcional; e chegaron vinte probas unitarias en `conpty.rs`, a maioría con ConPTY falsos, e oito de integración. Na 3.1 non cambiou o código do crate: chegou unha proba de integración, que comproba que o ConPTY empaquetado lle pasa ao terminal sen cambios as secuencias do título dun programa e o reinicio da pantalla, cun programa axudante novo, `titler` ([ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md)). Na 3.2 non cambiou o código do crate: chegou un exemplo, `field`, que proba a man na consola o campo de texto de `meiga-core` ([ADR 0030](../adr/0030-o-campo-de-texto.md)), coas teclas que dá a consola, que son as que recibe meiga, e co portapapeis de Windows, a través dunha xanela do crate que nunca se mostra. Na 3.3, a xanela dálle ao programa un evento novo, `Event::FrameMouseDown`, cando un botón do rato baixa onde manexa o rato Windows, tamén cun dobre clic: coa barra de título de meiga, nas partes libres da barra, na banda ou no marco; e sen ela, na barra de título ou no marco de Windows. Chega antes de que Windows mova, redimensione, maximice ou restaure a xanela, e meiga pecha así o seu menú, se está aberto, e garda o nome dunha tab que se está a editar ([ADR 0031](../adr/0031-o-nome-das-tabs.md), decisión 5). Compróbano a proba da barra de título de meiga e unha proba nova, cunha xanela sen ela: o crate ten 52 probas unitarias. Na 4.1 non cambiou o código do crate: chegou unha proba de integración, que comproba que o ConPTY empaquetado lle pasa ao terminal sen cambios o que di a shell de si mesma, o seu cartafol e as marcas arredor do seu *prompt* e das súas ordes, que le o escáner de meiga ([ADR 0032](../adr/0032-o-escaner-osc.md)), cun programa axudante novo, `marker`, que escribe as secuencias coa mesma función ca `titler`, `write_sequences`. Na 4.2, o teclado envía un carácter sen tecla, coma os dun IME ou os que publica un programa, baixando e subindo á vez: PSReadLine lía coma tres dous caracteres iguais seguidos que só baixaban, e atopouno `check-shell.ps1`. E chegaron catorce probas de integración, en `tests/powershell.rs`, que corren PowerShell 7 e Windows PowerShell coa integración de meiga ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), no ConPTY empaquetado e coa liña de comandos que lles dá meiga: comproban as marcas que escribe o script arredor dos *prompts* e das ordes, co cartafol e o código de saída de cada orde, tamén cos erros que paran unha orde, coas liñas que non se poden analizar e coas ordes que fallan sen erro, e o que aprende delas o terminal de meiga; e que PowerShell queda coma sen o script, co seu *prompt*, o do depurador e o texto que PSReadLine pon en vermello, e coa directiva Restricted e a linguaxe restrinxida; que PSReadLine le a primeira liña despois dun *prompt* que falla; e que a consola le as liñas ela mesma se falla PSReadLine. Na 4.3 non cambiou o código do crate: chegaron seis probas de integración, en `tests/cmd.rs`, que corren o cmd de Windows coa integración de meiga ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)), no ConPTY empaquetado, co perfil de cmd que atopa meiga e o `PROMPT` que lle dá meiga no seu contorno: comproban as marcas que escribe ese `PROMPT` arredor de cada *prompt*, co cartafol, despois de `cd`, `pushd` e `popd`, nun cartafol cos caracteres que cmd le á súa maneira, e o que aprende delas o terminal de meiga; que o *prompt* do usuario se ve igual entre as marcas, e que o de meiga queda como está; que un `PROMPT` que xa di o cartafol, coma a receita do Windows Terminal, recibe só as marcas do *prompt*; que un script que lle engade texto ao `PROMPT`, coma o dun contorno virtual de Python, conserva as marcas; que un cmd lanzado dentro da tab di tamén o seu cartafol; e que un lote con `echo on` mostra o *prompt*, coas súas marcas, antes de cada liña, e un con `echo off`, non. Na 4.4 non cambiou o código do crate: chegaron dúas probas de integración, en `tests/wsl.rs`, que corren o bash da primeira distribución de WSL que atopa meiga coa integración de meiga ([ADR 0035](../adr/0035-a-integracion-de-bash.md)), coa liña de comandos dunha tab de meiga, no ConPTY empaquetado e co contorno que lle dá meiga, coa ruta do script en `MEIGA_BASH`, que WSL traduce, e coa liña do seu instalador: comproban as marcas que escribe o script arredor dos *prompts* e das ordes, co cartafol, tamén cun espazo, un acento e un `%`, e o código de cada orde, sen C nin D despois de Ctrl+C, e o que aprende delas o terminal de meiga; e que, sen `MEIGA_BASH`, a liña do instalador non fai nada. Sen WSL, coma na CI, din que non hai nada que comprobar, e pasan. Na 4.5, a xanela pregúntalle ao *handler* antes de pecharse, cun método novo, `Handler::close_requested`, que por defecto a deixa pechar, e que meiga usa para preguntar se se pecha cunha orde en marcha ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)); e o `Command` dunha sesión pode levar un cartafol preferido, onde arranca o programa se pode, que tenta primeiro o fío escritor, e non o que lanza a sesión: se o programa non arranca nel, porque non está ou por outra razón, arranca no cartafol do `Command`, e, se tampouco arranca alí, o `Output` sábeo antes do fallo, cun método novo, `Output::fell_back`. E o escritor de cada sesión agarda, ao rematar, a que remate o seu lector, que aínda conta o fin e solta o que ten, coma o terminal dunha tab, e, co ConPTY de Windows, o fío que pecha a súa pseudoconsola, que aínda libera o que tiña, un segundo como moito: así, a espera polas sesións pechadas agarda tamén por eles, e o proceso non sae no medio dun ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md), decisión 9). Chegaron tres probas unitarias, unha en `window.rs` e dúas en `conpty.rs`, e unha de integración, en `tests/conpty.rs`. Na 5.1 chegou `folders.rs`, a lectura dos cartafoles do explorador de `meiga-core` ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md)): `read` le as entradas dun cartafol con `GetFileInformationByHandleEx`, en bloques de 32 KiB, coa ruta longa, e pono na orde do Explorador de Windows, coas claves de ordenación de `LCMapStringEx` na lingua do usuario, os cartafoles primeiro; e `spawn` faino nun fío propio, que remata con ela e devolve a listaxe co *ticket* da petición, e cun `Reading` que a cancela ou agarda por ela un tempo como moito; e, desde `129edac`, `Readings` garda as lecturas dun explorador, a da última petición e as anteriores, canceladas, ata que rematan os seus fíos, e ao final agarda por todas. Para iso, o `Cargo.toml` pide unha *feature* nova de `windows-sys`, `Win32_Globalization`. Chegaron dezanove probas unitarias, en `folders.rs`, con cartafoles de verdade e con rexistros feitos a man: unha desde `1370194`, que le unha raíz baleira coma un cartafol baleiro; catro desde `26d13ee`, polo que atoparon os mutantes; e tres desde `129edac`, as de `Readings`. Chegaron tamén un exemplo, `folders`, que proba o explorador a man na consola; e un *benchmark*, `listing`, que mide as maneiras de ler un cartafol e a porta da subfase, e que corre a CI. Na 5.2, para o panel do explorador ([ADR 0038](../adr/0038-o-panel-do-explorador.md)), `read` le tamén This PC, a ruta baleira por riba das raíces: as unidades, coas letras de `GetLogicalDrives`, tamén as de rede, coma cartafoles, sen ler nada delas; e o exemplo `folders` sobe desde unha raíz a This PC, e móstrao con ese nome. A lectura dos cartafoles chega con iso a `meiga.exe`, ao panel de cada xanela. Chegou unha proba unitaria, en `folders.rs`. Na 5.3 non cambiou o código do crate: chegou unha proba de integración, en `tests/fold.rs`, que compara a táboa coa que o filtro do explorador de `meiga-core` dobra as letras latinas coa normalización de Windows, `NormalizeString`: as 488 letras que Windows descompón nunha letra de ASCII e as súas marcas dóbranse a esa letra, e as súas marcas son das que o filtro deixa fóra ([ADR 0039](../adr/0039-o-filtro-do-explorador.md)). Na 5.4, para a busca recursiva do explorador ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md)), chegou `walk.rs`: `Searcher` percorre os cartafoles de debaixo dun cartafol nun fío propio, `folder search`, que baixa as súas prioridades co modo de fondo de Windows, en anchura, cada cartafol en bloques de 32 KiB e sen ordenalo, ata 10 cartafoles de fondo, 100 000 entradas ou 5 segundos; salta os cartafoles que lle din, polo nome, sen maiúsculas, coma os compara Windows, e as ocultas, se a busca non as conta, e non entra nas ligazóns, nos cartafoles con entradas fóra do disco nin nos que teñen un nome que non é UTF-16 válido; garda os nomes, e a ruta de cada cartafol unha vez, e filtra o gardado con cada filtro que chega, en anacos de 4 096 nomes, sen percorrer outra vez; dá as entradas que están entre as 1 000 mellores, as primeiras ao momento e despois cada 50 ms, coas contas, e a última ao rematar; e, en pausa, mentres o filtro non ten letras, segue percorrendo e gardando, sen dar nada. `Searches` garda as buscas dun explorador, a do cartafol que mostra e as anteriores, canceladas, e ao final agarda por todas. Para ela, o bucle que le as entradas dun cartafol pasou de `read` a `entries`, en `folders.rs`, e `Entries`, `Record` e `kind` son `pub(crate)`. Chegaron dezanove probas unitarias, en `walk.rs`, con cartafoles de verdade e *junctions*; e un *benchmark*, `search`, que busca catro nomes nun cartafol de doce repositorios que fai, e nos que se lle dean, pegados, outra vez e tecleados, e que corre a CI. Na 5.5 non cambiou o código do crate: para as accións do explorador ([ADR 0041](../adr/0041-as-accions-do-explorador.md)), chegaron catro probas de integración, unha en `tests/powershell.rs`, unha en `tests/cmd.rs` e dúas en `tests/wsl.rs`. Levan PowerShell 7, Windows PowerShell, cmd e o bash de WSL, no ConPTY empaquetado, a cartafoles con nomes que cada shell lería doutro xeito sen as comiñas, co `cd` que escribe o explorador, e miran que o terminal de meiga aprende ese cartafol, que a liña do *prompt* segue sen tocar despois de cada un, que o texto tecleado a toca, e que Ctrl+C a deixa outra vez sen tocar no *prompt* seguinte; que cada ruta entre as comiñas da shell é a do seu arquivo, en bash desde `1ac6a30`; en cmd, que o seu título é o propio no *prompt*, e non mentres corre unha orde; e, en bash, que tamén con Ctrl+D escribe D ao saír. A marca B que esperan as probas das tres shells di agora a súa shell, e a sesión de bash remata cun D.
 
 **Responsabilidade:** a capa de plataforma. Envolve todo o que é específico de Windows: ConPTY, a detección das shells instaladas e o contorno dos seus programas, o sistema de arquivos, o portapapeis, a xanela Win32 e a xestión do DPI. Ver [Arquitectura](../arquitectura.md#2-estrutura-do-código-un-workspace-con-catro-crates).
 
@@ -19,9 +19,9 @@
 | [`src/walk.rs`](#cratesmeiga-winsrcwalkrs) | Desde a subfase 5.4, a busca por debaixo dun cartafol do explorador: un fío de fondo que percorre unha vez os cartafoles de debaixo, en anchura, sen os que salta, as ocultas nin as ligazóns, ata os seus límites, garda os nomes e fíltraos con cada filtro que chega, e dá por partes as mellores entradas que casan; e as buscas dun explorador, que se cancelan cando cambia o que percorren, e que se agardan todas ao final. |
 | [`tests/conpty.rs`](#cratesmeiga-wintestsconptyrs) | Probas de integración: programas de verdade nos dous ConPTY, tamén nun cartafol e cun contorno; e, desde o M2, unha sesión que tarda en pecharse e un proceso que agarda polas súas sesións antes de saír; e, desde o M3, o que pasa mentres o escritor crea a sesión, os programas que non arrancan, o ConPTY que está ao lado do executábel e os erros do empaquetado; e, desde a 3.1, as secuencias do título e o reinicio da pantalla, e, desde a 4.1, o que di a shell de si mesma, que o ConPTY empaquetado pasa sen cambios; e, desde a 4.5, o cartafol preferido do programa. |
 | [`tests/profiles.rs`](#cratesmeiga-wintestsprofilesrs) | Probas de integración: as shells do equipo onde corren e o contorno do programa da proba. |
-| [`tests/powershell.rs`](#cratesmeiga-wintestspowershellrs) | Desde a subfase 4.2, probas de integración: PowerShell 7 e Windows PowerShell coa integración de meiga, no ConPTY empaquetado e coa liña de comandos que lles dá meiga; as marcas que escribe o script arredor dos *prompts* e das ordes, co cartafol, tamén cun *prompt* do usuario, co script cargado dúas veces, cos erros que paran unha orde, coas liñas que non se poden analizar e sen PSReadLine; o que aprende delas o terminal de meiga; e PowerShell coma sen o script: o *prompt* do depurador, o texto que PSReadLine pon en vermello, a directiva Restricted e a linguaxe restrinxida. |
-| [`tests/cmd.rs`](#cratesmeiga-wintestscmdrs) | Desde a subfase 4.3, probas de integración: o cmd de Windows coa integración de meiga, no ConPTY empaquetado, co perfil de cmd que atopa meiga e o `PROMPT` que lle dá meiga; as marcas que escribe ese `PROMPT` arredor de cada *prompt*, co cartafol, despois de `cd`, `pushd` e `popd`, cun *prompt* do usuario, co de meiga, coa receita do cartafol do Windows Terminal, cun script que lle engade texto, nun cmd dentro da tab e nos lotes con `echo on` e con `echo off`; e o que aprende delas o terminal de meiga. |
-| [`tests/wsl.rs`](#cratesmeiga-wintestswslrs) | Desde a subfase 4.4, probas de integración: o bash da primeira distribución de WSL que atopa meiga, coa liña de comandos dunha tab e coa integración de meiga, no ConPTY empaquetado e co contorno que lle dá meiga, coa ruta do script en `MEIGA_BASH`; as marcas que escribe o script, co cartafol, tamén cun espazo, un acento e un `%`, e o código de cada orde, tamén despois de Ctrl+C; o que aprende delas o terminal de meiga; e que, sen `MEIGA_BASH`, a liña do instalador non fai nada. Sen WSL, ou sen bash 5.1 ou máis novo, din que non hai nada que comprobar. |
+| [`tests/powershell.rs`](#cratesmeiga-wintestspowershellrs) | Desde a subfase 4.2, probas de integración: PowerShell 7 e Windows PowerShell coa integración de meiga, no ConPTY empaquetado e coa liña de comandos que lles dá meiga; as marcas que escribe o script arredor dos *prompts* e das ordes, co cartafol, tamén cun *prompt* do usuario, co script cargado dúas veces, cos erros que paran unha orde, coas liñas que non se poden analizar e sen PSReadLine; o que aprende delas o terminal de meiga; e PowerShell coma sen o script: o *prompt* do depurador, o texto que PSReadLine pon en vermello, a directiva Restricted e a linguaxe restrinxida. Desde a 5.5, tamén o `cd` e as rutas que escribe o explorador, coas súas comiñas, e a liña do *prompt*, sen tocar ou tocada. |
+| [`tests/cmd.rs`](#cratesmeiga-wintestscmdrs) | Desde a subfase 4.3, probas de integración: o cmd de Windows coa integración de meiga, no ConPTY empaquetado, co perfil de cmd que atopa meiga e o `PROMPT` que lle dá meiga; as marcas que escribe ese `PROMPT` arredor de cada *prompt*, co cartafol, despois de `cd`, `pushd` e `popd`, cun *prompt* do usuario, co de meiga, coa receita do cartafol do Windows Terminal, cun script que lle engade texto, nun cmd dentro da tab e nos lotes con `echo on` e con `echo off`; e o que aprende delas o terminal de meiga. Desde a 5.5, tamén o `cd`, o `pushd` e as rutas que escribe o explorador, coas súas comiñas, a liña do *prompt*, sen tocar ou tocada, e o título propio de cmd. |
+| [`tests/wsl.rs`](#cratesmeiga-wintestswslrs) | Desde a subfase 4.4, probas de integración: o bash da primeira distribución de WSL que atopa meiga, coa liña de comandos dunha tab e coa integración de meiga, no ConPTY empaquetado e co contorno que lle dá meiga, coa ruta do script en `MEIGA_BASH`; as marcas que escribe o script, co cartafol, tamén cun espazo, un acento e un `%`, e o código de cada orde, tamén despois de Ctrl+C; o que aprende delas o terminal de meiga; e que, sen `MEIGA_BASH`, a liña do instalador non fai nada. Desde a 5.5, tamén o `cd` que escribe o explorador, a cartafoles de Windows coas súas comiñas, e, desde `1ac6a30`, as rutas dos seus arquivos; a liña do *prompt*, sen tocar ou tocada; e o D que escribe bash ao saír, tamén con Ctrl+D. Sen WSL, ou sen bash 5.1 ou máis novo, din que non hai nada que comprobar. |
 | [`tests/fold.rs`](#cratesmeiga-wintestsfoldrs) | Desde a subfase 5.3, unha proba de integración: a táboa do filtro do explorador de `meiga-core` fronte á normalización de Windows, coas letras latinas que Windows descompón nunha letra de ASCII e as súas marcas. |
 | [`benches/listing.rs`](#cratesmeiga-winbencheslistingrs) | Desde a subfase 5.1, o *benchmark* da lectura dos cartafoles: o que custa ler un cartafol de cada maneira de Windows, e coma o le meiga, no seu fío, desde a petición ata a listaxe ordenada, cun cartafol de 5 000 entradas que fai, `System32` e os que se lle dean. |
 | [`benches/search.rs`](#cratesmeiga-winbenchessearchrs) | Desde a subfase 5.4, o *benchmark* da busca por debaixo dun cartafol: o que tardan as primeiras entradas que atopa, e o fin, con catro nomes, pegados dunha vez, outra vez co percorrido feito e tecleados, nun cartafol de doce repositorios que fai e nos que se lle dean. |
@@ -29,9 +29,9 @@
 | [`examples/field.rs`](#cratesmeiga-winexamplesfieldrs) | Desde a subfase 3.2, un programa de consola que proba a man o campo de texto de `meiga-core`: móstrao nunha liña, coas teclas da consola, que son as que recibe meiga, e copia e pega co portapapeis de Windows. |
 | [`examples/folders.rs`](#cratesmeiga-winexamplesfoldersrs) | Desde a subfase 5.1, un programa de consola que proba a man o explorador de `meiga-core`, cos cartafoles que le `folders.rs`: entrar e subir, desde a 5.2 tamén a This PC, as ocultas e ler outra vez, coas teclas da consola, e o tempo de cada lectura. |
 
-Os conceptos de Win32 (xanelas, clases, mensaxes, bucle de mensaxes) explícanse en [Tecnoloxías › Xanelas Win32](../tecnoloxias.md#22-xanelas-win32-e-o-bucle-de-mensaxes); os temporizadores, en [Tecnoloxías › Temporizadores](../tecnoloxias.md#26-temporizadores-e-a-espera-do-fío-da-interface); os avisos desde outros fíos, en [Tecnoloxías › Avisar á xanela desde outro fío](../tecnoloxias.md#36-avisar-á-xanela-desde-outro-fío-postmessage); o cursor, o foco e o título, en [Tecnoloxías › O cursor de Windows](../tecnoloxias.md#38-o-cursor-de-windows-pestanexo-tempo-e-grosor) e [› O foco e o título](../tecnoloxias.md#39-o-foco-e-o-título-da-xanela); o teclado, en [Tecnoloxías › O teclado en Windows](../tecnoloxias.md#41-o-teclado-en-windows); o rato, en [Tecnoloxías › O rato en Windows](../tecnoloxias.md#44-o-rato-en-windows); o portapapeis e a caixa que pregunta antes de pegar, en [Tecnoloxías › O portapapeis de Windows](../tecnoloxias.md#46-o-portapapeis-de-windows) e [› Pegar no terminal](../tecnoloxias.md#47-pegar-no-terminal-o-filtro-e-o-bracketed-paste); o cambio de escala e a saída do punteiro, en [Tecnoloxías › A escala cambia](../tecnoloxias.md#50-a-escala-cambia-wm_dpichanged) e [› O punteiro sae da xanela](../tecnoloxias.md#51-o-punteiro-sae-da-xanela-trackmouseevent); o marco da xanela e a barra de título de meiga, en [Tecnoloxías › O marco da xanela e a barra de título](../tecnoloxias.md#62-o-marco-da-xanela-e-a-barra-de-título); o ConPTY, os procesos e as tubaxes, en [Tecnoloxías › ConPTY](../tecnoloxias.md#31-conpty-a-pseudoconsola-de-windows) e [Tecnoloxías › Procesos, tubaxes e eventos](../tecnoloxias.md#32-procesos-tubaxes-e-eventos), e o cambio do tamaño dunha pseudoconsola, en [Tecnoloxías › Cambiar o tamaño do ConPTY](../tecnoloxias.md#48-cambiar-o-tamaño-do-conpty-o-seu-reflow-e-a-pregunta-polo-cursor); a prioridade dos fíos, en [Tecnoloxías › A prioridade dos fíos](../tecnoloxias.md#54-a-prioridade-dos-fíos-setthreadpriority); a creación das sesións fóra do fío da xanela, e os nomes dos fíos, en [Tecnoloxías › Crear os procesos fóra do fío da interface](../tecnoloxias.md#63-crear-os-procesos-fóra-do-fío-da-interface); o que fai o ConPTY cos títulos dun programa, que comproba unha proba de integración, en [Tecnoloxías › Os títulos da tab](../tecnoloxias.md#65-os-títulos-da-tab), e co que di a shell de si mesma, que comproba outra, en [Tecnoloxías › O cartafol e o prompt que di a shell](../tecnoloxias.md#68-o-cartafol-e-o-prompt-que-di-a-shell); a integración de PowerShell, que proban as probas de `tests/powershell.rs`, en [Tecnoloxías › A integración de PowerShell noutros programas](../tecnoloxias.md#69-a-integración-de-powershell-noutros-programas), e a de cmd, que proban as de `tests/cmd.rs`, en [Tecnoloxías › A integración de cmd noutros programas](../tecnoloxias.md#70-a-integración-de-cmd-noutros-programas), e a de bash, que proban as de `tests/wsl.rs`, en [Tecnoloxías › A integración de bash noutros programas](../tecnoloxias.md#71-a-integración-de-bash-noutros-programas); os eventos de tecla da consola, que le o exemplo `field`, en [Tecnoloxías › As teclas no terminal](../tecnoloxias.md#42-as-teclas-no-terminal-win32-input-mode-e-vt), e os grafemas e as palabras do campo de texto que proba, en [Tecnoloxías › Os grafemas e as palabras dun campo de texto](../tecnoloxias.md#66-os-grafemas-e-as-palabras-dun-campo-de-texto); as shells instaladas, o rexistro de Windows e o contorno e o cartafol dos programas, en [Tecnoloxías › Os perfís e a configuración](../tecnoloxias.md#57-os-perfís-e-a-configuración-toml-o-contorno-e-as-shells-de-windows); e a lectura dos cartafoles e a orde do Explorador de Windows, que proban as probas de `folders.rs`, o exemplo `folders` e o *benchmark* `listing`, en [Tecnoloxías › Os cartafoles noutros programas](../tecnoloxias.md#73-os-cartafoles-noutros-programas); e a busca por debaixo dun cartafol, que proban as probas de `walk.rs` e mide o *benchmark* `search`, en [Tecnoloxías › As buscas recursivas noutros programas](../tecnoloxias.md#76-as-buscas-recursivas-noutros-programas). O camiño dun clic, da xanela á selección, ao portapapeis ou ao programa, está en [Arquitectura › O rato, a selección e o portapapeis](../arquitectura.md#o-rato-a-selección-e-o-portapapeis); o dun cambio de tamaño, da xanela ao ConPTY, en [Arquitectura › O historial, o tamaño e o zoom](../arquitectura.md#o-historial-o-tamaño-e-o-zoom); e o dun perfil, do arquivo de configuración e das shells instaladas á sesión dunha tab, en [Arquitectura › Os perfís e a configuración](../arquitectura.md#os-perfís-e-a-configuración); e o da barra de título de meiga, do programa a Windows, en [Arquitectura › As tabs na barra de título](../arquitectura.md#as-tabs-na-barra-de-título); e o do campo de texto, en [Arquitectura › O campo de texto](../arquitectura.md#o-campo-de-texto); e o dun cartafol, do explorador ao fío que o le e de volta, e, desde a 5.4, o dunha busca por debaixo del, en [Arquitectura › O explorador](../arquitectura.md#o-explorador). As tabs, cada unha coa súa sesión, e o que fan as que non se ven, coa prioridade do seu fío lector máis baixa, decídense no [ADR 0019](../adr/0019-varias-sesions-e-tabs-en-segundo-plano.md); e os perfís, coas shells que atopa meiga e o contorno e o cartafol dos seus programas, no [ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md); e a barra de tabs coma barra de título, no [ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md); e as sesións que crea o seu fío escritor, fóra do fío da xanela, no [ADR 0028](../adr/0028-as-sesions-fora-do-fio-da-xanela.md); e o campo de texto, que proba o exemplo `field`, no [ADR 0030](../adr/0030-o-campo-de-texto.md); e a integración de PowerShell, que proban as probas de `tests/powershell.rs`, no [ADR 0033](../adr/0033-a-integracion-de-powershell.md); e a de cmd, que proban as de `tests/cmd.rs`, no [ADR 0034](../adr/0034-a-integracion-de-cmd.md); e a de bash, que proban as de `tests/wsl.rs`, no [ADR 0035](../adr/0035-a-integracion-de-bash.md); e a listaxe dos cartafoles, coa súa lectura nun fío, o exemplo `folders` e o *benchmark* `listing`, no [ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md); e a busca por debaixo dun cartafol, co seu fío de fondo e o *benchmark* `search`, no [ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md).
+Os conceptos de Win32 (xanelas, clases, mensaxes, bucle de mensaxes) explícanse en [Tecnoloxías › Xanelas Win32](../tecnoloxias.md#22-xanelas-win32-e-o-bucle-de-mensaxes); os temporizadores, en [Tecnoloxías › Temporizadores](../tecnoloxias.md#26-temporizadores-e-a-espera-do-fío-da-interface); os avisos desde outros fíos, en [Tecnoloxías › Avisar á xanela desde outro fío](../tecnoloxias.md#36-avisar-á-xanela-desde-outro-fío-postmessage); o cursor, o foco e o título, en [Tecnoloxías › O cursor de Windows](../tecnoloxias.md#38-o-cursor-de-windows-pestanexo-tempo-e-grosor) e [› O foco e o título](../tecnoloxias.md#39-o-foco-e-o-título-da-xanela); o teclado, en [Tecnoloxías › O teclado en Windows](../tecnoloxias.md#41-o-teclado-en-windows); o rato, en [Tecnoloxías › O rato en Windows](../tecnoloxias.md#44-o-rato-en-windows); o portapapeis e a caixa que pregunta antes de pegar, en [Tecnoloxías › O portapapeis de Windows](../tecnoloxias.md#46-o-portapapeis-de-windows) e [› Pegar no terminal](../tecnoloxias.md#47-pegar-no-terminal-o-filtro-e-o-bracketed-paste); o cambio de escala e a saída do punteiro, en [Tecnoloxías › A escala cambia](../tecnoloxias.md#50-a-escala-cambia-wm_dpichanged) e [› O punteiro sae da xanela](../tecnoloxias.md#51-o-punteiro-sae-da-xanela-trackmouseevent); o marco da xanela e a barra de título de meiga, en [Tecnoloxías › O marco da xanela e a barra de título](../tecnoloxias.md#62-o-marco-da-xanela-e-a-barra-de-título); o ConPTY, os procesos e as tubaxes, en [Tecnoloxías › ConPTY](../tecnoloxias.md#31-conpty-a-pseudoconsola-de-windows) e [Tecnoloxías › Procesos, tubaxes e eventos](../tecnoloxias.md#32-procesos-tubaxes-e-eventos), e o cambio do tamaño dunha pseudoconsola, en [Tecnoloxías › Cambiar o tamaño do ConPTY](../tecnoloxias.md#48-cambiar-o-tamaño-do-conpty-o-seu-reflow-e-a-pregunta-polo-cursor); a prioridade dos fíos, en [Tecnoloxías › A prioridade dos fíos](../tecnoloxias.md#54-a-prioridade-dos-fíos-setthreadpriority); a creación das sesións fóra do fío da xanela, e os nomes dos fíos, en [Tecnoloxías › Crear os procesos fóra do fío da interface](../tecnoloxias.md#63-crear-os-procesos-fóra-do-fío-da-interface); o que fai o ConPTY cos títulos dun programa, que comproba unha proba de integración, en [Tecnoloxías › Os títulos da tab](../tecnoloxias.md#65-os-títulos-da-tab), e co que di a shell de si mesma, que comproba outra, en [Tecnoloxías › O cartafol e o prompt que di a shell](../tecnoloxias.md#68-o-cartafol-e-o-prompt-que-di-a-shell); a integración de PowerShell, que proban as probas de `tests/powershell.rs`, en [Tecnoloxías › A integración de PowerShell noutros programas](../tecnoloxias.md#69-a-integración-de-powershell-noutros-programas), e a de cmd, que proban as de `tests/cmd.rs`, en [Tecnoloxías › A integración de cmd noutros programas](../tecnoloxias.md#70-a-integración-de-cmd-noutros-programas), e a de bash, que proban as de `tests/wsl.rs`, en [Tecnoloxías › A integración de bash noutros programas](../tecnoloxias.md#71-a-integración-de-bash-noutros-programas); e o `cd` e as rutas que escribe o explorador no *prompt* destas tres shells, que proban tamén, en [Tecnoloxías › Levar a shell a un cartafol noutros programas](../tecnoloxias.md#77-levar-a-shell-a-un-cartafol-noutros-programas); os eventos de tecla da consola, que le o exemplo `field`, en [Tecnoloxías › As teclas no terminal](../tecnoloxias.md#42-as-teclas-no-terminal-win32-input-mode-e-vt), e os grafemas e as palabras do campo de texto que proba, en [Tecnoloxías › Os grafemas e as palabras dun campo de texto](../tecnoloxias.md#66-os-grafemas-e-as-palabras-dun-campo-de-texto); as shells instaladas, o rexistro de Windows e o contorno e o cartafol dos programas, en [Tecnoloxías › Os perfís e a configuración](../tecnoloxias.md#57-os-perfís-e-a-configuración-toml-o-contorno-e-as-shells-de-windows); e a lectura dos cartafoles e a orde do Explorador de Windows, que proban as probas de `folders.rs`, o exemplo `folders` e o *benchmark* `listing`, en [Tecnoloxías › Os cartafoles noutros programas](../tecnoloxias.md#73-os-cartafoles-noutros-programas); e a busca por debaixo dun cartafol, que proban as probas de `walk.rs` e mide o *benchmark* `search`, en [Tecnoloxías › As buscas recursivas noutros programas](../tecnoloxias.md#76-as-buscas-recursivas-noutros-programas). O camiño dun clic, da xanela á selección, ao portapapeis ou ao programa, está en [Arquitectura › O rato, a selección e o portapapeis](../arquitectura.md#o-rato-a-selección-e-o-portapapeis); o dun cambio de tamaño, da xanela ao ConPTY, en [Arquitectura › O historial, o tamaño e o zoom](../arquitectura.md#o-historial-o-tamaño-e-o-zoom); e o dun perfil, do arquivo de configuración e das shells instaladas á sesión dunha tab, en [Arquitectura › Os perfís e a configuración](../arquitectura.md#os-perfís-e-a-configuración); e o da barra de título de meiga, do programa a Windows, en [Arquitectura › As tabs na barra de título](../arquitectura.md#as-tabs-na-barra-de-título); e o do campo de texto, en [Arquitectura › O campo de texto](../arquitectura.md#o-campo-de-texto); e o dun cartafol, do explorador ao fío que o le e de volta, e, desde a 5.4, o dunha busca por debaixo del, en [Arquitectura › O explorador](../arquitectura.md#o-explorador). As tabs, cada unha coa súa sesión, e o que fan as que non se ven, coa prioridade do seu fío lector máis baixa, decídense no [ADR 0019](../adr/0019-varias-sesions-e-tabs-en-segundo-plano.md); e os perfís, coas shells que atopa meiga e o contorno e o cartafol dos seus programas, no [ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md); e a barra de tabs coma barra de título, no [ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md); e as sesións que crea o seu fío escritor, fóra do fío da xanela, no [ADR 0028](../adr/0028-as-sesions-fora-do-fio-da-xanela.md); e o campo de texto, que proba o exemplo `field`, no [ADR 0030](../adr/0030-o-campo-de-texto.md); e a integración de PowerShell, que proban as probas de `tests/powershell.rs`, no [ADR 0033](../adr/0033-a-integracion-de-powershell.md); e a de cmd, que proban as de `tests/cmd.rs`, no [ADR 0034](../adr/0034-a-integracion-de-cmd.md); e a de bash, que proban as de `tests/wsl.rs`, no [ADR 0035](../adr/0035-a-integracion-de-bash.md); e as accións do explorador, que proban tamén as tres, no [ADR 0041](../adr/0041-as-accions-do-explorador.md); e a listaxe dos cartafoles, coa súa lectura nun fío, o exemplo `folders` e o *benchmark* `listing`, no [ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md); e a busca por debaixo dun cartafol, co seu fío de fondo e o *benchmark* `search`, no [ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md).
 
-O crate ten 94 probas unitarias nos arquivos de `src/`, dezanove delas novas na 5.4, en `walk.rs` (75 desde a 5.2, que trouxo unha, en `folders.rs`; 74 desde a 5.1, que trouxo dezanove, en `folders.rs`; 55 desde a 4.5, que trouxo tres, unha en `window.rs` e dúas en `conpty.rs`; 52 desde a 3.3, que trouxo unha en `window.rs`; 51 desde o M3, que trouxo vinte, en `conpty.rs`; 31 na 2.9, que trouxo catro, dúas en `event.rs` e dúas en `window.rs`; 27 no M2, que trouxo unha en `conpty.rs`; 26 na 2.5, que trouxo unha en `conpty.rs` e dúas en `profiles.rs`; e 23 na 2.4, as mesmas ca na subfase 1.9), e 49 de integración, 50 desde a 5.3: as 25 de [`tests/conpty.rs`](#cratesmeiga-wintestsconptyrs) (24 ata a 4.4, 23 ata a 3.3, 22 no M3, 14 ata a 2.10, 12 ata a 2.8, 10 na 2.4 e 9 na 1.9), as 2 de [`tests/profiles.rs`](#cratesmeiga-wintestsprofilesrs), novas na 2.5, as 14 de [`tests/powershell.rs`](#cratesmeiga-wintestspowershellrs), novas na 4.2, as 6 de [`tests/cmd.rs`](#cratesmeiga-wintestscmdrs), novas na 4.3, as 2 de [`tests/wsl.rs`](#cratesmeiga-wintestswslrs), novas na 4.4, e a de [`tests/fold.rs`](#cratesmeiga-wintestsfoldrs), nova na 5.3. `cargo test -p meiga-win` córreas todas. Desde o M2, `tests/conpty.rs` ten ademais `helper`, unha proba ignorada que non comproba nada: é a entrada dos programas axudantes das outras, e Cargo non a corre: cóntaa á parte (`25 passed; 1 ignored`). A 3.2 non trouxo ningunha proba: o seu exemplo, [`field`](#cratesmeiga-winexamplesfieldrs), próbase a man. A 3.3 trouxo unha, en `window.rs`, que comproba o evento novo, `FrameMouseDown`, nunha xanela sen a barra de título de meiga; a proba da barra de título de meiga compróbao tamén ([Probas](#probas-1)). A 4.1 trouxo unha de integración, en `tests/conpty.rs`, que comproba que o ConPTY empaquetado pasa sen cambios o que di a shell de si mesma. A 4.2 trouxo catorce de integración, en `tests/powershell.rs`, que corren a integración de PowerShell coas dúas PowerShell de verdade; e a proba dos caracteres sen tecla, en `keyboard.rs`, comproba tamén que un do IME baixa e sobe á vez. A 4.3 trouxo seis de integración, en `tests/cmd.rs`, que corren a integración de cmd co cmd de verdade. A 4.4 trouxo dúas de integración, en `tests/wsl.rs`, que corren a integración de bash co bash de WSL de verdade; sen WSL, coma na CI, din que non hai nada que comprobar, e pasan. A 4.5 trouxo tres: unha en `window.rs`, que comproba que a xanela se pecha só se o seu *handler* o di, e dúas en `conpty.rs`, que comproban que o escritor dunha sesión remata despois do seu lector e despois do fío que pecha a súa pseudoconsola; e unha de integración, en `tests/conpty.rs`, que comproba que un programa arranca no seu cartafol preferido, se pode, e senón no do seu `Command`; e a proba do que non vale, en `conpty.rs`, comproba tamén un cartafol preferido cun carácter nulo. A 5.1 trouxo dezanove, en `folders.rs`, a maioría con cartafoles de verdade: o que é cada entrada, a orde do Explorador, un nome que non é UTF-16 válido, un cartafol baleiro e unha raíz, unha ruta longa, os erros, unha lectura cancelada, a ruta longa que pon `verbatim` e o fío; desde `1370194`, unha raíz baleira; desde `26d13ee`, os puntos de reanálise que non son ligazóns, unha clave que non cabe no primeiro sitio, os bloques rotos e un cartafol que se renomea e se borra mentres está aberto; e desde `129edac`, as lecturas dun explorador ([Probas dos cartafoles](#probas-dos-cartafoles)). A 5.2 trouxo unha, en `folders.rs`, que comproba as raíces das unidades de This PC, cunha máscara feita a man e coas unidades de verdade. A 5.3 non trouxo ningunha unitaria: o seu código está en `meiga-core`; trouxo unha de integración, en `tests/fold.rs`, que compara a táboa do filtro do explorador coa normalización de Windows. A 5.4 trouxo dezanove, en `walk.rs`, a maioría con cartafoles de verdade e *junctions*: as entradas atopadas polos seus nomes, os cartafoles que salta, as ocultas, as ligazóns, os cartafoles na nube e os que teñen un nome que non é UTF-16 válido, un cartafol que non pode ler, os límites, outro filtro sen percorrer outra vez, a pausa, as buscas dun explorador, o que percorre unha busca, unha busca cuxo fío rematou, o fin dos fíos e se rematan a tempo, as mellores, as contas cada 50 ms, as primeiras entradas despois dunha parte só coas contas e as que veñen despois delas, e os nomes sen maiúsculas ([Probas da busca](#probas-da-busca)). `cargo test` compila tamén os tres exemplos, sen correlos, pero non os *benchmarks*; e a CI revísaos todos con Clippy (`--all-targets`).
+O crate ten 94 probas unitarias nos arquivos de `src/`, dezanove delas novas na 5.4, en `walk.rs` (75 desde a 5.2, que trouxo unha, en `folders.rs`; 74 desde a 5.1, que trouxo dezanove, en `folders.rs`; 55 desde a 4.5, que trouxo tres, unha en `window.rs` e dúas en `conpty.rs`; 52 desde a 3.3, que trouxo unha en `window.rs`; 51 desde o M3, que trouxo vinte, en `conpty.rs`; 31 na 2.9, que trouxo catro, dúas en `event.rs` e dúas en `window.rs`; 27 no M2, que trouxo unha en `conpty.rs`; 26 na 2.5, que trouxo unha en `conpty.rs` e dúas en `profiles.rs`; e 23 na 2.4, as mesmas ca na subfase 1.9), e 54 de integración desde a 5.5, 50 desde a 5.3 e 49 antes: as 25 de [`tests/conpty.rs`](#cratesmeiga-wintestsconptyrs) (24 ata a 4.4, 23 ata a 3.3, 22 no M3, 14 ata a 2.10, 12 ata a 2.8, 10 na 2.4 e 9 na 1.9), as 2 de [`tests/profiles.rs`](#cratesmeiga-wintestsprofilesrs), novas na 2.5, as 15 de [`tests/powershell.rs`](#cratesmeiga-wintestspowershellrs) (14 desde a 4.2), as 7 de [`tests/cmd.rs`](#cratesmeiga-wintestscmdrs) (6 desde a 4.3), as 4 de [`tests/wsl.rs`](#cratesmeiga-wintestswslrs) (2 desde a 4.4), e a de [`tests/fold.rs`](#cratesmeiga-wintestsfoldrs), nova na 5.3. `cargo test -p meiga-win` córreas todas. Desde o M2, `tests/conpty.rs` ten ademais `helper`, unha proba ignorada que non comproba nada: é a entrada dos programas axudantes das outras, e Cargo non a corre: cóntaa á parte (`25 passed; 1 ignored`). A 3.2 non trouxo ningunha proba: o seu exemplo, [`field`](#cratesmeiga-winexamplesfieldrs), próbase a man. A 3.3 trouxo unha, en `window.rs`, que comproba o evento novo, `FrameMouseDown`, nunha xanela sen a barra de título de meiga; a proba da barra de título de meiga compróbao tamén ([Probas](#probas-1)). A 4.1 trouxo unha de integración, en `tests/conpty.rs`, que comproba que o ConPTY empaquetado pasa sen cambios o que di a shell de si mesma. A 4.2 trouxo catorce de integración, en `tests/powershell.rs`, que corren a integración de PowerShell coas dúas PowerShell de verdade; e a proba dos caracteres sen tecla, en `keyboard.rs`, comproba tamén que un do IME baixa e sobe á vez. A 4.3 trouxo seis de integración, en `tests/cmd.rs`, que corren a integración de cmd co cmd de verdade. A 4.4 trouxo dúas de integración, en `tests/wsl.rs`, que corren a integración de bash co bash de WSL de verdade; sen WSL, coma na CI, din que non hai nada que comprobar, e pasan. A 4.5 trouxo tres: unha en `window.rs`, que comproba que a xanela se pecha só se o seu *handler* o di, e dúas en `conpty.rs`, que comproban que o escritor dunha sesión remata despois do seu lector e despois do fío que pecha a súa pseudoconsola; e unha de integración, en `tests/conpty.rs`, que comproba que un programa arranca no seu cartafol preferido, se pode, e senón no do seu `Command`; e a proba do que non vale, en `conpty.rs`, comproba tamén un cartafol preferido cun carácter nulo. A 5.1 trouxo dezanove, en `folders.rs`, a maioría con cartafoles de verdade: o que é cada entrada, a orde do Explorador, un nome que non é UTF-16 válido, un cartafol baleiro e unha raíz, unha ruta longa, os erros, unha lectura cancelada, a ruta longa que pon `verbatim` e o fío; desde `1370194`, unha raíz baleira; desde `26d13ee`, os puntos de reanálise que non son ligazóns, unha clave que non cabe no primeiro sitio, os bloques rotos e un cartafol que se renomea e se borra mentres está aberto; e desde `129edac`, as lecturas dun explorador ([Probas dos cartafoles](#probas-dos-cartafoles)). A 5.2 trouxo unha, en `folders.rs`, que comproba as raíces das unidades de This PC, cunha máscara feita a man e coas unidades de verdade. A 5.3 non trouxo ningunha unitaria: o seu código está en `meiga-core`; trouxo unha de integración, en `tests/fold.rs`, que compara a táboa do filtro do explorador coa normalización de Windows. A 5.4 trouxo dezanove, en `walk.rs`, a maioría con cartafoles de verdade e *junctions*: as entradas atopadas polos seus nomes, os cartafoles que salta, as ocultas, as ligazóns, os cartafoles na nube e os que teñen un nome que non é UTF-16 válido, un cartafol que non pode ler, os límites, outro filtro sen percorrer outra vez, a pausa, as buscas dun explorador, o que percorre unha busca, unha busca cuxo fío rematou, o fin dos fíos e se rematan a tempo, as mellores, as contas cada 50 ms, as primeiras entradas despois dunha parte só coas contas e as que veñen despois delas, e os nomes sen maiúsculas ([Probas da busca](#probas-da-busca)). A 5.5 non trouxo ningunha unitaria: o seu código está en `meiga-core` e en `meiga`; trouxo catro de integración, unha en `tests/powershell.rs`, unha en `tests/cmd.rs` e dúas en `tests/wsl.rs`, que levan as shells de verdade, no seu *prompt*, aos cartafoles do explorador, co `cd` que el escribe, e miran se a liña do *prompt* segue sen tocar, e se cada ruta entre as súas comiñas é a do seu arquivo, en bash desde `1ac6a30`; e que bash escribe D ao saír, tamén con Ctrl+D. Sen WSL, as dúas de `tests/wsl.rs` din que non hai nada que comprobar, e pasan. `cargo test` compila tamén os tres exemplos, sen correlos, pero non os *benchmarks*; e a CI revísaos todos con Clippy (`--all-targets`).
 
 ## `crates/meiga-win/Cargo.toml`
 
@@ -9784,7 +9784,7 @@ O que atopa `detect` en cada equipo, as distribucións de WSL e Git Bash, e o qu
 
 ## `crates/meiga-win/tests/powershell.rs`
 
-Desde a subfase 4.2. Probas de integración coma as de [`tests/conpty.rs`](#cratesmeiga-wintestsconptyrs), que usan o crate só pola súa API pública, co Windows de verdade, para a integración de PowerShell ([ADR 0033](../adr/0033-a-integracion-de-powershell.md), decisión 10; [Tecnoloxías › A integración de PowerShell noutros programas](../tecnoloxias.md#69-a-integración-de-powershell-noutros-programas)). Corren PowerShell 7 e Windows PowerShell co script de meiga, `shell-integration/meiga.ps1` ([Código › `shell-integration`](shell-integration.md#meigaps1)), no ConPTY empaquetado e coa liña de comandos que lles dá meiga, e miran as marcas que escribe o script arredor dos *prompts* e das ordes, co cartafol, e o que aprende delas o terminal de meiga, coma di o comentario do arquivo. Miran tamén que PowerShell queda coma sen o script: o *prompt* do usuario e o seu modo estrito, o *prompt* do depurador e o texto do *prompt* que PSReadLine pon en vermello; que PSReadLine le a primeira liña despois dun *prompt* que falla, e que a consola le as liñas ela mesma se falla PSReadLine; e, cando o script non se carga, coa directiva Restricted, ou non fai nada, coa linguaxe restrinxida, o que mostra PowerShell.
+Desde a subfase 4.2. Probas de integración coma as de [`tests/conpty.rs`](#cratesmeiga-wintestsconptyrs), que usan o crate só pola súa API pública, co Windows de verdade, para a integración de PowerShell ([ADR 0033](../adr/0033-a-integracion-de-powershell.md), decisión 10; [Tecnoloxías › A integración de PowerShell noutros programas](../tecnoloxias.md#69-a-integración-de-powershell-noutros-programas)). Corren PowerShell 7 e Windows PowerShell co script de meiga, `shell-integration/meiga.ps1` ([Código › `shell-integration`](shell-integration.md#meigaps1)), no ConPTY empaquetado e coa liña de comandos que lles dá meiga, e miran as marcas que escribe o script arredor dos *prompts* e das ordes, co cartafol, e o que aprende delas o terminal de meiga, coma di o comentario do arquivo. Miran tamén que PowerShell queda coma sen o script: o *prompt* do usuario e o seu modo estrito, o *prompt* do depurador e o texto do *prompt* que PSReadLine pon en vermello; que PSReadLine le a primeira liña despois dun *prompt* que falla, e que a consola le as liñas ela mesma se falla PSReadLine; e, cando o script non se carga, coa directiva Restricted, ou non fai nada, coa linguaxe restrinxida, o que mostra PowerShell. Desde a 5.5, levan tamén as dúas PowerShell, no seu *prompt*, a cartafoles con nomes que PowerShell lería doutro xeito sen as comiñas, co `cd` que escribe o explorador, e miran o cartafol que din despois, e se a liña do *prompt* segue sen tocar; e escriben a ruta dun arquivo de cada un entre as súas comiñas ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 17; [Código › meiga-core › `prompt.rs`](meiga-core.md#cratesmeiga-coresrcpromptrs)).
 
 Van en `meiga-win` porque necesitan o seu ConPTY e a súa detección das shells, e tamén o que dá `meiga-core`, a liña de comandos e o terminal, que é unha dependencia de `meiga-win`: `meiga-core` non pode usar `meiga-win`, e o programa, `meiga`, é só un executábel, cuxos módulos non pode usar ningunha proba de integración. Así, o que proban é o que fai meiga: a liña de comandos de [`shell::powershell_integration`](meiga-core.md#cratesmeiga-coresrcshellrs), o script e o escáner que le as súas marcas ([Código › meiga-core › `scanner.rs`](meiga-core.md#cratesmeiga-coresrctermscannerrs)). Non pasan polas tabs nin pola xanela: iso próbao [`check-shell.ps1`](ferramentas.md#toolscheck-shellps1) ([Código › meiga › `integration.rs`](meiga.md#cratesmeigasrcintegrationrs)).
 
@@ -9817,6 +9817,7 @@ use std::time::{Duration, Instant};
 use meiga_core::environment;
 use meiga_core::geometry::GridSize;
 use meiga_core::profile::{POWERSHELL, WINDOWS_POWERSHELL};
+use meiga_core::prompt::Shell;
 use meiga_core::shell;
 use meiga_core::term::{Folder, Mark, Terminal};
 use meiga_win::conpty::{Command, Conpty, Input, Output, Pty};
@@ -9824,7 +9825,7 @@ use meiga_win::{Error, profiles};
 ```
 
 - **O comentario do arquivo** di que é cada sesión: a dun perfil `pwsh -NoLogo -NoProfile`, ou o mesmo con Windows PowerShell, con algunhas ordes antes do script, coma as correría un perfil do usuario, para que PSReadLine garde o seu historial nun arquivo da proba, sen ler nin cambiar o do usuario, e non mostre predicións. O script está nun cartafol con comiñas, espazos e acentos, coma pode ser o dun usuario, e tamén o cartafol onde empeza PowerShell. Sen PowerShell 7, só corre Windows PowerShell.
-- **As importacións.** De `meiga_core`, o contorno das tabs (`environment`), o tamaño da grella, os nomes dos perfís das dúas PowerShell, os argumentos da integración (`shell`) e o terminal, co cartafol e a marca que aprende (`Folder`, `Mark` e `Terminal`); e de `meiga-win`, o ConPTY, coma en `tests/conpty.rs`, e a detección das shells (`profiles`). De `std`, `PathBuf`, a ruta longa de `long`. O `#![allow(…)]` e o seu comentario son os de `tests/conpty.rs`.
+- **As importacións.** De `meiga_core`, o contorno das tabs (`environment`), o tamaño da grella, os nomes dos perfís das dúas PowerShell, desde a 5.5 o que escribe o explorador no *prompt* (`prompt::Shell`), os argumentos da integración (`shell`) e o terminal, co cartafol e a marca que aprende (`Folder`, `Mark` e `Terminal`); e de `meiga-win`, o ConPTY, coma en `tests/conpty.rs`, e a detección das shells (`profiles`). De `std`, `PathBuf`, a ruta longa de `long`. O `#![allow(…)]` e o seu comentario son os de `tests/conpty.rs`.
 
 ```rust
 /// The script, as meiga writes it.
@@ -9843,9 +9844,10 @@ const MAX_OUTPUT: usize = 1 << 20;
 /// The most characters of the output that a failure shows.
 const MAX_SHOWN: usize = 20_000;
 
-/// The marks of the prompt and of the command, as the script writes them.
+/// The marks of the prompt and of the command, as the script writes them:
+/// B says that PowerShell wrote it (ADR 0041).
 const A: &str = "133;A";
-const B: &str = "133;B";
+const B: &str = "133;B;meiga=powershell";
 const C: &str = "133;C";
 
 /// The mark of the end of a command, with its exit code.
@@ -9875,7 +9877,7 @@ fn command(code: i32, path: &str) -> Vec<String> {
 - **`SIZE`**: a pseudoconsola, de 120 × 30, o tamaño dunha xanela de consola por defecto, coma no exemplo [`conpty`](#cratesmeiga-winexamplesconptyrs).
 - **`MAX_OUTPUT`**: o máximo que pode mostrar unha sesión, 1 MiB (`1 << 20`). Ningunha proba necesita tanto, coma di o comentario, e un PowerShell que escribise erros sen fin faría esperar a proba con cada escritura: con este límite, a espera falla antes (`wait`, máis abaixo).
 - **`MAX_SHOWN`**: os caracteres da saída que mostra unha proba que falla, como moito: 20 000.
-- **As marcas**, coma as escribe o script, e coma as dá `marks` (máis abaixo): o texto de cada OSC, sen o `ESC ]` do principio nin o seu final. `A`, `B` e `C` son as do *prompt*, que empeza e remata, e a da orde, que corre; `done`, o fin dunha orde, co seu código, coma `133;D;3`; e `folder`, o cartafol de PowerShell, coma `9;9;"C:\a"`, entre comiñas, coma o escribe o script. `prompt` dá as tres dun *prompt* nun cartafol, A, o cartafol e B; e `command`, as dunha orde que rematou cun código, C e D, e as do *prompt* que vén despois. `concat` xunta as dúas listas nunha. Cada proba compara con elas a lista enteira das marcas dunha sesión.
+- **As marcas**, coma as escribe o script, e coma as dá `marks` (máis abaixo): o texto de cada OSC, sen o `ESC ]` do principio nin o seu final. `A`, `B` e `C` son as do *prompt*, que empeza e remata, e a da orde, que corre; `done`, o fin dunha orde, co seu código, coma `133;D;3`; e `folder`, o cartafol de PowerShell, coma `9;9;"C:\a"`, entre comiñas, coma o escribe o script. `prompt` dá as tres dun *prompt* nun cartafol, A, o cartafol e B; e `command`, as dunha orde que rematou cun código, C e D, e as do *prompt* que vén despois. `concat` xunta as dúas listas nunha. Cada proba compara con elas a lista enteira das marcas dunha sesión. Desde a 5.5, `B` leva a opción que di a shell, `meiga=powershell`, coma di agora o seu comentario ([Código › `shell-integration`](shell-integration.md#meigaps1)): un B sen ela xa non conta coma un *prompt* do script.
 
 ```rust
 /// The ConPTY that tools\fetch-conpty.ps1 extracts to <target>\conpty: a
@@ -9938,7 +9940,7 @@ fn single_quoted(path: &str) -> String {
 - **`bundled`** é o de `tests/conpty.rs`: o ConPTY empaquetado, o que leva meiga, en `target\conpty\`, nos cartafoles por riba do programa da proba.
 - **`powershells`**: as PowerShell que atopa meiga, cos seus perfís, coma di o comentario: a súa propia detección, [`profiles::detect`](#cratesmeiga-winsrcprofilesrs), co contorno e o cartafol do sistema do programa da proba, e, dos perfís que dá, os de PowerShell 7 e Windows PowerShell, co seu nome e a súa liña de comandos, a ruta completa do programa, coma a corre unha tab. Windows PowerShell ten que estar, porque o ten calquera Windows: se a detección non o atopase, as probas poderían pasar sen correr ningunha PowerShell; o `assert!` fai que fallen, e mostra o que atopou. PowerShell 7, en cambio, pode faltar: entón, cada proba só corre Windows PowerShell.
 - **`environment`**: o contorno das tabs de meiga, coma di o comentario: o do programa da proba, coas variábeis dun terminal de [`environment::prepare`](meiga-core.md#cratesmeiga-coresrcenvironmentrs), coma o fai meiga ([Código › meiga › `load`](meiga.md#ler-e-atopar-load)), con tres cambios. Sen `PSModulePath`: se as probas corren desde PowerShell 7, o contorno leva os cartafoles dos seus módulos, e Windows PowerShell, arrancado con el, cargaría os módulos de PowerShell 7 en vez dos seus; sen a variábel, cada PowerShell busca os seus. E con `POWERSHELL_TELEMETRY_OPTOUT=1` e `POWERSHELL_UPDATECHECK=Off`, PowerShell 7 nin envía a súa telemetría nin busca versións novas, que non teñen nada que ver coas probas. `block` fai o bloque do contorno, coma o que reciben as tabs.
-- **`single_quoted`**: `path` entre comiñas simples para PowerShell, con cada comiña simple dúas veces, tamén as tipográficas, coma di o comentario: a mesma regra ca [`shell::powershell_integration`](meiga-core.md#cratesmeiga-coresrcshellrs), que a segue dentro de si, sen unha función á parte que poida usar a proba. Úsaa `the_script_loads_once`, que carga o script a man.
+- **`single_quoted`**: `path` entre comiñas simples para PowerShell, con cada comiña simple dúas veces, tamén as tipográficas, coma di o comentario: a mesma regra ca [`shell::powershell_integration`](meiga-core.md#cratesmeiga-coresrcshellrs), que a segue dentro de si, sen unha función á parte que poida usar a proba. Úsaa `the_script_loads_once`, que carga o script a man. Desde a 5.5, a regra vai en `push_powershell_literal`, que só ve `meiga-core`; e a proba do explorador usa `Shell::PowerShell.quote`, pública, que fai o mesmo co texto dunha ruta.
 
 ```rust
 /// The folders of a session, which go away with it: the one of the test,
@@ -10167,7 +10169,7 @@ impl Session {
 - **`write`** escribe un texto na entrada da sesión, coma as teclas dunha tab: `\r` é Intro; `\x0c`, Ctrl+L; e `\x03`, Ctrl+C.
 - **`wait`** agarda ata que `ready` diga que PowerShell mostrou `what`, coma di o comentario. Mentres non o di, mira antes de cada evento se PowerShell rematou, que xa non mostrará nada; se pasou o prazo; e se escribiu máis de `MAX_OUTPUT`. Calquera das tres fai fallar a proba, con `failed`, cunha mensaxe que di por que, que agardaba e o que mostrou PowerShell, como moito `MAX_SHOWN` caracteres. Se non, recibe o seguinte evento, como moito ata o prazo (`recv_timeout`), e gárdao: a saída ou o fin. O fallo dun programa que non arranca tamén fai fallar a proba, e, se non chega nada ata o prazo, tamén. `failed` é unha *closure* que nunca volta (`-> !`), coma `panic!`.
 - **O prazo, antes de cada evento.** `recv_timeout` agarda o que queda ata o prazo só se non chega nada: un PowerShell que non para de escribir, coma un que escribe erros sen fin, daría sempre un evento a tempo, e a proba agardaría por el para sempre. Por iso `wait` mira o prazo antes de cada evento, coma di o comentario, e a saída, contra `MAX_OUTPUT`, que para antes unha saída que medra sen fin. Despois do prazo, `saturating_duration_since` dá cero.
-- **`prompts`** agarda ata que PowerShell mostrou `count` *prompts* en total, que conta polas súas marcas B, coma di o comentario; **`typed`**, ata que mostrou `text` despois da última marca B, sen as secuencias de control (`visible`): o que se escribiu no *prompt*; e **`end`**, ata o fin de PowerShell, e devolve o seu código. `rsplit_once` parte a saída na última aparición do principio de B.
+- **`prompts`** agarda ata que PowerShell mostrou `count` *prompts* en total, que conta polas súas marcas B, coma di o comentario; **`typed`**, ata que mostrou `text` despois da última marca B, sen as secuencias de control (`visible`): o que se escribiu no *prompt*; e **`end`**, ata o fin de PowerShell, e devolve o seu código. `rsplit_once` parte a saída na última aparición do principio de B. Desde a 5.5, o que queda despois empeza polas opcións do B, `;meiga=powershell`, que `visible` deixa coma texto: o tecleado vai despois delas, e `contains` atópao igual.
 - **`marks`** dá as marcas da saída, coa función do mesmo nome (debaixo), e **`terminal`**, o que aprende da sesión o terminal de meiga, coma di o comentario: un `Terminal` de `meiga-core` do mesmo tamaño, que le toda a saída (`feed`), coma o dunha tab ([Código › meiga-core › `shell_state.rs`](meiga-core.md#cratesmeiga-coresrctermshell_staters)).
 
 ```rust
@@ -10262,6 +10264,7 @@ fn visible(output: &[u8]) -> String {
 | `a_constrained_language_leaves_powershell_as_it_was` | Coa linguaxe restrinxida, o script non fai nada, non hai marcas, e PowerShell mostra antes do seu primeiro *prompt* o mesmo ca sen el. |
 | `without_psreadline_only_the_prompts_have_marks` | Sen PSReadLine, só os *prompts* teñen marcas, e o script non deixa ningún erro seu en `$Error`. |
 | `the_console_reads_the_lines_itself_if_the_reader_of_psreadline_fails` | Se o lector de PSReadLine falla cada vez, a consola le as liñas ela mesma, coma sen o script, e só os *prompts* teñen marcas. |
+| `the_explorer_takes_powershell_to_any_folder_and_writes_any_path` | Desde a 5.5. O `cd` do explorador leva PowerShell a nove cartafoles con nomes que lería doutro xeito sen as comiñas, e o terminal aprende cada un; a liña do *prompt* segue sen tocar, no primeiro e despois de cada `cd`; o texto tecleado tócaa, e Ctrl+C déixaa outra vez sen tocar, nun *prompt* novo; e a ruta de cada arquivo, entre as comiñas de PowerShell, é a súa. |
 
 Cada proba corre as PowerShell que atopa `powershells`, unha despois da outra, cada unha cos seus cartafoles; as mensaxes dos `assert` levan o nome do perfil (`{name}`), para saber cal fallou. Todas rematan con `exit 7`, e comproban que PowerShell sae con ese código.
 
@@ -10856,11 +10859,93 @@ fn the_console_reads_the_lines_itself_if_the_reader_of_psreadline_fails() {
 - **Sen o script,** a consola le entón as liñas ela mesma, sen PSReadLine. Co envoltorio da primeira versión do script, a chamada a ese lector fallaba só nesa liña do script, e o envoltorio devolvía un `$null`, que a consola toma coma Ctrl+C: mostraba o *prompt* outra vez, e outra, sen ler nunca, ata que a proba paraba ao encher `MAX_OUTPUT`. Agora, o envoltorio non devolve nada se a chamada falla, e a consola le a liña ela mesma ([Código › `shell-integration`](shell-integration.md#meigaps1)).
 - **As marcas** son coma en `without_psreadline_only_the_prompts_have_marks`: só as dos *prompts*, eiquí dous, porque o envoltorio non chega a saber cando corre unha orde.
 
-Cargo corre as catorce en paralelo. Coas dúas PowerShell, a maioría arranca dúas sesións, unha despois da outra; a da directiva, a do *prompt* que falla, a do lector que falla, a do depurador e a da linguaxe restrinxida, catro; e a do texto do *prompt*, oito. Corren tamén na CI, con `cargo test`, coas dúas PowerShell (decisión 10).
+Desde a 5.5, a do explorador:
+
+```rust
+#[test]
+fn the_explorer_takes_powershell_to_any_folder_and_writes_any_path() {
+    for (name, program) in powershells() {
+        let folders = Folders::new("explorer", &name);
+        // Names that PowerShell would read in other ways without the quotes,
+        // also the typographic ones, which it reads as '.
+        let paths: Vec<String> = [
+            "a b",
+            "ñandú ü",
+            "Bob's",
+            "‘x’ ‚y‛",
+            "[1]",
+            "$HOME",
+            "`n",
+            "%PATH%",
+            "!&;(){}@#,",
+        ]
+        .iter()
+        .map(|name| {
+            let path = Path::new(&folders.root).join(name);
+            fs::create_dir(&path).unwrap();
+            fs::write(path.join("f.txt"), "x").unwrap();
+            path.to_str().unwrap().to_owned()
+        })
+        .collect();
+        let line = folders.command_line(&program, "", "");
+        let mut session = Session::start(&line, &folders.start);
+        session.prompts(1);
+        // Nothing typed yet: the command line is as PowerShell left it.
+        assert!(session.terminal().prompt_untouched(), "{name}");
+        let mut count = 1;
+        for path in &paths {
+            let command = Shell::PowerShell.go_to(path).unwrap();
+            session.write(&format!("{command}\r"));
+            count += 1;
+            session.prompts(count);
+            let terminal = session.terminal();
+            assert_eq!(
+                terminal.shell().folder(),
+                Some(&Folder::Windows(path.clone())),
+                "{name}"
+            );
+            assert!(terminal.prompt_untouched(), "{name} {path}");
+        }
+        // Typed text touches it; Ctrl+C cancels it, and the new prompt is
+        // untouched again.
+        session.write("abc");
+        session.typed("abc");
+        assert!(!session.terminal().prompt_untouched(), "{name}");
+        session.write("\x03");
+        count += 1;
+        session.prompts(count);
+        assert!(session.terminal().prompt_untouched(), "{name}");
+        // Each path between its quotes is the same path.
+        for path in &paths {
+            let file = Path::new(path).join("f.txt");
+            let quoted = Shell::PowerShell.quote(file.to_str().unwrap()).unwrap();
+            session.write(&format!("Test-Path -LiteralPath {quoted}\r"));
+            count += 1;
+            session.prompts(count);
+        }
+        session.write("exit 7\r");
+        assert_eq!(session.end(), Some(7), "{name}");
+        let outputs = command_outputs(&session.output);
+        let tested = &outputs[outputs.len() - paths.len()..];
+        assert!(
+            tested.iter().all(|shown| shown == "True"),
+            "{name}: {tested:?}"
+        );
+    }
+}
+```
+
+- **Os cartafoles**, nove, no da proba, cada un cun arquivo, `f.txt`: nomes que PowerShell lería doutro xeito sen as comiñas, coma di o comentario: un espazo, acentos, un apóstrofo, as comiñas tipográficas, que PowerShell le coma `'`, os comodíns `[1]`, unha variábel, `$HOME`, o escape de PowerShell, `` `n ``, unha variábel de cmd, `%PATH%`, e `!&;(){}@#,`. `fs::create_dir` crea cada un, e `fs::write` o seu arquivo; `to_str` dá a ruta coma texto. O primeiro *prompt*, en `start`, coma nas outras.
+- **Sen nada tecleado**, coma di o comentario, a liña está coma a deixou PowerShell: o terminal de meiga di que segue sen tocar ([`prompt_untouched`](meiga-core.md#terminal)). É o que mira o explorador antes de escribir o `cd` sen Ctrl+C ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 3).
+- **O `cd` a cada cartafol**: o texto de [`Shell::PowerShell.go_to`](meiga-core.md#o-cd-e-a-ruta-go_to-e-quote), `Set-Location -LiteralPath '…'`, e Intro, `\r`, coma un teclado, e o *prompt* seguinte. O terminal aprende o cartafol, enteiro e tal cal, coma ruta de Windows; e a liña do *prompt* novo segue sen tocar: nin PowerShell nin PSReadLine escriben nada despois do B ata que se teclea. `count` leva a conta dos *prompts*.
+- **O texto tecleado toca a liña**, coma di o comentario: `abc`, e `typed` agarda a que PowerShell o mostre. Despois, Ctrl+C, `\x03`, cancélao: PowerShell mostra un *prompt* novo, coa súa liña sen tocar outra vez. A proba escribe o carácter, que o ConPTY toma coma Ctrl+C; meiga manda a tecla enteira, en win32-input-mode ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)).
+- **Cada ruta entre as súas comiñas**, coma di o último comentario: a do seu `f.txt`, coa de [`Shell::PowerShell.quote`](meiga-core.md#o-cd-e-a-ruta-go_to-e-quote), en `Test-Path -LiteralPath`, que mostra `True` se o arquivo está. Despois de `exit 7`, as saídas das últimas ordes, tantas coma rutas, entre as súas marcas C e D (`command_outputs`), teñen que ser todas `True`: unha ruta mal entre comiñas sería outro arquivo, ou un erro.
+
+Cargo corre as quince en paralelo. Coas dúas PowerShell, a maioría arranca dúas sesións, unha despois da outra; a da directiva, a do *prompt* que falla, a do lector que falla, a do depurador e a da linguaxe restrinxida, catro; e a do texto do *prompt*, oito. Corren tamén na CI, con `cargo test`, coas dúas PowerShell (decisión 10).
 
 ## `crates/meiga-win/tests/cmd.rs`
 
-Desde a subfase 4.3. Probas de integración coma as de [`tests/powershell.rs`](#cratesmeiga-wintestspowershellrs), que usan o crate só pola súa API pública, co Windows de verdade, para a integración de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md), decisión 5; [Tecnoloxías › A integración de cmd noutros programas](../tecnoloxias.md#70-a-integración-de-cmd-noutros-programas)). Corren o cmd de Windows co `PROMPT` que lle dá meiga, no ConPTY empaquetado e co contorno das tabs de meiga, e miran as marcas que escribe ese `PROMPT` arredor de cada *prompt*, co cartafol, e o que aprende delas o terminal de meiga, coma di o comentario do arquivo. Miran tamén que o *prompt* do usuario se ve igual entre as marcas, e que o de meiga, nun meiga arrancado desde unha tab de cmd, queda como está; que un `PROMPT` que xa di o cartafol, coma a receita do Windows Terminal, recibe só as marcas do *prompt*; que un script que lle engade texto ao `PROMPT`, coma o dun contorno virtual de Python, conserva as marcas; que un cmd lanzado dentro da tab di tamén o seu cartafol; e que un lote con `echo on` mostra o *prompt*, coas súas marcas, antes de cada liña, e un con `echo off`, non.
+Desde a subfase 4.3. Probas de integración coma as de [`tests/powershell.rs`](#cratesmeiga-wintestspowershellrs), que usan o crate só pola súa API pública, co Windows de verdade, para a integración de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md), decisión 5; [Tecnoloxías › A integración de cmd noutros programas](../tecnoloxias.md#70-a-integración-de-cmd-noutros-programas)). Corren o cmd de Windows co `PROMPT` que lle dá meiga, no ConPTY empaquetado e co contorno das tabs de meiga, e miran as marcas que escribe ese `PROMPT` arredor de cada *prompt*, co cartafol, e o que aprende delas o terminal de meiga, coma di o comentario do arquivo. Miran tamén que o *prompt* do usuario se ve igual entre as marcas, e que o de meiga, nun meiga arrancado desde unha tab de cmd, queda como está; que un `PROMPT` que xa di o cartafol, coma a receita do Windows Terminal, recibe só as marcas do *prompt*; que un script que lle engade texto ao `PROMPT`, coma o dun contorno virtual de Python, conserva as marcas; que un cmd lanzado dentro da tab di tamén o seu cartafol; e que un lote con `echo on` mostra o *prompt*, coas súas marcas, antes de cada liña, e un con `echo off`, non. Desde a 5.5, levan tamén cmd, no seu *prompt*, a cartafoles con nomes que cmd le á súa maneira, co `cd` que escribe o explorador, tamén a un de rede, con `pushd`, e miran o cartafol que di despois, se a liña do *prompt* segue sen tocar, e o seu título, que é o propio no *prompt* e non mentres corre unha orde; e escriben a ruta dun arquivo de cada un entre as súas comiñas ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisións 2 e 17; [Código › meiga-core › `prompt.rs`](meiga-core.md#cratesmeiga-coresrcpromptrs)).
 
 Van en `meiga-win` polo mesmo ca as de PowerShell: necesitan o seu ConPTY e a súa detección das shells, e o que dá `meiga-core`, o `PROMPT` e o terminal. O que proban é o que fai meiga: o `PROMPT` de [`shell::cmd_prompt`](meiga-core.md#cratesmeiga-coresrcshellrs), no contorno das tabs, e o escáner que le as súas marcas ([Código › meiga-core › `scanner.rs`](meiga-core.md#cratesmeiga-coresrctermscannerrs)). Non pasan polas shells nin pola sesión do programa, `meiga`, que é só un executábel: fan elas mesmas o contorno, coma o fan as shells e a sesión ([Código › meiga › `load`](meiga.md#ler-e-atopar-load) e [› `start`](meiga.md#start-lanzar-o-programa)). Que a sesión pon o `PROMPT` no contorno de cmd próbao unha proba de [`session.rs`](meiga.md#cratesmeigasrcsessionrs); e as tabs e a xanela, [`check-shell.ps1`](ferramentas.md#toolscheck-shellps1).
 
@@ -10890,14 +10975,15 @@ use std::time::{Duration, Instant};
 use meiga_core::environment;
 use meiga_core::geometry::GridSize;
 use meiga_core::profile::COMMAND_PROMPT;
+use meiga_core::prompt::Shell;
 use meiga_core::shell;
-use meiga_core::term::{Folder, Mark, Terminal};
+use meiga_core::term::{Folder, IntegratedShell, Mark, Terminal};
 use meiga_win::conpty::{Command, Conpty, Input, Output, Pty};
 use meiga_win::{Error, profiles};
 ```
 
 - **O comentario do arquivo** di que é cada sesión: a do perfil de cmd que atopa meiga, con `/d`, que deixa fóra as ordes do AutoRun do rexistro, coma ten que facer unha proba, que non pode depender do equipo; e co `PROMPT` que meiga fai co do usuario, ou sen ningún. Empeza nun cartafol con comiñas, un acento e os caracteres que cmd le á súa maneira: `;`, `$`, `%`, `^`, `(`, `)` e `!`.
-- **As importacións** son as de `tests/powershell.rs`, co nome do perfil de cmd, `COMMAND_PROMPT`, en vez dos das PowerShell. De `shell` usan `cmd_prompt` e `PROMPT`; non hai ningún script que incluír.
+- **As importacións** son as de `tests/powershell.rs`, co nome do perfil de cmd, `COMMAND_PROMPT`, en vez dos das PowerShell, e, desde a 5.5, `IntegratedShell`, a shell que di a marca B. De `shell` usan `cmd_prompt`, `PROMPT` e, desde a 5.5, `program_title`; non hai ningún script que incluír.
 
 ```rust
 /// How long a test waits for cmd at most, at each step.
@@ -10911,9 +10997,10 @@ const MAX_OUTPUT: usize = 1 << 20;
 /// The most characters of the output that a failure shows.
 const MAX_SHOWN: usize = 20_000;
 
-/// The marks of the prompt, as the `PROMPT` of meiga writes them.
+/// The marks of the prompt, as the `PROMPT` of meiga writes them: B says
+/// that cmd wrote it (ADR 0041).
 const A: &str = "133;A";
-const B: &str = "133;B";
+const B: &str = "133;B;meiga=cmd";
 
 /// The marks of a prompt in each of `paths`, one after the other: A, the
 /// folder and B.
@@ -10926,7 +11013,7 @@ fn prompts(paths: &[&str]) -> Vec<String> {
 ```
 
 - **`TIMEOUT`**, **`SIZE`**, **`MAX_OUTPUT`** e **`MAX_SHOWN`** son os de `tests/powershell.rs`: o que agarda unha proba por cmd, como moito, en cada paso, 60 s; a pseudoconsola, de 120 × 30; o máximo que pode mostrar unha sesión, 1 MiB, que ningunha proba necesita, coma di o comentario; e os caracteres da saída que mostra unha proba que falla.
-- **As marcas**, coma as escribe o `PROMPT` de meiga, coma di o comentario: `A` e `B`, as do *prompt*, que empeza e remata. Non hai C nin D: cmd non os escribe.
+- **As marcas**, coma as escribe o `PROMPT` de meiga, coma di o comentario: `A` e `B`, as do *prompt*, que empeza e remata. Non hai C nin D: cmd non os escribe. Desde a 5.5, `B` leva a opción que di a shell, `meiga=cmd`, coma di agora o comentario ([Código › meiga-core › `shell.rs`](meiga-core.md#cratesmeiga-coresrcshellrs)).
 - **`prompts`**: as marcas dun *prompt* en cada unha das rutas, unha despois da outra, coma di o comentario: A, o cartafol en OSC 9;9, entre comiñas, coma o escribe o `PROMPT` de meiga, e B. `flat_map` pon as tres de cada ruta, na súa orde, nunha soa lista. Cada proba compara con ela a lista enteira das marcas dunha sesión.
 
 ```rust
@@ -11224,6 +11311,7 @@ fn visible(output: &[u8]) -> String {
 | `a_script_that_adds_to_the_prompt_keeps_the_marks` | Un script que lle engade texto ao `PROMPT`, coma o `activate.bat` dun contorno virtual de Python, conserva as marcas, despois do seu texto. |
 | `a_cmd_inside_the_tab_tells_its_folder_with_the_same_prompt` | Un cmd lanzado dentro da tab herda o `PROMPT`, e di tamén o seu cartafol; ao saír del, o primeiro segue no seu. |
 | `a_batch_with_echo_on_shows_the_prompt_before_each_line_and_one_with_echo_off_does_not` | Un lote con `echo on` mostra o *prompt*, coas súas marcas, antes de cada liña, e o cartafol segue o lote; un con `echo off`, ningún. |
+| `the_explorer_takes_cmd_to_any_folder_and_writes_any_path` | Desde a 5.5. O título de cmd é o propio no *prompt*, tamén no primeiro, sen ningún, e non mentres corre unha orde; o `cd` do explorador leva cmd a oito cartafoles con nomes que le á súa maneira, coma `100%`, `%PATH%` e `%%`, e á raíz da unidade, e o terminal aprende cada un, coa liña do *prompt* sen tocar; `pushd` lévao a un cartafol de rede, se o equipo deixa ler o seu disco por el; o texto tecleado toca a liña, e Ctrl+C déixaa outra vez sen tocar, nun *prompt* novo; e a ruta de cada arquivo, entre as comiñas de cmd, é a súa. |
 
 Cada proba empeza no cartafol `start` dos seus `Folders`, sae con `exit`, e comproba o código co que remata cmd.
 
@@ -11262,7 +11350,10 @@ fn the_folder_follows_cd_pushd_and_popd_and_the_marks_follow_the_prompts() {
     let terminal = session.terminal();
     let shell = terminal.shell();
     assert_eq!(shell.folder(), Some(&Folder::Windows(drive.to_owned())));
-    assert_eq!(shell.mark(), Some(Mark::Command));
+    assert_eq!(
+        shell.mark(),
+        Some(Mark::Command(Some(IntegratedShell::Cmd)))
+    );
     assert_eq!(shell.exit_code(), None);
 }
 ```
@@ -11273,7 +11364,7 @@ fn the_folder_follows_cd_pushd_and_popd_and_the_marks_follow_the_prompts() {
 - **A unidade**, `drive`: os tres primeiros caracteres de `start`, coma `C:\`, onde leva `cd \`. A proba comproba que son unha unidade, cos dous puntos e a barra.
 - **As marcas**, todas e na súa orde: os *prompts* en `start`, `sub`, `start`, `root` e `start`, e tres na unidade: os de `cd \`, da liña baleira e do programa que falla.
 - **O *prompt* de cmd, coma era**, coma di o comentario: nos tres primeiros, o cartafol e `>`, `$P$G`, entre as marcas.
-- **O terminal de meiga** aprende o último cartafol, a unidade, coma ruta de Windows e sen as comiñas ([`Folder::Windows`](meiga-core.md#cratesmeiga-coresrctermshell_staters)); a última marca, B (`Mark::Command`), porque `exit` non escribe ningunha; e ningún código de saída, porque non houbo ningún D.
+- **O terminal de meiga** aprende o último cartafol, a unidade, coma ruta de Windows e sen as comiñas ([`Folder::Windows`](meiga-core.md#cratesmeiga-coresrctermshell_staters)); a última marca, B (`Mark::Command`), porque `exit` non escribe ningunha, e, desde a 5.5, un B que di que o escribiu cmd (`Some(IntegratedShell::Cmd)`); e ningún código de saída, porque non houbo ningún D.
 
 A do *prompt* do usuario:
 
@@ -11424,11 +11515,138 @@ fn a_batch_with_echo_on_shows_the_prompt_before_each_line_and_one_with_echo_off_
 - **`.\on.bat` e `..\off.bat`**, coa súa ruta, e non só co seu nome: un proceso pode ter a variábel `NoDefaultCurrentDirectoryInExePath`, e entón cmd non busca programas no cartafol actual. `off.bat` está en `start`, un cartafol por riba de `sub`.
 - **As marcas**: cinco *prompts*, en `start`, `start`, `start`, `sub` e `start`. E as saídas dos dous lotes, `ola` e `adeus`, cada unha nunha liña, sen os espazos do final.
 
-Cargo corre as seis en paralelo, cada unha cos seus cartafoles. A do *prompt* do usuario arranca tres sesións, unha despois da outra; as outras, unha. Corren tamén na CI, con `cargo test`, co cmd do *runner* (decisión 5).
+Desde a 5.5, a do explorador, cun axudante:
+
+```rust
+/// Waits until cmd shows `text` after its last prompt.
+fn wait_typed(session: &mut Session, text: &str) {
+    session.wait(text, |session| {
+        let output = String::from_utf8_lossy(&session.output);
+        output
+            .rsplit_once("\x1b]133;B")
+            .is_some_and(|(_, after)| visible(after.as_bytes()).contains(text))
+    });
+}
+```
+
+**`wait_typed`** agarda a que cmd mostre `text` despois do seu último *prompt*, coma di o seu comentario: o `typed` de `tests/powershell.rs`, coma unha función, porque a `Session` de cmd non o ten. `is_some_and` dá `false` mentres non hai ningún B. O que vai despois do B empeza polas súas opcións, `;meiga=cmd`, que `visible` deixa coma texto, antes do tecleado.
+
+```rust
+#[test]
+fn the_explorer_takes_cmd_to_any_folder_and_writes_any_path() {
+    let folders = Folders::new("explorer");
+    // Names that cmd reads in its own way: its variables, which it expands
+    // also between quotes, and its signs.
+    let paths: Vec<String> = [
+        "a b",
+        "ñandú ü",
+        "Bob's",
+        "100%",
+        "%PATH%",
+        "%%",
+        "a&b^c",
+        "(x) !y! ;z",
+    ]
+    .iter()
+    .map(|name| {
+        let path = Path::new(&folders.root).join(name);
+        fs::create_dir(&path).unwrap();
+        fs::write(path.join("f.txt"), "x").unwrap();
+        path.to_str().unwrap().to_owned()
+    })
+    .collect();
+    let mut session = Session::start(&folders.start, &environment(None));
+    session.prompts(1);
+    // Nothing typed yet: the command line is as cmd left it.
+    assert!(session.terminal().prompt_untouched());
+    // At its prompt, the title of the console is the path of cmd alone, or
+    // the one with which it started, which the ConPTY does not send: it
+    // says that cmd runs no command (ADR 0041), also after each one.
+    let line = cmd();
+    let own_title = |session: &Session| {
+        let terminal = session.terminal();
+        match terminal.title() {
+            Some(title) => shell::program_title(title, &line) == Some(""),
+            None => !terminal.gave_title(),
+        }
+    };
+    assert!(own_title(&session));
+    // While a command runs, cmd says it in its title.
+    session.write("ping -n 3 127.0.0.1 >nul\r");
+    session.wait("the title of the command", |session| !own_title(session));
+    session.prompts(2);
+    session.wait("the own title of cmd", own_title);
+    let mut count = 2;
+    let drive = folders.root[..3].to_owned();
+    for path in paths.iter().chain([&drive]) {
+        count += 1;
+        session.run(&Shell::Cmd.go_to(path).unwrap(), count);
+        let terminal = session.terminal();
+        assert_eq!(
+            terminal.shell().folder(),
+            Some(&Folder::Windows(path.clone()))
+        );
+        assert!(terminal.prompt_untouched(), "{path}");
+        session.wait("the own title of cmd", own_title);
+    }
+    // A folder of the network, with a letter of drive, while the computer
+    // lets the user read its own disk through it.
+    let share = r"\\localhost\C$\Windows";
+    if fs::metadata(share).is_ok() {
+        count += 1;
+        session.run(&Shell::Cmd.go_to(share).unwrap(), count);
+        let folder = session.terminal().shell().folder().cloned();
+        let Some(Folder::Windows(mapped)) = folder else {
+            panic!("pushd went nowhere: {folder:?}");
+        };
+        assert!(mapped.ends_with(r":\Windows"), "{mapped}");
+        count += 1;
+        session.run("popd", count);
+    }
+    // Typed text touches it; Ctrl+C cancels it, and the new prompt is
+    // untouched again.
+    session.write("abc");
+    wait_typed(&mut session, "abc");
+    assert!(!session.terminal().prompt_untouched());
+    session.write("\x03");
+    count += 1;
+    session.prompts(count);
+    assert!(session.terminal().prompt_untouched());
+    // Each path between its quotes is the same path: `ver` shows the
+    // version of Windows only if it is there.
+    let version = "Microsoft Windows [";
+    let before = visible(&session.output).matches(version).count();
+    for path in &paths {
+        let file = Path::new(path).join("f.txt");
+        let quoted = Shell::Cmd.quote(file.to_str().unwrap()).unwrap();
+        count += 1;
+        session.run(&format!("if exist {quoted} ver"), count);
+    }
+    session.write("exit\r");
+    session.end();
+    let shown = visible(&session.output);
+    assert_eq!(
+        shown.matches(version).count() - before,
+        paths.len(),
+        "{shown}"
+    );
+}
+```
+
+- **Os cartafoles**, oito, no da proba, cada un cun arquivo, `f.txt`: nomes que cmd le á súa maneira, coma di o comentario: un espazo, acentos, un apóstrofo, as súas variábeis, que expande tamén entre comiñas, `100%`, `%PATH%` e `%%`, e os seus signos, `&`, `^`, `( )`, `!`, que sería unha variábel coa expansión atrasada, e `;`. A sesión empeza en `start`, co `PROMPT` de meiga.
+- **Sen nada tecleado**, coma di o comentario, a liña está coma a deixou cmd: o terminal de meiga di que segue sen tocar ([`prompt_untouched`](meiga-core.md#terminal)).
+- **O título propio de cmd** (decisión 2), coma di o outro comentario: no *prompt*, o título da consola é a ruta de cmd soa, ou, mentres cmd non deu ningún, o co que arrancou, que o ConPTY non manda. `own_title` míraos coma a sesión de meiga ([Código › meiga › `session.rs`](meiga.md#cratesmeigasrcsessionrs)): cun título, se é a ruta do programa da liña de comandos, `cmd()`, soa ([`shell::program_title`](meiga-core.md#cratesmeiga-coresrcshellrs)); sen el, se o programa nunca deu ningún ([`gave_title`](meiga-core.md#terminal)). No primeiro *prompt* é o propio, aínda sen ningún.
+- **Mentres corre unha orde**, coma di o comentario, cmd escríbea no seu título: `ping -n 3 127.0.0.1 >nul`, e a proba agarda a que o título deixe de ser o propio; despois, ao *prompt* seguinte, e a que volte ser o propio, a súa ruta.
+- **O `cd` a cada cartafol**, e á raíz da unidade, os tres primeiros caracteres de `root`: o texto de [`Shell::Cmd.go_to`](meiga-core.md#o-cd-e-a-ruta-go_to-e-quote), `cd /d "…"`, cos `%` fóra das comiñas, con `run`, que agarda o *prompt* seguinte. O terminal aprende o cartafol, enteiro e tal cal; a liña do *prompt* novo segue sen tocar; e o título volta ser o propio despois de cada `cd`. `chain` engade a raíz á lista.
+- **Un cartafol de rede**, coma di o comentario: `\\localhost\C$\Windows`, o cartafol de Windows a través do recurso administrativo do propio equipo, se o equipo deixa lelo así (`fs::metadata`); se non, a proba sáltao. `go_to` dá `pushd "…"`, e cmd vai a el cunha letra de unidade: o terminal aprende un cartafol de Windows que remata en `:\Windows`, nesa unidade, e `popd` volta ao de antes, e solta a letra.
+- **O texto tecleado toca a liña**, coma di o comentario: `abc`, e `wait_typed` agarda a que cmd o mostre; e Ctrl+C, `\x03`, cancélao, e cmd mostra un *prompt* novo, coa súa liña sen tocar.
+- **Cada ruta entre as súas comiñas**, coma di o último comentario: a do seu `f.txt`, coa de [`Shell::Cmd.quote`](meiga-core.md#o-cd-e-a-ruta-go_to-e-quote), en `if exist … ver`, que mostra a versión de Windows, `Microsoft Windows [`, só se o arquivo está. `before` conta as que xa había, as da cabeceira de cmd; despois de `exit`, ten que haber unha máis por ruta: unha ruta mal entre comiñas sería outro arquivo, e `ver` non correría.
+
+Cargo corre as sete en paralelo, cada unha cos seus cartafoles. A do *prompt* do usuario arranca tres sesións, unha despois da outra; as outras, unha. Corren tamén na CI, con `cargo test`, co cmd do *runner* (decisión 5).
 
 ## `crates/meiga-win/tests/wsl.rs`
 
-Desde a subfase 4.4. Probas de integración coma as de [`tests/cmd.rs`](#cratesmeiga-wintestscmdrs), que usan o crate só pola súa API pública, co Windows de verdade, para a integración de bash ([ADR 0035](../adr/0035-a-integracion-de-bash.md), decisión 8; [Tecnoloxías › A integración de bash noutros programas](../tecnoloxias.md#71-a-integración-de-bash-noutros-programas)). Corren o bash da primeira distribución de WSL que atopa meiga, coa liña de comandos do seu perfil, no ConPTY empaquetado e co contorno das tabs de meiga, que leva a ruta do script en `MEIGA_BASH`, e miran as marcas que escribe o script, que carga a liña do seu instalador, e o que aprende delas o terminal de meiga, coma di o comentario do arquivo: o cartafol de cada *prompt*, tamén cun espazo, un acento e un `%`, codificados; o código de cada orde; e nin C nin D despois de Ctrl+C. E miran que, sen `MEIGA_BASH`, coma coa integración apagada, a liña non fai nada.
+Desde a subfase 4.4. Probas de integración coma as de [`tests/cmd.rs`](#cratesmeiga-wintestscmdrs), que usan o crate só pola súa API pública, co Windows de verdade, para a integración de bash ([ADR 0035](../adr/0035-a-integracion-de-bash.md), decisión 8; [Tecnoloxías › A integración de bash noutros programas](../tecnoloxias.md#71-a-integración-de-bash-noutros-programas)). Corren o bash da primeira distribución de WSL que atopa meiga, coa liña de comandos do seu perfil, no ConPTY empaquetado e co contorno das tabs de meiga, que leva a ruta do script en `MEIGA_BASH`, e miran as marcas que escribe o script, que carga a liña do seu instalador, e o que aprende delas o terminal de meiga, coma di o comentario do arquivo: o cartafol de cada *prompt*, tamén cun espazo, un acento e un `%`, codificados; o código de cada orde; e nin C nin D despois de Ctrl+C. E miran que, sen `MEIGA_BASH`, coma coa integración apagada, a liña non fai nada. Desde a 5.5, miran tamén que bash escribe D ao saír, tamén con Ctrl+D; e levan bash, no seu *prompt*, a cartafoles de Windows con nomes que bash lería doutro xeito sen as comiñas, co `cd` que escribe o explorador, e miran o cartafol que di despois, e se a liña do *prompt* segue sen tocar; e, desde `1ac6a30`, que bash atopa o arquivo de cada un pola súa ruta entre as comiñas que escribe o explorador ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisións 1, 7, 12 e 17; [Código › meiga-core › `prompt.rs`](meiga-core.md#cratesmeiga-coresrcpromptrs)).
 
 Van en `meiga-win` polo mesmo ca as de cmd: necesitan o seu ConPTY e a súa detección das shells, e o que dá `meiga-core`, o contorno das tabs e o terminal. O que proban é o que fai meiga: o script, que meiga leva dentro ([Código › `shell-integration` › `meiga.bash`](shell-integration.md#meigabash)); o contorno de [`environment::share_bash_script`](meiga-core.md#a-ruta-do-script-de-bash-share_bash_script), que WSL traduce; e o escáner que le as marcas ([Código › meiga-core › `scanner.rs`](meiga-core.md#cratesmeiga-coresrctermscannerrs)). Non pasan polas shells de `meiga`, que é só un executábel: fan elas mesmas o contorno, coma o fan as shells ([Código › meiga › `terminal_environment`](meiga.md#o-contorno-e-os-scripts-local_folder-install-e-terminal_environment)). Que meiga escribe o script e lles dá a súa ruta ás tabs próbano as probas de [`integration.rs`](meiga.md#cratesmeigasrcintegrationrs) e [`shells.rs`](meiga.md#cratesmeigasrcshellsrs); as tabs, a xanela e unha tab de WSL de verdade, [`check-shell.ps1`](ferramentas.md#toolscheck-shellps1); e o resto do script, en bash interactivas de verdade, [`check-bash.ps1`](ferramentas.md#toolscheck-bashps1), que corre tamén na CI.
 
@@ -11464,14 +11682,15 @@ use std::time::{Duration, Instant};
 
 use meiga_core::environment;
 use meiga_core::geometry::GridSize;
+use meiga_core::prompt::Shell;
 use meiga_core::shell::{self, Integration};
-use meiga_core::term::{Folder, Mark, Terminal};
+use meiga_core::term::{Folder, IntegratedShell, Mark, Terminal};
 use meiga_win::conpty::{Command, Conpty, Input, Output, Pty};
 use meiga_win::{Error, profiles};
 ```
 
 - **O comentario do arquivo** di o que fai cada sesión: corre a primeira distribución de WSL que atopa meiga, coa liña de comandos do seu perfil, no cartafol persoal de Linux, coma unha tab; e, despois de `--`, un bash interactivo que le un arquivo da proba en vez do `~/.bashrc`, coa liña do instalador. Así, as probas non len nin cambian os arquivos do usuario, nin o seu historial. O script vai nun cartafol cunha comiña, espazos e acentos, coma pode ter o nome dun usuario.
-- **As importacións** son as de `tests/cmd.rs`, sen `PathBuf` nin o nome dun perfil: de `shell`, `program_name`, co que se recoñece o perfil de WSL, e `Integration`, para a súa liña de comandos.
+- **As importacións** son as de `tests/cmd.rs`, sen `PathBuf` nin o nome dun perfil: de `shell`, `program_name`, co que se recoñece o perfil de WSL, e `Integration`, para a súa liña de comandos; e, desde a 5.5, `Shell` e `IntegratedShell`, coma en `tests/cmd.rs`.
 
 ```rust
 /// The script, as meiga writes it to `%LOCALAPPDATA%\meiga`.
@@ -11496,9 +11715,12 @@ const MAX_OUTPUT: usize = 1 << 20;
 /// The most characters of the output that a failure shows.
 const MAX_SHOWN: usize = 20_000;
 
+/// The marks of the prompt and of the command, as the script writes them:
+/// B says that bash wrote it (ADR 0041), and D without a code, that it ended.
 const A: &str = "133;A";
-const B: &str = "133;B";
+const B: &str = "133;B;meiga=bash";
 const C: &str = "133;C";
+const D: &str = "133;D";
 ```
 
 - **`SCRIPT`**: o script, coma o escribe meiga, coma di o comentario: o mesmo `include_str!` ca en `integration.rs`, desde este arquivo. Cada sesión escríbeo no seu cartafol, e non no `LOCALAPPDATA` do usuario.
@@ -11506,7 +11728,7 @@ const C: &str = "133;C";
 - **`RC`**: o nome da variábel co arquivo que le o bash dunha sesión, que WSL traduce tamén, coma di o comentario.
 - **`TIMEOUT`**: 90 s, e non 60 coma en `tests/cmd.rs`: coma di o comentario, a primeira sesión pode ter que arrancar a máquina virtual de WSL.
 - **`SIZE`**, **`MAX_OUTPUT`** e **`MAX_SHOWN`** son os de `tests/cmd.rs`.
-- **As marcas** A, B e C, coma as escribe o script. D leva o código, e o cartafol, a súa URL: as probas fanos coma texto.
+- **As marcas** A, B e C, coma as escribe o script. D leva o código, e o cartafol, a súa URL: as probas fanos coma texto. Desde a 5.5, cun comentario: B leva a opción que di a shell, `meiga=bash`, e chegou `D`, un D sen código, o que escribe bash cando remata ([Código › `shell-integration`](shell-integration.md#meigabash)).
 
 ```rust
 /// The ConPTY that tools\fetch-conpty.ps1 extracts to <target>\conpty: a
@@ -11757,10 +11979,12 @@ fn marks(output: &[u8]) -> Vec<String> {
 
 | Proba | Que comproba |
 |---|---|
-| `bash_in_wsl_tells_the_terminal_its_folder_and_where_its_prompts_and_commands_are` | O cartafol de cada *prompt*, tamén cun espazo, un acento e un `%`, codificados; C e D co código de cada orde, 0 e 1; nin C nin D despois de Ctrl+C; o código co que remata a sesión; e o que aprende o terminal de meiga. |
+| `bash_in_wsl_tells_the_terminal_its_folder_and_where_its_prompts_and_commands_are` | O cartafol de cada *prompt*, tamén cun espazo, un acento e un `%`, codificados; C e D co código de cada orde, 0 e 1; nin C nin D despois de Ctrl+C; o código co que remata a sesión; e o que aprende o terminal de meiga. Desde a 5.5, o B que di bash, e o D do fin, despois do C de `exit`. |
+| `bash_says_that_it_ended_also_with_ctrl_d` | Desde a 5.5. Con Ctrl+D, que non corre ningunha orde, bash escribe D xusto despois do B do seu último *prompt*, e a última marca para o terminal é ese D. |
 | `without_meiga_bash_the_line_of_the_installer_does_nothing` | Sen `MEIGA_BASH`, coma coa integración apagada, a liña do instalador non fai nada: ningunha marca, e ningún cartafol para o terminal. |
+| `the_explorer_takes_bash_in_wsl_to_any_folder_of_windows` | Desde a 5.5. O `cd` do explorador leva bash a cinco cartafoles de Windows con nomes que lería doutro xeito sen as comiñas, coma `/mnt/c/…`, e o terminal aprende cada un, coa liña do *prompt* sen tocar; o texto tecleado tócaa, e Ctrl+C déixaa outra vez sen tocar, nun *prompt* novo. Desde `1ac6a30`, bash atopa os cinco arquivos polas súas rutas entre comiñas. |
 
-As dúas empezan igual: se `wsl` dá un erro, a proba escribe na saída de erros por que non hai nada que comprobar, coma `No distribution of WSL: nothing to check.`, e pasa: `return` volta dela. Ata `e3105c5`, `wsl` daba un `Option`, e `let … else` voltaba da proba só sen WSL.
+As catro empezan igual: se `wsl` dá un erro, a proba escribe na saída de erros por que non hai nada que comprobar, coma `No distribution of WSL: nothing to check.`, e pasa: `return` volta dela. Ata `e3105c5`, `wsl` daba un `Option`, e `let … else` voltaba da proba só sen WSL.
 
 A primeira, o cartafol e as marcas:
 
@@ -11799,7 +12023,10 @@ fn bash_in_wsl_tells_the_terminal_its_folder_and_where_its_prompts_and_commands_
     session.run("false", 3);
     let terminal = session.terminal();
     assert_eq!(terminal.shell().exit_code(), Some(1));
-    assert_eq!(terminal.shell().mark(), Some(Mark::Command));
+    assert_eq!(
+        terminal.shell().mark(),
+        Some(Mark::Command(Some(IntegratedShell::Bash)))
+    );
     // Ctrl+C on a line that does not run: neither C nor D.
     session.write("echo partial");
     session.write("\x03");
@@ -11827,7 +12054,8 @@ fn bash_in_wsl_tells_the_terminal_its_folder_and_where_its_prompts_and_commands_
             ran(1, &encoded),
             at(&encoded).to_vec(),
             ran(0, "/tmp"),
-            vec![C.to_owned()],
+            // exit runs as a command, and bash says that it ended.
+            vec![C.to_owned(), D.to_owned()],
         ]
         .concat()
     );
@@ -11836,12 +12064,40 @@ fn bash_in_wsl_tells_the_terminal_its_folder_and_where_its_prompts_and_commands_
 
 - **O primeiro *prompt*.** O terminal de meiga aprende o cartafol coma unha URL ([`Folder::Url`](meiga-core.md#cratesmeiga-coresrctermshell_staters)): `/tmp`, onde deixa a sesión o arquivo do bash, nun equipo que non está baleiro. Se non o aprende, a proba falla coas marcas que viu. `url` é a primeira marca, a do cartafol, sen `/tmp`: `7;file://` e o equipo, coma o codifica o script, para facer as marcas que se esperan despois.
 - **Un cartafol cun espazo, un acento e un `%`**, coma di o comentario: `mkdir -p "…" && cd "$_"`, onde `$_` é o último argumento da orde anterior, o cartafol. O terminal aprende o cartafol, coa ruta xa descodificada e o mesmo equipo, e o código 0.
-- **`false`**: o código 1, e a última marca, B (`Mark::Command`).
+- **`false`**: o código 1, e a última marca, B (`Mark::Command`), desde a 5.5 cun B que di bash (`Some(IntegratedShell::Bash)`).
 - **Ctrl+C nunha liña que non corre**, coma di o comentario: `echo partial`, sen Intro, e `\x03`, Ctrl+C, que fai que bash descarte a liña e mostre outro *prompt*, o cuarto, sen C nin D.
 - **`cd /tmp`, e o borrado do cartafol novo**, e **`exit 3`**: a sesión remata co 3, o código do bash, que dá `wsl.exe`.
-- **As marcas**, todas e na súa orde: o primeiro *prompt*, en `/tmp`; as dúas ordes no cartafol novo, cada unha con C, D e o seu código, e o seu *prompt*; o *prompt* de despois de Ctrl+C, só co cartafol, A e B; `cd /tmp`, co 0; e o C de `exit`, que xa non ten *prompt*. `encoded` é o cartafol coma o codifica o script: o espazo, `%20`; a `á`, os seus dous bytes de UTF-8, `%C3%A1`; e o `%`, `%25`. `at` fai as marcas dun *prompt*, e `ran`, as dunha orde que correu, coas do seu *prompt*.
+- **As marcas**, todas e na súa orde: o primeiro *prompt*, en `/tmp`; as dúas ordes no cartafol novo, cada unha con C, D e o seu código, e o seu *prompt*; o *prompt* de despois de Ctrl+C, só co cartafol, A e B; `cd /tmp`, co 0; e o C de `exit`, que xa non ten *prompt*, e, desde a 5.5, o D sen código co que bash di que rematou, coma di agora o comentario. `encoded` é o cartafol coma o codifica o script: o espazo, `%20`; a `á`, os seus dous bytes de UTF-8, `%C3%A1`; e o `%`, `%25`. `at` fai as marcas dun *prompt*, e `ran`, as dunha orde que correu, coas do seu *prompt*.
 
-A segunda, sen `MEIGA_BASH`:
+Desde a 5.5, a segunda, o fin con Ctrl+D:
+
+```rust
+#[test]
+fn bash_says_that_it_ended_also_with_ctrl_d() {
+    let line = match wsl() {
+        Ok(line) => line,
+        Err(why) => {
+            eprintln!("{why}: nothing to check.");
+            return;
+        }
+    };
+    let folders = Folders::new("ctrl-d");
+    let mut session = Session::start(&line, &folders.environment(true));
+    session.prompts(1);
+    session.write("\x04");
+    session.end();
+    // Ctrl+D runs no command, nor PS0, so no C: D comes right after the B
+    // of the last prompt, which no longer says that bash reads (ADR 0041).
+    let marks = session.marks();
+    assert_eq!(marks[marks.len() - 2..], [B.to_owned(), D.to_owned()]);
+    assert_eq!(session.terminal().shell().mark(), Some(Mark::Done(None)));
+}
+```
+
+- **Ctrl+D**, `\x04`, no primeiro *prompt*: bash remata sen correr ningunha orde. A sesión remata, e `end` agarda o seu fin.
+- **D, xusto despois do B**, coma di o comentario: Ctrl+D non corre ningunha orde nin `PS0`, así que non hai C; e o D do fin, que escribe a *trap* de EXIT do script ([Código › `shell-integration`](shell-integration.md#meigabash)), di que xa non hai ningún bash que lea o que se teclea. Sen el, o B quedaba coma a última marca, e unha cmd que seguise cun programa despois dun `wsl` parecía o bash no seu *prompt* (ADR 0041, decisión 1). As dúas últimas marcas son B e D; e o terminal de meiga queda cun D sen código (`Mark::Done(None)`).
+
+A terceira, sen `MEIGA_BASH`:
 
 ```rust
 #[test]
@@ -11870,7 +12126,105 @@ fn without_meiga_bash_the_line_of_the_installer_does_nothing() {
 - **`echo "ready $((40 + 2))"`**: a proba agarda pola resposta de bash, `ready 42`, que só aparece cando bash executou a orde, e non polo eco do que se teclea, que leva `$((40 + 2))`. Así sabe que bash xa leu o seu arquivo, sen marcas que contar.
 - **`exit 5`**: a sesión remata co 5; e, en toda ela, ningunha marca, e o terminal non aprendeu ningún cartafol.
 
-Cargo corre as dúas en paralelo, cada unha cos seus cartafoles e a súa sesión de WSL. Corren tamén na CI, con `cargo test`, onde din que non hai WSL e pasan (decisión 8).
+Desde a 5.5, a cuarta, a do explorador, cun axudante:
+
+```rust
+/// Where WSL mounts `path`, a path of Windows on a drive: as `/mnt/c/a`.
+fn mounted(path: &str) -> String {
+    let (drive, rest) = path.split_at(2);
+    format!(
+        "/mnt/{}{}",
+        drive[..1].to_ascii_lowercase(),
+        rest.replace('\\', "/")
+    )
+}
+
+#[test]
+fn the_explorer_takes_bash_in_wsl_to_any_folder_of_windows() {
+    let line = match wsl() {
+        Ok(line) => line,
+        Err(why) => {
+            eprintln!("{why}: nothing to check.");
+            return;
+        }
+    };
+    let folders = Folders::new("explorer");
+    // Names that bash reads in its own way without the quotes.
+    let paths: Vec<String> = ["a b", "ñandú ü", "Bob's", "$HOME `x`", "!&;(){}%#~="]
+        .iter()
+        .map(|name| {
+            let path = Path::new(&folders.root).join(name);
+            fs::create_dir_all(&path).unwrap();
+            fs::write(path.join("f.txt"), "x").unwrap();
+            path.to_str().unwrap().to_owned()
+        })
+        .collect();
+    let mut session = Session::start(&line, &folders.environment(true));
+    session.prompts(1);
+    // Nothing typed yet: the command line is as bash left it.
+    assert!(session.terminal().prompt_untouched());
+    let mut count = 1;
+    for path in &paths {
+        count += 1;
+        session.run(&Shell::Wsl.go_to(path).unwrap(), count);
+        let terminal = session.terminal();
+        let folder = terminal.shell().folder();
+        assert!(
+            matches!(folder, Some(Folder::Url { path: linux, .. }) if *linux == mounted(path)),
+            "{path}: {folder:?}"
+        );
+        assert!(terminal.prompt_untouched(), "{path}");
+    }
+    // Typed text touches it; Ctrl+C cancels it, and the new prompt is
+    // untouched again.
+    session.write("abc");
+    session.wait("abc", |session| {
+        let output = String::from_utf8_lossy(&session.output);
+        output
+            .rsplit_once("\x1b]133;B")
+            .is_some_and(|(_, after)| after.contains("abc"))
+    });
+    assert!(!session.terminal().prompt_untouched());
+    session.write("\x03");
+    count += 1;
+    session.prompts(count);
+    assert!(session.terminal().prompt_untouched());
+    // Each path between its quotes is the same path: bash finds all the
+    // files.
+    let files: Vec<String> = paths
+        .iter()
+        .map(|path| {
+            let file = Path::new(path).join("f.txt");
+            Shell::Wsl.quote(file.to_str().unwrap()).unwrap()
+        })
+        .collect();
+    count += 1;
+    session.run(
+        &format!(
+            "n=0; for f in {}; do [ -f \"$f\" ] && n=$((n + 1)); done; echo \"found $n\"",
+            files.join(" ")
+        ),
+        count,
+    );
+    let output = String::from_utf8_lossy(&session.output);
+    assert!(
+        output.contains(&format!("found {}", paths.len())),
+        "{files:?}: {output:?}"
+    );
+    session.write("exit 3\r");
+    assert_eq!(session.end(), Some(3));
+}
+```
+
+- **`mounted`**: onde monta WSL `path`, unha ruta de Windows nunha unidade, coma di o seu comentario: `/mnt/`, a letra da unidade en minúscula e o resto coas barras de Linux. É o que espera a proba, escrito á parte de [`wsl_path`](meiga-core.md#as-de-bash-en-wsl-wsl_path-is_drive_path-e-posix_quoted).
+- **Os cartafoles**, cinco, no da proba, desde `1ac6a30` cada un cun arquivo, `f.txt`: nomes que bash le á súa maneira sen as comiñas, coma di o comentario: un espazo, acentos, un apóstrofo, que vai coma `'\''`, `$HOME` e un acento grave, que bash expandiría, e `!&;(){}%#~=`. `create_dir_all` créaos, e `fs::write` escribe en cada un o seu `f.txt`, cun `x`.
+- **Sen nada tecleado**, coma di o comentario, a liña está coma a deixou bash: o terminal de meiga di que segue sen tocar.
+- **O `cd` a cada cartafol**: o texto de [`Shell::Wsl.go_to`](meiga-core.md#o-cd-e-a-ruta-go_to-e-quote), `cd '/mnt/…'`, con `run`. O terminal aprende o cartafol coma unha URL, cuxa ruta, xa descodificada, é a de `mounted`; `matches!` mira a variante e a ruta dunha vez, cunha garda (`if`), e a mensaxe dun fallo leva o cartafol que aprendeu. E a liña do *prompt* novo segue sen tocar.
+- **O texto tecleado toca a liña**, coma di o comentario: `abc`, e a proba agarda a que bash o mostre despois do último B, sen `visible`: bash escribe o tecleado tal cal. Ctrl+C, `\x03`, cancélao, e bash mostra un *prompt* novo, coa súa liña sen tocar.
+- **Cada ruta entre as súas comiñas**, desde `1ac6a30`, coma di o último comentario: a do seu `f.txt`, coa de [`Shell::Wsl.quote`](meiga-core.md#o-cd-e-a-ruta-go_to-e-quote), coma `'/mnt/c/…/Bob'\''s/f.txt'`, todas nunha liña, separadas por espazos, nun `for` de bash que conta as que son un arquivo (`[ -f "$f" ]`) e mostra `found` e a conta. A proba corre a liña con `run`, e busca na saída `found 5`, tantos coma cartafoles: o eco da liña tecleada leva `found $n`, e non o número. Se unha ruta fose outra, bash contaría menos, e a mensaxe do fallo leva as rutas e a saída. Ata `1ac6a30`, esta proba non escribía ningunha ruta de arquivo, ao contrario ca as de PowerShell e cmd, e `Shell::Wsl.quote` só se probaba en `meiga-core`: atopouse ao documentalas.
+- **`exit 3`**: a sesión remata co 3.
+
+Cargo corre as catro en paralelo, cada unha cos seus cartafoles e a súa sesión de WSL. Corren tamén na CI, con `cargo test`, onde din que non hai WSL e pasan (decisión 8).
 
 ## `crates/meiga-win/tests/fold.rs`
 
