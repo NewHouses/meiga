@@ -10,8 +10,8 @@
 //! and 4 500 files, with names as the ones of a real folder, with numbers,
 //! accents and upper and lower case, and removes it at the end; then it
 //! reads it, the folder of the system (`System32`, of about 5 000 entries),
-//! the same folder in `/tmp` of the default distribution of WSL, if there is
-//! one, made through its share, which Windows reads through 9P (ADR 0042),
+//! the same folder in `/var/tmp` of the default distribution of WSL, if there
+//! is one, made through its share, which Windows reads through 9P (ADR 0042),
 //! and the folders given, in each of these ways:
 //!
 //! - `std::fs::read_dir`, with the name and the attributes of each entry;
@@ -415,16 +415,19 @@ fn main() -> ExitCode {
     ExitCode::SUCCESS
 }
 
-/// The folder of the benchmark in `/tmp` of the default distribution of WSL,
-/// made through its share, which the explorer reads through 9P (ADR 0042):
-/// none without a distribution, or if it cannot be made, which it says.
+/// The folder of the benchmark in `/var/tmp` of the default distribution of
+/// WSL, made through its share, which the explorer reads through 9P (ADR
+/// 0042): none without a distribution, or if it cannot be made, which it
+/// says. Not in `/tmp`, which systemd empties when it starts: the first
+/// session of the distribution starts it, also after the share started the
+/// distribution.
 fn wsl_folder() -> Option<PathBuf> {
     let Some(name) = profiles::distributions().into_iter().next() else {
         println!("No distribution of WSL: the reading through 9P is left out.");
         return None;
     };
     let folder = PathBuf::from(format!(
-        r"{}tmp\meiga-listing-{}",
+        r"{}var\tmp\meiga-listing-{}",
         wsl::root(&name),
         std::process::id()
     ));

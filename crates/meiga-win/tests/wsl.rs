@@ -547,8 +547,10 @@ fn the_explorer_takes_bash_in_wsl_to_its_own_folders_by_their_paths_of_windows()
     let folders = Folders::new("linux");
     let distribution = Distribution::new(&name, Some("/mnt/")).unwrap();
     // Made from Windows, through the share of the distribution, as the
-    // panel goes there.
-    let linux_root = format!("/tmp/meiga-wsl-{}-linux", process::id());
+    // panel goes there. In /var/tmp: systemd empties /tmp when it starts,
+    // which the first session of a distribution does, also when the share
+    // started the distribution, and wrote there, before.
+    let linux_root = format!("/var/tmp/meiga-wsl-{}-linux", process::id());
     let root = LinuxFolder(distribution.windows_path(&linux_root));
     let paths: Vec<(String, String)> = LINUX_NAMES
         .iter()
