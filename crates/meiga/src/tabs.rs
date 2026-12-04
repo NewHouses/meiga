@@ -1106,7 +1106,7 @@ impl Tabs {
         }
         let tab = self.tabs.get(pending.tab)?;
         match tab.at_prompt(self.shells.computer()) {
-            Ok(at) if at.prompts > pending.prompts && at.untouched => {
+            Ok(at) if at.new_after(pending.prompts) => {
                 match at.shell.go_to(&pending.folder) {
                     Some(command) => {
                         tab.type_at_prompt(&command, &at.modes, true);

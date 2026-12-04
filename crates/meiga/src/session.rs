@@ -43,6 +43,16 @@ pub struct AtPrompt {
     pub modes: Modes,
 }
 
+impl AtPrompt {
+    /// Whether a new prompt came after `prompts`, the ones that the shell
+    /// had ended, and its command line is untouched: as the command that
+    /// waits after Ctrl+C needs to go (subphase 5.5, ADR 0041). Not at the
+    /// same prompt, also while the shell has not taken Ctrl+C yet.
+    pub const fn new_after(&self, prompts: u64) -> bool {
+        self.prompts > prompts && self.untouched
+    }
+}
+
 /// What the reader thread of the session and the window share, behind a
 /// mutex: the terminal, and what the window has been woken up for.
 ///
@@ -835,6 +845,28 @@ mod tests {
         // Once the program ended.
         shared.end(Some(1));
         assert_eq!(at(&shared, PWSH), Err(Cannot::Ended));
+    }
+
+    #[test]
+    fn the_command_that_waits_goes_at_a_new_prompt_with_its_line_untouched() {
+        let mut shared = Shared::new(Terminal::new(GridSize::new(40, 4)));
+        let at = |shared: &Shared| shared.at_prompt("pwsh", None).unwrap();
+        shared
+            .terminal
+            .feed(b"\x1b]133;A\x07PS> \x1b]133;B;meiga=powershell\x07");
+        let before = at(&shared).prompts;
+        // Not at the same prompt, untouched or not, as before the shell
+        // takes Ctrl+C.
+        assert!(!at(&shared).new_after(before));
+        shared.terminal.feed(b"abc");
+        assert!(!at(&shared).new_after(before));
+        // At the next one, until the user types.
+        shared
+            .terminal
+            .feed(b"^C\r\n\x1b]133;A\x07PS> \x1b]133;B;meiga=powershell\x07");
+        assert!(at(&shared).new_after(before));
+        shared.terminal.feed(b"x");
+        assert!(!at(&shared).new_after(before));
     }
 
     #[test]
