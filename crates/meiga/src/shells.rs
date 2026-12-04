@@ -5,7 +5,8 @@
 //! (ADR 0035). And the shortcuts, which `config.toml` changes too (ADR
 //! 0023), the folders that the search of the explorer skips (ADR 0040), and
 //! the name of this computer, with which the explorer knows a shell of WSL
-//! in a tab of PowerShell or cmd (ADR 0041).
+//! in a tab of another program, as PowerShell, cmd or a bash of Windows (ADR
+//! 0041).
 //!
 //! meiga reads `%APPDATA%\meiga\config.toml` once, when it starts, and
 //! finds the shells then and each time that the menu of the profiles opens,
@@ -44,7 +45,8 @@ pub struct Shells {
     /// The home folder of the user, where the profiles start.
     home: Option<String>,
     /// The name of this computer, which a shell of WSL gives with its
-    /// folders also from a tab of PowerShell or cmd (subphase 5.5).
+    /// folders also from a tab of another program, as PowerShell, cmd or a
+    /// bash of Windows (subphase 5.5).
     computer: Option<String>,
     /// The folder of the system, where `wsl.exe` is.
     system: String,
