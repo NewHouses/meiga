@@ -575,11 +575,14 @@ impl Shown {
 }
 
 /// The request that the explorer waits for, and the name of the entry to
-/// select when its answer comes.
+/// select when its answer comes; `again` when it reads again the folder
+/// that it shows (F5), so that an entry that the user selects meanwhile
+/// wins over that name.
 #[derive(Clone, Debug)]
 struct Pending {
     request: Request,
     select: Option<String>,
+    again: bool,
 }
 
 /// The explorer: what it shows, and the folder that it goes to.
@@ -699,19 +702,28 @@ impl Explorer {
 
     /// Reads again the folder that it goes to, or else the one that it
     /// shows, and keeps the entry of the folder that is selected, and the
-    /// filter, with which it searches below it again.
+    /// filter, with which it searches below it again. If the user selects
+    /// another entry of the folder while it reads, that one stays.
     pub fn refresh(&mut self) -> Option<Request> {
-        let (folder, select) = if let Some(pending) = &self.pending {
-            (pending.request.folder.clone(), pending.select.clone())
+        let (folder, select, again) = if let Some(pending) = &self.pending {
+            (
+                pending.request.folder.clone(),
+                pending.select.clone(),
+                pending.again,
+            )
         } else {
             let shown = self.shown.as_ref()?;
             let select = shown
                 .selected_entry()
                 .filter(|entry| entry.folder.is_empty())
                 .map(|entry| entry.name.to_owned());
-            (shown.folder.clone(), select)
+            (shown.folder.clone(), select, true)
         };
-        Some(self.request(folder, select))
+        let request = self.request(folder, select);
+        if let Some(pending) = &mut self.pending {
+            pending.again = again;
+        }
+        Some(request)
     }
 
     /// A request for `folder`, which selects `select` when its answer comes:
@@ -731,6 +743,7 @@ impl Explorer {
         self.pending = Some(Pending {
             request: request.clone(),
             select,
+            again: false,
         });
         request
     }
@@ -751,12 +764,19 @@ impl Explorer {
             Err(failure) => (Listing::new(), Some(failure)),
         };
         // Read again, the folder keeps the entry that the user selected, also
-        // while the entries found below come again.
-        let following = self
+        // while the entries found below come again; and an entry of the
+        // folder that the user selected while it read wins over the one
+        // selected when F5 asked, if it is still there.
+        let shown_here = self
             .shown
             .as_ref()
-            .filter(|shown| shown.folder == pending.request.folder)
-            .is_none_or(|shown| shown.following);
+            .filter(|shown| shown.folder == pending.request.folder);
+        let following = shown_here.is_none_or(|shown| shown.following);
+        let moved = shown_here
+            .filter(|shown| pending.again && !shown.following)
+            .and_then(Shown::selected_entry)
+            .filter(|entry| entry.folder.is_empty())
+            .map(|entry| entry.name.to_owned());
         let mut shown = Shown {
             folder: pending.request.folder,
             ticket,
@@ -771,7 +791,9 @@ impl Explorer {
             below: None,
         };
         shown.show(self.show_hidden, &mut self.matcher);
-        let kept = pending.select.and_then(|name| shown.visible_place(&name));
+        let kept = moved
+            .and_then(|name| shown.visible_place(&name))
+            .or_else(|| pending.select.and_then(|name| shown.visible_place(&name)));
         shown.following = following || kept.is_none();
         shown.selected = kept.or_else(|| shown.first());
         self.shown = Some(shown);
