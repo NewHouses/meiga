@@ -925,8 +925,9 @@ mod tests {
         let drive = std::env::var("SystemDrive").expect("the drive of Windows");
         let this_pc = read_now(THIS_PC).unwrap();
         assert!(names(&this_pc).contains(&format!(r"{}\", drive.to_ascii_uppercase()).as_str()));
-        // The distributions of this computer, as the profiles find them.
-        let found: Vec<String> = profiles::distributions()
+        // The distributions of this computer, as the profiles find them,
+        // with wsl.exe.
+        let found: Vec<String> = profiles::installed_distributions()
             .iter()
             .map(|name| wsl::root(name))
             .collect();

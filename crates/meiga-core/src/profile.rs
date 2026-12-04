@@ -199,7 +199,7 @@ impl Launch {
         system: &str,
         distribution: Option<&Distribution>,
     ) -> Result<Self, Refused> {
-        if !prompt::writable(folder) {
+        if folder.is_empty() || !prompt::possible(folder) {
             return Err(Refused::Name);
         }
         Ok(
@@ -219,8 +219,12 @@ impl Launch {
                             }
                             linux
                         }
-                        // One backslash at the end, as the one of a root, would
-                        // quote the closing quote: two give one.
+                        // Nor does a folder of Windows give it a control
+                        // character; one backslash at the end, as the one of
+                        // a root, would quote the closing quote: two give one.
+                        None if folder.chars().any(char::is_control) => {
+                            return Err(Refused::Name);
+                        }
                         None if folder.ends_with('\\') => format!("{folder}\\"),
                         None => folder.to_owned(),
                     };
@@ -244,13 +248,13 @@ impl Launch {
 /// ([`Launch::at`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Refused {
-    /// meiga cannot write the folder in the command line of its program
-    /// ([`prompt::writable`]): an empty one; one that cannot be a path of
-    /// Windows, as one that a shell gave with a quote, which would end the
-    /// `--cd` and give `wsl.exe` other arguments (ADR 0041); one with a
-    /// control character; or one whose path of Linux `wsl.exe` cannot take
+    /// meiga cannot give it the folder: an empty one; one that cannot be a
+    /// path of Windows ([`prompt::possible`]), as one that a shell gave with
+    /// a quote, which would end the `--cd` and give `wsl.exe` other
+    /// arguments (ADR 0041); and, for a `wsl.exe`, one whose `--cd` would
+    /// have a control character, or whose path of Linux it cannot take
     /// ([`takes`]), with the characters that WSL gives as others in Windows
-    /// (ADR 0042).
+    /// (ADR 0042). A program that starts in the folder takes those.
     Name,
     /// Its program has no path for it: a `wsl.exe` whose distribution has
     /// none, as for a folder of the network or of another distribution,
@@ -1017,16 +1021,34 @@ mod tests {
             "wsl --cd /tmp"
         );
         // A folder that a shell gave, and that cannot be one, as with the
-        // quote that would end --cd, nor an empty one, nor one with a control
-        // character.
+        // quote that would end --cd, nor an empty one. With a control
+        // character, which Windows allows from DEL on, a program starts in
+        // it, and the --cd of WSL does not take it.
         for launch in [&pwsh, &cmd, &ubuntu] {
-            for folder in [r#"C:\x" -e calc.exe ""#, r"C:\a|b", "", "C:\\a\tb"] {
+            for folder in [r#"C:\x" -e calc.exe ""#, r"C:\a|b", ""] {
                 assert_eq!(
                     launch.at(folder, SYSTEM, None),
                     Err(Refused::Name),
                     "{folder}"
                 );
             }
+        }
+        for folder in ["C:\\a\u{7f}b", "C:\\a\u{85}b"] {
+            for launch in [&pwsh, &cmd] {
+                assert_eq!(
+                    launch
+                        .at(folder, SYSTEM, None)
+                        .unwrap()
+                        .preferred
+                        .as_deref(),
+                    Some(folder)
+                );
+            }
+            assert_eq!(
+                ubuntu.at(folder, SYSTEM, None),
+                Err(Refused::Name),
+                "{folder}"
+            );
         }
     }
 

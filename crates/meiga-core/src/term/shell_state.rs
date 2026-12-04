@@ -223,7 +223,9 @@ impl ShellState {
         mem::take(&mut self.changed)
     }
 
-    /// Whether the folder changed since the last time that this was asked.
+    /// Whether the folder changed since the last time that this was asked,
+    /// also by another distribution of WSL, which its folders of Linux are
+    /// in.
     pub(super) fn take_folder_changed(&mut self) -> bool {
         mem::take(&mut self.folder_changed)
     }

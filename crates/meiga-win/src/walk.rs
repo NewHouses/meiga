@@ -12,14 +12,13 @@
 //! their names, without upper or lower case, as Windows compares them, and
 //! the hidden entries, unless the search counts them: in a folder of a
 //! distribution of WSL, also the ones whose names start with a dot, as the
-//! explorer hides them (ADR 0042). It does not go into a
-//! link, a symbolic link or a junction, which could make it walk a folder
-//! twice or forever, nor into a folder whose entries are not all on the
-//! disk, as the ones of OneDrive that are only in the cloud, which listing
-//! would bring from the network, nor into one whose name is not valid
-//! UTF-16, whose path it cannot write: it finds those, but it does not walk
-//! them. It stops at its [`Limits`]: [`DEPTH`] folders down, [`ENTRIES`]
-//! entries, or [`TIME`].
+//! explorer hides them (ADR 0042). It does not go into a link, a symbolic
+//! link or a junction, which could make it walk a folder twice or forever,
+//! nor into a folder whose entries are not all on the disk, as the ones of
+//! OneDrive that are only in the cloud, which listing would bring from the
+//! network, nor into one whose name is not valid UTF-16, whose path it
+//! cannot write: it finds those, but it does not walk them. It stops at its
+//! [`Limits`]: [`DEPTH`] folders down, [`ENTRIES`] entries, or [`TIME`].
 //!
 //! It keeps the names of what it walked, and the path of each folder that it
 //! walked once: each filter filters them again, a chunk at a time, so that

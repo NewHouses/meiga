@@ -216,7 +216,7 @@ struct Distribution {
 /// menu of the profiles: the default one first, and then the others by
 /// name, without the ones that are not installed, nor the engines of Docker
 /// Desktop and Rancher Desktop. None if WSL has none.
-pub fn distributions() -> Vec<String> {
+fn distributions() -> Vec<String> {
     let default = string_value(HKEY_CURRENT_USER, LXSS, "DefaultDistribution");
     let found = subkeys(HKEY_CURRENT_USER, LXSS)
         .into_iter()

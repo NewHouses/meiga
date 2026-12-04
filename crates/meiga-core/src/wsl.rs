@@ -257,7 +257,7 @@ mod tests {
         // A folder of the drives that is not absolute is none.
         assert_eq!(made("Ubuntu", Some("mnt/")).unwrap().drives(), None);
         assert_eq!(made("Ubuntu", None).unwrap().drives(), None);
-        for name in ["", "a/b", r"a\b", "a:b", "a\tb", "a?"] {
+        for name in ["", "a/b", r"a\b", "a:b", "a\tb", "a?", "a\0b"] {
             assert_eq!(made(name, Some("/mnt/")), None, "{name:?}");
         }
     }

@@ -575,7 +575,7 @@ fn the_explorer_takes_bash_in_wsl_to_its_own_folders_by_their_paths_of_windows()
     }
     let dot = listing.get(listing.position(".hidden").unwrap()).unwrap();
     assert!(dot.kind.hidden);
-    // This PC has its root, after the drives.
+    // This PC has its root.
     let this_pc = folders::read(THIS_PC, &AtomicBool::new(false)).unwrap();
     assert!(this_pc.position(&wsl::root(&name)).is_some(), "{name}");
     let mut session = Session::start(&line, &folders.environment(true));

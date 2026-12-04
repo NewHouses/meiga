@@ -37,10 +37,10 @@
 //! not counted; it shows the median of the rounds, as the keys of a typing
 //! take their time, and the lowest and the highest time: of 11 rounds
 //! unless `--rounds` says otherwise, or of 3 through 9P, where each search
-//! below `/usr` walks up to its limit of 5 s. The gate is the slowest first entries of a name
-//! that some entries have, typed and pasted; only a run with
-//! `source\repos` measures the budget, and the folder that it makes up,
-//! the same work in less.
+//! below `/usr` walks up to its limit of 5 s. The gate is the slowest first
+//! entries of a name that some entries have, typed and pasted; only a run
+//! with `source\repos` measures the budget, and the folder that it makes
+//! up, the same work in less.
 
 use std::fs;
 use std::path::{Path, PathBuf};
