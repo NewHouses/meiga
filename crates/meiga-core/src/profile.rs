@@ -152,8 +152,7 @@ impl Launch {
     /// otherwise in its own; and a `wsl.exe` from `system`, also the program
     /// of the command line of meiga, in a folder of Linux, as `--cd`, which
     /// nobody checks: WSL starts in `/` if it is not there. `None` otherwise,
-    /// and for a folder that `wsl.exe` cannot take: with a quote, or with a
-    /// backslash at the end, which would quote the closing quote; or one of
+    /// and for a folder that `wsl.exe` cannot take ([`takes`]); or one of
     /// `distribution`, where the bash of the tab said that it runs (ADR
     /// 0042), if the `wsl.exe` runs another one, as when that bash runs
     /// inside it. A `wsl.exe` that chooses its folder itself, with `--cd` or
@@ -171,9 +170,7 @@ impl Launch {
                 ..self.clone()
             }),
             (ShellFolder::Url { path, .. }, Some(wsl))
-                if !path.contains('"')
-                    && !path.ends_with('\\')
-                    && !wsl.runs_another(distribution) =>
+                if takes(path) && !wsl.runs_another(distribution) =>
             {
                 Some(Self {
                     command: wsl.command(path),
@@ -192,41 +189,33 @@ impl Launch {
     /// `preferred` folder, which the session tries first, and otherwise in
     /// its own; a `wsl.exe` from `system` gets it as `--cd`: with
     /// `distribution`, the one of WSL where its bash said that it runs (ADR
-    /// 0042), as its path of Linux there, and `None` if it has none, as one
-    /// of the network or of another distribution, where WSL would not
-    /// start; without it, as a folder of Windows, which WSL takes on a drive
-    /// and in its own distribution, as Windows Terminal gives it. A
-    /// `wsl.exe` that chooses its folder itself, with `--cd` or `~`, keeps
-    /// it. `None` for a folder that cannot be a path of Windows
-    /// ([`prompt::possible`]), as one that a shell gave with a quote, which
-    /// would end the `--cd` and give `wsl.exe` other arguments (ADR 0041), or
-    /// an empty one; and for a `wsl.exe` that runs another distribution than
-    /// `distribution`, as when that bash runs inside it.
+    /// 0042), as its path of Linux there; without it, as a folder of
+    /// Windows, which WSL takes on a drive and in its own distribution, as
+    /// Windows Terminal gives it. A `wsl.exe` that chooses its folder itself,
+    /// with `--cd` or `~`, keeps it. Why it cannot ([`Refused`]) otherwise.
     pub fn at(
         &self,
         folder: &str,
         system: &str,
         distribution: Option<&Distribution>,
-    ) -> Option<Self> {
-        if folder.is_empty() || !prompt::possible(folder) {
-            return None;
+    ) -> Result<Self, Refused> {
+        if !prompt::writable(folder) {
+            return Err(Refused::Name);
         }
-        Some(
+        Ok(
             match self.wsl.clone().or_else(|| wsl(&self.command, system)) {
                 Some(wsl) => {
                     // The paths of a bash of another distribution, started
                     // inside it, are not the ones of the one that it runs.
                     if wsl.runs_another(distribution) {
-                        return None;
+                        return Err(Refused::Path);
                     }
                     let directory = match distribution {
-                        // As a folder of its shell ([`Launch::in_folder`]): a
-                        // quote would end the --cd, and a backslash at the end
-                        // would quote the closing quote.
+                        // As a folder of its shell ([`Launch::in_folder`]).
                         Some(distribution) => {
-                            let linux = distribution.linux_path(folder)?;
-                            if linux.contains('"') || linux.ends_with('\\') {
-                                return None;
+                            let linux = distribution.linux_path(folder).ok_or(Refused::Path)?;
+                            if !takes(&linux) {
+                                return Err(Refused::Name);
                             }
                             linux
                         }
@@ -249,6 +238,35 @@ impl Launch {
             },
         )
     }
+}
+
+/// Why a new tab cannot start in a folder that the explorer chose
+/// ([`Launch::at`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Refused {
+    /// meiga cannot write the folder in the command line of its program
+    /// ([`prompt::writable`]): an empty one; one that cannot be a path of
+    /// Windows, as one that a shell gave with a quote, which would end the
+    /// `--cd` and give `wsl.exe` other arguments (ADR 0041); one with a
+    /// control character; or one whose path of Linux `wsl.exe` cannot take
+    /// ([`takes`]), with the characters that WSL gives as others in Windows
+    /// (ADR 0042).
+    Name,
+    /// Its program has no path for it: a `wsl.exe` whose distribution has
+    /// none, as for a folder of the network or of another distribution,
+    /// which WSL would not translate, and whose shell would start in its
+    /// home folder; or one that runs another distribution than the one of
+    /// its bash, as when that bash runs inside it, whose paths of Linux are
+    /// not its own (ADR 0042).
+    Path,
+}
+
+/// Whether `wsl.exe` takes `path`, a path of Linux, as `--cd "…"`: without
+/// a quote, which would end it, a backslash at the end, which would quote
+/// the closing quote, nor a control character, which meiga does not put in
+/// a command line, as it does not write one at a prompt.
+fn takes(path: &str) -> bool {
+    !path.contains('"') && !path.ends_with('\\') && !path.chars().any(char::is_control)
 }
 
 /// The profiles of the menu, and the default one, which the button + and
@@ -823,8 +841,14 @@ mod tests {
             again.command,
             r#""C:\WINDOWS\system32\wsl.exe" --cd "/srv" -d Ubuntu"#
         );
-        // What wsl.exe cannot take, and a folder of Windows: none.
-        for folder in [linux("/tmp/a\"b"), linux(r"/tmp/a\"), windows(r"C:\x")] {
+        // What wsl.exe cannot take, also a control character, and a folder of
+        // Windows: none.
+        for folder in [
+            linux("/tmp/a\"b"),
+            linux(r"/tmp/a\"),
+            linux("/tmp/a\tb"),
+            windows(r"C:\x"),
+        ] {
             assert_eq!(ubuntu.in_folder(&folder, SYSTEM, None), None, "{folder:?}");
         }
         // The folder of a bash of the same distribution, as its mark B says
@@ -918,7 +942,7 @@ mod tests {
         for distribution in [None, Some(&ubuntu_wsl)] {
             assert_eq!(
                 pwsh.at(r"D:\a b\ñ", SYSTEM, distribution),
-                Some(Launch {
+                Ok(Launch {
                     preferred: Some(r"D:\a b\ñ".to_owned()),
                     ..pwsh.clone()
                 })
@@ -949,8 +973,10 @@ mod tests {
             r#""C:\WINDOWS\system32\wsl.exe" --cd "C:\\" -d Ubuntu"#
         );
         // With the distribution where its bash runs, the path of Linux in it,
-        // also on a drive; and none for one of another distribution, of the
-        // network, or that the --cd would not take.
+        // also on a drive. Without a path in it, for one of another
+        // distribution or of the network; and one that the --cd would not
+        // take, with a quote, a backslash at the end or a control character,
+        // which meiga cannot write.
         let at = |folder| {
             ubuntu
                 .at(folder, SYSTEM, Some(&ubuntu_wsl))
@@ -958,25 +984,31 @@ mod tests {
         };
         assert_eq!(
             at(r"\\wsl.localhost\Ubuntu\home\ana").as_deref(),
-            Some(r#""C:\WINDOWS\system32\wsl.exe" --cd "/home/ana" -d Ubuntu"#)
+            Ok(r#""C:\WINDOWS\system32\wsl.exe" --cd "/home/ana" -d Ubuntu"#)
         );
         assert_eq!(
             at("C:\\a b\\x\u{F03A}y").as_deref(),
-            Some(r#""C:\WINDOWS\system32\wsl.exe" --cd "/mnt/c/a b/x:y" -d Ubuntu"#)
+            Ok(r#""C:\WINDOWS\system32\wsl.exe" --cd "/mnt/c/a b/x:y" -d Ubuntu"#)
         );
+        for folder in [r"\\wsl.localhost\Debian\home", r"\\server\share"] {
+            assert_eq!(at(folder), Err(Refused::Path), "{folder}");
+        }
         for folder in [
-            r"\\wsl.localhost\Debian\home",
-            r"\\server\share",
             "\\\\wsl.localhost\\Ubuntu\\a\u{F022}b",
             "\\\\wsl.localhost\\Ubuntu\\a\u{F05C}",
+            "\\\\wsl.localhost\\Ubuntu\\a\u{F009}b",
         ] {
-            assert_eq!(at(folder), None, "{folder}");
+            assert_eq!(at(folder), Err(Refused::Name), "{folder}");
         }
         // Nor, in a tab of Ubuntu, a bash of Debian started inside it, whose
         // paths are not the ones of Ubuntu, also on a drive.
         let debian = Distribution::new("Debian", Some("/mnt/")).unwrap();
         for folder in [r"\\wsl.localhost\Debian\home", r"C:\x"] {
-            assert_eq!(ubuntu.at(folder, SYSTEM, Some(&debian)), None, "{folder}");
+            assert_eq!(
+                ubuntu.at(folder, SYSTEM, Some(&debian)),
+                Err(Refused::Path),
+                "{folder}"
+            );
         }
         // A wsl.exe that chooses its folder itself keeps it.
         let fixed = Launch::command_line("wsl --cd /tmp", OFF);
@@ -985,11 +1017,16 @@ mod tests {
             "wsl --cd /tmp"
         );
         // A folder that a shell gave, and that cannot be one, as with the
-        // quote that would end --cd, nor an empty one.
+        // quote that would end --cd, nor an empty one, nor one with a control
+        // character.
         for launch in [&pwsh, &cmd, &ubuntu] {
-            assert_eq!(launch.at(r#"C:\x" -e calc.exe ""#, SYSTEM, None), None);
-            assert_eq!(launch.at(r"C:\a|b", SYSTEM, None), None);
-            assert_eq!(launch.at("", SYSTEM, None), None);
+            for folder in [r#"C:\x" -e calc.exe ""#, r"C:\a|b", "", "C:\\a\tb"] {
+                assert_eq!(
+                    launch.at(folder, SYSTEM, None),
+                    Err(Refused::Name),
+                    "{folder}"
+                );
+            }
         }
     }
 

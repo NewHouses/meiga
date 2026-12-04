@@ -12,8 +12,9 @@
 //! the menu (ADR 0021). ↑ and ↓ move the selection, Page Up and Page Down a
 //! page, and Home and End to the first and the last entry; → goes into the
 //! folder that is selected; ← and Alt+↑ go up, to the folder where it was,
-//! or from a root to This PC, which lists the drives; Ctrl+H shows or hides
-//! the hidden entries, until meiga ends; and F5 reads the folder again.
+//! or from a root to This PC, which lists the drives and the distributions
+//! of WSL; Ctrl+H shows or hides the hidden entries, until meiga ends; and
+//! F5 reads the folder again.
 //!
 //! Enter takes the shell of the tab to the folder that is selected, and
 //! writes the path of a file at its prompt; Shift+Enter takes it to the
@@ -397,7 +398,8 @@ pub enum Cannot {
     /// The name of the entry is not valid UTF-16, or its path has a control
     /// character, which the shells read as keys, or one that Windows does
     /// not allow in a name, as `"`, which the folder that a shell gave can
-    /// have (ADR 0041).
+    /// have (ADR 0041); or, for a new tab of WSL, its path of Linux has one
+    /// that `wsl.exe` does not take in its `--cd` (ADR 0042).
     Name,
     /// The program of the tab ended.
     Ended,
@@ -411,7 +413,10 @@ pub enum Cannot {
     NotReady,
     /// A program uses the alternate screen, as the full-screen ones do.
     FullScreen,
-    /// The shell has no path for that one: one of the network in WSL.
+    /// The shell has no path for that one: in WSL, one of the network, of
+    /// another distribution, or on a drive that it does not mount; and a new
+    /// tab of a `wsl.exe` that runs another distribution than the one of its
+    /// bash (ADR 0042).
     Path,
     /// After Ctrl+C, no new prompt came in time.
     NotCleared,
