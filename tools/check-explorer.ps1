@@ -99,12 +99,13 @@ that:
   opens a tab there, right after the tab of the panel, also when another
   tab follows it; and the panel closes after each (subphase 5.5);
 - with WSL, in a bash of a distribution of WSL inside a copy of the tab with
-  the interactive PowerShell, in a folder of the check made in its /var/tmp: the
-  panel opens at the folder of the bash, through \\wsl.localhost, and Enter
-  on a folder takes the bash there; from the root of the distribution, the
-  folder where it mounts the drive of Windows goes to the drive, and
-  Shift+Enter in its Windows takes the bash there, as /mnt/c/Windows
-  (subphase 5.6); without WSL, as in CI, the check says so;
+  the interactive PowerShell, in a folder of the check made in its
+  /var/tmp: the panel opens at the folder of the bash, through
+  \\wsl.localhost, and Enter on a folder takes the bash there; from the root
+  of the distribution, the folder where it mounts the drive of Windows goes
+  to the drive, and Shift+Enter in its Windows takes the bash there, as
+  /mnt/c/Windows (subphase 5.6); without WSL, as in CI, or without bash 5.1
+  in the distribution, the check says so;
 - with the panel open, closing the window ends meiga.exe with exit code 0.
 
 The first OK line tells how long the frames that opened the panel took to
@@ -621,7 +622,7 @@ $steps = @(
 foreach ($step in $steps) {
     # The check uses four or five of the steps that read the keys, and its
     # last steps, with the shells, take more than a minute: it waits up to
-    # 10 min for each, and then ends, with its tab, if the check stopped
+    # 10 min for each, and then ends with exit code 1, if the check stopped
     # without closing the window.
     if (-not $go.WaitOne(600000)) { exit 1 }
     [IO.File]::AppendAllText($Log, "$(& $step)`n")
@@ -703,16 +704,22 @@ if ($LASTEXITCODE -ne 0) { throw "icacls could not deny listing $locked`: exit c
 
 # The distributions of WSL that meiga finds, as check-shell.ps1 finds one:
 # installed (State 1), and not the engines of Docker Desktop or Rancher
-# Desktop; in the order of meiga, the default one first and then the others
-# by name. This PC lists them after the drives (ADR 0042). Step 14 makes the
-# folder of the check in /var/tmp of the first one, through its share, with
-# beta and notes.md, and the files of its bash next to it: the bash of the
-# check reads one, and its prompts write the other. Not in /tmp: systemd
-# empties it when the distribution starts, which the share does when the
-# distribution is stopped, after it wrote there.
+# Desktop, if the folder of the system has wsl.exe; in the order of meiga,
+# the default one first and then the others by name. This PC lists them
+# after the drives (ADR 0042). Step 14 makes the folder of the check in
+# /var/tmp of the first one, through its share, with beta and notes.md, and
+# the files of its bash next to it: the bash of the check reads one, and its
+# prompts write the other. Not in /tmp: systemd empties it when the
+# distribution starts, which the share does when the distribution is
+# stopped, after it wrote there. Its bash has to be 5.1 or newer, as for
+# meiga.bash, which it loads: otherwise, as without WSL, the check says that
+# it leaves out the step. And it mounts the drives in /mnt/, as WSL does
+# unless /etc/wsl.conf says another folder, which the check does not read.
 $lxss = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss'
 $default = (Get-ItemProperty -LiteralPath $lxss -ErrorAction Ignore).DefaultDistribution
+$wslExe = Test-Path -LiteralPath (Join-Path ([Environment]::SystemDirectory) 'wsl.exe')
 $distributions = @(Get-ChildItem $lxss -ErrorAction Ignore |
+        Where-Object { $wslExe } |
         ForEach-Object { Get-ItemProperty -LiteralPath $_.PSPath } |
         Where-Object {
             $_.PSObject.Properties['DistributionName'] -and $_.PSObject.Properties['State'] -and
@@ -721,8 +728,13 @@ $distributions = @(Get-ChildItem $lxss -ErrorAction Ignore |
         Sort-Object { $_.PSChildName -ne $default }, DistributionName |
         ForEach-Object DistributionName)
 $distribution = $distributions | Select-Object -First 1
+$bashVersion = if ($distribution) {
+    "$(& wsl.exe -d $distribution -e bash -c 'echo $((BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1]))' 2>$null)".Trim()
+}
 $linux = "/var/tmp/meiga-explorer-$PID"
-$linuxShare = if ($distribution) { "\\wsl.localhost\$distribution$($linux.Replace('/', '\'))" }
+$linuxShare = if ($bashVersion -match '^\d+$' -and [int]$bashVersion -ge 501) {
+    "\\wsl.localhost\$distribution$($linux.Replace('/', '\'))"
+}
 
 # As per monitor (v2), the same as meiga, the size of the window is in pixels.
 $previousDpi = $api::SetThreadDpiAwarenessContext([IntPtr]::new(-4))
@@ -2373,15 +2385,16 @@ function global:w {
     Write-Host 'OK: Enter in a tab whose program tells no prompt does not go into the folder, and the note says why; in a copy with PowerShell and the shell integration, Enter on beta takes the shell there, without a Ctrl+C before, Enter on info.log writes its path at the prompt, Enter on many after abc at the prompt cancels it with Ctrl+C and takes the shell there, as the history of the shell and its prompts tell, with xyz selected, which Ctrl+C copies, the note says after 2 s that the shell did not cancel its line, unless a key or a click came first, and Ctrl+Enter on many opens a tab in it, right after the one of the shell, before the next one; the panel closed after each.'
 
     # 14. A bash of WSL (ADR 0042), which w runs in a copy of the tab with the
-    # interactive PowerShell, in the folder of the check made in /var/tmp of the
-    # distribution: the panel opens there, through \\wsl.localhost, and Enter
-    # on beta takes the bash there, as its prompts tell. From the root of the
-    # distribution, mnt and c, which the filter finds, go to the drive of
-    # Windows, where WSL mounts it, which the share does not serve: there, →
-    # goes into the folder of Windows, and Shift+Enter takes the bash to it,
-    # as /mnt/c/Windows. exit ends the bash, and Ctrl+Shift+W closes the tab.
-    # Without WSL, as in CI, the check says so.
-    if ($distribution) {
+    # interactive PowerShell, in the folder of the check made in /var/tmp of
+    # the distribution: the panel opens there, through \\wsl.localhost, and
+    # Enter on beta takes the bash there, as its prompts tell. From the root
+    # of the distribution, mnt and c, which the filter finds, go to the drive
+    # of Windows, where WSL mounts it, which the share does not serve: there,
+    # → goes into the folder of Windows, and Shift+Enter takes the bash to
+    # it, as /mnt/c/Windows. exit ends the bash, and Ctrl+Shift+W closes the
+    # tab. Without WSL, as in CI, or without bash 5.1 in the distribution,
+    # the check says so.
+    if ($linuxShare) {
         $null = New-Item -ItemType Directory -Force -Path (Join-Path $linuxShare 'beta')
         $null = New-Item -ItemType File -Force -Path (Join-Path $linuxShare 'notes.md')
         $bashrc = @(
@@ -2456,6 +2469,9 @@ function global:w {
         Wait-Title 'meiga-explorer-1' 'After Ctrl+Shift+W closed the tab of the bash of WSL'
         Wait-Quiet 400
         Write-Host "OK: in a bash of WSL, in $distribution, inside a copy of the tab with PowerShell, the panel opens at its folder through \\wsl.localhost, and Enter on beta takes the bash there; from the root of the distribution, mnt and $("$systemLetter".ToLowerInvariant()) go to the drive $systemLetter`:, where Shift+Enter in $windows takes the bash to $mounted."
+    }
+    elseif ($distribution) {
+        Write-Host "OK: $distribution, the first distribution of WSL here, has no bash 5.1 or newer ($bashVersion): the panel in a bash of WSL is left out."
     }
     else {
         Write-Host 'OK: WSL has no distribution here: the panel in a bash of WSL is left out.'
