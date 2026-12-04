@@ -9,11 +9,15 @@ does in the tabs of meiga, types their commands through a pipe, and checks
 the sequences that they write (ADR 0035):
 
 - the folder with OSC 7, percent-encoded, at each prompt, also with spaces,
-  accents, percent signs and control characters; A and B around the prompt;
-  C before each command that runs, and D with its exit code after it, but
-  neither after an empty line, a comment or a syntax error;
+  accents, percent signs and control characters; A and B around the prompt,
+  with the shell in B, meiga=bash (ADR 0041); C before each command that
+  runs, and D with its exit code after it, but neither after an empty line,
+  a comment or a syntax error; and D when bash ends;
 - the prompt commands of the user, as text or as an array, still see the
-  real $?, PIPESTATUS and $_, and the one of meiga goes last;
+  real $?, PIPESTATUS and $_, and the one of meiga goes last; and the trap
+  of EXIT of the user still runs after the D of the end, with the real $?,
+  also when set -e ends the shell, and a trap of ERR runs once for each
+  command that fails;
 - a theme that rewrites PS1 at each prompt, a prompt that already writes A
   and B, and a PS0 of the user: one A and one B per prompt, and C after PS0;
   and, without line editing, a folder whose name looks like a command, which
@@ -21,7 +25,8 @@ the sequences that they write (ADR 0035):
 - set -u, shopt -u promptvars, the script loaded twice, and a bash inside
   another one;
 - where it does nothing: a bash that is not interactive, Git Bash, and sh,
-  unless sh is bash itself, as in Fedora or Arch;
+  unless sh is bash itself, as in Fedora or Arch; and a bash -ic, which
+  shows no prompt, writes no D at its end;
 - the line of the installer, which loads the script only with MEIGA_BASH;
 - the installer: it asks, adds the line once, on a line of its own, and
   warns when ~/.bash_profile does not read ~/.bashrc.
