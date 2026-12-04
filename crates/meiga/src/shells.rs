@@ -3,10 +3,7 @@
 //! button + opens; the environment of their programs; and the shell
 //! integration of PowerShell (ADR 0033), of cmd (ADR 0034) and of bash in WSL
 //! (ADR 0035). And the shortcuts, which `config.toml` changes too (ADR
-//! 0023), the folders that the search of the explorer skips (ADR 0040), and
-//! the name of this computer, with which the explorer knows a shell of WSL
-//! in a tab of another program, as PowerShell, cmd or a bash of Windows (ADR
-//! 0041).
+//! 0023), and the folders that the search of the explorer skips (ADR 0040).
 //!
 //! meiga reads `%APPDATA%\meiga\config.toml` once, when it starts, and
 //! finds the shells then and each time that the menu of the profiles opens,
@@ -44,10 +41,6 @@ pub struct Shells {
     block: Vec<u16>,
     /// The home folder of the user, where the profiles start.
     home: Option<String>,
-    /// The name of this computer, which a shell of WSL gives with its
-    /// folders also from a tab of another program, as PowerShell, cmd or a
-    /// bash of Windows (subphase 5.5).
-    computer: Option<String>,
     /// The folder of the system, where `wsl.exe` is.
     system: String,
     /// The path of the shell integration that PowerShell loads, unless the
@@ -95,7 +88,6 @@ impl Shells {
             config,
             block: terminal_environment(&environment, bash.as_deref()).block(),
             home: environment.get("USERPROFILE"),
-            computer: environment.get("COMPUTERNAME"),
             environment,
             system,
             script,
@@ -146,11 +138,6 @@ impl Shells {
     /// The folder of the system, where `wsl.exe` is.
     pub fn system(&self) -> &str {
         &self.system
-    }
-
-    /// The name of this computer, if Windows gives it.
-    pub fn computer(&self) -> Option<&str> {
-        self.computer.as_deref()
     }
 
     /// What the shell integration gives the shells.
@@ -351,7 +338,6 @@ mod tests {
             environment,
             block: Vec::new(),
             home: Some(r"C:\Users\ana".to_owned()),
-            computer: Some("ANA-PC".to_owned()),
             system: r"C:\WINDOWS\system32".to_owned(),
             script: Some(r"C:\Users\ana\AppData\Local\meiga\meiga.ps1".to_owned()),
             prompt: Some("$P$G!".to_owned()),
@@ -399,7 +385,6 @@ mod tests {
                 environment,
                 block: Vec::new(),
                 home: None,
-                computer: None,
                 system: String::new(),
                 script: None,
                 prompt: None,

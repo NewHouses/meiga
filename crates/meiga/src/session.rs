@@ -18,6 +18,7 @@ use meiga_core::profile::Launch;
 use meiga_core::prompt::Shell;
 use meiga_core::shell;
 use meiga_core::term::{Changes, Folder, IntegratedShell, Mark, Modes, Terminal};
+use meiga_core::wsl::Distribution;
 use meiga_win::Error;
 use meiga_win::conpty::{self, Command, Input, Output, Pty};
 use meiga_win::window::Waker;
@@ -30,7 +31,7 @@ const ERROR_DIRECTORY: i32 = 267;
 
 /// The shell of a tab at its prompt, as the explorer writes to it
 /// ([`Shared::at_prompt`]).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AtPrompt {
     pub shell: Shell,
     /// Its command line is as the shell left it, empty
@@ -130,6 +131,9 @@ pub struct NewFolder {
     /// started: for a `wsl.exe` that starts in the home folder of Linux,
     /// that one, also if the shell gave others before the window took any.
     pub first_path: Option<String>,
+    /// The distribution of WSL that the last mark B of the shell said, where
+    /// its folders of Linux are (ADR 0042).
+    pub distribution: Option<Distribution>,
 }
 
 impl Shared {
@@ -212,20 +216,27 @@ impl Shared {
     }
 
     /// The last folder that the shell gave, if it gave another one than
-    /// `current`, the one of the tab, since the window last took it, and it
-    /// is one of this computer (ADR 0036): a folder of another one, as in a
-    /// session of SSH, is not taken. With it, where the shell started.
-    pub fn take_folder(&mut self, current: Option<&Folder>) -> Option<NewFolder> {
+    /// `current`, the one of the tab, or its bash said another distribution
+    /// of WSL than `distribution`, the one of the tab (ADR 0042), since the
+    /// window last took it, and it is one of this computer (ADR 0036): a
+    /// folder of another one, as in a session of SSH, is not taken. With it,
+    /// where the shell started, and its distribution.
+    pub fn take_folder(
+        &mut self,
+        current: Option<&Folder>,
+        distribution: Option<&Distribution>,
+    ) -> Option<NewFolder> {
         if !mem::take(&mut self.folder_changed) {
             return None;
         }
         let shell = self.terminal.shell();
         shell
             .local_folder()
-            .filter(|&new| current != Some(new))
+            .filter(|&new| current != Some(new) || distribution != shell.distribution())
             .map(|folder| NewFolder {
                 folder: folder.clone(),
                 first_path: shell.first_path().map(str::to_owned),
+                distribution: shell.distribution().cloned(),
             })
     }
 
@@ -275,15 +286,15 @@ impl Shared {
     }
 
     /// The shell of `command`, the program of the tab, at its prompt, for
-    /// the explorer to write to it (subphase 5.5, ADR 0041), with `computer`
-    /// as the name of this computer: the last mark that it wrote is B, the
-    /// end of a prompt, which says the shell whose integration of meiga
-    /// wrote it, and meiga knows how to write to it ([`Shell::at`]).
+    /// the explorer to write to it (subphase 5.5, ADR 0041): the last mark
+    /// that it wrote is B, the end of a prompt, which says the shell whose
+    /// integration of meiga wrote it, and, for bash, its distribution of WSL
+    /// (ADR 0042), and meiga knows how to write to it ([`Shell::at`]).
     /// Otherwise, why it cannot: its program ended, a program uses the
     /// alternate screen, a command runs, the shell never wrote a mark, or a
     /// B that says no shell, or shows its prompt or ended a command, which
     /// is not the prompt yet, or it is one that meiga does not know.
-    pub fn at_prompt(&self, command: &str, computer: Option<&str>) -> Result<AtPrompt, Cannot> {
+    pub fn at_prompt(&self, command: &str) -> Result<AtPrompt, Cannot> {
         if self.ended {
             return Err(Cannot::Ended);
         }
@@ -300,8 +311,7 @@ impl Shared {
             Some(Mark::Command(Some(integration))) => integration,
             Some(_) => return Err(Cannot::NotReady),
         };
-        let kind =
-            Shell::at(integration, shell.local_folder(), command, computer).ok_or(Cannot::Shell)?;
+        let kind = Shell::at(integration, shell.distribution()).ok_or(Cannot::Shell)?;
         Ok(AtPrompt {
             shell: kind,
             untouched: self.terminal.prompt_untouched(),
@@ -610,11 +620,12 @@ mod tests {
     fn the_window_takes_the_folders_of_this_computer_once_they_change() {
         let mut shared = Shared::new(Terminal::new(GridSize::new(20, 2)));
         shared.screen_changed = true;
-        assert_eq!(shared.take_folder(None), None);
+        assert_eq!(shared.take_folder(None, None), None);
         let taken = |folder: &Folder, first_path: Option<&str>| {
             Some(NewFolder {
                 folder: folder.clone(),
                 first_path: first_path.map(str::to_owned),
+                distribution: None,
             })
         };
         // Another folder wakes the window up, once, until it takes it; a
@@ -626,14 +637,14 @@ mod tests {
         let changes = shared.terminal.feed(b"\x1b]9;9;C:\\y\x07");
         assert!(!shared.note(changes));
         let windows = Folder::Windows("C:\\y".to_owned());
-        assert_eq!(shared.take_folder(None), taken(&windows, None));
-        assert_eq!(shared.take_folder(None), None);
+        assert_eq!(shared.take_folder(None, None), taken(&windows, None));
+        assert_eq!(shared.take_folder(None, None), None);
         // The one of the tab again is no other one.
         let changes = shared
             .terminal
             .feed(b"\x1b]9;9;C:\\z\x07\x1b]9;9;C:\\y\x07");
         assert!(shared.note(changes));
-        assert_eq!(shared.take_folder(Some(&windows)), None);
+        assert_eq!(shared.take_folder(Some(&windows), None), None);
         // A folder of another computer, as after ssh, wakes it up, but the
         // window does not take it. Where the shell started is its first
         // folder of OSC 7, also if another one came before the window took
@@ -647,17 +658,36 @@ mod tests {
             .feed(b"\x1b]7;file://ana-pc/home/ana\x07\x1b]7;file://ana-pc/home/ana/src\x07");
         assert!(shared.note(changes));
         assert_eq!(
-            shared.take_folder(Some(&windows)),
+            shared.take_folder(Some(&windows), None),
             taken(&src, Some("/home/ana"))
         );
+        // The distribution of WSL that its B says comes with it: the same
+        // folder in another one is another folder (ADR 0042).
+        let changes = shared
+            .terminal
+            .feed(b"\x1b]133;B;meiga=bash;wsl=Ubuntu;mnt=/mnt/\x07");
+        assert!(shared.note(changes));
+        let ubuntu = Distribution::new("Ubuntu", Some("/mnt/"));
+        assert_eq!(
+            shared.take_folder(Some(&src), None),
+            Some(NewFolder {
+                distribution: ubuntu.clone(),
+                ..taken(&src, Some("/home/ana")).unwrap()
+            })
+        );
+        let changes = shared
+            .terminal
+            .feed(b"\x1b]133;B;meiga=bash;wsl=Ubuntu;mnt=/mnt/\x07");
+        assert!(!shared.note(changes));
+        assert_eq!(shared.take_folder(Some(&src), ubuntu.as_ref()), None);
         let changes = shared.terminal.feed(b"\x1b]7;file://server/srv\x07");
         assert!(shared.note(changes));
-        assert_eq!(shared.take_folder(Some(&src)), None);
+        assert_eq!(shared.take_folder(Some(&src), ubuntu.as_ref()), None);
         // A new program forgets what the last one did not take.
         let changes = shared.terminal.feed(b"\x1b]7;file://ana-pc/tmp\x07");
         assert!(shared.note(changes));
         shared.restart();
-        assert_eq!(shared.take_folder(Some(&src)), None);
+        assert_eq!(shared.take_folder(Some(&src), None), None);
     }
 
     #[test]
@@ -755,11 +785,8 @@ mod tests {
         const PWSH: &str = "pwsh";
         const CMD: &str = r"C:\WINDOWS\system32\cmd.exe";
         const GIT_BASH: &str = r#""C:\Program Files\Git\bin\bash.exe" -i -l"#;
-        let at = |shared: &Shared, command| {
-            shared
-                .at_prompt(command, Some("ANA-PC"))
-                .map(|at| (at.shell, at.untouched))
-        };
+        let at =
+            |shared: &Shared, command| shared.at_prompt(command).map(|at| (at.shell, at.untouched));
         let mut shared = Shared::new(Terminal::new(GridSize::new(40, 4)));
         // Without marks, or with a B that says no shell, as the one of the
         // recipe of Windows Terminal, meiga does not know the shell.
@@ -775,7 +802,7 @@ mod tests {
             .feed(b"\x1b]133;A\x07\x1b]9;9;\"C:\\x\"\x07PS> \x1b]133;B;meiga=powershell\x07");
         assert_eq!(at(&shared, PWSH), Ok((Shell::PowerShell, true)));
         assert_eq!(at(&shared, GIT_BASH), Ok((Shell::PowerShell, true)));
-        let prompts = shared.at_prompt(PWSH, None).unwrap().prompts;
+        let prompts = shared.at_prompt(PWSH).unwrap().prompts;
         // What the user types touches the command line.
         shared.terminal.feed(b"dir");
         assert_eq!(at(&shared, PWSH), Ok((Shell::PowerShell, false)));
@@ -791,7 +818,7 @@ mod tests {
         shared.terminal.feed(b"\x1b]133;A\x07");
         assert_eq!(at(&shared, PWSH), Err(Cannot::NotReady));
         shared.terminal.feed(b"C:\\x>\x1b]133;B;meiga=cmd\x07");
-        let again = shared.at_prompt(PWSH, None).unwrap();
+        let again = shared.at_prompt(PWSH).unwrap();
         assert_eq!(
             (again.shell, again.prompts, again.untouched),
             (Shell::Cmd, prompts + 1, true)
@@ -823,17 +850,18 @@ mod tests {
             .terminal
             .feed(b"\x1b]0;C:\\WINDOWS\\system32\\cmd.exe\x07");
         assert_eq!(at(&shared, CMD), Ok((Shell::Cmd, true)));
-        // bash of WSL, also in a tab of PowerShell, and in one of cmd, whose
-        // title says wsl, but not one in another computer, nor one whose B
-        // says no shell.
-        shared
-            .terminal
-            .feed(b"\x1b]7;file://ANA-PC/home/ana\x07\x1b]133;A\x07$ \x1b]133;B;meiga=bash\x07");
-        assert_eq!(at(&shared, PWSH), Ok((Shell::Wsl, true)));
+        // bash of WSL, in any tab, as its B says, with its distribution (ADR
+        // 0042), also with another computer; but not one whose B does not say
+        // it, as in another computer, nor one whose B says no shell.
+        let ubuntu = Shell::Wsl(Distribution::new("Ubuntu", Some("/mnt/")).unwrap());
+        shared.terminal.feed(
+            b"\x1b]7;file://ubuntu-box/home/ana\x07\x1b]133;A\x07$ \x1b]133;B;meiga=bash;wsl=Ubuntu;mnt=/mnt/\x07",
+        );
+        assert_eq!(at(&shared, PWSH), Ok((ubuntu.clone(), true)));
         shared
             .terminal
             .feed(b"\x1b]0;C:\\WINDOWS\\system32\\cmd.exe - wsl\x07");
-        assert_eq!(at(&shared, CMD), Ok((Shell::Wsl, true)));
+        assert_eq!(at(&shared, CMD), Ok((ubuntu, true)));
         shared
             .terminal
             .feed(b"\x1b]7;file://server/srv\x07\x1b]133;A\x07$ \x1b]133;B;meiga=bash\x07");
@@ -850,7 +878,7 @@ mod tests {
     #[test]
     fn the_command_that_waits_goes_at_a_new_prompt_with_its_line_untouched() {
         let mut shared = Shared::new(Terminal::new(GridSize::new(40, 4)));
-        let at = |shared: &Shared| shared.at_prompt("pwsh", None).unwrap();
+        let at = |shared: &Shared| shared.at_prompt("pwsh").unwrap();
         shared
             .terminal
             .feed(b"\x1b]133;A\x07PS> \x1b]133;B;meiga=powershell\x07");

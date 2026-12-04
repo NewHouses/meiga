@@ -29,7 +29,11 @@ the sequences that they write (ADR 0035):
   shows no prompt, writes no D at its end;
 - the line of the installer, which loads the script only with MEIGA_BASH;
 - the installer: it asks, adds the line once, on a line of its own, and
-  warns when ~/.bash_profile does not read ~/.bashrc.
+  warns when ~/.bash_profile does not read ~/.bashrc;
+- WSL (ADR 0042): where it mounts the drives, from mounts as WSL 2 and
+  WSL 1 write them; the distribution of WSL_DISTRO_NAME in B, with where it
+  mounts the drives, as WSL does by default; and, below a link of Linux,
+  the folder without it in OSC 7, as pwd -P gives it.
 
 On Windows the shells run in WSL, which gets the path of the script in
 MEIGA_BASH, translated as from meiga (MEIGA_BASH/p in WSLENV); elsewhere, the
@@ -225,8 +229,14 @@ New-Item -ItemType Directory -Force -Path $work | Out-Null
 try {
     $hostname = (Invoke-Bash 'printf %s "$HOSTNAME"').Output
     $url = "7;file://$(ConvertTo-Url $hostname)"
-    # The mark B of meiga says that bash wrote it (ADR 0041).
+    # The mark B of meiga says that bash wrote it (ADR 0041) and, in WSL,
+    # its distribution and where it mounts the drives, where WSL mounts them
+    # by default (ADR 0042).
+    $distribution = (Invoke-Bash 'printf %s "${WSL_DISTRO_NAME-}"').Output
     $b = '133;B;meiga=bash'
+    if ($distribution) {
+        $b += ";wsl=$(ConvertTo-Url $distribution);mnt=/mnt/"
+    }
     $prompt = @("$url/tmp", '133;A', $b)
     $ran = { param([int]$Code, [string]$Folder = '/tmp') @('133;C', "133;D;$Code", "$url$Folder", '133;A', $b) }
     $idle = @("$url/tmp", '133;A', $b)
@@ -387,8 +397,8 @@ PS1='\W> '
         'exit'
     )
     Assert-Sequences 'A shell without line editing' $result.Output @($prompt; & $ran 0 (ConvertTo-Url $folder); & $ran 0 (ConvertTo-Url $folder); & $ran 0; $end)
-    Assert-Text 'A shell without line editing' $result.Output "`e]133;A`a`$(echo ran)> `e]133;B;meiga=bash`a"
-    Assert-Text 'A shell without line editing' $result.Output "`e]133;B;meiga=bash`alate> "
+    Assert-Text 'A shell without line editing' $result.Output "`e]133;A`a`$(echo ran)> `e]$b`a"
+    Assert-Text 'A shell without line editing' $result.Output "`e]$b`alate> "
     Write-Host 'OK: a theme that rewrites PS1 at each prompt gets A and B again, once each, and C goes after its PS0, and does not stop what another tool adds after it; a prompt that already writes A and B gets neither, and its B says no shell; and without line editing, the prompt shows a folder named $(echo ran) as it is, without running it, and runs what the user adds after B.'
 
     # 4. Strict and plain shells, twice and inside another one.
@@ -511,6 +521,45 @@ PS1='\$ '
     }
     Assert-NoText 'The line' $result.Output 'No such file'
     Write-Host 'OK: the line of the installer loads the script with MEIGA_BASH, and does nothing, silently, with it empty, with a missing file or without it.'
+
+    # 8. WSL: the distribution, where it mounts the drives, and the links.
+    # Where it mounts the drives, from mounts as WSL 2 and WSL 1 write them.
+    $mounts = [ordered]@{
+        'wsl2'     = "none / ext4 rw 0 0`ndrivers /usr/lib/wsl/drivers 9p ro,aname=drivers;fmask=222 0 0`nC:\134 /mnt/c 9p rw,noatime,aname=drvfs;path=C:\;uid=0 0 0`n"
+        'wsl1'     = "rootfs / lxfs rw 0 0`nC: /mnt/c drvfs rw,noatime,case=off 0 0`n"
+        'top'      = "C:\134 /c 9p rw,aname=drvfs;path=C:\ 0 0`n"
+        'spaces'   = "D:\134 /win\040drives/d 9p rw,aname=drvfs;path=D:\ 0 0`n"
+        'by hand'  = "C:\134 /data 9p rw,aname=drvfs;path=C:\ 0 0`nE:\134 /mnt/e 9p rw,aname=drvfs;path=E:\ 0 0`n"
+        'none'     = "none / ext4 rw 0 0`ntmpfs /mnt/c tmpfs rw 0 0`n"
+    }
+    foreach ($name in $mounts.Keys) {
+        Set-WorkFile "mounts-$name" $mounts[$name]
+    }
+    $expected = [ordered]@{ 'wsl2' = '/mnt/'; 'wsl1' = '/mnt/'; 'top' = '/'; 'spaces' = '/win drives/'; 'by hand' = '/mnt/'; 'none' = ''; 'missing' = '' }
+    $lines = foreach ($name in $expected.Keys) {
+        "__meiga_find_drives `"`$MEIGA_CHECK/mounts-$name`"; printf '[%s=%s]\n' '$name' `"`$__meiga_drives`""
+    }
+    $result = Invoke-Interactive 'plain.bash' @($lines; 'exit')
+    foreach ($name in $expected.Keys) {
+        Assert-Text "The mounts $name" $result.Output "[$name=$($expected[$name])]"
+    }
+    # The distribution in B, percent-encoded, in any bash: with WSL_DISTRO_NAME.
+    $code = 'HOME=$(mktemp -d) || exit 99; trap ''rm -rf "$HOME"'' EXIT' + "`n" +
+    'WSL_DISTRO_NAME=''Ubuntu x'' HISTFILE= bash --noprofile --rcfile "$MEIGA_CHECK/plain.bash" -i'
+    $result = Invoke-Bash $code "exit`n"
+    $named = '133;B;meiga=bash;wsl=Ubuntu%20x' + $(if ($distribution) { ';mnt=/mnt/' } else { '' })
+    Assert-Sequences 'A bash of a distribution' $result.Output @("$url/tmp", '133;A', $named; $end)
+    # Below a link, the folder without it, as pwd -P gives it.
+    $real = "/tmp/meiga-check-bash-$PID/real"
+    $result = Invoke-Interactive 'plain.bash' @(
+        "mkdir -p '$real/sub' && ln -s real /tmp/meiga-check-bash-$PID/link && cd /tmp/meiga-check-bash-$PID/link/sub"
+        'echo "[$PWD]"'
+        "cd /tmp && rm -rf /tmp/meiga-check-bash-$PID"
+        'exit'
+    )
+    Assert-Text 'A folder below a link' $result.Output "[/tmp/meiga-check-bash-$PID/link/sub]"
+    Assert-Sequences 'A folder below a link' $result.Output @($prompt; & $ran 0 "$real/sub"; & $ran 0 "$real/sub"; & $ran 0; $end)
+    Write-Host 'OK: it finds where WSL mounts the drives in the mounts of WSL 2 and WSL 1, also in / and with spaces, not by a mount made by hand elsewhere, nor without drives; B says the distribution of WSL_DISTRO_NAME, percent-encoded, and where it mounts the drives; and below a link, OSC 7 gives the folder without it, as pwd -P, while $PWD keeps the link.'
 }
 finally {
     Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue

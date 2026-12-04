@@ -91,6 +91,7 @@ use meiga_core::term::History;
 use meiga_core::text::{self, CellChar};
 use meiga_core::ui::explorer::{Header, Layout, Part, Scroll, wrap};
 use meiga_core::ui::field::Field;
+use meiga_core::wsl::Distribution;
 use meiga_render::{Canvas, Font, FontStyle};
 use meiga_win::folders::{self, Readings};
 use meiga_win::walk::Searches;
@@ -561,6 +562,13 @@ impl ExplorerView {
     /// Whether the panel covers all of `area`.
     pub fn covers(&self, area: Rect) -> bool {
         self.panel().is_some_and(|panel| panel.contains(area))
+    }
+
+    /// The distribution of WSL where the shell of the tab of the panel runs,
+    /// if it is a bash of WSL (ADR 0042): going to its folders where it
+    /// mounts the drives goes to the drives ([`Explorer::set_distribution`]).
+    pub fn set_distribution(&mut self, distribution: Option<Distribution>) {
+        self.explorer.set_distribution(distribution);
     }
 
     /// Opens the panel in `folder`, a path of Windows, at `now`, over

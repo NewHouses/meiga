@@ -17,73 +17,64 @@
 //!   cmd reads as a `%` and nothing else. cmd cannot be in a folder of the
 //!   network: for one, `pushd "…"`, which gives it a free letter of drive
 //!   until `popd`, or until cmd ends.
-//! - A shell of Linux in WSL, as bash: `cd '…'`, with the path where WSL
-//!   mounts the drives of Windows, as `/mnt/c/…`, as Windows Terminal writes
-//!   it. Between single quotes, a POSIX shell reads a text as it is, and a
-//!   `'` goes as `'\''`. A folder of the network, or of WSL itself, has no
-//!   such path (subphase 5.6).
+//! - A shell of Linux in WSL, as bash: `cd '…'`, with the path of Linux of
+//!   the folder in its distribution ([`crate::wsl`], ADR 0042): on a drive,
+//!   where the distribution mounts it, as `/mnt/c/…`, and in the
+//!   distribution, through `\\wsl.localhost` or `\\wsl$`, its own, as
+//!   `/home/ana`. Between single quotes, a POSIX shell reads a text as it
+//!   is, and a `'` goes as `'\''`. A folder of the network, or of another
+//!   distribution, has no such path.
 //!
 //! A path with a control character, which Windows allows in a name from DEL
 //! on, cannot be written: the shells read the keys of those characters,
-//! and meiga sends no control characters as text ([`crate::paste`]).
+//! and meiga sends no control characters as text ([`crate::paste`]). Nor can
+//! one in WSL with the characters that WSL gives for the control characters
+//! of Linux, which it would turn into them.
 //!
 //! The shell is the one that the mark B says, which the shell integration of
 //! meiga writes at the end of each prompt ([`IntegratedShell`], ADR 0041), also
-//! inside another shell: with the quotes of another one, a name could run
-//! something, as `&` does in cmd, and ’ in PowerShell. And the path has to
-//! be one that Windows can have: the folder that a shell gave can be any
-//! text, also one with a `"`, which would close the quotes of cmd.
+//! inside another shell, and for bash, its distribution too: with the quotes
+//! of another one, a name could run something, as `&` does in cmd, and ’ in
+//! PowerShell. And the path has to be one that Windows can have: the folder
+//! that a shell gave can be any text, also one with a `"`, which would close
+//! the quotes of cmd.
 
 use std::borrow::Cow;
 
-use crate::shell::{self, push_powershell_literal};
-use crate::term::{Folder, IntegratedShell};
+use crate::shell::push_powershell_literal;
+use crate::term::IntegratedShell;
+use crate::wsl::Distribution;
 
 /// A shell at its prompt, as meiga writes to it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Shell {
     /// PowerShell 7 or Windows PowerShell.
     PowerShell,
     Cmd,
-    /// A shell of Linux in WSL, as bash.
-    Wsl,
+    /// A shell of Linux in WSL, as bash, in its distribution.
+    Wsl(Distribution),
 }
 
 impl Shell {
     /// The shell at the prompt of a tab, as `integration`, the shell that the
     /// last mark B says, tells: PowerShell and cmd, as they are; and bash,
-    /// only in WSL, when `folder`, the last folder that it gave, if it is one
-    /// of this computer, is a URL of WSL: in a tab whose program, `command`,
-    /// is `wsl.exe`; or, in any tab, without a computer, or of `localhost`,
-    /// or with the name of this computer, `computer`, as a WSL started from
-    /// PowerShell, cmd or a bash of Windows gives it. `None` for bash in
-    /// another computer. The bash of Git, whose folders are not the ones of
-    /// WSL, never says it: the script of meiga does nothing in it (ADR 0041).
-    pub fn at(
-        integration: IntegratedShell,
-        folder: Option<&Folder>,
-        command: &str,
-        computer: Option<&str>,
-    ) -> Option<Self> {
+    /// only in WSL, with `distribution`, the distribution that its B says
+    /// too (ADR 0042), in any tab. `None` for a bash whose B does not say it:
+    /// one in another computer, as through ssh, or one whose environment
+    /// lost it, as after `su -`. The bash of Git, whose folders are not the
+    /// ones of WSL, never says it: the script of meiga does nothing in it
+    /// (ADR 0041).
+    pub fn at(integration: IntegratedShell, distribution: Option<&Distribution>) -> Option<Self> {
         match integration {
             IntegratedShell::PowerShell => Some(Self::PowerShell),
             IntegratedShell::Cmd => Some(Self::Cmd),
-            IntegratedShell::Bash => {
-                let Folder::Url { host, .. } = folder? else {
-                    return None;
-                };
-                let here = shell::program_name(command).eq_ignore_ascii_case("wsl")
-                    || host.is_empty()
-                    || host.eq_ignore_ascii_case("localhost")
-                    || computer.is_some_and(|computer| computer.eq_ignore_ascii_case(host));
-                here.then_some(Self::Wsl)
-            }
+            IntegratedShell::Bash => distribution.cloned().map(Self::Wsl),
         }
     }
 
     /// The command that takes the shell to `folder`, a path of Windows,
     /// without the Enter that runs it: `None` if it cannot go there.
-    pub fn go_to(self, folder: &str) -> Option<String> {
+    pub fn go_to(&self, folder: &str) -> Option<String> {
         if !writable(folder) {
             return None;
         }
@@ -101,21 +92,36 @@ impl Shell {
                 };
                 Some(format!("{command} {}", cmd_quoted(&folder)))
             }
-            Self::Wsl => wsl_path(folder).map(|path| format!("cd {}", posix_quoted(&path))),
+            Self::Wsl(distribution) => {
+                linux_path(distribution, folder).map(|path| format!("cd {}", posix_quoted(&path)))
+            }
         }
     }
 
     /// `path`, a path of Windows, between the quotes of the shell, as it reads
     /// it: `None` if the shell cannot read it.
-    pub fn quote(self, path: &str) -> Option<String> {
+    pub fn quote(&self, path: &str) -> Option<String> {
         if !writable(path) {
             return None;
         }
         match self {
             Self::PowerShell => Some(powershell_quoted(path)),
             Self::Cmd => cmd_path(path).map(|path| cmd_quoted(&path)),
-            Self::Wsl => wsl_path(path).map(|path| posix_quoted(&path)),
+            Self::Wsl(distribution) => {
+                linux_path(distribution, path).map(|path| posix_quoted(&path))
+            }
         }
+    }
+
+    /// Whether the shell can get `path`, a path of Windows, as far as its
+    /// characters go: it is [`writable`] and, in WSL, it has none of the
+    /// characters that WSL gives for the control characters of Linux. One
+    /// that it can get, but that [`Shell::go_to`] or [`Shell::quote`] does
+    /// not give, is one that the shell has no path for.
+    pub fn takes(&self, path: &str) -> bool {
+        writable(path)
+            && !(matches!(self, Self::Wsl(_))
+                && path.chars().any(|c| ('\u{F000}'..='\u{F01F}').contains(&c)))
     }
 }
 
@@ -182,22 +188,13 @@ fn cmd_quoted(text: &str) -> String {
     quoted
 }
 
-/// `path`, a path of Windows on a drive, where WSL mounts it, as
-/// `/mnt/c/Users`, and a drive alone, as `/mnt/c`: `None` for another path,
-/// as one of the network.
-fn wsl_path(path: &str) -> Option<String> {
-    let path = path.strip_prefix(r"\\?\").unwrap_or(path);
-    if !is_drive_path(path) {
-        return None;
-    }
-    let mut linux = String::with_capacity(path.len() + 4);
-    linux.push_str("/mnt/");
-    linux.push(char::from(path.as_bytes()[0].to_ascii_lowercase()));
-    for part in path[3..].split('\\').filter(|part| !part.is_empty()) {
-        linux.push('/');
-        linux.push_str(part);
-    }
-    Some(linux)
+/// `path`, a path of Windows, as a path of Linux in `distribution`
+/// ([`Distribution::linux_path`]), without the control characters that the
+/// ones that WSL gives for them become: `None` otherwise.
+fn linux_path(distribution: &Distribution, path: &str) -> Option<String> {
+    distribution
+        .linux_path(path)
+        .filter(|linux| !linux.chars().any(char::is_control))
 }
 
 /// Whether `path` is on a drive, as `C:\` or `C:\Users`.
@@ -224,84 +221,33 @@ fn posix_quoted(text: &str) -> String {
 mod tests {
     use super::*;
 
-    const PWSH: &str = r#""C:\Program Files\PowerShell\7\pwsh.exe" -NoLogo"#;
-    const POWERSHELL: &str = r"C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe";
-    const CMD: &str = r"C:\WINDOWS\system32\cmd.exe";
-    const WSL: &str = r#""C:\WINDOWS\system32\wsl.exe" --cd "~" -d Ubuntu"#;
-    const GIT_BASH: &str = r#""C:\Program Files\Git\bin\bash.exe" -i -l"#;
-
-    fn windows() -> Folder {
-        Folder::Windows(r"C:\Users\ana".to_owned())
+    fn ubuntu() -> Distribution {
+        Distribution::new("Ubuntu", Some("/mnt/")).unwrap()
     }
 
-    fn url(host: &str) -> Folder {
-        Folder::Url {
-            host: host.to_owned(),
-            path: "/home/ana".to_owned(),
+    /// The three shells, the one of WSL in Ubuntu.
+    fn shells() -> [Shell; 3] {
+        [Shell::PowerShell, Shell::Cmd, Shell::Wsl(ubuntu())]
+    }
+
+    #[test]
+    fn powershell_and_cmd_are_the_ones_that_their_mark_says() {
+        // Also inside a bash of WSL, whose distribution was the last one.
+        for distribution in [Some(ubuntu()), None] {
+            let at = |integration| Shell::at(integration, distribution.as_ref());
+            assert_eq!(at(IntegratedShell::PowerShell), Some(Shell::PowerShell));
+            assert_eq!(at(IntegratedShell::Cmd), Some(Shell::Cmd));
         }
     }
 
     #[test]
-    fn powershell_and_cmd_are_the_ones_that_their_mark_says_in_any_tab() {
-        // Also inside another shell, and with a folder of OSC 7, as the
-        // one of oh-my-posh, or without one.
-        for command in [PWSH, POWERSHELL, CMD, WSL, GIT_BASH, r"C:\tools\nu.exe"] {
-            for folder in [Some(windows()), Some(url("PC")), None] {
-                let at = |integration| Shell::at(integration, folder.as_ref(), command, Some("PC"));
-                assert_eq!(
-                    at(IntegratedShell::PowerShell),
-                    Some(Shell::PowerShell),
-                    "{command} {folder:?}"
-                );
-                assert_eq!(
-                    at(IntegratedShell::Cmd),
-                    Some(Shell::Cmd),
-                    "{command} {folder:?}"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn bash_is_the_one_of_wsl_with_a_url_of_this_computer() {
-        let at = |folder: Option<Folder>, command, computer| {
-            Shell::at(IntegratedShell::Bash, folder.as_ref(), command, computer)
-        };
-        // In a tab of WSL, the folder already is one of this computer, also
-        // with another name.
+    fn bash_is_the_one_of_wsl_whose_mark_says_its_distribution() {
         assert_eq!(
-            at(Some(url("ubuntu-box")), WSL, Some("PC")),
-            Some(Shell::Wsl)
+            Shell::at(IntegratedShell::Bash, Some(&ubuntu())),
+            Some(Shell::Wsl(ubuntu()))
         );
-        assert_eq!(at(Some(url("ubuntu-box")), "wsl", None), Some(Shell::Wsl));
-        // A WSL started from PowerShell or cmd gives the name of the
-        // computer, in any case, or none.
-        for host in ["PC", "pc", "localhost", ""] {
-            for command in [PWSH, CMD] {
-                assert_eq!(
-                    at(Some(url(host)), command, Some("PC")),
-                    Some(Shell::Wsl),
-                    "{host} {command}"
-                );
-            }
-        }
-        // Another computer, as through ssh, or an unknown one.
-        assert_eq!(at(Some(url("server")), PWSH, Some("PC")), None);
-        assert_eq!(at(Some(url("PC")), PWSH, None), None);
-        // In a tab of a bash of Windows, as the one of Git, whose own B
-        // never says bash, or the one of the system, which starts WSL, a bash
-        // of WSL inside it, but not one of another computer.
-        for command in [GIT_BASH, r"C:\WINDOWS\system32\bash.exe"] {
-            assert_eq!(
-                at(Some(url("PC")), command, Some("PC")),
-                Some(Shell::Wsl),
-                "{command}"
-            );
-            assert_eq!(at(Some(url("server")), command, Some("PC")), None);
-        }
-        // A folder of Windows, or none, is not one of WSL.
-        assert_eq!(at(Some(windows()), WSL, Some("PC")), None);
-        assert_eq!(at(None, WSL, Some("PC")), None);
+        // Without it, as in another computer, it is none.
+        assert_eq!(Shell::at(IntegratedShell::Bash, None), None);
     }
 
     #[test]
@@ -379,8 +325,8 @@ mod tests {
     }
 
     #[test]
-    fn wsl_goes_to_the_folder_where_it_mounts_the_drive() {
-        let go = |folder| Shell::Wsl.go_to(folder);
+    fn wsl_goes_to_the_folder_of_linux_on_a_drive_or_in_its_distribution() {
+        let go = |folder| Shell::Wsl(ubuntu()).go_to(folder);
         assert_eq!(
             go(r"C:\Users\ana").as_deref(),
             Some("cd '/mnt/c/Users/ana'")
@@ -391,10 +337,31 @@ mod tests {
         );
         assert_eq!(go(r"C:\").as_deref(), Some("cd '/mnt/c'"));
         assert_eq!(go(r"\\?\E:\x").as_deref(), Some("cd '/mnt/e/x'"));
-        // Not on a drive: until subphase 5.6.
+        // In its distribution, with the characters that WSL gives for the
+        // ones that Windows does not allow, these ones.
+        assert_eq!(
+            go(r"\\wsl.localhost\Ubuntu\home\ana").as_deref(),
+            Some("cd '/home/ana'")
+        );
+        assert_eq!(go(r"\\wsl$\Ubuntu\").as_deref(), Some("cd '/'"));
+        assert_eq!(
+            go("\\\\wsl.localhost\\Ubuntu\\tmp\\a\u{F03A}b\\it\u{F022}s\u{F05C}x").as_deref(),
+            Some("cd '/tmp/a:b/it\"s\\x'")
+        );
+        // Where it mounts the drives, as it says.
+        let arch = Shell::Wsl(Distribution::new("Arch", Some("/")).unwrap());
+        assert_eq!(arch.go_to(r"C:\x").as_deref(), Some("cd '/c/x'"));
+        // The network, and another distribution, have no path in it; nor do
+        // the drives, if it mounts none.
         assert_eq!(go(r"\\server\share\x"), None);
-        assert_eq!(go(r"\\wsl.localhost\Ubuntu\home"), None);
         assert_eq!(go(r"\\?\UNC\server\share"), None);
+        assert_eq!(go(r"\\wsl.localhost\Debian\home"), None);
+        let none = Shell::Wsl(Distribution::new("Ubuntu", None).unwrap());
+        assert_eq!(none.go_to(r"C:\x"), None);
+        assert_eq!(
+            none.go_to(r"\\wsl.localhost\Ubuntu\x").as_deref(),
+            Some("cd '/x'")
+        );
     }
 
     #[test]
@@ -408,11 +375,17 @@ mod tests {
             Shell::Cmd.quote(path).as_deref(),
             Some(r#""C:\a b\Bob's ‘x’\100"^%"\f.txt""#)
         );
+        let wsl = Shell::Wsl(ubuntu());
         assert_eq!(
-            Shell::Wsl.quote(path).as_deref(),
+            wsl.quote(path).as_deref(),
             Some(r"'/mnt/c/a b/Bob'\''s ‘x’/100%/f.txt'")
         );
-        assert_eq!(Shell::Wsl.quote(r"\\server\share\f.txt"), None);
+        assert_eq!(
+            wsl.quote("\\\\wsl.localhost\\Ubuntu\\srv\\a\u{F03A}b.txt")
+                .as_deref(),
+            Some("'/srv/a:b.txt'")
+        );
+        assert_eq!(wsl.quote(r"\\server\share\f.txt"), None);
         assert_eq!(
             Shell::Cmd.quote(r"\\?\UNC\server\share\f.txt").as_deref(),
             Some(r#""\\server\share\f.txt""#)
@@ -421,14 +394,28 @@ mod tests {
 
     #[test]
     fn this_pc_and_a_path_with_a_control_character_cannot_be_written() {
-        for shell in [Shell::PowerShell, Shell::Cmd, Shell::Wsl] {
+        for shell in shells() {
             assert_eq!(shell.go_to(""), None, "{shell:?}");
             assert_eq!(shell.quote(""), None, "{shell:?}");
+            assert!(!shell.takes(""), "{shell:?}");
             for path in ["C:\\a\u{7f}b", "C:\\a\u{85}b", "C:\\a\u{9f}"] {
                 assert_eq!(shell.go_to(path), None, "{shell:?} {path:?}");
                 assert_eq!(shell.quote(path), None, "{shell:?} {path:?}");
+                assert!(!shell.takes(path), "{shell:?} {path:?}");
             }
         }
+        // In WSL, nor one with the characters that WSL gives for the control
+        // characters, which it would turn into them; the other shells take
+        // them as they are.
+        let path = "\\\\wsl.localhost\\Ubuntu\\a\u{F009}b";
+        let wsl = Shell::Wsl(ubuntu());
+        assert_eq!(wsl.go_to(path), None);
+        assert_eq!(wsl.quote("C:\\a\u{F000}"), None);
+        assert!(!wsl.takes(path));
+        assert!(Shell::PowerShell.takes(path));
+        assert!(Shell::PowerShell.go_to(path).is_some());
+        // One that it takes, without a path in it.
+        assert!(wsl.takes(r"\\server\share"));
     }
 
     #[test]
@@ -446,7 +433,7 @@ mod tests {
             r"\\?\C:\x?",
         ] {
             assert!(!possible(path), "{path}");
-            for shell in [Shell::PowerShell, Shell::Cmd, Shell::Wsl] {
+            for shell in shells() {
                 assert_eq!(shell.go_to(path), None, "{shell:?} {path}");
                 assert_eq!(shell.quote(path), None, "{shell:?} {path}");
             }

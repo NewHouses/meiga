@@ -110,6 +110,7 @@ use meiga_core::shortcut::Action;
 use meiga_core::term::{Folder, Modes, Scroll, Terminal};
 use meiga_core::ui::menu::{Anchor, Entry};
 use meiga_core::ui::titlebar::TitleBar;
+use meiga_core::wsl::Distribution;
 use meiga_render::{Canvas, Font, FontSystem};
 use meiga_win::conpty::{Priority, Pty};
 use meiga_win::event::{Event, HandlerError};
@@ -239,6 +240,10 @@ struct Tab {
     /// program ended: its copies, and its program when it starts again,
     /// start there, if they can (ADR 0036).
     folder: Option<Folder>,
+    /// The distribution of WSL where its folder of Linux is, as the last
+    /// mark B of its bash said (ADR 0042): the explorer opens there through
+    /// its path of Windows.
+    distribution: Option<Distribution>,
     /// The name of `folder`, which the tab shows while its program gives no
     /// title, or only the path of the program (ADR 0036).
     folder_name: Option<String>,
@@ -300,6 +305,7 @@ impl Tab {
             session: None,
             launch,
             folder: None,
+            distribution: None,
             folder_name: None,
             linux_home: None,
             linux_start,
@@ -384,19 +390,24 @@ impl Tab {
     /// another one.
     fn take_folder_now(&mut self, home: Option<&str>, hidden: bool) -> bool {
         self.set_priority(Priority::Normal);
-        let new = lock(&self.shared).take_folder(self.folder.as_ref());
+        let new = lock(&self.shared).take_folder(self.folder.as_ref(), self.distribution.as_ref());
         if hidden {
             self.set_priority(Priority::BelowNormal);
         }
         new.is_some_and(|new| self.set_folder(new, home))
     }
 
-    /// `new` has the last folder of its shell, which it keeps, with `home`
-    /// as the home folder of Windows, for its name. Where the shell of a
-    /// session that started in the home folder of Linux started is that one.
-    /// Returns whether the label of the tab may be another one.
+    /// `new` has the last folder of its shell, which it keeps, with its
+    /// distribution of WSL, and `home` as the home folder of Windows, for its
+    /// name. Where the shell of a session that started in the home folder of
+    /// Linux started is that one. Returns whether the label of the tab may
+    /// be another one.
     fn set_folder(&mut self, new: NewFolder, home: Option<&str>) -> bool {
-        let NewFolder { folder, first_path } = new;
+        let NewFolder {
+            folder,
+            first_path,
+            distribution,
+        } = new;
         if self.linux_start && self.linux_home.is_none() {
             self.linux_home = first_path;
         }
@@ -406,6 +417,7 @@ impl Tab {
         };
         let name = folder.name(home).to_owned();
         self.folder = Some(folder);
+        self.distribution = distribution;
         self.folder_name.replace(name) != self.folder_name
     }
 
@@ -417,6 +429,22 @@ impl Tab {
         self.folder
             .as_ref()
             .and_then(|folder| self.launch.in_folder(folder, system))
+    }
+
+    /// The folder of its shell as a path of Windows, for the explorer (ADR
+    /// 0038): one of Windows as it is, and one of Linux through its
+    /// distribution of WSL (ADR 0042), as `/home/ana` →
+    /// `\\wsl.localhost\Ubuntu\home\ana` and `/mnt/c/x` → `C:\x`. `None`
+    /// without one, or for one of Linux whose bash did not say its
+    /// distribution.
+    fn windows_folder(&self) -> Option<String> {
+        match (&self.folder, &self.distribution) {
+            (Some(Folder::Windows(path)), _) => Some(path.clone()),
+            (Some(Folder::Url { path, .. }), Some(distribution)) => {
+                Some(distribution.windows_path(path))
+            }
+            _ => None,
+        }
     }
 
     /// Whether the shell of its program runs a command (ADR 0036): never
@@ -435,14 +463,13 @@ impl Tab {
     }
 
     /// The shell of its program at its prompt, for the explorer to write to
-    /// it (subphase 5.5), with `computer` as the name of this computer, or
-    /// why it cannot. The tab of the explorer is the one that is shown: its
-    /// reader has the normal priority.
-    fn at_prompt(&self, computer: Option<&str>) -> Result<AtPrompt, Cannot> {
+    /// it (subphase 5.5), or why it cannot. The tab of the explorer is the
+    /// one that is shown: its reader has the normal priority.
+    fn at_prompt(&self) -> Result<AtPrompt, Cannot> {
         if self.session.is_none() {
             return Err(Cannot::Ended);
         }
-        lock(&self.shared).at_prompt(&self.launch.command, computer)
+        lock(&self.shared).at_prompt(&self.launch.command)
     }
 
     /// Writes `text` at the prompt of its shell, as a paste with the `modes`
@@ -578,7 +605,7 @@ impl Tab {
             let mut shared = lock(&self.shared);
             let retitled = title && shared.take_title(&mut self.title);
             let new = if folder {
-                shared.take_folder(self.folder.as_ref())
+                shared.take_folder(self.folder.as_ref(), self.distribution.as_ref())
             } else {
                 None
             };
@@ -925,9 +952,14 @@ impl Tabs {
         // The keys may come before the frame that takes its folder.
         self.refolder(window, active);
         let folder = self.explorer_folder(active);
+        let distribution = self
+            .tabs
+            .get(active)
+            .and_then(|tab| tab.distribution.clone());
         self.leave_bar(window);
         self.view.forget_mouse(window);
         window.set_pointer(Pointer::Arrow);
+        self.explorer.set_distribution(distribution);
         self.explorer.open(
             &folder,
             self.terminal_area(),
@@ -976,14 +1008,16 @@ impl Tabs {
     }
 
     /// Where the explorer opens for the tab `id` (ADR 0038): the last folder
-    /// of Windows that its shell gave and, without one, as in a tab of WSL
-    /// until subphase 5.6, where its program started: the folder of its
-    /// profile, which is the home folder of Windows for WSL, or the one of
-    /// meiga.
+    /// of this computer that its shell gave, as a path of Windows: of Linux,
+    /// through its distribution of WSL (ADR 0042), as `/home/ana` →
+    /// `\\wsl.localhost\Ubuntu\home\ana` and `/mnt/c/x` → `C:\x`; and,
+    /// without one, as in a tab of WSL whose bash does not say its
+    /// distribution, where its program started: the folder of its profile,
+    /// which is the home folder of Windows for WSL, or the one of meiga.
     fn explorer_folder(&self, id: TabId) -> String {
         let tab = self.tabs.get(id);
-        if let Some(Folder::Windows(path)) = tab.and_then(|tab| tab.folder.as_ref()) {
-            return path.clone();
+        if let Some(folder) = tab.and_then(Tab::windows_folder) {
+            return folder;
         }
         let started = tab.and_then(|tab| tab.launch.folder.as_deref());
         let folder = match started {
@@ -1031,8 +1065,16 @@ impl Tabs {
                 if !prompt::possible(&folder) {
                     return self.explorer.cannot(Cannot::Name);
                 }
+                // Nor can a tab of WSL start in one that its distribution
+                // has no path for (ADR 0042).
+                let Some(here) = self.tabs.get(id).and_then(|tab| {
+                    tab.launch
+                        .at(&folder, self.shells.system(), tab.distribution.as_ref())
+                }) else {
+                    return self.explorer.cannot(Cannot::Path);
+                };
                 self.close_explorer(window);
-                if let Some(switch) = self.open_at(window, id, &folder) {
+                if let Some(switch) = self.open_at(window, id, &here, &folder) {
                     self.show(window, switch, now);
                 }
                 return;
@@ -1043,7 +1085,7 @@ impl Tabs {
         let Some(tab) = self.tabs.get(id) else {
             return;
         };
-        let at = match tab.at_prompt(self.shells.computer()) {
+        let at = match tab.at_prompt() {
             Ok(at) => at,
             Err(why) => return self.explorer.cannot(why),
         };
@@ -1053,7 +1095,7 @@ impl Tabs {
             at.shell.quote(&path)
         };
         let Some(text) = text else {
-            let why = if prompt::writable(&path) {
+            let why = if at.shell.takes(&path) {
                 Cannot::Path
             } else {
                 Cannot::Name
@@ -1074,22 +1116,28 @@ impl Tabs {
         self.close_explorer(window);
     }
 
-    /// Opens a tab with the program of the tab `id`, right after it, in
-    /// `folder`, which the explorer chose (subphase 5.5), and activates it.
-    /// Until its program gives a title, it shows the name of the folder.
-    /// Returns the change of the active tab: none for a folder that cannot
-    /// be one ([`Launch::at`]).
-    fn open_at(&mut self, window: &Window, id: TabId, folder: &str) -> Option<Switch> {
+    /// Opens a tab with the program of the tab `id`, right after it, which
+    /// runs `here`, the program in `folder`, which the explorer chose
+    /// (subphase 5.5, [`Launch::at`]), and activates it. Until its program
+    /// gives a title, it shows the name of the folder. Returns the change of
+    /// the active tab.
+    fn open_at(
+        &mut self,
+        window: &Window,
+        id: TabId,
+        here: &Launch,
+        folder: &str,
+    ) -> Option<Switch> {
         let index = self.tabs.index_of(id)?;
         let tab = self.tabs.get(id)?;
         let (launch, linux_home) = (tab.launch.clone(), tab.linux_home.clone());
-        let here = launch.at(folder, self.shells.system())?;
-        let new = self.open_tab(window, launch, Some(&here));
+        let new = self.open_tab(window, launch, Some(here));
         if let Some(tab) = self.tabs.get_mut(new) {
             tab.linux_home = linux_home;
             let folder = NewFolder {
                 folder: Folder::Windows(folder.to_owned()),
                 first_path: None,
+                distribution: None,
             };
             tab.set_folder(folder, self.shells.home());
         }
@@ -1113,7 +1161,7 @@ impl Tabs {
             return None;
         }
         let tab = self.tabs.get(pending.tab)?;
-        match tab.at_prompt(self.shells.computer()) {
+        match tab.at_prompt() {
             Ok(at) if at.new_after(pending.prompts) => {
                 match at.shell.go_to(&pending.folder) {
                     Some(command) => {
@@ -1480,7 +1528,7 @@ impl Tabs {
             let retitled = self.view.take_title(&mut tab.title);
             let refoldered = self
                 .view
-                .take_folder(tab.folder.as_ref())
+                .take_folder(tab.folder.as_ref(), tab.distribution.as_ref())
                 .is_some_and(|new| tab.set_folder(new, home));
             let shows = tab.program_title().is_some();
             if shows_another(retitled, refoldered, showed, shows) && tab.name.is_none() {
@@ -1634,8 +1682,12 @@ impl Tabs {
         let tab = self.tabs.get(id)?;
         let here = tab.launch_here(self.shells.system());
         let folder = here.as_ref().and_then(|_| tab.folder.clone());
-        let (launch, name, linux_home) =
-            (tab.launch.clone(), tab.name.clone(), tab.linux_home.clone());
+        let (launch, name, linux_home, distribution) = (
+            tab.launch.clone(),
+            tab.name.clone(),
+            tab.linux_home.clone(),
+            tab.distribution.clone(),
+        );
         let copy = self.open_tab(window, launch, here.as_ref());
         if let Some(tab) = self.tabs.get_mut(copy) {
             tab.name = name;
@@ -1646,6 +1698,7 @@ impl Tabs {
                 let new = NewFolder {
                     folder,
                     first_path: None,
+                    distribution,
                 };
                 tab.set_folder(new, self.shells.home());
             }
@@ -1729,10 +1782,14 @@ impl Tabs {
             // As if the tab were shown now: the view copies its whole new
             // screen, and its keys go to the new program.
             let terminal = tab.terminal();
-            if let Some(new) =
-                self.view
-                    .show(window, terminal, now, &mut tab.title, tab.folder.as_ref())
-            {
+            if let Some(new) = self.view.show(
+                window,
+                terminal,
+                now,
+                &mut tab.title,
+                tab.folder.as_ref(),
+                tab.distribution.as_ref(),
+            ) {
                 tab.set_folder(new, home);
             }
             window.set_title(tab.window_title());
@@ -2008,10 +2065,14 @@ impl Tabs {
         to.activity = false;
         to.bell = false;
         let terminal = to.terminal();
-        if let Some(new) = self
-            .view
-            .show(window, terminal, now, &mut to.title, to.folder.as_ref())
-        {
+        if let Some(new) = self.view.show(
+            window,
+            terminal,
+            now,
+            &mut to.title,
+            to.folder.as_ref(),
+            to.distribution.as_ref(),
+        ) {
             to.set_folder(new, self.shells.home());
         }
         window.set_title(to.window_title());
@@ -2498,6 +2559,7 @@ mod tests {
             linux_start: linux_start(&launch, None),
             launch,
             folder: None,
+            distribution: None,
             folder_name: None,
             linux_home: None,
             sync_due: None,
@@ -2539,7 +2601,11 @@ mod tests {
             Folder::Url { path, .. } => Some(path.clone()),
             Folder::Windows(_) => None,
         };
-        NewFolder { folder, first_path }
+        NewFolder {
+            folder,
+            first_path,
+            distribution: None,
+        }
     }
 
     /// Feeds `output` to the terminal of `tab`, as its reader does.
@@ -2547,6 +2613,31 @@ mod tests {
         let mut shared = lock(&tab.shared);
         let changes = shared.terminal.feed(output);
         shared.note(changes);
+    }
+
+    #[test]
+    fn the_explorer_opens_in_the_folder_of_the_shell_as_a_path_of_windows() {
+        let mut ubuntu = tab(launch("Ubuntu", r"C:\WINDOWS\system32\wsl.exe -d Ubuntu"));
+        assert_eq!(ubuntu.windows_folder(), None);
+        // A folder of Linux, without the distribution that its bash says, has
+        // none; with it, the one of its share, or of its drive.
+        ubuntu.set_folder(taken(linux("/home/ana")), HOME);
+        assert_eq!(ubuntu.windows_folder(), None);
+        let distribution = Distribution::new("Ubuntu", Some("/mnt/"));
+        for (path, windows) in [
+            ("/home/ana", r"\\wsl.localhost\Ubuntu\home\ana"),
+            ("/mnt/c/Users/ana", r"C:\Users\ana"),
+        ] {
+            let new = NewFolder {
+                distribution: distribution.clone(),
+                ..taken(linux(path))
+            };
+            ubuntu.set_folder(new, HOME);
+            assert_eq!(ubuntu.windows_folder().as_deref(), Some(windows), "{path}");
+        }
+        // One of Windows, as it is, also after a bash of WSL.
+        ubuntu.set_folder(taken(windows(r"D:\x")), HOME);
+        assert_eq!(ubuntu.windows_folder().as_deref(), Some(r"D:\x"));
     }
 
     #[test]
@@ -2597,6 +2688,7 @@ mod tests {
         let src = NewFolder {
             folder: linux("/home/ana/src"),
             first_path: Some("/home/ana".to_owned()),
+            distribution: None,
         };
         ubuntu.set_folder(src, HOME);
         assert_eq!(ubuntu.label(), "src");

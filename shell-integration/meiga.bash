@@ -13,19 +13,25 @@
 # Loaded, it tells the terminal what the shell does, at each prompt:
 #
 #   ESC ] 133 ; D ; <code> ESC \     the last command ended, with this exit code
-#   ESC ] 7 ; file://<host><path> ESC \  the folder, percent-encoded
+#   ESC ] 7 ; file://<host><path> ESC \  the folder, percent-encoded, without
+#                                    the links of Linux in it (ADR 0042)
 #   ESC ] 133 ; A BEL                the prompt starts
 #   ESC ] 133 ; B ; meiga=bash BEL   the prompt ends, and the command is typed:
 #                                    bash reads it, as the explorer of meiga
-#                                    writes to it (ADR 0041)
+#                                    writes to it (ADR 0041); in WSL, with
+#                                    ;wsl=<distribution>;mnt=<folder> after
+#                                    it, percent-encoded: the distribution,
+#                                    and where it mounts the drives of
+#                                    Windows, if it mounts them (ADR 0042)
 #   ESC ] 133 ; C BEL                the command runs, and its output starts
 #   ESC ] 133 ; D ESC \              bash ended, also with Ctrl+D
 #
 # It needs bash 5.1, whose PROMPT_COMMAND can be an array: bash gives each of
 # its elements the real $?, PIPESTATUS and $_, so the one of meiga goes last,
 # after the ones of the user and of the themes, and wraps PS1 even if they
-# rewrite it at each prompt. It starts no process. In Git Bash, which gives
-# folders of its own, it does nothing yet.
+# rewrite it at each prompt. It starts no process at a prompt, but one in a
+# folder below a link of Linux, for its folder without the link. In Git
+# Bash, which gives folders of its own, it does nothing yet.
 
 # Only bash reads the rest. Loaded by another shell, it does nothing; run by
 # one, as sh, it says to run it with bash. But zsh, which has the name of the
@@ -130,6 +136,81 @@ __meiga_encode() {
 __meiga_encode "$HOSTNAME"
 __meiga_host=$__meiga_url
 
+# Where WSL mounts the drives of Windows, as /mnt/, the root of [automount]
+# in /etc/wsl.conf, into __meiga_drives: the folder of the first mount of
+# DrvFs in the mounts of the file $1, as /proc/self/mounts, that is in a
+# folder named as its letter, as WSL mounts them: `C:\134 /mnt/c 9p
+# rw,...,aname=drvfs;...` in WSL 2, or `C: /mnt/c drvfs ...` in WSL 1. Empty if
+# there is none, as when wsl.conf turns automount off. It starts no
+# process.
+__meiga_find_drives() {
+    local device folder type options rest letter
+    __meiga_drives=
+    if [[ ! -r $1 ]]; then
+        return 0
+    fi
+    while read -r device folder type options rest; do
+        if [[ $device != [A-Za-z]:* ]] ||
+            [[ $type != drvfs && ($type != 9p || $options != *aname=drvfs*) ]]; then
+            continue
+        fi
+        # The mounts write a space, a tab, a new line and a backslash in
+        # octal.
+        folder=${folder//\\040/ }
+        folder=${folder//\\011/$'\t'}
+        folder=${folder//\\012/$'\n'}
+        folder=${folder//\\134/\\}
+        letter=${device:0:1}
+        if [[ ${folder##*/} == "${letter,,}" ]]; then
+            __meiga_drives=${folder%/*}/
+            return 0
+        fi
+    done <"$1"
+}
+__meiga_find_drives /proc/self/mounts
+
+# What the mark B says after its letter: the shell (ADR 0041) and, in WSL,
+# its distribution and where it mounts the drives of Windows,
+# percent-encoded, with which the explorer of meiga turns the paths of
+# Linux into the ones of Windows, and back (ADR 0042).
+__meiga_b='133;B;meiga=bash'
+if [[ -n ${WSL_DISTRO_NAME-} ]]; then
+    __meiga_encode "$WSL_DISTRO_NAME"
+    __meiga_b+=";wsl=$__meiga_url"
+    if [[ -n $__meiga_drives ]]; then
+        __meiga_encode "$__meiga_drives"
+        __meiga_b+=";mnt=$__meiga_url"
+    fi
+fi
+
+# The folder of the shell for OSC 7, into __meiga_folder: $PWD without the
+# links of Linux in it, as pwd -P gives it, which Windows cannot follow
+# through the share of WSL, as ~/code to /mnt/c/Users/ana/code (ADR 0042).
+# It looks at each folder of $PWD, without a process, down to where WSL
+# mounts a drive, below which Windows follows its own links; and only below
+# a link, it asks pwd -P, in a subshell.
+__meiga_physical() {
+    local rest=${PWD#/} folder=
+    __meiga_folder=$PWD
+    while [[ -n $rest ]]; do
+        folder+=/${rest%%/*}
+        if [[ -n $__meiga_drives && $folder == "$__meiga_drives"? ]]; then
+            return 0
+        fi
+        if [[ -L $folder ]]; then
+            __meiga_folder=$(builtin pwd -P 2>/dev/null) || __meiga_folder=
+            if [[ -z $__meiga_folder ]]; then
+                __meiga_folder=$PWD
+            fi
+            return 0
+        fi
+        if [[ $rest != */* ]]; then
+            return 0
+        fi
+        rest=${rest#*/}
+    done
+}
+
 # The last element of PROMPT_COMMAND.
 __meiga_prompt() {
     local code=$? number='\#'
@@ -142,7 +223,8 @@ __meiga_prompt() {
     fi
     __meiga_number=$number
     if [[ -n ${PWD-} ]]; then
-        __meiga_encode "$PWD"
+        __meiga_physical
+        __meiga_encode "$__meiga_folder"
         # shellcheck disable=SC1003
         printf '\e]7;file://%s%s\e\\' "$__meiga_host" "$__meiga_url"
     fi
@@ -155,7 +237,7 @@ __meiga_prompt() {
     # nothing, the start of the prompt of the user: with \W, the $ that bash
     # quoted in the name of a folder, which would run as a command.
     if [[ ${PS1-} != "$__meiga_wrapped" ]]; then
-        local start='\[\e]133;A\a\]' end='\[\e]133;B;meiga=bash\a\]'
+        local start='\[\e]133;A\a\]' end='\[\e]'"$__meiga_b"'\a\]'
         if [[ ${PS1-} == *']133;A'* ]]; then
             start=
         fi

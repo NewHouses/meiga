@@ -18,6 +18,7 @@ use meiga_core::term::{
     Cell, CellFlags, Columns, Cursor, CursorShape, Folder, MIN_SIZE, Screen, Scroll,
 };
 use meiga_core::text::CellChar;
+use meiga_core::wsl::Distribution;
 use meiga_render::{Canvas, Decorations, Font, FontStyle, FontSystem};
 use meiga_win::conpty::Input;
 use meiga_win::event::Event;
@@ -249,9 +250,14 @@ impl TerminalView {
     }
 
     /// The folder that the shell gave since the window last took it, if it
-    /// is another one than `current`, and one of this computer (ADR 0036).
-    pub fn take_folder(&self, current: Option<&Folder>) -> Option<NewFolder> {
-        lock(&self.shared).take_folder(current)
+    /// is another one than `current`, or in another distribution of WSL
+    /// than `distribution`, and one of this computer (ADR 0036 and ADR 0042).
+    pub fn take_folder(
+        &self,
+        current: Option<&Folder>,
+        distribution: Option<&Distribution>,
+    ) -> Option<NewFolder> {
+        lock(&self.shared).take_folder(current, distribution)
     }
 
     /// Whether the title of the window may be another one: the program
@@ -272,8 +278,9 @@ impl TerminalView {
     /// while it was hidden, also in that update, is dropped (ADR 0019 and
     /// ADR 0020). Returns the folder that its shell gave while it was
     /// hidden, if the window did not take it, it is another one than
-    /// `folder`, the one of the tab, and it is one of this computer (ADR
-    /// 0036).
+    /// `folder`, the one of the tab, or in another distribution of WSL than
+    /// `distribution`, and it is one of this computer (ADR 0036 and ADR
+    /// 0042).
     pub fn show(
         &mut self,
         window: &Window,
@@ -281,6 +288,7 @@ impl TerminalView {
         now: Instant,
         title: &mut Option<String>,
         folder: Option<&Folder>,
+        distribution: Option<&Distribution>,
     ) -> Option<NewFolder> {
         let context = Context {
             window,
@@ -311,7 +319,7 @@ impl TerminalView {
             shared.end_sync(&mut self.answers);
             shared.title_changed = false;
             store_title(title, shared.terminal.title());
-            let folder = shared.take_folder(folder);
+            let folder = shared.take_folder(folder, distribution);
             shared.clipboard_changed = false;
             let _ = shared.terminal.take_clipboard();
             (shared.terminal.size(), folder)
