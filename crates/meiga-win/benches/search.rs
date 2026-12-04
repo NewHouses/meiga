@@ -1,6 +1,8 @@
 //! What searching below a folder costs (ADR 0040): the first entries that
 //! the search of the explorer finds have to come in less than 100 ms in
-//! `source\repos`, the gate of subphase 5.4.
+//! `source\repos`, the gate of subphase 5.4: if the ones of the folder that
+//! it makes up come later, it fails, with the exit code 1, also in CI
+//! (subphase 5.7).
 //!
 //! ```text
 //! cargo bench -p meiga-win --bench search -- [--rounds <n>] [<folder>...]
@@ -542,6 +544,10 @@ fn main() -> ExitCode {
             milliseconds(pasted),
             BUDGET.as_millis()
         );
+        if typed.max(pasted) > BUDGET {
+            eprintln!("The gate of subphase 5.4 is over its budget.");
+            return ExitCode::FAILURE;
+        }
     }
     ExitCode::SUCCESS
 }

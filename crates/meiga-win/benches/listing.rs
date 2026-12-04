@@ -1,6 +1,7 @@
 //! What reading a folder costs (ADR 0037): the ways of Windows, and the
 //! listing of meiga, from the request to the sorted listing, which has to
-//! take less than 50 ms with 5 000 entries.
+//! take less than 50 ms with 5 000 entries: over that budget, it fails, with
+//! the exit code 1, also in CI (subphase 5.7).
 //!
 //! ```text
 //! cargo bench -p meiga-win --bench listing -- [--rounds <n>] [<folder>...]
@@ -399,18 +400,24 @@ fn main() -> ExitCode {
     if let Some(folder) = &through_9p {
         let _ = fs::remove_dir_all(folder);
     }
+    let mut over = false;
     if let Some(gate) = gate {
         println!(
             "The gate of subphase 5.1: {ENTRIES} entries in {:.3} ms on a thread, against a budget of {} ms.",
             milliseconds(gate),
             BUDGET.as_millis()
         );
+        over = gate > BUDGET;
     }
     if let Some(time) = wsl_time {
         println!(
             "Through 9P, in WSL: {ENTRIES} entries in {:.3} ms on a thread, without a budget until the gate of the phase, in subphase 5.7.",
             milliseconds(time)
         );
+    }
+    if over {
+        eprintln!("The gate of subphase 5.1 is over its budget.");
+        return ExitCode::FAILURE;
     }
     ExitCode::SUCCESS
 }
