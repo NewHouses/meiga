@@ -51,9 +51,17 @@
 //! but it stays open, in its new place, when a button goes down on the
 //! frame of the window, where Windows handles the mouse, and when the
 //! window loses the focus, changes size or scale, moves or is minimized;
-//! and it closes with its tab, with its shortcut or its button, and with
-//! Esc. The terminal goes on below it, and only what changes on its right
-//! is drawn.
+//! and it closes with its tab, with its shortcut or its button, with Esc,
+//! and after one of its actions. The terminal goes on below it, and only
+//! what changes on its right is drawn.
+//!
+//! Enter, and Enter with Shift or Ctrl, on the panel ask its tab for an
+//! action (subphase 5.5, ADR 0041): at the prompt of its shell, the command
+//! that takes it to a folder, or a path, written as a paste; or a tab right
+//! after it, in a folder. If the user typed something at the prompt, Ctrl+C
+//! cancels it first, and the command waits for the new prompt, at most 2 s,
+//! with the panel open. When the shell is not at its prompt, the note at the
+//! bottom of the panel says why.
 //!
 //! When the program of a tab ends with the exit code 0, the tab closes, as
 //! if the user had closed it, also while it is hidden: the last one closes
@@ -1210,7 +1218,10 @@ impl Tabs {
             self.explorer_closed();
         }
         Response {
-            redraw: self.explorer.wants_frame() || self.bar.has_damage(),
+            // A command that waits for a new prompt: the update brings its
+            // deadline to the timer of the window, also if nothing else
+            // wakes it, as a shell that writes nothing after Ctrl+C.
+            redraw: self.explorer.wants_frame() || self.bar.has_damage() || self.pending.is_some(),
             ..Response::default()
         }
     }
