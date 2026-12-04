@@ -179,8 +179,8 @@ fn round(output: &Output) -> (Duration, Duration, usize) {
         let read = &mut buffer[..block.len()];
         read.copy_from_slice(block);
         let start = Instant::now();
-        scanner.scan(black_box(&*read), |report| {
-            black_box(report);
+        scanner.scan(black_box(&*read), |report, end| {
+            black_box((report, end));
             found += 1;
         });
         scan += start.elapsed();

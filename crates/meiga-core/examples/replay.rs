@@ -184,7 +184,7 @@ fn show_screen(terminal: &mut Terminal, answers: &mut Vec<u8>) {
     }
     let mark = match shell.mark() {
         Some(Mark::Prompt) => "A, the prompt",
-        Some(Mark::Command) => "B, the command",
+        Some(Mark::Command(_)) => "B, the command",
         Some(Mark::Output) => "C, the output",
         Some(Mark::Done(_)) => "D, the end of the command",
         None => "(none)",

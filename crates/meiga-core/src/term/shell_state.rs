@@ -64,12 +64,28 @@ impl Folder {
 pub enum Mark {
     /// A: the prompt starts.
     Prompt,
-    /// B: the prompt ends, and the command that is typed starts.
-    Command,
+    /// B: the prompt ends, and the command that is typed starts; with the
+    /// shell whose integration of meiga wrote it, if it says it.
+    Command(Option<IntegratedShell>),
     /// C: the command runs, and its output starts.
     Output,
     /// D: the command ended, with its exit code, if the shell gave one.
     Done(Option<i32>),
+}
+
+/// The shell whose integration of meiga wrote a mark B, as it says in it, in
+/// its option `meiga=` (ADR 0041): the shell that reads what is typed after
+/// it, also inside another one. Another B, as the one of the recipe of
+/// Windows Terminal, says no shell.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum IntegratedShell {
+    /// `meiga=powershell`: PowerShell 7 or Windows PowerShell, with
+    /// `shell-integration/meiga.ps1` (ADR 0033).
+    PowerShell,
+    /// `meiga=cmd`: cmd, with the `PROMPT` of meiga (ADR 0034).
+    Cmd,
+    /// `meiga=bash`: bash, with `shell-integration/meiga.bash` (ADR 0035).
+    Bash,
 }
 
 /// What the shell said last.
@@ -84,6 +100,9 @@ pub struct ShellState {
     first_host: Option<String>,
     /// The path of that first folder: where the shell started.
     first_path: Option<String>,
+    /// How many prompts the shell ended, with the mark B, also the same mark
+    /// again: one more says that a new prompt came.
+    prompts: u64,
     /// Something changed since the terminal last took its changes.
     changed: bool,
     /// The folder changed since the terminal last took its changes.
@@ -127,6 +146,13 @@ impl ShellState {
         self.mark
     }
 
+    /// How many prompts the shell ended, with the mark B: when the number
+    /// goes up, a new prompt came, also if the last mark already was B, as
+    /// after Ctrl+C on a command line.
+    pub const fn prompts(&self) -> u64 {
+        self.prompts
+    }
+
     /// The exit code of the last command that ended (D), if the shell gave
     /// it. It stays while the next prompt is shown and a new command runs.
     pub const fn exit_code(&self) -> Option<i32> {
@@ -150,6 +176,9 @@ impl ShellState {
                 }
             }
             Report::Mark(mark) => {
+                if matches!(mark, Mark::Command(_)) {
+                    self.prompts += 1;
+                }
                 if self.mark != Some(mark) {
                     self.mark = Some(mark);
                     self.changed = true;

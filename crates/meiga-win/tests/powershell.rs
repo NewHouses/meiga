@@ -26,6 +26,7 @@ use std::time::{Duration, Instant};
 use meiga_core::environment;
 use meiga_core::geometry::GridSize;
 use meiga_core::profile::{POWERSHELL, WINDOWS_POWERSHELL};
+use meiga_core::prompt::Shell;
 use meiga_core::shell;
 use meiga_core::term::{Folder, Mark, Terminal};
 use meiga_win::conpty::{Command, Conpty, Input, Output, Pty};
@@ -47,9 +48,10 @@ const MAX_OUTPUT: usize = 1 << 20;
 /// The most characters of the output that a failure shows.
 const MAX_SHOWN: usize = 20_000;
 
-/// The marks of the prompt and of the command, as the script writes them.
+/// The marks of the prompt and of the command, as the script writes them:
+/// B says that PowerShell wrote it (ADR 0041).
 const A: &str = "133;A";
-const B: &str = "133;B";
+const B: &str = "133;B;meiga=powershell";
 const C: &str = "133;C";
 
 /// The mark of the end of a command, with its exit code.
@@ -888,5 +890,77 @@ fn the_console_reads_the_lines_itself_if_the_reader_of_psreadline_fails() {
                 "{name}: {setup}"
             );
         }
+    }
+}
+
+#[test]
+fn the_explorer_takes_powershell_to_any_folder_and_writes_any_path() {
+    for (name, program) in powershells() {
+        let folders = Folders::new("explorer", &name);
+        // Names that PowerShell would read in other ways without the quotes,
+        // also the typographic ones, which it reads as '.
+        let paths: Vec<String> = [
+            "a b",
+            "ñandú ü",
+            "Bob's",
+            "‘x’ ‚y‛",
+            "[1]",
+            "$HOME",
+            "`n",
+            "%PATH%",
+            "!&;(){}@#,",
+        ]
+        .iter()
+        .map(|name| {
+            let path = Path::new(&folders.root).join(name);
+            fs::create_dir(&path).unwrap();
+            fs::write(path.join("f.txt"), "x").unwrap();
+            path.to_str().unwrap().to_owned()
+        })
+        .collect();
+        let line = folders.command_line(&program, "", "");
+        let mut session = Session::start(&line, &folders.start);
+        session.prompts(1);
+        // Nothing typed yet: the command line is as PowerShell left it.
+        assert!(session.terminal().prompt_untouched(), "{name}");
+        let mut count = 1;
+        for path in &paths {
+            let command = Shell::PowerShell.go_to(path).unwrap();
+            session.write(&format!("{command}\r"));
+            count += 1;
+            session.prompts(count);
+            let terminal = session.terminal();
+            assert_eq!(
+                terminal.shell().folder(),
+                Some(&Folder::Windows(path.clone())),
+                "{name}"
+            );
+            assert!(terminal.prompt_untouched(), "{name} {path}");
+        }
+        // Typed text touches it; Ctrl+C cancels it, and the new prompt is
+        // untouched again.
+        session.write("abc");
+        session.typed("abc");
+        assert!(!session.terminal().prompt_untouched(), "{name}");
+        session.write("\x03");
+        count += 1;
+        session.prompts(count);
+        assert!(session.terminal().prompt_untouched(), "{name}");
+        // Each path between its quotes is the same path.
+        for path in &paths {
+            let file = Path::new(path).join("f.txt");
+            let quoted = Shell::PowerShell.quote(file.to_str().unwrap()).unwrap();
+            session.write(&format!("Test-Path -LiteralPath {quoted}\r"));
+            count += 1;
+            session.prompts(count);
+        }
+        session.write("exit 7\r");
+        assert_eq!(session.end(), Some(7), "{name}");
+        let outputs = command_outputs(&session.output);
+        let tested = &outputs[outputs.len() - paths.len()..];
+        assert!(
+            tested.iter().all(|shown| shown == "True"),
+            "{name}: {tested:?}"
+        );
     }
 }

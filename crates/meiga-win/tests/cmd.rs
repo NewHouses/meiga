@@ -23,8 +23,9 @@ use std::time::{Duration, Instant};
 use meiga_core::environment;
 use meiga_core::geometry::GridSize;
 use meiga_core::profile::COMMAND_PROMPT;
+use meiga_core::prompt::Shell;
 use meiga_core::shell;
-use meiga_core::term::{Folder, Mark, Terminal};
+use meiga_core::term::{Folder, IntegratedShell, Mark, Terminal};
 use meiga_win::conpty::{Command, Conpty, Input, Output, Pty};
 use meiga_win::{Error, profiles};
 
@@ -39,9 +40,10 @@ const MAX_OUTPUT: usize = 1 << 20;
 /// The most characters of the output that a failure shows.
 const MAX_SHOWN: usize = 20_000;
 
-/// The marks of the prompt, as the `PROMPT` of meiga writes them.
+/// The marks of the prompt, as the `PROMPT` of meiga writes them: B says
+/// that cmd wrote it (ADR 0041).
 const A: &str = "133;A";
-const B: &str = "133;B";
+const B: &str = "133;B;meiga=cmd";
 
 /// The marks of a prompt in each of `paths`, one after the other: A, the
 /// folder and B.
@@ -343,7 +345,10 @@ fn the_folder_follows_cd_pushd_and_popd_and_the_marks_follow_the_prompts() {
     let terminal = session.terminal();
     let shell = terminal.shell();
     assert_eq!(shell.folder(), Some(&Folder::Windows(drive.to_owned())));
-    assert_eq!(shell.mark(), Some(Mark::Command));
+    assert_eq!(
+        shell.mark(),
+        Some(Mark::Command(Some(IntegratedShell::Cmd)))
+    );
     assert_eq!(shell.exit_code(), None);
 }
 
@@ -449,6 +454,116 @@ fn a_batch_with_echo_on_shows_the_prompt_before_each_line_and_one_with_echo_off_
     let lines: Vec<&str> = shown.lines().map(str::trim_end).collect();
     assert!(
         lines.contains(&"ola") && lines.contains(&"adeus"),
+        "{shown}"
+    );
+}
+
+/// Waits until cmd shows `text` after its last prompt.
+fn wait_typed(session: &mut Session, text: &str) {
+    session.wait(text, |session| {
+        let output = String::from_utf8_lossy(&session.output);
+        output
+            .rsplit_once("\x1b]133;B")
+            .is_some_and(|(_, after)| visible(after.as_bytes()).contains(text))
+    });
+}
+
+#[test]
+fn the_explorer_takes_cmd_to_any_folder_and_writes_any_path() {
+    let folders = Folders::new("explorer");
+    // Names that cmd reads in its own way: its variables, which it expands
+    // also between quotes, and its signs.
+    let paths: Vec<String> = [
+        "a b",
+        "ñandú ü",
+        "Bob's",
+        "100%",
+        "%PATH%",
+        "%%",
+        "a&b^c",
+        "(x) !y! ;z",
+    ]
+    .iter()
+    .map(|name| {
+        let path = Path::new(&folders.root).join(name);
+        fs::create_dir(&path).unwrap();
+        fs::write(path.join("f.txt"), "x").unwrap();
+        path.to_str().unwrap().to_owned()
+    })
+    .collect();
+    let mut session = Session::start(&folders.start, &environment(None));
+    session.prompts(1);
+    // Nothing typed yet: the command line is as cmd left it.
+    assert!(session.terminal().prompt_untouched());
+    // At its prompt, the title of the console is the path of cmd alone, or
+    // the one with which it started, which the ConPTY does not send: it
+    // says that cmd runs no command (ADR 0041), also after each one.
+    let line = cmd();
+    let own_title = |session: &Session| {
+        let terminal = session.terminal();
+        match terminal.title() {
+            Some(title) => shell::program_title(title, &line) == Some(""),
+            None => !terminal.gave_title(),
+        }
+    };
+    assert!(own_title(&session));
+    // While a command runs, cmd says it in its title.
+    session.write("ping -n 3 127.0.0.1 >nul\r");
+    session.wait("the title of the command", |session| !own_title(session));
+    session.prompts(2);
+    session.wait("the own title of cmd", own_title);
+    let mut count = 2;
+    let drive = folders.root[..3].to_owned();
+    for path in paths.iter().chain([&drive]) {
+        count += 1;
+        session.run(&Shell::Cmd.go_to(path).unwrap(), count);
+        let terminal = session.terminal();
+        assert_eq!(
+            terminal.shell().folder(),
+            Some(&Folder::Windows(path.clone()))
+        );
+        assert!(terminal.prompt_untouched(), "{path}");
+        session.wait("the own title of cmd", own_title);
+    }
+    // A folder of the network, with a letter of drive, while the computer
+    // lets the user read its own disk through it.
+    let share = r"\\localhost\C$\Windows";
+    if fs::metadata(share).is_ok() {
+        count += 1;
+        session.run(&Shell::Cmd.go_to(share).unwrap(), count);
+        let folder = session.terminal().shell().folder().cloned();
+        let Some(Folder::Windows(mapped)) = folder else {
+            panic!("pushd went nowhere: {folder:?}");
+        };
+        assert!(mapped.ends_with(r":\Windows"), "{mapped}");
+        count += 1;
+        session.run("popd", count);
+    }
+    // Typed text touches it; Ctrl+C cancels it, and the new prompt is
+    // untouched again.
+    session.write("abc");
+    wait_typed(&mut session, "abc");
+    assert!(!session.terminal().prompt_untouched());
+    session.write("\x03");
+    count += 1;
+    session.prompts(count);
+    assert!(session.terminal().prompt_untouched());
+    // Each path between its quotes is the same path: `ver` shows the
+    // version of Windows only if it is there.
+    let version = "Microsoft Windows [";
+    let before = visible(&session.output).matches(version).count();
+    for path in &paths {
+        let file = Path::new(path).join("f.txt");
+        let quoted = Shell::Cmd.quote(file.to_str().unwrap()).unwrap();
+        count += 1;
+        session.run(&format!("if exist {quoted} ver"), count);
+    }
+    session.write("exit\r");
+    session.end();
+    let shown = visible(&session.output);
+    assert_eq!(
+        shown.matches(version).count() - before,
+        paths.len(),
         "{shown}"
     );
 }

@@ -6,10 +6,11 @@ pub const PROMPT: &str = "PROMPT";
 
 /// The marks of the shell integration of cmd, in the codes of `PROMPT`,
 /// where `$E` is the escape, each ended with ST: A, the start of the prompt;
-/// the folder, `$P`, in quotes, as OSC 9;9; and B, the start of the command.
+/// the folder, `$P`, in quotes, as OSC 9;9; and B, the start of the command,
+/// which says that cmd wrote it, for the explorer (ADR 0041).
 const CMD_START: &str = r"$E]133;A$E\";
 const CMD_FOLDER: &str = r#"$E]9;9;"$P"$E\"#;
-const CMD_END: &str = r"$E]133;B$E\";
+const CMD_END: &str = r"$E]133;B;meiga=cmd$E\";
 
 /// The prompt that cmd shows without a `PROMPT`, or with an empty one: it
 /// sets this one.
@@ -135,25 +136,34 @@ pub fn powershell_integration(command: &str, script: &str) -> Option<String> {
     // single quotes twice: ' and the typographic ones, which it reads as '.
     let mut load = String::with_capacity(script.len() + 32);
     load.push_str("try { . '");
-    for c in script.chars() {
-        if matches!(c, '\'' | '\u{2018}' | '\u{2019}' | '\u{201A}' | '\u{201B}') {
-            load.push(c);
-        }
-        load.push(c);
-    }
+    push_powershell_literal(&mut load, script);
     load.push_str("' } catch {}");
     Some(format!("-NoExit -Command {}", quote(&load)))
+}
+
+/// Adds `text` to `out` as it goes between single quotes for PowerShell,
+/// which reads it as it is: each of its single quotes twice, ' and the
+/// typographic ones, ‘ ’ ‚ ‛, which PowerShell also reads as '.
+pub(crate) fn push_powershell_literal(out: &mut String, text: &str) {
+    for c in text.chars() {
+        if matches!(c, '\'' | '\u{2018}' | '\u{2019}' | '\u{201A}' | '\u{201B}') {
+            out.push(c);
+        }
+        out.push(c);
+    }
 }
 
 /// The `PROMPT` that makes cmd tell meiga its folder, and where its prompt
 /// starts and ends (ADR 0034): `current`, the `PROMPT` of the user, or the
 /// one that cmd sets without one, `$P$G`, with the marks that it does not
 /// write yet, as Clink does with its prompt: A and the folder, with OSC 9;9,
-/// before it, and B after it. A folder with OSC 7 counts too. cmd tells
-/// neither the exit code of a command nor when the command starts, so there
-/// is no D nor C. `None` if `current` already writes them all, as the
-/// `PROMPT` of meiga, in a meiga started from a tab of cmd, or the recipe of
-/// Windows Terminal: meiga leaves it as it is.
+/// before it, and B after it, which says that cmd wrote it (ADR 0041). A
+/// folder with OSC 7 counts too. cmd tells neither the exit code of a
+/// command nor when the command starts, so there is no D nor C. `None` if
+/// `current` already writes them all, as the `PROMPT` of meiga, in a meiga
+/// started from a tab of cmd, or the recipe of Windows Terminal: meiga
+/// leaves it as it is, and the explorer does not write after a B that says
+/// no shell.
 pub fn cmd_prompt(current: Option<&str>) -> Option<String> {
     let current = current
         .filter(|prompt| !prompt.is_empty())
@@ -498,7 +508,7 @@ mod tests {
 
     /// `prompt` between the marks of the shell integration of cmd.
     fn marked(prompt: &str) -> String {
-        format!(r#"$E]133;A$E\$E]9;9;"$P"$E\{prompt}$E]133;B$E\"#)
+        format!(r#"$E]133;A$E\$E]9;9;"$P"$E\{prompt}$E]133;B;meiga=cmd$E\"#)
     }
 
     #[test]
@@ -527,8 +537,12 @@ mod tests {
         assert_eq!(cmd_prompt(Some(&meiga)), None);
         let windows_terminal = r"$e]133;D$e\$e]133;A$e\$e]9;9;$P$e\$P$G$e]133;B$e\";
         assert_eq!(cmd_prompt(Some(windows_terminal)), None);
-        // The others, what they lack.
-        let (a, folder, b) = (r"$E]133;A$E\", r#"$E]9;9;"$P"$E\"#, r"$E]133;B$E\");
+        // The others, what they lack: a B of their own says no shell.
+        let (a, folder, b) = (
+            r"$E]133;A$E\",
+            r#"$E]9;9;"$P"$E\"#,
+            r"$E]133;B;meiga=cmd$E\",
+        );
         let a_and_folder = format!("{a}{folder}");
         for (prompt, before, after) in [
             // The folder, in the recipes of Windows Terminal and of WezTerm.

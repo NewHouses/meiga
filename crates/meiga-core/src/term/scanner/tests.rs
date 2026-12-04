@@ -8,7 +8,7 @@ fn scanned(parts: &[&[u8]]) -> Vec<Report> {
     let mut scanner = Scanner::new();
     let mut found = Vec::new();
     for part in parts {
-        scanner.scan(part, |report| found.push(report));
+        scanner.scan(part, |report, _| found.push(report));
     }
     found
 }
@@ -51,7 +51,7 @@ fn it_finds_the_marks_of_osc_133() {
         scanned(&[b"\x1b]133;A\x07\x1b]133;B\x07\x1b]133;C\x07\x1b]133;D;0\x07\x1b]133;D\x1b\\"]);
     let expected = [
         Report::Mark(Mark::Prompt),
-        Report::Mark(Mark::Command),
+        Report::Mark(Mark::Command(None)),
         Report::Mark(Mark::Output),
         done(Some(0)),
         done(None),
@@ -86,12 +86,47 @@ fn the_exit_code_is_a_number_of_32_bits() {
 fn other_letters_and_options_of_osc_133_are_ignored() {
     assert_eq!(
         scanned(&[b"\x1b]133;A;aid=1;cl=m\x07\x1b]133;B;k=i\x07"]),
-        [Report::Mark(Mark::Prompt), Report::Mark(Mark::Command)]
+        [
+            Report::Mark(Mark::Prompt),
+            Report::Mark(Mark::Command(None))
+        ]
     );
     for text in ["P;k=i", "N", "L", "I", "a", "Ax", "AB", "", ";A"] {
         let osc = format!("\x1b]133;{text}\x07");
         assert_eq!(scanned(&[osc.as_bytes()]), [], "{text:?}");
     }
+}
+
+#[test]
+fn the_mark_b_says_the_shell_whose_integration_of_meiga_wrote_it() {
+    let b = |options: &str| scanned(&[format!("\x1b]133;B{options}\x1b\\").as_bytes()]);
+    let shell = |shell| [Report::Mark(Mark::Command(Some(shell)))];
+    assert_eq!(b(";meiga=powershell"), shell(IntegratedShell::PowerShell));
+    assert_eq!(b(";meiga=cmd"), shell(IntegratedShell::Cmd));
+    assert_eq!(b(";meiga=bash"), shell(IntegratedShell::Bash));
+    // Among other options, the first one.
+    assert_eq!(b(";k=i;meiga=bash;meiga=cmd"), shell(IntegratedShell::Bash));
+    // Another shell, in another case, or another option, says none.
+    for options in [
+        "",
+        ";meiga=zsh",
+        ";meiga=CMD",
+        ";meiga=",
+        ";meiga",
+        ";x=meiga=cmd",
+        ";k=i",
+    ] {
+        assert_eq!(
+            b(options),
+            [Report::Mark(Mark::Command(None))],
+            "{options:?}"
+        );
+    }
+    // Only B says it.
+    assert_eq!(
+        scanned(&[b"\x1b]133;A;meiga=cmd\x07\x1b]133;C;meiga=cmd\x07"]),
+        [Report::Mark(Mark::Prompt), Report::Mark(Mark::Output)]
+    );
 }
 
 #[test]
@@ -214,7 +249,7 @@ fn it_finds_them_when_they_come_split() {
         done(Some(0)),
         Report::Mark(Mark::Prompt),
         windows("C:\\x y"),
-        Report::Mark(Mark::Command),
+        Report::Mark(Mark::Command(None)),
         Report::Mark(Mark::Output),
         url("h", "/a b"),
         done(Some(1)),
@@ -273,12 +308,35 @@ fn a_text_longer_than_the_maximum_is_ignored_whole() {
     let mut found = Vec::new();
     // In pieces, and followed by another one, which counts.
     for piece in osc(&longer).as_bytes().chunks(1000) {
-        scanner.scan(piece, |report| found.push(report));
+        scanner.scan(piece, |report, _| found.push(report));
     }
-    scanner.scan(b"\x1b]133;A\x07", |report| found.push(report));
+    scanner.scan(b"\x1b]133;A\x07", |report, _| found.push(report));
     assert_eq!(found, [Report::Mark(Mark::Prompt)]);
     // The text gave its memory back.
     assert!(scanner.text.capacity() <= KEPT_CAPACITY);
+}
+
+#[test]
+fn it_says_where_each_osc_ends_in_its_read() {
+    let mut scanner = Scanner::new();
+    let mut found = Vec::new();
+    // BEL ends the first one, the ESC of ST the second one, and the third
+    // one ends in the next read.
+    scanner.scan(
+        b"ab\x1b]133;A\x07$ \x1b]133;B\x1b\\x\x1b]13",
+        |report, end| {
+            found.push((report, end));
+        },
+    );
+    scanner.scan(b"3;C\x07", |report, end| found.push((report, end)));
+    assert_eq!(
+        found,
+        [
+            (Report::Mark(Mark::Prompt), 9),
+            (Report::Mark(Mark::Command(None)), 19),
+            (Report::Mark(Mark::Output), 3),
+        ]
+    );
 }
 
 #[test]
@@ -306,7 +364,7 @@ fn many_brackets_without_an_esc_do_not_hide_an_osc() {
     // A ] at the start of a read, after one that did not end with ESC.
     assert_eq!(
         scanned(&[b"[1", b"]133;A\x07\x1b]133;B\x07"]),
-        [Report::Mark(Mark::Command)]
+        [Report::Mark(Mark::Command(None))]
     );
 }
 
@@ -324,13 +382,13 @@ fn the_text_keeps_the_memory_of_a_usual_path_and_gives_back_the_rest() {
     let osc = |len: usize| format!("\x1b]9;9;C:\\{}\x07", "x".repeat(len));
     // A long path, as a prompt gives it again and again: its memory stays,
     // and the next one does not ask for more.
-    scanner.scan(osc(3000).as_bytes(), |_| {});
+    scanner.scan(osc(3000).as_bytes(), |_, _| {});
     let kept = scanner.text.capacity();
     assert!(kept >= 3000, "{kept}");
-    scanner.scan(osc(3000).as_bytes(), |_| {});
+    scanner.scan(osc(3000).as_bytes(), |_, _| {});
     assert_eq!(scanner.text.capacity(), kept);
     // A much longer one gives back what goes over 4 KiB.
-    scanner.scan(osc(100_000).as_bytes(), |_| {});
+    scanner.scan(osc(100_000).as_bytes(), |_, _| {});
     assert!(scanner.text.capacity() <= 4 * 1024);
 }
 
@@ -416,6 +474,8 @@ fn part() -> impl Strategy<Value = Vec<u8>> {
         "9;hello",
         "133;A",
         "133;B;k=i",
+        "133;B;meiga=cmd",
+        "133;B;k=i;meiga=bash",
         "133;C",
         "133;D",
         "133;D;0",
@@ -467,7 +527,7 @@ proptest! {
                 break;
             }
             let (piece, after) = rest.split_at(size.min(rest.len()));
-            scanner.scan(piece, |report| found.push(report));
+            scanner.scan(piece, |report, _| found.push(report));
             rest = after;
         }
         prop_assert_eq!(found, reference.found, "{:?}", output);

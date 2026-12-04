@@ -29,6 +29,8 @@ pub(super) struct Titles {
     current: Option<String>,
     /// The titles that it saved, the newest last.
     saved: VecDeque<Option<String>>,
+    /// The program gave a title, also an empty one, or one saved.
+    given: bool,
     /// The title changed since the terminal last took its changes.
     changed: bool,
 }
@@ -39,10 +41,19 @@ impl Titles {
         self.current.as_deref()
     }
 
+    /// Whether the program gave a title, also an empty one, or a long one,
+    /// which is ignored, or gave again one that it saved. Until then, its
+    /// console has the title with which it started, the path of the
+    /// program, which the ConPTY does not send (ADR 0041).
+    pub const fn given(&self) -> bool {
+        self.given
+    }
+
     /// OSC 0 and 2, whose title `vte` gives without the spaces at its ends.
     /// An empty one is no title: the tab shows the name of its profile, as
     /// in Windows Terminal. One longer than [`MAX_TITLE`] is ignored.
     pub fn set(&mut self, title: Option<String>) {
+        self.given = true;
         let title = title.filter(|title| !title.is_empty());
         if title.as_deref().is_some_and(too_long) {
             return;
@@ -62,6 +73,7 @@ impl Titles {
     /// `CSI 23 t`: gives again the last title saved, if there is one.
     pub fn pop(&mut self) {
         if let Some(title) = self.saved.pop_back() {
+            self.given = true;
             self.replace(title);
         }
     }
@@ -95,6 +107,26 @@ mod tests {
         titles.set(Some(title.to_owned()));
         titles.take_changed();
         titles
+    }
+
+    #[test]
+    fn a_title_counts_as_given_also_empty_too_long_or_saved() {
+        let given = |act: fn(&mut Titles)| {
+            let mut titles = Titles::default();
+            act(&mut titles);
+            titles.given()
+        };
+        assert!(!Titles::default().given());
+        assert!(given(|titles| titles.set(Some("x".to_owned()))));
+        assert!(given(|titles| titles.set(None)));
+        assert!(given(|titles| titles.set(Some("x".repeat(MAX_TITLE + 1)))));
+        assert!(given(|titles| {
+            titles.push();
+            titles.pop();
+        }));
+        // Saving it gives none, nor does giving again none that was saved.
+        assert!(!given(Titles::push));
+        assert!(!given(Titles::pop));
     }
 
     #[test]

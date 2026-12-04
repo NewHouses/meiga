@@ -14,6 +14,10 @@
 //! icon of 16 and the name, 8 from the sides of the row and 6 apart; and on
 //! the right of the rows, the strip of the scroll bar. A row is highlighted
 //! whole. The filter has its icon and its text where the rows have theirs.
+//! While the panel says why it cannot do what the user asked (subphase 5.5,
+//! ADR 0041), its note goes at the bottom, with a line of 1 above it, in as
+//! many lines of text as it needs, with 4 above and below them: the rows and
+//! the strip end above it, but the note never takes the room of the filter.
 //!
 //! The rows show the entries from the one at the top of the scroll on: the
 //! whole rows that fit, and part of the next one, which counts as not shown.
@@ -49,6 +53,9 @@ const HEADER: u32 = 28;
 const LINE: u32 = 1;
 /// The row of the filter, with another line below it.
 const FILTER: u32 = 28;
+/// The space above and below the lines of the note, at the bottom of the
+/// panel, with a line above it.
+const NOTE_GAP: u32 = 4;
 /// A row; the space on the left of its icon and on the right of its name,
 /// which the header and the row of the filter also have on their sides; the
 /// icon, as the one of This PC and the one of the filter; and the space
@@ -79,8 +86,8 @@ pub enum Part {
     /// The strip of the scroll bar.
     Strip,
     /// The rest of the panel: its border, the lines, the header outside This
-    /// PC and the parts of the path, the row of the filter, and the rows
-    /// without entries.
+    /// PC and the parts of the path, the row of the filter, the rows without
+    /// entries, and the note at its bottom.
     Panel,
     /// The window outside the panel.
     Outside,
@@ -90,12 +97,13 @@ pub enum Part {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Layout {
     /// What it was made from: the part of the window below the tab bar, the
-    /// scale, the width of the strip, and whether it has the row of the
-    /// filter.
+    /// scale, the width of the strip, whether it has the row of the filter,
+    /// and how many lines the note has.
     area: Rect,
     dpi: u32,
     strip_width: u32,
     filtering: bool,
+    note_lines: usize,
     /// The sizes above, in pixels at the scale of the window.
     row: u32,
     padding: u32,
@@ -103,6 +111,7 @@ pub struct Layout {
     icon_gap: u32,
     crumb_side: u32,
     crumb_gap: u32,
+    note_gap: u32,
     /// The cells of the text.
     cell: Size,
     panel: Rect,
@@ -116,24 +125,56 @@ pub struct Layout {
     /// Where the rows go, without the strip.
     list: Rect,
     strip: Rect,
+    /// The line above the note, and the note, at the bottom: empty without
+    /// it.
+    note_line: Rect,
+    note: Rect,
 }
 
 impl Layout {
     /// The panel at `dpi`, whose text has cells of `cell` pixels, over
     /// `area`, the part of the window below the tab bar, with a strip
     /// `strip` pixels wide on the right of its rows for the scroll bar; and
-    /// without the row of the filter.
+    /// without the row of the filter, nor a note.
     pub fn new(area: Rect, dpi: u32, cell: Size, strip: u32) -> Self {
-        Self::build(area, dpi, cell, strip, false)
+        Self::build(area, dpi, cell, strip, false, 0)
     }
 
     /// The same panel, with the row of the filter if `filtering`, or
     /// without it.
     pub fn with_filter(&self, filtering: bool) -> Self {
-        Self::build(self.area, self.dpi, self.cell, self.strip_width, filtering)
+        Self::build(
+            self.area,
+            self.dpi,
+            self.cell,
+            self.strip_width,
+            filtering,
+            self.note_lines,
+        )
     }
 
-    fn build(area: Rect, dpi: u32, cell: Size, strip: u32, filtering: bool) -> Self {
+    /// The same panel, with a note of `lines` lines at its bottom, below the
+    /// rows, or without one if they are 0: why it cannot do what the user
+    /// asked (subphase 5.5).
+    pub fn with_note(&self, lines: usize) -> Self {
+        Self::build(
+            self.area,
+            self.dpi,
+            self.cell,
+            self.strip_width,
+            self.filtering,
+            lines,
+        )
+    }
+
+    fn build(
+        area: Rect,
+        dpi: u32,
+        cell: Size,
+        strip: u32,
+        filtering: bool,
+        note_lines: usize,
+    ) -> Self {
         let size = |pixels| scale(pixels, dpi);
         let width = (area.width() / PART)
             .clamp(size(MIN_WIDTH), size(MAX_WIDTH))
@@ -162,6 +203,25 @@ impl Layout {
             (line_bottom, line_bottom)
         };
         let strip_left = inside.saturating_sub(coord(strip.into())).max(panel.left);
+        // The note takes its lines and its gaps from the bottom, and the line
+        // above it, but never the room of the filter.
+        let (note_top, note_line_top) = if note_lines == 0 {
+            (panel.bottom, panel.bottom)
+        } else {
+            let lines = u32::try_from(note_lines).unwrap_or(u32::MAX);
+            let height = cell
+                .height
+                .saturating_mul(lines)
+                .saturating_add(size(NOTE_GAP).saturating_mul(2));
+            let note_top = panel
+                .bottom
+                .saturating_sub(coord(height.into()))
+                .max(filter_line_bottom);
+            let line_top = note_top
+                .saturating_sub(coord(size(LINE).into()))
+                .max(filter_line_bottom);
+            (note_top, line_top)
+        };
         let header = Rect::new(panel.left, panel.top, inside, header_bottom);
         let icon = size(ICON);
         let this_pc = Rect::at(
@@ -178,12 +238,14 @@ impl Layout {
             dpi,
             strip_width: strip,
             filtering,
+            note_lines,
             row: size(ROW),
             padding: size(PADDING),
             icon,
             icon_gap: size(ICON_GAP),
             crumb_side: size(CRUMB_SIDE),
             crumb_gap: size(CRUMB_GAP),
+            note_gap: size(NOTE_GAP),
             cell,
             panel,
             border: Rect::new(inside, panel.top, panel.right, panel.bottom),
@@ -192,8 +254,10 @@ impl Layout {
             this_pc,
             filter: Rect::new(panel.left, line_bottom, inside, filter_bottom),
             filter_line: Rect::new(panel.left, filter_bottom, inside, filter_line_bottom),
-            list: Rect::new(panel.left, filter_line_bottom, strip_left, panel.bottom),
-            strip: Rect::new(strip_left, filter_line_bottom, inside, panel.bottom),
+            list: Rect::new(panel.left, filter_line_bottom, strip_left, note_line_top),
+            strip: Rect::new(strip_left, filter_line_bottom, inside, note_line_top),
+            note_line: Rect::new(panel.left, note_line_top, inside, note_top),
+            note: Rect::new(panel.left, note_top, inside, panel.bottom),
         }
     }
 
@@ -293,6 +357,46 @@ impl Layout {
     /// The strip of the scroll bar, on the right of the rows.
     pub const fn strip(&self) -> Rect {
         self.strip
+    }
+
+    /// How many lines the note has: 0 without one.
+    pub const fn note_lines(&self) -> usize {
+        self.note_lines
+    }
+
+    /// The line above the note: empty without it.
+    pub const fn note_line(&self) -> Rect {
+        self.note_line
+    }
+
+    /// The note, at the bottom of the panel: empty without it.
+    pub const fn note(&self) -> Rect {
+        self.note
+    }
+
+    /// How many cells a line of the note has: as many as fit between the
+    /// sides of the panel, where the rows have their icons and their names.
+    pub fn note_columns(&self) -> usize {
+        self.columns(
+            self.note
+                .width()
+                .saturating_sub(self.padding.saturating_mul(2)),
+        )
+    }
+
+    /// The room of the line `place` of the note, as high as a cell.
+    pub fn note_text(&self, place: usize) -> Rect {
+        let top = i64::from(self.note.top)
+            + i64::from(self.note_gap)
+            + place as i64 * i64::from(self.cell.height);
+        let top = i32::try_from(top).unwrap_or(i32::MAX);
+        let padding = coord(self.padding.into());
+        Rect::new(
+            self.note.left.saturating_add(padding),
+            top,
+            self.note.right.saturating_sub(padding).max(self.note.left),
+            top.saturating_add(coord(self.cell.height.into())),
+        )
     }
 
     pub const fn cell(&self) -> Size {

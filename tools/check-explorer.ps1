@@ -11,7 +11,11 @@ PowerShell script that does one step at a time, when this check tells it to,
 and reports it in a file. The copies of the tab run the same script, with the
 same arguments: they tell the terminal that their shell is in a folder of the
 folder of the check (OSC 9;9), give their tab a title, tell it in a file of
-their own, and end with exit code 0 when the check says so.
+their own, and end with exit code 0 when the check says so. While the event
+<Name>-shell is there, a copy runs instead an interactive PowerShell, with
+the shell integration of meiga, from %LOCALAPPDATA%\meiga, whose prompt
+writes its folder in a file, and whose history goes to another one: what
+meiga writes at its prompt.
 The folder of the check has five entries, the folders first: beta, with one
 file, empty, locked, which nobody can list, many, with 60 files, and
 notes.md; and hidden, a hidden folder, with a folder of one file. Out of
@@ -35,10 +39,10 @@ that:
 - in the folder, Down, End and Home draw only the rows of the selection that
   changes, and nothing at the first and the last of its five entries, nor
   with Tab; Ctrl+H shows the hidden folder, six entries, and hides it again;
-- Enter and → go into a folder, Backspace, ← and Alt+Up go up, with the
-  folder where it was selected, and F5 reads the folder again, with the same
-  entry selected: the folder of one entry, the one that is empty, and the one
-  that cannot be read, which show no entries;
+- → goes into a folder, Backspace, ← and Alt+Up go up, with the folder where
+  it was selected, and F5 reads the folder again, with the same entry
+  selected: the folder of one entry, the one that is empty, and the one that
+  cannot be read, which show no entries;
 - the letters filter the entries, also the character of an Alt code, which
   comes when Alt goes up, in a row below the path, from the best one,
   selected: the first letter and the last one draw the panel, and the
@@ -51,9 +55,9 @@ that:
   the filter has letters;
 - the letters search below the folder too, on a thread of its own, named
   folder search, of a lower priority: a name that only a file below has
-  finds it, and Enter goes to its folder, which ends the search and its
+  finds it, and → goes to its folder, which ends the search and its
   thread, with the file selected; a folder below the hidden one is found
-  only once Ctrl+H shows the hidden entries, and Enter goes into it; Esc
+  only once Ctrl+H shows the hidden entries, and → goes into it; Esc
   deletes the filter, with the folder on the way to the file selected, and
   the search keeps its thread while the panel stays in the folder; once the
   panel closes, the thread ends, and meiga uses next to no processor;
@@ -84,6 +88,15 @@ that:
   panel opens there; a click on another tab closes it, and does not show
   that tab; and when the program of its tab ends, the tab closes, and the
   panel with it: Esc reaches the program of the other tab;
+- Enter, in a tab whose program tells no prompt, says so in a note at the
+  bottom of the panel, which stays in its folder; in a copy of the tab with
+  the interactive PowerShell, Enter on a folder takes the shell there,
+  without a Ctrl+C when nothing was typed, Enter on a file writes its path
+  at the prompt, Enter on a folder after a line typed at the prompt cancels
+  it with Ctrl+C first, and, when Ctrl+C does not cancel it, the note says
+  so after 2 s, unless a key or a click came first; Ctrl+Enter on a folder
+  opens a tab there, right after the tab of the panel, also when another
+  tab follows it; and the panel closes after each (subphase 5.5);
 - with the panel open, closing the window ends meiga.exe with exit code 0.
 
 The first OK line tells how long the frames that opened the panel took to
@@ -465,11 +478,16 @@ $VK_LEFT = 0x25
 $VK_UP = 0x26
 $VK_RIGHT = 0x27
 $VK_DOWN = 0x28
+$VK_A = 0x41
+$VK_B = 0x42
+$VK_C = 0x43
 $VK_E = 0x45
 $VK_H = 0x48
 $VK_T = 0x54
 $VK_V = 0x56
+$VK_W = 0x57
 $VK_X = 0x58
+$VK_Y = 0x59
 $VK_Z = 0x5A
 $VK_APPS = 0x5D
 $VK_F5 = 0x74
@@ -529,6 +547,15 @@ $out = [Console]::Out
 $created = $false
 $first = [Threading.EventWaitHandle]::new($false, [Threading.EventResetMode]::ManualReset, "$Name-first", [ref]$created)
 if (-not $created) {
+    # With the event <Name>-shell, an interactive PowerShell, which the check
+    # sets up in a script of its own, in the folder where the copy started,
+    # which it tells; the copy ends when that PowerShell ends.
+    $shell = $null
+    if ([Threading.EventWaitHandle]::TryOpenExisting("$Name-shell", [ref]$shell)) {
+        [IO.File]::WriteAllText("$Log.$PID", "shell $((Get-Location).ProviderPath)")
+        & pwsh -NoLogo -NoProfile -NoExit -ExecutionPolicy Bypass -File "$Log.shell.ps1"
+        exit 0
+    }
     $out.Write("$e[?25l$e]9;9;`"$Folder\beta`"$e\$e]0;meiga-explorer-copy$e\")
     [IO.File]::WriteAllText("$Log.$PID", 'copy')
     $quit = [Threading.EventWaitHandle]::OpenExisting("$Name-quit")
@@ -833,16 +860,16 @@ function Wait-Panel([int]$From, [string]$What) {
     Wait-Quiet $(if ($late) { 1500 } else { 400 })
 }
 
-# Enter on the entry that the search below the folder found, which goes to
-# its folder, as Wait-Panel waits for. The search, in the background mode of
+# → on the entry that the search below the folder found, which goes to its
+# folder, as Wait-Panel waits for. The search, in the background mode of
 # Windows, gives way to everything else: on a busy machine, it may not have
-# found the entry yet, and Enter without entries does nothing. So, while the
-# panel does not go there, Enter again, every second.
-function Send-EnterOnFound([string]$What) {
+# found the entry yet, and → without entries does nothing. So, while the
+# panel does not go there, → again, every second.
+function Send-RightOnFound([string]$What) {
     $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
     while ($true) {
         $start = @(Get-Log).Count
-        Send-Press $VK_RETURN
+        Send-Press $VK_RIGHT
         $again = [DateTime]::UtcNow.AddSeconds(1)
         while ([DateTime]::UtcNow -lt $again) {
             if (@(Get-Areas (Get-Frames $start) | Where-Object { Test-Inside $panel.Rect $_ }).Count -gt 0) {
@@ -1328,6 +1355,28 @@ function Send-CtrlShift([int]$Code) {
     ) $ctrlShiftKeys
 }
 
+# Types Ctrl and $Code, in one go (see Send-CtrlShift), with Ctrl down
+# meanwhile.
+function Send-Ctrl([int]$Code) {
+    Send-Keys @(
+        Get-Key $VK_CONTROL $true
+        Get-Key $Code $true
+        Get-Key $Code $false
+        Get-Key $VK_CONTROL $false
+    ) $ctrlKeys
+}
+
+# Types Shift and $Code, in one go (see Send-CtrlShift), with Shift down
+# meanwhile.
+function Send-Shift([int]$Code) {
+    Send-Keys @(
+        Get-Key $VK_SHIFT $true
+        Get-Key $Code $true
+        Get-Key $Code $false
+        Get-Key $VK_SHIFT $false
+    ) $VK_SHIFT, $VK_LSHIFT
+}
+
 # Types Alt+Up, as Windows sends it, in one go (see Send-CtrlShift): system
 # keys while Alt is down, and Alt going up as a key that is not a system one,
 # which does not open the menu of the window.
@@ -1395,6 +1444,7 @@ $process = $null
 $pointer = $null
 $attached = $false
 $passed = $false
+$shellEvent = $null
 try {
     $process = [Diagnostics.Process]::Start($info)
     $started = $process.StartTime
@@ -1518,13 +1568,13 @@ try {
     Assert-Rows $start 4, 0 'Home, without the hidden entries'
     Write-Host 'OK: in the folder, with five entries, Down, End and Home draw only the rows of the selection that changes, and Down and Up draw nothing at the last and the first entry, nor does Tab; Ctrl+H shows the hidden folder, six entries, and hides it again, drawing the entries.'
 
-    # 4. Enter goes into beta, which has one entry, and Backspace goes up,
-    # with beta selected; → goes into empty, and ← up; Enter goes into
-    # locked, which cannot be read, and Alt+Up goes up; F5 reads the folder
-    # again, with many selected.
+    # 4. → goes into beta, which has one entry, and Backspace goes up, with
+    # beta selected; → goes into empty, and ← up; → goes into locked, which
+    # cannot be read, and Alt+Up goes up; F5 reads the folder again, with
+    # many selected. Enter, which asks the tab for the folder, is step 13.
     $start = @(Get-Log).Count
-    Send-Press $VK_RETURN
-    Wait-Panel $start 'Enter on beta'
+    Send-Press $VK_RIGHT
+    Wait-Panel $start 'Right on beta'
     $start = @(Get-Log).Count
     Send-Press $VK_DOWN
     Assert-Nothing $start 'Down in beta, which has one entry'
@@ -1551,8 +1601,8 @@ try {
     Send-Press $VK_DOWN
     Assert-Rows $start 1, 2 'Down from empty, which Left selected, to locked'
     $start = @(Get-Log).Count
-    Send-Press $VK_RETURN
-    Wait-Panel $start 'Enter on locked'
+    Send-Press $VK_RIGHT
+    Wait-Panel $start 'Right on locked'
     $start = @(Get-Log).Count
     Send-Press $VK_DOWN
     Assert-Nothing $start 'Down in locked, which cannot be read'
@@ -1571,7 +1621,7 @@ try {
     $start = @(Get-Log).Count
     Send-Press $VK_DOWN
     Assert-Rows $start 2, 3 'Down to many'
-    Write-Host 'OK: Enter and Right go into a folder, and Backspace, Left and Alt+Up go up, with the folder where it was selected: beta, with one entry, empty, and locked, which cannot be read, show no other entries; F5 reads the folder again, with the same entry selected.'
+    Write-Host 'OK: Right goes into a folder, and Backspace, Left and Alt+Up go up, with the folder where it was selected: beta, with one entry, empty, and locked, which cannot be read, show no other entries; F5 reads the folder again, with the same entry selected.'
 
     # 5. The letters filter the entries, in a row below the path, from the
     # best one, selected: the first letter brings the row, and the panel is
@@ -1631,8 +1681,8 @@ try {
     Send-Keys @((Get-Key $VK_BACK $false) + (Get-Key $VK_BACK $true) + (Get-Key $VK_BACK $false))
     Wait-Panel $start 'Backspace, once it went up'
     $start = @(Get-Log).Count
-    Send-Press $VK_RETURN
-    Wait-Panel $start 'Enter on the folder of the check, which Backspace selected'
+    Send-Press $VK_RIGHT
+    Wait-Panel $start 'Right on the folder of the check, which Backspace selected'
     Set-Text 'man'
     $start = @(Get-Log).Count
     Send-Press $VK_V $ctrlKeys
@@ -1683,20 +1733,20 @@ try {
 
     # 6. The letters search below the folder too, on a thread of its own,
     # named folder search, which lowers its priority: w 02, which no entry
-    # of the folder has, finds many\row 02.csv, and Enter goes to many,
+    # of the folder has, finds many\row 02.csv, and → goes to many,
     # with it selected, the second of its entries, which ends the search,
     # and its thread: Down draws its row and the next one. Backspace goes
     # up, with many selected. nest finds nothing, as the folder hidden is
     # hidden, and Enter does nothing; Ctrl+H walks again with the hidden
-    # entries, and finds hidden\nest, into which Enter goes: Down draws
+    # entries, and finds hidden\nest, into which → goes: Down draws
     # nothing there, with one entry. Backspace twice goes up to the folder
     # of the check, with hidden selected, and Ctrl+H hides it again, with
     # locked selected. From notes.md, with w 02 again, Esc deletes the
     # filter, with many selected, on the way to row 02.csv, and the search
     # keeps its thread, and what it walked; Esc closes the panel, which
     # ends it, and then meiga uses next to no processor. Opened again, the
-    # panel keeps its selection. Enter on an entry found below goes again
-    # until the search has found it (Send-EnterOnFound).
+    # panel keeps its selection. → on an entry found below goes again until
+    # the search has found it (Send-RightOnFound).
     $start = @(Get-Log).Count
     Set-Text 'w 02'
     Send-Press $VK_V $ctrlKeys
@@ -1708,13 +1758,13 @@ try {
         "With the filter w 02, the thread of the search, folder search, did not have a priority lower than normal, but '$($api::PriorityOf($process.Id, 'folder search'))'."
     }
     $priority = $api::PriorityOf($process.Id, 'folder search')
-    Send-EnterOnFound 'Enter on row 02.csv, found below the folder, in many'
+    Send-RightOnFound 'Right on row 02.csv, found below the folder, in many'
     Wait-For { $null -eq $api::PriorityOf($process.Id, 'folder search') } {
         'In many, the thread of the search below the folder of the check did not end.'
     }
     $start = @(Get-Log).Count
     Send-Press $VK_DOWN
-    Assert-Rows $start 1, 2 'Down in many, from row 02.csv, which Enter on it selected'
+    Assert-Rows $start 1, 2 'Down in many, from row 02.csv, which Right on it selected'
     $start = @(Get-Log).Count
     Send-Press $VK_BACK
     Wait-Panel $start 'Backspace in many'
@@ -1728,10 +1778,10 @@ try {
     $start = @(Get-Log).Count
     Send-Press $VK_H $ctrlKeys
     $null = Assert-Inside $start $panel.Rect 'Ctrl+H, with the filter nest'
-    Send-EnterOnFound 'Enter on nest, found below the folder, in hidden'
+    Send-RightOnFound 'Right on nest, found below the folder, in hidden'
     $start = @(Get-Log).Count
     Send-Press $VK_DOWN
-    Assert-Nothing $start 'Down in nest, where Enter went'
+    Assert-Nothing $start 'Down in nest, where Right went'
     foreach ($from in 'nest', 'hidden') {
         $start = @(Get-Log).Count
         Send-Press $VK_BACK
@@ -1776,7 +1826,7 @@ try {
     $start = @(Get-Log).Count
     Send-Press $VK_DOWN
     Assert-Rows $start 2, 3 'Down from locked, which the panel kept, to many'
-    Write-Host "OK: the letters search below the folder too, on a thread of its own, folder search, with the priority $($priority): w 02 finds many\row 02.csv, and Enter goes to many, with it selected, which ends the search and its thread; nest finds hidden\nest only once Ctrl+H shows the hidden entries, and Enter goes into it; Esc deletes the filter, with many selected, on the way to row 02.csv, and the search keeps its thread until the panel closes; then meiga used $used ms of processor in a second."
+    Write-Host "OK: the letters search below the folder too, on a thread of its own, folder search, with the priority $($priority): w 02 finds many\row 02.csv, and Right goes to many, with it selected, which ends the search and its thread; nest finds hidden\nest only once Ctrl+H shows the hidden entries, and Right goes into it; Esc deletes the filter, with many selected, on the way to row 02.csv, and the search keeps its thread until the panel closes; then meiga used $used ms of processor in a second."
 
     # 7. Many has 60 entries: more than the rows. Page Down and End scroll
     # the rows, and the thumb of the scroll bar; Page Up within them draws
@@ -1789,8 +1839,8 @@ try {
         throw "The panel has $rows rows: the check needs from 3 to 59."
     }
     $start = @(Get-Log).Count
-    Send-Press $VK_RETURN
-    Wait-Panel $start 'Enter on many'
+    Send-Press $VK_RIGHT
+    Wait-Panel $start 'Right on many'
     $start = @(Get-Log).Count
     Send-Press $VK_DOWN
     Assert-Rows $start 0, 1 'Down in many'
@@ -2065,7 +2115,218 @@ try {
     Assert-Keys '27+ 27- 90+ 90-' 'After the tab of the panel closed, and Esc'
     Write-Host 'OK: in a copy of the tab, whose shell says that it is in another folder, the panel opens there; a click on another tab closes it, and does not show that tab; and when the program of its tab ends, the tab closes, and the panel with it: Esc reaches the program of the other tab.'
 
-    # 13. With the panel open, closing the window ends meiga.
+    # 13. Enter, in the first tab, whose program tells no prompt, does not go
+    # into beta: the note says why, and the next Down takes it away. Then a
+    # copy of the tab is an interactive PowerShell with the shell integration
+    # of meiga, whose prompt adds its folder to a file, one line for each
+    # prompt, and whose history goes to another one: Enter on beta takes it
+    # there, with one prompt more, without a Ctrl+C before; Enter on info.log
+    # writes its path at its prompt, which Enter runs; Enter on many, after
+    # abc at the prompt, cancels the line with Ctrl+C, a prompt more, and
+    # takes it there; with xyz selected at the prompt, which Ctrl+C copies
+    # instead, the note says after 2 s that the shell did not cancel its
+    # line, unless a key or a click in the panel came first; and Ctrl+Enter
+    # on many opens a tab in it, right after the one of the shell, which
+    # Ctrl+Page Up shows, and before the next one, a copy of the first tab
+    # that waits, which Ctrl+Page Down shows. After each, the panel closed:
+    # its button opens it again. Ctrl+Shift+W closes the three tabs.
+    $bar = Get-Bar 1
+    Open-Panel 'The button of the explorer, for Enter without a prompt'
+    Send-Press $VK_HOME
+    Wait-Quiet 400
+    $start = @(Get-Log).Count
+    Send-Press $VK_RETURN
+    Wait-Panel $start 'Enter in a tab whose program tells no prompt'
+    $start = @(Get-Log).Count
+    Send-Press $VK_DOWN
+    Wait-Panel $start 'Down, which takes the note away'
+    $start = @(Get-Log).Count
+    Send-Press $VK_DOWN
+    Assert-Rows $start 1, 2 'Down again: the panel stayed in the folder of the check'
+    Send-Press $VK_ESCAPE
+    Wait-Quiet 400
+    # A copy of the first tab, which waits, as the one of step 12 did: the
+    # tab of the shell goes between the two, as Duplicate tab puts a tab
+    # right after its own, and the one of Ctrl+Enter has to go right after
+    # the tab of the shell, before this one, not at the end.
+    $null = $quit.Reset()
+    Send-Press $VK_APPS
+    Wait-Quiet 400
+    Send-Press $VK_DOWN
+    Send-Press $VK_RETURN
+    Wait-For { @(Get-Shells).Count -eq 2 } { 'Duplicate tab did not open the copy that goes after the tab of the shell.' }
+    $otherTab = [int](@(Get-Shells | Where-Object { [int]$_.ProcessId -ne $first })[0].ProcessId)
+    Wait-Shown $otherTab @($first) 'After Duplicate tab, with the copy that goes after the tab of the shell'
+    Wait-Quiet 400
+    Send-Ctrl $VK_PRIOR
+    Wait-Shown $first @($otherTab) 'Ctrl+Page Up, back to the first tab'
+    Wait-Title 'meiga-explorer-1' 'Ctrl+Page Up, back to the first tab'
+    Wait-Quiet 400
+    $prompts = "$reports.prompts"
+    $history = "$reports.history"
+    $integration = Join-Path $env:LOCALAPPDATA 'meiga\meiga.ps1'
+    if (-not (Test-Path -LiteralPath $integration)) {
+        throw "$exe did not write its shell integration to $integration."
+    }
+    # A path between the single quotes of PowerShell, as meiga writes it.
+    $quoted = { param([string]$Text) "'" + ($Text -replace "['‘’‚‛]", '$0$0') + "'" }
+    Set-Content -LiteralPath "$reports.shell.ps1" -Encoding utf8NoBOM -Value @"
+Set-PSReadLineOption -HistorySavePath $(& $quoted $history)
+Set-PSReadLineOption -PredictionSource None
+function global:prompt {
+    [IO.File]::AppendAllText($(& $quoted $prompts), `$ExecutionContext.SessionState.Path.CurrentLocation.ProviderPath + "``n")
+    'PS> '
+}
+. $(& $quoted $integration)
+"@
+    $shellEvent = [Threading.EventWaitHandle]::new($true, [Threading.EventResetMode]::ManualReset, "$name-shell")
+    # The folder of each prompt of the shell, and of the last one: none
+    # before the first one.
+    $readPrompts = { if (Test-Path -LiteralPath $prompts) { @(Get-Content -LiteralPath $prompts) } else { @() } }
+    $readShown = { @(& $readPrompts) | Select-Object -Last 1 }
+    $assertPrompts = {
+        param([int]$Count, [string]$What)
+        $all = @(& $readPrompts)
+        if ($all.Count -ne $Count) {
+            throw "$What`: the shell showed $($all.Count) prompts instead of $Count, in $($all -join ', ')."
+        }
+    }
+    $readHistory = { if (Test-Path -LiteralPath $history) { @(Get-Content -LiteralPath $history) -join ' | ' } }
+    Send-Press $VK_APPS
+    Wait-Quiet 400
+    Send-Press $VK_DOWN
+    Send-Press $VK_RETURN
+    Wait-For { @(Get-Shells).Count -eq 3 } { 'Duplicate tab did not open the tab of the shell.' }
+    $shellTab = [int](@(Get-Shells | Where-Object { [int]$_.ProcessId -notin $first, $otherTab })[0].ProcessId)
+    Wait-Shown $shellTab @($first, $otherTab) 'After Duplicate tab, with the shell'
+    Wait-For { (& $readShown) -eq $folder } { "The PowerShell of the copy showed no prompt in $folder`: $(& $readShown)." }
+    Wait-Quiet 400
+    $bar = Get-Bar 3
+    Open-Panel 'The button of the explorer, in the shell'
+    Send-Press $VK_HOME
+    Wait-Quiet 400
+    Send-Press $VK_RETURN
+    Wait-For { (& $readShown) -eq "$folder\beta" } { "Enter on beta took the shell to $(& $readShown)." }
+    Wait-Quiet 400
+    & $assertPrompts 2 'Enter on beta, with nothing typed at the prompt'
+    Open-Panel 'The button of the explorer, in beta'
+    Send-Press $VK_HOME
+    Wait-Quiet 400
+    Send-Press $VK_RETURN
+    Wait-Quiet 400
+    Send-Press $VK_RETURN
+    $expected = @(
+        "Set-Location -LiteralPath $(& $quoted "$folder\beta")"
+        (& $quoted "$folder\beta\info.log")
+    )
+    Wait-For { (& $readHistory) -eq ($expected -join ' | ') } { "The history of the shell is '$(& $readHistory)' instead of '$($expected -join ' | ')'." }
+    Wait-For { @(& $readPrompts).Count -eq 3 } { "The path of info.log ran without a prompt after it: $(@(& $readPrompts) -join ', ')." }
+    Wait-Quiet 400
+    foreach ($key in $VK_A, $VK_B, $VK_C) { Send-Press $key }
+    Wait-Quiet 400
+    Open-Panel 'The button of the explorer, after abc'
+    $start = @(Get-Log).Count
+    Send-Press $VK_LEFT
+    Wait-Panel $start 'Left from beta'
+    foreach ($down in 1..3) { Send-Press $VK_DOWN }
+    Wait-Quiet 400
+    Send-Press $VK_RETURN
+    Wait-For { (& $readShown) -eq "$folder\many" } { "Enter on many, after abc, took the shell to $(& $readShown)." }
+    $expected += "Set-Location -LiteralPath $(& $quoted "$folder\many")"
+    Wait-For { (& $readHistory) -eq ($expected -join ' | ') } { "The history of the shell is '$(& $readHistory)' instead of '$($expected -join ' | ')'." }
+    Wait-Quiet 400
+    & $assertPrompts 5 'Enter on many, after abc: the prompt of Ctrl+C, and the one of many'
+    # xyz at the prompt, selected with Shift+Home: Ctrl+C copies it, and
+    # does not cancel the line. Enter on many waits for a new prompt, with
+    # the panel open, and after 2 s the note says that the shell did not
+    # cancel its line; a key in the panel, while it waits, leaves the cd
+    # unwritten, without a note. Esc, at the prompt, takes xyz away.
+    foreach ($key in $VK_X, $VK_Y, $VK_Z) { Send-Press $key }
+    Send-Shift $VK_HOME
+    Wait-Quiet 400
+    Open-Panel 'The button of the explorer, with xyz selected at the prompt'
+    $start = @(Get-Log).Count
+    Send-Press $VK_LEFT
+    Wait-Panel $start 'Left from many, with xyz selected at the prompt'
+    $sent = [DateTime]::UtcNow
+    $start = @(Get-Log).Count
+    Send-Press $VK_RETURN
+    Wait-Panel $start 'Enter on many, which waits for a prompt that does not come'
+    $waited = ([DateTime]::UtcNow - $sent).TotalSeconds
+    if ($waited -lt 2) {
+        throw "Enter on many, with xyz selected at the prompt, drew the panel after $([Math]::Round($waited, 2)) s, before the 2 s of the wait."
+    }
+    & $assertPrompts 5 'Ctrl+C with xyz selected copied it, and did not cancel the line'
+    Send-Press $VK_ESCAPE
+    Wait-Quiet 400
+    Send-Press $VK_END
+    Send-Shift $VK_HOME
+    Wait-Quiet 400
+    Open-Panel 'The button of the explorer, with xyz selected again'
+    $start = @(Get-Log).Count
+    Send-Press $VK_LEFT
+    Wait-Panel $start 'Left from many, with xyz selected again'
+    $start = @(Get-Log).Count
+    Send-Press $VK_RETURN
+    Send-Press $VK_DOWN
+    Start-Sleep -Milliseconds 2500
+    Assert-Rows $start 3, 4 'Enter on many, and Down while it waits: no note after 2 s'
+    Send-Press $VK_ESCAPE
+    Wait-Quiet 400
+    Send-Press $VK_END
+    Send-Shift $VK_HOME
+    Wait-Quiet 400
+    Open-Panel 'The button of the explorer, with xyz selected a third time'
+    $start = @(Get-Log).Count
+    Send-Press $VK_LEFT
+    Wait-Panel $start 'Left from many, with xyz selected a third time'
+    # The pointer on empty first: leaving the button of the bar draws it.
+    Send-Mouse (Get-Mouse $WM_MOUSEMOVE 0 (Get-RowPoint 1))
+    Wait-Quiet 400
+    $start = @(Get-Log).Count
+    Send-Press $VK_RETURN
+    Send-Click (Get-RowPoint 1)
+    Start-Sleep -Milliseconds 2500
+    Assert-Rows $start 1, 3 'Enter on many, and a click on empty while it waits: no note after 2 s'
+    Move-Pointer
+    Send-Press $VK_ESCAPE
+    Wait-Quiet 400
+    Send-Press $VK_ESCAPE
+    Wait-Quiet 400
+    & $assertPrompts 5 'Ctrl+C with xyz selected copied it three times, and cancelled no line'
+    Open-Panel 'The button of the explorer, in many'
+    $start = @(Get-Log).Count
+    Send-Press $VK_LEFT
+    Wait-Panel $start 'Left from many'
+    Send-Ctrl $VK_RETURN
+    Wait-For { @(Get-Shells).Count -eq 4 } { 'Ctrl+Enter on many opened no tab with a program.' }
+    $newTab = [int](@(Get-Shells | Where-Object { [int]$_.ProcessId -notin $first, $shellTab, $otherTab })[0].ProcessId)
+    Wait-Shown $newTab @($first, $shellTab, $otherTab) 'After Ctrl+Enter on many'
+    Wait-For { (Test-Path -LiteralPath "$reports.$newTab") -and (Get-Content -LiteralPath "$reports.$newTab" -Raw) -eq "shell $folder\many" } {
+        "The tab of Ctrl+Enter on many did not start there: $(Get-Content -LiteralPath "$reports.$newTab" -Raw -ErrorAction Ignore)."
+    }
+    Wait-Quiet 400
+    Send-Ctrl $VK_PRIOR
+    Wait-Shown $shellTab @($first, $newTab, $otherTab) 'Ctrl+Page Up from the tab of Ctrl+Enter, which is right after the one of the shell'
+    Send-Ctrl $VK_NEXT
+    Wait-Shown $newTab @($first, $shellTab, $otherTab) 'Ctrl+Page Down, back to the tab of Ctrl+Enter'
+    Send-Ctrl $VK_NEXT
+    Wait-Shown $otherTab @($first, $shellTab, $newTab) 'Ctrl+Page Down from the tab of Ctrl+Enter, which is right before the copy after the tab of the shell'
+    Wait-Quiet 400
+    Send-CtrlShift $VK_W
+    Wait-Ended $otherTab 'The program of the copy after the tab of the shell, which Ctrl+Shift+W closed'
+    Wait-Shown $newTab @($first, $shellTab) 'After Ctrl+Shift+W closed the copy, the last tab'
+    Send-CtrlShift $VK_W
+    Wait-Ended $newTab 'The program of the tab of Ctrl+Enter, which Ctrl+Shift+W closed'
+    Wait-Shown $shellTab @($first) 'After Ctrl+Shift+W closed the tab of Ctrl+Enter'
+    Send-CtrlShift $VK_W
+    Wait-Ended $shellTab 'The program of the tab of the shell, which Ctrl+Shift+W closed'
+    Wait-Shown $first @() 'After Ctrl+Shift+W closed the tabs of the shell'
+    Wait-Title 'meiga-explorer-1' 'After Ctrl+Shift+W closed the tabs of the shell'
+    Wait-Quiet 400
+    Write-Host 'OK: Enter in a tab whose program tells no prompt does not go into the folder, and the note says why; in a copy with PowerShell and the shell integration, Enter on beta takes the shell there, without a Ctrl+C before, Enter on info.log writes its path at the prompt, Enter on many after abc at the prompt cancels it with Ctrl+C and takes the shell there, as the history of the shell and its prompts tell, with xyz selected, which Ctrl+C copies, the note says after 2 s that the shell did not cancel its line, unless a key or a click came first, and Ctrl+Enter on many opens a tab in it, right after the one of the shell, before the next one; the panel closed after each.'
+
+    # 14. With the panel open, closing the window ends meiga.
     $bar = Get-Bar 1
     Open-Panel 'The button of the explorer'
     Send-Mouse @($WM_CLOSE, 0, 0)
@@ -2105,6 +2366,7 @@ finally {
     $go.Dispose()
     $done.Dispose()
     $quit.Dispose()
+    if ($shellEvent) { $shellEvent.Dispose() }
     if (Test-Path -LiteralPath $locked) {
         $null = icacls $locked /remove:d '*S-1-1-0'
     }

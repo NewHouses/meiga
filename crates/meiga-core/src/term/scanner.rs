@@ -17,7 +17,7 @@
 
 use memchr::memmem::Finder;
 
-use super::shell_state::{Folder, Mark};
+use super::shell_state::{Folder, IntegratedShell, Mark};
 
 /// The most bytes of text that the scanner keeps of an OSC that it reads:
 /// the longest path of Windows, 32 767 characters, fits in UTF-8 with its
@@ -104,14 +104,18 @@ impl Scanner {
     }
 
     /// Reads the next bytes of the output, and gives `report` what the shell
-    /// said in them, in order.
-    pub fn scan(&mut self, bytes: &[u8], mut report: impl FnMut(Report)) {
+    /// said in them, in order, with where in `bytes` each one ends: the byte
+    /// that ends its OSC, BEL, CAN, SUB or ESC, which `vte` reads next. The
+    /// cursor of the screen is where it was before the OSC, which moves
+    /// nothing.
+    pub fn scan(&mut self, bytes: &[u8], mut report: impl FnMut(Report, usize)) {
         let mut rest = bytes;
         while !rest.is_empty() {
+            let start = bytes.len() - rest.len();
             rest = match self.state {
                 State::Ground { escape } => self.find_start(rest, escape),
                 State::Number => self.read_number(rest),
-                State::Text(kind) => self.read_text(rest, kind, &mut report),
+                State::Text(kind) => self.read_text(rest, kind, start, &mut report),
             };
         }
     }
@@ -230,22 +234,24 @@ impl Scanner {
     }
 
     /// Reads the text of an OSC of `kind`, gives `report` what it says when it
-    /// ends, and returns what comes after the part of `bytes` that it read.
+    /// ends, with where it ends, from `start`, where `bytes` start in the read,
+    /// and returns what comes after the part of `bytes` that it read.
     fn read_text<'a>(
         &mut self,
         bytes: &'a [u8],
         kind: Kind,
-        report: &mut impl FnMut(Report),
+        start: usize,
+        report: &mut impl FnMut(Report, usize),
     ) -> &'a [u8] {
         for (at, &byte) in bytes.iter().enumerate() {
             match byte {
                 0x00..=0x06 | 0x08..=0x17 | 0x19 | 0x1c..=0x1f => {}
                 BEL | CAN | SUB => {
-                    self.end_text(kind, report);
+                    self.end_text(kind, start + at, report);
                     return &bytes[at + 1..];
                 }
                 ESC => {
-                    self.end_text(kind, report);
+                    self.end_text(kind, start + at, report);
                     return &bytes[at..];
                 }
                 _ => {
@@ -260,13 +266,14 @@ impl Scanner {
         &[]
     }
 
-    /// The OSC ended: what it says goes to `report`, unless it was too long.
-    fn end_text(&mut self, kind: Kind, report: &mut impl FnMut(Report)) {
+    /// The OSC ended at `end`: what it says goes to `report`, unless it was
+    /// too long.
+    fn end_text(&mut self, kind: Kind, end: usize, report: &mut impl FnMut(Report, usize)) {
         self.state = State::Ground { escape: false };
         if !self.too_long
             && let Some(said) = read(kind, &self.text)
         {
-            report(said);
+            report(said, end);
         }
         self.text.clear();
         self.text.shrink_to(KEPT_CAPACITY);
@@ -344,16 +351,29 @@ fn conemu_folder(text: &[u8]) -> Option<Folder> {
     String::from_utf8(path.to_vec()).ok().map(Folder::Windows)
 }
 
-/// OSC 133: a letter, and for D the exit code, if it is a number. The other
-/// letters, and the options after them, are ignored, as the proposal of the
-/// semantic prompts asks.
+/// OSC 133: a letter; for B, the shell whose integration of meiga wrote it,
+/// in its option `meiga=` (ADR 0041); and for D, the exit code, if it is a
+/// number. The other letters, and the other options after them, are
+/// ignored, as the proposal of the semantic prompts asks.
 fn mark(text: &[u8]) -> Option<Mark> {
     let mut fields = text.split(|&byte| byte == b';');
     match fields.next()? {
         b"A" => Some(Mark::Prompt),
-        b"B" => Some(Mark::Command),
+        b"B" => Some(Mark::Command(fields.find_map(integration))),
         b"C" => Some(Mark::Output),
         b"D" => Some(Mark::Done(fields.next().and_then(exit_code))),
+        _ => None,
+    }
+}
+
+/// The shell of an option of the mark B, `meiga=` and its name, as the shell
+/// integration of meiga writes it: `None` for another option, or another
+/// name.
+fn integration(option: &[u8]) -> Option<IntegratedShell> {
+    match option {
+        b"meiga=powershell" => Some(IntegratedShell::PowerShell),
+        b"meiga=cmd" => Some(IntegratedShell::Cmd),
+        b"meiga=bash" => Some(IntegratedShell::Bash),
         _ => None,
     }
 }

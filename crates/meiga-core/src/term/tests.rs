@@ -305,6 +305,21 @@ fn a_restart_forgets_the_title_and_the_saved_ones() {
 }
 
 #[test]
+fn the_program_gave_a_title_also_an_empty_one_until_a_restart() {
+    // Until then, its console keeps the one with which it started, which
+    // the ConPTY does not send (ADR 0041).
+    let mut terminal = Terminal::new(GridSize::new(10, 3));
+    assert!(!terminal.gave_title());
+    terminal.feed(b"\x1b]1;icon\x07");
+    assert!(!terminal.gave_title());
+    terminal.feed(b"\x1b]0;\x07");
+    assert_eq!(terminal.title(), None);
+    assert!(terminal.gave_title());
+    terminal.restart();
+    assert!(!terminal.gave_title());
+}
+
+#[test]
 fn a_title_longer_than_1000_characters_is_ignored() {
     let mut terminal = Terminal::new(GridSize::new(10, 3));
     terminal.feed(b"\x1b]0;pwsh\x07");
@@ -578,7 +593,7 @@ fn the_shell_says_its_folder_its_marks_and_the_exit_code() {
         terminal.feed(b"\x1b]133;A\x07PS> \x1b]133;B\x07"),
         shell_changed()
     );
-    assert_eq!(terminal.shell().mark(), Some(Mark::Command));
+    assert_eq!(terminal.shell().mark(), Some(Mark::Command(None)));
     assert_eq!(
         terminal.feed(b"dir\r\n\x1b]133;C\x07out\r\n"),
         shell_changed()
@@ -672,6 +687,98 @@ fn only_the_folders_of_this_computer_count_for_a_new_program() {
         Some(&url("server", "/srv"))
     );
     assert_eq!(terminal.shell().first_path(), Some("/srv"));
+}
+
+/// A prompt of PowerShell after a new line, between its marks A and B.
+const PROMPT: &[u8] = b"\r\n\x1b]133;A\x1b\\PS C:\\> \x1b]133;B\x1b\\";
+
+#[test]
+fn the_command_line_of_a_prompt_is_untouched_until_something_is_written_after_it() {
+    let mut terminal = Terminal::new(GridSize::new(20, 4));
+    // Before the first prompt, the terminal does not know.
+    assert!(!terminal.prompt_untouched());
+    assert_eq!(terminal.shell().prompts(), 0);
+    terminal.feed(PROMPT);
+    assert!(terminal.prompt_untouched());
+    assert_eq!(terminal.shell().prompts(), 1);
+    // Modes, colours, a title and the cursor put again where it is.
+    terminal.feed(b"\x1b[?25l\x1b[?25h\x1b[32m\x1b]0;x\x07\x1b[2;9H");
+    assert!(terminal.prompt_untouched());
+    // What the user types, the shell writes; deleting it, the line was
+    // touched anyway.
+    terminal.feed(b"abc");
+    assert!(!terminal.prompt_untouched());
+    terminal.feed(b"\x08\x08\x08\x1b[K");
+    assert!(!terminal.prompt_untouched());
+    // Ctrl+C leaves the line, and a new prompt comes with the same mark.
+    terminal.feed(b"^C");
+    terminal.feed(PROMPT);
+    assert!(terminal.prompt_untouched());
+    assert_eq!(terminal.shell().prompts(), 2);
+    assert_eq!(terminal.shell().mark(), Some(Mark::Command(None)));
+}
+
+#[test]
+fn what_comes_after_the_prompt_in_the_same_read_counts() {
+    let mut terminal = Terminal::new(GridSize::new(20, 6));
+    let mut read = PROMPT.to_vec();
+    read.extend_from_slice(b"dir");
+    terminal.feed(&read);
+    assert!(!terminal.prompt_untouched());
+    // Of two prompts in a read, with BEL, the last one.
+    terminal.feed(b"\r\n\x1b]133;A\x07$ \x1b]133;B\x07x\r\n\x1b]133;A\x07$ \x1b]133;B\x07");
+    assert!(terminal.prompt_untouched());
+    assert_eq!(terminal.shell().prompts(), 3);
+}
+
+#[test]
+fn only_the_mark_b_counts_a_prompt_whatever_shell_it_says() {
+    let mut terminal = Terminal::new(GridSize::new(20, 4));
+    terminal.feed(b"\x1b]133;A\x07\x1b]133;C\x07\x1b]133;D;0\x07\x1b]133;A\x07");
+    assert_eq!(terminal.shell().prompts(), 0);
+    terminal.feed(b"$ \x1b]133;B;meiga=bash\x07");
+    assert_eq!(terminal.shell().prompts(), 1);
+    assert_eq!(
+        terminal.shell().mark(),
+        Some(Mark::Command(Some(IntegratedShell::Bash)))
+    );
+    assert!(terminal.prompt_untouched());
+    // A B that says no shell, as one of a theme before the one of meiga, is
+    // a mark of its own.
+    terminal.feed(b"\r\n\x1b]133;A\x07$ \x1b]133;B\x07");
+    assert_eq!(terminal.shell().prompts(), 2);
+    assert_eq!(terminal.shell().mark(), Some(Mark::Command(None)));
+    assert!(terminal.prompt_untouched());
+}
+
+#[test]
+fn moving_the_cursor_or_the_rows_touches_the_command_line() {
+    let mut terminal = Terminal::new(GridSize::new(20, 4));
+    terminal.feed(PROMPT);
+    terminal.feed(b"\x1b[D");
+    assert!(!terminal.prompt_untouched());
+    // The rows go up into the history, without a new line.
+    terminal.feed(PROMPT);
+    terminal.feed(b"\x1b[S");
+    assert!(!terminal.prompt_untouched());
+    // A new size, a reset and a new start move the rows.
+    terminal.feed(PROMPT);
+    terminal.resize(GridSize::new(30, 4));
+    assert!(!terminal.prompt_untouched());
+    terminal.feed(PROMPT);
+    terminal.feed(b"\x1bc");
+    assert!(!terminal.prompt_untouched());
+    terminal.feed(PROMPT);
+    terminal.restart();
+    assert!(!terminal.prompt_untouched());
+    // In a synchronized update, the cursor is not there yet.
+    terminal.feed(b"\x1b[?2026h");
+    terminal.feed(PROMPT);
+    assert!(!terminal.prompt_untouched());
+    terminal.end_sync();
+    assert!(!terminal.prompt_untouched());
+    terminal.feed(PROMPT);
+    assert!(terminal.prompt_untouched());
 }
 
 #[test]

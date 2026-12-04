@@ -1,6 +1,6 @@
 # ADR 0038 · O panel do explorador
 
-- **Estado:** Aceptado
+- **Estado:** Aceptado; concretado polo [ADR 0041](0041-as-accions-do-explorador.md)
 - **Data:** 2026-12-01
 - **Relacionados:** [ADR 0005](0005-fios-e-fotogramas.md), [ADR 0021](0021-os-menus-e-o-menu-da-tab.md), [ADR 0023](0023-os-atallos-de-teclado.md), [ADR 0027](0027-a-barra-de-tabs-coma-barra-de-titulo.md), [ADR 0036](0036-o-estado-de-cada-tab.md), [ADR 0037](0037-a-listaxe-dos-cartafoles.md)
 

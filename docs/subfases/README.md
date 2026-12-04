@@ -51,6 +51,7 @@ O diario do proxecto. meiga avanza en fases pequenas, e cada fase divídese en *
 | 5.2 | Panel do explorador | [PR #43](https://github.com/NewHouses/meiga/pull/43) | [5.2-panel.md](5.2-panel.md) |
 | 5.3 | Filtro difuso | [PR #44](https://github.com/NewHouses/meiga/pull/44) | [5.3-filtro.md](5.3-filtro.md) |
 | 5.4 | Busca recursiva | [PR #46](https://github.com/NewHouses/meiga/pull/46) | [5.4-busca.md](5.4-busca.md) |
+| 5.5 | Accións | [PR #47](https://github.com/NewHouses/meiga/pull/47) | [5.5-accions.md](5.5-accions.md) |
 
 ## Mantemento
 
