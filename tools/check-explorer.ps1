@@ -66,8 +66,9 @@ that:
   without moving the selection; a press on the scroll bar below its thumb
   scrolls them, while the window keeps the mouse;
 - Backspace goes up to the root of the drive, and once more to This PC, which
-  has the drives of the computer, with the one of the folder selected; Esc
-  closes the panel, and draws again what it covered, and the button;
+  has the drives of the computer and then its distributions of WSL, with
+  the drive of the folder selected; Esc closes the panel, and draws again
+  what it covered, and the button;
 - Ctrl+Shift+E opens it too; while it is open, the keys are for it: Tab
   draws nothing, Ctrl+Shift+T opens no tab, X writes in the filter and Esc
   deletes it, and the program gets none of them, neither going down nor
@@ -97,6 +98,13 @@ that:
   so after 2 s, unless a key or a click came first; Ctrl+Enter on a folder
   opens a tab there, right after the tab of the panel, also when another
   tab follows it; and the panel closes after each (subphase 5.5);
+- with WSL, in a bash of a distribution of WSL inside a copy of the tab with
+  the interactive PowerShell, in a folder of the check made in its /var/tmp: the
+  panel opens at the folder of the bash, through \\wsl.localhost, and Enter
+  on a folder takes the bash there; from the root of the distribution, the
+  folder where it mounts the drive of Windows goes to the drive, and
+  Shift+Enter in its Windows takes the bash there, as /mnt/c/Windows
+  (subphase 5.6); without WSL, as in CI, the check says so;
 - with the panel open, closing the window ends meiga.exe with exit code 0.
 
 The first OK line tells how long the frames that opened the panel took to
@@ -481,8 +489,14 @@ $VK_DOWN = 0x28
 $VK_A = 0x41
 $VK_B = 0x42
 $VK_C = 0x43
+$VK_D = 0x44
 $VK_E = 0x45
 $VK_H = 0x48
+$VK_I = 0x49
+$VK_M = 0x4D
+$VK_N = 0x4E
+$VK_O = 0x4F
+$VK_S = 0x53
 $VK_T = 0x54
 $VK_V = 0x56
 $VK_W = 0x57
@@ -605,7 +619,11 @@ $steps = @(
     { "keys $(Read-Keys)" }
 )
 foreach ($step in $steps) {
-    if (-not $go.WaitOne(60000)) { exit 1 }
+    # The check uses four or five of the steps that read the keys, and its
+    # last steps, with the shells, take more than a minute: it waits up to
+    # 10 min for each, and then ends, with its tab, if the check stopped
+    # without closing the window.
+    if (-not $go.WaitOne(600000)) { exit 1 }
     [IO.File]::AppendAllText($Log, "$(& $step)`n")
     $null = $done.Set()
 }
@@ -682,6 +700,29 @@ $null = New-Item -ItemType File -Path (Join-Path $folder 'hidden\nest\egg.log')
 # Everyone (S-1-1-0) is denied listing it.
 $null = icacls $locked /deny '*S-1-1-0:(RD)'
 if ($LASTEXITCODE -ne 0) { throw "icacls could not deny listing $locked`: exit code $LASTEXITCODE." }
+
+# The distributions of WSL that meiga finds, as check-shell.ps1 finds one:
+# installed (State 1), and not the engines of Docker Desktop or Rancher
+# Desktop; in the order of meiga, the default one first and then the others
+# by name. This PC lists them after the drives (ADR 0042). Step 14 makes the
+# folder of the check in /var/tmp of the first one, through its share, with
+# beta and notes.md, and the files of its bash next to it: the bash of the
+# check reads one, and its prompts write the other. Not in /tmp: systemd
+# empties it when the distribution starts, which the share does when the
+# distribution is stopped, after it wrote there.
+$lxss = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss'
+$default = (Get-ItemProperty -LiteralPath $lxss -ErrorAction Ignore).DefaultDistribution
+$distributions = @(Get-ChildItem $lxss -ErrorAction Ignore |
+        ForEach-Object { Get-ItemProperty -LiteralPath $_.PSPath } |
+        Where-Object {
+            $_.PSObject.Properties['DistributionName'] -and $_.PSObject.Properties['State'] -and
+            $_.State -eq 1 -and $_.DistributionName -notmatch '^(docker|rancher)-desktop'
+        } |
+        Sort-Object { $_.PSChildName -ne $default }, DistributionName |
+        ForEach-Object DistributionName)
+$distribution = $distributions | Select-Object -First 1
+$linux = "/var/tmp/meiga-explorer-$PID"
+$linuxShare = if ($distribution) { "\\wsl.localhost\$distribution$($linux.Replace('/', '\'))" }
 
 # As per monitor (v2), the same as meiga, the size of the window is in pixels.
 $previousDpi = $api::SetThreadDpiAwarenessContext([IntPtr]::new(-4))
@@ -1891,29 +1932,30 @@ try {
 
     # 8. Backspace, once for each folder of the path, goes up to the root of
     # its drive, and once more to This PC, with that drive selected: End and
-    # Home show how many drives it has, and which one is selected. Esc
-    # closes the panel: the frame draws again what it covered, and the
-    # button.
+    # Home show how many entries it has, the drives and then the
+    # distributions of WSL, and which one is selected. Esc closes the panel:
+    # the frame draws again what it covered, and the button.
     $depth = @($folder.Substring(3).Split('\') | Where-Object { $_ }).Count
     $drives = @([IO.Directory]::GetLogicalDrives() | ForEach-Object { $_.ToUpperInvariant() } | Sort-Object)
     $drive = $drives.IndexOf($folder.Substring(0, 3).ToUpperInvariant())
-    if ($drive -lt 0 -or $drives.Count -gt $rows) {
-        throw "The drives of the computer, $($drives -join ' '), do not fit the check."
+    $roots = @($drives) + @($distributions | ForEach-Object { "\\wsl.localhost\$_\" })
+    if ($drive -lt 0 -or $roots.Count -gt $rows) {
+        throw "The drives of the computer and its distributions of WSL, $($roots -join ' '), do not fit the check."
     }
     $start = @(Get-Log).Count
     Send-Keys @(foreach ($up in 0..$depth) { Get-Key $VK_BACK $true; Get-Key $VK_BACK $false })
     Wait-Panel $start "Backspace $($depth + 1) times"
-    $last = $drives.Count - 1
+    $last = $roots.Count - 1
     $start = @(Get-Log).Count
     Send-Press $VK_END
-    if ($drive -eq $last) { Assert-Nothing $start 'End in This PC, on its last drive' } else { Assert-Rows $start $drive, $last 'End in This PC' }
+    if ($drive -eq $last) { Assert-Nothing $start 'End in This PC, on its last entry' } else { Assert-Rows $start $drive, $last 'End in This PC' }
     $start = @(Get-Log).Count
     Send-Press $VK_HOME
-    if ($last -eq 0) { Assert-Nothing $start 'Home in This PC, with one drive' } else { Assert-Rows $start $last, 0 'Home in This PC' }
+    if ($last -eq 0) { Assert-Nothing $start 'Home in This PC, with one entry' } else { Assert-Rows $start $last, 0 'Home in This PC' }
     $start = @(Get-Log).Count
     Send-Press $VK_ESCAPE
     $null = Assert-PanelAndButton $start 'Esc'
-    Write-Host "OK: Backspace goes up to the root of the drive of the folder, and once more to This PC, which has the drives of the computer, $($drives -join ' '), with $($drives[$drive]) selected; Esc closes the panel, and draws again what it covered, and the button."
+    Write-Host "OK: Backspace goes up to the root of the drive of the folder, and once more to This PC, which has the drives of the computer and then its distributions of WSL, $($roots -join ' '), with $($drives[$drive]) selected; Esc closes the panel, and draws again what it covered, and the button."
 
     # 9. Ctrl+Shift+E opens the panel at the folder of the tab. While it is
     # open, the keys are for it: Tab draws nothing, Ctrl+Shift+T opens no
@@ -2056,7 +2098,7 @@ try {
     if ($drive -eq $last) { Assert-Nothing $start 'End in This PC, after the click' } else { Assert-Rows $start $drive, $last 'End in This PC, after the click' }
     $start = @(Get-Log).Count
     Send-Press $VK_HOME
-    if ($last -eq 0) { Assert-Nothing $start 'Home in This PC, after the click' } else { Assert-Rows $start $last, 0 'Home in This PC, after the click' }
+    if ($last -eq 0) { Assert-Nothing $start 'Home in This PC, after the click, with one entry' } else { Assert-Rows $start $last, 0 'Home in This PC, after the click' }
     $start = @(Get-Log).Count
     Send-Click (Get-TabPoint $bar.Tabs[0]) 'Middle'
     $frames = @(Assert-Inside $start (Get-Union @($panel.Rect, $bar.Rect)) 'The middle button on the tab')
@@ -2176,6 +2218,10 @@ Set-PSReadLineOption -PredictionSource None
 function global:prompt {
     [IO.File]::AppendAllText($(& $quoted $prompts), `$ExecutionContext.SessionState.Path.CurrentLocation.ProviderPath + "``n")
     'PS> '
+}
+# For step 14: w runs the bash of WSL of the check, in its folder.
+function global:w {
+    wsl.exe -d $(& $quoted "$distribution") --cd $(& $quoted $linux) -- bash --noprofile --rcfile $(& $quoted "$linux.bashrc") -i
 }
 . $(& $quoted $integration)
 "@
@@ -2326,7 +2372,96 @@ function global:prompt {
     Wait-Quiet 400
     Write-Host 'OK: Enter in a tab whose program tells no prompt does not go into the folder, and the note says why; in a copy with PowerShell and the shell integration, Enter on beta takes the shell there, without a Ctrl+C before, Enter on info.log writes its path at the prompt, Enter on many after abc at the prompt cancels it with Ctrl+C and takes the shell there, as the history of the shell and its prompts tell, with xyz selected, which Ctrl+C copies, the note says after 2 s that the shell did not cancel its line, unless a key or a click came first, and Ctrl+Enter on many opens a tab in it, right after the one of the shell, before the next one; the panel closed after each.'
 
-    # 14. With the panel open, closing the window ends meiga.
+    # 14. A bash of WSL (ADR 0042), which w runs in a copy of the tab with the
+    # interactive PowerShell, in the folder of the check made in /var/tmp of the
+    # distribution: the panel opens there, through \\wsl.localhost, and Enter
+    # on beta takes the bash there, as its prompts tell. From the root of the
+    # distribution, mnt and c, which the filter finds, go to the drive of
+    # Windows, where WSL mounts it, which the share does not serve: there, →
+    # goes into the folder of Windows, and Shift+Enter takes the bash to it,
+    # as /mnt/c/Windows. exit ends the bash, and Ctrl+Shift+W closes the tab.
+    # Without WSL, as in CI, the check says so.
+    if ($distribution) {
+        $null = New-Item -ItemType Directory -Force -Path (Join-Path $linuxShare 'beta')
+        $null = New-Item -ItemType File -Force -Path (Join-Path $linuxShare 'notes.md')
+        $bashrc = @(
+            'unset HISTFILE'
+            "PROMPT_COMMAND='printf ""%s\n"" ""`$PWD"" >> $linux.prompts'"
+            "PS1='\$ '"
+            'if [ -r "${MEIGA_BASH-}" ]; then . "$MEIGA_BASH"; fi'
+        )
+        [IO.File]::WriteAllText("$linuxShare.bashrc", ($bashrc -join "`n") + "`n", [Text.UTF8Encoding]::new($false))
+        $readWsl = { if (Test-Path -LiteralPath "$linuxShare.prompts") { @(Get-Content -LiteralPath "$linuxShare.prompts") | Select-Object -Last 1 } }
+        # The folder of Windows on its drive, with its name as it is there.
+        $systemLetter = [char]::ToUpperInvariant($env:SystemDrive[0])
+        $windows = (Get-ChildItem -LiteralPath "$env:SystemDrive\" -Directory |
+                Where-Object Name -EQ (Split-Path -Leaf $env:SystemRoot)).Name
+        $before = @(& $readPrompts).Count
+        Send-Press $VK_APPS
+        Wait-Quiet 400
+        Send-Press $VK_DOWN
+        Send-Press $VK_RETURN
+        Wait-For { @(Get-Shells).Count -eq 2 } { 'Duplicate tab did not open the tab of the shell, for WSL.' }
+        $wslTab = [int](@(Get-Shells | Where-Object { [int]$_.ProcessId -ne $first })[0].ProcessId)
+        Wait-Shown $wslTab @($first) 'After Duplicate tab, with the shell, for WSL'
+        Wait-For { @(& $readPrompts).Count -gt $before } { 'The PowerShell of the copy, for WSL, showed no prompt.' }
+        Wait-Quiet 400
+        $before = @(& $readPrompts).Count
+        Send-Press $VK_W
+        Send-Press $VK_RETURN
+        Wait-For { (& $readWsl) -eq $linux } { "The bash of WSL showed no prompt in $linux`: $(& $readWsl)." }
+        Wait-Quiet 400
+        $bar = Get-Bar 2
+        Open-Panel 'The button of the explorer, in the bash of WSL'
+        Send-Press $VK_HOME
+        Wait-Quiet 400
+        Send-Press $VK_RETURN
+        Wait-For { (& $readWsl) -eq "$linux/beta" } { "Enter on beta took the bash of WSL to $(& $readWsl)." }
+        Wait-Quiet 400
+        Open-Panel 'The button of the explorer, in beta, in WSL'
+        foreach ($from in 'beta', 'the folder of the check', '/var/tmp', '/var') {
+            $start = @(Get-Log).Count
+            Send-Press $VK_BACK
+            Wait-Panel $start "Backspace from $from, in WSL"
+            Wait-Quiet 400
+        }
+        foreach ($key in $VK_M, $VK_N, $VK_T) { Send-Press $key }
+        Wait-Quiet 400
+        $start = @(Get-Log).Count
+        Send-Press $VK_RIGHT
+        Wait-Panel $start 'Right on mnt, in the root of the distribution'
+        Wait-Quiet 400
+        Send-Press ([int]$systemLetter)
+        Wait-Quiet 400
+        $start = @(Get-Log).Count
+        Send-Press $VK_RIGHT
+        Wait-Panel $start "Right on $("$systemLetter".ToLowerInvariant()), in mnt: the drive $systemLetter`:"
+        Wait-Quiet 400
+        foreach ($key in $VK_W, $VK_I, $VK_N, $VK_D, $VK_O, $VK_W, $VK_S) { Send-Press $key }
+        Wait-Quiet 400
+        $start = @(Get-Log).Count
+        Send-Press $VK_RIGHT
+        Wait-Panel $start "Right on $windows, in $systemLetter`:"
+        Wait-Quiet 400
+        $mounted = "/mnt/$("$systemLetter".ToLowerInvariant())/$windows"
+        Send-Shift $VK_RETURN
+        Wait-For { (& $readWsl) -eq $mounted } { "Shift+Enter in $env:SystemDrive\$windows took the bash of WSL to $(& $readWsl), not $mounted." }
+        Wait-Quiet 400
+        foreach ($key in $VK_E, $VK_X, $VK_I, $VK_T, $VK_RETURN) { Send-Press $key }
+        Wait-For { @(& $readPrompts).Count -gt $before } { 'After exit, the bash of WSL did not give the PowerShell its prompt back.' }
+        Wait-Quiet 400
+        Send-CtrlShift $VK_W
+        Wait-Ended $wslTab 'The program of the tab of the bash of WSL, which Ctrl+Shift+W closed'
+        Wait-Shown $first @() 'After Ctrl+Shift+W closed the tab of the bash of WSL'
+        Wait-Title 'meiga-explorer-1' 'After Ctrl+Shift+W closed the tab of the bash of WSL'
+        Wait-Quiet 400
+        Write-Host "OK: in a bash of WSL, in $distribution, inside a copy of the tab with PowerShell, the panel opens at its folder through \\wsl.localhost, and Enter on beta takes the bash there; from the root of the distribution, mnt and $("$systemLetter".ToLowerInvariant()) go to the drive $systemLetter`:, where Shift+Enter in $windows takes the bash to $mounted."
+    }
+    else {
+        Write-Host 'OK: WSL has no distribution here: the panel in a bash of WSL is left out.'
+    }
+
+    # 15. With the panel open, closing the window ends meiga.
     $bar = Get-Bar 1
     Open-Panel 'The button of the explorer'
     Send-Mouse @($WM_CLOSE, 0, 0)
@@ -2371,6 +2506,11 @@ finally {
         $null = icacls $locked /remove:d '*S-1-1-0'
     }
     Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue
+    if ($linuxShare) {
+        foreach ($made in $linuxShare, "$linuxShare.bashrc", "$linuxShare.prompts") {
+            Remove-Item -LiteralPath $made -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
     Remove-Item -LiteralPath $script -ErrorAction SilentlyContinue
     Remove-Item -LiteralPath $appdata -Recurse -Force -ErrorAction SilentlyContinue
     Remove-Item -Path "$reports.*" -ErrorAction SilentlyContinue
