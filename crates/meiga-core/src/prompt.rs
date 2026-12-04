@@ -56,8 +56,9 @@ impl Shell {
     /// of this computer, is a URL of WSL: in a tab whose program, `command`,
     /// is `wsl.exe`; or, in any tab, without a computer, or of `localhost`,
     /// or with the name of this computer, `computer`, as a WSL started from
-    /// PowerShell or cmd gives it. `None` for bash in another computer, or
-    /// for the bash of Git, whose folders are not the ones of WSL.
+    /// PowerShell, cmd or a bash of Windows gives it. `None` for bash in
+    /// another computer. The bash of Git, whose folders are not the ones of
+    /// WSL, never says it: the script of meiga does nothing in it (ADR 0041).
     pub fn at(
         integration: IntegratedShell,
         folder: Option<&Folder>,
@@ -71,12 +72,11 @@ impl Shell {
                 let Folder::Url { host, .. } = folder? else {
                     return None;
                 };
-                let name = shell::program_name(command);
-                let here = name.eq_ignore_ascii_case("wsl")
+                let here = shell::program_name(command).eq_ignore_ascii_case("wsl")
                     || host.is_empty()
                     || host.eq_ignore_ascii_case("localhost")
                     || computer.is_some_and(|computer| computer.eq_ignore_ascii_case(host));
-                (here && !name.eq_ignore_ascii_case("bash")).then_some(Self::Wsl)
+                here.then_some(Self::Wsl)
             }
         }
     }
@@ -288,8 +288,17 @@ mod tests {
         // Another computer, as through ssh, or an unknown one.
         assert_eq!(at(Some(url("server")), PWSH, Some("PC")), None);
         assert_eq!(at(Some(url("PC")), PWSH, None), None);
-        // The bash of Git gives its own paths, as /c/Users.
-        assert_eq!(at(Some(url("PC")), GIT_BASH, Some("PC")), None);
+        // In a tab of a bash of Windows, as the one of Git, whose own B
+        // never says bash, or the one of the system, which starts WSL, a bash
+        // of WSL inside it, but not one of another computer.
+        for command in [GIT_BASH, r"C:\WINDOWS\system32\bash.exe"] {
+            assert_eq!(
+                at(Some(url("PC")), command, Some("PC")),
+                Some(Shell::Wsl),
+                "{command}"
+            );
+            assert_eq!(at(Some(url("server")), command, Some("PC")), None);
+        }
         // A folder of Windows, or none, is not one of WSL.
         assert_eq!(at(Some(windows()), WSL, Some("PC")), None);
         assert_eq!(at(None, WSL, Some("PC")), None);
