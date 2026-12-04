@@ -405,6 +405,9 @@ function Wait-For([scriptblock]$Condition, [scriptblock]$Failure) {
     $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
     while (-not (& $Condition)) {
         if ($process.HasExited) {
+            # The condition may wait for the end of meiga, which can come
+            # right after it was looked at: look at it once more.
+            if (& $Condition) { return }
             throw "$exe ended with exit code $($process.ExitCode): $(& $Failure)"
         }
         if ([DateTime]::UtcNow -gt $deadline) { throw (& $Failure) }
