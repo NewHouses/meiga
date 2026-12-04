@@ -130,6 +130,57 @@ fn the_mark_b_says_the_shell_whose_integration_of_meiga_wrote_it() {
 }
 
 #[test]
+fn the_mark_b_of_bash_says_its_distribution_of_wsl_right_before_it() {
+    let b = |options: &str| scanned(&[format!("\x1b]133;B{options}\x07").as_bytes()]);
+    let bash = Report::Mark(Mark::Command(Some(IntegratedShell::Bash)));
+    let ubuntu = |drives| Report::Distribution(Distribution::new("Ubuntu", drives).unwrap());
+    assert_eq!(
+        b(";meiga=bash;wsl=Ubuntu;mnt=/mnt/"),
+        [ubuntu(Some("/mnt/")), bash.clone()]
+    );
+    // Percent-encoded, in any order, and the first one of each.
+    assert_eq!(
+        b(";mnt=%2Fwin%20drives%2F;wsl=Ubuntu;meiga=bash;wsl=Debian;mnt=/mnt/"),
+        [ubuntu(Some("/win drives/")), bash.clone()]
+    );
+    assert_eq!(
+        b(";meiga=bash;wsl=Ubuntu%20Preview"),
+        [
+            Report::Distribution(Distribution::new("Ubuntu Preview", None).unwrap()),
+            bash.clone()
+        ]
+    );
+    // Without the drives, or with a folder that is not absolute, it mounts
+    // none.
+    assert_eq!(b(";meiga=bash;wsl=Ubuntu"), [ubuntu(None), bash.clone()]);
+    assert_eq!(
+        b(";meiga=bash;wsl=Ubuntu;mnt=mnt"),
+        [ubuntu(None), bash.clone()]
+    );
+    // Without a name that a path of Windows can have, none.
+    for options in [
+        ";meiga=bash",
+        ";meiga=bash;wsl=",
+        ";meiga=bash;wsl=a%5Cb",
+        ";meiga=bash;wsl=a%2Fb",
+        ";meiga=bash;wsl=%FF",
+        ";meiga=bash;mnt=/mnt/",
+    ] {
+        assert_eq!(b(options), std::slice::from_ref(&bash), "{options:?}");
+    }
+    // Nor in the B of another shell, nor in another mark.
+    assert_eq!(
+        b(";meiga=cmd;wsl=Ubuntu"),
+        [Report::Mark(Mark::Command(Some(IntegratedShell::Cmd)))]
+    );
+    assert_eq!(b(";wsl=Ubuntu"), [Report::Mark(Mark::Command(None))]);
+    assert_eq!(
+        scanned(&[b"\x1b]133;A;meiga=bash;wsl=Ubuntu\x07"]),
+        [Report::Mark(Mark::Prompt)]
+    );
+}
+
+#[test]
 fn what_is_not_a_folder_is_ignored() {
     for osc in [
         // Not a URL of a file, or without a path.
