@@ -153,10 +153,17 @@ impl Launch {
     /// of the command line of meiga, in a folder of Linux, as `--cd`, which
     /// nobody checks: WSL starts in `/` if it is not there. `None` otherwise,
     /// and for a folder that `wsl.exe` cannot take: with a quote, or with a
-    /// backslash at the end, which would quote the closing quote. A
-    /// `wsl.exe` that chooses its folder itself, with `--cd` or `~`, keeps
-    /// it.
-    pub fn in_folder(&self, folder: &ShellFolder, system: &str) -> Option<Self> {
+    /// backslash at the end, which would quote the closing quote; or one of
+    /// `distribution`, where the bash of the tab said that it runs (ADR
+    /// 0042), if the `wsl.exe` runs another one, as when that bash runs
+    /// inside it. A `wsl.exe` that chooses its folder itself, with `--cd` or
+    /// `~`, keeps it.
+    pub fn in_folder(
+        &self,
+        folder: &ShellFolder,
+        system: &str,
+        distribution: Option<&Distribution>,
+    ) -> Option<Self> {
         let wsl = self.wsl.clone().or_else(|| wsl(&self.command, system));
         match (folder, wsl) {
             (ShellFolder::Windows(path), None) => Some(Self {
@@ -164,7 +171,9 @@ impl Launch {
                 ..self.clone()
             }),
             (ShellFolder::Url { path, .. }, Some(wsl))
-                if !path.contains('"') && !path.ends_with('\\') =>
+                if !path.contains('"')
+                    && !path.ends_with('\\')
+                    && !wsl.runs_another(distribution) =>
             {
                 Some(Self {
                     command: wsl.command(path),
@@ -191,7 +200,8 @@ impl Launch {
     /// it. `None` for a folder that cannot be a path of Windows
     /// ([`prompt::possible`]), as one that a shell gave with a quote, which
     /// would end the `--cd` and give `wsl.exe` other arguments (ADR 0041), or
-    /// an empty one.
+    /// an empty one; and for a `wsl.exe` that runs another distribution than
+    /// `distribution`, as when that bash runs inside it.
     pub fn at(
         &self,
         folder: &str,
@@ -204,6 +214,11 @@ impl Launch {
         Some(
             match self.wsl.clone().or_else(|| wsl(&self.command, system)) {
                 Some(wsl) => {
+                    // The paths of a bash of another distribution, started
+                    // inside it, are not the ones of the one that it runs.
+                    if wsl.runs_another(distribution) {
+                        return None;
+                    }
                     let directory = match distribution {
                         // As a folder of its shell ([`Launch::in_folder`]): a
                         // quote would end the --cd, and a backslash at the end
@@ -385,6 +400,31 @@ impl Wsl {
             r#""{}" --cd "{directory}" {}"#,
             self.program, self.arguments
         )
+    }
+
+    /// The distribution that it runs, if its arguments say it, as `-d Ubuntu`
+    /// or `--distribution Ubuntu`, before the command of Linux, if any:
+    /// without them, the default one of WSL, whose name it does not know.
+    fn distribution(&self) -> Option<&str> {
+        let mut words = self.arguments.split_whitespace();
+        while let Some(word) = words.next() {
+            match word {
+                "-d" | "--distribution" => return words.next().map(|name| name.trim_matches('"')),
+                "--" | "-e" | "--exec" => return None,
+                _ => {}
+            }
+        }
+        None
+    }
+
+    /// Whether `distribution`, where the bash of its tab said that it runs
+    /// (ADR 0042), is not the one that it runs, if its arguments say it: as a
+    /// bash of another one started inside it, whose paths of Linux are not
+    /// the ones of this one.
+    fn runs_another(&self, distribution: Option<&Distribution>) -> bool {
+        distribution
+            .zip(self.distribution())
+            .is_some_and(|(said, runs)| !said.name().eq_ignore_ascii_case(runs))
     }
 }
 
@@ -743,7 +783,9 @@ mod tests {
         // prefers if the program can start there, and otherwise the one of
         // the profile, with the shell integration.
         let pwsh = detected()[0].launch(HOME, SYSTEM, ON);
-        let copy = pwsh.in_folder(&windows(r"C:\src\á b"), SYSTEM).unwrap();
+        let copy = pwsh
+            .in_folder(&windows(r"C:\src\á b"), SYSTEM, None)
+            .unwrap();
         assert_eq!(
             copy,
             Launch {
@@ -753,17 +795,19 @@ mod tests {
         );
         assert_eq!(copy.folder.as_deref(), HOME);
         let cmd = detected()[2].launch(HOME, SYSTEM, ON);
-        let copy = cmd.in_folder(&windows(r"C:\x"), SYSTEM).unwrap();
+        let copy = cmd.in_folder(&windows(r"C:\x"), SYSTEM, None).unwrap();
         assert_eq!(copy.prompt.as_deref(), Some("$P$G!"));
         assert_eq!(copy.preferred.as_deref(), Some(r"C:\x"));
         // One of Linux: none.
-        assert_eq!(cmd.in_folder(&linux("/tmp"), SYSTEM), None);
+        assert_eq!(cmd.in_folder(&linux("/tmp"), SYSTEM, None), None);
 
         // WSL: the folder of Linux as --cd, which nobody checks, and the
         // home folder of Windows, as its profile.
         let ubuntu = detected()[3].launch(HOME, SYSTEM, ON);
         assert!(ubuntu.starts_in_linux_home());
-        let copy = ubuntu.in_folder(&linux("/tmp/á b'c;d"), SYSTEM).unwrap();
+        let copy = ubuntu
+            .in_folder(&linux("/tmp/á b'c;d"), SYSTEM, None)
+            .unwrap();
         assert_eq!(
             copy.command,
             r#""C:\WINDOWS\system32\wsl.exe" --cd "/tmp/á b'c;d" -d Ubuntu"#
@@ -774,15 +818,30 @@ mod tests {
         );
         assert!(!copy.starts_in_linux_home());
         // A copy of the copy too.
-        let again = copy.in_folder(&linux("/srv"), SYSTEM).unwrap();
+        let again = copy.in_folder(&linux("/srv"), SYSTEM, None).unwrap();
         assert_eq!(
             again.command,
             r#""C:\WINDOWS\system32\wsl.exe" --cd "/srv" -d Ubuntu"#
         );
         // What wsl.exe cannot take, and a folder of Windows: none.
         for folder in [linux("/tmp/a\"b"), linux(r"/tmp/a\"), windows(r"C:\x")] {
-            assert_eq!(ubuntu.in_folder(&folder, SYSTEM), None, "{folder:?}");
+            assert_eq!(ubuntu.in_folder(&folder, SYSTEM, None), None, "{folder:?}");
         }
+        // The folder of a bash of the same distribution, as its mark B says
+        // it (ADR 0042), in any case; and none of a bash of another one,
+        // started inside it, whose paths are not the ones of this one.
+        let said = |name| Distribution::new(name, Some("/mnt/"));
+        for name in ["Ubuntu", "ubuntu"] {
+            assert_eq!(
+                ubuntu.in_folder(&linux("/srv"), SYSTEM, said(name).as_ref()),
+                ubuntu.in_folder(&linux("/srv"), SYSTEM, None),
+                "{name}"
+            );
+        }
+        assert_eq!(
+            ubuntu.in_folder(&linux("/srv"), SYSTEM, said("Debian").as_ref()),
+            None
+        );
         // A profile of WSL in a folder of its own does not start in the
         // home one of Linux.
         let src = Profile {
@@ -792,19 +851,61 @@ mod tests {
         assert!(!src.launch(HOME, SYSTEM, OFF).starts_in_linux_home());
 
         // The program of the command line of meiga, unless it chooses its
-        // folder itself, or is another program.
+        // folder itself, or is another program; without the distribution in
+        // its arguments, the one that its bash says.
         let line = Launch::command_line("wsl -d Debian", OFF);
         assert!(!line.starts_in_linux_home());
         assert_eq!(
-            line.in_folder(&linux("/x"), SYSTEM).unwrap().command,
+            line.in_folder(&linux("/x"), SYSTEM, None).unwrap().command,
             r#""wsl" --cd "/x" -d Debian"#
+        );
+        assert_eq!(
+            line.in_folder(&linux("/x"), SYSTEM, said("Ubuntu").as_ref()),
+            None
+        );
+        let plain = Launch::command_line("wsl", OFF);
+        assert_eq!(
+            plain
+                .in_folder(&linux("/x"), SYSTEM, said("Debian").as_ref())
+                .map(|copy| copy.command),
+            Some(r#""wsl" --cd "/x" "#.to_owned())
         );
         for command in ["wsl ~", "wsl --cd /y", r"C:\tools\wsl.exe"] {
             assert_eq!(
-                Launch::command_line(command, OFF).in_folder(&linux("/x"), SYSTEM),
+                Launch::command_line(command, OFF).in_folder(&linux("/x"), SYSTEM, None),
                 None,
                 "{command}"
             );
+        }
+    }
+
+    #[test]
+    fn the_distribution_of_a_wsl_exe_is_the_one_of_its_arguments() {
+        let runs = |command| {
+            super::wsl(command, SYSTEM)
+                .unwrap()
+                .distribution()
+                .map(str::to_owned)
+        };
+        assert_eq!(runs("wsl -d Ubuntu").as_deref(), Some("Ubuntu"));
+        assert_eq!(
+            runs("wsl.exe --distribution Debian -u root").as_deref(),
+            Some("Debian")
+        );
+        assert_eq!(
+            runs(r#"wsl -d "Ubuntu-24.04""#).as_deref(),
+            Some("Ubuntu-24.04")
+        );
+        // Without it, the default one; and the ones of the command of Linux,
+        // after -- or -e, are not its own.
+        for command in [
+            "wsl",
+            "wsl -u root",
+            "wsl -- ls -d x",
+            "wsl -e grep -d x",
+            "wsl -d",
+        ] {
+            assert_eq!(runs(command), None, "{command}");
         }
     }
 
@@ -870,6 +971,12 @@ mod tests {
             "\\\\wsl.localhost\\Ubuntu\\a\u{F05C}",
         ] {
             assert_eq!(at(folder), None, "{folder}");
+        }
+        // Nor, in a tab of Ubuntu, a bash of Debian started inside it, whose
+        // paths are not the ones of Ubuntu, also on a drive.
+        let debian = Distribution::new("Debian", Some("/mnt/")).unwrap();
+        for folder in [r"\\wsl.localhost\Debian\home", r"C:\x"] {
+            assert_eq!(ubuntu.at(folder, SYSTEM, Some(&debian)), None, "{folder}");
         }
         // A wsl.exe that chooses its folder itself keeps it.
         let fixed = Launch::command_line("wsl --cd /tmp", OFF);

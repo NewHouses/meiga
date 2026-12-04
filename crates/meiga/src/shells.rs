@@ -369,7 +369,7 @@ mod tests {
             path: "/srv".to_owned(),
         };
         assert_eq!(
-            wsl.in_folder(&srv, shells.system())
+            wsl.in_folder(&srv, shells.system(), None)
                 .map(|copy| copy.command),
             Some(r#""C:\WINDOWS\system32\wsl.exe" --cd "/srv" -d Ubuntu"#.to_owned())
         );

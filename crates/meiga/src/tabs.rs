@@ -424,11 +424,13 @@ impl Tab {
     /// What it runs in the folder of its shell, if its program can start
     /// there, with `system` as the folder of the system, where `wsl.exe` is
     /// (ADR 0036): a folder of Windows as the preferred one, which the writer
-    /// of the session tries first, off the thread of the window.
+    /// of the session tries first, off the thread of the window; and one of
+    /// Linux, only in the distribution that its program runs (ADR 0042).
     fn launch_here(&self, system: &str) -> Option<Launch> {
-        self.folder
-            .as_ref()
-            .and_then(|folder| self.launch.in_folder(folder, system))
+        self.folder.as_ref().and_then(|folder| {
+            self.launch
+                .in_folder(folder, system, self.distribution.as_ref())
+        })
     }
 
     /// The folder of its shell as a path of Windows, for the explorer (ADR
@@ -2703,7 +2705,9 @@ mod tests {
         let mut line = tab(Launch::command_line("wsl", Integration::default()));
         line.set_folder(taken(linux("/home/ana")), HOME);
         assert_eq!((line.label(), line.linux_home.as_deref()), ("ana", None));
-        let here = ubuntu.launch.in_folder(&linux("/home/ana/src"), SYSTEM);
+        let here = ubuntu
+            .launch
+            .in_folder(&linux("/home/ana/src"), SYSTEM, None);
         let mut copy = tab(ubuntu.launch.clone());
         copy.linux_start = linux_start(&copy.launch, here.as_ref());
         copy.set_folder(taken(linux("/home/ana")), HOME);
