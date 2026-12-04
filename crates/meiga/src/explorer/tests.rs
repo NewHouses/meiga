@@ -2365,6 +2365,23 @@ fn enter_asks_the_tab_for_the_folder_the_path_or_a_new_tab() {
     assert_eq!(view.take_action(), None);
     view.key(&key_with(VK_RETURN, shift), now);
     assert_eq!(view.take_action(), Some(Action::GoTo(r"C:\e".to_owned())));
+    // While it reads the folder, none, as it shows no entries; once it could
+    // not read it, only with Shift: a folder that cannot be listed can be
+    // one to go to.
+    let fake = Fake::default();
+    let mut view = ExplorerView::new(Box::new(fake.clone()));
+    view.open(r"C:\r", AREA, 96, CELL, settings(), now);
+    view.key(&key_with(VK_RETURN, shift), now);
+    view.key(&key_with(VK_RETURN, ctrl | shift), now);
+    assert_eq!(view.take_action(), None);
+    fake.reply(Err("Access is denied.".to_owned()));
+    assert!(view.woke());
+    view.key(&key(VK_RETURN), now);
+    assert_eq!(view.take_action(), None);
+    view.key(&key_with(VK_RETURN, shift), now);
+    assert_eq!(view.take_action(), Some(Action::GoTo(r"C:\r".to_owned())));
+    view.key(&key_with(VK_RETURN, ctrl | shift), now);
+    assert_eq!(view.take_action(), Some(Action::NewTab(r"C:\r".to_owned())));
 }
 
 /// The note of the panel, if it has one.

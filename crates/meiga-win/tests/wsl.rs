@@ -423,6 +423,7 @@ fn the_explorer_takes_bash_in_wsl_to_any_folder_of_windows() {
         .map(|name| {
             let path = Path::new(&folders.root).join(name);
             fs::create_dir_all(&path).unwrap();
+            fs::write(path.join("f.txt"), "x").unwrap();
             path.to_str().unwrap().to_owned()
         })
         .collect();
@@ -456,6 +457,28 @@ fn the_explorer_takes_bash_in_wsl_to_any_folder_of_windows() {
     count += 1;
     session.prompts(count);
     assert!(session.terminal().prompt_untouched());
+    // Each path between its quotes is the same path: bash finds all the
+    // files.
+    let files: Vec<String> = paths
+        .iter()
+        .map(|path| {
+            let file = Path::new(path).join("f.txt");
+            Shell::Wsl.quote(file.to_str().unwrap()).unwrap()
+        })
+        .collect();
+    count += 1;
+    session.run(
+        &format!(
+            "n=0; for f in {}; do [ -f \"$f\" ] && n=$((n + 1)); done; echo \"found $n\"",
+            files.join(" ")
+        ),
+        count,
+    );
+    let output = String::from_utf8_lossy(&session.output);
+    assert!(
+        output.contains(&format!("found {}", paths.len())),
+        "{files:?}: {output:?}"
+    );
     session.write("exit 3\r");
     assert_eq!(session.end(), Some(3));
 }
