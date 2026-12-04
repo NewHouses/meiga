@@ -305,6 +305,21 @@ fn a_restart_forgets_the_title_and_the_saved_ones() {
 }
 
 #[test]
+fn the_program_gave_a_title_also_an_empty_one_until_a_restart() {
+    // Until then, its console keeps the one with which it started, which
+    // the ConPTY does not send (ADR 0041).
+    let mut terminal = Terminal::new(GridSize::new(10, 3));
+    assert!(!terminal.gave_title());
+    terminal.feed(b"\x1b]1;icon\x07");
+    assert!(!terminal.gave_title());
+    terminal.feed(b"\x1b]0;\x07");
+    assert_eq!(terminal.title(), None);
+    assert!(terminal.gave_title());
+    terminal.restart();
+    assert!(!terminal.gave_title());
+}
+
+#[test]
 fn a_title_longer_than_1000_characters_is_ignored() {
     let mut terminal = Terminal::new(GridSize::new(10, 3));
     terminal.feed(b"\x1b]0;pwsh\x07");
