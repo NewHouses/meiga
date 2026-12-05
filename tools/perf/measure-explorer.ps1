@@ -112,13 +112,16 @@ folder, whose config.toml makes its default profile a PowerShell that reads
 nothing and only tells meiga its folder (OSC 9;9), with -NoProfile and
 -NonInteractive, so that PSReadLine does not load, and with its history in
 a file of the measurement if it ever did: the settings, the histories and
-the installed meiga of the user are never touched. The pastes use the
-clipboard, whose text the script puts back at the end; if it has something
-else, as an image, which it could not put back, or another program keeps
-it open, the script leaves out the pastes. Its texts, and the one that it
-puts back, go with the format that keeps them out of the clipboard history
-of Windows and of the cloud clipboard. At the end, also after an error, it closes meiga and removes the
-folders that it made.
+the installed meiga of the user are never touched. The units that paste
+use the clipboard: each one keeps its text when it starts, once nobody is
+at the session, and puts it back when it ends, also when it is disturbed
+or fails, unless somebody copied something else meanwhile, which stays. If
+the clipboard has something else than a text, as an image, files or the
+formats of a rich text, which it could not put back, or another program
+keeps it open, the unit leaves out its pastes. Its texts, and the one that
+it puts back, go with the format that keeps them out of the clipboard
+history of Windows and of the cloud clipboard. At the end, also after an
+error, it closes meiga and removes the folders that it made.
 
 The results go to .perf\explorer\<yyyyMMdd-HHmmss>\ in the repository:
 summary.csv and summary.json, with the table that the script shows and its
@@ -364,6 +367,8 @@ namespace MeigaExplorerKit
         [DllImport("user32.dll")] static extern bool EmptyClipboard();
         [DllImport("user32.dll")] static extern bool CloseClipboard();
         [DllImport("user32.dll")] static extern IntPtr GetClipboardData(uint format);
+        [DllImport("user32.dll")] static extern uint EnumClipboardFormats(uint format);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClipboardFormatNameW(uint format, StringBuilder name, int max);
         [DllImport("user32.dll")] static extern IntPtr SetClipboardData(uint format, IntPtr memory);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern uint RegisterClipboardFormatW(string name);
         [DllImport("kernel32.dll")] static extern IntPtr GlobalAlloc(uint flags, UIntPtr bytes);
@@ -512,6 +517,38 @@ namespace MeigaExplorerKit
         {
             if (!OpenClipboard(IntPtr.Zero)) return false;
             try { return EmptyClipboard(); }
+            finally { CloseClipboard(); }
+        }
+
+        // The formats that come with a text without being part of it, which
+        // SetText can leave out: the ones of OLE and of .NET, the one of
+        // Remote Desktop, and the ones that keep a text out of the clipboard
+        // history.
+        static readonly string[] Plumbing = { "DataObject", "Ole Private Data", "System.String", "Terminal Services Private Data",
+            "ExcludeClipboardContentFromMonitorProcessing", "CanIncludeInClipboardHistory", "CanUploadToCloudClipboard", "Clipboard Viewer Ignore" };
+
+        // Whether the clipboard has only a text, which SetText can put back:
+        // a text, in the formats of a text, and the ones that only come with
+        // it; not an image, files, nor the formats of a rich text, as HTML,
+        // which come with their text. Null while another program keeps the
+        // clipboard open.
+        public static bool? OnlyText()
+        {
+            if (!OpenClipboard(IntPtr.Zero)) return null;
+            try
+            {
+                bool text = false;
+                uint format = 0;
+                while ((format = EnumClipboardFormats(format)) != 0)
+                {
+                    // CF_TEXT, CF_OEMTEXT and CF_UNICODETEXT; and CF_LOCALE
+                    if (format == 1 || format == 7 || format == 13) { text = true; continue; }
+                    if (format == 16) continue;
+                    var name = new StringBuilder(256);
+                    if (GetClipboardFormatNameW(format, name, name.Capacity) == 0 || Array.IndexOf(Plumbing, name.ToString()) < 0) return false;
+                }
+                return text;
+            }
             finally { CloseClipboard(); }
         }
 
@@ -1277,57 +1314,98 @@ function Send-Pointer($Meiga, $Point) {
     $null = $native::Post($Meiga.Window, $Meiga.Thread, [long[]]@($WM_MOUSEMOVE, 0, $at), $null)
 }
 
-# The text of the clipboard, to put it back at the end. Another program can
-# keep the clipboard open for a moment: then it tries again. If it cannot
-# read it, or if it has something that is not text, as an image or files,
-# which it could not put back, the units do not paste, and the clipboard
-# stays as it is.
+# The text of the clipboard, to put it back after a unit that pastes.
+# Another program can keep the clipboard open for a moment: then it tries
+# again. If it cannot read it, or if it has something else than a text, as
+# an image, files or the formats of a rich text, which it could not put
+# back, the unit does not paste, and the clipboard stays as it is.
 function Save-Clipboard {
     if ($native::CountClipboardFormats() -eq 0) {
         return [pscustomobject]@{ CanPaste = $true; Empty = $true; Text = $null }
     }
-    if (-not $native::IsClipboardFormatAvailable($CF_UNICODETEXT)) {
-        Write-Log 'The clipboard has something that is not text, which this script could not put back: the units do not paste.'
+    $only = $null
+    for ($try = 0; $try -lt 40 -and $null -eq $only; $try++) {
+        $only = $native::OnlyText()
+        if ($null -eq $only) { Start-Sleep -Milliseconds 50 }
+    }
+    if ($only -eq $false) {
+        Write-Log '  the clipboard has something else than a text, as an image, files or the formats of a rich text, which this script could not put back: the unit does not paste.'
         return [pscustomobject]@{ CanPaste = $false; Empty = $false; Text = $null }
     }
-    for ($try = 0; $try -lt 40; $try++) {
-        $text = $native::GetText()
-        if ($null -ne $text) {
-            return [pscustomobject]@{ CanPaste = $true; Empty = $false; Text = $text }
+    if ($only) {
+        for ($try = 0; $try -lt 40; $try++) {
+            $text = $native::GetText()
+            if ($null -ne $text) {
+                return [pscustomobject]@{ CanPaste = $true; Empty = $false; Text = $text }
+            }
+            Start-Sleep -Milliseconds 50
         }
-        Start-Sleep -Milliseconds 50
     }
-    Write-Log 'Another program keeps the clipboard open: the units do not paste.'
+    Write-Log '  another program keeps the clipboard open: the unit does not paste.'
     [pscustomobject]@{ CanPaste = $false; Empty = $false; Text = $null }
 }
 
 # Puts $Text in the clipboard, out of the clipboard history of Windows and of
 # the cloud clipboard. Another program can keep it open for a moment, such
-# as the clipboard history: then it tries again. If it cannot, the units do
+# as the clipboard history: then it tries again. If it cannot, the unit does
 # not paste any more. Returns whether it could.
 function Set-ClipboardText([string]$Text) {
-    $script:ClipboardChanged = $true
+    # From here on, the clipboard is the one of the unit, which puts back
+    # what it had when it ends.
+    $script:LastPasted = $Text
     for ($try = 0; $try -lt 100; $try++) {
         if ($native::SetText($Text) -and $native::GetText() -ceq $Text) { return $true }
         Wait-Ms 50
     }
-    if ($script:CanPaste) { Write-Log "  could not put '$Text' in the clipboard: the units do not paste any more." }
+    if ($script:CanPaste) { Write-Log "  could not put '$Text' in the clipboard: the unit does not paste any more." }
     $script:CanPaste = $false
     $false
 }
 
+# Puts back the text that the clipboard had before the unit, or empties it,
+# if it had nothing; but only if it still has the last text that the unit
+# put there, or nothing: what somebody copied meanwhile, while the unit was
+# disturbed or after its last paste, stays.
 function Restore-Clipboard {
     $script:CanPaste = $false
+    $saved = $script:Clipboard
+    $last = $script:LastPasted
+    $script:Clipboard = $null
+    $script:LastPasted = $null
+    if ($null -eq $saved -or $null -eq $last) { return }
     try {
-        if ($null -ne $clipboard.Text) {
-            if (-not (Set-ClipboardText $clipboard.Text)) { Write-Log 'Could not put the text of the clipboard back.' }
+        $mine = $null
+        for ($try = 0; $try -lt 40 -and $null -eq $mine; $try++) {
+            if ($native::CountClipboardFormats() -eq 0) { $mine = $true }
+            elseif (-not $native::IsClipboardFormatAvailable($CF_UNICODETEXT)) { $mine = $false }
+            else {
+                $now = $native::GetText()
+                if ($null -ne $now) { $mine = $now -ceq $last }
+                else { Start-Sleep -Milliseconds 50 }
+            }
         }
-        elseif ($clipboard.Empty -and -not $native::ClearClipboard()) {
-            Write-Log 'Could not empty the clipboard, as it was before.'
+        if ($null -eq $mine) {
+            Write-Log '  another program keeps the clipboard open: it stays as it is.'
+            return
+        }
+        if (-not $mine) {
+            Write-Log '  the clipboard does not have the last text of the unit, which somebody changed: it stays as it is.'
+            return
+        }
+        if ($null -ne $saved.Text) {
+            $restored = $false
+            for ($try = 0; $try -lt 100 -and -not $restored; $try++) {
+                $restored = $native::SetText($saved.Text) -and $native::GetText() -ceq $saved.Text
+                if (-not $restored) { Start-Sleep -Milliseconds 50 }
+            }
+            if (-not $restored) { Write-Log '  could not put the text of the clipboard back.' }
+        }
+        elseif ($saved.Empty -and -not $native::ClearClipboard()) {
+            Write-Log '  could not empty the clipboard, as it was before.'
         }
     }
     catch {
-        Write-Log "Could not put the text of the clipboard back: $($_.Exception.Message)"
+        Write-Log "  could not put the text of the clipboard back: $($_.Exception.Message)"
     }
 }
 
@@ -2213,10 +2291,12 @@ function Get-Disturbance($Exception) {
 
 # Runs a unit: with -Away, once nobody has been at the session for
 # $awaySettleSeconds, and again if somebody comes back meanwhile; and once
-# more if it fails. Saves its samples and adds its rows.
+# more if it fails. A unit that pastes keeps the text of the clipboard when
+# it starts, then, and puts it back when it ends, also when it is disturbed
+# or fails. Saves its samples and adds its rows.
 function Invoke-Unit($Item) {
     $name = $Item.Name
-    $record = [ordered]@{ unit = $name; status = 'running'; tries = 0; failures = 0; disturbed = 0; seconds = $null; busy_cores = $null; session = $null; layout = $null; error = $null }
+    $record = [ordered]@{ unit = $name; status = 'running'; tries = 0; failures = 0; disturbed = 0; seconds = $null; busy_cores = $null; session = $null; pastes = $null; layout = $null; error = $null }
     $script:Units[$name] = $record
     $script:Current = $record
     $clock = $null
@@ -2233,6 +2313,11 @@ function Invoke-Unit($Item) {
         Write-Log "[$name] try $($record.tries): the session is $($record.session), $(Format-Number $record.busy_cores) busy cores"
         $failure = $null
         $disturbance = $null
+        if ($Item.Pastes) {
+            $script:Clipboard = Save-Clipboard
+            $script:CanPaste = $script:Clipboard.CanPaste
+            $record.pastes = $script:CanPaste
+        }
         try {
             & $Item.Body
         }
@@ -2245,6 +2330,7 @@ function Invoke-Unit($Item) {
         finally {
             $guard::Disarm()
             Stop-AllMeigas
+            if ($Item.Pastes) { Restore-Clipboard }
         }
         if ($disturbance) {
             $record.disturbed++
@@ -2411,11 +2497,11 @@ $script:Units = [ordered]@{}
 $script:Current = $null
 $script:Errors = 0
 $script:CanPaste = $false
-$script:ClipboardChanged = $false
+$script:Clipboard = $null
+$script:LastPasted = $null
 $script:AwayState = $null
 $script:AwaySince = $null
 $script:Environment = [ordered]@{}
-$clipboard = $null
 $distribution = $null
 $wslMadeUp = $null
 $hasRepos = $false
@@ -2433,10 +2519,6 @@ try {
     $hasRepos = Test-Path -LiteralPath $Repos -PathType Container
     if (-not $hasRepos -and ('Search' -in $selected -or 'Idle' -in $selected)) {
         Write-Log "  $Repos does not exist: the search below it is left out."
-    }
-    if (@($selected | Where-Object { $_ -in 'Filter', 'Search', 'Wsl' }).Count -gt 0) {
-        $clipboard = Save-Clipboard
-        $script:CanPaste = $clipboard.CanPaste
     }
     if ('Wsl' -in $selected) {
         $distribution = Get-Distribution
@@ -2473,30 +2555,29 @@ try {
         tab_program = $quietProgram
         repos = $Repos
         repos_exists = $hasRepos
-        pastes = $script:CanPaste
         distribution = $distribution
     }
 
     $plan = [Collections.Generic.List[object]]::new()
     if ('Open' -in $selected) {
-        $plan.Add([pscustomobject]@{ Name = 'open'; Lists = @('open'); Body = { Invoke-OpenUnit 'open' $madeUp }; Rows = { Add-OpenRows 'open' } })
+        $plan.Add([pscustomobject]@{ Name = 'open'; Pastes = $false; Lists = @('open'); Body = { Invoke-OpenUnit 'open' $madeUp }; Rows = { Add-OpenRows 'open' } })
     }
     if ('Filter' -in $selected) {
-        $plan.Add([pscustomobject]@{ Name = 'filter'; Lists = @('filter'); Body = { Invoke-FilterUnit 'filter' $madeUp }; Rows = { Add-FilterRows 'filter' 16 } })
+        $plan.Add([pscustomobject]@{ Name = 'filter'; Pastes = $true; Lists = @('filter'); Body = { Invoke-FilterUnit 'filter' $madeUp }; Rows = { Add-FilterRows 'filter' 16 } })
     }
     if ('Search' -in $selected -and $hasRepos) {
-        $plan.Add([pscustomobject]@{ Name = 'search'; Lists = @('search', 'search-keys'); Body = { Invoke-SearchUnit 'search' $Repos }; Rows = { Add-SearchRows 'search' 100 } })
+        $plan.Add([pscustomobject]@{ Name = 'search'; Pastes = $true; Lists = @('search', 'search-keys'); Body = { Invoke-SearchUnit 'search' $Repos }; Rows = { Add-SearchRows 'search' 100 } })
     }
     if ($wslMadeUp) {
-        $plan.Add([pscustomobject]@{ Name = 'wsl-open'; Lists = @('wsl-open'); Body = { Invoke-OpenUnit 'wsl-open' $wslMadeUp }; Rows = { Add-OpenRows 'wsl-open' } })
-        $plan.Add([pscustomobject]@{ Name = 'wsl-filter'; Lists = @('wsl-filter'); Body = { Invoke-FilterUnit 'wsl-filter' $wslMadeUp }; Rows = { Add-FilterRows 'wsl-filter' 16 } })
+        $plan.Add([pscustomobject]@{ Name = 'wsl-open'; Pastes = $false; Lists = @('wsl-open'); Body = { Invoke-OpenUnit 'wsl-open' $wslMadeUp }; Rows = { Add-OpenRows 'wsl-open' } })
+        $plan.Add([pscustomobject]@{ Name = 'wsl-filter'; Pastes = $true; Lists = @('wsl-filter'); Body = { Invoke-FilterUnit 'wsl-filter' $wslMadeUp }; Rows = { Add-FilterRows 'wsl-filter' 16 } })
         $plan.Add([pscustomobject]@{
-                Name = 'wsl-search'; Lists = @('wsl-search', 'wsl-search-keys'); Body = { Invoke-SearchUnit 'wsl-search' "\\wsl.localhost\$distribution\usr" }
+                Name = 'wsl-search'; Pastes = $true; Lists = @('wsl-search', 'wsl-search-keys'); Body = { Invoke-SearchUnit 'wsl-search' "\\wsl.localhost\$distribution\usr" }
                 Rows = { Add-SearchRows 'wsl-search' 100 -Near }
             })
     }
     if ('Idle' -in $selected) {
-        $plan.Add([pscustomobject]@{ Name = 'idle'; Lists = @('idle-points', 'idle-windows'); Body = { Invoke-IdleUnit 'idle' }; Rows = { Add-IdleRows } })
+        $plan.Add([pscustomobject]@{ Name = 'idle'; Pastes = $false; Lists = @('idle-points', 'idle-windows'); Body = { Invoke-IdleUnit 'idle' }; Rows = { Add-IdleRows } })
     }
     foreach ($entry in $plan) {
         Invoke-Unit $entry
@@ -2506,7 +2587,6 @@ try {
 finally {
     $guard::Disarm()
     Stop-AllMeigas
-    if ($script:ClipboardChanged) { Restore-Clipboard }
     if (-not (Remove-Folder $root)) {
         Write-Log "Could not remove $root."
     }
