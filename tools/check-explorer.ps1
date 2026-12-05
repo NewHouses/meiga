@@ -491,9 +491,12 @@ public static int? PriorityOf(int process, string name)
     return null;
 }
 
-// Whether the thread of a process whose name is `name` waits, as the thread
-// of the search below a folder of the explorer does once it has given all
-// that it found; null if the process has none, or has ended.
+// Whether the thread of a process whose name is `name` waits on its condition
+// variable, as the thread of the search below a folder of the explorer does
+// once it has given all that it found; null if the process has none, or has
+// ended. That wait, WrAlertByThreadId (37), is Unknown for .NET, which only
+// knows the older reasons; the waits for the disk while it walks are
+// Executive.
 public static bool? WaitsOf(int process, string name)
 {
     System.Diagnostics.Process target;
@@ -516,7 +519,11 @@ public static bool? WaitsOf(int process, string name)
                 string description;
                 try { description = Marshal.PtrToStringUni(text); }
                 finally { LocalFree(text); }
-                if (description == name) return thread.ThreadState == System.Diagnostics.ThreadState.Wait;
+                if (description == name)
+                {
+                    return thread.ThreadState == System.Diagnostics.ThreadState.Wait
+                        && thread.WaitReason == System.Diagnostics.ThreadWaitReason.Unknown;
+                }
             }
             finally { CloseHandle(handle); }
         }
@@ -1017,8 +1024,8 @@ function Send-RightOnFound([string]$What) {
 
 # Waits until the search below the folder has given all that it found for
 # its filter, and the window has drawn it: then its thread waits for another
-# filter, for 200 ms in a row. While it walks, it only waits for the disk,
-# for moments.
+# filter, on its condition variable, for 200 ms in a row. While it walks, it
+# also waits for the disk, at times for longer, which does not count.
 function Wait-Search([string]$What) {
     $state = @{ Since = $null }
     Wait-For {
