@@ -174,8 +174,7 @@ public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
 public static extern bool SystemParametersInfoW(uint action, uint parameter, out uint value, uint winIni);
 
 [DllImport("user32.dll")]
-public static extern int CountClipboardFormats();
-
+static extern int CountClipboardFormats();
 
 [DllImport("user32.dll")]
 [return: MarshalAs(UnmanagedType.Bool)]
@@ -260,6 +259,9 @@ static extern IntPtr GlobalLock(IntPtr memory);
 static extern bool GlobalUnlock(IntPtr memory);
 
 [DllImport("kernel32.dll")]
+static extern UIntPtr GlobalSize(IntPtr memory);
+
+[DllImport("kernel32.dll")]
 static extern IntPtr GlobalFree(IntPtr memory);
 
 // The formats that come with a text without being part of it, which SetText
@@ -267,21 +269,23 @@ static extern IntPtr GlobalFree(IntPtr memory);
 static readonly string[] Plumbing = { "DataObject", "Ole Private Data", "System.String", "Terminal Services Private Data" };
 
 // The formats with which a program keeps a text out of the clipboard history
-// and of the cloud clipboard, or says whether it may go there, as password
-// managers do with the passwords that they copy, which they clear later; and
-// the mark of the texts that the tools of meiga put in the clipboard with the
-// first one, to tell them apart.
-static readonly string[] History = { "ExcludeClipboardContentFromMonitorProcessing", "CanIncludeInClipboardHistory",
-    "CanUploadToCloudClipboard", "Clipboard Viewer Ignore" };
+// and of the cloud clipboard, as password managers do with the passwords that
+// they copy, which they clear later: the first two by being there, and the
+// other two with a DWORD of 0, as 1 asks for it to go there; and the mark of
+// the texts that the tools of meiga put in the clipboard with the first one,
+// to tell them apart.
+static readonly string[] Exclude = { "ExcludeClipboardContentFromMonitorProcessing", "Clipboard Viewer Ignore" };
+static readonly string[] Allow = { "CanIncludeInClipboardHistory", "CanUploadToCloudClipboard" };
 const string Mark = "MeigaToolsText";
 
 // What the clipboard has, opened once: "empty"; "text", a plain text, which
 // SetText can put back, in `text`: the formats of a text, and the ones that
 // only come with it, also the ones of the history with the mark of the tools
 // of meiga; "secret", a text that another program keeps out of the history,
-// as a password, which the check does not take; "other", anything else, as
-// an image, files or the formats of a rich text, as HTML, which come with
-// their text; or "busy", while another program keeps the clipboard open.
+// as a password, whatever else it has, which the check does not take;
+// "other", anything else, as an image, files or the formats of a rich text,
+// as HTML, which come with their text; or "busy", while another program
+// keeps the clipboard open.
 public static string Peek(out string text)
 {
     text = null;
@@ -289,7 +293,7 @@ public static string Peek(out string text)
     if (!OpenClipboard(IntPtr.Zero)) return "busy";
     try
     {
-        bool plain = false, history = false, marked = false;
+        bool plain = false, unknown = false, history = false, marked = false;
         uint format = 0;
         while ((format = EnumClipboardFormats(format)) != 0)
         {
@@ -299,11 +303,12 @@ public static string Peek(out string text)
             var name = new System.Text.StringBuilder(256);
             string named = GetClipboardFormatNameW(format, name, name.Capacity) > 0 ? name.ToString() : null;
             if (named == Mark) marked = true;
-            else if (Array.IndexOf(History, named) >= 0) history = true;
-            else if (Array.IndexOf(Plumbing, named) < 0) return "other";
+            else if (Array.IndexOf(Exclude, named) >= 0) history = true;
+            else if (Array.IndexOf(Allow, named) >= 0) { if (!Allows(format)) history = true; }
+            else if (Array.IndexOf(Plumbing, named) < 0) unknown = true;
         }
-        if (!plain) return "other";
-        if (history && !marked) return "secret";
+        if (plain && history && !marked) return "secret";
+        if (unknown || !plain) return "other";
         // CF_UNICODETEXT
         IntPtr data = GetClipboardData(13);
         if (data == IntPtr.Zero) return "other";
@@ -314,6 +319,19 @@ public static string Peek(out string text)
         return "text";
     }
     finally { CloseClipboard(); }
+}
+
+// Whether a format that says with a DWORD if a text may go to the clipboard
+// history, or to the cloud clipboard, lets it: not with 0, nor without its
+// DWORD. The clipboard is open.
+static bool Allows(uint format)
+{
+    IntPtr data = GetClipboardData(format);
+    if (data == IntPtr.Zero || GlobalSize(data).ToUInt64() < 4) return false;
+    IntPtr locked = GlobalLock(data);
+    if (locked == IntPtr.Zero) return false;
+    try { return Marshal.ReadInt32(locked) != 0; }
+    finally { GlobalUnlock(data); }
 }
 
 // The text of the clipboard, or null while another program keeps it open,
