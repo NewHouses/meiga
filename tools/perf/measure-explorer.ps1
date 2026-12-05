@@ -23,12 +23,12 @@ one, against the budget of its subphase:
   the panel, Ctrl+Shift+E again, up to its first frame, with the entries
   that the panel kept. Budgets: 50 ms (subphase 5.1), and 16 ms to open it
   again (subphase 5.7).
-- filter: in that folder, the keys of a few typings, each up to its frame,
-  with a pause after each one, as the benchmark of the filter types them: a
-  word letter by letter (cancion), Backspace back to nothing, a letter that
-  most names have (e), letters that no name has (zqzq), and a paste
-  (Ctrl+V). Of each typing, its slowest key in each round. Budget: 16 ms per
-  key (subphase 5.3).
+- filter: in that folder, the keys of a few typings of the benchmark of the
+  filter, each up to its frame, with a pause after each one: a word letter
+  by letter, without its accent, which the keys of any layout write
+  (cancion), Backspace back to nothing, a letter that most names have (e),
+  letters that no name has (zqzq), and a paste (Ctrl+V). Of each typing,
+  its slowest key in each round. Budget: 16 ms per key (subphase 5.3).
 - search: below -Repos, each of -Names pasted, after F5 starts a new walk,
   and typed, a key every 100 ms, up to the first frame that shows entries
   found below the folder. Of a typed name, its slowest key, up to its first
@@ -114,8 +114,10 @@ nothing and only tells meiga its folder (OSC 9;9), with -NoProfile and
 a file of the measurement if it ever did: the settings, the histories and
 the installed meiga of the user are never touched. The pastes use the
 clipboard, whose text the script puts back at the end; if it has something
-else, as an image, which it could not put back, the script leaves out the
-pastes. At the end, also after an error, it closes meiga and removes the
+else, as an image, which it could not put back, or another program keeps
+it open, the script leaves out the pastes. Its texts, and the one that it
+puts back, go with the format that keeps them out of the clipboard history
+of Windows and of the cloud clipboard. At the end, also after an error, it closes meiga and removes the
 folders that it made.
 
 The results go to .perf\explorer\<yyyyMMdd-HHmmss>\ in the repository:
@@ -361,6 +363,13 @@ namespace MeigaExplorerKit
         [DllImport("user32.dll")] static extern bool OpenClipboard(IntPtr owner);
         [DllImport("user32.dll")] static extern bool EmptyClipboard();
         [DllImport("user32.dll")] static extern bool CloseClipboard();
+        [DllImport("user32.dll")] static extern IntPtr GetClipboardData(uint format);
+        [DllImport("user32.dll")] static extern IntPtr SetClipboardData(uint format, IntPtr memory);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern uint RegisterClipboardFormatW(string name);
+        [DllImport("kernel32.dll")] static extern IntPtr GlobalAlloc(uint flags, UIntPtr bytes);
+        [DllImport("kernel32.dll")] static extern IntPtr GlobalLock(IntPtr memory);
+        [DllImport("kernel32.dll")] static extern bool GlobalUnlock(IntPtr memory);
+        [DllImport("kernel32.dll")] static extern IntPtr GlobalFree(IntPtr memory);
         [DllImport("kernel32.dll")] static extern bool GetSystemTimes(out FILETIME idle, out FILETIME kernel, out FILETIME user);
         [DllImport("wtsapi32.dll")] static extern bool WTSQuerySessionInformationW(IntPtr server, int session, int infoClass, out IntPtr buffer, out int bytes);
         [DllImport("wtsapi32.dll")] static extern void WTSFreeMemory(IntPtr memory);
@@ -504,6 +513,61 @@ namespace MeigaExplorerKit
             if (!OpenClipboard(IntPtr.Zero)) return false;
             try { return EmptyClipboard(); }
             finally { CloseClipboard(); }
+        }
+
+        // The text of the clipboard, or null while another program keeps it
+        // open, or if it has no text. Get-Clipboard of PowerShell 7 gives an
+        // empty text then, as if the clipboard had it.
+        public static string GetText()
+        {
+            if (!OpenClipboard(IntPtr.Zero)) return null;
+            try
+            {
+                // CF_UNICODETEXT
+                IntPtr data = GetClipboardData(13);
+                if (data == IntPtr.Zero) return null;
+                IntPtr text = GlobalLock(data);
+                if (text == IntPtr.Zero) return null;
+                try { return Marshal.PtrToStringUni(text); }
+                finally { GlobalUnlock(data); }
+            }
+            finally { CloseClipboard(); }
+        }
+
+        // Puts a text in the clipboard, with the format that keeps it out of
+        // the clipboard history of Windows and of the cloud clipboard,
+        // ExcludeClipboardContentFromMonitorProcessing. Returns whether it
+        // could: another program can keep the clipboard open.
+        public static bool SetText(string text)
+        {
+            if (!OpenClipboard(IntPtr.Zero)) return false;
+            try
+            {
+                return EmptyClipboard() && Put(13, Encoding.Unicode.GetBytes(text + "\0"))
+                    && Put(RegisterClipboardFormatW("ExcludeClipboardContentFromMonitorProcessing"), new byte[4]);
+            }
+            finally { CloseClipboard(); }
+        }
+
+        // Gives the clipboard, open, a copy of bytes in a format; the
+        // clipboard owns the memory once it takes it.
+        static bool Put(uint format, byte[] bytes)
+        {
+            if (format == 0) return false;
+            // GMEM_MOVEABLE
+            IntPtr memory = GlobalAlloc(0x0002, new UIntPtr((uint)bytes.Length));
+            if (memory == IntPtr.Zero) return false;
+            IntPtr target = GlobalLock(memory);
+            if (target == IntPtr.Zero)
+            {
+                GlobalFree(memory);
+                return false;
+            }
+            Marshal.Copy(bytes, 0, target, bytes.Length);
+            GlobalUnlock(memory);
+            if (SetClipboardData(format, memory) != IntPtr.Zero) return true;
+            GlobalFree(memory);
+            return false;
         }
 
         // The busy logical processors of the machine, over ms milliseconds.
@@ -1216,36 +1280,35 @@ function Send-Pointer($Meiga, $Point) {
 # The text of the clipboard, to put it back at the end. Another program can
 # keep the clipboard open for a moment: then it tries again. If it cannot
 # read it, or if it has something that is not text, as an image or files,
-# which it could not put back, the units do not paste.
+# which it could not put back, the units do not paste, and the clipboard
+# stays as it is.
 function Save-Clipboard {
     if ($native::CountClipboardFormats() -eq 0) {
-        return [pscustomobject]@{ CanPaste = $true; Text = $null }
+        return [pscustomobject]@{ CanPaste = $true; Empty = $true; Text = $null }
     }
     if (-not $native::IsClipboardFormatAvailable($CF_UNICODETEXT)) {
         Write-Log 'The clipboard has something that is not text, which this script could not put back: the units do not paste.'
-        return [pscustomobject]@{ CanPaste = $false; Text = $null }
+        return [pscustomobject]@{ CanPaste = $false; Empty = $false; Text = $null }
     }
     for ($try = 0; $try -lt 40; $try++) {
-        try {
-            return [pscustomobject]@{ CanPaste = $true; Text = [string](Get-Clipboard -Raw) }
+        $text = $native::GetText()
+        if ($null -ne $text) {
+            return [pscustomobject]@{ CanPaste = $true; Empty = $false; Text = $text }
         }
-        catch {
-            Start-Sleep -Milliseconds 50
-        }
+        Start-Sleep -Milliseconds 50
     }
     Write-Log 'Another program keeps the clipboard open: the units do not paste.'
-    [pscustomobject]@{ CanPaste = $false; Text = $null }
+    [pscustomobject]@{ CanPaste = $false; Empty = $false; Text = $null }
 }
 
-# Puts $Text in the clipboard. Another program can keep it open for a
-# moment, such as the clipboard history of Windows: then it tries again.
-# If it cannot, the units do not paste any more. Returns whether it could.
+# Puts $Text in the clipboard, out of the clipboard history of Windows and of
+# the cloud clipboard. Another program can keep it open for a moment, such
+# as the clipboard history: then it tries again. If it cannot, the units do
+# not paste any more. Returns whether it could.
 function Set-ClipboardText([string]$Text) {
     $script:ClipboardChanged = $true
     for ($try = 0; $try -lt 100; $try++) {
-        try { Set-Clipboard -Value $Text } catch { }
-        $now = try { Get-Clipboard -Raw } catch { $null }
-        if ($now -ceq $Text) { return $true }
+        if ($native::SetText($Text) -and $native::GetText() -ceq $Text) { return $true }
         Wait-Ms 50
     }
     if ($script:CanPaste) { Write-Log "  could not put '$Text' in the clipboard: the units do not paste any more." }
@@ -1256,10 +1319,10 @@ function Set-ClipboardText([string]$Text) {
 function Restore-Clipboard {
     $script:CanPaste = $false
     try {
-        if ($clipboard.Text) {
+        if ($null -ne $clipboard.Text) {
             if (-not (Set-ClipboardText $clipboard.Text)) { Write-Log 'Could not put the text of the clipboard back.' }
         }
-        elseif (-not $native::ClearClipboard()) {
+        elseif ($clipboard.Empty -and -not $native::ClearClipboard()) {
             Write-Log 'Could not empty the clipboard, as it was before.'
         }
     }
@@ -1609,9 +1672,11 @@ function Invoke-OpenUnit([string]$Name, [string]$Folder) {
     }
 }
 
-# The typings of the filter, as the benchmark of the filter types them
-# (crates/meiga-core/benches/filter.rs): each one from an empty filter, but
-# Backspace, from the word that the first one leaves.
+# A few typings of the benchmark of the filter
+# (crates/meiga-core/benches/filter.rs), each one from an empty filter, but
+# Backspace, from the word that the first one leaves: its word without the
+# accent, which the keys of any layout write, a letter that most names
+# have, letters that no name has, and a paste.
 function Get-Typings($Meiga, $Keys) {
     $word = 'cancion'
     $typings = [Collections.Generic.List[object]]::new()
