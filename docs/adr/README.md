@@ -51,12 +51,13 @@ Un **ADR** (*Architecture Decision Record*) é un documento curto que garda unha
 | [0034](0034-a-integracion-de-cmd.md) | A integración de cmd | Aceptado; concretado polo [0041](0041-as-accions-do-explorador.md) |
 | [0035](0035-a-integracion-de-bash.md) | A integración de bash | Aceptado; concretado polos [0041](0041-as-accions-do-explorador.md) e [0042](0042-as-rutas-de-wsl.md) |
 | [0036](0036-o-estado-de-cada-tab.md) | O estado de cada tab | Aceptado; concretado polos [0041](0041-as-accions-do-explorador.md) e [0042](0042-as-rutas-de-wsl.md) |
-| [0037](0037-a-listaxe-dos-cartafoles.md) | A listaxe dos cartafoles | Aceptado; concretado polo [0042](0042-as-rutas-de-wsl.md) |
-| [0038](0038-o-panel-do-explorador.md) | O panel do explorador | Aceptado; concretado polos [0041](0041-as-accions-do-explorador.md) e [0042](0042-as-rutas-de-wsl.md) |
-| [0039](0039-o-filtro-do-explorador.md) | O filtro do explorador | Aceptado |
-| [0040](0040-a-busca-recursiva-do-explorador.md) | A busca recursiva do explorador | Aceptado; concretado polos [0041](0041-as-accions-do-explorador.md) e [0042](0042-as-rutas-de-wsl.md) |
+| [0037](0037-a-listaxe-dos-cartafoles.md) | A listaxe dos cartafoles | Aceptado; concretado polos [0042](0042-as-rutas-de-wsl.md) e [0043](0043-os-orzamentos-do-explorador.md) |
+| [0038](0038-o-panel-do-explorador.md) | O panel do explorador | Aceptado; concretado polos [0041](0041-as-accions-do-explorador.md), [0042](0042-as-rutas-de-wsl.md) e [0043](0043-os-orzamentos-do-explorador.md) |
+| [0039](0039-o-filtro-do-explorador.md) | O filtro do explorador | Aceptado; concretado polo [0043](0043-os-orzamentos-do-explorador.md) |
+| [0040](0040-a-busca-recursiva-do-explorador.md) | A busca recursiva do explorador | Aceptado; concretado polos [0041](0041-as-accions-do-explorador.md), [0042](0042-as-rutas-de-wsl.md) e [0043](0043-os-orzamentos-do-explorador.md) |
 | [0041](0041-as-accions-do-explorador.md) | As accións do explorador | Aceptado; concretado polo [0042](0042-as-rutas-de-wsl.md) |
-| [0042](0042-as-rutas-de-wsl.md) | As rutas de WSL | Aceptado |
+| [0042](0042-as-rutas-de-wsl.md) | As rutas de WSL | Aceptado; concretado polo [0043](0043-os-orzamentos-do-explorador.md) |
+| [0043](0043-os-orzamentos-do-explorador.md) | Os orzamentos do explorador | Aceptado |
 
 ## Como se relacionan
 
