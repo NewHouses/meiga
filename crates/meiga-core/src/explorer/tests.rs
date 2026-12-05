@@ -569,6 +569,88 @@ fn reading_again_while_it_reads_asks_again_for_the_same() {
 }
 
 #[test]
+fn an_entry_selected_while_it_reads_again_stays_selected() {
+    let mut explorer = showing(r"C:\a", &[("x", FILE), ("y", FILE), ("z", FILE)], false);
+    assert_eq!(selected_name(&explorer), Some("x"));
+    let again = explorer.refresh().expect("a folder");
+    // While it reads, the user selects another entry: that one stays.
+    assert!(explorer.select(2));
+    assert!(explorer.listed(
+        again.ticket,
+        Ok(listing(&[
+            ("w", FILE),
+            ("x", FILE),
+            ("y", FILE),
+            ("z", FILE)
+        ]))
+    ));
+    assert_eq!(selected_name(&explorer), Some("z"));
+    // Pressed twice, F5 keeps it too.
+    assert!(explorer.select(1));
+    let first = explorer.refresh().expect("a folder");
+    let again = explorer.refresh().expect("a folder");
+    assert_ne!(first.ticket, again.ticket);
+    assert!(explorer.select(3));
+    assert!(explorer.listed(
+        again.ticket,
+        Ok(listing(&[
+            ("w", FILE),
+            ("x", FILE),
+            ("y", FILE),
+            ("z", FILE)
+        ]))
+    ));
+    assert_eq!(selected_name(&explorer), Some("z"));
+    // F5 while it already goes to the folder that it shows keeps it too.
+    let open = explorer.open(r"C:\a");
+    let again = explorer.refresh().expect("a folder");
+    assert_ne!(open.ticket, again.ticket);
+    assert!(explorer.select(2));
+    assert!(explorer.listed(
+        again.ticket,
+        Ok(listing(&[
+            ("w", FILE),
+            ("x", FILE),
+            ("y", FILE),
+            ("z", FILE)
+        ]))
+    ));
+    assert_eq!(selected_name(&explorer), Some("y"));
+    // If it went away, the one selected when F5 was pressed.
+    assert!(explorer.select(1));
+    let again = explorer.refresh().expect("a folder");
+    assert!(explorer.select(3));
+    assert!(explorer.listed(
+        again.ticket,
+        Ok(listing(&[("w", FILE), ("x", FILE), ("y", FILE)]))
+    ));
+    assert_eq!(selected_name(&explorer), Some("x"));
+    // Going up, the selection moved in the folder below does not count.
+    let mut explorer = showing(r"C:\a\b", &[("x", FILE), ("y", FILE)], false);
+    let up = explorer.parent().expect("C:\\a");
+    assert!(explorer.select(1));
+    assert!(explorer.listed(
+        up.ticket,
+        Ok(listing(&[("a", FOLDER), ("b", FOLDER), ("y", FILE)]))
+    ));
+    assert_eq!(selected_name(&explorer), Some("b"));
+}
+
+#[test]
+fn opening_the_folder_that_it_shows_selects_its_first_entry() {
+    // Only F5 keeps an entry that the user selects while it reads: opening
+    // the same folder again selects its first one, as any other folder.
+    let mut explorer = showing(r"C:\a", &[("x", FILE), ("y", FILE), ("z", FILE)], false);
+    let open = explorer.open(r"C:\a");
+    assert!(explorer.select(2));
+    assert!(explorer.listed(
+        open.ticket,
+        Ok(listing(&[("x", FILE), ("y", FILE), ("z", FILE)]))
+    ));
+    assert_eq!(selected_name(&explorer), Some("x"));
+}
+
+#[test]
 fn the_selection_moves_without_going_past_the_ends() {
     let mut explorer = showing(
         r"C:\",

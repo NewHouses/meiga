@@ -60,9 +60,11 @@ It needs PowerShell 7 (pwsh) in the PATH, for the script in the terminal.
 The new tabs run the default profile of meiga, which is PowerShell 7 if
 meiga finds it, and load the profile of PowerShell: one that draws
 something seconds after the prompt can make the check fail. The check uses
-the clipboard: if it had text, the check puts it back at the end, as text;
-if it has something else, such as an image or files, which it could not
-put back, the check stops before it changes it.
+the clipboard: if it had a plain text, the check puts it back at the end;
+if it has something else, such as an image, files or a rich text, which it
+could not put back, or a text that its program keeps out of the clipboard
+history, such as a password, which it clears later, the check stops before
+it changes it.
 
 It works with the ConPTY that meiga ships, which tools\package.ps1 puts next
 to meiga.exe, and with the one of Windows, when that one is not there. Then
@@ -195,11 +197,7 @@ public static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y
 public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
 
 [DllImport("user32.dll")]
-public static extern int CountClipboardFormats();
-
-[DllImport("user32.dll")]
-[return: MarshalAs(UnmanagedType.Bool)]
-public static extern bool IsClipboardFormatAvailable(uint format);
+static extern int CountClipboardFormats();
 
 [DllImport("user32.dll")]
 [return: MarshalAs(UnmanagedType.Bool)]
@@ -304,6 +302,163 @@ public static bool ClearClipboard()
     if (!OpenClipboard(IntPtr.Zero)) return false;
     try { return EmptyClipboard(); }
     finally { CloseClipboard(); }
+}
+
+[DllImport("user32.dll")]
+static extern IntPtr GetClipboardData(uint format);
+
+[DllImport("user32.dll")]
+static extern uint EnumClipboardFormats(uint format);
+
+[DllImport("user32.dll", CharSet = CharSet.Unicode)]
+static extern int GetClipboardFormatNameW(uint format, System.Text.StringBuilder name, int max);
+
+[DllImport("user32.dll")]
+static extern IntPtr SetClipboardData(uint format, IntPtr memory);
+
+[DllImport("user32.dll", CharSet = CharSet.Unicode)]
+static extern uint RegisterClipboardFormatW(string name);
+
+[DllImport("kernel32.dll")]
+static extern IntPtr GlobalAlloc(uint flags, UIntPtr bytes);
+
+[DllImport("kernel32.dll")]
+static extern IntPtr GlobalLock(IntPtr memory);
+
+[DllImport("kernel32.dll")]
+static extern bool GlobalUnlock(IntPtr memory);
+
+[DllImport("kernel32.dll")]
+static extern UIntPtr GlobalSize(IntPtr memory);
+
+[DllImport("kernel32.dll")]
+static extern IntPtr GlobalFree(IntPtr memory);
+
+// The formats that come with a text without being part of it, which SetText
+// can leave out: the ones of OLE and of .NET, and the one of Remote Desktop.
+static readonly string[] Plumbing = { "DataObject", "Ole Private Data", "System.String", "Terminal Services Private Data" };
+
+// The formats with which a program keeps a text out of the clipboard history
+// and of the cloud clipboard, as password managers do with the passwords that
+// they copy, which they clear later: the first two by being there, and the
+// other two with a DWORD of 0, as 1 asks for it to go there; and the mark of
+// the texts that the tools of meiga put in the clipboard with the first one,
+// to tell them apart.
+static readonly string[] Exclude = { "ExcludeClipboardContentFromMonitorProcessing", "Clipboard Viewer Ignore" };
+static readonly string[] Allow = { "CanIncludeInClipboardHistory", "CanUploadToCloudClipboard" };
+const string Mark = "MeigaToolsText";
+
+// What the clipboard has, opened once: "empty"; "text", a plain text, which
+// SetText can put back, in `text`: the formats of a text, and the ones that
+// only come with it, also the ones of the history with the mark of the tools
+// of meiga; "secret", a text that another program keeps out of the history,
+// as a password, whatever else it has, which the check does not take;
+// "other", anything else, as an image, files or the formats of a rich text,
+// as HTML, which come with their text; or "busy", while another program
+// keeps the clipboard open.
+public static string Peek(out string text)
+{
+    text = null;
+    if (CountClipboardFormats() == 0) return "empty";
+    if (!OpenClipboard(IntPtr.Zero)) return "busy";
+    try
+    {
+        bool plain = false, unknown = false, history = false, marked = false;
+        uint format = 0;
+        while ((format = EnumClipboardFormats(format)) != 0)
+        {
+            // CF_TEXT, CF_OEMTEXT and CF_UNICODETEXT; and CF_LOCALE
+            if (format == 1 || format == 7 || format == 13) { plain = true; continue; }
+            if (format == 16) continue;
+            var name = new System.Text.StringBuilder(256);
+            string named = GetClipboardFormatNameW(format, name, name.Capacity) > 0 ? name.ToString() : null;
+            if (named == Mark) marked = true;
+            else if (Array.IndexOf(Exclude, named) >= 0) history = true;
+            else if (Array.IndexOf(Allow, named) >= 0) { if (!Allows(format)) history = true; }
+            else if (Array.IndexOf(Plumbing, named) < 0) unknown = true;
+        }
+        if (plain && history && !marked) return "secret";
+        if (unknown || !plain) return "other";
+        // CF_UNICODETEXT
+        IntPtr data = GetClipboardData(13);
+        if (data == IntPtr.Zero) return "other";
+        IntPtr locked = GlobalLock(data);
+        if (locked == IntPtr.Zero) return "other";
+        try { text = Marshal.PtrToStringUni(locked); }
+        finally { GlobalUnlock(data); }
+        return "text";
+    }
+    finally { CloseClipboard(); }
+}
+
+// Whether a format that says with a DWORD if a text may go to the clipboard
+// history, or to the cloud clipboard, lets it: not with 0, nor without its
+// DWORD. The clipboard is open.
+static bool Allows(uint format)
+{
+    IntPtr data = GetClipboardData(format);
+    if (data == IntPtr.Zero || GlobalSize(data).ToUInt64() < 4) return false;
+    IntPtr locked = GlobalLock(data);
+    if (locked == IntPtr.Zero) return false;
+    try { return Marshal.ReadInt32(locked) != 0; }
+    finally { GlobalUnlock(data); }
+}
+
+// The text of the clipboard, or null while another program keeps it open,
+// or if it has no text. Get-Clipboard of PowerShell 7 gives an empty text
+// then, as if the clipboard had it.
+public static string GetText()
+{
+    if (!OpenClipboard(IntPtr.Zero)) return null;
+    try
+    {
+        // CF_UNICODETEXT
+        IntPtr data = GetClipboardData(13);
+        if (data == IntPtr.Zero) return null;
+        IntPtr text = GlobalLock(data);
+        if (text == IntPtr.Zero) return null;
+        try { return Marshal.PtrToStringUni(text); }
+        finally { GlobalUnlock(data); }
+    }
+    finally { CloseClipboard(); }
+}
+
+// Puts a text in the clipboard, with the format that keeps it out of the
+// clipboard history of Windows and of the cloud clipboard,
+// ExcludeClipboardContentFromMonitorProcessing, and the mark of the tools of
+// meiga. Returns whether it could: another program can keep the clipboard
+// open.
+public static bool SetText(string text)
+{
+    if (!OpenClipboard(IntPtr.Zero)) return false;
+    try
+    {
+        return EmptyClipboard() && PutClipboard(13, System.Text.Encoding.Unicode.GetBytes(text + "\0"))
+            && PutClipboard(RegisterClipboardFormatW("ExcludeClipboardContentFromMonitorProcessing"), new byte[4])
+            && PutClipboard(RegisterClipboardFormatW(Mark), new byte[4]);
+    }
+    finally { CloseClipboard(); }
+}
+
+// Gives the clipboard, open, a copy of bytes in a format; the clipboard owns
+// the memory once it takes it.
+static bool PutClipboard(uint format, byte[] bytes)
+{
+    if (format == 0) return false;
+    // GMEM_MOVEABLE
+    IntPtr memory = GlobalAlloc(0x0002, new UIntPtr((uint)bytes.Length));
+    if (memory == IntPtr.Zero) return false;
+    IntPtr target = GlobalLock(memory);
+    if (target == IntPtr.Zero)
+    {
+        GlobalFree(memory);
+        return false;
+    }
+    Marshal.Copy(bytes, 0, target, bytes.Length);
+    GlobalUnlock(memory);
+    if (SetClipboardData(format, memory) != IntPtr.Zero) return true;
+    GlobalFree(memory);
+    return false;
 }
 
 // The priority of the thread of a process whose name is `name`, or null if
@@ -505,26 +660,25 @@ $reports = Join-Path $temp "$name.txt"
 $script = Join-Path $temp "$name.ps1"
 # The text that the clipboard has, which the check puts back at its end.
 # Another program can keep the clipboard open for a moment: then, it tries
-# again. If it cannot read it, or if the clipboard has something that is
-# not text, as an image or files, which the check could not put back, it
-# stops before it changes it.
-$CF_UNICODETEXT = 13
+# again. If it cannot read it, or if the clipboard has something else than a
+# plain text, as an image, files or the formats of a rich text, which the
+# check could not put back, or a text that its program keeps out of the
+# clipboard history, as a password, which it clears later, it stops before
+# it changes it.
 $saved = $null
-if ($api::CountClipboardFormats() -gt 0) {
-    if (-not $api::IsClipboardFormatAvailable($CF_UNICODETEXT)) {
-        throw 'The clipboard has something that is not text, which the check could not put back: copy a text, or empty it, and run the check again.'
+$kind = 'busy'
+for ($try = 0; $try -lt 40 -and $kind -eq 'busy'; $try++) {
+    $kind = $api::Peek([ref]$saved)
+    if ($kind -eq 'busy') { Start-Sleep -Milliseconds 50 }
+}
+switch ($kind) {
+    'secret' {
+        throw 'The clipboard has a text that its program keeps out of the clipboard history, as a password, which the check does not take: copy another text, or empty it, and run the check again.'
     }
-    $read = $false
-    for ($try = 0; $try -lt 40 -and -not $read; $try++) {
-        try {
-            $saved = Get-Clipboard -Raw
-            $read = $true
-        }
-        catch {
-            Start-Sleep -Milliseconds 50
-        }
+    'other' {
+        throw 'The clipboard has something else than a plain text, as an image, files or the formats of a rich text, which the check could not put back: copy a plain text, or empty it, and run the check again.'
     }
-    if (-not $read) {
+    'busy' {
         throw 'Could not read the clipboard, which another program keeps open: the check did not change it.'
     }
 }
@@ -713,7 +867,7 @@ function Get-Title {
 # The text of the clipboard: nothing if it has none, or if another program
 # keeps it open.
 function Get-Text {
-    try { Get-Clipboard -Raw } catch { $null }
+    $api::GetText()
 }
 
 # Types a shortcut, such as "Ctrl+Shift+T": sets its modifier keys down, and
@@ -900,7 +1054,7 @@ try {
 
     # 6. A title, and text for the clipboard, while it is hidden.
     $sentinel = "meiga-check-tabs-$PID"
-    Wait-For { try { Set-Clipboard -Value $sentinel } catch { $null }; (Get-Text) -ceq $sentinel } `
+    Wait-For { $api::SetText($sentinel) -and (Get-Text) -ceq $sentinel } `
     { "Could not put '$sentinel' in the clipboard." }
     $title = Get-Title
     $null = Invoke-Step 'write a title and copy text while it is hidden'
@@ -1034,7 +1188,7 @@ finally {
     # The text that the clipboard had, or nothing.
     for ($try = 0; $try -lt 20; $try++) {
         $restored = if ($null -ne $saved) {
-            try { Set-Clipboard -Value $saved; (Get-Text) -ceq $saved } catch { $false }
+            $api::SetText($saved) -and (Get-Text) -ceq $saved
         }
         else {
             $api::ClearClipboard()

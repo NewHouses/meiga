@@ -1,6 +1,7 @@
 //! What filtering the entries of a folder costs (ADR 0039): each key that
 //! changes the filter has to take less than 16 ms with 5 000 entries, the
-//! gate of subphase 5.3.
+//! gate of subphase 5.3: over that budget, it fails, with the exit code 1,
+//! also in CI (subphase 5.7).
 //!
 //! ```text
 //! cargo bench -p meiga-core --bench filter -- [--rounds <n>] [<folder>...]
@@ -326,6 +327,10 @@ fn main() -> ExitCode {
             milliseconds(gate),
             BUDGET.as_millis()
         );
+        if gate > BUDGET {
+            eprintln!("The gate of subphase 5.3 is over its budget.");
+            return ExitCode::FAILURE;
+        }
     }
     ExitCode::SUCCESS
 }

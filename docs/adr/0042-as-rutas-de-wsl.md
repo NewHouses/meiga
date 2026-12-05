@@ -1,6 +1,6 @@
 # ADR 0042 · As rutas de WSL
 
-- **Estado:** Aceptado
+- **Estado:** Aceptado; concretado polo [ADR 0043](0043-os-orzamentos-do-explorador.md)
 - **Data:** 2026-12-04
 - **Relacionados:** [ADR 0007](0007-integracion-coa-shell.md), [ADR 0022](0022-os-perfis-e-a-configuracion.md), [ADR 0032](0032-o-escaner-osc.md), [ADR 0035](0035-a-integracion-de-bash.md), [ADR 0036](0036-o-estado-de-cada-tab.md), [ADR 0037](0037-a-listaxe-dos-cartafoles.md), [ADR 0038](0038-o-panel-do-explorador.md), [ADR 0040](0040-a-busca-recursiva-do-explorador.md), [ADR 0041](0041-as-accions-do-explorador.md)
 

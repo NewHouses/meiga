@@ -1,6 +1,8 @@
 //! What reading a folder costs (ADR 0037): the ways of Windows, and the
 //! listing of meiga, from the request to the sorted listing, which has to
-//! take less than 50 ms with 5 000 entries.
+//! take less than 50 ms with 5 000 entries, also through 9P (ADR 0043): over
+//! that budget, or without its 5 000 entries, it fails, with the exit code
+//! 1, also in CI, which has no WSL (subphase 5.7).
 //!
 //! ```text
 //! cargo bench -p meiga-win --bench listing -- [--rounds <n>] [<folder>...]
@@ -77,7 +79,8 @@ const FILES: [&str; 10] = [
     "nota{n}.TXT",
 ];
 
-/// What the gate of subphase 5.1 allows for 5 000 entries.
+/// What the gate of subphase 5.1 allows for 5 000 entries, and, since
+/// subphase 5.7, the same through 9P (ADR 0043).
 const BUDGET: Duration = Duration::from_millis(50);
 
 /// A way of reading a folder, which gives how many entries it has.
@@ -376,7 +379,7 @@ fn main() -> ExitCode {
         let entries = times.last().map_or(0, |(_, entries)| *entries);
         println!("{} ({entries} entries)", folder.display());
         println!("  {:<38} {:>10}  Lowest–highest", "Way", "Median ms");
-        for (index, (way, (mut times, _))) in WAYS.iter().zip(times).enumerate() {
+        for (index, (way, (mut times, found))) in WAYS.iter().zip(times).enumerate() {
             times.sort();
             let median = times[times.len() / 2];
             println!(
@@ -388,9 +391,9 @@ fn main() -> ExitCode {
             );
             if index == WAYS.len() - 1 {
                 if *folder == made {
-                    gate = Some(median);
+                    gate = Some((median, found));
                 } else if through_9p.as_ref() == Some(folder) {
-                    wsl_time = Some(median);
+                    wsl_time = Some((median, found));
                 }
             }
         }
@@ -399,18 +402,39 @@ fn main() -> ExitCode {
     if let Some(folder) = &through_9p {
         let _ = fs::remove_dir_all(folder);
     }
-    if let Some(gate) = gate {
+    // A reading that fails is quick, and finds no entries: the count fails
+    // too.
+    let mut failed = false;
+    if let Some((gate, found)) = gate {
         println!(
-            "The gate of subphase 5.1: {ENTRIES} entries in {:.3} ms on a thread, against a budget of {} ms.",
+            "The gate of subphase 5.1: {found} entries in {:.3} ms on a thread, against a budget of {} ms.",
             milliseconds(gate),
             BUDGET.as_millis()
         );
+        if found != ENTRIES {
+            eprintln!("The folder of the gate has {found} entries instead of {ENTRIES}.");
+            failed = true;
+        } else if gate > BUDGET {
+            eprintln!("The gate of subphase 5.1 is over its budget.");
+            failed = true;
+        }
     }
-    if let Some(time) = wsl_time {
+    if let Some((time, found)) = wsl_time {
         println!(
-            "Through 9P, in WSL: {ENTRIES} entries in {:.3} ms on a thread, without a budget until the gate of the phase, in subphase 5.7.",
-            milliseconds(time)
+            "Through 9P, in WSL: {found} entries in {:.3} ms on a thread, against a budget of {} ms (subphase 5.7).",
+            milliseconds(time),
+            BUDGET.as_millis()
         );
+        if found != ENTRIES {
+            eprintln!("The folder through 9P has {found} entries instead of {ENTRIES}.");
+            failed = true;
+        } else if time > BUDGET {
+            eprintln!("The reading through 9P is over its budget.");
+            failed = true;
+        }
+    }
+    if failed {
+        return ExitCode::FAILURE;
     }
     ExitCode::SUCCESS
 }
