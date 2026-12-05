@@ -1343,6 +1343,9 @@ fn group_identifiers_never_repeat() {
     assert!(seen.insert(other.new_group(other.active().id()).unwrap()));
     assert!(seen.insert(window.new_group(ids[1]).unwrap()));
     assert_eq!(seen.len(), 5);
+    // Their numbers, which a message could carry, are different too.
+    let numbers: HashSet<u64> = seen.iter().map(|group| group.get()).collect();
+    assert_eq!(numbers.len(), 5);
 }
 
 #[test]
