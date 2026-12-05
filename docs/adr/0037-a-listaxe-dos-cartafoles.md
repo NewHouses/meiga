@@ -1,6 +1,6 @@
 # ADR 0037 · A listaxe dos cartafoles
 
-- **Estado:** Aceptado; concretado polo [ADR 0042](0042-as-rutas-de-wsl.md)
+- **Estado:** Aceptado; concretado polos [ADR 0042](0042-as-rutas-de-wsl.md) e [ADR 0043](0043-os-orzamentos-do-explorador.md)
 - **Data:** 2026-12-01
 - **Relacionados:** [ADR 0002](0002-windows-e-renderizado-cpu.md), [ADR 0005](0005-fios-e-fotogramas.md), [ADR 0006](0006-licenzas-e-dependencias.md), [ADR 0007](0007-integracion-coa-shell.md), [ADR 0026](0026-o-peche-das-sesions-ao-sair.md), [ADR 0030](0030-o-campo-de-texto.md), [ADR 0036](0036-o-estado-de-cada-tab.md)
 

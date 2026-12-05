@@ -1,6 +1,6 @@
 # ADR 0040 · A busca recursiva do explorador
 
-- **Estado:** Aceptado; concretado polos [ADR 0041](0041-as-accions-do-explorador.md) e [ADR 0042](0042-as-rutas-de-wsl.md)
+- **Estado:** Aceptado; concretado polos [ADR 0041](0041-as-accions-do-explorador.md), [ADR 0042](0042-as-rutas-de-wsl.md) e [ADR 0043](0043-os-orzamentos-do-explorador.md)
 - **Data:** 2026-12-03
 - **Relacionados:** [ADR 0005](0005-fios-e-fotogramas.md), [ADR 0022](0022-os-perfis-e-a-configuracion.md), [ADR 0036](0036-o-estado-de-cada-tab.md), [ADR 0037](0037-a-listaxe-dos-cartafoles.md), [ADR 0038](0038-o-panel-do-explorador.md), [ADR 0039](0039-o-filtro-do-explorador.md)
 

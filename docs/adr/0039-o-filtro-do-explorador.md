@@ -1,6 +1,6 @@
 # ADR 0039 · O filtro do explorador
 
-- **Estado:** Aceptado
+- **Estado:** Aceptado; concretado polo [ADR 0043](0043-os-orzamentos-do-explorador.md)
 - **Data:** 2026-12-02
 - **Relacionados:** [ADR 0014](0014-o-teclado.md), [ADR 0030](0030-o-campo-de-texto.md), [ADR 0031](0031-o-nome-das-tabs.md), [ADR 0037](0037-a-listaxe-dos-cartafoles.md), [ADR 0038](0038-o-panel-do-explorador.md)
 

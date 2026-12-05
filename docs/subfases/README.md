@@ -53,6 +53,7 @@ O diario do proxecto. meiga avanza en fases pequenas, e cada fase divídese en *
 | 5.4 | Busca recursiva | [PR #46](https://github.com/NewHouses/meiga/pull/46) | [5.4-busca.md](5.4-busca.md) |
 | 5.5 | Accións | [PR #47](https://github.com/NewHouses/meiga/pull/47) | [5.5-accions.md](5.5-accions.md) |
 | 5.6 | Rutas de WSL | [PR #51](https://github.com/NewHouses/meiga/pull/51) | [5.6-wsl.md](5.6-wsl.md) |
+| 5.7 | Porta do explorador | [PR #53](https://github.com/NewHouses/meiga/pull/53) | [5.7-porta.md](5.7-porta.md) |
 
 ## Mantemento
 

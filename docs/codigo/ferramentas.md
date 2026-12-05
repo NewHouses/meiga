@@ -1,6 +1,6 @@
 # Código › ferramentas (`tools/`)
 
-> Estado: subfase 5.6. Na 5.6, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén o panel nun bash de WSL de verdade, nun paso novo, o décimo cuarto, só con WSL: nunha copia da tab coa PowerShell interactiva, `w`, unha función do seu perfil, corre o bash da primeira distribución, nun cartafol da comprobación feito no seu `/var/tmp`, e os *prompts* do bash apuntan o seu cartafol nun arquivo, que a comprobación le polo recurso da distribución; o panel ábrese no cartafol do bash, por `\\wsl.localhost`, e Intro nun cartafol leva alí o bash; Retroceso sobe ata a raíz da distribución, onde o cartafol en que WSL monta a unidade do sistema leva á unidade; e Maiús+Intro no seu cartafol de Windows leva o bash a `/mnt/c/Windows`. Sen WSL, coma na CI, ou sen bash 5.1 na primeira distribución, unha liña `OK:` dío. This PC ten, despois das unidades, as distribucións de WSL, se hai `wsl.exe`, que contan o paso oitavo e o clic en This PC do undécimo; o de pechar a xanela é o décimo quinto; e o script da primeira tab agarda ata 10 min por cada paso, e non 1 min: 14 liñas `OK:`. [`check-bash.ps1`](#toolscheck-bashps1) espera no B de bash, en WSL, a distribución e onde monta WSL as unidades, `;wsl=<distribución>;mnt=/mnt/`; e comproba, nun caso novo, o oitavo, onde monta WSL as unidades, en montaxes coma as de WSL 2 e WSL 1, tamén cos seus escapes en octal e co `IFS` do usuario, a distribución de `WSL_DISTRO_NAME` no B, codificada, e, debaixo dunha ligazón de Linux, o cartafol sen ela en OSC 7, pero non debaixo do cartafol dunha unidade: 8 liñas `OK:`. As dúas supoñen que WSL monta as unidades en `/mnt/`, e dino. Na 5.5, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén as accións do panel, nun paso novo, o décimo terceiro: que Intro, nunha tab cuxo programa non di o seu *prompt*, non entra no cartafol, e unha nota ao pé do panel di por que; e, nunha copia da tab cunha PowerShell interactiva coa integración de meiga, que Intro nun cartafol leva alí a shell, sen Ctrl+C se non se tecleou nada, que Intro nun arquivo escribe a súa ruta no *prompt*, que Intro nun cartafol despois dunha liña tecleada a cancela antes con Ctrl+C, que, cando Ctrl+C non a cancela, a nota dío aos 2 s, salvo que antes chegue unha tecla ou un clic, e que Ctrl+Intro abre alí unha tab, xusto despois da do panel; e que o panel se pecha despois de cada acción. Os pasos 4 a 7 entran nos cartafoles con →, que segue entrando, e non con Intro, e o último leva un número máis: 13 liñas `OK:`. [`check-shell.ps1`](#toolscheck-shellps1) espera no `PROMPT` de cmd a marca B que di a súa shell, `$E]133;B;meiga=cmd$E\`; e [`check-bash.ps1`](#toolscheck-bashps1), a de bash, `133;B;meiga=bash`, e o D que escribe bash ao saír, e comproba tamén que unha *trap* de EXIT do usuario segue correndo despois dese D, co `$?` de verdade, tamén cando `set -e` remata a shell, e unha de ERR, unha vez por cada orde que falla; e que un `bash -ic`, que non mostra ningún *prompt*, non deixa ningún D na súa saída. Na 5.4, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén a busca debaixo do cartafol do panel, nun paso novo, o sexto: que as letras buscan tamén nos cartafoles de debaixo, nun fío propio, `folder search`, de prioridade máis baixa ca a normal; que Intro nun arquivo atopado debaixo vai ao seu cartafol, co arquivo seleccionado, e remata a busca e o seu fío; que un cartafol de debaixo do oculto só se atopa con Ctrl+H, e Intro entra nel; que Esc borra o filtro, co cartafol que leva ao arquivo seleccionado, e a busca garda o seu fío mentres o panel segue no cartafol; e que, cando o panel se pecha, o fío remata, e despois meiga case non usa o procesador. Fóra do oculto, os nomes debaixo do cartafol da comprobación xa non teñen as letras que teclea para filtralo, `beta\info.log` e `many\row NN.csv`, e o oculto ten dentro un cartafol cun arquivo, `nest\egg.log`; os pasos de despois do quinto levan un número máis: 12 liñas `OK:`. Na 5.3, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén o filtro do explorador, nun paso novo, o quinto: que as letras, tamén o carácter dun código de Alt, filtran as entradas, nunha fila debaixo da ruta, desde a mellor, seleccionada, debuxando o panel enteiro só cando a fila chega e cando se vai; que Retroceso borra a última letra, e o que baleira o filtro non sobe ao cartafol de enriba mentres se repite; que Esc borra o filtro, coa mesma entrada seleccionada; que Ctrl+V pega nel; e que o cursor do filtro se vai sen o foco, e volta e pestanexa con el, cos axustes do cursor de Windows, coma `check-rename.ps1`; e, no décimo, que un clic en This PC, á esquerda da ruta, vai alí, coa unidade de onde vén seleccionada. Tab ocupa o sitio de X coma a tecla que non debuxa nada, porque X escribe agora no filtro; e a comprobación usa o portapapeis, e devólvelle ao final o texto que tiña: 11 liñas `OK:`. E as cinco comprobacións que usan o portapapeis, [`check-mouse.ps1`](#toolscheck-mouseps1), [`check-resize.ps1`](#toolscheck-resizeps1), [`check-tabs.ps1`](#toolscheck-tabsps1), [`check-exit.ps1`](#toolscheck-exitps1) e `check-explorer.ps1`, len o seu texto antes de facer nada, outra vez mentres outro programa o teña aberto, e paran antes de cambialo se ten outra cousa ca texto, coma unha imaxe ou arquivos, ou se non o poden ler; ao final, devolven o texto coma texto. Ata entón, perdían o que non era texto, e baleiraban o portapapeis se outro programa o tiña aberto cando o lían. Na 5.2 chegou [`check-explorer.ps1`](#toolscheck-explorerps1), que comproba co teclado e co rato o panel do explorador: onde se abre, o que debuxa cada cambio, os cartafoles nos que entra e dos que sobe, ata This PC, as teclas que lle colle ao programa, que segue aberto cando a xanela cambia de tamaño ou se minimiza, e que se pecha co seu atallo, con Esc, cun botón que baixa fóra del, que non fai nada máis, coa súa tab e coa xanela: 10 liñas `OK:`; corre na CI despois de `check-titlebar.ps1`. As oito comprobacións que calculan a barra, `check-tabs.ps1`, `check-tabbar.ps1`, `check-menu.ps1`, `check-rename.ps1`, `check-profiles.ps1`, `check-exit.ps1`, `check-manytabs.ps1` e `check-titlebar.ps1`, poñen as tabs despois do botón do explorador, e as que o necesitan, tamén o seu rectángulo; `check-menu.ps1` escribe o seu texto debaixo do menú desde a décima columna; `check-manytabs.ps1` usa unha xanela de 1015 × 400 píxeles a escala 100 %, 32 máis ancha, para que sigan cabendo 7 tabs; e `check-powershell.ps1` atopa 35 scripts. Na 5.1, os scripts non cambiaron. Na 4.5 chegou [`check-state.ps1`](#toolscheck-stateps1), que comproba coa xanela o estado de cada tab, coas catro shells: que a copia dunha tab e o reinicio do seu programa empezan no cartafol da súa shell, tamén en WSL, co seu `--cd`; que a xanela mostra o nome dese cartafol, ou `~` no persoal, mentres o programa non dá título, ou só a súa ruta; que pechar unha tab, ou a xanela, mentres corre unha orde nela pregunta antes, nunha caixa de mensaxe, e no seu *prompt* non; e que o fin do programa da última tab pecha a xanela sen preguntar: 22 liñas `OK:` sen WSL, coma na CI, e 30 con el; `check-shortcuts.ps1` corre na CI despois del; e `check-powershell.ps1` atopa 34 scripts. Na 4.4 chegou [`check-bash.ps1`](#toolscheck-bashps1), que comproba a integración de bash, `shell-integration/meiga.bash`, en bash interactivas de verdade, en WSL ou no bash de Linux, cos seus sete casos, e que corre tamén na CI de Linux; [`check-shell.ps1`](#toolscheck-shellps1) comproba tamén que meiga escribe o script de bash, e lles dá ás súas tabs a súa ruta en `MEIGA_BASH`, con `MEIGA_BASH/p` no `WSLENV`, en vez dos doutro meiga, e ningún con `shell_integration = false`; e, con WSL, arranca meiga unha oitava vez, cunha tab dunha distribución que atopa meiga, cuxo bash carga o script, sen cambiar o seu historial, se a shell de *login* desa distribución é bash 5.1 ou máis novo: nove liñas `OK:` sen WSL, coma na CI, ou sen ese bash, e dez con el; [`check-profiles.ps1`](#toolscheck-profilesps1) espera tamén `MEIGA_BASH` no programa da primeira tab, e `MEIGA_BASH/p` no seu `WSLENV`; e `check-powershell.ps1` atopa 33 scripts. Na 4.3, [`check-shell.ps1`](#toolscheck-shellps1) comproba tamén a integración de cmd: arranca meiga sete veces, e non catro, e nos tres arranques novos a primeira tab corre cmd. Co Command Prompt coma perfil por defecto, a tab corre exactamente a liña de comandos do perfil, o `cmd.exe` do cartafol do sistema, e ten no seu contorno o `PROMPT` da integración, coas marcas arredor de `$P$G`; con `shell_integration = false`, a mesma liña e o `PROMPT` que pon cmd sen ningún, `$P$G`; e con `cmd` coma programa da liña de comandos de meiga e `$P$_$G` coma `PROMPT` do usuario, as marcas arredor del. As tabs de cmd din só a liña do seu `PROMPT`, e as de PowerShell din tamén o seu `PROMPT`, que non teñen. Os outros scripts non cambiaron, e `check-powershell.ps1` segue atopando 32. Na 4.2 chegou [`check-shell.ps1`](#toolscheck-shellps1), que comproba a integración da shell de PowerShell en meiga: que escribe o seu script tal cal en `%LOCALAPPDATA%\meiga\meiga.ps1`, tamén nun cartafol con comiñas, espazos e un acento, e non o escribe outra vez se xa está; que as súas tabs de PowerShell 7 e de Windows PowerShell, e a do programa da súa liña de comandos, `pwsh -NoLogo`, corren a liña de comandos do perfil cos argumentos que cargan o script, e que o script queda cargado nelas, despois dos perfís do usuario; que `shell_integration = false` a apaga; e que a orde que teclea nelas non queda no historial de PSReadLine do usuario; `check-profiles.ps1` espera eses argumentos nas dúas PowerShell que atopa meiga; e `check-powershell.ps1` atopa 32 scripts. Na 4.1, os scripts non cambiaron. Na 3.3 chegou [`check-rename.ps1`](#toolscheck-renameps1), que comproba coa xanela a edición do nome dunha tab: que se abre co dobre clic, con *Rename tab* no menú da tab e con Ctrl+Maiús+R, tamén nunha tab oculta, que se mostra, e que dous clics na tab cun botón entre eles non a abren; que o campo só debuxa na súa tab, onde o seu cursor pestanexa coa xanela co foco; as teclas e os clics que lle quita ao programa, e o carácter dun código de Alt, que escribe; que un botón que baixa fóra do campo, no terminal ou onde manexa o rato Windows, garda o nome, e despois fai o seu: o dobre clic no sitio para arrastrar a xanela maximízaa, e outro restáuraa; que, mentres segue abaixo un botón que baixou no terminal ou na barra, o rato é deles, e non do campo; e o nome que levan a xanela e as copias da tab, tamén cando o programa dá títulos ou se reinicia; e, como o menú dunha tab ten agora primeiro *Rename tab*, `check-menu.ps1`, `check-exit.ps1` e `check-profiles.ps1` baixan nel un elemento máis: `check-menu.ps1` conta sete entradas, nun menú de 201 píxeles de alto ao 100 %, e as súas frechas, no paso 11, son ↓ tres veces e ↑, e comproba tamén que o menú se pecha cando un botón baixa na banda de enriba das tabs, onde manexa o rato Windows; e `check-powershell.ps1` atopa 31 scripts. Na 3.2, os scripts non cambiaron. Na 3.1, `check-tabbar.ps1` comproba tamén o título dunha tab despois dun reinicio da pantalla (`ESC c`): que o reinicio o mantén, e só debuxa o terminal; que os títulos que o programa gardou, despois do reinicio e antes del, voltan cando os volta dar; e que un título de 1001 caracteres se ignora, e non debuxa nada na barra; e, no paso 7, que o mesmo título unha e outra vez, nunha tab oculta, xa non esperta a xanela, como moito 20 veces por segundo; os outros scripts non cambiaron. No mantemento M3, `check-exit.ps1` comproba tamén que a tab dun programa cuxo cartafol non existe o di, cunha liña entre o erro e o aviso, coma o Windows Terminal; le as prioridades percorrendo só os fíos de meiga, e mira o lector dun programa reiniciado nunha tab oculta desde que leva o número do programa; e, no último paso, abre unha terceira tab e pecha a xanela en canto aparece o escritor da súa sesión, para que esta se peche mentres se crea; e `check-window.ps1` pecha meiga en canto pinta, mentres a shell da súa tab arranca; os outros scripts non cambiaron. Na 2.9 chegou [`check-titlebar.ps1`](#toolscheck-titlebarps1), que comproba a barra de título de meiga, a barra de tabs, que chega ata o bordo de arriba da xanela: a banda enriba das tabs que redimensiona a xanela, e o marco de Windows nos outros lados; o que é para Windows cada parte da xanela; os botóns de minimizar, maximizar e pechar, e o menú da xanela; o dobre clic, o tamaño mínimo e o foco. As comprobacións que calculan a barra, `check-tabbar.ps1`, `check-menu.ps1`, `check-profiles.ps1`, `check-tabs.ps1`, `check-exit.ps1` e `check-manytabs.ps1`, contan coa banda e cos botóns da xanela, e `check-manytabs.ps1` usa unha xanela máis ancha, de 983 × 400 píxeles a escala 100 %, para que sigan cabendo 7 tabs e non 8; `check-exit.ps1`, `check-mouse.ps1` e `check-resize.ps1` pregúntanlle ao terminal o tamaño en píxeles da súa zona de texto, porque a área cliente xa non di as celas, e coa consola de Windows, que se traga a pregunta, as dúas primeiras calculan as celas coa xanela e avisan, e `check-resize.ps1` para no momento; e o punto ao que `Move-Pointer` aparta o punteiro, 8 píxeles por riba da área cliente, está agora fóra da xanela, por riba dela; os outros scripts non cambiaron. No mantemento M2, `check-exit.ps1` comproba tamén o peche ao saír: cando se pecha a xanela e a sesión dunha tab non remata, porque o seu programa arranca outro mentres se pecha a consola, meiga agarda por ela ata que a remata o seu escritor, cando pasan 10 s sen que remate ningún dos seus programas, e despois sae sen deixar nada das súas tabs; e `check-profiles.ps1` e `check-tabs.ps1` agardan a que se calmen as shells das tabs, e os programas que arrancaron elas, antes de pechalas, e `check-profiles.ps1` dálle a meiga para saír o tempo das shells do usuario; os outros scripts non cambiaron. Na 2.8 chegou `check-manytabs.ps1`, que comproba que meiga mantén manexábeis 30 tabs: o ancho mínimo das tabs, e a franxa onde van despois, que desprazan a roda e os seus botóns, cun clic e mantidos; que cada tab se mostra cun clic; que as tabs que pecha o rato deixan as outras no seu sitio mentres o punteiro segue na barra, e que o teclado e a última tab as recolocan no momento; que a tab que se mostra vai á vista, tamén co menú do teclado; e os indicadores dunha tab oculta, a actividade, a campá e o fin, que só debuxan o seu título; `check-tabs.ps1` conta co indicador da actividade: a saída dunha tab oculta debuxa só a súa tab na barra, unha vez; e `check-exit.ps1`, co do fin: o fin dunha tab oculta co código 4 debuxa só a súa tab; os outros scripts non cambiaron. Na 2.7 chegou `check-exit.ps1`, que comproba o que fai meiga cando remata o programa dunha tab: o código 0 pecha a tab, oculta ou á vista, e a última pecha a xanela; outro fin deixa a tab, que di como rematou o programa, ou por que non arrancou, e o que se pode facer entón; sen programa, Intro reinicia o programa na mesma tab, Ctrl+D pecha a tab, e as outras teclas non fan nada; *Restart tab* reinicia o programa dunha tab oculta sen mostrala; e os fins que chegan coa caixa de mensaxe aberta pechan as súas tabs cando se pecha ela; `check-menu.ps1` conta co elemento novo do menú, *Restart tab*; os outros scripts non cambiaron. Na 2.6 chegou `check-shortcuts.ps1`, que comproba os atallos de teclado de meiga: a caixa de mensaxe cos erros da táboa `[shortcuts]` do `config.toml`; as teclas que lle chegan ao programa, tamén con AltGr e mentres repite unha que baixou para el, e as que colle meiga, tamén mentres repiten; e os atallos que mostran, abren, duplican e pechan as tabs e abren os perfís, cos que o arquivo engade, cambia e libera; os outros scripts non cambiaron. Na 2.5 chegou `check-profiles.ps1`, que comproba os perfís e a configuración de meiga: a caixa de mensaxe cos erros do `config.toml`, o perfil e o contorno da primeira tab, o menú dos perfís, co teclado e co rato, cada perfil que atopa meiga, o botón + e *Duplicate tab*; e as comprobacións con xanela lanzan meiga cun `APPDATA` baleiro, para que o `config.toml` de quen as executa non cambie o que comproban, e `check-tabbar.ps1` e `check-menu.ps1` deixan sitio na barra para o botón dos perfís. Na 2.4 chegou `check-menu.ps1`, que comproba co rato e co teclado o menú dunha tab de meiga: onde se abre, o que debuxa cada cambio, o que fan os seus elementos, as teclas que lle quita ao programa e cando se pecha; os outros scripts non cambiaron. Na 2.3 chegou `check-tabbar.ps1`, que comproba co rato a barra de tabs de meiga: os botóns que abren e pechan as tabs, os clics nas tabs, o que debuxa cada cambio, cantas veces esperta a xanela un programa que cambia o título sen parar ou que o repite, e que a barra non perde o rato cando un atallo mostra outra tab; `check-mouse.ps1` e `check-resize.ps1` contan co alto da barra, e `check-tabs.ps1` comproba tamén que a xanela leva ao portapapeis o texto que un programa copia dentro dunha actualización sincronizada que ela remata á súa hora límite, e que non leva o que copiou unha tab oculta dentro dunha que segue aberta ao mostrala; os outros scripts non cambiaron. Na 2.2 chegou `check-tabs.ps1`, que comproba as tabs de meiga: os atallos que as abren, as mostran e as pechan, e o que fai e o que non fai unha tab oculta. No mantemento M1, `fetch-conpty.ps1` fixou o ConPTY 1.25.261109001.
+> Estado: subfase 5.7. Na 5.7, en [`check-state.ps1`](#toolscheck-stateps1), `Wait-For` mira outra vez a súa condición antes de fallar cando `meiga.exe` rematou co código 0: as dúas esperas do paso sétimo agardan ese fin, que pode chegar xusto despois de miralas, e ata entón a comprobación daba un erro sen motivo. Cun fin que falla, non: con meiga rematan as súas shells, e as esperas que agardan por elas cumpriríanse. Chegou `tools/perf/measure-explorer.ps1`, que mide o explorador da tecla ao fotograma ([Código › medición](perf.md#toolsperfmeasure-explorerps1)), e `check-powershell.ps1` atopa 36 scripts. As cinco comprobacións que pegan, [`check-mouse.ps1`](#toolscheck-mouseps1), [`check-resize.ps1`](#toolscheck-resizeps1), [`check-tabs.ps1`](#toolscheck-tabsps1), [`check-exit.ps1`](#toolscheck-exitps1) e [`check-explorer.ps1`](#toolscheck-explorerps1), len e escriben o portapapeis coas funcións de Windows, en C#, e non con `Get-Clipboard` e `Set-Clipboard`: ao principio, `Peek` mira o que ten, abríndoo unha soa vez, e le o seu texto, mentres `Get-Clipboard` daba un texto baleiro se outro programa o tiña aberto, que a comprobación podía gardar, e ao final baleiraba o portapapeis do usuario; e `SetText` deixa o que pon fóra do historial do portapapeis de Windows e do portapapeis na nube, coa marca das ferramentas de meiga. Paran, antes de cambialo, se o portapapeis ten os formatos dun texto con formato, coma HTML ou RTF, que non poderían devolver, desde `2e92ef6`; ou, desde `f308c49`, un texto que o seu programa deixa fóra do historial, coma un contrasinal, que ese programa borra despois, e que non collen, coma di agora a axuda de cada unha. E en `check-explorer.ps1`, `WaitsOf` só conta a espera do fío da busca na súa variábel de condición, e non a do disco. Na 5.6, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén o panel nun bash de WSL de verdade, nun paso novo, o décimo cuarto, só con WSL: nunha copia da tab coa PowerShell interactiva, `w`, unha función do seu perfil, corre o bash da primeira distribución, nun cartafol da comprobación feito no seu `/var/tmp`, e os *prompts* do bash apuntan o seu cartafol nun arquivo, que a comprobación le polo recurso da distribución; o panel ábrese no cartafol do bash, por `\\wsl.localhost`, e Intro nun cartafol leva alí o bash; Retroceso sobe ata a raíz da distribución, onde o cartafol en que WSL monta a unidade do sistema leva á unidade; e Maiús+Intro no seu cartafol de Windows leva o bash a `/mnt/c/Windows`. Sen WSL, coma na CI, ou sen bash 5.1 na primeira distribución, unha liña `OK:` dío. This PC ten, despois das unidades, as distribucións de WSL, se hai `wsl.exe`, que contan o paso oitavo e o clic en This PC do undécimo; o de pechar a xanela é o décimo quinto; e o script da primeira tab agarda ata 10 min por cada paso, e non 1 min: 14 liñas `OK:`. [`check-bash.ps1`](#toolscheck-bashps1) espera no B de bash, en WSL, a distribución e onde monta WSL as unidades, `;wsl=<distribución>;mnt=/mnt/`; e comproba, nun caso novo, o oitavo, onde monta WSL as unidades, en montaxes coma as de WSL 2 e WSL 1, tamén cos seus escapes en octal e co `IFS` do usuario, a distribución de `WSL_DISTRO_NAME` no B, codificada, e, debaixo dunha ligazón de Linux, o cartafol sen ela en OSC 7, pero non debaixo do cartafol dunha unidade: 8 liñas `OK:`. As dúas supoñen que WSL monta as unidades en `/mnt/`, e dino. Na 5.5, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén as accións do panel, nun paso novo, o décimo terceiro: que Intro, nunha tab cuxo programa non di o seu *prompt*, non entra no cartafol, e unha nota ao pé do panel di por que; e, nunha copia da tab cunha PowerShell interactiva coa integración de meiga, que Intro nun cartafol leva alí a shell, sen Ctrl+C se non se tecleou nada, que Intro nun arquivo escribe a súa ruta no *prompt*, que Intro nun cartafol despois dunha liña tecleada a cancela antes con Ctrl+C, que, cando Ctrl+C non a cancela, a nota dío aos 2 s, salvo que antes chegue unha tecla ou un clic, e que Ctrl+Intro abre alí unha tab, xusto despois da do panel; e que o panel se pecha despois de cada acción. Os pasos 4 a 7 entran nos cartafoles con →, que segue entrando, e non con Intro, e o último leva un número máis: 13 liñas `OK:`. [`check-shell.ps1`](#toolscheck-shellps1) espera no `PROMPT` de cmd a marca B que di a súa shell, `$E]133;B;meiga=cmd$E\`; e [`check-bash.ps1`](#toolscheck-bashps1), a de bash, `133;B;meiga=bash`, e o D que escribe bash ao saír, e comproba tamén que unha *trap* de EXIT do usuario segue correndo despois dese D, co `$?` de verdade, tamén cando `set -e` remata a shell, e unha de ERR, unha vez por cada orde que falla; e que un `bash -ic`, que non mostra ningún *prompt*, non deixa ningún D na súa saída. Na 5.4, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén a busca debaixo do cartafol do panel, nun paso novo, o sexto: que as letras buscan tamén nos cartafoles de debaixo, nun fío propio, `folder search`, de prioridade máis baixa ca a normal; que Intro nun arquivo atopado debaixo vai ao seu cartafol, co arquivo seleccionado, e remata a busca e o seu fío; que un cartafol de debaixo do oculto só se atopa con Ctrl+H, e Intro entra nel; que Esc borra o filtro, co cartafol que leva ao arquivo seleccionado, e a busca garda o seu fío mentres o panel segue no cartafol; e que, cando o panel se pecha, o fío remata, e despois meiga case non usa o procesador. Fóra do oculto, os nomes debaixo do cartafol da comprobación xa non teñen as letras que teclea para filtralo, `beta\info.log` e `many\row NN.csv`, e o oculto ten dentro un cartafol cun arquivo, `nest\egg.log`; os pasos de despois do quinto levan un número máis: 12 liñas `OK:`. Na 5.3, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén o filtro do explorador, nun paso novo, o quinto: que as letras, tamén o carácter dun código de Alt, filtran as entradas, nunha fila debaixo da ruta, desde a mellor, seleccionada, debuxando o panel enteiro só cando a fila chega e cando se vai; que Retroceso borra a última letra, e o que baleira o filtro non sobe ao cartafol de enriba mentres se repite; que Esc borra o filtro, coa mesma entrada seleccionada; que Ctrl+V pega nel; e que o cursor do filtro se vai sen o foco, e volta e pestanexa con el, cos axustes do cursor de Windows, coma `check-rename.ps1`; e, no décimo, que un clic en This PC, á esquerda da ruta, vai alí, coa unidade de onde vén seleccionada. Tab ocupa o sitio de X coma a tecla que non debuxa nada, porque X escribe agora no filtro; e a comprobación usa o portapapeis, e devólvelle ao final o texto que tiña: 11 liñas `OK:`. E as cinco comprobacións que usan o portapapeis, [`check-mouse.ps1`](#toolscheck-mouseps1), [`check-resize.ps1`](#toolscheck-resizeps1), [`check-tabs.ps1`](#toolscheck-tabsps1), [`check-exit.ps1`](#toolscheck-exitps1) e `check-explorer.ps1`, len o seu texto antes de facer nada, outra vez mentres outro programa o teña aberto, e paran antes de cambialo se ten outra cousa ca texto, coma unha imaxe ou arquivos, ou se non o poden ler; ao final, devolven o texto coma texto. Ata entón, perdían o que non era texto, e baleiraban o portapapeis se outro programa o tiña aberto cando o lían. Na 5.2 chegou [`check-explorer.ps1`](#toolscheck-explorerps1), que comproba co teclado e co rato o panel do explorador: onde se abre, o que debuxa cada cambio, os cartafoles nos que entra e dos que sobe, ata This PC, as teclas que lle colle ao programa, que segue aberto cando a xanela cambia de tamaño ou se minimiza, e que se pecha co seu atallo, con Esc, cun botón que baixa fóra del, que non fai nada máis, coa súa tab e coa xanela: 10 liñas `OK:`; corre na CI despois de `check-titlebar.ps1`. As oito comprobacións que calculan a barra, `check-tabs.ps1`, `check-tabbar.ps1`, `check-menu.ps1`, `check-rename.ps1`, `check-profiles.ps1`, `check-exit.ps1`, `check-manytabs.ps1` e `check-titlebar.ps1`, poñen as tabs despois do botón do explorador, e as que o necesitan, tamén o seu rectángulo; `check-menu.ps1` escribe o seu texto debaixo do menú desde a décima columna; `check-manytabs.ps1` usa unha xanela de 1015 × 400 píxeles a escala 100 %, 32 máis ancha, para que sigan cabendo 7 tabs; e `check-powershell.ps1` atopa 35 scripts. Na 5.1, os scripts non cambiaron. Na 4.5 chegou [`check-state.ps1`](#toolscheck-stateps1), que comproba coa xanela o estado de cada tab, coas catro shells: que a copia dunha tab e o reinicio do seu programa empezan no cartafol da súa shell, tamén en WSL, co seu `--cd`; que a xanela mostra o nome dese cartafol, ou `~` no persoal, mentres o programa non dá título, ou só a súa ruta; que pechar unha tab, ou a xanela, mentres corre unha orde nela pregunta antes, nunha caixa de mensaxe, e no seu *prompt* non; e que o fin do programa da última tab pecha a xanela sen preguntar: 22 liñas `OK:` sen WSL, coma na CI, e 30 con el; `check-shortcuts.ps1` corre na CI despois del; e `check-powershell.ps1` atopa 34 scripts. Na 4.4 chegou [`check-bash.ps1`](#toolscheck-bashps1), que comproba a integración de bash, `shell-integration/meiga.bash`, en bash interactivas de verdade, en WSL ou no bash de Linux, cos seus sete casos, e que corre tamén na CI de Linux; [`check-shell.ps1`](#toolscheck-shellps1) comproba tamén que meiga escribe o script de bash, e lles dá ás súas tabs a súa ruta en `MEIGA_BASH`, con `MEIGA_BASH/p` no `WSLENV`, en vez dos doutro meiga, e ningún con `shell_integration = false`; e, con WSL, arranca meiga unha oitava vez, cunha tab dunha distribución que atopa meiga, cuxo bash carga o script, sen cambiar o seu historial, se a shell de *login* desa distribución é bash 5.1 ou máis novo: nove liñas `OK:` sen WSL, coma na CI, ou sen ese bash, e dez con el; [`check-profiles.ps1`](#toolscheck-profilesps1) espera tamén `MEIGA_BASH` no programa da primeira tab, e `MEIGA_BASH/p` no seu `WSLENV`; e `check-powershell.ps1` atopa 33 scripts. Na 4.3, [`check-shell.ps1`](#toolscheck-shellps1) comproba tamén a integración de cmd: arranca meiga sete veces, e non catro, e nos tres arranques novos a primeira tab corre cmd. Co Command Prompt coma perfil por defecto, a tab corre exactamente a liña de comandos do perfil, o `cmd.exe` do cartafol do sistema, e ten no seu contorno o `PROMPT` da integración, coas marcas arredor de `$P$G`; con `shell_integration = false`, a mesma liña e o `PROMPT` que pon cmd sen ningún, `$P$G`; e con `cmd` coma programa da liña de comandos de meiga e `$P$_$G` coma `PROMPT` do usuario, as marcas arredor del. As tabs de cmd din só a liña do seu `PROMPT`, e as de PowerShell din tamén o seu `PROMPT`, que non teñen. Os outros scripts non cambiaron, e `check-powershell.ps1` segue atopando 32. Na 4.2 chegou [`check-shell.ps1`](#toolscheck-shellps1), que comproba a integración da shell de PowerShell en meiga: que escribe o seu script tal cal en `%LOCALAPPDATA%\meiga\meiga.ps1`, tamén nun cartafol con comiñas, espazos e un acento, e non o escribe outra vez se xa está; que as súas tabs de PowerShell 7 e de Windows PowerShell, e a do programa da súa liña de comandos, `pwsh -NoLogo`, corren a liña de comandos do perfil cos argumentos que cargan o script, e que o script queda cargado nelas, despois dos perfís do usuario; que `shell_integration = false` a apaga; e que a orde que teclea nelas non queda no historial de PSReadLine do usuario; `check-profiles.ps1` espera eses argumentos nas dúas PowerShell que atopa meiga; e `check-powershell.ps1` atopa 32 scripts. Na 4.1, os scripts non cambiaron. Na 3.3 chegou [`check-rename.ps1`](#toolscheck-renameps1), que comproba coa xanela a edición do nome dunha tab: que se abre co dobre clic, con *Rename tab* no menú da tab e con Ctrl+Maiús+R, tamén nunha tab oculta, que se mostra, e que dous clics na tab cun botón entre eles non a abren; que o campo só debuxa na súa tab, onde o seu cursor pestanexa coa xanela co foco; as teclas e os clics que lle quita ao programa, e o carácter dun código de Alt, que escribe; que un botón que baixa fóra do campo, no terminal ou onde manexa o rato Windows, garda o nome, e despois fai o seu: o dobre clic no sitio para arrastrar a xanela maximízaa, e outro restáuraa; que, mentres segue abaixo un botón que baixou no terminal ou na barra, o rato é deles, e non do campo; e o nome que levan a xanela e as copias da tab, tamén cando o programa dá títulos ou se reinicia; e, como o menú dunha tab ten agora primeiro *Rename tab*, `check-menu.ps1`, `check-exit.ps1` e `check-profiles.ps1` baixan nel un elemento máis: `check-menu.ps1` conta sete entradas, nun menú de 201 píxeles de alto ao 100 %, e as súas frechas, no paso 11, son ↓ tres veces e ↑, e comproba tamén que o menú se pecha cando un botón baixa na banda de enriba das tabs, onde manexa o rato Windows; e `check-powershell.ps1` atopa 31 scripts. Na 3.2, os scripts non cambiaron. Na 3.1, `check-tabbar.ps1` comproba tamén o título dunha tab despois dun reinicio da pantalla (`ESC c`): que o reinicio o mantén, e só debuxa o terminal; que os títulos que o programa gardou, despois do reinicio e antes del, voltan cando os volta dar; e que un título de 1001 caracteres se ignora, e non debuxa nada na barra; e, no paso 7, que o mesmo título unha e outra vez, nunha tab oculta, xa non esperta a xanela, como moito 20 veces por segundo; os outros scripts non cambiaron. No mantemento M3, `check-exit.ps1` comproba tamén que a tab dun programa cuxo cartafol non existe o di, cunha liña entre o erro e o aviso, coma o Windows Terminal; le as prioridades percorrendo só os fíos de meiga, e mira o lector dun programa reiniciado nunha tab oculta desde que leva o número do programa; e, no último paso, abre unha terceira tab e pecha a xanela en canto aparece o escritor da súa sesión, para que esta se peche mentres se crea; e `check-window.ps1` pecha meiga en canto pinta, mentres a shell da súa tab arranca; os outros scripts non cambiaron. Na 2.9 chegou [`check-titlebar.ps1`](#toolscheck-titlebarps1), que comproba a barra de título de meiga, a barra de tabs, que chega ata o bordo de arriba da xanela: a banda enriba das tabs que redimensiona a xanela, e o marco de Windows nos outros lados; o que é para Windows cada parte da xanela; os botóns de minimizar, maximizar e pechar, e o menú da xanela; o dobre clic, o tamaño mínimo e o foco. As comprobacións que calculan a barra, `check-tabbar.ps1`, `check-menu.ps1`, `check-profiles.ps1`, `check-tabs.ps1`, `check-exit.ps1` e `check-manytabs.ps1`, contan coa banda e cos botóns da xanela, e `check-manytabs.ps1` usa unha xanela máis ancha, de 983 × 400 píxeles a escala 100 %, para que sigan cabendo 7 tabs e non 8; `check-exit.ps1`, `check-mouse.ps1` e `check-resize.ps1` pregúntanlle ao terminal o tamaño en píxeles da súa zona de texto, porque a área cliente xa non di as celas, e coa consola de Windows, que se traga a pregunta, as dúas primeiras calculan as celas coa xanela e avisan, e `check-resize.ps1` para no momento; e o punto ao que `Move-Pointer` aparta o punteiro, 8 píxeles por riba da área cliente, está agora fóra da xanela, por riba dela; os outros scripts non cambiaron. No mantemento M2, `check-exit.ps1` comproba tamén o peche ao saír: cando se pecha a xanela e a sesión dunha tab non remata, porque o seu programa arranca outro mentres se pecha a consola, meiga agarda por ela ata que a remata o seu escritor, cando pasan 10 s sen que remate ningún dos seus programas, e despois sae sen deixar nada das súas tabs; e `check-profiles.ps1` e `check-tabs.ps1` agardan a que se calmen as shells das tabs, e os programas que arrancaron elas, antes de pechalas, e `check-profiles.ps1` dálle a meiga para saír o tempo das shells do usuario; os outros scripts non cambiaron. Na 2.8 chegou `check-manytabs.ps1`, que comproba que meiga mantén manexábeis 30 tabs: o ancho mínimo das tabs, e a franxa onde van despois, que desprazan a roda e os seus botóns, cun clic e mantidos; que cada tab se mostra cun clic; que as tabs que pecha o rato deixan as outras no seu sitio mentres o punteiro segue na barra, e que o teclado e a última tab as recolocan no momento; que a tab que se mostra vai á vista, tamén co menú do teclado; e os indicadores dunha tab oculta, a actividade, a campá e o fin, que só debuxan o seu título; `check-tabs.ps1` conta co indicador da actividade: a saída dunha tab oculta debuxa só a súa tab na barra, unha vez; e `check-exit.ps1`, co do fin: o fin dunha tab oculta co código 4 debuxa só a súa tab; os outros scripts non cambiaron. Na 2.7 chegou `check-exit.ps1`, que comproba o que fai meiga cando remata o programa dunha tab: o código 0 pecha a tab, oculta ou á vista, e a última pecha a xanela; outro fin deixa a tab, que di como rematou o programa, ou por que non arrancou, e o que se pode facer entón; sen programa, Intro reinicia o programa na mesma tab, Ctrl+D pecha a tab, e as outras teclas non fan nada; *Restart tab* reinicia o programa dunha tab oculta sen mostrala; e os fins que chegan coa caixa de mensaxe aberta pechan as súas tabs cando se pecha ela; `check-menu.ps1` conta co elemento novo do menú, *Restart tab*; os outros scripts non cambiaron. Na 2.6 chegou `check-shortcuts.ps1`, que comproba os atallos de teclado de meiga: a caixa de mensaxe cos erros da táboa `[shortcuts]` do `config.toml`; as teclas que lle chegan ao programa, tamén con AltGr e mentres repite unha que baixou para el, e as que colle meiga, tamén mentres repiten; e os atallos que mostran, abren, duplican e pechan as tabs e abren os perfís, cos que o arquivo engade, cambia e libera; os outros scripts non cambiaron. Na 2.5 chegou `check-profiles.ps1`, que comproba os perfís e a configuración de meiga: a caixa de mensaxe cos erros do `config.toml`, o perfil e o contorno da primeira tab, o menú dos perfís, co teclado e co rato, cada perfil que atopa meiga, o botón + e *Duplicate tab*; e as comprobacións con xanela lanzan meiga cun `APPDATA` baleiro, para que o `config.toml` de quen as executa non cambie o que comproban, e `check-tabbar.ps1` e `check-menu.ps1` deixan sitio na barra para o botón dos perfís. Na 2.4 chegou `check-menu.ps1`, que comproba co rato e co teclado o menú dunha tab de meiga: onde se abre, o que debuxa cada cambio, o que fan os seus elementos, as teclas que lle quita ao programa e cando se pecha; os outros scripts non cambiaron. Na 2.3 chegou `check-tabbar.ps1`, que comproba co rato a barra de tabs de meiga: os botóns que abren e pechan as tabs, os clics nas tabs, o que debuxa cada cambio, cantas veces esperta a xanela un programa que cambia o título sen parar ou que o repite, e que a barra non perde o rato cando un atallo mostra outra tab; `check-mouse.ps1` e `check-resize.ps1` contan co alto da barra, e `check-tabs.ps1` comproba tamén que a xanela leva ao portapapeis o texto que un programa copia dentro dunha actualización sincronizada que ela remata á súa hora límite, e que non leva o que copiou unha tab oculta dentro dunha que segue aberta ao mostrala; os outros scripts non cambiaron. Na 2.2 chegou `check-tabs.ps1`, que comproba as tabs de meiga: os atallos que as abren, as mostran e as pechan, e o que fai e o que non fai unha tab oculta. No mantemento M1, `fetch-conpty.ps1` fixou o ConPTY 1.25.261109001.
 
 Scripts e modelos que axudan a compilar, revisar e empaquetar meiga. Non forman parte do programa. Os de medición do rendemento, en `tools/perf/`, explícanse á parte en [Código › medición](perf.md) e en [Código › escenarios de carga](escenarios.md).
 
@@ -1333,7 +1333,7 @@ Necesita PowerShell 7 no `PATH`, coma `check-present.ps1`: meiga lanza o script 
 WARNING: The terminal did not tell the size of its text area in pixels: the console of the tab is the one of Windows, which swallows the question. The check works out the size of the cells from the window, which can come out bigger than it is. tools\package.ps1 copies the ConPTY of meiga next to meiga.exe.
 ```
 
-**Coidado:** mentres corre, non uses o rato nin o teclado: mesturaríanse coas mensaxes da comprobación. E a comprobación usa o portapapeis: se tiña texto, ao rematar volta deixalo nel, coma texto; e, desde a 5.3, se ten outra cousa, coma unha imaxe ou arquivos, que non podería devolver, para antes de cambialo. Ata a 5.3, esa outra cousa perdíase.
+**Coidado:** mentres corre, non uses o rato nin o teclado: mesturaríanse coas mensaxes da comprobación. E a comprobación usa o portapapeis: se tiña un texto sen formato, ao rematar volta deixalo nel; e, desde a 5.3, se ten outra cousa, coma unha imaxe ou arquivos, ou, desde a 5.7, un texto con formato, que non podería devolver, ou un texto que o seu programa deixa fóra do historial do portapapeis, coma un contrasinal, que ese programa borra despois, para antes de cambialo, coma di a súa axuda. Ata a 5.3, esa outra cousa perdíase.
 
 Saída esperada, cos tamaños que dependen da pantalla:
 
@@ -1444,13 +1444,15 @@ Para que serve cada unha:
 | `FindWindowW` e `GetWindow` | Atopan a caixa de mensaxe de meiga, e a xanela dona dela. |
 | `GetForegroundWindow` | A xanela de primeiro plano. |
 | `SystemParametersInfoW` | As liñas que despraza cada parte da roda. |
-| `CountClipboardFormats` e `IsClipboardFormatAvailable` | Desde a 5.3, cantos formatos ten o portapapeis, e se un deles é o texto, antes de empezar (ver *O portapapeis do usuario*). |
-| `OpenClipboard`, `EmptyClipboard` e `CloseClipboard` | Baleiran o portapapeis. |
+| `CountClipboardFormats` | Desde a 5.3, cantos formatos ten o portapapeis, antes de empezar (ver *O portapapeis do usuario*): desde a 5.7, chámaa `Peek`, e non o script, e por iso, desde `02b82aa`, non leva `public`. Ata a 5.7, o script chamábaa el, e despois a `IsClipboardFormatAvailable`, que dicía se un deles era o texto; esta quitouna `f308c49`, xa sen usar desde `2e92ef6`. |
+| `OpenClipboard`, `EmptyClipboard` e `CloseClipboard` | Baleiran o portapapeis; e, desde a 5.7, ábreno e péchano para ler e escribir o seu texto, e para mirar os seus formatos. |
+| `GetClipboardData`, `SetClipboardData`, `RegisterClipboardFormatW`, `GlobalAlloc`, `GlobalLock`, `GlobalUnlock`, `GlobalSize` e `GlobalFree` | Desde a 5.7, len e escriben o texto do portapapeis (ver `Peek`, `GetText` e `SetText`); e, desde `02b82aa`, o número dos formatos do historial que o levan, co tamaño dos seus datos, que dá `GlobalSize` (ver `Allows`). Sen `public`: só as usan as funcións da clase. |
+| `EnumClipboardFormats` e `GetClipboardFormatNameW` | Desde a 5.7, os formatos do portapapeis, e o nome dos rexistrados (ver `Peek`). Tamén sen `public`. |
 | `OpenThread`, `SuspendThread`, `ResumeThread` e `CloseHandle` | Suspenden o fío da xanela mentres se publican as mensaxes. |
 
 - `MSG` é a mensaxe que enche `PeekMessageW`; `RECT`, os catro bordos dun rectángulo; e `POINT`, un punto. Desde PowerShell, un tipo de dentro da clase escríbese cun `+`: `[Meiga.Tools.MouseCheck+RECT]`.
 - `$api` garda a clase, para chamar ás súas funcións con `$api::`.
-- Ademais das declaracións, a clase ten dúas funcións propias, en C#: `PostAll` e `ClearClipboard`.
+- Ademais das declaracións, a clase ten dúas funcións propias, en C#: `PostAll` e `ClearClipboard`; e, desde a 5.7, cinco máis, `Peek`, que mira o que ten o portapapeis, e le o seu texto, `Allows`, desde `02b82aa`, que lle di se un formato deixa ir o texto ao historial, e `GetText`, `SetText` e `PutClipboard`, que len e escriben o seu texto.
 
 ```csharp
 // Posts messages to a window, each one as three numbers: the message, its
@@ -1497,6 +1499,177 @@ public static bool ClearClipboard()
 ```
 
 `ClearClipboard` baleira o portapapeis ao rematar, se ao principio estaba baleiro ([Tecnoloxías › O portapapeis de Windows](../tecnoloxias.md#46-o-portapapeis-de-windows)); ata a 5.3, tamén se tiña algo que non era texto, que se perdía (ver *O portapapeis do usuario*). `OpenClipboard` falla se outro programa ten o portapapeis aberto: entón devolve `false`, e quen a chama téntao outra vez. Se o abriu, `finally` péchao sempre.
+
+```csharp
+[DllImport("user32.dll")]
+static extern IntPtr GetClipboardData(uint format);
+
+[DllImport("user32.dll")]
+static extern uint EnumClipboardFormats(uint format);
+
+[DllImport("user32.dll", CharSet = CharSet.Unicode)]
+static extern int GetClipboardFormatNameW(uint format, System.Text.StringBuilder name, int max);
+
+[DllImport("user32.dll")]
+static extern IntPtr SetClipboardData(uint format, IntPtr memory);
+
+[DllImport("user32.dll", CharSet = CharSet.Unicode)]
+static extern uint RegisterClipboardFormatW(string name);
+
+[DllImport("kernel32.dll")]
+static extern IntPtr GlobalAlloc(uint flags, UIntPtr bytes);
+
+[DllImport("kernel32.dll")]
+static extern IntPtr GlobalLock(IntPtr memory);
+
+[DllImport("kernel32.dll")]
+static extern bool GlobalUnlock(IntPtr memory);
+
+[DllImport("kernel32.dll")]
+static extern UIntPtr GlobalSize(IntPtr memory);
+
+[DllImport("kernel32.dll")]
+static extern IntPtr GlobalFree(IntPtr memory);
+
+// The formats that come with a text without being part of it, which SetText
+// can leave out: the ones of OLE and of .NET, and the one of Remote Desktop.
+static readonly string[] Plumbing = { "DataObject", "Ole Private Data", "System.String", "Terminal Services Private Data" };
+
+// The formats with which a program keeps a text out of the clipboard history
+// and of the cloud clipboard, as password managers do with the passwords that
+// they copy, which they clear later: the first two by being there, and the
+// other two with a DWORD of 0, as 1 asks for it to go there; and the mark of
+// the texts that the tools of meiga put in the clipboard with the first one,
+// to tell them apart.
+static readonly string[] Exclude = { "ExcludeClipboardContentFromMonitorProcessing", "Clipboard Viewer Ignore" };
+static readonly string[] Allow = { "CanIncludeInClipboardHistory", "CanUploadToCloudClipboard" };
+const string Mark = "MeigaToolsText";
+
+// What the clipboard has, opened once: "empty"; "text", a plain text, which
+// SetText can put back, in `text`: the formats of a text, and the ones that
+// only come with it, also the ones of the history with the mark of the tools
+// of meiga; "secret", a text that another program keeps out of the history,
+// as a password, whatever else it has, which the check does not take;
+// "other", anything else, as an image, files or the formats of a rich text,
+// as HTML, which come with their text; or "busy", while another program
+// keeps the clipboard open.
+public static string Peek(out string text)
+{
+    text = null;
+    if (CountClipboardFormats() == 0) return "empty";
+    if (!OpenClipboard(IntPtr.Zero)) return "busy";
+    try
+    {
+        bool plain = false, unknown = false, history = false, marked = false;
+        uint format = 0;
+        while ((format = EnumClipboardFormats(format)) != 0)
+        {
+            // CF_TEXT, CF_OEMTEXT and CF_UNICODETEXT; and CF_LOCALE
+            if (format == 1 || format == 7 || format == 13) { plain = true; continue; }
+            if (format == 16) continue;
+            var name = new System.Text.StringBuilder(256);
+            string named = GetClipboardFormatNameW(format, name, name.Capacity) > 0 ? name.ToString() : null;
+            if (named == Mark) marked = true;
+            else if (Array.IndexOf(Exclude, named) >= 0) history = true;
+            else if (Array.IndexOf(Allow, named) >= 0) { if (!Allows(format)) history = true; }
+            else if (Array.IndexOf(Plumbing, named) < 0) unknown = true;
+        }
+        if (plain && history && !marked) return "secret";
+        if (unknown || !plain) return "other";
+        // CF_UNICODETEXT
+        IntPtr data = GetClipboardData(13);
+        if (data == IntPtr.Zero) return "other";
+        IntPtr locked = GlobalLock(data);
+        if (locked == IntPtr.Zero) return "other";
+        try { text = Marshal.PtrToStringUni(locked); }
+        finally { GlobalUnlock(data); }
+        return "text";
+    }
+    finally { CloseClipboard(); }
+}
+
+// Whether a format that says with a DWORD if a text may go to the clipboard
+// history, or to the cloud clipboard, lets it: not with 0, nor without its
+// DWORD. The clipboard is open.
+static bool Allows(uint format)
+{
+    IntPtr data = GetClipboardData(format);
+    if (data == IntPtr.Zero || GlobalSize(data).ToUInt64() < 4) return false;
+    IntPtr locked = GlobalLock(data);
+    if (locked == IntPtr.Zero) return false;
+    try { return Marshal.ReadInt32(locked) != 0; }
+    finally { GlobalUnlock(data); }
+}
+
+// The text of the clipboard, or null while another program keeps it open,
+// or if it has no text. Get-Clipboard of PowerShell 7 gives an empty text
+// then, as if the clipboard had it.
+public static string GetText()
+{
+    if (!OpenClipboard(IntPtr.Zero)) return null;
+    try
+    {
+        // CF_UNICODETEXT
+        IntPtr data = GetClipboardData(13);
+        if (data == IntPtr.Zero) return null;
+        IntPtr text = GlobalLock(data);
+        if (text == IntPtr.Zero) return null;
+        try { return Marshal.PtrToStringUni(text); }
+        finally { GlobalUnlock(data); }
+    }
+    finally { CloseClipboard(); }
+}
+
+// Puts a text in the clipboard, with the format that keeps it out of the
+// clipboard history of Windows and of the cloud clipboard,
+// ExcludeClipboardContentFromMonitorProcessing, and the mark of the tools of
+// meiga. Returns whether it could: another program can keep the clipboard
+// open.
+public static bool SetText(string text)
+{
+    if (!OpenClipboard(IntPtr.Zero)) return false;
+    try
+    {
+        return EmptyClipboard() && PutClipboard(13, System.Text.Encoding.Unicode.GetBytes(text + "\0"))
+            && PutClipboard(RegisterClipboardFormatW("ExcludeClipboardContentFromMonitorProcessing"), new byte[4])
+            && PutClipboard(RegisterClipboardFormatW(Mark), new byte[4]);
+    }
+    finally { CloseClipboard(); }
+}
+
+// Gives the clipboard, open, a copy of bytes in a format; the clipboard owns
+// the memory once it takes it.
+static bool PutClipboard(uint format, byte[] bytes)
+{
+    if (format == 0) return false;
+    // GMEM_MOVEABLE
+    IntPtr memory = GlobalAlloc(0x0002, new UIntPtr((uint)bytes.Length));
+    if (memory == IntPtr.Zero) return false;
+    IntPtr target = GlobalLock(memory);
+    if (target == IntPtr.Zero)
+    {
+        GlobalFree(memory);
+        return false;
+    }
+    Marshal.Copy(bytes, 0, target, bytes.Length);
+    GlobalUnlock(memory);
+    if (SetClipboardData(format, memory) != IntPtr.Zero) return true;
+    GlobalFree(memory);
+    return false;
+}
+```
+
+**O texto do portapapeis: `Plumbing`, `Exclude`, `Allow`, `Mark`, `Peek`, `Allows`, `GetText`, `SetText` e `PutClipboard`**, desde a subfase 5.7, coas súas declaracións, despois de `ClearClipboard`. Ata entón, a comprobación lía e escribía o portapapeis con `Get-Clipboard` e `Set-Clipboard` de PowerShell, e miraba só se tiña un texto, con `IsClipboardFormatAvailable`; agora, coas funcións de Windows ([Tecnoloxías › O portapapeis de Windows](../tecnoloxias.md#46-o-portapapeis-de-windows)):
+
+- **`Plumbing`**, desde `2e92ef6`: os formatos rexistrados que veñen cun texto sen seren parte del, e que `SetText` pode deixar fóra, coma di o comentario: os de OLE, `DataObject` e `Ole Private Data`; o de .NET, `System.String`; e o do Escritorio remoto, `Terminal Services Private Data`. É unha táboa da clase, `static readonly`: non cambia. Ata `f308c49`, levaba tamén os do historial, que agora van en `Exclude` e `Allow`.
+- **`Exclude`** e **`Allow`**, desde `02b82aa`, e **`Mark`**, desde `f308c49`, coma di o comentario: os formatos cos que un programa deixa un texto fóra do historial do portapapeis e do portapapeis na nube, coma fan os xestores de contrasinais cos que copian, que borran do portapapeis despois dun tempo; e a marca. En `Exclude`, os dous que o deixan fóra só con estar, teñan os datos que teñan: `ExcludeClipboardContentFromMonitorProcessing`, de Windows ([Cloud Clipboard and Clipboard History Formats](https://learn.microsoft.com/windows/win32/dataxchg/clipboard-formats#cloud-clipboard-and-clipboard-history-formats)), e `Clipboard Viewer Ignore`, que non é de Windows, pero que poñen xestores de contrasinais coma KeePass, para que os programas que gardan o que se copia o salten. En `Allow`, os dous de Windows que levan un DWORD, un número de catro bytes: `CanIncludeInClipboardHistory`, para o historial, e `CanUploadToCloudClipboard`, para o portapapeis na nube; co 0, o texto queda fóra, e co 1 o seu programa pide que vaia alí (ver `Allows`). E `MeigaToolsText`, a marca dos textos que poñen no portapapeis as ferramentas de meiga, que van co primeiro de `Exclude`: con ela, `Peek` distíngueos dos doutros programas fóra do historial. Ata `02b82aa`, desde `f308c49`, os catro ían nunha soa lista, `History`, e abondaba con que estivese un deles: un texto co 1 nun dos de `Allow`, que o seu programa quere no historial ou na nube, tomábase por un segredo, e a comprobación paraba. Atopouno a revisión do código.
+- **`Peek`**, desde `f308c49`: o que ten o portapapeis, abríndoo unha soa vez, coma di o comentario. Sen ningún formato (`CountClipboardFormats`), `"empty"`, sen abrilo; e, se outro programa o ten aberto, `"busy"`. Se non, percorre os seus formatos con `EnumClipboardFormats`, que dá o seguinte do que recibe, desde 0, e 0 ao final. Os tres dun texto, `CF_TEXT` (1), `CF_OEMTEXT` (7) e `CF_UNICODETEXT` (13), din que hai un texto (`plain`): Windows dá os outros dous aínda que quen copiou puxese un só, porque os converte cando se piden ([Synthesized Clipboard Formats](https://learn.microsoft.com/windows/win32/dataxchg/clipboard-formats#synthesized-clipboard-formats)); e `CF_LOCALE` (16), a lingua do texto, vai con el. Os outros, polo nome que dá `GetClipboardFormatNameW`, que só teñen os rexistrados: a marca (`marked`); un de `Exclude`, ou un de `Allow` que, segundo `Allows`, non deixa ir o texto ao historial (`history`); ou un de `Plumbing`. Calquera outro é descoñecido (`unknown`): os dunha imaxe, `CF_BITMAP` ou `CF_DIB`, ou o duns arquivos, `CF_HDROP`, que son predefinidos e non teñen nome, e os dun texto con formato, coma `HTML Format` ou `Rich Text Format`, que poñen un navegador ou un documento co seu texto. Despois de miralos todos, cun texto e un formato do historial, e sen a marca, `"secret"`, un texto que o seu programa deixa fóra do historial, coma un contrasinal, teña o que teña ademais, que a comprobación non colle; cun formato descoñecido, ou sen ningún texto, `"other"`; e, se non, le o texto, coma `GetText`, nesa mesma apertura, en `text`, e dá `"text"`. Se non o pode ler, `"other"`. O `finally` pecha o portapapeis. Ata `02b82aa`, un formato descoñecido daba `"other"` no momento, sen mirar os seguintes: un contrasinal que levase un formato máis, descoñecido, era `"other"`, e a comprobación paraba coa mensaxe que pide copiar un texto sen formato, e non coa dun segredo. Atopouno a documentación do código. Ata `f308c49`, desde `2e92ef6`, era `OnlyText`, que só dicía se tiña só un texto, ou `null`, e `GetText` líao despois, noutra apertura: o que se copiase entre as dúas non se miraba. E un texto fóra do historial pasaba coma calquera outro: a comprobación gardábao, e ao final voltaba a poñelo no portapapeis, tamén se o seu programa o borrara mentres tanto. Ata `2e92ef6`, un texto con formato pasaba coma un texto, e a comprobación devolvíao ao final só coma texto, sen o seu formato. Atopouno a revisión do código.
+- **`Allows`**, desde `02b82aa`, sen `public`: se un formato de `Allow` deixa ir o texto ao historial, ou ao portapapeis na nube, co portapapeis aberto por `Peek`, coma di o comentario. `GetClipboardData` dá os datos do formato, `GlobalSize` o seu tamaño, e `Marshal.ReadInt32` le o seu DWORD, coa memoria bloqueada, coma en `GetText`. Deixa con calquera número que non sexa 0; non deixa co 0, nin sen datos, nin con menos de catro bytes, nin se non os pode bloquear: na dúbida, o texto é un segredo.
+- **`GetText`** abre o portapapeis e colle o seu texto en UTF-16, `CF_UNICODETEXT`, 13: `GetClipboardData` dá a súa memoria, que `GlobalLock` bloquea mentres `PtrToStringUni` a copia nun texto de .NET, ata o primeiro carácter nulo, e `GlobalUnlock` desbloquea; a memoria segue sendo do portapapeis. Dá `null` se outro programa ten o portapapeis aberto, ou se non ten texto, coma di o comentario: `Get-Clipboard` de PowerShell 7 dá entón un texto baleiro, coma se o portapapeis o tivese, e a comprobación podía gardalo ao principio, e baleirar ao final o portapapeis do usuario. Os dous `finally` desbloquean a memoria e pechan o portapapeis, tamén se algo falla. Desde `f308c49`, só a usa `Get-Text`: o texto do principio léeo `Peek`.
+- **`SetText`** abre o portapapeis, baléirao e pon nel o texto, en UTF-16 e cun carácter nulo ao final, coma `CF_UNICODETEXT`; e catro bytes a cero no formato [`ExcludeClipboardContentFromMonitorProcessing`](https://learn.microsoft.com/windows/win32/dataxchg/clipboard-formats#cloud-clipboard-and-clipboard-history-formats), un formato rexistrado, cuxo número dá `RegisterClipboardFormatW`: con el, nada do que hai no portapapeis vai ao historial do portapapeis de Windows (Win + V) nin ao portapapeis na nube, coma di o comentario, e os seus datos non importan. Desde `f308c49`, tamén catro bytes a cero no formato da marca, `MeigaToolsText`: así, un texto que deixa no portapapeis unha comprobación que non chegou ao seu final, e que está fóra do historial, non é para a seguinte un texto doutro programa, coma un contrasinal, e esta pode gardalo. Devolve se puido: `false` se outro programa ten o portapapeis aberto, e quen a chama téntao outra vez; `&&` para no primeiro paso que falla. Ata a 5.7, `Set-Clipboard` deixaba no historial cada texto que poñía a comprobación; e o do usuario, que lle devolve ao final, ía outra vez.
+- **`PutClipboard`**, sen `public`, dálle ao portapapeis, que ten que estar aberto, unha copia duns bytes nun formato, coma di o comentario: reserva memoria global que se pode mover (`GMEM_MOVEABLE`, `0x0002`), coma pide o portapapeis, bloquéaa, copia nela os bytes (`Marshal.Copy`), desbloquéaa e pásalla a `SetClipboardData`. Desde entón, a memoria é do portapapeis, que a libera cando se baleira; se `SetClipboardData` falla, ou se non a puido bloquear, libéraa ela (`GlobalFree`). Un formato 0, o que dá `RegisterClipboardFormatW` se falla, é un erro.
+- **O texto que copia meiga** mentres corre a comprobación, coma calquera copia de meiga, si vai ao historial: só queda fóra o que pon a comprobación.
+- As declaracións non levan `public`: só as usan estas funcións, dentro da clase. As cinco comprobacións que usan o portapapeis teñen estas cinco funcións, as tres listas e a marca, letra por letra.
 
 ```powershell
 $WM_KEYDOWN = 0x0100
@@ -1691,26 +1864,25 @@ $log = Join-Path ([IO.Path]::GetTempPath()) "$name.txt"
 $script = Join-Path ([IO.Path]::GetTempPath()) "$name.ps1"
 # The text that the clipboard has, which the check puts back at its end.
 # Another program can keep the clipboard open for a moment: then, it tries
-# again. If it cannot read it, or if the clipboard has something that is
-# not text, as an image or files, which the check could not put back, it
-# stops before it changes it.
-$CF_UNICODETEXT = 13
+# again. If it cannot read it, or if the clipboard has something else than a
+# plain text, as an image, files or the formats of a rich text, which the
+# check could not put back, or a text that its program keeps out of the
+# clipboard history, as a password, which it clears later, it stops before
+# it changes it.
 $saved = $null
-if ($api::CountClipboardFormats() -gt 0) {
-    if (-not $api::IsClipboardFormatAvailable($CF_UNICODETEXT)) {
-        throw 'The clipboard has something that is not text, which the check could not put back: copy a text, or empty it, and run the check again.'
+$kind = 'busy'
+for ($try = 0; $try -lt 40 -and $kind -eq 'busy'; $try++) {
+    $kind = $api::Peek([ref]$saved)
+    if ($kind -eq 'busy') { Start-Sleep -Milliseconds 50 }
+}
+switch ($kind) {
+    'secret' {
+        throw 'The clipboard has a text that its program keeps out of the clipboard history, as a password, which the check does not take: copy another text, or empty it, and run the check again.'
     }
-    $read = $false
-    for ($try = 0; $try -lt 40 -and -not $read; $try++) {
-        try {
-            $saved = Get-Clipboard -Raw
-            $read = $true
-        }
-        catch {
-            Start-Sleep -Milliseconds 50
-        }
+    'other' {
+        throw 'The clipboard has something else than a plain text, as an image, files or the formats of a rich text, which the check could not put back: copy a plain text, or empty it, and run the check again.'
     }
-    if (-not $read) {
+    'busy' {
         throw 'Could not read the clipboard, which another program keeps open: the check did not change it.'
     }
 }
@@ -1725,7 +1897,7 @@ $null = New-Item -ItemType Directory -Force -Path $appdata
 
 O script do terminal e o rexistro van ao cartafol temporal, co número do proceso de PowerShell, coma en [`check-present.ps1`](#toolscheck-presentps1). O rexistro é un para as tres fases: `Start-Meiga` bórrao ao comezo de cada unha. E, desde a 2.5, o `APPDATA` baleiro de meiga, coma en [`check-window.ps1`](#toolscheck-windowps1) (ver *O `APPDATA` baleiro*): o mesmo para as tres.
 
-**O portapapeis do usuario**, desde a 5.3, antes de facer o script e o `APPDATA`, coma di o comentario. A comprobación usa o portapapeis, e ao final devólvelle o texto que tiña, que garda `$saved`. `CountClipboardFormats` di cantos formatos ten: ningún, se está baleiro, e entón `$saved` queda en `$null`, e ao final baléirase. Se ten algún, ten que ter texto (`IsClipboardFormatAvailable`, co formato `CF_UNICODETEXT`, 13, o do texto en UTF-16): se non, ten outra cousa, coma unha imaxe ou arquivos, que a comprobación non podería devolver, e para cun erro, sen cambiar nada, que pide copiar un texto ou baleiralo. Se ten texto, `Get-Clipboard -Raw` léeo enteiro: outro programa pode ter o portapapeis aberto un intre, coma o historial do portapapeis de Windows, e entón falla, e a comprobación tenta outra vez, ata 40 veces, cada 50 ms; se non o pode ler, para tamén, sen cambialo. O texto volta ao final coma texto: un texto con formato, coma o dun procesador de textos, perde o seu formato. Ata a 5.3, a comprobación lía o texto unha vez, con `Get-Text`, xusto antes de empezar: se outro programa tiña aberto o portapapeis nese momento, ou se tiña algo que non era texto, `$saved` quedaba en `$null`, e ao final a comprobación baleiraba o portapapeis, e perdíase o que tiña; atopouno a documentación do código. As outras catro comprobacións que usan o portapapeis, [`check-resize.ps1`](#toolscheck-resizeps1), [`check-tabs.ps1`](#toolscheck-tabsps1), [`check-exit.ps1`](#toolscheck-exitps1) e [`check-explorer.ps1`](#toolscheck-explorerps1), fan o mesmo, co mesmo bloque.
+**O portapapeis do usuario**, desde a 5.3, antes de facer o script e o `APPDATA`, coma di o comentario. A comprobación usa o portapapeis, e ao final devólvelle o texto que tiña, que garda `$saved`. Desde a 5.7, mírao `Peek`, que dá o texto en `$saved` (`[ref]`), ata 40 veces, cada 50 ms, mentres outro programa o ten aberto (`"busy"`), coma o historial do portapapeis de Windows. Despois, o `switch`: se está baleiro (`"empty"`), `$saved` queda en `$null`, e ao final baléirase; se ten un texto sen formato (`"text"`), gárdao; e para cun erro, sen cambiar nada, se ten un texto que o seu programa deixa fóra do historial (`"secret"`), coma un contrasinal, que a comprobación non colle, e que pide copiar outro texto ou baleiralo; se ten outra cousa (`"other"`), coma unha imaxe, arquivos ou os formatos dun texto con formato, coma o dun navegador ou dun documento, que a comprobación non podería devolver, e que pide copiar un texto sen formato ou baleiralo; e se en 40 intentos non o puido ler (`"busy"`). O texto volta ao final coma texto. Así desde `f308c49`, despois da revisión do código. Entre `2e92ef6` e `f308c49`, mirábao `OnlyText`, e despois líao `GetText`, cada unha cos seus 40 intentos; pero, se `OnlyText` non o puido abrir en 40 intentos, a comprobación seguía, e gardaba o texto sen mirar os seus formatos; e un texto fóra do historial gardábao coma calquera outro. Ata `2e92ef6`, só miraba se tiña un texto, con `IsClipboardFormatAvailable` e o formato `CF_UNICODETEXT`, 13, o do texto en UTF-16, que gardaba `$CF_UNICODETEXT`; e un texto con formato pasaba, e voltaba ao final coma texto, sen o seu formato. E ata a 5.7, lía o texto `Get-Clipboard -Raw`, que, se outro programa tiña o portapapeis aberto, en PowerShell 7, non fallaba: daba un texto baleiro, coma se o portapapeis o tivese, e a comprobación gardábao, e ao final baleiraba o portapapeis do usuario. Ata a 5.3, a comprobación lía o texto unha vez, con `Get-Text`, xusto antes de empezar: se outro programa tiña aberto o portapapeis nese momento, ou se tiña algo que non era texto, `$saved` quedaba en `$null`, e ao final a comprobación baleiraba o portapapeis, e perdíase o que tiña; atopouno a documentación do código. As outras catro comprobacións que usan o portapapeis, [`check-resize.ps1`](#toolscheck-resizeps1), [`check-tabs.ps1`](#toolscheck-tabsps1), [`check-exit.ps1`](#toolscheck-exitps1) e [`check-explorer.ps1`](#toolscheck-explorerps1), fan o mesmo, co mesmo bloque.
 
 ```powershell
 # Waits until $Done gives true. If it does not in time, fails with the
@@ -1764,13 +1936,14 @@ function Wait-Last([string]$Pattern, [string]$What) {
 # The text of the clipboard: nothing if it has none, or if another program
 # keeps it open.
 function Get-Text {
-    try { Get-Clipboard -Raw } catch { $null }
+    $api::GetText()
 }
 
-# Puts $Text in the clipboard. Another program can keep it open for a moment,
-# such as the clipboard history of Windows: then, it tries again.
+# Puts $Text in the clipboard, out of the clipboard history of Windows and
+# of the cloud clipboard. Another program can keep it open for a moment, such
+# as the clipboard history: then, it tries again.
 function Set-Text([string]$Text) {
-    Wait-For { try { Set-Clipboard -Value $Text } catch { $null }; (Get-Text) -ceq $Text } `
+    Wait-For { $api::SetText($Text) -and (Get-Text) -ceq $Text } `
     { "Could not put '$(Show-Text $Text)' in the clipboard." }
 }
 
@@ -1787,8 +1960,8 @@ function Show-Text([string]$Text) {
 
 **O portapapeis.**
 
-- `Get-Text` le o texto do portapapeis enteiro, cos seus fins de liña (`-Raw`); se non ten texto, ou se outro programa o ten aberto, nada.
-- `Set-Text` pon un texto e compróbao, e téntao outra vez, con `Wait-For`, ata que está: outro programa, coma o historial do portapapeis (Win + V), pode telo aberto un intre despois de cada cambio, e entón `Set-Clipboard` falla ([Tecnoloxías › O portapapeis de Windows](../tecnoloxias.md#46-o-portapapeis-de-windows)).
+- `Get-Text` le o texto do portapapeis enteiro, cos seus fins de liña; se non ten texto, ou se outro programa o ten aberto, nada. Desde a 5.7, con `GetText`, da clase; ata entón, con `Get-Clipboard -Raw`, que nos dous casos daba un texto baleiro, e non nada, coma di o comentario de `GetText`.
+- `Set-Text` pon un texto e compróbao, e téntao outra vez, con `Wait-For`, ata que está: outro programa, coma o historial do portapapeis (Win + V), pode telo aberto un intre despois de cada cambio ([Tecnoloxías › O portapapeis de Windows](../tecnoloxias.md#46-o-portapapeis-de-windows)). Desde a 5.7, con `SetText`, que nese caso devolve `false`, e que o deixa fóra do historial do portapapeis de Windows e do portapapeis na nube, coma di agora o comentario, e, desde `f308c49`, coa marca das ferramentas de meiga; ata entón, con `Set-Clipboard`, que nese caso fallaba, e que deixaba no historial cada texto da comprobación.
 - `Wait-Clipboard` agarda a que o portapapeis teña un texto, distinguindo maiúsculas e minúsculas (`-ceq`).
 - `Show-Text` fai visíbeis nas mensaxes de erro os caracteres de control: ESC, CR e LF, coma `\e`, `\r` e `\n`.
 
@@ -2427,7 +2600,7 @@ finally {
     # The text that the clipboard had, or nothing.
     for ($try = 0; $try -lt 20; $try++) {
         $restored = if ($null -ne $saved) {
-            try { Set-Clipboard -Value $saved; (Get-Text) -ceq $saved } catch { $false }
+            $api::SetText($saved) -and (Get-Text) -ceq $saved
         }
         else {
             $api::ClearClipboard()
@@ -2448,7 +2621,7 @@ finally {
 
 - Pase o que pase, o fío do script deixa de compartir o estado das teclas, e meiga non queda aberto: se a comprobación fallou no medio dunha fase, remátao (`Kill`).
 - **O punteiro** volta a onde estaba, se a comprobación o moveu. Vai antes de que o fío volte á súa escala: o punto gardouse en píxeles da pantalla, coa escala por monitor.
-- **O portapapeis** volta ter o texto que tiña, coma texto, ou, se estaba baleiro, queda baleiro. Outro programa pode telo aberto un intre, coma o historial do portapapeis, así que a comprobación téntao ata 20 veces, cada 50 ms. Ata a 5.3, o que non era texto, coma unha imaxe, non o puido gardar `Get-Text`, e perdíase; desde a 5.3, con el a comprobación non empeza (ver *O portapapeis do usuario*).
+- **O portapapeis** volta ter o texto que tiña, coma texto, ou, se estaba baleiro, queda baleiro. Outro programa pode telo aberto un intre, coma o historial do portapapeis, así que a comprobación téntao ata 20 veces, cada 50 ms. Ata a 5.3, o que non era texto, coma unha imaxe, non o puido gardar `Get-Text`, e perdíase; desde a 5.3, con el a comprobación non empeza (ver *O portapapeis do usuario*). Desde a 5.7, devólveo `SetText`, fóra do historial do portapapeis, onde o texto do usuario non entra outra vez; ata entón, devolvíao `Set-Clipboard`.
 - O script do terminal e o cartafol `APPDATA` bórranse sempre. O rexistro bórrase se todo foi ben; se non, gárdase, e o script di onde está.
 
 A CI executa este script en cada PR, despois de `check-keyboard.ps1` (ver [Código › .github](github.md#empaquetar-e-comprobar-o-executábel)). No *runner*, a xanela de meiga está en primeiro plano, así que comproba que un programa pode copiar ao portapapeis (OSC 52).
@@ -2465,7 +2638,7 @@ Desde a subfase 1.9. Comproba o tamaño, o historial e o zoom de `meiga.exe` ([A
 
 Necesita PowerShell 7 no `PATH`, coma `check-present.ps1`: meiga lanza o script do terminal con `pwsh`. E, desde a 2.9, o ConPTY que vai con meiga, que [`package.ps1`](#toolspackageps1) deixa ao lado de `meiga.exe`, coma na CI: o script do terminal pregúntalle ao terminal o tamaño en píxeles da súa zona de texto, e con el calcula a comprobación as celas, coma [`check-mouse.ps1`](#toolscheck-mouseps1). Sen o ConPTY de meiga, meiga usa a consola de Windows, que se traga a pregunta, e a comprobación para no momento, ao medir as celas, cun erro que o di: as celas non se poden calcular exactas coa área cliente, e, con esa consola, o historial empeza tamén cunha fila en branco, que os pasos do historial non esperan.
 
-**Coidado:** coma con `check-mouse.ps1`, mentres corre non uses o rato nin o teclado, que se mesturarían coas mensaxes da comprobación; e o portapapeis volta ter ao final o texto que tiña, coma texto; e, desde a 5.3, se ten outra cousa, coma unha imaxe ou arquivos, a comprobación para antes de cambialo, e non a perde. Ademais, a xanela de meiga cambia de tamaño varias veces, e nun paso a comprobación move o punteiro por riba dela.
+**Coidado:** coma con `check-mouse.ps1`, mentres corre non uses o rato nin o teclado, que se mesturarían coas mensaxes da comprobación; e o portapapeis volta ter ao final o texto que tiña, coma texto; e, desde a 5.3, se ten outra cousa, coma unha imaxe ou arquivos, ou, desde a 5.7, un texto con formato, ou un texto que o seu programa deixa fóra do historial do portapapeis, coma un contrasinal, a comprobación para antes de cambialo, e non a perde. Ademais, a xanela de meiga cambia de tamaño varias veces, e nun paso a comprobación move o punteiro por riba dela.
 
 Saída esperada, cos valores que dependen da pantalla e do tempo:
 
@@ -2529,7 +2702,7 @@ public static extern int GetSystemMetricsForDpi(int index, uint dpi);
 $api = [Meiga.Tools.ResizeCheck]
 ```
 
-Son as de `check-mouse.ps1`, coas súas dúas funcións propias: `PostAll`, que publica as mensaxes dunha acción co fío da xanela suspendido, e `ClearClipboard`, que baleira o portapapeis. Están tamén as da caixa de mensaxe, `FindWindowW` e `GetWindow`, e, desde a 2.9, as da banda enriba das tabs, `IsZoomed` e `GetSystemMetricsForDpi` (ver `Get-Band` en `check-mouse.ps1`); non está a da xanela de primeiro plano, `GetForegroundWindow`, que esta comprobación non usa; desde a 5.3, coma alí, están `CountClipboardFormats` e `IsClipboardFormatAvailable`, que miran o portapapeis antes de empezar; e hai tres máis:
+Son as de `check-mouse.ps1`, coas súas dúas funcións propias: `PostAll`, que publica as mensaxes dunha acción co fío da xanela suspendido, e `ClearClipboard`, que baleira o portapapeis; e, desde a 5.7, coma alí, as cinco que miran, len e escriben o texto do portapapeis, `Peek`, `Allows`, `GetText`, `SetText` e `PutClipboard`, coas súas declaracións, as listas `Plumbing`, `Exclude` e `Allow` e a marca, despois de `ClearClipboard`. Están tamén as da caixa de mensaxe, `FindWindowW` e `GetWindow`, e, desde a 2.9, as da banda enriba das tabs, `IsZoomed` e `GetSystemMetricsForDpi` (ver `Get-Band` en `check-mouse.ps1`); non está a da xanela de primeiro plano, `GetForegroundWindow`, que esta comprobación non usa; desde a 5.3, coma alí, está `CountClipboardFormats`, que mira o portapapeis antes de empezar, desde a 5.7 dentro de `Peek`, e desde `02b82aa` sen `public`, e ata `f308c49` tamén `IsClipboardFormatAvailable`; e hai tres máis:
 
 | Función | Para que |
 |---|---|
@@ -3329,7 +3502,7 @@ Desde a subfase 2.2. Comproba as tabs de `meiga.exe` ([ADR 0019](../adr/0019-var
 
 Necesita PowerShell 7 no `PATH`, coma `check-present.ps1`: meiga lanza o script da primeira tab con `pwsh`. As tabs novas corren o perfil por defecto: desde a 2.5, co `APPDATA` baleiro da comprobación, PowerShell, o PowerShell 7 que atopa meiga nos cartafoles onde o deixan os seus instaladores, ou, se non atopa ningún, Windows PowerShell ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisións 4 e 5); ata a 2.4, o `pwsh` do `PATH`, ou `powershell`, se non o había. E cargan o perfil de PowerShell do usuario: un perfil que debuxe algo segundos despois do *prompt* pode facer fallar a comprobación, porque no paso 4 só pode haber un fotograma, dentro da primeira tab, e no 5, ningún. Desde o mantemento M2, antes do paso 4 a comprobación agarda a que a shell da tab nova, e os programas que arranca ela, coma o `git` do *prompt* de posh-git, leven un segundo sen usar o procesador, e sen que arranque nin remate ningún (o paso 3): un perfil que traballa uns segundos antes de escribir o *prompt* xa non a fai fallar, pero un que debuxa algo despois de quedar quieto aínda pode; e tamén unha shell que non queda quieta en `TimeoutSeconds` + 10 s. Funciona co ConPTY que vai con meiga, que [`package.ps1`](#toolspackageps1) deixa ao lado de `meiga.exe`, e tamén co de Windows, se ese non está: as consolas das tabs son entón `conhost.exe`, e non `OpenConsole.exe`, e responden elas as preguntas dos seus programas, así que o paso 5 non comproba as respostas de meiga, e a comprobación avisa (ver *O ConPTY de Windows*, no paso 1). Ata o mantemento M2, co de Windows fallaba nese paso.
 
-**Coidado:** mentres corre, non uses o rato nin o teclado: as teclas mesturaríanse coas da comprobación, e un clic noutra xanela cambiaría o primeiro plano, que a comprobación mira no paso 8 e que ten que quedar igual ata o final dese paso. Se cambia e o paso falla, a mensaxe de erro dío. E usa o portapapeis: se tiña texto, ao rematar volta deixalo nel, coma texto; e, desde a 5.3, se ten outra cousa, coma unha imaxe ou arquivos, para antes de cambialo, e non a perde. Ademais, a xanela de meiga cambia de tamaño unha vez.
+**Coidado:** mentres corre, non uses o rato nin o teclado: as teclas mesturaríanse coas da comprobación, e un clic noutra xanela cambiaría o primeiro plano, que a comprobación mira no paso 8 e que ten que quedar igual ata o final dese paso. Se cambia e o paso falla, a mensaxe de erro dío. E usa o portapapeis: se tiña texto, ao rematar volta deixalo nel, coma texto; e, desde a 5.3, se ten outra cousa, coma unha imaxe ou arquivos, ou, desde a 5.7, un texto con formato, ou un texto que o seu programa deixa fóra do historial do portapapeis, coma un contrasinal, para antes de cambialo, e non a perde. Ademais, a xanela de meiga cambia de tamaño unha vez.
 
 Saída esperada, coa xanela en primeiro plano, coma no *runner* da CI, e cos valores que dependen da máquina e do tempo:
 
@@ -3427,15 +3600,17 @@ $api = [Meiga.Tools.TabsCheck]
 | `GetForegroundWindow` | A xanela de primeiro plano. |
 | `SetWindowPos` | Cambia o tamaño da xanela. |
 | `SetThreadDpiAwarenessContext` | Cambia a escala do fío de PowerShell, coma en [`check-present.ps1`](#toolscheck-presentps1). |
-| `CountClipboardFormats` e `IsClipboardFormatAvailable` | Desde a 5.3, cantos formatos ten o portapapeis, e se un deles é o texto, antes de empezar, coma en `check-mouse.ps1`. |
-| `OpenClipboard`, `EmptyClipboard` e `CloseClipboard` | Baleiran o portapapeis. |
+| `CountClipboardFormats` | Desde a 5.3, cantos formatos ten o portapapeis, antes de empezar, coma en `check-mouse.ps1`: desde a 5.7, chámaa `Peek`, e, desde `02b82aa`, non leva `public`. Ata `f308c49`, tamén `IsClipboardFormatAvailable`, que dicía se un deles era o texto, sen usar desde `2e92ef6`. |
+| `OpenClipboard`, `EmptyClipboard` e `CloseClipboard` | Baleiran o portapapeis; e, desde a 5.7, ábreno e péchano para ler e escribir o seu texto, e para mirar os seus formatos, coma en `check-mouse.ps1`. |
+| `GetClipboardData`, `SetClipboardData`, `RegisterClipboardFormatW`, `GlobalAlloc`, `GlobalLock`, `GlobalUnlock`, `GlobalSize` e `GlobalFree` | Desde a 5.7, len e escriben o texto do portapapeis, sen `public`, coma en `check-mouse.ps1` (ver alí `Allows`, `GetText` e `SetText`). |
+| `EnumClipboardFormats` e `GetClipboardFormatNameW` | Desde a 5.7, os formatos do portapapeis, e o nome dos rexistrados, sen `public`, coma en `check-mouse.ps1` (ver alí `Peek`). |
 | `OpenThread`, `SuspendThread`, `GetThreadContext`, `ResumeThread` e `CloseHandle` | Suspenden o fío da xanela mentres se teclea un atallo, e agardan a que pare. |
 | `OpenThread`, `GetThreadDescription`, `GetThreadPriority`, `LocalFree` e `CloseHandle` | Len a prioridade dun fío de meiga polo seu nome. |
 | `CreateToolhelp32Snapshot`, `Process32FirstW`, `Process32NextW`, `OpenProcess`, `WaitForSingleObject`, `GetProcessTimes` e `CloseHandle` | Len os procesos que hai e o pai de cada un, e, de cada un, se segue vivo, cando empezou e o tempo de procesador que usou: a árbore dunha shell, para `Wait-Settled`. |
 
-- Son as de `check-mouse.ps1` que necesita, sen as do rato nin as da caixa de mensaxe; `SetWindowPos`, coma en `check-resize.ps1`; e catro novas: `GetThreadContext`, para agardar a que pare o fío da xanela, e `GetThreadDescription`, `GetThreadPriority` e `LocalFree`, para ler a prioridade dun fío. Desde a 2.8, tamén `GetClientRect` e `GetDpiForWindow`, coa estrutura `RECT`, coma en [`check-menu.ps1`](#toolscheck-menups1), para `Get-FirstTab`; e, desde a 2.9, para a súa banda, `GetWindowRect`, `ClientToScreen`, `IsZoomed` e `GetSystemMetricsForDpi`, coa estrutura `POINT`, coma en `check-menu.ps1`. E, desde o mantemento M2, as seis de [`check-profiles.ps1`](#toolscheck-profilesps1) que len a árbore dun proceso, de `OpenProcess` a `Process32NextW`, coa estrutura `PROCESSENTRY32W`, sen `public`, cada proceso que dan as dúas últimas. E, desde a 5.3, `CountClipboardFormats` e `IsClipboardFormatAvailable`, coma en `check-mouse.ps1`.
+- Son as de `check-mouse.ps1` que necesita, sen as do rato nin as da caixa de mensaxe; `SetWindowPos`, coma en `check-resize.ps1`; e catro novas: `GetThreadContext`, para agardar a que pare o fío da xanela, e `GetThreadDescription`, `GetThreadPriority` e `LocalFree`, para ler a prioridade dun fío. Desde a 2.8, tamén `GetClientRect` e `GetDpiForWindow`, coa estrutura `RECT`, coma en [`check-menu.ps1`](#toolscheck-menups1), para `Get-FirstTab`; e, desde a 2.9, para a súa banda, `GetWindowRect`, `ClientToScreen`, `IsZoomed` e `GetSystemMetricsForDpi`, coa estrutura `POINT`, coma en `check-menu.ps1`. E, desde o mantemento M2, as seis de [`check-profiles.ps1`](#toolscheck-profilesps1) que len a árbore dun proceso, de `OpenProcess` a `Process32NextW`, coa estrutura `PROCESSENTRY32W`, sen `public`, cada proceso que dan as dúas últimas. E, desde a 5.3, `CountClipboardFormats`, coma en `check-mouse.ps1`, e ata `f308c49` `IsClipboardFormatAvailable`.
 - **Unha clase propia,** coma en `check-resize.ps1`: PowerShell garda durante toda a sesión a clase que crea `Add-Type`, e coa doutro script faltarían as funcións novas.
-- As catorce últimas, de `OpenThread` a `Process32NextW`, non levan `public`: só as usan `TypeKey`, `PriorityOf`, `TreeOf` e `TimesOf`, dentro da clase. Son catro das cinco funcións propias da clase, en C#; a quinta é `ClearClipboard`, a de `check-mouse.ps1`.
+- As catorce últimas, de `OpenThread` a `Process32NextW`, non levan `public`: só as usan `TypeKey`, `PriorityOf`, `TreeOf` e `TimesOf`, dentro da clase. Son catro das cinco funcións propias da clase, en C#; a quinta é `ClearClipboard`, a de `check-mouse.ps1`. Desde a 5.7, son dez: despois de `ClearClipboard` van as de `check-mouse.ps1` que miran, len e escriben o texto do portapapeis, `Peek`, `Allows`, `GetText`, `SetText` e `PutClipboard`, coas súas dez declaracións, tamén sen `public`, as listas `Plumbing`, `Exclude` e `Allow` e a marca. E, desde `02b82aa`, tampouco leva `public` `CountClipboardFormats`, que só chama `Peek`: son vinte e cinco as que non o levan.
 - **`TreeOf` e `TimesOf`,** desde o mantemento M2, son as de `check-profiles.ps1`, letra por letra (ver alí): un proceso e os que están debaixo del, os programas que arrancou e os que arrancaron eses, nun texto que cambia cando un deles arranca ou remata, ou usa o procesador. Úsaas `Wait-Settled`.
 
 ```csharp
@@ -3666,26 +3841,25 @@ $reports = Join-Path $temp "$name.txt"
 $script = Join-Path $temp "$name.ps1"
 # The text that the clipboard has, which the check puts back at its end.
 # Another program can keep the clipboard open for a moment: then, it tries
-# again. If it cannot read it, or if the clipboard has something that is
-# not text, as an image or files, which the check could not put back, it
-# stops before it changes it.
-$CF_UNICODETEXT = 13
+# again. If it cannot read it, or if the clipboard has something else than a
+# plain text, as an image, files or the formats of a rich text, which the
+# check could not put back, or a text that its program keeps out of the
+# clipboard history, as a password, which it clears later, it stops before
+# it changes it.
 $saved = $null
-if ($api::CountClipboardFormats() -gt 0) {
-    if (-not $api::IsClipboardFormatAvailable($CF_UNICODETEXT)) {
-        throw 'The clipboard has something that is not text, which the check could not put back: copy a text, or empty it, and run the check again.'
+$kind = 'busy'
+for ($try = 0; $try -lt 40 -and $kind -eq 'busy'; $try++) {
+    $kind = $api::Peek([ref]$saved)
+    if ($kind -eq 'busy') { Start-Sleep -Milliseconds 50 }
+}
+switch ($kind) {
+    'secret' {
+        throw 'The clipboard has a text that its program keeps out of the clipboard history, as a password, which the check does not take: copy another text, or empty it, and run the check again.'
     }
-    $read = $false
-    for ($try = 0; $try -lt 40 -and -not $read; $try++) {
-        try {
-            $saved = Get-Clipboard -Raw
-            $read = $true
-        }
-        catch {
-            Start-Sleep -Milliseconds 50
-        }
+    'other' {
+        throw 'The clipboard has something else than a plain text, as an image, files or the formats of a rich text, which the check could not put back: copy a plain text, or empty it, and run the check again.'
     }
-    if (-not $read) {
+    'busy' {
         throw 'Could not read the clipboard, which another program keeps open: the check did not change it.'
     }
 }
@@ -3705,7 +3879,7 @@ $previousDpi = $api::SetThreadDpiAwarenessContext([IntPtr]::new(-4))
 ```
 
 - Os tres arquivos van ao cartafol temporal, co número do proceso da comprobación, coma en `check-present.ps1`: o rexistro dos fotogramas (`.csv`), os informes do script da primeira tab (`.txt`) e o propio script (`.ps1`). Os eventos levan o mesmo nome, con `-go` e `-done`.
-- **O portapapeis do usuario**, desde a 5.3, antes de facer o script, co mesmo bloque ca [`check-mouse.ps1`](#toolscheck-mouseps1) (ver alí): `$saved` garda o texto que ten, para devolvelo ao final, coma texto; se ten outra cousa ca texto, coma unha imaxe ou arquivos, ou se non o pode ler en 40 intentos, cada 50 ms, a comprobación para antes de cambialo. Ata a 5.3, líao unha vez, con `Get-Text`, xusto antes de arrancar meiga, e o que non era texto perdíase.
+- **O portapapeis do usuario**, desde a 5.3, antes de facer o script, co mesmo bloque ca [`check-mouse.ps1`](#toolscheck-mouseps1) (ver alí): `$saved` garda o texto que ten, para devolvelo ao final, coma texto; se ten outra cousa ca texto, coma unha imaxe ou arquivos, ou, desde a 5.7, un texto con formato ou un texto que o seu programa deixa fóra do historial, coma un contrasinal (`Peek`), ou se non o pode ler en 40 intentos, cada 50 ms, a comprobación para antes de cambialo. Ata a 5.3, líao unha vez, con `Get-Text`, xusto antes de arrancar meiga, e o que non era texto perdíase.
 - **O `APPDATA` baleiro**, desde a 2.5, coma en [`check-window.ps1`](#toolscheck-windowps1) (ver *O `APPDATA` baleiro*): sen o `config.toml` de quen executa a comprobación, as tabs novas corren o perfil por defecto de meiga.
 - Os informes bórranse antes de arrancar meiga: o script engade unha liña por paso, e a comprobación le a última. O rexistro non fai falta borralo: meiga baléirao ao arrancar.
 - **Os eventos con nome**, de reinicio automático, coma en `check-present.ps1`: cada `Set` deixa pasar unha espera. O script ábreos con `OpenExisting`, así que se crean antes de arrancar meiga.
@@ -3931,12 +4105,12 @@ function Get-Title {
 # The text of the clipboard: nothing if it has none, or if another program
 # keeps it open.
 function Get-Text {
-    try { Get-Clipboard -Raw } catch { $null }
+    $api::GetText()
 }
 ```
 
 - `Get-Title` le o título da xanela, con `Refresh()` cada vez, coma en `check-window.ps1`.
-- `Get-Text` é o de `check-mouse.ps1`: o texto do portapapeis, ou nada se non ten texto ou se outro programa o ten aberto.
+- `Get-Text` é o de `check-mouse.ps1`: o texto do portapapeis, ou nada se non ten texto ou se outro programa o ten aberto; desde a 5.7, con `GetText`, da clase, e ata entón con `Get-Clipboard`.
 
 ```powershell
 # Types a shortcut, such as "Ctrl+Shift+T": sets its modifier keys down, and
@@ -4216,7 +4390,7 @@ Mira as consolas, e non se hai `conpty.dll` ao lado de `meiga.exe`, coma o paso 
 ```powershell
     # 6. A title, and text for the clipboard, while it is hidden.
     $sentinel = "meiga-check-tabs-$PID"
-    Wait-For { try { Set-Clipboard -Value $sentinel } catch { $null }; (Get-Text) -ceq $sentinel } `
+    Wait-For { $api::SetText($sentinel) -and (Get-Text) -ceq $sentinel } `
     { "Could not put '$sentinel' in the clipboard." }
     $title = Get-Title
     $null = Invoke-Step 'write a title and copy text while it is hidden'
@@ -4231,7 +4405,7 @@ Mira as consolas, e non se hai `conpty.dll` ao lado de `meiga.exe`, coma o paso 
 
 **6. Un título e un texto para o portapapeis, coa tab oculta.**
 
-- **Un texto testemuña.** A comprobación pon no portapapeis un texto propio, `meiga-check-tabs-` e o número do seu proceso, e téntao outra vez mentres outro programa o teña aberto, coma `Set-Text` en `check-mouse.ps1`. Se o portapapeis deixa de telo, copiou unha tab.
+- **Un texto testemuña.** A comprobación pon no portapapeis un texto propio, `meiga-check-tabs-` e o número do seu proceso, e téntao outra vez mentres outro programa o teña aberto, coma `Set-Text` en `check-mouse.ps1`. Se o portapapeis deixa de telo, copiou unha tab. Desde a 5.7, ponno `SetText`, da clase, fóra do historial do portapapeis de Windows e do portapapeis na nube; ata entón, `Set-Clipboard`.
 - A tab oculta pon o título `meiga-tabs-hidden` e copia o texto `meiga-tabs-hidden`. Despois de 300 ms, a xanela segue co título que tiña, e o portapapeis, coa testemuña: o título dunha tab oculta non chega á xanela, nin o seu texto ao portapapeis ([ADR 0019](../adr/0019-varias-sesions-e-tabs-en-segundo-plano.md), decisión 8). Desde a 2.3, o título vai á súa tab na barra ([ADR 0020](../adr/0020-a-barra-de-tabs.md), decisións 4 e 5), que esta comprobación non mira: o que debuxa alí compróbao [`check-tabbar.ps1`](#toolscheck-tabbarps1). O título chega á xanela cando se mostra a tab (o paso 8); o texto non chega nunca.
 - **O primeiro plano.** meiga só deixa que un programa copie ao portapapeis se a súa xanela ten o foco e está en primeiro plano ([ADR 0015](../adr/0015-o-rato-a-seleccion-e-o-portapapeis.md), decisión 11). Sen el, o portapapeis tampouco cambiaría se meiga collese o texto: por iso o paso 8 mira onde está a xanela, e ten un control positivo.
 
@@ -4427,7 +4601,7 @@ finally {
 O `finally` é coma o de `check-mouse.ps1`, sen o punteiro, que esta comprobación non move:
 
 - O fío do script deixa de compartir o estado das teclas, e meiga non queda aberto: se a comprobación fallou no medio, remátao (`Kill`). O fío volta á súa escala.
-- **O portapapeis** volta ter o texto que tiña, coma texto, ou, se estaba baleiro, queda baleiro, co mesmo bucle de ata 20 intentos, cada 50 ms.
+- **O portapapeis** volta ter o texto que tiña, coma texto, ou, se estaba baleiro, queda baleiro, co mesmo bucle de ata 20 intentos, cada 50 ms; desde a 5.7, con `SetText`, coma en `check-mouse.ps1`.
 - `Dispose` pecha os eventos, coma en `check-present.ps1`, e o script da primeira tab e o cartafol `APPDATA` bórranse sempre.
 - **Se algo fallou,** o rexistro dos fotogramas e os informes gárdanse, e a comprobación di onde, cunha liña `Kept …` por arquivo: no rexistro están os fotogramas de cada paso, e nos informes, o que viu o script. Se todo foi ben, bórranse.
 
@@ -13596,6 +13770,10 @@ function Wait-For([scriptblock]$Condition, [scriptblock]$Failure) {
     $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
     while (-not (& $Condition)) {
         if ($process.HasExited) {
+            # The condition may wait for the end of meiga, which can come
+            # right after it was looked at: look at it once more, if meiga
+            # ended well, and not when it failed, which ends its shells too.
+            if ($process.ExitCode -eq 0 -and (& $Condition)) { return }
             throw "$exe ended with exit code $($process.ExitCode): $(& $Failure)"
         }
         if ([DateTime]::UtcNow -gt $deadline) { throw (& $Failure) }
@@ -13684,7 +13862,7 @@ function Send-Line([string]$Text) {
 }
 ```
 
-- **`Wait-For`** agarda, mirando cada 50 ms, a que se cumpra unha condición, e falla se `meiga.exe` rematou, co seu código, ou se pasa `TimeoutSeconds`, co que di `$Failure`.
+- **`Wait-For`** agarda, mirando cada 50 ms, a que se cumpra unha condición, e falla se `meiga.exe` rematou, co seu código, ou se pasa `TimeoutSeconds`, co que di `$Failure`. Desde a 5.7, cando `meiga.exe` rematou co código 0, mira a condición unha vez máis antes de fallar, coma di o comentario: a condición pode agardar polo fin de meiga, coma as dúas do paso sétimo (`$process.HasExited -or …`), e ese fin pode chegar xusto despois de mirala. Ata a 5.7, nese caso, a comprobación fallaba con `… ended with exit code 0: …`, aínda que meiga fixera o que ela agardaba. Cun fin que falla, non mira outra vez, coma di tamén o comentario: con meiga rematan as súas shells e as súas consolas, e unha condición que agarda por elas, coma a de `Wait-Gone`, cumpriríase sen que meiga fixese nada; a comprobación seguiría ata un paso posterior, ás veces despois dunha liña `OK:`, no canto de dicir no momento que meiga rematou, e con que código. Así desde `80cf86e`; desde `a403959`, miraba outra vez con calquera código. Atopouno a documentación do código.
 - **`Join-Input` e `Split-Input`**, coma en `check-exit.ps1`: este fío comparte a súa entrada co da xanela (`AttachThreadInput`), e así o estado das teclas que pon `PostAll` é o da xanela; necesita unha cola de mensaxes, que crea `PeekMessageW`. Ao final, sen ningunha tecla abaixo.
 - **`Get-Key`**: a mensaxe dunha tecla que baixa ou sobe, co seu código de exploración, que dá a distribución do teclado da xanela, unha repetición e, ao subir, os bits 30 e 31.
 - **`Send-Keys`** publica as mensaxes, coas teclas de `$Down` abaixo e ningunha outra. Se `meiga.exe` rematou, dío, en vez do erro dun fío que xa non está.
@@ -14028,6 +14206,7 @@ function Test-Shell {
 - **Mentres corre unha orde**, desde `e6891e5`. A shell empeza coma no paso 1: a primeira liña soa, sen o `;` nin os espazos do final (`TrimEnd`), e a xanela mostra `~`. Despois vai a `idle`, cun `cd` e un arquivo de resposta novo, o 6: cando a xanela mostra o seu nome, a shell xa leu as súas liñas, coma di o comentario. Corre a orde de `sleep`, que pon un título, e Ctrl+Maiús+W pregunta unha vez, «A command is running in this tab. Close it?». Despois de *OK*, con `Split-Input` antes, coma no paso 6, `meiga.exe` ten que rematar, co código 0, sen outra caixa (`Assert-NoDialog`): é a marca `closing` das tabs o que fai que a xanela non pregunte outra vez cando a pecha a súa última tab ([Código › meiga › As preguntas antes de pechar](meiga.md#as-preguntas-antes-de-pechar-close_question-close_asking-ask_to_close-e-close_requested)). Tecleada xusto despois da primeira liña, a orde perdíase en Windows PowerShell, cuxo `~` vén da integración, que se carga ao empezar, e non da primeira liña; e un `cd` na mesma liña ca a primeira sería o primeiro cartafol de bash, que meiga toma coma o seu `~`.
 - **O fin do programa**, nun terceiro arranque, que era antes o paso enteiro. Na única tab, a primeira liña e `exit 0`: en PowerShell, unha orde, coa súa marca C, e en cmd, co seu título. `meiga.exe` ten que rematar sen ningunha caixa, co código 0: o fin limpo do programa pecha a última tab, e a xanela non pregunta.
 - **Por que os dous.** As copias de `meiga.exe` con erros, corridas outra vez co código final, atoparon que a comprobación xa non fallaba sen a marca `closing` (`closing-not-set`): desde `1a7d5a5` (`Shared::ended`), cando remata o programa da última tab, ningunha tab corre unha orde, e a xanela non pregunta igual. Pero a marca segue sendo o que evita a segunda pregunta cando o usuario pecha a última tab mentres corre unha orde, despois de *OK*, e ata `e6891e5` ninguén o comprobaba.
+- **As esperas do fin.** Despois de *OK*, e despois de `exit 0`, `Wait-For` agarda a que `meiga.exe` remate ou abra unha caixa (`$process.HasExited -or …`). Desde a 5.7, cando meiga rematou co código 0, `Wait-For` mira a condición outra vez antes de fallar, coma se explica enriba: ata entón, un fin que chegaba xusto despois de mirala facía fallar a comprobación, coma se meiga rematase antes de tempo.
 
 Unha liña `OK:` por cada shell, coma antes, cos dous arranques: o seu texto di as dúas cousas. Pase o que pase, `Stop-Meiga` remata `meiga.exe` se aínda corre.
 
@@ -15712,7 +15891,7 @@ Necesita PowerShell 7 no `PATH`, coma `check-shortcuts.ps1`: as liñas de comand
 WARNING: The terminal did not tell the size of its text area in pixels: the console of the tabs is the one of Windows, which swallows the question. The check works out the size of the cells from the window, and clicks near the top of each row.
 ```
 
-**Coidado:** mentres corre, non uses o rato nin o teclado, coma con `check-shortcuts.ps1`: o punteiro por riba da xanela resaltaría o que tivese debaixo, e eses fotogramas farían fallar os pasos que só poden debuxar a barra, ou nada; un clic noutra xanela pecharía o menú que estea aberto, o dunha tab ou o dos perfís; e as teclas que premeses mesturaríanse coas da comprobación, que comparte o estado das teclas co fío da xanela. Ao principio, se o punteiro está enriba da xanela, a comprobación apártao, e ao rematar devólveo a onde estaba. Usa o portapapeis, coma `check-mouse.ps1`: se tiña texto, ao rematar volta deixalo nel, coma texto; e, desde a 5.3, se ten outra cousa, coma unha imaxe ou arquivos, para antes de cambialo, e non a perde. Non cambia o tamaño da xanela.
+**Coidado:** mentres corre, non uses o rato nin o teclado, coma con `check-shortcuts.ps1`: o punteiro por riba da xanela resaltaría o que tivese debaixo, e eses fotogramas farían fallar os pasos que só poden debuxar a barra, ou nada; un clic noutra xanela pecharía o menú que estea aberto, o dunha tab ou o dos perfís; e as teclas que premeses mesturaríanse coas da comprobación, que comparte o estado das teclas co fío da xanela. Ao principio, se o punteiro está enriba da xanela, a comprobación apártao, e ao rematar devólveo a onde estaba. Usa o portapapeis, coma `check-mouse.ps1`: se tiña texto, ao rematar volta deixalo nel, coma texto; e, desde a 5.3, se ten outra cousa, coma unha imaxe ou arquivos, ou, desde a 5.7, un texto con formato, ou un texto que o seu programa deixa fóra do historial do portapapeis, coma un contrasinal, para antes de cambialo, e non a perde, coma di desde `f308c49` a súa axuda. Non cambia o tamaño da xanela.
 
 Saída esperada, cos tamaños que dependen da pantalla e os segundos que dependen da máquina:
 
@@ -15832,9 +16011,10 @@ closes, the script starts cmd in it, which runs ping. The job tells what
 meiga leaves, and ends it.
 
 It needs PowerShell 7 (pwsh) in the PATH, for the script of the tabs. It
-uses the clipboard, and puts back the text that it had, as text; if it has
-something else, such as an image or files, which it could not put back, it
-stops before it changes it.
+uses the clipboard, and puts back the plain text that it had; if it has
+something else, such as an image, files or a rich text, which it could not
+put back, or a text that its program keeps out of the clipboard history,
+such as a password, which it clears later, it stops before it changes it.
 
 If a check fails, the script ends meiga.exe, and what it left in the job of
 the last run, and keeps its folder, with the frame logs and the files of the
@@ -15995,11 +16175,7 @@ static extern int GetClassNameW(IntPtr window, System.Text.StringBuilder name, i
 static extern uint GetDlgItemTextW(IntPtr dialog, int id, System.Text.StringBuilder text, int count);
 
 [DllImport("user32.dll")]
-public static extern int CountClipboardFormats();
-
-[DllImport("user32.dll")]
-[return: MarshalAs(UnmanagedType.Bool)]
-public static extern bool IsClipboardFormatAvailable(uint format);
+static extern int CountClipboardFormats();
 
 [DllImport("user32.dll")]
 [return: MarshalAs(UnmanagedType.Bool)]
@@ -16063,21 +16239,23 @@ static extern bool GetThreadContext(IntPtr thread, IntPtr context);
 | `GetKeyboardLayout` e `MapVirtualKeyExW` | O código de exploración de cada tecla, na distribución da xanela. |
 | `GetClientRect` e `GetDpiForWindow` | O tamaño da área cliente e a escala da xanela, para calcular as celas e a barra coma meiga. |
 | `GetWindowRect`, `IsZoomed` e `GetSystemMetricsForDpi` | Desde a 2.9, a banda enriba das tabs, con `ClientToScreen`: onde empezan a xanela e a súa área cliente, se a xanela está maximizada, e o grosor do marco de Windows á súa escala (ver `Get-Band`). |
+| `SetWindowPos` | Desde a 5.2, ensancha a xanela, se é estreita de máis para as tabs da comprobación (ver `Resize-Wide`). |
 | `GetCursorPos`, `SetCursorPos`, `ScreenToClient` e `ClientToScreen` | Apartan o punteiro da xanela, se está enriba dela, e devólveno ao rematar. |
 | `PostMessageW` | Publica na xanela as mensaxes das teclas e do rato, e, no paso 14, a que a pecha; e na caixa de mensaxe, a do seu botón *Cancel*. |
 | `SetThreadDpiAwarenessContext` | Cambia a escala do fío de PowerShell, coma en [`check-present.ps1`](#toolscheck-presentps1). |
 | `EnumWindows` e `GetClassNameW` | Atopan a xanela de meiga, aínda que estea oculta. |
 | `EnumThreadWindows`, `IsWindowVisible`, `GetWindow` e `GetDlgItemTextW` | Atopan a caixa de mensaxe visíbel do fío da xanela e a súa dona, e len o seu texto. |
-| `CountClipboardFormats` e `IsClipboardFormatAvailable` | Desde a 5.3, cantos formatos ten o portapapeis, e se un deles é o texto, antes de empezar, coma en `check-mouse.ps1`. |
-| `OpenClipboard`, `EmptyClipboard` e `CloseClipboard` | Baleiran o portapapeis ao rematar, se ao principio estaba baleiro. |
+| `CountClipboardFormats` | Desde a 5.3, cantos formatos ten o portapapeis, antes de empezar, coma en `check-mouse.ps1`: desde a 5.7, chámaa `Peek`, e, desde `02b82aa`, non leva `public`. Ata `f308c49`, tamén `IsClipboardFormatAvailable`, que dicía se un deles era o texto, sen usar desde `2e92ef6`. |
+| `OpenClipboard`, `EmptyClipboard` e `CloseClipboard` | Baleiran o portapapeis ao rematar, se ao principio estaba baleiro; e, desde a 5.7, ábreno e péchano para ler e escribir o seu texto, e para mirar os seus formatos, coma en `check-mouse.ps1`. |
+| `GetClipboardData`, `EnumClipboardFormats`, `GetClipboardFormatNameW`, `SetClipboardData`, `RegisterClipboardFormatW`, `GlobalAlloc`, `GlobalLock`, `GlobalUnlock`, `GlobalSize` e `GlobalFree` | Desde a 5.7, miran os formatos do portapapeis, e len e escriben o seu texto, sen `public`, coma en `check-mouse.ps1` (ver alí `Peek`, `Allows`, `GetText` e `SetText`). |
 | `GetLongPathNameW` | Os nomes longos do cartafol da comprobación. |
 | `OpenThread`, `SuspendThread`, `GetThreadContext`, `ResumeThread` e `CloseHandle` | Suspenden o fío da xanela mentres se publican as mensaxes, e agardan a que pare. |
 | `OpenProcess`, `NtGetNextThread`, `GetExitCodeThread`, `GetThreadDescription`, `GetThreadPriority`, `LocalFree` e `CloseHandle` | Len as prioridades dos fíos de meiga polo seu nome: desde o mantemento M3, percorrendo só os seus fíos, e sen os que xa remataron. |
 | `CreateJobObjectW`, `SetInformationJobObject`, `AssignProcessToJobObject`, `QueryInformationJobObject` e `CloseHandle` | Crean o *job* do paso 14, meten nel meiga, len os procesos que quedan nel e péchano. |
 
-- **Son as de `check-shortcuts.ps1` con dezasete máis e sen catro.** Máis: `GetDpiForWindow`, porque esta comprobación calcula as celas e a barra; as tres do portapapeis, coma en [`check-mouse.ps1`](#toolscheck-mouseps1), e, desde a 5.3, antes delas, as dúas que o miran antes de empezar, `CountClipboardFormats` e `IsClipboardFormatAvailable`, públicas, porque as chama o script; `GetLongPathNameW`, coma en [`check-profiles.ps1`](#toolscheck-profilesps1); desde o mantemento M2, as catro do *job* do paso 14, que van ao final, despois de `LongPathOf`; desde a 2.9, as tres da banda, `GetWindowRect`, `IsZoomed` e `GetSystemMetricsForDpi`, despois de `GetDpiForWindow`; e, desde o mantemento M3, as tres coas que `PrioritiesOf` percorre só os fíos de meiga, `OpenProcess`, `NtGetNextThread` e `GetExitCodeThread`, despois de `OpenThread`. Sen: `IsWindow`, `GetDlgCtrlID`, `EnumChildWindows` e `GetWindowTextW`: non le o título de ningunha xanela, nin busca o botón da caixa, que pecha cunha mensaxe, nin agarda a que a caixa se peche.
+- **Son as de `check-shortcuts.ps1` con dezaoito máis e sen catro**, e, desde a 5.7, con vinte e sete máis. Máis: `GetDpiForWindow`, porque esta comprobación calcula as celas e a barra; as tres do portapapeis, coma en [`check-mouse.ps1`](#toolscheck-mouseps1), e, desde a 5.3, antes delas, as dúas que o miran antes de empezar, `CountClipboardFormats` e `IsClipboardFormatAvailable`, públicas, porque as chamaba o script; desde a 5.7, só a primeira, que chama `Peek`, e, desde `02b82aa`, sen `public`: a segunda, sen usar desde `2e92ef6`, quitouna `f308c49`; `GetLongPathNameW`, coma en [`check-profiles.ps1`](#toolscheck-profilesps1); desde o mantemento M2, as catro do *job* do paso 14, que van ao final, despois de `LongPathOf`; desde a 2.9, as tres da banda, `GetWindowRect`, `IsZoomed` e `GetSystemMetricsForDpi`, despois de `GetDpiForWindow`; desde a 5.2, `SetWindowPos`, para `Resize-Wide`, entre `GetWindowRect` e `IsZoomed`; desde o mantemento M3, as tres coas que `PrioritiesOf` percorre só os fíos de meiga, `OpenProcess`, `NtGetNextThread` e `GetExitCodeThread`, despois de `OpenThread`; e, desde a 5.7, as dez coas que `Peek`, `Allows`, `GetText`, `SetText` e `PutClipboard` miran, len e escriben o texto do portapapeis, despois de `ClearClipboard`. Sen: `IsWindow`, `GetDlgCtrlID`, `EnumChildWindows` e `GetWindowTextW`: non le o título de ningunha xanela, nin busca o botón da caixa, que pecha cunha mensaxe, nin agarda a que a caixa se peche.
 - **As estruturas.** `RECT`, `POINT`, `MSG` e `EnumProc` son as de `check-shortcuts.ps1`.
-- **As vinte e tres que non levan `public`,** as oito desde `EnumWindows`, as once desde `OpenThread` e, desde o M2, as catro do *job*, só as usan as funcións propias da clase, en C#.
+- **As vinte e tres que non levan `public`,** as oito desde `EnumWindows`, as once desde `OpenThread` e, desde o M2, as catro do *job*, só as usan as funcións propias da clase, en C#. Desde a 5.7, son trinta e catro: as dez coas que miran, len e escriben o texto do portapapeis `Peek`, `Allows`, `GetText`, `SetText` e `PutClipboard` van con elas, despois de `ClearClipboard`, coas listas `Plumbing`, `Exclude` e `Allow` e a marca; e, desde `02b82aa`, `CountClipboardFormats`, que só chama `Peek`, entre `GetDlgItemTextW` e `OpenClipboard`.
 - **Unha clase propia,** coma nas outras comprobacións: PowerShell garda durante toda a sesión a clase que crea `Add-Type`, e coa doutro script faltarían funcións.
 
 ```csharp
@@ -16243,6 +16421,163 @@ public static bool ClearClipboard()
     finally { CloseClipboard(); }
 }
 
+[DllImport("user32.dll")]
+static extern IntPtr GetClipboardData(uint format);
+
+[DllImport("user32.dll")]
+static extern uint EnumClipboardFormats(uint format);
+
+[DllImport("user32.dll", CharSet = CharSet.Unicode)]
+static extern int GetClipboardFormatNameW(uint format, System.Text.StringBuilder name, int max);
+
+[DllImport("user32.dll")]
+static extern IntPtr SetClipboardData(uint format, IntPtr memory);
+
+[DllImport("user32.dll", CharSet = CharSet.Unicode)]
+static extern uint RegisterClipboardFormatW(string name);
+
+[DllImport("kernel32.dll")]
+static extern IntPtr GlobalAlloc(uint flags, UIntPtr bytes);
+
+[DllImport("kernel32.dll")]
+static extern IntPtr GlobalLock(IntPtr memory);
+
+[DllImport("kernel32.dll")]
+static extern bool GlobalUnlock(IntPtr memory);
+
+[DllImport("kernel32.dll")]
+static extern UIntPtr GlobalSize(IntPtr memory);
+
+[DllImport("kernel32.dll")]
+static extern IntPtr GlobalFree(IntPtr memory);
+
+// The formats that come with a text without being part of it, which SetText
+// can leave out: the ones of OLE and of .NET, and the one of Remote Desktop.
+static readonly string[] Plumbing = { "DataObject", "Ole Private Data", "System.String", "Terminal Services Private Data" };
+
+// The formats with which a program keeps a text out of the clipboard history
+// and of the cloud clipboard, as password managers do with the passwords that
+// they copy, which they clear later: the first two by being there, and the
+// other two with a DWORD of 0, as 1 asks for it to go there; and the mark of
+// the texts that the tools of meiga put in the clipboard with the first one,
+// to tell them apart.
+static readonly string[] Exclude = { "ExcludeClipboardContentFromMonitorProcessing", "Clipboard Viewer Ignore" };
+static readonly string[] Allow = { "CanIncludeInClipboardHistory", "CanUploadToCloudClipboard" };
+const string Mark = "MeigaToolsText";
+
+// What the clipboard has, opened once: "empty"; "text", a plain text, which
+// SetText can put back, in `text`: the formats of a text, and the ones that
+// only come with it, also the ones of the history with the mark of the tools
+// of meiga; "secret", a text that another program keeps out of the history,
+// as a password, whatever else it has, which the check does not take;
+// "other", anything else, as an image, files or the formats of a rich text,
+// as HTML, which come with their text; or "busy", while another program
+// keeps the clipboard open.
+public static string Peek(out string text)
+{
+    text = null;
+    if (CountClipboardFormats() == 0) return "empty";
+    if (!OpenClipboard(IntPtr.Zero)) return "busy";
+    try
+    {
+        bool plain = false, unknown = false, history = false, marked = false;
+        uint format = 0;
+        while ((format = EnumClipboardFormats(format)) != 0)
+        {
+            // CF_TEXT, CF_OEMTEXT and CF_UNICODETEXT; and CF_LOCALE
+            if (format == 1 || format == 7 || format == 13) { plain = true; continue; }
+            if (format == 16) continue;
+            var name = new System.Text.StringBuilder(256);
+            string named = GetClipboardFormatNameW(format, name, name.Capacity) > 0 ? name.ToString() : null;
+            if (named == Mark) marked = true;
+            else if (Array.IndexOf(Exclude, named) >= 0) history = true;
+            else if (Array.IndexOf(Allow, named) >= 0) { if (!Allows(format)) history = true; }
+            else if (Array.IndexOf(Plumbing, named) < 0) unknown = true;
+        }
+        if (plain && history && !marked) return "secret";
+        if (unknown || !plain) return "other";
+        // CF_UNICODETEXT
+        IntPtr data = GetClipboardData(13);
+        if (data == IntPtr.Zero) return "other";
+        IntPtr locked = GlobalLock(data);
+        if (locked == IntPtr.Zero) return "other";
+        try { text = Marshal.PtrToStringUni(locked); }
+        finally { GlobalUnlock(data); }
+        return "text";
+    }
+    finally { CloseClipboard(); }
+}
+
+// Whether a format that says with a DWORD if a text may go to the clipboard
+// history, or to the cloud clipboard, lets it: not with 0, nor without its
+// DWORD. The clipboard is open.
+static bool Allows(uint format)
+{
+    IntPtr data = GetClipboardData(format);
+    if (data == IntPtr.Zero || GlobalSize(data).ToUInt64() < 4) return false;
+    IntPtr locked = GlobalLock(data);
+    if (locked == IntPtr.Zero) return false;
+    try { return Marshal.ReadInt32(locked) != 0; }
+    finally { GlobalUnlock(data); }
+}
+
+// The text of the clipboard, or null while another program keeps it open,
+// or if it has no text. Get-Clipboard of PowerShell 7 gives an empty text
+// then, as if the clipboard had it.
+public static string GetText()
+{
+    if (!OpenClipboard(IntPtr.Zero)) return null;
+    try
+    {
+        // CF_UNICODETEXT
+        IntPtr data = GetClipboardData(13);
+        if (data == IntPtr.Zero) return null;
+        IntPtr text = GlobalLock(data);
+        if (text == IntPtr.Zero) return null;
+        try { return Marshal.PtrToStringUni(text); }
+        finally { GlobalUnlock(data); }
+    }
+    finally { CloseClipboard(); }
+}
+
+// Puts a text in the clipboard, with the format that keeps it out of the
+// clipboard history of Windows and of the cloud clipboard,
+// ExcludeClipboardContentFromMonitorProcessing, and the mark of the tools of
+// meiga. Returns whether it could: another program can keep the clipboard
+// open.
+public static bool SetText(string text)
+{
+    if (!OpenClipboard(IntPtr.Zero)) return false;
+    try
+    {
+        return EmptyClipboard() && PutClipboard(13, System.Text.Encoding.Unicode.GetBytes(text + "\0"))
+            && PutClipboard(RegisterClipboardFormatW("ExcludeClipboardContentFromMonitorProcessing"), new byte[4])
+            && PutClipboard(RegisterClipboardFormatW(Mark), new byte[4]);
+    }
+    finally { CloseClipboard(); }
+}
+
+// Gives the clipboard, open, a copy of bytes in a format; the clipboard owns
+// the memory once it takes it.
+static bool PutClipboard(uint format, byte[] bytes)
+{
+    if (format == 0) return false;
+    // GMEM_MOVEABLE
+    IntPtr memory = GlobalAlloc(0x0002, new UIntPtr((uint)bytes.Length));
+    if (memory == IntPtr.Zero) return false;
+    IntPtr target = GlobalLock(memory);
+    if (target == IntPtr.Zero)
+    {
+        GlobalFree(memory);
+        return false;
+    }
+    Marshal.Copy(bytes, 0, target, bytes.Length);
+    GlobalUnlock(memory);
+    if (SetClipboardData(format, memory) != IntPtr.Zero) return true;
+    GlobalFree(memory);
+    return false;
+}
+
 // The long form of the path of a folder that exists: with the long names of
 // the folders that have a short one too, as RUNNER~1.
 public static string LongPathOf(string path)
@@ -16254,7 +16589,7 @@ public static string LongPathOf(string path)
 }
 ```
 
-**O portapapeis e os cartafoles.** `ClearClipboard` é a de `check-mouse.ps1` (ver alí): baleira o portapapeis ao rematar, se ao principio estaba baleiro, e devolve `false` se outro programa o ten aberto, para que quen a chama o tente outra vez. `LongPathOf` é a de `check-profiles.ps1`: a ruta dun cartafol que existe, cos nomes longos dos cartafoles que tamén teñen un curto, coma `RUNNER~1` (ver *Os arquivos da comprobación*, máis abaixo); se `GetLongPathNameW` falla, ou se a ruta non cabe, un erro de Windows.
+**O portapapeis e os cartafoles.** `ClearClipboard` é a de `check-mouse.ps1` (ver alí): baleira o portapapeis ao rematar, se ao principio estaba baleiro, e devolve `false` se outro programa o ten aberto, para que quen a chama o tente outra vez. Desde a 5.7, despois dela van as declaracións e as funcións que miran, len e escriben o texto do portapapeis, `Peek`, `Allows`, `GetText`, `SetText` e `PutClipboard`, coas listas `Plumbing`, `Exclude` e `Allow` e a marca, as de `check-mouse.ps1`, letra por letra (ver alí): `Peek` di, abrindo o portapapeis unha soa vez, se está baleiro, aberto por outro programa, ou se ten un texto sen formato, que le, un texto que o seu programa deixa fóra do historial, coma un contrasinal, teña o que teña ademais, ou outra cousa, coma unha imaxe, arquivos ou un texto con formato; `Allows`, se un formato co seu DWORD deixa ir o texto ao historial; `GetText` dá `null` se outro programa ten o portapapeis aberto, ou se non ten texto; e `SetText` pon un texto co formato que o deixa fóra do historial do portapapeis de Windows e do portapapeis na nube, e coa marca das ferramentas de meiga. `LongPathOf` é a de `check-profiles.ps1`: a ruta dun cartafol que existe, cos nomes longos dos cartafoles que tamén teñen un curto, coma `RUNNER~1` (ver *Os arquivos da comprobación*, máis abaixo); se `GetLongPathNameW` falla, ou se a ruta non cabe, un erro de Windows.
 
 ```csharp
 [DllImport("kernel32.dll", SetLastError = true)]
@@ -16572,26 +16907,25 @@ $later = Join-Path $work 'later'
 Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 # The text that the clipboard has, which the check puts back at its end.
 # Another program can keep the clipboard open for a moment: then, it tries
-# again. If it cannot read it, or if the clipboard has something that is
-# not text, as an image or files, which the check could not put back, it
-# stops before it changes it.
-$CF_UNICODETEXT = 13
+# again. If it cannot read it, or if the clipboard has something else than a
+# plain text, as an image, files or the formats of a rich text, which the
+# check could not put back, or a text that its program keeps out of the
+# clipboard history, as a password, which it clears later, it stops before
+# it changes it.
 $saved = $null
-if ($api::CountClipboardFormats() -gt 0) {
-    if (-not $api::IsClipboardFormatAvailable($CF_UNICODETEXT)) {
-        throw 'The clipboard has something that is not text, which the check could not put back: copy a text, or empty it, and run the check again.'
+$kind = 'busy'
+for ($try = 0; $try -lt 40 -and $kind -eq 'busy'; $try++) {
+    $kind = $api::Peek([ref]$saved)
+    if ($kind -eq 'busy') { Start-Sleep -Milliseconds 50 }
+}
+switch ($kind) {
+    'secret' {
+        throw 'The clipboard has a text that its program keeps out of the clipboard history, as a password, which the check does not take: copy another text, or empty it, and run the check again.'
     }
-    $read = $false
-    for ($try = 0; $try -lt 40 -and -not $read; $try++) {
-        try {
-            $saved = Get-Clipboard -Raw
-            $read = $true
-        }
-        catch {
-            Start-Sleep -Milliseconds 50
-        }
+    'other' {
+        throw 'The clipboard has something else than a plain text, as an image, files or the formats of a rich text, which the check could not put back: copy a plain text, or empty it, and run the check again.'
     }
-    if (-not $read) {
+    'busy' {
         throw 'Could not read the clipboard, which another program keeps open: the check did not change it.'
     }
 }
@@ -16603,7 +16937,7 @@ Set-Content -LiteralPath $script -Value $program -Encoding utf8NoBOM
 **Os arquivos da comprobación,** coma en `check-shortcuts.ps1`, todos nun cartafol propio, `$work`, no cartafol temporal: `meiga-check-exit-<PID>`, co número do proceso de PowerShell. Dentro: `appdata`, o `APPDATA` de meiga, co `config.toml`; o script das tabs, `probe.ps1`; o rexistro dos fotogramas, `frames.csv`; e, mentres corren, os arquivos de cada tab: `info-<proceso>.txt`, `keys-<proceso>.txt`, `exit-<proceso>.txt` e `write-<proceso>.txt`, e, desde o mantemento M2, o `closer-<proceso>.txt` do script con `-Closer`. E `later`, o cartafol de Later, que a comprobación crea no paso 11. Os pasos 13 e 14 escriben os seus rexistros dos fotogramas en `frames-command.csv` e `frames-close.csv`.
 
 - **Cos nomes longos,** coma en `check-profiles.ps1`: `$work` pasa por `LongPathOf`. O script dunha tab escribe o seu cartafol coma o dá .NET, sempre cos nomes longos, e `Assert-Folder` compárao con `$work`, ou con `$later`: no *runner* da CI, o cartafol temporal leva o nome curto `RUNNER~1`.
-- **O portapapeis do usuario**, desde a 5.3, antes de facer o cartafol do `config.toml` e o script das tabs, co mesmo bloque ca [`check-mouse.ps1`](#toolscheck-mouseps1) (ver alí), coma di o comentario: `$saved` garda o texto que ten, para devolvelo ao final, coma texto; se ten outra cousa ca texto, coma unha imaxe ou arquivos, ou se non o pode ler en 40 intentos, cada 50 ms, a comprobación para antes de cambialo. Ata a 5.3, líao unha vez, con `Get-Text`, xusto antes de arrancar meiga, e o que non era texto perdíase.
+- **O portapapeis do usuario**, desde a 5.3, antes de facer o cartafol do `config.toml` e o script das tabs, co mesmo bloque ca [`check-mouse.ps1`](#toolscheck-mouseps1) (ver alí), coma di o comentario: `$saved` garda o texto que ten, para devolvelo ao final, coma texto; se ten outra cousa ca texto, coma unha imaxe ou arquivos, ou, desde a 5.7, un texto con formato ou un texto que o seu programa deixa fóra do historial, coma un contrasinal (`Peek`), ou se non o pode ler en 40 intentos, cada 50 ms, a comprobación para antes de cambialo. Ata a 5.3, líao unha vez, con `Get-Text`, xusto antes de arrancar meiga, e o que non era texto perdíase.
 
 ```powershell
 # The names of the shells that meiga finds (see
@@ -17297,13 +17631,14 @@ function Open-TabMenu([int]$Count, [int]$Index, [string]$What) {
 # The text of the clipboard: nothing if it has none, or if another program
 # keeps it open.
 function Get-Text {
-    try { Get-Clipboard -Raw } catch { $null }
+    $api::GetText()
 }
 
-# Puts $Text in the clipboard. Another program can keep it open for a moment,
-# such as the clipboard history of Windows: then, it tries again.
+# Puts $Text in the clipboard, out of the clipboard history of Windows and
+# of the cloud clipboard. Another program can keep it open for a moment, such
+# as the clipboard history: then, it tries again.
 function Set-Text([string]$Text) {
-    Wait-For { try { Set-Clipboard -Value $Text } catch { $null }; (Get-Text) -ceq $Text } `
+    Wait-For { $api::SetText($Text) -and (Get-Text) -ceq $Text } `
     { "Could not put '$(Show-Text $Text)' in the clipboard." }
 }
 
@@ -17313,7 +17648,7 @@ function Show-Text([string]$Text) {
 }
 ```
 
-**O portapapeis.** `Get-Text`, `Set-Text` e `Show-Text` son os de `check-mouse.ps1`, letra por letra (ver *O portapapeis*): o texto do portapapeis, ou nada se non ten texto ou se outro programa o ten aberto; poñer un texto, e tentalo outra vez ata que está; e un texto cos seus caracteres de control á vista, para as mensaxes.
+**O portapapeis.** `Get-Text`, `Set-Text` e `Show-Text` son os de `check-mouse.ps1`, letra por letra (ver *O portapapeis*): o texto do portapapeis, ou nada se non ten texto ou se outro programa o ten aberto; poñer un texto, e tentalo outra vez ata que está; e un texto cos seus caracteres de control á vista, para as mensaxes. Desde a 5.7, `Get-Text` e `Set-Text` usan `GetText` e `SetText`, da clase, e `Set-Text` pon o texto fóra do historial do portapapeis, coma di agora o seu comentario; ata entón, usaban `Get-Clipboard` e `Set-Clipboard`.
 
 ```powershell
 # Reads the line at the row $Row of the view, with a triple click on its
@@ -18407,7 +18742,7 @@ finally {
     # The text that the clipboard had, or nothing.
     for ($try = 0; $try -lt 20; $try++) {
         $restored = if ($null -ne $saved) {
-            try { Set-Clipboard -Value $saved; (Get-Text) -ceq $saved } catch { $false }
+            $api::SetText($saved) -and (Get-Text) -ceq $saved
         }
         else {
             $api::ClearClipboard()
@@ -18430,7 +18765,7 @@ O `finally` é coma o de `check-shortcuts.ps1`, co portapapeis de `check-mouse.p
 - meiga non queda aberto: se a comprobación fallou no medio, remátao (`Kill`).
 - **O *job* do paso 14,** desde o mantemento M2: libera `$closerProgram` e as consolas de `$tabConsoles`, se o paso chegou a crealos, e pecha o *job* (`CloseJob`), se o creou. Co seu límite, Windows remata o que quede nel: por exemplo, os programas dunha sesión bloqueada, se a comprobación falla e remata meiga antes de que o escritor os remate.
 - O punteiro volta a onde estaba, se `Move-Pointer` o moveu, e o fío, á súa escala.
-- **O portapapeis** volta ter o texto que tiña, coma texto, ou, se estaba baleiro, queda baleiro, coma en `check-mouse.ps1`: ata 20 veces, cada 50 ms, porque outro programa pode telo aberto un intre.
+- **O portapapeis** volta ter o texto que tiña, coma texto, ou, se estaba baleiro, queda baleiro, coma en `check-mouse.ps1`: ata 20 veces, cada 50 ms, porque outro programa pode telo aberto un intre; desde a 5.7, con `SetText`.
 - **Se todo foi ben,** bórrase o cartafol da comprobación enteiro. **Se algo fallou,** queda, e a comprobación di onde, cunha liña `Kept …`: nel están o `config.toml`, os rexistros dos fotogramas, `frames.csv` e, se chegou ao paso 13, `frames-command.csv`, e, ao 14, `frames-close.csv`; e os arquivos das tabs que seguían alí, `info`, `keys`, `exit` e `write`, e o `closer` do paso 14. Tamén o di se o cartafol queda porque non se puido borrar enteiro.
 
 A CI executa este script en cada PR, despois de `check-shortcuts.ps1`, no paso *Check the end of the programs* (ver [Código › .github](github.md#empaquetar-e-comprobar-o-executábel)).
@@ -23055,7 +23390,7 @@ Desde a subfase 5.6 ([ADR 0042](../adr/0042-as-rutas-de-wsl.md)), This PC ten, d
 
 Necesita PowerShell 7 no `PATH`, coma `check-menu.ps1`: meiga lanza o script da primeira tab con `pwsh`, e as súas copias tamén; e, desde a 5.5, unha copia lanza con el a PowerShell interactiva, co seu PSReadLine, que trae PowerShell 7, e co script da integración que meiga escribe ao arrancar en `%LOCALAPPDATA%\meiga\meiga.ps1`: se non está alí, a comprobación para, e dío. Desde a 5.6, para o paso 14, WSL, cuxa primeira distribución, a por defecto, ten que ter bash 5.1 ou máis novo, que carga o script de bash que meiga escribe ao arrancar, en `%LOCALAPPDATA%\meiga\meiga.bash`, pola súa ruta en `MEIGA_BASH`, e montar as unidades en `/mnt/`, coma WSL por defecto. Sen ningunha distribución, ou, desde `d84cf23`, sen ese bash, a comprobación deixa fóra o paso, e dío; ata entón, non miraba o bash, e fallaba nese paso. Cun cartafol das unidades que non é `/mnt/`, ou sen unidades, o paso falla: o comentario das distribucións di que a comprobación supón `/mnt/`, e que non le `/etc/wsl.conf`. É un límite, que o [ADR 0042](../adr/0042-as-rutas-de-wsl.md) di nas súas consecuencias. E `icacls`, que trae Windows, para facer o cartafol que ninguén pode listar. O cartafol temporal ten que estar nunha unidade cunha letra: a comprobación sobe desde el ata This PC. Coma `check-menu.ps1`, arranca meiga cun `APPDATA` propio e baleiro, así que non le o `config.toml` de quen a executa: os atallos son os de meiga, coma Ctrl+Maiús+E.
 
-**Coidado:** mentres corre, non uses o rato nin o teclado, coma con `check-menu.ps1`: o punteiro por riba da xanela resaltaría filas e partes da ruta, e os seus fotogramas caerían onde a comprobación non os espera; e as teclas que premeses mesturaríanse coas da comprobación, que comparte o estado das teclas co fío da xanela. Un clic noutra xanela non pecha o panel, pero quitaríalle o foco a meiga. Ao principio, se o punteiro está enriba da xanela, a comprobación apártao, e ao rematar devólveo a onde estaba. Desde a 5.3, usa o portapapeis, coma `check-mouse.ps1`: pon nel `man` e, desde a 5.4, `w 02` e `nest`, para pegalos no filtro, e, desde a 5.5, a PowerShell da copia copia nel `xyz`, cando Ctrl+C non cancela a súa liña; e ao final devólvelle o texto que tiña, coma texto, ou, se estaba baleiro, baléirao; e, se ao principio ten outra cousa ca texto, coma unha imaxe ou arquivos, ou non o pode ler, para sen cambialo. Ata a 5.2, non o usaba. E a xanela de meiga cambia de tamaño unha vez, e minimízase e restáurase outra. Desde a 5.5, a PowerShell interactiva da copia garda o seu historial nun arquivo da comprobación, e non no do usuario, e non carga os seus perfís (`-NoProfile`). Desde a 5.6, con WSL, a comprobación arranca a primeira distribución, se está parada: desde `d84cf23`, xa ao principio, cando lle pregunta ao seu bash a súa versión. E o paso 14 fai o seu cartafol, e os dous arquivos do seu bash, no seu `/var/tmp`, que borra ao final; e o seu bash non le os arquivos do usuario (`--noprofile` e `--rcfile`) nin garda o seu historial.
+**Coidado:** mentres corre, non uses o rato nin o teclado, coma con `check-menu.ps1`: o punteiro por riba da xanela resaltaría filas e partes da ruta, e os seus fotogramas caerían onde a comprobación non os espera; e as teclas que premeses mesturaríanse coas da comprobación, que comparte o estado das teclas co fío da xanela. Un clic noutra xanela non pecha o panel, pero quitaríalle o foco a meiga. Ao principio, se o punteiro está enriba da xanela, a comprobación apártao, e ao rematar devólveo a onde estaba. Desde a 5.3, usa o portapapeis, coma `check-mouse.ps1`: pon nel `man` e, desde a 5.4, `w 02` e `nest`, para pegalos no filtro, e, desde a 5.5, a PowerShell da copia copia nel `xyz`, cando Ctrl+C non cancela a súa liña; e ao final devólvelle o texto que tiña, coma texto, ou, se estaba baleiro, baléirao; e, se ao principio ten outra cousa ca texto, coma unha imaxe ou arquivos, ou, desde a 5.7, un texto con formato, ou un texto que o seu programa deixa fóra do historial do portapapeis, coma un contrasinal, ou non o pode ler, para sen cambialo. Ata a 5.2, non o usaba. E a xanela de meiga cambia de tamaño unha vez, e minimízase e restáurase outra. Desde a 5.5, a PowerShell interactiva da copia garda o seu historial nun arquivo da comprobación, e non no do usuario, e non carga os seus perfís (`-NoProfile`). Desde a 5.6, con WSL, a comprobación arranca a primeira distribución, se está parada: desde `d84cf23`, xa ao principio, cando lle pregunta ao seu bash a súa versión. E o paso 14 fai o seu cartafol, e os dous arquivos do seu bash, no seu `/var/tmp`, que borra ao final; e o seu bash non le os arquivos do usuario (`--noprofile` e `--rcfile`) nin garda o seu historial.
 
 Saída esperada, cos tamaños e os tempos que dependen da pantalla e da máquina, coa unidade `C:\` soa e, desde a 5.6, cunha distribución de WSL, Ubuntu:
 
@@ -23214,10 +23549,11 @@ count on the highlights that the pointer makes staying. It types each key
 with the key state that it needs, which it shares with the thread of the
 window (see check-tabs.ps1).
 
-The check uses the clipboard, to paste in the filter: if it had text, the
-check puts it back at the end, as text; if it has something else, such as an
-image or files, which it could not put back, the check stops before it
-changes it.
+The check uses the clipboard, to paste in the filter: if it had a plain
+text, the check puts it back at the end; if it has something else, such as
+an image, files or a rich text, which it could not put back, or a text that
+its program keeps out of the clipboard history, such as a password, which
+it clears later, the check stops before it changes it.
 
 It needs PowerShell 7 (pwsh) in the PATH, for the script in the terminal,
 and icacls, to make the folder that nobody can list.
@@ -23241,7 +23577,7 @@ param(
 )
 ```
 
-**A axuda e os parámetros**, coma os de `check-menu.ps1`: a axuda integrada di en inglés o que comproba, en que orde e como, e `Get-Help .\tools\check-explorer.ps1 -Full` móstraa; `-Path`, o `meiga.exe` que se comproba, e `-TimeoutSeconds`, canto agardar pola xanela, por cada paso e polos procesos ao final. Desde a 5.3, a axuda di tamén o que comproba do filtro, coma a súa liña `OK:`, e o clic en This PC; Tab en vez de X, que escribe no filtro; e que a comprobación usa o portapapeis, para pegar no filtro, e que ao final lle devolve o texto que tiña, coma texto, e, desde `6403693`, que, se ten outra cousa, coma unha imaxe ou arquivos, que non podería devolver, para antes de cambialo. E, desde `a302530`, nun parágrafo novo despois do da primeira liña `OK:`, que nunha pantalla tan alta que o panel tería 60 filas ou máis, coma a escala 100 %, a comprobación fai antes a xanela máis baixa, con 40 filas: o cartafol de 60 entradas ten que desprazarse. Desde a 5.4, di tamén o que comproba da busca, coma a súa liña `OK:`; que o cartafol oculto ten dentro un cartafol cun arquivo; e que, fóra do cartafol oculto, ningún nome debaixo do cartafol ten as letras que teclea a comprobación para filtralo, coma di tamén o comentario do cartafol. Desde a 5.5, di tamén que, mentres está o evento `<Name>-shell`, unha copia corre no seu lugar unha PowerShell interactiva, coa integración de meiga, cuxo *prompt* apunta o seu cartafol nun arquivo, e cuxo historial vai a outro; que → entra nos cartafoles, tamén nos atopados debaixo; e o que comproba das accións, coma a súa liña `OK:`. Desde a 5.6, di tamén que This PC ten, despois das unidades, as distribucións de WSL, e, nun punto novo, antes do último, o que comproba nun bash de WSL, e que sen WSL, coma na CI, ou, desde `d84cf23`, sen bash 5.1 na distribución, a comprobación dío.
+**A axuda e os parámetros**, coma os de `check-menu.ps1`: a axuda integrada di en inglés o que comproba, en que orde e como, e `Get-Help .\tools\check-explorer.ps1 -Full` móstraa; `-Path`, o `meiga.exe` que se comproba, e `-TimeoutSeconds`, canto agardar pola xanela, por cada paso e polos procesos ao final. Desde a 5.3, a axuda di tamén o que comproba do filtro, coma a súa liña `OK:`, e o clic en This PC; Tab en vez de X, que escribe no filtro; e que a comprobación usa o portapapeis, para pegar no filtro, e que ao final lle devolve o texto que tiña, coma texto, e, desde `6403693`, que, se ten outra cousa, coma unha imaxe ou arquivos, que non podería devolver, para antes de cambialo; desde `f308c49`, que lle devolve o texto sen formato que tiña, e que para tamén cun texto con formato, ou cun texto que o seu programa deixa fóra do historial do portapapeis, coma un contrasinal, que ese programa borra despois. E, desde `a302530`, nun parágrafo novo despois do da primeira liña `OK:`, que nunha pantalla tan alta que o panel tería 60 filas ou máis, coma a escala 100 %, a comprobación fai antes a xanela máis baixa, con 40 filas: o cartafol de 60 entradas ten que desprazarse. Desde a 5.4, di tamén o que comproba da busca, coma a súa liña `OK:`; que o cartafol oculto ten dentro un cartafol cun arquivo; e que, fóra do cartafol oculto, ningún nome debaixo do cartafol ten as letras que teclea a comprobación para filtralo, coma di tamén o comentario do cartafol. Desde a 5.5, di tamén que, mentres está o evento `<Name>-shell`, unha copia corre no seu lugar unha PowerShell interactiva, coa integración de meiga, cuxo *prompt* apunta o seu cartafol nun arquivo, e cuxo historial vai a outro; que → entra nos cartafoles, tamén nos atopados debaixo; e o que comproba das accións, coma a súa liña `OK:`. Desde a 5.6, di tamén que This PC ten, despois das unidades, as distribucións de WSL, e, nun punto novo, antes do último, o que comproba nun bash de WSL, e que sen WSL, coma na CI, ou, desde `d84cf23`, sen bash 5.1 na distribución, a comprobación dío.
 
 ```powershell
 # Windows PowerShell 5.1 can read this file but not run it: tell how to run
@@ -23382,11 +23718,7 @@ public static extern int GetSystemMetrics(int index);
 public static extern bool SystemParametersInfoW(uint action, uint param, ref uint value, uint winIni);
 
 [DllImport("user32.dll")]
-public static extern int CountClipboardFormats();
-
-[DllImport("user32.dll")]
-[return: MarshalAs(UnmanagedType.Bool)]
-public static extern bool IsClipboardFormatAvailable(uint format);
+static extern int CountClipboardFormats();
 
 [DllImport("user32.dll")]
 [return: MarshalAs(UnmanagedType.Bool)]
@@ -23406,6 +23738,163 @@ public static bool ClearClipboard()
     if (!OpenClipboard(IntPtr.Zero)) return false;
     try { return EmptyClipboard(); }
     finally { CloseClipboard(); }
+}
+
+[DllImport("user32.dll")]
+static extern IntPtr GetClipboardData(uint format);
+
+[DllImport("user32.dll")]
+static extern uint EnumClipboardFormats(uint format);
+
+[DllImport("user32.dll", CharSet = CharSet.Unicode)]
+static extern int GetClipboardFormatNameW(uint format, System.Text.StringBuilder name, int max);
+
+[DllImport("user32.dll")]
+static extern IntPtr SetClipboardData(uint format, IntPtr memory);
+
+[DllImport("user32.dll", CharSet = CharSet.Unicode)]
+static extern uint RegisterClipboardFormatW(string name);
+
+[DllImport("kernel32.dll")]
+static extern IntPtr GlobalAlloc(uint flags, UIntPtr bytes);
+
+[DllImport("kernel32.dll")]
+static extern IntPtr GlobalLock(IntPtr memory);
+
+[DllImport("kernel32.dll")]
+static extern bool GlobalUnlock(IntPtr memory);
+
+[DllImport("kernel32.dll")]
+static extern UIntPtr GlobalSize(IntPtr memory);
+
+[DllImport("kernel32.dll")]
+static extern IntPtr GlobalFree(IntPtr memory);
+
+// The formats that come with a text without being part of it, which SetText
+// can leave out: the ones of OLE and of .NET, and the one of Remote Desktop.
+static readonly string[] Plumbing = { "DataObject", "Ole Private Data", "System.String", "Terminal Services Private Data" };
+
+// The formats with which a program keeps a text out of the clipboard history
+// and of the cloud clipboard, as password managers do with the passwords that
+// they copy, which they clear later: the first two by being there, and the
+// other two with a DWORD of 0, as 1 asks for it to go there; and the mark of
+// the texts that the tools of meiga put in the clipboard with the first one,
+// to tell them apart.
+static readonly string[] Exclude = { "ExcludeClipboardContentFromMonitorProcessing", "Clipboard Viewer Ignore" };
+static readonly string[] Allow = { "CanIncludeInClipboardHistory", "CanUploadToCloudClipboard" };
+const string Mark = "MeigaToolsText";
+
+// What the clipboard has, opened once: "empty"; "text", a plain text, which
+// SetText can put back, in `text`: the formats of a text, and the ones that
+// only come with it, also the ones of the history with the mark of the tools
+// of meiga; "secret", a text that another program keeps out of the history,
+// as a password, whatever else it has, which the check does not take;
+// "other", anything else, as an image, files or the formats of a rich text,
+// as HTML, which come with their text; or "busy", while another program
+// keeps the clipboard open.
+public static string Peek(out string text)
+{
+    text = null;
+    if (CountClipboardFormats() == 0) return "empty";
+    if (!OpenClipboard(IntPtr.Zero)) return "busy";
+    try
+    {
+        bool plain = false, unknown = false, history = false, marked = false;
+        uint format = 0;
+        while ((format = EnumClipboardFormats(format)) != 0)
+        {
+            // CF_TEXT, CF_OEMTEXT and CF_UNICODETEXT; and CF_LOCALE
+            if (format == 1 || format == 7 || format == 13) { plain = true; continue; }
+            if (format == 16) continue;
+            var name = new System.Text.StringBuilder(256);
+            string named = GetClipboardFormatNameW(format, name, name.Capacity) > 0 ? name.ToString() : null;
+            if (named == Mark) marked = true;
+            else if (Array.IndexOf(Exclude, named) >= 0) history = true;
+            else if (Array.IndexOf(Allow, named) >= 0) { if (!Allows(format)) history = true; }
+            else if (Array.IndexOf(Plumbing, named) < 0) unknown = true;
+        }
+        if (plain && history && !marked) return "secret";
+        if (unknown || !plain) return "other";
+        // CF_UNICODETEXT
+        IntPtr data = GetClipboardData(13);
+        if (data == IntPtr.Zero) return "other";
+        IntPtr locked = GlobalLock(data);
+        if (locked == IntPtr.Zero) return "other";
+        try { text = Marshal.PtrToStringUni(locked); }
+        finally { GlobalUnlock(data); }
+        return "text";
+    }
+    finally { CloseClipboard(); }
+}
+
+// Whether a format that says with a DWORD if a text may go to the clipboard
+// history, or to the cloud clipboard, lets it: not with 0, nor without its
+// DWORD. The clipboard is open.
+static bool Allows(uint format)
+{
+    IntPtr data = GetClipboardData(format);
+    if (data == IntPtr.Zero || GlobalSize(data).ToUInt64() < 4) return false;
+    IntPtr locked = GlobalLock(data);
+    if (locked == IntPtr.Zero) return false;
+    try { return Marshal.ReadInt32(locked) != 0; }
+    finally { GlobalUnlock(data); }
+}
+
+// The text of the clipboard, or null while another program keeps it open,
+// or if it has no text. Get-Clipboard of PowerShell 7 gives an empty text
+// then, as if the clipboard had it.
+public static string GetText()
+{
+    if (!OpenClipboard(IntPtr.Zero)) return null;
+    try
+    {
+        // CF_UNICODETEXT
+        IntPtr data = GetClipboardData(13);
+        if (data == IntPtr.Zero) return null;
+        IntPtr text = GlobalLock(data);
+        if (text == IntPtr.Zero) return null;
+        try { return Marshal.PtrToStringUni(text); }
+        finally { GlobalUnlock(data); }
+    }
+    finally { CloseClipboard(); }
+}
+
+// Puts a text in the clipboard, with the format that keeps it out of the
+// clipboard history of Windows and of the cloud clipboard,
+// ExcludeClipboardContentFromMonitorProcessing, and the mark of the tools of
+// meiga. Returns whether it could: another program can keep the clipboard
+// open.
+public static bool SetText(string text)
+{
+    if (!OpenClipboard(IntPtr.Zero)) return false;
+    try
+    {
+        return EmptyClipboard() && PutClipboard(13, System.Text.Encoding.Unicode.GetBytes(text + "\0"))
+            && PutClipboard(RegisterClipboardFormatW("ExcludeClipboardContentFromMonitorProcessing"), new byte[4])
+            && PutClipboard(RegisterClipboardFormatW(Mark), new byte[4]);
+    }
+    finally { CloseClipboard(); }
+}
+
+// Gives the clipboard, open, a copy of bytes in a format; the clipboard owns
+// the memory once it takes it.
+static bool PutClipboard(uint format, byte[] bytes)
+{
+    if (format == 0) return false;
+    // GMEM_MOVEABLE
+    IntPtr memory = GlobalAlloc(0x0002, new UIntPtr((uint)bytes.Length));
+    if (memory == IntPtr.Zero) return false;
+    IntPtr target = GlobalLock(memory);
+    if (target == IntPtr.Zero)
+    {
+        GlobalFree(memory);
+        return false;
+    }
+    Marshal.Copy(bytes, 0, target, bytes.Length);
+    GlobalUnlock(memory);
+    if (SetClipboardData(format, memory) != IntPtr.Zero) return true;
+    GlobalFree(memory);
+    return false;
 }
 
 [DllImport("user32.dll")]
@@ -23443,7 +23932,7 @@ static extern bool GetThreadContext(IntPtr thread, IntPtr context);
 - **A xanela**: `GetClientRect`, `GetWindowRect`, `IsZoomed`, `GetSystemMetricsForDpi` e `GetDpiForWindow`, para calcular a barra, a banda e o panel; `SetWindowPos`, `ShowWindowAsync` e `IsIconic`, para cambiar o seu tamaño, minimizala e restaurala; `GetCursorPos`, `SetCursorPos`, `ScreenToClient` e `ClientToScreen`, o punteiro e os puntos da pantalla; `PostMessageW`, as mensaxes; e `SetThreadDpiAwarenessContext`, os píxeles de verdade.
 - **Os fíos**: `OpenThread`, `SuspendThread`, `ResumeThread` e `GetThreadContext`, para `PostAll`; e `GetThreadDescription`, `GetThreadPriority`, `LocalFree` e `CloseHandle`, para `PriorityOf`, e as mesmas, sen `GetThreadPriority`, para `WaitsOf`, desde `a74c147`.
 - **O cursor de Windows**, desde a 5.3: `GetCaretBlinkTime`, `GetSystemMetrics` e `SystemParametersInfoW`, despois de `PostMessageW`, coma en `check-rename.ps1`: se Windows deixa pestanexar o cursor, cada canto e durante canto tempo, coma o le meiga, para o cursor do filtro.
-- **O portapapeis**, desde a 5.3: `CountClipboardFormats` e `IsClipboardFormatAvailable`, públicas, coas que o script mira o portapapeis antes de empezar (ver *O portapapeis do usuario*, máis abaixo); e `OpenClipboard`, `EmptyClipboard` e `CloseClipboard`, sen `public`, para **`ClearClipboard`**, que vai no medio das declaracións, despois das do cursor. É a de `check-mouse.ps1` (ver alí), letra por letra: baleira o portapapeis ao rematar, se ao principio estaba baleiro, e devolve `false` se outro programa o ten aberto, para que quen a chama o tente outra vez. A comprobación pega no filtro un texto que pon ela no portapapeis.
+- **O portapapeis**, desde a 5.3: `CountClipboardFormats` e `IsClipboardFormatAvailable`, públicas, coas que o script mira o portapapeis antes de empezar (ver *O portapapeis do usuario*, máis abaixo); desde a 5.7, só a primeira, que chama `Peek`, e, desde `02b82aa`, sen `public`: a segunda, sen usar desde `2e92ef6`, quitouna `f308c49`. E `OpenClipboard`, `EmptyClipboard` e `CloseClipboard`, sen `public`, para **`ClearClipboard`**, que vai no medio das declaracións, despois das do cursor. É a de `check-mouse.ps1` (ver alí), letra por letra: baleira o portapapeis ao rematar, se ao principio estaba baleiro, e devolve `false` se outro programa o ten aberto, para que quen a chama o tente outra vez. A comprobación pega no filtro un texto que pon ela no portapapeis. Desde a 5.7, despois dela van as declaracións e as funcións que miran, len e escriben o texto do portapapeis, **`Peek`**, **`Allows`**, **`GetText`**, **`SetText`** e **`PutClipboard`**, coas listas **`Plumbing`**, **`Exclude`** e **`Allow`** e a marca, **`Mark`**, as de `check-mouse.ps1`, letra por letra (ver alí): `Peek` di, abrindo o portapapeis unha soa vez, se está baleiro, aberto por outro programa, ou se ten un texto sen formato, que le, un texto que o seu programa deixa fóra do historial, coma un contrasinal, teña o que teña ademais, ou outra cousa, coma unha imaxe, arquivos ou un texto con formato; `Allows`, se un formato co seu DWORD deixa ir o texto ao historial; `GetText` dá `null` se outro programa ten o portapapeis aberto, ou se non ten texto; e `SetText` pon un texto co formato que o deixa fóra do historial do portapapeis de Windows e do portapapeis na nube, e coa marca das ferramentas de meiga.
 
 Despois, tres funcións en C#, as de `check-menu.ps1`; e, desde `a74c147`, unha cuarta, `WaitsOf`. **`PostAll`** publica varias mensaxes de vez, co fío da xanela suspendido, e co estado das teclas que lle dean, coma di o comentario: o fío le todas antes ca a entrada que fai Windows.
 
@@ -23538,12 +24027,15 @@ public static int? PriorityOf(int process, string name)
 }
 ```
 
-**`WaitsOf`**, desde `a74c147`, di se espera o fío de meiga que ten ese nome, que busca coma `PriorityOf`: se o seu estado, coma o dá .NET, é `ThreadState.Wait`; e `null`, se non hai ningún, ou o proceso rematou, coma di o comentario. O fío da busca debaixo do cartafol espera cando deu todo o que atopou para o seu filtro, ata que chega outro; mentres percorre, só espera polo disco, uns instantes. Úsao `Wait-Search`.
+**`WaitsOf`**, desde `a74c147`, di se espera o fío de meiga que ten ese nome, que busca coma `PriorityOf`: se o seu estado, coma o dá .NET, é `ThreadState.Wait`, e, desde a 5.7, se agarda na súa variábel de condición, co motivo `ThreadWaitReason.Unknown`; e `null`, se non hai ningún, ou o proceso rematou, coma di o comentario. O fío da busca debaixo do cartafol agarda así cando deu todo o que atopou para o seu filtro, ata que chega outro: a variábel de condición da biblioteca estándar de Rust agarda co motivo `WrAlertByThreadId`, 37, que .NET non coñece, coma di agora o comentario: só coñece os motivos máis vellos, e todos desde o 20 son para el `Unknown` ([Tecnoloxías › Medir unha xanela sen ninguén diante](../tecnoloxias.md#79-medir-unha-xanela-sen-ninguén-diante)). Mentres percorre, agarda tamén polo disco, co motivo `Executive`, ás veces máis tempo: esa espera xa non conta. Úsao `Wait-Search`. Así desde `da458e7`, coma no kit de medición desde `e02ac3b` ([Código › medición](perf.md#toolsperfmeasure-explorerps1)); ata entón, contaba calquera espera, tamén unha longa polo disco, que podía parecer o fin da busca.
 
 ```csharp
-// Whether the thread of a process whose name is `name` waits, as the thread
-// of the search below a folder of the explorer does once it has given all
-// that it found; null if the process has none, or has ended.
+// Whether the thread of a process whose name is `name` waits on its condition
+// variable, as the thread of the search below a folder of the explorer does
+// once it has given all that it found; null if the process has none, or has
+// ended. That wait, WrAlertByThreadId (37), is Unknown for .NET, which only
+// knows the older reasons; the waits for the disk while it walks are
+// Executive.
 public static bool? WaitsOf(int process, string name)
 {
     System.Diagnostics.Process target;
@@ -23566,7 +24058,11 @@ public static bool? WaitsOf(int process, string name)
                 string description;
                 try { description = Marshal.PtrToStringUni(text); }
                 finally { LocalFree(text); }
-                if (description == name) return thread.ThreadState == System.Diagnostics.ThreadState.Wait;
+                if (description == name)
+                {
+                    return thread.ThreadState == System.Diagnostics.ThreadState.Wait
+                        && thread.WaitReason == System.Diagnostics.ThreadWaitReason.Unknown;
+                }
             }
             finally { CloseHandle(handle); }
         }
@@ -23781,33 +24277,32 @@ $null = $go.WaitOne()
 
 # The text that the clipboard has, which the check puts back at its end.
 # Another program can keep the clipboard open for a moment: then, it tries
-# again. If it cannot read it, or if the clipboard has something that is
-# not text, as an image or files, which the check could not put back, it
-# stops before it changes it.
-$CF_UNICODETEXT = 13
+# again. If it cannot read it, or if the clipboard has something else than a
+# plain text, as an image, files or the formats of a rich text, which the
+# check could not put back, or a text that its program keeps out of the
+# clipboard history, as a password, which it clears later, it stops before
+# it changes it.
 $saved = $null
-if ($api::CountClipboardFormats() -gt 0) {
-    if (-not $api::IsClipboardFormatAvailable($CF_UNICODETEXT)) {
-        throw 'The clipboard has something that is not text, which the check could not put back: copy a text, or empty it, and run the check again.'
+$kind = 'busy'
+for ($try = 0; $try -lt 40 -and $kind -eq 'busy'; $try++) {
+    $kind = $api::Peek([ref]$saved)
+    if ($kind -eq 'busy') { Start-Sleep -Milliseconds 50 }
+}
+switch ($kind) {
+    'secret' {
+        throw 'The clipboard has a text that its program keeps out of the clipboard history, as a password, which the check does not take: copy another text, or empty it, and run the check again.'
     }
-    $read = $false
-    for ($try = 0; $try -lt 40 -and -not $read; $try++) {
-        try {
-            $saved = Get-Clipboard -Raw
-            $read = $true
-        }
-        catch {
-            Start-Sleep -Milliseconds 50
-        }
+    'other' {
+        throw 'The clipboard has something else than a plain text, as an image, files or the formats of a rich text, which the check could not put back: copy a plain text, or empty it, and run the check again.'
     }
-    if (-not $read) {
+    'busy' {
         throw 'Could not read the clipboard, which another program keeps open: the check did not change it.'
     }
 }
 
 ```
 
-**O portapapeis do usuario**, desde a 5.3, antes de facer os arquivos e o cartafol da comprobación e de arrancar meiga, co mesmo bloque ca [`check-mouse.ps1`](#toolscheck-mouseps1) (ver alí), coma di o comentario. A comprobación pega no filtro do panel, e `$saved` garda o texto que ten o portapapeis, para devolvelo ao final, coma texto; se está baleiro, `$null`. Se ten outra cousa ca texto, coma unha imaxe ou arquivos, que non podería devolver, ou se non o pode ler en 40 intentos, cada 50 ms, porque outro programa o ten aberto, para cun erro, sen cambialo: o `finally`, que o devolvería, aínda non empezou. `Get-Text`, que se define máis abaixo, aínda non existe: por iso chama a `Get-Clipboard` directamente. Así desde `6403693`. Desde `a7fc63c`, xa o lía eiquí, cos 40 intentos, pero, se tiña outra cousa ca texto, `$saved` quedaba en `$null`, e o `finally` baleiraba o portapapeis ao final; e ata `a7fc63c`, líao unha vez, con `Get-Text`, xusto antes de arrancar meiga, e, se outro programa o tiña aberto nese momento, tamén o baleiraba. Atopouno a documentación do código.
+**O portapapeis do usuario**, desde a 5.3, antes de facer os arquivos e o cartafol da comprobación e de arrancar meiga, co mesmo bloque ca [`check-mouse.ps1`](#toolscheck-mouseps1) (ver alí), coma di o comentario. A comprobación pega no filtro do panel, e `$saved` garda o texto que ten o portapapeis, para devolvelo ao final, coma texto; se está baleiro, `$null`. Se ten outra cousa ca texto, coma unha imaxe ou arquivos, ou, desde a 5.7, un texto con formato, ou un texto que o seu programa deixa fóra do historial, coma un contrasinal (`Peek`), que non podería devolver, ou non debería coller, ou se non o pode ler en 40 intentos, cada 50 ms, porque outro programa o ten aberto, para cun erro, sen cambialo: o `finally`, que o devolvería, aínda non empezou. Así desde `6403693`. Desde `a7fc63c`, xa o lía eiquí, cos 40 intentos, pero, se tiña outra cousa ca texto, `$saved` quedaba en `$null`, e o `finally` baleiraba o portapapeis ao final; e ata `a7fc63c`, líao unha vez, con `Get-Text`, xusto antes de arrancar meiga, e, se outro programa o tiña aberto nese momento, tamén o baleiraba. Atopouno a documentación do código. `Get-Text`, que se define máis abaixo, aínda non existe: por iso chama directamente á clase, desde a 5.7, a `GetText`, e desde `f308c49` a `Peek`; e ata entón a `Get-Clipboard`, que, se outro programa tiña aberto o portapapeis, daba un texto baleiro en vez de fallar, e o `finally` baleiraba entón o portapapeis do usuario (ver `check-mouse.ps1`).
 
 ```powershell
 $name = "meiga-check-explorer-$PID"
@@ -24106,8 +24601,8 @@ function Send-RightOnFound([string]$What) {
 
 # Waits until the search below the folder has given all that it found for
 # its filter, and the window has drawn it: then its thread waits for another
-# filter, for 200 ms in a row. While it walks, it only waits for the disk,
-# for moments.
+# filter, on its condition variable, for 200 ms in a row. While it walks, it
+# also waits for the disk, at times for longer, which does not count.
 function Wait-Search([string]$What) {
     $state = @{ Since = $null }
     Wait-For {
@@ -24148,7 +24643,7 @@ function Assert-PanelAndButton([int]$From, [string]$What) {
 - **`Assert-Caret`**, desde a 5.3, é `Assert-Nothing` mentres o filtro ten letras, coma di o comentario: o seu cursor pode pestanexar, e debuxar a súa fila (`$panel.Filter`), pero nada máis. Agarda a que meiga leve 400 ms sen escribir no rexistro, e todas as liñas despois das `$From` primeiras teñen que ser fotogramas, cuxas zonas caian enteiras na fila do filtro.
 - **`Wait-Panel`** agarda a que a xanela debuxe todo o panel, coma cando chegan as entradas dun cartafol, e despois a que deixe de debuxar, coma di o comentario. Así sabe a comprobación que o panel xa mostra o cartafol ao que foi, antes da seguinte tecla. Un cartafol que tarda máis de 0,3 s en lerse mostra antes «Reading…», tamén en todo o panel, e nunca antes: desde `5e139f6`, se o panel chegou 250 ms ou máis despois da tecla ou do clic, a comprobación agarda 1500 ms sen ningunha liña no rexistro, e non 400, polas súas entradas. Ata entón, podía tomar «Reading…» polas entradas, e as teclas seguintes caían mentres o panel lía, cando as que moven a selección ou entran non fan nada.
 - **`Send-RightOnFound`**, desde `649180c`, e ata a 5.5 `Send-EnterOnFound`, preme → nunha entrada que atopou a busca debaixo do cartafol, que vai ao seu cartafol, e agarda por el coma `Wait-Panel`, coma di o comentario: a busca, no modo de fondo de Windows, cede a todo o demais, e nunha máquina moi ocupada pode non ter atopado aínda a entrada, e → sen entradas non fai nada. Así que, mentres ningún fotograma debuxa todo o panel, preme → outra vez, cada segundo, ata `$TimeoutSeconds`; e, cando o debuxa, `Wait-Panel` agarda o resto. Se meiga remata ou se acaba o tempo, falla, coma `Wait-Panel`. Chegou porque, nunha máquina moi ocupada, a comprobación fallou unha vez cun `meiga.exe` sen ningún fallo: Intro en `nest`, xusto despois de Ctrl+H, chegou antes de que a busca o atopase. Ata a 5.5, premía Intro, que entón entraba nos cartafoles; desde a 5.5, Intro pídelle á tab a súa acción, e → segue entrando ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 14).
-- **`Wait-Search`**, desde `a74c147`, agarda a que a busca debaixo do cartafol dea todo o que atopou para o seu filtro, e a xanela o debuxe, coma di o comentario: entón o seu fío espera polo filtro seguinte (`WaitsOf`), e a función agarda a que espere 200 ms seguidos, porque mentres percorre só espera polo disco, uns instantes; e despois, a que meiga leve 400 ms sen escribir no rexistro (`Wait-Quiet`). A condición de `Wait-For` corre no seu propio ámbito, e unha variábel que garde nel non dura dunha vez á seguinte: desde cando espera o fío vai nunha táboa de fóra (`$state`), que si dura. Se o fío non espera 200 ms seguidos a tempo, falla, e di que non rematou o seu percorrido.
+- **`Wait-Search`**, desde `a74c147`, agarda a que a busca debaixo do cartafol dea todo o que atopou para o seu filtro, e a xanela o debuxe, coma di o comentario: entón o seu fío agarda polo filtro seguinte, na súa variábel de condición (`WaitsOf`), e a función agarda a que agarde así 200 ms seguidos; e despois, a que meiga leve 400 ms sen escribir no rexistro (`Wait-Quiet`). Desde a 5.7, só conta esa espera, coma di agora o comentario: mentres percorre, o fío agarda tamén polo disco, ás veces máis tempo, e esa espera non conta. Ata `da458e7`, contaba calquera espera, e o comentario dicía que, mentres percorre, só esperaba polo disco, uns instantes. A condición de `Wait-For` corre no seu propio ámbito, e unha variábel que garde nel non dura dunha vez á seguinte: desde cando espera o fío vai nunha táboa de fóra (`$state`), que si dura. Se o fío non espera 200 ms seguidos a tempo, falla, e di que non rematou o seu percorrido.
 - **`Assert-PanelAndButton`** comproba que os fotogramas debuxaron o panel e o botón do explorador, e nada fóra deles, coma cando o panel se abre ou se pecha, coma di o comentario: o panel, enteiro, e o botón, que se acende ou se apaga.
 
 ```powershell
@@ -24410,13 +24905,14 @@ function Assert-FilteredRows([int]$From, [int[]]$Places, [string]$What) {
 # The text of the clipboard: nothing if it has none, or if another program
 # keeps it open.
 function Get-Text {
-    try { Get-Clipboard -Raw } catch { $null }
+    $api::GetText()
 }
 
-# Puts $Text in the clipboard. Another program can keep it open for a moment,
-# such as the clipboard history of Windows: then, it tries again.
+# Puts $Text in the clipboard, out of the clipboard history of Windows and
+# of the cloud clipboard. Another program can keep it open for a moment, such
+# as the clipboard history: then, it tries again.
 function Set-Text([string]$Text) {
-    Wait-For { try { Set-Clipboard -Value $Text } catch { $null }; (Get-Text) -ceq $Text } `
+    Wait-For { $api::SetText($Text) -and (Get-Text) -ceq $Text } `
     { "Could not put '$Text' in the clipboard." }
 }
 
@@ -24471,7 +24967,7 @@ function Get-TabPoint($Tab) {
 
 - **Desde a 5.3**: o punto onde vai This PC (`ThisPc`), o medio da súa icona, de 16, a 8 do lado esquerdo da cabeceira e no medio do seu alto, coma di o comentario; o texto da cabeceira, despois dela e dun oco de 6, a 30 do lado esquerdo do panel, e non a 8 coma ata a 5.2 ([A cabeceira](meiga-core.md#a-cabeceira-header_text-header_columns-crumb-e-columns)); e, co filtro, a súa fila (`Filter`), e as filas e a franxa debaixo dela (`FilteredList` e `FilteredStrip`), unha fila e unha liña máis abaixo ([A fila do filtro](meiga-core.md#a-fila-do-filtro-is_filtering-filter-filter_line-filter_icon-filter_text-e-filter_columns)). Cada medida escálase á parte, coma en meiga.
 - **`Get-Row`** e **`Get-RowPoint`**: a fila `$Place` filas por debaixo da de arriba, dentro das filas, e un punto no seu medio. **`Assert-Rows`**: `Assert-Drawn` con esas filas, e as que poden debuxarse ou non. Desde a 5.3, **`Get-FilteredRow`** e **`Assert-FilteredRows`** fan o mesmo mentres o filtro ten letras, coas filas debaixo da súa, coma din os comentarios; e `Assert-FilteredRows` deixa debuxar tamén a fila do filtro, cuxo cursor pode pestanexar, e non outras filas.
-- **`Get-Text`** e **`Set-Text`**, desde a 5.3, son os de `check-mouse.ps1`, letra por letra (ver alí): o texto do portapapeis, ou nada se non ten texto ou se outro programa o ten aberto; e poñer un texto, e tentalo outra vez ata que está, coma din os comentarios.
+- **`Get-Text`** e **`Set-Text`**, desde a 5.3, son os de `check-mouse.ps1` (ver alí): o texto do portapapeis, ou nada se non ten texto ou se outro programa o ten aberto; e poñer un texto, e tentalo outra vez ata que está, coma din os comentarios. Esta comprobación non ten `Show-Text`: a mensaxe de `Set-Text` mostra o texto tal cal. Desde a 5.7, usan `GetText` e `SetText`, da clase, e `Set-Text` pon o texto fóra do historial do portapapeis de Windows e do portapapeis na nube, coma di agora o seu comentario; ata entón, usaban `Get-Clipboard` e `Set-Clipboard`.
 - **`Get-CrumbPoint`**: o punto da parte da ruta `$Path` que está `$FromEnd` partes antes da última, na cabeceira, coma a escribe meiga ([`Header`](meiga-core.md#a-ruta-na-cabeceira-crumb-e-header)), coma di o comentario: a ruta enteira se cabe, ou as súas últimas partes que caben, despois de «…\», en tantas columnas coma caben na cabeceira, coas celas da barra. As partes son a raíz, co seu `\`, e cada nome. Cada carácter das rutas da comprobación é unha cela, coma di o comentario: desde `5e139f6`, unha ruta cun carácter que non o é, coma os anchos do chinés, os que van enriba doutro ou os de dúas unidades de UTF-16, coma un emoji, para a comprobación cun erro que o di, en vez de facer clic noutras partes.
 - **`Get-Middle`** e **`Get-TabPoint`**: o medio dun rectángulo, e un punto dunha tab, no seu título, lonxe do seu ×.
 
@@ -25843,7 +26339,7 @@ finally {
     # The text that the clipboard had, or nothing.
     for ($try = 0; $try -lt 20; $try++) {
         $restored = if ($null -ne $saved) {
-            try { Set-Clipboard -Value $saved; (Get-Text) -ceq $saved } catch { $false }
+            $api::SetText($saved) -and (Get-Text) -ceq $saved
         }
         else {
             $api::ClearClipboard()
@@ -25878,7 +26374,7 @@ finally {
 }
 ```
 
-**Ao final**, coma en `check-menu.ps1`: deixa de compartir a entrada, remata meiga se aínda corre, devolve o punteiro a onde estaba, o fío volta á súa escala, e pecha os eventos, desde a 5.5 tamén `<Name>-shell`, se o creou o paso 13. Desde a 5.3, coma en `check-mouse.ps1`, o portapapeis volta ter o texto que tiña, coma texto, ou, se estaba baleiro, queda baleiro (`ClearClipboard`): outro programa pode telo aberto un intre, e a comprobación téntao ata 20 veces, cada 50 ms. Quita a negación de `icacls`, para que se poida borrar `locked`, e borra o cartafol da comprobación, desde a 5.6 tamén o da distribución de WSL, co seu `.bashrc` e os seus `.prompts`, polo recurso, se hai WSL, desde `d84cf23` cun bash 5.1 (`$linuxShare`), o script, o `APPDATA` e os informes das copias, e, desde a 5.5, os arquivos da PowerShell da copia, o seu script, os seus *prompts* e o seu historial, que empezan tamén polo nome do informe (`"$reports.*"`). Se todo foi ben, borra o rexistro e os informes; se non, gárdaos, e di onde.
+**Ao final**, coma en `check-menu.ps1`: deixa de compartir a entrada, remata meiga se aínda corre, devolve o punteiro a onde estaba, o fío volta á súa escala, e pecha os eventos, desde a 5.5 tamén `<Name>-shell`, se o creou o paso 13. Desde a 5.3, coma en `check-mouse.ps1`, o portapapeis volta ter o texto que tiña, coma texto, ou, se estaba baleiro, queda baleiro (`ClearClipboard`): outro programa pode telo aberto un intre, e a comprobación téntao ata 20 veces, cada 50 ms; desde a 5.7, devólveo `SetText`, fóra do historial do portapapeis. Quita a negación de `icacls`, para que se poida borrar `locked`, e borra o cartafol da comprobación, desde a 5.6 tamén o da distribución de WSL, co seu `.bashrc` e os seus `.prompts`, polo recurso, se hai WSL, desde `d84cf23` cun bash 5.1 (`$linuxShare`), o script, o `APPDATA` e os informes das copias, e, desde a 5.5, os arquivos da PowerShell da copia, o seu script, os seus *prompts* e o seu historial, que empezan tamén polo nome do informe (`"$reports.*"`). Se todo foi ben, borra o rexistro e os informes; se non, gárdaos, e di onde.
 
 A CI executa este script en cada PR, despois de `check-titlebar.ps1`, no paso *Check the panel of the explorer* (ver [Código › .github](github.md#empaquetar-e-comprobar-o-executábel)).
 
@@ -26154,10 +26650,10 @@ A comprobación só funciona se Windows PowerShell 5.1 chega a executala, e iso 
    }
    ```
 
-`check-powershell.ps1` comproba as dúas cousas en todos os `.ps1` de `tools\`, incluídos os subcartafoles; desde a subfase 5.2, con [`check-explorer.ps1`](#toolscheck-explorerps1), son 35. Na 2.7, con [`check-exit.ps1`](#toolscheck-exitps1), eran 28; na 2.8, con [`check-manytabs.ps1`](#toolscheck-manytabsps1), 29; na 2.9, con [`check-titlebar.ps1`](#toolscheck-titlebarps1), 30; na 3.3, con [`check-rename.ps1`](#toolscheck-renameps1), 31; na 4.2, con [`check-shell.ps1`](#toolscheck-shellps1), 32; na 4.4, con [`check-bash.ps1`](#toolscheck-bashps1), 33; e na 4.5, con [`check-state.ps1`](#toolscheck-stateps1), 34:
+`check-powershell.ps1` comproba as dúas cousas en todos os `.ps1` de `tools\`, incluídos os subcartafoles; desde a subfase 5.7, con [`perf/measure-explorer.ps1`](perf.md#toolsperfmeasure-explorerps1), son 36. Na 2.7, con [`check-exit.ps1`](#toolscheck-exitps1), eran 28; na 2.8, con [`check-manytabs.ps1`](#toolscheck-manytabsps1), 29; na 2.9, con [`check-titlebar.ps1`](#toolscheck-titlebarps1), 30; na 3.3, con [`check-rename.ps1`](#toolscheck-renameps1), 31; na 4.2, con [`check-shell.ps1`](#toolscheck-shellps1), 32; na 4.4, con [`check-bash.ps1`](#toolscheck-bashps1), 33; na 4.5, con [`check-state.ps1`](#toolscheck-stateps1), 34; e na 5.2, con [`check-explorer.ps1`](#toolscheck-explorerps1), 35:
 
 ```text
-OK: the 35 scripts ask for PowerShell 7, and Windows PowerShell 5.1 shows how to run them.
+OK: the 36 scripts ask for PowerShell 7, and Windows PowerShell 5.1 shows how to run them.
 ```
 
 | Comprobación | Como |

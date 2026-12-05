@@ -575,11 +575,14 @@ impl Shown {
 }
 
 /// The request that the explorer waits for, and the name of the entry to
-/// select when its answer comes.
+/// select when its answer comes; `again` when F5 asked for it, so that an
+/// entry of the folder that it shows, which the user selects meanwhile,
+/// wins over that name.
 #[derive(Clone, Debug)]
 struct Pending {
     request: Request,
     select: Option<String>,
+    again: bool,
 }
 
 /// The explorer: what it shows, and the folder that it goes to.
@@ -622,7 +625,7 @@ impl Explorer {
     /// ([`path::normalize`]), without a filter: when its listing comes, it
     /// selects the first entry.
     pub fn open(&mut self, folder: &str) -> Request {
-        let request = self.request(path::normalize(folder), None);
+        let request = self.request(path::normalize(folder), None, false);
         self.clear_filter();
         request
     }
@@ -631,7 +634,7 @@ impl Explorer {
     /// `name` when its listing comes, if it is there: as going up to a
     /// folder above, which selects the folder on the way.
     pub fn open_at(&mut self, folder: &str, name: &str) -> Request {
-        let request = self.request(path::normalize(folder), Some(name.to_owned()));
+        let request = self.request(path::normalize(folder), Some(name.to_owned()), false);
         self.clear_filter();
         request
     }
@@ -659,7 +662,7 @@ impl Explorer {
                 (parent, Some(entry.name.to_owned()))
             }
         };
-        let request = self.request(folder, select);
+        let request = self.request(folder, select, false);
         self.clear_filter();
         Some(request)
     }
@@ -677,7 +680,7 @@ impl Explorer {
             None if path::is_root(target) => (path::THIS_PC.to_owned(), path::this_pc_name(target)),
             None => return None,
         };
-        let request = self.request(folder, Some(name));
+        let request = self.request(folder, Some(name), false);
         self.clear_filter();
         Some(request)
     }
@@ -692,14 +695,16 @@ impl Explorer {
             return None;
         }
         let root = path::this_pc_name(&target[..path::root_len(target)]);
-        let request = self.request(path::THIS_PC.to_owned(), Some(root));
+        let request = self.request(path::THIS_PC.to_owned(), Some(root), false);
         self.clear_filter();
         Some(request)
     }
 
     /// Reads again the folder that it goes to, or else the one that it
     /// shows, and keeps the entry of the folder that is selected, and the
-    /// filter, with which it searches below it again.
+    /// filter, with which it searches below it again. If the user selects
+    /// another entry of the folder while it reads, that one stays, also when
+    /// it was already going to the folder that it shows.
     pub fn refresh(&mut self) -> Option<Request> {
         let (folder, select) = if let Some(pending) = &self.pending {
             (pending.request.folder.clone(), pending.select.clone())
@@ -711,13 +716,14 @@ impl Explorer {
                 .map(|entry| entry.name.to_owned());
             (shown.folder.clone(), select)
         };
-        Some(self.request(folder, select))
+        Some(self.request(folder, select, true))
     }
 
-    /// A request for `folder`, which selects `select` when its answer comes:
-    /// a folder of the distribution of its tab where it mounts the drives, as
-    /// the drive itself ([`Explorer::set_distribution`]).
-    fn request(&mut self, folder: String, select: Option<String>) -> Request {
+    /// A request for `folder`, which selects `select` when its answer comes,
+    /// or, `again` (F5), the entry of the folder that it shows that the user
+    /// selects meanwhile: a folder of the distribution of its tab where it
+    /// mounts the drives, as the drive itself ([`Explorer::set_distribution`]).
+    fn request(&mut self, folder: String, select: Option<String>, again: bool) -> Request {
         let folder = self
             .distribution
             .as_ref()
@@ -731,6 +737,7 @@ impl Explorer {
         self.pending = Some(Pending {
             request: request.clone(),
             select,
+            again,
         });
         request
     }
@@ -751,12 +758,19 @@ impl Explorer {
             Err(failure) => (Listing::new(), Some(failure)),
         };
         // Read again, the folder keeps the entry that the user selected, also
-        // while the entries found below come again.
-        let following = self
+        // while the entries found below come again; and an entry of the
+        // folder that the user selected while it read wins over the one
+        // selected when F5 asked, if it is still there.
+        let shown_here = self
             .shown
             .as_ref()
-            .filter(|shown| shown.folder == pending.request.folder)
-            .is_none_or(|shown| shown.following);
+            .filter(|shown| shown.folder == pending.request.folder);
+        let following = shown_here.is_none_or(|shown| shown.following);
+        let moved = shown_here
+            .filter(|shown| pending.again && !shown.following)
+            .and_then(Shown::selected_entry)
+            .filter(|entry| entry.folder.is_empty())
+            .map(|entry| entry.name.to_owned());
         let mut shown = Shown {
             folder: pending.request.folder,
             ticket,
@@ -771,7 +785,9 @@ impl Explorer {
             below: None,
         };
         shown.show(self.show_hidden, &mut self.matcher);
-        let kept = pending.select.and_then(|name| shown.visible_place(&name));
+        let kept = moved
+            .and_then(|name| shown.visible_place(&name))
+            .or_else(|| pending.select.and_then(|name| shown.visible_place(&name)));
         shown.following = following || kept.is_none();
         shown.selected = kept.or_else(|| shown.first());
         self.shown = Some(shown);
