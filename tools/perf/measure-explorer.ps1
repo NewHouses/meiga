@@ -116,12 +116,15 @@ the installed meiga of the user are never touched. The units that paste
 use the clipboard: each one keeps its text when it starts, once nobody is
 at the session, and puts it back when it ends, also when it is disturbed
 or fails, unless somebody copied something else meanwhile, which stays. If
-the clipboard has something else than a text, as an image, files or the
-formats of a rich text, which it could not put back, or another program
-keeps it open, the unit leaves out its pastes. Its texts, and the one that
-it puts back, go with the format that keeps them out of the clipboard
-history of Windows and of the cloud clipboard. At the end, also after an
-error, it closes meiga and removes the folders that it made.
+the clipboard has something else than a plain text, as an image, files or
+the formats of a rich text, which it could not put back, or a text that
+its program keeps out of the clipboard history, as a password, which it
+clears later, or if another program keeps it open, the unit leaves out its
+pastes. Its texts, and the one that it puts back, go with the format that
+keeps them out of the clipboard history of Windows and of the cloud
+clipboard, and with a mark of its own, which tells them apart from the
+ones of other programs. At the end, also after an error, it closes meiga
+and removes the folders that it made.
 
 The results go to .perf\explorer\<yyyyMMdd-HHmmss>\ in the repository:
 summary.csv and summary.json, with the table that the script shows and its
@@ -362,8 +365,7 @@ namespace MeigaExplorerKit
         [DllImport("user32.dll")] public static extern uint GetCaretBlinkTime();
         [DllImport("user32.dll")] static extern bool SystemParametersInfoW(uint action, uint parameter, ref uint value, uint flags);
         [DllImport("user32.dll")] public static extern int CountClipboardFormats();
-        [DllImport("user32.dll")] public static extern bool IsClipboardFormatAvailable(uint format);
-        [DllImport("user32.dll")] static extern bool OpenClipboard(IntPtr owner);
+            [DllImport("user32.dll")] static extern bool OpenClipboard(IntPtr owner);
         [DllImport("user32.dll")] static extern bool EmptyClipboard();
         [DllImport("user32.dll")] static extern bool CloseClipboard();
         [DllImport("user32.dll")] static extern IntPtr GetClipboardData(uint format);
@@ -521,33 +523,57 @@ namespace MeigaExplorerKit
         }
 
         // The formats that come with a text without being part of it, which
-        // SetText can leave out: the ones of OLE and of .NET, the one of
-        // Remote Desktop, and the ones that keep a text out of the clipboard
-        // history.
-        static readonly string[] Plumbing = { "DataObject", "Ole Private Data", "System.String", "Terminal Services Private Data",
-            "ExcludeClipboardContentFromMonitorProcessing", "CanIncludeInClipboardHistory", "CanUploadToCloudClipboard", "Clipboard Viewer Ignore" };
+        // SetText can leave out: the ones of OLE and of .NET, and the one of
+        // Remote Desktop.
+        static readonly string[] Plumbing = { "DataObject", "Ole Private Data", "System.String", "Terminal Services Private Data" };
 
-        // Whether the clipboard has only a text, which SetText can put back:
-        // a text, in the formats of a text, and the ones that only come with
-        // it; not an image, files, nor the formats of a rich text, as HTML,
-        // which come with their text. Null while another program keeps the
-        // clipboard open.
-        public static bool? OnlyText()
+        // The formats with which a program keeps a text out of the clipboard
+        // history and of the cloud clipboard, or says whether it may go
+        // there, as password managers do with the passwords that they copy,
+        // which they clear later; and the mark of the texts that the tools of
+        // meiga put in the clipboard with the first one, to tell them apart.
+        static readonly string[] History = { "ExcludeClipboardContentFromMonitorProcessing", "CanIncludeInClipboardHistory",
+            "CanUploadToCloudClipboard", "Clipboard Viewer Ignore" };
+        const string Mark = "MeigaToolsText";
+
+        // What the clipboard has, opened once: "empty"; "text", a plain text,
+        // which SetText can put back, in `text`: the formats of a text, and
+        // the ones that only come with it, also the ones of the history with
+        // the mark of the tools of meiga; "secret", a text that another program
+        // keeps out of the history, as a password, which this script does
+        // not take; "other", anything else, as an image, files or the formats
+        // of a rich text, as HTML, which come with their text; or "busy",
+        // while another program keeps the clipboard open.
+        public static string Peek(out string text)
         {
-            if (!OpenClipboard(IntPtr.Zero)) return null;
+            text = null;
+            if (CountClipboardFormats() == 0) return "empty";
+            if (!OpenClipboard(IntPtr.Zero)) return "busy";
             try
             {
-                bool text = false;
+                bool plain = false, history = false, marked = false;
                 uint format = 0;
                 while ((format = EnumClipboardFormats(format)) != 0)
                 {
                     // CF_TEXT, CF_OEMTEXT and CF_UNICODETEXT; and CF_LOCALE
-                    if (format == 1 || format == 7 || format == 13) { text = true; continue; }
+                    if (format == 1 || format == 7 || format == 13) { plain = true; continue; }
                     if (format == 16) continue;
                     var name = new StringBuilder(256);
-                    if (GetClipboardFormatNameW(format, name, name.Capacity) == 0 || Array.IndexOf(Plumbing, name.ToString()) < 0) return false;
+                    string named = GetClipboardFormatNameW(format, name, name.Capacity) > 0 ? name.ToString() : null;
+                    if (named == Mark) marked = true;
+                    else if (Array.IndexOf(History, named) >= 0) history = true;
+                    else if (Array.IndexOf(Plumbing, named) < 0) return "other";
                 }
-                return text;
+                if (!plain) return "other";
+                if (history && !marked) return "secret";
+                // CF_UNICODETEXT
+                IntPtr data = GetClipboardData(13);
+                if (data == IntPtr.Zero) return "other";
+                IntPtr locked = GlobalLock(data);
+                if (locked == IntPtr.Zero) return "other";
+                try { text = Marshal.PtrToStringUni(locked); }
+                finally { GlobalUnlock(data); }
+                return "text";
             }
             finally { CloseClipboard(); }
         }
@@ -573,15 +599,17 @@ namespace MeigaExplorerKit
 
         // Puts a text in the clipboard, with the format that keeps it out of
         // the clipboard history of Windows and of the cloud clipboard,
-        // ExcludeClipboardContentFromMonitorProcessing. Returns whether it
-        // could: another program can keep the clipboard open.
+        // ExcludeClipboardContentFromMonitorProcessing, and the mark of the
+        // tools of meiga. Returns whether it could: another program can keep
+        // the clipboard open.
         public static bool SetText(string text)
         {
             if (!OpenClipboard(IntPtr.Zero)) return false;
             try
             {
                 return EmptyClipboard() && Put(13, Encoding.Unicode.GetBytes(text + "\0"))
-                    && Put(RegisterClipboardFormatW("ExcludeClipboardContentFromMonitorProcessing"), new byte[4]);
+                    && Put(RegisterClipboardFormatW("ExcludeClipboardContentFromMonitorProcessing"), new byte[4])
+                    && Put(RegisterClipboardFormatW(Mark), new byte[4]);
             }
             finally { CloseClipboard(); }
         }
@@ -1131,7 +1159,6 @@ $VK_V = 0x56
 $VK_F5 = 0x74
 $VK_LSHIFT = 0xA0
 $VK_LCONTROL = 0xA2
-$CF_UNICODETEXT = 13
 
 # A key of a typed name every 100 ms, faster than most people type, as the
 # benchmark of the search; how long the search may take to find its first
@@ -1314,34 +1341,40 @@ function Send-Pointer($Meiga, $Point) {
     $null = $native::Post($Meiga.Window, $Meiga.Thread, [long[]]@($WM_MOUSEMOVE, 0, $at), $null)
 }
 
+# Reads the clipboard with Peek, trying again while another program keeps
+# it open; "busy" if it keeps it open all the time. Gives its text in
+# $Text.
+function Read-Clipboard([ref]$Text) {
+    for ($try = 0; $try -lt 40; $try++) {
+        $read = $null
+        $kind = $native::Peek([ref]$read)
+        if ($kind -ne 'busy') {
+            $Text.Value = $read
+            return $kind
+        }
+        Start-Sleep -Milliseconds 50
+    }
+    'busy'
+}
+
 # The text of the clipboard, to put it back after a unit that pastes.
 # Another program can keep the clipboard open for a moment: then it tries
-# again. If it cannot read it, or if it has something else than a text, as
-# an image, files or the formats of a rich text, which it could not put
-# back, the unit does not paste, and the clipboard stays as it is.
+# again. If it cannot read it, or if it has something else than a plain
+# text, as an image, files or the formats of a rich text, which it could
+# not put back, or a text that its program keeps out of the clipboard
+# history, as a password, which it clears later, the unit does not paste,
+# and the clipboard stays as it is.
 function Save-Clipboard {
-    if ($native::CountClipboardFormats() -eq 0) {
-        return [pscustomobject]@{ CanPaste = $true; Empty = $true; Text = $null }
+    $text = $null
+    $kind = Read-Clipboard ([ref]$text)
+    if ($kind -eq 'empty') { return [pscustomobject]@{ CanPaste = $true; Empty = $true; Text = $null } }
+    if ($kind -eq 'text') { return [pscustomobject]@{ CanPaste = $true; Empty = $false; Text = $text } }
+    $why = switch ($kind) {
+        'secret' { 'has a text that its program keeps out of the clipboard history, as a password, which this script does not take' }
+        'other' { 'has something else than a plain text, as an image, files or the formats of a rich text, which this script could not put back' }
+        default { 'is busy: another program keeps it open' }
     }
-    $only = $null
-    for ($try = 0; $try -lt 40 -and $null -eq $only; $try++) {
-        $only = $native::OnlyText()
-        if ($null -eq $only) { Start-Sleep -Milliseconds 50 }
-    }
-    if ($only -eq $false) {
-        Write-Log '  the clipboard has something else than a text, as an image, files or the formats of a rich text, which this script could not put back: the unit does not paste.'
-        return [pscustomobject]@{ CanPaste = $false; Empty = $false; Text = $null }
-    }
-    if ($only) {
-        for ($try = 0; $try -lt 40; $try++) {
-            $text = $native::GetText()
-            if ($null -ne $text) {
-                return [pscustomobject]@{ CanPaste = $true; Empty = $false; Text = $text }
-            }
-            Start-Sleep -Milliseconds 50
-        }
-    }
-    Write-Log '  another program keeps the clipboard open: the unit does not paste.'
+    Write-Log "  the clipboard $why`: the unit does not paste."
     [pscustomobject]@{ CanPaste = $false; Empty = $false; Text = $null }
 }
 
@@ -1351,8 +1384,8 @@ function Save-Clipboard {
 # not paste any more. Returns whether it could.
 function Set-ClipboardText([string]$Text) {
     # From here on, the clipboard is the one of the unit, which puts back
-    # what it had when it ends.
-    $script:LastPasted = $Text
+    # what it had when it ends, if it has a text that it put there.
+    $null = $script:Pasted.Add($Text)
     for ($try = 0; $try -lt 100; $try++) {
         if ($native::SetText($Text) -and $native::GetText() -ceq $Text) { return $true }
         Wait-Ms 50
@@ -1363,33 +1396,25 @@ function Set-ClipboardText([string]$Text) {
 }
 
 # Puts back the text that the clipboard had before the unit, or empties it,
-# if it had nothing; but only if it still has the last text that the unit
-# put there, or nothing: what somebody copied meanwhile, while the unit was
+# if it had nothing; but only if it still has a text that the unit put
+# there, or nothing: what somebody copied meanwhile, while the unit was
 # disturbed or after its last paste, stays.
 function Restore-Clipboard {
     $script:CanPaste = $false
     $saved = $script:Clipboard
-    $last = $script:LastPasted
+    $pasted = $script:Pasted
     $script:Clipboard = $null
-    $script:LastPasted = $null
-    if ($null -eq $saved -or $null -eq $last) { return }
+    $script:Pasted = $null
+    if ($null -eq $saved -or $null -eq $pasted -or $pasted.Count -eq 0) { return }
     try {
-        $mine = $null
-        for ($try = 0; $try -lt 40 -and $null -eq $mine; $try++) {
-            if ($native::CountClipboardFormats() -eq 0) { $mine = $true }
-            elseif (-not $native::IsClipboardFormatAvailable($CF_UNICODETEXT)) { $mine = $false }
-            else {
-                $now = $native::GetText()
-                if ($null -ne $now) { $mine = $now -ceq $last }
-                else { Start-Sleep -Milliseconds 50 }
-            }
-        }
-        if ($null -eq $mine) {
+        $now = $null
+        $kind = Read-Clipboard ([ref]$now)
+        if ($kind -eq 'busy') {
             Write-Log '  another program keeps the clipboard open: it stays as it is.'
             return
         }
-        if (-not $mine) {
-            Write-Log '  the clipboard does not have the last text of the unit, which somebody changed: it stays as it is.'
+        if ($kind -ne 'empty' -and -not ($kind -eq 'text' -and $pasted.Contains($now))) {
+            Write-Log '  the clipboard does not have a text of the unit, as somebody copied something else: it stays as it is.'
             return
         }
         if ($null -ne $saved.Text) {
@@ -1781,7 +1806,7 @@ function Invoke-FilterUnit([string]$Name, [string]$Folder) {
     for ($round = 0; $round -le $Rounds; $round++) {
         $slowest = $null
         foreach ($typing in $typings) {
-            if ($typing.Paste -and -not (Set-ClipboardText $typing.Paste)) { continue }
+            if ($typing.Paste -and -not ($script:CanPaste -and (Set-ClipboardText $typing.Paste))) { continue }
             for ($index = 0; $index -lt $typing.Keys.Count; $index++) {
                 $key = $typing.Keys[$index]
                 Wait-Quiet $meiga 150
@@ -2315,6 +2340,7 @@ function Invoke-Unit($Item) {
         $disturbance = $null
         if ($Item.Pastes) {
             $script:Clipboard = Save-Clipboard
+            $script:Pasted = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
             $script:CanPaste = $script:Clipboard.CanPaste
             $record.pastes = $script:CanPaste
         }
@@ -2498,7 +2524,7 @@ $script:Current = $null
 $script:Errors = 0
 $script:CanPaste = $false
 $script:Clipboard = $null
-$script:LastPasted = $null
+$script:Pasted = $null
 $script:AwayState = $null
 $script:AwaySince = $null
 $script:Environment = [ordered]@{}
