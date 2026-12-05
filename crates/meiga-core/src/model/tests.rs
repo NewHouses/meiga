@@ -967,6 +967,29 @@ fn a_moved_group_takes_all_its_tabs() {
 }
 
 #[test]
+fn the_active_tab_stays_the_same_tab_wherever_a_group_moves() {
+    // Every place of a group of three tabs that starts at the third one, with
+    // every tab active: before the group, in it, among the tabs that it
+    // passes and after them.
+    let tabs = ["a", "b", "c", "d", "e", "f", "g", "h"];
+    for to in 0..=5 {
+        for active in 0..tabs.len() {
+            let (mut window, ids) = window(&tabs);
+            let group = grouped(&mut window, &ids, &[2, 3, 4]);
+            let _ = window.activate(ids[active]);
+            assert_eq!(window.move_group(group, to), Ok(()));
+            check(&window);
+            assert_eq!(window.active().id(), ids[active]);
+            let mut expected = tabs.to_vec();
+            let block: Vec<&str> = expected.drain(2..5).collect();
+            expected.splice(to..to, block);
+            assert_eq!(names(&window), expected);
+            assert_eq!(window.group_range(group), Some(to..to + 3));
+        }
+    }
+}
+
+#[test]
 fn a_group_cannot_split_another_or_go_past_the_last_tab() {
     let (mut window, ids) = window(&["a", "b", "c", "d", "e"]);
     let first = grouped(&mut window, &ids, &[0, 1]);
