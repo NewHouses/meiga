@@ -1,8 +1,9 @@
 //! What searching below a folder costs (ADR 0040): the first entries that
 //! the search of the explorer finds have to come in less than 100 ms in
-//! `source\repos`, the gate of subphase 5.4: if the ones of the folder that
-//! it makes up come later, it fails, with the exit code 1, also in CI
-//! (subphase 5.7).
+//! `source\repos`, the gate of subphase 5.4, and through 9P, below `/usr`,
+//! the ones of the name near the folder (ADR 0043): if the ones of the
+//! folder that it makes up, or those, come later, it fails, with the exit
+//! code 1, also in CI, which has no WSL (subphase 5.7).
 //!
 //! ```text
 //! cargo bench -p meiga-win --bench search -- [--rounds <n>] [<folder>...]
@@ -42,7 +43,9 @@
 //! below `/usr` walks up to its limit of 5 s. The gate is the slowest first
 //! entries of a name that some entries have, typed and pasted; only a run
 //! with `source\repos` measures the budget, and the folder that it makes
-//! up, the same work in less.
+//! up, the same work in less. Through 9P, only the first name, near the
+//! folder, has the budget: the ones deep below take seconds, and the limit
+//! of 5 s bounds them (ADR 0043).
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -57,7 +60,8 @@ use meiga_win::walk::Searcher;
 
 const USAGE: &str = "Usage: search [--rounds <n>] [<folder>...]";
 
-/// What the gate of subphase 5.4 allows for the first entries found.
+/// What the gate of subphase 5.4 allows for the first entries found, and,
+/// since subphase 5.7, through 9P, for the ones near the folder (ADR 0043).
 const BUDGET: Duration = Duration::from_millis(100);
 
 /// How long between two keys of a typing: ten keys a second.
@@ -394,8 +398,13 @@ fn measure(folder: &str, rounds: usize, ignore: &[String]) -> Vec<Vec<Round>> {
 }
 
 /// Shows what `measured` says of `folder`, and returns its slowest first
-/// entries, typed and pasted.
-fn show(folder: &Path, measured: &[Vec<Round>]) -> (Option<Duration>, Option<Duration>) {
+/// entries, typed and pasted: of all the names, or, with `near`, through
+/// 9P, only of the first one, near the folder (ADR 0043).
+fn show(
+    folder: &Path,
+    measured: &[Vec<Round>],
+    near: bool,
+) -> (Option<Duration>, Option<Duration>) {
     let walked = measured
         .iter()
         .flatten()
@@ -420,13 +429,16 @@ fn show(folder: &Path, measured: &[Vec<Round>]) -> (Option<Duration>, Option<Dur
     let mut pasted = None;
     for (title, again) in [("Pasted", false), ("Again, filtering what it walked", true)] {
         header(title, "First ms", "End ms");
-        for (name, rounds) in NAMES.iter().zip(measured) {
+        for (index, (name, rounds)) in NAMES.iter().zip(measured).enumerate() {
             let times: Vec<Times> = rounds
                 .iter()
                 .map(|round| if again { round.again } else { round.pasted })
                 .collect();
             let firsts: Vec<Duration> = times.iter().filter_map(|times| times.first).collect();
-            if !again && let Some((median, _, _)) = spread(firsts.clone()) {
+            if !again
+                && (!near || index == 0)
+                && let Some((median, _, _)) = spread(firsts.clone())
+            {
                 pasted = pasted.max(Some(median));
             }
             let matching = times.last().map_or(0, |times| times.matching);
@@ -444,12 +456,14 @@ fn show(folder: &Path, measured: &[Vec<Round>]) -> (Option<Duration>, Option<Dur
         "Slowest ms",
         "Last ms",
     );
-    for (name, rounds) in NAMES.iter().zip(measured) {
+    for (index, (name, rounds)) in NAMES.iter().zip(measured).enumerate() {
         let slowest: Vec<Duration> = rounds
             .iter()
             .filter_map(|round| round.typed.slowest)
             .collect();
-        if let Some((median, _, _)) = spread(slowest.clone()) {
+        if (!near || index == 0)
+            && let Some((median, _, _)) = spread(slowest.clone())
+        {
             typed = typed.max(Some(median));
         }
         let matching = rounds.last().map_or(0, |round| round.pasted.matching);
@@ -466,12 +480,22 @@ fn show(folder: &Path, measured: &[Vec<Round>]) -> (Option<Duration>, Option<Dur
             |time| format!("{:.3}", milliseconds(time)),
         )
     };
-    println!(
-        "  The slowest first entries: {} ms typed, {} ms pasted, against a budget of {} ms.",
-        show(typed),
-        show(pasted),
-        BUDGET.as_millis()
-    );
+    if near {
+        println!(
+            "  The first entries of {}, near the folder: {} ms typed, {} ms pasted, against a budget of {} ms; the ones deep below, without a budget.",
+            NAMES[0].0,
+            show(typed),
+            show(pasted),
+            BUDGET.as_millis()
+        );
+    } else {
+        println!(
+            "  The slowest first entries: {} ms typed, {} ms pasted, against a budget of {} ms.",
+            show(typed),
+            show(pasted),
+            BUDGET.as_millis()
+        );
+    }
     (typed, pasted)
 }
 
@@ -514,28 +538,41 @@ fn main() -> ExitCode {
     }
     let ignore: Vec<String> = IGNORED.iter().map(|&name| name.to_owned()).collect();
     let mut folders = vec![made.clone()];
-    match profiles::installed_distributions().into_iter().next() {
-        Some(name) => folders.push(PathBuf::from(format!(r"{}usr", wsl::root(&name)))),
+    let usr = profiles::installed_distributions()
+        .into_iter()
+        .next()
+        .map(|name| PathBuf::from(format!(r"{}usr", wsl::root(&name))));
+    match &usr {
+        Some(folder) => folders.push(folder.clone()),
         None => println!("No distribution of WSL: the search through 9P is left out."),
     }
     folders.extend(given);
     let mut gate = None;
+    let mut near = None;
     for folder in &folders {
         let Some(path) = folder.to_str() else {
             println!("{}: its path is not valid UTF-16", folder.display());
             continue;
         };
-        let default = if wsl::is_wsl(path) {
+        let through_9p = wsl::is_wsl(path);
+        let default = if through_9p {
             ROUNDS_THROUGH_9P
         } else {
             ROUNDS
         };
-        let slowest = show(folder, &measure(path, rounds.unwrap_or(default), &ignore));
+        let slowest = show(
+            folder,
+            &measure(path, rounds.unwrap_or(default), &ignore),
+            through_9p,
+        );
         if *folder == made {
             gate = Some(slowest);
+        } else if usr.as_ref() == Some(folder) {
+            near = Some(slowest);
         }
     }
     let _ = fs::remove_dir_all(&made);
+    let mut over = false;
     if let Some((Some(typed), Some(pasted))) = gate {
         println!(
             "The gate of subphase 5.4, made up: the first entries found below {} repositories in {:.3} ms typed and {:.3} ms pasted, against a budget of {} ms in source\\repos.",
@@ -546,8 +583,31 @@ fn main() -> ExitCode {
         );
         if typed.max(pasted) > BUDGET {
             eprintln!("The gate of subphase 5.4 is over its budget.");
-            return ExitCode::FAILURE;
+            over = true;
         }
+    }
+    match near {
+        Some((Some(typed), Some(pasted))) => {
+            println!(
+                "Through 9P, in WSL: the first entries of {} found near /usr in {:.3} ms typed and {:.3} ms pasted, against a budget of {} ms (subphase 5.7).",
+                NAMES[0].0,
+                milliseconds(typed),
+                milliseconds(pasted),
+                BUDGET.as_millis()
+            );
+            if typed.max(pasted) > BUDGET {
+                eprintln!("The search through 9P is over its budget.");
+                over = true;
+            }
+        }
+        Some(_) => println!(
+            "Through 9P, in WSL: no entry below /usr has {}, so its budget is left out.",
+            NAMES[0].0
+        ),
+        None => {}
+    }
+    if over {
+        return ExitCode::FAILURE;
     }
     ExitCode::SUCCESS
 }
