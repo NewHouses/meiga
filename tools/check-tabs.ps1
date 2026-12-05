@@ -310,6 +310,12 @@ public static bool ClearClipboard()
 static extern IntPtr GetClipboardData(uint format);
 
 [DllImport("user32.dll")]
+static extern uint EnumClipboardFormats(uint format);
+
+[DllImport("user32.dll", CharSet = CharSet.Unicode)]
+static extern int GetClipboardFormatNameW(uint format, System.Text.StringBuilder name, int max);
+
+[DllImport("user32.dll")]
 static extern IntPtr SetClipboardData(uint format, IntPtr memory);
 
 [DllImport("user32.dll", CharSet = CharSet.Unicode)]
@@ -327,6 +333,35 @@ static extern bool GlobalUnlock(IntPtr memory);
 [DllImport("kernel32.dll")]
 static extern IntPtr GlobalFree(IntPtr memory);
 
+// The formats that come with a text without being part of it, which SetText
+// can leave out: the ones of OLE and of .NET, the one of Remote Desktop, and
+// the ones that keep a text out of the clipboard history.
+static readonly string[] Plumbing = { "DataObject", "Ole Private Data", "System.String", "Terminal Services Private Data",
+    "ExcludeClipboardContentFromMonitorProcessing", "CanIncludeInClipboardHistory", "CanUploadToCloudClipboard", "Clipboard Viewer Ignore" };
+
+// Whether the clipboard has only a text, which SetText can put back: a text,
+// in the formats of a text, and the ones that only come with it; not an
+// image, files, nor the formats of a rich text, as HTML, which come with
+// their text. Null while another program keeps the clipboard open.
+public static bool? OnlyText()
+{
+    if (!OpenClipboard(IntPtr.Zero)) return null;
+    try
+    {
+        bool text = false;
+        uint format = 0;
+        while ((format = EnumClipboardFormats(format)) != 0)
+        {
+            // CF_TEXT, CF_OEMTEXT and CF_UNICODETEXT; and CF_LOCALE
+            if (format == 1 || format == 7 || format == 13) { text = true; continue; }
+            if (format == 16) continue;
+            var name = new System.Text.StringBuilder(256);
+            if (GetClipboardFormatNameW(format, name, name.Capacity) == 0 || Array.IndexOf(Plumbing, name.ToString()) < 0) return false;
+        }
+        return text;
+    }
+    finally { CloseClipboard(); }
+}
 // The text of the clipboard, or null while another program keeps it open,
 // or if it has no text. Get-Clipboard of PowerShell 7 gives an empty text
 // then, as if the clipboard had it.
@@ -581,14 +616,19 @@ $reports = Join-Path $temp "$name.txt"
 $script = Join-Path $temp "$name.ps1"
 # The text that the clipboard has, which the check puts back at its end.
 # Another program can keep the clipboard open for a moment: then, it tries
-# again. If it cannot read it, or if the clipboard has something that is
-# not text, as an image or files, which the check could not put back, it
-# stops before it changes it.
+# again. If it cannot read it, or if the clipboard has something else than a
+# text, as an image, files or the formats of a rich text, which the check
+# could not put back, it stops before it changes it.
 $CF_UNICODETEXT = 13
 $saved = $null
 if ($api::CountClipboardFormats() -gt 0) {
-    if (-not $api::IsClipboardFormatAvailable($CF_UNICODETEXT)) {
-        throw 'The clipboard has something that is not text, which the check could not put back: copy a text, or empty it, and run the check again.'
+    $only = $null
+    for ($try = 0; $try -lt 40 -and $null -eq $only; $try++) {
+        $only = $api::OnlyText()
+        if ($null -eq $only) { Start-Sleep -Milliseconds 50 }
+    }
+    if ($only -eq $false) {
+        throw 'The clipboard has something else than a text, as an image, files or the formats of a rich text, which the check could not put back: copy a plain text, or empty it, and run the check again.'
     }
     $read = $false
     for ($try = 0; $try -lt 40 -and -not $read; $try++) {
