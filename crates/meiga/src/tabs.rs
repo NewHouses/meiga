@@ -1120,11 +1120,11 @@ impl Tabs {
         self.close_explorer(window);
     }
 
-    /// Opens a tab with the program of the tab `id`, right after it, which
-    /// runs `here`, the program in `folder`, which the explorer chose
-    /// (subphase 5.5, [`Launch::at`]), and activates it. Until its program
-    /// gives a title, it shows the name of the folder. Returns the change of
-    /// the active tab.
+    /// Opens a tab with the program of the tab `id`, right after it and in
+    /// its group (ADR 0044), which runs `here`, the program in `folder`,
+    /// which the explorer chose (subphase 5.5, [`Launch::at`]), and activates
+    /// it. Until its program gives a title, it shows the name of the folder.
+    /// Returns the change of the active tab.
     fn open_at(
         &mut self,
         window: &Window,
@@ -1132,10 +1132,9 @@ impl Tabs {
         here: &Launch,
         folder: &str,
     ) -> Option<Switch> {
-        let index = self.tabs.index_of(id)?;
         let tab = self.tabs.get(id)?;
         let (launch, linux_home) = (tab.launch.clone(), tab.linux_home.clone());
-        let new = self.open_tab(window, launch, Some(here));
+        let new = self.open_tab(window, launch, Some(here), Some(id))?;
         if let Some(tab) = self.tabs.get_mut(new) {
             tab.linux_home = linux_home;
             let folder = NewFolder {
@@ -1145,9 +1144,6 @@ impl Tabs {
             };
             tab.set_folder(folder, self.shells.home());
         }
-        // It cannot fail: the new tab is the last one, after the one at
-        // `index`.
-        let _ = self.tabs.move_tab(new, index + 1);
         self.bar.tabs_changed(&self.tabs);
         self.tabs.activate(new).ok().flatten()
     }
@@ -1669,19 +1665,18 @@ impl Tabs {
     /// Opens a tab at the end, which runs what `launch` says, and activates
     /// it. Returns the change of the active tab.
     fn open(&mut self, window: &Window, launch: Launch) -> Option<Switch> {
-        let id = self.open_tab(window, launch, None);
+        let id = self.open_tab(window, launch, None, None)?;
         self.bar.tabs_changed(&self.tabs);
         // It cannot fail: the tab was just opened.
         self.tabs.activate(id).ok().flatten()
     }
 
-    /// Opens a tab with the program of the tab `id`, right after it, and
-    /// activates it, as "Duplicate tab" in Chrome and in Windows Terminal,
-    /// with its name, if it has one (ADR 0031), in the folder of its shell,
-    /// if its program can start there (ADR 0036). Returns the change of the
-    /// active tab.
+    /// Opens a tab with the program of the tab `id`, right after it and in
+    /// its group, and activates it, as "Duplicate tab" in Chrome and in
+    /// Windows Terminal, with its name, if it has one (ADR 0031), in the
+    /// folder of its shell, if its program can start there (ADR 0036).
+    /// Returns the change of the active tab.
     fn duplicate(&mut self, window: &Window, id: TabId) -> Option<Switch> {
-        let index = self.tabs.index_of(id)?;
         self.refolder(window, id);
         let tab = self.tabs.get(id)?;
         let here = tab.launch_here(self.shells.system());
@@ -1692,7 +1687,7 @@ impl Tabs {
             tab.linux_home.clone(),
             tab.distribution.clone(),
         );
-        let copy = self.open_tab(window, launch, here.as_ref());
+        let copy = self.open_tab(window, launch, here.as_ref(), Some(id))?;
         if let Some(tab) = self.tabs.get_mut(copy) {
             tab.name = name;
             tab.linux_home = linux_home;
@@ -1707,9 +1702,6 @@ impl Tabs {
                 tab.set_folder(new, self.shells.home());
             }
         }
-        // It cannot fail: the copy is the last tab, after the one at
-        // `index`.
-        let _ = self.tabs.move_tab(copy, index + 1);
         self.bar.tabs_changed(&self.tabs);
         self.tabs.activate(copy).ok().flatten()
     }
@@ -1732,15 +1724,23 @@ impl Tabs {
         }
     }
 
-    /// Opens a tab at the end, whose session runs what `launch` says, or
-    /// what `here` says, if it is `launch` in another folder, with the grid
-    /// that fills the window. Returns its identifier.
-    fn open_tab(&mut self, window: &Window, launch: Launch, here: Option<&Launch>) -> TabId {
+    /// Opens a tab whose session runs what `launch` says, or what `here`
+    /// says, if it is `launch` in another folder, with the grid that fills
+    /// the window: at the end or, with `after`, right after that tab and in
+    /// its group (ADR 0044). Returns its identifier, or `None` if the window
+    /// has no tab `after`.
+    fn open_tab(
+        &mut self,
+        window: &Window,
+        launch: Launch,
+        here: Option<&Launch>,
+        after: Option<TabId>,
+    ) -> Option<TabId> {
         let grid = self.view.window_grid();
         let cell = self.view.cell();
         let waker = window.waker();
         let environment = self.shells.environment();
-        let Ok(id) = self.tabs.try_open_with(|id| {
+        let start = |id| {
             Ok::<_, Infallible>(Tab::start(
                 launch,
                 here,
@@ -1750,8 +1750,12 @@ impl Tabs {
                 &waker,
                 id,
             ))
-        });
-        id
+        };
+        let Ok(id) = match after {
+            Some(after) => self.tabs.try_open_after_with(after, start).ok()?,
+            None => self.tabs.try_open_with(start),
+        };
+        Some(id)
     }
 
     /// Starts again, at `now`, the program of the tab `id`, if it ended
