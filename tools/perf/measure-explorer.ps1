@@ -21,7 +21,8 @@ one, against the budget of its subphase:
   panel without entries, up to the frame that draws them; F5, which reads
   the folder again, up to the frame of its entries; and, after Esc closed
   the panel, Ctrl+Shift+E again, up to its first frame, with the entries
-  that the panel kept. Budget: 50 ms (subphase 5.1).
+  that the panel kept. Budgets: 50 ms (subphase 5.1), and 16 ms to open it
+  again (subphase 5.7).
 - filter: in that folder, the keys of a few typings, each up to its frame,
   with a pause after each one, as the benchmark of the filter types them: a
   word letter by letter (cancion), Backspace back to nothing, a letter that
@@ -38,18 +39,27 @@ one, against the budget of its subphase:
 - wsl-open, wsl-filter and wsl-search: the same three through 9P, in the
   first distribution of WSL that meiga finds, the default one first: a
   folder of 5 000 entries made in its /var/tmp through \\wsl.localhost, and
-  removed at the end, and the search below /usr. No budget yet: only the
-  numbers.
+  removed at the end, and the search below /usr. The same budgets, with the
+  distribution started, but in the search, where only the first of -Names,
+  near the folder, has one: the names deep below take seconds through 9P,
+  and the limit of 5 s of the walk bounds them (subphase 5.7, ADR 0043).
 - idle: -Rounds rounds, each in a new meiga: its private memory before the
   panel opens, with it open on the 5 000 entries, after a search below
-  -Repos, and some seconds after closing it; and, over -IdleSeconds, with
-  the panel open after that search, once the caret of the filter stopped
-  blinking (the caret timeout of Windows), and after closing it: its
-  wake-ups per second (the context switches of its threads, and of the
-  thread of its window), its processor, the frames that it drew, its
-  threads, and the ones named folder reader and folder search. Nothing
-  should wake the window, and no thread should read or search once the
-  panel is closed.
+  -Repos, and some seconds after closing it, also over the one before; and,
+  over -IdleSeconds, with the panel open after that search, once the caret
+  of the filter stopped blinking (the caret timeout of Windows), and after
+  closing it: its wake-ups per second (the context switches of its threads,
+  of the thread of its window, and of the threads of the explorer, named
+  folder reader and folder search), its processor, the frames that it drew,
+  its threads, and the ones of the explorer. Nothing of meiga should wake,
+  and no thread should read or search once the panel is closed. Budgets
+  (subphase 5.7, ADR 0043): no wake-up of the window nor of the explorer,
+  no frame and 0.0 % of a core (below 0.05), no thread of the explorer
+  after closing the panel; and over the memory before: below 1 MB with the
+  panel open, 20 MB after a search, which stops at 100 000 names, and 3 MB
+  after closing it. The other threads of meiga are of Windows, as its
+  thread pool, which ends its workers some seconds after a search: their
+  wake-ups count only in the ones of meiga, without a budget.
 
 meiga draws at most one frame per interval, 33 ms in a session of Remote
 Desktop and 17 ms in a local one (ADR 0017), and a change that draws
@@ -1824,8 +1834,9 @@ function Get-Point($Meiga, [int]$Round, [string]$Point) {
 }
 
 # What meiga uses over -IdleSeconds, doing nothing: its context switches,
-# which are its wake-ups, of all its threads and of the one of its window;
-# its processor; the lines of its frame log; and its threads at the end.
+# which are its wake-ups, of all its threads, of the one of its window and
+# of the ones of the explorer; its processor; the lines of its frame log;
+# and its threads at the end.
 function Measure-Idle($Meiga, [int]$Round, [string]$State) {
     $reader = $Meiga.Reader
     $null = $reader.Poll()
@@ -1840,38 +1851,50 @@ function Measure-Idle($Meiga, [int]$Round, [string]$State) {
     for ($index = $from; $index -lt $reader.All.Count; $index++) {
         if ($reader.All[$index].IsFrame) { $frames++ }
     }
+    $readers = @($procs::Named($after, 'folder reader'))
+    $searches = @($procs::Named($after, 'folder search'))
+    $explorer = 0L
+    foreach ($thread in $readers + $searches) { $explorer += $procs::Switches($before, $after, [long]$thread.Id) }
     [pscustomobject][ordered]@{
         round = $Round
         state = $State
         seconds = [Math]::Round($seconds, 2)
         wakeups_per_s = [Math]::Round($procs::Switches($before, $after, 0) / $seconds, 2)
         window_wakeups_per_s = [Math]::Round($procs::Switches($before, $after, [long]$Meiga.Thread) / $seconds, 2)
+        explorer_wakeups_per_s = [Math]::Round($explorer / $seconds, 2)
         cpu_pct = [Math]::Round(($after.Cpu - $before.Cpu) / 10000.0 / ($seconds * 1000) * 100, 3)
         mcycles_per_s = [Math]::Round(($after.Cycles - $before.Cycles) / 1e6 / $seconds, 3)
         frames = $frames
         lines = $reader.All.Count - $from
         threads = $after.ThreadCount
-        folder_reader = $procs::Named($after, 'folder reader').Count
-        folder_search = $procs::Named($after, 'folder search').Count
+        folder_reader = $readers.Count
+        folder_search = $searches.Count
         private_mb = [Math]::Round($after.PrivateBytes / 1MB, 2)
     }
 }
 
 # Waits until the search below the folder walked and filtered all: its
-# thread, folder search, then waits for another filter, which it does for
-# 200 ms in a row, while it walks only for moments, for the disk.
+# thread, folder search, then waits for another filter, on its condition
+# variable, with the wait reason WrAlertByThreadId (37), for 200 ms in a
+# row. While it walks, it also waits for the disk, with others, as
+# Executive (0), at times for longer than that; and so, if a version of
+# Windows waited otherwise, a wait of 2 s without a context switch says it
+# too.
 function Wait-SearchEnd($Meiga, [int]$TimeoutMs) {
     $clock = [Diagnostics.Stopwatch]::StartNew()
     $since = $null
+    $switches = -1L
     while ($true) {
         $threads = $procs::Named($procs::Of($Meiga.Id), 'folder search')
         if ($threads.Count -eq 0) { return }
-        if ($threads[0].State -eq 5) {
-            if ($null -eq $since) { $since = [Diagnostics.Stopwatch]::StartNew() }
-            elseif ($since.ElapsedMilliseconds -ge 200) { return }
+        $thread = $threads[0]
+        if ($thread.State -eq 5 -and [long]$thread.Switches -eq $switches) {
+            $condition = $thread.WaitReason -eq 37
+            if (($condition -and $since.ElapsedMilliseconds -ge 200) -or $since.ElapsedMilliseconds -ge 2000) { return }
         }
         else {
-            $since = $null
+            $since = [Diagnostics.Stopwatch]::StartNew()
+            $switches = if ($thread.State -eq 5) { [long]$thread.Switches } else { -1L }
         }
         if ($clock.ElapsedMilliseconds -ge $TimeoutMs) {
             throw "The search below the folder did not end its walk in $($TimeoutMs / 1000) s."
@@ -1957,18 +1980,22 @@ function Add-Row([string]$Unit, [string]$Metric, [string]$Of, $Values, $Budget, 
         })
 }
 
-function Add-OpenRows([string]$Name, $Budget) {
+# The rows of a unit of the panel, open or wsl-open, with the same budgets:
+# 50 ms up to the entries of a folder (subphase 5.1), and 16 ms to open the
+# panel again with the ones that it kept (subphase 5.7).
+function Add-OpenRows([string]$Name) {
     $samples = @($script:Samples[$Name] | Where-Object { $_.counted })
     $labels = [ordered]@{
         open = 'Ctrl+Shift+E from another folder: key to its entries'
         F5 = 'F5: key to the entries read again'
         reopen = 'Ctrl+Shift+E again: key to the entries that it kept'
     }
+    $budgets = @{ open = 50; F5 = 50; reopen = 16 }
     foreach ($what in $labels.Keys) {
         $these = @($samples | Where-Object { $_.what -eq $what })
         $reading = @($these | Where-Object { $_.reading }).Count
         $note = if ($reading) { "$reading said Reading... first" } else { '' }
-        Add-Row $Name $labels[$what] 'ms' @($these | ForEach-Object { $_.latency_ms }) $Budget $note
+        Add-Row $Name $labels[$what] 'ms' @($these | ForEach-Object { $_.latency_ms }) $budgets[$what] $note
     }
 }
 
@@ -1984,7 +2011,9 @@ function Add-FilterRows([string]$Name, $Budget) {
     Add-Row $Name 'every key' 'ms' @($samples | ForEach-Object { $_.latency_ms }) $Budget $note
 }
 
-function Add-SearchRows([string]$Name, $Budget) {
+# The rows of a unit of the search. With -Near, through 9P, only the first
+# of -Names, near the folder, has the budget (ADR 0043).
+function Add-SearchRows([string]$Name, $Budget, [switch]$Near) {
     $samples = @($script:Samples[$Name] | Where-Object { $_.counted })
     foreach ($text in $Names) {
         foreach ($mode in 'pasted', 'typed') {
@@ -2016,11 +2045,17 @@ function Add-SearchRows([string]$Name, $Budget) {
             else {
                 $metric = "$text, pasted: key to the first entries found below"
             }
-            Add-Row $Name $metric 'ms' @($found | ForEach-Object { $_.latency_ms }) $Budget ($notes -join '; ')
+            $judged = if (-not $Near -or $text -ceq $Names[0]) { $Budget } else { $null }
+            Add-Row $Name $metric 'ms' @($found | ForEach-Object { $_.latency_ms }) $judged ($notes -join '; ')
         }
     }
 }
 
+# The rows of the idle unit, with the budgets of subphase 5.7 (ADR 0043):
+# nothing of meiga wakes, but the threads of Windows, which count only in
+# the wake-ups of meiga; 0.0 % of a core, below 0.05; no thread of the
+# explorer once the panel is closed; and the memory over the one before
+# the panel opens.
 function Add-IdleRows {
     $windows = @($script:Samples['idle-windows'])
     $states = [ordered]@{ open = 'panel open, caret stopped'; closed = 'panel closed' }
@@ -2028,8 +2063,9 @@ function Add-IdleRows {
         $these = @($windows | Where-Object { $_.state -eq $state })
         $label = $states[$state]
         Add-Row 'idle' "$label`: wake-ups of meiga" '/s' @($these | ForEach-Object { $_.wakeups_per_s }) $null
-        Add-Row 'idle' "$label`: wake-ups of the thread of its window" '/s' @($these | ForEach-Object { $_.window_wakeups_per_s }) $null
-        Add-Row 'idle' "$label`: processor" '% of a core' @($these | ForEach-Object { $_.cpu_pct }) $null
+        Add-Row 'idle' "$label`: wake-ups of the thread of its window" '/s' @($these | ForEach-Object { $_.window_wakeups_per_s }) 0
+        Add-Row 'idle' "$label`: wake-ups of the threads of the explorer" '/s' @($these | ForEach-Object { $_.explorer_wakeups_per_s }) 0
+        Add-Row 'idle' "$label`: processor" '% of a core' @($these | ForEach-Object { $_.cpu_pct }) 0.05
         Add-Row 'idle' "$label`: frames in $IdleSeconds s" 'frames' @($these | ForEach-Object { $_.frames }) 0
         Add-Row 'idle' "$label`: threads named folder reader" 'threads' @($these | ForEach-Object { $_.folder_reader }) 0
         $searching = if ($state -eq 'closed') { 0 } else { $null }
@@ -2042,11 +2078,22 @@ function Add-IdleRows {
         search = 'after a search below -Repos'
         closed = "$settleSeconds s after closing the panel"
     }
+    $budgets = @{ open = 1; search = 20; closed = 3 }
     foreach ($point in $labels.Keys) {
         $these = @($points | Where-Object { $_.point -eq $point })
         if ($these.Count -eq 0) { continue }
         Add-Row 'idle' "private memory, $($labels[$point])" 'MB' @($these | ForEach-Object { $_.private_mb }) $null
+        if ($point -ne 'before') {
+            $over = foreach ($sample in $these) {
+                $first = $points | Where-Object { $_.round -eq $sample.round -and $_.point -eq 'before' } | Select-Object -First 1
+                if ($first) { $sample.private_mb - $first.private_mb }
+            }
+            Add-Row 'idle' "private memory over the one before, $($labels[$point])" 'MB' @($over) $budgets[$point]
+        }
         Add-Row 'idle' "threads, $($labels[$point])" 'threads' @($these | ForEach-Object { $_.threads }) $null
+        if ($point -eq 'closed') {
+            Add-Row 'idle' "threads of the explorer, $($labels[$point])" 'threads' @($these | ForEach-Object { $_.folder_reader + $_.folder_search }) 0
+        }
     }
 }
 
@@ -2087,7 +2134,7 @@ function Show-Summary {
     Write-Host ''
     Write-Host $text
     [IO.File]::AppendAllText($logFile, "$text`n", $utf8)
-    Write-Log 'Times from the key to the moment that the script read the line of its frame: an upper bound. Budgets: 50 ms (5.1), 16 ms (5.3) and 100 ms (5.4); none yet through 9P.'
+    Write-Log 'Times from the key to the moment that the script read the line of its frame: an upper bound. Budgets: 50 ms (5.1), 16 ms (5.3) and 100 ms (5.4), also through 9P, and the ones of opening the panel again, of idle and of memory (5.7, ADR 0043).'
 }
 
 # The exception of a disturbance, inside the ones that PowerShell wraps
@@ -2367,7 +2414,7 @@ try {
 
     $plan = [Collections.Generic.List[object]]::new()
     if ('Open' -in $selected) {
-        $plan.Add([pscustomobject]@{ Name = 'open'; Lists = @('open'); Body = { Invoke-OpenUnit 'open' $madeUp }; Rows = { Add-OpenRows 'open' 50 } })
+        $plan.Add([pscustomobject]@{ Name = 'open'; Lists = @('open'); Body = { Invoke-OpenUnit 'open' $madeUp }; Rows = { Add-OpenRows 'open' } })
     }
     if ('Filter' -in $selected) {
         $plan.Add([pscustomobject]@{ Name = 'filter'; Lists = @('filter'); Body = { Invoke-FilterUnit 'filter' $madeUp }; Rows = { Add-FilterRows 'filter' 16 } })
@@ -2376,11 +2423,11 @@ try {
         $plan.Add([pscustomobject]@{ Name = 'search'; Lists = @('search', 'search-keys'); Body = { Invoke-SearchUnit 'search' $Repos }; Rows = { Add-SearchRows 'search' 100 } })
     }
     if ($wslMadeUp) {
-        $plan.Add([pscustomobject]@{ Name = 'wsl-open'; Lists = @('wsl-open'); Body = { Invoke-OpenUnit 'wsl-open' $wslMadeUp }; Rows = { Add-OpenRows 'wsl-open' $null } })
-        $plan.Add([pscustomobject]@{ Name = 'wsl-filter'; Lists = @('wsl-filter'); Body = { Invoke-FilterUnit 'wsl-filter' $wslMadeUp }; Rows = { Add-FilterRows 'wsl-filter' $null } })
+        $plan.Add([pscustomobject]@{ Name = 'wsl-open'; Lists = @('wsl-open'); Body = { Invoke-OpenUnit 'wsl-open' $wslMadeUp }; Rows = { Add-OpenRows 'wsl-open' } })
+        $plan.Add([pscustomobject]@{ Name = 'wsl-filter'; Lists = @('wsl-filter'); Body = { Invoke-FilterUnit 'wsl-filter' $wslMadeUp }; Rows = { Add-FilterRows 'wsl-filter' 16 } })
         $plan.Add([pscustomobject]@{
                 Name = 'wsl-search'; Lists = @('wsl-search', 'wsl-search-keys'); Body = { Invoke-SearchUnit 'wsl-search' "\\wsl.localhost\$distribution\usr" }
-                Rows = { Add-SearchRows 'wsl-search' $null }
+                Rows = { Add-SearchRows 'wsl-search' 100 -Near }
             })
     }
     if ('Idle' -in $selected) {
