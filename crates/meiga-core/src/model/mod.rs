@@ -18,7 +18,15 @@
 //! focus will be on one of them: the model will keep the layout, and the
 //! program will draw each visible tab in its own place. What the program
 //! already asks by name keeps its meaning.
+//!
+//! Since subphase 6.1, the tabs of a window can go in [`Group`]s, as in
+//! Chrome (ADR 0044): a name, a colour and whether the group is collapsed.
+//! The tabs of a group always go together, and a group always has tabs: the
+//! last tab that leaves it takes it away. The bar hides the tabs of a
+//! collapsed group, all but the active tab, as Firefox does
+//! ([`Window::is_hidden`]).
 
+mod group;
 mod window;
 
 #[cfg(test)]
@@ -27,7 +35,8 @@ mod tests;
 use std::fmt;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-pub use window::{Close, Closed, Switch, Tab, Window};
+pub use group::{Group, GroupColor};
+pub use window::{Close, Closed, GroupClose, Switch, Tab, Window};
 
 /// Identifies a tab while meiga runs. Two tabs never get the same identifier,
 /// not even in different windows, so a tab could keep its own if it moved to
@@ -73,6 +82,24 @@ impl WindowId {
     }
 }
 
+/// Identifies a group of tabs while meiga runs, as [`TabId`] identifies a
+/// tab: two groups never get the same identifier, not even in different
+/// windows or after one of them goes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct GroupId(u64);
+
+impl GroupId {
+    fn next() -> Self {
+        static NEXT: AtomicU64 = AtomicU64::new(1);
+        Self(take(&NEXT))
+    }
+
+    /// The number of the identifier.
+    pub const fn get(self) -> u64 {
+        self.0
+    }
+}
+
 /// Takes the next number of a counter. Only that a number never comes out
 /// twice matters, not its order with respect to other memory, so `Relaxed` is
 /// enough. At a million tabs per second, 64 bits would last over 500 000
@@ -88,6 +115,16 @@ pub enum Error {
     NoSuchTab(TabId),
     /// The position, counted from 0, is past the last tab.
     OutOfRange { index: usize, count: usize },
+    /// The window has no group with this identifier: for example, its last
+    /// tab left it.
+    NoSuchGroup(GroupId),
+    /// A group cannot start at this position, counted from 0, because its
+    /// tabs would go past the last tab: the last position where it can start
+    /// is `last`.
+    GroupOutOfRange { index: usize, last: usize },
+    /// A group cannot start at this position, counted from 0, because it
+    /// would split this other group.
+    SplitsGroup { index: usize, group: GroupId },
 }
 
 impl fmt::Display for Error {
@@ -97,6 +134,14 @@ impl fmt::Display for Error {
             Self::OutOfRange { index, count } => {
                 let tabs = if *count == 1 { "tab" } else { "tabs" };
                 write!(f, "position {index} is out of range for {count} {tabs}")
+            }
+            Self::NoSuchGroup(id) => write!(f, "the window has no group {}", id.get()),
+            Self::GroupOutOfRange { index, last } => write!(
+                f,
+                "the group cannot start at position {index}: the last one is {last}"
+            ),
+            Self::SplitsGroup { index, group } => {
+                write!(f, "position {index} is inside the group {}", group.get())
             }
         }
     }
