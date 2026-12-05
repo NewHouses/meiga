@@ -306,6 +306,82 @@ public static bool ClearClipboard()
     finally { CloseClipboard(); }
 }
 
+[DllImport("user32.dll")]
+static extern IntPtr GetClipboardData(uint format);
+
+[DllImport("user32.dll")]
+static extern IntPtr SetClipboardData(uint format, IntPtr memory);
+
+[DllImport("user32.dll", CharSet = CharSet.Unicode)]
+static extern uint RegisterClipboardFormatW(string name);
+
+[DllImport("kernel32.dll")]
+static extern IntPtr GlobalAlloc(uint flags, UIntPtr bytes);
+
+[DllImport("kernel32.dll")]
+static extern IntPtr GlobalLock(IntPtr memory);
+
+[DllImport("kernel32.dll")]
+static extern bool GlobalUnlock(IntPtr memory);
+
+[DllImport("kernel32.dll")]
+static extern IntPtr GlobalFree(IntPtr memory);
+
+// The text of the clipboard, or null while another program keeps it open,
+// or if it has no text. Get-Clipboard of PowerShell 7 gives an empty text
+// then, as if the clipboard had it.
+public static string GetText()
+{
+    if (!OpenClipboard(IntPtr.Zero)) return null;
+    try
+    {
+        // CF_UNICODETEXT
+        IntPtr data = GetClipboardData(13);
+        if (data == IntPtr.Zero) return null;
+        IntPtr text = GlobalLock(data);
+        if (text == IntPtr.Zero) return null;
+        try { return Marshal.PtrToStringUni(text); }
+        finally { GlobalUnlock(data); }
+    }
+    finally { CloseClipboard(); }
+}
+
+// Puts a text in the clipboard, with the format that keeps it out of the
+// clipboard history of Windows and of the cloud clipboard,
+// ExcludeClipboardContentFromMonitorProcessing. Returns whether it could:
+// another program can keep the clipboard open.
+public static bool SetText(string text)
+{
+    if (!OpenClipboard(IntPtr.Zero)) return false;
+    try
+    {
+        return EmptyClipboard() && PutClipboard(13, System.Text.Encoding.Unicode.GetBytes(text + "\0"))
+            && PutClipboard(RegisterClipboardFormatW("ExcludeClipboardContentFromMonitorProcessing"), new byte[4]);
+    }
+    finally { CloseClipboard(); }
+}
+
+// Gives the clipboard, open, a copy of bytes in a format; the clipboard owns
+// the memory once it takes it.
+static bool PutClipboard(uint format, byte[] bytes)
+{
+    if (format == 0) return false;
+    // GMEM_MOVEABLE
+    IntPtr memory = GlobalAlloc(0x0002, new UIntPtr((uint)bytes.Length));
+    if (memory == IntPtr.Zero) return false;
+    IntPtr target = GlobalLock(memory);
+    if (target == IntPtr.Zero)
+    {
+        GlobalFree(memory);
+        return false;
+    }
+    Marshal.Copy(bytes, 0, target, bytes.Length);
+    GlobalUnlock(memory);
+    if (SetClipboardData(format, memory) != IntPtr.Zero) return true;
+    GlobalFree(memory);
+    return false;
+}
+
 // The priority of the thread of a process whose name is `name`, or null if
 // the process has none, or has ended.
 public static int? PriorityOf(int process, string name)
@@ -516,13 +592,9 @@ if ($api::CountClipboardFormats() -gt 0) {
     }
     $read = $false
     for ($try = 0; $try -lt 40 -and -not $read; $try++) {
-        try {
-            $saved = Get-Clipboard -Raw
-            $read = $true
-        }
-        catch {
-            Start-Sleep -Milliseconds 50
-        }
+        $saved = $api::GetText()
+        $read = $null -ne $saved
+        if (-not $read) { Start-Sleep -Milliseconds 50 }
     }
     if (-not $read) {
         throw 'Could not read the clipboard, which another program keeps open: the check did not change it.'
@@ -713,7 +785,7 @@ function Get-Title {
 # The text of the clipboard: nothing if it has none, or if another program
 # keeps it open.
 function Get-Text {
-    try { Get-Clipboard -Raw } catch { $null }
+    $api::GetText()
 }
 
 # Types a shortcut, such as "Ctrl+Shift+T": sets its modifier keys down, and
@@ -900,7 +972,7 @@ try {
 
     # 6. A title, and text for the clipboard, while it is hidden.
     $sentinel = "meiga-check-tabs-$PID"
-    Wait-For { try { Set-Clipboard -Value $sentinel } catch { $null }; (Get-Text) -ceq $sentinel } `
+    Wait-For { $api::SetText($sentinel) -and (Get-Text) -ceq $sentinel } `
     { "Could not put '$sentinel' in the clipboard." }
     $title = Get-Title
     $null = Invoke-Step 'write a title and copy text while it is hidden'
@@ -1034,7 +1106,7 @@ finally {
     # The text that the clipboard had, or nothing.
     for ($try = 0; $try -lt 20; $try++) {
         $restored = if ($null -ne $saved) {
-            try { Set-Clipboard -Value $saved; (Get-Text) -ceq $saved } catch { $false }
+            $api::SetText($saved) -and (Get-Text) -ceq $saved
         }
         else {
             $api::ClearClipboard()

@@ -443,6 +443,82 @@ public static bool ClearClipboard()
     finally { CloseClipboard(); }
 }
 
+[DllImport("user32.dll")]
+static extern IntPtr GetClipboardData(uint format);
+
+[DllImport("user32.dll")]
+static extern IntPtr SetClipboardData(uint format, IntPtr memory);
+
+[DllImport("user32.dll", CharSet = CharSet.Unicode)]
+static extern uint RegisterClipboardFormatW(string name);
+
+[DllImport("kernel32.dll")]
+static extern IntPtr GlobalAlloc(uint flags, UIntPtr bytes);
+
+[DllImport("kernel32.dll")]
+static extern IntPtr GlobalLock(IntPtr memory);
+
+[DllImport("kernel32.dll")]
+static extern bool GlobalUnlock(IntPtr memory);
+
+[DllImport("kernel32.dll")]
+static extern IntPtr GlobalFree(IntPtr memory);
+
+// The text of the clipboard, or null while another program keeps it open,
+// or if it has no text. Get-Clipboard of PowerShell 7 gives an empty text
+// then, as if the clipboard had it.
+public static string GetText()
+{
+    if (!OpenClipboard(IntPtr.Zero)) return null;
+    try
+    {
+        // CF_UNICODETEXT
+        IntPtr data = GetClipboardData(13);
+        if (data == IntPtr.Zero) return null;
+        IntPtr text = GlobalLock(data);
+        if (text == IntPtr.Zero) return null;
+        try { return Marshal.PtrToStringUni(text); }
+        finally { GlobalUnlock(data); }
+    }
+    finally { CloseClipboard(); }
+}
+
+// Puts a text in the clipboard, with the format that keeps it out of the
+// clipboard history of Windows and of the cloud clipboard,
+// ExcludeClipboardContentFromMonitorProcessing. Returns whether it could:
+// another program can keep the clipboard open.
+public static bool SetText(string text)
+{
+    if (!OpenClipboard(IntPtr.Zero)) return false;
+    try
+    {
+        return EmptyClipboard() && PutClipboard(13, System.Text.Encoding.Unicode.GetBytes(text + "\0"))
+            && PutClipboard(RegisterClipboardFormatW("ExcludeClipboardContentFromMonitorProcessing"), new byte[4]);
+    }
+    finally { CloseClipboard(); }
+}
+
+// Gives the clipboard, open, a copy of bytes in a format; the clipboard owns
+// the memory once it takes it.
+static bool PutClipboard(uint format, byte[] bytes)
+{
+    if (format == 0) return false;
+    // GMEM_MOVEABLE
+    IntPtr memory = GlobalAlloc(0x0002, new UIntPtr((uint)bytes.Length));
+    if (memory == IntPtr.Zero) return false;
+    IntPtr target = GlobalLock(memory);
+    if (target == IntPtr.Zero)
+    {
+        GlobalFree(memory);
+        return false;
+    }
+    Marshal.Copy(bytes, 0, target, bytes.Length);
+    GlobalUnlock(memory);
+    if (SetClipboardData(format, memory) != IntPtr.Zero) return true;
+    GlobalFree(memory);
+    return false;
+}
+
 // The long form of the path of a folder that exists: with the long names of
 // the folders that have a short one too, as RUNNER~1.
 public static string LongPathOf(string path)
@@ -740,13 +816,9 @@ if ($api::CountClipboardFormats() -gt 0) {
     }
     $read = $false
     for ($try = 0; $try -lt 40 -and -not $read; $try++) {
-        try {
-            $saved = Get-Clipboard -Raw
-            $read = $true
-        }
-        catch {
-            Start-Sleep -Milliseconds 50
-        }
+        $saved = $api::GetText()
+        $read = $null -ne $saved
+        if (-not $read) { Start-Sleep -Milliseconds 50 }
     }
     if (-not $read) {
         throw 'Could not read the clipboard, which another program keeps open: the check did not change it.'
@@ -1316,13 +1388,14 @@ function Open-TabMenu([int]$Count, [int]$Index, [string]$What) {
 # The text of the clipboard: nothing if it has none, or if another program
 # keeps it open.
 function Get-Text {
-    try { Get-Clipboard -Raw } catch { $null }
+    $api::GetText()
 }
 
-# Puts $Text in the clipboard. Another program can keep it open for a moment,
-# such as the clipboard history of Windows: then, it tries again.
+# Puts $Text in the clipboard, out of the clipboard history of Windows and
+# of the cloud clipboard. Another program can keep it open for a moment, such
+# as the clipboard history: then, it tries again.
 function Set-Text([string]$Text) {
-    Wait-For { try { Set-Clipboard -Value $Text } catch { $null }; (Get-Text) -ceq $Text } `
+    Wait-For { $api::SetText($Text) -and (Get-Text) -ceq $Text } `
     { "Could not put '$(Show-Text $Text)' in the clipboard." }
 }
 
@@ -2128,7 +2201,7 @@ finally {
     # The text that the clipboard had, or nothing.
     for ($try = 0; $try -lt 20; $try++) {
         $restored = if ($null -ne $saved) {
-            try { Set-Clipboard -Value $saved; (Get-Text) -ceq $saved } catch { $false }
+            $api::SetText($saved) -and (Get-Text) -ceq $saved
         }
         else {
             $api::ClearClipboard()
