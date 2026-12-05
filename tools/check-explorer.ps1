@@ -121,10 +121,11 @@ count on the highlights that the pointer makes staying. It types each key
 with the key state that it needs, which it shares with the thread of the
 window (see check-tabs.ps1).
 
-The check uses the clipboard, to paste in the filter: if it had text, the
-check puts it back at the end, as text; if it has something else, such as an
-image or files, which it could not put back, the check stops before it
-changes it.
+The check uses the clipboard, to paste in the filter: if it had a plain
+text, the check puts it back at the end; if it has something else, such as
+an image, files or a rich text, which it could not put back, or a text that
+its program keeps out of the clipboard history, such as a password, which
+it clears later, the check stops before it changes it.
 
 It needs PowerShell 7 (pwsh) in the PATH, for the script in the terminal,
 and icacls, to make the folder that nobody can list.
@@ -281,9 +282,6 @@ public static extern bool SystemParametersInfoW(uint action, uint param, ref uin
 [DllImport("user32.dll")]
 public static extern int CountClipboardFormats();
 
-[DllImport("user32.dll")]
-[return: MarshalAs(UnmanagedType.Bool)]
-public static extern bool IsClipboardFormatAvailable(uint format);
 
 [DllImport("user32.dll")]
 [return: MarshalAs(UnmanagedType.Bool)]
@@ -333,34 +331,59 @@ static extern bool GlobalUnlock(IntPtr memory);
 static extern IntPtr GlobalFree(IntPtr memory);
 
 // The formats that come with a text without being part of it, which SetText
-// can leave out: the ones of OLE and of .NET, the one of Remote Desktop, and
-// the ones that keep a text out of the clipboard history.
-static readonly string[] Plumbing = { "DataObject", "Ole Private Data", "System.String", "Terminal Services Private Data",
-    "ExcludeClipboardContentFromMonitorProcessing", "CanIncludeInClipboardHistory", "CanUploadToCloudClipboard", "Clipboard Viewer Ignore" };
+// can leave out: the ones of OLE and of .NET, and the one of Remote Desktop.
+static readonly string[] Plumbing = { "DataObject", "Ole Private Data", "System.String", "Terminal Services Private Data" };
 
-// Whether the clipboard has only a text, which SetText can put back: a text,
-// in the formats of a text, and the ones that only come with it; not an
-// image, files, nor the formats of a rich text, as HTML, which come with
-// their text. Null while another program keeps the clipboard open.
-public static bool? OnlyText()
+// The formats with which a program keeps a text out of the clipboard history
+// and of the cloud clipboard, or says whether it may go there, as password
+// managers do with the passwords that they copy, which they clear later; and
+// the mark of the texts that the tools of meiga put in the clipboard with the
+// first one, to tell them apart.
+static readonly string[] History = { "ExcludeClipboardContentFromMonitorProcessing", "CanIncludeInClipboardHistory",
+    "CanUploadToCloudClipboard", "Clipboard Viewer Ignore" };
+const string Mark = "MeigaToolsText";
+
+// What the clipboard has, opened once: "empty"; "text", a plain text, which
+// SetText can put back, in `text`: the formats of a text, and the ones that
+// only come with it, also the ones of the history with the mark of the tools
+// of meiga; "secret", a text that another program keeps out of the history,
+// as a password, which the check does not take; "other", anything else, as
+// an image, files or the formats of a rich text, as HTML, which come with
+// their text; or "busy", while another program keeps the clipboard open.
+public static string Peek(out string text)
 {
-    if (!OpenClipboard(IntPtr.Zero)) return null;
+    text = null;
+    if (CountClipboardFormats() == 0) return "empty";
+    if (!OpenClipboard(IntPtr.Zero)) return "busy";
     try
     {
-        bool text = false;
+        bool plain = false, history = false, marked = false;
         uint format = 0;
         while ((format = EnumClipboardFormats(format)) != 0)
         {
             // CF_TEXT, CF_OEMTEXT and CF_UNICODETEXT; and CF_LOCALE
-            if (format == 1 || format == 7 || format == 13) { text = true; continue; }
+            if (format == 1 || format == 7 || format == 13) { plain = true; continue; }
             if (format == 16) continue;
             var name = new System.Text.StringBuilder(256);
-            if (GetClipboardFormatNameW(format, name, name.Capacity) == 0 || Array.IndexOf(Plumbing, name.ToString()) < 0) return false;
+            string named = GetClipboardFormatNameW(format, name, name.Capacity) > 0 ? name.ToString() : null;
+            if (named == Mark) marked = true;
+            else if (Array.IndexOf(History, named) >= 0) history = true;
+            else if (Array.IndexOf(Plumbing, named) < 0) return "other";
         }
-        return text;
+        if (!plain) return "other";
+        if (history && !marked) return "secret";
+        // CF_UNICODETEXT
+        IntPtr data = GetClipboardData(13);
+        if (data == IntPtr.Zero) return "other";
+        IntPtr locked = GlobalLock(data);
+        if (locked == IntPtr.Zero) return "other";
+        try { text = Marshal.PtrToStringUni(locked); }
+        finally { GlobalUnlock(data); }
+        return "text";
     }
     finally { CloseClipboard(); }
 }
+
 // The text of the clipboard, or null while another program keeps it open,
 // or if it has no text. Get-Clipboard of PowerShell 7 gives an empty text
 // then, as if the clipboard had it.
@@ -382,15 +405,17 @@ public static string GetText()
 
 // Puts a text in the clipboard, with the format that keeps it out of the
 // clipboard history of Windows and of the cloud clipboard,
-// ExcludeClipboardContentFromMonitorProcessing. Returns whether it could:
-// another program can keep the clipboard open.
+// ExcludeClipboardContentFromMonitorProcessing, and the mark of the tools of
+// meiga. Returns whether it could: another program can keep the clipboard
+// open.
 public static bool SetText(string text)
 {
     if (!OpenClipboard(IntPtr.Zero)) return false;
     try
     {
         return EmptyClipboard() && PutClipboard(13, System.Text.Encoding.Unicode.GetBytes(text + "\0"))
-            && PutClipboard(RegisterClipboardFormatW("ExcludeClipboardContentFromMonitorProcessing"), new byte[4]);
+            && PutClipboard(RegisterClipboardFormatW("ExcludeClipboardContentFromMonitorProcessing"), new byte[4])
+            && PutClipboard(RegisterClipboardFormatW(Mark), new byte[4]);
     }
     finally { CloseClipboard(); }
 }
@@ -753,26 +778,24 @@ $null = $go.WaitOne()
 # The text that the clipboard has, which the check puts back at its end.
 # Another program can keep the clipboard open for a moment: then, it tries
 # again. If it cannot read it, or if the clipboard has something else than a
-# text, as an image, files or the formats of a rich text, which the check
-# could not put back, it stops before it changes it.
-$CF_UNICODETEXT = 13
+# plain text, as an image, files or the formats of a rich text, which the
+# check could not put back, or a text that its program keeps out of the
+# clipboard history, as a password, which it clears later, it stops before
+# it changes it.
 $saved = $null
-if ($api::CountClipboardFormats() -gt 0) {
-    $only = $null
-    for ($try = 0; $try -lt 40 -and $null -eq $only; $try++) {
-        $only = $api::OnlyText()
-        if ($null -eq $only) { Start-Sleep -Milliseconds 50 }
+$kind = 'busy'
+for ($try = 0; $try -lt 40 -and $kind -eq 'busy'; $try++) {
+    $kind = $api::Peek([ref]$saved)
+    if ($kind -eq 'busy') { Start-Sleep -Milliseconds 50 }
+}
+switch ($kind) {
+    'secret' {
+        throw 'The clipboard has a text that its program keeps out of the clipboard history, as a password, which the check does not take: copy another text, or empty it, and run the check again.'
     }
-    if ($only -eq $false) {
-        throw 'The clipboard has something else than a text, as an image, files or the formats of a rich text, which the check could not put back: copy a plain text, or empty it, and run the check again.'
+    'other' {
+        throw 'The clipboard has something else than a plain text, as an image, files or the formats of a rich text, which the check could not put back: copy a plain text, or empty it, and run the check again.'
     }
-    $read = $false
-    for ($try = 0; $try -lt 40 -and -not $read; $try++) {
-        $saved = $api::GetText()
-        $read = $null -ne $saved
-        if (-not $read) { Start-Sleep -Milliseconds 50 }
-    }
-    if (-not $read) {
+    'busy' {
         throw 'Could not read the clipboard, which another program keeps open: the check did not change it.'
     }
 }
