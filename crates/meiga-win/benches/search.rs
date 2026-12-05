@@ -2,8 +2,9 @@
 //! the search of the explorer finds have to come in less than 100 ms in
 //! `source\repos`, the gate of subphase 5.4, and through 9P, below `/usr`,
 //! the ones of the name near the folder (ADR 0043): if the ones of the
-//! folder that it makes up, or those, come later, it fails, with the exit
-//! code 1, also in CI, which has no WSL (subphase 5.7).
+//! folder that it makes up, or those, come later, or if it finds none in
+//! that folder, it fails, with the exit code 1, also in CI, which has no
+//! WSL (subphase 5.7).
 //!
 //! ```text
 //! cargo bench -p meiga-win --bench search -- [--rounds <n>] [<folder>...]
@@ -572,19 +573,27 @@ fn main() -> ExitCode {
         }
     }
     let _ = fs::remove_dir_all(&made);
-    let mut over = false;
-    if let Some((Some(typed), Some(pasted))) = gate {
-        println!(
-            "The gate of subphase 5.4, made up: the first entries found below {} repositories in {:.3} ms typed and {:.3} ms pasted, against a budget of {} ms in source\\repos.",
-            REPOSITORIES.len(),
-            milliseconds(typed),
-            milliseconds(pasted),
-            BUDGET.as_millis()
-        );
-        if typed.max(pasted) > BUDGET {
-            eprintln!("The gate of subphase 5.4 is over its budget.");
-            over = true;
+    let mut failed = false;
+    match gate {
+        Some((Some(typed), Some(pasted))) => {
+            println!(
+                "The gate of subphase 5.4, made up: the first entries found below {} repositories in {:.3} ms typed and {:.3} ms pasted, against a budget of {} ms in source\\repos.",
+                REPOSITORIES.len(),
+                milliseconds(typed),
+                milliseconds(pasted),
+                BUDGET.as_millis()
+            );
+            if typed.max(pasted) > BUDGET {
+                eprintln!("The gate of subphase 5.4 is over its budget.");
+                failed = true;
+            }
         }
+        // Its names are there: a search that finds none of them is broken.
+        Some(_) => {
+            eprintln!("The search found no entries below the folder that it made up.");
+            failed = true;
+        }
+        None => {}
     }
     match near {
         Some((Some(typed), Some(pasted))) => {
@@ -597,16 +606,16 @@ fn main() -> ExitCode {
             );
             if typed.max(pasted) > BUDGET {
                 eprintln!("The search through 9P is over its budget.");
-                over = true;
+                failed = true;
             }
         }
         Some(_) => println!(
-            "Through 9P, in WSL: no entry below /usr has {}, so its budget is left out.",
+            "Through 9P, in WSL: the search found no first entries of {} below /usr, typed or pasted, so its budget is left out.",
             NAMES[0].0
         ),
         None => {}
     }
-    if over {
+    if failed {
         return ExitCode::FAILURE;
     }
     ExitCode::SUCCESS
