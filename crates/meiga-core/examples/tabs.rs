@@ -14,7 +14,7 @@
 //! only the active tab, if it is in it, and how many tabs it hides:
 //! `{blue "logs": [b] +1}`. The commands:
 //!
-//! - `new` opens a tab at the end and activates it, as the button + will;
+//! - `new` opens a tab at the end and activates it, as the button + does;
 //! - `dup TAB` opens a tab right after a tab, in its group, and activates it,
 //!   as *Duplicate tab*;
 //! - `close TAB` closes a tab; closing the only one closes the window, and

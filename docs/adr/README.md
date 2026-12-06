@@ -260,6 +260,12 @@ graph TD
     A38 --> A42
     A40 --> A42
     A41 --> A42
+    A17 --> A43["0043 Os orzamentos do explorador"]
+    A37 --> A43
+    A38 --> A43
+    A39 --> A43
+    A40 --> A43
+    A42 --> A43
 ```
 
 Cada frecha significa «condiciona»: por exemplo, a política de licenzas (0006) limita que núcleo de terminal (0003) e que ConPTY (0004) se poden usar.
