@@ -1072,19 +1072,30 @@ fn closing_the_active_tab_skips_the_tabs_that_the_bar_hides() {
 
 #[test]
 fn closing_the_active_tab_when_the_bar_hides_all_the_others_activates_a_hidden_one() {
-    let (mut window, ids) = window(&["a", "b", "c", "d", "e"]);
-    let first = grouped(&mut window, &ids, &[0, 1]);
-    let second = grouped(&mut window, &ids, &[3, 4]);
-    window.collapse_group(first).unwrap();
-    window.collapse_group(second).unwrap();
+    {
+        let (mut window, ids) = window(&["a", "b", "c", "d", "e"]);
+        let first = grouped(&mut window, &ids, &[0, 1]);
+        let second = grouped(&mut window, &ids, &[3, 4]);
+        window.collapse_group(first).unwrap();
+        window.collapse_group(second).unwrap();
+        assert_eq!(window.activate(ids[2]), Ok(switched(ids[0], ids[2])));
+        assert_eq!(layout(&window), "{a b} [c] {d e}");
+        assert_eq!(window.close(ids[2]), removed("c", Some(ids[3])));
+        check(&window);
+        // It is shown, next to its group, which stays collapsed.
+        assert_eq!(layout(&window), "{a b} {[d] e}");
+        assert!(window.is_in_bar(ids[3]));
+        assert!(!window.is_in_bar(ids[4]));
+    }
+    // The one on its left, if it was the last one.
+    let (mut window, ids) = window(&["a", "b", "c"]);
+    let group = grouped(&mut window, &ids, &[0, 1]);
+    window.collapse_group(group).unwrap();
     assert_eq!(window.activate(ids[2]), Ok(switched(ids[0], ids[2])));
-    assert_eq!(layout(&window), "{a b} [c] {d e}");
-    assert_eq!(window.close(ids[2]), removed("c", Some(ids[3])));
+    assert_eq!(layout(&window), "{a b} [c]");
+    assert_eq!(window.close(ids[2]), removed("c", Some(ids[1])));
     check(&window);
-    // It is shown, next to its group, which stays collapsed.
-    assert_eq!(layout(&window), "{a b} {[d] e}");
-    assert!(window.is_in_bar(ids[3]));
-    assert!(!window.is_in_bar(ids[4]));
+    assert_eq!(layout(&window), "{a [b]}");
 }
 
 #[test]
@@ -1119,6 +1130,46 @@ fn closing_a_group_closes_its_tabs_and_activates_the_nearest_tab_shown() {
     );
     check(&window);
     assert_eq!(layout(&window), "[a] {d}");
+}
+
+#[test]
+fn closing_a_group_when_the_bar_hides_all_the_other_tabs_activates_a_hidden_one() {
+    // The one on its right, which the bar shows then next to its group.
+    {
+        let (mut window, ids) = window(&["a", "b", "c", "d"]);
+        let first = grouped(&mut window, &ids, &[0]);
+        let group = grouped(&mut window, &ids, &[1, 2]);
+        let last = grouped(&mut window, &ids, &[3]);
+        window.collapse_group(first).unwrap();
+        window.collapse_group(last).unwrap();
+        assert_eq!(window.activate(ids[1]), Ok(switched(ids[0], ids[1])));
+        assert_eq!(layout(&window), "{a} ([b] c) {d}");
+        assert_eq!(
+            window.close_group(group),
+            Ok(GroupClose::Removed(Closed {
+                contents: vec!["b", "c"],
+                activated: Some(ids[3]),
+            }))
+        );
+        check(&window);
+        assert_eq!(layout(&window), "{a} {[d]}");
+    }
+    // At the end, the one on its left.
+    let (mut window, ids) = window(&["a", "b", "c", "d"]);
+    let first = grouped(&mut window, &ids, &[0, 1]);
+    let group = grouped(&mut window, &ids, &[2, 3]);
+    window.collapse_group(first).unwrap();
+    assert_eq!(window.activate(ids[2]), Ok(switched(ids[0], ids[2])));
+    assert_eq!(layout(&window), "{a b} ([c] d)");
+    assert_eq!(
+        window.close_group(group),
+        Ok(GroupClose::Removed(Closed {
+            contents: vec!["c", "d"],
+            activated: Some(ids[1]),
+        }))
+    );
+    check(&window);
+    assert_eq!(layout(&window), "{a [b]}");
 }
 
 #[test]
@@ -1615,10 +1666,11 @@ impl Plain {
                 return self.tabs[index].0;
             }
         }
-        seen.insert("a hidden tab, as none is shown");
         if block.end < self.tabs.len() {
+            seen.insert("a hidden tab on the right, as none is shown");
             self.tabs[block.end].0
         } else {
+            seen.insert("a hidden tab on the left, as none is shown");
             self.tabs[block.start - 1].0
         }
     }
@@ -2148,7 +2200,8 @@ fn random_changes_with_groups_reach_the_rare_cases() {
         "a sibling on the left",
         "a shown tab after hidden ones",
         "a shown tab on the left",
-        "a hidden tab, as none is shown",
+        "a hidden tab on the right, as none is shown",
+        "a hidden tab on the left, as none is shown",
         "a moved tab goes into a group",
         "a moved tab leaves its group",
         "a moved tab takes its group",
