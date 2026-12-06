@@ -59,10 +59,10 @@
 //! Enter, and Enter with Shift or Ctrl, on the panel ask its tab for an
 //! action (subphase 5.5, ADR 0041): at the prompt of its shell, the command
 //! that takes it to a folder, or a path, written as a paste; or a tab right
-//! after it, in a folder. If the user typed something at the prompt, Ctrl+C
-//! cancels it first, and the command waits for the new prompt, at most 2 s,
-//! with the panel open. When the shell is not at its prompt, the note at the
-//! bottom of the panel says why.
+//! after it, and in its group (ADR 0044), in a folder. If the user typed
+//! something at the prompt, Ctrl+C cancels it first, and the command waits
+//! for the new prompt, at most 2 s, with the panel open. When the shell is
+//! not at its prompt, the note at the bottom of the panel says why.
 //!
 //! When the program of a tab ends with the exit code 0, the tab closes, as
 //! if the user had closed it, also while it is hidden: the last one closes
@@ -185,8 +185,9 @@ pub enum TabAction {
     Rename(TabId),
     /// The same with the tab that is shown: the keyboard asked for it.
     RenameActive,
-    /// Open a tab with the program of this one, right after it, in the
-    /// folder of its shell, if it can (ADR 0036), and show it.
+    /// Open a tab with the program of this one, right after it and in its
+    /// group (ADR 0044), in the folder of its shell, if it can (ADR 0036), and
+    /// show it.
     Duplicate(TabId),
     /// The same with the tab that is shown: the keyboard asked for it.
     DuplicateActive,

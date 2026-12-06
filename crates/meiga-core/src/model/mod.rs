@@ -24,7 +24,7 @@
 //! The tabs of a group always go together, and a group always has tabs: the
 //! last tab that leaves it takes it away. The bar hides the tabs of a
 //! collapsed group, all but the active tab, as Firefox does
-//! ([`Window::is_hidden`]).
+//! ([`Window::is_in_bar`]).
 
 mod group;
 mod window;

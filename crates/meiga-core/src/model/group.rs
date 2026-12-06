@@ -105,7 +105,7 @@ impl Group {
     }
 
     /// Whether the group is collapsed: the tab bar hides its tabs, all but
-    /// the active tab ([`Window::is_hidden`](super::Window::is_hidden)).
+    /// the active tab ([`Window::is_in_bar`](super::Window::is_in_bar)).
     pub const fn is_collapsed(&self) -> bool {
         self.collapsed
     }

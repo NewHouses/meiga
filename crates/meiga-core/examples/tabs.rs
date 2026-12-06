@@ -294,7 +294,7 @@ fn bar(window: &Window<String>) -> String {
         let range = window.group_range(group.id()).unwrap_or(index..index + 1);
         let mut inside: Vec<String> = tabs[range.clone()]
             .iter()
-            .filter(|tab| !window.is_hidden(tab.id()))
+            .filter(|tab| window.is_in_bar(tab.id()))
             .map(label)
             .collect();
         let hidden = range.len() - inside.len();

@@ -81,9 +81,12 @@ fn check_groups<T>(window: &Window<T>) {
             .group()
             .and_then(|group| window.group(group))
             .is_some_and(Group::is_collapsed);
-        assert_eq!(window.is_hidden(tab.id()), collapsed && tab.id() != active);
+        assert_eq!(window.is_in_bar(tab.id()), !collapsed || tab.id() == active);
     }
-    assert!(!window.is_hidden(active), "the active tab is hidden");
+    assert!(
+        window.is_in_bar(active),
+        "the bar does not show the active tab"
+    );
 }
 
 /// The answer to closing a tab that leaves the window.
@@ -885,11 +888,13 @@ fn a_tab_moved_next_to_a_group_does_not_go_into_it() {
         check(&window);
         assert_eq!(layout(&window), "(b c) [a] (d e)");
     }
-    let (mut window, ids) = window(&["a", "b", "c", "d"]);
-    grouped(&mut window, &ids, &[2, 3]);
-    assert_eq!(window.move_tab(ids[0], 1), Ok(()));
-    check(&window);
-    assert_eq!(layout(&window), "b [a] (c d)");
+    for (members, to, expected) in [(&[1, 2], 2, "(b c) [a] d"), (&[2, 3], 1, "b [a] (c d)")] {
+        let (mut window, ids) = window(&["a", "b", "c", "d"]);
+        grouped(&mut window, &ids, members);
+        assert_eq!(window.move_tab(ids[0], to), Ok(()));
+        check(&window);
+        assert_eq!(layout(&window), expected);
+    }
 }
 
 #[test]
@@ -1078,8 +1083,8 @@ fn closing_the_active_tab_when_the_bar_hides_all_the_others_activates_a_hidden_o
     check(&window);
     // It is shown, next to its group, which stays collapsed.
     assert_eq!(layout(&window), "{a b} {[d] e}");
-    assert!(!window.is_hidden(ids[3]));
-    assert!(window.is_hidden(ids[4]));
+    assert!(window.is_in_bar(ids[3]));
+    assert!(!window.is_in_bar(ids[4]));
 }
 
 #[test]
@@ -1189,23 +1194,23 @@ fn a_collapsed_group_hides_its_tabs_but_the_active_one() {
     check(&window);
     assert_eq!(layout(&window), "a {b [c] d} e");
     assert!(window.group(group).unwrap().is_collapsed());
-    let hidden: Vec<bool> = ids.iter().map(|id| window.is_hidden(*id)).collect();
-    assert_eq!(hidden, [false, true, false, true, false]);
+    let shown: Vec<bool> = ids.iter().map(|id| window.is_in_bar(*id)).collect();
+    assert_eq!(shown, [true, false, true, false, true]);
     // When another tab is active, the bar hides it too.
     assert_eq!(window.activate(ids[0]), Ok(switched(ids[2], ids[0])));
     check(&window);
-    assert!(window.is_hidden(ids[2]));
+    assert!(!window.is_in_bar(ids[2]));
     // A hidden tab can be activated: the group stays collapsed.
     assert_eq!(window.activate(ids[3]), Ok(switched(ids[0], ids[3])));
     check(&window);
     assert_eq!(layout(&window), "a {b c [d]} e");
-    assert!(!window.is_hidden(ids[3]));
+    assert!(window.is_in_bar(ids[3]));
     assert_eq!(window.expand_group(group), Ok(()));
     check(&window);
     assert_eq!(layout(&window), "a (b c [d]) e");
-    assert!(!window.is_hidden(ids[1]));
-    // A tab that is not in the window is not hidden.
-    assert!(!window.is_hidden(TabId::from_raw(0)));
+    assert!(window.is_in_bar(ids[1]));
+    // A tab that is not in the window is not in its bar.
+    assert!(!window.is_in_bar(TabId::from_raw(0)));
 }
 
 #[test]
@@ -1348,7 +1353,7 @@ fn a_group_or_a_tab_that_is_not_there_is_refused() {
     assert_eq!(window.new_group(ids[1]), Err(Error::NoSuchTab(ids[1])));
     assert_eq!(window.add_to_group(ids[1], group), closed);
     assert_eq!(window.remove_from_group(ids[1]), closed);
-    assert!(!window.is_hidden(ids[1]));
+    assert!(!window.is_in_bar(ids[1]));
     check(&window);
     assert_eq!(layout(&window), "[a] (c)");
 }
@@ -1373,8 +1378,14 @@ fn group_identifiers_never_repeat() {
 
 #[test]
 fn the_colours_have_names() {
-    let names: HashSet<&str> = GroupColor::ALL.iter().map(|color| color.name()).collect();
-    assert_eq!(names.len(), GroupColor::ALL.len());
+    // In the order of the palette, which is the one of Chrome.
+    let names: Vec<&str> = GroupColor::ALL.iter().map(|color| color.name()).collect();
+    assert_eq!(
+        names,
+        [
+            "blue", "purple", "pink", "red", "orange", "yellow", "green", "cyan"
+        ]
+    );
     for color in GroupColor::ALL {
         assert_eq!(GroupColor::from_name(color.name()), Some(color));
         assert_eq!(
@@ -1382,14 +1393,16 @@ fn the_colours_have_names() {
             Some(color)
         );
     }
-    assert_eq!(GroupColor::Blue.name(), "blue");
     assert_eq!(GroupColor::from_name("grey"), None);
     assert_eq!(GroupColor::from_name(""), None);
 }
-/// A change of the random test of the groups. The numbers choose a tab, a
-/// group or a position among the ones that there are when the change comes,
-/// and the high ones, sometimes, a tab, a group or a position that are not
-/// there.
+
+/// A change of the random test of the groups. Its numbers choose a tab, a
+/// group, a position, a name or a colour among the ones that there are when
+/// the change comes. Sometimes, they choose what is not there: the high
+/// numbers, a tab that closed, or a group that went or that is of another
+/// window, as any number does when there are no groups; and the positions,
+/// one past the last one.
 #[derive(Clone, Debug)]
 enum Change {
     Open,
@@ -1496,8 +1509,8 @@ impl Plain {
             .is_some_and(|group| self.groups[&group].2)
     }
 
-    fn hidden(&self, index: usize) -> bool {
-        self.tabs[index].0 != self.active && self.collapsed(index)
+    fn in_bar(&self, index: usize) -> bool {
+        self.tabs[index].0 == self.active || !self.collapsed(index)
     }
 
     /// The groups, in the order of the bar.
@@ -1544,13 +1557,8 @@ impl Plain {
 
     /// The content of the tab that takes the place of the active one when
     /// the tabs of `block`, which has it, close.
-    fn successor(
-        &self,
-        block: Range<usize>,
-        siblings: bool,
-        seen: &mut HashSet<&'static str>,
-    ) -> u32 {
-        if siblings && let Some(group) = self.tabs[block.start].1 {
+    fn successor(&self, block: Range<usize>, seen: &mut HashSet<&'static str>) -> u32 {
+        if let Some(group) = self.tabs[block.start].1 {
             if self.group_at(block.end) == Some(group) {
                 seen.insert("a sibling on the right");
                 return self.tabs[block.end].0;
@@ -1650,7 +1658,7 @@ impl Plain {
         prop_assert_eq!(groups, expected);
         prop_assert_eq!(self.groups.len(), window.groups().len());
         for (index, tab) in window.tabs().iter().enumerate() {
-            prop_assert_eq!(window.is_hidden(tab.id()), self.hidden(index));
+            prop_assert_eq!(window.is_in_bar(tab.id()), self.in_bar(index));
         }
         Ok(())
     }
@@ -1732,8 +1740,8 @@ fn run_changes(changes: &[Change], seen: &mut HashSet<&'static str>) -> Result<(
                     if count == 1 {
                         prop_assert_eq!(answer, Ok(Close::LastTab));
                     } else {
-                        let next = (tab == plain.active)
-                            .then(|| plain.successor(index..index + 1, true, seen));
+                        let next =
+                            (tab == plain.active).then(|| plain.successor(index..index + 1, seen));
                         plain.tabs.remove(index);
                         gone_groups.extend(plain.tidy());
                         if let Some(next) = next {
@@ -1802,7 +1810,7 @@ fn run_changes(changes: &[Change], seen: &mut HashSet<&'static str>) -> Result<(
                     from: ids[&plain.active],
                     to: ids[&target],
                 });
-                if plain.hidden(index) {
+                if !plain.in_bar(index) {
                     seen.insert("a hidden tab activated");
                 }
                 prop_assert_eq!(window.activate(ids[&target]), Ok(switch));
@@ -1819,7 +1827,7 @@ fn run_changes(changes: &[Change], seen: &mut HashSet<&'static str>) -> Result<(
                             (position + count - step) % count
                         }
                     })
-                    .find(|index| !plain.hidden(*index));
+                    .find(|index| plain.in_bar(*index));
                 if target.is_some_and(|index| {
                     index != (position + if next { 1 } else { count - 1 }) % count
                 }) {
@@ -1944,7 +1952,7 @@ fn run_changes(changes: &[Change], seen: &mut HashSet<&'static str>) -> Result<(
                         let active = plain.position(plain.active);
                         let next = range
                             .contains(&active)
-                            .then(|| plain.successor(range.clone(), false, seen));
+                            .then(|| plain.successor(range.clone(), seen));
                         let contents: Vec<u32> =
                             plain.tabs.drain(range).map(|(tab, _)| tab).collect();
                         if let Some(next) = next {

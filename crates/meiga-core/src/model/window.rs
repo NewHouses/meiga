@@ -99,8 +99,9 @@ pub enum GroupClose<T> {
 ///
 /// It always has at least one tab, and the active tab is always one of them.
 /// The tabs of a group always go together, every group has at least one tab,
-/// and the active tab is never hidden. No method can break this: they refuse
-/// what would break it with an [`Error`], which leaves the window as it was.
+/// and the bar always shows the active tab. No method can break this: they
+/// refuse what would break it with an [`Error`], which leaves the window as
+/// it was.
 #[derive(Debug)]
 pub struct Window<T> {
     id: WindowId,
@@ -207,12 +208,13 @@ impl<T> Window<T> {
         self.active().id == id
     }
 
-    /// Whether the tab bar hides a tab: it is in a collapsed group, and it is
-    /// not the active tab, which the bar always shows, next to its collapsed
-    /// group, as Firefox does (ADR 0044).
-    pub fn is_hidden(&self, id: TabId) -> bool {
+    /// Whether the tab bar shows a tab. It shows all the tabs but those of a
+    /// collapsed group, other than the active tab, which it shows next to its
+    /// group, as Firefox does (ADR 0044). A tab that is not in the window is
+    /// not in its bar.
+    pub fn is_in_bar(&self, id: TabId) -> bool {
         self.index_of(id)
-            .is_some_and(|index| self.is_hidden_at(index))
+            .is_some_and(|index| self.is_in_bar_at(index))
     }
 
     /// The groups, in the order of the tab bar.
@@ -310,7 +312,7 @@ impl<T> Window<T> {
         if self.tabs.len() == 1 {
             return Ok(Close::LastTab);
         }
-        let next = (index == self.active).then(|| self.successor(index..index + 1, true));
+        let next = (index == self.active).then(|| self.successor(index..index + 1));
         let tab = self.tabs.remove(index);
         let activated = match next {
             Some(next) => {
@@ -410,7 +412,7 @@ impl<T> Window<T> {
         let count = self.tabs.len();
         let next = (1..count)
             .map(|step| (self.active + step) % count)
-            .find(|index| !self.is_hidden_at(*index))?;
+            .find(|index| self.is_in_bar_at(*index))?;
         self.activate_at(next)
     }
 
@@ -421,7 +423,7 @@ impl<T> Window<T> {
         let count = self.tabs.len();
         let previous = (1..count)
             .map(|step| (self.active + count - step) % count)
-            .find(|index| !self.is_hidden_at(*index))?;
+            .find(|index| self.is_in_bar_at(*index))?;
         self.activate_at(previous)
     }
 
@@ -528,7 +530,7 @@ impl<T> Window<T> {
         }
         let next = range
             .contains(&self.active)
-            .then(|| self.successor(range.clone(), false));
+            .then(|| self.successor(range.clone()));
         let contents = self
             .tabs
             .drain(range.clone())
@@ -659,10 +661,10 @@ impl<T> Window<T> {
             .is_some_and(Group::is_collapsed)
     }
 
-    /// Whether the bar hides the tab at `index`: it is in a collapsed group,
-    /// and it is not the active tab.
-    fn is_hidden_at(&self, index: usize) -> bool {
-        index != self.active && self.is_collapsed_at(index)
+    /// Whether the bar shows the tab at `index`: it is the active tab, or it
+    /// is not in a collapsed group.
+    fn is_in_bar_at(&self, index: usize) -> bool {
+        index == self.active || !self.is_collapsed_at(index)
     }
 
     /// The group of the tab at `from` when it moves to `to`, as in Chrome
@@ -705,13 +707,13 @@ impl<T> Window<T> {
     /// The position of the tab that takes the place of the active tab when
     /// the tabs of `block`, which has it, close, as in Chrome
     /// (`TabStripModel::DetermineNewSelectedIndex`), counted before they
-    /// close: with `siblings`, another tab of its group, on its right or else
-    /// on its left; then, the nearest tab that the bar shows, on its right
-    /// and then on its left; and if there is none, the one on its right or,
-    /// at the end, the one on its left. At least one tab stays.
-    fn successor(&self, block: Range<usize>, siblings: bool) -> usize {
+    /// close: another tab of its group that stays, on its right or else on
+    /// its left; then, the nearest tab that the bar shows, on its right and
+    /// then on its left; and if there is none, the one on its right or, at
+    /// the end, the one on its left. At least one tab stays.
+    fn successor(&self, block: Range<usize>) -> usize {
         let count = self.tabs.len();
-        if siblings && let Some(group) = self.tabs[block.start].group {
+        if let Some(group) = self.tabs[block.start].group {
             if self
                 .tabs
                 .get(block.end)
