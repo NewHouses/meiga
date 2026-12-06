@@ -11,8 +11,8 @@
 //! its buttons itself, and the clicks on them go to the bar, and not to
 //! Windows.
 
-use super::tabbar::{CaptionButton, Layout, Part};
-use crate::geometry::{Point, Size};
+use super::tabbar::{CaptionButton, Layout, Side};
+use crate::geometry::{Point, Rect, Size};
 
 /// What a point of the window is for Windows: the answer to
 /// `WM_NCHITTEST` for it.
@@ -33,10 +33,23 @@ pub enum Hit {
     Close,
 }
 
-/// The bar of tabs, as the title bar of the window.
+/// The bar of tabs, as the title bar of the window: what Windows needs of
+/// its layout, which the window keeps, and asks for each move of the
+/// pointer, without the row of tabs, whose items it does not need.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TitleBar {
-    layout: Layout,
+    /// The whole bar.
+    bar: Rect,
+    /// The height of the band above the tabs.
+    band: i32,
+    /// The buttons of the window, from left to right.
+    captions: [Rect; 3],
+    /// The parts of the bar that are for meiga below the band, as columns:
+    /// the button of the explorer, the buttons that scroll the tabs, the
+    /// row of tabs as far as the strip shows it, and the buttons that open
+    /// a tab and the menu of the profiles. The ones that the bar does not
+    /// have are empty.
+    parts: [Rect; 6],
     /// A menu of meiga is open: a click anywhere only closes it, so the bar
     /// does not drag the window.
     menu: bool,
@@ -45,34 +58,58 @@ pub struct TitleBar {
 impl TitleBar {
     /// The title bar of the bar of tabs `layout`, while a menu of meiga is
     /// open or not.
-    pub const fn new(layout: Layout, menu: bool) -> Self {
-        Self { layout, menu }
+    pub fn new(layout: &Layout, menu: bool) -> Self {
+        let scroll = |side| layout.scroll_button(side).unwrap_or(Rect::EMPTY);
+        Self {
+            bar: layout.bar(),
+            band: i32::try_from(layout.band()).unwrap_or(i32::MAX),
+            captions: CaptionButton::ALL.map(|button| layout.caption(button)),
+            parts: [
+                layout.explorer(),
+                scroll(Side::Left),
+                layout.row_area(),
+                scroll(Side::Right),
+                layout.new_tab(),
+                layout.profiles(),
+            ],
+            menu,
+        }
     }
 
     /// What the point `at` of the window is, `corner` pixels from its left
     /// side being the corner of its top edge, which resizes the window
-    /// also to the left.
+    /// also to the left: what the layout of the bar says of it
+    /// ([`Layout::part_at`]).
     ///
     /// The buttons of the window are always theirs, also over the band. The
     /// band above the tabs is the top edge, and the bar outside the tabs and
     /// their buttons, the title bar, unless a menu is open: then it is for
     /// meiga, which closes the menu. The rest of the window is for meiga.
     pub fn hit(&self, at: Point, corner: i32) -> Hit {
-        match self.layout.part_at(at) {
-            Some(Part::Caption(button)) => match button {
-                CaptionButton::Minimize => Hit::Minimize,
-                CaptionButton::Maximize => Hit::Maximize,
-                CaptionButton::Close => Hit::Close,
-            },
-            Some(Part::Empty) if at.y < i32::try_from(self.layout.band()).unwrap_or(i32::MAX) => {
-                if at.x < corner {
-                    Hit::TopLeft
-                } else {
-                    Hit::Top
-                }
+        if !self.bar.contains_point(at) {
+            return Hit::Client;
+        }
+        let across = |rect: Rect| (rect.left..rect.right).contains(&at.x);
+        for (button, rect) in CaptionButton::ALL.into_iter().zip(self.captions) {
+            if across(rect) {
+                return match button {
+                    CaptionButton::Minimize => Hit::Minimize,
+                    CaptionButton::Maximize => Hit::Maximize,
+                    CaptionButton::Close => Hit::Close,
+                };
             }
-            Some(Part::Empty) if !self.menu => Hit::Caption,
-            _ => Hit::Client,
+        }
+        if at.y < self.band {
+            return if at.x < corner {
+                Hit::TopLeft
+            } else {
+                Hit::Top
+            };
+        }
+        if self.menu || self.parts.into_iter().any(across) {
+            Hit::Client
+        } else {
+            Hit::Caption
         }
     }
 
@@ -81,7 +118,7 @@ impl TitleBar {
     /// of the window, where the terminal starts, as the menus of meiga open
     /// below what opens them.
     pub fn menu_corner(&self) -> Point {
-        Point::new(0, i32::try_from(self.layout.height()).unwrap_or(i32::MAX))
+        Point::new(0, self.bar.bottom)
     }
 }
 
@@ -99,11 +136,12 @@ pub fn min_client(dpi: u32, band: u32) -> Size {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ui::tabbar::{Item, Part};
 
     /// Three tabs in a window of 1015 pixels, at 100 %, with a band `band`
     /// pixels high: as in the tests of the bar.
     fn bar(band: u32, menu: bool) -> TitleBar {
-        TitleBar::new(Layout::new(96, 1015, 3, band), menu)
+        TitleBar::new(&Layout::new(96, 1015, 3, band), menu)
     }
 
     #[test]
@@ -164,7 +202,7 @@ mod tests {
     fn the_keyboard_opens_the_menu_of_the_window_below_the_bar() {
         assert_eq!(bar(8, false).menu_corner(), Point::new(0, 40));
         assert_eq!(bar(0, false).menu_corner(), Point::new(0, 32));
-        let wide = TitleBar::new(Layout::new(144, 1475, 1, 11), false);
+        let wide = TitleBar::new(&Layout::new(144, 1475, 1, 11), false);
         assert_eq!(wide.menu_corner(), Point::new(0, 59));
     }
 
@@ -173,5 +211,73 @@ mod tests {
         assert_eq!(min_client(96, 8), Size::new(427, 40));
         assert_eq!(min_client(120, 0), Size::new(535, 40));
         assert_eq!(min_client(144, 11), Size::new(641, 59));
+    }
+
+    /// What Windows gets for a point, as the layout of the bar says it: the
+    /// title bar keeps only what it needs of the layout.
+    fn expected(layout: &Layout, at: Point, corner: i32, menu: bool) -> Hit {
+        let band = i32::try_from(layout.band()).unwrap();
+        match layout.part_at(at) {
+            Some(Part::Caption(CaptionButton::Minimize)) => Hit::Minimize,
+            Some(Part::Caption(CaptionButton::Maximize)) => Hit::Maximize,
+            Some(Part::Caption(CaptionButton::Close)) => Hit::Close,
+            Some(Part::Empty) if at.y < band && at.x < corner => Hit::TopLeft,
+            Some(Part::Empty) if at.y < band => Hit::Top,
+            Some(Part::Empty) if !menu => Hit::Caption,
+            _ => Hit::Client,
+        }
+    }
+
+    #[test]
+    fn windows_gets_for_each_point_what_the_layout_of_the_bar_says() {
+        let group = |index, group| Item::Tab {
+            index,
+            group: Some(group),
+        };
+        let groups = [
+            Item::Tab {
+                index: 0,
+                group: None,
+            },
+            Item::Label { group: 0, text: 0 },
+            group(1, 0),
+            group(2, 0),
+            Item::Label { group: 1, text: 63 },
+            group(4, 1),
+            Item::Counter { group: 1, text: 14 },
+        ];
+        let mut scrolled = Layout::new(96, 1015, 8, 8);
+        scrolled.scroll_by(50);
+        let mut grouped = Layout::new(96, 1015, 0, 0);
+        grouped.set_row(groups);
+        let mut crowded = Layout::new(120, 1015, 0, 9);
+        crowded.set_row(
+            groups
+                .into_iter()
+                .chain((5..12).map(|index| Item::Tab { index, group: None })),
+        );
+        crowded.scroll_by(70);
+        for layout in [
+            Layout::new(96, 1015, 3, 0),
+            Layout::new(96, 1015, 3, 8),
+            scrolled,
+            grouped,
+            crowded,
+        ] {
+            for menu in [false, true] {
+                let bar = TitleBar::new(&layout, menu);
+                let height = i32::try_from(layout.height()).unwrap();
+                for y in -1..=height {
+                    for x in -1..=1016 {
+                        let at = Point::new(x, y);
+                        assert_eq!(
+                            bar.hit(at, 10),
+                            expected(&layout, at, 10, menu),
+                            "at {at:?}, with a menu: {menu}, in {layout:?}"
+                        );
+                    }
+                }
+            }
+        }
     }
 }

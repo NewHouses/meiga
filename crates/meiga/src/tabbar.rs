@@ -42,16 +42,29 @@
 //!
 //! The bar only draws what changed: a title, the highlight of a tab or of a
 //! button, and all of it when its layout changes or it scrolls.
+//!
+//! The groups of tabs look as in Chrome (ADR 0045): before the tabs of a
+//! group, its label, a chip of its colour, from the dark palette of Chrome,
+//! with its name in dark text, or a square of its colour without a name;
+//! below its tabs, a line of its colour; and around its active tab, a
+//! stroke of its colour, which keeps that tab joined to the terminal. A
+//! click on the label collapses the group or expands it, when the left
+//! button goes up on it, as on the buttons. A collapsed group shows only its
+//! label, with the first indicator of its hidden tabs before its name, and,
+//! if the active tab is one of its tabs, that tab and a counter of the
+//! others, which expands the group, as in Firefox. Before each frame, the
+//! bar takes the row of tabs again from the tabs, if it changed.
 
+use std::fmt::Write as _;
 use std::mem;
 use std::time::{Duration, Instant};
 
 use meiga_core::color::{Palette, Rgb};
 use meiga_core::geometry::{Point, Rect, Size};
-use meiga_core::model::{self, TabId};
+use meiga_core::model::{self, Group, GroupColor, GroupId, TabId};
 use meiga_core::mouse::{Button, ClickSettings, Clicks};
 use meiga_core::text::{self, CellChar};
-use meiga_core::ui::tabbar::{CaptionButton, Layout, Part, Side};
+use meiga_core::ui::tabbar::{CaptionButton, Item, Layout, Part, Side};
 use meiga_render::{Canvas, Error, Font, FontStyle, FontSystem};
 
 use crate::rename::View;
@@ -91,6 +104,34 @@ const CLOSE_PRESSED_GLYPH: Rgb = CLOSE_PRESSED.mix(CLOSE_GLYPH, 179);
 /// between the text and the bar.
 const INACTIVE_GLYPH: Rgb = TEXT.mix(BAR, 128);
 
+/// The colour of a group: its colour in the dark palette of Chrome, which
+/// Chrome uses on dark frames (ADR 0045).
+const fn group_color(color: GroupColor) -> Rgb {
+    match color {
+        GroupColor::Blue => Rgb::new(0xa8, 0xbc, 0xff),
+        GroupColor::Purple => Rgb::new(0xcb, 0x93, 0xff),
+        GroupColor::Pink => Rgb::new(0xff, 0x96, 0xde),
+        GroupColor::Red => Rgb::new(0xff, 0x92, 0x8b),
+        GroupColor::Orange => Rgb::new(0xff, 0xb3, 0x79),
+        GroupColor::Yellow => Rgb::new(0xff, 0xdd, 0x7a),
+        GroupColor::Green => Rgb::new(0x87, 0xeb, 0x84),
+        GroupColor::Cyan => Rgb::new(0x88, 0xe3, 0xeb),
+    }
+}
+
+/// The text of the labels, as in Chrome on all the colours of its dark
+/// palette, and their indicators, also the red cross and the bell, which
+/// some colours would hide.
+const GROUP_TEXT: Rgb = Rgb::new(0x20, 0x21, 0x24);
+/// A label under the pointer: its colour, a fifth of the way to white.
+const LABEL_HOVERED: u8 = 51;
+const WHITE: Rgb = Rgb::new(0xff, 0xff, 0xff);
+/// The counter of the hidden tabs of a collapsed group: its text in the
+/// colour of the group, on that colour at a fifth over the bar, or at a
+/// third under the pointer.
+const COUNTER: u8 = 51;
+const COUNTER_HOVERED: u8 = 85;
+
 /// While the left button stays down on a button that scrolls the tabs, and
 /// the pointer on it, they scroll another tab after `FIRST_REPEAT`, as the
 /// scroll bar of the terminal, and then after each `REPEAT`, as the
@@ -113,8 +154,9 @@ pub trait Label {
 }
 
 /// What a tab tells before its title (ADR 0025). Only one shows: the first
-/// one that the tab has, in this order.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// one that the tab has, in this order, which is also the order of the
+/// type: the first is the least.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Indicator {
     /// Its program ended without a clean end, or could not start: until it
     /// starts again, also while the tab is shown.
@@ -132,6 +174,17 @@ impl Indicator {
         match self {
             Self::Bell => 2,
             Self::Ended | Self::Activity => 1,
+        }
+    }
+
+    /// The colour of its symbol in a tab whose title has `color`: the red
+    /// of the end, the amber of the bell, and the colour of the title for
+    /// the activity.
+    const fn ink(self, color: Rgb) -> Rgb {
+        match self {
+            Self::Ended => ENDED,
+            Self::Bell => BELL,
+            Self::Activity => color,
         }
     }
 }
@@ -154,6 +207,11 @@ enum Target {
     /// A tab, but not its close button.
     Tab(TabId),
     Close(TabId),
+    /// The label of a group, which collapses it or expands it.
+    Label(GroupId),
+    /// The counter of the tabs that a collapsed group hides, which expands
+    /// it.
+    Counter(GroupId),
     New,
     Profiles,
     Explorer,
@@ -167,7 +225,9 @@ impl Target {
     const fn tab(self) -> Option<TabId> {
         match self {
             Target::Tab(id) | Target::Close(id) => Some(id),
-            Target::New
+            Target::Label(_)
+            | Target::Counter(_)
+            | Target::New
             | Target::Profiles
             | Target::Explorer
             | Target::Scroll(_)
@@ -182,6 +242,10 @@ impl Target {
 enum Press {
     /// The left button, on the close button of a tab.
     Close(TabId),
+    /// The left button, on the label of a group.
+    Label(GroupId),
+    /// The left button, on the counter of a collapsed group.
+    Counter(GroupId),
     /// The left button, on the button that opens a tab.
     New,
     /// The left button, on the button that opens the menu of the profiles.
@@ -215,6 +279,9 @@ struct Style<'a> {
     /// The field where its name is edited, which goes in the place of its
     /// title.
     field: Option<&'a View<'a>>,
+    /// The colour of its group, if it is the active tab of a group: the
+    /// colour of the stroke around it.
+    group: Option<Rgb>,
 }
 
 pub struct TabBar {
@@ -260,6 +327,11 @@ pub struct TabBar {
     damage: Vec<Rect>,
     /// The cells of a title, kept to avoid an allocation for each one.
     cells: Vec<CellChar>,
+    /// The row of tabs as the tabs say it now, kept to avoid an allocation
+    /// for each frame, which compares it with the one of the layout.
+    row: Vec<Item>,
+    /// The text of a counter, kept for the same reason.
+    counter: String,
 }
 
 impl TabBar {
@@ -295,6 +367,8 @@ impl TabBar {
             clicked: None,
             damage: Vec::new(),
             cells: Vec::new(),
+            row: Vec::new(),
+            counter: String::new(),
         })
     }
 
@@ -304,8 +378,8 @@ impl TabBar {
     }
 
     /// Where each part of the bar is, for the title bar of the window.
-    pub const fn layout(&self) -> Layout {
-        self.layout
+    pub const fn layout(&self) -> &Layout {
+        &self.layout
     }
 
     /// Whether a button of the mouse went down on the bar and did not go up
@@ -357,7 +431,7 @@ impl TabBar {
         if width != self.layout.width() {
             self.frozen = false;
             self.reveal = true;
-            self.layout.resize(width, tabs.tab_count());
+            self.layout.resize(width);
             self.relayout(tabs);
         }
     }
@@ -365,7 +439,7 @@ impl TabBar {
     /// The window moved to a monitor with `dpi`: a font and a layout for
     /// it, whose strip shows the tab that is shown. If DirectWrite cannot
     /// make the font, the old one stays.
-    pub fn set_dpi<T>(&mut self, dpi: u32, tabs: &model::Window<T>) {
+    pub fn set_dpi<T: Label>(&mut self, dpi: u32, tabs: &model::Window<T>) {
         if dpi == self.dpi {
             return;
         }
@@ -376,12 +450,10 @@ impl TabBar {
         self.frozen = false;
         self.reveal = true;
         self.wheel = 0;
-        self.layout = Layout::new(
-            dpi,
-            self.layout.width(),
-            tabs.tab_count(),
-            self.layout.band(),
-        );
+        self.layout = Layout::new(dpi, self.layout.width(), 0, self.layout.band());
+        // The labels, with the cells of the new font.
+        self.take_row(tabs);
+        self.layout.set_row(self.row.iter().copied());
         self.relayout(tabs);
     }
 
@@ -434,11 +506,24 @@ impl TabBar {
     /// Tabs opened or closed, but not one alone: [`TabBar::tab_closed`].
     /// The tabs get their width again, also if they kept it, and the one
     /// that is shown has to be in view.
-    pub fn tabs_changed<T>(&mut self, tabs: &model::Window<T>) {
+    pub fn tabs_changed<T: Label>(&mut self, tabs: &model::Window<T>) {
         self.closing = None;
         self.frozen = false;
         self.reveal = true;
-        self.layout.resize(self.layout.width(), tabs.tab_count());
+        self.take_row(tabs);
+        self.layout.set_row(self.row.iter().copied());
+        self.relayout(tabs);
+    }
+
+    /// A group collapsed or expanded, from its label or its counter: the
+    /// tabs get their width again, also if they kept it, and the strip keeps
+    /// its scroll, as far as it can, so that the label stays under the
+    /// pointer, as after the wheel.
+    pub fn groups_changed<T: Label>(&mut self, tabs: &model::Window<T>) {
+        self.closing = None;
+        self.frozen = false;
+        self.take_row(tabs);
+        self.layout.set_row(self.row.iter().copied());
         self.relayout(tabs);
     }
 
@@ -449,12 +534,13 @@ impl TabBar {
     /// close button under the pointer. The last tab lets the others get
     /// their width at once, as in Windows Terminal, and so do the keyboard
     /// and the menus, if no tab closed so before.
-    pub fn tab_closed<T>(&mut self, tabs: &model::Window<T>, index: usize) {
+    pub fn tab_closed<T: Label>(&mut self, tabs: &model::Window<T>, index: usize) {
         let with_mouse = self.closing.take() == Some(index);
         if self.pointer.is_some() && index < tabs.tab_count() && (with_mouse || self.frozen) {
             self.frozen = true;
             self.reveal = true;
-            self.layout.keep_widths(tabs.tab_count());
+            self.take_row(tabs);
+            self.layout.keep_widths(self.row.iter().copied());
             self.relayout(tabs);
         } else {
             self.tabs_changed(tabs);
@@ -467,9 +553,21 @@ impl TabBar {
         self.reveal = true;
     }
 
-    /// Before a frame: scrolls the tabs so that the one that is shown is in
-    /// view, if it has to be, and the bar is not frozen.
-    pub fn settle<T>(&mut self, tabs: &model::Window<T>) {
+    /// Before a frame: takes the row of tabs again, if it changed, as when
+    /// another tab is shown next to its collapsed group, or the indicator of
+    /// a tab that a collapsed group hides changes; and scrolls the tabs so
+    /// that the one that is shown is in view, if it has to be, and the bar
+    /// is not frozen.
+    pub fn settle<T: Label>(&mut self, tabs: &model::Window<T>) {
+        self.take_row(tabs);
+        if !self.layout.has_row(&self.row) {
+            if self.frozen {
+                self.layout.keep_widths(self.row.iter().copied());
+            } else {
+                self.layout.set_row(self.row.iter().copied());
+            }
+            self.relayout(tabs);
+        }
         if self.reveal && !self.frozen {
             self.reveal = false;
             if self.layout.reveal(tabs.active_index()) {
@@ -478,9 +576,82 @@ impl TabBar {
         }
     }
 
-    /// The label of the tab at `index` changed, or its indicator.
+    /// The label of the tab at `index` changed, or its indicator. If the bar
+    /// does not show the tab, the indicator of the label of its collapsed
+    /// group may change: the strip is drawn again, after the next frame
+    /// takes the row again.
     pub fn label_changed(&mut self, index: usize) {
-        self.damage(self.layout.title(index).intersection(self.layout.strip()));
+        if self.layout.shows(index) {
+            self.damage(self.layout.title(index).intersection(self.layout.strip()));
+        } else {
+            self.damage(self.layout.strip());
+        }
+    }
+
+    /// Puts in `row` the row of tabs that `tabs` has now: each tab that the
+    /// bar shows; the label of each group, before its tabs, with its name,
+    /// and if the group is collapsed, the first indicator of its hidden tabs
+    /// before it; and after the active tab of a collapsed group, the counter
+    /// of the other tabs of the group, if it has more.
+    fn take_row<T: Label>(&mut self, tabs: &model::Window<T>) {
+        // A cell is a few dozen pixels.
+        let cell = self.font.cell().width.max(1);
+        let cells = |count: usize| {
+            u32::try_from(count)
+                .unwrap_or(u32::MAX)
+                .saturating_mul(cell)
+        };
+        let active = tabs.active_index();
+        self.row.clear();
+        let mut current: Option<(GroupId, usize, bool)> = None;
+        for (index, tab) in tabs.tabs().iter().enumerate() {
+            let group = tab.group();
+            if group != current.map(|(id, _, _)| id) {
+                current = group.and_then(|id| {
+                    let at = tabs.groups().iter().position(|group| group.id() == id)?;
+                    let group = &tabs.groups()[at];
+                    let collapsed = group.is_collapsed();
+                    let indicator = collapsed
+                        .then(|| hidden_indicator(tabs, id))
+                        .flatten()
+                        .map(Indicator::cells);
+                    let name = text::width(group.name());
+                    let text = match (indicator, name) {
+                        (Some(indicator), 0) => indicator,
+                        // And a blank cell between them.
+                        (Some(indicator), name) => indicator + 1 + name,
+                        (None, name) => name,
+                    };
+                    self.row.push(Item::Label {
+                        group: at,
+                        text: cells(text),
+                    });
+                    Some((id, at, collapsed))
+                });
+            }
+            let in_group = current.map(|(_, at, _)| at);
+            let collapsed = current.is_some_and(|(_, _, collapsed)| collapsed);
+            if collapsed && index != active {
+                continue;
+            }
+            self.row.push(Item::Tab {
+                index,
+                group: in_group,
+            });
+            if let (true, Some((id, at, _))) = (collapsed, current) {
+                let hidden = tabs
+                    .group_range(id)
+                    .map_or(0, |range| range.len().saturating_sub(1));
+                if hidden > 0 {
+                    // "+" and the digits of the number.
+                    let digits = hidden.checked_ilog10().map_or(1, |log| log as usize + 1);
+                    self.row.push(Item::Counter {
+                        group: at,
+                        text: cells(1 + digits),
+                    });
+                }
+            }
+        }
     }
 
     /// The parts of the bar moved: the pointer may be on another one, and
@@ -548,6 +719,8 @@ impl TabBar {
         let target = target?;
         let press = match (button, target) {
             (Button::Left, Target::Close(id)) => Press::Close(id),
+            (Button::Left, Target::Label(id)) => Press::Label(id),
+            (Button::Left, Target::Counter(id)) => Press::Counter(id),
             (Button::Left, Target::New) => Press::New,
             (Button::Left, Target::Profiles) => Press::Profiles,
             (Button::Left, Target::Explorer) => Press::Explorer,
@@ -602,6 +775,12 @@ impl TabBar {
         let action = match (press, button) {
             (Press::Close(id), Button::Left) => {
                 (self.hover == Some(Target::Close(id))).then_some(TabAction::CloseTab(id))
+            }
+            (Press::Label(id), Button::Left) => {
+                (self.hover == Some(Target::Label(id))).then_some(TabAction::ToggleGroup(id))
+            }
+            (Press::Counter(id), Button::Left) => {
+                (self.hover == Some(Target::Counter(id))).then_some(TabAction::ExpandGroup(id))
             }
             (Press::New, Button::Left) => {
                 (self.hover == Some(Target::New)).then_some(TabAction::New)
@@ -732,9 +911,10 @@ impl TabBar {
 
     /// Draws the part of the bar that is inside the clip of `canvas`: the
     /// tabs of `tabs` that the strip shows, cut to it, the active one with
-    /// the colours of the terminal, `palette`, and the buttons. In the tab
-    /// at `editing.0`, if a name is edited, its field, `editing.1`, goes in
-    /// the place of the title.
+    /// the colours of the terminal, `palette`, the labels, the counters and
+    /// the lines of the groups, and the buttons. In the tab at `editing.0`,
+    /// if a name is edited, its field, `editing.1`, goes in the place of the
+    /// title.
     pub fn draw<T: Label>(
         &mut self,
         canvas: &mut Canvas<'_>,
@@ -748,12 +928,22 @@ impl TabBar {
         }
         canvas.fill(self.layout.bar(), BAR);
         let active = tabs.active_index();
+        // The colour of the group of the active tab, for its stroke.
+        let active_group = tabs
+            .active()
+            .group()
+            .and_then(|id| tabs.group(id))
+            .map(|group| group_color(group.color()));
         let mut strip = canvas.clipped(self.layout.strip());
         let clip = strip.clip();
         // Whether the tab on the left is plain: between two plain tabs
         // there is a separator.
         let mut after_plain = false;
         for (index, tab) in tabs.tabs().iter().enumerate() {
+            // A tab that a collapsed group hides.
+            if !self.layout.shows(index) {
+                continue;
+            }
             let look = if index == active {
                 Look::Active
             } else if self.hover.and_then(Target::tab) == Some(tab.id()) {
@@ -769,10 +959,14 @@ impl TabBar {
                         .as_ref()
                         .filter(|(edited, _)| *edited == index)
                         .map(|(_, field)| field),
+                    group: active_group.filter(|_| index == active),
                 };
                 self.draw_tab(&mut strip, index, tab, &style, palette);
             }
             after_plain = look == Look::Plain;
+        }
+        for (index, group) in tabs.groups().iter().enumerate() {
+            self.draw_group(&mut strip, tabs, index, group);
         }
         let clip = canvas.clip();
         for side in [Side::Left, Side::Right] {
@@ -813,20 +1007,42 @@ impl TabBar {
         style: &Style<'_>,
         palette: &Palette,
     ) {
-        let layout = self.layout;
         let (background, color) = match style.look {
             Look::Active => (palette.background, palette.foreground),
             Look::Hovered => (HOVERED_TAB, HOVERED_TEXT),
             Look::Plain => (BAR, TEXT),
         };
-        let rect = layout.tab(index);
+        let rect = self.layout.tab(index);
         if style.look != Look::Plain {
             canvas.fill(rect, background);
         }
         if style.separator
-            && let Some(line) = layout.separator(index)
+            && let Some(line) = self.layout.separator(index)
         {
             canvas.fill(line, SEPARATOR);
+        }
+        // The active tab of a group: a stroke of its colour on its top and
+        // its sides, as in Chrome, so that it stays joined to the terminal
+        // above the line of its group, which goes on on its sides.
+        if let Some(group) = style.group {
+            // A stroke is a few pixels.
+            let stroke = self.layout.line_width() as i32;
+            for side in [
+                Rect {
+                    right: rect.left + stroke,
+                    ..rect
+                },
+                Rect {
+                    bottom: rect.top + stroke,
+                    ..rect
+                },
+                Rect {
+                    left: rect.right - stroke,
+                    ..rect
+                },
+            ] {
+                canvas.fill(side, group);
+            }
         }
 
         let cell = self.font.cell();
@@ -835,13 +1051,14 @@ impl TabBar {
         let top = rect.top + (rect.height() as i32 - height) / 2;
         let (title, indicator) = self.title(index, tab.content().indicator());
         if let Some((indicator, slot)) = indicator {
-            self.draw_indicator(canvas, indicator, slot, top, color, background);
+            let ink = indicator.ink(color);
+            self.draw_indicator(canvas, indicator, slot, top, ink, background);
         }
         let at = Point::new(title.left, top);
         if let Some(field) = style.field {
             // In the part of the title that the strip shows, where the clicks
             // of the field go: see `text_area`.
-            let area = title.intersection(layout.strip());
+            let area = title.intersection(self.layout.strip());
             let selection = palette.selection;
             let canvas = &mut canvas.clipped(area);
             let at = Point::new(area.left, top);
@@ -863,14 +1080,172 @@ impl TabBar {
         }
 
         let id = tab.id();
-        if let Some(highlight) = layout.close_highlight(index)
+        if let Some(highlight) = self.layout.close_highlight(index)
             && let Some(fill) = self.button_color(Target::Close(id), Press::Close(id))
         {
             canvas.fill(highlight, fill);
         }
-        if let Some(cross) = layout.cross(index) {
-            draw_diagonals(canvas, cross, layout.stroke(), color);
+        if let Some(cross) = self.layout.cross(index) {
+            draw_diagonals(canvas, cross, self.layout.stroke(), color);
         }
+    }
+
+    /// Draws what the clip of `canvas` has of the group at `index`, `group`:
+    /// its line, below the tabs that the bar shows, but not below its active
+    /// tab, which covers it; its label; and its counter.
+    fn draw_group<T: Label>(
+        &mut self,
+        canvas: &mut Canvas<'_>,
+        tabs: &model::Window<T>,
+        index: usize,
+        group: &Group,
+    ) {
+        let clip = canvas.clip();
+        let color = group_color(group.color());
+        if let Some(line) = self.layout.line(index)
+            && clip.intersects(line)
+        {
+            if tabs.active().group() == Some(group.id()) {
+                let tab = self.layout.tab(tabs.active_index());
+                canvas.fill(
+                    Rect {
+                        right: tab.left.min(line.right),
+                        ..line
+                    },
+                    color,
+                );
+                canvas.fill(
+                    Rect {
+                        left: tab.right.max(line.left),
+                        ..line
+                    },
+                    color,
+                );
+            } else {
+                canvas.fill(line, color);
+            }
+        }
+        if let Some(chip) = self.layout.label(index)
+            && clip.intersects(chip)
+        {
+            self.draw_label(canvas, tabs, index, group, chip, color);
+        }
+        if let Some(chip) = self.layout.counter(index)
+            && clip.intersects(chip)
+        {
+            self.draw_counter(canvas, tabs, index, group, chip, color);
+        }
+    }
+
+    /// Draws the label of the group at `index`, `group`, in `chip`: a chip
+    /// of `color`, lighter under the pointer, with the name of the group
+    /// and, if it is collapsed, the first indicator of its hidden tabs
+    /// before it, in dark text.
+    fn draw_label<T: Label>(
+        &mut self,
+        canvas: &mut Canvas<'_>,
+        tabs: &model::Window<T>,
+        index: usize,
+        group: &Group,
+        chip: Rect,
+        color: Rgb,
+    ) {
+        let id = group.id();
+        let fill = if self
+            .highlight(Target::Label(id), Press::Label(id))
+            .is_some()
+        {
+            color.mix(WHITE, LABEL_HOVERED)
+        } else {
+            color
+        };
+        canvas.fill_rounded(chip, self.layout.chip_radius(), fill, BAR);
+        let Some(text) = self.layout.label_text(index) else {
+            return;
+        };
+        let indicator = group
+            .is_collapsed()
+            .then(|| hidden_indicator(tabs, id))
+            .flatten();
+        let cell = self.font.cell();
+        // A cell is a few dozen pixels.
+        let (width, height) = (cell.width.max(1) as i32, cell.height as i32);
+        let top = chip.top + (chip.height() as i32 - height) / 2;
+        let (title, slot) = if group.name().is_empty() {
+            // Only the indicator, without a blank cell after it.
+            let slot = indicator.map(|indicator| {
+                let right = text.left + indicator.cells() as i32 * width;
+                let slot = Rect {
+                    right: right.min(text.right),
+                    ..text
+                };
+                (indicator, slot)
+            });
+            (Rect::EMPTY, slot)
+        } else {
+            split_title(text, width, indicator)
+        };
+        if let Some((indicator, slot)) = slot {
+            self.draw_indicator(canvas, indicator, slot, top, GROUP_TEXT, fill);
+        }
+        if !title.is_empty() {
+            text::fit(group.name(), columns(title, width), &mut self.cells);
+            self.font.draw(
+                &mut canvas.clipped(title),
+                Point::new(title.left, top),
+                &self.cells,
+                FontStyle::REGULAR,
+                GROUP_TEXT,
+                fill,
+            );
+        }
+    }
+
+    /// Draws the counter of the tabs that the group at `index`, `group`,
+    /// hides, in `chip`: "+" and their number, in `color`, on a chip of
+    /// that colour over the bar, brighter under the pointer.
+    fn draw_counter<T>(
+        &mut self,
+        canvas: &mut Canvas<'_>,
+        tabs: &model::Window<T>,
+        index: usize,
+        group: &Group,
+        chip: Rect,
+        color: Rgb,
+    ) {
+        let id = group.id();
+        let amount = if self
+            .highlight(Target::Counter(id), Press::Counter(id))
+            .is_some()
+        {
+            COUNTER_HOVERED
+        } else {
+            COUNTER
+        };
+        let fill = BAR.mix(color, amount);
+        canvas.fill_rounded(chip, self.layout.chip_radius(), fill, BAR);
+        let Some(text) = self.layout.counter_text(index) else {
+            return;
+        };
+        let hidden = tabs
+            .group_range(id)
+            .map_or(0, |range| range.len().saturating_sub(1));
+        self.counter.clear();
+        // Writing to a string does not fail.
+        let _ = write!(self.counter, "+{hidden}");
+        let cell = self.font.cell();
+        // A cell is a few dozen pixels.
+        let (width, height) = (cell.width.max(1) as i32, cell.height as i32);
+        let top = chip.top + (chip.height() as i32 - height) / 2;
+        text::fit(&self.counter, columns(text, width), &mut self.cells);
+        self.font.draw(
+            &mut canvas.clipped(text),
+            Point::new(text.left, top),
+            &self.cells,
+            FontStyle::REGULAR,
+            color,
+            fill,
+        );
     }
 
     /// Where the title of the tab at `index` goes, after `indicator`, if the
@@ -928,18 +1303,19 @@ impl TabBar {
         }
     }
 
-    /// Draws `indicator` in `slot`, its cells before the title of a tab
-    /// whose title has `color` on `background`, with its text at `top`.
+    /// Draws `indicator` in `slot`, its cells before the title of a tab or
+    /// the name of a group, on `background`, in `ink`, with its text at
+    /// `top`.
     fn draw_indicator(
         &mut self,
         canvas: &mut Canvas<'_>,
         indicator: Indicator,
         slot: Rect,
         top: i32,
-        color: Rgb,
+        ink: Rgb,
         background: Rgb,
     ) {
-        let (symbol, ink) = match indicator {
+        let symbol = match indicator {
             Indicator::Ended => {
                 // A heavy cross, drawn as the one of the close button: in
                 // the fonts of Windows, the glyph of ✖ is wider than a cell.
@@ -951,11 +1327,11 @@ impl TabBar {
                 let square = Rect::new(left, top, left + side as i32, top + side as i32);
                 // About 2 pixels in 7.
                 let stroke = ((2 * side + 3) / 7).max(1);
-                draw_diagonals(canvas, square, stroke, ENDED);
+                draw_diagonals(canvas, square, stroke, ink);
                 return;
             }
-            Indicator::Bell => ("🔔", BELL),
-            Indicator::Activity => ("●", color),
+            Indicator::Bell => "🔔",
+            Indicator::Activity => "●",
         };
         text::fit(symbol, indicator.cells(), &mut self.cells);
         self.font.draw(
@@ -1097,9 +1473,12 @@ impl TabBar {
     /// The part of the bar at `at` that the pointer highlights, if any.
     fn target_at<T>(&self, tabs: &model::Window<T>, at: Point) -> Option<Target> {
         let id = |index: usize| tabs.tabs().get(index).map(model::Tab::id);
+        let group = |index: usize| tabs.groups().get(index).map(Group::id);
         match self.layout.part_at(at)? {
             Part::Tab(index) => id(index).map(Target::Tab),
             Part::Close(index) => id(index).map(Target::Close),
+            Part::Label(index) => group(index).map(Target::Label),
+            Part::Counter(index) => group(index).map(Target::Counter),
             Part::New => Some(Target::New),
             Part::Profiles => Some(Target::Profiles),
             Part::Explorer => Some(Target::Explorer),
@@ -1131,6 +1510,8 @@ impl TabBar {
         for target in [old, hover].into_iter().flatten() {
             match target {
                 Target::Close(id) => self.damage_close(tabs, id),
+                Target::Label(id) => self.damage_group(tabs, id, Layout::label_area),
+                Target::Counter(id) => self.damage_group(tabs, id, Layout::counter_area),
                 Target::New => self.damage(self.layout.new_tab()),
                 Target::Profiles => self.damage(self.layout.profiles()),
                 Target::Explorer => self.damage(self.layout.explorer()),
@@ -1145,12 +1526,28 @@ impl TabBar {
     fn damage_press<T>(&mut self, tabs: &model::Window<T>, press: Press) {
         match press {
             Press::Close(id) => self.damage_close(tabs, id),
+            Press::Label(id) => self.damage_group(tabs, id, Layout::label_area),
+            Press::Counter(id) => self.damage_group(tabs, id, Layout::counter_area),
             Press::New => self.damage(self.layout.new_tab()),
             Press::Profiles => self.damage(self.layout.profiles()),
             Press::Explorer => self.damage(self.layout.explorer()),
             Press::Scroll(side) => self.damage_scroll(side),
             Press::Caption(button) => self.damage(self.layout.caption(button)),
             Press::Middle(_) | Press::Right(_) => {}
+        }
+    }
+
+    /// The label or the counter of the group `id` changes: `area` says
+    /// which, from the index of the group.
+    fn damage_group<T>(
+        &mut self,
+        tabs: &model::Window<T>,
+        id: GroupId,
+        area: fn(&Layout, usize) -> Option<Rect>,
+    ) {
+        let index = tabs.groups().iter().position(|group| group.id() == id);
+        if let Some(area) = index.and_then(|index| area(&self.layout, index)) {
+            self.damage(area);
         }
     }
 
@@ -1177,7 +1574,7 @@ impl TabBar {
     /// another part of the bar.
     fn thaw<T>(&mut self, tabs: &model::Window<T>) {
         if mem::take(&mut self.frozen) {
-            self.layout.resize(self.layout.width(), tabs.tab_count());
+            self.layout.refit();
             self.relayout(tabs);
         }
     }
@@ -1195,6 +1592,19 @@ impl TabBar {
 /// How many whole cells `width` pixels wide fit in `area`.
 fn columns(area: Rect, width: i32) -> usize {
     (area.width() as i32 / width) as usize
+}
+
+/// The indicator that the label of the collapsed group `id` shows: the
+/// first one, by their order, of its tabs that the bar hides, all but the
+/// active tab.
+fn hidden_indicator<T: Label>(tabs: &model::Window<T>, id: GroupId) -> Option<Indicator> {
+    let active = tabs.active().id();
+    tabs.tabs()
+        .get(tabs.group_range(id)?)?
+        .iter()
+        .filter(|tab| tab.id() != active)
+        .filter_map(|tab| tab.content().indicator())
+        .min()
 }
 
 /// Where a title goes in `title`, the area of the title of a tab, with cells
@@ -2659,6 +3069,268 @@ mod tests {
         bar.set_focused(false);
         assert_eq!(damage(&mut bar), [captions]);
         assert_eq!(at(&draw(&mut bar, &tabs), 897, 15), pixel(INACTIVE_GLYPH));
+    }
+
+    // The groups (subphase 6.2, ADR 0045).
+
+    /// Five tabs, the first one active: the second and the third in a blue
+    /// group named "build", and the fifth in a red group without a name.
+    fn groups() -> (TabBar, model::Window<String>, GroupId) {
+        let (mut bar, mut tabs) = bar(&["pwsh", "cmd", "wsl", "ssh", "git"]);
+        let build = tabs.new_group(id(&tabs, 1)).unwrap();
+        tabs.add_to_group(id(&tabs, 2), build).unwrap();
+        tabs.rename_group(build, "build").unwrap();
+        tabs.recolor_group(build, GroupColor::Blue).unwrap();
+        let other = tabs.new_group(id(&tabs, 4)).unwrap();
+        tabs.recolor_group(other, GroupColor::Red).unwrap();
+        bar.tabs_changed(&tabs);
+        (bar, tabs, build)
+    }
+
+    /// The pixel `inset` pixels inside the left side of `rect`, halfway
+    /// down.
+    fn left_middle(rect: Rect, inset: i32) -> (usize, usize) {
+        (
+            (rect.left + inset) as usize,
+            (rect.top + rect.height() as i32 / 2) as usize,
+        )
+    }
+
+    #[test]
+    fn a_group_has_a_label_of_its_colour_before_its_tabs_and_a_line_below_them() {
+        let (mut bar, tabs, _) = groups();
+        let pixels = draw(&mut bar, &tabs);
+        let (blue, red) = (group_color(GroupColor::Blue), group_color(GroupColor::Red));
+        let cell = bar.cell().width;
+        let layout = bar.layout();
+        // The label of "build": a chip of blue with round corners, where the
+        // corner keeps the bar and the edge mixes both, and its name in dark
+        // text.
+        let chip = layout.label(0).unwrap();
+        assert_eq!(chip.height(), 20);
+        let (x, y) = left_middle(chip, 1);
+        assert_eq!(at(&pixels, x, y), pixel(blue));
+        let (left, top) = (chip.left as usize, chip.top as usize);
+        assert_eq!(at(&pixels, left, top), pixel(BAR));
+        let edge = at(&pixels, left + 3, top);
+        assert!(edge != pixel(BAR) && edge != pixel(blue));
+        assert_eq!(at(&pixels, left + 6, top), pixel(blue));
+        let text = layout.label_text(0).unwrap();
+        assert_eq!(text.width(), 5 * cell);
+        assert!(text_in(&pixels, text, GROUP_TEXT, blue));
+        // The group without a name: a square of red.
+        let square = layout.label(1).unwrap();
+        assert_eq!((square.width(), square.height()), (20, 20));
+        let (x, y) = left_middle(square, 10);
+        assert_eq!(at(&pixels, x, y), pixel(red));
+        // The lines, 2 high and 1 above the bottom, below the label and the
+        // tabs of their groups.
+        let middle = |index: usize| (layout.tab(index).left + 50) as usize;
+        for y in [29, 30] {
+            assert_eq!(at(&pixels, left, y), pixel(blue));
+            assert_eq!(at(&pixels, middle(1), y), pixel(blue));
+            assert_eq!(
+                at(&pixels, layout.tab(2).right as usize - 1, y),
+                pixel(blue)
+            );
+            assert_eq!(at(&pixels, middle(3), y), pixel(BAR));
+            assert_eq!(at(&pixels, middle(4), y), pixel(red));
+        }
+        assert_eq!(at(&pixels, left - 1, 30), pixel(BAR));
+        assert_eq!(at(&pixels, middle(1), 31), pixel(BAR));
+        assert_eq!(at(&pixels, middle(1), 28), pixel(BAR));
+        // No separator after a label, and one between two plain tabs of a
+        // group.
+        assert_eq!(at(&pixels, layout.tab(1).left as usize, 18), pixel(BAR));
+        assert_eq!(
+            at(&pixels, layout.tab(2).left as usize, 18),
+            pixel(SEPARATOR)
+        );
+        // The active tab, outside the groups, has no stroke.
+        assert_eq!(at(&pixels, 36, 18), pixel(Palette::MEIGA.background));
+    }
+
+    #[test]
+    fn the_active_tab_of_a_group_covers_its_line_with_a_stroke_of_its_colour() {
+        let (mut bar, mut tabs, _) = groups();
+        assert!(tabs.activate(id(&tabs, 2)).unwrap().is_some());
+        bar.shown();
+        bar.settle(&tabs);
+        let pixels = draw(&mut bar, &tabs);
+        let blue = group_color(GroupColor::Blue);
+        let background = Palette::MEIGA.background;
+        let tab = bar.layout().tab(2);
+        let (left, right) = (tab.left as usize, tab.right as usize);
+        // Its top and its sides, 2 pixels, down to the bottom of the bar.
+        for (x, y) in [
+            (left, 4),
+            (left + 1, 20),
+            (right - 1, 31),
+            (right - 2, 10),
+            (left + 60, 4),
+            (left + 60, 5),
+        ] {
+            assert_eq!(at(&pixels, x, y), pixel(blue), "at ({x}, {y})");
+        }
+        // Inside, the colours of the terminal, also where the line goes on
+        // its sides.
+        for (x, y) in [
+            (left + 2, 20),
+            (left + 60, 6),
+            (left + 60, 30),
+            (right - 3, 29),
+        ] {
+            assert_eq!(at(&pixels, x, y), pixel(background), "at ({x}, {y})");
+        }
+        assert_eq!(at(&pixels, left - 1, 30), pixel(blue));
+    }
+
+    #[test]
+    fn a_collapsed_group_shows_its_label_and_with_the_active_tab_that_tab_and_a_counter() {
+        let (mut bar, mut tabs, build) = groups();
+        tabs.collapse_group(build).unwrap();
+        bar.groups_changed(&tabs);
+        assert_eq!(damage(&mut bar), [WHOLE]);
+        assert!(!bar.layout().shows(1) && !bar.layout().shows(2));
+        assert_eq!(bar.layout().line(0), None);
+        assert_eq!(bar.layout().counter(0), None);
+        // A tab that the label hides becomes active, as when the active one
+        // closes: the next frame takes the row again, with that tab and the
+        // counter of the other one.
+        assert!(tabs.activate(id(&tabs, 1)).unwrap().is_some());
+        bar.shown();
+        bar.settle(&tabs);
+        assert_eq!(damage(&mut bar), [WHOLE]);
+        let pixels = draw(&mut bar, &tabs);
+        let cell = bar.cell().width;
+        let layout = bar.layout();
+        assert!(layout.shows(1) && !layout.shows(2));
+        let blue = group_color(GroupColor::Blue);
+        let counter = layout.counter(0).unwrap();
+        let fill = BAR.mix(blue, COUNTER);
+        let (x, y) = left_middle(counter, 1);
+        assert_eq!(at(&pixels, x, y), pixel(fill));
+        let text = layout.counter_text(0).unwrap();
+        assert_eq!(text.width(), 2 * cell);
+        assert!(text_in(&pixels, text, blue, fill));
+        // The line goes below the label and the counter, and on the sides of
+        // the active tab.
+        assert_eq!(layout.line(0).map(|line| line.right), Some(counter.right));
+        assert_eq!(at(&pixels, counter.left as usize + 3, 30), pixel(blue));
+        // With the same row, nothing changes.
+        bar.settle(&tabs);
+        assert!(damage(&mut bar).is_empty());
+    }
+
+    #[test]
+    fn the_label_of_a_collapsed_group_shows_the_first_indicator_of_its_hidden_tabs() {
+        let mut tabs = model::Window::new(Marked("pwsh", None));
+        tabs.open(Marked("cmd", Some(Indicator::Activity)));
+        tabs.open(Marked("wsl", Some(Indicator::Bell)));
+        tabs.open(Marked("ssh", None));
+        let group = tabs.new_group(id(&tabs, 1)).unwrap();
+        tabs.add_to_group(id(&tabs, 2), group).unwrap();
+        tabs.rename_group(group, "ab").unwrap();
+        tabs.collapse_group(group).unwrap();
+        let fonts = FontSystem::new().unwrap();
+        let mut bar = TabBar::new(&fonts, 96, 1015, tabs.tab_count(), MAXIMIZED).unwrap();
+        bar.tabs_changed(&tabs);
+        let cell = bar.cell().width;
+        // The bell, before the activity: its two cells, a blank one and the
+        // name, in the colour of the text.
+        let text = bar.layout().label_text(0).unwrap();
+        assert_eq!(text.width(), 5 * cell);
+        let pixels = draw(&mut bar, &tabs);
+        let blue = group_color(GroupColor::Blue);
+        let bell = Rect {
+            right: text.left + 2 * cell as i32,
+            ..text
+        };
+        assert!(text_in(&pixels, bell, GROUP_TEXT, blue));
+        // Without the bell, the activity: the label is narrower from the
+        // next frame on, which draws the whole bar again.
+        let wsl = id(&tabs, 2);
+        tabs.get_mut(wsl).unwrap().1 = None;
+        bar.label_changed(2);
+        let strip = bar.layout().strip();
+        assert_eq!(damage(&mut bar), [strip]);
+        bar.settle(&tabs);
+        assert_eq!(damage(&mut bar), [WHOLE]);
+        assert_eq!(bar.layout().label_text(0).unwrap().width(), 4 * cell);
+        // The end of a program goes first, in the colour of the text too:
+        // its red would not show on the red of a group.
+        tabs.get_mut(id(&tabs, 1)).unwrap().1 = Some(Indicator::Ended);
+        tabs.get_mut(wsl).unwrap().1 = Some(Indicator::Bell);
+        bar.label_changed(1);
+        bar.settle(&tabs);
+        let pixels = draw(&mut bar, &tabs);
+        let text = bar.layout().label_text(0).unwrap();
+        assert_eq!(text.width(), 4 * cell);
+        let cross = Rect {
+            right: text.left + cell as i32,
+            ..text
+        };
+        assert!(text_in(&pixels, cross, GROUP_TEXT, blue));
+        assert!(!pixels.contains(&pixel(ENDED)));
+        // Expanded, the label shows only the name: the tabs show their own.
+        tabs.expand_group(group).unwrap();
+        bar.groups_changed(&tabs);
+        assert_eq!(bar.layout().label_text(0).unwrap().width(), 2 * cell);
+    }
+
+    #[test]
+    fn a_click_on_a_label_collapses_or_expands_its_group_when_the_button_goes_up() {
+        let (mut bar, tabs, build) = groups();
+        damage(&mut bar);
+        let chip = bar.layout().label(0).unwrap();
+        let area = bar.layout().label_area(0).unwrap();
+        let (x, y) = left_middle(chip, 3);
+        let on_label = Point::new(x as i32, y as i32);
+        bar.moved(&tabs, on_label);
+        // Only the label is drawn again, lighter.
+        assert_eq!(damage(&mut bar), [area]);
+        let pixels = draw(&mut bar, &tabs);
+        let blue = group_color(GroupColor::Blue);
+        assert_eq!(at(&pixels, x, y), pixel(blue.mix(WHITE, LABEL_HOVERED)));
+        assert_eq!(down(&mut bar, &tabs, Button::Left), None);
+        assert!(bar.is_pressed());
+        assert_eq!(
+            bar.up(&tabs, Button::Left),
+            Some(TabAction::ToggleGroup(build))
+        );
+        // Away from the label, the press is taken back.
+        assert_eq!(down(&mut bar, &tabs, Button::Left), None);
+        let ssh = bar.layout().tab(3);
+        bar.moved(&tabs, Point::new(ssh.left + 20, 20));
+        assert_eq!(bar.up(&tabs, Button::Left), None);
+        // The middle and the right buttons do nothing on it yet.
+        bar.moved(&tabs, on_label);
+        for button in [Button::Middle, Button::Right] {
+            assert_eq!(down(&mut bar, &tabs, button), None);
+            assert!(!bar.is_pressed());
+        }
+    }
+
+    #[test]
+    fn a_click_on_the_counter_expands_its_group() {
+        let (mut bar, mut tabs, build) = groups();
+        tabs.collapse_group(build).unwrap();
+        assert!(tabs.activate(id(&tabs, 2)).unwrap().is_some());
+        bar.groups_changed(&tabs);
+        damage(&mut bar);
+        let counter = bar.layout().counter(0).unwrap();
+        let area = bar.layout().counter_area(0).unwrap();
+        let (x, y) = left_middle(counter, 1);
+        bar.moved(&tabs, Point::new(x as i32, y as i32));
+        assert_eq!(damage(&mut bar), [area]);
+        let pixels = draw(&mut bar, &tabs);
+        let blue = group_color(GroupColor::Blue);
+        assert_eq!(at(&pixels, x, y), pixel(BAR.mix(blue, COUNTER_HOVERED)));
+        assert_eq!(down(&mut bar, &tabs, Button::Left), None);
+        assert_eq!(
+            bar.up(&tabs, Button::Left),
+            Some(TabAction::ExpandGroup(build))
+        );
     }
 
     /// Whether `area` has text of `text` on `background`: some of its
