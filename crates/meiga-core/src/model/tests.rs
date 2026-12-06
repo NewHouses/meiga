@@ -1,6 +1,13 @@
 use std::collections::{HashMap, HashSet};
+use std::ops::Range;
 
-use super::{Close, Closed, Error, Switch, Tab, TabId, Window};
+use proptest::prelude::*;
+use proptest::strategy::ValueTree;
+use proptest::test_runner::{TestCaseError, TestRunner};
+
+use super::{
+    Close, Closed, Error, Group, GroupClose, GroupColor, GroupId, Switch, Tab, TabId, Window,
+};
 
 /// A window with a tab for each name, the first one active, and the
 /// identifiers of its tabs.
@@ -34,6 +41,52 @@ fn check<T>(window: &Window<T>) {
         assert_eq!(window.index_of(tab.id()), Some(index));
         assert_eq!(window.is_visible(tab.id()), tab.id() == active);
     }
+    check_groups(window);
+}
+
+/// What has to hold for the groups after any change (subphase 6.1): the tabs
+/// of each group go together; the window has the groups of its tabs, and no
+/// other, once each, in the order of the bar; and the bar hides the tabs of
+/// the collapsed groups, all but the active tab.
+fn check_groups<T>(window: &Window<T>) {
+    let mut order: Vec<GroupId> = Vec::new();
+    for tab in window.tabs() {
+        if let Some(group) = tab.group()
+            && order.last() != Some(&group)
+        {
+            assert!(
+                !order.contains(&group),
+                "the tabs of a group do not go together"
+            );
+            order.push(group);
+        }
+    }
+    let groups: Vec<GroupId> = window.groups().iter().map(Group::id).collect();
+    assert_eq!(
+        groups, order,
+        "the groups are not those of the tabs, in the order of the bar"
+    );
+    for group in window.groups() {
+        assert_eq!(window.group(group.id()), Some(group));
+        let range = window
+            .group_range(group.id())
+            .expect("a group without tabs");
+        for (index, tab) in window.tabs().iter().enumerate() {
+            assert_eq!(tab.group() == Some(group.id()), range.contains(&index));
+        }
+    }
+    let active = window.active().id();
+    for tab in window.tabs() {
+        let collapsed = tab
+            .group()
+            .and_then(|group| window.group(group))
+            .is_some_and(Group::is_collapsed);
+        assert_eq!(window.is_in_bar(tab.id()), !collapsed || tab.id() == active);
+    }
+    assert!(
+        window.is_in_bar(active),
+        "the bar does not show the active tab"
+    );
 }
 
 /// The answer to closing a tab that leaves the window.
@@ -395,6 +448,20 @@ fn errors_say_what_failed() {
         Error::OutOfRange { index: 1, count: 1 }.to_string(),
         "position 1 is out of range for 1 tab"
     );
+    let mut window = Window::new("a");
+    let group = window.new_group(window.active().id()).unwrap();
+    assert_eq!(
+        Error::NoSuchGroup(group).to_string(),
+        format!("the window has no group {}", group.get())
+    );
+    assert_eq!(
+        Error::GroupOutOfRange { index: 4, last: 3 }.to_string(),
+        "the group cannot start at position 4: the last one is 3"
+    );
+    assert_eq!(
+        Error::SplitsGroup { index: 1, group }.to_string(),
+        format!("position 1 is inside the group {}", group.get())
+    );
 }
 
 #[test]
@@ -536,4 +603,1626 @@ fn random_changes_keep_the_rules_and_match_a_plain_list() {
 /// Adds to `closed` the identifiers of the tabs of `contents`.
 fn closed_ids(closed: &mut Vec<TabId>, ids: &HashMap<u32, TabId>, contents: &[u32]) {
     closed.extend(contents.iter().map(|tab| ids[tab]));
+}
+
+// The groups of tabs (subphase 6.1, ADR 0044). Many cases are the ones of the
+// tests of Chrome (`chrome/browser/ui/tabs/tab_strip_model_unittest.cc`).
+
+/// Puts the tabs at the positions `members` in a new group, in this order,
+/// and answers it.
+fn grouped(window: &mut Window<&'static str>, ids: &[TabId], members: &[usize]) -> GroupId {
+    let group = window.new_group(ids[members[0]]).unwrap();
+    check(window);
+    for member in &members[1..] {
+        assert_eq!(window.add_to_group(ids[*member], group), Ok(()));
+        check(window);
+    }
+    group
+}
+
+/// The bar as text: the contents of the tabs, the active one between
+/// brackets, and the tabs of each group between parentheses, or between
+/// braces if it is collapsed. For example, `a ([b] c) {d e}`.
+fn layout(window: &Window<&'static str>) -> String {
+    let marks = |group: GroupId| {
+        if window.group(group).is_some_and(Group::is_collapsed) {
+            ('{', '}')
+        } else {
+            ('(', ')')
+        }
+    };
+    let mut words: Vec<String> = Vec::new();
+    let mut previous = None;
+    for (index, tab) in window.tabs().iter().enumerate() {
+        let mut word = if index == window.active_index() {
+            format!("[{}]", tab.content())
+        } else {
+            (*tab.content()).to_owned()
+        };
+        if tab.group() != previous {
+            if let (Some(group), Some(last)) = (previous, words.last_mut()) {
+                last.push(marks(group).1);
+            }
+            if let Some(group) = tab.group() {
+                word.insert(0, marks(group).0);
+            }
+            previous = tab.group();
+        }
+        words.push(word);
+    }
+    if let (Some(group), Some(last)) = (previous, words.last_mut()) {
+        last.push(marks(group).1);
+    }
+    words.join(" ")
+}
+
+/// The groups of the window, in the order of the bar.
+fn group_ids<T>(window: &Window<T>) -> Vec<GroupId> {
+    window.groups().iter().map(Group::id).collect()
+}
+
+/// The colour of a group of the window.
+fn color<T>(window: &Window<T>, group: GroupId) -> GroupColor {
+    window.group(group).map(Group::color).unwrap()
+}
+
+#[test]
+fn a_new_group_takes_the_tab_where_it_is_without_a_name_and_with_the_first_colour() {
+    let (mut window, ids) = window(&["a", "b", "c"]);
+    let group = window.new_group(ids[1]).unwrap();
+    check(&window);
+    assert_eq!(layout(&window), "[a] (b) c");
+    let data = window.group(group).unwrap();
+    assert_eq!(
+        (data.id(), data.name(), data.color(), data.is_collapsed()),
+        (group, "", GroupColor::Blue, false)
+    );
+    assert_eq!(window.tabs()[1].group(), Some(group));
+    assert_eq!(window.tabs()[0].group(), None);
+    assert_eq!(window.group_range(group), Some(1..2));
+    assert_eq!(group_ids(&window), [group]);
+}
+
+#[test]
+fn the_next_colour_is_the_least_used_and_the_first_of_the_palette() {
+    use GroupColor::{Blue, Cyan, Green, Orange, Pink, Purple, Red, Yellow};
+    assert_eq!(
+        GroupColor::ALL,
+        [Blue, Purple, Pink, Red, Orange, Yellow, Green, Cyan]
+    );
+    assert_eq!(GroupColor::next([]), Blue);
+    assert_eq!(GroupColor::next([Blue, Blue, Purple]), Pink);
+    assert_eq!(GroupColor::next([Purple, Blue]), Pink);
+    assert_eq!(GroupColor::next(GroupColor::ALL), Blue);
+    let mut most = GroupColor::ALL.to_vec();
+    most.extend([Blue, Purple, Pink, Red, Orange, Yellow, Cyan]);
+    assert_eq!(GroupColor::next(most), Green);
+}
+
+#[test]
+fn new_groups_take_the_colour_that_the_other_groups_use_least() {
+    let names = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"];
+    let (mut window, ids) = window(&names);
+    let mut groups = Vec::new();
+    for id in &ids[..8] {
+        groups.push(window.new_group(*id).unwrap());
+        check(&window);
+    }
+    let colors: Vec<GroupColor> = groups.iter().map(|group| color(&window, *group)).collect();
+    assert_eq!(colors, GroupColor::ALL);
+    // All of them once: the first of the palette again.
+    let ninth = window.new_group(ids[8]).unwrap();
+    check(&window);
+    assert_eq!(color(&window, ninth), GroupColor::Blue);
+    // Pink is free again.
+    assert_eq!(window.ungroup(groups[2]), Ok(()));
+    check(&window);
+    let tenth = window.new_group(ids[9]).unwrap();
+    check(&window);
+    assert_eq!(color(&window, tenth), GroupColor::Pink);
+    // The colours of another window do not count.
+    let mut other = Window::new("x");
+    let first = other.new_group(other.active().id()).unwrap();
+    assert_eq!(color(&other, first), GroupColor::Blue);
+}
+
+#[test]
+fn a_new_group_for_a_tab_inside_another_group_goes_right_after_it() {
+    // AddTabToNewGroupMiddleOfExistingGroupTwoGroups, in Chrome.
+    let (mut window, ids) = window(&["a", "b", "c", "d"]);
+    let first = grouped(&mut window, &ids, &[0, 1, 2]);
+    let second = grouped(&mut window, &ids, &[3]);
+    assert_eq!(layout(&window), "([a] b c) (d)");
+    let third = window.new_group(ids[1]).unwrap();
+    check(&window);
+    assert_eq!(layout(&window), "([a] c) (b) (d)");
+    assert_eq!(group_ids(&window), [first, third, second]);
+    // From the last tab of a group, it stays where it is.
+    let fourth = window.new_group(ids[2]).unwrap();
+    check(&window);
+    assert_eq!(layout(&window), "([a]) (c) (b) (d)");
+    assert_eq!(group_ids(&window), [first, fourth, third, second]);
+}
+
+#[test]
+fn a_new_group_for_the_only_tab_of_a_group_takes_its_place() {
+    let (mut window, ids) = window(&["a", "b", "c"]);
+    let old = grouped(&mut window, &ids, &[1]);
+    let new = window.new_group(ids[1]).unwrap();
+    check(&window);
+    assert_eq!(layout(&window), "[a] (b) c");
+    assert_eq!(group_ids(&window), [new]);
+    assert_eq!(window.group(old), None);
+    assert_ne!(new, old);
+    // As in Chrome, the old group still counts when the new one takes its
+    // colour.
+    assert_eq!(color(&window, new), GroupColor::Purple);
+}
+
+#[test]
+fn a_tab_added_to_a_group_goes_to_its_start_from_the_left_and_to_its_end_from_the_right() {
+    // AddTabToLeftOfExistingGroupReorders, in Chrome.
+    let (mut left, ids) = window(&["a", "b", "c"]);
+    let group = grouped(&mut left, &ids, &[2]);
+    assert_eq!(left.add_to_group(ids[0], group), Ok(()));
+    check(&left);
+    assert_eq!(layout(&left), "b ([a] c)");
+    // AddTabToRighOfExistingGroupReorders, in Chrome.
+    let (mut right, ids) = window(&["a", "b", "c"]);
+    let group = grouped(&mut right, &ids, &[0]);
+    assert_eq!(right.add_to_group(ids[2], group), Ok(()));
+    check(&right);
+    assert_eq!(layout(&right), "([a] c) b");
+    // A tab of the group stays as it is.
+    assert_eq!(right.add_to_group(ids[0], group), Ok(()));
+    check(&right);
+    assert_eq!(layout(&right), "([a] c) b");
+}
+
+#[test]
+fn a_tab_added_to_another_group_leaves_its_own() {
+    let (mut window, ids) = window(&["a", "b", "c", "d"]);
+    let first = grouped(&mut window, &ids, &[0, 1]);
+    let second = grouped(&mut window, &ids, &[3]);
+    assert_eq!(layout(&window), "([a] b) c (d)");
+    assert_eq!(window.add_to_group(ids[1], second), Ok(()));
+    check(&window);
+    assert_eq!(layout(&window), "([a]) c (b d)");
+    // AddToExistingGroupDeletesGroup, in Chrome: its only tab takes it away.
+    assert_eq!(window.add_to_group(ids[0], second), Ok(()));
+    check(&window);
+    assert_eq!(layout(&window), "c ([a] b d)");
+    assert_eq!(group_ids(&window), [second]);
+    assert_eq!(window.group(first), None);
+}
+
+#[test]
+fn a_tab_removed_from_a_group_goes_to_its_nearest_side() {
+    // RemoveTabFromGroupMaintainsOrder, in Chrome, and the halves of a group.
+    let cases: [(&[usize], usize, &str); 6] = [
+        (&[0, 1, 2, 3], 0, "[a] (b c d)"),
+        (&[0, 1, 2, 3], 1, "b ([a] c d)"),
+        (&[0, 1, 2, 3], 2, "([a] b d) c"),
+        (&[0, 1, 2, 3], 3, "([a] b c) d"),
+        (&[0, 1, 2], 1, "([a] c) b d"),
+        (&[1], 1, "[a] b c d"),
+    ];
+    for (members, removed, expected) in cases {
+        let (mut window, ids) = window(&["a", "b", "c", "d"]);
+        let group = grouped(&mut window, &ids, members);
+        assert_eq!(window.remove_from_group(ids[removed]), Ok(()));
+        check(&window);
+        assert_eq!(layout(&window), expected);
+        assert_eq!(
+            window.tabs()[window.index_of(ids[removed]).unwrap()].group(),
+            None
+        );
+        assert_eq!(window.group(group).is_some(), members.len() > 1);
+    }
+    // A tab without a group stays as it is.
+    let (mut window, ids) = window(&["a", "b"]);
+    grouped(&mut window, &ids, &[1]);
+    assert_eq!(window.remove_from_group(ids[0]), Ok(()));
+    check(&window);
+    assert_eq!(layout(&window), "[a] (b)");
+}
+
+#[test]
+fn ungrouping_leaves_the_tabs_where_they_are() {
+    let (mut window, ids) = window(&["a", "b", "c", "d"]);
+    let first = grouped(&mut window, &ids, &[1, 2]);
+    let second = grouped(&mut window, &ids, &[3]);
+    window.collapse_group(first).unwrap();
+    assert_eq!(layout(&window), "[a] {b c} (d)");
+    assert_eq!(window.ungroup(first), Ok(()));
+    check(&window);
+    assert_eq!(layout(&window), "[a] b c (d)");
+    assert_eq!(group_ids(&window), [second]);
+    assert_eq!(window.ungroup(first), Err(Error::NoSuchGroup(first)));
+    check(&window);
+}
+
+#[test]
+fn a_tab_moved_inside_its_group_stays_in_it() {
+    // MovingTabToStartOfGroupDoesNotChangeGroup, ToMiddle and ToEnd, in
+    // Chrome.
+    for (from, to, expected) in [
+        (2, 1, "[a] (c b d) e"),
+        (1, 2, "[a] (c b d) e"),
+        (2, 3, "[a] (b d c) e"),
+    ] {
+        let (mut window, ids) = window(&["a", "b", "c", "d", "e"]);
+        grouped(&mut window, &ids, &[1, 2, 3]);
+        assert_eq!(window.move_tab(ids[from], to), Ok(()));
+        check(&window);
+        assert_eq!(layout(&window), expected);
+    }
+}
+
+#[test]
+fn a_tab_moved_out_of_its_group_leaves_it() {
+    // MovingTabOutsideOfGroupToStartOfTabstripClearsGroup, ToEnd and
+    // MovingTabBetweenUngroupedTabsClearsGroup, in Chrome.
+    for (members, from, to, expected) in [
+        (&[1, 2, 3], 1, 0, "b [a] (c d) e"),
+        (&[1, 2, 3], 3, 4, "[a] (b c) e d"),
+        (&[0, 1, 2], 1, 3, "([a] c) d b e"),
+    ] {
+        let (mut window, ids) = window(&["a", "b", "c", "d", "e"]);
+        grouped(&mut window, &ids, members);
+        assert_eq!(window.move_tab(ids[from], to), Ok(()));
+        check(&window);
+        assert_eq!(layout(&window), expected);
+    }
+}
+
+#[test]
+fn a_tab_moved_next_to_a_group_does_not_go_into_it() {
+    // MovingUngroupedTabBetweenGroupsDoesNotAssignGroup,
+    // BetweenGroupAndUngrouped and BetweenUngroupedAndGroup, in Chrome.
+    {
+        let (mut window, ids) = window(&["a", "b", "c", "d", "e"]);
+        grouped(&mut window, &ids, &[1, 2]);
+        grouped(&mut window, &ids, &[3, 4]);
+        assert_eq!(window.move_tab(ids[0], 2), Ok(()));
+        check(&window);
+        assert_eq!(layout(&window), "(b c) [a] (d e)");
+    }
+    for (members, to, expected) in [(&[1, 2], 2, "(b c) [a] d"), (&[2, 3], 1, "b [a] (c d)")] {
+        let (mut window, ids) = window(&["a", "b", "c", "d"]);
+        grouped(&mut window, &ids, members);
+        assert_eq!(window.move_tab(ids[0], to), Ok(()));
+        check(&window);
+        assert_eq!(layout(&window), expected);
+    }
+}
+
+#[test]
+fn a_tab_moved_between_two_tabs_of_a_group_goes_into_it() {
+    // MovingUngroupedTabIntoGroupSetsGroup, in Chrome.
+    {
+        let (mut window, ids) = window(&["a", "b", "c"]);
+        let group = grouped(&mut window, &ids, &[1, 2]);
+        assert_eq!(window.move_tab(ids[0], 1), Ok(()));
+        check(&window);
+        assert_eq!(layout(&window), "(b [a] c)");
+        assert_eq!(window.tabs()[1].group(), Some(group));
+    }
+    // MovingGroupedTabIntoGroupChangesGroup and
+    // MoveWebContentsAtCorrectlyRemovesGroupEntries, in Chrome.
+    let (mut window, ids) = window(&["a", "b", "c"]);
+    let old = grouped(&mut window, &ids, &[0]);
+    let group = grouped(&mut window, &ids, &[1, 2]);
+    assert_eq!(window.move_tab(ids[0], 1), Ok(()));
+    check(&window);
+    assert_eq!(layout(&window), "(b [a] c)");
+    assert_eq!(group_ids(&window), [group]);
+    assert_eq!(window.group(old), None);
+}
+
+#[test]
+fn the_only_tab_of_a_group_takes_its_group_where_it_moves() {
+    // MovingSingleTabGroupBetweenTwoGroupsDoesNotClearGroup, in Chrome.
+    {
+        let (mut window, ids) = window(&["a", "b", "c", "d", "e"]);
+        let first = grouped(&mut window, &ids, &[0]);
+        let second = grouped(&mut window, &ids, &[1, 2]);
+        let third = grouped(&mut window, &ids, &[3, 4]);
+        assert_eq!(window.move_tab(ids[0], 2), Ok(()));
+        check(&window);
+        assert_eq!(layout(&window), "(b c) ([a]) (d e)");
+        assert_eq!(group_ids(&window), [second, first, third]);
+    }
+    // MovingGroupMemberBetweenTwoDifferentGroupsClearsGroup, in Chrome: a
+    // group with more tabs stays.
+    let (mut window, ids) = window(&["a", "b", "c", "d", "e", "f"]);
+    for members in [[0, 1], [2, 3], [4, 5]] {
+        grouped(&mut window, &ids, &members);
+    }
+    assert_eq!(window.move_tab(ids[0], 3), Ok(()));
+    check(&window);
+    assert_eq!(layout(&window), "(b) (c d) [a] (e f)");
+}
+
+#[test]
+fn a_moved_group_takes_all_its_tabs() {
+    // MoveGroupToTest, in Chrome.
+    let (mut window, ids) = window(&["a", "b", "c", "d", "e"]);
+    let group = grouped(&mut window, &ids, &[0, 1, 2]);
+    assert_eq!(window.move_group(group, 2), Ok(()));
+    check(&window);
+    assert_eq!(layout(&window), "d e ([a] b c)");
+    assert_eq!(window.move_group(group, 0), Ok(()));
+    check(&window);
+    assert_eq!(layout(&window), "([a] b c) d e");
+    // To its own place, nothing changes.
+    assert_eq!(window.move_group(group, 0), Ok(()));
+    check(&window);
+    assert_eq!(layout(&window), "([a] b c) d e");
+    // The active tab out of the group stays the same tab.
+    assert_eq!(window.activate(ids[4]), Ok(switched(ids[0], ids[4])));
+    let second = grouped(&mut window, &ids, &[3]);
+    assert_eq!(window.move_group(second, 0), Ok(()));
+    check(&window);
+    assert_eq!(layout(&window), "(d) (a b c) [e]");
+    assert_eq!(group_ids(&window), [second, group]);
+    assert_eq!(window.move_group(group, 2), Ok(()));
+    check(&window);
+    assert_eq!(layout(&window), "(d) [e] (a b c)");
+}
+
+#[test]
+fn the_active_tab_stays_the_same_tab_wherever_a_group_moves() {
+    // Every place of a group of three tabs that starts at the third one, with
+    // every tab active: before the group, in it, among the tabs that it
+    // passes and after them.
+    let tabs = ["a", "b", "c", "d", "e", "f", "g", "h"];
+    for to in 0..=5 {
+        for active in 0..tabs.len() {
+            let (mut window, ids) = window(&tabs);
+            let group = grouped(&mut window, &ids, &[2, 3, 4]);
+            let _ = window.activate(ids[active]);
+            assert_eq!(window.move_group(group, to), Ok(()));
+            check(&window);
+            assert_eq!(window.active().id(), ids[active]);
+            let mut expected = tabs.to_vec();
+            let block: Vec<&str> = expected.drain(2..5).collect();
+            expected.splice(to..to, block);
+            assert_eq!(names(&window), expected);
+            assert_eq!(window.group_range(group), Some(to..to + 3));
+        }
+    }
+}
+
+#[test]
+fn a_group_cannot_split_another_or_go_past_the_last_tab() {
+    let (mut window, ids) = window(&["a", "b", "c", "d", "e"]);
+    let first = grouped(&mut window, &ids, &[0, 1]);
+    let second = grouped(&mut window, &ids, &[2, 3]);
+    let refusals = [
+        (
+            1,
+            Error::SplitsGroup {
+                index: 1,
+                group: second,
+            },
+        ),
+        (4, Error::GroupOutOfRange { index: 4, last: 3 }),
+        (9, Error::GroupOutOfRange { index: 9, last: 3 }),
+    ];
+    for (to, error) in refusals {
+        assert_eq!(window.move_group(first, to), Err(error));
+        check(&window);
+        assert_eq!(layout(&window), "([a] b) (c d) e");
+    }
+    // Next to the other group, or at the end, it can go.
+    assert_eq!(window.move_group(first, 2), Ok(()));
+    check(&window);
+    assert_eq!(layout(&window), "(c d) ([a] b) e");
+    assert_eq!(window.move_group(first, 3), Ok(()));
+    check(&window);
+    assert_eq!(layout(&window), "(c d) e ([a] b)");
+}
+
+#[test]
+fn the_last_tab_of_a_group_takes_it_away_when_it_closes() {
+    // CloseTabDeletesGroup, in Chrome.
+    let (mut window, ids) = window(&["a", "b"]);
+    let group = grouped(&mut window, &ids, &[1]);
+    assert_eq!(window.close(ids[1]), removed("b", None));
+    check(&window);
+    assert_eq!(window.group(group), None);
+    assert!(window.groups().is_empty());
+}
+
+#[test]
+fn closing_the_active_tab_activates_another_tab_of_its_group() {
+    // CloseGroupedTabShiftsSelectionWithinGroup, in Chrome: the one on its
+    // right, then the one on its left, before a tab out of the group.
+    let (mut window, ids) = window(&["a", "b", "c", "d"]);
+    grouped(&mut window, &ids, &[0, 1, 2]);
+    assert_eq!(window.activate(ids[1]), Ok(switched(ids[0], ids[1])));
+    assert_eq!(window.close(ids[1]), removed("b", Some(ids[2])));
+    check(&window);
+    assert_eq!(layout(&window), "(a [c]) d");
+    assert_eq!(window.close(ids[2]), removed("c", Some(ids[0])));
+    check(&window);
+    assert_eq!(layout(&window), "([a]) d");
+    // The last tab of its group: the one on its right.
+    assert_eq!(window.close(ids[0]), removed("a", Some(ids[3])));
+    check(&window);
+    assert_eq!(layout(&window), "[d]");
+}
+
+#[test]
+fn closing_the_active_tab_skips_the_tabs_that_the_bar_hides() {
+    let (mut window, ids) = window(&["a", "b", "c", "d", "e"]);
+    let group = grouped(&mut window, &ids, &[2, 3]);
+    window.collapse_group(group).unwrap();
+    assert_eq!(window.activate(ids[1]), Ok(switched(ids[0], ids[1])));
+    assert_eq!(layout(&window), "a [b] {c d} e");
+    assert_eq!(window.close(ids[1]), removed("b", Some(ids[4])));
+    check(&window);
+    assert_eq!(layout(&window), "a {c d} [e]");
+    // On the left, if there is none on the right.
+    assert_eq!(window.close(ids[4]), removed("e", Some(ids[0])));
+    check(&window);
+    assert_eq!(layout(&window), "[a] {c d}");
+}
+
+#[test]
+fn closing_the_active_tab_when_the_bar_hides_all_the_others_activates_a_hidden_one() {
+    {
+        let (mut window, ids) = window(&["a", "b", "c", "d", "e"]);
+        let first = grouped(&mut window, &ids, &[0, 1]);
+        let second = grouped(&mut window, &ids, &[3, 4]);
+        window.collapse_group(first).unwrap();
+        window.collapse_group(second).unwrap();
+        assert_eq!(window.activate(ids[2]), Ok(switched(ids[0], ids[2])));
+        assert_eq!(layout(&window), "{a b} [c] {d e}");
+        assert_eq!(window.close(ids[2]), removed("c", Some(ids[3])));
+        check(&window);
+        // It is shown, next to its group, which stays collapsed.
+        assert_eq!(layout(&window), "{a b} {[d] e}");
+        assert!(window.is_in_bar(ids[3]));
+        assert!(!window.is_in_bar(ids[4]));
+    }
+    // The one on its left, if it was the last one.
+    let (mut window, ids) = window(&["a", "b", "c"]);
+    let group = grouped(&mut window, &ids, &[0, 1]);
+    window.collapse_group(group).unwrap();
+    assert_eq!(window.activate(ids[2]), Ok(switched(ids[0], ids[2])));
+    assert_eq!(layout(&window), "{a b} [c]");
+    assert_eq!(window.close(ids[2]), removed("c", Some(ids[1])));
+    check(&window);
+    assert_eq!(layout(&window), "{a [b]}");
+}
+
+#[test]
+fn closing_a_group_closes_its_tabs_and_activates_the_nearest_tab_shown() {
+    {
+        let (mut window, ids) = window(&["a", "b", "c", "d"]);
+        let group = grouped(&mut window, &ids, &[1, 2]);
+        assert_eq!(window.activate(ids[2]), Ok(switched(ids[0], ids[2])));
+        assert_eq!(
+            window.close_group(group),
+            Ok(GroupClose::Removed(Closed {
+                contents: vec!["b", "c"],
+                activated: Some(ids[3]),
+            }))
+        );
+        check(&window);
+        assert_eq!(layout(&window), "a [d]");
+        assert_eq!(window.group(group), None);
+    }
+    // On its left, if the bar hides the tabs on its right.
+    let (mut window, ids) = window(&["a", "b", "c", "d"]);
+    let group = grouped(&mut window, &ids, &[1, 2]);
+    let hidden = grouped(&mut window, &ids, &[3]);
+    window.collapse_group(hidden).unwrap();
+    assert_eq!(window.activate(ids[1]), Ok(switched(ids[0], ids[1])));
+    assert_eq!(
+        window.close_group(group),
+        Ok(GroupClose::Removed(Closed {
+            contents: vec!["b", "c"],
+            activated: Some(ids[0]),
+        }))
+    );
+    check(&window);
+    assert_eq!(layout(&window), "[a] {d}");
+}
+
+#[test]
+fn closing_a_group_when_the_bar_hides_all_the_other_tabs_activates_a_hidden_one() {
+    // The one on its right, which the bar shows then next to its group.
+    {
+        let (mut window, ids) = window(&["a", "b", "c", "d"]);
+        let first = grouped(&mut window, &ids, &[0]);
+        let group = grouped(&mut window, &ids, &[1, 2]);
+        let last = grouped(&mut window, &ids, &[3]);
+        window.collapse_group(first).unwrap();
+        window.collapse_group(last).unwrap();
+        assert_eq!(window.activate(ids[1]), Ok(switched(ids[0], ids[1])));
+        assert_eq!(layout(&window), "{a} ([b] c) {d}");
+        assert_eq!(
+            window.close_group(group),
+            Ok(GroupClose::Removed(Closed {
+                contents: vec!["b", "c"],
+                activated: Some(ids[3]),
+            }))
+        );
+        check(&window);
+        assert_eq!(layout(&window), "{a} {[d]}");
+    }
+    // At the end, the one on its left.
+    let (mut window, ids) = window(&["a", "b", "c", "d"]);
+    let first = grouped(&mut window, &ids, &[0, 1]);
+    let group = grouped(&mut window, &ids, &[2, 3]);
+    window.collapse_group(first).unwrap();
+    assert_eq!(window.activate(ids[2]), Ok(switched(ids[0], ids[2])));
+    assert_eq!(layout(&window), "{a b} ([c] d)");
+    assert_eq!(
+        window.close_group(group),
+        Ok(GroupClose::Removed(Closed {
+            contents: vec!["c", "d"],
+            activated: Some(ids[1]),
+        }))
+    );
+    check(&window);
+    assert_eq!(layout(&window), "{a [b]}");
+}
+
+#[test]
+fn closing_a_group_without_the_active_tab_keeps_it() {
+    let (mut window, ids) = window(&["a", "b", "c", "d"]);
+    let group = grouped(&mut window, &ids, &[0, 1]);
+    assert_eq!(window.activate(ids[3]), Ok(switched(ids[0], ids[3])));
+    assert_eq!(
+        window.close_group(group),
+        Ok(GroupClose::Removed(Closed {
+            contents: vec!["a", "b"],
+            activated: None,
+        }))
+    );
+    check(&window);
+    assert_eq!(layout(&window), "c [d]");
+    assert_eq!(window.active_index(), 1);
+}
+
+#[test]
+fn a_group_with_all_the_tabs_does_not_close() {
+    let (mut window, ids) = window(&["a", "b"]);
+    let group = grouped(&mut window, &ids, &[0, 1]);
+    assert_eq!(window.close_group(group), Ok(GroupClose::AllTabs));
+    check(&window);
+    assert_eq!(layout(&window), "([a] b)");
+}
+
+#[test]
+fn closing_several_tabs_takes_away_the_groups_without_tabs() {
+    {
+        let (mut window, ids) = window(&["a", "b", "c", "d", "e"]);
+        let first = grouped(&mut window, &ids, &[0, 1]);
+        let second = grouped(&mut window, &ids, &[3, 4]);
+        assert_eq!(window.activate(ids[2]), Ok(switched(ids[0], ids[2])));
+        assert_eq!(
+            window.close_others(ids[3]),
+            removed_tabs(vec!["a", "b", "c", "e"], Some(ids[3]))
+        );
+        check(&window);
+        assert_eq!(layout(&window), "([d])");
+        assert_eq!(group_ids(&window), [second]);
+        assert_eq!(window.group(first), None);
+    }
+    let (mut window, ids) = window(&["a", "b", "c", "d", "e", "f"]);
+    let first = grouped(&mut window, &ids, &[0, 1]);
+    let second = grouped(&mut window, &ids, &[2, 3, 4]);
+    assert_eq!(window.activate(ids[3]), Ok(switched(ids[0], ids[3])));
+    assert_eq!(
+        window.close_to_the_right(ids[2]),
+        removed_tabs(vec!["d", "e", "f"], Some(ids[2]))
+    );
+    check(&window);
+    assert_eq!(layout(&window), "(a b) ([c])");
+    assert_eq!(group_ids(&window), [first, second]);
+    assert_eq!(
+        window.close_to_the_right(ids[1]),
+        removed_tabs(vec!["c"], Some(ids[1]))
+    );
+    check(&window);
+    assert_eq!(layout(&window), "(a [b])");
+    assert_eq!(group_ids(&window), [first]);
+}
+
+#[test]
+fn a_collapsed_group_hides_its_tabs_but_the_active_one() {
+    let (mut window, ids) = window(&["a", "b", "c", "d", "e"]);
+    let group = grouped(&mut window, &ids, &[1, 2, 3]);
+    assert_eq!(window.activate(ids[2]), Ok(switched(ids[0], ids[2])));
+    // As Firefox does, the active tab does not change, and the bar shows it
+    // next to its group.
+    assert_eq!(window.collapse_group(group), Ok(()));
+    check(&window);
+    assert_eq!(layout(&window), "a {b [c] d} e");
+    assert!(window.group(group).unwrap().is_collapsed());
+    let shown: Vec<bool> = ids.iter().map(|id| window.is_in_bar(*id)).collect();
+    assert_eq!(shown, [true, false, true, false, true]);
+    // When another tab is active, the bar hides it too.
+    assert_eq!(window.activate(ids[0]), Ok(switched(ids[2], ids[0])));
+    check(&window);
+    assert!(!window.is_in_bar(ids[2]));
+    // A hidden tab can be activated: the group stays collapsed.
+    assert_eq!(window.activate(ids[3]), Ok(switched(ids[0], ids[3])));
+    check(&window);
+    assert_eq!(layout(&window), "a {b c [d]} e");
+    assert!(window.is_in_bar(ids[3]));
+    assert_eq!(window.expand_group(group), Ok(()));
+    check(&window);
+    assert_eq!(layout(&window), "a (b c [d]) e");
+    assert!(window.is_in_bar(ids[1]));
+    // A tab that is not in the window is not in its bar.
+    assert!(!window.is_in_bar(TabId::from_raw(0)));
+}
+
+#[test]
+fn next_and_previous_skip_the_tabs_that_the_bar_hides() {
+    {
+        let (mut window, ids) = window(&["a", "b", "c", "d"]);
+        let group = grouped(&mut window, &ids, &[1, 2]);
+        window.collapse_group(group).unwrap();
+        assert_eq!(layout(&window), "[a] {b c} d");
+        let steps = [(true, 0, 3), (true, 3, 0), (false, 0, 3), (false, 3, 0)];
+        for (next, from, to) in steps {
+            let switch = if next {
+                window.activate_next()
+            } else {
+                window.activate_previous()
+            };
+            assert_eq!(switch, switched(ids[from], ids[to]));
+            check(&window);
+        }
+        // From a tab of the collapsed group, to the next one that the bar
+        // shows.
+        assert_eq!(window.activate(ids[1]), Ok(switched(ids[0], ids[1])));
+        assert_eq!(window.activate_next(), switched(ids[1], ids[3]));
+        check(&window);
+    }
+    // If the bar hides all the others, nothing changes.
+    let (mut window, ids) = window(&["a", "b", "c"]);
+    let group = grouped(&mut window, &ids, &[1, 2]);
+    window.collapse_group(group).unwrap();
+    assert_eq!(window.activate_next(), None);
+    assert_eq!(window.activate_previous(), None);
+    check(&window);
+    assert_eq!(layout(&window), "[a] {b c}");
+}
+
+#[test]
+fn a_group_can_change_its_name_and_its_colour() {
+    let (mut window, ids) = window(&["a", "b"]);
+    let group = grouped(&mut window, &ids, &[0]);
+    assert_eq!(window.rename_group(group, "logs"), Ok(()));
+    check(&window);
+    assert_eq!(window.group(group).unwrap().name(), "logs");
+    assert_eq!(window.rename_group(group, String::new()), Ok(()));
+    assert_eq!(window.group(group).unwrap().name(), "");
+    assert_eq!(window.recolor_group(group, GroupColor::Red), Ok(()));
+    check(&window);
+    assert_eq!(color(&window, group), GroupColor::Red);
+    // Its colour counts for the next group.
+    let next = window.new_group(ids[1]).unwrap();
+    assert_eq!(color(&window, next), GroupColor::Blue);
+}
+
+#[test]
+fn a_tab_opened_after_another_goes_right_after_it_in_its_group() {
+    let (mut window, ids) = window(&["a", "b", "c", "d"]);
+    let group = grouped(&mut window, &ids, &[1, 2]);
+    let e = window.open_after(ids[1], "e").unwrap();
+    check(&window);
+    assert_eq!(layout(&window), "[a] (b e c) d");
+    assert_eq!(window.index_of(e), Some(2));
+    // After the last tab of the group, too.
+    window.open_after(ids[2], "f").unwrap();
+    check(&window);
+    assert_eq!(layout(&window), "[a] (b e c f) d");
+    // Without a group, out of the groups.
+    window.open_after(ids[0], "g").unwrap();
+    check(&window);
+    assert_eq!(layout(&window), "[a] g (b e c f) d");
+    window.open_after(ids[3], "h").unwrap();
+    check(&window);
+    assert_eq!(layout(&window), "[a] g (b e c f) d h");
+    assert_eq!(window.group_range(group), Some(2..6));
+    // The active tab on its right stays the same tab.
+    assert_eq!(window.activate(ids[3]), Ok(switched(ids[0], ids[3])));
+    window.open_after(ids[0], "i").unwrap();
+    check(&window);
+    assert_eq!(layout(&window), "a i g (b e c f) [d] h");
+}
+
+#[test]
+fn a_tab_opened_in_a_collapsed_group_expands_it() {
+    // As Firefox does, so that the bar shows the new tab.
+    let (mut window, ids) = window(&["a", "b", "c", "d"]);
+    let group = grouped(&mut window, &ids, &[1, 2]);
+    assert_eq!(window.activate(ids[1]), Ok(switched(ids[0], ids[1])));
+    assert_eq!(window.collapse_group(group), Ok(()));
+    assert_eq!(layout(&window), "a {[b] c} d");
+    let e = window.open_after(ids[1], "e").unwrap();
+    check(&window);
+    assert_eq!(layout(&window), "a ([b] e c) d");
+    assert!(window.is_in_bar(e));
+    // A tab that goes into a collapsed group without being new does not
+    // expand it.
+    assert_eq!(window.collapse_group(group), Ok(()));
+    assert_eq!(window.add_to_group(ids[3], group), Ok(()));
+    check(&window);
+    assert_eq!(layout(&window), "a {[b] e c d}");
+    assert_eq!(window.move_tab(ids[0], 2), Ok(()));
+    check(&window);
+    assert_eq!(layout(&window), "{[b] e a c d}");
+    // After a tab that the bar hides, too, with a content made knowing its
+    // tab.
+    assert!(!window.is_in_bar(ids[3]));
+    let f = window
+        .try_open_after_with(ids[3], |_| Ok::<_, ()>("f"))
+        .unwrap()
+        .unwrap();
+    check(&window);
+    assert_eq!(layout(&window), "([b] e a c d f)");
+    assert!(window.is_in_bar(f));
+}
+
+#[test]
+fn a_tab_opened_after_another_can_know_its_identifier() {
+    let mut window = Window::try_new_with(Ok::<_, ()>).unwrap();
+    let first = window.active().id();
+    let group = window.new_group(first).unwrap();
+    let second = window
+        .try_open_after_with(first, Ok::<_, ()>)
+        .unwrap()
+        .unwrap();
+    check(&window);
+    assert_eq!(names(&window), [first, second]);
+    assert_eq!(window.tabs()[1].group(), Some(group));
+    // A content that cannot be made opens nothing.
+    assert_eq!(
+        window.try_open_after_with(first, |_| Err("no session")),
+        Ok(Err("no session"))
+    );
+    check(&window);
+    assert_eq!(names(&window), [first, second]);
+    // After a tab that is not there, the content is not made.
+    let gone = TabId::from_raw(0);
+    let mut made = false;
+    assert_eq!(
+        window.try_open_after_with(gone, |id| {
+            made = true;
+            Ok::<_, ()>(id)
+        }),
+        Err(Error::NoSuchTab(gone))
+    );
+    assert!(!made);
+    assert_eq!(window.open_after(gone, gone), Err(Error::NoSuchTab(gone)));
+    check(&window);
+    assert_eq!(names(&window), [first, second]);
+}
+
+#[test]
+fn a_group_or_a_tab_that_is_not_there_is_refused() {
+    let (mut window, ids) = window(&["a", "b", "c"]);
+    let gone = grouped(&mut window, &ids, &[1]);
+    assert_eq!(window.ungroup(gone), Ok(()));
+    let group = grouped(&mut window, &ids, &[2]);
+    let mut other = Window::new("x");
+    let foreign = other.new_group(other.active().id()).unwrap();
+    for absent in [gone, foreign] {
+        let refused = Err(Error::NoSuchGroup(absent));
+        assert_eq!(window.add_to_group(ids[0], absent), refused);
+        assert_eq!(window.ungroup(absent), refused);
+        assert_eq!(window.close_group(absent), Err(Error::NoSuchGroup(absent)));
+        assert_eq!(window.rename_group(absent, "x"), refused);
+        assert_eq!(window.recolor_group(absent, GroupColor::Red), refused);
+        assert_eq!(window.collapse_group(absent), refused);
+        assert_eq!(window.expand_group(absent), refused);
+        assert_eq!(window.move_group(absent, 0), refused);
+        assert_eq!(window.group(absent), None);
+        assert_eq!(window.group_range(absent), None);
+        check(&window);
+        assert_eq!(layout(&window), "[a] b (c)");
+    }
+    assert_eq!(window.close(ids[1]), removed("b", None));
+    let closed = Err(Error::NoSuchTab(ids[1]));
+    assert_eq!(window.new_group(ids[1]), Err(Error::NoSuchTab(ids[1])));
+    assert_eq!(window.add_to_group(ids[1], group), closed);
+    assert_eq!(window.remove_from_group(ids[1]), closed);
+    assert!(!window.is_in_bar(ids[1]));
+    check(&window);
+    assert_eq!(layout(&window), "[a] (c)");
+}
+
+#[test]
+fn group_identifiers_never_repeat() {
+    let (mut window, ids) = window(&["a", "b"]);
+    let mut seen = HashSet::new();
+    for _ in 0..3 {
+        let group = window.new_group(ids[0]).unwrap();
+        assert!(seen.insert(group));
+        assert_eq!(window.ungroup(group), Ok(()));
+    }
+    let mut other = Window::new("x");
+    assert!(seen.insert(other.new_group(other.active().id()).unwrap()));
+    assert!(seen.insert(window.new_group(ids[1]).unwrap()));
+    assert_eq!(seen.len(), 5);
+    // Their numbers, which a message could carry, are different too.
+    let numbers: HashSet<u64> = seen.iter().map(|group| group.get()).collect();
+    assert_eq!(numbers.len(), 5);
+}
+
+#[test]
+fn the_colours_have_names() {
+    // In the order of the palette, which is the one of Chrome.
+    let names: Vec<&str> = GroupColor::ALL.iter().map(|color| color.name()).collect();
+    assert_eq!(
+        names,
+        [
+            "blue", "purple", "pink", "red", "orange", "yellow", "green", "cyan"
+        ]
+    );
+    for color in GroupColor::ALL {
+        assert_eq!(GroupColor::from_name(color.name()), Some(color));
+        assert_eq!(
+            GroupColor::from_name(&color.name().to_uppercase()),
+            Some(color)
+        );
+    }
+    assert_eq!(GroupColor::from_name("grey"), None);
+    assert_eq!(GroupColor::from_name(""), None);
+}
+
+/// A change of the random test of the groups. Its numbers choose a tab, a
+/// group, a position, a name or a colour among the ones that there are when
+/// the change comes. Sometimes, they choose what is not there: the high
+/// numbers, a tab that closed, or a group that went or that is of another
+/// window, as any number does when there are no groups; and the positions,
+/// one past the last one.
+#[derive(Clone, Debug)]
+enum Change {
+    Open,
+    OpenAfter(usize),
+    Close(usize),
+    CloseOthers(usize),
+    CloseToTheRight(usize),
+    Move(usize, usize),
+    Activate(usize),
+    Next,
+    Previous,
+    NewGroup(usize),
+    AddToGroup(usize, usize),
+    RemoveFromGroup(usize),
+    Ungroup(usize),
+    CloseGroup(usize),
+    Rename(usize, usize),
+    Recolor(usize, usize),
+    Collapse(usize),
+    Expand(usize),
+    MoveGroup(usize, usize),
+}
+
+fn change() -> impl Strategy<Value = Change> {
+    let n = || 0usize..64;
+    prop_oneof![
+        4 => Just(Change::Open),
+        2 => n().prop_map(Change::OpenAfter),
+        3 => n().prop_map(Change::Close),
+        1 => n().prop_map(Change::CloseOthers),
+        1 => n().prop_map(Change::CloseToTheRight),
+        4 => (n(), n()).prop_map(|(tab, to)| Change::Move(tab, to)),
+        3 => n().prop_map(Change::Activate),
+        2 => Just(Change::Next),
+        2 => Just(Change::Previous),
+        4 => n().prop_map(Change::NewGroup),
+        4 => (n(), n()).prop_map(|(tab, group)| Change::AddToGroup(tab, group)),
+        2 => n().prop_map(Change::RemoveFromGroup),
+        1 => n().prop_map(Change::Ungroup),
+        1 => n().prop_map(Change::CloseGroup),
+        1 => (n(), n()).prop_map(|(group, name)| Change::Rename(group, name)),
+        1 => (n(), n()).prop_map(|(group, color)| Change::Recolor(group, color)),
+        3 => n().prop_map(Change::Collapse),
+        2 => n().prop_map(Change::Expand),
+        3 => (n(), n()).prop_map(|(group, to)| Change::MoveGroup(group, to)),
+    ]
+}
+
+fn changes() -> impl Strategy<Value = Vec<Change>> {
+    prop::collection::vec(change(), 1..80)
+}
+
+/// The names that the random test gives to the groups.
+const GROUP_NAMES: [&str; 4] = ["", "logs", "build", "two words"];
+
+/// The window of the random test of the groups as plain data, changed by
+/// the rules written in the simplest way, removing from a list and inserting
+/// in it.
+struct Plain {
+    /// The tabs, from left to right: their contents and their groups.
+    tabs: Vec<(u32, Option<GroupId>)>,
+    /// The content of the active tab.
+    active: u32,
+    /// The name and the colour of each group, and whether it is collapsed.
+    groups: HashMap<GroupId, (String, GroupColor, bool)>,
+}
+
+impl Plain {
+    fn position(&self, tab: u32) -> usize {
+        self.tabs
+            .iter()
+            .position(|(content, _)| *content == tab)
+            .unwrap()
+    }
+
+    fn group_at(&self, index: usize) -> Option<GroupId> {
+        self.tabs.get(index).and_then(|(_, group)| *group)
+    }
+
+    fn range(&self, group: GroupId) -> Range<usize> {
+        let start = self
+            .tabs
+            .iter()
+            .position(|(_, of)| *of == Some(group))
+            .unwrap();
+        let end = self
+            .tabs
+            .iter()
+            .rposition(|(_, of)| *of == Some(group))
+            .unwrap()
+            + 1;
+        start..end
+    }
+
+    fn size(&self, group: GroupId) -> usize {
+        self.tabs
+            .iter()
+            .filter(|(_, of)| *of == Some(group))
+            .count()
+    }
+
+    fn collapsed(&self, index: usize) -> bool {
+        self.group_at(index)
+            .is_some_and(|group| self.groups[&group].2)
+    }
+
+    fn in_bar(&self, index: usize) -> bool {
+        self.tabs[index].0 == self.active || !self.collapsed(index)
+    }
+
+    /// The groups, in the order of the bar.
+    fn order(&self) -> Vec<GroupId> {
+        let mut order = Vec::new();
+        for (_, group) in &self.tabs {
+            if let Some(group) = group
+                && !order.contains(group)
+            {
+                order.push(*group);
+            }
+        }
+        order
+    }
+
+    /// Lets go the groups without tabs, and answers them.
+    fn tidy(&mut self) -> Vec<GroupId> {
+        let tabs = &self.tabs;
+        let gone: Vec<GroupId> = self
+            .groups
+            .keys()
+            .copied()
+            .filter(|group| !tabs.iter().any(|(_, of)| *of == Some(*group)))
+            .collect();
+        for group in &gone {
+            self.groups.remove(group);
+        }
+        gone
+    }
+
+    /// The colour of a new group: the first of the palette among the least
+    /// used.
+    fn next_color(&self) -> GroupColor {
+        GroupColor::ALL
+            .into_iter()
+            .min_by_key(|color| {
+                self.groups
+                    .values()
+                    .filter(|(_, used, _)| used == color)
+                    .count()
+            })
+            .unwrap()
+    }
+
+    /// The content of the tab that takes the place of the active one when
+    /// the tabs of `block`, which has it, close.
+    fn successor(&self, block: Range<usize>, seen: &mut HashSet<&'static str>) -> u32 {
+        if let Some(group) = self.tabs[block.start].1 {
+            if self.group_at(block.end) == Some(group) {
+                seen.insert("a sibling on the right");
+                return self.tabs[block.end].0;
+            }
+            if block.start > 0 && self.group_at(block.start - 1) == Some(group) {
+                seen.insert("a sibling on the left");
+                return self.tabs[block.start - 1].0;
+            }
+        }
+        for index in block.end..self.tabs.len() {
+            if !self.collapsed(index) {
+                if index > block.end {
+                    seen.insert("a shown tab after hidden ones");
+                }
+                return self.tabs[index].0;
+            }
+        }
+        for index in (0..block.start).rev() {
+            if !self.collapsed(index) {
+                seen.insert("a shown tab on the left");
+                return self.tabs[index].0;
+            }
+        }
+        if block.end < self.tabs.len() {
+            seen.insert("a hidden tab on the right, as none is shown");
+            self.tabs[block.end].0
+        } else {
+            seen.insert("a hidden tab on the left, as none is shown");
+            self.tabs[block.start - 1].0
+        }
+    }
+
+    /// The group of the tab at `from` when it moves to `to`.
+    fn group_after_move(
+        &self,
+        from: usize,
+        to: usize,
+        seen: &mut HashSet<&'static str>,
+    ) -> Option<GroupId> {
+        let own = self.tabs[from].1;
+        if from == to {
+            return own;
+        }
+        let (left, right) = if to > from {
+            (self.group_at(to), self.group_at(to + 1))
+        } else if to > 0 {
+            (self.group_at(to - 1), self.group_at(to))
+        } else {
+            (None, self.group_at(to))
+        };
+        if own == left || own == right {
+            own
+        } else if left.is_some() && left == right {
+            seen.insert("a moved tab goes into a group");
+            left
+        } else if let Some(group) = own
+            && self.size(group) > 1
+        {
+            seen.insert("a moved tab leaves its group");
+            None
+        } else {
+            if own.is_some() {
+                seen.insert("a moved tab takes its group");
+            }
+            own
+        }
+    }
+
+    /// Whether the window has the same tabs, groups and active tab.
+    fn compare(&self, window: &Window<u32>) -> Result<(), TestCaseError> {
+        let tabs: Vec<(u32, Option<GroupId>)> = window
+            .tabs()
+            .iter()
+            .map(|tab| (*tab.content(), tab.group()))
+            .collect();
+        prop_assert_eq!(&tabs, &self.tabs);
+        prop_assert_eq!(*window.active().content(), self.active);
+        let groups: Vec<(GroupId, String, GroupColor, bool)> = window
+            .groups()
+            .iter()
+            .map(|group| {
+                (
+                    group.id(),
+                    group.name().to_owned(),
+                    group.color(),
+                    group.is_collapsed(),
+                )
+            })
+            .collect();
+        let expected: Vec<(GroupId, String, GroupColor, bool)> = self
+            .order()
+            .into_iter()
+            .map(|group| {
+                let (name, color, collapsed) = &self.groups[&group];
+                (group, name.clone(), *color, *collapsed)
+            })
+            .collect();
+        prop_assert_eq!(groups, expected);
+        prop_assert_eq!(self.groups.len(), window.groups().len());
+        for (index, tab) in window.tabs().iter().enumerate() {
+            prop_assert_eq!(window.is_in_bar(tab.id()), self.in_bar(index));
+        }
+        Ok(())
+    }
+}
+
+/// A tab that is not there, sometimes, for the high numbers.
+fn gone_tab(gone: &[TabId], n: usize) -> Option<TabId> {
+    (n >= 60 && !gone.is_empty()).then(|| gone[n % gone.len()])
+}
+
+/// A group of the plain window, or, for the high numbers or without groups,
+/// one that is not there.
+fn pick_group(plain: &Plain, gone: &[GroupId], n: usize) -> Result<GroupId, GroupId> {
+    let order = plain.order();
+    if n >= 56 || order.is_empty() {
+        Err(gone[n % gone.len()])
+    } else {
+        Ok(order[n % order.len()])
+    }
+}
+
+/// Makes the `changes` in a window and in its plain list, and checks after
+/// each one that the window keeps its rules and matches the list. `seen`
+/// gathers the rare cases that the changes reached.
+fn run_changes(changes: &[Change], seen: &mut HashSet<&'static str>) -> Result<(), TestCaseError> {
+    let mut other = Window::new(0_u32);
+    let foreign = other.new_group(other.active().id()).unwrap();
+    let mut window = Window::new(0_u32);
+    let mut plain = Plain {
+        tabs: vec![(0, None)],
+        active: 0,
+        groups: HashMap::new(),
+    };
+    let mut ids = HashMap::from([(0_u32, window.active().id())]);
+    let mut gone_tabs: Vec<TabId> = Vec::new();
+    let mut gone_groups: Vec<GroupId> = vec![foreign];
+    let mut last = 0_u32;
+    for change in changes {
+        let count = plain.tabs.len();
+        match *change {
+            Change::Open => {
+                last += 1;
+                ids.insert(last, window.open(last));
+                plain.tabs.push((last, None));
+            }
+            Change::OpenAfter(n) => {
+                if let Some(gone) = gone_tab(&gone_tabs, n) {
+                    prop_assert_eq!(
+                        window.open_after(gone, last + 1),
+                        Err(Error::NoSuchTab(gone))
+                    );
+                    seen.insert("a tab that is not there");
+                } else {
+                    let index = n % count;
+                    let (after, group) = plain.tabs[index];
+                    last += 1;
+                    let id = if n % 2 == 0 {
+                        window.open_after(ids[&after], last).unwrap()
+                    } else {
+                        window
+                            .try_open_after_with(ids[&after], |_| Ok::<_, ()>(last))
+                            .unwrap()
+                            .unwrap()
+                    };
+                    if let Some(group) = group {
+                        seen.insert("a tab opened in a group");
+                        if plain.groups[&group].2 {
+                            seen.insert("a tab opened in a collapsed group");
+                            plain.groups.entry(group).and_modify(|data| data.2 = false);
+                        }
+                    }
+                    ids.insert(last, id);
+                    plain.tabs.insert(index + 1, (last, group));
+                }
+            }
+            Change::Close(n) => {
+                if let Some(gone) = gone_tab(&gone_tabs, n) {
+                    prop_assert_eq!(window.close(gone), Err(Error::NoSuchTab(gone)));
+                } else {
+                    let index = n % count;
+                    let tab = plain.tabs[index].0;
+                    let answer = window.close(ids[&tab]);
+                    if count == 1 {
+                        prop_assert_eq!(answer, Ok(Close::LastTab));
+                    } else {
+                        let next =
+                            (tab == plain.active).then(|| plain.successor(index..index + 1, seen));
+                        plain.tabs.remove(index);
+                        gone_groups.extend(plain.tidy());
+                        if let Some(next) = next {
+                            plain.active = next;
+                        }
+                        prop_assert_eq!(answer, removed(tab, next.map(|next| ids[&next])));
+                        gone_tabs.push(ids[&tab]);
+                    }
+                }
+            }
+            Change::CloseOthers(n) => {
+                let keep = plain.tabs[n % count].0;
+                let answer = window.close_others(ids[&keep]);
+                let others: Vec<u32> = plain
+                    .tabs
+                    .iter()
+                    .map(|(tab, _)| *tab)
+                    .filter(|tab| *tab != keep)
+                    .collect();
+                let activated = (plain.active != keep).then(|| ids[&keep]);
+                prop_assert_eq!(answer, removed_tabs(others.clone(), activated));
+                closed_ids(&mut gone_tabs, &ids, &others);
+                plain.tabs.retain(|(tab, _)| *tab == keep);
+                plain.active = keep;
+                gone_groups.extend(plain.tidy());
+            }
+            Change::CloseToTheRight(n) => {
+                let index = n % count;
+                let answer = window.close_to_the_right(ids[&plain.tabs[index].0]);
+                let right: Vec<u32> = plain
+                    .tabs
+                    .split_off(index + 1)
+                    .into_iter()
+                    .map(|(tab, _)| tab)
+                    .collect();
+                let activated = right.contains(&plain.active).then(|| {
+                    plain.active = plain.tabs[index].0;
+                    ids[&plain.active]
+                });
+                prop_assert_eq!(answer, removed_tabs(right.clone(), activated));
+                closed_ids(&mut gone_tabs, &ids, &right);
+                gone_groups.extend(plain.tidy());
+            }
+            Change::Move(n, m) => {
+                if let Some(gone) = gone_tab(&gone_tabs, n) {
+                    prop_assert_eq!(window.move_tab(gone, 0), Err(Error::NoSuchTab(gone)));
+                } else {
+                    let (index, to) = (n % count, m % (count + 1));
+                    let tab = plain.tabs[index].0;
+                    let answer = window.move_tab(ids[&tab], to);
+                    if to == count {
+                        prop_assert_eq!(answer, Err(Error::OutOfRange { index: to, count }));
+                    } else {
+                        prop_assert_eq!(answer, Ok(()));
+                        let group = plain.group_after_move(index, to, seen);
+                        plain.tabs.remove(index);
+                        plain.tabs.insert(to, (tab, group));
+                        gone_groups.extend(plain.tidy());
+                    }
+                }
+            }
+            Change::Activate(n) => {
+                let index = n % count;
+                let target = plain.tabs[index].0;
+                let switch = (target != plain.active).then(|| Switch {
+                    from: ids[&plain.active],
+                    to: ids[&target],
+                });
+                if !plain.in_bar(index) {
+                    seen.insert("a hidden tab activated");
+                }
+                prop_assert_eq!(window.activate(ids[&target]), Ok(switch));
+                plain.active = target;
+            }
+            Change::Next | Change::Previous => {
+                let position = plain.position(plain.active);
+                let next = matches!(change, Change::Next);
+                let target = (1..count)
+                    .map(|step| {
+                        if next {
+                            (position + step) % count
+                        } else {
+                            (position + count - step) % count
+                        }
+                    })
+                    .find(|index| plain.in_bar(*index));
+                if target.is_some_and(|index| {
+                    index != (position + if next { 1 } else { count - 1 }) % count
+                }) {
+                    seen.insert("next or previous skips hidden tabs");
+                }
+                let answer = if next {
+                    window.activate_next()
+                } else {
+                    window.activate_previous()
+                };
+                let switch = target.map(|index| Switch {
+                    from: ids[&plain.active],
+                    to: ids[&plain.tabs[index].0],
+                });
+                prop_assert_eq!(answer, switch);
+                if let Some(index) = target {
+                    plain.active = plain.tabs[index].0;
+                }
+            }
+            Change::NewGroup(n) => {
+                if let Some(gone) = gone_tab(&gone_tabs, n) {
+                    prop_assert_eq!(window.new_group(gone), Err(Error::NoSuchTab(gone)));
+                } else {
+                    let index = n % count;
+                    let (tab, old) = plain.tabs[index];
+                    let color = plain.next_color();
+                    let to = old.map_or(index, |old| plain.range(old).end - 1);
+                    if old.is_some_and(|old| plain.size(old) > 1) {
+                        seen.insert("a new group out of another");
+                    }
+                    let group = window.new_group(ids[&tab]).unwrap();
+                    prop_assert!(
+                        !plain.groups.contains_key(&group) && !gone_groups.contains(&group)
+                    );
+                    plain.groups.insert(group, (String::new(), color, false));
+                    plain.tabs.remove(index);
+                    plain.tabs.insert(to, (tab, Some(group)));
+                    gone_groups.extend(plain.tidy());
+                }
+            }
+            Change::AddToGroup(n, m) => {
+                let tab = gone_tab(&gone_tabs, n).ok_or(plain.tabs[n % count].0);
+                match (tab, pick_group(&plain, &gone_groups, m)) {
+                    (Ok(gone), group) => {
+                        let group = group.unwrap_or_else(|gone_group| gone_group);
+                        prop_assert_eq!(
+                            window.add_to_group(gone, group),
+                            Err(Error::NoSuchTab(gone))
+                        );
+                    }
+                    (Err(tab), Err(gone)) => {
+                        prop_assert_eq!(
+                            window.add_to_group(ids[&tab], gone),
+                            Err(Error::NoSuchGroup(gone))
+                        );
+                        seen.insert("a group that is not there");
+                    }
+                    (Err(tab), Ok(group)) => {
+                        prop_assert_eq!(window.add_to_group(ids[&tab], group), Ok(()));
+                        let index = plain.position(tab);
+                        if plain.tabs[index].1 != Some(group) {
+                            let range = plain.range(group);
+                            let to = if index < range.start {
+                                seen.insert("a tab added from the left");
+                                range.start - 1
+                            } else {
+                                seen.insert("a tab added from the right");
+                                range.end
+                            };
+                            plain.tabs.remove(index);
+                            plain.tabs.insert(to, (tab, Some(group)));
+                            gone_groups.extend(plain.tidy());
+                        }
+                    }
+                }
+            }
+            Change::RemoveFromGroup(n) => {
+                if let Some(gone) = gone_tab(&gone_tabs, n) {
+                    prop_assert_eq!(window.remove_from_group(gone), Err(Error::NoSuchTab(gone)));
+                } else {
+                    let index = n % count;
+                    let (tab, group) = plain.tabs[index];
+                    prop_assert_eq!(window.remove_from_group(ids[&tab]), Ok(()));
+                    if let Some(group) = group {
+                        let range = plain.range(group);
+                        let to = if index - range.start < range.len() / 2 {
+                            seen.insert("a tab removed to the left");
+                            range.start
+                        } else {
+                            seen.insert("a tab removed to the right");
+                            range.end - 1
+                        };
+                        plain.tabs.remove(index);
+                        plain.tabs.insert(to, (tab, None));
+                        gone_groups.extend(plain.tidy());
+                    }
+                }
+            }
+            Change::Ungroup(m) => match pick_group(&plain, &gone_groups, m) {
+                Err(gone) => prop_assert_eq!(window.ungroup(gone), Err(Error::NoSuchGroup(gone))),
+                Ok(group) => {
+                    prop_assert_eq!(window.ungroup(group), Ok(()));
+                    for (_, of) in &mut plain.tabs {
+                        if *of == Some(group) {
+                            *of = None;
+                        }
+                    }
+                    gone_groups.extend(plain.tidy());
+                }
+            },
+            Change::CloseGroup(m) => match pick_group(&plain, &gone_groups, m) {
+                Err(gone) => {
+                    prop_assert_eq!(window.close_group(gone), Err(Error::NoSuchGroup(gone)))
+                }
+                Ok(group) => {
+                    let range = plain.range(group);
+                    let answer = window.close_group(group);
+                    if range.len() == count {
+                        prop_assert_eq!(answer, Ok(GroupClose::AllTabs));
+                        seen.insert("a group with all the tabs");
+                    } else {
+                        let active = plain.position(plain.active);
+                        let next = range
+                            .contains(&active)
+                            .then(|| plain.successor(range.clone(), seen));
+                        let contents: Vec<u32> =
+                            plain.tabs.drain(range).map(|(tab, _)| tab).collect();
+                        if let Some(next) = next {
+                            plain.active = next;
+                        }
+                        prop_assert_eq!(
+                            answer,
+                            Ok(GroupClose::Removed(Closed {
+                                contents: contents.clone(),
+                                activated: next.map(|next| ids[&next]),
+                            }))
+                        );
+                        closed_ids(&mut gone_tabs, &ids, &contents);
+                        gone_groups.extend(plain.tidy());
+                    }
+                }
+            },
+            Change::Rename(m, name) => {
+                let name = GROUP_NAMES[name % GROUP_NAMES.len()];
+                match pick_group(&plain, &gone_groups, m) {
+                    Err(gone) => prop_assert_eq!(
+                        window.rename_group(gone, name),
+                        Err(Error::NoSuchGroup(gone))
+                    ),
+                    Ok(group) => {
+                        prop_assert_eq!(window.rename_group(group, name), Ok(()));
+                        plain
+                            .groups
+                            .entry(group)
+                            .and_modify(|data| data.0 = name.to_owned());
+                    }
+                }
+            }
+            Change::Recolor(m, color) => {
+                let color = GroupColor::ALL[color % GroupColor::ALL.len()];
+                match pick_group(&plain, &gone_groups, m) {
+                    Err(gone) => prop_assert_eq!(
+                        window.recolor_group(gone, color),
+                        Err(Error::NoSuchGroup(gone))
+                    ),
+                    Ok(group) => {
+                        prop_assert_eq!(window.recolor_group(group, color), Ok(()));
+                        plain.groups.entry(group).and_modify(|data| data.1 = color);
+                    }
+                }
+            }
+            Change::Collapse(m) | Change::Expand(m) => {
+                let collapse = matches!(change, Change::Collapse(_));
+                match pick_group(&plain, &gone_groups, m) {
+                    Err(gone) => {
+                        let answer = if collapse {
+                            window.collapse_group(gone)
+                        } else {
+                            window.expand_group(gone)
+                        };
+                        prop_assert_eq!(answer, Err(Error::NoSuchGroup(gone)));
+                    }
+                    Ok(group) => {
+                        let answer = if collapse {
+                            window.collapse_group(group)
+                        } else {
+                            window.expand_group(group)
+                        };
+                        prop_assert_eq!(answer, Ok(()));
+                        if collapse && plain.range(group).contains(&plain.position(plain.active)) {
+                            seen.insert("the group of the active tab collapsed");
+                        }
+                        plain
+                            .groups
+                            .entry(group)
+                            .and_modify(|data| data.2 = collapse);
+                    }
+                }
+            }
+            Change::MoveGroup(m, to) => match pick_group(&plain, &gone_groups, m) {
+                Err(gone) => {
+                    prop_assert_eq!(window.move_group(gone, 0), Err(Error::NoSuchGroup(gone)))
+                }
+                Ok(group) => {
+                    let range = plain.range(group);
+                    let last = count - range.len();
+                    let to = to % (last + 2);
+                    let answer = window.move_group(group, to);
+                    let mut rest = plain.tabs.clone();
+                    let block: Vec<(u32, Option<GroupId>)> = rest.drain(range.clone()).collect();
+                    let before = to
+                        .checked_sub(1)
+                        .and_then(|place| rest.get(place))
+                        .and_then(|(_, of)| *of);
+                    let after = rest.get(to).and_then(|(_, of)| *of);
+                    if to > last {
+                        prop_assert_eq!(answer, Err(Error::GroupOutOfRange { index: to, last }));
+                        seen.insert("a group past the last tab");
+                    } else if to == range.start {
+                        prop_assert_eq!(answer, Ok(()));
+                    } else if let Some(other) = before
+                        && before == after
+                    {
+                        prop_assert_eq!(
+                            answer,
+                            Err(Error::SplitsGroup {
+                                index: to,
+                                group: other
+                            })
+                        );
+                        seen.insert("a group that would split another");
+                    } else {
+                        prop_assert_eq!(answer, Ok(()));
+                        seen.insert("a group moved");
+                        rest.splice(to..to, block);
+                        plain.tabs = rest;
+                    }
+                }
+            },
+        }
+        check(&window);
+        plain.compare(&window)?;
+        if plain.tabs.len() >= 10 {
+            seen.insert("ten tabs");
+        }
+        if plain.order().len() >= 3 {
+            seen.insert("three groups");
+        }
+    }
+    Ok(())
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(1_000))]
+
+    /// Whatever changes come, the window keeps the rules of the groups, and
+    /// matches, change by change, a plain list of its tabs and their groups
+    /// changed by the same rules, written in the simplest way.
+    #[test]
+    fn random_changes_with_groups_keep_the_rules_and_match_a_plain_list(changes in changes()) {
+        run_changes(&changes, &mut HashSet::new())?;
+    }
+}
+
+#[test]
+fn random_changes_with_groups_reach_the_rare_cases() {
+    // The same changes as the random test, from a fixed seed, so that this
+    // test can say which cases they reach.
+    let mut runner = TestRunner::deterministic();
+    let mut seen = HashSet::new();
+    for _ in 0..300 {
+        let changes = changes().new_tree(&mut runner).unwrap().current();
+        run_changes(&changes, &mut seen).unwrap();
+    }
+    let expected = [
+        "a tab that is not there",
+        "a group that is not there",
+        "a tab opened in a group",
+        "a tab opened in a collapsed group",
+        "a sibling on the right",
+        "a sibling on the left",
+        "a shown tab after hidden ones",
+        "a shown tab on the left",
+        "a hidden tab on the right, as none is shown",
+        "a hidden tab on the left, as none is shown",
+        "a moved tab goes into a group",
+        "a moved tab leaves its group",
+        "a moved tab takes its group",
+        "a hidden tab activated",
+        "next or previous skips hidden tabs",
+        "a new group out of another",
+        "a tab added from the left",
+        "a tab added from the right",
+        "a tab removed to the left",
+        "a tab removed to the right",
+        "a group with all the tabs",
+        "the group of the active tab collapsed",
+        "a group past the last tab",
+        "a group that would split another",
+        "a group moved",
+        "ten tabs",
+        "three groups",
+    ];
+    let missing: Vec<&str> = expected
+        .into_iter()
+        .filter(|case| !seen.contains(case))
+        .collect();
+    assert!(missing.is_empty(), "never reached: {missing:?}");
 }

@@ -1,6 +1,6 @@
 # Código › `meiga-core`
 
-> Estado: subfase 5.7. Contén o modelo das xanelas e as súas tabs, a disposición da barra de tabs, que as despraza cando non caben, co botón do explorador á súa esquerda, e o que é cada parte dela para Windows, coma barra de título da xanela, os menús (as súas entradas, o elemento resaltado e onde vai cada parte), a disposición do panel do explorador (onde vai cada parte, as súas filas, a fila do filtro, o que hai debaixo dun punto, This PC e o que mostra a súa cabeceira da ruta e as súas partes, que entradas mostran as filas, as mensaxes en liñas e a nota ao seu pé, que di por que non pode facer o que se lle pide), o campo de texto (unha liña que se edita, co cursor entre os grafemas, as palabras, desfacer, o pegado, o límite, o rato e a parte do texto que se ve), o arquivo de configuración, os atallos de teclado (as combinacións, as accións e os atallos de meiga, cos do arquivo por riba), os perfís e o contorno dos programas das tabs, coa ruta do script da integración de bash, o explorador dos cartafoles, sen lelos (o cartafol que mostra, coas súas entradas, os cartafoles primeiro, as ocultas ou sen elas, e co filtro as que casan, da mellor para abaixo, mesturadas coas que atopa a busca por debaixo do cartafol, a seleccionada, as peticións á plataforma, das que só conta a última, tamén as das buscas, as rutas de Windows, e This PC, por riba das raíces, coas unidades e as distribucións de WSL), a busca difusa (as letras sen maiúsculas nin acentos, a puntuación dun nome coas regras de fzf e onde van nel as letras do filtro), as ordenacións, por inserción para as listas curtas e por mestura para as longas, as cores e a paleta, coa cor da selección, a xeometría (puntos, tamaños e rectángulos, e o tamaño e as celas da grella), as zonas que cambiaron (*damage*), o ritmo dos fotogramas, as celas do texto, o sitio do carácter de cada unha, e como cortalo con «…», polo final ou polo principio, a liña de comandos dun programa, o seu nome, os argumentos que fan que PowerShell cargue a integración de meiga e o `PROMPT` que fai que cmd diga o seu cartafol e onde está o seu *prompt*, o que escribe meiga no *prompt* dunha shell (a orde que a leva a un cartafol e unha ruta entre as súas comiñas, en PowerShell, en cmd e en bash en WSL), as rutas de WSL (a de Windows dunha ruta de Linux, na súa unidade ou polo recurso da súa distribución, e ao revés, cos caracteres que Windows non deixa nos nomes coma os dá WSL), as teclas, coma eventos e coma o que le o programa, o rato (a cela debaixo do punteiro, os clics seguidos, a roda, en partes e en filas do historial, e os informes para os programas), o texto que se pega, e o terminal: a fachada sobre `alacritty_terminal`, coas súas respostas, a súa paleta, o título do programa e os que este garda, a selección e a vista do historial, o cambio de tamaño, que coloca a pantalla coma o ConPTY e garda á parte a principal mentres se ve a alternativa, o reinicio para un programa novo na mesma tab, o escáner previo, que le o que di a shell de si mesma, tamén que shell escribiu a marca B e, nun bash de WSL, a súa distribución, e se a liña do *prompt* segue sen tocar, e as gravacións. Na 2.1 chegou o modelo, coas súas probas e un exemplo para probalo a man, e na 2.2, para as tabs de `meiga.exe`, `Window::contents_mut` e `Screen::forget`. Na 2.3, para a barra de tabs, chegaron o módulo `ui`, coa disposición da barra, `Rect::contains_point`, `text::fit`, que corta os títulos con «…», e `shell::program_name`, o nome que mostra unha tab sen título. Na 2.4, para o menú da tab, chegaron o módulo `ui::menu`, coas entradas dun menú, o resalte e onde vai cada parte, e `Window::close_others` e `Window::close_to_the_right`, que pechan varias tabs dunha vez. Na 2.5, para os perfís, chegaron os módulos `config`, que le o `config.toml` e di onde está cada erro, `profile`, que xunta as shells que atopa meiga co que di o arquivo e escolle o perfil por defecto, `environment`, o contorno dos programas das tabs, e `sort`, unha ordenación por inserción para as listas curtas; e, na barra, o botón que abre o menú dos perfís e, nos menús, os elementos en negra. Na 2.6, para os atallos de teclado, chegou o módulo `shortcut`, coas combinacións das teclas, as accións e os atallos de meiga, que o arquivo pode engadir, cambiar ou liberar; `config` le a táboa `[shortcuts]` do `config.toml`, e `ControlKeys::alt_gr`, que di se o Ctrl e o Alt son os de AltGr, pasou a ser pública, para que AltGr non dispare ningún atallo. Na 2.7, para o fin do programa dunha tab, chegaron ao terminal `restart`, que o deixa coma o espera un programa novo, co que escribiu o anterior no historial, e `at_empty_row_start`, que di se o cursor está ao principio dunha fila baleira que non continúa a de enriba, tamén cando a vista mostra o historial. Na 2.8, para as moitas tabs, chegaron á disposición da barra o ancho mínimo das tabs, 100 píxeles a escala 100 %, e, cando nin así caben, a franxa entre dous botóns onde van, co seu desprazamento: unha tab, uns píxeles ou o mínimo para que se vexa enteira a tab que se mostra; e as tabs que manteñen o seu ancho mentres se pechan co rato. Na 2.9, para as tabs na barra de título, a disposición da barra leva, coa xanela restaurada, unha banda enriba das tabs, onde se redimensiona a xanela, e, á dereita da barra, os botóns da xanela, minimizar, maximizar ou restaurar e pechar, cun sitio para arrastrar a xanela sempre antes deles, e di o ancho da barra máis estreita; e chegou o módulo `ui::titlebar`, que di que é cada parte da barra para Windows, a barra de título, o bordo de arriba e a súa esquina, un botón da xanela ou a área cliente, tamén cun menú de meiga aberto, e o tamaño mínimo da área cliente. Na 2.10 e no M3 non cambiou o código. Na 3.1, para os títulos dinámicos, chegou ao terminal o módulo `term::title`: o terminal leva el mesmo o título do programa e os que este garda, e non `alacritty_terminal`, que os baleiraba sen avisar nun reinicio da pantalla (`ESC c`); `ESC c` mantén os dous, e `restart`, coma nun terminal novo, quítaos; garda como moito 10 títulos, ignora os de máis de 1000 unidades de UTF-16, e o mesmo título outra vez xa non é un cambio. Chegaron sete probas en `term/title.rs` e sete en `term/tests.rs`. Na 3.2, para o campo de texto, chegou o módulo `ui::field`: unha liña de texto que se edita coma nos campos de texto de Chrome en Windows, sen xanela, e que usarán renomear as tabs e os grupos e o filtro do explorador. O cursor para entre os grafemas de Unicode, que dá unha dependencia nova, `unicode-segmentation`; Ctrl e as frechas van por palabras; desfai e refai ata 100 pasos; pega nunha liña; ten un límite en unidades de UTF-16; colle o rato en celas; e mostra a parte do texto onde está o cursor. `own_character`, de `input.rs`, pasou a ser `pub(crate)`, para que o campo saiba, coma o terminal, se o carácter dunha tecla é seu. Chegaron setenta e dúas probas, todas en `ui/field/`: 55 en `tests.rs`, once en `history.rs` e seis en `segment.rs`. Na 3.3, que renomea as tabs co campo, chegou unha acción, `rename_tab`, con Ctrl+Maiús+R por defecto ([ADR 0031](../adr/0031-o-nome-das-tabs.md)), e a proba dos atallos de meiga compróbaa. Na 4.1, para o que di a shell de si mesma, o escáner previo reescribiuse ([ADR 0032](../adr/0032-o-escaner-osc.md)): xa non segue o win32-input-mode (`?9001`) nin o reinicio da pantalla (`ESC c`), que agora os segue `Hooked`, o *handler* de `vte`, na orde da saída; busca onde empeza cada OSC, `ESC ]`, con `memchr`, e le OSC 7 e OSC 9;9, o cartafol, e OSC 133, as marcas arredor do *prompt* e das ordes, coma `vte`, tamén partidos entre lecturas, e garda como moito 128 KiB do texto de cada un. Chegaron o módulo `term::shell_state`, co cartafol, a última marca e o código de saída da última orde, que dan `Terminal::shell` e `Changes::shell`; `proptest`, unha dependencia só para as probas; unha gravación de pwsh cun *prompt* que escribe OSC 133 e 9;9; e un *benchmark*, `benches/scanner.rs`, que mide o escáner fronte ao terminal. `replay --screen` mostra tamén o que dixo a shell. Chegaron vinte e sete probas, e quitáronse as dez do escáner anterior: dezaoito en `term/scanner/tests.rs`, unha delas con `proptest`, que compara o escáner con `vte`; oito en `term/tests.rs`, cinco delas do win32-input-mode, cos casos das do escáner anterior; e unha en `tests/recordings.rs`. Na 4.2, para a integración de PowerShell ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), chegou `shell::powershell_integration`: os argumentos que fan que un PowerShell sen outros argumentos ca `-NoLogo` e `-NoProfile` cargue o script de meiga despois dos seus perfís, `-NoExit -Command "try { . '<script>' } catch {}"`, coa ruta entre comiñas simples e cada comiña simple dúas veces, tamén as tipográficas. `config` le unha chave nova, `shell_integration`, que a apaga con `false`, e `Config` fai o seu `Default` a man, coa integración acendida; e o `Launch` dunha tab leva eses argumentos á parte, en `integration`, que `Launch::line` pon despois da liña de comandos do perfil, a que mostra a tab se o programa non arranca. Chegaron cinco probas: tres en `shell.rs`, unha en `config.rs` e unha en `profile.rs`. Na 4.3, para a integración de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)), chegou `shell::cmd_prompt`: o `PROMPT` que fai que cmd diga o seu cartafol e onde empeza e remata o seu *prompt*: o do usuario, ou `$P$G` se non hai ningún, coas marcas que aínda non escribe, coma fai Clink co seu *prompt*: A e o cartafol, en OSC 9;9, antes del, e B despois, sen D nin C; ou ningún, se xa as escribe todas. Un cartafol en OSC 7 tamén conta, e `$+` e `$M`, que poden non escribir nada, non contan. Chegou tamén `shell::Integration`, o que lles dá a integración ás shells, a ruta do script de PowerShell e ese `PROMPT`, que reciben agora `Profile::launch` e `Launch::command_line` en vez da ruta do script; e o `Launch` dunha tab cuxo programa é cmd, con calquera argumento, leva o `PROMPT` á parte, en `prompt`, que a sesión pon no contorno do programa, sen cambiar a súa liña de comandos. `shell_integration = false` apágao tamén. Chegaron catro probas: tres en `shell.rs` e unha en `profile.rs`. Na 4.4, para a integración de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md)), chegaron a `environment` `MEIGA_BASH`, o nome da variábel coa ruta do script de bash, e `share_bash_script`, que lles dá esa ruta aos programas das tabs, con `MEIGA_BASH/p` no `WSLENV`, para que WSL a traduza a Linux, en vez da doutro meiga; ou que a quita, tamén a herdada, sen o script. `wslenv` conta agora os elementos de `add` polo seu nome, sen as súas opcións. E os comentarios de `config` din que `shell_integration` apaga tamén a integración de bash. Chegou unha proba, en `environment.rs`. Na 4.5, para o estado de cada tab ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)), chegaron a `term::shell_state` o nome dun cartafol, `Folder::name`, o último anaco da súa ruta ou `~`, que mostra unha tab mentres o seu programa non dá título; o último cartafol deste equipo, `local_folder`, co equipo do primeiro cartafol de OSC 7, para que un cartafol doutro, coma nunha sesión de SSH, non conte; e onde empezou a shell, `first_path`, o persoal de Linux dun `wsl.exe` que empeza nel; e ao terminal, `Changes::folder`, que di que a shell deu outro cartafol. O `Launch` dunha tab leva tamén un cartafol preferido, `preferred`, que a sesión tenta primeiro, e o seu `wsl.exe`, nun `Wsl`; `in_folder` dá o que corre a copia da tab, e o seu programa cando empeza outra vez, no cartafol da súa shell: un de Windows coma o preferido, e un de Linux, nun `wsl.exe`, coma `--cd`; `starts_in_linux_home` di se empeza no persoal de Linux; e `wsl_command` partiuse en `wsl` e `wsl_directory`. `shell::program_title` di se o título dunha tab é só a ruta do seu programa, que deixa a consola, e que orde corre cmd, que a escribe despois dela; e `shell::is_cmd` pasou a ser pública. Chegaron catro probas: dúas en `term/tests.rs`, unha en `profile.rs` e unha en `shell.rs`; e tres de `term/tests.rs` esperan tamén o cambio do cartafol. Na 5.1, para a listaxe dos cartafoles ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md)), chegou o módulo `explorer`, o modelo do explorador, sen Windows: `Listing`, as entradas dun cartafol nunha soa cadea, que pon os cartafoles primeiro e despois a orde que lle dá a plataforma; `Kind`, o que é cada entrada; e `Explorer`, o cartafol que mostra, as entradas que mostra, coas ocultas ou sen elas, e a seleccionada, que lle pide cada cartafol á plataforma cun *ticket*, e só toma a resposta á última petición; e `explorer::path`, as rutas de Windows que percorre. A `sort` chegou `merge_sort_by`, unha ordenación por mestura, estábel, para as listas longas, coma as entradas dun cartafol, que non mestura as metades que xa están en orde. `meiga.exe` aínda non usa nada diso: segue coas mesmas 1 353 funcións, dos mesmos tamaños, ca na 4.5. Chegaron trinta e dúas probas: vinte e sete en `explorer/tests.rs`, dúas delas con `proptest`, e cinco en `sort.rs`, unha delas con `proptest`. Na 5.2, para o panel do explorador ([ADR 0038](../adr/0038-o-panel-do-explorador.md)), chegou o módulo `ui::explorer`, a disposición do panel, sen Windows: `Layout`, onde van o panel, á esquerda da xanela por riba do terminal, e cada parte del, á escala da xanela, as súas filas, e o que hai debaixo dun punto (`Part`); `Header`, o que mostra a cabeceira da ruta do seu cartafol, enteira, as súas últimas partes despois de «…\» ou a última cortada, e as súas partes (`Crumb`), que levan cada unha ao seu cartafol; `Scroll`, que entradas mostran as filas, sen saír delas; e `wrap`, un texto en liñas, coma a mensaxe dun cartafol que non se puido ler. Ao explorador chegaron This PC, `path::THIS_PC`, unha ruta baleira por riba das raíces, que lista as unidades, á que sobe `parent` desde unha raíz, seleccionando nela a súa unidade; `path::is_root`, se unha ruta é só unha raíz; `join`, que en This PC dá o nome mesmo, a raíz dunha unidade; e `Explorer::open_at`, que vai a un cartafol e selecciona nel unha entrada. Á barra de tabs chegou o botón do explorador, á esquerda das tabs, que van 32 píxeles máis á dereita a escala 100 %, e a barra máis estreita, e con ela a xanela, é 32 píxeles máis ancha: 427 a 100 %. E aos atallos chegou unha acción, `explorer`, con Ctrl+Maiús+E. Con todo isto, o modelo do explorador chega a `meiga.exe`. Chegaron catorce probas: once en `ui/explorer/tests.rs`, dúas en `explorer/tests.rs` e unha en `ui/tabbar.rs`; e as da barra e da barra de título, que contan píxeles, cambiaron os seus números, en xanelas 32 píxeles máis anchas, as de `ui/titlebar.rs` desde `5e139f6`: 359 en total, 345 na 5.1. Na 5.3, para o filtro do explorador ([ADR 0039](../adr/0039-o-filtro-do-explorador.md)), chegou o módulo `search`, a busca difusa: `search::fold`, as letras coma as compara o filtro, en minúscula e, as latinas con marcas, na súa letra base, cunha táboa propia de 656 bytes, sen as marcas que van soltas; `Query`, as letras dun filtro; e `Matcher`, que puntúa un nome coas regras e os números de fzf, polo mellor xeito de pór nel as letras, cunha matriz, e di onde van. O explorador filtra as súas entradas (`set_filter`): mostra as que casan, da mellor para abaixo, coa mellor seleccionada, e, sen filtro, todas, coa mesma seleccionada; ir a outro cartafol baleira o filtro, e ler outra vez o mesmo consérvao; `filtered`, `total` e `positions` danlle ao panel os números do filtro e as letras que casan; e `this_pc` vai a This PC desde calquera cartafol. A disposición do panel ten a fila do filtro, con `with_filter`, e a icona de This PC á esquerda da ruta, que agora empeza a 30 píxeles do lado esquerdo do panel, e non a 8; `text::offsets` dá o sitio do carácter de cada cela; e `input::own_character` pasou a ser pública, para o filtro. Chegaron un *benchmark*, `benches/filter.rs`, que mide o filtro tecla a tecla, e trinta e tres probas: dezanove en `search/tests.rs`, dúas delas con `proptest`, unha que compara a puntuación coa mellor de todos os xeitos; doce en `explorer/tests.rs`; unha en `ui/explorer/tests.rs`; e unha en `text.rs`; e as da disposición do panel cambiaron os seus números, coa ruta despois de This PC: 392 en total, 359 na 5.2. Na 5.4, para a busca recursiva do explorador ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md)), o explorador busca tamén por debaixo do seu cartafol mentres o filtro ten letras, fóra de This PC: pídelle á plataforma unha busca (`Search`), cun *ticket* novo para cada filtro, cada lectura do cartafol e cada vez que se mostran ou agochan as ocultas, e toma as partes da súa resposta (`Batch`), coas entradas atopadas (`Found`), as contas e onde está a busca (`Progress`). Garda as 1 000 mellores (`KEPT`), e móstraas mesturadas coas do cartafol pola puntuación, nos empates primeiro as do cartafol, despois as menos fondas e despois na orde na que chegaron, cada unha co seu cartafol (`Entry::folder`); a mellor segue seleccionada ata que o usuario move a selección, e a que el escolle queda, tamén ao ler outra vez o cartafol, e sen letras a selección pasa ao cartafol que leva á de abaixo que estaba seleccionada; `found` di que cambia cada parte, as entradas ou só as contas (`Change`); `filtered` conta tamén as de abaixo, e `progress` di onde está a busca; e `enter` entra nun cartafol atopado por debaixo, ou vai ao cartafol dun arquivo, seleccionándoo nel. Chegaron tamén `IGNORED`, os cartafoles que salta a busca, que a configuración substitúe coa chave `ignore` dunha táboa nova, `[explorer]` (`Config::explorer_ignore`); e `text::fit_end`, que corta un texto polo principio, con «…», para o cartafol dunha entrada de abaixo. O percorrido dos cartafoles está en `meiga-win`. Chegaron vinte probas: dezasete en `explorer/tests.rs`, tres delas desde `cdad26c` e `8afd3a1`, e a proba ao chou do explorador dá tamén partes da busca; dúas en `config.rs`; e unha en `text.rs`: 412 en total, 392 na 5.3. Na 5.5, para as accións do explorador ([ADR 0041](../adr/0041-as-accions-do-explorador.md)), chegou o módulo `prompt`, o que escribe meiga no *prompt* dunha shell, sen Windows: `Shell`, a shell que di a marca B, PowerShell, cmd ou unha de Linux en WSL, coa orde que a leva a un cartafol (`go_to`), `Set-Location -LiteralPath '…'`, `cd /d "…"` ou, nas rutas de rede, `pushd "…"`, e `cd '…'`, con `C:\x` coma `/mnt/c/x`, e unha ruta entre as súas comiñas (`quote`); `writable`, as rutas que se poden escribir, sen caracteres de control; e `possible`, as que pode ter Windows, sen `"`, `<`, `>`, `|`, `*` nin `?`. O texto entre comiñas simples de PowerShell saíu de `powershell_integration` a `shell::push_powershell_literal`, que usa tamén `prompt`; e o B do `PROMPT` de cmd di que o escribiu cmd: `133;B;meiga=cmd`. O escáner le esa opción, `meiga=`, nas marcas B, e `Mark::Command` leva agora a shell que di, un `IntegratedShell`; e dille ao terminal onde remata cada OSC na lectura. Con isto, o terminal apunta onde empeza a liña do último *prompt*, e di se segue sen tocar (`prompt_untouched`), porque `Hooked` apunta se o programa escribiu algo despois do B; `ShellState::prompts` conta os *prompts*; e `gave_title` di se o programa deu algún título. `Launch::at` dá o que corre unha tab nova do explorador nun cartafol de Windows, co `--cd` de WSL; e a disposición do panel ten a nota ao seu pé (`with_note`). Chegaron dezaoito probas: oito en `prompt.rs`, cinco en `term/tests.rs`, unha delas desde `2167907`, dúas en `term/scanner/tests.rs`, unha en `term/title.rs`, unha en `profile.rs` e unha en `ui/explorer/tests.rs`: 430 en total, 412 na 5.4. Na 5.6, para as rutas de WSL ([ADR 0042](../adr/0042-as-rutas-de-wsl.md)), chegou o módulo `wsl`, sen Windows: `Distribution`, a distribución de WSL dun bash, co seu nome e onde monta as unidades de Windows, que traduce as súas rutas sen ningún proceso: `windows_path`, a de Windows dunha ruta de Linux, na súa unidade debaixo da raíz das unidades e dunha letra, coma `/mnt/c/x` → `C:\x`, e se non, polo recurso da distribución, `\\wsl.localhost\Ubuntu\…`; `linux_path`, ao revés, tamén por `\\wsl$` e con `\\?\UNC\`, só as da súa distribución e as das unidades; e `drive_path`, a unidade dun cartafol onde a monta, que o recurso non serve; cos caracteres que Windows non deixa nos nomes coma os dá WSL, U+F000 máis o seu código, nos dous sentidos; e `root`, `distribution` e `is_wsl`, a raíz dunha distribución e a distribución dunha ruta. O escáner le no B dun bash a súa distribución, `wsl=`, e onde monta as unidades, `mnt=`, e dáa xusto antes del (`Report::Distribution`), e o estado da shell gárdaa en cada B (`ShellState::distribution`), cun cambio do cartafol se é outra. A shell de WSL do *prompt* leva a súa distribución (`Shell::Wsl`), que dá o B, sen mirar xa o nome do equipo, e o seu `cd` vai tamén aos cartafoles da distribución, coa súa ruta de Linux; `Shell` deixa de ser `Copy`; e `Shell::takes` di se a shell pode recibir unha ruta, para que o panel diga se non ten ruta para ela. `Launch::in_folder` e `Launch::at` reciben a distribución do bash da tab: un `wsl.exe` cuxos argumentos din outra non empeza nos seus cartafoles, e unha tab nova de WSL recibe a ruta de Linux do cartafol; e `Launch::at` di por que non pode (`Refused`): un cartafol que meiga non lle pode dar, ou un para o que o seu programa non ten ruta. O explorador, coa distribución da tab (`set_distribution`), vai desde o cartafol onde esta monta unha unidade á unidade; e This PC, que lista tamén as distribucións, selecciona a de onde vén (`path::this_pc_name`). Chegaron once probas: sete en `wsl.rs`, unha delas con `proptest`, que leva un cartafol de Linux a Windows e de volta; unha en `profile.rs`; unha en `term/scanner/tests.rs`; unha en `term/tests.rs`; e unha en `explorer/tests.rs`; e tres de `prompt.rs` cambiaron de nome, coa shell de WSL na súa distribución: 441 en total, 430 na 5.5. Na 5.7, para a porta do explorador ([ADR 0043](../adr/0043-os-orzamentos-do-explorador.md)), arranxouse un fallo da 5.1: unha entrada do cartafol que o usuario selecciona mentres F5 o le outra vez queda seleccionada cando chega a listaxe, se segue nel, e xa non volta á que estaba seleccionada cando se premeu F5. A petición que agarda o explorador di se é a de F5 (`Pending::again`, que pon `refresh`), e `listed` dálle entón a vez á selección do usuario. E o *benchmark* do filtro, `benches/filter.rs`, falla, co código 1, se a súa porta pasa dos 16 ms, tamén na CI. Chegaron dúas probas, en `explorer/tests.rs`: unha que falla sen o arranxo, tamén con F5 premido mentres xa vai ao cartafol que mostra, e outra que mira que só F5 garda a do usuario: 443 en total, 441 na 5.6.
+> Estado: subfase 6.1. Contén o modelo das xanelas e as súas tabs, cos grupos das tabs (un nome, unha cor e se está pregado, coas súas tabs sempre seguidas), a disposición da barra de tabs, que as despraza cando non caben, co botón do explorador á súa esquerda, e o que é cada parte dela para Windows, coma barra de título da xanela, os menús (as súas entradas, o elemento resaltado e onde vai cada parte), a disposición do panel do explorador (onde vai cada parte, as súas filas, a fila do filtro, o que hai debaixo dun punto, This PC e o que mostra a súa cabeceira da ruta e as súas partes, que entradas mostran as filas, as mensaxes en liñas e a nota ao seu pé, que di por que non pode facer o que se lle pide), o campo de texto (unha liña que se edita, co cursor entre os grafemas, as palabras, desfacer, o pegado, o límite, o rato e a parte do texto que se ve), o arquivo de configuración, os atallos de teclado (as combinacións, as accións e os atallos de meiga, cos do arquivo por riba), os perfís e o contorno dos programas das tabs, coa ruta do script da integración de bash, o explorador dos cartafoles, sen lelos (o cartafol que mostra, coas súas entradas, os cartafoles primeiro, as ocultas ou sen elas, e co filtro as que casan, da mellor para abaixo, mesturadas coas que atopa a busca por debaixo do cartafol, a seleccionada, as peticións á plataforma, das que só conta a última, tamén as das buscas, as rutas de Windows, e This PC, por riba das raíces, coas unidades e as distribucións de WSL), a busca difusa (as letras sen maiúsculas nin acentos, a puntuación dun nome coas regras de fzf e onde van nel as letras do filtro), as ordenacións, por inserción para as listas curtas e por mestura para as longas, as cores e a paleta, coa cor da selección, a xeometría (puntos, tamaños e rectángulos, e o tamaño e as celas da grella), as zonas que cambiaron (*damage*), o ritmo dos fotogramas, as celas do texto, o sitio do carácter de cada unha, e como cortalo con «…», polo final ou polo principio, a liña de comandos dun programa, o seu nome, os argumentos que fan que PowerShell cargue a integración de meiga e o `PROMPT` que fai que cmd diga o seu cartafol e onde está o seu *prompt*, o que escribe meiga no *prompt* dunha shell (a orde que a leva a un cartafol e unha ruta entre as súas comiñas, en PowerShell, en cmd e en bash en WSL), as rutas de WSL (a de Windows dunha ruta de Linux, na súa unidade ou polo recurso da súa distribución, e ao revés, cos caracteres que Windows non deixa nos nomes coma os dá WSL), as teclas, coma eventos e coma o que le o programa, o rato (a cela debaixo do punteiro, os clics seguidos, a roda, en partes e en filas do historial, e os informes para os programas), o texto que se pega, e o terminal: a fachada sobre `alacritty_terminal`, coas súas respostas, a súa paleta, o título do programa e os que este garda, a selección e a vista do historial, o cambio de tamaño, que coloca a pantalla coma o ConPTY e garda á parte a principal mentres se ve a alternativa, o reinicio para un programa novo na mesma tab, o escáner previo, que le o que di a shell de si mesma, tamén que shell escribiu a marca B e, nun bash de WSL, a súa distribución, e se a liña do *prompt* segue sen tocar, e as gravacións. Na 2.1 chegou o modelo, coas súas probas e un exemplo para probalo a man, e na 2.2, para as tabs de `meiga.exe`, `Window::contents_mut` e `Screen::forget`. Na 2.3, para a barra de tabs, chegaron o módulo `ui`, coa disposición da barra, `Rect::contains_point`, `text::fit`, que corta os títulos con «…», e `shell::program_name`, o nome que mostra unha tab sen título. Na 2.4, para o menú da tab, chegaron o módulo `ui::menu`, coas entradas dun menú, o resalte e onde vai cada parte, e `Window::close_others` e `Window::close_to_the_right`, que pechan varias tabs dunha vez. Na 2.5, para os perfís, chegaron os módulos `config`, que le o `config.toml` e di onde está cada erro, `profile`, que xunta as shells que atopa meiga co que di o arquivo e escolle o perfil por defecto, `environment`, o contorno dos programas das tabs, e `sort`, unha ordenación por inserción para as listas curtas; e, na barra, o botón que abre o menú dos perfís e, nos menús, os elementos en negra. Na 2.6, para os atallos de teclado, chegou o módulo `shortcut`, coas combinacións das teclas, as accións e os atallos de meiga, que o arquivo pode engadir, cambiar ou liberar; `config` le a táboa `[shortcuts]` do `config.toml`, e `ControlKeys::alt_gr`, que di se o Ctrl e o Alt son os de AltGr, pasou a ser pública, para que AltGr non dispare ningún atallo. Na 2.7, para o fin do programa dunha tab, chegaron ao terminal `restart`, que o deixa coma o espera un programa novo, co que escribiu o anterior no historial, e `at_empty_row_start`, que di se o cursor está ao principio dunha fila baleira que non continúa a de enriba, tamén cando a vista mostra o historial. Na 2.8, para as moitas tabs, chegaron á disposición da barra o ancho mínimo das tabs, 100 píxeles a escala 100 %, e, cando nin así caben, a franxa entre dous botóns onde van, co seu desprazamento: unha tab, uns píxeles ou o mínimo para que se vexa enteira a tab que se mostra; e as tabs que manteñen o seu ancho mentres se pechan co rato. Na 2.9, para as tabs na barra de título, a disposición da barra leva, coa xanela restaurada, unha banda enriba das tabs, onde se redimensiona a xanela, e, á dereita da barra, os botóns da xanela, minimizar, maximizar ou restaurar e pechar, cun sitio para arrastrar a xanela sempre antes deles, e di o ancho da barra máis estreita; e chegou o módulo `ui::titlebar`, que di que é cada parte da barra para Windows, a barra de título, o bordo de arriba e a súa esquina, un botón da xanela ou a área cliente, tamén cun menú de meiga aberto, e o tamaño mínimo da área cliente. Na 2.10 e no M3 non cambiou o código. Na 3.1, para os títulos dinámicos, chegou ao terminal o módulo `term::title`: o terminal leva el mesmo o título do programa e os que este garda, e non `alacritty_terminal`, que os baleiraba sen avisar nun reinicio da pantalla (`ESC c`); `ESC c` mantén os dous, e `restart`, coma nun terminal novo, quítaos; garda como moito 10 títulos, ignora os de máis de 1000 unidades de UTF-16, e o mesmo título outra vez xa non é un cambio. Chegaron sete probas en `term/title.rs` e sete en `term/tests.rs`. Na 3.2, para o campo de texto, chegou o módulo `ui::field`: unha liña de texto que se edita coma nos campos de texto de Chrome en Windows, sen xanela, e que usarán renomear as tabs e os grupos e o filtro do explorador. O cursor para entre os grafemas de Unicode, que dá unha dependencia nova, `unicode-segmentation`; Ctrl e as frechas van por palabras; desfai e refai ata 100 pasos; pega nunha liña; ten un límite en unidades de UTF-16; colle o rato en celas; e mostra a parte do texto onde está o cursor. `own_character`, de `input.rs`, pasou a ser `pub(crate)`, para que o campo saiba, coma o terminal, se o carácter dunha tecla é seu. Chegaron setenta e dúas probas, todas en `ui/field/`: 55 en `tests.rs`, once en `history.rs` e seis en `segment.rs`. Na 3.3, que renomea as tabs co campo, chegou unha acción, `rename_tab`, con Ctrl+Maiús+R por defecto ([ADR 0031](../adr/0031-o-nome-das-tabs.md)), e a proba dos atallos de meiga compróbaa. Na 4.1, para o que di a shell de si mesma, o escáner previo reescribiuse ([ADR 0032](../adr/0032-o-escaner-osc.md)): xa non segue o win32-input-mode (`?9001`) nin o reinicio da pantalla (`ESC c`), que agora os segue `Hooked`, o *handler* de `vte`, na orde da saída; busca onde empeza cada OSC, `ESC ]`, con `memchr`, e le OSC 7 e OSC 9;9, o cartafol, e OSC 133, as marcas arredor do *prompt* e das ordes, coma `vte`, tamén partidos entre lecturas, e garda como moito 128 KiB do texto de cada un. Chegaron o módulo `term::shell_state`, co cartafol, a última marca e o código de saída da última orde, que dan `Terminal::shell` e `Changes::shell`; `proptest`, unha dependencia só para as probas; unha gravación de pwsh cun *prompt* que escribe OSC 133 e 9;9; e un *benchmark*, `benches/scanner.rs`, que mide o escáner fronte ao terminal. `replay --screen` mostra tamén o que dixo a shell. Chegaron vinte e sete probas, e quitáronse as dez do escáner anterior: dezaoito en `term/scanner/tests.rs`, unha delas con `proptest`, que compara o escáner con `vte`; oito en `term/tests.rs`, cinco delas do win32-input-mode, cos casos das do escáner anterior; e unha en `tests/recordings.rs`. Na 4.2, para a integración de PowerShell ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), chegou `shell::powershell_integration`: os argumentos que fan que un PowerShell sen outros argumentos ca `-NoLogo` e `-NoProfile` cargue o script de meiga despois dos seus perfís, `-NoExit -Command "try { . '<script>' } catch {}"`, coa ruta entre comiñas simples e cada comiña simple dúas veces, tamén as tipográficas. `config` le unha chave nova, `shell_integration`, que a apaga con `false`, e `Config` fai o seu `Default` a man, coa integración acendida; e o `Launch` dunha tab leva eses argumentos á parte, en `integration`, que `Launch::line` pon despois da liña de comandos do perfil, a que mostra a tab se o programa non arranca. Chegaron cinco probas: tres en `shell.rs`, unha en `config.rs` e unha en `profile.rs`. Na 4.3, para a integración de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)), chegou `shell::cmd_prompt`: o `PROMPT` que fai que cmd diga o seu cartafol e onde empeza e remata o seu *prompt*: o do usuario, ou `$P$G` se non hai ningún, coas marcas que aínda non escribe, coma fai Clink co seu *prompt*: A e o cartafol, en OSC 9;9, antes del, e B despois, sen D nin C; ou ningún, se xa as escribe todas. Un cartafol en OSC 7 tamén conta, e `$+` e `$M`, que poden non escribir nada, non contan. Chegou tamén `shell::Integration`, o que lles dá a integración ás shells, a ruta do script de PowerShell e ese `PROMPT`, que reciben agora `Profile::launch` e `Launch::command_line` en vez da ruta do script; e o `Launch` dunha tab cuxo programa é cmd, con calquera argumento, leva o `PROMPT` á parte, en `prompt`, que a sesión pon no contorno do programa, sen cambiar a súa liña de comandos. `shell_integration = false` apágao tamén. Chegaron catro probas: tres en `shell.rs` e unha en `profile.rs`. Na 4.4, para a integración de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md)), chegaron a `environment` `MEIGA_BASH`, o nome da variábel coa ruta do script de bash, e `share_bash_script`, que lles dá esa ruta aos programas das tabs, con `MEIGA_BASH/p` no `WSLENV`, para que WSL a traduza a Linux, en vez da doutro meiga; ou que a quita, tamén a herdada, sen o script. `wslenv` conta agora os elementos de `add` polo seu nome, sen as súas opcións. E os comentarios de `config` din que `shell_integration` apaga tamén a integración de bash. Chegou unha proba, en `environment.rs`. Na 4.5, para o estado de cada tab ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)), chegaron a `term::shell_state` o nome dun cartafol, `Folder::name`, o último anaco da súa ruta ou `~`, que mostra unha tab mentres o seu programa non dá título; o último cartafol deste equipo, `local_folder`, co equipo do primeiro cartafol de OSC 7, para que un cartafol doutro, coma nunha sesión de SSH, non conte; e onde empezou a shell, `first_path`, o persoal de Linux dun `wsl.exe` que empeza nel; e ao terminal, `Changes::folder`, que di que a shell deu outro cartafol. O `Launch` dunha tab leva tamén un cartafol preferido, `preferred`, que a sesión tenta primeiro, e o seu `wsl.exe`, nun `Wsl`; `in_folder` dá o que corre a copia da tab, e o seu programa cando empeza outra vez, no cartafol da súa shell: un de Windows coma o preferido, e un de Linux, nun `wsl.exe`, coma `--cd`; `starts_in_linux_home` di se empeza no persoal de Linux; e `wsl_command` partiuse en `wsl` e `wsl_directory`. `shell::program_title` di se o título dunha tab é só a ruta do seu programa, que deixa a consola, e que orde corre cmd, que a escribe despois dela; e `shell::is_cmd` pasou a ser pública. Chegaron catro probas: dúas en `term/tests.rs`, unha en `profile.rs` e unha en `shell.rs`; e tres de `term/tests.rs` esperan tamén o cambio do cartafol. Na 5.1, para a listaxe dos cartafoles ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md)), chegou o módulo `explorer`, o modelo do explorador, sen Windows: `Listing`, as entradas dun cartafol nunha soa cadea, que pon os cartafoles primeiro e despois a orde que lle dá a plataforma; `Kind`, o que é cada entrada; e `Explorer`, o cartafol que mostra, as entradas que mostra, coas ocultas ou sen elas, e a seleccionada, que lle pide cada cartafol á plataforma cun *ticket*, e só toma a resposta á última petición; e `explorer::path`, as rutas de Windows que percorre. A `sort` chegou `merge_sort_by`, unha ordenación por mestura, estábel, para as listas longas, coma as entradas dun cartafol, que non mestura as metades que xa están en orde. `meiga.exe` aínda non usa nada diso: segue coas mesmas 1 353 funcións, dos mesmos tamaños, ca na 4.5. Chegaron trinta e dúas probas: vinte e sete en `explorer/tests.rs`, dúas delas con `proptest`, e cinco en `sort.rs`, unha delas con `proptest`. Na 5.2, para o panel do explorador ([ADR 0038](../adr/0038-o-panel-do-explorador.md)), chegou o módulo `ui::explorer`, a disposición do panel, sen Windows: `Layout`, onde van o panel, á esquerda da xanela por riba do terminal, e cada parte del, á escala da xanela, as súas filas, e o que hai debaixo dun punto (`Part`); `Header`, o que mostra a cabeceira da ruta do seu cartafol, enteira, as súas últimas partes despois de «…\» ou a última cortada, e as súas partes (`Crumb`), que levan cada unha ao seu cartafol; `Scroll`, que entradas mostran as filas, sen saír delas; e `wrap`, un texto en liñas, coma a mensaxe dun cartafol que non se puido ler. Ao explorador chegaron This PC, `path::THIS_PC`, unha ruta baleira por riba das raíces, que lista as unidades, á que sobe `parent` desde unha raíz, seleccionando nela a súa unidade; `path::is_root`, se unha ruta é só unha raíz; `join`, que en This PC dá o nome mesmo, a raíz dunha unidade; e `Explorer::open_at`, que vai a un cartafol e selecciona nel unha entrada. Á barra de tabs chegou o botón do explorador, á esquerda das tabs, que van 32 píxeles máis á dereita a escala 100 %, e a barra máis estreita, e con ela a xanela, é 32 píxeles máis ancha: 427 a 100 %. E aos atallos chegou unha acción, `explorer`, con Ctrl+Maiús+E. Con todo isto, o modelo do explorador chega a `meiga.exe`. Chegaron catorce probas: once en `ui/explorer/tests.rs`, dúas en `explorer/tests.rs` e unha en `ui/tabbar.rs`; e as da barra e da barra de título, que contan píxeles, cambiaron os seus números, en xanelas 32 píxeles máis anchas, as de `ui/titlebar.rs` desde `5e139f6`: 359 en total, 345 na 5.1. Na 5.3, para o filtro do explorador ([ADR 0039](../adr/0039-o-filtro-do-explorador.md)), chegou o módulo `search`, a busca difusa: `search::fold`, as letras coma as compara o filtro, en minúscula e, as latinas con marcas, na súa letra base, cunha táboa propia de 656 bytes, sen as marcas que van soltas; `Query`, as letras dun filtro; e `Matcher`, que puntúa un nome coas regras e os números de fzf, polo mellor xeito de pór nel as letras, cunha matriz, e di onde van. O explorador filtra as súas entradas (`set_filter`): mostra as que casan, da mellor para abaixo, coa mellor seleccionada, e, sen filtro, todas, coa mesma seleccionada; ir a outro cartafol baleira o filtro, e ler outra vez o mesmo consérvao; `filtered`, `total` e `positions` danlle ao panel os números do filtro e as letras que casan; e `this_pc` vai a This PC desde calquera cartafol. A disposición do panel ten a fila do filtro, con `with_filter`, e a icona de This PC á esquerda da ruta, que agora empeza a 30 píxeles do lado esquerdo do panel, e non a 8; `text::offsets` dá o sitio do carácter de cada cela; e `input::own_character` pasou a ser pública, para o filtro. Chegaron un *benchmark*, `benches/filter.rs`, que mide o filtro tecla a tecla, e trinta e tres probas: dezanove en `search/tests.rs`, dúas delas con `proptest`, unha que compara a puntuación coa mellor de todos os xeitos; doce en `explorer/tests.rs`; unha en `ui/explorer/tests.rs`; e unha en `text.rs`; e as da disposición do panel cambiaron os seus números, coa ruta despois de This PC: 392 en total, 359 na 5.2. Na 5.4, para a busca recursiva do explorador ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md)), o explorador busca tamén por debaixo do seu cartafol mentres o filtro ten letras, fóra de This PC: pídelle á plataforma unha busca (`Search`), cun *ticket* novo para cada filtro, cada lectura do cartafol e cada vez que se mostran ou agochan as ocultas, e toma as partes da súa resposta (`Batch`), coas entradas atopadas (`Found`), as contas e onde está a busca (`Progress`). Garda as 1 000 mellores (`KEPT`), e móstraas mesturadas coas do cartafol pola puntuación, nos empates primeiro as do cartafol, despois as menos fondas e despois na orde na que chegaron, cada unha co seu cartafol (`Entry::folder`); a mellor segue seleccionada ata que o usuario move a selección, e a que el escolle queda, tamén ao ler outra vez o cartafol, e sen letras a selección pasa ao cartafol que leva á de abaixo que estaba seleccionada; `found` di que cambia cada parte, as entradas ou só as contas (`Change`); `filtered` conta tamén as de abaixo, e `progress` di onde está a busca; e `enter` entra nun cartafol atopado por debaixo, ou vai ao cartafol dun arquivo, seleccionándoo nel. Chegaron tamén `IGNORED`, os cartafoles que salta a busca, que a configuración substitúe coa chave `ignore` dunha táboa nova, `[explorer]` (`Config::explorer_ignore`); e `text::fit_end`, que corta un texto polo principio, con «…», para o cartafol dunha entrada de abaixo. O percorrido dos cartafoles está en `meiga-win`. Chegaron vinte probas: dezasete en `explorer/tests.rs`, tres delas desde `cdad26c` e `8afd3a1`, e a proba ao chou do explorador dá tamén partes da busca; dúas en `config.rs`; e unha en `text.rs`: 412 en total, 392 na 5.3. Na 5.5, para as accións do explorador ([ADR 0041](../adr/0041-as-accions-do-explorador.md)), chegou o módulo `prompt`, o que escribe meiga no *prompt* dunha shell, sen Windows: `Shell`, a shell que di a marca B, PowerShell, cmd ou unha de Linux en WSL, coa orde que a leva a un cartafol (`go_to`), `Set-Location -LiteralPath '…'`, `cd /d "…"` ou, nas rutas de rede, `pushd "…"`, e `cd '…'`, con `C:\x` coma `/mnt/c/x`, e unha ruta entre as súas comiñas (`quote`); `writable`, as rutas que se poden escribir, sen caracteres de control; e `possible`, as que pode ter Windows, sen `"`, `<`, `>`, `|`, `*` nin `?`. O texto entre comiñas simples de PowerShell saíu de `powershell_integration` a `shell::push_powershell_literal`, que usa tamén `prompt`; e o B do `PROMPT` de cmd di que o escribiu cmd: `133;B;meiga=cmd`. O escáner le esa opción, `meiga=`, nas marcas B, e `Mark::Command` leva agora a shell que di, un `IntegratedShell`; e dille ao terminal onde remata cada OSC na lectura. Con isto, o terminal apunta onde empeza a liña do último *prompt*, e di se segue sen tocar (`prompt_untouched`), porque `Hooked` apunta se o programa escribiu algo despois do B; `ShellState::prompts` conta os *prompts*; e `gave_title` di se o programa deu algún título. `Launch::at` dá o que corre unha tab nova do explorador nun cartafol de Windows, co `--cd` de WSL; e a disposición do panel ten a nota ao seu pé (`with_note`). Chegaron dezaoito probas: oito en `prompt.rs`, cinco en `term/tests.rs`, unha delas desde `2167907`, dúas en `term/scanner/tests.rs`, unha en `term/title.rs`, unha en `profile.rs` e unha en `ui/explorer/tests.rs`: 430 en total, 412 na 5.4. Na 5.6, para as rutas de WSL ([ADR 0042](../adr/0042-as-rutas-de-wsl.md)), chegou o módulo `wsl`, sen Windows: `Distribution`, a distribución de WSL dun bash, co seu nome e onde monta as unidades de Windows, que traduce as súas rutas sen ningún proceso: `windows_path`, a de Windows dunha ruta de Linux, na súa unidade debaixo da raíz das unidades e dunha letra, coma `/mnt/c/x` → `C:\x`, e se non, polo recurso da distribución, `\\wsl.localhost\Ubuntu\…`; `linux_path`, ao revés, tamén por `\\wsl$` e con `\\?\UNC\`, só as da súa distribución e as das unidades; e `drive_path`, a unidade dun cartafol onde a monta, que o recurso non serve; cos caracteres que Windows non deixa nos nomes coma os dá WSL, U+F000 máis o seu código, nos dous sentidos; e `root`, `distribution` e `is_wsl`, a raíz dunha distribución e a distribución dunha ruta. O escáner le no B dun bash a súa distribución, `wsl=`, e onde monta as unidades, `mnt=`, e dáa xusto antes del (`Report::Distribution`), e o estado da shell gárdaa en cada B (`ShellState::distribution`), cun cambio do cartafol se é outra. A shell de WSL do *prompt* leva a súa distribución (`Shell::Wsl`), que dá o B, sen mirar xa o nome do equipo, e o seu `cd` vai tamén aos cartafoles da distribución, coa súa ruta de Linux; `Shell` deixa de ser `Copy`; e `Shell::takes` di se a shell pode recibir unha ruta, para que o panel diga se non ten ruta para ela. `Launch::in_folder` e `Launch::at` reciben a distribución do bash da tab: un `wsl.exe` cuxos argumentos din outra non empeza nos seus cartafoles, e unha tab nova de WSL recibe a ruta de Linux do cartafol; e `Launch::at` di por que non pode (`Refused`): un cartafol que meiga non lle pode dar, ou un para o que o seu programa non ten ruta. O explorador, coa distribución da tab (`set_distribution`), vai desde o cartafol onde esta monta unha unidade á unidade; e This PC, que lista tamén as distribucións, selecciona a de onde vén (`path::this_pc_name`). Chegaron once probas: sete en `wsl.rs`, unha delas con `proptest`, que leva un cartafol de Linux a Windows e de volta; unha en `profile.rs`; unha en `term/scanner/tests.rs`; unha en `term/tests.rs`; e unha en `explorer/tests.rs`; e tres de `prompt.rs` cambiaron de nome, coa shell de WSL na súa distribución: 441 en total, 430 na 5.5. Na 5.7, para a porta do explorador ([ADR 0043](../adr/0043-os-orzamentos-do-explorador.md)), arranxouse un fallo da 5.1: unha entrada do cartafol que o usuario selecciona mentres F5 o le outra vez queda seleccionada cando chega a listaxe, se segue nel, e xa non volta á que estaba seleccionada cando se premeu F5. A petición que agarda o explorador di se é a de F5 (`Pending::again`, que pon `refresh`), e `listed` dálle entón a vez á selección do usuario. E o *benchmark* do filtro, `benches/filter.rs`, falla, co código 1, se a súa porta pasa dos 16 ms, tamén na CI. Chegaron dúas probas, en `explorer/tests.rs`: unha que falla sen o arranxo, tamén con F5 premido mentres xa vai ao cartafol que mostra, e outra que mira que só F5 garda a do usuario: 443 en total, 441 na 5.6. Na 6.1, para o modelo dos grupos ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md)), chegou ao modelo o módulo `model::group`: `GroupColor`, as oito cores de Chrome sen o gris, na orde na que este as dá aos grupos novos, coa cor dun grupo novo, a menos usada e, entre elas, a primeira (`next`), e os seus nomes en inglés; e `Group`, o nome, a cor e se está pregado, cun identificador, `GroupId`, dun contador coma o das tabs. Cada tab garda o seu grupo (`Tab::group`), e a xanela, os grupos, na orde da barra, coas tabs de cada grupo sempre seguidas e ningún grupo sen tabs. A xanela crea un grupo para unha tab, mete e quita tabs nos grupos, desagrupa, pecha un grupo (`GroupClose`, con `AllTabs` se o grupo ten todas as tabs), renoméao, cámbialle a cor, prégao, desprégao e móveo enteiro, coma en Chrome; e rexeita un grupo que non ten (`Error::NoSuchGroup`), e o que levaría un grupo máis alá da última tab ou partiría outro (`GroupOutOfRange` e `SplitsGroup`). A barra oculta as tabs dun grupo pregado, todas menos a activa, coma Firefox (`is_in_bar`), e a seguinte e a anterior sáltanas; pechar a activa activa outra tab do seu grupo e, se non hai, a máis próxima das que se ven, coma en Chrome; mover unha tab cambia o seu grupo coma en Chrome; pechar varias tabs vai os grupos que quedan sen tabs; e `open_after` e `try_open_after_with` abren unha tab xusto despois doutra, no seu grupo, que se desprega se está pregado, coma en Firefox, para a copia dunha tab e a tab de Ctrl+Intro no explorador. O exemplo `tabs` ten as ordes dos grupos, e móstraos na barra de texto. Chegaron trinta e sete probas, todas en `model/tests.rs`: trinta e cinco das regras, moitas cos casos das probas de Chrome, unha delas desde `bcca803`, polo que atopou `cargo mutants`, e outra desde `a2b44bd`, polo que atopou a revisión; unha con `proptest`, que fai 1 000 secuencias de ata 79 cambios ao chou e compara a xanela cunha lista simple despois de cada un; e outra que comproba que eses cambios, desde unha semente fixa, chegan a 27 casos raros: 480 en total, 443 na 5.7.
 
 **Responsabilidade:** toda a lóxica que non depende de Windows: o modelo de xanelas, tabs e grupos; a fachada do terminal; a codificación do teclado e do rato, e, desde a subfase 2.6, os atallos de teclado; desde a 5.1, o modelo do explorador dos cartafoles, sen a súa lectura, que está en `meiga-win`, e, desde a 5.2, a disposición do seu panel; desde a 5.3, a busca difusa do seu filtro; desde a 5.4, o que pide e toma da busca por debaixo do seu cartafol, que percorre `meiga-win`; desde a 5.5, o que escribe meiga no *prompt* dunha shell, coas súas comiñas, cando o explorador a leva a un cartafol ou escribe unha ruta; desde a 5.6, as rutas de WSL, as de Linux dunha distribución coma as de Windows, e ao revés; e a configuración, que desde a subfase 2.5 son o `config.toml`, os perfís e o contorno dos programas. Sen `unsafe` e sen APIs de Windows: o rexistro, os arquivos e o contorno de meiga lenos `meiga-win` e o programa, e a este crate só lle chegan os seus datos. Ver [Arquitectura](../arquitectura.md#2-estrutura-do-código-un-workspace-con-catro-crates).
 
@@ -24,9 +24,10 @@
 | [`src/environment.rs`](#cratesmeiga-coresrcenvironmentrs) | `Environment`: as variábeis dun contorno, en UTF-16 coma as garda Windows, as `%NOME%` dun texto e o bloque para `CreateProcessW`; e `prepare`, o contorno dos programas das tabs, con `TERM_PROGRAM`, `COLORTERM` e o `WSLENV`; e, desde a 4.4, `share_bash_script`, a ruta do script de bash, `MEIGA_BASH`, que WSL traduce. |
 | [`src/sort.rs`](#cratesmeiga-coresrcsortrs) | `insertion_sort_by`: unha ordenación estábel, por inserción, para as listas curtas, máis pequena ca a da biblioteca estándar; e, desde a 5.1, `merge_sort_by`, outra, por mestura, tamén estábel, para as listas longas, coma as entradas dun cartafol, que non mestura as metades que xa están en orde. |
 | [`src/shortcut.rs`](#cratesmeiga-coresrcshortcutrs) | Os atallos de teclado: `Chord`, unha combinación, as teclas modificadoras e unha tecla, a dunha tecla que baixa ou a dun texto coma `ctrl+shift+t`; `Action`, o que fai un atallo, co seu nome no arquivo; e `Shortcuts`, os atallos de meiga cos do `config.toml` por riba, e a acción de cada combinación. Desde a 3.3, `rename_tab`, Ctrl+Maiús+R; e, desde a 5.2, `explorer`, Ctrl+Maiús+E. |
-| [`src/model/mod.rs`](#cratesmeiga-coresrcmodelmodrs) | O modelo das xanelas e as súas tabs: os identificadores, `TabId` e `WindowId`, que nunca se repiten, e os erros. |
-| [`src/model/window.rs`](#cratesmeiga-coresrcmodelwindowrs) | `Window`: as tabs dunha xanela, na orde da barra, e a activa, a enfocada e as visíbeis; abrir, pechar, tamén varias dunha vez, mover e activar. |
-| [`src/model/tests.rs`](#cratesmeiga-coresrcmodeltestsrs) | As probas do modelo, unha delas con 10 000 cambios ao chou. |
+| [`src/model/mod.rs`](#cratesmeiga-coresrcmodelmodrs) | O modelo das xanelas e as súas tabs: os identificadores, `TabId` e `WindowId`, que nunca se repiten, e os erros. Desde a 6.1, tamén o dos grupos, `GroupId`, e os erros dos grupos. |
+| [`src/model/group.rs`](#cratesmeiga-coresrcmodelgrouprs) | Desde a 6.1, os grupos de tabs, coma en Chrome: `GroupColor`, as oito cores da paleta, na orde na que as collen os grupos novos, coa dun grupo novo, a menos usada, e os seus nomes; e `Group`, o nome, a cor e se está pregado. |
+| [`src/model/window.rs`](#cratesmeiga-coresrcmodelwindowrs) | `Window`: as tabs dunha xanela, na orde da barra, e a activa, a enfocada e as visíbeis; abrir, pechar, tamén varias dunha vez, mover e activar. Desde a 6.1, os grupos das súas tabs, coas tabs de cada grupo sempre seguidas: crear un grupo, meter e quitar tabs, desagrupar, pechar, renomear, cambiar a cor, pregar e mover un grupo; as tabs que oculta a barra; abrir unha tab despois doutra, no seu grupo; e pechar a activa, mover unha tab e activar a seguinte e a anterior con grupos, coma en Chrome. |
+| [`src/model/tests.rs`](#cratesmeiga-coresrcmodeltestsrs) | As probas do modelo, unha delas con 10 000 cambios ao chou. Desde a 6.1, tamén as dos grupos, unha delas con `proptest`, que fai 1 000 secuencias de ata 79 cambios ao chou e compara a xanela cunha lista simple. |
 | [`src/term/mod.rs`](#cratesmeiga-coresrctermmodrs) | `Terminal`: a fachada sobre `alacritty_terminal`, cos seus eventos, modos e respostas, a paleta, o cambio de tamaño, a vista do historial e a copia do que cambia, coas celas seleccionadas; desde a 2.7, o reinicio para o programa que empeza outra vez na súa tab; e, desde a 4.1, o que di a shell de si mesma, `Terminal::shell`; e, desde a 4.5, `Changes::folder`, que di que a shell deu outro cartafol; e, desde a 5.5, `prompt_untouched`, se a liña do último *prompt* segue sen tocar, e `gave_title`, se o programa deu algún título; e, desde a 5.6, `Changes::folder` di tamén que o bash dixo outra distribución de WSL. |
 | [`src/term/resize.rs`](#cratesmeiga-coresrctermresizers) | O cambio de tamaño da pantalla principal, que reparte o texto e coloca a pantalla onde a pon o ConPTY, seguindo a primeira fila e o cursor cunhas marcas; e a pantalla principal á parte mentres se ve a alternativa. |
 | [`src/term/handler.rs`](#cratesmeiga-coresrctermhandlerrs) | `Hooked`: o `Handler` entre o parser e o `Term`, que lle pasa as ordes, devolve a pantalla principal cando o programa deixa a alternativa ou reinicia o terminal, e deixa a vista do historial onde está cando se despraza unha rexión que non empeza arriba; desde a 3.1, o título e os títulos gardados non llos pasa: lévaos ao terminal; e, desde a 4.1, segue o win32-input-mode (`?9001`), que `alacritty_terminal` ignora; e, desde a 5.5, apunta se o programa escribiu algo despois da última marca B. |
@@ -59,7 +60,7 @@
 | [`benches/scanner.rs`](#cratesmeiga-corebenchesscannerrs) | Desde a 4.1, o *benchmark* do escáner: o que custa fronte ao tempo do terminal, coa mesma saída. |
 | [`benches/filter.rs`](#cratesmeiga-corebenchesfilterrs) | Desde a 5.3, o *benchmark* do filtro do explorador: o que custa cada tecla, en 5 000 nomes inventados, nos de System32 e nos dos cartafoles que se lle dean. |
 | [`examples/replay.rs`](#cratesmeiga-coreexamplesreplayrs) | Un exemplo de consola que lle dá unha gravación ao terminal e mide a velocidade. Con `--screen`, mostra o que quedou, desde a 4.1 tamén o que dixo a shell. |
-| [`examples/tabs.rs`](#cratesmeiga-coreexamplestabsrs) | Un exemplo de consola para probar o modelo das tabs a man. |
+| [`examples/tabs.rs`](#cratesmeiga-coreexamplestabsrs) | Un exemplo de consola para probar o modelo das tabs a man. Desde a 6.1, tamén os grupos, coas súas ordes. |
 
 ## `crates/meiga-core/Cargo.toml`
 
@@ -118,7 +119,7 @@ workspace = true
   - desde a 1.3, **`unicode-width`**, que dá o ancho de cada carácter en celas, como o mide `alacritty_terminal` ([Tecnoloxías › O ancho dos caracteres](../tecnoloxias.md#29-o-ancho-dos-caracteres-unicode-width)).
 
   Os cinco son código Rust que non usa APIs de ningún sistema desde o que chama meiga, así que respectan as regras deste crate. `alacritty_terminal` ten tamén un PTY propio con código de Windows, que meiga non usa e que o ligador elimina.
-- `[dev-dependencies]`, desde a subfase 4.1: as dependencias que só usan as probas, e que non chegan a `meiga.exe`. **`proptest`** proba moitas entradas ao chou e, cando unha falla, redúcea á máis curta que segue fallando ([ADR 0032](../adr/0032-o-escaner-osc.md), decisión 6). Úsao a proba que compara o escáner con `vte` ([`scanner/tests.rs`](#cratesmeiga-coresrctermscannertestsrs)). O `Cargo.toml` raíz pídeo só coa *feature* `std`, sen as que van por defecto, coma `fork` e `timeout`, que executan os casos noutro proceso e cun tempo máximo, nin as súas dependencias, coma di o seu comentario ([Código › workspace](workspace.md#cargotoml-raíz)). Con el entran no `Cargo.lock` once crates máis, coma `rand`, `rand_xorshift` e `chacha20`, cos que fai os seus números aleatorios. A política de licenzas xa o permitía para as probas ([ADR 0006](../adr/0006-licenzas-e-dependencias.md)); na 2.1, para a proba ao chou do modelo, preferiuse unha secuencia *xorshift* fixa, sen dependencias ([ADR 0018](../adr/0018-o-modelo-das-tabs.md)), e as outras probas ao chou de meiga seguen así.
+- `[dev-dependencies]`, desde a subfase 4.1: as dependencias que só usan as probas, e que non chegan a `meiga.exe`. **`proptest`** proba moitas entradas ao chou e, cando unha falla, redúcea á máis curta que segue fallando ([ADR 0032](../adr/0032-o-escaner-osc.md), decisión 6). Úsano a proba que compara o escáner con `vte` ([`scanner/tests.rs`](#cratesmeiga-coresrctermscannertestsrs)); desde a 5.1, a da ordenación de [`sort.rs`](#cratesmeiga-coresrcsortrs), fronte á da biblioteca estándar, e dúas das do explorador ([`explorer/tests.rs`](#cratesmeiga-coresrcexplorertestsrs)); desde a 5.3, dúas das da busca ([`search/tests.rs`](#cratesmeiga-coresrcsearchtestsrs)); desde a 5.6, a das rutas de WSL ([`wsl.rs`](#cratesmeiga-coresrcwslrs)); e, desde a 6.1, a dos grupos ([`model/tests.rs`](#cratesmeiga-coresrcmodeltestsrs), [ADR 0044](../adr/0044-o-modelo-dos-grupos.md), decisión 11). O `Cargo.toml` raíz pídeo só coa *feature* `std`, sen as que van por defecto, coma `fork` e `timeout`, que executan os casos noutro proceso e cun tempo máximo, nin as súas dependencias, coma di o seu comentario ([Código › workspace](workspace.md#cargotoml-raíz)). Con el entran no `Cargo.lock` once crates máis, coma `rand`, `rand_xorshift` e `chacha20`, cos que fai os seus números aleatorios. A política de licenzas xa o permitía para as probas ([ADR 0006](../adr/0006-licenzas-e-dependencias.md)); na 2.1, para a proba ao chou do modelo, preferiuse unha secuencia *xorshift* fixa, sen dependencias ([ADR 0018](../adr/0018-o-modelo-das-tabs.md)), que segue, sen grupos.
 - `[[bench]]`, desde a 4.1: o *benchmark* do escáner, [`benches/scanner.rs`](#cratesmeiga-corebenchesscannerrs), que se executa con `cargo bench -p meiga-core --bench scanner`, coma di o comentario. `harness = false` quítalle o arnés das probas, que nos *benchmarks* só funciona con Rust *nightly*: é un programa co seu `main`, que mide el mesmo. Desde a 5.3, outro, o do filtro do explorador, [`benches/filter.rs`](#cratesmeiga-corebenchesfilterrs), tamén sen o arnés, que mide tecla a tecla o que custa filtrar as entradas dun cartafol: `cargo bench -p meiga-core --bench filter` ([ADR 0039](../adr/0039-o-filtro-do-explorador.md), decisión 10).
 - `[lints] workspace = true`: aplica as regras de calidade comúns.
 
@@ -5087,20 +5088,22 @@ fn defaults() -> Vec<(Chord, Action)> {
 
 ## `crates/meiga-core/src/model/mod.rs`
 
-Desde a subfase 2.1, o modelo das xanelas e as súas tabs: que tabs ten cada xanela, en que orde, cal está activa, e que pasa ao abrir, pechar, mover ou activar unha, sen ningunha interface ([ADR 0018](../adr/0018-o-modelo-das-tabs.md)). Na 2.1 só o usan as súas probas e o exemplo `tabs`; desde a 2.2, o programa terá unha sesión e unha vista en cada tab. Desde a 2.4, pecha tamén varias tabs dunha vez, para o menú dunha tab ([ADR 0021](../adr/0021-os-menus-e-o-menu-da-tab.md), decisión 11).
+Desde a subfase 2.1, o modelo das xanelas e as súas tabs: que tabs ten cada xanela, en que orde, cal está activa, e que pasa ao abrir, pechar, mover ou activar unha, sen ningunha interface ([ADR 0018](../adr/0018-o-modelo-das-tabs.md)). Na 2.1 só o usan as súas probas e o exemplo `tabs`; desde a 2.2, o programa terá unha sesión e unha vista en cada tab. Desde a 2.4, pecha tamén varias tabs dunha vez, para o menú dunha tab ([ADR 0021](../adr/0021-os-menus-e-o-menu-da-tab.md), decisión 11). Desde a 6.1, as tabs dunha xanela poden ir en grupos, coma en Chrome ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md)): un nome, unha cor dunha paleta de oito e se o grupo está pregado. As tabs dun grupo van sempre seguidas, e un grupo sempre ten tabs. Na 6.1 é só a lóxica, sen interface: a barra debuxará os grupos na 6.2, e os menús e Ctrl+Maiús+G chegarán na 6.3. Ata entón non hai grupos, e o programa usa as regras novas só ao pechar a tab activa, ao activar a seguinte e a anterior, e ao abrir unha tab despois doutra, para *Duplicate tab* e para Ctrl+Intro no explorador, sen ningún cambio que se vexa ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)).
 
 ```rust
+mod group;
 mod window;
 
 #[cfg(test)]
 mod tests;
 
-pub use window::{Close, Closed, Switch, Tab, Window};
+pub use group::{Group, GroupColor};
+pub use window::{Close, Closed, GroupClose, Switch, Tab, Window};
 ```
 
-- O módulo ten dous arquivos máis: `window.rs`, coa xanela e as súas tabs, e `tests.rs`, coas probas, que só se compilan con `cargo test` (`#[cfg(test)]`).
-- `pub use` publica os tipos de `window.rs` coma se estivesen eiquí: fóra do crate úsanse coma `meiga_core::model::Window`, sen saber en que arquivo están. `Closed` chegou na 2.4.
-- O comentario do módulo (`//!`) explica as tres preguntas que o modelo responde por separado ([ADR 0018](../adr/0018-o-modelo-das-tabs.md), decisión 9): a tab activa, a que marca a barra (`Window::active`); a enfocada, a que recibe o teclado (`Window::focused`); e as visíbeis, as que se debuxan (`Window::is_visible`).
+- O módulo ten tres arquivos máis: desde a 6.1, `group.rs`, cos grupos; `window.rs`, coa xanela e as súas tabs; e `tests.rs`, coas probas, que só se compilan con `cargo test` (`#[cfg(test)]`).
+- `pub use` publica os tipos de `group.rs` e de `window.rs` coma se estivesen eiquí: fóra do crate úsanse coma `meiga_core::model::Window`, sen saber en que arquivo están. `Closed` chegou na 2.4, e `Group`, `GroupColor` e `GroupClose`, na 6.1. Os identificadores, desde a 6.1 tamén `GroupId`, e `Error` están neste arquivo.
+- O comentario do módulo (`//!`) explica as tres preguntas que o modelo responde por separado ([ADR 0018](../adr/0018-o-modelo-das-tabs.md), decisión 9): a tab activa, a que marca a barra (`Window::active`); a enfocada, a que recibe o teclado (`Window::focused`); e as visíbeis, as que se debuxan (`Window::is_visible`). Desde a 6.1, explica tamén os grupos: as súas tabs van sempre seguidas, un grupo sempre ten tabs, e a última que sae del lévao; e a barra oculta as tabs dun grupo pregado, todas menos a activa, coma Firefox (`Window::is_in_bar`).
 
 ### `TabId` e `WindowId`
 
@@ -5135,12 +5138,41 @@ fn take(counter: &AtomicU64) -> u64 {
 - Os `derive`: `Clone` e `Copy` copian o identificador coma un número; `Debug` móstrao nas mensaxes das probas; `PartialEq` e `Eq` compáranos; e `Hash` deixa usalos de chave nun mapa, coma fan as probas.
 - **`WindowId`** é igual para as xanelas, co seu propio contador. Polo de agora só o garda cada `Window` (`Window::id`), porque meiga ten unha xanela: prepara as varias xanelas (F6).
 
+### `GroupId`
+
+Desde a subfase 6.1 ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md), decisión 2).
+
+```rust
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct GroupId(u64);
+
+impl GroupId {
+    fn next() -> Self {
+        static NEXT: AtomicU64 = AtomicU64::new(1);
+        Self(take(&NEXT))
+    }
+
+    pub const fn get(self) -> u64 {
+        self.0
+    }
+}
+```
+
+- **`GroupId`** identifica un grupo de tabs mentres meiga corre, coma `TabId` unha tab: un `u64` dentro dun tipo propio, co seu propio contador, que empeza en 1. Dous grupos nunca reciben o mesmo, coma di o seu comentario, nin en xanelas distintas nin despois de que un deles se vaia: o contador non devolve o número dun grupo que se foi.
+- **`next`** é privada, coma a de `TabId`: só o modelo dá números novos, cando crea un grupo ([`Group::new`](#o-grupo-group)). Chrome dálle a cada grupo un número ao chou (`TabGroupId::GenerateNew`), e comproba que ningunha tab o ten xa; un contador nunca se repite, sen colisións posíbeis (ADR 0044, Alternativas).
+- **`get`** dá o número, para as mensaxes dos erros; desde `fc68538`, unha proba comproba que os números dos grupos tamén son distintos ([`group_identifiers_never_repeat`](#as-probas-dos-grupos)). Non hai un `from_raw`, coma en `TabId`: ningunha mensaxe de Windows leva aínda un grupo.
+- Os `derive`, coma os de `TabId`: tamén `Hash`, co que as probas gardan grupos nun `HashSet` e nun `HashMap`.
+- Cada tab garda o seu grupo nun `Option<GroupId>`, que mide 16 bytes. Cun `NonZeroU64` dentro, mediría 8, pero, coma en `TabId` e en `WindowId`, 8 bytes por tab non contan fronte ao seu terminal (ADR 0044, Alternativas). Os identificadores só valen mentres meiga corre: a sesión da 7.1 gardará os grupos coas súas tabs (ADR 0044, Consecuencias).
+
 ### `Error`
 
 ```rust
 pub enum Error {
     NoSuchTab(TabId),
     OutOfRange { index: usize, count: usize },
+    NoSuchGroup(GroupId),
+    GroupOutOfRange { index: usize, last: usize },
+    SplitsGroup { index: usize, group: GroupId },
 }
 ```
 
@@ -5148,18 +5180,168 @@ Por que unha xanela rexeitou un cambio. A xanela queda como estaba.
 
 - **`NoSuchTab`:** a xanela non ten esa tab, porque xa se pechou ou porque é doutra xanela.
 - **`OutOfRange`:** a posición, contada desde 0, está despois da última tab. `index` é a posición pedida, e `count`, cantas tabs hai.
+- **`NoSuchGroup`,** desde a 6.1: a xanela non ten ese grupo, porque a súa última tab saíu del, porque se desagrupou ou se pechou, ou porque é doutra xanela.
+- **`GroupOutOfRange`,** desde a 6.1: un grupo non pode empezar nesa posición, contada desde 0, porque as súas tabs pasarían da última. `index` é a posición pedida, e `last`, a última onde pode empezar: cantas tabs hai, menos as do grupo ([Mover un grupo](#mover-un-grupo-move_group)).
+- **`SplitsGroup`,** desde a 6.1: un grupo non pode empezar nesa posición, contada desde 0, porque quedaría dentro doutro grupo, `group`, e partiríao.
 
-`Display` escribe o erro en inglés, coma as outras mensaxes de meiga: `the window has no tab 7`, `position 3 is out of range for 3 tabs` ou, cunha tab, `for 1 tab`. E implementa `std::error::Error`, o *trait* dos erros de Rust, así que pode ir xunto con outros erros, por exemplo nun `Box<dyn Error>`.
+`Display` escribe o erro en inglés, coma as outras mensaxes de meiga: `the window has no tab 7`, `position 3 is out of range for 3 tabs` ou, cunha tab, `for 1 tab`; e, desde a 6.1, `the window has no group 2`, `the group cannot start at position 4: the last one is 3` e `position 1 is inside the group 2`. E implementa `std::error::Error`, o *trait* dos erros de Rust, así que pode ir xunto con outros erros, por exemplo nun `Box<dyn Error>`.
+
+## `crates/meiga-core/src/model/group.rs`
+
+Desde a subfase 6.1: os grupos de tabs, coma en Chrome ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md), decisións 2 e 3). Un grupo é un nome, unha cor da paleta e se está pregado. As súas tabs non as garda o grupo, senón a xanela, coma di o comentario do módulo: cada tab garda o seu grupo, e a xanela, os grupos, na orde da barra (decisión 1, [`window.rs`](#cratesmeiga-coresrcmodelwindowrs)). Como son os grupos en Chrome, en Edge, en Firefox e nos terminais, en [Tecnoloxías › Os grupos de tabs noutros programas](../tecnoloxias.md#80-os-grupos-de-tabs-noutros-programas).
+
+```rust
+//! The groups of tabs, as in Chrome (ADR 0044): a name, a colour of the
+//! palette and whether the group is collapsed. The window keeps which tabs
+//! each group has ([`Window`](super::Window)).
+
+use super::GroupId;
+```
+
+- O módulo é privado (`mod group;`, en [`mod.rs`](#cratesmeiga-coresrcmodelmodrs)), pero `mod.rs` publica os seus dous tipos, `GroupColor` e `Group`.
+- `use super::GroupId;` trae o identificador dos grupos, que está en `mod.rs`, xunto aos das tabs e das xanelas.
+
+### As cores: `GroupColor` e `ALL`
+
+```rust
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum GroupColor {
+    Blue,
+    Purple,
+    Pink,
+    Red,
+    Orange,
+    Yellow,
+    Green,
+    Cyan,
+}
+
+pub const ALL: [Self; 8] = [
+    Self::Blue,
+    Self::Purple,
+    Self::Pink,
+    Self::Red,
+    Self::Orange,
+    Self::Yellow,
+    Self::Green,
+    Self::Cyan,
+];
+```
+
+- **`GroupColor`**: a cor dun grupo. Son as cores de Chrome sen o seu gris, na orde na que Chrome as dá aos grupos novos, coma di o seu comentario: azul, morado, rosa, vermello, laranxa, amarelo, verde e cian (decisión 3, decidido contigo). Chrome ten nove, co gris ao final desa orde; as súas primeiras oito tiñan o gris e non a laranxa (ADR 0044, Alternativas). Os seus RGB, para debuxalas, chegarán na 6.2.
+- **`ALL`**: a paleta, nesa orde, a mesma das variantes: o número de cada cor, `color as usize`, é a súa posición, de 0 a 7. `next` e `from_name` percórrena.
+- Os `derive`: `Clone` e `Copy`, unha cor cópiase coma un número; `Debug`; `PartialEq` e `Eq`, compáranse; e `Hash`.
+
+### A cor dun grupo novo: `next`
+
+```rust
+pub fn next(used: impl IntoIterator<Item = Self>) -> Self {
+    let mut uses = [0_usize; Self::ALL.len()];
+    for color in used {
+        uses[color as usize] += 1;
+    }
+    let fewest = uses.iter().copied().min().unwrap_or(0);
+    Self::ALL
+        .into_iter()
+        .find(|color| uses[*color as usize] == fewest)
+        .unwrap_or(Self::Blue)
+}
+```
+
+**`next`** dá a cor dun grupo novo, coas cores dos grupos que xa hai: a menos usada e, entre as menos usadas, a primeira da paleta, coma en Chrome (`TabGroupModel::GetNextColor`), coma di o seu comentario.
+
+1. Conta os usos de cada cor nunha *array* de oito números, na pila, sen reservar memoria: a posición de cada cor é o seu número (`color as usize`).
+2. `min` dá os usos da menos usada. A *array* nunca está baleira, así que `unwrap_or(0)` só evita un `unwrap`, que podería entrar en pánico.
+3. Percorre a paleta na súa orde, e `find` dá a primeira cor con eses usos. Sempre hai unha, a que deu o mínimo: `unwrap_or(Self::Blue)` tampouco se usa.
+
+- Os oito primeiros grupos dunha xanela collen as oito cores, na orde de `ALL`. O noveno, coma di o comentario, outra vez o azul: todas se usan unha vez, e o azul é a primeira. Chrome dálle o gris, a novena cor da súa orde, que aínda non usa ningún. E cando un grupo se vai, ou cambia de cor, o seguinte colle a que quedou libre.
+- Recibe as cores coma calquera cousa que as dea (`impl IntoIterator`): a xanela pásalle un iterador sobre os seus grupos, sen facer unha lista ([`new_group`](#os-grupos-new_group-add_to_group-remove_from_group-e-ungroup)), e as probas, unha *array* ou un vector.
+- Só conta as cores que recibe: a xanela dálle as dos seus grupos, e os doutras xanelas non contan.
+
+### Os nomes das cores: `name` e `from_name`
+
+```rust
+pub const fn name(self) -> &'static str {
+    match self {
+        Self::Blue => "blue",
+        Self::Purple => "purple",
+        Self::Pink => "pink",
+        Self::Red => "red",
+        Self::Orange => "orange",
+        Self::Yellow => "yellow",
+        Self::Green => "green",
+        Self::Cyan => "cyan",
+    }
+}
+
+pub fn from_name(name: &str) -> Option<Self> {
+    Self::ALL
+        .into_iter()
+        .find(|color| color.name().eq_ignore_ascii_case(name))
+}
+```
+
+- **`name`**: o nome da cor, en inglés e en minúsculas, coma `blue`, coma di o seu comentario: para o exemplo `tabs`, para os menús da 6.3 e para o arquivo da sesión da 7.1 (decisión 3). É `const fn`, e devolve un texto estático, sen reservar memoria.
+- **`from_name`**: a cor dun nome, coma o escribe `name`, en maiúsculas ou en minúsculas (`eq_ignore_ascii_case`), ou ningunha: `grey` non é unha cor de meiga. Percorre as oito. O exemplo `tabs` le así a cor da orde `color` ([`examples/tabs.rs`](#cratesmeiga-coreexamplestabsrs)).
+
+### O grupo: `Group`
+
+```rust
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Group {
+    pub(super) id: GroupId,
+    pub(super) name: String,
+    pub(super) color: GroupColor,
+    pub(super) collapsed: bool,
+}
+
+pub(super) fn new(color: GroupColor) -> Self {
+    Self {
+        id: GroupId::next(),
+        name: String::new(),
+        color,
+        collapsed: false,
+    }
+}
+
+pub const fn id(&self) -> GroupId {
+    self.id
+}
+
+pub fn name(&self) -> &str {
+    &self.name
+}
+
+pub const fn color(&self) -> GroupColor {
+    self.color
+}
+
+pub const fn is_collapsed(&self) -> bool {
+    self.collapsed
+}
+```
+
+- **`Group`**: un grupo de tabs, coma di o seu comentario: algunhas tabs dunha xanela, que van sempre seguidas na barra, cun nome e unha cor. Leva o seu identificador, o seu nome, a súa cor e se está pregado (`collapsed`), coma os datos dun grupo en Chrome (`TabGroupVisualData`: o título, a cor e se está pregado).
+- **Non garda as súas tabs:** cada tab garda o seu grupo, e a xanela sabe cales son as dun grupo, que van seguidas ([`group_range`](#window-os-datos-e-as-consultas)). Gardar no grupo as posicións das súas tabs obrigaría a axustalas en cada cambio, e serían dúas verdades que manter iguais (ADR 0044, Alternativas).
+- **Os campos son `pub(super)`:** só os ve o módulo `model`, e só a xanela os cambia ([O nome, a cor e pregar](#o-nome-a-cor-e-pregar-rename_group-recolor_group-collapse_group-e-expand_group)). Fóra, só se len, cos métodos.
+- **`new`**, tamén `pub(super)`: un grupo novo, cun identificador novo, sen nome e sen pregar, coma en Chrome, coma di o seu comentario, coa cor que lle dá a xanela. Só a xanela crea grupos, e sempre para unha tab ([`new_group`](#os-grupos-new_group-add_to_group-remove_from_group-e-ungroup)): un grupo nunca está baleiro.
+- **`name`**: o nome, que pode estar baleiro: entón a barra mostrará só a súa cor, coma en Chrome, coma di o seu comentario (decisión 2). O modelo gárdao tal cal: recortar os espazos ou poñerlle un límite decídeo o campo da 6.3 (ADR 0044, Consecuencias).
+- **`is_collapsed`**: se está pregado: a barra oculta as súas tabs, todas menos a activa ([`Window::is_in_bar`](#window-os-datos-e-as-consultas)).
+- `id`, `color` e `is_collapsed` son `const fn`, e `name` presta o texto, sen copialo.
+- Os `derive`: `Clone`, para copiar un grupo, co seu nome; `Debug`; e `PartialEq` e `Eq`, para comparar grupos enteiros, coma fan as probas.
 
 ## `crates/meiga-core/src/model/window.rs`
 
-A xanela e as súas tabs.
+A xanela e as súas tabs. Desde a subfase 6.1, tamén os grupos das súas tabs, nunha lista plana ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md), decisión 1, decidido contigo): cada tab garda o seu grupo, e a xanela, os datos dos grupos, na orde da barra. As tabs seguen nun vector, e `tabs()` segue sendo unha porción na orde da barra, así que nin a barra nin o programa cambian. Cada operación deixa as tabs de cada grupo seguidas, e as probas compróbano despois de cada cambio. Chrome gárdaas desde 2025 nunha árbore de coleccións, na que cada grupo contén as súas tabs, porque a súa lista era propensa a erros coma grupos non seguidos. Nunha árbore, as tabs irían seguidas por construción, pero `tabs()` deixaría de ser unha porción, e cambiarían a barra e o programa; o risco da lista cóbreno as probas (ADR 0044, Alternativas).
+
+Nas barras dos exemplos, coma as escriben as probas ([`layout`](#as-probas-dos-grupos)), a tab activa vai entre corchetes, as tabs de cada grupo, entre parénteses, e as dun grupo pregado, entre chaves: `a ([b] c) {d e}`.
 
 ### `Tab`, `Switch` e `Close`
 
 ```rust
 pub struct Tab<T> {
     id: TabId,
+    group: Option<GroupId>,
     content: T,
 }
 
@@ -5178,9 +5360,9 @@ pub enum Close<T> {
 }
 ```
 
-- **`Tab<T>`** é unha tab: o seu identificador e o seu contido, do tipo que escolla o programa ([Tecnoloxías › Xenéricos e contadores atómicos](../tecnoloxias.md#53-xenéricos-e-contadores-atómicos)). Os campos son privados: fóra do módulo só se len, con `id()` e `content()`. Só o modelo crea tabs, ao crear a xanela e ao abrir unha ([Abrir e pechar](#abrir-e-pechar)).
+- **`Tab<T>`** é unha tab: o seu identificador, desde a 6.1 o seu grupo, se está nun, e o seu contido, do tipo que escolla o programa ([Tecnoloxías › Xenéricos e contadores atómicos](../tecnoloxias.md#53-xenéricos-e-contadores-atómicos)). Os campos son privados: fóra do módulo só se len, con `id()`, desde a 6.1 `group()`, e `content()`. Só o modelo crea tabs, ao crear a xanela e ao abrir unha ([Abrir e pechar](#abrir-e-pechar)), e só el lles cambia o grupo, coas regras dos grupos.
 - **`Switch`:** a tab activa cambiou, de `from` a `to`. Desde a 2.2, o programa redebuxará todo e cambiará a prioridade dos dous fíos lectores.
-- **`Close<T>`,** o que fixo pechar unha tab: `Removed`, a tab saíu da xanela, co seu contido e, se era a activa, a tab que ocupa o seu lugar (`activated`); ou `LastTab`, era a única, segue na xanela, e a xanela ten que pecharse con ela. Ao pechar varias tabs dunha vez, desde a 2.4, a resposta é un [`Closed`](#pechar-varias-tabs-closed-close_others-e-close_to_the_right).
+- **`Close<T>`,** o que fixo pechar unha tab: `Removed`, a tab saíu da xanela, co seu contido e, se era a activa, a tab que ocupa o seu lugar (`activated`); ou `LastTab`, era a única, segue na xanela, e a xanela ten que pecharse con ela. Ao pechar varias tabs dunha vez, desde a 2.4, a resposta é un [`Closed`](#pechar-varias-tabs-closed-close_others-e-close_to_the_right). Pechar un grupo, desde a 6.1, responde un [`GroupClose`](#pechar-un-grupo-groupclose-e-close_group).
 - **`#[must_use]`** en `Close`, desde a revisión da 2.1: o compilador avisa se quen pecha unha tab ignora a resposta, que pode traer a sesión da tab e a tab que pasa a ser a activa, ou pedir que se peche a xanela. Por ir no tipo, avisa tamén cando o erro sae cun `?`: en `window.close(id)?;`, o `?` usa o `Result`, pero o `Close` que queda dentro ignórase, e iso si o ve o compilador.
 - `Close` deriva `PartialEq` e `Eq`, se o contido os ten: as probas comparan a resposta enteira cun `assert_eq!`.
 
@@ -5191,12 +5373,14 @@ pub struct Window<T> {
     id: WindowId,
     tabs: Vec<Tab<T>>,
     active: usize,
+    groups: Vec<Group>,
 }
 ```
 
-- **`tabs`:** as tabs, na orde da barra, nun vector, contiguas en memoria. Nunca está baleiro.
+- **`tabs`:** as tabs, na orde da barra, nun vector, contiguas en memoria. Nunca está baleiro. Desde a 6.1, as tabs de cada grupo van seguidas, coma di o seu comentario.
 - **`active`:** a posición da tab activa en `tabs`. Gárdase a posición, e non o identificador, porque o programa consultará a activa en cada tecla e en cada fotograma: así é un acceso directo ([ADR 0018](../adr/0018-o-modelo-das-tabs.md), decisión 11).
-- Os campos son privados, e ningún método deixa a xanela sen tabs nin a activa fóra delas. Son as súas **invariantes**, as regras que sempre se cumpren, e as probas compróbanas despois de cada cambio.
+- **`groups`,** desde a 6.1: os datos dos grupos, na orde da barra, nun vector. Ningún sen tabs, coma di o seu comentario: un grupo vaise coa súa última tab.
+- Os campos son privados, e ningún método deixa a xanela sen tabs nin a activa fóra delas. Desde a 6.1, tampouco deixa as tabs dun grupo separadas nin un grupo sen tabs, e a tab activa nunca está oculta, coma di o comentario de `Window`; e os grupos van sempre na orde da barra. O que rompería isto rexéitase cun [`Error`](#error), e a xanela queda como estaba. Son as súas **invariantes**, as regras que sempre se cumpren, e as probas compróbanas despois de cada cambio.
 
 | Método | Que fai |
 |---|---|
@@ -5211,11 +5395,43 @@ pub struct Window<T> {
 | `active()` e `active_index()` | A tab activa, e a súa posición. |
 | `focused()` e `focused_mut()` | A tab enfocada, a que recibe o teclado, e o seu contido, para cambialo. Hoxe, a activa. |
 | `is_visible(id)` | Se unha tab se debuxa. Hoxe, só a activa. |
+| `is_in_bar(id)` | Desde a 6.1: se a barra mostra unha tab. Mostra todas menos as dun grupo pregado, agás a activa, que mostra sempre, ao carón do seu grupo pregado, coma Firefox ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md), decisión 5). Unha tab que non está na xanela non está na súa barra. |
+| `groups()` | Desde a 6.1: os grupos, na orde da barra, nunha *slice* para lelos. |
+| `group(id)` | Desde a 6.1: os datos dun grupo, ou `None` se a xanela non o ten. |
+| `group_range(id)` | Desde a 6.1: as posicións das tabs dun grupo, desde 0, coma un `Range` (`start..end`), ou `None` se a xanela non o ten. |
+
+```rust
+pub fn is_in_bar(&self, id: TabId) -> bool {
+    self.index_of(id)
+        .is_some_and(|index| self.is_in_bar_at(index))
+}
+
+pub fn groups(&self) -> &[Group] {
+    &self.groups
+}
+
+pub fn group(&self, id: GroupId) -> Option<&Group> {
+    self.groups.iter().find(|group| group.id == id)
+}
+
+pub fn group_range(&self, id: GroupId) -> Option<Range<usize>> {
+    let start = self.tabs.iter().position(|tab| tab.group == Some(id))?;
+    let length = self.tabs[start..]
+        .iter()
+        .take_while(|tab| tab.group == Some(id))
+        .count();
+    Some(start..start + length)
+}
+```
 
 - Buscar polo identificador (`index_of`, `get` e `get_mut`) percorre o vector ata atopala, con `position` e `find`: con decenas de tabs, uns nanosegundos.
 - `active()` le o vector na posición gardada (`&self.tabs[self.active]`), que as invariantes manteñen dentro del.
 - `focused` e `is_visible` respóndense coa activa: o modelo non garda nada máis ata a vista dividida (decisión 9). Na 2.2, o programa só mostra unha tab, e usa `active` para todo; `focused` e `is_visible` quedan para cando a enfocada e as visíbeis poidan ser outras.
 - Non hai un `tabs_mut`: cunha *slice* mutábel, o programa podería cambiar a orde das tabs sen que a xanela o soubese, e a posición da activa apuntaría a outra tab. O contido cámbiase con `get_mut`, `focused_mut` e, desde a 2.2, `contents_mut`, que só dan o contido: `contents_mut` dá pares `(TabId, &mut T)`, cun iterador sobre o vector (`iter_mut().map(…)`), sen reservar memoria.
+- **Estar na barra non é ser visíbel.** `is_visible` di se unha tab se debuxa na pantalla, o seu terminal; e, desde a 6.1, `is_in_bar`, se a barra a mostra. Unha tab que non é a activa non se debuxa, pero vese na barra, se o seu grupo non está pregado; e a activa vese sempre nas dúas. Chámase `is_in_bar`, e non `is_hidden`, porque no programa unha tab oculta é a que non se mostra na xanela, coma as que non son a activa ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md), decisión 5, decidido contigo).
+- **`is_in_bar`** busca a posición da tab, e pregúntalle a [`is_in_bar_at`](#buscar-find-group_mut-group_range_at-is_collapsed_at-e-is_in_bar_at); `is_some_and` dá `false` se a tab non está.
+- **`group_range`** busca a primeira tab do grupo, e conta as seguintes do mesmo grupo (`take_while`): como van seguidas, son todas. O `?` devolve `None` se ningunha tab o ten. **`group`** busca o grupo entre os da xanela, con `find`: con uns poucos grupos, uns nanosegundos.
+- Non hai un `groups_mut`: o programa podería cambiar un grupo, ou a súa orde, sen pasar polas regras. Os grupos cámbianse cos métodos da xanela ([Os grupos](#os-grupos-new_group-add_to_group-remove_from_group-e-ungroup) e [O nome, a cor e pregar](#o-nome-a-cor-e-pregar-rename_group-recolor_group-collapse_group-e-expand_group)).
 
 ### Abrir e pechar
 
@@ -5238,13 +5454,14 @@ fn push(&mut self, tab: Tab<T>) -> TabId {
 }
 ```
 
-**Abrir** pon a tab nova ao final da barra (decisión 6, decidido contigo) e devolve o seu identificador. Non a activa: o botón + e Ctrl+Maiús+T actívana despois con `activate`, e a restauración da sesión (7.2) abrirá as tabs sen activalas.
+**Abrir** pon a tab nova ao final da barra (decisión 6, decidido contigo) e devolve o seu identificador; desde a 6.1, fóra dos grupos, coma Ctrl+T en Chrome, coma di o comentario ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md), decisión 9). Non a activa: o botón + e Ctrl+Maiús+T actívana despois con `activate`, e a restauración da sesión (7.2) abrirá as tabs sen activalas. Desde a 6.1, [`open_after`](#abrir-unha-tab-despois-doutra-open_after-try_open_after_with-e-insert_after) abre unha tab xusto despois doutra, e no seu grupo.
 
 ```rust
 fn try_with<E>(content: impl FnOnce(TabId) -> Result<T, E>) -> Result<Self, E> {
     let id = TabId::next();
     Ok(Self {
         id,
+        group: None,
         content: content(id)?,
     })
 }
@@ -5254,7 +5471,7 @@ fn try_with<E>(content: impl FnOnce(TabId) -> Result<T, E>) -> Result<Self, E> {
 
 - `impl FnOnce(TabId) -> Result<T, E>` acepta calquera función ou *closure* que reciba un `TabId` e devolva o contido ou un erro ([Tecnoloxías › Xenéricos e contadores atómicos](../tecnoloxias.md#53-xenéricos-e-contadores-atómicos)). `FnOnce` chámase unha vez, así que pode levar dentro o que move ao contido. O tipo do erro, `E`, escólleo quen chama: o modelo non sabe que é unha sesión nin como falla.
 - Se a función falla, o `?` devolve o erro antes de `push`, e a xanela queda como estaba; a xanela nova non chega a existir. O identificador pérdese: o contador non o devolve, coma cando se pecha unha tab, e con 64 bits non se esgota.
-- `open` e `new` usan `Tab::new`, co contido xa feito, e as catro maneiras de crear unha tab rematan igual: só `push` e `with_tab`, a da xanela nova, poñen tabs na xanela, sempre recén creadas e co seu identificador novo.
+- `open` e `new` usan `Tab::new`, co contido xa feito, e as seis maneiras de crear unha tab, catro ata a 6.1, rematan igual: só `push`, `with_tab`, a da xanela nova, e, desde a 6.1, `insert_after` poñen tabs na xanela, sempre recén creadas e co seu identificador novo. Desde a 6.1, unha tab nova nace sen grupo (`group: None`), e `insert_after` dálle o da tab despois da que se abre.
 
 ```rust
 pub fn close(&mut self, id: TabId) -> Result<Close<T>, Error> {
@@ -5262,18 +5479,23 @@ pub fn close(&mut self, id: TabId) -> Result<Close<T>, Error> {
     if self.tabs.len() == 1 {
         return Ok(Close::LastTab);
     }
+    let next = (index == self.active).then(|| self.successor(index..index + 1));
     let tab = self.tabs.remove(index);
-    let activated = match index.cmp(&self.active) {
-        Ordering::Less => {
-            self.active -= 1;
-            None
-        }
-        Ordering::Greater => None,
-        Ordering::Equal => {
-            self.active = index.min(self.tabs.len() - 1);
+    let activated = match next {
+        Some(next) => {
+            self.active = after_closing(next, index..index + 1);
             Some(self.tabs[self.active].id)
         }
+        None => {
+            if index < self.active {
+                self.active -= 1;
+            }
+            None
+        }
     };
+    if tab.group.is_some() {
+        self.tidy_groups();
+    }
     Ok(Close::Removed {
         content: tab.content,
         activated,
@@ -5284,12 +5506,53 @@ pub fn close(&mut self, id: TabId) -> Result<Close<T>, Error> {
 **Pechar:**
 
 1. `find` busca a posición da tab ou, se non está, devolve `Error::NoSuchTab`; o `?` devolve o erro no momento, sen cambiar nada.
-2. Se é a única tab, non se quita: `Close::LastTab`, e a xanela pecharase con ela (decisión 4).
-3. Se non, `remove` sácaa do vector, e as que estaban á súa dereita corren un posto cara á esquerda. A posición da activa axústase comparando a da tab pechada coa da activa (`cmp`):
-   - **á esquerda da activa** (`Less`): a activa correu un posto, e a súa posición baixa un;
-   - **á dereita** (`Greater`): nada cambia;
-   - **era a activa** (`Equal`): a tab da súa dereita ocupou a súa posición e pasa a ser a activa, coma en Chrome (decisión 5, decidido contigo). Se era a última, a posición quedou despois da nova última, e `min` colle esta, a que estaba á súa esquerda.
-4. A resposta leva o contido da tab, para que o programa peche a súa sesión, e a tab activada, se cambiou.
+2. Se é a única tab, non se quita: `Close::LastTab`, e a xanela pecharase con ela (decisión 4). O seu grupo, se ten un, queda con ela.
+3. Se é a activa, [`successor`](#a-tab-que-ocupa-o-lugar-da-activa-successor-e-after_closing) escolle antes de quitala a tab que ocupará o seu lugar, coma en Chrome, coma di o comentario ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md), decisión 6, decidido contigo): outra tab do seu grupo, a da dereita ou, se non, a da esquerda; se non hai, a máis próxima das que se ven, á dereita e despois á esquerda; e, se non se ve ningunha outra, a da dereita, ou a da esquerda se era a última, que pasa a verse ao carón do seu grupo. Sen grupos, é a da dereita ou, se era a última, a da esquerda, coma desde a 2.1 ([ADR 0018](../adr/0018-o-modelo-das-tabs.md), decisión 5, decidido contigo). `then` só chama a *closure* se a condición se cumpre.
+4. `remove` sácaa do vector, e as que estaban á súa dereita corren un posto cara á esquerda. Se era a activa, [`after_closing`](#a-tab-que-ocupa-o-lugar-da-activa-successor-e-after_closing) leva a posición que escolleu `successor`, contada antes de pechar, á de agora: se estaba á súa dereita, baixa un. Se non, a activa segue sendo a mesma tab: a súa posición baixa un se a pechada estaba á súa esquerda; e, se estaba á súa dereita, nada cambia.
+5. Desde a 6.1, se a tab estaba nun grupo, [`tidy_groups`](#a-orde-dos-grupos-tidy_groups) vai o grupo se era a súa última tab, coma di o comentario.
+6. A resposta leva o contido da tab, para que o programa peche a súa sesión, e a tab activada, se cambiou.
+
+Ata a 6.1, a posición da activa axustábase comparando a da tab pechada coa da activa (`index.cmp(&self.active)`): á súa esquerda, baixaba un; á súa dereita, nada; e, se era a activa, a posición quedaba onde estaba, que xa era a da tab da súa dereita, ou, se era a última, `min` collía a da esquerda.
+
+### Abrir unha tab despois doutra: `open_after`, `try_open_after_with` e `insert_after`
+
+Desde a subfase 6.1 ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md), decisións 9 e 13, decididas contigo).
+
+```rust
+pub fn open_after(&mut self, after: TabId, content: T) -> Result<TabId, Error> {
+    let index = self.find(after)?;
+    Ok(self.insert_after(index, Tab::new(content)))
+}
+
+pub fn try_open_after_with<E>(
+    &mut self,
+    after: TabId,
+    content: impl FnOnce(TabId) -> Result<T, E>,
+) -> Result<Result<TabId, E>, Error> {
+    let index = self.find(after)?;
+    Ok(Tab::try_with(content).map(|tab| self.insert_after(index, tab)))
+}
+
+fn insert_after(&mut self, index: usize, mut tab: Tab<T>) -> TabId {
+    tab.group = self.tabs[index].group;
+    if let Some(group) = tab.group
+        && let Ok(group) = self.group_mut(group)
+    {
+        group.collapsed = false;
+    }
+    let id = tab.id;
+    self.tabs.insert(index + 1, tab);
+    if self.active > index {
+        self.active += 1;
+    }
+    id
+}
+```
+
+- **`open_after`** abre unha tab xusto despois da tab `after`, e no seu grupo, se está nun, coma Chrome cunha tab duplicada ou cunha aberta desde unha ligazón, coma di o comentario, e devolve o seu identificador. Non a activa, coma `open`. Se o grupo está pregado, desprégase, para que a barra mostre a tab nova, coma Firefox. Se a xanela non ten a tab `after`, devolve `Error::NoSuchTab`, e non abre nada.
+- **`try_open_after_with`** fai o mesmo cun contido que sabe o identificador da súa tab, coma `try_open_with`. Devolve dous `Result`, un dentro doutro, coma di o comentario: o de fóra, o erro da xanela, se non ten a tab `after`, e entón o contido nin se fai; e o de dentro, o erro do contido, se non se puido facer, e entón a xanela non cambia. Busca a tab antes de facer o contido: unha sesión nunca empeza para unha tab que non se vai abrir.
+- **`insert_after`** dálle á tab nova o grupo da de `index`, desprega ese grupo se está pregado, métea despois dela, e corre un posto a activa, se estaba á súa dereita. O grupo sempre está na xanela, pero `group_mut` devolve un `Result`, e `let Ok` evita un `unwrap`, que as regras de calidade non deixan fóra das probas. As tabs de cada grupo seguen seguidas: a tab nova vai no medio do grupo da de `index` ou ao seu final; e, se esta non ten grupo, non pode estar entre dúas tabs dun grupo. A orde dos grupos tampouco cambia, así que non fai falta `tidy_groups`.
+- **O programa** usa `try_open_after_with` para *Duplicate tab* e para Ctrl+Intro no explorador, coa sesión da tab nova feita sabendo o seu identificador ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)); `open_after` úsana as probas e o exemplo `tabs`. Ata a 6.1, os dous abrían a tab ao final e movíana despois á dereita da orixinal, con `move_tab`: coas regras dos grupos, iso deixaría fóra do grupo a copia da última tab dun grupo (ADR 0044, Alternativas). O botón + e Ctrl+Maiús+T seguen abrindo ao final, fóra dos grupos, coma Ctrl+T en Chrome. Ata a 6.3 non hai grupos, así que non se ve ningún cambio.
 
 ### Pechar varias tabs: `Closed`, `close_others` e `close_to_the_right`
 
@@ -5318,6 +5581,7 @@ pub fn close_others(&mut self, keep: TabId) -> Result<Closed<T>, Error> {
     let contents = self.tabs.drain(..).map(|tab| tab.content).collect();
     self.tabs.push(kept);
     self.active = 0;
+    self.tidy_groups();
     Ok(Closed {
         contents,
         activated,
@@ -5346,6 +5610,7 @@ pub fn close_to_the_right(&mut self, id: TabId) -> Result<Closed<T>, Error> {
         self.active = index;
         id
     });
+    self.tidy_groups();
     Ok(Closed {
         contents,
         activated,
@@ -5362,7 +5627,8 @@ pub fn close_to_the_right(&mut self, id: TabId) -> Result<Closed<T>, Error> {
 Desde a última tab, non pecha nada; tampouco se pode escoller: na última tab, *Close tabs to the right* está desactivado.
 
 - **Nun paso.** O modelo quita as tabs dunha vez e responde unha vez, así que o programa mostra como moito unha tab, a que queda activa, nun único fotograma completo; se a activa non cambiou, só debuxa outra vez a barra. As sesións péchanse sen esperar, cando o programa solta os contidos, coma ao pechar unha tab ([ADR 0021](../adr/0021-os-menus-e-o-menu-da-tab.md), decisión 11).
-- Ningún dos dous deixa a xanela sen tabs nin a activa fóra delas: as invariantes seguen ([`Window`: os datos e as consultas](#window-os-datos-e-as-consultas)).
+- **Os grupos,** desde a 6.1: os dous chaman ao final a [`tidy_groups`](#a-orde-dos-grupos-tidy_groups), que vai os grupos que quedaron sen tabs. Ao pechar as outras, só queda o grupo de `keep`, se ten un, coma di o comentario; e ao pechar as da dereita, os das tabs que quedan, coma di o outro. As que quedan non se moven, así que as tabs de cada grupo seguen seguidas. Se a activa era unha das pechadas, a activa pasa a ser `keep` ou `id`, coma ata a 6.1, tamén nun grupo pregado, onde a barra a mostra ao carón do seu grupo: non se busca outra, coma en `close`.
+- Ningún dos dous deixa a xanela sen tabs nin a activa fóra delas, nin, desde a 6.1, un grupo sen tabs: as invariantes seguen ([`Window`: os datos e as consultas](#window-os-datos-e-as-consultas)).
 
 ### Mover
 
@@ -5373,35 +5639,90 @@ pub fn move_tab(&mut self, id: TabId, to: usize) -> Result<(), Error> {
     if to >= count {
         return Err(Error::OutOfRange { index: to, count });
     }
-    if from < to {
-        self.tabs[from..=to].rotate_left(1);
-    } else {
-        self.tabs[to..=from].rotate_right(1);
-    }
-    self.active = moved(self.active, from, to);
+    let group = self.group_after_move(from, to);
+    self.place(from, to, group);
     Ok(())
 }
 ```
 
 - `move` é unha palabra reservada de Rust, así que o método chámase `move_tab`.
 - Unha posición despois da última devolve `Error::OutOfRange` antes de cambiar nada.
-- **Rotar** unha parte do vector move a tab sen sacala nin metela, e sen reservar memoria: cara á dereita, `rotate_left(1)` sobre as posicións de `from` a `to` leva a primeira, a tab que se move, ao final, e corre as demais un posto cara á esquerda; cara á esquerda, `rotate_right(1)` sobre as de `to` a `from` fai o contrario. Para mover unha tab á súa propia posición, a parte ten unha tab, e nada cambia.
+- **O grupo,** desde a 6.1: a tab cambia de grupo coma en Chrome, para que as tabs de cada grupo sigan seguidas, coma di o comentario ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md), decisión 8). `group_after_move` escolle o seu grupo, e `place` móvea e pono nel.
+
+```rust
+fn group_after_move(&self, from: usize, to: usize) -> Option<GroupId> {
+    let own = self.tabs[from].group;
+    let group_at = |index: usize| self.tabs.get(index).and_then(|tab| tab.group);
+    let (left, right) = match to.cmp(&from) {
+        Ordering::Greater => (group_at(to), group_at(to + 1)),
+        Ordering::Less => (to.checked_sub(1).and_then(group_at), group_at(to)),
+        Ordering::Equal => return own,
+    };
+    if own == left || own == right {
+        own
+    } else if left.is_some() && left == right {
+        left
+    } else if own.is_some_and(|group| self.group_range_at(from, group).len() > 1) {
+        None
+    } else {
+        own
+    }
+}
+```
+
+**`group_after_move`** dá o grupo da tab de `from` cando vai a `to`, coma en Chrome (`TabStripModel::GetGroupToAssign`), coma di o seu comentario:
+
+1. As súas veciñas despois de moverse: cara á dereita, as tabs que agora están en `to` e en `to + 1`, porque as do medio corren un posto cara á esquerda; cara á esquerda, as de `to − 1` e `to`. `group_at` dá o grupo da tab dunha posición, ou ningún fóra da barra (`get`), e `checked_sub` evita `0 − 1`. Na súa propia posición, a tab queda co seu grupo.
+2. Se unha das veciñas é do seu grupo, queda nel; tamén se a tab non ten grupo e unha das veciñas tampouco.
+3. Se non, entre dúas tabs dun mesmo grupo, entra nel.
+4. Se non, fóra do seu grupo, sae del, se o seu grupo ten máis tabs.
+5. E se era a única tab do seu grupo, o grupo vai con ela.
+
+| Barra | Mover | Queda | Por que |
+|---|---|---|---|
+| `[a] (b c d) e` | `c` á posición 1 | `[a] (c b d) e` | Unha veciña é do seu grupo: queda nel. |
+| `[a] (b c d) e` | `b` á posición 0 | `b [a] (c d) e` | Fóra do seu grupo, que ten máis tabs: sae del. |
+| `[a] (b c)` | `a` á posición 1 | `(b [a] c)` | Entre dúas tabs dun grupo: entra nel. |
+| `[a] (b c) (d e)` | `a` á posición 2 | `(b c) [a] (d e)` | Sen grupo e entre dous grupos: segue sen grupo. |
+| `([a]) (b c) (d e)` | `a` á posición 2 | `(b c) ([a]) (d e)` | Era a única do seu grupo: o grupo vai con ela. |
+
+```rust
+fn place(&mut self, from: usize, to: usize, group: Option<GroupId>) {
+    if from < to {
+        self.tabs[from..=to].rotate_left(1);
+    } else {
+        self.tabs[to..=from].rotate_right(1);
+    }
+    self.tabs[to].group = group;
+    self.active = moved(self.active, from, to);
+    self.tidy_groups();
+}
+```
+
+**`place`** move a tab de `from` á posición `to`, e pona en `group`, coma di o seu comentario. Úsana, desde a 6.1, `move_tab` e as operacións dos grupos que moven unha tab: `new_group`, `add_to_group` e `remove_from_group`.
+
+- **Rotar** unha parte do vector move a tab sen sacala nin metela, e sen reservar memoria: cara á dereita, `rotate_left(1)` sobre as posicións de `from` a `to` leva a primeira, a tab que se move, ao final, e corre as demais un posto cara á esquerda; cara á esquerda, `rotate_right(1)` sobre as de `to` a `from` fai o contrario. Para mover unha tab á súa propia posición, a parte ten unha tab, e nada cambia. Ata a 6.1, `move_tab` rotaba el mesmo.
+- Despois, a tab colle o seu grupo, `moved` leva a posición da activa ao seu sitio novo, e [`tidy_groups`](#a-orde-dos-grupos-tidy_groups) vai o grupo que quedou sen tabs e pon os grupos na orde da barra: un grupo dunha tab que vai con ela pode cambiar de sitio entre os outros.
 
 ```rust
 const fn moved(index: usize, from: usize, to: usize) -> usize {
-    if index == from {
-        to
-    } else if from < index && index <= to {
-        index - 1
-    } else if to <= index && index < from {
-        index + 1
+    moved_block(index, from, 1, to)
+}
+
+const fn moved_block(index: usize, start: usize, length: usize, to: usize) -> usize {
+    if start <= index && index < start + length {
+        index - start + to
+    } else if to < start && to <= index && index < start {
+        index + length
+    } else if start < to && start + length <= index && index < to + length {
+        index - length
     } else {
         index
     }
 }
 ```
 
-**`moved`** di onde acaba a tab que estaba en `index`: a que se move, en `to`; as que estaban entre as dúas posicións, un posto á esquerda se a tab foi cara á dereita, ou á dereita se foi cara á esquerda; e as demais, onde estaban. A xanela úsaa coa posición da activa, que así segue sendo a mesma tab (decisión 7). É unha `const fn`, porque só fai contas.
+**`moved_block`**, desde a 6.1, di onde acaba a tab que estaba en `index` cando as `length` tabs desde `start` se moven para que a primeira quede en `to`, coma di o seu comentario: as do bloque, no seu mesmo sitio dentro del, desde `to`; cara á esquerda, as que estaban entre `to` e o bloque, `length` postos á dereita; cara á dereita, as que estaban entre o bloque e o seu sitio novo, `length` postos á esquerda; e as demais, onde estaban. **`moved`** é o caso dunha tab, cun bloque de 1: a que se move, en `to`, e as que estaban entre as dúas posicións, un posto á esquerda se a tab foi cara á dereita, ou á dereita se foi cara á esquerda. A xanela úsaas coa posición da activa, que así segue sendo a mesma tab ([ADR 0018](../adr/0018-o-modelo-das-tabs.md), decisión 7): `moved` ao mover unha tab, e `moved_block` ao mover un grupo. Ata a 6.1, `moved` tiña as súas propias contas, que daban o mesmo. Son `const fn`, porque só fan contas. Desde `bcca803`, compróbaa tamén unha proba que move un grupo de tres tabs a todos os seus sitios, con cada tab activa ([`the_active_tab_stays_the_same_tab_wherever_a_group_moves`](#as-probas-dos-grupos)).
 
 ### Activar
 
@@ -5413,13 +5734,20 @@ pub fn activate(&mut self, id: TabId) -> Result<Option<Switch>, Error> {
 
 #[must_use = "the program has to show the tab that is active now"]
 pub fn activate_next(&mut self) -> Option<Switch> {
-    self.activate_at((self.active + 1) % self.tabs.len())
+    let count = self.tabs.len();
+    let next = (1..count)
+        .map(|step| (self.active + step) % count)
+        .find(|index| self.is_in_bar_at(*index))?;
+    self.activate_at(next)
 }
 
 #[must_use = "the program has to show the tab that is active now"]
 pub fn activate_previous(&mut self) -> Option<Switch> {
     let count = self.tabs.len();
-    self.activate_at((self.active + count - 1) % count)
+    let previous = (1..count)
+        .map(|step| (self.active + count - step) % count)
+        .find(|index| self.is_in_bar_at(*index))?;
+    self.activate_at(previous)
 }
 
 fn activate_at(&mut self, index: usize) -> Option<Switch> {
@@ -5435,13 +5763,405 @@ fn activate_at(&mut self, index: usize) -> Option<Switch> {
 }
 ```
 
-- **`activate`** activa unha tab polo seu identificador; **`activate_next`** e **`activate_previous`**, a seguinte e a anterior. O resto da división (`%`) dá a volta: desde a última, a seguinte é a primeira, e desde a primeira, a anterior é a última. Para a anterior, súmase `count` antes de restar 1, para non baixar de 0. Cunha soa tab, as dúas dan a mesma tab, e nada cambia.
+- **`activate`** activa unha tab polo seu identificador. Desde a 6.1, tamén unha oculta: o seu grupo segue pregado, e a barra móstraa ao carón del, coma Firefox, coma di o comentario ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md), decisión 5, decidido contigo). Chrome desprega o grupo.
+- **`activate_next`** e **`activate_previous`** activan a seguinte e a anterior, coma Ctrl+Tab e Ctrl+Maiús+Tab en Chrome, e, desde a 6.1, saltan as tabs que oculta a barra, coma di o comentario ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md), decisión 5). Proban as outras tabs unha a unha, a 1, 2… postos da activa, ata `count − 1`, cara á dereita ou cara á esquerda: o resto da división (`%`) dá a volta, e desde a última a seguinte é a primeira, e desde a primeira a anterior é a última. Para a anterior, súmase `count` antes de restar, para non baixar de 0. `find` colle a primeira que mostra a barra, e o `?` devolve `None` se están ocultas todas, coma di o comentario, ou cunha soa tab, coa que `1..1` non ten ningunha: nada cambia. Ata a 6.1, eran a da dereita e a da esquerda, sen máis: `(self.active + 1) % self.tabs.len()` e `(self.active + count - 1) % count`.
 - **`activate_at`** fai o cambio e responde cun `Switch`, de que tab a que tab, ou con `None` se xa era a activa.
 - **`#[must_use]`** en `activate_next` e `activate_previous` fai que o compilador avise se quen chama ignora a resposta: desde a 2.2, quen active unha tab terá que mostrala. `activate` devolve un `Result`, que o compilador tampouco deixa ignorar enteiro; pero, se o erro sae cun `?` (`window.activate(id)?;`), o `Option<Switch>` que queda dentro pódese ignorar sen aviso. Un `#[must_use]` en `Switch` non o evitaría: o aviso dun tipo non pasa a través de `Option`. `Close` si o leva, porque se devolve sen `Option` ([`Tab`, `Switch` e `Close`](#tab-switch-e-close)). O exemplo `tabs`, que non debuxa, descarta a resposta a propósito, con `let _ =` e con `map(|_| ())`.
+- Por exemplo, en `[a] {b c} d`, a seguinte de `a` é `d`, e a anterior, tamén, dando a volta; e en `[a] {b c}`, ningunha das dúas fai nada.
+
+### Os grupos: `new_group`, `add_to_group`, `remove_from_group` e `ungroup`
+
+Desde a subfase 6.1: crear un grupo para unha tab, meter unha tab nun grupo, quitala do seu e desagrupar, coma en Chrome ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md), decisión 4). Serán os elementos dos menús da 6.3.
+
+```rust
+pub fn new_group(&mut self, id: TabId) -> Result<GroupId, Error> {
+    let index = self.find(id)?;
+    let to = match self.tabs[index].group {
+        Some(old) => self.group_range_at(index, old).end - 1,
+        None => index,
+    };
+    let group = Group::new(GroupColor::next(
+        self.groups.iter().map(|group| group.color),
+    ));
+    let group_id = group.id;
+    self.groups.push(group);
+    self.place(index, to, Some(group_id));
+    Ok(group_id)
+}
+```
+
+**Un grupo novo** leva a tab onde está, coma *Add tab to new group* en Chrome, coma di o comentario, e devolve o seu identificador:
+
+1. `find` busca a tab, ou devolve `Error::NoSuchTab`.
+2. Onde vai: se a tab estaba nun grupo, á súa última posición (`group_range_at(…).end - 1`); se non, onde está. Así, se o seu grupo ten máis tabs, a tab sae del, e o grupo novo vai xusto despois; e, se era a súa única tab, o grupo novo ocupa o seu lugar, e o vello vaise.
+3. O grupo novo, sen nome e sen pregar, coa cor que menos usan os grupos da xanela ([`GroupColor::next`](#a-cor-dun-grupo-novo-next)). Conta tamén a do grupo que a tab pode deixar, coma di o comentario, porque aínda está: Chrome tamén escolle a cor antes de mover as tabs.
+4. O grupo vai ao final dos grupos (`push`), e `place` move a tab e pona nel; e, con `tidy_groups`, pon os grupos na orde da barra e vai o vello, se quedou sen tabs.
+
+```rust
+pub fn add_to_group(&mut self, id: TabId, group: GroupId) -> Result<(), Error> {
+    let index = self.find(id)?;
+    let range = self.group_range(group).ok_or(Error::NoSuchGroup(group))?;
+    if range.contains(&index) {
+        return Ok(());
+    }
+    let to = if index < range.start {
+        range.start - 1
+    } else {
+        range.end
+    };
+    self.place(index, to, Some(group));
+    Ok(())
+}
+```
+
+**Meter unha tab nun grupo**, coma *Add tab to group* en Chrome, coma di o comentario:
+
+- unha tab á esquerda do grupo vai ao seu principio: á posición anterior á súa primeira tab, `range.start - 1`, porque as do medio corren un posto cara á esquerda cando ela sae;
+- unha á súa dereita, ao seu final: á posición seguinte á súa última, `range.end`;
+- e unha tab do grupo queda coma está.
+
+Se a tab estaba noutro grupo, sae del e, se era a súa única tab, `tidy_groups` vai ese grupo. Un grupo que a xanela non ten devolve `Error::NoSuchGroup`, despois de buscar a tab: unha tab que non está dá `NoSuchTab`, tamén cun grupo que non está.
+
+```rust
+pub fn remove_from_group(&mut self, id: TabId) -> Result<(), Error> {
+    let index = self.find(id)?;
+    let Some(group) = self.tabs[index].group else {
+        return Ok(());
+    };
+    let range = self.group_range_at(index, group);
+    let to = if index - range.start < range.len() / 2 {
+        range.start
+    } else {
+        range.end - 1
+    };
+    self.place(index, to, None);
+    Ok(())
+}
+```
+
+**Quitar unha tab do seu grupo**, coma *Remove from group* en Chrome: a tab vai á beira máis próxima do grupo, antes del se estaba na súa primeira metade, e despois del se non, coma di o comentario. A metade conta coma en Chrome (`TabGroupTabCollection::SeparateTabsByVisualPosition`): a posición da tab dentro do grupo, desde 0, menor ca a metade do seu tamaño, enteira. Nun grupo de catro, a primeira e a segunda saen antes del, e a terceira e a cuarta, despois; nun de tres, só a primeira sae antes, e a do medio, despois.
+
+- Antes del: á posición da súa primeira tab, `range.start`. Despois del: á da súa última, `range.end - 1`, porque as do medio corren un posto cara á esquerda.
+- A única tab dun grupo queda onde está, sen grupo, e o grupo vaise; e unha tab sen grupo queda coma está.
+
+```rust
+pub fn ungroup(&mut self, group: GroupId) -> Result<(), Error> {
+    let at = self
+        .groups
+        .iter()
+        .position(|other| other.id == group)
+        .ok_or(Error::NoSuchGroup(group))?;
+    self.groups.remove(at);
+    for tab in &mut self.tabs {
+        if tab.group == Some(group) {
+            tab.group = None;
+        }
+    }
+    Ok(())
+}
+```
+
+**Desagrupar** quita do grupo todas as súas tabs, onde están, e o grupo vaise, coma *Ungroup* en Chrome, coma di o comentario. Busca o grupo entre os da xanela (`position`), ou devolve `Error::NoSuchGroup`; sácao do vector, e as súas tabs quedan sen grupo. Non fai falta `tidy_groups`: as tabs non se moven, e os outros grupos seguen na súa orde.
+
+| Barra | Cambio | Queda |
+|---|---|---|
+| `([a] b c) (d)` | `new_group(b)` | `([a] c) (b) (d)` |
+| `[a] b (c)` | `add_to_group(a, …)`, co grupo de `c` | `b ([a] c)` |
+| `([a]) b c` | `add_to_group(c, …)`, co grupo de `a` | `([a] c) b` |
+| `([a] b c d)` | `remove_from_group(b)` | `b ([a] c d)` |
+| `([a] b c d)` | `remove_from_group(c)` | `([a] b d) c` |
+| `([a] b c) d` | `remove_from_group(b)` | `([a] c) b d` |
+| `[a] (b c) (d)` | `ungroup(…)`, co grupo de `b` | `[a] b c (d)` |
+
+### Pechar un grupo: `GroupClose` e `close_group`
+
+Desde a subfase 6.1, para o elemento *Close group* dos menús da 6.3 ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md), decisión 7).
+
+```rust
+#[derive(Debug, PartialEq, Eq)]
+#[must_use = "the program has to close the contents of the tabs and show the tab that is active now"]
+pub enum GroupClose<T> {
+    Removed(Closed<T>),
+    AllTabs,
+}
+```
+
+- **`GroupClose<T>`,** o que fixo pechar un grupo, coma `Close` para unha tab: `Removed`, as tabs do grupo saíron da xanela, e o grupo con elas, cun [`Closed`](#pechar-varias-tabs-closed-close_others-e-close_to_the_right), coma ao pechar varias tabs: os seus contidos, na orde da barra, e a tab activa, se cambiou; ou `AllTabs`, o grupo ten todas as tabs da xanela, e quedan todas, coma a única tab con `Close::LastTab`, e o programa decide que facer, coma di o comentario.
+- **`#[must_use]`**, coma en `Close` e en `Closed`, e polas mesmas razóns. Deriva `PartialEq` e `Eq`, se o contido os ten, para que as probas comparen a resposta enteira.
+
+```rust
+pub fn close_group(&mut self, group: GroupId) -> Result<GroupClose<T>, Error> {
+    let range = self.group_range(group).ok_or(Error::NoSuchGroup(group))?;
+    if range.len() == self.tabs.len() {
+        return Ok(GroupClose::AllTabs);
+    }
+    let next = range
+        .contains(&self.active)
+        .then(|| self.successor(range.clone()));
+    let contents = self
+        .tabs
+        .drain(range.clone())
+        .map(|tab| tab.content)
+        .collect();
+    let activated = match next {
+        Some(next) => {
+            self.active = after_closing(next, range);
+            Some(self.tabs[self.active].id)
+        }
+        None => {
+            self.active = after_closing(self.active, range);
+            None
+        }
+    };
+    self.tidy_groups();
+    Ok(GroupClose::Removed(Closed {
+        contents,
+        activated,
+    }))
+}
+```
+
+**Pechar un grupo** pecha as súas tabs, e o grupo con elas, coma *Close group* en Chrome:
+
+1. `group_range` dá as posicións das súas tabs, ou `Error::NoSuchGroup`.
+2. Se o grupo ten todas as tabs, non pecha nada: `GroupClose::AllTabs`, e a xanela nunca queda sen tabs, coma di o comentario. Que facer entón decídeo a 6.3: Chrome abre antes unha tab nova, fóra do grupo, para que a xanela non peche. O modelo non crea contidos, que son sesións (ADR 0044, Alternativas).
+3. Se a activa é unha delas, [`successor`](#a-tab-que-ocupa-o-lugar-da-activa-successor-e-after_closing) escolle antes de pechar a que ocupará o seu lugar: a máis próxima das que se ven, á dereita do grupo e despois á esquerda, ou, se non se ve ningunha outra, a da dereita ou, ao final, a da esquerda. Non hai outra tab do grupo que quede: pechan todas.
+4. `drain` saca as tabs do grupo, e `collect` garda os seus contidos, na orde da barra. As da dereita corren tantos postos coma tabs tiña o grupo, e `after_closing` leva á súa posición de agora a activa, a nova ou a de antes.
+5. `tidy_groups` vai o grupo, que xa non ten tabs.
+
+Por exemplo, en `a (b [c]) d`, pechar o grupo activa `d`, á súa dereita, e responde `b` e `c`; e en `a ([b] c) {d}`, onde a da dereita está oculta, activa `a`, á esquerda.
+
+### O nome, a cor e pregar: `rename_group`, `recolor_group`, `collapse_group` e `expand_group`
+
+Desde a subfase 6.1, para os elementos dos menús da 6.3 que renomean un grupo e cambian a súa cor, e para o clic que o prega e o desprega, na 6.2.
+
+```rust
+pub fn rename_group(&mut self, group: GroupId, name: impl Into<String>) -> Result<(), Error> {
+    self.group_mut(group)?.name = name.into();
+    Ok(())
+}
+
+pub fn recolor_group(&mut self, group: GroupId, color: GroupColor) -> Result<(), Error> {
+    self.group_mut(group)?.color = color;
+    Ok(())
+}
+
+pub fn collapse_group(&mut self, group: GroupId) -> Result<(), Error> {
+    self.group_mut(group)?.collapsed = true;
+    Ok(())
+}
+
+pub fn expand_group(&mut self, group: GroupId) -> Result<(), Error> {
+    self.group_mut(group)?.collapsed = false;
+    Ok(())
+}
+```
+
+- Os catro buscan o grupo con [`group_mut`](#buscar-find-group_mut-group_range_at-is_collapsed_at-e-is_in_bar_at), ou devolven `Error::NoSuchGroup`, e cambian un dos seus datos. As tabs non se moven.
+- **`rename_group`** dálle un nome, calquera cousa que se converta nun `String` (`impl Into<String>`): un `&str` cópiase, e un `String` pásase sen copiar. Un nome baleiro deixa o grupo sen nome, coma di o comentario. O modelo non o recorta nin o limita (ADR 0044, Consecuencias).
+- **`recolor_group`** dálle unha cor, calquera das oito, tamén a doutro grupo: dous grupos poden ter a mesma cor. A súa cor nova conta para a dun grupo novo ([`next`](#a-cor-dun-grupo-novo-next)).
+- **`collapse_group`** prégao: a barra oculta as súas tabs, todas menos a activa, que segue á vista ao carón do grupo, coma Firefox desde a 142; e a tab activa non cambia, coma di o comentario ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md), decisión 5, decidido contigo). Chrome, ao pregar o grupo da activa, activa outra tab que se vexa e, se non hai ningunha, abre unha nova; nun terminal, pregar non leva a outra shell nin abre unha, e o modelo ten menos casos (ADR 0044, Alternativas). O grupo segue pregado ata que se desprega, ou ata que se abre nel unha tab nova ([`open_after`](#abrir-unha-tab-despois-doutra-open_after-try_open_after_with-e-insert_after)), coma di agora o comentario.
+- **`expand_group`** desprégao: a barra mostra outra vez todas as súas tabs.
+- Pregar un grupo xa pregado, ou despregar un despregado, non cambia nada, e responde `Ok(())`.
+
+### Mover un grupo: `move_group`
+
+Desde a subfase 6.1, para arrastrar un grupo enteiro, na 6.5 ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md), decisión 8).
+
+```rust
+pub fn move_group(&mut self, group: GroupId, to: usize) -> Result<(), Error> {
+    let range = self.group_range(group).ok_or(Error::NoSuchGroup(group))?;
+    let length = range.len();
+    let last = self.tabs.len() - length;
+    if to > last {
+        return Err(Error::GroupOutOfRange { index: to, last });
+    }
+    if to == range.start {
+        return Ok(());
+    }
+    // The tabs that stay, as if the group were out of the bar, on each
+    // side of its new place.
+    let outside = |place: usize| {
+        if place < range.start {
+            place
+        } else {
+            place + length
+        }
+    };
+    let before = to
+        .checked_sub(1)
+        .and_then(|place| self.tabs[outside(place)].group);
+    let after = (to < last)
+        .then(|| outside(to))
+        .and_then(|index| self.tabs[index].group);
+    if let Some(other) = before
+        && before == after
+    {
+        return Err(Error::SplitsGroup {
+            index: to,
+            group: other,
+        });
+    }
+    if to < range.start {
+        self.tabs[to..range.end].rotate_right(length);
+    } else {
+        self.tabs[range.start..to + length].rotate_left(length);
+    }
+    self.active = moved_block(self.active, range.start, length, to);
+    self.tidy_groups();
+    Ok(())
+}
+```
+
+**Mover un grupo** leva todas as súas tabs, xuntas, para que a primeira quede na posición `to`, contada desde 0, coma Chrome ao arrastrar un grupo (`MoveGroupTo`). As outras corren para encher o oco, e a activa segue sendo a mesma tab, coma di o comentario.
+
+1. `group_range` dá as posicións das súas tabs, ou `Error::NoSuchGroup`.
+2. Un grupo de `length` tabs pode empezar desde 0 ata `last`, cantas tabs hai menos as súas, coma di o comentario: máis alá, as súas tabs pasarían da última, e devolve `Error::GroupOutOfRange`, con `last`.
+3. No seu propio sitio, nada cambia.
+4. Non pode partir outro grupo. As tabs que quedan, coma se o grupo saíse da barra, son as que irán aos seus lados, coma di o comentario: `outside` leva a posición dunha delas entre as que quedan á súa posición de agora, a mesma antes do grupo, e `length` máis despois del. `before` é o grupo da que irá á súa esquerda, se hai unha, e `after`, o da que irá á súa dereita, se o grupo non vai ao final. Se son do mesmo grupo, o sitio está dentro del: `Error::SplitsGroup`, coa posición e ese grupo. `if let … && …` (unha cadea de `let`, da edición 2024) mira as dúas cousas nunha soa condición. Chrome non o comproba en `MoveGroupTo`, coma di o seu comentario: «This has no checks to make sure the position is valid for a group to move to».
+5. Rota a parte da barra entre o grupo e o seu sitio novo, sen sacar nin meter tabs, e sen reservar memoria: cara á esquerda, `rotate_right(length)` sobre as posicións de `to` ao final do grupo leva as súas tabs ao principio; cara á dereita, `rotate_left(length)` sobre as do principio do grupo a `to + length`, ao final.
+6. [`moved_block`](#mover) leva a posición da activa ao seu sitio novo, e `tidy_groups` pon os grupos na orde da barra.
+
+Por exemplo, en `([a] b) (c d) e`, o primeiro grupo á posición 1 partiría o segundo (`SplitsGroup`); á 4, pasaría da última (`GroupOutOfRange`, coa última, 3); á 2, queda `(c d) ([a] b) e`, e á 3, ao final, `(c d) e ([a] b)`.
+
+### Buscar: `find`, `group_mut`, `group_range_at`, `is_collapsed_at` e `is_in_bar_at`
+
+```rust
+fn find(&self, id: TabId) -> Result<usize, Error> {
+    self.index_of(id).ok_or(Error::NoSuchTab(id))
+}
+
+fn group_mut(&mut self, id: GroupId) -> Result<&mut Group, Error> {
+    self.groups
+        .iter_mut()
+        .find(|group| group.id == id)
+        .ok_or(Error::NoSuchGroup(id))
+}
+
+fn group_range_at(&self, index: usize, group: GroupId) -> Range<usize> {
+    let start = self.tabs[..index]
+        .iter()
+        .rposition(|tab| tab.group != Some(group))
+        .map_or(0, |before| before + 1);
+    let end = self.tabs[index..]
+        .iter()
+        .position(|tab| tab.group != Some(group))
+        .map_or(self.tabs.len(), |after| index + after);
+    start..end
+}
+
+fn is_collapsed_at(&self, index: usize) -> bool {
+    self.tabs[index]
+        .group
+        .and_then(|group| self.group(group))
+        .is_some_and(Group::is_collapsed)
+}
+
+fn is_in_bar_at(&self, index: usize) -> bool {
+    index == self.active || !self.is_collapsed_at(index)
+}
+```
+
+- **`find`**, desde a 2.1: a posición dunha tab, ou `Error::NoSuchTab`, para devolvelo co `?`. **`group_mut`**, desde a 6.1, igual cun grupo: os seus datos, para cambialos, ou `Error::NoSuchGroup`.
+- **`group_range_at`**, desde a 6.1: as posicións das tabs de `group`, que ten a tab de `index`, coma di o seu comentario. Desde `index`, busca cara aos dous lados a primeira tab doutro grupo: cara á esquerda, `rposition` dá a última antes de `index`, e o grupo empeza despois dela, ou en 0 se non hai ningunha (`map_or`); cara á dereita, `position` dá a primeira desde `index`, e o grupo remata nela, ou ao final da barra. Só percorre o grupo e as dúas tabs dos seus lados, mentres que `group_range` busca o principio do grupo desde a primeira tab da barra.
+- **`is_collapsed_at`**: se a tab de `index` está nun grupo pregado, coma di o seu comentario. `and_then` busca o seu grupo entre os da xanela, e `is_some_and` mira se está pregado: sen grupo, non.
+- **`is_in_bar_at`**: se a barra mostra a tab de `index`: é a activa, ou non está nun grupo pregado, coma di o seu comentario. Por iso a barra sempre mostra a activa, tamén cando o seu grupo se prega: é a definición, e non un caso que haxa que coidar en cada operación. Ata `4ce184d`, era `is_hidden_at`, ao revés.
+
+### A tab que ocupa o lugar da activa: `successor` e `after_closing`
+
+Desde a subfase 6.1 ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md), decisións 6 e 7).
+
+```rust
+fn successor(&self, block: Range<usize>) -> usize {
+    let count = self.tabs.len();
+    if let Some(group) = self.tabs[block.start].group {
+        if self
+            .tabs
+            .get(block.end)
+            .is_some_and(|tab| tab.group == Some(group))
+        {
+            return block.end;
+        }
+        if block.start > 0 && self.tabs[block.start - 1].group == Some(group) {
+            return block.start - 1;
+        }
+    }
+    let shown = |index: &usize| !self.is_collapsed_at(*index);
+    (block.end..count)
+        .find(shown)
+        .or_else(|| (0..block.start).rev().find(shown))
+        .unwrap_or(if block.end < count {
+            block.end
+        } else {
+            block.start - 1
+        })
+}
+```
+
+**`successor`** dá a posición da tab que ocupará o lugar da activa cando pechen as tabs de `block`, que a ten, coma en Chrome (`TabStripModel::DetermineNewSelectedIndex`), contada antes de que pechen, coma di o seu comentario. `close` pásalle a tab activa, e `close_group`, as tabs do grupo:
+
+1. Se a activa está nun grupo, outra tab do seu grupo que queda: a da dereita do bloque ou, se non, a da esquerda. Tamén se o grupo está pregado, coma en Chrome: a tab pasa a verse, ao carón do seu grupo. Cando pecha o grupo enteiro, as tabs dos lados do bloque son doutro grupo, ou de ningún, e non hai ningunha. `if let … { if … }` mira primeiro se a activa ten grupo, e despois os dous lados. Ata `4ce184d`, un parámetro, `siblings`, saltaba este paso para `close_group`; pero alí nunca atopaba nada, e quitouse.
+2. Se non, a máis próxima das que se ven: a primeira tab que non está nun grupo pregado, cara á dereita do bloque e, se non hai ningunha, cara á esquerda. A activa está no bloque, así que as que non se ven, fóra del, son as dos grupos pregados (`is_collapsed_at`).
+3. E, se non se ve ningunha, a da dereita do bloque ou, se o bloque chega ao final, a da esquerda: pasa a verse ao carón do seu grupo pregado.
+
+- Sempre queda polo menos unha tab, coma di o comentario: `close` non pecha a única, e `close_group` non pecha un grupo con todas. Por iso `block.start - 1` non baixa de 0: un bloque que chega ao final non empeza en 0.
+- Sen grupos, ningunha tab está nun grupo pregado, e o primeiro paso non se dá: é a da dereita ou, ao final, a da esquerda, coma desde a 2.1.
+- Antes ca todo isto, Chrome prefire as tabs relacionadas coa que se pecha pola tab que abriu cada unha (*opener*): as que abriu ela, as que abriu a que a abriu, e esta. meiga non garda quen abriu cada tab.
+
+```rust
+const fn after_closing(index: usize, block: Range<usize>) -> usize {
+    if index >= block.end {
+        index - (block.end - block.start)
+    } else {
+        index
+    }
+}
+```
+
+**`after_closing`**: onde acaba a tab de `index`, que queda, cando pechan as tabs de `block`, coma di o seu comentario: se estaba despois del, corre tantas posicións coma tabs pecharon; e, se estaba antes, queda onde estaba. É unha `const fn`, coma `moved`.
+
+### A orde dos grupos: `tidy_groups`
+
+Desde a subfase 6.1.
+
+```rust
+fn tidy_groups(&mut self) {
+    if self.groups.is_empty() {
+        return;
+    }
+    let mut placed = 0;
+    let mut previous = None;
+    for tab in &self.tabs {
+        if tab.group == previous {
+            continue;
+        }
+        previous = tab.group;
+        if let Some(id) = tab.group
+            && let Some(offset) = self.groups[placed..]
+                .iter()
+                .position(|group| group.id == id)
+        {
+            self.groups.swap(placed, placed + offset);
+            placed += 1;
+        }
+    }
+    self.groups.truncate(placed);
+}
+```
+
+**`tidy_groups`** pon os grupos na orde da barra, e deixa ir os que xa non teñen tabs, coma di o seu comentario. Chámana, despois do cambio, as operacións que moven ou pechan tabs dun grupo:
+
+1. Sen grupos, non hai nada que facer.
+2. Percorre as tabs, e salta as do mesmo grupo ca a anterior (`previous`): só mira a primeira tab de cada grupo, onde empeza, e as que non teñen grupo.
+3. Busca o grupo de cada unha entre os que aínda non colocou, desde `placed`, e `swap` cámbiao co que está en `placed`, que avanza un. Un grupo que xa estaba no seu sitio cámbiase consigo mesmo. `if let … && let …` (unha cadea de `let`) dá o grupo da tab e a súa posición entre os que faltan.
+4. Ao final, os colocados son os das tabs, na orde da barra, e os que quedan despois, os que xa non teñen tabs: `truncate` déixaos ir.
+
+- Non reserva memoria: ordena o vector no seu sitio, con intercambios. Percorre as tabs unha vez, e para cada grupo busca entre os que faltan: con decenas de tabs e uns poucos grupos, uns microsegundos (ADR 0044, Consecuencias).
+- As tabs de cada grupo teñen que ir xa seguidas: un grupo que empezase outra vez máis adiante xa estaría colocado, e non se atoparía entre os que faltan. As operacións déixanas así, e as probas compróbano.
 
 ## `crates/meiga-core/src/model/tests.rs`
 
-As probas do modelo: vinte e catro, que levan uns milisegundos.
+As probas do modelo: vinte e catro ata a 5.7, que levan uns milisegundos, e, desde a 6.1, sesenta e unha, coas trinta e sete dos grupos ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md), decisión 11). As dos grupos levan uns segundos, sen xanelas: unha delas fai 1 000 secuencias de cambios ao chou.
 
 ```rust
 fn check<T>(window: &Window<T>) {
@@ -5457,11 +6177,59 @@ fn check<T>(window: &Window<T>) {
         assert_eq!(window.index_of(tab.id()), Some(index));
         assert_eq!(window.is_visible(tab.id()), tab.id() == active);
     }
+    check_groups(window);
 }
 ```
 
-- **`check`** comproba as invariantes: polo menos unha tab, a activa entre elas, a enfocada igual ca a activa, ningún identificador repetido, a posición de cada tab igual ca a que dá `index_of`, e só a activa visíbel. Cada proba chámaa despois de cada cambio, tamén dos que a xanela rexeita.
+- **`check`** comproba as invariantes: polo menos unha tab, a activa entre elas, a enfocada igual ca a activa, ningún identificador repetido, a posición de cada tab igual ca a que dá `index_of`, e só a activa visíbel. Cada proba chámaa despois de cada cambio, tamén dos que a xanela rexeita. Desde a 6.1, chama tamén a `check_groups`.
 - **`window(&["a", "b", "c"])`** crea unha xanela cunha tab por nome, a primeira activa, e devolve tamén os seus identificadores; tamén comproba as invariantes, ao crear a xanela e despois de abrir cada tab. **`names`** dá os contidos de esquerda a dereita, para comparalos cunha lista. **`removed`** e **`switched`** escriben as respostas de pechar e de activar, e, desde a 2.4, **`removed_tabs`**, a de pechar varias tabs.
+
+```rust
+fn check_groups<T>(window: &Window<T>) {
+    let mut order: Vec<GroupId> = Vec::new();
+    for tab in window.tabs() {
+        if let Some(group) = tab.group()
+            && order.last() != Some(&group)
+        {
+            assert!(
+                !order.contains(&group),
+                "the tabs of a group do not go together"
+            );
+            order.push(group);
+        }
+    }
+    let groups: Vec<GroupId> = window.groups().iter().map(Group::id).collect();
+    assert_eq!(
+        groups, order,
+        "the groups are not those of the tabs, in the order of the bar"
+    );
+    for group in window.groups() {
+        assert_eq!(window.group(group.id()), Some(group));
+        let range = window
+            .group_range(group.id())
+            .expect("a group without tabs");
+        for (index, tab) in window.tabs().iter().enumerate() {
+            assert_eq!(tab.group() == Some(group.id()), range.contains(&index));
+        }
+    }
+    let active = window.active().id();
+    for tab in window.tabs() {
+        let collapsed = tab
+            .group()
+            .and_then(|group| window.group(group))
+            .is_some_and(Group::is_collapsed);
+        assert_eq!(window.is_in_bar(tab.id()), !collapsed || tab.id() == active);
+    }
+    assert!(window.is_in_bar(active), "the bar does not show the active tab");
+}
+```
+
+**`check_groups`**, desde a 6.1, comproba as invariantes dos grupos, coma di o seu comentario:
+
+- **As tabs de cada grupo van seguidas:** percorre as tabs, e apunta en `order` o grupo de cada tab que non é o da anterior, onde empeza; un grupo que empeza outra vez, e que xa estaba en `order`, ten as súas tabs separadas.
+- **Os grupos da xanela son os das tabs,** ningún máis e cada un unha vez, na orde da barra: `groups()` é igual ca `order`.
+- Para cada grupo, `group` atópao, e `group_range` dá exactamente as posicións das tabs que o teñen; un grupo sen tabs non ten (`expect`).
+- **A barra oculta as tabs dos grupos pregados, todas menos a activa:** `is_in_bar` de cada tab, e sempre a activa.
 
 Vinte e tres probas comproban cada regra:
 
@@ -5474,11 +6242,426 @@ Vinte e tres probas comproban cada regra:
 - unha posición despois da última, unha tab xa pechada e unha tab doutra xanela rexéitanse, e a xanela queda igual; desde a 2.4, tamén unha tab xa pechada ao pechar as outras ou as da dereita;
 - activar responde o cambio, ou nada se xa era a activa; a seguinte e a anterior dan a volta; e cunha soa tab non cambian nada;
 - o teclado e a pantalla seguen a activa (`focused`, `focused_mut` e `is_visible`), e `get_mut` cambia o contido doutra tab;
-- e as mensaxes dos erros.
+- e as mensaxes dos erros, desde a 6.1 tamén as dos grupos.
 
-**A proba ao chou** (`random_changes_keep_the_rules_and_match_a_plain_list`) fai 500 cambios en cada unha de 20 xanelas, 10 000 en total: abrir, con `open` ou con `try_open_with`, e ás veces despois dun intento cun contido que non se pode facer; pechar; mover (ás veces a unha posición despois da última); activar unha tab, a seguinte ou a anterior; pechar ou activar unha tab xa pechada; e, desde a 2.4, pechar todas as tabs menos unha, ou as da dereita dunha, cada un nun cambio de cada 64: poucas veces, para que a barra poida medrar. Os cambios saen dunha secuencia *xorshift* fixa, coma nas probas de `damage.rs` e do terminal: se falla, falla sempre igual. Fai os mesmos cambios nunha lista simple, cos contidos das tabs e o contido da activa, coas regras escritas da forma máis directa: ao pechar as outras, a lista queda só coa tab que se mantén, e ao pechar as da dereita, córtase despois dela (`split_off`). Os identificadores das tabs pechadas de varias en varias van tamén á lista das pechadas (`closed_ids`), coas que se proba despois pechar e activar unha tab xa pechada. Despois de cada cambio comproba as invariantes, que a xanela e a lista coinciden, e que as respostas son as que tocan. Ao final comproba que a barra pasou por unha tab, por dúas e por dez ou máis, para que os extremos se proben tamén.
+**A proba ao chou** (`random_changes_keep_the_rules_and_match_a_plain_list`) fai 500 cambios en cada unha de 20 xanelas, 10 000 en total: abrir, con `open` ou con `try_open_with`, e ás veces despois dun intento cun contido que non se pode facer; pechar; mover (ás veces a unha posición despois da última); activar unha tab, a seguinte ou a anterior; pechar ou activar unha tab xa pechada; e, desde a 2.4, pechar todas as tabs menos unha, ou as da dereita dunha, cada un nun cambio de cada 64: poucas veces, para que a barra poida medrar. Os cambios saen dunha secuencia *xorshift* fixa, coma nas probas de `damage.rs` e do terminal: se falla, falla sempre igual. Fai os mesmos cambios nunha lista simple, cos contidos das tabs e o contido da activa, coas regras escritas da forma máis directa: ao pechar as outras, a lista queda só coa tab que se mantén, e ao pechar as da dereita, córtase despois dela (`split_off`). Os identificadores das tabs pechadas de varias en varias van tamén á lista das pechadas (`closed_ids`), coas que se proba despois pechar e activar unha tab xa pechada. Despois de cada cambio comproba as invariantes, que a xanela e a lista coinciden, e que as respostas son as que tocan. Ao final comproba que a barra pasou por unha tab, por dúas e por dez ou máis, para que os extremos se proben tamén. Desde a 6.1, segue igual, sen grupos: o modelo sen grupos fai o mesmo ca antes (ADR 0044, Consecuencias), e `check` comproba tamén as invariantes dos grupos, que sen grupos se cumpren.
 
 Comprobouse tamén ao revés, con catro copias do modelo estragadas a propósito: unha activa a tab da esquerda ao pechar a activa, outra non corre a activa ao pechar unha tab á súa esquerda, outra axusta mal a activa ao mover, e a última non dá a volta coa seguinte. Despois da revisión, outras dúas: unha dálle ao contido outro identificador ca o da súa tab, e outra fai mal o identificador co seu número. As seis fallan as probas.
+
+### As probas dos grupos
+
+Desde a subfase 6.1: trinta e cinco probas das regras, moitas cos casos das probas de Chrome ([`tab_strip_model_unittest.cc`](https://github.com/chromium/chromium/blob/159.0.8154.59/chrome/browser/ui/tabs/tab_strip_model_unittest.cc), en Chromium 159.0.8154.59), cos seus nomes nos comentarios; e dúas ao chou, [debaixo](#a-proba-ao-chou-dos-grupos-random_changes_with_groups_keep_the_rules_and_match_a_plain_list).
+
+```rust
+fn grouped(window: &mut Window<&'static str>, ids: &[TabId], members: &[usize]) -> GroupId {
+    let group = window.new_group(ids[members[0]]).unwrap();
+    check(window);
+    for member in &members[1..] {
+        assert_eq!(window.add_to_group(ids[*member], group), Ok(()));
+        check(window);
+    }
+    group
+}
+
+fn layout(window: &Window<&'static str>) -> String {
+    let marks = |group: GroupId| {
+        if window.group(group).is_some_and(Group::is_collapsed) {
+            ('{', '}')
+        } else {
+            ('(', ')')
+        }
+    };
+    let mut words: Vec<String> = Vec::new();
+    let mut previous = None;
+    for (index, tab) in window.tabs().iter().enumerate() {
+        let mut word = if index == window.active_index() {
+            format!("[{}]", tab.content())
+        } else {
+            (*tab.content()).to_owned()
+        };
+        if tab.group() != previous {
+            if let (Some(group), Some(last)) = (previous, words.last_mut()) {
+                last.push(marks(group).1);
+            }
+            if let Some(group) = tab.group() {
+                word.insert(0, marks(group).0);
+            }
+            previous = tab.group();
+        }
+        words.push(word);
+    }
+    if let (Some(group), Some(last)) = (previous, words.last_mut()) {
+        last.push(marks(group).1);
+    }
+    words.join(" ")
+}
+
+fn group_ids<T>(window: &Window<T>) -> Vec<GroupId> {
+    window.groups().iter().map(Group::id).collect()
+}
+
+fn color<T>(window: &Window<T>, group: GroupId) -> GroupColor {
+    window.group(group).map(Group::color).unwrap()
+}
+```
+
+- **`grouped`** mete nun grupo novo as tabs de `members`, que son posicións na orde na que se abriron (os índices de `ids`), e devolve o grupo: a primeira, con `new_group`, e as outras, con `add_to_group`, que as move ao lado do grupo. Comproba as invariantes despois de cada paso.
+- **`layout`**: a barra coma texto, coma di o seu comentario: os contidos das tabs, a activa entre corchetes, e as tabs de cada grupo entre parénteses, ou entre chaves se está pregado: `a ([b] c) {d e}`. Mostra tamén as tabs ocultas. Cando cambia o grupo, pecha o anterior na última palabra, e abre o novo na primeira; e, ao final, pecha o último. Así, cada proba compara a barra enteira nunha liña.
+- **`group_ids`**: os grupos da xanela, na orde da barra; e **`color`**, a cor dun grupo.
+
+| Proba | Que comproba |
+|---|---|
+| `a_new_group_takes_the_tab_where_it_is_without_a_name_and_with_the_first_colour` | En `a b c`, un grupo novo para `b` déixaa onde está, `[a] (b) c`, sen nome, sen pregar e azul; só `b` está nel, na posición 1 (`1..2`), e a xanela ten ese grupo. |
+| `the_next_colour_is_the_least_used_and_the_first_of_the_palette` | A paleta, coa orde de Chrome sen o gris. E `next`: sen grupos, o azul; con dous azuis e un morado, e cun morado e un azul, o rosa; coas oito, o azul outra vez; e coas oito e outra vez todas menos o verde, o verde. |
+| `new_groups_take_the_colour_that_the_other_groups_use_least` | Oito grupos dunha xanela de dez tabs collen as oito cores, na orde da paleta; o noveno, o azul; e, despois de desagrupar o terceiro, o rosa, o décimo colle o rosa, coma di o comentario. E o primeiro grupo doutra xanela, o azul: as cores doutras xanelas non contan. |
+| `a_new_group_for_a_tab_inside_another_group_goes_right_after_it` | `AddTabToNewGroupMiddleOfExistingGroupTwoGroups`, de Chrome: en `([a] b c) (d)`, un grupo novo para `b` sácaa do seu, e vai xusto despois del, `([a] c) (b) (d)`, cos grupos nesa orde. E, coma di o comentario, para `c`, xa a última do seu grupo, queda onde está: `([a]) (c) (b) (d)`. |
+| `a_new_group_for_the_only_tab_of_a_group_takes_its_place` | Un grupo novo para `b`, a única tab do seu, ocupa o seu lugar, `[a] (b) c`: o vello vaise, e o novo é outro. A súa cor é o morado: coma di o comentario, a do vello aínda conta, coma en Chrome. |
+| `a_tab_added_to_a_group_goes_to_its_start_from_the_left_and_to_its_end_from_the_right` | `AddTabToLeftOfExistingGroupReorders` e `AddTabToRighOfExistingGroupReorders` (*Righ*, coma en Chrome): `a`, á esquerda de `(c)`, vai ao seu principio, `b ([a] c)`; e `c`, á dereita de `([a])`, ao seu final, `([a] c) b`. E unha tab do grupo queda coma está. |
+| `a_tab_added_to_another_group_leaves_its_own` | En `([a] b) c (d)`, `b` vai ao outro grupo, ao seu principio, e deixa o seu: `([a]) c (b d)`. E `a`, a única do seu, lévao con ela, coma `AddToExistingGroupDeletesGroup` en Chrome: `c ([a] b d)`, cun só grupo. |
+| `a_tab_removed_from_a_group_goes_to_its_nearest_side` | `RemoveTabFromGroupMaintainsOrder`, de Chrome, e as metades dun grupo, coma di o comentario: nun grupo de catro, `a` e `b` saen antes del, `[a] (b c d)` e `b ([a] c d)`, e `c` e `d`, despois, `([a] b d) c` e `([a] b c) d`; nun de tres, a do medio, `b`, despois, `([a] c) b d`; e a única tab dun grupo queda onde está, e o grupo vaise. A tab que sae queda sen grupo. E unha tab sen grupo queda coma está. |
+| `ungrouping_leaves_the_tabs_where_they_are` | Desagrupar o grupo pregado de `[a] {b c} (d)` deixa `[a] b c (d)`, co outro grupo; e desagrupalo outra vez dá `NoSuchGroup`. |
+| `a_tab_moved_inside_its_group_stays_in_it` | `MovingTabToStartOfGroupDoesNotChangeGroup`, `…ToMiddle…` e `…ToEnd…`, de Chrome: en `[a] (b c d) e`, `c` á posición 1, e `b` á 2, dan `[a] (c b d) e`; e `c` á 3, `[a] (b d c) e`. |
+| `a_tab_moved_out_of_its_group_leaves_it` | `MovingTabOutsideOfGroupToStartOfTabstripClearsGroup`, `…ToEnd…` e `MovingTabBetweenUngroupedTabsClearsGroup`, de Chrome: en `[a] (b c d) e`, `b` ao principio, `b [a] (c d) e`, e `d` ao final, `[a] (b c) e d`; e en `([a] b c) d e`, `b` entre `d` e `e`, `([a] c) d b e`. |
+| `a_tab_moved_next_to_a_group_does_not_go_into_it` | `MovingUngroupedTabBetweenGroupsDoesNotAssignGroup`, `…BetweenGroupAndUngrouped…` e `…BetweenUngroupedAndGroup…`, de Chrome: `a`, entre dous grupos, `(b c) [a] (d e)`, entre un grupo e unha tab, `(b c) [a] d`, e entre unha tab e un grupo, `b [a] (c d)`, queda sen grupo. O segundo caso chegou desde `4ce184d`: o comentario citaba os tres, e a proba só tiña dous. |
+| `a_tab_moved_between_two_tabs_of_a_group_goes_into_it` | `MovingUngroupedTabIntoGroupSetsGroup`, de Chrome: `a`, entre `b` e `c`, entra no seu grupo, `(b [a] c)`. E, coma `MovingGroupedTabIntoGroupChangesGroup` e `MoveWebContentsAtCorrectlyRemovesGroupEntries`, a única tab doutro grupo tamén entra, e o seu grupo vaise. |
+| `the_only_tab_of_a_group_takes_its_group_where_it_moves` | `MovingSingleTabGroupBetweenTwoGroupsDoesNotClearGroup`, de Chrome: `a`, a única do seu grupo, lévao con ela entre outros dous, `(b c) ([a]) (d e)`, cos grupos nesa orde. E, coma `MovingGroupMemberBetweenTwoDifferentGroupsClearsGroup`, unha tab dun grupo de dúas, entre outros dous, sae del: `(b) (c d) [a] (e f)`. |
+| `a_moved_group_takes_all_its_tabs` | `MoveGroupToTest`, de Chrome: `([a] b c) d e` á posición 2 dá `d e ([a] b c)`, e de volta á 0, coma estaba; no seu propio sitio, nada cambia. E coa activa fóra do grupo, `e`, un grupo de `d` á 0, `(d) (a b c) [e]`, cos grupos nesa orde, e o outro á 2, `(d) [e] (a b c)`: a activa segue sendo `e`. |
+| `the_active_tab_stays_the_same_tab_wherever_a_group_moves` | Desde `bcca803`, polo que atopou `cargo mutants`. Coma di o comentario, un grupo de tres tabs que empeza na terceira, `(c d e)` entre oito, vai a cada un dos seus seis sitios, de 0 a 5, con cada unha das oito tabs activa: antes do grupo, nel, entre as tabs que pasa e despois delas. A activa segue sendo a mesma tab; as tabs quedan coma nunha lista da que a proba saca o grupo e o mete no seu sitio novo (`drain` e `splice`); e o grupo vai de `to` a `to + 3`. Sen ela, o mutante de `moved_block` con `start * length` no canto de `start + length` sobrevivía: a activa cambiaba cando un grupo de tres tabs ou máis, desde a terceira posición ou máis alá, pasaba cara á dereita por riba dela, e ningunha proba o facía. |
+| `a_group_cannot_split_another_or_go_past_the_last_tab` | En `([a] b) (c d) e`, o primeiro grupo á posición 1 partiría o segundo (`SplitsGroup`), e á 4 e á 9 pasaría da última (`GroupOutOfRange`, coa última, 3); e a barra queda igual. Ao carón do outro grupo, á 2, si, `(c d) ([a] b) e`, e ao final, á 3, `(c d) e ([a] b)`. |
+| `the_last_tab_of_a_group_takes_it_away_when_it_closes` | `CloseTabDeletesGroup`, de Chrome: pechar `b`, a única do seu grupo, vai o grupo, e a xanela queda sen grupos. |
+| `closing_the_active_tab_activates_another_tab_of_its_group` | `CloseGroupedTabShiftsSelectionWithinGroup`, de Chrome, coma di o comentario: en `(a [b] c) d`, pechar `b` activa a da súa dereita no grupo, `c`; e pechar `c`, a da súa esquerda, `a`, antes ca `d`, fóra do grupo. E pechar `a`, a última do seu grupo, a da súa dereita, `d`. |
+| `closing_the_active_tab_skips_the_tabs_that_the_bar_hides` | En `a [b] {c d} e`, pechar `b` activa `e`, a primeira que se ve á súa dereita; e pechar `e`, sen ningunha á dereita, `a`, á esquerda. |
+| `closing_the_active_tab_when_the_bar_hides_all_the_others_activates_a_hidden_one` | En `{a b} [c] {d e}`, pechar `c` activa a da súa dereita, `d`, aínda que estea oculta: pasa a verse, ao carón do seu grupo, que segue pregado, `{a b} {[d] e}`, e `e` segue oculta. E, desde `a2b44bd`, polo que atopou a revisión, en `{a b} [c]`, coa última, a da súa esquerda: `{a [b]}`. |
+| `closing_a_group_closes_its_tabs_and_activates_the_nearest_tab_shown` | Pechar o grupo de `a (b [c]) d` responde `b` e `c`, e activa `d`, á súa dereita; o grupo vaise. E en `a ([b] c) {d}`, coa da dereita oculta, activa `a`, á esquerda: `[a] {d}`. |
+| `closing_a_group_when_the_bar_hides_all_the_other_tabs_activates_a_hidden_one` | Desde `a2b44bd`, polo que atopou a revisión. Pechar o grupo de `{a} ([b] c) {d}`, onde a barra non mostra ningunha outra tab, activa a da súa dereita, `d`, que pasa a verse ao carón do seu grupo: `{a} {[d]}`. E en `{a b} ([c] d)`, ao final, a da súa esquerda: `{a [b]}`. |
+| `closing_a_group_without_the_active_tab_keeps_it` | Pechar o grupo de `(a b) c [d]` responde `a` e `b`, e non cambia a activa, que corre dous postos: `c [d]`, na posición 1. |
+| `a_group_with_all_the_tabs_does_not_close` | Un grupo coas dúas tabs da xanela non pecha: `GroupClose::AllTabs`, e a barra queda `([a] b)`. |
+| `closing_several_tabs_takes_away_the_groups_without_tabs` | Pechar as outras ca `d`, en `(a b) [c] (d e)`, deixa `([d])`, co seu grupo, e vai o outro. E en `(a b) (c [d] e) f`, pechar as da dereita de `c` deixa `(a b) ([c])`, cos dous grupos; e as da dereita de `b`, `(a [b])`, e vai o grupo de `c`. |
+| `a_collapsed_group_hides_its_tabs_but_the_active_one` | Pregar o grupo de `a (b [c] d) e` non cambia a activa, e a barra móstraa, coma Firefox, coma di o comentario: `a {b [c] d} e`, con `b` e `d` ocultas. Con outra activa, oculta tamén `c`; activar `d`, oculta, non desprega o grupo, e `d` vese; e despregalo móstraas todas. E unha tab que non está na xanela non está na súa barra. |
+| `next_and_previous_skip_the_tabs_that_the_bar_hides` | En `[a] {b c} d`, a seguinte e a anterior saltan `b` e `c`, e dan a volta entre `a` e `d`; e desde `b`, activada, a seguinte é `d`. E en `[a] {b c}`, onde a barra oculta as outras, non cambian nada. |
+| `a_group_can_change_its_name_and_its_colour` | `rename_group` pon `logs`, e un nome baleiro deixa o grupo sen nome; `recolor_group` pono vermello, e a súa cor nova conta para o grupo seguinte, coma di o comentario: o azul queda libre, e cólleo. |
+| `a_tab_opened_after_another_goes_right_after_it_in_its_group` | En `[a] (b c) d`, `open_after` de `b` abre `e` xusto despois, no grupo, `[a] (b e c) d`; despois de `c`, a última do grupo, tamén no grupo, `[a] (b e c f) d`; e despois de `a` e de `d`, fóra dos grupos. E, coma di o comentario, a activa, á dereita, segue sendo a mesma tab: `a i g (b e c f) [d] h`. |
+| `a_tab_opened_in_a_collapsed_group_expands_it` | Desde `6186c61` ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md), decisión 13): en `a {[b] c} d`, `open_after` de `b` abre `e` no grupo, e desprégao, coma Firefox, coma di o comentario: `a ([b] e c) d`, e a barra mostra `e`. Meter `d` no grupo pregado, e mover `a` dentro del, non o despregan: `{[b] e a c d}`. E `try_open_after_with` despois de `d`, que a barra oculta, desprégao tamén: `([b] e a c d f)`. Sen o cambio, falla, e as dúas probas ao chou tamén. |
+| `a_tab_opened_after_another_can_know_its_identifier` | `try_open_after_with` dálle ao contido o identificador da súa tab, e a tab vai no grupo da primeira. Un contido que non se pode facer non abre nada, `Ok(Err(…))`; e, despois dunha tab que non está, o contido nin se fai, coma di o comentario, e a resposta é `Err(NoSuchTab)`, tamén con `open_after`. |
+| `a_group_or_a_tab_that_is_not_there_is_refused` | Cun grupo desagrupado e cun doutra xanela, meter unha tab nel, desagrupalo, pechalo, renomealo, cambiarlle a cor, pregalo, despregalo e movelo dan `NoSuchGroup`, e `group` e `group_range`, `None`. E cunha tab pechada, `new_group`, `add_to_group` e `remove_from_group` dan `NoSuchTab`, e non está na barra. A barra queda igual. |
+| `group_identifiers_never_repeat` | Tres grupos seguidos para a mesma tab, desagrupando cada un, un noutra xanela e outro para outra tab: cinco identificadores distintos. E, desde `fc68538`, tamén os seus números, que podería levar unha mensaxe, coma di o comentario: sen iso, os mutantes de `GroupId::get` que devolven sempre 0 ou 1 sobrevivían, coma atopou `cargo mutants`. |
+| `the_colours_have_names` | Os nomes das oito cores, na orde da paleta, coma di o comentario: `blue`, `purple`, `pink`, `red`, `orange`, `yellow`, `green` e `cyan`, que gardará o `session.toml` da 7.1; `from_name` dá cada unha polo seu, tamén en maiúsculas; e `grey` e o nome baleiro non son cores. Ata `4ce184d`, só miraba o nome do azul. |
+| `random_changes_with_groups_keep_the_rules_and_match_a_plain_list` | **A proba ao chou**: con `proptest`, 1 000 secuencias de 1 a 79 cambios, fronte a unha lista simple ([debaixo](#a-proba-ao-chou-dos-grupos-random_changes_with_groups_keep_the_rules_and_match_a_plain_list)). |
+| `random_changes_with_groups_reach_the_rare_cases` | Os mesmos cambios, desde unha semente fixa, chegan aos 27 casos raros ([debaixo](#os-casos-raros-random_changes_with_groups_reach_the_rare_cases)). |
+
+### A proba ao chou dos grupos: `random_changes_with_groups_keep_the_rules_and_match_a_plain_list`
+
+Desde a subfase 6.1 ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md), decisión 11). Fai cambios ao chou nunha xanela, e os mesmos nunha lista simple, coas regras escritas da forma máis sinxela, quitando e metendo, e compara as dúas despois de cada un. Se falla, `proptest` reduce os cambios ao caso máis pequeno que segue fallando. O ADR 0018 descartara `proptest` para as probas ao chou do modelo; desde a 4.1 xa é unha dependencia das probas de `meiga-core`. A proba *xorshift* da 2.1 segue, sen grupos.
+
+```rust
+#[derive(Clone, Debug)]
+enum Change {
+    Open,
+    OpenAfter(usize),
+    Close(usize),
+    CloseOthers(usize),
+    CloseToTheRight(usize),
+    Move(usize, usize),
+    Activate(usize),
+    Next,
+    Previous,
+    NewGroup(usize),
+    AddToGroup(usize, usize),
+    RemoveFromGroup(usize),
+    Ungroup(usize),
+    CloseGroup(usize),
+    Rename(usize, usize),
+    Recolor(usize, usize),
+    Collapse(usize),
+    Expand(usize),
+    MoveGroup(usize, usize),
+}
+
+fn change() -> impl Strategy<Value = Change> {
+    let n = || 0usize..64;
+    prop_oneof![
+        4 => Just(Change::Open),
+        2 => n().prop_map(Change::OpenAfter),
+        3 => n().prop_map(Change::Close),
+        1 => n().prop_map(Change::CloseOthers),
+        1 => n().prop_map(Change::CloseToTheRight),
+        4 => (n(), n()).prop_map(|(tab, to)| Change::Move(tab, to)),
+        3 => n().prop_map(Change::Activate),
+        2 => Just(Change::Next),
+        2 => Just(Change::Previous),
+        4 => n().prop_map(Change::NewGroup),
+        4 => (n(), n()).prop_map(|(tab, group)| Change::AddToGroup(tab, group)),
+        2 => n().prop_map(Change::RemoveFromGroup),
+        1 => n().prop_map(Change::Ungroup),
+        1 => n().prop_map(Change::CloseGroup),
+        1 => (n(), n()).prop_map(|(group, name)| Change::Rename(group, name)),
+        1 => (n(), n()).prop_map(|(group, color)| Change::Recolor(group, color)),
+        3 => n().prop_map(Change::Collapse),
+        2 => n().prop_map(Change::Expand),
+        3 => (n(), n()).prop_map(|(group, to)| Change::MoveGroup(group, to)),
+    ]
+}
+
+fn changes() -> impl Strategy<Value = Vec<Change>> {
+    prop::collection::vec(change(), 1..80)
+}
+
+const GROUP_NAMES: [&str; 4] = ["", "logs", "build", "two words"];
+```
+
+- **`Change`**: un cambio da proba: as dezanove operacións da xanela que cambian algo. Os seus números escollen unha tab, un grupo, unha posición, un nome ou unha cor entre os que hai cando chega o cambio, co resto da división, coma di o seu comentario; e, ás veces, o que non está: os altos, unha tab pechada, ou un grupo que xa non está ou que é doutra xanela, coma calquera número cando non hai grupos; e as posicións, unha despois da última: `Move` divide entre as tabs máis unha, e `MoveGroup`, entre as posicións onde pode empezar o grupo máis unha. Ata `4ce184d`, o comentario dicía que as posicións que non están tamén saían dos números altos.
+- **`change`** di como facer un ao chou: `prop_oneof!` escolle un cos seus pesos, 44 en total, e cada número vai de 0 a 63. Pesan máis abrir, mover, crear grupos e meter tabs neles, que fan medrar a barra e os grupos; e menos pechar varias tabs, desagrupar e pechar un grupo, que os desfán.
+- **`changes`**: de 1 a 79 cambios.
+- **`GROUP_NAMES`**: os nomes que a proba lles dá aos grupos, coma di o seu comentario: ningún, dous dunha palabra e un de dúas.
+
+```rust
+struct Plain {
+    tabs: Vec<(u32, Option<GroupId>)>,
+    active: u32,
+    groups: HashMap<GroupId, (String, GroupColor, bool)>,
+}
+
+fn next_color(&self) -> GroupColor {
+    GroupColor::ALL
+        .into_iter()
+        .min_by_key(|color| {
+            self.groups
+                .values()
+                .filter(|(_, used, _)| used == color)
+                .count()
+        })
+        .unwrap()
+}
+
+fn successor(&self, block: Range<usize>, seen: &mut HashSet<&'static str>) -> u32 {
+    if let Some(group) = self.tabs[block.start].1 {
+        if self.group_at(block.end) == Some(group) {
+            seen.insert("a sibling on the right");
+            return self.tabs[block.end].0;
+        }
+        if block.start > 0 && self.group_at(block.start - 1) == Some(group) {
+            seen.insert("a sibling on the left");
+            return self.tabs[block.start - 1].0;
+        }
+    }
+    for index in block.end..self.tabs.len() {
+        if !self.collapsed(index) {
+            if index > block.end {
+                seen.insert("a shown tab after hidden ones");
+            }
+            return self.tabs[index].0;
+        }
+    }
+    for index in (0..block.start).rev() {
+        if !self.collapsed(index) {
+            seen.insert("a shown tab on the left");
+            return self.tabs[index].0;
+        }
+    }
+    if block.end < self.tabs.len() {
+        seen.insert("a hidden tab on the right, as none is shown");
+        self.tabs[block.end].0
+    } else {
+        seen.insert("a hidden tab on the left, as none is shown");
+        self.tabs[block.start - 1].0
+    }
+}
+
+fn group_after_move(
+    &self,
+    from: usize,
+    to: usize,
+    seen: &mut HashSet<&'static str>,
+) -> Option<GroupId> {
+    let own = self.tabs[from].1;
+    if from == to {
+        return own;
+    }
+    let (left, right) = if to > from {
+        (self.group_at(to), self.group_at(to + 1))
+    } else if to > 0 {
+        (self.group_at(to - 1), self.group_at(to))
+    } else {
+        (None, self.group_at(to))
+    };
+    if own == left || own == right {
+        own
+    } else if left.is_some() && left == right {
+        seen.insert("a moved tab goes into a group");
+        left
+    } else if let Some(group) = own
+        && self.size(group) > 1
+    {
+        seen.insert("a moved tab leaves its group");
+        None
+    } else {
+        if own.is_some() {
+            seen.insert("a moved tab takes its group");
+        }
+        own
+    }
+}
+
+fn compare(&self, window: &Window<u32>) -> Result<(), TestCaseError> {
+    let tabs: Vec<(u32, Option<GroupId>)> = window
+        .tabs()
+        .iter()
+        .map(|tab| (*tab.content(), tab.group()))
+        .collect();
+    prop_assert_eq!(&tabs, &self.tabs);
+    prop_assert_eq!(*window.active().content(), self.active);
+    let groups: Vec<(GroupId, String, GroupColor, bool)> = window
+        .groups()
+        .iter()
+        .map(|group| {
+            (
+                group.id(),
+                group.name().to_owned(),
+                group.color(),
+                group.is_collapsed(),
+            )
+        })
+        .collect();
+    let expected: Vec<(GroupId, String, GroupColor, bool)> = self
+        .order()
+        .into_iter()
+        .map(|group| {
+            let (name, color, collapsed) = &self.groups[&group];
+            (group, name.clone(), *color, *collapsed)
+        })
+        .collect();
+    prop_assert_eq!(groups, expected);
+    prop_assert_eq!(self.groups.len(), window.groups().len());
+    for (index, tab) in window.tabs().iter().enumerate() {
+        prop_assert_eq!(window.is_in_bar(tab.id()), self.in_bar(index));
+    }
+    Ok(())
+}
+```
+
+**`Plain`** é a xanela da proba coma datos simples, coma di o seu comentario: as tabs, de esquerda a dereita, co seu contido, un número, e o seu grupo; o contido da activa; e, de cada grupo, nun `HashMap`, sen orde, o nome, a cor e se está pregado. Cámbiana as regras escritas da forma máis sinxela, quitando dunha lista e metendo nela, con `remove`, `insert`, `retain`, `split_off`, `drain` e `splice`, onde a xanela rota partes do vector e garda a posición da activa. Os seus métodos:
+
+- **`position`**: a posición dunha tab polo seu contido; **`group_at`**: o grupo da tab dunha posición, ou ningún fóra da lista; **`range`**: as posicións dun grupo, da súa primeira tab á súa última, que `check` comproba que van seguidas; e **`size`**: cantas tabs ten.
+- **`collapsed`** e **`in_bar`**: se a tab dunha posición está nun grupo pregado, e se a barra a mostra: é a activa, ou non está nun grupo pregado.
+- **`order`**: os grupos, na orde da barra, na orde na que aparecen nas tabs; e **`tidy`**: deixa ir os grupos sen tabs, e devólveos, para a lista dos que se foron.
+- **`next_color`**: a primeira cor da paleta entre as menos usadas, coma di o seu comentario: `min_by_key` dá a primeira das que teñen menos usos.
+- **`successor`** e **`group_after_move`**: as regras de pechar a activa e de mover unha tab, escritas outra vez, coas posicións da lista: `successor` percorre as tabs con dous `for`, e `group_after_move` conta as tabs do grupo (`size`). Apuntan en `seen` os casos raros aos que chegan: unha tab do seu grupo, á dereita ou á esquerda; unha das que se ven despois doutras ocultas, ou á esquerda; unha oculta, á dereita ou á esquerda, porque non se ve ningunha; e unha tab que entra nun grupo, que sae do seu, ou que leva o seu grupo con ela.
+- **`compare`**: se a xanela ten as mesmas tabs, cos seus grupos, a mesma activa, os mesmos grupos, na orde da barra, co mesmo nome, a mesma cor e pregados igual, e ningún máis; e as mesmas tabs na barra. Devolve un erro de `proptest` (`prop_assert_eq!`), para que este reduza o caso.
+
+```rust
+fn gone_tab(gone: &[TabId], n: usize) -> Option<TabId> {
+    (n >= 60 && !gone.is_empty()).then(|| gone[n % gone.len()])
+}
+
+fn pick_group(plain: &Plain, gone: &[GroupId], n: usize) -> Result<GroupId, GroupId> {
+    let order = plain.order();
+    if n >= 56 || order.is_empty() {
+        Err(gone[n % gone.len()])
+    } else {
+        Ok(order[n % order.len()])
+    }
+}
+```
+
+- **`gone_tab`**: cos números de 60 a 63, unha tab pechada, se hai algunha, coma di o seu comentario.
+- **`pick_group`**: un grupo da lista, na orde da barra; ou, cos números de 56 a 63, ou se non hai grupos, un que non está: un dos que se foron, ou o dunha outra xanela, que sempre está entre eles.
+
+**`run_changes`** fai os cambios na xanela e na lista, e despois de cada un comproba as invariantes (`check`), que as dúas coinciden (`compare`) e que as respostas son as que tocan, coma di o seu comentario. Empeza cunha xanela dunha tab, a lista igual, e un grupo doutra xanela (`foreign`), que nunca está na súa. Garda os identificadores das tabs polo seu contido (`ids`), as tabs pechadas (`gone_tabs`) e os grupos que se foron (`gone_groups`). Cada cambio:
+
+| Cambio | Peso | Que fai |
+|---|---|---|
+| `Open` | 4 | Abre unha tab ao final, sen grupo. |
+| `OpenAfter` | 2 | Abre unha tab despois doutra, no seu grupo, que se desprega se está pregado: cos números pares con `open_after`, e cos impares con `try_open_after_with`. Despois dunha pechada, `NoSuchTab`. |
+| `Close` | 3 | Pecha unha tab: a única dá `LastTab`, e, se pecha a activa, actívase a que di `successor`; unha pechada, `NoSuchTab`. |
+| `CloseOthers` e `CloseToTheRight` | 1 e 1 | Pechan as outras tabs, ou as da dereita dunha, e responden os seus contidos e a tab activada que tocan. |
+| `Move` | 4 | Move unha tab a unha posición, co grupo que di `group_after_move`. Unha posición despois da última, `OutOfRange`; e unha tab pechada, `NoSuchTab`. |
+| `Activate`, `Next` e `Previous` | 3, 2 e 2 | Activan unha tab, tamén unha oculta, ou a seguinte ou a anterior que non están ocultas. |
+| `NewGroup` | 4 | Un grupo novo para unha tab, coa cor de `next_color`, ao final do seu grupo, se tiña un; o seu identificador non o tivo nunca outro. Para unha pechada, `NoSuchTab`. |
+| `AddToGroup` | 4 | Mete unha tab nun grupo, ao seu principio ou ao seu final. Unha tab pechada dá `NoSuchTab`, tamén cun grupo que non está; e un grupo que non está, `NoSuchGroup`. |
+| `RemoveFromGroup` | 2 | Quita unha tab do seu grupo, á beira máis próxima; unha pechada, `NoSuchTab`. |
+| `Ungroup` e `CloseGroup` | 1 e 1 | Desagrupan ou pechan un grupo. Un grupo con todas as tabs dá `AllTabs`; e, se a activa estaba nel, actívase a que di `successor`. |
+| `Rename`, `Recolor`, `Collapse` e `Expand` | 1, 1, 3 e 2 | Cambian o nome, un de `GROUP_NAMES`, a cor, unha das oito, ou se está pregado. |
+| `MoveGroup` | 3 | Move un grupo a unha posición de 0 a `last + 1`: despois de `last`, `GroupOutOfRange`; no seu sitio, nada; e entre dúas tabs dun grupo, `SplitsGroup`. Na lista, saca as súas tabs (`drain`), e méteas no seu sitio novo (`splice`). |
+
+Os grupos que non están, nos cambios dos grupos, dan `NoSuchGroup`. Despois de cada cambio, apunta tamén se a barra chegou a dez tabs e a tres grupos.
+
+```rust
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(1_000))]
+
+    #[test]
+    fn random_changes_with_groups_keep_the_rules_and_match_a_plain_list(changes in changes()) {
+        run_changes(&changes, &mut HashSet::new())?;
+    }
+}
+```
+
+**`random_changes_with_groups_keep_the_rules_and_match_a_plain_list`**: 1 000 casos (`with_cases`), cada un con 1 a 79 cambios ao chou, que `run_changes` fai e comproba. Coma di o seu comentario, veñan os cambios que veñan, a xanela mantén as regras dos grupos e coincide, cambio a cambio, cunha lista simple das súas tabs e os seus grupos, cambiada coas mesmas regras escritas da forma máis sinxela. Se un caso falla, `proptest` redúceo ao máis curto que segue fallando, coma nas probas do explorador ([`the_explorer_keeps_its_promises`](#a-proba-ao-chou-do-explorador-the_explorer_keeps_its_promises)).
+
+### Os casos raros: `random_changes_with_groups_reach_the_rare_cases`
+
+```rust
+#[test]
+fn random_changes_with_groups_reach_the_rare_cases() {
+    // The same changes as the random test, from a fixed seed, so that this
+    // test can say which cases they reach.
+    let mut runner = TestRunner::deterministic();
+    let mut seen = HashSet::new();
+    for _ in 0..300 {
+        let changes = changes().new_tree(&mut runner).unwrap().current();
+        run_changes(&changes, &mut seen).unwrap();
+    }
+    let expected = [
+        "a tab that is not there",
+        "a group that is not there",
+        "a tab opened in a group",
+        "a tab opened in a collapsed group",
+        "a sibling on the right",
+        "a sibling on the left",
+        "a shown tab after hidden ones",
+        "a shown tab on the left",
+        "a hidden tab on the right, as none is shown",
+        "a hidden tab on the left, as none is shown",
+        "a moved tab goes into a group",
+        "a moved tab leaves its group",
+        "a moved tab takes its group",
+        "a hidden tab activated",
+        "next or previous skips hidden tabs",
+        "a new group out of another",
+        "a tab added from the left",
+        "a tab added from the right",
+        "a tab removed to the left",
+        "a tab removed to the right",
+        "a group with all the tabs",
+        "the group of the active tab collapsed",
+        "a group past the last tab",
+        "a group that would split another",
+        "a group moved",
+        "ten tabs",
+        "three groups",
+    ];
+    let missing: Vec<&str> = expected
+        .into_iter()
+        .filter(|case| !seen.contains(case))
+        .collect();
+    assert!(missing.is_empty(), "never reached: {missing:?}");
+}
+```
+
+**`random_changes_with_groups_reach_the_rare_cases`** fai os mesmos cambios ca a proba ao chou, desde unha semente fixa, para poder dicir a que casos chegan, coma di o seu comentario. `TestRunner::deterministic()` dá sempre os mesmos números, e `changes().new_tree(…).current()` fai con eles 300 secuencias de cambios, coa estratexia da proba ao chou, sen reducilas. `run_changes` apunta en `seen` os casos raros aos que chega, e a proba falla se falta algún dos 27, e di cales:
+
+- unha tab e un grupo que non están, e unha tab aberta nun grupo, e, desde `6186c61`, nun grupo pregado, que se desprega;
+- ao pechar a activa, outra do seu grupo, á dereita e á esquerda; unha das que se ven, despois doutras ocultas, e á esquerda; e unha oculta, porque non se ve ningunha, á dereita e, desde `a2b44bd`, por separado, á esquerda;
+- ao mover unha tab, que entre nun grupo, que saia do seu e que leve o seu grupo con ela;
+- unha tab oculta activada, e a seguinte ou a anterior saltando tabs ocultas;
+- un grupo novo que sae doutro; unha tab metida nun grupo desde a esquerda e desde a dereita, e quitada del cara á esquerda e cara á dereita;
+- un grupo con todas as tabs, e o grupo da activa pregado;
+- un grupo movido, un que pasaría da última tab, e un que partiría outro;
+- e dez tabs e tres grupos.
+
+A proba ao chou empeza cada vez cunha semente nova, salvo que a dea `PROPTEST_RNG_SEED`, e non di a que casos chegou: se un cambio nos pesos ou nas regras a deixase sen chegar a algún, pasaría igual. Esta fai sempre as mesmas secuencias, e entón fallaría, co caso que falta.
+
+**Como se comproba.** As comprobacións con xanela da 6.1 pasan coma na 5.7: ata a 6.3 non hai grupos. Os mutantes, con `cargo mutants --in-diff` e o *diff* da 6.1, co código de `e9dcc34`: 263, 194 collidos, 55 que non compilan e 14 sen coller. Dous tiñan razón, e cóllenos `group_identifiers_never_repeat`, desde `fc68538`, e `the_active_tab_stays_the_same_tab_wherever_a_group_moves`, desde `bcca803`; sete son equivalentes, un `<` por `<=` que dá o mesmo, en `close`, `add_to_group`, `move_group`, `place` e tres en `moved_block`; e catro son de `tabs.rs`, que só corren coa xanela ([Código › meiga](meiga.md#cratesmeigasrctabsrs)). Nas liñas que cambiaron despois, en `4ce184d` e `6186c61`, 36: 24 collidos e 12 que non compilan. A asignación que desprega o grupo en `insert_after` non a muda `cargo mutants`; sen ela, fallan tres probas. A cobertura das liñas, só coas probas, co código de `1e9592f`: `group.rs` ao 100 %, `window.rs` ao 99,15 % e `mod.rs` ao 91,43 %, e corren as 354 liñas do modelo que cambian ([Tecnoloxías › A cobertura e os mutantes](../tecnoloxias.md#64-a-cobertura-e-os-mutantes)).
 
 ## `crates/meiga-core/src/term/mod.rs`
 
@@ -16800,28 +17983,49 @@ Exit code: 3
 
 ## `crates/meiga-core/examples/tabs.rs`
 
-Desde a subfase 2.1, un exemplo de consola para probar o modelo das tabs a man, sen xanela e sen programas nas tabs: le ordes, unha por liña, e despois de cada unha mostra a barra en texto.
+Desde a subfase 2.1, un exemplo de consola para probar o modelo das tabs a man, sen xanela e sen programas nas tabs: le ordes, unha por liña, e despois de cada unha mostra a barra en texto. Desde a 6.1, tamén os grupos, coas súas ordes ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md), decisión 12, decidido contigo).
 
 ```text
 cargo run -p meiga-core --example tabs
 ```
 
 ```text
-Commands: new, close TAB, move TAB POSITION, activate TAB, next, previous, help, quit.
-TAB is the name of a tab, and POSITION counts the tabs from 1.
+Commands: new, dup TAB, close TAB, move TAB POSITION, activate TAB, next, previous,
+group TAB, join TAB OTHER, leave TAB, ungroup TAB, closegroup TAB, rename TAB [NAME],
+color TAB COLOR, collapse TAB, expand TAB, movegroup TAB POSITION, help, quit.
+TAB is the name of a tab, POSITION counts the tabs from 1, and the commands of a group
+name one of its tabs. The colours: blue, purple, pink, red, orange, yellow, green and cyan.
 [a]
 > new
 a [b]
+> new
+a b [c]
+> group b
+a (blue: b) [c]
+> join c b
+a (blue: b [c])
+> rename b logs
+a (blue "logs": b [c])
+> collapse b
+a {blue "logs": [c] +1}
+> activate a
+[a] {blue "logs": +2}
+> next
+[a] {blue "logs": +2}
 ```
 
 - Cada tab chámase cunha letra, `a`, `b`, `c`…, na orde na que se abriu, e despois de `z`, `aa`, `ab`… (`Names::fresh`). O contido de cada tab é o seu nome: a xanela é unha `Window<String>`.
-- A barra mostra a tab activa entre corchetes (`bar`).
+- A barra mostra a tab activa entre corchetes (`bar`). Desde a 6.1, as tabs de cada grupo van entre parénteses, despois da súa cor e, se ten un, do seu nome, entre comiñas: `a (blue "logs": [b] c)`. Un grupo pregado vai entre chaves, só coa tab activa, se está nel, e cantas tabs oculta: `{blue "logs": [b] +1}`, coma di o comentario do exemplo. A barra pregunta á xanela polos grupos (`group` e `group_range`) e polas tabs que mostra (`is_in_bar`).
 - As ordes van en inglés, coma as outras mensaxes de meiga:
-  - `new` abre unha tab ao final e actívaa, coma o botón + desde a subfase 2.3;
+  - `new` abre unha tab ao final e actívaa, coma o botón + desde a subfase 2.3, como di agora o comentario do exemplo, que ata `2a8025e` dicía que o faría;
+  - desde a 6.1, `dup TAB` abre unha tab xusto despois doutra, no seu grupo, que se desprega se está pregado, e actívaa, coma *Duplicate tab* (`open_after`);
   - `close TAB` pecha unha tab; se é a única, a xanela pecharíase, e o exemplo remata;
-  - `move TAB POSITION` move unha tab a unha posición, contada desde 1, coma na barra;
-  - `activate TAB`, `next` e `previous` activan unha tab;
+  - `move TAB POSITION` move unha tab a unha posición, contada desde 1, coma na barra, contando tamén as tabs ocultas; desde a 6.1, co grupo que lle toca;
+  - `activate TAB`, `next` e `previous` activan unha tab; desde a 6.1, `next` e `previous` saltan as ocultas;
+  - desde a 6.1, `group TAB` mete unha tab nun grupo novo (`new_group`); `join TAB OTHER`, no grupo doutra tab (`add_to_group`); e `leave TAB` quítaa do seu (`remove_from_group`);
+  - desde a 6.1, `ungroup TAB`, `closegroup TAB`, `rename TAB [NAME]`, `color TAB COLOR`, `collapse TAB`, `expand TAB` e `movegroup TAB POSITION` cambian o grupo dunha tab: desagrúpano, péchano, renoméano, cambian a súa cor, prégano, desprégano e móveno, para que a súa primeira tab quede nesa posición. O nome pode ter varias palabras, ou ningunha, que deixa o grupo sen nome; e a cor é un dos oito nomes, en maiúsculas ou en minúsculas (`GroupColor::from_name`);
   - `help` mostra as ordes, e `quit` remata.
-- Un nome que non existe, unha posición que non o é e unha orde que non entende mostran unha mensaxe, e a xanela queda igual.
-- `run` interpreta cada orde cun `match` sobre as palabras da liña (`["move", name, position]`…) e responde que mostrar (`Outcome`).
+- Un nome que non existe, unha posición que non o é e unha orde que non entende mostran unha mensaxe, e a xanela queda igual. Desde a 6.1, tamén unha orde dun grupo cunha tab sen grupo (`b is not in a group.`), unha cor que non é das oito, un grupo con todas as tabs, que non pecha, e un sitio para un grupo que partiría outro ou que levaría as súas tabs máis alá da última, coas posicións onde pode empezar.
+- `run` interpreta cada orde cun `match` sobre as palabras da liña (`["move", name, position]`…) e responde que mostrar (`Outcome`). Desde a 6.1, `["rename", name, words @ ..]` colle todas as palabras despois do nome, tamén ningunha.
+- Os axudantes, desde a 6.1: `group_of` dá o grupo dunha tab, ou a mensaxe que mostrar se a tab non está ou non ten grupo; `with_group` fai un cambio no grupo dunha tab, e mostra a barra ou o erro; e `place` le unha posición contada desde 1, e `no_position` di que un texto non o é, para `move` e `movegroup`.
 - Se as ordes chegan por unha tubaxe, e non desde o teclado, non mostra o indicador `> ` antes de ler, senón despois, xunto con cada orde, para que a saída se lea coma unha sesión. `IsTerminal` di se a entrada é unha consola. Así o usan os pasos de comprobación da subfase.
