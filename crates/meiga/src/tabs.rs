@@ -121,6 +121,7 @@ use crate::explorer::{self, Cannot, ExplorerView, Threads};
 use crate::frames::{self, Scene};
 use crate::menu::MenuView;
 use crate::mouse::Response;
+use crate::options::GroupOption;
 use crate::rename::{Done, Edit, Editor, Place, Settings};
 use crate::scrollbar::ScrollBar;
 use crate::session::{self, AtPrompt, Exit, NewFolder, Shared, lock};
@@ -844,6 +845,35 @@ impl Tabs {
         };
         tabs.title_bar(window);
         Ok(tabs)
+    }
+
+    /// Opens the groups of the command line (`--group`), after the first
+    /// tab, in their order: the tabs of each one with the default profile,
+    /// at the end, in a new group with its name and its colour (subphase
+    /// 6.2). The first tab stays the active one.
+    pub fn open_groups(&mut self, window: &Window, groups: &[GroupOption]) {
+        if groups.is_empty() {
+            return;
+        }
+        for group in groups {
+            let opened: Vec<TabId> = (0..group.tabs)
+                .filter_map(|_| self.open_tab(window, self.shells.default_launch(), None, None))
+                .collect();
+            let Some((&first, rest)) = opened.split_first() else {
+                continue;
+            };
+            let Ok(id) = self.tabs.new_group(first) else {
+                continue;
+            };
+            // None of them fails: the tabs and the group were just made.
+            for &tab in rest {
+                let _ = self.tabs.add_to_group(tab, id);
+            }
+            let _ = self.tabs.rename_group(id, group.name.clone());
+            let _ = self.tabs.recolor_group(id, group.color);
+        }
+        self.bar.tabs_changed(&self.tabs);
+        self.title_bar(window);
     }
 
     pub const fn view(&self) -> &TerminalView {
