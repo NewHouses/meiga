@@ -266,6 +266,8 @@ impl<T> Window<T> {
     /// Opens a tab right after the tab `after`, and in its group, if it is in
     /// one, as Chrome does with a duplicated tab or with a tab opened from a
     /// link (ADR 0044), and answers its identifier. It does not activate it.
+    /// If the group is collapsed, it expands, so that the bar shows the new
+    /// tab, as Firefox does.
     pub fn open_after(&mut self, after: TabId, content: T) -> Result<TabId, Error> {
         let index = self.find(after)?;
         Ok(self.insert_after(index, Tab::new(content)))
@@ -288,6 +290,11 @@ impl<T> Window<T> {
 
     fn insert_after(&mut self, index: usize, mut tab: Tab<T>) -> TabId {
         tab.group = self.tabs[index].group;
+        if let Some(group) = tab.group
+            && let Ok(group) = self.group_mut(group)
+        {
+            group.collapsed = false;
+        }
         let id = tab.id;
         self.tabs.insert(index + 1, tab);
         if self.active > index {
@@ -567,7 +574,8 @@ impl<T> Window<T> {
 
     /// Collapses a group: the bar hides its tabs, all but the active tab,
     /// which it shows next to the group, as Firefox does. The active tab does
-    /// not change.
+    /// not change. The group stays collapsed until it expands, or until a new
+    /// tab opens in it ([`open_after`](Self::open_after)).
     pub fn collapse_group(&mut self, group: GroupId) -> Result<(), Error> {
         self.group_mut(group)?.collapsed = true;
         Ok(())

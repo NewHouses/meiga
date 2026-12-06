@@ -15,8 +15,8 @@
 //! `{blue "logs": [b] +1}`. The commands:
 //!
 //! - `new` opens a tab at the end and activates it, as the button + does;
-//! - `dup TAB` opens a tab right after a tab, in its group, and activates it,
-//!   as *Duplicate tab*;
+//! - `dup TAB` opens a tab right after a tab, in its group, which expands if
+//!   it is collapsed, and activates it, as *Duplicate tab*;
 //! - `close TAB` closes a tab; closing the only one closes the window, and
 //!   the example ends;
 //! - `move TAB POSITION` moves a tab, counting the positions from 1;

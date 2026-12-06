@@ -1291,6 +1291,39 @@ fn a_tab_opened_after_another_goes_right_after_it_in_its_group() {
 }
 
 #[test]
+fn a_tab_opened_in_a_collapsed_group_expands_it() {
+    // As Firefox does, so that the bar shows the new tab.
+    let (mut window, ids) = window(&["a", "b", "c", "d"]);
+    let group = grouped(&mut window, &ids, &[1, 2]);
+    assert_eq!(window.activate(ids[1]), Ok(switched(ids[0], ids[1])));
+    assert_eq!(window.collapse_group(group), Ok(()));
+    assert_eq!(layout(&window), "a {[b] c} d");
+    let e = window.open_after(ids[1], "e").unwrap();
+    check(&window);
+    assert_eq!(layout(&window), "a ([b] e c) d");
+    assert!(window.is_in_bar(e));
+    // A tab that goes into a collapsed group without being new does not
+    // expand it.
+    assert_eq!(window.collapse_group(group), Ok(()));
+    assert_eq!(window.add_to_group(ids[3], group), Ok(()));
+    check(&window);
+    assert_eq!(layout(&window), "a {[b] e c d}");
+    assert_eq!(window.move_tab(ids[0], 2), Ok(()));
+    check(&window);
+    assert_eq!(layout(&window), "{[b] e a c d}");
+    // After a tab that the bar hides, too, with a content made knowing its
+    // tab.
+    assert!(!window.is_in_bar(ids[3]));
+    let f = window
+        .try_open_after_with(ids[3], |_| Ok::<_, ()>("f"))
+        .unwrap()
+        .unwrap();
+    check(&window);
+    assert_eq!(layout(&window), "([b] e a c d f)");
+    assert!(window.is_in_bar(f));
+}
+
+#[test]
 fn a_tab_opened_after_another_can_know_its_identifier() {
     let mut window = Window::try_new_with(Ok::<_, ()>).unwrap();
     let first = window.active().id();
@@ -1723,8 +1756,12 @@ fn run_changes(changes: &[Change], seen: &mut HashSet<&'static str>) -> Result<(
                             .unwrap()
                             .unwrap()
                     };
-                    if group.is_some() {
+                    if let Some(group) = group {
                         seen.insert("a tab opened in a group");
+                        if plain.groups[&group].2 {
+                            seen.insert("a tab opened in a collapsed group");
+                            plain.groups.entry(group).and_modify(|data| data.2 = false);
+                        }
                     }
                     ids.insert(last, id);
                     plain.tabs.insert(index + 1, (last, group));
@@ -2106,6 +2143,7 @@ fn random_changes_with_groups_reach_the_rare_cases() {
         "a tab that is not there",
         "a group that is not there",
         "a tab opened in a group",
+        "a tab opened in a collapsed group",
         "a sibling on the right",
         "a sibling on the left",
         "a shown tab after hidden ones",
