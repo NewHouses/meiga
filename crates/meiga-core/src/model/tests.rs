@@ -87,6 +87,17 @@ fn check_groups<T>(window: &Window<T>) {
         window.is_in_bar(active),
         "the bar does not show the active tab"
     );
+    let in_bar: Vec<TabId> = window.tabs_in_bar().map(Tab::id).collect();
+    let shown: Vec<TabId> = window
+        .tabs()
+        .iter()
+        .map(Tab::id)
+        .filter(|id| window.is_in_bar(*id))
+        .collect();
+    assert_eq!(
+        in_bar, shown,
+        "the tabs of the bar are not the ones it shows"
+    );
 }
 
 /// The answer to closing a tab that leaves the window.
@@ -1247,6 +1258,9 @@ fn a_collapsed_group_hides_its_tabs_but_the_active_one() {
     assert!(window.group(group).unwrap().is_collapsed());
     let shown: Vec<bool> = ids.iter().map(|id| window.is_in_bar(*id)).collect();
     assert_eq!(shown, [true, false, true, false, true]);
+    // In the order of the bar, for Ctrl+1…8 and Ctrl+9 (subphase 6.2).
+    let in_bar: Vec<&str> = window.tabs_in_bar().map(|tab| *tab.content()).collect();
+    assert_eq!(in_bar, ["a", "c", "e"]);
     // When another tab is active, the bar hides it too.
     assert_eq!(window.activate(ids[0]), Ok(switched(ids[2], ids[0])));
     check(&window);
