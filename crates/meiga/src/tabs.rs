@@ -984,8 +984,10 @@ impl Tabs {
     /// explorer, go on without their caret until the window gets the focus
     /// again (ADR 0031). With it, the bar, the editing and the explorer read
     /// again how fast two clicks are a double click, the explorer also how
-    /// far the wheel scrolls, and the editing and the explorer how their
-    /// caret blinks, which can change while meiga runs.
+    /// far the wheel scrolls, the editing and the explorer how their caret
+    /// blinks, and the menus how long the pointer waits on an item before
+    /// its submenu opens or closes (ADR 0046), which can change while meiga
+    /// runs.
     pub fn focus(&mut self, window: &Window, focused: bool, now: Instant) {
         if !focused {
             self.close_menu(window);
@@ -2941,12 +2943,13 @@ fn neighbour_group<T>(
 }
 
 /// How many characters of the title of the first tab of a group without a
-/// name its menus show, as Chrome.
+/// name its menus show, as many as Chrome shows.
 const TITLE_CHARACTERS: usize = 30;
 
 /// How the menus call `group` (ADR 0046): by its name or, without one, as
-/// Chrome, by the title of its first tab, in quotes, cut to
-/// [`TITLE_CHARACTERS`], and how many other tabs it has.
+/// Chrome, by the title of its first tab, in quotes, and how many other
+/// tabs it has. The title is cut to [`TITLE_CHARACTERS`] at its end, as the
+/// titles of the tabs, where Chrome cuts it in the middle.
 fn group_title<T: Label>(tabs: &model::Window<T>, group: &Group) -> String {
     if text::width(group.name()) > 0 {
         return group.name().to_owned();
