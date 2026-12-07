@@ -2236,22 +2236,7 @@ impl Tabs {
         let Some(model) = self.tabs.group(group) else {
             return false;
         };
-        let colours = GroupColor::ALL
-            .into_iter()
-            .map(|color| {
-                let item = Entry::item(
-                    color_name(color),
-                    TabAction::RecolorGroup(group, color),
-                    true,
-                )
-                .swatch(group_color(color));
-                if color == model.color() {
-                    item.bold()
-                } else {
-                    item
-                }
-            })
-            .collect();
+        let colours = colour_entries(group, model.color());
         let toggle = if model.is_collapsed() {
             "Expand group"
         } else {
@@ -3021,6 +3006,24 @@ fn color_name(color: GroupColor) -> String {
     })
 }
 
+/// The colours of the submenu "Colour" of the group `group`, in the order
+/// of Chrome, each one with its square, and `current`, the colour of the
+/// group, in bold (ADR 0046).
+fn colour_entries(group: GroupId, current: GroupColor) -> Vec<Entry<TabAction>> {
+    GroupColor::ALL
+        .into_iter()
+        .map(|color| {
+            let item = Entry::item(
+                color_name(color),
+                TabAction::RecolorGroup(group, color),
+                true,
+            )
+            .swatch(group_color(color));
+            if color == current { item.bold() } else { item }
+        })
+        .collect()
+}
+
 /// The size of the terminal in a client area of `client` pixels, below a
 /// bar `bar` pixels high.
 fn below_bar(client: Size, bar: u32) -> Size {
@@ -3455,5 +3458,38 @@ mod tests {
                 "Blue", "Purple", "Pink", "Red", "Orange", "Yellow", "Green", "Cyan"
             ]
         );
+    }
+
+    #[test]
+    fn the_colour_of_a_group_is_the_bold_one_of_its_submenu() {
+        let (mut tabs, ids) = titled(&["a"]);
+        let group = tabs.new_group(ids[0]).unwrap();
+        for current in GroupColor::ALL {
+            let entries = colour_entries(group, current);
+            assert_eq!(entries.len(), GroupColor::ALL.len());
+            for (entry, color) in entries.iter().zip(GroupColor::ALL) {
+                assert_eq!(entry.color(), Some(group_color(color)));
+                assert!(
+                    matches!(
+                        entry,
+                        Entry::Item { action: TabAction::RecolorGroup(of, to), enabled: true, bold, .. }
+                            if *of == group && *to == color && *bold == (color == current)
+                    ),
+                    "{color:?} with {current:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_group_is_found_by_its_place_among_the_groups() {
+        let (mut tabs, ids) = titled(&["a", "b", "c"]);
+        let first = tabs.new_group(ids[0]).unwrap();
+        let second = tabs.new_group(ids[2]).unwrap();
+        assert_eq!(group_index(&tabs, first), Some(0));
+        assert_eq!(group_index(&tabs, second), Some(1));
+        tabs.ungroup(first).unwrap();
+        assert_eq!(group_index(&tabs, first), None);
+        assert_eq!(group_index(&tabs, second), Some(0));
     }
 }
