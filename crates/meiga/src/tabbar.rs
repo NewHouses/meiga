@@ -297,9 +297,9 @@ pub struct TabBar {
     /// when they scroll again, once the first frame after the press has set
     /// it.
     repeat: Option<Instant>,
-    /// How far the strip is past its scroll after the turns of the wheel,
-    /// in 120ths of a pixel, and the scroll that they left: once something
-    /// else scrolls the strip, to a whole pixel, nothing is past it.
+    /// The scroll that the turns of the wheel left, and how far past it the
+    /// strip is, in 120ths of a pixel: once something else scrolls the strip
+    /// elsewhere, to a whole pixel, nothing is past it.
     wheel: (u32, u32),
     /// The index of the tab that the close button or the middle button
     /// closes now.
