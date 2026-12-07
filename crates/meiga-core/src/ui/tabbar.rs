@@ -48,6 +48,7 @@ use std::mem;
 
 use super::{coord, scale};
 use crate::geometry::{Point, Rect};
+use crate::mouse::WHEEL_DELTA;
 
 /// The height of the row of tabs: the whole bar while the window is
 /// maximized, and the bar without the band above the tabs otherwise.
@@ -942,22 +943,75 @@ impl Layout {
         self.scroll_to(target)
     }
 
-    /// How many pixels a step of the wheel scrolls the strip towards
-    /// `side`: the width of an item, as a step of the buttons (ADR 0045).
-    /// Towards the right, the first item that the strip shows, even in part,
-    /// which leaves it; towards the left, the one before it, which comes in.
-    /// While all the items are tabs, the width of a tab, as since 2.8.
-    pub fn notch(&self, side: Side) -> u32 {
-        let scroll = u64::from(self.scroll);
-        let at = match side {
-            Side::Left => scroll.saturating_sub(1),
-            Side::Right => scroll,
-        };
-        let after = self.slots.partition_point(|slot| slot.left <= at);
-        after
-            .checked_sub(1)
-            .and_then(|item| self.slots.get(item))
-            .map_or(self.tab_width, |slot| slot.width)
+    /// Scrolls the strip `turn` 120ths of a step of the wheel towards the
+    /// last tab or, if it is negative, towards the first one, an item for
+    /// each step, as the buttons: the item that the left side of the strip
+    /// is on, towards the last tab, or the one that it goes into, towards
+    /// the first one, goes by whole, and what is left of the turn goes on to
+    /// the next item, at its width. So a part of a step scrolls that part
+    /// of an item, the strip keeps how far into its items it is, and a label
+    /// is a step of its own wherever the strip starts (ADR 0045). While all
+    /// the items are tabs, a step is a tab, as since 2.8. `rest` is how far
+    /// the strip is past its scroll, in 120ths of a pixel, which this takes
+    /// and leaves for the next turn. Returns whether it scrolled.
+    pub fn wheel(&mut self, turn: i64, rest: &mut u32) -> bool {
+        let step = u64::from(WHEEL_DELTA.unsigned_abs());
+        let last = u64::from(self.max_scroll()).saturating_mul(step);
+        let mut at = u64::from(self.scroll)
+            .saturating_mul(step)
+            .saturating_add(u64::from(*rest))
+            .min(last);
+        let forward = turn > 0;
+        // The item that the turn starts in.
+        let before = if forward { at } else { at.saturating_sub(1) };
+        let point = before / step;
+        let mut item = self
+            .slots
+            .partition_point(|slot| slot.left <= point)
+            .saturating_sub(1);
+        // How far the turn goes, in 120ths of a pixel at the width of
+        // `item`.
+        let mut travel = self.slots.get(item).map_or(0, |slot| {
+            turn.unsigned_abs().saturating_mul(slot.width.into())
+        });
+        while travel > 0 {
+            let Some(slot) = self.slots.get(item) else {
+                break;
+            };
+            let start = slot.left.saturating_mul(step);
+            let end = slot
+                .left
+                .saturating_add(slot.width.into())
+                .saturating_mul(step);
+            let room = if forward {
+                end.saturating_sub(at)
+            } else {
+                at.saturating_sub(start)
+            };
+            if travel < room {
+                at = if forward { at + travel } else { at - travel };
+                break;
+            }
+            at = if forward { end } else { start };
+            let next = if forward {
+                item.checked_add(1)
+            } else {
+                item.checked_sub(1)
+            };
+            let Some((next, width)) =
+                next.and_then(|next| Some((next, self.slots.get(next)?.width)))
+            else {
+                break;
+            };
+            travel = (travel - room)
+                .saturating_mul(width.into())
+                .checked_div(slot.width.into())
+                .unwrap_or(0);
+            item = next;
+        }
+        let at = at.min(last);
+        *rest = u32::try_from(at % step).unwrap_or(0);
+        self.scroll_to(at / step)
     }
 
     /// Scrolls the strip as little as it can so that the tab at `index` is
@@ -1793,8 +1847,6 @@ mod tests {
         assert_eq!(layout.max_scroll(), 148);
         assert_eq!(layout.label(0), Some(Rect::new(68, 8, 88, 28)));
         assert_eq!(layout.line(0), Some(Rect::new(68, 29, 896, 31)));
-        // A step of the wheel towards the right scrolls the label out.
-        assert_eq!(layout.notch(Side::Right), 36);
         // Up to the seventh tab, which it cut, and then to the last one.
         assert!(layout.step(Side::Right));
         assert_eq!(layout.scroll(), 48);
@@ -1806,10 +1858,6 @@ mod tests {
         assert_eq!(layout.scroll(), 136);
         assert!(layout.step(Side::Left));
         assert_eq!(layout.scroll(), 36);
-        // From there, a step of the wheel scrolls the label back in, or the
-        // first tab out.
-        assert_eq!(layout.notch(Side::Left), 36);
-        assert_eq!(layout.notch(Side::Right), 100);
         assert!(layout.step(Side::Left));
         assert_eq!(layout.scroll(), 0);
         assert!(!layout.step(Side::Left));
@@ -1823,6 +1871,53 @@ mod tests {
         // A tab that the row does not have does not scroll the strip.
         assert!(!layout.reveal(8));
         assert_eq!(layout.scroll(), 36);
+    }
+
+    #[test]
+    fn the_wheel_scrolls_an_item_a_step_wherever_the_strip_starts() {
+        // The label, 36 pixels, and eight tabs of 100: 148 pixels of the row
+        // do not fit in the strip.
+        let mut row = vec![Item::Label { group: 0, text: 0 }];
+        row.extend((0..8).map(|index| grouped(index, 0)));
+        let mut layout = with_row(&row);
+        assert_eq!(layout.max_scroll(), 148);
+        let mut rest = 0;
+        // A part of a step scrolls that part of the item that the strip is
+        // on: a quarter of the label, 9 of its 36 pixels, and the rest of it;
+        // half a step, half of the first tab; and, back, three quarters, its
+        // 50 pixels and a quarter of the label.
+        for (turn, scroll) in [(30, 9), (90, 36), (60, 86), (-90, 27)] {
+            assert!(layout.wheel(turn, &mut rest));
+            assert_eq!((layout.scroll(), rest), (scroll, 0), "{turn}");
+        }
+        // What does not make a whole pixel waits for the next turn, in 120ths
+        // of a pixel: a 120th of a step of the label is 36 of them.
+        assert!(!layout.wheel(1, &mut rest));
+        assert_eq!((layout.scroll(), rest), (27, 36));
+        assert!(layout.wheel(3, &mut rest));
+        assert_eq!((layout.scroll(), rest), (28, 24));
+        assert!(!layout.wheel(0, &mut rest));
+        assert_eq!((layout.scroll(), rest), (28, 24));
+        // Two steps in a turn are two items: back past the start; and then
+        // the label and the first tab, and as far as the strip can, 12 pixels
+        // into the second one, and then nothing.
+        assert!(layout.wheel(-240, &mut rest));
+        assert_eq!((layout.scroll(), rest), (0, 0));
+        assert!(!layout.wheel(-120, &mut rest));
+        assert!(layout.wheel(240, &mut rest));
+        assert_eq!((layout.scroll(), rest), (136, 0));
+        assert!(layout.wheel(120, &mut rest));
+        assert_eq!((layout.scroll(), rest), (148, 0));
+        assert!(!layout.wheel(120, &mut rest));
+        // Back, each item goes by whole, and the strip keeps 12 in 100 of
+        // each one: 12 pixels into the first tab, and 4 pixels and 39 120ths
+        // into the label, a step of its own there too; and then the start.
+        assert!(layout.wheel(-120, &mut rest));
+        assert_eq!((layout.scroll(), rest), (48, 0));
+        assert!(layout.wheel(-120, &mut rest));
+        assert_eq!((layout.scroll(), rest), (4, 39));
+        assert!(layout.wheel(-120, &mut rest));
+        assert_eq!((layout.scroll(), rest), (0, 0));
     }
 
     #[test]

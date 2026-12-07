@@ -56,6 +56,7 @@
 //! others, which expands the group, as in Firefox. Before each frame, the
 //! bar takes the row of tabs again from the tabs, if it changed.
 
+use std::cmp::Ordering;
 use std::fmt::Write as _;
 use std::mem;
 use std::time::{Duration, Instant};
@@ -139,9 +140,6 @@ const COUNTER_HOVERED: u8 = 85;
 /// buttons of Windows Terminal.
 const FIRST_REPEAT: Duration = Duration::from_millis(250);
 const REPEAT: Duration = Duration::from_millis(100);
-
-/// A step of the wheel, `WHEEL_DELTA` of Windows: it scrolls an item.
-const WHEEL_STEP: i64 = 120;
 
 /// What the tab of a content shows: the name that the user gave it or,
 /// without one, the title of its program or, without one, the name of its
@@ -299,9 +297,9 @@ pub struct TabBar {
     /// when they scroll again, once the first frame after the press has set
     /// it.
     repeat: Option<Instant>,
-    /// The turn of the wheel that did not scroll a whole pixel yet, in
-    /// pixels times [`WHEEL_STEP`].
-    wheel: i64,
+    /// How far the strip is past its scroll after the turns of the wheel,
+    /// in 120ths of a pixel, for the next turn.
+    wheel: u32,
     /// The index of the tab that the close button or the middle button
     /// closes now.
     closing: Option<usize>,
@@ -867,11 +865,11 @@ impl TabBar {
     /// The wheel turned `delta` 120ths of a step, forward or, if it is
     /// `horizontal`, to the right, if it is positive, with the pointer on
     /// the bar. While the tabs do not fit, they scroll an item for each step,
-    /// a tab, a label or a counter, as the buttons on the sides: towards the
-    /// first one forward or to the left, and towards the last one backward
-    /// or to the right. While a button is down on the bar, it does nothing:
-    /// the middle button is the wheel, and while it is down on a tab, the
-    /// tabs stay where they are.
+    /// a tab, a label or a counter, as the buttons on the sides, and a part
+    /// of a step, that part of an item: towards the first one forward or to
+    /// the left, and towards the last one backward or to the right. While a
+    /// button is down on the bar, it does nothing: the middle button is the
+    /// wheel, and while it is down on a tab, the tabs stay where they are.
     pub fn wheel<T>(&mut self, tabs: &model::Window<T>, delta: i16, horizontal: bool) {
         if self.pressed.is_some() {
             return;
@@ -885,18 +883,14 @@ impl TabBar {
         } else {
             -i64::from(delta)
         };
-        let towards = if towards_last < 0 {
-            Side::Left
-        } else {
-            Side::Right
+        let side = match towards_last.cmp(&0) {
+            Ordering::Less => Side::Left,
+            Ordering::Greater => Side::Right,
+            Ordering::Equal => return,
         };
-        let turn = self.wheel + towards_last * i64::from(self.layout.notch(towards));
-        self.wheel = turn % WHEEL_STEP;
-        let pixels = turn / WHEEL_STEP;
-        if pixels != 0 {
-            let side = if pixels < 0 { Side::Left } else { Side::Right };
-            self.scroll(tabs, side, |layout| layout.scroll_by(pixels));
-        }
+        let mut rest = self.wheel;
+        self.scroll(tabs, side, |layout| layout.wheel(towards_last, &mut rest));
+        self.wheel = rest;
     }
 
     /// Scrolls the tabs towards `side` as `scroll` says, which returns
@@ -3515,6 +3509,22 @@ mod tests {
         // step, 9 of its 36 pixels.
         bar.wheel(&tabs, -30, false);
         assert_eq!(bar.layout.scroll(), 209);
+        // Steps in a turn are items, as in turns of a step: three forward,
+        // the rest of the label and two tabs, back to the start; and three
+        // backward, two tabs and the label.
+        bar.wheel(&tabs, 3 * 120, false);
+        assert_eq!(bar.layout.scroll(), 0);
+        bar.wheel(&tabs, -3 * 120, false);
+        assert_eq!(bar.layout.scroll(), 236);
+        // At the end, the strip starts 12 pixels into a tab, and keeps that
+        // part of each item on the way back: the label is a step of its own
+        // there too.
+        bar.wheel(&tabs, -4 * 120, false);
+        assert_eq!(bar.layout.scroll(), 348);
+        for scroll in [248, 204, 112, 12, 0] {
+            bar.wheel(&tabs, 120, false);
+            assert_eq!(bar.layout.scroll(), scroll);
+        }
     }
 
     #[test]
