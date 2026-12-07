@@ -3371,6 +3371,14 @@ mod tests {
         tabs.rename_group(group, "\u{200B}").unwrap();
         bar.settle(&tabs);
         assert_eq!(draw(&mut bar, &tabs), pixels);
+        // The indicator of the active tab, next to the label, is its own:
+        // the label shows the first one of the tabs that it hides.
+        tabs.get_mut(id(&tabs, 1)).unwrap().1 = Some(Indicator::Ended);
+        assert!(tabs.activate(id(&tabs, 1)).unwrap().is_some());
+        bar.shown();
+        bar.settle(&tabs);
+        assert!(bar.layout().shows(1));
+        assert_eq!(bar.layout().label_text(0).unwrap().width(), 2 * cell);
     }
 
     #[test]
@@ -3462,6 +3470,16 @@ mod tests {
             bar.up(&tabs, Button::Left),
             Some(TabAction::ExpandGroup(build))
         );
+        // Away from the counter, the press is taken back; and the middle and
+        // the right buttons do nothing on it.
+        assert_eq!(down(&mut bar, &tabs, Button::Left), None);
+        bar.moved(&tabs, Point::new(10, 20));
+        assert_eq!(bar.up(&tabs, Button::Left), None);
+        bar.moved(&tabs, Point::new(x as i32, y as i32));
+        for button in [Button::Middle, Button::Right] {
+            assert_eq!(down(&mut bar, &tabs, button), None);
+            assert!(!bar.is_pressed());
+        }
     }
 
     /// Whether `area` of `pixels` has what `draw` draws there on
