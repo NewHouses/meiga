@@ -2526,6 +2526,62 @@ mod tests {
     }
 
     #[test]
+    fn the_cross_of_an_end_has_strokes_of_about_two_pixels_in_seven() {
+        // The cross goes in the middle of its cells, in a square as wide as
+        // their shorter side. Its strokes grow with the square, and are at
+        // least a pixel thick.
+        #[rustfmt::skip]
+        let seven = [
+            "XX...XX",
+            "XXX.XXX",
+            ".XXXXX.",
+            "..XXX..",
+            ".XXXXX.",
+            "XXX.XXX",
+            "XX...XX",
+        ];
+        let fourteen = [
+            "XXXX......XXXX",
+            "XXXXX....XXXXX",
+            "XXXXXX..XXXXXX",
+            "XXXXXXXXXXXXXX",
+            ".XXXXXXXXXXXX.",
+            "..XXXXXXXXXX..",
+            "...XXXXXXXX...",
+            "...XXXXXXXX...",
+            "..XXXXXXXXXX..",
+            ".XXXXXXXXXXXX.",
+            "XXXXXXXXXXXXXX",
+            "XXXXXX..XXXXXX",
+            "XXXXX....XXXXX",
+            "XXXX......XXXX",
+        ];
+        let (mut bar, _) = bar(&["pwsh"]);
+        for (size, picture, (left, top)) in [
+            (Size::new(7, 11), &seven[..], (0, 2)),
+            (Size::new(11, 7), &seven[..], (2, 0)),
+            (Size::new(14, 28), &fourteen[..], (0, 7)),
+            (Size::new(3, 3), &["X.X", ".X.", "X.X"][..], (0, 0)),
+            (Size::new(1, 1), &["X"][..], (0, 0)),
+        ] {
+            let width = size.width as usize;
+            let mut pixels = vec![pixel(BAR); size.area() as usize];
+            let mut canvas = Canvas::new(&mut pixels, size, width).unwrap();
+            let slot = Rect::new(0, 0, size.width as i32, size.height as i32);
+            bar.draw_indicator(&mut canvas, Indicator::Ended, slot, 0, ENDED, BAR);
+            let mut expected = vec![pixel(BAR); pixels.len()];
+            for (y, row) in picture.iter().enumerate() {
+                for (x, mark) in row.bytes().enumerate() {
+                    if mark == b'X' {
+                        expected[(top + y) * width + left + x] = pixel(ENDED);
+                    }
+                }
+            }
+            assert_eq!(pixels, expected, "{size:?}");
+        }
+    }
+
+    #[test]
     fn the_cells_of_an_area_are_whole_cells() {
         assert_eq!(columns(Rect::new(42, 0, 77, 32), 10), 3);
         assert_eq!(columns(Rect::new(42, 0, 82, 32), 10), 4);
