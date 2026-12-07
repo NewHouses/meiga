@@ -14,13 +14,14 @@
 //! (ADR 0021). The other clicks do nothing yet.
 //!
 //! When even the narrowest tabs do not fit, the bar scrolls them (ADR 0025):
-//! the wheel, forward and backward or to the sides, a tab for each of its
-//! steps; and the buttons on the sides of the tabs, a tab for each press,
-//! and again while the left button stays down on them. The tab that is
-//! shown is always in view. When the close button or the middle button
-//! closes a tab, the other tabs keep their width and their place until the
-//! pointer leaves the bar, so that the close button of the next one comes
-//! under it, as in Windows Terminal and in Chrome.
+//! the wheel, forward and backward or to the sides, an item for each of its
+//! steps, a tab or the label of a group (ADR 0045); and the buttons on the
+//! sides of the tabs, an item for each press, and again while the left
+//! button stays down on them. The tab that is shown is always in view. When
+//! the close button or the middle button closes a tab, the other tabs keep
+//! their width and their place until the pointer leaves the bar, so that
+//! the close button of the next one comes under it, as in Windows Terminal
+//! and in Chrome.
 //!
 //! Before its title, a tab may have one indicator: that its program ended
 //! without a clean end, or could not start; or, while it is hidden, that its
@@ -133,13 +134,13 @@ const COUNTER: u8 = 51;
 const COUNTER_HOVERED: u8 = 85;
 
 /// While the left button stays down on a button that scrolls the tabs, and
-/// the pointer on it, they scroll another tab after `FIRST_REPEAT`, as the
+/// the pointer on it, they scroll another item after `FIRST_REPEAT`, as the
 /// scroll bar of the terminal, and then after each `REPEAT`, as the
 /// buttons of Windows Terminal.
 const FIRST_REPEAT: Duration = Duration::from_millis(250);
 const REPEAT: Duration = Duration::from_millis(100);
 
-/// A step of the wheel, `WHEEL_DELTA` of Windows: it scrolls a tab.
+/// A step of the wheel, `WHEEL_DELTA` of Windows: it scrolls an item.
 const WHEEL_STEP: i64 = 120;
 
 /// What the tab of a content shows: the name that the user gave it or,
@@ -843,7 +844,7 @@ impl TabBar {
     }
 
     /// While the left button stays down on a button that scrolls the tabs,
-    /// scrolls them another tab, if it is time at `now`, and the pointer is
+    /// scrolls them another item, if it is time at `now`, and the pointer is
     /// on that button. Returns when to do it again: never once they cannot
     /// scroll further, and until the pointer comes back onto the button,
     /// whose highlight a frame draws then.
