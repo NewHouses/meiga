@@ -160,7 +160,7 @@ pub enum TabAction {
     Previous,
     /// Show the tab at this place of the bar, from 0, if there is one: the
     /// keyboard asked for it. The tabs that a collapsed group hides have no
-    /// place, as in Firefox (ADR 0045).
+    /// place, as in Firefox and Chrome (ADR 0045).
     Nth(usize),
     /// Show the last tab of the bar: the keyboard asked for it.
     Last,

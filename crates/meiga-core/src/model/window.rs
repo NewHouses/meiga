@@ -218,8 +218,8 @@ impl<T> Window<T> {
     }
 
     /// The tabs that the tab bar shows ([`is_in_bar`](Self::is_in_bar)), in
-    /// its order: Ctrl+1…8 and Ctrl+9 count them, as Firefox does (ADR
-    /// 0045).
+    /// its order: Ctrl+1…8 and Ctrl+9 count them, as Firefox and Chrome do
+    /// (ADR 0045).
     pub fn tabs_in_bar(&self) -> impl Iterator<Item = &Tab<T>> {
         self.tabs
             .iter()

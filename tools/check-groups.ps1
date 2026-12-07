@@ -31,7 +31,7 @@ depends on the font of the bar. It checks that:
 - with the group collapsed, Ctrl+2 shows the second tab that the bar shows,
   the one of the red group, and not a hidden one; Ctrl+3 does nothing, as
   the bar shows two tabs; Ctrl+1 shows the first tab; and Ctrl+9, the last
-  one that the bar shows, as in Firefox;
+  one that the bar shows, as in Firefox and Chrome;
 - a click on the label expands the group again, and Ctrl+3 shows its second
   tab;
 - a click on the label collapses the group with its active tab: the row has
