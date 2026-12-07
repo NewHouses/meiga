@@ -1899,19 +1899,22 @@ mod tests {
         assert!(!layout.wheel(0, &mut rest));
         assert_eq!((layout.scroll(), rest), (28, 24));
         // Two steps in a turn are two items: back past the start; and then
-        // the label and the first tab, and as far as the strip can, 12 pixels
-        // into the second one, and then nothing.
+        // the label and the first tab, and, past the end, as far as the strip
+        // can, 12 pixels into the second one, with nothing past it; and then
+        // nothing.
         assert!(layout.wheel(-240, &mut rest));
         assert_eq!((layout.scroll(), rest), (0, 0));
         assert!(!layout.wheel(-120, &mut rest));
         assert!(layout.wheel(240, &mut rest));
         assert_eq!((layout.scroll(), rest), (136, 0));
-        assert!(layout.wheel(120, &mut rest));
+        assert!(layout.wheel(130, &mut rest));
         assert_eq!((layout.scroll(), rest), (148, 0));
         assert!(!layout.wheel(120, &mut rest));
         // Back, each item goes by whole, and the strip keeps 12 in 100 of
-        // each one: 12 pixels into the first tab, and 4 pixels and 39 120ths
-        // into the label, a step of its own there too; and then the start.
+        // each one: 12 pixels into the first tab, also from past the end, as
+        // when the row gets narrower; 4 pixels and 39 120ths into the label,
+        // a step of its own too; and then the start.
+        rest = 60;
         assert!(layout.wheel(-120, &mut rest));
         assert_eq!((layout.scroll(), rest), (48, 0));
         assert!(layout.wheel(-120, &mut rest));

@@ -298,8 +298,9 @@ pub struct TabBar {
     /// it.
     repeat: Option<Instant>,
     /// How far the strip is past its scroll after the turns of the wheel,
-    /// in 120ths of a pixel, for the next turn.
-    wheel: u32,
+    /// in 120ths of a pixel, and the scroll that they left: once something
+    /// else scrolls the strip, to a whole pixel, nothing is past it.
+    wheel: (u32, u32),
     /// The index of the tab that the close button or the middle button
     /// closes now.
     closing: Option<usize>,
@@ -359,7 +360,7 @@ impl TabBar {
             hover: None,
             pressed: None,
             repeat: None,
-            wheel: 0,
+            wheel: (0, 0),
             closing: None,
             frozen: false,
             reveal: false,
@@ -455,7 +456,7 @@ impl TabBar {
         }
         self.frozen = false;
         self.reveal = true;
-        self.wheel = 0;
+        self.wheel = (0, 0);
         self.layout = Layout::new(dpi, self.layout.width(), 0, self.layout.band());
         // The labels, with the cells of the new font.
         self.take_row(tabs);
@@ -875,7 +876,7 @@ impl TabBar {
             return;
         }
         if !self.layout.overflows() {
-            self.wheel = 0;
+            self.wheel = (0, 0);
             return;
         }
         let towards_last = if horizontal {
@@ -888,9 +889,18 @@ impl TabBar {
             Ordering::Greater => Side::Right,
             Ordering::Equal => return,
         };
-        let mut rest = self.wheel;
-        self.scroll(tabs, side, |layout| layout.wheel(towards_last, &mut rest));
-        self.wheel = rest;
+        // What is past the scroll counts while the strip is where the wheel
+        // left it; and a turn that cannot scroll it leaves it all the way at
+        // that end.
+        let (left_at, past) = self.wheel;
+        let mut rest = 0;
+        self.scroll(tabs, side, |layout| {
+            if layout.scroll() == left_at {
+                rest = past;
+            }
+            layout.wheel(towards_last, &mut rest)
+        });
+        self.wheel = (self.layout.scroll(), rest);
     }
 
     /// Scrolls the tabs towards `side` as `scroll` says, which returns
@@ -3525,6 +3535,30 @@ mod tests {
             bar.wheel(&tabs, 120, false);
             assert_eq!(bar.layout.scroll(), scroll);
         }
+    }
+
+    #[test]
+    fn what_the_wheel_leaves_past_a_pixel_goes_once_the_strip_moves_otherwise() {
+        // Tabs of 100 pixels: a 120th of a step scrolls 100 120ths of a
+        // pixel, and two, a pixel and 80.
+        let (mut bar, tabs) = many(8);
+        bar.wheel(&tabs, -1, false);
+        bar.wheel(&tabs, -1, false);
+        assert_eq!(bar.wheel, (1, 80));
+        // The tab that comes into view takes the strip to a whole pixel, where
+        // the next turn starts.
+        bar.scroll_to_tab(&tabs, 6);
+        assert_eq!(bar.layout.scroll(), 12);
+        bar.wheel(&tabs, -1, false);
+        assert_eq!(bar.wheel, (12, 100));
+        // A turn towards the first tab, at the start, leaves the strip all
+        // the way there.
+        bar.wheel(&tabs, 120, false);
+        assert_eq!(bar.wheel, (0, 0));
+        bar.wheel(&tabs, -1, false);
+        assert_eq!(bar.wheel, (0, 100));
+        bar.wheel(&tabs, 120, false);
+        assert_eq!(bar.wheel, (0, 0));
     }
 
     #[test]
