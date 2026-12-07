@@ -1296,6 +1296,48 @@ mod tests {
         assert!(layout.text(4).width() / cell.width < 23);
     }
 
+    #[test]
+    fn the_text_of_a_bold_item_is_bold() {
+        let fonts = FontSystem::new().unwrap();
+        let mut font = Font::new(&fonts, &FONT_FAMILIES, 9.0, 96).unwrap();
+        let mut view = MenuView::new();
+        view.open(
+            Menu::new(vec![
+                Entry::item("PowerShell", 1, true),
+                Entry::item("PowerShell", 2, true).bold(),
+            ]),
+            96,
+            font.cell(),
+            Anchor::At(Point::new(0, 0)),
+            Rect::new(0, 0, 200, 100),
+            false,
+        );
+        let layout = view.shown.as_ref().unwrap().first.layout.clone();
+        let size = Size::new(200, 100);
+        let mut pixels = vec![0; size.area() as usize];
+        let mut canvas = Canvas::new(&mut pixels, size, 200).unwrap();
+        view.draw(&mut canvas, &mut font);
+        // How far its pixels are from the background, in all.
+        let ink = |area: Rect| -> u32 {
+            let [_, r, g, b] = pixel(BACKGROUND).to_be_bytes();
+            (area.top..area.bottom)
+                .flat_map(|y| (area.left..area.right).map(move |x| (x, y)))
+                .map(|(x, y)| {
+                    let [_, pr, pg, pb] = pixels[y as usize * 200 + x as usize].to_be_bytes();
+                    u32::from(pr.abs_diff(r))
+                        + u32::from(pg.abs_diff(g))
+                        + u32::from(pb.abs_diff(b))
+                })
+                .sum()
+        };
+        let (regular, bold) = (ink(layout.text(0)), ink(layout.text(1)));
+        assert!(regular > 0);
+        assert!(
+            bold > regular * 11 / 10,
+            "{bold} is not much more than {regular}"
+        );
+    }
+
     /// Whether `area` of `pixels`, `width` wide, has only text of `text`
     /// on `background`, with some ink.
     fn text_in(pixels: &[u32], width: usize, area: Rect, text: Rgb, background: Rgb) -> bool {
