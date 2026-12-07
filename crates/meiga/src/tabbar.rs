@@ -3434,21 +3434,31 @@ mod tests {
 
     #[test]
     fn the_wheel_scrolls_a_label_as_a_step_of_its_own() {
-        // The label of a group before eight tabs of 100 pixels, its first
-        // one: 148 pixels of the row do not fit in the strip.
-        let (mut bar, mut tabs) = many(8);
-        tabs.new_group(id(&tabs, 0)).unwrap();
+        // Ten tabs of 100 pixels, with the label of a group before the
+        // third one: 348 pixels of the row do not fit in the strip.
+        let (mut bar, mut tabs) = many(10);
+        tabs.new_group(id(&tabs, 2)).unwrap();
         bar.groups_changed(&tabs);
-        assert_eq!(bar.layout.max_scroll(), 148);
-        // Backward, the label and then a tab; forward, back.
-        for (delta, scroll) in [(-120, 36), (-120, 136), (120, 36), (120, 0)] {
+        assert_eq!(bar.layout.max_scroll(), 348);
+        // Backward, two tabs, the label and a tab; forward, back, the label
+        // as a step of its own on the way back too.
+        for (delta, scroll) in [
+            (-120, 100),
+            (-120, 200),
+            (-120, 236),
+            (-120, 336),
+            (120, 236),
+            (120, 200),
+            (120, 100),
+            (-120, 200),
+        ] {
             bar.wheel(&tabs, delta, false);
             assert_eq!(bar.layout.scroll(), scroll, "{delta}");
         }
         // A smooth wheel scrolls the label a part at a time: a quarter of a
         // step, 9 of its 36 pixels.
         bar.wheel(&tabs, -30, false);
-        assert_eq!(bar.layout.scroll(), 9);
+        assert_eq!(bar.layout.scroll(), 209);
     }
 
     #[test]
