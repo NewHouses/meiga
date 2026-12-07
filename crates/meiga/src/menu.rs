@@ -350,11 +350,24 @@ impl<A: Copy> MenuView<A> {
     /// Esc closes the menu, without a submenu; Enter and Space return the
     /// action of the item that is highlighted, and close the menu; and ← and
     /// →, when they neither open nor close a submenu, return what the
-    /// neighbours of the menu ask for, if it has them, and close it. The
-    /// other keys do nothing. Nothing waits for the pointer any more.
+    /// neighbours of the menu ask for, if it has them, and close it. After
+    /// those keys, nothing waits for the pointer any more. The other keys
+    /// do nothing, also to what waits.
     pub fn key(&mut self, event: &KeyEvent) -> Option<A> {
         let shown = self.shown.as_mut()?;
-        if !event.down {
+        let takes = matches!(
+            event.key,
+            VK_UP
+                | VK_DOWN
+                | VK_HOME
+                | VK_END
+                | VK_RIGHT
+                | VK_LEFT
+                | VK_RETURN
+                | VK_SPACE
+                | VK_ESCAPE
+        );
+        if !event.down || !takes {
             return None;
         }
         shown.waiting = None;
@@ -1022,6 +1035,16 @@ mod tests {
         view.left();
         assert_eq!(damage(&mut view), [RENAME, COLOUR]);
         assert_eq!(view.tick(later(2000)), None);
+        assert!(view.covers(BLUE_ITEM));
+        // A key that the menu does not take, as Shift or a letter, leaves
+        // what waits.
+        const VK_SHIFT: u16 = 0x10;
+        let mut view = open_menu(group(), false);
+        view.set_delay(Duration::from_millis(400));
+        view.moved(Point::new(150, 100), now);
+        view.key(&key(VK_SHIFT));
+        view.key(&key(u16::from(b'X')));
+        assert_eq!(view.tick(later(400)), None);
         assert!(view.covers(BLUE_ITEM));
     }
 
