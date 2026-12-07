@@ -223,9 +223,10 @@ impl<A: Copy> MenuView<A> {
     /// submenu, it opens it after the pause; on another item, it closes the
     /// submenu that is open after it, unless it comes back first; and in
     /// that submenu, or out of the items, the item of that submenu stays
-    /// highlighted. Returns whether it is its first move since the menu
-    /// opened, or since it left the window, whose leave the window has to
-    /// follow then.
+    /// highlighted. Out of the items, nothing waits any more, as in
+    /// Windows: the submenu that is open stays. Returns whether it is its
+    /// first move since the menu opened, or since it left the window, whose
+    /// leave the window has to follow then.
     pub fn moved(&mut self, at: Point, now: Instant) -> bool {
         let delay = self.delay;
         let Some(shown) = &mut self.shown else {
@@ -255,20 +256,19 @@ impl<A: Copy> MenuView<A> {
         });
         let choosable = index.filter(|&index| entries.get(index).is_some_and(Entry::is_enabled));
         let opens = index.filter(|&index| shown.first.menu.submenu(index).is_some());
-        // `None` keeps what waits.
+        // `None`: nothing waits.
         let wanted = match (item, opens, parent) {
-            (_, Some(item), Some(parent)) if item == parent => Some(None),
-            (_, Some(item), _) => Some(Some(Change::Open(item))),
-            (Some(_), None, Some(_)) => Some(Some(Change::Close)),
-            (None, None, Some(_)) => None,
-            (_, None, None) => Some(None),
+            (_, Some(item), Some(parent)) if item == parent => None,
+            (_, Some(item), _) => Some(Change::Open(item)),
+            (Some(_), None, Some(_)) => Some(Change::Close),
+            (_, None, _) => None,
         };
         match wanted {
-            Some(Some(change)) if shown.waiting.map(|(waiting, _)| waiting) != Some(change) => {
+            Some(change) if shown.waiting.map(|(waiting, _)| waiting) != Some(change) => {
                 shown.waiting = now.checked_add(delay).map(|at| (change, at));
             }
-            Some(None) => shown.waiting = None,
-            _ => {}
+            Some(_) => {}
+            None => shown.waiting = None,
         }
         self.hover(Which::Sub, None);
         self.hover(Which::First, choosable.or(parent));
@@ -1114,6 +1114,42 @@ mod tests {
         assert_eq!(view.tick(later(900)), None);
         assert!(view.covers(second));
         assert!(!view.covers(first));
+        // On the first one again, and out of the menu before the pause:
+        // nothing waits, and the second one stays open.
+        view.moved(Point::new(120, 60), later(1000));
+        assert!(view.is_waiting());
+        view.moved(Point::new(50, 60), later(1100));
+        assert!(!view.is_waiting());
+        assert_eq!(view.tick(later(1400)), None);
+        assert!(view.covers(second));
+        assert!(!view.covers(first));
+    }
+
+    #[test]
+    fn out_of_the_items_nothing_waits_and_the_submenu_stays_open() {
+        let now = Instant::now();
+        let later = |ms| now + Duration::from_millis(ms);
+        // The colours open, and the pointer goes on to "Rename group", which
+        // would close them after the pause; but it leaves the items first,
+        // over the separator: they stay open, with "Colour" highlighted.
+        let mut view = open_menu(group(), false);
+        view.set_delay(Duration::from_millis(400));
+        view.moved(Point::new(150, 100), now);
+        assert_eq!(view.tick(later(400)), None);
+        view.moved(Point::new(150, 60), later(500));
+        assert!(view.is_waiting());
+        damage(&mut view);
+        view.moved(Point::new(150, 119), later(600));
+        assert!(!view.is_waiting());
+        assert_eq!(damage(&mut view), [RENAME, COLOUR]);
+        assert_eq!(view.tick(later(2000)), None);
+        assert!(view.covers(BLUE_ITEM));
+        // So out of the menu, below it.
+        view.moved(Point::new(150, 60), later(2100));
+        view.moved(Point::new(150, 300), later(2200));
+        assert!(!view.is_waiting());
+        assert_eq!(view.tick(later(3000)), None);
+        assert!(view.covers(BLUE_ITEM));
     }
 
     #[test]
