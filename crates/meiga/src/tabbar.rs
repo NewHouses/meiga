@@ -11,7 +11,7 @@
 //! up on the same button where it went down: moving away first takes the
 //! click back. The middle button closes the tab where it goes down and up,
 //! and the right one opens its menu, where it goes up, without showing it
-//! (ADR 0021). The other clicks do nothing yet.
+//! (ADR 0021). The other clicks on the tabs do nothing.
 //!
 //! When even the narrowest tabs do not fit, the bar scrolls them (ADR 0025):
 //! the wheel, forward and backward or to the sides, an item for each of its
@@ -50,11 +50,16 @@
 //! below its tabs, a line of its colour; and around its active tab, a
 //! stroke of its colour, which keeps that tab joined to the terminal. A
 //! click on the label collapses the group or expands it, when the left
-//! button goes up on it, as on the buttons. A collapsed group shows only its
-//! label, with the first indicator of its hidden tabs before its name, and,
-//! if the active tab is one of its tabs, that tab and a counter of the
-//! others, which expands the group, as in Firefox. Before each frame, the
-//! bar takes the row of tabs again from the tabs, if it changed.
+//! button goes up on it, as on the buttons; the right button opens the menu
+//! of the group where it goes up, also on the counter (ADR 0046). A
+//! collapsed group shows only its label, with the first indicator of its
+//! hidden tabs before its name, and, if the active tab is one of its tabs,
+//! that tab and a counter of the others, which expands the group, as in
+//! Firefox. Before each frame, the bar takes the row of tabs again from the
+//! tabs, if it changed. While the name of a group is edited, in a field in
+//! its label, the label has the widest room for it, and keeps it after a
+//! button that goes down on the bar ends the editing, until the pointer
+//! leaves the bar, as the tabs that keep their width.
 
 use std::cmp::Ordering;
 use std::fmt::Write as _;
@@ -615,10 +620,12 @@ impl TabBar {
         self.relayout(tabs);
     }
 
-    /// A group collapsed or expanded, from its label or its counter: the
-    /// tabs get their width again, also if they kept it, and the strip keeps
-    /// its scroll, as far as it can, so that the label stays under the
-    /// pointer, as after the wheel.
+    /// The groups changed: one collapsed or expanded, from its label or its
+    /// counter, or got another name, colour or tabs; or the name of a group
+    /// is edited in its label from now on, or no longer. The tabs get their
+    /// width again, also if they kept it, and the strip keeps its scroll, as
+    /// far as it can, so that the label stays under the pointer, as after
+    /// the wheel.
     pub fn groups_changed<T: Label>(&mut self, tabs: &model::Window<T>) {
         self.closing = None;
         self.frozen = false;
@@ -699,10 +706,11 @@ impl TabBar {
 
     /// Puts in `row` the row of tabs that `tabs` has now: each tab that the
     /// bar shows; the label of each group, before its tabs, with its name,
-    /// and if the group is collapsed, the first indicator of its hidden tabs
-    /// before it, which goes in `hidden` too; and after the active tab of a
-    /// collapsed group, the counter of the other tabs of the group, if it
-    /// has more.
+    /// or with the widest room for it while it is edited, or the label keeps
+    /// that room; and if the group is collapsed, the first indicator of its
+    /// hidden tabs before its name, which goes in `hidden` too; and after the
+    /// active tab of a collapsed group, the counter of the other tabs of the
+    /// group, if it has more.
     fn take_row<T: Label>(&mut self, tabs: &model::Window<T>) {
         // A cell is a few dozen pixels.
         let cell = self.font.cell().width.max(1);
@@ -885,8 +893,9 @@ impl TabBar {
     /// `button` went up where the pointer is. Returns what its press asks
     /// of the tabs, if it went down on the same place: to close a tab, to
     /// open one, to open the menu of the profiles, or the one of a tab
-    /// where the pointer is, or what a button of the window does. The left
-    /// button that scrolls the tabs stops.
+    /// where the pointer is, to collapse or expand a group, or to open its
+    /// menu where the pointer is, or what a button of the window does. The
+    /// left button that scrolls the tabs stops.
     pub fn up<T>(&mut self, tabs: &model::Window<T>, button: Button) -> Option<TabAction> {
         let press = self.pressed?;
         let on_tab = |id| self.hover.is_some_and(|hover| hover.tab() == Some(id));
@@ -1416,11 +1425,13 @@ impl TabBar {
         split_title(self.layout.title(index), width, indicator)
     }
 
-    /// Draws `field`, where the name of a tab is edited, from `at`, the
-    /// top-left corner of its first cell, as the title of the tab, with
-    /// `color` on `background`, but its selected cells on `selection`, the
-    /// background of the selected cells of the terminal; and its caret,
-    /// while it is shown, a bar of `color` on the left side of its cell.
+    /// Draws `field`, where the name of a tab or of a group is edited, from
+    /// `at`, the top-left corner of its first cell, as the title of the tab
+    /// or the name in the label, with `color` on `background`, but its
+    /// selected cells on `selection`: in a tab, the background of the
+    /// selected cells of the terminal, and in a label, its colour three
+    /// tenths of the way to the text. Its caret, while it is shown, is a bar
+    /// of `color` on the left side of its cell.
     fn draw_field(
         &mut self,
         canvas: &mut Canvas<'_>,

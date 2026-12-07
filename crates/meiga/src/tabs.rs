@@ -34,14 +34,20 @@
 //! The menu of a tab, which the right button opens on its tab, and the Menu
 //! key or Shift+F10 on the tab that is shown, goes over the bar and the
 //! terminal (ADR 0021), as the menu of the profiles, which the button next
-//! to + and Ctrl+Shift+Space open, below those buttons. While it is open, it
-//! gets all the mouse, and the keys that go down; the ones that went down
-//! before go up for the program, which gets each key that it got go up too.
-//! What changes under it, all inside it, is not drawn until it closes. It
-//! closes when an item is chosen, and also when a button goes down outside
-//! it, also on the frame of the window, where Windows handles the mouse,
-//! and when the window loses the focus, changes size or scale, starts
-//! moving, or is minimized; and the menu of a tab, when the tab closes.
+//! to + and Ctrl+Shift+Space open, below those buttons, and the menu of a
+//! group (ADR 0046), which the right button opens on its label or on its
+//! counter, and Ctrl+Shift+G below the label of the group of the tab that
+//! is shown, or of the nearest one; there, ← and → open the menus of the
+//! other groups, as in a menu bar. An item can open a submenu on its side:
+//! the other groups, in the menu of a tab, and the colours, in the one of a
+//! group. While a menu is open, it gets all the mouse, and the keys that go
+//! down; the ones that went down before go up for the program, which gets
+//! each key that it got go up too. What changes under it, all inside it, is
+//! not drawn until it closes. It closes when an item is chosen, and also
+//! when a button goes down outside it, also on the frame of the window,
+//! where Windows handles the mouse, and when the window loses the focus,
+//! changes size or scale, starts moving, or is minimized; and the menu of a
+//! tab, when the tab closes, and the one of a group, when the group goes.
 //!
 //! Ctrl+Shift+E, or the button on the left of the bar, opens the panel of
 //! the explorer (subphase 5.2) in the folder of the tab that is shown: the
@@ -77,7 +83,10 @@
 //! path, which a console leaves as its title, the tab and the window show
 //! the name of that folder. When the user closes tabs, or the window, while
 //! the shells of some of them run a command, a message box asks first, with
-//! Cancel chosen; the end of a program never asks.
+//! Cancel chosen; the end of a program never asks. Close group, in the menu
+//! of a group, always asks first, and says if a command runs in one of its
+//! tabs; and with all the tabs in the group, it opens a tab with the
+//! default profile first, outside the group (ADR 0046).
 //!
 //! A double click on a tab, Ctrl+Shift+R or "Rename tab" in its menu edit
 //! the name of the tab, in a field in the place of its title, which gets
@@ -86,7 +95,10 @@
 //! window, ends it with the name, which the tab and the window show instead
 //! of the titles of its program, also after it starts again and in its
 //! copies; Esc ends it without it. An empty name gives the tab back the
-//! titles of its program.
+//! titles of its program. Rename group, in the menu of a group, and Add tab
+//! to new group edit the name of the group in the same way, in its label,
+//! which has the widest room meanwhile, and after a button that goes down
+//! on the bar ends it, until the pointer leaves the bar (ADR 0046).
 //!
 //! A tab is shown as soon as it opens, at the start too: the writer thread
 //! of its session creates the pseudoconsole and the program, and the window
@@ -811,7 +823,8 @@ pub struct Tabs {
     /// The group whose menu is open, if the menu that may be open is the
     /// menu of a group: it closes when the group goes (subphase 6.3).
     menu_group: Option<GroupId>,
-    /// The editing of the name of a tab, while it is open (ADR 0031).
+    /// The editing of the name of a tab, or of a group, while it is open
+    /// (ADR 0031 and 0046).
     editor: Option<Editor>,
     /// The explorer, with its panel open or closed (subphase 5.2).
     explorer: ExplorerView,
@@ -1495,7 +1508,10 @@ impl Tabs {
 
     /// Ends the editing of the name as `done` says: its tab gets its new
     /// name, which the window shows too while it is shown, or shows again
-    /// the titles of its program. Returns whether a frame has to draw it.
+    /// the titles of its program; or its group gets its new name, and its
+    /// label the width of it, once the pointer leaves the bar if a button
+    /// that went down on it ended the editing. Returns whether a frame has
+    /// to draw it.
     fn finish(&mut self, window: &Window, done: Done) -> bool {
         let Some(editor) = self.editor.take() else {
             return false;
@@ -1511,7 +1527,9 @@ impl Tabs {
                     // A group that is still there.
                     let _ = self.tabs.rename_group(group, name.unwrap_or_default());
                 }
-                // Its label gets the width of its name again.
+                // Its label gets the width of its name again, unless a
+                // button that went down on the bar keeps its room
+                // (`TabBar::keep_label`).
                 self.bar.set_editing(&self.tabs, None);
                 return true;
             }
@@ -2403,9 +2421,10 @@ impl Tabs {
     }
 
     /// Opens `menu` where `anchor` says, instead of the one that may be
-    /// open, with its first item highlighted if the keyboard opens it. From now on, the mouse is for the menu: the bar has let it
-    /// go ([`Tabs::leave_bar`]), and a button that is down on the terminal
-    /// is let go of, and the terminal loses the pointer. Returns whether a
+    /// open, with its first item highlighted if the keyboard opens it. From
+    /// now on, the mouse is for the menu: the bar has let it go
+    /// ([`Tabs::leave_bar`]), and a button that is down on the terminal is
+    /// let go of, and the terminal loses the pointer. Returns whether a
     /// frame has to show it.
     fn show_menu(
         &mut self,
