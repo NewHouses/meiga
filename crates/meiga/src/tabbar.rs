@@ -357,6 +357,10 @@ pub struct TabBar {
     /// The group whose name is edited in its label, if one is: the label
     /// has the widest room for its name meanwhile.
     editing: Option<GroupId>,
+    /// The group whose name was edited until a button went down on the bar,
+    /// if one was: its label keeps that room until the pointer leaves the
+    /// bar, as the tabs that keep their width.
+    kept: Option<GroupId>,
 }
 
 impl TabBar {
@@ -397,6 +401,7 @@ impl TabBar {
             hidden_before: Vec::new(),
             counter: String::new(),
             editing: None,
+            kept: None,
         })
     }
 
@@ -493,6 +498,21 @@ impl TabBar {
     pub fn set_editing<T: Label>(&mut self, tabs: &model::Window<T>, group: Option<GroupId>) {
         if mem::replace(&mut self.editing, group) != group {
             self.groups_changed(tabs);
+        }
+    }
+
+    /// A button went down on the bar, and ends the editing of the name of a
+    /// group, if one is edited in its label: the label keeps the widest room
+    /// until the pointer leaves the bar, so that the button acts on what was
+    /// under the pointer, as after a tab that closes with the mouse (ADR
+    /// 0025). It is drawn again, without the field.
+    pub fn keep_label<T>(&mut self, tabs: &model::Window<T>) {
+        let Some(id) = self.editing.take() else {
+            return;
+        };
+        self.kept = Some(id);
+        if let Some(group) = tabs.groups().iter().position(|group| group.id() == id) {
+            self.group_label_changed(group);
         }
     }
 
@@ -707,7 +727,7 @@ impl TabBar {
                     self.hidden[at] = hidden;
                     let indicator = hidden.map(Indicator::cells);
                     let name = text::width(group.name());
-                    let text = if self.editing == Some(id) {
+                    let text = if self.editing == Some(id) || self.kept == Some(id) {
                         // The widest room, for the field of its name.
                         u32::MAX
                     } else {
@@ -768,12 +788,16 @@ impl TabBar {
     }
 
     /// The pointer left the bar, or the window. Tabs that kept their width
-    /// get it again.
-    pub fn left<T>(&mut self, tabs: &model::Window<T>) {
+    /// get it again, and so does the label that kept the room of its name.
+    pub fn left<T: Label>(&mut self, tabs: &model::Window<T>) {
         self.pointer = None;
         self.closing = None;
         self.set_hover(tabs, None);
-        self.thaw(tabs);
+        if self.kept.take().is_some() {
+            self.groups_changed(tabs);
+        } else {
+            self.thaw(tabs);
+        }
     }
 
     /// Scrolls the tabs at once, if they do not fit, so that the one at
@@ -3365,6 +3389,56 @@ mod tests {
         bar.set_editing(&tabs, None);
         assert_eq!(bar.layout().label(0).unwrap(), before);
         assert_eq!(damage(&mut bar), [bar.layout().bar()]);
+    }
+
+    #[test]
+    fn a_button_that_ends_the_editing_of_a_name_on_the_bar_acts_on_what_was_under_the_pointer() {
+        let (mut bar, mut tabs, build) = groups();
+        bar.set_editing(&tabs, Some(build));
+        let wide = bar.layout().label(0).unwrap();
+        // The pointer on the close button of the first tab of the group,
+        // where the label with the field puts it.
+        let cmd = id(&tabs, 1);
+        let close = bar.layout().close(1).unwrap();
+        let on_close = Point::new(close.left + 12, close.top + 12);
+        bar.moved(&tabs, on_close);
+        assert_eq!(bar.hover, Some(Target::Close(cmd)));
+        damage(&mut bar);
+        // The left button goes down there: the label keeps its room, and only
+        // it is drawn again, without the field; so it stays once the group
+        // has its name, and before a frame.
+        bar.keep_label(&tabs);
+        assert_eq!(damage(&mut bar), [bar.layout().label_area(0).unwrap()]);
+        tabs.rename_group(build, "web").unwrap();
+        bar.set_editing(&tabs, None);
+        bar.settle(&tabs);
+        assert!(!bar.has_damage());
+        assert_eq!(bar.layout().label(0), Some(wide));
+        // The button acts on what was under the pointer: the tab closes, and
+        // the next one takes its place, with its close button under the
+        // pointer. The label keeps its room, also when the groups change.
+        bar.moved(&tabs, on_close);
+        close_with_mouse(&mut bar, &mut tabs, 1);
+        assert_eq!(bar.hover, Some(Target::Close(id(&tabs, 1))));
+        assert_eq!(bar.layout().label(0), Some(wide));
+        bar.groups_changed(&tabs);
+        assert_eq!(bar.layout().label(0).unwrap().width(), wide.width());
+        // Once the pointer leaves the bar, the label gets the width of its
+        // name, and the whole bar is drawn again.
+        damage(&mut bar);
+        bar.left(&tabs);
+        let cell = bar.cell().width;
+        assert_eq!(bar.layout().label_text(0).unwrap().width(), 3 * cell);
+        assert_eq!(damage(&mut bar), [bar.layout().bar()]);
+        // Without a name edited, a button on the bar keeps nothing: on the
+        // empty bar, nothing is drawn again, and the pointer leaves it with
+        // nothing to draw.
+        bar.moved(&tabs, Point::new(840, 20));
+        assert_eq!(bar.hover, None);
+        bar.keep_label(&tabs);
+        assert!(!bar.has_damage());
+        bar.left(&tabs);
+        assert!(!bar.has_damage());
     }
 
     #[test]

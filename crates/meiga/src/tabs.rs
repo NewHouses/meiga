@@ -2548,8 +2548,10 @@ impl Tabs {
     /// terminal already holds the mouse with another button: then it is
     /// theirs. The wheel on the bar does nothing; and a button that goes
     /// down elsewhere ends the editing with the name, and then does what it
-    /// does. Returns `None` for the events that go on to the bar or to the
-    /// terminal.
+    /// does: on the bar, on what was under the pointer, since the label of a
+    /// group keeps the room of the field until the pointer leaves the bar
+    /// (ADR 0046). Returns `None` for the events that go on to the bar or to
+    /// the terminal.
     fn edit_mouse(&mut self, window: &Window, event: &Event) -> Option<Response> {
         let now = Instant::now();
         let held = self.bar.is_pressed() || self.view.holds_mouse();
@@ -2573,7 +2575,10 @@ impl Tabs {
                     ..Response::default()
                 })
             }
-            Event::MouseDown { .. } => {
+            Event::MouseDown { at, .. } => {
+                if self.bar.contains(at) {
+                    self.bar.keep_label(&self.tabs);
+                }
                 self.commit(window);
                 None
             }
