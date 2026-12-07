@@ -938,6 +938,24 @@ impl Layout {
         self.scroll_to(target)
     }
 
+    /// How many pixels a step of the wheel scrolls the strip towards
+    /// `side`: the width of an item, as a step of the buttons (ADR 0045).
+    /// Towards the right, the first item that the strip shows, even in part,
+    /// which leaves it; towards the left, the one before it, which comes in.
+    /// While all the items are tabs, the width of a tab, as since 2.8.
+    pub fn notch(&self, side: Side) -> u32 {
+        let scroll = u64::from(self.scroll);
+        let at = match side {
+            Side::Left => scroll.saturating_sub(1),
+            Side::Right => scroll,
+        };
+        let after = self.slots.partition_point(|slot| slot.left <= at);
+        after
+            .checked_sub(1)
+            .and_then(|item| self.slots.get(item))
+            .map_or(self.tab_width, |slot| slot.width)
+    }
+
     /// Scrolls the strip as little as it can so that the tab at `index` is
     /// all in it, or its left side, if the strip is narrower than a tab:
     /// the one that is shown is always in view. Returns whether it
@@ -1771,6 +1789,8 @@ mod tests {
         assert_eq!(layout.max_scroll(), 148);
         assert_eq!(layout.label(0), Some(Rect::new(68, 8, 88, 28)));
         assert_eq!(layout.line(0), Some(Rect::new(68, 29, 896, 31)));
+        // A step of the wheel towards the right scrolls the label out.
+        assert_eq!(layout.notch(Side::Right), 36);
         // Up to the seventh tab, which it cut, and then to the last one.
         assert!(layout.step(Side::Right));
         assert_eq!(layout.scroll(), 48);
@@ -1782,6 +1802,10 @@ mod tests {
         assert_eq!(layout.scroll(), 136);
         assert!(layout.step(Side::Left));
         assert_eq!(layout.scroll(), 36);
+        // From there, a step of the wheel scrolls the label back in, or the
+        // first tab out.
+        assert_eq!(layout.notch(Side::Left), 36);
+        assert_eq!(layout.notch(Side::Right), 100);
         assert!(layout.step(Side::Left));
         assert_eq!(layout.scroll(), 0);
         assert!(!layout.step(Side::Left));

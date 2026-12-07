@@ -865,11 +865,12 @@ impl TabBar {
 
     /// The wheel turned `delta` 120ths of a step, forward or, if it is
     /// `horizontal`, to the right, if it is positive, with the pointer on
-    /// the bar. While the tabs do not fit, they scroll a tab for each step:
-    /// towards the first one forward or to the left, and towards the last
-    /// one backward or to the right. While a button is down on the bar, it
-    /// does nothing: the middle button is the wheel, and while it is down on
-    /// a tab, the tabs stay where they are.
+    /// the bar. While the tabs do not fit, they scroll an item for each step,
+    /// a tab, a label or a counter, as the buttons on the sides: towards the
+    /// first one forward or to the left, and towards the last one backward
+    /// or to the right. While a button is down on the bar, it does nothing:
+    /// the middle button is the wheel, and while it is down on a tab, the
+    /// tabs stay where they are.
     pub fn wheel<T>(&mut self, tabs: &model::Window<T>, delta: i16, horizontal: bool) {
         if self.pressed.is_some() {
             return;
@@ -883,7 +884,12 @@ impl TabBar {
         } else {
             -i64::from(delta)
         };
-        let turn = self.wheel + towards_last * i64::from(self.layout.tab_width());
+        let towards = if towards_last < 0 {
+            Side::Left
+        } else {
+            Side::Right
+        };
+        let turn = self.wheel + towards_last * i64::from(self.layout.notch(towards));
         self.wheel = turn % WHEEL_STEP;
         let pixels = turn / WHEEL_STEP;
         if pixels != 0 {
@@ -3409,6 +3415,25 @@ mod tests {
         // ...until the pointer leaves the bar: (736 - 36) / 5.
         bar.left(&tabs);
         assert_eq!(bar.layout.tab_width(), 140);
+    }
+
+    #[test]
+    fn the_wheel_scrolls_a_label_as_a_step_of_its_own() {
+        // The label of a group before eight tabs of 100 pixels, its first
+        // one: 148 pixels of the row do not fit in the strip.
+        let (mut bar, mut tabs) = many(8);
+        tabs.new_group(id(&tabs, 0)).unwrap();
+        bar.groups_changed(&tabs);
+        assert_eq!(bar.layout.max_scroll(), 148);
+        // Backward, the label and then a tab; forward, back.
+        for (delta, scroll) in [(-120, 36), (-120, 136), (120, 36), (120, 0)] {
+            bar.wheel(&tabs, delta, false);
+            assert_eq!(bar.layout.scroll(), scroll, "{delta}");
+        }
+        // A smooth wheel scrolls the label a part at a time: a quarter of a
+        // step, 9 of its 36 pixels.
+        bar.wheel(&tabs, -30, false);
+        assert_eq!(bar.layout.scroll(), 9);
     }
 
     #[test]
