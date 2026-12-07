@@ -1,7 +1,10 @@
 //! The editing of the name of a tab, in its tab on the bar (ADR 0031): the
 //! text field of `meiga_core::ui::field`, which a double click on a tab,
 //! "Rename tab" of its menu and Ctrl+Shift+R open, with the text that the
-//! tab shows, all of it selected.
+//! tab shows, all of it selected. Since subphase 6.3, also the name of a
+//! group of tabs, in its label, which "Rename group" of its menu opens, and
+//! "Add tab to new group" with the group that it makes (ADR 0046), with the
+//! same rules.
 //!
 //! While it is open, it gets all the keys, as a menu: Enter ends it with
 //! the name, and Esc without it; the other keys are the field's, and the
@@ -26,7 +29,7 @@ use std::time::{Duration, Instant};
 
 use meiga_core::geometry::{Point, Rect, Size};
 use meiga_core::input::KeyEvent;
-use meiga_core::model::TabId;
+use meiga_core::model::{GroupId, TabId};
 use meiga_core::mouse::{Button, ClickSettings, Clicks, Modifiers};
 use meiga_core::term::Side;
 use meiga_core::text::CellChar;
@@ -48,13 +51,22 @@ pub const DRAG_REPEAT: Duration = Duration::from_millis(100);
 const VK_RETURN: u16 = 0x0d;
 const VK_ESCAPE: u16 = 0x1b;
 
+/// What a name is edited for: a tab, or a group of tabs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Owner {
+    Tab(TabId),
+    Group(GroupId),
+}
+
 /// How the editing of a name ends.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Done {
-    /// Esc, or Enter with the text that the tab showed: nothing changes.
+    /// Esc, or Enter with the text that the tab or the group showed:
+    /// nothing changes.
     Unchanged,
     /// The tab has this name from now on or, with `None`, shows again the
-    /// title of its program, or the name of its profile.
+    /// title of its program, or the name of its profile; and a group has
+    /// it, or none.
     Renamed(Option<String>),
 }
 
@@ -76,7 +88,8 @@ pub enum Edit {
 }
 
 /// Where the field is in the window: the place of the title of its tab,
-/// after its indicator; and the size of its cells, those of the bar.
+/// after its indicator, or of the name of its group, in its label; and the
+/// size of its cells, those of the bar.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Place {
     pub area: Rect,
@@ -103,7 +116,7 @@ impl Settings {
     }
 }
 
-/// What the field shows in its tab.
+/// What the field shows in its tab, or in the label of its group.
 pub struct View<'a> {
     /// The cells of the text that it shows.
     pub cells: &'a [CellChar],
@@ -113,11 +126,12 @@ pub struct View<'a> {
     pub caret: Option<u32>,
 }
 
-/// The editing of the name of a tab.
+/// The editing of the name of a tab, or of a group.
 pub struct Editor {
-    tab: TabId,
+    owner: Owner,
     field: Field,
-    /// The text that the tab showed when the editing started.
+    /// The text that the tab, or the label of the group, showed when the
+    /// editing started.
     initial: String,
     place: Place,
     clicks: Clicks,
@@ -146,11 +160,11 @@ pub struct Editor {
 }
 
 impl Editor {
-    /// The editing of the name of the tab `tab`, which shows `text`, at
-    /// `place`, with `settings`, while the window has the focus or not. It
-    /// starts at `now`, with all the text selected.
+    /// The editing of the name of `owner`, a tab or a group, which shows
+    /// `text`, at `place`, with `settings`, while the window has the focus
+    /// or not. It starts at `now`, with all the text selected.
     pub fn new(
-        tab: TabId,
+        owner: Owner,
         text: &str,
         place: Place,
         settings: Settings,
@@ -161,7 +175,7 @@ impl Editor {
         field.set_text(text);
         field.select_all();
         let mut editor = Self {
-            tab,
+            owner,
             initial: field.text().to_owned(),
             field,
             place,
@@ -182,9 +196,9 @@ impl Editor {
         editor
     }
 
-    /// The tab whose name it edits.
-    pub const fn tab(&self) -> TabId {
-        self.tab
+    /// The tab or the group whose name it edits.
+    pub const fn owner(&self) -> Owner {
+        self.owner
     }
 
     /// The field is now at `place`: the bar moved, or the window changed
@@ -264,8 +278,8 @@ impl Editor {
 
     /// How the editing ends with Enter, or a click outside the field: the
     /// text of the field, without the spaces at its ends, is the name, and
-    /// none if nothing is left; but if it is the text that the tab showed,
-    /// nothing changes.
+    /// none if nothing is left; but if it is the text that the tab or the
+    /// label showed, nothing changes.
     pub fn commit(&self) -> Done {
         let text = self.field.text();
         if text == self.initial {

@@ -107,8 +107,9 @@ const CLOSE_PRESSED_GLYPH: Rgb = CLOSE_PRESSED.mix(CLOSE_GLYPH, 179);
 const INACTIVE_GLYPH: Rgb = TEXT.mix(BAR, 128);
 
 /// The colour of a group: its colour in the dark palette of Chrome, which
-/// Chrome uses on dark frames (ADR 0045).
-const fn group_color(color: GroupColor) -> Rgb {
+/// Chrome uses on dark frames (ADR 0045). The menus of the groups show it
+/// too.
+pub(crate) const fn group_color(color: GroupColor) -> Rgb {
     match color {
         GroupColor::Blue => Rgb::new(0xa8, 0xbc, 0xff),
         GroupColor::Purple => Rgb::new(0xcb, 0x93, 0xff),
@@ -127,6 +128,10 @@ const fn group_color(color: GroupColor) -> Rgb {
 const GROUP_TEXT: Rgb = Rgb::new(0x20, 0x21, 0x24);
 /// A label under the pointer: its colour, a fifth of the way to white.
 const LABEL_HOVERED: u8 = 51;
+/// The selected text of a name that is edited in a label: on its colour,
+/// three tenths of the way to the colour of its text, as dark text stays
+/// readable on it.
+const LABEL_SELECTION: u8 = 77;
 const WHITE: Rgb = Rgb::new(0xff, 0xff, 0xff);
 /// The counter of the hidden tabs of a collapsed group: its text in the
 /// colour of the group, on that colour at a fifth over the bar, or at a
@@ -260,6 +265,18 @@ enum Press {
     Middle(TabId),
     /// The right button, on a tab.
     Right(TabId),
+    /// The right button, on the label or the counter of a group: the menu
+    /// of the group opens when it goes up there (subphase 6.3).
+    RightGroup(GroupId),
+}
+
+/// Where a name is edited: in the tab at this index, in the place of its
+/// title, or in the label of the group at this index of the groups of the
+/// window, in the place of its name (subphase 6.3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Edited {
+    Tab(usize),
+    Label(usize),
 }
 
 /// How a tab looks.
@@ -337,6 +354,9 @@ pub struct TabBar {
     hidden_before: Vec<Option<Indicator>>,
     /// The text of a counter, kept for the same reason.
     counter: String,
+    /// The group whose name is edited in its label, if one is: the label
+    /// has the widest room for its name meanwhile.
+    editing: Option<GroupId>,
 }
 
 impl TabBar {
@@ -376,6 +396,7 @@ impl TabBar {
             hidden: Vec::new(),
             hidden_before: Vec::new(),
             counter: String::new(),
+            editing: None,
         })
     }
 
@@ -429,6 +450,57 @@ impl TabBar {
         self.title(index, indicator)
             .0
             .intersection(self.layout.strip())
+    }
+
+    /// The label of the group at `group` of the groups of the window, from
+    /// the top of the tabs to the bottom of the bar, as far as the strip
+    /// shows it: the menu of the group opens below it, as the menu of a tab
+    /// below the tab.
+    pub fn label_column(&self, group: usize) -> Rect {
+        let (Some(chip), Some(column)) = (self.layout.label(group), self.layout.label_area(group))
+        else {
+            return Rect::EMPTY;
+        };
+        Rect {
+            left: chip.left,
+            right: chip.right,
+            ..column
+        }
+        .intersection(self.layout.strip())
+    }
+
+    /// Where the name of the group at `group` goes in its label, as far as
+    /// the strip shows it: there goes the field where it is edited.
+    pub fn label_text_area(&self, group: usize) -> Rect {
+        self.layout
+            .label_text(group)
+            .map_or(Rect::EMPTY, |text| text.intersection(self.layout.strip()))
+    }
+
+    /// Scrolls the tabs at once, if they do not fit, so that the label of
+    /// the group at `group` is in view: a menu opens below it, or its name
+    /// is edited in it.
+    pub fn scroll_to_label<T>(&mut self, tabs: &model::Window<T>, group: usize) {
+        if self.layout.reveal_label(group) {
+            self.relayout(tabs);
+        }
+    }
+
+    /// The name of `group` is edited in its label from now on, or, with
+    /// `None`, the name of no group: its label has the widest room for the
+    /// name meanwhile, and the whole bar is drawn again, with its scroll.
+    pub fn set_editing<T: Label>(&mut self, tabs: &model::Window<T>, group: Option<GroupId>) {
+        if mem::replace(&mut self.editing, group) != group {
+            self.groups_changed(tabs);
+        }
+    }
+
+    /// The field in the label of the group at `group` changed: the label is
+    /// drawn again.
+    pub fn group_label_changed(&mut self, group: usize) {
+        if let Some(area) = self.layout.label_area(group) {
+            self.damage(area);
+        }
     }
 
     /// The window is `width` pixels wide now: the tabs get their width
@@ -634,16 +706,18 @@ impl TabBar {
                     self.hidden[at] = hidden;
                     let indicator = hidden.map(Indicator::cells);
                     let name = text::width(group.name());
-                    let text = match (indicator, name) {
-                        (Some(indicator), 0) => indicator,
-                        // And a blank cell between them.
-                        (Some(indicator), name) => indicator + 1 + name,
-                        (None, name) => name,
+                    let text = if self.editing == Some(id) {
+                        // The widest room, for the field of its name.
+                        u32::MAX
+                    } else {
+                        cells(match (indicator, name) {
+                            (Some(indicator), 0) => indicator,
+                            // And a blank cell between them.
+                            (Some(indicator), name) => indicator + 1 + name,
+                            (None, name) => name,
+                        })
                     };
-                    self.row.push(Item::Label {
-                        group: at,
-                        text: cells(text),
-                    });
+                    self.row.push(Item::Label { group: at, text });
                     Some((id, at, collapsed))
                 });
             }
@@ -753,6 +827,7 @@ impl TabBar {
             }
             (Button::Middle, Target::Tab(id) | Target::Close(id)) => Press::Middle(id),
             (Button::Right, Target::Tab(id) | Target::Close(id)) => Press::Right(id),
+            (Button::Right, Target::Label(id) | Target::Counter(id)) => Press::RightGroup(id),
             _ => return None,
         };
         self.pressed = Some(press);
@@ -790,6 +865,8 @@ impl TabBar {
     pub fn up<T>(&mut self, tabs: &model::Window<T>, button: Button) -> Option<TabAction> {
         let press = self.pressed?;
         let on_tab = |id| self.hover.is_some_and(|hover| hover.tab() == Some(id));
+        let on_group =
+            |id| matches!(self.hover, Some(Target::Label(of) | Target::Counter(of)) if of == id);
         let action = match (press, button) {
             (Press::Close(id), Button::Left) => {
                 (self.hover == Some(Target::Close(id))).then_some(TabAction::CloseTab(id))
@@ -821,6 +898,10 @@ impl TabBar {
                 .pointer
                 .filter(|_| on_tab(id))
                 .map(|at| TabAction::Menu(id, at)),
+            (Press::RightGroup(id), Button::Right) => self
+                .pointer
+                .filter(|_| on_group(id))
+                .map(|at| TabAction::GroupMenu(id, at)),
             // Another button: the press goes on.
             _ => return None,
         };
@@ -941,15 +1022,15 @@ impl TabBar {
     /// Draws the part of the bar that is inside the clip of `canvas`: the
     /// tabs of `tabs` that the strip shows, cut to it, the active one with
     /// the colours of the terminal, `palette`, the labels, the counters and
-    /// the lines of the groups, and the buttons. In the tab at `editing.0`,
-    /// if a name is edited, its field, `editing.1`, goes in the place of the
-    /// title.
+    /// the lines of the groups, and the buttons. In the tab or the label
+    /// that `editing.0` says, if a name is edited, its field, `editing.1`,
+    /// goes in the place of the title or of the name.
     pub fn draw<T: Label>(
         &mut self,
         canvas: &mut Canvas<'_>,
         tabs: &model::Window<T>,
         palette: &Palette,
-        editing: Option<(usize, View<'_>)>,
+        editing: Option<(Edited, View<'_>)>,
     ) {
         let clip = canvas.clip();
         if !clip.intersects(self.layout.bar()) {
@@ -986,7 +1067,7 @@ impl TabBar {
                     separator: after_plain && look == Look::Plain,
                     field: editing
                         .as_ref()
-                        .filter(|(edited, _)| *edited == index)
+                        .filter(|(edited, _)| *edited == Edited::Tab(index))
                         .map(|(_, field)| field),
                     group: active_group.filter(|_| index == active),
                 };
@@ -995,7 +1076,11 @@ impl TabBar {
             after_plain = look == Look::Plain;
         }
         for (index, group) in tabs.groups().iter().enumerate() {
-            self.draw_group(&mut strip, tabs, index, group);
+            let field = editing
+                .as_ref()
+                .filter(|(edited, _)| *edited == Edited::Label(index))
+                .map(|(_, field)| field);
+            self.draw_group(&mut strip, tabs, index, group, field);
         }
         let clip = canvas.clip();
         for side in [Side::Left, Side::Right] {
@@ -1121,13 +1206,15 @@ impl TabBar {
 
     /// Draws what the clip of `canvas` has of the group at `index`, `group`:
     /// its line, below the tabs that the bar shows, but not below its active
-    /// tab, which covers it; its label; and its counter.
+    /// tab, which covers it; its label, with `field` in the place of its name
+    /// if its name is edited; and its counter.
     fn draw_group<T: Label>(
         &mut self,
         canvas: &mut Canvas<'_>,
         tabs: &model::Window<T>,
         index: usize,
         group: &Group,
+        field: Option<&View<'_>>,
     ) {
         let clip = canvas.clip();
         let color = group_color(group.color());
@@ -1157,7 +1244,7 @@ impl TabBar {
         if let Some(chip) = self.layout.label(index)
             && clip.intersects(chip)
         {
-            self.draw_label(canvas, tabs, index, group, chip, color);
+            self.draw_label(canvas, tabs, index, group, chip, field);
         }
         if let Some(chip) = self.layout.counter(index)
             && clip.intersects(chip)
@@ -1167,9 +1254,9 @@ impl TabBar {
     }
 
     /// Draws the label of the group at `index`, `group`, in `chip`: a chip
-    /// of `color`, lighter under the pointer, with the name of the group
+    /// of its colour, lighter under the pointer, with the name of the group
     /// and, if it is collapsed, the first indicator of its hidden tabs
-    /// before it, in dark text.
+    /// before it, in dark text; or, while its name is edited, `field`.
     fn draw_label<T: Label>(
         &mut self,
         canvas: &mut Canvas<'_>,
@@ -1177,9 +1264,10 @@ impl TabBar {
         index: usize,
         group: &Group,
         chip: Rect,
-        color: Rgb,
+        field: Option<&View<'_>>,
     ) {
         let id = group.id();
+        let color = group_color(group.color());
         let fill = if self
             .highlight(Target::Label(id), Press::Label(id))
             .is_some()
@@ -1192,6 +1280,18 @@ impl TabBar {
         let Some(text) = self.layout.label_text(index) else {
             return;
         };
+        if let Some(field) = field {
+            // In the part of the name that the strip shows, where the clicks
+            // of the field go: see `label_text_area`.
+            let area = text.intersection(self.layout.strip());
+            // A cell is a few dozen pixels.
+            let top = chip.top + (chip.height() as i32 - self.font.cell().height as i32) / 2;
+            let selection = fill.mix(GROUP_TEXT, LABEL_SELECTION);
+            let canvas = &mut canvas.clipped(area);
+            let at = Point::new(area.left, top);
+            self.draw_field(canvas, at, field, GROUP_TEXT, fill, selection);
+            return;
+        }
         let indicator = group
             .is_collapsed()
             .then(|| hidden_indicator(tabs, id))
@@ -1564,7 +1664,7 @@ impl TabBar {
             Press::Explorer => self.damage(self.layout.explorer()),
             Press::Scroll(side) => self.damage_scroll(side),
             Press::Caption(button) => self.damage(self.layout.caption(button)),
-            Press::Middle(_) | Press::Right(_) => {}
+            Press::Middle(_) | Press::Right(_) | Press::RightGroup(_) => {}
         }
     }
 
@@ -2735,7 +2835,12 @@ mod tests {
         let size = Size::new(1015, bar.height());
         let mut pixels = vec![0; size.area() as usize];
         let mut canvas = Canvas::new(&mut pixels, size, 1015).unwrap();
-        bar.draw(&mut canvas, &tabs, &Palette::MEIGA, Some((0, field)));
+        bar.draw(
+            &mut canvas,
+            &tabs,
+            &Palette::MEIGA,
+            Some((Edited::Tab(0), field)),
+        );
         let palette = Palette::MEIGA;
         // The selected cells on the background of the selection of the
         // terminal, and the other one on the background of the tab, which is
@@ -2810,7 +2915,12 @@ mod tests {
         let size = Size::new(1015, bar.height());
         let mut pixels = vec![0; size.area() as usize];
         let mut canvas = Canvas::new(&mut pixels, size, 1015).unwrap();
-        bar.draw(&mut canvas, &tabs, &Palette::MEIGA, Some((0, field)));
+        bar.draw(
+            &mut canvas,
+            &tabs,
+            &Palette::MEIGA,
+            Some((Edited::Tab(0), field)),
+        );
         let palette = Palette::MEIGA;
         let selected = Rect::new(60, top, 60 + 3 * width, top + height);
         assert!(text_in(
@@ -3181,6 +3291,101 @@ mod tests {
         (bar, tabs, build)
     }
 
+    #[test]
+    fn the_name_of_a_group_is_edited_in_its_label_with_the_widest_room() {
+        let (mut bar, tabs, build) = groups();
+        let before = bar.layout().label(0).unwrap();
+        // The label, from the top of the tabs to the bottom of the bar, for
+        // its menu, and where its name goes, all in the strip; none for a
+        // group that is not there.
+        let column = bar.label_column(0);
+        assert_eq!((column.left, column.right), (before.left, before.right));
+        assert_eq!((column.top, column.bottom), (0, bar.height() as i32));
+        assert_eq!(bar.label_text_area(0), bar.layout().label_text(0).unwrap());
+        assert_eq!(bar.label_column(2), Rect::EMPTY);
+        assert_eq!(bar.label_text_area(2), Rect::EMPTY);
+        // While its name is edited, the label has 120 pixels for it, and the
+        // whole bar is drawn again; the same group again changes nothing.
+        damage(&mut bar);
+        bar.set_editing(&tabs, Some(build));
+        assert_eq!(damage(&mut bar), [bar.layout().bar()]);
+        let text = bar.label_text_area(0);
+        assert_eq!(text.width(), 120);
+        assert_eq!(bar.layout().label(0).unwrap().width(), 132);
+        bar.set_editing(&tabs, Some(build));
+        assert!(!bar.has_damage());
+        // The field, in dark text on the blue, its selection darker, and its
+        // caret, two pixels wide, as high as a cell; and nothing of the name
+        // after it.
+        let cell = bar.cell();
+        let (width, height) = (cell.width as i32, cell.height as i32);
+        let chip = bar.layout().label(0).unwrap();
+        let top = chip.top + (chip.height() as i32 - height) / 2;
+        let cells: Vec<CellChar> = text::cells("web").collect();
+        let field = View {
+            cells: &cells,
+            shown: Shown {
+                caret: 3,
+                selection: 0..1,
+            },
+            caret: Some(2),
+        };
+        let size = Size::new(1015, bar.height());
+        let mut pixels = vec![0; size.area() as usize];
+        let mut canvas = Canvas::new(&mut pixels, size, 1015).unwrap();
+        bar.draw(
+            &mut canvas,
+            &tabs,
+            &Palette::MEIGA,
+            Some((Edited::Label(0), field)),
+        );
+        let blue = group_color(GroupColor::Blue);
+        let selected = Rect::new(text.left, top, text.left + width, top + height);
+        let selection = blue.mix(GROUP_TEXT, LABEL_SELECTION);
+        assert!(text_in(&pixels, selected, GROUP_TEXT, selection));
+        let other = Rect::new(text.left + width, top, text.left + 3 * width, top + height);
+        assert!(text_in(&pixels, other, GROUP_TEXT, blue));
+        let caret = text.left + 3 * width;
+        for y in [top, top + height - 1] {
+            for x in [caret, caret + 1] {
+                assert_eq!(at(&pixels, x as usize, y as usize), pixel(GROUP_TEXT));
+            }
+        }
+        for y in top..top + height {
+            for x in caret + 2..text.right {
+                assert_eq!(at(&pixels, x as usize, y as usize), pixel(blue));
+            }
+        }
+        // The field changed: only the label is drawn again.
+        damage(&mut bar);
+        bar.group_label_changed(0);
+        assert_eq!(damage(&mut bar), [bar.layout().label_area(0).unwrap()]);
+        // Done: the label gets the width of its name again.
+        bar.set_editing(&tabs, None);
+        assert_eq!(bar.layout().label(0).unwrap(), before);
+        assert_eq!(damage(&mut bar), [bar.layout().bar()]);
+    }
+
+    #[test]
+    fn the_strip_scrolls_to_a_label_for_its_menu_or_its_name() {
+        let (mut bar, mut tabs) = many(10);
+        tabs.new_group(id(&tabs, 9)).unwrap();
+        bar.groups_changed(&tabs);
+        damage(&mut bar);
+        assert_eq!(bar.layout().scroll(), 0);
+        bar.scroll_to_label(&tabs, 0);
+        assert!(bar.layout().scroll() > 0);
+        assert!(
+            bar.layout()
+                .strip()
+                .contains(bar.layout().label(0).unwrap())
+        );
+        assert_eq!(damage(&mut bar), [bar.layout().bar()]);
+        // In view already: nothing changes.
+        bar.scroll_to_label(&tabs, 0);
+        assert!(!bar.has_damage());
+    }
+
     /// The pixel `inset` pixels inside the left side of `rect`, halfway
     /// down.
     fn left_middle(rect: Rect, inset: i32) -> (usize, usize) {
@@ -3474,12 +3679,28 @@ mod tests {
         let ssh = bar.layout().tab(3);
         bar.moved(&tabs, Point::new(ssh.left + 20, 20));
         assert_eq!(bar.up(&tabs, Button::Left), None);
-        // The middle and the right buttons do nothing on it yet.
+        // The middle button does nothing on it; the right one opens the menu
+        // of the group where it goes up, on the label, and draws nothing
+        // (subphase 6.3).
         bar.moved(&tabs, on_label);
-        for button in [Button::Middle, Button::Right] {
-            assert_eq!(down(&mut bar, &tabs, button), None);
-            assert!(!bar.is_pressed());
-        }
+        assert_eq!(down(&mut bar, &tabs, Button::Middle), None);
+        assert!(!bar.is_pressed());
+        damage(&mut bar);
+        assert_eq!(down(&mut bar, &tabs, Button::Right), None);
+        assert!(bar.is_pressed());
+        assert!(!bar.has_damage());
+        let up = Point::new(on_label.x + 2, on_label.y);
+        bar.moved(&tabs, up);
+        assert_eq!(
+            bar.up(&tabs, Button::Right),
+            Some(TabAction::GroupMenu(build, up))
+        );
+        assert!(!bar.is_pressed());
+        // Away from the label, nothing; nor when another button goes up.
+        assert_eq!(down(&mut bar, &tabs, Button::Right), None);
+        assert_eq!(bar.up(&tabs, Button::Left), None);
+        bar.moved(&tabs, Point::new(ssh.left + 20, 20));
+        assert_eq!(bar.up(&tabs, Button::Right), None);
     }
 
     #[test]
@@ -3588,16 +3809,21 @@ mod tests {
             bar.up(&tabs, Button::Left),
             Some(TabAction::ExpandGroup(build))
         );
-        // Away from the counter, the press is taken back; and the middle and
-        // the right buttons do nothing on it.
+        // Away from the counter, the press is taken back; the middle button
+        // does nothing on it, and the right one opens the menu of the group
+        // (subphase 6.3).
         assert_eq!(down(&mut bar, &tabs, Button::Left), None);
         bar.moved(&tabs, Point::new(10, 20));
         assert_eq!(bar.up(&tabs, Button::Left), None);
-        bar.moved(&tabs, Point::new(x as i32, y as i32));
-        for button in [Button::Middle, Button::Right] {
-            assert_eq!(down(&mut bar, &tabs, button), None);
-            assert!(!bar.is_pressed());
-        }
+        let on_counter = Point::new(x as i32, y as i32);
+        bar.moved(&tabs, on_counter);
+        assert_eq!(down(&mut bar, &tabs, Button::Middle), None);
+        assert!(!bar.is_pressed());
+        assert_eq!(down(&mut bar, &tabs, Button::Right), None);
+        assert_eq!(
+            bar.up(&tabs, Button::Right),
+            Some(TabAction::GroupMenu(build, on_counter))
+        );
     }
 
     /// Whether `area` of `pixels` has what `draw` draws there on

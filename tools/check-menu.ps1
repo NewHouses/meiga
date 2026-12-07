@@ -49,9 +49,9 @@ from the frame that opens it. It checks that:
   and what the menu covered: the tab that is shown stays. "Close other
   tabs", on the last tab, closes the first one, on its left: its program
   ends, and the tab of the menu is shown, with one full frame;
-- with one tab, the arrows skip the separator and the disabled items, and
-  go round, and "Close tab" closes the window: meiga.exe ends with exit
-  code 0.
+- with one tab, the arrows skip the separators and the disabled items, also
+  the ones of the groups (subphase 6.3), and go round, and "Close tab"
+  closes the window: meiga.exe ends with exit code 0.
 
 As check-tabbar.ps1 does, the check moves the pointer out of the window,
 posts its messages while the thread of the window is suspended, and does not
@@ -782,11 +782,12 @@ function Get-MenuSizes {
         Gap = $gap
         Item = $item
         Separator = $separator
-        Height = 2 * ($border + $padding) + 6 * $item + $separator
+        Height = 2 * ($border + $padding) + 9 * $item + 2 * $separator
         # Beside the text: the border, the space between it and the
         # highlight, and the one between the highlight and the text, on
-        # each side.
-        Sides = 2 * ($border + $side + (Get-Scaled 11))
+        # each side; and, since subphase 6.3, the room for the chevron of
+        # Add tab to group, which opens a submenu.
+        Sides = 2 * ($border + $side + (Get-Scaled 11)) + (Get-Scaled 16)
     }
 }
 
@@ -809,18 +810,21 @@ function Get-MenuAt($Point) {
     Get-Menu $Point.X $Point.Y $Point.X $Point.Y
 }
 
-# The entries of $Menu: Rename tab, Duplicate tab, Restart tab, the
+# The entries of $Menu: Rename tab, Duplicate tab, Restart tab, a separator,
+# Add tab to new group, Add tab to group, Remove from group, another
 # separator, Close tab, Close other tabs and Close tabs to the right. Each
 # one with a point in the middle of it, X and Y, and, for an item, its
 # highlight, without the space on its sides and above and below it. Restart
-# tab is disabled while the program of the tab runs, as in all this check.
+# tab is disabled while the program of the tab runs, as in all this check,
+# and so are Add tab to group and Remove from group, without groups.
 function Get-Entries($Menu) {
     $top = $Menu.Top + $sizes.Border + $sizes.Padding
     $left = $Menu.Left + $sizes.Border + $sizes.Side
     $right = $Menu.Right - $sizes.Border - $sizes.Side
     $x = [Math]::Floor(($Menu.Left + $Menu.Right) / 2)
     $item = $sizes.Item
-    foreach ($height in $item, $item, $item, $sizes.Separator, $item, $item, $item) {
+    $separator = $sizes.Separator
+    foreach ($height in $item, $item, $item, $separator, $item, $item, $item, $separator, $item, $item, $item) {
         [pscustomobject]@{
             X = $x
             Y = $top + [Math]::Floor($height / 2)
@@ -1012,8 +1016,8 @@ try {
     }
     $entries = @(Get-Entries $menu)
     Send-Mouse @(
-        Get-Mouse $WM_MOUSEMOVE 0 $entries[4]
-        Get-Mouse $WM_LBUTTONDOWN $MK_LBUTTON $entries[4]
+        Get-Mouse $WM_MOUSEMOVE 0 $entries[8]
+        Get-Mouse $WM_LBUTTONDOWN $MK_LBUTTON $entries[8]
     )
     Wait-For { (Get-Capture) -ne [IntPtr]::Zero } { 'A press on an item of the menu did not capture the mouse.' }
     Wait-Quiet 400
@@ -1023,7 +1027,7 @@ try {
     if ((Get-Capture) -ne [IntPtr]::Zero) {
         throw 'Esc closed the menu while a button was down in it, and the window kept the mouse.'
     }
-    Send-Mouse (Get-Mouse $WM_LBUTTONUP 0 $entries[4])
+    Send-Mouse (Get-Mouse $WM_LBUTTONUP 0 $entries[8])
     Write-Host "OK: the Menu key opens the menu of the tab that is shown, below its tab ($menuWidth x $($sizes.Height) pixels, with cells $cell pixels wide), and draws only the menu; while it is open, nothing is drawn when nothing changes (1 s), nor when the program writes under it, and what it writes across its side is drawn; Esc closes it, also with a button down in it, and then the window lets the mouse go, and draws again what it covered."
 
     # 3. F10 alone goes to the program. Then Shift goes down for the
@@ -1107,8 +1111,8 @@ try {
     Send-Mouse (Get-Mouse $WM_MOUSEMOVE 0 $entries[1])
     $null = Assert-Inside $start $entries[1].Highlight 'The pointer on Duplicate tab'
     $start = @(Get-Log).Count
-    Send-Mouse (Get-Mouse $WM_MOUSEMOVE 0 $entries[4])
-    $null = Assert-Inside $start $entries[4].Highlight 'The pointer on Close tab'
+    Send-Mouse (Get-Mouse $WM_MOUSEMOVE 0 $entries[8])
+    $null = Assert-Inside $start $entries[8].Highlight 'The pointer on Close tab'
     Send-Click $entries[1]
     $copy2 = Wait-Copy @($first, $copy1) 'A click on Duplicate tab'
     Wait-Shown $copy2 @($first, $copy1) 'After a click on Duplicate tab'
@@ -1129,7 +1133,7 @@ try {
     Send-Click $point 'Right'
     Wait-Quiet 400
     $entries = @(Get-Entries $menu)
-    foreach ($disabled in $entries[2], $entries[6]) {
+    foreach ($disabled in $entries[2], $entries[10]) {
         $start = @(Get-Log).Count
         Send-Mouse (Get-Mouse $WM_MOUSEMOVE 0 $disabled)
         Assert-Nothing $start 'The pointer on a disabled item'
@@ -1162,7 +1166,7 @@ try {
     Send-Click $point 'Right'
     Wait-Quiet 400
     $start = @(Get-Log).Count
-    Send-Click $entries[6]
+    Send-Click $entries[10]
     Wait-Ended $copy1 'The program of the last tab, after Close tabs to the right'
     Wait-For { @(Get-Consoles).Count -eq 2 } { "With two tabs left, $exe does not have two consoles." }
     Wait-Shown $copy2 @($first) 'After Close tabs to the right'
@@ -1257,7 +1261,7 @@ try {
     Send-Click $point 'Right'
     Wait-Quiet 400
     $start = @(Get-Log).Count
-    Send-Click $entries[4]
+    Send-Click $entries[8]
     Wait-Ended $copy3 'The program of the tab of the menu, after Close tab'
     Wait-For { @(Get-Consoles).Count -eq 2 } { "With two tabs left, $exe does not have two consoles." }
     Wait-Shown $first @($copy2) 'After Close tab'
@@ -1276,7 +1280,7 @@ try {
     Send-Click $point 'Right'
     Wait-Quiet 400
     $start = @(Get-Log).Count
-    Send-Click $entries[5]
+    Send-Click $entries[9]
     Wait-Ended $first 'The program of the first tab, after Close other tabs'
     Wait-For { @(Get-Consoles).Count -eq 1 } { "With one tab left, $exe does not have one console." }
     Wait-Shown $copy2 @() 'After Close other tabs'
@@ -1284,17 +1288,18 @@ try {
     Assert-OneFull $start 'Close other tabs'
     Write-Host 'OK: Close tab, on a tab that is hidden, closes it, and its program ends, and draws only the bar and what the menu covered: the tab that is shown stays; Close other tabs closes all the tabs but the one of the menu, also on its left, and their programs end; the tab of the menu is shown, with one full frame.'
 
-    # 11. With one tab whose program runs, Restart tab, Close other tabs and
-    # Close tabs to the right are disabled: Down goes from Rename tab to
-    # Duplicate tab, and then, over Restart tab and the separator, to Close
-    # tab, and from it, over the disabled items, round to Rename tab; then
-    # Up goes round, over the disabled items, to Close tab. Arrows that
-    # stopped on the separator or on the disabled items, or did not go
-    # round, would end on another entry: the separator, Restart tab,
-    # Duplicate tab or Rename tab. Enter on Close tab closes the window.
+    # 11. With one tab whose program runs, Restart tab, Add tab to group,
+    # Remove from group, Close other tabs and Close tabs to the right are
+    # disabled: Down goes from Rename tab to Duplicate tab, and then, over
+    # Restart tab and the separator, to Add tab to new group, and then, over
+    # the two disabled items of the groups and the separator, to Close tab,
+    # and from it, over the disabled items, round to Rename tab; then Up
+    # goes round, over the disabled items, to Close tab. Arrows that stopped
+    # on a separator or on the disabled items, or did not go round, would
+    # end on another entry. Enter on Close tab closes the window.
     Send-Keys @(Get-Key $VK_F10 $true; Get-Key $VK_F10 $false) $shiftKeys
     Wait-Quiet 400
-    foreach ($key in $VK_DOWN, $VK_DOWN, $VK_DOWN, $VK_UP) {
+    foreach ($key in $VK_DOWN, $VK_DOWN, $VK_DOWN, $VK_DOWN, $VK_UP) {
         Send-Press $key
     }
     Send-Press $VK_RETURN
@@ -1305,7 +1310,7 @@ try {
         throw "$exe ended with exit code $($process.ExitCode) instead of 0."
     }
     Wait-Ended $copy2 'The program of the last tab'
-    Write-Host 'OK: with one tab, the arrows skip the separator and the disabled items, and go round; Close tab closes the window, and it ends with exit code 0.'
+    Write-Host 'OK: with one tab, the arrows skip the separators and the disabled items, and go round; Close tab closes the window, and it ends with exit code 0.'
     $passed = $true
 }
 finally {

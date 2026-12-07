@@ -1682,7 +1682,8 @@ try {
     # 1. The first tab, alone. The menu of the tab, which the Menu key opens,
     # gives the width of the cells of the text of the bar, which the panel
     # uses: its longest item, Close tabs to the right, has 23 characters,
-    # between a border, some space and the highlight on each side (see
+    # between a border, some space and the highlight on each side, and the
+    # room for the chevron of Add tab to group, which opens a submenu (see
     # crates/meiga-core/src/ui/menu.rs).
     $first = [int]((Invoke-Step 'start') -split ' ')[1]
     Wait-Title 'meiga-explorer-1' 'With one tab'
@@ -1698,7 +1699,7 @@ try {
         Show-Lines (Get-Frames $start)
         throw "The Menu key drew $($areas.Count) areas instead of the menu."
     }
-    $sides = 2 * ((Get-Scaled 1) + (Get-Scaled 4) + (Get-Scaled 11))
+    $sides = 2 * ((Get-Scaled 1) + (Get-Scaled 4) + (Get-Scaled 11)) + (Get-Scaled 16)
     $cell = ($areas[0].Right - $areas[0].Left - $sides) / 23
     if ($cell -lt 1 -or $cell -ne [Math]::Floor($cell)) {
         throw "The menu of the tab is $($areas[0].Right - $areas[0].Left) pixels wide: not 23 cells and $sides pixels."

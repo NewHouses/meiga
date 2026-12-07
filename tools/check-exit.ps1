@@ -46,9 +46,10 @@ It checks that:
   program gets neither the repeat of Enter nor Enter going up; and what the
   last program wrote goes to the history, where Ctrl+Shift+Home shows it;
 - while the program of a tab runs, Restart tab is disabled in the menu of
-  the tab: Shift+F10 opens it with Rename tab highlighted, and Down and Down
-  go to Close tab, past Duplicate tab, Restart tab and the separator, and
-  Enter chooses it;
+  the tab: Shift+F10 opens it with Rename tab highlighted, and Down three
+  times goes to Close tab, past Duplicate tab, Restart tab, the separator,
+  Add tab to new group, the items of the groups that are disabled without
+  groups, and the other separator, and Enter chooses it;
 - when the program ends with exit code 1 at the start of a row, the line of
   the exit code goes in that row;
 - when the program of a hidden tab ends with exit code 4, also after it
@@ -1952,8 +1953,10 @@ try {
 
     # 7. While the program of a tab runs, Restart tab is disabled in its
     # menu: Shift+F10 opens it with Rename tab highlighted, Down goes to
-    # Duplicate tab, and Down again to Close tab, past Restart tab and the
-    # separator.
+    # Duplicate tab, Down again to Add tab to new group, past Restart tab
+    # and the separator, and Down once more to Close tab, past Add tab to
+    # group and Remove from group, disabled without other groups nor a
+    # group, and the separator.
     $seventh = Open-Tab 'Ctrl+Shift+T' @($again)
     Wait-Quiet 400
     $start = @(Get-Log).Count
@@ -1961,10 +1964,10 @@ try {
     Wait-For { @(Get-Frames $start).Count -gt 0 } { 'Shift+F10 did not open the menu of the tab.' }
     Wait-Quiet 400
     $down = @((Get-Chord 'DownArrow').Messages)
-    Send-Keys ($down + $down + @((Get-Chord 'Enter').Messages))
-    Wait-Gone $seventh 'After Shift+F10, Down, Down and Enter, on the menu of a tab whose program runs, the program'
+    Send-Keys ($down + $down + $down + @((Get-Chord 'Enter').Messages))
+    Wait-Gone $seventh 'After Shift+F10, Down three times and Enter, on the menu of a tab whose program runs, the program'
     Wait-Shown $again @() 'After Close tab'
-    Write-Host 'OK: while the program of a tab runs, Restart tab is disabled in the menu of the tab: Shift+F10, Down and Down highlight Close tab, past Duplicate tab, which Enter chooses.'
+    Write-Host 'OK: while the program of a tab runs, Restart tab is disabled in the menu of the tab: Shift+F10 and Down three times highlight Close tab, past Duplicate tab and Add tab to new group, which Enter chooses.'
 
     # 8. The program ends with exit code 1 at the start of a row, below the
     # line of its number: its line goes in that row.

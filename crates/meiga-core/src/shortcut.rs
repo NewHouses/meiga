@@ -278,6 +278,9 @@ pub enum Action {
     /// Open the explorer in the folder of the tab that is shown, or close
     /// it, as the button of the bar with a folder (subphase 5.2).
     Explorer,
+    /// Open the menu of the group of the tab that is shown, or of the
+    /// nearest group, below its label (subphase 6.3).
+    GroupMenu,
     /// Copy the selection, if there is one: without it, the key goes to the
     /// program.
     Copy,
@@ -300,7 +303,7 @@ pub enum Action {
 }
 
 /// The names of the actions without a number, as `config.toml` writes them.
-const ACTIONS: [(&str, Action); 23] = [
+const ACTIONS: [(&str, Action); 24] = [
     ("new_tab", Action::NewTab),
     ("close_tab", Action::CloseTab),
     ("next_tab", Action::NextTab),
@@ -313,6 +316,7 @@ const ACTIONS: [(&str, Action); 23] = [
     ("close_other_tabs", Action::CloseOtherTabs),
     ("close_tabs_to_the_right", Action::CloseTabsToTheRight),
     ("explorer", Action::Explorer),
+    ("group_menu", Action::GroupMenu),
     ("copy", Action::Copy),
     ("paste", Action::Paste),
     ("scroll_up", Action::ScrollUp),
@@ -442,7 +446,8 @@ impl Shortcuts {
 /// profiles, the menus, copying and pasting, the history and the zoom; the
 /// ones of Chrome to show a tab by its place, the last one, the previous
 /// one and the next one; Ctrl+Shift+R, which renames the tab that is shown;
-/// and Ctrl+Shift+E, which opens the explorer, as in Visual Studio Code.
+/// Ctrl+Shift+E, which opens the explorer, as in Visual Studio Code; and
+/// Ctrl+Shift+G, which opens the menu of a group of tabs.
 /// Ctrl+T and Ctrl+W go to the program.
 fn defaults() -> Vec<(Chord, Action)> {
     const CTRL: u8 = Chord::CTRL;
@@ -463,6 +468,7 @@ fn defaults() -> Vec<(Chord, Action)> {
         (key(CTRL | SHIFT, b'R'), Action::RenameTab),
         (key(CTRL | SHIFT, b'D'), Action::DuplicateTab),
         (key(CTRL | SHIFT, b'E'), Action::Explorer),
+        (key(CTRL | SHIFT, b'G'), Action::GroupMenu),
         (key(CTRL, b'C'), Action::Copy),
         (key(CTRL | SHIFT, b'C'), Action::Copy),
         (key(CTRL, b'V'), Action::Paste),
@@ -656,6 +662,8 @@ mod tests {
         assert_eq!(action("ctrl+r"), None);
         assert_eq!(action("ctrl+shift+e"), Some(Action::Explorer));
         assert_eq!(action("ctrl+e"), None);
+        assert_eq!(action("ctrl+shift+g"), Some(Action::GroupMenu));
+        assert_eq!(action("ctrl+g"), None);
         assert_eq!(action("ctrl+shift+space"), Some(Action::ProfileMenu));
         assert_eq!(action("menu"), Some(Action::TabMenu));
         assert_eq!(action("shift+menu"), Some(Action::TabMenu));

@@ -517,6 +517,7 @@ impl TerminalView {
             Action::CloseOtherTabs => tab(TabAction::CloseAllButActive),
             Action::CloseTabsToTheRight => tab(TabAction::CloseRightOfActive),
             Action::Explorer => tab(TabAction::Explorer),
+            Action::GroupMenu => tab(TabAction::ActiveGroupMenu),
             Action::Copy => clipboard::copy(window, &self.shared, true).then_some(Response::REDRAW),
             Action::Paste => {
                 let cleared = lock(&self.shared).terminal.clear_selection();
