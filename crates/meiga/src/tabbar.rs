@@ -452,10 +452,11 @@ impl TabBar {
             .intersection(self.layout.strip())
     }
 
-    /// The label of the group at `group` of the groups of the window, from
-    /// the top of the tabs to the bottom of the bar, as far as the strip
-    /// shows it: the menu of the group opens below it, as the menu of a tab
-    /// below the tab.
+    /// The label of the group at `group` of the groups of the window, its
+    /// chip from the band above the tabs to the bottom of the bar, as the
+    /// column of the label in the row, as far as the strip shows it: the
+    /// menu of the group opens below it, as the menu of a tab below the
+    /// tab.
     pub fn label_column(&self, group: usize) -> Rect {
         let (Some(chip), Some(column)) = (self.layout.label(group), self.layout.label_area(group))
         else {
@@ -3295,9 +3296,9 @@ mod tests {
     fn the_name_of_a_group_is_edited_in_its_label_with_the_widest_room() {
         let (mut bar, tabs, build) = groups();
         let before = bar.layout().label(0).unwrap();
-        // The label, from the top of the tabs to the bottom of the bar, for
-        // its menu, and where its name goes, all in the strip; none for a
-        // group that is not there.
+        // The chip of the label, from the band above the tabs, here none,
+        // to the bottom of the bar, for its menu, and where its name goes,
+        // all in the strip; none for a group that is not there.
         let column = bar.label_column(0);
         assert_eq!((column.left, column.right), (before.left, before.right));
         assert_eq!((column.top, column.bottom), (0, bar.height() as i32));

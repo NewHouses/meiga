@@ -765,7 +765,7 @@ function Get-Bar([int]$Count) {
 }
 
 # The sizes of the menu of a tab, as meiga computes them (see
-# crates/meiga-core/src/ui/menu.rs): six items and a separator, between a
+# crates/meiga-core/src/ui/menu.rs): nine items and two separators, between a
 # border with some space inside it. Its width depends on the font, and
 # comes from the frame that opens it.
 function Get-MenuSizes {

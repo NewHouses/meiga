@@ -422,10 +422,10 @@ $colourMenu = @{
     Swatches = $true
     Arrows = $false
 }
-# The menu of a tab: Rename tab, Duplicate tab, Restart tab, Add tab to new
-# group, Add tab to group, which opens the submenu of the other groups,
-# Remove from group, Close tab, Close other tabs and Close tabs to the right;
-# the longest, the last one.
+# The menu of a tab: Rename tab, Duplicate tab, Restart tab, a separator, Add
+# tab to new group, Add tab to group, which opens the submenu of the other
+# groups, Remove from group, another separator, Close tab, Close other tabs
+# and Close tabs to the right; the longest, the last one.
 $tabMenu = @{
     Entries = 'item', 'item', 'item', '-', 'item', 'item', 'item', '-', 'item', 'item', 'item'
     Columns = 23
@@ -664,11 +664,11 @@ function Get-Shells {
 function Wait-Program([int[]]$Known, [string]$What) {
     $new = { @(Get-Shells | Where-Object { [int]$_.ProcessId -notin $Known }) }
     Wait-For { @(& $new).Count -gt 0 } { "$What did not open a tab with a program." }
-    $programs = @(& $new)
-    if ($programs.Count -ne 1) {
-        throw "$What opened $($programs.Count) tabs with programs instead of one."
+    $found = @(& $new)
+    if ($found.Count -ne 1) {
+        throw "$What opened $($found.Count) tabs with programs instead of one."
     }
-    [int]$programs[0].ProcessId
+    [int]$found[0].ProcessId
 }
 
 # The priority of the reader thread of the tab whose program is $Program,
@@ -1504,7 +1504,7 @@ try {
     # which Enter chooses: the group collapses, with the label, the tab that
     # is shown, and the counter of the other tab. The right button on the
     # counter opens the menu of the group at the pointer, and a click on its
-    # fifth item, now Expand group, expands the group.
+    # fifth entry, after the separator, now Expand group, expands the group.
     Send-Click (Get-TabPoint $row[3] $sizes)
     Wait-For { $null -ne (Get-Shown) -and (Get-Shown) -ne $first } { 'A click on the first tab of a group did not show it.' }
     $a = Get-Shown
