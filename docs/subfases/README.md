@@ -55,10 +55,11 @@ O diario do proxecto. meiga avanza en fases pequenas, e cada fase divídese en *
 | 5.6 | Rutas de WSL | [PR #51](https://github.com/NewHouses/meiga/pull/51) | [5.6-wsl.md](5.6-wsl.md) |
 | 5.7 | Porta do explorador | [PR #53](https://github.com/NewHouses/meiga/pull/53) | [5.7-porta.md](5.7-porta.md) |
 | 6.1 | Modelo de grupos | [PR #54](https://github.com/NewHouses/meiga/pull/54) | [6.1-modelo.md](6.1-modelo.md) |
+| 6.2 | Visualización | [PR #55](https://github.com/NewHouses/meiga/pull/55) | [6.2-visual.md](6.2-visual.md) |
 
 ## Mantemento
 
-Entre subfases van tamén algúns PR de mantemento, que non son parte do plan: poñen ao día as dependencias e as ferramentas, coma unha versión nova do ConPTY ou de Rust, ou unha regra de Dependabot, ou arranxan algo que quedou pendente, coma o que lles pasaba ás sesións das tabs cando meiga saía, ou que a xanela agardase a que Windows crease os programas das tabs. Cada un ten o seu documento, cos mesmos apartados ca unha subfase, e o seu identificador, M1, M2…
+Entre subfases van tamén algúns PR de mantemento, que non son parte do plan: poñen ao día as dependencias e as ferramentas, coma unha versión nova do ConPTY ou de Rust, ou unha regra de Dependabot, ou arranxan algo que quedou pendente, coma o que lles pasaba ás sesións das tabs cando meiga saía, ou que a xanela agardase a que Windows crease os programas das tabs. Os máis grandes teñen o seu documento, cos mesmos apartados ca unha subfase, e o seu identificador, M1, M2…; os pequenos, coma os de Dependabot, o [PR #45](https://github.com/NewHouses/meiga/pull/45), que sube `pin-project-lite` á 0.2.19 porque retiraran as de antes (citado na [5.3](5.3-filtro.md)), ou o [PR #52](https://github.com/NewHouses/meiga/pull/52), co Rust 1.100.1 e dúas versións máis (citado na [5.7](5.7-porta.md)), só teñen o seu PR.
 
 | Mantemento | Despois de | Título | Entrega | Documento |
 |---|---|---|---|---|

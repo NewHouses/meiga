@@ -46,8 +46,9 @@ fn check<T>(window: &Window<T>) {
 
 /// What has to hold for the groups after any change (subphase 6.1): the tabs
 /// of each group go together; the window has the groups of its tabs, and no
-/// other, once each, in the order of the bar; and the bar hides the tabs of
-/// the collapsed groups, all but the active tab.
+/// other, once each, in the order of the bar; the bar hides the tabs of the
+/// collapsed groups, all but the active tab; and, since 6.2, the tabs that
+/// the bar shows are the ones of `tabs_in_bar`, in their order.
 fn check_groups<T>(window: &Window<T>) {
     let mut order: Vec<GroupId> = Vec::new();
     for tab in window.tabs() {
@@ -86,6 +87,17 @@ fn check_groups<T>(window: &Window<T>) {
     assert!(
         window.is_in_bar(active),
         "the bar does not show the active tab"
+    );
+    let in_bar: Vec<TabId> = window.tabs_in_bar().map(Tab::id).collect();
+    let shown: Vec<TabId> = window
+        .tabs()
+        .iter()
+        .map(Tab::id)
+        .filter(|id| window.is_in_bar(*id))
+        .collect();
+    assert_eq!(
+        in_bar, shown,
+        "the tabs of the bar are not the ones it shows"
     );
 }
 
@@ -1247,6 +1259,9 @@ fn a_collapsed_group_hides_its_tabs_but_the_active_one() {
     assert!(window.group(group).unwrap().is_collapsed());
     let shown: Vec<bool> = ids.iter().map(|id| window.is_in_bar(*id)).collect();
     assert_eq!(shown, [true, false, true, false, true]);
+    // In the order of the bar, for Ctrl+1…8 and Ctrl+9 (subphase 6.2).
+    let in_bar: Vec<&str> = window.tabs_in_bar().map(|tab| *tab.content()).collect();
+    assert_eq!(in_bar, ["a", "c", "e"]);
     // When another tab is active, the bar hides it too.
     assert_eq!(window.activate(ids[0]), Ok(switched(ids[2], ids[0])));
     check(&window);

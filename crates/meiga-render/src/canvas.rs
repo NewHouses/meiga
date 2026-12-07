@@ -199,6 +199,59 @@ impl<'a> Canvas<'a> {
         }
     }
 
+    /// Fills `rect` with `color`, with its corners rounded to `radius`
+    /// pixels, or to half of its shorter side, if that is less. The pixels
+    /// on the edge of each corner mix `color` with `background`, which they
+    /// must already have, by how much of each one the rounded rectangle
+    /// covers, so that the edge looks smooth: as much as the circle of the
+    /// corner goes past the middle of the pixel, plus a half. The pixels
+    /// outside it stay as they are.
+    pub fn fill_rounded(&mut self, rect: Rect, radius: u32, color: Rgb, background: Rgb) {
+        let radius = radius.min(rect.width() / 2).min(rect.height() / 2);
+        if radius == 0 {
+            self.fill(rect, color);
+            return;
+        }
+        // A corner is a few pixels.
+        let side = radius as i32;
+        self.fill(
+            Rect::new(rect.left + side, rect.top, rect.right - side, rect.bottom),
+            color,
+        );
+        for (left, right) in [
+            (rect.left, rect.left + side),
+            (rect.right - side, rect.right),
+        ] {
+            self.fill(
+                Rect::new(left, rect.top + side, right, rect.bottom - side),
+                color,
+            );
+        }
+        let radius = radius as f32;
+        for y in 0..side {
+            for x in 0..side {
+                // From the centre of the circle, `radius` pixels from both
+                // sides of the corner, to the middle of the pixel.
+                let (across, down) = (radius - x as f32 - 0.5, radius - y as f32 - 0.5);
+                let coverage = (radius + 0.5 - across.hypot(down)).clamp(0.0, 1.0);
+                // Between 0 and 255.
+                let amount = (coverage * 255.0).round() as u8;
+                if amount == 0 {
+                    continue;
+                }
+                let shade = background.mix(color, amount);
+                for (column, row) in [
+                    (rect.left + x, rect.top + y),
+                    (rect.right - 1 - x, rect.top + y),
+                    (rect.left + x, rect.bottom - 1 - y),
+                    (rect.right - 1 - x, rect.bottom - 1 - y),
+                ] {
+                    self.fill(Rect::new(column, row, column + 1, row + 1), shade);
+                }
+            }
+        }
+    }
+
     /// Draws the coverage of a glyph whose cell has its top-left corner at
     /// `at`. `coverage` has rows of `width` bytes, and only its rectangle
     /// `ink` is drawn: each pixel with coverage takes its colour from
@@ -349,6 +402,86 @@ mod tests {
         let mut canvas = Canvas::empty();
         canvas.fill(Rect::new(0, 0, 10, 10), RED);
         assert_eq!(canvas.get(0, 0), None);
+    }
+
+    /// A grey with this value in its three channels: white over black with
+    /// that much of it.
+    const fn grey(value: u8) -> u32 {
+        pixel(Rgb::new(value, value, value))
+    }
+
+    #[test]
+    fn rounded_corners_mix_the_colour_with_the_background_on_their_edge() {
+        // The circle of radius 3 leaves out the pixel of each corner, and
+        // covers 0.58 and 0.95 of the next ones, on both of its sides: 149
+        // and 242 of 255. The other pixels are all white, also the sides
+        // between the corners, and nothing is drawn out of the rectangle.
+        let mut pixels = [0; 16 * 8];
+        let mut canvas = Canvas::new(&mut pixels, Size::new(16, 8), 16).unwrap();
+        canvas.fill_rounded(Rect::new(6, 0, 16, 8), 3, WHITE, BLACK);
+        let (o, w) = (0, pixel(WHITE));
+        let (a, b) = (grey(149), grey(242));
+        #[rustfmt::skip]
+        let expected = [
+            o, o, o, o, o, o, o, a, b, w, w, w, w, b, a, o,
+            o, o, o, o, o, o, a, w, w, w, w, w, w, w, w, a,
+            o, o, o, o, o, o, b, w, w, w, w, w, w, w, w, b,
+            o, o, o, o, o, o, w, w, w, w, w, w, w, w, w, w,
+            o, o, o, o, o, o, w, w, w, w, w, w, w, w, w, w,
+            o, o, o, o, o, o, b, w, w, w, w, w, w, w, w, b,
+            o, o, o, o, o, o, a, w, w, w, w, w, w, w, w, a,
+            o, o, o, o, o, o, o, a, b, w, w, w, w, b, a, o,
+        ];
+        assert_eq!(pixels, expected);
+    }
+
+    #[test]
+    fn rounded_corners_fit_in_the_rectangle_and_its_clip() {
+        // A radius beyond half of the shorter side is that half: 2 in a
+        // square of 4, whose corners are partly covered, and no pixel stays
+        // as it was.
+        let mut pixels = [0; 4 * 4];
+        let mut canvas = Canvas::new(&mut pixels, Size::new(4, 4), 4).unwrap();
+        canvas.fill_rounded(Rect::new(0, 0, 4, 4), 10, WHITE, BLACK);
+        assert_eq!(canvas.get(0, 0), Some(grey(97)));
+        assert_eq!(canvas.get(1, 0), Some(grey(234)));
+        assert_eq!(canvas.get(1, 1), Some(pixel(WHITE)));
+        assert!(pixels.iter().all(|&p| p != 0));
+        // Also when the shorter side is the width, or the height: 2, and not
+        // 4, which would leave the corners as they were.
+        for size in [Size::new(4, 8), Size::new(8, 4)] {
+            let mut pixels = [0; 4 * 8];
+            let mut canvas = Canvas::new(&mut pixels, size, size.width as usize).unwrap();
+            let rect = Rect::new(0, 0, size.width as i32, size.height as i32);
+            canvas.fill_rounded(rect, 10, WHITE, BLACK);
+            let (right, bottom) = (size.width - 1, size.height - 1);
+            for (x, y) in [(0, 0), (right, 0), (0, bottom), (right, bottom)] {
+                assert_eq!(canvas.get(x, y), Some(grey(97)), "{size:?}: ({x}, {y})");
+            }
+            assert!(pixels.iter().all(|&p| p != 0), "{size:?}");
+        }
+        // An odd side keeps its middle column whole.
+        let mut pixels = [0; 5 * 5];
+        let mut canvas = Canvas::new(&mut pixels, Size::new(5, 5), 5).unwrap();
+        canvas.fill_rounded(Rect::new(0, 0, 5, 5), 2, WHITE, BLACK);
+        assert_eq!(canvas.get(2, 0), Some(pixel(WHITE)));
+        assert_eq!(canvas.get(2, 4), Some(pixel(WHITE)));
+        assert_eq!(canvas.get(0, 2), Some(pixel(WHITE)));
+        assert_eq!(canvas.get(0, 0), Some(grey(97)));
+        // Without a radius, a plain rectangle.
+        let mut pixels = [0; 3 * 3];
+        let mut canvas = Canvas::new(&mut pixels, Size::new(3, 3), 3).unwrap();
+        canvas.fill_rounded(Rect::new(0, 0, 3, 3), 0, RED, BLACK);
+        assert!(pixels.iter().all(|&p| p == pixel(RED)));
+        // Cut to the clip, also the corners.
+        let mut pixels = [0; 10 * 6];
+        let mut canvas = Canvas::new(&mut pixels, Size::new(10, 6), 10).unwrap();
+        let mut clipped = canvas.clipped(Rect::new(0, 0, 2, 6));
+        clipped.fill_rounded(Rect::new(0, 0, 10, 6), 3, WHITE, BLACK);
+        assert_eq!(canvas.get(1, 0), Some(grey(149)));
+        assert_eq!(canvas.get(2, 0), Some(0));
+        assert_eq!(canvas.get(8, 0), Some(0));
+        assert_eq!(pixels.iter().filter(|&&p| p != 0).count(), 10);
     }
 
     const LINEAR: Blending = Blending {

@@ -33,11 +33,22 @@
 //! For the mouse, a tab takes the whole height of the row of tabs. It is
 //! drawn from a gap below the top of the row down to its bottom, so that
 //! the active tab, which has the colour of the terminal, looks joined to it.
+//!
+//! The groups of tabs go in the row as in Chrome (ADR 0045): before the
+//! tabs of a group goes its label, a chip of its colour with its name, with
+//! a margin on each side, and below them, a line of its colour, from its
+//! label to its last tab that the bar shows, or to its counter. A collapsed
+//! group shows only its label and, if the active tab is one of its tabs,
+//! that tab and a counter of the others, which it hides, as in Firefox. The
+//! labels and the counters keep their width, and the tabs that the bar
+//! shows share the rest, all of the same width. The strip scrolls the whole
+//! row, with its labels.
 
 use std::mem;
 
 use super::{coord, scale};
 use crate::geometry::{Point, Rect};
+use crate::mouse::WHEEL_DELTA;
 
 /// The height of the row of tabs: the whole bar while the window is
 /// maximized, and the bar without the band above the tabs otherwise.
@@ -101,6 +112,22 @@ const SEPARATOR: u32 = 16;
 /// How thick the lines of the cross, of the plus and of the glyphs of the
 /// buttons of the window are.
 const STROKE: u32 = 1;
+/// The label of a group, before its tabs, as in Chrome (ADR 0045): a chip
+/// `CHIP` high, in the middle of the tabs, with corners rounded to
+/// `CHIP_RADIUS`, and `CHIP_PADDING` on each side of its text, which takes up
+/// to `LABEL_TEXT`; without text, a square. It has `LABEL_MARGIN` on each
+/// side in the row. The counter of the tabs that a collapsed group hides is
+/// a chip as the label.
+const CHIP: u32 = 20;
+const CHIP_RADIUS: u32 = 6;
+const CHIP_PADDING: u32 = 6;
+const LABEL_TEXT: u32 = 120;
+const LABEL_MARGIN: u32 = 8;
+/// The line of the colour of a group below its tabs, `LINE_GAP` above the
+/// bottom of the bar, and the stroke of that colour around its active tab:
+/// as thick as in Chrome.
+const LINE: u32 = 2;
+const LINE_GAP: u32 = 1;
 
 /// A part of the bar.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -109,6 +136,12 @@ pub enum Part {
     Tab(usize),
     /// The close button of the tab at this index.
     Close(usize),
+    /// The label of the group at this index of the groups of the window,
+    /// with its margins.
+    Label(usize),
+    /// The counter of the tabs that the group at this index hides, with its
+    /// margins.
+    Counter(usize),
     /// The button that opens a tab.
     New,
     /// The button that opens the menu of the profiles.
@@ -156,9 +189,71 @@ pub enum Side {
     Right,
 }
 
-/// Where the parts of the bar go, for a number of tabs, a width, a scale,
-/// and the band above the tabs.
+/// What goes in the row of tabs, in the order of the bar (ADR 0045).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Item {
+    /// The tab at `index` of the window, which the bar shows, in the group
+    /// at `group` of the groups of the window, if it is in one.
+    Tab { index: usize, group: Option<usize> },
+    /// The label of the group at `group`, before its tabs, with `text`
+    /// pixels of text; without text, its chip is a square.
+    Label { group: usize, text: u32 },
+    /// The counter of the tabs that the group at `group` hides while it is
+    /// collapsed, right after its active tab, with `text` pixels of text.
+    Counter { group: usize, text: u32 },
+}
+
+impl Item {
+    /// The group that the item belongs to, if any.
+    const fn group(self) -> Option<usize> {
+        match self {
+            Self::Tab { group, .. } => group,
+            Self::Label { group, .. } | Self::Counter { group, .. } => Some(group),
+        }
+    }
+}
+
+/// An item of the row of tabs, and where it goes: how far its left side is
+/// from the start of the row, and how wide it is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Slot {
+    item: Item,
+    left: u64,
+    width: u32,
+}
+
+/// The sizes of the chips of the labels and of the counters, at the scale
+/// of the window.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Chips {
+    height: u32,
+    padding: u32,
+    /// The widest text.
+    text: u32,
+    margin: u32,
+}
+
+impl Chips {
+    /// How wide a chip with `text` pixels of text is: its text, up to the
+    /// widest, between its paddings, and at least as wide as it is high;
+    /// without text, a square.
+    fn width(self, text: u32) -> u32 {
+        text.min(self.text)
+            .saturating_add(self.padding.saturating_mul(2))
+            .max(self.height)
+    }
+
+    /// How wide the slot of a chip with `text` pixels of text is in the
+    /// row: the chip and its margins.
+    fn slot(self, text: u32) -> u32 {
+        self.width(text)
+            .saturating_add(self.margin.saturating_mul(2))
+    }
+}
+
+/// Where the parts of the bar go, for the row of tabs, a width, a scale, and
+/// the band above the tabs.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Layout {
     /// The sizes above, in pixels at the scale of the window.
     row: u32,
@@ -190,12 +285,22 @@ pub struct Layout {
     drag: u32,
     separator: u32,
     stroke: u32,
+    chips: Chips,
+    chip_radius: u32,
+    line: u32,
+    line_gap: u32,
     /// The height of the band above the row of tabs, where the pointer
     /// resizes the window: none while it is maximized.
     band: u32,
     /// The width of the bar: the one of the window.
     width: u32,
-    tabs: usize,
+    /// The row of tabs: what goes in it, in its order, and where.
+    slots: Vec<Slot>,
+    /// For the tab at each index of the window, its slot in the row, if the
+    /// bar shows it.
+    tab_slots: Vec<Option<usize>>,
+    /// How wide the whole row is.
+    row_width: u64,
     /// The width of each tab.
     tab_width: u32,
     /// The narrowest tabs do not fit: they go in the strip between the
@@ -240,14 +345,25 @@ impl Layout {
             drag: size(DRAG),
             separator: size(SEPARATOR),
             stroke,
+            chips: Chips {
+                height: size(CHIP),
+                padding: size(CHIP_PADDING),
+                text: size(LABEL_TEXT),
+                margin: size(LABEL_MARGIN),
+            },
+            chip_radius: size(CHIP_RADIUS),
+            line: size(LINE),
+            line_gap: size(LINE_GAP),
             band,
             width,
-            tabs,
+            slots: Vec::new(),
+            tab_slots: Vec::new(),
+            row_width: 0,
             tab_width: 0,
             overflow: false,
             scroll: 0,
         };
-        layout.fit();
+        layout.set_row(plain(tabs));
         layout
     }
 
@@ -273,22 +389,52 @@ impl Layout {
         self.band = band;
     }
 
-    /// The bar is now `width` pixels wide, with `tabs` tabs: the tabs get
-    /// their width again, and the strip keeps its scroll, as far as it can.
-    pub fn resize(&mut self, width: u32, tabs: usize) {
+    /// The bar is now `width` pixels wide: the tabs get their width again,
+    /// and the strip keeps its scroll, as far as it can.
+    pub fn resize(&mut self, width: u32) {
         self.width = width;
-        self.tabs = tabs;
         self.fit();
     }
 
-    /// The bar has `tabs` tabs now, fewer, because some closed while the
+    /// The row has the items of `row` now, in their order: the tabs get
+    /// their width again, also if they kept it, and the strip keeps its
+    /// scroll, as far as it can.
+    pub fn set_row(&mut self, row: impl IntoIterator<Item = Item>) {
+        self.fill(row);
+        self.fit();
+    }
+
+    /// The row has the items of `row` now, after some tabs closed while the
     /// pointer was on it: the others keep their width, and the strip its
     /// scroll, so that the tab on the right of the one that closed goes
     /// where that one was, and its close button under the pointer (ADR
     /// 0025). What they leave on the right stays empty until the bar is
-    /// resized.
-    pub fn keep_widths(&mut self, tabs: usize) {
-        self.tabs = tabs;
+    /// resized, or the tabs get their width again. A row that no longer fits
+    /// with that width, as when a label or a counter comes in, lets the tabs
+    /// get their width at once: the buttons after the row never take the
+    /// room to drag the window (ADR 0045).
+    pub fn keep_widths(&mut self, row: impl IntoIterator<Item = Item>) {
+        self.fill(row);
+        self.place();
+        if !self.overflow && self.row_width > u64::from(self.room()) {
+            self.fit();
+        }
+    }
+
+    /// The tabs get their width again, with the same row: after they kept
+    /// it.
+    pub fn refit(&mut self) {
+        self.fit();
+    }
+
+    /// Whether the row has the items of `row`, in their order.
+    pub fn has_row(&self, row: &[Item]) -> bool {
+        self.slots.len() == row.len()
+            && self
+                .slots
+                .iter()
+                .zip(row)
+                .all(|(slot, item)| slot.item == *item)
     }
 
     /// The height of the whole bar: the band and the row of tabs.
@@ -303,10 +449,6 @@ impl Layout {
 
     pub const fn width(&self) -> u32 {
         self.width
-    }
-
-    pub const fn tabs(&self) -> usize {
-        self.tabs
     }
 
     pub const fn tab_width(&self) -> u32 {
@@ -329,8 +471,7 @@ impl Layout {
         if !self.overflow {
             return 0;
         }
-        let row = (self.tabs as u64).saturating_mul(self.tab_width.into());
-        u32::try_from(row.saturating_sub(self.viewport().into())).unwrap_or(u32::MAX)
+        u32::try_from(self.row_width.saturating_sub(self.viewport().into())).unwrap_or(u32::MAX)
     }
 
     /// Whether the strip can scroll towards `side`.
@@ -370,27 +511,39 @@ impl Layout {
 
     /// The tab at `index`, as it is drawn: from the gap below the top of
     /// the row of tabs to the bottom of the bar. While the tabs scroll, it
-    /// may be out of the strip, in part or all of it.
+    /// may be out of the strip, in part or all of it. A tab that the bar
+    /// does not show, hidden in a collapsed group, is empty, where the row
+    /// ends.
     pub fn tab(&self, index: usize) -> Rect {
-        let left = self.start().saturating_add(signed(
-            (index as u64).saturating_mul(u64::from(self.tab_width)),
-        ));
+        let (left, width) = match self.tab_slot(index) {
+            Some(slot) => (self.start().saturating_add(signed(slot.left)), slot.width),
+            None => (self.start().saturating_add(signed(self.row_width)), 0),
+        };
         Rect::new(
             clamped(left),
             coord(self.top().into()),
-            clamped(left.saturating_add(self.tab_width.into())),
+            clamped(left.saturating_add(width.into())),
             coord(self.height().into()),
         )
     }
 
     /// What changes when the tab at `index` changes how it looks: its whole
     /// column of the row of tabs, and the separator on its right, which
-    /// belongs to the next tab, as far as they are in the strip.
+    /// belongs to the next tab, as far as they are in the strip. Nothing, if
+    /// the bar does not show it.
     pub fn tab_area(&self, index: usize) -> Rect {
+        if self.tab_slot(index).is_none() {
+            return Rect::EMPTY;
+        }
         let tab = self.tab(index);
         let band = coord(self.band.into());
         Rect::new(tab.left, band, tab.right.saturating_add(1), tab.bottom)
             .intersection(self.strip())
+    }
+
+    /// Whether the row has the tab at `index`: the bar shows it.
+    pub fn shows(&self, index: usize) -> bool {
+        self.tab_slot(index).is_some()
     }
 
     /// The close button of the tab at `index`, or `None` if the tab is too
@@ -430,9 +583,12 @@ impl Layout {
     }
 
     /// The separator on the left of the tab at `index`, between it and the
-    /// previous one, or `None` for the first tab.
+    /// tab before it in the row, or `None` if a label, a counter or nothing
+    /// is before it, or the bar does not show it.
     pub fn separator(&self, index: usize) -> Option<Rect> {
-        if index == 0 || index >= self.tabs {
+        let slot = self.tab_slots.get(index).copied().flatten()?;
+        let before = self.slots.get(slot.checked_sub(1)?)?;
+        if !matches!(before.item, Item::Tab { .. }) {
             return None;
         }
         let tab = self.tab(index);
@@ -445,14 +601,116 @@ impl Layout {
         ))
     }
 
-    /// The button that opens a tab: after the last one or, while the tabs do
-    /// not fit, after the button that scrolls them to the right.
+    /// The label of the group at `group`, as it is drawn: its chip, without
+    /// its margins, in the middle of the height of the tabs. `None` if the
+    /// row does not have it. While the tabs scroll, it may be out of the
+    /// strip, in part or all of it.
+    pub fn label(&self, group: usize) -> Option<Rect> {
+        self.find(|item| matches!(item, Item::Label { group: of, .. } if of == group))
+            .map(|slot| self.chip(slot))
+    }
+
+    /// What changes when the label of the group at `group` changes how it
+    /// looks: its column of the row, with its margins, as far as it is in
+    /// the strip.
+    pub fn label_area(&self, group: usize) -> Option<Rect> {
+        self.find(|item| matches!(item, Item::Label { group: of, .. } if of == group))
+            .map(|slot| self.column(slot))
+    }
+
+    /// Where the text of the label of the group at `group` goes: its chip,
+    /// without its paddings.
+    pub fn label_text(&self, group: usize) -> Option<Rect> {
+        self.label(group).map(|chip| self.text(chip))
+    }
+
+    /// The counter of the tabs that the group at `group` hides, as it is
+    /// drawn: its chip, as the one of a label. `None` if the row does not
+    /// have it.
+    pub fn counter(&self, group: usize) -> Option<Rect> {
+        self.find(|item| matches!(item, Item::Counter { group: of, .. } if of == group))
+            .map(|slot| self.chip(slot))
+    }
+
+    /// What changes when that counter changes how it looks: its column of
+    /// the row, as far as it is in the strip.
+    pub fn counter_area(&self, group: usize) -> Option<Rect> {
+        self.find(|item| matches!(item, Item::Counter { group: of, .. } if of == group))
+            .map(|slot| self.column(slot))
+    }
+
+    /// Where the text of that counter goes: its chip, without its paddings.
+    pub fn counter_text(&self, group: usize) -> Option<Rect> {
+        self.counter(group).map(|chip| self.text(chip))
+    }
+
+    /// The line of the colour of the group at `group` below its tabs, as
+    /// thick as [`line_width`](Self::line_width), a little above the bottom
+    /// of the bar: from the left of its label to the right of its last tab,
+    /// or of the counter of the tabs that it hides. `None` if the row shows
+    /// only its label, or not even that.
+    pub fn line(&self, group: usize) -> Option<Rect> {
+        let label = self
+            .slots
+            .iter()
+            .position(|slot| matches!(slot.item, Item::Label { group: of, .. } if of == group))?;
+        let last = self
+            .slots
+            .iter()
+            .rposition(|slot| slot.item.group() == Some(group))?;
+        if last <= label {
+            return None;
+        }
+        let end = self.slots[last];
+        let right = match end.item {
+            Item::Counter { .. } => self.chip(end).right,
+            Item::Tab { .. } | Item::Label { .. } => clamped(
+                self.start()
+                    .saturating_add(signed(end.left.saturating_add(end.width.into()))),
+            ),
+        };
+        let bottom = coord(self.height().saturating_sub(self.line_gap).into());
+        Some(Rect::new(
+            self.chip(self.slots[label]).left,
+            bottom - coord(self.line.into()),
+            right,
+            bottom,
+        ))
+    }
+
+    /// How thick the line of a group is, and the stroke of its colour
+    /// around its active tab.
+    pub const fn line_width(&self) -> u32 {
+        self.line
+    }
+
+    /// The radius of the rounded corners of the chips.
+    pub const fn chip_radius(&self) -> u32 {
+        self.chip_radius
+    }
+
+    /// The part of the row of tabs that the strip shows, as high as the
+    /// bar: its tabs, labels and counters. On its right, it may have room
+    /// to drag the window.
+    pub fn row_area(&self) -> Rect {
+        let left = self.start();
+        Rect::new(
+            clamped(left),
+            0,
+            clamped(left.saturating_add(signed(self.row_width))),
+            coord(self.height().into()),
+        )
+        .intersection(self.strip())
+    }
+
+    /// The button that opens a tab: after the row of tabs or, while the tabs
+    /// do not fit, after the button that scrolls them to the right.
     pub fn new_tab(&self) -> Rect {
         let gap = coord(self.gap.into());
         let left = if self.overflow {
             self.strip().right + coord(self.scroll_button.into()) + gap
         } else {
-            self.tab(self.tabs).left + gap
+            clamped(self.start().saturating_add(signed(self.row_width))) + gap
         };
         let top = coord(self.top().into());
         Rect::new(
@@ -615,22 +873,32 @@ impl Layout {
             }
         }
         let from_start = i64::from(at.x) - self.start();
-        if self.tab_width == 0 || !across(self.strip()) || from_start < 0 {
+        if !across(self.strip()) || from_start < 0 {
             return Some(Part::Empty);
         }
-        // `from_start` is not negative.
-        let index =
-            usize::try_from(from_start as u64 / u64::from(self.tab_width)).unwrap_or(usize::MAX);
-        if index >= self.tabs {
+        let from_start = from_start.unsigned_abs();
+        // The last item that starts at the point or before it: the point is
+        // on it, if it does not end before it.
+        let after = self.slots.partition_point(|slot| slot.left <= from_start);
+        let Some(slot) = after.checked_sub(1).and_then(|last| self.slots.get(last)) else {
+            return Some(Part::Empty);
+        };
+        if from_start >= slot.left.saturating_add(slot.width.into()) {
             return Some(Part::Empty);
         }
-        let on_close = self
-            .close(index)
-            .is_some_and(|close| close.contains_point(at));
-        Some(if on_close {
-            Part::Close(index)
-        } else {
-            Part::Tab(index)
+        Some(match slot.item {
+            Item::Tab { index, .. } => {
+                let on_close = self
+                    .close(index)
+                    .is_some_and(|close| close.contains_point(at));
+                if on_close {
+                    Part::Close(index)
+                } else {
+                    Part::Tab(index)
+                }
+            }
+            Item::Label { group, .. } => Part::Label(group),
+            Item::Counter { group, .. } => Part::Counter(group),
         })
     }
 
@@ -642,26 +910,108 @@ impl Layout {
         self.scroll_to(target.unsigned_abs())
     }
 
-    /// Scrolls the strip a tab towards `side`, as the buttons do: until the
-    /// first tab that it hides on that side, even in part, is all in it,
-    /// as in Firefox. Returns whether it scrolled.
+    /// Scrolls the strip an item towards `side`, as the buttons do: until
+    /// the first tab, label or counter that it hides on that side, even in
+    /// part, is all in it, as in Firefox. Returns whether it scrolled.
     pub fn step(&mut self, side: Side) -> bool {
-        if self.tab_width == 0 {
-            return false;
-        }
-        let width = u64::from(self.tab_width);
         let scroll = u64::from(self.scroll);
         let target = match side {
-            // The first tab that is all in the strip, and the one before.
-            Side::Left => scroll.div_ceil(width).saturating_sub(1) * width,
+            // The first item that is all in the strip, and the one before.
+            Side::Left => {
+                let first = self.slots.partition_point(|slot| slot.left < scroll);
+                first
+                    .checked_sub(1)
+                    .and_then(|before| self.slots.get(before))
+                    .map_or(0, |slot| slot.left)
+            }
             Side::Right => {
                 let viewport = u64::from(self.viewport());
-                // The first tab that is not all in the strip.
-                let hidden = (scroll + viewport) / width;
-                ((hidden + 1) * width).saturating_sub(viewport)
+                let end = scroll.saturating_add(viewport);
+                // The first item that is not all in the strip.
+                let hidden = self
+                    .slots
+                    .partition_point(|slot| slot.left.saturating_add(slot.width.into()) <= end);
+                match self.slots.get(hidden) {
+                    Some(slot) => slot
+                        .left
+                        .saturating_add(slot.width.into())
+                        .saturating_sub(viewport),
+                    None => return false,
+                }
             }
         };
         self.scroll_to(target)
+    }
+
+    /// Scrolls the strip `turn` 120ths of a step of the wheel towards the
+    /// last tab or, if it is negative, towards the first one, an item for
+    /// each step, as the buttons: the item that the left side of the strip
+    /// is on, towards the last tab, or the one that it goes into, towards
+    /// the first one, goes by whole, and what is left of the turn goes on to
+    /// the next item, at its width. So a part of a step scrolls that part
+    /// of an item, the strip keeps how far into its items it is, and a label
+    /// is a step of its own wherever the strip starts (ADR 0045). While all
+    /// the items are tabs, a step is a tab, as since 2.8. `rest` is how far
+    /// the strip is past its scroll, in 120ths of a pixel, which this takes
+    /// and leaves for the next turn. Returns whether it scrolled.
+    pub fn wheel(&mut self, turn: i64, rest: &mut u32) -> bool {
+        let step = u64::from(WHEEL_DELTA.unsigned_abs());
+        let last = u64::from(self.max_scroll()).saturating_mul(step);
+        let mut at = u64::from(self.scroll)
+            .saturating_mul(step)
+            .saturating_add(u64::from(*rest))
+            .min(last);
+        let forward = turn > 0;
+        // The item that the turn starts in.
+        let before = if forward { at } else { at.saturating_sub(1) };
+        let point = before / step;
+        let mut item = self
+            .slots
+            .partition_point(|slot| slot.left <= point)
+            .saturating_sub(1);
+        // How far the turn goes, in 120ths of a pixel at the width of
+        // `item`.
+        let mut travel = self.slots.get(item).map_or(0, |slot| {
+            turn.unsigned_abs().saturating_mul(slot.width.into())
+        });
+        while travel > 0 {
+            let Some(slot) = self.slots.get(item) else {
+                break;
+            };
+            let start = slot.left.saturating_mul(step);
+            let end = slot
+                .left
+                .saturating_add(slot.width.into())
+                .saturating_mul(step);
+            let room = if forward {
+                end.saturating_sub(at)
+            } else {
+                at.saturating_sub(start)
+            };
+            if travel < room {
+                at = if forward { at + travel } else { at - travel };
+                break;
+            }
+            at = if forward { end } else { start };
+            let next = if forward {
+                item.checked_add(1)
+            } else {
+                item.checked_sub(1)
+            };
+            let Some((next, width)) =
+                next.and_then(|next| Some((next, self.slots.get(next)?.width)))
+            else {
+                break;
+            };
+            travel = (travel - room)
+                .saturating_mul(width.into())
+                .checked_div(slot.width.into())
+                .unwrap_or(0);
+            item = next;
+        }
+        let at = at.min(last);
+        *rest = u32::try_from(at % step).unwrap_or(0);
+        self.scroll_to(at / step)
     }
 
     /// Scrolls the strip as little as it can so that the tab at `index` is
@@ -669,12 +1019,14 @@ impl Layout {
     /// the one that is shown is always in view. Returns whether it
     /// scrolled.
     pub fn reveal(&mut self, index: usize) -> bool {
-        if !self.overflow || index >= self.tabs {
+        if !self.overflow {
             return false;
         }
-        let width = u64::from(self.tab_width);
-        let left = (index as u64).saturating_mul(width);
-        let right = left.saturating_add(width);
+        let Some(slot) = self.tab_slot(index).copied() else {
+            return false;
+        };
+        let left = slot.left;
+        let right = left.saturating_add(slot.width.into());
         let scroll = u64::from(self.scroll);
         let viewport = u64::from(self.viewport());
         let target = if left < scroll {
@@ -694,9 +1046,9 @@ impl Layout {
         mem::replace(&mut self.scroll, scroll) != scroll
     }
 
-    /// Where the first tab is, or would be: after the button that opens the
-    /// explorer and the gaps on its sides or, while the tabs do not fit, at
-    /// the left of the strip, minus its scroll.
+    /// Where the row starts, its first item, or where it would be: after the
+    /// button that opens the explorer and the gaps on its sides or, while the
+    /// tabs do not fit, at the left of the strip, minus its scroll.
     fn start(&self) -> i64 {
         if self.overflow {
             i64::from(self.strip().left) - i64::from(self.scroll)
@@ -750,16 +1102,117 @@ impl Layout {
     }
 
     /// Gives the tabs their width: the widest one if they fit, and otherwise
-    /// all alike, as wide as they fit, down to the narrowest one; below it,
-    /// they keep it, and the strip scrolls them. The scroll stays, as far as
-    /// the strip can scroll.
+    /// all alike, as wide as they fit next to the labels and the counters,
+    /// down to the narrowest one; below it, they keep it, and the strip
+    /// scrolls them. The scroll stays, as far as the strip can scroll.
     fn fit(&mut self) {
-        let tabs = u32::try_from(self.tabs.max(1)).unwrap_or(u32::MAX);
-        let width = (self.room() / tabs).min(self.max_tab);
+        let (mut fixed, mut tabs) = (0_u64, 0_u64);
+        for slot in &self.slots {
+            match slot.item {
+                Item::Tab { .. } => tabs += 1,
+                Item::Label { text, .. } | Item::Counter { text, .. } => {
+                    fixed = fixed.saturating_add(self.chips.slot(text).into());
+                }
+            }
+        }
+        let room = u64::from(self.room()).saturating_sub(fixed);
+        let width = u32::try_from(room / tabs.max(1))
+            .unwrap_or(u32::MAX)
+            .min(self.max_tab);
         self.overflow = width < self.min_tab;
         self.tab_width = if self.overflow { self.min_tab } else { width };
+        self.place();
         self.scroll = self.scroll.min(self.max_scroll());
     }
+
+    /// Puts each item of the row right after the one before it, the tabs
+    /// with their width, and keeps the slot of each tab.
+    fn place(&mut self) {
+        let (chips, tab_width) = (self.chips, self.tab_width);
+        let mut left = 0_u64;
+        self.tab_slots.clear();
+        for (at, slot) in self.slots.iter_mut().enumerate() {
+            slot.left = left;
+            slot.width = match slot.item {
+                Item::Tab { index, .. } => {
+                    if self.tab_slots.len() <= index {
+                        self.tab_slots.resize(index + 1, None);
+                    }
+                    self.tab_slots[index] = Some(at);
+                    tab_width
+                }
+                Item::Label { text, .. } | Item::Counter { text, .. } => chips.slot(text),
+            };
+            left = left.saturating_add(slot.width.into());
+        }
+        self.row_width = left;
+    }
+
+    /// The row has the items of `row`, without their places yet.
+    fn fill(&mut self, row: impl IntoIterator<Item = Item>) {
+        self.slots.clear();
+        self.slots.extend(row.into_iter().map(|item| Slot {
+            item,
+            left: 0,
+            width: 0,
+        }));
+    }
+
+    /// The first slot of the row whose item is `wanted`.
+    fn find(&self, wanted: impl Fn(Item) -> bool) -> Option<Slot> {
+        self.slots.iter().copied().find(|slot| wanted(slot.item))
+    }
+
+    /// The slot of the tab at `index`, if the bar shows it.
+    fn tab_slot(&self, index: usize) -> Option<&Slot> {
+        let slot = self.tab_slots.get(index).copied().flatten()?;
+        self.slots.get(slot)
+    }
+
+    /// The chip of a label or a counter in `slot`: without its margins, in
+    /// the middle of the height of the tabs.
+    fn chip(&self, slot: Slot) -> Rect {
+        let left = self
+            .start()
+            .saturating_add(signed(slot.left))
+            .saturating_add(self.chips.margin.into());
+        let width = slot
+            .width
+            .saturating_sub(self.chips.margin.saturating_mul(2));
+        let top = self.top() + self.tab_height().saturating_sub(self.chips.height) / 2;
+        Rect::new(
+            clamped(left),
+            coord(top.into()),
+            clamped(left.saturating_add(width.into())),
+            coord(top.saturating_add(self.chips.height).into()),
+        )
+    }
+
+    /// The column of the row of tabs of `slot`, below the band, as far as it
+    /// is in the strip.
+    fn column(&self, slot: Slot) -> Rect {
+        let left = self.start().saturating_add(signed(slot.left));
+        Rect::new(
+            clamped(left),
+            coord(self.band.into()),
+            clamped(left.saturating_add(slot.width.into())),
+            coord(self.height().into()),
+        )
+        .intersection(self.strip())
+    }
+
+    /// Where the text of `chip` goes: inside its paddings.
+    fn text(&self, chip: Rect) -> Rect {
+        let padding = coord(self.chips.padding.into());
+        let left = chip.left.saturating_add(padding);
+        let right = chip.right.saturating_sub(padding).max(left);
+        Rect::new(left, chip.top, right, chip.bottom)
+    }
+}
+
+/// A row of `tabs` tabs outside the groups, all shown.
+fn plain(tabs: usize) -> impl Iterator<Item = Item> {
+    (0..tabs).map(|index| Item::Tab { index, group: None })
 }
 
 /// A distance of the row of tabs as a signed number of pixels.
@@ -990,7 +1443,7 @@ mod tests {
         // 1015 - the button of the explorer, 28, and 4 gaps of 4 - the
         // buttons of 28 and 24 - the room to drag of 45 - the buttons of the
         // window, 3 × 46 = 736.
-        layout.resize(1015, 7);
+        layout.set_row(plain(7));
         assert_eq!(layout.tab_width(), 105);
         assert!(!layout.overflows());
         assert_eq!(layout.strip(), layout.bar());
@@ -1004,17 +1457,17 @@ mod tests {
         assert_eq!(layout.title(6), Rect::new(674, 4, 743, 32));
         // Down to 100 pixels: seven of them fit in 979 pixels, and not in
         // 978.
-        layout.resize(979, 7);
+        layout.resize(979);
         assert_eq!(layout.tab_width(), 100);
         assert!(!layout.overflows());
-        layout.resize(978, 7);
+        layout.resize(978);
         assert!(layout.overflows());
     }
 
     #[test]
     fn the_narrowest_tabs_that_do_not_fit_go_in_a_strip_between_two_buttons() {
         let mut layout = three();
-        layout.resize(1015, 8);
+        layout.set_row(plain(8));
         assert!(layout.overflows());
         assert_eq!(layout.tab_width(), 100);
         // 736 - the two buttons of 24 = 688.
@@ -1050,7 +1503,8 @@ mod tests {
         assert!(!layout.can_scroll(left));
         assert!(layout.can_scroll(right));
         // A window narrower than the buttons: the strip has no room.
-        layout.resize(20, 2);
+        layout.set_row(plain(2));
+        layout.resize(20);
         assert!(layout.strip().is_empty());
         assert_eq!(layout.max_scroll(), 200);
     }
@@ -1090,18 +1544,18 @@ mod tests {
         assert_eq!(layout.scroll(), 112);
         // A narrower window keeps the scroll, and a wider one, as far as it
         // can: 1065 - 279 - 48 = 738, of the 800 of the tabs.
-        layout.resize(915, 8);
+        layout.resize(915);
         assert_eq!(layout.scroll(), 112);
-        layout.resize(1065, 8);
+        layout.resize(1065);
         assert_eq!(layout.scroll(), 62);
         // Once they fit, it does not scroll: (1215 - 279) / 8 = 117.
-        layout.resize(1215, 8);
+        layout.resize(1215);
         assert!(!layout.overflows());
         assert_eq!(layout.scroll(), 0);
         assert!(!layout.reveal(7));
         // A strip narrower than a tab shows its left side: 365 - 279 - 48 =
         // 38.
-        layout.resize(365, 8);
+        layout.resize(365);
         assert!(layout.reveal(1));
         assert_eq!(layout.scroll(), 100);
     }
@@ -1111,22 +1565,22 @@ mod tests {
         // While they fit, the + follows the last tab.
         let mut layout = Layout::new(96, 1015, 5, 0);
         assert_eq!(layout.tab_width(), 147);
-        layout.keep_widths(4);
+        layout.keep_widths(plain(4));
         assert_eq!(layout.tab_width(), 147);
         assert_eq!(layout.new_tab(), Rect::new(628, 4, 656, 32));
-        layout.resize(1015, 4);
+        layout.set_row(plain(4));
         assert_eq!(layout.tab_width(), 184);
         // Scrolled to the end, the place of the last tab stays empty.
         let mut layout = Layout::new(96, 1015, 10, 0);
         assert!(layout.scroll_by(1000));
         assert_eq!(layout.scroll(), 312);
-        layout.keep_widths(9);
+        layout.keep_widths(plain(9));
         assert!(layout.overflows());
         assert_eq!(layout.scroll(), 312);
         assert!(!layout.can_scroll(Side::Right));
         assert_eq!(layout.part_at(Point::new(747, 31)), Some(Part::Empty));
         assert_eq!(layout.part_at(Point::new(647, 31)), Some(Part::Tab(8)));
-        layout.resize(1015, 9);
+        layout.set_row(plain(9));
         assert_eq!(layout.scroll(), 212);
     }
 
@@ -1236,5 +1690,301 @@ mod tests {
         assert_eq!(part(100, 32), None);
         assert_eq!(part(-1, 10), None);
         assert_eq!(part(1015, 10), None);
+    }
+
+    // The groups (subphase 6.2, ADR 0045).
+
+    /// The tab at `index`, in the group at `group`.
+    const fn grouped(index: usize, group: usize) -> Item {
+        Item::Tab {
+            index,
+            group: Some(group),
+        }
+    }
+
+    /// The tab at `index`, outside the groups.
+    const fn alone(index: usize) -> Item {
+        Item::Tab { index, group: None }
+    }
+
+    /// A bar 1015 pixels wide, at 100 %, maximized, with `row`.
+    fn with_row(row: &[Item]) -> Layout {
+        let mut layout = Layout::new(96, 1015, 0, 0);
+        layout.set_row(row.iter().copied());
+        layout
+    }
+
+    #[test]
+    fn a_label_goes_before_the_tabs_of_its_group_which_share_the_rest_of_the_room() {
+        let row = [
+            alone(0),
+            Item::Label { group: 0, text: 63 },
+            grouped(1, 0),
+            grouped(2, 0),
+        ];
+        let layout = with_row(&row);
+        assert!(layout.has_row(&row));
+        // A chip of 63 + 2 × 6 = 75, and its margins of 8: 91. The tabs share
+        // the other 736 - 91 = 645.
+        assert_eq!(layout.tab_width(), 215);
+        assert!(!layout.overflows());
+        assert_eq!(layout.tab(0), Rect::new(36, 4, 251, 32));
+        assert_eq!(layout.label(0), Some(Rect::new(259, 8, 334, 28)));
+        assert_eq!(layout.label_text(0), Some(Rect::new(265, 8, 328, 28)));
+        assert_eq!(layout.label_area(0), Some(Rect::new(251, 0, 342, 32)));
+        assert_eq!(layout.tab(1), Rect::new(342, 4, 557, 32));
+        assert_eq!(layout.tab(2), Rect::new(557, 4, 772, 32));
+        assert_eq!(layout.new_tab(), Rect::new(776, 4, 804, 32));
+        assert_eq!(layout.row_area(), Rect::new(36, 0, 772, 32));
+        // The line, 2 high and 1 above the bottom, from the chip to the last
+        // tab of the group.
+        assert_eq!(layout.line(0), Some(Rect::new(259, 29, 772, 31)));
+        assert_eq!(layout.line_width(), 2);
+        assert_eq!(layout.chip_radius(), 6);
+        // No separator next to a label, and one between two tabs.
+        assert_eq!(layout.separator(1), None);
+        assert_eq!(layout.separator(2), Some(Rect::new(557, 10, 558, 26)));
+        // The label takes its margins for the pointer.
+        let part = |x, y| layout.part_at(Point::new(x, y));
+        assert_eq!(part(250, 20), Some(Part::Tab(0)));
+        assert_eq!(part(251, 20), Some(Part::Label(0)));
+        assert_eq!(part(300, 0), Some(Part::Label(0)));
+        assert_eq!(part(341, 31), Some(Part::Label(0)));
+        assert_eq!(part(342, 20), Some(Part::Tab(1)));
+        assert_eq!(part(771, 20), Some(Part::Tab(2)));
+        assert_eq!(part(772, 20), Some(Part::Empty));
+    }
+
+    #[test]
+    fn a_collapsed_group_with_the_active_tab_shows_its_label_that_tab_and_a_counter() {
+        // Tabs 1 and 3 are hidden.
+        let layout = with_row(&[
+            alone(0),
+            Item::Label { group: 0, text: 0 },
+            grouped(2, 0),
+            Item::Counter { group: 0, text: 14 },
+            alone(4),
+        ]);
+        // A square chip of 20 and a counter of 14 + 12 = 26, with their
+        // margins, 36 and 42: the three tabs share 736 - 78 = 658.
+        assert_eq!(layout.tab_width(), 219);
+        assert_eq!(layout.tab(0), Rect::new(36, 4, 255, 32));
+        assert_eq!(layout.label(0), Some(Rect::new(263, 8, 283, 28)));
+        assert_eq!(layout.tab(2), Rect::new(291, 4, 510, 32));
+        assert_eq!(layout.counter(0), Some(Rect::new(518, 8, 544, 28)));
+        assert_eq!(layout.counter_text(0), Some(Rect::new(524, 8, 538, 28)));
+        assert_eq!(layout.counter_area(0), Some(Rect::new(510, 0, 552, 32)));
+        assert_eq!(layout.tab(4), Rect::new(552, 4, 771, 32));
+        // Below the label, the active tab and the counter.
+        assert_eq!(layout.line(0), Some(Rect::new(263, 29, 544, 31)));
+        // The hidden tabs have nothing, where the row ends.
+        for hidden in [1, 3] {
+            assert!(!layout.shows(hidden));
+            assert_eq!(layout.tab(hidden), Rect::new(771, 4, 771, 32));
+            assert!(layout.tab(hidden).is_empty());
+            assert_eq!(layout.tab_area(hidden), Rect::EMPTY);
+            assert_eq!(layout.close(hidden), None);
+            assert!(layout.title(hidden).is_empty());
+            assert_eq!(layout.separator(hidden), None);
+        }
+        assert_eq!(layout.separator(2), None);
+        assert_eq!(layout.separator(4), None);
+        assert!(layout.shows(2) && layout.shows(4) && !layout.shows(5));
+        let part = |x| layout.part_at(Point::new(x, 20));
+        assert_eq!(part(290), Some(Part::Label(0)));
+        assert_eq!(part(291), Some(Part::Tab(2)));
+        assert_eq!(part(510), Some(Part::Counter(0)));
+        assert_eq!(part(551), Some(Part::Counter(0)));
+        assert_eq!(part(552), Some(Part::Tab(4)));
+    }
+
+    #[test]
+    fn a_group_collapsed_without_the_active_tab_has_only_its_label() {
+        let layout = with_row(&[alone(0), Item::Label { group: 0, text: 35 }, alone(3)]);
+        assert!(layout.label(0).is_some());
+        assert_eq!(layout.line(0), None);
+        assert_eq!(layout.counter(0), None);
+        assert_eq!(layout.counter_area(0), None);
+        // A group that is not in the row has nothing.
+        assert_eq!(layout.label(1), None);
+        assert_eq!(layout.label_area(1), None);
+        assert_eq!(layout.label_text(1), None);
+        assert_eq!(layout.line(1), None);
+        assert_eq!(layout.counter_text(1), None);
+    }
+
+    #[test]
+    fn a_chip_holds_up_to_120_pixels_of_text_and_is_never_narrower_than_high() {
+        let layout = with_row(&[
+            Item::Label {
+                group: 0,
+                text: 500,
+            },
+            grouped(0, 0),
+        ]);
+        assert_eq!(layout.label(0), Some(Rect::new(44, 8, 176, 28)));
+        assert_eq!(layout.label_text(0).map(Rect::width), Some(120));
+        let layout = with_row(&[Item::Label { group: 0, text: 5 }, grouped(0, 0)]);
+        assert_eq!(layout.label(0).map(Rect::width), Some(20));
+        let layout = with_row(&[
+            Item::Label { group: 0, text: 0 },
+            grouped(0, 0),
+            Item::Counter { group: 0, text: 7 },
+        ]);
+        assert_eq!(layout.counter(0).map(Rect::width), Some(20));
+    }
+
+    #[test]
+    fn the_strip_scrolls_the_labels_with_the_tabs_an_item_at_a_time() {
+        let mut row = vec![Item::Label { group: 0, text: 0 }];
+        row.extend((0..8).map(|index| grouped(index, 0)));
+        let mut layout = with_row(&row);
+        // (736 - 36) / 8 = 87 is less than 100: a row of 36 + 800 in a strip
+        // of 688.
+        assert!(layout.overflows());
+        assert_eq!(layout.tab_width(), 100);
+        assert_eq!(layout.strip(), Rect::new(60, 0, 748, 32));
+        assert_eq!(layout.max_scroll(), 148);
+        assert_eq!(layout.label(0), Some(Rect::new(68, 8, 88, 28)));
+        assert_eq!(layout.line(0), Some(Rect::new(68, 29, 896, 31)));
+        // Up to the seventh tab, which it cut, and then to the last one.
+        assert!(layout.step(Side::Right));
+        assert_eq!(layout.scroll(), 48);
+        assert!(layout.step(Side::Right));
+        assert_eq!(layout.scroll(), 148);
+        assert!(!layout.step(Side::Right));
+        // Back, a tab at a time, and the label is a step of its own.
+        assert!(layout.step(Side::Left));
+        assert_eq!(layout.scroll(), 136);
+        assert!(layout.step(Side::Left));
+        assert_eq!(layout.scroll(), 36);
+        assert!(layout.step(Side::Left));
+        assert_eq!(layout.scroll(), 0);
+        assert!(!layout.step(Side::Left));
+        assert!(layout.reveal(7));
+        assert_eq!(layout.scroll(), 148);
+        // The label, out of the strip, has nothing to draw again.
+        assert_eq!(layout.label_area(0), Some(Rect::EMPTY));
+        assert!(layout.reveal(0));
+        assert_eq!(layout.scroll(), 36);
+        assert_eq!(layout.part_at(Point::new(60, 20)), Some(Part::Tab(0)));
+        // A tab that the row does not have does not scroll the strip.
+        assert!(!layout.reveal(8));
+        assert_eq!(layout.scroll(), 36);
+    }
+
+    #[test]
+    fn the_wheel_scrolls_an_item_a_step_wherever_the_strip_starts() {
+        // The label, 36 pixels, and eight tabs of 100: 148 pixels of the row
+        // do not fit in the strip.
+        let mut row = vec![Item::Label { group: 0, text: 0 }];
+        row.extend((0..8).map(|index| grouped(index, 0)));
+        let mut layout = with_row(&row);
+        assert_eq!(layout.max_scroll(), 148);
+        let mut rest = 0;
+        // A part of a step scrolls that part of the item that the strip is
+        // on: a quarter of the label, 9 of its 36 pixels, and the rest of it;
+        // half a step, half of the first tab; and, back, three quarters, its
+        // 50 pixels and a quarter of the label.
+        for (turn, scroll) in [(30, 9), (90, 36), (60, 86), (-90, 27)] {
+            assert!(layout.wheel(turn, &mut rest));
+            assert_eq!((layout.scroll(), rest), (scroll, 0), "{turn}");
+        }
+        // What does not make a whole pixel waits for the next turn, in 120ths
+        // of a pixel: a 120th of a step of the label is 36 of them.
+        assert!(!layout.wheel(1, &mut rest));
+        assert_eq!((layout.scroll(), rest), (27, 36));
+        assert!(layout.wheel(3, &mut rest));
+        assert_eq!((layout.scroll(), rest), (28, 24));
+        assert!(!layout.wheel(0, &mut rest));
+        assert_eq!((layout.scroll(), rest), (28, 24));
+        // Two steps in a turn are two items: back past the start; and then
+        // the label and the first tab, and, past the end, as far as the strip
+        // can, 12 pixels into the second one, with nothing past it; and then
+        // nothing.
+        assert!(layout.wheel(-240, &mut rest));
+        assert_eq!((layout.scroll(), rest), (0, 0));
+        assert!(!layout.wheel(-120, &mut rest));
+        assert!(layout.wheel(240, &mut rest));
+        assert_eq!((layout.scroll(), rest), (136, 0));
+        assert!(layout.wheel(130, &mut rest));
+        assert_eq!((layout.scroll(), rest), (148, 0));
+        assert!(!layout.wheel(120, &mut rest));
+        // Back, each item goes by whole, and the strip keeps 12 in 100 of
+        // each one: 12 pixels into the first tab, also from past the end, as
+        // when the row gets narrower; 4 pixels and 39 120ths into the label,
+        // a step of its own too; and then the start.
+        rest = 60;
+        assert!(layout.wheel(-120, &mut rest));
+        assert_eq!((layout.scroll(), rest), (48, 0));
+        assert!(layout.wheel(-120, &mut rest));
+        assert_eq!((layout.scroll(), rest), (4, 39));
+        assert!(layout.wheel(-120, &mut rest));
+        assert_eq!((layout.scroll(), rest), (0, 0));
+    }
+
+    #[test]
+    fn tabs_closed_in_place_keep_their_width_next_to_a_label() {
+        let mut layout = with_row(&[
+            alone(0),
+            Item::Label { group: 0, text: 0 },
+            grouped(1, 0),
+            grouped(2, 0),
+        ]);
+        // (736 - 36) / 3.
+        assert_eq!(layout.tab_width(), 233);
+        let row = [alone(0), Item::Label { group: 0, text: 0 }, grouped(1, 0)];
+        layout.keep_widths(row);
+        assert!(layout.has_row(&row));
+        assert_eq!(layout.tab_width(), 233);
+        assert_eq!(layout.tab(1), Rect::new(305, 4, 538, 32));
+        assert_eq!(layout.new_tab(), Rect::new(542, 4, 570, 32));
+        layout.refit();
+        assert_eq!(layout.tab_width(), 240);
+        assert!(!layout.has_row(&row[..2]));
+        assert!(!layout.has_row(&[alone(0), Item::Label { group: 0, text: 7 }, grouped(1, 0)]));
+        // A row that grows meanwhile, with the label of a collapsed group
+        // more, does not fit with the width that the tabs kept, 3 * 233 + 72
+        // in 736: they get their width again, (736 - 72) / 3, and the button
+        // + stays out of the room to drag the window.
+        layout.set_row([
+            alone(0),
+            Item::Label { group: 0, text: 0 },
+            grouped(1, 0),
+            grouped(2, 0),
+        ]);
+        layout.keep_widths([
+            alone(0),
+            Item::Label { group: 0, text: 0 },
+            grouped(1, 0),
+            grouped(2, 0),
+            Item::Label { group: 1, text: 0 },
+        ]);
+        assert_eq!(layout.tab_width(), 221);
+        assert_eq!(layout.new_tab(), Rect::new(775, 4, 803, 32));
+    }
+
+    #[test]
+    fn the_sizes_of_the_groups_follow_the_scale_and_the_band() {
+        let mut layout = Layout::new(144, 2243, 0, 0);
+        layout.set_row([
+            Item::Label { group: 0, text: 0 },
+            grouped(0, 0),
+            grouped(1, 0),
+        ]);
+        // A chip of 30 with margins of 12: the tabs share 1824 - 54, up to
+        // the widest, 360.
+        assert_eq!(layout.tab_width(), 360);
+        assert_eq!(layout.label(0), Some(Rect::new(66, 12, 96, 42)));
+        assert_eq!(layout.tab(1), Rect::new(468, 6, 828, 48));
+        assert_eq!(layout.line(0), Some(Rect::new(66, 43, 828, 46)));
+        assert_eq!(layout.line_width(), 3);
+        assert_eq!(layout.chip_radius(), 9);
+        // Below the band.
+        let mut layout = Layout::new(96, 1015, 0, 8);
+        layout.set_row([Item::Label { group: 0, text: 0 }, grouped(0, 0)]);
+        assert_eq!(layout.label(0), Some(Rect::new(44, 16, 64, 36)));
+        assert_eq!(layout.label_area(0), Some(Rect::new(36, 8, 72, 40)));
+        assert_eq!(layout.line(0), Some(Rect::new(44, 37, 312, 39)));
     }
 }

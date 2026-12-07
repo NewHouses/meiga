@@ -102,7 +102,7 @@ use std::time::{Duration, Instant};
 use meiga_core::explorer::path::THIS_PC;
 use meiga_core::geometry::{GridSize, Point, Rect, Size};
 use meiga_core::input::{ControlKeys, KeyEncoder, KeyEvent};
-use meiga_core::model::{self, Close, Closed, Switch, TabId};
+use meiga_core::model::{self, Close, Closed, Group, GroupId, Switch, TabId};
 use meiga_core::paste::Paste;
 use meiga_core::profile::Launch;
 use meiga_core::shell;
@@ -121,6 +121,7 @@ use crate::explorer::{self, Cannot, ExplorerView, Threads};
 use crate::frames::{self, Scene};
 use crate::menu::MenuView;
 use crate::mouse::Response;
+use crate::options::GroupOption;
 use crate::rename::{Done, Edit, Editor, Place, Settings};
 use crate::scrollbar::ScrollBar;
 use crate::session::{self, AtPrompt, Exit, NewFolder, Shared, lock};
@@ -158,9 +159,10 @@ pub enum TabAction {
     /// Show the previous tab or, from the first one, the last.
     Previous,
     /// Show the tab at this place of the bar, from 0, if there is one: the
-    /// keyboard asked for it.
+    /// keyboard asked for it. The tabs that a collapsed group hides have no
+    /// place, as in Firefox and Chrome (ADR 0045).
     Nth(usize),
-    /// Show the last tab: the keyboard asked for it.
+    /// Show the last tab of the bar: the keyboard asked for it.
     Last,
     /// Find the shells again, and open a tab with the profile at this place
     /// of the menu of the profiles, from 0, at the end, and show it, if
@@ -171,6 +173,10 @@ pub enum TabAction {
     Close,
     /// Show this tab.
     Activate(TabId),
+    /// Collapse this group, or expand it: a click on its label (ADR 0045).
+    ToggleGroup(GroupId),
+    /// Expand this group: a click on the counter of its hidden tabs.
+    ExpandGroup(GroupId),
     /// Close this tab, and its session, asking first if its shell runs a
     /// command. The last one closes the window.
     CloseTab(TabId),
@@ -839,6 +845,35 @@ impl Tabs {
         };
         tabs.title_bar(window);
         Ok(tabs)
+    }
+
+    /// Opens the groups of the command line (`--group`), after the first
+    /// tab, in their order: the tabs of each one with the default profile,
+    /// at the end, in a new group with its name and its colour (subphase
+    /// 6.2). The first tab stays the active one.
+    pub fn open_groups(&mut self, window: &Window, groups: &[GroupOption]) {
+        if groups.is_empty() {
+            return;
+        }
+        for group in groups {
+            let opened: Vec<TabId> = (0..group.tabs)
+                .filter_map(|_| self.open_tab(window, self.shells.default_launch(), None, None))
+                .collect();
+            let Some((&first, rest)) = opened.split_first() else {
+                continue;
+            };
+            let Ok(id) = self.tabs.new_group(first) else {
+                continue;
+            };
+            // None of them fails: the tabs and the group were just made.
+            for &tab in rest {
+                let _ = self.tabs.add_to_group(tab, id);
+            }
+            let _ = self.tabs.rename_group(id, group.name.clone());
+            let _ = self.tabs.recolor_group(id, group.color);
+        }
+        self.bar.tabs_changed(&self.tabs);
+        self.title_bar(window);
     }
 
     pub const fn view(&self) -> &TerminalView {
@@ -1593,14 +1628,31 @@ impl Tabs {
             TabAction::Next => self.tabs.activate_next(),
             TabAction::Previous => self.tabs.activate_previous(),
             TabAction::Nth(index) => {
-                let id = self.tabs.tabs().get(index).map(|tab| tab.id());
+                let id = self.tabs.tabs_in_bar().nth(index).map(model::Tab::id);
                 id.and_then(|id| self.select(id))
             }
             TabAction::Last => {
-                let id = self.tabs.tabs().last().map(|tab| tab.id());
+                let id = self.tabs.tabs_in_bar().last().map(model::Tab::id);
                 id.and_then(|id| self.select(id))
             }
             TabAction::Activate(id) => self.select(id),
+            TabAction::ToggleGroup(group) => {
+                let changed = match self.tabs.group(group).map(Group::is_collapsed) {
+                    Some(true) => self.tabs.expand_group(group).is_ok(),
+                    Some(false) => self.tabs.collapse_group(group).is_ok(),
+                    None => false,
+                };
+                if changed {
+                    self.bar.groups_changed(&self.tabs);
+                }
+                return redraw(self.bar.has_damage());
+            }
+            TabAction::ExpandGroup(group) => {
+                if self.tabs.expand_group(group).is_ok() {
+                    self.bar.groups_changed(&self.tabs);
+                }
+                return redraw(self.bar.has_damage());
+            }
             TabAction::Close => return self.close_asking(window, active, now),
             TabAction::CloseTab(id) => return self.close_asking(window, id, now),
             TabAction::CloseOthers(id) => {

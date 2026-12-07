@@ -1921,7 +1921,7 @@ mod tests {
                 keyboard: Keyboard::default(),
             };
             let _installed = Installed::new(window.handle(), &state);
-            window.set_title_bar(TitleBar::new(layout, false));
+            window.set_title_bar(TitleBar::new(&layout, false));
             let captions = layout.captions();
             let corner = TOP_LEFT_CORNER - side;
             let bottom = i32::try_from(size.height).unwrap();

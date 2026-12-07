@@ -97,7 +97,9 @@ impl App {
                     || shells.default_launch(),
                     |command| shells.command_line(command),
                 );
-                Content::Terminal(Box::new(Tabs::new(window, first, shells)?))
+                let mut tabs = Tabs::new(window, first, shells)?;
+                tabs.open_groups(window, &options.groups);
+                Content::Terminal(Box::new(tabs))
             }
         };
         let mut frames = Frames::new(window, &mut content, trace, options.marks)?;

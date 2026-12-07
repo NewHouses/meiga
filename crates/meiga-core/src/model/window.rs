@@ -217,6 +217,17 @@ impl<T> Window<T> {
             .is_some_and(|index| self.is_in_bar_at(index))
     }
 
+    /// The tabs that the tab bar shows ([`is_in_bar`](Self::is_in_bar)), in
+    /// its order: Ctrl+1…8 and Ctrl+9 count them, as Firefox and Chrome do
+    /// (ADR 0045).
+    pub fn tabs_in_bar(&self) -> impl Iterator<Item = &Tab<T>> {
+        self.tabs
+            .iter()
+            .enumerate()
+            .filter(|(index, _)| self.is_in_bar_at(*index))
+            .map(|(_, tab)| tab)
+    }
+
     /// The groups, in the order of the tab bar.
     pub fn groups(&self) -> &[Group] {
         &self.groups
