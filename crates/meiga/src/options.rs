@@ -249,6 +249,21 @@ mod tests {
     }
 
     #[test]
+    fn the_command_line_can_only_have_valid_unicode() {
+        // A lone surrogate, which the command line of Windows can have: in
+        // the program, also after --, and in one of its arguments.
+        let wrong = OsString::from_wide(&[u16::from(b'a'), 0xD800]);
+        let error: Result<Options, String> =
+            Err("The command line can only have valid Unicode: a\u{FFFD}".into());
+        assert_eq!(Options::parse([wrong.clone()]), error);
+        assert_eq!(Options::parse(["--".into(), wrong.clone()]), error);
+        assert_eq!(
+            Options::parse(["pwsh".into(), "-File".into(), wrong]),
+            error
+        );
+    }
+
+    #[test]
     fn groups_open_after_the_first_tab_in_their_order() {
         let options = parse(&[
             "--group",
