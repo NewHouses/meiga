@@ -11258,11 +11258,11 @@ O que é un punto da xanela para Windows: a resposta de `WM_NCHITTEST` para el, 
 
 | Variante | Que é | Para Windows | Que fai Windows |
 |---|---|---|---|
-| `Client` | Unha parte de meiga: as tabs, os seus ×, desde a 6.2 as etiquetas e os contadores dos grupos, o +, o ▾, os botóns de desprazamento, desde a 5.2 o botón do explorador, e o terminal; e, cun menú de meiga aberto, tamén as partes libres da barra. | `HTCLIENT` | Nada: as mensaxes do rato van á xanela, coma sempre. |
+| `Client` | Unha parte de meiga: as tabs, os seus ×, desde a 6.2 as etiquetas e os contadores dos grupos, o +, o ▾, os botóns de desprazamento, desde a 5.2 o botón do explorador, e o terminal; e, cun menú de meiga aberto, tamén as partes libres da barra e, desde a 6.3, os botóns da xanela. | `HTCLIENT` | Nada: as mensaxes do rato van á xanela, coma sempre. |
 | `Caption` | As partes libres da barra, sen un menú aberto: os ocos e o sitio para arrastrar a xanela. | `HTCAPTION` | Arrastra a xanela, levala a un bordo da pantalla colócaa alí, e un dobre clic maximízaa ou restáuraa (decisión 5). O botón dereito non abre nada: o menú da xanela ábreo meiga-win (decisión 6). |
 | `Top` | A banda enriba das tabs, coa xanela restaurada. | `HTTOP` | Redimensiona a xanela desde o seu bordo de arriba (decisión 2). |
 | `TopLeft` | O principio da banda, xunto ao lado esquerdo da xanela. | `HTTOPLEFT` | Redimensiona a xanela en diagonal, desde a esquina de arriba á esquerda. |
-| `Minimize`, `Maximize` e `Close` | Os botóns da xanela. | `HTMINBUTTON`, `HTMAXBUTTON` e `HTCLOSE` | Co punteiro parado no de maximizar, mostra os *snap layouts* de Windows 11. Os clics neles non os fai Windows: van á barra do programa (decisión 4). |
+| `Minimize`, `Maximize` e `Close` | Os botóns da xanela, sen un menú de meiga aberto. | `HTMINBUTTON`, `HTMAXBUTTON` e `HTCLOSE` | Co punteiro parado no de maximizar, mostra os *snap layouts* de Windows 11. Os clics neles non os fai Windows: van á barra do programa (decisión 4). |
 
 - Non hai ningunha variante para o marco dos lados e de abaixo: dío `DefWindowProcW`, antes de preguntar a `hit`. Tampouco unha esquina de arriba á dereita: alí van os botóns da xanela, que chegan ata o bordo de arriba e gañan á banda.
 - É `Copy`, coma `Part`: un byte, que vai por valor.
@@ -11286,7 +11286,7 @@ pub struct TitleBar {
 | `band` | Desde a 6.2: o alto da banda enriba das tabs, xa coma unha coordenada. |
 | `captions` | Desde a 6.2: os tres botóns da xanela, de esquerda a dereita, na orde de `CaptionButton::ALL`. |
 | `parts` | Desde a 6.2: as partes da barra que son de meiga debaixo da banda, coma columnas, coma di o seu comentario: o botón do explorador, o ‹, a parte da fila que mostra a franxa ([`row_area`](#a-fila-na-franxa-row_area)), o ›, o + e o ▾. As que a barra non ten, os botóns de desprazamento mentres as tabs caben, van baleiras. |
-| `menu` | Se hai un menú de meiga aberto, o dunha tab ou o dos perfís: entón un clic en calquera sitio só o pecha, así que a barra non arrastra a xanela ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), decisión 10, que concreta a decisión 8 do [ADR 0021](../adr/0021-os-menus-e-o-menu-da-tab.md)). |
+| `menu` | Se hai un menú de meiga aberto, o dunha tab ou o dos perfís: entón un clic en calquera sitio só o pecha, así que a barra non arrastra a xanela, e desde a 6.3 os botóns da xanela tamén son área cliente ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), decisión 10, que concreta a decisión 8 do [ADR 0021](../adr/0021-os-menus-e-o-menu-da-tab.md)). |
 
 Ata a 6.1, no canto dos catro primeiros, gardaba a disposición enteira, `layout`, que era `Copy`.
 
@@ -11324,6 +11324,9 @@ pub fn hit(&self, at: Point, corner: i32) -> Hit {
     let across = |rect: Rect| (rect.left..rect.right).contains(&at.x);
     for (button, rect) in CaptionButton::ALL.into_iter().zip(self.captions) {
         if across(rect) {
+            if self.menu {
+                return Hit::Client;
+            }
             return match button {
                 CaptionButton::Minimize => Hit::Minimize,
                 CaptionButton::Maximize => Hit::Maximize,
@@ -11349,14 +11352,14 @@ pub fn hit(&self, at: Point, corner: i32) -> Hit {
 **`hit`** dá o que é para Windows o punto `at`, en coordenadas da área cliente, sendo os primeiros `corner` píxeles desde o seu lado esquerdo a esquina do bordo de arriba, que redimensiona a xanela tamén cara á esquerda: o que di del a disposición da barra ([`part_at`](#o-que-hai-debaixo-dun-punto-part_at)), coma di o seu comentario. Ata a 6.1, preguntáballe a ela, e un `match` miraba a parte; desde a 6.2, mira as columnas que garda, nesta orde:
 
 1. **Fóra da barra**, `Client`: o terminal.
-2. **Un botón da xanela**, nas súas columnas: ese botón, a calquera altura da barra, tamén na banda, e tamén cun menú aberto. A *closure* `across` mira só a columna, coma en `part_at`: o punto xa está na barra.
+2. **Un botón da xanela**, nas súas columnas: ese botón, a calquera altura da barra, tamén na banda; e, desde a 6.3, cun menú aberto, `Client`, tamén na banda. A *closure* `across` mira só a columna, coma en `part_at`: o punto xa está na barra.
 3. **A banda** (por riba de `band`): `TopLeft` nos primeiros `corner` píxeles, e `Top` no resto, tamén cun menú aberto, e tamén por riba das tabs e dos outros botóns, que non chegan a ela. A comparación é `<`: a fila `band`, a primeira debaixo da banda, xa non é dela. Coa xanela maximizada, a banda mide 0, e ningún punto está nela.
 4. **Cun menú aberto, ou nas columnas dunha parte de meiga**, `Client`: as tabs, os seus ×, desde a 6.2 as etiquetas e os contadores, o +, o ▾, os botóns de desprazamento e, desde a 5.2, o botón do explorador; e, cun menú aberto, tamén as partes libres. `any` mira as seis columnas, e as baleiras non casan con ningún punto.
 5. **O resto**, `Caption`, a barra de título: as partes libres da barra, sen un menú aberto. Son os ocos, á esquerda da fila ou do ‹, que desde a 5.2 son os dous lados do botón do explorador, entre a fila e o + ou entre o › e o +, e á dereita do ▾, onde empeza o sitio para arrastrar a xanela; e o sitio que deixan as tabs pechadas co rato mentres as outras manteñen o seu ancho ([`keep_widths`](#as-tabs-no-seu-sitio-ao-pechar-co-rato-keep_widths)).
 
 **Por que esta orde.** Cada caso só se mira se os de antes non responderon, e cada un vai antes ca o que lle podería quitar os seus puntos:
 
-- **Os botóns da xanela, primeiro**, porque son sempre os seus botóns: chegan ata o bordo de arriba e gañan á banda ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), decisión 2), e cun menú aberto seguen sendo botóns, cos *snap layouts* (decisión 10). Coa xanela maximizada, a fila de arriba da pantalla é tamén a dos botóns, e o último píxel da dereita é o de pechar: o punteiro levado contra a esquina da pantalla cae nel, coma di a lei de Fitts, coma no Windows 11.
+- **Os botóns da xanela, primeiro**, porque, sen un menú aberto, son sempre os seus botóns: chegan ata o bordo de arriba e gañan á banda ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), decisión 2), e cun menú aberto, desde a 6.3, son de meiga, coma as partes libres: un clic neles xa só pechaba o menú, e así Windows 11 non abre os *snap layouts* enriba dun menú que os tape (decisión 10). Coa xanela maximizada, a fila de arriba da pantalla é tamén a dos botóns, e o último píxel da dereita é o de pechar: o punteiro levado contra a esquina da pantalla cae nel, coma di a lei de Fitts, coma no Windows 11.
 - **A banda, antes ca o menú**, porque redimensiona a xanela tamén cun menú aberto, e empezar a redimensionar pecha o menú ([ADR 0021](../adr/0021-os-menus-e-o-menu-da-tab.md), decisión 9).
 - **As partes libres, despois do menú**: cun menú aberto, un clic nelas é un clic fóra del, que só o pecha, e non empeza a arrastrar nin maximiza a xanela.
 
@@ -11389,13 +11392,13 @@ Coa banda de 8, coma coa xanela restaurada a 96 DPI, `restored_the_band_resizes_
 | (832, 8) e (2, 8) | `Caption` | As partes libres, na primeira fila debaixo da banda. |
 | (100, 40) | `Client` | O terminal, debaixo da barra, que coa banda mide 40. |
 
-E coa banda e un menú de meiga aberto, `with_a_menu_open_the_bar_is_for_meiga_but_the_edge_and_the_buttons_are_not` comproba:
+E coa banda e un menú de meiga aberto, `with_a_menu_open_the_bar_and_its_buttons_are_for_meiga_but_not_the_edge` comproba (ata a 6.3, `with_a_menu_open_the_bar_is_for_meiga_but_the_edge_and_the_buttons_are_not`, co botón de pechar coma o seu botón):
 
 | Punto | Para Windows | Por que |
 |---|---|---|
 | (832, 10) e (2, 20) | `Client` | As partes libres: un clic nelas só pecha o menú. |
 | (100, 7) e (0, 0) | `Top` e `TopLeft` | A banda e a súa esquina seguen redimensionando a xanela. |
-| (992, 0) | `Close` | O botón de pechar segue sendo o seu botón. |
+| (877, 20), (923, 39) e (992, 0) | `Client` | Desde a 6.3, os botóns da xanela, tamén na banda: un clic neles só pecha o menú. |
 | (100, 20) | `Client` | A primeira tab, coma sempre. |
 
 ### Onde se abre o menú da xanela co teclado: `menu_corner`
@@ -11438,7 +11441,7 @@ pub fn min_client(dpi: u32, band: u32) -> Size {
 |---|---|
 | `maximized_the_bar_drags_the_window_and_its_top_row_belongs_to_what_is_below` | Sen banda, coma coa xanela maximizada, a primeira táboa de [`hit`](#o-que-é-cada-punto-hit): os botóns da xanela, tamén na fila de arriba, ata o último píxel da dereita; as partes libres, a barra de título, tamén na fila de arriba; e as tabs, os seus botóns, desde a 5.2 o botón do explorador, o terminal e o que queda fóra da barra, a área cliente. Ningún punto é o bordo de arriba: a fila de arriba da pantalla é do que hai debaixo dela (decisión 2). |
 | `restored_the_band_resizes_the_window_but_not_under_its_buttons` | Coa banda de 8, coma coa xanela restaurada a 96 DPI, a segunda táboa: a banda é o bordo de arriba, e os seus primeiros 10 píxeles, a súa esquina, ata a súa última fila; os botóns da xanela, tamén na banda; e, desde a fila 8, a tab é a área cliente, e as partes libres, a barra de título. |
-| `with_a_menu_open_the_bar_is_for_meiga_but_the_edge_and_the_buttons_are_not` | Coa banda e un menú aberto, a terceira táboa: as partes libres son a área cliente, pero a banda segue sendo o bordo de arriba, coa súa esquina, e o botón de pechar, o seu botón. |
+| `with_a_menu_open_the_bar_and_its_buttons_are_for_meiga_but_not_the_edge` | Coa banda e un menú aberto, a terceira táboa: as partes libres e, desde a 6.3, os botóns da xanela son a área cliente, pero a banda segue sendo o bordo de arriba, coa súa esquina. |
 | `the_keyboard_opens_the_menu_of_the_window_below_the_bar` | `menu_corner`: (0, 40) coa banda de 8, debaixo da barra enteira, e non (0, 32), debaixo só da fila; (0, 32) sen banda, coma maximizada; e (0, 59) a 144 DPI, cunha tab en 1475 píxeles, coa banda de 11 e a fila de 48. |
 | `the_window_is_at_least_as_big_as_the_narrowest_bar` | `min_client`: 427 × 40 a 96 DPI, coa banda de 8; 535 × 40 a 120 DPI, sen banda, coa fila de 40; e 641 × 59 a 144 DPI, coa banda de 11 e a fila de 48. Ata a 5.1, 395, 495 e 593 de ancho. |
 | `windows_gets_for_each_point_what_the_layout_of_the_bar_says` | Desde a 6.2. Coma di o comentario de `expected`, Windows recibe para cada punto o que di del a disposición da barra: `expected` converte a resposta de [`part_at`](#o-que-hai-debaixo-dun-punto-part_at) coma o facía `hit` ata a 6.1. A proba compáraas en cada punto da barra e nos dun píxel arredor dela, de −1 a 1016 e de −1 ao alto da barra, cunha esquina de 10, cun menú aberto e sen el, en cinco barras de 1015 píxeles: tres tabs, sen banda e coa banda de 8; oito, coa banda de 8 e a franxa desprazada 50 píxeles; unha fila con dous grupos, sen banda, cunha tab, a etiqueta sen nome do primeiro e as súas dúas tabs, e a etiqueta de 63 píxeles do segundo, pregado coa tab activa, e o seu contador; e esa fila con sete tabs máis, a 125 %, coa banda de 9 e a franxa desprazada 70. |

@@ -16,8 +16,9 @@ that:
   free parts of the bar, the buttons to minimize, maximize and close the
   window along all their height, the client area on the tabs, on the buttons
   of the bar and on the terminal, and the frame of Windows around them: with
-  the window restored, maximized, as small as it can be, with the tabs
-  scrolling in the strip, and while a menu of meiga is open;
+  the window restored, maximized, as small as it can be, and with the tabs
+  scrolling in the strip; and while a menu of meiga is open, the client area
+  also on the free parts of the bar and on the buttons of the window;
 - the pointer on the buttons of the window draws only them;
 - the right button on the bar opens the menu of the window when it goes up,
   at the pointer, with the commands that the state of the window allows, and
@@ -1061,15 +1062,17 @@ function Assert-Hits($Expected, [string]$When, [switch]$Screen) {
 
 # The buttons of the window along all their height, also over the band: in
 # the middle of each one, at the top, in the middle of the row of the tabs and
-# at the bottom of the bar; and the last pixel of the top row.
-function Get-CaptionHits {
+# at the bottom of the bar; and the last pixel of the top row. They are those
+# buttons for Windows, or what $Code says for all of them.
+function Get-CaptionHits([int]$Code = -1) {
     foreach ($index in 0, 1, 2) {
         $x = (Get-Middle (Get-Caption $index)).X
-        New-Hit $x 0 $captionHits[$index]
-        New-Hit $x $midY $captionHits[$index]
-        New-Hit $x ($barHeight - 1) $captionHits[$index]
+        $hit = if ($Code -ge 0) { $Code } else { $captionHits[$index] }
+        New-Hit $x 0 $hit
+        New-Hit $x $midY $hit
+        New-Hit $x ($barHeight - 1) $hit
     }
-    New-Hit ($barWidth - 1) 0 $HTCLOSE
+    New-Hit ($barWidth - 1) 0 $(if ($Code -ge 0) { $Code } else { $HTCLOSE })
 }
 
 # Clicks the button of the window at $Index from the right, as Windows sends
@@ -1578,9 +1581,10 @@ try {
     Wait-Restored $from 'A double click on the bar of the maximized window'
     Write-Host 'OK: a double click on the free part of the bar maximizes the window, and another one restores it, each with one full frame.'
 
-    # 10. While a menu of meiga is open, a click on the free part of the bar
-    # only closes it: there, the bar is the client area, but for the band and
-    # the buttons of the window.
+    # 10. While a menu of meiga is open, a click on the free part of the bar,
+    # or on the buttons of the window, only closes it: there, the bar is the
+    # client area, but for the band, so that Windows 11 does not open its
+    # snap layouts over a menu that covers the button to maximize.
     Wait-Quiet 400
     $from = Get-Mark
     Send-Key $VK_APPS
@@ -1592,7 +1596,7 @@ try {
         New-Hit $drag.X 0 $HTTOP
         New-Hit $drag.X $drag.Y $HTCLIENT
         New-Hit ([int][Math]::Floor($gap / 2)) $midY $HTCLIENT
-        Get-CaptionHits
+        Get-CaptionHits $HTCLIENT
     ) 'While the menu of the tab is open'
     $from = Get-Mark
     Send-Key $VK_ESCAPE
@@ -1601,8 +1605,9 @@ try {
     Assert-Hits @(
         New-Hit $drag.X $drag.Y $HTCAPTION
         New-Hit ([int][Math]::Floor($gap / 2)) $midY $HTCAPTION
+        Get-CaptionHits
     ) 'Once Esc closed the menu of the tab'
-    Write-Host 'OK: while the menu of a tab is open, the free parts of the bar are the client area, so that a click on them only closes the menu, but for the band, and the buttons of the window are those buttons; once Esc closes it, the free parts of the bar are the caption again.'
+    Write-Host 'OK: while the menu of a tab is open, the free parts of the bar and the buttons of the window are the client area, so that a click on them only closes the menu, but for the band; once Esc closes it, the free parts of the bar are the caption again, and the buttons of the window are those buttons.'
 
     # 11. The window cannot be narrower than the bar with one tab between the
     # buttons that scroll the strip, nor shorter than the bar. Then, with two

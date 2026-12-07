@@ -21162,7 +21162,7 @@ OK: Alt+Space opens the menu of the window below the bar, from the left side of 
 OK: the button to maximize the window maximizes it, with one full frame; then there is no band, and the top row of the bar is the caption on the free parts of the bar, the client area on the tab and on the buttons of the bar, and the buttons of the window on them.
 OK: the same button restores the window where it was, with one full frame.
 OK: a double click on the free part of the bar maximizes the window, and another one restores it, each with one full frame.
-OK: while the menu of a tab is open, the free parts of the bar are the client area, so that a click on them only closes the menu, but for the band, and the buttons of the window are those buttons; once Esc closes it, the free parts of the bar are the caption again.
+OK: while the menu of a tab is open, the free parts of the bar and the buttons of the window are the client area, so that a click on them only closes the menu, but for the band; once Esc closes it, the free parts of the bar are the caption again, and the buttons of the window are those buttons.
 OK: the window cannot be narrower than the bar with one tab between the buttons that scroll the strip, nor shorter than the bar: its client area is then … x … pixels; with two tabs, which do not fit, the buttons that scroll the strip, the tab in it, and the buttons + and of the profiles are the client area, and the gaps and the room to drag the window are the caption.
 OK: losing and getting the focus draws only the buttons of the window.
 OK: the button to minimize the window minimizes it, and nothing is drawn while it is minimized, also when it loses and gets the focus; restored, it is where it was, and it is painted whole.
@@ -21201,8 +21201,9 @@ that:
   free parts of the bar, the buttons to minimize, maximize and close the
   window along all their height, the client area on the tabs, on the buttons
   of the bar and on the terminal, and the frame of Windows around them: with
-  the window restored, maximized, as small as it can be, with the tabs
-  scrolling in the strip, and while a menu of meiga is open;
+  the window restored, maximized, as small as it can be, and with the tabs
+  scrolling in the strip; and while a menu of meiga is open, the client area
+  also on the free parts of the bar and on the buttons of the window;
 - the pointer on the buttons of the window draws only them;
 - the right button on the bar opens the menu of the window when it goes up,
   at the pointer, with the commands that the state of the window allows, and
@@ -22447,15 +22448,17 @@ function Assert-Hits($Expected, [string]$When, [switch]$Screen) {
 ```powershell
 # The buttons of the window along all their height, also over the band: in
 # the middle of each one, at the top, in the middle of the row of the tabs and
-# at the bottom of the bar; and the last pixel of the top row.
-function Get-CaptionHits {
+# at the bottom of the bar; and the last pixel of the top row. They are those
+# buttons for Windows, or what $Code says for all of them.
+function Get-CaptionHits([int]$Code = -1) {
     foreach ($index in 0, 1, 2) {
         $x = (Get-Middle (Get-Caption $index)).X
-        New-Hit $x 0 $captionHits[$index]
-        New-Hit $x $midY $captionHits[$index]
-        New-Hit $x ($barHeight - 1) $captionHits[$index]
+        $hit = if ($Code -ge 0) { $Code } else { $captionHits[$index] }
+        New-Hit $x 0 $hit
+        New-Hit $x $midY $hit
+        New-Hit $x ($barHeight - 1) $hit
     }
-    New-Hit ($barWidth - 1) 0 $HTCLOSE
+    New-Hit ($barWidth - 1) 0 $(if ($Code -ge 0) { $Code } else { $HTCLOSE })
 }
 
 # Clicks the button of the window at $Index from the right, as Windows sends
@@ -22470,7 +22473,7 @@ function Send-Caption([int]$Index) {
 
 **Os botóns da xanela.**
 
-- **`Get-CaptionHits`**: os puntos dos tres botóns da xanela, en todo o seu alto (decisións 2 e 4): no medio de cada un, arriba de todo, que é a fila da banda coa xanela restaurada; no medio da fila das tabs; e na última fila da barra. E o último píxel da fila de arriba, a esquina de arriba á dereita da área cliente, que é o botón de pechar, e non a banda. Cada paso que pregunta polos puntos da barra engade estes.
+- **`Get-CaptionHits`**: os puntos dos tres botóns da xanela, en todo o seu alto (decisións 2 e 4): no medio de cada un, arriba de todo, que é a fila da banda coa xanela restaurada; no medio da fila das tabs; e na última fila da barra. E o último píxel da fila de arriba, a esquina de arriba á dereita da área cliente, que é o botón de pechar, e non a banda. Cada paso que pregunta polos puntos da barra engade estes. Desde a 6.3, cun código, `$Code`, espera ese en todos eles: o paso 10, `HTCLIENT`, cun menú aberto.
 - **`Send-Caption`**: un clic no botón da xanela de `$Index`, coma o envía Windows: o punteiro móvese enriba del (`WM_NCMOUSEMOVE`), e o botón esquerdo baixa e sobe (`WM_NCLBUTTONDOWN` e `WM_NCLBUTTONUP`), as tres mensaxes de vez, co código do botón en `wParam` e o punto da pantalla en `lParam`. meiga non llas pasa a `DefWindowProcW`, senón á barra, que actúa cando o botón esquerdo sobe enriba do mesmo botón no que baixou (decisión 4): publica o `WM_SYSCOMMAND` do botón, ou `WM_CLOSE`.
 
 ```powershell
@@ -23142,9 +23145,10 @@ Ao final, o fío da xanela non pode estar en ningún modo menú de Windows (`Men
 - **O que colle:** `caption-presses-taken`, unha meiga que non lle pasa a Windows as mensaxes do rato da barra de título: o dobre clic non fai nada.
 
 ```powershell
-    # 10. While a menu of meiga is open, a click on the free part of the bar
-    # only closes it: there, the bar is the client area, but for the band and
-    # the buttons of the window.
+    # 10. While a menu of meiga is open, a click on the free part of the bar,
+    # or on the buttons of the window, only closes it: there, the bar is the
+    # client area, but for the band, so that Windows 11 does not open its
+    # snap layouts over a menu that covers the button to maximize.
     Wait-Quiet 400
     $from = Get-Mark
     Send-Key $VK_APPS
@@ -23156,7 +23160,7 @@ Ao final, o fío da xanela non pode estar en ningún modo menú de Windows (`Men
         New-Hit $drag.X 0 $HTTOP
         New-Hit $drag.X $drag.Y $HTCLIENT
         New-Hit ([int][Math]::Floor($gap / 2)) $midY $HTCLIENT
-        Get-CaptionHits
+        Get-CaptionHits $HTCLIENT
     ) 'While the menu of the tab is open'
     $from = Get-Mark
     Send-Key $VK_ESCAPE
@@ -23165,11 +23169,12 @@ Ao final, o fío da xanela non pode estar en ningún modo menú de Windows (`Men
     Assert-Hits @(
         New-Hit $drag.X $drag.Y $HTCAPTION
         New-Hit ([int][Math]::Floor($gap / 2)) $midY $HTCAPTION
+        Get-CaptionHits
     ) 'Once Esc closed the menu of the tab'
-    Write-Host 'OK: while the menu of a tab is open, the free parts of the bar are the client area, so that a click on them only closes the menu, but for the band, and the buttons of the window are those buttons; once Esc closes it, the free parts of the bar are the caption again.'
+    Write-Host 'OK: while the menu of a tab is open, the free parts of the bar and the buttons of the window are the client area, so that a click on them only closes the menu, but for the band; once Esc closes it, the free parts of the bar are the caption again, and the buttons of the window are those buttons.'
 ```
 
-**10. Cun menú de meiga aberto** (decisión 10). A tecla de menú abre o menú da tab que se mostra, debaixo dela ([ADR 0021](../adr/0021-os-menus-e-o-menu-da-tab.md), decisión 6): a comprobación agarda os seus fotogramas, e que meiga deixe de debuxar. Despois de cada evento, meiga dálle á xanela a súa barra, e se hai un menú aberto (`Tabs::title_bar`): con el aberto, as partes libres son a área cliente, e un clic nelas chegaríalle a meiga, que só pecharía o menú ([ADR 0021](../adr/0021-os-menus-e-o-menu-da-tab.md), decisión 8), sen mover nin maximizar a xanela. A banda segue sendo o bordo de arriba, coa súa esquina, e os botóns da xanela, eses botóns. Esc pecha o menú, e as partes libres voltan ser a barra de título. A comprobación non fai ese clic: só pregunta que son os puntos.
+**10. Cun menú de meiga aberto** (decisión 10). A tecla de menú abre o menú da tab que se mostra, debaixo dela ([ADR 0021](../adr/0021-os-menus-e-o-menu-da-tab.md), decisión 6): a comprobación agarda os seus fotogramas, e que meiga deixe de debuxar. Despois de cada evento, meiga dálle á xanela a súa barra, e se hai un menú aberto (`Tabs::title_bar`): con el aberto, as partes libres son a área cliente, e un clic nelas chegaríalle a meiga, que só pecharía o menú ([ADR 0021](../adr/0021-os-menus-e-o-menu-da-tab.md), decisión 8), sen mover nin maximizar a xanela. A banda segue sendo o bordo de arriba, coa súa esquina; e, desde a 6.3, os botóns da xanela tamén son a área cliente, para que Windows 11 non abra os *snap layouts* enriba dun menú que os tape: un clic neles tamén só pecha o menú. Esc pecha o menú, e as partes libres voltan ser a barra de título, e os botóns, eses botóns. A comprobación non fai ese clic: só pregunta que son os puntos.
 
 - **O que colle:** `menu-not-told`, unha meiga que non lle di á xanela que hai un menú aberto; e `menu-takes-band`, unha onde o menú aberto fai tamén a banda área cliente.
 
