@@ -405,15 +405,21 @@ impl Layout {
         self.fit();
     }
 
-    /// The row has the items of `row` now, fewer tabs, because some closed
-    /// while the pointer was on it: the others keep their width, and the
-    /// strip its scroll, so that the tab on the right of the one that closed
-    /// goes where that one was, and its close button under the pointer (ADR
+    /// The row has the items of `row` now, after some tabs closed while the
+    /// pointer was on it: the others keep their width, and the strip its
+    /// scroll, so that the tab on the right of the one that closed goes
+    /// where that one was, and its close button under the pointer (ADR
     /// 0025). What they leave on the right stays empty until the bar is
-    /// resized, or the tabs get their width again.
+    /// resized, or the tabs get their width again. A row that no longer fits
+    /// with that width, as when a label or a counter comes in, lets the tabs
+    /// get their width at once: the buttons after the row never take the
+    /// room to drag the window (ADR 0045).
     pub fn keep_widths(&mut self, row: impl IntoIterator<Item = Item>) {
         self.fill(row);
         self.place();
+        if !self.overflow && self.row_width > u64::from(self.room()) {
+            self.fit();
+        }
     }
 
     /// The tabs get their width again, with the same row: after they kept
@@ -1842,6 +1848,25 @@ mod tests {
         assert_eq!(layout.tab_width(), 240);
         assert!(!layout.has_row(&row[..2]));
         assert!(!layout.has_row(&[alone(0), Item::Label { group: 0, text: 7 }, grouped(1, 0)]));
+        // A row that grows meanwhile, with the label of a collapsed group
+        // more, does not fit with the width that the tabs kept, 3 * 233 + 72
+        // in 736: they get their width again, (736 - 72) / 3, and the button
+        // + stays out of the room to drag the window.
+        layout.set_row([
+            alone(0),
+            Item::Label { group: 0, text: 0 },
+            grouped(1, 0),
+            grouped(2, 0),
+        ]);
+        layout.keep_widths([
+            alone(0),
+            Item::Label { group: 0, text: 0 },
+            grouped(1, 0),
+            grouped(2, 0),
+            Item::Label { group: 1, text: 0 },
+        ]);
+        assert_eq!(layout.tab_width(), 221);
+        assert_eq!(layout.new_tab(), Rect::new(775, 4, 803, 32));
     }
 
     #[test]
