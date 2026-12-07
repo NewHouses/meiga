@@ -852,7 +852,11 @@ try {
     Write-Host "OK: the row of tabs has the first tab, the label of the group 'build' and its two tabs, the label without a name of the red group and its tab, with the button + after them; the tabs are $($row[0].Right - $row[0].Left) pixels wide, as wide as they fit next to the labels, and the pointer on each label draws only the label ($(Show-Row $row))."
 
     # 3. A click on each tab shows it: the process of the program of each
-    # one, in the order of the row.
+    # one, in the order of the row. A tab gets the size of the window once
+    # it is shown, and its console may draw it again: that has to reach the
+    # tab while it is shown, or the tab would tell that its program wrote
+    # while it was hidden, and the label of its group, once collapsed, would
+    # show it.
     $tabs = @($row | Where-Object Kind -EQ 'tab')
     $order = @($first)
     foreach ($tab in $tabs[1..3]) {
@@ -862,6 +866,7 @@ try {
             $null -ne $shown -and $shown -notin $order
         } { "A click on the tab from $($tab.Left) did not show another tab." }
         $order += Get-Shown
+        Wait-Quiet 400
     }
     Send-Click (Get-TabPoint $tabs[0] $sizes)
     Wait-Shown $first 'After a click on the first tab'
