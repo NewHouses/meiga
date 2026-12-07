@@ -330,6 +330,11 @@ pub struct TabBar {
     /// The row of tabs as the tabs say it now, kept to avoid an allocation
     /// for each frame, which compares it with the one of the layout.
     row: Vec<Item>,
+    /// The first indicator of the hidden tabs of each group, by its index,
+    /// as the row has it now, and as it had it before the last frame: it
+    /// can change and keep the width of the label.
+    hidden: Vec<Option<Indicator>>,
+    hidden_before: Vec<Option<Indicator>>,
     /// The text of a counter, kept for the same reason.
     counter: String,
 }
@@ -368,6 +373,8 @@ impl TabBar {
             damage: Vec::new(),
             cells: Vec::new(),
             row: Vec::new(),
+            hidden: Vec::new(),
+            hidden_before: Vec::new(),
             counter: String::new(),
         })
     }
@@ -557,8 +564,10 @@ impl TabBar {
     /// another tab is shown next to its collapsed group, or the indicator of
     /// a tab that a collapsed group hides changes; and scrolls the tabs so
     /// that the one that is shown is in view, if it has to be, and the bar
-    /// is not frozen.
+    /// is not frozen. With the same row, a label whose first indicator of
+    /// the hidden tabs changed is drawn again.
     pub fn settle<T: Label>(&mut self, tabs: &model::Window<T>) {
+        mem::swap(&mut self.hidden, &mut self.hidden_before);
         self.take_row(tabs);
         if !self.layout.has_row(&self.row) {
             if self.frozen {
@@ -567,6 +576,14 @@ impl TabBar {
                 self.layout.set_row(self.row.iter().copied());
             }
             self.relayout(tabs);
+        } else {
+            for group in 0..self.hidden.len() {
+                if self.hidden_before.get(group) != self.hidden.get(group)
+                    && let Some(area) = self.layout.label_area(group)
+                {
+                    self.damage(area);
+                }
+            }
         }
         if self.reveal && !self.frozen {
             self.reveal = false;
@@ -576,23 +593,23 @@ impl TabBar {
         }
     }
 
-    /// The label of the tab at `index` changed, or its indicator. If the bar
-    /// does not show the tab, the indicator of the label of its collapsed
-    /// group may change: the strip is drawn again, after the next frame
-    /// takes the row again.
+    /// The label of the tab at `index` changed, or its indicator: its title
+    /// is drawn again. A tab that the bar does not show draws nothing, also
+    /// when its program changes its title: the next frame takes the row
+    /// again, and draws again the label of its group if the indicator that
+    /// it shows changes.
     pub fn label_changed(&mut self, index: usize) {
         if self.layout.shows(index) {
             self.damage(self.layout.title(index).intersection(self.layout.strip()));
-        } else {
-            self.damage(self.layout.strip());
         }
     }
 
     /// Puts in `row` the row of tabs that `tabs` has now: each tab that the
     /// bar shows; the label of each group, before its tabs, with its name,
     /// and if the group is collapsed, the first indicator of its hidden tabs
-    /// before it; and after the active tab of a collapsed group, the counter
-    /// of the other tabs of the group, if it has more.
+    /// before it, which goes in `hidden` too; and after the active tab of a
+    /// collapsed group, the counter of the other tabs of the group, if it
+    /// has more.
     fn take_row<T: Label>(&mut self, tabs: &model::Window<T>) {
         // A cell is a few dozen pixels.
         let cell = self.font.cell().width.max(1);
@@ -603,6 +620,8 @@ impl TabBar {
         };
         let active = tabs.active_index();
         self.row.clear();
+        self.hidden.clear();
+        self.hidden.resize(tabs.groups().len(), None);
         let mut current: Option<(GroupId, usize, bool)> = None;
         for (index, tab) in tabs.tabs().iter().enumerate() {
             let group = tab.group();
@@ -611,10 +630,9 @@ impl TabBar {
                     let at = tabs.groups().iter().position(|group| group.id() == id)?;
                     let group = &tabs.groups()[at];
                     let collapsed = group.is_collapsed();
-                    let indicator = collapsed
-                        .then(|| hidden_indicator(tabs, id))
-                        .flatten()
-                        .map(Indicator::cells);
+                    let hidden = collapsed.then(|| hidden_indicator(tabs, id)).flatten();
+                    self.hidden[at] = hidden;
+                    let indicator = hidden.map(Indicator::cells);
                     let name = text::width(group.name());
                     let text = match (indicator, name) {
                         (Some(indicator), 0) => indicator,
@@ -3269,22 +3287,32 @@ mod tests {
             ..text
         };
         assert!(text_in(&pixels, bell, GROUP_TEXT, blue));
-        // Without the bell, the activity: the label is narrower from the
-        // next frame on, which draws the whole bar again.
+        // Without the bell, the activity: the change of the hidden tab draws
+        // nothing by itself, and the label is narrower from the next frame
+        // on, which draws the whole bar again.
         let wsl = id(&tabs, 2);
         tabs.get_mut(wsl).unwrap().1 = None;
+        damage(&mut bar);
         bar.label_changed(2);
-        let strip = bar.layout().strip();
-        assert_eq!(damage(&mut bar), [strip]);
+        assert!(damage(&mut bar).is_empty());
         bar.settle(&tabs);
         assert_eq!(damage(&mut bar), [WHOLE]);
         assert_eq!(bar.layout().label_text(0).unwrap().width(), 4 * cell);
+        // A new title of a hidden tab draws nothing, not even in the next
+        // frame: the label does not show it.
+        tabs.get_mut(wsl).unwrap().0 = "top";
+        bar.label_changed(2);
+        bar.settle(&tabs);
+        assert!(damage(&mut bar).is_empty());
         // The end of a program goes first, in the colour of the text too:
-        // its red would not show on the red of a group.
+        // its red would not show on the red of a group. The label keeps its
+        // width, and only the label is drawn again.
         tabs.get_mut(id(&tabs, 1)).unwrap().1 = Some(Indicator::Ended);
         tabs.get_mut(wsl).unwrap().1 = Some(Indicator::Bell);
         bar.label_changed(1);
         bar.settle(&tabs);
+        let label = bar.layout().label_area(0).unwrap();
+        assert_eq!(damage(&mut bar), [label]);
         let pixels = draw(&mut bar, &tabs);
         let text = bar.layout().label_text(0).unwrap();
         assert_eq!(text.width(), 4 * cell);
