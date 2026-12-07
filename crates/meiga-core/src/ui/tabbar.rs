@@ -37,11 +37,12 @@
 //! The groups of tabs go in the row as in Chrome (ADR 0045): before the
 //! tabs of a group goes its label, a chip of its colour with its name, with
 //! a margin on each side, and below them, a line of its colour, from its
-//! label to its last tab. A collapsed group shows only its label and, if
-//! the active tab is one of its tabs, that tab and a counter of the others,
-//! which it hides, as in Firefox. The labels and the counters keep their
-//! width, and the tabs that the bar shows share the rest, all of the same
-//! width. The strip scrolls the whole row, with its labels.
+//! label to its last tab that the bar shows, or to its counter. A collapsed
+//! group shows only its label and, if the active tab is one of its tabs,
+//! that tab and a counter of the others, which it hides, as in Firefox. The
+//! labels and the counters keep their width, and the tabs that the bar
+//! shows share the rest, all of the same width. The strip scrolls the whole
+//! row, with its labels.
 
 use std::mem;
 
@@ -236,9 +237,6 @@ impl Chips {
     /// widest, between its paddings, and at least as wide as it is high;
     /// without text, a square.
     fn width(self, text: u32) -> u32 {
-        if text == 0 {
-            return self.height;
-        }
         text.min(self.text)
             .saturating_add(self.padding.saturating_mul(2))
             .max(self.height)
@@ -994,9 +992,9 @@ impl Layout {
         mem::replace(&mut self.scroll, scroll) != scroll
     }
 
-    /// Where the first tab is, or would be: after the button that opens the
-    /// explorer and the gaps on its sides or, while the tabs do not fit, at
-    /// the left of the strip, minus its scroll.
+    /// Where the row starts, its first item, or where it would be: after the
+    /// button that opens the explorer and the gaps on its sides or, while the
+    /// tabs do not fit, at the left of the strip, minus its scroll.
     fn start(&self) -> i64 {
         if self.overflow {
             i64::from(self.strip().left) - i64::from(self.scroll)
@@ -1822,8 +1820,7 @@ mod tests {
         assert!(layout.reveal(0));
         assert_eq!(layout.scroll(), 36);
         assert_eq!(layout.part_at(Point::new(60, 20)), Some(Part::Tab(0)));
-        // A tab that the row does not have, as one that a collapsed group
-        // hides, does not scroll the strip.
+        // A tab that the row does not have does not scroll the strip.
         assert!(!layout.reveal(8));
         assert_eq!(layout.scroll(), 36);
     }

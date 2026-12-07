@@ -46,8 +46,9 @@ fn check<T>(window: &Window<T>) {
 
 /// What has to hold for the groups after any change (subphase 6.1): the tabs
 /// of each group go together; the window has the groups of its tabs, and no
-/// other, once each, in the order of the bar; and the bar hides the tabs of
-/// the collapsed groups, all but the active tab.
+/// other, once each, in the order of the bar; the bar hides the tabs of the
+/// collapsed groups, all but the active tab; and, since 6.2, the tabs that
+/// the bar shows are the ones of `tabs_in_bar`, in their order.
 fn check_groups<T>(window: &Window<T>) {
     let mut order: Vec<GroupId> = Vec::new();
     for tab in window.tabs() {
