@@ -22,28 +22,39 @@ It checks, with what each step draws, as the frame log tells, that:
   menu of the nearest group, below its label, with its first item
   highlighted, and draws only the menu, whose width tells the width of the
   cells of its text; Down draws only the two highlights; → on Colour opens
-  its submenu beside it, and ← and Esc close only the submenu; → on an item
-  without a submenu does nothing without other groups; and Esc closes the
-  menu;
+  its submenu beside it, and ← and Esc close only the submenu; the pointer
+  that rests on Colour, which the keyboard highlights, opens the submenu
+  after the pause of Windows, and draws only it, if the check can put the
+  pointer of the system there; → on an item without a submenu does nothing
+  without other groups; and Esc closes the menu;
 - a colour chosen with Enter closes both menus, and draws the bar again;
 - Rename group opens the field of the name in the label of the group, which
   has its widest room meanwhile; the letters typed and Enter give the group
   its name, and the label its width;
 - Add tab to new group, in the menu of a tab, puts the tab in a new group,
   whose name is edited at once, and Esc leaves the group without a name;
+  and a click on the title of a tab that ends the editing of the name
+  shows that tab, which was under the pointer, and closes nothing: the
+  label keeps the room of the field until the pointer leaves the bar, and
+  the click does not land on the close button that its width would bring
+  there;
 - with two groups, → and ← open the menu of the next and of the previous
   group below its label, as a menu bar, round from the last group to the
   first one and back, also → in the submenu of the colours;
+- in a window too narrow for the tabs, Ctrl+Shift+G brings the label of the
+  group, which the wheel took out of view, back into it, and opens the menu
+  below it;
 - the right button on the label of a group opens its menu at the pointer;
-  the pointer on Colour opens its submenu only after the pause of Windows
-  (SPI_GETMENUSHOWDELAY), if the check can put the pointer of the system
-  there, and a click on it otherwise, at once; and a click on a colour
-  closes both menus and draws the bar again;
+  the pointer on Colour opens its submenu after the pause of Windows
+  (SPI_GETMENUSHOWDELAY), and draws only its highlight before half of it,
+  if the check can put the pointer of the system there, and a click on it
+  otherwise, at once; and a click on a colour closes both menus and draws
+  the bar again;
 - Collapse group collapses the group of the tab that is shown, and the
   right button on its counter opens the menu of the group too, where Expand
   group expands it;
 - New tab in group opens a tab with the default profile at the end of the
-  group, and shows it;
+  group, which expands if it is collapsed, and shows it;
 - Remove from group takes the first tab of a group of three out of it,
   before the group; and Ungroup, in the menu of the previous group, takes
   the tabs of that group out of it;
@@ -51,11 +62,12 @@ It checks, with what each step draws, as the frame log tells, that:
   groups with a click and with →, and puts the tab at the start of the
   group that is chosen, which is on its right;
 - Close group asks first, in a message box of meiga with Cancel chosen,
-  which says how many tabs the group has, and that a command runs in one of
-  them; Cancel closes nothing; and OK, with all the tabs in the group, opens
-  a tab with the default profile first, outside the group, shows it, and
-  closes the tabs of the group and their programs; then, without groups,
-  Ctrl+Shift+G does nothing;
+  which says how many tabs the group has, its name if it has one, and that
+  a command runs in one of them, if one runs; OK closes the tabs of the
+  group and their programs, and shows the tab before it; Cancel closes
+  nothing; and with all the tabs in the group, OK opens first a tab with
+  the default profile, outside the group, and shows it; then, without
+  groups, Ctrl+Shift+G does nothing;
 - while nothing changes, nothing is drawn;
 - the window closes, and meiga.exe ends with exit code 0.
 
@@ -66,10 +78,11 @@ caret of the field, stops blinking, at the timeout of the caret of Windows.
 
 The check posts the mouse messages with the pointer of the system out of the
 window, which then tells meiga at once that the pointer left it: a pause of
-the pointer on an item ends there. For the pause on Colour, it puts the
-pointer of the system on the item, if Windows lets it, and the window is in
-front there; and then it moves it out of the window again. At the end, the
-pointer goes back to where it was.
+the pointer on an item ends there, and the label that keeps the room of its
+field after a click on the bar gets its width. For the pauses on Colour,
+it puts the pointer of the system on the item, if Windows lets it, and the
+window is in front there; and then it moves it out of the window again. At
+the end, the pointer goes back to where it was.
 
 It needs PowerShell 7 (pwsh) in the PATH, for the script in the terminal.
 The tabs with the default profile run PowerShell 7 if meiga finds it, and
@@ -367,6 +380,7 @@ $WM_LBUTTONDOWN = 0x0201
 $WM_LBUTTONUP = 0x0202
 $WM_RBUTTONDOWN = 0x0204
 $WM_RBUTTONUP = 0x0205
+$WM_MOUSEWHEEL = 0x020A
 $MK_LBUTTON = 0x0001
 $MK_RBUTTON = 0x0002
 # The default button of a dialog box, and what it answers with it.
@@ -995,6 +1009,14 @@ function Get-Mouse([int]$Message, [int]$Keys, $Point) {
     $Message, $Keys, (([int]$Point.X -band 0xFFFF) -bor (([int]$Point.Y -band 0xFFFF) -shl 16))
 }
 
+# A turn of the wheel of $Delta, in 120ths of a step, at $Point of the
+# client area, as check-groups.ps1 posts it: Windows gives where the pointer
+# is on the screen.
+function Get-Wheel([int]$Delta, $Point) {
+    $screen = Get-OnScreen $Point
+    $WM_MOUSEWHEEL, (([long]$Delta -band 0xFFFF) -shl 16), (([int]$screen.X -band 0xFFFF) -bor (([int]$screen.Y -band 0xFFFF) -shl 16))
+}
+
 # Posts mouse messages at once: see PostAll.
 function Send-Mouse([long[]]$Messages) {
     $api::PostAll($window, $thread, $Messages, $null)
@@ -1235,14 +1257,18 @@ function Get-TabPoint($Item, $Sizes) {
 # there, the window draws only inside the menu until half of the pause of
 # Windows, the highlight of the item, and then the submenu; the pointer goes
 # out of the window then, and the submenu stays open. Otherwise, a click on
-# the item opens the submenu at once. Returns whether the check could
-# check the pause.
-function Open-Submenu($Menu, [int]$Index, $Submenu, [string]$What) {
+# the item opens the submenu at once. With -Highlighted, the keyboard has
+# highlighted the item already: the window draws nothing until half of the
+# pause, and then only the submenu; without the pointer of the system, the
+# check does nothing then, as a click would not wait. Returns whether the
+# check could check the pause.
+function Open-Submenu($Menu, [int]$Index, $Submenu, [string]$What, [switch]$Highlighted) {
     $item = $Menu.Entries[$Index]
     $start = @(Get-Log).Count
     if (-not (Set-RealPointer $item)) {
         Move-Pointer
         Wait-Quiet 400
+        if ($Highlighted) { return $false }
         $start = @(Get-Log).Count
         Send-Click $item
         Assert-Drawn $start @($item.Highlight, $Submenu) "A click on $What"
@@ -1251,10 +1277,11 @@ function Open-Submenu($Menu, [int]$Index, $Submenu, [string]$What) {
     Send-Mouse (Get-Mouse $WM_MOUSEMOVE 0 $item)
     if ($delay -ge 100) {
         Start-Sleep -Milliseconds ([Math]::Floor($delay / 2))
-        $early = @(Get-Areas (Get-Frames $start) | Where-Object { -not (Test-Inside $_ $Menu) })
+        $early = @(Get-Areas (Get-Frames $start) | Where-Object { $Highlighted -or -not (Test-Inside $_ $Menu) })
         if ($early.Count -gt 0) {
             Show-Lines (Get-Frames $start)
-            throw "The pointer on $What drew outside the menu before half of the pause of Windows, $delay ms."
+            $where = if ($Highlighted) { '' } else { ' outside the menu' }
+            throw "The pointer on $What drew$where before half of the pause of Windows, $delay ms."
         }
     }
     $deadline = [DateTime]::UtcNow.AddMilliseconds($delay).AddSeconds($TimeoutSeconds)
@@ -1268,7 +1295,12 @@ function Open-Submenu($Menu, [int]$Index, $Submenu, [string]$What) {
         }
         Start-Sleep -Milliseconds 20
     }
-    Assert-Drawn $start @($item.Highlight, $Submenu) "The pointer on $What"
+    if ($Highlighted) {
+        Assert-Only $start $Submenu "The pointer on $What"
+    }
+    else {
+        Assert-Drawn $start @($item.Highlight, $Submenu) "The pointer on $What"
+    }
     $start = @(Get-Log).Count
     Move-Pointer
     Assert-Nothing $start "The pointer of the system out of the window, with the submenu of $What open"
@@ -1331,7 +1363,9 @@ try {
     # keyboard highlights its first item, Rename group: Down draws both
     # highlights. → on Colour opens its submenu beside it, with the first
     # colour highlighted, and draws only the submenu; ← closes it, and so
-    # does Esc, which leaves the menu open. Up highlights Rename group again,
+    # does Esc, which leaves the menu open. The pointer that rests on Colour,
+    # which the keyboard highlights, opens the submenu after the pause, and
+    # draws only it; Esc closes it again. Up highlights Rename group again,
     # where →, without other groups, does nothing; and Esc closes the menu.
     $start = @(Get-Log).Count
     Send-CtrlShift $VK_G
@@ -1368,6 +1402,12 @@ try {
         Send-Press $key.Code
         Assert-Only $start $colours $key.What
     }
+    $rested = Open-Submenu $menu 1 $colours 'Colour, which the keyboard highlights' -Highlighted
+    if ($rested) {
+        $start = @(Get-Log).Count
+        Send-Press $VK_ESCAPE
+        Assert-Only $start $colours 'Esc on the submenu that the pause opened'
+    }
     $start = @(Get-Log).Count
     Send-Press $VK_UP
     Assert-Drawn $start @($menu.Entries[0].Highlight, $menu.Entries[1].Highlight) 'Up on the menu of a group'
@@ -1377,7 +1417,13 @@ try {
     $start = @(Get-Log).Count
     Send-Press $VK_ESCAPE
     Assert-Only $start $menu 'Esc on the menu of a group'
-    Write-Host "OK: Ctrl+Shift+G, with the tab that is shown in no group, opens the menu of the nearest group below its label, and draws only the menu ($menuWidth x $($menu.Bottom - $menu.Top) pixels, with cells $cell pixels wide); Down draws only two highlights; Right on Colour opens its submenu beside it ($(Show-Rect $colours)), and draws only the submenu, and so do Left and Esc, which close only the submenu; Right on an item without a submenu does nothing without other groups; and Esc closes the menu."
+    $rest = if ($rested) {
+        "the pointer that rests on Colour, which the keyboard highlights, opens its submenu after the pause of Windows, $delay ms, and draws only it;"
+    }
+    else {
+        '(the check could not put the pointer of the system on the window, to rest it on Colour, which the keyboard highlights);'
+    }
+    Write-Host "OK: Ctrl+Shift+G, with the tab that is shown in no group, opens the menu of the nearest group below its label, and draws only the menu ($menuWidth x $($menu.Bottom - $menu.Top) pixels, with cells $cell pixels wide); Down draws only two highlights; Right on Colour opens its submenu beside it ($(Show-Rect $colours)), and draws only the submenu, and so do Left and Esc, which close only the submenu; $rest Right on an item without a submenu does nothing without other groups; and Esc closes the menu."
 
     # 3. A colour chosen from the keyboard: Down, → on Colour, Down three
     # times, from blue, the colour of "build", and Enter close both menus,
@@ -1420,7 +1466,15 @@ try {
     # skips Restart tab, disabled while its program runs, and Enter chooses
     # Add tab to new group: the tab goes in a new group, in its place, whose
     # name is edited at once, in its label at its widest. Esc leaves the
-    # group without a name: its label is a square.
+    # group without a name: its label is a square. Rename group, in the menu
+    # of the new group, edits its name again, and a click on the title of
+    # the first tab of "web", near its close button, ends the editing, with
+    # no name, shows that tab, and closes nothing: the label keeps the room
+    # of the field while the pointer is on the bar, so the click acts on what
+    # was under the pointer, where the close button of that tab is once the
+    # label is a square. The pointer leaves the bar at once, as the pointer of
+    # the system is out of the window, and the label gets its width then. A
+    # click on the first tab shows it again.
     $start = @(Get-Log).Count
     Send-Press $VK_APPS
     $menu = Get-MenuRect $tabMenu (New-Below (Get-TabRect $row[0] $sizes))
@@ -1439,7 +1493,40 @@ try {
     $row = Read-Row 'square', 'tab', 'label', 'tab', 'tab'
     Assert-Row $row 'The row after Esc in the field of the name of a new group'
     Wait-Shown $first 'After Add tab to new group'
-    Write-Host "OK: Add tab to new group, in the menu of a tab, puts the tab in a new group, whose name is edited at once in its label, as wide as it gets; Esc leaves it without a name, and its label is a square ($(Show-Row $row))."
+    $square = $row
+    $unnamed = Get-MenuRect $groupMenu (New-Below (Get-LabelColumn $row[0] $sizes))
+    $start = @(Get-Log).Count
+    Send-CtrlShift $VK_G
+    Assert-Only $start $unnamed 'Ctrl+Shift+G with the tab of a group without a name shown'
+    $start = @(Get-Log).Count
+    Send-Press $VK_RETURN
+    Assert-Drawn $start @($sizes.Bar, $unnamed) 'Enter on Rename group, in the menu of a group without a name'
+    Wait-Still
+    $editing = Read-Row 'label', 'tab', 'label', 'tab', 'tab'
+    Assert-Width $editing[0] (Get-LabelWidth) 'Rename group, in the menu of a group without a name'
+    $close = Get-Scaled 24
+    $point = [pscustomobject]@{ X = $editing[3].Right - $sizes.Gap - $close - (Get-Scaled 20); Y = $sizes.Middle }
+    Send-Click $point
+    Wait-For { $null -ne (Get-Shown) -and (Get-Shown) -ne $first } {
+        "A click on the title of the first tab of a group, at $($point.X), which ended the editing of the name of another group, did not show that tab."
+    }
+    Wait-Still
+    $ended = @($programs | Where-Object { -not (Get-Process -Id $_ -ErrorAction Ignore) })
+    if ($ended.Count -gt 0) {
+        throw "A click on the title of a tab, at $($point.X), which ended the editing of the name of a group, closed the tabs of $($ended -join ', ')."
+    }
+    $row = Read-Row 'square', 'tab', 'label', 'tab', 'tab'
+    Assert-Row $row 'The row after a click on the bar ended the editing of the name of a group'
+    if ((Show-Row $row) -ne (Show-Row $square)) {
+        throw "After a click on the bar ended the editing of the name of a group, the row is $(Show-Row $row) instead of $(Show-Row $square)."
+    }
+    if ($point.X -lt $row[3].Right - $sizes.Gap - $close -or $point.X -ge $row[3].Right - $sizes.Gap) {
+        throw "The click at $($point.X) is not on the close button of the tab from $($row[3].Left) to $($row[3].Right) once the label is a square: the check cannot tell whether the click acts on what was under the pointer."
+    }
+    Send-Click (Get-TabPoint $row[1] $sizes)
+    Wait-Shown $first 'After a click on the first tab'
+    Wait-Still
+    Write-Host "OK: Add tab to new group, in the menu of a tab, puts the tab in a new group, whose name is edited at once in its label, as wide as it gets; Esc leaves it without a name, and its label is a square ($(Show-Row $row)); and a click on the title of a tab, at $($point.X), that ends the editing of the name of the group again, Rename group, shows that tab, and closes nothing, though the close button of the tab is there once the label is a square."
 
     # 6. With two groups, the menus of the groups are as a menu bar. Ctrl+Shift+G,
     # with the first tab shown, opens the menu of its group, without a name,
@@ -1477,7 +1564,38 @@ try {
     Assert-Only $start $unnamed 'Esc on the menu of the first group'
     Write-Host 'OK: with two groups, Ctrl+Shift+G opens the menu of the group of the tab that is shown; Right and Left open the menu of the next and of the previous group below its label, round from the last one to the first one and back, as a menu bar, and draw only both menus; Right on Colour opens its colours, and Right in them, the menu of the next group.'
 
-    # 7. The right button on the label of "web" opens its menu at the pointer,
+    # 7. A window 500 pixels wide has no room for the tabs: the strip, between
+    # the buttons that scroll it, starts with the label of the first group,
+    # without a name, and then the tab that is shown. A step of the wheel
+    # backward scrolls the label out of view, and draws the whole bar.
+    # Ctrl+Shift+G brings it back into view, at the start of the strip, draws
+    # the whole bar again, and opens the menu of the group below the label.
+    # Esc closes it, and the window gets its width again.
+    Resize-Window (Get-Scaled 500) (Get-Scaled 600)
+    Move-Pointer
+    Wait-Still
+    $narrow = Get-Sizes
+    $strip = $narrow.Lead + (Get-Scaled 24)
+    $slot = [pscustomobject]@{ Kind = 'square'; Left = $strip; Right = $strip + $narrow.Square }
+    $start = @(Get-Log).Count
+    Send-Mouse (Get-Wheel (-120) ([pscustomobject]@{ X = $slot.Right + $narrow.Padding + 4; Y = $narrow.Middle }))
+    Assert-Drawn $start @($narrow.Bar) 'A step of the wheel on the bar of a window too narrow for the tabs'
+    $menu = Get-MenuRect $groupMenu (New-Below (Get-LabelColumn $slot $narrow))
+    $start = @(Get-Log).Count
+    Send-CtrlShift $VK_G
+    Assert-Drawn $start @($narrow.Bar, $menu) 'Ctrl+Shift+G with the label of the group out of view'
+    $start = @(Get-Log).Count
+    Send-Press $VK_ESCAPE
+    Assert-Only $start $menu 'Esc on the menu of a group in a window too narrow for the tabs'
+    Resize-Window (Get-Scaled 900) (Get-Scaled 600)
+    Move-Pointer
+    Wait-Still
+    $row = Read-Row 'square', 'tab', 'label', 'tab', 'tab'
+    Assert-Row $row 'The row after the window got its width again'
+    $web = Get-MenuRect $groupMenu (New-Below (Get-LabelColumn $row[2] $sizes))
+    Write-Host "OK: in a window too narrow for the tabs, Ctrl+Shift+G brings the label of the group of the tab that is shown, which the wheel took out of view, back to the start of the strip, draws the whole bar again, and opens the menu of the group below the label ($(Show-Rect $menu))."
+
+    # 8. The right button on the label of "web" opens its menu at the pointer,
     # and draws the label, which loses its highlight. The pointer on Colour
     # opens its submenu after the pause of Windows, and not before. A click on
     # a colour closes both menus, and draws the bar again.
@@ -1499,7 +1617,7 @@ try {
     }
     Write-Host "OK: the right button on the label of a group opens its menu at the pointer; $how; and a click on a colour closes both menus, and draws the bar again."
 
-    # 8. A click on the first tab of "web" shows it. Ctrl+Shift+G opens the
+    # 9. A click on the first tab of "web" shows it. Ctrl+Shift+G opens the
     # menu of its group, where Down three times highlights Collapse group,
     # which Enter chooses: the group collapses, with the label, the tab that
     # is shown, and the counter of the other tab. The right button on the
@@ -1532,8 +1650,19 @@ try {
     Wait-Shown $a 'After Expand group'
     Write-Host "OK: Collapse group, in the menu of the group of the tab that is shown, collapses it ($(Show-Row $collapsed)); the right button on its counter opens the menu of the group at the pointer, where Expand group expands it."
 
-    # 9. Down twice highlights New tab in group, and Enter opens a tab with
-    # the default profile at the end of the group, and shows it.
+    # 10. Collapse group collapses "web" again, from the keyboard. Then, in
+    # the menu of the group, Down twice highlights New tab in group, and
+    # Enter opens a tab with the default profile at the end of the group,
+    # which expands, and shows it.
+    Send-CtrlShift $VK_G
+    Wait-Quiet 400
+    Send-Press $VK_DOWN 3
+    Wait-Quiet 400
+    $start = @(Get-Log).Count
+    Send-Press $VK_RETURN
+    Assert-Drawn $start @($sizes.Bar, $web) 'Enter on Collapse group, again'
+    $collapsed = Read-Row 'square', 'tab', 'label', 'tab', 'counter'
+    Assert-Row $collapsed 'The row after Collapse group, again'
     Send-CtrlShift $VK_G
     Wait-Quiet 400
     Send-Press $VK_DOWN 2
@@ -1547,9 +1676,9 @@ try {
     Wait-Still
     $row = Read-Row 'square', 'tab', 'label', 'tab', 'tab', 'tab'
     Assert-Row $row 'The row after New tab in group'
-    Write-Host "OK: New tab in group opens a tab with the default profile at the end of the group, and shows it ($(Show-Row $row))."
+    Write-Host "OK: New tab in group, with the group collapsed ($(Show-Row $collapsed)), opens a tab with the default profile at the end of the group, which expands, and shows it ($(Show-Row $row))."
 
-    # 10. The right button on the first tab of "web", which is hidden, opens
+    # 11. The right button on the first tab of "web", which is hidden, opens
     # its menu, and a click on Remove from group takes it out of the group:
     # before it, as it was in its first half. The tab that is shown does not
     # change.
@@ -1565,7 +1694,7 @@ try {
     Wait-Shown $n 'After Remove from group'
     Write-Host "OK: Remove from group, in the menu of the first tab of a group of three, takes it out of the group, before it ($(Show-Row $row))."
 
-    # 11. Ctrl+Shift+G opens the menu of "web", the group of the tab that is
+    # 12. Ctrl+Shift+G opens the menu of "web", the group of the tab that is
     # shown, and ← the one of the previous group, without a name, where Down
     # four times highlights Ungroup, which Enter chooses: the tab of the
     # group stays where it is, out of it, and the label goes.
@@ -1586,7 +1715,7 @@ try {
     Assert-Row $row 'The row after Ungroup'
     Write-Host "OK: Left opens the menu of the previous group, and Ungroup there takes its tab out of it, where it is ($(Show-Row $row))."
 
-    # 12. The right button on the first tab opens its menu, and a click on
+    # 13. The right button on the first tab opens its menu, and a click on
     # Add tab to group opens at once the submenu of the other groups, "web"
     # alone, beside it; a click on "web" puts the tab at the start of the
     # group, which is on its right. Then a click on the tab of the first
@@ -1629,14 +1758,73 @@ try {
     Wait-Shown $a 'After Enter on a group in Add tab to group'
     Write-Host "OK: Add tab to group, in the menu of a tab, opens the submenu of the other groups beside it, with a click at once, and with Right; a group chosen there, with a click or with Enter, gets the tab at its start, as it was on its left ($(Show-Row $row))."
 
-    # 13. Ctrl+Shift+G opens the menu of "web", where End highlights Close
+    # 14. A click on the last tab, the one that New tab in group opened,
+    # shows it. The Menu key opens its menu below it, where Down twice
+    # highlights Add tab to new group, which Enter chooses: the tab leaves
+    # "web" for a new group, after it, whose name is edited at once; Esc
+    # leaves it without a name. Ctrl+Shift+G opens the menu of the new
+    # group, where End highlights Close group, which Enter chooses: a message
+    # box asks first, with Cancel chosen, without a name, nor a command that
+    # runs. OK closes the tab and its program, opens no other tab, as the
+    # group does not have all the tabs, and shows the tab on its left.
+    $b = @($programs | Where-Object { $_ -notin $first, $a, $n })
+    if ($b.Count -ne 1) {
+        throw "The check does not know the program of the second tab of 'build': $($b.Count) programs are not the ones of the other tabs."
+    }
+    $b = $b[0]
+    Send-Click (Get-TabPoint $row[4] $sizes)
+    Wait-Shown $n 'After a click on the last tab'
+    Wait-Still
+    $menu = Get-MenuRect $tabMenu (New-Below (Get-TabRect $row[4] $sizes))
+    $start = @(Get-Log).Count
+    Send-Press $VK_APPS
+    Assert-Only $start $menu 'The Menu key on the last tab'
+    Send-Press $VK_DOWN 2
+    Wait-Quiet 400
+    # The cursor of the terminal of this tab, unlike the one of the first
+    # tab, which its script hides, changes too while the keys go to the
+    # field: step 5 checks what is drawn then.
+    Send-Press $VK_RETURN
+    Wait-Still
+    Send-Press $VK_ESCAPE
+    Wait-Still
+    $row = Read-Row 'label', 'tab', 'tab', 'tab', 'square', 'tab'
+    Assert-Row $row 'The row after Add tab to new group, on the last tab of a group'
+    $alone = Get-MenuRect $groupMenu (New-Below (Get-LabelColumn $row[4] $sizes))
+    $start = @(Get-Log).Count
+    Send-CtrlShift $VK_G
+    Assert-Only $start $alone 'Ctrl+Shift+G with the tab of a group of one shown'
+    Send-Press $VK_END
+    Wait-Quiet 400
+    Send-Press $VK_RETURN
+    $question = 'Close the group and its tab?'
+    $dialog = Wait-Dialog $question 'Enter on Close group, in the menu of a group of one tab'
+    $default = Get-DefaultButton $dialog
+    if ($default -ne $IDCANCEL) {
+        throw "The message box before closing a group of one tab has the button $default chosen, instead of Cancel ($IDCANCEL)."
+    }
+    $known = $programs
+    Close-Dialog $dialog $IDOK
+    Wait-Ended $n "The program $n of the tab of the group that closed"
+    $programs = @($programs | Where-Object { $_ -ne $n })
+    Wait-Shown $b 'After the group of one tab closed'
+    Wait-Still
+    $opened = @(Get-Shells | Where-Object { [int]$_.ProcessId -notin $known })
+    if ($opened.Count -gt 0) {
+        throw "OK in the message box before closing a group without all the tabs opened a tab, with the program $($opened[0].ProcessId)."
+    }
+    $row = Read-Row 'label', 'tab', 'tab', 'tab'
+    Assert-Row $row 'The row after the group of one tab closed'
+    Write-Host "OK: Add tab to new group, on the last tab of a group, puts it in a new group after it; Close group, in the menu of that group, asks first, with Cancel chosen: '$question'; OK closes its tab and its program, opens no other tab, and shows the tab on its left ($(Show-Row $row))."
+
+    # 15. Ctrl+Shift+G opens the menu of "web", where End highlights Close
     # group, which Enter chooses: a message box of meiga asks first, with
-    # Cancel chosen, and says that a command runs in a tab, the first one,
-    # whose script said so. Cancel closes nothing. OK, then, with all the
-    # tabs in the group, opens first a tab with the default profile, outside
-    # the group, and shows it; and then the tabs of the group close, and
-    # their programs end. Without groups, Ctrl+Shift+G does nothing.
-    $question = 'Close the group "web" and its 4 tabs? A command is running in one of them.'
+    # Cancel chosen, and says that a command runs in one of its tabs, the one
+    # of the script, which said so. Cancel closes nothing. OK, then, with all
+    # the tabs in the group, opens first a tab with the default profile,
+    # outside the group, and shows it; and then the tabs of the group close,
+    # and their programs end. Without groups, Ctrl+Shift+G does nothing.
+    $question = 'Close the group "web" and its 3 tabs? A command is running in one of them.'
     foreach ($answer in $IDCANCEL, $IDOK) {
         Send-CtrlShift $VK_G
         Wait-Quiet 400
@@ -1655,9 +1843,9 @@ try {
             if ($ended.Count -gt 0) {
                 throw "Cancel in the message box before closing a group closed the tabs of $($ended -join ', ')."
             }
-            $same = Read-Row 'label', 'tab', 'tab', 'tab', 'tab'
+            $same = Read-Row 'label', 'tab', 'tab', 'tab'
             Assert-Row $same 'The row after Cancel in the message box before closing a group'
-            Wait-Shown $a 'After Cancel in the message box before closing a group'
+            Wait-Shown $b 'After Cancel in the message box before closing a group'
         }
     }
     $known = $programs
@@ -1675,7 +1863,7 @@ try {
     Assert-Nothing $start 'Ctrl+Shift+G without groups'
     Write-Host "OK: Close group asks first, with Cancel chosen: '$question'; Cancel closes nothing, and OK, with all the tabs in the group, opens a tab with the default profile, shows it, and closes the tabs of the group and their programs; without groups, Ctrl+Shift+G does nothing."
 
-    # 14. Nothing changes: nothing is drawn.
+    # 16. Nothing changes: nothing is drawn.
     Wait-Still
     $start = @(Get-Log).Count
     Start-Sleep -Seconds 1
@@ -1686,7 +1874,7 @@ try {
     }
     Write-Host 'OK: while nothing changes, nothing is drawn (1 s).'
 
-    # 15. The window closes, with the program of its tab.
+    # 17. The window closes, with the program of its tab.
     $null = $process.CloseMainWindow()
     if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
         throw "$exe was still running $TimeoutSeconds s after its window was asked to close."
