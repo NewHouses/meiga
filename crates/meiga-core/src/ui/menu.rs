@@ -859,6 +859,17 @@ mod tests {
         assert_eq!((swatch.width(), swatch.height()), (18, 18));
         assert_eq!(scaled.text(0).left, swatch.right + 12);
         assert_eq!(scaled.stroke(), 2);
+        // In a window too narrow for the square and the paddings, there is
+        // no room for the text.
+        let narrow = Layout::new(
+            &colours(),
+            96,
+            Size::new(7, 16),
+            Anchor::At(Point::new(0, 0)),
+            Rect::new(0, 0, 40, 600),
+        );
+        assert_eq!(narrow.menu().width(), 40);
+        assert_eq!(narrow.text(0), Rect::EMPTY);
     }
 
     #[test]

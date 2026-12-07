@@ -746,6 +746,11 @@ mod tests {
         assert!(!view.close());
         assert_eq!(damage(&mut view), [MENU]);
         assert!(!view.is_open());
+        // An area inside one that the next frame draws already is not
+        // added: the highlights of a menu that has just opened.
+        let mut view = open(true);
+        view.key(&key(VK_DOWN));
+        assert_eq!(damage(&mut view), [MENU]);
     }
 
     #[test]
@@ -1021,6 +1026,36 @@ mod tests {
     }
 
     #[test]
+    fn the_pointer_goes_from_a_submenu_to_another_after_the_pause() {
+        let now = Instant::now();
+        let later = |ms| now + Duration::from_millis(ms);
+        // Two items with submenus, from y = 53 to 85 and 85 to 117, in a
+        // menu 90 wide: their submenus open from x = 190, the first one
+        // from y = 50 to 88, and the second one from 82 to 120.
+        let mut view = open_menu(
+            Menu::new(vec![
+                Entry::submenu("Colour", vec![Entry::item("Blue", 10, true)], true),
+                Entry::submenu("Move", vec![Entry::item("Left", 20, true)], true),
+            ]),
+            false,
+        );
+        view.set_delay(Duration::from_millis(400));
+        let first = Rect::new(200, 55, 240, 60);
+        let second = Rect::new(200, 110, 240, 115);
+        view.moved(Point::new(120, 60), now);
+        assert_eq!(view.tick(later(400)), None);
+        assert!(view.covers(first));
+        // On the other one: its submenu opens after the pause, instead of
+        // the first one.
+        view.moved(Point::new(120, 100), later(500));
+        assert_eq!(view.tick(later(600)), Some(later(900)));
+        assert!(view.covers(first));
+        assert_eq!(view.tick(later(900)), None);
+        assert!(view.covers(second));
+        assert!(!view.covers(first));
+    }
+
+    #[test]
     fn a_click_opens_a_submenu_at_once_and_chooses_in_it() {
         let mut view = open_menu(group(), false);
         damage(&mut view);
@@ -1115,6 +1150,15 @@ mod tests {
         assert_eq!(at(menu.right - 1, menu.bottom - 1), pixel(BORDER));
         assert_eq!(at(11, 12), pixel(BACKGROUND));
         assert_eq!(at(16, 16), pixel(HIGHLIGHT));
+        // The border all around, in the middle of each side, and the
+        // background inside it.
+        let (middle_x, middle_y) = ((menu.left + menu.right) / 2, (menu.top + menu.bottom) / 2);
+        assert_eq!(at(menu.left, middle_y), pixel(BORDER));
+        assert_eq!(at(menu.right - 1, middle_y), pixel(BORDER));
+        assert_eq!(at(middle_x, menu.top), pixel(BORDER));
+        assert_eq!(at(middle_x, menu.bottom - 1), pixel(BORDER));
+        assert_eq!(at(menu.left + 1, middle_y), pixel(BACKGROUND));
+        assert_eq!(at(menu.right - 2, middle_y), pixel(BACKGROUND));
         // The line of the separator, from border to border.
         assert_eq!(layout.line(1), Rect::new(11, 46, menu.right - 1, 47));
         assert_eq!(at(11, 46), pixel(LINE));
@@ -1128,6 +1172,63 @@ mod tests {
         assert!(text_in(&pixels, 400, layout.text(2), TEXT, BACKGROUND));
         assert!(!text_in(&pixels, 400, layout.text(2), DISABLED, BACKGROUND));
         assert!(text_in(&pixels, 400, layout.text(3), DISABLED, BACKGROUND));
+    }
+
+    #[test]
+    fn it_writes_the_text_of_its_items_in_their_middle_cut_to_their_room() {
+        let fonts = FontSystem::new().unwrap();
+        let mut font = Font::new(&fonts, &FONT_FAMILIES, 9.0, 96).unwrap();
+        let cell = font.cell();
+        // A window narrower than the menu, which cuts it, and with it the
+        // text of its longest item, "Close tabs to the right".
+        let size = Size::new(150, 300);
+        let mut view = MenuView::new();
+        view.open(
+            Menu::new(entries()),
+            96,
+            cell,
+            Anchor::At(Point::new(0, 10)),
+            Rect::from_size(size),
+            true,
+        );
+        let layout = view.shown.as_ref().unwrap().first.layout.clone();
+        assert_eq!(layout.menu().width(), 150);
+        let mut pixels = vec![0; size.area() as usize];
+        let mut canvas = Canvas::new(&mut pixels, size, 150).unwrap();
+        view.draw(&mut canvas, &mut font);
+        // Each text as the font writes it from the left of its room, in the
+        // middle of its height, with as many cells as fit: the first item
+        // on its highlight, and the last one cut, with "…".
+        for (index, label, background) in [
+            (0, "Duplicate tab", HIGHLIGHT),
+            (4, "Close tabs to the right", BACKGROUND),
+        ] {
+            let room = layout.text(index);
+            let columns = (room.width() / cell.width) as usize;
+            let mut cells = Vec::new();
+            text::fit(label, columns, &mut cells);
+            let mut expected = vec![0; size.area() as usize];
+            let mut canvas = Canvas::new(&mut expected, size, 150).unwrap();
+            canvas.fill(room, background);
+            let top = room.top + (room.height() as i32 - cell.height as i32) / 2;
+            font.draw(
+                &mut canvas.clipped(room),
+                Point::new(room.left, top),
+                &cells,
+                FontStyle::REGULAR,
+                TEXT,
+                background,
+            );
+            let same = (room.top..room.bottom).all(|y| {
+                (room.left..room.right).all(|x| {
+                    let at = y as usize * 150 + x as usize;
+                    pixels[at] == expected[at]
+                })
+            });
+            assert!(same, "the text of {label:?}");
+        }
+        // The last one does not fit whole.
+        assert!(layout.text(4).width() / cell.width < 23);
     }
 
     /// Whether `area` of `pixels`, `width` wide, has only text of `text`
