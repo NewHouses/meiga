@@ -11829,7 +11829,7 @@ Onde van as partes dun menú, na xanela:
 
 - **Todo se calcula unha vez**, ao abrir o menú, e as consultas só len rectángulos. O menú do programa garda a disposición mentres está aberto: se a xanela cambia de tamaño ou de escala, o menú péchase ([ADR 0021](../adr/0021-os-menus-e-o-menu-da-tab.md), decisión 9), e a disposición vai con el.
 - Os campos son privados: os sitios das entradas sempre corresponden ao menú.
-- Deriva `Clone`, `Debug`, `PartialEq` e `Eq`, pero non `Copy`, ao contrario ca a da barra, porque ten un vector.
+- Deriva `Clone`, `Debug`, `PartialEq` e `Eq`, pero non `Copy`, porque ten un vector, coma a da barra desde a 6.2.
 
 ### Facer o menú: `Layout::new`
 
