@@ -459,7 +459,7 @@ impl Layout {
         let room = self.inner(index);
         let left = room.left + coord(self.swatches.into());
         let right = room.right - coord(self.arrows.into());
-        if room.is_empty() || left >= right {
+        if left >= right {
             return Rect::EMPTY;
         }
         Rect {
@@ -473,7 +473,7 @@ impl Layout {
     /// for one: before its text, in the middle of its height.
     pub fn swatch(&self, index: usize) -> Rect {
         let room = self.inner(index);
-        if self.swatches == 0 || room.is_empty() {
+        if self.swatches == 0 {
             return Rect::EMPTY;
         }
         let side = coord(self.swatch.into());
@@ -486,7 +486,7 @@ impl Layout {
     /// is wide.
     pub fn chevron(&self, index: usize) -> Rect {
         let room = self.inner(index);
-        if self.arrows == 0 || room.is_empty() {
+        if self.arrows == 0 {
             return Rect::EMPTY;
         }
         let arrows = coord(self.arrows.into());
