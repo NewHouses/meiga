@@ -636,9 +636,9 @@ function Get-OnScreen($Point) {
     $screen
 }
 
-# A step of the wheel backward, $Delta, at a point of the client area: the
-# message, its wParam and its lParam, which has the point on the screen, as
-# Windows gives it.
+# A turn of the wheel of $Delta 120ths of a step, backward if it is
+# negative, at a point of the client area: the message, its wParam and its
+# lParam, which has the point on the screen, as Windows gives it.
 function Get-Wheel([int]$Delta, $Point) {
     $screen = Get-OnScreen $Point
     $WM_MOUSEWHEEL, (([long]$Delta -band 0xFFFF) -shl 16), (([int]$screen.X -band 0xFFFF) -bor (([int]$screen.Y -band 0xFFFF) -shl 16))
