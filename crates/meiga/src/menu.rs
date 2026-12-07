@@ -39,6 +39,7 @@ use meiga_core::text::{self, CellChar};
 use meiga_core::ui::menu::{Anchor, Entry, Layout, Menu, Neighbour, Step};
 use meiga_core::ui::tabbar::Side;
 use meiga_render::{Canvas, Font, FontStyle};
+use meiga_win::window::DEFAULT_MENU_DELAY;
 
 use crate::tabbar::draw_side_chevron;
 
@@ -50,11 +51,6 @@ const HIGHLIGHT: Rgb = Rgb::new(0x2b, 0x2f, 0x37);
 const LINE: Rgb = Rgb::new(0x2b, 0x2f, 0x37);
 const TEXT: Rgb = Rgb::new(0xd4, 0xd7, 0xdd);
 const DISABLED: Rgb = Rgb::new(0x5c, 0x62, 0x6d);
-
-/// How long the pointer waits on an item before it opens its submenu, or
-/// closes the one that is open, until the window says what Windows waits:
-/// its default value.
-const DELAY: Duration = Duration::from_millis(400);
 
 /// The virtual-key codes of the keys of a menu.
 const VK_RETURN: u16 = 0x0d;
@@ -136,7 +132,7 @@ pub struct MenuView<A> {
     /// The cells of a label, kept to avoid an allocation for each one.
     cells: Vec<CellChar>,
     /// How long the pointer waits on an item before it opens or closes a
-    /// submenu.
+    /// submenu: until the window says what Windows waits, its default value.
     delay: Duration,
 }
 
@@ -146,7 +142,7 @@ impl<A: Copy> MenuView<A> {
             shown: None,
             damage: Vec::new(),
             cells: Vec::new(),
-            delay: DELAY,
+            delay: DEFAULT_MENU_DELAY,
         }
     }
 

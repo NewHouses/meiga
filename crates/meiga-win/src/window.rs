@@ -79,8 +79,9 @@ const MAX_BLINK_MS: u32 = 10_000;
 const DEFAULT_CARET_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// How long Windows waits before the pointer opens or closes a submenu, if
-/// it does not say: its default value.
-const DEFAULT_MENU_DELAY: Duration = Duration::from_millis(400);
+/// it does not say: its default value, which the menus of meiga wait until
+/// the window reads it.
+pub const DEFAULT_MENU_DELAY: Duration = Duration::from_millis(400);
 
 /// Where the flag of the title bar of meiga ([`WindowOptions::title_bar`])
 /// is, in the extra bytes of each window of the class: the window procedure
