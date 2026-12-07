@@ -3148,6 +3148,11 @@ mod tests {
         );
         // The active tab, outside the groups, has no stroke.
         assert_eq!(at(&pixels, 36, 18), pixel(Palette::MEIGA.background));
+        // The name, in the font of the titles, from the left of its room, in
+        // the middle of the chip.
+        assert!(shows(&mut bar, &pixels, text, blue, |bar, canvas| {
+            write(bar, canvas, "build", (text, chip), GROUP_TEXT, blue);
+        }));
     }
 
     #[test]
@@ -3220,6 +3225,23 @@ mod tests {
         // With the same row, nothing changes.
         bar.settle(&tabs);
         assert!(damage(&mut bar).is_empty());
+        // "+1", in the colour of the group, in the middle of the counter.
+        assert!(shows(&mut bar, &pixels, text, fill, |bar, canvas| {
+            write(bar, canvas, "+1", (text, counter), blue, fill);
+        }));
+        // A group whose only tab is the active one hides nothing: it has no
+        // counter, and its line goes below its label and that tab.
+        let red = tabs.groups()[1].id();
+        assert!(tabs.activate(id(&tabs, 4)).unwrap().is_some());
+        tabs.collapse_group(red).unwrap();
+        bar.groups_changed(&tabs);
+        let layout = bar.layout();
+        assert!(layout.shows(4));
+        assert_eq!(layout.counter(1), None);
+        assert_eq!(
+            layout.line(1).map(|line| line.right),
+            Some(layout.tab(4).right)
+        );
     }
 
     #[test]
@@ -3276,6 +3298,39 @@ mod tests {
         tabs.expand_group(group).unwrap();
         bar.groups_changed(&tabs);
         assert_eq!(bar.layout().label_text(0).unwrap().width(), 2 * cell);
+        // Without a name, only the indicator, in its own cells, in the middle
+        // of the chip: the cross of the end, in a square as wide as a cell,
+        // even if the chip leaves it more room...
+        tabs.rename_group(group, "").unwrap();
+        tabs.collapse_group(group).unwrap();
+        bar.groups_changed(&tabs);
+        let pixels = draw(&mut bar, &tabs);
+        let (chip, text) = (
+            bar.layout().label(0).unwrap(),
+            bar.layout().label_text(0).unwrap(),
+        );
+        let square = Rect {
+            right: text.left + cell as i32,
+            ..text
+        };
+        assert!(shows(&mut bar, &pixels, text, blue, |bar, canvas| {
+            let top = middle(bar, chip);
+            bar.draw_indicator(canvas, Indicator::Ended, square, top, GROUP_TEXT, blue);
+        }));
+        // ...and then the bell, in its two cells.
+        tabs.get_mut(id(&tabs, 1)).unwrap().1 = None;
+        bar.label_changed(1);
+        bar.settle(&tabs);
+        let pixels = draw(&mut bar, &tabs);
+        let (chip, text) = (
+            bar.layout().label(0).unwrap(),
+            bar.layout().label_text(0).unwrap(),
+        );
+        assert_eq!(text.width(), 2 * cell);
+        assert!(shows(&mut bar, &pixels, text, blue, |bar, canvas| {
+            let top = middle(bar, chip);
+            bar.draw_indicator(canvas, Indicator::Bell, text, top, GROUP_TEXT, blue);
+        }));
     }
 
     #[test]
@@ -3330,6 +3385,56 @@ mod tests {
         assert_eq!(
             bar.up(&tabs, Button::Left),
             Some(TabAction::ExpandGroup(build))
+        );
+    }
+
+    /// Whether `area` of `pixels` has what `draw` draws there on
+    /// `background`, in a bar as large as the one of `bar`: what a part of
+    /// the bar has to show, pixel by pixel.
+    fn shows(
+        bar: &mut TabBar,
+        pixels: &[u32],
+        area: Rect,
+        background: Rgb,
+        draw: impl FnOnce(&mut TabBar, &mut Canvas<'_>),
+    ) -> bool {
+        let size = Size::new(1015, bar.height());
+        let mut expected = vec![0; size.area() as usize];
+        let mut canvas = Canvas::new(&mut expected, size, 1015).unwrap();
+        canvas.fill(area, background);
+        draw(bar, &mut canvas);
+        (area.top..area.bottom).all(|y| {
+            (area.left..area.right).all(|x| {
+                at(pixels, x as usize, y as usize) == at(&expected, x as usize, y as usize)
+            })
+        })
+    }
+
+    /// The top of a line of text in the middle of `chip`, as the titles go
+    /// in the middle of the tabs.
+    fn middle(bar: &TabBar, chip: Rect) -> i32 {
+        chip.top + (chip.height() as i32 - bar.cell().height as i32) / 2
+    }
+
+    /// Writes `text` from the left of `area`, in the middle of `chip`, in
+    /// `color` on `background`, with the font of the titles.
+    fn write(
+        bar: &mut TabBar,
+        canvas: &mut Canvas<'_>,
+        text: &str,
+        (area, chip): (Rect, Rect),
+        color: Rgb,
+        background: Rgb,
+    ) {
+        let top = middle(bar, chip);
+        text::fit(text, columns(area, bar.cell().width as i32), &mut bar.cells);
+        bar.font.draw(
+            &mut canvas.clipped(area),
+            Point::new(area.left, top),
+            &bar.cells,
+            FontStyle::REGULAR,
+            color,
+            background,
         );
     }
 
