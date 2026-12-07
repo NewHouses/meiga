@@ -12276,7 +12276,8 @@ fn draw_row(
     let mut start = columns.start;
     while start < end {
         let first = &cells[start];
-        let same = |cell: &Cell| cell.fg == first.fg && cell.bg == first.bg && cell.flags == first.flags;
+        let same =
+            |cell: &Cell| cell.fg == first.fg && cell.bg == first.bg && cell.flags == first.flags;
         let stop = cells[start + 1..end]
             .iter()
             .position(|cell| !same(cell))
@@ -12288,11 +12289,26 @@ fn draw_row(
         } else {
             run.extend(cells[start..stop].iter().map(|cell| cell.char));
         }
+        // The columns of a row fit in a u16, and so their pixels in an i32.
         let left = start as i32 * width;
-        font.draw(canvas, Point::new(left, top), run, style.font, style.text, style.background);
+        font.draw(
+            canvas,
+            Point::new(left, top),
+            run,
+            style.font,
+            style.text,
+            style.background,
+        );
         if !style.hidden {
             let area = Rect::new(left, top, stop as i32 * width, top + height);
-            draw_lines(canvas, first.flags, area, font.decorations(), style.text, font.cell());
+            draw_lines(
+                canvas,
+                first.flags,
+                area,
+                font.decorations(),
+                style.text,
+                font.cell(),
+            );
         }
         start = stop;
     }
@@ -12355,20 +12371,35 @@ Como se debuxa unha cela ([Tecnoloxías › A paleta e os estilos](../tecnoloxia
 ### As liñas: `draw_lines`
 
 ```rust
-fn draw_lines(canvas: &mut Canvas<'_>, flags: CellFlags, area: Rect, decorations: Decorations, color: Rgb, cell: Size) {
-    let Decorations { underline, strikeout } = decorations;
+fn draw_lines(
+    canvas: &mut Canvas<'_>,
+    flags: CellFlags,
+    area: Rect,
+    decorations: Decorations,
+    color: Rgb,
+    cell: Size,
+) {
+    let Decorations {
+        underline,
+        strikeout,
+    } = decorations;
     // A cell is a few dozen pixels.
     let thickness = underline.thickness as i32;
     let line = |canvas: &mut Canvas<'_>, top: u32, height: u32| {
         let top = area.top + top as i32;
-        canvas.fill(Rect::new(area.left, top, area.right, top + height as i32), color);
+        canvas.fill(
+            Rect::new(area.left, top, area.right, top + height as i32),
+            color,
+        );
     };
     if flags.contains(CellFlags::UNDERLINE) {
         line(canvas, underline.top, underline.thickness);
     }
     if flags.contains(CellFlags::DOUBLE_UNDERLINE) {
         // Two lines with a gap as thick as them, higher if they do not fit.
-        let top = underline.top.min(cell.height.saturating_sub(3 * underline.thickness));
+        let top = underline
+            .top
+            .min(cell.height.saturating_sub(3 * underline.thickness));
         line(canvas, top, underline.thickness);
         line(canvas, top + 2 * underline.thickness, underline.thickness);
     }
@@ -12380,7 +12411,12 @@ fn draw_lines(canvas: &mut Canvas<'_>, flags: CellFlags, area: Rect, decorations
         let period = 2 * thickness;
         let first = area.left - area.left.rem_euclid(period);
         for left in (first..area.right).step_by(period as usize) {
-            let dot = Rect::new(left.max(area.left), top, (left + thickness).min(area.right), top + thickness);
+            let dot = Rect::new(
+                left.max(area.left),
+                top,
+                (left + thickness).min(area.right),
+                top + thickness,
+            );
             canvas.fill(dot, color);
         }
     }
