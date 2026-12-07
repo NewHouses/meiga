@@ -78,6 +78,8 @@ pub enum Entry<A> {
     },
     /// An item that opens a menu of `entries` on its side, if it is
     /// `enabled`, as "Add tab to group" opens the groups (subphase 6.3).
+    /// The menus of meiga open one submenu, and no submenu from it: an item
+    /// that opens a submenu inside a submenu does nothing.
     Submenu {
         label: Cow<'static, str>,
         entries: Vec<Entry<A>>,
