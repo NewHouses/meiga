@@ -691,17 +691,21 @@ Ningún cambio chega a `main` sen pasar por un PR e pola CI:
 ```mermaid
 flowchart LR
     rama["Rama da subfase"] --> pr["Pull request"]
-    pr --> win["Build and test (Windows)<br/>ligazóns · PowerShell 7 · arnés de medición · escenarios<br/>fmt · clippy · ConPTY · test · release<br/>zip · DLL · xanela · presentación · teclado · rato · tamaño · tabs · barra de tabs · menú · perfís · atallos · fin dos programas · moitas tabs · barra de título · arranque · fotogramas · escáner"]
-    pr --> scen["Load scenarios (bash)<br/>ShellCheck · escenarios en bash"]
+    pr --> win["Build and test (Windows)<br/>ligazóns · PowerShell 7 · arnés de medición · escenarios<br/>fmt · clippy · ConPTY · test · release<br/>zip · DLL · xanela · presentación · teclado · rato · tamaño · tabs · barra de tabs · menú · nome da tab · perfís · integración coa shell · cartafol e preguntas · atallos · fin dos programas · moitas tabs · barra de título · explorador · grupos<br/>arranque · fotogramas · escáner · listaxe · filtro · busca"]
+    pr --> scen["Load scenarios (bash)<br/>ShellCheck · escenarios en bash · integración de bash"]
     pr --> deny["Dependency policy (cargo-deny)<br/>licenzas · vulnerabilidades · orixes"]
+    pr -.-> cov["Coverage (Windows)<br/>probas coa cobertura · informe"]
     win --> art["Artefacto<br/>meiga-…-msvc.zip"]
     win --> ok{"Checks verdes<br/>e revisión"}
     scen --> ok
     deny --> ok
     ok -->|squash merge| main["main"]
+    luns(["Cada luns"]) -.-> deny
+    luns -.-> conpty["ConPTY version<br/>a versión estábel máis nova"]
 ```
 
 - As regras da rama `main` (*ruleset*) fan obrigatorio este camiño, tamén para os administradores.
+- As frechas de puntos son as execucións que non son obrigatorias: *Coverage (Windows)*, que desde o mantemento M3 corre as probas coa cobertura en cada PR e garda o informe, sen xulgar nada, e as dos luns.
 - Dependabot propón cada semana as versións novas dos crates, das actions e de Rust, como PR que pasan polo mesmo proceso.
 - Cada luns, a CI revisa de novo as dependencias contra a base de datos de vulnerabilidades, aínda que non cambiase nada, e comproba se hai unha versión estábel do ConPTY máis nova ca a fixada. Esta comprobación non é obrigatoria: unha versión nova non bloquea ningún PR.
 
