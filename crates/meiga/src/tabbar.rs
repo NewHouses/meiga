@@ -1195,7 +1195,9 @@ impl TabBar {
         // A cell is a few dozen pixels.
         let (width, height) = (cell.width.max(1) as i32, cell.height as i32);
         let top = chip.top + (chip.height() as i32 - height) / 2;
-        let (title, slot) = if group.name().is_empty() {
+        // A name that takes no cells, as one of a character of no width, is
+        // none, as for the row, which has room only for the indicator.
+        let (title, slot) = if text::width(group.name()) == 0 {
             // Only the indicator, without a blank cell after it.
             let slot = indicator.map(|indicator| {
                 let right = text.left + indicator.cells() as i32 * width;
@@ -3365,6 +3367,10 @@ mod tests {
             let top = middle(bar, chip);
             bar.draw_indicator(canvas, Indicator::Bell, text, top, GROUP_TEXT, blue);
         }));
+        // A name of a character of no width is none: the same label.
+        tabs.rename_group(group, "\u{200B}").unwrap();
+        bar.settle(&tabs);
+        assert_eq!(draw(&mut bar, &tabs), pixels);
     }
 
     #[test]
