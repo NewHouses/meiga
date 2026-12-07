@@ -1506,7 +1506,11 @@ fn new() -> Result<Self, Error> {
     if handle.is_null() {
         return Err(Error::last("CreateWaitableTimerExW"));
     }
-    Ok(Self { handle, due: Cell::new(None), modal: Cell::new(false) })
+    Ok(Self {
+        handle,
+        due: Cell::new(None),
+        modal: Cell::new(false),
+    })
 }
 ```
 
@@ -1524,7 +1528,9 @@ pub fn start_frame_timer(&self, delay: Duration) -> Result<(), Error> {
         return Err(Error::last("SetWaitableTimer"));
     }
     let now = Instant::now();
-    self.timer.due.set(Some(now.checked_add(delay).unwrap_or(now)));
+    self.timer
+        .due
+        .set(Some(now.checked_add(delay).unwrap_or(now)));
     if self.timer.modal.get() {
         self.start_window_timer(delay)?;
     }
@@ -1608,7 +1614,12 @@ fn paint(&self, state: &State<'_>) {
         unsafe { ValidateRect(self.handle, ptr::null()) };
         return;
     }
-    let area = Rect::new(paint.rcPaint.left, paint.rcPaint.top, paint.rcPaint.right, paint.rcPaint.bottom);
+    let area = Rect::new(
+        paint.rcPaint.left,
+        paint.rcPaint.top,
+        paint.rcPaint.right,
+        paint.rcPaint.bottom,
+    );
     let result = state.deliver(|handler, window| handler.paint(window, dc, area));
     unsafe { EndPaint(self.handle, &paint) };
     state.check(result);
@@ -2170,7 +2181,14 @@ pub fn show_error(title: &str, text: &str) {
     let mut quit = MSG::default();
     let pending =
         unsafe { PeekMessageW(&mut quit, ptr::null_mut(), WM_QUIT, WM_QUIT, PM_REMOVE) } != 0;
-    unsafe { MessageBoxW(ptr::null_mut(), text.as_ptr(), title.as_ptr(), MB_OK | MB_ICONERROR) };
+    unsafe {
+        MessageBoxW(
+            ptr::null_mut(),
+            text.as_ptr(),
+            title.as_ptr(),
+            MB_OK | MB_ICONERROR,
+        )
+    };
     if pending {
         unsafe { PostQuitMessage(quit.wParam as i32) };
     }
@@ -2205,11 +2223,17 @@ pub fn caret_settings() -> CaretSettings {
         .then(|| Duration::from_millis(u64::from(blink)));
     let timeout = system_parameter(SPI_GETCARETTIMEOUT)
         .filter(|&ms| ms > 0)
-        .map_or(DEFAULT_CARET_TIMEOUT, |ms| Duration::from_millis(u64::from(ms)));
+        .map_or(DEFAULT_CARET_TIMEOUT, |ms| {
+            Duration::from_millis(u64::from(ms))
+        });
     let width = system_parameter(SPI_GETCARETWIDTH)
         .filter(|&width| width > 0)
         .unwrap_or(1);
-    CaretSettings { blink, timeout, width }
+    CaretSettings {
+        blink,
+        timeout,
+        width,
+    }
 }
 
 fn system_parameter(action: u32) -> Option<u32> {
