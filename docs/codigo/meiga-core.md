@@ -1,6 +1,6 @@
 # Código › `meiga-core`
 
-> Estado: subfase 6.1. Contén o modelo das xanelas e as súas tabs, cos grupos das tabs (un nome, unha cor e se está pregado, coas súas tabs sempre seguidas), a disposición da barra de tabs, que as despraza cando non caben, co botón do explorador á súa esquerda, e o que é cada parte dela para Windows, coma barra de título da xanela, os menús (as súas entradas, o elemento resaltado e onde vai cada parte), a disposición do panel do explorador (onde vai cada parte, as súas filas, a fila do filtro, o que hai debaixo dun punto, This PC e o que mostra a súa cabeceira da ruta e as súas partes, que entradas mostran as filas, as mensaxes en liñas e a nota ao seu pé, que di por que non pode facer o que se lle pide), o campo de texto (unha liña que se edita, co cursor entre os grafemas, as palabras, desfacer, o pegado, o límite, o rato e a parte do texto que se ve), o arquivo de configuración, os atallos de teclado (as combinacións, as accións e os atallos de meiga, cos do arquivo por riba), os perfís e o contorno dos programas das tabs, coa ruta do script da integración de bash, o explorador dos cartafoles, sen lelos (o cartafol que mostra, coas súas entradas, os cartafoles primeiro, as ocultas ou sen elas, e co filtro as que casan, da mellor para abaixo, mesturadas coas que atopa a busca por debaixo do cartafol, a seleccionada, as peticións á plataforma, das que só conta a última, tamén as das buscas, as rutas de Windows, e This PC, por riba das raíces, coas unidades e as distribucións de WSL), a busca difusa (as letras sen maiúsculas nin acentos, a puntuación dun nome coas regras de fzf e onde van nel as letras do filtro), as ordenacións, por inserción para as listas curtas e por mestura para as longas, as cores e a paleta, coa cor da selección, a xeometría (puntos, tamaños e rectángulos, e o tamaño e as celas da grella), as zonas que cambiaron (*damage*), o ritmo dos fotogramas, as celas do texto, o sitio do carácter de cada unha, e como cortalo con «…», polo final ou polo principio, a liña de comandos dun programa, o seu nome, os argumentos que fan que PowerShell cargue a integración de meiga e o `PROMPT` que fai que cmd diga o seu cartafol e onde está o seu *prompt*, o que escribe meiga no *prompt* dunha shell (a orde que a leva a un cartafol e unha ruta entre as súas comiñas, en PowerShell, en cmd e en bash en WSL), as rutas de WSL (a de Windows dunha ruta de Linux, na súa unidade ou polo recurso da súa distribución, e ao revés, cos caracteres que Windows non deixa nos nomes coma os dá WSL), as teclas, coma eventos e coma o que le o programa, o rato (a cela debaixo do punteiro, os clics seguidos, a roda, en partes e en filas do historial, e os informes para os programas), o texto que se pega, e o terminal: a fachada sobre `alacritty_terminal`, coas súas respostas, a súa paleta, o título do programa e os que este garda, a selección e a vista do historial, o cambio de tamaño, que coloca a pantalla coma o ConPTY e garda á parte a principal mentres se ve a alternativa, o reinicio para un programa novo na mesma tab, o escáner previo, que le o que di a shell de si mesma, tamén que shell escribiu a marca B e, nun bash de WSL, a súa distribución, e se a liña do *prompt* segue sen tocar, e as gravacións. Na 2.1 chegou o modelo, coas súas probas e un exemplo para probalo a man, e na 2.2, para as tabs de `meiga.exe`, `Window::contents_mut` e `Screen::forget`. Na 2.3, para a barra de tabs, chegaron o módulo `ui`, coa disposición da barra, `Rect::contains_point`, `text::fit`, que corta os títulos con «…», e `shell::program_name`, o nome que mostra unha tab sen título. Na 2.4, para o menú da tab, chegaron o módulo `ui::menu`, coas entradas dun menú, o resalte e onde vai cada parte, e `Window::close_others` e `Window::close_to_the_right`, que pechan varias tabs dunha vez. Na 2.5, para os perfís, chegaron os módulos `config`, que le o `config.toml` e di onde está cada erro, `profile`, que xunta as shells que atopa meiga co que di o arquivo e escolle o perfil por defecto, `environment`, o contorno dos programas das tabs, e `sort`, unha ordenación por inserción para as listas curtas; e, na barra, o botón que abre o menú dos perfís e, nos menús, os elementos en negra. Na 2.6, para os atallos de teclado, chegou o módulo `shortcut`, coas combinacións das teclas, as accións e os atallos de meiga, que o arquivo pode engadir, cambiar ou liberar; `config` le a táboa `[shortcuts]` do `config.toml`, e `ControlKeys::alt_gr`, que di se o Ctrl e o Alt son os de AltGr, pasou a ser pública, para que AltGr non dispare ningún atallo. Na 2.7, para o fin do programa dunha tab, chegaron ao terminal `restart`, que o deixa coma o espera un programa novo, co que escribiu o anterior no historial, e `at_empty_row_start`, que di se o cursor está ao principio dunha fila baleira que non continúa a de enriba, tamén cando a vista mostra o historial. Na 2.8, para as moitas tabs, chegaron á disposición da barra o ancho mínimo das tabs, 100 píxeles a escala 100 %, e, cando nin así caben, a franxa entre dous botóns onde van, co seu desprazamento: unha tab, uns píxeles ou o mínimo para que se vexa enteira a tab que se mostra; e as tabs que manteñen o seu ancho mentres se pechan co rato. Na 2.9, para as tabs na barra de título, a disposición da barra leva, coa xanela restaurada, unha banda enriba das tabs, onde se redimensiona a xanela, e, á dereita da barra, os botóns da xanela, minimizar, maximizar ou restaurar e pechar, cun sitio para arrastrar a xanela sempre antes deles, e di o ancho da barra máis estreita; e chegou o módulo `ui::titlebar`, que di que é cada parte da barra para Windows, a barra de título, o bordo de arriba e a súa esquina, un botón da xanela ou a área cliente, tamén cun menú de meiga aberto, e o tamaño mínimo da área cliente. Na 2.10 e no M3 non cambiou o código. Na 3.1, para os títulos dinámicos, chegou ao terminal o módulo `term::title`: o terminal leva el mesmo o título do programa e os que este garda, e non `alacritty_terminal`, que os baleiraba sen avisar nun reinicio da pantalla (`ESC c`); `ESC c` mantén os dous, e `restart`, coma nun terminal novo, quítaos; garda como moito 10 títulos, ignora os de máis de 1000 unidades de UTF-16, e o mesmo título outra vez xa non é un cambio. Chegaron sete probas en `term/title.rs` e sete en `term/tests.rs`. Na 3.2, para o campo de texto, chegou o módulo `ui::field`: unha liña de texto que se edita coma nos campos de texto de Chrome en Windows, sen xanela, e que usarán renomear as tabs e os grupos e o filtro do explorador. O cursor para entre os grafemas de Unicode, que dá unha dependencia nova, `unicode-segmentation`; Ctrl e as frechas van por palabras; desfai e refai ata 100 pasos; pega nunha liña; ten un límite en unidades de UTF-16; colle o rato en celas; e mostra a parte do texto onde está o cursor. `own_character`, de `input.rs`, pasou a ser `pub(crate)`, para que o campo saiba, coma o terminal, se o carácter dunha tecla é seu. Chegaron setenta e dúas probas, todas en `ui/field/`: 55 en `tests.rs`, once en `history.rs` e seis en `segment.rs`. Na 3.3, que renomea as tabs co campo, chegou unha acción, `rename_tab`, con Ctrl+Maiús+R por defecto ([ADR 0031](../adr/0031-o-nome-das-tabs.md)), e a proba dos atallos de meiga compróbaa. Na 4.1, para o que di a shell de si mesma, o escáner previo reescribiuse ([ADR 0032](../adr/0032-o-escaner-osc.md)): xa non segue o win32-input-mode (`?9001`) nin o reinicio da pantalla (`ESC c`), que agora os segue `Hooked`, o *handler* de `vte`, na orde da saída; busca onde empeza cada OSC, `ESC ]`, con `memchr`, e le OSC 7 e OSC 9;9, o cartafol, e OSC 133, as marcas arredor do *prompt* e das ordes, coma `vte`, tamén partidos entre lecturas, e garda como moito 128 KiB do texto de cada un. Chegaron o módulo `term::shell_state`, co cartafol, a última marca e o código de saída da última orde, que dan `Terminal::shell` e `Changes::shell`; `proptest`, unha dependencia só para as probas; unha gravación de pwsh cun *prompt* que escribe OSC 133 e 9;9; e un *benchmark*, `benches/scanner.rs`, que mide o escáner fronte ao terminal. `replay --screen` mostra tamén o que dixo a shell. Chegaron vinte e sete probas, e quitáronse as dez do escáner anterior: dezaoito en `term/scanner/tests.rs`, unha delas con `proptest`, que compara o escáner con `vte`; oito en `term/tests.rs`, cinco delas do win32-input-mode, cos casos das do escáner anterior; e unha en `tests/recordings.rs`. Na 4.2, para a integración de PowerShell ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), chegou `shell::powershell_integration`: os argumentos que fan que un PowerShell sen outros argumentos ca `-NoLogo` e `-NoProfile` cargue o script de meiga despois dos seus perfís, `-NoExit -Command "try { . '<script>' } catch {}"`, coa ruta entre comiñas simples e cada comiña simple dúas veces, tamén as tipográficas. `config` le unha chave nova, `shell_integration`, que a apaga con `false`, e `Config` fai o seu `Default` a man, coa integración acendida; e o `Launch` dunha tab leva eses argumentos á parte, en `integration`, que `Launch::line` pon despois da liña de comandos do perfil, a que mostra a tab se o programa non arranca. Chegaron cinco probas: tres en `shell.rs`, unha en `config.rs` e unha en `profile.rs`. Na 4.3, para a integración de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)), chegou `shell::cmd_prompt`: o `PROMPT` que fai que cmd diga o seu cartafol e onde empeza e remata o seu *prompt*: o do usuario, ou `$P$G` se non hai ningún, coas marcas que aínda non escribe, coma fai Clink co seu *prompt*: A e o cartafol, en OSC 9;9, antes del, e B despois, sen D nin C; ou ningún, se xa as escribe todas. Un cartafol en OSC 7 tamén conta, e `$+` e `$M`, que poden non escribir nada, non contan. Chegou tamén `shell::Integration`, o que lles dá a integración ás shells, a ruta do script de PowerShell e ese `PROMPT`, que reciben agora `Profile::launch` e `Launch::command_line` en vez da ruta do script; e o `Launch` dunha tab cuxo programa é cmd, con calquera argumento, leva o `PROMPT` á parte, en `prompt`, que a sesión pon no contorno do programa, sen cambiar a súa liña de comandos. `shell_integration = false` apágao tamén. Chegaron catro probas: tres en `shell.rs` e unha en `profile.rs`. Na 4.4, para a integración de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md)), chegaron a `environment` `MEIGA_BASH`, o nome da variábel coa ruta do script de bash, e `share_bash_script`, que lles dá esa ruta aos programas das tabs, con `MEIGA_BASH/p` no `WSLENV`, para que WSL a traduza a Linux, en vez da doutro meiga; ou que a quita, tamén a herdada, sen o script. `wslenv` conta agora os elementos de `add` polo seu nome, sen as súas opcións. E os comentarios de `config` din que `shell_integration` apaga tamén a integración de bash. Chegou unha proba, en `environment.rs`. Na 4.5, para o estado de cada tab ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)), chegaron a `term::shell_state` o nome dun cartafol, `Folder::name`, o último anaco da súa ruta ou `~`, que mostra unha tab mentres o seu programa non dá título; o último cartafol deste equipo, `local_folder`, co equipo do primeiro cartafol de OSC 7, para que un cartafol doutro, coma nunha sesión de SSH, non conte; e onde empezou a shell, `first_path`, o persoal de Linux dun `wsl.exe` que empeza nel; e ao terminal, `Changes::folder`, que di que a shell deu outro cartafol. O `Launch` dunha tab leva tamén un cartafol preferido, `preferred`, que a sesión tenta primeiro, e o seu `wsl.exe`, nun `Wsl`; `in_folder` dá o que corre a copia da tab, e o seu programa cando empeza outra vez, no cartafol da súa shell: un de Windows coma o preferido, e un de Linux, nun `wsl.exe`, coma `--cd`; `starts_in_linux_home` di se empeza no persoal de Linux; e `wsl_command` partiuse en `wsl` e `wsl_directory`. `shell::program_title` di se o título dunha tab é só a ruta do seu programa, que deixa a consola, e que orde corre cmd, que a escribe despois dela; e `shell::is_cmd` pasou a ser pública. Chegaron catro probas: dúas en `term/tests.rs`, unha en `profile.rs` e unha en `shell.rs`; e tres de `term/tests.rs` esperan tamén o cambio do cartafol. Na 5.1, para a listaxe dos cartafoles ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md)), chegou o módulo `explorer`, o modelo do explorador, sen Windows: `Listing`, as entradas dun cartafol nunha soa cadea, que pon os cartafoles primeiro e despois a orde que lle dá a plataforma; `Kind`, o que é cada entrada; e `Explorer`, o cartafol que mostra, as entradas que mostra, coas ocultas ou sen elas, e a seleccionada, que lle pide cada cartafol á plataforma cun *ticket*, e só toma a resposta á última petición; e `explorer::path`, as rutas de Windows que percorre. A `sort` chegou `merge_sort_by`, unha ordenación por mestura, estábel, para as listas longas, coma as entradas dun cartafol, que non mestura as metades que xa están en orde. `meiga.exe` aínda non usa nada diso: segue coas mesmas 1 353 funcións, dos mesmos tamaños, ca na 4.5. Chegaron trinta e dúas probas: vinte e sete en `explorer/tests.rs`, dúas delas con `proptest`, e cinco en `sort.rs`, unha delas con `proptest`. Na 5.2, para o panel do explorador ([ADR 0038](../adr/0038-o-panel-do-explorador.md)), chegou o módulo `ui::explorer`, a disposición do panel, sen Windows: `Layout`, onde van o panel, á esquerda da xanela por riba do terminal, e cada parte del, á escala da xanela, as súas filas, e o que hai debaixo dun punto (`Part`); `Header`, o que mostra a cabeceira da ruta do seu cartafol, enteira, as súas últimas partes despois de «…\» ou a última cortada, e as súas partes (`Crumb`), que levan cada unha ao seu cartafol; `Scroll`, que entradas mostran as filas, sen saír delas; e `wrap`, un texto en liñas, coma a mensaxe dun cartafol que non se puido ler. Ao explorador chegaron This PC, `path::THIS_PC`, unha ruta baleira por riba das raíces, que lista as unidades, á que sobe `parent` desde unha raíz, seleccionando nela a súa unidade; `path::is_root`, se unha ruta é só unha raíz; `join`, que en This PC dá o nome mesmo, a raíz dunha unidade; e `Explorer::open_at`, que vai a un cartafol e selecciona nel unha entrada. Á barra de tabs chegou o botón do explorador, á esquerda das tabs, que van 32 píxeles máis á dereita a escala 100 %, e a barra máis estreita, e con ela a xanela, é 32 píxeles máis ancha: 427 a 100 %. E aos atallos chegou unha acción, `explorer`, con Ctrl+Maiús+E. Con todo isto, o modelo do explorador chega a `meiga.exe`. Chegaron catorce probas: once en `ui/explorer/tests.rs`, dúas en `explorer/tests.rs` e unha en `ui/tabbar.rs`; e as da barra e da barra de título, que contan píxeles, cambiaron os seus números, en xanelas 32 píxeles máis anchas, as de `ui/titlebar.rs` desde `5e139f6`: 359 en total, 345 na 5.1. Na 5.3, para o filtro do explorador ([ADR 0039](../adr/0039-o-filtro-do-explorador.md)), chegou o módulo `search`, a busca difusa: `search::fold`, as letras coma as compara o filtro, en minúscula e, as latinas con marcas, na súa letra base, cunha táboa propia de 656 bytes, sen as marcas que van soltas; `Query`, as letras dun filtro; e `Matcher`, que puntúa un nome coas regras e os números de fzf, polo mellor xeito de pór nel as letras, cunha matriz, e di onde van. O explorador filtra as súas entradas (`set_filter`): mostra as que casan, da mellor para abaixo, coa mellor seleccionada, e, sen filtro, todas, coa mesma seleccionada; ir a outro cartafol baleira o filtro, e ler outra vez o mesmo consérvao; `filtered`, `total` e `positions` danlle ao panel os números do filtro e as letras que casan; e `this_pc` vai a This PC desde calquera cartafol. A disposición do panel ten a fila do filtro, con `with_filter`, e a icona de This PC á esquerda da ruta, que agora empeza a 30 píxeles do lado esquerdo do panel, e non a 8; `text::offsets` dá o sitio do carácter de cada cela; e `input::own_character` pasou a ser pública, para o filtro. Chegaron un *benchmark*, `benches/filter.rs`, que mide o filtro tecla a tecla, e trinta e tres probas: dezanove en `search/tests.rs`, dúas delas con `proptest`, unha que compara a puntuación coa mellor de todos os xeitos; doce en `explorer/tests.rs`; unha en `ui/explorer/tests.rs`; e unha en `text.rs`; e as da disposición do panel cambiaron os seus números, coa ruta despois de This PC: 392 en total, 359 na 5.2. Na 5.4, para a busca recursiva do explorador ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md)), o explorador busca tamén por debaixo do seu cartafol mentres o filtro ten letras, fóra de This PC: pídelle á plataforma unha busca (`Search`), cun *ticket* novo para cada filtro, cada lectura do cartafol e cada vez que se mostran ou agochan as ocultas, e toma as partes da súa resposta (`Batch`), coas entradas atopadas (`Found`), as contas e onde está a busca (`Progress`). Garda as 1 000 mellores (`KEPT`), e móstraas mesturadas coas do cartafol pola puntuación, nos empates primeiro as do cartafol, despois as menos fondas e despois na orde na que chegaron, cada unha co seu cartafol (`Entry::folder`); a mellor segue seleccionada ata que o usuario move a selección, e a que el escolle queda, tamén ao ler outra vez o cartafol, e sen letras a selección pasa ao cartafol que leva á de abaixo que estaba seleccionada; `found` di que cambia cada parte, as entradas ou só as contas (`Change`); `filtered` conta tamén as de abaixo, e `progress` di onde está a busca; e `enter` entra nun cartafol atopado por debaixo, ou vai ao cartafol dun arquivo, seleccionándoo nel. Chegaron tamén `IGNORED`, os cartafoles que salta a busca, que a configuración substitúe coa chave `ignore` dunha táboa nova, `[explorer]` (`Config::explorer_ignore`); e `text::fit_end`, que corta un texto polo principio, con «…», para o cartafol dunha entrada de abaixo. O percorrido dos cartafoles está en `meiga-win`. Chegaron vinte probas: dezasete en `explorer/tests.rs`, tres delas desde `cdad26c` e `8afd3a1`, e a proba ao chou do explorador dá tamén partes da busca; dúas en `config.rs`; e unha en `text.rs`: 412 en total, 392 na 5.3. Na 5.5, para as accións do explorador ([ADR 0041](../adr/0041-as-accions-do-explorador.md)), chegou o módulo `prompt`, o que escribe meiga no *prompt* dunha shell, sen Windows: `Shell`, a shell que di a marca B, PowerShell, cmd ou unha de Linux en WSL, coa orde que a leva a un cartafol (`go_to`), `Set-Location -LiteralPath '…'`, `cd /d "…"` ou, nas rutas de rede, `pushd "…"`, e `cd '…'`, con `C:\x` coma `/mnt/c/x`, e unha ruta entre as súas comiñas (`quote`); `writable`, as rutas que se poden escribir, sen caracteres de control; e `possible`, as que pode ter Windows, sen `"`, `<`, `>`, `|`, `*` nin `?`. O texto entre comiñas simples de PowerShell saíu de `powershell_integration` a `shell::push_powershell_literal`, que usa tamén `prompt`; e o B do `PROMPT` de cmd di que o escribiu cmd: `133;B;meiga=cmd`. O escáner le esa opción, `meiga=`, nas marcas B, e `Mark::Command` leva agora a shell que di, un `IntegratedShell`; e dille ao terminal onde remata cada OSC na lectura. Con isto, o terminal apunta onde empeza a liña do último *prompt*, e di se segue sen tocar (`prompt_untouched`), porque `Hooked` apunta se o programa escribiu algo despois do B; `ShellState::prompts` conta os *prompts*; e `gave_title` di se o programa deu algún título. `Launch::at` dá o que corre unha tab nova do explorador nun cartafol de Windows, co `--cd` de WSL; e a disposición do panel ten a nota ao seu pé (`with_note`). Chegaron dezaoito probas: oito en `prompt.rs`, cinco en `term/tests.rs`, unha delas desde `2167907`, dúas en `term/scanner/tests.rs`, unha en `term/title.rs`, unha en `profile.rs` e unha en `ui/explorer/tests.rs`: 430 en total, 412 na 5.4. Na 5.6, para as rutas de WSL ([ADR 0042](../adr/0042-as-rutas-de-wsl.md)), chegou o módulo `wsl`, sen Windows: `Distribution`, a distribución de WSL dun bash, co seu nome e onde monta as unidades de Windows, que traduce as súas rutas sen ningún proceso: `windows_path`, a de Windows dunha ruta de Linux, na súa unidade debaixo da raíz das unidades e dunha letra, coma `/mnt/c/x` → `C:\x`, e se non, polo recurso da distribución, `\\wsl.localhost\Ubuntu\…`; `linux_path`, ao revés, tamén por `\\wsl$` e con `\\?\UNC\`, só as da súa distribución e as das unidades; e `drive_path`, a unidade dun cartafol onde a monta, que o recurso non serve; cos caracteres que Windows non deixa nos nomes coma os dá WSL, U+F000 máis o seu código, nos dous sentidos; e `root`, `distribution` e `is_wsl`, a raíz dunha distribución e a distribución dunha ruta. O escáner le no B dun bash a súa distribución, `wsl=`, e onde monta as unidades, `mnt=`, e dáa xusto antes del (`Report::Distribution`), e o estado da shell gárdaa en cada B (`ShellState::distribution`), cun cambio do cartafol se é outra. A shell de WSL do *prompt* leva a súa distribución (`Shell::Wsl`), que dá o B, sen mirar xa o nome do equipo, e o seu `cd` vai tamén aos cartafoles da distribución, coa súa ruta de Linux; `Shell` deixa de ser `Copy`; e `Shell::takes` di se a shell pode recibir unha ruta, para que o panel diga se non ten ruta para ela. `Launch::in_folder` e `Launch::at` reciben a distribución do bash da tab: un `wsl.exe` cuxos argumentos din outra non empeza nos seus cartafoles, e unha tab nova de WSL recibe a ruta de Linux do cartafol; e `Launch::at` di por que non pode (`Refused`): un cartafol que meiga non lle pode dar, ou un para o que o seu programa non ten ruta. O explorador, coa distribución da tab (`set_distribution`), vai desde o cartafol onde esta monta unha unidade á unidade; e This PC, que lista tamén as distribucións, selecciona a de onde vén (`path::this_pc_name`). Chegaron once probas: sete en `wsl.rs`, unha delas con `proptest`, que leva un cartafol de Linux a Windows e de volta; unha en `profile.rs`; unha en `term/scanner/tests.rs`; unha en `term/tests.rs`; e unha en `explorer/tests.rs`; e tres de `prompt.rs` cambiaron de nome, coa shell de WSL na súa distribución: 441 en total, 430 na 5.5. Na 5.7, para a porta do explorador ([ADR 0043](../adr/0043-os-orzamentos-do-explorador.md)), arranxouse un fallo da 5.1: unha entrada do cartafol que o usuario selecciona mentres F5 o le outra vez queda seleccionada cando chega a listaxe, se segue nel, e xa non volta á que estaba seleccionada cando se premeu F5. A petición que agarda o explorador di se é a de F5 (`Pending::again`, que pon `refresh`), e `listed` dálle entón a vez á selección do usuario. E o *benchmark* do filtro, `benches/filter.rs`, falla, co código 1, se a súa porta pasa dos 16 ms, tamén na CI. Chegaron dúas probas, en `explorer/tests.rs`: unha que falla sen o arranxo, tamén con F5 premido mentres xa vai ao cartafol que mostra, e outra que mira que só F5 garda a do usuario: 443 en total, 441 na 5.6. Na 6.1, para o modelo dos grupos ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md)), chegou ao modelo o módulo `model::group`: `GroupColor`, as oito cores de Chrome sen o gris, na orde na que este as dá aos grupos novos, coa cor dun grupo novo, a menos usada e, entre elas, a primeira (`next`), e os seus nomes en inglés; e `Group`, o nome, a cor e se está pregado, cun identificador, `GroupId`, dun contador coma o das tabs. Cada tab garda o seu grupo (`Tab::group`), e a xanela, os grupos, na orde da barra, coas tabs de cada grupo sempre seguidas e ningún grupo sen tabs. A xanela crea un grupo para unha tab, mete e quita tabs nos grupos, desagrupa, pecha un grupo (`GroupClose`, con `AllTabs` se o grupo ten todas as tabs), renoméao, cámbialle a cor, prégao, desprégao e móveo enteiro, coma en Chrome; e rexeita un grupo que non ten (`Error::NoSuchGroup`), e o que levaría un grupo máis alá da última tab ou partiría outro (`GroupOutOfRange` e `SplitsGroup`). A barra oculta as tabs dun grupo pregado, todas menos a activa, coma Firefox (`is_in_bar`), e a seguinte e a anterior sáltanas; pechar a activa activa outra tab do seu grupo e, se non hai, a máis próxima das que se ven, coma en Chrome; mover unha tab cambia o seu grupo coma en Chrome; pechar varias tabs vai os grupos que quedan sen tabs; e `open_after` e `try_open_after_with` abren unha tab xusto despois doutra, no seu grupo, que se desprega se está pregado, coma en Firefox, para a copia dunha tab e a tab de Ctrl+Intro no explorador. O exemplo `tabs` ten as ordes dos grupos, e móstraos na barra de texto. Chegaron trinta e sete probas, todas en `model/tests.rs`: trinta e cinco das regras, moitas cos casos das probas de Chrome, unha delas desde `bcca803`, polo que atopou `cargo mutants`, e outra desde `a2b44bd`, polo que atopou a revisión; unha con `proptest`, que fai 1 000 secuencias de ata 79 cambios ao chou e compara a xanela cunha lista simple despois de cada un; e outra que comproba que eses cambios, desde unha semente fixa, chegan a 27 casos raros: 480 en total, 443 na 5.7.
+> Estado: subfase 6.2. Contén o modelo das xanelas e as súas tabs, cos grupos das tabs (un nome, unha cor e se está pregado, coas súas tabs sempre seguidas), a disposición da barra de tabs, que as despraza cando non caben, co botón do explorador á súa esquerda e cos grupos (a etiqueta de cada un antes das súas tabs, a súa liña e o contador das tabs que oculta un grupo pregado), e o que é cada parte dela para Windows, coma barra de título da xanela, os menús (as súas entradas, o elemento resaltado e onde vai cada parte), a disposición do panel do explorador (onde vai cada parte, as súas filas, a fila do filtro, o que hai debaixo dun punto, This PC e o que mostra a súa cabeceira da ruta e as súas partes, que entradas mostran as filas, as mensaxes en liñas e a nota ao seu pé, que di por que non pode facer o que se lle pide), o campo de texto (unha liña que se edita, co cursor entre os grafemas, as palabras, desfacer, o pegado, o límite, o rato e a parte do texto que se ve), o arquivo de configuración, os atallos de teclado (as combinacións, as accións e os atallos de meiga, cos do arquivo por riba), os perfís e o contorno dos programas das tabs, coa ruta do script da integración de bash, o explorador dos cartafoles, sen lelos (o cartafol que mostra, coas súas entradas, os cartafoles primeiro, as ocultas ou sen elas, e co filtro as que casan, da mellor para abaixo, mesturadas coas que atopa a busca por debaixo do cartafol, a seleccionada, as peticións á plataforma, das que só conta a última, tamén as das buscas, as rutas de Windows, e This PC, por riba das raíces, coas unidades e as distribucións de WSL), a busca difusa (as letras sen maiúsculas nin acentos, a puntuación dun nome coas regras de fzf e onde van nel as letras do filtro), as ordenacións, por inserción para as listas curtas e por mestura para as longas, as cores e a paleta, coa cor da selección, a xeometría (puntos, tamaños e rectángulos, e o tamaño e as celas da grella), as zonas que cambiaron (*damage*), o ritmo dos fotogramas, as celas do texto, o sitio do carácter de cada unha, e como cortalo con «…», polo final ou polo principio, a liña de comandos dun programa, o seu nome, os argumentos que fan que PowerShell cargue a integración de meiga e o `PROMPT` que fai que cmd diga o seu cartafol e onde está o seu *prompt*, o que escribe meiga no *prompt* dunha shell (a orde que a leva a un cartafol e unha ruta entre as súas comiñas, en PowerShell, en cmd e en bash en WSL), as rutas de WSL (a de Windows dunha ruta de Linux, na súa unidade ou polo recurso da súa distribución, e ao revés, cos caracteres que Windows non deixa nos nomes coma os dá WSL), as teclas, coma eventos e coma o que le o programa, o rato (a cela debaixo do punteiro, os clics seguidos, a roda, en partes e en filas do historial, e os informes para os programas), o texto que se pega, e o terminal: a fachada sobre `alacritty_terminal`, coas súas respostas, a súa paleta, o título do programa e os que este garda, a selección e a vista do historial, o cambio de tamaño, que coloca a pantalla coma o ConPTY e garda á parte a principal mentres se ve a alternativa, o reinicio para un programa novo na mesma tab, o escáner previo, que le o que di a shell de si mesma, tamén que shell escribiu a marca B e, nun bash de WSL, a súa distribución, e se a liña do *prompt* segue sen tocar, e as gravacións. Na 2.1 chegou o modelo, coas súas probas e un exemplo para probalo a man, e na 2.2, para as tabs de `meiga.exe`, `Window::contents_mut` e `Screen::forget`. Na 2.3, para a barra de tabs, chegaron o módulo `ui`, coa disposición da barra, `Rect::contains_point`, `text::fit`, que corta os títulos con «…», e `shell::program_name`, o nome que mostra unha tab sen título. Na 2.4, para o menú da tab, chegaron o módulo `ui::menu`, coas entradas dun menú, o resalte e onde vai cada parte, e `Window::close_others` e `Window::close_to_the_right`, que pechan varias tabs dunha vez. Na 2.5, para os perfís, chegaron os módulos `config`, que le o `config.toml` e di onde está cada erro, `profile`, que xunta as shells que atopa meiga co que di o arquivo e escolle o perfil por defecto, `environment`, o contorno dos programas das tabs, e `sort`, unha ordenación por inserción para as listas curtas; e, na barra, o botón que abre o menú dos perfís e, nos menús, os elementos en negra. Na 2.6, para os atallos de teclado, chegou o módulo `shortcut`, coas combinacións das teclas, as accións e os atallos de meiga, que o arquivo pode engadir, cambiar ou liberar; `config` le a táboa `[shortcuts]` do `config.toml`, e `ControlKeys::alt_gr`, que di se o Ctrl e o Alt son os de AltGr, pasou a ser pública, para que AltGr non dispare ningún atallo. Na 2.7, para o fin do programa dunha tab, chegaron ao terminal `restart`, que o deixa coma o espera un programa novo, co que escribiu o anterior no historial, e `at_empty_row_start`, que di se o cursor está ao principio dunha fila baleira que non continúa a de enriba, tamén cando a vista mostra o historial. Na 2.8, para as moitas tabs, chegaron á disposición da barra o ancho mínimo das tabs, 100 píxeles a escala 100 %, e, cando nin así caben, a franxa entre dous botóns onde van, co seu desprazamento: unha tab, uns píxeles ou o mínimo para que se vexa enteira a tab que se mostra; e as tabs que manteñen o seu ancho mentres se pechan co rato. Na 2.9, para as tabs na barra de título, a disposición da barra leva, coa xanela restaurada, unha banda enriba das tabs, onde se redimensiona a xanela, e, á dereita da barra, os botóns da xanela, minimizar, maximizar ou restaurar e pechar, cun sitio para arrastrar a xanela sempre antes deles, e di o ancho da barra máis estreita; e chegou o módulo `ui::titlebar`, que di que é cada parte da barra para Windows, a barra de título, o bordo de arriba e a súa esquina, un botón da xanela ou a área cliente, tamén cun menú de meiga aberto, e o tamaño mínimo da área cliente. Na 2.10 e no M3 non cambiou o código. Na 3.1, para os títulos dinámicos, chegou ao terminal o módulo `term::title`: o terminal leva el mesmo o título do programa e os que este garda, e non `alacritty_terminal`, que os baleiraba sen avisar nun reinicio da pantalla (`ESC c`); `ESC c` mantén os dous, e `restart`, coma nun terminal novo, quítaos; garda como moito 10 títulos, ignora os de máis de 1000 unidades de UTF-16, e o mesmo título outra vez xa non é un cambio. Chegaron sete probas en `term/title.rs` e sete en `term/tests.rs`. Na 3.2, para o campo de texto, chegou o módulo `ui::field`: unha liña de texto que se edita coma nos campos de texto de Chrome en Windows, sen xanela, e que usarán renomear as tabs e os grupos e o filtro do explorador. O cursor para entre os grafemas de Unicode, que dá unha dependencia nova, `unicode-segmentation`; Ctrl e as frechas van por palabras; desfai e refai ata 100 pasos; pega nunha liña; ten un límite en unidades de UTF-16; colle o rato en celas; e mostra a parte do texto onde está o cursor. `own_character`, de `input.rs`, pasou a ser `pub(crate)`, para que o campo saiba, coma o terminal, se o carácter dunha tecla é seu. Chegaron setenta e dúas probas, todas en `ui/field/`: 55 en `tests.rs`, once en `history.rs` e seis en `segment.rs`. Na 3.3, que renomea as tabs co campo, chegou unha acción, `rename_tab`, con Ctrl+Maiús+R por defecto ([ADR 0031](../adr/0031-o-nome-das-tabs.md)), e a proba dos atallos de meiga compróbaa. Na 4.1, para o que di a shell de si mesma, o escáner previo reescribiuse ([ADR 0032](../adr/0032-o-escaner-osc.md)): xa non segue o win32-input-mode (`?9001`) nin o reinicio da pantalla (`ESC c`), que agora os segue `Hooked`, o *handler* de `vte`, na orde da saída; busca onde empeza cada OSC, `ESC ]`, con `memchr`, e le OSC 7 e OSC 9;9, o cartafol, e OSC 133, as marcas arredor do *prompt* e das ordes, coma `vte`, tamén partidos entre lecturas, e garda como moito 128 KiB do texto de cada un. Chegaron o módulo `term::shell_state`, co cartafol, a última marca e o código de saída da última orde, que dan `Terminal::shell` e `Changes::shell`; `proptest`, unha dependencia só para as probas; unha gravación de pwsh cun *prompt* que escribe OSC 133 e 9;9; e un *benchmark*, `benches/scanner.rs`, que mide o escáner fronte ao terminal. `replay --screen` mostra tamén o que dixo a shell. Chegaron vinte e sete probas, e quitáronse as dez do escáner anterior: dezaoito en `term/scanner/tests.rs`, unha delas con `proptest`, que compara o escáner con `vte`; oito en `term/tests.rs`, cinco delas do win32-input-mode, cos casos das do escáner anterior; e unha en `tests/recordings.rs`. Na 4.2, para a integración de PowerShell ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), chegou `shell::powershell_integration`: os argumentos que fan que un PowerShell sen outros argumentos ca `-NoLogo` e `-NoProfile` cargue o script de meiga despois dos seus perfís, `-NoExit -Command "try { . '<script>' } catch {}"`, coa ruta entre comiñas simples e cada comiña simple dúas veces, tamén as tipográficas. `config` le unha chave nova, `shell_integration`, que a apaga con `false`, e `Config` fai o seu `Default` a man, coa integración acendida; e o `Launch` dunha tab leva eses argumentos á parte, en `integration`, que `Launch::line` pon despois da liña de comandos do perfil, a que mostra a tab se o programa non arranca. Chegaron cinco probas: tres en `shell.rs`, unha en `config.rs` e unha en `profile.rs`. Na 4.3, para a integración de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)), chegou `shell::cmd_prompt`: o `PROMPT` que fai que cmd diga o seu cartafol e onde empeza e remata o seu *prompt*: o do usuario, ou `$P$G` se non hai ningún, coas marcas que aínda non escribe, coma fai Clink co seu *prompt*: A e o cartafol, en OSC 9;9, antes del, e B despois, sen D nin C; ou ningún, se xa as escribe todas. Un cartafol en OSC 7 tamén conta, e `$+` e `$M`, que poden non escribir nada, non contan. Chegou tamén `shell::Integration`, o que lles dá a integración ás shells, a ruta do script de PowerShell e ese `PROMPT`, que reciben agora `Profile::launch` e `Launch::command_line` en vez da ruta do script; e o `Launch` dunha tab cuxo programa é cmd, con calquera argumento, leva o `PROMPT` á parte, en `prompt`, que a sesión pon no contorno do programa, sen cambiar a súa liña de comandos. `shell_integration = false` apágao tamén. Chegaron catro probas: tres en `shell.rs` e unha en `profile.rs`. Na 4.4, para a integración de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md)), chegaron a `environment` `MEIGA_BASH`, o nome da variábel coa ruta do script de bash, e `share_bash_script`, que lles dá esa ruta aos programas das tabs, con `MEIGA_BASH/p` no `WSLENV`, para que WSL a traduza a Linux, en vez da doutro meiga; ou que a quita, tamén a herdada, sen o script. `wslenv` conta agora os elementos de `add` polo seu nome, sen as súas opcións. E os comentarios de `config` din que `shell_integration` apaga tamén a integración de bash. Chegou unha proba, en `environment.rs`. Na 4.5, para o estado de cada tab ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)), chegaron a `term::shell_state` o nome dun cartafol, `Folder::name`, o último anaco da súa ruta ou `~`, que mostra unha tab mentres o seu programa non dá título; o último cartafol deste equipo, `local_folder`, co equipo do primeiro cartafol de OSC 7, para que un cartafol doutro, coma nunha sesión de SSH, non conte; e onde empezou a shell, `first_path`, o persoal de Linux dun `wsl.exe` que empeza nel; e ao terminal, `Changes::folder`, que di que a shell deu outro cartafol. O `Launch` dunha tab leva tamén un cartafol preferido, `preferred`, que a sesión tenta primeiro, e o seu `wsl.exe`, nun `Wsl`; `in_folder` dá o que corre a copia da tab, e o seu programa cando empeza outra vez, no cartafol da súa shell: un de Windows coma o preferido, e un de Linux, nun `wsl.exe`, coma `--cd`; `starts_in_linux_home` di se empeza no persoal de Linux; e `wsl_command` partiuse en `wsl` e `wsl_directory`. `shell::program_title` di se o título dunha tab é só a ruta do seu programa, que deixa a consola, e que orde corre cmd, que a escribe despois dela; e `shell::is_cmd` pasou a ser pública. Chegaron catro probas: dúas en `term/tests.rs`, unha en `profile.rs` e unha en `shell.rs`; e tres de `term/tests.rs` esperan tamén o cambio do cartafol. Na 5.1, para a listaxe dos cartafoles ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md)), chegou o módulo `explorer`, o modelo do explorador, sen Windows: `Listing`, as entradas dun cartafol nunha soa cadea, que pon os cartafoles primeiro e despois a orde que lle dá a plataforma; `Kind`, o que é cada entrada; e `Explorer`, o cartafol que mostra, as entradas que mostra, coas ocultas ou sen elas, e a seleccionada, que lle pide cada cartafol á plataforma cun *ticket*, e só toma a resposta á última petición; e `explorer::path`, as rutas de Windows que percorre. A `sort` chegou `merge_sort_by`, unha ordenación por mestura, estábel, para as listas longas, coma as entradas dun cartafol, que non mestura as metades que xa están en orde. `meiga.exe` aínda non usa nada diso: segue coas mesmas 1 353 funcións, dos mesmos tamaños, ca na 4.5. Chegaron trinta e dúas probas: vinte e sete en `explorer/tests.rs`, dúas delas con `proptest`, e cinco en `sort.rs`, unha delas con `proptest`. Na 5.2, para o panel do explorador ([ADR 0038](../adr/0038-o-panel-do-explorador.md)), chegou o módulo `ui::explorer`, a disposición do panel, sen Windows: `Layout`, onde van o panel, á esquerda da xanela por riba do terminal, e cada parte del, á escala da xanela, as súas filas, e o que hai debaixo dun punto (`Part`); `Header`, o que mostra a cabeceira da ruta do seu cartafol, enteira, as súas últimas partes despois de «…\» ou a última cortada, e as súas partes (`Crumb`), que levan cada unha ao seu cartafol; `Scroll`, que entradas mostran as filas, sen saír delas; e `wrap`, un texto en liñas, coma a mensaxe dun cartafol que non se puido ler. Ao explorador chegaron This PC, `path::THIS_PC`, unha ruta baleira por riba das raíces, que lista as unidades, á que sobe `parent` desde unha raíz, seleccionando nela a súa unidade; `path::is_root`, se unha ruta é só unha raíz; `join`, que en This PC dá o nome mesmo, a raíz dunha unidade; e `Explorer::open_at`, que vai a un cartafol e selecciona nel unha entrada. Á barra de tabs chegou o botón do explorador, á esquerda das tabs, que van 32 píxeles máis á dereita a escala 100 %, e a barra máis estreita, e con ela a xanela, é 32 píxeles máis ancha: 427 a 100 %. E aos atallos chegou unha acción, `explorer`, con Ctrl+Maiús+E. Con todo isto, o modelo do explorador chega a `meiga.exe`. Chegaron catorce probas: once en `ui/explorer/tests.rs`, dúas en `explorer/tests.rs` e unha en `ui/tabbar.rs`; e as da barra e da barra de título, que contan píxeles, cambiaron os seus números, en xanelas 32 píxeles máis anchas, as de `ui/titlebar.rs` desde `5e139f6`: 359 en total, 345 na 5.1. Na 5.3, para o filtro do explorador ([ADR 0039](../adr/0039-o-filtro-do-explorador.md)), chegou o módulo `search`, a busca difusa: `search::fold`, as letras coma as compara o filtro, en minúscula e, as latinas con marcas, na súa letra base, cunha táboa propia de 656 bytes, sen as marcas que van soltas; `Query`, as letras dun filtro; e `Matcher`, que puntúa un nome coas regras e os números de fzf, polo mellor xeito de pór nel as letras, cunha matriz, e di onde van. O explorador filtra as súas entradas (`set_filter`): mostra as que casan, da mellor para abaixo, coa mellor seleccionada, e, sen filtro, todas, coa mesma seleccionada; ir a outro cartafol baleira o filtro, e ler outra vez o mesmo consérvao; `filtered`, `total` e `positions` danlle ao panel os números do filtro e as letras que casan; e `this_pc` vai a This PC desde calquera cartafol. A disposición do panel ten a fila do filtro, con `with_filter`, e a icona de This PC á esquerda da ruta, que agora empeza a 30 píxeles do lado esquerdo do panel, e non a 8; `text::offsets` dá o sitio do carácter de cada cela; e `input::own_character` pasou a ser pública, para o filtro. Chegaron un *benchmark*, `benches/filter.rs`, que mide o filtro tecla a tecla, e trinta e tres probas: dezanove en `search/tests.rs`, dúas delas con `proptest`, unha que compara a puntuación coa mellor de todos os xeitos; doce en `explorer/tests.rs`; unha en `ui/explorer/tests.rs`; e unha en `text.rs`; e as da disposición do panel cambiaron os seus números, coa ruta despois de This PC: 392 en total, 359 na 5.2. Na 5.4, para a busca recursiva do explorador ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md)), o explorador busca tamén por debaixo do seu cartafol mentres o filtro ten letras, fóra de This PC: pídelle á plataforma unha busca (`Search`), cun *ticket* novo para cada filtro, cada lectura do cartafol e cada vez que se mostran ou agochan as ocultas, e toma as partes da súa resposta (`Batch`), coas entradas atopadas (`Found`), as contas e onde está a busca (`Progress`). Garda as 1 000 mellores (`KEPT`), e móstraas mesturadas coas do cartafol pola puntuación, nos empates primeiro as do cartafol, despois as menos fondas e despois na orde na que chegaron, cada unha co seu cartafol (`Entry::folder`); a mellor segue seleccionada ata que o usuario move a selección, e a que el escolle queda, tamén ao ler outra vez o cartafol, e sen letras a selección pasa ao cartafol que leva á de abaixo que estaba seleccionada; `found` di que cambia cada parte, as entradas ou só as contas (`Change`); `filtered` conta tamén as de abaixo, e `progress` di onde está a busca; e `enter` entra nun cartafol atopado por debaixo, ou vai ao cartafol dun arquivo, seleccionándoo nel. Chegaron tamén `IGNORED`, os cartafoles que salta a busca, que a configuración substitúe coa chave `ignore` dunha táboa nova, `[explorer]` (`Config::explorer_ignore`); e `text::fit_end`, que corta un texto polo principio, con «…», para o cartafol dunha entrada de abaixo. O percorrido dos cartafoles está en `meiga-win`. Chegaron vinte probas: dezasete en `explorer/tests.rs`, tres delas desde `cdad26c` e `8afd3a1`, e a proba ao chou do explorador dá tamén partes da busca; dúas en `config.rs`; e unha en `text.rs`: 412 en total, 392 na 5.3. Na 5.5, para as accións do explorador ([ADR 0041](../adr/0041-as-accions-do-explorador.md)), chegou o módulo `prompt`, o que escribe meiga no *prompt* dunha shell, sen Windows: `Shell`, a shell que di a marca B, PowerShell, cmd ou unha de Linux en WSL, coa orde que a leva a un cartafol (`go_to`), `Set-Location -LiteralPath '…'`, `cd /d "…"` ou, nas rutas de rede, `pushd "…"`, e `cd '…'`, con `C:\x` coma `/mnt/c/x`, e unha ruta entre as súas comiñas (`quote`); `writable`, as rutas que se poden escribir, sen caracteres de control; e `possible`, as que pode ter Windows, sen `"`, `<`, `>`, `|`, `*` nin `?`. O texto entre comiñas simples de PowerShell saíu de `powershell_integration` a `shell::push_powershell_literal`, que usa tamén `prompt`; e o B do `PROMPT` de cmd di que o escribiu cmd: `133;B;meiga=cmd`. O escáner le esa opción, `meiga=`, nas marcas B, e `Mark::Command` leva agora a shell que di, un `IntegratedShell`; e dille ao terminal onde remata cada OSC na lectura. Con isto, o terminal apunta onde empeza a liña do último *prompt*, e di se segue sen tocar (`prompt_untouched`), porque `Hooked` apunta se o programa escribiu algo despois do B; `ShellState::prompts` conta os *prompts*; e `gave_title` di se o programa deu algún título. `Launch::at` dá o que corre unha tab nova do explorador nun cartafol de Windows, co `--cd` de WSL; e a disposición do panel ten a nota ao seu pé (`with_note`). Chegaron dezaoito probas: oito en `prompt.rs`, cinco en `term/tests.rs`, unha delas desde `2167907`, dúas en `term/scanner/tests.rs`, unha en `term/title.rs`, unha en `profile.rs` e unha en `ui/explorer/tests.rs`: 430 en total, 412 na 5.4. Na 5.6, para as rutas de WSL ([ADR 0042](../adr/0042-as-rutas-de-wsl.md)), chegou o módulo `wsl`, sen Windows: `Distribution`, a distribución de WSL dun bash, co seu nome e onde monta as unidades de Windows, que traduce as súas rutas sen ningún proceso: `windows_path`, a de Windows dunha ruta de Linux, na súa unidade debaixo da raíz das unidades e dunha letra, coma `/mnt/c/x` → `C:\x`, e se non, polo recurso da distribución, `\\wsl.localhost\Ubuntu\…`; `linux_path`, ao revés, tamén por `\\wsl$` e con `\\?\UNC\`, só as da súa distribución e as das unidades; e `drive_path`, a unidade dun cartafol onde a monta, que o recurso non serve; cos caracteres que Windows non deixa nos nomes coma os dá WSL, U+F000 máis o seu código, nos dous sentidos; e `root`, `distribution` e `is_wsl`, a raíz dunha distribución e a distribución dunha ruta. O escáner le no B dun bash a súa distribución, `wsl=`, e onde monta as unidades, `mnt=`, e dáa xusto antes del (`Report::Distribution`), e o estado da shell gárdaa en cada B (`ShellState::distribution`), cun cambio do cartafol se é outra. A shell de WSL do *prompt* leva a súa distribución (`Shell::Wsl`), que dá o B, sen mirar xa o nome do equipo, e o seu `cd` vai tamén aos cartafoles da distribución, coa súa ruta de Linux; `Shell` deixa de ser `Copy`; e `Shell::takes` di se a shell pode recibir unha ruta, para que o panel diga se non ten ruta para ela. `Launch::in_folder` e `Launch::at` reciben a distribución do bash da tab: un `wsl.exe` cuxos argumentos din outra non empeza nos seus cartafoles, e unha tab nova de WSL recibe a ruta de Linux do cartafol; e `Launch::at` di por que non pode (`Refused`): un cartafol que meiga non lle pode dar, ou un para o que o seu programa non ten ruta. O explorador, coa distribución da tab (`set_distribution`), vai desde o cartafol onde esta monta unha unidade á unidade; e This PC, que lista tamén as distribucións, selecciona a de onde vén (`path::this_pc_name`). Chegaron once probas: sete en `wsl.rs`, unha delas con `proptest`, que leva un cartafol de Linux a Windows e de volta; unha en `profile.rs`; unha en `term/scanner/tests.rs`; unha en `term/tests.rs`; e unha en `explorer/tests.rs`; e tres de `prompt.rs` cambiaron de nome, coa shell de WSL na súa distribución: 441 en total, 430 na 5.5. Na 5.7, para a porta do explorador ([ADR 0043](../adr/0043-os-orzamentos-do-explorador.md)), arranxouse un fallo da 5.1: unha entrada do cartafol que o usuario selecciona mentres F5 o le outra vez queda seleccionada cando chega a listaxe, se segue nel, e xa non volta á que estaba seleccionada cando se premeu F5. A petición que agarda o explorador di se é a de F5 (`Pending::again`, que pon `refresh`), e `listed` dálle entón a vez á selección do usuario. E o *benchmark* do filtro, `benches/filter.rs`, falla, co código 1, se a súa porta pasa dos 16 ms, tamén na CI. Chegaron dúas probas, en `explorer/tests.rs`: unha que falla sen o arranxo, tamén con F5 premido mentres xa vai ao cartafol que mostra, e outra que mira que só F5 garda a do usuario: 443 en total, 441 na 5.6. Na 6.1, para o modelo dos grupos ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md)), chegou ao modelo o módulo `model::group`: `GroupColor`, as oito cores de Chrome sen o gris, na orde na que este as dá aos grupos novos, coa cor dun grupo novo, a menos usada e, entre elas, a primeira (`next`), e os seus nomes en inglés; e `Group`, o nome, a cor e se está pregado, cun identificador, `GroupId`, dun contador coma o das tabs. Cada tab garda o seu grupo (`Tab::group`), e a xanela, os grupos, na orde da barra, coas tabs de cada grupo sempre seguidas e ningún grupo sen tabs. A xanela crea un grupo para unha tab, mete e quita tabs nos grupos, desagrupa, pecha un grupo (`GroupClose`, con `AllTabs` se o grupo ten todas as tabs), renoméao, cámbialle a cor, prégao, desprégao e móveo enteiro, coma en Chrome; e rexeita un grupo que non ten (`Error::NoSuchGroup`), e o que levaría un grupo máis alá da última tab ou partiría outro (`GroupOutOfRange` e `SplitsGroup`). A barra oculta as tabs dun grupo pregado, todas menos a activa, coma Firefox (`is_in_bar`), e a seguinte e a anterior sáltanas; pechar a activa activa outra tab do seu grupo e, se non hai, a máis próxima das que se ven, coma en Chrome; mover unha tab cambia o seu grupo coma en Chrome; pechar varias tabs vai os grupos que quedan sen tabs; e `open_after` e `try_open_after_with` abren unha tab xusto despois doutra, no seu grupo, que se desprega se está pregado, coma en Firefox, para a copia dunha tab e a tab de Ctrl+Intro no explorador. O exemplo `tabs` ten as ordes dos grupos, e móstraos na barra de texto. Chegaron trinta e sete probas, todas en `model/tests.rs`: trinta e cinco das regras, moitas cos casos das probas de Chrome, unha delas desde `bcca803`, polo que atopou `cargo mutants`, e outra desde `a2b44bd`, polo que atopou a revisión; unha con `proptest`, que fai 1 000 secuencias de ata 79 cambios ao chou e compara a xanela cunha lista simple despois de cada un; e outra que comproba que eses cambios, desde unha semente fixa, chegan a 27 casos raros: 480 en total, 443 na 5.7. Na 6.2, para a visualización dos grupos ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md)), a disposición da barra deixa de colocar as tabs pola súa posición: garda unha fila de elementos (`Item`), as tabs que mostra a barra, a etiqueta de cada grupo antes das súas tabs e o contador das que oculta un grupo pregado despois da súa tab activa, que lle dá a barra do programa (`set_row`), e onde vai cada un. As etiquetas e os contadores son pastillas de 20 píxeles de alto a escala 100 %, coas esquinas redondas de radio 6, con 6 a cada lado do texto, de ata 120, e unha marxe de 8 a cada lado na fila; as tabs que se ven repárten o resto, todas do mesmo ancho, de 100 a 240, e a franxa despraza a fila por elementos. A disposición di onde van a pastilla, o texto e a columna de cada etiqueta e de cada contador (`label`, `label_text`, `label_area`, `counter`, `counter_text` e `counter_area`), a liña de cada grupo, de 2 píxeles, 1 por riba do bordo de abaixo da barra, desde a etiqueta ata a súa última tab ou o seu contador (`line`), o seu grosor e o radio das esquinas, a parte da fila que mostra a franxa (`row_area`) e se mostra unha tab (`shows`); coa roda, a franxa desprázase un elemento por cada paso, e unha parte dun elemento por cada parte dun paso (`wheel`); só hai separadores entre dúas tabs, unha tab oculta non ten sitio, e `part_at` dá tamén `Part::Label` e `Part::Counter`. `resize` recibe só o ancho, `keep_widths` recibe a fila, e dálles ás tabs o seu ancho se xa non cabe con el, `refit` dálles outra vez o seu ancho ás tabs coa mesma fila, `has_row` di se a fila segue igual, e `Layout` deixa de ser `Copy`, cos seus dous vectores. `TitleBar` garda só o que necesita Windows dela, a barra, a banda e as columnas das súas partes, e responde sen ela o mesmo ca `part_at`. O modelo dá as tabs que mostra a barra, na súa orde, que contan Ctrl+1…8 e Ctrl+9 (`Window::tabs_in_bar`). Chegaron nove probas: oito en `ui/tabbar.rs`, coas filas con etiquetas e contadores, os anchos, o que hai en cada punto, o desprazamento por elementos e a roda, e unha en `ui/titlebar.rs`, que compara a resposta de `TitleBar` coa de `part_at` en todos os puntos de cinco barras; e `check_groups` e outra proba de `model/tests.rs` miran tamén `tabs_in_bar`: 489 en total, 480 na 6.1.
 
 **Responsabilidade:** toda a lóxica que non depende de Windows: o modelo de xanelas, tabs e grupos; a fachada do terminal; a codificación do teclado e do rato, e, desde a subfase 2.6, os atallos de teclado; desde a 5.1, o modelo do explorador dos cartafoles, sen a súa lectura, que está en `meiga-win`, e, desde a 5.2, a disposición do seu panel; desde a 5.3, a busca difusa do seu filtro; desde a 5.4, o que pide e toma da busca por debaixo do seu cartafol, que percorre `meiga-win`; desde a 5.5, o que escribe meiga no *prompt* dunha shell, coas súas comiñas, cando o explorador a leva a un cartafol ou escribe unha ruta; desde a 5.6, as rutas de WSL, as de Linux dunha distribución coma as de Windows, e ao revés; e a configuración, que desde a subfase 2.5 son o `config.toml`, os perfís e o contorno dos programas. Sen `unsafe` e sen APIs de Windows: o rexistro, os arquivos e o contorno de meiga lenos `meiga-win` e o programa, e a este crate só lle chegan os seus datos. Ver [Arquitectura](../arquitectura.md#2-estrutura-do-código-un-workspace-con-catro-crates).
 
@@ -26,8 +26,8 @@
 | [`src/shortcut.rs`](#cratesmeiga-coresrcshortcutrs) | Os atallos de teclado: `Chord`, unha combinación, as teclas modificadoras e unha tecla, a dunha tecla que baixa ou a dun texto coma `ctrl+shift+t`; `Action`, o que fai un atallo, co seu nome no arquivo; e `Shortcuts`, os atallos de meiga cos do `config.toml` por riba, e a acción de cada combinación. Desde a 3.3, `rename_tab`, Ctrl+Maiús+R; e, desde a 5.2, `explorer`, Ctrl+Maiús+E. |
 | [`src/model/mod.rs`](#cratesmeiga-coresrcmodelmodrs) | O modelo das xanelas e as súas tabs: os identificadores, `TabId` e `WindowId`, que nunca se repiten, e os erros. Desde a 6.1, tamén o dos grupos, `GroupId`, e os erros dos grupos. |
 | [`src/model/group.rs`](#cratesmeiga-coresrcmodelgrouprs) | Desde a 6.1, os grupos de tabs, coma en Chrome: `GroupColor`, as oito cores da paleta, na orde na que as collen os grupos novos, coa dun grupo novo, a menos usada, e os seus nomes; e `Group`, o nome, a cor e se está pregado. |
-| [`src/model/window.rs`](#cratesmeiga-coresrcmodelwindowrs) | `Window`: as tabs dunha xanela, na orde da barra, e a activa, a enfocada e as visíbeis; abrir, pechar, tamén varias dunha vez, mover e activar. Desde a 6.1, os grupos das súas tabs, coas tabs de cada grupo sempre seguidas: crear un grupo, meter e quitar tabs, desagrupar, pechar, renomear, cambiar a cor, pregar e mover un grupo; as tabs que oculta a barra; abrir unha tab despois doutra, no seu grupo; e pechar a activa, mover unha tab e activar a seguinte e a anterior con grupos, coma en Chrome. |
-| [`src/model/tests.rs`](#cratesmeiga-coresrcmodeltestsrs) | As probas do modelo, unha delas con 10 000 cambios ao chou. Desde a 6.1, tamén as dos grupos, unha delas con `proptest`, que fai 1 000 secuencias de ata 79 cambios ao chou e compara a xanela cunha lista simple. |
+| [`src/model/window.rs`](#cratesmeiga-coresrcmodelwindowrs) | `Window`: as tabs dunha xanela, na orde da barra, e a activa, a enfocada e as visíbeis; abrir, pechar, tamén varias dunha vez, mover e activar. Desde a 6.1, os grupos das súas tabs, coas tabs de cada grupo sempre seguidas: crear un grupo, meter e quitar tabs, desagrupar, pechar, renomear, cambiar a cor, pregar e mover un grupo; as tabs que oculta a barra; abrir unha tab despois doutra, no seu grupo; e pechar a activa, mover unha tab e activar a seguinte e a anterior con grupos, coma en Chrome. Desde a 6.2, `tabs_in_bar`, as tabs que mostra a barra, na súa orde, que contan Ctrl+1…8 e Ctrl+9. |
+| [`src/model/tests.rs`](#cratesmeiga-coresrcmodeltestsrs) | As probas do modelo, unha delas con 10 000 cambios ao chou. Desde a 6.1, tamén as dos grupos, unha delas con `proptest`, que fai 1 000 secuencias de ata 79 cambios ao chou e compara a xanela cunha lista simple. Desde a 6.2, comproban tamén `tabs_in_bar`. |
 | [`src/term/mod.rs`](#cratesmeiga-coresrctermmodrs) | `Terminal`: a fachada sobre `alacritty_terminal`, cos seus eventos, modos e respostas, a paleta, o cambio de tamaño, a vista do historial e a copia do que cambia, coas celas seleccionadas; desde a 2.7, o reinicio para o programa que empeza outra vez na súa tab; e, desde a 4.1, o que di a shell de si mesma, `Terminal::shell`; e, desde a 4.5, `Changes::folder`, que di que a shell deu outro cartafol; e, desde a 5.5, `prompt_untouched`, se a liña do último *prompt* segue sen tocar, e `gave_title`, se o programa deu algún título; e, desde a 5.6, `Changes::folder` di tamén que o bash dixo outra distribución de WSL. |
 | [`src/term/resize.rs`](#cratesmeiga-coresrctermresizers) | O cambio de tamaño da pantalla principal, que reparte o texto e coloca a pantalla onde a pon o ConPTY, seguindo a primeira fila e o cursor cunhas marcas; e a pantalla principal á parte mentres se ve a alternativa. |
 | [`src/term/handler.rs`](#cratesmeiga-coresrctermhandlerrs) | `Hooked`: o `Handler` entre o parser e o `Term`, que lle pasa as ordes, devolve a pantalla principal cando o programa deixa a alternativa ou reinicia o terminal, e deixa a vista do historial onde está cando se despraza unha rexión que non empeza arriba; desde a 3.1, o título e os títulos gardados non llos pasa: lévaos ao terminal; e, desde a 4.1, segue o win32-input-mode (`?9001`), que `alacritty_terminal` ignora; e, desde a 5.5, apunta se o programa escribiu algo despois da última marca B. |
@@ -40,8 +40,8 @@
 | [`src/term/recording.rs`](#cratesmeiga-coresrctermrecordingrs) | `Recorder` e `Recording`: gravar a saída dun programa e lela. |
 | [`src/term/tests.rs`](#cratesmeiga-coresrctermtestsrs) | As probas do terminal. |
 | [`src/ui/mod.rs`](#cratesmeiga-coresrcuimodrs) | As partes da interface que debuxa meiga, sen Windows: as disposicións da barra de tabs e dos menús, e, desde a 2.9, o que é a barra de tabs para Windows, coma barra de título; `scale`, que leva as súas medidas ao DPI da xanela; e, desde a 3.2, o campo de texto, que edita unha liña de texto; e, desde a 5.2, a disposición do panel do explorador. |
-| [`src/ui/tabbar.rs`](#cratesmeiga-coresrcuitabbarrs) | `Layout`: onde van as tabs da barra, os seus títulos, os seus botóns de pechar e os separadores, e os botóns que abren unha tab e o menú dos perfís, ao DPI da xanela; desde a 2.8, o ancho mínimo das tabs e, cando nin así caben, a franxa entre os dous botóns que as desprazan, e o seu desprazamento; desde a 2.9, a banda enriba das tabs, os botóns da xanela e os seus glifos, o sitio para arrastrar a xanela e o ancho da barra máis estreita; desde a 5.2, o botón que abre o explorador, á esquerda das tabs, co seu cartafol; e `Part`, a parte da barra que hai debaixo dun punto. |
-| [`src/ui/titlebar.rs`](#cratesmeiga-coresrcuititlebarrs) | `TitleBar`: a barra de tabs coma barra de título da xanela, e `Hit`, o que é para Windows cada punto dela: a barra de título, que arrastra a xanela, o bordo de arriba e a súa esquina, que a redimensionan, un botón da xanela ou a área cliente, tamén cun menú de meiga aberto; onde se abre con Alt+Espazo o menú da xanela, `menu_corner`; e `min_client`, o tamaño mínimo da área cliente. |
+| [`src/ui/tabbar.rs`](#cratesmeiga-coresrcuitabbarrs) | `Layout`: onde van as tabs da barra, os seus títulos, os seus botóns de pechar e os separadores, e os botóns que abren unha tab e o menú dos perfís, ao DPI da xanela; desde a 2.8, o ancho mínimo das tabs e, cando nin así caben, a franxa entre os dous botóns que as desprazan, e o seu desprazamento; desde a 2.9, a banda enriba das tabs, os botóns da xanela e os seus glifos, o sitio para arrastrar a xanela e o ancho da barra máis estreita; desde a 5.2, o botón que abre o explorador, á esquerda das tabs, co seu cartafol; e `Part`, a parte da barra que hai debaixo dun punto. Desde a 6.2, os grupos: `Item`, a fila que mostra a barra, coas súas tabs, a etiqueta de cada grupo antes delas e o contador das que oculta un grupo pregado, e onde vai cada un; as pastillas das etiquetas e dos contadores, co seu texto, e a liña de cada grupo; as partes `Part::Label` e `Part::Counter`; e `wheel`, que despraza a franxa coa roda, un elemento por cada paso. |
+| [`src/ui/titlebar.rs`](#cratesmeiga-coresrcuititlebarrs) | `TitleBar`: a barra de tabs coma barra de título da xanela, e `Hit`, o que é para Windows cada punto dela: a barra de título, que arrastra a xanela, o bordo de arriba e a súa esquina, que a redimensionan, un botón da xanela ou a área cliente, tamén cun menú de meiga aberto; onde se abre con Alt+Espazo o menú da xanela, `menu_corner`; e `min_client`, o tamaño mínimo da área cliente. Desde a 6.2, `TitleBar` garda só o que necesita Windows da disposición da barra, que deixou de ser `Copy`: a barra, a banda, os botóns da xanela e as columnas das partes de meiga. |
 | [`src/ui/menu.rs`](#cratesmeiga-coresrcuimenurs) | `Menu`: as entradas dun menú, elementos, tamén en negra, e liñas, e o resalte, que moven o teclado e o punteiro; e `Layout`: onde van o menú e as súas entradas, ao DPI da xanela, e a entrada que hai debaixo dun punto. |
 | [`src/ui/field/mod.rs`](#cratesmeiga-coresrcuifieldmodrs) | Desde a 3.2, `Field`: o campo de texto sen xanela, unha liña que o usuario edita, co texto, o cursor e a selección entre os grafemas; `set_text`, `select_all` e `paste`, que pega nunha liña o que colla no límite; o rato en celas, con `press` e `drag`; `show`, a parte do texto que se ve, que segue o cursor, e onde van o cursor e a selección; e `take_changes`, o que cambiou. `Reply`, o que fixo unha tecla. |
 | [`src/ui/field/segment.rs`](#cratesmeiga-coresrcuifieldsegmentrs) | Onde para o cursor dun campo de texto, entre os grafemas de Unicode, con `unicode-segmentation`; e as palabras, para Ctrl e as frechas e o dobre clic: as letras, os números e `_`, os outros signos e os espazos. |
@@ -2278,7 +2278,7 @@ const MAX_X10: u16 = 127 - 33;
 const MAX_UTF8: u16 = 0x7ff - 33;
 ```
 
-- **`WHEEL_DELTA`**: o xiro que Windows conta coma unha parte enteira (*notch*) da roda: 120. As mensaxes da roda dan o xiro en 120 avos dunha parte. Úsano [`WheelTurns` e, desde a subfase 1.9, `WheelRows`](#a-roda-wheelturns-wheelrows-e-arrow_keys).
+- **`WHEEL_DELTA`**: o xiro que Windows conta coma unha parte enteira (*notch*) da roda: 120. As mensaxes da roda dan o xiro en 120 avos dunha parte. Úsano [`WheelTurns` e, desde a subfase 1.9, `WheelRows`](#a-roda-wheelturns-wheelrows-e-arrow_keys) e, desde a subfase 6.2, [`Layout::wheel`](#desprazar-a-franxa-scroll_by-step-reveal-e-scroll_to), coa roda na barra de tabs.
 - **`MAX_X10`** e **`MAX_UTF8`**: a columna e a fila máis grandes, desde 0, que caben nun informe no formato do primeiro xterm e no de UTF-8 ([`report`](#os-informes-report)).
 
 ### `Button`, `Modifiers`, `Wheel` e `MouseAction`
@@ -5396,6 +5396,7 @@ pub struct Window<T> {
 | `focused()` e `focused_mut()` | A tab enfocada, a que recibe o teclado, e o seu contido, para cambialo. Hoxe, a activa. |
 | `is_visible(id)` | Se unha tab se debuxa. Hoxe, só a activa. |
 | `is_in_bar(id)` | Desde a 6.1: se a barra mostra unha tab. Mostra todas menos as dun grupo pregado, agás a activa, que mostra sempre, ao carón do seu grupo pregado, coma Firefox ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md), decisión 5). Unha tab que non está na xanela non está na súa barra. |
+| `tabs_in_bar()` | Desde a 6.2: as tabs que mostra a barra, na súa orde, nun iterador para lelas: Ctrl+1…8 e Ctrl+9 cóntanas, coma Firefox e Chrome ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisión 2). |
 | `groups()` | Desde a 6.1: os grupos, na orde da barra, nunha *slice* para lelos. |
 | `group(id)` | Desde a 6.1: os datos dun grupo, ou `None` se a xanela non o ten. |
 | `group_range(id)` | Desde a 6.1: as posicións das tabs dun grupo, desde 0, coma un `Range` (`start..end`), ou `None` se a xanela non o ten. |
@@ -5404,6 +5405,14 @@ pub struct Window<T> {
 pub fn is_in_bar(&self, id: TabId) -> bool {
     self.index_of(id)
         .is_some_and(|index| self.is_in_bar_at(index))
+}
+
+pub fn tabs_in_bar(&self) -> impl Iterator<Item = &Tab<T>> {
+    self.tabs
+        .iter()
+        .enumerate()
+        .filter(|(index, _)| self.is_in_bar_at(*index))
+        .map(|(_, tab)| tab)
 }
 
 pub fn groups(&self) -> &[Group] {
@@ -5430,6 +5439,7 @@ pub fn group_range(&self, id: GroupId) -> Option<Range<usize>> {
 - Non hai un `tabs_mut`: cunha *slice* mutábel, o programa podería cambiar a orde das tabs sen que a xanela o soubese, e a posición da activa apuntaría a outra tab. O contido cámbiase con `get_mut`, `focused_mut` e, desde a 2.2, `contents_mut`, que só dan o contido: `contents_mut` dá pares `(TabId, &mut T)`, cun iterador sobre o vector (`iter_mut().map(…)`), sen reservar memoria.
 - **Estar na barra non é ser visíbel.** `is_visible` di se unha tab se debuxa na pantalla, o seu terminal; e, desde a 6.1, `is_in_bar`, se a barra a mostra. Unha tab que non é a activa non se debuxa, pero vese na barra, se o seu grupo non está pregado; e a activa vese sempre nas dúas. Chámase `is_in_bar`, e non `is_hidden`, porque no programa unha tab oculta é a que non se mostra na xanela, coma as que non son a activa ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md), decisión 5, decidido contigo).
 - **`is_in_bar`** busca a posición da tab, e pregúntalle a [`is_in_bar_at`](#buscar-find-group_mut-group_range_at-is_collapsed_at-e-is_in_bar_at); `is_some_and` dá `false` se a tab non está.
+- **`tabs_in_bar`**, desde a 6.2: as tabs que mostra a barra ([`is_in_bar`](#window-os-datos-e-as-consultas)), na súa orde, coma di o seu comentario: as que contan Ctrl+1…8 e Ctrl+9, coma en Firefox e en Chrome. Percorre as tabs coa súa posición (`enumerate`), deixa as que mostra a barra, con [`is_in_bar_at`](#buscar-find-group_mut-group_range_at-is_collapsed_at-e-is_in_bar_at), e dá cada tab: un iterador, sen reservar memoria. O programa colle con el a enésima tab para Ctrl+1…8 (`nth`), e a última para Ctrl+9 (`last`); se non hai tantas, `nth` dá `None`, e o atallo non fai nada, coma en Chrome; Firefox iría á última ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). Ata a 6.1, Ctrl+1…8 e Ctrl+9 contaban as posicións do modelo, tamén as das tabs ocultas. Non é a fila da barra: esa ten tamén as etiquetas e os contadores dos grupos ([`Item`](#a-fila-item-slot-e-chips)).
 - **`group_range`** busca a primeira tab do grupo, e conta as seguintes do mesmo grupo (`take_while`): como van seguidas, son todas. O `?` devolve `None` se ningunha tab o ten. **`group`** busca o grupo entre os da xanela, con `find`: con uns poucos grupos, uns nanosegundos.
 - Non hai un `groups_mut`: o programa podería cambiar un grupo, ou a súa orde, sen pasar polas regras. Os grupos cámbianse cos métodos da xanela ([Os grupos](#os-grupos-new_group-add_to_group-remove_from_group-e-ungroup) e [O nome, a cor e pregar](#o-nome-a-cor-e-pregar-rename_group-recolor_group-collapse_group-e-expand_group)).
 
@@ -6065,7 +6075,7 @@ fn is_in_bar_at(&self, index: usize) -> bool {
 - **`find`**, desde a 2.1: a posición dunha tab, ou `Error::NoSuchTab`, para devolvelo co `?`. **`group_mut`**, desde a 6.1, igual cun grupo: os seus datos, para cambialos, ou `Error::NoSuchGroup`.
 - **`group_range_at`**, desde a 6.1: as posicións das tabs de `group`, que ten a tab de `index`, coma di o seu comentario. Desde `index`, busca cara aos dous lados a primeira tab doutro grupo: cara á esquerda, `rposition` dá a última antes de `index`, e o grupo empeza despois dela, ou en 0 se non hai ningunha (`map_or`); cara á dereita, `position` dá a primeira desde `index`, e o grupo remata nela, ou ao final da barra. Só percorre o grupo e as dúas tabs dos seus lados, mentres que `group_range` busca o principio do grupo desde a primeira tab da barra.
 - **`is_collapsed_at`**: se a tab de `index` está nun grupo pregado, coma di o seu comentario. `and_then` busca o seu grupo entre os da xanela, e `is_some_and` mira se está pregado: sen grupo, non.
-- **`is_in_bar_at`**: se a barra mostra a tab de `index`: é a activa, ou non está nun grupo pregado, coma di o seu comentario. Por iso a barra sempre mostra a activa, tamén cando o seu grupo se prega: é a definición, e non un caso que haxa que coidar en cada operación. Ata `4ce184d`, era `is_hidden_at`, ao revés.
+- **`is_in_bar_at`**: se a barra mostra a tab de `index`: é a activa, ou non está nun grupo pregado, coma di o seu comentario. Por iso a barra sempre mostra a activa, tamén cando o seu grupo se prega: é a definición, e non un caso que haxa que coidar en cada operación. Ata `4ce184d`, era `is_hidden_at`, ao revés. Desde a 6.2, úsaa tamén `tabs_in_bar`.
 
 ### A tab que ocupa o lugar da activa: `successor` e `after_closing`
 
@@ -6161,7 +6171,7 @@ fn tidy_groups(&mut self) {
 
 ## `crates/meiga-core/src/model/tests.rs`
 
-As probas do modelo: vinte e catro ata a 5.7, que levan uns milisegundos, e, desde a 6.1, sesenta e unha, coas trinta e sete dos grupos ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md), decisión 11). As dos grupos levan uns segundos, sen xanelas: unha delas fai 1 000 secuencias de cambios ao chou.
+As probas do modelo: vinte e catro ata a 5.7, que levan uns milisegundos, e, desde a 6.1, sesenta e unha, coas trinta e sete dos grupos ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md), decisión 11). As dos grupos levan uns segundos, sen xanelas: unha delas fai 1 000 secuencias de cambios ao chou. Desde a 6.2 son as mesmas, e `check_groups` e unha delas miran tamén as tabs que mostra a barra, na súa orde ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisión 2).
 
 ```rust
 fn check<T>(window: &Window<T>) {
@@ -6220,7 +6230,21 @@ fn check_groups<T>(window: &Window<T>) {
             .is_some_and(Group::is_collapsed);
         assert_eq!(window.is_in_bar(tab.id()), !collapsed || tab.id() == active);
     }
-    assert!(window.is_in_bar(active), "the bar does not show the active tab");
+    assert!(
+        window.is_in_bar(active),
+        "the bar does not show the active tab"
+    );
+    let in_bar: Vec<TabId> = window.tabs_in_bar().map(Tab::id).collect();
+    let shown: Vec<TabId> = window
+        .tabs()
+        .iter()
+        .map(Tab::id)
+        .filter(|id| window.is_in_bar(*id))
+        .collect();
+    assert_eq!(
+        in_bar, shown,
+        "the tabs of the bar are not the ones it shows"
+    );
 }
 ```
 
@@ -6230,6 +6254,7 @@ fn check_groups<T>(window: &Window<T>) {
 - **Os grupos da xanela son os das tabs,** ningún máis e cada un unha vez, na orde da barra: `groups()` é igual ca `order`.
 - Para cada grupo, `group` atópao, e `group_range` dá exactamente as posicións das tabs que o teñen; un grupo sen tabs non ten (`expect`).
 - **A barra oculta as tabs dos grupos pregados, todas menos a activa:** `is_in_bar` de cada tab, e sempre a activa.
+- **`tabs_in_bar` dá as que mostra, na súa orde**, desde a 6.2: as tabs que, segundo `is_in_bar`, mostra a barra, e na orde da barra. Como `check` chama a `check_groups` despois de cada cambio, tamén nas probas ao chou, compróbao en todas as barras que fan. Desde `d431c15`, o comentario de `check_groups` nómeao tamén entre o que ten que cumprirse.
 
 Vinte e tres probas comproban cada regra:
 
@@ -6337,7 +6362,7 @@ fn color<T>(window: &Window<T>, group: GroupId) -> GroupColor {
 | `closing_a_group_without_the_active_tab_keeps_it` | Pechar o grupo de `(a b) c [d]` responde `a` e `b`, e non cambia a activa, que corre dous postos: `c [d]`, na posición 1. |
 | `a_group_with_all_the_tabs_does_not_close` | Un grupo coas dúas tabs da xanela non pecha: `GroupClose::AllTabs`, e a barra queda `([a] b)`. |
 | `closing_several_tabs_takes_away_the_groups_without_tabs` | Pechar as outras ca `d`, en `(a b) [c] (d e)`, deixa `([d])`, co seu grupo, e vai o outro. E en `(a b) (c [d] e) f`, pechar as da dereita de `c` deixa `(a b) ([c])`, cos dous grupos; e as da dereita de `b`, `(a [b])`, e vai o grupo de `c`. |
-| `a_collapsed_group_hides_its_tabs_but_the_active_one` | Pregar o grupo de `a (b [c] d) e` non cambia a activa, e a barra móstraa, coma Firefox, coma di o comentario: `a {b [c] d} e`, con `b` e `d` ocultas. Con outra activa, oculta tamén `c`; activar `d`, oculta, non desprega o grupo, e `d` vese; e despregalo móstraas todas. E unha tab que non está na xanela non está na súa barra. |
+| `a_collapsed_group_hides_its_tabs_but_the_active_one` | Pregar o grupo de `a (b [c] d) e` non cambia a activa, e a barra móstraa, coma Firefox, coma di o comentario: `a {b [c] d} e`, con `b` e `d` ocultas; e, desde a 6.2, coma di o comentario, `tabs_in_bar` dá `a`, `c` e `e`, na orde da barra, a que contan Ctrl+1…8 e Ctrl+9. Con outra activa, oculta tamén `c`; activar `d`, oculta, non desprega o grupo, e `d` vese; e despregalo móstraas todas. E unha tab que non está na xanela non está na súa barra. |
 | `next_and_previous_skip_the_tabs_that_the_bar_hides` | En `[a] {b c} d`, a seguinte e a anterior saltan `b` e `c`, e dan a volta entre `a` e `d`; e desde `b`, activada, a seguinte é `d`. E en `[a] {b c}`, onde a barra oculta as outras, non cambian nada. |
 | `a_group_can_change_its_name_and_its_colour` | `rename_group` pon `logs`, e un nome baleiro deixa o grupo sen nome; `recolor_group` pono vermello, e a súa cor nova conta para o grupo seguinte, coma di o comentario: o azul queda libre, e cólleo. |
 | `a_tab_opened_after_another_goes_right_after_it_in_its_group` | En `[a] (b c) d`, `open_after` de `b` abre `e` xusto despois, no grupo, `[a] (b e c) d`; despois de `c`, a última do grupo, tamén no grupo, `[a] (b e c f) d`; e despois de `a` e de `d`, fóra dos grupos. E, coma di o comentario, a activa, á dereita, segue sendo a mesma tab: `a i g (b e c f) [d] h`. |
@@ -9603,18 +9628,20 @@ fn coord(value: u64) -> i32 {
 
 ## `crates/meiga-core/src/ui/tabbar.rs`
 
-Desde a subfase 2.3: a disposición da barra de tabs ([ADR 0020](../adr/0020-a-barra-de-tabs.md), [Arquitectura › A barra de tabs](../arquitectura.md#a-barra-de-tabs)). Para un número de tabs, un ancho e un DPI, di onde van as tabs, os seus títulos, os seus botóns de pechar (×) e os separadores entre elas, o botón que abre unha tab (+) e, desde a 2.5, xunto a el, o que abre o menú dos perfís (▾) ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 6); e que parte da barra hai debaixo dun punto. Desde a 2.8, as tabs teñen un ancho mínimo e, cando nin así caben, van nunha franxa entre dous botóns de desprazamento (‹ e ›): a disposición garda canto está desprazada a franxa, e desprázaa unha tab, uns píxeles ou o mínimo para que se vexa enteira unha tab ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), [Arquitectura › Moitas tabs e os indicadores](../arquitectura.md#moitas-tabs-e-os-indicadores)). Desde a 2.9, a barra é a barra de título da xanela ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), [Arquitectura › As tabs na barra de título](../arquitectura.md#as-tabs-na-barra-de-título)): a disposición ten tamén o alto da banda que vai enriba das tabs coa xanela restaurada, e di onde van os botóns da xanela, minimizar, maximizar ou restaurar e pechar, e os seus glifos, cun sitio para arrastrar a xanela sempre antes deles; o que é cada parte da barra para Windows dío [`ui/titlebar.rs`](#cratesmeiga-coresrcuititlebarrs), con esta disposición. Desde a 5.2, á esquerda das tabs vai o botón que abre o explorador, cun cartafol no medio, xusto enriba do panel, que se abre á esquerda ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisión 5): as tabs e os botóns de desprazamento van despois del, 32 píxeles máis á dereita a escala 100 %, e a barra máis estreita é 32 píxeles máis ancha. A barra do programa debúxaa con estes rectángulos, segue con eles o rato e marca as zonas que cambian ([Código › meiga › `tabbar.rs`](meiga.md#cratesmeigasrctabbarrs)).
+Desde a subfase 2.3: a disposición da barra de tabs ([ADR 0020](../adr/0020-a-barra-de-tabs.md), [Arquitectura › A barra de tabs](../arquitectura.md#a-barra-de-tabs)). Para un número de tabs, un ancho e un DPI, di onde van as tabs, os seus títulos, os seus botóns de pechar (×) e os separadores entre elas, o botón que abre unha tab (+) e, desde a 2.5, xunto a el, o que abre o menú dos perfís (▾) ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 6); e que parte da barra hai debaixo dun punto. Desde a 2.8, as tabs teñen un ancho mínimo e, cando nin así caben, van nunha franxa entre dous botóns de desprazamento (‹ e ›): a disposición garda canto está desprazada a franxa, e desprázaa unha tab, uns píxeles ou o mínimo para que se vexa enteira unha tab ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), [Arquitectura › Moitas tabs e os indicadores](../arquitectura.md#moitas-tabs-e-os-indicadores)). Desde a 2.9, a barra é a barra de título da xanela ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), [Arquitectura › As tabs na barra de título](../arquitectura.md#as-tabs-na-barra-de-título)): a disposición ten tamén o alto da banda que vai enriba das tabs coa xanela restaurada, e di onde van os botóns da xanela, minimizar, maximizar ou restaurar e pechar, e os seus glifos, cun sitio para arrastrar a xanela sempre antes deles; o que é cada parte da barra para Windows dío [`ui/titlebar.rs`](#cratesmeiga-coresrcuititlebarrs), con esta disposición. Desde a 5.2, á esquerda das tabs vai o botón que abre o explorador, cun cartafol no medio, xusto enriba do panel, que se abre á esquerda ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisión 5): as tabs e os botóns de desprazamento van despois del, 32 píxeles máis á dereita a escala 100 %, e a barra máis estreita é 32 píxeles máis ancha. Desde a 6.2, a barra mostra os grupos da 6.1, coma Chrome ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), [Tecnoloxías › Os grupos na barra de Chrome e de Firefox](../tecnoloxias.md#81-os-grupos-na-barra-de-chrome-e-de-firefox)): a disposición xa non coloca as tabs pola súa posición, senón nunha fila de elementos que lle dá a barra do programa, coas tabs que mostra, a etiqueta de cada grupo antes das súas tabs, e o contador das que oculta un grupo pregado, despois da súa tab activa ([`Item`](#a-fila-item-slot-e-chips)); e di tamén onde van as etiquetas, os contadores e a liña de cada grupo. A barra do programa debúxaa con estes rectángulos, segue con eles o rato e marca as zonas que cambian ([Código › meiga › `tabbar.rs`](meiga.md#cratesmeigasrctabbarrs)).
 
 **A forma da barra**, coas medidas do Windows Terminal en píxeles a escala 100 % ([ADR 0020](../adr/0020-a-barra-de-tabs.md), decisións 1, 2 e 3; [ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisións 1 e 2; [ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), decisións 2, 3 e 5; [ADR 0038](../adr/0038-o-panel-do-explorador.md), decisión 5; [Tecnoloxías › As barras de tabs](../tecnoloxias.md#55-as-barras-de-tabs-chrome-e-o-windows-terminal)):
 
 - unha fila de tabs de 32 píxeles de alto, de todo o ancho da xanela, enriba do terminal e sempre visíbel, tamén cunha soa tab. Desde a 2.9, a barra vai no sitio da barra de título de Windows, e coa xanela restaurada leva enriba da fila unha banda do grosor do marco da xanela, onde Windows a redimensiona: a 96 DPI, de 8 píxeles, e a barra mide 40. Maximizada, non hai banda, e a barra é a fila, coma ata a 2.8, cando ía debaixo da barra de título de Windows;
 - desde a 5.2, á esquerda de todo, o botón que abre o explorador: coma o +, de 28 de ancho e tan alto coma el, cun resalte de 24 e un cartafol de 12 × 10 no medio, debuxado coma os glifos da barra; e unha separación de 4 a cada lado del;
-- as tabs, unha tras outra desde a esquerda, desde a 5.2 despois do botón do explorador, todas do mesmo ancho, ata 240. Se non caben, encóllense todas por igual, ata 100, coma no Windows Terminal; ata a 2.7, sen mínimo;
-- o +, un cadrado de 28, xusto despois da última tab e, desde a 2.5, unido a el, o ▾, de 24 de ancho e tan alto coma el, coma o botón dividido do Windows Terminal;
+- as tabs, unha tras outra desde a esquerda, desde a 5.2 despois do botón do explorador, todas do mesmo ancho, ata 240. Se non caben, encóllense todas por igual, ata 100, coma no Windows Terminal; ata a 2.7, sen mínimo. Desde a 6.2, as que se ven repárten o que deixan as etiquetas e os contadores dos grupos, e as que oculta un grupo pregado non ocupan sitio ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisión 9);
+- desde a 6.2, antes das tabs de cada grupo, a súa etiqueta: unha pastilla da cor do grupo, de 20 de alto, no medio do alto das tabs que se debuxan, coas esquinas redondas de radio 6, co nome dentro, de ata 120 de ancho, e 6 a cada lado del; sen nome, un cadrado de 20; e cunha marxe de 8 a cada lado, entre ela e as tabs, que para o rato tamén é dela (decisión 4). Dun grupo pregado vese só a etiqueta e, se a tab activa é súa, esa tab e, despois dela, un contador das outras, unha pastilla coma a etiqueta (decisión 6);
+- desde a 6.2, baixo as tabs de cada grupo, unha liña da súa cor, de 2 de alto e 1 por riba do bordo de abaixo da barra, desde a esquerda da pastilla da etiqueta ata a dereita da última tab do grupo que se ve, ou do contador; sen liña se o grupo só mostra a etiqueta. A tab activa do grupo tápaa, e leva un trazo dese grosor e desa cor por riba e polos lados (decisión 5);
+- o +, un cadrado de 28, xusto despois da última tab, desde a 6.2 despois do último elemento da fila, e, desde a 2.5, unido a el, o ▾, de 24 de ancho e tan alto coma el, coma o botón dividido do Windows Terminal;
 - desde a 2.8, se nin de 100 caben, a barra desprázaas: as tabs van nunha franxa entre dous botóns de desprazamento, o ‹ á esquerda e o › á dereita, de 24 de ancho e tan altos coma o +, que só aparecen entón; a franxa mostra a parte da fila das tabs que di o seu desprazamento, e corta as dos seus lados; e o + e o ▾ van despois do ›, sempre no mesmo sitio: na 2.8, ao final da barra, e desde a 2.9, antes do sitio para arrastrar a xanela;
 - desde a 2.9, á dereita da barra, os tres botóns da xanela, minimizar, maximizar ou restaurar e pechar, de 46 de ancho, coma no Windows 11 e no Windows Terminal, e do alto da barra enteira, tamén por riba da banda; no medio de cada un, o seu glifo, nun cadrado de 10, co trazo do × e do +;
 - desde a 2.9, entre a separación da dereita do ▾ e os botóns da xanela, un sitio para arrastrar a xanela de polo menos 45, coma no Windows Terminal: mentres as tabs caben, o que non usan queda tamén alí, e mentres non, a franxa deixa xusto ese sitio;
-- 4 píxeles de separación por riba das tabs, debaixo da banda, á esquerda da primeira, entre a última e o +, e á dereita do ▾ (ata a 2.4, do +); mentres as tabs non caben, á esquerda do ‹ e entre o › e o +, no canto de á esquerda da primeira tab e despois da última. Desde a 5.2, a separación da esquerda da primeira tab, ou do ‹, vai entre ela e o botón do explorador, que ten outra á súa esquerda;
+- 4 píxeles de separación por riba das tabs, debaixo da banda, á esquerda da primeira, entre a última e o +, e á dereita do ▾ (ata a 2.4, do +); mentres as tabs non caben, á esquerda do ‹ e entre o › e o +, no canto de á esquerda da primeira tab e despois da última. Desde a 5.2, a separación da esquerda da primeira tab, ou do ‹, vai entre ela e o botón do explorador, que ten outra á súa esquerda. Desde a 6.2, son as dos dous lados da fila, que pode empezar cunha etiqueta e rematar cunha etiqueta ou cun contador;
 - cada tab debúxase desde esa separación de enriba ata o bordo de abaixo da barra, para que a activa, coa cor do fondo do terminal, se vexa unida a el; pero, para o rato, ocupa todo o alto da fila das tabs: desde a 2.9, a banda non é da tab, nin dos botóns da barra;
 - o ×, un cadrado de 24 á dereita da tab, a 4 píxeles do seu bordo dereito e centrado no seu alto, se cabe, e desde a 2.8 cabe sempre; e o título, desde 8 píxeles do bordo esquerdo da tab ata o ×;
 - e todas as medidas, escaladas co DPI da xanela, redondeadas e de polo menos un píxel; desde a 2.9, menos a banda, que chega xa en píxeles á escala da xanela, coma a mide Windows.
@@ -9687,6 +9714,39 @@ O que cambia co aspecto dunha tab empeza debaixo da banda, que non cambia con el
 
 Os botóns quedan aí sexan oito tabs ou cen, e estea a franxa onde estea; de 828 a 832 vai a separación da dereita, e de 832 a 877, o sitio para arrastrar a xanela, xusto os 45 do mínimo; ata a 2.8, a barra remataba despois da separación. Coa franxa desprazada 50 píxeles, a primeira tab vai de 60 − 50 = 10 a 110 ([`tab`](#a-franxa-e-as-tabs-strip-start-tab-e-tab_area)): só se debuxan, e só reciben o rato, os seus 50 píxeles da dereita, desde o 60. Ata a 5.1, sen o botón do explorador, a franxa empezaba no 28, e a primeira tab ía de −22 a 78.
 
+**Un exemplo con grupos**, desde a 6.2, tamén o das probas: na mesma xanela maximizada, unha tab sen grupo e un grupo de dúas tabs, cunha etiqueta de 63 píxeles de texto. A pastilla mide 63 + 2 × 6 = 75, e coas marxes, 91; as tres tabs repárten os outros 736 − 91 = 645 píxeles, e miden 215 ([`fit`](#a-barra-e-o-ancho-das-tabs-bar-room-viewport-e-fit)):
+
+| Parte | Método | Rectángulo |
+|---|---|---|
+| A tab sen grupo | `tab(0)` | (36, 4, 251, 32) |
+| A pastilla da etiqueta do grupo | `label(0)` | (259, 8, 334, 28) |
+| O sitio do seu texto | `label_text(0)` | (265, 8, 328, 28) |
+| O que cambia co seu aspecto, coas marxes | `label_area(0)` | (251, 0, 342, 32) |
+| A primeira tab do grupo | `tab(1)` | (342, 4, 557, 32) |
+| A segunda | `tab(2)` | (557, 4, 772, 32) |
+| O separador entre as dúas | `separator(2)` | (557, 10, 558, 26) |
+| A liña do grupo | `line(0)` | (259, 29, 772, 31) |
+| A parte da fila que mostra a franxa | `row_area()` | (36, 0, 772, 32) |
+| O + | `new_tab()` | (776, 4, 804, 32) |
+
+A pastilla vai no medio do alto das tabs que se debuxan, de 8 a 28, e para o rato a etiqueta é toda a súa columna, de 251 a 342, coas marxes. A primeira tab do grupo non ten separador: antes dela vai a etiqueta. A liña, nas filas 29 e 30, vai desde a pastilla ata a dereita da última tab do grupo; se unha delas é a activa, tápaa.
+
+E un grupo pregado, sen nome, coas tabs 1, 2 e 3 e a 2 activa, entre a 0 e a 4, sen grupo: dese grupo vense a etiqueta, un cadrado de 20, 36 coas marxes, a tab activa, e o contador das outras dúas, cun texto de 14 píxeles, de 26, 42 coas marxes. As tres tabs que se ven repárten 736 − 78 = 658, e miden 219:
+
+| Parte | Método | Rectángulo |
+|---|---|---|
+| A tab 0 | `tab(0)` | (36, 4, 255, 32) |
+| A pastilla da etiqueta | `label(0)` | (263, 8, 283, 28) |
+| A tab activa, a 2 | `tab(2)` | (291, 4, 510, 32) |
+| A pastilla do contador | `counter(0)` | (518, 8, 544, 28) |
+| O sitio do seu texto | `counter_text(0)` | (524, 8, 538, 28) |
+| O que cambia co seu aspecto, coas marxes | `counter_area(0)` | (510, 0, 552, 32) |
+| A tab 4 | `tab(4)` | (552, 4, 771, 32) |
+| A liña do grupo | `line(0)` | (263, 29, 544, 31) |
+| Unha tab oculta, a 1 ou a 3 | `tab(1)` | (771, 4, 771, 32), baleiro |
+
+A liña vai ata a dereita da pastilla do contador, e a tab activa tápaa. As tabs ocultas non teñen sitio: `tab` dá un rectángulo baleiro onde remata a fila ([`tab`](#a-franxa-e-as-tabs-strip-start-tab-e-tab_area)), `tab_area` e `title`, rectángulos baleiros, e `close` e `separator`, `None`. Nin a tab activa, despois da etiqueta, nin a 4, despois do contador, teñen separador.
+
 ### As medidas
 
 ```rust
@@ -9716,6 +9776,13 @@ const GLYPH_OFFSET: u32 = 2;
 const DRAG: u32 = 45;
 const SEPARATOR: u32 = 16;
 const STROKE: u32 = 1;
+const CHIP: u32 = 20;
+const CHIP_RADIUS: u32 = 6;
+const CHIP_PADDING: u32 = 6;
+const LABEL_TEXT: u32 = 120;
+const LABEL_MARGIN: u32 = 8;
+const LINE: u32 = 2;
+const LINE_GAP: u32 = 1;
 ```
 
 As medidas, en píxeles a escala 100 %, que é 96 DPI ([`BASE_DPI`](#os-axudantes-base_dpi-scale-e-coord), que desde a subfase 2.4 está en `ui/mod.rs`). [`Layout::new`](#crear-e-cambiar-new-row_at-min_width-set_band-e-resize) escálaas ao DPI da xanela.
@@ -9747,8 +9814,15 @@ As medidas, en píxeles a escala 100 %, que é 96 DPI ([`BASE_DPI`](#os-axudante
 | `DRAG` | 45 | Desde a 2.9: o sitio mínimo para arrastrar a xanela, entre a separación da dereita do ▾ e os botóns da xanela, coma no Windows Terminal ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), decisión 5). |
 | `SEPARATOR` | 16 | O alto das liñas que separan dúas tabs inactivas, no medio do alto das tabs. Teñen un píxel de ancho a calquera escala. |
 | `STROKE` | 1 | O grosor das liñas da cruz e do signo + e, desde a 2.5, da frecha do ▾; desde a 2.8, tamén das do ‹ e do ›; e, desde a 2.9, das dos glifos dos botóns da xanela. |
+| `CHIP` | 20 | Desde a 6.2: o alto das pastillas das etiquetas dos grupos e dos contadores, no medio do alto das tabs que se debuxan, coma en Chrome ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisión 4). Unha pastilla nunca é máis estreita ca alta, e unha etiqueta sen nome é un cadrado deste lado ([`Chips`](#a-fila-item-slot-e-chips)). |
+| `CHIP_RADIUS` | 6 | Desde a 6.2: o radio das esquinas redondas das pastillas, que a barra do programa debuxa suavizadas ([Código › meiga-render › `canvas.rs`](meiga-render.md#cratesmeiga-rendersrccanvasrs)). |
+| `CHIP_PADDING` | 6 | Desde a 6.2: o sitio a cada lado do texto dunha pastilla. |
+| `LABEL_TEXT` | 120 | Desde a 6.2: o texto máis ancho dunha pastilla: a barra do programa corta un nome máis longo con «…», coma os títulos. |
+| `LABEL_MARGIN` | 8 | Desde a 6.2: a marxe a cada lado dunha pastilla na fila, entre ela e o que vai ao seu lado. Para o rato, é da etiqueta ou do contador. |
+| `LINE` | 2 | Desde a 6.2: o grosor da liña dun grupo baixo as súas tabs, e o do trazo da súa cor arredor da súa tab activa, coma en Chrome (decisión 5). |
+| `LINE_GAP` | 1 | Desde a 6.2: canto vai a liña por riba do bordo de abaixo da barra. |
 
-Son privadas: fóra do módulo só se ven escaladas, a través de `Layout`. A 150 % (144 DPI), os botóns da xanela miden 69 de ancho, os seus glifos 15, cun trazo de 2, o cadrado de atrás do de restaurar vai 3 píxeles máis arriba e á dereita, e o sitio para arrastrar a xanela mide 68; e, desde a 5.2, o botón do explorador mide 42, co resalte de 36 e o cartafol de 18 × 15.
+Son privadas: fóra do módulo só se ven escaladas, a través de `Layout`. A 150 % (144 DPI), os botóns da xanela miden 69 de ancho, os seus glifos 15, cun trazo de 2, o cadrado de atrás do de restaurar vai 3 píxeles máis arriba e á dereita, e o sitio para arrastrar a xanela mide 68; e, desde a 5.2, o botón do explorador mide 42, co resalte de 36 e o cartafol de 18 × 15; e, desde a 6.2, as pastillas dos grupos miden 30 de alto, co radio de 9, 9 a cada lado do texto, ata 180, e marxes de 12, e a liña, 3, 2 por riba do bordo de abaixo.
 
 ### `Part` e `Side`
 
@@ -9757,6 +9831,8 @@ Son privadas: fóra do módulo só se ven escaladas, a través de `Layout`. A 15
 pub enum Part {
     Tab(usize),
     Close(usize),
+    Label(usize),
+    Counter(usize),
     New,
     Profiles,
     Explorer,
@@ -9772,12 +9848,14 @@ A parte da barra que hai nun punto, a resposta de [`part_at`](#o-que-hai-debaixo
 |---|---|
 | `Tab(índice)` | A tab nesa posición, desde 0 e na orde da barra, fóra do seu ×: tamén na separación de enriba, por riba do que se debuxa, pero, desde a 2.9, non na banda. Desde a 2.8, mentres as tabs non caben, só a súa parte dentro da franxa. |
 | `Close(índice)` | O × da tab nesa posición. |
+| `Label(índice)` | Desde a 6.2: a etiqueta do grupo nesa posición entre os grupos da xanela, desde 0 e na orde da barra, coas súas marxes, en todo o alto da fila das tabs ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisión 4). Mentres as tabs non caben, só a súa parte dentro da franxa. |
+| `Counter(índice)` | Desde a 6.2: o contador das tabs que oculta o grupo nesa posición, tamén coas súas marxes (decisión 6). |
 | `New` | O +, en todo o alto da fila das tabs: ata a 2.8, a barra enteira, e desde a 2.9, debaixo da banda. |
 | `Profiles` | Desde a 2.5: o ▾, tamén en todo o alto da fila das tabs. |
 | `Explorer` | Desde a 5.2: o botón que abre o explorador, á esquerda das tabs, tamén en todo o alto da fila das tabs. |
 | `Scroll(lado)` | Desde a 2.8: o botón de desprazamento dese lado, o ‹ ou o ›, tamén en todo o alto da fila das tabs. Só os hai mentres as tabs non caben. |
 | `Caption(botón)` | Desde a 2.9: o botón da xanela dese tipo, minimizar, maximizar ou restaurar, ou pechar ([`CaptionButton`](#os-botóns-da-xanela-captionbutton-caption-captions-glyph-e-glyph_offset)), en todo o alto da barra, tamén na banda. |
-| `Empty` | A barra fóra das tabs e dos botóns: á esquerda da primeira tab, entre a última e o +, e á dereita do ▾. Desde a 2.8, mentres as tabs non caben, á esquerda do ‹ e entre o › e o +; e, mentres as tabs manteñen o seu ancho despois dun peche co rato, na franxa despois da última. Desde a 2.9, tamén a banda, fóra dos botóns da xanela, e o sitio para arrastrar a xanela, entre o ▾ e eles: para Windows, a banda é o bordo de arriba da xanela, e o resto, a barra de título ([`ui/titlebar.rs`](#cratesmeiga-coresrcuititlebarrs)). Desde a 5.2, á esquerda, as separacións aos dous lados do botón do explorador. |
+| `Empty` | A barra fóra das tabs e dos botóns: á esquerda da primeira tab, entre a última e o +, e á dereita do ▾. Desde a 2.8, mentres as tabs non caben, á esquerda do ‹ e entre o › e o +; e, mentres as tabs manteñen o seu ancho despois dun peche co rato, na franxa despois da última. Desde a 2.9, tamén a banda, fóra dos botóns da xanela, e o sitio para arrastrar a xanela, entre o ▾ e eles: para Windows, a banda é o bordo de arriba da xanela, e o resto, a barra de título ([`ui/titlebar.rs`](#cratesmeiga-coresrcuititlebarrs)). Desde a 5.2, á esquerda, as separacións aos dous lados do botón do explorador. Desde a 6.2, as etiquetas e os contadores, coas súas marxes, non están baleiros: son `Label` e `Counter`. |
 
 ```rust
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -9794,14 +9872,88 @@ Desde a 2.8, **`Side`** é un lado da franxa, cara ao que a despraza un botón:
 | `Left` | Cara á primeira tab: o ‹, á esquerda da franxa. |
 | `Right` | Cara á última: o ›, á dereita. |
 
-- As tabs van pola súa posición, e non polo seu identificador: a disposición non coñece o modelo, só cantas tabs hai. A barra do programa busca a tab desa posición na xanela ([`Window::tabs`](#window-os-datos-e-as-consultas)), e cos botóns do rato decide que facer ([ADR 0020](../adr/0020-a-barra-de-tabs.md), decisión 6): desde a subfase 2.4, o dereito abre o menú da tab ([ADR 0021](../adr/0021-os-menus-e-o-menu-da-tab.md), decisión 5); desde a 2.5, o esquerdo, ao soltarse enriba do ▾ no que se premeu, o menú dos perfís; desde a 2.8, o esquerdo nun botón de desprazamento despraza a franxa unha tab, e outra mentres segue premido ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisión 4); e, desde a 2.9, o esquerdo, ao soltarse enriba do botón da xanela no que se premeu, minimiza, maximiza ou restaura, ou pecha a xanela ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), decisión 4); e, desde a 5.2, o esquerdo, ao soltarse enriba do botón do explorador no que se premeu, abre o panel do explorador ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisión 5).
+- As tabs van pola súa posición, e non polo seu identificador: a disposición non coñece o modelo, e ata a 6.1 só sabía cantas tabs había; desde a 6.2, coñece a fila que lle dá a barra do programa, coas posicións das tabs e dos grupos ([`Item`](#a-fila-item-slot-e-chips)). A barra do programa busca a tab desa posición na xanela ([`Window::tabs`](#window-os-datos-e-as-consultas)), e cos botóns do rato decide que facer ([ADR 0020](../adr/0020-a-barra-de-tabs.md), decisión 6): desde a subfase 2.4, o dereito abre o menú da tab ([ADR 0021](../adr/0021-os-menus-e-o-menu-da-tab.md), decisión 5); desde a 2.5, o esquerdo, ao soltarse enriba do ▾ no que se premeu, o menú dos perfís; desde a 2.8, o esquerdo nun botón de desprazamento despraza a franxa unha tab, e outra mentres segue premido ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisión 4); e, desde a 2.9, o esquerdo, ao soltarse enriba do botón da xanela no que se premeu, minimiza, maximiza ou restaura, ou pecha a xanela ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), decisión 4); e, desde a 5.2, o esquerdo, ao soltarse enriba do botón do explorador no que se premeu, abre o panel do explorador ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisión 5); e, desde a 6.2, o esquerdo, ao soltarse enriba da etiqueta na que se premeu, prega ou desprega o grupo, e enriba do contador, desprégao ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisións 6 e 7), e a barra do programa busca o grupo desa posición entre os da xanela.
 - Os dous son `Copy`, coma os tipos de [`mouse.rs`](#button-modifiers-wheel-e-mouseaction): uns poucos bytes, que van por valor.
 - Non é o `Side` da selección, unha metade dunha cela ([`term/selection.rs`](#word_delimiters-selectionkind-e-side)), aínda que teña as mesmas variantes: cada un úsase co seu módulo, `tabbar::Side` e `term::Side`.
+
+### A fila: `Item`, `Slot` e `Chips`
+
+Desde a subfase 6.2 ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisión 9): o que vai na fila das tabs, na orde da barra, e onde vai. Ata a 6.1, a fila eran `tabs` tabs, e a tab en `i` ía en `i` × `tab_width`; agora a barra do programa dálle á disposición a fila que mostra, e a disposición garda onde vai cada elemento.
+
+```rust
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Item {
+    Tab { index: usize, group: Option<usize> },
+    Label { group: usize, text: u32 },
+    Counter { group: usize, text: u32 },
+}
+
+impl Item {
+    const fn group(self) -> Option<usize> {
+        match self {
+            Self::Tab { group, .. } => group,
+            Self::Label { group, .. } | Self::Counter { group, .. } => Some(group),
+        }
+    }
+}
+```
+
+**`Item`** é un elemento da fila:
+
+| Variante | Que é |
+|---|---|
+| `Tab { index, group }` | A tab na posición `index` da xanela, que a barra mostra, e, se está nun grupo, a posición dese grupo entre os da xanela. Mide `tab_width`, coma todas. |
+| `Label { group, text }` | A etiqueta do grupo nesa posición, antes das súas tabs, con `text` píxeles de texto; sen texto, a súa pastilla é un cadrado. |
+| `Counter { group, text }` | O contador das tabs que oculta o grupo nesa posición mentres está pregado, xusto despois da súa tab activa, con `text` píxeles de texto. |
+
+- **Posicións, e non identificadores**, coma en `Part`: a disposición segue sen coñecer o modelo. A barra do programa fai a fila coas tabs e os grupos da xanela, antes de cada fotograma: cada tab que mostra a barra ([`is_in_bar`](#window-os-datos-e-as-consultas)), a etiqueta de cada grupo antes da súa primeira tab, e o contador despois da tab activa dun grupo pregado, se o grupo ten outras tabs ([Código › meiga › `tabbar.rs`](meiga.md#cratesmeigasrctabbarrs)). As tabs que oculta un grupo pregado non están na fila.
+- **O ancho do texto vai no elemento**, xa en píxeles: a barra do programa mídeo en celas da fonte dos títulos, o do nome e, nun grupo pregado, o do indicador das súas tabs ocultas, ou o de «+N». Así a disposición dá o ancho das pastillas sen medir texto, e unha etiqueta cuxo texto cambia de ancho, porque aparece ou desaparece o indicador dunha tab oculta, fai outra fila ([`has_row`](#cambiar-a-fila-set_row-has_row-e-plain)); se só cambia o indicador, co mesmo ancho, a fila é a mesma.
+- **`group`**, privada: o grupo do elemento: o da tab, se ten, ou o da etiqueta ou do contador. Úsaa [`line`](#a-liña-dun-grupo-line-e-line_width), para atopar o último elemento dun grupo.
+- `Item` é `Copy`, coma `Part`: uns poucos bytes, que van por valor. Con `PartialEq`, a barra do programa compara a fila nova coa da disposición, elemento a elemento.
+
+```rust
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Slot {
+    item: Item,
+    left: u64,
+    width: u32,
+}
+```
+
+- **`Slot`**, privada: un elemento da fila e o seu sitio nela: canto dista o seu bordo esquerdo do principio da fila, `left`, e o seu ancho, `width`. Os sitios van seguidos, sen ocos, cada un onde remata o anterior ([`place`](#colocar-a-fila-place-fill-find-e-tab_slot)): por iso van en orde, e unha busca binaria atopa o dun punto ([`part_at`](#o-que-hai-debaixo-dun-punto-part_at)), o primeiro que oculta a franxa ([`step`](#desprazar-a-franxa-scroll_by-step-reveal-e-scroll_to)) ou o elemento onde empeza un xiro da roda ([`wheel`](#desprazar-a-franxa-scroll_by-step-reveal-e-scroll_to)). `left` é un `u64`, coma as contas da fila desde a 2.8.
+
+```rust
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Chips {
+    height: u32,
+    padding: u32,
+    text: u32,
+    margin: u32,
+}
+
+impl Chips {
+    fn width(self, text: u32) -> u32 {
+        text.min(self.text)
+            .saturating_add(self.padding.saturating_mul(2))
+            .max(self.height)
+    }
+
+    fn slot(self, text: u32) -> u32 {
+        self.width(text)
+            .saturating_add(self.margin.saturating_mul(2))
+    }
+}
+```
+
+- **`Chips`**, privada: as medidas das pastillas das etiquetas e dos contadores, xa á escala da xanela: o alto, `CHIP`; o sitio a cada lado do texto, `CHIP_PADDING`; o texto máis ancho, `LABEL_TEXT`; e a marxe a cada lado na fila, `LABEL_MARGIN`. Van xuntas, nun campo de [`Layout`](#layout-os-campos), porque as usan xuntas os seus dous métodos.
+- **`width`**: o ancho dunha pastilla con `text` píxeles de texto, coma di o seu comentario: o texto, como moito o máis ancho, máis o sitio dos dous lados, e polo menos tan ancha coma alta; sen texto, un cadrado. A 100 %: con 63 píxeles, 63 + 2 × 6 = 75; con 5, 17, que queda en 20; con 500, 120 + 12 = 132; e sen texto, 20. O cadrado dao a mesma fórmula: os dous lados, 12 a 100 %, miden menos ca o alto, 20, a calquera escala de Windows, e `max` deixa o alto. Ata `d431c15`, un `if` daba o alto sen texto, co mesmo resultado.
+- **`slot`**: o ancho do seu sitio na fila: a pastilla e as dúas marxes. A 100 %, a pastilla de 75 ocupa 91, e un cadrado, 36.
+- As contas saturan, en vez de desbordar.
 
 ### `Layout`: os campos
 
 ```rust
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Layout {
     row: u32,
     max_tab: u32,
@@ -9829,23 +9981,32 @@ pub struct Layout {
     drag: u32,
     separator: u32,
     stroke: u32,
+    chips: Chips,
+    chip_radius: u32,
+    line: u32,
+    line_gap: u32,
     band: u32,
     width: u32,
-    tabs: usize,
+    slots: Vec<Slot>,
+    tab_slots: Vec<Option<usize>>,
+    row_width: u64,
     tab_width: u32,
     overflow: bool,
     scroll: u32,
 }
 ```
 
-Onde van as partes da barra, para un número de tabs, un ancho, unha escala e, desde a 2.9, a banda enriba das tabs:
+Onde van as partes da barra, para unha fila, ata a 6.1 un número de tabs, un ancho, unha escala e, desde a 2.9, a banda enriba das tabs:
 
 | Campo | Que é |
 |---|---|
 | De `row` a `stroke` | As medidas, unha por constante, xa escaladas ao DPI da xanela. A de `SCROLL` chámase `scroll_button`, porque `scroll` é o desprazamento; `chevron`, desde a 2.8, é o lado curto das tres frechas; `caption`, `glyph`, `glyph_offset` e `drag`, desde a 2.9, as dos botóns da xanela e do sitio para arrastrala; e `explorer`, `explorer_highlight`, `folder_width` e `folder_height`, desde a 5.2, as do botón do explorador. Ata a 2.8, `row` chamábase `height`. |
+| `chips`, `chip_radius`, `line` e `line_gap` | Desde a 6.2: as medidas das pastillas ([`Chips`](#a-fila-item-slot-e-chips)), o radio das súas esquinas, e o grosor da liña dos grupos e canto vai por riba do bordo de abaixo, xa escaladas. |
 | `band` | Desde a 2.9: o alto da banda enriba da fila das tabs, onde o punteiro redimensiona a xanela, en píxeles á escala da xanela, sen escalar eiquí ([`new`](#crear-e-cambiar-new-row_at-min_width-set_band-e-resize)). 0 coa xanela maximizada, e tamén sen a barra de título de meiga. |
 | `width` | O ancho da barra: o da área cliente da xanela. |
-| `tabs` | Cantas tabs hai. |
+| `slots` | Desde a 6.2: a fila, os seus elementos na súa orde, cada un co seu sitio ([`Slot`](#a-fila-item-slot-e-chips)). Ata a 6.1, no seu lugar, `tabs`, cantas tabs había. |
+| `tab_slots` | Desde a 6.2: para a tab en cada posición da xanela, a posición do seu sitio en `slots`, se a barra a mostra, coma di o seu comentario: así os métodos dunha tab atópana sen percorrer a fila. Chega ata a última tab da fila: unha tab oculta despois dela non ten entrada. |
+| `row_width` | Desde a 6.2: o ancho da fila enteira, a suma dos seus sitios. |
 | `tab_width` | O ancho de cada tab, que sae dos outros ([`fit`](#a-barra-e-o-ancho-das-tabs-bar-room-viewport-e-fit)). |
 | `overflow` | Desde a 2.8: se as tabs non caben nin co ancho mínimo, e van na franxa entre os botóns de desprazamento. |
 | `scroll` | Desde a 2.8: mentres as tabs non caben, cantos píxeles da fila das tabs oculta a franxa á súa esquerda. Mentres caben, 0. |
@@ -9861,10 +10022,6 @@ pub const fn band(&self) -> u32 {
 
 pub const fn width(&self) -> u32 {
     self.width
-}
-
-pub const fn tabs(&self) -> usize {
-    self.tabs
 }
 
 pub const fn tab_width(&self) -> u32 {
@@ -9884,11 +10041,11 @@ pub const fn stroke(&self) -> u32 {
 }
 ```
 
-- **As medidas escálanse unha vez**, ao facer a disposición, e non en cada consulta. Cambiar o ancho ou o número de tabs só volta calcular o ancho das tabs e, desde a 2.8, se caben e ata onde chega o desprazamento ([`resize`](#crear-e-cambiar-new-row_at-min_width-set_band-e-resize)); desde a 2.9, cambiar a banda non calcula nada ([`set_band`](#crear-e-cambiar-new-row_at-min_width-set_band-e-resize)); e cambiar o DPI fai outra disposición.
-- Os campos son privados: ningún método deixa o ancho das tabs sen corresponder ao ancho da barra e ao número de tabs, salvo, desde a 2.8, [`keep_widths`](#as-tabs-no-seu-sitio-ao-pechar-co-rato-keep_widths), que o fai a propósito mentres se pechan tabs co rato. Lense con `height`, `width`, `tabs`, `tab_width`, `stroke`, desde a 2.8, `overflows` e `scroll`, e, desde a 2.9, `band`, que son `const fn`. O alto da barra é tamén onde empeza o terminal.
+- **As medidas escálanse unha vez**, ao facer a disposición, e non en cada consulta. Cambiar o ancho ou a fila, ata a 6.1 o número de tabs, só volta calcular o ancho das tabs, desde a 6.2 onde vai cada elemento e, desde a 2.8, se caben e ata onde chega o desprazamento ([`resize`](#crear-e-cambiar-new-row_at-min_width-set_band-e-resize) e [`set_row`](#cambiar-a-fila-set_row-has_row-e-plain)); desde a 2.9, cambiar a banda non calcula nada ([`set_band`](#crear-e-cambiar-new-row_at-min_width-set_band-e-resize)); e cambiar o DPI fai outra disposición.
+- Os campos son privados: ningún método deixa o ancho das tabs nin os sitios da fila sen corresponder ao ancho da barra e á fila, ata a 6.1 ao número de tabs, salvo, desde a 2.8, [`keep_widths`](#as-tabs-no-seu-sitio-ao-pechar-co-rato-keep_widths), que o fai a propósito mentres se pechan tabs co rato. Lense con `height`, `width`, `tab_width`, `stroke`, desde a 2.8, `overflows` e `scroll`, e, desde a 2.9, `band`, que son `const fn`; ata a 6.1, tamén con `tabs`, o número de tabs. O alto da barra é tamén onde empeza o terminal.
 - **`height`**, desde a 2.9, é o alto da barra enteira, a banda máis a fila das tabs: 32 a 96 DPI coa xanela maximizada, e 40 restaurada, coa banda de 8. `saturating_add` non desborda con ningunha banda. Ata a 2.8 lía o campo `height`, que era o alto da fila.
-- **`band`**, desde a 2.9: o alto da banda. `ui/titlebar.rs` mira con el se un punto libre da barra está na banda ([`hit`](#o-que-é-cada-punto-hit)), e a barra do programa, ao facer outra disposición co DPI novo, cóllea para a nova.
-- Deriva o mesmo ca `Part`. É `Copy`: trinta números de 32 bits, vinte e seis ata a 5.1, vinte e un ata a 2.8, dezasete ata a 2.7 e catorce ata a 2.4, un `usize` e, desde a 2.8, un `bool`, que a barra do programa copia ao debuxar cada tab. Desde a 2.9, o programa cópiaa tamén para a xanela despois de cada evento, nun [`TitleBar`](#cratesmeiga-coresrcuititlebarrs). `PartialEq` compara dúas disposicións enteiras, coma fai unha proba coa banda e sen ela ([Probas](#os-axudantes-scale-coord-signed-clamped-centered-e-centered_size)).
+- **`band`**, desde a 2.9: o alto da banda. `ui/titlebar.rs` mira con el se un punto libre da barra está na banda: desde a 6.2, [`TitleBar::new`](#titlebar-e-new) gárdao, e [`hit`](#o-que-é-cada-punto-hit) mira co gardado; e a barra do programa, ao facer outra disposición co DPI novo, cóllea para a nova.
+- Ata a 6.1 derivaba o mesmo ca `Part`, e era `Copy`: trinta números de 32 bits, vinte e seis ata a 5.1, vinte e un ata a 2.8, dezasete ata a 2.7 e catorce ata a 2.4, un `usize` e, desde a 2.8, un `bool`, que a barra do programa copiaba ao debuxar cada tab; e, desde a 2.9, o programa copiábaa tamén para a xanela despois de cada evento, nun [`TitleBar`](#cratesmeiga-coresrcuititlebarrs). Desde a 6.2 non é `Copy`: ademais de trinta e sete números de 32 bits, un de 64 e o `bool`, ten dous vectores, a fila e os sitios das tabs, e copiala reservaría memoria. Deriva `Clone`, `Debug`, `PartialEq` e `Eq`: a barra do programa úsaa por referencia, e o `TitleBar` garda só o que necesita dela. `PartialEq` compara dúas disposicións enteiras, tamén as súas filas, coma fai unha proba coa banda e sen ela ([Probas](#os-axudantes-scale-coord-signed-clamped-centered-e-centered_size)).
 
 ### Crear e cambiar: `new`, `row_at`, `min_width`, `set_band` e `resize`
 
@@ -9924,14 +10081,25 @@ pub fn new(dpi: u32, width: u32, tabs: usize, band: u32) -> Self {
         drag: size(DRAG),
         separator: size(SEPARATOR),
         stroke,
+        chips: Chips {
+            height: size(CHIP),
+            padding: size(CHIP_PADDING),
+            text: size(LABEL_TEXT),
+            margin: size(LABEL_MARGIN),
+        },
+        chip_radius: size(CHIP_RADIUS),
+        line: size(LINE),
+        line_gap: size(LINE_GAP),
         band,
         width,
-        tabs,
+        slots: Vec::new(),
+        tab_slots: Vec::new(),
+        row_width: 0,
         tab_width: 0,
         overflow: false,
         scroll: 0,
     };
-    layout.fit();
+    layout.set_row(plain(tabs));
     layout
 }
 
@@ -9951,20 +10119,49 @@ pub const fn set_band(&mut self, band: u32) {
     self.band = band;
 }
 
-pub fn resize(&mut self, width: u32, tabs: usize) {
+pub fn resize(&mut self, width: u32) {
     self.width = width;
-    self.tabs = tabs;
     self.fit();
 }
 ```
 
-- **`new`** fai a barra de `tabs` tabs nunha xanela de `width` píxeles de ancho, a `dpi`, e, desde a 2.9, cunha banda de `band` píxeles enriba da fila das tabs. Escala cada medida con [`scale`](#os-axudantes-base_dpi-scale-e-coord), a través da *closure* `size`, e despois dálles ás tabs o seu ancho, que necesita as medidas xa escaladas: por iso `tab_width` empeza en 0, `overflow` en `false` e `scroll` en 0, e [`fit`](#a-barra-e-o-ancho-das-tabs-bar-room-viewport-e-fit) chámase cando a disposición xa existe. Ata a 2.7, `fit_tabs` daba o ancho, e `new` gardábao en `tab_width`.
+- **`new`** fai a barra de `tabs` tabs nunha xanela de `width` píxeles de ancho, a `dpi`, e, desde a 2.9, cunha banda de `band` píxeles enriba da fila das tabs. Escala cada medida con [`scale`](#os-axudantes-base_dpi-scale-e-coord), a través da *closure* `size`, desde a 6.2 tamén as das pastillas e da liña, e despois dálle a fila, e ás tabs o seu ancho, que necesitan as medidas xa escaladas: por iso a fila empeza baleira, `tab_width` en 0, `overflow` en `false` e `scroll` en 0, e, cando a disposición xa existe, [`set_row`](#cambiar-a-fila-set_row-has_row-e-plain) dálle `tabs` tabs sen grupos ([`plain`](#cambiar-a-fila-set_row-has_row-e-plain)), e [`fit`](#a-barra-e-o-ancho-das-tabs-bar-room-viewport-e-fit), o seu ancho. Ata a 6.1, `new` gardaba `tabs`, e chamaba a `fit`; ata a 2.7, `fit_tabs` daba o ancho, e `new` gardábao en `tab_width`. A barra do programa fai así a súa primeira disposición, e antes do primeiro fotograma dálle a súa fila, cos grupos; e, ao cambiar de escala, fai unha sen tabs, e dálle a súa fila.
 - **A banda non se escala.** É o grosor do marco que Windows lle dá á xanela, `SM_CXPADDEDBORDER` máis `SM_CYSIZEFRAME`, que meiga-win xa pide ao DPI da xanela, e que non é unha medida de 100 % escalada: 8 píxeles a 96 DPI, e 11 a 144, onde 8 escalado darían 12 ([`Window::resize_band`](meiga-win.md#cratesmeiga-winsrcwindowrs)). Por iso `new` a garda tal cal, e a barra do programa pásalla así, 0 coa xanela maximizada ou sen a barra de título de meiga. Ata a 2.8, `new` recibía tres argumentos, sen a banda.
 - **O signo + ten os brazos iguais.** A barra do programa debúxao cunha liña horizontal e outra vertical de `stroke` píxeles, que se cruzan no medio dun cadrado de `plus` de lado. Os brazos, o que sobresae cada liña a cada lado da outra, miden `(plus - stroke) / 2` se esa resta é par; se é impar, un brazo tería un píxel máis ca o outro, así que o lado medra un píxel: `abs_diff` dá a diferenza sen signo, e `% 2`, 1 se é impar. A 100 %, o trazo ten 1 e o lado 10, que medra a 11, con brazos de 5; a 150 % (144 DPI), o trazo ten 2 e o lado 15, que medra a 16, con brazos de 7; e a 125 % (120 DPI), o trazo ten 1 e o lado 13, que queda.
 - **`row_at`** dá o alto da fila das tabs a un DPI sen facer a disposición: 32 a 96 DPI e 40 a 120. Ata a 2.8 chamábase `height_at`, e daba o alto da barra, que era o mesmo, e só o usaban as probas; desde a 2.9 úsao tamén [`min_client`](#o-tamaño-mínimo-min_client), para o alto mínimo da área cliente, coa banda.
-- **`min_width`**, desde a 2.9: o ancho da barra máis estreita a `dpi`: o que non é das tabs ([`fixed`](#a-barra-e-o-ancho-das-tabs-bar-room-viewport-e-fit)), cos botóns da xanela e o sitio para arrastrala, máis unha franxa que mostra enteira unha tab das máis estreitas entre os dous botóns de desprazamento: a 100 %, 28 + 4 × 4 + 28 + 24 + 45 + 3 × 46 + 2 × 24 + 100 = 427; a 125 % (120 DPI), 535; e a 150 % (144 DPI), 641. Ata a 5.1, sen o botón do explorador nin a súa separación, 395, 495 e 593. Fai unha disposición de ancho 0, sen tabs nin banda, só para ler as súas medidas escaladas, e suma sen desbordar (`saturating_add` e `saturating_mul`). Nesa barra, con dúas tabs ou máis, que non caben, a franxa mide xusto unha tab das máis estreitas, 100 a 100 %; e unha soa tab cabe sen franxa, de 148. `min_client` dálle este ancho á área cliente, e a xanela non pode ser máis estreita ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), decisión 9).
+- **`min_width`**, desde a 2.9: o ancho da barra máis estreita a `dpi`: o que non é das tabs ([`fixed`](#a-barra-e-o-ancho-das-tabs-bar-room-viewport-e-fit)), cos botóns da xanela e o sitio para arrastrala, máis unha franxa que mostra enteira unha tab das máis estreitas entre os dous botóns de desprazamento: a 100 %, 28 + 4 × 4 + 28 + 24 + 45 + 3 × 46 + 2 × 24 + 100 = 427; a 125 % (120 DPI), 535; e a 150 % (144 DPI), 641. Ata a 5.1, sen o botón do explorador nin a súa separación, 395, 495 e 593. Fai unha disposición de ancho 0, sen tabs nin banda, só para ler as súas medidas escaladas, desde a 6.2 cunha fila baleira, que non reserva memoria, e suma sen desbordar (`saturating_add` e `saturating_mul`). Nesa barra, con dúas tabs ou máis, que non caben, a franxa mide xusto unha tab das máis estreitas, 100 a 100 %; e unha soa tab cabe sen franxa, de 148. `min_client` dálle este ancho á área cliente, e a xanela non pode ser máis estreita ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), decisión 9).
 - **`set_band`**, desde a 2.9: a banda mide agora `band` píxeles. Só cambia ese campo: o ancho das tabs, o seu desprazamento e todo o que vai á dereita e á esquerda quedan coma estaban, e o que vai debaixo da banda, as tabs, o +, o ▾, os botóns de desprazamento e, desde a 5.2, o botón do explorador, baixa ou sobe con ela, porque se mide desde `band` en cada consulta ([`top`](#a-franxa-e-as-tabs-strip-start-tab-e-tab_area)). Sen banda, a disposición é igual á que fai `new` sen ela. A barra do programa chámao cando cambia a banda: ao maximizar e restaurar a xanela, e ao cambiar de escala, despois de facer a disposición nova co DPI novo e a banda vella ([Código › meiga › `tabbar.rs`](meiga.md#cratesmeigasrctabbarrs)). É `const fn`, coma os lectores.
-- **`resize`**: a barra ten agora `width` píxeles de ancho e `tabs` tabs. As medidas quedan, e só cambian o ancho das tabs e, desde a 2.8, se caben e o desprazamento, que queda onde estaba se a franxa aínda chega alí ([`fit`](#a-barra-e-o-ancho-das-tabs-bar-room-viewport-e-fit)). A barra do programa chámao cando cambia o ancho da xanela e cando se abren ou se pechan tabs; desde a 2.8, salvo cando unha tab se pecha co rato e as outras manteñen o seu ancho ([`keep_widths`](#as-tabs-no-seu-sitio-ao-pechar-co-rato-keep_widths)), que `resize` lles dá outra vez despois. Cando cambia o DPI, a barra do programa fai outra disposición con `new`, que empeza sen desprazamento, e no seguinte fotograma a franxa móvese ata a tab que se mostra ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisión 5).
+- **`resize`**: a barra ten agora `width` píxeles de ancho. Desde a 6.2, só o ancho: a fila cámbiaa [`set_row`](#cambiar-a-fila-set_row-has_row-e-plain); ata a 6.1, recibía tamén o número de tabs. As medidas quedan, e só cambian o ancho das tabs, desde a 6.2 os sitios da fila e, desde a 2.8, se caben e o desprazamento, que queda onde estaba se a franxa aínda chega alí ([`fit`](#a-barra-e-o-ancho-das-tabs-bar-room-viewport-e-fit)). A barra do programa chámao cando cambia o ancho da xanela, e as tabs recuperan entón o seu ancho, tamén se o mantiñan despois dun peche co rato ([`keep_widths`](#as-tabs-no-seu-sitio-ao-pechar-co-rato-keep_widths)); ata a 6.1, tamén cando se abrían ou se pechaban tabs, que desde a 6.2 cambian a fila. Cando cambia o DPI, a barra do programa fai outra disposición con `new`, que empeza sen desprazamento, e no seguinte fotograma a franxa móvese ata a tab que se mostra ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisión 5).
+
+### Cambiar a fila: `set_row`, `has_row` e `plain`
+
+Desde a subfase 6.2 ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisión 9). Antes de cada fotograma, a barra do programa fai outra vez a fila que mostra, coas tabs e os grupos da xanela, nun vector que reutiliza, e só lla dá á disposición se cambiou ([Código › meiga › `tabbar.rs`](meiga.md#cratesmeigasrctabbarrs)).
+
+```rust
+pub fn set_row(&mut self, row: impl IntoIterator<Item = Item>) {
+    self.fill(row);
+    self.fit();
+}
+
+pub fn has_row(&self, row: &[Item]) -> bool {
+    self.slots.len() == row.len()
+        && self
+            .slots
+            .iter()
+            .zip(row)
+            .all(|(slot, item)| slot.item == *item)
+}
+```
+
+```rust
+fn plain(tabs: usize) -> impl Iterator<Item = Item> {
+    (0..tabs).map(|index| Item::Tab { index, group: None })
+}
+```
+
+- **`set_row`**: a fila ten agora os elementos de `row`, na súa orde, coma di o seu comentario: énchea ([`fill`](#colocar-a-fila-place-fill-find-e-tab_slot)), e as tabs collen outra vez o seu ancho, tamén se o mantiñan despois dun peche co rato, e a franxa garda o seu desprazamento, ata onde pode ([`fit`](#a-barra-e-o-ancho-das-tabs-bar-room-viewport-e-fit)). Recibe calquera cousa que dea elementos (`impl IntoIterator`): a barra do programa, a súa fila (`self.row.iter().copied()`), sen copiala noutro vector; e as probas, unha porción, un vector ou `plain`. A barra do programa chámaa cando se abren ou se pechan tabs, cando se prega ou se desprega un grupo, ao cambiar de escala, e antes dun fotograma se a fila cambiou: cando se activa unha tab oculta, que pasa a verse ao carón do seu grupo, ou cando aparece ou desaparece o indicador dunha oculta, que cambia o ancho da etiqueta do seu grupo. Mentres as tabs manteñen o seu ancho despois dun peche co rato, chama no seu lugar a [`keep_widths`](#as-tabs-no-seu-sitio-ao-pechar-co-rato-keep_widths).
+- **`has_row`**: se a fila ten os elementos de `row`, na súa orde, coma di o seu comentario: o mesmo número, e cada un igual, tamén no ancho do texto das etiquetas e dos contadores. A barra do programa pregúntao antes de cada fotograma, coa fila que acaba de facer: se é a mesma, non a recoloca, e só redebuxa a etiqueta dun grupo pregado cuxo indicador cambiou co mesmo ancho ([`label_area`](#as-etiquetas-e-os-contadores-label-label_area-label_text-counter-counter_area-counter_text-e-chip_radius)); se non, dálla á disposición, que a recoloca, e redebuxa a barra enteira (ADR 0045, decisión 10). Non reserva memoria: con decenas de elementos, uns nanosegundos.
+- **`plain`**, privada: unha fila de `tabs` tabs sen grupos, todas á vista, coma di o seu comentario: a que fai `new`, e a das probas que cambian o número de tabs, que ata a 6.1 o facían con `resize` e `keep_widths`, e desde a 6.2 con `set_row(plain(n))` e `keep_widths(plain(n))`.
 
 ### A barra e o ancho das tabs: `bar`, `room`, `viewport` e `fit`
 
@@ -9991,10 +10188,22 @@ const fn viewport(&self) -> u32 {
 }
 
 fn fit(&mut self) {
-    let tabs = u32::try_from(self.tabs.max(1)).unwrap_or(u32::MAX);
-    let width = (self.room() / tabs).min(self.max_tab);
+    let (mut fixed, mut tabs) = (0_u64, 0_u64);
+    for slot in &self.slots {
+        match slot.item {
+            Item::Tab { .. } => tabs += 1,
+            Item::Label { text, .. } | Item::Counter { text, .. } => {
+                fixed = fixed.saturating_add(self.chips.slot(text).into());
+            }
+        }
+    }
+    let room = u64::from(self.room()).saturating_sub(fixed);
+    let width = u32::try_from(room / tabs.max(1))
+        .unwrap_or(u32::MAX)
+        .min(self.max_tab);
     self.overflow = width < self.min_tab;
     self.tab_width = if self.overflow { self.min_tab } else { width };
+    self.place();
     self.scroll = self.scroll.min(self.max_scroll());
 }
 ```
@@ -10003,14 +10212,66 @@ fn fit(&mut self) {
 - **`fixed`**, privada, desde a 2.9: o ancho da barra que non é das tabs: desde a 5.2, o botón do explorador coas separacións dos seus dous lados ([`lead`](#a-franxa-e-as-tabs-strip-start-tab-e-tab_area)); as separacións despois da última tab e á dereita do ▾; o + e o ▾; o sitio mínimo para arrastrar a xanela; e os tres botóns da xanela. A 100 %, 28 + 4 × 4 + 28 + 24 + 45 + 3 × 46 = 279; a 150 %, 42 + 4 × 6 + 42 + 36 + 68 + 3 × 69 = 419. Ata a 5.1, sen o botón e cunha separación menos, 3 × 4 + 28 + 24 + 45 + 3 × 46 = 247, e 371. Úsano `room` e [`min_width`](#crear-e-cambiar-new-row_at-min_width-set_band-e-resize). As contas saturan, en vez de desbordar, e son `const fn`, coma `saturating_mul` e `saturating_add`.
 - **`room`**, privada, desde a 2.8: o sitio das tabs mentres caben, o ancho da barra menos `fixed`: a 100 %, en 1015 píxeles, 1015 − 279 = 736; ata a 5.1, en 983, 983 − 247 = 736. Ata a 2.8 restaba só as tres separacións e os dous botóns, sen o sitio para arrastrar a xanela nin os seus botóns: en 800 píxeles, 800 − 3 × 4 − 28 − 24 = 736. Ata a 2.7 calculábao `fit_tabs`, e ata a 2.4, sen o ▾, eran 760. É `const fn`, coma `saturating_sub`. Desde a 2.9, as tabs teñen 183 píxeles menos ca na 2.8 nunha xanela do mesmo ancho, a 100 %, pero a xanela xa non ten a barra de título de Windows, cos mesmos botóns ([ADR 0027 › Consecuencias](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md#consecuencias)); e desde a 5.2, 32 menos ca na 2.9, polo botón do explorador ([ADR 0038 › Consecuencias](../adr/0038-o-panel-do-explorador.md#consecuencias)).
 - **`viewport`**, privada, desde a 2.8: o ancho da franxa mentres as tabs non caben, o sitio menos o ‹ e o ›: 736 − 2 × 24 = 688, seis tabs enteiras e 88 píxeles da sétima. As separacións seguen, pero noutros sitios: á esquerda do ‹, que desde a 5.2 vai entre el e o botón do explorador, entre o › e o +, e á dereita do ▾. Nunha xanela máis estreita ca `fixed` e os dous botóns de desprazamento, 327 píxeles a 100 % (ata a 5.1, 295), 0.
-- **`fit`**, privada, que desde a 2.8 substitúe a `fit_tabs`: dálles ás tabs o seu ancho, e di se caben ([ADR 0020](../adr/0020-a-barra-de-tabs.md), decisión 3, e [ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisión 1):
-  1. O sitio repártese entre as tabs, e cada unha ten como moito `max_tab`: con tres, 245, que quedan en 240; con sete, 105.
-  2. Se así medisen menos de `min_tab`, non caben (`overflow`), e todas miden `min_tab`, 100: con oito, que medirían 92, e con trinta, que medirían 24. Así, a escala 100 %, nunha xanela de 1015 píxeles caben sete tabs, e oito xa non: a súa fila mide 800, e a franxa, 688; ata a 5.1, o mesmo nunha de 983, e ata a 2.8, nunha de 800. Unhas tabs que medirían xusto `min_tab` caben, porque a comparación é `<`.
-  3. O desprazamento queda, ata onde pode chegar a franxa coas tabs e o ancho novos ([`max_scroll`](#canto-se-despraza-max_scroll-e-can_scroll)): se agora caben, 0.
+- **`fit`**, privada, que desde a 2.8 substitúe a `fit_tabs`: dálles ás tabs o seu ancho, e di se caben ([ADR 0020](../adr/0020-a-barra-de-tabs.md), decisión 3, [ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisión 1, e, desde a 6.2, [ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisión 9):
+  1. Desde a 6.2, conta as tabs da fila, e suma os sitios das etiquetas e dos contadores ([`Chips::slot`](#a-fila-item-slot-e-chips)), que non encollen: as tabs repárten o sitio que deixan. Ata a 6.1, as tabs repartían todo o sitio.
+  2. O sitio repártese entre as tabs, e cada unha ten como moito `max_tab`: con tres, 245, que quedan en 240; con sete, 105. Desde a 6.2, cunha etiqueta de 91 e tres tabs, 645 / 3 = 215; e cun cadrado de 36, un contador de 42 e tres tabs, 658 / 3 = 219.
+  3. Se así medisen menos de `min_tab`, non caben (`overflow`), e todas miden `min_tab`, 100: con oito, que medirían 92, e con trinta, que medirían 24. Así, a escala 100 %, nunha xanela de 1015 píxeles caben sete tabs, e oito xa non: a súa fila mide 800, e a franxa, 688; ata a 5.1, o mesmo nunha de 983, e ata a 2.8, nunha de 800. Unhas tabs que medirían xusto `min_tab` caben, porque a comparación é `<`. Desde a 6.2, cun cadrado e oito tabs, (736 − 36) / 8 = 87: non caben, e a fila, de 36 + 800, vai na franxa.
+  4. Desde a 6.2, coloca a fila co ancho novo ([`place`](#colocar-a-fila-place-fill-find-e-tab_slot)), antes de mirar o desprazamento, que depende do seu ancho.
+  5. O desprazamento queda, ata onde pode chegar a franxa coas tabs e o ancho novos ([`max_scroll`](#canto-se-despraza-max_scroll-e-can_scroll)): se agora caben, 0.
 
-  Mentres caben, o que sobra da división queda á dereita do ▾, e o sitio para arrastrar a xanela mide máis ca o mínimo; mentres non, o + e o ▾ van ao final da franxa, e o sitio para arrastrar a xanela mide xusto `drag`, 45 a 100 % ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), decisión 5). Ata a 2.8, o que sobraba quedaba coa barra baleira, e, mentres as tabs non cabían, o + e o ▾ ían ao final da barra. Ata a 2.7, sen mínimo: con moitas tabs, estreitábanse ata quedar sen × e sen título, e, nunha xanela máis estreita ca os dous botóns e as súas separacións, ata 0 ([ADR 0020 › Consecuencias](../adr/0020-a-barra-de-tabs.md#consecuencias)). `saturating_sub` deixa o sitio en 0 en vez de desbordar, e `max(1)` evita dividir entre 0 sen tabs. Nunha xanela máis estreita ca `fixed`, a división dá 0: as tabs miden `min_tab` e van nunha franxa de 0 píxeles. Cun número de tabs que non cabe nun `u32`, `try_from` dá `u32::MAX`, e a división tamén 0: non caben. Ao contrario ca `fit_tabs`, que só daba o ancho, `fit` cambia tres campos: recibe `&mut self`, e non dá nada.
+  Mentres caben, o que sobra da división queda á dereita do ▾, e o sitio para arrastrar a xanela mide máis ca o mínimo; mentres non, o + e o ▾ van ao final da franxa, e o sitio para arrastrar a xanela mide xusto `drag`, 45 a 100 % ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), decisión 5). Ata a 2.8, o que sobraba quedaba coa barra baleira, e, mentres as tabs non cabían, o + e o ▾ ían ao final da barra. Ata a 2.7, sen mínimo: con moitas tabs, estreitábanse ata quedar sen × e sen título, e, nunha xanela máis estreita ca os dous botóns e as súas separacións, ata 0 ([ADR 0020 › Consecuencias](../adr/0020-a-barra-de-tabs.md#consecuencias)). `saturating_sub` deixa o sitio en 0 en vez de desbordar, e `max(1)` evita dividir entre 0 sen tabs; desde a 6.2, o sitio queda tamén en 0 se as etiquetas e os contadores non caben, e as tabs, de `min_tab`, van con eles na franxa. Nunha xanela máis estreita ca `fixed`, a división dá 0: as tabs miden `min_tab` e van nunha franxa de 0 píxeles. Ata a 6.1, cun número de tabs que non cabía nun `u32`, `try_from` daba `u32::MAX`, e a división tamén 0; desde a 6.2, as tabs cóntanse nun `u64`, e o cociente, que non pasa do sitio, cabe sempre nun `u32`: `unwrap_or` só evita un `unwrap`. Ao contrario ca `fit_tabs`, que só daba o ancho, `fit` cambia tres campos e, desde a 6.2, os sitios da fila: recibe `&mut self`, e non dá nada.
 
   Desde a 2.9, coa barra de título de meiga, Windows non deixa a área cliente máis estreita ca [`min_width`](#crear-e-cambiar-new-row_at-min_width-set_band-e-resize), 427 a 100 % (ata a 5.1, 395). Só sen ela, se Windows non deixa poñela, pode selo: entón, por debaixo dos 327 de `fixed` e os botóns de desprazamento, a franxa queda en 0, o + e o ▾ quedan quietos, e o sitio para arrastrar encolle co ancho da xanela, ata que os botóns da xanela, que entón non se debuxan, quedan enriba do ▾, por debaixo de 278, do +, por debaixo de 254, e do botón do explorador, por debaixo de 170 (ata a 5.1, 246 e 222, sen o botón): alí `part_at` dá un botón da xanela, e o que tapan non recibe o rato.
+
+### Colocar a fila: `place`, `fill`, `find` e `tab_slot`
+
+Desde a subfase 6.2: os métodos privados que gardan a fila e o sitio de cada elemento, e que os len.
+
+```rust
+fn place(&mut self) {
+    let (chips, tab_width) = (self.chips, self.tab_width);
+    let mut left = 0_u64;
+    self.tab_slots.clear();
+    for (at, slot) in self.slots.iter_mut().enumerate() {
+        slot.left = left;
+        slot.width = match slot.item {
+            Item::Tab { index, .. } => {
+                if self.tab_slots.len() <= index {
+                    self.tab_slots.resize(index + 1, None);
+                }
+                self.tab_slots[index] = Some(at);
+                tab_width
+            }
+            Item::Label { text, .. } | Item::Counter { text, .. } => chips.slot(text),
+        };
+        left = left.saturating_add(slot.width.into());
+    }
+    self.row_width = left;
+}
+
+fn fill(&mut self, row: impl IntoIterator<Item = Item>) {
+    self.slots.clear();
+    self.slots.extend(row.into_iter().map(|item| Slot {
+        item,
+        left: 0,
+        width: 0,
+    }));
+}
+
+fn find(&self, wanted: impl Fn(Item) -> bool) -> Option<Slot> {
+    self.slots.iter().copied().find(|slot| wanted(slot.item))
+}
+
+fn tab_slot(&self, index: usize) -> Option<&Slot> {
+    let slot = self.tab_slots.get(index).copied().flatten()?;
+    self.slots.get(slot)
+}
+```
+
+- **`place`**: pon cada elemento da fila xusto despois do anterior, desde 0, coma di o seu comentario: as tabs co seu ancho, `tab_width`, e as etiquetas e os contadores co do seu sitio ([`Chips::slot`](#a-fila-item-slot-e-chips)). Garda en `tab_slots` a posición do sitio de cada tab, e en `row_width`, o ancho da fila enteira. `tab_slots` baléirase primeiro, e medra, co `resize` do vector, ata a última tab da fila, coas posicións das tabs ocultas en `None`. Os dous vectores gardan a súa memoria dunha fila á seguinte: só reservan máis se a fila medra. Chámana [`fit`](#a-barra-e-o-ancho-das-tabs-bar-room-viewport-e-fit), co ancho novo das tabs, e [`keep_widths`](#as-tabs-no-seu-sitio-ao-pechar-co-rato-keep_widths), co que tiñan.
+- **`fill`**: a fila ten os elementos de `row`, aínda sen sitio, coma di o seu comentario: `left` e `width` en 0, ata que `place` llelos dá. Reutiliza o vector (`clear` e `extend`).
+- **`find`**: o primeiro sitio da fila cuxo elemento cumpre `wanted`: o da etiqueta ou o do contador dun grupo, para os métodos das [etiquetas e dos contadores](#as-etiquetas-e-os-contadores-label-label_area-label_text-counter-counter_area-counter_text-e-chip_radius). Percorre a fila, e dá unha copia do sitio, que é `Copy`.
+- **`tab_slot`**: o sitio da tab en `index`, se a barra a mostra: `get` dá `None` máis alá da última tab da fila, e `flatten`, para unha tab oculta antes dela. Úsano `tab`, `tab_area`, `shows` e `reveal`, sen percorrer a fila.
 
 ### A franxa e as tabs: `strip`, `start`, `tab` e `tab_area`
 
@@ -10042,27 +10303,35 @@ const fn lead(&self) -> u32 {
 ```
 
 - **`strip`**, desde a 2.8: a parte da barra onde van as tabs. Mentres caben, toda a barra; mentres non, a franxa entre o ‹ e o ›, tan alta coma a barra, desde `lead` + `scroll_button`, 60 a 100 %, e co ancho de `viewport`: en 1015 píxeles, (60, 0, 748, 32), e coa banda de 8, (60, 0, 748, 40), que cobre tamén a banda. Ata a 5.1, desde `gap` + `scroll_button`, 28: en 983 píxeles, (28, 0, 716, 32). A barra do programa recorta a ela o que debuxa das tabs e as zonas que marca, caiban ou non: mentres caben, recortar á barra non corta nada.
-- **`start`**, privada, desde a 2.8: onde empeza a primeira tab, ou onde empezaría: mentres caben, despois do botón do explorador e as separacións dos seus lados, `lead` píxeles desde o bordo esquerdo da barra, 36 a 100 % (ata a 5.1, `gap`, 4); e, mentres non, no bordo esquerdo da franxa, menos o desprazamento. É un `i64`, porque pode ser negativo: cun desprazamento de 100, 60 − 100 = −40; ata a 5.1, xa cun de 50, 28 − 50 = −22. `tab` e `part_at` miden desde el.
+- **`start`**, privada, desde a 2.8: onde empeza a primeira tab, ou onde empezaría: mentres caben, despois do botón do explorador e as separacións dos seus lados, `lead` píxeles desde o bordo esquerdo da barra, 36 a 100 % (ata a 5.1, `gap`, 4); e, mentres non, no bordo esquerdo da franxa, menos o desprazamento. É un `i64`, porque pode ser negativo: cun desprazamento de 100, 60 − 100 = −40; ata a 5.1, xa cun de 50, 28 − 50 = −22. `tab` e `part_at` miden desde el. Desde a 6.2 é onde empeza a fila, o seu primeiro elemento, que pode ser unha etiqueta, coma di o seu comentario; e miden tamén desde el `chip`, `column`, `line`, `row_area` e `new_tab`.
 - **`lead`**, privada, desde a 5.2: o ancho á esquerda das tabs, ou do ‹: o botón do explorador, cunha separación a cada lado, coma di o seu comentario, 2 × 4 + 28 = 36 a 100 %, e 2 × 6 + 42 = 54 a 150 %. Úsano `start`, `strip` e [`fixed`](#a-barra-e-o-ancho-das-tabs-bar-room-viewport-e-fit): as tabs, a franxa e o que non é das tabs empezan todos despois del. É `const fn`, e satura coma `fixed`.
 
 ```rust
 pub fn tab(&self, index: usize) -> Rect {
-    let left = self.start().saturating_add(signed(
-        (index as u64).saturating_mul(u64::from(self.tab_width)),
-    ));
+    let (left, width) = match self.tab_slot(index) {
+        Some(slot) => (self.start().saturating_add(signed(slot.left)), slot.width),
+        None => (self.start().saturating_add(signed(self.row_width)), 0),
+    };
     Rect::new(
         clamped(left),
         coord(self.top().into()),
-        clamped(left.saturating_add(self.tab_width.into())),
+        clamped(left.saturating_add(width.into())),
         coord(self.height().into()),
     )
 }
 
 pub fn tab_area(&self, index: usize) -> Rect {
+    if self.tab_slot(index).is_none() {
+        return Rect::EMPTY;
+    }
     let tab = self.tab(index);
     let band = coord(self.band.into());
     Rect::new(tab.left, band, tab.right.saturating_add(1), tab.bottom)
         .intersection(self.strip())
+}
+
+pub fn shows(&self, index: usize) -> bool {
+    self.tab_slot(index).is_some()
 }
 
 const fn top(&self) -> u32 {
@@ -10074,10 +10343,11 @@ const fn tab_height(&self) -> u32 {
 }
 ```
 
-- **`tab`**: a tab en `index` como se debuxa: desde onde empeza a primeira, máis `index` × `tab_width`, co ancho dunha tab, e desde `gap` píxeles por debaixo do bordo de arriba da fila das tabs (`top`) ata o bordo de abaixo da barra. Ata a 2.8, desde `gap` píxeles por debaixo do bordo de arriba da barra, que era o da fila. Coa banda de 8, a primeira tab do exemplo vai en (36, 12, 276, 40). Para o rato, a tab ocupa tamén a separación de enriba, pero non a banda ([`part_at`](#o-que-hai-debaixo-dun-punto-part_at)). Desde a 2.8, mentres as tabs se desprazan, pode quedar fóra da franxa, en parte ou enteira: con oito tabs, a oitava vai de 760 a 860, máis alá da franxa, que remata no 748; e, co desprazamento de 50, a primeira vai de 10 a 110. A barra do programa só debuxa a súa parte na franxa.
-  - As contas fanse en `u64`, saturando, e desde a 2.8 en `i64`, porque `start` pode ser negativo: [`signed`](#os-axudantes-scale-coord-signed-clamped-centered-e-centered_size) converte o produto, e [`clamped`](#os-axudantes-scale-coord-signed-clamped-centered-e-centered_size) converte o resultado nunha coordenada, tamén cara aos negativos. Ata a 2.7, as tabs empezaban sempre en `gap`, e convertíaas [`coord`](#os-axudantes-base_dpi-scale-e-coord). `tab` acepta calquera índice, tamén o da tab despois da última, onde empeza o + mentres as tabs caben ([`new_tab`](#o-botón-que-abre-unha-tab-new_tab-new_highlight-e-plus)).
+- **`tab`**: a tab en `index` como se debuxa: desde onde empeza a fila, máis o `left` do seu sitio ([`tab_slot`](#colocar-a-fila-place-fill-find-e-tab_slot)), co ancho do sitio (ata a 6.1, desde onde empezaba a primeira, máis `index` × `tab_width`, co ancho dunha tab), e desde `gap` píxeles por debaixo do bordo de arriba da fila das tabs (`top`) ata o bordo de abaixo da barra. Ata a 2.8, desde `gap` píxeles por debaixo do bordo de arriba da barra, que era o da fila. Coa banda de 8, a primeira tab do exemplo vai en (36, 12, 276, 40). Para o rato, a tab ocupa tamén a separación de enriba, pero non a banda ([`part_at`](#o-que-hai-debaixo-dun-punto-part_at)). Desde a 2.8, mentres as tabs se desprazan, pode quedar fóra da franxa, en parte ou enteira: con oito tabs, a oitava vai de 760 a 860, máis alá da franxa, que remata no 748; e, co desprazamento de 50, a primeira vai de 10 a 110. A barra do programa só debuxa a súa parte na franxa. Desde a 6.2, unha tab que a barra non mostra, oculta nun grupo pregado, é un rectángulo baleiro onde remata a fila, coma di o seu comentario: no exemplo do grupo pregado, (771, 4, 771, 32). Así o seu ×, o seu título e o seu separador quedan baleiros ou en `None`, sen casos á parte.
+  - As contas fanse en `u64`, saturando, e desde a 2.8 en `i64`, porque `start` pode ser negativo: [`signed`](#os-axudantes-scale-coord-signed-clamped-centered-e-centered_size) converte o produto, desde a 6.2 o `left` do sitio, e [`clamped`](#os-axudantes-scale-coord-signed-clamped-centered-e-centered_size) converte o resultado nunha coordenada, tamén cara aos negativos. Ata a 2.7, as tabs empezaban sempre en `gap`, e convertíaas [`coord`](#os-axudantes-base_dpi-scale-e-coord). `tab` acepta calquera índice: ata a 6.1, o da tab despois da última era onde empezaba o + mentres as tabs caben ([`new_tab`](#o-botón-que-abre-unha-tab-new_tab-new_highlight-e-plus)); desde a 6.2, un índice sen tab na fila dá o rectángulo baleiro do final da fila.
   - Desde a 2.4, o menú que abre o teclado vai debaixo da tab que se mostra, coma a dá `tab` ([`Anchor::Below`](#onde-se-abre-anchor-e-place)). Desde a 2.8, a barra do programa despraza antes a franxa ata ela ([`reveal`](#desprazar-a-franxa-scroll_by-step-reveal-e-scroll_to)), e o menú vai debaixo da súa parte na franxa ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisión 5).
-- **`tab_area`**: o que cambia cando a tab en `index` cambia de aspecto, porque pasa a estar activa ou resaltada, ou deixa de estalo: toda a súa columna da fila das tabs, desde o bordo de arriba da fila, e un píxel máis á dereita, a primeira columna da tab seguinte, onde vai o separador entre as dúas, que depende tamén do aspecto desta. Recórtase á barra e, desde a 2.8, á franxa: na primeira tab do exemplo, (36, 0, 277, 32); con oito tabs, na sétima, que a franxa corta no 748, (660, 0, 748, 32), e na oitava, fóra da franxa, un rectángulo baleiro, que a barra do programa non marca ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisión 10). A barra do programa marca así as tabs que gañan ou perden o resalte do punteiro (decisión 8 do [ADR 0020](../adr/0020-a-barra-de-tabs.md)). Desde a 2.9, empeza debaixo da banda, que non cambia co aspecto da tab: coa banda de 8, (36, 8, 277, 40) na primeira, e (660, 8, 748, 40) na sétima de oito; ata a 2.8, desde o bordo de arriba da barra.
+- **`tab_area`**: o que cambia cando a tab en `index` cambia de aspecto, porque pasa a estar activa ou resaltada, ou deixa de estalo: toda a súa columna da fila das tabs, desde o bordo de arriba da fila, e un píxel máis á dereita, a primeira columna da tab seguinte, onde vai o separador entre as dúas, que depende tamén do aspecto desta. Recórtase á barra e, desde a 2.8, á franxa: na primeira tab do exemplo, (36, 0, 277, 32); con oito tabs, na sétima, que a franxa corta no 748, (660, 0, 748, 32), e na oitava, fóra da franxa, un rectángulo baleiro, que a barra do programa non marca ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisión 10). A barra do programa marca así as tabs que gañan ou perden o resalte do punteiro (decisión 8 do [ADR 0020](../adr/0020-a-barra-de-tabs.md)). Desde a 2.9, empeza debaixo da banda, que non cambia co aspecto da tab: coa banda de 8, (36, 8, 277, 40) na primeira, e (660, 8, 748, 40) na sétima de oito; ata a 2.8, desde o bordo de arriba da barra. Desde a 6.2, nada, `Rect::EMPTY`, para unha tab que a barra non mostra, coma di o seu comentario. O píxel de máis da dereita é o do separador da tab seguinte; se despois vai unha etiqueta ou un contador, que non teñen separador, é a primeira columna da súa marxe, e redebuxala non cambia nada.
+- **`shows`**, desde a 6.2: se a fila ten a tab en `index`, é dicir, se a barra a mostra ([`tab_slot`](#colocar-a-fila-place-fill-find-e-tab_slot)). A barra do programa salta con el as tabs ocultas ao debuxar e, cando cambia o título ou o indicador dunha tab, só redebuxa o seu título se se ve; dunha oculta, nada, e antes do seguinte fotograma, a etiqueta do seu grupo, se cambia o indicador que mostra. No exemplo do grupo pregado, móstranse a 2 e a 4, e non a 1, a 3 nin a 5, que non está.
 - **`top`**, privada, desde a 2.9: onde empezan as tabs como se debuxan, o +, o ▾, os botóns de desprazamento e, desde a 5.2, o botón do explorador: a separación debaixo da banda, `band` + `gap`, 4 sen banda e 12 coa de 8. Ata a 2.8, todos empezaban en `gap`. Como todos a miden desde `band`, [`set_band`](#crear-e-cambiar-new-row_at-min_width-set_band-e-resize) móveos sen cambiar ningún outro campo. Desde `5e139f6`, o seu comentario nomea tamén o botón do explorador, que a usa desde a 5.2.
 - **`tab_height`**, privada: o alto das tabs como se debuxan, o da fila menos a separación de enriba, 28 a 100 %, coa banda ou sen ela; ata a 2.8, o da barra, que era a fila. O × e os separadores céntranse nel.
 
@@ -10114,6 +10384,7 @@ pub fn cross(&self, index: usize) -> Option<Rect> {
 
 - **`close_highlight`** e **`cross`**: o cadrado que resalta o punteiro, de 20 a 100 %, e o da cruz, de 8, no medio do × ([`centered`](#os-axudantes-scale-coord-signed-clamped-centered-e-centered_size)); `None` se a tab non ten ×. A barra do programa debuxa a cruz coma dúas diagonais de `stroke` píxeles de grosor, en chanzos dun píxel, coma, desde a 2.5, a frecha do ▾.
 - Para o rato, o × é todo o seu cadrado, aínda que o punteiro só resalte o do medio ([`part_at`](#o-que-hai-debaixo-dun-punto-part_at)); desde a 2.8, só a parte del que está na franxa. O × dunha tab cortada pode quedar fóra da franxa, en parte ou enteiro: `close` dá o seu cadrado enteiro, e a barra do programa recórtao á franxa ao debuxalo e ao marcalo.
+- Desde a 6.2, unha tab oculta nun grupo pregado non ten ×: o seu rectángulo está baleiro, e `close` dá `None`, coma `close_highlight` e `cross`.
 
 ### O título e os separadores: `title` e `separator`
 
@@ -10128,7 +10399,9 @@ pub fn title(&self, index: usize) -> Rect {
 }
 
 pub fn separator(&self, index: usize) -> Option<Rect> {
-    if index == 0 || index >= self.tabs {
+    let slot = self.tab_slots.get(index).copied().flatten()?;
+    let before = self.slots.get(slot.checked_sub(1)?)?;
+    if !matches!(before.item, Item::Tab { .. }) {
         return None;
     }
     let tab = self.tab(index);
@@ -10142,9 +10415,163 @@ pub fn separator(&self, index: usize) -> Option<Rect> {
 }
 ```
 
-- **`title`**: o sitio do título da tab en `index`: desde `padding` píxeles do seu bordo esquerdo ata o ×, ou, se a tab non ten ×, ata `padding` píxeles do bordo dereito; e o alto da tab que se debuxa. Nunca vai ao revés: se non hai sitio, `right.max(left)` deixa un rectángulo baleiro. No exemplo, (44, 4, 248, 32); con sete tabs de 105, o da última, (674, 4, 743, 32); e nunha tab de 100, 64 píxeles, entre os 8 da esquerda e o ×. Ata a 2.7, con trinta tabs de 24, sen ×, era (12, 4, 20, 32), e con tabs de ancho 0, (12, 4, 12, 32), baleiro.
+- **`title`**: o sitio do título da tab en `index`: desde `padding` píxeles do seu bordo esquerdo ata o ×, ou, se a tab non ten ×, ata `padding` píxeles do bordo dereito; e o alto da tab que se debuxa. Nunca vai ao revés: se non hai sitio, `right.max(left)` deixa un rectángulo baleiro. No exemplo, (44, 4, 248, 32); con sete tabs de 105, o da última, (674, 4, 743, 32); e nunha tab de 100, 64 píxeles, entre os 8 da esquerda e o ×. Ata a 2.7, con trinta tabs de 24, sen ×, era (12, 4, 20, 32), e con tabs de ancho 0, (12, 4, 12, 32), baleiro. Desde a 6.2, o dunha tab oculta nun grupo pregado, baleiro.
   - A barra do programa corta o título ás columnas que caben neste rectángulo ([`text::fit`](#cratesmeiga-coresrctextrs)) e debúxao centrado no alto da tab, recortado a el. Cando un título cambia, só redebuxa este rectángulo (decisión 8 do [ADR 0020](../adr/0020-a-barra-de-tabs.md)). Desde a 2.8, as primeiras columnas poden ser dun indicador, coa cela baleira que o separa do título ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisión 7); e o rectángulo que se redebuxa recórtase á franxa: o dunha tab fóra dela non debuxa nada (decisión 10).
-- **`separator`**: a liña á esquerda da tab en `index`, entre ela e a anterior: un píxel de ancho, na primeira columna da tab, e `separator` de alto, centrada no alto da tab que se debuxa. No exemplo, a da segunda tab é (276, 10, 277, 26), e coa banda de 8, (276, 18, 277, 34). A primeira tab non ten ningunha, nin hai ningunha despois da última: `None`. A barra do programa só a debuxa entre dúas tabs que non están activas nin resaltadas.
+- **`separator`**: a liña á esquerda da tab en `index`, entre ela e a tab que vai antes dela na fila: un píxel de ancho, na primeira columna da tab, e `separator` de alto, centrada no alto da tab que se debuxa. No exemplo, a da segunda tab é (276, 10, 277, 26), e coa banda de 8, (276, 18, 277, 34). Desde a 6.2, só hai separador entre dúas tabs, coma di o seu comentario ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisión 9): busca o sitio da tab, e mira o elemento de antes na fila. Se é unha etiqueta ou un contador, ou non hai ningún, porque a tab é a primeira da fila, `None`; e tamén para unha tab que a barra non mostra. `checked_sub(1)` e os `?` dan `None` sen restar nin ler fóra da fila. No exemplo con grupos, a primeira tab do grupo, despois da etiqueta, non ten, e a segunda si, (557, 10, 558, 26); e no do grupo pregado, nin a tab activa, despois da etiqueta, nin a seguinte, despois do contador. Ata a 6.1, `None` só para a primeira tab e despois da última (`index == 0 || index >= self.tabs`). A barra do programa só a debuxa entre dúas tabs que non están activas nin resaltadas.
+
+### As etiquetas e os contadores: `label`, `label_area`, `label_text`, `counter`, `counter_area`, `counter_text` e `chip_radius`
+
+Desde a subfase 6.2 ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisións 4, 6 e 10; [Tecnoloxías › Os grupos na barra de Chrome e de Firefox](../tecnoloxias.md#81-os-grupos-na-barra-de-chrome-e-de-firefox)): onde van as pastillas das etiquetas dos grupos e dos contadores, o seu texto, e o que se redebuxa cando cambian. Un grupo vai pola súa posición entre os grupos da xanela, coma nas partes ([`Part`](#part-e-side)). A barra do programa debuxa cada pastilla coas esquinas redondas e suavizadas: a dunha etiqueta, da cor do grupo, co seu nome dentro, e a dun contador, da cor do grupo a un quinto sobre a barra, con «+N» dentro ([Código › meiga › `tabbar.rs`](meiga.md#cratesmeigasrctabbarrs)).
+
+```rust
+pub fn label(&self, group: usize) -> Option<Rect> {
+    self.find(|item| matches!(item, Item::Label { group: of, .. } if of == group))
+        .map(|slot| self.chip(slot))
+}
+
+pub fn label_area(&self, group: usize) -> Option<Rect> {
+    self.find(|item| matches!(item, Item::Label { group: of, .. } if of == group))
+        .map(|slot| self.column(slot))
+}
+
+pub fn label_text(&self, group: usize) -> Option<Rect> {
+    self.label(group).map(|chip| self.text(chip))
+}
+
+pub fn counter(&self, group: usize) -> Option<Rect> {
+    self.find(|item| matches!(item, Item::Counter { group: of, .. } if of == group))
+        .map(|slot| self.chip(slot))
+}
+
+pub fn counter_area(&self, group: usize) -> Option<Rect> {
+    self.find(|item| matches!(item, Item::Counter { group: of, .. } if of == group))
+        .map(|slot| self.column(slot))
+}
+
+pub fn counter_text(&self, group: usize) -> Option<Rect> {
+    self.counter(group).map(|chip| self.text(chip))
+}
+```
+
+```rust
+pub const fn chip_radius(&self) -> u32 {
+    self.chip_radius
+}
+```
+
+```rust
+fn chip(&self, slot: Slot) -> Rect {
+    let left = self
+        .start()
+        .saturating_add(signed(slot.left))
+        .saturating_add(self.chips.margin.into());
+    let width = slot
+        .width
+        .saturating_sub(self.chips.margin.saturating_mul(2));
+    let top = self.top() + self.tab_height().saturating_sub(self.chips.height) / 2;
+    Rect::new(
+        clamped(left),
+        coord(top.into()),
+        clamped(left.saturating_add(width.into())),
+        coord(top.saturating_add(self.chips.height).into()),
+    )
+}
+
+fn column(&self, slot: Slot) -> Rect {
+    let left = self.start().saturating_add(signed(slot.left));
+    Rect::new(
+        clamped(left),
+        coord(self.band.into()),
+        clamped(left.saturating_add(slot.width.into())),
+        coord(self.height().into()),
+    )
+    .intersection(self.strip())
+}
+
+fn text(&self, chip: Rect) -> Rect {
+    let padding = coord(self.chips.padding.into());
+    let left = chip.left.saturating_add(padding);
+    let right = chip.right.saturating_sub(padding).max(left);
+    Rect::new(left, chip.top, right, chip.bottom)
+}
+```
+
+- **`label`**: a etiqueta do grupo en `group`, coma se debuxa: a súa pastilla, sen as marxes (`chip`), ou `None` se a fila non a ten, coma di o seu comentario. Busca o seu sitio na fila ([`find`](#colocar-a-fila-place-fill-find-e-tab_slot)). Mentres as tabs se desprazan, pode quedar fóra da franxa, en parte ou enteira, coma unha tab: a barra do programa debúxaa recortada á franxa. No exemplo con grupos, (259, 8, 334, 28).
+- **`label_area`**: o que cambia cando a etiqueta cambia de aspecto, porque o punteiro entra nela ou sae, ou o botón esquerdo baixa ou sobe nela, ou, nun grupo pregado, cambia o indicador das súas tabs ocultas sen cambiar o seu ancho: a súa columna da fila, coas marxes, desde debaixo da banda ata o bordo de abaixo, recortada á franxa (`column`). Coma `tab_area`, colle a liña do grupo, que se redebuxa igual. Así, o punteiro nunha etiqueta só debuxa a súa columna (decisión 10). No exemplo con grupos, (251, 0, 342, 32), e coa banda de 8, debaixo dela. Fóra da franxa, un rectángulo baleiro, dentro de `Some`.
+- **`label_text`**: onde vai o texto da etiqueta: a pastilla sen o sitio dos dous lados (`text`). A barra do programa debuxa nel o nome, cortado con «…» ás celas que caben, e, nun grupo pregado, antes del, o indicador das súas tabs ocultas (decisión 8). No exemplo, (265, 8, 328, 28): 63 píxeles.
+- **`counter`**, **`counter_area`** e **`counter_text`**: o mesmo para o contador das tabs que oculta o grupo en `group`, unha pastilla coma a dunha etiqueta, coma di o comentario de `counter` (decisión 6). Só o ten a fila dun grupo pregado coa tab activa e máis tabs. No exemplo do grupo pregado, (518, 8, 544, 28), (510, 0, 552, 32) e (524, 8, 538, 28).
+- **`chip_radius`**: o radio das esquinas redondas das pastillas, 6 a 100 % e 9 a 150 %, para [`Canvas::fill_rounded`](meiga-render.md#cratesmeiga-rendersrccanvasrs). É `const fn`, coma os outros lectores.
+- **`chip`**, privada: a pastilla dunha etiqueta ou dun contador no sitio `slot`, coma di o seu comentario: o sitio sen as marxes, co alto das pastillas, centrada no alto das tabs que se debuxan, coma o × ([`tab_height`](#a-franxa-e-as-tabs-strip-start-tab-e-tab_area)). A 100 %, de 8 a 28 sen banda, e de 16 a 36 coa banda de 8; a 150 %, de 12 a 42. Convérteo [`clamped`](#os-axudantes-scale-coord-signed-clamped-centered-e-centered_size), coma `tab`.
+- **`column`**, privada: a columna do sitio `slot`, enteira, coas marxes, desde a banda ata o bordo de abaixo da barra, recortada á franxa.
+- **`text`**, privada: o rectángulo de `chip` sen o sitio dos dous lados, que non vai ao revés (`max(left)`), coma o título dunha tab. Nun cadrado de 20 a 100 %, quedan 8 píxeles.
+
+### A liña dun grupo: `line` e `line_width`
+
+Desde a subfase 6.2 ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisión 5): a liña da cor dun grupo baixo as súas tabs, coma en Chrome.
+
+```rust
+pub fn line(&self, group: usize) -> Option<Rect> {
+    let label = self
+        .slots
+        .iter()
+        .position(|slot| matches!(slot.item, Item::Label { group: of, .. } if of == group))?;
+    let last = self
+        .slots
+        .iter()
+        .rposition(|slot| slot.item.group() == Some(group))?;
+    if last <= label {
+        return None;
+    }
+    let end = self.slots[last];
+    let right = match end.item {
+        Item::Counter { .. } => self.chip(end).right,
+        Item::Tab { .. } | Item::Label { .. } => clamped(
+            self.start()
+                .saturating_add(signed(end.left.saturating_add(end.width.into()))),
+        ),
+    };
+    let bottom = coord(self.height().saturating_sub(self.line_gap).into());
+    Some(Rect::new(
+        self.chip(self.slots[label]).left,
+        bottom - coord(self.line.into()),
+        right,
+        bottom,
+    ))
+}
+
+pub const fn line_width(&self) -> u32 {
+    self.line
+}
+```
+
+**`line`** dá a liña do grupo en `group`, coma di o seu comentario:
+
+1. Busca na fila a etiqueta do grupo (`position`) e o seu último elemento (`rposition`, co grupo de cada un, [`Item::group`](#a-fila-item-slot-e-chips)): a súa última tab que se ve, ou o contador. Sen etiqueta, o grupo non está na fila, e o `?` dá `None`.
+2. Se o último é a etiqueta, o grupo só mostra a etiqueta, pregado sen a tab activa: sen liña, `None`, coma en Chrome.
+3. A liña vai desde a esquerda da pastilla da etiqueta ata a dereita do último: dunha tab, o seu bordo dereito, e do contador, o da súa pastilla, sen a marxe. O caso dunha etiqueta como último elemento, que o `match` ten que cubrir, xa saíu no paso 2.
+4. Mide `line` píxeles de alto, e remata `line_gap` píxeles por riba do bordo de abaixo da barra: a 100 %, nas filas 29 e 30 sen banda, e nas 37 e 38 coa banda de 8; a 150 %, nas 43 a 45.
+
+- No exemplo con grupos, (259, 29, 772, 31), da etiqueta á segunda tab; no do grupo pregado, (263, 29, 544, 31), ata o contador; e, cun cadrado e oito tabs na franxa, (68, 29, 896, 31), máis alá da franxa, que remata no 748. Non se recorta á franxa: a barra do programa debúxaa nun lenzo recortado a ela.
+- A barra do programa debúxaa despois das tabs, e córtaa na tab activa do grupo, que a tapa, e que leva un trazo da cor do grupo, de `line_width` píxeles, por riba e polos lados, ata o bordo de abaixo: así a activa queda unida ao terminal. Dun grupo pregado sen máis tabs ca a activa, vese a liña só baixo a etiqueta e a súa marxe dereita.
+- **`line_width`**: o grosor da liña e do trazo, 2 a 100 % e 3 a 150 %, coma di o seu comentario. É `const fn`.
+
+### A fila na franxa: `row_area`
+
+```rust
+pub fn row_area(&self) -> Rect {
+    let left = self.start();
+    Rect::new(
+        clamped(left),
+        0,
+        clamped(left.saturating_add(signed(self.row_width))),
+        coord(self.height().into()),
+    )
+    .intersection(self.strip())
+}
+```
+
+- **`row_area`**, desde a 6.2: a parte da fila das tabs que mostra a franxa, do alto da barra, coma di o seu comentario: desde onde empeza a fila ata onde remata, coas súas tabs, etiquetas e contadores, recortada á franxa. No exemplo con grupos, (36, 0, 772, 32). Á súa dereita pode quedar sitio para arrastrar a xanela: entre a fila e o +, e, mentres as tabs manteñen o seu ancho despois dun peche co rato, na franxa despois da fila.
+- Úsaa [`TitleBar`](#titlebar-e-new), que a garda coas columnas dos botóns: debaixo da banda, un punto nela é da área cliente, e fóra delas, da barra de título. Os sitios van seguidos desde onde empeza a fila ata onde remata, así que nela `part_at` dá sempre un elemento, e fóra, `Empty`. Empeza no bordo de arriba da barra, tamén na banda, pero [`hit`](#o-que-é-cada-punto-hit) mira antes a banda.
 
 ### O botón que abre unha tab: `new_tab`, `new_highlight` e `plus`
 
@@ -10154,7 +10581,7 @@ pub fn new_tab(&self) -> Rect {
     let left = if self.overflow {
         self.strip().right + coord(self.scroll_button.into()) + gap
     } else {
-        self.tab(self.tabs).left + gap
+        clamped(self.start().saturating_add(signed(self.row_width))) + gap
     };
     let top = coord(self.top().into());
     Rect::new(
@@ -10174,7 +10601,7 @@ pub fn plus(&self) -> Rect {
 }
 ```
 
-- **`new_tab`**: o +, un cadrado de `new` píxeles. Mentres as tabs caben, `gap` píxeles despois da última: onde empezaría unha tab máis (`tab(self.tabs)`), máis a separación. Desde a 2.8, mentres non caben, `gap` píxeles despois do ›, á dereita da franxa, sempre no mesmo sitio, sexan as tabs que sexan e estea a franxa onde estea ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisión 2): en 1015 píxeles, (776, 4, 804, 32). Na 2.8, a franxa chegaba ata el, e o + e o ▾ ían ao final da barra; desde a 2.9, despois deles van o sitio para arrastrar a xanela e os seus botóns. Vai á altura das tabs, desde `gap` por debaixo do bordo de arriba da fila ([`top`](#a-franxa-e-as-tabs-strip-start-tab-e-tab_area)): a 100 %, de 4 a 32, e coa banda de 8, de 12 a 40; ata a 2.8, sempre desde `gap`. No exemplo, (760, 4, 788, 32); con sete tabs de 105, (775, 4, 803, 32), co ▾ en (803, 4, 827, 32), e dos 50 píxeles que quedan ata o 877, onde empezan os botóns da xanela, 4 son a separación da dereita, 45 o sitio mínimo para arrastrar a xanela, e 1 o que sobra da división; ata a 2.8, ata o 800, só a separación e ese píxel. Ata a 2.7, dez tabs de 73 cabían, e o + ía en (738, 4, 766, 32).
+- **`new_tab`**: o +, un cadrado de `new` píxeles. Mentres as tabs caben, `gap` píxeles despois da fila: desde a 6.2, despois do seu último elemento, que pode ser unha etiqueta ou un contador, en `start` + `row_width`; ata a 6.1, despois de onde empezaría unha tab máis (`tab(self.tabs)`). Desde a 2.8, mentres non caben, `gap` píxeles despois do ›, á dereita da franxa, sempre no mesmo sitio, sexan as tabs que sexan e estea a franxa onde estea ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisión 2): en 1015 píxeles, (776, 4, 804, 32). Na 2.8, a franxa chegaba ata el, e o + e o ▾ ían ao final da barra; desde a 2.9, despois deles van o sitio para arrastrar a xanela e os seus botóns. Vai á altura das tabs, desde `gap` por debaixo do bordo de arriba da fila ([`top`](#a-franxa-e-as-tabs-strip-start-tab-e-tab_area)): a 100 %, de 4 a 32, e coa banda de 8, de 12 a 40; ata a 2.8, sempre desde `gap`. No exemplo, (760, 4, 788, 32); con sete tabs de 105, (775, 4, 803, 32), co ▾ en (803, 4, 827, 32), e dos 50 píxeles que quedan ata o 877, onde empezan os botóns da xanela, 4 son a separación da dereita, 45 o sitio mínimo para arrastrar a xanela, e 1 o que sobra da división; ata a 2.8, ata o 800, só a separación e ese píxel. Ata a 2.7, dez tabs de 73 cabían, e o + ía en (738, 4, 766, 32). Desde a 6.2, no exemplo con grupos, (776, 4, 804, 32), despois da segunda tab do grupo; e, mentres as tabs manteñen o seu ancho xunto a unha etiqueta, (542, 4, 570, 32), onde remata a fila.
 - **`new_highlight`** e **`plus`**: o cadrado que resalta o punteiro, de 24 a 100 %, e o do signo +, de 11, no medio do botón: no exemplo, (762, 6, 786, 30) e (768, 12, 779, 23).
 
 ### O botón dos perfís: `profiles`, `profiles_highlight` e `chevron`
@@ -10352,8 +10779,7 @@ pub fn max_scroll(&self) -> u32 {
     if !self.overflow {
         return 0;
     }
-    let row = (self.tabs as u64).saturating_mul(self.tab_width.into());
-    u32::try_from(row.saturating_sub(self.viewport().into())).unwrap_or(u32::MAX)
+    u32::try_from(self.row_width.saturating_sub(self.viewport().into())).unwrap_or(u32::MAX)
 }
 
 pub fn can_scroll(&self, side: Side) -> bool {
@@ -10364,13 +10790,13 @@ pub fn can_scroll(&self, side: Side) -> bool {
 }
 ```
 
-- **`max_scroll`**, desde a 2.8: ata onde se pode desprazar a franxa, o que mide a fila das tabs, `tabs` × `tab_width`, menos o ancho da franxa. Con oito tabs en 1015 píxeles (ata a 5.1, en 983, e ata a 2.8, en 800), a fila mide 800, e 800 − 688 = 112; con trinta, 3000 − 688 = 2312, e entón a última tab vai de 648 a 748, e remata onde empeza o ›. Mentres caben, 0. As contas fanse en `u64`, saturando, e un resultado que non cabe nun `u32` queda en `u32::MAX`. Nunha xanela máis estreita ca os botóns, a franxa mide 0, e o máximo é a fila enteira: con dúas tabs, 200.
+- **`max_scroll`**, desde a 2.8: ata onde se pode desprazar a franxa, o que mide a fila das tabs, desde a 6.2 `row_width`, coas etiquetas e os contadores, e ata a 6.1 `tabs` × `tab_width`, menos o ancho da franxa. Con oito tabs en 1015 píxeles (ata a 5.1, en 983, e ata a 2.8, en 800), a fila mide 800, e 800 − 688 = 112; con trinta, 3000 − 688 = 2312, e entón a última tab vai de 648 a 748, e remata onde empeza o ›; e, desde a 6.2, cun cadrado e oito tabs, 836 − 688 = 148. Mentres caben, 0. As contas fanse en `u64`, saturando, e un resultado que non cabe nun `u32` queda en `u32::MAX`. Nunha xanela máis estreita ca os botóns, a franxa mide 0, e o máximo é a fila enteira: con dúas tabs, 200.
 - **`can_scroll`**, desde a 2.8: se a franxa se pode desprazar cara a `side`: cara á esquerda mentres oculta algo á súa esquerda, e cara á dereita mentres non chega ao máximo. Mentres as tabs caben, cara a ningún. Con oito tabs sen desprazar, só cara á dereita. A barra do programa debuxa así cada botón, máis escuro e sen resalte cando non pode ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisión 2), e deixa de repetir o clic ao chegar ao final (decisión 4).
 - O desprazamento queda sempre entre 0 e `max_scroll`, porque só o cambian `scroll_to`, que o limita, e `fit`, que o recorta; salvo mentres as tabs manteñen o seu ancho despois dun peche co rato, cando pode quedar por riba ([`keep_widths`](#as-tabs-no-seu-sitio-ao-pechar-co-rato-keep_widths)), e `can_scroll(Side::Right)` é falso.
 
 ### Desprazar a franxa: `scroll_by`, `step`, `reveal` e `scroll_to`
 
-Desde a subfase 2.8, tres formas de desprazar a franxa, unha para cada cousa que a despraza ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisións 3, 4 e 5): uns píxeles, para a roda; unha tab, para os botóns; e o mínimo para que se vexa enteira unha tab, para a que se mostra. As tres din se a franxa se moveu, e mentres as tabs caben non fan nada, porque `max_scroll` é 0.
+Desde a subfase 2.8, tres formas de desprazar a franxa, unha para cada cousa que a despraza ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisións 3, 4 e 5): uns píxeles, para a roda, desde a 6.2 un elemento por cada paso (`wheel`); unha tab, desde a 6.2 un elemento, para os botóns; e o mínimo para que se vexa enteira unha tab, para a que se mostra. Todas din se a franxa se moveu, e mentres as tabs caben non fan nada, porque `max_scroll` é 0.
 
 ```rust
 pub fn scroll_by(&mut self, pixels: i64) -> bool {
@@ -10379,44 +10805,132 @@ pub fn scroll_by(&mut self, pixels: i64) -> bool {
 }
 ```
 
-- **`scroll_by`**: despraza a franxa `pixels` píxeles cara á última tab ou, se son negativos, cara á primeira, ata onde pode: o desprazamento novo non baixa de 0 (`max(0)`), e `scroll_to` non o deixa pasar de `max_scroll`. `unsigned_abs` dá o mesmo número nun `u64`, porque xa non é negativo. Con oito tabs, desde 0: +50 deixa a primeira tab en (10, 4, 110, 32); −80, a franxa en 0, e non en −30; −1, xa en 0, non a move; e +1000, no 112. A barra do programa despraza así a franxa coa roda, o ancho dunha tab por cada paso, 120, e as partes dun paso en píxeles (decisión 3): ao contrario ca os botóns, a roda non deixa as tabs aliñadas coa franxa.
+- **`scroll_by`**: despraza a franxa `pixels` píxeles cara á última tab ou, se son negativos, cara á primeira, ata onde pode: o desprazamento novo non baixa de 0 (`max(0)`), e `scroll_to` non o deixa pasar de `max_scroll`. `unsigned_abs` dá o mesmo número nun `u64`, porque xa non é negativo. Con oito tabs, desde 0: +50 deixa a primeira tab en (10, 4, 110, 32); −80, a franxa en 0, e non en −30; −1, xa en 0, non a move; e +1000, no 112. Ata a 6.1, a barra do programa desprazaba así a franxa coa roda, o ancho dunha tab por cada paso, 120, e as partes dun paso en píxeles (decisión 3): ao contrario ca os botóns, a roda non deixa as tabs aliñadas coa franxa. Desde a 6.2, desprázaa con `wheel`, e `scroll_by` só a usan as probas.
 
 ```rust
 pub fn step(&mut self, side: Side) -> bool {
-    if self.tab_width == 0 {
-        return false;
-    }
-    let width = u64::from(self.tab_width);
     let scroll = u64::from(self.scroll);
     let target = match side {
-        // The first tab that is all in the strip, and the one before.
-        Side::Left => scroll.div_ceil(width).saturating_sub(1) * width,
+        // The first item that is all in the strip, and the one before.
+        Side::Left => {
+            let first = self.slots.partition_point(|slot| slot.left < scroll);
+            first
+                .checked_sub(1)
+                .and_then(|before| self.slots.get(before))
+                .map_or(0, |slot| slot.left)
+        }
         Side::Right => {
             let viewport = u64::from(self.viewport());
-            // The first tab that is not all in the strip.
-            let hidden = (scroll + viewport) / width;
-            ((hidden + 1) * width).saturating_sub(viewport)
+            let end = scroll.saturating_add(viewport);
+            // The first item that is not all in the strip.
+            let hidden = self
+                .slots
+                .partition_point(|slot| slot.left.saturating_add(slot.width.into()) <= end);
+            match self.slots.get(hidden) {
+                Some(slot) => slot
+                    .left
+                    .saturating_add(slot.width.into())
+                    .saturating_sub(viewport),
+                None => return false,
+            }
         }
     };
     self.scroll_to(target)
 }
 ```
 
-**`step`** despraza a franxa unha tab cara a `side`, coma os botóns: ata que a primeira tab que oculta por ese lado, aínda que sexa en parte, queda enteira nela, coma en Firefox ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisión 4). Na fila, a tab en `i` vai de `i` × `width` a (`i` + 1) × `width`, e a franxa mostra o que vai de `scroll` a `scroll` + `viewport`:
+**`step`** despraza a franxa un elemento cara a `side`, coma os botóns e coma di o seu comentario: ata que o primeiro elemento que oculta por ese lado, unha tab, unha etiqueta ou un contador, aínda que sexa en parte, queda enteiro nela, coma en Firefox ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisión 4; desde a 6.2, [ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisión 9). Na fila, cada elemento vai de `left` a `left` + `width`, e a franxa mostra o que vai de `scroll` a `scroll` + `viewport`. Os sitios van en orde, así que `partition_point` atopa o que busca cunha busca binaria:
 
-- **Cara á esquerda**, `scroll.div_ceil(width)`, a división redondeada cara arriba, é a primeira tab que empeza dentro da franxa, a primeira enteira nela; a anterior é a primeira que a franxa oculta á esquerda, aínda que sexa en parte, e a franxa desprázase ata o seu bordo esquerdo. Con oito tabs, desde 112: 112 / 100 cara arriba é 2, a terceira tab, e a franxa vai ao 100, onde empeza a segunda, que cortaba. Desde 100, a segunda xa está enteira, e a franxa vai ao 0. Desde 0 non oculta nada: `saturating_sub(1)` deixa a tab 0, e `step` di que non se moveu.
-- **Cara á dereita**, (`scroll` + `viewport`) / `width`, a división redondeada cara abaixo, é a primeira tab que non está enteira na franxa: a que corta á dereita ou, se non corta ningunha, a primeira que oculta. A franxa desprázase ata que o bordo dereito desa tab chega ao seu, (`hidden` + 1) × `width` − `viewport`. Desde 0: 688 / 100 é 6, a sétima tab, de 600 a 700, e a franxa vai ao 700 − 688 = 12, coa sétima enteira, en (648, 4, 748, 32). Desde 12: 700 / 100 é 7, a oitava, e a franxa vai ao 800 − 688 = 112, o final. Desde 112, xa non pode, e `scroll_to` deixa o 112.
+- **Cara á esquerda**, `partition_point` dá o primeiro elemento que empeza dentro da franxa, desde `scroll`: o primeiro enteiro nela, coma di o comentario. O anterior é o primeiro que a franxa oculta á esquerda, aínda que sexa en parte, e a franxa desprázase ata o seu bordo esquerdo; se non hai ningún antes, ata 0, onde xa está, e `step` di que non se moveu. Con oito tabs, desde 112: a primeira que empeza dentro é a terceira, e a franxa vai ao 100, onde empeza a segunda, que cortaba; desde 100, a segunda xa está enteira, e a franxa vai ao 0.
+- **Cara á dereita**, `partition_point` dá o primeiro elemento que non está enteiro na franxa, o primeiro que remata despois de `scroll` + `viewport`, coma di o comentario: o que corta á dereita ou, se non corta ningún, o primeiro que oculta. A franxa desprázase ata que o seu bordo dereito chega ao seu, `left` + `width` − `viewport`. Se están todos enteiros, non hai ningún, e `step` di que non se moveu, sen chamar a `scroll_to`. Desde 0, a sétima tab, de 600 a 700, é a primeira que non está enteira, e a franxa vai ao 700 − 688 = 12, coa sétima enteira, en (648, 4, 748, 32); desde 12, a oitava, e a franxa vai ao 800 − 688 = 112, o final; e desde 112, non hai ningunha.
+- **Unha etiqueta é un paso máis**, coma unha tab (decisión 9): cun cadrado e oito tabs, de 36 + 800, cara á dereita a franxa vai ao 48, coa sétima tab enteira, e ao 148, o final; e cara á esquerda, ao 136, onde empeza a segunda tab, ao 36, onde empeza a primeira, e ao 0, coa etiqueta.
 - Cada clic deixa enteira unha tab máis do seu lado, e a do outro lado pode quedar cortada, porque a franxa, de 688, non mide un número enteiro de tabs. O botón do Windows Terminal move 50 píxeles, media tab, e deixa tabs cortadas nos dous lados; o da barra nova de Chrome, o ancho da franxa menos 32 DIP, o mínimo dunha tab que non é a activa ([ADR 0025 › Alternativas consideradas](../adr/0025-moitas-tabs-e-os-indicadores.md#alternativas-consideradas)).
-- Con `tab_width` 0 non despraza nada, en vez de dividir entre 0. Desde a 2.8 ese caso non chega: `fit` non deixa ningunha tab máis estreita ca `min_tab`, que é polo menos 1.
+- Ata a 6.1, as tabs eran todas iguais, e o elemento saía dunha división: cara á esquerda, `scroll.div_ceil(width)`, a primeira tab que empezaba dentro, e cara á dereita, (`scroll` + `viewport`) / `width`, a primeira que non estaba enteira; con `tab_width` 0 non desprazaba nada, en vez de dividir entre 0. Desde a 6.2, as buscas non dividen.
+
+```rust
+pub fn wheel(&mut self, turn: i64, rest: &mut u32) -> bool {
+    let step = u64::from(WHEEL_DELTA.unsigned_abs());
+    let last = u64::from(self.max_scroll()).saturating_mul(step);
+    let mut at = u64::from(self.scroll)
+        .saturating_mul(step)
+        .saturating_add(u64::from(*rest))
+        .min(last);
+    let forward = turn > 0;
+    // The item that the turn starts in.
+    let before = if forward { at } else { at.saturating_sub(1) };
+    let point = before / step;
+    let mut item = self
+        .slots
+        .partition_point(|slot| slot.left <= point)
+        .saturating_sub(1);
+    // How far the turn goes, in 120ths of a pixel at the width of
+    // `item`.
+    let mut travel = self.slots.get(item).map_or(0, |slot| {
+        turn.unsigned_abs().saturating_mul(slot.width.into())
+    });
+    while travel > 0 {
+        let Some(slot) = self.slots.get(item) else {
+            break;
+        };
+        let start = slot.left.saturating_mul(step);
+        let end = slot
+            .left
+            .saturating_add(slot.width.into())
+            .saturating_mul(step);
+        let room = if forward {
+            end.saturating_sub(at)
+        } else {
+            at.saturating_sub(start)
+        };
+        if travel < room {
+            at = if forward { at + travel } else { at - travel };
+            break;
+        }
+        at = if forward { end } else { start };
+        let next = if forward {
+            item.checked_add(1)
+        } else {
+            item.checked_sub(1)
+        };
+        let Some((next, width)) =
+            next.and_then(|next| Some((next, self.slots.get(next)?.width)))
+        else {
+            break;
+        };
+        travel = (travel - room)
+            .saturating_mul(width.into())
+            .checked_div(slot.width.into())
+            .unwrap_or(0);
+        item = next;
+    }
+    let at = at.min(last);
+    *rest = u32::try_from(at % step).unwrap_or(0);
+    self.scroll_to(at / step)
+}
+```
+
+**`wheel`**, desde a 6.2, coma di o seu comentario: despraza a franxa `turn` 120 avos dun paso da roda cara á última tab ou, se é negativo, cara á primeira, un elemento por cada paso, coma os botóns ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisión 9). `rest` é canto vai a franxa máis alá do seu desprazamento, en 120 avos de píxel, que `wheel` colle e deixa para o seguinte xiro; e di se a franxa se moveu.
+
+- **As contas van en 120 avos de píxel**, para que non se perdan as partes dun paso: un paso, `step`, é o xiro que Windows conta coma unha parte enteira da roda, 120 ([`WHEEL_DELTA`](#cratesmeiga-coresrcmousers)). A franxa está en `at`, `scroll` × 120 + `rest`, e como moito en `last`, `max_scroll` × 120, aínda que `rest` vaia máis alá, coma cando a fila se fai máis curta.
+- **O xiro empeza nun elemento**, coma di o comentario: cara á última tab (`forward`), aquel no que está o lado esquerdo da franxa, o que ten o píxel `at` / 120; e cara á primeira, aquel no que entra, o que ten o 120 avo anterior, `at` − 1. Atópao unha busca binaria, coma en [`part_at`](#o-que-hai-debaixo-dun-punto-part_at): o último elemento que empeza nese píxel ou antes.
+- **`travel`**, canto percorre o xiro, vai en 120 avos de píxel ao ancho dese elemento: o xiro, sen signo, polo seu ancho. Un paso, 120, percorre o elemento enteiro, e un xiro de 0, nada.
+- **Elemento a elemento**: `room` é o que lle queda ao elemento cara a onde vai o xiro, ata o seu final ou ata o seu principio. Se o xiro non chega, a franxa avanza `travel`, e acaba. Se chega, a franxa vai ata o bordo do elemento, e o que queda do xiro segue no seguinte, ao seu ancho: (`travel` − `room`) × o ancho do seguinte / o deste. A división, enteira, perde menos dun 120 avo de píxel, e `checked_div` non divide entre 0. Antes do primeiro elemento da fila, e despois do último, non hai seguinte, e acaba.
+- **O final**: a franxa queda como moito en `last`, un píxel enteiro, aínda que o xiro vaia máis alá; `rest` garda o que non fai un píxel enteiro, `at` % 120, que sempre cabe nun `u32`, e no final é 0; e `scroll_to` despraza a franxa ao píxel `at` / 120, e di se o desprazamento cambiou. Un xiro que non chega a un píxel só cambia `rest`, e `wheel` di que a franxa non se moveu. Mentres as tabs caben, `last` é 0: a franxa queda no 0, e `rest`, en 0.
+- **Así**, coma di o comentario, unha parte dun paso despraza esa parte dun elemento, a franxa garda canto entra nos seus elementos, e unha etiqueta é un paso máis, empece onde empece a franxa. Coma antes, e ao contrario ca os botóns, a roda non deixa os elementos aliñados coa franxa. Mentres todos os elementos son tabs, do mesmo ancho, un paso é unha tab, coma desde a 2.8.
+- Cun cadrado, de 36, e oito tabs de 100, que se desprazan ata 148: desde 0, un cuarto de paso, 30, despraza 9 píxeles, a cuarta parte da etiqueta; tres cuartos máis, o resto dela, ata 36; medio paso, a metade da primeira tab, ata 86; e tres cuartos cara á primeira, os seus 50 píxeles e un cuarto da etiqueta, ata 27. Un 120 avo de paso na etiqueta son 36 120 avos de píxel: `rest` queda en 36, e a franxa, no 27; con tres máis, no 28, e `rest`, en 24. Dous pasos nun xiro son dous elementos: desde 0, a etiqueta e a primeira tab, ata 136; e un paso e un doceavo, 130, que iría máis alá do final, ata 148, o final, 12 píxeles dentro da segunda tab, con `rest` en 0. Desde aí, cara á primeira tab, aínda que `rest` vaia 60 máis alá do final, cada elemento pasa enteiro, e a franxa queda 12 de cada 100 dentro de cada un: no 48, 12 píxeles dentro da primeira tab, con `rest` en 0; no 4, con `rest` en 39, dentro da etiqueta, que tamén é un paso; e no 0.
+- A barra do programa pásalle cada xiro da roda na barra, e garda `rest` dun xiro para o seguinte, desde `f753432` só mentres a franxa está onde a deixou a roda ([Código › meiga › `tabbar.rs`](meiga.md#cratesmeigasrctabbarrs)). `use crate::mouse::WHEEL_DELTA;`, ao principio do arquivo desde a 6.2, trae o paso da roda.
+- Desde `d28b96b`, despois da segunda revisión do código. Desde `4eb9c8f` ata entón, `notch(side)` daba o ancho do elemento que tiña o píxel `scroll`, cara á última tab, ou `scroll` − 1, cara á primeira, e a barra do programa desprazaba ese ancho por cada paso con `scroll_by`. Cando a franxa empezaba dentro dun elemento, coma no final da fila, eses dous eran o mesmo elemento: cara á primeira tab, cada paso deixaba a franxa igual de dentro do anterior, e unha etiqueta estreita pasaba dentro dun paso, do 48 ao 0; e un xiro de varios pasos nunha mensaxe desprazaba ese ancho unha vez por cada paso. Antes de `4eb9c8f`, cada paso desprazaba o ancho dunha tab, e, cunha etiqueta, sacábaa e cortaba a tab seguinte.
 
 ```rust
 pub fn reveal(&mut self, index: usize) -> bool {
-    if !self.overflow || index >= self.tabs {
+    if !self.overflow {
         return false;
     }
-    let width = u64::from(self.tab_width);
-    let left = (index as u64).saturating_mul(width);
-    let right = left.saturating_add(width);
+    let Some(slot) = self.tab_slot(index).copied() else {
+        return false;
+    };
+    let left = slot.left;
+    let right = left.saturating_add(slot.width.into());
     let scroll = u64::from(self.scroll);
     let viewport = u64::from(self.viewport());
     let target = if left < scroll {
@@ -10432,12 +10946,12 @@ pub fn reveal(&mut self, index: usize) -> bool {
 
 **`reveal`** despraza a franxa o mínimo para que a tab en `index` quede enteira nela: a tab que se mostra está sempre á vista ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisión 5).
 
-1. Mentres as tabs caben, vense todas, e non fai nada; tampouco cun índice sen tab.
+1. Mentres as tabs caben, vense todas, e non fai nada; tampouco cun índice sen tab, desde a 6.2 tamén o dunha tab que a fila non ten, oculta nun grupo pregado ([`tab_slot`](#colocar-a-fila-place-fill-find-e-tab_slot)).
 2. Se a tab empeza antes da franxa, a franxa desprázase ata o seu bordo esquerdo.
 3. Se remata despois, ata que o seu bordo dereito chega ao da franxa, `right − viewport`; pero non máis alá do seu bordo esquerdo (`min(left)`): nunha franxa máis estreita ca unha tab, vese o seu principio, onde vai o título.
 4. Se xa está enteira, non se move.
 
-Así a franxa móvese o mínimo, e as outras tabs quedan onde se vían. Con oito tabs, desde 112, a primeira leva a franxa ao 0; desde 0, a sétima, ao 12; a sexta, de 500 a 600, xa está enteira, e non a move; e a oitava, ao 112. A barra do programa chámaa antes do fotograma no que a tab que se mostra ten que ir á vista, salvo mentres as tabs manteñen o seu ancho ([`keep_widths`](#as-tabs-no-seu-sitio-ao-pechar-co-rato-keep_widths)), e antes de abrir co teclado o menú dunha tab, que vai debaixo dela ([Código › meiga › `tabbar.rs`](meiga.md#cratesmeigasrctabbarrs)).
+Así a franxa móvese o mínimo, e as outras tabs quedan onde se vían. Con oito tabs, desde 112, a primeira leva a franxa ao 0; desde 0, a sétima, ao 12; a sexta, de 500 a 600, xa está enteira, e non a move; e a oitava, ao 112. Desde a 6.2, mide co sitio da tab na fila: cunha etiqueta antes, a tab vai ao bordo da franxa, e a etiqueta queda fóra; cun cadrado e oito tabs, desde 148, a primeira leva a franxa ao 36, e non ao 0. A barra do programa chámaa antes do fotograma no que a tab que se mostra ten que ir á vista, salvo mentres as tabs manteñen o seu ancho ([`keep_widths`](#as-tabs-no-seu-sitio-ao-pechar-co-rato-keep_widths)), e antes de abrir co teclado o menú dunha tab, que vai debaixo dela ([Código › meiga › `tabbar.rs`](meiga.md#cratesmeigasrctabbarrs)).
 
 ```rust
 fn scroll_to(&mut self, target: u64) -> bool {
@@ -10446,24 +10960,33 @@ fn scroll_to(&mut self, target: u64) -> bool {
 }
 ```
 
-- **`scroll_to`**, privada: despraza a franxa a `target`, ou ata onde pode: como moito ata `max_scroll`, e, porque `target` é un `u64`, polo menos ata 0. Os tres métodos acaban nela. `mem::replace` garda o desprazamento novo e dá o vello: se son distintos, a franxa moveuse. O mínimo cun `u32` sempre cabe nun, así que `try_from` non falla, e `unwrap_or(0)` só evita un `unwrap`.
+- **`scroll_to`**, privada: despraza a franxa a `target`, ou ata onde pode: como moito ata `max_scroll`, e, porque `target` é un `u64`, polo menos ata 0. Os tres métodos, e desde a 6.2 tamén `wheel`, acaban nela. `mem::replace` garda o desprazamento novo e dá o vello: se son distintos, a franxa moveuse. O mínimo cun `u32` sempre cabe nun, así que `try_from` non falla, e `unwrap_or(0)` só evita un `unwrap`.
 - `use std::mem;`, ao principio do arquivo desde a 2.8, trae o módulo `mem` da biblioteca estándar, para `mem::replace`.
 
 ### As tabs no seu sitio ao pechar co rato: `keep_widths`
 
-Desde a subfase 2.8 ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisión 6). Cando o × ou o botón do medio pecha unha tab co punteiro na barra, as outras quedan co seu ancho, e a franxa co seu desprazamento: a tab da dereita ocupa o sitio da que pechou, co seu × debaixo do punteiro, e pódense pechar varias seguidas sen mover o rato, coma no Windows Terminal.
+Desde a subfase 2.8 ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md), decisión 6). Cando o × ou o botón do medio pecha unha tab co punteiro na barra, as outras quedan co seu ancho, e a franxa co seu desprazamento: a tab da dereita ocupa o sitio da que pechou, co seu × debaixo do punteiro, e pódense pechar varias seguidas sen mover o rato, coma no Windows Terminal. Desde a 6.2, tamén `refit`, que lles dá outra vez o seu ancho, coa mesma fila.
 
 ```rust
-pub fn keep_widths(&mut self, tabs: usize) {
-    self.tabs = tabs;
+pub fn keep_widths(&mut self, row: impl IntoIterator<Item = Item>) {
+    self.fill(row);
+    self.place();
+    if !self.overflow && self.row_width > u64::from(self.room()) {
+        self.fit();
+    }
+}
+
+pub fn refit(&mut self) {
+    self.fit();
 }
 ```
 
-- **`keep_widths`**: a barra ten agora `tabs` tabs, menos, porque se pecharon co punteiro nela. Só cambia o número de tabs: sen `fit`, `tab_width`, `overflow` e `scroll` quedan coma estaban, e o que as tabs deixan baleiro á dereita queda así ata que `resize` lles dá outra vez o seu ancho.
-- **Mentres caben**, o + segue a última tab: con cinco tabs de 147 en 1015 píxeles, e unha pechada, as catro quedan de 147, e o + vai en (628, 4, 656, 32), onde ía a quinta; `resize` dálles despois 184.
-- **Mentres non caben**, a franxa queda co seu desprazamento, aínda que coas tabs que quedan non puidese chegar tan lonxe: con dez tabs e a franxa ao final, 312, e unha pechada, a franxa queda no 312, aínda que o máximo para nove é 212, e xa non se pode desprazar cara á dereita. O sitio da última queda baleiro: no 747, `part_at` dá `Empty`, e no 647, `Tab(8)`, a nova última, que quedou onde estaba. `resize` leva despois a franxa ao 212.
-- A barra do programa chámao cando se pecha unha tab que non era a última, co punteiro na barra, se a pechou o × ou o botón do medio ou se as tabs xa mantiñan o seu ancho. Chama a `resize`, e as tabs recuperan o seu ancho, cando o punteiro sae da barra ou da xanela, cando un menú colle o rato, ao desprazar a franxa, ao cambiar o tamaño ou a escala da xanela, ao abrir tabs e ao pechar a última; e mentres tanto, a tab que se mostra non vai á vista ([Código › meiga › `tabbar.rs`](meiga.md#cratesmeigasrctabbarrs)).
-- O seu comentario di que as tabs son menos, pero non o comproba: con máis, pasarían do sitio da barra. A barra do programa só o chama cando se pecha unha.
+- **`keep_widths`**: a fila ten agora os elementos de `row`, despois de pecharse tabs co punteiro nela, coma di o seu comentario. Desde a 6.2 recibe a fila, e non o número de tabs: énchea ([`fill`](#colocar-a-fila-place-fill-find-e-tab_slot)) e colócaa co ancho que tiñan as tabs ([`place`](#colocar-a-fila-place-fill-find-e-tab_slot)), sen `fit` se aínda cabe, así que `tab_width`, `overflow` e `scroll` quedan coma estaban, e o que as tabs deixan baleiro á dereita queda así ata que collen outra vez o seu ancho. Ata a 6.1 só cambiaba o número de tabs.
+- **Mentres caben**, o + segue a última tab: con cinco tabs de 147 en 1015 píxeles, e unha pechada, as catro quedan de 147, e o + vai en (628, 4, 656, 32), onde ía a quinta; `set_row`, ata a 6.1 `resize`, dálles despois 184. Xunto a unha etiqueta, desde a 6.2: con tres tabs, unha sen grupo e dúas nun grupo sen nome, despois do seu cadrado, as tabs miden 233, (736 − 36) / 3; pechada a última, as dúas que quedan seguen de 233, a do grupo en (305, 4, 538, 32), e o + vai en (542, 4, 570, 32); `refit` dálles 240.
+- **Mentres non caben**, a franxa queda co seu desprazamento, aínda que coas tabs que quedan non puidese chegar tan lonxe: con dez tabs e a franxa ao final, 312, e unha pechada, a franxa queda no 312, aínda que o máximo para nove é 212, e xa non se pode desprazar cara á dereita. O sitio da última queda baleiro: no 747, `part_at` dá `Empty`, e no 647, `Tab(8)`, a nova última, que quedou onde estaba. `set_row`, ata a 6.1 `resize`, leva despois a franxa ao 212.
+- **`refit`**, desde a 6.2: as tabs collen outra vez o seu ancho, coa mesma fila ([`fit`](#a-barra-e-o-ancho-das-tabs-bar-room-viewport-e-fit)), despois de mantelo, coma di o seu comentario. Ata a 6.1, a barra do programa chamaba para iso a `resize`, co mesmo ancho e o número de tabs.
+- A barra do programa chama a `keep_widths` cando se pecha unha tab que non era a última, co punteiro na barra, se a pechou o × ou o botón do medio ou se as tabs xa mantiñan o seu ancho; e, desde a 6.2, antes dun fotograma, se a fila cambiou mentres as tabs manteñen o seu ancho. As tabs recuperan o seu ancho con `refit` cando o punteiro sae da barra ou da xanela, cando un menú colle o rato, e ao desprazar a franxa; con `resize`, ao cambiar o tamaño da xanela; cunha disposición nova, ao cambiar a escala; con `set_row`, ao abrir tabs, ao pechar a última e ao pregar ou despregar un grupo; e, desde `289031a`, co propio `keep_widths`, se a fila xa non cabe. Mentres tanto, a tab que se mostra non vai á vista ([Código › meiga › `tabbar.rs`](meiga.md#cratesmeigasrctabbarrs)).
+- **Unha fila que xa non cabe**, desde `289031a`: mentres as tabs caben, se a fila, co ancho que mantiñan, é máis ancha ca o sitio das tabs, `room`, `keep_widths` dálles outra vez o seu ancho de inmediato (`fit`), coma di o seu comentario: os botóns despois da fila nunca quitan o sitio para arrastrar a xanela ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), decisión 5, e [ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md)). Ata a 6.1, a fila só podía ter menos tabs, e nunca pasaba do sitio. Desde a 6.2, a barra do programa chámao tamén cunha fila que cambiou doutro xeito, e que pode medrar: cunha etiqueta nova, coma na proba `a_row_that_changes_while_the_tabs_keep_their_width_keeps_it_too` da barra do programa, onde a etiqueta, de 36, cabe no sitio da tab pechada, de 122; co contador dun grupo pregado, se ao pechar a tab activa pasa a selo unha oculta do grupo, cando a barra oculta todas as outras; ou cun indicador que ensancha unha etiqueta. Ata `289031a`, unha fila así pasaba do sitio, e o + e o ▾ ían con ela por riba do sitio para arrastrar a xanela, ata que o punteiro saía da barra; atopouno a documentación do código. Por exemplo, as tres tabs de 233 de enriba, coa etiqueta doutro grupo, pregado e sen a tab activa: 3 × 233 + 72 = 771 non cabe en 736, e as tabs collen 221, (736 − 72) / 3, co + en (775, 4, 803, 32); sen o arranxo, o + ía en (811, 4, 839, 32), e quedaban 10 píxeles para arrastrar a xanela. Mentres as tabs non caben, o + e o ▾ quedan despois do ›, e unha fila máis longa só se despraza máis: por iso a condición mira `overflow`.
 
 ### O que hai debaixo dun punto: `part_at`
 
@@ -10496,22 +11019,32 @@ pub fn part_at(&self, at: Point) -> Option<Part> {
         }
     }
     let from_start = i64::from(at.x) - self.start();
-    if self.tab_width == 0 || !across(self.strip()) || from_start < 0 {
+    if !across(self.strip()) || from_start < 0 {
         return Some(Part::Empty);
     }
-    // `from_start` is not negative.
-    let index =
-        usize::try_from(from_start as u64 / u64::from(self.tab_width)).unwrap_or(usize::MAX);
-    if index >= self.tabs {
+    let from_start = from_start.unsigned_abs();
+    // The last item that starts at the point or before it: the point is
+    // on it, if it does not end before it.
+    let after = self.slots.partition_point(|slot| slot.left <= from_start);
+    let Some(slot) = after.checked_sub(1).and_then(|last| self.slots.get(last)) else {
+        return Some(Part::Empty);
+    };
+    if from_start >= slot.left.saturating_add(slot.width.into()) {
         return Some(Part::Empty);
     }
-    let on_close = self
-        .close(index)
-        .is_some_and(|close| close.contains_point(at));
-    Some(if on_close {
-        Part::Close(index)
-    } else {
-        Part::Tab(index)
+    Some(match slot.item {
+        Item::Tab { index, .. } => {
+            let on_close = self
+                .close(index)
+                .is_some_and(|close| close.contains_point(at));
+            if on_close {
+                Part::Close(index)
+            } else {
+                Part::Tab(index)
+            }
+        }
+        Item::Label { group, .. } => Part::Label(group),
+        Item::Counter { group, .. } => Part::Counter(group),
     })
 }
 ```
@@ -10522,16 +11055,16 @@ pub fn part_at(&self, at: Point) -> Option<Part> {
 2. Desde a 2.9, nas columnas dun botón da xanela, `Caption` co botón, a calquera altura da barra, tamén na banda.
 3. Desde a 2.9, na banda, fóra deles, `Empty`: tamén por riba das tabs e dos outros botóns, que non chegan a ela.
 4. Desde a 5.2, nas columnas do botón do explorador, `Explorer`; nas do +, `New`; desde a 2.5, nas do ▾, `Profiles`; e, desde a 2.8, nas dos botóns de desprazamento, se os hai, `Scroll` co seu lado. A *closure* `across` mira só a columna, cun rango de enteiros que inclúe `left` e non `right`, coma os rectángulos: a columna 788, a primeira do ▾, xa non é do +. `is_some_and(across)` só a mira se o botón existe.
-5. Fóra da franxa, ou á esquerda da primeira tab, `Empty`. Mentres as tabs caben, a franxa é a barra enteira; mentres non, quedan fóra a separación á esquerda do ‹, a que vai entre o › e o +, e, á dereita do ▾, a separación e, desde a 2.9, o sitio para arrastrar a xanela. Desde a 5.2, tamén as dúas separacións do botón do explorador. Con `tab_width` 0, tamén `Empty`, pero desde a 2.8 ningunha tab mide 0 ([`fit`](#a-barra-e-o-ancho-das-tabs-bar-room-viewport-e-fit)).
-6. A tab sae dunha división: a distancia desde onde empeza a primeira tab ([`start`](#a-franxa-e-as-tabs-strip-start-tab-e-tab_area)), entre o ancho dunha. Mentres a franxa está desprazada, a primeira empeza á esquerda dela, e a este paso só chegan os puntos dentro da franxa: das tabs cortadas, só conta a súa parte nela. Despois da última, entre ela e o + ou á dereita do ▾, `Empty`; e, mentres as tabs manteñen o seu ancho despois dun peche co rato, tamén no sitio que quedou baleiro.
-7. Na tab, `Close` se o punto está no seu × (`contains_point`); se non, `Tab`, tamén por riba e por debaixo do × e na separación de enriba.
+5. Fóra da franxa, ou á esquerda da primeira tab, desde a 6.2 da fila, `Empty`. Mentres as tabs caben, a franxa é a barra enteira; mentres non, quedan fóra a separación á esquerda do ‹, a que vai entre o › e o +, e, á dereita do ▾, a separación e, desde a 2.9, o sitio para arrastrar a xanela. Desde a 5.2, tamén as dúas separacións do botón do explorador. Ata a 6.1, con `tab_width` 0, tamén `Empty`, aínda que desde a 2.8 ningunha tab mide 0 ([`fit`](#a-barra-e-o-ancho-das-tabs-bar-room-viewport-e-fit)).
+6. Desde a 6.2, o elemento sae dunha busca na fila: a distancia desde onde empeza a fila ([`start`](#a-franxa-e-as-tabs-strip-start-tab-e-tab_area)), e, con `partition_point`, o último elemento que empeza no punto ou antes, coma di o comentario; o punto está nel se non remata antes. Mentres a franxa está desprazada, a fila empeza á esquerda dela, e a este paso só chegan os puntos dentro da franxa: dos elementos cortados, só conta a súa parte nela. Despois do último, entre el e o + ou á dereita do ▾, `Empty`; e, mentres as tabs manteñen o seu ancho despois dun peche co rato, tamén no sitio que quedou baleiro. Ata a 6.1, a tab saía dunha división: a distancia desde a primeira tab, entre o ancho dunha.
+7. Nunha tab, `Close` se o punto está no seu × (`contains_point`); se non, `Tab`, tamén por riba e por debaixo do × e na separación de enriba. Desde a 6.2, nunha etiqueta, `Label`, e nun contador, `Counter`, co seu grupo, tamén nas súas marxes e en todo o alto da fila ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisión 4).
 
-- **Unha división, e non unha busca:** as tabs son todas iguais, así que a tab dun punto sae dunha conta, sexan dez ou cen.
-- O comentario lembra por que `from_start` non é negativo: o paso 5 xa descartou os puntos á esquerda da primeira tab, así que o `as u64` non perde nada. Ata a 2.7, a distancia era `at.x - gap`. O cociente cabe nun `usize` nos sistemas de 64 bits; se non coubese, `usize::MAX` daría `Empty`.
+- **Unha busca binaria:** desde a 6.2, os elementos xa non miden todos o mesmo, pero van seguidos e en orde, así que o dun punto sae dunha busca binaria, que con cen elementos mira sete. Ata a 6.1, as tabs eran todas iguais, e a tab dun punto saía dunha conta, sexan dez ou cen.
+- Desde a 6.2, `unsigned_abs` dá a distancia nun `u64`, sen signo, porque o paso 5 xa descartou os puntos á esquerda da fila; ata a 6.1, facíao un `as u64`, cun comentario que lembraba por que non perdía nada, e a tab saía dun cociente que cabía nun `usize` nos sistemas de 64 bits. Ata a 2.7, a distancia era `at.x - gap`.
 - **Os botóns da xanela, antes ca a banda:** chegan ata o bordo de arriba da barra, e alí gañan á banda ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), decisión 2). Se a banda se mirase antes, as filas de arriba dos botóns serían `Empty`, e para Windows o bordo de arriba, que redimensiona a xanela. Os outros botóns míranse despois da banda, só pola súa columna: debaixo dela, toda a fila das tabs é súa.
 - Os botóns de desprazamento míranse antes ca a franxa: as tabs cortadas seguen por debaixo deles, pero alí o punteiro está no botón.
-- A barra do programa converte a resposta no que resalta o punteiro, coa tab desa posición ([`Part`](#part-e-side)); fóra da barra, `None` non resalta nada. Desde a 2.9, os botóns da xanela só se resaltan se a xanela ten a barra de título de meiga: sen ela, o seu sitio queda baleiro. Se cada evento do rato vai á barra ou ao terminal, decídeo antes o programa ([ADR 0020](../adr/0020-a-barra-de-tabs.md), decisión 7).
-- Desde a 2.9, [`TitleBar::hit`](#o-que-é-cada-punto-hit) dálle a Windows a mesma resposta noutros termos: un botón da xanela é ese botón; `Empty`, na banda, o bordo de arriba, e fóra dela, a barra de título, que arrastra a xanela; e o resto, a área cliente.
+- A barra do programa converte a resposta no que resalta o punteiro, coa tab desa posición e, desde a 6.2, co grupo dunha etiqueta ou dun contador ([`Part`](#part-e-side)); fóra da barra, `None` non resalta nada. Desde a 2.9, os botóns da xanela só se resaltan se a xanela ten a barra de título de meiga: sen ela, o seu sitio queda baleiro. Se cada evento do rato vai á barra ou ao terminal, decídeo antes o programa ([ADR 0020](../adr/0020-a-barra-de-tabs.md), decisión 7).
+- Desde a 2.9, [`TitleBar::hit`](#o-que-é-cada-punto-hit) dálle a Windows a mesma resposta noutros termos: un botón da xanela é ese botón; `Empty`, na banda, o bordo de arriba, e fóra dela, a barra de título, que arrastra a xanela; e o resto, a área cliente. Desde a 6.2, `TitleBar` non lle pregunta a `part_at`: garda as columnas das partes, e dá a mesma resposta sen a disposición, coma comproba unha proba en todos os puntos de cinco barras.
 
 No exemplo, `the_part_under_the_pointer` comproba:
 
@@ -10586,6 +11119,24 @@ E, desde a 2.9, coa banda de 8 e tres tabs, `a_band_above_the_tabs_moves_them_do
 | (877, 7) | `Caption(CaptionButton::Minimize)` | O primeiro píxel do de minimizar, na última fila da banda. |
 | (100, 40) | `None` | Debaixo da barra, que coa banda mide 40. |
 
+E, desde a 6.2, cunha tab sen grupo e un grupo de dúas tabs, coma no [exemplo con grupos](#cratesmeiga-coresrcuitabbarrs), `a_label_goes_before_the_tabs_of_its_group_which_share_the_rest_of_the_room` comproba:
+
+| Punto | Parte | Por que |
+|---|---|---|
+| (250, 20) | `Tab(0)` | O último píxel da tab sen grupo. |
+| (251, 20), (300, 0) e (341, 31) | `Label(0)` | A etiqueta, coas súas marxes, desde a súa primeira columna ata a última, en todo o alto da fila: tamén por riba e por debaixo da pastilla, que vai de 259 a 334 e de 8 a 28. |
+| (342, 20) | `Tab(1)` | O primeiro píxel da primeira tab do grupo. |
+| (771, 20) e (772, 20) | `Tab(2)` e `Empty` | O último píxel da fila, e a separación entre ela e o +. |
+
+E co grupo pregado, `a_collapsed_group_with_the_active_tab_shows_its_label_that_tab_and_a_counter` comproba, na fila 20:
+
+| Punto | Parte | Por que |
+|---|---|---|
+| (290, 20) | `Label(0)` | O último píxel da marxe dereita da etiqueta. |
+| (291, 20) | `Tab(2)` | O primeiro da tab activa, xusto despois. |
+| (510, 20) e (551, 20) | `Counter(0)` | O contador, desde a súa marxe esquerda ata a dereita. |
+| (552, 20) | `Tab(4)` | A tab seguinte, sen grupo. |
+
 ### Os axudantes: `scale`, `coord`, `signed`, `clamped`, `centered` e `centered_size`
 
 ```rust
@@ -10614,12 +11165,12 @@ fn centered_size(rect: Rect, width: u32, height: u32) -> Rect {
 ```
 
 - **`scale`** e **`coord`** chegan do módulo pai, `ui`, con `use super::{coord, scale};`: ata a 2.3 estaban neste arquivo, e desde a 2.4 están en `ui/mod.rs`, porque os usan tamén os menús ([Os axudantes](#os-axudantes-base_dpi-scale-e-coord)). `scale` dá as medidas da barra ao DPI da xanela, en [`new`](#crear-e-cambiar-new-row_at-min_width-set_band-e-resize) e en `row_at`, ata a 2.8 `height_at`; e `coord` converte en coordenadas os números de píxeles das súas contas, que así non desbordan con ningún índice de tab, agás as sumas e as restas de [`close`](#o-botón-de-pechar-close-close_highlight-e-cross), que non saturan (ver `clamped`).
-- **`signed`**, desde a 2.8: unha distancia na fila das tabs, en `u64`, coma un `i64`, ou `i64::MAX` se non cabe, para sumala a onde empeza a primeira tab, que pode ser negativo ([`tab`](#a-franxa-e-as-tabs-strip-start-tab-e-tab_area)).
+- **`signed`**, desde a 2.8: unha distancia na fila das tabs, en `u64`, coma un `i64`, ou `i64::MAX` se non cabe, para sumala a onde empeza a primeira tab, desde a 6.2 a fila, que pode ser negativo ([`tab`](#a-franxa-e-as-tabs-strip-start-tab-e-tab_area)): desde a 6.2, o `left` dun sitio ou o ancho da fila.
 - **`clamped`**, desde a 2.8: unha posición na fila das tabs, en `i64`, coma unha coordenada da xanela, un `i32`, ou, se non cabe, `i32::MIN` ou `i32::MAX`, segundo o seu signo: unha tab oculta moi lonxe da franxa queda moi lonxe, polo seu lado. `coord`, que só coñece os positivos, levaría á dereita unha tab oculta á esquerda. Ningunha tab chega tan lonxe: faría falta unha fila de máis de 2 147 483 647 píxeles, uns 21 millóns de tabs de 100. Cunha tab así, ou cun índice así, as sumas e as restas de [`close`](#o-botón-de-pechar-close-close_highlight-e-cross) (`tab.left + gap` e `tab.right - gap`), que non saturan, desbordarían, coma xa pasaba ata a 2.7 cun índice tan grande que `coord` deixase a tab en `i32::MAX`. Desde a 2.9, converte tamén os bordos dos botóns da xanela, que [`caption`](#os-botóns-da-xanela-captionbutton-caption-captions-glyph-e-glyph_offset) calcula en `i64` desde o ancho da barra, e que nunha xanela máis estreita ca eles son negativos.
 - **`centered_size`**, desde a 2.5: o rectángulo de `width` por `height` píxeles no medio de `rect`. Se o que sobra é impar, o píxel de máis queda á dereita e debaixo: o signo + de 11 no + de 28 deixa 8 píxeles á esquerda e por riba, e 9 á dereita e por debaixo. Úsano `profiles_highlight` e `chevron` e, desde a 2.8, `scroll_highlight` e `scroll_chevron`, que non son cadrados.
 - **`centered`**: o cadrado de `side` píxeles no medio de `rect`, coma un `centered_size` cos dous lados iguais; ata a 2.4 facía as contas el. Úsano `close_highlight`, `cross`, `new_highlight` e `plus` e, desde a 2.9, `glyph`: o glifo de 10 no botón de 46 × 32 deixa 18 píxeles a cada lado, 11 por riba e 11 por debaixo.
 
-**Probas.** Catorce, con coordenadas exactas, catro delas desde a 2.8, catro desde a 2.9 e unha desde a 5.2. `three` fai a barra do exemplo: tres tabs en 1015 píxeles a 96 DPI, sen banda, coma nunha xanela maximizada; ata a 5.1, en 983, e ata a 2.8, en 800 píxeles. Os 183 píxeles que chegaron na 2.9 son os do sitio para arrastrar a xanela e os dos seus botóns, e os 32 da 5.2, os do botón do explorador e a súa separación: así, nas probas que viñan de antes, as tabs teñen o mesmo ancho, e os anchos das xanelas son 32 píxeles máis, e as columnas, 32 máis á dereita, coma di o comentario de `three`. Desde a 2.8, varias usan a mesma xanela con máis tabs: cinco ou sete, que caben, e oito ou dez, que non; e, desde a 2.9, unha usa a mesma barra coa banda de 8.
+**Probas.** Vinte e dúas, con coordenadas exactas, catro delas desde a 2.8, catro desde a 2.9, unha desde a 5.2 e oito desde a 6.2. `three` fai a barra do exemplo: tres tabs en 1015 píxeles a 96 DPI, sen banda, coma nunha xanela maximizada; ata a 5.1, en 983, e ata a 2.8, en 800 píxeles. Os 183 píxeles que chegaron na 2.9 son os do sitio para arrastrar a xanela e os dos seus botóns, e os 32 da 5.2, os do botón do explorador e a súa separación: así, nas probas que viñan de antes, as tabs teñen o mesmo ancho, e os anchos das xanelas son 32 píxeles máis, e as columnas, 32 máis á dereita, coma di o comentario de `three`. Desde a 2.8, varias usan a mesma xanela con máis tabs: cinco ou sete, que caben, e oito ou dez, que non; e, desde a 2.9, unha usa a mesma barra coa banda de 8. Desde a 6.2, as que cambian o número de tabs fano coa fila, `set_row(plain(n))` e `keep_widths(plain(n))`, e non con `resize` nin co número en `keep_widths`; e sete das dos grupos fan a barra do exemplo, de 1015 píxeles a 100 %, maximizada, cunha fila (`with_row`), coas tabs nun grupo (`grouped`) ou sen el (`alone`).
 
 | Proba | Que comproba |
 |---|---|
@@ -10631,12 +11182,20 @@ fn centered_size(rect: Rect, width: u32, height: u32) -> Rect {
 | `there_is_always_room_to_drag_the_window_between_the_buttons` | Desde a 2.9. A 96, 120, 144, 168 e 192 DPI, en anchos desde o da barra máis estreita (`min_width`) ata 600 píxeles máis, de 7 en 7, e en 1920, 2560, 3840 e 7680, con 1 a 40 tabs, sen banda: dezaoito mil disposicións. En todas, entre a separación da dereita do ▾ e o botón de minimizar quedan polo menos os 45 píxeles de `DRAG`, escalados ao DPI ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), decisión 5). E na xanela do exemplo, sete tabs, que caben, deixan 46, un píxel máis, o que sobra do seu ancho; e oito, que non caben, xusto 45. |
 | `the_narrowest_bar_shows_a_whole_tab_between_the_buttons_that_scroll` | Desde a 2.9. A barra máis estreita, `min_width`, mide 427 a 96 DPI, coma di o comentario, 28 + 4 × 4 + 28 + 24 + 45 + 3 × 46 + 2 × 24 + 100; 535 a 120; e 641 a 144. Ata a 5.1, sen o botón do explorador nin a súa separación, 395, 495 e 593. Nela, dúas tabs non caben, e a franxa mide xusto 100, unha tab enteira das máis estreitas; nunha píxel máis estreita, menos. E unha soa tab cabe, sen franxa, de 148. |
 | `tabs_that_do_not_fit_shrink_alike_down_to_100_and_keep_their_close_button` | Na mesma barra, sete tabs miden 105 (1015 − 28 − 4 × 4 − 28 − 24 − 45 − 3 × 46 = 736, entre 7, coma di o comentario; ata a 5.1, 983 − 3 × 4 − 28 − 24 − 45 − 3 × 46, e ata a 2.8, 800 − 3 × 4 − 28 − 24) e caben: a franxa é a barra enteira, sen botóns de desprazamento, e non se despraza; o + vai en (775, 4, 803, 32), e o ▾, en (803, 4, 827, 32); e a última tab ten o seu ×, en (743, 6, 767, 30), co título en (674, 4, 743, 32). E o límite: nunha xanela de 979 píxeles, as sete miden 100, 700 entre 7, e caben; nunha de 978, xa non. Ata a 5.1, 947 e 946, e ata a 2.8, 764 e 763. Ata a 2.7 chamábase `tabs_that_do_not_fit_shrink_alike_and_narrow_ones_have_no_close_button`, e comprobaba dez tabs de 73, co + en (738, 4, 766, 32), trinta de 24, sen ×, e tabs de 0 nunha xanela de 20 píxeles. |
-| `the_narrowest_tabs_that_do_not_fit_go_in_a_strip_between_two_buttons` | Desde a 2.8. Na mesma barra, oito tabs non caben: miden 100, e van na franxa, de 736 − 2 × 24 = 688, en (60, 0, 748, 32), entre o ‹, en (36, 4, 60, 32), e o ›, en (748, 4, 772, 32); o resalte do ‹ en (38, 6, 58, 30), e as frechas, de 4 × 8, no medio dos botóns, en (46, 14, 50, 22) e (758, 14, 762, 22). Desde a 5.2, coma di o comentario, o botón do explorador queda á esquerda, en (4, 4, 32, 32). O + e o ▾ van despois do ›, en (776, 4, 804, 32) e (804, 4, 828, 32): na 2.8, ao final da barra. A primeira tab vai en (60, 4, 160, 32), e a oitava en (760, 4, 860, 32); o que cambia co aspecto da sétima é (660, 0, 748, 32), cortado pola franxa, e co da oitava, nada. A franxa pode desprazarse ata 112, 800 − 688: sen desprazar, só cara á dereita. E nunha xanela de 20 píxeles, máis estreita ca os botóns, a franxa está baleira, e o máximo é a fila enteira, 200. |
+| `the_narrowest_tabs_that_do_not_fit_go_in_a_strip_between_two_buttons` | Desde a 2.8. Na mesma barra, oito tabs non caben: miden 100, e van na franxa, de 736 − 2 × 24 = 688, en (60, 0, 748, 32), entre o ‹, en (36, 4, 60, 32), e o ›, en (748, 4, 772, 32); o resalte do ‹ en (38, 6, 58, 30), e as frechas, de 4 × 8, no medio dos botóns, en (46, 14, 50, 22) e (758, 14, 762, 22). Desde a 5.2, coma di o comentario, o botón do explorador queda á esquerda, en (4, 4, 32, 32). O + e o ▾ van despois do ›, en (776, 4, 804, 32) e (804, 4, 828, 32): na 2.8, ao final da barra. A primeira tab vai en (60, 4, 160, 32), e a oitava en (760, 4, 860, 32); o que cambia co aspecto da sétima é (660, 0, 748, 32), cortado pola franxa, e co da oitava, nada. A franxa pode desprazarse ata 112, 800 − 688: sen desprazar, só cara á dereita. E con dúas tabs nunha xanela de 20 píxeles, máis estreita ca os botóns, a franxa está baleira, e o máximo é a fila enteira, 200. |
 | `the_strip_scrolls_by_tabs_by_pixels_and_to_show_a_tab` | Desde a 2.8, con oito tabs en 1015 píxeles (ata a 5.1, en 983, e ata a 2.8, en 800). Cara á dereita, unha tab leva a franxa ao 12, coa sétima, que cortaba, enteira en (648, 4, 748, 32), e outra ao 112, o final, onde xa non pode; cara á esquerda, ao 100, coa segunda, que cortaba, e ao 0, onde xa non pode. En píxeles, +50 deixa a primeira tab en (10, 4, 110, 32); −80, a franxa en 0; −1 xa non a move; e +1000 lévaa ao 112. Para mostrar unha tab, o mínimo: a primeira, ao 0; a sétima, ao 12; a sexta, que xa está enteira, nada; e a oitava, ao 112. Unha xanela de 915 píxeles deixa o desprazamento no 112, e unha de 1065, no 62, o seu máximo: 1065 − 279 − 48 = 738, dos 800 da fila, coma di o comentario. E nunha de 1215, as oito caben, de 117, (1215 − 279) / 8, e a franxa non se despraza, nin para mostrar a oitava. Nunha de 365, a franxa mide 365 − 279 − 48 = 38, menos ca unha tab: para mostrar a segunda, vai ao 100, co lado esquerdo da tab, e non ao 162, co dereito. Ata a 5.1, as xanelas medían 32 píxeles menos, 883, 1033, 1183 e 333, e o que non é das tabs, 247; e ata a 2.8, 183 menos aínda, 700, 850, 1000 e 150, e 64. |
-| `tabs_keep_their_width_and_the_strip_its_scroll_when_some_close_in_place` | Desde a 2.8. Cinco tabs, de 147 en 1015 píxeles (ata a 5.1, en 983, e ata a 2.8, en 800): con `keep_widths(4)`, as catro seguen de 147, e o + vai despois da última, en (628, 4, 656, 32); con `resize`, miden 184. Dez tabs, coa franxa ao final, no 312: con `keep_widths(9)`, seguen sen caber, a franxa queda no 312, e non se pode desprazar cara á dereita; no 747, onde estaba a última tab, `Empty`, e no 647, na novena, `Tab(8)`. Con `resize`, a franxa vai ao 212. |
+| `tabs_keep_their_width_and_the_strip_its_scroll_when_some_close_in_place` | Desde a 2.8. Cinco tabs, de 147 en 1015 píxeles (ata a 5.1, en 983, e ata a 2.8, en 800): con `keep_widths(plain(4))`, as catro seguen de 147, e o + vai despois da última, en (628, 4, 656, 32); con `set_row(plain(4))`, miden 184. Dez tabs, coa franxa ao final, no 312: con `keep_widths(plain(9))`, seguen sen caber, a franxa queda no 312, e non se pode desprazar cara á dereita; no 747, onde estaba a última tab, `Empty`, e no 647, na novena, `Tab(8)`. Con `set_row(plain(9))`, a franxa vai ao 212. Ata a 6.1, `keep_widths(4)`, `keep_widths(9)` e `resize`. |
 | `the_sizes_follow_the_scale` | A 144 DPI (150 %), nunha xanela de 2243 píxeles con dúas tabs (ata a 5.1, de 2195, e ata a 2.8, de 1920): a barra de 48 de alto, as tabs de 360, a segunda en (414, 6, 774, 48), o seu × en (732, 9, 768, 45), o + en (780, 6, 822, 48), o ▾ en (822, 6, 858, 48), co resalte en (825, 9, 855, 45) e a frecha en (834, 24, 846, 30), desde a 5.2 o resalte do botón do explorador en (9, 9, 45, 45), o trazo de 2 e o signo + de 16: 15, e un máis para brazos de 7 aos dous lados dunha liña de 2. A 120 DPI (125 %), o signo de 13, a frecha de 10 × 5, o dobre de ancha ca alta coma a calquera escala, e a fila das tabs de 40, con `row_at(120)`. Desde a 2.8, a 150 %, a tab máis estreita mide 150 e os botóns de desprazamento, 36: o sitio das tabs é 2243 − 42 − 4 × 6 − 42 − 36 − 68 − 3 × 69 = 1824 píxeles, coma di o comentario, desde a 2.9 co sitio para arrastrar a xanela, de 68, e os seus botóns, de 69, e desde a 5.2 co botón do explorador, de 42, e a súa separación (ata a 5.1, 2195 − 3 × 6 − 42 − 36 − 68 − 3 × 69, e ata a 2.8, 1920 − 3 × 6 − 42 − 36); caben doce, de 152, e trece non: miden 150, e van na franxa, de 1824 − 2 × 36, en (90, 0, 1842, 48), co ‹ en (54, 6, 90, 48). |
 | `the_part_under_the_pointer_while_the_tabs_scroll` | Desde a 2.8: os puntos da segunda táboa de [`part_at`](#o-que-hai-debaixo-dun-punto-part_at), con oito tabs e a franxa desprazada 50 píxeles; desde a 2.9, tamén o sitio para arrastrar a xanela e o botón de minimizar; e desde a 5.2, o botón do explorador e as súas separacións. |
 | `the_part_under_the_pointer` | Os puntos da primeira táboa de [`part_at`](#o-que-hai-debaixo-dun-punto-part_at); desde a 2.9, tamén os dos botóns da xanela; e desde a 5.2, o botón do explorador e a separación á súa dereita. |
+| `a_label_goes_before_the_tabs_of_its_group_which_share_the_rest_of_the_room` | Desde a 6.2. O [exemplo con grupos](#cratesmeiga-coresrcuitabbarrs): unha tab sen grupo, a etiqueta dun grupo con 63 píxeles de texto, e as dúas tabs do grupo. `has_row` recoñece a fila; a pastilla mide 63 + 2 × 6 = 75, e 91 coas marxes, coma di o comentario, e as tres tabs repárten os outros 736 − 91 = 645, de 215, e caben. Os rectángulos da táboa: as tabs, a pastilla, o seu texto e a súa columna, o +, a parte da fila na franxa e a liña, de 2, 1 por riba do bordo de abaixo, desde a pastilla ata a última tab do grupo; o grosor, 2, e o radio, 6. Ningún separador despois da etiqueta, e un entre as dúas tabs do grupo. E os puntos da cuarta táboa de [`part_at`](#o-que-hai-debaixo-dun-punto-part_at). |
+| `a_collapsed_group_with_the_active_tab_shows_its_label_that_tab_and_a_counter` | Desde a 6.2. O exemplo do grupo pregado: unha tab, un grupo pregado sen nome coa tab activa, a 2, e as ocultas, a 1 e a 3, e outra tab. O cadrado, de 36 coas marxes, e o contador, de 14 + 12 = 26 e 42, deixan ás tres tabs 736 − 78 = 658, coma di o comentario, e miden 219; os rectángulos do exemplo, coa pastilla do contador, o seu texto e a súa columna, e a liña, desde o cadrado ata a pastilla do contador. As ocultas non teñen nada, onde remata a fila: `tab`, baleiro en (771, 4, 771, 32), `tab_area`, baleiro, `close`, `None`, `title`, baleiro, e `separator`, `None`. Tampouco teñen separador a tab activa, despois da etiqueta, nin a seguinte, despois do contador; e `shows` di que se ven a 2 e a 4, e non a 5, que non está. E os puntos da quinta táboa de `part_at`. |
+| `a_group_collapsed_without_the_active_tab_has_only_its_label` | Desde a 6.2. Un grupo pregado sen a tab activa só ten a súa etiqueta: nin liña nin contador, nin a columna dun contador. E un grupo que non está na fila non ten nada: nin etiqueta, nin a súa columna, nin o seu texto, nin liña, nin o texto dun contador. |
+| `a_chip_holds_up_to_120_pixels_of_text_and_is_never_narrower_than_high` | Desde a 6.2. Unha etiqueta con 500 píxeles de texto mide 120 + 12 = 132, en (44, 8, 176, 28), co texto de 120; unha con 5, 20, tan ancha coma alta; e un contador con 7, 20 tamén. |
+| `the_strip_scrolls_the_labels_with_the_tabs_an_item_at_a_time` | Desde a 6.2. Un cadrado e as oito tabs do seu grupo: (736 − 36) / 8 = 87 non chega a 100, coma di o comentario, e a fila, de 36 + 800, vai na franxa, de 688, en (60, 0, 748, 32), que se despraza ata 148; a etiqueta en (68, 8, 88, 28), e a liña de 68 a 896, máis alá da franxa. Cara á dereita, a franxa vai ao 48, coa sétima tab enteira, e ao 148, o final, onde xa non pode; cara á esquerda, ao 136, ao 36 e ao 0: a etiqueta é un paso máis. Para mostrar a oitava tab, ao 148, onde a etiqueta, fóra da franxa, non ten nada que redebuxar (`Some(Rect::EMPTY)`); e para mostrar a primeira, ao 36, coa etiqueta fóra, e (60, 20) é a primeira tab. E, desde `0e908bc`, unha tab que a fila non ten non despraza a franxa, coma di o comentario: `reveal(8)`, cando a fila ten as tabs da 0 á 7, di que non, e a franxa queda no 36. Entre `4eb9c8f` e `d28b96b`, comprobaba tamén canto desprazaba un paso da roda (`notch`), que agora comproba a proba seguinte. |
+| `the_wheel_scrolls_an_item_a_step_wherever_the_strip_starts` | Desde a 6.2. O cadrado e as oito tabs de 100 da proba anterior, que se desprazan ata 148, coa roda ([`wheel`](#desprazar-a-franxa-scroll_by-step-reveal-e-scroll_to)), en 120 avos dun paso, coma din os comentarios: 30, 90, 60 e −90 levan a franxa ao 9, un cuarto da etiqueta, ao 36, o resto dela, ao 86, media tab, e ao 27, cara á primeira, 50 píxeles da tab e un cuarto da etiqueta, sen resto; 1 non a move, e deixa o resto en 36; 3, ao 28, co resto en 24; e 0, nada. Dous pasos nun xiro son dous elementos: cara á primeira, ata o 0, onde xa non pode seguir, e outro paso, nada; e cara á última, ao 136, a etiqueta e a primeira tab. Un paso e un doceavo, 130, máis alá do final, lévaa ao 148, 12 píxeles dentro da segunda tab, sen resto; e outro paso, nada. E cara á primeira desde o final, tamén cun resto de 60 máis alá del, coma cando a fila se fai máis curta, cada elemento pasa enteiro, e a franxa queda 12 de cada 100 dentro de cada un: ao 48, sen resto; ao 4, co resto en 39, dentro da etiqueta; e ao 0. Desde `f753432`, o xiro de 130, ata entón un paso, e o resto de 60 comproban as dúas veces que `wheel` mira `last`: sen o último `min(last)`, quedaría un resto de 40 no 148, máis alá do final; e sen o primeiro, o resto de 60 contaría, e quedaría no 48. |
+| `tabs_closed_in_place_keep_their_width_next_to_a_label` | Desde a 6.2. Unha tab sen grupo, un cadrado e as dúas tabs do seu grupo, de 233, (736 − 36) / 3: pechada a última, `keep_widths` deixa as outras dúas de 233, a do grupo en (305, 4, 538, 32), e o + en (542, 4, 570, 32), e `has_row` recoñece a fila nova; `refit` dálles 240. E `has_row` di que non a unha fila máis curta, nin a unha coa etiqueta doutro ancho. E, desde `289031a`, a fila das tres tabs de 233 coa etiqueta doutro grupo, pregado, xa non cabe co ancho que mantiñan, 3 × 233 + 72 en 736, coma di o comentario: `keep_widths` dálles outra vez o seu ancho, 221, (736 − 72) / 3, e o + queda en (775, 4, 803, 32), fóra do sitio para arrastrar a xanela. |
+| `the_sizes_of_the_groups_follow_the_scale_and_the_band` | Desde a 6.2. A 150 %, nunha xanela de 2243 píxeles, un cadrado e dúas tabs: a pastilla de 30, coas marxes de 12, deixa ás tabs 1824 − 54, e miden 360, a máis ancha, coma di o comentario; a etiqueta en (66, 12, 96, 42), a segunda tab en (468, 6, 828, 48), a liña de 3 en (66, 43, 828, 46), 2 por riba do bordo de abaixo, e o radio de 9. E a 100 %, debaixo da banda de 8, a etiqueta baixa a (44, 16, 64, 36), a súa columna empeza debaixo da banda, (36, 8, 72, 40), e a liña vai en (44, 37, 312, 39). |
 
 Desde a 2.9, catro copias do código cun erro feito a propósito cada unha fallan estas probas, cada unha coma se esperaba. Os números da táboa son os da 2.9: desde a 5.2, os anchos son 32 píxeles máis, e as columnas, 32 máis á dereita.
 
@@ -10647,9 +11206,11 @@ Desde a 2.9, catro copias do código cun erro feito a propósito cada unha falla
 | `u-min-width-no-scroll` | `min_width` non conta os botóns de desprazamento. | En `the_narrowest_bar_…`: 347, e non 395. |
 | `u-drag-narrower` | O sitio para arrastrar a xanela mide 44 a 100 %. | En varias, porque o sitio entra en todas as contas do ancho das tabs: entre elas `a_band_above_…`, coa franxa un píxel máis ancha, (28, 0, 717, 40); `tabs_keep_their_width_…`, co desprazamento máximo no 311; `there_is_always_room_…`, con 44 píxeles para arrastrar con oito tabs; e `the_narrowest_bar_…`, con 394. |
 
+Desde a 6.2, coa xanela de meiga na pantalla, os grupos na barra compróbaos `check-groups.ps1`, a comprobación con xanela número 18, que percorre a barra co punteiro e o rexistro dos fotogramas, prega e desprega grupos con clics, proba Ctrl+1…9 e, nunha xanela máis estreita, que a franxa despraza un elemento por cada paso da roda ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisión 11; [Ferramentas › `check-groups.ps1`](ferramentas.md#toolscheck-groupsps1)).
+
 ## `crates/meiga-core/src/ui/titlebar.rs`
 
-Desde a subfase 2.9: a barra de tabs coma barra de título da xanela ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), [Arquitectura › As tabs na barra de título](../arquitectura.md#as-tabs-na-barra-de-título), [Tecnoloxías › O marco da xanela e a barra de título](../tecnoloxias.md#62-o-marco-da-xanela-e-a-barra-de-título)). Windows pregúntalle á xanela que hai en cada punto dela (`WM_NCHITTEST`), e fai el o que fai esa parte. Este módulo dá a resposta para a barra de meiga, coa disposición da barra ([`ui/tabbar.rs`](#cratesmeiga-coresrcuitabbarrs)) e sabendo se hai un menú de meiga aberto; di onde se abre o menú da xanela con Alt+Espazo; e canto pode encoller a xanela. Coma o resto de `ui`, non usa Windows: só fai contas, e próbase con coordenadas exactas.
+Desde a subfase 2.9: a barra de tabs coma barra de título da xanela ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), [Arquitectura › As tabs na barra de título](../arquitectura.md#as-tabs-na-barra-de-título), [Tecnoloxías › O marco da xanela e a barra de título](../tecnoloxias.md#62-o-marco-da-xanela-e-a-barra-de-título)). Windows pregúntalle á xanela que hai en cada punto dela (`WM_NCHITTEST`), e fai el o que fai esa parte. Este módulo dá a resposta para a barra de meiga, coa disposición da barra ([`ui/tabbar.rs`](#cratesmeiga-coresrcuitabbarrs)), da que desde a 6.2 garda só o que necesita, e sabendo se hai un menú de meiga aberto; di onde se abre o menú da xanela con Alt+Espazo; e canto pode encoller a xanela. Coma o resto de `ui`, non usa Windows: só fai contas, e próbase con coordenadas exactas.
 
 **Quen o usa:**
 
@@ -10671,12 +11232,12 @@ Desde a subfase 2.9: a barra de tabs coma barra de título da xanela ([ADR 0027]
 //! its buttons itself, and the clicks on them go to the bar, and not to
 //! Windows.
 
-use super::tabbar::{CaptionButton, Layout, Part};
-use crate::geometry::{Point, Size};
+use super::tabbar::{CaptionButton, Layout, Side};
+use crate::geometry::{Point, Rect, Size};
 ```
 
 - O comentario do módulo (`//!`) di para que é, coma o parágrafo de enriba, e o que fai Windows con cada resposta: a barra de título arrastra a xanela, e un dobre clic maximízaa ou restáuraa; o bordo de arriba redimensiona a xanela; e, co punteiro parado no botón de maximizar, Windows 11 mostra os seus *snap layouts*. Os botóns da xanela son para Windows os seus botóns, pero, coma di o final do comentario, os seus clics non os fai Windows: meiga-win pásallos á barra do programa, que os debuxa e os fai actuar ao soltar o botón esquerdo enriba do mesmo ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), decisión 4).
-- `use` trae de `tabbar` a disposición, as partes da barra e os botóns da xanela, e de `geometry`, `Point` e `Size`. Non trae `scale` nin `coord`: o módulo non ten medidas propias.
+- `use` trae de `tabbar` a disposición, os botóns da xanela e, desde a 6.2, os lados da franxa (`Side`), para os botóns de desprazamento, no canto das partes da barra (`Part`), que desde a 6.2 só usan as probas; e de `geometry`, `Point`, `Size` e, desde a 6.2, `Rect`, os rectángulos que garda. Non trae `scale` nin `coord`: o módulo non ten medidas propias.
 
 ### `Hit`
 
@@ -10697,7 +11258,7 @@ O que é un punto da xanela para Windows: a resposta de `WM_NCHITTEST` para el, 
 
 | Variante | Que é | Para Windows | Que fai Windows |
 |---|---|---|---|
-| `Client` | Unha parte de meiga: as tabs, os seus ×, o +, o ▾, os botóns de desprazamento, desde a 5.2 o botón do explorador, e o terminal; e, cun menú de meiga aberto, tamén as partes libres da barra. | `HTCLIENT` | Nada: as mensaxes do rato van á xanela, coma sempre. |
+| `Client` | Unha parte de meiga: as tabs, os seus ×, desde a 6.2 as etiquetas e os contadores dos grupos, o +, o ▾, os botóns de desprazamento, desde a 5.2 o botón do explorador, e o terminal; e, cun menú de meiga aberto, tamén as partes libres da barra. | `HTCLIENT` | Nada: as mensaxes do rato van á xanela, coma sempre. |
 | `Caption` | As partes libres da barra, sen un menú aberto: os ocos e o sitio para arrastrar a xanela. | `HTCAPTION` | Arrastra a xanela, levala a un bordo da pantalla colócaa alí, e un dobre clic maximízaa ou restáuraa (decisión 5). O botón dereito non abre nada: o menú da xanela ábreo meiga-win (decisión 6). |
 | `Top` | A banda enriba das tabs, coa xanela restaurada. | `HTTOP` | Redimensiona a xanela desde o seu bordo de arriba (decisión 2). |
 | `TopLeft` | O principio da banda, xunto ao lado esquerdo da xanela. | `HTTOPLEFT` | Redimensiona a xanela en diagonal, desde a esquina de arriba á esquerda. |
@@ -10711,64 +11272,97 @@ O que é un punto da xanela para Windows: a resposta de `WM_NCHITTEST` para el, 
 ```rust
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TitleBar {
-    layout: Layout,
+    bar: Rect,
+    band: i32,
+    captions: [Rect; 3],
+    parts: [Rect; 6],
     menu: bool,
 }
 ```
 
 | Campo | Que é |
 |---|---|
-| `layout` | A disposición da barra de tabs ([`Layout`](#layout-os-campos)) despois do último evento: onde van as tabs, os botóns da barra, a franxa e os botóns da xanela, e a banda, se a xanela está restaurada. |
+| `bar` | Desde a 6.2: a barra enteira, desde o bordo de arriba da banda ([`bar`](#a-barra-e-o-ancho-das-tabs-bar-room-viewport-e-fit)). |
+| `band` | Desde a 6.2: o alto da banda enriba das tabs, xa coma unha coordenada. |
+| `captions` | Desde a 6.2: os tres botóns da xanela, de esquerda a dereita, na orde de `CaptionButton::ALL`. |
+| `parts` | Desde a 6.2: as partes da barra que son de meiga debaixo da banda, coma columnas, coma di o seu comentario: o botón do explorador, o ‹, a parte da fila que mostra a franxa ([`row_area`](#a-fila-na-franxa-row_area)), o ›, o + e o ▾. As que a barra non ten, os botóns de desprazamento mentres as tabs caben, van baleiras. |
 | `menu` | Se hai un menú de meiga aberto, o dunha tab ou o dos perfís: entón un clic en calquera sitio só o pecha, así que a barra non arrastra a xanela ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), decisión 10, que concreta a decisión 8 do [ADR 0021](../adr/0021-os-menus-e-o-menu-da-tab.md)). |
 
+Ata a 6.1, no canto dos catro primeiros, gardaba a disposición enteira, `layout`, que era `Copy`.
+
 ```rust
-pub const fn new(layout: Layout, menu: bool) -> Self {
-    Self { layout, menu }
+pub fn new(layout: &Layout, menu: bool) -> Self {
+    let scroll = |side| layout.scroll_button(side).unwrap_or(Rect::EMPTY);
+    Self {
+        bar: layout.bar(),
+        band: i32::try_from(layout.band()).unwrap_or(i32::MAX),
+        captions: CaptionButton::ALL.map(|button| layout.caption(button)),
+        parts: [
+            layout.explorer(),
+            scroll(Side::Left),
+            layout.row_area(),
+            scroll(Side::Right),
+            layout.new_tab(),
+            layout.profiles(),
+        ],
+        menu,
+    }
 }
 ```
 
-- **`new`**: a barra de título da barra de tabs `layout`, cun menú de meiga aberto ou non. Só garda os dous valores: as contas fanse en `hit`, cando Windows pregunta. É `const fn`.
-- **Unha copia, e non unha referencia.** `TitleBar` é `Copy`: a disposición, que xa o é, e un `bool`. A xanela gárdao nunha `Cell<Option<TitleBar>>`, que o programa cambia cunha referencia compartida á xanela, e cópiao cada vez que Windows pregunta.
+- **`new`**: a barra de título da barra de tabs `layout`, cun menú de meiga aberto ou non. Desde a 6.2 recibe a disposición por referencia, e garda só o que necesita Windows dela: a barra; a banda, convertida nunha coordenada (`i32::try_from(…).unwrap_or(i32::MAX)`, coma faría [`coord`](#os-axudantes-base_dpi-scale-e-coord), que este módulo non trae: ningunha banda chega a `i32::MAX`); os tres botóns da xanela, con `map` sobre `CaptionButton::ALL`; e as columnas das partes de meiga. A *closure* `scroll` dá un rectángulo baleiro (`Rect::EMPTY`) para un botón de desprazamento que non hai. Xa non é `const fn`, porque chama aos métodos da disposición. Ata a 6.1 só gardaba a disposición e `menu`, e as contas facíanse en `hit`, cando Windows preguntaba.
+- **Unha copia, e non unha referencia.** `TitleBar` é `Copy`: desde a 6.2, dez rectángulos, un número e un `bool`, 168 bytes; ata a 6.1, a disposición, que xa o era, e un `bool`. Desde a 6.2, a disposición garda a fila en vectores, e deixou de ser `Copy`: `TitleBar` non a garda, coma di o seu comentario, porque non necesita os elementos da fila, só a súa columna. A xanela gárdao nunha `Cell<Option<TitleBar>>`, que o programa cambia cunha referencia compartida á xanela, e cópiao cada vez que Windows pregunta.
 - **Por que despois de cada evento.** Windows pregunta con cada movemento do punteiro, tamén mentres o programa atende outro evento, e entón a xanela non pode preguntarlle ao programa. Pero a barra só cambia cando o programa atende un evento, así que, ao acabar cada un, a xanela xa ten a de agora ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), decisión 12).
 
 ### O que é cada punto: `hit`
 
 ```rust
 pub fn hit(&self, at: Point, corner: i32) -> Hit {
-    match self.layout.part_at(at) {
-        Some(Part::Caption(button)) => match button {
-            CaptionButton::Minimize => Hit::Minimize,
-            CaptionButton::Maximize => Hit::Maximize,
-            CaptionButton::Close => Hit::Close,
-        },
-        Some(Part::Empty) if at.y < i32::try_from(self.layout.band()).unwrap_or(i32::MAX) => {
-            if at.x < corner {
-                Hit::TopLeft
-            } else {
-                Hit::Top
-            }
+    if !self.bar.contains_point(at) {
+        return Hit::Client;
+    }
+    let across = |rect: Rect| (rect.left..rect.right).contains(&at.x);
+    for (button, rect) in CaptionButton::ALL.into_iter().zip(self.captions) {
+        if across(rect) {
+            return match button {
+                CaptionButton::Minimize => Hit::Minimize,
+                CaptionButton::Maximize => Hit::Maximize,
+                CaptionButton::Close => Hit::Close,
+            };
         }
-        Some(Part::Empty) if !self.menu => Hit::Caption,
-        _ => Hit::Client,
+    }
+    if at.y < self.band {
+        return if at.x < corner {
+            Hit::TopLeft
+        } else {
+            Hit::Top
+        };
+    }
+    if self.menu || self.parts.into_iter().any(across) {
+        Hit::Client
+    } else {
+        Hit::Caption
     }
 }
 ```
 
-**`hit`** dá o que é para Windows o punto `at`, en coordenadas da área cliente, sendo os primeiros `corner` píxeles desde o seu lado esquerdo a esquina do bordo de arriba, que redimensiona a xanela tamén cara á esquerda. Pregúntalle á disposición que parte da barra hai alí ([`part_at`](#o-que-hai-debaixo-dun-punto-part_at)), e o `match` mira os casos nesta orde:
+**`hit`** dá o que é para Windows o punto `at`, en coordenadas da área cliente, sendo os primeiros `corner` píxeles desde o seu lado esquerdo a esquina do bordo de arriba, que redimensiona a xanela tamén cara á esquerda: o que di del a disposición da barra ([`part_at`](#o-que-hai-debaixo-dun-punto-part_at)), coma di o seu comentario. Ata a 6.1, preguntáballe a ela, e un `match` miraba a parte; desde a 6.2, mira as columnas que garda, nesta orde:
 
-1. **Un botón da xanela** (`Part::Caption`): ese botón, a calquera altura da barra, tamén na banda, e tamén cun menú aberto.
-2. **A banda** (`Part::Empty` por riba de `band`): `TopLeft` nos primeiros `corner` píxeles, e `Top` no resto, tamén cun menú aberto. `part_at` dá `Empty` en toda a banda fóra dos botóns da xanela, tamén por riba das tabs e dos outros botóns. A comparación é `<`: a fila `band`, a primeira debaixo da banda, xa non é dela. Coa xanela maximizada, a banda mide 0, e ningún punto está nela.
-3. **As partes libres da barra** (o resto de `Part::Empty`), sen un menú aberto: `Caption`, a barra de título. Son os ocos, á esquerda da primeira tab ou do ‹, que desde a 5.2 son os dous lados do botón do explorador, entre a última e o + ou entre o › e o +, e á dereita do ▾, onde empeza o sitio para arrastrar a xanela; e o sitio que deixan as tabs pechadas co rato mentres as outras manteñen o seu ancho ([`keep_widths`](#as-tabs-no-seu-sitio-ao-pechar-co-rato-keep_widths)).
-4. **O resto**, `Client`: as tabs, os seus ×, o +, o ▾, os botóns de desprazamento e, desde a 5.2, o botón do explorador; as partes libres, cun menú aberto; e, fóra da barra (`None`), o terminal.
+1. **Fóra da barra**, `Client`: o terminal.
+2. **Un botón da xanela**, nas súas columnas: ese botón, a calquera altura da barra, tamén na banda, e tamén cun menú aberto. A *closure* `across` mira só a columna, coma en `part_at`: o punto xa está na barra.
+3. **A banda** (por riba de `band`): `TopLeft` nos primeiros `corner` píxeles, e `Top` no resto, tamén cun menú aberto, e tamén por riba das tabs e dos outros botóns, que non chegan a ela. A comparación é `<`: a fila `band`, a primeira debaixo da banda, xa non é dela. Coa xanela maximizada, a banda mide 0, e ningún punto está nela.
+4. **Cun menú aberto, ou nas columnas dunha parte de meiga**, `Client`: as tabs, os seus ×, desde a 6.2 as etiquetas e os contadores, o +, o ▾, os botóns de desprazamento e, desde a 5.2, o botón do explorador; e, cun menú aberto, tamén as partes libres. `any` mira as seis columnas, e as baleiras non casan con ningún punto.
+5. **O resto**, `Caption`, a barra de título: as partes libres da barra, sen un menú aberto. Son os ocos, á esquerda da fila ou do ‹, que desde a 5.2 son os dous lados do botón do explorador, entre a fila e o + ou entre o › e o +, e á dereita do ▾, onde empeza o sitio para arrastrar a xanela; e o sitio que deixan as tabs pechadas co rato mentres as outras manteñen o seu ancho ([`keep_widths`](#as-tabs-no-seu-sitio-ao-pechar-co-rato-keep_widths)).
 
-**Por que esta orde.** Cada garda (`if`) do `match` só se mira se os casos de antes non casaron, e cada caso vai antes ca o que lle podería quitar os seus puntos:
+**Por que esta orde.** Cada caso só se mira se os de antes non responderon, e cada un vai antes ca o que lle podería quitar os seus puntos:
 
 - **Os botóns da xanela, primeiro**, porque son sempre os seus botóns: chegan ata o bordo de arriba e gañan á banda ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), decisión 2), e cun menú aberto seguen sendo botóns, cos *snap layouts* (decisión 10). Coa xanela maximizada, a fila de arriba da pantalla é tamén a dos botóns, e o último píxel da dereita é o de pechar: o punteiro levado contra a esquina da pantalla cae nel, coma di a lei de Fitts, coma no Windows 11.
 - **A banda, antes ca o menú**, porque redimensiona a xanela tamén cun menú aberto, e empezar a redimensionar pecha o menú ([ADR 0021](../adr/0021-os-menus-e-o-menu-da-tab.md), decisión 9).
 - **As partes libres, despois do menú**: cun menú aberto, un clic nelas é un clic fóra del, que só o pecha, e non empeza a arrastrar nin maximiza a xanela.
 
+- **O mesmo ca `part_at`, sen ela.** Debaixo da banda, fóra dos botóns da xanela, `part_at` dá unha parte de meiga só nas columnas que garda `parts`: as dos botóns, que tamén mira só pola columna, e a da fila, ata onde a mostra a franxa, onde os sitios van seguidos, sen ocos, e sempre hai un elemento ([`row_area`](#a-fila-na-franxa-row_area)). No resto dá `Empty`. Así, `TitleBar` non necesita a fila, que vai nun vector, e segue sendo `Copy`. A proba `windows_gets_for_each_point_what_the_layout_of_the_bar_says` compara as dúas respostas en todos os puntos de cinco barras.
 - **A esquina** non escala: son 19 píxeles desde o lado esquerdo da xanela a calquera DPI, coma co marco de Windows (decisión 2). Pero `hit` mide desde o lado esquerdo da área cliente, e entre os dous está o marco da esquerda, así que meiga-win pásalle 19 menos o grosor dese marco: a 96 DPI, cun marco de 8, 11. As probas usan 10.
-- `i32::try_from(…).unwrap_or(i32::MAX)` converte a banda nunha coordenada, coma faría [`coord`](#os-axudantes-base_dpi-scale-e-coord), que este módulo non trae: ningunha banda chega a `i32::MAX`.
+- Desde a 6.2, a banda chega xa coma unha coordenada: convértea [`new`](#titlebar-e-new), unha vez. Ata a 6.1, convertíaa `hit` en cada pregunta, con `i32::try_from(…).unwrap_or(i32::MAX)`.
 
 Cunha barra de tres tabs en 1015 píxeles a 96 DPI, a do [exemplo de `tabbar.rs`](#cratesmeiga-coresrcuitabbarrs), e a esquina en 10, `maximized_the_bar_drags_the_window_and_its_top_row_belongs_to_what_is_below` comproba, sen banda, os puntos de máis abaixo. Ata a 5.1, a barra destas probas era a do exemplo de entón, de 983 píxeles; e na 5.2, ata `5e139f6`, seguiu sendo de 983, cos mesmos puntos, mentres o botón do explorador corría as tabs e os seus botóns 32 píxeles á dereita: (220, 10) xa non caía no × da primeira tab, nin (760, 20) no ▾, e a proba pasaba sen miralos. Desde `5e139f6`, é a do exemplo, e os puntos van 32 píxeles máis á dereita:
 
@@ -10808,7 +11402,7 @@ E coa banda e un menú de meiga aberto, `with_a_menu_open_the_bar_is_for_meiga_b
 
 ```rust
 pub fn menu_corner(&self) -> Point {
-    Point::new(0, i32::try_from(self.layout.height()).unwrap_or(i32::MAX))
+    Point::new(0, self.bar.bottom)
 }
 ```
 
@@ -10818,7 +11412,7 @@ pub fn menu_corner(&self) -> Point {
 - **Debaixo da barra enteira, coa banda.** Coa xanela restaurada, a banda vai enriba das tabs, así que un menú que empezase debaixo só da fila das tabs, á altura da fila, taparía a parte de abaixo delas. Maximizada, a banda mide 0, e o menú vai debaixo da fila.
 - **E non onde o abriría Windows,** debaixo de onde estaría a súa barra de título, enriba das tabs, e no seu modo menú, no que a tecla seguinte a Esc non lle chega ao programa da tab; nin na esquina de arriba á esquerda da xanela, coma o Windows Terminal ([ADR 0027 › Contexto](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md#contexto)).
 - **O lado esquerdo da área cliente**, coma no resto do módulo: o marco da esquerda queda fóra, e o menú empeza na primeira columna do terminal.
-- `i32::try_from(…).unwrap_or(i32::MAX)` converte o alto nunha coordenada, coma a banda en [`hit`](#o-que-é-cada-punto-hit): ningunha barra chega a `i32::MAX`.
+- Desde a 6.2, o bordo de abaixo da barra que garda, `bar.bottom`, xa é o alto da barra nunha coordenada ([`bar`](#a-barra-e-o-ancho-das-tabs-bar-room-viewport-e-fit)). Ata a 6.1, convertía o alto da disposición con `i32::try_from(…).unwrap_or(i32::MAX)`, coma a banda en [`hit`](#o-que-é-cada-punto-hit).
 
 ### O tamaño mínimo: `min_client`
 
@@ -10838,7 +11432,7 @@ pub fn min_client(dpi: u32, band: u32) -> Size {
 - `saturating_add` non desborda con ningunha banda. O tamaño é un [`Size`](#cratesmeiga-coresrcgeometryrs), en píxeles á escala da xanela.
 - **Quen o usa:** `WM_GETMINMAXINFO`, en meiga-win, pídeo co DPI da xanela e cunha banda do grosor do seu marco, e súmalle o marco de Windows: dúas veces de ancho, polos dous lados, e unha de alto, polo de abaixo; arriba, a banda xa vai dentro da área cliente. Con ese tamaño, Windows non deixa a xanela máis pequena, nin co rato nin con `SetWindowPos` ([Código › meiga-win › `window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs)).
 
-**Probas.** Cinco, con coordenadas exactas. `bar` fai a barra de título das probas cunha barra de tres tabs en 1015 píxeles a 96 DPI, a das probas da barra, coma di o seu comentario, a do [exemplo de `tabbar.rs`](#cratesmeiga-coresrcuitabbarrs), coa banda que se lle pida, e cun menú aberto ou non; ata a 5.1, e na 5.2 ata `5e139f6`, en 983. As tres de `hit` usan unha esquina de 10 píxeles. Só coas probas, co código de `94995c4`, a cobertura das liñas de `ui/titlebar.rs` é do 100 %.
+**Probas.** Seis, con coordenadas exactas, unha delas desde a 6.2. `bar` fai a barra de título das probas cunha barra de tres tabs en 1015 píxeles a 96 DPI, a das probas da barra, coma di o seu comentario, a do [exemplo de `tabbar.rs`](#cratesmeiga-coresrcuitabbarrs), coa banda que se lle pida, e cun menú aberto ou non; ata a 5.1, e na 5.2 ata `5e139f6`, en 983. As tres de `hit`, e desde a 6.2 a que a compara con `part_at`, usan unha esquina de 10 píxeles. Só coas probas, co código de `94995c4`, a cobertura das liñas de `ui/titlebar.rs` é do 100 %.
 
 | Proba | Que comproba |
 |---|---|
@@ -10847,6 +11441,7 @@ pub fn min_client(dpi: u32, band: u32) -> Size {
 | `with_a_menu_open_the_bar_is_for_meiga_but_the_edge_and_the_buttons_are_not` | Coa banda e un menú aberto, a terceira táboa: as partes libres son a área cliente, pero a banda segue sendo o bordo de arriba, coa súa esquina, e o botón de pechar, o seu botón. |
 | `the_keyboard_opens_the_menu_of_the_window_below_the_bar` | `menu_corner`: (0, 40) coa banda de 8, debaixo da barra enteira, e non (0, 32), debaixo só da fila; (0, 32) sen banda, coma maximizada; e (0, 59) a 144 DPI, cunha tab en 1475 píxeles, coa banda de 11 e a fila de 48. |
 | `the_window_is_at_least_as_big_as_the_narrowest_bar` | `min_client`: 427 × 40 a 96 DPI, coa banda de 8; 535 × 40 a 120 DPI, sen banda, coa fila de 40; e 641 × 59 a 144 DPI, coa banda de 11 e a fila de 48. Ata a 5.1, 395, 495 e 593 de ancho. |
+| `windows_gets_for_each_point_what_the_layout_of_the_bar_says` | Desde a 6.2. Coma di o comentario de `expected`, Windows recibe para cada punto o que di del a disposición da barra: `expected` converte a resposta de [`part_at`](#o-que-hai-debaixo-dun-punto-part_at) coma o facía `hit` ata a 6.1. A proba compáraas en cada punto da barra e nos dun píxel arredor dela, de −1 a 1016 e de −1 ao alto da barra, cunha esquina de 10, cun menú aberto e sen el, en cinco barras de 1015 píxeles: tres tabs, sen banda e coa banda de 8; oito, coa banda de 8 e a franxa desprazada 50 píxeles; unha fila con dous grupos, sen banda, cunha tab, a etiqueta sen nome do primeiro e as súas dúas tabs, e a etiqueta de 63 píxeles do segundo, pregado coa tab activa, e o seu contador; e esa fila con sete tabs máis, a 125 %, coa banda de 9 e a franxa desprazada 70. |
 
 Oito copias do código cun erro feito a propósito cada unha fallan estas probas, cada unha coma se esperaba. Os números da táboa son os da 2.9: desde `5e139f6`, os puntos van 32 píxeles máis á dereita, e, desde a 5.2, o ancho mínimo é 32 píxeles máis.
 

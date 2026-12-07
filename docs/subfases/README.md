@@ -55,6 +55,7 @@ O diario do proxecto. meiga avanza en fases pequenas, e cada fase divídese en *
 | 5.6 | Rutas de WSL | [PR #51](https://github.com/NewHouses/meiga/pull/51) | [5.6-wsl.md](5.6-wsl.md) |
 | 5.7 | Porta do explorador | [PR #53](https://github.com/NewHouses/meiga/pull/53) | [5.7-porta.md](5.7-porta.md) |
 | 6.1 | Modelo de grupos | [PR #54](https://github.com/NewHouses/meiga/pull/54) | [6.1-modelo.md](6.1-modelo.md) |
+| 6.2 | Visualización | [PR #55](https://github.com/NewHouses/meiga/pull/55) | [6.2-visual.md](6.2-visual.md) |
 
 ## Mantemento
 
