@@ -11,18 +11,36 @@
 //! went down in the menu, or with Enter or Space while it is highlighted;
 //! the menu closes then.
 //!
+//! Since subphase 6.3, an item can open a submenu on its side, as in
+//! Windows (ADR 0046): a click on it, →, Enter or Space open it at once,
+//! with its first item highlighted if the keyboard opened it, and the
+//! pointer on it opens it after the pause of the menus of Windows. On
+//! another item, the pointer closes it after that pause too, unless it comes
+//! back first; ← and Esc close it at once, and the item that opened it stays
+//! highlighted. The keys go to the submenu once it has a highlight. The
+//! items can have a square of colour before their text, and the ones that
+//! open a submenu, a chevron after it. In a menu with neighbours, as the
+//! menus of the groups, ← and → ask for them when they neither open nor
+//! close a submenu, as in a menu bar of Windows; → also does it from the
+//! submenu.
+//!
 //! The menu only draws what changed: all of it when it opens and when it
-//! closes, and the items whose highlight changes.
+//! closes, the submenu when it opens and when it closes, and the items whose
+//! highlight changes.
 
 use std::mem;
+use std::time::{Duration, Instant};
 
 use meiga_core::color::Rgb;
 use meiga_core::geometry::{Point, Rect, Size};
 use meiga_core::input::KeyEvent;
 use meiga_core::mouse::Button;
 use meiga_core::text::{self, CellChar};
-use meiga_core::ui::menu::{Anchor, Entry, Layout, Menu, Step};
+use meiga_core::ui::menu::{Anchor, Entry, Layout, Menu, Neighbour, Step};
+use meiga_core::ui::tabbar::Side;
 use meiga_render::{Canvas, Font, FontStyle};
+
+use crate::tabbar::draw_side_chevron;
 
 /// The colours, until they can be configured (subphase 8.3), next to the
 /// ones of the tab bar.
@@ -33,25 +51,81 @@ const LINE: Rgb = Rgb::new(0x2b, 0x2f, 0x37);
 const TEXT: Rgb = Rgb::new(0xd4, 0xd7, 0xdd);
 const DISABLED: Rgb = Rgb::new(0x5c, 0x62, 0x6d);
 
+/// How long the pointer waits on an item before it opens its submenu, or
+/// closes the one that is open, until the window says what Windows waits:
+/// its default value.
+const DELAY: Duration = Duration::from_millis(400);
+
 /// The virtual-key codes of the keys of a menu.
 const VK_RETURN: u16 = 0x0d;
 const VK_ESCAPE: u16 = 0x1b;
 const VK_SPACE: u16 = 0x20;
 const VK_END: u16 = 0x23;
 const VK_HOME: u16 = 0x24;
+const VK_LEFT: u16 = 0x25;
 const VK_UP: u16 = 0x26;
+const VK_RIGHT: u16 = 0x27;
 const VK_DOWN: u16 = 0x28;
+
+/// A menu that is open, the first one or a submenu, and where it goes.
+struct Level<A> {
+    menu: Menu<A>,
+    layout: Layout,
+}
+
+/// A submenu that is open, and the item of the menu that opened it.
+struct Sub<A> {
+    parent: usize,
+    level: Level<A>,
+}
+
+/// One of the two menus that can be open.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Which {
+    First,
+    Sub,
+}
+
+/// What the pause of the pointer brings: the submenu of the item at this
+/// index opens, or the submenu that is open closes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Change {
+    Open(usize),
+    Close,
+}
 
 /// An open menu.
 struct Shown<A> {
-    menu: Menu<A>,
-    layout: Layout,
+    first: Level<A>,
+    sub: Option<Sub<A>>,
     /// The button that went down in the menu and did not go up yet: the
     /// window captures the mouse meanwhile.
     pressed: Option<Button>,
     /// Whether the pointer moved in the window since the menu opened, or
     /// since it left the window.
     pointer: bool,
+    /// What the pause of the pointer brings, and when.
+    waiting: Option<(Change, Instant)>,
+    /// The scale, the size of the cells and the client area of the window,
+    /// for the submenus.
+    dpi: u32,
+    cell: Size,
+    bounds: Rect,
+}
+
+impl<A> Shown<A> {
+    fn level_mut(&mut self, which: Which) -> Option<&mut Level<A>> {
+        match which {
+            Which::First => Some(&mut self.first),
+            Which::Sub => self.sub.as_mut().map(|sub| &mut sub.level),
+        }
+    }
+
+    /// The item of the menu that opened the submenu that is open, if one
+    /// is.
+    fn parent(&self) -> Option<usize> {
+        self.sub.as_ref().map(|sub| sub.parent)
+    }
 }
 
 /// A menu of the window, open or closed, whose items ask for `A`.
@@ -61,6 +135,9 @@ pub struct MenuView<A> {
     damage: Vec<Rect>,
     /// The cells of a label, kept to avoid an allocation for each one.
     cells: Vec<CellChar>,
+    /// How long the pointer waits on an item before it opens or closes a
+    /// submenu.
+    delay: Duration,
 }
 
 impl<A: Copy> MenuView<A> {
@@ -69,7 +146,14 @@ impl<A: Copy> MenuView<A> {
             shown: None,
             damage: Vec::new(),
             cells: Vec::new(),
+            delay: DELAY,
         }
+    }
+
+    /// The pointer waits `delay` on an item before it opens or closes a
+    /// submenu: what Windows waits for its menus.
+    pub const fn set_delay(&mut self, delay: Duration) {
+        self.delay = delay;
     }
 
     pub const fn is_open(&self) -> bool {
@@ -83,13 +167,13 @@ impl<A: Copy> MenuView<A> {
             .is_some_and(|shown| shown.pressed.is_some())
     }
 
-    /// Opens a menu of `entries`, instead of the one that may be open, at
-    /// `dpi`, with text in cells of `cell` pixels, where `anchor` says,
-    /// inside `bounds`. The keyboard, which opens it with `keyboard`,
-    /// highlights its first item.
+    /// Opens `menu`, instead of the one that may be open, at `dpi`, with
+    /// text in cells of `cell` pixels, where `anchor` says, inside
+    /// `bounds`. The keyboard, which opens it with `keyboard`, highlights
+    /// its first item.
     pub fn open(
         &mut self,
-        entries: Vec<Entry<A>>,
+        mut menu: Menu<A>,
         dpi: u32,
         cell: Size,
         anchor: Anchor,
@@ -97,68 +181,125 @@ impl<A: Copy> MenuView<A> {
         keyboard: bool,
     ) {
         self.close();
-        let layout = Layout::new(&entries, dpi, cell, anchor, bounds);
-        let mut menu = Menu::new(entries);
+        let layout = Layout::new(menu.entries(), dpi, cell, anchor, bounds);
         if keyboard {
             menu.step(Step::First);
         }
         self.damage(layout.menu());
         self.shown = Some(Shown {
-            menu,
-            layout,
+            first: Level { menu, layout },
+            sub: None,
             pressed: None,
             pointer: false,
+            waiting: None,
+            dpi,
+            cell,
+            bounds,
         });
     }
 
-    /// Closes the menu, if it is open: the next frame draws what it covered.
-    /// Returns whether it was open.
+    /// Closes the menu, if it is open, and its submenu: the next frame
+    /// draws what they covered. Returns whether it was open.
     pub fn close(&mut self) -> bool {
-        match self.shown.take() {
-            Some(shown) => {
-                self.damage(shown.layout.menu());
-                true
-            }
-            None => false,
+        let Some(shown) = self.shown.take() else {
+            return false;
+        };
+        self.damage(shown.first.layout.menu());
+        if let Some(sub) = shown.sub {
+            self.damage(sub.level.layout.menu());
         }
+        true
     }
 
-    /// Whether the menu covers all of `area`.
+    /// Whether the menu, or its submenu, covers all of `area`.
     pub fn covers(&self, area: Rect) -> bool {
-        self.shown
-            .as_ref()
-            .is_some_and(|shown| shown.layout.menu().contains(area))
+        self.shown.as_ref().is_some_and(|shown| {
+            shown.first.layout.menu().contains(area)
+                || shown
+                    .sub
+                    .as_ref()
+                    .is_some_and(|sub| sub.level.layout.menu().contains(area))
+        })
     }
 
-    /// The pointer moved to `at`, in the window: it highlights the item
-    /// under it, if it can be chosen. Returns whether it is its first move
-    /// since the menu opened, or since it left the window, whose leave the
-    /// window has to follow then.
-    pub fn moved(&mut self, at: Point) -> bool {
+    /// The pointer moved to `at`, in the window, at `now`: it highlights
+    /// the item under it, if it can be chosen. On an item that opens a
+    /// submenu, it opens it after the pause; on another item, it closes the
+    /// submenu that is open after it, unless it comes back first; and out
+    /// of the items, the item of that submenu stays highlighted. Returns
+    /// whether it is its first move since the menu opened, or since it left
+    /// the window, whose leave the window has to follow then.
+    pub fn moved(&mut self, at: Point, now: Instant) -> bool {
+        let delay = self.delay;
         let Some(shown) = &mut self.shown else {
             return false;
         };
         let entered = !mem::replace(&mut shown.pointer, true);
-        let index = shown.layout.entry_at(at);
-        self.hover(index);
+        if let Some(sub) = &shown.sub
+            && sub.level.layout.menu().contains_point(at)
+        {
+            let index = sub.level.layout.entry_at(at);
+            shown.waiting = None;
+            self.hover(Which::Sub, index);
+            return entered;
+        }
+        let index = shown.first.layout.entry_at(at);
+        let parent = shown.parent();
+        let entries = shown.first.menu.entries();
+        // An item, also a disabled one, but not a separator.
+        let item = index.filter(|&index| {
+            entries
+                .get(index)
+                .is_some_and(|entry| entry.label().is_some())
+        });
+        let choosable = index.filter(|&index| entries.get(index).is_some_and(Entry::is_enabled));
+        let opens = index.filter(|&index| shown.first.menu.submenu(index).is_some());
+        // `None` keeps what waits.
+        let wanted = match (item, opens, parent) {
+            (_, Some(item), Some(parent)) if item == parent => Some(None),
+            (_, Some(item), _) => Some(Some(Change::Open(item))),
+            (Some(_), None, Some(_)) => Some(Some(Change::Close)),
+            (None, None, Some(_)) => None,
+            (_, None, None) => Some(None),
+        };
+        match wanted {
+            Some(Some(change)) if shown.waiting.map(|(waiting, _)| waiting) != Some(change) => {
+                shown.waiting = now.checked_add(delay).map(|at| (change, at));
+            }
+            Some(None) => shown.waiting = None,
+            _ => {}
+        }
+        self.hover(Which::Sub, None);
+        self.hover(Which::First, choosable.or(parent));
         entered
     }
 
-    /// The pointer left the window.
+    /// The pointer left the window: nothing waits any more, and only the
+    /// item of the submenu that is open, if one is, stays highlighted.
     pub fn left(&mut self) {
-        if let Some(shown) = &mut self.shown {
-            shown.pointer = false;
-        }
-        self.hover(None);
+        let Some(shown) = &mut self.shown else {
+            return;
+        };
+        shown.pointer = false;
+        shown.waiting = None;
+        let parent = shown.parent();
+        self.hover(Which::Sub, None);
+        self.hover(Which::First, parent);
     }
 
-    /// `button` went down at `at`: outside the menu, it closes it, and in
-    /// it, the left or the right button presses it.
+    /// `button` went down at `at`: outside the menu and its submenu, it
+    /// closes them, and in them, the left or the right button presses
+    /// them.
     pub fn down(&mut self, button: Button, at: Point) {
         let Some(shown) = &mut self.shown else {
             return;
         };
-        if !shown.layout.menu().contains_point(at) {
+        let inside = shown.first.layout.menu().contains_point(at)
+            || shown
+                .sub
+                .as_ref()
+                .is_some_and(|sub| sub.level.layout.menu().contains_point(at));
+        if !inside {
             self.close();
         } else if shown.pressed.is_none() && button != Button::Middle {
             shown.pressed = Some(button);
@@ -167,17 +308,31 @@ impl<A: Copy> MenuView<A> {
 
     /// `button` went up at `at`. Returns the action of the item under it,
     /// if the button went down in the menu and the item can be chosen: the
-    /// menu closes then.
+    /// menu closes then. On an item that opens a submenu, it opens it at
+    /// once.
     pub fn up(&mut self, button: Button, at: Point) -> Option<A> {
         let shown = self.shown.as_mut()?;
         if shown.pressed != Some(button) {
             return None;
         }
         shown.pressed = None;
-        let chosen = shown
-            .layout
-            .entry_at(at)
-            .and_then(|index| shown.menu.action(index));
+        if let Some(sub) = &shown.sub
+            && sub.level.layout.menu().contains_point(at)
+        {
+            let chosen = sub
+                .level
+                .layout
+                .entry_at(at)
+                .and_then(|index| sub.level.menu.action(index));
+            return self.choose(chosen);
+        }
+        let index = shown.first.layout.entry_at(at);
+        if let Some(index) = index.filter(|&index| shown.first.menu.submenu(index).is_some()) {
+            shown.waiting = None;
+            self.open_sub(index, false);
+            return None;
+        }
+        let chosen = index.and_then(|index| shown.first.menu.action(index));
         self.choose(chosen)
     }
 
@@ -189,33 +344,100 @@ impl<A: Copy> MenuView<A> {
         }
     }
 
-    /// A key went down: the arrows, Home and End move the highlight, Esc
-    /// closes the menu, and Enter and Space return the action of the item
-    /// that is highlighted, and close it. The other keys do nothing.
+    /// A key went down: the arrows up and down, Home and End move the
+    /// highlight, in the submenu once it has one; →, Enter and Space open
+    /// the submenu of the item that is highlighted, and ← and Esc close it;
+    /// Esc closes the menu, without a submenu; Enter and Space return the
+    /// action of the item that is highlighted, and close the menu; and ← and
+    /// →, when they neither open nor close a submenu, return what the
+    /// neighbours of the menu ask for, if it has them, and close it. The
+    /// other keys do nothing. Nothing waits for the pointer any more.
     pub fn key(&mut self, event: &KeyEvent) -> Option<A> {
         let shown = self.shown.as_mut()?;
         if !event.down {
             return None;
         }
+        shown.waiting = None;
+        let in_sub = shown
+            .sub
+            .as_ref()
+            .is_some_and(|sub| sub.level.menu.highlighted().is_some());
+        let opens = shown
+            .first
+            .menu
+            .highlighted()
+            .filter(|&index| shown.first.menu.submenu(index).is_some());
         let step = match event.key {
             VK_UP => Step::Previous,
             VK_DOWN => Step::Next,
             VK_HOME => Step::First,
             VK_END => Step::Last,
+            VK_RIGHT => {
+                if let (false, Some(index)) = (in_sub, opens) {
+                    self.open_sub(index, true);
+                    return None;
+                }
+                let next = shown.first.menu.neighbour(Neighbour::Next);
+                return self.choose(next);
+            }
+            VK_LEFT => {
+                if shown.sub.is_some() {
+                    self.close_sub();
+                    return None;
+                }
+                let previous = shown.first.menu.neighbour(Neighbour::Previous);
+                return self.choose(previous);
+            }
             VK_RETURN | VK_SPACE => {
-                let chosen = shown.menu.chosen();
+                if in_sub {
+                    let chosen = shown.sub.as_ref().and_then(|sub| sub.level.menu.chosen());
+                    return self.choose(chosen);
+                }
+                if let Some(index) = opens {
+                    self.open_sub(index, true);
+                    return None;
+                }
+                let chosen = shown.first.menu.chosen();
                 return self.choose(chosen);
             }
             VK_ESCAPE => {
-                self.close();
+                if shown.sub.is_some() {
+                    self.close_sub();
+                } else {
+                    self.close();
+                }
                 return None;
             }
             _ => return None,
         };
-        let old = shown.menu.highlighted();
-        if shown.menu.step(step) {
-            let new = shown.menu.highlighted();
-            self.highlight_changed(old, new);
+        if in_sub {
+            self.step(Which::Sub, step);
+        } else {
+            self.step(Which::First, step);
+            // The highlight left the item of the submenu: it closes.
+            if let Some(shown) = &self.shown
+                && shown.parent().is_some()
+                && shown.parent() != shown.first.menu.highlighted()
+            {
+                self.close_sub();
+            }
+        }
+        None
+    }
+
+    /// Opens or closes the submenu, if the pause of the pointer brings it
+    /// at `now`. Returns when to come back: when the pause ends, if it has
+    /// not ended.
+    pub fn tick(&mut self, now: Instant) -> Option<Instant> {
+        let shown = self.shown.as_mut()?;
+        let (change, at) = shown.waiting?;
+        if now < at {
+            return Some(at);
+        }
+        shown.waiting = None;
+        match change {
+            Change::Open(index) => self.open_sub(index, false),
+            Change::Close => self.close_sub(),
         }
         None
     }
@@ -232,66 +454,64 @@ impl<A: Copy> MenuView<A> {
         }
     }
 
-    /// Draws the part of the menu that is inside the clip of `canvas`, with
-    /// `font`, if it is open.
+    /// Draws the part of the menu, and of its submenu, that is inside the
+    /// clip of `canvas`, with `font`, if it is open.
     pub fn draw(&mut self, canvas: &mut Canvas<'_>, font: &mut Font) {
         let Self { shown, cells, .. } = self;
-        let Some(Shown { menu, layout, .. }) = shown else {
+        let Some(shown) = shown else {
             return;
         };
-        let rect = layout.menu();
-        if !canvas.clip().intersects(rect) {
+        draw_level(canvas, font, cells, &shown.first);
+        if let Some(sub) = &shown.sub {
+            draw_level(canvas, font, cells, &sub.level);
+        }
+    }
+
+    /// Opens the submenu of the item at `index` of the menu, instead of the
+    /// one that may be open, beside the item, which stays highlighted; with
+    /// its first item highlighted if the keyboard opens it. If it is open,
+    /// the keyboard highlights its first item.
+    fn open_sub(&mut self, index: usize, keyboard: bool) {
+        let Some(shown) = &self.shown else {
+            return;
+        };
+        if shown.parent() == Some(index) {
+            if keyboard {
+                self.step(Which::Sub, Step::First);
+            }
             return;
         }
-        canvas.outline(rect, layout.border(), BORDER);
-        // The border is a few pixels.
-        let border = layout.border() as i32;
-        canvas.fill(
-            Rect::new(
-                rect.left + border,
-                rect.top + border,
-                rect.right - border,
-                rect.bottom - border,
-            ),
-            BACKGROUND,
-        );
-        let cell = font.cell();
-        for (index, entry) in menu.entries().iter().enumerate() {
-            let Entry::Item {
-                label,
-                enabled,
-                bold,
-                ..
-            } = entry
-            else {
-                canvas.fill(layout.line(index), LINE);
-                continue;
-            };
-            let background = if menu.highlighted() == Some(index) {
-                canvas.fill(layout.highlight(index), HIGHLIGHT);
-                HIGHLIGHT
-            } else {
-                BACKGROUND
-            };
-            let room = layout.text(index);
-            if !canvas.clip().intersects(room) {
-                continue;
-            }
-            let columns = room.width() / cell.width.max(1);
-            text::fit(label, columns as usize, cells);
-            // A cell is a few dozen pixels.
-            let top = room.top + (room.height() as i32 - cell.height as i32) / 2;
-            font.draw(
-                &mut canvas.clipped(room),
-                Point::new(room.left, top),
-                cells,
-                FontStyle {
-                    bold: *bold,
-                    italic: false,
-                },
-                if *enabled { TEXT } else { DISABLED },
-                background,
-            );
+        self.close_sub();
+        let Some(shown) = &mut self.shown else {
+            return;
+        };
+        let Some(entries) = shown.first.menu.submenu(index) else {
+            return;
+        };
+        let entries = entries.to_vec();
+        let anchor = Anchor::Beside {
+            item: shown.first.layout.entry(index),
+            menu: shown.first.layout.menu(),
+        };
+        let layout = Layout::new(&entries, shown.dpi, shown.cell, anchor, shown.bounds);
+        let mut menu = Menu::new(entries);
+        if keyboard {
+            menu.step(Step::First);
+        }
+        let area = layout.menu();
+        shown.sub = Some(Sub {
+            parent: index,
+            level: Level { menu, layout },
+        });
+        self.damage(area);
+        self.hover(Which::First, Some(index));
+    }
+
+    /// Closes the submenu that is open, if one is: the next frame draws
+    /// what it covered.
+    fn close_sub(&mut self) {
+        if let Some(sub) = self.shown.as_mut().and_then(|shown| shown.sub.take()) {
+            self.damage(sub.level.layout.menu());
         }
     }
 
@@ -303,36 +523,131 @@ impl<A: Copy> MenuView<A> {
         action
     }
 
-    /// Highlights the entry at `index`, if it can be chosen, and otherwise
-    /// nothing.
-    fn hover(&mut self, index: Option<usize>) {
-        let Some(shown) = &mut self.shown else {
+    /// Highlights the entry at `index` of `which` menu, if it can be
+    /// chosen, and otherwise nothing.
+    fn hover(&mut self, which: Which, index: Option<usize>) {
+        let Self { shown, damage, .. } = self;
+        let Some(level) = shown.as_mut().and_then(|shown| shown.level_mut(which)) else {
             return;
         };
-        let old = shown.menu.highlighted();
-        if shown.menu.hover(index) {
-            let new = shown.menu.highlighted();
-            self.highlight_changed(old, new);
+        let old = level.menu.highlighted();
+        if level.menu.hover(index) {
+            highlight_changed(damage, level, old);
         }
     }
 
-    /// The highlight moved from `old` to `new`: both items are drawn again.
-    fn highlight_changed(&mut self, old: Option<usize>, new: Option<usize>) {
-        let Some(shown) = &self.shown else {
+    /// Moves the highlight of `which` menu as the keyboard asks.
+    fn step(&mut self, which: Which, step: Step) {
+        let Self { shown, damage, .. } = self;
+        let Some(level) = shown.as_mut().and_then(|shown| shown.level_mut(which)) else {
             return;
         };
-        let areas = [old, new].map(|index| index.map(|index| shown.layout.highlight(index)));
-        for area in areas.into_iter().flatten() {
-            self.damage(area);
+        let old = level.menu.highlighted();
+        if level.menu.step(step) {
+            highlight_changed(damage, level, old);
         }
     }
 
     /// `area` changed: the next frame draws it, unless it draws an area
     /// around it already.
     fn damage(&mut self, area: Rect) {
-        if !area.is_empty() && !self.damage.iter().any(|damage| damage.contains(area)) {
-            self.damage.push(area);
+        add_damage(&mut self.damage, area);
+    }
+}
+
+/// The highlight of `level` moved from `old`: both items are drawn again.
+fn highlight_changed<A: Copy>(damage: &mut Vec<Rect>, level: &Level<A>, old: Option<usize>) {
+    for index in [old, level.menu.highlighted()].into_iter().flatten() {
+        add_damage(damage, level.layout.highlight(index));
+    }
+}
+
+/// Adds `area` to `damage`, unless an area there has it already.
+fn add_damage(damage: &mut Vec<Rect>, area: Rect) {
+    if !area.is_empty() && !damage.iter().any(|damage| damage.contains(area)) {
+        damage.push(area);
+    }
+}
+
+/// Draws the part of `level` that is inside the clip of `canvas`, with
+/// `font`, keeping the cells of a label in `cells`: its frame, its entries,
+/// its highlight, and the squares of colour and the chevrons of its items.
+fn draw_level<A: Copy>(
+    canvas: &mut Canvas<'_>,
+    font: &mut Font,
+    cells: &mut Vec<CellChar>,
+    level: &Level<A>,
+) {
+    let Level { menu, layout } = level;
+    let rect = layout.menu();
+    if !canvas.clip().intersects(rect) {
+        return;
+    }
+    canvas.outline(rect, layout.border(), BORDER);
+    // The border is a few pixels.
+    let border = layout.border() as i32;
+    canvas.fill(
+        Rect::new(
+            rect.left + border,
+            rect.top + border,
+            rect.right - border,
+            rect.bottom - border,
+        ),
+        BACKGROUND,
+    );
+    let cell = font.cell();
+    for (index, entry) in menu.entries().iter().enumerate() {
+        let (label, enabled, bold) = match entry {
+            Entry::Item {
+                label,
+                enabled,
+                bold,
+                ..
+            } => (label, *enabled, *bold),
+            Entry::Submenu { label, enabled, .. } => (label, *enabled, false),
+            Entry::Separator => {
+                canvas.fill(layout.line(index), LINE);
+                continue;
+            }
+        };
+        let background = if menu.highlighted() == Some(index) {
+            canvas.fill(layout.highlight(index), HIGHLIGHT);
+            HIGHLIGHT
+        } else {
+            BACKGROUND
+        };
+        let ink = if enabled { TEXT } else { DISABLED };
+        if let Some(color) = entry.color() {
+            canvas.fill(layout.swatch(index), color);
         }
+        if entry.is_submenu() {
+            draw_side_chevron(
+                canvas,
+                layout.chevron(index),
+                layout.stroke(),
+                ink,
+                Side::Right,
+            );
+        }
+        let room = layout.text(index);
+        if !canvas.clip().intersects(room) {
+            continue;
+        }
+        let columns = room.width() / cell.width.max(1);
+        text::fit(label, columns as usize, cells);
+        // A cell is a few dozen pixels.
+        let top = room.top + (room.height() as i32 - cell.height as i32) / 2;
+        font.draw(
+            &mut canvas.clipped(room),
+            Point::new(room.left, top),
+            cells,
+            FontStyle {
+                bold,
+                italic: false,
+            },
+            ink,
+            background,
+        );
     }
 }
 
@@ -361,9 +676,13 @@ mod tests {
     /// from y = 53 to 85, 88 to 120, 120 to 152 and 152 to 184, and their
     /// highlights 2 pixels shorter above and below, from x = 105 to 288.
     fn open(keyboard: bool) -> MenuView<u8> {
+        open_menu(Menu::new(entries()), keyboard)
+    }
+
+    fn open_menu(menu: Menu<u8>, keyboard: bool) -> MenuView<u8> {
         let mut view = MenuView::new();
         view.open(
-            entries(),
+            menu,
             96,
             Size::new(7, 16),
             Anchor::At(Point::new(100, 50)),
@@ -396,30 +715,33 @@ mod tests {
 
     #[test]
     fn it_draws_all_of_it_when_it_opens_and_closes_and_only_the_highlights_between() {
+        let now = Instant::now();
         let mut view = open(false);
         assert!(view.is_open());
         assert_eq!(damage(&mut view), [MENU]);
         // The first move in the window, onto the first item: the window
         // follows the leave of the pointer from now on.
-        assert!(view.moved(Point::new(150, 60)));
+        assert!(view.moved(Point::new(150, 60), now));
         assert_eq!(damage(&mut view), [FIRST]);
-        assert!(!view.moved(Point::new(160, 70)));
+        assert!(!view.moved(Point::new(160, 70), now));
         assert!(!view.has_damage());
         // Onto the second item: both are drawn again.
-        view.moved(Point::new(150, 100));
+        view.moved(Point::new(150, 100), now);
         assert_eq!(damage(&mut view), [FIRST, SECOND]);
         // The disabled item highlights nothing, and outside the menu
         // neither.
-        view.moved(Point::new(150, 130));
+        view.moved(Point::new(150, 130), now);
         assert_eq!(damage(&mut view), [SECOND]);
-        assert!(!view.moved(Point::new(500, 130)));
+        assert!(!view.moved(Point::new(500, 130), now));
         assert!(!view.has_damage());
         // The pointer leaves the window, and comes back.
-        view.moved(Point::new(150, 60));
+        view.moved(Point::new(150, 60), now);
         damage(&mut view);
         view.left();
         assert_eq!(damage(&mut view), [FIRST]);
-        assert!(view.moved(Point::new(500, 130)));
+        assert!(view.moved(Point::new(500, 130), now));
+        // Without submenus, nothing waits.
+        assert_eq!(view.tick(now), None);
         assert!(view.close());
         assert!(!view.close());
         assert_eq!(damage(&mut view), [MENU]);
@@ -476,6 +798,9 @@ mod tests {
         view.down(Button::Left, Point::new(150, 60));
         assert_eq!(view.up(Button::Left, Point::new(150, 60)), None);
         assert_eq!(view.key(&key(VK_RETURN)), None);
+        assert_eq!(view.tick(Instant::now()), None);
+        view.left();
+        assert!(!view.moved(Point::new(150, 60), Instant::now()));
         assert!(!view.has_damage());
     }
 
@@ -497,13 +822,16 @@ mod tests {
         let mut view = open(true);
         view.key(&key(VK_END));
         view.key(&key(VK_UP));
-        // The other keys, and the ones that go up, do nothing.
+        // The other keys, and the ones that go up, do nothing; nor do the
+        // arrows to the sides, without a submenu nor neighbours.
         assert_eq!(view.key(&key(0x41)), None);
         let up = KeyEvent {
             down: false,
             ..key(VK_RETURN)
         };
         assert_eq!(view.key(&up), None);
+        assert_eq!(view.key(&key(VK_LEFT)), None);
+        assert_eq!(view.key(&key(VK_RIGHT)), None);
         assert!(view.is_open());
         assert_eq!(view.key(&key(VK_RETURN)), Some(2));
 
@@ -525,20 +853,255 @@ mod tests {
         assert!(!MenuView::<u8>::new().covers(FIRST));
     }
 
+    const BLUE: Rgb = Rgb::new(0xa8, 0xbc, 0xff);
+    const PURPLE: Rgb = Rgb::new(0xcb, 0x93, 0xff);
+
+    /// A menu of a group: "Rename group", "Colour", which opens the colours,
+    /// a separator, "Ungroup", and "Close group", disabled. At (100, 50), it
+    /// is 132 wide: its items are from y = 53 to 85, 85 to 117, 120 to 152
+    /// and 152 to 184, and its colours open on its right, from x = 232, its
+    /// first one level with "Colour".
+    fn group() -> Menu<u8> {
+        Menu::new(vec![
+            Entry::item("Rename group", 1, true),
+            Entry::submenu(
+                "Colour",
+                vec![
+                    Entry::item("Blue", 10, true).swatch(BLUE).bold(),
+                    Entry::item("Purple", 11, true).swatch(PURPLE),
+                ],
+                true,
+            ),
+            Entry::Separator,
+            Entry::item("Ungroup", 2, true),
+            Entry::item("Close group", 3, false),
+        ])
+    }
+
+    const GROUP_MENU: Rect = Rect::new(100, 50, 232, 187);
+    const RENAME: Rect = Rect::new(105, 55, 227, 83);
+    const COLOUR: Rect = Rect::new(105, 87, 227, 115);
+    const UNGROUP: Rect = Rect::new(105, 122, 227, 150);
+    /// The colours: 94 wide, from y = 82, their items from 85 to 117 and
+    /// 117 to 149.
+    const COLOURS: Rect = Rect::new(232, 82, 326, 152);
+    const BLUE_ITEM: Rect = Rect::new(237, 87, 321, 115);
+    const PURPLE_ITEM: Rect = Rect::new(237, 119, 321, 147);
+
+    #[test]
+    fn the_keyboard_opens_a_submenu_beside_its_item_and_chooses_in_it() {
+        let mut view = open_menu(group(), true);
+        assert_eq!(damage(&mut view), [GROUP_MENU]);
+        view.key(&key(VK_DOWN));
+        damage(&mut view);
+        // →: the colours, with the first one highlighted, and the keys go
+        // to them.
+        assert_eq!(view.key(&key(VK_RIGHT)), None);
+        assert_eq!(damage(&mut view), [COLOURS]);
+        assert!(view.covers(BLUE_ITEM));
+        view.key(&key(VK_DOWN));
+        assert_eq!(damage(&mut view), [BLUE_ITEM, PURPLE_ITEM]);
+        // ←: back to "Colour", which stays highlighted.
+        assert_eq!(view.key(&key(VK_LEFT)), None);
+        assert_eq!(damage(&mut view), [COLOURS]);
+        assert!(!view.covers(BLUE_ITEM));
+        // Enter opens them again, and chooses in them.
+        assert_eq!(view.key(&key(VK_RETURN)), None);
+        assert_eq!(damage(&mut view), [COLOURS]);
+        view.key(&key(VK_END));
+        assert_eq!(view.key(&key(VK_SPACE)), Some(11));
+        assert!(!view.is_open());
+        assert_eq!(
+            damage(&mut view),
+            [BLUE_ITEM, PURPLE_ITEM, GROUP_MENU, COLOURS]
+        );
+
+        // Esc closes the submenu first, and then the menu.
+        let mut view = open_menu(group(), true);
+        view.key(&key(VK_DOWN));
+        view.key(&key(VK_SPACE));
+        assert_eq!(view.key(&key(VK_ESCAPE)), None);
+        assert!(view.is_open());
+        assert!(!view.covers(BLUE_ITEM));
+        assert_eq!(view.key(&key(VK_ESCAPE)), None);
+        assert!(!view.is_open());
+
+        // A submenu that the pointer opened, without a highlight: the keys
+        // move in the menu, and moving away from "Colour" closes it.
+        let mut view = open_menu(group(), true);
+        view.key(&key(VK_DOWN));
+        let click = |view: &mut MenuView<u8>| {
+            view.down(Button::Left, Point::new(150, 100));
+            view.up(Button::Left, Point::new(150, 100));
+        };
+        damage(&mut view);
+        click(&mut view);
+        assert_eq!(damage(&mut view), [COLOURS]);
+        view.key(&key(VK_DOWN));
+        assert_eq!(damage(&mut view), [COLOUR, UNGROUP, COLOURS]);
+        assert!(!view.covers(BLUE_ITEM));
+        // → on it highlights its first item, and the keys go to it, round.
+        view.key(&key(VK_UP));
+        click(&mut view);
+        damage(&mut view);
+        view.key(&key(VK_RIGHT));
+        assert_eq!(damage(&mut view), [BLUE_ITEM]);
+        view.key(&key(VK_DOWN));
+        view.key(&key(VK_DOWN));
+        assert!(view.covers(BLUE_ITEM));
+        assert_eq!(view.key(&key(VK_RETURN)), Some(10));
+    }
+
+    #[test]
+    fn the_pointer_opens_and_closes_a_submenu_after_the_pause() {
+        let now = Instant::now();
+        let later = |ms| now + Duration::from_millis(ms);
+        let mut view = open_menu(group(), false);
+        view.set_delay(Duration::from_millis(400));
+        damage(&mut view);
+        // On "Colour": it opens once the pause ends, and the item stays
+        // highlighted.
+        view.moved(Point::new(150, 100), now);
+        assert_eq!(damage(&mut view), [COLOUR]);
+        assert_eq!(view.tick(later(100)), Some(later(400)));
+        // Moving on the item does not wait again.
+        view.moved(Point::new(160, 101), later(200));
+        assert_eq!(view.tick(later(399)), Some(later(400)));
+        assert!(!view.has_damage());
+        assert_eq!(view.tick(later(400)), None);
+        assert_eq!(damage(&mut view), [COLOURS]);
+        assert_eq!(view.tick(later(500)), None);
+        // In the colours: the pointer highlights there, and "Colour" stays.
+        view.moved(Point::new(250, 130), later(600));
+        assert_eq!(damage(&mut view), [PURPLE_ITEM]);
+        // On another item of the menu: the colours close after the pause,
+        // unless the pointer comes back first.
+        view.moved(Point::new(150, 60), later(700));
+        assert_eq!(damage(&mut view), [PURPLE_ITEM, COLOUR, RENAME]);
+        assert_eq!(view.tick(later(800)), Some(later(1100)));
+        view.moved(Point::new(150, 100), later(900));
+        assert_eq!(view.tick(later(1100)), None);
+        assert!(view.covers(BLUE_ITEM));
+        // Over the separator, out of the items: nothing changes, and
+        // "Colour" stays highlighted.
+        damage(&mut view);
+        view.moved(Point::new(150, 119), later(1200));
+        assert_eq!(view.tick(later(1300)), None);
+        assert!(!view.has_damage());
+        view.moved(Point::new(150, 130), later(1400));
+        assert_eq!(view.tick(later(1799)), Some(later(1800)));
+        assert_eq!(view.tick(later(1800)), None);
+        assert!(!view.covers(BLUE_ITEM));
+        assert_eq!(damage(&mut view), [COLOUR, UNGROUP, COLOURS]);
+
+        // On "Colour" and away before the pause: nothing opens.
+        let mut view = open_menu(group(), false);
+        view.moved(Point::new(150, 100), now);
+        view.moved(Point::new(150, 130), later(100));
+        assert_eq!(view.tick(later(500)), None);
+        assert!(!view.covers(BLUE_ITEM));
+        // Without a pause, at the next frame; and the keys stop the waiting.
+        view.set_delay(Duration::ZERO);
+        view.moved(Point::new(150, 100), later(600));
+        view.key(&key(VK_HOME));
+        assert_eq!(view.tick(later(600)), None);
+        assert!(!view.covers(BLUE_ITEM));
+        view.moved(Point::new(150, 101), later(700));
+        assert_eq!(view.tick(later(700)), None);
+        assert!(view.covers(BLUE_ITEM));
+        // Leaving the window stops it too, and leaves only "Colour"
+        // highlighted.
+        view.moved(Point::new(250, 100), later(800));
+        view.moved(Point::new(150, 60), later(900));
+        damage(&mut view);
+        view.left();
+        assert_eq!(damage(&mut view), [RENAME, COLOUR]);
+        assert_eq!(view.tick(later(2000)), None);
+        assert!(view.covers(BLUE_ITEM));
+    }
+
+    #[test]
+    fn a_click_opens_a_submenu_at_once_and_chooses_in_it() {
+        let mut view = open_menu(group(), false);
+        damage(&mut view);
+        view.down(Button::Left, Point::new(150, 100));
+        assert_eq!(view.up(Button::Left, Point::new(150, 100)), None);
+        assert!(view.covers(BLUE_ITEM));
+        assert_eq!(damage(&mut view), [COLOURS, COLOUR]);
+        // Again: it stays open.
+        view.down(Button::Left, Point::new(150, 100));
+        assert_eq!(view.up(Button::Left, Point::new(150, 100)), None);
+        assert!(view.covers(BLUE_ITEM));
+        // A button in the colours presses the menu, and chooses there.
+        view.down(Button::Right, Point::new(250, 100));
+        assert!(view.is_pressed());
+        assert_eq!(view.up(Button::Right, Point::new(250, 130)), Some(11));
+        assert!(!view.is_open());
+        assert_eq!(damage(&mut view), [GROUP_MENU, COLOURS]);
+        // Outside both, it closes them.
+        let mut view = open_menu(group(), true);
+        view.key(&key(VK_DOWN));
+        view.key(&key(VK_RIGHT));
+        view.down(Button::Left, Point::new(400, 100));
+        assert!(!view.is_open());
+    }
+
+    #[test]
+    fn a_menu_with_neighbours_asks_for_them_with_the_side_arrows() {
+        let menu = |keyboard| open_menu(group().with_neighbours(20, 21), keyboard);
+        let mut view = menu(true);
+        assert_eq!(view.key(&key(VK_LEFT)), Some(20));
+        assert!(!view.is_open());
+        let mut view = menu(true);
+        assert_eq!(view.key(&key(VK_RIGHT)), Some(21));
+        assert!(!view.is_open());
+        // On "Colour", → opens the colours, and from them, → asks for the
+        // next menu; ← closes them first.
+        let mut view = menu(true);
+        view.key(&key(VK_DOWN));
+        assert_eq!(view.key(&key(VK_RIGHT)), None);
+        assert_eq!(view.key(&key(VK_LEFT)), None);
+        assert!(view.is_open());
+        assert_eq!(view.key(&key(VK_LEFT)), Some(20));
+        let mut view = menu(true);
+        view.key(&key(VK_DOWN));
+        view.key(&key(VK_RIGHT));
+        assert_eq!(view.key(&key(VK_RIGHT)), Some(21));
+        assert!(!view.is_open());
+        // Opened by the pointer, without a highlight in it, → highlights
+        // its first item instead.
+        let mut view = menu(false);
+        view.down(Button::Left, Point::new(150, 100));
+        view.up(Button::Left, Point::new(150, 100));
+        assert_eq!(view.key(&key(VK_RIGHT)), None);
+        assert_eq!(view.key(&key(VK_RETURN)), Some(10));
+    }
+
+    #[test]
+    fn it_covers_the_areas_inside_its_submenu_too() {
+        let mut view = open_menu(group(), true);
+        view.key(&key(VK_DOWN));
+        view.key(&key(VK_RIGHT));
+        assert!(view.covers(COLOURS));
+        assert!(view.covers(GROUP_MENU));
+        // Across both, it covers it with neither.
+        assert!(!view.covers(Rect::new(200, 90, 300, 100)));
+    }
+
     #[test]
     fn it_draws_its_border_its_highlight_and_its_text() {
         let fonts = FontSystem::new().unwrap();
         let mut font = Font::new(&fonts, &FONT_FAMILIES, 9.0, 96).unwrap();
         let mut view = MenuView::new();
         view.open(
-            entries(),
+            Menu::new(entries()),
             96,
             font.cell(),
             Anchor::At(Point::new(10, 10)),
             Rect::new(0, 0, 400, 300),
             true,
         );
-        let layout = view.shown.as_ref().unwrap().layout.clone();
+        let layout = view.shown.as_ref().unwrap().first.layout.clone();
         let size = Size::new(400, 300);
         let mut pixels = vec![0; size.area() as usize];
         let mut canvas = Canvas::new(&mut pixels, size, 400).unwrap();
@@ -561,71 +1124,102 @@ mod tests {
         assert_eq!(at(menu.right, 10), 0);
         // The text of the items, in their colours: the first one on the
         // highlight, and the disabled one dimmer.
-        let text_in = |area: Rect, text: Rgb, background: Rgb| {
-            let channels = |color: Rgb| [color.r, color.g, color.b];
-            let (text, background_channels) = (channels(text), channels(background));
-            let mut ink = false;
-            for y in area.top..area.bottom {
-                for x in area.left..area.right {
-                    let value = at(x, y);
-                    let [_, r, g, b] = value.to_be_bytes();
-                    let between = [r, g, b]
-                        .iter()
-                        .zip(text.iter().zip(&background_channels))
-                        .all(|(&c, (&t, &b))| (t.min(b)..=t.max(b)).contains(&c));
-                    if !between {
-                        return false;
-                    }
-                    ink |= value != pixel(background);
+        assert!(text_in(&pixels, 400, layout.text(0), TEXT, HIGHLIGHT));
+        assert!(text_in(&pixels, 400, layout.text(2), TEXT, BACKGROUND));
+        assert!(!text_in(&pixels, 400, layout.text(2), DISABLED, BACKGROUND));
+        assert!(text_in(&pixels, 400, layout.text(3), DISABLED, BACKGROUND));
+    }
+
+    /// Whether `area` of `pixels`, `width` wide, has only text of `text`
+    /// on `background`, with some ink.
+    fn text_in(pixels: &[u32], width: usize, area: Rect, text: Rgb, background: Rgb) -> bool {
+        let channels = |color: Rgb| [color.r, color.g, color.b];
+        let (text, background_channels) = (channels(text), channels(background));
+        let mut ink = false;
+        for y in area.top..area.bottom {
+            for x in area.left..area.right {
+                let value = pixels[y as usize * width + x as usize];
+                let [_, r, g, b] = value.to_be_bytes();
+                let between = [r, g, b]
+                    .iter()
+                    .zip(text.iter().zip(&background_channels))
+                    .all(|(&c, (&t, &b))| (t.min(b)..=t.max(b)).contains(&c));
+                if !between {
+                    return false;
                 }
+                ink |= value != pixel(background);
             }
-            ink
-        };
-        assert!(text_in(layout.text(0), TEXT, HIGHLIGHT));
-        assert!(text_in(layout.text(2), TEXT, BACKGROUND));
-        assert!(!text_in(layout.text(2), DISABLED, BACKGROUND));
-        assert!(text_in(layout.text(3), DISABLED, BACKGROUND));
+        }
+        ink
     }
 
     #[test]
-    fn the_text_of_a_bold_item_is_bold() {
+    fn it_draws_the_chevrons_of_its_submenus_and_the_squares_of_their_colours() {
         let fonts = FontSystem::new().unwrap();
         let mut font = Font::new(&fonts, &FONT_FAMILIES, 9.0, 96).unwrap();
         let mut view = MenuView::new();
         view.open(
-            vec![
-                Entry::item("PowerShell", 1, true),
-                Entry::item("PowerShell", 2, true).bold(),
-            ],
+            group(),
             96,
             font.cell(),
-            Anchor::At(Point::new(0, 0)),
-            Rect::new(0, 0, 200, 100),
+            Anchor::At(Point::new(10, 10)),
+            Rect::new(0, 0, 400, 300),
+            true,
+        );
+        view.key(&key(VK_DOWN));
+        view.key(&key(VK_RIGHT));
+        let shown = view.shown.as_ref().unwrap();
+        let (first, sub) = (
+            shown.first.layout.clone(),
+            shown.sub.as_ref().unwrap().level.layout.clone(),
+        );
+        let size = Size::new(400, 300);
+        let mut pixels = vec![0; size.area() as usize];
+        let mut canvas = Canvas::new(&mut pixels, size, 400).unwrap();
+        view.draw(&mut canvas, &mut font);
+        let at = |x: i32, y: i32| pixels[y as usize * 400 + x as usize];
+        // The chevron of "Colour", on its highlight, in the colour of the
+        // text: its first step at its top-left corner, and its tip in the
+        // middle of its right side; and none after "Rename group".
+        let chevron = first.chevron(1);
+        assert_eq!(at(chevron.left, chevron.top), pixel(TEXT));
+        assert_eq!(at(chevron.right - 1, chevron.top + 3), pixel(TEXT));
+        assert_eq!(at(chevron.right - 1, chevron.top), pixel(HIGHLIGHT));
+        let none = first.chevron(0);
+        assert_eq!(at(none.left, none.top), pixel(BACKGROUND));
+        // The submenu, beside it, with a square of each colour before its
+        // name: the bold one, Blue, highlighted.
+        assert_eq!(sub.menu().left, first.menu().right);
+        let blue = sub.swatch(0);
+        assert_eq!(at(blue.left, blue.top), pixel(BLUE));
+        assert_eq!(at(blue.right - 1, blue.bottom - 1), pixel(BLUE));
+        assert_eq!(at(blue.left - 1, blue.top), pixel(HIGHLIGHT));
+        let purple = sub.swatch(1);
+        assert_eq!(at(purple.left, purple.top), pixel(PURPLE));
+        assert_eq!(at(purple.left - 1, purple.top), pixel(BACKGROUND));
+        assert!(text_in(&pixels, 400, sub.text(0), TEXT, HIGHLIGHT));
+        assert!(text_in(&pixels, 400, sub.text(1), TEXT, BACKGROUND));
+        // A disabled one has its chevron dimmer.
+        let mut view = MenuView::new();
+        view.open(
+            Menu::new(vec![Entry::submenu(
+                "Add tab to group",
+                Vec::<Entry<u8>>::new(),
+                false,
+            )]),
+            96,
+            font.cell(),
+            Anchor::At(Point::new(10, 10)),
+            Rect::new(0, 0, 400, 300),
             false,
         );
-        let layout = view.shown.as_ref().unwrap().layout.clone();
-        let size = Size::new(200, 100);
+        let chevron = view.shown.as_ref().unwrap().first.layout.chevron(0);
         let mut pixels = vec![0; size.area() as usize];
-        let mut canvas = Canvas::new(&mut pixels, size, 200).unwrap();
+        let mut canvas = Canvas::new(&mut pixels, size, 400).unwrap();
         view.draw(&mut canvas, &mut font);
-        // How far its pixels are from the background, in all.
-        let ink = |area: Rect| -> u32 {
-            let [_, r, g, b] = pixel(BACKGROUND).to_be_bytes();
-            (area.top..area.bottom)
-                .flat_map(|y| (area.left..area.right).map(move |x| (x, y)))
-                .map(|(x, y)| {
-                    let [_, pr, pg, pb] = pixels[y as usize * 200 + x as usize].to_be_bytes();
-                    u32::from(pr.abs_diff(r))
-                        + u32::from(pg.abs_diff(g))
-                        + u32::from(pb.abs_diff(b))
-                })
-                .sum()
-        };
-        let (regular, bold) = (ink(layout.text(0)), ink(layout.text(1)));
-        assert!(regular > 0);
-        assert!(
-            bold > regular * 11 / 10,
-            "{bold} is not much more than {regular}"
+        assert_eq!(
+            pixels[chevron.top as usize * 400 + chevron.left as usize],
+            pixel(DISABLED)
         );
     }
 }

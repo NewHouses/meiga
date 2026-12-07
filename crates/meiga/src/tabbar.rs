@@ -1690,8 +1690,15 @@ fn draw_diagonals(canvas: &mut Canvas<'_>, rect: Rect, stroke: u32, color: Rgb) 
 
 /// Draws a chevron that points towards `side` in `rect`, which is twice as
 /// high as it is wide: the lines from the two corners of its other side to
-/// the middle of this one, as [`draw_diagonals`] draws them down.
-fn draw_side_chevron(canvas: &mut Canvas<'_>, rect: Rect, stroke: u32, color: Rgb, side: Side) {
+/// the middle of this one, as [`draw_diagonals`] draws them down. The menus
+/// draw the chevrons of their submenus with it too.
+pub(crate) fn draw_side_chevron(
+    canvas: &mut Canvas<'_>,
+    rect: Rect,
+    stroke: u32,
+    color: Rgb,
+    side: Side,
+) {
     // A chevron is a few pixels.
     let (width, stroke) = (rect.width() as i32, stroke as i32);
     for step in 0..=width - stroke {

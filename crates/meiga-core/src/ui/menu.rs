@@ -22,10 +22,21 @@
 //! Only the items that can be chosen are highlighted: the keyboard skips the
 //! separators and the disabled items, and goes round from the last item to
 //! the first one, and the pointer highlights nothing over them.
+//!
+//! Since subphase 6.3, an item can open a submenu on its side, as in
+//! Windows and Chrome, with a chevron on its right that says so: beside the
+//! item, with its first entry level with it, on the right of the menu or,
+//! if it does not fit, on its left. An item can also have a square of a
+//! colour before its text, as the groups of tabs and their colours: then
+//! all the items of its menu leave room for it, so that their texts start
+//! at the same place. And a menu can say what ← and → ask for when they
+//! neither open nor close a submenu: the menus on each side of it, as in a
+//! menu bar of Windows.
 
 use std::borrow::Cow;
 
 use super::{coord, scale};
+use crate::color::Rgb;
 use crate::geometry::{Point, Rect, Size};
 use crate::text;
 
@@ -41,17 +52,36 @@ const TEXT_PADDING: u32 = 11;
 /// The line of a separator, and the space above and below it.
 const LINE: u32 = 1;
 const LINE_GAP: u32 = 1;
+/// The square of colour before the text of an item, and the space between
+/// it and the text.
+const SWATCH: u32 = 12;
+const SWATCH_GAP: u32 = 8;
+/// The room on the right of the text of an item that opens a submenu, and
+/// its chevron, in the middle of that room, twice as high as it is wide,
+/// drawn with lines as thick as `STROKE`.
+const ARROW: u32 = 16;
+const CHEVRON: u32 = 4;
+const STROKE: u32 = 1;
 
 /// An entry of a menu.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Entry<A> {
     /// An item, which asks for `action` when it is chosen, if it is
-    /// `enabled`, with its text in bold if it is the default choice.
+    /// `enabled`, with its text in bold if it is the default choice, and a
+    /// square of `swatch` before it, if it has a colour.
     Item {
         label: Cow<'static, str>,
         action: A,
         enabled: bool,
         bold: bool,
+        swatch: Option<Rgb>,
+    },
+    /// An item that opens a menu of `entries` on its side, if it is
+    /// `enabled`, as "Add tab to group" opens the groups (subphase 6.3).
+    Submenu {
+        label: Cow<'static, str>,
+        entries: Vec<Entry<A>>,
+        enabled: bool,
     },
     /// A line between two groups of items.
     Separator,
@@ -65,40 +95,68 @@ impl<A> Entry<A> {
             action,
             enabled,
             bold: false,
+            swatch: None,
+        }
+    }
+
+    /// An item that opens a submenu of `entries`, if `enabled`.
+    pub fn submenu(label: impl Into<Cow<'static, str>>, entries: Vec<Self>, enabled: bool) -> Self {
+        Self::Submenu {
+            label: label.into(),
+            entries,
+            enabled,
         }
     }
 
     /// The same entry, with its text in bold if it is an item: the default
-    /// choice, as the profile that the button + opens.
+    /// choice, as the profile that the button + opens, or the colour of a
+    /// group.
     #[must_use]
-    pub fn bold(self) -> Self {
-        match self {
-            Self::Item {
-                label,
-                action,
-                enabled,
-                ..
-            } => Self::Item {
-                label,
-                action,
-                enabled,
-                bold: true,
-            },
-            Self::Separator => Self::Separator,
+    pub fn bold(mut self) -> Self {
+        if let Self::Item { bold, .. } = &mut self {
+            *bold = true;
         }
+        self
     }
 
-    /// Its text, if it is an item.
+    /// The same entry, with a square of `color` before its text if it is
+    /// an item, as a group or a colour of a group.
+    #[must_use]
+    pub fn swatch(mut self, color: Rgb) -> Self {
+        if let Self::Item { swatch, .. } = &mut self {
+            *swatch = Some(color);
+        }
+        self
+    }
+
+    /// Its text, if it is an item, or opens a submenu.
     pub fn label(&self) -> Option<&str> {
         match self {
-            Self::Item { label, .. } => Some(label),
+            Self::Item { label, .. } | Self::Submenu { label, .. } => Some(label),
             Self::Separator => None,
         }
     }
 
-    /// Whether it is an item that can be chosen.
+    /// The colour of the square before its text, if it has one.
+    pub const fn color(&self) -> Option<Rgb> {
+        match self {
+            Self::Item { swatch, .. } => *swatch,
+            Self::Submenu { .. } | Self::Separator => None,
+        }
+    }
+
+    /// Whether it opens a submenu.
+    pub const fn is_submenu(&self) -> bool {
+        matches!(self, Self::Submenu { .. })
+    }
+
+    /// Whether it is an item that can be chosen, or that opens its
+    /// submenu.
     pub const fn is_enabled(&self) -> bool {
-        matches!(self, Self::Item { enabled: true, .. })
+        matches!(
+            self,
+            Self::Item { enabled: true, .. } | Self::Submenu { enabled: true, .. }
+        )
     }
 }
 
@@ -113,12 +171,23 @@ pub enum Step {
     Last,
 }
 
+/// A menu on a side of another one, as in a menu bar: the one on its left,
+/// which ← asks for, or the one on its right, which → asks for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Neighbour {
+    Previous,
+    Next,
+}
+
 /// A menu: its entries, and the item that is highlighted, if any.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Menu<A> {
     entries: Vec<Entry<A>>,
     /// Always an item that can be chosen.
     highlighted: Option<usize>,
+    /// What ← and → ask for, the menus on its left and on its right, if
+    /// they neither open nor close a submenu.
+    neighbours: Option<[A; 2]>,
 }
 
 impl<A: Copy> Menu<A> {
@@ -128,7 +197,16 @@ impl<A: Copy> Menu<A> {
         Self {
             entries,
             highlighted: None,
+            neighbours: None,
         }
+    }
+
+    /// The same menu, whose ← asks for `previous`, and → for `next`, when
+    /// they neither open nor close a submenu.
+    #[must_use]
+    pub fn with_neighbours(mut self, previous: A, next: A) -> Self {
+        self.neighbours = Some([previous, next]);
+        self
     }
 
     pub fn entries(&self) -> &[Entry<A>] {
@@ -166,7 +244,8 @@ impl<A: Copy> Menu<A> {
         target.is_some() && self.highlight(target)
     }
 
-    /// The action of the item at `index`, if it can be chosen.
+    /// The action of the item at `index`, if it can be chosen: an item
+    /// that opens a submenu has none.
     pub fn action(&self, index: usize) -> Option<A> {
         match self.entries.get(index) {
             Some(Entry::Item {
@@ -181,6 +260,29 @@ impl<A: Copy> Menu<A> {
     /// The action of the item that is highlighted, if any.
     pub fn chosen(&self) -> Option<A> {
         self.highlighted.and_then(|index| self.action(index))
+    }
+
+    /// The entries of the submenu that the item at `index` opens, if it
+    /// opens one and can be chosen.
+    pub fn submenu(&self, index: usize) -> Option<&[Entry<A>]> {
+        match self.entries.get(index) {
+            Some(Entry::Submenu {
+                entries,
+                enabled: true,
+                ..
+            }) => Some(entries),
+            _ => None,
+        }
+    }
+
+    /// What ← or → asks for, towards `neighbour`, if the menu has
+    /// neighbours.
+    pub fn neighbour(&self, neighbour: Neighbour) -> Option<A> {
+        let [previous, next] = self.neighbours?;
+        Some(match neighbour {
+            Neighbour::Previous => previous,
+            Neighbour::Next => next,
+        })
     }
 
     fn can_choose(&self, index: usize) -> bool {
@@ -201,6 +303,10 @@ pub enum Anchor {
     At(Point),
     /// Below this part of the window, from its left side.
     Below(Rect),
+    /// Beside `item`, an entry of `menu`, with its first entry level with
+    /// it: on the right of `menu`, or on its left if it does not fit there.
+    /// A submenu.
+    Beside { item: Rect, menu: Rect },
 }
 
 /// Where each part of a menu goes, in the window.
@@ -213,6 +319,15 @@ pub struct Layout {
     text_padding: u32,
     line: u32,
     line_gap: u32,
+    swatch: u32,
+    chevron: u32,
+    stroke: u32,
+    /// The room that the items leave before their text for a square of
+    /// colour, if one of them has it, and otherwise none.
+    swatches: u32,
+    /// The room that the items leave after their text for the chevron of a
+    /// submenu, if one of them opens one, and otherwise none.
+    arrows: u32,
     /// The whole menu.
     menu: Rect,
     /// The client area of the window, which cuts the menu if it is higher.
@@ -236,8 +351,19 @@ impl Layout {
         let (border, padding, item_side, item_gap) =
             (size(BORDER), size(PADDING), size(ITEM_SIDE), size(ITEM_GAP));
         let (text_padding, line, line_gap) = (size(TEXT_PADDING), size(LINE), size(LINE_GAP));
+        let (swatch, chevron, stroke) = (size(SWATCH), size(CHEVRON), size(STROKE));
         let item = size(ITEM) + 2 * item_gap;
         let separator = line + 2 * line_gap;
+        let swatches = if entries.iter().any(|entry| entry.color().is_some()) {
+            swatch + size(SWATCH_GAP)
+        } else {
+            0
+        };
+        let arrows = if entries.iter().any(Entry::is_submenu) {
+            size(ARROW)
+        } else {
+            0
+        };
 
         let columns = entries
             .iter()
@@ -246,20 +372,23 @@ impl Layout {
             .max()
             .unwrap_or(0);
         let text = u64::from(cell.width).saturating_mul(columns as u64);
-        let chrome = 2 * u64::from(border + item_side + text_padding);
+        let chrome =
+            2 * u64::from(border + item_side + text_padding) + u64::from(swatches + arrows);
         let width = u32::try_from(text.saturating_add(chrome))
             .unwrap_or(u32::MAX)
             .min(bounds.width());
+        let room = |entry: &Entry<A>| match entry {
+            Entry::Item { .. } | Entry::Submenu { .. } => item,
+            Entry::Separator => separator,
+        };
         let height = entries
             .iter()
             .fold(2 * (border + padding), |height, entry| {
-                height.saturating_add(match entry {
-                    Entry::Item { .. } => item,
-                    Entry::Separator => separator,
-                })
+                height.saturating_add(room(entry))
             });
+        let lead = coord((border + padding).into());
         let menu = Rect::at(
-            place(anchor, Size::new(width, height), bounds),
+            place(anchor, Size::new(width, height), bounds, lead),
             Size::new(width, height),
         );
 
@@ -267,17 +396,11 @@ impl Layout {
             menu.left + coord(border.into()),
             menu.right - coord(border.into()),
         );
-        let mut top = menu.top + coord((border + padding).into());
+        let mut top = menu.top + lead;
         let entries = entries
             .iter()
             .map(|entry| {
-                let height = coord(
-                    match entry {
-                        Entry::Item { .. } => item,
-                        Entry::Separator => separator,
-                    }
-                    .into(),
-                );
+                let height = coord(room(entry).into());
                 let room = Rect::new(left, top, right, top.saturating_add(height));
                 top = room.bottom;
                 room
@@ -290,6 +413,11 @@ impl Layout {
             text_padding,
             line,
             line_gap,
+            swatch,
+            chevron,
+            stroke,
+            swatches,
+            arrows,
             menu,
             bounds,
             entries,
@@ -306,6 +434,11 @@ impl Layout {
         self.border
     }
 
+    /// How thick the lines of the chevron of a submenu are.
+    pub const fn stroke(&self) -> u32 {
+        self.stroke
+    }
+
     /// The room of the entry at `index`: across the menu, inside its border.
     /// The pointer is on an item anywhere in its room.
     pub fn entry(&self, index: usize) -> Rect {
@@ -317,9 +450,48 @@ impl Layout {
         inset(self.entry(index), self.item_side, self.item_gap)
     }
 
-    /// The room for the text of the item at `index`.
+    /// The room for the text of the item at `index`: after the room for a
+    /// square of colour, and before the room for a chevron, if the menu
+    /// leaves them.
     pub fn text(&self, index: usize) -> Rect {
-        inset(self.highlight(index), self.text_padding, 0)
+        let room = self.inner(index);
+        let left = room.left + coord(self.swatches.into());
+        let right = room.right - coord(self.arrows.into());
+        if room.is_empty() || left >= right {
+            return Rect::EMPTY;
+        }
+        Rect {
+            left,
+            right,
+            ..room
+        }
+    }
+
+    /// The square of colour of the item at `index`, if the menu leaves room
+    /// for one: before its text, in the middle of its height.
+    pub fn swatch(&self, index: usize) -> Rect {
+        let room = self.inner(index);
+        if self.swatches == 0 || room.is_empty() {
+            return Rect::EMPTY;
+        }
+        let side = coord(self.swatch.into());
+        let top = room.top + (room.height() as i32 - side) / 2;
+        Rect::new(room.left, top, room.left + side, top + side).intersection(room)
+    }
+
+    /// The chevron of the item at `index`, if the menu leaves room for
+    /// one: in the middle of the room after its text, twice as high as it
+    /// is wide.
+    pub fn chevron(&self, index: usize) -> Rect {
+        let room = self.inner(index);
+        if self.arrows == 0 || room.is_empty() {
+            return Rect::EMPTY;
+        }
+        let arrows = coord(self.arrows.into());
+        let (width, height) = (coord(self.chevron.into()), coord((2 * self.chevron).into()));
+        let left = room.right - (arrows + width) / 2;
+        let top = room.top + (room.height() as i32 - height) / 2;
+        Rect::new(left, top, left + width, top + height).intersection(room)
     }
 
     /// The line of the separator at `index`.
@@ -338,12 +510,20 @@ impl Layout {
         }
         self.entries.iter().position(|room| room.contains_point(at))
     }
+
+    /// The highlight of the item at `index` without its paddings, where its
+    /// square of colour, its text and its chevron go.
+    fn inner(&self, index: usize) -> Rect {
+        inset(self.highlight(index), self.text_padding, 0)
+    }
 }
 
 /// The top-left corner of a menu of `size` where `anchor` says, inside
 /// `bounds`: on the other side if it does not fit on that one, and, if it
-/// does not fit on either, as far as it can without leaving them.
-fn place(anchor: Anchor, size: Size, bounds: Rect) -> Point {
+/// does not fit on either, as far as it can without leaving them. Beside an
+/// item, the first entry of the menu, `lead` pixels below its top, is level
+/// with it; on the other side, its last one.
+fn place(anchor: Anchor, size: Size, bounds: Rect, lead: i32) -> Point {
     let (width, height) = (coord(size.width.into()), coord(size.height.into()));
     let (x, y, other_x, other_y) = match anchor {
         Anchor::At(at) => (
@@ -357,6 +537,12 @@ fn place(anchor: Anchor, size: Size, bounds: Rect) -> Point {
             part.bottom,
             part.right.saturating_sub(width),
             part.top.saturating_sub(height),
+        ),
+        Anchor::Beside { item, menu } => (
+            menu.right,
+            item.top.saturating_sub(lead),
+            menu.left.saturating_sub(width),
+            item.bottom.saturating_add(lead).saturating_sub(height),
         ),
     };
     let x = if x.saturating_add(width) > bounds.right {
@@ -581,5 +767,178 @@ mod tests {
         assert_eq!(menu.highlighted(), None);
         assert_eq!(menu.entries()[0].label(), Some("Close other tabs"));
         assert_eq!(menu.entries()[1].label(), None);
+    }
+
+    const BLUE: Rgb = Rgb::new(0xa8, 0xbc, 0xff);
+    const PURPLE: Rgb = Rgb::new(0xcb, 0x93, 0xff);
+
+    /// A menu of a group: an item, one that opens the colours, a separator
+    /// and another item.
+    fn group_entries() -> Vec<Entry<u8>> {
+        vec![
+            Entry::item("Rename group", 1, true),
+            Entry::submenu("Colour", colours(), true),
+            Entry::Separator,
+            Entry::item("Ungroup", 2, true),
+        ]
+    }
+
+    /// The colours, the one of the group in bold.
+    fn colours() -> Vec<Entry<u8>> {
+        vec![
+            Entry::item("Blue", 10, true).swatch(BLUE).bold(),
+            Entry::item("Purple", 11, true).swatch(PURPLE),
+        ]
+    }
+
+    fn at_100(entries: &[Entry<u8>], anchor: Anchor) -> Layout {
+        Layout::new(
+            entries,
+            96,
+            Size::new(7, 16),
+            anchor,
+            Rect::new(0, 0, 800, 600),
+        )
+    }
+
+    #[test]
+    fn an_item_with_a_submenu_has_a_chevron_after_its_text() {
+        let layout = at_100(&group_entries(), Anchor::At(Point::new(100, 50)));
+        // 12 cells of 7, 11 and 4 on each side, the border, and 16 for the
+        // chevrons: 132. Three items of 32, a separator of 3, and 3 above
+        // and below: 105.
+        assert_eq!(layout.menu(), Rect::new(100, 50, 232, 155));
+        // Every item leaves the room of the chevron, as the menu has one,
+        // and none for a square of colour.
+        assert_eq!(layout.text(0), Rect::new(116, 55, 200, 83));
+        assert_eq!(layout.text(1), Rect::new(116, 87, 200, 115));
+        assert_eq!(layout.swatch(1), Rect::EMPTY);
+        // 4 wide and 8 high, in the middle of the 16 after the text.
+        assert_eq!(layout.chevron(1), Rect::new(206, 97, 210, 105));
+        assert_eq!(layout.stroke(), 1);
+        // A menu without submenus leaves no room for them.
+        let plain = layout_with(&entries());
+        assert_eq!(plain.chevron(0), Rect::EMPTY);
+        assert_eq!(plain.text(0), Rect::new(116, 55, 277, 83));
+    }
+
+    fn layout_with(entries: &[Entry<u8>]) -> Layout {
+        at_100(entries, Anchor::At(Point::new(100, 50)))
+    }
+
+    #[test]
+    fn items_with_colours_have_their_squares_before_their_texts() {
+        let menu = layout_with(&group_entries());
+        let submenu = at_100(
+            &colours(),
+            Anchor::Beside {
+                item: menu.entry(1),
+                menu: menu.menu(),
+            },
+        );
+        // 6 cells, 2 x (1 + 4 + 11), and 12 + 8 for the squares: 94 wide;
+        // on the right of the menu, with its first entry level with the
+        // item of the colours.
+        assert_eq!(submenu.menu(), Rect::new(232, 82, 326, 152));
+        assert_eq!(submenu.entry(0).top, menu.entry(1).top);
+        // A square of 12 in the middle of the height, and the text after it
+        // and the gap.
+        assert_eq!(submenu.swatch(0), Rect::new(248, 95, 260, 107));
+        assert_eq!(submenu.text(0), Rect::new(268, 87, 310, 115));
+        assert_eq!(submenu.swatch(1), Rect::new(248, 127, 260, 139));
+        assert_eq!(submenu.chevron(0), Rect::EMPTY);
+        // At 150 %: a square of 18, a gap of 12, and lines of 2.
+        let scaled = Layout::new(
+            &colours(),
+            144,
+            Size::new(11, 25),
+            Anchor::At(Point::new(0, 0)),
+            Rect::new(0, 0, 1920, 1080),
+        );
+        let swatch = scaled.swatch(0);
+        assert_eq!((swatch.width(), swatch.height()), (18, 18));
+        assert_eq!(scaled.text(0).left, swatch.right + 12);
+        assert_eq!(scaled.stroke(), 2);
+    }
+
+    #[test]
+    fn a_submenu_goes_on_the_left_or_higher_when_it_does_not_fit() {
+        // A menu near the right side of the window: the submenu goes on its
+        // left.
+        let menu = Rect::new(600, 50, 790, 155);
+        let item = Rect::new(601, 85, 789, 117);
+        let left = at_100(&colours(), Anchor::Beside { item, menu });
+        assert_eq!(left.menu(), Rect::new(506, 82, 600, 152));
+        // An item near the bottom: its last entry level with the item.
+        let menu = Rect::new(100, 400, 232, 575);
+        let item = Rect::new(101, 540, 231, 572);
+        let higher = at_100(&colours(), Anchor::Beside { item, menu });
+        assert_eq!(higher.menu(), Rect::new(232, 505, 326, 575));
+        assert_eq!(higher.entry(1).bottom, item.bottom);
+        // Higher than the window: from its top, cut at the bottom.
+        let low = Layout::new(
+            &colours(),
+            96,
+            Size::new(7, 16),
+            Anchor::Beside { item, menu },
+            Rect::new(0, 0, 800, 50),
+        );
+        assert_eq!(low.menu().top, 0);
+    }
+
+    #[test]
+    fn an_item_with_a_submenu_is_highlighted_but_has_no_action() {
+        let mut menu = Menu::new(group_entries());
+        assert!(menu.step(Step::Next));
+        assert!(menu.step(Step::Next));
+        assert_eq!(menu.highlighted(), Some(1));
+        assert_eq!(menu.chosen(), None);
+        assert_eq!(menu.action(1), None);
+        assert_eq!(menu.submenu(1), Some(colours().as_slice()));
+        // Over the separator.
+        assert!(menu.step(Step::Next));
+        assert_eq!(menu.highlighted(), Some(3));
+        assert_eq!(menu.submenu(3), None);
+        assert!(menu.hover(Some(1)));
+        assert_eq!(menu.highlighted(), Some(1));
+        // A disabled one: not highlighted, nor opened.
+        let mut menu = Menu::new(vec![
+            Entry::item("Add tab to new group", 1, true),
+            Entry::submenu("Add tab to group", Vec::new(), false),
+        ]);
+        assert!(!menu.hover(Some(1)));
+        assert_eq!(menu.submenu(1), None);
+        assert!(menu.step(Step::Next));
+        assert!(!menu.step(Step::Next));
+        assert_eq!(menu.highlighted(), Some(0));
+    }
+
+    #[test]
+    fn only_items_take_bold_text_and_squares_of_colour() {
+        let item = Entry::item("Blue", 1, true).swatch(BLUE).bold();
+        assert_eq!(item.color(), Some(BLUE));
+        assert!(matches!(item, Entry::Item { bold: true, .. }));
+        assert!(!item.is_submenu());
+        let submenu = Entry::submenu("Colour", colours(), true)
+            .swatch(BLUE)
+            .bold();
+        assert_eq!(submenu.color(), None);
+        assert_eq!(submenu, Entry::submenu("Colour", colours(), true));
+        assert_eq!(submenu.label(), Some("Colour"));
+        assert!(submenu.is_submenu() && submenu.is_enabled());
+        assert!(!Entry::submenu("Colour", colours(), false).is_enabled());
+        let separator: Entry<u8> = Entry::Separator.swatch(BLUE).bold();
+        assert_eq!(separator, Entry::Separator);
+        assert_eq!(separator.color(), None);
+    }
+
+    #[test]
+    fn a_menu_with_neighbours_says_what_the_arrows_ask_for() {
+        let menu = Menu::new(entries());
+        assert_eq!(menu.neighbour(Neighbour::Previous), None);
+        assert_eq!(menu.neighbour(Neighbour::Next), None);
+        let menu = menu.with_neighbours(7, 8);
+        assert_eq!(menu.neighbour(Neighbour::Previous), Some(7));
+        assert_eq!(menu.neighbour(Neighbour::Next), Some(8));
     }
 }

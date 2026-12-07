@@ -108,7 +108,7 @@ use meiga_core::profile::Launch;
 use meiga_core::shell;
 use meiga_core::shortcut::Action;
 use meiga_core::term::{Folder, Modes, Scroll, Terminal};
-use meiga_core::ui::menu::{Anchor, Entry};
+use meiga_core::ui::menu::{Anchor, Entry, Menu};
 use meiga_core::ui::titlebar::TitleBar;
 use meiga_core::wsl::Distribution;
 use meiga_render::{Canvas, Font, FontSystem};
@@ -812,6 +812,8 @@ impl Tabs {
         let client = window.client_size()?;
         let mut bar = TabBar::new(&fonts, dpi, client.width, 1, frame(window, dpi))?;
         bar.set_click_settings(window::mouse_settings().clicks);
+        let mut menu = MenuView::new();
+        menu.set_delay(window::menu_delay());
         let area = below_bar(client, bar.height());
         let grid = view::grid_size(area, cell, ScrollBar::width_at(dpi));
         let waker = window.waker();
@@ -830,7 +832,7 @@ impl Tabs {
             tabs,
             view,
             bar,
-            menu: MenuView::new(),
+            menu,
             menu_tab: None,
             editor: None,
             explorer: ExplorerView::new(Box::new(reader)),
@@ -951,6 +953,7 @@ impl Tabs {
         } else if !self.focused {
             let mouse = window::mouse_settings();
             self.bar.set_click_settings(mouse.clicks);
+            self.menu.set_delay(window::menu_delay());
             if let Some(editor) = &mut self.editor {
                 editor.set_settings(Settings::read(window.dpi()));
             }
@@ -2041,7 +2044,7 @@ impl Tabs {
             ),
         ];
         self.menu_tab = Some(id);
-        self.show_menu(window, entries, anchor, at.is_none())
+        self.show_menu(window, Menu::new(entries), anchor, at.is_none())
     }
 
     /// Opens the menu of the profiles below the buttons that open a tab,
@@ -2068,7 +2071,7 @@ impl Tabs {
         self.leave_bar(window);
         let anchor = Anchor::Below(self.bar.buttons());
         self.menu_tab = None;
-        self.show_menu(window, entries, anchor, keyboard)
+        self.show_menu(window, Menu::new(entries), anchor, keyboard)
     }
 
     /// The mouse is for a menu from now on: a button that is down on the
@@ -2082,16 +2085,15 @@ impl Tabs {
         self.bar.left(&self.tabs);
     }
 
-    /// Opens a menu of `entries` where `anchor` says, instead of the one
-    /// that may be open, with its first item highlighted if the keyboard
-    /// opens it. From now on, the mouse is for the menu: the bar has let it
+    /// Opens `menu` where `anchor` says, instead of the one that may be
+    /// open, with its first item highlighted if the keyboard opens it. From now on, the mouse is for the menu: the bar has let it
     /// go ([`Tabs::leave_bar`]), and a button that is down on the terminal
     /// is let go of, and the terminal loses the pointer. Returns whether a
     /// frame has to show it.
     fn show_menu(
         &mut self,
         window: &Window,
-        entries: Vec<Entry<TabAction>>,
+        menu: Menu<TabAction>,
         anchor: Anchor,
         keyboard: bool,
     ) -> bool {
@@ -2100,7 +2102,7 @@ impl Tabs {
         let cell = self.bar.font_mut().cell();
         let bounds = Rect::from_size(self.client);
         self.menu
-            .open(entries, self.view.dpi(), cell, anchor, bounds, keyboard);
+            .open(menu, self.view.dpi(), cell, anchor, bounds, keyboard);
         true
     }
 
@@ -2337,7 +2339,7 @@ impl Tabs {
         match *event {
             Event::MouseMoved { at, .. } => {
                 window.set_pointer(Pointer::Arrow);
-                if self.menu.moved(at) {
+                if self.menu.moved(at, Instant::now()) {
                     window.track_mouse_leave();
                 }
             }
@@ -2466,6 +2468,8 @@ impl Scene for Tabs {
         // while a button that scrolls them stays down.
         self.bar.settle(&self.tabs);
         let repeat = self.bar.tick(&self.tabs, now);
+        // The pause of the pointer may open or close a submenu.
+        let submenu = self.menu.tick(now);
         // Once the bar is settled: the field of a name that is edited follows
         // the title of its tab.
         let editing = self.update_editor(now);
@@ -2483,7 +2487,7 @@ impl Scene for Tabs {
         self.explorer.take_damage(damage);
         earliest(
             earliest(earliest(earliest(shown, hidden), repeat), editing),
-            earliest(exploring, waiting),
+            earliest(earliest(exploring, waiting), submenu),
         )
     }
 
