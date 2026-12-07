@@ -11,8 +11,8 @@ PowerShell script that hides its cursor and tells its process. After the
 first tab go a blue group named "build", with two tabs, and a red group
 without a name, with one tab; those three tabs run the default profile of
 meiga. The check gives the window a client area 900 pixels wide at a scale
-of 100 %, where the four tabs fit, and posts mouse messages to the bar as
-check-tabbar.ps1 does.
+of 100 %, where the four tabs fit, and then one of 500, where they do not,
+and posts mouse messages to the bar as check-tabbar.ps1 does.
 
 It walks the row of tabs with the pointer: the pointer on a tab, a label or
 a counter draws only its column of the row, which the frame log tells, so
@@ -42,6 +42,9 @@ depends on the font of the bar. It checks that:
   one, whose tab is not shown: the row ends with its label, and Ctrl+9
   shows the last tab that the bar shows, and not the hidden one at the end
   of the window;
+- in a narrower window, where the tabs do not fit, each step of the wheel
+  scrolls the strip an item, as its buttons: the first tab, then the label
+  of "build", which is a step of its own;
 - while nothing changes, nothing is drawn;
 - the window closes, and meiga.exe ends with exit code 0.
 
@@ -281,6 +284,7 @@ $api = [Meiga.Tools.GroupsCheck]
 $WM_MOUSEMOVE = 0x0200
 $WM_LBUTTONDOWN = 0x0201
 $WM_LBUTTONUP = 0x0202
+$WM_MOUSEWHEEL = 0x020A
 $MK_LBUTTON = 0x0001
 $WM_KEYDOWN = 0x0100
 $WM_KEYUP = 0x0101
@@ -300,7 +304,7 @@ $consoles = 'OpenConsole.exe', 'conhost.exe'
 # hides its cursor, so that it never blinks, gives the tab a title, tells
 # its process in $Log, and sets <Name>-done. Then it waits until its tab
 # closes.
-$program = @'
+$source = @'
 param([Parameter(Mandatory)][string]$Name, [Parameter(Mandatory)][string]$Log)
 $ErrorActionPreference = 'Stop'
 $go = [Threading.EventWaitHandle]::OpenExisting("$Name-go")
@@ -318,7 +322,7 @@ $temp = [IO.Path]::GetTempPath()
 $log = Join-Path $temp "$name.csv"
 $reports = Join-Path $temp "$name.txt"
 $script = Join-Path $temp "$name.ps1"
-Set-Content -LiteralPath $script -Value $program -Encoding utf8NoBOM
+Set-Content -LiteralPath $script -Value $source -Encoding utf8NoBOM
 # meiga reads its configuration from %APPDATA%\meiga\config.toml: an empty
 # folder instead gives it its default values, whatever the user has there.
 $appdata = Join-Path $temp "$name-appdata"
@@ -331,8 +335,8 @@ $done = [Threading.EventWaitHandle]::new($false, [Threading.EventResetMode]::Aut
 $previousDpi = $api::SetThreadDpiAwarenessContext([IntPtr]::new(-4))
 
 # Waits until $Condition is true, or throws what $Failure says.
-function Wait-For([scriptblock]$Condition, [scriptblock]$Failure, [int]$Seconds = $TimeoutSeconds) {
-    $deadline = [DateTime]::UtcNow.AddSeconds($Seconds)
+function Wait-For([scriptblock]$Condition, [scriptblock]$Failure) {
+    $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
     while (-not (& $Condition)) {
         if ($process.HasExited) {
             throw "$exe ended with exit code $($process.ExitCode): $(& $Failure)"
@@ -619,6 +623,25 @@ function Get-Sizes {
 # A mouse message at a point: the message, its wParam and its lParam.
 function Get-Mouse([int]$Message, [int]$Keys, $Point) {
     $Message, $Keys, (([int]$Point.X -band 0xFFFF) -bor (([int]$Point.Y -band 0xFFFF) -shl 16))
+}
+
+# A point of the client area, on the screen.
+function Get-OnScreen($Point) {
+    $screen = [Meiga.Tools.GroupsCheck+POINT]::new()
+    $screen.X = $Point.X
+    $screen.Y = $Point.Y
+    if (-not $api::ClientToScreen($window, [ref]$screen)) {
+        throw "Could not find a point of the window of $exe on the screen."
+    }
+    $screen
+}
+
+# A step of the wheel backward, $Delta, at a point of the client area: the
+# message, its wParam and its lParam, which has the point on the screen, as
+# Windows gives it.
+function Get-Wheel([int]$Delta, $Point) {
+    $screen = Get-OnScreen $Point
+    $WM_MOUSEWHEEL, (([long]$Delta -band 0xFFFF) -shl 16), (([int]$screen.X -band 0xFFFF) -bor (([int]$screen.Y -band 0xFFFF) -shl 16))
 }
 
 # Posts mouse messages at once: see PostAll.
@@ -923,7 +946,46 @@ try {
     Wait-Still
     Write-Host "OK: a click on the label without a name collapses its group too, and the row ends with it; then Ctrl+9 shows the last tab that the bar shows, and not the hidden one at the end of the window ($(Show-Row $folded))."
 
-    # 10. Nothing changes: nothing is drawn.
+    # 10. In a narrower window, where the tabs do not fit, the wheel scrolls
+    # the strip an item for each step, as its buttons do: a label is a step
+    # of its own. Ctrl+1 shows the first tab, which brings the strip to its
+    # start. A step backward scrolls that tab out, and the label of "build"
+    # is then whole at the start of the strip; the next one scrolls the label
+    # out, and the first tab of "build" is then whole there, at its
+    # narrowest, with the separator on its right.
+    Resize-Window (Get-Scaled 500) (Get-Client).Bottom
+    Move-Pointer
+    Join-Input
+    Send-Ctrl 'D1'
+    Wait-Shown $first 'After Ctrl+1 in a window where the tabs do not fit'
+    Split-Input
+    Wait-Still
+    $sizes = Get-Sizes
+    $strip = $sizes.Lead + (Get-Scaled 24)
+    $label = $row[1].Right - $row[1].Left
+    $starts = @(
+        @{ Kind = 'label'; Inset = 2; Right = $strip + $label }
+        @{ Kind = 'tab'; Inset = $sizes.Padding + 2; Right = $strip + $sizes.MinTab + 1 }
+    )
+    foreach ($item in $starts) {
+        Clear-Highlight $sizes
+        Send-Mouse (Get-Wheel (-120) ([pscustomobject]@{ X = $strip + 30; Y = $sizes.Middle }))
+        Wait-Quiet 400
+        Clear-Highlight $sizes
+        $start = @(Get-Log).Count
+        Send-Mouse (Get-Mouse $WM_MOUSEMOVE 0 ([pscustomobject]@{ X = $strip + $item.Inset; Y = $sizes.Middle }))
+        Wait-Quiet 400
+        $frames = @(Get-Frames $start)
+        $areas = @(Get-Areas $frames | Sort-Object Left, Top, Right, Bottom -Unique)
+        if ($areas.Count -ne 1 -or $areas[0].Left -ne $strip -or $areas[0].Right -ne $item.Right) {
+            Show-Lines $frames
+            throw "After a step of the wheel, the $($item.Kind) at the start of the strip is not all there, from $strip to $($item.Right)."
+        }
+    }
+    Clear-Highlight $sizes
+    Write-Host "OK: where the tabs do not fit, each step of the wheel scrolls the strip an item, also the label of a group: after the first tab, the label is whole at the start of the strip ($label pixels), and after the label, a tab."
+
+    # 11. Nothing changes: nothing is drawn.
     Wait-Still
     $start = @(Get-Log).Count
     Start-Sleep -Seconds 1
@@ -934,7 +996,7 @@ try {
     }
     Write-Host 'OK: while nothing changes, nothing is drawn (1 s).'
 
-    # 11. The window closes, with the programs of its tabs.
+    # 12. The window closes, with the programs of its tabs.
     $null = $process.CloseMainWindow()
     if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
         throw "$exe was still running $TimeoutSeconds s after its window was asked to close."
