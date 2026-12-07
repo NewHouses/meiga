@@ -62,7 +62,7 @@
 - Que as tabs dun grupo vaian seguidas depende de cada operación, e non da estrutura: unha operación nova tamén terá que respectalo, coas súas probas.
 - Cada cambio percorre as tabs: con decenas, uns microsegundos.
 - A 6.2 ten que debuxar a tab activa ao carón do seu grupo pregado.
-- Ctrl+1…8 e Ctrl+9 contan as posicións do modelo, tamén as das tabs ocultas nun grupo pregado: que facer decídeo a 6.2 (decidido contigo), coa barra que debuxa os grupos. Firefox conta só as que se ven; Chrome, todas, e desprega o grupo da que activa.
+- Ctrl+1…8 e Ctrl+9 contan as posicións do modelo, tamén as das tabs ocultas nun grupo pregado: que facer decídeo a 6.2 (decidido contigo), coa barra que debuxa os grupos. Firefox e Chrome contan só as que se ven.
 - O modelo garda o nome tal cal: recortar os espazos, ou un límite, decídeo o campo da 6.3.
 - Os identificadores dos grupos só valen mentres meiga corre: a 7.1 gardará os grupos coas súas tabs.
 
