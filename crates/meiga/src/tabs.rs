@@ -2684,7 +2684,9 @@ impl Tabs {
             _ => {}
         }
         Response {
-            redraw: self.menu.has_damage(),
+            // A frame that draws nothing takes the end of the pause of the
+            // pointer, if one waits, for the frame timer.
+            redraw: self.menu.has_damage() || self.menu.is_waiting(),
             tab,
             ..Response::default()
         }

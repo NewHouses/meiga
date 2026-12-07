@@ -225,10 +225,11 @@ impl<A: Copy> MenuView<A> {
     /// The pointer moved to `at`, in the window, at `now`: it highlights
     /// the item under it, if it can be chosen. On an item that opens a
     /// submenu, it opens it after the pause; on another item, it closes the
-    /// submenu that is open after it, unless it comes back first; and out
-    /// of the items, the item of that submenu stays highlighted. Returns
-    /// whether it is its first move since the menu opened, or since it left
-    /// the window, whose leave the window has to follow then.
+    /// submenu that is open after it, unless it comes back first; and in
+    /// that submenu, or out of the items, the item of that submenu stays
+    /// highlighted. Returns whether it is its first move since the menu
+    /// opened, or since it left the window, whose leave the window has to
+    /// follow then.
     pub fn moved(&mut self, at: Point, now: Instant) -> bool {
         let delay = self.delay;
         let Some(shown) = &mut self.shown else {
@@ -239,8 +240,12 @@ impl<A: Copy> MenuView<A> {
             && sub.level.layout.menu().contains_point(at)
         {
             let index = sub.level.layout.entry_at(at);
+            let parent = shown.parent();
             shown.waiting = None;
             self.hover(Which::Sub, index);
+            // The item of the submenu stays highlighted, also after the
+            // pointer crossed others on its way.
+            self.hover(Which::First, parent);
             return entered;
         }
         let index = shown.first.layout.entry_at(at);
@@ -458,6 +463,16 @@ impl<A: Copy> MenuView<A> {
     /// Whether some area changed since the last frame.
     pub fn has_damage(&self) -> bool {
         !self.damage.is_empty()
+    }
+
+    /// Whether the pause of the pointer waits to open or to close a
+    /// submenu: a frame has to ask for its end, also when nothing changed,
+    /// as when the pointer comes onto the item that the keyboard
+    /// highlighted.
+    pub fn is_waiting(&self) -> bool {
+        self.shown
+            .as_ref()
+            .is_some_and(|shown| shown.waiting.is_some())
     }
 
     /// Gives `damage` the areas that changed since the last frame.
@@ -1045,6 +1060,33 @@ mod tests {
         view.key(&key(VK_SHIFT));
         view.key(&key(u16::from(b'X')));
         assert_eq!(view.tick(later(400)), None);
+        assert!(view.covers(BLUE_ITEM));
+        // On "Colour", which the keyboard highlighted: the pointer draws
+        // nothing, but the pause waits, and the window has to come back for
+        // its end.
+        let mut view = open_menu(group(), true);
+        view.set_delay(Duration::from_millis(400));
+        view.key(&key(VK_DOWN));
+        damage(&mut view);
+        assert!(!view.is_waiting());
+        view.moved(Point::new(150, 100), now);
+        assert!(!view.has_damage());
+        assert!(view.is_waiting());
+        assert_eq!(view.tick(later(400)), None);
+        assert!(view.covers(BLUE_ITEM));
+        assert!(!view.is_waiting());
+        // On its way from "Colour" to the colours over "Ungroup", the
+        // pointer leaves "Colour" highlighted once it is in them: ← closes
+        // them, and Enter opens them again.
+        let mut view = open_menu(group(), false);
+        view.set_delay(Duration::from_millis(400));
+        view.moved(Point::new(150, 100), now);
+        assert_eq!(view.tick(later(400)), None);
+        view.moved(Point::new(150, 130), later(500));
+        view.moved(Point::new(250, 100), later(600));
+        assert!(!view.is_waiting());
+        assert_eq!(view.key(&key(VK_LEFT)), None);
+        assert_eq!(view.key(&key(VK_RETURN)), None);
         assert!(view.covers(BLUE_ITEM));
     }
 
