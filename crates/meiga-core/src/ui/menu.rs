@@ -1,7 +1,7 @@
 //! A menu over the window: a list of items, which separators can group, the
 //! item that the pointer or the keyboard highlights, and where each part goes
 //! (ADR 0021). The first one was the menu of a tab, and the second one, the
-//! menu of the profiles (ADR 0022); the explorer (subphase 5.2) comes next.
+//! menu of the profiles (ADR 0022).
 //!
 //! The sizes are the ones of the menus of WinUI (`MenuFlyout`), which the
 //! menu of a tab is in Windows Terminal, as they are with the mouse and the
