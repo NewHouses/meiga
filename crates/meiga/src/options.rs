@@ -165,6 +165,8 @@ impl Options {
 
 #[cfg(test)]
 mod tests {
+    use std::os::windows::ffi::OsStringExt as _;
+
     use super::*;
 
     fn parse(args: &[&str]) -> Result<Options, String> {
@@ -302,6 +304,13 @@ mod tests {
         assert_eq!(
             parse(&["--bench", "full", "--group", "a", "red", "1"]),
             Err("--bench does not open groups.".into())
+        );
+        // A name that is not valid Unicode, as one with a lone surrogate,
+        // which the command line of Windows can have.
+        let name = OsString::from_wide(&[u16::from(b'a'), 0xD800]);
+        assert_eq!(
+            Options::parse(["--group".into(), name, "red".into(), "1".into()]),
+            Err("The name of a group can only have valid Unicode: a\u{FFFD}".into())
         );
     }
 }

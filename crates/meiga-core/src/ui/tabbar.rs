@@ -1792,6 +1792,10 @@ mod tests {
         assert!(layout.reveal(0));
         assert_eq!(layout.scroll(), 36);
         assert_eq!(layout.part_at(Point::new(60, 20)), Some(Part::Tab(0)));
+        // A tab that the row does not have, as one that a collapsed group
+        // hides, does not scroll the strip.
+        assert!(!layout.reveal(8));
+        assert_eq!(layout.scroll(), 36);
     }
 
     #[test]

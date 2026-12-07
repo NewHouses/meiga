@@ -3367,6 +3367,23 @@ mod tests {
     }
 
     #[test]
+    fn a_row_that_changes_while_the_tabs_keep_their_width_keeps_it_too() {
+        // Six tabs of 122 pixels: the third one closes with the mouse, and
+        // the others keep their width while the pointer stays on the bar.
+        let (mut bar, mut tabs) = many(6);
+        bar.moved(&tabs, Point::new(382, 20));
+        close_with_mouse(&mut bar, &mut tabs, 2);
+        // A new label takes its room, and the tabs keep their width...
+        tabs.new_group(id(&tabs, 1)).unwrap();
+        bar.settle(&tabs);
+        assert_eq!(bar.layout.label(0), Some(Rect::new(166, 8, 186, 28)));
+        assert_eq!(bar.layout.tab_width(), 122);
+        // ...until the pointer leaves the bar: (736 - 36) / 5.
+        bar.left(&tabs);
+        assert_eq!(bar.layout.tab_width(), 140);
+    }
+
+    #[test]
     fn a_click_on_the_counter_expands_its_group() {
         let (mut bar, mut tabs, build) = groups();
         tabs.collapse_group(build).unwrap();
