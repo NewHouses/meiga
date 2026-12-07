@@ -412,24 +412,27 @@ mod tests {
 
     #[test]
     fn rounded_corners_mix_the_colour_with_the_background_on_their_edge() {
-        let mut pixels = [0; 10 * 6];
-        let mut canvas = Canvas::new(&mut pixels, Size::new(10, 6), 10).unwrap();
-        canvas.fill_rounded(Rect::new(0, 0, 10, 6), 3, WHITE, BLACK);
         // The circle of radius 3 leaves out the pixel of each corner, and
-        // covers 0.58 and 0.95 of the next ones, on both of its sides.
-        for (x, y) in [(0, 0), (9, 0), (0, 5), (9, 5)] {
-            assert_eq!(canvas.get(x, y), Some(0), "the corner at ({x}, {y})");
-        }
-        for (x, y) in [(1, 0), (0, 1), (8, 0), (9, 4), (1, 5)] {
-            assert_eq!(canvas.get(x, y), Some(grey(149)), "at ({x}, {y})");
-        }
-        for (x, y) in [(2, 0), (0, 2), (7, 5), (9, 3), (0, 3)] {
-            assert_eq!(canvas.get(x, y), Some(grey(242)), "at ({x}, {y})");
-        }
-        for (x, y) in [(1, 1), (3, 0), (6, 5), (8, 4), (5, 3)] {
-            assert_eq!(canvas.get(x, y), Some(pixel(WHITE)), "at ({x}, {y})");
-        }
-        assert_eq!(pixels.iter().filter(|&&p| p == 0).count(), 4);
+        // covers 0.58 and 0.95 of the next ones, on both of its sides: 149
+        // and 242 of 255. The other pixels are all white, also the sides
+        // between the corners, and nothing is drawn out of the rectangle.
+        let mut pixels = [0; 16 * 8];
+        let mut canvas = Canvas::new(&mut pixels, Size::new(16, 8), 16).unwrap();
+        canvas.fill_rounded(Rect::new(6, 0, 16, 8), 3, WHITE, BLACK);
+        let (o, w) = (0, pixel(WHITE));
+        let (a, b) = (grey(149), grey(242));
+        #[rustfmt::skip]
+        let expected = [
+            o, o, o, o, o, o, o, a, b, w, w, w, w, b, a, o,
+            o, o, o, o, o, o, a, w, w, w, w, w, w, w, w, a,
+            o, o, o, o, o, o, b, w, w, w, w, w, w, w, w, b,
+            o, o, o, o, o, o, w, w, w, w, w, w, w, w, w, w,
+            o, o, o, o, o, o, w, w, w, w, w, w, w, w, w, w,
+            o, o, o, o, o, o, b, w, w, w, w, w, w, w, w, b,
+            o, o, o, o, o, o, a, w, w, w, w, w, w, w, w, a,
+            o, o, o, o, o, o, o, a, b, w, w, w, w, b, a, o,
+        ];
+        assert_eq!(pixels, expected);
     }
 
     #[test]
@@ -444,6 +447,19 @@ mod tests {
         assert_eq!(canvas.get(1, 0), Some(grey(234)));
         assert_eq!(canvas.get(1, 1), Some(pixel(WHITE)));
         assert!(pixels.iter().all(|&p| p != 0));
+        // Also when the shorter side is the width, or the height: 2, and not
+        // 4, which would leave the corners as they were.
+        for size in [Size::new(4, 8), Size::new(8, 4)] {
+            let mut pixels = [0; 4 * 8];
+            let mut canvas = Canvas::new(&mut pixels, size, size.width as usize).unwrap();
+            let rect = Rect::new(0, 0, size.width as i32, size.height as i32);
+            canvas.fill_rounded(rect, 10, WHITE, BLACK);
+            let (right, bottom) = (size.width - 1, size.height - 1);
+            for (x, y) in [(0, 0), (right, 0), (0, bottom), (right, bottom)] {
+                assert_eq!(canvas.get(x, y), Some(grey(97)), "{size:?}: ({x}, {y})");
+            }
+            assert!(pixels.iter().all(|&p| p != 0), "{size:?}");
+        }
         // An odd side keeps its middle column whole.
         let mut pixels = [0; 5 * 5];
         let mut canvas = Canvas::new(&mut pixels, Size::new(5, 5), 5).unwrap();
