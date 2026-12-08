@@ -35,9 +35,9 @@ Un **ADR** (*Architecture Decision Record*) é un documento curto que garda unha
 | [0018](0018-o-modelo-das-tabs.md) | O modelo das tabs | Aceptado; concretado polos [0019](0019-varias-sesions-e-tabs-en-segundo-plano.md), [0020](0020-a-barra-de-tabs.md), [0021](0021-os-menus-e-o-menu-da-tab.md), [0024](0024-o-fin-do-programa-e-o-reinicio.md) e [0044](0044-o-modelo-dos-grupos.md) |
 | [0019](0019-varias-sesions-e-tabs-en-segundo-plano.md) | Varias sesións e as tabs en segundo plano | Aceptado; concretado polos [0020](0020-a-barra-de-tabs.md), [0021](0021-os-menus-e-o-menu-da-tab.md), [0022](0022-os-perfis-e-a-configuracion.md), [0023](0023-os-atallos-de-teclado.md), [0024](0024-o-fin-do-programa-e-o-reinicio.md) e [0025](0025-moitas-tabs-e-os-indicadores.md) |
 | [0020](0020-a-barra-de-tabs.md) | A barra de tabs | Aceptado; concretado polos [0021](0021-os-menus-e-o-menu-da-tab.md), [0022](0022-os-perfis-e-a-configuracion.md), [0025](0025-moitas-tabs-e-os-indicadores.md), [0027](0027-a-barra-de-tabs-coma-barra-de-titulo.md), [0031](0031-o-nome-das-tabs.md) e [0045](0045-a-visualizacion-dos-grupos.md) |
-| [0021](0021-os-menus-e-o-menu-da-tab.md) | Os menús e o menú da tab | Aceptado; concretado polos [0022](0022-os-perfis-e-a-configuracion.md), [0023](0023-os-atallos-de-teclado.md), [0024](0024-o-fin-do-programa-e-o-reinicio.md), [0025](0025-moitas-tabs-e-os-indicadores.md), [0027](0027-a-barra-de-tabs-coma-barra-de-titulo.md), [0031](0031-o-nome-das-tabs.md), [0036](0036-o-estado-de-cada-tab.md) e [0044](0044-o-modelo-dos-grupos.md) |
+| [0021](0021-os-menus-e-o-menu-da-tab.md) | Os menús e o menú da tab | Aceptado; concretado polos [0022](0022-os-perfis-e-a-configuracion.md), [0023](0023-os-atallos-de-teclado.md), [0024](0024-o-fin-do-programa-e-o-reinicio.md), [0025](0025-moitas-tabs-e-os-indicadores.md), [0027](0027-a-barra-de-tabs-coma-barra-de-titulo.md), [0031](0031-o-nome-das-tabs.md), [0036](0036-o-estado-de-cada-tab.md), [0044](0044-o-modelo-dos-grupos.md) e [0046](0046-a-xestion-dos-grupos.md) |
 | [0022](0022-os-perfis-e-a-configuracion.md) | Os perfís e a configuración | Aceptado; concretado polos [0023](0023-os-atallos-de-teclado.md), [0024](0024-o-fin-do-programa-e-o-reinicio.md), [0033](0033-a-integracion-de-powershell.md), [0034](0034-a-integracion-de-cmd.md), [0035](0035-a-integracion-de-bash.md), [0036](0036-o-estado-de-cada-tab.md) e [0040](0040-a-busca-recursiva-do-explorador.md) |
-| [0023](0023-os-atallos-de-teclado.md) | Os atallos de teclado | Aceptado; concretado polos [0024](0024-o-fin-do-programa-e-o-reinicio.md), [0031](0031-o-nome-das-tabs.md) e [0045](0045-a-visualizacion-dos-grupos.md) |
+| [0023](0023-os-atallos-de-teclado.md) | Os atallos de teclado | Aceptado; concretado polos [0024](0024-o-fin-do-programa-e-o-reinicio.md), [0031](0031-o-nome-das-tabs.md), [0045](0045-a-visualizacion-dos-grupos.md) e [0046](0046-a-xestion-dos-grupos.md) |
 | [0024](0024-o-fin-do-programa-e-o-reinicio.md) | O fin do programa e o reinicio | Aceptado; concretado polos [0025](0025-moitas-tabs-e-os-indicadores.md), [0028](0028-as-sesions-fora-do-fio-da-xanela.md), [0029](0029-o-titulo-da-tab-e-os-titulos-gardados.md) e [0036](0036-o-estado-de-cada-tab.md) |
 | [0025](0025-moitas-tabs-e-os-indicadores.md) | Moitas tabs: o ancho mínimo, o desprazamento da barra e os indicadores | Aceptado; concretado polos [0027](0027-a-barra-de-tabs-coma-barra-de-titulo.md) e [0045](0045-a-visualizacion-dos-grupos.md) |
 | [0026](0026-o-peche-das-sesions-ao-sair.md) | O peche das sesións ao saír | Aceptado; concretado polos [0028](0028-as-sesions-fora-do-fio-da-xanela.md) e [0036](0036-o-estado-de-cada-tab.md) |
@@ -45,12 +45,12 @@ Un **ADR** (*Architecture Decision Record*) é un documento curto que garda unha
 | [0028](0028-as-sesions-fora-do-fio-da-xanela.md) | As sesións fóra do fío da xanela | Aceptado |
 | [0029](0029-o-titulo-da-tab-e-os-titulos-gardados.md) | O título da tab e os títulos gardados | Aceptado; concretado polo [0032](0032-o-escaner-osc.md) |
 | [0030](0030-o-campo-de-texto.md) | O campo de texto | Aceptado; concretado polo [0031](0031-o-nome-das-tabs.md) |
-| [0031](0031-o-nome-das-tabs.md) | O nome das tabs | Aceptado |
+| [0031](0031-o-nome-das-tabs.md) | O nome das tabs | Aceptado; concretado polo [0046](0046-a-xestion-dos-grupos.md) |
 | [0032](0032-o-escaner-osc.md) | O escáner OSC | Aceptado; concretado polos [0041](0041-as-accions-do-explorador.md) e [0042](0042-as-rutas-de-wsl.md) |
 | [0033](0033-a-integracion-de-powershell.md) | A integración de PowerShell | Aceptado; concretado polo [0041](0041-as-accions-do-explorador.md) |
 | [0034](0034-a-integracion-de-cmd.md) | A integración de cmd | Aceptado; concretado polo [0041](0041-as-accions-do-explorador.md) |
 | [0035](0035-a-integracion-de-bash.md) | A integración de bash | Aceptado; concretado polos [0041](0041-as-accions-do-explorador.md) e [0042](0042-as-rutas-de-wsl.md) |
-| [0036](0036-o-estado-de-cada-tab.md) | O estado de cada tab | Aceptado; concretado polos [0041](0041-as-accions-do-explorador.md) e [0042](0042-as-rutas-de-wsl.md) |
+| [0036](0036-o-estado-de-cada-tab.md) | O estado de cada tab | Aceptado; concretado polos [0041](0041-as-accions-do-explorador.md), [0042](0042-as-rutas-de-wsl.md) e [0046](0046-a-xestion-dos-grupos.md) |
 | [0037](0037-a-listaxe-dos-cartafoles.md) | A listaxe dos cartafoles | Aceptado; concretado polos [0042](0042-as-rutas-de-wsl.md) e [0043](0043-os-orzamentos-do-explorador.md) |
 | [0038](0038-o-panel-do-explorador.md) | O panel do explorador | Aceptado; concretado polos [0041](0041-as-accions-do-explorador.md), [0042](0042-as-rutas-de-wsl.md) e [0043](0043-os-orzamentos-do-explorador.md) |
 | [0039](0039-o-filtro-do-explorador.md) | O filtro do explorador | Aceptado; concretado polo [0043](0043-os-orzamentos-do-explorador.md) |
@@ -58,8 +58,9 @@ Un **ADR** (*Architecture Decision Record*) é un documento curto que garda unha
 | [0041](0041-as-accions-do-explorador.md) | As accións do explorador | Aceptado; concretado polos [0042](0042-as-rutas-de-wsl.md) e [0044](0044-o-modelo-dos-grupos.md) |
 | [0042](0042-as-rutas-de-wsl.md) | As rutas de WSL | Aceptado; concretado polo [0043](0043-os-orzamentos-do-explorador.md) |
 | [0043](0043-os-orzamentos-do-explorador.md) | Os orzamentos do explorador | Aceptado |
-| [0044](0044-o-modelo-dos-grupos.md) | O modelo dos grupos | Aceptado; concretado polo [0045](0045-a-visualizacion-dos-grupos.md) |
-| [0045](0045-a-visualizacion-dos-grupos.md) | A visualización dos grupos | Aceptado |
+| [0044](0044-o-modelo-dos-grupos.md) | O modelo dos grupos | Aceptado; concretado polos [0045](0045-a-visualizacion-dos-grupos.md) e [0046](0046-a-xestion-dos-grupos.md) |
+| [0045](0045-a-visualizacion-dos-grupos.md) | A visualización dos grupos | Aceptado; concretado polo [0046](0046-a-xestion-dos-grupos.md) |
+| [0046](0046-a-xestion-dos-grupos.md) | A xestión dos grupos | Aceptado |
 
 ## Como se relacionan
 
@@ -276,6 +277,12 @@ graph TD
     A23 --> A45
     A25 --> A45
     A44 --> A45
+    A21 --> A46["0046 A xestión dos grupos"]
+    A23 --> A46
+    A31 --> A46
+    A36 --> A46
+    A44 --> A46
+    A45 --> A46
 ```
 
 Cada frecha significa «condiciona»: por exemplo, a política de licenzas (0006) limita que núcleo de terminal (0003) e que ConPTY (0004) se poden usar.
