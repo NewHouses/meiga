@@ -65,9 +65,10 @@ It checks, with what each step draws, as the frame log tells, that:
   which says how many tabs the group has, its name if it has one, and that
   a command runs in one of them, if one runs; OK closes the tabs of the
   group and their programs, and shows the tab before it; Cancel closes
-  nothing; and with all the tabs in the group, OK opens first a tab with
-  the default profile, outside the group, and shows it; then, without
-  groups, Ctrl+Shift+G does nothing;
+  nothing, and draws what the menu covered and, if the program of a tab
+  ended while the box asked, that tab, which tells it; and with all the
+  tabs in the group, OK opens first a tab with the default profile, outside
+  the group, and shows it; then, without groups, Ctrl+Shift+G does nothing;
 - while nothing changes, nothing is drawn;
 - the window closes, and meiga.exe ends with exit code 0.
 
@@ -611,12 +612,12 @@ function Assert-Only([int]$From, $Rect, [string]$What) {
 }
 
 # Waits until meiga stops drawing, and checks that the frames after the first
-# $From lines of the log drew all of each rectangle of $Rects, and nothing
-# else: each area that they presented is inside the rectangles that it
-# touches, as meiga merges the areas of a frame that are near each other
-# (see crates/meiga-core/src/damage.rs), and never cuts one. Otherwise throws
-# $What.
-function Assert-Drawn([int]$From, $Rects, [string]$What) {
+# $From lines of the log drew all of each rectangle of $Rects, and part of
+# each one of $Parts, and nothing else: each area that they presented is
+# inside the rectangles that it touches, as meiga merges the areas of a frame
+# that are near each other (see crates/meiga-core/src/damage.rs), and never
+# cuts one. Otherwise throws $What.
+function Assert-Drawn([int]$From, $Rects, [string]$What, $Parts = @()) {
     Wait-Quiet 400
     $frames = @(Get-Frames $From)
     $areas = @(Get-Areas $frames)
@@ -624,14 +625,20 @@ function Assert-Drawn([int]$From, $Rects, [string]$What) {
             $rect = $_
             @($areas | Where-Object { Test-Inside $rect $_ }).Count -eq 0
         })
+    $missing += @($Parts | Where-Object {
+            $part = $_
+            @($areas | Where-Object { Test-Overlap $part $_ }).Count -eq 0
+        })
+    $all = @($Rects) + @($Parts)
     $stray = @($areas | Where-Object {
             $area = $_
-            $touched = @($Rects | Where-Object { Test-Overlap $_ $area })
+            $touched = @($all | Where-Object { Test-Overlap $_ $area })
             $touched.Count -eq 0 -or -not (Test-Inside $area (Get-Union $touched))
         })
     if ($missing.Count -gt 0 -or $stray.Count -gt 0) {
         Show-Lines $frames
-        throw "$What`: the window did not draw all of $(($Rects | ForEach-Object { Show-Rect $_ }) -join ', '), and only that."
+        $part = if (@($Parts).Count -gt 0) { ", part of $((@($Parts) | ForEach-Object { Show-Rect $_ }) -join ', ')" } else { '' }
+        throw "$What`: the window did not draw all of $(($Rects | ForEach-Object { Show-Rect $_ }) -join ', ')$part, and only that."
     }
 }
 
@@ -1765,8 +1772,9 @@ try {
     # leaves it without a name. Ctrl+Shift+G opens the menu of the new
     # group, where End highlights Close group, which Enter chooses: a message
     # box asks first, with Cancel chosen, without a name, nor a command that
-    # runs. OK closes the tab and its program, opens no other tab, as the
-    # group does not have all the tabs, and shows the tab on its left.
+    # runs. Cancel closes nothing, and draws what the menu covered. From the
+    # menu again, OK closes the tab and its program, opens no other tab, as
+    # the group does not have all the tabs, and shows the tab on its left.
     $b = @($programs | Where-Object { $_ -notin $first, $a, $n })
     if ($b.Count -ne 1) {
         throw "The check does not know the program of the second tab of 'build': $($b.Count) programs are not the ones of the other tabs."
@@ -1791,17 +1799,31 @@ try {
     $row = Read-Row 'label', 'tab', 'tab', 'tab', 'square', 'tab'
     Assert-Row $row 'The row after Add tab to new group, on the last tab of a group'
     $alone = Get-MenuRect $groupMenu (New-Below (Get-LabelColumn $row[4] $sizes))
-    $start = @(Get-Log).Count
-    Send-CtrlShift $VK_G
-    Assert-Only $start $alone 'Ctrl+Shift+G with the tab of a group of one shown'
-    Send-Press $VK_END
-    Wait-Quiet 400
-    Send-Press $VK_RETURN
     $question = 'Close the group and its tab?'
-    $dialog = Wait-Dialog $question 'Enter on Close group, in the menu of a group of one tab'
-    $default = Get-DefaultButton $dialog
-    if ($default -ne $IDCANCEL) {
-        throw "The message box before closing a group of one tab has the button $default chosen, instead of Cancel ($IDCANCEL)."
+    foreach ($answer in $IDCANCEL, $IDOK) {
+        $start = @(Get-Log).Count
+        Send-CtrlShift $VK_G
+        Assert-Only $start $alone 'Ctrl+Shift+G with the tab of a group of one shown'
+        Send-Press $VK_END
+        Wait-Quiet 400
+        Send-Press $VK_RETURN
+        $dialog = Wait-Dialog $question 'Enter on Close group, in the menu of a group of one tab'
+        $default = Get-DefaultButton $dialog
+        if ($default -ne $IDCANCEL) {
+            throw "The message box before closing a group of one tab has the button $default chosen, instead of Cancel ($IDCANCEL)."
+        }
+        if ($answer -eq $IDCANCEL) {
+            # The box only paints the window again as it was: a frame draws
+            # what the menu covered, which the menu asked for as it closed.
+            # Nothing closes, and the tab that is shown stays so.
+            $start = @(Get-Log).Count
+            Close-Dialog $dialog $IDCANCEL
+            Assert-Drawn $start @($alone) 'Cancel in the message box before closing a group of one tab'
+            if (-not (Get-Process -Id $n -ErrorAction Ignore)) {
+                throw "Cancel in the message box before closing a group of one tab closed its tab, and its program $n."
+            }
+            Wait-Shown $n 'After Cancel in the message box before closing a group of one tab'
+        }
     }
     $known = $programs
     Close-Dialog $dialog $IDOK
@@ -1815,15 +1837,19 @@ try {
     }
     $row = Read-Row 'label', 'tab', 'tab', 'tab'
     Assert-Row $row 'The row after the group of one tab closed'
-    Write-Host "OK: Add tab to new group, on the last tab of a group, puts it in a new group after it; Close group, in the menu of that group, asks first, with Cancel chosen: '$question'; OK closes its tab and its program, opens no other tab, and shows the tab on its left ($(Show-Row $row))."
+    Write-Host "OK: Add tab to new group, on the last tab of a group, puts it in a new group after it; Close group, in the menu of that group, asks first, with Cancel chosen: '$question'; Cancel closes nothing, and draws what the menu covered; OK closes its tab and its program, opens no other tab, and shows the tab on its left ($(Show-Row $row))."
 
     # 15. Ctrl+Shift+G opens the menu of "web", where End highlights Close
     # group, which Enter chooses: a message box of meiga asks first, with
     # Cancel chosen, and says that a command runs in one of its tabs, the one
-    # of the script, which said so. Cancel closes nothing. OK, then, with all
-    # the tabs in the group, opens first a tab with the default profile,
-    # outside the group, and shows it; and then the tabs of the group close,
-    # and their programs end. Without groups, Ctrl+Shift+G does nothing.
+    # of the script, which said so. While it asks, the program of the first
+    # tab of the group, which is hidden, ends: the window cannot take it
+    # then. Cancel closes nothing, and draws what the menu covered and the
+    # tab of that program, which tells that it ended. OK, then, with all the
+    # tabs in the group, opens first a tab with the default profile, outside
+    # the group, and shows it; and then the tabs of the group close, and
+    # their programs end. Without groups, Ctrl+Shift+G does nothing.
+    $web = Get-MenuRect $groupMenu (New-Below (Get-LabelColumn $row[0] $sizes))
     $question = 'Close the group "web" and its 3 tabs? A command is running in one of them.'
     foreach ($answer in $IDCANCEL, $IDOK) {
         Send-CtrlShift $VK_G
@@ -1837,8 +1863,15 @@ try {
             throw "The message box before closing a group has the button $default chosen, instead of Cancel ($IDCANCEL)."
         }
         if ($answer -eq $IDCANCEL) {
+            Stop-Process -Id $a -Force
+            Wait-Ended $a "The program $a of the first tab of the group, which the check stops,"
+            $programs = @($programs | Where-Object { $_ -ne $a })
+            # Its session tells the window at once, which loses it while the
+            # box is open.
+            Start-Sleep -Milliseconds 500
+            $start = @(Get-Log).Count
             Close-Dialog $dialog $IDCANCEL
-            Wait-Quiet 400
+            Assert-Drawn $start @($web) 'Cancel in the message box before closing a group, after the program of its first tab ended' @(Get-TabRect $row[1] $sizes)
             $ended = @($programs | Where-Object { -not (Get-Process -Id $_ -ErrorAction Ignore) })
             if ($ended.Count -gt 0) {
                 throw "Cancel in the message box before closing a group closed the tabs of $($ended -join ', ')."
@@ -1861,7 +1894,7 @@ try {
     $start = @(Get-Log).Count
     Send-CtrlShift $VK_G
     Assert-Nothing $start 'Ctrl+Shift+G without groups'
-    Write-Host "OK: Close group asks first, with Cancel chosen: '$question'; Cancel closes nothing, and OK, with all the tabs in the group, opens a tab with the default profile, shows it, and closes the tabs of the group and their programs; without groups, Ctrl+Shift+G does nothing."
+    Write-Host "OK: Close group asks first, with Cancel chosen: '$question'; while it asks, the program of a hidden tab of the group ends, and Cancel closes nothing, and draws what the menu covered and that tab, which tells it; OK, with all the tabs in the group, opens a tab with the default profile, shows it, and closes the tabs of the group and their programs; without groups, Ctrl+Shift+G does nothing."
 
     # 16. Nothing changes: nothing is drawn.
     Wait-Still
