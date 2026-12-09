@@ -12370,26 +12370,50 @@ const VK_D: u16 = 0x44;
 ```rust
 pub struct TerminalView {
     shared: Arc<Mutex<Shared>>,
+    /// Sends to the program the keys, and the answers that the window finds
+    /// when it ends a synchronized update, and tells it the size of the
+    /// grid. `None` while no program runs in the tab: it did not start, or
+    /// it ended without a clean end (ADR 0024).
     input: Option<Input>,
+    /// The fonts of the system, for a new font when the zoom or the scale
+    /// changes.
     fonts: FontSystem,
     font: Font,
+    /// The size of the font, in points, and the dots per inch of the
+    /// window.
     points: u16,
     dpi: u32,
     cell: Size,
+    /// The size of its area of the window: the client area below the tab
+    /// bar.
     client: Size,
+    /// The grid of the terminal and of the program.
     grid: GridSize,
+    /// The grid that fills the window, while they do not have it: it
+    /// changes at most once per frame interval, since they reflow their
+    /// text each time. It last changed at `resized_at`.
     wanted: Option<GridSize>,
     resized_at: Option<Instant>,
+    /// The whole window has to be drawn again: the font changed.
     redraw: bool,
     screen: Screen,
     caret: Caret,
     mouse: Mouse,
+    /// The keys that meiga takes for itself, and what each one does.
     shortcuts: Shortcuts,
+    /// The keys that meiga took when they went down: when they go up, the
+    /// program does not get them either.
     taken: Vec<DownKey>,
+    /// The keys that went down for the program and did not go up yet.
     held: Vec<DownKey>,
+    /// The characters of a run of cells, kept to avoid an allocation for
+    /// each one.
     run: Vec<CellChar>,
+    /// The answers for the program, kept for the same reason.
     answers: Vec<u8>,
+    /// Turns the keys into what the program reads.
     encoder: KeyEncoder,
+    /// What the program reads for a key, kept for the same reason.
     keys: Vec<u8>,
 }
 ```
