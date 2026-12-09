@@ -14707,15 +14707,23 @@ Desde a subfase 5.2, **`Scrolled`** é o que despraza unha barra, coma di o seu 
 
 ```rust
 pub struct ScrollBar {
+    /// The sizes, in pixels at the scale of the window.
     strip: u32,
     thin: u32,
     wide: u32,
     margin: u32,
     min_length: u32,
+    /// The area with the strip on its right: the client area of the
+    /// window, for the terminal.
     area: Rect,
+    /// The pointer is over the strip.
     hover: bool,
+    /// While the thumb is dragged: how far below its top the pointer took
+    /// it.
     grab: Option<i32>,
     paging: Option<Paging>,
+    /// The thumb that the window shows, and how it looks: none without
+    /// history.
     shown: Option<(Rect, Look)>,
 }
 ```
