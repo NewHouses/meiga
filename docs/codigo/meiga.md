@@ -15227,10 +15227,16 @@ pub struct Frames {
     surface: Surface,
     damage: Damage,
     pacer: FramePacer,
+    /// The scene changed, and it gives the areas when it is brought up to
+    /// date: there has to be a frame, even if `damage` is empty.
     changed: bool,
+    /// When the scene has to be brought up to date again, as it asked.
     due: Option<Instant>,
     minimized: bool,
+    /// Whether the user is moving or resizing the window.
     live_resize: bool,
+    /// With `--marks`, the areas that the last frame presented, which have
+    /// a border in the window.
     marks: Option<Vec<Rect>>,
     trace: Option<Trace>,
 }
