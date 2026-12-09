@@ -13891,16 +13891,31 @@ impl Response {
 pub struct Mouse {
     settings: MouseSettings,
     clicks: Clicks,
+    /// The left button is down, selecting text: the cell and the side where
+    /// the selection ends.
     selecting: Option<(GridPoint, Side)>,
+    /// The buttons whose press went to the program: left, middle and
+    /// right.
     reported: [bool; 3],
+    /// The cell of the last move that went to the program: it only gets
+    /// the moves to another cell.
     reported_at: Option<GridPoint>,
     wheel: WheelTurns,
+    /// The turns of the wheel that move the view of the history.
     wheel_rows: WheelRows,
+    /// The arrows of the wheel on the alternate screen.
     encoder: KeyEncoder,
+    /// What goes to the program, kept to avoid an allocation each time.
     bytes: Vec<u8>,
     bar: ScrollBar,
+    /// While a selection grows with the pointer above or below the grid,
+    /// the view moves on its own.
     autoscroll: Option<AutoScroll>,
+    /// The view captured the mouse, for a button that is down for the
+    /// terminal. The tab bar captures it too, for its own buttons: the view
+    /// only lets go of its own capture.
     captured: bool,
+    /// The dots per inch of the window.
     dpi: u32,
 }
 
