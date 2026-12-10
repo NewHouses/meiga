@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use std::{io, mem, ptr};
 
 use meiga_core::geometry::{Point, Rect, Size};
-use meiga_core::mouse::{Button, ClickSettings, Modifiers};
+use meiga_core::mouse::{Button, ClickSettings, DragThreshold, Modifiers};
 use meiga_core::ui::titlebar::{Hit, TitleBar, min_client};
 use windows_sys::Win32::Foundation::{
     CloseHandle, ERROR_CLASS_ALREADY_EXISTS, HANDLE, HWND, LPARAM, LRESULT, POINT, RECT,
@@ -39,19 +39,19 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     MINMAXINFO, MSG, MWMO_INPUTAVAILABLE, MessageBoxW, MsgWaitForMultipleObjectsEx, PM_REMOVE,
     PeekMessageW, PostMessageW, PostQuitMessage, QS_ALLINPUT, RegisterClassExW, SC_CLOSE,
     SC_KEYMENU, SC_MAXIMIZE, SC_MINIMIZE, SC_MOVE, SC_RESTORE, SC_SIZE, SM_CARETBLINKINGENABLED,
-    SM_CXDOUBLECLK, SM_CXPADDEDBORDER, SM_CYDOUBLECLK, SM_CYSIZEFRAME, SM_REMOTESESSION,
-    SPI_GETCARETTIMEOUT, SPI_GETCARETWIDTH, SPI_GETMENUSHOWDELAY, SPI_GETWHEELSCROLLCHARS,
-    SPI_GETWHEELSCROLLLINES, SW_SHOWDEFAULT, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE,
-    SWP_NOSIZE, SWP_NOZORDER, SetCursor, SetMenuDefaultItem, SetTimer, SetWindowLongPtrW,
-    SetWindowPos, SetWindowTextW, ShowWindow, SystemParametersInfoW, TPM_RETURNCMD,
-    TPM_RIGHTBUTTON, TrackPopupMenu, TranslateMessage, USER_DEFAULT_SCREEN_DPI, USER_TIMER_MAXIMUM,
-    USER_TIMER_MINIMUM, WM_CLOSE, WM_DESTROY, WM_DPICHANGED, WM_ENTERMENULOOP, WM_ENTERSIZEMOVE,
-    WM_ERASEBKGND, WM_EXITMENULOOP, WM_EXITSIZEMOVE, WM_GETMINMAXINFO, WM_LBUTTONDOWN,
-    WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEMOVE, WM_NCCALCSIZE, WM_NCHITTEST,
-    WM_NCLBUTTONDBLCLK, WM_NCLBUTTONDOWN, WM_NCMBUTTONDBLCLK, WM_NCMBUTTONDOWN, WM_NCMOUSELEAVE,
-    WM_NCMOUSEMOVE, WM_NCRBUTTONDBLCLK, WM_NCRBUTTONDOWN, WM_PAINT, WM_QUIT, WM_RBUTTONDOWN,
-    WM_RBUTTONUP, WM_SETCURSOR, WM_SYSCOMMAND, WM_TIMER, WNDCLASSEXW, WS_OVERLAPPEDWINDOW,
-    WindowFromPoint,
+    SM_CXDOUBLECLK, SM_CXDRAG, SM_CXPADDEDBORDER, SM_CYDOUBLECLK, SM_CYDRAG, SM_CYSIZEFRAME,
+    SM_REMOTESESSION, SPI_GETCARETTIMEOUT, SPI_GETCARETWIDTH, SPI_GETMENUSHOWDELAY,
+    SPI_GETWHEELSCROLLCHARS, SPI_GETWHEELSCROLLLINES, SW_SHOWDEFAULT, SWP_FRAMECHANGED,
+    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetCursor, SetMenuDefaultItem, SetTimer,
+    SetWindowLongPtrW, SetWindowPos, SetWindowTextW, ShowWindow, SystemParametersInfoW,
+    TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenu, TranslateMessage, USER_DEFAULT_SCREEN_DPI,
+    USER_TIMER_MAXIMUM, USER_TIMER_MINIMUM, WM_CLOSE, WM_DESTROY, WM_DPICHANGED, WM_ENTERMENULOOP,
+    WM_ENTERSIZEMOVE, WM_ERASEBKGND, WM_EXITMENULOOP, WM_EXITSIZEMOVE, WM_GETMINMAXINFO,
+    WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEMOVE, WM_NCCALCSIZE,
+    WM_NCHITTEST, WM_NCLBUTTONDBLCLK, WM_NCLBUTTONDOWN, WM_NCMBUTTONDBLCLK, WM_NCMBUTTONDOWN,
+    WM_NCMOUSELEAVE, WM_NCMOUSEMOVE, WM_NCRBUTTONDBLCLK, WM_NCRBUTTONDOWN, WM_PAINT, WM_QUIT,
+    WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SETCURSOR, WM_SYSCOMMAND, WM_TIMER, WNDCLASSEXW,
+    WS_OVERLAPPEDWINDOW, WindowFromPoint,
 };
 
 use crate::event::{
@@ -1251,6 +1251,25 @@ pub fn mouse_settings() -> MouseSettings {
     }
 }
 
+/// How far the pointer can go from where a button went down before it
+/// drags what is there, in pixels on either side, for a window at `dpi`:
+/// `SM_CXDRAG` and `SM_CYDRAG`, which Windows does not scale, as the
+/// rectangle of a double click. It can change while meiga runs.
+pub fn drag_threshold(dpi: u32) -> DragThreshold {
+    let defaults = DragThreshold::default();
+    // SAFETY: GetSystemMetricsForDpi has no preconditions, and gives 0 for a
+    // metric that it does not know. A negative one counts on either side
+    // too.
+    let metric = |index, default| match unsafe { GetSystemMetricsForDpi(index, dpi) } {
+        0 => default,
+        pixels => pixels.unsigned_abs(),
+    };
+    DragThreshold {
+        x: metric(SM_CXDRAG, defaults.x),
+        y: metric(SM_CYDRAG, defaults.y),
+    }
+}
+
 /// Shows an error message and waits until the user closes it.
 pub fn show_error(title: &str, text: &str) {
     let title = wide(title);
@@ -2056,5 +2075,20 @@ mod tests {
         assert_eq!(timer_millis(Duration::from_micros(33_334)), 34);
         assert_eq!(timer_millis(Duration::from_millis(2)), USER_TIMER_MINIMUM);
         assert_eq!(timer_millis(Duration::MAX), USER_TIMER_MAXIMUM);
+    }
+
+    #[test]
+    fn the_drag_threshold_is_the_one_of_windows_at_any_scale() {
+        // SAFETY: GetSystemMetrics has no preconditions.
+        let system = unsafe { (GetSystemMetrics(SM_CXDRAG), GetSystemMetrics(SM_CYDRAG)) };
+        let threshold = drag_threshold(USER_DEFAULT_SCREEN_DPI);
+        assert!(threshold.x > 0 && threshold.y > 0);
+        assert_eq!(
+            (i32::try_from(threshold.x), i32::try_from(threshold.y)),
+            (Ok(system.0), Ok(system.1))
+        );
+        for dpi in [120, 144, 192] {
+            assert_eq!(drag_threshold(dpi), threshold, "{dpi}");
+        }
     }
 }

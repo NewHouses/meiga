@@ -253,6 +253,32 @@ impl Clicks {
     }
 }
 
+/// How far the pointer can go from where a button went down before it drags
+/// what is there, in pixels on either side, as Windows says for the scale of
+/// the window (`SM_CXDRAG` and `SM_CYDRAG`): 4 by default, at any scale
+/// (subphase 6.4).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DragThreshold {
+    pub x: u32,
+    pub y: u32,
+}
+
+impl Default for DragThreshold {
+    /// The one of Windows by default.
+    fn default() -> Self {
+        Self { x: 4, y: 4 }
+    }
+}
+
+impl DragThreshold {
+    /// Whether the pointer, from `from` to `to`, went past the threshold, on
+    /// either axis: as the documentation of `SM_CXDRAG` says, it can go as
+    /// far as the threshold before a drag starts.
+    pub const fn passed(self, from: Point, to: Point) -> bool {
+        from.x.abs_diff(to.x) > self.x || from.y.abs_diff(to.y) > self.y
+    }
+}
+
 /// Adds up the turns of the wheel until they make whole notches: some
 /// mice and touchpads turn it by less than a notch at a time.
 #[derive(Clone, Copy, Debug, Default)]
@@ -541,6 +567,35 @@ mod tests {
             clicks.press(Button::Right, Point::new(103, 50), at(2100), &settings),
             1
         );
+    }
+
+    #[test]
+    fn a_drag_starts_past_the_threshold_on_either_axis() {
+        let threshold = DragThreshold::default();
+        let from = Point::new(100, 50);
+        let passed = |x, y| threshold.passed(from, Point::new(x, y));
+        // Up to 4 pixels on each side, also on both axes at once, the
+        // pointer can go; one more on either axis starts a drag.
+        for (x, y) in [
+            (100, 50),
+            (104, 50),
+            (96, 50),
+            (100, 54),
+            (100, 46),
+            (104, 46),
+        ] {
+            assert!(!passed(x, y), "{x}, {y}");
+        }
+        for (x, y) in [(105, 50), (95, 50), (100, 55), (100, 45), (95, 54)] {
+            assert!(passed(x, y), "{x}, {y}");
+        }
+        // Each axis with its own threshold.
+        let threshold = DragThreshold { x: 2, y: 6 };
+        assert!(threshold.passed(from, Point::new(103, 50)));
+        assert!(!threshold.passed(from, Point::new(102, 56)));
+        assert!(threshold.passed(from, Point::new(100, 57)));
+        // Far away, without overflowing.
+        assert!(threshold.passed(Point::new(i32::MIN, 0), Point::new(i32::MAX, 0)));
     }
 
     #[test]
