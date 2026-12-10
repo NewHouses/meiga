@@ -19,7 +19,8 @@ use crate::geometry::{Point, Rect, Size};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Hit {
     /// A part of meiga: the tabs, the buttons of the bar and the terminal;
-    /// and, while a menu of meiga is open, also the free parts of the bar.
+    /// and, while a menu of meiga is open, also the free parts of the bar
+    /// and the buttons of the window.
     Client,
     /// The title bar: it drags the window, and maximizes or restores it with
     /// a double click.
@@ -51,7 +52,9 @@ pub struct TitleBar {
     /// have are empty.
     parts: [Rect; 6],
     /// A menu of meiga is open: a click anywhere only closes it, so the bar
-    /// does not drag the window.
+    /// does not drag the window, and the buttons of the window are for meiga
+    /// too, as with the menus of Windows: Windows 11 would open its snap
+    /// layouts over a menu that covers the button to maximize.
     menu: bool,
 }
 
@@ -81,10 +84,11 @@ impl TitleBar {
     /// also to the left: what the layout of the bar says of it
     /// ([`Layout::part_at`]).
     ///
-    /// The buttons of the window are always theirs, also over the band. The
-    /// band above the tabs is the top edge, and the bar outside the tabs and
-    /// their buttons, the title bar, unless a menu is open: then it is for
-    /// meiga, which closes the menu. The rest of the window is for meiga.
+    /// The buttons of the window are theirs, also over the band, unless a
+    /// menu is open. The band above the tabs is the top edge, and the bar
+    /// outside the tabs and their buttons, the title bar, unless a menu is
+    /// open: then it is for meiga, which closes the menu, and so are the
+    /// buttons of the window. The rest of the window is for meiga.
     pub fn hit(&self, at: Point, corner: i32) -> Hit {
         if !self.bar.contains_point(at) {
             return Hit::Client;
@@ -92,6 +96,9 @@ impl TitleBar {
         let across = |rect: Rect| (rect.left..rect.right).contains(&at.x);
         for (button, rect) in CaptionButton::ALL.into_iter().zip(self.captions) {
             if across(rect) {
+                if self.menu {
+                    return Hit::Client;
+                }
                 return match button {
                     CaptionButton::Minimize => Hit::Minimize,
                     CaptionButton::Maximize => Hit::Maximize,
@@ -187,14 +194,16 @@ mod tests {
     }
 
     #[test]
-    fn with_a_menu_open_the_bar_is_for_meiga_but_the_edge_and_the_buttons_are_not() {
+    fn with_a_menu_open_the_bar_and_its_buttons_are_for_meiga_but_not_the_edge() {
         let bar = bar(8, true);
         let hit = |x, y| bar.hit(Point::new(x, y), 10);
         assert_eq!(hit(832, 10), Hit::Client);
         assert_eq!(hit(2, 20), Hit::Client);
         assert_eq!(hit(100, 7), Hit::Top);
         assert_eq!(hit(0, 0), Hit::TopLeft);
-        assert_eq!(hit(992, 0), Hit::Close);
+        assert_eq!(hit(877, 20), Hit::Client);
+        assert_eq!(hit(923, 39), Hit::Client);
+        assert_eq!(hit(992, 0), Hit::Client);
         assert_eq!(hit(100, 20), Hit::Client);
     }
 
@@ -218,6 +227,7 @@ mod tests {
     fn expected(layout: &Layout, at: Point, corner: i32, menu: bool) -> Hit {
         let band = i32::try_from(layout.band()).unwrap();
         match layout.part_at(at) {
+            Some(Part::Caption(_)) if menu => Hit::Client,
             Some(Part::Caption(CaptionButton::Minimize)) => Hit::Minimize,
             Some(Part::Caption(CaptionButton::Maximize)) => Hit::Maximize,
             Some(Part::Caption(CaptionButton::Close)) => Hit::Close,

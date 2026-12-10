@@ -1,6 +1,6 @@
 # ADR 0031 · O nome das tabs
 
-- **Estado:** Aceptado
+- **Estado:** Aceptado; concretado polo [ADR 0046](0046-a-xestion-dos-grupos.md)
 - **Data:** 2026-11-26
 - **Relacionados:** [ADR 0014](0014-o-teclado.md), [ADR 0015](0015-o-rato-a-seleccion-e-o-portapapeis.md), [ADR 0020](0020-a-barra-de-tabs.md), [ADR 0021](0021-os-menus-e-o-menu-da-tab.md), [ADR 0023](0023-os-atallos-de-teclado.md), [ADR 0024](0024-o-fin-do-programa-e-o-reinicio.md), [ADR 0027](0027-a-barra-de-tabs-coma-barra-de-titulo.md), [ADR 0029](0029-o-titulo-da-tab-e-os-titulos-gardados.md), [ADR 0030](0030-o-campo-de-texto.md)
 

@@ -1,6 +1,6 @@
 # ADR 0036 · O estado de cada tab
 
-- **Estado:** Aceptado; concretado polos [ADR 0041](0041-as-accions-do-explorador.md) e [ADR 0042](0042-as-rutas-de-wsl.md)
+- **Estado:** Aceptado; concretado polos [ADR 0041](0041-as-accions-do-explorador.md), [ADR 0042](0042-as-rutas-de-wsl.md) e [ADR 0046](0046-a-xestion-dos-grupos.md)
 - **Data:** 2026-11-30
 - **Relacionados:** [ADR 0007](0007-integracion-coa-shell.md), [ADR 0021](0021-os-menus-e-o-menu-da-tab.md), [ADR 0022](0022-os-perfis-e-a-configuracion.md), [ADR 0024](0024-o-fin-do-programa-e-o-reinicio.md), [ADR 0026](0026-o-peche-das-sesions-ao-sair.md), [ADR 0031](0031-o-nome-das-tabs.md), [ADR 0032](0032-o-escaner-osc.md), [ADR 0033](0033-a-integracion-de-powershell.md), [ADR 0034](0034-a-integracion-de-cmd.md), [ADR 0035](0035-a-integracion-de-bash.md)
 

@@ -1019,12 +1019,32 @@ impl Layout {
     /// the one that is shown is always in view. Returns whether it
     /// scrolled.
     pub fn reveal(&mut self, index: usize) -> bool {
-        if !self.overflow {
-            return false;
-        }
         let Some(slot) = self.tab_slot(index).copied() else {
             return false;
         };
+        self.reveal_slot(slot)
+    }
+
+    /// Scrolls the strip as little as it can so that the label of the group
+    /// at `group` is all in it, with its margins, as [`reveal`](Self::reveal)
+    /// does with a tab: a menu opens below it, or its name is edited in it
+    /// (subphase 6.3). Returns whether it scrolled.
+    pub fn reveal_label(&mut self, group: usize) -> bool {
+        let Some(slot) =
+            self.find(|item| matches!(item, Item::Label { group: of, .. } if of == group))
+        else {
+            return false;
+        };
+        self.reveal_slot(slot)
+    }
+
+    /// Scrolls the strip as little as it can so that `slot` is all in it,
+    /// or its left side, if the strip is narrower. Returns whether it
+    /// scrolled.
+    fn reveal_slot(&mut self, slot: Slot) -> bool {
+        if !self.overflow {
+            return false;
+        }
         let left = slot.left;
         let right = left.saturating_add(slot.width.into());
         let scroll = u64::from(self.scroll);
@@ -1871,6 +1891,33 @@ mod tests {
         // A tab that the row does not have does not scroll the strip.
         assert!(!layout.reveal(8));
         assert_eq!(layout.scroll(), 36);
+        // Nor does a label that it does not have; but its label comes into
+        // view whole, with its margins, as a tab (subphase 6.3).
+        assert!(!layout.reveal_label(1));
+        assert!(layout.reveal_label(0));
+        assert_eq!(layout.scroll(), 0);
+        assert!(!layout.reveal_label(0));
+    }
+
+    #[test]
+    fn the_strip_brings_a_label_on_its_right_into_view() {
+        // Eight tabs, the label of a group and its two tabs: 800 + 36 + 200
+        // pixels in a strip of 688.
+        let mut row: Vec<Item> = (0..8).map(alone).collect();
+        row.push(Item::Label { group: 0, text: 0 });
+        row.extend([grouped(8, 0), grouped(9, 0)]);
+        let mut layout = with_row(&row);
+        assert!(layout.overflows());
+        assert_eq!(layout.max_scroll(), 348);
+        // The label ends at 836 of the row: the strip ends there.
+        assert!(layout.reveal_label(0));
+        assert_eq!(layout.scroll(), 148);
+        assert_eq!(layout.label(0), Some(Rect::new(720, 8, 740, 28)));
+        assert!(!layout.reveal_label(0));
+        // A bar where it all fits never scrolls.
+        let mut layout = with_row(&[alone(0), Item::Label { group: 0, text: 0 }, grouped(1, 0)]);
+        assert!(!layout.overflows());
+        assert!(!layout.reveal_label(0));
     }
 
     #[test]

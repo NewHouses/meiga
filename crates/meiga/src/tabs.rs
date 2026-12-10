@@ -34,14 +34,20 @@
 //! The menu of a tab, which the right button opens on its tab, and the Menu
 //! key or Shift+F10 on the tab that is shown, goes over the bar and the
 //! terminal (ADR 0021), as the menu of the profiles, which the button next
-//! to + and Ctrl+Shift+Space open, below those buttons. While it is open, it
-//! gets all the mouse, and the keys that go down; the ones that went down
-//! before go up for the program, which gets each key that it got go up too.
-//! What changes under it, all inside it, is not drawn until it closes. It
-//! closes when an item is chosen, and also when a button goes down outside
-//! it, also on the frame of the window, where Windows handles the mouse,
-//! and when the window loses the focus, changes size or scale, starts
-//! moving, or is minimized; and the menu of a tab, when the tab closes.
+//! to + and Ctrl+Shift+Space open, below those buttons, and the menu of a
+//! group (ADR 0046), which the right button opens on its label or on its
+//! counter, and Ctrl+Shift+G below the label of the group of the tab that
+//! is shown, or of the nearest one; there, ← and → open the menus of the
+//! other groups, as in a menu bar. An item can open a submenu on its side:
+//! the other groups, in the menu of a tab, and the colours, in the one of a
+//! group. While a menu is open, it gets all the mouse, and the keys that go
+//! down; the ones that went down before go up for the program, which gets
+//! each key that it got go up too. What changes under it, all inside it, is
+//! not drawn until it closes. It closes when an item is chosen, and also
+//! when a button goes down outside it, also on the frame of the window,
+//! where Windows handles the mouse, and when the window loses the focus,
+//! changes size or scale, starts moving, or is minimized; and the menu of a
+//! tab, when the tab closes, and the one of a group, when the group goes.
 //!
 //! Ctrl+Shift+E, or the button on the left of the bar, opens the panel of
 //! the explorer (subphase 5.2) in the folder of the tab that is shown: the
@@ -77,7 +83,10 @@
 //! path, which a console leaves as its title, the tab and the window show
 //! the name of that folder. When the user closes tabs, or the window, while
 //! the shells of some of them run a command, a message box asks first, with
-//! Cancel chosen; the end of a program never asks.
+//! Cancel chosen; the end of a program never asks. Close group, in the menu
+//! of a group, always asks first, and says if a command runs in one of its
+//! tabs; and with all the tabs in the group, it opens a tab with the
+//! default profile first, outside the group (ADR 0046).
 //!
 //! A double click on a tab, Ctrl+Shift+R or "Rename tab" in its menu edit
 //! the name of the tab, in a field in the place of its title, which gets
@@ -86,7 +95,10 @@
 //! window, ends it with the name, which the tab and the window show instead
 //! of the titles of its program, also after it starts again and in its
 //! copies; Esc ends it without it. An empty name gives the tab back the
-//! titles of its program.
+//! titles of its program. Rename group, in the menu of a group, and Add tab
+//! to new group edit the name of the group in the same way, in its label,
+//! which has the widest room meanwhile, and after a button that goes down
+//! on the bar ends it, until the pointer leaves the bar (ADR 0046).
 //!
 //! A tab is shown as soon as it opens, at the start too: the writer thread
 //! of its session creates the pseudoconsole and the program, and the window
@@ -102,13 +114,16 @@ use std::time::{Duration, Instant};
 use meiga_core::explorer::path::THIS_PC;
 use meiga_core::geometry::{GridSize, Point, Rect, Size};
 use meiga_core::input::{ControlKeys, KeyEncoder, KeyEvent};
-use meiga_core::model::{self, Close, Closed, Group, GroupId, Switch, TabId};
+use meiga_core::model::{
+    self, Close, Closed, Group, GroupClose, GroupColor, GroupId, Switch, TabId,
+};
 use meiga_core::paste::Paste;
 use meiga_core::profile::Launch;
 use meiga_core::shell;
 use meiga_core::shortcut::Action;
 use meiga_core::term::{Folder, Modes, Scroll, Terminal};
-use meiga_core::ui::menu::{Anchor, Entry};
+use meiga_core::text;
+use meiga_core::ui::menu::{Anchor, Entry, Menu, Neighbour};
 use meiga_core::ui::titlebar::TitleBar;
 use meiga_core::wsl::Distribution;
 use meiga_render::{Canvas, Font, FontSystem};
@@ -122,11 +137,11 @@ use crate::frames::{self, Scene};
 use crate::menu::MenuView;
 use crate::mouse::Response;
 use crate::options::GroupOption;
-use crate::rename::{Done, Edit, Editor, Place, Settings};
+use crate::rename::{Done, Edit, Editor, Owner, Place, Settings};
 use crate::scrollbar::ScrollBar;
 use crate::session::{self, AtPrompt, Exit, NewFolder, Shared, lock};
 use crate::shells::Shells;
-use crate::tabbar::{Frame, Indicator, Label, TabBar};
+use crate::tabbar::{Edited, Frame, Indicator, Label, TabBar, group_color};
 use crate::view::{self, FONT_FAMILIES, FONT_POINTS, TabTerminal, TerminalView};
 
 /// Alt: when it goes up, it brings the character of the code typed with it
@@ -173,10 +188,42 @@ pub enum TabAction {
     Close,
     /// Show this tab.
     Activate(TabId),
-    /// Collapse this group, or expand it: a click on its label (ADR 0045).
+    /// Collapse this group, or expand it: a click on its label (ADR 0045),
+    /// or "Collapse group" or "Expand group" in its menu (subphase 6.3).
     ToggleGroup(GroupId),
     /// Expand this group: a click on the counter of its hidden tabs.
     ExpandGroup(GroupId),
+    /// Put this tab in a new group, and edit the name of the group in its
+    /// label: "Add tab to new group" in the menu of the tab (ADR 0046).
+    NewGroup(TabId),
+    /// Put this tab in this group: "Add tab to group" in its menu.
+    AddToGroup(TabId, GroupId),
+    /// Take this tab out of its group: "Remove from group" in its menu.
+    RemoveFromGroup(TabId),
+    /// Open the menu of this group, with its top-left corner at this point
+    /// of the window: the right button went up on its label or its counter.
+    GroupMenu(GroupId, Point),
+    /// Open the menu of the group of the tab that is shown, or of the
+    /// nearest group, on its right and then on its left, below its label:
+    /// the keyboard asked for it.
+    ActiveGroupMenu,
+    /// Open the menu of the group before or after this one in the bar, or,
+    /// from the first or the last one, of the last or the first one, below
+    /// its label: Left or Right in the menu of this one.
+    NeighbourGroupMenu(GroupId, Neighbour),
+    /// Edit the name of this group, in its label: its menu.
+    RenameGroup(GroupId),
+    /// Give this group this colour: its menu.
+    RecolorGroup(GroupId, GroupColor),
+    /// Open a tab with the default profile at the end of this group, which
+    /// expands if it is collapsed, and show it: its menu.
+    NewTabInGroup(GroupId),
+    /// Take all the tabs of this group out of it, where they are: its menu.
+    Ungroup(GroupId),
+    /// Close this group and its tabs, and their sessions, asking first. If
+    /// the group has all the tabs, a tab with the default profile opens
+    /// first, at the end: its menu.
+    CloseGroup(GroupId),
     /// Close this tab, and its session, asking first if its shell runs a
     /// command. The last one closes the window.
     CloseTab(TabId),
@@ -773,7 +820,11 @@ pub struct Tabs {
     /// The tab whose menu is open, if the menu that may be open is the menu
     /// of a tab: it closes with the tab.
     menu_tab: Option<TabId>,
-    /// The editing of the name of a tab, while it is open (ADR 0031).
+    /// The group whose menu is open, if the menu that may be open is the
+    /// menu of a group: it closes when the group goes (subphase 6.3).
+    menu_group: Option<GroupId>,
+    /// The editing of the name of a tab, or of a group, while it is open
+    /// (ADR 0031 and 0046).
     editor: Option<Editor>,
     /// The explorer, with its panel open or closed (subphase 5.2).
     explorer: ExplorerView,
@@ -812,6 +863,8 @@ impl Tabs {
         let client = window.client_size()?;
         let mut bar = TabBar::new(&fonts, dpi, client.width, 1, frame(window, dpi))?;
         bar.set_click_settings(window::mouse_settings().clicks);
+        let mut menu = MenuView::new();
+        menu.set_delay(window::menu_delay());
         let area = below_bar(client, bar.height());
         let grid = view::grid_size(area, cell, ScrollBar::width_at(dpi));
         let waker = window.waker();
@@ -830,8 +883,9 @@ impl Tabs {
             tabs,
             view,
             bar,
-            menu: MenuView::new(),
+            menu,
             menu_tab: None,
+            menu_group: None,
             editor: None,
             explorer: ExplorerView::new(Box::new(reader)),
             explorer_tab: None,
@@ -943,14 +997,17 @@ impl Tabs {
     /// explorer, go on without their caret until the window gets the focus
     /// again (ADR 0031). With it, the bar, the editing and the explorer read
     /// again how fast two clicks are a double click, the explorer also how
-    /// far the wheel scrolls, and the editing and the explorer how their
-    /// caret blinks, which can change while meiga runs.
+    /// far the wheel scrolls, the editing and the explorer how their caret
+    /// blinks, and the menus how long the pointer waits on an item before
+    /// its submenu opens or closes (ADR 0046), which can change while meiga
+    /// runs.
     pub fn focus(&mut self, window: &Window, focused: bool, now: Instant) {
         if !focused {
             self.close_menu(window);
         } else if !self.focused {
             let mouse = window::mouse_settings();
             self.bar.set_click_settings(mouse.clicks);
+            self.menu.set_delay(window::menu_delay());
             if let Some(editor) = &mut self.editor {
                 editor.set_settings(Settings::read(window.dpi()));
             }
@@ -1391,11 +1448,52 @@ impl Tabs {
             cell: self.bar.cell(),
         };
         let settings = Settings::read(window.dpi());
-        let mut editor = Editor::new(id, tab.label(), place, settings, self.focused, now);
+        let mut editor = Editor::new(
+            Owner::Tab(id),
+            tab.label(),
+            place,
+            settings,
+            self.focused,
+            now,
+        );
         editor.ignore(self.view.keys_down());
         self.editor = Some(editor);
         self.view.set_editing(true, now);
         self.bar.label_changed(index);
+        true
+    }
+
+    /// Opens the editing of the name of the group `group`, at `now`, in its
+    /// label, which comes into view with the widest room for the name, with
+    /// the name that it has, all of it selected, with the rules of the name
+    /// of a tab (subphase 6.3). An editing that may be open ends first with
+    /// its name. Returns whether a frame has to show it.
+    fn rename_group(&mut self, window: &Window, group: GroupId, now: Instant) -> bool {
+        self.commit(window);
+        let Some(name) = self.tabs.group(group).map(|group| group.name().to_owned()) else {
+            return false;
+        };
+        self.bar.set_editing(&self.tabs, Some(group));
+        let Some(at) = group_index(&self.tabs, group) else {
+            return false;
+        };
+        self.bar.scroll_to_label(&self.tabs, at);
+        let place = Place {
+            area: self.bar.label_text_area(at),
+            cell: self.bar.cell(),
+        };
+        let settings = Settings::read(window.dpi());
+        let mut editor = Editor::new(
+            Owner::Group(group),
+            &name,
+            place,
+            settings,
+            self.focused,
+            now,
+        );
+        editor.ignore(self.view.keys_down());
+        self.editor = Some(editor);
+        self.view.set_editing(true, now);
         true
     }
 
@@ -1410,7 +1508,10 @@ impl Tabs {
 
     /// Ends the editing of the name as `done` says: its tab gets its new
     /// name, which the window shows too while it is shown, or shows again
-    /// the titles of its program. Returns whether a frame has to draw it.
+    /// the titles of its program; or its group gets its new name, and its
+    /// label the width of it, once the pointer leaves the bar if a button
+    /// that went down on it ended the editing. Returns whether a frame has
+    /// to draw it.
     fn finish(&mut self, window: &Window, done: Done) -> bool {
         let Some(editor) = self.editor.take() else {
             return false;
@@ -1419,7 +1520,20 @@ impl Tabs {
             window.release_mouse();
         }
         self.view.set_editing(false, Instant::now());
-        let id = editor.tab();
+        let id = match editor.owner() {
+            Owner::Tab(id) => id,
+            Owner::Group(group) => {
+                if let Done::Renamed(name) = done {
+                    // A group that is still there.
+                    let _ = self.tabs.rename_group(group, name.unwrap_or_default());
+                }
+                // Its label gets the width of its name again, unless a
+                // button that went down on the bar keeps its room
+                // (`TabBar::keep_label`).
+                self.bar.set_editing(&self.tabs, None);
+                return true;
+            }
+        };
         let shown = id == self.tabs.active().id();
         let (Some(index), Some(tab)) = (self.tabs.index_of(id), self.tabs.get_mut(id)) else {
             return true;
@@ -1434,13 +1548,17 @@ impl Tabs {
         true
     }
 
-    /// The editing of a name ends without it if its tab closed.
+    /// The editing of a name ends without it if its tab closed, or its group
+    /// went.
     fn forget_closed_editor(&mut self, window: &Window) {
-        if self
+        let gone = self
             .editor
             .as_ref()
-            .is_some_and(|editor| self.tabs.index_of(editor.tab()).is_none())
-        {
+            .is_some_and(|editor| match editor.owner() {
+                Owner::Tab(id) => self.tabs.index_of(id).is_none(),
+                Owner::Group(group) => self.tabs.group(group).is_none(),
+            });
+        if gone {
             self.finish(window, Done::Unchanged);
         }
     }
@@ -1653,6 +1771,56 @@ impl Tabs {
                 }
                 return redraw(self.bar.has_damage());
             }
+            TabAction::NewGroup(id) => {
+                let Ok(group) = self.tabs.new_group(id) else {
+                    return Response::default();
+                };
+                self.regrouped(window);
+                return redraw(self.rename_group(window, group, now) || self.bar.has_damage());
+            }
+            TabAction::AddToGroup(id, group) => {
+                if self.tabs.add_to_group(id, group).is_ok() {
+                    self.regrouped(window);
+                }
+                return redraw(self.bar.has_damage());
+            }
+            TabAction::RemoveFromGroup(id) => {
+                if self.tabs.remove_from_group(id).is_ok() {
+                    self.regrouped(window);
+                }
+                return redraw(self.bar.has_damage());
+            }
+            TabAction::GroupMenu(group, at) => {
+                return redraw(self.open_group_menu(window, group, Some(at)));
+            }
+            TabAction::ActiveGroupMenu => {
+                let group = keyboard_group(&self.tabs);
+                return redraw(
+                    group.is_some_and(|group| self.open_group_menu(window, group, None)),
+                );
+            }
+            TabAction::NeighbourGroupMenu(group, neighbour) => {
+                let other = neighbour_group(&self.tabs, group, neighbour);
+                return redraw(
+                    other.is_some_and(|other| self.open_group_menu(window, other, None)),
+                );
+            }
+            TabAction::RenameGroup(group) => return redraw(self.rename_group(window, group, now)),
+            TabAction::RecolorGroup(group, color) => {
+                // Also with the same colour: the bar draws it again.
+                if self.tabs.recolor_group(group, color).is_ok() {
+                    self.bar.groups_changed(&self.tabs);
+                }
+                return redraw(self.bar.has_damage());
+            }
+            TabAction::NewTabInGroup(group) => self.open_in_group(window, group),
+            TabAction::Ungroup(group) => {
+                if self.tabs.ungroup(group).is_ok() {
+                    self.regrouped(window);
+                }
+                return redraw(self.bar.has_damage());
+            }
+            TabAction::CloseGroup(group) => return self.close_group_asking(window, group, now),
             TabAction::Close => return self.close_asking(window, active, now),
             TabAction::CloseTab(id) => return self.close_asking(window, id, now),
             TabAction::CloseOthers(id) => {
@@ -1871,13 +2039,12 @@ impl Tabs {
         let index = self.tabs.index_of(id);
         match self.tabs.close(id) {
             Ok(Close::Removed { content, activated }) => {
-                // The menu of the tab closes with it: its items would be for
-                // a tab that is not there any more. While a menu is open, the
-                // keys and the mouse are for it, so only the end of its
-                // program closes a tab meanwhile.
-                if self.menu_tab == Some(id) {
-                    self.close_menu(window);
-                }
+                // The menu of the tab closes with it, and the menu of its group
+                // if the group went: its items would be for a tab or a group
+                // that is not there any more. While a menu is open, the keys
+                // and the mouse are for it, so only the end of its program
+                // closes a tab meanwhile.
+                self.forget_closed_menu(window);
                 // And the editing of its name, without it, and the panel of
                 // the explorer that opened in its folder.
                 self.forget_closed_editor(window);
@@ -2027,10 +2194,32 @@ impl Tabs {
         };
         let count = self.tabs.tab_count();
         let ended = self.tabs.get(id).is_some_and(|tab| tab.session.is_none());
+        let group = self.tabs.tabs()[index].group();
+        // The other groups, in the order of the bar, each with its colour.
+        let others: Vec<_> = self
+            .tabs
+            .groups()
+            .iter()
+            .filter(|other| Some(other.id()) != group)
+            .map(|other| {
+                let action = TabAction::AddToGroup(id, other.id());
+                Entry::item(group_title(&self.tabs, other), action, true)
+                    .swatch(group_color(other.color()))
+            })
+            .collect();
+        let any = !others.is_empty();
         let entries = vec![
             Entry::item("Rename tab", TabAction::Rename(id), true),
             Entry::item("Duplicate tab", TabAction::Duplicate(id), true),
             Entry::item("Restart tab", TabAction::Restart(id), ended),
+            Entry::Separator,
+            Entry::item("Add tab to new group", TabAction::NewGroup(id), true),
+            Entry::submenu("Add tab to group", others, any),
+            Entry::item(
+                "Remove from group",
+                TabAction::RemoveFromGroup(id),
+                group.is_some(),
+            ),
             Entry::Separator,
             Entry::item("Close tab", TabAction::CloseTab(id), true),
             Entry::item("Close other tabs", TabAction::CloseOthers(id), count > 1),
@@ -2041,7 +2230,155 @@ impl Tabs {
             ),
         ];
         self.menu_tab = Some(id);
-        self.show_menu(window, entries, anchor, at.is_none())
+        self.menu_group = None;
+        self.show_menu(window, Menu::new(entries), anchor, at.is_none())
+    }
+
+    /// Opens the menu of the group `group`, with its top-left corner `at`
+    /// that point of the window, where the right button went up, or
+    /// otherwise below its label, which the bar scrolls into view, with its
+    /// first item highlighted: the keyboard opens it. With other groups, ←
+    /// and → open their menus, as a menu bar (ADR 0046). Returns whether a
+    /// frame has to show it.
+    fn open_group_menu(&mut self, window: &Window, group: GroupId, at: Option<Point>) -> bool {
+        let Some(index) = group_index(&self.tabs, group) else {
+            return false;
+        };
+        // Before the anchor: the labels may move.
+        self.leave_bar(window);
+        let anchor = match at {
+            Some(at) => Anchor::At(at),
+            None => {
+                self.bar.scroll_to_label(&self.tabs, index);
+                Anchor::Below(self.bar.label_column(index))
+            }
+        };
+        let Some(model) = self.tabs.group(group) else {
+            return false;
+        };
+        let colours = colour_entries(group, model.color());
+        let toggle = if model.is_collapsed() {
+            "Expand group"
+        } else {
+            "Collapse group"
+        };
+        let entries = vec![
+            Entry::item("Rename group", TabAction::RenameGroup(group), true),
+            Entry::submenu("Colour", colours, true),
+            Entry::Separator,
+            Entry::item("New tab in group", TabAction::NewTabInGroup(group), true),
+            Entry::item(toggle, TabAction::ToggleGroup(group), true),
+            Entry::Separator,
+            Entry::item("Ungroup", TabAction::Ungroup(group), true),
+            Entry::item("Close group", TabAction::CloseGroup(group), true),
+        ];
+        let mut menu = Menu::new(entries);
+        if self.tabs.groups().len() > 1 {
+            menu = menu.with_neighbours(
+                TabAction::NeighbourGroupMenu(group, Neighbour::Previous),
+                TabAction::NeighbourGroupMenu(group, Neighbour::Next),
+            );
+        }
+        self.menu_tab = None;
+        self.menu_group = Some(group);
+        self.show_menu(window, menu, anchor, at.is_none())
+    }
+
+    /// The groups of the tabs changed, or the tabs in them: the bar takes
+    /// them, and the editing of a name ends if its group went.
+    fn regrouped(&mut self, window: &Window) {
+        self.forget_closed_editor(window);
+        self.bar.groups_changed(&self.tabs);
+    }
+
+    /// The menu that may be open closes if it is the menu of a tab that
+    /// closed, or of a group that went.
+    fn forget_closed_menu(&mut self, window: &Window) {
+        let tab = self
+            .menu_tab
+            .is_some_and(|id| self.tabs.index_of(id).is_none());
+        let group = self
+            .menu_group
+            .is_some_and(|group| self.tabs.group(group).is_none());
+        if tab || group {
+            self.close_menu(window);
+        }
+    }
+
+    /// Opens a tab with the default profile right after the last tab of the
+    /// group `group`, in it, which expands if it is collapsed, as "New tab in
+    /// group" in Chrome, and activates it. Returns the change of the active
+    /// tab.
+    fn open_in_group(&mut self, window: &Window, group: GroupId) -> Option<Switch> {
+        let last = self.tabs.group_range(group)?.end.checked_sub(1)?;
+        let after = self.tabs.tabs()[last].id();
+        let id = self.open_tab(window, self.shells.default_launch(), None, Some(after))?;
+        self.bar.tabs_changed(&self.tabs);
+        // It cannot fail: the tab was just opened.
+        self.tabs.activate(id).ok().flatten()
+    }
+
+    /// The user asked to close the group `group`, and its tabs, at `now`: a
+    /// message box asks first, with Cancel chosen, and says if the shells of
+    /// some of them run a command (ADR 0046). If the group has all the tabs,
+    /// a tab with the default profile opens first, at the end, and is
+    /// shown, as in Chrome. Returns whether a frame has to show it, and that
+    /// the box was shown.
+    fn close_group_asking(&mut self, window: &Window, group: GroupId, now: Instant) -> Response {
+        let (Some(range), Some(name)) = (
+            self.tabs.group_range(group),
+            self.tabs.group(group).map(|group| group.name().to_owned()),
+        ) else {
+            return Response::default();
+        };
+        let active = self.tabs.active().id();
+        let running = self.tabs.tabs()[range.clone()]
+            .iter()
+            .filter(|tab| tab.content().runs_command(tab.id() != active))
+            .count();
+        let question = group_close_question(&name, range.len(), running);
+        self.close_menu(window);
+        self.leave_bar(window);
+        if window.confirm(TITLE, &question) {
+            self.close_group(window, group, now);
+        }
+        Response {
+            redraw: true,
+            dialog: true,
+            ..Response::default()
+        }
+    }
+
+    /// Closes the group `group`, its tabs and their sessions, at `now`,
+    /// without asking; if the group has all the tabs, a tab with the
+    /// default profile opens first, at the end, and is shown. Returns whether
+    /// it closed.
+    fn close_group(&mut self, window: &Window, group: GroupId, now: Instant) -> bool {
+        let all = self
+            .tabs
+            .group_range(group)
+            .is_some_and(|range| range.len() == self.tabs.tab_count());
+        if all && let Some(switch) = self.open(window, self.shells.default_launch()) {
+            self.show(window, switch, now);
+        }
+        let from = self.tabs.active().id();
+        let Ok(GroupClose::Removed(Closed {
+            contents,
+            activated,
+        })) = self.tabs.close_group(group)
+        else {
+            return false;
+        };
+        if let Some(to) = activated {
+            self.show(window, Switch { from, to }, now);
+        }
+        // Their sessions close without waiting, as in `close`.
+        drop(contents);
+        self.forget_closed_editor(window);
+        self.forget_closed_explorer(window);
+        self.forget_closed_menu(window);
+        self.bar.tabs_changed(&self.tabs);
+        true
     }
 
     /// Opens the menu of the profiles below the buttons that open a tab,
@@ -2068,7 +2405,8 @@ impl Tabs {
         self.leave_bar(window);
         let anchor = Anchor::Below(self.bar.buttons());
         self.menu_tab = None;
-        self.show_menu(window, entries, anchor, keyboard)
+        self.menu_group = None;
+        self.show_menu(window, Menu::new(entries), anchor, keyboard)
     }
 
     /// The mouse is for a menu from now on: a button that is down on the
@@ -2082,16 +2420,16 @@ impl Tabs {
         self.bar.left(&self.tabs);
     }
 
-    /// Opens a menu of `entries` where `anchor` says, instead of the one
-    /// that may be open, with its first item highlighted if the keyboard
-    /// opens it. From now on, the mouse is for the menu: the bar has let it
-    /// go ([`Tabs::leave_bar`]), and a button that is down on the terminal
-    /// is let go of, and the terminal loses the pointer. Returns whether a
+    /// Opens `menu` where `anchor` says, instead of the one that may be
+    /// open, with its first item highlighted if the keyboard opens it. From
+    /// now on, the mouse is for the menu: the bar has let it go
+    /// ([`Tabs::leave_bar`]), and a button that is down on the terminal is
+    /// let go of, and the terminal loses the pointer. Returns whether a
     /// frame has to show it.
     fn show_menu(
         &mut self,
         window: &Window,
-        entries: Vec<Entry<TabAction>>,
+        menu: Menu<TabAction>,
         anchor: Anchor,
         keyboard: bool,
     ) -> bool {
@@ -2100,7 +2438,7 @@ impl Tabs {
         let cell = self.bar.font_mut().cell();
         let bounds = Rect::from_size(self.client);
         self.menu
-            .open(entries, self.view.dpi(), cell, anchor, bounds, keyboard);
+            .open(menu, self.view.dpi(), cell, anchor, bounds, keyboard);
         true
     }
 
@@ -2229,8 +2567,10 @@ impl Tabs {
     /// terminal already holds the mouse with another button: then it is
     /// theirs. The wheel on the bar does nothing; and a button that goes
     /// down elsewhere ends the editing with the name, and then does what it
-    /// does. Returns `None` for the events that go on to the bar or to the
-    /// terminal.
+    /// does: on the bar, on what was under the pointer, since the label of a
+    /// group keeps the room of the field until the pointer leaves the bar
+    /// (ADR 0046). Returns `None` for the events that go on to the bar or to
+    /// the terminal.
     fn edit_mouse(&mut self, window: &Window, event: &Event) -> Option<Response> {
         let now = Instant::now();
         let held = self.bar.is_pressed() || self.view.holds_mouse();
@@ -2254,7 +2594,10 @@ impl Tabs {
                     ..Response::default()
                 })
             }
-            Event::MouseDown { .. } => {
+            Event::MouseDown { at, .. } => {
+                if self.bar.contains(at) {
+                    self.bar.keep_label(&self.tabs);
+                }
                 self.commit(window);
                 None
             }
@@ -2337,7 +2680,7 @@ impl Tabs {
         match *event {
             Event::MouseMoved { at, .. } => {
                 window.set_pointer(Pointer::Arrow);
-                if self.menu.moved(at) {
+                if self.menu.moved(at, Instant::now()) {
                     window.track_mouse_leave();
                 }
             }
@@ -2365,7 +2708,9 @@ impl Tabs {
             _ => {}
         }
         Response {
-            redraw: self.menu.has_damage(),
+            // A frame that draws nothing takes the end of the pause of the
+            // pointer, if one waits, for the frame timer.
+            redraw: self.menu.has_damage() || self.menu.is_waiting(),
             tab,
             ..Response::default()
         }
@@ -2466,6 +2811,8 @@ impl Scene for Tabs {
         // while a button that scrolls them stays down.
         self.bar.settle(&self.tabs);
         let repeat = self.bar.tick(&self.tabs, now);
+        // The pause of the pointer may open or close a submenu.
+        let submenu = self.menu.tick(now);
         // Once the bar is settled: the field of a name that is edited follows
         // the title of its tab.
         let editing = self.update_editor(now);
@@ -2483,7 +2830,7 @@ impl Scene for Tabs {
         self.explorer.take_damage(damage);
         earliest(
             earliest(earliest(earliest(shown, hidden), repeat), editing),
-            earliest(exploring, waiting),
+            earliest(earliest(exploring, waiting), submenu),
         )
     }
 
@@ -2519,9 +2866,13 @@ impl Scene for Tabs {
             let Self {
                 editor, tabs, bar, ..
             } = self;
-            let editing = editor
-                .as_mut()
-                .and_then(|editor| Some((tabs.index_of(editor.tab())?, editor.view())));
+            let editing = editor.as_mut().and_then(|editor| {
+                let edited = match editor.owner() {
+                    Owner::Tab(id) => Edited::Tab(tabs.index_of(id)?),
+                    Owner::Group(group) => Edited::Label(group_index(tabs, group)?),
+                };
+                Some((edited, editor.view()))
+            });
             bar.draw(canvas, tabs, self.view.palette(), editing);
             let terminal = Rect {
                 top: coordinate(self.bar.height()),
@@ -2539,25 +2890,167 @@ impl Scene for Tabs {
 
 impl Tabs {
     /// Brings the editing of a name up to date at `now`: its field follows
-    /// the place of the title of its tab, and its caret blinks. Returns when
-    /// to come back.
+    /// the place of the title of its tab, or of the name of its group, and
+    /// its caret blinks. Returns when to come back.
     fn update_editor(&mut self, now: Instant) -> Option<Instant> {
         let Self {
             editor, tabs, bar, ..
         } = self;
         let editor = editor.as_mut()?;
-        let index = tabs.index_of(editor.tab())?;
-        let tab = tabs.get(editor.tab())?;
-        editor.place(Place {
-            area: bar.text_area(index, tab.indicator()),
-            cell: bar.cell(),
-        });
+        let edited = match editor.owner() {
+            Owner::Tab(id) => {
+                let index = tabs.index_of(id)?;
+                let tab = tabs.get(id)?;
+                editor.place(Place {
+                    area: bar.text_area(index, tab.indicator()),
+                    cell: bar.cell(),
+                });
+                Edited::Tab(index)
+            }
+            Owner::Group(group) => {
+                let at = group_index(tabs, group)?;
+                editor.place(Place {
+                    area: bar.label_text_area(at),
+                    cell: bar.cell(),
+                });
+                Edited::Label(at)
+            }
+        };
         let (changed, next) = editor.update(now);
         if changed {
-            bar.label_changed(index);
+            match edited {
+                Edited::Tab(index) => bar.label_changed(index),
+                Edited::Label(at) => bar.group_label_changed(at),
+            }
         }
         next
     }
+}
+
+/// The index of `group` in the groups of `tabs`, in the order of the bar,
+/// if it is there.
+fn group_index<T>(tabs: &model::Window<T>, group: GroupId) -> Option<usize> {
+    tabs.groups().iter().position(|other| other.id() == group)
+}
+
+/// The group whose menu the keyboard opens (ADR 0046): the group of the
+/// tab that is shown or, if it is in none, the nearest group on its right,
+/// or else on its left. None without groups.
+fn keyboard_group<T>(tabs: &model::Window<T>) -> Option<GroupId> {
+    if let Some(group) = tabs.active().group() {
+        return Some(group);
+    }
+    let active = tabs.active_index();
+    let start = |group: &&Group| tabs.group_range(group.id()).map_or(0, |range| range.start);
+    let groups = tabs.groups();
+    groups
+        .iter()
+        .find(|group| start(group) > active)
+        .or_else(|| groups.iter().rev().find(|group| start(group) < active))
+        .map(Group::id)
+}
+
+/// The group before `group` in the bar, or after it, as `neighbour` says,
+/// round from the first one to the last one, and from the last one to the
+/// first one: the menus of the groups are as a menu bar (ADR 0046).
+fn neighbour_group<T>(
+    tabs: &model::Window<T>,
+    group: GroupId,
+    neighbour: Neighbour,
+) -> Option<GroupId> {
+    let groups = tabs.groups();
+    let at = groups.iter().position(|other| other.id() == group)?;
+    let count = groups.len();
+    let other = match neighbour {
+        Neighbour::Previous => (at + count - 1) % count,
+        Neighbour::Next => (at + 1) % count,
+    };
+    Some(groups[other].id())
+}
+
+/// How many characters of the title of the first tab of a group without a
+/// name its menus show, as many as Chrome shows.
+const TITLE_CHARACTERS: usize = 30;
+
+/// How the menus call `group` (ADR 0046): by its name or, without one, as
+/// Chrome, by the title of its first tab, in quotes, and how many other
+/// tabs it has. The title is cut to [`TITLE_CHARACTERS`] at its end, as the
+/// titles of the tabs, where Chrome cuts it in the middle.
+fn group_title<T: Label>(tabs: &model::Window<T>, group: &Group) -> String {
+    if text::width(group.name()) > 0 {
+        return group.name().to_owned();
+    }
+    let Some(range) = tabs.group_range(group.id()) else {
+        return String::new();
+    };
+    let first = tabs.tabs()[range.start].content().label();
+    let title = elide(first, TITLE_CHARACTERS);
+    match range.len() - 1 {
+        0 => format!("\"{title}\""),
+        1 => format!("\"{title}\" and 1 other tab"),
+        others => format!("\"{title}\" and {others} other tabs"),
+    }
+}
+
+/// `text`, cut to `limit` characters, the last of them an ellipsis, if it
+/// is longer.
+fn elide(text: &str, limit: usize) -> String {
+    if text.chars().count() <= limit {
+        return text.to_owned();
+    }
+    text.chars()
+        .take(limit.saturating_sub(1))
+        .chain(['…'])
+        .collect()
+}
+
+/// The question before closing a group named `name`, with `tabs` tabs, the
+/// shells of `running` of which run a command (ADR 0046): it always asks.
+fn group_close_question(name: &str, tabs: usize, running: usize) -> String {
+    let group = if text::width(name) > 0 {
+        format!("the group \"{name}\"")
+    } else {
+        "the group".to_owned()
+    };
+    let its = if tabs == 1 {
+        "its tab".to_owned()
+    } else {
+        format!("its {tabs} tabs")
+    };
+    let commands = match (running, tabs) {
+        (0, _) => String::new(),
+        (_, 1) => " A command is running in it.".to_owned(),
+        (1, _) => " A command is running in one of them.".to_owned(),
+        (running, _) => format!(" Commands are running in {running} of them."),
+    };
+    format!("Close {group} and {its}?{commands}")
+}
+
+/// The name of a colour of a group in its menu, as in Chrome: `Blue`.
+fn color_name(color: GroupColor) -> String {
+    let name = color.name();
+    let mut chars = name.chars();
+    chars.next().map_or_else(String::new, |first| {
+        first.to_ascii_uppercase().to_string() + chars.as_str()
+    })
+}
+
+/// The colours of the submenu "Colour" of the group `group`, in the order
+/// of Chrome, each one with its square, and `current`, the colour of the
+/// group, in bold (ADR 0046).
+fn colour_entries(group: GroupId, current: GroupColor) -> Vec<Entry<TabAction>> {
+    GroupColor::ALL
+        .into_iter()
+        .map(|color| {
+            let item = Entry::item(
+                color_name(color),
+                TabAction::RecolorGroup(group, color),
+                true,
+            )
+            .swatch(group_color(color));
+            if color == current { item.bold() } else { item }
+        })
+        .collect()
 }
 
 /// The size of the terminal in a client area of `client` pixels, below a
@@ -2859,5 +3352,173 @@ mod tests {
         // A tab that closed meanwhile.
         let _ = tabs.close(c);
         assert!(Several::Others(c).ids(&tabs).is_empty());
+    }
+
+    /// A tab that only has its title, for the groups of the menus.
+    struct Title(&'static str);
+
+    impl Label for Title {
+        fn label(&self) -> &str {
+            self.0
+        }
+    }
+
+    /// A window of tabs with `titles`, the first one active, and their
+    /// identifiers.
+    fn titled(titles: &[&'static str]) -> (model::Window<Title>, Vec<TabId>) {
+        let mut tabs = model::Window::new(Title(titles[0]));
+        for title in &titles[1..] {
+            tabs.open(Title(title));
+        }
+        let ids = tabs.tabs().iter().map(model::Tab::id).collect();
+        (tabs, ids)
+    }
+
+    #[test]
+    fn the_keyboard_opens_the_menu_of_the_group_of_the_tab_or_of_the_nearest_one() {
+        // a [b c] d [e] f
+        let (mut tabs, ids) = titled(&["a", "b", "c", "d", "e", "f"]);
+        assert_eq!(keyboard_group(&tabs), None);
+        let first = tabs.new_group(ids[1]).unwrap();
+        tabs.add_to_group(ids[2], first).unwrap();
+        let second = tabs.new_group(ids[4]).unwrap();
+        // a: the nearest one on its right.
+        assert_eq!(keyboard_group(&tabs), Some(first));
+        // In a group: its own.
+        tabs.activate(ids[2]).unwrap();
+        assert_eq!(keyboard_group(&tabs), Some(first));
+        tabs.activate(ids[4]).unwrap();
+        assert_eq!(keyboard_group(&tabs), Some(second));
+        // d, between them: the one on its right.
+        tabs.activate(ids[3]).unwrap();
+        assert_eq!(keyboard_group(&tabs), Some(second));
+        // f, after them: the one on its left.
+        tabs.activate(ids[5]).unwrap();
+        assert_eq!(keyboard_group(&tabs), Some(second));
+    }
+
+    #[test]
+    fn the_menus_of_the_groups_go_round_with_the_side_arrows() {
+        let (mut tabs, ids) = titled(&["a", "b", "c"]);
+        let groups: Vec<GroupId> = ids.iter().map(|&id| tabs.new_group(id).unwrap()).collect();
+        let next =
+            |tabs: &model::Window<Title>, group| neighbour_group(tabs, group, Neighbour::Next);
+        let previous =
+            |tabs: &model::Window<Title>, group| neighbour_group(tabs, group, Neighbour::Previous);
+        assert_eq!(next(&tabs, groups[0]), Some(groups[1]));
+        assert_eq!(next(&tabs, groups[2]), Some(groups[0]));
+        assert_eq!(previous(&tabs, groups[0]), Some(groups[2]));
+        assert_eq!(previous(&tabs, groups[1]), Some(groups[0]));
+        // A group that went has none; the others skip it.
+        tabs.ungroup(groups[1]).unwrap();
+        assert_eq!(next(&tabs, groups[1]), None);
+        assert_eq!(next(&tabs, groups[0]), Some(groups[2]));
+        // A group alone is its own neighbour.
+        tabs.ungroup(groups[2]).unwrap();
+        assert_eq!(next(&tabs, groups[0]), Some(groups[0]));
+    }
+
+    #[test]
+    fn a_group_without_a_name_is_called_by_its_first_tab_in_the_menus() {
+        let long = "a title that is longer than thirty characters";
+        let (mut tabs, ids) = titled(&["pwsh", "logs", long, "x"]);
+        let group = tabs.new_group(ids[1]).unwrap();
+        let title =
+            |tabs: &model::Window<Title>, group| group_title(tabs, tabs.group(group).unwrap());
+        assert_eq!(title(&tabs, group), "\"logs\"");
+        tabs.add_to_group(ids[2], group).unwrap();
+        assert_eq!(title(&tabs, group), "\"logs\" and 1 other tab");
+        tabs.add_to_group(ids[3], group).unwrap();
+        assert_eq!(title(&tabs, group), "\"logs\" and 2 other tabs");
+        // A name of no width, as U+200B, is none; a name, as it is.
+        tabs.rename_group(group, "\u{200b}").unwrap();
+        assert_eq!(title(&tabs, group), "\"logs\" and 2 other tabs");
+        tabs.rename_group(group, "build").unwrap();
+        assert_eq!(title(&tabs, group), "build");
+        // The title of the first tab, cut to 30 characters with an
+        // ellipsis.
+        let other = tabs.new_group(ids[2]).unwrap();
+        assert_eq!(title(&tabs, other), "\"a title that is longer than t…\"");
+    }
+
+    #[test]
+    fn titles_longer_than_the_limit_end_in_an_ellipsis() {
+        assert_eq!(elide("abc", 3), "abc");
+        assert_eq!(elide("abcd", 3), "ab…");
+        assert_eq!(elide("ñandú", 5), "ñandú");
+        assert_eq!(elide("ñandús", 5), "ñand…");
+        assert_eq!(elide("", 30), "");
+    }
+
+    #[test]
+    fn closing_a_group_always_asks_and_says_if_commands_run() {
+        assert_eq!(
+            group_close_question("build", 3, 0),
+            "Close the group \"build\" and its 3 tabs?"
+        );
+        assert_eq!(
+            group_close_question("", 1, 0),
+            "Close the group and its tab?"
+        );
+        assert_eq!(
+            group_close_question("\u{200b}", 2, 0),
+            "Close the group and its 2 tabs?"
+        );
+        assert_eq!(
+            group_close_question("build", 1, 1),
+            "Close the group \"build\" and its tab? A command is running in it."
+        );
+        assert_eq!(
+            group_close_question("", 3, 1),
+            "Close the group and its 3 tabs? A command is running in one of them."
+        );
+        assert_eq!(
+            group_close_question("logs", 4, 2),
+            "Close the group \"logs\" and its 4 tabs? Commands are running in 2 of them."
+        );
+    }
+
+    #[test]
+    fn the_colours_of_the_groups_have_their_names_in_their_menu() {
+        let names = GroupColor::ALL.map(color_name);
+        assert_eq!(
+            names,
+            [
+                "Blue", "Purple", "Pink", "Red", "Orange", "Yellow", "Green", "Cyan"
+            ]
+        );
+    }
+
+    #[test]
+    fn the_colour_of_a_group_is_the_bold_one_of_its_submenu() {
+        let (mut tabs, ids) = titled(&["a"]);
+        let group = tabs.new_group(ids[0]).unwrap();
+        for current in GroupColor::ALL {
+            let entries = colour_entries(group, current);
+            assert_eq!(entries.len(), GroupColor::ALL.len());
+            for (entry, color) in entries.iter().zip(GroupColor::ALL) {
+                assert_eq!(entry.color(), Some(group_color(color)));
+                assert!(
+                    matches!(
+                        entry,
+                        Entry::Item { action: TabAction::RecolorGroup(of, to), enabled: true, bold, .. }
+                            if *of == group && *to == color && *bold == (color == current)
+                    ),
+                    "{color:?} with {current:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_group_is_found_by_its_place_among_the_groups() {
+        let (mut tabs, ids) = titled(&["a", "b", "c"]);
+        let first = tabs.new_group(ids[0]).unwrap();
+        let second = tabs.new_group(ids[2]).unwrap();
+        assert_eq!(group_index(&tabs, first), Some(0));
+        assert_eq!(group_index(&tabs, second), Some(1));
+        tabs.ungroup(first).unwrap();
+        assert_eq!(group_index(&tabs, first), None);
+        assert_eq!(group_index(&tabs, second), Some(0));
     }
 }

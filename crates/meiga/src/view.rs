@@ -517,6 +517,7 @@ impl TerminalView {
             Action::CloseOtherTabs => tab(TabAction::CloseAllButActive),
             Action::CloseTabsToTheRight => tab(TabAction::CloseRightOfActive),
             Action::Explorer => tab(TabAction::Explorer),
+            Action::GroupMenu => tab(TabAction::ActiveGroupMenu),
             Action::Copy => clipboard::copy(window, &self.shared, true).then_some(Response::REDRAW),
             Action::Paste => {
                 let cleared = lock(&self.shared).terminal.clear_selection();
@@ -719,10 +720,10 @@ impl TerminalView {
         self.tell_focus(focused);
     }
 
-    /// The keys go to the name of a tab, which is edited, or not any more,
-    /// at `now`: meanwhile the cursor looks as without the focus, and does
-    /// not blink; and then it blinks again from the start. The program is not
-    /// told: the window keeps the focus (ADR 0031).
+    /// The keys go to the name of a tab or of a group, which is edited, or
+    /// not any more, at `now`: meanwhile the cursor looks as without the
+    /// focus, and does not blink; and then it blinks again from the start.
+    /// The program is not told: the window keeps the focus (ADR 0031).
     pub fn set_editing(&mut self, editing: bool, now: Instant) {
         if editing != self.caret.editing {
             self.caret.editing = editing;
@@ -1217,8 +1218,9 @@ struct Caret {
     /// pixels: the width of the caret of Windows, at the scale of the window.
     thickness: u32,
     focused: bool,
-    /// Whether the keys go to the name of a tab, which is edited: the cursor
-    /// looks then as without the focus, and does not blink (ADR 0031).
+    /// Whether the keys go to the name of a tab or of a group, which is
+    /// edited: the cursor looks then as without the focus, and does not
+    /// blink (ADR 0031).
     editing: bool,
     /// When it started to blink: at the last activity. It stops after the
     /// timeout of the caret, shown.

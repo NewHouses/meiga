@@ -1,5 +1,6 @@
 //! The tests of the editing of the name of a tab: how it ends, its keys,
-//! its mouse, its place and its caret.
+//! its mouse, its place and its caret; and of a group, which follows the
+//! same rules.
 
 use std::ops::Range;
 
@@ -46,7 +47,7 @@ fn editor_with(text: &str, start: Instant, focused: bool) -> Editor {
         clicks: ClickSettings::default(),
         dpi: 96,
     };
-    Editor::new(tab, text, PLACE, settings, focused, start)
+    Editor::new(Owner::Tab(tab), text, PLACE, settings, focused, start)
 }
 
 /// The same, in a window that has the focus.
@@ -114,6 +115,35 @@ fn click(editor: &mut Editor, x: i32, now: Instant) -> bool {
 /// The width of the caret, if it is shown.
 fn caret(editor: &mut Editor) -> Option<u32> {
     editor.view().caret
+}
+
+#[test]
+fn the_name_of_a_group_follows_the_rules_of_the_name_of_a_tab() {
+    let mut window = model::Window::new(());
+    let tab = window.active().id();
+    let group = window.new_group(tab).unwrap();
+    let settings = Settings {
+        caret: CARET,
+        clicks: ClickSettings::default(),
+        dpi: 96,
+    };
+    let now = Instant::now();
+    // A new group, without a name: Enter keeps it without one.
+    let editor = Editor::new(Owner::Group(group), "", PLACE, settings, true, now);
+    assert_eq!(editor.owner(), Owner::Group(group));
+    assert_eq!(editor.commit(), Done::Unchanged);
+    // Its name, without the spaces at its ends.
+    let mut editor = Editor::new(Owner::Group(group), "", PLACE, settings, true, now);
+    type_text(&mut editor, "  web  ", now);
+    assert_eq!(editor.commit(), Done::Renamed(Some("web".to_owned())));
+    // An empty one, or one of only spaces, leaves it without a name.
+    let mut editor = Editor::new(Owner::Group(group), "web", PLACE, settings, true, now);
+    type_text(&mut editor, "   ", now);
+    assert_eq!(editor.commit(), Done::Renamed(None));
+    assert_eq!(
+        editor.key(&tap(VK_ESCAPE), now),
+        Edit::Done(Done::Unchanged)
+    );
 }
 
 #[test]

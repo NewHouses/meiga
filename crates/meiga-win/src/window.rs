@@ -40,17 +40,18 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     PeekMessageW, PostMessageW, PostQuitMessage, QS_ALLINPUT, RegisterClassExW, SC_CLOSE,
     SC_KEYMENU, SC_MAXIMIZE, SC_MINIMIZE, SC_MOVE, SC_RESTORE, SC_SIZE, SM_CARETBLINKINGENABLED,
     SM_CXDOUBLECLK, SM_CXPADDEDBORDER, SM_CYDOUBLECLK, SM_CYSIZEFRAME, SM_REMOTESESSION,
-    SPI_GETCARETTIMEOUT, SPI_GETCARETWIDTH, SPI_GETWHEELSCROLLCHARS, SPI_GETWHEELSCROLLLINES,
-    SW_SHOWDEFAULT, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
-    SetCursor, SetMenuDefaultItem, SetTimer, SetWindowLongPtrW, SetWindowPos, SetWindowTextW,
-    ShowWindow, SystemParametersInfoW, TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenu,
-    TranslateMessage, USER_DEFAULT_SCREEN_DPI, USER_TIMER_MAXIMUM, USER_TIMER_MINIMUM, WM_CLOSE,
-    WM_DESTROY, WM_DPICHANGED, WM_ENTERMENULOOP, WM_ENTERSIZEMOVE, WM_ERASEBKGND, WM_EXITMENULOOP,
-    WM_EXITSIZEMOVE, WM_GETMINMAXINFO, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP,
-    WM_MOUSEMOVE, WM_NCCALCSIZE, WM_NCHITTEST, WM_NCLBUTTONDBLCLK, WM_NCLBUTTONDOWN,
-    WM_NCMBUTTONDBLCLK, WM_NCMBUTTONDOWN, WM_NCMOUSELEAVE, WM_NCMOUSEMOVE, WM_NCRBUTTONDBLCLK,
-    WM_NCRBUTTONDOWN, WM_PAINT, WM_QUIT, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SETCURSOR, WM_SYSCOMMAND,
-    WM_TIMER, WNDCLASSEXW, WS_OVERLAPPEDWINDOW, WindowFromPoint,
+    SPI_GETCARETTIMEOUT, SPI_GETCARETWIDTH, SPI_GETMENUSHOWDELAY, SPI_GETWHEELSCROLLCHARS,
+    SPI_GETWHEELSCROLLLINES, SW_SHOWDEFAULT, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE,
+    SWP_NOSIZE, SWP_NOZORDER, SetCursor, SetMenuDefaultItem, SetTimer, SetWindowLongPtrW,
+    SetWindowPos, SetWindowTextW, ShowWindow, SystemParametersInfoW, TPM_RETURNCMD,
+    TPM_RIGHTBUTTON, TrackPopupMenu, TranslateMessage, USER_DEFAULT_SCREEN_DPI, USER_TIMER_MAXIMUM,
+    USER_TIMER_MINIMUM, WM_CLOSE, WM_DESTROY, WM_DPICHANGED, WM_ENTERMENULOOP, WM_ENTERSIZEMOVE,
+    WM_ERASEBKGND, WM_EXITMENULOOP, WM_EXITSIZEMOVE, WM_GETMINMAXINFO, WM_LBUTTONDOWN,
+    WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEMOVE, WM_NCCALCSIZE, WM_NCHITTEST,
+    WM_NCLBUTTONDBLCLK, WM_NCLBUTTONDOWN, WM_NCMBUTTONDBLCLK, WM_NCMBUTTONDOWN, WM_NCMOUSELEAVE,
+    WM_NCMOUSEMOVE, WM_NCRBUTTONDBLCLK, WM_NCRBUTTONDOWN, WM_PAINT, WM_QUIT, WM_RBUTTONDOWN,
+    WM_RBUTTONUP, WM_SETCURSOR, WM_SYSCOMMAND, WM_TIMER, WNDCLASSEXW, WS_OVERLAPPEDWINDOW,
+    WindowFromPoint,
 };
 
 use crate::event::{
@@ -76,6 +77,11 @@ const MAX_BLINK_MS: u32 = 10_000;
 /// How long the caret of Windows blinks before it stops, if Windows does not
 /// say: its default value.
 const DEFAULT_CARET_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// How long Windows waits before the pointer opens or closes a submenu, if
+/// it does not say: its default value, which the menus of meiga wait until
+/// the window reads it.
+pub const DEFAULT_MENU_DELAY: Duration = Duration::from_millis(400);
 
 /// Where the flag of the title bar of meiga ([`WindowOptions::title_bar`])
 /// is, in the extra bytes of each window of the class: the window procedure
@@ -1186,6 +1192,15 @@ fn system_parameter(action: u32) -> Option<u32> {
     // value. 0: the user profile does not change.
     let read = unsafe { SystemParametersInfoW(action, 0, ptr::from_mut(&mut value).cast(), 0) };
     (read != 0).then_some(value)
+}
+
+/// What Windows waits, with the pointer on an item of a menu that opens a
+/// submenu, before it opens it, and on another item, before it closes it:
+/// `SPI_GETMENUSHOWDELAY`, 400 ms if Windows does not say.
+pub fn menu_delay() -> Duration {
+    system_parameter(SPI_GETMENUSHOWDELAY).map_or(DEFAULT_MENU_DELAY, |ms| {
+        Duration::from_millis(u64::from(ms))
+    })
 }
 
 /// What `SPI_GETWHEELSCROLLLINES` gives when a notch of the wheel scrolls
