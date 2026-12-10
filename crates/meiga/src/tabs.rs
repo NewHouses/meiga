@@ -148,6 +148,9 @@ use crate::view::{self, FONT_FAMILIES, FONT_POINTS, TabTerminal, TerminalView};
 /// on the numeric keypad.
 const VK_MENU: u16 = 0x12;
 
+/// Esc, which puts back a tab that the left button drags on the bar.
+const VK_ESCAPE: u16 = 0x1b;
+
 /// The key C, as Windows gives it, which with Ctrl cancels the command line
 /// of a shell: its virtual-key code, and its scan code.
 const VK_C: u16 = 0x43;
@@ -188,6 +191,10 @@ pub enum TabAction {
     Close,
     /// Show this tab.
     Activate(TabId),
+    /// Move this tab to this place of the tabs, from 0: the left button
+    /// dragged it there on the bar, which shows it there already (subphase
+    /// 6.4).
+    Move(TabId, usize),
     /// Collapse this group, or expand it: a click on its label (ADR 0045),
     /// or "Collapse group" or "Expand group" in its menu (subphase 6.3).
     ToggleGroup(GroupId),
@@ -863,6 +870,7 @@ impl Tabs {
         let client = window.client_size()?;
         let mut bar = TabBar::new(&fonts, dpi, client.width, 1, frame(window, dpi))?;
         bar.set_click_settings(window::mouse_settings().clicks);
+        bar.set_drag_threshold(window::drag_threshold(dpi));
         let mut menu = MenuView::new();
         menu.set_delay(window::menu_delay());
         let area = below_bar(client, bar.height());
@@ -978,6 +986,7 @@ impl Tabs {
     pub fn dpi_changed(&mut self, window: &Window, dpi: u32) {
         self.close_menu(window);
         self.bar.set_dpi(dpi, &self.tabs);
+        self.bar.set_drag_threshold(window::drag_threshold(dpi));
         // And the band above the tabs, as thick as the frame at `dpi`.
         self.bar.set_frame(frame(window, dpi), &self.tabs);
         self.view.dpi_changed(dpi);
@@ -996,10 +1005,11 @@ impl Tabs {
     /// bar look dimmer; the editing of a name, and the filter of the
     /// explorer, go on without their caret until the window gets the focus
     /// again (ADR 0031). With it, the bar, the editing and the explorer read
-    /// again how fast two clicks are a double click, the explorer also how
-    /// far the wheel scrolls, the editing and the explorer how their caret
-    /// blinks, and the menus how long the pointer waits on an item before
-    /// its submenu opens or closes (ADR 0046), which can change while meiga
+    /// again how fast two clicks are a double click, the bar also how far
+    /// the pointer goes before it drags a tab, the explorer how far the
+    /// wheel scrolls, the editing and the explorer how their caret blinks,
+    /// and the menus how long the pointer waits on an item before its
+    /// submenu opens or closes (ADR 0046), which can change while meiga
     /// runs.
     pub fn focus(&mut self, window: &Window, focused: bool, now: Instant) {
         if !focused {
@@ -1007,6 +1017,8 @@ impl Tabs {
         } else if !self.focused {
             let mouse = window::mouse_settings();
             self.bar.set_click_settings(mouse.clicks);
+            self.bar
+                .set_drag_threshold(window::drag_threshold(window.dpi()));
             self.menu.set_delay(window::menu_delay());
             if let Some(editor) = &mut self.editor {
                 editor.set_settings(Settings::read(window.dpi()));
@@ -1289,8 +1301,20 @@ impl Tabs {
     /// menu. While a name is edited, or the explorer is open, the keys are
     /// for them in the same way; and the explorer also gets the ones that go
     /// up, for its filter: Backspace, and Alt, which brings the character of
-    /// the code typed with it on the numeric keypad.
+    /// the code typed with it on the numeric keypad. While the left button
+    /// drags a tab on the bar, Esc puts it back, and the program gets it
+    /// neither then nor when it goes up (subphase 6.4).
     pub fn key(&mut self, window: &Window, event: &KeyEvent) -> Response {
+        // An Esc that went down for the program before the drag repeats for
+        // the program.
+        if event.down
+            && event.key == VK_ESCAPE
+            && !self.view.holds_key(event.key)
+            && self.bar.cancel_drag(&self.tabs)
+        {
+            self.view.take_key(event);
+            return redraw(self.bar.has_damage());
+        }
         if self.editor.is_some() {
             return self.edit_key(window, event);
         }
@@ -1754,6 +1778,16 @@ impl Tabs {
                 id.and_then(|id| self.select(id))
             }
             TabAction::Activate(id) => self.select(id),
+            TabAction::Move(id, to) => {
+                // The bar shows it there already: if the tabs cannot move
+                // it, the bar takes their row again.
+                if self.tabs.move_tab(id, to).is_ok() {
+                    self.bar.tab_moved(&self.tabs);
+                } else {
+                    self.bar.tabs_changed(&self.tabs);
+                }
+                return redraw(self.bar.has_damage());
+            }
             TabAction::ToggleGroup(group) => {
                 let changed = match self.tabs.group(group).map(Group::is_collapsed) {
                     Some(true) => self.tabs.expand_group(group).is_ok(),
