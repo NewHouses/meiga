@@ -2702,7 +2702,7 @@ impl Tabs {
             } => self.bar.wheel(&self.tabs, delta, horizontal),
             _ => {}
         }
-        response.redraw |= self.bar.has_damage();
+        response.redraw |= self.bar.wants_frame();
         response
     }
 

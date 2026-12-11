@@ -349,7 +349,9 @@ pub struct TabBar {
     pressed: Option<Press>,
     /// While the left button is down on a button that scrolls the tabs,
     /// when they scroll again, once the first frame after the press has set
-    /// it.
+    /// it; and while it drags a tab that the pointer pushes against a side
+    /// of the strip, when the strip scrolls again, once a frame has started
+    /// to scroll it: until then, none.
     repeat: Option<Instant>,
     /// The scroll that the turns of the wheel left, and how far past it the
     /// strip is, in 120ths of a pixel: once something else scrolls the strip
@@ -1160,7 +1162,8 @@ impl TabBar {
     /// on that button; and while it drags a tab against a side of the strip,
     /// scrolls the strip towards it. Returns when to do it again: never once
     /// they cannot scroll further, and until the pointer comes back onto the
-    /// button, whose highlight a frame draws then, or pushes the tab again.
+    /// button, whose highlight a frame draws then, or pushes the tab again,
+    /// which asks for a frame (see [`TabBar::wants_frame`]).
     pub fn tick<T>(&mut self, tabs: &model::Window<T>, now: Instant) -> Option<Instant> {
         match self.pressed {
             Some(Press::Scroll(side)) => self.repeat_scroll(tabs, side, now),
@@ -1205,8 +1208,10 @@ impl TabBar {
             return Some(due);
         }
         self.scroll(tabs, side, |layout| layout.step(side));
-        self.repeat = now.checked_add(REPEAT);
-        self.repeat.filter(|_| self.layout.pushed().is_some())
+        self.repeat = now
+            .checked_add(REPEAT)
+            .filter(|_| self.layout.pushed().is_some());
+        self.repeat
     }
 
     /// The wheel turned `delta` 120ths of a step, forward or, if it is
@@ -1276,6 +1281,15 @@ impl TabBar {
     /// Whether some area changed since the last frame.
     pub fn has_damage(&self) -> bool {
         !self.damage.is_empty()
+    }
+
+    /// Whether a frame has to come: some area changed, or the pointer
+    /// pushes the tab that the left button drags against a side of the
+    /// strip, which no frame scrolls yet, as when the tab touched that side
+    /// already and does not move: the frame starts to scroll it (subphase
+    /// 6.4).
+    pub fn wants_frame(&self) -> bool {
+        self.has_damage() || (self.repeat.is_none() && self.layout.pushed().is_some())
     }
 
     /// Gives `damage` the areas that changed since the last frame.
@@ -4476,6 +4490,46 @@ mod tests {
             Some(TabAction::Move(id(&tabs, 2), 0))
         );
         assert_eq!(bar.tick(&tabs, now + 420 * ms), None);
+    }
+
+    #[test]
+    fn a_frame_starts_to_scroll_the_strip_once_the_pointer_pushes_a_tab_on_its_side() {
+        let (mut bar, tabs) = many(10);
+        let now = Instant::now();
+        let ms = Duration::from_millis(1);
+        // The third tab goes from 260 to 360, and the button goes down 40
+        // pixels from its left side.
+        press(&mut bar, &tabs, Point::new(300, 20));
+        // Its right side on the one of the strip, at 748: it touches it,
+        // but the pointer does not push it, and nothing scrolls.
+        bar.moved(&tabs, Point::new(688, 20));
+        assert_eq!(bar.layout().tab(2), Rect::new(648, 4, 748, 32));
+        assert!(bar.wants_frame());
+        damage(&mut bar);
+        assert_eq!(bar.tick(&tabs, now), None);
+        assert!(!bar.wants_frame());
+        // A pixel more: the tab does not move, and nothing is drawn, but a
+        // frame has to come, which scrolls the strip at once.
+        bar.moved(&tabs, Point::new(689, 20));
+        assert_eq!(bar.layout().tab(2), Rect::new(648, 4, 748, 32));
+        assert!(!bar.has_damage());
+        assert!(bar.wants_frame());
+        assert_eq!(bar.tick(&tabs, now), Some(now + 100 * ms));
+        assert_eq!(bar.layout().scroll(), 12);
+        // Meanwhile, the timer brings the next frame: the pointer that
+        // pushes the tab further asks for none.
+        damage(&mut bar);
+        bar.moved(&tabs, Point::new(700, 20));
+        assert!(!bar.wants_frame());
+        // Nor once the strip cannot scroll further.
+        for step in 1..10_u32 {
+            bar.tick(&tabs, now + step * 100 * ms);
+        }
+        assert_eq!(bar.layout().scroll(), 312);
+        damage(&mut bar);
+        bar.moved(&tabs, Point::new(720, 20));
+        assert!(!bar.wants_frame());
+        assert_eq!(bar.tick(&tabs, now + 1000 * ms), None);
     }
 
     #[test]
