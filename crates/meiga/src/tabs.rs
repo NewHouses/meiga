@@ -191,10 +191,14 @@ pub enum TabAction {
     Close,
     /// Show this tab.
     Activate(TabId),
-    /// Move this tab to this place of the tabs, from 0: the left button
-    /// dragged it there on the bar, which shows it there already (subphase
-    /// 6.4).
-    Move(TabId, usize),
+    /// Move this tab to this place of the tabs, from 0, in this group, or
+    /// in none: the left button dragged it there on the bar, which shows it
+    /// there already (subphases 6.4 and 6.5).
+    Move(TabId, usize, Option<GroupId>),
+    /// Move this group so that its first tab goes to this place of the
+    /// tabs, from 0: the left button dragged it there by its label, or by
+    /// its only tab (subphase 6.5).
+    MoveGroup(GroupId, usize),
     /// Collapse this group, or expand it: a click on its label (ADR 0045),
     /// or "Collapse group" or "Expand group" in its menu (subphase 6.3).
     ToggleGroup(GroupId),
@@ -1787,10 +1791,20 @@ impl Tabs {
                 id.and_then(|id| self.select(id))
             }
             TabAction::Activate(id) => self.select(id),
-            TabAction::Move(id, to) => {
+            TabAction::Move(id, to, group) => {
                 // The bar shows it there already: if the tabs cannot move
                 // it, the bar takes their row again.
-                if self.tabs.move_tab(id, to).is_ok() {
+                if self.tabs.move_tab_into(id, to, group).is_ok() {
+                    self.bar.tab_moved(&self.tabs);
+                } else {
+                    self.bar.tabs_changed(&self.tabs);
+                }
+                return redraw(self.bar.has_damage());
+            }
+            TabAction::MoveGroup(group, to) => {
+                // The bar shows the group where it was: once the tabs move
+                // it, or if they cannot, the bar takes their row again.
+                if self.tabs.move_group(group, to).is_ok() {
                     self.bar.tab_moved(&self.tabs);
                 } else {
                     self.bar.tabs_changed(&self.tabs);

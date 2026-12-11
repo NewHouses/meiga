@@ -80,6 +80,7 @@
 use std::cmp::Ordering;
 use std::fmt::Write as _;
 use std::mem;
+use std::ops::Range;
 use std::time::{Duration, Instant};
 
 use meiga_core::color::{Palette, Rgb};
@@ -272,8 +273,10 @@ enum Press {
     Tab(TabId, Drag),
     /// The left button, on the close button of a tab.
     Close(TabId),
-    /// The left button, on the label of a group.
-    Label(GroupId),
+    /// The left button, on the label of a group: it drags the group once the
+    /// pointer goes past the threshold of Windows, or collapses or expands
+    /// it if it goes up before (subphase 6.5).
+    Label(GroupId, Drag),
     /// The left button, on the counter of a collapsed group.
     Counter(GroupId),
     /// The left button, on the button that opens a tab.
@@ -296,19 +299,23 @@ enum Press {
     RightGroup(GroupId),
 }
 
-/// What the left button does with the tab where it went down (subphase
-/// 6.4).
+/// What the left button does with the tab or the label of a group where it
+/// went down (subphases 6.4 and 6.5).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Drag {
     /// It went down at this point, and the pointer did not go past the
-    /// threshold of Windows from it yet: the tab stays.
+    /// threshold of Windows from it yet: the tab, or the group, stays.
     Waiting(Point),
-    /// It drags the tab: the pointer is at `x`, `grab` pixels on the right
-    /// of where it wants the left side of the tab.
+    /// It drags the tab, or the group: the pointer is at `x`, `grab` pixels
+    /// on the right of where it wants the left side of the tab, or of the
+    /// chip of the label, or on its left, in the margin of the label.
     Moving { grab: i32, x: i32 },
-    /// Esc put the tab back, or the bar no longer shows it, or the window
-    /// moved or changed scale before the drag started: nothing moves until
-    /// the button goes up.
+    /// The window moved or changed scale before the drag started: nothing
+    /// moves until the button goes up, but on the label, it collapses or
+    /// expands its group as a click (subphase 6.5).
+    Stopped,
+    /// Esc put the tab or the group back, or the bar no longer shows it:
+    /// nothing moves until the button goes up, which does nothing.
     Ended,
 }
 
@@ -411,6 +418,10 @@ pub struct TabBar {
     /// if one was: its label keeps that room until the pointer leaves the
     /// bar, as the tabs that keep their width.
     kept: Option<GroupId>,
+    /// The group that the left button drags by its label, if it drags one:
+    /// the row shows it collapsed meanwhile, with only its label, as Chrome
+    /// and Firefox (subphase 6.5).
+    dragged_group: Option<GroupId>,
 }
 
 impl TabBar {
@@ -454,6 +465,7 @@ impl TabBar {
             counter: String::new(),
             editing: None,
             kept: None,
+            dragged_group: None,
         })
     }
 
@@ -473,9 +485,12 @@ impl TabBar {
         self.pressed.is_some()
     }
 
-    /// Whether the left button drags a tab.
+    /// Whether the left button drags a tab, or a group.
     pub const fn is_dragging(&self) -> bool {
-        matches!(self.pressed, Some(Press::Tab(_, Drag::Moving { .. })))
+        matches!(
+            self.pressed,
+            Some(Press::Tab(_, Drag::Moving { .. }) | Press::Label(_, Drag::Moving { .. }))
+        )
     }
 
     /// Whether `at` is on the bar.
@@ -595,10 +610,11 @@ impl TabBar {
 
     /// The window moved to a monitor with `dpi`: a font and a layout for
     /// it, whose strip shows the tab that is shown. If DirectWrite cannot
-    /// make the font, the old one stays. A tab that the left button drags
-    /// goes on in the new layout, with the pointer on the same point of it,
-    /// at the new scale; a press on a tab that waits for the threshold of
-    /// Windows ends (see [`TabBar::window_moved`]).
+    /// make the font, the old one stays. A tab or a group that the left
+    /// button drags goes on in the new layout, with the pointer on the same
+    /// point of it, at the new scale; a press on a tab or a label that waits
+    /// for the threshold of Windows drags nothing from then on (see
+    /// [`TabBar::window_moved`]).
     pub fn set_dpi<T: Label>(&mut self, dpi: u32, tabs: &model::Window<T>) {
         if dpi == self.dpi {
             return;
@@ -615,10 +631,23 @@ impl TabBar {
         self.take_row(tabs);
         self.layout.set_row(self.row.iter().copied());
         self.stop_waiting();
-        if let Some(Press::Tab(id, Drag::Moving { grab, x })) = self.pressed {
-            let grab = rescale(grab, old, dpi);
-            self.pressed = Some(Press::Tab(id, Drag::Moving { grab, x }));
-        }
+        self.pressed = match self.pressed {
+            Some(Press::Tab(id, Drag::Moving { grab, x })) => Some(Press::Tab(
+                id,
+                Drag::Moving {
+                    grab: rescale(grab, old, dpi),
+                    x,
+                },
+            )),
+            Some(Press::Label(id, Drag::Moving { grab, x })) => Some(Press::Label(
+                id,
+                Drag::Moving {
+                    grab: rescale(grab, old, dpi),
+                    x,
+                },
+            )),
+            pressed => pressed,
+        };
         self.redrag(tabs);
         self.relayout(tabs);
     }
@@ -733,9 +762,12 @@ impl TabBar {
     }
 
     /// The tabs moved the tab that the left button dropped, where the bar
-    /// shows it already: the pointer highlights again what is under it, and
-    /// the tab comes into view if it is the one that is shown. If they did
-    /// not move it there, the bar takes their row again.
+    /// shows it already, or the group that it dropped, which the bar shows
+    /// where it was until then (subphase 6.5): the bar takes their row
+    /// again if it changed, the tabs that kept their width keep it, the
+    /// pointer highlights again what is under it, and the tab comes into
+    /// view if it is the one that is shown, or the group has it. If they
+    /// did not move the tab there, the bar takes their row again too.
     pub fn tab_moved<T: Label>(&mut self, tabs: &model::Window<T>) {
         self.settle(tabs);
         let hover = self.pointer.and_then(|at| self.hover_at(tabs, at));
@@ -753,7 +785,7 @@ impl TabBar {
         mem::swap(&mut self.hidden, &mut self.hidden_before);
         self.take_row(tabs);
         if !self.layout.has_row(&self.row) {
-            if self.frozen {
+            if self.keeps_widths() {
                 self.layout.keep_widths(self.row.iter().copied());
             } else {
                 self.layout.set_row(self.row.iter().copied());
@@ -794,7 +826,9 @@ impl TabBar {
     /// that room; and if the group is collapsed, the first indicator of its
     /// hidden tabs before its name, which goes in `hidden` too; and after the
     /// active tab of a collapsed group, the counter of the other tabs of the
-    /// group, if it has more.
+    /// group, if it has more. The group that the left button drags by its
+    /// label goes collapsed, with only its label, also without its active
+    /// tab (subphase 6.5).
     fn take_row<T: Label>(&mut self, tabs: &model::Window<T>) {
         // A cell is a few dozen pixels.
         let cell = self.font.cell().width.max(1);
@@ -814,7 +848,7 @@ impl TabBar {
                 current = group.and_then(|id| {
                     let at = tabs.groups().iter().position(|group| group.id() == id)?;
                     let group = &tabs.groups()[at];
-                    let collapsed = group.is_collapsed();
+                    let collapsed = group.is_collapsed() || self.dragged_group == Some(id);
                     let hidden = collapsed.then(|| hidden_indicator(tabs, id)).flatten();
                     self.hidden[at] = hidden;
                     let indicator = hidden.map(Indicator::cells);
@@ -840,7 +874,8 @@ impl TabBar {
             }
             let in_group = current.map(|(_, at, _)| at);
             let collapsed = current.is_some_and(|(_, _, collapsed)| collapsed);
-            if collapsed && index != active {
+            let dragged = current.is_some_and(|(id, _, _)| self.dragged_group == Some(id));
+            if collapsed && (index != active || dragged) {
                 continue;
             }
             self.row.push(Item::Tab {
@@ -872,15 +907,18 @@ impl TabBar {
     }
 
     /// The pointer moved to `at`: on the bar or, while a button is down on
-    /// it, anywhere. With the left button down on a tab, it drags the tab,
-    /// once it goes past the threshold of Windows. Returns whether it came
-    /// onto the bar, whose leave the window has to follow then.
-    pub fn moved<T>(&mut self, tabs: &model::Window<T>, at: Point) -> bool {
+    /// it, anywhere. With the left button down on a tab, or on the label of
+    /// a group, it drags the tab, or the group, once it goes past the
+    /// threshold of Windows. Returns whether it came onto the bar, whose
+    /// leave the window has to follow then.
+    pub fn moved<T: Label>(&mut self, tabs: &model::Window<T>, at: Point) -> bool {
         let inside = self.contains(at);
         let entered = inside && self.pointer.is_none();
         self.pointer = inside.then_some(at);
-        if let Some(Press::Tab(id, drag)) = self.pressed {
-            self.drag_to(tabs, id, drag, at);
+        match self.pressed {
+            Some(Press::Tab(id, drag)) => self.drag_to(tabs, id, drag, at),
+            Some(Press::Label(id, drag)) => self.drag_group_to(tabs, id, drag, at),
+            _ => {}
         }
         let hover = self.hover_at(tabs, at);
         self.set_hover(tabs, hover);
@@ -891,12 +929,13 @@ impl TabBar {
     /// as `drag` says: past the threshold of Windows from where the button
     /// went down, it starts to drag the tab, and keeps under it the point of
     /// the tab where the button went down; while it drags it, the tab
-    /// follows it. A tab that the strip cuts comes into view first, as the
-    /// tab that is shown, and the pointer keeps the point of the tab that
-    /// the strip brought where the button went down, or the nearest one.
-    /// If the bar no longer shows the tab, the drag ends at once (see
+    /// follows it, and the only tab of a group takes its group with it
+    /// (subphase 6.5). A tab that the strip cuts comes into view first, as
+    /// the tab that is shown, and the pointer keeps the point of the tab
+    /// that the strip brought where the button went down, or the nearest
+    /// one. If the bar no longer shows the tab, the drag ends at once (see
     /// `redrag`).
-    fn drag_to<T>(&mut self, tabs: &model::Window<T>, id: TabId, drag: Drag, at: Point) {
+    fn drag_to<T: Label>(&mut self, tabs: &model::Window<T>, id: TabId, drag: Drag, at: Point) {
         let grab = match drag {
             Drag::Waiting(from) if self.drag_threshold.passed(from, at) => {
                 // As in Windows, a click before a drag and one after it are
@@ -912,50 +951,129 @@ impl TabBar {
                 from.x.saturating_sub(tab.left).clamp(0, last)
             }
             Drag::Moving { grab, .. } => grab,
-            Drag::Waiting(_) | Drag::Ended => return,
+            Drag::Waiting(_) | Drag::Stopped | Drag::Ended => return,
         };
         self.pressed = Some(Press::Tab(id, Drag::Moving { grab, x: at.x }));
         self.redrag(tabs);
     }
 
-    /// Drags the tab that the left button drags where the pointer wants it,
-    /// in the row that the layout has now: after the pointer moved, or the
-    /// row changed. If the bar no longer shows the tab, the drag ends, and
-    /// nothing moves until the button goes up.
-    fn redrag<T>(&mut self, tabs: &model::Window<T>) {
-        let Some(Press::Tab(id, Drag::Moving { grab, x })) = self.pressed else {
-            return;
-        };
-        match tabs.index_of(id).filter(|&index| self.layout.shows(index)) {
-            Some(index) => {
-                for area in self.layout.drag(index, x.saturating_sub(grab)) {
-                    self.damage(area);
+    /// The pointer went to `at` with the left button down on the label of
+    /// the group `id`, as `drag` says (subphase 6.5): past the threshold of
+    /// Windows from where the button went down, it starts to drag the group,
+    /// which the row shows collapsed meanwhile, with only its label, as
+    /// Chrome and Firefox do, while the other tabs keep their width, and the
+    /// whole bar is drawn again. A label that the strip cuts comes into view
+    /// first, as a tab, and the pointer keeps under it the point of the
+    /// label, on its chip or in a margin, where the button went down, or the
+    /// nearest one; while it drags it, the label follows it. If the row no
+    /// longer has the label, the drag ends at once (see `redrag`).
+    fn drag_group_to<T: Label>(
+        &mut self,
+        tabs: &model::Window<T>,
+        id: GroupId,
+        drag: Drag,
+        at: Point,
+    ) {
+        let grab = match drag {
+            Drag::Waiting(from) if self.drag_threshold.passed(from, at) => {
+                let Some(group) = tabs
+                    .groups()
+                    .iter()
+                    .position(|group| group.id() == id)
+                    .filter(|&group| self.layout.label(group).is_some())
+                else {
+                    self.pressed = Some(Press::Label(id, Drag::Ended));
+                    return;
+                };
+                // A label that the strip cuts comes into view first; then the
+                // row shows its group collapsed, the tabs before it keep their
+                // width, and the label its place: see `keeps_widths`.
+                self.layout.reveal_label(group);
+                self.dragged_group = Some(id);
+                self.take_new_row(tabs);
+                self.relayout(tabs);
+                // The point of the label, on its chip or in a margin around
+                // it, where the button went down, from the left of the chip.
+                match (self.layout.label(group), self.layout.label_area(group)) {
+                    (Some(chip), Some(area)) => {
+                        from.x.clamp(area.left, (area.right - 1).max(area.left)) - chip.left
+                    }
+                    _ => 0,
                 }
             }
-            None => {
-                self.pressed = Some(Press::Tab(id, Drag::Ended));
-                self.put_back(tabs, id);
+            Drag::Moving { grab, .. } => grab,
+            Drag::Waiting(_) | Drag::Stopped | Drag::Ended => return,
+        };
+        self.pressed = Some(Press::Label(id, Drag::Moving { grab, x: at.x }));
+        self.redrag(tabs);
+    }
+
+    /// Drags the tab or the group that the left button drags where the
+    /// pointer wants it, in the row that the layout has now: after the
+    /// pointer moved, or the row changed. If the bar no longer shows the
+    /// tab, or the label of the group, the drag ends, and nothing moves
+    /// until the button goes up.
+    fn redrag<T: Label>(&mut self, tabs: &model::Window<T>) {
+        match self.pressed {
+            Some(Press::Tab(id, Drag::Moving { grab, x })) => {
+                match tabs.index_of(id).filter(|&index| self.layout.shows(index)) {
+                    Some(index) => {
+                        for area in self.layout.drag(index, x.saturating_sub(grab)) {
+                            self.damage(area);
+                        }
+                    }
+                    None => {
+                        self.pressed = Some(Press::Tab(id, Drag::Ended));
+                        self.put_back(tabs, id);
+                    }
+                }
             }
+            Some(Press::Label(id, Drag::Moving { grab, x })) => {
+                let group = tabs
+                    .groups()
+                    .iter()
+                    .position(|group| group.id() == id)
+                    .filter(|&group| self.layout.label(group).is_some());
+                match group {
+                    Some(group) => {
+                        for area in self.layout.drag_group(group, x.saturating_sub(grab)) {
+                            self.damage(area);
+                        }
+                    }
+                    None => {
+                        self.pressed = Some(Press::Label(id, Drag::Ended));
+                        self.end_group_drag(tabs);
+                    }
+                }
+            }
+            _ => {}
         }
     }
 
-    /// Esc went down while the left button drags a tab: the tab goes back
-    /// where it was, and nothing moves until the button goes up. Returns
-    /// whether the button dragged a tab.
-    pub fn cancel_drag<T>(&mut self, tabs: &model::Window<T>) -> bool {
-        let Some(Press::Tab(id, Drag::Moving { .. })) = self.pressed else {
-            return false;
-        };
-        self.pressed = Some(Press::Tab(id, Drag::Ended));
-        self.put_back(tabs, id);
-        true
+    /// Esc went down while the left button drags a tab or a group: it goes
+    /// back where it was, and nothing moves until the button goes up.
+    /// Returns whether the button dragged something.
+    pub fn cancel_drag<T: Label>(&mut self, tabs: &model::Window<T>) -> bool {
+        match self.pressed {
+            Some(Press::Tab(id, Drag::Moving { .. })) => {
+                self.pressed = Some(Press::Tab(id, Drag::Ended));
+                self.put_back(tabs, id);
+                true
+            }
+            Some(Press::Label(id, Drag::Moving { .. })) => {
+                self.pressed = Some(Press::Label(id, Drag::Ended));
+                self.end_group_drag(tabs);
+                true
+            }
+            _ => false,
+        }
     }
 
     /// The tab `id`, which the left button dragged, goes back where it was,
-    /// if it is still dragged, and the pointer highlights again what is
-    /// under it. If it is the tab that is shown, it has to be in view, as
-    /// when it is dropped elsewhere: the strip may have scrolled by itself
-    /// meanwhile.
+    /// in its group, if it is still dragged, alone or with its group, and
+    /// the pointer highlights again what is under it. If it is the tab that
+    /// is shown, it has to be in view, as when it is dropped elsewhere: the
+    /// strip may have scrolled by itself meanwhile.
     fn put_back<T>(&mut self, tabs: &model::Window<T>, id: TabId) {
         self.repeat = None;
         for area in self.layout.cancel_drag() {
@@ -966,28 +1084,108 @@ impl TabBar {
         self.set_hover(tabs, hover);
     }
 
-    /// The left button went up while it dragged the tab `id`: the tab goes
-    /// where its gap is. If that is another place, the bar shows it there
-    /// from now on, and asks the tabs to move it there; otherwise it goes
-    /// back. Either way, it has to be in view if it is the one that is
-    /// shown. Only what changed is drawn again.
-    fn drop_tab<T>(&mut self, tabs: &model::Window<T>, id: TabId) -> Option<TabAction> {
-        let place = tabs.index_of(id).and_then(|from| {
-            let to = drop_index(tabs, from, self.layout.drop_after());
-            (to != from).then_some(to)
-        });
-        let Some(to) = place else {
-            self.put_back(tabs, id);
-            return None;
+    /// The group that the left button dragged by its label is no longer
+    /// dragged: the row shows it as it is again, expanded if it was, where
+    /// it was or where the tabs moved it, and the whole bar is drawn again.
+    /// If the tab that is shown is in the group, it has to be in view, as
+    /// after a tab is dropped.
+    fn end_group_drag<T: Label>(&mut self, tabs: &model::Window<T>) {
+        self.repeat = None;
+        let Some(id) = self.dragged_group.take() else {
+            return;
         };
-        for area in self.layout.drop_dragged(to) {
-            self.damage(area);
-        }
-        self.reveal |= tabs.active().id() == id;
-        Some(TabAction::Move(id, to))
+        self.reveal |= tabs.active().group() == Some(id);
+        self.take_new_row(tabs);
+        self.relayout(tabs);
     }
 
-    /// What the pointer highlights at `at`: nothing while it drags a tab.
+    /// Takes the row of tabs from `tabs` again, as a frame does (see
+    /// [`TabBar::settle`]): the tabs that keep their width keep it, and the
+    /// others get it again.
+    fn take_new_row<T: Label>(&mut self, tabs: &model::Window<T>) {
+        self.take_row(tabs);
+        if self.keeps_widths() {
+            self.layout.keep_widths(self.row.iter().copied());
+        } else {
+            self.layout.set_row(self.row.iter().copied());
+        }
+    }
+
+    /// Whether the tabs keep their width when the row changes: after tabs
+    /// closed with the mouse, until the pointer leaves the bar (ADR 0025),
+    /// and while the left button drags a group by its label, which the row
+    /// shows collapsed meanwhile, so that the label stays under the pointer
+    /// (subphase 6.5).
+    const fn keeps_widths(&self) -> bool {
+        self.frozen || self.dragged_group.is_some()
+    }
+
+    /// The left button went up while it dragged the tab `id`: the tab goes
+    /// where its gap is, in the group of its gap (subphase 6.5). If that is
+    /// another place, or another group, the bar shows it there from now on,
+    /// and asks the tabs to move it there; otherwise it goes back. The only
+    /// tab of a group took its group along: the bar asks the tabs to move
+    /// the group, and takes the row again once they do (see
+    /// [`TabBar::tab_moved`]). Either way, the tab has to be in view if it
+    /// is the one that is shown. Only what changed is drawn again, but for
+    /// a group.
+    fn drop_tab<T>(&mut self, tabs: &model::Window<T>, id: TabId) -> Option<TabAction> {
+        let after = self.layout.drop_after();
+        let action = tabs.index_of(id).and_then(|from| {
+            if self.layout.dragged_group().is_some() {
+                let group = tabs.tabs()[from].group()?;
+                let range = tabs.group_range(group)?;
+                let to = group_drop_index(tabs, range.clone(), after);
+                return (to != range.start).then_some(TabAction::MoveGroup(group, to));
+            }
+            let to = drop_index(tabs, from, after);
+            let group = self
+                .layout
+                .dragged_into()
+                .and_then(|group| tabs.groups().get(group))
+                .map(Group::id);
+            (to != from || group != tabs.tabs()[from].group())
+                .then_some(TabAction::Move(id, to, group))
+        });
+        match action {
+            Some(TabAction::Move(_, to, _)) => {
+                for area in self.layout.drop_dragged(to) {
+                    self.damage(area);
+                }
+            }
+            Some(_) => {}
+            None => {
+                self.put_back(tabs, id);
+                return None;
+            }
+        }
+        self.reveal |= tabs.active().id() == id;
+        action
+    }
+
+    /// The left button went up while it dragged the group `id` by its label
+    /// (subphase 6.5): the group goes where its gap is. If that is another
+    /// place, the bar asks the tabs to move it there, and takes the row
+    /// again once they do (see [`TabBar::tab_moved`]); otherwise it shows
+    /// it again where it was. Either way, the group is shown as it is,
+    /// expanded if it was, and the tab that is shown comes into view if it
+    /// is in the group.
+    fn drop_group<T: Label>(&mut self, tabs: &model::Window<T>, id: GroupId) -> Option<TabAction> {
+        let to = tabs.group_range(id).and_then(|range| {
+            let to = group_drop_index(tabs, range.clone(), self.layout.drop_after());
+            (to != range.start).then_some(to)
+        });
+        let Some(to) = to else {
+            self.end_group_drag(tabs);
+            return None;
+        };
+        self.dragged_group = None;
+        self.reveal |= tabs.active().group() == Some(id);
+        Some(TabAction::MoveGroup(id, to))
+    }
+
+    /// What the pointer highlights at `at`: nothing while it drags a tab, or
+    /// a group.
     fn hover_at<T>(&self, tabs: &model::Window<T>, at: Point) -> Option<Target> {
         if self.is_dragging() {
             None
@@ -1050,7 +1248,9 @@ impl TabBar {
         let target = target?;
         let press = match (button, target) {
             (Button::Left, Target::Close(id)) => Press::Close(id),
-            (Button::Left, Target::Label(id)) => Press::Label(id),
+            (Button::Left, Target::Label(id)) => {
+                Press::Label(id, self.pointer.map_or(Drag::Stopped, Drag::Waiting))
+            }
             (Button::Left, Target::Counter(id)) => Press::Counter(id),
             (Button::Left, Target::New) => Press::New,
             (Button::Left, Target::Profiles) => Press::Profiles,
@@ -1101,15 +1301,15 @@ impl TabBar {
     /// open one, to open the menu of the profiles, or the one of a tab
     /// where the pointer is, to collapse or expand a group, or to open its
     /// menu where the pointer is, or what a button of the window does; or,
-    /// wherever it goes up, to move the tab that the left button drags
-    /// where its gap is, if that is another place. The left button that
-    /// scrolls the tabs stops.
-    pub fn up<T>(&mut self, tabs: &model::Window<T>, button: Button) -> Option<TabAction> {
+    /// wherever it goes up, to move the tab or the group that the left
+    /// button drags where its gap is, if that is another place, or another
+    /// group for a tab. The left button that scrolls the tabs stops.
+    pub fn up<T: Label>(&mut self, tabs: &model::Window<T>, button: Button) -> Option<TabAction> {
         let press = self.pressed?;
         if let (Press::Tab(id, drag), Button::Left) = (press, button) {
             let action = match drag {
                 Drag::Moving { .. } => self.drop_tab(tabs, id),
-                Drag::Waiting(_) | Drag::Ended => None,
+                Drag::Waiting(_) | Drag::Stopped | Drag::Ended => None,
             };
             self.pressed = None;
             self.repeat = None;
@@ -1121,15 +1321,26 @@ impl TabBar {
             }
             return action;
         }
+        if let (Press::Label(id, drag), Button::Left) = (press, button) {
+            self.pressed = None;
+            self.repeat = None;
+            self.damage_press(tabs, press);
+            // The whole bar is drawn again after a drag, once the group is
+            // shown as it is.
+            return match drag {
+                Drag::Waiting(_) | Drag::Stopped => {
+                    (self.hover == Some(Target::Label(id))).then_some(TabAction::ToggleGroup(id))
+                }
+                Drag::Moving { .. } => self.drop_group(tabs, id),
+                Drag::Ended => None,
+            };
+        }
         let on_tab = |id| self.hover.is_some_and(|hover| hover.tab() == Some(id));
         let on_group =
             |id| matches!(self.hover, Some(Target::Label(of) | Target::Counter(of)) if of == id);
         let action = match (press, button) {
             (Press::Close(id), Button::Left) => {
                 (self.hover == Some(Target::Close(id))).then_some(TabAction::CloseTab(id))
-            }
-            (Press::Label(id), Button::Left) => {
-                (self.hover == Some(Target::Label(id))).then_some(TabAction::ToggleGroup(id))
             }
             (Press::Counter(id), Button::Left) => {
                 (self.hover == Some(Target::Counter(id))).then_some(TabAction::ExpandGroup(id))
@@ -1172,47 +1383,57 @@ impl TabBar {
     }
 
     /// The window no longer gets all the events of the mouse: the press is
-    /// taken back, and a tab that the left button dragged goes back where it
-    /// was.
-    pub fn capture_lost<T>(&mut self, tabs: &model::Window<T>) {
+    /// taken back, and a tab or a group that the left button dragged goes
+    /// back where it was.
+    pub fn capture_lost<T: Label>(&mut self, tabs: &model::Window<T>) {
         self.repeat = None;
         if let Some(press) = self.pressed.take() {
             self.damage_press(tabs, press);
-            if let Press::Tab(id, _) = press {
-                self.put_back(tabs, id);
+            match press {
+                Press::Tab(id, _) => self.put_back(tabs, id),
+                Press::Label(..) => self.end_group_drag(tabs),
+                _ => {}
             }
         }
     }
 
-    /// The window moved on the screen. A press of the left button on a tab
-    /// that waits for the pointer to go past the threshold of Windows drags
-    /// nothing until the button goes up, since the point where it went down
-    /// is no longer where the pointer is; a tab that it drags goes on, under
-    /// the pointer.
+    /// The window moved on the screen. A press of the left button on a tab,
+    /// or on the label of a group, that waits for the pointer to go past the
+    /// threshold of Windows drags nothing until the button goes up, since
+    /// the point where it went down is no longer where the pointer is, but
+    /// on the label it is still a click; a tab or a group that it drags goes
+    /// on, under the pointer.
     pub fn window_moved(&mut self) {
         self.stop_waiting();
     }
 
-    /// A press of the left button on a tab that waits for the pointer to go
-    /// past the threshold of Windows drags nothing from now on: the window
-    /// moved, or changed scale.
+    /// A press of the left button on a tab, or on the label of a group, that
+    /// waits for the pointer to go past the threshold of Windows drags
+    /// nothing from now on: the window moved, or changed scale. On the
+    /// label, it still collapses or expands its group if the button goes up
+    /// there, as Chrome does with a press that did not drag (subphase 6.5).
     fn stop_waiting(&mut self) {
-        if let Some(Press::Tab(id, Drag::Waiting(_))) = self.pressed {
-            self.pressed = Some(Press::Tab(id, Drag::Ended));
-        }
+        self.pressed = match self.pressed {
+            Some(Press::Tab(id, Drag::Waiting(_))) => Some(Press::Tab(id, Drag::Stopped)),
+            Some(Press::Label(id, Drag::Waiting(_))) => Some(Press::Label(id, Drag::Stopped)),
+            pressed => pressed,
+        };
     }
 
     /// While the left button stays down on a button that scrolls the tabs,
     /// scrolls them another item, if it is time at `now`, and the pointer is
-    /// on that button; and while it drags a tab against a side of the strip,
-    /// scrolls the strip towards it. Returns when to do it again: never once
-    /// they cannot scroll further, and until the pointer comes back onto the
-    /// button, whose highlight a frame draws then, or pushes the tab again,
-    /// which asks for a frame (see [`TabBar::wants_frame`]).
+    /// on that button; and while it drags a tab or a group against a side of
+    /// the strip, scrolls the strip towards it. Returns when to do it again:
+    /// never once they cannot scroll further, and until the pointer comes
+    /// back onto the button, whose highlight a frame draws then, or pushes
+    /// what it drags again, which asks for a frame (see
+    /// [`TabBar::wants_frame`]).
     pub fn tick<T>(&mut self, tabs: &model::Window<T>, now: Instant) -> Option<Instant> {
         match self.pressed {
             Some(Press::Scroll(side)) => self.repeat_scroll(tabs, side, now),
-            Some(Press::Tab(_, Drag::Moving { .. })) => self.push_strip(tabs, now),
+            Some(Press::Tab(_, Drag::Moving { .. }) | Press::Label(_, Drag::Moving { .. })) => {
+                self.push_strip(tabs, now)
+            }
             _ => None,
         }
     }
@@ -1371,11 +1592,20 @@ impl TabBar {
         }
         canvas.fill(self.layout.bar(), BAR);
         let active = tabs.active_index();
-        // The colour of the group of the active tab, for its stroke.
-        let active_group = tabs
-            .active()
-            .group()
-            .and_then(|id| tabs.group(id))
+        let dragged = self.layout.dragged();
+        let dragged_group = self.layout.dragged_group();
+        // The group of the active tab, as the bar shows it: a tab that the
+        // pointer drags alone is in the group of its gap (subphase 6.5).
+        let active_group = if dragged == Some(active) && dragged_group.is_none() {
+            self.layout.dragged_into()
+        } else {
+            tabs.active()
+                .group()
+                .and_then(|id| tabs.groups().iter().position(|group| group.id() == id))
+        };
+        // Its colour, for its stroke.
+        let active_color = active_group
+            .and_then(|group| tabs.groups().get(group))
             .map(|group| group_color(group.color()));
         let field_of = |index| {
             editing
@@ -1383,9 +1613,14 @@ impl TabBar {
                 .filter(|(edited, _)| *edited == Edited::Tab(index))
                 .map(|(_, field)| field)
         };
+        let label_field = |index| {
+            editing
+                .as_ref()
+                .filter(|(edited, _)| *edited == Edited::Label(index))
+                .map(|(_, field)| field)
+        };
         let mut strip = canvas.clipped(self.layout.strip());
         let clip = strip.clip();
-        let dragged = self.layout.dragged();
         // Whether the tab on the left is plain: between two plain tabs
         // there is a separator. In the order of the row, with a dragged tab
         // in its gap, which has a separator on neither side: the tab itself
@@ -1414,19 +1649,25 @@ impl TabBar {
                     look,
                     separator: after_plain && look == Look::Plain,
                     field: field_of(index),
-                    group: active_group.filter(|_| index == active),
+                    group: active_color.filter(|_| index == active),
                 };
                 self.draw_tab(&mut strip, index, tab, &style, palette);
             }
             after_plain = look == Look::Plain;
         }
         self.order = order;
+        // A group that the pointer drags goes at the end, over the rest.
         for (index, group) in tabs.groups().iter().enumerate() {
-            let field = editing
-                .as_ref()
-                .filter(|(edited, _)| *edited == Edited::Label(index))
-                .map(|(_, field)| field);
-            self.draw_group(&mut strip, tabs, index, group, field);
+            if Some(index) != dragged_group {
+                self.draw_group(
+                    &mut strip,
+                    tabs,
+                    index,
+                    group,
+                    label_field(index),
+                    active_group,
+                );
+            }
         }
         if let Some(index) = dragged
             && let Some(tab) = tabs.tabs().get(index)
@@ -1440,9 +1681,31 @@ impl TabBar {
                 },
                 separator: false,
                 field: field_of(index),
-                group: active_group.filter(|_| index == active),
+                group: active_color.filter(|_| index == active),
             };
             self.draw_tab(&mut strip, index, tab, &style, palette);
+            // Alone in a group, and not the one that is shown, it keeps the
+            // line of the group over it, as the other tabs of the group.
+            if index != active
+                && dragged_group.is_none()
+                && let Some(into) = self.layout.dragged_into()
+                && let (Some(line), Some(group)) = (self.layout.line(into), tabs.groups().get(into))
+            {
+                let line = line.intersection(self.layout.tab_area(index));
+                strip.fill(line, group_color(group.color()));
+            }
+        }
+        if let Some(index) = dragged_group
+            && let Some(group) = tabs.groups().get(index)
+        {
+            self.draw_group(
+                &mut strip,
+                tabs,
+                index,
+                group,
+                label_field(index),
+                active_group,
+            );
         }
         let clip = canvas.clip();
         for side in [Side::Left, Side::Right] {
@@ -1568,8 +1831,9 @@ impl TabBar {
 
     /// Draws what the clip of `canvas` has of the group at `index`, `group`:
     /// its line, below the tabs that the bar shows, but not below its active
-    /// tab, which covers it; its label, with `field` in the place of its name
-    /// if its name is edited; and its counter.
+    /// tab, which covers it, if `active_group`, the group of the active tab
+    /// as the bar shows it, is this one; its label, with `field` in the
+    /// place of its name if its name is edited; and its counter.
     fn draw_group<T: Label>(
         &mut self,
         canvas: &mut Canvas<'_>,
@@ -1577,13 +1841,14 @@ impl TabBar {
         index: usize,
         group: &Group,
         field: Option<&View<'_>>,
+        active_group: Option<usize>,
     ) {
         let clip = canvas.clip();
         let color = group_color(group.color());
         if let Some(line) = self.layout.line(index)
             && clip.intersects(line)
         {
-            if tabs.active().group() == Some(group.id()) {
+            if active_group == Some(index) {
                 let tab = self.layout.tab(tabs.active_index());
                 canvas.fill(
                     Rect {
@@ -1616,9 +1881,11 @@ impl TabBar {
     }
 
     /// Draws the label of the group at `index`, `group`, in `chip`: a chip
-    /// of its colour, lighter under the pointer, with the name of the group
-    /// and, if it is collapsed, the first indicator of its hidden tabs
-    /// before it, in dark text; or, while its name is edited, `field`.
+    /// of its colour, lighter under the pointer, or while the pointer drags
+    /// the group, with the name of the group and, if it is collapsed, or
+    /// shown collapsed while the pointer drags its label, the first
+    /// indicator of its hidden tabs before it, in dark text; or, while its
+    /// name is edited, `field`.
     fn draw_label<T: Label>(
         &mut self,
         canvas: &mut Canvas<'_>,
@@ -1630,10 +1897,10 @@ impl TabBar {
     ) {
         let id = group.id();
         let color = group_color(group.color());
-        let fill = if self
-            .highlight(Target::Label(id), Press::Label(id))
-            .is_some()
-        {
+        let lit = self
+            .highlight(Target::Label(id), Press::Label(id, Drag::Ended))
+            .is_some();
+        let fill = if lit || self.layout.dragged_group() == Some(index) {
             color.mix(WHITE, LABEL_HOVERED)
         } else {
             color
@@ -1654,8 +1921,7 @@ impl TabBar {
             self.draw_field(canvas, at, field, GROUP_TEXT, fill, selection);
             return;
         }
-        let indicator = group
-            .is_collapsed()
+        let indicator = (group.is_collapsed() || self.dragged_group == Some(id))
             .then(|| hidden_indicator(tabs, id))
             .flatten();
         let cell = self.font.cell();
@@ -1954,13 +2220,17 @@ impl TabBar {
 
     /// Whether the button `target`, which `press` presses, is highlighted,
     /// and if so, whether it is pressed: while the pointer is on it, unless
-    /// another button is down.
+    /// another button is down. A press on a label is the same whatever it
+    /// does with the pointer.
     fn highlight(&self, target: Target, press: Press) -> Option<bool> {
         if self.hover != Some(target) {
             return None;
         }
         match self.pressed {
             None => Some(false),
+            Some(Press::Label(pressed, _)) => {
+                matches!(press, Press::Label(id, _) if id == pressed).then_some(true)
+            }
             Some(pressed) => (pressed == press).then_some(true),
         }
     }
@@ -2021,7 +2291,7 @@ impl TabBar {
     fn damage_press<T>(&mut self, tabs: &model::Window<T>, press: Press) {
         match press {
             Press::Close(id) => self.damage_close(tabs, id),
-            Press::Label(id) => self.damage_group(tabs, id, Layout::label_area),
+            Press::Label(id, _) => self.damage_group(tabs, id, Layout::label_area),
             Press::Counter(id) => self.damage_group(tabs, id, Layout::counter_area),
             Press::New => self.damage(self.layout.new_tab()),
             Press::Profiles => self.damage(self.layout.profiles()),
@@ -2111,12 +2381,12 @@ fn hidden_indicator<T: Label>(tabs: &model::Window<T>, id: GroupId) -> Option<In
 
 /// The place of `tabs` where the tab at `from` goes when it is dropped
 /// right after `after`, an item of the row of the bar, or first, with
-/// `None` (subphase 6.4): after a tab, right after it; after the label of
-/// its own group, first in the group, or where it is if the group is
-/// collapsed, as the bar shows only that tab of it, the active one; and
-/// after the label or the counter of another group, which the bar shows
-/// collapsed, after its last tab, hidden or not. The tabs after the place
-/// that it leaves move a place to fill it.
+/// `None` (subphases 6.4 and 6.5): after a tab, right after it; after the
+/// label of an expanded group, first in the group; after the label of its
+/// own collapsed group, where it is, as the bar shows only that tab of it,
+/// the active one; and after the label or the counter of another collapsed
+/// group, after its last tab, hidden or not. The tabs after the place that
+/// it leaves move a place to fill it.
 fn drop_index<T>(tabs: &model::Window<T>, from: usize, after: Option<Item>) -> usize {
     let after_tab = |last: usize| if last < from { last + 1 } else { last };
     let range = |group: usize| {
@@ -2129,14 +2399,46 @@ fn drop_index<T>(tabs: &model::Window<T>, from: usize, after: Option<Item>) -> u
         None => 0,
         Some(Item::Tab { index, .. }) => after_tab(index),
         Some(Item::Label { group, .. }) => match range(group) {
-            Some(range) if range.contains(&from) && collapsed(group) => from,
-            Some(range) if range.contains(&from) => range.start,
-            Some(range) => range.end.checked_sub(1).map_or(from, after_tab),
+            Some(range) if collapsed(group) && range.contains(&from) => from,
+            Some(range) if collapsed(group) => range.end.checked_sub(1).map_or(from, after_tab),
+            Some(range) if range.start > from => range.start - 1,
+            Some(range) => range.start,
             None => from,
         },
         Some(Item::Counter { group, .. }) => range(group)
             .and_then(|range| range.end.checked_sub(1))
             .map_or(from, after_tab),
+    }
+}
+
+/// The place of `tabs` where the first tab of the group of the tabs in
+/// `range` goes when the group is dropped right after `after`, an item of
+/// the row of the bar, or first, with `None` (subphase 6.5): after a tab
+/// outside the groups, or the last one of an expanded group, right after
+/// it; and after the label, the active tab or the counter of a collapsed
+/// group, after its last tab, hidden or not. The tabs of the group leave
+/// their places to the tabs after them.
+fn group_drop_index<T>(tabs: &model::Window<T>, range: Range<usize>, after: Option<Item>) -> usize {
+    let last_of = |group: usize| {
+        let group = tabs.groups().get(group)?;
+        tabs.group_range(group.id())?.end.checked_sub(1)
+    };
+    let collapsed = |group: usize| tabs.groups().get(group).is_some_and(Group::is_collapsed);
+    let last = match after {
+        None => return 0,
+        Some(Item::Tab { index, group }) => group
+            .filter(|&group| collapsed(group))
+            .and_then(last_of)
+            .unwrap_or(index),
+        Some(Item::Label { group, .. } | Item::Counter { group, .. }) => match last_of(group) {
+            Some(last) => last,
+            None => return range.start,
+        },
+    };
+    if last >= range.end {
+        last + 1 - range.len()
+    } else {
+        last + 1
     }
 }
 
@@ -4156,11 +4458,16 @@ mod tests {
             bar.up(&tabs, Button::Left),
             Some(TabAction::ToggleGroup(build))
         );
-        // Away from the label, the press is taken back.
+        // Past the threshold, the press drags the group instead: back on its
+        // place, the button goes up on the label, and nothing moves, nor
+        // collapses (subphase 6.5).
         assert_eq!(down(&mut bar, &tabs, Button::Left), None);
         let ssh = bar.layout().tab(3);
         bar.moved(&tabs, Point::new(ssh.left + 20, 20));
+        assert!(bar.is_dragging());
+        bar.moved(&tabs, on_label);
         assert_eq!(bar.up(&tabs, Button::Left), None);
+        assert_eq!(bar.layout().tab(3), ssh);
         // The middle button does nothing on it; the right one opens the menu
         // of the group where it goes up, on the label, and draws nothing
         // (subphase 6.3).
@@ -4429,10 +4736,10 @@ mod tests {
         // bar shows it already, and the pointer highlights it again.
         assert_eq!(
             bar.up(&tabs, Button::Left),
-            Some(TabAction::Move(second, 2))
+            Some(TabAction::Move(second, 2, None))
         );
         assert!(!bar.is_pressed());
-        tabs.move_tab(second, 2).unwrap();
+        tabs.move_tab_into(second, 2, None).unwrap();
         bar.tab_moved(&tabs);
         assert_eq!(
             damage(&mut bar),
@@ -4714,7 +5021,7 @@ mod tests {
         // It goes first.
         assert_eq!(
             bar.up(&tabs, Button::Left),
-            Some(TabAction::Move(id(&tabs, 2), 0))
+            Some(TabAction::Move(id(&tabs, 2), 0, None))
         );
         assert_eq!(bar.tick(&tabs, now + 420 * ms), None);
     }
@@ -4903,10 +5210,13 @@ mod tests {
         bar.settle(&tabs);
         assert_eq!(bar.layout().scroll(), 0);
         damage(&mut bar);
-        assert_eq!(bar.up(&tabs, Button::Left), Some(TabAction::Move(third, 6)));
+        assert_eq!(
+            bar.up(&tabs, Button::Left),
+            Some(TabAction::Move(third, 6, None))
+        );
         // Its slot is in the area where the tab was drawn.
         assert_eq!(damage(&mut bar), [Rect::new(648, 0, 748, 32)]);
-        tabs.move_tab(third, 6).unwrap();
+        tabs.move_tab_into(third, 6, None).unwrap();
         bar.tab_moved(&tabs);
         assert_eq!(bar.layout().scroll(), 12);
         assert_eq!(damage(&mut bar), [WHOLE]);
@@ -4972,8 +5282,11 @@ mod tests {
         assert!(!bar.reveal);
         press(&mut bar, &tabs, Point::new(100, 20));
         bar.moved(&tabs, Point::new(700, 20));
-        assert_eq!(bar.up(&tabs, Button::Left), Some(TabAction::Move(first, 6)));
-        tabs.move_tab(first, 6).unwrap();
+        assert_eq!(
+            bar.up(&tabs, Button::Left),
+            Some(TabAction::Move(first, 6, None))
+        );
+        tabs.move_tab_into(first, 6, None).unwrap();
         bar.tab_moved(&tabs);
         assert_eq!(bar.layout().scroll(), 12);
     }
@@ -5040,10 +5353,10 @@ mod tests {
     fn a_tab_dropped_below_the_bar_goes_where_the_tabs_move_it() {
         // The label of "build" keeps the room of its name after its editing
         // ended. The first tab goes to the end of the row, and the button
-        // goes up below the bar: the bar loses the pointer, and gives the
-        // label its width again, before the tabs move the tab, with their
-        // row, which still has it first; once they move it, the bar takes
-        // their row again, which stays.
+        // goes up below the bar, out of the red group of the last tab: the
+        // bar loses the pointer, and gives the label its width again, before
+        // the tabs move the tab, with their row, which still has it first;
+        // once they move it, the bar takes their row again, which stays.
         let (mut bar, mut tabs, build) = groups();
         bar.set_editing(&tabs, Some(build));
         bar.keep_label(&tabs);
@@ -5052,9 +5365,12 @@ mod tests {
         let first = id(&tabs, 0);
         press(&mut bar, &tabs, Point::new(100, 20));
         bar.moved(&tabs, Point::new(2000, 200));
-        assert_eq!(bar.up(&tabs, Button::Left), Some(TabAction::Move(first, 4)));
+        assert_eq!(
+            bar.up(&tabs, Button::Left),
+            Some(TabAction::Move(first, 4, None))
+        );
         bar.left(&tabs);
-        tabs.move_tab(first, 4).unwrap();
+        tabs.move_tab_into(first, 4, None).unwrap();
         bar.tab_moved(&tabs);
         assert_eq!(order(&bar), [0, 1, 2, 3, 4]);
         assert!(bar.layout().tab(4).left > bar.layout().tab(3).left);
@@ -5069,6 +5385,13 @@ mod tests {
     fn a_dropped_tab_goes_where_the_items_of_the_row_say() {
         let (_, mut tabs, build) = groups();
         let tab = |index| Some(Item::Tab { index, group: None });
+        let label = |group, collapsed| {
+            Some(Item::Label {
+                group,
+                text: 0,
+                collapsed,
+            })
+        };
         // The row: tab 0, the label of "build", tabs 1 and 2, tab 3, the
         // label of the red group, and tab 4.
         assert_eq!(drop_index(&tabs, 0, None), 0);
@@ -5076,21 +5399,15 @@ mod tests {
         // After a tab: on its right, once the dropped one leaves its place.
         assert_eq!(drop_index(&tabs, 0, tab(2)), 2);
         assert_eq!(drop_index(&tabs, 3, tab(0)), 1);
-        // After the label of its own group: first in it.
-        let label = |group| {
-            Some(Item::Label {
-                group,
-                text: 0,
-                collapsed: false,
-            })
-        };
-        assert_eq!(drop_index(&tabs, 2, label(0)), 1);
-        assert_eq!(drop_index(&tabs, 1, label(0)), 1);
-        // After the label of another group: after its last tab.
-        assert_eq!(drop_index(&tabs, 0, label(1)), 4);
-        assert_eq!(drop_index(&tabs, 3, label(0)), 3);
+        // After the label of an expanded group, its own one or another one,
+        // before the tab or after it: first in it.
+        assert_eq!(drop_index(&tabs, 2, label(0, false)), 1);
+        assert_eq!(drop_index(&tabs, 1, label(0, false)), 1);
+        assert_eq!(drop_index(&tabs, 0, label(0, false)), 0);
+        assert_eq!(drop_index(&tabs, 0, label(1, false)), 3);
+        assert_eq!(drop_index(&tabs, 3, label(0, false)), 1);
         // A group that the window does not have: where it was.
-        assert_eq!(drop_index(&tabs, 3, label(7)), 3);
+        assert_eq!(drop_index(&tabs, 3, label(7, false)), 3);
         // After the counter of a collapsed group: after its hidden tabs.
         tabs.activate(id(&tabs, 1)).unwrap();
         tabs.collapse_group(build).unwrap();
@@ -5098,12 +5415,55 @@ mod tests {
         assert_eq!(drop_index(&tabs, 0, counter(0)), 2);
         assert_eq!(drop_index(&tabs, 4, counter(0)), 3);
         assert_eq!(drop_index(&tabs, 4, counter(7)), 4);
+        // After the label of another collapsed group: after its last tab,
+        // hidden or not.
+        assert_eq!(drop_index(&tabs, 0, label(0, true)), 2);
+        assert_eq!(drop_index(&tabs, 4, label(0, true)), 3);
         // After the label of its own group, collapsed: where it is, the
         // only tab of the group that the bar shows, also when it is not the
         // first one.
-        assert_eq!(drop_index(&tabs, 1, label(0)), 1);
+        assert_eq!(drop_index(&tabs, 1, label(0, true)), 1);
         tabs.activate(id(&tabs, 2)).unwrap();
-        assert_eq!(drop_index(&tabs, 2, label(0)), 2);
+        assert_eq!(drop_index(&tabs, 2, label(0, true)), 2);
+    }
+
+    #[test]
+    fn a_dropped_group_goes_where_the_items_of_the_row_say() {
+        let (_, mut tabs, build) = groups();
+        let tab = |index, group| Some(Item::Tab { index, group });
+        let label = |group| {
+            Some(Item::Label {
+                group,
+                text: 0,
+                collapsed: true,
+            })
+        };
+        let counter = |group| Some(Item::Counter { group, text: 0 });
+        // The row: tab 0, the label of "build", tabs 1 and 2, tab 3, the
+        // label of the red group, and tab 4. "build" goes first; after a
+        // tab before it, right after it, as where it is after the first
+        // one; and after a tab after it, right after it too, once its tabs
+        // leave their places, also after the only tab of the red group.
+        assert_eq!(group_drop_index(&tabs, 1..3, None), 0);
+        assert_eq!(group_drop_index(&tabs, 1..3, tab(0, None)), 1);
+        assert_eq!(group_drop_index(&tabs, 1..3, tab(3, None)), 2);
+        assert_eq!(group_drop_index(&tabs, 1..3, tab(4, Some(1))), 3);
+        // The red group, after the last tab of "build", or where it is.
+        assert_eq!(group_drop_index(&tabs, 4..5, tab(2, Some(0))), 3);
+        assert_eq!(group_drop_index(&tabs, 4..5, tab(3, None)), 4);
+        // After the label of a group: after its last tab; a group that the
+        // window does not have leaves the dropped one where it is.
+        assert_eq!(group_drop_index(&tabs, 1..3, label(1)), 3);
+        assert_eq!(group_drop_index(&tabs, 4..5, label(7)), 4);
+        // After the label of a collapsed group, its active tab, or its
+        // counter: after its hidden tabs too.
+        tabs.activate(id(&tabs, 1)).unwrap();
+        tabs.collapse_group(build).unwrap();
+        assert_eq!(group_drop_index(&tabs, 4..5, label(0)), 3);
+        assert_eq!(group_drop_index(&tabs, 4..5, tab(1, Some(0))), 3);
+        assert_eq!(group_drop_index(&tabs, 4..5, counter(0)), 3);
+        assert_eq!(group_drop_index(&tabs, 4..5, counter(7)), 4);
+        assert_eq!(group_drop_index(&tabs, 4..5, tab(0, None)), 1);
     }
 
     #[test]
@@ -5137,5 +5497,710 @@ mod tests {
         bar.moved(&tabs, Point::new(510, 20));
         let pixels = draw(&mut bar, &tabs);
         assert_eq!(at(&pixels, 500, 31), pixel(HOVERED_TAB));
+    }
+
+    // The drag of a group, and of a tab in and out of one (subphase 6.5).
+
+    /// The left button goes down 3 pixels into the chip of the label of
+    /// "build", from 171 to 218, in the row of `groups`: tab 0 from 36 to
+    /// 163, the label from 163 to 226, tabs 1 and 2 to 480, tab 3 to 607,
+    /// the red label from 607 to 643, and tab 4 to 770, all 127 wide.
+    fn press_build(bar: &mut TabBar, tabs: &model::Window<String>) {
+        assert_eq!(bar.layout().label(0), Some(Rect::new(171, 8, 218, 28)));
+        assert_eq!(press(bar, tabs, Point::new(174, 18)), None);
+    }
+
+    #[test]
+    fn the_left_button_drags_a_group_by_its_label_once_the_pointer_goes_past_the_threshold() {
+        let (mut bar, mut tabs, build) = groups();
+        press_build(&mut bar, &tabs);
+        assert!(bar.is_pressed());
+        damage(&mut bar);
+        // Up to 4 pixels on either side of each axis, the group stays.
+        for (x, y) in [(178, 18), (170, 22), (174, 14)] {
+            bar.moved(&tabs, Point::new(x, y));
+            assert!(!bar.is_dragging(), "{x}, {y}");
+        }
+        assert!(!bar.has_damage());
+        // One more, and it drags the group, which the row shows collapsed,
+        // with only its label, under the pointer at the same point; the
+        // other tabs keep their width, and those after the group go where
+        // its tabs were. The whole bar is drawn again, and the pointer
+        // highlights nothing.
+        bar.moved(&tabs, Point::new(179, 18));
+        assert!(bar.is_dragging());
+        assert_eq!(bar.hover, None);
+        assert_eq!(bar.layout().dragged_group(), Some(0));
+        assert_eq!(order(&bar), [0, 3, 4]);
+        assert!(!bar.layout().shows(1) && !bar.layout().shows(2));
+        assert_eq!(bar.layout().label(0), Some(Rect::new(176, 8, 223, 28)));
+        assert_eq!(bar.layout().tab(0), Rect::new(36, 4, 163, 32));
+        assert_eq!(bar.layout().tab(3), Rect::new(226, 4, 353, 32));
+        assert_eq!(damage(&mut bar), [WHOLE]);
+        assert_eq!(
+            bar.layout().drop_after(),
+            Some(Item::Tab {
+                index: 0,
+                group: None
+            })
+        );
+        // Lighter than its colour, and over the tab that makes room for it.
+        let blue = group_color(GroupColor::Blue);
+        let lighter = pixel(blue.mix(WHITE, LABEL_HOVERED));
+        let pixels = draw(&mut bar, &tabs);
+        let (x, y) = left_middle(bar.layout().label(0).unwrap(), 1);
+        assert_eq!(at(&pixels, x, y), lighter);
+        bar.moved(&tabs, Point::new(250, 18));
+        assert_eq!(bar.layout().tab(3), Rect::new(163, 4, 290, 32));
+        let pixels = draw(&mut bar, &tabs);
+        assert_eq!(at(&pixels, 249, 18), lighter);
+        // After tab 3, its gap from 290 to 353: the tabs move the group
+        // there, its first tab to the third place, and the bar takes their
+        // row again, with the group expanded and the tabs with their width,
+        // draws the whole bar again, and highlights the label.
+        bar.moved(&tabs, Point::new(301, 18));
+        assert_eq!(
+            bar.layout().drop_after(),
+            Some(Item::Tab {
+                index: 3,
+                group: None
+            })
+        );
+        assert_eq!(
+            bar.up(&tabs, Button::Left),
+            Some(TabAction::MoveGroup(build, 2))
+        );
+        assert!(!bar.is_pressed());
+        tabs.move_group(build, 2).unwrap();
+        bar.tab_moved(&tabs);
+        assert_eq!(damage(&mut bar), [WHOLE]);
+        assert_eq!(bar.layout().dragged_group(), None);
+        assert_eq!(order(&bar), [0, 1, 2, 3, 4]);
+        assert_eq!(bar.layout().label(0), Some(Rect::new(298, 8, 345, 28)));
+        assert_eq!(bar.layout().tab(2), Rect::new(353, 4, 480, 32));
+        assert_eq!(bar.hover, Some(Target::Label(build)));
+    }
+
+    #[test]
+    fn a_dragged_group_stays_in_its_place_while_the_other_tabs_keep_their_width() {
+        // Seven tabs of 100 pixels, four of them in a group after the first
+        // two, whose label goes from 236 to 272. Collapsed, the group leaves
+        // room for wider tabs, but they keep their width while the pointer
+        // drags it: the label stays under the pointer, and its gap in its
+        // place, after the second tab, so a button that goes up there moves
+        // nothing (subphase 6.5, third form).
+        let (mut bar, mut tabs) = bar(&["a", "b", "c", "d", "e", "f", "g"]);
+        let group = tabs.new_group(id(&tabs, 2)).unwrap();
+        for index in 3..6 {
+            tabs.add_to_group(id(&tabs, index), group).unwrap();
+        }
+        bar.tabs_changed(&tabs);
+        assert_eq!(bar.layout().label(0), Some(Rect::new(244, 8, 264, 28)));
+        press(&mut bar, &tabs, Point::new(254, 18));
+        bar.moved(&tabs, Point::new(259, 18));
+        assert!(bar.is_dragging());
+        assert_eq!(bar.layout().tab_width(), 100);
+        assert_eq!(bar.layout().label(0), Some(Rect::new(249, 8, 269, 28)));
+        assert_eq!(bar.layout().tab(6), Rect::new(272, 4, 372, 32));
+        assert_eq!(
+            bar.layout().drop_after(),
+            Some(Item::Tab {
+                index: 1,
+                group: None
+            })
+        );
+        assert_eq!(bar.up(&tabs, Button::Left), None);
+        // The group is shown expanded again, as it was.
+        assert_eq!(bar.layout().label(0), Some(Rect::new(244, 8, 264, 28)));
+        assert_eq!(bar.layout().tab(6), Rect::new(672, 4, 772, 32));
+    }
+
+    #[test]
+    fn a_press_on_a_label_is_still_a_click_once_the_window_moves_or_changes_scale() {
+        // Within the threshold, the button that goes up on the label
+        // collapses or expands its group.
+        let (mut bar, tabs, build) = groups();
+        press_build(&mut bar, &tabs);
+        bar.moved(&tabs, Point::new(178, 18));
+        assert_eq!(
+            bar.up(&tabs, Button::Left),
+            Some(TabAction::ToggleGroup(build))
+        );
+        // The window moves first: nothing moves, but the button that goes up
+        // on the label still collapses or expands it, and elsewhere nothing.
+        press_build(&mut bar, &tabs);
+        bar.window_moved();
+        bar.moved(&tabs, Point::new(300, 18));
+        assert!(!bar.is_dragging());
+        assert!(bar.is_pressed());
+        assert_eq!(bar.layout().label(0), Some(Rect::new(171, 8, 218, 28)));
+        bar.moved(&tabs, Point::new(200, 18));
+        assert_eq!(
+            bar.up(&tabs, Button::Left),
+            Some(TabAction::ToggleGroup(build))
+        );
+        press_build(&mut bar, &tabs);
+        bar.window_moved();
+        bar.moved(&tabs, Point::new(300, 18));
+        assert_eq!(bar.up(&tabs, Button::Left), None);
+        // A group that the button drags goes on, under the pointer.
+        press_build(&mut bar, &tabs);
+        bar.moved(&tabs, Point::new(179, 18));
+        bar.window_moved();
+        bar.moved(&tabs, Point::new(200, 18));
+        assert!(bar.is_dragging());
+        assert_eq!(bar.layout().label(0).unwrap().left, 197);
+        bar.capture_lost(&tabs);
+        // Once the window has another scale, the press drags nothing, but
+        // is still a click.
+        press_build(&mut bar, &tabs);
+        bar.set_dpi(144, &tabs);
+        let chip = bar.layout().label(0).unwrap();
+        bar.moved(&tabs, Point::new(chip.left + 200, chip.top + 10));
+        assert!(!bar.is_dragging());
+        let (x, y) = left_middle(chip, 3);
+        bar.moved(&tabs, Point::new(x as i32, y as i32));
+        assert_eq!(
+            bar.up(&tabs, Button::Left),
+            Some(TabAction::ToggleGroup(build))
+        );
+    }
+
+    #[test]
+    fn esc_and_the_loss_of_the_mouse_put_the_dragged_group_back() {
+        let (mut bar, tabs, build) = groups();
+        // Before the threshold, there is nothing to put back.
+        press_build(&mut bar, &tabs);
+        assert!(!bar.cancel_drag(&tabs));
+        assert!(bar.is_pressed());
+        bar.moved(&tabs, Point::new(301, 18));
+        assert!(bar.is_dragging());
+        damage(&mut bar);
+        // Esc: the group is shown expanded again, where it was, and the
+        // whole bar is drawn again; the pointer highlights what it is on.
+        assert!(bar.cancel_drag(&tabs));
+        assert!(!bar.is_dragging());
+        assert_eq!(bar.layout().dragged_group(), None);
+        assert_eq!(order(&bar), [0, 1, 2, 3, 4]);
+        assert_eq!(bar.layout().label(0), Some(Rect::new(171, 8, 218, 28)));
+        assert_eq!(damage(&mut bar), [WHOLE]);
+        assert_eq!(bar.hover, Some(Target::Tab(id(&tabs, 1))));
+        // Until the button goes up, nothing moves, and on the label, it
+        // collapses nothing.
+        assert!(bar.is_pressed());
+        bar.moved(&tabs, Point::new(174, 18));
+        assert!(!bar.is_dragging());
+        assert_eq!(bar.hover, Some(Target::Label(build)));
+        assert!(!bar.cancel_drag(&tabs));
+        assert_eq!(bar.up(&tabs, Button::Left), None);
+        assert!(!bar.is_pressed());
+        // The loss of the mouse puts it back too, and ends the press.
+        press_build(&mut bar, &tabs);
+        bar.moved(&tabs, Point::new(301, 18));
+        damage(&mut bar);
+        bar.capture_lost(&tabs);
+        assert!(!bar.is_pressed());
+        assert_eq!(bar.layout().dragged_group(), None);
+        assert_eq!(order(&bar), [0, 1, 2, 3, 4]);
+        assert_eq!(damage(&mut bar), [WHOLE]);
+        // Lost before the threshold, only the label is drawn again, no
+        // longer pressed.
+        press_build(&mut bar, &tabs);
+        damage(&mut bar);
+        bar.capture_lost(&tabs);
+        assert!(!bar.is_pressed());
+        assert_eq!(damage(&mut bar), [Rect::new(163, 0, 226, 32)]);
+    }
+
+    #[test]
+    fn a_pressed_label_is_lit() {
+        // Pressed, the label is as lit as under the pointer, until a drag
+        // starts, or the button goes up.
+        let (mut bar, tabs, _) = groups();
+        let blue = group_color(GroupColor::Blue);
+        let lighter = pixel(blue.mix(WHITE, LABEL_HOVERED));
+        press_build(&mut bar, &tabs);
+        let pixels = draw(&mut bar, &tabs);
+        let (x, y) = left_middle(bar.layout().label(0).unwrap(), 1);
+        assert_eq!(at(&pixels, x, y), lighter);
+        bar.window_moved();
+        let pixels = draw(&mut bar, &tabs);
+        assert_eq!(at(&pixels, x, y), lighter);
+        // Not while the button is down on another label.
+        bar.up(&tabs, Button::Left);
+        let red = bar.layout().label(1).unwrap();
+        let (x, y) = left_middle(red, 1);
+        bar.moved(&tabs, Point::new(x as i32, y as i32));
+        down(&mut bar, &tabs, Button::Left);
+        let (x, y) = left_middle(bar.layout().label(0).unwrap(), 1);
+        bar.hover = Some(Target::Label(tabs.groups()[0].id()));
+        let pixels = draw(&mut bar, &tabs);
+        assert_eq!(at(&pixels, x, y), pixel(blue));
+    }
+
+    #[test]
+    fn the_only_tab_of_a_group_drags_its_group_along() {
+        // Tab 4, from 643 to 770, the only one of the red group, whose label
+        // goes from 607: the button goes down 40 pixels into it, and the
+        // pointer goes 5 to the left. The label goes along, before the tab,
+        // and the group stays expanded.
+        let (mut bar, mut tabs, _) = groups();
+        let (git, red) = (id(&tabs, 4), tabs.groups()[1].id());
+        assert_eq!(
+            press(&mut bar, &tabs, Point::new(683, 20)),
+            Some(TabAction::Activate(git))
+        );
+        bar.moved(&tabs, Point::new(678, 20));
+        assert!(bar.is_dragging());
+        assert_eq!(bar.layout().dragged(), Some(4));
+        assert_eq!(bar.layout().dragged_group(), Some(1));
+        assert_eq!(bar.layout().tab(4), Rect::new(638, 4, 765, 32));
+        assert_eq!(bar.layout().label(1), Some(Rect::new(610, 8, 630, 28)));
+        // Back where it was, it moves nothing.
+        bar.moved(&tabs, Point::new(683, 20));
+        assert_eq!(bar.up(&tabs, Button::Left), None);
+        // At the start of the row, the tabs move the group first, and the
+        // bar takes their row again.
+        press(&mut bar, &tabs, Point::new(683, 20));
+        bar.moved(&tabs, Point::new(0, 20));
+        assert_eq!(bar.layout().drop_after(), None);
+        assert_eq!(
+            bar.up(&tabs, Button::Left),
+            Some(TabAction::MoveGroup(red, 0))
+        );
+        tabs.move_group(red, 0).unwrap();
+        bar.tab_moved(&tabs);
+        assert_eq!(bar.layout().dragged(), None);
+        assert_eq!(tabs.tabs()[0].id(), git);
+        assert_eq!(tabs.groups()[0].id(), red);
+        assert_eq!(bar.layout().label(0), Some(Rect::new(44, 8, 64, 28)));
+        assert_eq!(bar.layout().tab(0), Rect::new(72, 4, 199, 32));
+        // Collapsed, with that tab shown, and no counter: the tab drags the
+        // group too, which stays collapsed, to the end of the row.
+        tabs.activate(git).unwrap();
+        tabs.collapse_group(red).unwrap();
+        bar.groups_changed(&tabs);
+        assert_eq!(bar.layout().counter(0), None);
+        let tab = bar.layout().tab(0);
+        press(&mut bar, &tabs, Point::new(tab.left + 40, 20));
+        bar.moved(&tabs, Point::new(2000, 20));
+        assert_eq!(bar.layout().dragged_group(), Some(0));
+        assert_eq!(
+            bar.up(&tabs, Button::Left),
+            Some(TabAction::MoveGroup(red, 4))
+        );
+    }
+
+    #[test]
+    fn a_tab_goes_into_a_group_once_it_leans_a_quarter_of_its_width_into_it() {
+        // Tab 3, from 480 to 607, just after "build": the button goes down
+        // 60 pixels into it. 30 pixels to the left, it is not yet a quarter
+        // of its width, 31, into the group.
+        let (mut bar, mut tabs, build) = groups();
+        let ssh = id(&tabs, 3);
+        press(&mut bar, &tabs, Point::new(540, 20));
+        bar.moved(&tabs, Point::new(510, 20));
+        assert!(bar.is_dragging());
+        assert_eq!(bar.layout().tab(3).left, 450);
+        assert_eq!(bar.layout().dragged_into(), None);
+        assert_eq!(bar.layout().line(0).unwrap().right, 480);
+        // A pixel more, and it is in it: the line of the group goes on below
+        // it, as far as it is drawn.
+        bar.moved(&tabs, Point::new(509, 20));
+        assert_eq!(bar.layout().dragged_into(), Some(0));
+        assert_eq!(bar.layout().line(0).unwrap().right, 576);
+        // Back where it was, it stays in it, until its left side passes the
+        // end of the group.
+        bar.moved(&tabs, Point::new(540, 20));
+        assert_eq!(bar.layout().dragged_into(), Some(0));
+        bar.moved(&tabs, Point::new(541, 20));
+        assert_eq!(bar.layout().dragged_into(), None);
+        // In it again, and the button goes up: the tabs move it into
+        // "build", in the same place.
+        bar.moved(&tabs, Point::new(509, 20));
+        assert_eq!(
+            bar.up(&tabs, Button::Left),
+            Some(TabAction::Move(ssh, 3, Some(build)))
+        );
+        tabs.move_tab_into(ssh, 3, Some(build)).unwrap();
+        bar.tab_moved(&tabs);
+        assert_eq!(tabs.tabs()[3].group(), Some(build));
+        assert_eq!(bar.layout().line(0).unwrap().right, 607);
+    }
+
+    #[test]
+    fn a_tab_leaves_its_group_once_its_left_side_passes_the_end_of_the_group() {
+        // Tab 2, the last of "build", from 353 to 480: 5 pixels to the right,
+        // it is out of the group, in the same place.
+        let (mut bar, mut tabs, _) = groups();
+        let wsl = id(&tabs, 2);
+        press(&mut bar, &tabs, Point::new(400, 20));
+        bar.moved(&tabs, Point::new(405, 20));
+        assert_eq!(bar.layout().dragged_into(), None);
+        assert_eq!(bar.layout().line(0).unwrap().right, 353);
+        assert_eq!(
+            bar.up(&tabs, Button::Left),
+            Some(TabAction::Move(wsl, 2, None))
+        );
+        tabs.move_tab_into(wsl, 2, None).unwrap();
+        bar.tab_moved(&tabs);
+        assert_eq!(tabs.tabs()[2].group(), None);
+        // Tab 1, the first of the group, from 226 to 353, before its label:
+        // out of it too.
+        let (mut bar, tabs, _) = groups();
+        let cmd = id(&tabs, 1);
+        press(&mut bar, &tabs, Point::new(290, 20));
+        bar.moved(&tabs, Point::new(227, 20));
+        assert_eq!(
+            bar.layout().drop_after(),
+            Some(Item::Tab {
+                index: 0,
+                group: None
+            })
+        );
+        assert_eq!(
+            bar.up(&tabs, Button::Left),
+            Some(TabAction::Move(cmd, 1, None))
+        );
+    }
+
+    #[test]
+    fn the_tab_that_is_shown_takes_the_stroke_of_the_group_where_it_is_dragged() {
+        // Tab 3, the one that is shown, dragged into "build": the stroke of
+        // its colour on its sides and its top, over the line of the group.
+        let (mut bar, mut tabs, _) = groups();
+        tabs.activate(id(&tabs, 3)).unwrap();
+        bar.shown();
+        bar.settle(&tabs);
+        let blue = group_color(GroupColor::Blue);
+        let background = Palette::MEIGA.background;
+        press(&mut bar, &tabs, Point::new(540, 20));
+        bar.moved(&tabs, Point::new(509, 20));
+        let pixels = draw(&mut bar, &tabs);
+        for (x, y) in [(449, 20), (450, 31), (509, 4), (575, 20)] {
+            assert_eq!(at(&pixels, x, y), pixel(blue), "at ({x}, {y})");
+        }
+        assert_eq!(at(&pixels, 509, 30), pixel(background));
+        // Out of it, none, once its left side passes the end of the group,
+        // and the line of the group ends before it.
+        bar.moved(&tabs, Point::new(541, 20));
+        let pixels = draw(&mut bar, &tabs);
+        for (x, y) in [(481, 20), (541, 4), (541, 30)] {
+            assert_eq!(at(&pixels, x, y), pixel(background), "at ({x}, {y})");
+        }
+        assert_eq!(at(&pixels, 479, 30), pixel(blue));
+        // Tab 2, the one that is shown, in "build", out of it: no stroke,
+        // and the line ends at tab 1.
+        bar.capture_lost(&tabs);
+        tabs.activate(id(&tabs, 2)).unwrap();
+        bar.shown();
+        bar.settle(&tabs);
+        press(&mut bar, &tabs, Point::new(400, 20));
+        bar.moved(&tabs, Point::new(405, 20));
+        let pixels = draw(&mut bar, &tabs);
+        assert_eq!(at(&pixels, 358, 20), pixel(background));
+        assert_eq!(at(&pixels, 352, 30), pixel(blue));
+        assert_eq!(at(&pixels, 420, 30), pixel(background));
+    }
+
+    #[test]
+    fn another_tab_dragged_into_a_group_has_its_line_below_it() {
+        // Tab 3, not the one that is shown, dragged into "build": the line
+        // of the group goes on below it, over its colour.
+        let (mut bar, tabs, _) = groups();
+        let blue = group_color(GroupColor::Blue);
+        press(&mut bar, &tabs, Point::new(540, 20));
+        bar.moved(&tabs, Point::new(510, 20));
+        let pixels = draw(&mut bar, &tabs);
+        assert_eq!(at(&pixels, 510, 30), pixel(HOVERED_TAB));
+        bar.moved(&tabs, Point::new(509, 20));
+        let pixels = draw(&mut bar, &tabs);
+        for (x, y) in [(449, 29), (509, 30), (575, 29)] {
+            assert_eq!(at(&pixels, x, y), pixel(blue), "at ({x}, {y})");
+        }
+        assert_eq!(at(&pixels, 509, 28), pixel(HOVERED_TAB));
+        assert_eq!(at(&pixels, 509, 31), pixel(HOVERED_TAB));
+    }
+
+    #[test]
+    fn the_active_tab_of_a_collapsed_group_can_leave_it() {
+        // "build" collapsed with tab 1 shown: tab 0 from 36 to 184, the
+        // label from 184, tab 1 from 247 to 395, the counter to 437, tab 3
+        // to 585, the red label, and tab 4. The button goes down 53 pixels
+        // into tab 1.
+        let (mut bar, mut tabs, build) = groups();
+        let cmd = id(&tabs, 1);
+        tabs.activate(cmd).unwrap();
+        tabs.collapse_group(build).unwrap();
+        bar.groups_changed(&tabs);
+        assert_eq!(bar.layout().tab(1), Rect::new(247, 4, 395, 32));
+        // Between the label and the counter, it is in its group, where it
+        // was: dropped there, it moves nothing.
+        press(&mut bar, &tabs, Point::new(300, 20));
+        bar.moved(&tabs, Point::new(310, 20));
+        assert_eq!(bar.layout().dragged_group(), None);
+        assert_eq!(bar.layout().dragged_into(), Some(0));
+        assert_eq!(bar.up(&tabs, Button::Left), None);
+        // After tab 3, out of the group, whose counter stays until the
+        // button goes up: the tabs move it there.
+        press(&mut bar, &tabs, Point::new(300, 20));
+        bar.moved(&tabs, Point::new(490, 20));
+        assert_eq!(
+            bar.layout().drop_after(),
+            Some(Item::Tab {
+                index: 3,
+                group: None
+            })
+        );
+        assert_eq!(bar.layout().dragged_into(), None);
+        assert!(bar.layout().counter(0).is_some());
+        assert_eq!(
+            bar.up(&tabs, Button::Left),
+            Some(TabAction::Move(cmd, 3, None))
+        );
+        tabs.move_tab_into(cmd, 3, None).unwrap();
+        bar.tab_moved(&tabs);
+        assert_eq!(tabs.tabs()[3].group(), None);
+        assert!(!bar.layout().shows(1));
+        assert_eq!(bar.layout().counter(0), None);
+        // And before the label, out of it too.
+        let (mut bar, mut tabs, build) = groups();
+        let cmd = id(&tabs, 1);
+        tabs.activate(cmd).unwrap();
+        tabs.collapse_group(build).unwrap();
+        bar.groups_changed(&tabs);
+        press(&mut bar, &tabs, Point::new(300, 20));
+        bar.moved(&tabs, Point::new(237, 20));
+        assert_eq!(
+            bar.up(&tabs, Button::Left),
+            Some(TabAction::Move(cmd, 1, None))
+        );
+    }
+
+    #[test]
+    fn a_label_that_the_strip_cuts_comes_into_view_when_its_drag_starts() {
+        // Ten tabs of 100, the fourth and the fifth in a group: its label
+        // from 360 to 396 in the row. The wheel scrolls the strip, from 60,
+        // 318 pixels: the chip of the label goes from 50 to 70, and the
+        // strip cuts it. The button goes down on it 2 pixels into the strip,
+        // and the pointer goes 5 to the right: the strip scrolls to show the
+        // label whole, from 60, and the pointer keeps the point of the label
+        // where the button went down, in the margin before its chip, which
+        // does not push it.
+        let (mut bar, mut tabs) = many(10);
+        let group = tabs.new_group(id(&tabs, 3)).unwrap();
+        tabs.add_to_group(id(&tabs, 4), group).unwrap();
+        bar.tabs_changed(&tabs);
+        bar.settle(&tabs);
+        for delta in [-120, -120, -120, -60] {
+            bar.wheel(&tabs, delta, false);
+        }
+        assert_eq!(bar.layout().scroll(), 318);
+        assert_eq!(bar.layout().label(0), Some(Rect::new(50, 8, 70, 28)));
+        press(&mut bar, &tabs, Point::new(62, 18));
+        damage(&mut bar);
+        bar.moved(&tabs, Point::new(67, 18));
+        assert!(bar.is_dragging());
+        assert_eq!(bar.layout().scroll(), 300);
+        assert_eq!(bar.layout().label(0), Some(Rect::new(73, 8, 93, 28)));
+        assert_eq!(bar.layout().pushed(), None);
+        assert_eq!(damage(&mut bar), [WHOLE]);
+        assert_eq!(bar.up(&tabs, Button::Left), None);
+    }
+
+    #[test]
+    fn the_pointer_takes_the_nearest_point_of_a_label_that_went_away_before_its_drag() {
+        // Three tabs of 233, a group on the third: its label from 502 to
+        // 538, its chip from 510 to 530. The button goes down 10 pixels into
+        // the chip, and two tabs open before the pointer moves: five tabs of
+        // 140, the label from 316 to 352, far on the left of the pointer.
+        // Past the threshold, the pointer takes the last pixel of the label,
+        // in the margin after its chip.
+        let (mut bar, mut tabs) = three();
+        tabs.new_group(id(&tabs, 2)).unwrap();
+        bar.tabs_changed(&tabs);
+        assert_eq!(bar.layout().label(0), Some(Rect::new(510, 8, 530, 28)));
+        press(&mut bar, &tabs, Point::new(520, 18));
+        for name in ["d", "e"] {
+            tabs.open(name.to_owned());
+        }
+        bar.tabs_changed(&tabs);
+        assert_eq!(bar.layout().label(0), Some(Rect::new(324, 8, 344, 28)));
+        bar.moved(&tabs, Point::new(525, 18));
+        assert!(bar.is_dragging());
+        assert_eq!(bar.layout().label(0), Some(Rect::new(498, 8, 518, 28)));
+        // And its first pixel, in the margin before its chip, if it went
+        // away on the right: the two tabs close again.
+        let (mut wide, mut tabs) = many(5);
+        tabs.new_group(id(&tabs, 2)).unwrap();
+        wide.tabs_changed(&tabs);
+        assert_eq!(wide.layout().label(0), Some(Rect::new(324, 8, 344, 28)));
+        press(&mut wide, &tabs, Point::new(330, 18));
+        for index in [4, 3] {
+            assert!(tabs.close(id(&tabs, index)).is_ok());
+        }
+        wide.tabs_changed(&tabs);
+        wide.moved(&tabs, Point::new(335, 18));
+        assert!(wide.is_dragging());
+        assert_eq!(wide.layout().label(0), Some(Rect::new(343, 8, 363, 28)));
+    }
+
+    #[test]
+    fn the_strip_scrolls_while_the_pointer_pushes_the_dragged_group() {
+        // The label of the group of the fourth and the fifth tabs, from 360
+        // to 396, pushed against the right side of the strip: the strip
+        // scrolls at once the rest of the item that it cuts, 12 pixels, and
+        // another item after each 100 ms, the label too, as its gap follows
+        // it, until the end of the row that the collapsed group leaves, 836
+        // pixels, as wide as the strip and 148.
+        let (mut bar, mut tabs) = many(10);
+        let now = Instant::now();
+        let ms = Duration::from_millis(1);
+        let group = tabs.new_group(id(&tabs, 3)).unwrap();
+        tabs.add_to_group(id(&tabs, 4), group).unwrap();
+        bar.tabs_changed(&tabs);
+        bar.settle(&tabs);
+        press(&mut bar, &tabs, Point::new(378, 18));
+        bar.moved(&tabs, Point::new(900, 200));
+        assert_eq!(bar.layout().pushed(), Some(Side::Right));
+        assert_eq!(bar.tick(&tabs, now), Some(now + 100 * ms));
+        assert_eq!(bar.layout().scroll(), 12);
+        assert_eq!(bar.tick(&tabs, now + 50 * ms), Some(now + 100 * ms));
+        assert_eq!(bar.tick(&tabs, now + 100 * ms), Some(now + 200 * ms));
+        assert_eq!(bar.layout().scroll(), 48);
+        assert_eq!(bar.tick(&tabs, now + 200 * ms), None);
+        assert_eq!(bar.layout().scroll(), 148);
+        // Back against the left side, it scrolls back the rest of the item
+        // that it cuts there, to 136; in the strip, it stops.
+        bar.moved(&tabs, Point::new(0, 200));
+        assert_eq!(bar.tick(&tabs, now + 210 * ms), Some(now + 310 * ms));
+        assert_eq!(bar.layout().scroll(), 136);
+        bar.moved(&tabs, Point::new(400, 200));
+        assert_eq!(bar.tick(&tabs, now + 310 * ms), None);
+        assert_eq!(bar.layout().scroll(), 136);
+    }
+
+    #[test]
+    fn the_pointer_keeps_its_point_of_the_dragged_label_at_another_scale() {
+        // A group of the first tab, without a name: its chip from 44 to 64.
+        // The button goes down 10 pixels into it, at 100 %.
+        let (mut bar, mut tabs) = three();
+        tabs.new_group(id(&tabs, 0)).unwrap();
+        bar.tabs_changed(&tabs);
+        assert_eq!(bar.layout().label(0), Some(Rect::new(44, 8, 64, 28)));
+        press(&mut bar, &tabs, Point::new(54, 18));
+        bar.moved(&tabs, Point::new(200, 18));
+        assert_eq!(bar.layout().label(0).unwrap().left, 190);
+        // At 150 %, 15 pixels into it.
+        bar.set_dpi(144, &tabs);
+        bar.moved(&tabs, Point::new(250, 18));
+        assert_eq!(bar.layout().label(0).unwrap().left, 235);
+        // And at 100 % again, 10.
+        bar.set_dpi(96, &tabs);
+        bar.moved(&tabs, Point::new(150, 18));
+        assert_eq!(bar.layout().label(0).unwrap().left, 140);
+    }
+
+    #[test]
+    fn the_tabs_that_keep_their_width_keep_it_after_a_group_is_dropped() {
+        // The first tab closes with the mouse, and the others keep their
+        // width, 127: the label of "build" from 36, its chip from 44 to 91.
+        // Its group goes after "ssh", and they keep it still, until the
+        // pointer leaves the bar: then (736 - 63 - 36) / 4.
+        let (mut bar, mut tabs, build) = groups();
+        let close = bar.layout().close(0).unwrap();
+        bar.moved(&tabs, Point::new(close.left + 12, close.top + 12));
+        close_with_mouse(&mut bar, &mut tabs, 0);
+        assert!(bar.frozen);
+        assert_eq!(bar.layout().label(0), Some(Rect::new(44, 8, 91, 28)));
+        press(&mut bar, &tabs, Point::new(47, 18));
+        bar.moved(&tabs, Point::new(174, 18));
+        assert_eq!(bar.layout().tab_width(), 127);
+        assert_eq!(
+            bar.up(&tabs, Button::Left),
+            Some(TabAction::MoveGroup(build, 1))
+        );
+        tabs.move_group(build, 1).unwrap();
+        bar.tab_moved(&tabs);
+        assert_eq!(bar.layout().tab_width(), 127);
+        bar.left(&tabs);
+        assert_eq!(bar.layout().tab_width(), 159);
+    }
+
+    #[test]
+    fn a_group_that_goes_away_is_no_longer_dragged() {
+        // A shortcut ungroups "build" while the pointer drags it: the drag
+        // ends, the bar shows the tabs as they are, and nothing moves until
+        // the button goes up.
+        let (mut bar, mut tabs, build) = groups();
+        press_build(&mut bar, &tabs);
+        bar.moved(&tabs, Point::new(301, 18));
+        assert!(bar.is_dragging());
+        tabs.ungroup(build).unwrap();
+        bar.groups_changed(&tabs);
+        assert!(!bar.is_dragging());
+        assert!(bar.is_pressed());
+        assert_eq!(bar.layout().dragged_group(), None);
+        assert_eq!(order(&bar), [0, 1, 2, 3, 4]);
+        bar.moved(&tabs, Point::new(400, 18));
+        assert!(!bar.is_dragging());
+        assert_eq!(bar.up(&tabs, Button::Left), None);
+        // Nor is one that goes away before the threshold.
+        let (mut bar, mut tabs, build) = groups();
+        press_build(&mut bar, &tabs);
+        assert!(tabs.close_group(build).is_ok());
+        bar.tabs_changed(&tabs);
+        bar.moved(&tabs, Point::new(300, 18));
+        assert!(!bar.is_dragging());
+        assert!(bar.is_pressed());
+        assert_eq!(bar.up(&tabs, Button::Left), None);
+    }
+
+    #[test]
+    fn the_tab_that_is_shown_comes_into_view_once_its_group_is_put_back_or_dropped() {
+        // Ten tabs of 100, the first two in a group: its label from 60 to
+        // 96, its chip from 68 to 88. The pointer pushes the label against
+        // the right side of the strip, which scrolls to its end.
+        let now = Instant::now();
+        let ms = Duration::from_millis(1);
+        let pushed = |shown: usize| {
+            let (mut bar, mut tabs) = many(10);
+            let group = tabs.new_group(id(&tabs, 0)).unwrap();
+            tabs.add_to_group(id(&tabs, 1), group).unwrap();
+            tabs.activate(id(&tabs, shown)).unwrap();
+            bar.groups_changed(&tabs);
+            assert_eq!(bar.layout().label(0), Some(Rect::new(68, 8, 88, 28)));
+            press(&mut bar, &tabs, Point::new(70, 18));
+            bar.moved(&tabs, Point::new(900, 200));
+            for step in 0..4_u32 {
+                bar.tick(&tabs, now + step * 100 * ms);
+            }
+            assert!(bar.layout().scroll() > 36);
+            (bar, tabs, group)
+        };
+        // With the first tab shown, Esc puts the group back, and the strip
+        // scrolls just enough to show the tab.
+        let (mut bar, tabs, _) = pushed(0);
+        assert!(bar.cancel_drag(&tabs));
+        bar.settle(&tabs);
+        assert_eq!(bar.layout().scroll(), 36);
+        // Dropped at the end, out of view once it is expanded again, it
+        // comes into view there.
+        let (mut bar, mut tabs, group) = pushed(0);
+        assert_eq!(
+            bar.up(&tabs, Button::Left),
+            Some(TabAction::MoveGroup(group, 8))
+        );
+        tabs.move_group(group, 8).unwrap();
+        bar.tab_moved(&tabs);
+        let tab = bar.layout().tab(8);
+        assert!(tab.left >= 60 && tab.right <= 748, "{tab:?}");
+        // With the last tab shown, out of the group and out of view, the
+        // strip stays where the pointer pushed it.
+        let (mut bar, tabs, _) = pushed(9);
+        let scroll = bar.layout().scroll();
+        assert!(bar.cancel_drag(&tabs));
+        bar.settle(&tabs);
+        assert_eq!(bar.layout().scroll(), scroll);
     }
 }
