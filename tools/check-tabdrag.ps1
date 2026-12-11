@@ -58,7 +58,9 @@ highlight of a tab under the pointer comes and goes, which draws that tab
 again. Where the tab must not move, the check takes that as the only thing
 that can be drawn. At the end, the pointer goes back to where it was.
 
-It needs PowerShell 7 (pwsh) in the PATH, for the script in the terminal.
+It needs PowerShell 7 (pwsh) in the PATH, for the script in the terminal,
+and a threshold of a drag in Windows smaller than half a tab, as the
+default one, 4 pixels: otherwise step 3 stops and says so.
 The other tabs run the default profile of meiga, which is PowerShell 7 if
 meiga finds it, and load the profile of PowerShell: the check waits until
 their shells stop using the processor, but a profile that draws something
@@ -1013,6 +1015,10 @@ try {
     # the tabs move it there, and only the two tabs are drawn again.
     Show-Place 4 $order[3] 'Before the drag'
     $dx, $dy = @(Get-Threshold)
+    $half = [Math]::Floor($width / 2)
+    if ($dx + 1 -ge $half) {
+        throw "The threshold of a drag of Windows, $dx pixels, is half a tab of $width pixels or more: the check needs a smaller one."
+    }
     $tab = $row[4]
     $next = $row[5]
     $at = Get-TabPoint $tab $sizes
@@ -1027,7 +1033,6 @@ try {
     $start = Get-Mark
     Send-Mouse (Get-Drag ($at.X + $dx + 1) $at.Y)
     Assert-Drawn $start (New-Rect $tab.Left $sizes.Band ($tab.Right + $dx + 2) $sizes.Height) 'The pointer a pixel past the threshold'
-    $half = [Math]::Floor($width / 2)
     $start = Get-Mark
     Send-Mouse (Get-Drag ($at.X + $half) $at.Y)
     Assert-Drawn $start (New-Rect ($tab.Left + $dx + 1) $sizes.Band ($tab.Right + $half + 1) $sizes.Height) "The tab over half of the next one"
@@ -1149,21 +1154,23 @@ try {
     # opens, makes DefWindowProc let the mouse go, and the window gets
     # WM_CAPTURECHANGED, as when another window takes the mouse.
     Show-Place 3 $order[0] 'Before the drag of the third tab'
+    # 20 pixels, or a pixel past the threshold of Windows, if that is more.
+    $shift = [Math]::Max(20, $dx + 1)
     $tab = $row[3]
     $at = Get-TabPoint $tab $sizes
     Send-Press $at
-    $moved = New-Rect $tab.Left $sizes.Band ($tab.Right + 21) $sizes.Height
+    $moved = New-Rect $tab.Left $sizes.Band ($tab.Right + $shift + 1) $sizes.Height
     $start = Get-Mark
-    Send-Mouse (Get-Drag ($at.X + 20) $at.Y)
-    Assert-Drawn $start $moved 'The third tab 20 pixels to the right'
+    Send-Mouse (Get-Drag ($at.X + $shift) $at.Y)
+    Assert-Drawn $start $moved "The third tab $shift pixels to the right"
     $start = Get-Mark
     Send-Mouse @($WM_CANCELMODE, 0, 0)
     Assert-Drawn $start $moved 'The loss of the mouse'
-    Send-Release ($at.X + 20) $at.Y
+    Send-Release ($at.X + $shift) $at.Y
     Assert-Order $expected 'After the loss of the mouse'
     Write-Host 'OK: the loss of the mouse puts the dragged tab back, which draws only where it was and where it is.'
 
-    # 7. The fifth tab, dragged 20 pixels to the left, and its name edited
+    # 7. The fifth tab, dragged as far to the left, and its name edited
     # meanwhile with Ctrl+Shift+R: a new Esc puts the tab back, with the
     # field of its name, which stays open while that Esc repeats, and Q
     # takes the place of the name, which Enter keeps: the window gets it as
@@ -1172,10 +1179,10 @@ try {
     $tab = $row[5]
     $at = Get-TabPoint $tab $sizes
     Send-Press $at
-    $moved = New-Rect ($tab.Left - 20) $sizes.Band ($tab.Right + 1) $sizes.Height
+    $moved = New-Rect ($tab.Left - $shift) $sizes.Band ($tab.Right + 1) $sizes.Height
     $start = Get-Mark
-    Send-Mouse (Get-Drag ($at.X - 20) $at.Y)
-    Assert-Drawn $start $moved 'The fifth tab 20 pixels to the left'
+    Send-Mouse (Get-Drag ($at.X - $shift) $at.Y)
+    Assert-Drawn $start $moved "The fifth tab $shift pixels to the left"
     Join-Input
     try {
         Send-Keys (Get-Tap $VK_R) ($ctrlKeys + $shiftKeys)
@@ -1191,7 +1198,7 @@ try {
         Wait-Quiet 400
     }
     finally { Split-Input }
-    Send-Release ($at.X - 20) $at.Y
+    Send-Release ($at.X - $shift) $at.Y
     Assert-Order $expected 'After the drag with the name edited'
     Write-Host 'OK: while the name of the dragged tab is edited, a new Esc puts the tab back, with the field of its name, which stays open while that Esc repeats: Q then takes the place of the name, which Enter keeps.'
 
