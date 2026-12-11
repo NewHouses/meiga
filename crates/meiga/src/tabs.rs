@@ -1302,17 +1302,17 @@ impl Tabs {
     /// for them in the same way; and the explorer also gets the ones that go
     /// up, for its filter: Backspace, and Alt, which brings the character of
     /// the code typed with it on the numeric keypad. While the left button
-    /// drags a tab on the bar, Esc puts it back, and the program gets it
-    /// neither then nor when it goes up (subphase 6.4).
+    /// drags a tab on the bar, an Esc that goes down puts it back, and is
+    /// for nobody else, neither while it repeats nor when it goes up; one
+    /// that was down before, for the program or for meiga, does nothing to
+    /// the drag while it repeats (subphase 6.4).
     pub fn key(&mut self, window: &Window, event: &KeyEvent) -> Response {
-        // An Esc that went down for the program before the drag repeats for
-        // the program.
         if event.down
             && event.key == VK_ESCAPE
-            && !self.view.holds_key(event.key)
+            && !self.view.keys_down().any(|key| key == VK_ESCAPE)
             && self.bar.cancel_drag(&self.tabs)
         {
-            self.view.take_key(event);
+            self.view.take_shortcut_key(event);
             return redraw(self.bar.has_damage());
         }
         if self.editor.is_some() {
@@ -1395,8 +1395,9 @@ impl Tabs {
     /// menu open, the keys that go down are for the editing, and the program
     /// does not get them, nor when they go up; and the shortcuts do nothing.
     /// A key that was down when the editing started does nothing while it
-    /// repeats. Alt, when it goes up, brings the character of the code typed
-    /// with it on the numeric keypad.
+    /// repeats, nor does one that meiga took for a shortcut meanwhile, as
+    /// the Esc that puts back a dragged tab. Alt, when it goes up, brings
+    /// the character of the code typed with it on the numeric keypad.
     fn edit_key(&mut self, window: &Window, event: &KeyEvent) -> Response {
         let now = Instant::now();
         if !event.down {
@@ -1412,6 +1413,7 @@ impl Tabs {
             return response;
         }
         if self.view.holds_key(event.key)
+            || self.view.took_for_a_shortcut(event.key)
             || self
                 .editor
                 .as_ref()

@@ -417,8 +417,24 @@ impl TerminalView {
     /// the emoji panel, comes as key 0, which no key going up follows: it
     /// is not taken.
     pub fn take_key(&mut self, event: &KeyEvent) {
+        self.take(event, false);
+    }
+
+    /// meiga takes the key of `event` as the key of a shortcut, as the Esc
+    /// that puts back a dragged tab (subphase 6.4): while it repeats, the
+    /// program does not get it, nor a menu, the explorer or the editing of
+    /// a name that are open; and when it goes up, the program does not get
+    /// it either.
+    pub fn take_shortcut_key(&mut self, event: &KeyEvent) {
+        self.take(event, true);
+    }
+
+    fn take(&mut self, event: &KeyEvent, shortcut: bool) {
         if event.key != 0 && !self.taken.iter().any(|taken| taken.key == event.key) {
-            self.taken.push(DownKey::of(event));
+            self.taken.push(DownKey {
+                shortcut,
+                ..DownKey::of(event)
+            });
         }
     }
 
