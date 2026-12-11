@@ -4495,6 +4495,30 @@ mod tests {
     }
 
     #[test]
+    fn the_pointer_takes_the_nearest_point_of_a_tab_that_went_away_before_its_drag() {
+        // The button goes down 184 pixels into the third tab, from 516 to
+        // 756, and four tabs open before the pointer moves: seven tabs of
+        // 105, the third one from 246 to 351, far on the left of the
+        // pointer. Past the threshold, the pointer takes the last pixel of
+        // the tab, the nearest one to where the button went down.
+        let (mut bar, mut tabs) = three();
+        let third = id(&tabs, 2);
+        assert_eq!(bar.layout().tab(2), Rect::new(516, 4, 756, 32));
+        assert_eq!(
+            press(&mut bar, &tabs, Point::new(700, 20)),
+            Some(TabAction::Activate(third))
+        );
+        for name in ["1", "2", "3", "4"] {
+            tabs.open(name.to_owned());
+        }
+        bar.tabs_changed(&tabs);
+        assert_eq!(bar.layout().tab(2), Rect::new(246, 4, 351, 32));
+        bar.moved(&tabs, Point::new(705, 20));
+        assert!(bar.is_dragging());
+        assert_eq!(bar.layout().tab(2), Rect::new(601, 4, 706, 32));
+    }
+
+    #[test]
     fn a_tab_dropped_where_it_was_moves_nothing_and_no_double_click_follows() {
         let (mut bar, tabs) = three();
         let second = id(&tabs, 1);
