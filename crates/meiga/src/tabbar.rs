@@ -884,19 +884,18 @@ impl TabBar {
     /// as `drag` says: past the threshold of Windows from where the button
     /// went down, it starts to drag the tab, and keeps under it the point of
     /// the tab where the button went down; while it drags it, the tab
-    /// follows it.
+    /// follows it. If the bar no longer shows the tab, the drag ends at once
+    /// (see `redrag`).
     fn drag_to<T>(&mut self, tabs: &model::Window<T>, id: TabId, drag: Drag, at: Point) {
         let grab = match drag {
             Drag::Waiting(from) if self.drag_threshold.passed(from, at) => {
-                let Some(index) = tabs.index_of(id).filter(|&index| self.layout.shows(index))
-                else {
-                    self.pressed = Some(Press::Tab(id, Drag::Ended));
-                    return;
-                };
                 // As in Windows, a click before a drag and one after it are
                 // not a double click.
                 self.clicks.reset();
-                from.x.saturating_sub(self.layout.tab(index).left)
+                let left = tabs
+                    .index_of(id)
+                    .map_or(from.x, |index| self.layout.tab(index).left);
+                from.x.saturating_sub(left)
             }
             Drag::Moving { grab, .. } => grab,
             Drag::Waiting(_) | Drag::Ended => return,
@@ -4393,6 +4392,32 @@ mod tests {
         assert!(!bar.is_dragging());
         bar.moved(&tabs, Point::new(100, 23));
         assert!(bar.is_dragging());
+    }
+
+    #[test]
+    fn a_tab_that_the_bar_no_longer_shows_at_the_threshold_is_not_dragged() {
+        // The button goes down on the third tab, of "build", whose group
+        // collapses before the pointer moves, which hides the tab: past the
+        // threshold, nothing is dragged, and nothing moves until the button
+        // goes up.
+        let (mut bar, mut tabs, build) = groups();
+        let third = bar.layout().tab(2);
+        press(&mut bar, &tabs, Point::new(third.left + 20, 20));
+        tabs.collapse_group(build).unwrap();
+        bar.groups_changed(&tabs);
+        bar.moved(&tabs, Point::new(third.left + 80, 20));
+        assert!(!bar.is_dragging());
+        assert!(bar.is_pressed());
+        assert_eq!(bar.up(&tabs, Button::Left), None);
+        assert!(!bar.is_pressed());
+        // Nor is a tab that a shortcut closes meanwhile.
+        let (mut bar, mut tabs) = three();
+        press(&mut bar, &tabs, Point::new(332, 20));
+        assert!(tabs.close(id(&tabs, 1)).is_ok());
+        bar.tab_closed(&tabs, 1);
+        bar.moved(&tabs, Point::new(400, 20));
+        assert!(!bar.is_dragging());
+        assert_eq!(bar.up(&tabs, Button::Left), None);
     }
 
     #[test]
