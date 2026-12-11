@@ -4475,8 +4475,9 @@ mod tests {
         assert_eq!(bar.up(&tabs, Button::Left), None);
         // With the widths kept, after the ninth tab closes with the mouse,
         // and the strip past the end of the row: the fourth tab, from 48,
-        // comes into view as far as the row lets the strip go, from 148, and
-        // the pointer keeps the left side of the tab.
+        // comes into view at the left of the strip, from 60, as far as the
+        // strip has to scroll, which stays past the end, and the pointer
+        // keeps the point of the tab where the button went down.
         let (mut bar, mut tabs) = many(10);
         for _ in 0..4 {
             bar.wheel(&tabs, -120, false);
@@ -4488,8 +4489,8 @@ mod tests {
         assert_eq!(bar.layout().tab(3).left, 48);
         press(&mut bar, &tabs, Point::new(100, 20));
         bar.moved(&tabs, Point::new(105, 20));
-        assert_eq!(bar.layout().scroll(), 212);
-        assert_eq!(bar.layout().tab(3).left, 105);
+        assert_eq!(bar.layout().scroll(), 300);
+        assert_eq!(bar.layout().tab(3).left, 65);
         assert_eq!(bar.layout().pushed(), None);
         assert_eq!(bar.up(&tabs, Button::Left), None);
     }

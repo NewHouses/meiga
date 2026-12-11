@@ -1082,8 +1082,9 @@ impl Layout {
     }
 
     /// Scrolls the strip as little as it can so that `slot` is all in it,
-    /// or its left side, if the strip is narrower. Returns whether it
-    /// scrolled.
+    /// or its left side, if the strip is narrower. A strip past the end of
+    /// the row, after tabs closed in place, stays past it as far as it can.
+    /// Returns whether it scrolled.
     fn reveal_slot(&mut self, slot: Slot) -> bool {
         if !self.overflow {
             return false;
@@ -1099,7 +1100,7 @@ impl Layout {
         } else {
             return false;
         };
-        self.scroll_to(target)
+        self.scroll_within(target, self.max_scroll().max(self.scroll))
     }
 
     /// The pointer drags the tab at `index` so that its left side goes to
@@ -1239,7 +1240,13 @@ impl Layout {
     /// it scrolled. A tab that the pointer drags keeps the place that the
     /// pointer wants for it in the bar, and its gap follows it.
     fn scroll_to(&mut self, target: u64) -> bool {
-        let scroll = u32::try_from(target.min(self.max_scroll().into())).unwrap_or(0);
+        self.scroll_within(target, self.max_scroll())
+    }
+
+    /// Scrolls the strip to `target`, or as far as `limit`, as
+    /// [`scroll_to`](Self::scroll_to) does.
+    fn scroll_within(&mut self, target: u64, limit: u32) -> bool {
+        let scroll = u32::try_from(target.min(limit.into())).unwrap_or(0);
         let scrolled = mem::replace(&mut self.scroll, scroll) != scroll;
         if scrolled {
             self.redrag();
@@ -1933,6 +1940,29 @@ mod tests {
         assert_eq!(layout.part_at(Point::new(647, 31)), Some(Part::Tab(8)));
         layout.set_row(plain(9));
         assert_eq!(layout.scroll(), 212);
+    }
+
+    #[test]
+    fn a_strip_past_the_end_of_the_row_scrolls_only_as_far_as_it_has_to() {
+        // Scrolled to the end, and a tab closed in place: the strip, at 312,
+        // is 100 pixels past the end of the row, and cuts the fourth tab,
+        // from 300, on its left. To show it whole, it scrolls to 300, and
+        // stays past the end: at the end, at 212, the tab would go 88 pixels
+        // further than it has to.
+        let mut layout = Layout::new(96, 1015, 10, 0);
+        assert!(layout.scroll_by(1000));
+        layout.keep_widths(plain(9));
+        assert_eq!(layout.scroll(), 312);
+        assert_eq!(layout.max_scroll(), 212);
+        assert_eq!(layout.tab(3).left, 48);
+        assert!(layout.reveal(3));
+        assert_eq!(layout.scroll(), 300);
+        assert_eq!(layout.tab(3), Rect::new(60, 4, 160, 32));
+        // The last tab, which it shows whole, does not scroll it, and the
+        // first one takes it back to the start of the row.
+        assert!(!layout.reveal(8));
+        assert!(layout.reveal(0));
+        assert_eq!(layout.scroll(), 0);
     }
 
     #[test]
