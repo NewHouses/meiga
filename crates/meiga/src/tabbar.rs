@@ -1194,10 +1194,11 @@ impl TabBar {
 
     /// While the pointer pushes the tab that the left button drags against
     /// a side of the strip, scrolls the strip towards it an item at once, at
-    /// `now`, and then another one after each `REPEAT`, as the buttons on
-    /// its sides: the tab stays on that side, and its gap follows it.
-    /// Returns when to do it again: never once the pointer no longer pushes
-    /// it, nor can the strip scroll further.
+    /// `now`, and then another one after each `REPEAT`: the tab stays on
+    /// that side, and its gap follows it. The tabs that keep their width
+    /// keep it, as while the tab is dragged (ADR 0047, decision 11). Returns
+    /// when to do it again: never once the pointer no longer pushes it, nor
+    /// can the strip scroll further.
     fn push_strip<T>(&mut self, tabs: &model::Window<T>, now: Instant) -> Option<Instant> {
         let Some(side) = self.layout.pushed() else {
             self.repeat = None;
@@ -1207,7 +1208,12 @@ impl TabBar {
         if now < due {
             return Some(due);
         }
-        self.scroll(tabs, side, |layout| layout.step(side));
+        if self.layout.can_scroll(side) {
+            self.reveal = false;
+            if self.layout.step(side) {
+                self.relayout(tabs);
+            }
+        }
         self.repeat = now
             .checked_add(REPEAT)
             .filter(|_| self.layout.pushed().is_some());
@@ -4530,6 +4536,39 @@ mod tests {
         bar.moved(&tabs, Point::new(720, 20));
         assert!(!bar.wants_frame());
         assert_eq!(bar.tick(&tabs, now + 1000 * ms), None);
+    }
+
+    #[test]
+    fn the_tabs_that_keep_their_width_keep_it_while_the_strip_scrolls_by_itself() {
+        // Ten tabs of 100, which do not fit, with the strip all the way at
+        // their end: the ninth one closes with the mouse, and the others
+        // keep their width and their place, with the last one in the place
+        // of the ninth.
+        let (mut bar, mut tabs) = many(10);
+        for _ in 0..4 {
+            bar.wheel(&tabs, -120, false);
+        }
+        assert_eq!(bar.layout().scroll(), 312);
+        let close = bar.layout().close(8).unwrap();
+        let center =
+            |area: Rect| Point::new((area.left + area.right) / 2, (area.top + area.bottom) / 2);
+        bar.moved(&tabs, center(close));
+        close_with_mouse(&mut bar, &mut tabs, 8);
+        assert!(bar.frozen);
+        assert_eq!(bar.layout().scroll(), 312);
+        assert_eq!(bar.layout().tab(8), Rect::new(548, 4, 648, 32));
+        // The sixth tab, from 248 to 348, pushed against the left side of
+        // the strip: the strip scrolls at once, towards the item that it
+        // cuts, at 300, as far as the row lets it, and the tabs keep their
+        // width.
+        assert_eq!(bar.layout().tab(5), Rect::new(248, 4, 348, 32));
+        press(&mut bar, &tabs, Point::new(300, 20));
+        bar.moved(&tabs, Point::new(0, 200));
+        let now = Instant::now();
+        assert_eq!(bar.tick(&tabs, now), Some(now + Duration::from_millis(100)));
+        assert!(bar.frozen);
+        assert_eq!(bar.layout().scroll(), 212);
+        assert_eq!(bar.layout().tab_width(), 100);
     }
 
     #[test]
