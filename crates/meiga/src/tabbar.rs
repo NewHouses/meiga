@@ -4823,6 +4823,64 @@ mod tests {
     }
 
     #[test]
+    fn the_tab_that_is_shown_comes_into_view_once_it_is_dropped_on_its_own_place() {
+        // The third tab, the one that is shown, from 260 to 360, pushed
+        // against the right side of the strip, which scrolls 212 pixels: its
+        // place, from 200 in the row, goes from 48, and the strip cuts it.
+        // At the left side of the strip, its gap is in its place again, and
+        // dropped there, it moves nothing, and the strip scrolls to show it
+        // whole.
+        let (mut bar, mut tabs) = many(10);
+        let now = Instant::now();
+        let ms = Duration::from_millis(1);
+        let third = id(&tabs, 2);
+        press(&mut bar, &tabs, Point::new(300, 20));
+        tabs.activate(third).unwrap();
+        bar.shown();
+        bar.settle(&tabs);
+        bar.moved(&tabs, Point::new(900, 200));
+        for step in 0..3_u32 {
+            bar.tick(&tabs, now + step * 100 * ms);
+        }
+        assert_eq!(bar.layout().scroll(), 212);
+        bar.moved(&tabs, Point::new(100, 200));
+        assert_eq!(bar.layout().pushed(), None);
+        assert_eq!(bar.up(&tabs, Button::Left), None);
+        bar.settle(&tabs);
+        assert_eq!(bar.layout().scroll(), 200);
+    }
+
+    #[test]
+    fn the_tab_that_is_shown_comes_into_view_after_a_drag_once_the_tabs_get_their_width() {
+        // The third tab closes with the mouse, and the others keep their
+        // width and their place. The first one, the one that is shown,
+        // pushed against the right side of the strip, which scrolls to its
+        // end, and put back with Esc, out of view: the strip waits to scroll
+        // to it until the pointer leaves the bar, and the tabs get their
+        // width again.
+        let (mut bar, mut tabs) = many(10);
+        let now = Instant::now();
+        let ms = Duration::from_millis(1);
+        let close = bar.layout().close(2).unwrap();
+        bar.moved(&tabs, Point::new(close.left + 12, close.top + 12));
+        close_with_mouse(&mut bar, &mut tabs, 2);
+        assert!(bar.frozen);
+        press(&mut bar, &tabs, Point::new(100, 20));
+        bar.moved(&tabs, Point::new(900, 200));
+        for step in 0..3_u32 {
+            bar.tick(&tabs, now + step * 100 * ms);
+        }
+        assert_eq!(bar.layout().scroll(), 212);
+        assert!(bar.cancel_drag(&tabs));
+        bar.settle(&tabs);
+        assert_eq!(bar.layout().scroll(), 212);
+        assert_eq!(bar.up(&tabs, Button::Left), None);
+        bar.left(&tabs);
+        bar.settle(&tabs);
+        assert_eq!(bar.layout().scroll(), 0);
+    }
+
+    #[test]
     fn a_dropped_tab_goes_where_the_items_of_the_row_say() {
         let (_, mut tabs, build) = groups();
         let tab = |index| Some(Item::Tab { index, group: None });
