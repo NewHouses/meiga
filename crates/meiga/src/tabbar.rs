@@ -884,18 +884,25 @@ impl TabBar {
     /// as `drag` says: past the threshold of Windows from where the button
     /// went down, it starts to drag the tab, and keeps under it the point of
     /// the tab where the button went down; while it drags it, the tab
-    /// follows it. If the bar no longer shows the tab, the drag ends at once
-    /// (see `redrag`).
+    /// follows it. A tab that the strip cuts comes into view first, as the
+    /// tab that is shown, and the pointer keeps the point of the tab that
+    /// the strip brought where the button went down, or the nearest one.
+    /// If the bar no longer shows the tab, the drag ends at once (see
+    /// `redrag`).
     fn drag_to<T>(&mut self, tabs: &model::Window<T>, id: TabId, drag: Drag, at: Point) {
         let grab = match drag {
             Drag::Waiting(from) if self.drag_threshold.passed(from, at) => {
                 // As in Windows, a click before a drag and one after it are
                 // not a double click.
                 self.clicks.reset();
-                let left = tabs
-                    .index_of(id)
-                    .map_or(from.x, |index| self.layout.tab(index).left);
-                from.x.saturating_sub(left)
+                let tab = tabs.index_of(id).map_or(Rect::EMPTY, |index| {
+                    if self.layout.reveal(index) {
+                        self.relayout(tabs);
+                    }
+                    self.layout.tab(index)
+                });
+                let last = (tab.right - tab.left - 1).max(0);
+                from.x.saturating_sub(tab.left).clamp(0, last)
             }
             Drag::Moving { grab, .. } => grab,
             Drag::Waiting(_) | Drag::Ended => return,
@@ -4417,6 +4424,50 @@ mod tests {
         bar.tab_closed(&tabs, 1);
         bar.moved(&tabs, Point::new(400, 20));
         assert!(!bar.is_dragging());
+        assert_eq!(bar.up(&tabs, Button::Left), None);
+    }
+
+    #[test]
+    fn a_tab_that_the_strip_cuts_comes_into_view_when_its_drag_starts() {
+        // The wheel scrolls the strip half a tab: the first one, the one that
+        // is shown, goes from 10 to 110, and the strip, from 60, cuts it.
+        // The button goes down 10 pixels into the strip, and the pointer goes
+        // 5 pixels to the right: the strip scrolls to show the tab whole,
+        // which draws the whole bar, and the tab follows the pointer from
+        // there, which does not push it.
+        let (mut bar, tabs) = many(10);
+        let now = Instant::now();
+        bar.wheel(&tabs, -60, false);
+        assert_eq!(bar.layout().scroll(), 50);
+        assert_eq!(bar.layout().tab(0).left, 10);
+        press(&mut bar, &tabs, Point::new(70, 20));
+        damage(&mut bar);
+        bar.moved(&tabs, Point::new(75, 20));
+        assert!(bar.is_dragging());
+        assert_eq!(bar.layout().scroll(), 0);
+        assert_eq!(bar.layout().tab(0).left, 65);
+        assert_eq!(damage(&mut bar), [WHOLE]);
+        assert_eq!(bar.layout().pushed(), None);
+        assert_eq!(bar.tick(&tabs, now), None);
+        assert_eq!(bar.up(&tabs, Button::Left), None);
+        // With the widths kept, after the ninth tab closes with the mouse,
+        // and the strip past the end of the row: the fourth tab, from 48,
+        // comes into view as far as the row lets the strip go, from 148, and
+        // the pointer keeps the left side of the tab.
+        let (mut bar, mut tabs) = many(10);
+        for _ in 0..4 {
+            bar.wheel(&tabs, -120, false);
+        }
+        let close = bar.layout().close(8).unwrap();
+        bar.moved(&tabs, Point::new(close.left + 12, close.top + 12));
+        close_with_mouse(&mut bar, &mut tabs, 8);
+        assert!(bar.frozen);
+        assert_eq!(bar.layout().tab(3).left, 48);
+        press(&mut bar, &tabs, Point::new(100, 20));
+        bar.moved(&tabs, Point::new(105, 20));
+        assert_eq!(bar.layout().scroll(), 212);
+        assert_eq!(bar.layout().tab(3).left, 105);
+        assert_eq!(bar.layout().pushed(), None);
         assert_eq!(bar.up(&tabs, Button::Left), None);
     }
 
