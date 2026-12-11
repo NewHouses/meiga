@@ -590,12 +590,14 @@ impl TabBar {
 
     /// The window moved to a monitor with `dpi`: a font and a layout for
     /// it, whose strip shows the tab that is shown. If DirectWrite cannot
-    /// make the font, the old one stays.
+    /// make the font, the old one stays. A tab that the left button drags
+    /// goes on in the new layout, with the pointer on the same point of it,
+    /// at the new scale.
     pub fn set_dpi<T: Label>(&mut self, dpi: u32, tabs: &model::Window<T>) {
         if dpi == self.dpi {
             return;
         }
-        self.dpi = dpi;
+        let old = mem::replace(&mut self.dpi, dpi);
         if let Ok(font) = Font::new(&self.fonts, &FONT_FAMILIES, FONT_POINTS, dpi) {
             self.font = font;
         }
@@ -606,6 +608,10 @@ impl TabBar {
         // The labels, with the cells of the new font.
         self.take_row(tabs);
         self.layout.set_row(self.row.iter().copied());
+        if let Some(Press::Tab(id, Drag::Moving { grab, x })) = self.pressed {
+            let grab = rescale(grab, old, dpi);
+            self.pressed = Some(Press::Tab(id, Drag::Moving { grab, x }));
+        }
         self.redrag(tabs);
         self.relayout(tabs);
     }
@@ -2041,6 +2047,13 @@ impl TabBar {
 /// How many whole cells `width` pixels wide fit in `area`.
 fn columns(area: Rect, width: i32) -> usize {
     (area.width() as i32 / width) as usize
+}
+
+/// `pixels` at `from` dots per inch, at `to`: rounded to the nearest pixel.
+fn rescale(pixels: i32, from: u32, to: u32) -> i32 {
+    let from = i64::from(from.max(1));
+    let scaled = (i64::from(pixels) * i64::from(to) + from / 2).div_euclid(from);
+    i32::try_from(scaled).unwrap_or(pixels)
 }
 
 /// The indicator that the label of the collapsed group `id` shows: the
@@ -4593,6 +4606,23 @@ mod tests {
         // Another scale.
         bar.set_dpi(144, &tabs);
         assert_eq!(bar.layout().dragged(), Some(0));
+    }
+
+    #[test]
+    fn the_pointer_keeps_its_point_of_the_dragged_tab_at_another_scale() {
+        // The button goes down 64 pixels into the first tab, at 100 %.
+        let (mut bar, tabs) = three();
+        press(&mut bar, &tabs, Point::new(100, 20));
+        bar.moved(&tabs, Point::new(200, 20));
+        assert_eq!(bar.layout().tab(0).left, 136);
+        // At 150 %, 96 pixels into it.
+        bar.set_dpi(144, &tabs);
+        bar.moved(&tabs, Point::new(400, 20));
+        assert_eq!(bar.layout().tab(0).left, 304);
+        // And at 100 % again, 64.
+        bar.set_dpi(96, &tabs);
+        bar.moved(&tabs, Point::new(300, 20));
+        assert_eq!(bar.layout().tab(0).left, 236);
     }
 
     #[test]
