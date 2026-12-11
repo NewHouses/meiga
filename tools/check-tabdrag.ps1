@@ -987,7 +987,10 @@ try {
         Send-Click ([pscustomobject]@{ X = $row[-1].Right + $sizes.Gap + 2; Y = $sizes.Middle })
         Wait-For { @(Get-Shells).Count -eq $count } { "A click on the button + did not open a tab: $exe has $(@(Get-Shells).Count) programs." }
         $kinds.Add('tab')
-        Wait-Quiet 400
+        # The new tab, which is shown, runs the default profile: its cursor
+        # blinks until the timeout of the caret of Windows, and the next walk
+        # of the row would see it.
+        Wait-Still
     }
     $programs = @(Get-Shells | ForEach-Object { [int]$_.ProcessId })
     foreach ($program in $programs) { Wait-Settled $program "The program $program of a tab" }
