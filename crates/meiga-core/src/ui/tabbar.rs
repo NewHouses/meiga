@@ -2468,6 +2468,29 @@ mod tests {
     }
 
     #[test]
+    fn where_the_tab_was_and_where_it_is_are_one_area_while_they_touch() {
+        // Three tabs of 240, from 36, 276 and 516: the first one, drawn from
+        // 36 to 277 with the separator on its right, moved by as much,
+        // touches where it was, and so does it on its way back: one area.
+        let mut layout = three();
+        let [was, is, _] = layout.drag(0, 277);
+        assert_eq!([was, is], [Rect::new(36, 0, 518, 32), Rect::EMPTY]);
+        let [was, is, _] = layout.drag(0, 36);
+        assert_eq!([was, is], [Rect::new(36, 0, 518, 32), Rect::EMPTY]);
+        // A pixel further, they are apart, either way: two areas.
+        let [was, is, _] = layout.drag(0, 278);
+        assert_eq!(
+            [was, is],
+            [Rect::new(36, 0, 277, 32), Rect::new(278, 0, 519, 32)]
+        );
+        let [was, is, _] = layout.drag(0, 36);
+        assert_eq!(
+            [was, is],
+            [Rect::new(278, 0, 519, 32), Rect::new(36, 0, 277, 32)]
+        );
+    }
+
+    #[test]
     fn only_a_tab_that_the_bar_shows_is_dragged_and_one_at_a_time() {
         let mut layout = three();
         assert_eq!(layout.drag(3, 100), [Rect::EMPTY; 3]);
