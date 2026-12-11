@@ -680,7 +680,7 @@ function Get-Scaled([int]$Pixels) {
 function Get-Threshold {
     $dpi = $api::GetDpiForWindow($window)
     foreach ($index in $SM_CXDRAG, $SM_CYDRAG) {
-        $pixels = [Math]::Abs($api::GetSystemMetricsForDpi($index, $dpi))
+        $pixels = [Math]::Abs([long]$api::GetSystemMetricsForDpi($index, $dpi))
         if ($pixels -eq 0) { 4 } else { $pixels }
     }
 }
