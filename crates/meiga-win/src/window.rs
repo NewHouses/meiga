@@ -1256,17 +1256,27 @@ pub fn mouse_settings() -> MouseSettings {
 /// `SM_CXDRAG` and `SM_CYDRAG`, which Windows does not scale, as the
 /// rectangle of a double click. It can change while meiga runs.
 pub fn drag_threshold(dpi: u32) -> DragThreshold {
+    // SAFETY: GetSystemMetricsForDpi has no preconditions.
+    let metric = |index| unsafe { GetSystemMetricsForDpi(index, dpi) };
+    threshold_of(metric(SM_CXDRAG), metric(SM_CYDRAG))
+}
+
+/// The threshold of a drag for `x` and `y`, the metrics of Windows. For 0,
+/// which Windows gives when it fails, as for a metric that it does not
+/// know, and also for a threshold set to 0, the one by default. Windows
+/// documents that a negative value is subtracted from the left of the point
+/// where the button went down and added to its right, which leaves no
+/// point inside, so that any move would start a drag: meiga takes its
+/// absolute value, so that a click can still be a click (ADR 0047).
+fn threshold_of(x: i32, y: i32) -> DragThreshold {
     let defaults = DragThreshold::default();
-    // SAFETY: GetSystemMetricsForDpi has no preconditions, and gives 0 for a
-    // metric that it does not know. A negative one counts on either side
-    // too.
-    let metric = |index, default| match unsafe { GetSystemMetricsForDpi(index, dpi) } {
+    let pixels = |metric: i32, default| match metric {
         0 => default,
-        pixels => pixels.unsigned_abs(),
+        metric => metric.unsigned_abs(),
     };
     DragThreshold {
-        x: metric(SM_CXDRAG, defaults.x),
-        y: metric(SM_CYDRAG, defaults.y),
+        x: pixels(x, defaults.x),
+        y: pixels(y, defaults.y),
     }
 }
 
@@ -2082,13 +2092,31 @@ mod tests {
         // SAFETY: GetSystemMetrics has no preconditions.
         let system = unsafe { (GetSystemMetrics(SM_CXDRAG), GetSystemMetrics(SM_CYDRAG)) };
         let threshold = drag_threshold(USER_DEFAULT_SCREEN_DPI);
-        assert!(threshold.x > 0 && threshold.y > 0);
-        assert_eq!(
-            (i32::try_from(threshold.x), i32::try_from(threshold.y)),
-            (Ok(system.0), Ok(system.1))
-        );
+        assert_eq!(threshold, threshold_of(system.0, system.1));
         for dpi in [120, 144, 192] {
             assert_eq!(drag_threshold(dpi), threshold, "{dpi}");
         }
+    }
+
+    #[test]
+    fn the_drag_threshold_takes_the_one_by_default_for_0_and_the_size_of_a_negative_one() {
+        let defaults = DragThreshold::default();
+        assert_eq!(threshold_of(4, 4), DragThreshold { x: 4, y: 4 });
+        assert_eq!(threshold_of(10, 2), DragThreshold { x: 10, y: 2 });
+        assert_eq!(
+            threshold_of(0, 7),
+            DragThreshold {
+                x: defaults.x,
+                y: 7
+            }
+        );
+        assert_eq!(
+            threshold_of(7, 0),
+            DragThreshold {
+                x: 7,
+                y: defaults.y
+            }
+        );
+        assert_eq!(threshold_of(-6, -1), DragThreshold { x: 6, y: 1 });
     }
 }
