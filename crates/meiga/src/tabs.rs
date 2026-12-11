@@ -1000,6 +1000,13 @@ impl Tabs {
             .place(self.terminal_area(), dpi, self.bar.cell());
     }
 
+    /// The window moved on the screen: a press of the left button on a tab
+    /// that waits to drag it drags nothing until the button goes up (see
+    /// [`TabBar::window_moved`]).
+    pub fn window_moved(&mut self) {
+        self.bar.window_moved();
+    }
+
     /// The window gained or lost the focus, at `now`. Without it, the menu
     /// closes, but not the explorer, and the buttons of the window on the
     /// bar look dimmer; the editing of a name, and the filter of the

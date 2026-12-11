@@ -306,8 +306,9 @@ enum Drag {
     /// It drags the tab: the pointer is at `x`, `grab` pixels on the right
     /// of where it wants the left side of the tab.
     Moving { grab: i32, x: i32 },
-    /// Esc put the tab back, or the bar no longer shows it: nothing moves
-    /// until the button goes up.
+    /// Esc put the tab back, or the bar no longer shows it, or the window
+    /// moved or changed scale before the drag started: nothing moves until
+    /// the button goes up.
     Ended,
 }
 
@@ -596,7 +597,8 @@ impl TabBar {
     /// it, whose strip shows the tab that is shown. If DirectWrite cannot
     /// make the font, the old one stays. A tab that the left button drags
     /// goes on in the new layout, with the pointer on the same point of it,
-    /// at the new scale.
+    /// at the new scale; a press on a tab that waits for the threshold of
+    /// Windows ends (see [`TabBar::window_moved`]).
     pub fn set_dpi<T: Label>(&mut self, dpi: u32, tabs: &model::Window<T>) {
         if dpi == self.dpi {
             return;
@@ -612,6 +614,7 @@ impl TabBar {
         // The labels, with the cells of the new font.
         self.take_row(tabs);
         self.layout.set_row(self.row.iter().copied());
+        self.stop_waiting();
         if let Some(Press::Tab(id, Drag::Moving { grab, x })) = self.pressed {
             let grab = rescale(grab, old, dpi);
             self.pressed = Some(Press::Tab(id, Drag::Moving { grab, x }));
@@ -1174,6 +1177,24 @@ impl TabBar {
             if let Press::Tab(id, _) = press {
                 self.put_back(tabs, id);
             }
+        }
+    }
+
+    /// The window moved on the screen. A press of the left button on a tab
+    /// that waits for the pointer to go past the threshold of Windows drags
+    /// nothing until the button goes up, since the point where it went down
+    /// is no longer where the pointer is; a tab that it drags goes on, under
+    /// the pointer.
+    pub fn window_moved(&mut self) {
+        self.stop_waiting();
+    }
+
+    /// A press of the left button on a tab that waits for the pointer to go
+    /// past the threshold of Windows drags nothing from now on: the window
+    /// moved, or changed scale.
+    fn stop_waiting(&mut self) {
+        if let Some(Press::Tab(id, Drag::Waiting(_))) = self.pressed {
+            self.pressed = Some(Press::Tab(id, Drag::Ended));
         }
     }
 
@@ -4446,6 +4467,38 @@ mod tests {
         assert!(tabs.close(id(&tabs, 1)).is_ok());
         bar.tab_closed(&tabs, 1);
         bar.moved(&tabs, Point::new(400, 20));
+        assert!(!bar.is_dragging());
+        assert_eq!(bar.up(&tabs, Button::Left), None);
+    }
+
+    #[test]
+    fn a_press_on_a_tab_drags_nothing_once_the_window_moves_or_changes_scale() {
+        // The window moves before the pointer goes past the threshold: the
+        // point where the button went down is no longer where the pointer
+        // is, and nothing moves until the button goes up.
+        let (mut bar, tabs) = three();
+        press(&mut bar, &tabs, Point::new(332, 20));
+        damage(&mut bar);
+        bar.window_moved();
+        bar.moved(&tabs, Point::new(400, 20));
+        assert!(!bar.is_dragging());
+        assert!(bar.is_pressed());
+        assert!(!bar.has_damage());
+        assert_eq!(bar.up(&tabs, Button::Left), None);
+        // The next press drags the tab.
+        press(&mut bar, &tabs, Point::new(332, 20));
+        bar.moved(&tabs, Point::new(400, 20));
+        assert!(bar.is_dragging());
+        // And a tab that the button drags goes on, under the pointer.
+        bar.window_moved();
+        bar.moved(&tabs, Point::new(420, 20));
+        assert!(bar.is_dragging());
+        assert_eq!(bar.layout().tab(1).left, 364);
+        // Nor does a press drag anything once the window has another scale.
+        let (mut bar, tabs) = three();
+        press(&mut bar, &tabs, Point::new(332, 20));
+        bar.set_dpi(144, &tabs);
+        bar.moved(&tabs, Point::new(600, 20));
         assert!(!bar.is_dragging());
         assert_eq!(bar.up(&tabs, Button::Left), None);
     }

@@ -215,6 +215,11 @@ impl Handler for App {
                     self.frames.schedule(window)?;
                 }
             }
+            Event::Moved => {
+                if let Content::Terminal(tabs) = &mut self.content {
+                    tabs.window_moved();
+                }
+            }
             Event::DpiChanged { dpi } => {
                 if let Content::Terminal(tabs) = &mut self.content {
                     tabs.dpi_changed(window, dpi);
