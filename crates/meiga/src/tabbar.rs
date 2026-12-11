@@ -1221,11 +1221,11 @@ impl TabBar {
         if now < due {
             return Some(due);
         }
-        if self.layout.can_scroll(side) {
-            self.reveal = false;
-            if self.layout.step(side) {
-                self.relayout(tabs);
-            }
+        // The strip hides places of the tab on that side: it can scroll
+        // towards it.
+        self.reveal = false;
+        if self.layout.step(side) {
+            self.relayout(tabs);
         }
         self.repeat = now
             .checked_add(REPEAT)
