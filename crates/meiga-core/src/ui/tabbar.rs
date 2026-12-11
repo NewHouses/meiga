@@ -235,14 +235,25 @@ struct Slot {
     width: u32,
 }
 
-/// A tab that the pointer drags along the row (subphase 6.4).
+/// What the pointer drags along the row (subphases 6.4 and 6.5): a tab, or
+/// a group whole, as a block of slots that go together: its label and the
+/// items of the row that follow it in the group.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Dragged {
-    /// The slot that it had when the drag started, in the row as the tabs
-    /// have it: where it goes back if the drag is cancelled.
+    /// The first slot of the block when the drag started, in the row as the
+    /// tabs have it: where it goes back if the drag is cancelled.
     from: usize,
-    /// Its slot now, the gap that it leaves: where it goes if it is dropped.
+    /// Its first slot now, the gap that it leaves: where it goes if it is
+    /// dropped.
     at: usize,
+    /// How many slots it has: one for a tab, or for the label of a group
+    /// that the row shows collapsed; two for a label and the only tab of its
+    /// group.
+    len: usize,
+    /// For a tab, the group that it had when the drag started, which it
+    /// gets back if the drag is cancelled: its gap may take it into another
+    /// one meanwhile.
+    group: Option<usize>,
     /// Where the pointer wants its left side, a coordinate of the bar.
     wanted: i32,
     /// How far its left side is from the start of the row, as it is drawn:
@@ -458,20 +469,15 @@ impl Layout {
         self.fit();
     }
 
-    /// Whether the row has the items of `row`, in their order: while a tab
-    /// is dragged, in the order of the row without its gap, as the tabs have
-    /// it until it is dropped.
+    /// Whether the row has the items of `row`, in their order: while the
+    /// pointer drags a tab or a group, as the tabs have them until it drops
+    /// it, with it where it was, and the tab in its group.
     pub fn has_row(&self, row: &[Item]) -> bool {
-        let shown = |at| match self.dragged {
-            Some(dragged) => moved(at, dragged.from, dragged.at),
-            None => at,
-        };
         self.slots.len() == row.len()
-            && row.iter().enumerate().all(|(at, item)| {
-                self.slots
-                    .get(shown(at))
-                    .is_some_and(|slot| slot.item == *item)
-            })
+            && row
+                .iter()
+                .enumerate()
+                .all(|(at, item)| self.undragged(at) == Some(*item))
     }
 
     /// The height of the whole bar: the band and the row of tabs.
@@ -621,14 +627,14 @@ impl Layout {
 
     /// The separator on the left of the tab at `index`, between it and the
     /// tab before it in the row, or `None` if a label, a counter or nothing
-    /// is before it, or the bar does not show it. The tab that the pointer
-    /// drags goes over the row, and its gap has no separator on either side.
+    /// is before it, or the bar does not show it. What the pointer drags
+    /// goes over the row, and its gap has no separator on either side.
     pub fn separator(&self, index: usize) -> Option<Rect> {
         let slot = self.tab_slots.get(index).copied().flatten()?;
         let before = slot.checked_sub(1)?;
         if self
             .dragged
-            .is_some_and(|dragged| dragged.at == slot || dragged.at == before)
+            .is_some_and(|dragged| (dragged.at..=dragged.at + dragged.len).contains(&slot))
         {
             return None;
         }
@@ -651,7 +657,7 @@ impl Layout {
     /// row does not have it. While the tabs scroll, it may be out of the
     /// strip, in part or all of it.
     pub fn label(&self, group: usize) -> Option<Rect> {
-        self.find(|item| matches!(item, Item::Label { group: of, .. } if of == group))
+        self.find_shown(|item| matches!(item, Item::Label { group: of, .. } if of == group))
             .map(|slot| self.chip(slot))
     }
 
@@ -659,7 +665,7 @@ impl Layout {
     /// looks: its column of the row, with its margins, as far as it is in
     /// the strip.
     pub fn label_area(&self, group: usize) -> Option<Rect> {
-        self.find(|item| matches!(item, Item::Label { group: of, .. } if of == group))
+        self.find_shown(|item| matches!(item, Item::Label { group: of, .. } if of == group))
             .map(|slot| self.column(slot))
     }
 
@@ -673,14 +679,14 @@ impl Layout {
     /// drawn: its chip, as the one of a label. `None` if the row does not
     /// have it.
     pub fn counter(&self, group: usize) -> Option<Rect> {
-        self.find(|item| matches!(item, Item::Counter { group: of, .. } if of == group))
+        self.find_shown(|item| matches!(item, Item::Counter { group: of, .. } if of == group))
             .map(|slot| self.chip(slot))
     }
 
     /// What changes when that counter changes how it looks: its column of
     /// the row, as far as it is in the strip.
     pub fn counter_area(&self, group: usize) -> Option<Rect> {
-        self.find(|item| matches!(item, Item::Counter { group: of, .. } if of == group))
+        self.find_shown(|item| matches!(item, Item::Counter { group: of, .. } if of == group))
             .map(|slot| self.column(slot))
     }
 
@@ -692,8 +698,10 @@ impl Layout {
     /// The line of the colour of the group at `group` below its tabs, as
     /// thick as [`line_width`](Self::line_width), a little above the bottom
     /// of the bar: from the left of its label to the right of its last tab,
-    /// or of the counter of the tabs that it hides. `None` if the row shows
-    /// only its label, or not even that.
+    /// or of the counter of the tabs that it hides, where they are drawn: a
+    /// tab that the pointer drags in the group takes the line with it, and a
+    /// group that it drags, its whole line (subphase 6.5). `None` if the row
+    /// shows only its label, or not even that.
     pub fn line(&self, group: usize) -> Option<Rect> {
         let label = self
             .slots
@@ -706,7 +714,7 @@ impl Layout {
         if last <= label {
             return None;
         }
-        let end = self.slots[last];
+        let (label, end) = (self.shown(label)?, self.shown(last)?);
         let right = match end.item {
             Item::Counter { .. } => self.chip(end).right,
             Item::Tab { .. } | Item::Label { .. } => clamped(
@@ -716,7 +724,7 @@ impl Layout {
         };
         let bottom = coord(self.height().saturating_sub(self.line_gap).into());
         Some(Rect::new(
-            self.chip(self.slots[label]).left,
+            self.chip(label).left,
             bottom - coord(self.line.into()),
             right,
             bottom,
@@ -1112,78 +1120,124 @@ impl Layout {
     }
 
     /// The pointer drags the tab at `index` so that its left side goes to
-    /// `left`, a coordinate of the bar (subphase 6.4). The tab is drawn
-    /// there, as far as it can go: always in the strip, and among the tabs
-    /// of its group if it is in one, or along the whole row if it is not.
-    /// Its slot, the gap that it leaves, goes to the place nearest to where
-    /// it is drawn, where it goes if it is dropped, and which keeps the
-    /// groups whole: a tab outside the groups goes before or after each
-    /// group, its label and all its tabs, and a tab of a group goes among
-    /// its tabs. On a tie, the gap stays. The items between the old gap and
-    /// the new one move a slot to fill it. Returns what changed: where the
-    /// tab was drawn and where it is now, in one area if they touch, or in
-    /// two if they are apart, as after a quick move, so that what is
-    /// between them is not drawn again; and the columns of the items that
-    /// moved, from one gap to the other, as far as they are in the strip.
-    /// The areas are empty where nothing changed. A tab that the bar does
-    /// not show is not dragged, nor is another tab while one is.
+    /// `left`, a coordinate of the bar (subphases 6.4 and 6.5). The only tab
+    /// of a group, which hides none of its tabs, takes its group whole: its
+    /// label goes with it, as in Chrome. The tab is drawn there, as far as
+    /// it can go: always in the strip, and between the first and the last
+    /// places where it can go. Its gap goes to the place nearest to where it
+    /// is drawn, where it goes if it is dropped, and which keeps the groups
+    /// whole: a tab goes anywhere but into a collapsed group, other than the
+    /// one where it is the active tab, and a group goes before or after each
+    /// other group, its label and all its items. On a tie, the gap stays. The
+    /// items between the old gap and the new one move a slot to fill it. A
+    /// tab takes the group of its gap, as Chrome decides it (see
+    /// [`dragged_into`](Self::dragged_into)). Returns what changed: where the
+    /// tab, or its group, was drawn and where it is now, in one area if they
+    /// touch, or in two if they are apart, as after a quick move, so that
+    /// what is between them is not drawn again; and the columns of the items
+    /// that moved, from one gap to the other, and of its gap if the tab
+    /// changed its group, as far as they are in the strip. The areas are
+    /// empty where nothing changed. A tab that the bar does not show is not
+    /// dragged, nor is another tab or group while one is.
     pub fn drag(&mut self, index: usize, left: i32) -> [Rect; 3] {
         let Some(at) = self.tab_slots.get(index).copied().flatten() else {
             return [Rect::EMPTY; 3];
         };
-        let mut dragged = match self.dragged {
-            Some(dragged) if dragged.at == at => dragged,
+        let dragged = match self.dragged {
+            Some(dragged) if self.dragged() == Some(index) => dragged,
             Some(_) => return [Rect::EMPTY; 3],
-            None => Dragged {
-                from: at,
-                at,
-                wanted: left,
-                left: self.slots.get(at).map_or(0, |slot| slot.left),
-            },
+            None => self.block_of(at),
         };
-        let before = self.tab_area(index);
-        dragged.wanted = left;
-        self.dragged = Some(dragged);
-        let gap = self.redrag();
-        let after = self.tab_area(index);
-        let [was, is] = if after == before {
-            [Rect::EMPTY; 2]
-        } else if before.right < after.left || after.right < before.left {
-            [before, after]
-        } else {
-            [before.union(after), Rect::EMPTY]
-        };
-        [was, is, gap]
+        // Its block starts that far on the left of it, from its label.
+        let offset = self.slots[at]
+            .left
+            .saturating_sub(self.slots[dragged.at].left);
+        self.drag_block(dragged, left.saturating_sub(clamped(signed(offset))))
     }
 
-    /// The index of the tab that the pointer drags, if it drags one.
+    /// The pointer drags the group at `group` by its label, so that the left
+    /// side of its chip goes to `left`, a coordinate of the bar (subphase
+    /// 6.5): the label and what the row shows of the group after it go
+    /// together, as [`drag`](Self::drag) takes a tab, and never into another
+    /// group. The bar shows the group collapsed meanwhile, as Chrome and
+    /// Firefox, so its label goes alone. Returns what changed, as
+    /// [`drag`](Self::drag). Nothing is dragged if the row has no label of
+    /// the group, or while the pointer drags something else.
+    pub fn drag_group(&mut self, group: usize, left: i32) -> [Rect; 3] {
+        let Some(at) = self
+            .slots
+            .iter()
+            .position(|slot| matches!(slot.item, Item::Label { group: of, .. } if of == group))
+        else {
+            return [Rect::EMPTY; 3];
+        };
+        let dragged = match self.dragged {
+            Some(dragged) if dragged.at == at => dragged,
+            Some(_) => return [Rect::EMPTY; 3],
+            None => self.block_of(at),
+        };
+        let margin = clamped(self.chips.margin.into());
+        self.drag_block(dragged, left.saturating_sub(margin))
+    }
+
+    /// The index of the tab that the pointer drags, if it drags one, alone
+    /// or with its group, of which it is the only tab.
     pub fn dragged(&self) -> Option<usize> {
+        let dragged = self.dragged?;
+        self.slots
+            .get(dragged.at..dragged.at + dragged.len)?
+            .iter()
+            .find_map(|slot| match slot.item {
+                Item::Tab { index, .. } => Some(index),
+                Item::Label { .. } | Item::Counter { .. } => None,
+            })
+    }
+
+    /// The index of the group that the pointer drags whole, from its label
+    /// or with its only tab, if it drags one (subphase 6.5).
+    pub fn dragged_group(&self) -> Option<usize> {
         match self.slots.get(self.dragged?.at)?.item {
-            Item::Tab { index, .. } => Some(index),
+            Item::Label { group, .. } => Some(group),
+            Item::Tab { .. } | Item::Counter { .. } => None,
+        }
+    }
+
+    /// The group where the tab that the pointer drags goes if it is dropped
+    /// now, as the bar shows it (subphase 6.5), as Chrome decides it
+    /// (`CalculateGroupForDraggedTabs`): between two items of a group, that
+    /// group; right after the last tab of an expanded group, that group if
+    /// the tab leans into it, with its left side a quarter of its width
+    /// before the end of the group, or if it is in the group already, while
+    /// its left side does not go past that end, and the pointer does not
+    /// want it past the end of the row; and otherwise none. `None` too
+    /// while it drags no tab, or a group.
+    pub fn dragged_into(&self) -> Option<usize> {
+        match self.slots.get(self.dragged?.at)?.item {
+            Item::Tab { group, .. } => group,
             Item::Label { .. } | Item::Counter { .. } => None,
         }
     }
 
-    /// The item before the gap of the tab that the pointer drags: the tab
-    /// goes after it if it is dropped now, or first, with `None`. Also
-    /// `None` while no tab is dragged.
+    /// The item before the gap of what the pointer drags: it goes after it
+    /// if it is dropped now, or first, with `None`. Also `None` while the
+    /// pointer drags nothing.
     pub fn drop_after(&self) -> Option<Item> {
         let at = self.dragged?.at;
         self.slots.get(at.checked_sub(1)?).map(|slot| slot.item)
     }
 
-    /// The side of the strip against which the pointer pushes the tab that
-    /// it drags, if the strip hides on that side places where the tab can
-    /// go: the strip scrolls towards it. The pointer pushes it when it wants
-    /// it past that side, even by a pixel: a tab that only touches it, as
-    /// the buttons that scroll leave one, is not pushed.
+    /// The side of the strip against which the pointer pushes what it
+    /// drags, if the strip hides on that side places where it can go: the
+    /// strip scrolls towards it. The pointer pushes it when it wants it past
+    /// that side, even by a pixel: what only touches it, as the buttons that
+    /// scroll leave a tab, is not pushed.
     pub fn pushed(&self) -> Option<Side> {
         let dragged = self.dragged?;
         if !self.overflow {
             return None;
         }
-        let width = i64::from(self.slots.get(dragged.at)?.width);
-        let (low, high) = self.bounds(dragged.at);
+        let width = signed(self.block_width(dragged));
+        let (low, high) = self.bounds(dragged);
         let wanted = i64::from(dragged.wanted).saturating_sub(self.start());
         let scroll = i64::from(self.scroll);
         let end = scroll.saturating_add(self.viewport().into());
@@ -1196,32 +1250,39 @@ impl Layout {
         }
     }
 
-    /// The drag ends, and the tab that the pointer dragged goes back to the
-    /// slot that it had when the drag started: Esc, or the loss of the
-    /// mouse, cancelled it. Returns what changed: where the tab was drawn,
-    /// and the columns from its gap to its slot, as far as they are in the
-    /// strip.
+    /// The drag ends, and what the pointer dragged goes back to where it
+    /// was when the drag started, and a tab to its group: Esc, or the loss
+    /// of the mouse, cancelled it. Returns what changed: where it was
+    /// drawn, and the columns from its gap to its slot, as far as they are
+    /// in the strip.
     pub fn cancel_drag(&mut self) -> [Rect; 2] {
-        let (Some(dragged), Some(index)) = (self.dragged, self.dragged()) else {
+        let Some(dragged) = self.dragged else {
             return [Rect::EMPTY; 2];
         };
-        let drawn = self.tab_area(index);
+        let drawn = self.dragged_area();
         self.dragged = None;
+        if dragged.len == 1
+            && let Some(Item::Tab { group, .. }) =
+                self.slots.get_mut(dragged.at).map(|slot| &mut slot.item)
+        {
+            *group = dragged.group;
+        }
         if dragged.at != dragged.from {
-            let slot = self.slots.remove(dragged.at);
-            self.slots.insert(dragged.from, slot);
+            self.move_block(dragged.at, dragged.len, dragged.from);
             self.place();
         }
         let (first, last) = (dragged.at.min(dragged.from), dragged.at.max(dragged.from));
-        [drawn, self.columns(first, last)]
+        [drawn, self.columns(first, last + dragged.len - 1)]
     }
 
-    /// The drag ends, and the tab that the pointer dragged stays in its gap,
-    /// where the tabs move it, to the place `to` of their order: each tab of
-    /// the row gets its new index. Returns what changed: where the tab was
-    /// drawn, and its slot, as far as they are in the strip.
+    /// The drag of a tab ends, and the tab stays in its gap, in the group
+    /// of its gap, where the tabs move it, to the place `to` of their order:
+    /// each tab of the row gets its new index. Returns what changed: where
+    /// the tab was drawn, and its slot, as far as they are in the strip. A
+    /// group that the pointer drags does not stay: the bar takes the row
+    /// again, once the tabs move the group.
     pub fn drop_dragged(&mut self, to: usize) -> [Rect; 2] {
-        let Some(from) = self.dragged() else {
+        let (Some(from), None) = (self.dragged(), self.dragged_group()) else {
             return [Rect::EMPTY; 2];
         };
         let drawn = self.tab_area(from);
@@ -1390,46 +1451,185 @@ impl Layout {
 
     /// How far the left side of the tab at `index` is from the start of the
     /// row, as it is drawn, and how wide it is, if the bar shows it: where
-    /// its slot is or, while the pointer drags it, where the pointer took it.
+    /// its slot is or, while the pointer drags it, alone or with its group,
+    /// where the pointer took it.
     fn drawn(&self, index: usize) -> Option<(u64, u32)> {
         let at = self.tab_slots.get(index).copied().flatten()?;
-        let slot = self.slots.get(at)?;
-        let left = match self.dragged {
-            Some(dragged) if dragged.at == at => dragged.left,
-            _ => slot.left,
-        };
-        Some((left, slot.width))
+        self.shown(at).map(|slot| (slot.left, slot.width))
     }
 
-    /// Puts the tab that the pointer drags where the pointer wants it, as
-    /// far as it can go, and its gap in the place nearest to it: after the
-    /// pointer moved, or the widths of the row or its scroll changed. The
-    /// tab stays between the first and the last of its places, and in the
-    /// strip. Returns the columns of the items that moved, from where the
-    /// gap was to where it is, with the separator after them, as far as they
-    /// are in the strip; or nothing, if the gap stayed.
+    /// The slot at `at`, where it is drawn: while the pointer drags it, with
+    /// the rest of what it drags, where the pointer took it.
+    fn shown(&self, at: usize) -> Option<Slot> {
+        let mut slot = *self.slots.get(at)?;
+        if let Some(dragged) = self.dragged
+            && (dragged.at..dragged.at + dragged.len).contains(&at)
+        {
+            let into = slot.left.saturating_sub(self.slots[dragged.at].left);
+            slot.left = dragged.left.saturating_add(into);
+        }
+        Some(slot)
+    }
+
+    /// The first slot of the row whose item is `wanted`, where it is drawn.
+    fn find_shown(&self, wanted: impl Fn(Item) -> bool) -> Option<Slot> {
+        let at = self.slots.iter().position(|slot| wanted(slot.item))?;
+        self.shown(at)
+    }
+
+    /// The item at `at` of the row as the tabs have it until the pointer
+    /// drops what it drags: with that where it was, and a tab in the group
+    /// that it had.
+    fn undragged(&self, at: usize) -> Option<Item> {
+        let Some(dragged) = self.dragged else {
+            return self.slots.get(at).map(|slot| slot.item);
+        };
+        let (from, len) = (dragged.from, dragged.len);
+        let now = if (from..from + len).contains(&at) {
+            dragged.at + (at - from)
+        } else {
+            // Its place among the other items, and then in the row with
+            // the block where it is now.
+            let other = if at < from { at } else { at - len };
+            if other < dragged.at {
+                other
+            } else {
+                other + len
+            }
+        };
+        let mut item = self.slots.get(now)?.item;
+        if now == dragged.at
+            && let Item::Tab { group, .. } = &mut item
+        {
+            *group = dragged.group;
+        }
+        Some(item)
+    }
+
+    /// What the pointer drags when it takes the item in the slot at `at`:
+    /// the group of a label whole, its label and the items of the row that
+    /// follow it in the group; the only tab of a group that hides none of
+    /// its tabs, with its label, as in Chrome; or a tab alone, which may
+    /// change its group (subphase 6.5).
+    fn block_of(&self, at: usize) -> Dragged {
+        let item = self.slots[at].item;
+        // How many items of the group of the one at `start` follow it in the
+        // row, with it.
+        let run = |start: usize| {
+            let group = self.slots[start].item.group();
+            self.slots[start..]
+                .iter()
+                .take_while(|slot| slot.item.group() == group)
+                .count()
+        };
+        let (from, len) = match item {
+            Item::Label { .. } => (at, run(at)),
+            Item::Tab { group: Some(_), .. }
+                if at > 0
+                    && matches!(self.slots[at - 1].item, Item::Label { .. })
+                    && run(at - 1) == 2 =>
+            {
+                (at - 1, 2)
+            }
+            Item::Tab { .. } | Item::Counter { .. } => (at, 1),
+        };
+        let group = match item {
+            Item::Tab { group, .. } if len == 1 => group,
+            Item::Tab { .. } | Item::Label { .. } | Item::Counter { .. } => None,
+        };
+        Dragged {
+            from,
+            at: from,
+            len,
+            group,
+            wanted: 0,
+            left: self.slots[from].left,
+        }
+    }
+
+    /// Goes on with the drag of `dragged`, or starts it, with the pointer
+    /// that wants its left side at `wanted`, a coordinate of the bar: see
+    /// [`drag`](Self::drag).
+    fn drag_block(&mut self, dragged: Dragged, wanted: i32) -> [Rect; 3] {
+        self.dragged = Some(dragged);
+        let before = self.dragged_area();
+        self.dragged = Some(Dragged { wanted, ..dragged });
+        let gap = self.redrag();
+        let after = self.dragged_area();
+        let [was, is] = if after == before {
+            [Rect::EMPTY; 2]
+        } else if before.right < after.left || after.right < before.left {
+            [before, after]
+        } else {
+            [before.union(after), Rect::EMPTY]
+        };
+        [was, is, gap]
+    }
+
+    /// What changes when what the pointer drags moves: where it is drawn,
+    /// below the band, with the separator on its right, which belongs to
+    /// the next tab, as far as it is in the strip.
+    fn dragged_area(&self) -> Rect {
+        let Some(dragged) = self.dragged else {
+            return Rect::EMPTY;
+        };
+        let left = self.start().saturating_add(signed(dragged.left));
+        let right = left.saturating_add(signed(self.block_width(dragged)));
+        Rect::new(
+            clamped(left),
+            coord(self.band.into()),
+            clamped(right.saturating_add(1)),
+            coord(self.height().into()),
+        )
+        .intersection(self.strip())
+    }
+
+    /// How wide what the pointer drags is: all its slots.
+    fn block_width(&self, dragged: Dragged) -> u64 {
+        self.slots
+            .get(dragged.at..dragged.at + dragged.len)
+            .map_or(0, |slots| {
+                slots.iter().map(|slot| u64::from(slot.width)).sum()
+            })
+    }
+
+    /// Moves the `len` slots at `from` of the row so that they start at
+    /// `to`, and the ones between move to fill the gap that they leave.
+    fn move_block(&mut self, from: usize, len: usize, to: usize) {
+        if to < from {
+            self.slots[to..from + len].rotate_right(len);
+        } else {
+            self.slots[from..to + len].rotate_left(len);
+        }
+    }
+
+    /// Puts what the pointer drags where the pointer wants it, as far as it
+    /// can go, its gap in the place nearest to it, and a tab in the group of
+    /// its gap: after the pointer moved, or the widths of the row or its
+    /// scroll changed. It stays between the first and the last of its
+    /// places, and in the strip. Returns the columns of the items that
+    /// moved, from where the gap was to where it is, with the separator
+    /// after them, as far as they are in the strip, and, if a tab changed
+    /// its group, its gap and where it is drawn; or nothing, if neither
+    /// changed.
     fn redrag(&mut self) -> Rect {
         let Some(mut dragged) = self.dragged else {
             return Rect::EMPTY;
         };
-        let Some(width) = self.slots.get(dragged.at).map(|slot| slot.width) else {
-            return Rect::EMPTY;
-        };
-        let (low, high) = self.bounds(dragged.at);
-        let mut left = i64::from(dragged.wanted)
-            .saturating_sub(self.start())
-            .min(signed(high))
-            .max(signed(low));
+        let width = self.block_width(dragged);
+        let (low, high) = self.bounds(dragged);
+        let wanted = i64::from(dragged.wanted).saturating_sub(self.start());
+        let mut left = wanted.min(signed(high)).max(signed(low));
         if self.overflow {
             let scroll = i64::from(self.scroll);
             let last = scroll
                 .saturating_add(self.viewport().into())
-                .saturating_sub(width.into());
+                .saturating_sub(signed(width));
             left = left.min(last).max(scroll);
         }
         let left = left.unsigned_abs();
         let mut nearest = (u64::MAX, dragged.at);
-        self.gaps(dragged.at, |gap, at| {
+        self.gaps(dragged, |gap, at| {
             let distance = at.abs_diff(left);
             if distance < nearest.0 || (distance == nearest.0 && gap == dragged.at) {
                 nearest = (distance, gap);
@@ -1439,46 +1639,106 @@ impl Layout {
         dragged.left = left;
         dragged.at = to;
         self.dragged = Some(dragged);
-        if to == from {
-            return Rect::EMPTY;
+        let mut damage = Rect::EMPTY;
+        if to != from {
+            self.move_block(from, dragged.len, to);
+            self.place();
+            damage = self.columns(from.min(to), from.max(to) + dragged.len - 1);
         }
-        let slot = self.slots.remove(from);
-        self.slots.insert(to, slot);
-        self.place();
-        self.columns(from.min(to), from.max(to))
+        // A tab takes the group of its gap (subphase 6.5).
+        let group = self.group_at_gap(dragged, wanted);
+        if let Some(Item::Tab { group: of, .. }) = self.slots.get_mut(to).map(|slot| &mut slot.item)
+            && *of != group
+        {
+            *of = group;
+            damage = damage
+                .union(self.columns(to, to))
+                .union(self.dragged_area());
+        }
+        damage
     }
 
-    /// Calls `visit` with each place where the tab in the slot at `at` can
-    /// go while the pointer drags it, and how far its left side would be
-    /// from the start of the row there: before each other item of the row,
-    /// or after the last one, without splitting a group. A tab outside the
-    /// groups goes before or after the label of each group, its tabs and its
-    /// counter; a tab of a group, after its label or after one of its tabs.
-    /// Each place is the slot that the tab would have there.
-    fn gaps(&self, at: usize, mut visit: impl FnMut(usize, u64)) {
-        let Some(own) = self.slots.get(at).map(|slot| slot.item.group()) else {
+    /// The group of the tab that the pointer drags alone in its gap, which
+    /// is `dragged`, with the pointer that wants its left side `wanted`
+    /// pixels from the start of the row: see
+    /// [`dragged_into`](Self::dragged_into).
+    fn group_at_gap(&self, dragged: Dragged, wanted: i64) -> Option<usize> {
+        let at = dragged.at;
+        let Some(Item::Tab { group: current, .. }) = self.slots.get(at).map(|slot| slot.item)
+        else {
+            return None;
+        };
+        let before = at
+            .checked_sub(1)
+            .and_then(|before| self.slots.get(before))
+            .map(|slot| slot.item);
+        let after = self.slots.get(at + 1).map(|slot| slot.item);
+        let left = before.and_then(Item::group);
+        if left.is_some() && left == after.and_then(Item::group) {
+            return left;
+        }
+        let Some(Item::Tab {
+            group: Some(group), ..
+        }) = before
+        else {
+            return None;
+        };
+        if self.is_collapsed(group) {
+            return None;
+        }
+        // The end of the group.
+        let edge = signed(self.slots[at].left);
+        if after.is_none() && wanted > edge {
+            return None;
+        }
+        let buffer = signed(u64::from(self.slots[at].width) / 4);
+        let edge = if current == Some(group) {
+            edge
+        } else {
+            edge.saturating_sub(buffer)
+        };
+        (signed(dragged.left) <= edge).then_some(group)
+    }
+
+    /// Whether the group at `group` is collapsed, as its label says.
+    fn is_collapsed(&self, group: usize) -> bool {
+        self.slots.iter().any(|slot| {
+            matches!(slot.item, Item::Label { group: of, collapsed: true, .. } if of == group)
+        })
+    }
+
+    /// Calls `visit` with each place where `dragged`, what the pointer
+    /// drags, can go, and how far its left side would be from the start of
+    /// the row there: before each other item of the row, or after the last
+    /// one, without splitting a group. A tab goes anywhere but between two
+    /// items of a collapsed group, other than the one where it is the
+    /// active tab; and a group, before or after each other group, its label
+    /// and all its items. Each place is the first slot that it would have
+    /// there.
+    fn gaps(&self, dragged: Dragged, mut visit: impl FnMut(usize, u64)) {
+        let Some(first) = self.slots.get(dragged.at) else {
             return;
         };
+        let whole = matches!(first.item, Item::Label { .. });
+        let block = dragged.at..dragged.at + dragged.len;
         let mut others = self
             .slots
             .iter()
             .enumerate()
-            .filter(|&(slot, _)| slot != at)
+            .filter(|(at, _)| !block.contains(at))
             .map(|(_, slot)| slot);
-        let (mut before, mut left) = (None::<Item>, 0_u64);
+        // The item before the place, and whether the last label so far is
+        // of a collapsed group.
+        let (mut before, mut left, mut collapsed) = (None::<Item>, 0_u64, false);
         for gap in 0.. {
             let after = others.next();
-            let fits = match own {
-                None => !matches!(
-                    (before, after),
-                    (Some(before), Some(after))
-                        if before.group().is_some() && before.group() == after.item.group()
-                ),
-                Some(group) => matches!(
-                    before,
-                    Some(Item::Label { group: of, .. } | Item::Tab { group: Some(of), .. })
-                        if of == group
-                ),
+            let inside = before
+                .and_then(Item::group)
+                .filter(|group| after.and_then(|after| after.item.group()) == Some(*group));
+            let fits = match inside {
+                None => true,
+                Some(_) if whole => false,
+                Some(group) => !collapsed || dragged.group == Some(group),
             };
             if fits {
                 visit(gap, left);
@@ -1486,18 +1746,24 @@ impl Layout {
             let Some(after) = after else {
                 break;
             };
+            if let Item::Label {
+                collapsed: folded, ..
+            } = after.item
+            {
+                collapsed = folded;
+            }
             left = left.saturating_add(after.width.into());
             before = Some(after.item);
         }
     }
 
-    /// How far the leftmost and the rightmost places where the tab in the
-    /// slot at `at` can go are from the start of the row: see
-    /// [`gaps`](Self::gaps). Its own place is one of them.
-    fn bounds(&self, at: usize) -> (u64, u64) {
-        let here = self.slots.get(at).map_or(0, |slot| slot.left);
+    /// How far the leftmost and the rightmost places where `dragged` can go
+    /// are from the start of the row: see [`gaps`](Self::gaps). Its own
+    /// place is one of them.
+    fn bounds(&self, dragged: Dragged) -> (u64, u64) {
+        let here = self.slots.get(dragged.at).map_or(0, |slot| slot.left);
         let (mut low, mut high) = (here, here);
-        self.gaps(at, |_, left| {
+        self.gaps(dragged, |_, left| {
             low = low.min(left);
             high = high.max(left);
         });
@@ -2592,131 +2858,186 @@ mod tests {
         // Without the gap, the separators come back: the view draws them
         // only between plain tabs.
         assert_eq!(layout.separator(1), Some(Rect::new(276, 10, 277, 26)));
-        // The group keeps its tabs: the first tab, after it, goes to the
-        // third place.
+        // A tab dropped in a group stays in it: the first tab, between the
+        // two of the group, goes to the second place.
         let mut layout = with_group();
         layout.drag(0, 230);
-        assert_eq!(layout.drop_after(), Some(grouped(2, 0)));
+        assert_eq!(layout.drop_after(), Some(grouped(1, 0)));
+        assert_eq!(layout.dragged_into(), Some(0));
         assert_eq!(
-            layout.drop_dragged(2),
-            [Rect::new(230, 0, 406, 32), Rect::new(422, 0, 598, 32)]
+            layout.drop_dragged(1),
+            [Rect::new(230, 0, 406, 32), Rect::new(247, 0, 423, 32)]
         );
+        assert_eq!(layout.dragged_into(), None);
         assert!(layout.has_row(&[
             label(0, 0),
             grouped(0, 0),
             grouped(1, 0),
-            alone(2),
+            grouped(2, 0),
             alone(3),
         ]));
+        // A group that the pointer drags does not stay: the bar takes the
+        // row again.
+        layout.drag_group(0, 600);
+        assert_eq!(layout.drop_dragged(3), [Rect::EMPTY; 2]);
+        assert_eq!(layout.dragged_group(), Some(0));
     }
 
     #[test]
-    fn a_tab_outside_the_groups_goes_before_or_after_each_group() {
+    fn a_tab_goes_into_a_group_between_its_items_and_where_it_leans() {
+        // Tab 0 from 0 of the row, before the label, at 175, and tabs 1, 2
+        // and 3 at 211, 386 and 561, all 175 wide. Its places: 0, after the
+        // label, at 36, and 211, in the group; at its end, 386; and last,
+        // 561.
         let mut layout = with_group();
-        // Its places: first, at 0 of the row, after the group, at 386, and
-        // last, at 561. Halfway to the second one, the gap stays; and the
-        // label between where the tab was and where it is is not drawn
-        // again.
-        assert_eq!(
-            layout.drag(0, 229),
-            [
-                Rect::new(36, 0, 212, 32),
-                Rect::new(229, 0, 405, 32),
-                Rect::EMPTY
-            ]
-        );
-        // A pixel more, and the whole group moves to the left.
-        assert_eq!(
-            layout.drag(0, 230),
-            [
-                Rect::new(229, 0, 406, 32),
-                Rect::EMPTY,
-                Rect::new(36, 0, 598, 32)
-            ]
-        );
-        assert_eq!(layout.tab_order().collect::<Vec<_>>(), [1, 2, 0, 3]);
+        // Halfway to the place after the label, the gap stays, outside.
+        layout.drag(0, 54);
+        assert_eq!(layout.drop_after(), None);
+        assert_eq!(layout.dragged_into(), None);
+        // A pixel more, and the label goes to the left: the tab is in the
+        // group, and the line of the group goes below its gap.
+        layout.drag(0, 55);
+        assert_eq!(layout.drop_after(), Some(label(0, 0)));
+        assert_eq!(layout.dragged_into(), Some(0));
         assert_eq!(layout.label(0), Some(Rect::new(44, 8, 64, 28)));
-        assert_eq!(layout.tab(1), Rect::new(72, 4, 247, 32));
-        assert_eq!(layout.line(0), Some(Rect::new(44, 29, 422, 31)));
-        assert_eq!(layout.separator(2), Some(Rect::new(247, 10, 248, 26)));
-        assert_eq!(layout.separator(3), None);
-        assert_eq!(layout.drop_after(), Some(grouped(2, 0)));
-        // Between the last two places: 473 stays, 474 goes on.
-        layout.drag(0, 509);
-        assert_eq!(layout.tab_order().collect::<Vec<_>>(), [1, 2, 0, 3]);
-        assert_eq!(
-            layout.drag(0, 510),
-            [
-                Rect::new(509, 0, 686, 32),
-                Rect::EMPTY,
-                Rect::new(422, 0, 773, 32)
-            ]
-        );
-        assert_eq!(layout.tab_order().collect::<Vec<_>>(), [1, 2, 3, 0]);
-        assert_eq!(layout.drop_after(), Some(alone(3)));
-        layout.drag(0, 2000);
-        assert_eq!(layout.tab(0), Rect::new(597, 4, 772, 32));
-        layout.cancel_drag();
-        // The last tab, from the right: after the first tab, before the
-        // group, at 175, or first.
-        layout.drag(3, 404);
+        assert_eq!(layout.line(0), Some(Rect::new(44, 29, 597, 31)));
         assert_eq!(layout.tab_order().collect::<Vec<_>>(), [0, 1, 2, 3]);
+        // At the end of the group, it stays in it while its left side does
+        // not go past the end, and the line goes as far as the tab, where it
+        // is drawn.
+        layout.drag(0, 336);
+        assert_eq!(layout.tab_order().collect::<Vec<_>>(), [1, 2, 0, 3]);
+        assert_eq!(layout.drop_after(), Some(grouped(2, 0)));
+        assert_eq!(layout.dragged_into(), Some(0));
+        assert_eq!(layout.line(0), Some(Rect::new(44, 29, 511, 31)));
+        layout.drag(0, 422);
+        assert_eq!(layout.dragged_into(), Some(0));
+        assert_eq!(layout.line(0), Some(Rect::new(44, 29, 597, 31)));
+        // A pixel past it, it leaves the group in the same gap: the gap and
+        // the tab are drawn again, and the line ends at the last tab of the
+        // group.
         assert_eq!(
-            layout.drag(3, 403),
+            layout.drag(0, 423),
             [
-                Rect::new(403, 0, 580, 32),
+                Rect::new(422, 0, 599, 32),
                 Rect::EMPTY,
-                Rect::new(211, 0, 773, 32)
+                Rect::new(422, 0, 599, 32)
             ]
         );
-        assert_eq!(layout.tab_order().collect::<Vec<_>>(), [0, 3, 1, 2]);
-        assert_eq!(layout.drop_after(), Some(alone(0)));
+        assert_eq!(layout.dragged_into(), None);
+        assert_eq!(layout.line(0), Some(Rect::new(44, 29, 422, 31)));
+        assert_eq!(layout.drop_after(), Some(grouped(2, 0)));
+        // Back, it goes into it again only once it leans into it by a
+        // quarter of its width, 43 pixels: at 343 of the row.
+        layout.drag(0, 380);
+        assert_eq!(layout.dragged_into(), None);
+        layout.drag(0, 379);
+        assert_eq!(layout.dragged_into(), Some(0));
+        // The row is the same until it is dropped, with the tab outside the
+        // group.
         assert!(layout.has_row(&[
             alone(0),
             label(0, 0),
             grouped(1, 0),
             grouped(2, 0),
-            alone(3),
+            alone(3)
         ]));
-        layout.drag(3, 0);
-        assert_eq!(layout.tab_order().collect::<Vec<_>>(), [3, 0, 1, 2]);
-        assert_eq!(layout.drop_after(), None);
-    }
-
-    #[test]
-    fn a_tab_of_a_group_moves_only_among_its_tabs() {
-        let mut layout = with_group();
-        // From the right of the label, at 211 of the row, to 386, where the
-        // next tab of the group ends: where it is, nothing changes.
-        assert_eq!(layout.drag(1, 0), [Rect::EMPTY; 3]);
-        assert_eq!(layout.dragged(), Some(1));
-        assert_eq!(layout.tab(1), Rect::new(247, 4, 422, 32));
-        assert_eq!(
-            layout.drag(1, 2000),
-            [
-                Rect::new(247, 0, 598, 32),
-                Rect::EMPTY,
-                Rect::new(247, 0, 598, 32)
-            ]
-        );
-        assert_eq!(layout.tab(1), Rect::new(422, 4, 597, 32));
-        assert_eq!(layout.tab_order().collect::<Vec<_>>(), [0, 2, 1, 3]);
-        assert_eq!(layout.drop_after(), Some(grouped(2, 0)));
-        // The line stays below the whole group.
+        assert!(!layout.has_row(&[
+            label(0, 0),
+            grouped(1, 0),
+            grouped(2, 0),
+            grouped(0, 0),
+            alone(3)
+        ]));
+        // Last: outside the groups.
+        layout.drag(0, 2000);
+        assert_eq!(layout.drop_after(), Some(alone(3)));
+        assert_eq!(layout.dragged_into(), None);
+        // Cancelled, it goes back outside the group.
+        layout.drag(0, 379);
+        assert_eq!(layout.dragged_into(), Some(0));
+        layout.cancel_drag();
+        assert_eq!(layout.dragged_into(), None);
+        assert!(layout.has_row(&[
+            alone(0),
+            label(0, 0),
+            grouped(1, 0),
+            grouped(2, 0),
+            alone(3)
+        ]));
         assert_eq!(layout.line(0), Some(Rect::new(219, 29, 597, 31)));
-        // Back to the first place of the group, after its label, from the
-        // middle, 298.5 of the row.
-        layout.drag(1, 335);
-        assert_eq!(layout.tab_order().collect::<Vec<_>>(), [0, 2, 1, 3]);
-        layout.drag(1, 334);
-        assert_eq!(layout.tab_order().collect::<Vec<_>>(), [0, 1, 2, 3]);
-        assert_eq!(layout.drop_after(), Some(label(0, 0)));
     }
 
     #[test]
-    fn a_collapsed_group_goes_by_whole_and_its_active_tab_stays() {
-        // Tabs 1 and 3 are hidden: tab 0 from 36 to 255, the label to 291,
-        // tab 2 to 510, the counter to 552, and tab 4 to 771.
+    fn a_tab_of_a_group_leaves_it_where_it_leans_out_of_it() {
+        // Tab 1, the first of the group, from 211 of the row: before the
+        // label, at 175, it is out of the group, and after it, at 211, in
+        // it. Halfway, at 193, the gap stays: a tie.
+        let mut layout = with_group();
+        layout.drag(1, 229);
+        assert_eq!(layout.drop_after(), Some(label(0, 0)));
+        assert_eq!(layout.dragged_into(), Some(0));
+        layout.drag(1, 228);
+        assert_eq!(layout.drop_after(), Some(alone(0)));
+        assert_eq!(layout.dragged_into(), None);
+        // The label goes to the right of its gap, and its line starts there.
+        assert_eq!(layout.label(0), Some(Rect::new(394, 8, 414, 28)));
+        assert_eq!(layout.line(0), Some(Rect::new(394, 29, 597, 31)));
+        layout.cancel_drag();
+        // Tab 2, the last one, from 386: in its place it is in the group, and
+        // a pixel to the right it leaves it; back, it goes into it again
+        // only by a quarter of its width.
+        layout.drag(2, 422);
+        assert_eq!(layout.dragged_into(), Some(0));
+        layout.drag(2, 423);
+        assert_eq!(layout.dragged_into(), None);
+        assert_eq!(layout.drop_after(), Some(grouped(1, 0)));
+        layout.drag(2, 422);
+        assert_eq!(layout.dragged_into(), None);
+        layout.drag(2, 379);
+        assert_eq!(layout.dragged_into(), Some(0));
+        // A gap between two tabs of the group is always in it.
+        layout.drag(2, 250);
+        assert_eq!(layout.drop_after(), Some(label(0, 0)));
+        assert_eq!(layout.dragged_into(), Some(0));
+    }
+
+    #[test]
+    fn a_tab_leaves_a_group_at_the_end_of_the_row_once_the_pointer_wants_it_past_it() {
+        // Tab 0, a label and tabs 1 and 2 of 233: the group ends the row, at
+        // 735.
+        let mut layout = with_row(&[alone(0), label(0, 0), grouped(1, 0), grouped(2, 0)]);
+        assert_eq!(layout.tab_width(), 233);
+        // Tab 0 goes no further than the end of the group, at 502 of the
+        // row; there, it leans into it at 444.
+        layout.drag(0, 2000);
+        assert_eq!(layout.tab(0), Rect::new(538, 4, 771, 32));
+        assert_eq!(layout.drop_after(), Some(grouped(2, 0)));
+        assert_eq!(layout.dragged_into(), None);
+        layout.drag(0, 481);
+        assert_eq!(layout.dragged_into(), None);
+        layout.drag(0, 480);
+        assert_eq!(layout.dragged_into(), Some(0));
+        // In it, it stays where it can go no further, until the pointer
+        // wants it past the end of the row.
+        layout.drag(0, 538);
+        assert_eq!(layout.dragged_into(), Some(0));
+        layout.drag(0, 539);
+        assert_eq!(layout.tab(0), Rect::new(538, 4, 771, 32));
+        assert_eq!(layout.dragged_into(), None);
+        layout.cancel_drag();
+        // So does the last tab of the group.
+        layout.drag(2, 538);
+        assert_eq!(layout.dragged_into(), Some(0));
+        layout.drag(2, 539);
+        assert_eq!(layout.dragged_into(), None);
+        assert_eq!(layout.drop_after(), Some(grouped(1, 0)));
+    }
+
+    #[test]
+    fn a_tab_jumps_a_collapsed_group_whose_active_tab_can_leave_it() {
+        // Tabs 1 and 3 are hidden: tab 0 from 0 of the row to 219, the label
+        // to 255, tab 2 to 474, the counter to 516, and tab 4 to 735.
         let row = [
             alone(0),
             folded(0, 0),
@@ -2725,12 +3046,26 @@ mod tests {
             alone(4),
         ];
         let mut layout = with_row(&row);
-        // The active tab of a collapsed group has no other place.
-        assert_eq!(layout.drag(2, 0), [Rect::EMPTY; 3]);
-        assert_eq!(layout.drag(2, 2000), [Rect::EMPTY; 3]);
-        assert_eq!(layout.tab(2), Rect::new(291, 4, 510, 32));
+        // The active tab of the collapsed group stays in it in its place,
+        // between the label and the counter, and goes out of it anywhere
+        // else; the counter stays until it is dropped.
+        layout.drag(2, 291);
+        assert_eq!(layout.dragged_into(), Some(0));
+        layout.drag(2, 2000);
+        assert_eq!(layout.drop_after(), Some(alone(4)));
+        assert_eq!(layout.dragged_into(), None);
+        assert_eq!(layout.counter(0), Some(Rect::new(299, 8, 325, 28)));
+        layout.drag(2, -100);
+        assert_eq!(layout.drop_after(), None);
+        assert_eq!(layout.dragged_into(), None);
+        layout.drag(2, 292);
+        assert_eq!(layout.drop_after(), Some(folded(0, 0)));
+        assert_eq!(layout.dragged_into(), Some(0));
+        assert!(layout.has_row(&row));
         layout.cancel_drag();
-        // The first tab goes after the counter, at 297 of the row, from 149.
+        // Another tab goes before the label or after the counter, outside
+        // the group: tab 0 goes after the counter, at 297 of the row, from
+        // 149.
         layout.drag(0, 184);
         assert_eq!(layout.tab_order().collect::<Vec<_>>(), [0, 2, 4]);
         layout.drag(0, 185);
@@ -2739,7 +3074,7 @@ mod tests {
             layout.drop_after(),
             Some(Item::Counter { group: 0, text: 14 })
         );
-        assert!(layout.has_row(&row));
+        assert_eq!(layout.dragged_into(), None);
         layout.cancel_drag();
         // The last one, before the label, at 219, from 367.
         layout.drag(4, 404);
@@ -2747,14 +3082,150 @@ mod tests {
         layout.drag(4, 403);
         assert_eq!(layout.tab_order().collect::<Vec<_>>(), [0, 4, 2]);
         assert_eq!(layout.drop_after(), Some(alone(0)));
+        assert_eq!(layout.dragged_into(), None);
         // A group collapsed without the active tab has only its label: a tab
-        // goes right after it. The label is 63 wide, from 276.
+        // goes right after it, outside it. The label is 63 wide, from 276.
         let mut layout = with_row(&[alone(0), folded(0, 35), alone(3)]);
         layout.drag(0, 67);
         assert_eq!(layout.drop_after(), None);
         layout.drag(0, 68);
         assert_eq!(layout.drop_after(), Some(folded(0, 35)));
+        assert_eq!(layout.dragged_into(), None);
         assert_eq!(layout.label(0), Some(Rect::new(44, 8, 91, 28)));
+    }
+
+    #[test]
+    fn the_only_tab_of_a_group_takes_its_label_along_and_never_into_another_group() {
+        // Tabs of (736 - 72) / 5 = 132: tab 0 from 0 of the row, the label
+        // of the first group at 132, its only tab, 1, at 168, tab 2 at 300,
+        // the label of the second group at 432, and its tabs, 3 and 4, at
+        // 468 and 600.
+        let row = [
+            alone(0),
+            label(0, 0),
+            grouped(1, 0),
+            alone(2),
+            label(1, 0),
+            grouped(3, 1),
+            grouped(4, 1),
+        ];
+        let mut layout = with_row(&row);
+        assert_eq!(layout.tab_width(), 132);
+        // Tab 1 takes its label: the tab after them has no separator.
+        layout.drag(1, 204);
+        assert_eq!(layout.dragged_group(), Some(0));
+        assert_eq!(layout.separator(2), None);
+        // The group, from 132, goes to 264, after tab 2, once it is nearer
+        // that place, and the label is drawn with the tab, with its line.
+        layout.drag(1, 270);
+        assert_eq!(layout.drop_after(), Some(alone(0)));
+        assert_eq!(
+            layout.drag(1, 271),
+            [
+                Rect::new(234, 0, 404, 32),
+                Rect::EMPTY,
+                Rect::new(168, 0, 469, 32)
+            ]
+        );
+        assert_eq!(layout.dragged(), Some(1));
+        assert_eq!(layout.dragged_group(), Some(0));
+        assert_eq!(layout.dragged_into(), None);
+        assert_eq!(layout.drop_after(), Some(alone(2)));
+        assert_eq!(layout.tab(1), Rect::new(271, 4, 403, 32));
+        assert_eq!(layout.label(0), Some(Rect::new(243, 8, 263, 28)));
+        assert_eq!(layout.line(0), Some(Rect::new(243, 29, 403, 31)));
+        assert_eq!(layout.tab(2), Rect::new(168, 4, 300, 32));
+        // It goes before or after the other group, never into it.
+        layout.drag(1, 2000);
+        assert_eq!(layout.drop_after(), Some(grouped(4, 1)));
+        assert_eq!(layout.tab(1), Rect::new(636, 4, 768, 32));
+        assert!(layout.has_row(&row));
+        layout.cancel_drag();
+        assert_eq!(layout.dragged(), None);
+        assert_eq!(layout.label(0), Some(Rect::new(176, 8, 196, 28)));
+        assert!(layout.has_row(&row));
+    }
+
+    #[test]
+    fn a_group_dragged_by_its_label_goes_around_the_other_groups() {
+        // The first group collapsed, as the bar shows it while its label is
+        // dragged: tab 0 from 0 of the row, its label at 132, tab 2 at 168,
+        // the label of the other group at 300, its tabs, 3 and 4, at 336 and
+        // 468, and tab 5 at 600. The places of the label: 0, its own, 132,
+        // 264, before the other group, after it, at 564, and last, at 696.
+        let row = [
+            alone(0),
+            folded(0, 0),
+            alone(2),
+            label(1, 0),
+            grouped(3, 1),
+            grouped(4, 1),
+            alone(5),
+        ];
+        let mut layout = with_row(&row);
+        assert_eq!(layout.label(0), Some(Rect::new(176, 8, 196, 28)));
+        // The pointer keeps the left side of the chip where it wants it.
+        assert_eq!(layout.drag_group(0, 176), [Rect::EMPTY; 3]);
+        assert_eq!(layout.dragged_group(), Some(0));
+        assert_eq!(layout.dragged(), None);
+        assert_eq!(layout.dragged_into(), None);
+        layout.drag_group(0, 244);
+        assert_eq!(layout.label(0), Some(Rect::new(244, 8, 264, 28)));
+        assert_eq!(layout.drop_after(), Some(alone(2)));
+        // Past the label of the other group, it does not go into it, until
+        // it is nearer its end.
+        layout.drag_group(0, 458);
+        assert_eq!(layout.drop_after(), Some(alone(2)));
+        layout.drag_group(0, 459);
+        assert_eq!(layout.drop_after(), Some(grouped(4, 1)));
+        assert_eq!(layout.label(1), Some(Rect::new(308, 8, 328, 28)));
+        layout.drag_group(0, 2000);
+        assert_eq!(layout.drop_after(), Some(alone(5)));
+        assert_eq!(layout.label(0), Some(Rect::new(740, 8, 760, 28)));
+        assert!(layout.has_row(&row));
+        // Cancelled, it goes back: where it was drawn, and the columns from
+        // its gap to its place, are drawn again.
+        assert_eq!(
+            layout.cancel_drag(),
+            [Rect::new(732, 0, 769, 32), Rect::new(168, 0, 769, 32)]
+        );
+        assert_eq!(layout.label(0), Some(Rect::new(176, 8, 196, 28)));
+        // A tab cannot drag while the group does, and the other way round.
+        layout.drag_group(0, 300);
+        assert_eq!(layout.drag(0, 100), [Rect::EMPTY; 3]);
+        assert_eq!(layout.drag_group(1, 100), [Rect::EMPTY; 3]);
+        layout.cancel_drag();
+        layout.drag(0, 100);
+        assert_eq!(layout.drag_group(0, 300), [Rect::EMPTY; 3]);
+        // Without its label in the row, a group is not dragged.
+        layout.cancel_drag();
+        assert_eq!(layout.drag_group(7, 300), [Rect::EMPTY; 3]);
+        assert_eq!(layout.dragged_group(), None);
+    }
+
+    #[test]
+    fn a_dragged_group_pushes_the_strip_on_its_sides() {
+        // The label of a group, its three tabs and seven more: a row of 1036
+        // in a strip of 688, from 60 to 748. The group, 336 wide, goes in
+        // front of each of the seven tabs, or after them.
+        let mut row = vec![label(0, 0)];
+        row.extend((0..3).map(|index| grouped(index, 0)));
+        row.extend((3..10).map(alone));
+        let mut layout = with_row(&row);
+        assert_eq!(layout.max_scroll(), 348);
+        layout.drag_group(0, 2000);
+        assert_eq!(layout.label(0), Some(Rect::new(420, 8, 440, 28)));
+        assert_eq!(layout.tab(2), Rect::new(648, 4, 748, 32));
+        assert_eq!(layout.drop_after(), Some(alone(6)));
+        assert_eq!(layout.pushed(), Some(Side::Right));
+        assert!(layout.step(Side::Right));
+        assert_eq!(layout.label(0), Some(Rect::new(420, 8, 440, 28)));
+        assert!(layout.scroll_by(1000));
+        assert_eq!(layout.drop_after(), Some(alone(9)));
+        assert_eq!(layout.pushed(), None);
+        layout.drag_group(0, -100);
+        assert_eq!(layout.label(0), Some(Rect::new(68, 8, 88, 28)));
+        assert_eq!(layout.pushed(), Some(Side::Left));
     }
 
     #[test]
@@ -2804,36 +3275,6 @@ mod tests {
         let mut layout = three();
         layout.drag(0, -100);
         assert_eq!(layout.pushed(), None);
-    }
-
-    #[test]
-    fn a_tab_of_a_group_pushes_the_strip_only_towards_places_of_its_group() {
-        // The label of a group, its three tabs and seven more: a row of 1036
-        // in a strip of 688. The tabs of the group go from 36 to 336.
-        let mut row = vec![label(0, 0)];
-        row.extend((0..3).map(|index| grouped(index, 0)));
-        row.extend((3..10).map(alone));
-        let mut layout = with_row(&row);
-        assert_eq!(layout.max_scroll(), 348);
-        layout.drag(0, 2000);
-        assert_eq!(layout.tab(0), Rect::new(296, 4, 396, 32));
-        assert_eq!(layout.pushed(), None);
-        layout.cancel_drag();
-        // With the start of the group hidden, towards it.
-        assert!(layout.scroll_by(100));
-        layout.drag(0, -50);
-        assert_eq!(layout.tab(0), Rect::new(60, 4, 160, 32));
-        assert_eq!(layout.pushed(), Some(Side::Left));
-        assert!(layout.step(Side::Left));
-        assert_eq!(layout.scroll(), 36);
-        assert_eq!(layout.tab(0), Rect::new(60, 4, 160, 32));
-        assert_eq!(layout.pushed(), None);
-        // With all the places of the group out of the strip, the tab stays
-        // in it, on the side of the group, and the pointer pushes it there.
-        assert!(layout.scroll_by(1000));
-        assert_eq!(layout.scroll(), 348);
-        assert_eq!(layout.tab(0), Rect::new(60, 4, 160, 32));
-        assert_eq!(layout.pushed(), Some(Side::Left));
     }
 
     #[test]

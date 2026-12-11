@@ -5107,28 +5107,6 @@ mod tests {
     }
 
     #[test]
-    fn the_active_tab_of_a_collapsed_group_has_no_other_place_to_go() {
-        // The second tab of "build", the third one, is shown, and its group
-        // collapses: the row has the label, the tab and the counter.
-        let (mut bar, mut tabs, build) = groups();
-        let third = id(&tabs, 2);
-        tabs.activate(third).unwrap();
-        tabs.collapse_group(build).unwrap();
-        bar.groups_changed(&tabs);
-        let tab = bar.layout().tab(2);
-        let at = Point::new(tab.left + 20, 20);
-        press(&mut bar, &tabs, at);
-        // Wherever the pointer takes it, it stays after the label, and
-        // nothing moves when it is dropped.
-        for x in [at.x + 60, at.x - 60, 0, 1015] {
-            bar.moved(&tabs, Point::new(x, 20));
-            assert!(bar.is_dragging());
-            assert_eq!(bar.layout().tab(2), tab);
-        }
-        assert_eq!(bar.up(&tabs, Button::Left), None);
-    }
-
-    #[test]
     fn a_dragged_tab_goes_over_the_others_and_its_gap_has_no_separators() {
         // Four tabs of 184: from 36, 220, 404 and 588.
         let (mut bar, tabs) = bar(&["a", "b", "c", "d"]);
