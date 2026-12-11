@@ -1,6 +1,5 @@
 //! A window, its tabs and the groups of its tabs.
 
-use std::cmp::Ordering;
 use std::ops::Range;
 
 use super::{Error, Group, GroupColor, GroupId, TabId, WindowId};
@@ -413,6 +412,55 @@ impl<T> Window<T> {
         Ok(())
     }
 
+    /// Moves a tab to the position `to` of the tab bar, counted from 0, and
+    /// puts it in `group`, or in none, as Chrome does with a tab that the
+    /// pointer drags (`MoveSelectedTabsTo`): the bar chooses its group from
+    /// where the tab leans (subphase 6.5). The tabs between its old and its
+    /// new position move one place to fill the gap, and the active tab stays
+    /// the same tab.
+    ///
+    /// The tabs of each group stay together: between two tabs of a group,
+    /// the tab can only go into that group; and it goes into a group only
+    /// next to another tab of it, unless it is its only tab, which takes its
+    /// group where it goes.
+    pub fn move_tab_into(
+        &mut self,
+        id: TabId,
+        to: usize,
+        group: Option<GroupId>,
+    ) -> Result<(), Error> {
+        let from = self.find(id)?;
+        let count = self.tabs.len();
+        if to >= count {
+            return Err(Error::OutOfRange { index: to, count });
+        }
+        if let Some(group) = group {
+            self.group(group).ok_or(Error::NoSuchGroup(group))?;
+        }
+        let (left, right) = self.neighbours(from, to);
+        if let Some(other) = left
+            && left == right
+            && group != left
+        {
+            return Err(Error::SplitsGroup {
+                index: to,
+                group: other,
+            });
+        }
+        if let Some(wanted) = group
+            && left != group
+            && right != group
+            && !(self.tabs[from].group == group && self.group_range_at(from, wanted).len() == 1)
+        {
+            return Err(Error::ApartFromGroup {
+                index: to,
+                group: wanted,
+            });
+        }
+        self.place(from, to, group);
+        Ok(())
+    }
+
     /// Activates a tab, and answers the change, or `None` if it was already
     /// the active tab. A tab of a collapsed group leaves its group collapsed:
     /// the bar shows it next to its group, as Firefox does (ADR 0044).
@@ -692,12 +740,10 @@ impl<T> Window<T> {
     /// it.
     fn group_after_move(&self, from: usize, to: usize) -> Option<GroupId> {
         let own = self.tabs[from].group;
-        let group_at = |index: usize| self.tabs.get(index).and_then(|tab| tab.group);
-        let (left, right) = match to.cmp(&from) {
-            Ordering::Greater => (group_at(to), group_at(to + 1)),
-            Ordering::Less => (to.checked_sub(1).and_then(group_at), group_at(to)),
-            Ordering::Equal => return own,
-        };
+        if to == from {
+            return own;
+        }
+        let (left, right) = self.neighbours(from, to);
         if own == left || own == right {
             own
         } else if left.is_some() && left == right {
@@ -707,6 +753,16 @@ impl<T> Window<T> {
         } else {
             own
         }
+    }
+
+    /// The groups of the tabs on the left and on the right of the position
+    /// `to` once the tab at `from` moves there, if there are tabs there, and
+    /// they are in groups.
+    fn neighbours(&self, from: usize, to: usize) -> (Option<GroupId>, Option<GroupId>) {
+        let group_at = |index: usize| self.tabs.get(index).and_then(|tab| tab.group);
+        // The tabs after `from` go a place to the left without it.
+        let at = |place: usize| group_at(if place < from { place } else { place + 1 });
+        (to.checked_sub(1).and_then(at), at(to))
     }
 
     /// Moves the tab at `from` to the position `to`, and puts it in `group`.
