@@ -18,25 +18,32 @@ order of the tabs from the programs that Ctrl+1 to Ctrl+5 show.
 It checks, with what each step draws, as the frame log tells, that
 (subphase 6.4):
 
-- the pointer up to 4 pixels away from where the left button went down on a
-  tab, the threshold of Windows by default (SM_CXDRAG and SM_CYDRAG), on
-  either axis, does not move the tab; and 5 pixels away, the tab follows
-  it, and only where it was and where it is are drawn again;
-- the tab stays in its place until it covers half of the next one, and a
-  pixel more moves the next one into its place, which draws only the two
-  tabs; when the button goes up, the tabs move the tab there, and only the
-  two tabs are drawn again;
-- a tab outside the groups goes past a group only when it covers half of
-  it, and then the whole group moves; Esc puts the tab back, and its
-  program gets neither Esc nor its release, while it gets the Esc typed
-  without a drag; nothing moves until the button goes up;
+- the pointer up to the threshold of Windows away from where the left
+  button went down on a tab (SM_CXDRAG and SM_CYDRAG for the scale of the
+  window, 4 pixels by default), on either axis, does not move the tab; and
+  a pixel more, the tab follows it, and only where it was and where it is
+  are drawn again;
+- the next tab stays in its place until the dragged one covers half of it,
+  and a pixel more moves it into the gap, which draws only the two tabs;
+  when the button goes up, the tabs move the tab there, and only the two
+  tabs are drawn again;
+- a tab outside the groups goes past a group only when it covers more than
+  half of it, and then the whole group moves;
+- an Esc that went down before the drag does nothing to it while it
+  repeats, whether it went down for the program or for meiga; a new one
+  puts the tab back, and nothing gets it, neither while it repeats nor when
+  it goes up; nothing moves until the button goes up;
 - a tab of a group stays among the tabs of its group, however far the
   pointer goes;
 - the loss of the mouse (WM_CANCELMODE) puts the tab back too;
-- in a window too narrow for the tabs, with the pointer below the bar and
-  past the left side of the strip, the strip scrolls an item at once, and
-  another one every 100 ms, until its start, and the tab goes first when
-  the button goes up;
+- while the name of the dragged tab is edited, after Ctrl+Shift+R, the Esc
+  that puts the tab back does not end the editing while it repeats;
+- in a window too narrow for the tabs, a tab that only touches the left
+  side of the strip does not scroll it; a pixel past it, with the pointer
+  below the bar, the strip scrolls an item at once, and another one every
+  100 ms, until its start, and the tab goes first when the button goes
+  up; and Esc, once the strip scrolled, brings the tab that is shown back
+  into view;
 - while nothing changes, nothing is drawn;
 - the window closes, and meiga.exe ends with exit code 0.
 
@@ -286,14 +293,20 @@ $WM_LBUTTONUP = 0x0202
 $MK_LBUTTON = 0x0001
 $WM_KEYDOWN = 0x0100
 $WM_KEYUP = 0x0101
+$VK_RETURN = 0x0D
 $VK_ESCAPE = 0x1B
+$VK_Q = 0x51
+$VK_R = 0x52
 $VK_Z = 0x5A
 $MAPVK_VK_TO_VSC = 0
+$SM_CXDRAG = 68
+$SM_CYDRAG = 69
 $SWP_NOMOVE = 0x0002
 $SWP_NOZORDER = 0x0004
 $SWP_NOACTIVATE = 0x0010
-# The keys that Ctrl sets down: Ctrl and the left Ctrl.
+# The keys that Ctrl sets down: Ctrl and the left Ctrl; and Shift.
 $ctrlKeys = 0x11, 0xA2
+$shiftKeys = 0x10, 0xA0
 $THREAD_PRIORITY_NORMAL = 0
 $THREAD_PRIORITY_BELOW_NORMAL = -1
 # The console of each tab: the one of the ConPTY of meiga, or the one of
@@ -315,11 +328,14 @@ Add-Type -Namespace MeigaCheck -Name Console -MemberDefinition @"
 "@
 $in = [MeigaCheck.Console]::GetStdHandle(-10)
 # Up to 64 INPUT_RECORD of 20 bytes: the type of the event in the first two
-# and, for a key, whether it goes down from byte 4, and its virtual-key code
-# from byte 10.
+# and, for a key, whether it goes down from byte 4, how many times from byte
+# 8, and its virtual-key code from byte 10. The console adds a key that goes
+# down again, as while it repeats, to the count of the last record if the
+# program has not read it yet and that key is down in it.
 $records = [byte[]]::new(20 * 64)
 # The keys that reach the program until Z goes up: the virtual-key code of
-# each one, with + when it goes down and - when it goes up.
+# each one, with + when it goes down, as many times as it did, and - when it
+# goes up.
 function Read-Keys {
     $keys = [Collections.Generic.List[string]]::new()
     while ($true) {
@@ -328,8 +344,11 @@ function Read-Keys {
         for ($at = 0; $at -lt 20 * $read; $at += 20) {
             if ([BitConverter]::ToUInt16($records, $at) -ne 1) { continue }
             $down = [BitConverter]::ToInt32($records, $at + 4) -ne 0
+            $times = if ($down) { [Math]::Max(1, [BitConverter]::ToUInt16($records, $at + 8)) } else { 1 }
             $key = [BitConverter]::ToUInt16($records, $at + 10)
-            $keys.Add("$key$(if ($down) { '+' } else { '-' })")
+            foreach ($time in 1..$times) {
+                $keys.Add("$key$(if ($down) { '+' } else { '-' })")
+            }
             if ($key -eq 0x5A -and -not $down) { return $keys -join ' ' }
         }
     }
@@ -484,6 +503,30 @@ function Assert-Within([int]$From, $Rect, [string]$What) {
     }
 }
 
+# Waits until meiga stops drawing, and checks that it drew nothing after the
+# first $From lines of the log; otherwise throws $What.
+function Assert-Nothing([int]$From, [string]$What) {
+    Wait-Quiet 400
+    $frames = @(Get-Frames $From)
+    if ($frames.Count -gt 0) {
+        Show-Lines $frames
+        throw "$What drew $($frames.Count) frames, instead of none."
+    }
+}
+
+# Whether the frame $Frame drew the whole bar of $Sizes, in one area.
+function Test-Whole($Frame, $Sizes) {
+    $areas = @(Get-Areas $Frame)
+    $areas.Count -eq 1 -and $areas[0].Left -eq 0 -and $areas[0].Top -eq 0 -and
+    $areas[0].Right -eq $Sizes.Bar.Right -and $areas[0].Bottom -eq $Sizes.Bar.Bottom
+}
+
+# The title of the window, which is the one of the tab that is shown.
+function Get-Title {
+    $process.Refresh()
+    $process.MainWindowTitle
+}
+
 # The reports of the script of the first tab.
 function Get-Reports {
     if (-not (Test-Path -LiteralPath $reports)) { return @() }
@@ -629,6 +672,19 @@ function Get-Scaled([int]$Pixels) {
     [int][Math]::Max(1, [Math]::Floor(($Pixels * $dpi + 48) / 96))
 }
 
+# The threshold of a drag, as meiga reads it (see
+# crates/meiga-win/src/window.rs): SM_CXDRAG and SM_CYDRAG for the scale of
+# the window, which Windows does not scale, 4 pixels by default; for 0, the
+# one by default, and for a negative one, its absolute value. Returns the
+# pixels on each axis, horizontal and vertical.
+function Get-Threshold {
+    $dpi = $api::GetDpiForWindow($window)
+    foreach ($index in $SM_CXDRAG, $SM_CYDRAG) {
+        $pixels = [Math]::Abs($api::GetSystemMetricsForDpi($index, $dpi))
+        if ($pixels -eq 0) { 4 } else { $pixels }
+    }
+}
+
 # The band above the row of tabs, where the pointer resizes the window, as
 # meiga computes it (see crates/meiga-win/src/window.rs): as high as the
 # frame that Windows gives a window to resize it, while the window has the
@@ -747,12 +803,33 @@ function Split-Input {
     }
 }
 
-# The messages of the key $Code going down and up, as Windows gives them.
-function Get-Tap([int]$Code) {
+# The message of the key $Code going down, or down again while it repeats,
+# with $Repeat, or up, as Windows gives it.
+function Get-Key([int]$Code, [bool]$Down, [bool]$Repeat) {
     $scan = $api::MapVirtualKeyExW($Code, $MAPVK_VK_TO_VSC, $api::GetKeyboardLayout($thread))
     [long]$bits = 1 -bor ($scan -shl 16)
-    # Going up: the key was down (bit 30), and goes up (bit 31).
-    $WM_KEYDOWN, $Code, $bits, $WM_KEYUP, $Code, ($bits -bor 0xC0000000L)
+    if ($Down) {
+        # The key was down (bit 30).
+        if ($Repeat) { $bits = $bits -bor 0x40000000L }
+        $WM_KEYDOWN, $Code, $bits
+    }
+    else {
+        # The key was down (bit 30), and goes up (bit 31).
+        $WM_KEYUP, $Code, ($bits -bor 0xC0000000L)
+    }
+}
+
+# The messages of the key $Code going down and up, as Windows gives them.
+function Get-Tap([int]$Code) {
+    @(Get-Key $Code $true $false) + @(Get-Key $Code $false $false)
+}
+
+# Posts the key messages $Messages at once, with the keys of $Down down and
+# no other (see PostAll). The input has to be shared as for Send-Ctrl.
+function Send-Keys([long[]]$Messages, [int[]]$Down = @()) {
+    $state = [byte[]]::new(256)
+    foreach ($key in $Down) { $state[$key] = 0x80 }
+    $api::PostAll($window, $thread, $Messages, $state)
 }
 
 # Types Ctrl+$Key, such as Ctrl+D2, Ctrl+2: posts the messages of $Key
@@ -928,31 +1005,32 @@ try {
     Write-Host "OK: the row has the first tab, the label of the group, its two tabs, and the two tabs that the button + opened, $width pixels wide ($(Show-Row $row)); their programs, in order: $($order -join ', ')."
 
     # 3. The left button down on the fourth tab, the first new one, which is
-    # shown: the pointer up to 4 pixels away on either axis does not move
-    # it; 5 pixels away, the tab follows the pointer, and only where it was
-    # and where it is are drawn again. Over the next tab, up to its middle,
-    # only the tab moves; a pixel more, and the next tab goes into its place,
-    # which draws the two of them. When the button goes up, the tabs move it
-    # there, and only the two tabs are drawn again.
+    # shown: the pointer up to the threshold of Windows away on either axis
+    # does not move it; a pixel more, the tab follows the pointer, and only
+    # where it was and where it is are drawn again. Over the next tab, up to
+    # its middle, only the tab moves; a pixel more, and the next tab goes
+    # into its place, which draws the two of them. When the button goes up,
+    # the tabs move it there, and only the two tabs are drawn again.
     Show-Place 4 $order[3] 'Before the drag'
+    $dx, $dy = @(Get-Threshold)
     $tab = $row[4]
     $next = $row[5]
     $at = Get-TabPoint $tab $sizes
     Send-Press $at
     $start = Get-Mark
     Send-Mouse @(
-        Get-Drag ($at.X + 4) $at.Y
-        Get-Drag ($at.X - 4) ($at.Y + 4)
-        Get-Drag $at.X ($at.Y - 4)
+        Get-Drag ($at.X + $dx) $at.Y
+        Get-Drag ($at.X - $dx) ($at.Y + $dy)
+        Get-Drag $at.X ($at.Y - $dy)
     )
-    Assert-Within $start (Get-Column $tab $sizes) 'The pointer up to 4 pixels away from where the left button went down on a tab'
+    Assert-Within $start (Get-Column $tab $sizes) "The pointer up to the threshold of Windows ($dx x $dy pixels) away from where the left button went down on a tab"
     $start = Get-Mark
-    Send-Mouse (Get-Drag ($at.X + 5) $at.Y)
-    Assert-Drawn $start (New-Rect $tab.Left $sizes.Band ($tab.Right + 6) $sizes.Height) 'The pointer 5 pixels away'
+    Send-Mouse (Get-Drag ($at.X + $dx + 1) $at.Y)
+    Assert-Drawn $start (New-Rect $tab.Left $sizes.Band ($tab.Right + $dx + 2) $sizes.Height) 'The pointer a pixel past the threshold'
     $half = [Math]::Floor($width / 2)
     $start = Get-Mark
     Send-Mouse (Get-Drag ($at.X + $half) $at.Y)
-    Assert-Drawn $start (New-Rect ($tab.Left + 5) $sizes.Band ($tab.Right + $half + 1) $sizes.Height) "The tab over half of the next one"
+    Assert-Drawn $start (New-Rect ($tab.Left + $dx + 1) $sizes.Band ($tab.Right + $half + 1) $sizes.Height) "The tab over half of the next one"
     $start = Get-Mark
     Send-Mouse (Get-Drag ($at.X + $half + 1) $at.Y)
     Assert-Drawn $start (New-Rect $tab.Left $sizes.Band ($next.Right + 1) $sizes.Height) 'The tab a pixel past half of the next one'
@@ -962,39 +1040,68 @@ try {
     Wait-Shown $order[3] 'After the drop'
     $expected = @($order[0], $order[1], $order[2], $order[4], $order[3])
     Assert-Order $expected 'After the drop'
-    Write-Host "OK: the pointer up to 4 pixels away from where the left button went down on a tab, on either axis, does not move it, and 5 pixels away the tab follows it, which draws only where it was and where it is; past half of the next tab ($half of $width pixels), the next one goes into its place, which draws only the two tabs, and the button up moves the tab there."
+    Write-Host "OK: the pointer up to the threshold of Windows ($dx x $dy pixels) away from where the left button went down on a tab, on either axis, does not move it, and a pixel more the tab follows it, which draws only where it was and where it is; past half of the next tab ($half of $width pixels), the next one goes into its place, which draws only the two tabs, and the button up moves the tab there."
 
     # 4. The first tab, outside the group: halfway over the group, it stays
-    # before it, and only the tab moves. Esc puts it back, which draws only
-    # where it was and where it is, and nothing moves until the button goes
-    # up; its program gets neither Esc nor its release, while it gets the
-    # Esc typed before, without a drag, and Z. A pixel past the middle of the
-    # group, the whole group moves to the left, and the button up moves the
-    # tab after it.
+    # before it, and only the tab moves. An Esc that went down for its
+    # program before the drag does nothing to it while it repeats, and its
+    # program gets it. A new Esc puts the tab back, which draws only where it
+    # was and where it is, and nothing gets it, neither while it repeats nor
+    # when it goes up; it does nothing either, while it repeats, to another
+    # drag that starts meanwhile, which a new Esc puts back too. Nothing
+    # moves until the button goes up. Its program gets only the Esc that went
+    # down for it, and Z. A pixel past the middle of the group, the whole
+    # group moves to the left, and the button up moves the tab after it.
     Show-Place 1 $order[0] 'Before the drag of the first tab'
+    $tab = $row[0]
+    $group = $row[3].Right - $tab.Right
+    $stay = [Math]::Floor($group / 2)
+    $at = Get-TabPoint $tab $sizes
+    $moved = New-Rect $tab.Left $sizes.Band ($tab.Right + $stay + 1) $sizes.Height
     Join-Input
     try {
         # The keys that reached the program before, if any, up to a Z.
         Send-Tap $VK_Z
         $null = Invoke-Step 'read the keys typed before the drag'
-        Send-Tap $VK_ESCAPE
+        # Esc goes down for the program, before the drag.
+        Send-Keys (Get-Key $VK_ESCAPE $true $false) $VK_ESCAPE
         Wait-Quiet 400
     }
     finally { Split-Input }
-    $tab = $row[0]
-    $group = $row[3].Right - $tab.Right
-    $stay = [Math]::Floor($group / 2)
-    $at = Get-TabPoint $tab $sizes
     Send-Press $at
-    $moved = New-Rect $tab.Left $sizes.Band ($tab.Right + $stay + 1) $sizes.Height
     $start = Get-Mark
     Send-Mouse (Get-Drag ($at.X + $stay) $at.Y)
     Assert-Drawn $start $moved 'The first tab halfway over the group'
-    $start = Get-Mark
     Join-Input
     try {
-        Send-Tap $VK_ESCAPE
+        $start = Get-Mark
+        Send-Keys (Get-Key $VK_ESCAPE $true $true) $VK_ESCAPE
+        Assert-Nothing $start 'The Esc that went down for the program before the drag, repeating'
+        Send-Keys (Get-Key $VK_ESCAPE $false $false)
+        Wait-Quiet 400
+        $start = Get-Mark
+        Send-Keys (Get-Key $VK_ESCAPE $true $false) $VK_ESCAPE
         Assert-Drawn $start $moved 'Esc while the first tab is dragged'
+        $start = Get-Mark
+        Send-Keys (Get-Key $VK_ESCAPE $true $true) $VK_ESCAPE
+        Assert-Nothing $start 'The Esc that put back the first tab, repeating'
+    }
+    finally { Split-Input }
+    Send-Release ($at.X + $stay) $at.Y
+    Send-Press $at
+    $start = Get-Mark
+    Send-Mouse (Get-Drag ($at.X + $stay) $at.Y)
+    Assert-Drawn $start $moved 'The first tab halfway over the group, dragged again'
+    Join-Input
+    try {
+        $start = Get-Mark
+        Send-Keys (Get-Key $VK_ESCAPE $true $true) $VK_ESCAPE
+        Assert-Nothing $start 'The Esc that put back the first tab, repeating in another drag'
+        Send-Keys (Get-Key $VK_ESCAPE $false $false)
+        Wait-Quiet 400
+        $start = Get-Mark
+        Send-Tap $VK_ESCAPE
+        Assert-Drawn $start $moved 'Esc while the first tab is dragged again'
     }
     finally { Split-Input }
     Send-Mouse (Get-Drag ($at.X + $group + $width) $at.Y)
@@ -1006,8 +1113,8 @@ try {
         $keys = (Invoke-Step 'read the keys') -replace '^keys ', ''
     }
     finally { Split-Input }
-    if ($keys -ne '27+ 27- 90+ 90-') {
-        throw "The program of the first tab got the keys '$keys' instead of '27+ 27- 90+ 90-': the Esc typed without a drag, and Z."
+    if ($keys -ne '27+ 27+ 27- 90+ 90-') {
+        throw "The program of the first tab got the keys '$keys' instead of '27+ 27+ 27- 90+ 90-': the Esc that went down for it before the drag, while it repeated, and when it went up, and Z."
     }
     Assert-Order $expected 'After Esc'
     Show-Place 1 $order[0] 'Before the second drag of the first tab'
@@ -1019,7 +1126,7 @@ try {
     $expected = @($order[1], $order[2], $order[0], $order[4], $order[3])
     Assert-Order $expected 'After the drop past the group'
     $row = Read-Row 'square', 'tab', 'tab', 'tab', 'tab', 'tab'
-    Write-Host "OK: a tab outside the groups stays before a group until it covers half of it ($stay of $group pixels), which draws only the tab, and then the whole group moves; Esc puts it back, and its program gets neither Esc nor its release, while it gets the Esc typed without a drag; the button up after the group moves the tab after it ($(Show-Row $row))."
+    Write-Host "OK: a tab outside the groups stays before a group until it covers half of it ($stay of $group pixels), which draws only the tab, and then the whole group moves; an Esc that went down for its program before the drag does nothing to it while it repeats, and its program gets it; a new Esc puts the tab back, and nothing gets it, neither while it repeats, also in another drag, nor when it goes up; the button up after the group moves the tab after it ($(Show-Row $row))."
 
     # 5. The first tab of the group, however far to the right the pointer
     # takes it, stays among the tabs of its group: drawn where the second one
@@ -1038,7 +1145,9 @@ try {
     Write-Host 'OK: a tab of a group stays among the tabs of its group, however far the pointer goes, and the button up moves it there.'
 
     # 6. The loss of the mouse puts the tab back too: WM_CANCELMODE, which
-    # Windows sends when another window takes it, makes the window let it go.
+    # Windows sends to the active window when a dialog box or a message box
+    # opens, makes DefWindowProc let the mouse go, and the window gets
+    # WM_CAPTURECHANGED, as when another window takes the mouse.
     Show-Place 3 $order[0] 'Before the drag of the third tab'
     $tab = $row[3]
     $at = Get-TabPoint $tab $sizes
@@ -1054,42 +1163,105 @@ try {
     Assert-Order $expected 'After the loss of the mouse'
     Write-Host 'OK: the loss of the mouse puts the dragged tab back, which draws only where it was and where it is.'
 
-    # 7. In a window too narrow for the tabs, the last tab, which Ctrl+9 shows
-    # at the end of the strip, dragged with the pointer below the bar, past
-    # the left side of the strip: the strip scrolls an item at once, in the
-    # frame of that move, and another one every 100 ms, the whole bar each
-    # time, until its start; the button up then moves the tab first.
+    # 7. The fifth tab, dragged 20 pixels to the left, and its name edited
+    # meanwhile with Ctrl+Shift+R: a new Esc puts the tab back, with the
+    # field of its name, which stays open while that Esc repeats, and Q
+    # takes the place of the name, which Enter keeps: the window gets it as
+    # its title. Nothing moves until the button goes up.
+    Show-Place 5 $expected[4] 'Before the drag of the fifth tab'
+    $tab = $row[5]
+    $at = Get-TabPoint $tab $sizes
+    Send-Press $at
+    $moved = New-Rect ($tab.Left - 20) $sizes.Band ($tab.Right + 1) $sizes.Height
+    $start = Get-Mark
+    Send-Mouse (Get-Drag ($at.X - 20) $at.Y)
+    Assert-Drawn $start $moved 'The fifth tab 20 pixels to the left'
+    Join-Input
+    try {
+        Send-Keys (Get-Tap $VK_R) ($ctrlKeys + $shiftKeys)
+        Wait-Quiet 400
+        $start = Get-Mark
+        Send-Keys (Get-Key $VK_ESCAPE $true $false) $VK_ESCAPE
+        Assert-Drawn $start $moved 'Esc while the fifth tab is dragged, with its name edited'
+        Send-Keys (Get-Key $VK_ESCAPE $true $true) $VK_ESCAPE
+        Send-Keys (Get-Key $VK_ESCAPE $false $false)
+        Send-Tap $VK_Q
+        Send-Tap $VK_RETURN
+        Wait-For { (Get-Title) -eq 'q' } { "Q and Enter after the Esc that put back the fifth tab, which repeated while its name was edited: the title of the window is '$(Get-Title)' instead of 'q'." }
+        Wait-Quiet 400
+    }
+    finally { Split-Input }
+    Send-Release ($at.X - 20) $at.Y
+    Assert-Order $expected 'After the drag with the name edited'
+    Write-Host 'OK: while the name of the dragged tab is edited, a new Esc puts the tab back, with the field of its name, which stays open while that Esc repeats: Q then takes the place of the name, which Enter keeps.'
+
+    # 8. In a window too narrow for the tabs, the last tab, which Ctrl+9 shows
+    # at the end of the strip, dragged with the pointer below the bar: with
+    # its left side on the left side of the strip, which it only touches, the
+    # strip does not scroll; a pixel past it, the strip scrolls an item at
+    # once, in the frame of that move, and another one every 100 ms, the
+    # whole bar each time, until its start; the button up then moves the tab
+    # first. The new last tab, dragged there again, scrolls the strip to its
+    # start too, and Esc puts it back, at the end of the strip, which scrolls
+    # back to show it, in a frame that draws the whole bar.
     Resize-Window (Get-Scaled 600) (Get-Client).Bottom
     Move-Pointer
     Show-Place 9 $order[3] 'In a window too narrow for the tabs'
     $sizes = Get-Sizes
     $stripLeft = $sizes.Lead + $sizes.Scroll
     $stripRight = $sizes.Lead + $sizes.Room - $sizes.Scroll
-    $at = [pscustomobject]@{ X = $stripRight - $sizes.MinTab + $sizes.Padding + 4; Y = $sizes.Middle }
+    $grab = $sizes.Padding + 4
+    $at = [pscustomobject]@{ X = $stripRight - $sizes.MinTab + $grab; Y = $sizes.Middle }
     Send-Press $at
-    $below = [pscustomobject]@{ X = $stripLeft - 200; Y = $sizes.Height + 100 }
+    $below = $sizes.Height + 100
     $start = Get-Mark
-    Send-Mouse (Get-Drag $below.X $below.Y)
+    Send-Mouse (Get-Drag ($stripLeft + $grab) $below)
     Wait-Quiet 600
     $frames = @(Get-Frames $start)
-    $partial = @($frames | Where-Object {
-            $areas = @(Get-Areas $_)
-            $areas.Count -ne 1 -or $areas[0].Left -ne 0 -or $areas[0].Top -ne 0 -or
-            $areas[0].Right -ne $sizes.Bar.Right -or $areas[0].Bottom -ne $sizes.Bar.Bottom
-        })
+    if ($frames.Count -eq 0 -or @($frames | Where-Object { Test-Whole $_ $sizes }).Count -gt 0) {
+        Show-Lines $frames
+        throw "With the dragged tab only touching the left side of the strip, $exe drew $($frames.Count) frames: it has to draw the tab where it is, and not to scroll the strip."
+    }
+    $start = Get-Mark
+    Send-Mouse (Get-Drag ($stripLeft + $grab - 1) $below)
+    Wait-Quiet 600
+    $frames = @(Get-Frames $start)
+    $partial = @($frames | Where-Object { -not (Test-Whole $_ $sizes) })
     $times = @($frames | ForEach-Object { [double]$_.time_ms })
     $gaps = @(for ($index = 1; $index -lt $times.Count; $index++) { $times[$index] - $times[$index - 1] })
     $wrong = @($gaps | Where-Object { $_ -lt 99.9 -or $_ -gt 250 })
+    $invariant = [Globalization.CultureInfo]::InvariantCulture
+    $shown = ($gaps | ForEach-Object { "$($_.ToString('0.0', $invariant)) ms" }) -join ', '
     if ($frames.Count -ne 4 -or $partial.Count -gt 0 -or $wrong.Count -gt 0) {
         Show-Lines $frames
-        throw "With the dragged tab pushed against the left side of the strip, $exe drew $($frames.Count) frames, after $(($gaps | ForEach-Object { '{0:0.0} ms' -f $_ }) -join ', '): it has to draw the whole bar 4 times, at once and every 100 ms, as the strip scrolls 4 items to its start."
+        throw "With the dragged tab pushed a pixel past the left side of the strip, $exe drew $($frames.Count) frames, after $shown`: it has to draw the whole bar 4 times, at once and every 100 ms, as the strip scrolls 4 items to its start."
     }
-    Send-Release $below.X $below.Y
+    Send-Release ($stripLeft + $grab - 1) $below
     $expected = @($order[3], $order[2], $order[1], $order[0], $order[4])
     Assert-Order $expected 'After the drop at the start of the strip'
-    Write-Host "OK: in a window too narrow for the tabs, the tab dragged with the pointer below the bar, past the left side of the strip, scrolls the strip an item at once and another one every 100 ms ($(($gaps | ForEach-Object { '{0:0.0} ms' -f $_ }) -join ', ')), drawing the whole bar each time, until its start; and the button up moves it first."
+    Show-Place 9 $expected[4] 'Before the drag that Esc puts back'
+    Send-Press $at
+    $start = Get-Mark
+    Send-Mouse (Get-Drag ($stripLeft - 200) $below)
+    Wait-Quiet 600
+    $scrolled = @(Get-Frames $start | Where-Object { Test-Whole $_ $sizes }).Count
+    $start = Get-Mark
+    Join-Input
+    try {
+        Send-Tap $VK_ESCAPE
+        Wait-Quiet 600
+    }
+    finally { Split-Input }
+    $frames = @(Get-Frames $start)
+    if ($scrolled -lt 1 -or $frames.Count -ne 1 -or -not (Test-Whole $frames[0] $sizes)) {
+        Show-Lines $frames
+        throw "Esc after the strip scrolled $scrolled items by itself drew $($frames.Count) frames: it has to put the tab back, and scroll the strip back to show it, in a frame that draws the whole bar."
+    }
+    Send-Release ($stripLeft - 200) $below
+    Assert-Order $expected 'After Esc in the strip that scrolled'
+    Write-Host "OK: in a window too narrow for the tabs, a dragged tab that only touches the left side of the strip does not scroll it; a pixel past it, with the pointer below the bar, the strip scrolls an item at once and another one every 100 ms ($shown), drawing the whole bar each time, until its start; the button up moves the tab first; and Esc, once the strip scrolled, puts the tab back, and the strip scrolls back to show it."
 
-    # 8. Nothing changes: nothing is drawn.
+    # 9. Nothing changes: nothing is drawn.
     Wait-Still
     $start = Get-Mark
     Start-Sleep -Seconds 1
@@ -1100,7 +1272,7 @@ try {
     }
     Write-Host 'OK: while nothing changes, nothing is drawn (1 s).'
 
-    # 9. The window closes, with the programs of its tabs.
+    # 10. The window closes, with the programs of its tabs.
     $null = $process.CloseMainWindow()
     if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
         throw "$exe was still running $TimeoutSeconds s after its window was asked to close."
