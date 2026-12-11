@@ -4474,10 +4474,12 @@ mod tests {
         assert_eq!(bar.tick(&tabs, now), None);
         assert_eq!(bar.up(&tabs, Button::Left), None);
         // With the widths kept, after the ninth tab closes with the mouse,
-        // and the strip past the end of the row: the fourth tab, from 48,
-        // comes into view at the left of the strip, from 60, as far as the
-        // strip has to scroll, which stays past the end, and the pointer
-        // keeps the point of the tab where the button went down.
+        // and the strip past the end of the row: the button goes down 10
+        // pixels into the strip, on the fourth tab, from 48, and the pointer
+        // goes 5 pixels to the right. The tab comes into view at the left of
+        // the strip, from 60, as far as the strip has to scroll, which stays
+        // past the end, and the pointer keeps the point of the tab where the
+        // button went down: its gap stays, and the button up moves nothing.
         let (mut bar, mut tabs) = many(10);
         for _ in 0..4 {
             bar.wheel(&tabs, -120, false);
@@ -4487,11 +4489,12 @@ mod tests {
         close_with_mouse(&mut bar, &mut tabs, 8);
         assert!(bar.frozen);
         assert_eq!(bar.layout().tab(3).left, 48);
-        press(&mut bar, &tabs, Point::new(100, 20));
-        bar.moved(&tabs, Point::new(105, 20));
+        press(&mut bar, &tabs, Point::new(70, 20));
+        bar.moved(&tabs, Point::new(75, 20));
         assert_eq!(bar.layout().scroll(), 300);
         assert_eq!(bar.layout().tab(3).left, 65);
         assert_eq!(bar.layout().pushed(), None);
+        assert_eq!(order(&bar), [0, 1, 2, 3, 4, 5, 6, 7, 8]);
         assert_eq!(bar.up(&tabs, Button::Left), None);
     }
 
@@ -4517,6 +4520,21 @@ mod tests {
         bar.moved(&tabs, Point::new(705, 20));
         assert!(bar.is_dragging());
         assert_eq!(bar.layout().tab(2), Rect::new(601, 4, 706, 32));
+        // And the first pixel of a tab that went away on the right of the
+        // pointer: the button goes down 4 pixels into the third of seven
+        // tabs, and the last four close before the pointer moves, which
+        // leaves three tabs of 240, the third one from 516.
+        let (mut bar, mut tabs) = many(7);
+        assert_eq!(bar.layout().tab(2), Rect::new(246, 4, 351, 32));
+        press(&mut bar, &tabs, Point::new(250, 20));
+        for index in (3..7).rev() {
+            assert!(tabs.close(id(&tabs, index)).is_ok());
+        }
+        bar.tabs_changed(&tabs);
+        assert_eq!(bar.layout().tab(2), Rect::new(516, 4, 756, 32));
+        bar.moved(&tabs, Point::new(255, 20));
+        assert!(bar.is_dragging());
+        assert_eq!(bar.layout().tab(2), Rect::new(255, 4, 495, 32));
     }
 
     #[test]
