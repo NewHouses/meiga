@@ -62,8 +62,8 @@ again. Where the tab must not move, the check takes that as the only thing
 that can be drawn. At the end, the pointer goes back to where it was.
 
 It needs PowerShell 7 (pwsh) in the PATH, for the script in the terminal,
-and a threshold of a drag in Windows smaller than half a tab, as the
-default one, 4 pixels: otherwise step 3 stops and says so.
+and a threshold of a drag in Windows at least 2 pixels under half a tab,
+as the default one, 4 pixels: otherwise step 3 stops and says so.
 The other tabs run the default profile of meiga, which is PowerShell 7 if
 meiga finds it, and load the profile of PowerShell: the check waits until
 their shells stop using the processor, but a profile that draws something
@@ -1033,7 +1033,7 @@ try {
     $dx, $dy = @(Get-Threshold)
     $half = [Math]::Floor($width / 2)
     if ($dx + 1 -ge $half) {
-        throw "The threshold of a drag of Windows, $dx pixels, is half a tab of $width pixels or more: the check needs a smaller one."
+        throw "The threshold of a drag of Windows, $dx pixels, is not at least 2 pixels under half a tab of $width pixels: the check needs a smaller one."
     }
     $tab = $row[4]
     $next = $row[5]
