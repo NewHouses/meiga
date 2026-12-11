@@ -36,6 +36,9 @@ It checks, with what each step draws, as the frame log tells, that
 - a tab of a group stays among the tabs of its group, however far the
   pointer goes;
 - the loss of the mouse (WM_CANCELMODE) puts the tab back too;
+- once the window moves, as with Win+Shift+Arrow, a press on a tab that
+  waits for the pointer to go past the threshold drags nothing until the
+  button goes up;
 - while the name of the dragged tab is edited, after Ctrl+Shift+R, the Esc
   that puts the tab back does not end the editing while it repeats;
 - in a window too narrow for the tabs, a tab that only touches the left
@@ -303,6 +306,7 @@ $VK_Z = 0x5A
 $MAPVK_VK_TO_VSC = 0
 $SM_CXDRAG = 68
 $SM_CYDRAG = 69
+$SWP_NOSIZE = 0x0001
 $SWP_NOMOVE = 0x0002
 $SWP_NOZORDER = 0x0004
 $SWP_NOACTIVATE = 0x0010
@@ -664,6 +668,18 @@ function Resize-Window([int]$Width, [int]$Height) {
     $client = Get-Client
     if ($client.Right -ne $Width -or $client.Bottom -ne $Height) {
         throw "The window of $exe has a client area of $($client.Right) x $($client.Bottom) pixels instead of $Width x $Height."
+    }
+}
+
+# Moves the window $Dx pixels to the right, or to the left if negative,
+# with its size, as Win+Shift+Arrow moves it to another monitor.
+function Move-Window([int]$Dx) {
+    $outer = [Meiga.Tools.TabDragCheck+RECT]::new()
+    if (-not $api::GetWindowRect($window, [ref]$outer)) {
+        throw "Could not read where the window of $exe is."
+    }
+    if (-not $api::SetWindowPos($window, [IntPtr]::Zero, $outer.Left + $Dx, $outer.Top, 0, 0, $SWP_NOSIZE -bor $SWP_NOZORDER -bor $SWP_NOACTIVATE)) {
+        throw "SetWindowPos failed: error $([Runtime.InteropServices.Marshal]::GetLastWin32Error())."
     }
 }
 
@@ -1170,7 +1186,25 @@ try {
     Assert-Order $expected 'After the loss of the mouse'
     Write-Host 'OK: the loss of the mouse puts the dragged tab back, which draws only where it was and where it is.'
 
-    # 7. The fifth tab, dragged as far to the left, and its name edited
+    # 7. The left button down on the fourth tab, and the window moves 40
+    # pixels before the pointer goes past the threshold, as with
+    # Win+Shift+Arrow: the point where the button went down is no longer
+    # under the pointer, and nothing moves until the button goes up, also
+    # with the pointer past the threshold. Then the window goes back.
+    Show-Place 4 $expected[3] 'Before the press on the fourth tab'
+    $tab = $row[4]
+    $at = Get-TabPoint $tab $sizes
+    Send-Press $at
+    $start = Get-Mark
+    Move-Window 40
+    Send-Mouse (Get-Drag ($at.X + $shift) $at.Y)
+    Assert-Within $start (Get-Column $tab $sizes) "The pointer $shift pixels to the right of where the left button went down on the fourth tab, after the window moved"
+    Send-Release ($at.X + $shift) $at.Y
+    Move-Window -40
+    Assert-Order $expected 'After the press while the window moved'
+    Write-Host 'OK: once the window moves, a press on a tab that waits for the pointer to go past the threshold drags nothing until the button goes up.'
+
+    # 8. The fifth tab, dragged $shift pixels to the left, and its name edited
     # meanwhile with Ctrl+Shift+R: a new Esc puts the tab back, with the
     # field of its name, which stays open while that Esc repeats, and Q
     # takes the place of the name, which Enter keeps: the window gets it as
@@ -1202,7 +1236,7 @@ try {
     Assert-Order $expected 'After the drag with the name edited'
     Write-Host 'OK: while the name of the dragged tab is edited, a new Esc puts the tab back, with the field of its name, which stays open while that Esc repeats: Q then takes the place of the name, which Enter keeps.'
 
-    # 8. In a window too narrow for the tabs, the last tab, which Ctrl+9 shows
+    # 9. In a window too narrow for the tabs, the last tab, which Ctrl+9 shows
     # at the end of the strip, dragged with the pointer below the bar: with
     # its left side on the left side of the strip, which it only touches, the
     # strip does not scroll; a pixel past it, the strip scrolls an item at
@@ -1268,7 +1302,7 @@ try {
     Assert-Order $expected 'After Esc in the strip that scrolled'
     Write-Host "OK: in a window too narrow for the tabs, a dragged tab that only touches the left side of the strip does not scroll it; a pixel past it, with the pointer below the bar, the strip scrolls an item at once and another one every 100 ms ($shown), drawing the whole bar each time, until its start; the button up moves the tab first; and Esc, once the strip scrolled, puts the tab back, and the strip scrolls back to show it."
 
-    # 9. Nothing changes: nothing is drawn.
+    # 10. Nothing changes: nothing is drawn.
     Wait-Still
     $start = Get-Mark
     Start-Sleep -Seconds 1
@@ -1279,7 +1313,7 @@ try {
     }
     Write-Host 'OK: while nothing changes, nothing is drawn (1 s).'
 
-    # 10. The window closes, with the programs of its tabs.
+    # 11. The window closes, with the programs of its tabs.
     $null = $process.CloseMainWindow()
     if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
         throw "$exe was still running $TimeoutSeconds s after its window was asked to close."
