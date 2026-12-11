@@ -203,8 +203,14 @@ pub enum Item {
     /// at `group` of the groups of the window, if it is in one.
     Tab { index: usize, group: Option<usize> },
     /// The label of the group at `group`, before its tabs, with `text`
-    /// pixels of text; without text, its chip is a square.
-    Label { group: usize, text: u32 },
+    /// pixels of text; without text, its chip is a square. A collapsed
+    /// group shows only its label and, if it has the active tab, that tab
+    /// and its counter: no other tab goes into it (subphase 6.5).
+    Label {
+        group: usize,
+        text: u32,
+        collapsed: bool,
+    },
     /// The counter of the tabs that the group at `group` hides while it is
     /// collapsed, right after its active tab, with `text` pixels of text.
     Counter { group: usize, text: u32 },
@@ -2100,6 +2106,25 @@ mod tests {
         Item::Tab { index, group: None }
     }
 
+    /// The label of the group at `group`, expanded, with `text` pixels of
+    /// text.
+    const fn label(group: usize, text: u32) -> Item {
+        Item::Label {
+            group,
+            text,
+            collapsed: false,
+        }
+    }
+
+    /// The label of the group at `group`, collapsed (subphase 6.5).
+    const fn folded(group: usize, text: u32) -> Item {
+        Item::Label {
+            group,
+            text,
+            collapsed: true,
+        }
+    }
+
     /// A bar 1015 pixels wide, at 100 %, maximized, with `row`.
     fn with_row(row: &[Item]) -> Layout {
         let mut layout = Layout::new(96, 1015, 0, 0);
@@ -2109,12 +2134,7 @@ mod tests {
 
     #[test]
     fn a_label_goes_before_the_tabs_of_its_group_which_share_the_rest_of_the_room() {
-        let row = [
-            alone(0),
-            Item::Label { group: 0, text: 63 },
-            grouped(1, 0),
-            grouped(2, 0),
-        ];
+        let row = [alone(0), label(0, 63), grouped(1, 0), grouped(2, 0)];
         let layout = with_row(&row);
         assert!(layout.has_row(&row));
         // A chip of 63 + 2 × 6 = 75, and its margins of 8: 91. The tabs share
@@ -2153,7 +2173,7 @@ mod tests {
         // Tabs 1 and 3 are hidden.
         let layout = with_row(&[
             alone(0),
-            Item::Label { group: 0, text: 0 },
+            folded(0, 0),
             grouped(2, 0),
             Item::Counter { group: 0, text: 14 },
             alone(4),
@@ -2193,7 +2213,7 @@ mod tests {
 
     #[test]
     fn a_group_collapsed_without_the_active_tab_has_only_its_label() {
-        let layout = with_row(&[alone(0), Item::Label { group: 0, text: 35 }, alone(3)]);
+        let layout = with_row(&[alone(0), folded(0, 35), alone(3)]);
         assert!(layout.label(0).is_some());
         assert_eq!(layout.line(0), None);
         assert_eq!(layout.counter(0), None);
@@ -2208,19 +2228,13 @@ mod tests {
 
     #[test]
     fn a_chip_holds_up_to_120_pixels_of_text_and_is_never_narrower_than_high() {
-        let layout = with_row(&[
-            Item::Label {
-                group: 0,
-                text: 500,
-            },
-            grouped(0, 0),
-        ]);
+        let layout = with_row(&[label(0, 500), grouped(0, 0)]);
         assert_eq!(layout.label(0), Some(Rect::new(44, 8, 176, 28)));
         assert_eq!(layout.label_text(0).map(Rect::width), Some(120));
-        let layout = with_row(&[Item::Label { group: 0, text: 5 }, grouped(0, 0)]);
+        let layout = with_row(&[label(0, 5), grouped(0, 0)]);
         assert_eq!(layout.label(0).map(Rect::width), Some(20));
         let layout = with_row(&[
-            Item::Label { group: 0, text: 0 },
+            folded(0, 0),
             grouped(0, 0),
             Item::Counter { group: 0, text: 7 },
         ]);
@@ -2229,7 +2243,7 @@ mod tests {
 
     #[test]
     fn the_strip_scrolls_the_labels_with_the_tabs_an_item_at_a_time() {
-        let mut row = vec![Item::Label { group: 0, text: 0 }];
+        let mut row = vec![label(0, 0)];
         row.extend((0..8).map(|index| grouped(index, 0)));
         let mut layout = with_row(&row);
         // (736 - 36) / 8 = 87 is less than 100: a row of 36 + 800 in a strip
@@ -2277,7 +2291,7 @@ mod tests {
         // Eight tabs, the label of a group and its two tabs: 800 + 36 + 200
         // pixels in a strip of 688.
         let mut row: Vec<Item> = (0..8).map(alone).collect();
-        row.push(Item::Label { group: 0, text: 0 });
+        row.push(label(0, 0));
         row.extend([grouped(8, 0), grouped(9, 0)]);
         let mut layout = with_row(&row);
         assert!(layout.overflows());
@@ -2288,7 +2302,7 @@ mod tests {
         assert_eq!(layout.label(0), Some(Rect::new(720, 8, 740, 28)));
         assert!(!layout.reveal_label(0));
         // A bar where it all fits never scrolls.
-        let mut layout = with_row(&[alone(0), Item::Label { group: 0, text: 0 }, grouped(1, 0)]);
+        let mut layout = with_row(&[alone(0), label(0, 0), grouped(1, 0)]);
         assert!(!layout.overflows());
         assert!(!layout.reveal_label(0));
     }
@@ -2297,7 +2311,7 @@ mod tests {
     fn the_wheel_scrolls_an_item_a_step_wherever_the_strip_starts() {
         // The label, 36 pixels, and eight tabs of 100: 148 pixels of the row
         // do not fit in the strip.
-        let mut row = vec![Item::Label { group: 0, text: 0 }];
+        let mut row = vec![label(0, 0)];
         row.extend((0..8).map(|index| grouped(index, 0)));
         let mut layout = with_row(&row);
         assert_eq!(layout.max_scroll(), 148);
@@ -2345,15 +2359,10 @@ mod tests {
 
     #[test]
     fn tabs_closed_in_place_keep_their_width_next_to_a_label() {
-        let mut layout = with_row(&[
-            alone(0),
-            Item::Label { group: 0, text: 0 },
-            grouped(1, 0),
-            grouped(2, 0),
-        ]);
+        let mut layout = with_row(&[alone(0), label(0, 0), grouped(1, 0), grouped(2, 0)]);
         // (736 - 36) / 3.
         assert_eq!(layout.tab_width(), 233);
-        let row = [alone(0), Item::Label { group: 0, text: 0 }, grouped(1, 0)];
+        let row = [alone(0), label(0, 0), grouped(1, 0)];
         layout.keep_widths(row);
         assert!(layout.has_row(&row));
         assert_eq!(layout.tab_width(), 233);
@@ -2362,23 +2371,18 @@ mod tests {
         layout.refit();
         assert_eq!(layout.tab_width(), 240);
         assert!(!layout.has_row(&row[..2]));
-        assert!(!layout.has_row(&[alone(0), Item::Label { group: 0, text: 7 }, grouped(1, 0)]));
+        assert!(!layout.has_row(&[alone(0), label(0, 7), grouped(1, 0)]));
         // A row that grows meanwhile, with the label of a collapsed group
         // more, does not fit with the width that the tabs kept, 3 * 233 + 72
         // in 736: they get their width again, (736 - 72) / 3, and the button
         // + stays out of the room to drag the window.
-        layout.set_row([
-            alone(0),
-            Item::Label { group: 0, text: 0 },
-            grouped(1, 0),
-            grouped(2, 0),
-        ]);
+        layout.set_row([alone(0), label(0, 0), grouped(1, 0), grouped(2, 0)]);
         layout.keep_widths([
             alone(0),
-            Item::Label { group: 0, text: 0 },
+            label(0, 0),
             grouped(1, 0),
             grouped(2, 0),
-            Item::Label { group: 1, text: 0 },
+            label(1, 0),
         ]);
         assert_eq!(layout.tab_width(), 221);
         assert_eq!(layout.new_tab(), Rect::new(775, 4, 803, 32));
@@ -2387,11 +2391,7 @@ mod tests {
     #[test]
     fn the_sizes_of_the_groups_follow_the_scale_and_the_band() {
         let mut layout = Layout::new(144, 2243, 0, 0);
-        layout.set_row([
-            Item::Label { group: 0, text: 0 },
-            grouped(0, 0),
-            grouped(1, 0),
-        ]);
+        layout.set_row([label(0, 0), grouped(0, 0), grouped(1, 0)]);
         // A chip of 30 with margins of 12: the tabs share 1824 - 54, up to
         // the widest, 360.
         assert_eq!(layout.tab_width(), 360);
@@ -2402,7 +2402,7 @@ mod tests {
         assert_eq!(layout.chip_radius(), 9);
         // Below the band.
         let mut layout = Layout::new(96, 1015, 0, 8);
-        layout.set_row([Item::Label { group: 0, text: 0 }, grouped(0, 0)]);
+        layout.set_row([label(0, 0), grouped(0, 0)]);
         assert_eq!(layout.label(0), Some(Rect::new(44, 16, 64, 36)));
         assert_eq!(layout.label_area(0), Some(Rect::new(36, 8, 72, 40)));
         assert_eq!(layout.line(0), Some(Rect::new(44, 37, 312, 39)));
@@ -2418,7 +2418,7 @@ mod tests {
     fn with_group() -> Layout {
         with_row(&[
             alone(0),
-            Item::Label { group: 0, text: 0 },
+            label(0, 0),
             grouped(1, 0),
             grouped(2, 0),
             alone(3),
@@ -2546,7 +2546,7 @@ mod tests {
         assert_eq!(layout.dragged(), Some(2));
         assert_eq!(layout.tab(0), Rect::new(276, 4, 516, 32));
         // A hidden tab is not dragged either.
-        let mut layout = with_row(&[alone(0), Item::Label { group: 0, text: 0 }]);
+        let mut layout = with_row(&[alone(0), label(0, 0)]);
         assert_eq!(layout.drag(1, 100), [Rect::EMPTY; 3]);
         assert_eq!(layout.dragged(), None);
     }
@@ -2602,7 +2602,7 @@ mod tests {
             [Rect::new(230, 0, 406, 32), Rect::new(422, 0, 598, 32)]
         );
         assert!(layout.has_row(&[
-            Item::Label { group: 0, text: 0 },
+            label(0, 0),
             grouped(0, 0),
             grouped(1, 0),
             alone(2),
@@ -2673,7 +2673,7 @@ mod tests {
         assert_eq!(layout.drop_after(), Some(alone(0)));
         assert!(layout.has_row(&[
             alone(0),
-            Item::Label { group: 0, text: 0 },
+            label(0, 0),
             grouped(1, 0),
             grouped(2, 0),
             alone(3),
@@ -2710,7 +2710,7 @@ mod tests {
         assert_eq!(layout.tab_order().collect::<Vec<_>>(), [0, 2, 1, 3]);
         layout.drag(1, 334);
         assert_eq!(layout.tab_order().collect::<Vec<_>>(), [0, 1, 2, 3]);
-        assert_eq!(layout.drop_after(), Some(Item::Label { group: 0, text: 0 }));
+        assert_eq!(layout.drop_after(), Some(label(0, 0)));
     }
 
     #[test]
@@ -2719,7 +2719,7 @@ mod tests {
         // tab 2 to 510, the counter to 552, and tab 4 to 771.
         let row = [
             alone(0),
-            Item::Label { group: 0, text: 0 },
+            folded(0, 0),
             grouped(2, 0),
             Item::Counter { group: 0, text: 14 },
             alone(4),
@@ -2749,14 +2749,11 @@ mod tests {
         assert_eq!(layout.drop_after(), Some(alone(0)));
         // A group collapsed without the active tab has only its label: a tab
         // goes right after it. The label is 63 wide, from 276.
-        let mut layout = with_row(&[alone(0), Item::Label { group: 0, text: 35 }, alone(3)]);
+        let mut layout = with_row(&[alone(0), folded(0, 35), alone(3)]);
         layout.drag(0, 67);
         assert_eq!(layout.drop_after(), None);
         layout.drag(0, 68);
-        assert_eq!(
-            layout.drop_after(),
-            Some(Item::Label { group: 0, text: 35 })
-        );
+        assert_eq!(layout.drop_after(), Some(folded(0, 35)));
         assert_eq!(layout.label(0), Some(Rect::new(44, 8, 91, 28)));
     }
 
@@ -2813,7 +2810,7 @@ mod tests {
     fn a_tab_of_a_group_pushes_the_strip_only_towards_places_of_its_group() {
         // The label of a group, its three tabs and seven more: a row of 1036
         // in a strip of 688. The tabs of the group go from 36 to 336.
-        let mut row = vec![Item::Label { group: 0, text: 0 }];
+        let mut row = vec![label(0, 0)];
         row.extend((0..3).map(|index| grouped(index, 0)));
         row.extend((3..10).map(alone));
         let mut layout = with_row(&row);

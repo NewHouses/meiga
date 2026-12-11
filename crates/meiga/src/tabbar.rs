@@ -830,7 +830,11 @@ impl TabBar {
                             (None, name) => name,
                         })
                     };
-                    self.row.push(Item::Label { group: at, text });
+                    self.row.push(Item::Label {
+                        group: at,
+                        text,
+                        collapsed,
+                    });
                     Some((id, at, collapsed))
                 });
             }
@@ -5073,7 +5077,13 @@ mod tests {
         assert_eq!(drop_index(&tabs, 0, tab(2)), 2);
         assert_eq!(drop_index(&tabs, 3, tab(0)), 1);
         // After the label of its own group: first in it.
-        let label = |group| Some(Item::Label { group, text: 0 });
+        let label = |group| {
+            Some(Item::Label {
+                group,
+                text: 0,
+                collapsed: false,
+            })
+        };
         assert_eq!(drop_index(&tabs, 2, label(0)), 1);
         assert_eq!(drop_index(&tabs, 1, label(0)), 1);
         // After the label of another group: after its last tab.

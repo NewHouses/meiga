@@ -249,10 +249,18 @@ mod tests {
                 index: 0,
                 group: None,
             },
-            Item::Label { group: 0, text: 0 },
+            Item::Label {
+                group: 0,
+                text: 0,
+                collapsed: false,
+            },
             group(1, 0),
             group(2, 0),
-            Item::Label { group: 1, text: 63 },
+            Item::Label {
+                group: 1,
+                text: 63,
+                collapsed: true,
+            },
             group(4, 1),
             Item::Counter { group: 1, text: 14 },
         ];
