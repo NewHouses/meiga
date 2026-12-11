@@ -1649,7 +1649,12 @@ pub fn release_mouse(&self) {
 }
 
 pub fn invalidate(&self, area: Option<Rect>) {
-    let rect = area.map(|area| RECT { left: area.left, top: area.top, right: area.right, bottom: area.bottom });
+    let rect = area.map(|area| RECT {
+        left: area.left,
+        top: area.top,
+        right: area.right,
+        bottom: area.bottom,
+    });
     let rect = rect.as_ref().map_or(ptr::null(), ptr::from_ref);
     unsafe { InvalidateRect(self.handle, rect, 0) };
 }
