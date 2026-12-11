@@ -2785,7 +2785,8 @@ mod tests {
         assert_eq!(layout.tab(0), Rect::new(326, 4, 471, 32));
         layout.refit();
         assert_eq!(layout.tab(0), Rect::new(326, 4, 471, 32));
-        // Wider again, the pointer is past the end of the row no longer.
+        // Wider again: the tab goes as far as the pointer wants it, which is
+        // still past the end of the row, to the end of the wider row.
         layout.resize(1015);
         assert_eq!(layout.tab(0), Rect::new(516, 4, 756, 32));
         // A new row ends the drag.

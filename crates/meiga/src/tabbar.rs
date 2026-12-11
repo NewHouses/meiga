@@ -31,11 +31,13 @@
 //! and a tab of a group, among its tabs. Only what moves is drawn again. The
 //! pointer can leave the bar meanwhile, and the tab only moves along it.
 //! When the pointer pushes the tab against a side of the strip, the strip
-//! scrolls an item at once, and another one every 100 ms, as with the
-//! buttons on its sides. When the button goes up, the tabs move the tab
-//! where its gap is; Esc, which the program does not get, and the loss of
-//! the mouse put it back. While the button is down on a tab, the wheel does
-//! nothing, and while it drags it, the pointer highlights nothing.
+//! scrolls an item at once, and another one every 100 ms, the pace of the
+//! buttons on its sides once they repeat; the tabs that keep their width
+//! keep it. When the button goes up, the tabs move the tab where its gap
+//! is; Esc, which the program does not get, and the loss of the mouse put
+//! it back. Either way, the tab that is shown has to be in view. While the
+//! button is down on a tab, the wheel does nothing, and while it drags it,
+//! the pointer highlights nothing.
 //!
 //! Before its title, a tab may have one indicator: that its program ended
 //! without a clean end, or could not start; or, while it is hidden, that its
@@ -161,7 +163,9 @@ const COUNTER_HOVERED: u8 = 85;
 /// While the left button stays down on a button that scrolls the tabs, and
 /// the pointer on it, they scroll another item after `FIRST_REPEAT`, as the
 /// scroll bar of the terminal, and then after each `REPEAT`, as the
-/// buttons of Windows Terminal.
+/// buttons of Windows Terminal. While the pointer pushes a dragged tab
+/// against a side of the strip, the strip scrolls an item at once, and then
+/// another one after each `REPEAT` (subphase 6.4).
 const FIRST_REPEAT: Duration = Duration::from_millis(250);
 const REPEAT: Duration = Duration::from_millis(100);
 
@@ -1352,8 +1356,9 @@ impl TabBar {
         let clip = strip.clip();
         let dragged = self.layout.dragged();
         // Whether the tab on the left is plain: between two plain tabs
-        // there is a separator. In the order of the row: the gap of a
-        // dragged tab, which goes after the groups, has none.
+        // there is a separator. In the order of the row, with a dragged tab
+        // in its gap, which has a separator on neither side: the tab itself
+        // is drawn at the end, over the groups.
         let mut after_plain = false;
         let mut order = mem::take(&mut self.order);
         order.clear();

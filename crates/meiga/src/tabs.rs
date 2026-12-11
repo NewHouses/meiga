@@ -2844,7 +2844,8 @@ impl Scene for Tabs {
         let hidden = self.end_hidden_syncs(now);
         self.retitle_hidden();
         // The tab that is shown comes into view, and the tabs scroll again
-        // while a button that scrolls them stays down.
+        // while a button that scrolls them stays down, or while the pointer
+        // pushes a dragged tab against a side of their strip.
         self.bar.settle(&self.tabs);
         let repeat = self.bar.tick(&self.tabs, now);
         // The pause of the pointer may open or close a submenu.
