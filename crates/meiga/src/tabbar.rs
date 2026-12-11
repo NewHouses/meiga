@@ -2039,9 +2039,11 @@ fn hidden_indicator<T: Label>(tabs: &model::Window<T>, id: GroupId) -> Option<In
 /// The place of `tabs` where the tab at `from` goes when it is dropped
 /// right after `after`, an item of the row of the bar, or first, with
 /// `None` (subphase 6.4): after a tab, right after it; after the label of
-/// its own group, first in the group; and after the label or the counter of
-/// another group, which the bar shows collapsed, after its last tab, hidden
-/// or not. The tabs after the place that it leaves move a place to fill it.
+/// its own group, first in the group, or where it is if the group is
+/// collapsed, as the bar shows only that tab of it, the active one; and
+/// after the label or the counter of another group, which the bar shows
+/// collapsed, after its last tab, hidden or not. The tabs after the place
+/// that it leaves move a place to fill it.
 fn drop_index<T>(tabs: &model::Window<T>, from: usize, after: Option<Item>) -> usize {
     let after_tab = |last: usize| if last < from { last + 1 } else { last };
     let range = |group: usize| {
@@ -2049,10 +2051,12 @@ fn drop_index<T>(tabs: &model::Window<T>, from: usize, after: Option<Item>) -> u
             .get(group)
             .and_then(|group| tabs.group_range(group.id()))
     };
+    let collapsed = |group: usize| tabs.groups().get(group).is_some_and(Group::is_collapsed);
     match after {
         None => 0,
         Some(Item::Tab { index, .. }) => after_tab(index),
         Some(Item::Label { group, .. }) => match range(group) {
+            Some(range) if range.contains(&from) && collapsed(group) => from,
             Some(range) if range.contains(&from) => range.start,
             Some(range) => range.end.checked_sub(1).map_or(from, after_tab),
             None => from,
@@ -4595,6 +4599,34 @@ mod tests {
         assert_eq!(drop_index(&tabs, 0, counter(0)), 2);
         assert_eq!(drop_index(&tabs, 4, counter(0)), 3);
         assert_eq!(drop_index(&tabs, 4, counter(7)), 4);
+        // After the label of its own group, collapsed: where it is, the
+        // only tab of the group that the bar shows, also when it is not the
+        // first one.
+        assert_eq!(drop_index(&tabs, 1, label(0)), 1);
+        tabs.activate(id(&tabs, 2)).unwrap();
+        assert_eq!(drop_index(&tabs, 2, label(0)), 2);
+    }
+
+    #[test]
+    fn the_active_tab_of_a_collapsed_group_has_no_other_place_to_go() {
+        // The second tab of "build", the third one, is shown, and its group
+        // collapses: the row has the label, the tab and the counter.
+        let (mut bar, mut tabs, build) = groups();
+        let third = id(&tabs, 2);
+        tabs.activate(third).unwrap();
+        tabs.collapse_group(build).unwrap();
+        bar.groups_changed(&tabs);
+        let tab = bar.layout().tab(2);
+        let at = Point::new(tab.left + 20, 20);
+        press(&mut bar, &tabs, at);
+        // Wherever the pointer takes it, it stays after the label, and
+        // nothing moves when it is dropped.
+        for x in [at.x + 60, at.x - 60, 0, 1015] {
+            bar.moved(&tabs, Point::new(x, 20));
+            assert!(bar.is_dragging());
+            assert_eq!(bar.layout().tab(2), tab);
+        }
+        assert_eq!(bar.up(&tabs, Button::Left), None);
     }
 
     #[test]
