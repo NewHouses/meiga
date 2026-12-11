@@ -4775,16 +4775,16 @@ mod tests {
         assert_eq!(bar.layout().scroll(), 312);
         assert_eq!(bar.layout().tab(8), Rect::new(548, 4, 648, 32));
         // The sixth tab, from 248 to 348, pushed against the left side of
-        // the strip: the strip scrolls at once, towards the item that it
-        // cuts, at 300, as far as the row lets it, and the tabs keep their
-        // width.
+        // the strip: the strip scrolls at once, to the item that it cuts, at
+        // 300, and stays past the end of the row, as far as it has to, and
+        // the tabs keep their width.
         assert_eq!(bar.layout().tab(5), Rect::new(248, 4, 348, 32));
         press(&mut bar, &tabs, Point::new(300, 20));
         bar.moved(&tabs, Point::new(0, 200));
         let now = Instant::now();
         assert_eq!(bar.tick(&tabs, now), Some(now + Duration::from_millis(100)));
         assert!(bar.frozen);
-        assert_eq!(bar.layout().scroll(), 212);
+        assert_eq!(bar.layout().scroll(), 300);
         assert_eq!(bar.layout().tab_width(), 100);
     }
 

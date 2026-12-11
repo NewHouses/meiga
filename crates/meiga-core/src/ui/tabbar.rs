@@ -955,7 +955,9 @@ impl Layout {
 
     /// Scrolls the strip an item towards `side`, as the buttons do: until
     /// the first tab, label or counter that it hides on that side, even in
-    /// part, is all in it, as in Firefox. Returns whether it scrolled.
+    /// part, is all in it, as in Firefox. A strip past the end of the row,
+    /// after tabs closed in place, stays past it as far as it can, as when a
+    /// dragged tab pushes it. Returns whether it scrolled.
     pub fn step(&mut self, side: Side) -> bool {
         let scroll = u64::from(self.scroll);
         let target = match side {
@@ -983,7 +985,7 @@ impl Layout {
                 }
             }
         };
-        self.scroll_to(target)
+        self.scroll_within(target, self.max_scroll().max(self.scroll))
     }
 
     /// Scrolls the strip `turn` 120ths of a step of the wheel towards the
@@ -1963,6 +1965,16 @@ mod tests {
         assert!(!layout.reveal(8));
         assert!(layout.reveal(0));
         assert_eq!(layout.scroll(), 0);
+        // So does a step towards the first tab, as when a dragged tab pushes
+        // the strip: to 300, where the fourth tab is all in it, and then an
+        // item at a time.
+        let mut layout = Layout::new(96, 1015, 10, 0);
+        assert!(layout.scroll_by(1000));
+        layout.keep_widths(plain(9));
+        assert!(layout.step(Side::Left));
+        assert_eq!(layout.scroll(), 300);
+        assert!(layout.step(Side::Left));
+        assert_eq!(layout.scroll(), 200);
     }
 
     #[test]
