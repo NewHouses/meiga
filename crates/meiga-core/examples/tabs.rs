@@ -20,6 +20,9 @@
 //! - `close TAB` closes a tab; closing the only one closes the window, and
 //!   the example ends;
 //! - `move TAB POSITION` moves a tab, counting the positions from 1;
+//! - `place TAB POSITION [OTHER]` moves a tab and puts it in the group of
+//!   another tab, or in none without it, as the pointer does when it drags
+//!   it on the bar, which chooses its group from where it leans;
 //! - `activate TAB`, `next` and `previous` activate a tab;
 //! - `group TAB` puts a tab in a new group; `join TAB OTHER` puts it in the
 //!   group of another tab; and `leave TAB` takes it out of its group;
@@ -36,9 +39,10 @@ use std::io::{self, BufRead, IsTerminal, Write};
 use meiga_core::model::{Close, Error, GroupClose, GroupColor, GroupId, Tab, TabId, Window};
 
 const HELP: &str =
-    "Commands: new, dup TAB, close TAB, move TAB POSITION, activate TAB, next, previous,
-group TAB, join TAB OTHER, leave TAB, ungroup TAB, closegroup TAB, rename TAB [NAME],
-color TAB COLOR, collapse TAB, expand TAB, movegroup TAB POSITION, help, quit.
+    "Commands: new, dup TAB, close TAB, move TAB POSITION, place TAB POSITION [OTHER],
+activate TAB, next, previous, group TAB, join TAB OTHER, leave TAB, ungroup TAB,
+closegroup TAB, rename TAB [NAME], color TAB COLOR, collapse TAB, expand TAB,
+movegroup TAB POSITION, help, quit.
 TAB is the name of a tab, POSITION counts the tabs from 1, and the commands of a group
 name one of its tabs. The colours: blue, purple, pink, red, orange, yellow, green and cyan.";
 
@@ -126,12 +130,32 @@ fn run(window: &mut Window<String>, names: &mut Names, words: &[&str]) -> Outcom
                 return no_position(position);
             };
             match window.move_tab(id, position - 1) {
-                Err(Error::OutOfRange { count, .. }) => {
-                    let tabs = if count == 1 { "tab" } else { "tabs" };
-                    Outcome::Message(format!(
-                        "There is no position {position}: the bar has {count} {tabs}."
-                    ))
+                Err(Error::OutOfRange { count, .. }) => out_of_range(position, count),
+                result => answer(result),
+            }
+        }
+        ["place", name, position, others @ ..] if others.len() <= 1 => {
+            let Some(id) = find(window, name) else {
+                return no_tab(name);
+            };
+            let Some(position) = place(position) else {
+                return no_position(position);
+            };
+            let group = match others.first() {
+                Some(other) => match group_of(window, other) {
+                    Ok(group) => Some(group),
+                    Err(outcome) => return outcome,
+                },
+                None => None,
+            };
+            match window.move_tab_into(id, position - 1, group) {
+                Err(Error::OutOfRange { count, .. }) => out_of_range(position, count),
+                Err(Error::SplitsGroup { .. }) => {
+                    Outcome::Message(format!("Position {position} is inside another group."))
                 }
+                Err(Error::ApartFromGroup { .. }) => Outcome::Message(format!(
+                    "Position {position} is apart from the other tabs of that group."
+                )),
                 result => answer(result),
             }
         }
@@ -267,6 +291,13 @@ fn no_tab(name: &str) -> Outcome {
 fn no_position(text: &str) -> Outcome {
     Outcome::Message(format!(
         "{text} is not a position: they count the tabs from 1."
+    ))
+}
+
+fn out_of_range(position: usize, count: usize) -> Outcome {
+    let tabs = if count == 1 { "tab" } else { "tabs" };
+    Outcome::Message(format!(
+        "There is no position {position}: the bar has {count} {tabs}."
     ))
 }
 
