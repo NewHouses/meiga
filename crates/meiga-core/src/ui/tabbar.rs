@@ -1112,17 +1112,19 @@ impl Layout {
     /// group, its label and all its tabs, and a tab of a group goes among
     /// its tabs. On a tie, the gap stays. The items between the old gap and
     /// the new one move a slot to fill it. Returns what changed: where the
-    /// tab was drawn and where it is now, and the columns of the items that
-    /// moved, from one gap to the other, as far as they are in the strip; or
-    /// empty areas, if nothing changed. A tab that the bar does not show is
-    /// not dragged, nor is another tab while one is.
-    pub fn drag(&mut self, index: usize, left: i32) -> [Rect; 2] {
+    /// tab was drawn and where it is now, in one area if they touch, or in
+    /// two if they are apart, as after a quick move, so that what is
+    /// between them is not drawn again; and the columns of the items that
+    /// moved, from one gap to the other, as far as they are in the strip.
+    /// The areas are empty where nothing changed. A tab that the bar does
+    /// not show is not dragged, nor is another tab while one is.
+    pub fn drag(&mut self, index: usize, left: i32) -> [Rect; 3] {
         let Some(at) = self.tab_slots.get(index).copied().flatten() else {
-            return [Rect::EMPTY; 2];
+            return [Rect::EMPTY; 3];
         };
         let mut dragged = match self.dragged {
             Some(dragged) if dragged.at == at => dragged,
-            Some(_) => return [Rect::EMPTY; 2],
+            Some(_) => return [Rect::EMPTY; 3],
             None => Dragged {
                 from: at,
                 at,
@@ -1135,12 +1137,14 @@ impl Layout {
         self.dragged = Some(dragged);
         let gap = self.redrag();
         let after = self.tab_area(index);
-        let drawn = if after == before {
-            Rect::EMPTY
+        let [was, is] = if after == before {
+            [Rect::EMPTY; 2]
+        } else if before.right < after.left || after.right < before.left {
+            [before, after]
         } else {
-            before.union(after)
+            [before.union(after), Rect::EMPTY]
         };
-        [drawn, gap]
+        [was, is, gap]
     }
 
     /// The index of the tab that the pointer drags, if it drags one.
@@ -2386,7 +2390,10 @@ mod tests {
         assert_eq!(layout.drop_after(), None);
         // The pointer takes the first tab 10 pixels to the right: only where
         // it was and where it is change.
-        assert_eq!(layout.drag(0, 46), [Rect::new(36, 0, 287, 32), Rect::EMPTY]);
+        assert_eq!(
+            layout.drag(0, 46),
+            [Rect::new(36, 0, 287, 32), Rect::EMPTY, Rect::EMPTY]
+        );
         assert_eq!(layout.dragged(), Some(0));
         assert_eq!(layout.tab(0), Rect::new(46, 4, 286, 32));
         assert_eq!(layout.tab_area(0), Rect::new(46, 0, 287, 32));
@@ -2394,14 +2401,18 @@ mod tests {
         // Halfway over the next one, the gap stays: a tie.
         assert_eq!(
             layout.drag(0, 156),
-            [Rect::new(46, 0, 397, 32), Rect::EMPTY]
+            [Rect::new(46, 0, 397, 32), Rect::EMPTY, Rect::EMPTY]
         );
         assert_eq!(layout.tab_order().collect::<Vec<_>>(), [0, 1, 2]);
         // A pixel more, and the next one goes to the left, into the gap,
         // which goes where it was.
         assert_eq!(
             layout.drag(0, 157),
-            [Rect::new(156, 0, 398, 32), Rect::new(36, 0, 517, 32)]
+            [
+                Rect::new(156, 0, 398, 32),
+                Rect::EMPTY,
+                Rect::new(36, 0, 517, 32)
+            ]
         );
         assert_eq!(layout.tab(1), Rect::new(36, 4, 276, 32));
         assert_eq!(layout.tab(0), Rect::new(157, 4, 397, 32));
@@ -2429,17 +2440,26 @@ mod tests {
         // Back, past the middle of the place on the left.
         assert_eq!(
             layout.drag(0, 155),
-            [Rect::new(155, 0, 398, 32), Rect::new(36, 0, 517, 32)]
+            [
+                Rect::new(155, 0, 398, 32),
+                Rect::EMPTY,
+                Rect::new(36, 0, 517, 32)
+            ]
         );
         assert_eq!(layout.tab_order().collect::<Vec<_>>(), [0, 1, 2]);
-        // As far as the row goes, and no further: the start, where it was,
-        // and the end, where the others move to fill its gap.
+        // As far as the row goes, and no further: where it was, at the
+        // start, and where it is, at the end, apart, and the columns where
+        // the others move to fill its gap.
         layout.drag(0, -500);
         assert_eq!(layout.tab(0), Rect::new(36, 4, 276, 32));
-        assert_eq!(layout.drag(0, -400), [Rect::EMPTY, Rect::EMPTY]);
+        assert_eq!(layout.drag(0, -400), [Rect::EMPTY; 3]);
         assert_eq!(
             layout.drag(0, 5000),
-            [Rect::new(36, 0, 757, 32), Rect::new(36, 0, 757, 32)]
+            [
+                Rect::new(36, 0, 277, 32),
+                Rect::new(516, 0, 757, 32),
+                Rect::new(36, 0, 757, 32)
+            ]
         );
         assert_eq!(layout.tab(0), Rect::new(516, 4, 756, 32));
         assert_eq!(layout.tab_order().collect::<Vec<_>>(), [1, 2, 0]);
@@ -2450,19 +2470,19 @@ mod tests {
     #[test]
     fn only_a_tab_that_the_bar_shows_is_dragged_and_one_at_a_time() {
         let mut layout = three();
-        assert_eq!(layout.drag(3, 100), [Rect::EMPTY; 2]);
+        assert_eq!(layout.drag(3, 100), [Rect::EMPTY; 3]);
         assert_eq!(layout.dragged(), None);
         layout.drag(2, 36);
         assert_eq!(layout.tab_order().collect::<Vec<_>>(), [2, 0, 1]);
         // Before, its slot was after the other two.
         assert!(layout.has_row(&[alone(0), alone(1), alone(2)]));
         assert!(!layout.has_row(&[alone(2), alone(0), alone(1)]));
-        assert_eq!(layout.drag(0, 500), [Rect::EMPTY; 2]);
+        assert_eq!(layout.drag(0, 500), [Rect::EMPTY; 3]);
         assert_eq!(layout.dragged(), Some(2));
         assert_eq!(layout.tab(0), Rect::new(276, 4, 516, 32));
         // A hidden tab is not dragged either.
         let mut layout = with_row(&[alone(0), Item::Label { group: 0, text: 0 }]);
-        assert_eq!(layout.drag(1, 100), [Rect::EMPTY; 2]);
+        assert_eq!(layout.drag(1, 100), [Rect::EMPTY; 3]);
         assert_eq!(layout.dragged(), None);
     }
 
@@ -2529,15 +2549,25 @@ mod tests {
     fn a_tab_outside_the_groups_goes_before_or_after_each_group() {
         let mut layout = with_group();
         // Its places: first, at 0 of the row, after the group, at 386, and
-        // last, at 561. Halfway to the second one, the gap stays.
+        // last, at 561. Halfway to the second one, the gap stays; and the
+        // label between where the tab was and where it is is not drawn
+        // again.
         assert_eq!(
             layout.drag(0, 229),
-            [Rect::new(36, 0, 405, 32), Rect::EMPTY]
+            [
+                Rect::new(36, 0, 212, 32),
+                Rect::new(229, 0, 405, 32),
+                Rect::EMPTY
+            ]
         );
         // A pixel more, and the whole group moves to the left.
         assert_eq!(
             layout.drag(0, 230),
-            [Rect::new(229, 0, 406, 32), Rect::new(36, 0, 598, 32)]
+            [
+                Rect::new(229, 0, 406, 32),
+                Rect::EMPTY,
+                Rect::new(36, 0, 598, 32)
+            ]
         );
         assert_eq!(layout.tab_order().collect::<Vec<_>>(), [1, 2, 0, 3]);
         assert_eq!(layout.label(0), Some(Rect::new(44, 8, 64, 28)));
@@ -2551,7 +2581,11 @@ mod tests {
         assert_eq!(layout.tab_order().collect::<Vec<_>>(), [1, 2, 0, 3]);
         assert_eq!(
             layout.drag(0, 510),
-            [Rect::new(509, 0, 686, 32), Rect::new(422, 0, 773, 32)]
+            [
+                Rect::new(509, 0, 686, 32),
+                Rect::EMPTY,
+                Rect::new(422, 0, 773, 32)
+            ]
         );
         assert_eq!(layout.tab_order().collect::<Vec<_>>(), [1, 2, 3, 0]);
         assert_eq!(layout.drop_after(), Some(alone(3)));
@@ -2564,7 +2598,11 @@ mod tests {
         assert_eq!(layout.tab_order().collect::<Vec<_>>(), [0, 1, 2, 3]);
         assert_eq!(
             layout.drag(3, 403),
-            [Rect::new(403, 0, 580, 32), Rect::new(211, 0, 773, 32)]
+            [
+                Rect::new(403, 0, 580, 32),
+                Rect::EMPTY,
+                Rect::new(211, 0, 773, 32)
+            ]
         );
         assert_eq!(layout.tab_order().collect::<Vec<_>>(), [0, 3, 1, 2]);
         assert_eq!(layout.drop_after(), Some(alone(0)));
@@ -2585,12 +2623,16 @@ mod tests {
         let mut layout = with_group();
         // From the right of the label, at 211 of the row, to 386, where the
         // next tab of the group ends: where it is, nothing changes.
-        assert_eq!(layout.drag(1, 0), [Rect::EMPTY; 2]);
+        assert_eq!(layout.drag(1, 0), [Rect::EMPTY; 3]);
         assert_eq!(layout.dragged(), Some(1));
         assert_eq!(layout.tab(1), Rect::new(247, 4, 422, 32));
         assert_eq!(
             layout.drag(1, 2000),
-            [Rect::new(247, 0, 598, 32), Rect::new(247, 0, 598, 32)]
+            [
+                Rect::new(247, 0, 598, 32),
+                Rect::EMPTY,
+                Rect::new(247, 0, 598, 32)
+            ]
         );
         assert_eq!(layout.tab(1), Rect::new(422, 4, 597, 32));
         assert_eq!(layout.tab_order().collect::<Vec<_>>(), [0, 2, 1, 3]);
@@ -2619,8 +2661,8 @@ mod tests {
         ];
         let mut layout = with_row(&row);
         // The active tab of a collapsed group has no other place.
-        assert_eq!(layout.drag(2, 0), [Rect::EMPTY; 2]);
-        assert_eq!(layout.drag(2, 2000), [Rect::EMPTY; 2]);
+        assert_eq!(layout.drag(2, 0), [Rect::EMPTY; 3]);
+        assert_eq!(layout.drag(2, 2000), [Rect::EMPTY; 3]);
         assert_eq!(layout.tab(2), Rect::new(291, 4, 510, 32));
         layout.cancel_drag();
         // The first tab goes after the counter, at 297 of the row, from 149.
