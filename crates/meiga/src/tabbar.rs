@@ -917,7 +917,7 @@ impl TabBar {
             }
             None => {
                 self.pressed = Some(Press::Tab(id, Drag::Ended));
-                self.put_back(tabs);
+                self.put_back(tabs, id);
             }
         }
     }
@@ -930,33 +930,37 @@ impl TabBar {
             return false;
         };
         self.pressed = Some(Press::Tab(id, Drag::Ended));
-        self.put_back(tabs);
+        self.put_back(tabs, id);
         true
     }
 
-    /// The tab that the left button dragged goes back where it was, if it is
-    /// still dragged, and the pointer highlights again what is under it.
-    fn put_back<T>(&mut self, tabs: &model::Window<T>) {
+    /// The tab `id`, which the left button dragged, goes back where it was,
+    /// if it is still dragged, and the pointer highlights again what is
+    /// under it. If it is the tab that is shown, it has to be in view, as
+    /// when it is dropped elsewhere: the strip may have scrolled by itself
+    /// meanwhile.
+    fn put_back<T>(&mut self, tabs: &model::Window<T>, id: TabId) {
         self.repeat = None;
         for area in self.layout.cancel_drag() {
             self.damage(area);
         }
+        self.reveal |= tabs.active().id() == id;
         let hover = self.pointer.and_then(|at| self.hover_at(tabs, at));
         self.set_hover(tabs, hover);
     }
 
     /// The left button went up while it dragged the tab `id`: the tab goes
     /// where its gap is. If that is another place, the bar shows it there
-    /// from now on, and asks the tabs to move it there, and it has to be in
-    /// view if it is the one that is shown; otherwise it goes back. Only
-    /// what changed is drawn again.
+    /// from now on, and asks the tabs to move it there; otherwise it goes
+    /// back. Either way, it has to be in view if it is the one that is
+    /// shown. Only what changed is drawn again.
     fn drop_tab<T>(&mut self, tabs: &model::Window<T>, id: TabId) -> Option<TabAction> {
         let place = tabs.index_of(id).and_then(|from| {
             let to = drop_index(tabs, from, self.layout.drop_after());
             (to != from).then_some(to)
         });
         let Some(to) = place else {
-            self.put_back(tabs);
+            self.put_back(tabs, id);
             return None;
         };
         for area in self.layout.drop_dragged(to) {
@@ -1157,8 +1161,8 @@ impl TabBar {
         self.repeat = None;
         if let Some(press) = self.pressed.take() {
             self.damage_press(tabs, press);
-            if let Press::Tab(..) = press {
-                self.put_back(tabs);
+            if let Press::Tab(id, _) = press {
+                self.put_back(tabs, id);
             }
         }
     }
@@ -4693,6 +4697,48 @@ mod tests {
         bar.moved(&tabs, Point::new(200, 20));
         assert!(bar.up(&tabs, Button::Left).is_some());
         assert!(!bar.reveal);
+    }
+
+    #[test]
+    fn the_tab_that_is_shown_comes_into_view_once_its_drag_is_cancelled() {
+        let (mut bar, mut tabs) = many(10);
+        let now = Instant::now();
+        let ms = Duration::from_millis(1);
+        let third = id(&tabs, 2);
+        // The third tab, from 260 to 360, is shown, and the pointer pushes
+        // it against the right side of the strip, which scrolls until the
+        // place of the tab, from 200 in the row, is out of view.
+        press(&mut bar, &tabs, Point::new(300, 20));
+        tabs.activate(third).unwrap();
+        bar.shown();
+        bar.settle(&tabs);
+        let push = |bar: &mut TabBar, from: u32| {
+            bar.moved(&tabs, Point::new(900, 200));
+            for step in from..from + 4 {
+                bar.tick(&tabs, now + step * 100 * ms);
+            }
+            assert_eq!(bar.layout().scroll(), 312);
+        };
+        push(&mut bar, 0);
+        // Esc puts it back, and the strip scrolls just enough to show it
+        // whole, at its left side.
+        assert!(bar.cancel_drag(&tabs));
+        bar.settle(&tabs);
+        assert_eq!(bar.layout().scroll(), 200);
+        assert_eq!(bar.layout().tab(2), Rect::new(60, 4, 160, 32));
+        bar.up(&tabs, Button::Left);
+        // And so does the loss of the mouse.
+        press(&mut bar, &tabs, Point::new(100, 20));
+        push(&mut bar, 4);
+        bar.capture_lost(&tabs);
+        bar.settle(&tabs);
+        assert_eq!(bar.layout().scroll(), 200);
+        // Another tab put back does not bring it into view.
+        press(&mut bar, &tabs, Point::new(300, 20));
+        push(&mut bar, 8);
+        assert!(bar.cancel_drag(&tabs));
+        bar.settle(&tabs);
+        assert_eq!(bar.layout().scroll(), 312);
     }
 
     #[test]
