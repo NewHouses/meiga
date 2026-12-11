@@ -4881,6 +4881,35 @@ mod tests {
     }
 
     #[test]
+    fn a_tab_dropped_below_the_bar_goes_where_the_tabs_move_it() {
+        // The label of "build" keeps the room of its name after its editing
+        // ended. The first tab goes to the end of the row, and the button
+        // goes up below the bar: the bar loses the pointer, and gives the
+        // label its width again, before the tabs move the tab, with their
+        // row, which still has it first; once they move it, the bar takes
+        // their row again, which stays.
+        let (mut bar, mut tabs, build) = groups();
+        bar.set_editing(&tabs, Some(build));
+        bar.keep_label(&tabs);
+        bar.set_editing(&tabs, None);
+        bar.settle(&tabs);
+        let first = id(&tabs, 0);
+        press(&mut bar, &tabs, Point::new(100, 20));
+        bar.moved(&tabs, Point::new(2000, 200));
+        assert_eq!(bar.up(&tabs, Button::Left), Some(TabAction::Move(first, 4)));
+        bar.left(&tabs);
+        tabs.move_tab(first, 4).unwrap();
+        bar.tab_moved(&tabs);
+        assert_eq!(order(&bar), [0, 1, 2, 3, 4]);
+        assert!(bar.layout().tab(4).left > bar.layout().tab(3).left);
+        let cell = bar.cell().width;
+        assert_eq!(bar.layout().label_text(0).unwrap().width(), 5 * cell);
+        damage(&mut bar);
+        bar.settle(&tabs);
+        assert!(!bar.has_damage());
+    }
+
+    #[test]
     fn a_dropped_tab_goes_where_the_items_of_the_row_say() {
         let (_, mut tabs, build) = groups();
         let tab = |index| Some(Item::Tab { index, group: None });
