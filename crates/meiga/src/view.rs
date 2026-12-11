@@ -468,10 +468,12 @@ impl TerminalView {
         self.held.iter().any(|held| held.key == key)
     }
 
-    /// Whether meiga took `key` outside a menu, for a shortcut or while no
-    /// program ran, and it did not go up yet: a menu that opens meanwhile
-    /// does not take its repeats either, as the ones of the Space of
-    /// Ctrl+Shift+Space, which would choose an item.
+    /// Whether meiga took `key` outside a menu, for a shortcut, while no
+    /// program ran, or to put back a dragged tab, and it did not go up yet:
+    /// a menu, the explorer or the editing of a name that is open does not
+    /// take its repeats either, as the ones of the Space of
+    /// Ctrl+Shift+Space, which would choose an item, or of the Esc that put
+    /// back a dragged tab, which would end the editing.
     pub fn took_for_a_shortcut(&self, key: u16) -> bool {
         self.taken
             .iter()
@@ -480,7 +482,8 @@ impl TerminalView {
 
     /// The keys that are down now, for the program or for meiga: the editing
     /// of a name that opens meanwhile does nothing with their repeats, as
-    /// those of the Enter that chose "Rename tab" in a menu.
+    /// those of the Enter that chose "Rename tab" in a menu, nor does an Esc
+    /// among them to a drag that starts meanwhile.
     pub fn keys_down(&self) -> impl Iterator<Item = u16> + '_ {
         self.held.iter().chain(&self.taken).map(|down| down.key)
     }
@@ -959,8 +962,9 @@ struct DownKey {
     /// The scan code, with 0x100 for the extended keys, or 0 if the event
     /// has none, as some messages that other programs post.
     place: u16,
-    /// A shortcut took it, or meiga while no program ran, and not a menu: a
-    /// menu does not take its repeats.
+    /// A shortcut took it, or meiga while no program ran or to put back a
+    /// dragged tab, and not a menu: a menu, the explorer and the editing of
+    /// a name do not take its repeats.
     shortcut: bool,
 }
 
