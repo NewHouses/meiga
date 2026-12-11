@@ -3924,6 +3924,29 @@ mod tests {
     }
 
     #[test]
+    fn a_dragged_tab_that_is_shown_keeps_the_stroke_of_its_group() {
+        // The third tab, the one that is shown, in "build", dragged 20 pixels
+        // to the left, over the second one: drawn last, with the stroke of
+        // its group on its top and its sides.
+        let (mut bar, mut tabs, _) = groups();
+        assert!(tabs.activate(id(&tabs, 2)).unwrap().is_some());
+        bar.shown();
+        bar.settle(&tabs);
+        let before = bar.layout().tab(2);
+        let point = Point::new(before.left + 40, 20);
+        press(&mut bar, &tabs, point);
+        bar.moved(&tabs, Point::new(point.x - 20, 20));
+        let tab = bar.layout().tab(2);
+        assert_eq!(tab.left, before.left - 20);
+        let pixels = draw(&mut bar, &tabs);
+        let blue = group_color(GroupColor::Blue);
+        let (left, right) = (tab.left as usize, tab.right as usize);
+        for (x, y) in [(left, 4), (left + 1, 20), (right - 1, 31), (right - 2, 10)] {
+            assert_eq!(at(&pixels, x, y), pixel(blue), "at ({x}, {y})");
+        }
+    }
+
+    #[test]
     fn a_collapsed_group_shows_its_label_and_with_the_active_tab_that_tab_and_a_counter() {
         let (mut bar, mut tabs, build) = groups();
         tabs.collapse_group(build).unwrap();
@@ -4711,6 +4734,22 @@ mod tests {
     }
 
     #[test]
+    fn the_point_of_the_dragged_tab_at_another_scale_is_the_nearest_pixel() {
+        // The button goes down 65 pixels into the first tab, at 100 %: at
+        // 150 %, 97.5, rounded to 98; and at 100 % again, 65.33, to 65.
+        let (mut bar, tabs) = three();
+        press(&mut bar, &tabs, Point::new(101, 20));
+        bar.moved(&tabs, Point::new(200, 20));
+        assert_eq!(bar.layout().tab(0).left, 135);
+        bar.set_dpi(144, &tabs);
+        bar.moved(&tabs, Point::new(400, 20));
+        assert_eq!(bar.layout().tab(0).left, 302);
+        bar.set_dpi(96, &tabs);
+        bar.moved(&tabs, Point::new(300, 20));
+        assert_eq!(bar.layout().tab(0).left, 235);
+    }
+
+    #[test]
     fn the_tabs_that_keep_their_width_keep_it_while_a_tab_is_dragged() {
         // Four tabs of 184, from 36, 220, 404 and 588: the second one closes
         // with the mouse, and the others keep their width.
@@ -4820,6 +4859,23 @@ mod tests {
         assert!(bar.cancel_drag(&tabs));
         bar.settle(&tabs);
         assert_eq!(bar.layout().scroll(), 312);
+    }
+
+    #[test]
+    fn the_tab_that_is_shown_comes_into_view_once_it_is_dropped_where_the_strip_cuts_it() {
+        // The first tab, the one that is shown, dropped after the seventh
+        // one, where the strip cuts it at 748: the strip scrolls 12 pixels,
+        // though nothing showed the tab since the last frame.
+        let (mut bar, mut tabs) = many(10);
+        let first = id(&tabs, 0);
+        bar.settle(&tabs);
+        assert!(!bar.reveal);
+        press(&mut bar, &tabs, Point::new(100, 20));
+        bar.moved(&tabs, Point::new(700, 20));
+        assert_eq!(bar.up(&tabs, Button::Left), Some(TabAction::Move(first, 6)));
+        tabs.move_tab(first, 6).unwrap();
+        bar.tab_moved(&tabs);
+        assert_eq!(bar.layout().scroll(), 12);
     }
 
     #[test]
