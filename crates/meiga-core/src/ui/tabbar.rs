@@ -2766,6 +2766,12 @@ mod tests {
         assert_eq!(layout.scroll(), 36);
         assert_eq!(layout.tab(0), Rect::new(60, 4, 160, 32));
         assert_eq!(layout.pushed(), None);
+        // With all the places of the group out of the strip, the tab stays
+        // in it, on the side of the group, and the pointer pushes it there.
+        assert!(layout.scroll_by(1000));
+        assert_eq!(layout.scroll(), 348);
+        assert_eq!(layout.tab(0), Rect::new(60, 4, 160, 32));
+        assert_eq!(layout.pushed(), Some(Side::Left));
     }
 
     #[test]
