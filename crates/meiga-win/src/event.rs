@@ -11,10 +11,10 @@ use windows_sys::Win32::Foundation::{LPARAM, WPARAM};
 use windows_sys::Win32::Graphics::Gdi::HDC;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     SIZE_MINIMIZED, WM_APP, WM_CAPTURECHANGED, WM_KILLFOCUS, WM_LBUTTONDOWN, WM_LBUTTONUP,
-    WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEHWHEEL, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCLBUTTONDBLCLK,
-    WM_NCLBUTTONDOWN, WM_NCLBUTTONUP, WM_NCMBUTTONDBLCLK, WM_NCMBUTTONDOWN, WM_NCMBUTTONUP,
-    WM_NCMOUSEMOVE, WM_NCRBUTTONDBLCLK, WM_NCRBUTTONDOWN, WM_NCRBUTTONUP, WM_RBUTTONDOWN,
-    WM_RBUTTONUP, WM_SETFOCUS, WM_SIZE,
+    WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEHWHEEL, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_MOVE,
+    WM_NCLBUTTONDBLCLK, WM_NCLBUTTONDOWN, WM_NCLBUTTONUP, WM_NCMBUTTONDBLCLK, WM_NCMBUTTONDOWN,
+    WM_NCMBUTTONUP, WM_NCMOUSEMOVE, WM_NCRBUTTONDBLCLK, WM_NCRBUTTONDOWN, WM_NCRBUTTONUP,
+    WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SETFOCUS, WM_SIZE,
 };
 
 use crate::window::Window;
@@ -72,6 +72,10 @@ pub enum Event {
     /// The client area changed size, or the window was minimized or
     /// restored. A minimized window has size 0 × 0.
     Resized { size: Size, minimized: bool },
+    /// The window moved on the screen, as with Win+Shift+Arrow, or when its
+    /// monitor goes away: the points of its client area are at other places
+    /// of the screen.
+    Moved,
     /// The window moved to a monitor with another scale, or the scale of
     /// its monitor changed: it has `dpi` dots per inch now. Its new size, if
     /// it changes, comes right after, with [`Event::Resized`].
@@ -169,6 +173,7 @@ pub(crate) fn decode(
             size: Size::new(u32::from(low_word(lparam)), u32::from(high_word(lparam))),
             minimized: wparam == SIZE_MINIMIZED as WPARAM,
         },
+        WM_MOVE => Event::Moved,
         WM_LBUTTONDOWN | WM_MBUTTONDOWN | WM_RBUTTONDOWN => Event::MouseDown {
             button: match message {
                 WM_LBUTTONDOWN => Button::Left,
@@ -323,6 +328,11 @@ mod tests {
                 minimized: true,
             })
         );
+    }
+
+    #[test]
+    fn a_move_of_the_window_is_an_event() {
+        assert_eq!(decode(WM_MOVE, 0, xy(-1900, 40)), Some(Event::Moved));
     }
 
     #[test]

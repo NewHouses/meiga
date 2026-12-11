@@ -1,6 +1,6 @@
 # Código › ferramentas (`tools/`)
 
-> Estado: subfase 6.3. Na 6.3 chegou [`check-groupmenu.ps1`](#toolscheck-groupmenups1), que comproba coa xanela a xestión dos grupos de tabs: arranca meiga cun grupo da súa liña de comandos, `build`, azul, con dúas tabs, e cunha primeira tab que di coa marca C da integración da shell que corre unha orde, e comproba, co que debuxa cada paso, o menú dun grupo, que abren Ctrl+Maiús+G, debaixo da súa etiqueta, que trae antes á vista se a franxa a sacou dela, e o botón dereito na etiqueta e no contador, no punteiro; o seu submenú das cores, co teclado, cun clic e despois da pausa dos menús de Windows, tamén no elemento que marcou o teclado, se pode levar alí o punteiro do sistema; os menús dos grupos coma unha barra de menús, con ← e →; *Rename group*, co campo do nome na etiqueta, que remata tamén un clic na barra, e *Add tab to new group*, que o abre xa; *Collapse group* e *Expand group*; *New tab in group*, tamén nun grupo pregado; *Remove from group* e *Ungroup*; *Add tab to group*, cun clic e con →; e *Close group*, que pregunta antes, con *Cancel* escollido, que non pecha nada e debuxa o que tapaba o menú e o que cambiou mentres preguntaba, nun grupo dunha tab sen nome e nun con todas as tabs, onde *OK* abre antes outra fóra del: 17 liñas `OK:`; corre na CI despois de `check-groups.ps1`; e `check-powershell.ps1` atopa 38 scripts. O menú dunha tab ten agora, despois de *Restart tab*, unha liña, *Add tab to new group*, *Add tab to group* e *Remove from group*, e é 16 píxeles máis ancho, polo chevrón de *Add tab to group*: [`check-menu.ps1`](#toolscheck-menups1) calcula as súas entradas e o seu alto con nove elementos e dúas liñas, e o seu ancho co chevrón, e no paso 11 as frechas son catro ↓ e unha ↑, e a súa liña `OK:` di que saltan as liñas; [`check-exit.ps1`](#toolscheck-exitps1) baixa nel tres veces ata *Close tab*, e non dúas, no paso 7, e a súa liña `OK:` dío; e [`check-explorer.ps1`](#toolscheck-explorerps1) conta tamén o chevrón cando saca o ancho das celas do ancho do menú. E, cun menú de meiga aberto, os botóns da xanela son agora tamén a área cliente: [`check-titlebar.ps1`](#toolscheck-titlebarps1) espérao no paso 10, e despois de Esc pregunta tamén por eles, e a súa liña `OK:` dío. Na 6.2 chegou [`check-groups.ps1`](#toolscheck-groupsps1), que comproba coa xanela os grupos de tabs na barra: arranca meiga con dous grupos da súa liña de comandos (`--group`), un azul co nome `build` e dúas tabs e un vermello sen nome cunha, nunha xanela onde caben as catro tabs, percorre co punteiro a fila das tabs, onde o punteiro só debuxa a columna de cada elemento, e comproba as etiquetas e o sitio que lles deixan ás tabs; que un clic nunha etiqueta prega e desprega o seu grupo, tamén o da tab que se mostra, que segue á vista, co contador das outras, que o desprega tamén, e só debuxa a barra; que Ctrl+1…8 e Ctrl+9 contan só as tabs que mostra a barra; que, nunha xanela máis estreita, onde as tabs non caben, cada paso da roda despraza a franxa un elemento, tamén a etiqueta dun grupo; e que en repouso non se debuxa nada: 11 liñas `OK:`; corre na CI despois de `check-explorer.ps1`; e `check-powershell.ps1` atopa 37 scripts. Na 6.1, os scripts non cambiaron. Na 5.7, en [`check-state.ps1`](#toolscheck-stateps1), `Wait-For` mira outra vez a súa condición antes de fallar cando `meiga.exe` rematou co código 0: as dúas esperas do paso sétimo agardan ese fin, que pode chegar xusto despois de miralas, e ata entón a comprobación daba un erro sen motivo. Cun fin que falla, non: con meiga rematan as súas shells, e as esperas que agardan por elas cumpriríanse. Chegou `tools/perf/measure-explorer.ps1`, que mide o explorador da tecla ao fotograma ([Código › medición](perf.md#toolsperfmeasure-explorerps1)), e `check-powershell.ps1` atopa 36 scripts. As cinco comprobacións que pegan, [`check-mouse.ps1`](#toolscheck-mouseps1), [`check-resize.ps1`](#toolscheck-resizeps1), [`check-tabs.ps1`](#toolscheck-tabsps1), [`check-exit.ps1`](#toolscheck-exitps1) e [`check-explorer.ps1`](#toolscheck-explorerps1), len e escriben o portapapeis coas funcións de Windows, en C#, e non con `Get-Clipboard` e `Set-Clipboard`: ao principio, `Peek` mira o que ten, abríndoo unha soa vez, e le o seu texto, mentres `Get-Clipboard` daba un texto baleiro se outro programa o tiña aberto, que a comprobación podía gardar, e ao final baleiraba o portapapeis do usuario; e `SetText` deixa o que pon fóra do historial do portapapeis de Windows e do portapapeis na nube, coa marca das ferramentas de meiga. Paran, antes de cambialo, se o portapapeis ten os formatos dun texto con formato, coma HTML ou RTF, que non poderían devolver, desde `2e92ef6`; ou, desde `f308c49`, un texto que o seu programa deixa fóra do historial, coma un contrasinal, que ese programa borra despois, e que non collen, coma di agora a axuda de cada unha. E en `check-explorer.ps1`, `WaitsOf` só conta a espera do fío da busca na súa variábel de condición, e non a do disco. Na 5.6, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén o panel nun bash de WSL de verdade, nun paso novo, o décimo cuarto, só con WSL: nunha copia da tab coa PowerShell interactiva, `w`, unha función do seu perfil, corre o bash da primeira distribución, nun cartafol da comprobación feito no seu `/var/tmp`, e os *prompts* do bash apuntan o seu cartafol nun arquivo, que a comprobación le polo recurso da distribución; o panel ábrese no cartafol do bash, por `\\wsl.localhost`, e Intro nun cartafol leva alí o bash; Retroceso sobe ata a raíz da distribución, onde o cartafol en que WSL monta a unidade do sistema leva á unidade; e Maiús+Intro no seu cartafol de Windows leva o bash a `/mnt/c/Windows`. Sen WSL, coma na CI, ou sen bash 5.1 na primeira distribución, unha liña `OK:` dío. This PC ten, despois das unidades, as distribucións de WSL, se hai `wsl.exe`, que contan o paso oitavo e o clic en This PC do undécimo; o de pechar a xanela é o décimo quinto; e o script da primeira tab agarda ata 10 min por cada paso, e non 1 min: 14 liñas `OK:`. [`check-bash.ps1`](#toolscheck-bashps1) espera no B de bash, en WSL, a distribución e onde monta WSL as unidades, `;wsl=<distribución>;mnt=/mnt/`; e comproba, nun caso novo, o oitavo, onde monta WSL as unidades, en montaxes coma as de WSL 2 e WSL 1, tamén cos seus escapes en octal e co `IFS` do usuario, a distribución de `WSL_DISTRO_NAME` no B, codificada, e, debaixo dunha ligazón de Linux, o cartafol sen ela en OSC 7, pero non debaixo do cartafol dunha unidade: 8 liñas `OK:`. As dúas supoñen que WSL monta as unidades en `/mnt/`, e dino. Na 5.5, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén as accións do panel, nun paso novo, o décimo terceiro: que Intro, nunha tab cuxo programa non di o seu *prompt*, non entra no cartafol, e unha nota ao pé do panel di por que; e, nunha copia da tab cunha PowerShell interactiva coa integración de meiga, que Intro nun cartafol leva alí a shell, sen Ctrl+C se non se tecleou nada, que Intro nun arquivo escribe a súa ruta no *prompt*, que Intro nun cartafol despois dunha liña tecleada a cancela antes con Ctrl+C, que, cando Ctrl+C non a cancela, a nota dío aos 2 s, salvo que antes chegue unha tecla ou un clic, e que Ctrl+Intro abre alí unha tab, xusto despois da do panel; e que o panel se pecha despois de cada acción. Os pasos 4 a 7 entran nos cartafoles con →, que segue entrando, e non con Intro, e o último leva un número máis: 13 liñas `OK:`. [`check-shell.ps1`](#toolscheck-shellps1) espera no `PROMPT` de cmd a marca B que di a súa shell, `$E]133;B;meiga=cmd$E\`; e [`check-bash.ps1`](#toolscheck-bashps1), a de bash, `133;B;meiga=bash`, e o D que escribe bash ao saír, e comproba tamén que unha *trap* de EXIT do usuario segue correndo despois dese D, co `$?` de verdade, tamén cando `set -e` remata a shell, e unha de ERR, unha vez por cada orde que falla; e que un `bash -ic`, que non mostra ningún *prompt*, non deixa ningún D na súa saída. Na 5.4, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén a busca debaixo do cartafol do panel, nun paso novo, o sexto: que as letras buscan tamén nos cartafoles de debaixo, nun fío propio, `folder search`, de prioridade máis baixa ca a normal; que Intro nun arquivo atopado debaixo vai ao seu cartafol, co arquivo seleccionado, e remata a busca e o seu fío; que un cartafol de debaixo do oculto só se atopa con Ctrl+H, e Intro entra nel; que Esc borra o filtro, co cartafol que leva ao arquivo seleccionado, e a busca garda o seu fío mentres o panel segue no cartafol; e que, cando o panel se pecha, o fío remata, e despois meiga case non usa o procesador. Fóra do oculto, os nomes debaixo do cartafol da comprobación xa non teñen as letras que teclea para filtralo, `beta\info.log` e `many\row NN.csv`, e o oculto ten dentro un cartafol cun arquivo, `nest\egg.log`; os pasos de despois do quinto levan un número máis: 12 liñas `OK:`. Na 5.3, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén o filtro do explorador, nun paso novo, o quinto: que as letras, tamén o carácter dun código de Alt, filtran as entradas, nunha fila debaixo da ruta, desde a mellor, seleccionada, debuxando o panel enteiro só cando a fila chega e cando se vai; que Retroceso borra a última letra, e o que baleira o filtro non sobe ao cartafol de enriba mentres se repite; que Esc borra o filtro, coa mesma entrada seleccionada; que Ctrl+V pega nel; e que o cursor do filtro se vai sen o foco, e volta e pestanexa con el, cos axustes do cursor de Windows, coma `check-rename.ps1`; e, no décimo, que un clic en This PC, á esquerda da ruta, vai alí, coa unidade de onde vén seleccionada. Tab ocupa o sitio de X coma a tecla que non debuxa nada, porque X escribe agora no filtro; e a comprobación usa o portapapeis, e devólvelle ao final o texto que tiña: 11 liñas `OK:`. E as cinco comprobacións que usan o portapapeis, [`check-mouse.ps1`](#toolscheck-mouseps1), [`check-resize.ps1`](#toolscheck-resizeps1), [`check-tabs.ps1`](#toolscheck-tabsps1), [`check-exit.ps1`](#toolscheck-exitps1) e `check-explorer.ps1`, len o seu texto antes de facer nada, outra vez mentres outro programa o teña aberto, e paran antes de cambialo se ten outra cousa ca texto, coma unha imaxe ou arquivos, ou se non o poden ler; ao final, devolven o texto coma texto. Ata entón, perdían o que non era texto, e baleiraban o portapapeis se outro programa o tiña aberto cando o lían. Na 5.2 chegou [`check-explorer.ps1`](#toolscheck-explorerps1), que comproba co teclado e co rato o panel do explorador: onde se abre, o que debuxa cada cambio, os cartafoles nos que entra e dos que sobe, ata This PC, as teclas que lle colle ao programa, que segue aberto cando a xanela cambia de tamaño ou se minimiza, e que se pecha co seu atallo, con Esc, cun botón que baixa fóra del, que non fai nada máis, coa súa tab e coa xanela: 10 liñas `OK:`; corre na CI despois de `check-titlebar.ps1`. As oito comprobacións que calculan a barra, `check-tabs.ps1`, `check-tabbar.ps1`, `check-menu.ps1`, `check-rename.ps1`, `check-profiles.ps1`, `check-exit.ps1`, `check-manytabs.ps1` e `check-titlebar.ps1`, poñen as tabs despois do botón do explorador, e as que o necesitan, tamén o seu rectángulo; `check-menu.ps1` escribe o seu texto debaixo do menú desde a décima columna; `check-manytabs.ps1` usa unha xanela de 1015 × 400 píxeles a escala 100 %, 32 máis ancha, para que sigan cabendo 7 tabs; e `check-powershell.ps1` atopa 35 scripts. Na 5.1, os scripts non cambiaron. Na 4.5 chegou [`check-state.ps1`](#toolscheck-stateps1), que comproba coa xanela o estado de cada tab, coas catro shells: que a copia dunha tab e o reinicio do seu programa empezan no cartafol da súa shell, tamén en WSL, co seu `--cd`; que a xanela mostra o nome dese cartafol, ou `~` no persoal, mentres o programa non dá título, ou só a súa ruta; que pechar unha tab, ou a xanela, mentres corre unha orde nela pregunta antes, nunha caixa de mensaxe, e no seu *prompt* non; e que o fin do programa da última tab pecha a xanela sen preguntar: 22 liñas `OK:` sen WSL, coma na CI, e 30 con el; `check-shortcuts.ps1` corre na CI despois del; e `check-powershell.ps1` atopa 34 scripts. Na 4.4 chegou [`check-bash.ps1`](#toolscheck-bashps1), que comproba a integración de bash, `shell-integration/meiga.bash`, en bash interactivas de verdade, en WSL ou no bash de Linux, cos seus sete casos, e que corre tamén na CI de Linux; [`check-shell.ps1`](#toolscheck-shellps1) comproba tamén que meiga escribe o script de bash, e lles dá ás súas tabs a súa ruta en `MEIGA_BASH`, con `MEIGA_BASH/p` no `WSLENV`, en vez dos doutro meiga, e ningún con `shell_integration = false`; e, con WSL, arranca meiga unha oitava vez, cunha tab dunha distribución que atopa meiga, cuxo bash carga o script, sen cambiar o seu historial, se a shell de *login* desa distribución é bash 5.1 ou máis novo: nove liñas `OK:` sen WSL, coma na CI, ou sen ese bash, e dez con el; [`check-profiles.ps1`](#toolscheck-profilesps1) espera tamén `MEIGA_BASH` no programa da primeira tab, e `MEIGA_BASH/p` no seu `WSLENV`; e `check-powershell.ps1` atopa 33 scripts. Na 4.3, [`check-shell.ps1`](#toolscheck-shellps1) comproba tamén a integración de cmd: arranca meiga sete veces, e non catro, e nos tres arranques novos a primeira tab corre cmd. Co Command Prompt coma perfil por defecto, a tab corre exactamente a liña de comandos do perfil, o `cmd.exe` do cartafol do sistema, e ten no seu contorno o `PROMPT` da integración, coas marcas arredor de `$P$G`; con `shell_integration = false`, a mesma liña e o `PROMPT` que pon cmd sen ningún, `$P$G`; e con `cmd` coma programa da liña de comandos de meiga e `$P$_$G` coma `PROMPT` do usuario, as marcas arredor del. As tabs de cmd din só a liña do seu `PROMPT`, e as de PowerShell din tamén o seu `PROMPT`, que non teñen. Os outros scripts non cambiaron, e `check-powershell.ps1` segue atopando 32. Na 4.2 chegou [`check-shell.ps1`](#toolscheck-shellps1), que comproba a integración da shell de PowerShell en meiga: que escribe o seu script tal cal en `%LOCALAPPDATA%\meiga\meiga.ps1`, tamén nun cartafol con comiñas, espazos e un acento, e non o escribe outra vez se xa está; que as súas tabs de PowerShell 7 e de Windows PowerShell, e a do programa da súa liña de comandos, `pwsh -NoLogo`, corren a liña de comandos do perfil cos argumentos que cargan o script, e que o script queda cargado nelas, despois dos perfís do usuario; que `shell_integration = false` a apaga; e que a orde que teclea nelas non queda no historial de PSReadLine do usuario; `check-profiles.ps1` espera eses argumentos nas dúas PowerShell que atopa meiga; e `check-powershell.ps1` atopa 32 scripts. Na 4.1, os scripts non cambiaron. Na 3.3 chegou [`check-rename.ps1`](#toolscheck-renameps1), que comproba coa xanela a edición do nome dunha tab: que se abre co dobre clic, con *Rename tab* no menú da tab e con Ctrl+Maiús+R, tamén nunha tab oculta, que se mostra, e que dous clics na tab cun botón entre eles non a abren; que o campo só debuxa na súa tab, onde o seu cursor pestanexa coa xanela co foco; as teclas e os clics que lle quita ao programa, e o carácter dun código de Alt, que escribe; que un botón que baixa fóra do campo, no terminal ou onde manexa o rato Windows, garda o nome, e despois fai o seu: o dobre clic no sitio para arrastrar a xanela maximízaa, e outro restáuraa; que, mentres segue abaixo un botón que baixou no terminal ou na barra, o rato é deles, e non do campo; e o nome que levan a xanela e as copias da tab, tamén cando o programa dá títulos ou se reinicia; e, como o menú dunha tab ten agora primeiro *Rename tab*, `check-menu.ps1`, `check-exit.ps1` e `check-profiles.ps1` baixan nel un elemento máis: `check-menu.ps1` conta sete entradas, nun menú de 201 píxeles de alto ao 100 %, e as súas frechas, no paso 11, son ↓ tres veces e ↑, e comproba tamén que o menú se pecha cando un botón baixa na banda de enriba das tabs, onde manexa o rato Windows; e `check-powershell.ps1` atopa 31 scripts. Na 3.2, os scripts non cambiaron. Na 3.1, `check-tabbar.ps1` comproba tamén o título dunha tab despois dun reinicio da pantalla (`ESC c`): que o reinicio o mantén, e só debuxa o terminal; que os títulos que o programa gardou, despois do reinicio e antes del, voltan cando os volta dar; e que un título de 1001 caracteres se ignora, e non debuxa nada na barra; e, no paso 7, que o mesmo título unha e outra vez, nunha tab oculta, xa non esperta a xanela, como moito 20 veces por segundo; os outros scripts non cambiaron. No mantemento M3, `check-exit.ps1` comproba tamén que a tab dun programa cuxo cartafol non existe o di, cunha liña entre o erro e o aviso, coma o Windows Terminal; le as prioridades percorrendo só os fíos de meiga, e mira o lector dun programa reiniciado nunha tab oculta desde que leva o número do programa; e, no último paso, abre unha terceira tab e pecha a xanela en canto aparece o escritor da súa sesión, para que esta se peche mentres se crea; e `check-window.ps1` pecha meiga en canto pinta, mentres a shell da súa tab arranca; os outros scripts non cambiaron. Na 2.9 chegou [`check-titlebar.ps1`](#toolscheck-titlebarps1), que comproba a barra de título de meiga, a barra de tabs, que chega ata o bordo de arriba da xanela: a banda enriba das tabs que redimensiona a xanela, e o marco de Windows nos outros lados; o que é para Windows cada parte da xanela; os botóns de minimizar, maximizar e pechar, e o menú da xanela; o dobre clic, o tamaño mínimo e o foco. As comprobacións que calculan a barra, `check-tabbar.ps1`, `check-menu.ps1`, `check-profiles.ps1`, `check-tabs.ps1`, `check-exit.ps1` e `check-manytabs.ps1`, contan coa banda e cos botóns da xanela, e `check-manytabs.ps1` usa unha xanela máis ancha, de 983 × 400 píxeles a escala 100 %, para que sigan cabendo 7 tabs e non 8; `check-exit.ps1`, `check-mouse.ps1` e `check-resize.ps1` pregúntanlle ao terminal o tamaño en píxeles da súa zona de texto, porque a área cliente xa non di as celas, e coa consola de Windows, que se traga a pregunta, as dúas primeiras calculan as celas coa xanela e avisan, e `check-resize.ps1` para no momento; e o punto ao que `Move-Pointer` aparta o punteiro, 8 píxeles por riba da área cliente, está agora fóra da xanela, por riba dela; os outros scripts non cambiaron. No mantemento M2, `check-exit.ps1` comproba tamén o peche ao saír: cando se pecha a xanela e a sesión dunha tab non remata, porque o seu programa arranca outro mentres se pecha a consola, meiga agarda por ela ata que a remata o seu escritor, cando pasan 10 s sen que remate ningún dos seus programas, e despois sae sen deixar nada das súas tabs; e `check-profiles.ps1` e `check-tabs.ps1` agardan a que se calmen as shells das tabs, e os programas que arrancaron elas, antes de pechalas, e `check-profiles.ps1` dálle a meiga para saír o tempo das shells do usuario; os outros scripts non cambiaron. Na 2.8 chegou `check-manytabs.ps1`, que comproba que meiga mantén manexábeis 30 tabs: o ancho mínimo das tabs, e a franxa onde van despois, que desprazan a roda e os seus botóns, cun clic e mantidos; que cada tab se mostra cun clic; que as tabs que pecha o rato deixan as outras no seu sitio mentres o punteiro segue na barra, e que o teclado e a última tab as recolocan no momento; que a tab que se mostra vai á vista, tamén co menú do teclado; e os indicadores dunha tab oculta, a actividade, a campá e o fin, que só debuxan o seu título; `check-tabs.ps1` conta co indicador da actividade: a saída dunha tab oculta debuxa só a súa tab na barra, unha vez; e `check-exit.ps1`, co do fin: o fin dunha tab oculta co código 4 debuxa só a súa tab; os outros scripts non cambiaron. Na 2.7 chegou `check-exit.ps1`, que comproba o que fai meiga cando remata o programa dunha tab: o código 0 pecha a tab, oculta ou á vista, e a última pecha a xanela; outro fin deixa a tab, que di como rematou o programa, ou por que non arrancou, e o que se pode facer entón; sen programa, Intro reinicia o programa na mesma tab, Ctrl+D pecha a tab, e as outras teclas non fan nada; *Restart tab* reinicia o programa dunha tab oculta sen mostrala; e os fins que chegan coa caixa de mensaxe aberta pechan as súas tabs cando se pecha ela; `check-menu.ps1` conta co elemento novo do menú, *Restart tab*; os outros scripts non cambiaron. Na 2.6 chegou `check-shortcuts.ps1`, que comproba os atallos de teclado de meiga: a caixa de mensaxe cos erros da táboa `[shortcuts]` do `config.toml`; as teclas que lle chegan ao programa, tamén con AltGr e mentres repite unha que baixou para el, e as que colle meiga, tamén mentres repiten; e os atallos que mostran, abren, duplican e pechan as tabs e abren os perfís, cos que o arquivo engade, cambia e libera; os outros scripts non cambiaron. Na 2.5 chegou `check-profiles.ps1`, que comproba os perfís e a configuración de meiga: a caixa de mensaxe cos erros do `config.toml`, o perfil e o contorno da primeira tab, o menú dos perfís, co teclado e co rato, cada perfil que atopa meiga, o botón + e *Duplicate tab*; e as comprobacións con xanela lanzan meiga cun `APPDATA` baleiro, para que o `config.toml` de quen as executa non cambie o que comproban, e `check-tabbar.ps1` e `check-menu.ps1` deixan sitio na barra para o botón dos perfís. Na 2.4 chegou `check-menu.ps1`, que comproba co rato e co teclado o menú dunha tab de meiga: onde se abre, o que debuxa cada cambio, o que fan os seus elementos, as teclas que lle quita ao programa e cando se pecha; os outros scripts non cambiaron. Na 2.3 chegou `check-tabbar.ps1`, que comproba co rato a barra de tabs de meiga: os botóns que abren e pechan as tabs, os clics nas tabs, o que debuxa cada cambio, cantas veces esperta a xanela un programa que cambia o título sen parar ou que o repite, e que a barra non perde o rato cando un atallo mostra outra tab; `check-mouse.ps1` e `check-resize.ps1` contan co alto da barra, e `check-tabs.ps1` comproba tamén que a xanela leva ao portapapeis o texto que un programa copia dentro dunha actualización sincronizada que ela remata á súa hora límite, e que non leva o que copiou unha tab oculta dentro dunha que segue aberta ao mostrala; os outros scripts non cambiaron. Na 2.2 chegou `check-tabs.ps1`, que comproba as tabs de meiga: os atallos que as abren, as mostran e as pechan, e o que fai e o que non fai unha tab oculta. No mantemento M1, `fetch-conpty.ps1` fixou o ConPTY 1.25.261109001.
+> Estado: subfase 6.4. Na 6.4 chegou [`check-tabdrag.ps1`](#toolscheck-tabdragps1), que comproba coa xanela o arrastre das tabs: arranca meiga cun grupo da súa liña de comandos, azul e sen nome, con dúas tabs, e cunha primeira tab que di as teclas que lle chegan, abre outras dúas co botón +, e comproba, co que debuxa cada paso, que o punteiro ata o limiar de Windows do sitio onde baixou o botón esquerdo nunha tab, `SM_CXDRAG` e `SM_CYDRAG` para a escala da xanela, que le coma meiga, non move a tab, e un píxel máis aló xa a arrastra, e só se debuxa onde estaba e onde está; que a seguinte vai ao oco cando a tab a tapa un píxel máis da metade, e só se debuxan as dúas, e que o botón que sobe deixa alí a tab; que unha tab fóra dos grupos salta o grupo enteiro cando o tapa un píxel máis da metade, e unha tab dun grupo non sae del; que só un Esc novo volta a tab ao seu sitio, e ninguén o recibe, nin mentres se repite, tampouco o campo do nome da tab arrastrada, que abre Ctrl+Maiús+R, e que a repetición dun Esc que xa estaba abaixo, para o programa ou para meiga, non lle fai nada ao arrastre; que a perda do rato (`WM_CANCELMODE`) tamén volta a tab ao seu sitio; que nada se arrastra se a xanela se move mentres o botón espera nunha tab; e que, nunha xanela onde as tabs non caben, a tab que só toca o lado esquerdo da franxa non a despraza, e empurrada un píxel máis aló desprázaa un elemento de seguido e outro cada 100 ms, ata o seu principio, e que Esc, despois, volta a tab e despraza a franxa para mostrala, nun fotograma da barra enteira: 10 liñas `OK:`; necesita un limiar de Windows polo menos 2 píxeles por debaixo de media tab, coma o de por defecto; corre na CI despois de `check-groupmenu.ps1`; e `check-powershell.ps1` atopa 39 scripts. O script da súa primeira tab conta as baixadas dunha tecla que a consola xunta nun rexistro. E, desde a 6.4, o botón esquerdo nunha tab colle o rato ata que sobe, para poder arrastrala: o primeiro clic do dobre clic de [`check-rename.ps1`](#toolscheck-renameps1) cólleo, e sóltao ao subir, e a comprobación, que non cambiou, segue vendo a xanela sen o rato despois do dobre clic. Na 6.3 chegou [`check-groupmenu.ps1`](#toolscheck-groupmenups1), que comproba coa xanela a xestión dos grupos de tabs: arranca meiga cun grupo da súa liña de comandos, `build`, azul, con dúas tabs, e cunha primeira tab que di coa marca C da integración da shell que corre unha orde, e comproba, co que debuxa cada paso, o menú dun grupo, que abren Ctrl+Maiús+G, debaixo da súa etiqueta, que trae antes á vista se a franxa a sacou dela, e o botón dereito na etiqueta e no contador, no punteiro; o seu submenú das cores, co teclado, cun clic e despois da pausa dos menús de Windows, tamén no elemento que marcou o teclado, se pode levar alí o punteiro do sistema; os menús dos grupos coma unha barra de menús, con ← e →; *Rename group*, co campo do nome na etiqueta, que remata tamén un clic na barra, e *Add tab to new group*, que o abre xa; *Collapse group* e *Expand group*; *New tab in group*, tamén nun grupo pregado; *Remove from group* e *Ungroup*; *Add tab to group*, cun clic e con →; e *Close group*, que pregunta antes, con *Cancel* escollido, que non pecha nada e debuxa o que tapaba o menú e o que cambiou mentres preguntaba, nun grupo dunha tab sen nome e nun con todas as tabs, onde *OK* abre antes outra fóra del: 17 liñas `OK:`; corre na CI despois de `check-groups.ps1`; e `check-powershell.ps1` atopa 38 scripts. O menú dunha tab ten agora, despois de *Restart tab*, unha liña, *Add tab to new group*, *Add tab to group* e *Remove from group*, e é 16 píxeles máis ancho, polo chevrón de *Add tab to group*: [`check-menu.ps1`](#toolscheck-menups1) calcula as súas entradas e o seu alto con nove elementos e dúas liñas, e o seu ancho co chevrón, e no paso 11 as frechas son catro ↓ e unha ↑, e a súa liña `OK:` di que saltan as liñas; [`check-exit.ps1`](#toolscheck-exitps1) baixa nel tres veces ata *Close tab*, e non dúas, no paso 7, e a súa liña `OK:` dío; e [`check-explorer.ps1`](#toolscheck-explorerps1) conta tamén o chevrón cando saca o ancho das celas do ancho do menú. E, cun menú de meiga aberto, os botóns da xanela son agora tamén a área cliente: [`check-titlebar.ps1`](#toolscheck-titlebarps1) espérao no paso 10, e despois de Esc pregunta tamén por eles, e a súa liña `OK:` dío. Na 6.2 chegou [`check-groups.ps1`](#toolscheck-groupsps1), que comproba coa xanela os grupos de tabs na barra: arranca meiga con dous grupos da súa liña de comandos (`--group`), un azul co nome `build` e dúas tabs e un vermello sen nome cunha, nunha xanela onde caben as catro tabs, percorre co punteiro a fila das tabs, onde o punteiro só debuxa a columna de cada elemento, e comproba as etiquetas e o sitio que lles deixan ás tabs; que un clic nunha etiqueta prega e desprega o seu grupo, tamén o da tab que se mostra, que segue á vista, co contador das outras, que o desprega tamén, e só debuxa a barra; que Ctrl+1…8 e Ctrl+9 contan só as tabs que mostra a barra; que, nunha xanela máis estreita, onde as tabs non caben, cada paso da roda despraza a franxa un elemento, tamén a etiqueta dun grupo; e que en repouso non se debuxa nada: 11 liñas `OK:`; corre na CI despois de `check-explorer.ps1`; e `check-powershell.ps1` atopa 37 scripts. Na 6.1, os scripts non cambiaron. Na 5.7, en [`check-state.ps1`](#toolscheck-stateps1), `Wait-For` mira outra vez a súa condición antes de fallar cando `meiga.exe` rematou co código 0: as dúas esperas do paso sétimo agardan ese fin, que pode chegar xusto despois de miralas, e ata entón a comprobación daba un erro sen motivo. Cun fin que falla, non: con meiga rematan as súas shells, e as esperas que agardan por elas cumpriríanse. Chegou `tools/perf/measure-explorer.ps1`, que mide o explorador da tecla ao fotograma ([Código › medición](perf.md#toolsperfmeasure-explorerps1)), e `check-powershell.ps1` atopa 36 scripts. As cinco comprobacións que pegan, [`check-mouse.ps1`](#toolscheck-mouseps1), [`check-resize.ps1`](#toolscheck-resizeps1), [`check-tabs.ps1`](#toolscheck-tabsps1), [`check-exit.ps1`](#toolscheck-exitps1) e [`check-explorer.ps1`](#toolscheck-explorerps1), len e escriben o portapapeis coas funcións de Windows, en C#, e non con `Get-Clipboard` e `Set-Clipboard`: ao principio, `Peek` mira o que ten, abríndoo unha soa vez, e le o seu texto, mentres `Get-Clipboard` daba un texto baleiro se outro programa o tiña aberto, que a comprobación podía gardar, e ao final baleiraba o portapapeis do usuario; e `SetText` deixa o que pon fóra do historial do portapapeis de Windows e do portapapeis na nube, coa marca das ferramentas de meiga. Paran, antes de cambialo, se o portapapeis ten os formatos dun texto con formato, coma HTML ou RTF, que non poderían devolver, desde `2e92ef6`; ou, desde `f308c49`, un texto que o seu programa deixa fóra do historial, coma un contrasinal, que ese programa borra despois, e que non collen, coma di agora a axuda de cada unha. E en `check-explorer.ps1`, `WaitsOf` só conta a espera do fío da busca na súa variábel de condición, e non a do disco. Na 5.6, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén o panel nun bash de WSL de verdade, nun paso novo, o décimo cuarto, só con WSL: nunha copia da tab coa PowerShell interactiva, `w`, unha función do seu perfil, corre o bash da primeira distribución, nun cartafol da comprobación feito no seu `/var/tmp`, e os *prompts* do bash apuntan o seu cartafol nun arquivo, que a comprobación le polo recurso da distribución; o panel ábrese no cartafol do bash, por `\\wsl.localhost`, e Intro nun cartafol leva alí o bash; Retroceso sobe ata a raíz da distribución, onde o cartafol en que WSL monta a unidade do sistema leva á unidade; e Maiús+Intro no seu cartafol de Windows leva o bash a `/mnt/c/Windows`. Sen WSL, coma na CI, ou sen bash 5.1 na primeira distribución, unha liña `OK:` dío. This PC ten, despois das unidades, as distribucións de WSL, se hai `wsl.exe`, que contan o paso oitavo e o clic en This PC do undécimo; o de pechar a xanela é o décimo quinto; e o script da primeira tab agarda ata 10 min por cada paso, e non 1 min: 14 liñas `OK:`. [`check-bash.ps1`](#toolscheck-bashps1) espera no B de bash, en WSL, a distribución e onde monta WSL as unidades, `;wsl=<distribución>;mnt=/mnt/`; e comproba, nun caso novo, o oitavo, onde monta WSL as unidades, en montaxes coma as de WSL 2 e WSL 1, tamén cos seus escapes en octal e co `IFS` do usuario, a distribución de `WSL_DISTRO_NAME` no B, codificada, e, debaixo dunha ligazón de Linux, o cartafol sen ela en OSC 7, pero non debaixo do cartafol dunha unidade: 8 liñas `OK:`. As dúas supoñen que WSL monta as unidades en `/mnt/`, e dino. Na 5.5, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén as accións do panel, nun paso novo, o décimo terceiro: que Intro, nunha tab cuxo programa non di o seu *prompt*, non entra no cartafol, e unha nota ao pé do panel di por que; e, nunha copia da tab cunha PowerShell interactiva coa integración de meiga, que Intro nun cartafol leva alí a shell, sen Ctrl+C se non se tecleou nada, que Intro nun arquivo escribe a súa ruta no *prompt*, que Intro nun cartafol despois dunha liña tecleada a cancela antes con Ctrl+C, que, cando Ctrl+C non a cancela, a nota dío aos 2 s, salvo que antes chegue unha tecla ou un clic, e que Ctrl+Intro abre alí unha tab, xusto despois da do panel; e que o panel se pecha despois de cada acción. Os pasos 4 a 7 entran nos cartafoles con →, que segue entrando, e non con Intro, e o último leva un número máis: 13 liñas `OK:`. [`check-shell.ps1`](#toolscheck-shellps1) espera no `PROMPT` de cmd a marca B que di a súa shell, `$E]133;B;meiga=cmd$E\`; e [`check-bash.ps1`](#toolscheck-bashps1), a de bash, `133;B;meiga=bash`, e o D que escribe bash ao saír, e comproba tamén que unha *trap* de EXIT do usuario segue correndo despois dese D, co `$?` de verdade, tamén cando `set -e` remata a shell, e unha de ERR, unha vez por cada orde que falla; e que un `bash -ic`, que non mostra ningún *prompt*, non deixa ningún D na súa saída. Na 5.4, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén a busca debaixo do cartafol do panel, nun paso novo, o sexto: que as letras buscan tamén nos cartafoles de debaixo, nun fío propio, `folder search`, de prioridade máis baixa ca a normal; que Intro nun arquivo atopado debaixo vai ao seu cartafol, co arquivo seleccionado, e remata a busca e o seu fío; que un cartafol de debaixo do oculto só se atopa con Ctrl+H, e Intro entra nel; que Esc borra o filtro, co cartafol que leva ao arquivo seleccionado, e a busca garda o seu fío mentres o panel segue no cartafol; e que, cando o panel se pecha, o fío remata, e despois meiga case non usa o procesador. Fóra do oculto, os nomes debaixo do cartafol da comprobación xa non teñen as letras que teclea para filtralo, `beta\info.log` e `many\row NN.csv`, e o oculto ten dentro un cartafol cun arquivo, `nest\egg.log`; os pasos de despois do quinto levan un número máis: 12 liñas `OK:`. Na 5.3, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén o filtro do explorador, nun paso novo, o quinto: que as letras, tamén o carácter dun código de Alt, filtran as entradas, nunha fila debaixo da ruta, desde a mellor, seleccionada, debuxando o panel enteiro só cando a fila chega e cando se vai; que Retroceso borra a última letra, e o que baleira o filtro non sobe ao cartafol de enriba mentres se repite; que Esc borra o filtro, coa mesma entrada seleccionada; que Ctrl+V pega nel; e que o cursor do filtro se vai sen o foco, e volta e pestanexa con el, cos axustes do cursor de Windows, coma `check-rename.ps1`; e, no décimo, que un clic en This PC, á esquerda da ruta, vai alí, coa unidade de onde vén seleccionada. Tab ocupa o sitio de X coma a tecla que non debuxa nada, porque X escribe agora no filtro; e a comprobación usa o portapapeis, e devólvelle ao final o texto que tiña: 11 liñas `OK:`. E as cinco comprobacións que usan o portapapeis, [`check-mouse.ps1`](#toolscheck-mouseps1), [`check-resize.ps1`](#toolscheck-resizeps1), [`check-tabs.ps1`](#toolscheck-tabsps1), [`check-exit.ps1`](#toolscheck-exitps1) e `check-explorer.ps1`, len o seu texto antes de facer nada, outra vez mentres outro programa o teña aberto, e paran antes de cambialo se ten outra cousa ca texto, coma unha imaxe ou arquivos, ou se non o poden ler; ao final, devolven o texto coma texto. Ata entón, perdían o que non era texto, e baleiraban o portapapeis se outro programa o tiña aberto cando o lían. Na 5.2 chegou [`check-explorer.ps1`](#toolscheck-explorerps1), que comproba co teclado e co rato o panel do explorador: onde se abre, o que debuxa cada cambio, os cartafoles nos que entra e dos que sobe, ata This PC, as teclas que lle colle ao programa, que segue aberto cando a xanela cambia de tamaño ou se minimiza, e que se pecha co seu atallo, con Esc, cun botón que baixa fóra del, que non fai nada máis, coa súa tab e coa xanela: 10 liñas `OK:`; corre na CI despois de `check-titlebar.ps1`. As oito comprobacións que calculan a barra, `check-tabs.ps1`, `check-tabbar.ps1`, `check-menu.ps1`, `check-rename.ps1`, `check-profiles.ps1`, `check-exit.ps1`, `check-manytabs.ps1` e `check-titlebar.ps1`, poñen as tabs despois do botón do explorador, e as que o necesitan, tamén o seu rectángulo; `check-menu.ps1` escribe o seu texto debaixo do menú desde a décima columna; `check-manytabs.ps1` usa unha xanela de 1015 × 400 píxeles a escala 100 %, 32 máis ancha, para que sigan cabendo 7 tabs; e `check-powershell.ps1` atopa 35 scripts. Na 5.1, os scripts non cambiaron. Na 4.5 chegou [`check-state.ps1`](#toolscheck-stateps1), que comproba coa xanela o estado de cada tab, coas catro shells: que a copia dunha tab e o reinicio do seu programa empezan no cartafol da súa shell, tamén en WSL, co seu `--cd`; que a xanela mostra o nome dese cartafol, ou `~` no persoal, mentres o programa non dá título, ou só a súa ruta; que pechar unha tab, ou a xanela, mentres corre unha orde nela pregunta antes, nunha caixa de mensaxe, e no seu *prompt* non; e que o fin do programa da última tab pecha a xanela sen preguntar: 22 liñas `OK:` sen WSL, coma na CI, e 30 con el; `check-shortcuts.ps1` corre na CI despois del; e `check-powershell.ps1` atopa 34 scripts. Na 4.4 chegou [`check-bash.ps1`](#toolscheck-bashps1), que comproba a integración de bash, `shell-integration/meiga.bash`, en bash interactivas de verdade, en WSL ou no bash de Linux, cos seus sete casos, e que corre tamén na CI de Linux; [`check-shell.ps1`](#toolscheck-shellps1) comproba tamén que meiga escribe o script de bash, e lles dá ás súas tabs a súa ruta en `MEIGA_BASH`, con `MEIGA_BASH/p` no `WSLENV`, en vez dos doutro meiga, e ningún con `shell_integration = false`; e, con WSL, arranca meiga unha oitava vez, cunha tab dunha distribución que atopa meiga, cuxo bash carga o script, sen cambiar o seu historial, se a shell de *login* desa distribución é bash 5.1 ou máis novo: nove liñas `OK:` sen WSL, coma na CI, ou sen ese bash, e dez con el; [`check-profiles.ps1`](#toolscheck-profilesps1) espera tamén `MEIGA_BASH` no programa da primeira tab, e `MEIGA_BASH/p` no seu `WSLENV`; e `check-powershell.ps1` atopa 33 scripts. Na 4.3, [`check-shell.ps1`](#toolscheck-shellps1) comproba tamén a integración de cmd: arranca meiga sete veces, e non catro, e nos tres arranques novos a primeira tab corre cmd. Co Command Prompt coma perfil por defecto, a tab corre exactamente a liña de comandos do perfil, o `cmd.exe` do cartafol do sistema, e ten no seu contorno o `PROMPT` da integración, coas marcas arredor de `$P$G`; con `shell_integration = false`, a mesma liña e o `PROMPT` que pon cmd sen ningún, `$P$G`; e con `cmd` coma programa da liña de comandos de meiga e `$P$_$G` coma `PROMPT` do usuario, as marcas arredor del. As tabs de cmd din só a liña do seu `PROMPT`, e as de PowerShell din tamén o seu `PROMPT`, que non teñen. Os outros scripts non cambiaron, e `check-powershell.ps1` segue atopando 32. Na 4.2 chegou [`check-shell.ps1`](#toolscheck-shellps1), que comproba a integración da shell de PowerShell en meiga: que escribe o seu script tal cal en `%LOCALAPPDATA%\meiga\meiga.ps1`, tamén nun cartafol con comiñas, espazos e un acento, e non o escribe outra vez se xa está; que as súas tabs de PowerShell 7 e de Windows PowerShell, e a do programa da súa liña de comandos, `pwsh -NoLogo`, corren a liña de comandos do perfil cos argumentos que cargan o script, e que o script queda cargado nelas, despois dos perfís do usuario; que `shell_integration = false` a apaga; e que a orde que teclea nelas non queda no historial de PSReadLine do usuario; `check-profiles.ps1` espera eses argumentos nas dúas PowerShell que atopa meiga; e `check-powershell.ps1` atopa 32 scripts. Na 4.1, os scripts non cambiaron. Na 3.3 chegou [`check-rename.ps1`](#toolscheck-renameps1), que comproba coa xanela a edición do nome dunha tab: que se abre co dobre clic, con *Rename tab* no menú da tab e con Ctrl+Maiús+R, tamén nunha tab oculta, que se mostra, e que dous clics na tab cun botón entre eles non a abren; que o campo só debuxa na súa tab, onde o seu cursor pestanexa coa xanela co foco; as teclas e os clics que lle quita ao programa, e o carácter dun código de Alt, que escribe; que un botón que baixa fóra do campo, no terminal ou onde manexa o rato Windows, garda o nome, e despois fai o seu: o dobre clic no sitio para arrastrar a xanela maximízaa, e outro restáuraa; que, mentres segue abaixo un botón que baixou no terminal ou na barra, o rato é deles, e non do campo; e o nome que levan a xanela e as copias da tab, tamén cando o programa dá títulos ou se reinicia; e, como o menú dunha tab ten agora primeiro *Rename tab*, `check-menu.ps1`, `check-exit.ps1` e `check-profiles.ps1` baixan nel un elemento máis: `check-menu.ps1` conta sete entradas, nun menú de 201 píxeles de alto ao 100 %, e as súas frechas, no paso 11, son ↓ tres veces e ↑, e comproba tamén que o menú se pecha cando un botón baixa na banda de enriba das tabs, onde manexa o rato Windows; e `check-powershell.ps1` atopa 31 scripts. Na 3.2, os scripts non cambiaron. Na 3.1, `check-tabbar.ps1` comproba tamén o título dunha tab despois dun reinicio da pantalla (`ESC c`): que o reinicio o mantén, e só debuxa o terminal; que os títulos que o programa gardou, despois do reinicio e antes del, voltan cando os volta dar; e que un título de 1001 caracteres se ignora, e non debuxa nada na barra; e, no paso 7, que o mesmo título unha e outra vez, nunha tab oculta, xa non esperta a xanela, como moito 20 veces por segundo; os outros scripts non cambiaron. No mantemento M3, `check-exit.ps1` comproba tamén que a tab dun programa cuxo cartafol non existe o di, cunha liña entre o erro e o aviso, coma o Windows Terminal; le as prioridades percorrendo só os fíos de meiga, e mira o lector dun programa reiniciado nunha tab oculta desde que leva o número do programa; e, no último paso, abre unha terceira tab e pecha a xanela en canto aparece o escritor da súa sesión, para que esta se peche mentres se crea; e `check-window.ps1` pecha meiga en canto pinta, mentres a shell da súa tab arranca; os outros scripts non cambiaron. Na 2.9 chegou [`check-titlebar.ps1`](#toolscheck-titlebarps1), que comproba a barra de título de meiga, a barra de tabs, que chega ata o bordo de arriba da xanela: a banda enriba das tabs que redimensiona a xanela, e o marco de Windows nos outros lados; o que é para Windows cada parte da xanela; os botóns de minimizar, maximizar e pechar, e o menú da xanela; o dobre clic, o tamaño mínimo e o foco. As comprobacións que calculan a barra, `check-tabbar.ps1`, `check-menu.ps1`, `check-profiles.ps1`, `check-tabs.ps1`, `check-exit.ps1` e `check-manytabs.ps1`, contan coa banda e cos botóns da xanela, e `check-manytabs.ps1` usa unha xanela máis ancha, de 983 × 400 píxeles a escala 100 %, para que sigan cabendo 7 tabs e non 8; `check-exit.ps1`, `check-mouse.ps1` e `check-resize.ps1` pregúntanlle ao terminal o tamaño en píxeles da súa zona de texto, porque a área cliente xa non di as celas, e coa consola de Windows, que se traga a pregunta, as dúas primeiras calculan as celas coa xanela e avisan, e `check-resize.ps1` para no momento; e o punto ao que `Move-Pointer` aparta o punteiro, 8 píxeles por riba da área cliente, está agora fóra da xanela, por riba dela; os outros scripts non cambiaron. No mantemento M2, `check-exit.ps1` comproba tamén o peche ao saír: cando se pecha a xanela e a sesión dunha tab non remata, porque o seu programa arranca outro mentres se pecha a consola, meiga agarda por ela ata que a remata o seu escritor, cando pasan 10 s sen que remate ningún dos seus programas, e despois sae sen deixar nada das súas tabs; e `check-profiles.ps1` e `check-tabs.ps1` agardan a que se calmen as shells das tabs, e os programas que arrancaron elas, antes de pechalas, e `check-profiles.ps1` dálle a meiga para saír o tempo das shells do usuario; os outros scripts non cambiaron. Na 2.8 chegou `check-manytabs.ps1`, que comproba que meiga mantén manexábeis 30 tabs: o ancho mínimo das tabs, e a franxa onde van despois, que desprazan a roda e os seus botóns, cun clic e mantidos; que cada tab se mostra cun clic; que as tabs que pecha o rato deixan as outras no seu sitio mentres o punteiro segue na barra, e que o teclado e a última tab as recolocan no momento; que a tab que se mostra vai á vista, tamén co menú do teclado; e os indicadores dunha tab oculta, a actividade, a campá e o fin, que só debuxan o seu título; `check-tabs.ps1` conta co indicador da actividade: a saída dunha tab oculta debuxa só a súa tab na barra, unha vez; e `check-exit.ps1`, co do fin: o fin dunha tab oculta co código 4 debuxa só a súa tab; os outros scripts non cambiaron. Na 2.7 chegou `check-exit.ps1`, que comproba o que fai meiga cando remata o programa dunha tab: o código 0 pecha a tab, oculta ou á vista, e a última pecha a xanela; outro fin deixa a tab, que di como rematou o programa, ou por que non arrancou, e o que se pode facer entón; sen programa, Intro reinicia o programa na mesma tab, Ctrl+D pecha a tab, e as outras teclas non fan nada; *Restart tab* reinicia o programa dunha tab oculta sen mostrala; e os fins que chegan coa caixa de mensaxe aberta pechan as súas tabs cando se pecha ela; `check-menu.ps1` conta co elemento novo do menú, *Restart tab*; os outros scripts non cambiaron. Na 2.6 chegou `check-shortcuts.ps1`, que comproba os atallos de teclado de meiga: a caixa de mensaxe cos erros da táboa `[shortcuts]` do `config.toml`; as teclas que lle chegan ao programa, tamén con AltGr e mentres repite unha que baixou para el, e as que colle meiga, tamén mentres repiten; e os atallos que mostran, abren, duplican e pechan as tabs e abren os perfís, cos que o arquivo engade, cambia e libera; os outros scripts non cambiaron. Na 2.5 chegou `check-profiles.ps1`, que comproba os perfís e a configuración de meiga: a caixa de mensaxe cos erros do `config.toml`, o perfil e o contorno da primeira tab, o menú dos perfís, co teclado e co rato, cada perfil que atopa meiga, o botón + e *Duplicate tab*; e as comprobacións con xanela lanzan meiga cun `APPDATA` baleiro, para que o `config.toml` de quen as executa non cambie o que comproban, e `check-tabbar.ps1` e `check-menu.ps1` deixan sitio na barra para o botón dos perfís. Na 2.4 chegou `check-menu.ps1`, que comproba co rato e co teclado o menú dunha tab de meiga: onde se abre, o que debuxa cada cambio, o que fan os seus elementos, as teclas que lle quita ao programa e cando se pecha; os outros scripts non cambiaron. Na 2.3 chegou `check-tabbar.ps1`, que comproba co rato a barra de tabs de meiga: os botóns que abren e pechan as tabs, os clics nas tabs, o que debuxa cada cambio, cantas veces esperta a xanela un programa que cambia o título sen parar ou que o repite, e que a barra non perde o rato cando un atallo mostra outra tab; `check-mouse.ps1` e `check-resize.ps1` contan co alto da barra, e `check-tabs.ps1` comproba tamén que a xanela leva ao portapapeis o texto que un programa copia dentro dunha actualización sincronizada que ela remata á súa hora límite, e que non leva o que copiou unha tab oculta dentro dunha que segue aberta ao mostrala; os outros scripts non cambiaron. Na 2.2 chegou `check-tabs.ps1`, que comproba as tabs de meiga: os atallos que as abren, as mostran e as pechan, e o que fai e o que non fai unha tab oculta. No mantemento M1, `fetch-conpty.ps1` fixou o ConPTY 1.25.261109001.
 
 Scripts e modelos que axudan a compilar, revisar e empaquetar meiga. Non forman parte do programa. Os de medición do rendemento, en `tools/perf/`, explícanse á parte en [Código › medición](perf.md) e en [Código › escenarios de carga](escenarios.md).
 
@@ -29,6 +29,7 @@ Scripts e modelos que axudan a compilar, revisar e empaquetar meiga. Non forman 
 | [`check-explorer.ps1`](#toolscheck-explorerps1) | Comprobar co teclado e co rato o panel do explorador de `meiga.exe`: que o seu botón e Ctrl+Maiús+E o abren no cartafol da tab, por riba da esquerda do terminal, e que cada cambio debuxa só o que cambia, e nada mentres non cambia nada, tampouco cando o programa escribe debaixo del; que as teclas e o rato moven a selección, entran nos cartafoles e soben, e as teclas, ata This PC, tamén nun baleiro e nun que non se pode ler, e desprazan as entradas, coa roda e coa barra de desprazamento; desde a 5.3, que as letras filtran as entradas, nunha fila debaixo da ruta, que Retroceso, Esc e Ctrl+V borran e pegan no filtro, que o seu cursor se vai sen o foco e volta con el, e que un clic en This PC, á esquerda da ruta, vai alí; desde a 5.4, que as letras buscan tamén debaixo do cartafol, nun fío propio de prioridade máis baixa, que remata ao pecharse o panel, e que despois meiga case non usa o procesador; desde a 5.5, que Intro leva a shell dunha copia da tab a un cartafol, ou escribe a ruta dun arquivo no seu *prompt*, cancelando antes con Ctrl+C a liña tecleada, que unha nota ao pé do panel di por que non pode, e que Ctrl+Intro abre alí unha tab nova; desde a 5.6, que This PC ten despois das unidades as distribucións de WSL, e, con WSL e bash 5.1, que nun bash dunha distribución, dentro dunha copia da tab, o panel se abre no cartafol do bash, por `\\wsl.localhost`, e leva o bash a un cartafol de Linux, e ao de Windows dunha unidade; que as teclas son do panel, e o programa non as recibe; que segue aberto cando a xanela cambia de tamaño, se minimiza ou se restaura; e que se pecha co seu atallo, con Esc, cun botón que baixa fóra del, que non fai nada máis, coa súa tab e coa xanela. |
 | [`check-groups.ps1`](#toolscheck-groupsps1) | Comprobar coa xanela os grupos de tabs na barra de `meiga.exe`, que abre a opción `--group`: que a etiqueta de cada grupo vai antes das súas tabs, a dun grupo sen nome é un cadrado, e as tabs teñen o ancho que lles deixan as etiquetas; que o punteiro nunha tab, nunha etiqueta ou nun contador só debuxa a súa columna; que un clic nunha etiqueta prega e desprega o seu grupo, e só debuxa a barra; que un grupo pregado coa tab que se mostra a deixa á vista, co contador das outras, que o desprega cun clic; que Ctrl+1…8 e Ctrl+9 contan só as tabs que mostra a barra; que, onde as tabs non caben, cada paso da roda despraza a franxa un elemento, tamén a etiqueta dun grupo; e que, mentres nada cambia, non se debuxa nada. |
 | [`check-groupmenu.ps1`](#toolscheck-groupmenups1) | Comprobar coa xanela a xestión dos grupos de tabs de `meiga.exe`: que Ctrl+Maiús+G abre o menú do grupo da tab que se mostra, ou do máis próximo, debaixo da súa etiqueta, que trae antes á vista, e o botón dereito na etiqueta ou no contador, no punteiro; que o submenú das cores se abre co teclado, cun clic e despois da pausa dos menús de Windows, e se pecha con ← e Esc; que ← e → pasan aos menús dos outros grupos, coma nunha barra de menús; que *Rename group* edita o nome na etiqueta, e que un clic na barra que remata a edición actúa no que había debaixo do punteiro; que os elementos dos grupos no menú dunha tab, e os do menú dun grupo, fan o que din; que pechar un grupo pregunta antes, con *Cancel* escollido, e, con todas as tabs, abre antes outra; e que cada cousa debuxa só o que cambia. |
+| [`check-tabdrag.ps1`](#toolscheck-tabdragps1) | Comprobar coa xanela o arrastre das tabs pola barra de `meiga.exe`: que o botón esquerdo nunha tab só a arrastra cando o punteiro pasa do limiar de Windows, e entón a tab segue o punteiro, e só se debuxa onde estaba e onde está; que a seguinte vai ao oco cando a tab a tapa máis da metade, e o botón que sobe deixa alí a tab; que unha tab fóra dos grupos salta os grupos enteiros, e unha dun grupo non sae del; que só un Esc novo, que ninguén recibe, tampouco o campo do nome da tab, e a perda do rato voltan a tab ao seu sitio; que nada se arrastra se a xanela se move mentres o botón espera nunha tab; e que, onde as tabs non caben, a tab empurrada contra un lado da franxa, e non a que só o toca, a despraza un elemento de seguido e outro cada 100 ms. |
 | [`terminal-sample.ps1`](#toolsterminal-sampleps1) | Escribir unha mostra do que ten que saber mostrar un terminal (cores, estilos, caracteres anchos…), para comprobala a ollo. |
 | [`check-docs.ps1`](#toolscheck-docsps1) | Comprobar as ligazóns internas da documentación. |
 | [`check-powershell.ps1`](#toolscheck-powershellps1) | Comprobar que todos os scripts piden PowerShell 7 dun xeito claro cando se abren con Windows PowerShell 5.1. |
@@ -7823,7 +7824,7 @@ public static IntPtr CaptureOf(uint thread)
 }
 ```
 
-**A captura do rato: `CaptureOf`,** a de `check-menu.ps1`: a xanela que ten o rato capturado nun fío, ou cero. Úsana os pasos 2, 6 e 9: mentres o botón esquerdo que baixou no campo segue abaixo, a xanela captura o rato, para seguir seleccionando tamén fóra del ([ADR 0031](../adr/0031-o-nome-das-tabs.md), decisión 10), e sóltao cando sobe, coma co que baixou no terminal, que selecciona, e co do medio, que baixou nunha tab; pero un dobre clic na tab, que abre o campo, non o captura.
+**A captura do rato: `CaptureOf`,** a de `check-menu.ps1`: a xanela que ten o rato capturado nun fío, ou cero. Úsana os pasos 2, 6 e 9: mentres o botón esquerdo que baixou no campo segue abaixo, a xanela captura o rato, para seguir seleccionando tamén fóra del ([ADR 0031](../adr/0031-o-nome-das-tabs.md), decisión 10), e sóltao cando sobe, coma co que baixou no terminal, que selecciona, e co do medio, que baixou nunha tab; pero, despois dun dobre clic na tab, que abre o campo, a xanela non o ten capturado. Desde a 6.4, o primeiro clic captúrao, coma o botón esquerdo en calquera tab, para poder arrastrala ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisión 10), e sóltao ao subir; e o segundo, que abre o campo, non o captura.
 
 ```csharp
 // The priority of the thread of a process whose name is `name`, or null if
@@ -8769,7 +8770,7 @@ try {
 - **Abre o campo.** Un dobre clic no título da tab: o primeiro clic mostraría a tab, que xa se mostra, e o segundo, na mesma tab e no mesmo punto, abre o campo do seu nome no sitio do título, co texto que mostra a tab, `meiga-rename-1`, todo seleccionado ([ADR 0031](../adr/0031-o-nome-das-tabs.md), decisións 1 e 2).
 - **Só a súa tab.** A comprobación mira todos os fotogramas desde o dobre clic: teñen que debuxar só na columna da tab, `Area`, e ser polo menos un, o que abre o campo. O terminal non debuxa nada: o seu cursor está oculto.
 - **O cursor, que pestanexa.** O punteiro tamén debuxa na tab: resáltaa ao chegar, e quítalle o resalte cando a xanela ve que saíu, coma en `check-menu.ps1`, porque o punteiro do sistema non está alí. Iso pasa en seguida, e os 200 ms que agarda a comprobación despois do dobre clic déixano atrás. Desde entón, durante `$blinkWait`, se o cursor pestanexa, ten que haber polo menos dous fotogramas, dous cambios do cursor (ver *O pestanexo*), porque xa só debuxa el. Sen pestanexo, abonda o fotograma que abre o campo.
-- **Sen o rato.** Despois do dobre clic, a xanela non ten o rato capturado: o botón esquerdo nunha tab fai o seu ao baixar, sen capturalo, e o campo só o captura cando o botón baixa nel, e aínda non existía.
+- **Sen o rato.** Despois do dobre clic, a xanela non ten o rato capturado: o segundo clic abre o campo ao baixar, sen capturalo, e o campo só o captura cando o botón baixa nel, e aínda non existía. Ata a 6.3, o botón esquerdo nunha tab nunca o capturaba; desde a 6.4, cando mostra a tab, captúrao ata que sobe, para poder arrastrala ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md), decisión 10): o primeiro clic sóltao ao subir, antes do segundo.
 
 ```powershell
     Send-Posted @($WM_KILLFOCUS, 0, 0)
@@ -30002,6 +30003,1647 @@ O `finally` é o de `check-groups.ps1`, letra por letra (ver alí): deixa de com
 
 A CI executa este script en cada PR, despois de `check-groups.ps1`, no paso *Check the management of the groups of tabs* (ver [Código › .github](github.md#empaquetar-e-comprobar-o-executábel)).
 
+## `tools/check-tabdrag.ps1`
+
+Desde a subfase 6.4. Comproba coa xanela o arrastre das tabs pola barra de `meiga.exe` ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md); [Subfases › 6.4](../subfases/6.4-arrastrar.md); [Arquitectura › A barra de tabs](../arquitectura.md#a-barra-de-tabs); [Tecnoloxías › O arrastre das tabs en Chrome, en Firefox e no Windows Terminal](../tecnoloxias.md#83-o-arrastre-das-tabs-en-chrome-en-firefox-e-no-windows-terminal)): o limiar de Windows, o oco que vai ao sitio máis preto, soltar, Esc e a perda do rato, os grupos, a xanela que se move mentres o botón espera nunha tab, o nome da tab arrastrada, e a franxa que se despraza soa. É a comprobación con xanela número 20, e corre tamén na CI (decisión 14). Arranca meiga co rexistro dos fotogramas ([`--trace-frames`](meiga.md#cratesmeigasrctracers)), cun `APPDATA` baleiro e cun grupo da súa liña de comandos (`--group`, desde a 6.2; [Código › meiga › `options.rs`](meiga.md#cratesmeigasrcoptionsrs)), e, na súa primeira tab, cun script de PowerShell que oculta o seu cursor, di o seu proceso, e despois as teclas que lle chegan. Despois da primeira tab vai un grupo azul sen nome, con dúas tabs, que corren o perfil por defecto. Dálle á xanela unha área cliente de 1000 píxeles de ancho a escala 100 %, abre outras dúas tabs co botón +, ao final, fóra do grupo, e publica as mensaxes do rato na barra, coma [`check-groups.ps1`](#toolscheck-groupsps1), e as das teclas na xanela, coma [`check-menu.ps1`](#toolscheck-menups1), co fío da xanela suspendido. Le a fila co punteiro, coma `check-groups.ps1`, para saber onde está cada tab e a etiqueta do grupo, e sabe a orde das tabs polos programas que mostran Ctrl+1…5. E comproba, co que debuxa cada paso, que o punteiro ata o limiar de Windows do sitio onde baixou o botón esquerdo nunha tab, `SM_CXDRAG` e `SM_CYDRAG` para a escala da xanela, 4 píxeles por defecto, en calquera dos dous eixes, non move a tab, e un píxel máis aló a tab xa o segue, e só se debuxa onde estaba e onde está (decisións 1, 4 e 13); que a seguinte non se move mentres a tab a tapa ata a metade, e un píxel máis lévaa ao oco, e só se debuxan as dúas; e que o botón que sobe deixa alí a tab, e só se debuxan outra vez as dúas (decisións 2, 3 e 10). Que o grupo non se move mentres unha tab de fóra dos grupos o tapa ata a metade, e un píxel máis móveo enteiro (decisión 5). Que un Esc que baixou para o programa antes do arrastre non lle fai nada mentres se repite, e o programa recíbeo; que un Esc novo volta a tab ao seu sitio, e só debuxa onde estaba e onde está, e ninguén o recibe, nin mentres se repite, tamén noutro arrastre que empeza mentres segue abaixo, nin cando sobe; e que despois nada se move ata que sobe o botón (decisión 7). Que unha tab dun grupo segue entre as tabs do seu grupo, por moito que se afaste o punteiro (decisión 5). Que a perda do rato (`WM_CANCELMODE`) tamén volta a tab ao seu sitio (decisión 7). Que, se a xanela se move, coma con Win+Maiús+frecha, mentres o botón espera nunha tab a que o punteiro pase do limiar, nada se arrastra ata que o botón sobe (decisión 11). Que, mentres se edita o nome da tab arrastrada, que abre Ctrl+Maiús+R, un Esc novo volta a tab ao seu sitio, co campo do nome, que segue aberto mentres ese Esc se repite: Q e Intro dánlle despois á tab o nome `q` ([ADR 0031](../adr/0031-o-nome-das-tabs.md)). Que, nunha xanela de 600 píxeles, onde as tabs non caben, a última tab, arrastrada co punteiro debaixo da barra, non despraza a franxa mentres só toca o seu lado esquerdo, e un píxel máis aló desprázaa un elemento de seguido e outro cada 100 ms, e debuxa a barra enteira cada vez, ata o seu principio; que o botón que sobe a deixa a primeira; e que Esc, despois de que a franxa se desprazase soa, volta ao seu sitio a tab, que é a que se mostra, e a franxa desprázase outra vez para mostrala, nun fotograma da barra enteira (decisións 6, 7, 8, 12 e 13). Que, mentres nada cambia, non se debuxa nada. E que a xanela se pecha, os programas das súas tabs rematan, e `meiga.exe` sae co código 0. O código que comproba explícase en [Código › meiga-core › `ui/tabbar.rs`](meiga-core.md#cratesmeiga-coresrcuitabbarrs) e [› `mouse.rs`](meiga-core.md#cratesmeiga-coresrcmousers), en [Código › meiga › `tabbar.rs`](meiga.md#cratesmeigasrctabbarrs), [› `tabs.rs`](meiga.md#cratesmeigasrctabsrs) e [› `view.rs`](meiga.md#cratesmeigasrcviewrs), e en [Código › meiga-win › `window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs) e [› `event.rs`](meiga-win.md#cratesmeiga-winsrceventrs).
+
+```powershell
+.\tools\check-tabdrag.ps1                                  # comproba target\release\meiga.exe
+.\tools\check-tabdrag.ps1 -Path outro\cartafol\meiga.exe
+.\tools\check-tabdrag.ps1 -TimeoutSeconds 30               # nunha máquina moi lenta
+```
+
+Necesita PowerShell 7 no `PATH`, coma `check-groups.ps1`: meiga lanza o script da primeira tab con `pwsh`. As tabs do grupo, e as dúas que abre o +, corren o perfil por defecto de meiga, coma as tabs dos grupos de `check-groups.ps1`: PowerShell 7, se meiga o atopa, ou Windows PowerShell; e cargan o perfil de PowerShell do usuario. A comprobación agarda a que as súas shells deixen de usar o procesador, pero un perfil que debuxe algo segundos despois do *prompt* pode facela fallar, coma di a axuda: os seus fotogramas caerían onde a comprobación non os espera. Despois de mostrar unha tab co perfil por defecto, a comprobación agarda a que o seu cursor deixe de pestanexar, ao tempo do cursor de Windows, 5 s por defecto: coma en `check-groups.ps1`, un tempo de uns 19 s ou máis faría fallar esa espera cos 10 s de `-TimeoutSeconds` por defecto, e entón hai que darlle máis. Le o limiar do arrastre de Windows, `SM_CXDRAG` e `SM_CYDRAG` para a escala da xanela, coma meiga, que Windows dá sen escalalo, coma o rectángulo do dobre clic (decisión 4; [Código › meiga-win › `window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs)): o paso 3 leva o punteiro ata el, e un píxel máis aló, e despois á metade da tab seguinte. Por iso necesita un limiar polo menos 2 píxeles por debaixo de media tab, coma o de por defecto, coma di a axuda: se non, o paso 3 para, e dío. Os pasos 6 e 8 arrastran a tab 20 píxeles, ou un píxel máis aló do limiar, se iso é máis, e o 7 leva o punteiro igual de lonxe; os outros arrastres son máis longos ca media tab. Ata `ae0e2f8`, os pasos 6 e 7, o 8 de agora, arrastraban sempre 20 píxeles, e cun limiar de 20 ou máis fallaban; e o 3 fallaba sen dicir que era polo limiar. Coma `check-groups.ps1`, conta co ConPTY que vai con meiga, que [`package.ps1`](#toolspackageps1) deixa ao lado de `meiga.exe`, e tamén co de Windows: as consolas das tabs son entón `conhost.exe`, e non `OpenConsole.exe`, e ningunha conta coma programa dunha tab. Non necesita o `Cargo.toml`: non mira a versión de meiga. Coma `check-groups.ps1`, arranca meiga cun `APPDATA` propio e baleiro, así que non le o `config.toml` de quen a executa: os atallos, tamén Ctrl+1…9 e Ctrl+Maiús+R, e o perfil por defecto son os de meiga. A xanela queda onde a pon Windows ao abrila, menos no paso 7, que a move 40 píxeles á dereita e despois a devolve ao seu sitio, coa súa altura, e cos anchos que lle dá a comprobación; e a comprobación calcula a barra á escala da xanela, a da pantalla.
+
+**Coidado:** mentres corre, non uses o rato nin o teclado, coma con `check-groups.ps1` e `check-menu.ps1`: o punteiro por riba da xanela resaltaría tabs, e os seus fotogramas caerían onde a comprobación non os espera, tamén cando le a fila co punteiro; mentres o botón esquerdo da comprobación está abaixo nunha tab, a xanela ten o rato capturado, e o rato de verdade chegaríalle tamén a ela; e as teclas que premeses chegaríanlle ao programa da tab que se mostra, ou ao campo do nome da tab, no paso 8, un Esc cancelaría o arrastre dunha tab, e, mentres a comprobación comparte a súa entrada co fío da xanela, nos pasos 2 a 9, cambiarían o estado das teclas que lle pon. Ao principio, e cando cambia o ancho da xanela no paso 9, se o punteiro está enriba da xanela, a comprobación apártao, e ao rematar devólveo a onde estaba. Cambia o ancho da xanela dúas veces: ao principio e no paso 9; no paso 7, móvea 40 píxeles á dereita, e despois devólvea ao seu sitio; e, no paso 8, cambia o nome da quinta tab, que se chama `q` ata que se pecha a xanela. Non usa o portapapeis.
+
+Saída esperada, cos valores que dependen da pantalla, da configuración de Windows e da máquina:
+
+```text
+OK: the row has the first tab, the label of the group, its two tabs, and the two tabs that the button + opened, … pixels wide (tab …-…, square …-…, tab …-…, tab …-…, tab …-…, tab …-…); their programs, in order: …, …, …, …, ….
+OK: the pointer up to the threshold of Windows (… x … pixels) away from where the left button went down on a tab, on either axis, does not move it, and a pixel more the tab follows it, which draws only where it was and where it is; past half of the next tab (… of … pixels), the next one goes into its place, which draws only the two tabs, and the button up moves the tab there.
+OK: a tab outside the groups stays before a group until it covers half of it (… of … pixels), which draws only the tab, and then the whole group moves; an Esc that went down for its program before the drag does nothing to it while it repeats, and its program gets it; a new Esc puts the tab back, and nothing gets it, neither while it repeats, also in another drag, nor when it goes up; the button up after the group moves the tab after it (square …-…, tab …-…, tab …-…, tab …-…, tab …-…, tab …-…).
+OK: a tab of a group stays among the tabs of its group, however far the pointer goes, and the button up moves it there.
+OK: the loss of the mouse puts the dragged tab back, which draws only where it was and where it is.
+OK: once the window moves, a press on a tab that waits for the pointer to go past the threshold drags nothing until the button goes up.
+OK: while the name of the dragged tab is edited, a new Esc puts the tab back, with the field of its name, which stays open while that Esc repeats: Q then takes the place of the name, which Enter keeps.
+OK: in a window too narrow for the tabs, a dragged tab that only touches the left side of the strip does not scroll it; a pixel past it, with the pointer below the bar, the strip scrolls an item at once and another one every 100 ms (… ms, … ms, … ms), drawing the whole bar each time, until its start; the button up moves the tab first; and Esc, once the strip scrolled, puts the tab back, and the strip scrolls back to show it.
+OK: while nothing changes, nothing is drawn (1 s).
+OK: the window closes, the programs of its tabs end, and meiga.exe ends with exit code 0.
+```
+
+- **A primeira liña** di o ancho das tabs, e a fila (`Show-Row`), coma en `check-groups.ps1`: o tipo de cada elemento, `tab` ou `square`, a etiqueta do grupo, que non ten nome, co seu lado esquerdo e o dereito, en píxeles á escala da pantalla, desde o lado esquerdo da área cliente. A escala 100 %, a fila empeza no 36, despois do botón do explorador e dunha separación a cada lado; a etiqueta mide 36, o cadrado de 20 e unha marxe de 8 a cada lado; e as cinco tabs reparten o que queda do sitio da fila, 721 píxeles nunha área cliente de 1000: 137 cada unha. Entón, a liña di `137 pixels wide` e `(tab 36-173, square 173-209, tab 209-346, tab 346-483, tab 483-620, tab 620-757)`, sexa cal sexa a fonte da barra. Despois, os procesos dos programas das cinco tabs, na orde da fila, que cambian cada vez.
+- **A segunda** di o limiar de Windows, en horizontal e en vertical, `4 x 4` co de por defecto, a calquera escala; e a metade do ancho dunha tab, sen decimais, e ese ancho: `(68 of 137 pixels)` a escala 100 %.
+- **A terceira** di a metade do grupo, sen decimais, e o seu ancho, coa etiqueta e as dúas tabs; e a fila despois de soltar a primeira tab despois do grupo, que empeza agora co cadrado. A escala 100 %, `(155 of 310 pixels)` e `(square 36-72, tab 72-209, tab 209-346, tab 346-483, tab 483-620, tab 620-757)`.
+- **A oitava** di os tres tempos que pasan entre os catro fotogramas da franxa que se despraza soa, polo `time_ms` de cada un: 100 ms ou algo máis cada un, o que tarda o temporizador dos fotogramas. Van cun decimal e co punto, sexa cal sexa a cultura de quen executa a comprobación: escríbeos coa cultura invariante.
+- As outras liñas `OK:` son as mesmas en calquera máquina e pantalla.
+
+Se falla unha comprobación, o script remata cun erro que explica cal, e código de saída 1; se é dos fotogramas, antes mostra as liñas do rexistro que o demostran, coas zonas que presentou cada unha, coma `check-groups.ps1`. Se é do que debuxa un paso, a mensaxe di o rectángulo que abranguen as zonas que debuxou e o que tiña que debuxar, que non debuxou nada, que debuxou fóra da columna da tab, ou cantos fotogramas debuxou onde non tiña que debuxar ningún; se é da fila, o elemento e as zonas que debuxou o punteiro nel, ou a fila, se as tabs non miden todas o mesmo; se é da orde das tabs ou da tab que se mostra, despois de que tecla, e a prioridade dos lectores de todas as tabs; se é das teclas, as que recibiu o programa; se é do nome, o título que ten a xanela; e se é da franxa, cantos fotogramas debuxou e cada canto, ou, con Esc, cantos fotogramas da barra enteira debuxou a franxa e cantos debuxou Esc. Se un píxel máis aló do limiar de Windows chega á metade dunha tab, para no paso 3, e di que o limiar non está polo menos 2 píxeles por debaixo de media tab, co ancho das tabs. Se meiga rematou antes de tempo, dío, co seu código de saída. E garda o rexistro dos fotogramas e os informes do script da primeira tab, e di onde, cunha liña `Kept …` por arquivo. Pase o que pase, `meiga.exe` non queda aberto, e o punteiro volta a onde estaba.
+
+Esta comprobación non mira os píxeles, só os rectángulos que se debuxan: nin as cores da tab arrastrada, as da tab activa ou as dunha tab baixo o punteiro, nin que vai por riba das outras tabs e das etiquetas, nin o seu oco, sen separadores (decisión 1), que proba `a_dragged_tab_goes_over_the_others_and_its_gap_has_no_separators`, en [Código › meiga › `tabbar.rs`](meiga.md#cratesmeigasrctabbarrs), que le os píxeles; nin o campo do nome, do que só ve o título que lle dan Q e Intro. Do que debuxa un paso, mira o rectángulo que abranguen as súas zonas, e non se son só as partes que cambian, coma onde estaba a tab e onde está, nin se van nunha zona ou en dúas, sen o que hai entre elas: as zonas de cada cambio míranas as probas da disposición, en [Código › meiga-core › `ui/tabbar.rs`](meiga-core.md#cratesmeiga-coresrcuitabbarrs), e as da barra, en `tabbar.rs`. Do limiar, mira o que dá Windows, pero só un píxel máis aló en horizontal: non que un píxel máis aló en vertical tamén empeza o arrastre, nin un limiar distinto en cada eixe, que proban `a_drag_starts_past_the_threshold_on_either_axis`, en [Código › meiga-core › `mouse.rs`](meiga-core.md#cratesmeiga-coresrcmousers), e `the_left_button_drags_a_tab_once_the_pointer_goes_past_the_threshold`, en `tabbar.rs`; nin un limiar de 0 ou negativo, que proba `the_drag_threshold_takes_the_one_by_default_for_0_and_the_size_of_a_negative_one`, en [Código › meiga-win › `window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs); nin que meiga le outra vez o limiar ao coller o foco e ao cambiar de escala (decisión 4). Nin un dobre clic, que renomea a tab e non a arrastra, nin que un clic despois dun arrastre é un primeiro clic, nin a roda, que non fai nada mentres o botón esquerdo está abaixo nunha tab (decisión 10), que proban `a_tab_dropped_where_it_was_moves_nothing_and_no_double_click_follows` e `the_wheel_does_nothing_while_the_left_button_is_down_on_a_tab`; nin soltar a tab onde estaba, que non move nada, que proba tamén a primeira delas. Da franxa, só mira o seu lado esquerdo: nin o dereito, nin que para cando o punteiro volta á franxa, nin unha tab dun grupo, que só a empurra cara aos sitios do seu grupo (decisión 8), que proban `the_dragged_tab_stays_in_the_strip_and_the_pointer_pushes_it_on_its_sides` e `a_tab_of_a_group_pushes_the_strip_only_towards_places_of_its_group`, en `ui/tabbar.rs`, e `the_strip_scrolls_while_the_pointer_pushes_the_dragged_tab` e `a_frame_starts_to_scroll_the_strip_once_the_pointer_pushes_a_tab_on_its_side`, en `tabbar.rs`. Nin un grupo pregado, coa súa tab activa, que non ten outro sitio, nin unha tab que cae despois da súa etiqueta ou do seu contador (decisións 3 e 5), que proban `a_collapsed_group_goes_by_whole_and_its_active_tab_stays`, en `ui/tabbar.rs`, e `a_dropped_tab_goes_where_the_items_of_the_row_say` e `the_active_tab_of_a_collapsed_group_has_no_other_place_to_go`, en `tabbar.rs`. Nin unha fila que cambia mentres se arrastra, cunha tab que se abre ou se pecha, ou outra escala, nin as tabs que conservan o seu ancho, tamén mentres a franxa se despraza soa (decisión 11), que proban `the_dragged_tab_follows_the_widths_and_ends_with_a_new_row`, en `ui/tabbar.rs`, e `the_drag_goes_on_in_a_new_row_while_the_bar_shows_the_tab`, `the_pointer_keeps_its_point_of_the_dragged_tab_at_another_scale`, `the_tabs_that_keep_their_width_keep_it_while_a_tab_is_dragged` e `the_tabs_that_keep_their_width_keep_it_while_the_strip_scrolls_by_itself`, en `tabbar.rs`. Da xanela que se move, só mira un movemento mentres o botón espera nunha tab: nin a escala que cambia mentres espera, nin un arrastre xa empezado, que segue baixo o punteiro cando a xanela se move (decisión 11), que proba `a_press_on_a_tab_drags_nothing_once_the_window_moves_or_changes_scale`, en `tabbar.rs`; nin que `WM_MOVE` chega coma un evento, que proba `a_move_of_the_window_is_an_event`, en [Código › meiga-win › `event.rs`](meiga-win.md#cratesmeiga-winsrceventrs). Nin a tab que, cando o punteiro pasa do limiar, a barra xa non mostra, que non se arrastra, ou a franxa corta, que vén antes á vista, nin o punto da tab que colle entón o punteiro, se a fila cambiou mentres o botón esperaba (decisións 10 e 11), que proban `a_tab_that_the_bar_no_longer_shows_at_the_threshold_is_not_dragged`, `a_tab_that_the_strip_cuts_comes_into_view_when_its_drag_starts` e `the_pointer_takes_the_nearest_point_of_a_tab_that_went_away_before_its_drag`, en `tabbar.rs`. Da tab que se mostra (decisión 12), só mira que Esc a trae á vista despois de que a franxa se desprazase soa: non que a franxa a trae ao soltala nun sitio que corta, nin despois da perda do rato, que proban `the_tab_that_is_shown_comes_into_view_once_it_is_dropped` e `the_tab_that_is_shown_comes_into_view_once_its_drag_is_cancelled`; no paso 9, a tab cae á vista. De cancelar, só mira Esc e `WM_CANCELMODE`: nin outra xanela que colle o rato, unha caixa de mensaxe ou un menú que se abre co teclado (decisión 7), nin que a repetición do Esc que volta unha tab tampouco lle chega a un menú nin ao panel do explorador, que se abren mentres segue abaixo. Esas regras de Esc, as de `Tabs::key` e `Tabs::edit_key`, en [Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs), e as teclas que toma `View::take_shortcut_key`, en [› `view.rs`](meiga.md#cratesmeigasrcviewrs), non teñen probas sen xanela: próbaas só esta comprobación, nos pasos 4 e 8. Nin o teclado, que non move as tabs (decisión 9). Só corre á escala da pantalla, sen cambiala, coa xanela restaurada.
+
+Explicación por partes. Moito é coma en [`check-groups.ps1`](#toolscheck-groupsps1), e as teclas, coma en [`check-menu.ps1`](#toolscheck-menups1) e [`check-rename.ps1`](#toolscheck-renameps1): o código vai enteiro, e o que xa se explicou alí explícase eiquí en breve.
+
+```powershell
+<#
+.SYNOPSIS
+Checks the drag of the tabs along the tab bar of meiga.exe: the threshold of
+Windows, the gap that goes to the nearest place, the drop, Esc and the loss
+of the mouse, the groups, and the strip that scrolls on its own.
+
+.DESCRIPTION
+Starts meiga.exe with its frame log (--trace-frames), a blue group without a
+name, with two tabs, from its command line (--group, subphase 6.2) and, in
+its first tab, a PowerShell script that hides its cursor, tells its process,
+and later tells the keys that reach it. The check gives the window a client
+area 1000 pixels wide at a scale of 100 %, opens two more tabs with the
+button +, and posts mouse messages to the bar, as check-groups.ps1 does, and
+key messages to the window, as check-menu.ps1 does. It walks the row of tabs
+with the pointer to learn where each tab and the label are, and learns the
+order of the tabs from the programs that Ctrl+1 to Ctrl+5 show.
+
+It checks, with what each step draws, as the frame log tells, that
+(subphase 6.4):
+
+- the pointer up to the threshold of Windows away from where the left
+  button went down on a tab (SM_CXDRAG and SM_CYDRAG for the scale of the
+  window, 4 pixels by default), on either axis, does not move the tab; and
+  a pixel more, the tab follows it, and only where it was and where it is
+  are drawn again;
+- the next tab stays in its place until the dragged one covers half of it,
+  and a pixel more moves it into the gap, which draws only the two tabs;
+  when the button goes up, the tabs move the tab there, and only the two
+  tabs are drawn again;
+- a tab outside the groups goes past a group only when it covers more than
+  half of it, and then the whole group moves;
+- an Esc that went down before the drag does nothing to it while it
+  repeats, whether it went down for the program or for meiga; a new one
+  puts the tab back, and nothing gets it, neither while it repeats nor when
+  it goes up; nothing moves until the button goes up;
+- a tab of a group stays among the tabs of its group, however far the
+  pointer goes;
+- the loss of the mouse (WM_CANCELMODE) puts the tab back too;
+- once the window moves, as with Win+Shift+Arrow, a press on a tab that
+  waits for the pointer to go past the threshold drags nothing until the
+  button goes up;
+- while the name of the dragged tab is edited, after Ctrl+Shift+R, the Esc
+  that puts the tab back does not end the editing while it repeats;
+- in a window too narrow for the tabs, a tab that only touches the left
+  side of the strip does not scroll it; a pixel past it, with the pointer
+  below the bar, the strip scrolls an item at once, and another one every
+  100 ms, until its start, and the tab goes first when the button goes
+  up; and Esc, once the strip scrolled, brings the tab that is shown back
+  into view;
+- while nothing changes, nothing is drawn;
+- the window closes, and meiga.exe ends with exit code 0.
+
+The tab that is shown is the one whose reader thread has the normal
+priority, as in check-tabbar.ps1. After a tab with the default profile is
+shown, the check waits until its cursor stops blinking, at the timeout of
+the caret of Windows.
+
+The check posts the mouse messages with the pointer of the system out of the
+window, which then tells meiga at once that the pointer left it: the
+highlight of a tab under the pointer comes and goes, which draws that tab
+again. Where the tab must not move, the check takes that as the only thing
+that can be drawn. At the end, the pointer goes back to where it was.
+
+It needs PowerShell 7 (pwsh) in the PATH, for the script in the terminal,
+and a threshold of a drag in Windows at least 2 pixels under half a tab,
+as the default one, 4 pixels: otherwise step 3 stops and says so.
+The other tabs run the default profile of meiga, which is PowerShell 7 if
+meiga finds it, and load the profile of PowerShell: the check waits until
+their shells stop using the processor, but a profile that draws something
+seconds after the prompt can make the check fail.
+
+If a check fails, the script ends meiga.exe and keeps the frame log and the
+reports of the script.
+
+.PARAMETER Path
+The executable to check. Defaults to target\release\meiga.exe.
+
+.PARAMETER TimeoutSeconds
+How long to wait for the window, for each step, and for the processes to
+end.
+#>
+[CmdletBinding()]
+param(
+    [string]$Path,
+
+    [ValidateRange(1, 600)]
+    [int]$TimeoutSeconds = 10
+)
+```
+
+**A axuda e os parámetros**, coma os de `check-groups.ps1`: a axuda integrada di en inglés o que comproba, en que orde e como, e `Get-Help .\tools\check-tabdrag.ps1 -Full` móstraa. Di o grupo da liña de comandos, a primeira tab, que di tamén as teclas que lle chegan, e a área cliente; que abre dúas tabs co +, e publica as mensaxes do rato coma `check-groups.ps1` e as das teclas coma `check-menu.ps1`; que le a fila co punteiro, e a orde das tabs polos programas que mostran Ctrl+1…5; o que comproba, co que debuxa cada paso, un punto por paso, do 3 ao 11, co 3 e o 4 en dous; como sabe que tab se mostra, e que agarda a que deixe de pestanexar o cursor dunha tab co perfil por defecto que mostra; que publica as mensaxes do rato co punteiro do sistema fóra da xanela, e o que iso debuxa; que necesita PowerShell 7 e un limiar polo menos 2 píxeles por debaixo de media tab, e o que pode facer un perfil de PowerShell; e o que garda se falla. `-Path` é o `meiga.exe` que se comproba, e `-TimeoutSeconds`, canto agardar pola xanela, por cada paso e polos procesos ao final. Desde `bdc2f48`, di o limiar de Windows para a escala da xanela, e non 4 píxeles; que é a tab seguinte a que queda no seu sitio ata que a arrastrada a tapa á metade; que a tab de fóra dos grupos ten que tapar máis da metade do grupo para saltalo; e tres puntos novos: o Esc que baixou antes do arrastre e o que volta a tab, o nome da tab arrastrada, e, na franxa, a tab que só toca o seu lado e Esc despois de que a franxa se desprazase. Desde `ae0e2f8`, di tamén o limiar que necesita, e que, se non, o paso 3 para e dío: desde `712dd21`, polo menos 2 píxeles por debaixo de media tab, e ata entón, menor ca media tab, aínda que o paso paraba tamén cun limiar menor a menos de 2 píxeles dela; e, desde `56fdd9a`, un punto máis, o da xanela que se move mentres o botón espera nunha tab.
+
+```powershell
+# Windows PowerShell 5.1 can read this file but not run it: tell how to run
+# it with PowerShell 7. tools/check-powershell.ps1 checks that this works.
+if ($PSVersionTable.PSVersion.Major -lt 7) {
+    $command = "pwsh -File $(Resolve-Path -Relative $PSCommandPath)"
+    if ($PSBoundParameters.Count -gt 0) { $command += ' <the same parameters>' }
+    Write-Host "This script needs PowerShell 7. Run it with: $command" -ForegroundColor Yellow
+    exit 1
+}
+
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+
+# Not in param(): there, Windows PowerShell 5.1 leaves $PSScriptRoot empty and
+# fails before the check above.
+if (-not $Path) {
+    $Path = Join-Path $PSScriptRoot '..\target\release\meiga.exe'
+}
+$Path = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
+if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+    throw "$Path does not exist. Build it first with: cargo build --release"
+}
+$exe = Split-Path -Leaf $Path
+```
+
+O comezo é o de todos os scripts: a comprobación da versión de PowerShell (ver [`check-powershell.ps1`](#toolscheck-powershellps1)), as dúas liñas que deteñen o script ante calquera erro, e a ruta de `meiga.exe`, coma en `check-groups.ps1`.
+
+**As funcións de Windows**, declaradas en C# nunha clase propia, `TabDragCheck`:
+
+```powershell
+if (-not ('Meiga.Tools.TabDragCheck' -as [type])) {
+    Add-Type -Namespace Meiga.Tools -Name TabDragCheck -MemberDefinition @'
+[StructLayout(LayoutKind.Sequential)]
+public struct RECT { public int Left, Top, Right, Bottom; }
+
+[StructLayout(LayoutKind.Sequential)]
+public struct POINT { public int X, Y; }
+
+[StructLayout(LayoutKind.Sequential)]
+public struct MSG { public IntPtr hwnd; public uint message; public UIntPtr wParam; public IntPtr lParam; public uint time; public int x, y; }
+
+[DllImport("user32.dll")]
+public static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+
+[DllImport("kernel32.dll")]
+public static extern uint GetCurrentThreadId();
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool PeekMessageW(out MSG message, IntPtr window, uint first, uint last, uint remove);
+
+[DllImport("user32.dll", SetLastError = true)]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool AttachThreadInput(uint thread, uint to, [MarshalAs(UnmanagedType.Bool)] bool attach);
+
+[DllImport("user32.dll", SetLastError = true)]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool SetKeyboardState(byte[] state);
+
+[DllImport("user32.dll")]
+public static extern IntPtr GetKeyboardLayout(uint thread);
+
+[DllImport("user32.dll")]
+public static extern uint MapVirtualKeyExW(uint code, uint type, IntPtr layout);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool GetClientRect(IntPtr window, out RECT rect);
+
+[DllImport("user32.dll")]
+public static extern uint GetDpiForWindow(IntPtr window);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool GetWindowRect(IntPtr window, out RECT rect);
+
+[DllImport("user32.dll", SetLastError = true)]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool IsZoomed(IntPtr window);
+
+[DllImport("user32.dll")]
+public static extern int GetSystemMetricsForDpi(int index, uint dpi);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool GetCursorPos(out POINT point);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool SetCursorPos(int x, int y);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool ScreenToClient(IntPtr window, ref POINT point);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool ClientToScreen(IntPtr window, ref POINT point);
+
+[DllImport("user32.dll", SetLastError = true)]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool PostMessageW(IntPtr window, uint message, UIntPtr wParam, IntPtr lParam);
+
+[DllImport("user32.dll")]
+public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+
+[DllImport("kernel32.dll", SetLastError = true)]
+static extern IntPtr OpenThread(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, uint id);
+
+[DllImport("kernel32.dll")]
+static extern int GetThreadPriority(IntPtr thread);
+
+[DllImport("kernel32.dll")]
+static extern int GetThreadDescription(IntPtr thread, out IntPtr description);
+
+[DllImport("kernel32.dll")]
+static extern IntPtr LocalFree(IntPtr memory);
+
+[DllImport("kernel32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+static extern bool CloseHandle(IntPtr handle);
+
+[DllImport("kernel32.dll", SetLastError = true)]
+static extern uint SuspendThread(IntPtr thread);
+
+[DllImport("kernel32.dll")]
+static extern uint ResumeThread(IntPtr thread);
+
+[DllImport("kernel32.dll", SetLastError = true)]
+[return: MarshalAs(UnmanagedType.Bool)]
+static extern bool GetThreadContext(IntPtr thread, IntPtr context);
+```
+
+- Son as de `GroupsCheck` en `check-groups.ps1`, letra por letra (ver alí): as estruturas `RECT`, `POINT` e `MSG`; o fío da xanela e a súa entrada, para compartila e darlle o estado das teclas, e o código de exploración de cada tecla; a xanela, para a área cliente, a escala, a banda enriba das tabs, o seu ancho e, desde `bdc2f48`, o limiar do arrastre, con `GetSystemMetricsForDpi`; o punteiro e os puntos da pantalla; `PostMessageW`, as mensaxes; `SetThreadDpiAwarenessContext`, os píxeles de verdade; e, sen `public`, as dos fíos, que só usan `PostAll` e `PriorityOf`, en C#.
+- **Unha clase propia,** coma nas outras comprobacións: PowerShell garda durante toda a sesión a clase que crea `Add-Type`, e coa doutro script faltarían funcións.
+
+Despois, dúas funcións en C#, as de `check-groups.ps1`, letra por letra. **`PostAll`** publica varias mensaxes de vez, tres números cada unha, co fío da xanela suspendido, coma di o comentario: o fío le todas antes ca a entrada que fai Windows. E, se `state` non é `null`, pono coma estado das teclas do fío da xanela, que comparte o do script, xa co fío parado: así ve meiga o Ctrl de Ctrl+1…9, o Ctrl e o Maiús de Ctrl+Maiús+R, Esc abaixo mentres baixa e se repite, e ningunha tecla abaixo con Q, Intro e Z (ver en `check-tabbar.ps1` *Todo de vez, tamén as teclas: `PostAll`*).
+
+```csharp
+// Posts messages to a window: each one is three numbers, the message, its
+// wParam and its lParam. The thread of the window is suspended meanwhile,
+// so it reads all of them before the input that Windows makes: a thread
+// reads the posted messages first. If `state` is not null, the thread of
+// the window gets it as its key state, which this thread shares: the key
+// state changes as the thread reads its input, so it is set while the
+// thread is suspended, for the keys of the messages.
+public static void PostAll(IntPtr window, uint thread, long[] messages, byte[] state)
+{
+    // THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT
+    IntPtr handle = OpenThread(0x0002 | 0x0008, false, thread);
+    if (handle == IntPtr.Zero) throw new System.ComponentModel.Win32Exception();
+    // A CONTEXT of x64: 1232 bytes, aligned to 16.
+    IntPtr memory = Marshal.AllocHGlobal(1232 + 16);
+    try
+    {
+        if (SuspendThread(handle) == uint.MaxValue) throw new System.ComponentModel.Win32Exception();
+        try
+        {
+            // SuspendThread does not wait until the thread stops; reading its
+            // context does. ContextFlags: CONTEXT_CONTROL of x64.
+            IntPtr context = new IntPtr((memory.ToInt64() + 15) & ~15L);
+            Marshal.WriteInt32(context, 0x30, 0x00100001);
+            if (!GetThreadContext(handle, context)) throw new System.ComponentModel.Win32Exception();
+            if (state != null && !SetKeyboardState(state)) throw new System.ComponentModel.Win32Exception();
+            for (int i = 0; i + 2 < messages.Length; i += 3)
+            {
+                if (!PostMessageW(window, (uint)messages[i], new UIntPtr((ulong)messages[i + 1]), new IntPtr(messages[i + 2])))
+                    throw new System.ComponentModel.Win32Exception();
+            }
+        }
+        finally { ResumeThread(handle); }
+    }
+    finally
+    {
+        Marshal.FreeHGlobal(memory);
+        CloseHandle(handle);
+    }
+}
+```
+
+**`PriorityOf`** le a prioridade dun fío de meiga polo seu nome, coma `conpty reader 1234`, o lector da tab cuxo programa é o proceso 1234 ([`check-tabs.ps1`](#toolscheck-tabsps1)): a do lector da tab que se mostra é a normal, e a das ocultas, por debaixo. `null` di que o proceso non ten ningún fío con ese nome, ou que rematou.
+
+```csharp
+// The priority of the thread of a process whose name is `name`, or null if
+// the process has none, or has ended.
+public static int? PriorityOf(int process, string name)
+{
+    System.Diagnostics.Process target;
+    try { target = System.Diagnostics.Process.GetProcessById(process); }
+    catch (ArgumentException) { return null; }
+    using (target)
+    {
+        System.Diagnostics.ProcessThreadCollection threads;
+        try { threads = target.Threads; }
+        catch (InvalidOperationException) { return null; }
+        foreach (System.Diagnostics.ProcessThread thread in threads)
+        {
+            // THREAD_QUERY_LIMITED_INFORMATION
+            IntPtr handle = OpenThread(0x0800, false, (uint)thread.Id);
+            if (handle == IntPtr.Zero) continue;
+            try
+            {
+                IntPtr text;
+                if (GetThreadDescription(handle, out text) < 0) continue;
+                string description;
+                try { description = Marshal.PtrToStringUni(text); }
+                finally { LocalFree(text); }
+                if (description == name) return GetThreadPriority(handle);
+            }
+            finally { CloseHandle(handle); }
+        }
+    }
+    return null;
+}
+```
+
+```powershell
+'@
+}
+$api = [Meiga.Tools.TabDragCheck]
+
+$WM_CANCELMODE = 0x001F
+$WM_MOUSEMOVE = 0x0200
+$WM_LBUTTONDOWN = 0x0201
+$WM_LBUTTONUP = 0x0202
+$MK_LBUTTON = 0x0001
+$WM_KEYDOWN = 0x0100
+$WM_KEYUP = 0x0101
+$VK_RETURN = 0x0D
+$VK_ESCAPE = 0x1B
+$VK_Q = 0x51
+$VK_R = 0x52
+$VK_Z = 0x5A
+$MAPVK_VK_TO_VSC = 0
+$SM_CXDRAG = 68
+$SM_CYDRAG = 69
+$SWP_NOSIZE = 0x0001
+$SWP_NOMOVE = 0x0002
+$SWP_NOZORDER = 0x0004
+$SWP_NOACTIVATE = 0x0010
+# The keys that Ctrl sets down: Ctrl and the left Ctrl; and Shift.
+$ctrlKeys = 0x11, 0xA2
+$shiftKeys = 0x10, 0xA0
+$THREAD_PRIORITY_NORMAL = 0
+$THREAD_PRIORITY_BELOW_NORMAL = -1
+# The console of each tab: the one of the ConPTY of meiga, or the one of
+# Windows if the ConPTY is not next to meiga.exe.
+$consoles = 'OpenConsole.exe', 'conhost.exe'
+```
+
+**As constantes**: as de `check-groups.ps1`, sen a da roda, `WM_MOUSEWHEEL`, que esta comprobación non usa, e con outras novas: `WM_CANCELMODE` (`0x001F`), a mensaxe coa que Windows cancela os modos dunha xanela, coma a captura do rato, para a perda do rato do paso 6; os códigos de tecla virtual de Esc, `VK_ESCAPE` (`0x1B`), e de Z, `VK_Z` (`0x5A`); e, desde `bdc2f48`, os de Intro, `VK_RETURN` (`0x0D`), de Q, `VK_Q` (`0x51`), e de R, `VK_R` (`0x52`), para o nome do paso 8; os índices de `SM_CXDRAG` (68) e `SM_CYDRAG` (69) para `GetSystemMetricsForDpi`, o limiar do arrastre en horizontal e en vertical; desde `56fdd9a`, `SWP_NOSIZE` (`0x0001`), a opción de `SetWindowPos` que deixa o tamaño da xanela, para movela no paso 7; e `$shiftKeys`, as dúas entradas do estado das teclas que pon abaixo Maiús, `VK_SHIFT` (`0x10`) e `VK_LSHIFT` (`0xA0`), para Ctrl+Maiús+R, que o comentario engade ao de `$ctrlKeys`. As outras: as mensaxes do rato, o movemento e o botón esquerdo, que baixa e sobe, e `MK_LBUTTON`, que levan mentres está abaixo, tamén os movementos dun arrastre; as das teclas, que baixan e soben, e `MAPVK_VK_TO_VSC`, a conversión dun código de tecla virtual no seu código de exploración; as opcións de `SetWindowPos` que só cambian o tamaño da xanela: sen movela, sen cambiar a súa orde entre as outras e sen activala, estas dúas últimas tamén para movela; `$ctrlKeys`, as dúas entradas do estado das teclas que pon abaixo Ctrl, `VK_CONTROL` (`0x11`) e `VK_LCONTROL` (`0xA2`); e as dúas prioridades dos lectores e os nomes das consolas das tabs.
+
+```powershell
+# The script of the first tab: each time that the check sets the event
+# <Name>-go, it does its next step, tells it in $Log, and sets <Name>-done.
+# Then it waits until its tab closes.
+$source = @'
+param([Parameter(Mandatory)][string]$Name, [Parameter(Mandatory)][string]$Log)
+$ErrorActionPreference = 'Stop'
+$go = [Threading.EventWaitHandle]::OpenExisting("$Name-go")
+$done = [Threading.EventWaitHandle]::OpenExisting("$Name-done")
+$e = [char]27
+Add-Type -Namespace MeigaCheck -Name Console -MemberDefinition @"
+[DllImport("kernel32.dll")] public static extern System.IntPtr GetStdHandle(int handle);
+[DllImport("kernel32.dll")] public static extern bool ReadConsoleInputW(System.IntPtr handle, [System.Runtime.InteropServices.Out] byte[] records, uint count, out uint read);
+"@
+$in = [MeigaCheck.Console]::GetStdHandle(-10)
+# Up to 64 INPUT_RECORD of 20 bytes: the type of the event in the first two
+# and, for a key, whether it goes down from byte 4, how many times from byte
+# 8, and its virtual-key code from byte 10. The console adds a key that goes
+# down again, as while it repeats, to the count of the last record if the
+# program has not read it yet and that key is down in it.
+$records = [byte[]]::new(20 * 64)
+# The keys that reach the program until Z goes up: the virtual-key code of
+# each one, with + when it goes down, as many times as it did, and - when it
+# goes up.
+function Read-Keys {
+    $keys = [Collections.Generic.List[string]]::new()
+    while ($true) {
+        $read = 0
+        $null = [MeigaCheck.Console]::ReadConsoleInputW($in, $records, 64, [ref]$read)
+        for ($at = 0; $at -lt 20 * $read; $at += 20) {
+            if ([BitConverter]::ToUInt16($records, $at) -ne 1) { continue }
+            $down = [BitConverter]::ToInt32($records, $at + 4) -ne 0
+            $times = if ($down) { [Math]::Max(1, [BitConverter]::ToUInt16($records, $at + 8)) } else { 1 }
+            $key = [BitConverter]::ToUInt16($records, $at + 10)
+            foreach ($time in 1..$times) {
+                $keys.Add("$key$(if ($down) { '+' } else { '-' })")
+            }
+            if ($key -eq 0x5A -and -not $down) { return $keys -join ' ' }
+        }
+    }
+}
+$steps = @(
+    # Hide the cursor, so that it never blinks, give the tab a title, and
+    # tell the process.
+    { [Console]::Out.Write("$e[?25l$e]0;meiga-tabdrag$e\$e[2J$e[H"); "ready $PID" },
+    { "keys $(Read-Keys)" },
+    { "keys $(Read-Keys)" }
+)
+foreach ($step in $steps) {
+    if (-not $go.WaitOne(60000)) { exit 1 }
+    [IO.File]::AppendAllText($Log, "$(& $step)`n")
+    $null = $done.Set()
+}
+# Until the tab closes, which ends this script.
+$null = $go.WaitOne()
+'@
+```
+
+**O script da primeira tab** é coma o de `check-menu.ps1`, con tres pasos, e o comentario dío: cada vez que a comprobación sinala o evento `<Name>-go`, fai o seu paso seguinte, escribe o seu informe no arquivo de `-Log` e sinala `<Name>-done`. Despois do último, agarda sen límite, ata que se pecha a súa tab, coa xanela (o paso 11). Se a comprobación non lle di nada en 60 s, remata só.
+
+| Paso | Que fai | O informe |
+|---|---|---|
+| 1 | Oculta o cursor (`ESC [ ? 25 l`), para que nunca pestanexe, pon o título `meiga-tabdrag` (OSC 0), borra a pantalla e leva o cursor ao principio. | `ready <proceso>`: o número do seu proceso. |
+| 2 e 3 | Le as teclas ata o Z (`Read-Keys`). | `keys <teclas>` |
+
+- **`Read-Keys`** é a de `check-menu.ps1`, co seu `Add-Type` (ver alí *As teclas que lle chegan ao programa: `Read-Keys`*): le a entrada da consola con `ReadConsoleInputW`, e apunta cada tecla co seu código de tecla virtual, en decimal, e `+` se baixa ou `-` se sobe, ata o Z que sobe. As teclas que chegan mentres o script non le quedan na entrada da consola, en orde, e a lectura seguinte dáas tamén.
+- **As baixadas que xunta a consola,** desde `bdc2f48`. Cada rexistro dunha tecla di tamén, desde o byte 8, cantas veces baixou, `wRepeatCount`, e `Read-Keys` apunta un `+` por cada unha, coma din os comentarios; unha tecla que sobe dá sempre un `-`. A consola xunta nun rexistro as baixadas seguidas dunha tecla que o programa aínda non leu: se lle chega un só rexistro, coma cada tecla que lle pasa meiga, e o último do seu búfer de entrada é esa tecla, que baixa, co mesmo código de exploración, o mesmo carácter e as mesmas teclas de control, suma o `wRepeatCount` do novo ao dese, e non garda o novo ([`InputBuffer::_CoalesceEvent`](https://github.com/microsoft/terminal/blob/v1.25.3131.0/src/host/inputBuffer.cpp#L747-L781), e onde o chama [`InputBuffer::_WriteBuffer`](https://github.com/microsoft/terminal/blob/v1.25.3131.0/src/host/inputBuffer.cpp#L717-L725), en `src/host/inputBuffer.cpp` do Windows Terminal v1.25.3131.0, o do ConPTY 1.25.261109001 que leva meiga). Coma di o seu comentario, é o comportamento orixinal do búfer de entrada da consola. Así pasa no paso 4: o Esc que baixa para o programa e a súa repetición, que meiga lle pasa coma outra baixada, chéganlle mentres o script non le, e son un só rexistro, co `wRepeatCount` 2. Ata `bdc2f48`, `Read-Keys` apuntaba un `+` por rexistro, e esas dúas baixadas serían unha.
+- **Os dous pasos das teclas** son do paso 4 da comprobación: o primeiro le as que chegaron antes, se chegou algunha, ata un Z; e o segundo, as que chegan desde entón, cos dous arrastres polo medio, ata outro Z.
+- O seu texto vai en `$source`, coma en `check-groups.ps1`; e escribe directamente en `[Console]::Out`, sen gardalo antes en `$out`, coma `check-menu.ps1`.
+
+```powershell
+$name = "meiga-check-tabdrag-$PID"
+$temp = [IO.Path]::GetTempPath()
+$log = Join-Path $temp "$name.csv"
+$reports = Join-Path $temp "$name.txt"
+$script = Join-Path $temp "$name.ps1"
+Set-Content -LiteralPath $script -Value $source -Encoding utf8NoBOM
+# meiga reads its configuration from %APPDATA%\meiga\config.toml: an empty
+# folder instead gives it its default values, whatever the user has there.
+$appdata = Join-Path $temp "$name-appdata"
+$null = New-Item -ItemType Directory -Force -Path $appdata
+Remove-Item -LiteralPath $reports -ErrorAction SilentlyContinue
+$go = [Threading.EventWaitHandle]::new($false, [Threading.EventResetMode]::AutoReset, "$name-go")
+$done = [Threading.EventWaitHandle]::new($false, [Threading.EventResetMode]::AutoReset, "$name-done")
+
+# As per monitor (v2), the same as meiga, the size of the window is in pixels.
+$previousDpi = $api::SetThreadDpiAwarenessContext([IntPtr]::new(-4))
+```
+
+Os arquivos, os eventos e a escala do fío son coma en `check-groups.ps1`, co nome `meiga-check-tabdrag-<PID>`: no cartafol temporal, o rexistro dos fotogramas (`.csv`), os informes do script (`.txt`), que se borran antes, por se quedaron doutra comprobación co mesmo número, e o propio script (`.ps1`), en UTF-8 sen BOM; o `APPDATA` baleiro de meiga, `meiga-check-tabdrag-<PID>-appdata`, coma di o comentario; os eventos `-go` e `-done`, que se apagan sós despois de espertar a quen agarda por eles; e o fío por monitor (v2), coma meiga, así que os píxeles que calcula `Get-Sizes` e os das mensaxes que publica a comprobación son os da xanela, tamén nunha pantalla ao 150 %.
+
+```powershell
+# Waits until $Condition is true, or throws what $Failure says.
+function Wait-For([scriptblock]$Condition, [scriptblock]$Failure) {
+    $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
+    while (-not (& $Condition)) {
+        if ($process.HasExited) {
+            throw "$exe ended with exit code $($process.ExitCode): $(& $Failure)"
+        }
+        if ([DateTime]::UtcNow -gt $deadline) { throw (& $Failure) }
+        Start-Sleep -Milliseconds 20
+    }
+}
+
+# The lines of the frame log, as objects. meiga writes each line at once.
+function Get-Log {
+    if (-not (Test-Path -LiteralPath $log)) { return }
+    Get-Content -LiteralPath $log | ConvertFrom-Csv
+}
+
+# How many lines the frame log has now: what a step draws comes after them.
+function Get-Mark {
+    @(Get-Log).Count
+}
+
+# The frames after the first $From lines of the log.
+function Get-Frames([int]$From) {
+    @(Get-Log | Select-Object -Skip $From | Where-Object kind -EQ 'frame')
+}
+
+# Waits until meiga has written nothing in its log for $Milliseconds.
+function Wait-Quiet([int]$Milliseconds, [int]$Seconds = $TimeoutSeconds) {
+    $deadline = [DateTime]::UtcNow.AddSeconds($Seconds)
+    $count = -1
+    $since = [DateTime]::UtcNow
+    while ($true) {
+        $lines = @(Get-Log).Count
+        if ($lines -ne $count) {
+            $count = $lines
+            $since = [DateTime]::UtcNow
+        }
+        elseif (([DateTime]::UtcNow - $since).TotalMilliseconds -ge $Milliseconds) {
+            return
+        }
+        if ($process.HasExited) {
+            throw "$exe ended with exit code $($process.ExitCode) while the check waited for it to stop drawing."
+        }
+        if ([DateTime]::UtcNow -gt $deadline) {
+            throw "$exe kept drawing for $Seconds s."
+        }
+        Start-Sleep -Milliseconds 50
+    }
+}
+
+# Waits until meiga stops drawing, also a cursor that blinks until the
+# timeout of the caret of Windows, 5 s by default.
+function Wait-Still {
+    Wait-Quiet 1000 ($TimeoutSeconds + 10)
+}
+```
+
+**As esperas e o rexistro dos fotogramas.** `Wait-For`, `Get-Log`, `Get-Frames`, `Wait-Quiet` e `Wait-Still` son os de `check-groups.ps1`, letra por letra (ver alí): agardar unha condición, como moito `TimeoutSeconds`, ou fallar co que di `$Failure`; as liñas do rexistro; os fotogramas despois das primeiras `$From`; agardar a que meiga leve `$Milliseconds` sen escribir no rexistro; e agardar a que leve un segundo, como moito `TimeoutSeconds` + 10 s, polo cursor dunha tab co perfil por defecto, que pestanexa ata o tempo do cursor de Windows. **`Get-Mark`** é nova: cantas liñas ten agora o rexistro, sen a cabeceira, coma as contaba `check-groups.ps1` con `@(Get-Log).Count`; o que debuxa un paso vén despois delas, e `Get-Frames` sáltaas. Ten o nome da de [`check-manytabs.ps1`](#toolscheck-manytabsps1), que conta as liñas do arquivo sen convertelas en obxectos.
+
+```powershell
+function Show-Lines($Lines) {
+    $Lines | Format-Table frame, time_ms, kind, cause, width, height, rects, pixels, areas -AutoSize | Out-Host
+}
+
+# A rectangle, from its left and top, included, to its right and bottom,
+# excluded.
+function New-Rect([int]$Left, [int]$Top, [int]$Right, [int]$Bottom) {
+    [pscustomobject]@{ Left = $Left; Top = $Top; Right = $Right; Bottom = $Bottom }
+}
+
+function Show-Rect($Rect) {
+    "($($Rect.Left), $($Rect.Top)) to ($($Rect.Right), $($Rect.Bottom))"
+}
+
+# The areas that the frames of $Lines presented: "x y w h;x y w h".
+function Get-Areas($Lines) {
+    foreach ($line in $Lines) {
+        foreach ($area in ($line.areas -split ';' | Where-Object { $_ })) {
+            $x, $y, $w, $h = [int[]]($area -split ' ')
+            New-Rect $x $y ($x + $w) ($y + $h)
+        }
+    }
+}
+```
+
+`Show-Lines`, `New-Rect`, `Show-Rect` e `Get-Areas` son os de `check-groups.ps1`, letra por letra (ver alí): as liñas do rexistro nunha táboa, coas zonas que presentaron; os rectángulos, co bordo esquerdo e o de arriba dentro, e o dereito e o de abaixo fóra; e as zonas que presentaron uns fotogramas.
+
+```powershell
+# Waits until meiga stops drawing, and checks that the frames after the first
+# $From lines of the log drew only $Expected: some areas, all of them inside
+# it, and together from its left to its right and from its top to its bottom.
+# Otherwise throws $What.
+function Assert-Drawn([int]$From, $Expected, [string]$What) {
+    Wait-Quiet 400
+    $frames = @(Get-Frames $From)
+    $areas = @(Get-Areas $frames)
+    if ($areas.Count -eq 0) {
+        throw "$What drew nothing, instead of $(Show-Rect $Expected)."
+    }
+    $drawn = New-Rect ($areas.Left | Measure-Object -Minimum).Minimum ($areas.Top | Measure-Object -Minimum).Minimum `
+    ($areas.Right | Measure-Object -Maximum).Maximum ($areas.Bottom | Measure-Object -Maximum).Maximum
+    if ($drawn.Left -ne $Expected.Left -or $drawn.Top -ne $Expected.Top -or
+        $drawn.Right -ne $Expected.Right -or $drawn.Bottom -ne $Expected.Bottom) {
+        Show-Lines $frames
+        throw "$What drew $(Show-Rect $drawn) instead of $(Show-Rect $Expected)."
+    }
+}
+
+# Waits until meiga stops drawing, and checks that the frames after the first
+# $From lines of the log, if any, drew only inside $Rect; otherwise throws
+# $What.
+function Assert-Within([int]$From, $Rect, [string]$What) {
+    Wait-Quiet 400
+    $frames = @(Get-Frames $From)
+    $outside = @(Get-Areas $frames | Where-Object {
+            $_.Left -lt $Rect.Left -or $_.Top -lt $Rect.Top -or $_.Right -gt $Rect.Right -or $_.Bottom -gt $Rect.Bottom
+        })
+    if ($outside.Count -gt 0) {
+        Show-Lines $frames
+        throw "$What drew outside $(Show-Rect $Rect)."
+    }
+}
+```
+
+**O que debuxa un paso: `Assert-Drawn` e `Assert-Within`.** As dúas agardan a que meiga leve 400 ms sen debuxar, e miran as zonas dos fotogramas despois das primeiras `$From` liñas do rexistro:
+
+- **`Assert-Drawn`** é nova: o que debuxa un paso que move algo. Ten que haber algunha zona, e o rectángulo que abranguen todas, `$drawn`, desde o lado esquerdo máis á esquerda ata o dereito máis á dereita, e desde o de arriba máis arriba ata o de abaixo máis abaixo, ten que ser `$Expected`, coma di o comentario: todas caen dentro del, e entre todas chegan aos seus catro lados. Se non debuxou nada, falla e dío; se debuxou outra cousa, mostra as liñas, e di o que debuxou e o que tiña que debuxar. Non mira se as zonas cobren todo o rectángulo: meiga debuxa só o que cambia, coma onde estaba a tab e onde está, que, se non se tocan, van en dúas zonas, sen o que hai entre elas, e ás veces a mesma columna dúas veces.
+- **`Assert-Within`** é o `Assert-Inside` de `check-groups.ps1`, sen esixir que se debuxe algo, nin devolver os fotogramas: os que haxa, se hai, teñen que caer dentro de `$Rect`. Úsano os pasos 3 e 7, onde a tab non se ten que mover, e o único que pode debuxar é o resalte da tab baixo o punteiro, que vai e vén (ver a axuda). Se debuxou fóra, mostra as liñas e falla.
+
+```powershell
+# Waits until meiga stops drawing, and checks that it drew nothing after the
+# first $From lines of the log; otherwise throws $What.
+function Assert-Nothing([int]$From, [string]$What) {
+    Wait-Quiet 400
+    $frames = @(Get-Frames $From)
+    if ($frames.Count -gt 0) {
+        Show-Lines $frames
+        throw "$What drew $($frames.Count) frames, instead of none."
+    }
+}
+
+# Whether the frame $Frame drew the whole bar of $Sizes, in one area.
+function Test-Whole($Frame, $Sizes) {
+    $areas = @(Get-Areas $Frame)
+    $areas.Count -eq 1 -and $areas[0].Left -eq 0 -and $areas[0].Top -eq 0 -and
+    $areas[0].Right -eq $Sizes.Bar.Right -and $areas[0].Bottom -eq $Sizes.Bar.Bottom
+}
+
+# The title of the window, which is the one of the tab that is shown.
+function Get-Title {
+    $process.Refresh()
+    $process.MainWindowTitle
+}
+```
+
+**O que non se debuxa, a barra enteira e o título**, desde `bdc2f48`:
+
+- **`Assert-Nothing`** agarda a que meiga leve 400 ms sen debuxar, e comproba que non debuxou ningún fotograma despois das primeiras `$From` liñas do rexistro; se non, mostra as liñas e falla, e di cantos fotogramas debuxou. É coma a de `check-menu.ps1`, pero só cos fotogramas: aquela mira todas as liñas do rexistro. Úsaa o paso 4, coas repeticións de Esc, que non teñen que facer nada.
+- **`Test-Whole`** di se un fotograma debuxou a barra enteira de `$Sizes`, `Bar`, nunha soa zona: o que debuxa meiga cando a franxa se despraza, soa ou para mostrar a tab que se mostra. Úsaa o paso 9; ata `bdc2f48`, ese paso, entón o 7, facía o mesmo no seu propio código.
+- **`Get-Title`** é a de `check-tabbar.ps1`, cun comentario: o título da xanela, que é o da tab que se mostra, con `MainWindowTitle`, despois de que `Refresh` o lea outra vez. Úsaa o paso 8, que lle pon un nome á tab que se mostra.
+
+```powershell
+# The reports of the script of the first tab.
+function Get-Reports {
+    if (-not (Test-Path -LiteralPath $reports)) { return @() }
+    @(Get-Content -LiteralPath $reports)
+}
+
+# Tells the script of the first tab to do its next step, waits until it has
+# done it, and returns its report.
+function Invoke-Step([string]$What) {
+    $null = $go.Set()
+    if (-not $done.WaitOne($TimeoutSeconds * 1000)) {
+        if ($process.HasExited) {
+            throw "$exe ended with exit code $($process.ExitCode) before the script of the first tab could $What."
+        }
+        throw "The script of the first tab did not $What within $TimeoutSeconds s."
+    }
+    @(Get-Reports)[-1]
+}
+
+# The programs of the tabs: the processes that meiga started, but for the
+# consoles. A process that ended before meiga started may have had a
+# process with the same number as its parent.
+function Get-Shells {
+    @(Get-CimInstance Win32_Process -Filter "ParentProcessId = $($process.Id)" |
+            Where-Object { $_.Name -notin $consoles -and $_.CreationDate -ge $started })
+}
+
+# The priority of the reader thread of the tab whose program is $Program,
+# or $null if it has none.
+function Get-Priority([int]$Program) {
+    $api::PriorityOf($process.Id, "conpty reader $Program")
+}
+
+# The program of the tab that is shown: the one whose reader has the normal
+# priority, if only one has it.
+function Get-Shown {
+    $shown = @($programs | Where-Object { (Get-Priority $_) -eq $THREAD_PRIORITY_NORMAL })
+    if ($shown.Count -eq 1) { $shown[0] } else { $null }
+}
+
+# Waits until the tab of $Shown is the one with the reader of normal
+# priority, and the others have the lower one.
+function Wait-Shown([int]$Shown, [string]$What) {
+    $hidden = @($programs | Where-Object { $_ -ne $Shown })
+    Wait-For {
+        (Get-Priority $Shown) -eq $THREAD_PRIORITY_NORMAL -and
+        @($hidden | Where-Object { (Get-Priority $_) -ne $THREAD_PRIORITY_BELOW_NORMAL }).Count -eq 0
+    } {
+        $all = @($programs | ForEach-Object { "$_ $(Get-Priority $_)" })
+        "$What`: the tab of $Shown is not the one that is shown (process and priority of the readers: $($all -join ', '))."
+    }
+}
+
+# Waits until the process $Id has ended, also after meiga.
+function Wait-Ended([int]$Id, [string]$What) {
+    $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
+    while (Get-Process -Id $Id -ErrorAction Ignore) {
+        if ([DateTime]::UtcNow -gt $deadline) {
+            throw "$What was still running after $TimeoutSeconds s."
+        }
+        Start-Sleep -Milliseconds 20
+    }
+}
+
+# Waits until the process $Id has used no processor time for a second: a
+# shell that starts has loaded its profile and written its prompt.
+function Wait-Settled([int]$Id, [string]$What) {
+    $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds + 10)
+    $last = -1
+    $since = [DateTime]::UtcNow
+    while ($true) {
+        $running = Get-Process -Id $Id -ErrorAction Ignore
+        if (-not $running) { throw "$What ended." }
+        $time = $running.TotalProcessorTime.Ticks
+        if ($time -ne $last) {
+            $last = $time
+            $since = [DateTime]::UtcNow
+        }
+        elseif (([DateTime]::UtcNow - $since).TotalMilliseconds -ge 1000) {
+            return
+        }
+        if ([DateTime]::UtcNow -gt $deadline) {
+            throw "$What kept running for $($TimeoutSeconds + 10) s."
+        }
+        Start-Sleep -Milliseconds 100
+    }
+}
+```
+
+**Os informes, os programas e as prioridades.** `Get-Reports`, `Invoke-Step`, `Get-Shells`, `Get-Priority`, `Get-Shown`, `Wait-Shown`, `Wait-Ended` e `Wait-Settled` son os de `check-groups.ps1`, letra por letra (ver alí): os informes do script da primeira tab, e o seu paso seguinte; os programas das tabs, os fillos de meiga que non son consolas; a prioridade do lector dunha tab, polo número do proceso do seu programa; o programa da tab que se mostra, o único cuxo lector ten a prioridade normal, ou `$null`; agardar a que se mostre a tab dun programa, coas outras ocultas; agardar a que remate un proceso; e agardar a que un proceso leve un segundo sen usar o procesador, coma a shell dunha tab que cargou o seu perfil e escribiu o seu *prompt*.
+
+```powershell
+# If the pointer is over the window, moves it out, above the window: the
+# moves that Windows makes at its place would reach the bar.
+function Move-Pointer {
+    $point = [Meiga.Tools.TabDragCheck+POINT]::new()
+    if (-not $api::GetCursorPos([ref]$point)) { return }
+    $inside = [Meiga.Tools.TabDragCheck+POINT]::new()
+    $inside.X = $point.X
+    $inside.Y = $point.Y
+    $rect = [Meiga.Tools.TabDragCheck+RECT]::new()
+    if (-not $api::ScreenToClient($window, [ref]$inside) -or -not $api::GetClientRect($window, [ref]$rect) -or
+        $inside.X -lt 0 -or $inside.Y -lt 0 -or $inside.X -ge $rect.Right -or $inside.Y -ge $rect.Bottom) {
+        return
+    }
+    if ($null -eq $script:pointer) { $script:pointer = $point }
+    $title = [Meiga.Tools.TabDragCheck+POINT]::new()
+    $title.X = [Math]::Floor($rect.Right / 2)
+    $title.Y = -8
+    $null = $api::ClientToScreen($window, [ref]$title)
+    if (-not $api::SetCursorPos($title.X, $title.Y)) {
+        throw "Could not move the pointer out of the window: error $([Runtime.InteropServices.Marshal]::GetLastWin32Error())."
+    }
+}
+
+# The client area of the window.
+function Get-Client {
+    $client = [Meiga.Tools.TabDragCheck+RECT]::new()
+    if (-not $api::GetClientRect($window, [ref]$client)) {
+        throw "Could not read the size of the window of $exe."
+    }
+    $client
+}
+
+# Gives the window a client area of $Width x $Height pixels.
+function Resize-Window([int]$Width, [int]$Height) {
+    $client = Get-Client
+    $outer = [Meiga.Tools.TabDragCheck+RECT]::new()
+    if (-not $api::GetWindowRect($window, [ref]$outer)) {
+        throw "Could not read the size of the window of $exe."
+    }
+    $outerWidth = $Width + ($outer.Right - $outer.Left - $client.Right)
+    $outerHeight = $Height + ($outer.Bottom - $outer.Top - $client.Bottom)
+    if (-not $api::SetWindowPos($window, [IntPtr]::Zero, 0, 0, $outerWidth, $outerHeight, $SWP_NOMOVE -bor $SWP_NOZORDER -bor $SWP_NOACTIVATE)) {
+        throw "SetWindowPos failed: error $([Runtime.InteropServices.Marshal]::GetLastWin32Error())."
+    }
+    $client = Get-Client
+    if ($client.Right -ne $Width -or $client.Bottom -ne $Height) {
+        throw "The window of $exe has a client area of $($client.Right) x $($client.Bottom) pixels instead of $Width x $Height."
+    }
+}
+
+# Moves the window $Dx pixels to the right, or to the left if negative,
+# with its size, as Win+Shift+Arrow moves it to another monitor.
+function Move-Window([int]$Dx) {
+    $outer = [Meiga.Tools.TabDragCheck+RECT]::new()
+    if (-not $api::GetWindowRect($window, [ref]$outer)) {
+        throw "Could not read where the window of $exe is."
+    }
+    if (-not $api::SetWindowPos($window, [IntPtr]::Zero, $outer.Left + $Dx, $outer.Top, 0, 0, $SWP_NOSIZE -bor $SWP_NOZORDER -bor $SWP_NOACTIVATE)) {
+        throw "SetWindowPos failed: error $([Runtime.InteropServices.Marshal]::GetLastWin32Error())."
+    }
+}
+
+# `$Pixels` at a scale of 100 %, at the scale of the window, as meiga does:
+# rounded, and at least one.
+function Get-Scaled([int]$Pixels) {
+    $dpi = $api::GetDpiForWindow($window)
+    [int][Math]::Max(1, [Math]::Floor(($Pixels * $dpi + 48) / 96))
+}
+```
+
+**O punteiro, a área cliente, o ancho e o sitio da xanela, e a escala.** `Move-Pointer`, `Get-Client`, `Resize-Window` e `Get-Scaled` son os de `check-groups.ps1`, coa clase desta comprobación (ver alí): o punteiro, que, se está na área cliente, vai ao medio do seu ancho, 8 píxeles por riba dela, fóra da xanela, e a primeira vez garda onde estaba, en `$pointer`; a área cliente; darlle á xanela unha área cliente de `$Width` × `$Height` píxeles, co seu marco, sen movela, ou fallar, se Windows non lla dá, coma nunha pantalla pequena para a súa escala; e unha medida ao 100 % á escala da xanela, coma meiga. **`Move-Window`** é nova, desde `56fdd9a`: move a xanela `$Dx` píxeles á dereita, ou á esquerda se é negativo, co seu tamaño, coma Win+Maiús+frecha cando a leva a outra pantalla, coma di o comentario. Le onde está, con `GetWindowRect`, e lévaa `$Dx` píxeles en horizontal con `SetWindowPos`, con `SWP_NOSIZE`, que deixa o seu tamaño, sen cambiar a súa orde entre as outras e sen activala; se Windows non a move, falla co seu erro. Sen `SWP_ASYNCWINDOWPOS`, `SetWindowPos` agarda a que meiga trate a petición ([`SetWindowPos`](https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-setwindowpos)): `WM_WINDOWPOSCHANGED`, que meiga lle deixa a `DefWindowProcW`, e esta envíalle `WM_MOVE` ([`WM_MOVE`](https://learn.microsoft.com/windows/win32/winmsg/wm-move)). Así, cando `Move-Window` remata, meiga xa sabe que a xanela se moveu.
+
+```powershell
+# The threshold of a drag, as meiga reads it (see
+# crates/meiga-win/src/window.rs): SM_CXDRAG and SM_CYDRAG for the scale of
+# the window, which Windows does not scale, 4 pixels by default; for 0, the
+# one by default, and for a negative one, its absolute value. Returns the
+# pixels on each axis, horizontal and vertical.
+function Get-Threshold {
+    $dpi = $api::GetDpiForWindow($window)
+    foreach ($index in $SM_CXDRAG, $SM_CYDRAG) {
+        $pixels = [Math]::Abs([long]$api::GetSystemMetricsForDpi($index, $dpi))
+        if ($pixels -eq 0) { 4 } else { $pixels }
+    }
+}
+```
+
+**O limiar: `Get-Threshold`**, desde `bdc2f48`. Coma di o comentario, o limiar dun arrastre coma o le meiga (`drag_threshold`, en [Código › meiga-win › `window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs)): `SM_CXDRAG` e `SM_CYDRAG`, con `GetSystemMetricsForDpi` á escala da xanela, que Windows dá sen escalalos, 4 píxeles por defecto; con 0, o de por defecto, e cun negativo, o seu valor absoluto. Devolve os dous, o horizontal e o vertical, e o paso 3 gárdaos en `$dx` e `$dy`; desde `ae0e2f8`, os pasos 6 a 8 moven o punteiro polo menos un píxel máis aló de `$dx`. O valor de Windows pasa a `[long]` antes de `[Math]::Abs`, desde `2233c83`: o `Abs` dun `Int32` falla con -2 147 483 648, que non ten positivo en 32 bits, e o `unsigned_abs` de meiga dálle 2 147 483 648. meiga le o limiar ao abrir a xanela, ao coller o foco e ao cambiar de escala, e a comprobación, unha vez, no paso 3.
+
+```powershell
+# The band above the row of tabs, where the pointer resizes the window, as
+# meiga computes it (see crates/meiga-win/src/window.rs): as high as the
+# frame that Windows gives a window to resize it, while the window has the
+# title bar of meiga and is not maximized, and none otherwise. With the
+# title bar of meiga, the client area goes up to the top of the window.
+function Get-Band {
+    if ($api::IsZoomed($window)) { return 0 }
+    $rect = [Meiga.Tools.TabDragCheck+RECT]::new()
+    $corner = [Meiga.Tools.TabDragCheck+POINT]::new()
+    if (-not $api::GetWindowRect($window, [ref]$rect) -or -not $api::ClientToScreen($window, [ref]$corner)) {
+        throw "Could not read where the window of $exe is."
+    }
+    if ($corner.Y -ne $rect.Top) { return 0 }
+    $dpi = $api::GetDpiForWindow($window)
+    # SM_CXPADDEDBORDER and SM_CYSIZEFRAME.
+    $api::GetSystemMetricsForDpi(92, $dpi) + $api::GetSystemMetricsForDpi(33, $dpi)
+}
+```
+
+**A banda: `Get-Band`**, a de `check-groups.ps1` (ver alí): o alto da banda enriba das tabs, o grosor do marco de Windows á escala da xanela, se a xanela ten a barra de título de meiga e non está maximizada, e 0 se non ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md), decisións 1 e 2).
+
+```powershell
+# The sizes of the bar, as meiga computes them (see
+# crates/meiga-core/src/ui/tabbar.rs), at the scale of the window: the band
+# above the row of tabs; the row, which starts after the button of the
+# explorer and a gap on each side of it; the room of the row, which the
+# buttons on its right, the room to drag the window and the buttons of the
+# window leave; the buttons that scroll the strip, while the tabs do not
+# fit, on the sides of the room; and the narrowest tab.
+function Get-Sizes {
+    $band = Get-Band
+    $row = Get-Scaled 32
+    $gap = Get-Scaled 4
+    $lead = 2 * $gap + (Get-Scaled 28)
+    $fixed = $lead + 2 * $gap + (Get-Scaled 28) + (Get-Scaled 24) + (Get-Scaled 45) + 3 * (Get-Scaled 46)
+    $client = Get-Client
+    [pscustomobject]@{
+        Band = $band
+        Height = $band + $row
+        # The middle of the height of the tabs, below the gap above them.
+        Middle = $band + $gap + [Math]::Floor(($row - $gap) / 2)
+        Gap = $gap
+        Lead = $lead
+        Room = $client.Right - $fixed
+        Scroll = Get-Scaled 24
+        Padding = Get-Scaled 8
+        MinTab = Get-Scaled 100
+        Bar = New-Rect 0 0 $client.Right ($band + $row)
+    }
+}
+```
+
+**As medidas da barra: `Get-Sizes`**, as de `check-groups.ps1` (ver alí), sen `MaxTab` nin `Square`, que esta comprobación non usa, e con `Scroll`: o lado dos botóns que desprazan a franxa, de 24 píxeles a escala 100 %, que van aos dous lados do sitio da fila mentres as tabs non caben ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md)). O paso 9 calcula con el onde empeza e onde acaba a franxa, e o comentario dío, no canto da tab máis ancha e do cadrado. A escala 100 %, `Room`, o sitio da fila, mide 721 píxeles nunha área cliente de 1000, e 321 nunha de 600.
+
+```powershell
+# A mouse message at a point: the message, its wParam and its lParam.
+function Get-Mouse([int]$Message, [int]$Keys, $Point) {
+    $Message, $Keys, (([int]$Point.X -band 0xFFFF) -bor (([int]$Point.Y -band 0xFFFF) -shl 16))
+}
+
+# A move of the pointer to ($X, $Y), anywhere, with the left button down.
+function Get-Drag([int]$X, [int]$Y) {
+    Get-Mouse $WM_MOUSEMOVE $MK_LBUTTON ([pscustomobject]@{ X = $X; Y = $Y })
+}
+
+# Posts mouse messages at once: see PostAll.
+function Send-Mouse([long[]]$Messages) {
+    $api::PostAll($window, $thread, $Messages, $null)
+}
+
+# A click of the left button at $Point: the pointer goes there, and the
+# button down and up.
+function Send-Click($Point) {
+    Send-Mouse @(
+        Get-Mouse $WM_MOUSEMOVE 0 $Point
+        Get-Mouse $WM_LBUTTONDOWN $MK_LBUTTON $Point
+        Get-Mouse $WM_LBUTTONUP 0 $Point
+    )
+}
+
+# The pointer goes to $Point, on a tab, and the left button goes down there,
+# where it may drag the tab: the check waits until meiga stops drawing after
+# each one.
+function Send-Press($Point) {
+    Send-Mouse (Get-Mouse $WM_MOUSEMOVE 0 $Point)
+    Wait-Quiet 400
+    Send-Mouse (Get-Mouse $WM_LBUTTONDOWN $MK_LBUTTON $Point)
+    Wait-Quiet 400
+}
+
+# The left button goes up at ($X, $Y), and the check waits until meiga stops
+# drawing.
+function Send-Release([int]$X, [int]$Y) {
+    Send-Mouse (Get-Mouse $WM_LBUTTONUP 0 ([pscustomobject]@{ X = $X; Y = $Y }))
+    Wait-Quiet 400
+}
+
+# Moves the pointer below the bar, which takes any highlight off the bar,
+# and waits until meiga stops drawing.
+function Clear-Highlight($Sizes) {
+    Send-Mouse (Get-Mouse $WM_MOUSEMOVE 0 ([pscustomobject]@{ X = 10; Y = $Sizes.Height + 100 }))
+    Wait-Quiet 400
+}
+```
+
+**As mensaxes do rato.** `Get-Mouse`, `Send-Mouse`, `Send-Click` e `Clear-Highlight` son as de `check-groups.ps1` (ver alí): os tres números dunha mensaxe do rato nun punto; publicar varias de vez, con `PostAll`, sen tocar o estado das teclas; un clic do botón esquerdo nun punto, nunha soa publicación; e quitarlle o punteiro á barra, cun movemento 100 píxeles por debaixo dela. Sen a roda, `Get-OnScreen` e `Get-Wheel`. Tres son novas:
+
+- **`Get-Drag`**: un movemento do punteiro a (`$X`, `$Y`), en calquera sitio, co botón esquerdo abaixo (`MK_LBUTTON`), coma os dun arrastre. Un punto fóra da área cliente, coma un do paso 9, á esquerda da xanela, vai no `lParam` coma o dá Windows mentres a xanela ten o rato capturado: cada coordenada en 16 bits, co seu signo, que meiga le con signo.
+- **`Send-Press`**: o punteiro vai a un punto dunha tab e, cando meiga leva 400 ms sen debuxar, o botón esquerdo baixa alí, noutra publicación, e a comprobación agarda outra vez, coma di o comentario: o resalte da tab baixo o punteiro, e o que debuxe o botón, quedan antes do que mide o paso. Desde entón, o botón pode arrastrar a tab.
+- **`Send-Release`**: o botón esquerdo sobe nun punto, en calquera sitio, e a comprobación agarda a que meiga deixe de debuxar.
+
+```powershell
+# Shares the input of this thread with the one of the window, whose key
+# state Send-Ctrl sets: SetKeyboardState sets the key state of the thread
+# that calls it. This thread needs a message queue, which PeekMessageW
+# creates.
+function Join-Input {
+    $message = [Meiga.Tools.TabDragCheck+MSG]::new()
+    $null = $api::PeekMessageW([ref]$message, [IntPtr]::Zero, 0, 0, 0)
+    if (-not $api::AttachThreadInput($api::GetCurrentThreadId(), $thread, $true)) {
+        throw "AttachThreadInput failed: error $([Runtime.InteropServices.Marshal]::GetLastWin32Error())."
+    }
+    $script:attached = $true
+}
+
+# Stops sharing the input with the thread of the window, with no key down.
+function Split-Input {
+    if ($script:attached) {
+        $null = $api::SetKeyboardState([byte[]]::new(256))
+        $null = $api::AttachThreadInput($api::GetCurrentThreadId(), $thread, $false)
+        $script:attached = $false
+    }
+}
+
+# The message of the key $Code going down, or down again while it repeats,
+# with $Repeat, or up, as Windows gives it.
+function Get-Key([int]$Code, [bool]$Down, [bool]$Repeat) {
+    $scan = $api::MapVirtualKeyExW($Code, $MAPVK_VK_TO_VSC, $api::GetKeyboardLayout($thread))
+    [long]$bits = 1 -bor ($scan -shl 16)
+    if ($Down) {
+        # The key was down (bit 30).
+        if ($Repeat) { $bits = $bits -bor 0x40000000L }
+        $WM_KEYDOWN, $Code, $bits
+    }
+    else {
+        # The key was down (bit 30), and goes up (bit 31).
+        $WM_KEYUP, $Code, ($bits -bor 0xC0000000L)
+    }
+}
+
+# The messages of the key $Code going down and up, as Windows gives them.
+function Get-Tap([int]$Code) {
+    @(Get-Key $Code $true $false) + @(Get-Key $Code $false $false)
+}
+
+# Posts the key messages $Messages at once, with the keys of $Down down and
+# no other (see PostAll). The input has to be shared as for Send-Ctrl.
+function Send-Keys([long[]]$Messages, [int[]]$Down = @()) {
+    $state = [byte[]]::new(256)
+    foreach ($key in $Down) { $state[$key] = 0x80 }
+    $api::PostAll($window, $thread, $Messages, $state)
+}
+
+# Types Ctrl+$Key, such as Ctrl+D2, Ctrl+2: posts the messages of $Key
+# going down and up, with Ctrl down and no other key (see PostAll). The
+# input has to be shared with the thread of the window until meiga has taken
+# them: see Join-Input.
+function Send-Ctrl([string]$Key) {
+    $state = [byte[]]::new(256)
+    foreach ($down in $ctrlKeys) { $state[$down] = 0x80 }
+    $api::PostAll($window, $thread, [long[]]@(Get-Tap ([int][ConsoleKey]$Key)), $state)
+}
+
+# Types the key $Code alone: it goes down and up, with no other key down.
+# The input has to be shared as for Send-Ctrl.
+function Send-Tap([int]$Code) {
+    $api::PostAll($window, $thread, [long[]]@(Get-Tap $Code), [byte[]]::new(256))
+}
+```
+
+**As teclas.** `Join-Input` e `Split-Input` son as de `check-groups.ps1` (ver alí *Ctrl+1…9*): compartir a entrada co fío da xanela, porque `SetKeyboardState` pon o estado das teclas do fío que a chama, e deixar de compartila, sen ningunha tecla abaixo.
+
+- **`Get-Key`**, desde `bdc2f48`: a mensaxe dunha tecla que baixa, que baixa outra vez mentres se repite, con `$Repeat`, ou que sobe, coma a dá Windows, co código de exploración da tecla na distribución do fío da xanela: ao baixar outra vez, co bit 30, que di que xa estaba abaixo, e ao subir, cos bits 30 e 31. É a de [`check-rename.ps1`](#toolscheck-renameps1), co comentario doutro xeito, e sen a variábel `$message`.
+- **`Get-Tap`**: as mensaxes dunha tecla que baixa e sobe, coas de `Get-Key`, desde `bdc2f48`; ata entón, facíaas ela, coma `Send-Ctrl` en `check-groups.ps1`.
+- **`Send-Keys`**, desde `bdc2f48`: publicar de vez as mensaxes de varias teclas, co estado das teclas con `$Down` abaixo e ningunha outra, e coa entrada compartida, coma para `Send-Ctrl`. É a de `check-rename.ps1`, co comentario doutro xeito. Úsana os pasos 4 e 8: Esc que baixa ou se repite, con Esc abaixo, e que sobe, sen ningunha; e R, con Ctrl e Maiús abaixo.
+- **`Send-Ctrl`** é a de `check-groups.ps1`, coas mensaxes de `Get-Tap`: Ctrl e unha tecla, co estado das teclas con Ctrl abaixo e ningunha outra. O comentario di que a entrada se comparte ata que meiga colle as teclas: o estado que pon `PostAll` é o que ve meiga cando as le, e `Split-Input` bórrao.
+- **`Send-Tap`**: unha tecla soa, que baixa e sobe, co estado das teclas sen ningunha abaixo, e coa entrada compartida, coma para `Send-Ctrl`: Esc e Z, no paso 4; Q e Intro, no 8; e Esc, no 9.
+
+```powershell
+# Shows the tab at $Place of the bar, from 1, with Ctrl+$Place, which has to
+# be the one of $Program, and waits until meiga stops drawing.
+function Show-Place([int]$Place, [int]$Program, [string]$What) {
+    Join-Input
+    try {
+        Send-Ctrl "D$Place"
+        Wait-Shown $Program "$What, after Ctrl+$Place"
+    }
+    finally { Split-Input }
+    Wait-Still
+}
+
+# Checks the order of the tabs: Ctrl+1, Ctrl+2... show the tabs of the
+# programs of $Expected, in order.
+function Assert-Order([int[]]$Expected, [string]$What) {
+    Join-Input
+    try {
+        for ($place = 1; $place -le $Expected.Count; $place++) {
+            Send-Ctrl "D$place"
+            Wait-Shown $Expected[$place - 1] "$What, after Ctrl+$place"
+        }
+    }
+    finally { Split-Input }
+    Wait-Still
+}
+```
+
+**A tab que se mostra e a orde: `Show-Place` e `Assert-Order`**, novas. Ctrl+1…8 mostran a tab dese sitio da barra, e Ctrl+9 a última ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisión 2), coma en `check-groups.ps1`:
+
+- **`Show-Place`** mostra a tab do sitio `$Place` da barra, desde 1, con Ctrl e ese número, compartindo a entrada; agarda a que sexa a do programa `$Program`, que a comprobación sabe que está alí (`Wait-Shown`), e despois a que meiga deixe de debuxar, tamén o cursor dunha tab co perfil por defecto (`Wait-Still`). Se non é a súa, falla, e di despois de que tecla.
+- **`Assert-Order`** comproba a orde das tabs: Ctrl+1, Ctrl+2… teñen que mostrar, unha tras outra, as tabs dos programas de `$Expected`, en orde; despois, `Wait-Still`. Deixa á vista a última. Así ve a comprobación a orde das tabs da xanela, que cambia ao soltar unha tab (decisión 3): coma non hai ningún grupo pregado, a barra mostra todas, na súa orde.
+
+```powershell
+# Walks the row of tabs with the pointer, from its start, as $Kinds says
+# that it is, in order: 'tab' or 'square' (a label without a name). For each
+# one, it moves the pointer below the bar, and then onto the item, near its
+# left side, which draws only the column of the item in the row: the frame
+# log tells it, from the band to the bottom of the bar. The column of a tab
+# has the separator on its right too, which belongs to the next one. Returns
+# each item, with its kind, its left and its right.
+function Read-Row([string[]]$Kinds) {
+    $sizes = Get-Sizes
+    $x = $sizes.Lead
+    $items = foreach ($kind in $Kinds) {
+        Clear-Highlight $sizes
+        $inset = if ($kind -eq 'tab') { $sizes.Padding + 2 } else { 2 }
+        $point = [pscustomobject]@{ X = $x + $inset; Y = $sizes.Middle }
+        $start = Get-Mark
+        Send-Mouse (Get-Mouse $WM_MOUSEMOVE 0 $point)
+        Wait-Quiet 400
+        $frames = @(Get-Frames $start)
+        $areas = @(Get-Areas $frames | Sort-Object Left, Top, Right, Bottom -Unique)
+        if ($areas.Count -ne 1) {
+            Show-Lines $frames
+            throw "The pointer on the $kind at $($point.X) drew $($areas.Count) areas, and not only the column of the $kind."
+        }
+        $area = $areas[0]
+        $right = if ($kind -eq 'tab') { $area.Right - 1 } else { $area.Right }
+        if ($area.Left -ne $x -or $area.Top -ne $sizes.Band -or $area.Bottom -ne $sizes.Height -or $right -le $x + $inset) {
+            Show-Lines $frames
+            throw "The pointer on the $kind at $($point.X) drew $(Show-Rect $area), which is not the column of a $kind of the row from $x."
+        }
+        [pscustomobject]@{ Kind = $kind; Left = $x; Right = $right }
+        $x = $right
+    }
+    Clear-Highlight $sizes
+    @($items)
+}
+```
+
+**A fila, co punteiro: `Read-Row`**, a de `check-groups.ps1` (ver alí), co comentario dos tipos desta comprobación, `tab` ou `square`, e `Get-Mark`: le a fila un elemento tras outro, desde onde empeza, `Lead`, co punteiro preto do seu lado esquerdo, desde debaixo da barra, e cada un ten que debuxar só a súa columna, desde a banda ata o fondo da barra, que empeza onde acabou o elemento de antes. Devolve cada elemento, co seu tipo, o seu lado esquerdo e o dereito. Así, ler a fila comproba tamén que o punteiro nunha tab ou na etiqueta só debuxa a súa columna ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisión 10).
+
+```powershell
+# Shows the items of $Row: their kinds, and where they start.
+function Show-Row($Row) {
+    ($Row | ForEach-Object { "$($_.Kind) $($_.Left)-$($_.Right)" }) -join ', '
+}
+
+# A point of a tab of a row, on its title, away from its close button.
+function Get-TabPoint($Item, $Sizes) {
+    [pscustomobject]@{ X = $Item.Left + $Sizes.Padding + 4; Y = $Sizes.Middle }
+}
+
+# The column of a tab of a row, from the band to the bottom of the bar, with
+# the separator on its right.
+function Get-Column($Item, $Sizes) {
+    New-Rect $Item.Left $Sizes.Band ($Item.Right + 1) $Sizes.Height
+}
+```
+
+**Os puntos e as columnas.** `Show-Row` e `Get-TabPoint` son as de `check-groups.ps1`: a fila para as liñas `OK:`, o tipo e os dous lados de cada elemento; e un punto 4 píxeles dentro do título dunha tab, despois do seu recheo, e no medio do alto das tabs, lonxe do ×, que a pecharía. **`Get-Column`** é nova: a columna dunha tab da fila, desde a banda ata o fondo da barra, co separador á súa dereita, que é da seguinte, coma di o comentario: o que debuxa o punteiro na tab (`Read-Row`), e onde os pasos 3 e 7 aceptan fotogramas mentres a tab non se move. A de `check-groupmenu.ps1`, co mesmo nome, é a dunha etiqueta ou dun contador, sen separador.
+
+```powershell
+$info = [Diagnostics.ProcessStartInfo]::new($Path)
+$info.UseShellExecute = $false
+$info.Environment['APPDATA'] = $appdata
+foreach ($argument in '--trace-frames', $log, '--group', '', 'blue', '2',
+    'pwsh', '-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', $script,
+    '-Name', $name, '-Log', $reports) {
+    $info.ArgumentList.Add($argument)
+}
+$process = $null
+$pointer = $null
+$attached = $false
+$passed = $false
+$programs = @()
+try {
+    $process = [Diagnostics.Process]::Start($info)
+    $started = $process.StartTime
+    $idle = try { $process.WaitForInputIdle($TimeoutSeconds * 1000) } catch { $false }
+    if (-not $idle) {
+        if ($process.HasExited) {
+            throw "$exe ended with exit code $($process.ExitCode) before it opened its window."
+        }
+        throw "$exe did not open its window within $TimeoutSeconds s."
+    }
+    $process.Refresh()
+    $window = $process.MainWindowHandle
+    $processId = [uint32]0
+    $thread = $api::GetWindowThreadProcessId($window, [ref]$processId)
+```
+
+**Abrir meiga,** coma en `check-groups.ps1`, cun grupo na liña de comandos, despois do rexistro dos fotogramas: `--group '' blue 2`, un grupo azul sen nome, co nome baleiro, que `ArgumentList` lle pasa a meiga entre comiñas, `""`, e dúas tabs. Despois, o programa da liña de comandos, o script da primeira tab con `pwsh`: meiga córreo na primeira tab, que se mostra, e abre despois dela as tabs do grupo, co perfil por defecto ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisión 1). O mesmo contorno, co `APPDATA` baleiro; `$started`, a hora á que empezou meiga, para `Get-Shells`; e a xanela e o fío que a trata, que `PostAll` suspende. `$pointer`, `$attached` e `$passed` créanse antes, porque os le o `finally`, o segundo a través de `Split-Input`; e `$programs`, os programas das tabs, que enche o paso 1: con `Set-StrictMode`, ler unha variábel que non existe sería un erro.
+
+**Os pasos,** once, numerados no código; ata `56fdd9a`, dez, sen o da xanela que se move, o 7, e ata `bdc2f48`, nove, sen o do nome da tab arrastrada, o 8 de agora. O 1 non ten liña `OK:`: prepara os seguintes, ou falla se algo vai mal.
+
+| Paso | Que fai a comprobación | Que ten que pasar |
+|---|---|---|
+| 1 | O script da primeira tab oculta o cursor e di o seu proceso. A comprobación agarda os programas das tres tabs, dálle á xanela unha área cliente de 1000 píxeles de ancho a escala 100 %, e fai dous clics no +, despois de ler a fila cada vez, e agarda despois de cada un a que deixe de pestanexar o cursor da tab que abre. | Tres programas, e un máis despois de cada clic; e as súas shells cálmanse. |
+| 2 | O punteiro en cada elemento da fila, desde debaixo da barra; Ctrl+1…5. | A fila ten a primeira tab, o cadrado do grupo, as súas dúas tabs e as dúas novas, todas do mesmo ancho, polo menos o mínimo. Ctrl+1…5 mostran cinco tabs distintas, e Ctrl+1, a primeira. |
+| 3 | Ctrl+4. O botón esquerdo baixa na cuarta tab; o punteiro vai ata o limiar de Windows en cada eixe, e despois un píxel máis aló, á dereita, á metade da quinta tab e un píxel máis; e o botón sobe alí. Ctrl+1…5. | Ata o limiar, a tab non se move, e só se debuxa, se acaso, a súa columna; un píxel máis aló, a tab segue o punteiro, e só se debuxa onde estaba e onde está; á metade, só se move a tab; un píxel máis, a quinta vai ao sitio da cuarta, e só se debuxan as dúas; o botón que sobe só debuxa as dúas, e a tab segue mostrándose. A cuarta e a quinta cambian de sitio. |
+| 4 | Ctrl+1. Z, e o script le as teclas; Esc baixa. O botón baixa na primeira tab, e o punteiro vai á metade do grupo; Esc repítese, e sobe; Esc baixa outra vez, e repítese. O botón sobe, baixa outra vez na primeira tab, e o punteiro vai á metade do grupo; Esc repítese, e sobe; Esc baixa e sobe. O punteiro vai máis alá do grupo, e o botón sobe. Z, e o script le as teclas; Ctrl+1…5. Ctrl+1; o botón baixa na primeira tab, o punteiro vai un píxel máis alá da metade do grupo, e o botón sobe. Ctrl+1…5, e o punteiro en cada elemento da fila. | Á metade do grupo, só se move a tab. A repetición do Esc que baixou antes do arrastre non debuxa nada; o Esc novo volta a tab ao seu sitio, e só debuxa onde estaba e onde está; a súa repetición non debuxa nada, tampouco no segundo arrastre, que volta o Esc seguinte; e despois nada se move. O programa recibe o Esc que baixou para el, a súa repetición e a súa soltura, e o Z. Un píxel máis alá da metade, o grupo enteiro vai á esquerda, e a tab cae despois del. A fila empeza co cadrado. |
+| 5 | Ctrl+1. O botón baixa na primeira tab do grupo, o punteiro vai tres tabs á dereita, e o botón sobe. Ctrl+1…5, e o punteiro en cada elemento da fila. | A tab non sae do seu grupo: debúxase onde estaba a segunda, que vai ao seu sitio, e cae alí. |
+| 6 | Ctrl+3. O botón baixa na terceira tab, e o punteiro vai 20 píxeles á dereita, ou un píxel máis aló do limiar, se iso é máis; `WM_CANCELMODE`; o botón sobe. Ctrl+1…5. | A tab segue o punteiro; a perda do rato volta a tab ao seu sitio, e só debuxa onde estaba e onde está. A orde non cambia. |
+| 7 | Desde `56fdd9a`. Ctrl+4. O botón baixa na cuarta tab; a xanela móvese 40 píxeles á dereita; o punteiro vai á dereita, tanto coma no paso 6, máis aló do limiar; o botón sobe; a xanela volta ao seu sitio. Ctrl+1…5. | Nada se arrastra: só se debuxa, se acaso, a columna da cuarta tab. A orde non cambia. |
+| 8 | Desde `bdc2f48`. Ctrl+5. O botón baixa na quinta tab, e o punteiro vai á esquerda, tanto coma no paso 6; Ctrl+Maiús+R; Esc baixa, repítese e sobe; Q; Intro. O botón sobe. Ctrl+1…5. | A tab segue o punteiro, e Ctrl+Maiús+R abre o campo do seu nome. Esc volta a tab ao seu sitio, co campo, e só debuxa onde estaba e onde está; a súa repetición non pecha o campo: Q substitúe o nome, e Intro gárdao, e o título da xanela é `q`. A orde non cambia. |
+| 9 | Unha área cliente de 600 píxeles de ancho a escala 100 %; Ctrl+9. O botón baixa na última tab, ao final da franxa; o punteiro vai debaixo da barra, onde leva o lado esquerdo da tab ao da franxa, e despois un píxel máis á esquerda; o botón sobe. Ctrl+1…5. Ctrl+9; o botón baixa na última tab, e o punteiro vai debaixo da barra, 200 píxeles á esquerda da franxa; Esc; o botón sobe. Ctrl+1…5. | Co lado da tab no da franxa, a franxa non se despraza. Un píxel máis aló, catro fotogramas, cada un da barra enteira, o primeiro de seguido e os outros cada 100 ms: a franxa desprázase catro elementos, ata o seu principio. A tab cae a primeira. Despois, a franxa desprázase outra vez soa, e Esc volta a tab ao seu sitio, ao final, nun só fotograma da barra enteira, no que a franxa se despraza para mostrala. A orde non cambia. |
+| 10 | Nada, durante un segundo. | Ningunha liña no rexistro. |
+| 11 | A comprobación pecha a xanela. | meiga sae co código 0, e os programas das cinco tabs rematan. |
+
+```powershell
+    # 1. The first tab tells its process, and the two tabs of the group start
+    # their programs. The window gets a client area of 1000 pixels at 100 %,
+    # and the button + opens two more tabs, outside the group, at the end.
+    $first = [int]((Invoke-Step 'start') -split ' ')[1]
+    Wait-For { @(Get-Shells).Count -eq 3 } { "$exe has $(@(Get-Shells).Count) programs instead of the 3 of its tabs." }
+    Resize-Window (Get-Scaled 1000) (Get-Client).Bottom
+    Move-Pointer
+    Wait-Quiet 400
+    $kinds = [Collections.Generic.List[string]]@('tab', 'square', 'tab', 'tab')
+    foreach ($count in 4, 5) {
+        $row = Read-Row $kinds
+        $sizes = Get-Sizes
+        Send-Click ([pscustomobject]@{ X = $row[-1].Right + $sizes.Gap + 2; Y = $sizes.Middle })
+        Wait-For { @(Get-Shells).Count -eq $count } { "A click on the button + did not open a tab: $exe has $(@(Get-Shells).Count) programs." }
+        $kinds.Add('tab')
+        # The new tab, which is shown, runs the default profile: its cursor
+        # blinks until the timeout of the caret of Windows, and the next walk
+        # of the row would see it.
+        Wait-Still
+    }
+    $programs = @(Get-Shells | ForEach-Object { [int]$_.ProcessId })
+    foreach ($program in $programs) { Wait-Settled $program "The program $program of a tab" }
+    Wait-Still
+```
+
+**1. As cinco tabs.** O script da primeira tab fai o seu paso, e o seu informe di o seu proceso, `$first`. meiga abriu ao arrancar as dúas tabs do grupo, despois da primeira: a comprobación agarda a que teña tres programas. Despois, a área cliente, de 1000 píxeles de ancho a escala 100 %, á escala da xanela, e coa altura que xa ten (`Resize-Window`); `Move-Pointer` aparta o punteiro, se está enriba da xanela; e meiga ten que levar 400 ms sen debuxar. Entón, dúas veces: `Read-Row` le a fila coma di `$kinds`, a primeira vez a primeira tab, o cadrado e as dúas tabs do grupo, para saber onde acaba; e un clic no +, 2 píxeles dentro del, despois da fila e dunha separación, abre unha tab co perfil por defecto, ao final das tabs da xanela, fóra do grupo, e móstraa. A comprobación agarda un programa máis, engade unha `tab` a `$kinds`, e agarda a que meiga deixe de debuxar (`Wait-Still`), coma di o comentario: a tab nova, que se mostra, corre o perfil por defecto, e o seu cursor pestanexa ata o tempo do cursor de Windows, 5 s por defecto; a lectura seguinte da fila vería os seus fotogramas. Desde `64538ee`: ata entón, agardaba só a que meiga levase 400 ms sen debuxar (`Wait-Quiet`), e entre dous pestanexos do cursor, cada 530 ms por defecto, pasan máis. A primeira execución da CI da 6.4, lanzada a man, fallou alí, na segunda lectura da fila: o punteiro na primeira tab debuxou a súa columna, e o cursor da tab nova, que pestanexaba, outra zona, «The pointer on the tab at 46 drew 2 areas, and not only the column of the tab». Despois, `$programs` garda os cinco programas, e a comprobación agarda a que cada un leve un segundo sen usar o procesador (`Wait-Settled`): as shells co perfil por defecto cargaron o seu perfil e escribiron o seu *prompt*. E `Wait-Still` agarda outra vez a que meiga deixe de debuxar, tamén o cursor da quinta tab, que se mostra, que pestanexa outra vez se a súa shell escribiu algo despois.
+
+```powershell
+    # 2. The row: the first tab, the label of the group, its two tabs, and the
+    # two new tabs; and the programs of the tabs in that order.
+    $row = Read-Row $kinds
+    $sizes = Get-Sizes
+    $width = $row[0].Right - $row[0].Left
+    $tabs = @($row | Where-Object Kind -EQ 'tab')
+    $narrow = @($tabs | Where-Object { $_.Right - $_.Left -ne $width })
+    if ($narrow.Count -gt 0 -or $width -lt $sizes.MinTab) {
+        throw "The tabs are not all $width pixels wide, at least $($sizes.MinTab): $(Show-Row $row)."
+    }
+    $order = @()
+    Join-Input
+    try {
+        foreach ($place in 1..5) {
+            Send-Ctrl "D$place"
+            Wait-For {
+                $shown = Get-Shown
+                $null -ne $shown -and $shown -notin $order
+            } { "Ctrl+$place did not show another tab." }
+            $order += Get-Shown
+        }
+    }
+    finally { Split-Input }
+    if ($order[0] -ne $first) {
+        throw "Ctrl+1 showed the tab of $($order[0]) instead of the first one, of $first."
+    }
+    Wait-Still
+    Write-Host "OK: the row has the first tab, the label of the group, its two tabs, and the two tabs that the button + opened, $width pixels wide ($(Show-Row $row)); their programs, in order: $($order -join ', ')."
+```
+
+**2. A fila e a orde.** `Read-Row` le a fila: a primeira tab, o cadrado do grupo, as súas dúas tabs e as dúas tabs novas, cada elemento coa súa columna. `$width` é o ancho da primeira tab: todas teñen que medir iso, e polo menos `MinTab`, porque caben todas, e a disposición de meiga dálles a todas o mesmo ancho; se non, falla, e di a fila. Despois, compartindo a entrada co fío da xanela, Ctrl+1…5: cada un ten que mostrar unha tab que aínda non se mostrou, e só unha (`Get-Shown`), e `$order` garda os seus programas, na orde da barra, que é a das tabs da xanela: `$order[0]` é a primeira tab, `$order[1]` e `$order[2]`, as do grupo, e `$order[3]` e `$order[4]`, as que abriu o +. Ctrl+1 ten que mostrar a primeira, a do script, `$first`. `Wait-Still` agarda o cursor da quinta, que se mostra, e a liña `OK:` di o ancho das tabs, a fila e os programas.
+
+```powershell
+    # 3. The left button down on the fourth tab, the first new one, which is
+    # shown: the pointer up to the threshold of Windows away on either axis
+    # does not move it; a pixel more, the tab follows the pointer, and only
+    # where it was and where it is are drawn again. Over the next tab, up to
+    # its middle, only the tab moves; a pixel more, and the next tab goes
+    # into its place, which draws the two of them. When the button goes up,
+    # the tabs move it there, and only the two tabs are drawn again.
+    Show-Place 4 $order[3] 'Before the drag'
+    $dx, $dy = @(Get-Threshold)
+    $half = [Math]::Floor($width / 2)
+    if ($dx + 1 -ge $half) {
+        throw "The threshold of a drag of Windows, $dx pixels, is not at least 2 pixels under half a tab of $width pixels: the check needs a smaller one."
+    }
+    $tab = $row[4]
+    $next = $row[5]
+    $at = Get-TabPoint $tab $sizes
+    Send-Press $at
+    $start = Get-Mark
+    Send-Mouse @(
+        Get-Drag ($at.X + $dx) $at.Y
+        Get-Drag ($at.X - $dx) ($at.Y + $dy)
+        Get-Drag $at.X ($at.Y - $dy)
+    )
+    Assert-Within $start (Get-Column $tab $sizes) "The pointer up to the threshold of Windows ($dx x $dy pixels) away from where the left button went down on a tab"
+    $start = Get-Mark
+    Send-Mouse (Get-Drag ($at.X + $dx + 1) $at.Y)
+    Assert-Drawn $start (New-Rect $tab.Left $sizes.Band ($tab.Right + $dx + 2) $sizes.Height) 'The pointer a pixel past the threshold'
+    $start = Get-Mark
+    Send-Mouse (Get-Drag ($at.X + $half) $at.Y)
+    Assert-Drawn $start (New-Rect ($tab.Left + $dx + 1) $sizes.Band ($tab.Right + $half + 1) $sizes.Height) "The tab over half of the next one"
+    $start = Get-Mark
+    Send-Mouse (Get-Drag ($at.X + $half + 1) $at.Y)
+    Assert-Drawn $start (New-Rect $tab.Left $sizes.Band ($next.Right + 1) $sizes.Height) 'The tab a pixel past half of the next one'
+    $start = Get-Mark
+    Send-Release ($at.X + $half + 1) $at.Y
+    Assert-Drawn $start (New-Rect $tab.Left $sizes.Band ($next.Right + 1) $sizes.Height) 'The left button up'
+    Wait-Shown $order[3] 'After the drop'
+    $expected = @($order[0], $order[1], $order[2], $order[4], $order[3])
+    Assert-Order $expected 'After the drop'
+    Write-Host "OK: the pointer up to the threshold of Windows ($dx x $dy pixels) away from where the left button went down on a tab, on either axis, does not move it, and a pixel more the tab follows it, which draws only where it was and where it is; past half of the next tab ($half of $width pixels), the next one goes into its place, which draws only the two tabs, and the button up moves the tab there."
+```
+
+**3. O limiar, o oco e soltar** (decisións 1 a 4, 10 e 13). `Show-Place` mostra con Ctrl+4 a cuarta tab, a primeira que abriu o +. `Get-Threshold` dá o limiar de Windows, en `$dx` e `$dy`: 4 e 4 co de por defecto. `$half` é a metade do ancho dunha tab, sen decimais: 68 de 137 a escala 100 %. O paso leva o punteiro un píxel máis aló do limiar, e despois a `$half`: se `$dx` + 1 chega a `$half`, non queda sitio entre os dous, e a comprobación para alí, desde `ae0e2f8`: é dicir, se o limiar non está polo menos 2 píxeles por debaixo de media tab, coma di a axuda. A mensaxe dío, co limiar e o ancho das tabs, e que necesita un menor. Ata `712dd21`, a mensaxe dicía que o limiar era media tab ou máis, e a axuda, que necesitaba un menor ca media tab, aínda que un limiar menor, pero a menos de 2 píxeles dela, tamén paraba o paso. `$tab` e `$next` son a cuarta e a quinta tab da fila, `$row[4]` e `$row[5]`, porque o cadrado é `$row[1]`; e `$at`, o punto 4 píxeles dentro do título da cuarta (`Get-TabPoint`). `Send-Press` leva alí o punteiro, e baixa o botón esquerdo: a tab xa se mostraba, e agora a barra colle o rato ata que o botón suba, por se a arrastra (decisión 10).
+
+- **Ata o limiar.** Nunha publicación, tres movementos co botón abaixo: `$dx` píxeles á dereita; `$dx` á esquerda e `$dy` abaixo, nos dous eixes á vez; e `$dy` arriba. Ningún pasa do limiar (decisión 4): a tab non se move. Os fotogramas, se hai, teñen que caer dentro da columna da tab (`Get-Column` e `Assert-Within`): o resalte da tab baixo o punteiro vai e vén, porque o punteiro do sistema está fóra da xanela (ver a axuda).
+- **Un píxel máis aló,** `$dx` + 1 píxeles á dereita, o punteiro pasa do limiar, e a tab segue o punteiro, que garda baixo el o punto da tab onde baixou o botón. Só se debuxa onde estaba e onde está, nunha zona, porque se tapan, desde o seu lado esquerdo ata o dereito, `$dx` + 1 píxeles máis aló, co separador (decisión 13): a escala 100 % e co limiar por defecto, de 483 a 626.
+- **Á metade da seguinte.** O punteiro, `$half` píxeles á dereita de onde baixou o botón: 68 a escala 100 %. O oco vai ao sitio máis preto de onde está debuxada a tab (decisión 2): o seu, a `$half` píxeles, ou o de despois da seguinte, ao ancho da seguinte menos `$half`, 69. Queda no seu, e só se debuxa a tab, de onde estaba a onde está: de 488 a 689 co limiar por defecto.
+- **Un píxel máis**, e o sitio de despois da seguinte xa está máis preto: a seguinte vai á esquerda, ao oco, e o oco, onde estaba ela. Debúxanse a tab, de onde estaba a onde está, e as columnas dos elementos que se moveron, dun oco ao outro: do lado esquerdo da tab ao dereito da seguinte, co separador, de 483 a 758. Cun ancho par pasa o mesmo: á metade, os dous sitios están á mesma distancia, e nun empate o oco queda (decisión 2).
+- **O botón sobe alí.** meiga pídelle ás tabs que a movan despois da seguinte (`TabAction::Move`), onde xa a mostra a barra (decisión 3). Debúxanse onde estaba debuxada a tab e o seu sitio, e a seguinte, que foi ao sitio onde estaba a tab, baixo o punteiro, e que a barra resalta outra vez despois de soltar (decisión 10): as dúas tabs, de 483 a 758. Así, a comprobación mira tamén ese resalte: sen el, o que se debuxa empezaría onde estaba debuxada a tab. E a tab segue sendo a que se mostra (`Wait-Shown`).
+- **A orde.** `Assert-Order`: Ctrl+1…5 mostran a primeira tab, as dúas do grupo, a quinta e a cuarta.
+
+Ata `bdc2f48`, o paso supoñía o limiar por defecto: ata 4 píxeles, e a 5 o arrastre. Ata `ae0e2f8`, `$half` calculábase despois, xa co arrastre empezado, e cun limiar así o paso fallaba nun dos seus rectángulos, sen dicir que era polo limiar.
+
+```powershell
+    # 4. The first tab, outside the group: halfway over the group, it stays
+    # before it, and only the tab moves. An Esc that went down for its
+    # program before the drag does nothing to it while it repeats, and its
+    # program gets it. A new Esc puts the tab back, which draws only where it
+    # was and where it is, and nothing gets it, neither while it repeats nor
+    # when it goes up; it does nothing either, while it repeats, to another
+    # drag that starts meanwhile, which a new Esc puts back too. Nothing
+    # moves until the button goes up. Its program gets only the Esc that went
+    # down for it, and Z. A pixel past the middle of the group, the whole
+    # group moves to the left, and the button up moves the tab after it.
+    Show-Place 1 $order[0] 'Before the drag of the first tab'
+    $tab = $row[0]
+    $group = $row[3].Right - $tab.Right
+    $stay = [Math]::Floor($group / 2)
+    $at = Get-TabPoint $tab $sizes
+    $moved = New-Rect $tab.Left $sizes.Band ($tab.Right + $stay + 1) $sizes.Height
+    Join-Input
+    try {
+        # The keys that reached the program before, if any, up to a Z.
+        Send-Tap $VK_Z
+        $null = Invoke-Step 'read the keys typed before the drag'
+        # Esc goes down for the program, before the drag.
+        Send-Keys (Get-Key $VK_ESCAPE $true $false) $VK_ESCAPE
+        Wait-Quiet 400
+    }
+    finally { Split-Input }
+    Send-Press $at
+    $start = Get-Mark
+    Send-Mouse (Get-Drag ($at.X + $stay) $at.Y)
+    Assert-Drawn $start $moved 'The first tab halfway over the group'
+```
+
+**4. Os grupos e Esc** (decisións 2, 5 e 7). `Show-Place` mostra con Ctrl+1 a primeira tab, a do script. `$tab` é a primeira tab, fóra do grupo; `$group`, o que hai desde o seu lado dereito ata o dereito da segunda tab do grupo, `$row[3]`: a etiqueta e as dúas tabs, 310 píxeles a escala 100 %; `$stay`, a súa metade sen decimais, 155; `$at`, o punto do título da primeira tab; e `$moved`, o que debuxa a tab cando vai á metade do grupo, ou volta de alí: desde o seu lado esquerdo ata o dereito, `$stay` píxeles máis aló, co separador, de 36 a 329 a escala 100 %.
+
+- **Esc, antes do arrastre.** Compartindo a entrada, Z soa (`Send-Tap`), e o script le as teclas que lle chegaron ao seu programa ata ese Z (`Invoke-Step`), que a comprobación non mira: así, a lectura seguinte empeza despois del. Despois, Esc baixa, co estado das teclas con Esc abaixo (`Send-Keys` con `Get-Key`), e non sobe: baixa para o programa, que o garda na entrada da súa consola, coma unha tecla que se mantén. meiga ten que levar 400 ms sen debuxar antes de que a comprobación deixe de compartir a entrada.
+- **Á metade do grupo.** O botón baixa no título da primeira tab (`Send-Press`), e o punteiro vai `$stay` píxeles á dereita: a tab debúxase alí, e o seu oco queda, porque os seus sitios son o primeiro e o de despois do grupo, `$group` píxeles á dereita, e non os de entre as tabs do grupo (decisión 5). Cun `$group` par, coma eiquí, os dous están á mesma distancia, e o oco queda (decisión 2); cun impar, o seu está máis preto. Só se debuxa a tab, de onde estaba a onde está, `$moved`, en dúas zonas, porque non se tocan: a escala 100 %, de 36 a 174 e de 191 a 329, sen o que hai entre elas.
+
+```powershell
+    Join-Input
+    try {
+        $start = Get-Mark
+        Send-Keys (Get-Key $VK_ESCAPE $true $true) $VK_ESCAPE
+        Assert-Nothing $start 'The Esc that went down for the program before the drag, repeating'
+        Send-Keys (Get-Key $VK_ESCAPE $false $false)
+        Wait-Quiet 400
+        $start = Get-Mark
+        Send-Keys (Get-Key $VK_ESCAPE $true $false) $VK_ESCAPE
+        Assert-Drawn $start $moved 'Esc while the first tab is dragged'
+        $start = Get-Mark
+        Send-Keys (Get-Key $VK_ESCAPE $true $true) $VK_ESCAPE
+        Assert-Nothing $start 'The Esc that put back the first tab, repeating'
+    }
+    finally { Split-Input }
+    Send-Release ($at.X + $stay) $at.Y
+    Send-Press $at
+    $start = Get-Mark
+    Send-Mouse (Get-Drag ($at.X + $stay) $at.Y)
+    Assert-Drawn $start $moved 'The first tab halfway over the group, dragged again'
+    Join-Input
+    try {
+        $start = Get-Mark
+        Send-Keys (Get-Key $VK_ESCAPE $true $true) $VK_ESCAPE
+        Assert-Nothing $start 'The Esc that put back the first tab, repeating in another drag'
+        Send-Keys (Get-Key $VK_ESCAPE $false $false)
+        Wait-Quiet 400
+        $start = Get-Mark
+        Send-Tap $VK_ESCAPE
+        Assert-Drawn $start $moved 'Esc while the first tab is dragged again'
+    }
+    finally { Split-Input }
+```
+
+**Esc, nos dous arrastres.** Compartindo a entrada outra vez, unha tecla cada vez, co estado das teclas con Esc abaixo, menos cando sobe:
+
+- **O Esc de antes, que se repite.** Esc baixa outra vez, coma cando Windows repite unha tecla que segue abaixo (`Get-Key` con `$Repeat`): é do programa, que o tiña abaixo, e meiga pásallo, e o arrastre segue; non se debuxa nada (`Assert-Nothing`). Despois sobe, e tamén é do programa.
+- **Un Esc novo** volta a tab ao sitio que tiña (decisión 7): meiga tómao, e debuxa onde estaba debuxada a tab e o seu sitio, o mesmo `$moved`, en dúas zonas; se a barra ten o punteiro, resalta outra vez o que ten debaixo, dentro del. Só un Esc novo volta a tab: a repetición dun que xa estaba abaixo, para o programa ou para meiga, non lle fai nada ao arrastre (`Tabs::key`, en [Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)).
+- **A súa repetición** non fai nada: meiga tomou ese Esc coma a tecla dun atallo (`View::take_shortcut_key`, en [› `view.rs`](meiga.md#cratesmeigasrcviewrs)), e as súas repeticións e a súa soltura non lle chegan a ninguén. Non se debuxa nada.
+- **Outro arrastre.** Sen que ese Esc suba, o botón sobe, e nada se move; e baixa outra vez na primeira tab, e o punteiro vai á metade do grupo: a tab segue o punteiro, e debuxa o mesmo, `$moved`. Non é un dobre clic: pasaron segundos, e un clic despois dun arrastre é sempre un primeiro clic (decisión 10). A repetición do Esc, que segue abaixo para meiga, tampouco lle fai nada a este arrastre (`Assert-Nothing`); e despois sobe, e ninguén o recibe. Un Esc novo, que baixa e sobe (`Send-Tap`), volta a tab, coma o primeiro, `$moved`.
+
+```powershell
+    Send-Mouse (Get-Drag ($at.X + $group + $width) $at.Y)
+    Wait-Quiet 400
+    Send-Release ($at.X + $group + $width) $at.Y
+    Join-Input
+    try {
+        Send-Tap $VK_Z
+        $keys = (Invoke-Step 'read the keys') -replace '^keys ', ''
+    }
+    finally { Split-Input }
+    if ($keys -ne '27+ 27+ 27- 90+ 90-') {
+        throw "The program of the first tab got the keys '$keys' instead of '27+ 27+ 27- 90+ 90-': the Esc that went down for it before the drag, while it repeated, and when it went up, and Z."
+    }
+    Assert-Order $expected 'After Esc'
+    Show-Place 1 $order[0] 'Before the second drag of the first tab'
+    Send-Press $at
+    $start = Get-Mark
+    Send-Mouse (Get-Drag ($at.X + $stay + 1) $at.Y)
+    Assert-Drawn $start (New-Rect $tab.Left $sizes.Band ($row[3].Right + 1) $sizes.Height) 'The first tab a pixel past the middle of the group'
+    Send-Release ($at.X + $stay + 1) $at.Y
+    $expected = @($order[1], $order[2], $order[0], $order[4], $order[3])
+    Assert-Order $expected 'After the drop past the group'
+    $row = Read-Row 'square', 'tab', 'tab', 'tab', 'tab', 'tab'
+    Write-Host "OK: a tab outside the groups stays before a group until it covers half of it ($stay of $group pixels), which draws only the tab, and then the whole group moves; an Esc that went down for its program before the drag does nothing to it while it repeats, and its program gets it; a new Esc puts the tab back, and nothing gets it, neither while it repeats, also in another drag, nor when it goes up; the button up after the group moves the tab after it ($(Show-Row $row))."
+```
+
+**As teclas do programa e o grupo.** Despois, o punteiro vai máis alá do grupo e dunha tab, e o botón sobe alí: o arrastre rematou co Esc, e nada se move ata que sobe o botón.
+
+- **As teclas.** Z, e o script le as teclas que lle chegaron ao seu programa desde o Z de antes: teñen que ser `27+ 27+ 27- 90+ 90-`, o Esc que baixou para el antes do arrastre, a súa repetición e a súa soltura, e Z. Os dous Esc que voltaron a tab, as súas repeticións e as súas solturas, non. Se non, falla e di as teclas que recibiu. A repetición chégalle xunta coa primeira baixada, nun só rexistro, e `Read-Keys` conta as dúas (ver *O script da primeira tab*). `Assert-Order`: a orde non cambiou. Ata `bdc2f48`, o paso tecleaba un Esc sen arrastre, que lle chegaba ao programa, e un só Esc durante o arrastre, e as teclas eran `27+ 27- 90+ 90-`.
+- **Un píxel máis alá da metade.** `Show-Place` mostra outra vez a primeira tab, `Send-Press` baixa o botón no mesmo punto, e o punteiro vai `$stay` + 1 píxeles á dereita: o sitio de despois do grupo xa está máis preto. O grupo enteiro vai á esquerda, a súa etiqueta e as súas dúas tabs, e o oco, despois del: debúxase desde o lado esquerdo da tab ata o dereito da segunda tab do grupo, co separador, de 36 a 484 a escala 100 %. O botón sobe alí: as tabs móvena despois do grupo, á terceira posición, sen metela nel, e a orde é a das dúas tabs do grupo, a primeira, a quinta e a cuarta. `Read-Row` le outra vez a fila, que empeza agora co cadrado do grupo, e a liña `OK:` dío.
+
+```powershell
+    # 5. The first tab of the group, however far to the right the pointer
+    # takes it, stays among the tabs of its group: drawn where the second one
+    # was, which goes into its place.
+    Show-Place 1 $order[1] 'Before the drag of a tab of the group'
+    $tab = $row[1]
+    $at = Get-TabPoint $tab $sizes
+    Send-Press $at
+    $start = Get-Mark
+    Send-Mouse (Get-Drag ($at.X + 3 * $width) $at.Y)
+    Assert-Drawn $start (New-Rect $tab.Left $sizes.Band ($row[2].Right + 1) $sizes.Height) 'A tab of the group dragged far to the right'
+    Send-Release ($at.X + 3 * $width) $at.Y
+    $expected = @($order[2], $order[1], $order[0], $order[4], $order[3])
+    Assert-Order $expected 'After the drop of a tab of the group'
+    $row = Read-Row 'square', 'tab', 'tab', 'tab', 'tab', 'tab'
+    Write-Host 'OK: a tab of a group stays among the tabs of its group, however far the pointer goes, and the button up moves it there.'
+```
+
+**5. Unha tab do grupo** (decisión 5). `Show-Place` mostra con Ctrl+1 a primeira tab do grupo, `$order[1]`, a primeira da barra, despois do cadrado. O botón baixa no seu título, e o punteiro vai tres anchos de tab á dereita, alén do grupo: a tab só vai entre as tabs do seu grupo, despois da súa etiqueta, e queda no sitio de despois da segunda, onde estaba a segunda, que vai á esquerda, ao seu sitio. Debúxase desde o lado esquerdo da tab ata o dereito da segunda, co separador: de 72 a 347 a escala 100 %. O botón sobe alí, e a orde é a segunda tab do grupo, a primeira, e as outras tres coma antes. `Read-Row` le outra vez a fila, cos mesmos elementos.
+
+```powershell
+    # 6. The loss of the mouse puts the tab back too: WM_CANCELMODE, which
+    # Windows sends to the active window when a dialog box or a message box
+    # opens, makes DefWindowProc let the mouse go, and the window gets
+    # WM_CAPTURECHANGED, as when another window takes the mouse.
+    Show-Place 3 $order[0] 'Before the drag of the third tab'
+    # 20 pixels, or a pixel past the threshold of Windows, if that is more.
+    $shift = [Math]::Max(20, $dx + 1)
+    $tab = $row[3]
+    $at = Get-TabPoint $tab $sizes
+    Send-Press $at
+    $moved = New-Rect $tab.Left $sizes.Band ($tab.Right + $shift + 1) $sizes.Height
+    $start = Get-Mark
+    Send-Mouse (Get-Drag ($at.X + $shift) $at.Y)
+    Assert-Drawn $start $moved "The third tab $shift pixels to the right"
+    $start = Get-Mark
+    Send-Mouse @($WM_CANCELMODE, 0, 0)
+    Assert-Drawn $start $moved 'The loss of the mouse'
+    Send-Release ($at.X + $shift) $at.Y
+    Assert-Order $expected 'After the loss of the mouse'
+    Write-Host 'OK: the loss of the mouse puts the dragged tab back, which draws only where it was and where it is.'
+```
+
+**6. A perda do rato** (decisión 7). `Show-Place` mostra con Ctrl+3 a terceira tab, a que era a primeira, `$order[0]`. `$shift` é canto move o punteiro este paso e os dous seguintes, coma di o comentario: 20 píxeles, ou un píxel máis aló do limiar, `$dx` + 1, se iso é máis. O botón baixa no seu título, e o punteiro vai `$shift` píxeles á dereita: a tab segue o punteiro, e o seu oco queda; debúxase de 346 a 504 a escala 100 % co limiar por defecto, `$moved`. Despois, `WM_CANCELMODE`, publicada coma as mensaxes do rato, co fío da xanela suspendido. Coma di o comentario, Windows envíaa á xanela activa cando se abre un diálogo ou unha caixa de mensaxe ([`WM_CANCELMODE`](https://learn.microsoft.com/windows/win32/winmsg/wm-cancelmode)): meiga non a trata, e pásaa a `DefWindowProcW`, que solta a captura do rato; a xanela recibe entón `WM_CAPTURECHANGED`, coma cando outra xanela colle o rato, e `meiga-win` pásallo a meiga coma a perda do rato (`Event::CaptureLost`). A barra volta a tab ao seu sitio: o mesmo `$moved`. O botón sobe despois alí, e nada se move: a orde é a mesma. Ata `bdc2f48`, o comentario dicía que Windows a envía cando outra xanela colle o rato: entón, Windows só envía `WM_CAPTURECHANGED`. Ata `ae0e2f8`, o punteiro ía sempre 20 píxeles, que cun limiar de 20 ou máis non arrastraban a tab.
+
+```powershell
+    # 7. The left button down on the fourth tab, and the window moves 40
+    # pixels before the pointer goes past the threshold, as with
+    # Win+Shift+Arrow: the point where the button went down is no longer
+    # under the pointer, and nothing moves until the button goes up, also
+    # with the pointer past the threshold. Then the window goes back.
+    Show-Place 4 $expected[3] 'Before the press on the fourth tab'
+    $tab = $row[4]
+    $at = Get-TabPoint $tab $sizes
+    Send-Press $at
+    $start = Get-Mark
+    Move-Window 40
+    Send-Mouse (Get-Drag ($at.X + $shift) $at.Y)
+    Assert-Within $start (Get-Column $tab $sizes) "The pointer $shift pixels to the right of where the left button went down on the fourth tab, after the window moved"
+    Send-Release ($at.X + $shift) $at.Y
+    Move-Window -40
+    Assert-Order $expected 'After the press while the window moved'
+    Write-Host 'OK: once the window moves, a press on a tab that waits for the pointer to go past the threshold drags nothing until the button goes up.'
+```
+
+**7. A xanela que se move** (decisión 11), desde `56fdd9a`. `Show-Place` mostra con Ctrl+4 a cuarta tab, `$expected[3]`, a segunda que abriu o +, e o botón baixa no seu título (`Send-Press`): a barra colle o rato, e agarda a que o punteiro pase do limiar para arrastrar a tab. Entón, `Move-Window` move a xanela 40 píxeles á dereita, coma Win+Maiús+frecha cando a leva a outra pantalla: o punto onde baixou o botón xa non está baixo o punteiro, que non se moveu. Windows avisa a meiga con `WM_MOVE` antes de que `Move-Window` remate, e `meiga-win` pásallo coma `Event::Moved` ([Código › meiga-win › `event.rs`](meiga-win.md#cratesmeiga-winsrceventrs)): a espera remata, e nada se arrastra ata que o botón sobe (`TabBar::window_moved`, en [Código › meiga › `tabbar.rs`](meiga.md#cratesmeigasrctabbarrs)). Despois, o punteiro vai `$shift` píxeles á dereita de onde baixou o botón, máis aló do limiar: a tab non se move, e os fotogramas, se hai, teñen que caer dentro da súa columna (`Get-Column` e `Assert-Within`), coma no paso 3: de 483 a 621 a escala 100 %. Sen o aviso, ese movemento empezaría un arrastre, e a tab debuxaríase fóra da columna. O botón sobe alí, `Move-Window` leva a xanela 40 píxeles á esquerda, ao seu sitio, e a orde non cambiou (`Assert-Order`).
+
+```powershell
+    # 8. The fifth tab, dragged $shift pixels to the left, and its name edited
+    # meanwhile with Ctrl+Shift+R: a new Esc puts the tab back, with the
+    # field of its name, which stays open while that Esc repeats, and Q
+    # takes the place of the name, which Enter keeps: the window gets it as
+    # its title. Nothing moves until the button goes up.
+    Show-Place 5 $expected[4] 'Before the drag of the fifth tab'
+    $tab = $row[5]
+    $at = Get-TabPoint $tab $sizes
+    Send-Press $at
+    $moved = New-Rect ($tab.Left - $shift) $sizes.Band ($tab.Right + 1) $sizes.Height
+    $start = Get-Mark
+    Send-Mouse (Get-Drag ($at.X - $shift) $at.Y)
+    Assert-Drawn $start $moved "The fifth tab $shift pixels to the left"
+    Join-Input
+    try {
+        Send-Keys (Get-Tap $VK_R) ($ctrlKeys + $shiftKeys)
+        Wait-Quiet 400
+        $start = Get-Mark
+        Send-Keys (Get-Key $VK_ESCAPE $true $false) $VK_ESCAPE
+        Assert-Drawn $start $moved 'Esc while the fifth tab is dragged, with its name edited'
+        Send-Keys (Get-Key $VK_ESCAPE $true $true) $VK_ESCAPE
+        Send-Keys (Get-Key $VK_ESCAPE $false $false)
+        Send-Tap $VK_Q
+        Send-Tap $VK_RETURN
+        Wait-For { (Get-Title) -eq 'q' } { "Q and Enter after the Esc that put back the fifth tab, which repeated while its name was edited: the title of the window is '$(Get-Title)' instead of 'q'." }
+        Wait-Quiet 400
+    }
+    finally { Split-Input }
+    Send-Release ($at.X - $shift) $at.Y
+    Assert-Order $expected 'After the drag with the name edited'
+    Write-Host 'OK: while the name of the dragged tab is edited, a new Esc puts the tab back, with the field of its name, which stays open while that Esc repeats: Q then takes the place of the name, which Enter keeps.'
+```
+
+**8. O nome da tab arrastrada** (decisión 7; [ADR 0031](../adr/0031-o-nome-das-tabs.md)), desde `bdc2f48`; ata `56fdd9a`, era o paso 7. `Show-Place` mostra con Ctrl+5 a quinta tab, `$expected[4]`, a que se arrastrou no paso 3. O botón baixa no seu título, e o punteiro vai `$shift` píxeles á esquerda: a tab segue o punteiro, e o seu oco queda; debúxase de 600 a 758 a escala 100 % co limiar por defecto, `$moved`, nunha zona, porque onde estaba e onde está se tapan. Despois, compartindo a entrada:
+
+- **Ctrl+Maiús+R**, R que baixa e sobe co estado das teclas con Ctrl e Maiús abaixo (`Send-Keys` con `Get-Tap`), abre o campo do nome da tab que se mostra, a arrastrada, co seu texto todo seleccionado, e o arrastre segue. A comprobación agarda a que meiga leve 400 ms sen debuxar.
+- **Un Esc novo** volta a tab ao seu sitio, e non lle chega ao campo, que remataría a edición sen cambiar o nome: debúxase onde estaba debuxada a tab e o seu sitio, `$moved`, e o campo vai con ela, porque segue o sitio do título da súa tab. A tab que queda baixo o punteiro, a cuarta, non se resalta: a barra xa non ten o punteiro, porque Windows lle dixo a meiga que saíu da xanela, coma di a axuda.
+- **A súa repetición e a súa soltura, Q e Intro**, cada un nunha publicación: a repetición non lle chega ao campo, porque meiga tomou ese Esc coma a tecla dun atallo (`Tabs::edit_key`), e o campo segue aberto; se lle chegase, Esc remataría a edición sen cambiar o nome, e Q e Intro iríanlle ao programa. Q substitúe o texto seleccionado, e Intro gárdao: a tab chámase `q`, e a xanela ten ese título (`Get-Title`). Se non, falla e di o título que ten.
+- Despois, o botón sobe, e nada se move: `Assert-Order`.
+
+```powershell
+    # 9. In a window too narrow for the tabs, the last tab, which Ctrl+9 shows
+    # at the end of the strip, dragged with the pointer below the bar: with
+    # its left side on the left side of the strip, which it only touches, the
+    # strip does not scroll; a pixel past it, the strip scrolls an item at
+    # once, in the frame of that move, and another one every 100 ms, the
+    # whole bar each time, until its start; the button up then moves the tab
+    # first. The new last tab, dragged there again, scrolls the strip to its
+    # start too, and Esc puts it back, at the end of the strip, which scrolls
+    # back to show it, in a frame that draws the whole bar.
+    Resize-Window (Get-Scaled 600) (Get-Client).Bottom
+    Move-Pointer
+    Show-Place 9 $order[3] 'In a window too narrow for the tabs'
+    $sizes = Get-Sizes
+    $stripLeft = $sizes.Lead + $sizes.Scroll
+    $stripRight = $sizes.Lead + $sizes.Room - $sizes.Scroll
+    $grab = $sizes.Padding + 4
+    $at = [pscustomobject]@{ X = $stripRight - $sizes.MinTab + $grab; Y = $sizes.Middle }
+    Send-Press $at
+    $below = $sizes.Height + 100
+    $start = Get-Mark
+    Send-Mouse (Get-Drag ($stripLeft + $grab) $below)
+    Wait-Quiet 600
+    $frames = @(Get-Frames $start)
+    if ($frames.Count -eq 0 -or @($frames | Where-Object { Test-Whole $_ $sizes }).Count -gt 0) {
+        Show-Lines $frames
+        throw "With the dragged tab only touching the left side of the strip, $exe drew $($frames.Count) frames: it has to draw the tab where it is, and not to scroll the strip."
+    }
+```
+
+**9. A franxa que se despraza soa** (decisións 1, 6, 7, 8, 12 e 13). A área cliente pasa a ter 600 píxeles de ancho a escala 100 %, coa mesma altura, e `Move-Pointer` aparta outra vez o punteiro, se quedou enriba da xanela. As cinco tabs e o cadrado xa non caben: as tabs van co ancho mínimo, `MinTab`, nunha franxa entre os dous botóns que a desprazan ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md)). `Show-Place` mostra con Ctrl+9 a última tab, `$order[3]`, a que se arrastrou no paso 3: a franxa desprázase ata ela, ao seu final. Coas medidas de `Get-Sizes` outra vez, `$stripLeft` e `$stripRight` son onde empeza e onde acaba a franxa: despois do botón do explorador e das súas separacións, `Lead`, e do botón que a despraza á esquerda, `Scroll`; e antes do que a despraza á dereita, ao final do sitio da fila. A escala 100 %, 60 e 333: a franxa mide 273 píxeles, e a fila, o cadrado e as cinco tabs de 100, 536, así que a franxa está desprazada 263 píxeles, todo o que pode. `$grab` é o punto da tab onde baixa o botón, desde o seu lado esquerdo, `Padding` + 4: 12 a escala 100 %. `$at` é ese punto da última tab, que acaba onde acaba a franxa, 245 a escala 100 %, e alí baixa o botón (`Send-Press`). E `$below` é a altura 100 píxeles por debaixo da barra: 140 a escala 100 %, coa banda de 8 píxeles.
+
+- **Só tocar o lado.** O punteiro vai debaixo da barra, a `$stripLeft` + `$grab`, 72 a escala 100 %, nun só movemento: a tab segue na barra, e só se move en horizontal (decisión 6), ata o lado esquerdo da franxa, que só toca. A franxa non se despraza (decisión 8). Cando meiga leva 600 ms sen debuxar, ten que haber fotogramas, porque a tab se move, e ningún pode debuxar a barra enteira (`Test-Whole`): a escala 100 %, debuxan dentro da franxa, de 60 a 333, onde estaba a tab e onde está, e as columnas das tabs que corren, porque o oco vai ao sitio de despois do grupo, o máis preto. Se non, mostra os fotogramas e falla.
+
+```powershell
+    $start = Get-Mark
+    Send-Mouse (Get-Drag ($stripLeft + $grab - 1) $below)
+    Wait-Quiet 600
+    $frames = @(Get-Frames $start)
+    $partial = @($frames | Where-Object { -not (Test-Whole $_ $sizes) })
+    $times = @($frames | ForEach-Object { [double]$_.time_ms })
+    $gaps = @(for ($index = 1; $index -lt $times.Count; $index++) { $times[$index] - $times[$index - 1] })
+    $wrong = @($gaps | Where-Object { $_ -lt 99.9 -or $_ -gt 250 })
+    $invariant = [Globalization.CultureInfo]::InvariantCulture
+    $shown = ($gaps | ForEach-Object { "$($_.ToString('0.0', $invariant)) ms" }) -join ', '
+    if ($frames.Count -ne 4 -or $partial.Count -gt 0 -or $wrong.Count -gt 0) {
+        Show-Lines $frames
+        throw "With the dragged tab pushed a pixel past the left side of the strip, $exe drew $($frames.Count) frames, after $shown`: it has to draw the whole bar 4 times, at once and every 100 ms, as the strip scrolls 4 items to its start."
+    }
+    Send-Release ($stripLeft + $grab - 1) $below
+    $expected = @($order[3], $order[2], $order[1], $order[0], $order[4])
+    Assert-Order $expected 'After the drop at the start of the strip'
+```
+
+- **Un píxel máis aló**, a `$stripLeft` + `$grab` - 1, 71, o punteiro empurra a tab contra o lado esquerdo da franxa, que esconde por ese lado sitios onde a tab pode ir (decisión 8). A tab non se move, nin o seu oco, e meiga non ten nada que debuxar, pero pide igual un fotograma, que empeza a desprazar a franxa (`TabBar::wants_frame`, en [Código › meiga › `tabbar.rs`](meiga.md#cratesmeigasrctabbarrs)). A franxa desprázase un elemento de seguido, nese fotograma, e outro cada 100 ms mentres o punteiro a empurra, coma cos seus botóns: ata que o elemento que esconde por ese lado, aínda que sexa en parte, estea todo nela (`Layout::step`, en [Código › meiga-core › `ui/tabbar.rs`](meiga-core.md#cratesmeiga-coresrcuitabbarrs)). A tab queda no lado da franxa, e o seu oco vai seguíndoa. A escala 100 %, de 263 a 236, o oco da tab, despois do grupo, que cortaba o lado esquerdo; a 136 e a 36, as dúas tabs do grupo, e coa franxa en 36 a tab xa está máis preto do sitio de antes do grupo, ao principio da fila, e o oco vai alí; e a 0, o que quedaba escondido do oco: catro elementos. E cada vez debúxase a barra enteira, coma cando a desprazan os seus botóns (decisión 13).
+- **Os fotogramas,** cando meiga leva 600 ms sen debuxar: catro, cada un cunha soa zona, a barra enteira (`Test-Whole`); e, entre cada un e o seguinte, polo `time_ms` dos seus fotogramas, polo menos 100 ms, con 0,1 ms de marxe, coma en `check-manytabs.ps1`, e como moito 250. Se non, mostra os fotogramas, e di cantos debuxou e cada canto. O `time_ms` é o momento no que empeza cada fotograma, o `now` co que a escena chama `TabBar::tick` antes de debuxalo (ver en `check-manytabs.ps1` *Por que o `time_ms`*): o desprazamento vai nese fotograma, e o seguinte conta desde ese momento. Os tempos van na liña `OK:` cun decimal, co punto da cultura invariante, `$invariant`, e non coa cultura de quen executa a comprobación, coa que os escribía `-f` ata `bdc2f48`.
+- **O botón sobe** alí, debaixo da barra: a tab cae no seu oco, a primeira, antes do grupo, e a orde empeza por ela, `$order[3]`, coas outras catro coma antes. É a tab que se mostra, e queda á vista, ao principio da franxa (decisión 12).
+
+```powershell
+    Show-Place 9 $expected[4] 'Before the drag that Esc puts back'
+    Send-Press $at
+    $start = Get-Mark
+    Send-Mouse (Get-Drag ($stripLeft - 200) $below)
+    Wait-Quiet 600
+    $scrolled = @(Get-Frames $start | Where-Object { Test-Whole $_ $sizes }).Count
+    $start = Get-Mark
+    Join-Input
+    try {
+        Send-Tap $VK_ESCAPE
+        Wait-Quiet 600
+    }
+    finally { Split-Input }
+    $frames = @(Get-Frames $start)
+    if ($scrolled -lt 1 -or $frames.Count -ne 1 -or -not (Test-Whole $frames[0] $sizes)) {
+        Show-Lines $frames
+        throw "Esc after the strip scrolled $scrolled items by itself drew $($frames.Count) frames: it has to put the tab back, and scroll the strip back to show it, in a frame that draws the whole bar."
+    }
+    Send-Release ($stripLeft - 200) $below
+    Assert-Order $expected 'After Esc in the strip that scrolled'
+    Write-Host "OK: in a window too narrow for the tabs, a dragged tab that only touches the left side of the strip does not scroll it; a pixel past it, with the pointer below the bar, the strip scrolls an item at once and another one every 100 ms ($shown), drawing the whole bar each time, until its start; the button up moves the tab first; and Esc, once the strip scrolled, puts the tab back, and the strip scrolls back to show it."
+```
+
+- **Esc, despois de que a franxa se desprazase soa.** `Show-Place` mostra con Ctrl+9 a última tab, `$expected[4]`, e a franxa vai outra vez ao seu final. O botón baixa no mesmo punto, `$at`, agora na súa tab, e o punteiro vai debaixo da barra, 200 píxeles á esquerda da franxa: a franxa desprázase soa ata o seu principio, coma antes, e `$scrolled` conta os fotogramas que debuxan a barra enteira, que ten que haber. Despois, compartindo a entrada, Esc baixa e sobe: volta a tab ao seu sitio, ao final da fila, e, coma é a que se mostra, a franxa desprázase o xusto para mostrala enteira, outra vez ata o seu final (decisión 12; `TabBar::put_back`, en [Código › meiga › `tabbar.rs`](meiga.md#cratesmeigasrctabbarrs)). Cando meiga leva 600 ms sen debuxar, ten que haber un só fotograma, e de toda a barra (`Test-Whole`). Se non, mostra os fotogramas e falla, e di cantos fotogramas da barra enteira debuxou a franxa e cantos debuxou Esc. Despois, o botón sobe, e nada se move: `Assert-Order`.
+
+Ata `bdc2f48`, era o paso 7, sen tocar só o lado da franxa nin Esc: o punteiro ía de vez 200 píxeles á esquerda da franxa. Despois, ata `56fdd9a`, foi o 8.
+
+```powershell
+    # 10. Nothing changes: nothing is drawn.
+    Wait-Still
+    $start = Get-Mark
+    Start-Sleep -Seconds 1
+    $lines = @(Get-Log | Select-Object -Skip $start)
+    if ($lines.Count -gt 0) {
+        Show-Lines $lines
+        throw 'The window drew while nothing changed.'
+    }
+    Write-Host 'OK: while nothing changes, nothing is drawn (1 s).'
+```
+
+**10. En repouso,** coma en `check-groups.ps1`: despois de `Wait-Still`, un segundo sen ningunha liña no rexistro, na xanela de 600 píxeles, coa tab que se mostra, cuxo cursor xa non pestanexa. Ata `bdc2f48`, era o paso 8, e despois, ata `56fdd9a`, o 9.
+
+```powershell
+    # 11. The window closes, with the programs of its tabs.
+    $null = $process.CloseMainWindow()
+    if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
+        throw "$exe was still running $TimeoutSeconds s after its window was asked to close."
+    }
+    if ($process.ExitCode -ne 0) {
+        throw "$exe ended with exit code $($process.ExitCode) instead of 0."
+    }
+    foreach ($program in $programs) { Wait-Ended $program "The program $program of a tab" }
+    Write-Host 'OK: the window closes, the programs of its tabs end, and meiga.exe ends with exit code 0.'
+    $passed = $true
+}
+```
+
+**11. O peche.** `CloseMainWindow` pídelle á xanela que se peche, coma o seu botón (`WM_CLOSE`): meiga ten que rematar en `TimeoutSeconds`, co código 0, e os programas das cinco tabs tamén, porque as súas sesións se pechan coa xanela (`Wait-Ended`). As shells co perfil por defecto están no seu *prompt*, e o script da primeira tab nunca di o seu: meiga non pregunta antes de pechar ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)). Despois, `$passed` di que todo foi ben. Ata `bdc2f48`, era o paso 9, e despois, ata `56fdd9a`, o 10.
+
+```powershell
+finally {
+    Split-Input
+    if ($process) {
+        if (-not $process.HasExited) {
+            $process.Kill()
+        }
+        $process.Dispose()
+    }
+    if ($null -ne $pointer) {
+        $null = $api::SetCursorPos($pointer.X, $pointer.Y)
+    }
+    $null = $api::SetThreadDpiAwarenessContext($previousDpi)
+    $go.Dispose()
+    $done.Dispose()
+    Remove-Item -LiteralPath $script -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $appdata -Recurse -Force -ErrorAction SilentlyContinue
+    if ($passed) {
+        Remove-Item -LiteralPath $log, $reports -ErrorAction SilentlyContinue
+    }
+    else {
+        foreach ($file in $log, $reports) {
+            if (Test-Path -LiteralPath $file) { Write-Host "Kept $file" }
+        }
+    }
+}
+```
+
+O `finally` é o de `check-groups.ps1`, letra por letra (ver alí): deixa de compartir a entrada, se a comprobación fallou cunha entrada compartida; remata meiga, se aínda corre; devolve o punteiro a onde estaba, se `Move-Pointer` o moveu, e o fío á súa escala; pecha os eventos, e borra o script e o `APPDATA`; e, se todo foi ben, o rexistro e os informes, ou, se non, gárdaos, e di onde, cunha liña `Kept …` por arquivo.
+
+A CI executa este script en cada PR, despois de `check-groupmenu.ps1`, no paso *Check the drag of the tabs* (ver [Código › .github](github.md#empaquetar-e-comprobar-o-executábel)).
+
 ## `tools/terminal-sample.ps1`
 
 Desde a subfase 1.6. Escribe unha mostra do que ten que saber mostrar un terminal, para comprobala a ollo: as cores, os estilos e os caracteres que non son ASCII. Ata a 1.5, a demo de meiga mostraba un texto fixo; desde a 1.6, meiga só mostra o que escribe o seu programa, e esta mostra é o programa que ensina de vez todo o que debuxa. Tamén se pode executar noutro terminal, para comparar. Non comproba nada soa: hai que mirala.
@@ -30274,10 +31916,10 @@ A comprobación só funciona se Windows PowerShell 5.1 chega a executala, e iso 
    }
    ```
 
-`check-powershell.ps1` comproba as dúas cousas en todos os `.ps1` de `tools\`, incluídos os subcartafoles; desde a subfase 6.3, con [`check-groupmenu.ps1`](#toolscheck-groupmenups1), son 38. Na 2.7, con [`check-exit.ps1`](#toolscheck-exitps1), eran 28; na 2.8, con [`check-manytabs.ps1`](#toolscheck-manytabsps1), 29; na 2.9, con [`check-titlebar.ps1`](#toolscheck-titlebarps1), 30; na 3.3, con [`check-rename.ps1`](#toolscheck-renameps1), 31; na 4.2, con [`check-shell.ps1`](#toolscheck-shellps1), 32; na 4.4, con [`check-bash.ps1`](#toolscheck-bashps1), 33; na 4.5, con [`check-state.ps1`](#toolscheck-stateps1), 34; na 5.2, con [`check-explorer.ps1`](#toolscheck-explorerps1), 35; na 5.7, con [`perf/measure-explorer.ps1`](perf.md#toolsperfmeasure-explorerps1), 36; e na 6.2, con [`check-groups.ps1`](#toolscheck-groupsps1), 37:
+`check-powershell.ps1` comproba as dúas cousas en todos os `.ps1` de `tools\`, incluídos os subcartafoles; desde a subfase 6.4, con [`check-tabdrag.ps1`](#toolscheck-tabdragps1), son 39. Na 2.7, con [`check-exit.ps1`](#toolscheck-exitps1), eran 28; na 2.8, con [`check-manytabs.ps1`](#toolscheck-manytabsps1), 29; na 2.9, con [`check-titlebar.ps1`](#toolscheck-titlebarps1), 30; na 3.3, con [`check-rename.ps1`](#toolscheck-renameps1), 31; na 4.2, con [`check-shell.ps1`](#toolscheck-shellps1), 32; na 4.4, con [`check-bash.ps1`](#toolscheck-bashps1), 33; na 4.5, con [`check-state.ps1`](#toolscheck-stateps1), 34; na 5.2, con [`check-explorer.ps1`](#toolscheck-explorerps1), 35; na 5.7, con [`perf/measure-explorer.ps1`](perf.md#toolsperfmeasure-explorerps1), 36; na 6.2, con [`check-groups.ps1`](#toolscheck-groupsps1), 37; e na 6.3, con [`check-groupmenu.ps1`](#toolscheck-groupmenups1), 38:
 
 ```text
-OK: the 38 scripts ask for PowerShell 7, and Windows PowerShell 5.1 shows how to run them.
+OK: the 39 scripts ask for PowerShell 7, and Windows PowerShell 5.1 shows how to run them.
 ```
 
 | Comprobación | Como |

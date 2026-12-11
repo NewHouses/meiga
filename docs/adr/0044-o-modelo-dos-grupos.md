@@ -1,6 +1,6 @@
 # ADR 0044 · O modelo dos grupos
 
-- **Estado:** Aceptado; concretado polos [ADR 0045](0045-a-visualizacion-dos-grupos.md) e [ADR 0046](0046-a-xestion-dos-grupos.md)
+- **Estado:** Aceptado; concretado polos [ADR 0045](0045-a-visualizacion-dos-grupos.md), [ADR 0046](0046-a-xestion-dos-grupos.md) e [ADR 0047](0047-o-arrastre-das-tabs.md)
 - **Data:** 2026-12-05
 - **Relacionados:** [ADR 0018](0018-o-modelo-das-tabs.md), [ADR 0021](0021-os-menus-e-o-menu-da-tab.md), [ADR 0041](0041-as-accions-do-explorador.md)
 

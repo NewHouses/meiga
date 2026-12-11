@@ -1,6 +1,6 @@
 # ADR 0045 · A visualización dos grupos
 
-- **Estado:** Aceptado; concretado polo [ADR 0046](0046-a-xestion-dos-grupos.md)
+- **Estado:** Aceptado; concretado polos [ADR 0046](0046-a-xestion-dos-grupos.md) e [ADR 0047](0047-o-arrastre-das-tabs.md)
 - **Data:** 2026-12-06
 - **Relacionados:** [ADR 0002](0002-windows-e-renderizado-cpu.md), [ADR 0020](0020-a-barra-de-tabs.md), [ADR 0023](0023-os-atallos-de-teclado.md), [ADR 0025](0025-moitas-tabs-e-os-indicadores.md), [ADR 0044](0044-o-modelo-dos-grupos.md)
 
