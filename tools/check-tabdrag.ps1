@@ -16,7 +16,7 @@ with the pointer to learn where each tab and the label are, and learns the
 order of the tabs from the programs that Ctrl+1 to Ctrl+5 show.
 
 It checks, with what each step draws, as the frame log tells, that
-(subphase 6.4):
+(subphases 6.4 and 6.5):
 
 - the pointer up to the threshold of Windows away from where the left
   button went down on a tab (SM_CXDRAG and SM_CYDRAG for the scale of the
@@ -27,14 +27,14 @@ It checks, with what each step draws, as the frame log tells, that
   and a pixel more moves it into the gap, which draws only the two tabs;
   when the button goes up, the tabs move the tab there, and only the two
   tabs are drawn again;
-- a tab outside the groups goes past a group only when it covers more than
-  half of it, and then the whole group moves;
+- a tab outside the groups goes into a group, after its label, once it
+  covers more than half of the label (subphase 6.5);
 - an Esc that went down before the drag does nothing to it while it
   repeats, whether it went down for the program or for meiga; a new one
   puts the tab back, and nothing gets it, neither while it repeats nor when
   it goes up; nothing moves until the button goes up;
-- a tab of a group stays among the tabs of its group, however far the
-  pointer goes;
+- a tab of a group dragged past the end of the group goes out of it
+  (subphase 6.5);
 - the loss of the mouse (WM_CANCELMODE) puts the tab back too;
 - once the window moves, as with Win+Shift+Arrow, a press on a tab that
   waits for the pointer to go past the threshold drags nothing until the
@@ -63,7 +63,8 @@ that can be drawn. At the end, the pointer goes back to where it was.
 
 It needs PowerShell 7 (pwsh) in the PATH, for the script in the terminal,
 and a threshold of a drag in Windows at least 2 pixels under half a tab,
-as the default one, 4 pixels: otherwise step 3 stops and says so.
+and under half the label of a group, as the default one, 4 pixels:
+otherwise step 3, or step 4, stops and says so.
 The other tabs run the default profile of meiga, which is PowerShell 7 if
 meiga finds it, and load the profile of PowerShell: the check waits until
 their shells stop using the processor, but a profile that draws something
@@ -1066,20 +1067,25 @@ try {
     Assert-Order $expected 'After the drop'
     Write-Host "OK: the pointer up to the threshold of Windows ($dx x $dy pixels) away from where the left button went down on a tab, on either axis, does not move it, and a pixel more the tab follows it, which draws only where it was and where it is; past half of the next tab ($half of $width pixels), the next one goes into its place, which draws only the two tabs, and the button up moves the tab there."
 
-    # 4. The first tab, outside the group: halfway over the group, it stays
-    # before it, and only the tab moves. An Esc that went down for its
-    # program before the drag does nothing to it while it repeats, and its
-    # program gets it. A new Esc puts the tab back, which draws only where it
-    # was and where it is, and nothing gets it, neither while it repeats nor
-    # when it goes up; it does nothing either, while it repeats, to another
-    # drag that starts meanwhile, which a new Esc puts back too. Nothing
-    # moves until the button goes up. Its program gets only the Esc that went
-    # down for it, and Z. A pixel past the middle of the group, the whole
-    # group moves to the left, and the button up moves the tab after it.
+    # 4. The first tab, outside the group: halfway over the label of the
+    # group, it stays before it, and only the tab moves. An Esc that went
+    # down for its program before the drag does nothing to it while it
+    # repeats, and its program gets it. A new Esc puts the tab back, which
+    # draws only where it was and where it is, and nothing gets it, neither
+    # while it repeats nor when it goes up; it does nothing either, while it
+    # repeats, to another drag that starts meanwhile, which a new Esc puts
+    # back too. Nothing moves until the button goes up. Its program gets only
+    # the Esc that went down for it, and Z. A pixel past the middle of the
+    # label, the label moves to the left, and the tab goes into the group,
+    # after the label (subphase 6.5, ADR 0048): the button up leaves it
+    # there, the first tab of the group.
     Show-Place 1 $order[0] 'Before the drag of the first tab'
     $tab = $row[0]
-    $group = $row[3].Right - $tab.Right
-    $stay = [Math]::Floor($group / 2)
+    $label = $row[1].Right - $row[1].Left
+    $stay = [Math]::Floor($label / 2)
+    if ($dx + 1 -gt $stay) {
+        throw "The threshold of a drag of Windows, $dx pixels, is not under half the label of a group of $label pixels: the check needs a smaller one."
+    }
     $at = Get-TabPoint $tab $sizes
     $moved = New-Rect $tab.Left $sizes.Band ($tab.Right + $stay + 1) $sizes.Height
     Join-Input
@@ -1095,7 +1101,7 @@ try {
     Send-Press $at
     $start = Get-Mark
     Send-Mouse (Get-Drag ($at.X + $stay) $at.Y)
-    Assert-Drawn $start $moved 'The first tab halfway over the group'
+    Assert-Drawn $start $moved 'The first tab halfway over the label of the group'
     Join-Input
     try {
         $start = Get-Mark
@@ -1115,7 +1121,7 @@ try {
     Send-Press $at
     $start = Get-Mark
     Send-Mouse (Get-Drag ($at.X + $stay) $at.Y)
-    Assert-Drawn $start $moved 'The first tab halfway over the group, dragged again'
+    Assert-Drawn $start $moved 'The first tab halfway over the label of the group, dragged again'
     Join-Input
     try {
         $start = Get-Mark
@@ -1128,9 +1134,9 @@ try {
         Assert-Drawn $start $moved 'Esc while the first tab is dragged again'
     }
     finally { Split-Input }
-    Send-Mouse (Get-Drag ($at.X + $group + $width) $at.Y)
+    Send-Mouse (Get-Drag ($at.X + 3 * $width) $at.Y)
     Wait-Quiet 400
-    Send-Release ($at.X + $group + $width) $at.Y
+    Send-Release ($at.X + 3 * $width) $at.Y
     Join-Input
     try {
         Send-Tap $VK_Z
@@ -1145,34 +1151,34 @@ try {
     Send-Press $at
     $start = Get-Mark
     Send-Mouse (Get-Drag ($at.X + $stay + 1) $at.Y)
-    Assert-Drawn $start (New-Rect $tab.Left $sizes.Band ($row[3].Right + 1) $sizes.Height) 'The first tab a pixel past the middle of the group'
+    Assert-Drawn $start (New-Rect $tab.Left $sizes.Band ($row[1].Right + 1) $sizes.Height) 'The first tab a pixel past the middle of the label of the group'
     Send-Release ($at.X + $stay + 1) $at.Y
-    $expected = @($order[1], $order[2], $order[0], $order[4], $order[3])
-    Assert-Order $expected 'After the drop past the group'
+    Assert-Order $expected 'After the drop into the group'
     $row = Read-Row 'square', 'tab', 'tab', 'tab', 'tab', 'tab'
-    Write-Host "OK: a tab outside the groups stays before a group until it covers half of it ($stay of $group pixels), which draws only the tab, and then the whole group moves; an Esc that went down for its program before the drag does nothing to it while it repeats, and its program gets it; a new Esc puts the tab back, and nothing gets it, neither while it repeats, also in another drag, nor when it goes up; the button up after the group moves the tab after it ($(Show-Row $row))."
+    Write-Host "OK: a tab outside the groups stays before a group until it covers half of its label ($stay of $label pixels), which draws only the tab, and then goes into the group, after the label; an Esc that went down for its program before the drag does nothing to it while it repeats, and its program gets it; a new Esc puts the tab back, and nothing gets it, neither while it repeats, also in another drag, nor when it goes up; the button up leaves the tab in the group, the first one ($(Show-Row $row))."
 
-    # 5. The first tab of the group, however far to the right the pointer
-    # takes it, stays among the tabs of its group: drawn where the second one
-    # was, which goes into its place.
-    Show-Place 1 $order[1] 'Before the drag of a tab of the group'
+    # 5. The same tab, the first of the group, dragged three tabs to the
+    # right: past the end of the group, it goes out of it, and the tabs that
+    # it passes go into its place (subphase 6.5). The button up moves it
+    # there.
+    Show-Place 1 $order[0] 'Before the drag of a tab of the group'
     $tab = $row[1]
     $at = Get-TabPoint $tab $sizes
     Send-Press $at
     $start = Get-Mark
     Send-Mouse (Get-Drag ($at.X + 3 * $width) $at.Y)
-    Assert-Drawn $start (New-Rect $tab.Left $sizes.Band ($row[2].Right + 1) $sizes.Height) 'A tab of the group dragged far to the right'
+    Assert-Drawn $start (New-Rect $tab.Left $sizes.Band ($row[4].Right + 1) $sizes.Height) 'A tab of the group dragged three tabs to the right'
     Send-Release ($at.X + 3 * $width) $at.Y
-    $expected = @($order[2], $order[1], $order[0], $order[4], $order[3])
-    Assert-Order $expected 'After the drop of a tab of the group'
+    $expected = @($order[1], $order[2], $order[4], $order[0], $order[3])
+    Assert-Order $expected 'After the drop of a tab of the group out of it'
     $row = Read-Row 'square', 'tab', 'tab', 'tab', 'tab', 'tab'
-    Write-Host 'OK: a tab of a group stays among the tabs of its group, however far the pointer goes, and the button up moves it there.'
+    Write-Host 'OK: a tab of a group dragged past the end of the group goes out of it, and the button up moves it there.'
 
     # 6. The loss of the mouse puts the tab back too: WM_CANCELMODE, which
     # Windows sends to the active window when a dialog box or a message box
     # opens, makes DefWindowProc let the mouse go, and the window gets
     # WM_CAPTURECHANGED, as when another window takes the mouse.
-    Show-Place 3 $order[0] 'Before the drag of the third tab'
+    Show-Place 3 $expected[2] 'Before the drag of the third tab'
     # 20 pixels, or a pixel past the threshold of Windows, if that is more.
     $shift = [Math]::Max(20, $dx + 1)
     $tab = $row[3]
@@ -1281,7 +1287,7 @@ try {
         throw "With the dragged tab pushed a pixel past the left side of the strip, $exe drew $($frames.Count) frames, after $shown`: it has to draw the whole bar 4 times, at once and every 100 ms, as the strip scrolls 4 items to its start."
     }
     Send-Release ($stripLeft + $grab - 1) $below
-    $expected = @($order[3], $order[2], $order[1], $order[0], $order[4])
+    $expected = @($order[3], $order[1], $order[2], $order[4], $order[0])
     Assert-Order $expected 'After the drop at the start of the strip'
     Show-Place 9 $expected[4] 'Before the drag that Esc puts back'
     Send-Press $at
