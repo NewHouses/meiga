@@ -1660,7 +1660,7 @@ enum Change {
     Collapse(usize),
     Expand(usize),
     MoveGroup(usize, usize),
-    /// A tab, a position and a group, or none for the multiples of 4: a
+    /// A tab, a position and a group, or none for the numbers under 16: a
     /// tab put into a group by the bar (subphase 6.5).
     Place(usize, usize, usize),
 }
@@ -2321,7 +2321,9 @@ fn run_changes(changes: &[Change], seen: &mut HashSet<&'static str>) -> Result<(
                 } else {
                     let (index, to) = (n % count, m % (count + 1));
                     let (tab, own) = plain.tabs[index];
-                    let (wanted, missing) = if g % 4 == 0 {
+                    // No group under 16; and from 16 on, any group of the
+                    // window, the first one too, or one that is not there.
+                    let (wanted, missing) = if g < 16 {
                         (None, false)
                     } else {
                         match pick_group(&plain, &gone_groups, g) {
@@ -2409,7 +2411,7 @@ fn random_changes_with_groups_reach_the_rare_cases() {
     // test can say which cases they reach.
     let mut runner = TestRunner::deterministic();
     let mut seen = HashSet::new();
-    for _ in 0..300 {
+    for _ in 0..500 {
         let changes = changes().new_tree(&mut runner).unwrap().current();
         run_changes(&changes, &mut seen).unwrap();
     }
