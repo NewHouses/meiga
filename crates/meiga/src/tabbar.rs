@@ -1204,14 +1204,17 @@ impl TabBar {
     }
 
     /// The pointer left the bar, or the window. Tabs that kept their width
-    /// get it again, and so does the label that kept the room of its name.
+    /// get it again, and so does the label that kept the room of its name;
+    /// but not while the left button drags a group by its label, until it
+    /// drops it (see `keeps_widths`): Windows says that the pointer left
+    /// the window also while meiga holds the mouse.
     pub fn left<T: Label>(&mut self, tabs: &model::Window<T>) {
         self.pointer = None;
         self.closing = None;
         self.set_hover(tabs, None);
         if self.kept.take().is_some() {
             self.groups_changed(tabs);
-        } else {
+        } else if self.dragged_group.is_none() {
             self.thaw(tabs);
         }
     }
@@ -6119,11 +6122,13 @@ mod tests {
     }
 
     #[test]
-    fn the_tabs_that_keep_their_width_keep_it_after_a_group_is_dropped() {
+    fn the_tabs_that_keep_their_width_keep_it_while_a_group_is_dragged_and_once_it_is_dropped() {
         // The first tab closes with the mouse, and the others keep their
         // width, 127: the label of "build" from 36, its chip from 44 to 91.
-        // Its group goes after "ssh", and they keep it still, until the
-        // pointer leaves the bar: then (736 - 63 - 36) / 4.
+        // They keep it while the group is dragged, also once the pointer
+        // leaves the window, which Windows says while meiga holds the mouse;
+        // and once the group goes after "ssh", until the pointer leaves the
+        // bar: then (736 - 63 - 36) / 4.
         let (mut bar, mut tabs, build) = groups();
         let close = bar.layout().close(0).unwrap();
         bar.moved(&tabs, Point::new(close.left + 12, close.top + 12));
@@ -6133,6 +6138,11 @@ mod tests {
         press(&mut bar, &tabs, Point::new(47, 18));
         bar.moved(&tabs, Point::new(174, 18));
         assert_eq!(bar.layout().tab_width(), 127);
+        bar.left(&tabs);
+        assert!(bar.is_dragging());
+        assert!(bar.frozen);
+        assert_eq!(bar.layout().tab_width(), 127);
+        bar.moved(&tabs, Point::new(174, 18));
         assert_eq!(
             bar.up(&tabs, Button::Left),
             Some(TabAction::MoveGroup(build, 1))
