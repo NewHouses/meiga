@@ -3117,6 +3117,14 @@ mod tests {
         assert_eq!(layout.drop_after(), Some(folded(0, 35)));
         assert_eq!(layout.dragged_into(), None);
         assert_eq!(layout.label(0), Some(Rect::new(44, 8, 91, 28)));
+        // A collapsed group with only the active tab, without a counter: the
+        // tab after it, from 538, does not go into it, however far into it
+        // it leans in its own place.
+        let mut layout = with_row(&[alone(0), folded(0, 0), grouped(1, 0), alone(2)]);
+        assert_eq!(layout.tab(2).left, 538);
+        layout.drag(2, 479);
+        assert_eq!(layout.drop_after(), Some(grouped(1, 0)));
+        assert_eq!(layout.dragged_into(), None);
     }
 
     #[test]
