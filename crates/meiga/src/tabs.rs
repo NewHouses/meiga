@@ -1313,10 +1313,10 @@ impl Tabs {
     /// for them in the same way; and the explorer also gets the ones that go
     /// up, for its filter: Backspace, and Alt, which brings the character of
     /// the code typed with it on the numeric keypad. While the left button
-    /// drags a tab on the bar, an Esc that goes down puts it back, and is
-    /// for nobody else, neither while it repeats nor when it goes up; one
-    /// that was down before, for the program or for meiga, does nothing to
-    /// the drag while it repeats (subphase 6.4).
+    /// drags a tab or a group on the bar, an Esc that goes down puts it
+    /// back, and is for nobody else, neither while it repeats nor when it
+    /// goes up; one that was down before, for the program or for meiga, does
+    /// nothing to the drag while it repeats (subphases 6.4 and 6.5).
     pub fn key(&mut self, window: &Window, event: &KeyEvent) -> Response {
         if event.down
             && event.key == VK_ESCAPE
@@ -1802,8 +1802,9 @@ impl Tabs {
                 return redraw(self.bar.has_damage());
             }
             TabAction::MoveGroup(group, to) => {
-                // The bar shows the group where it was: once the tabs move
-                // it, or if they cannot, the bar takes their row again.
+                // The bar shows the group where the pointer dropped it: once
+                // the tabs move it there, or if they cannot, the bar takes
+                // their row again.
                 if self.tabs.move_group(group, to).is_ok() {
                     self.bar.tab_moved(&self.tabs);
                 } else {

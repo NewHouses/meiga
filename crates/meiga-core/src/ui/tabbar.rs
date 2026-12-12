@@ -44,12 +44,13 @@
 //! shows share the rest, all of the same width. The strip scrolls the whole
 //! row, with its labels.
 //!
-//! The pointer can drag a tab along the row (subphase 6.4): the tab goes
-//! where the pointer takes it, always in the strip, and among the tabs of
-//! its group if it is in one; and its slot, the gap that it leaves, goes to
-//! the place nearest to it where it would go if it were dropped, which keeps
-//! the groups whole. The items between move a slot to fill the gap, without
-//! animation.
+//! The pointer can drag a tab along the row (subphase 6.4), or a group
+//! whole by its label (subphase 6.5): it goes where the pointer takes it,
+//! always in the strip; and its slot, the gap that it leaves, goes to the
+//! place nearest to it where it would go if it were dropped, which keeps
+//! the groups whole. A tab takes the group of its gap, as Chrome decides it,
+//! and the only tab of a group takes its label along. The items between
+//! move a slot to fill the gap, without animation.
 
 use std::mem;
 
@@ -246,9 +247,12 @@ struct Dragged {
     /// Its first slot now, the gap that it leaves: where it goes if it is
     /// dropped.
     at: usize,
-    /// How many slots it has: one for a tab, or for the label of a group
-    /// that the row shows collapsed; two for a label and the only tab of its
-    /// group.
+    /// How many slots it has: one for a tab; and for a group, its label and
+    /// the items of the row that follow it in the group: the label alone if
+    /// the row shows the group collapsed without its active tab, as the bar
+    /// shows a group that it drags; two for a label and the only tab of its
+    /// group; and more for a group that the row shows expanded, with more
+    /// tabs, or with its active tab and the counter of the others.
     len: usize,
     /// For a tab, the group that it had when the drag started, which it
     /// gets back if the drag is cancelled: its gap may take it into another
@@ -348,7 +352,8 @@ pub struct Layout {
     /// While they do not fit, how many pixels of the row of tabs are hidden
     /// on the left of the strip.
     scroll: u32,
-    /// The tab that the pointer drags, if it drags one.
+    /// What the pointer drags, if it drags something: a tab, a group by its
+    /// label, or the only tab of a group with its label (subphase 6.5).
     dragged: Option<Dragged>,
 }
 
@@ -1284,8 +1289,10 @@ impl Layout {
     /// of its gap, where the tabs move it, to the place `to` of their order:
     /// each tab of the row gets its new index. Returns what changed: where
     /// the tab was drawn, and its slot, as far as they are in the strip. A
-    /// group that the pointer drags does not stay: the bar takes the row
-    /// again, once the tabs move the group.
+    /// group that the pointer drags is not dropped here: its drag lasts
+    /// until the bar takes the row again, which it must do once the tabs
+    /// move the group, even if [`has_row`](Self::has_row) finds the same
+    /// items, as when two groups of the same shape swap their places.
     pub fn drop_dragged(&mut self, to: usize) -> [Rect; 2] {
         let (Some(from), None) = (self.dragged(), self.dragged_group()) else {
             return [Rect::EMPTY; 2];
@@ -1311,8 +1318,8 @@ impl Layout {
     }
 
     /// Scrolls the strip to `target`, or as far as it can. Returns whether
-    /// it scrolled. A tab that the pointer drags keeps the place that the
-    /// pointer wants for it in the bar, and its gap follows it.
+    /// it scrolled. A tab or a group that the pointer drags keeps the place
+    /// that the pointer wants for it in the bar, and its gap follows it.
     fn scroll_to(&mut self, target: u64) -> bool {
         self.scroll_within(target, self.max_scroll())
     }
@@ -1431,8 +1438,8 @@ impl Layout {
         self.row_width = left;
     }
 
-    /// The row has the items of `row`, without their places yet. A tab that
-    /// the pointer dragged is no longer dragged.
+    /// The row has the items of `row`, without their places yet. What the
+    /// pointer dragged is no longer dragged.
     fn fill(&mut self, row: impl IntoIterator<Item = Item>) {
         self.dragged = None;
         self.slots.clear();

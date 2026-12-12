@@ -361,9 +361,9 @@ pub struct TabBar {
     pressed: Option<Press>,
     /// While the left button is down on a button that scrolls the tabs,
     /// when they scroll again, once the first frame after the press has set
-    /// it; and while it drags a tab that the pointer pushes against a side
-    /// of the strip, when the strip scrolls again, once a frame has started
-    /// to scroll it: until then, none.
+    /// it; and while it drags a tab or a group that the pointer pushes
+    /// against a side of the strip, when the strip scrolls again, once a
+    /// frame has started to scroll it: until then, none.
     repeat: Option<Instant>,
     /// The scroll that the turns of the wheel left, and how far past it the
     /// strip is, in 120ths of a pixel: once something else scrolls the strip
@@ -388,7 +388,7 @@ pub struct TabBar {
     /// When Windows takes two clicks as a double click.
     click_settings: ClickSettings,
     /// How far the pointer goes from where the left button went down on a
-    /// tab before it drags the tab.
+    /// tab, or on the label of a group, before it drags it.
     drag_threshold: DragThreshold,
     /// The clicks of the left button on the tabs, and the tab of the last
     /// one: a double click on a tab edits its name.
@@ -684,8 +684,8 @@ impl TabBar {
     }
 
     /// The pointer goes as far as `threshold` says from where the left
-    /// button went down on a tab before it drags the tab: what Windows says
-    /// for the scale of the window.
+    /// button went down on a tab, or on the label of a group, before it
+    /// drags it: what Windows says for the scale of the window.
     pub const fn set_drag_threshold(&mut self, threshold: DragThreshold) {
         self.drag_threshold = threshold;
     }
@@ -1467,13 +1467,13 @@ impl TabBar {
         self.repeat.filter(|_| self.layout.can_scroll(side))
     }
 
-    /// While the pointer pushes the tab that the left button drags against
-    /// a side of the strip, scrolls the strip towards it an item at once, at
-    /// `now`, and then another one after each `REPEAT`: the tab stays on
-    /// that side, and its gap follows it. The tabs that keep their width
-    /// keep it, as while the tab is dragged (ADR 0047, decision 11). Returns
-    /// when to do it again: never once the pointer no longer pushes it, nor
-    /// can the strip scroll further.
+    /// While the pointer pushes the tab or the group that the left button
+    /// drags against a side of the strip, scrolls the strip towards it an
+    /// item at once, at `now`, and then another one after each `REPEAT`:
+    /// what it drags stays on that side, and its gap follows it. The tabs
+    /// that keep their width keep it, as while the tab is dragged (ADR 0047,
+    /// decision 11). Returns when to do it again: never once the pointer no
+    /// longer pushes it, nor can the strip scroll further.
     fn push_strip<T>(&mut self, tabs: &model::Window<T>, now: Instant) -> Option<Instant> {
         let Some(side) = self.layout.pushed() else {
             self.repeat = None;
@@ -1565,10 +1565,10 @@ impl TabBar {
     }
 
     /// Whether a frame has to come: some area changed, or the pointer
-    /// pushes the tab that the left button drags against a side of the
-    /// strip, which no frame scrolls yet, as when the tab touched that side
-    /// already and does not move: the frame starts to scroll it (subphase
-    /// 6.4).
+    /// pushes the tab or the group that the left button drags against a
+    /// side of the strip, which no frame scrolls yet, as when it touched
+    /// that side already and does not move: the frame starts to scroll it
+    /// (subphases 6.4 and 6.5).
     pub fn wants_frame(&self) -> bool {
         self.has_damage() || (self.repeat.is_none() && self.layout.pushed().is_some())
     }
@@ -1587,7 +1587,9 @@ impl TabBar {
     /// that `editing.0` says, if a name is edited, its field, `editing.1`,
     /// goes in the place of the title or of the name. A tab that the left
     /// button drags goes over the others, where the pointer took it, as
-    /// under the pointer if it is not the active one.
+    /// under the pointer if it is not the active one; and so does the label
+    /// of a group that it drags, lighter, alone or with the only tab of the
+    /// group (subphase 6.5).
     pub fn draw<T: Label>(
         &mut self,
         canvas: &mut Canvas<'_>,
