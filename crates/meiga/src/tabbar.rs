@@ -4478,6 +4478,15 @@ mod tests {
             bar.up(&tabs, Button::Left),
             Some(TabAction::ToggleGroup(build))
         );
+        // Within the threshold, but off the label, from its margin to the tab
+        // before it, the button that goes up does nothing (subphase 6.5).
+        bar.moved(&tabs, Point::new(area.left + 1, on_label.y));
+        assert_eq!(down(&mut bar, &tabs, Button::Left), None);
+        bar.moved(&tabs, Point::new(area.left - 2, on_label.y));
+        assert!(!bar.is_dragging());
+        assert_eq!(bar.hover, Some(Target::Tab(id(&tabs, 0))));
+        assert_eq!(bar.up(&tabs, Button::Left), None);
+        bar.moved(&tabs, on_label);
         // Past the threshold, the press drags the group instead: back on its
         // place, the button goes up on the label, and nothing moves, nor
         // collapses (subphase 6.5).
