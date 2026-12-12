@@ -63,8 +63,10 @@ only thing that can be drawn. At the end, the pointer goes back to where it
 was.
 
 It needs PowerShell 7 (pwsh) in the PATH, for the script in the terminal,
-and a threshold of a drag in Windows at least 2 pixels under a quarter of a
-tab, as the default one, 4 pixels: otherwise step 3 stops and says so.
+and a threshold of a drag in Windows at least 3 pixels under a quarter of a
+tab, as the default one, 4 pixels, that keeps the pointer on the label of
+the group and in the row of tabs on either axis: otherwise step 3 stops and
+says so.
 The other tabs run the default profile of meiga, which is PowerShell 7 if
 meiga finds it, and load the profile of PowerShell: the check waits until
 their shells stop using the processor, but a profile that draws something
@@ -517,8 +519,6 @@ function Assert-Nothing([int]$From, [string]$What) {
     }
 }
 
-
-
 # The reports of the script of the first tab.
 function Get-Reports {
     if (-not (Test-Path -LiteralPath $reports)) { return @() }
@@ -710,16 +710,11 @@ function Get-Band {
 # The sizes of the bar, as meiga computes them (see
 # crates/meiga-core/src/ui/tabbar.rs), at the scale of the window: the band
 # above the row of tabs; the row, which starts after the button of the
-# explorer and a gap on each side of it; the room of the row, which the
-# buttons on its right, the room to drag the window and the buttons of the
-# window leave; the buttons that scroll the strip, while the tabs do not
-# fit, on the sides of the room; and the narrowest tab.
+# explorer and a gap on each side of it; and the narrowest tab.
 function Get-Sizes {
     $band = Get-Band
     $row = Get-Scaled 32
     $gap = Get-Scaled 4
-    $lead = 2 * $gap + (Get-Scaled 28)
-    $fixed = $lead + 2 * $gap + (Get-Scaled 28) + (Get-Scaled 24) + (Get-Scaled 45) + 3 * (Get-Scaled 46)
     $client = Get-Client
     [pscustomobject]@{
         Band = $band
@@ -727,9 +722,7 @@ function Get-Sizes {
         # The middle of the height of the tabs, below the gap above them.
         Middle = $band + $gap + [Math]::Floor(($row - $gap) / 2)
         Gap = $gap
-        Lead = $lead
-        Room = $client.Right - $fixed
-        Scroll = Get-Scaled 24
+        Lead = 2 * $gap + (Get-Scaled 28)
         Padding = Get-Scaled 8
         MinTab = Get-Scaled 100
         Bar = New-Rect 0 0 $client.Right ($band + $row)
@@ -761,9 +754,9 @@ function Send-Click($Point) {
     )
 }
 
-# The pointer goes to $Point, on a tab, and the left button goes down there,
-# where it may drag the tab: the check waits until meiga stops drawing after
-# each one.
+# The pointer goes to $Point, on a tab or a label, and the left button goes
+# down there, where it may drag the tab or the group: the check waits until
+# meiga stops drawing after each one.
 function Send-Press($Point) {
     Send-Mouse (Get-Mouse $WM_MOUSEMOVE 0 $Point)
     Wait-Quiet 400
@@ -925,8 +918,8 @@ function Get-TabPoint($Item, $Sizes) {
     [pscustomobject]@{ X = $Item.Left + $Sizes.Padding + 4; Y = $Sizes.Middle }
 }
 
-# The column of a tab of a row, from the band to the bottom of the bar, with
-# the separator on its right.
+# The column of an item of a row, from the band to the bottom of the bar,
+# with the separator on its right, if it is a tab.
 function Get-Column($Item, $Sizes) {
     New-Rect $Item.Left $Sizes.Band ($Item.Right + 1) $Sizes.Height
 }
@@ -1036,11 +1029,17 @@ try {
     Show-Place 5 $order[4] 'Before the click on the label'
     $dx, $dy = @(Get-Threshold)
     $quarter = [Math]::Floor($width / 4)
-    if ($dx + 2 -gt $quarter) {
-        throw "The threshold of a drag of Windows, $dx pixels, is not at least 2 pixels under a quarter of a tab of $width pixels: the check needs a smaller one."
+    if ($dx + 3 -gt $quarter) {
+        throw "The threshold of a drag of Windows, $dx pixels, is not at least 3 pixels under a quarter of a tab of $width pixels: the check needs a smaller one."
+    }
+    if ($sizes.Middle - $dy -lt $sizes.Band -or $sizes.Middle + $dy -ge $sizes.Height) {
+        throw "The vertical threshold of a drag of Windows, $dy pixels, takes the pointer out of the row of tabs: the check needs a smaller one."
     }
     $label = $row[1]
     $at = Get-Middle $label $sizes
+    if ($at.X + $dx -ge $label.Right -or $at.X - $dx -lt $label.Left) {
+        throw "The threshold of a drag of Windows, $dx pixels, takes the pointer out of the label of the group, of $($label.Right - $label.Left) pixels: the check needs a smaller one."
+    }
     Send-Press $at
     $start = Get-Mark
     Send-Mouse @(
@@ -1050,7 +1049,8 @@ try {
     )
     Assert-Within $start (Get-Column $label $sizes) "The pointer up to the threshold of Windows ($dx x $dy pixels) away from where the left button went down on the label"
     $start = Get-Mark
-    Send-Release $at.X ($at.Y - $dy)
+    Send-Mouse (Get-Drag $at.X $at.Y)
+    Send-Release $at.X $at.Y
     Assert-Drawn $start $sizes.Bar 'The left button up on the label, within the threshold'
     $collapsed = Read-Row 'tab', 'square', 'tab', 'tab'
     Send-Toggle $collapsed[1] $sizes
