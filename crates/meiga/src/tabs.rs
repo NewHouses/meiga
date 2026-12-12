@@ -148,7 +148,8 @@ use crate::view::{self, FONT_FAMILIES, FONT_POINTS, TabTerminal, TerminalView};
 /// on the numeric keypad.
 const VK_MENU: u16 = 0x12;
 
-/// Esc, which puts back a tab that the left button drags on the bar.
+/// Esc, which puts back a tab or a group that the left button drags on the
+/// bar.
 const VK_ESCAPE: u16 = 0x1b;
 
 /// The key C, as Windows gives it, which with Ctrl cancels the command line

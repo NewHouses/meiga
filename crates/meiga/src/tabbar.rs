@@ -27,17 +27,19 @@
 //! goes past the threshold of Windows from there (subphase 6.4), as in
 //! Firefox: the tab follows the pointer without animation, always in the
 //! strip, and its gap goes to the place nearest to it, which keeps the
-//! groups whole: a tab outside the groups goes before or after each group,
-//! and a tab of a group, among its tabs. Only what moves is drawn again. The
-//! pointer can leave the bar meanwhile, and the tab only moves along it.
-//! When the pointer pushes the tab against a side of the strip, the strip
-//! scrolls an item at once, and another one every 100 ms, the pace of the
-//! buttons on its sides once they repeat; the tabs that keep their width
-//! keep it. When the button goes up, the tabs move the tab where its gap
-//! is; Esc, which the program does not get, and the loss of the mouse put
-//! it back. Either way, the tab that is shown has to be in view. While the
-//! button is down on a tab, the wheel does nothing, and while it drags it,
-//! the pointer highlights nothing.
+//! groups whole. The tab goes into the group of its gap, as Chrome decides
+//! it, and the only tab of a group drags its group; and from its label, the
+//! button drags a group whole, which the bar shows collapsed meanwhile,
+//! while the other tabs keep their width (subphase 6.5). Only what moves is
+//! drawn again. The pointer can leave the bar meanwhile, and what it drags
+//! only moves along it. When the pointer pushes it against a side of the
+//! strip, the strip scrolls an item at once, and another one every 100 ms,
+//! the pace of the buttons on its sides once they repeat; the tabs that
+//! keep their width keep it. When the button goes up, the tabs move it
+//! where its gap is; Esc, which the program does not get, and the loss of
+//! the mouse put it back. Either way, the tab that is shown has to be in
+//! view. While a button is down on the bar, the wheel does nothing, and
+//! while the left one drags, the pointer highlights nothing.
 //!
 //! Before its title, a tab may have one indicator: that its program ended
 //! without a clean end, or could not start; or, while it is hidden, that its
@@ -148,7 +150,8 @@ pub(crate) const fn group_color(color: GroupColor) -> Rgb {
 /// palette, and their indicators, also the red cross and the bell, which
 /// some colours would hide.
 const GROUP_TEXT: Rgb = Rgb::new(0x20, 0x21, 0x24);
-/// A label under the pointer: its colour, a fifth of the way to white.
+/// A label under the pointer, or of a group that the left button drags: its
+/// colour, a fifth of the way to white.
 const LABEL_HOVERED: u8 = 51;
 /// The selected text of a name that is edited in a label: on its colour,
 /// three tenths of the way to the colour of its text, as dark text stays
@@ -164,9 +167,9 @@ const COUNTER_HOVERED: u8 = 85;
 /// While the left button stays down on a button that scrolls the tabs, and
 /// the pointer on it, they scroll another item after `FIRST_REPEAT`, as the
 /// scroll bar of the terminal, and then after each `REPEAT`, as the
-/// buttons of Windows Terminal. While the pointer pushes a dragged tab
-/// against a side of the strip, the strip scrolls an item at once, and then
-/// another one after each `REPEAT` (subphase 6.4).
+/// buttons of Windows Terminal. While the pointer pushes a dragged tab or
+/// group against a side of the strip, the strip scrolls an item at once,
+/// and then another one after each `REPEAT` (subphases 6.4 and 6.5).
 const FIRST_REPEAT: Duration = Duration::from_millis(250);
 const REPEAT: Duration = Duration::from_millis(100);
 
@@ -344,8 +347,9 @@ struct Style<'a> {
     /// The field where its name is edited, which goes in the place of its
     /// title.
     field: Option<&'a View<'a>>,
-    /// The colour of its group, if it is the active tab of a group: the
-    /// colour of the stroke around it.
+    /// The colour of its group, if it is the active tab of a group, or,
+    /// while the pointer drags it alone, of the group of its gap (subphase
+    /// 6.5): the colour of the stroke around it.
     group: Option<Rgb>,
 }
 
@@ -781,8 +785,8 @@ impl TabBar {
     /// dropped a group, which the layout shows where it was dragged until
     /// then; and scrolls the tabs so that the one that is shown is in view,
     /// if it has to be, and the bar is not frozen, nor does the left button
-    /// drag a tab, until it drops it. With the same row, a label whose
-    /// first indicator of the hidden tabs changed is drawn again.
+    /// drag a tab or a group, until it drops it. With the same row, a label
+    /// whose first indicator of the hidden tabs changed is drawn again.
     pub fn settle<T: Label>(&mut self, tabs: &model::Window<T>) {
         mem::swap(&mut self.hidden, &mut self.hidden_before);
         self.take_row(tabs);
@@ -4724,7 +4728,8 @@ mod tests {
         bar.layout().tab_order().collect()
     }
 
-    /// The left button goes down where the pointer is, at `at`, on a tab.
+    /// The left button goes down where the pointer is, at `at`, on a tab or
+    /// on the label of a group.
     fn press(bar: &mut TabBar, tabs: &model::Window<String>, at: Point) -> Option<TabAction> {
         bar.moved(tabs, at);
         down(bar, tabs, Button::Left)
