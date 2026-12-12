@@ -6403,6 +6403,23 @@ mod tests {
         // The cross, a blank cell and the name.
         assert_eq!(bar.layout().label_text(0).unwrap().width(), 4 * cell);
         assert_eq!(bar.hidden[0], Some(Indicator::Ended));
+        // So they are drawn on the lighter chip: nothing in the blank cell.
+        let pixels = draw(&mut bar, &tabs);
+        let lighter = group_color(GroupColor::Blue).mix(WHITE, LABEL_HOVERED);
+        let text = bar.layout().label_text(0).unwrap();
+        let cells = |from: u32, to: u32| Rect {
+            left: text.left + (from * cell) as i32,
+            right: text.left + (to * cell) as i32,
+            ..text
+        };
+        assert!(text_in(&pixels, cells(0, 1), GROUP_TEXT, lighter));
+        let blank = cells(1, 2);
+        for y in blank.top..blank.bottom {
+            for x in blank.left..blank.right {
+                assert_eq!(at(&pixels, x as usize, y as usize), pixel(lighter));
+            }
+        }
+        assert!(text_in(&pixels, cells(2, 4), GROUP_TEXT, lighter));
         assert!(bar.cancel_drag(&tabs));
         assert_eq!(bar.layout().label_text(0).unwrap().width(), 2 * cell);
         assert_eq!(bar.hidden[0], None);
