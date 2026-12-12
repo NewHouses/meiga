@@ -706,15 +706,16 @@ impl TabBar {
     }
 
     /// Tabs opened or closed, but not one alone: [`TabBar::tab_closed`].
-    /// The tabs get their width again, also if they kept it, and the one
-    /// that is shown has to be in view. A tab that the left button drags
-    /// goes on in the new row, if the bar still shows it.
+    /// The tabs get their width again, also if they kept it, but while the
+    /// left button drags a group by its label, until it drops it (see
+    /// `keeps_widths`), and the one that is shown has to be in view. A tab
+    /// or a group that the left button drags goes on in the new row, if the
+    /// bar still shows it.
     pub fn tabs_changed<T: Label>(&mut self, tabs: &model::Window<T>) {
         self.closing = None;
         self.frozen = false;
         self.reveal = true;
-        self.take_row(tabs);
-        self.layout.set_row(self.row.iter().copied());
+        self.take_new_row(tabs);
         self.redrag(tabs);
         self.relayout(tabs);
     }
@@ -722,14 +723,13 @@ impl TabBar {
     /// The groups changed: one collapsed or expanded, from its label or its
     /// counter, or got another name, colour or tabs; or the name of a group
     /// is edited in its label from now on, or no longer. The tabs get their
-    /// width again, also if they kept it, and the strip keeps its scroll, as
-    /// far as it can, so that the label stays under the pointer, as after
-    /// the wheel.
+    /// width again, also if they kept it, but while the left button drags a
+    /// group by its label, and the strip keeps its scroll, as far as it can,
+    /// so that the label stays under the pointer, as after the wheel.
     pub fn groups_changed<T: Label>(&mut self, tabs: &model::Window<T>) {
         self.closing = None;
         self.frozen = false;
-        self.take_row(tabs);
-        self.layout.set_row(self.row.iter().copied());
+        self.take_new_row(tabs);
         self.redrag(tabs);
         self.relayout(tabs);
     }
@@ -6266,5 +6266,36 @@ mod tests {
         assert_eq!(bar.layout().dragged_group(), None);
         assert_eq!(damage(&mut bar), [WHOLE]);
         assert_eq!(bar.layout().label(1), Some(Rect::new(320, 8, 340, 28)));
+    }
+
+    #[test]
+    fn the_other_tabs_keep_their_width_while_a_group_is_dragged_and_the_row_changes() {
+        // "build" dragged by its label: the other tabs keep their width,
+        // 127, also when the last tab closes by itself, with its group, and
+        // when another tab opens, and the label stays under the pointer.
+        let (mut bar, mut tabs, _) = groups();
+        press_build(&mut bar, &tabs);
+        bar.moved(&tabs, Point::new(179, 18));
+        assert_eq!(bar.layout().tab_width(), 127);
+        assert!(tabs.close(id(&tabs, 4)).is_ok());
+        bar.tab_closed(&tabs, 4);
+        assert!(bar.is_dragging());
+        assert_eq!(bar.layout().tab_width(), 127);
+        assert_eq!(bar.layout().label(0), Some(Rect::new(176, 8, 223, 28)));
+        tabs.open("top".to_owned());
+        bar.tabs_changed(&tabs);
+        assert!(bar.is_dragging());
+        assert_eq!(bar.layout().tab_width(), 127);
+        assert_eq!(bar.layout().label(0), Some(Rect::new(176, 8, 223, 28)));
+        // And when the groups change: the fourth tab, outside the groups,
+        // goes into a new group, which is collapsed. Once the group is put
+        // back, four tabs and two labels in 736 pixels: (736 - 63 - 36) / 4.
+        let other = tabs.new_group(id(&tabs, 3)).unwrap();
+        tabs.collapse_group(other).unwrap();
+        bar.groups_changed(&tabs);
+        assert!(bar.is_dragging());
+        assert_eq!(bar.layout().tab_width(), 127);
+        assert!(bar.cancel_drag(&tabs));
+        assert_eq!(bar.layout().tab_width(), 159);
     }
 }
