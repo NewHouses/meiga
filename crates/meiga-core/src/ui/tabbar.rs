@@ -902,8 +902,9 @@ impl Layout {
     /// The part of the bar at `at`, or `None` outside the bar. The buttons
     /// of the window take the whole height of the bar, and the tabs and the
     /// other buttons, the whole height of the row of tabs, below the band.
-    /// Only the part of a tab that is in the strip is under the pointer. A
-    /// tab that the pointer drags is in its gap, not where it is drawn.
+    /// Only the part of a tab that is in the strip is under the pointer.
+    /// What the pointer drags is in its gap, not where it is drawn, and its
+    /// tabs have no close button there.
     pub fn part_at(&self, at: Point) -> Option<Part> {
         if !self.bar().contains_point(at) {
             return None;
@@ -939,17 +940,21 @@ impl Layout {
         // The last item that starts at the point or before it: the point is
         // on it, if it does not end before it.
         let after = self.slots.partition_point(|slot| slot.left <= from_start);
-        let Some(slot) = after.checked_sub(1).and_then(|last| self.slots.get(last)) else {
+        let Some(last) = after.checked_sub(1) else {
             return Some(Part::Empty);
         };
+        let slot = &self.slots[last];
         if from_start >= slot.left.saturating_add(slot.width.into()) {
             return Some(Part::Empty);
         }
         Some(match slot.item {
             Item::Tab { index, .. } => {
-                // A tab that the pointer drags has its close button where it
-                // is drawn, away from its gap.
-                let on_close = self.dragged() != Some(index)
+                // A tab that the pointer drags, alone or with its group, has
+                // its close button where it is drawn, away from its gap.
+                let dragged = self
+                    .dragged
+                    .is_some_and(|dragged| (dragged.at..dragged.at + dragged.len).contains(&last));
+                let on_close = !dragged
                     && self
                         .close(index)
                         .is_some_and(|close| close.contains_point(at));
@@ -3233,6 +3238,16 @@ mod tests {
         row.extend((3..10).map(alone));
         let mut layout = with_row(&row);
         assert_eq!(layout.max_scroll(), 348);
+        // The tabs of the group dragged whole are in their gap, without their
+        // close buttons, as a dragged tab: even where the second one is
+        // drawn on it, before the pointer moves.
+        let close = layout.close(1).unwrap();
+        let on_close = Point::new(close.left + 1, close.top + 1);
+        assert_eq!(layout.part_at(on_close), Some(Part::Close(1)));
+        layout.drag_group(0, 68);
+        assert_eq!(layout.close(1), Some(close));
+        assert_eq!(layout.part_at(on_close), Some(Part::Tab(1)));
+        layout.cancel_drag();
         layout.drag_group(0, 2000);
         assert_eq!(layout.label(0), Some(Rect::new(420, 8, 440, 28)));
         // Its tabs are not dragged on their own: the first one does not go
