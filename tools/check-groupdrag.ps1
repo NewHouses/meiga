@@ -47,6 +47,13 @@ It checks, with what each step draws, as the frame log tells, that
   only its label;
 - the only tab of a group drags the group, with its label, to the start of
   the row;
+- once the middle button closes a tab, the other tabs keep their width
+  while the left button drags a group, also when Windows says that the
+  pointer left the window, which it says at once with the pointer of the
+  system out of it, also while meiga holds the mouse (ADR 0047, decision
+  11, and ADR 0048, decision 6): the group goes where it would go with
+  those widths, and the tabs get their width once the pointer leaves the
+  bar, after the drop;
 - while nothing changes, nothing is drawn;
 - the window closes, and meiga.exe ends with exit code 0.
 
@@ -299,6 +306,9 @@ $WM_MOUSEMOVE = 0x0200
 $WM_LBUTTONDOWN = 0x0201
 $WM_LBUTTONUP = 0x0202
 $MK_LBUTTON = 0x0001
+$WM_MBUTTONDOWN = 0x0207
+$WM_MBUTTONUP = 0x0208
+$MK_MBUTTON = 0x0010
 $WM_KEYDOWN = 0x0100
 $WM_KEYUP = 0x0101
 $VK_ESCAPE = 0x1B
@@ -1262,7 +1272,48 @@ try {
     $row = Read-Row 'square', 'tab', 'tab', 'tab', 'tab', 'tab'
     Write-Host "OK: the only tab of a group drags its group, with its label, and the button up at the start of the row moves the group first ($(Show-Row $row))."
 
-    # 11. Nothing changes: nothing is drawn.
+    # 11. The tab before the last one closes with the middle button, and the
+    # others keep their width while the pointer stays on the bar, with the
+    # last one in its place (ADR 0025: closing the last tab would give them
+    # their width at once). In the same messages, so that nothing comes
+    # between them, the left button goes down on the label of the group, and
+    # drags it a pixel past the threshold: then Windows says that the pointer
+    # left the window, as it does with the pointer of the system out of it,
+    # also while meiga holds the mouse. The tabs keep their width meanwhile
+    # (ADR 0047, decision 11, and ADR 0048, decision 6): three quarters of a
+    # tab to the right, the label is nearer the place after the first tab
+    # than its own one, as it would not be with the tabs widened, and the
+    # button up moves the group there. Then the pointer leaves the bar, and
+    # the tabs get their width.
+    $label = $row[0]
+    $closed = $row[4]
+    $tab = $row[2].Right - $row[2].Left
+    $at = Get-Middle $label $sizes
+    $far = [Math]::Floor(3 * $tab / 4)
+    $close = Get-TabPoint $closed $sizes
+    Send-Mouse @(
+        Get-Mouse $WM_MOUSEMOVE 0 $close
+        Get-Mouse $WM_MBUTTONDOWN $MK_MBUTTON $close
+        Get-Mouse $WM_MBUTTONUP 0 $close
+        Get-Mouse $WM_MOUSEMOVE 0 $at
+        Get-Mouse $WM_LBUTTONDOWN $MK_LBUTTON $at
+        Get-Drag ($at.X + $dx + 1) $at.Y
+    )
+    Wait-Ended $order[4] 'The program of the tab before the last one, which the middle button closed'
+    $programs = @($programs | Where-Object { $_ -ne $order[4] })
+    Wait-Quiet 400
+    Send-Mouse (Get-Drag ($at.X + $far) $at.Y)
+    Wait-Quiet 400
+    Send-Release ($at.X + $far) $at.Y
+    $expected = @($order[0], $order[2], $order[3], $order[1])
+    Assert-Order $expected 'After the drop of the group after the first tab, with the tabs that kept their width'
+    $row = Read-Row 'tab', 'square', 'tab', 'tab', 'tab'
+    if ($row[0].Right - $row[0].Left -le $tab) {
+        throw "Once the pointer left the bar, the tabs did not get their width, wider than $tab pixels: $(Show-Row $row)."
+    }
+    Write-Host "OK: once the middle button closes the tab before the last one, the other tabs keep their width, $tab pixels, while the left button drags the group, also when Windows says that the pointer left the window: $far pixels to the right, the label goes after the first tab, and the tabs get their width once the pointer leaves the bar ($(Show-Row $row))."
+
+    # 12. Nothing changes: nothing is drawn.
     Wait-Still
     $start = Get-Mark
     Start-Sleep -Seconds 1
@@ -1273,7 +1324,7 @@ try {
     }
     Write-Host 'OK: while nothing changes, nothing is drawn (1 s).'
 
-    # 12. The window closes, with the programs of its tabs.
+    # 13. The window closes, with the programs of its tabs.
     $null = $process.CloseMainWindow()
     if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
         throw "$exe was still running $TimeoutSeconds s after its window was asked to close."
