@@ -1209,16 +1209,19 @@ impl TabBar {
 
     /// The pointer left the bar, or the window. Tabs that kept their width
     /// get it again, and so does the label that kept the room of its name;
-    /// but not while the left button drags a group by its label, until it
-    /// drops it (see `keeps_widths`): Windows says that the pointer left
-    /// the window also while meiga holds the mouse.
+    /// but not while the left button drags a tab or a group, until it drops
+    /// it (ADR 0047, decision 11, and `keeps_widths`): Windows says that the
+    /// pointer left the window also while meiga holds the mouse.
     pub fn left<T: Label>(&mut self, tabs: &model::Window<T>) {
         self.pointer = None;
         self.closing = None;
         self.set_hover(tabs, None);
+        if self.is_dragging() {
+            return;
+        }
         if self.kept.take().is_some() {
             self.groups_changed(tabs);
-        } else if self.dragged_group.is_none() {
+        } else {
             self.thaw(tabs);
         }
     }
@@ -4152,6 +4155,36 @@ mod tests {
     }
 
     #[test]
+    fn a_label_that_keeps_the_room_of_its_name_keeps_it_while_a_tab_is_dragged() {
+        // The name of "build" is edited, and the left button goes down on the
+        // first tab: the label keeps its room, also while the tab is dragged
+        // and the pointer leaves the window, which Windows says while meiga
+        // holds the mouse. Once the tab is put back, and the pointer leaves
+        // the bar, the label gets the width of its name.
+        let (mut bar, mut tabs, build) = groups();
+        bar.set_editing(&tabs, Some(build));
+        let wide = bar.layout().label(0).unwrap();
+        bar.moved(&tabs, Point::new(100, 20));
+        bar.keep_label(&tabs);
+        tabs.rename_group(build, "web").unwrap();
+        bar.set_editing(&tabs, None);
+        bar.settle(&tabs);
+        assert_eq!(bar.layout().label(0), Some(wide));
+        press(&mut bar, &tabs, Point::new(100, 20));
+        bar.moved(&tabs, Point::new(300, 20));
+        assert!(bar.is_dragging());
+        bar.left(&tabs);
+        assert!(bar.is_dragging());
+        assert_eq!(bar.layout().label(0).unwrap().width(), wide.width());
+        assert!(bar.cancel_drag(&tabs));
+        assert_eq!(bar.up(&tabs, Button::Left), None);
+        assert_eq!(bar.layout().label(0).unwrap().width(), wide.width());
+        bar.left(&tabs);
+        let cell = bar.cell().width;
+        assert_eq!(bar.layout().label_text(0).unwrap().width(), 3 * cell);
+    }
+
+    #[test]
     fn the_strip_scrolls_to_a_label_for_its_menu_or_its_name() {
         let (mut bar, mut tabs) = many(10);
         tabs.new_group(id(&tabs, 9)).unwrap();
@@ -5193,11 +5226,19 @@ mod tests {
     #[test]
     fn the_tabs_that_keep_their_width_keep_it_while_a_tab_is_dragged() {
         // Four tabs of 184, from 36, 220, 404 and 588: the second one closes
-        // with the mouse, and the others keep their width.
+        // with the mouse, and the others keep their width, also once the
+        // pointer leaves the window while the first one is dragged, which
+        // Windows says while meiga holds the mouse.
         let (mut bar, mut tabs) = bar(&["a", "b", "c", "d"]);
         bar.moved(&tabs, Point::new(388, 18));
         close_with_mouse(&mut bar, &mut tabs, 1);
         press(&mut bar, &tabs, Point::new(100, 20));
+        bar.moved(&tabs, Point::new(300, 20));
+        assert_eq!(order(&bar), [1, 0, 2]);
+        bar.left(&tabs);
+        assert!(bar.is_dragging());
+        assert!(bar.frozen);
+        assert_eq!(bar.layout().tab_width(), 184);
         bar.moved(&tabs, Point::new(300, 20));
         assert_eq!(order(&bar), [1, 0, 2]);
         // Another one closes: the drag goes on, with the same width.
