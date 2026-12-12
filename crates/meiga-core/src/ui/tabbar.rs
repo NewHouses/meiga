@@ -1612,11 +1612,12 @@ impl Layout {
     /// can go, its gap in the place nearest to it, and a tab in the group of
     /// its gap: after the pointer moved, or the widths of the row or its
     /// scroll changed. It stays between the first and the last of its
-    /// places, and in the strip. Returns the columns of the items that
-    /// moved, from where the gap was to where it is, with the separator
-    /// after them, as far as they are in the strip, and, if a tab changed
-    /// its group, its gap and where it is drawn; or nothing, if neither
-    /// changed.
+    /// places, and in the strip, which comes first: what is wider than the
+    /// strip starts at its left side, even past its last place. Returns the
+    /// columns of the items that moved, from where the gap was to where it
+    /// is, with the separator after them, as far as they are in the strip,
+    /// and, if a tab changed its group, its gap and where it is drawn; or
+    /// nothing, if neither changed.
     fn redrag(&mut self) -> Rect {
         let Some(mut dragged) = self.dragged else {
             return Rect::EMPTY;
@@ -3242,6 +3243,26 @@ mod tests {
         layout.drag_group(0, -100);
         assert_eq!(layout.label(0), Some(Rect::new(68, 8, 88, 28)));
         assert_eq!(layout.pushed(), Some(Side::Left));
+    }
+
+    #[test]
+    fn a_dragged_group_wider_than_the_strip_shows_its_start_in_it() {
+        // The label of a group, its seven tabs and three more: a row of 1036
+        // in a strip of 688, from 60 to 748. The group, 736 wide, does not
+        // fit in the strip: its label stays at the left side of the strip,
+        // even past the last place of the group, at 300 of the row.
+        let mut row = vec![label(0, 0)];
+        row.extend((0..7).map(|index| grouped(index, 0)));
+        row.extend((7..10).map(alone));
+        let mut layout = with_row(&row);
+        layout.drag_group(0, 2000);
+        assert_eq!(layout.label(0), Some(Rect::new(68, 8, 88, 28)));
+        assert_eq!(layout.drop_after(), None);
+        assert_eq!(layout.pushed(), Some(Side::Right));
+        assert!(layout.scroll_by(1000));
+        assert_eq!(layout.label(0), Some(Rect::new(68, 8, 88, 28)));
+        assert_eq!(layout.drop_after(), Some(alone(9)));
+        assert_eq!(layout.pushed(), None);
     }
 
     #[test]
