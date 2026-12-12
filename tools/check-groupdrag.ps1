@@ -376,7 +376,11 @@ $steps = @(
     { "keys $(Read-Keys)" }
 )
 foreach ($step in $steps) {
-    if (-not $go.WaitOne(60000)) { exit 1 }
+    # Before the first keys, the check opens two tabs, waits for their
+    # shells and walks the row several times, which in CI takes more than a
+    # minute: it waits up to 10 min for each step, and then ends with exit
+    # code 1, if the check stopped without closing the window.
+    if (-not $go.WaitOne(600000)) { exit 1 }
     [IO.File]::AppendAllText($Log, "$(& $step)`n")
     $null = $done.Set()
 }
