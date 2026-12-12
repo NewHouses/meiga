@@ -763,8 +763,9 @@ impl TabBar {
 
     /// The tabs moved the tab that the left button dropped, where the bar
     /// shows it already, or the group that it dropped, which the bar shows
-    /// where it was until then (subphase 6.5): the bar takes their row
-    /// again if it changed, the tabs that kept their width keep it, the
+    /// where the pointer dropped it until then (subphase 6.5): the bar takes
+    /// their row again if it changed, and always after a group (see
+    /// [`TabBar::settle`]), the tabs that kept their width keep it, the
     /// pointer highlights again what is under it, and the tab comes into
     /// view if it is the one that is shown, or the group has it. If they
     /// did not move the tab there, the bar takes their row again too.
@@ -776,15 +777,20 @@ impl TabBar {
 
     /// Before a frame: takes the row of tabs again, if it changed, as when
     /// another tab is shown next to its collapsed group, or the indicator of
-    /// a tab that a collapsed group hides changes; and scrolls the tabs so
-    /// that the one that is shown is in view, if it has to be, and the bar
-    /// is not frozen, nor does the left button drag a tab, until it drops
-    /// it. With the same row, a label whose first indicator of the hidden
-    /// tabs changed is drawn again.
+    /// a tab that a collapsed group hides changes, or the left button
+    /// dropped a group, which the layout shows where it was dragged until
+    /// then; and scrolls the tabs so that the one that is shown is in view,
+    /// if it has to be, and the bar is not frozen, nor does the left button
+    /// drag a tab, until it drops it. With the same row, a label whose
+    /// first indicator of the hidden tabs changed is drawn again.
     pub fn settle<T: Label>(&mut self, tabs: &model::Window<T>) {
         mem::swap(&mut self.hidden, &mut self.hidden_before);
         self.take_row(tabs);
-        if !self.layout.has_row(&self.row) {
+        // A group dropped after others of the same shape leaves a row with
+        // the same items, which mean other tabs now (subphase 6.5).
+        let dropped = !self.is_dragging()
+            && (self.layout.dragged().is_some() || self.layout.dragged_group().is_some());
+        if dropped || !self.layout.has_row(&self.row) {
             if self.keeps_widths() {
                 self.layout.keep_widths(self.row.iter().copied());
             } else {
@@ -6202,5 +6208,63 @@ mod tests {
         assert!(bar.cancel_drag(&tabs));
         bar.settle(&tabs);
         assert_eq!(bar.layout().scroll(), scroll);
+    }
+
+    #[test]
+    fn a_group_dropped_past_one_of_the_same_shape_is_no_longer_dragged() {
+        // Two groups without a name, of a tab each, after the first tab:
+        // tab 0 from 36 to 257, the first label to 293, tab 1 to 514, the
+        // second label to 550, and tab 2 to 771. Tab 1, the only one of its
+        // group, dragged past the other group: once the tabs move its group
+        // there, the row has the same items as before, which mean other
+        // tabs now. The bar takes it again, which draws the whole bar, and
+        // the next drag drags only what the button goes down on.
+        let (mut bar, mut tabs) = three();
+        let first = tabs.new_group(id(&tabs, 1)).unwrap();
+        tabs.new_group(id(&tabs, 2)).unwrap();
+        bar.tabs_changed(&tabs);
+        assert_eq!(bar.layout().tab(1), Rect::new(293, 4, 514, 32));
+        assert_eq!(bar.layout().tab(2), Rect::new(550, 4, 771, 32));
+        press(&mut bar, &tabs, Point::new(350, 20));
+        bar.moved(&tabs, Point::new(607, 20));
+        assert_eq!(bar.layout().dragged_group(), Some(0));
+        assert_eq!(
+            bar.up(&tabs, Button::Left),
+            Some(TabAction::MoveGroup(first, 2))
+        );
+        tabs.move_group(first, 2).unwrap();
+        damage(&mut bar);
+        bar.tab_moved(&tabs);
+        assert_eq!(bar.layout().dragged(), None);
+        assert_eq!(bar.layout().dragged_group(), None);
+        assert_eq!(damage(&mut bar), [WHOLE]);
+        assert_eq!(bar.layout().tab(1), Rect::new(293, 4, 514, 32));
+        press(&mut bar, &tabs, Point::new(100, 20));
+        bar.moved(&tabs, Point::new(110, 20));
+        assert_eq!(bar.layout().dragged(), Some(0));
+        assert_eq!(bar.layout().dragged_group(), None);
+        // And two collapsed groups without the tab that is shown: the label
+        // of the first one, from 276 to 312, dragged past the other one,
+        // to 348.
+        let (mut bar, mut tabs) = three();
+        let first = tabs.new_group(id(&tabs, 1)).unwrap();
+        let second = tabs.new_group(id(&tabs, 2)).unwrap();
+        tabs.collapse_group(first).unwrap();
+        tabs.collapse_group(second).unwrap();
+        bar.groups_changed(&tabs);
+        assert_eq!(bar.layout().label(0), Some(Rect::new(284, 8, 304, 28)));
+        assert_eq!(bar.layout().label(1), Some(Rect::new(320, 8, 340, 28)));
+        press(&mut bar, &tabs, Point::new(294, 18));
+        bar.moved(&tabs, Point::new(330, 18));
+        assert_eq!(
+            bar.up(&tabs, Button::Left),
+            Some(TabAction::MoveGroup(first, 2))
+        );
+        tabs.move_group(first, 2).unwrap();
+        damage(&mut bar);
+        bar.tab_moved(&tabs);
+        assert_eq!(bar.layout().dragged_group(), None);
+        assert_eq!(damage(&mut bar), [WHOLE]);
+        assert_eq!(bar.layout().label(1), Some(Rect::new(320, 8, 340, 28)));
     }
 }
