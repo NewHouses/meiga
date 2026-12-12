@@ -919,7 +919,8 @@ function Get-TabPoint($Item, $Sizes) {
 }
 
 # The column of an item of a row, from the band to the bottom of the bar,
-# with the separator on its right, if it is a tab.
+# and the pixel after it: the separator on the right of a tab, which
+# belongs to the next one.
 function Get-Column($Item, $Sizes) {
     New-Rect $Item.Left $Sizes.Band ($Item.Right + 1) $Sizes.Height
 }
@@ -1022,10 +1023,10 @@ try {
 
     # 3. The last tab, outside the group, is shown. The left button down on
     # the label of the group, and the pointer up to the threshold of Windows
-    # away on either axis: only the label can be drawn. When the button goes
-    # up there, the group collapses, as with a click, which draws the whole
-    # bar: the row has the first tab, the label and the two tabs outside the
-    # group. A click on the label expands it again.
+    # away on either axis: only the label can be drawn. Back where it went
+    # down, the button goes up, and the group collapses, as with a click,
+    # which draws the whole bar: the row has the first tab, the label and the
+    # two tabs outside the group. A click on the label expands it again.
     Show-Place 5 $order[4] 'Before the click on the label'
     $dx, $dy = @(Get-Threshold)
     $quarter = [Math]::Floor($width / 4)
