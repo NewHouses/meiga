@@ -151,7 +151,7 @@ fn run(window: &mut Window<String>, names: &mut Names, words: &[&str]) -> Outcom
             match window.move_tab_into(id, position - 1, group) {
                 Err(Error::OutOfRange { count, .. }) => out_of_range(position, count),
                 Err(Error::SplitsGroup { .. }) => {
-                    Outcome::Message(format!("Position {position} is inside another group."))
+                    Outcome::Message(format!("Position {position} is inside a group."))
                 }
                 Err(Error::ApartFromGroup { .. }) => Outcome::Message(format!(
                     "Position {position} is apart from the other tabs of that group."
