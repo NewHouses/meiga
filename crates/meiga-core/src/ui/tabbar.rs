@@ -1181,16 +1181,21 @@ impl Layout {
     }
 
     /// The index of the tab that the pointer drags, if it drags one, alone
-    /// or with its group, of which it is the only tab.
+    /// or with its group, of which it is the only tab: none of the tabs of a
+    /// group with more tabs that it drags whole.
     pub fn dragged(&self) -> Option<usize> {
         let dragged = self.dragged?;
-        self.slots
-            .get(dragged.at..dragged.at + dragged.len)?
-            .iter()
-            .find_map(|slot| match slot.item {
-                Item::Tab { index, .. } => Some(index),
-                Item::Label { .. } | Item::Counter { .. } => None,
-            })
+        let mut tab = None;
+        for slot in self.slots.get(dragged.at..dragged.at + dragged.len)? {
+            match slot.item {
+                Item::Tab { index, .. } if tab.is_none() => tab = Some(index),
+                // Another tab of the group, or the counter of its hidden
+                // ones.
+                Item::Tab { .. } | Item::Counter { .. } => return None,
+                Item::Label { .. } => {}
+            }
+        }
+        tab
     }
 
     /// The index of the group that the pointer drags whole, from its label
@@ -3083,6 +3088,13 @@ mod tests {
         assert_eq!(layout.tab_order().collect::<Vec<_>>(), [0, 4, 2]);
         assert_eq!(layout.drop_after(), Some(alone(0)));
         assert_eq!(layout.dragged_into(), None);
+        layout.cancel_drag();
+        // The group dragged whole by its label, with its active tab and its
+        // counter: the tab does not go on with the drag on its own.
+        layout.drag_group(0, 300);
+        assert_eq!(layout.dragged_group(), Some(0));
+        assert_eq!(layout.dragged(), None);
+        assert_eq!(layout.drag(2, 300), [Rect::EMPTY; 3]);
         // A group collapsed without the active tab has only its label: a tab
         // goes right after it, outside it. The label is 63 wide, from 276.
         let mut layout = with_row(&[alone(0), folded(0, 35), alone(3)]);
@@ -3215,6 +3227,10 @@ mod tests {
         assert_eq!(layout.max_scroll(), 348);
         layout.drag_group(0, 2000);
         assert_eq!(layout.label(0), Some(Rect::new(420, 8, 440, 28)));
+        // Its tabs are not dragged on their own: the first one does not go
+        // on with the drag of the group.
+        assert_eq!(layout.dragged(), None);
+        assert_eq!(layout.drag(0, 100), [Rect::EMPTY; 3]);
         assert_eq!(layout.tab(2), Rect::new(648, 4, 748, 32));
         assert_eq!(layout.drop_after(), Some(alone(6)));
         assert_eq!(layout.pushed(), Some(Side::Right));
