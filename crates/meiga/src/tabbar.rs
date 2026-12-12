@@ -854,8 +854,11 @@ impl TabBar {
                 current = group.and_then(|id| {
                     let at = tabs.groups().iter().position(|group| group.id() == id)?;
                     let group = &tabs.groups()[at];
-                    let collapsed = group.is_collapsed() || self.dragged_group == Some(id);
-                    let hidden = collapsed.then(|| hidden_indicator(tabs, id)).flatten();
+                    let dragged = self.dragged_group == Some(id);
+                    let collapsed = group.is_collapsed() || dragged;
+                    let hidden = collapsed
+                        .then(|| hidden_indicator(tabs, id, dragged))
+                        .flatten();
                     self.hidden[at] = hidden;
                     let indicator = hidden.map(Indicator::cells);
                     let name = text::width(group.name());
@@ -1927,8 +1930,9 @@ impl TabBar {
             self.draw_field(canvas, at, field, GROUP_TEXT, fill, selection);
             return;
         }
-        let indicator = (group.is_collapsed() || self.dragged_group == Some(id))
-            .then(|| hidden_indicator(tabs, id))
+        let dragged = self.dragged_group == Some(id);
+        let indicator = (group.is_collapsed() || dragged)
+            .then(|| hidden_indicator(tabs, id, dragged))
             .flatten();
         let cell = self.font.cell();
         // A cell is a few dozen pixels.
@@ -2373,14 +2377,19 @@ fn rescale(pixels: i32, from: u32, to: u32) -> i32 {
 }
 
 /// The indicator that the label of the collapsed group `id` shows: the
-/// first one, by their order, of its tabs that the bar hides, all but the
-/// active tab.
-fn hidden_indicator<T: Label>(tabs: &model::Window<T>, id: GroupId) -> Option<Indicator> {
+/// first one, by their order, of its tabs that the bar hides: all but the
+/// active tab, or all of them while the left button drags the group by its
+/// label, if `dragged` (subphase 6.5).
+fn hidden_indicator<T: Label>(
+    tabs: &model::Window<T>,
+    id: GroupId,
+    dragged: bool,
+) -> Option<Indicator> {
     let active = tabs.active().id();
     tabs.tabs()
         .get(tabs.group_range(id)?)?
         .iter()
-        .filter(|tab| tab.id() != active)
+        .filter(|tab| dragged || tab.id() != active)
         .filter_map(|tab| tab.content().indicator())
         .min()
 }
@@ -6297,5 +6306,38 @@ mod tests {
         assert_eq!(bar.layout().tab_width(), 127);
         assert!(bar.cancel_drag(&tabs));
         assert_eq!(bar.layout().tab_width(), 159);
+    }
+
+    #[test]
+    fn the_label_of_a_dragged_group_shows_the_indicator_of_the_tab_that_is_shown_too() {
+        // The group "ab" of the second and the third tabs, and the second one
+        // shown, whose program ended: while the label drags the group, which
+        // hides that tab too, the label shows its cross before the name, and
+        // no longer once the group is put back.
+        let mut tabs = model::Window::new(Marked("pwsh", None));
+        tabs.open(Marked("cmd", Some(Indicator::Ended)));
+        tabs.open(Marked("wsl", None));
+        let group = tabs.new_group(id(&tabs, 1)).unwrap();
+        tabs.add_to_group(id(&tabs, 2), group).unwrap();
+        tabs.rename_group(group, "ab").unwrap();
+        tabs.activate(id(&tabs, 1)).unwrap();
+        let fonts = FontSystem::new().unwrap();
+        let mut bar = TabBar::new(&fonts, 96, 1015, tabs.tab_count(), MAXIMIZED).unwrap();
+        bar.tabs_changed(&tabs);
+        let cell = bar.cell().width;
+        assert_eq!(bar.layout().label_text(0).unwrap().width(), 2 * cell);
+        let chip = bar.layout().label(0).unwrap();
+        let (x, y) = left_middle(chip, 3);
+        bar.moved(&tabs, Point::new(x as i32, y as i32));
+        down(&mut bar, &tabs, Button::Left);
+        bar.moved(&tabs, Point::new(x as i32 + 5, y as i32));
+        assert!(bar.is_dragging());
+        assert!(!bar.layout().shows(1));
+        // The cross, a blank cell and the name.
+        assert_eq!(bar.layout().label_text(0).unwrap().width(), 4 * cell);
+        assert_eq!(bar.hidden[0], Some(Indicator::Ended));
+        assert!(bar.cancel_drag(&tabs));
+        assert_eq!(bar.layout().label_text(0).unwrap().width(), 2 * cell);
+        assert_eq!(bar.hidden[0], None);
     }
 }
