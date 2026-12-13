@@ -73,9 +73,10 @@ pub const VERSION: i64 = 1;
 /// user: `%LOCALAPPDATA%\meiga\session.toml`.
 pub const FILE: &str = "session.toml";
 
-/// Where the window is: its rectangle while it is not maximized, in pixels
-/// of the screen, as Windows gives it, and whether it is maximized. A
-/// minimized window keeps how it was before.
+/// Where the window is: its rectangle while it is not maximized, in pixels,
+/// in the coordinates of the work area, which leave out the taskbar, as
+/// Windows gives it, and whether it is maximized. A minimized window keeps
+/// how it was before.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Placement {
     pub x: i32,
@@ -754,7 +755,7 @@ impl Reader<'_> {
         }
     }
 
-    /// A coordinate of the screen, if `value` is an integer that fits.
+    /// A coordinate of the window, if `value` is an integer that fits.
     fn coordinate(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<i32> {
         let number = self.integer(key, value)?;
         let coordinate = i32::try_from(number).ok();
@@ -893,6 +894,7 @@ fn tabs(count: usize) -> String {
         format!("{count} tabs")
     }
 }
+
 /// When meiga saves the session: 2 s after the first change that it did
 /// not save yet, as Chrome does, which saves 2.5 s after its first pending
 /// change (ADR 0049). The changes that come meanwhile go in the same save,

@@ -3293,7 +3293,6 @@ fn coordinate(pixels: u32) -> i32 {
     i32::try_from(pixels).unwrap_or(i32::MAX)
 }
 
-/// The earlier of two moments, if there is one.
 /// The groups and the tabs of `tabs` in the saved session (ADR 0049): the
 /// tabs in the order of the bar, and the groups in the order of their first
 /// tabs, which the file needs, whatever the order in which the model keeps
@@ -3323,6 +3322,7 @@ fn saved_tabs(tabs: &model::Window<Tab>) -> (Vec<saved::Group>, Vec<saved::Tab>)
     (groups, saved)
 }
 
+/// The earlier of two moments, if there is one.
 fn earliest(first: Option<Instant>, second: Option<Instant>) -> Option<Instant> {
     first.into_iter().chain(second).min()
 }

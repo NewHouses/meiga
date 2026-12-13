@@ -8,10 +8,11 @@
 //! without waking up, and of the ones that came meanwhile writes only the
 //! last. It writes a file of its own next to it, `session.toml.<process>.tmp`,
 //! takes it to the disk (`FlushFileBuffers`), and puts it in the place of
-//! `session.toml`: the file is always the old one or the new one, whole,
-//! also after a power cut. If it cannot, nothing shows: the old file stays,
-//! the file of its own goes, and the next change tries again. A text that is
-//! the same as the last one is not written again.
+//! `session.toml`: whoever reads the file finds the old one or the new one,
+//! whole, and the new one is on the disk before it takes the place of the
+//! old one, which a rename alone does not do. If it cannot, nothing shows:
+//! the old file stays, the file of its own goes, and the next change tries
+//! again. A text that is the same as the last one is not written again.
 //!
 //! When the window closes, the window gives the thread its last text, and
 //! stops saving; meiga waits for it before it ends. The same before the
