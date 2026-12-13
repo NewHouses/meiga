@@ -4,12 +4,13 @@ Checks the panel of the explorer of meiga.exe, with the keyboard and with the
 mouse: where it opens, what each change draws, where it goes, the keys that it
 keeps from the program, and when it closes.
 
-.DESCRIPTION Makes a folder with folders and files in the temporary folder, and
-starts meiga.exe there, with its frame log (--trace-frames) and, in its first
-tab, a PowerShell script that does one step at a time, when this check tells it
-to, and reports it in a file. The copies of the tab run the same script, with
-the same arguments: they tell the terminal that their shell is in a folder of
-the folder of the check (OSC 9;9), give their tab a title, tell it in a file of
+.DESCRIPTION
+Makes a folder with folders and files in the temporary folder, and starts
+meiga.exe there, with its frame log (--trace-frames) and, in its first tab, a
+PowerShell script that does one step at a time, when this check tells it to,
+and reports it in a file. The copies of the tab run the same script, with the
+same arguments: they tell the terminal that their shell is in a folder of the
+folder of the check (OSC 9;9), give their tab a title, tell it in a file of
 their own, and end with exit code 0 when the check says so. While the event
 <Name>-shell is there, a copy runs instead an interactive PowerShell, with the
 shell integration of meiga, from the folder meiga in the LOCALAPPDATA of its
