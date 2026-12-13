@@ -718,7 +718,7 @@ Ningún cambio chega a `main` sen pasar por un PR e pola CI:
 ```mermaid
 flowchart LR
     rama["Rama da subfase"] --> pr["Pull request"]
-    pr --> win["Build and test (Windows)<br/>ligazóns · PowerShell 7 · arnés de medición · escenarios<br/>fmt · clippy · ConPTY · test · release<br/>zip · DLL · xanela · presentación · teclado · rato · tamaño · tabs · barra de tabs · menú · nome da tab · perfís · integración coa shell · cartafol e preguntas · atallos · fin dos programas · moitas tabs · barra de título · explorador · grupos · menús dos grupos<br/>arranque · fotogramas · escáner · listaxe · filtro · busca"]
+    pr --> win["Build and test (Windows)<br/>ligazóns · PowerShell 7 · arnés de medición · escenarios<br/>fmt · clippy · ConPTY · test · release<br/>zip · DLL · xanela · presentación · teclado · rato · tamaño · tabs · barra de tabs · menú · nome da tab · perfís · integración coa shell · cartafol e preguntas · atallos · fin dos programas · moitas tabs · barra de título · explorador · grupos · menús dos grupos · arrastre das tabs · arrastre cos grupos<br/>arranque · fotogramas · escáner · listaxe · filtro · busca"]
     pr --> scen["Load scenarios (bash)<br/>ShellCheck · escenarios en bash · integración de bash"]
     pr --> deny["Dependency policy (cargo-deny)<br/>licenzas · vulnerabilidades · orixes"]
     pr -.-> cov["Coverage (Windows)<br/>probas coa cobertura · informe"]
