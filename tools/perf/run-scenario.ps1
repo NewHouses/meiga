@@ -389,9 +389,10 @@ finally {
         }
         $terminalProcess.Dispose()
     }
-    if ($appdata) {
-        Remove-Item -LiteralPath $appdata -Recurse -Force -ErrorAction SilentlyContinue
-        Remove-Item -LiteralPath $localappdata -Recurse -Force -ErrorAction SilentlyContinue
+    foreach ($folder in $appdata, $localappdata) {
+        if ($folder) {
+            Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue
+        }
     }
 }
 
