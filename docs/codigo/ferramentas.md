@@ -1179,6 +1179,7 @@ $cases = @{
         …
         @{ Press = 'Oem7', 'X'; Reads = 'U+0000 Oem7 0', 'U+00B4 X 0', 'U+0078 X 0' }
         @{ Press = 'Oem3'; Reads = 'U+00F1 Oem3 0' }
+        @{ Press = 'Oem2'; Reads = 'U+00E7 Oem2 0' }
         @{ Press = 'AltGr+D2'; Reads = 'U+0040 D2 5' }
         …
     )
