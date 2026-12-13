@@ -548,14 +548,17 @@ impl Reader<'_> {
             // A value that is wrong has its problem.
             _ => None,
         };
-        // A value that is wrong has its problem: the file is refused.
+        // A value that is wrong has its problem: the file is refused. A
+        // `folder` that is wrong does not tell whether `distribution` may be
+        // there.
+        let known = !matches!(folder, Some(None));
         let (folder, distribution) = (folder.flatten(), distribution.flatten());
         let folder = match (folder, distribution) {
             (Some(path), distribution) if path.starts_with('/') => Some(Folder::Linux {
                 path,
                 distribution: distribution.map(|(name, _)| name),
             }),
-            (folder, Some((_, at))) => {
+            (folder, Some((_, at))) if known => {
                 self.problem(
                     at,
                     "`distribution` needs a `folder` of Linux, which starts with /",

@@ -558,7 +558,15 @@ fn only_a_folder_of_linux_has_a_distribution() {
         problem(&changed("distribution = \"Ubuntu\"", "distribution = \"\"")),
         "Line 29, column 16: `distribution` cannot be empty"
     );
-
+    // A wrong `folder` tells only its own problem, also after
+    // `distribution`, which may be right for the folder that it meant.
+    assert_eq!(
+        problem(&changed(
+            "folder = \"/home/ana/web\"\ndistribution = \"Ubuntu\"",
+            "distribution = \"Ubuntu\"\nfolder = 7"
+        )),
+        "Line 29, column 10: `folder` has to be a string, not an integer"
+    );
 }
 
 #[test]
