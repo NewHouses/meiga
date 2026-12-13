@@ -508,11 +508,13 @@ for (int i = 0; i < threads; i++)
 Os fíos están xusto despois da parte fixa do proceso. O contador de cambios de contexto é un enteiro sen signo de 32 bits; `unchecked` reinterpreta os bits sen comprobar o rango.
 
 ```csharp
+/// <summary>Logical processors of the whole machine, in every processor group.</summary>
 public static int ProcessorCount
 {
     get { return GetActiveProcessorCount(AllProcessorGroups); }
 }
 
+/// <summary>Whether this session is a Remote Desktop session.</summary>
 public static bool IsRemoteSession
 {
     get { return GetSystemMetrics(SmRemoteSession) != 0; }
