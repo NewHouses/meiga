@@ -976,6 +976,8 @@ foreach ($argument in '--trace-frames', $log, 'pwsh', '-NoLogo', '-NoProfile', '
         Get-Content -LiteralPath $log | ConvertFrom-Csv
     }
 
+    # Waits until meiga has written nothing for 0.4 s, more than 10 frame
+    # intervals, and returns the lines that it wrote after the first $From.
     function Wait-Quiet([int]$From) {
         …
             elseif (([DateTime]::UtcNow - $since).TotalMilliseconds -ge 400) {
@@ -999,6 +1001,15 @@ foreach ($argument in '--trace-frames', $log, 'pwsh', '-NoLogo', '-NoProfile', '
         }
     }
 
+    function Get-ClientSize {
+        $rect = [Meiga.Tools.PresentCheck+RECT]::new()
+        if (-not [Meiga.Tools.PresentCheck]::GetClientRect($window, [ref]$rect)) {
+            throw "Could not read the size of the window of $exe."
+        }
+        [pscustomobject]@{ Width = $rect.Right - $rect.Left; Height = $rect.Bottom - $rect.Top }
+    }
+
+    # The rectangles of the areas column: "x y w h;x y w h".
     function Get-Areas($Line) {
         foreach ($area in ($Line.areas -split ';' | Where-Object { $_ })) {
             $x, $y, $w, $h = [int[]]($area -split ' ')
