@@ -54,7 +54,7 @@ use crate::sort::insertion_sort_by;
 pub const MAX_SIZE: usize = 1 << 20;
 
 /// The byte order mark of UTF-8, which some editors write at the start.
-const BOM: &[u8] = b"\xef\xbb\xbf";
+pub(crate) const BOM: &[u8] = b"\xef\xbb\xbf";
 
 /// A place in the file: its line and its column, both from 1. The column
 /// counts characters, as editors do.
@@ -473,7 +473,7 @@ impl Reader<'_> {
 }
 
 /// What kind of value `value` is, as the problems say it.
-const fn kind(value: &DeValue<'_>) -> &'static str {
+pub(crate) const fn kind(value: &DeValue<'_>) -> &'static str {
     match value {
         DeValue::String(_) => "a string",
         DeValue::Integer(_) => "an integer",
@@ -486,7 +486,7 @@ const fn kind(value: &DeValue<'_>) -> &'static str {
 }
 
 /// The line and the column of the byte at `offset` in `text`.
-fn position(text: &str, offset: usize) -> Position {
+pub(crate) fn position(text: &str, offset: usize) -> Position {
     let mut offset = offset.min(text.len());
     while !text.is_char_boundary(offset) {
         offset -= 1;
