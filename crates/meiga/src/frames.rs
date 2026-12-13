@@ -170,6 +170,24 @@ impl Frames {
         Ok(window.start_frame_timer(delay)?)
     }
 
+    /// The scene has to be brought up to date at `due`, too, as it would have
+    /// asked if it had been brought up to date now: the frame timer comes
+    /// then, if no frame comes before. No frame now: it would count for the
+    /// pacer, and the next change would wait for the interval. While the
+    /// window is minimized, the scene does what cannot wait, and asks.
+    pub fn wake_at(
+        &mut self,
+        window: &Window,
+        due: Instant,
+        scene: &mut dyn Scene,
+    ) -> Result<(), HandlerError> {
+        if self.minimized {
+            return self.hidden(window, scene);
+        }
+        self.due = Some(self.due.map_or(due, |current| current.min(due)));
+        self.wait_for_scene(window)
+    }
+
     /// The window changed size, or it was minimized or restored.
     pub fn resized(
         &mut self,

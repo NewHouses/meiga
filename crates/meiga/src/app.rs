@@ -195,15 +195,17 @@ impl Handler for App {
     fn event(&mut self, window: &Window, event: Event) -> Result<(), HandlerError> {
         // Each event but the frame timer may change what the saved session
         // keeps: the save comes 2 s after the first one, if the text changed
-        // (ADR 0049). The frame brings the tabs up to date, which tell the
-        // window when.
-        let changed = !matches!(event, Event::FrameTimer)
-            && match &mut self.content {
-                Content::Terminal(tabs) => tabs.may_have_changed(Instant::now()),
-                Content::Bench(_) => false,
-            };
-        if changed {
-            self.frames.changed(window, &mut self.content)?;
+        // (ADR 0049). The frame timer comes then, to bring the tabs up to
+        // date, which save; a frame now would make the frame of the event
+        // wait for the interval.
+        let due = match &mut self.content {
+            Content::Terminal(tabs) if !matches!(event, Event::FrameTimer) => {
+                tabs.may_have_changed(Instant::now())
+            }
+            _ => None,
+        };
+        if let Some(due) = due {
+            self.frames.wake_at(window, due, &mut self.content)?;
         }
         match event {
             Event::Resized { size, minimized } => {
@@ -311,12 +313,12 @@ impl Handler for App {
             // If it ends, meiga waits until the session is written; if the
             // end was cancelled, it saves again.
             Event::EndSession { ending } => {
-                let resumed = match &mut self.content {
+                let due = match &mut self.content {
                     Content::Terminal(tabs) => tabs.session_ended(ending, Instant::now()),
-                    Content::Bench(_) => false,
+                    Content::Bench(_) => None,
                 };
-                if resumed {
-                    self.frames.changed(window, &mut self.content)?;
+                if let Some(due) = due {
+                    self.frames.wake_at(window, due, &mut self.content)?;
                 }
             }
             Event::FrameMouseDown => {

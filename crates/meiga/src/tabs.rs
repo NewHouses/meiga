@@ -970,9 +970,9 @@ impl Tabs {
 
     /// Something may have changed at `now` that the saved session keeps:
     /// each event of the window but the frame timer says so (ADR 0049).
-    /// Returns whether a frame has to bring the tabs up to date, which tells
-    /// the window when to save.
-    pub fn may_have_changed(&mut self, now: Instant) -> bool {
+    /// Returns when the window has to bring the tabs up to date, to save, if
+    /// it did not have to yet.
+    pub fn may_have_changed(&mut self, now: Instant) -> Option<Instant> {
         self.saver.changed(now)
     }
 
@@ -1025,12 +1025,12 @@ impl Tabs {
     /// The session of the user ends, `ending`, or its end was cancelled, at
     /// `now`, after [`Tabs::save_last`] (ADR 0049). If it ends, meiga waits
     /// until the session is written: Windows may end it at any moment
-    /// afterwards. If not, it saves again; returns then whether a frame has
+    /// afterwards. If not, it saves again; returns then when the window has
     /// to bring the tabs up to date, as [`Tabs::may_have_changed`].
-    pub fn session_ended(&mut self, ending: bool, now: Instant) -> bool {
+    pub fn session_ended(&mut self, ending: bool, now: Instant) -> Option<Instant> {
         if ending {
             self.saver.finish();
-            false
+            None
         } else {
             self.saver.resume(now)
         }

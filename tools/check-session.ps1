@@ -994,7 +994,12 @@ try {
     Write-Host "OK: Collapse group, in the menu that Ctrl+Shift+G opens, collapses `"build`" in the file ($(Format-Seconds ($saved.Written - $acted).TotalSeconds) s later)."
 
     # 5. Ctrl+2 shows the second tab of the bar, which the collapsed group
-    # does not hide: the tab of the red group, the fourth one.
+    # does not hide: the tab of the red group, the fourth one. It is the
+    # first event since the last save, which arms the clock of the next one:
+    # its frame comes at once, as after any pause, and does not wait for the
+    # frame interval. More than an interval after the last save, which
+    # brought the tabs up to date as a frame does.
+    Start-Sleep -Milliseconds 100
     $acted = [DateTime]::UtcNow
     Join-Input
     try {
@@ -1005,9 +1010,16 @@ try {
     finally {
         Split-Input
     }
+    $frames = @(Get-Log | Select-Object -Skip $from | Where-Object kind -eq 'frame')
+    if ($frames.Count -eq 0) {
+        throw 'Ctrl+2 drew no frame.'
+    }
+    if ($frames[0].cause -ne 'now') {
+        throw "The first frame after Ctrl+2, the first event since meiga saved, came with the cause $($frames[0].cause) instead of now: it waited for the frame interval."
+    }
     $state.Active = 4
     $saved = Wait-Session (Format-Session $state) 'After Ctrl+2'
-    Write-Host "OK: Ctrl+2, which shows the tab of the red group, makes the fourth tab the active one ($(Format-Seconds ($saved.Written - $acted).TotalSeconds) s later)."
+    Write-Host "OK: Ctrl+2, which shows the tab of the red group, makes the fourth tab the active one ($(Format-Seconds ($saved.Written - $acted).TotalSeconds) s later); and its frame, the first one after the save before, comes at once."
 
     # 6. The window, maximized, keeps its rectangle in the file. Minimized,
     # it is still maximized there, and the folder that the program of the

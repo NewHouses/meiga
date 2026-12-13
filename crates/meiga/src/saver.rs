@@ -71,16 +71,15 @@ impl Saver {
         }
     }
 
-    /// Something may have changed at `now`. Returns whether the save is due
-    /// now, when it was not: then the window has to bring its scene up to
-    /// date, to learn when.
-    pub fn changed(&mut self, now: Instant) -> bool {
+    /// Something may have changed at `now`. Returns when the save is due, if
+    /// it was not due before: the window has to wake up then.
+    pub fn changed(&mut self, now: Instant) -> Option<Instant> {
         if self.stopped || self.path.is_none() {
-            return false;
+            return None;
         }
         let waiting = self.clock.due().is_some();
         self.clock.changed(now);
-        !waiting
+        if waiting { None } else { self.clock.due() }
     }
 
     /// When the save is due, if something changed since the last one.
@@ -118,8 +117,8 @@ impl Saver {
 
     /// Saves again, after [`Saver::stop`]: the end of the session of the user
     /// was cancelled. Something may have changed meanwhile, at `now`: returns
-    /// whether the save is due now, when it was not, as [`Saver::changed`].
-    pub fn resume(&mut self, now: Instant) -> bool {
+    /// when the save is due, if it was not due before, as [`Saver::changed`].
+    pub fn resume(&mut self, now: Instant) -> Option<Instant> {
         self.stopped = false;
         self.changed(now)
     }
@@ -320,10 +319,10 @@ mod tests {
         let mut saver = Saver::new(folder.to_str());
         let start = Instant::now();
         let at = |ms: u64| start + Duration::from_millis(ms);
-        // The first change says that the save is due; the next ones, not.
+        // The first change says when the save is due; the next ones, nothing.
         assert_eq!(saver.due(), None);
-        assert!(saver.changed(at(0)));
-        assert!(!saver.changed(at(500)));
+        assert_eq!(saver.changed(at(0)), Some(at(2_000)));
+        assert_eq!(saver.changed(at(500)), None);
         assert_eq!(saver.due(), Some(at(2_000)));
         assert!(!saver.take(at(1_999)));
         assert!(saver.take(at(2_000)));
@@ -357,10 +356,10 @@ mod tests {
         let path = folder.join("meiga").join(saved::FILE);
         let mut saver = Saver::new(folder.to_str());
         let now = Instant::now();
-        assert!(saver.changed(now));
+        assert_eq!(saver.changed(now), Some(now + Clock::DELAY));
         saver.stop(Some(&session("last")));
         assert_eq!(saver.due(), None);
-        assert!(!saver.changed(now));
+        assert_eq!(saver.changed(now), None);
         assert!(!saver.take(now + Clock::DELAY));
         saver.save(&session("after"));
         saver.stop(Some(&session("again")));
@@ -385,7 +384,7 @@ mod tests {
         saver.finish();
         assert_eq!(read(&path), session("asked").to_toml());
         // Something may have changed meanwhile: the save is due again.
-        assert!(saver.resume(now));
+        assert_eq!(saver.resume(now), Some(now + Clock::DELAY));
         assert_eq!(saver.due(), Some(now + Clock::DELAY));
         assert!(saver.take(now + Clock::DELAY));
         // The same text as before is not written again.
@@ -408,14 +407,14 @@ mod tests {
         let at = |ms: u64| start + Duration::from_millis(ms);
         // A change, and then the end of the session of the user, before the
         // save was due: the window gives the last text.
-        assert!(saver.changed(at(0)));
+        assert_eq!(saver.changed(at(0)), Some(at(2_000)));
         saver.stop(Some(&session("asked")));
         assert!(!saver.take(at(2_000)));
         saver.finish();
         assert_eq!(read(&path), session("asked").to_toml());
         // The end was cancelled later: the save is due 2 s after the resume,
-        // and the window has to learn when.
-        assert!(saver.resume(at(5_000)));
+        // and the window has to wake up then.
+        assert_eq!(saver.resume(at(5_000)), Some(at(7_000)));
         assert_eq!(saver.due(), Some(at(7_000)));
         assert!(!saver.take(at(6_999)));
         assert!(saver.take(at(7_000)));
@@ -428,7 +427,7 @@ mod tests {
     #[test]
     fn without_a_folder_nothing_is_saved() {
         let mut saver = Saver::new(None);
-        assert!(!saver.changed(Instant::now()));
+        assert_eq!(saver.changed(Instant::now()), None);
         assert_eq!(saver.due(), None);
         saver.save(&session("cmd"));
         saver.stop(Some(&session("cmd")));
