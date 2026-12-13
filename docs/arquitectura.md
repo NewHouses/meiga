@@ -96,6 +96,24 @@ sequenceDiagram
 | Moitas tabs e indicadores | 2.8 (feita) |
 | Barra de título | 2.9 (feita) |
 | Títulos dinámicos | 3.1 (feita) |
+| Campo de texto | 3.2 (feita) |
+| Renomear | 3.3 (feita) |
+| Escáner OSC | 4.1 (feita) |
+| PowerShell | 4.2 (feita) |
+| cmd | 4.3 (feita) |
+| bash en WSL | 4.4 (feita) |
+| Estado por tab e usos | 4.5 (feita) |
+| Listaxe de cartafoles | 5.1 (feita) |
+| Panel do explorador | 5.2 (feita) |
+| Filtro difuso | 5.3 (feita) |
+| Busca recursiva | 5.4 (feita) |
+| Accións | 5.5 (feita) |
+| Rutas de WSL | 5.6 (feita) |
+| Modelo de grupos | 6.1 (feita) |
+| Visualización | 6.2 (feita) |
+| Xestión de grupos | 6.3 (feita) |
+| Arrastrar tabs | 6.4 (feita) |
+| Arrastrar con grupos | 6.5 (feita) |
 
 ### Sesións: a shell, o ConPTY e os dous fíos
 
