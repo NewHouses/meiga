@@ -69,9 +69,10 @@ Last, with a green group with a tab, it checks that:
   the end cancelled saves again; with the window minimized and the first
   tab hidden, WM_QUERYENDSESSION saves the folder that its program gives,
   which no frame takes, before the 2 s; and, with the end going on, the
-  window answers WM_ENDSESSION once the session is written, and the thread
-  that wrote it, "meiga session", has ended; and nothing more is written,
-  not even when the window closes; and meiga.exe ends with exit code 0.
+  window answers WM_ENDSESSION only once the thread that writes the session,
+  "meiga session", has ended, which the check holds back for a second
+  (SuspendThread); and nothing more is written, not even when the window
+  closes; and meiga.exe ends with exit code 0.
 
 meiga never leaves its file session.toml.<process>.tmp next to the session.
 
@@ -256,13 +257,19 @@ static extern int GetThreadDescription(IntPtr thread, out IntPtr description);
 [DllImport("kernel32.dll")]
 static extern IntPtr LocalFree(IntPtr memory);
 
-// Whether the process `process` has a thread whose name is `name`, and that
-// has not ended.
-public static bool HasThread(int process, string name)
+// The identifier of the thread of the process `process` whose name is
+// `name`, and that has not ended, or 0, also once the process has ended.
+static uint ThreadNamed(int process, string name)
 {
-    using (var target = System.Diagnostics.Process.GetProcessById(process))
+    System.Diagnostics.Process target;
+    try { target = System.Diagnostics.Process.GetProcessById(process); }
+    catch (ArgumentException) { return 0; }
+    using (target)
     {
-        foreach (System.Diagnostics.ProcessThread thread in target.Threads)
+        System.Diagnostics.ProcessThreadCollection threads;
+        try { threads = target.Threads; }
+        catch (InvalidOperationException) { return 0; }
+        foreach (System.Diagnostics.ProcessThread thread in threads)
         {
             // An ended thread stays in the list while a handle keeps it.
             if (thread.ThreadState == System.Diagnostics.ThreadState.Terminated) continue;
@@ -276,12 +283,44 @@ public static bool HasThread(int process, string name)
                 string description;
                 try { description = Marshal.PtrToStringUni(text); }
                 finally { LocalFree(text); }
-                if (description == name) return true;
+                if (description == name) return (uint)thread.Id;
             }
             finally { CloseHandle(handle); }
         }
     }
-    return false;
+    return 0;
+}
+
+// Whether the process `process` has a thread whose name is `name`, and that
+// has not ended; false once the process has ended.
+public static bool HasThread(int process, string name)
+{
+    return ThreadNamed(process, name) != 0;
+}
+
+// Suspends the thread of the process `process` whose name is `name`, and
+// returns a handle to it, for ResumeAndClose.
+public static IntPtr SuspendNamed(int process, string name)
+{
+    uint thread = ThreadNamed(process, name);
+    if (thread == 0) throw new InvalidOperationException("The process has no thread named " + name + ".");
+    // THREAD_SUSPEND_RESUME
+    IntPtr handle = OpenThread(0x0002, false, thread);
+    if (handle == IntPtr.Zero) throw new System.ComponentModel.Win32Exception();
+    if (SuspendThread(handle) == uint.MaxValue)
+    {
+        var error = new System.ComponentModel.Win32Exception();
+        CloseHandle(handle);
+        throw error;
+    }
+    return handle;
+}
+
+// Resumes the thread that SuspendNamed suspended, and closes its handle.
+public static void ResumeAndClose(IntPtr handle)
+{
+    ResumeThread(handle);
+    CloseHandle(handle);
 }
 
 // Posts messages to a window: each one is three numbers, the message, its
@@ -893,6 +932,15 @@ function Send-EndSession([int]$Message, [int]$WParam, [string]$What) {
     $answer.ToUInt64()
 }
 
+# Sends the window the message $Message with $WParam, and returns whether it
+# answered within $Milliseconds.
+function Test-Answer([int]$Message, [int]$WParam, [int]$Milliseconds) {
+    $answer = [UIntPtr]::Zero
+    $sent = $api::SendMessageTimeoutW($window, [uint32]$Message, [UIntPtr]::new([uint32]$WParam), [IntPtr]::Zero,
+        $SMTO_ABORTIFHUNG, [uint32]$Milliseconds, [ref]$answer)
+    $sent -ne [IntPtr]::Zero
+}
+
 # Waits for the message box of meiga that $What opened, and returns it.
 function Wait-Dialog([string]$What) {
     Wait-For { @($api::DialogsOf($thread)).Count -gt 0 } { "$What did not open a message box." }
@@ -1259,10 +1307,10 @@ try {
 
     # 15. With the window minimized, and the first tab hidden, whose program
     # gives a folder that no frame takes, WM_QUERYENDSESSION saves it before
-    # the 2 s. With the end going on, the window answers WM_ENDSESSION once
-    # the session is written, and the thread that wrote it has ended; and
-    # then nothing more is written, not even when the window, restored,
-    # moves, nor when it closes.
+    # the 2 s. With the end going on, the window answers WM_ENDSESSION only
+    # once the thread that writes the session has ended; and then nothing
+    # more is written, not even when the window, restored, moves, nor when
+    # it closes.
     Join-Input
     try {
         $from = @(Get-Log).Count
@@ -1287,6 +1335,9 @@ try {
     # The thread that writes the session waits for the next text since the
     # first save: only the end of the session ends it, before the window
     # answers.
+    if ($process.HasExited) {
+        throw "$exe ended with exit code $($process.ExitCode) before WM_QUERYENDSESSION."
+    }
     if (-not $api::HasThread($process.Id, 'meiga session')) {
         throw 'Before WM_QUERYENDSESSION, meiga had no thread named "meiga session", which writes the session.'
     }
@@ -1294,18 +1345,27 @@ try {
     if ($answer -ne 1) {
         throw "The window answered WM_QUERYENDSESSION with $answer instead of 1: Windows could not end the session."
     }
-    $null = Send-EndSession $WM_ENDSESSION 1 'WM_ENDSESSION'
-    if ($api::HasThread($process.Id, 'meiga session')) {
-        throw 'When the window answered WM_ENDSESSION, the thread that writes the session, "meiga session", had not ended: meiga did not wait for it.'
-    }
-    $saved = Read-Session
-    if (-not $saved -or $saved.Text -cne $expected) {
-        throw "When the window answered WM_ENDSESSION, session.toml said:`n$(Show-Session $saved)`ninstead of:`n$expected"
-    }
+    $saved = Wait-Session $expected 'After WM_QUERYENDSESSION, with the window minimized and the first tab hidden'
     $after = ($saved.Written - $acted).TotalSeconds
     if ($after -ge $twoSeconds) {
         throw "meiga wrote the session $(Format-Seconds $after) s after the program of the hidden tab gave its folder, and not when the window got WM_QUERYENDSESSION."
     }
+    # With the end going on, the window waits until the thread ends before it
+    # answers: held back, the thread cannot end, and the window cannot answer.
+    $held = $api::SuspendNamed($process.Id, 'meiga session')
+    try {
+        if (Test-Answer $WM_ENDSESSION 1 1000) {
+            throw 'The window answered WM_ENDSESSION while the thread that writes the session, "meiga session", could not end: meiga did not wait for it.'
+        }
+    }
+    finally {
+        $api::ResumeAndClose($held)
+    }
+    # WM_NULL, which the window answers once it is done with WM_ENDSESSION.
+    Wait-For { -not $api::HasThread($process.Id, 'meiga session') -and (Test-Answer 0 0 1000) } {
+        'Once the thread that writes the session went on, it did not end, or the window did not answer WM_ENDSESSION.'
+    }
+    Assert-Same $saved 'After WM_ENDSESSION'
     Show-Window $SW_RESTORE 'normal'
     $null = Move-Window 0 8
     Start-Sleep -Seconds $quietSeconds
@@ -1316,7 +1376,7 @@ try {
     Wait-Exit 'its window was asked to close, after WM_ENDSESSION'
     Assert-Same $saved 'After WM_ENDSESSION, once the window closed'
     Assert-NoTemporary 'Once the window closed, after WM_ENDSESSION'
-    Write-Host "OK: with the window minimized and the first tab hidden, WM_QUERYENDSESSION saves the folder that its program gave, which no frame took, before the 2 s ($(Format-Seconds $after) s later); with the end of the session going on, the window answers WM_ENDSESSION once the session is written, and the thread that wrote it has ended; nothing more is written, neither a move of the window, restored ($quietSeconds s), nor when it closes; and $exe ends with exit code 0."
+    Write-Host "OK: with the window minimized and the first tab hidden, WM_QUERYENDSESSION saves the folder that its program gave, which no frame took, before the 2 s ($(Format-Seconds $after) s later); with the end of the session going on, the window answers WM_ENDSESSION only once the thread that writes the session has ended, which the check holds back for 1 s; nothing more is written, neither a move of the window, restored ($quietSeconds s), nor when it closes; and $exe ends with exit code 0."
     $passed = $true
 }
 finally {
