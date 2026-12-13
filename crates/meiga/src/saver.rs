@@ -102,7 +102,8 @@ impl Saver {
     }
 
     /// Gives the thread the last text, the one of `session`, if there is
-    /// one, and saves nothing more.
+    /// one, and saves nothing more until [`Saver::resume`]: the changes that
+    /// it did not save yet go in that text, and nothing is due meanwhile.
     pub fn stop(&mut self, session: Option<&Session>) {
         if self.stopped {
             return;
@@ -111,6 +112,7 @@ impl Saver {
             self.send(session.to_toml());
         }
         self.stopped = true;
+        self.clock = Clock::default();
     }
 
     /// Saves again, after [`Saver::stop`]: the end of the session of the user
@@ -393,6 +395,32 @@ mod tests {
         saver.save(&session("later"));
         drop(saver);
         assert_eq!(read(&path), session("later").to_toml());
+        let _ = fs::remove_dir_all(&folder);
+    }
+
+    #[test]
+    fn a_change_before_the_stop_does_not_hide_the_save_after_the_resume() {
+        let folder = folder("pending");
+        let path = folder.join("meiga").join(saved::FILE);
+        let mut saver = Saver::new(folder.to_str());
+        let start = Instant::now();
+        let at = |ms: u64| start + Duration::from_millis(ms);
+        // A change, and then the end of the session of the user, before the
+        // save was due: the window gives the last text.
+        assert!(saver.changed(at(0)));
+        saver.stop(Some(&session("asked")));
+        assert!(!saver.take(at(2_000)));
+        saver.finish();
+        assert_eq!(read(&path), session("asked").to_toml());
+        // The end was cancelled later: the save is due 2 s after the resume,
+        // and the window has to learn when.
+        assert!(saver.resume(at(5_000)));
+        assert_eq!(saver.due(), Some(at(7_000)));
+        assert!(!saver.take(at(6_999)));
+        assert!(saver.take(at(7_000)));
+        saver.save(&session("resumed"));
+        drop(saver);
+        assert_eq!(read(&path), session("resumed").to_toml());
         let _ = fs::remove_dir_all(&folder);
     }
 
