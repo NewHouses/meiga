@@ -971,12 +971,28 @@ impl Tabs {
         self.saver.due()
     }
 
-    /// The window closes (ADR 0049): the session is saved one last time,
-    /// with the tabs; or, if the last tab closes it, only the window, as in
-    /// Windows Terminal and in Chrome. Then nothing more is saved.
+    /// The window closes, or the session of the user is about to end (ADR
+    /// 0049): the session is saved one last time, with the tabs; or, if the
+    /// last tab closes the window, only the window, as in Windows Terminal
+    /// and in Chrome. Then nothing more is saved: the programs of the tabs
+    /// may end meanwhile, and close their tabs.
     pub fn save_last(&mut self, window: &Window) {
         let session = self.session(window, !self.closing);
         self.saver.stop(session.as_ref());
+    }
+
+    /// The session of the user ends, `ending`, or its end was cancelled, at
+    /// `now`, after [`Tabs::save_last`] (ADR 0049). If it ends, meiga waits
+    /// until the session is written: Windows may end it at any moment
+    /// afterwards. If not, it saves again; returns then whether a frame has
+    /// to bring the tabs up to date, as [`Tabs::may_have_changed`].
+    pub fn session_ended(&mut self, ending: bool, now: Instant) -> bool {
+        if ending {
+            self.saver.finish();
+            false
+        } else {
+            self.saver.resume(now)
+        }
     }
 
     /// The session of the window, for `session.toml` (ADR 0049): where the

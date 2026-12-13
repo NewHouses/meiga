@@ -300,8 +300,25 @@ impl Handler for App {
                     self.respond(window, response)?;
                 }
             }
-            // meiga keeps nothing yet when the session of the user ends.
-            Event::QueryEndSession | Event::EndSession { .. } => {}
+            // Before the session of the user ends, the tabs save the session
+            // as it is, and stop saving: the programs of the tabs may end
+            // meanwhile, and close their tabs (ADR 0049).
+            Event::QueryEndSession => {
+                if let Content::Terminal(tabs) = &mut self.content {
+                    tabs.save_last(window);
+                }
+            }
+            // If it ends, meiga waits until the session is written; if the
+            // end was cancelled, it saves again.
+            Event::EndSession { ending } => {
+                let resumed = match &mut self.content {
+                    Content::Terminal(tabs) => tabs.session_ended(ending, Instant::now()),
+                    Content::Bench(_) => false,
+                };
+                if resumed {
+                    self.frames.changed(window, &mut self.content)?;
+                }
+            }
             Event::FrameMouseDown => {
                 if let Content::Terminal(tabs) = &mut self.content
                     && tabs.frame_mouse_down(window)

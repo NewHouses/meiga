@@ -14,7 +14,11 @@
 //! the same as the last one is not written again.
 //!
 //! When the window closes, the window gives the thread its last text, and
-//! stops saving; meiga waits for it before it ends.
+//! stops saving; meiga waits for it before it ends. The same before the
+//! session of the user ends (`WM_QUERYENDSESSION`): the programs of the tabs
+//! may end meanwhile, and close their tabs. If it ends (`WM_ENDSESSION`),
+//! the window waits for the thread, as Windows may end meiga at any moment
+//! afterwards; if the end was cancelled, it saves again.
 
 use std::fs::{self, File};
 use std::io::{self, Write};
@@ -37,7 +41,8 @@ pub struct Saver {
     last: Option<String>,
     /// The thread that writes, from the first text on.
     writer: Option<Writer>,
-    /// Whether it saves nothing more: the window closed.
+    /// Whether it saves nothing more: the window closed, or the session of
+    /// the user is ending.
     stopped: bool,
 }
 
@@ -106,6 +111,14 @@ impl Saver {
             self.send(session.to_toml());
         }
         self.stopped = true;
+    }
+
+    /// Saves again, after [`Saver::stop`]: the end of the session of the user
+    /// was cancelled. Something may have changed meanwhile, at `now`: returns
+    /// whether the save is due now, when it was not, as [`Saver::changed`].
+    pub fn resume(&mut self, now: Instant) -> bool {
+        self.stopped = false;
+        self.changed(now)
     }
 
     /// Waits until the thread writes what it got, and ends it. The next text
@@ -356,6 +369,30 @@ mod tests {
         saver.stop(None);
         drop(saver);
         assert!(!path.exists());
+        let _ = fs::remove_dir_all(&folder);
+    }
+
+    #[test]
+    fn the_saver_saves_again_once_the_end_of_the_session_is_cancelled() {
+        let folder = folder("resumed");
+        let path = folder.join("meiga").join(saved::FILE);
+        let mut saver = Saver::new(folder.to_str());
+        let now = Instant::now();
+        saver.stop(Some(&session("asked")));
+        saver.finish();
+        assert_eq!(read(&path), session("asked").to_toml());
+        // Something may have changed meanwhile: the save is due again.
+        assert!(saver.resume(now));
+        assert_eq!(saver.due(), Some(now + Clock::DELAY));
+        assert!(saver.take(now + Clock::DELAY));
+        // The same text as before is not written again.
+        fs::write(&path, "changed").unwrap();
+        saver.save(&session("asked"));
+        saver.finish();
+        assert_eq!(read(&path), "changed");
+        saver.save(&session("later"));
+        drop(saver);
+        assert_eq!(read(&path), session("later").to_toml());
         let _ = fs::remove_dir_all(&folder);
     }
 
