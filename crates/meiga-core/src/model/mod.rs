@@ -123,8 +123,12 @@ pub enum Error {
     /// is `last`.
     GroupOutOfRange { index: usize, last: usize },
     /// A group cannot start at this position, counted from 0, because it
-    /// would split this other group.
+    /// would split this other group; or a tab can go there only into this
+    /// group, whose tabs would be on both of its sides.
     SplitsGroup { index: usize, group: GroupId },
+    /// A tab cannot go into this group at this position, counted from 0,
+    /// because it would be apart from the other tabs of the group.
+    ApartFromGroup { index: usize, group: GroupId },
 }
 
 impl fmt::Display for Error {
@@ -142,6 +146,13 @@ impl fmt::Display for Error {
             ),
             Self::SplitsGroup { index, group } => {
                 write!(f, "position {index} is inside the group {}", group.get())
+            }
+            Self::ApartFromGroup { index, group } => {
+                write!(
+                    f,
+                    "position {index} is apart from the group {}",
+                    group.get()
+                )
             }
         }
     }

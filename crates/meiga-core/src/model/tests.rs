@@ -474,6 +474,10 @@ fn errors_say_what_failed() {
         Error::SplitsGroup { index: 1, group }.to_string(),
         format!("position 1 is inside the group {}", group.get())
     );
+    assert_eq!(
+        Error::ApartFromGroup { index: 2, group }.to_string(),
+        format!("position 2 is apart from the group {}", group.get())
+    );
 }
 
 #[test]
@@ -954,6 +958,139 @@ fn the_only_tab_of_a_group_takes_its_group_where_it_moves() {
     assert_eq!(window.move_tab(ids[0], 3), Ok(()));
     check(&window);
     assert_eq!(layout(&window), "(b) (c d) [a] (e f)");
+}
+
+// A tab that the bar puts in the group that it chooses (subphase 6.5), as
+// Chrome does with a tab that the pointer drags.
+
+#[test]
+fn a_tab_at_the_edge_of_a_group_goes_into_it_or_not_as_asked() {
+    for (from, to, inside, expected) in [
+        (0, 2, true, "(b c [a]) d"),
+        (0, 2, false, "(b c) [a] d"),
+        (3, 1, true, "[a] (d b c)"),
+        (3, 1, false, "[a] d (b c)"),
+    ] {
+        let (mut window, ids) = window(&["a", "b", "c", "d"]);
+        let group = grouped(&mut window, &ids, &[1, 2]);
+        assert_eq!(
+            window.move_tab_into(ids[from], to, inside.then_some(group)),
+            Ok(())
+        );
+        check(&window);
+        assert_eq!(layout(&window), expected);
+    }
+}
+
+#[test]
+fn a_tab_at_the_edge_of_its_group_leaves_it_where_it_is() {
+    let (mut window, ids) = window(&["a", "b", "c", "d"]);
+    let group = grouped(&mut window, &ids, &[1, 2]);
+    assert_eq!(window.move_tab_into(ids[2], 2, None), Ok(()));
+    check(&window);
+    assert_eq!(layout(&window), "[a] (b) c d");
+    // And it goes back into it, where it is.
+    assert_eq!(window.move_tab_into(ids[2], 2, Some(group)), Ok(()));
+    check(&window);
+    assert_eq!(layout(&window), "[a] (b c) d");
+    // A tab of another group goes into it at its edge, and leaves its own.
+    let other = grouped(&mut window, &ids, &[3]);
+    let third = grouped(&mut window, &ids, &[0]);
+    assert_eq!(window.move_tab_into(ids[0], 2, Some(group)), Ok(()));
+    check(&window);
+    assert_eq!(layout(&window), "(b c [a]) (d)");
+    assert_eq!(group_ids(&window), [group, other]);
+    assert_eq!(window.group(third), None);
+}
+
+#[test]
+fn a_tab_between_two_tabs_of_a_group_can_only_go_into_it() {
+    let (mut window, ids) = window(&["a", "b", "c", "d"]);
+    let group = grouped(&mut window, &ids, &[1, 2]);
+    let other = grouped(&mut window, &ids, &[3]);
+    // From the left, between b and c is 1; from the right, 2.
+    for (from, to, wanted) in [
+        (0, 1, None),
+        (0, 1, Some(other)),
+        (3, 2, Some(other)),
+        (3, 2, None),
+    ] {
+        assert_eq!(
+            window.move_tab_into(ids[from], to, wanted),
+            Err(Error::SplitsGroup { index: to, group })
+        );
+        check(&window);
+        assert_eq!(layout(&window), "[a] (b c) (d)");
+    }
+    assert_eq!(window.move_tab_into(ids[0], 1, Some(group)), Ok(()));
+    check(&window);
+    assert_eq!(layout(&window), "(b [a] c) (d)");
+}
+
+#[test]
+fn a_tab_cannot_go_into_a_group_apart_from_its_tabs() {
+    let (mut window, ids) = window(&["a", "b", "c", "d", "e"]);
+    let group = grouped(&mut window, &ids, &[1, 2]);
+    // From outside, to the ends of the bar, after or before other tabs; and
+    // a tab of the group, out of it.
+    for (from, to) in [(0, 4), (4, 0), (1, 4), (2, 0)] {
+        assert_eq!(
+            window.move_tab_into(ids[from], to, Some(group)),
+            Err(Error::ApartFromGroup { index: to, group })
+        );
+        check(&window);
+        assert_eq!(layout(&window), "[a] (b c) d e");
+    }
+    // The only tab of a group takes it anywhere outside the others.
+    let only = grouped(&mut window, &ids, &[3]);
+    assert_eq!(window.move_tab_into(ids[3], 0, Some(only)), Ok(()));
+    check(&window);
+    assert_eq!(layout(&window), "(d) [a] (b c) e");
+    assert_eq!(window.move_tab_into(ids[3], 4, Some(only)), Ok(()));
+    check(&window);
+    assert_eq!(layout(&window), "[a] (b c) e (d)");
+    assert_eq!(group_ids(&window), [group, only]);
+}
+
+#[test]
+fn the_active_tab_of_a_collapsed_group_leaves_it_collapsed() {
+    let (mut window, ids) = window(&["a", "b", "c", "d"]);
+    let group = grouped(&mut window, &ids, &[1, 2]);
+    assert_eq!(window.activate(ids[1]), Ok(switched(ids[0], ids[1])));
+    assert_eq!(window.collapse_group(group), Ok(()));
+    check(&window);
+    assert_eq!(layout(&window), "a {[b] c} d");
+    assert_eq!(window.move_tab_into(ids[1], 3, None), Ok(()));
+    check(&window);
+    assert_eq!(layout(&window), "a {c} d [b]");
+    assert_eq!(window.active().id(), ids[1]);
+    assert!(!window.is_in_bar(ids[2]));
+}
+
+#[test]
+fn a_tab_put_into_a_group_needs_the_tab_the_place_and_the_group() {
+    let (mut window, ids) = window(&["a", "b", "c"]);
+    let group = grouped(&mut window, &ids, &[1]);
+    let mut other = Window::new("x");
+    let foreign = other.new_group(other.active().id()).unwrap();
+    assert_eq!(window.close(ids[2]).map(|_| ()), Ok(()));
+    assert_eq!(
+        window.move_tab_into(ids[2], 0, None),
+        Err(Error::NoSuchTab(ids[2]))
+    );
+    assert_eq!(
+        window.move_tab_into(ids[0], 2, Some(foreign)),
+        Err(Error::OutOfRange { index: 2, count: 2 })
+    );
+    assert_eq!(
+        window.move_tab_into(ids[0], 1, Some(foreign)),
+        Err(Error::NoSuchGroup(foreign))
+    );
+    check(&window);
+    assert_eq!(layout(&window), "[a] (b)");
+    assert_eq!(window.move_tab_into(ids[0], 1, Some(group)), Ok(()));
+    check(&window);
+    assert_eq!(layout(&window), "(b [a])");
 }
 
 #[test]
@@ -1523,6 +1660,9 @@ enum Change {
     Collapse(usize),
     Expand(usize),
     MoveGroup(usize, usize),
+    /// A tab, a position and a group, or none for the numbers under 16: a
+    /// tab put into a group by the bar (subphase 6.5).
+    Place(usize, usize, usize),
 }
 
 fn change() -> impl Strategy<Value = Change> {
@@ -1547,6 +1687,7 @@ fn change() -> impl Strategy<Value = Change> {
         3 => n().prop_map(Change::Collapse),
         2 => n().prop_map(Change::Expand),
         3 => (n(), n()).prop_map(|(group, to)| Change::MoveGroup(group, to)),
+        3 => (n(), n(), n()).prop_map(|(tab, to, group)| Change::Place(tab, to, group)),
     ]
 }
 
@@ -2171,6 +2312,74 @@ fn run_changes(changes: &[Change], seen: &mut HashSet<&'static str>) -> Result<(
                     }
                 }
             },
+            Change::Place(n, m, g) => {
+                if let Some(gone) = gone_tab(&gone_tabs, n) {
+                    prop_assert_eq!(
+                        window.move_tab_into(gone, 0, None),
+                        Err(Error::NoSuchTab(gone))
+                    );
+                } else {
+                    let (index, to) = (n % count, m % (count + 1));
+                    let (tab, own) = plain.tabs[index];
+                    // No group under 16; and from 16 on, any group of the
+                    // window, the first one too, or one that is not there.
+                    let (wanted, missing) = if g < 16 {
+                        (None, false)
+                    } else {
+                        match pick_group(&plain, &gone_groups, g) {
+                            Ok(group) => (Some(group), false),
+                            Err(gone) => (Some(gone), true),
+                        }
+                    };
+                    let answer = window.move_tab_into(ids[&tab], to, wanted);
+                    let mut rest = plain.tabs.clone();
+                    rest.remove(index);
+                    let left = to
+                        .checked_sub(1)
+                        .and_then(|place| rest.get(place))
+                        .and_then(|(_, of)| *of);
+                    let right = rest.get(to).and_then(|(_, of)| *of);
+                    if to == count {
+                        prop_assert_eq!(answer, Err(Error::OutOfRange { index: to, count }));
+                    } else if let (true, Some(gone)) = (missing, wanted) {
+                        prop_assert_eq!(answer, Err(Error::NoSuchGroup(gone)));
+                        seen.insert("a tab placed in a group that is not there");
+                    } else if let Some(other) = left
+                        && left == right
+                        && wanted != left
+                    {
+                        prop_assert_eq!(
+                            answer,
+                            Err(Error::SplitsGroup {
+                                index: to,
+                                group: other
+                            })
+                        );
+                        seen.insert("a tab placed inside another group");
+                    } else if let Some(group) = wanted
+                        && left != wanted
+                        && right != wanted
+                        && !(own == wanted && plain.size(group) == 1)
+                    {
+                        prop_assert_eq!(answer, Err(Error::ApartFromGroup { index: to, group }));
+                        seen.insert("a tab placed apart from a group");
+                    } else {
+                        prop_assert_eq!(answer, Ok(()));
+                        if wanted.is_some() && wanted != own && left != right {
+                            seen.insert("a tab placed into a group at its edge");
+                        }
+                        if own.is_some() && wanted.is_none() {
+                            seen.insert("a tab placed out of its group");
+                        }
+                        if own.is_some() && own == wanted && left != wanted && right != wanted {
+                            seen.insert("a tab placed with its group");
+                        }
+                        rest.insert(to, (tab, wanted));
+                        plain.tabs = rest;
+                        gone_groups.extend(plain.tidy());
+                    }
+                }
+            }
         }
         check(&window);
         plain.compare(&window)?;
@@ -2202,7 +2411,7 @@ fn random_changes_with_groups_reach_the_rare_cases() {
     // test can say which cases they reach.
     let mut runner = TestRunner::deterministic();
     let mut seen = HashSet::new();
-    for _ in 0..300 {
+    for _ in 0..500 {
         let changes = changes().new_tree(&mut runner).unwrap().current();
         run_changes(&changes, &mut seen).unwrap();
     }
@@ -2232,6 +2441,12 @@ fn random_changes_with_groups_reach_the_rare_cases() {
         "a group past the last tab",
         "a group that would split another",
         "a group moved",
+        "a tab placed in a group that is not there",
+        "a tab placed inside another group",
+        "a tab placed apart from a group",
+        "a tab placed into a group at its edge",
+        "a tab placed out of its group",
+        "a tab placed with its group",
         "ten tabs",
         "three groups",
     ];

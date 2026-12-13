@@ -1,6 +1,6 @@
 # ADR 0046 · A xestión dos grupos
 
-- **Estado:** Aceptado
+- **Estado:** Aceptado; concretado polo [ADR 0048](0048-o-arrastre-cos-grupos.md)
 - **Data:** 2026-12-07
 - **Relacionados:** [ADR 0021](0021-os-menus-e-o-menu-da-tab.md), [ADR 0023](0023-os-atallos-de-teclado.md), [ADR 0031](0031-o-nome-das-tabs.md), [ADR 0036](0036-o-estado-de-cada-tab.md), [ADR 0044](0044-o-modelo-dos-grupos.md), [ADR 0045](0045-a-visualizacion-dos-grupos.md)
 

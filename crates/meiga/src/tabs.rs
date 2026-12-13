@@ -148,7 +148,8 @@ use crate::view::{self, FONT_FAMILIES, FONT_POINTS, TabTerminal, TerminalView};
 /// on the numeric keypad.
 const VK_MENU: u16 = 0x12;
 
-/// Esc, which puts back a tab that the left button drags on the bar.
+/// Esc, which puts back a tab or a group that the left button drags on the
+/// bar.
 const VK_ESCAPE: u16 = 0x1b;
 
 /// The key C, as Windows gives it, which with Ctrl cancels the command line
@@ -191,10 +192,14 @@ pub enum TabAction {
     Close,
     /// Show this tab.
     Activate(TabId),
-    /// Move this tab to this place of the tabs, from 0: the left button
-    /// dragged it there on the bar, which shows it there already (subphase
-    /// 6.4).
-    Move(TabId, usize),
+    /// Move this tab to this place of the tabs, from 0, in this group, or
+    /// in none: the left button dragged it there on the bar, which shows it
+    /// there already (subphases 6.4 and 6.5).
+    Move(TabId, usize, Option<GroupId>),
+    /// Move this group so that its first tab goes to this place of the
+    /// tabs, from 0: the left button dragged it there by its label, or by
+    /// its only tab (subphase 6.5).
+    MoveGroup(GroupId, usize),
     /// Collapse this group, or expand it: a click on its label (ADR 0045),
     /// or "Collapse group" or "Expand group" in its menu (subphase 6.3).
     ToggleGroup(GroupId),
@@ -1309,10 +1314,10 @@ impl Tabs {
     /// for them in the same way; and the explorer also gets the ones that go
     /// up, for its filter: Backspace, and Alt, which brings the character of
     /// the code typed with it on the numeric keypad. While the left button
-    /// drags a tab on the bar, an Esc that goes down puts it back, and is
-    /// for nobody else, neither while it repeats nor when it goes up; one
-    /// that was down before, for the program or for meiga, does nothing to
-    /// the drag while it repeats (subphase 6.4).
+    /// drags a tab or a group on the bar, an Esc that goes down puts it
+    /// back, and is for nobody else, neither while it repeats nor when it
+    /// goes up; one that was down before, for the program or for meiga, does
+    /// nothing to the drag while it repeats (subphases 6.4 and 6.5).
     pub fn key(&mut self, window: &Window, event: &KeyEvent) -> Response {
         if event.down
             && event.key == VK_ESCAPE
@@ -1787,10 +1792,21 @@ impl Tabs {
                 id.and_then(|id| self.select(id))
             }
             TabAction::Activate(id) => self.select(id),
-            TabAction::Move(id, to) => {
+            TabAction::Move(id, to, group) => {
                 // The bar shows it there already: if the tabs cannot move
                 // it, the bar takes their row again.
-                if self.tabs.move_tab(id, to).is_ok() {
+                if self.tabs.move_tab_into(id, to, group).is_ok() {
+                    self.bar.tab_moved(&self.tabs);
+                } else {
+                    self.bar.tabs_changed(&self.tabs);
+                }
+                return redraw(self.bar.has_damage());
+            }
+            TabAction::MoveGroup(group, to) => {
+                // The bar shows the group where the pointer dropped it: once
+                // the tabs move it there, or if they cannot, the bar takes
+                // their row again.
+                if self.tabs.move_group(group, to).is_ok() {
                     self.bar.tab_moved(&self.tabs);
                 } else {
                     self.bar.tabs_changed(&self.tabs);

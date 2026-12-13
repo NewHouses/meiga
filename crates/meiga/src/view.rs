@@ -421,10 +421,10 @@ impl TerminalView {
     }
 
     /// meiga takes the key of `event` as the key of a shortcut, as the Esc
-    /// that puts back a dragged tab (subphase 6.4): while it repeats, the
-    /// program does not get it, nor a menu, the explorer or the editing of
-    /// a name that are open; and when it goes up, the program does not get
-    /// it either.
+    /// that puts back a dragged tab or group (subphases 6.4 and 6.5): while
+    /// it repeats, the program does not get it, nor a menu, the explorer or
+    /// the editing of a name that are open; and when it goes up, the program
+    /// does not get it either.
     pub fn take_shortcut_key(&mut self, event: &KeyEvent) {
         self.take(event, true);
     }
@@ -469,11 +469,11 @@ impl TerminalView {
     }
 
     /// Whether meiga took `key` outside a menu, for a shortcut, while no
-    /// program ran, or to put back a dragged tab, and it did not go up yet:
-    /// a menu, the explorer or the editing of a name that is open does not
-    /// take its repeats either, as the ones of the Space of
+    /// program ran, or to put back a dragged tab or group, and it did not go
+    /// up yet: a menu, the explorer or the editing of a name that is open
+    /// does not take its repeats either, as the ones of the Space of
     /// Ctrl+Shift+Space, which would choose an item, or of the Esc that put
-    /// back a dragged tab, which would end the editing.
+    /// back a dragged tab or group, which would end the editing.
     pub fn took_for_a_shortcut(&self, key: u16) -> bool {
         self.taken
             .iter()
@@ -963,8 +963,8 @@ struct DownKey {
     /// has none, as some messages that other programs post.
     place: u16,
     /// A shortcut took it, or meiga while no program ran or to put back a
-    /// dragged tab, and not a menu: a menu, the explorer and the editing of
-    /// a name do not take its repeats.
+    /// dragged tab or group, and not a menu: a menu, the explorer and the
+    /// editing of a name do not take its repeats.
     shortcut: bool,
 }
 
