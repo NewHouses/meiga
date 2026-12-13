@@ -37,5 +37,11 @@ harness = false
 name = "filter"
 harness = false
 
+# What saving the session costs on the thread of the window, with 1 tab and
+# with 30 (ADR 0049): cargo bench -p meiga-core --bench saved.
+[[bench]]
+name = "saved"
+harness = false
+
 [lints]
 workspace = true

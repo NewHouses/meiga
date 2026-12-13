@@ -230,6 +230,13 @@ cargo bench -p meiga-core --bench scanner
 cargo bench -p meiga-core --bench scanner -- --rounds 21 .perf\bigfile.mrec
 ```
 
+The benchmark of the session measures what saving the session costs on the thread of the window, with 1 tab and with 30: the text of `session.toml`, the comparison with the last one, and the copy that goes to the thread that writes it; and what reading the file costs. It fails if the text does not read as the session:
+
+```powershell
+cargo bench -p meiga-core --bench saved
+cargo bench -p meiga-core --bench saved -- --rounds 41
+```
+
 The benchmark of the listing reads a folder of 5 000 entries that it makes, and `System32`, in each way of Windows and as the explorer reads them, on its own thread: from the request to the sorted listing, which has to take less than 50 ms, also through 9P in WSL, if there is a distribution. Over that budget it fails, as the benchmarks of the filter and of the search do over theirs. It also reads the folders given:
 
 ```powershell
