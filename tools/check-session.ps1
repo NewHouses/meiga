@@ -470,9 +470,10 @@ function Wait-For([scriptblock]$Condition, [scriptblock]$Failure) {
     }
 }
 
-# Seconds, as the check shows them.
+# Seconds, as the check shows them: one that rounds to zero shows as 0.0,
+# also a little below it (see $twoSeconds).
 function Format-Seconds([double]$Seconds) {
-    $Seconds.ToString('0.0', [cultureinfo]::InvariantCulture)
+    ([Math]::Round($Seconds, 1) + 0.0).ToString('0.0', [cultureinfo]::InvariantCulture)
 }
 
 # The lines of the frame log, as objects. meiga writes each line at once.
@@ -628,9 +629,9 @@ function Send-Moves {
 }
 
 # If the pointer of the system is over the window, moves it out, above the
-# window, and keeps where it was, to put it back at the end: the moves that
-# Windows makes at its place would reach the bar or a menu, whose highlight
-# they would take, and would make meiga save sooner.
+# window, and keeps where it first was, to put it back at the end: the
+# moves that Windows makes at its place would reach the bar or a menu,
+# whose highlight they would take, and would make meiga save sooner.
 function Move-Pointer {
     $point = [Meiga.Tools.SessionCheck+POINT]::new()
     if (-not $api::GetCursorPos([ref]$point)) { return }
@@ -1137,6 +1138,10 @@ try {
         $change = $watcher.WaitForChanged([IO.WatcherChangeTypes]::Deleted -bor [IO.WatcherChangeTypes]::Renamed,
             ($quietSeconds + $TimeoutSeconds) * 1000)
         if ($change.TimedOut) {
+            $left = @(Get-ChildItem -LiteralPath $meiga -Filter 'session.toml.*.tmp' -Force -ErrorAction SilentlyContinue)
+            if ($left.Count -gt 0) {
+                throw "meiga could not replace session.toml, which the check kept open without sharing it to be replaced, and left $(($left | ForEach-Object Name) -join ', ') next to it."
+            }
             throw "meiga did not try to write session.toml within $($quietSeconds + $TimeoutSeconds) s after the window moved."
         }
         if ($change.ChangeType -ne [IO.WatcherChangeTypes]::Deleted) {
@@ -1181,6 +1186,7 @@ try {
     # the window.
     [IO.File]::WriteAllBytes($session, [byte[]](0x6E, 0x6F, 0xFF, 0x0A))
     Start-Meiga @()
+    Move-Pointer
     $state = [pscustomobject]@{ Active = 1; Groups = @(); Tabs = @(New-Tab) }
     $null = Wait-Session (Format-Session $state) 'At the start, over a file that is not a session'
     $expected = Format-Session $state -WindowOnly
@@ -1195,6 +1201,7 @@ try {
     # command, the window answers WM_QUERYENDSESSION with 1, and meiga goes
     # on saving.
     Start-Meiga '--group', '', 'green', '1'
+    Move-Pointer
     $state = [pscustomobject]@{
         Active = 1
         Groups = @(New-Group '' 'green')
