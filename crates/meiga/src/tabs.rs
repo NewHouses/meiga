@@ -119,6 +119,7 @@ use meiga_core::model::{
 };
 use meiga_core::paste::Paste;
 use meiga_core::profile::Launch;
+use meiga_core::saved::{self, Session};
 use meiga_core::shell;
 use meiga_core::shortcut::Action;
 use meiga_core::term::{Folder, Modes, Scroll, Terminal};
@@ -138,6 +139,7 @@ use crate::menu::MenuView;
 use crate::mouse::Response;
 use crate::options::GroupOption;
 use crate::rename::{Done, Edit, Editor, Owner, Place, Settings};
+use crate::saver::Saver;
 use crate::scrollbar::ScrollBar;
 use crate::session::{self, AtPrompt, Exit, NewFolder, Shared, lock};
 use crate::shells::Shells;
@@ -497,6 +499,38 @@ impl Tab {
             self.launch
                 .in_folder(folder, system, self.distribution.as_ref())
         })
+    }
+
+    /// The tab in the saved session (ADR 0049), in the group `group` of the
+    /// session: what the user chose that it runs, its name, and its folder.
+    fn saved(&self, group: Option<usize>) -> saved::Tab {
+        saved::Tab {
+            program: self.launch.program.clone(),
+            name: self.name.clone(),
+            folder: self.saved_folder(),
+            group,
+        }
+    }
+
+    /// The folder of the tab in the saved session: the last one that its
+    /// shell gave or, before it, the one that the tab started in, as a copy
+    /// or from the explorer (ADR 0036). One of Windows that starts with `/`,
+    /// which the file would take for one of Linux, and one of Linux that does
+    /// not, are none.
+    fn saved_folder(&self) -> Option<saved::Folder> {
+        match self.folder.as_ref()? {
+            Folder::Windows(path) if !path.is_empty() && !path.starts_with('/') => {
+                Some(saved::Folder::Windows(path.clone()))
+            }
+            Folder::Url { path, .. } if path.starts_with('/') => Some(saved::Folder::Linux {
+                path: path.clone(),
+                distribution: self
+                    .distribution
+                    .as_ref()
+                    .map(|distribution| distribution.name().to_owned()),
+            }),
+            _ => None,
+        }
     }
 
     /// The folder of its shell as a path of Windows, for the explorer (ADR
@@ -861,6 +895,8 @@ pub struct Tabs {
     /// shells run a command: the user said so already, or the program of
     /// the last tab ended (ADR 0036).
     closing: bool,
+    /// What saves the session in `session.toml` (ADR 0049).
+    saver: Saver,
 }
 
 impl Tabs {
@@ -892,6 +928,7 @@ impl Tabs {
         // The clicks select text until the program asks for the mouse.
         window.set_pointer(Pointer::Text);
         let reader = Threads::new(window.waker(), shells.ignored());
+        let saver = Saver::new(shells.local_data().as_deref());
         let tabs = Self {
             tabs,
             view,
@@ -909,9 +946,55 @@ impl Tabs {
             retitled_at: None,
             answers: Vec::new(),
             closing: false,
+            saver,
         };
         tabs.title_bar(window);
         Ok(tabs)
+    }
+
+    /// Something may have changed at `now` that the saved session keeps:
+    /// each event of the window but the frame timer says so (ADR 0049).
+    /// Returns whether a frame has to bring the tabs up to date, which tells
+    /// the window when to save.
+    pub fn may_have_changed(&mut self, now: Instant) -> bool {
+        self.saver.changed(now)
+    }
+
+    /// Saves the session, if it is due at `now`. Returns when it is due
+    /// next, if something changed meanwhile.
+    fn save_if_due(&mut self, window: &Window, now: Instant) -> Option<Instant> {
+        if self.saver.take(now)
+            && let Some(session) = self.session(window, true)
+        {
+            self.saver.save(&session);
+        }
+        self.saver.due()
+    }
+
+    /// The window closes (ADR 0049): the session is saved one last time,
+    /// with the tabs; or, if the last tab closes it, only the window, as in
+    /// Windows Terminal and in Chrome. Then nothing more is saved.
+    pub fn save_last(&mut self, window: &Window) {
+        let session = self.session(window, !self.closing);
+        self.saver.stop(session.as_ref());
+    }
+
+    /// The session of the window, for `session.toml` (ADR 0049): where the
+    /// window is and, `with_tabs`, the tabs in the order of the bar, the
+    /// groups in the order of their tabs, and the active tab. `None` if
+    /// Windows does not say where the window is.
+    fn session(&self, window: &Window, with_tabs: bool) -> Option<Session> {
+        let mut session = Session {
+            window: window.placement().ok()?,
+            groups: Vec::new(),
+            tabs: Vec::new(),
+            active: None,
+        };
+        if with_tabs {
+            (session.groups, session.tabs) = saved_tabs(&self.tabs);
+            session.active = Some(self.tabs.active_index());
+        }
+        Some(session)
     }
 
     /// Opens the groups of the command line (`--group`), after the first
@@ -2879,6 +2962,7 @@ impl Scene for Tabs {
         // Before the panel of the explorer gives its damage: the command that
         // waits for a new prompt may close it.
         let waiting = self.update_pending(window, now);
+        let saving = self.save_if_due(window, now);
         let exploring = self.explorer.update(now);
         let menu = &self.menu;
         self.bar.take_damage(&mut |area| {
@@ -2890,7 +2974,7 @@ impl Scene for Tabs {
         self.explorer.take_damage(damage);
         earliest(
             earliest(earliest(earliest(shown, hidden), repeat), editing),
-            earliest(earliest(exploring, waiting), submenu),
+            earliest(earliest(earliest(exploring, waiting), submenu), saving),
         )
     }
 
@@ -2916,7 +3000,11 @@ impl Scene for Tabs {
         // The command that waits for a new prompt goes too: the panel that it
         // closes is drawn when the window is restored.
         let waiting = self.update_pending(window, now);
-        earliest(earliest(shown, hidden), earliest(title, waiting))
+        let saving = self.save_if_due(window, now);
+        earliest(
+            earliest(shown, hidden),
+            earliest(earliest(title, waiting), saving),
+        )
     }
 
     fn draw(&mut self, canvas: &mut Canvas<'_>) {
@@ -3149,6 +3237,35 @@ fn coordinate(pixels: u32) -> i32 {
 }
 
 /// The earlier of two moments, if there is one.
+/// The groups and the tabs of `tabs` in the saved session (ADR 0049): the
+/// tabs in the order of the bar, and the groups in the order of their first
+/// tabs, which the file needs, whatever the order in which the model keeps
+/// them.
+fn saved_tabs(tabs: &model::Window<Tab>) -> (Vec<saved::Group>, Vec<saved::Tab>) {
+    let mut ids = Vec::<GroupId>::new();
+    let mut groups = Vec::new();
+    let mut saved = Vec::with_capacity(tabs.tab_count());
+    for tab in tabs.tabs() {
+        let group = match tab.group() {
+            Some(id) => match ids.iter().position(|&known| known == id) {
+                Some(index) => Some(index),
+                None => tabs.group(id).map(|group| {
+                    ids.push(id);
+                    groups.push(saved::Group {
+                        name: group.name().to_owned(),
+                        color: group.color(),
+                        collapsed: group.is_collapsed(),
+                    });
+                    groups.len() - 1
+                }),
+            },
+            None => None,
+        };
+        saved.push(tab.content().saved(group));
+    }
+    (groups, saved)
+}
+
 fn earliest(first: Option<Instant>, second: Option<Instant>) -> Option<Instant> {
     first.into_iter().chain(second).min()
 }
@@ -3252,6 +3369,110 @@ mod tests {
         // One of Windows, as it is, also after a bash of WSL.
         ubuntu.set_folder(taken(windows(r"D:\x")), HOME);
         assert_eq!(ubuntu.windows_folder().as_deref(), Some(r"D:\x"));
+    }
+
+    #[test]
+    fn a_tab_keeps_what_it_runs_its_name_and_its_folder_in_the_saved_session() {
+        let mut pwsh = tab(launch("PowerShell", PWSH));
+        // Without a folder of its shell, none.
+        assert_eq!(
+            pwsh.saved(None),
+            saved::Tab {
+                program: saved::Program::Profile("PowerShell".to_owned()),
+                name: None,
+                folder: None,
+                group: None,
+            }
+        );
+        pwsh.name = Some("build".to_owned());
+        pwsh.set_folder(taken(windows(r"C:\src\meiga")), HOME);
+        assert_eq!(
+            pwsh.saved(Some(2)),
+            saved::Tab {
+                program: saved::Program::Profile("PowerShell".to_owned()),
+                name: Some("build".to_owned()),
+                folder: Some(saved::Folder::Windows(r"C:\src\meiga".to_owned())),
+                group: Some(2),
+            }
+        );
+        // One of Windows that starts with /, which the file would take for
+        // one of Linux, is none.
+        pwsh.set_folder(taken(windows("/odd")), HOME);
+        assert_eq!(pwsh.saved(None).folder, None);
+        // One of Linux, with the distribution that its bash said, if it said
+        // it.
+        let mut ubuntu = tab(launch("Ubuntu", r"C:\WINDOWS\system32\wsl.exe -d Ubuntu"));
+        ubuntu.set_folder(taken(linux("/home/ana/web")), HOME);
+        assert_eq!(
+            ubuntu.saved(None).folder,
+            Some(saved::Folder::Linux {
+                path: "/home/ana/web".to_owned(),
+                distribution: None,
+            })
+        );
+        let new = NewFolder {
+            distribution: Distribution::new("Ubuntu", Some("/mnt/")),
+            ..taken(linux("/home/ana"))
+        };
+        ubuntu.set_folder(new, HOME);
+        assert_eq!(
+            ubuntu.saved(None).folder,
+            Some(saved::Folder::Linux {
+                path: "/home/ana".to_owned(),
+                distribution: Some("Ubuntu".to_owned()),
+            })
+        );
+        // The program of the command line of meiga: its command line, as it
+        // gave it.
+        let line = tab(Launch::command_line(
+            "vim notas.txt",
+            Integration::default(),
+        ));
+        assert_eq!(
+            line.saved(None).program,
+            saved::Program::Command("vim notas.txt".to_owned())
+        );
+    }
+
+    #[test]
+    fn the_saved_groups_go_in_the_order_of_their_tabs() {
+        let mut tabs = model::Window::new(tab(launch("PowerShell", PWSH)));
+        let ids: Vec<TabId> = (0..4)
+            .map(|_| tabs.open(tab(launch("cmd", "cmd.exe"))))
+            .collect();
+        let back = tabs.new_group(ids[2]).unwrap();
+        tabs.add_to_group(ids[3], back).unwrap();
+        let front = tabs.new_group(ids[0]).unwrap();
+        tabs.rename_group(back, "back").unwrap();
+        tabs.rename_group(front, "front").unwrap();
+        tabs.recolor_group(front, GroupColor::Green).unwrap();
+        tabs.collapse_group(back).unwrap();
+        let group = |name: &str, color, collapsed| saved::Group {
+            name: name.to_owned(),
+            color,
+            collapsed,
+        };
+        let (groups, saved) = saved_tabs(&tabs);
+        assert_eq!(
+            groups,
+            [
+                group("front", GroupColor::Green, false),
+                group("back", GroupColor::Blue, true),
+            ]
+        );
+        let numbers = |saved: &[saved::Tab]| saved.iter().map(|tab| tab.group).collect::<Vec<_>>();
+        assert_eq!(numbers(&saved), [None, Some(0), None, Some(1), Some(1)]);
+        // Once "front" goes to the end of the bar, it comes after "back".
+        tabs.move_group(front, 4).unwrap();
+        let (groups, saved) = saved_tabs(&tabs);
+        assert_eq!(
+            groups,
+            [
+                group("back", GroupColor::Blue, true),
+                group("front", GroupColor::Green, false),
+            ]
+        );
+        assert_eq!(numbers(&saved), [None, None, Some(0), Some(0), Some(1)]);
     }
 
     #[test]

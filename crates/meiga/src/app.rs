@@ -193,6 +193,18 @@ impl App {
 
 impl Handler for App {
     fn event(&mut self, window: &Window, event: Event) -> Result<(), HandlerError> {
+        // Each event but the frame timer may change what the saved session
+        // keeps: the save comes 2 s after the first one, if the text changed
+        // (ADR 0049). The frame brings the tabs up to date, which tell the
+        // window when.
+        let changed = !matches!(event, Event::FrameTimer)
+            && match &mut self.content {
+                Content::Terminal(tabs) => tabs.may_have_changed(Instant::now()),
+                Content::Bench(_) => false,
+            };
+        if changed {
+            self.frames.changed(window, &mut self.content)?;
+        }
         match event {
             Event::Resized { size, minimized } => {
                 // A minimized window keeps its grid, and closes the menu.
@@ -311,13 +323,17 @@ impl Handler for App {
     }
 
     /// The tabs ask first, if the shells of some of them run a command (ADR
-    /// 0036). If the window stays after a message box, it takes what
-    /// changed meanwhile, as after the other ones.
+    /// 0036). If the window closes, they save the session one last time (ADR
+    /// 0049); if it stays after a message box, it takes what changed
+    /// meanwhile, as after the other ones.
     fn close_requested(&mut self, window: &Window) -> Result<bool, HandlerError> {
         let Content::Terminal(tabs) = &mut self.content else {
             return Ok(true);
         };
         let (close, dialog) = tabs.close_requested(window);
+        if close {
+            tabs.save_last(window);
+        }
         if dialog && !close {
             // The menu may have closed, and the bar lost the pointer.
             self.dialog_closed(window)?;
