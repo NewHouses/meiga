@@ -720,16 +720,14 @@ impl Tab {
 
     /// While the tab is hidden: takes only the folder of its shell, if it
     /// gave another one, as [`Tab::retitle`] does, for the saved session
-    /// (ADR 0049); its title waits for the next frame. Returns whether its
-    /// label shows something else now.
+    /// (ADR 0049); its title waits for the next frame. Also a folder whose
+    /// wake-up the window did not take yet: the end of the session of the
+    /// user (`WM_QUERYENDSESSION`), a message that Windows sends, comes
+    /// before the messages that wait. Returns whether its label shows
+    /// something else now.
     fn refolder(&mut self, home: Option<&str>) -> bool {
-        if !mem::take(&mut self.folder_due) {
-            return false;
-        }
-        self.set_priority(Priority::Normal);
-        let new = lock(&self.shared).take_folder(self.folder.as_ref(), self.distribution.as_ref());
-        self.set_priority(Priority::BelowNormal);
-        let refoldered = new.is_some_and(|new| self.set_folder(new, home));
+        self.folder_due = false;
+        let refoldered = self.take_folder_now(home, true);
         let shows = self.program_title().is_some();
         shows_another(false, refoldered, shows, shows)
     }
@@ -3669,6 +3667,28 @@ mod tests {
         tab.learn(Instant::now(), &mut answers);
         assert!(!tab.refolder(HOME));
         assert!(!tab.folder_due);
+    }
+
+    #[test]
+    fn a_hidden_tab_takes_for_the_saved_session_also_a_folder_whose_wake_up_waits() {
+        let mut tab = tab(launch("PowerShell", PWSH));
+        let mut answers = Vec::new();
+        // The shell gave a folder, and its reader woke the window up; but the
+        // end of the session of the user came before the wake-up.
+        feed(&tab, b"\x1b]9;9;C:\\Users\\ana\\src\x07");
+        assert!(!tab.folder_due);
+        assert!(tab.refolder(HOME));
+        assert_eq!(
+            (tab.label(), tab.saved(None).folder),
+            (
+                "src",
+                Some(saved::Folder::Windows(r"C:\Users\ana\src".to_owned()))
+            )
+        );
+        // The wake-up, when it comes, finds nothing more to take.
+        assert!(!tab.learn(Instant::now(), &mut answers));
+        assert!(!tab.folder_due);
+        assert!(!tab.refolder(HOME));
     }
 
     #[test]
