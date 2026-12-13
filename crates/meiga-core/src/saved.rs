@@ -286,17 +286,21 @@ type Span = Range<usize>;
 /// A tab as the file has it, with the places of what the session checks
 /// once it has all the tabs and all the groups.
 struct ReadTab {
-    tab: Tab,
+    /// The tab, if all of it is right.
+    tab: Option<Tab>,
     /// The table of the tab.
     span: Span,
-    /// The number of its group, from 1, and where it is.
-    group: Option<(i64, Span)>,
+    /// The number of its group, from 1, and where it is: `None` without a
+    /// group, and `Some(None)` if its group is not known, because its value
+    /// is wrong, or the tab is not a table.
+    group: Option<Option<(i64, Span)>>,
 }
 
 /// The window as the file has it: `active` is checked once the session has
-/// all the tabs.
+/// all the tabs, also if the rest of the window is wrong.
 struct ReadWindow {
-    placement: Placement,
+    /// Where the window is, if all of it is right.
+    placement: Option<Placement>,
     /// The table of the window.
     span: Span,
     /// The number of the active tab, from 1, and where it is; `Some(None)`
@@ -325,17 +329,35 @@ impl Reader<'_> {
             self.problems
                 .push(Problem::new(None, "`[window]` is missing"));
         }
-        let (version, window, groups, tabs) = (version??, window??, groups?, tabs?);
-        if version != VERSION {
+        // A file of another version is for another meiga: its other checks
+        // would only tell what that meiga reads.
+        let version = version.flatten();
+        if version.is_some_and(|version| version != VERSION) {
             return None;
         }
-        let tabs = self.grouped(tabs, &groups)?;
-        let active = self.active(&window, tabs.len())?;
+        // The checks across the tables, with what the file has, also when
+        // some of it is wrong: the problem told is the first one of the
+        // file, wherever it is.
+        let window = window.flatten();
+        let count = tabs.as_ref().map(Vec::len);
+        let tabs = match (tabs, &groups) {
+            (Some(tabs), Some(groups)) => self.grouped(tabs, groups),
+            _ => None,
+        };
+        let active = match (&window, count) {
+            (Some(window), Some(count)) => self.active(window, count),
+            _ => None,
+        };
+        version?;
+        let groups = groups?
+            .into_iter()
+            .map(|(group, _)| group)
+            .collect::<Option<Vec<_>>>()?;
         Some(Session {
-            window: window.placement,
-            groups: groups.into_iter().map(|(group, _)| group).collect(),
-            tabs,
-            active,
+            window: window?.placement?,
+            groups,
+            tabs: tabs?,
+            active: active?,
         })
     }
 
@@ -379,14 +401,18 @@ impl Reader<'_> {
         let width = self.required(width, "width", &span, "[window]");
         let height = self.required(height, "height", &span, "[window]");
         let maximized = self.required(maximized, "maximized", &span, "[window]");
+        let placement = match (x, y, width, height, maximized) {
+            (Some(x), Some(y), Some(width), Some(height), Some(maximized)) => Some(Placement {
+                x,
+                y,
+                width,
+                height,
+                maximized,
+            }),
+            _ => None,
+        };
         Some(ReadWindow {
-            placement: Placement {
-                x: x?,
-                y: y?,
-                width: width?,
-                height: height?,
-                maximized: maximized?,
-            },
+            placement,
             span,
             active,
         })
@@ -420,17 +446,14 @@ impl Reader<'_> {
     }
 
     /// The groups of `[[group]]`, in the order of the file, with their
-    /// places.
-    fn groups(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<Vec<(Group, Span)>> {
+    /// places: each one, if it is right.
+    fn groups(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<Vec<(Option<Group>, Span)>> {
         let array = self.array(key, value, "[[group]]")?;
-        let mut groups = Some(Vec::with_capacity(array.len()));
+        let mut groups = Vec::with_capacity(array.len());
         for item in array {
-            match (self.group(item), &mut groups) {
-                (Some(group), Some(groups)) => groups.push((group, item.span())),
-                _ => groups = None,
-            }
+            groups.push((self.group(item), item.span()));
         }
-        groups
+        Some(groups)
     }
 
     /// A group of `[[group]]`.
@@ -463,27 +486,30 @@ impl Reader<'_> {
         })
     }
 
-    /// The tabs of `[[tab]]`, in the order of the file.
+    /// The tabs of `[[tab]]`, in the order of the file: each one, also if it
+    /// is wrong.
     fn tabs(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<Vec<ReadTab>> {
         let array = self.array(key, value, "[[tab]]")?;
-        let mut tabs = Some(Vec::with_capacity(array.len()));
+        let mut tabs = Vec::with_capacity(array.len());
         for item in array {
-            match (self.tab(item), &mut tabs) {
-                (Some(tab), Some(tabs)) => tabs.push(tab),
-                _ => tabs = None,
-            }
+            tabs.push(self.tab(item));
         }
-        tabs
+        Some(tabs)
     }
 
     /// A tab of `[[tab]]`.
-    fn tab(&mut self, item: &Value<'_>) -> Option<ReadTab> {
+    fn tab(&mut self, item: &Value<'_>) -> ReadTab {
+        let span = item.span();
         let DeValue::Table(table) = item.get_ref() else {
             self.problem(
-                item.span(),
+                span.clone(),
                 format!("a tab has to be a table, not {}", kind(item.get_ref())),
             );
-            return None;
+            return ReadTab {
+                tab: None,
+                span,
+                group: Some(None),
+            };
         };
         let (mut profile, mut command, mut name) = (None, None, None);
         let (mut folder, mut distribution, mut group) = (None, None, None);
@@ -505,7 +531,6 @@ impl Reader<'_> {
                 _ => self.unknown(key),
             }
         }
-        let span = item.span();
         let program = match (profile, command) {
             (Some(Some(profile)), None) => Some(Program::Profile(profile)),
             (None, Some(Some(command))) => Some(Program::Command(command)),
@@ -537,71 +562,88 @@ impl Reader<'_> {
                 );
                 folder.map(Folder::Windows)
             }
-            (folder, None) => folder.map(Folder::Windows),
+            (folder, _) => folder.map(Folder::Windows),
         };
-        Some(ReadTab {
-            tab: Tab {
-                program: program?,
+        ReadTab {
+            tab: program.map(|program| Tab {
+                program,
                 name: name.flatten(),
                 folder,
                 group: None,
-            },
+            }),
             span,
-            group: group.flatten(),
-        })
+            group,
+        }
     }
 
     /// Gives `tabs` their groups, from 0, if each one is one of `groups`, and
     /// the groups are right: the tabs of each one together, each one with
-    /// tabs, and in the order of their first tabs.
-    fn grouped(&mut self, tabs: Vec<ReadTab>, groups: &[(Group, Span)]) -> Option<Vec<Tab>> {
+    /// tabs, and in the order of their first tabs. Without a tab that is
+    /// wrong, or a group.
+    fn grouped(
+        &mut self,
+        tabs: Vec<ReadTab>,
+        groups: &[(Option<Group>, Span)],
+    ) -> Option<Vec<Tab>> {
         let mut seen = vec![false; groups.len()];
         let mut started = 0;
         let mut previous = None;
         let (mut right, mut numbers) = (true, true);
         let mut grouped = Vec::with_capacity(tabs.len());
-        for ReadTab {
-            mut tab,
-            span,
-            group,
-        } in tabs
-        {
-            if let Some((number, at)) = group {
-                let Some(index) = self.number(number, &at, "group", groups.len(), "groups") else {
-                    (right, numbers) = (false, false);
-                    previous = None;
-                    continue;
-                };
-                if previous != Some(index) {
-                    if seen[index] {
-                        self.problem(
-                            span,
-                            format!("the tabs of the group {number} have to go together"),
-                        );
-                        right = false;
-                    } else if index != started {
-                        self.problem(
-                            span,
-                            format!(
-                                "the group {number} cannot start before the group {}: \
-                                 the groups go in the order of their tabs",
-                                started + 1
-                            ),
-                        );
-                        right = false;
+        for ReadTab { tab, span, group } in tabs {
+            let index = match group {
+                None => None,
+                Some(group) => {
+                    let index = group.and_then(|(number, at)| {
+                        self.number(number, &at, "group", groups.len(), "groups")
+                    });
+                    if index.is_none() {
+                        // The group of the tab is not known: it may be any of
+                        // the groups, also one that has no other tabs.
+                        (right, numbers) = (false, false);
+                        previous = None;
+                        continue;
                     }
-                    if !seen[index] {
-                        seen[index] = true;
-                        started += 1;
-                    }
+                    index
                 }
-                tab.group = Some(index);
+            };
+            if let Some(index) = index
+                && previous != Some(index)
+            {
+                let number = index + 1;
+                if seen[index] {
+                    self.problem(
+                        span,
+                        format!("the tabs of the group {number} have to go together"),
+                    );
+                    right = false;
+                } else if index != started {
+                    self.problem(
+                        span,
+                        format!(
+                            "the group {number} cannot start before the group {}: \
+                             the groups go in the order of their tabs",
+                            started + 1
+                        ),
+                    );
+                    right = false;
+                }
+                if !seen[index] {
+                    seen[index] = true;
+                    started += 1;
+                }
             }
-            previous = tab.group;
-            grouped.push(tab);
+            previous = index;
+            match tab {
+                Some(tab) => grouped.push(Tab {
+                    group: index,
+                    ..tab
+                }),
+                None => right = false,
+            }
         }
-        // With a wrong number of a group, the group that it meant may be one
-        // of the ones without tabs.
+        // Without the group of a tab, the group that it meant may be one of
+        // the ones without tabs.
         if numbers {
             for ((_, span), seen) in groups.iter().zip(seen) {
                 if !seen {

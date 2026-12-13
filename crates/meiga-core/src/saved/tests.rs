@@ -558,6 +558,7 @@ fn only_a_folder_of_linux_has_a_distribution() {
         problem(&changed("distribution = \"Ubuntu\"", "distribution = \"\"")),
         "Line 29, column 16: `distribution` cannot be empty"
     );
+
 }
 
 #[test]
@@ -679,6 +680,72 @@ fn the_first_problem_of_the_file_is_the_one_told() {
     assert_eq!(
         problem(&text),
         "Line 6, column 9: `width` has to be from 1 to 4294967295, not 0"
+    );
+    // The checks across the tables tell their problems also when a tab is
+    // wrong: the active tab comes first in the file.
+    let wrong = "command = 7";
+    let text = changed("active = 2", "active = 9").replace("command = \"vim notas.txt\"", wrong);
+    assert_eq!(
+        problem(&text),
+        "Line 9, column 10: `active` has to be from 1 to 4, the number of tabs, not 9"
+    );
+    // Also when the window is wrong after it, or the file has no version,
+    // whose problem has no line.
+    assert_eq!(
+        problem(
+            "version = 1\n\n[window]\nactive = 9\nx = 'a'\ny = 0\nwidth = 640\nheight = 480\n\
+             maximized = false\n\n[[tab]]\nprofile = 'cmd'\n"
+        ),
+        "Line 4, column 10: `active` has to be from 1 to 1, the number of tabs, not 9"
+    );
+    assert_eq!(
+        problem(&changed("version = 1\n", "").replace("active = 2", "active = 9")),
+        "Line 8, column 10: `active` has to be from 1 to 4, the number of tabs, not 9"
+    );
+    // The number of the group of a tab, before a wrong tab.
+    let text = changed(
+        "distribution = \"Ubuntu\"\ngroup = 1",
+        "distribution = \"Ubuntu\"\ngroup = 2",
+    )
+    .replace("command = \"vim notas.txt\"", wrong);
+    assert_eq!(
+        problem(&text),
+        "Line 30, column 9: `group` has to be from 1 to 1, the number of groups, not 2"
+    );
+    // A group without tabs, before a wrong tab.
+    let text = changed(
+        "folder = 'C:\\Users\\ana\\src\\web'\ngroup = 1",
+        "folder = 'C:\\Users\\ana\\src\\web'",
+    )
+    .replace(
+        "distribution = \"Ubuntu\"\ngroup = 1",
+        "distribution = \"Ubuntu\"",
+    )
+    .replace("command = \"vim notas.txt\"", wrong);
+    assert_eq!(
+        problem(&text),
+        "Line 11, column 1: a group has to have tabs"
+    );
+}
+
+#[test]
+fn a_tab_whose_group_is_not_known_tells_only_its_own_problem() {
+    // The only tab of the group says its group with a string: then the group
+    // seems to have no tabs, but only the problem of the tab is told.
+    assert_eq!(
+        problem(&with(
+            "active = 1\n\n[[group]]\ncolor = 'red'\ncollapsed = false\n\n[[tab]]\n\
+             profile = 'cmd'\ngroup = '1'\n"
+        )),
+        "Line 17, column 9: `group` has to be an integer, not a string"
+    );
+    // A tab that is not a table, whose group is not known either.
+    assert_eq!(
+        problem(
+            "version = 1\ngroup = [{ color = 'red', collapsed = false }]\ntab = ['cmd']\n\n\
+             [window]\nx = 0\ny = 0\nwidth = 640\nheight = 480\nmaximized = false\nactive = 1\n"
+        ),
+        "Line 3, column 8: a tab has to be a table, not a string"
     );
 }
 
