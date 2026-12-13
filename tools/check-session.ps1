@@ -247,6 +247,40 @@ static extern uint ResumeThread(IntPtr thread);
 [return: MarshalAs(UnmanagedType.Bool)]
 static extern bool GetThreadContext(IntPtr thread, IntPtr context);
 
+[DllImport("kernel32.dll")]
+static extern int GetThreadDescription(IntPtr thread, out IntPtr description);
+
+[DllImport("kernel32.dll")]
+static extern IntPtr LocalFree(IntPtr memory);
+
+// Whether the process `process` has a thread whose name is `name`, and that
+// has not ended.
+public static bool HasThread(int process, string name)
+{
+    using (var target = System.Diagnostics.Process.GetProcessById(process))
+    {
+        foreach (System.Diagnostics.ProcessThread thread in target.Threads)
+        {
+            // An ended thread stays in the list while a handle keeps it.
+            if (thread.ThreadState == System.Diagnostics.ThreadState.Terminated) continue;
+            // THREAD_QUERY_LIMITED_INFORMATION
+            IntPtr handle = OpenThread(0x0800, false, (uint)thread.Id);
+            if (handle == IntPtr.Zero) continue;
+            try
+            {
+                IntPtr text;
+                if (GetThreadDescription(handle, out text) < 0) continue;
+                string description;
+                try { description = Marshal.PtrToStringUni(text); }
+                finally { LocalFree(text); }
+                if (description == name) return true;
+            }
+            finally { CloseHandle(handle); }
+        }
+    }
+    return false;
+}
+
 // Posts messages to a window: each one is three numbers, the message, its
 // wParam and its lParam. The thread of the window is suspended meanwhile,
 // so it reads all of them before the input that Windows makes: a thread
@@ -1216,8 +1250,9 @@ try {
     # 15. With the window minimized, and the first tab hidden, whose program
     # gives a folder that no frame takes, WM_QUERYENDSESSION saves it before
     # the 2 s. With the end going on, the window answers WM_ENDSESSION once
-    # the session is written; and then nothing more is written, not even
-    # when the window, restored, moves, nor when it closes.
+    # the session is written, and the thread that wrote it has ended; and
+    # then nothing more is written, not even when the window, restored,
+    # moves, nor when it closes.
     Join-Input
     try {
         $from = @(Get-Log).Count
@@ -1239,11 +1274,20 @@ try {
     $expected = Format-Session $state
     # Time for meiga to read the folder, which its clock would save 2 s after.
     Start-Sleep -Seconds 1
+    # The thread that writes the session waits for the next text since the
+    # first save: only the end of the session ends it, before the window
+    # answers.
+    if (-not $api::HasThread($process.Id, 'meiga session')) {
+        throw 'Before WM_QUERYENDSESSION, meiga had no thread named "meiga session", which writes the session.'
+    }
     $answer = Send-EndSession $WM_QUERYENDSESSION 0 'WM_QUERYENDSESSION'
     if ($answer -ne 1) {
         throw "The window answered WM_QUERYENDSESSION with $answer instead of 1: Windows could not end the session."
     }
     $null = Send-EndSession $WM_ENDSESSION 1 'WM_ENDSESSION'
+    if ($api::HasThread($process.Id, 'meiga session')) {
+        throw 'When the window answered WM_ENDSESSION, the thread that writes the session, "meiga session", had not ended: meiga did not wait for it.'
+    }
     $saved = Read-Session
     if (-not $saved -or $saved.Text -cne $expected) {
         throw "When the window answered WM_ENDSESSION, session.toml said:`n$(Show-Session $saved)`ninstead of:`n$expected"
@@ -1262,7 +1306,7 @@ try {
     Wait-Exit 'its window was asked to close, after WM_ENDSESSION'
     Assert-Same $saved 'After WM_ENDSESSION, once the window closed'
     Assert-NoTemporary 'Once the window closed, after WM_ENDSESSION'
-    Write-Host "OK: with the window minimized and the first tab hidden, WM_QUERYENDSESSION saves the folder that its program gave, which no frame took, before the 2 s ($(Format-Seconds $after) s later); with the end of the session going on, the window answers WM_ENDSESSION once the session is written, and nothing more is written, neither a move of the window, restored ($quietSeconds s), nor when it closes; and $exe ends with exit code 0."
+    Write-Host "OK: with the window minimized and the first tab hidden, WM_QUERYENDSESSION saves the folder that its program gave, which no frame took, before the 2 s ($(Format-Seconds $after) s later); with the end of the session going on, the window answers WM_ENDSESSION once the session is written, and the thread that wrote it has ended; nothing more is written, neither a move of the window, restored ($quietSeconds s), nor when it closes; and $exe ends with exit code 0."
     $passed = $true
 }
 finally {
