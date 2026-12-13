@@ -7,6 +7,7 @@ use std::{io, mem, ptr};
 
 use meiga_core::geometry::{Point, Rect, Size};
 use meiga_core::mouse::{Button, ClickSettings, DragThreshold, Modifiers};
+use meiga_core::saved::Placement;
 use meiga_core::ui::titlebar::{Hit, TitleBar, min_client};
 use windows_sys::Win32::Foundation::{
     CloseHandle, ERROR_CLASS_ALREADY_EXISTS, HANDLE, HWND, LPARAM, LRESULT, POINT, RECT,
@@ -32,26 +33,27 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CW_USEDEFAULT, CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW,
     EnableMenuItem, GWLP_USERDATA, GetCaretBlinkTime, GetClientRect, GetCursorPos,
-    GetForegroundWindow, GetSystemMenu, GetSystemMetrics, GetWindowLongPtrW, GetWindowRect,
-    HCURSOR, HTCAPTION, HTCLIENT, HTCLOSE, HTMAXBUTTON, HTMINBUTTON, HTTOP, HTTOPLEFT, IDC_ARROW,
-    IDC_IBEAM, IDOK, IsIconic, IsWindow, IsZoomed, KillTimer, LoadCursorW, MB_DEFBUTTON2,
-    MB_ICONERROR, MB_ICONWARNING, MB_OK, MB_OKCANCEL, MF_BYCOMMAND, MF_ENABLED, MF_GRAYED,
-    MINMAXINFO, MSG, MWMO_INPUTAVAILABLE, MessageBoxW, MsgWaitForMultipleObjectsEx, PM_REMOVE,
-    PeekMessageW, PostMessageW, PostQuitMessage, QS_ALLINPUT, RegisterClassExW, SC_CLOSE,
-    SC_KEYMENU, SC_MAXIMIZE, SC_MINIMIZE, SC_MOVE, SC_RESTORE, SC_SIZE, SM_CARETBLINKINGENABLED,
-    SM_CXDOUBLECLK, SM_CXDRAG, SM_CXPADDEDBORDER, SM_CYDOUBLECLK, SM_CYDRAG, SM_CYSIZEFRAME,
-    SM_REMOTESESSION, SPI_GETCARETTIMEOUT, SPI_GETCARETWIDTH, SPI_GETMENUSHOWDELAY,
-    SPI_GETWHEELSCROLLCHARS, SPI_GETWHEELSCROLLLINES, SW_SHOWDEFAULT, SWP_FRAMECHANGED,
-    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetCursor, SetMenuDefaultItem, SetTimer,
-    SetWindowLongPtrW, SetWindowPos, SetWindowTextW, ShowWindow, SystemParametersInfoW,
-    TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenu, TranslateMessage, USER_DEFAULT_SCREEN_DPI,
-    USER_TIMER_MAXIMUM, USER_TIMER_MINIMUM, WM_CLOSE, WM_DESTROY, WM_DPICHANGED, WM_ENTERMENULOOP,
+    GetForegroundWindow, GetSystemMenu, GetSystemMetrics, GetWindowLongPtrW, GetWindowPlacement,
+    GetWindowRect, HCURSOR, HTCAPTION, HTCLIENT, HTCLOSE, HTMAXBUTTON, HTMINBUTTON, HTTOP,
+    HTTOPLEFT, IDC_ARROW, IDC_IBEAM, IDOK, IsIconic, IsWindow, IsZoomed, KillTimer, LoadCursorW,
+    MB_DEFBUTTON2, MB_ICONERROR, MB_ICONWARNING, MB_OK, MB_OKCANCEL, MF_BYCOMMAND, MF_ENABLED,
+    MF_GRAYED, MINMAXINFO, MSG, MWMO_INPUTAVAILABLE, MessageBoxW, MsgWaitForMultipleObjectsEx,
+    PM_REMOVE, PeekMessageW, PostMessageW, PostQuitMessage, QS_ALLINPUT, RegisterClassExW,
+    SC_CLOSE, SC_KEYMENU, SC_MAXIMIZE, SC_MINIMIZE, SC_MOVE, SC_RESTORE, SC_SIZE,
+    SM_CARETBLINKINGENABLED, SM_CXDOUBLECLK, SM_CXDRAG, SM_CXPADDEDBORDER, SM_CYDOUBLECLK,
+    SM_CYDRAG, SM_CYSIZEFRAME, SM_REMOTESESSION, SPI_GETCARETTIMEOUT, SPI_GETCARETWIDTH,
+    SPI_GETMENUSHOWDELAY, SPI_GETWHEELSCROLLCHARS, SPI_GETWHEELSCROLLLINES, SW_SHOWDEFAULT,
+    SW_SHOWMAXIMIZED, SW_SHOWMINIMIZED, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+    SWP_NOZORDER, SetCursor, SetMenuDefaultItem, SetTimer, SetWindowLongPtrW, SetWindowPos,
+    SetWindowTextW, ShowWindow, SystemParametersInfoW, TPM_RETURNCMD, TPM_RIGHTBUTTON,
+    TrackPopupMenu, TranslateMessage, USER_DEFAULT_SCREEN_DPI, USER_TIMER_MAXIMUM,
+    USER_TIMER_MINIMUM, WINDOWPLACEMENT, WM_CLOSE, WM_DESTROY, WM_DPICHANGED, WM_ENTERMENULOOP,
     WM_ENTERSIZEMOVE, WM_ERASEBKGND, WM_EXITMENULOOP, WM_EXITSIZEMOVE, WM_GETMINMAXINFO,
     WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEMOVE, WM_NCCALCSIZE,
     WM_NCHITTEST, WM_NCLBUTTONDBLCLK, WM_NCLBUTTONDOWN, WM_NCMBUTTONDBLCLK, WM_NCMBUTTONDOWN,
     WM_NCMOUSELEAVE, WM_NCMOUSEMOVE, WM_NCRBUTTONDBLCLK, WM_NCRBUTTONDOWN, WM_PAINT, WM_QUIT,
     WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SETCURSOR, WM_SYSCOMMAND, WM_TIMER, WNDCLASSEXW,
-    WS_OVERLAPPEDWINDOW, WindowFromPoint,
+    WPF_RESTORETOMAXIMIZED, WS_OVERLAPPEDWINDOW, WindowFromPoint,
 };
 
 use crate::event::{
@@ -286,6 +288,24 @@ impl Window {
     pub fn is_maximized(&self) -> bool {
         // SAFETY: IsZoomed accepts any handle.
         unsafe { IsZoomed(self.handle) != 0 }
+    }
+
+    /// Where the window is, for the saved session (ADR 0049): its rectangle
+    /// while it is not maximized, in the coordinates of the work area of the
+    /// main monitor, as `GetWindowPlacement` gives it and
+    /// `SetWindowPlacement` takes it back, and whether it is maximized; or,
+    /// while it is minimized, how it was before.
+    pub fn placement(&self) -> Result<Placement, Error> {
+        let mut placement = WINDOWPLACEMENT {
+            length: size_of::<WINDOWPLACEMENT>() as u32,
+            ..Default::default()
+        };
+        // SAFETY: `placement` is a valid WINDOWPLACEMENT, with its length,
+        // for GetWindowPlacement to fill in.
+        if unsafe { GetWindowPlacement(self.handle, &mut placement) } == 0 {
+            return Err(Error::last("GetWindowPlacement"));
+        }
+        Ok(placement_of(&placement))
     }
 
     /// Whether the window has the title bar of meiga
@@ -1686,6 +1706,31 @@ unsafe extern "system" fn window_proc(
     0
 }
 
+/// Where a window is, from what `GetWindowPlacement` gives: the rectangle
+/// that it has while it is not maximized nor minimized, at least a pixel
+/// wide and high, and whether it is maximized or, while it is minimized,
+/// whether it was maximized before.
+fn placement_of(placement: &WINDOWPLACEMENT) -> Placement {
+    let rect = placement.rcNormalPosition;
+    let side = |from: i32, to: i32| {
+        u32::try_from(i64::from(to) - i64::from(from))
+            .unwrap_or(0)
+            .max(1)
+    };
+    let maximized = match placement.showCmd {
+        show if show == SW_SHOWMAXIMIZED as u32 => true,
+        show if show == SW_SHOWMINIMIZED as u32 => placement.flags & WPF_RESTORETOMAXIMIZED != 0,
+        _ => false,
+    };
+    Placement {
+        x: rect.left,
+        y: rect.top,
+        width: side(rect.left, rect.right),
+        height: side(rect.top, rect.bottom),
+        maximized,
+    }
+}
+
 /// Whether a `WM_SYSCOMMAND` is the one of Alt+Space, which opens the menu
 /// of the window from the keyboard: `SC_KEYMENU`, with the space. The four
 /// low bits of `wparam` are for Windows.
@@ -1714,7 +1759,7 @@ mod tests {
     use meiga_core::ui::tabbar::{CaptionButton, Layout};
     use windows_sys::Win32::Graphics::Gdi::HDC;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        HTBOTTOM, HTLEFT, SendMessageW, WM_NCLBUTTONUP,
+        HTBOTTOM, HTLEFT, SW_HIDE, SW_SHOWNORMAL, SendMessageW, SetWindowPlacement, WM_NCLBUTTONUP,
     };
 
     use super::*;
@@ -1783,6 +1828,111 @@ mod tests {
         // parameters.
         unsafe { SendMessageW(window.handle(), WM_CLOSE, 0, 0) };
         state.failure.take()
+    }
+
+    #[test]
+    fn the_placement_is_the_restored_rectangle_and_whether_it_is_maximized() {
+        let placement = |show: i32, flags: u32, rect: RECT| {
+            placement_of(&WINDOWPLACEMENT {
+                length: size_of::<WINDOWPLACEMENT>() as u32,
+                flags,
+                showCmd: show as u32,
+                rcNormalPosition: rect,
+                ..Default::default()
+            })
+        };
+        // On a monitor on the left of the main one.
+        let rect = RECT {
+            left: -1907,
+            top: 64,
+            right: 93,
+            bottom: 864,
+        };
+        let normal = Placement {
+            x: -1907,
+            y: 64,
+            width: 2000,
+            height: 800,
+            maximized: false,
+        };
+        let maximized = Placement {
+            maximized: true,
+            ..normal
+        };
+        assert_eq!(placement(SW_SHOWNORMAL, 0, rect), normal);
+        assert_eq!(placement(SW_SHOWMAXIMIZED, 0, rect), maximized);
+        // Minimized, how it was before.
+        assert_eq!(
+            placement(SW_SHOWMINIMIZED, WPF_RESTORETOMAXIMIZED, rect),
+            maximized
+        );
+        assert_eq!(placement(SW_SHOWMINIMIZED, 0, rect), normal);
+        // The flag counts only while it is minimized.
+        assert_eq!(
+            placement(SW_SHOWNORMAL, WPF_RESTORETOMAXIMIZED, rect),
+            normal
+        );
+        // A rectangle without width or height has a pixel of each.
+        let empty = RECT {
+            left: 10,
+            top: 20,
+            right: 10,
+            bottom: 5,
+        };
+        assert_eq!(
+            placement(SW_SHOWNORMAL, 0, empty),
+            Placement {
+                x: 10,
+                y: 20,
+                width: 1,
+                height: 1,
+                maximized: false,
+            }
+        );
+        // And the widest one fits.
+        let widest = RECT {
+            left: i32::MIN,
+            top: i32::MIN,
+            right: i32::MAX,
+            bottom: i32::MAX,
+        };
+        let widest = placement(SW_SHOWNORMAL, 0, widest);
+        assert_eq!((widest.width, widest.height), (u32::MAX, u32::MAX));
+    }
+
+    #[test]
+    fn a_window_says_where_it_is() {
+        let window = Window::create(&WindowOptions {
+            title: "meiga",
+            title_bar: false,
+        })
+        .unwrap();
+        // Hidden, as it was created.
+        let placement = WINDOWPLACEMENT {
+            length: size_of::<WINDOWPLACEMENT>() as u32,
+            showCmd: SW_HIDE as u32,
+            rcNormalPosition: RECT {
+                left: 120,
+                top: 80,
+                right: 760,
+                bottom: 560,
+            },
+            ..Default::default()
+        };
+        // SAFETY: the window is of this thread, and `placement` is a valid
+        // WINDOWPLACEMENT, with its length.
+        let placed = unsafe { SetWindowPlacement(window.handle(), &placement) };
+        assert_ne!(placed, 0);
+        assert_eq!(
+            window.placement().unwrap(),
+            Placement {
+                x: 120,
+                y: 80,
+                width: 640,
+                height: 480,
+                maximized: false,
+            }
+        );
     }
 
     #[test]
