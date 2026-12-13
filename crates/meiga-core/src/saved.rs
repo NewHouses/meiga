@@ -578,8 +578,9 @@ impl Reader<'_> {
 
     /// Gives `tabs` their groups, from 0, if each one is one of `groups`, and
     /// the groups are right: the tabs of each one together, each one with
-    /// tabs, and in the order of their first tabs. Without a tab that is
-    /// wrong, or a group.
+    /// tabs, and in the order of their first tabs. `None` if a tab is wrong,
+    /// or its group, or the groups are not right; a `[[group]]` that is
+    /// wrong in itself does not count here: `session` refuses it later.
     fn grouped(
         &mut self,
         tabs: Vec<ReadTab>,
