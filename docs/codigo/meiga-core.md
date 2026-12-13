@@ -1,12 +1,12 @@
 # Código › `meiga-core`
 
-> Estado: subfase 6.5. Contén o modelo das xanelas e as súas tabs, cos grupos das tabs (un nome, unha cor e se está pregado, coas súas tabs sempre seguidas), a disposición da barra de tabs, que as despraza cando non caben, trae á vista unha tab ou a etiqueta dun grupo e arrastra pola súa fila unha tab, que entra e sae dos grupos, ou un grupo enteiro, co botón do explorador á súa esquerda e cos grupos (a etiqueta de cada un antes das súas tabs, a súa liña e o contador das tabs que oculta un grupo pregado), e o que é cada parte dela para Windows, coma barra de título da xanela, os menús (as súas entradas, o elemento resaltado e onde vai cada parte, cos submenús ao carón dos seus elementos, os cadrados de cor e os menús veciños), a disposición do panel do explorador (onde vai cada parte, as súas filas, a fila do filtro, o que hai debaixo dun punto, This PC e o que mostra a súa cabeceira da ruta e as súas partes, que entradas mostran as filas, as mensaxes en liñas e a nota ao seu pé, que di por que non pode facer o que se lle pide), o campo de texto (unha liña que se edita, co cursor entre os grafemas, as palabras, desfacer, o pegado, o límite, o rato e a parte do texto que se ve), o arquivo de configuración, os atallos de teclado (as combinacións, as accións e os atallos de meiga, cos do arquivo por riba), os perfís e o contorno dos programas das tabs, coa ruta do script da integración de bash, o explorador dos cartafoles, sen lelos (o cartafol que mostra, coas súas entradas, os cartafoles primeiro, as ocultas ou sen elas, e co filtro as que casan, da mellor para abaixo, mesturadas coas que atopa a busca por debaixo do cartafol, a seleccionada, as peticións á plataforma, das que só conta a última, tamén as das buscas, as rutas de Windows, e This PC, por riba das raíces, coas unidades e as distribucións de WSL), a busca difusa (as letras sen maiúsculas nin acentos, a puntuación dun nome coas regras de fzf e onde van nel as letras do filtro), as ordenacións, por inserción para as listas curtas e por mestura para as longas, as cores e a paleta, coa cor da selección, a xeometría (puntos, tamaños e rectángulos, e o tamaño e as celas da grella), as zonas que cambiaron (*damage*), o ritmo dos fotogramas, as celas do texto, o sitio do carácter de cada unha, e como cortalo con «…», polo final ou polo principio, a liña de comandos dun programa, o seu nome, os argumentos que fan que PowerShell cargue a integración de meiga e o `PROMPT` que fai que cmd diga o seu cartafol e onde está o seu *prompt*, o que escribe meiga no *prompt* dunha shell (a orde que a leva a un cartafol e unha ruta entre as súas comiñas, en PowerShell, en cmd e en bash en WSL), as rutas de WSL (a de Windows dunha ruta de Linux, na súa unidade ou polo recurso da súa distribución, e ao revés, cos caracteres que Windows non deixa nos nomes coma os dá WSL), as teclas, coma eventos e coma o que le o programa, o rato (a cela debaixo do punteiro, os clics seguidos, o limiar do arrastre, a roda, en partes e en filas do historial, e os informes para os programas), o texto que se pega, e o terminal: a fachada sobre `alacritty_terminal`, coas súas respostas, a súa paleta, o título do programa e os que este garda, a selección e a vista do historial, o cambio de tamaño, que coloca a pantalla coma o ConPTY e garda á parte a principal mentres se ve a alternativa, o reinicio para un programa novo na mesma tab, o escáner previo, que le o que di a shell de si mesma, tamén que shell escribiu a marca B e, nun bash de WSL, a súa distribución, e se a liña do *prompt* segue sen tocar, e as gravacións. Na 2.1 chegou o modelo, coas súas probas e un exemplo para probalo a man, e na 2.2, para as tabs de `meiga.exe`, `Window::contents_mut` e `Screen::forget`. Na 2.3, para a barra de tabs, chegaron o módulo `ui`, coa disposición da barra, `Rect::contains_point`, `text::fit`, que corta os títulos con «…», e `shell::program_name`, o nome que mostra unha tab sen título. Na 2.4, para o menú da tab, chegaron o módulo `ui::menu`, coas entradas dun menú, o resalte e onde vai cada parte, e `Window::close_others` e `Window::close_to_the_right`, que pechan varias tabs dunha vez. Na 2.5, para os perfís, chegaron os módulos `config`, que le o `config.toml` e di onde está cada erro, `profile`, que xunta as shells que atopa meiga co que di o arquivo e escolle o perfil por defecto, `environment`, o contorno dos programas das tabs, e `sort`, unha ordenación por inserción para as listas curtas; e, na barra, o botón que abre o menú dos perfís e, nos menús, os elementos en negra. Na 2.6, para os atallos de teclado, chegou o módulo `shortcut`, coas combinacións das teclas, as accións e os atallos de meiga, que o arquivo pode engadir, cambiar ou liberar; `config` le a táboa `[shortcuts]` do `config.toml`, e `ControlKeys::alt_gr`, que di se o Ctrl e o Alt son os de AltGr, pasou a ser pública, para que AltGr non dispare ningún atallo. Na 2.7, para o fin do programa dunha tab, chegaron ao terminal `restart`, que o deixa coma o espera un programa novo, co que escribiu o anterior no historial, e `at_empty_row_start`, que di se o cursor está ao principio dunha fila baleira que non continúa a de enriba, tamén cando a vista mostra o historial. Na 2.8, para as moitas tabs, chegaron á disposición da barra o ancho mínimo das tabs, 100 píxeles a escala 100 %, e, cando nin así caben, a franxa entre dous botóns onde van, co seu desprazamento: unha tab, uns píxeles ou o mínimo para que se vexa enteira a tab que se mostra; e as tabs que manteñen o seu ancho mentres se pechan co rato. Na 2.9, para as tabs na barra de título, a disposición da barra leva, coa xanela restaurada, unha banda enriba das tabs, onde se redimensiona a xanela, e, á dereita da barra, os botóns da xanela, minimizar, maximizar ou restaurar e pechar, cun sitio para arrastrar a xanela sempre antes deles, e di o ancho da barra máis estreita; e chegou o módulo `ui::titlebar`, que di que é cada parte da barra para Windows, a barra de título, o bordo de arriba e a súa esquina, un botón da xanela ou a área cliente, tamén cun menú de meiga aberto, e o tamaño mínimo da área cliente. Na 2.10 e no M3 non cambiou o código. Na 3.1, para os títulos dinámicos, chegou ao terminal o módulo `term::title`: o terminal leva el mesmo o título do programa e os que este garda, e non `alacritty_terminal`, que os baleiraba sen avisar nun reinicio da pantalla (`ESC c`); `ESC c` mantén os dous, e `restart`, coma nun terminal novo, quítaos; garda como moito 10 títulos, ignora os de máis de 1000 unidades de UTF-16, e o mesmo título outra vez xa non é un cambio. Chegaron sete probas en `term/title.rs` e sete en `term/tests.rs`. Na 3.2, para o campo de texto, chegou o módulo `ui::field`: unha liña de texto que se edita coma nos campos de texto de Chrome en Windows, sen xanela, e que usarán renomear as tabs e os grupos e o filtro do explorador. O cursor para entre os grafemas de Unicode, que dá unha dependencia nova, `unicode-segmentation`; Ctrl e as frechas van por palabras; desfai e refai ata 100 pasos; pega nunha liña; ten un límite en unidades de UTF-16; colle o rato en celas; e mostra a parte do texto onde está o cursor. `own_character`, de `input.rs`, pasou a ser `pub(crate)`, para que o campo saiba, coma o terminal, se o carácter dunha tecla é seu. Chegaron setenta e dúas probas, todas en `ui/field/`: 55 en `tests.rs`, once en `history.rs` e seis en `segment.rs`. Na 3.3, que renomea as tabs co campo, chegou unha acción, `rename_tab`, con Ctrl+Maiús+R por defecto ([ADR 0031](../adr/0031-o-nome-das-tabs.md)), e a proba dos atallos de meiga compróbaa. Na 4.1, para o que di a shell de si mesma, o escáner previo reescribiuse ([ADR 0032](../adr/0032-o-escaner-osc.md)): xa non segue o win32-input-mode (`?9001`) nin o reinicio da pantalla (`ESC c`), que agora os segue `Hooked`, o *handler* de `vte`, na orde da saída; busca onde empeza cada OSC, `ESC ]`, con `memchr`, e le OSC 7 e OSC 9;9, o cartafol, e OSC 133, as marcas arredor do *prompt* e das ordes, coma `vte`, tamén partidos entre lecturas, e garda como moito 128 KiB do texto de cada un. Chegaron o módulo `term::shell_state`, co cartafol, a última marca e o código de saída da última orde, que dan `Terminal::shell` e `Changes::shell`; `proptest`, unha dependencia só para as probas; unha gravación de pwsh cun *prompt* que escribe OSC 133 e 9;9; e un *benchmark*, `benches/scanner.rs`, que mide o escáner fronte ao terminal. `replay --screen` mostra tamén o que dixo a shell. Chegaron vinte e sete probas, e quitáronse as dez do escáner anterior: dezaoito en `term/scanner/tests.rs`, unha delas con `proptest`, que compara o escáner con `vte`; oito en `term/tests.rs`, cinco delas do win32-input-mode, cos casos das do escáner anterior; e unha en `tests/recordings.rs`. Na 4.2, para a integración de PowerShell ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), chegou `shell::powershell_integration`: os argumentos que fan que un PowerShell sen outros argumentos ca `-NoLogo` e `-NoProfile` cargue o script de meiga despois dos seus perfís, `-NoExit -Command "try { . '<script>' } catch {}"`, coa ruta entre comiñas simples e cada comiña simple dúas veces, tamén as tipográficas. `config` le unha chave nova, `shell_integration`, que a apaga con `false`, e `Config` fai o seu `Default` a man, coa integración acendida; e o `Launch` dunha tab leva eses argumentos á parte, en `integration`, que `Launch::line` pon despois da liña de comandos do perfil, a que mostra a tab se o programa non arranca. Chegaron cinco probas: tres en `shell.rs`, unha en `config.rs` e unha en `profile.rs`. Na 4.3, para a integración de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)), chegou `shell::cmd_prompt`: o `PROMPT` que fai que cmd diga o seu cartafol e onde empeza e remata o seu *prompt*: o do usuario, ou `$P$G` se non hai ningún, coas marcas que aínda non escribe, coma fai Clink co seu *prompt*: A e o cartafol, en OSC 9;9, antes del, e B despois, sen D nin C; ou ningún, se xa as escribe todas. Un cartafol en OSC 7 tamén conta, e `$+` e `$M`, que poden non escribir nada, non contan. Chegou tamén `shell::Integration`, o que lles dá a integración ás shells, a ruta do script de PowerShell e ese `PROMPT`, que reciben agora `Profile::launch` e `Launch::command_line` en vez da ruta do script; e o `Launch` dunha tab cuxo programa é cmd, con calquera argumento, leva o `PROMPT` á parte, en `prompt`, que a sesión pon no contorno do programa, sen cambiar a súa liña de comandos. `shell_integration = false` apágao tamén. Chegaron catro probas: tres en `shell.rs` e unha en `profile.rs`. Na 4.4, para a integración de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md)), chegaron a `environment` `MEIGA_BASH`, o nome da variábel coa ruta do script de bash, e `share_bash_script`, que lles dá esa ruta aos programas das tabs, con `MEIGA_BASH/p` no `WSLENV`, para que WSL a traduza a Linux, en vez da doutro meiga; ou que a quita, tamén a herdada, sen o script. `wslenv` conta agora os elementos de `add` polo seu nome, sen as súas opcións. E os comentarios de `config` din que `shell_integration` apaga tamén a integración de bash. Chegou unha proba, en `environment.rs`. Na 4.5, para o estado de cada tab ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)), chegaron a `term::shell_state` o nome dun cartafol, `Folder::name`, o último anaco da súa ruta ou `~`, que mostra unha tab mentres o seu programa non dá título; o último cartafol deste equipo, `local_folder`, co equipo do primeiro cartafol de OSC 7, para que un cartafol doutro, coma nunha sesión de SSH, non conte; e onde empezou a shell, `first_path`, o persoal de Linux dun `wsl.exe` que empeza nel; e ao terminal, `Changes::folder`, que di que a shell deu outro cartafol. O `Launch` dunha tab leva tamén un cartafol preferido, `preferred`, que a sesión tenta primeiro, e o seu `wsl.exe`, nun `Wsl`; `in_folder` dá o que corre a copia da tab, e o seu programa cando empeza outra vez, no cartafol da súa shell: un de Windows coma o preferido, e un de Linux, nun `wsl.exe`, coma `--cd`; `starts_in_linux_home` di se empeza no persoal de Linux; e `wsl_command` partiuse en `wsl` e `wsl_directory`. `shell::program_title` di se o título dunha tab é só a ruta do seu programa, que deixa a consola, e que orde corre cmd, que a escribe despois dela; e `shell::is_cmd` pasou a ser pública. Chegaron catro probas: dúas en `term/tests.rs`, unha en `profile.rs` e unha en `shell.rs`; e tres de `term/tests.rs` esperan tamén o cambio do cartafol. Na 5.1, para a listaxe dos cartafoles ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md)), chegou o módulo `explorer`, o modelo do explorador, sen Windows: `Listing`, as entradas dun cartafol nunha soa cadea, que pon os cartafoles primeiro e despois a orde que lle dá a plataforma; `Kind`, o que é cada entrada; e `Explorer`, o cartafol que mostra, as entradas que mostra, coas ocultas ou sen elas, e a seleccionada, que lle pide cada cartafol á plataforma cun *ticket*, e só toma a resposta á última petición; e `explorer::path`, as rutas de Windows que percorre. A `sort` chegou `merge_sort_by`, unha ordenación por mestura, estábel, para as listas longas, coma as entradas dun cartafol, que non mestura as metades que xa están en orde. `meiga.exe` aínda non usa nada diso: segue coas mesmas 1 353 funcións, dos mesmos tamaños, ca na 4.5. Chegaron trinta e dúas probas: vinte e sete en `explorer/tests.rs`, dúas delas con `proptest`, e cinco en `sort.rs`, unha delas con `proptest`. Na 5.2, para o panel do explorador ([ADR 0038](../adr/0038-o-panel-do-explorador.md)), chegou o módulo `ui::explorer`, a disposición do panel, sen Windows: `Layout`, onde van o panel, á esquerda da xanela por riba do terminal, e cada parte del, á escala da xanela, as súas filas, e o que hai debaixo dun punto (`Part`); `Header`, o que mostra a cabeceira da ruta do seu cartafol, enteira, as súas últimas partes despois de «…\» ou a última cortada, e as súas partes (`Crumb`), que levan cada unha ao seu cartafol; `Scroll`, que entradas mostran as filas, sen saír delas; e `wrap`, un texto en liñas, coma a mensaxe dun cartafol que non se puido ler. Ao explorador chegaron This PC, `path::THIS_PC`, unha ruta baleira por riba das raíces, que lista as unidades, á que sobe `parent` desde unha raíz, seleccionando nela a súa unidade; `path::is_root`, se unha ruta é só unha raíz; `join`, que en This PC dá o nome mesmo, a raíz dunha unidade; e `Explorer::open_at`, que vai a un cartafol e selecciona nel unha entrada. Á barra de tabs chegou o botón do explorador, á esquerda das tabs, que van 32 píxeles máis á dereita a escala 100 %, e a barra máis estreita, e con ela a xanela, é 32 píxeles máis ancha: 427 a 100 %. E aos atallos chegou unha acción, `explorer`, con Ctrl+Maiús+E. Con todo isto, o modelo do explorador chega a `meiga.exe`. Chegaron catorce probas: once en `ui/explorer/tests.rs`, dúas en `explorer/tests.rs` e unha en `ui/tabbar.rs`; e as da barra e da barra de título, que contan píxeles, cambiaron os seus números, en xanelas 32 píxeles máis anchas, as de `ui/titlebar.rs` desde `5e139f6`: 359 en total, 345 na 5.1. Na 5.3, para o filtro do explorador ([ADR 0039](../adr/0039-o-filtro-do-explorador.md)), chegou o módulo `search`, a busca difusa: `search::fold`, as letras coma as compara o filtro, en minúscula e, as latinas con marcas, na súa letra base, cunha táboa propia de 656 bytes, sen as marcas que van soltas; `Query`, as letras dun filtro; e `Matcher`, que puntúa un nome coas regras e os números de fzf, polo mellor xeito de pór nel as letras, cunha matriz, e di onde van. O explorador filtra as súas entradas (`set_filter`): mostra as que casan, da mellor para abaixo, coa mellor seleccionada, e, sen filtro, todas, coa mesma seleccionada; ir a outro cartafol baleira o filtro, e ler outra vez o mesmo consérvao; `filtered`, `total` e `positions` danlle ao panel os números do filtro e as letras que casan; e `this_pc` vai a This PC desde calquera cartafol. A disposición do panel ten a fila do filtro, con `with_filter`, e a icona de This PC á esquerda da ruta, que agora empeza a 30 píxeles do lado esquerdo do panel, e non a 8; `text::offsets` dá o sitio do carácter de cada cela; e `input::own_character` pasou a ser pública, para o filtro. Chegaron un *benchmark*, `benches/filter.rs`, que mide o filtro tecla a tecla, e trinta e tres probas: dezanove en `search/tests.rs`, dúas delas con `proptest`, unha que compara a puntuación coa mellor de todos os xeitos; doce en `explorer/tests.rs`; unha en `ui/explorer/tests.rs`; e unha en `text.rs`; e as da disposición do panel cambiaron os seus números, coa ruta despois de This PC: 392 en total, 359 na 5.2. Na 5.4, para a busca recursiva do explorador ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md)), o explorador busca tamén por debaixo do seu cartafol mentres o filtro ten letras, fóra de This PC: pídelle á plataforma unha busca (`Search`), cun *ticket* novo para cada filtro, cada lectura do cartafol e cada vez que se mostran ou agochan as ocultas, e toma as partes da súa resposta (`Batch`), coas entradas atopadas (`Found`), as contas e onde está a busca (`Progress`). Garda as 1 000 mellores (`KEPT`), e móstraas mesturadas coas do cartafol pola puntuación, nos empates primeiro as do cartafol, despois as menos fondas e despois na orde na que chegaron, cada unha co seu cartafol (`Entry::folder`); a mellor segue seleccionada ata que o usuario move a selección, e a que el escolle queda, tamén ao ler outra vez o cartafol, e sen letras a selección pasa ao cartafol que leva á de abaixo que estaba seleccionada; `found` di que cambia cada parte, as entradas ou só as contas (`Change`); `filtered` conta tamén as de abaixo, e `progress` di onde está a busca; e `enter` entra nun cartafol atopado por debaixo, ou vai ao cartafol dun arquivo, seleccionándoo nel. Chegaron tamén `IGNORED`, os cartafoles que salta a busca, que a configuración substitúe coa chave `ignore` dunha táboa nova, `[explorer]` (`Config::explorer_ignore`); e `text::fit_end`, que corta un texto polo principio, con «…», para o cartafol dunha entrada de abaixo. O percorrido dos cartafoles está en `meiga-win`. Chegaron vinte probas: dezasete en `explorer/tests.rs`, tres delas desde `cdad26c` e `8afd3a1`, e a proba ao chou do explorador dá tamén partes da busca; dúas en `config.rs`; e unha en `text.rs`: 412 en total, 392 na 5.3. Na 5.5, para as accións do explorador ([ADR 0041](../adr/0041-as-accions-do-explorador.md)), chegou o módulo `prompt`, o que escribe meiga no *prompt* dunha shell, sen Windows: `Shell`, a shell que di a marca B, PowerShell, cmd ou unha de Linux en WSL, coa orde que a leva a un cartafol (`go_to`), `Set-Location -LiteralPath '…'`, `cd /d "…"` ou, nas rutas de rede, `pushd "…"`, e `cd '…'`, con `C:\x` coma `/mnt/c/x`, e unha ruta entre as súas comiñas (`quote`); `writable`, as rutas que se poden escribir, sen caracteres de control; e `possible`, as que pode ter Windows, sen `"`, `<`, `>`, `|`, `*` nin `?`. O texto entre comiñas simples de PowerShell saíu de `powershell_integration` a `shell::push_powershell_literal`, que usa tamén `prompt`; e o B do `PROMPT` de cmd di que o escribiu cmd: `133;B;meiga=cmd`. O escáner le esa opción, `meiga=`, nas marcas B, e `Mark::Command` leva agora a shell que di, un `IntegratedShell`; e dille ao terminal onde remata cada OSC na lectura. Con isto, o terminal apunta onde empeza a liña do último *prompt*, e di se segue sen tocar (`prompt_untouched`), porque `Hooked` apunta se o programa escribiu algo despois do B; `ShellState::prompts` conta os *prompts*; e `gave_title` di se o programa deu algún título. `Launch::at` dá o que corre unha tab nova do explorador nun cartafol de Windows, co `--cd` de WSL; e a disposición do panel ten a nota ao seu pé (`with_note`). Chegaron dezaoito probas: oito en `prompt.rs`, cinco en `term/tests.rs`, unha delas desde `2167907`, dúas en `term/scanner/tests.rs`, unha en `term/title.rs`, unha en `profile.rs` e unha en `ui/explorer/tests.rs`: 430 en total, 412 na 5.4. Na 5.6, para as rutas de WSL ([ADR 0042](../adr/0042-as-rutas-de-wsl.md)), chegou o módulo `wsl`, sen Windows: `Distribution`, a distribución de WSL dun bash, co seu nome e onde monta as unidades de Windows, que traduce as súas rutas sen ningún proceso: `windows_path`, a de Windows dunha ruta de Linux, na súa unidade debaixo da raíz das unidades e dunha letra, coma `/mnt/c/x` → `C:\x`, e se non, polo recurso da distribución, `\\wsl.localhost\Ubuntu\…`; `linux_path`, ao revés, tamén por `\\wsl$` e con `\\?\UNC\`, só as da súa distribución e as das unidades; e `drive_path`, a unidade dun cartafol onde a monta, que o recurso non serve; cos caracteres que Windows non deixa nos nomes coma os dá WSL, U+F000 máis o seu código, nos dous sentidos; e `root`, `distribution` e `is_wsl`, a raíz dunha distribución e a distribución dunha ruta. O escáner le no B dun bash a súa distribución, `wsl=`, e onde monta as unidades, `mnt=`, e dáa xusto antes del (`Report::Distribution`), e o estado da shell gárdaa en cada B (`ShellState::distribution`), cun cambio do cartafol se é outra. A shell de WSL do *prompt* leva a súa distribución (`Shell::Wsl`), que dá o B, sen mirar xa o nome do equipo, e o seu `cd` vai tamén aos cartafoles da distribución, coa súa ruta de Linux; `Shell` deixa de ser `Copy`; e `Shell::takes` di se a shell pode recibir unha ruta, para que o panel diga se non ten ruta para ela. `Launch::in_folder` e `Launch::at` reciben a distribución do bash da tab: un `wsl.exe` cuxos argumentos din outra non empeza nos seus cartafoles, e unha tab nova de WSL recibe a ruta de Linux do cartafol; e `Launch::at` di por que non pode (`Refused`): un cartafol que meiga non lle pode dar, ou un para o que o seu programa non ten ruta. O explorador, coa distribución da tab (`set_distribution`), vai desde o cartafol onde esta monta unha unidade á unidade; e This PC, que lista tamén as distribucións, selecciona a de onde vén (`path::this_pc_name`). Chegaron once probas: sete en `wsl.rs`, unha delas con `proptest`, que leva un cartafol de Linux a Windows e de volta; unha en `profile.rs`; unha en `term/scanner/tests.rs`; unha en `term/tests.rs`; e unha en `explorer/tests.rs`; e tres de `prompt.rs` cambiaron de nome, coa shell de WSL na súa distribución: 441 en total, 430 na 5.5. Na 5.7, para a porta do explorador ([ADR 0043](../adr/0043-os-orzamentos-do-explorador.md)), arranxouse un fallo da 5.1: unha entrada do cartafol que o usuario selecciona mentres F5 o le outra vez queda seleccionada cando chega a listaxe, se segue nel, e xa non volta á que estaba seleccionada cando se premeu F5. A petición que agarda o explorador di se é a de F5 (`Pending::again`, que pon `refresh`), e `listed` dálle entón a vez á selección do usuario. E o *benchmark* do filtro, `benches/filter.rs`, falla, co código 1, se a súa porta pasa dos 16 ms, tamén na CI. Chegaron dúas probas, en `explorer/tests.rs`: unha que falla sen o arranxo, tamén con F5 premido mentres xa vai ao cartafol que mostra, e outra que mira que só F5 garda a do usuario: 443 en total, 441 na 5.6. Na 6.1, para o modelo dos grupos ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md)), chegou ao modelo o módulo `model::group`: `GroupColor`, as oito cores de Chrome sen o gris, na orde na que este as dá aos grupos novos, coa cor dun grupo novo, a menos usada e, entre elas, a primeira (`next`), e os seus nomes en inglés; e `Group`, o nome, a cor e se está pregado, cun identificador, `GroupId`, dun contador coma o das tabs. Cada tab garda o seu grupo (`Tab::group`), e a xanela, os grupos, na orde da barra, coas tabs de cada grupo sempre seguidas e ningún grupo sen tabs. A xanela crea un grupo para unha tab, mete e quita tabs nos grupos, desagrupa, pecha un grupo (`GroupClose`, con `AllTabs` se o grupo ten todas as tabs), renoméao, cámbialle a cor, prégao, desprégao e móveo enteiro, coma en Chrome; e rexeita un grupo que non ten (`Error::NoSuchGroup`), e o que levaría un grupo máis alá da última tab ou partiría outro (`GroupOutOfRange` e `SplitsGroup`). A barra oculta as tabs dun grupo pregado, todas menos a activa, coma Firefox (`is_in_bar`), e a seguinte e a anterior sáltanas; pechar a activa activa outra tab do seu grupo e, se non hai, a máis próxima das que se ven, coma en Chrome; mover unha tab cambia o seu grupo coma en Chrome; pechar varias tabs vai os grupos que quedan sen tabs; e `open_after` e `try_open_after_with` abren unha tab xusto despois doutra, no seu grupo, que se desprega se está pregado, coma en Firefox, para a copia dunha tab e a tab de Ctrl+Intro no explorador. O exemplo `tabs` ten as ordes dos grupos, e móstraos na barra de texto. Chegaron trinta e sete probas, todas en `model/tests.rs`: trinta e cinco das regras, moitas cos casos das probas de Chrome, unha delas desde `bcca803`, polo que atopou `cargo mutants`, e outra desde `a2b44bd`, polo que atopou a revisión; unha con `proptest`, que fai 1 000 secuencias de ata 79 cambios ao chou e compara a xanela cunha lista simple despois de cada un; e outra que comproba que eses cambios, desde unha semente fixa, chegan a 27 casos raros: 480 en total, 443 na 5.7. Na 6.2, para a visualización dos grupos ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md)), a disposición da barra deixa de colocar as tabs pola súa posición: garda unha fila de elementos (`Item`), as tabs que mostra a barra, a etiqueta de cada grupo antes das súas tabs e o contador das que oculta un grupo pregado despois da súa tab activa, que lle dá a barra do programa (`set_row`), e onde vai cada un. As etiquetas e os contadores son pastillas de 20 píxeles de alto a escala 100 %, coas esquinas redondas de radio 6, con 6 a cada lado do texto, de ata 120, e unha marxe de 8 a cada lado na fila; as tabs que se ven repárten o resto, todas do mesmo ancho, de 100 a 240, e a franxa despraza a fila por elementos. A disposición di onde van a pastilla, o texto e a columna de cada etiqueta e de cada contador (`label`, `label_text`, `label_area`, `counter`, `counter_text` e `counter_area`), a liña de cada grupo, de 2 píxeles, 1 por riba do bordo de abaixo da barra, desde a etiqueta ata a súa última tab ou o seu contador (`line`), o seu grosor e o radio das esquinas, a parte da fila que mostra a franxa (`row_area`) e se mostra unha tab (`shows`); coa roda, a franxa desprázase un elemento por cada paso, e unha parte dun elemento por cada parte dun paso (`wheel`); só hai separadores entre dúas tabs, unha tab oculta non ten sitio, e `part_at` dá tamén `Part::Label` e `Part::Counter`. `resize` recibe só o ancho, `keep_widths` recibe a fila, e dálles ás tabs o seu ancho se xa non cabe con el, `refit` dálles outra vez o seu ancho ás tabs coa mesma fila, `has_row` di se a fila segue igual, e `Layout` deixa de ser `Copy`, cos seus dous vectores. `TitleBar` garda só o que necesita Windows dela, a barra, a banda e as columnas das súas partes, e responde sen ela o mesmo ca `part_at`. O modelo dá as tabs que mostra a barra, na súa orde, que contan Ctrl+1…8 e Ctrl+9 (`Window::tabs_in_bar`). Chegaron nove probas: oito en `ui/tabbar.rs`, coas filas con etiquetas e contadores, os anchos, o que hai en cada punto, o desprazamento por elementos e a roda, e unha en `ui/titlebar.rs`, que compara a resposta de `TitleBar` coa de `part_at` en todos os puntos de cinco barras; e `check_groups` e outra proba de `model/tests.rs` miran tamén `tabs_in_bar`: 489 en total, 480 na 6.1. Na 6.3, para a xestión dos grupos ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md)), os menús teñen submenús: un elemento novo, `Entry::Submenu`, abre ao seu carón un menú coas súas entradas, á dereita do menú, co seu primeiro elemento á altura del, ou á esquerda se non cabe (`Anchor::Beside`), e leva despois do texto un chevrón de 4 × 8 píxeles a escala 100 %, nunha columna de 16 que o menú só deixa se algún elemento abre un submenú. Un elemento pode levar antes do texto un cadrado de 12 × 12 dunha cor (`Entry::swatch`), nunha columna de 20 que o menú só deixa se algún o ten; e un menú pode ter veciños, os menús que piden ← e → cando non abren nin pechan un submenú (`Neighbour` e `Menu::with_neighbours`). A disposición da barra trae á vista a etiqueta dun grupo, coma unha tab (`reveal_label`), para abrir debaixo dela o menú do grupo co teclado e editar nela o seu nome; e os atallos teñen unha acción nova, `group_menu`, con Ctrl+Maiús+G, que abre o menú dun grupo. Cun menú de meiga aberto, os botóns da xanela son tamén a área cliente, coma as partes libres da barra (`TitleBar::hit`): un clic neles só pecha o menú, e Windows 11 non abre os seus *snap layouts* enriba dun menú que os tape. Chegaron sete probas: seis en `ui/menu.rs`, coa disposición dos submenús, dos chevróns e dos cadrados, tamén á esquerda, máis arriba e a 150 %, os elementos que abren un submenú, que se resaltan pero non teñen acción, a negra e os cadrados, só nos elementos, e os veciños; e unha en `ui/tabbar.rs`, que trae á vista unha etiqueta á dereita da franxa. Outra proba de `ui/tabbar.rs` mira tamén `reveal_label`; unha de `shortcut.rs`, Ctrl+Maiús+G; e a de `ui/titlebar.rs` cun menú aberto, que agora se chama `with_a_menu_open_the_bar_and_its_buttons_are_for_meiga_but_not_the_edge`, os botóns da xanela: 496 en total, 489 na 6.2. Na 6.4, para o arrastre das tabs ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md)), a disposición da barra arrastra unha tab pola súa fila (`drag`): a tab debúxase onde a leva o punteiro, sempre na franxa e, se está nun grupo, entre as tabs do seu grupo, e o seu oco, o sitio onde caería, vai ao sitio máis preto dela sen partir os grupos: unha tab sen grupo salta os grupos enteiros, e unha dun grupo só se move entre as súas tabs, despois da súa etiqueta; nun empate, o oco queda onde está, e os elementos do medio corren un sitio, sen animación. A disposición di que tab se arrastra (`dragged`), despois de que elemento caería (`drop_after`), contra que lado da franxa a empurra o punteiro, se a franxa esconde por ese lado sitios onde pode ir (`pushed`), e as tabs na orde da fila, coa arrastrada no seu oco (`tab_order`); volta a tab ao seu sitio (`cancel_drag`), ou déixaa no seu oco, cos índices novos das tabs (`drop_dragged`); e cada paso di só o que cambiou, con onde estaba e onde está a tab nunha área ou, se non se tocan, en dúas. Mentres tanto, a fila segue sendo a das tabs (`has_row`), a tab arrastrada vai co seu × onde a levou o punteiro, o seu oco non ten separadores, e para o rato a tab está no seu oco, sen ×; o arrastre segue cando cambian os anchos ou o desprazamento, e remata cunha fila nova. Cunha franxa pasada do final da fila, despois de pechar tabs co rato, traer á vista unha tab ou unha etiqueta e desprazar a franxa un elemento cara á primeira tab, coma cando a empurra unha tab arrastrada, desprázana agora só o que fai falta, e poden deixala pasada del (`scroll_within`): antes voltaba ao final, máis lonxe do necesario. `mouse.rs` ten o limiar do arrastre de Windows, `DragThreshold`, 4 × 4 píxeles por defecto, que o punteiro pasa ao ir máis alá del en calquera dos dous eixes (`passed`). Chegaron catorce probas: trece en `ui/tabbar.rs`, co sitio máis preto e os empates, onde se tocan os sitios debuxados da tab, os grupos, un deles pregado, a franxa e o punteiro que empurra a tab contra os seus lados, os anchos e a fila nova, a franxa pasada do final que trae á vista unha tab ou se despraza un elemento, cancelar, soltar e `moved`; e unha en `mouse.rs`, co limiar: 510 en total, 496 na 6.3. Na 6.5, para o arrastre cos grupos ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md)), a disposición da barra arrastra un bloque de sitios que van xuntos: unha tab, que vai a calquera sitio menos dentro dun grupo pregado que non sexa o seu, e entra nos grupos e sae deles coma en Chrome, entre dous elementos dun grupo ou, xusto despois da súa última tab, cando se inclina un cuarto do seu ancho cara a el, e segue nel mentres o seu bordo esquerdo non pasa o final do grupo, ata que o punteiro a quere máis alá do final da fila; a única tab dun grupo, coa súa etiqueta, coma en Chrome; ou un grupo enteiro, desde a súa etiqueta (`drag_group`), que nunca cae dentro doutro grupo. A disposición di que grupo arrastra o punteiro (`dragged_group`) e en que grupo caería a tab (`dragged_into`); leva a liña dun grupo ata onde se debuxa a tab que caería nel, e as etiquetas e os contadores, onde se debuxan; compara a fila coa das tabs, co que se arrastra onde estaba e a tab no seu grupo (`has_row`); e, ao cancelar, volta a tab ao seu grupo. A etiqueta dun grupo di se a barra o mostra pregado (`Item::Label`, con `collapsed`). O modelo move unha tab e métea no grupo que lle din, ou en ningún (`Window::move_tab_into`), e rexeita o que partiría un grupo (`SplitsGroup`) ou deixaría a tab separada das outras tabs do grupo (`Error::ApartFromGroup`); e o exemplo `tabs` ten a orde `place`, que o usa. Chegaron dez probas máis: seis en `model/tests.rs`, coa tab no bordo dun grupo, dentro e fóra del, entre dúas tabs dun grupo, separada das tabs dun grupo, a tab activa dun grupo pregado e os erros, e a proba ao chou dos grupos fai tamén ese cambio, con seis casos raros máis, 33; e catro máis en `ui/tabbar.rs`: oito novas, tres delas no sitio doutras tres da 6.4, que mudaron coas regras novas, e outra da 6.4, que se quitou; coas novas, o grupo onde cae unha tab, tamén ao final da fila, a tab activa dun grupo pregado, a única tab dun grupo, o grupo arrastrado pola súa etiqueta, a franxa que empurra un grupo e un grupo máis ancho ca a franxa. A proba de `ui/titlebar.rs` coa fila dos grupos di tamén se cada etiqueta está pregada: 520 en total, 510 na 6.4.
+> Estado: subfase 7.1. Contén o modelo das xanelas e as súas tabs, cos grupos das tabs (un nome, unha cor e se está pregado, coas súas tabs sempre seguidas), a disposición da barra de tabs, que as despraza cando non caben, trae á vista unha tab ou a etiqueta dun grupo e arrastra pola súa fila unha tab, que entra e sae dos grupos, ou un grupo enteiro, co botón do explorador á súa esquerda e cos grupos (a etiqueta de cada un antes das súas tabs, a súa liña e o contador das tabs que oculta un grupo pregado), e o que é cada parte dela para Windows, coma barra de título da xanela, os menús (as súas entradas, o elemento resaltado e onde vai cada parte, cos submenús ao carón dos seus elementos, os cadrados de cor e os menús veciños), a disposición do panel do explorador (onde vai cada parte, as súas filas, a fila do filtro, o que hai debaixo dun punto, This PC e o que mostra a súa cabeceira da ruta e as súas partes, que entradas mostran as filas, as mensaxes en liñas e a nota ao seu pé, que di por que non pode facer o que se lle pide), o campo de texto (unha liña que se edita, co cursor entre os grafemas, as palabras, desfacer, o pegado, o límite, o rato e a parte do texto que se ve), o arquivo de configuración, os atallos de teclado (as combinacións, as accións e os atallos de meiga, cos do arquivo por riba), os perfís e o contorno dos programas das tabs, coa ruta do script da integración de bash, a sesión gardada, o `session.toml` (onde está a xanela, as súas tabs, co que corre cada unha, o seu nome, o seu cartafol e o seu grupo, os grupos e a tab activa), co seu texto, a súa lectura, que o comproba todo, e cando se garda, o explorador dos cartafoles, sen lelos (o cartafol que mostra, coas súas entradas, os cartafoles primeiro, as ocultas ou sen elas, e co filtro as que casan, da mellor para abaixo, mesturadas coas que atopa a busca por debaixo do cartafol, a seleccionada, as peticións á plataforma, das que só conta a última, tamén as das buscas, as rutas de Windows, e This PC, por riba das raíces, coas unidades e as distribucións de WSL), a busca difusa (as letras sen maiúsculas nin acentos, a puntuación dun nome coas regras de fzf e onde van nel as letras do filtro), as ordenacións, por inserción para as listas curtas e por mestura para as longas, as cores e a paleta, coa cor da selección, a xeometría (puntos, tamaños e rectángulos, e o tamaño e as celas da grella), as zonas que cambiaron (*damage*), o ritmo dos fotogramas, as celas do texto, o sitio do carácter de cada unha, e como cortalo con «…», polo final ou polo principio, a liña de comandos dun programa, o seu nome, os argumentos que fan que PowerShell cargue a integración de meiga e o `PROMPT` que fai que cmd diga o seu cartafol e onde está o seu *prompt*, o que escribe meiga no *prompt* dunha shell (a orde que a leva a un cartafol e unha ruta entre as súas comiñas, en PowerShell, en cmd e en bash en WSL), as rutas de WSL (a de Windows dunha ruta de Linux, na súa unidade ou polo recurso da súa distribución, e ao revés, cos caracteres que Windows non deixa nos nomes coma os dá WSL), as teclas, coma eventos e coma o que le o programa, o rato (a cela debaixo do punteiro, os clics seguidos, o limiar do arrastre, a roda, en partes e en filas do historial, e os informes para os programas), o texto que se pega, e o terminal: a fachada sobre `alacritty_terminal`, coas súas respostas, a súa paleta, o título do programa e os que este garda, a selección e a vista do historial, o cambio de tamaño, que coloca a pantalla coma o ConPTY e garda á parte a principal mentres se ve a alternativa, o reinicio para un programa novo na mesma tab, o escáner previo, que le o que di a shell de si mesma, tamén que shell escribiu a marca B e, nun bash de WSL, a súa distribución, e se a liña do *prompt* segue sen tocar, e as gravacións. Na 2.1 chegou o modelo, coas súas probas e un exemplo para probalo a man, e na 2.2, para as tabs de `meiga.exe`, `Window::contents_mut` e `Screen::forget`. Na 2.3, para a barra de tabs, chegaron o módulo `ui`, coa disposición da barra, `Rect::contains_point`, `text::fit`, que corta os títulos con «…», e `shell::program_name`, o nome que mostra unha tab sen título. Na 2.4, para o menú da tab, chegaron o módulo `ui::menu`, coas entradas dun menú, o resalte e onde vai cada parte, e `Window::close_others` e `Window::close_to_the_right`, que pechan varias tabs dunha vez. Na 2.5, para os perfís, chegaron os módulos `config`, que le o `config.toml` e di onde está cada erro, `profile`, que xunta as shells que atopa meiga co que di o arquivo e escolle o perfil por defecto, `environment`, o contorno dos programas das tabs, e `sort`, unha ordenación por inserción para as listas curtas; e, na barra, o botón que abre o menú dos perfís e, nos menús, os elementos en negra. Na 2.6, para os atallos de teclado, chegou o módulo `shortcut`, coas combinacións das teclas, as accións e os atallos de meiga, que o arquivo pode engadir, cambiar ou liberar; `config` le a táboa `[shortcuts]` do `config.toml`, e `ControlKeys::alt_gr`, que di se o Ctrl e o Alt son os de AltGr, pasou a ser pública, para que AltGr non dispare ningún atallo. Na 2.7, para o fin do programa dunha tab, chegaron ao terminal `restart`, que o deixa coma o espera un programa novo, co que escribiu o anterior no historial, e `at_empty_row_start`, que di se o cursor está ao principio dunha fila baleira que non continúa a de enriba, tamén cando a vista mostra o historial. Na 2.8, para as moitas tabs, chegaron á disposición da barra o ancho mínimo das tabs, 100 píxeles a escala 100 %, e, cando nin así caben, a franxa entre dous botóns onde van, co seu desprazamento: unha tab, uns píxeles ou o mínimo para que se vexa enteira a tab que se mostra; e as tabs que manteñen o seu ancho mentres se pechan co rato. Na 2.9, para as tabs na barra de título, a disposición da barra leva, coa xanela restaurada, unha banda enriba das tabs, onde se redimensiona a xanela, e, á dereita da barra, os botóns da xanela, minimizar, maximizar ou restaurar e pechar, cun sitio para arrastrar a xanela sempre antes deles, e di o ancho da barra máis estreita; e chegou o módulo `ui::titlebar`, que di que é cada parte da barra para Windows, a barra de título, o bordo de arriba e a súa esquina, un botón da xanela ou a área cliente, tamén cun menú de meiga aberto, e o tamaño mínimo da área cliente. Na 2.10 e no M3 non cambiou o código. Na 3.1, para os títulos dinámicos, chegou ao terminal o módulo `term::title`: o terminal leva el mesmo o título do programa e os que este garda, e non `alacritty_terminal`, que os baleiraba sen avisar nun reinicio da pantalla (`ESC c`); `ESC c` mantén os dous, e `restart`, coma nun terminal novo, quítaos; garda como moito 10 títulos, ignora os de máis de 1000 unidades de UTF-16, e o mesmo título outra vez xa non é un cambio. Chegaron sete probas en `term/title.rs` e sete en `term/tests.rs`. Na 3.2, para o campo de texto, chegou o módulo `ui::field`: unha liña de texto que se edita coma nos campos de texto de Chrome en Windows, sen xanela, e que usarán renomear as tabs e os grupos e o filtro do explorador. O cursor para entre os grafemas de Unicode, que dá unha dependencia nova, `unicode-segmentation`; Ctrl e as frechas van por palabras; desfai e refai ata 100 pasos; pega nunha liña; ten un límite en unidades de UTF-16; colle o rato en celas; e mostra a parte do texto onde está o cursor. `own_character`, de `input.rs`, pasou a ser `pub(crate)`, para que o campo saiba, coma o terminal, se o carácter dunha tecla é seu. Chegaron setenta e dúas probas, todas en `ui/field/`: 55 en `tests.rs`, once en `history.rs` e seis en `segment.rs`. Na 3.3, que renomea as tabs co campo, chegou unha acción, `rename_tab`, con Ctrl+Maiús+R por defecto ([ADR 0031](../adr/0031-o-nome-das-tabs.md)), e a proba dos atallos de meiga compróbaa. Na 4.1, para o que di a shell de si mesma, o escáner previo reescribiuse ([ADR 0032](../adr/0032-o-escaner-osc.md)): xa non segue o win32-input-mode (`?9001`) nin o reinicio da pantalla (`ESC c`), que agora os segue `Hooked`, o *handler* de `vte`, na orde da saída; busca onde empeza cada OSC, `ESC ]`, con `memchr`, e le OSC 7 e OSC 9;9, o cartafol, e OSC 133, as marcas arredor do *prompt* e das ordes, coma `vte`, tamén partidos entre lecturas, e garda como moito 128 KiB do texto de cada un. Chegaron o módulo `term::shell_state`, co cartafol, a última marca e o código de saída da última orde, que dan `Terminal::shell` e `Changes::shell`; `proptest`, unha dependencia só para as probas; unha gravación de pwsh cun *prompt* que escribe OSC 133 e 9;9; e un *benchmark*, `benches/scanner.rs`, que mide o escáner fronte ao terminal. `replay --screen` mostra tamén o que dixo a shell. Chegaron vinte e sete probas, e quitáronse as dez do escáner anterior: dezaoito en `term/scanner/tests.rs`, unha delas con `proptest`, que compara o escáner con `vte`; oito en `term/tests.rs`, cinco delas do win32-input-mode, cos casos das do escáner anterior; e unha en `tests/recordings.rs`. Na 4.2, para a integración de PowerShell ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), chegou `shell::powershell_integration`: os argumentos que fan que un PowerShell sen outros argumentos ca `-NoLogo` e `-NoProfile` cargue o script de meiga despois dos seus perfís, `-NoExit -Command "try { . '<script>' } catch {}"`, coa ruta entre comiñas simples e cada comiña simple dúas veces, tamén as tipográficas. `config` le unha chave nova, `shell_integration`, que a apaga con `false`, e `Config` fai o seu `Default` a man, coa integración acendida; e o `Launch` dunha tab leva eses argumentos á parte, en `integration`, que `Launch::line` pon despois da liña de comandos do perfil, a que mostra a tab se o programa non arranca. Chegaron cinco probas: tres en `shell.rs`, unha en `config.rs` e unha en `profile.rs`. Na 4.3, para a integración de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)), chegou `shell::cmd_prompt`: o `PROMPT` que fai que cmd diga o seu cartafol e onde empeza e remata o seu *prompt*: o do usuario, ou `$P$G` se non hai ningún, coas marcas que aínda non escribe, coma fai Clink co seu *prompt*: A e o cartafol, en OSC 9;9, antes del, e B despois, sen D nin C; ou ningún, se xa as escribe todas. Un cartafol en OSC 7 tamén conta, e `$+` e `$M`, que poden non escribir nada, non contan. Chegou tamén `shell::Integration`, o que lles dá a integración ás shells, a ruta do script de PowerShell e ese `PROMPT`, que reciben agora `Profile::launch` e `Launch::command_line` en vez da ruta do script; e o `Launch` dunha tab cuxo programa é cmd, con calquera argumento, leva o `PROMPT` á parte, en `prompt`, que a sesión pon no contorno do programa, sen cambiar a súa liña de comandos. `shell_integration = false` apágao tamén. Chegaron catro probas: tres en `shell.rs` e unha en `profile.rs`. Na 4.4, para a integración de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md)), chegaron a `environment` `MEIGA_BASH`, o nome da variábel coa ruta do script de bash, e `share_bash_script`, que lles dá esa ruta aos programas das tabs, con `MEIGA_BASH/p` no `WSLENV`, para que WSL a traduza a Linux, en vez da doutro meiga; ou que a quita, tamén a herdada, sen o script. `wslenv` conta agora os elementos de `add` polo seu nome, sen as súas opcións. E os comentarios de `config` din que `shell_integration` apaga tamén a integración de bash. Chegou unha proba, en `environment.rs`. Na 4.5, para o estado de cada tab ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)), chegaron a `term::shell_state` o nome dun cartafol, `Folder::name`, o último anaco da súa ruta ou `~`, que mostra unha tab mentres o seu programa non dá título; o último cartafol deste equipo, `local_folder`, co equipo do primeiro cartafol de OSC 7, para que un cartafol doutro, coma nunha sesión de SSH, non conte; e onde empezou a shell, `first_path`, o persoal de Linux dun `wsl.exe` que empeza nel; e ao terminal, `Changes::folder`, que di que a shell deu outro cartafol. O `Launch` dunha tab leva tamén un cartafol preferido, `preferred`, que a sesión tenta primeiro, e o seu `wsl.exe`, nun `Wsl`; `in_folder` dá o que corre a copia da tab, e o seu programa cando empeza outra vez, no cartafol da súa shell: un de Windows coma o preferido, e un de Linux, nun `wsl.exe`, coma `--cd`; `starts_in_linux_home` di se empeza no persoal de Linux; e `wsl_command` partiuse en `wsl` e `wsl_directory`. `shell::program_title` di se o título dunha tab é só a ruta do seu programa, que deixa a consola, e que orde corre cmd, que a escribe despois dela; e `shell::is_cmd` pasou a ser pública. Chegaron catro probas: dúas en `term/tests.rs`, unha en `profile.rs` e unha en `shell.rs`; e tres de `term/tests.rs` esperan tamén o cambio do cartafol. Na 5.1, para a listaxe dos cartafoles ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md)), chegou o módulo `explorer`, o modelo do explorador, sen Windows: `Listing`, as entradas dun cartafol nunha soa cadea, que pon os cartafoles primeiro e despois a orde que lle dá a plataforma; `Kind`, o que é cada entrada; e `Explorer`, o cartafol que mostra, as entradas que mostra, coas ocultas ou sen elas, e a seleccionada, que lle pide cada cartafol á plataforma cun *ticket*, e só toma a resposta á última petición; e `explorer::path`, as rutas de Windows que percorre. A `sort` chegou `merge_sort_by`, unha ordenación por mestura, estábel, para as listas longas, coma as entradas dun cartafol, que non mestura as metades que xa están en orde. `meiga.exe` aínda non usa nada diso: segue coas mesmas 1 353 funcións, dos mesmos tamaños, ca na 4.5. Chegaron trinta e dúas probas: vinte e sete en `explorer/tests.rs`, dúas delas con `proptest`, e cinco en `sort.rs`, unha delas con `proptest`. Na 5.2, para o panel do explorador ([ADR 0038](../adr/0038-o-panel-do-explorador.md)), chegou o módulo `ui::explorer`, a disposición do panel, sen Windows: `Layout`, onde van o panel, á esquerda da xanela por riba do terminal, e cada parte del, á escala da xanela, as súas filas, e o que hai debaixo dun punto (`Part`); `Header`, o que mostra a cabeceira da ruta do seu cartafol, enteira, as súas últimas partes despois de «…\» ou a última cortada, e as súas partes (`Crumb`), que levan cada unha ao seu cartafol; `Scroll`, que entradas mostran as filas, sen saír delas; e `wrap`, un texto en liñas, coma a mensaxe dun cartafol que non se puido ler. Ao explorador chegaron This PC, `path::THIS_PC`, unha ruta baleira por riba das raíces, que lista as unidades, á que sobe `parent` desde unha raíz, seleccionando nela a súa unidade; `path::is_root`, se unha ruta é só unha raíz; `join`, que en This PC dá o nome mesmo, a raíz dunha unidade; e `Explorer::open_at`, que vai a un cartafol e selecciona nel unha entrada. Á barra de tabs chegou o botón do explorador, á esquerda das tabs, que van 32 píxeles máis á dereita a escala 100 %, e a barra máis estreita, e con ela a xanela, é 32 píxeles máis ancha: 427 a 100 %. E aos atallos chegou unha acción, `explorer`, con Ctrl+Maiús+E. Con todo isto, o modelo do explorador chega a `meiga.exe`. Chegaron catorce probas: once en `ui/explorer/tests.rs`, dúas en `explorer/tests.rs` e unha en `ui/tabbar.rs`; e as da barra e da barra de título, que contan píxeles, cambiaron os seus números, en xanelas 32 píxeles máis anchas, as de `ui/titlebar.rs` desde `5e139f6`: 359 en total, 345 na 5.1. Na 5.3, para o filtro do explorador ([ADR 0039](../adr/0039-o-filtro-do-explorador.md)), chegou o módulo `search`, a busca difusa: `search::fold`, as letras coma as compara o filtro, en minúscula e, as latinas con marcas, na súa letra base, cunha táboa propia de 656 bytes, sen as marcas que van soltas; `Query`, as letras dun filtro; e `Matcher`, que puntúa un nome coas regras e os números de fzf, polo mellor xeito de pór nel as letras, cunha matriz, e di onde van. O explorador filtra as súas entradas (`set_filter`): mostra as que casan, da mellor para abaixo, coa mellor seleccionada, e, sen filtro, todas, coa mesma seleccionada; ir a outro cartafol baleira o filtro, e ler outra vez o mesmo consérvao; `filtered`, `total` e `positions` danlle ao panel os números do filtro e as letras que casan; e `this_pc` vai a This PC desde calquera cartafol. A disposición do panel ten a fila do filtro, con `with_filter`, e a icona de This PC á esquerda da ruta, que agora empeza a 30 píxeles do lado esquerdo do panel, e non a 8; `text::offsets` dá o sitio do carácter de cada cela; e `input::own_character` pasou a ser pública, para o filtro. Chegaron un *benchmark*, `benches/filter.rs`, que mide o filtro tecla a tecla, e trinta e tres probas: dezanove en `search/tests.rs`, dúas delas con `proptest`, unha que compara a puntuación coa mellor de todos os xeitos; doce en `explorer/tests.rs`; unha en `ui/explorer/tests.rs`; e unha en `text.rs`; e as da disposición do panel cambiaron os seus números, coa ruta despois de This PC: 392 en total, 359 na 5.2. Na 5.4, para a busca recursiva do explorador ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md)), o explorador busca tamén por debaixo do seu cartafol mentres o filtro ten letras, fóra de This PC: pídelle á plataforma unha busca (`Search`), cun *ticket* novo para cada filtro, cada lectura do cartafol e cada vez que se mostran ou agochan as ocultas, e toma as partes da súa resposta (`Batch`), coas entradas atopadas (`Found`), as contas e onde está a busca (`Progress`). Garda as 1 000 mellores (`KEPT`), e móstraas mesturadas coas do cartafol pola puntuación, nos empates primeiro as do cartafol, despois as menos fondas e despois na orde na que chegaron, cada unha co seu cartafol (`Entry::folder`); a mellor segue seleccionada ata que o usuario move a selección, e a que el escolle queda, tamén ao ler outra vez o cartafol, e sen letras a selección pasa ao cartafol que leva á de abaixo que estaba seleccionada; `found` di que cambia cada parte, as entradas ou só as contas (`Change`); `filtered` conta tamén as de abaixo, e `progress` di onde está a busca; e `enter` entra nun cartafol atopado por debaixo, ou vai ao cartafol dun arquivo, seleccionándoo nel. Chegaron tamén `IGNORED`, os cartafoles que salta a busca, que a configuración substitúe coa chave `ignore` dunha táboa nova, `[explorer]` (`Config::explorer_ignore`); e `text::fit_end`, que corta un texto polo principio, con «…», para o cartafol dunha entrada de abaixo. O percorrido dos cartafoles está en `meiga-win`. Chegaron vinte probas: dezasete en `explorer/tests.rs`, tres delas desde `cdad26c` e `8afd3a1`, e a proba ao chou do explorador dá tamén partes da busca; dúas en `config.rs`; e unha en `text.rs`: 412 en total, 392 na 5.3. Na 5.5, para as accións do explorador ([ADR 0041](../adr/0041-as-accions-do-explorador.md)), chegou o módulo `prompt`, o que escribe meiga no *prompt* dunha shell, sen Windows: `Shell`, a shell que di a marca B, PowerShell, cmd ou unha de Linux en WSL, coa orde que a leva a un cartafol (`go_to`), `Set-Location -LiteralPath '…'`, `cd /d "…"` ou, nas rutas de rede, `pushd "…"`, e `cd '…'`, con `C:\x` coma `/mnt/c/x`, e unha ruta entre as súas comiñas (`quote`); `writable`, as rutas que se poden escribir, sen caracteres de control; e `possible`, as que pode ter Windows, sen `"`, `<`, `>`, `|`, `*` nin `?`. O texto entre comiñas simples de PowerShell saíu de `powershell_integration` a `shell::push_powershell_literal`, que usa tamén `prompt`; e o B do `PROMPT` de cmd di que o escribiu cmd: `133;B;meiga=cmd`. O escáner le esa opción, `meiga=`, nas marcas B, e `Mark::Command` leva agora a shell que di, un `IntegratedShell`; e dille ao terminal onde remata cada OSC na lectura. Con isto, o terminal apunta onde empeza a liña do último *prompt*, e di se segue sen tocar (`prompt_untouched`), porque `Hooked` apunta se o programa escribiu algo despois do B; `ShellState::prompts` conta os *prompts*; e `gave_title` di se o programa deu algún título. `Launch::at` dá o que corre unha tab nova do explorador nun cartafol de Windows, co `--cd` de WSL; e a disposición do panel ten a nota ao seu pé (`with_note`). Chegaron dezaoito probas: oito en `prompt.rs`, cinco en `term/tests.rs`, unha delas desde `2167907`, dúas en `term/scanner/tests.rs`, unha en `term/title.rs`, unha en `profile.rs` e unha en `ui/explorer/tests.rs`: 430 en total, 412 na 5.4. Na 5.6, para as rutas de WSL ([ADR 0042](../adr/0042-as-rutas-de-wsl.md)), chegou o módulo `wsl`, sen Windows: `Distribution`, a distribución de WSL dun bash, co seu nome e onde monta as unidades de Windows, que traduce as súas rutas sen ningún proceso: `windows_path`, a de Windows dunha ruta de Linux, na súa unidade debaixo da raíz das unidades e dunha letra, coma `/mnt/c/x` → `C:\x`, e se non, polo recurso da distribución, `\\wsl.localhost\Ubuntu\…`; `linux_path`, ao revés, tamén por `\\wsl$` e con `\\?\UNC\`, só as da súa distribución e as das unidades; e `drive_path`, a unidade dun cartafol onde a monta, que o recurso non serve; cos caracteres que Windows non deixa nos nomes coma os dá WSL, U+F000 máis o seu código, nos dous sentidos; e `root`, `distribution` e `is_wsl`, a raíz dunha distribución e a distribución dunha ruta. O escáner le no B dun bash a súa distribución, `wsl=`, e onde monta as unidades, `mnt=`, e dáa xusto antes del (`Report::Distribution`), e o estado da shell gárdaa en cada B (`ShellState::distribution`), cun cambio do cartafol se é outra. A shell de WSL do *prompt* leva a súa distribución (`Shell::Wsl`), que dá o B, sen mirar xa o nome do equipo, e o seu `cd` vai tamén aos cartafoles da distribución, coa súa ruta de Linux; `Shell` deixa de ser `Copy`; e `Shell::takes` di se a shell pode recibir unha ruta, para que o panel diga se non ten ruta para ela. `Launch::in_folder` e `Launch::at` reciben a distribución do bash da tab: un `wsl.exe` cuxos argumentos din outra non empeza nos seus cartafoles, e unha tab nova de WSL recibe a ruta de Linux do cartafol; e `Launch::at` di por que non pode (`Refused`): un cartafol que meiga non lle pode dar, ou un para o que o seu programa non ten ruta. O explorador, coa distribución da tab (`set_distribution`), vai desde o cartafol onde esta monta unha unidade á unidade; e This PC, que lista tamén as distribucións, selecciona a de onde vén (`path::this_pc_name`). Chegaron once probas: sete en `wsl.rs`, unha delas con `proptest`, que leva un cartafol de Linux a Windows e de volta; unha en `profile.rs`; unha en `term/scanner/tests.rs`; unha en `term/tests.rs`; e unha en `explorer/tests.rs`; e tres de `prompt.rs` cambiaron de nome, coa shell de WSL na súa distribución: 441 en total, 430 na 5.5. Na 5.7, para a porta do explorador ([ADR 0043](../adr/0043-os-orzamentos-do-explorador.md)), arranxouse un fallo da 5.1: unha entrada do cartafol que o usuario selecciona mentres F5 o le outra vez queda seleccionada cando chega a listaxe, se segue nel, e xa non volta á que estaba seleccionada cando se premeu F5. A petición que agarda o explorador di se é a de F5 (`Pending::again`, que pon `refresh`), e `listed` dálle entón a vez á selección do usuario. E o *benchmark* do filtro, `benches/filter.rs`, falla, co código 1, se a súa porta pasa dos 16 ms, tamén na CI. Chegaron dúas probas, en `explorer/tests.rs`: unha que falla sen o arranxo, tamén con F5 premido mentres xa vai ao cartafol que mostra, e outra que mira que só F5 garda a do usuario: 443 en total, 441 na 5.6. Na 6.1, para o modelo dos grupos ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md)), chegou ao modelo o módulo `model::group`: `GroupColor`, as oito cores de Chrome sen o gris, na orde na que este as dá aos grupos novos, coa cor dun grupo novo, a menos usada e, entre elas, a primeira (`next`), e os seus nomes en inglés; e `Group`, o nome, a cor e se está pregado, cun identificador, `GroupId`, dun contador coma o das tabs. Cada tab garda o seu grupo (`Tab::group`), e a xanela, os grupos, na orde da barra, coas tabs de cada grupo sempre seguidas e ningún grupo sen tabs. A xanela crea un grupo para unha tab, mete e quita tabs nos grupos, desagrupa, pecha un grupo (`GroupClose`, con `AllTabs` se o grupo ten todas as tabs), renoméao, cámbialle a cor, prégao, desprégao e móveo enteiro, coma en Chrome; e rexeita un grupo que non ten (`Error::NoSuchGroup`), e o que levaría un grupo máis alá da última tab ou partiría outro (`GroupOutOfRange` e `SplitsGroup`). A barra oculta as tabs dun grupo pregado, todas menos a activa, coma Firefox (`is_in_bar`), e a seguinte e a anterior sáltanas; pechar a activa activa outra tab do seu grupo e, se non hai, a máis próxima das que se ven, coma en Chrome; mover unha tab cambia o seu grupo coma en Chrome; pechar varias tabs vai os grupos que quedan sen tabs; e `open_after` e `try_open_after_with` abren unha tab xusto despois doutra, no seu grupo, que se desprega se está pregado, coma en Firefox, para a copia dunha tab e a tab de Ctrl+Intro no explorador. O exemplo `tabs` ten as ordes dos grupos, e móstraos na barra de texto. Chegaron trinta e sete probas, todas en `model/tests.rs`: trinta e cinco das regras, moitas cos casos das probas de Chrome, unha delas desde `bcca803`, polo que atopou `cargo mutants`, e outra desde `a2b44bd`, polo que atopou a revisión; unha con `proptest`, que fai 1 000 secuencias de ata 79 cambios ao chou e compara a xanela cunha lista simple despois de cada un; e outra que comproba que eses cambios, desde unha semente fixa, chegan a 27 casos raros: 480 en total, 443 na 5.7. Na 6.2, para a visualización dos grupos ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md)), a disposición da barra deixa de colocar as tabs pola súa posición: garda unha fila de elementos (`Item`), as tabs que mostra a barra, a etiqueta de cada grupo antes das súas tabs e o contador das que oculta un grupo pregado despois da súa tab activa, que lle dá a barra do programa (`set_row`), e onde vai cada un. As etiquetas e os contadores son pastillas de 20 píxeles de alto a escala 100 %, coas esquinas redondas de radio 6, con 6 a cada lado do texto, de ata 120, e unha marxe de 8 a cada lado na fila; as tabs que se ven repárten o resto, todas do mesmo ancho, de 100 a 240, e a franxa despraza a fila por elementos. A disposición di onde van a pastilla, o texto e a columna de cada etiqueta e de cada contador (`label`, `label_text`, `label_area`, `counter`, `counter_text` e `counter_area`), a liña de cada grupo, de 2 píxeles, 1 por riba do bordo de abaixo da barra, desde a etiqueta ata a súa última tab ou o seu contador (`line`), o seu grosor e o radio das esquinas, a parte da fila que mostra a franxa (`row_area`) e se mostra unha tab (`shows`); coa roda, a franxa desprázase un elemento por cada paso, e unha parte dun elemento por cada parte dun paso (`wheel`); só hai separadores entre dúas tabs, unha tab oculta non ten sitio, e `part_at` dá tamén `Part::Label` e `Part::Counter`. `resize` recibe só o ancho, `keep_widths` recibe a fila, e dálles ás tabs o seu ancho se xa non cabe con el, `refit` dálles outra vez o seu ancho ás tabs coa mesma fila, `has_row` di se a fila segue igual, e `Layout` deixa de ser `Copy`, cos seus dous vectores. `TitleBar` garda só o que necesita Windows dela, a barra, a banda e as columnas das súas partes, e responde sen ela o mesmo ca `part_at`. O modelo dá as tabs que mostra a barra, na súa orde, que contan Ctrl+1…8 e Ctrl+9 (`Window::tabs_in_bar`). Chegaron nove probas: oito en `ui/tabbar.rs`, coas filas con etiquetas e contadores, os anchos, o que hai en cada punto, o desprazamento por elementos e a roda, e unha en `ui/titlebar.rs`, que compara a resposta de `TitleBar` coa de `part_at` en todos os puntos de cinco barras; e `check_groups` e outra proba de `model/tests.rs` miran tamén `tabs_in_bar`: 489 en total, 480 na 6.1. Na 6.3, para a xestión dos grupos ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md)), os menús teñen submenús: un elemento novo, `Entry::Submenu`, abre ao seu carón un menú coas súas entradas, á dereita do menú, co seu primeiro elemento á altura del, ou á esquerda se non cabe (`Anchor::Beside`), e leva despois do texto un chevrón de 4 × 8 píxeles a escala 100 %, nunha columna de 16 que o menú só deixa se algún elemento abre un submenú. Un elemento pode levar antes do texto un cadrado de 12 × 12 dunha cor (`Entry::swatch`), nunha columna de 20 que o menú só deixa se algún o ten; e un menú pode ter veciños, os menús que piden ← e → cando non abren nin pechan un submenú (`Neighbour` e `Menu::with_neighbours`). A disposición da barra trae á vista a etiqueta dun grupo, coma unha tab (`reveal_label`), para abrir debaixo dela o menú do grupo co teclado e editar nela o seu nome; e os atallos teñen unha acción nova, `group_menu`, con Ctrl+Maiús+G, que abre o menú dun grupo. Cun menú de meiga aberto, os botóns da xanela son tamén a área cliente, coma as partes libres da barra (`TitleBar::hit`): un clic neles só pecha o menú, e Windows 11 non abre os seus *snap layouts* enriba dun menú que os tape. Chegaron sete probas: seis en `ui/menu.rs`, coa disposición dos submenús, dos chevróns e dos cadrados, tamén á esquerda, máis arriba e a 150 %, os elementos que abren un submenú, que se resaltan pero non teñen acción, a negra e os cadrados, só nos elementos, e os veciños; e unha en `ui/tabbar.rs`, que trae á vista unha etiqueta á dereita da franxa. Outra proba de `ui/tabbar.rs` mira tamén `reveal_label`; unha de `shortcut.rs`, Ctrl+Maiús+G; e a de `ui/titlebar.rs` cun menú aberto, que agora se chama `with_a_menu_open_the_bar_and_its_buttons_are_for_meiga_but_not_the_edge`, os botóns da xanela: 496 en total, 489 na 6.2. Na 6.4, para o arrastre das tabs ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md)), a disposición da barra arrastra unha tab pola súa fila (`drag`): a tab debúxase onde a leva o punteiro, sempre na franxa e, se está nun grupo, entre as tabs do seu grupo, e o seu oco, o sitio onde caería, vai ao sitio máis preto dela sen partir os grupos: unha tab sen grupo salta os grupos enteiros, e unha dun grupo só se move entre as súas tabs, despois da súa etiqueta; nun empate, o oco queda onde está, e os elementos do medio corren un sitio, sen animación. A disposición di que tab se arrastra (`dragged`), despois de que elemento caería (`drop_after`), contra que lado da franxa a empurra o punteiro, se a franxa esconde por ese lado sitios onde pode ir (`pushed`), e as tabs na orde da fila, coa arrastrada no seu oco (`tab_order`); volta a tab ao seu sitio (`cancel_drag`), ou déixaa no seu oco, cos índices novos das tabs (`drop_dragged`); e cada paso di só o que cambiou, con onde estaba e onde está a tab nunha área ou, se non se tocan, en dúas. Mentres tanto, a fila segue sendo a das tabs (`has_row`), a tab arrastrada vai co seu × onde a levou o punteiro, o seu oco non ten separadores, e para o rato a tab está no seu oco, sen ×; o arrastre segue cando cambian os anchos ou o desprazamento, e remata cunha fila nova. Cunha franxa pasada do final da fila, despois de pechar tabs co rato, traer á vista unha tab ou unha etiqueta e desprazar a franxa un elemento cara á primeira tab, coma cando a empurra unha tab arrastrada, desprázana agora só o que fai falta, e poden deixala pasada del (`scroll_within`): antes voltaba ao final, máis lonxe do necesario. `mouse.rs` ten o limiar do arrastre de Windows, `DragThreshold`, 4 × 4 píxeles por defecto, que o punteiro pasa ao ir máis alá del en calquera dos dous eixes (`passed`). Chegaron catorce probas: trece en `ui/tabbar.rs`, co sitio máis preto e os empates, onde se tocan os sitios debuxados da tab, os grupos, un deles pregado, a franxa e o punteiro que empurra a tab contra os seus lados, os anchos e a fila nova, a franxa pasada do final que trae á vista unha tab ou se despraza un elemento, cancelar, soltar e `moved`; e unha en `mouse.rs`, co limiar: 510 en total, 496 na 6.3. Na 6.5, para o arrastre cos grupos ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md)), a disposición da barra arrastra un bloque de sitios que van xuntos: unha tab, que vai a calquera sitio menos dentro dun grupo pregado que non sexa o seu, e entra nos grupos e sae deles coma en Chrome, entre dous elementos dun grupo ou, xusto despois da súa última tab, cando se inclina un cuarto do seu ancho cara a el, e segue nel mentres o seu bordo esquerdo non pasa o final do grupo, ata que o punteiro a quere máis alá do final da fila; a única tab dun grupo, coa súa etiqueta, coma en Chrome; ou un grupo enteiro, desde a súa etiqueta (`drag_group`), que nunca cae dentro doutro grupo. A disposición di que grupo arrastra o punteiro (`dragged_group`) e en que grupo caería a tab (`dragged_into`); leva a liña dun grupo ata onde se debuxa a tab que caería nel, e as etiquetas e os contadores, onde se debuxan; compara a fila coa das tabs, co que se arrastra onde estaba e a tab no seu grupo (`has_row`); e, ao cancelar, volta a tab ao seu grupo. A etiqueta dun grupo di se a barra o mostra pregado (`Item::Label`, con `collapsed`). O modelo move unha tab e métea no grupo que lle din, ou en ningún (`Window::move_tab_into`), e rexeita o que partiría un grupo (`SplitsGroup`) ou deixaría a tab separada das outras tabs do grupo (`Error::ApartFromGroup`); e o exemplo `tabs` ten a orde `place`, que o usa. Chegaron dez probas máis: seis en `model/tests.rs`, coa tab no bordo dun grupo, dentro e fóra del, entre dúas tabs dun grupo, separada das tabs dun grupo, a tab activa dun grupo pregado e os erros, e a proba ao chou dos grupos fai tamén ese cambio, con seis casos raros máis, 33; e catro máis en `ui/tabbar.rs`: oito novas, tres delas no sitio doutras tres da 6.4, que mudaron coas regras novas, e outra da 6.4, que se quitou; coas novas, o grupo onde cae unha tab, tamén ao final da fila, a tab activa dun grupo pregado, a única tab dun grupo, o grupo arrastrado pola súa etiqueta, a franxa que empurra un grupo e un grupo máis ancho ca a franxa. A proba de `ui/titlebar.rs` coa fila dos grupos di tamén se cada etiqueta está pregada: 520 en total, 510 na 6.4. Na 7.1, para o gardado da sesión ([ADR 0049](../adr/0049-o-gardado-da-sesion.md)), chegou o módulo `saved`: `Session`, o que garda meiga da súa xanela en `%LOCALAPPDATA%\meiga\session.toml`, onde está (`Placement`, coma a dá `GetWindowPlacement`), as súas tabs, na orde da barra, co que corre cada unha, o seu perfil ou a liña de comandos de meiga (`Program`), o seu nome, o seu cartafol, de Windows ou de Linux, coa súa distribución (`Folder`), e o seu grupo, os grupos e a tab activa; `to_toml`, o seu texto, que escribe meiga sen dependencias novas, cada texto entre as comiñas que precisa (`Quoted`); `parse`, que o le co `toml` de `config.toml` e o comproba todo: un arquivo con algo mal non vale enteiro, e dise o seu primeiro problema, onde queira que estea, ou, nun arquivo doutra versión, só o da versión, coa súa liña e a súa columna; e `Clock`, que di cando gardar, 2 s despois do primeiro cambio sen gardar, coma Chrome. `config.rs` comparte co lector da sesión a marca BOM, a frase de cada tipo de valor (`kind`) e a liña e a columna dun byte (`position`), que pasaron a ser `pub(crate)`, e `sort`, que ordena tamén os seus problemas. O `Launch` de cada tab leva o que escolleu o usuario (`program`), o seu perfil ou a liña de comandos de meiga, coma a deu, que gardan as súas copias, tamén noutro cartafol, e que a tab leva á sesión. E chegou o *benchmark* `saved`: o que custa gardar a sesión no fío da xanela, con 1 tab e con 30, e ler o arquivo. Chegaron vinte e tres probas: vinte e dúas en `saved/tests.rs`, unha delas con `proptest`, que fai 2 000 sesións ao chou e comproba que cada unha volta igual do seu texto, e as outras co exemplo do ADR, as comiñas, o que deixa TOML, cada problema dun arquivo, co seu sitio, tamén o primeiro cando outros veñen despois, e o reloxo; e unha en `profile.rs`, co que gardan as copias: 543 en total, 520 na 6.5.
 
-**Responsabilidade:** toda a lóxica que non depende de Windows: o modelo de xanelas, tabs e grupos; a fachada do terminal; a codificación do teclado e do rato, e, desde a subfase 2.6, os atallos de teclado; desde a 5.1, o modelo do explorador dos cartafoles, sen a súa lectura, que está en `meiga-win`, e, desde a 5.2, a disposición do seu panel; desde a 5.3, a busca difusa do seu filtro; desde a 5.4, o que pide e toma da busca por debaixo do seu cartafol, que percorre `meiga-win`; desde a 5.5, o que escribe meiga no *prompt* dunha shell, coas súas comiñas, cando o explorador a leva a un cartafol ou escribe unha ruta; desde a 5.6, as rutas de WSL, as de Linux dunha distribución coma as de Windows, e ao revés; e a configuración, que desde a subfase 2.5 son o `config.toml`, os perfís e o contorno dos programas. Sen `unsafe` e sen APIs de Windows: o rexistro, os arquivos e o contorno de meiga lenos `meiga-win` e o programa, e a este crate só lle chegan os seus datos. Ver [Arquitectura](../arquitectura.md#2-estrutura-do-código-un-workspace-con-catro-crates).
+**Responsabilidade:** toda a lóxica que non depende de Windows: o modelo de xanelas, tabs e grupos; a fachada do terminal; a codificación do teclado e do rato, e, desde a subfase 2.6, os atallos de teclado; desde a 5.1, o modelo do explorador dos cartafoles, sen a súa lectura, que está en `meiga-win`, e, desde a 5.2, a disposición do seu panel; desde a 5.3, a busca difusa do seu filtro; desde a 5.4, o que pide e toma da busca por debaixo do seu cartafol, que percorre `meiga-win`; desde a 5.5, o que escribe meiga no *prompt* dunha shell, coas súas comiñas, cando o explorador a leva a un cartafol ou escribe unha ruta; desde a 5.6, as rutas de WSL, as de Linux dunha distribución coma as de Windows, e ao revés; desde a 7.1, a sesión gardada, o que garda meiga da súa xanela no `session.toml`, co seu texto, a súa lectura e cando se garda; e a configuración, que desde a subfase 2.5 son o `config.toml`, os perfís e o contorno dos programas. Sen `unsafe` e sen APIs de Windows: o rexistro, os arquivos e o contorno de meiga lenos `meiga-win` e o programa, e a este crate só lle chegan os seus datos. Ver [Arquitectura](../arquitectura.md#2-estrutura-do-código-un-workspace-con-catro-crates).
 
 | Arquivo | Contido |
 |---|---|
-| [`Cargo.toml`](#cratesmeiga-corecargotoml) | O crate e as súas dependencias: `alacritty_terminal`, `memchr`, `toml`, `unicode-segmentation`, desde a 3.2, e `unicode-width`; e, desde a 4.1, `proptest`, só para as probas, e o *benchmark* do escáner; e, desde a 5.3, o do filtro do explorador. |
+| [`Cargo.toml`](#cratesmeiga-corecargotoml) | O crate e as súas dependencias: `alacritty_terminal`, `memchr`, `toml`, `unicode-segmentation`, desde a 3.2, e `unicode-width`; e, desde a 4.1, `proptest`, só para as probas, e o *benchmark* do escáner; e, desde a 5.3, o do filtro do explorador; e, desde a 7.1, o do gardado da sesión. |
 | [`src/lib.rs`](#cratesmeiga-coresrclibrs) | A raíz do crate: os módulos. |
 | [`src/color.rs`](#cratesmeiga-coresrccolorrs) | `Rgb`, o tipo das cores, e `Palette`, as cores dun terminal: as 16 do esquema *Campbell*, as 256 do xterm e a da selección. |
 | [`src/geometry.rs`](#cratesmeiga-coresrcgeometryrs) | `Point`, `Size` e `Rect`: posicións, tamaños e rectángulos en píxeles; `GridSize`, o tamaño da grella en celas; e `GridPoint`, unha cela da grella. |
@@ -19,11 +19,13 @@
 | [`src/input.rs`](#cratesmeiga-coresrcinputrs) | `KeyEvent`, unha tecla que baixa ou sobe, coas súas teclas modificadoras, `ControlKeys`, que din tamén se o Ctrl e o Alt son os de AltGr; e `KeyEncoder`, que a converte no que le o programa: en win32-input-mode ou en VT. Os eventos de foco. Desde a 3.2, o campo de texto usa tamén `own_character`, que di se o carácter dunha tecla é seu, e, desde a 5.3, que é pública, o filtro do explorador. |
 | [`src/mouse.rs`](#cratesmeiga-coresrcmousers) | O rato: `cell_at`, a cela debaixo do punteiro; `Clicks`, que conta os clics seguidos; `WheelTurns`, que suma os xiros da roda en partes, e `WheelRows`, en filas do historial; `report`, os informes para os programas que piden o rato, en SGR, en UTF-8 ou no formato do primeiro xterm; e `arrow_keys`, a roda coma frechas. Desde a 6.4, `DragThreshold`, o limiar do arrastre de Windows, que o punteiro ten que pasar para arrastrar unha tab. |
 | [`src/paste.rs`](#cratesmeiga-coresrcpasters) | `Paste`: o texto que le o programa ao pegar, sen caracteres de control, cos fins de liña en CR e, se o pediu, entre as marcas do *bracketed paste*. |
-| [`src/config.rs`](#cratesmeiga-coresrcconfigrs) | `parse`: o arquivo de configuración, `config.toml`, lido sen serde, co perfil por defecto, desde a 4.2 se PowerShell carga a integración de meiga (`shell_integration`), desde a 4.3 se cmd recibe a súa, e desde a 4.4 se bash en WSL recibe a ruta do seu script, as entradas dos perfís e, desde a 2.6, os atallos de `[shortcuts]`, e, desde a 5.4, os cartafoles que salta a busca do explorador, de `[explorer]`; e `Problem`, cada cousa que ignora, coa súa liña e a súa columna. |
-| [`src/profile.rs`](#cratesmeiga-coresrcprofilers) | `Profiles`: os perfís do menú, as shells que atopa meiga co que cambia, oculta ou engade a configuración, e o perfil por defecto; e `Launch`, o que corre a sesión dunha tab: o nome, a liña de comandos e o cartafol, co `--cd` de WSL, e, desde a 4.2, os argumentos da integración de PowerShell, que `line` pon despois da liña de comandos; e, desde a 4.3, o `PROMPT` da integración de cmd, que a sesión pon no contorno do programa; e, desde a 4.5, o cartafol preferido, que a sesión tenta primeiro, e `in_folder`, o que corre a copia dunha tab no cartafol da súa shell, e `starts_in_linux_home`, se empeza no persoal de Linux; e, desde a 5.5, `at`, o que corre unha tab nova do explorador nun cartafol de Windows, co `--cd` de WSL; e, desde a 5.6, a distribución do bash da tab, coa que un `wsl.exe` só empeza nos cartafoles de Linux da súa, e unha tab nova de WSL recibe a ruta de Linux do cartafol, e `Refused`, por que unha tab nova non pode empezar nun cartafol. |
+| [`src/config.rs`](#cratesmeiga-coresrcconfigrs) | `parse`: o arquivo de configuración, `config.toml`, lido sen serde, co perfil por defecto, desde a 4.2 se PowerShell carga a integración de meiga (`shell_integration`), desde a 4.3 se cmd recibe a súa, e desde a 4.4 se bash en WSL recibe a ruta do seu script, as entradas dos perfís e, desde a 2.6, os atallos de `[shortcuts]`, e, desde a 5.4, os cartafoles que salta a busca do explorador, de `[explorer]`; e `Problem`, cada cousa que ignora, coa súa liña e a súa columna. Desde a 7.1, comparte co lector da sesión gardada a marca BOM, a frase de cada tipo de valor, a liña e a columna, e a orde dos problemas. |
+| [`src/profile.rs`](#cratesmeiga-coresrcprofilers) | `Profiles`: os perfís do menú, as shells que atopa meiga co que cambia, oculta ou engade a configuración, e o perfil por defecto; e `Launch`, o que corre a sesión dunha tab: o nome, a liña de comandos e o cartafol, co `--cd` de WSL, e, desde a 4.2, os argumentos da integración de PowerShell, que `line` pon despois da liña de comandos; e, desde a 4.3, o `PROMPT` da integración de cmd, que a sesión pon no contorno do programa; e, desde a 4.5, o cartafol preferido, que a sesión tenta primeiro, e `in_folder`, o que corre a copia dunha tab no cartafol da súa shell, e `starts_in_linux_home`, se empeza no persoal de Linux; e, desde a 5.5, `at`, o que corre unha tab nova do explorador nun cartafol de Windows, co `--cd` de WSL; e, desde a 5.6, a distribución do bash da tab, coa que un `wsl.exe` só empeza nos cartafoles de Linux da súa, e unha tab nova de WSL recibe a ruta de Linux do cartafol, e `Refused`, por que unha tab nova non pode empezar nun cartafol. Desde a 7.1, o `Launch` leva tamén o que escolleu o usuario, o seu perfil ou a liña de comandos de meiga (`program`), que gardan as copias da tab e a sesión gardada. |
 | [`src/environment.rs`](#cratesmeiga-coresrcenvironmentrs) | `Environment`: as variábeis dun contorno, en UTF-16 coma as garda Windows, as `%NOME%` dun texto e o bloque para `CreateProcessW`; e `prepare`, o contorno dos programas das tabs, con `TERM_PROGRAM`, `COLORTERM` e o `WSLENV`; e, desde a 4.4, `share_bash_script`, a ruta do script de bash, `MEIGA_BASH`, que WSL traduce. |
 | [`src/sort.rs`](#cratesmeiga-coresrcsortrs) | `insertion_sort_by`: unha ordenación estábel, por inserción, para as listas curtas, máis pequena ca a da biblioteca estándar; e, desde a 5.1, `merge_sort_by`, outra, por mestura, tamén estábel, para as listas longas, coma as entradas dun cartafol, que non mestura as metades que xa están en orde. |
 | [`src/shortcut.rs`](#cratesmeiga-coresrcshortcutrs) | Os atallos de teclado: `Chord`, unha combinación, as teclas modificadoras e unha tecla, a dunha tecla que baixa ou a dun texto coma `ctrl+shift+t`; `Action`, o que fai un atallo, co seu nome no arquivo; e `Shortcuts`, os atallos de meiga cos do `config.toml` por riba, e a acción de cada combinación. Desde a 3.3, `rename_tab`, Ctrl+Maiús+R; desde a 5.2, `explorer`, Ctrl+Maiús+E; e, desde a 6.3, `group_menu`, Ctrl+Maiús+G. |
+| [`src/saved.rs`](#cratesmeiga-coresrcsavedrs) | Desde a 7.1, a sesión gardada, `session.toml`: `Session`, o que garda meiga da súa xanela, onde está (`Placement`), as súas tabs, co que corre cada unha (`Program`), o seu nome, o seu cartafol (`Folder`) e o seu grupo, os grupos e a tab activa; `to_toml`, o seu texto, cada texto entre as comiñas que precisa (`Quoted`); `parse`, a súa lectura, que o comproba todo, e refuga o arquivo enteiro co seu primeiro problema; e `Clock`, cando gardar: 2 s despois do primeiro cambio sen gardar. |
+| [`src/saved/tests.rs`](#cratesmeiga-coresrcsavedtestsrs) | Desde a 7.1, as probas da sesión gardada, unha delas con `proptest`, que comproba que 2 000 sesións ao chou voltan iguais do seu texto. |
 | [`src/model/mod.rs`](#cratesmeiga-coresrcmodelmodrs) | O modelo das xanelas e as súas tabs: os identificadores, `TabId` e `WindowId`, que nunca se repiten, e os erros. Desde a 6.1, tamén o dos grupos, `GroupId`, e os erros dos grupos. Desde a 6.5, `ApartFromGroup`: unha tab que quedaría separada das outras tabs do grupo onde vai. |
 | [`src/model/group.rs`](#cratesmeiga-coresrcmodelgrouprs) | Desde a 6.1, os grupos de tabs, coma en Chrome: `GroupColor`, as oito cores da paleta, na orde na que as collen os grupos novos, coa dun grupo novo, a menos usada, e os seus nomes; e `Group`, o nome, a cor e se está pregado. |
 | [`src/model/window.rs`](#cratesmeiga-coresrcmodelwindowrs) | `Window`: as tabs dunha xanela, na orde da barra, e a activa, a enfocada e as visíbeis; abrir, pechar, tamén varias dunha vez, mover e activar. Desde a 6.1, os grupos das súas tabs, coas tabs de cada grupo sempre seguidas: crear un grupo, meter e quitar tabs, desagrupar, pechar, renomear, cambiar a cor, pregar e mover un grupo; as tabs que oculta a barra; abrir unha tab despois doutra, no seu grupo; e pechar a activa, mover unha tab e activar a seguinte e a anterior con grupos, coma en Chrome. Desde a 6.2, `tabs_in_bar`, as tabs que mostra a barra, na súa orde, que contan Ctrl+1…8 e Ctrl+9. Desde a 6.5, `move_tab_into`, que move unha tab e a mete no grupo que escolle a barra ao arrastrala, ou en ningún, e rexeita o que partiría un grupo ou deixaría a tab separada das outras tabs do grupo. |
@@ -59,6 +61,7 @@
 | [`tests/recordings.rs`](#cratesmeiga-coretestsrecordingsrs) e `tests/data/` | Probas con gravacións reais do ConPTY. |
 | [`benches/scanner.rs`](#cratesmeiga-corebenchesscannerrs) | Desde a 4.1, o *benchmark* do escáner: o que custa fronte ao tempo do terminal, coa mesma saída. |
 | [`benches/filter.rs`](#cratesmeiga-corebenchesfilterrs) | Desde a 5.3, o *benchmark* do filtro do explorador: o que custa cada tecla, en 5 000 nomes inventados, nos de System32 e nos dos cartafoles que se lle dean. |
+| [`benches/saved.rs`](#cratesmeiga-corebenchessavedrs) | Desde a 7.1, o *benchmark* do gardado da sesión: o que custa no fío da xanela, con 1 tab e con 30, facer o texto do arquivo, comparalo co último e copialo, e o que custa lelo. |
 | [`examples/replay.rs`](#cratesmeiga-coreexamplesreplayrs) | Un exemplo de consola que lle dá unha gravación ao terminal e mide a velocidade. Con `--screen`, mostra o que quedou, desde a 4.1 tamén o que dixo a shell. |
 | [`examples/tabs.rs`](#cratesmeiga-coreexamplestabsrs) | Un exemplo de consola para probar o modelo das tabs a man. Desde a 6.1, tamén os grupos, coas súas ordes. Desde a 6.5, `place`, que move unha tab ao grupo doutra, ou a ningún. |
 
@@ -67,7 +70,7 @@
 ```toml
 [package]
 name = "meiga-core"
-description = "Platform-independent core of meiga: model, terminal facade, input encoding, search and configuration."
+description = "Platform-independent core of meiga: model, terminal facade, input encoding, search, configuration and the saved session."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -81,7 +84,7 @@ alacritty_terminal.workspace = true
 # Finds where each OSC starts (ESC ]) fast, in the scanner that reads the
 # output before the parser.
 memchr.workspace = true
-# Reads config.toml.
+# Reads config.toml and session.toml.
 toml.workspace = true
 # The grapheme clusters of Unicode (UAX #29), between which the caret of a
 # text field stops (ADR 0030).
@@ -104,23 +107,29 @@ harness = false
 name = "filter"
 harness = false
 
+# What saving the session costs on the thread of the window, with 1 tab and
+# with 30 (ADR 0049): cargo bench -p meiga-core --bench saved.
+[[bench]]
+name = "saved"
+harness = false
+
 [lints]
 workspace = true
 ```
 
 - `name`: o nome do crate. No código úsase con guión baixo: `meiga_core`.
-- `description`: unha liña que describe o crate.
+- `description`: unha liña que describe o crate. Desde `44103c4`, na 7.1, nomea tamén a sesión gardada, coma o comentario de [`lib.rs`](#cratesmeiga-coresrclibrs); atopouse ao documentalo.
 - As liñas `campo.workspace = true` herdan os valores de `[workspace.package]` do `Cargo.toml` raíz.
 - `[dependencies]`, coas versións e as opcións do `Cargo.toml` raíz ([Código › workspace](workspace.md#cargotoml-raíz)):
   - desde a subfase 1.5, **`alacritty_terminal`**, o núcleo do terminal, que trae o seu parser, `vte` ([Tecnoloxías › `alacritty_terminal` e `vte`](../tecnoloxias.md#34-alacritty_terminal-e-vte-o-núcleo-do-terminal)). Só o usa o módulo `term`;
   - desde a 1.5, **`memchr`**, que busca un byte nun texto moitos bytes á vez, con instrucións SIMD, e, con `memchr::memmem`, un anaco de texto. O escáner busca así onde empeza cada OSC, `ESC ]`, coma di o comentario: desde a 4.1, o seu `]` con `memchr` e, nunha lectura con moitos `]` sen ESC, a parella con `memmem` ([`next_start`](#buscar-o-comezo-find_start-next_start-e-start)); ata a 4.1, buscaba o seguinte ESC. `vte` busca o seguinte ESC co mesmo crate, así que non engade ningún crate novo, e `memmem` só engade o seu código a `meiga.exe`;
-  - desde a 2.5, **`toml`**, o parser de TOML, sen serde: `default-features = false`, e só as *features* `parse` e `std` ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 1). Só o usa o módulo `config`, que le con el o `config.toml`: o parser dá cada chave e cada valor co seu sitio no arquivo, e meiga colle a man o que coñece ([Tecnoloxías › Os perfís e a configuración](../tecnoloxias.md#57-os-perfís-e-a-configuración-toml-o-contorno-e-as-shells-de-windows)). Compílanse catro crates máis: `toml_parser`, o parser; `winnow`, a biblioteca de parsers coa que está feito; `toml_datetime`, as datas de TOML; e `serde_spanned`, o `Spanned` que garda o sitio de cada valor, que sen as súas *features* non usa serde. En `meiga.exe`, o parser, con eles, ocupa uns 123 KB;
+  - desde a 2.5, **`toml`**, o parser de TOML, sen serde: `default-features = false`, e só as *features* `parse` e `std` ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 1). Úsao o módulo `config`, que le con el o `config.toml`: o parser dá cada chave e cada valor co seu sitio no arquivo, e meiga colle a man o que coñece ([Tecnoloxías › Os perfís e a configuración](../tecnoloxias.md#57-os-perfís-e-a-configuración-toml-o-contorno-e-as-shells-de-windows)); e, desde a 7.1, o módulo `saved`, que le igual o `session.toml` ([`parse`](#ler-o-arquivo-da-sesión-parse)), coma din, desde `44103c4`, o comentario e o do `Cargo.toml` raíz, que nomea tamén o ADR 0049; aínda que na 7.1 o programa non o le. O `session.toml` escríbeo meiga ela mesma: as *features* `display` e `serde` do crate, ou `toml_writer`, serían dependencias novas ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisión 12). Compílanse catro crates máis: `toml_parser`, o parser; `winnow`, a biblioteca de parsers coa que está feito; `toml_datetime`, as datas de TOML; e `serde_spanned`, o `Spanned` que garda o sitio de cada valor, que sen as súas *features* non usa serde. En `meiga.exe`, o parser, con eles, ocupa uns 123 KB;
   - desde a 3.2, **`unicode-segmentation`**, os grafemas de Unicode, segundo UAX #29 e coas táboas de Unicode 17: o cursor dun campo de texto para entre eles ([ADR 0030](../adr/0030-o-campo-de-texto.md), decisión 2; [Tecnoloxías › Os grafemas e as palabras dun campo de texto](../tecnoloxias.md#66-os-grafemas-e-as-palabras-dun-campo-de-texto)). Só o usa o módulo `ui::field`: `GraphemeCursor`, en [`segment.rs`](#cratesmeiga-coresrcuifieldsegmentrs), e `grapheme_indices`, en [`mod.rs`](#cratesmeiga-coresrcuifieldmodrs). É dos mesmos autores ca `unicode-width`; non ten *features* por defecto que quitar, así que o `Cargo.toml` raíz pídeo sen `default-features = false`, nin depende de ningún outro crate; e a súa licenza, MIT ou Apache-2.0, coma a das outras, cumpre a política de licenzas ([ADR 0006](../adr/0006-licenzas-e-dependencias.md)). As súas táboas só chegan a `meiga.exe` cando o programa usa o campo, desde a 3.3: uns 29,7 KB, medidos cunha compilación de proba que o usaba;
   - desde a 1.3, **`unicode-width`**, que dá o ancho de cada carácter en celas, como o mide `alacritty_terminal` ([Tecnoloxías › O ancho dos caracteres](../tecnoloxias.md#29-o-ancho-dos-caracteres-unicode-width)).
 
   Os cinco son código Rust que non usa APIs de ningún sistema desde o que chama meiga, así que respectan as regras deste crate. `alacritty_terminal` ten tamén un PTY propio con código de Windows, que meiga non usa e que o ligador elimina.
-- `[dev-dependencies]`, desde a subfase 4.1: as dependencias que só usan as probas, e que non chegan a `meiga.exe`. **`proptest`** proba moitas entradas ao chou e, cando unha falla, redúcea á máis curta que segue fallando ([ADR 0032](../adr/0032-o-escaner-osc.md), decisión 6). Úsano a proba que compara o escáner con `vte` ([`scanner/tests.rs`](#cratesmeiga-coresrctermscannertestsrs)); desde a 5.1, a da ordenación de [`sort.rs`](#cratesmeiga-coresrcsortrs), fronte á da biblioteca estándar, e dúas das do explorador ([`explorer/tests.rs`](#cratesmeiga-coresrcexplorertestsrs)); desde a 5.3, dúas das da busca ([`search/tests.rs`](#cratesmeiga-coresrcsearchtestsrs)); desde a 5.6, a das rutas de WSL ([`wsl.rs`](#cratesmeiga-coresrcwslrs)); e, desde a 6.1, a dos grupos ([`model/tests.rs`](#cratesmeiga-coresrcmodeltestsrs), [ADR 0044](../adr/0044-o-modelo-dos-grupos.md), decisión 11). O `Cargo.toml` raíz pídeo só coa *feature* `std`, sen as que van por defecto, coma `fork` e `timeout`, que executan os casos noutro proceso e cun tempo máximo, nin as súas dependencias, coma di o seu comentario ([Código › workspace](workspace.md#cargotoml-raíz)). Con el entran no `Cargo.lock` once crates máis, coma `rand`, `rand_xorshift` e `chacha20`, cos que fai os seus números aleatorios. A política de licenzas xa o permitía para as probas ([ADR 0006](../adr/0006-licenzas-e-dependencias.md)); na 2.1, para a proba ao chou do modelo, preferiuse unha secuencia *xorshift* fixa, sen dependencias ([ADR 0018](../adr/0018-o-modelo-das-tabs.md)), que segue, sen grupos.
-- `[[bench]]`, desde a 4.1: o *benchmark* do escáner, [`benches/scanner.rs`](#cratesmeiga-corebenchesscannerrs), que se executa con `cargo bench -p meiga-core --bench scanner`, coma di o comentario. `harness = false` quítalle o arnés das probas, que nos *benchmarks* só funciona con Rust *nightly*: é un programa co seu `main`, que mide el mesmo. Desde a 5.3, outro, o do filtro do explorador, [`benches/filter.rs`](#cratesmeiga-corebenchesfilterrs), tamén sen o arnés, que mide tecla a tecla o que custa filtrar as entradas dun cartafol: `cargo bench -p meiga-core --bench filter` ([ADR 0039](../adr/0039-o-filtro-do-explorador.md), decisión 10).
+- `[dev-dependencies]`, desde a subfase 4.1: as dependencias que só usan as probas, e que non chegan a `meiga.exe`. **`proptest`** proba moitas entradas ao chou e, cando unha falla, redúcea á máis curta que segue fallando ([ADR 0032](../adr/0032-o-escaner-osc.md), decisión 6). Úsano a proba que compara o escáner con `vte` ([`scanner/tests.rs`](#cratesmeiga-coresrctermscannertestsrs)); desde a 5.1, a da ordenación de [`sort.rs`](#cratesmeiga-coresrcsortrs), fronte á da biblioteca estándar, e dúas das do explorador ([`explorer/tests.rs`](#cratesmeiga-coresrcexplorertestsrs)); desde a 5.3, dúas das da busca ([`search/tests.rs`](#cratesmeiga-coresrcsearchtestsrs)); desde a 5.6, a das rutas de WSL ([`wsl.rs`](#cratesmeiga-coresrcwslrs)); desde a 6.1, a dos grupos ([`model/tests.rs`](#cratesmeiga-coresrcmodeltestsrs), [ADR 0044](../adr/0044-o-modelo-dos-grupos.md), decisión 11); e, desde a 7.1, a da sesión gardada, que fai sesións ao chou e comproba que voltan iguais do seu texto ([`saved/tests.rs`](#cratesmeiga-coresrcsavedtestsrs), [ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisión 12). O `Cargo.toml` raíz pídeo só coa *feature* `std`, sen as que van por defecto, coma `fork` e `timeout`, que executan os casos noutro proceso e cun tempo máximo, nin as súas dependencias, coma di o seu comentario ([Código › workspace](workspace.md#cargotoml-raíz)). Con el entran no `Cargo.lock` once crates máis, coma `rand`, `rand_xorshift` e `chacha20`, cos que fai os seus números aleatorios. A política de licenzas xa o permitía para as probas ([ADR 0006](../adr/0006-licenzas-e-dependencias.md)); na 2.1, para a proba ao chou do modelo, preferiuse unha secuencia *xorshift* fixa, sen dependencias ([ADR 0018](../adr/0018-o-modelo-das-tabs.md)), que segue, sen grupos.
+- `[[bench]]`, desde a 4.1: o *benchmark* do escáner, [`benches/scanner.rs`](#cratesmeiga-corebenchesscannerrs), que se executa con `cargo bench -p meiga-core --bench scanner`, coma di o comentario. `harness = false` quítalle o arnés das probas, que nos *benchmarks* só funciona con Rust *nightly*: é un programa co seu `main`, que mide el mesmo. Desde a 5.3, outro, o do filtro do explorador, [`benches/filter.rs`](#cratesmeiga-corebenchesfilterrs), tamén sen o arnés, que mide tecla a tecla o que custa filtrar as entradas dun cartafol: `cargo bench -p meiga-core --bench filter` ([ADR 0039](../adr/0039-o-filtro-do-explorador.md), decisión 10). Desde a 7.1, o terceiro, o do gardado da sesión, [`benches/saved.rs`](#cratesmeiga-corebenchessavedrs), tamén sen o arnés, que mide o que custa gardar a sesión no fío da xanela, con 1 tab e con 30, coma di o comentario: `cargo bench -p meiga-core --bench saved` ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisión 14).
 - `[lints] workspace = true`: aplica as regras de calidade comúns.
 
 ## `crates/meiga-core/src/lib.rs`
@@ -130,7 +139,7 @@ workspace = true
 //!
 //! This crate holds the logic that does not depend on Windows: the window and
 //! tab model, the terminal facade, input encoding, the explorer of folders,
-//! search and configuration.
+//! search, configuration and the saved session.
 //! It must stay free of `unsafe` code and of platform APIs, so that it is easy
 //! to test and fast to compile.
 
@@ -149,6 +158,7 @@ pub mod pacing;
 pub mod paste;
 pub mod profile;
 pub mod prompt;
+pub mod saved;
 pub mod search;
 pub mod shell;
 pub mod shortcut;
@@ -160,9 +170,9 @@ pub mod wsl;
 ```
 
 - `lib.rs` é a raíz dunha biblioteca: o compilador empeza por este arquivo, e desde el decláranse os demais módulos.
-- As liñas que empezan por `//!` son **documentación do crate**. `cargo doc` convérteas en documentación HTML. Desde a subfase 5.1, nomean tamén o explorador dos cartafoles. A busca, que xa nomeaban, chegou na 5.3.
+- As liñas que empezan por `//!` son **documentación do crate**. `cargo doc` convérteas en documentación HTML. Desde a subfase 5.1, nomean tamén o explorador dos cartafoles. A busca, que xa nomeaban, chegou na 5.3. Desde a 7.1, nomean tamén a sesión gardada.
 - `#![forbid(unsafe_code)]` é un **atributo interno** (`#!`), que se aplica a todo o crate. Prohíbe calquera bloque `unsafe` en `meiga-core`. Co nivel `forbid`, ningún módulo pode desactivar a regra cun `#[allow]`. Así, esta parte do programa, que será a máis grande, conta con todas as garantías de seguridade de memoria de Rust.
-- `pub mod color;` declara o módulo `color`, que está en `src/color.rs`. Con `pub`, os outros crates poden usalo como `meiga_core::color`. O mesmo cos demais; `shell` chegou na subfase 1.6, `input`, na 1.7, `mouse` e `paste`, na 1.8, `model`, na 2.1, `ui`, na 2.3, `config`, `environment`, `profile` e `sort`, na 2.5, `shortcut`, na 2.6, `explorer`, na 5.1, `search`, a busca difusa do filtro do explorador, na 5.3, `prompt`, o que escribe meiga no *prompt* dunha shell, na 5.5, e `wsl`, as rutas de WSL, entre Linux e Windows, na 5.6. `term`, desde a 1.5, `model`, `ui`, `explorer` e `search` teñen submódulos, así que van en cartafoles: os módulos están en `src/term/mod.rs`, en `src/model/mod.rs`, en `src/ui/mod.rs`, en `src/explorer/mod.rs` e en `src/search/mod.rs`.
+- `pub mod color;` declara o módulo `color`, que está en `src/color.rs`. Con `pub`, os outros crates poden usalo como `meiga_core::color`. O mesmo cos demais; `shell` chegou na subfase 1.6, `input`, na 1.7, `mouse` e `paste`, na 1.8, `model`, na 2.1, `ui`, na 2.3, `config`, `environment`, `profile` e `sort`, na 2.5, `shortcut`, na 2.6, `explorer`, na 5.1, `search`, a busca difusa do filtro do explorador, na 5.3, `prompt`, o que escribe meiga no *prompt* dunha shell, na 5.5, `wsl`, as rutas de WSL, entre Linux e Windows, na 5.6, e `saved`, a sesión gardada, na 7.1. `term`, desde a 1.5, `model`, `ui`, `explorer` e `search` teñen submódulos, así que van en cartafoles: os módulos están en `src/term/mod.rs`, en `src/model/mod.rs`, en `src/ui/mod.rs`, en `src/explorer/mod.rs` e en `src/search/mod.rs`. `saved` só ten un, o das súas probas, só con `cargo test`: o módulo queda en `src/saved.rs`, e as probas van en `src/saved/tests.rs`.
 - As dependencias, como `alacritty_terminal`, poden ter `unsafe` dentro: `forbid` só se aplica ao código deste crate.
 
 ## `crates/meiga-core/src/color.rs`
@@ -2782,7 +2792,7 @@ fn trim(text: &str) -> &str {
 
 ## `crates/meiga-core/src/config.rs`
 
-Desde a subfase 2.5: o arquivo de configuración, `%APPDATA%\meiga\config.toml`, co perfil por defecto e as entradas que cambian, ocultan ou engaden perfís ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisións 1, 2 e 3; [Arquitectura › Os perfís e a configuración](../arquitectura.md#os-perfís-e-a-configuración)). Desde a 2.6, tamén os atallos que engaden, cambian ou liberan os de meiga, na táboa `[shortcuts]` ([ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisións 1 e 3; [Arquitectura › Os atallos de teclado](../arquitectura.md#os-atallos-de-teclado)). Desde a 4.2, tamén se PowerShell carga a integración de meiga, coa chave `shell_integration` ([ADR 0033](../adr/0033-a-integracion-de-powershell.md), decisión 4), como di agora o comentario do módulo. Desde a 4.3, a mesma chave apaga tamén a integración de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md), decisión 4), como din agora o comentario do módulo e o do campo. Desde a 4.4, tamén a de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md), decisión 7), como din agora o comentario do módulo, que nomea as tres shells e os tres ADR, e o do campo. Desde a 5.4, tamén os cartafoles que salta a busca do explorador por debaixo do seu cartafol, coa chave `ignore` da táboa `[explorer]` ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), decisión 5), como di agora o comentario do módulo, que nomea tamén o ADR. O arquivo é opcional, e meiga leo unha vez, ao arrancar: o programa ábreo e dálle os seus bytes a `parse` ([Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)). Este módulo non abre ningún arquivo, só le bytes, así que se proba con textos.
+Desde a subfase 2.5: o arquivo de configuración, `%APPDATA%\meiga\config.toml`, co perfil por defecto e as entradas que cambian, ocultan ou engaden perfís ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisións 1, 2 e 3; [Arquitectura › Os perfís e a configuración](../arquitectura.md#os-perfís-e-a-configuración)). Desde a 2.6, tamén os atallos que engaden, cambian ou liberan os de meiga, na táboa `[shortcuts]` ([ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisións 1 e 3; [Arquitectura › Os atallos de teclado](../arquitectura.md#os-atallos-de-teclado)). Desde a 4.2, tamén se PowerShell carga a integración de meiga, coa chave `shell_integration` ([ADR 0033](../adr/0033-a-integracion-de-powershell.md), decisión 4), como di agora o comentario do módulo. Desde a 4.3, a mesma chave apaga tamén a integración de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md), decisión 4), como din agora o comentario do módulo e o do campo. Desde a 4.4, tamén a de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md), decisión 7), como din agora o comentario do módulo, que nomea as tres shells e os tres ADR, e o do campo. Desde a 5.4, tamén os cartafoles que salta a busca do explorador por debaixo do seu cartafol, coa chave `ignore` da táboa `[explorer]` ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), decisión 5), como di agora o comentario do módulo, que nomea tamén o ADR. O arquivo é opcional, e meiga leo unha vez, ao arrancar: o programa ábreo e dálle os seus bytes a `parse` ([Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)). Este módulo non abre ningún arquivo, só le bytes, así que se proba con textos. Desde a 7.1, comparte co lector da sesión gardada ([`saved.rs`](#cratesmeiga-coresrcsavedrs)) a marca BOM, a frase de cada tipo de valor ([`kind`](#o-lector-reader)) e a liña e a columna dun byte ([`position`](#a-liña-e-a-columna-position)), que pasaron a ser `pub(crate)`, públicos só dentro do crate, e a orde dos problemas ([`sort`](#os-erros-na-orde-do-arquivo-sort)), que xa era pública.
 
 ```toml
 default_profile = "Ubuntu"
@@ -2828,7 +2838,7 @@ Cada un é un `Problem`, coa súa liña e a súa columna, que a xanela mostra nu
 ```rust
 pub const MAX_SIZE: usize = 1 << 20;
 
-const BOM: &[u8] = b"\xef\xbb\xbf";
+pub(crate) const BOM: &[u8] = b"\xef\xbb\xbf";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Position {
@@ -2850,7 +2860,7 @@ pub struct Setting<T> {
 ```
 
 - **`MAX_SIZE`**: o arquivo máis grande que le meiga, 1 MiB (1 048 576 bytes). Unha configuración ten uns centos de bytes: o límite só evita ler e analizar ao arrancar un arquivo enorme, que non sería unha configuración. É público: o programa le como moito un byte máis, que abonda para saber que o arquivo pasa do límite sen lelo enteiro.
-- **`BOM`**: a marca de orde dos bytes de UTF-8 (*byte order mark*), `EF BB BF`, que algúns editores escriben ao principio dun arquivo.
+- **`BOM`**: a marca de orde dos bytes de UTF-8 (*byte order mark*), `EF BB BF`, que algúns editores escriben ao principio dun arquivo. Desde a 7.1, `pub(crate)`: quítaa tamén o lector da sesión gardada ([`parse`](#ler-o-arquivo-da-sesión-parse)).
 - **`Position`**: un sitio do arquivo, a liña e a columna, as dúas desde 1, coma nos editores. A columna conta caracteres, e non bytes ([`position`](#a-liña-e-a-columna-position)). `PartialOrd` e `Ord`, derivados, comparan os campos na súa orde: primeiro a liña, e despois a columna. É `Copy`: dous `u32`.
 - **`Problem`**: algo mal na configuración, que meiga ignora: onde está (`at`), se está nun sitio do arquivo, e a mensaxe, en inglés coma o resto da interface. `Problem::new` acepta coma mensaxe calquera texto que se converta nun `String` (`impl Into<String>`): un texto fixo ou un `format!`.
 - **`Setting<T>`**: un valor do arquivo e o seu sitio. Só o garda `default_profile`: o seu erro chega despois, cando [`Profiles::merge`](#os-perfís-do-menú-profiles-e-merge) ve que non é un perfil visíbel, e necesita o sitio do valor.
@@ -2983,7 +2993,7 @@ pub fn sort(problems: &mut [Problem]) {
 - **Por que hai que ordenalos.** A táboa que dá `DeTable::parse` é un `Map` de `toml`, que é un `BTreeMap` sen a *feature* `preserve_order`, e meiga non a activa: dá as chaves na orde dos seus nomes, e non na do arquivo. Así, `colour` vai antes ca `default_profile`, aínda que estea despois no arquivo, e, nunha entrada, `command` vai antes ca `name`. O lector atopa os erros nesa orde. E desde a 2.6, cando a orde decide algo, ordena el antes: as entradas de `[shortcuts]`, das que vale a primeira de cada combinación ([`shortcuts`](#os-atallos-do-arquivo-shortcuts)).
 - **A chave** de cada erro é `(problem.at.is_none(), problem.at)`: primeiro os que teñen sitio, porque `false` vai antes ca `true`, pola liña e a columna; despois, os que non teñen, coma `all the profiles are hidden, so meiga shows them all`. Dous `Option` compáranse polos seus valores, e dous `Position`, pola liña e despois pola columna.
 - **Estábel**: dous erros no mesmo sitio quedan na orde na que se atoparon ([`sort.rs`](#cratesmeiga-coresrcsortrs)).
-- É pública: o programa xunta os erros do arquivo cos de `Profiles::merge`, e ordénaos outra vez con ela. Unha soa función para os dous sitios compila unha soa copia da ordenación ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 12).
+- É pública: o programa xunta os erros do arquivo cos de `Profiles::merge`, e ordénaos outra vez con ela. Unha soa función para os dous sitios compila unha soa copia da ordenación ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 12). Desde a 7.1, ordena tamén os problemas do arquivo da sesión, dos que [`saved::parse`](#ler-o-arquivo-da-sesión-parse) di o primeiro.
 
 ### O lector: `Reader`
 
@@ -3165,7 +3175,7 @@ fn at(&self, span: Range<usize>) -> Position {
 - **`problem`** anota un erro no comezo de `span`, e **`at`** dá ese sitio.
 
 ```rust
-const fn kind(value: &DeValue<'_>) -> &'static str {
+pub(crate) const fn kind(value: &DeValue<'_>) -> &'static str {
     match value {
         DeValue::String(_) => "a string",
         DeValue::Integer(_) => "an integer",
@@ -3178,7 +3188,7 @@ const fn kind(value: &DeValue<'_>) -> &'static str {
 }
 ```
 
-**`kind`**: que é un valor, coma o din os erros (`not an integer`), cunha frase para cada tipo de TOML. É unha `const fn`.
+**`kind`**: que é un valor, coma o din os erros (`not an integer`), cunha frase para cada tipo de TOML. É unha `const fn`. Desde a 7.1, `pub(crate)`: dálle as mesmas frases ao [lector da sesión gardada](#os-valores-table-array-coordinate-size-color-integer-string-any_string-boolean-unknown-e-problem).
 
 ### Os atallos do arquivo: `shortcuts`
 
@@ -3346,7 +3356,7 @@ fn folder_names(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<Vec<Strin
 ### A liña e a columna: `position`
 
 ```rust
-fn position(text: &str, offset: usize) -> Position {
+pub(crate) fn position(text: &str, offset: usize) -> Position {
     let mut offset = offset.min(text.len());
     while !text.is_char_boundary(offset) {
         offset -= 1;
@@ -3370,6 +3380,7 @@ fn position(text: &str, offset: usize) -> Position {
 
 - Cada erro percorre o texto ata o seu sitio, sen gardar onde empeza cada liña: cun arquivo pequeno e uns poucos erros, abonda.
 - `try_from` deixa a liña e a columna en `u32::MAX` se non cupesen nun `u32`, en vez de cortalas; con 1 MiB, nunca pasa.
+- Desde a 7.1, `pub(crate)`: dá tamén a liña e a columna dos problemas do arquivo da sesión ([`problem`](#os-valores-table-array-coordinate-size-color-integer-string-any_string-boolean-unknown-e-problem)), e a do seu primeiro byte que non é UTF-8 ([`parse`](#ler-o-arquivo-da-sesión-parse)).
 
 **Probas.** Once, nove ata a 5.4. `read` le un texto que ten que ser unha configuración, e dá os seus erros coma texto; `fails`, o erro dun arquivo que meiga ignora enteiro; `entry`, unha entrada só co nome; e, desde a 2.6, `shortcut`, unha entrada de `[shortcuts]`, cunha combinación que ten que estar ben e unha acción.
 
@@ -3397,7 +3408,7 @@ Desde a 4.2, [`check-shell.ps1`](ferramentas.md#toolscheck-shellps1), unha compr
 
 ## `crates/meiga-core/src/profile.rs`
 
-Desde a subfase 2.5: os perfís das tabs ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md); [Arquitectura › Os perfís e a configuración](../arquitectura.md#os-perfís-e-a-configuración)). Un perfil é unha forma de abrir unha tab: un nome, que mostran o menú dos perfís e a tab, ata que o seu programa pon un título; unha liña de comandos; e o cartafol onde empeza, o persoal se a configuración non di outro ([Tecnoloxías › Os perfís e a configuración](../tecnoloxias.md#57-os-perfís-e-a-configuración-toml-o-contorno-e-as-shells-de-windows)). Este módulo xunta as shells que atopa meiga, que lle dá `meiga-win` ([Código › meiga-win › `profiles.rs`](meiga-win.md#cratesmeiga-winsrcprofilesrs)), co que cambia, oculta ou engade o `config.toml` ([`config.rs`](#cratesmeiga-coresrcconfigrs)); escolle o perfil por defecto; e di como empeza unha sesión cada perfil, cos de WSL no cartafol persoal de Linux e, desde a 4.2, cos de PowerShell coa integración de meiga ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), e, desde a 4.3, cos de cmd co `PROMPT` da súa ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)). Desde a 4.5, di tamén o que corre a copia dunha tab, e o seu programa cando empeza outra vez, no último cartafol que deu a súa shell, se pode ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md), decisións 1 e 8): un cartafol de Windows, coma o cartafol preferido do programa, que a sesión tenta primeiro, e un de Linux, nun `wsl.exe`, coma `--cd`. Non le o rexistro nin mira ningún arquivo: recibe as shells xa atopadas, así que se proba coas dun equipo inventado. Desde a 4.5, para o cartafol da shell, importa tamén o `Folder` do terminal, co nome `ShellFolder`, que non se confunde co `Folder` dos perfís (`use crate::term::Folder as ShellFolder;`). Desde a 5.5, di tamén o que corre unha tab nova que abre o explorador nun cartafol de Windows, cos mesmos argumentos da integración: o cartafol, coma o preferido do programa ou, nun `wsl.exe`, coma `--cd` ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 8); e, para iso, importa `prompt`, que di se un cartafol pode ser unha ruta de Windows (`use crate::prompt;`). Desde a 5.6, recibe tamén a distribución de WSL que di a marca B do bash da tab: unha tab de `wsl.exe` cuxos argumentos din outra distribución non empeza nos cartafoles de Linux dese bash, e unha tab nova de WSL recibe a ruta de Linux do cartafol na súa ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisión 8); e, para iso, importa `Distribution` (`use crate::wsl::Distribution;`). E, desde `589b647`, despois da documentación do código, di tamén por que non pode empezar unha tab nova nun cartafol ([`Refused`](#por-que-non-refused-e-takes)); entre `589b647` e `84dc855`, miraba con `prompt::writable` se o cartafol se podía escribir, e non só se podía ser unha ruta de Windows, e desde `84dc855` volta mirar só se pode selo, con `prompt::possible`.
+Desde a subfase 2.5: os perfís das tabs ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md); [Arquitectura › Os perfís e a configuración](../arquitectura.md#os-perfís-e-a-configuración)). Un perfil é unha forma de abrir unha tab: un nome, que mostran o menú dos perfís e a tab, ata que o seu programa pon un título; unha liña de comandos; e o cartafol onde empeza, o persoal se a configuración non di outro ([Tecnoloxías › Os perfís e a configuración](../tecnoloxias.md#57-os-perfís-e-a-configuración-toml-o-contorno-e-as-shells-de-windows)). Este módulo xunta as shells que atopa meiga, que lle dá `meiga-win` ([Código › meiga-win › `profiles.rs`](meiga-win.md#cratesmeiga-winsrcprofilesrs)), co que cambia, oculta ou engade o `config.toml` ([`config.rs`](#cratesmeiga-coresrcconfigrs)); escolle o perfil por defecto; e di como empeza unha sesión cada perfil, cos de WSL no cartafol persoal de Linux e, desde a 4.2, cos de PowerShell coa integración de meiga ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), e, desde a 4.3, cos de cmd co `PROMPT` da súa ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)). Desde a 4.5, di tamén o que corre a copia dunha tab, e o seu programa cando empeza outra vez, no último cartafol que deu a súa shell, se pode ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md), decisións 1 e 8): un cartafol de Windows, coma o cartafol preferido do programa, que a sesión tenta primeiro, e un de Linux, nun `wsl.exe`, coma `--cd`. Non le o rexistro nin mira ningún arquivo: recibe as shells xa atopadas, así que se proba coas dun equipo inventado. Desde a 4.5, para o cartafol da shell, importa tamén o `Folder` do terminal, co nome `ShellFolder`, que non se confunde co `Folder` dos perfís (`use crate::term::Folder as ShellFolder;`). Desde a 5.5, di tamén o que corre unha tab nova que abre o explorador nun cartafol de Windows, cos mesmos argumentos da integración: o cartafol, coma o preferido do programa ou, nun `wsl.exe`, coma `--cd` ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 8); e, para iso, importa `prompt`, que di se un cartafol pode ser unha ruta de Windows (`use crate::prompt;`). Desde a 5.6, recibe tamén a distribución de WSL que di a marca B do bash da tab: unha tab de `wsl.exe` cuxos argumentos din outra distribución non empeza nos cartafoles de Linux dese bash, e unha tab nova de WSL recibe a ruta de Linux do cartafol na súa ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisión 8); e, para iso, importa `Distribution` (`use crate::wsl::Distribution;`). E, desde `589b647`, despois da documentación do código, di tamén por que non pode empezar unha tab nova nun cartafol ([`Refused`](#por-que-non-refused-e-takes)); entre `589b647` e `84dc855`, miraba con `prompt::writable` se o cartafol se podía escribir, e non só se podía ser unha ruta de Windows, e desde `84dc855` volta mirar só se pode selo, con `prompt::possible`. Desde a 7.1, o `Launch` de cada tab leva tamén o que escolleu o usuario, o seu perfil ou a liña de comandos de meiga, para a sesión gardada ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisión 1); e, para iso, importa `Program` (`use crate::saved::Program;`).
 
 ### Os nomes dos perfís
 
@@ -3439,6 +3450,7 @@ pub struct Profile {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Launch {
     pub name: String,
+    pub program: Program,
     pub command: String,
     pub integration: Option<String>,
     pub prompt: Option<String>,
@@ -3452,11 +3464,11 @@ pub struct Launch {
 |---|---|
 | `Folder` | Onde empeza un perfil: `Home`, o cartafol persoal, que nos de WSL é o de Linux, e nos outros, o do usuario en Windows, `%USERPROFILE%`; ou `Path`, un cartafol de Windows ou, nos de WSL, calquera que acepte `wsl.exe --cd`. |
 | `Profile` | Un perfil do menú: o seu nome; a liña de comandos, co programa e os seus argumentos entre comiñas coma os le o programa; e o cartafol. |
-| `Launch` | O que corre unha sesión: o nome que mostra a súa tab mentres o programa non pon un título, a liña de comandos, e o cartafol de Windows onde empeza, ou `None`, o de meiga. Desde a 4.2, tamén `integration`: os argumentos que fan que cargue a integración de meiga, se é un PowerShell que os leva, ou `None`. A sesión córreos despois da liña de comandos ([`line`](#como-empeza-launch-e-command_line)), e a liña de comandos (`command`) queda coma a do perfil: a que mostra a tab se o programa non arranca, coma di agora o seu comentario. Desde a 4.3, o comentario de `integration` di que son só para PowerShell; e chegou `prompt`: o `PROMPT` da integración de meiga, se é cmd, ou `None`, coma di o seu comentario, que a sesión pon no contorno do programa, e non na liña de comandos ([Código › meiga › `start`](meiga.md#start-lanzar-o-programa)). Desde a 4.5, chegaron dous máis ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md), decisión 1): `preferred`, un cartafol onde empeza no seu lugar, se pode empezar alí cando a sesión arranca o programa, o último que deu a shell dunha tab, para a súa copia ou para o seu programa cando empeza outra vez; téntao o escritor da sesión, e nunca a xanela, que un cartafol de rede que non responde detería uns segundos, coma di o seu comentario ([Código › meiga-win › `Command`](meiga-win.md#command)); e `wsl`, privado: se é un `wsl.exe` dun perfil, que recibiu o seu cartafol coma `--cd`, como empezalo noutro ([`Wsl`](#wsl-e-o-seu-cartafol-wsl-wsl-e-wsl_directory)). |
+| `Launch` | O que corre unha sesión: o nome que mostra a súa tab mentres o programa non pon un título, a liña de comandos, e o cartafol de Windows onde empeza, ou `None`, o de meiga. Desde a 4.2, tamén `integration`: os argumentos que fan que cargue a integración de meiga, se é un PowerShell que os leva, ou `None`. A sesión córreos despois da liña de comandos ([`line`](#como-empeza-launch-e-command_line)), e a liña de comandos (`command`) queda coma a do perfil: a que mostra a tab se o programa non arranca, coma di agora o seu comentario. Desde a 4.3, o comentario de `integration` di que son só para PowerShell; e chegou `prompt`: o `PROMPT` da integración de meiga, se é cmd, ou `None`, coma di o seu comentario, que a sesión pon no contorno do programa, e non na liña de comandos ([Código › meiga › `start`](meiga.md#start-lanzar-o-programa)). Desde a 4.5, chegaron dous máis ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md), decisión 1): `preferred`, un cartafol onde empeza no seu lugar, se pode empezar alí cando a sesión arranca o programa, o último que deu a shell dunha tab, para a súa copia ou para o seu programa cando empeza outra vez; téntao o escritor da sesión, e nunca a xanela, que un cartafol de rede que non responde detería uns segundos, coma di o seu comentario ([Código › meiga-win › `Command`](meiga-win.md#command)); e `wsl`, privado: se é un `wsl.exe` dun perfil, que recibiu o seu cartafol coma `--cd`, como empezalo noutro ([`Wsl`](#wsl-e-o-seu-cartafol-wsl-wsl-e-wsl_directory)). Desde a 7.1, chegou `program`: o que escolleu o usuario, coma di o seu comentario, un perfil, polo seu nome, ou a liña de comandos de meiga, coma a deu ([`Program`](#o-que-corre-unha-tab-e-o-seu-cartafol-program-e-folder)), que gardan as copias da tab, tamén cando empezan noutro cartafol, e a sesión gardada ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisión 1). |
 
 - **`Folder::of`** fai o cartafol dun `directory` do arquivo, xa coas variábeis expandidas: `~` é o persoal, e calquera outro texto, tamén `~/src`, é un `Path`. Move o texto ao `Path`, sen copialo.
 - **Por que `Home`, e non a ruta.** O cartafol persoal depende do programa: nos de WSL é o de Linux, que só coñece `wsl.exe`, e nos outros, o de Windows. Un perfil di «o persoal», e [`launch`](#como-empeza-launch-e-command_line) decide cal.
-- **Por que dous tipos.** `Profile` é o que mostra o menú e cambia a configuración; `Launch`, o que necesita a sesión, xa coa liña de comandos de WSL e un cartafol de Windows. Cada tab garda o seu `Launch`: a barra mostra o seu `name` mentres o programa non pon un título ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 11), e *Duplicate tab* lanza outra vez o mesmo, co mesmo nome, a mesma liña de comandos e o mesmo cartafol (decisión 10; [Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)), e, desde a 4.2, cos mesmos argumentos da integración, e, desde a 4.3, co mesmo `PROMPT`. Desde a 4.5, a copia, e o programa da tab cando empeza outra vez, corren o `Launch` da tab no cartafol da súa shell, se o seu programa pode empezar alí ([`in_folder`](#a-copia-no-cartafol-da-shell-starts_in_linux_home-e-in_folder)), e a tab garda o seu `Launch` de sempre, para as copias seguintes. Desde a 5.5, unha tab nova do explorador corre tamén o `Launch` da tab do panel nun cartafol ([`at`](#a-tab-nova-do-explorador-at)), e garda o de sempre, coma unha copia.
+- **Por que dous tipos.** `Profile` é o que mostra o menú e cambia a configuración; `Launch`, o que necesita a sesión, xa coa liña de comandos de WSL e un cartafol de Windows. Cada tab garda o seu `Launch`: a barra mostra o seu `name` mentres o programa non pon un título ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 11), e *Duplicate tab* lanza outra vez o mesmo, co mesmo nome, a mesma liña de comandos e o mesmo cartafol (decisión 10; [Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)), e, desde a 4.2, cos mesmos argumentos da integración, e, desde a 4.3, co mesmo `PROMPT`. Desde a 4.5, a copia, e o programa da tab cando empeza outra vez, corren o `Launch` da tab no cartafol da súa shell, se o seu programa pode empezar alí ([`in_folder`](#a-copia-no-cartafol-da-shell-starts_in_linux_home-e-in_folder)), e a tab garda o seu `Launch` de sempre, para as copias seguintes. Desde a 5.5, unha tab nova do explorador corre tamén o `Launch` da tab do panel nun cartafol ([`at`](#a-tab-nova-do-explorador-at)), e garda o de sempre, coma unha copia. Desde a 7.1, a tab leva á sesión gardada o `program` do seu `Launch`, e non a súa liña de comandos: a dun perfil de WSL leva o seu `--cd`, e a dunha copia, o cartafol da súa shell ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)).
 
 ### Como empeza: `launch` e `command_line`
 
@@ -3479,6 +3491,7 @@ impl Profile {
         let command = command.unwrap_or_else(|| self.command.clone());
         Launch {
             name: self.name.clone(),
+            program: Program::Profile(self.name.clone()),
             integration: integration.arguments(&command),
             prompt: integration.prompt(&command),
             command,
@@ -3506,12 +3519,14 @@ impl Profile {
 - **A integración de PowerShell**, desde a 4.2 ([ADR 0033](../adr/0033-a-integracion-de-powershell.md), decisión 3), coma di agora o comentario: `launch` recibe tamén `integration`, e un PowerShell sen outros argumentos ca `-NoLogo` e `-NoProfile` leva os argumentos que cargan o script, para a liña de comandos que corre a sesión; un `wsl.exe`, nunca. Ata a 4.2, `integration` era só a ruta do script, un `Option<&str>`, e `launch` pedíalle os argumentos a [`shell::powershell_integration`](#cratesmeiga-coresrcshellrs) cun `and_then`, só se había ruta. Desde a 4.3, é un [`Integration`](#cratesmeiga-coresrcshellrs), coa ruta do script e o `PROMPT` de cmd, se o programa os dá, coma di agora o comentario: `arguments` dá os argumentos, coma antes, e `prompt`, o `PROMPT`, se o programa do perfil é cmd, con calquera argumento ([ADR 0034](../adr/0034-a-integracion-de-cmd.md), decisión 2). Sen ruta ou sen `PROMPT`, coma cando o arquivo de configuración apaga a integración, meiga non puido escribir o script ou o `PROMPT` de meiga xa escribe todas as marcas, `None`. Para isto, o módulo importa tamén `Integration` de `shell`.
 - **Á parte**, en `integration`, e non dentro de `command`: así, a liña de comandos do `Launch` segue sendo a do perfil, a que mostra a tab, co seu erro, se o programa non arranca ([Código › meiga › `start`](meiga.md#start-lanzar-o-programa)): a que atopou meiga ou escribiu o usuario no arquivo, sen os argumentos que lle engade meiga (decisión 3). O `PROMPT`, desde a 4.3, tamén á parte, en `prompt`: a liña de comandos de cmd non cambia, e a sesión pono no contorno do programa.
 - **A orde dos campos.** Desde a 4.2, a liña de comandos faise antes do `Launch` (`let command`), porque a usan dous campos, e, desde a 4.3, tres: `integration` e `prompt` míraa, prestada, e `command` lévaa. No literal, `integration` e `prompt` van antes ca `command`: os campos avalíanse na orde na que se escriben, e os préstamos de `&command` rematan antes de que `command` se mova ao seu campo. Ata a 4.1, `command` facíase no propio campo. Desde a 4.5, `wsl` vai ao final: a liña de comandos xa se fixo co seu préstamo. E `preferred`, en `None`: só o dá `in_folder`, para unha copia.
+- **O que escolleu o usuario**, desde a 7.1: `program`, o perfil, polo seu nome (`Program::Profile`), que garda a sesión, para que a tab restaurada corra o perfil coma sexa entón ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisión 1). O nome vai dúas veces, en `name`, o que mostra a tab, e en `program`: dúas copias, con `clone`, porque o perfil queda no menú.
 
 ```rust
 impl Launch {
     pub fn command_line(command: &str, integration: Integration<'_>) -> Self {
         Self {
             name: shell::program_name(command).to_owned(),
+            program: Program::Command(command.to_owned()),
             command: command.to_owned(),
             integration: integration.arguments(command),
             prompt: integration.prompt(command),
@@ -3530,7 +3545,7 @@ impl Launch {
 }
 ```
 
-**`command_line`**: o `Launch` do programa da liña de comandos de meiga, que vai á primeira tab en vez do perfil por defecto (decisión 5). O seu nome é o do programa, coma ata a 2.4 o de todas as tabs ([`program_name`](#cratesmeiga-coresrcshellrs)), e empeza no cartafol de meiga, `None`, onde estaba o usuario ao lanzalo (decisión 10). Desde a 4.2, recibe tamén `integration`, coma `launch`: `meiga pwsh`, ou `meiga pwsh -NoLogo`, carga tamén a integración, e `meiga pwsh -File x.ps1`, non ([ADR 0033](../adr/0033-a-integracion-de-powershell.md), decisión 3). Desde a 4.3, un `Integration`, coma `launch`: `meiga cmd`, ou `meiga cmd /k vcvars64.bat`, leva tamén o `PROMPT`, coa mesma liña de comandos ([ADR 0034](../adr/0034-a-integracion-de-cmd.md), decisión 2). Desde a 4.5, sen cartafol preferido nin `Wsl`: aínda que sexa un `wsl.exe`, empeza no cartafol de meiga, de Windows, e só as súas copias reciben `--cd` ([`in_folder`](#a-copia-no-cartafol-da-shell-starts_in_linux_home-e-in_folder)). Úsao o programa ao abrir a primeira tab, desde a 4.2 a través das shells, que teñen a ruta do script e, desde a 4.3, o `PROMPT` ([Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)); ata a 4.1, chamábao [`App::new`](meiga.md#appnew).
+**`command_line`**: o `Launch` do programa da liña de comandos de meiga, que vai á primeira tab en vez do perfil por defecto (decisión 5). O seu nome é o do programa, coma ata a 2.4 o de todas as tabs ([`program_name`](#cratesmeiga-coresrcshellrs)), e empeza no cartafol de meiga, `None`, onde estaba o usuario ao lanzalo (decisión 10). Desde a 4.2, recibe tamén `integration`, coma `launch`: `meiga pwsh`, ou `meiga pwsh -NoLogo`, carga tamén a integración, e `meiga pwsh -File x.ps1`, non ([ADR 0033](../adr/0033-a-integracion-de-powershell.md), decisión 3). Desde a 4.3, un `Integration`, coma `launch`: `meiga cmd`, ou `meiga cmd /k vcvars64.bat`, leva tamén o `PROMPT`, coa mesma liña de comandos ([ADR 0034](../adr/0034-a-integracion-de-cmd.md), decisión 2). Desde a 4.5, sen cartafol preferido nin `Wsl`: aínda que sexa un `wsl.exe`, empeza no cartafol de meiga, de Windows, e só as súas copias reciben `--cd` ([`in_folder`](#a-copia-no-cartafol-da-shell-starts_in_linux_home-e-in_folder)). Úsao o programa ao abrir a primeira tab, desde a 4.2 a través das shells, que teñen a ruta do script e, desde a 4.3, o `PROMPT` ([Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)); ata a 4.1, chamábao [`App::new`](meiga.md#appnew). Desde a 7.1, `program` é a súa liña de comandos tal cal (`Program::Command`), a que deu o usuario, que garda a sesión, aínda que as copias da tab corran outra, co seu `--cd` ([`in_folder`](#a-copia-no-cartafol-da-shell-starts_in_linux_home-e-in_folder)).
 
 **`line`**, desde a 4.2: a liña de comandos que corre a sesión, coma di o seu comentario: a do perfil e, se os ten, os argumentos da integración, despois dun espazo. O `PROMPT` de cmd non vai nela, senón no contorno. Os argumentos van ao final, porque `-Command` colle todo o que vai despois del ([`powershell_integration`](#cratesmeiga-coresrcshellrs)). Devolve un texto novo, cos dous xuntos (`format!`), ou unha copia da liña de comandos: chámaa a sesión cada vez que lanza o programa, ao abrir a tab, nas súas copias e nos reinicios ([Código › meiga › `start`](meiga.md#start-lanzar-o-programa)), e a copia dun texto curto, unha vez por programa, custa pouco.
 
@@ -3589,6 +3604,7 @@ Desde a subfase 4.5: a copia dunha tab, e o seu programa cando empeza outra vez,
 - **Outra distribución**, desde a 5.6, despois da revisión do código, en `e7616ac` ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisión 8), coma di o comentario: se os argumentos do `wsl.exe` din a súa distribución, con `-d` ou `--distribution`, e o bash da tab dixo outra, coma un `wsl -d Debian` dentro dunha tab de Ubuntu, `None` ([`runs_another`](#a-distribución-dun-wslexe-distribution-e-runs_another)): as rutas de Linux doutra distribución non son as súas, e a copia, ou o programa cando empeza outra vez, empezan onde di o perfil. Sen `-d`, coa distribución por defecto, cuxo nome meiga non mira, vale a do B: unha tab de `wsl` cun bash doutra distribución dentro levaría a por defecto a unha ruta da outra (ADR 0042, consecuencias). E sen distribución, coma nun bash sen a integración, a ruta tal cal, coma ata a 5.6.
 - **Un `match` cun par**, `(folder, wsl)`: cada brazo mira os dous de vez, e o `if` do segundo, a garda, deixa fóra as rutas que non colle `wsl.exe` (`takes`) e, desde a 5.6, as dun bash doutra distribución, que van ao último brazo. `Url { path, .. }` colle só a ruta.
 - Devolve un `Launch` novo, unha copia: a tab garda o seu, para as copias seguintes, que empezan no cartafol que teña entón a súa shell.
+- **O que escolleu o usuario**, desde a 7.1: `..self.clone()` copia tamén `program`, nos dous casos, aínda que a liña de comandos cambie: a copia dunha tab de `meiga wsl -d Debian` en `/tmp` corre `"wsl" --cd "/tmp" -d Debian`, e garda `wsl -d Debian`, coma comproba `a_launch_keeps_what_the_user_chose_also_in_another_folder`.
 
 ### A tab nova do explorador: `at`
 
@@ -3662,7 +3678,7 @@ Desde a subfase 5.5. **`at`**: o que corre en `folder`, un cartafol de Windows q
 - **Outra distribución**, desde a 5.6, despois da revisión do código, en `e7616ac`, coma di o primeiro comentario de dentro: se os argumentos do `wsl.exe` din outra ca a do bash ([`runs_another`](#a-distribución-dun-wslexe-distribution-e-runs_another)), coma un `wsl -d Debian` dentro dunha tab de Ubuntu, `Err(Refused::Path)`, tamén nunha unidade: as rutas do bash de Debian non son as de Ubuntu, e o panel di a nota de que a shell non ten ruta para el ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)).
 - **Os caracteres de control e a barra do final**, sen distribución, coma di o comentario: o cartafol de Windows tampouco lle dá ao `--cd` un carácter de control, coma U+0085, e, desde `84dc855`, unha garda volta con `Err(Refused::Name)`, coma cunha ruta de Linux con el ([`takes`](#por-que-non-refused-e-takes)): iría tal cal nunha liña de comandos, onde meiga non os pon. E unha `\` xusto antes das comiñas que pechan o `--cd`, coma a dunha raíz, `C:\`, escaparíaas, coas regras do *runtime* de C ([`push_argument`](#cratesmeiga-coresrcshellrs)); dúas dan unha: `--cd "C:\\"`. Só dobra unha: o explorador garda as rutas sen barras ao final, agás as raíces, que levan unha ([`normalize`](#como-garda-as-rutas-normalize)). `in_folder`, en cambio, non dá copia cunha ruta de Linux con `\` ao final, que `wsl.exe` tomaría coma outra; e, desde a 5.6, `at` tampouco, coa distribución.
 - **Ao contrario ca `in_folder`**, que recibe o último cartafol da shell, de Windows ou de Linux, e non dá copia dun programa que non pode empezar nel, `at` recibe sempre un cartafol de Windows, e vale para calquera programa, tamén para un `wsl.exe`, que o toma en `--cd`.
-- **Que é un `wsl.exe`**, coma en `in_folder`: o `Wsl` do `Launch`, ou, sen el, o que di [`wsl`](#wsl-e-o-seu-cartafol-wsl-wsl-e-wsl_directory) da liña de comandos. `..self.clone()` copia o resto: o nome, os argumentos da integración, o `PROMPT` e o `folder`. `Ok(match …)`, desde `589b647`, e ata entón `Some(match …)`: as dúas ramas dan un `Launch`; e, desde a 5.6, `directory`, o cartafol do `--cd`, sae doutro `match`, coa distribución ou sen ela, cunha garda (`None if …`) para a barra do final, e, desde `84dc855`, outra antes, para os caracteres de control, que volta con `Err(Refused::Name)`.
+- **Que é un `wsl.exe`**, coma en `in_folder`: o `Wsl` do `Launch`, ou, sen el, o que di [`wsl`](#wsl-e-o-seu-cartafol-wsl-wsl-e-wsl_directory) da liña de comandos. `..self.clone()` copia o resto: o nome, os argumentos da integración, o `PROMPT` e o `folder`, e, desde a 7.1, `program`: a tab nova garda o que escolleu o usuario na tab do panel. `Ok(match …)`, desde `589b647`, e ata entón `Some(match …)`: as dúas ramas dan un `Launch`; e, desde a 5.6, `directory`, o cartafol do `--cd`, sae doutro `match`, coa distribución ou sen ela, cunha garda (`None if …`) para a barra do final, e, desde `84dc855`, outra antes, para os caracteres de control, que volta con `Err(Refused::Name)`.
 
 ### Por que non: `Refused` e `takes`
 
@@ -3969,7 +3985,7 @@ Desde a subfase 5.6, despois da revisión do código, en `e7616ac` ([ADR 0042](.
 
 **`runs_another`**, privada: se `distribution`, onde dixo o bash da súa tab que corre, non é a que corre o `wsl.exe`, se os seus argumentos a din, coma di o seu comentario: coma un bash doutra lanzado dentro del, cuxas rutas de Linux non son as desta. Sen a do bash, ou sen a dos argumentos, `false`: `zip` só dá un par se están as dúas, e `is_some_and` dá `false` sen el. Os nomes compáranse sen distinguir maiúsculas en ASCII: `ubuntu` é `Ubuntu`. Chámana [`in_folder`](#a-copia-no-cartafol-da-shell-starts_in_linux_home-e-in_folder) e [`at`](#a-tab-nova-do-explorador-at).
 
-**Probas.** Once, unha delas desde a 5.5 e outra desde a 5.6. `detected` dá os perfís dun equipo con todas as shells: PowerShell 7 en `%ProgramFiles%`, Windows PowerShell e Command Prompt no cartafol do sistema, Ubuntu e Git Bash; `entry`, unha entrada só co nome; `names`, os nomes da lista; `default_named`, un `default_profile` na liña 1, columna 19; e `environment`, un contorno só con `USERPROFILE`. Desde a 4.3, dúas constantes, coma din os seus comentarios: `ON`, a integración co script en `C:\Users\ana\AppData\Local\meiga\meiga.ps1` e un `PROMPT`, `$P$G!`, e `OFF`, sen ela. As tres probas que fan unha configuración a man dan os campos que usan, e os outros con `..Config::default()`: desde a 2.6, `Config` ten tamén os atallos, que quedan baleiros, e, desde a 4.2, `shell_integration`, que queda en `true`, aínda que os perfís non a miran.
+**Probas.** Doce, unha delas desde a 5.5, outra desde a 5.6 e outra desde a 7.1. `detected` dá os perfís dun equipo con todas as shells: PowerShell 7 en `%ProgramFiles%`, Windows PowerShell e Command Prompt no cartafol do sistema, Ubuntu e Git Bash; `entry`, unha entrada só co nome; `names`, os nomes da lista; `default_named`, un `default_profile` na liña 1, columna 19; e `environment`, un contorno só con `USERPROFILE`. Desde a 4.3, dúas constantes, coma din os seus comentarios: `ON`, a integración co script en `C:\Users\ana\AppData\Local\meiga\meiga.ps1` e un `PROMPT`, `$P$G!`, e `OFF`, sen ela. As tres probas que fan unha configuración a man dan os campos que usan, e os outros con `..Config::default()`: desde a 2.6, `Config` ten tamén os atallos, que quedan baleiros, e, desde a 4.2, `shell_integration`, que queda en `true`, aínda que os perfís non a miran.
 
 | Proba | Que comproba |
 |---|---|
@@ -3977,8 +3993,9 @@ Desde a subfase 5.6, despois da revisión do código, en `e7616ac` ([ADR 0042](.
 | `the_configuration_changes_hides_and_adds_profiles` | Un arquivo oculta Command Prompt, dálle a Ubuntu un cartafol con `%USERPROFILE%`, engade «Build», cunha liña de comandos con `%USERPROFILE%`, e cambia a liña de comandos de PowerShell e o seu cartafol, `~`; e unha entrada «Debian», oculta e sen `command` nin perfil dese nome, ignórase sen erro. Os perfís son PowerShell, Windows PowerShell, Ubuntu, Git Bash e Build, coas variábeis expandidas, e o por defecto, Build. |
 | `a_default_profile_that_is_hidden_or_not_there_is_a_problem` | Sen PowerShell e con Command Prompt oculto, un `default_profile` que é Command Prompt dá o erro do perfil oculto; e `ubuntu`, en minúsculas, o do perfil que non existe, cos nomes dos visíbeis: os nomes distinguen maiúsculas. Nos dous casos, o por defecto é Windows PowerShell. |
 | `if_all_the_profiles_are_hidden_they_are_all_shown` | Cos cinco ocultos, un erro sen sitio, e móstranse todos, co por defecto, PowerShell. |
-| `profiles_start_in_the_home_folder_or_in_theirs` | Un perfil en `Home` empeza no cartafol persoal, e un nun `Path`, nese cartafol; sen cartafol persoal, no de meiga. E o programa da liña de comandos de meiga, `"C:\tools\my app.exe" -x`, chámase `my app`, coa mesma liña de comandos, e empeza no cartafol de meiga. Desde a 4.2, `launch` e `command_line` reciben `None` de script, e ningún leva os argumentos da integración (`integration: None`); desde a 4.3, reciben `OFF`, e ningún leva tampouco o `PROMPT` (`prompt: None`), nin o Command Prompt; e, desde a 4.5, ningún leva cartafol preferido nin `Wsl` (`preferred: None` e `wsl: None`). |
+| `profiles_start_in_the_home_folder_or_in_theirs` | Un perfil en `Home` empeza no cartafol persoal, e un nun `Path`, nese cartafol; sen cartafol persoal, no de meiga. E o programa da liña de comandos de meiga, `"C:\tools\my app.exe" -x`, chámase `my app`, coa mesma liña de comandos, e empeza no cartafol de meiga. Desde a 4.2, `launch` e `command_line` reciben `None` de script, e ningún leva os argumentos da integración (`integration: None`); desde a 4.3, reciben `OFF`, e ningún leva tampouco o `PROMPT` (`prompt: None`), nin o Command Prompt; e, desde a 4.5, ningún leva cartafol preferido nin `Wsl` (`preferred: None` e `wsl: None`); e, desde a 7.1, o de Command Prompt leva `Program::Profile`, co seu nome, e o da liña de comandos, `Program::Command`, coa súa liña. |
 | `wsl_gets_its_folder_as_cd_as_in_windows_terminal` | Os casos da táboa de [`wsl`](#wsl-e-o-seu-cartafol-wsl-wsl-e-wsl_directory), co cartafol de Windows de cada un: o persoal nos que reciben `--cd` e nos que quedan como están en `Home`, e `C:\src` en `wsl --cd /tmp` cun `Path`. Desde a 4.5, `launch` fai a liña con `wsl` e `wsl_directory`, e a proba segue igual. |
+| `a_launch_keeps_what_the_user_chose_also_in_another_folder` | Desde a 7.1. O `Launch` de PowerShell 7 leva `Program::Profile`, co seu nome, e a súa copia en `C:\src` e a tab nova do explorador alí, o mesmo. E, coma di o comentario, o da liña de comandos de meiga, `wsl -d Debian`, garda esa liña, aínda que a súa copia en `/tmp` e a tab nova en `C:\src` corran outra, co seu `--cd`. |
 | `a_copy_starts_in_the_folder_of_its_shell_if_its_program_can` | Desde a 4.5, coma din os seus comentarios. `windows` e `linux` fan os cartafoles da shell, este co equipo `ana-pc`. A copia de PowerShell 7 en `C:\src\á b` é o mesmo `Launch`, coa integración, con ese cartafol en `preferred`, e o seu `folder` segue sendo o persoal; a de cmd, en `C:\x`, leva o mesmo `PROMPT`, `$P$G!`, e o seu cartafol preferido; e cmd nun cartafol de Linux non ten copia. Ubuntu empeza no persoal de Linux (`starts_in_linux_home`), e a súa copia en `/tmp/á b'c;d` corre `"C:\WINDOWS\system32\wsl.exe" --cd "/tmp/á b'c;d" -d Ubuntu`, sen cartafol preferido e co persoal de Windows coma `folder`, e xa non empeza no persoal de Linux; e a copia da copia, en `/srv`, recibe o seu `--cd`. O que non colle `wsl.exe`, `/tmp/a"b`, `/tmp/a\` e, desde `589b647`, coma di agora o comentario, `/tmp/a` cun tabulador e `b`, e un cartafol de Windows non teñen copia. Un perfil de WSL nun cartafol seu, `C:\src`, non empeza no persoal de Linux. E o programa da liña de comandos de meiga, `wsl -d Debian`, non empeza no persoal de Linux, e a súa copia en `/x` corre `"wsl" --cd "/x" -d Debian`; e `wsl ~` e `wsl --cd /y`, que escollen o seu cartafol, e `C:\tools\wsl.exe`, outro programa, non teñen copia nun cartafol de Linux. Desde a 5.6, `in_folder` recibe tamén a distribución do bash, ningunha nos casos de antes; e, coma din os comentarios novos, a copia de Ubuntu en `/srv` co B de `Ubuntu`, ou de `ubuntu`, é a mesma ca sen distribución, e co de `Debian`, un bash doutra lanzado dentro, non hai copia; a de `wsl -d Debian` co B de `Ubuntu`, tampouco; e a de `wsl`, sen `-d`, co B de `Debian`, corre `"wsl" --cd "/x" `, coa distribución por defecto. |
 | `the_distribution_of_a_wsl_exe_is_the_one_of_its_arguments` | Desde a 5.6. Os casos de [`distribution`](#a-distribución-dun-wslexe-distribution-e-runs_another): `wsl -d Ubuntu` corre Ubuntu; `wsl.exe --distribution Debian -u root`, Debian; e `wsl -d "Ubuntu-24.04"`, `Ubuntu-24.04`, sen as comiñas. E, coma di o comentario, ningunha, a por defecto, en `wsl` e `wsl -u root`; nin en `wsl -- ls -d x` e `wsl -e grep -d x`, cuxos `-d` son da orde de Linux; nin en `wsl -d`, sen nome. |
 | `a_tab_of_the_explorer_starts_in_its_folder_also_in_wsl` | Desde a 5.5, coma din os seus comentarios. PowerShell 7 en `D:\a b\ñ` é o mesmo `Launch`, coa integración, co cartafol en `preferred`, desde a 5.6 tamén coa distribución de Ubuntu, que só lle importa a WSL; e cmd en `C:\x` leva o mesmo `PROMPT`, `$P$G!`. Ubuntu, cun cartafol preferido de antes, `C:\before`, en `D:\a b\Bob's` corre `"C:\WINDOWS\system32\wsl.exe" --cd "D:\a b\Bob's" -d Ubuntu`, sen cartafol preferido, co persoal de Windows coma `folder`, e xa non empeza no persoal de Linux; e na raíz `C:\`, con `--cd "C:\\"`, a barra dúas veces. Desde a 5.6, coa distribución do seu bash, Ubuntu, a ruta de Linux: `\\wsl.localhost\Ubuntu\home\ana` corre `--cd "/home/ana"`, e `C:\a b\x`, U+F03A e `y`, `--cd "/mnt/c/a b/x:y"`. Coma di o comentario, desde `589b647`, sen ruta nela, `Err(Refused::Path)`, para `\\wsl.localhost\Debian\home` e `\\server\share`; e cunha que o `--cd` non colle, `Err(Refused::Name)`, para as rutas con U+F022, unha `"`, con U+F05C ao final, unha `\`, e con U+F009, un tabulador. Ata entón, as cinco daban `None`. E, coma di outro comentario, cun bash de Debian lanzado dentro da tab de Ubuntu, `Err(Refused::Path)`, tamén en `C:\x`. `wsl --cd /tmp`, que escolle o seu cartafol, segue igual. E, nos tres, coma di o último comentario, `C:\x" -e calc.exe "`, coa comiña que remataría o `--cd`, `C:\a|b` e un cartafol baleiro dan `Err(Refused::Name)`, ata `589b647` `None`. Desde `84dc855`, coma segue o comentario, cun carácter de control, que Windows deixa desde DEL, `C:\a`, DEL e `b`, e `C:\a`, U+0085 e `b`, PowerShell 7 e cmd levan o cartafol en `preferred`, e Ubuntu, sen distribución, dá `Err(Refused::Name)`: o `--cd` de WSL non o colle. Entre `589b647` e `84dc855`, os tres daban `Err(Refused::Name)` con `C:\a`, un tabulador e `b`. |
@@ -5121,6 +5138,1379 @@ fn defaults() -> Vec<(Chord, Action)> {
 
 **Como se comproba.** Ademais destas probas, `check-shortcuts.ps1` tecléalle a meiga na CI as combinacións, cun `config.toml` que libera Ctrl+6, dálle a Ctrl+Alt+2 a segunda tab e a Ctrl+8 a última, no canto da oitava, e a Alt+O e a Alt+R `close_other_tabs` e `close_tabs_to_the_right`, dúas accións sen combinación de seu ([Código › ferramentas › `check-shortcuts.ps1`](ferramentas.md#toolscheck-shortcutsps1)). O programa de cada tab apunta os códigos das teclas que recibe, ao baixar e ao subir, e a comprobación mira, entre outras cousas, que Ctrl+T, Ctrl+W e Ctrl+6 chegan enteiras ao programa; que Ctrl+Maiús+T abre unha soa tab mentres a T repite; que AltGr+2, o Ctrl esquerdo e o Alt dereito, chega ao programa, mentres Ctrl+Alt+2, co Alt esquerdo, mostra a segunda tab; que Ctrl+Maiús+D duplica a tab que se mostra, Ctrl+1, Ctrl+2 e Ctrl+3 mostran as tabs deses sitios, e Ctrl+9 a última; que Ctrl+4, con tres tabs, e Ctrl+Maiús+3, con dous perfís, non fan nada, e o seu díxito non chega ao programa; que Ctrl+AvPáx e Ctrl+RePáx dan a volta á barra, e Ctrl+RePáx segue mentres repite; que Ctrl+Maiús+2 e Ctrl+Maiús+1 abren os perfís deses sitios do menú; que Ctrl+8 mostra a última de cinco tabs; e que Alt+R pecha as tabs da dereita e Alt+O as outras, e o programa só recibe o Alt. As copias de meiga estragadas a propósito que collen Ctrl+T, que non liberan as combinacións con `none`, que non engaden as entradas do arquivo ou deixan diante as de meiga, que non miran Maiús ou AltGr en `Chord::of`, nas que `new_tab` repite ou `previous_tab` non, ou sen Ctrl+Maiús+D, Ctrl+RePáx e Ctrl+AvPáx, ou con Ctrl+9 coma a novena tab, fallan a comprobación. Desde a 3.3, [`check-rename.ps1`](ferramentas.md#toolscheck-renameps1) comproba que Ctrl+Maiús+R abre o campo do nome da tab que se mostra, e que, mentres está aberto, Ctrl+Maiús+T non abre ningunha tab. E desde a 5.2, [`check-explorer.ps1`](ferramentas.md#toolscheck-explorerps1) comproba que Ctrl+Maiús+E abre o panel do explorador, e que, mentres está aberto, Ctrl+Maiús+T non abre ningunha tab. E desde a 6.3, [`check-groupmenu.ps1`](ferramentas.md#toolscheck-groupmenups1) comproba que Ctrl+Maiús+G abre, debaixo da súa etiqueta, o menú do grupo máis próximo, se a tab que se mostra non está en ningún, e o do seu grupo, se está nun; e que, sen grupos, non fai nada.
 
+## `crates/meiga-core/src/saved.rs`
+
+Desde a subfase 7.1: **a sesión gardada**, o que garda meiga da súa xanela para abrila outra vez coma estaba, na 7.2 ([ADR 0049](../adr/0049-o-gardado-da-sesion.md); [Tecnoloxías › Gardar a sesión no Windows Terminal, en Chrome e en Firefox](../tecnoloxias.md#85-gardar-a-sesión-no-windows-terminal-en-chrome-e-en-firefox)): onde está a xanela; as súas tabs, na orde da barra, co que corre cada unha, o seu nome, o seu cartafol e o seu grupo; os grupos; e a tab activa. Este módulo ten o estado gardado, o seu texto, a súa lectura e o reloxo dos 2 s (decisión 14). Non abre ningún arquivo nin lle pregunta nada a Windows: o programa fai a sesión coa súa xanela e as súas tabs, e un fío seu, `meiga session`, escribe o texto en `%LOCALAPPDATA%\meiga\session.toml` (decisións 5 e 6; [Código › meiga › `saver.rs`](meiga.md#cratesmeigasrcsaverrs) e [› `tabs.rs`](meiga.md#cratesmeigasrctabsrs)); onde está a xanela sábeo `meiga-win` ([Código › meiga-win › `window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs)). Así, coma `config.rs`, próbase con textos. Na 7.1, meiga só garda a sesión: lela ao arrancar e abrir con ela a xanela é a 7.2; un arquivo estragado, a versión e as migracións, a 7.3.
+
+```rust
+//! The saved session, `session.toml` (ADR 0049): what meiga keeps of its
+//! window to open it again as it was (subphase 7.2). Where the window is;
+//! its tabs, in the order of the tab bar, with what each one runs, its name,
+//! its folder and its group; the groups; and the active tab.
+//!
+//! ```toml
+//! version = 1
+//!
+//! [window]
+//! x = 104
+//! y = 64
+//! width = 1280
+//! height = 800
+//! maximized = false
+//! active = 2
+//!
+//! [[group]]
+//! name = "web"
+//! color = "blue"
+//! collapsed = false
+//!
+//! [[tab]]
+//! profile = "PowerShell"
+//! folder = 'C:\Users\ana\src\meiga'
+//!
+//! [[tab]]
+//! profile = "PowerShell"
+//! name = "build"
+//! folder = 'C:\Users\ana\src\web'
+//! group = 1
+//!
+//! [[tab]]
+//! profile = "Ubuntu"
+//! folder = "/home/ana/web"
+//! distribution = "Ubuntu"
+//! group = 1
+//!
+//! [[tab]]
+//! command = "vim notas.txt"
+//! ```
+//!
+//! meiga writes the file itself, without serde ([`Session::to_toml`]): each
+//! text goes between double quotes if it needs no escape, as a name; between
+//! single quotes if it has no single quote nor control character, as a path
+//! of Windows, without doubled backslashes; and otherwise between double
+//! quotes, with its escapes. The numbers of `active` and `group` count the
+//! tabs and the groups from 1. meiga reads the file with the parser of the
+//! `toml` crate ([`parse`]), and checks all of it: a file with anything
+//! wrong is refused whole, with the first problem, and its line and column.
+//!
+//! The [`Clock`] says when to save: 2 s after the first change that is not
+//! saved yet, as Chrome does (ADR 0049).
+
+#[cfg(test)]
+mod tests;
+
+use std::fmt;
+use std::ops::Range;
+use std::str;
+use std::time::{Duration, Instant};
+
+use toml::Spanned;
+use toml::de::{DeTable, DeValue};
+
+use crate::config::{self, BOM, Problem, kind, position};
+use crate::model::GroupColor;
+```
+
+- **O comentario do módulo** (`//!`) di o mesmo ca este parágrafo e a táboa de debaixo, co exemplo do arquivo, o mesmo do ADR (decisión 4); como escribe meiga os textos (decisión 12); que a lectura o comproba todo; e cando garda (decisión 5).
+- **`mod tests;`**: as probas, só con `cargo test` (`#[cfg(test)]`), nun arquivo aparte ([`saved/tests.rs`](#cratesmeiga-coresrcsavedtestsrs)). Rust busca o arquivo dun submódulo de `saved.rs` no cartafol `saved/`, ao seu lado.
+- **`use`** trae `fmt`, para facer o texto con `Display`; `Range`, o rango de bytes do arquivo onde está un valor; `str`, para `str::from_utf8`; `Duration` e `Instant`, para o reloxo; o parser de `toml`, coma en [`config.rs`](#cratesmeiga-coresrcconfigrs): `Spanned`, `DeTable` e `DeValue`; de `config`, o módulo, para `config::sort`, `Problem`, e `BOM`, `kind` e `position`, que desde a 7.1 son `pub(crate)`; e `GroupColor`, a cor dun grupo ([`model/group.rs`](#cratesmeiga-coresrcmodelgrouprs)).
+
+**O arquivo**, coas chaves do exemplo (decisión 4):
+
+| Chave | Valor | Que é |
+|---|---|---|
+| `version` | Un enteiro | A versión do arquivo: 1, a única que le esta meiga ([`VERSION`](#o-arquivo-version-e-file)). |
+| `[window]` | Unha táboa | A xanela ([`Placement`](#a-xanela-placement)). |
+| `x` e `y` | Enteiros de 32 bits | A esquina de arriba á esquerda do seu rectángulo sen maximizar, en coordenadas da área de traballo, coma as dá `GetWindowPlacement` (decisión 3). |
+| `width` e `height` | Enteiros de 1 a 4 294 967 295 | O ancho e o alto dese rectángulo. |
+| `maximized` | `true` ou `false` | Se está maximizada; minimizada, se o estaba antes. |
+| `active` | Un enteiro | A tab activa, contada desde 1; só se hai tabs. |
+| `[[group]]` | Unha lista de táboas | Os grupos, na orde das súas primeiras tabs, cada un con tabs. |
+| `name` | Unha cadea | O nome do grupo; sen el, ou baleiro, ningún. |
+| `color` | Unha cadea | A súa cor, coma `blue`, en maiúsculas ou en minúsculas. |
+| `collapsed` | `true` ou `false` | Se está pregado. |
+| `[[tab]]` | Unha lista de táboas | As tabs, na orde da barra. |
+| `profile` | Unha cadea | O nome do perfil que corre (decisión 1). |
+| `command` | Unha cadea | No seu lugar, nunha tab sen perfil, a liña de comandos de meiga, coma a deu o usuario. |
+| `name` | Unha cadea | O nome que lle deu o usuario ([ADR 0031](../adr/0031-o-nome-das-tabs.md)). |
+| `folder` | Unha cadea | O seu cartafol: de Linux se empeza por `/`, e de Windows se non. |
+| `distribution` | Unha cadea | A distribución de WSL dun cartafol de Linux, se a dixo o seu bash ([ADR 0042](../adr/0042-as-rutas-de-wsl.md)). |
+| `group` | Un enteiro | O seu grupo, contado desde 1. |
+
+- **O que fai falta**: na xanela, as súas cinco primeiras chaves e, se hai tabs, `active`; nun grupo, `color` e `collapsed`; e nunha tab, `profile` ou `command`, un dos dous. Calquera chave que meiga non coñece, en calquera táboa, é un problema.
+- **Os textos non poden estar baleiros**, agás o nome dun grupo: un grupo sen nome mostra só a súa cor ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md)).
+- **O título que dá o programa non se garda** (decisión 2): a tab restaurada mostrará o seu nome, ou o do seu cartafol, ata que o seu programa dea un.
+- **Escrito por meiga, e lido co `toml`** (decisión 12): o texto faino [`to_toml`](#o-texto-do-arquivo-to_toml), sen serde nin dependencias novas, e lese co parser que xa le o `config.toml` ([`parse`](#ler-o-arquivo-da-sesión-parse)). Ao lelo, compróbase todo: un arquivo con algo mal non vale enteiro, e dise o seu primeiro problema, onde queira que estea, coa súa liña e a súa columna (decisión 4).
+
+### O arquivo: `VERSION` e `FILE`
+
+```rust
+pub const VERSION: i64 = 1;
+
+pub const FILE: &str = "session.toml";
+```
+
+- **`VERSION`**: a versión do arquivo que escribe esta meiga, e a única que le, coma di o seu comentario. É un `i64`, coma os enteiros de TOML, para comparala co valor de `version` tal cal. Que facer cun arquivo doutra versión, e as migracións, é da 7.3.
+- **`FILE`**: o nome do arquivo, no cartafol de meiga dos datos locais do usuario, coma di o seu comentario: `%LOCALAPPDATA%\meiga\session.toml`, o cartafol onde meiga escribe tamén os scripts da integración; o `config.toml` está en `%APPDATA%\meiga`. O programa xúntao co `%LOCALAPPDATA%` do seu contorno, e, se non o ten, ou non é unha ruta enteira, non garda nada ([Código › meiga › `saver.rs`](meiga.md#cratesmeigasrcsaverrs)).
+
+### A xanela: `Placement`
+
+```rust
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Placement {
+    pub x: i32,
+    pub y: i32,
+    pub width: u32,
+    pub height: u32,
+    pub maximized: bool,
+}
+```
+
+**`Placement`**: onde está a xanela, coma di o seu comentario: o seu rectángulo mentres non está maximizada, en píxeles, en coordenadas da área de traballo, que deixan fóra a barra de tarefas, coma o dá Windows, e se está maximizada (decisión 3). Dáo `Window::placement`, de `meiga-win`, co que di `GetWindowPlacement`: o rectángulo da xanela sen maximizar nin minimizar, nas coordenadas da área de traballo do monitor principal, as que toma de volta `SetWindowPlacement` ([Código › meiga-win › `window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs)). Ata `44103c4`, o comentario dicía «in pixels of the screen», coma se fosen as coordenadas da pantalla; atopouse ao documentalo.
+
+- **`x` e `y`**: a esquina de arriba á esquerda, que pode ser negativa, coma nun monitor á esquerda do principal; `i32`, coma en Windows.
+- **`width` e `height`**: o ancho e o alto, que nunca son 0, coma din os seus comentarios: `meiga-win` dá polo menos un píxel. `u32`, porque nunca son negativos.
+- **`maximized`**: se está maximizada. Minimizada, a xanela garda como estaba antes, coma di o comentario do tipo: maximizada, se se minimizou maximizada (`WPF_RESTORETOMAXIMIZED`), e sempre o seu rectángulo sen maximizar.
+- Pegada a un lado da pantalla (*Aero Snap*), `GetWindowPlacement` dá o rectángulo de antes, e ese é o que garda (ADR 0049, consecuencias).
+- `Copy`: cinco números.
+
+### O que corre unha tab e o seu cartafol: `Program` e `Folder`
+
+```rust
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Program {
+    Profile(String),
+    Command(String),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Folder {
+    Windows(String),
+    Linux {
+        path: String,
+        distribution: Option<String>,
+    },
+}
+```
+
+- **`Program`**: o que corre unha tab, o que escolleu o usuario (decisión 1), coma din os comentarios:
+  - `Profile`: un perfil, polo seu nome, que nunca está baleiro. Restaurada, a tab correrá o perfil dese nome coma sexa entón: se cambiou en `config.toml`, o de entón.
+  - `Command`: o programa da liña de comandos de meiga, que non ten perfil: a súa liña de comandos, que nunca está baleira.
+
+  Dáo o `Launch` de cada tab, desde a 7.1 ([`Launch`](#folder-profile-e-launch)): o perfil ou a liña de comandos coa que se abriu, que gardan tamén as súas copias, aínda que empecen noutro cartafol e corran outra liña de comandos.
+- **`Folder`**: o cartafol dunha tab, coma di o seu comentario: o último que deu a súa shell ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)) ou, sen el, onde se pediu que empezase a tab, coma unha copia ou unha tab nova do explorador (decisión 4):
+  - `Windows`: un cartafol de Windows, que nunca está baleiro nin empeza por `/`, que no arquivo marca os de Linux;
+  - `Linux`: un cartafol de Linux, que empeza por `/`, e a súa distribución de WSL, se a dixo o seu bash ([ADR 0042](../adr/0042-as-rutas-de-wsl.md)), que nunca está baleira.
+
+  Non é o `Folder` dos perfís, onde empeza un perfil ([`profile.rs`](#folder-profile-e-launch)), nin o do terminal, o que di a shell ([`term/shell_state.rs`](#o-cartafol-e-as-marcas-folder-e-mark)): é o que garda o arquivo. A tab faino co do terminal: un de Windows, de OSC 9;9, tal cal, e unha URL de OSC 7, coa súa ruta de Linux; un de Windows baleiro, ou que empeza por `/`, que o arquivo tomaría por un de Linux, ou unha ruta de Linux que non empeza por `/`, son ningún ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)).
+- **Que os textos nunca estean baleiros** dino os comentarios, e cúmpreo quen fai a sesión: os tipos non o impiden. Unha sesión que non o cumpre dá un texto que [`parse`](#ler-o-arquivo-da-sesión-parse) non le.
+
+### A tab, o grupo e a sesión: `Tab`, `Group` e `Session`
+
+```rust
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Tab {
+    pub program: Program,
+    pub name: Option<String>,
+    pub folder: Option<Folder>,
+    pub group: Option<usize>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Group {
+    pub name: String,
+    pub color: GroupColor,
+    pub collapsed: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Session {
+    pub window: Placement,
+    pub groups: Vec<Group>,
+    pub tabs: Vec<Tab>,
+    pub active: Option<usize>,
+}
+```
+
+- **`Tab`**: unha tab: o que corre; o nome que lle deu o usuario, que nunca está baleiro ([ADR 0031](../adr/0031-o-nome-das-tabs.md)), e que ata a 7.1 se perdía ao pechar meiga; o seu cartafol; e o seu grupo, desde 0, en `Session::groups`, coma di o seu comentario: as tabs dun grupo van seguidas.
+- **`Group`**: un grupo de tabs ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md)): o seu nome, que pode estar baleiro, e entón o grupo mostra só a súa cor, coma di o seu comentario; a súa cor; e se está pregado. Sen identificador: o grupo dunha tab é o seu sitio en `groups`. Non é o `Group` do modelo ([`model/group.rs`](#o-grupo-group)), cuxo identificador só vale mentres meiga corre.
+- **`Session`**, coma di o seu comentario, a xanela, os seus grupos e as súas tabs:
+  - `window`: onde está a xanela;
+  - `groups`: os grupos, na orde da barra, coma din os comentarios: cada un con tabs, e na orde das súas primeiras tabs;
+  - `tabs`: as tabs, na orde da barra, tamén as que oculta un grupo pregado; ningunha despois de que a última tab peche a xanela (decisión 7);
+  - `active`: a tab activa, desde 0, en `tabs`; `None` sen tabs.
+- **Desde 0 na memoria, e desde 1 no arquivo**: `active` e `group` son índices de Rust, e o arquivo cóntaos coma a barra, desde 1 ([`to_toml`](#o-texto-do-arquivo-to_toml)).
+- Os `derive`: `Clone`, `Debug`, `PartialEq` e `Eq`, coma os de `Placement`, para comparar sesións enteiras, coma fan as probas e o *benchmark*; sen `Copy`, porque levan texto.
+
+**Quen a fai.** O programa fai a sesión da súa xanela cando toca gardar: onde está, con `Window::placement`, e, se garda tamén as tabs, as súas tabs e os seus grupos, na orde da barra, e a activa ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). Pechar a xanela garda todas as súas tabs; pechar a última tab, ou que remate o seu programa, garda só a xanela, sen tabs, coma o Windows Terminal e Chrome (decisión 7).
+
+### O texto do arquivo: `to_toml`
+
+```rust
+impl Session {
+    pub fn to_toml(&self) -> String {
+        self.to_string()
+    }
+}
+
+impl fmt::Display for Session {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        writeln!(f, "version = {VERSION}")?;
+        let window = &self.window;
+        writeln!(f)?;
+        writeln!(f, "[window]")?;
+        writeln!(f, "x = {}", window.x)?;
+        writeln!(f, "y = {}", window.y)?;
+        writeln!(f, "width = {}", window.width)?;
+        writeln!(f, "height = {}", window.height)?;
+        writeln!(f, "maximized = {}", window.maximized)?;
+        if let Some(active) = self.active {
+            writeln!(f, "active = {}", active + 1)?;
+        }
+        for group in &self.groups {
+            writeln!(f)?;
+            writeln!(f, "[[group]]")?;
+            if !group.name.is_empty() {
+                writeln!(f, "name = {}", Quoted(&group.name))?;
+            }
+            writeln!(f, "color = {}", Quoted(group.color.name()))?;
+            writeln!(f, "collapsed = {}", group.collapsed)?;
+        }
+        for tab in &self.tabs {
+            writeln!(f)?;
+            writeln!(f, "[[tab]]")?;
+            match &tab.program {
+                Program::Profile(name) => writeln!(f, "profile = {}", Quoted(name))?,
+                Program::Command(command) => writeln!(f, "command = {}", Quoted(command))?,
+            }
+            if let Some(name) = &tab.name {
+                writeln!(f, "name = {}", Quoted(name))?;
+            }
+            match &tab.folder {
+                Some(Folder::Windows(path)) => writeln!(f, "folder = {}", Quoted(path))?,
+                Some(Folder::Linux { path, distribution }) => {
+                    writeln!(f, "folder = {}", Quoted(path))?;
+                    if let Some(distribution) = distribution {
+                        writeln!(f, "distribution = {}", Quoted(distribution))?;
+                    }
+                }
+                None => {}
+            }
+            if let Some(group) = tab.group {
+                writeln!(f, "group = {}", group + 1)?;
+            }
+        }
+        Ok(())
+    }
+}
+```
+
+**`to_toml`**: o texto do arquivo, coma di o seu comentario: o de `Display`, con `to_string`. Paso a paso:
+
+1. `version = 1`, coa constante.
+2. Unha liña baleira e `[window]`, sempre coas súas cinco chaves, e `active`, a tab activa desde 1, só se hai unha (`if let Some`).
+3. Cada grupo, despois dunha liña baleira, nun `[[group]]`: o seu nome, só se non está baleiro; a súa cor, polo seu nome ([`name`](#os-nomes-das-cores-name-e-from_name)); e se está pregado.
+4. Cada tab, despois dunha liña baleira, nun `[[tab]]`: `profile` ou `command`; `name`, se o ten; `folder`, se o ten, e, se é de Linux e ten distribución, `distribution`; e `group`, o seu grupo desde 1, se o ten.
+
+- **Os textos** van con [`Quoted`](#as-comiñas-quoted), coas comiñas que precisa cada un; os números e os booleanos, coma os escribe Rust: `-1907`, `4294967295`, `true`.
+- **O mesmo estado dá sempre o mesmo texto**, byte a byte: as chaves van sempre na mesma orde, e as liñas rematan en LF. Así, o programa compara o texto co último que lle deu ao fío que escribe, e non escribe outra vez un igual (decisión 5; [Código › meiga › `saver.rs`](meiga.md#cratesmeigasrcsaverrs)).
+- **Escribir nun `String` non falla**: cada `writeln!` devolve un `fmt::Result`, e `?` só pasaría un erro, que un `String` nunca dá. `to_string`, de `ToString`, vén con `Display`.
+- O texto dunha xanela sen tabs só ten `version` e `[window]`, sen `active`.
+
+### As comiñas: `Quoted`
+
+```rust
+struct Quoted<'a>(&'a str);
+
+impl fmt::Display for Quoted<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let text = self.0;
+        if !text.contains(['"', '\\']) && !text.contains(char::is_control) {
+            return write!(f, "\"{text}\"");
+        }
+        if !text.contains('\'') && !text.contains(char::is_control) {
+            return write!(f, "'{text}'");
+        }
+        f.write_str("\"")?;
+        for c in text.chars() {
+            match c {
+                '"' => f.write_str("\\\"")?,
+                '\\' => f.write_str("\\\\")?,
+                '\u{8}' => f.write_str("\\b")?,
+                '\t' => f.write_str("\\t")?,
+                '\n' => f.write_str("\\n")?,
+                '\u{c}' => f.write_str("\\f")?,
+                '\r' => f.write_str("\\r")?,
+                // The control characters, the ones of C0 and C1 and DEL, all
+                // below U+00A0: four digits are enough.
+                c if c.is_control() => write!(f, "\\u{:04X}", u32::from(c))?,
+                c => write!(f, "{c}")?,
+            }
+        }
+        f.write_str("\"")
+    }
+}
+```
+
+**`Quoted`**, privado: un texto coma unha cadea de TOML, coma di o seu comentario, de tres maneiras (decisión 12), coma nas probas:
+
+| Texto | No arquivo | Por que |
+|---|---|---|
+| `web`, `Ñandú 😀`, `/home/ana/O'Brien` e un baleiro | `"web"`, `"Ñandú 😀"`, `"/home/ana/O'Brien"` e `""` | Sen nada que escapar, nin `"`, nin `\`, nin caracteres de control: entre comiñas dobres, coma un nome. |
+| `C:\Users\ana` e `"C:\Program Files\PowerShell\7\pwsh.exe" -NoLogo` | `'C:\Users\ana'` e `'"C:\Program Files\PowerShell\7\pwsh.exe" -NoLogo'` | Cunha `\` ou unha `"`, pero sen `'` nin caracteres de control: entre comiñas simples, unha cadea literal de TOML, sen escapes. Unha ruta de Windows queda coma é, sen as barras dobradas. |
+| `C:\Users\O'Brien` e `say "hi" 'there'` | `"C:\\Users\\O'Brien"` e `"say \"hi\" 'there'"` | Cunha `'` tamén, que remataría a literal: entre comiñas dobres, cos escapes. |
+| `tab`, un tabulador e `here` | `"tab\there"` | Cun carácter de control: o mesmo. |
+
+- **Os escapes**, os de TOML: `\"` e `\\`; `\b`, `\t`, `\n`, `\f` e `\r`; e os outros caracteres de control, `\u` e catro cifras hexadecimais en maiúsculas, coma `\u001B`, o ESC. Son os que di `char::is_control`, os de C0, DEL e os de C1, todos por debaixo de U+00A0, coma di o comentario: catro cifras abondan. TOML deixaría o tabulador e os de C1 tal cal entre comiñas dobres; meiga escápaos tamén.
+- **Calquera outro carácter** vai tal cal, en UTF-8, tamén U+00A0, U+2028 ou un emoji: TOML acepta nunha cadea calquera carácter de Unicode, agás os que hai que escapar.
+- `Quoted` é un `Display` sobre un texto prestado: escribe no `Formatter` sen facer outro texto. `contains` busca nel un patrón: un carácter, unha *array* deles ou unha función, coma `char::is_control`.
+
+### Ler o arquivo da sesión: `parse`
+
+```rust
+pub fn parse(bytes: &[u8]) -> Result<Session, Problem> {
+    let bytes = bytes.strip_prefix(BOM).unwrap_or(bytes);
+    let text = str::from_utf8(bytes).map_err(|error| {
+        // The text is valid up to where the error is.
+        let valid = str::from_utf8(&bytes[..error.valid_up_to()]).unwrap_or_default();
+        Problem::new(
+            Some(position(valid, valid.len())),
+            "the file is not UTF-8 text",
+        )
+    })?;
+    let table = DeTable::parse(text).map_err(|error| {
+        let at = error.span().map(|span| position(text, span.start));
+        Problem::new(at, error.message())
+    })?;
+    let mut reader = Reader {
+        text,
+        problems: Vec::new(),
+    };
+    let session = reader.session(table.get_ref());
+    let mut problems = reader.problems;
+    config::sort(&mut problems);
+    match (session, problems.into_iter().next()) {
+        (_, Some(problem)) => Err(problem),
+        (Some(session), None) => Ok(session),
+        // Each `None` notes its problem.
+        (None, None) => Err(Problem::new(None, "the file is not a session")),
+    }
+}
+```
+
+**`parse`** le a sesión en `bytes`, o contido do arquivo, e compróbaa toda, coma di o seu comentario: devolve a sesión, ou o primeiro problema do arquivo (decisión 4). Empeza coma [`config::parse`](#ler-o-arquivo-parse):
+
+1. **A marca.** Se o arquivo empeza polo BOM, quítao: as columnas da primeira liña cóntanse sen ela.
+2. **UTF-8.** Se o arquivo non é texto UTF-8, o problema vai no seu primeiro byte que non vale, ao final do texto que si vale, coma di o comentario: `Line 2, column 1: the file is not UTF-8 text`.
+3. **TOML.** `DeTable::parse` le a táboa do texto; un erro de sintaxe, ou unha chave repetida, é o problema, coa mensaxe do parser, onde empeza o erro.
+4. **A sesión.** O lector percorre a táboa, fai a sesión e anota cada problema, co seu sitio ([`Reader`](#o-lector-da-sesión-reader-readtab-e-readwindow)).
+5. **O primeiro problema.** [`config::sort`](#os-erros-na-orde-do-arquivo-sort) pon os problemas na orde do arquivo, e, se hai algún, o primeiro é a resposta, nun `Err`, aínda que o lector fixese a sesión. Sen problemas, a sesión. Para que sexa o primeiro do arquivo, onde queira que estea, o lector fai tamén as comprobacións entre as táboas cando algo está mal; e, nun arquivo doutra versión, deixa só o problema da versión ([`session`](#a-táboa-principal-session)).
+
+- **Ao contrario ca o `config.toml`**, do que meiga ignora o que está mal, segue co resto e di todos os problemas ([`config.rs`](#cratesmeiga-coresrcconfigrs)), un arquivo da sesión con algo mal non vale enteiro, e dise un só problema, o primeiro (decisión 4). Que fará a 7.2 cun arquivo que non vale, e a 7.3 cun estragado, non é deste módulo.
+- **O último brazo** non chega nunca: o lector só deixa de facer a sesión despois de anotar o seu problema, coma di o comentario. Se chegase, o problema sería `the file is not a session`, sen sitio.
+- **Sen límite de tamaño**, ao contrario ca `config::parse`, que non le máis de 1 MiB: ADR 0049 déixao para cando meiga lea o arquivo, na 7.2 (consecuencias). Na 7.1, o programa non o le: `parse` úsana as probas e o *benchmark*.
+
+### O lector da sesión: `Reader`, `ReadTab` e `ReadWindow`
+
+```rust
+struct Reader<'a> {
+    text: &'a str,
+    problems: Vec<Problem>,
+}
+
+type Key<'i> = Spanned<std::borrow::Cow<'i, str>>;
+type Value<'i> = Spanned<DeValue<'i>>;
+type Span = Range<usize>;
+
+struct ReadTab {
+    tab: Option<Tab>,
+    span: Span,
+    group: Option<Option<(i64, Span)>>,
+}
+
+struct ReadWindow {
+    placement: Option<Placement>,
+    span: Span,
+    active: Option<Option<(i64, Span)>>,
+}
+```
+
+- **`Reader`**, privado: o texto do arquivo, para dar o sitio de cada problema, e os problemas que anota, coma di o seu comentario. É outro tipo ca o de [`config.rs`](#o-lector-reader), co mesmo nome e os mesmos campos.
+- **`Key`** e **`Value`**: unha chave e un valor da táboa, cada un nun `Spanned`, coma en `config.rs`; e **`Span`**, o rango de bytes do arquivo onde están.
+- **`ReadTab`**: unha tab coma a ten o arquivo, cos sitios do que a sesión comproba cando xa ten todas as tabs e todos os grupos, coma di o seu comentario: a tab, se está toda ben; a súa táboa; e o número do seu grupo, desde 1, e onde está, coma din os comentarios dos campos: `None` sen grupo, e `Some(None)` se o seu grupo non se sabe, porque o seu valor está mal, ou porque a tab non é unha táboa. Se un grupo existe, e se as súas tabs van seguidas, só se sabe co arquivo enteiro.
+- **`ReadWindow`**: a xanela coma a ten o arquivo: onde está, se está toda ben; a súa táboa; e o número da tab activa, desde 1, e onde está, que se comproba cando a sesión xa ten todas as tabs, tamén se o resto da xanela está mal, coma din os comentarios: `Some(None)` se está pero non é un enteiro, e `None` se non está.
+- **Desde `1f53be3`**, `tab` e `placement` son `Option`: unha tab ou unha xanela con algo mal seguen contando para as comprobacións entre as táboas ([`session`](#a-táboa-principal-session)). Ata entón, eran unha `Tab` e un `Placement`, e unha tab ou unha xanela con algo mal non daban ningún `ReadTab` nin `ReadWindow`.
+- **`Option<Option<…>>`**, coma en todo o lector: o de fóra di se a chave está, e o de dentro, se o seu valor vale. Un valor mal xa anotou o seu problema; o dunha chave que falta anótao quen a necesita.
+
+### A táboa principal: `session`
+
+```rust
+fn session(&mut self, table: &DeTable<'_>) -> Option<Session> {
+    let (mut version, mut window) = (None, None);
+    let (mut groups, mut tabs) = (Some(Vec::new()), Some(Vec::new()));
+    for (key, value) in table {
+        match key.get_ref().as_ref() {
+            "version" => version = Some((self.integer(key, value), value.span())),
+            "window" => window = Some(self.window(key, value)),
+            "group" => groups = self.groups(key, value),
+            "tab" => tabs = self.tabs(key, value),
+            _ => self.unknown(key),
+        }
+    }
+    if version.is_none() {
+        self.problems
+            .push(Problem::new(None, "`version` is missing"));
+    }
+    if window.is_none() {
+        self.problems
+            .push(Problem::new(None, "`[window]` is missing"));
+    }
+    // A file of another version is for another meiga: its other problems,
+    // also the ones before its version, would only tell what that meiga
+    // reads.
+    if let Some((Some(found), span)) = &version
+        && *found != VERSION
+    {
+        let (found, span) = (*found, span.clone());
+        self.problems.clear();
+        self.problem(
+            span,
+            format!("this meiga reads version {VERSION} of the file, not {found}"),
+        );
+        return None;
+    }
+    let version = version.and_then(|(version, _)| version);
+    // The checks across the tables, with what the file has, also when
+    // some of it is wrong: the problem told is the first one of the
+    // file, wherever it is.
+    let window = window.flatten();
+    let count = tabs.as_ref().map(Vec::len);
+    let tabs = match (tabs, &groups) {
+        (Some(tabs), Some(groups)) => self.grouped(tabs, groups),
+        _ => None,
+    };
+    let active = match (&window, count) {
+        (Some(window), Some(count)) => self.active(window, count),
+        _ => None,
+    };
+    version?;
+    let groups = groups?
+        .into_iter()
+        .map(|(group, _)| group)
+        .collect::<Option<Vec<_>>>()?;
+    Some(Session {
+        window: window?.placement?,
+        groups,
+        tabs: tabs?,
+        active: active?,
+    })
+}
+```
+
+**`session`**: a táboa principal do arquivo.
+
+1. **As súas chaves**: `version` lese coma un enteiro, co sitio do seu valor ([`integer`](#os-valores-table-array-coordinate-size-color-integer-string-any_string-boolean-unknown-e-problem)), e `window`, `group` e `tab` van a quen as le; calquera outra é un problema na chave: `` unknown key `theme` ``. A táboa dáas na orde dos seus nomes, e non na do arquivo, coma en `config.rs`: `parse` ordena despois os problemas.
+2. **As que faltan.** Sen `version` ou sen `[window]`, un problema sen sitio, porque non está en ningún lugar do arquivo: `` `version` is missing `` e `` `[window]` is missing ``. Sen `[[group]]` nin `[[tab]]`, nada: unha sesión sen grupos, ou sen tabs, que empezan baleiros (`Some(Vec::new())`).
+3. **Outra versión.** Se `version` é un enteiro, pero non a versión que le esta meiga, `session` borra os problemas que anotou ata entón (`clear`), tamén os de antes da versión no arquivo, anota só o da versión, no seu valor, `Line 1, column 11: this meiga reads version 1 of the file, not 2`, e remata xa, coma di o comentario: un arquivo doutra versión é doutra meiga, e os seus outros problemas só dirían o que le esa meiga. Así, o da versión é o único problema dese arquivo, onde queira que estea; só un arquivo que non é texto UTF-8, ou que non é TOML, di o seu problema en [`parse`](#ler-o-arquivo-da-sesión-parse), antes de que o lector vexa a versión. Un valor que non é un enteiro, coma `version = '1'`, xa ten o seu problema, e `and_then` deixa a versión en `None`: entón non hai sesión (`version?`).
+4. **As comprobacións entre as táboas**, co que ten o arquivo, tamén cando algo del está mal, coma di o outro comentario: os grupos das tabs ([`grouped`](#os-grupos-das-tabs-grouped)), se `tab` e `group` son listas, ou non están; e a tab activa ([`active`](#a-xanela-e-a-tab-activa-window-e-active)), se hai xanela e `tab` é unha lista, ou non está, contando todas as tabs, tamén as que están mal. Así, o problema que se di é o primeiro do arquivo, onde queira que estea: un `active` ou o número dun grupo mal antes dunha tab mal, ou nun arquivo sen `version`, cuxo problema, sen sitio, vai ao final.
+5. **O que está mal.** Despois, `version?`, os grupos, `window?.placement?`, `tabs?` e `active?` dan `None` se a súa parte falta ou está mal, e entón non hai sesión: o seu problema xa está anotado. `collect` nun `Option<Vec<_>>` dá `None` se algún grupo está mal.
+6. **A sesión**, cos grupos sen os seus sitios.
+
+- **Desde `1f53be3`.** Ata entón, `version??`, `window??`, `groups?` e `tabs?` ían antes, e as comprobacións entre as táboas só se facían co resto do arquivo ben: cunha tab mal despois deles, o problema que se dicía era o da tab, aínda que un `active` ou o número dun grupo mal viñesen antes no arquivo; e unha versión que faltaba, ou un valor mal da xanela, escondíanos tamén. Atopouse ao documentalo.
+- **Desde `a35519a`**, o da versión é o único problema dun arquivo doutra versión, coma di agora o comentario. Ata entón, un método do lector, `version`, anotábao ao ler a chave, e os outros problemas anotados seguían contando: un de antes da versión no arquivo, coma unha chave que meiga non coñece na liña de enriba, era o que se dicía. meiga escribe sempre a versión na primeira liña: só un arquivo que cambiou alguén podía ter algo antes dela. Atopouse ao documentalo.
+
+### A xanela e a tab activa: `window` e `active`
+
+```rust
+fn window(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<ReadWindow> {
+    let table = self.table(key, value, "[window]")?;
+    let (mut x, mut y, mut width, mut height) = (None, None, None, None);
+    let (mut maximized, mut active) = (None, None);
+    for (key, value) in table {
+        match key.get_ref().as_ref() {
+            "x" => x = Some(self.coordinate(key, value)),
+            "y" => y = Some(self.coordinate(key, value)),
+            "width" => width = Some(self.size(key, value)),
+            "height" => height = Some(self.size(key, value)),
+            "maximized" => maximized = Some(self.boolean(key, value)),
+            "active" => {
+                active = Some(
+                    self.integer(key, value)
+                        .map(|number| (number, value.span())),
+                );
+            }
+            _ => self.unknown(key),
+        }
+    }
+    let span = value.span();
+    let x = self.required(x, "x", &span, "[window]");
+    let y = self.required(y, "y", &span, "[window]");
+    let width = self.required(width, "width", &span, "[window]");
+    let height = self.required(height, "height", &span, "[window]");
+    let maximized = self.required(maximized, "maximized", &span, "[window]");
+    let placement = match (x, y, width, height, maximized) {
+        (Some(x), Some(y), Some(width), Some(height), Some(maximized)) => Some(Placement {
+            x,
+            y,
+            width,
+            height,
+            maximized,
+        }),
+        _ => None,
+    };
+    Some(ReadWindow {
+        placement,
+        span,
+        active,
+    })
+}
+
+fn active(&mut self, window: &ReadWindow, count: usize) -> Option<Option<usize>> {
+    match (&window.active, count) {
+        // A value that is not an integer has its problem.
+        (Some(None), _) => None,
+        (None, 0) => Some(None),
+        (Some(Some((_, span))), 0) => {
+            self.problem(
+                span.clone(),
+                "the window has no tabs: `active` cannot be there",
+            );
+            None
+        }
+        (None, count) => {
+            self.problem(
+                window.span.clone(),
+                format!("`active` is missing: the window has {}", tabs(count)),
+            );
+            None
+        }
+        (Some(Some((number, span))), count) => self
+            .number(*number, span, "active", count, "tabs")
+            .map(Some),
+    }
+}
+```
+
+**`window`**: a táboa `[window]`, coma di o seu comentario.
+
+- Ten que ser unha táboa ([`table`](#os-valores-table-array-coordinate-size-color-integer-string-any_string-boolean-unknown-e-problem)): `window = 3` dá `` `window` has to be a table ([window]), not an integer ``.
+- As súas chaves: `x` e `y`, dúas coordenadas; `width` e `height`, dous tamaños; `maximized`, un booleano; e `active`, un enteiro, co seu sitio, que comproba `active` cando xa se saben as tabs. Calquera outra, coma `zoom`, é un problema.
+- **As que faltan**: [`required`](#os-números-e-as-chaves-que-faltan-number-e-required) mira as cinco que fan falta, e cada unha que non está é un problema onde empeza a táboa, na súa cabeceira: `` Line 3, column 1: [window] needs `x` ``. Mira as cinco, para anotalas todas; e só se están todas e valen, o `match` dá onde está a xanela (`placement`). Se non, `None`, pero `window` devolve igual a xanela, coa súa táboa e a súa tab activa, que `session` comproba tamén entón; ata `1f53be3`, os `?` do literal deixaban `window` sen xanela, e a tab activa sen comprobar.
+- Un valor mal non é ademais un que falta: o seu problema xa está, e `required` non anota outro. Así, con `x = true`, o problema é o do valor, na liña 4, e non un da liña 3, onde empeza a xanela.
+
+**`active`**: a tab activa, desde 0, se vale para `count` tabs, coma di o seu comentario: unha delas, ou ningunha sen tabs. `count` son todas as tabs de `[[tab]]`, tamén as que están mal ([`session`](#a-táboa-principal-session)). Un `match` mira xuntos o valor e as tabs:
+
+| `active` | As tabs | A resposta |
+|---|---|---|
+| Non está | Ningunha | Ningunha activa. |
+| Non está | Algunha | Un problema na táboa da xanela: `` `active` is missing: the window has 4 tabs ``. |
+| Un enteiro | Ningunha | Un problema no valor: `` the window has no tabs: `active` cannot be there ``. |
+| De 1 ao número das tabs | Algunha | A súa tab, desde 0. |
+| Outro enteiro, coma 0, 5 ou −1, con catro tabs | Algunha | O problema de [`number`](#os-números-e-as-chaves-que-faltan-number-e-required): `` `active` has to be from 1 to 4, the number of tabs, not 0 ``. |
+| Outra cousa, coma `'two'` | Calquera | Ningunha: o seu problema xa está, coma di o comentario. |
+
+```rust
+fn tabs(count: usize) -> String {
+    if count == 1 {
+        "1 tab".to_owned()
+    } else {
+        format!("{count} tabs")
+    }
+}
+```
+
+**`tabs`**, unha función libre, fóra do lector: `count` tabs en palabras, coma di o seu comentario, para a mensaxe de `active`: `1 tab` e `4 tabs`. Non é o método `tabs` do lector, que le `[[tab]]` ([debaixo](#as-tabs-do-arquivo-tabs-e-tab)).
+
+### Os grupos do arquivo: `groups` e `group`
+
+```rust
+fn groups(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<Vec<(Option<Group>, Span)>> {
+    let array = self.array(key, value, "[[group]]")?;
+    let mut groups = Vec::with_capacity(array.len());
+    for item in array {
+        groups.push((self.group(item), item.span()));
+    }
+    Some(groups)
+}
+
+fn group(&mut self, item: &Value<'_>) -> Option<Group> {
+    let DeValue::Table(table) = item.get_ref() else {
+        self.problem(
+            item.span(),
+            format!("a group has to be a table, not {}", kind(item.get_ref())),
+        );
+        return None;
+    };
+    let (mut name, mut color, mut collapsed) = (None, None, None);
+    for (key, value) in table {
+        match key.get_ref().as_ref() {
+            "name" => name = Some(self.any_string(key, value)),
+            "color" => color = Some(self.color(key, value)),
+            "collapsed" => collapsed = Some(self.boolean(key, value)),
+            _ => self.unknown(key),
+        }
+    }
+    let span = item.span();
+    let color = self.required(color, "color", &span, "a group");
+    let collapsed = self.required(collapsed, "collapsed", &span, "a group");
+    // Without a name, the group has none.
+    let name = name.unwrap_or_else(|| Some(String::new()));
+    Some(Group {
+        name: name?,
+        color: color?,
+        collapsed: collapsed?,
+    })
+}
+```
+
+**`groups`**: os grupos de `[[group]]`, na orde do arquivo, cos seus sitios, coma di o seu comentario. Ten que ser unha lista de táboas ([`array`](#os-valores-table-array-coordinate-size-color-integer-string-any_string-boolean-unknown-e-problem)): `[group]`, unha táboa, dá `` `group` has to be an array of tables ([[group]]), not a table ``. Cada elemento lese con `group`, e vai na lista co seu sitio, coma di o seu comentario, o grupo se está ben: un grupo con algo mal é `None`, pero segue no seu sitio, e os números dos grupos das tabs cóntano. `with_capacity` reserva unha vez para todos. Ata `1f53be3`, un grupo con algo mal deixaba a lista enteira en `None`, e as tabs non se comprobaban cos grupos.
+
+**`group`**: un grupo de `[[group]]`.
+
+- Ten que ser unha táboa: `group = [1]` dá `a group has to be a table, not an integer`, no elemento. `let … else` colle a táboa co patrón, ou sae.
+- As súas chaves: `name`, unha cadea, tamén baleira; `color`, o nome dunha cor; e `collapsed`, un booleano. Calquera outra, coma `hidden`, é un problema.
+- `color` e `collapsed` fan falta: sen eles, `` a group needs `color` ``, na súa cabeceira, `[[group]]`. `name` non: sen el, o grupo non ten nome, coma di o comentario, o mesmo ca con `name = ''`. Así o escribe meiga ([`to_toml`](#o-texto-do-arquivo-to_toml)).
+
+### As tabs do arquivo: `tabs` e `tab`
+
+```rust
+fn tabs(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<Vec<ReadTab>> {
+    let array = self.array(key, value, "[[tab]]")?;
+    let mut tabs = Vec::with_capacity(array.len());
+    for item in array {
+        tabs.push(self.tab(item));
+    }
+    Some(tabs)
+}
+
+fn tab(&mut self, item: &Value<'_>) -> ReadTab {
+    let span = item.span();
+    let DeValue::Table(table) = item.get_ref() else {
+        self.problem(
+            span.clone(),
+            format!("a tab has to be a table, not {}", kind(item.get_ref())),
+        );
+        return ReadTab {
+            tab: None,
+            span,
+            group: Some(None),
+        };
+    };
+    let (mut profile, mut command, mut name) = (None, None, None);
+    let (mut folder, mut distribution, mut group) = (None, None, None);
+    for (key, value) in table {
+        match key.get_ref().as_ref() {
+            "profile" => profile = Some(self.string(key, value)),
+            "command" => command = Some(self.string(key, value)),
+            "name" => name = Some(self.string(key, value)),
+            "folder" => folder = Some(self.string(key, value)),
+            "distribution" => {
+                distribution = Some(self.string(key, value).map(|text| (text, value.span())));
+            }
+            "group" => {
+                group = Some(
+                    self.integer(key, value)
+                        .map(|number| (number, value.span())),
+                );
+            }
+            _ => self.unknown(key),
+        }
+    }
+    let program = match (profile, command) {
+        (Some(Some(profile)), None) => Some(Program::Profile(profile)),
+        (None, Some(Some(command))) => Some(Program::Command(command)),
+        (Some(_), Some(_)) => {
+            self.problem(
+                span.clone(),
+                "a tab cannot have both a `profile` and a `command`",
+            );
+            None
+        }
+        (None, None) => {
+            self.problem(span.clone(), "a tab needs a `profile` or a `command`");
+            None
+        }
+        // A value that is wrong has its problem.
+        _ => None,
+    };
+    // A value that is wrong has its problem: the file is refused. A
+    // `folder` that is wrong does not tell whether `distribution` may be
+    // there.
+    let known = !matches!(folder, Some(None));
+    let (folder, distribution) = (folder.flatten(), distribution.flatten());
+    let folder = match (folder, distribution) {
+        (Some(path), distribution) if path.starts_with('/') => Some(Folder::Linux {
+            path,
+            distribution: distribution.map(|(name, _)| name),
+        }),
+        (folder, Some((_, at))) if known => {
+            self.problem(
+                at,
+                "`distribution` needs a `folder` of Linux, which starts with /",
+            );
+            folder.map(Folder::Windows)
+        }
+        (folder, _) => folder.map(Folder::Windows),
+    };
+    ReadTab {
+        tab: program.map(|program| Tab {
+            program,
+            name: name.flatten(),
+            folder,
+            group: None,
+        }),
+        span,
+        group,
+    }
+}
+```
+
+**`tabs`**: as tabs de `[[tab]]`, na orde do arquivo, coma di o seu comentario: cada unha, tamén se está mal. Coma `groups`, unha lista de táboas, e cada elemento, unha tab; ata `1f53be3`, unha tab mal deixaba a lista en `None`.
+
+**`tab`**: unha tab de `[[tab]]`.
+
+- Ten que ser unha táboa: `tab = ['cmd']` dá `a tab has to be a table, not a string`. Se non o é, vai igual na lista, sen tab e co seu grupo sen saber (`Some(None)`): podería ser de calquera grupo ([`grouped`](#os-grupos-das-tabs-grouped)). `span`, a súa táboa, cóllese antes, para os dous casos.
+- As súas chaves: `profile`, `command`, `name` e `folder`, cadeas que non poden estar baleiras; `distribution`, tamén, co seu sitio; e `group`, un enteiro, co seu sitio. Calquera outra, coma `title`, é un problema: o título do programa non se garda (decisión 2).
+- **O programa**, cun `match` dos dous:
+
+  | `profile` | `command` | O programa |
+  |---|---|---|
+  | Vale | Non está | `Program::Profile`. |
+  | Non está | Vale | `Program::Command`. |
+  | Está | Está | Ningún: `` a tab cannot have both a `profile` and a `command` ``, na táboa da tab. |
+  | Non está | Non está | Ningún: `` a tab needs a `profile` or a `command` ``, na táboa da tab. |
+  | Está mal | Non está, ou ao revés | Ningún: o seu problema xa está, coma di o comentario. |
+
+- **O cartafol.** `flatten` deixa en `None` un valor que falta e un que está mal: este xa ten o seu problema, e o arquivo non vale, coma di o comentario. Un `folder` que empeza por `/` é de Linux, coa súa distribución, se a hai. Se non, unha `distribution` é un problema no seu valor, cun cartafol de Windows ou sen ningún: `` `distribution` needs a `folder` of Linux, which starts with / ``; pero non cun `folder` mal, coma `folder = 7`, coma segue o comentario: o cartafol que quería dicir pode ser de Linux, e dise só o seu problema (`known`). E calquera outro `folder` é de Windows. Así, no arquivo, a `/` do principio é a que marca os cartafoles de Linux (decisión 4). Ata `d0d277d`, un `folder` mal cunha `distribution` dicía tamén o problema da distribución, que non era a razón, e que se dicía primeiro se `distribution` ía antes na tab.
+- **A tab**, se ten programa, co seu nome e o seu cartafol, e aínda sen grupo (`program.map`), ou ningunha; e, á parte, a súa táboa e o seu grupo, coma o leu, que comproba despois [`grouped`](#os-grupos-das-tabs-grouped). Desde `1f53be3`, `tab` devolve sempre un `ReadTab`, tamén sen programa ou sen táboa; ata entón, `None`, e a tab non chegaba a `grouped`.
+
+### Os grupos das tabs: `grouped`
+
+```rust
+fn grouped(
+    &mut self,
+    tabs: Vec<ReadTab>,
+    groups: &[(Option<Group>, Span)],
+) -> Option<Vec<Tab>> {
+    let mut seen = vec![false; groups.len()];
+    let mut started = 0;
+    let mut previous = None;
+    let (mut right, mut numbers) = (true, true);
+    let mut grouped = Vec::with_capacity(tabs.len());
+    for ReadTab { tab, span, group } in tabs {
+        let index = match group {
+            None => None,
+            Some(group) => {
+                let index = group.and_then(|(number, at)| {
+                    self.number(number, &at, "group", groups.len(), "groups")
+                });
+                if index.is_none() {
+                    // The group of the tab is not known: it may be any of
+                    // the groups, also one that has no other tabs.
+                    (right, numbers) = (false, false);
+                    previous = None;
+                    continue;
+                }
+                index
+            }
+        };
+        if let Some(index) = index
+            && previous != Some(index)
+        {
+            let number = index + 1;
+            if seen[index] {
+                self.problem(
+                    span,
+                    format!("the tabs of the group {number} have to go together"),
+                );
+                right = false;
+            } else if index != started {
+                self.problem(
+                    span,
+                    format!(
+                        "the group {number} cannot start before the group {}: \
+                         the groups go in the order of their tabs",
+                        started + 1
+                    ),
+                );
+                right = false;
+            }
+            if !seen[index] {
+                seen[index] = true;
+                started += 1;
+            }
+        }
+        previous = index;
+        match tab {
+            Some(tab) => grouped.push(Tab {
+                group: index,
+                ..tab
+            }),
+            None => right = false,
+        }
+    }
+    // Without the group of a tab, the group that it meant may be one of
+    // the ones without tabs.
+    if numbers {
+        for ((_, span), seen) in groups.iter().zip(seen) {
+            if !seen {
+                self.problem(span.clone(), "a group has to have tabs");
+                right = false;
+            }
+        }
+    }
+    right.then_some(grouped)
+}
+```
+
+**`grouped`** dálles ás tabs os seus grupos, desde 0, se cada un é un dos de `groups` e os grupos están ben, coma di o seu comentario: as tabs de cada un, seguidas; cada un, con tabs; e na orde das súas primeiras tabs. Son as regras do modelo ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md)): o arquivo só pode dicir unha barra que o modelo pode ter. Coma segue o comentario desde `6f67ee6`, dá `None` se unha tab está mal, ou o seu grupo, ou se os grupos non están ben; e que un `[[group]]` estea mal el mesmo non conta eiquí: segue no seu sitio para os números e as tabs dos grupos, e refúgao despois [`session`](#a-táboa-principal-session). Ata entón, o comentario remataba «Without a tab that is wrong, or a group», coma se un `[[group]]` mal deixase tamén sen tabs; atopouse ao documentalo.
+
+Percorre as tabs na súa orde, tamén as que están mal:
+
+1. **O seu grupo.** Sen `group`, ningún. Co seu número, [`number`](#os-números-e-as-chaves-que-faltan-number-e-required) dá o índice do grupo, desde 0, se é un dos grupos; se non, o seu problema. E se o grupo non se sabe, porque o número non é un dos grupos, o seu valor está mal ou a tab non é unha táboa, pode ser calquera, coma di o comentario: `right` e `numbers` quedan en `false`, e a tab non conta para os grupos.
+2. **Onde empeza un grupo**, cando a tab é dun grupo e a anterior non era del (`previous`), co número do grupo, desde 1:
+   - se o grupo xa empezara antes (`seen`), as súas tabs non van seguidas: `the tabs of the group 1 have to go together`, na táboa da tab;
+   - se non, ten que ser o seguinte na orde dos grupos, o que vai despois dos que xa empezaron (`started`); se non o é, `the group 2 cannot start before the group 1: the groups go in the order of their tabs`.
+3. **A tab**, co seu grupo (`..tab`), se está ben; se non, `right` queda en `false`, pero o seu grupo xa contou.
+4. **Os grupos sen tabs**: ao final, cada grupo que non empezou é un problema na súa cabeceira, `a group has to have tabs`; pero non se o grupo dunha tab non se sabe (`numbers`), porque o grupo que quería dicir pode ser un deses, coma di o comentario: entón dise só o problema da tab.
+
+Coma nas probas, con dous grupos, `a` e `b`:
+
+| Os grupos das tabs | O problema |
+|---|---|
+| Ningún, 1, 1, 2, ningún, ningún | Ningún: dous grupos seguidos, e tabs sen grupo arredor. |
+| 1, ningún, 1, só con `a` | `the tabs of the group 1 have to go together`, na terceira tab. |
+| 1, 2, 1 | O mesmo, na terceira tab. |
+| 2, 1 | `the group 2 cannot start before the group 1: …`, na primeira tab. |
+| 1, ningún | `a group has to have tabs`, no `[[group]]` de `b`. |
+| 1, 3 | Só `` `group` has to be from 1 to 2, the number of groups, not 3 ``, aínda que `b` quede sen tabs. |
+| `'1'`, só con `a` | Só `` `group` has to be an integer, not a string ``, aínda que `a` quede sen tabs. |
+| Unha tab que non é unha táboa, só con `a` | Só `a tab has to be a table, not a string`. |
+
+- Despois dun problema, segue, para anotar os seguintes; `right` di se todo está ben, e só entón devolve as tabs (`then_some`). `seen` garda un `bool` por grupo.
+- **Desde `1f53be3`**, as tabs con algo mal contan tamén, e un grupo que non se sabe, por un valor mal ou por unha tab que non é unha táboa, cala os grupos sen tabs, coma un número mal. Ata entón, só un número mal os calaba, e o grupo que quedaba sen tabs dicía o seu problema, na súa cabeceira, antes ca o da tab, que era a razón. Atopouse ao documentalo.
+
+### Os números e as chaves que faltan: `number` e `required`
+
+```rust
+fn number(
+    &mut self,
+    number: i64,
+    span: &Span,
+    key: &str,
+    count: usize,
+    what: &str,
+) -> Option<usize> {
+    match usize::try_from(number) {
+        Ok(index @ 1..) if index <= count => Some(index - 1),
+        _ if count == 0 => {
+            self.problem(
+                span.clone(),
+                format!("the file has no {what}: `{key}` cannot be there"),
+            );
+            None
+        }
+        _ => {
+            self.problem(
+                span.clone(),
+                format!(
+                    "`{key}` has to be from 1 to {count}, the number of {what}, not {number}"
+                ),
+            );
+            None
+        }
+    }
+}
+
+fn required<T>(
+    &mut self,
+    value: Option<Option<T>>,
+    name: &str,
+    span: &Span,
+    of: &str,
+) -> Option<T> {
+    match value {
+        Some(value) => value,
+        None => {
+            self.problem(span.clone(), format!("{of} needs `{name}`"));
+            None
+        }
+    }
+}
+```
+
+**`number`**: o índice, desde 0, de `number`, o valor de `key`, que conta desde 1, se é un dos `count` de `what`, coma di o seu comentario: `active` nas tabs, e `group` nos grupos. `usize::try_from` deixa fóra os negativos, e o patrón `1..`, o 0. Se non hai ningún, `` the file has no groups: `group` cannot be there ``; e, se non, `` `group` has to be from 1 to 2, the number of groups, not 3 ``, no valor.
+
+**`required`**: o valor de `name`, unha chave que ten que ter `of`, que é `value`, coma di o seu comentario: `None` se a chave non está, e entón o seu problema, en `span`, onde empeza a táboa; e `None` tamén se o seu valor está mal, sen outro problema, porque xa ten o seu. `of` empeza a mensaxe: `` [window] needs `x` `` ou `` a group needs `color` ``.
+
+### Os valores: `table`, `array`, `coordinate`, `size`, `color`, `integer`, `string`, `any_string`, `boolean`, `unknown` e `problem`
+
+```rust
+fn table<'v, 'i>(
+    &mut self,
+    key: &Key<'_>,
+    value: &'v Value<'i>,
+    what: &str,
+) -> Option<&'v DeTable<'i>> {
+    match value.get_ref() {
+        DeValue::Table(table) => Some(table),
+        other => {
+            self.problem(
+                value.span(),
+                format!(
+                    "`{}` has to be a table ({what}), not {}",
+                    key.get_ref(),
+                    kind(other)
+                ),
+            );
+            None
+        }
+    }
+}
+
+fn array<'v, 'i>(
+    &mut self,
+    key: &Key<'_>,
+    value: &'v Value<'i>,
+    what: &str,
+) -> Option<&'v [Value<'i>]> {
+    match value.get_ref() {
+        DeValue::Array(array) => Some(&array[..]),
+        other => {
+            self.problem(
+                value.span(),
+                format!(
+                    "`{}` has to be an array of tables ({what}), not {}",
+                    key.get_ref(),
+                    kind(other)
+                ),
+            );
+            None
+        }
+    }
+}
+
+fn coordinate(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<i32> {
+    let number = self.integer(key, value)?;
+    let coordinate = i32::try_from(number).ok();
+    if coordinate.is_none() {
+        self.problem(
+            value.span(),
+            format!(
+                "`{}` has to be from {} to {}, not {number}",
+                key.get_ref(),
+                i32::MIN,
+                i32::MAX
+            ),
+        );
+    }
+    coordinate
+}
+
+fn size(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<u32> {
+    let number = self.integer(key, value)?;
+    let size = u32::try_from(number).ok().filter(|&size| size > 0);
+    if size.is_none() {
+        self.problem(
+            value.span(),
+            format!(
+                "`{}` has to be from 1 to {}, not {number}",
+                key.get_ref(),
+                u32::MAX
+            ),
+        );
+    }
+    size
+}
+
+fn color(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<GroupColor> {
+    let name = self.string(key, value)?;
+    let color = GroupColor::from_name(&name);
+    if color.is_none() {
+        self.problem(
+            value.span(),
+            format!(
+                "`{name}` is not a colour of a group: blue, purple, pink, red, orange, \
+                 yellow, green or cyan"
+            ),
+        );
+    }
+    color
+}
+
+fn integer(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<i64> {
+    match value.get_ref() {
+        DeValue::Integer(integer) => {
+            let number = i64::from_str_radix(integer.as_str(), integer.radix()).ok();
+            if number.is_none() {
+                self.problem(value.span(), format!("`{}` is too large", key.get_ref()));
+            }
+            number
+        }
+        other => {
+            self.problem(
+                value.span(),
+                format!(
+                    "`{}` has to be an integer, not {}",
+                    key.get_ref(),
+                    kind(other)
+                ),
+            );
+            None
+        }
+    }
+}
+
+fn string(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<String> {
+    let text = self.any_string(key, value)?;
+    if text.is_empty() {
+        self.problem(value.span(), format!("`{}` cannot be empty", key.get_ref()));
+        return None;
+    }
+    Some(text)
+}
+
+fn any_string(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<String> {
+    match value.get_ref() {
+        DeValue::String(text) => Some(text.to_string()),
+        other => {
+            self.problem(
+                value.span(),
+                format!(
+                    "`{}` has to be a string, not {}",
+                    key.get_ref(),
+                    kind(other)
+                ),
+            );
+            None
+        }
+    }
+}
+
+fn boolean(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<bool> {
+    match value.get_ref() {
+        DeValue::Boolean(value) => Some(*value),
+        other => {
+            self.problem(
+                value.span(),
+                format!(
+                    "`{}` has to be true or false, not {}",
+                    key.get_ref(),
+                    kind(other)
+                ),
+            );
+            None
+        }
+    }
+}
+
+fn unknown(&mut self, key: &Key<'_>) {
+    self.problem(key.span(), format!("unknown key `{}`", key.get_ref()));
+}
+
+fn problem(&mut self, span: Span, message: impl Into<String>) {
+    let at = position(self.text, span.start);
+    self.problems.push(Problem::new(Some(at), message));
+}
+```
+
+Cada un le un valor e, se non vale, anota o seu problema, no valor, coma nas probas:
+
+| Función | O que acepta | O problema |
+|---|---|---|
+| `table` | Unha táboa | `` `window` has to be a table ([window]), not an integer `` |
+| `array` | Unha lista | `` `tab` has to be an array of tables ([[tab]]), not a string `` |
+| `coordinate` | Un enteiro dun `i32` | `` `x` has to be from -2147483648 to 2147483647, not 2147483648 `` |
+| `size` | Un enteiro de 1 a `u32::MAX` | `` `width` has to be from 1 to 4294967295, not 0 `` |
+| `color` | O nome dunha cor | `` `grey` is not a colour of a group: blue, purple, pink, red, orange, yellow, green or cyan `` |
+| `integer` | Un enteiro que cabe en 64 bits | `` `x` has to be an integer, not a string ``, ou `` `version` is too large `` |
+| `string` | Unha cadea que non está baleira | `` `command` cannot be empty `` |
+| `any_string` | Unha cadea, tamén baleira | `` `name` has to be a string, not an integer `` |
+| `boolean` | `true` ou `false` | `` `maximized` has to be true or false, not an integer `` |
+
+- **Que é cada valor**, nas mensaxes, coma en `config.rs`, con [`kind`](#o-lector-reader): `an integer`, `a string`, `a float`…
+- **`integer`**: `toml` dá cada enteiro coma un texto, cos seus díxitos coma os toma `i64::from_str_radix`, sen o prefixo, `0x`, `0o` ou `0b`, nin os `_`, e a súa base (`as_str` e `radix`). Un que non cabe nun `i64`, o enteiro de TOML, é un problema.
+- **`coordinate`** e **`size`** len un enteiro, e despois miran se cabe nun `i32`, ou nun `u32` sen ser 0 (`filter`): unha coordenada e un tamaño da xanela, coma din os seus comentarios. Ata `44103c4`, o de `coordinate` dicía «a coordinate of the screen».
+- **`color`**: a cor dun grupo, polo seu nome, en maiúsculas ou en minúsculas, coma di o seu comentario ([`from_name`](#os-nomes-das-cores-name-e-from_name)): `'CYAN'` é cian.
+- **`string`** e **`any_string`**: `to_string` copia o texto, que xa non depende do arquivo.
+- **`unknown`**: o problema dunha chave que meiga non coñece, na chave: `` unknown key `zoom` ``.
+- **`problem`** anota un problema no comezo de `span`, coa liña e a columna de [`position`](#a-liña-e-a-columna-position), de `config.rs`, que conta os caracteres coma os editores.
+
+### Cando gardar: `Clock`
+
+```rust
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Clock {
+    due: Option<Instant>,
+}
+
+impl Clock {
+    pub const DELAY: Duration = Duration::from_secs(2);
+
+    pub fn changed(&mut self, now: Instant) {
+        if self.due.is_none() {
+            self.due = Some(now.checked_add(Self::DELAY).unwrap_or(now));
+        }
+    }
+
+    pub const fn due(&self) -> Option<Instant> {
+        self.due
+    }
+
+    pub fn take(&mut self, now: Instant) -> bool {
+        match self.due {
+            Some(due) if due <= now => {
+                self.due = None;
+                true
+            }
+            _ => false,
+        }
+    }
+}
+```
+
+**`Clock`**: cando garda meiga a sesión, coma di o seu comentario: 2 s despois do primeiro cambio que aínda non gardou, coma Chrome, que garda 2,5 s despois do primeiro cambio que agarda (decisión 5; [Tecnoloxías › Gardar a sesión no Windows Terminal, en Chrome e en Firefox](../tecnoloxias.md#85-gardar-a-sesión-no-windows-terminal-en-chrome-e-en-firefox)). Os cambios que chegan mentres tanto van no mesmo gardado: os que nunca paran gárdanse cada 2 s, e ningún agarda máis.
+
+- **`DELAY`**: canto despois do primeiro cambio garda meiga, coma di o seu comentario: 2 s.
+- **`changed`**: algo puido cambiar en `now`, coma di o seu comentario: se o reloxo non agardaba, o gardado toca 2 s despois; se xa agardaba, o prazo non se move. `checked_add` non desborda: se o instante 2 s despois non cabe nun `Instant`, toca xa (`unwrap_or(now)`).
+- **`due`**: cando toca o gardado, se algo cambiou desde o último; se non, `None`. Con el pon o programa o temporizador que esperta a xanela ([Código › meiga › `saver.rs`](meiga.md#cratesmeigasrcsaverrs)). É `const fn`.
+- **`take`**: se o gardado toca en `now`; se toca, o reloxo agarda o seguinte cambio, coma di o seu comentario.
+
+Coma na proba `the_clock_saves_2_s_after_the_first_change` ([`saved/tests.rs`](#cratesmeiga-coresrcsavedtestsrs)):
+
+| Cando | Que pasa | `due` |
+|---|---|---|
+| 100 ms | Un cambio | 2 100 ms |
+| 1 900 e 2 099 ms | Dous cambios máis | 2 100 ms: non o moven |
+| 2 099 ms | `take`: aínda non toca | 2 100 ms |
+| 2 100 ms | `take`: toca | Ningún |
+| 9 000 ms | `take`: nada cambiou | Ningún |
+
+- **Fronte ao *debounce* puro**, o do Windows Terminal, que garda un segundo despois do último cambio, os cambios seguidos, coma unha xanela que se move sen parar, non adían o gardado: escríbese como moito unha vez cada 2 s (decisión 5; ADR 0049, alternativas).
+- **Que é un cambio** decídeo o programa: calquera evento da xanela, menos o temporizador dos fotogramas, arma o prazo, se non o está; e, cando chega, a xanela fai o texto e compárao co último (decisión 5).
+- O reloxo non le a hora nin esperta nada: recibe `now` de quen o chama, e así se proba con instantes inventados. É `Copy` e `Default`: un `Option<Instant>`, en `None`, sen nada que gardar.
+
+## `crates/meiga-core/src/saved/tests.rs`
+
+Desde a subfase 7.1: as vinte e dúas probas da sesión gardada, unha delas desde `1f53be3`, nun arquivo aparte, coma as do escáner ([`scanner/tests.rs`](#cratesmeiga-coresrctermscannertestsrs)). É un submódulo de `saved` (`#[cfg(test)] mod tests;`, ao principio de `saved.rs`), así que ve tamén o seu privado, coma `Quoted`. Comproban o que pide o plan, que gardar e ler o arquivo dá exactamente o mesmo estado, con probas de ida e volta, tamén ao chou (decisión 12); e cada problema dun arquivo, coa súa liña e a súa columna (decisión 4).
+
+```rust
+use std::time::{Duration, Instant};
+
+use proptest::prelude::*;
+
+use super::*;
+```
+
+- `use super::*;` trae todo o de `saved.rs`, tamén o privado e o que este importa, coma `GroupColor`. `Duration` e `Instant`, para o reloxo; e `proptest::prelude::*`, o que usa `proptest`: a macro `proptest!`, `Strategy`, `prop_oneof!`, `any`…
+
+### O exemplo e os axudantes: `EXAMPLE`, `example`, `problem`, `changed` e `with`
+
+```rust
+fn problem(text: &str) -> String {
+    parse(text.as_bytes()).unwrap_err().to_string()
+}
+
+fn changed(old: &str, new: &str) -> String {
+    assert_eq!(EXAMPLE.matches(old).count(), 1, "{old:?}");
+    EXAMPLE.replace(old, new)
+}
+
+fn with(rest: &str) -> String {
+    format!(
+        "version = 1\n\n[window]\nx = 0\ny = 0\nwidth = 640\nheight = 480\nmaximized = false\n{rest}"
+    )
+}
+```
+
+- **`EXAMPLE`**: o texto do exemplo do comentario do módulo e do ADR, catro tabs, a segunda activa, e as dúas do medio no grupo `web`, coma di o seu comentario; e **`WINDOW`**, a súa xanela.
+- **`tab`**, **`profile`** e **`windows`**: unha tab dun programa, sen nome, cartafol nin grupo; o programa dun perfil; e un cartafol de Windows. **`example`**: a sesión do exemplo, feita con eles.
+- **`problem`**: o problema do arquivo `text`, coa súa liña e a súa columna, coma o escribe `Display`: `Line 9, column 10: …`.
+- **`changed`**: o texto do exemplo, con `old` cambiado por `new`, que ten que estar nel unha vez, coma di o seu comentario: cada proba cambia así unha cousa do exemplo, e o seu problema vai nun sitio coñecido.
+- **`with`**: un arquivo coa versión e unha xanela de 640 × 480, sen `active`, e despois as táboas `rest`, para as probas das tabs e dos grupos, coma di o seu comentario.
+
+### As probas do arquivo da sesión
+
+| Proba | Que comproba |
+|---|---|
+| `the_example_is_written_as_the_module_shows_it` | A sesión do exemplo escribe exactamente `EXAMPLE`, byte a byte. |
+| `the_example_is_read_as_it_was_written` | E `EXAMPLE` lese coma a sesión do exemplo. |
+| `a_window_without_tabs_keeps_only_its_place` | Coma cando a última tab pecha a xanela (decisión 7), coma di o comentario: unha xanela en (−1907, −8), de 1 × 4 294 967 295, maximizada, sen grupos nin tabs, escribe só `version` e `[window]`, sen `active`, e lese igual. |
+| `the_texts_take_the_quotes_that_they_need` | Os casos da táboa de [`Quoted`](#as-comiñas-quoted), coma din os comentarios; e un texto con `a`, BS, TAB, LF, FF, CR, NUL, ESC, DEL, U+0085, U+009F, U+00A0 e `b`, entre comiñas dobres, con `\b`, `\t`, `\n`, `\f` e `\r`, e `\u0000`, `\u001B`, `\u007F`, `\u0085` e `\u009F`; U+00A0, que non é de control, vai tal cal. |
+| `each_value_comes_back_as_it_was` | Seis textos que precisan cada tipo de comiñas, coma di o comentario, `web`, `C:\Users\ana`, `C:\Users\O'Brien`, un con LF, un con ESC e outro con `´`, `` ` ``, `"`, `'` e `\`, en todos os sitios: o nome dun grupo e o dunha tab, un cartafol de Windows, a liña de comandos, un cartafol de Linux, despois da súa `/`, a súa distribución e o nome dun perfil; e unha tab en `/`, sen distribución. Cada sesión volta igual do seu texto. |
+| `a_group_without_a_name_has_no_name_in_the_file` | Un grupo sen nome, laranxa e pregado, vai no arquivo sen `name`, e outro, `docs`, co seu; e os dous voltan iguais. E `name = ''` é tamén ningún nome, coma di o comentario. |
+| `the_file_may_have_what_toml_allows` | Coma di o comentario, o BOM, comentarios, outra orde, coas tabs primeiro, enteiros en hexadecimal, en octal e en binario, con `_` e con signo, unha cor en maiúsculas, `'CYAN'`, e cadeas literais. Un `version` despois das táboas é da última, coma di o outro comentario: `` Line 18, column 1: unknown key `version` ``. Na primeira liña, o arquivo lese: a xanela en (−1000, 15), de 1920 × 10, maximizada, un grupo cian sen nome e unha tab de `cmd` nel, activa. E as táboas en liña, `window = { … }` e `tab = [{ command = 'pwsh' }]`, tamén valen. |
+| `a_file_that_is_not_toml_says_where` | Un byte `FF` na segunda liña: `Line 2, column 1: the file is not UTF-8 text`; `[window` sen pechar, un erro do parser na liña 2, columna 8; e unha chave dúas veces, coma di o comentario, na liña 2, columna 1. |
+| `the_file_needs_its_version_and_its_window` | Un arquivo baleiro, un só cun comentario e o exemplo sen `version`: `` `version` is missing ``, sen sitio; e un só con `version = 1`: `` `[window]` is missing ``. |
+| `another_version_is_refused` | `version = 2` e `version = 0`: `Line 1, column 11: this meiga reads version 1 of the file, not 2`, tamén antes doutro problema despois del, unha chave `theme`; e, desde `a35519a`, coma di agora o comentario, tamén cunha `theme` na liña de antes: `Line 2, column 11: …`, e non a chave. `version = '1'` dá o problema do tipo, e `99999999999999999999`, `` `version` is too large ``. |
+| `a_key_that_meiga_does_not_know_is_refused` | `theme`, na táboa principal, `zoom`, na xanela, `hidden`, nun grupo, e `title`, nunha tab, cada un na súa chave, na columna 1. |
+| `the_window_is_checked` | `window = 3`, unha xanela que é un número; `x = '104'`; `x` e `y` fóra dun `i32`, 2147483648 e −2147483649; `width = 0`; `height` de 4294967296 e de 1.5; e `maximized = 0`: cada un no seu valor. Coma di o comentario, cada unha das cinco chaves que falta, na cabeceira da xanela: `` Line 3, column 1: [window] needs `x` ``. E, coma di o outro, `x = true` dá só o problema do seu valor, na liña 4, aínda que a xanela empece antes. |
+| `the_active_tab_is_one_of_the_tabs` | `active` de 0, 5 e −1, coas catro tabs do exemplo: `` `active` has to be from 1 to 4, the number of tabs, not 0 ``; `'two'`, o problema do tipo; sen `active`, `` Line 3, column 1: `active` is missing: the window has 4 tabs ``, e `1 tab` cunha; e `active = 1` sen tabs, `` the window has no tabs: `active` cannot be there ``. |
+| `a_tab_runs_a_profile_or_a_command` | Unha tab só cun nome: `` a tab needs a `profile` or a `command` ``, na súa cabeceira; e unha cos dous: `` a tab cannot have both a `profile` and a `command` ``. `command`, `name` e `folder` baleiros; `profile = 7`; `tab = 'cmd'`, que non é unha lista de táboas; e `tab = ['cmd']`, cunha tab que non é unha táboa: cada un no seu sitio. |
+| `only_a_folder_of_linux_has_a_distribution` | Unha `distribution` cun cartafol de Windows, e outra sen cartafol: `` `distribution` needs a `folder` of Linux, which starts with / ``, no seu valor; e unha baleira, `` `distribution` cannot be empty ``. E, desde `d0d277d`, coma di o comentario, un `folder = 7` despois da `distribution` dá só o seu problema, `` Line 29, column 10: `folder` has to be a string, not an integer ``, e non o da distribución, na liña 28, que podería valer para o cartafol que quería dicir. |
+| `the_groups_are_checked` | A cor `grey`; un grupo sen `color` e outro sen `collapsed`, na súa cabeceira; `name = 1`; `group = [1]`, cun grupo que non é unha táboa; e `[group]`, unha táboa no sitio da lista. |
+| `each_tab_of_a_group_is_in_one_of_the_groups` | `group = 2` e `group = 0` cun grupo: `` `group` has to be from 1 to 1, the number of groups, not 2 ``; un `group` sen grupos no arquivo, `` the file has no groups: `group` cannot be there ``; e `group = 'web'`, o problema do tipo. |
+| `the_tabs_of_a_group_go_together` | Os casos da táboa de [`grouped`](#os-grupos-das-tabs-grouped), cos grupos e as tabs que fan tres *closures*, `group`, `tab` e `file`, coma din os comentarios; e un grupo sen tabs nun arquivo sen ningunha. |
+| `the_first_problem_of_the_file_is_the_one_told` | Con `width = 0`, na liña 6, e a cor `grey`, na 13, o da xanela, coma di o comentario: o primeiro no arquivo, aínda que o lector lea antes os grupos. Desde `1f53be3`, coma din os outros comentarios, as comprobacións entre as táboas din o seu problema tamén cunha tab mal despois, `command = 7`: `active = 9`, na liña 9, contando as catro tabs; tamén nunha xanela cun `x = 'a'` despois do seu `active`, e nun arquivo sen `version`, cuxo problema non ten liña; o número dun grupo, `group = 2`, na liña 30; e un grupo sen tabs, na súa cabeceira, na liña 11. |
+| `a_tab_whose_group_is_not_known_tells_only_its_own_problem` | Desde `1f53be3`, coma din os comentarios. A única tab dun grupo di o seu grupo cunha cadea, `group = '1'`: o grupo parece sen tabs, pero dise só o problema da tab, `` Line 17, column 9: `group` has to be an integer, not a string ``. E unha tab que non é unha táboa, en `tab = ['cmd']`, cun grupo nunha táboa en liña: só `Line 3, column 8: a tab has to be a table, not a string`, e non o do grupo sen tabs, na liña 2. |
+| `the_clock_saves_2_s_after_the_first_change` | O reloxo, coma na táboa de [`Clock`](#cando-gardar-clock): sen cambios, nada toca; o gardado, 2 s despois do primeiro cambio, que os seguintes non moven; e despois, coma din os comentarios, outra vez 2 s despois do seguinte cambio. |
+| `any_session_comes_back_as_it_was_written` | **A proba ao chou**: 2 000 sesións ao chou voltan iguais do seu texto ([debaixo](#a-proba-ao-chou-any_session_comes_back_as_it_was_written)). |
+
+### A proba ao chou: `any_session_comes_back_as_it_was_written`
+
+```rust
+fn text() -> impl Strategy<Value = String> {
+    let special = prop::sample::select(vec![
+        '"',
+        '\'',
+        '\\',
+        '/',
+        ':',
+        ' ',
+        'a',
+        'Z',
+        '0',
+        '\t',
+        '\n',
+        '\r',
+        '\u{0}',
+        '\u{8}',
+        '\u{c}',
+        '\u{1b}',
+        '\u{1f}',
+        '\u{7f}',
+        '\u{85}',
+        '\u{9f}',
+        '\u{a0}',
+        'á',
+        'Ñ',
+        '😀',
+        '\u{2028}',
+        '\u{feff}',
+        '\u{10ffff}',
+    ]);
+    prop_oneof![
+        any::<String>(),
+        prop::collection::vec(special, 0..16).prop_map(|chars| chars.into_iter().collect()),
+    ]
+}
+
+fn nonempty() -> impl Strategy<Value = String> {
+    text().prop_filter("not empty", |text| !text.is_empty())
+}
+
+fn folder() -> impl Strategy<Value = Option<Folder>> {
+    prop_oneof![
+        Just(None),
+        nonempty()
+            .prop_filter("not of Linux", |path| !path.starts_with('/'))
+            .prop_map(|path| Some(Folder::Windows(path))),
+        (text(), proptest::option::of(nonempty())).prop_map(|(path, distribution)| {
+            Some(Folder::Linux {
+                path: format!("/{path}"),
+                distribution,
+            })
+        }),
+    ]
+}
+
+fn any_tab() -> impl Strategy<Value = Tab> {
+    (
+        prop_oneof![
+            nonempty().prop_map(Program::Profile),
+            nonempty().prop_map(Program::Command),
+        ],
+        proptest::option::of(nonempty()),
+        folder(),
+    )
+        .prop_map(|(program, name, folder)| Tab {
+            program,
+            name,
+            folder,
+            group: None,
+        })
+}
+
+fn any_group() -> impl Strategy<Value = Group> {
+    (
+        text(),
+        prop::sample::select(GroupColor::ALL.to_vec()),
+        any::<bool>(),
+    )
+        .prop_map(|(name, color, collapsed)| Group {
+            name,
+            color,
+            collapsed,
+        })
+}
+
+fn session() -> impl Strategy<Value = Session> {
+    let part = prop_oneof![
+        any_tab().prop_map(|tab| (None, vec![tab])),
+        (any_group(), prop::collection::vec(any_tab(), 1..4))
+            .prop_map(|(group, tabs)| (Some(group), tabs)),
+    ];
+    (
+        (
+            any::<i32>(),
+            any::<i32>(),
+            1..=u32::MAX,
+            1..=u32::MAX,
+            any::<bool>(),
+        ),
+        prop::collection::vec(part, 0..8),
+        any::<prop::sample::Index>(),
+    )
+        .prop_map(|((x, y, width, height, maximized), parts, active)| {
+            let mut groups = Vec::new();
+            let mut tabs = Vec::new();
+            for (group, part) in parts {
+                let index = group.map(|group| {
+                    groups.push(group);
+                    groups.len() - 1
+                });
+                tabs.extend(part.into_iter().map(|tab| Tab {
+                    group: index,
+                    ..tab
+                }));
+            }
+            let active = (!tabs.is_empty()).then(|| active.index(tabs.len()));
+            Session {
+                window: Placement {
+                    x,
+                    y,
+                    width,
+                    height,
+                    maximized,
+                },
+                groups,
+                tabs,
+                active,
+            }
+        })
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(2_000))]
+
+    #[test]
+    fn any_session_comes_back_as_it_was_written(session in session()) {
+        let text = session.to_toml();
+        prop_assert_eq!(parse(text.as_bytes()), Ok(session), "{}", text);
+    }
+}
+```
+
+- **`text`**: un texto calquera, ou dos caracteres que precisan comiñas ou escapes máis a miúdo, coma di o seu comentario. `prop_oneof!` escolle, metade e metade, un `String` de `any`, que `proptest` fai coa expresión regular `\PC*`, con calquera carácter menos os da categoría C de Unicode, os de control, os de formato, os de uso privado e os que non teñen asignación; ou ata 15 caracteres dunha lista de 27: `"`, `'`, `\`, `/`, `:`, o espazo, `a`, `Z`, `0`, TAB, LF, CR, NUL, BS, FF, ESC, U+001F, DEL, U+0085, U+009F, U+00A0, `á`, `Ñ`, `😀`, U+2028, U+FEFF, o BOM, e U+10FFFF, o último de Unicode.
+- **`nonempty`**: un texto que non está baleiro.
+- **`folder`**: ningún cartafol; un de Windows, que non está baleiro nin empeza por `/`; ou un de Linux, `/` e un texto calquera, cunha distribución ou sen ela.
+- **`any_tab`**: unha tab, cun perfil ou cunha liña de comandos, cun nome ou sen el, e calquera cartafol, aínda sen grupo.
+- **`any_group`**: un grupo, cun nome calquera, tamén baleiro, unha das oito cores, e pregado ou non.
+- **`session`**: as tabs da barra, coma di o seu comentario, en ata sete partes: unha tab soa, ou un grupo con 1, 2 ou 3 tabs, e os grupos van así na orde das súas tabs. A xanela, en calquera sitio dun `i32`, de calquera tamaño de 1 a `u32::MAX`, maximizada ou non; e, se hai tabs, unha delas activa, cun `Index`, unha posición ao chou que vale para calquera número de tabs.
+- **`any_session_comes_back_as_it_was_written`**: 2 000 casos (`with_cases`). O texto de cada sesión ten que lerse coma ela, e a mensaxe dun fallo leva o texto. Coma nas outras probas con `proptest`, cada execución proba casos novos, e un caso que falla redúcese ao máis curto que segue fallando.
+
+**Como se comproba.** Ademais destas probas, [`check-session.ps1`](ferramentas.md#toolscheck-sessionps1), a comprobación con xanela número 22, que corre tamén na CI, le o `session.toml` que escribe meiga de verdade e compárao enteiro, byte a byte, co texto que ten que escribir, coma o fai `saved.rs`, coa xanela onde di `GetWindowPlacement`: o nome dunha tab cunhas comiñas dobres e un acento, entre comiñas simples; un cartafol cunha comiña simple, entre comiñas dobres, cos seus escapes; un grupo sen nome e outro pregado; a tab activa; a xanela maximizada, e despois minimizada; e cando o escribe, 2 s despois do primeiro cambio, e como moito unha vez cada 2 s mentres a xanela se move. Os mutantes, con `cargo mutants --in-diff` e o *diff* da 7.1, co código de `03aa470`: 136 en `meiga-core`, 118 collidos e 18 que non compilan, e ningún sen coller. A cobertura das liñas, só coas probas: o 99,82 % de `saved.rs`, e o 100 % de `profile.rs`; das 570 liñas que cambian en `meiga-core`, só unha non corre, a de defensa de `parse` cando a sesión non sae e ningún problema o di (`(None, None)`) ([Tecnoloxías › A cobertura e os mutantes](../tecnoloxias.md#64-a-cobertura-e-os-mutantes)).
+
 ## `crates/meiga-core/src/model/mod.rs`
 
 Desde a subfase 2.1, o modelo das xanelas e as súas tabs: que tabs ten cada xanela, en que orde, cal está activa, e que pasa ao abrir, pechar, mover ou activar unha, sen ningunha interface ([ADR 0018](../adr/0018-o-modelo-das-tabs.md)). Na 2.1 só o usan as súas probas e o exemplo `tabs`; desde a 2.2, o programa terá unha sesión e unha vista en cada tab. Desde a 2.4, pecha tamén varias tabs dunha vez, para o menú dunha tab ([ADR 0021](../adr/0021-os-menus-e-o-menu-da-tab.md), decisión 11). Desde a 6.1, as tabs dunha xanela poden ir en grupos, coma en Chrome ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md)): un nome, unha cor dunha paleta de oito e se o grupo está pregado. As tabs dun grupo van sempre seguidas, e un grupo sempre ten tabs. Na 6.1 é só a lóxica, sen interface: a barra debuxará os grupos na 6.2, e os menús e Ctrl+Maiús+G chegarán na 6.3. Ata entón non hai grupos, e o programa usa as regras novas só ao pechar a tab activa, ao activar a seguinte e a anterior, e ao abrir unha tab despois doutra, para *Duplicate tab* e para Ctrl+Intro no explorador, sen ningún cambio que se vexa ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). Desde a 6.5, move tamén unha tab ao grupo que escolle a barra ao arrastrala, e rexeita o que a deixaría separada das outras tabs dese grupo ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md), decisión 2).
@@ -5197,7 +6587,7 @@ impl GroupId {
 - **`next`** é privada, coma a de `TabId`: só o modelo dá números novos, cando crea un grupo ([`Group::new`](#o-grupo-group)). Chrome dálle a cada grupo un número ao chou (`TabGroupId::GenerateNew`), e comproba que ningunha tab o ten xa; un contador nunca se repite, sen colisións posíbeis (ADR 0044, Alternativas).
 - **`get`** dá o número, para as mensaxes dos erros; desde `fc68538`, unha proba comproba que os números dos grupos tamén son distintos ([`group_identifiers_never_repeat`](#as-probas-dos-grupos)). Non hai un `from_raw`, coma en `TabId`: ningunha mensaxe de Windows leva aínda un grupo.
 - Os `derive`, coma os de `TabId`: tamén `Hash`, co que as probas gardan grupos nun `HashSet` e nun `HashMap`.
-- Cada tab garda o seu grupo nun `Option<GroupId>`, que mide 16 bytes. Cun `NonZeroU64` dentro, mediría 8, pero, coma en `TabId` e en `WindowId`, 8 bytes por tab non contan fronte ao seu terminal (ADR 0044, Alternativas). Os identificadores só valen mentres meiga corre: a sesión da 7.1 gardará os grupos coas súas tabs (ADR 0044, Consecuencias).
+- Cada tab garda o seu grupo nun `Option<GroupId>`, que mide 16 bytes. Cun `NonZeroU64` dentro, mediría 8, pero, coma en `TabId` e en `WindowId`, 8 bytes por tab non contan fronte ao seu terminal (ADR 0044, Alternativas). Os identificadores só valen mentres meiga corre: desde a 7.1, a sesión gardada garda os grupos na orde das súas tabs, e cada tab, o sitio do seu grupo entre eles, desde 1, e non o seu identificador (ADR 0044, Consecuencias; [`saved.rs`](#cratesmeiga-coresrcsavedrs)).
 
 ### `Error`
 
@@ -5319,7 +6709,7 @@ pub fn from_name(name: &str) -> Option<Self> {
 ```
 
 - **`name`**: o nome da cor, en inglés e en minúsculas, coma `blue`, coma di o seu comentario: para o exemplo `tabs`, para os menús da 6.3 e para o arquivo da sesión da 7.1 (decisión 3). É `const fn`, e devolve un texto estático, sen reservar memoria.
-- **`from_name`**: a cor dun nome, coma o escribe `name`, en maiúsculas ou en minúsculas (`eq_ignore_ascii_case`), ou ningunha: `grey` non é unha cor de meiga. Percorre as oito. O exemplo `tabs` le así a cor da orde `color` ([`examples/tabs.rs`](#cratesmeiga-coreexamplestabsrs)).
+- **`from_name`**: a cor dun nome, coma o escribe `name`, en maiúsculas ou en minúsculas (`eq_ignore_ascii_case`), ou ningunha: `grey` non é unha cor de meiga. Percorre as oito. O exemplo `tabs` le así a cor da orde `color` ([`examples/tabs.rs`](#cratesmeiga-coreexamplestabsrs)). Desde a 7.1, tamén o lector da sesión gardada, a de cada `[[group]]` ([`color`](#os-valores-table-array-coordinate-size-color-integer-string-any_string-boolean-unknown-e-problem)).
 
 ### O grupo: `Group`
 
@@ -6489,7 +7879,7 @@ fn color<T>(window: &Window<T>, group: GroupId) -> GroupColor {
 | `a_tab_opened_after_another_can_know_its_identifier` | `try_open_after_with` dálle ao contido o identificador da súa tab, e a tab vai no grupo da primeira. Un contido que non se pode facer non abre nada, `Ok(Err(…))`; e, despois dunha tab que non está, o contido nin se fai, coma di o comentario, e a resposta é `Err(NoSuchTab)`, tamén con `open_after`. |
 | `a_group_or_a_tab_that_is_not_there_is_refused` | Cun grupo desagrupado e cun doutra xanela, meter unha tab nel, desagrupalo, pechalo, renomealo, cambiarlle a cor, pregalo, despregalo e movelo dan `NoSuchGroup`, e `group` e `group_range`, `None`. E cunha tab pechada, `new_group`, `add_to_group` e `remove_from_group` dan `NoSuchTab`, e non está na barra. A barra queda igual. |
 | `group_identifiers_never_repeat` | Tres grupos seguidos para a mesma tab, desagrupando cada un, un noutra xanela e outro para outra tab: cinco identificadores distintos. E, desde `fc68538`, tamén os seus números, que podería levar unha mensaxe, coma di o comentario: sen iso, os mutantes de `GroupId::get` que devolven sempre 0 ou 1 sobrevivían, coma atopou `cargo mutants`. |
-| `the_colours_have_names` | Os nomes das oito cores, na orde da paleta, coma di o comentario: `blue`, `purple`, `pink`, `red`, `orange`, `yellow`, `green` e `cyan`, que gardará o `session.toml` da 7.1; `from_name` dá cada unha polo seu, tamén en maiúsculas; e `grey` e o nome baleiro non son cores. Ata `4ce184d`, só miraba o nome do azul. |
+| `the_colours_have_names` | Os nomes das oito cores, na orde da paleta, coma di o comentario: `blue`, `purple`, `pink`, `red`, `orange`, `yellow`, `green` e `cyan`, que garda desde a 7.1 o `session.toml` ([`to_toml`](#o-texto-do-arquivo-to_toml)); `from_name` dá cada unha polo seu, tamén en maiúsculas; e `grey` e o nome baleiro non son cores. Ata `4ce184d`, só miraba o nome do azul. |
 | `random_changes_with_groups_keep_the_rules_and_match_a_plain_list` | **A proba ao chou**: con `proptest`, 1 000 secuencias de 1 a 79 cambios, fronte a unha lista simple ([debaixo](#a-proba-ao-chou-dos-grupos-random_changes_with_groups_keep_the_rules_and_match_a_plain_list)). |
 | `random_changes_with_groups_reach_the_rare_cases` | Os mesmos cambios, desde unha semente fixa, chegan aos 33 casos raros, 27 ata a 6.5 ([debaixo](#os-casos-raros-random_changes_with_groups_reach_the_rare_cases)). |
 
@@ -19598,6 +20988,53 @@ The gate of subphase 5.3: the slowest key with 5000 entries in … ms, against a
 A tecla máis lenta do cartafol de 5 000 entradas leva moito menos dos 16 ms da porta, coma di o ADR (decisión 10).
 
 **Na CI**, o paso *Check the filter measurement* do job `windows` execútao con `--locked`, despois da medida da listaxe ([Código › GitHub › Job `windows`](github.md#job-windows)). Desde a 5.7, falla se a porta pasa dos 16 ms, e con el o job; ata entón, mostraba os números sen xulgalos, coma as outras medidas.
+
+## `crates/meiga-core/benches/saved.rs`
+
+Desde a subfase 7.1: o *benchmark* do gardado da sesión, que mide o que custa no fío da xanela, con 1 tab e con 30 ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisión 14), coma di o comentario do arquivo: facer o texto de `session.toml`, que a xanela fai 2 s despois do primeiro cambio e ao pecharse, e comparalo co último que lle deu ao fío que escribe; e, se é outro, a copia que lle dá. E o que custa ler o arquivo, que meiga fará ao arrancar, na 7.2. Non ten porta, coma o do escáner: mostra os números sen xulgalos, porque ningún formulario fixou un orzamento, e o custo é unha parte moi pequena dun fotograma (ADR 0049, alternativas). Só falla se o texto non se le coma a sesión.
+
+```text
+cargo bench -p meiga-core --bench saved -- [--rounds <n>]
+```
+
+- **Sen o arnés das probas** (`harness = false`, no [`Cargo.toml`](#cratesmeiga-corecargotoml)), coma os do escáner e do filtro ([`benches/scanner.rs`](#cratesmeiga-corebenchesscannerrs)): un programa co seu `main`, que mide el mesmo con `Instant`, sen dependencias.
+- **As sesións**, inventadas, coma a xanela dun programador, coma di o comentario (`session`). A primeira tab corre un programa da liña de comandos de meiga, `"C:\Program Files\Vim\vim91\vim.exe" notas.txt`, en `C:\Users\ana\Documents`, fóra dos grupos. As outras corren perfís, en grupos de 6 tabs, que alternan un nome e ningún, cada un coa súa cor, e, de cada tres, o terceiro pregado: Ubuntu, nun cartafol de Linux coa súa distribución; PowerShell, en `C:\Users\ana\source\repos\proxecto-…`; e Command Prompt, en `D:\O'Brien\datos …`, cunha comiña simple, que leva o texto entre comiñas dobres, cos seus escapes. Unha de cada catro ten nome, con comiñas dobres, coma `build "4"`. A xanela, en (104, 64), de 1280 × 800, sen maximizar, e a tab activa, a do medio. Con 1 tab, só a primeira; con 30, cinco grupos, o último de cinco tabs.
+- **O que mide**, catro cousas, cada unha coma a fai a xanela ([Código › meiga › `saver.rs`](meiga.md#cratesmeigasrcsaverrs)):
+
+  | Fila | Que é |
+  |---|---|
+  | `The text` | Facer o texto, con [`to_toml`](#o-texto-do-arquivo-to_toml). |
+  | `The text, the same as the last one` | Facer o texto e comparalo co último que lle deu ao fío, que é igual: non hai nada que escribir. |
+  | `The text, another one, and its copy` | Facer o texto, comparalo co último, o da mesma xanela un píxel á dereita, e copialo para o fío. |
+  | `Reading the file (subphase 7.2)` | Ler o texto, con [`parse`](#ler-o-arquivo-da-sesión-parse). |
+
+  Non mide o resto do que fai a xanela ao gardar, que está en `meiga`: coller antes os cartafoles das tabs ocultas, preguntarlle a Windows onde está, facer a `Session` coas súas tabs, e darlle o texto ao fío.
+- **Antes de medir**, comproba que o texto se le coma a sesión: se non, di `The text of the session of 30 tabs does not read as the session.` na saída de erros, e remata co código 1.
+- **Cada rolda** fai o que mide 1 000 veces (`CALLS`), e o tempo dunha vez é o da rolda entre 1 000 (`measure`). Primeiro fai unha rolda que non conta; despois, 21, salvo que `--rounds` diga outra cousa. De cada fila, mostra a mediana das roldas, en microsegundos, e a rolda máis baixa e a máis alta. `black_box` impide que o compilador quite o que non se usa.
+- Unha opción que non existe, ou `--rounds` sen un número maior ca 0, mostra o uso e remata co código 2. `--bench`, o que `cargo bench` lle dá a todos os *benchmarks*, ignórase.
+
+Por exemplo:
+
+```text
+cargo bench -p meiga-core --bench saved
+```
+
+```text
+1 tab (194 bytes)
+  What                                           Median µs  Lowest–highest
+  The text                                               …  …–…
+  The text, the same as the last one                     …  …–…
+  The text, another one, and its copy                    …  …–…
+  Reading the file (subphase 7.2)                        …  …–…
+30 tabs (3188 bytes)
+  What                                           Median µs  Lowest–highest
+  The text                                               …  …–…
+  The text, the same as the last one                     …  …–…
+  The text, another one, and its copy                    …  …–…
+  Reading the file (subphase 7.2)                        …  …–…
+```
+
+**Na CI**, o paso *Check the session measurement* do job `windows` execútao con `--locked`, despois da medida do escáner, e mostra os números sen xulgalos: falla só se o texto non se le coma a sesión, coma di o seu comentario ([Código › GitHub › Job `windows`](github.md#job-windows)). O que mediu na CI: @@BANCO-7.1@@.
 
 ## `crates/meiga-core/examples/replay.rs`
 
