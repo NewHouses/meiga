@@ -718,6 +718,22 @@ impl Tab {
         shows_another(retitled, refoldered, showed, self.program_title().is_some())
     }
 
+    /// While the tab is hidden: takes only the folder of its shell, if it
+    /// gave another one, as [`Tab::retitle`] does, for the saved session
+    /// (ADR 0049); its title waits for the next frame. Returns whether its
+    /// label shows something else now.
+    fn refolder(&mut self, home: Option<&str>) -> bool {
+        if !mem::take(&mut self.folder_due) {
+            return false;
+        }
+        self.set_priority(Priority::Normal);
+        let new = lock(&self.shared).take_folder(self.folder.as_ref(), self.distribution.as_ref());
+        self.set_priority(Priority::BelowNormal);
+        let refoldered = new.is_some_and(|new| self.set_folder(new, home));
+        let shows = self.program_title().is_some();
+        shows_another(false, refoldered, shows, shows)
+    }
+
     /// The title of its program, unless it is only the path of the program,
     /// which a console leaves as its title, as cmd and PowerShell do (ADR
     /// 0036). The one of cmd while it runs a command, with the command after
@@ -960,13 +976,15 @@ impl Tabs {
         self.saver.changed(now)
     }
 
-    /// Saves the session, if it is due at `now`. Returns when it is due
-    /// next, if something changed meanwhile.
+    /// Saves the session, if it is due at `now`, with the folders that the
+    /// shells gave meanwhile. Returns when it is due next, if something
+    /// changed meanwhile.
     fn save_if_due(&mut self, window: &Window, now: Instant) -> Option<Instant> {
-        if self.saver.take(now)
-            && let Some(session) = self.session(window, true)
-        {
-            self.saver.save(&session);
+        if self.saver.take(now) {
+            self.take_folders(window);
+            if let Some(session) = self.session(window, true) {
+                self.saver.save(&session);
+            }
         }
         self.saver.due()
     }
@@ -977,8 +995,31 @@ impl Tabs {
     /// and in Chrome. Then nothing more is saved: the programs of the tabs
     /// may end meanwhile, and close their tabs.
     pub fn save_last(&mut self, window: &Window) {
+        self.take_folders(window);
         let session = self.session(window, !self.closing);
         self.saver.stop(session.as_ref());
+    }
+
+    /// Takes the folders that the shells of the tabs gave since the window
+    /// last took them, which the saved session keeps (ADR 0049): the one of
+    /// the active tab with its title, as a frame does, and only the folders
+    /// of the hidden tabs, whose titles wait for the next frame. A frame
+    /// took them already, unless the window is minimized: then it takes the
+    /// title of the active tab at most once per frame interval, and nothing
+    /// of the hidden tabs, so that a hidden tab whose program changes its
+    /// title nonstop wakes it up only once.
+    fn take_folders(&mut self, window: &Window) {
+        self.retitle_active(window);
+        let active = self.tabs.active_index();
+        let Self {
+            tabs, bar, shells, ..
+        } = self;
+        let home = shells.home();
+        for (index, (_, tab)) in tabs.contents_mut().enumerate() {
+            if index != active && tab.refolder(home) && tab.name.is_none() {
+                bar.label_changed(index);
+            }
+        }
     }
 
     /// The session of the user ends, `ending`, or its end was cancelled, at
@@ -3592,6 +3633,42 @@ mod tests {
         tab.learn(Instant::now(), &mut answers);
         assert!(tab.retitle(HOME));
         assert_eq!((tab.label(), tab.title_due), ("vim", false));
+    }
+
+    #[test]
+    fn a_hidden_tab_takes_only_the_folder_of_its_shell_for_the_saved_session() {
+        let mut tab = tab(launch("PowerShell", PWSH));
+        let mut answers = Vec::new();
+        let folder = |path: &str| Some(saved::Folder::Windows(path.to_owned()));
+        feed(&tab, b"\x1b]0;vim\x07\x1b]9;9;C:\\Users\\ana\\src\x07");
+        tab.learn(Instant::now(), &mut answers);
+        assert_eq!((tab.title_due, tab.folder_due), (true, true));
+        // The folder, which the label shows, without the title, which waits
+        // for the next frame.
+        assert!(tab.refolder(HOME));
+        assert_eq!(
+            (tab.label(), tab.title_due, tab.folder_due),
+            ("src", true, false)
+        );
+        assert_eq!(tab.saved(None).folder, folder(r"C:\Users\ana\src"));
+        // Until the shell gives another one, there is nothing to take.
+        assert!(!tab.refolder(HOME));
+        assert!(tab.retitle(HOME));
+        assert_eq!(tab.label(), "vim");
+        // While the label shows the title, another folder leaves the label,
+        // but goes in the saved session.
+        feed(&tab, b"\x1b]9;9;C:\\Users\\ana\\web\x07");
+        tab.learn(Instant::now(), &mut answers);
+        assert!(!tab.refolder(HOME));
+        assert_eq!(
+            (tab.label(), tab.saved(None).folder),
+            ("vim", folder(r"C:\Users\ana\web"))
+        );
+        // The same folder again is nothing new.
+        feed(&tab, b"\x1b]9;9;C:\\Users\\ana\\web\x07");
+        tab.learn(Instant::now(), &mut answers);
+        assert!(!tab.refolder(HOME));
+        assert!(!tab.folder_due);
     }
 
     #[test]
