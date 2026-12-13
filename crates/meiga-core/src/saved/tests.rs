@@ -1,3 +1,5 @@
+use std::time::{Duration, Instant};
+
 use proptest::prelude::*;
 
 use super::*;
@@ -678,6 +680,31 @@ fn the_first_problem_of_the_file_is_the_one_told() {
         problem(&text),
         "Line 6, column 9: `width` has to be from 1 to 4294967295, not 0"
     );
+}
+
+#[test]
+fn the_clock_saves_2_s_after_the_first_change() {
+    let start = Instant::now();
+    let at = |ms: u64| start + Duration::from_millis(ms);
+    let mut clock = Clock::default();
+    assert_eq!(clock.due(), None);
+    assert!(!clock.take(at(5_000)));
+    clock.changed(at(100));
+    assert_eq!(clock.due(), Some(at(2_100)));
+    // The changes that come meanwhile do not move it.
+    clock.changed(at(1_900));
+    clock.changed(at(2_099));
+    assert_eq!(clock.due(), Some(at(2_100)));
+    assert!(!clock.take(at(2_099)));
+    assert_eq!(clock.due(), Some(at(2_100)));
+    assert!(clock.take(at(2_100)));
+    // Then it waits for the next change.
+    assert_eq!(clock.due(), None);
+    assert!(!clock.take(at(9_000)));
+    clock.changed(at(2_100));
+    assert_eq!(clock.due(), Some(at(4_100)));
+    assert!(clock.take(at(9_000)));
+    assert_eq!(clock.due(), None);
 }
 
 /// A text of any characters, and of the ones that need quotes or escapes

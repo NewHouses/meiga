@@ -47,6 +47,9 @@
 //! tabs and the groups from 1. meiga reads the file with the parser of the
 //! `toml` crate ([`parse`]), and checks all of it: a file with anything
 //! wrong is refused whole, with the first problem, and its line and column.
+//!
+//! The [`Clock`] says when to save: 2 s after the first change that is not
+//! saved yet, as Chrome does (ADR 0049).
 
 #[cfg(test)]
 mod tests;
@@ -54,6 +57,7 @@ mod tests;
 use std::fmt;
 use std::ops::Range;
 use std::str;
+use std::time::{Duration, Instant};
 
 use toml::Spanned;
 use toml::de::{DeTable, DeValue};
@@ -842,5 +846,43 @@ fn tabs(count: usize) -> String {
         "1 tab".to_owned()
     } else {
         format!("{count} tabs")
+    }
+}
+/// When meiga saves the session: 2 s after the first change that it did
+/// not save yet, as Chrome does, which saves 2.5 s after its first pending
+/// change (ADR 0049). The changes that come meanwhile go in the same save,
+/// so changes that never stop are saved every 2 s, and none waits longer.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Clock {
+    due: Option<Instant>,
+}
+
+impl Clock {
+    /// How long after the first change meiga saves.
+    pub const DELAY: Duration = Duration::from_secs(2);
+
+    /// Something may have changed at `now`: the save is due 2 s after the
+    /// first change since the last one.
+    pub fn changed(&mut self, now: Instant) {
+        if self.due.is_none() {
+            self.due = Some(now.checked_add(Self::DELAY).unwrap_or(now));
+        }
+    }
+
+    /// When the save is due, if something changed since the last one.
+    pub const fn due(&self) -> Option<Instant> {
+        self.due
+    }
+
+    /// Whether the save is due at `now`. If it is, the clock waits for the
+    /// next change.
+    pub fn take(&mut self, now: Instant) -> bool {
+        match self.due {
+            Some(due) if due <= now => {
+                self.due = None;
+                true
+            }
+            _ => false,
+        }
     }
 }
