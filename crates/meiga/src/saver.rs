@@ -23,6 +23,7 @@
 
 use std::fs::{self, File};
 use std::io::{self, Write};
+use std::iter;
 use std::path::{Path, PathBuf};
 use std::process;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -175,12 +176,21 @@ impl Writer {
 /// of the ones that came meanwhile, only the last. Without a word if it
 /// cannot: the next text tries again.
 fn write_each(path: &Path, texts: &Receiver<String>) {
-    while let Ok(mut text) = texts.recv() {
+    for text in latest(texts) {
+        let _ = write(path, &text);
+    }
+}
+
+/// Each text that comes, until the window sends no more, waiting for it: of
+/// the ones that came meanwhile, only the last.
+fn latest(texts: &Receiver<String>) -> impl Iterator<Item = String> + '_ {
+    iter::from_fn(|| {
+        let mut text = texts.recv().ok()?;
         while let Ok(newer) = texts.try_recv() {
             text = newer;
         }
-        let _ = write(path, &text);
-    }
+        Some(text)
+    })
 }
 
 /// Writes `text` at `path` through a file of its own next to it, with the
@@ -422,6 +432,21 @@ mod tests {
         drop(saver);
         assert_eq!(read(&path), session("resumed").to_toml());
         let _ = fs::remove_dir_all(&folder);
+    }
+
+    #[test]
+    fn of_the_texts_that_came_meanwhile_only_the_last_one_is_written() {
+        let (texts, received) = mpsc::channel();
+        let mut chosen = latest(&received);
+        for text in ["a", "b", "c"] {
+            texts.send(text.to_owned()).unwrap();
+        }
+        assert_eq!(chosen.next().as_deref(), Some("c"));
+        texts.send("d".to_owned()).unwrap();
+        assert_eq!(chosen.next().as_deref(), Some("d"));
+        // Once the window sends no more, the thread ends.
+        drop(texts);
+        assert_eq!(chosen.next(), None);
     }
 
     #[test]

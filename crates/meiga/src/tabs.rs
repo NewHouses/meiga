@@ -3451,8 +3451,10 @@ mod tests {
             }
         );
         // One of Windows that starts with /, which the file would take for
-        // one of Linux, is none.
+        // one of Linux, is none; and so is an empty one.
         pwsh.set_folder(taken(windows("/odd")), HOME);
+        assert_eq!(pwsh.saved(None).folder, None);
+        pwsh.folder = Some(windows(""));
         assert_eq!(pwsh.saved(None).folder, None);
         // One of Linux, with the distribution that its bash said, if it said
         // it.
@@ -3477,6 +3479,10 @@ mod tests {
                 distribution: Some("Ubuntu".to_owned()),
             })
         );
+        // One of Linux that does not start with /, which the file would take
+        // for one of Windows, is none.
+        ubuntu.folder = Some(linux("home/ana"));
+        assert_eq!(ubuntu.saved(None).folder, None);
         // The program of the command line of meiga: its command line, as it
         // gave it.
         let line = tab(Launch::command_line(
