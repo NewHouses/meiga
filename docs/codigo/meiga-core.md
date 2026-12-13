@@ -21034,7 +21034,7 @@ cargo bench -p meiga-core --bench saved
   Reading the file (subphase 7.2)                        …  …–…
 ```
 
-**Na CI**, o paso *Check the session measurement* do job `windows` execútao con `--locked`, despois da medida do escáner, e mostra os números sen xulgalos: falla só se o texto non se le coma a sesión, coma di o seu comentario ([Código › GitHub › Job `windows`](github.md#job-windows)). O que mediu na CI: @@BANCO-7.1@@.
+**Na CI**, o paso *Check the session measurement* do job `windows` execútao con `--locked`, despois da medida do escáner, e mostra os números sen xulgalos: falla só se o texto non se le coma a sesión, coma di o seu comentario ([Código › GitHub › Job `windows`](github.md#job-windows)). O que mediu na CI: na execución manual da rama (49160043129), co código de `2c12d10`: con 1 tab, 194 bytes, facer o texto, 0,352 µs; facelo e velo igual ao último, 0,354 µs; ou distinto, e copialo para o fío, 0,370 µs; e lelo, coma na 7.2, 1,509 µs; e con 30 tabs, 3 188 bytes, 5,404, 5,147, 5,212 e 25,600 µs.
 
 ## `crates/meiga-core/examples/replay.rs`
 
