@@ -1730,6 +1730,10 @@ fn placement_of(placement: &WINDOWPLACEMENT) -> Placement {
     };
     let maximized = match placement.showCmd {
         show if show == SW_SHOWMAXIMIZED as u32 => true,
+        // Microsoft says that the flags that GetWindowPlacement gives are
+        // always zero, but Windows gives this one to a window that was
+        // maximized before it was minimized, which tools/check-session.ps1
+        // checks (ADR 0049).
         show if show == SW_SHOWMINIMIZED as u32 => placement.flags & WPF_RESTORETOMAXIMIZED != 0,
         _ => false,
     };
