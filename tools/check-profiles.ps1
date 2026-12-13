@@ -1423,10 +1423,10 @@ function Get-Versions([string[]]$Names, [bool]$Preview) {
 }
 
 # The first PowerShell 7 that is installed, as meiga finds it (see
-# crates/meiga-win/src/profiles.rs) with its LOCALAPPDATA, or nothing.
+# crates/meiga-win/src/profiles.rs) with the LOCALAPPDATA that the check
+# gives it, or nothing.
 function Get-PowerShell {
     $programFiles = [Environment]::GetEnvironmentVariable('ProgramFiles')
-    $local = $localappdata
     $user = [Environment]::GetEnvironmentVariable('USERPROFILE')
     $installed = "$programFiles\PowerShell"
     # Only folders, and not links to them.
@@ -1437,10 +1437,10 @@ function Get-PowerShell {
     }
     $paths = @(
         Get-Versions $folders $false | ForEach-Object { "$installed\$_\pwsh.exe" }
-        if ($local) { "$local\Microsoft\WindowsApps\Microsoft.PowerShell_8wekyb3d8bbwe\pwsh.exe" }
+        "$localappdata\Microsoft\WindowsApps\Microsoft.PowerShell_8wekyb3d8bbwe\pwsh.exe"
         if ($user) { "$user\scoop\apps\pwsh\current\pwsh.exe"; "$user\.dotnet\tools\pwsh.exe" }
         Get-Versions $folders $true | ForEach-Object { "$installed\$_\pwsh.exe" }
-        if ($local) { "$local\Microsoft\WindowsApps\Microsoft.PowerShellPreview_8wekyb3d8bbwe\pwsh.exe" }
+        "$localappdata\Microsoft\WindowsApps\Microsoft.PowerShellPreview_8wekyb3d8bbwe\pwsh.exe"
     )
     $paths | Where-Object { $api::IsFile($_) } | Select-Object -First 1
 }
@@ -1581,11 +1581,9 @@ function Get-SingleQuoted([string]$Text) {
 # The arguments that make a PowerShell without arguments load the shell
 # integration of meiga, as meiga writes them after its command line (see
 # crates/meiga-core/src/shell.rs): the script that it writes in the folder
-# of the local data of the user, if it has a whole path, as meiga does.
+# meiga of the LOCALAPPDATA that the check gives it.
 function Get-Integration {
-    $local = $localappdata
-    if (-not $local -or -not [IO.Path]::IsPathFullyQualified($local)) { return '' }
-    " -NoExit -Command `"try { . $(Get-SingleQuoted "$local\meiga\meiga.ps1") } catch {}`""
+    " -NoExit -Command `"try { . $(Get-SingleQuoted "$localappdata\meiga\meiga.ps1") } catch {}`""
 }
 
 # The profiles that meiga finds, in the order of its menu, without a
