@@ -315,7 +315,7 @@ impl Reader<'_> {
         let (mut groups, mut tabs) = (Some(Vec::new()), Some(Vec::new()));
         for (key, value) in table {
             match key.get_ref().as_ref() {
-                "version" => version = Some(self.version(key, value)),
+                "version" => version = Some((self.integer(key, value), value.span())),
                 "window" => window = Some(self.window(key, value)),
                 "group" => groups = self.groups(key, value),
                 "tab" => tabs = self.tabs(key, value),
@@ -330,12 +330,21 @@ impl Reader<'_> {
             self.problems
                 .push(Problem::new(None, "`[window]` is missing"));
         }
-        // A file of another version is for another meiga: its other checks
-        // would only tell what that meiga reads.
-        let version = version.flatten();
-        if version.is_some_and(|version| version != VERSION) {
+        // A file of another version is for another meiga: its other problems,
+        // also the ones before its version, would only tell what that meiga
+        // reads.
+        if let Some((Some(found), span)) = &version
+            && *found != VERSION
+        {
+            let (found, span) = (*found, span.clone());
+            self.problems.clear();
+            self.problem(
+                span,
+                format!("this meiga reads version {VERSION} of the file, not {found}"),
+            );
             return None;
         }
+        let version = version.and_then(|(version, _)| version);
         // The checks across the tables, with what the file has, also when
         // some of it is wrong: the problem told is the first one of the
         // file, wherever it is.
@@ -360,19 +369,6 @@ impl Reader<'_> {
             tabs: tabs?,
             active: active?,
         })
-    }
-
-    /// The version of the file, if it is an integer; another one than the
-    /// one that this meiga reads has its problem.
-    fn version(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<i64> {
-        let version = self.integer(key, value)?;
-        if version != VERSION {
-            self.problem(
-                value.span(),
-                format!("this meiga reads version {VERSION} of the file, not {version}"),
-            );
-        }
-        Some(version)
     }
 
     /// The table `[window]`.

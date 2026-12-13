@@ -368,10 +368,15 @@ fn another_version_is_refused() {
         problem(&changed("version = 1", "version = 0")),
         "Line 1, column 11: this meiga reads version 1 of the file, not 0"
     );
-    // Before the other problems of a file of another version.
+    // Before the other problems of a file of another version, also the ones
+    // before its version.
     assert_eq!(
         problem(&changed("version = 1", "version = 2\ntheme = 'dark'")),
         "Line 1, column 11: this meiga reads version 1 of the file, not 2"
+    );
+    assert_eq!(
+        problem(&changed("version = 1", "theme = 'dark'\nversion = 2")),
+        "Line 2, column 11: this meiga reads version 1 of the file, not 2"
     );
     assert_eq!(
         problem(&changed("version = 1", "version = '1'")),
