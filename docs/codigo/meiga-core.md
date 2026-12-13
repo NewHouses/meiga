@@ -5265,7 +5265,7 @@ pub const ALL: [Self; 8] = [
 ];
 ```
 
-- **`GroupColor`**: a cor dun grupo. Son as cores de Chrome sen o seu gris, na orde na que Chrome as dá aos grupos novos, coma di o seu comentario: azul, morado, rosa, vermello, laranxa, amarelo, verde e cian (decisión 3, decidido contigo). Chrome ten nove, co gris ao final desa orde; as súas primeiras oito tiñan o gris e non a laranxa (ADR 0044, Alternativas). Os seus RGB, para debuxalas, chegarán na 6.2.
+- **`GroupColor`**: a cor dun grupo. Son as cores de Chrome sen o seu gris, na orde na que Chrome as dá aos grupos novos, coma di o seu comentario: azul, morado, rosa, vermello, laranxa, amarelo, verde e cian (decisión 3, decidido contigo). Chrome ten nove, co gris ao final desa orde; as súas primeiras oito tiñan o gris e non a laranxa (ADR 0044, Alternativas). Os seus RGB, para debuxalas, chegaron na 6.2 ([Código › meiga › `group_color`](meiga.md#a-fonte-e-as-cores)).
 - **`ALL`**: a paleta, nesa orde, a mesma das variantes: o número de cada cor, `color as usize`, é a súa posición, de 0 a 7. `next` e `from_name` percórrena.
 - Os `derive`: `Clone` e `Copy`, unha cor cópiase coma un número; `Debug`; `PartialEq` e `Eq`, compáranse; e `Hash`.
 
