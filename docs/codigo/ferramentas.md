@@ -1227,12 +1227,15 @@ function Send-Key([string]$Key) {
         foreach ($down in $modifierKeys[$modifier]) { $state[$down] = 0x80 }
     }
     if (-not $api::SetKeyboardState($state)) { … }
+    # With Alt and without Ctrl, and for F10, Windows sends the system key
+    # messages.
     $alt = $parts -contains 'Alt'
     $message = if ($alt -or $code -eq $VK_F10) { $WM_SYSKEYDOWN } else { $WM_KEYDOWN }
     $scan = $api::MapVirtualKeyExW($code, $MAPVK_VK_TO_VSC, $keyboard)
     [long]$bits = 1 -bor ($scan -shl 16)
     if ($extendedKeys -contains $code) { $bits = $bits -bor (1 -shl 24) }
     if ($alt) { $bits = $bits -bor (1 -shl 29) }
+    # Going up: the key was down (bit 30), and goes up (bit 31).
     $up = $bits -bor 0xC0000000L
     if (-not $api::PostMessageW($window, $message, [UIntPtr]::new($code), [IntPtr]::new($bits)) -or
         -not $api::PostMessageW($window, $message + 1, [UIntPtr]::new($code), [IntPtr]::new($up))) { … }
@@ -1275,6 +1278,8 @@ function Send-Key([string]$Key) {
         $reads = @($case.Reads)
         foreach ($key in @($case.Press)) {
             Send-Key $key
+            # A dead key: wait until it is read, before the next key needs
+            # other modifiers.
             $expected = [Math]::Min($expected + 1, $reads.Count)
             $null = Wait-Lines ($start + $expected)
         }
@@ -1310,6 +1315,7 @@ finally {
         $null = $api::AttachThreadInput($api::GetCurrentThreadId(), $thread, $false)
     }
     if ($process) {
+        # Put back the layout before the window goes away.
         if ($previous -ne [IntPtr]::Zero -and -not $process.HasExited) {
             $null = $api::PostMessageW($window, $WM_INPUTLANGCHANGEREQUEST, [UIntPtr]::Zero, $previous)
             Start-Sleep -Milliseconds 200
