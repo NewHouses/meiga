@@ -64,10 +64,12 @@ Last, with a green group with a tab, it checks that:
   so that Windows can end the session, and meiga goes on saving;
 - WM_QUERYENDSESSION saves the session as it is, at once, and then meiga
   saves nothing: a move of the window is not written; WM_ENDSESSION with
-  the end cancelled saves again; and, with the end going on, the window
-  answers WM_ENDSESSION once the session is written, and nothing more is
-  written, not even when the window closes; and meiga.exe ends with exit
-  code 0.
+  the end cancelled saves again; with the window minimized and the first
+  tab hidden, WM_QUERYENDSESSION saves the folder that its program gives,
+  which no frame takes, before the 2 s; and, with the end going on, the
+  window answers WM_ENDSESSION once the session is written, and nothing
+  more is written, not even when the window closes; and meiga.exe ends
+  with exit code 0.
 
 meiga never leaves its file session.toml.<process>.tmp next to the session.
 
@@ -1199,11 +1201,32 @@ try {
     $saved = Wait-Session (Format-Session $state) 'After WM_ENDSESSION, with the end cancelled'
     Write-Host "OK: WM_ENDSESSION with the end cancelled saves again, also the move of the window that came after WM_QUERYENDSESSION ($(Format-Seconds ($saved.Written - $acted).TotalSeconds) s later)."
 
-    # 15. With the end going on, the window answers WM_ENDSESSION once the
-    # session is written; and then nothing more is written, not even when the
-    # window closes.
-    $null = Move-Window 0 8
+    # 15. With the window minimized, and the first tab hidden, whose program
+    # gives a folder that no frame takes, WM_QUERYENDSESSION saves it before
+    # the 2 s. With the end going on, the window answers WM_ENDSESSION once
+    # the session is written; and then nothing more is written, not even
+    # when the window, restored, moves, nor when it closes.
+    Join-Input
+    try {
+        $from = @(Get-Log).Count
+        Send-Ctrl $VK_2
+        Wait-Drawn $from 'Ctrl+2'
+    }
+    finally {
+        Split-Input
+    }
+    $state.Active = 2
+    Show-Window $SW_MINIMIZE 'minimized'
+    $null = Wait-Session (Format-Session $state) 'After Ctrl+2, which shows the tab of the group, and the window minimized'
+    # Nothing is due any more: whatever came after the save is saved, or
+    # was nothing new.
+    Start-Sleep -Seconds $quietSeconds
+    $acted = [DateTime]::UtcNow
+    Invoke-Order "$esc]9;9;$($folders[0])$esc\" 'give a folder'
+    $state.Tabs[0].Folder = $folders[0]
     $expected = Format-Session $state
+    # Time for meiga to read the folder, which its clock would save 2 s after.
+    Start-Sleep -Seconds 1
     $answer = Send-EndSession $WM_QUERYENDSESSION 0 'WM_QUERYENDSESSION'
     if ($answer -ne 1) {
         throw "The window answered WM_QUERYENDSESSION with $answer instead of 1: Windows could not end the session."
@@ -1213,16 +1236,21 @@ try {
     if (-not $saved -or $saved.Text -cne $expected) {
         throw "When the window answered WM_ENDSESSION, session.toml said:`n$(Show-Session $saved)`ninstead of:`n$expected"
     }
+    $after = ($saved.Written - $acted).TotalSeconds
+    if ($after -ge $twoSeconds) {
+        throw "meiga wrote the session $(Format-Seconds $after) s after the program of the hidden tab gave its folder, and not when the window got WM_QUERYENDSESSION."
+    }
+    Show-Window $SW_RESTORE 'normal'
     $null = Move-Window 0 8
     Start-Sleep -Seconds $quietSeconds
-    Assert-Same $saved 'After WM_ENDSESSION and a move of the window'
+    Assert-Same $saved 'After WM_ENDSESSION, once the window was restored and moved'
     if (-not $process.CloseMainWindow()) {
         throw "Could not ask the window of $exe to close."
     }
     Wait-Exit 'its window was asked to close, after WM_ENDSESSION'
     Assert-Same $saved 'After WM_ENDSESSION, once the window closed'
     Assert-NoTemporary 'Once the window closed, after WM_ENDSESSION'
-    Write-Host "OK: with the end of the session going on, the window answers WM_ENDSESSION once the session is written, and nothing more is written, neither a move of the window ($quietSeconds s) nor when the window closes; and $exe ends with exit code 0."
+    Write-Host "OK: with the window minimized and the first tab hidden, WM_QUERYENDSESSION saves the folder that its program gave, which no frame took, before the 2 s ($(Format-Seconds $after) s later); with the end of the session going on, the window answers WM_ENDSESSION once the session is written, and nothing more is written, neither a move of the window, restored ($quietSeconds s), nor when it closes; and $exe ends with exit code 0."
     $passed = $true
 }
 finally {
