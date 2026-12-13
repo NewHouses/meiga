@@ -4,30 +4,27 @@ Checks the panel of the explorer of meiga.exe, with the keyboard and with the
 mouse: where it opens, what each change draws, where it goes, the keys that it
 keeps from the program, and when it closes.
 
-.DESCRIPTION
-Makes a folder with folders and files in the temporary folder, and starts
-meiga.exe there, with its frame log (--trace-frames) and, in its first tab, a
-PowerShell script that does one step at a time, when this check tells it to,
-and reports it in a file. The copies of the tab run the same script, with the
-same arguments: they tell the terminal that their shell is in a folder of the
-folder of the check (OSC 9;9), give their tab a title, tell it in a file of
+.DESCRIPTION Makes a folder with folders and files in the temporary folder, and
+starts meiga.exe there, with its frame log (--trace-frames) and, in its first
+tab, a PowerShell script that does one step at a time, when this check tells it
+to, and reports it in a file. The copies of the tab run the same script, with
+the same arguments: they tell the terminal that their shell is in a folder of
+the folder of the check (OSC 9;9), give their tab a title, tell it in a file of
 their own, and end with exit code 0 when the check says so. While the event
-<Name>-shell is there, a copy runs instead an interactive PowerShell, with
-the shell integration of meiga, from %LOCALAPPDATA%\meiga, whose prompt
-writes its folder in a file, and whose history goes to another one: what
-meiga writes at its prompt.
-The folder of the check has five entries, the folders first: beta, with one
-file, empty, locked, which nobody can list, many, with 60 files, and
-notes.md; and hidden, a hidden folder, with a folder of one file. Out of
-the hidden folder, no name below the folder has the letters that the check
-types to filter it.
-The check posts mouse and key messages to the window, at the places of the
-layouts of the bar and of the panel, which it computes as meiga does (ADR
-0020 and ADR 0038): only the width of the cells of the text of the bar,
-which depends on the font, comes from the frame that opens the menu of the
-tab. It sees what the panel shows by what each change draws: a selection that
-moves draws its two rows, and none at the first or the last entry. It checks
-that:
+<Name>-shell is there, a copy runs instead an interactive PowerShell, with the
+shell integration of meiga, from the folder meiga in the LOCALAPPDATA of its
+own that the check gives it, whose prompt writes its folder in a file, and
+whose history goes to another one: what meiga writes at its prompt. The folder
+of the check has five entries, the folders first: beta, with one file, empty,
+locked, which nobody can list, many, with 60 files, and notes.md; and hidden, a
+hidden folder, with a folder of one file. Out of the hidden folder, no name
+below the folder has the letters that the check types to filter it. The check
+posts mouse and key messages to the window, at the places of the layouts of the
+bar and of the panel, which it computes as meiga does (ADR 0020 and ADR 0038):
+only the width of the cells of the text of the bar, which depends on the font,
+comes from the frame that opens the menu of the tab. It sees what the panel
+shows by what each change draws: a selection that moves draws its two rows, and
+none at the first or the last entry. It checks that:
 
 - the button of the explorer, on the left of the bar, opens the panel at the
   folder of the tab, where meiga started its program: over the left of the
@@ -831,9 +828,13 @@ if ($folder -notmatch '^[A-Za-z]:\\') {
 Set-Content -LiteralPath $script -Value $program -Encoding utf8NoBOM
 # meiga reads its configuration from %APPDATA%\meiga\config.toml: an empty
 # folder instead gives it its default values, whatever the user has there.
-# The programs in its tabs get that folder too.
+# And it saves its session in %LOCALAPPDATA%\meiga\session.toml (ADR
+# 0049): a folder of its own keeps the one of the user as it is.
+# The programs in its tabs get those folders too.
 $appdata = Join-Path $temp "$name-appdata"
 $null = New-Item -ItemType Directory -Force -Path $appdata
+$localappdata = Join-Path $temp "$name-local"
+$null = New-Item -ItemType Directory -Force -Path $localappdata
 Remove-Item -LiteralPath $reports -ErrorAction SilentlyContinue
 $go = [Threading.EventWaitHandle]::new($false, [Threading.EventResetMode]::AutoReset, "$name-go")
 $done = [Threading.EventWaitHandle]::new($false, [Threading.EventResetMode]::AutoReset, "$name-done")
@@ -1653,6 +1654,7 @@ $info.UseShellExecute = $false
 # meiga starts its program in its own folder: the panel opens there.
 $info.WorkingDirectory = $folder
 $info.Environment['APPDATA'] = $appdata
+$info.Environment['LOCALAPPDATA'] = $localappdata
 foreach ($argument in '--trace-frames', $log, 'pwsh', '-NoLogo', '-NoProfile', '-NonInteractive',
     '-ExecutionPolicy', 'Bypass', '-File', $script, '-Name', $name, '-Log', $reports, '-Folder', $folder) {
     $info.ArgumentList.Add($argument)
@@ -2383,7 +2385,7 @@ try {
     Wait-Quiet 400
     $prompts = "$reports.prompts"
     $history = "$reports.history"
-    $integration = Join-Path $env:LOCALAPPDATA 'meiga\meiga.ps1'
+    $integration = Join-Path $localappdata 'meiga\meiga.ps1'
     if (-not (Test-Path -LiteralPath $integration)) {
         throw "$exe did not write its shell integration to $integration."
     }
@@ -2695,6 +2697,7 @@ finally {
     }
     Remove-Item -LiteralPath $script -ErrorAction SilentlyContinue
     Remove-Item -LiteralPath $appdata -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $localappdata -Recurse -Force -ErrorAction SilentlyContinue
     Remove-Item -Path "$reports.*" -ErrorAction SilentlyContinue
     if ($passed) {
         Remove-Item -LiteralPath $log, $reports -ErrorAction SilentlyContinue

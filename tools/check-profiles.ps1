@@ -9,13 +9,15 @@ and with the mouse.
 Starts meiga.exe with its frame log (--trace-frames), in a folder of its own,
 and with an APPDATA of its own, whose config.toml makes Probe the default
 profile: a PowerShell script that runs in another folder, whose name has a
-letter that is not ASCII. The file also hides Command Prompt, and has two
-errors: a key that meiga does not know, and a value that is neither true nor
-false. meiga gets the variables of Windows Terminal, and other values for the
-ones that it sets for its programs. The first tab runs the script, which
-does one step at a time, when this check tells it to, and reports it in a
-file; the other tabs of Probe only report their folder and their variables
-in a file of their own, and wait until their tab closes.
+letter that is not ASCII. meiga gets a LOCALAPPDATA of its own too, where it
+writes the scripts of its shell integration and saves its session (ADR 0049).
+The file also hides Command Prompt, and has two errors: a key that meiga does
+not know, and a value that is neither true nor false. meiga gets the variables
+of Windows Terminal, and other values for the ones that it sets for its
+programs. The first tab runs the script, which does one step at a time, when
+this check tells it to, and reports it in a file; the other tabs of Probe only
+report their folder and their variables in a file of their own, and wait until
+their tab closes.
 
 The check finds the shells that are installed as meiga does (see
 crates/meiga-win/src/profiles.rs): in the folders where their installers put
@@ -34,13 +36,13 @@ depends on the font, comes from the frame that opens it. It checks that:
   while it starts as an administrator, "Administrator: " and the path of its
   program, as a console leaves it, does not show, and the tab keeps its
   label (ADR 0036);
-- the first tab runs Probe, with the variables of its command line and of
-  its folder expanded, in its folder. Its program gets TERM_PROGRAM=meiga,
+- the first tab runs Probe, with the variables of its command line and of its
+  folder expanded, in its folder. Its program gets TERM_PROGRAM=meiga,
   TERM_PROGRAM_VERSION with the version of meiga, and COLORTERM=truecolor,
-  instead of the values that meiga had, and MEIGA_BASH, with the path of
-  the script of bash, %LOCALAPPDATA%\meiga\meiga.bash (ADR 0035); WSLENV
-  with them, MEIGA_BASH as a path (/p), and without the variables of
-  Windows Terminal; and neither WT_SESSION nor WT_PROFILE_ID;
+  instead of the values that meiga had, and MEIGA_BASH, with the path of the
+  script of bash, meiga\meiga.bash in that LOCALAPPDATA (ADR 0035); WSLENV with
+  them, MEIGA_BASH as a path (/p), and without the variables of Windows
+  Terminal; and neither WT_SESSION nor WT_PROFILE_ID;
 - Ctrl+Shift+Space opens the menu of the profiles below the button + and
   the one of the profiles, and the frame draws only the menu: the profiles
   that the check finds, but Command Prompt, and Probe at the end, as wide as
@@ -57,8 +59,8 @@ depends on the font, comes from the frame that opens it. It checks that:
   whose program runs the command line that the check expects, in the home
   folder of the user: WSL with --cd "~", in the one of Linux, and the
   PowerShells with the arguments that load the shell integration of meiga,
-  %LOCALAPPDATA%\meiga\meiga.ps1 (ADR 0033). Ctrl+Shift+W closes it, and its
-  program ends;
+  meiga\meiga.ps1 in that LOCALAPPDATA (ADR 0033). Ctrl+Shift+W closes it, and
+  its program ends;
 - the button + opens a tab with Probe, the default profile, and Duplicate
   tab copies it, with the same command line and the same folder;
 - meiga.exe ends with exit code 0 when its window closes;
@@ -655,7 +657,7 @@ $out = [Console]::Out
 # The cursor is hidden, so that it never blinks.
 $out.Write("$e[?25l")
 $report = [ordered]@{ pid = $PID }
-foreach ($variable in 'TERM_PROGRAM', 'TERM_PROGRAM_VERSION', 'COLORTERM', 'WSLENV', 'MEIGA_BASH', 'WT_SESSION', 'WT_PROFILE_ID', 'APPDATA') {
+foreach ($variable in 'TERM_PROGRAM', 'TERM_PROGRAM_VERSION', 'COLORTERM', 'WSLENV', 'MEIGA_BASH', 'WT_SESSION', 'WT_PROFILE_ID', 'APPDATA', 'LOCALAPPDATA') {
     $report[$variable] = [Environment]::GetEnvironmentVariable($variable)
 }
 $json = ConvertTo-Json $report -Compress
@@ -711,18 +713,20 @@ $null = $go.WaitOne()
 '@
 
 $name = "meiga-check-profiles-$PID"
-# All the files of the check, with the APPDATA of meiga, and the folder of
-# Probe, whose name has a letter that is not ASCII: an n with a tilde. With
-# the long names of the folders, which .NET gives as the current one.
+# All the files of the check, with the APPDATA and the LOCALAPPDATA of
+# meiga, and the folder of Probe, whose name has a letter that is not ASCII:
+# an n with a tilde. With the long names of the folders, which .NET gives as
+# the current one.
 $work = Join-Path ($api::LongPathOf([IO.Path]::GetTempPath())) $name
 $appdata = Join-Path $work 'appdata'
+$localappdata = Join-Path $work 'local'
 $config = Join-Path $appdata 'meiga\config.toml'
 $probeFolder = Join-Path $work "the folder $([char]0x00F1)"
 $script = Join-Path $work 'probe.ps1'
 $reports = Join-Path $work 'reports.txt'
 $log = Join-Path $work 'frames.csv'
 Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
-$null = New-Item -ItemType Directory -Force -Path (Split-Path $config), $probeFolder
+$null = New-Item -ItemType Directory -Force -Path (Split-Path $config), $probeFolder, $localappdata
 Set-Content -LiteralPath $script -Value $program -Encoding utf8NoBOM
 
 # The configuration: Probe, with a variable of meiga in its command line and
@@ -769,12 +773,13 @@ $probeProfile = [pscustomobject]@{
     Folder = $probeFolder
 }
 
-# What meiga gets: its APPDATA and the folder of the check, the variables of
-# Windows Terminal, and other values for the ones of a terminal, as in a
-# terminal that Windows Terminal or VS Code starts. WSLENV passes some of them
-# to WSL, with their flags.
+# What meiga gets: its APPDATA, its LOCALAPPDATA and the folder of the check,
+# the variables of Windows Terminal, and other values for the ones of a
+# terminal, as in a terminal that Windows Terminal or VS Code starts. WSLENV
+# passes some of them to WSL, with their flags.
 $given = [ordered]@{
     APPDATA = $appdata
+    LOCALAPPDATA = $localappdata
     MEIGA_CHECK_WORK = $work
     WT_SESSION = '0a2c4f1e-6b3d-4e5f-8a7b-9c0d1e2f3a4b'
     WT_PROFILE_ID = '{61c54bbd-c2c6-5271-96e7-009a87ff44bf}'
@@ -790,10 +795,11 @@ $expectedVariables = [ordered]@{
     TERM_PROGRAM_VERSION = $version
     COLORTERM = 'truecolor'
     WSLENV = 'COLORTERM/u:MEIGA_CHECK_WORK/p:TERM_PROGRAM:TERM_PROGRAM_VERSION:MEIGA_BASH/p'
-    MEIGA_BASH = "$([Environment]::GetEnvironmentVariable('LOCALAPPDATA'))\meiga\meiga.bash"
+    MEIGA_BASH = "$localappdata\meiga\meiga.bash"
     WT_SESSION = $null
     WT_PROFILE_ID = $null
     APPDATA = $appdata
+    LOCALAPPDATA = $localappdata
 }
 
 $go = [Threading.EventWaitHandle]::new($false, [Threading.EventResetMode]::AutoReset, "$name-go")
@@ -1417,10 +1423,10 @@ function Get-Versions([string[]]$Names, [bool]$Preview) {
 }
 
 # The first PowerShell 7 that is installed, as meiga finds it (see
-# crates/meiga-win/src/profiles.rs), or nothing.
+# crates/meiga-win/src/profiles.rs) with its LOCALAPPDATA, or nothing.
 function Get-PowerShell {
     $programFiles = [Environment]::GetEnvironmentVariable('ProgramFiles')
-    $local = [Environment]::GetEnvironmentVariable('LOCALAPPDATA')
+    $local = $localappdata
     $user = [Environment]::GetEnvironmentVariable('USERPROFILE')
     $installed = "$programFiles\PowerShell"
     # Only folders, and not links to them.
@@ -1577,7 +1583,7 @@ function Get-SingleQuoted([string]$Text) {
 # crates/meiga-core/src/shell.rs): the script that it writes in the folder
 # of the local data of the user, if it has a whole path, as meiga does.
 function Get-Integration {
-    $local = [Environment]::GetEnvironmentVariable('LOCALAPPDATA')
+    $local = $localappdata
     if (-not $local -or -not [IO.Path]::IsPathFullyQualified($local)) { return '' }
     " -NoExit -Command `"try { . $(Get-SingleQuoted "$local\meiga\meiga.ps1") } catch {}`""
 }

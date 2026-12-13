@@ -14,7 +14,10 @@ DLLs into the file cache, so the results describe a normal start and not the
 first one after a reboot.
 
 Every run gets an empty folder as APPDATA, so that meiga has its default
-values, whatever %APPDATA%\meiga\config.toml has.
+values, whatever %APPDATA%\meiga\config.toml has; and all of them the same
+folder of their own as LOCALAPPDATA, where meiga saves its session, and writes
+the scripts of its shell integration only in the first run, as on a computer
+where it already ran.
 
 Prints the lowest, median, 95th percentile and highest times, and saves every
 run as CSV in .perf\, which git ignores because the times describe this
@@ -105,6 +108,7 @@ function Measure-Start {
     $info = [Diagnostics.ProcessStartInfo]::new($Path)
     $info.UseShellExecute = $false
     $info.Environment['APPDATA'] = $appdata
+    $info.Environment['LOCALAPPDATA'] = $localappdata
     $clock = [Diagnostics.Stopwatch]::StartNew()
     $process = [Diagnostics.Process]::Start($info)
     try {
@@ -143,8 +147,12 @@ function Measure-Start {
 
 # meiga reads its configuration from %APPDATA%\meiga\config.toml: an empty
 # folder instead gives it its default values, whatever the user has there.
+# And it saves its session in %LOCALAPPDATA%\meiga\session.toml (ADR
+# 0049): a folder of its own keeps the one of the user as it is.
 $appdata = Join-Path ([IO.Path]::GetTempPath()) "meiga-measure-startup-$PID-appdata"
 $null = New-Item -ItemType Directory -Force -Path $appdata
+$localappdata = Join-Path ([IO.Path]::GetTempPath()) "meiga-measure-startup-$PID-local"
+$null = New-Item -ItemType Directory -Force -Path $localappdata
 try {
     Write-Host "Starting $exe $Warmup + $Runs times..."
     for ($run = 1; $run -le $Warmup; $run++) {
@@ -157,6 +165,7 @@ try {
 }
 finally {
     Remove-Item -LiteralPath $appdata -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $localappdata -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 # Nearest-rank percentile of the sorted times.

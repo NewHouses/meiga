@@ -6,17 +6,18 @@ a program that cannot start, leaves the tab, which tells it, and then Enter
 starts the program again, and Ctrl+D closes the tab.
 
 .DESCRIPTION
-Starts meiga.exe with its frame log (--trace-frames) and an APPDATA of its
-own, whose config.toml has two profiles, Probe, the default one, and Later,
-which run the same PowerShell script, Later in a folder that is not there at
-first; and hides the shells that meiga finds. The script of each tab writes
-its folder and the size of its console in a file of its own, and in another
-one the keys that its program gets; it writes the text that the check gives
-it, and it ends when the check tells it to, with an exit code, after some
-text or none. A window narrower than 1015 pixels at a scale of 100 %, as
-the one that meiga opens in CI, gets that width, as in check-manytabs.ps1,
-so that the five tabs of the first step fit in the bar, beside the button
-of the explorer, without scrolling it.
+Starts meiga.exe with its frame log (--trace-frames) and an APPDATA of its own,
+whose config.toml has two profiles, Probe, the default one, and Later, which
+run the same PowerShell script, Later in a folder that is not there at first;
+and hides the shells that meiga finds. meiga gets a LOCALAPPDATA of its own
+too, where it saves its session (ADR 0049). The script of each tab writes its
+folder and the size of its console in a file of its own, and in another one the
+keys that its program gets; it writes the text that the check gives it, and it
+ends when the check tells it to, with an exit code, after some text or none. A
+window narrower than 1015 pixels at a scale of 100 %, as the one that meiga
+opens in CI, gets that width, as in check-manytabs.ps1, so that the five tabs
+of the first step fit in the bar, beside the button of the explorer, without
+scrolling it.
 
 The check reads the lines of the terminal with a triple click, which copies
 them to the clipboard, and types the keys as check-shortcuts.ps1 does. The
@@ -871,10 +872,12 @@ while ($true) {
 '@
 
 $name = "meiga-check-exit-$PID"
-# All the files of the check, with the APPDATA of meiga. With the long names
-# of the folders, which .NET gives as the current one.
+# All the files of the check, with the APPDATA and the LOCALAPPDATA of
+# meiga. With the long names of the folders, which .NET gives as the
+# current one.
 $work = Join-Path ($api::LongPathOf([IO.Path]::GetTempPath())) $name
 $appdata = Join-Path $work 'appdata'
+$localappdata = Join-Path $work 'local'
 $config = Join-Path $appdata 'meiga\config.toml'
 $script = Join-Path $work 'probe.ps1'
 $log = Join-Path $work 'frames.csv'
@@ -907,7 +910,7 @@ switch ($kind) {
     }
 }
 
-$null = New-Item -ItemType Directory -Force -Path (Split-Path $config)
+$null = New-Item -ItemType Directory -Force -Path (Split-Path $config), $localappdata
 Set-Content -LiteralPath $script -Value $program -Encoding utf8NoBOM
 
 # The names of the shells that meiga finds (see
@@ -1729,6 +1732,7 @@ $info = [Diagnostics.ProcessStartInfo]::new($Path)
 $info.UseShellExecute = $false
 $info.WorkingDirectory = $work
 $info.Environment['APPDATA'] = $appdata
+$info.Environment['LOCALAPPDATA'] = $localappdata
 $info.Environment['MEIGA_CHECK_WORK'] = $work
 $info.ArgumentList.Add('--trace-frames')
 $info.ArgumentList.Add($log)
@@ -2118,6 +2122,7 @@ try {
     $info.UseShellExecute = $false
     $info.WorkingDirectory = $work
     $info.Environment['APPDATA'] = $appdata
+    $info.Environment['LOCALAPPDATA'] = $localappdata
     foreach ($argument in '--trace-frames', $log, 'cmd', '/c', 'exit', '0') {
         $info.ArgumentList.Add($argument)
     }
@@ -2153,6 +2158,7 @@ try {
     $info.UseShellExecute = $false
     $info.WorkingDirectory = $work
     $info.Environment['APPDATA'] = $appdata
+    $info.Environment['LOCALAPPDATA'] = $localappdata
     $info.Environment['MEIGA_CHECK_WORK'] = $work
     foreach ($argument in @('--trace-frames', $log, '--') + $closerArguments) {
         $info.ArgumentList.Add($argument)

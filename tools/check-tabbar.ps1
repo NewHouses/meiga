@@ -417,9 +417,13 @@ $script = Join-Path $temp "$name.ps1"
 Set-Content -LiteralPath $script -Value $program -Encoding utf8NoBOM
 # meiga reads its configuration from %APPDATA%\meiga\config.toml: an empty
 # folder instead gives it its default values, whatever the user has there.
-# The programs in its tabs get that folder too.
+# And it saves its session in %LOCALAPPDATA%\meiga\session.toml (ADR
+# 0049): a folder of its own keeps the one of the user as it is.
+# The programs in its tabs get those folders too.
 $appdata = Join-Path ([IO.Path]::GetTempPath()) "$name-appdata"
 $null = New-Item -ItemType Directory -Force -Path $appdata
+$localappdata = Join-Path ([IO.Path]::GetTempPath()) "$name-local"
+$null = New-Item -ItemType Directory -Force -Path $localappdata
 Remove-Item -LiteralPath $reports -ErrorAction SilentlyContinue
 $go = [Threading.EventWaitHandle]::new($false, [Threading.EventResetMode]::AutoReset, "$name-go")
 $done = [Threading.EventWaitHandle]::new($false, [Threading.EventResetMode]::AutoReset, "$name-done")
@@ -828,6 +832,7 @@ function Clear-Highlight($Bar) {
 $info = [Diagnostics.ProcessStartInfo]::new($Path)
 $info.UseShellExecute = $false
 $info.Environment['APPDATA'] = $appdata
+$info.Environment['LOCALAPPDATA'] = $localappdata
 foreach ($argument in '--trace-frames', $log, 'pwsh', '-NoLogo', '-NoProfile', '-NonInteractive',
     '-ExecutionPolicy', 'Bypass', '-File', $script, '-Name', $name, '-Log', $reports) {
     $info.ArgumentList.Add($argument)
@@ -1096,6 +1101,7 @@ finally {
     $done.Dispose()
     Remove-Item -LiteralPath $script -ErrorAction SilentlyContinue
     Remove-Item -LiteralPath $appdata -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $localappdata -Recurse -Force -ErrorAction SilentlyContinue
     if ($passed) {
         Remove-Item -LiteralPath $log, $reports -ErrorAction SilentlyContinue
     }

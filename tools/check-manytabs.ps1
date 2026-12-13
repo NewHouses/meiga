@@ -6,14 +6,15 @@ one tab after another without moving, and a hidden tab tells its activity,
 its bell and the end of its program.
 
 .DESCRIPTION
-Starts meiga.exe with its frame log (--trace-frames) and an APPDATA of its
-own, whose config.toml has two profiles, Light, which runs cmd with a hidden
-cursor, and Probe, the default one, which runs a PowerShell script that
-writes the text that the check gives it, and ends when the check tells it
-to; and hides the shells that meiga finds. The window gets a client area of
-1015 x 400 pixels at a scale of 100 %, so that 7 tabs fit in the bar, beside
-the button of the explorer, the buttons + and of the profiles, the room to
-drag the window and the buttons of the window, and 8 do not.
+Starts meiga.exe with its frame log (--trace-frames) and an APPDATA of its own,
+whose config.toml has two profiles, Light, which runs cmd with a hidden cursor,
+and Probe, the default one, which runs a PowerShell script that writes the text
+that the check gives it, and ends when the check tells it to; and hides the
+shells that meiga finds. meiga gets a LOCALAPPDATA of its own too, where it
+saves its session (ADR 0049). The window gets a client area of 1015 x 400
+pixels at a scale of 100 %, so that 7 tabs fit in the bar, beside the button of
+the explorer, the buttons + and of the profiles, the room to drag the window
+and the buttons of the window, and 8 do not.
 
 The check computes the layout of the bar as meiga does (see
 crates/meiga-core/src/ui/tabbar.rs), and follows the tab that is shown by
@@ -417,15 +418,17 @@ while ($true) {
 '@
 
 $name = "meiga-check-manytabs-$PID"
-# All the files of the check, with the APPDATA of meiga. With the long names
-# of the folders, which .NET gives as the current one.
+# All the files of the check, with the APPDATA and the LOCALAPPDATA of
+# meiga. With the long names of the folders, which .NET gives as the
+# current one.
 $work = Join-Path ($api::LongPathOf([IO.Path]::GetTempPath())) $name
 $appdata = Join-Path $work 'appdata'
+$localappdata = Join-Path $work 'local'
 $config = Join-Path $appdata 'meiga\config.toml'
 $script = Join-Path $work 'probe.ps1'
 $log = Join-Path $work 'frames.csv'
 Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
-$null = New-Item -ItemType Directory -Force -Path (Split-Path $config)
+$null = New-Item -ItemType Directory -Force -Path (Split-Path $config), $localappdata
 $utf8 = [Text.UTF8Encoding]::new($false)
 [IO.File]::WriteAllText($script, $program, $utf8)
 
@@ -1368,6 +1371,7 @@ $info = [Diagnostics.ProcessStartInfo]::new($Path)
 $info.UseShellExecute = $false
 $info.WorkingDirectory = $work
 $info.Environment['APPDATA'] = $appdata
+$info.Environment['LOCALAPPDATA'] = $localappdata
 $info.Environment['MEIGA_CHECK_WORK'] = $work
 $info.ArgumentList.Add('--trace-frames')
 $info.ArgumentList.Add($log)

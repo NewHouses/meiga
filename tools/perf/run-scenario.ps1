@@ -43,11 +43,12 @@ meiga...
 Process ids of the terminal, instead of -Name.
 
 .PARAMETER Start
-Instead of -Name, the path of a terminal that runs the program of its
-command line, such as meiga. The script starts it with the scenario as its
-program, measures that process, and closes its window at the end. It starts
-it with an empty folder as APPDATA, so that meiga has its default values,
-whatever %APPDATA%\meiga\config.toml has.
+Instead of -Name, the path of a terminal that runs the program of its command
+line, such as meiga. The script starts it with the scenario as its program,
+measures that process, and closes its window at the end. It starts it with an
+empty folder as APPDATA, so that meiga has its default values, whatever
+%APPDATA%\meiga\config.toml has, and with another one as LOCALAPPDATA, so that
+it saves its session there, and not in %LOCALAPPDATA%\meiga\session.toml.
 
 .PARAMETER Maximized
 With -Start, starts the terminal maximized, as the baseline measured each
@@ -257,11 +258,16 @@ function Start-Terminal {
     $info = [Diagnostics.ProcessStartInfo]::new($Start)
     $info.UseShellExecute = $false
     # meiga reads its configuration from %APPDATA%\meiga\config.toml: an
-    # empty folder instead gives it its default values. The programs in its
-    # tabs get that folder too.
+    # empty folder instead gives it its default values. And it saves its
+    # session in %LOCALAPPDATA%\meiga\session.toml (ADR 0049): a folder of
+    # its own keeps the one of the user as it is. The programs in its tabs get
+    # those folders too.
     $script:appdata = Join-Path ([IO.Path]::GetTempPath()) "meiga-run-scenario-$PID-appdata"
     $null = New-Item -ItemType Directory -Force -Path $appdata
+    $script:localappdata = Join-Path ([IO.Path]::GetTempPath()) "meiga-run-scenario-$PID-local"
+    $null = New-Item -ItemType Directory -Force -Path $localappdata
     $info.Environment['APPDATA'] = $appdata
+    $info.Environment['LOCALAPPDATA'] = $localappdata
     if ($Maximized) {
         $info.WindowStyle = [Diagnostics.ProcessWindowStyle]::Maximized
     }
@@ -276,6 +282,7 @@ function Start-Terminal {
 $windows = [Collections.Generic.List[object]]::new()
 $terminalProcess = $null
 $appdata = $null
+$localappdata = $null
 try {
     if ($Start) {
         $terminalProcess = Start-Terminal
@@ -384,6 +391,7 @@ finally {
     }
     if ($appdata) {
         Remove-Item -LiteralPath $appdata -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $localappdata -Recurse -Force -ErrorAction SilentlyContinue
     }
 }
 
