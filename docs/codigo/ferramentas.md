@@ -734,6 +734,7 @@ O **contexto de escala** da xanela di como escala (ver [Tecnoloxías › Manifes
         }
         Start-Sleep -Milliseconds 100
     }
+    Write-Host "OK: then the program in the terminal and its console end too ($($names -join ', '))."
 }
 finally {
     if (-not $process.HasExited) {
