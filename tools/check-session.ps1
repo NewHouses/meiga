@@ -35,7 +35,9 @@ that:
   program gives, with a single quote, between double quotes, with its
   escapes; Collapse group, in the menu that Ctrl+Shift+G opens, collapses
   "build"; and Ctrl+2, which shows the tab of the red group, makes that tab
-  the active one;
+  the active one, and, as the first event since the last save, which arms
+  the clock of the next one, draws its frame at once, and not when the
+  frame timer is due;
 - the maximized window keeps its rectangle in the file; minimized, it is
   still maximized there, and the folder that the program of the first tab,
   hidden, gives meanwhile goes in it; restored, it is not maximized any
@@ -67,15 +69,16 @@ Last, with a green group with a tab, it checks that:
   the end cancelled saves again; with the window minimized and the first
   tab hidden, WM_QUERYENDSESSION saves the folder that its program gives,
   which no frame takes, before the 2 s; and, with the end going on, the
-  window answers WM_ENDSESSION once the session is written, and nothing
-  more is written, not even when the window closes; and meiga.exe ends
-  with exit code 0.
+  window answers WM_ENDSESSION once the session is written, and the thread
+  that wrote it, "meiga session", has ended; and nothing more is written,
+  not even when the window closes; and meiga.exe ends with exit code 0.
 
 meiga never leaves its file session.toml.<process>.tmp next to the session.
 
-If the pointer of the system is over the window of the first meiga, the
-check moves it out, above the window, and puts it back at the end: the moves
-that Windows makes at its place would take the highlight of the menu.
+If the pointer of the system is over the window of a meiga, the check moves
+it out, above the window, and puts it back where it first was at the end:
+the moves that Windows makes at its place would take the highlight of the
+menu.
 
 It needs PowerShell 7 (pwsh) in the PATH, for the script in the terminal,
 and nobody using the mouse or the keyboard on the window meanwhile: an event
