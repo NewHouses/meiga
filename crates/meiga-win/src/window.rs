@@ -47,13 +47,14 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     SWP_NOZORDER, SetCursor, SetMenuDefaultItem, SetTimer, SetWindowLongPtrW, SetWindowPos,
     SetWindowTextW, ShowWindow, SystemParametersInfoW, TPM_RETURNCMD, TPM_RIGHTBUTTON,
     TrackPopupMenu, TranslateMessage, USER_DEFAULT_SCREEN_DPI, USER_TIMER_MAXIMUM,
-    USER_TIMER_MINIMUM, WINDOWPLACEMENT, WM_CLOSE, WM_DESTROY, WM_DPICHANGED, WM_ENTERMENULOOP,
-    WM_ENTERSIZEMOVE, WM_ERASEBKGND, WM_EXITMENULOOP, WM_EXITSIZEMOVE, WM_GETMINMAXINFO,
-    WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEMOVE, WM_NCCALCSIZE,
-    WM_NCHITTEST, WM_NCLBUTTONDBLCLK, WM_NCLBUTTONDOWN, WM_NCMBUTTONDBLCLK, WM_NCMBUTTONDOWN,
-    WM_NCMOUSELEAVE, WM_NCMOUSEMOVE, WM_NCRBUTTONDBLCLK, WM_NCRBUTTONDOWN, WM_PAINT, WM_QUIT,
-    WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SETCURSOR, WM_SYSCOMMAND, WM_TIMER, WNDCLASSEXW,
-    WPF_RESTORETOMAXIMIZED, WS_OVERLAPPEDWINDOW, WindowFromPoint,
+    USER_TIMER_MINIMUM, WINDOWPLACEMENT, WM_CLOSE, WM_DESTROY, WM_DPICHANGED, WM_ENDSESSION,
+    WM_ENTERMENULOOP, WM_ENTERSIZEMOVE, WM_ERASEBKGND, WM_EXITMENULOOP, WM_EXITSIZEMOVE,
+    WM_GETMINMAXINFO, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEMOVE,
+    WM_NCCALCSIZE, WM_NCHITTEST, WM_NCLBUTTONDBLCLK, WM_NCLBUTTONDOWN, WM_NCMBUTTONDBLCLK,
+    WM_NCMBUTTONDOWN, WM_NCMOUSELEAVE, WM_NCMOUSEMOVE, WM_NCRBUTTONDBLCLK, WM_NCRBUTTONDOWN,
+    WM_PAINT, WM_QUERYENDSESSION, WM_QUIT, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SETCURSOR,
+    WM_SYSCOMMAND, WM_TIMER, WNDCLASSEXW, WPF_RESTORETOMAXIMIZED, WS_OVERLAPPEDWINDOW,
+    WindowFromPoint,
 };
 
 use crate::event::{
@@ -1579,6 +1580,16 @@ unsafe extern "system" fn window_proc(
             }
         }
         WM_TIMER if wparam == FRAME_TIMER_ID => this.frame_timer_due(state),
+        // Before the session of the user ends, the handler takes what it
+        // has to keep, and the window answers that it can end, as
+        // DefWindowProcW does: 0 would tell Windows that meiga stops it.
+        WM_QUERYENDSESSION => {
+            state.dispatch(Event::QueryEndSession);
+            return 1;
+        }
+        WM_ENDSESSION => state.dispatch(Event::EndSession {
+            ending: wparam != 0,
+        }),
         WM_ENTERSIZEMOVE => {
             this.enter_modal_loop();
             state.dispatch(Event::SizeMoveStarted);
@@ -1812,6 +1823,88 @@ mod tests {
             }
             Ok(self.answer)
         }
+    }
+
+    /// Asks again whether the session of the user can end while it handles
+    /// an event, as a message box of it would get it.
+    #[derive(Default)]
+    struct Busy {
+        events: Vec<Event>,
+        /// The answer of the window to the second question.
+        answer: Option<LRESULT>,
+    }
+
+    impl Handler for Busy {
+        fn event(&mut self, window: &Window, event: Event) -> Result<(), HandlerError> {
+            self.events.push(event);
+            if self.answer.is_none() {
+                // SAFETY: the window is of this thread, and the message has
+                // no parameters.
+                let answer = unsafe { SendMessageW(window.handle(), WM_QUERYENDSESSION, 0, 0) };
+                self.answer = Some(answer);
+            }
+            Ok(())
+        }
+
+        fn paint(&mut self, _window: &Window, _dc: HDC, _area: Rect) -> Result<(), HandlerError> {
+            Ok(())
+        }
+    }
+
+    /// Sends `message`, with `wparam`, to `window`, with `handler` as its
+    /// handler, and returns the answer of the window.
+    fn send_to(
+        window: &Window,
+        handler: &mut dyn Handler,
+        message: u32,
+        wparam: WPARAM,
+    ) -> LRESULT {
+        let state = State {
+            window,
+            handler: RefCell::new(handler),
+            failure: RefCell::new(None),
+            keyboard: Keyboard::default(),
+        };
+        let _installed = Installed::new(window.handle(), &state);
+        // SAFETY: the window is of this thread, and the message is handled
+        // before the call returns.
+        unsafe { SendMessageW(window.handle(), message, wparam, 0) }
+    }
+
+    #[test]
+    fn the_window_lets_the_session_of_the_user_end_and_tells_the_handler() {
+        let window = Window::create(&WindowOptions {
+            title: "meiga",
+            title_bar: false,
+        })
+        .unwrap();
+        let mut recorder = Recorder::default();
+        // Asked, it says that it can end, 1, as DefWindowProcW; and the end
+        // is cancelled, or comes.
+        assert_eq!(send_to(&window, &mut recorder, WM_QUERYENDSESSION, 0), 1);
+        assert_eq!(send_to(&window, &mut recorder, WM_ENDSESSION, 0), 0);
+        assert_eq!(send_to(&window, &mut recorder, WM_QUERYENDSESSION, 0), 1);
+        assert_eq!(send_to(&window, &mut recorder, WM_ENDSESSION, 1), 0);
+        assert_eq!(
+            recorder.0,
+            [
+                Event::QueryEndSession,
+                Event::EndSession { ending: false },
+                Event::QueryEndSession,
+                Event::EndSession { ending: true },
+            ]
+        );
+        // While the handler runs, it does not get the question, and the
+        // window says that the session can end all the same.
+        let mut busy = Busy::default();
+        assert_eq!(send_to(&window, &mut busy, WM_QUERYENDSESSION, 0), 1);
+        assert_eq!(busy.answer, Some(1));
+        assert_eq!(busy.events, [Event::QueryEndSession]);
+        // Without a handler, Windows answers for it.
+        // SAFETY: the window is of this thread, and the message has no
+        // parameters.
+        let answer = unsafe { SendMessageW(window.handle(), WM_QUERYENDSESSION, 0, 0) };
+        assert_eq!(answer, 1);
     }
 
     /// Sends WM_CLOSE to `window`, with `handler` as its handler. Returns

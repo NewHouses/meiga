@@ -147,6 +147,18 @@ pub enum Event {
     /// messages that showing the window sends, as its size and the focus,
     /// and before the others.
     Shown,
+    /// Windows asks whether the session of the user can end, before it logs
+    /// off, restarts or shuts down (`WM_QUERYENDSESSION`): the handler takes
+    /// at once what it has to keep, and the window answers that it can, as
+    /// `DefWindowProcW`. The programs of the consoles may end meanwhile. While
+    /// the handler runs, as with a message box of it open, it does not get
+    /// it.
+    QueryEndSession,
+    /// Whether the session of the user ends, after
+    /// [`Event::QueryEndSession`] (`WM_ENDSESSION`): `false` if the end was
+    /// cancelled. If it ends, Windows may end the process at any moment once
+    /// the handler returns.
+    EndSession { ending: bool },
 }
 
 /// The event of a window message, or `None` if it is not one of them. The

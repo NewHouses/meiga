@@ -288,6 +288,8 @@ impl Handler for App {
                     self.respond(window, response)?;
                 }
             }
+            // meiga keeps nothing yet when the session of the user ends.
+            Event::QueryEndSession | Event::EndSession { .. } => {}
             Event::FrameMouseDown => {
                 if let Content::Terminal(tabs) = &mut self.content
                     && tabs.frame_mouse_down(window)
