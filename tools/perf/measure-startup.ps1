@@ -150,10 +150,9 @@ function Measure-Start {
 # And it saves its session in %LOCALAPPDATA%\meiga\session.toml (ADR
 # 0049): a folder of its own keeps the one of the user as it is.
 $appdata = Join-Path ([IO.Path]::GetTempPath()) "meiga-measure-startup-$PID-appdata"
-$null = New-Item -ItemType Directory -Force -Path $appdata
 $localappdata = Join-Path ([IO.Path]::GetTempPath()) "meiga-measure-startup-$PID-local"
-$null = New-Item -ItemType Directory -Force -Path $localappdata
 try {
+    $null = New-Item -ItemType Directory -Force -Path $appdata, $localappdata
     Write-Host "Starting $exe $Warmup + $Runs times..."
     for ($run = 1; $run -le $Warmup; $run++) {
         $null = Measure-Start
