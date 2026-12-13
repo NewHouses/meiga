@@ -510,7 +510,7 @@ OK: the window is DPI aware per monitor (v2).
 OK: the program in the terminal sets the title of the window ('meiga-check').
 OK: it ends with exit code 0 when its window closes.
 OK: then the program in the terminal and its console end too (cmd.exe, OpenConsole.exe).
-OK: closed as soon as it is painted, while the shell of its tab starts, it ends with exit code 0 0.1 s later, and leaves nothing of its tab.
+OK: closed as soon as it is painted, while the shell of its tab starts, it ends with exit code 0 … s later, and leaves nothing of its tab.
 ```
 
 A sexta liña di `conhost.exe` en vez de `OpenConsole.exe` se o ConPTY non está ao lado de `meiga.exe`, por exemplo despois dun `cargo build --release` sen [`package.ps1`](#toolspackageps1): meiga usa entón o de Windows. Na sétima, os segundos cambian un pouco dunha vez a outra.
