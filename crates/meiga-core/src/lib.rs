@@ -2,7 +2,7 @@
 //!
 //! This crate holds the logic that does not depend on Windows: the window and
 //! tab model, the terminal facade, input encoding, the explorer of folders,
-//! search and configuration.
+//! search, configuration and the saved session.
 //! It must stay free of `unsafe` code and of platform APIs, so that it is easy
 //! to test and fast to compile.
 
@@ -21,6 +21,7 @@ pub mod pacing;
 pub mod paste;
 pub mod profile;
 pub mod prompt;
+pub mod saved;
 pub mod search;
 pub mod shell;
 pub mod shortcut;

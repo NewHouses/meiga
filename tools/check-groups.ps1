@@ -325,8 +325,12 @@ $script = Join-Path $temp "$name.ps1"
 Set-Content -LiteralPath $script -Value $source -Encoding utf8NoBOM
 # meiga reads its configuration from %APPDATA%\meiga\config.toml: an empty
 # folder instead gives it its default values, whatever the user has there.
+# And it saves its session in %LOCALAPPDATA%\meiga\session.toml (ADR
+# 0049): a folder of its own keeps the one of the user as it is.
 $appdata = Join-Path $temp "$name-appdata"
 $null = New-Item -ItemType Directory -Force -Path $appdata
+$localappdata = Join-Path $temp "$name-local"
+$null = New-Item -ItemType Directory -Force -Path $localappdata
 Remove-Item -LiteralPath $reports -ErrorAction SilentlyContinue
 $go = [Threading.EventWaitHandle]::new($false, [Threading.EventResetMode]::AutoReset, "$name-go")
 $done = [Threading.EventWaitHandle]::new($false, [Threading.EventResetMode]::AutoReset, "$name-done")
@@ -796,6 +800,7 @@ function Invoke-Toggle($Item, [string]$What) {
 $info = [Diagnostics.ProcessStartInfo]::new($Path)
 $info.UseShellExecute = $false
 $info.Environment['APPDATA'] = $appdata
+$info.Environment['LOCALAPPDATA'] = $localappdata
 foreach ($argument in '--trace-frames', $log, '--group', 'build', 'blue', '2', '--group', '', 'red', '1',
     'pwsh', '-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', $script,
     '-Name', $name, '-Log', $reports) {
@@ -1029,6 +1034,7 @@ finally {
     $done.Dispose()
     Remove-Item -LiteralPath $script -ErrorAction SilentlyContinue
     Remove-Item -LiteralPath $appdata -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $localappdata -Recurse -Force -ErrorAction SilentlyContinue
     if ($passed) {
         Remove-Item -LiteralPath $log, $reports -ErrorAction SilentlyContinue
     }

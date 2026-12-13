@@ -4,9 +4,10 @@ Checks the title bar of meiga: its frame, the parts of the window for Windows,
 its buttons and its menu.
 
 .DESCRIPTION
-Starts meiga.exe with its frame log (--trace-frames) and an APPDATA of its
-own, whose config.toml opens its tabs with Light: cmd, with a prompt that only
-hides the cursor, so that nothing is drawn while nothing changes. It checks
+Starts meiga.exe with its frame log (--trace-frames) and an APPDATA of its own,
+whose config.toml opens its tabs with Light: cmd, with a prompt that only hides
+the cursor, so that nothing is drawn while nothing changes. meiga gets a
+LOCALAPPDATA of its own too, where it saves its session (ADR 0049). It checks
 that:
 
 - the bar of meiga goes up to the top of the window, over a band that resizes
@@ -499,14 +500,16 @@ $autoHideGap = 2
 $consoles = 'OpenConsole.exe', 'conhost.exe'
 
 $name = "meiga-check-titlebar-$PID"
-# All the files of the check, with the APPDATA of meiga. With the long names
-# of the folders, which .NET gives as the current one.
+# All the files of the check, with the APPDATA and the LOCALAPPDATA of
+# meiga. With the long names of the folders, which .NET gives as the
+# current one.
 $work = Join-Path ($api::LongPathOf([IO.Path]::GetTempPath())) $name
 $appdata = Join-Path $work 'appdata'
+$localappdata = Join-Path $work 'local'
 $config = Join-Path $appdata 'meiga\config.toml'
 $log = Join-Path $work 'frames.csv'
 Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
-$null = New-Item -ItemType Directory -Force -Path (Split-Path $config)
+$null = New-Item -ItemType Directory -Force -Path (Split-Path $config), $localappdata
 $utf8 = [Text.UTF8Encoding]::new($false)
 
 # The names of the shells that meiga finds (see
@@ -1349,6 +1352,7 @@ $info = [Diagnostics.ProcessStartInfo]::new($Path)
 $info.UseShellExecute = $false
 $info.WorkingDirectory = $work
 $info.Environment['APPDATA'] = $appdata
+$info.Environment['LOCALAPPDATA'] = $localappdata
 $info.Environment['MEIGA_CHECK_WORK'] = $work
 $info.ArgumentList.Add('--trace-frames')
 $info.ArgumentList.Add($log)

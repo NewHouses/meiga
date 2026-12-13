@@ -193,6 +193,20 @@ impl App {
 
 impl Handler for App {
     fn event(&mut self, window: &Window, event: Event) -> Result<(), HandlerError> {
+        // Each event but the frame timer may change what the saved session
+        // keeps: the save comes 2 s after the first one, if the text changed
+        // (ADR 0049). The frame timer comes then, to bring the tabs up to
+        // date, which save; a frame now would make the frame of the event
+        // wait for the interval.
+        let due = match &mut self.content {
+            Content::Terminal(tabs) if !matches!(event, Event::FrameTimer) => {
+                tabs.may_have_changed(Instant::now())
+            }
+            _ => None,
+        };
+        if let Some(due) = due {
+            self.frames.wake_at(window, due, &mut self.content)?;
+        }
         match event {
             Event::Resized { size, minimized } => {
                 // A minimized window keeps its grid, and closes the menu.
@@ -288,6 +302,25 @@ impl Handler for App {
                     self.respond(window, response)?;
                 }
             }
+            // Before the session of the user ends, the tabs save the session
+            // as it is, and stop saving: the programs of the tabs may end
+            // meanwhile, and close their tabs (ADR 0049).
+            Event::QueryEndSession => {
+                if let Content::Terminal(tabs) = &mut self.content {
+                    tabs.save_last(window);
+                }
+            }
+            // If it ends, meiga waits until the session is written; if the
+            // end was cancelled, it saves again.
+            Event::EndSession { ending } => {
+                let due = match &mut self.content {
+                    Content::Terminal(tabs) => tabs.session_ended(ending, Instant::now()),
+                    Content::Bench(_) => None,
+                };
+                if let Some(due) = due {
+                    self.frames.wake_at(window, due, &mut self.content)?;
+                }
+            }
             Event::FrameMouseDown => {
                 if let Content::Terminal(tabs) = &mut self.content
                     && tabs.frame_mouse_down(window)
@@ -309,13 +342,17 @@ impl Handler for App {
     }
 
     /// The tabs ask first, if the shells of some of them run a command (ADR
-    /// 0036). If the window stays after a message box, it takes what
-    /// changed meanwhile, as after the other ones.
+    /// 0036). If the window closes, they save the session one last time (ADR
+    /// 0049); if it stays after a message box, it takes what changed
+    /// meanwhile, as after the other ones.
     fn close_requested(&mut self, window: &Window) -> Result<bool, HandlerError> {
         let Content::Terminal(tabs) = &mut self.content else {
             return Ok(true);
         };
         let (close, dialog) = tabs.close_requested(window);
+        if close {
+            tabs.save_last(window);
+        }
         if dialog && !close {
             // The menu may have closed, and the bar lost the pointer.
             self.dialog_closed(window)?;

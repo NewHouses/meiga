@@ -5,16 +5,17 @@ that config.toml adds, changes and frees, and the keys that it leaves to the
 program.
 
 .DESCRIPTION
-Starts meiga.exe with its frame log (--trace-frames) and an APPDATA of its
-own, whose config.toml has two profiles, Probe, the default one, and Probe 2,
-which run the same PowerShell script, and hides the shells that meiga finds:
-the menu of the profiles has only those two. Its table [shortcuts] frees
-Ctrl+6, gives Ctrl+Alt+2 the second tab, Ctrl+8 the last tab instead of the
-eighth, and Alt+O and Alt+R close_other_tabs and close_tabs_to_the_right,
-two actions without a shortcut of their own; and it has four errors: a
-chord with two keys, an action that does not exist, profile_0, and Alt+O
-again, after its first line. The script of each tab writes in a file of its
-own the keys that its program gets.
+Starts meiga.exe with its frame log (--trace-frames) and an APPDATA of its own,
+whose config.toml has two profiles, Probe, the default one, and Probe 2, which
+run the same PowerShell script, and hides the shells that meiga finds: the menu
+of the profiles has only those two. meiga gets a LOCALAPPDATA of its own too,
+where it saves its session (ADR 0049). Its table [shortcuts] frees Ctrl+6,
+gives Ctrl+Alt+2 the second tab, Ctrl+8 the last tab instead of the eighth, and
+Alt+O and Alt+R close_other_tabs and close_tabs_to_the_right, two actions
+without a shortcut of their own; and it has four errors: a chord with two keys,
+an action that does not exist, profile_0, and Alt+O again, after its first
+line. The script of each tab writes in a file of its own the keys that its
+program gets.
 
 The check types the keys in the window as check-profiles.ps1 does: it posts
 their messages while the thread of the window is suspended, with the key
@@ -431,14 +432,16 @@ while ($true) {
 '@
 
 $name = "meiga-check-shortcuts-$PID"
-# All the files of the check, with the APPDATA of meiga.
+# All the files of the check, with the APPDATA and the LOCALAPPDATA of
+# meiga.
 $work = Join-Path ([IO.Path]::GetTempPath()) $name
 $appdata = Join-Path $work 'appdata'
+$localappdata = Join-Path $work 'local'
 $config = Join-Path $appdata 'meiga\config.toml'
 $script = Join-Path $work 'probe.ps1'
 $log = Join-Path $work 'frames.csv'
 Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
-$null = New-Item -ItemType Directory -Force -Path (Split-Path $config)
+$null = New-Item -ItemType Directory -Force -Path (Split-Path $config), $localappdata
 Set-Content -LiteralPath $script -Value $program -Encoding utf8NoBOM
 
 # The names of the shells that meiga finds (see
@@ -920,6 +923,7 @@ $info = [Diagnostics.ProcessStartInfo]::new($Path)
 $info.UseShellExecute = $false
 $info.WorkingDirectory = $work
 $info.Environment['APPDATA'] = $appdata
+$info.Environment['LOCALAPPDATA'] = $localappdata
 $info.Environment['MEIGA_CHECK_WORK'] = $work
 $info.ArgumentList.Add('--trace-frames')
 $info.ArgumentList.Add($log)

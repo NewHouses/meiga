@@ -22,8 +22,9 @@ memchr = "2.8.3"
 # smallest that still fails. Only `std`: without the forks, the timeouts and
 # their dependencies (ADR 0032).
 proptest = { version = "1.12.0", default-features = false, features = ["std"] }
-# The parser of config.toml, without serde: meiga takes the values that it knows
-# from the tables that it gives, with their places in the file (ADR 0022).
+# The parser of config.toml and session.toml, without serde: meiga takes the
+# values that it knows from the tables that it gives, with their places in the
+# file (ADR 0022 and ADR 0049).
 toml = { version = "1.2.1", default-features = false, features = ["parse", "std"] }
 unicode-segmentation = "1.13.3"
 unicode-width = { version = "0.2.3", default-features = false }

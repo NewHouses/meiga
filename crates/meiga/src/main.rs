@@ -16,6 +16,7 @@ mod menu;
 mod mouse;
 mod options;
 mod rename;
+mod saver;
 mod scrollbar;
 mod session;
 mod shells;

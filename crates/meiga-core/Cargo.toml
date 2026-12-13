@@ -1,6 +1,6 @@
 [package]
 name = "meiga-core"
-description = "Platform-independent core of meiga: model, terminal facade, input encoding, search and configuration."
+description = "Platform-independent core of meiga: model, terminal facade, input encoding, search, configuration and the saved session."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -14,7 +14,7 @@ alacritty_terminal.workspace = true
 # Finds where each OSC starts (ESC ]) fast, in the scanner that reads the
 # output before the parser.
 memchr.workspace = true
-# Reads config.toml.
+# Reads config.toml and session.toml.
 toml.workspace = true
 # The grapheme clusters of Unicode (UAX #29), between which the caret of a
 # text field stops (ADR 0030).
@@ -35,6 +35,12 @@ harness = false
 # bench -p meiga-core --bench filter.
 [[bench]]
 name = "filter"
+harness = false
+
+# What saving the session costs on the thread of the window, with 1 tab and
+# with 30 (ADR 0049): cargo bench -p meiga-core --bench saved.
+[[bench]]
+name = "saved"
 harness = false
 
 [lints]

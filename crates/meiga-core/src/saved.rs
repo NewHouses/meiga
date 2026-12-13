@@ -1,0 +1,932 @@
+//! The saved session, `session.toml` (ADR 0049): what meiga keeps of its
+//! window to open it again as it was (subphase 7.2). Where the window is;
+//! its tabs, in the order of the tab bar, with what each one runs, its name,
+//! its folder and its group; the groups; and the active tab.
+//!
+//! ```toml
+//! version = 1
+//!
+//! [window]
+//! x = 104
+//! y = 64
+//! width = 1280
+//! height = 800
+//! maximized = false
+//! active = 2
+//!
+//! [[group]]
+//! name = "web"
+//! color = "blue"
+//! collapsed = false
+//!
+//! [[tab]]
+//! profile = "PowerShell"
+//! folder = 'C:\Users\ana\src\meiga'
+//!
+//! [[tab]]
+//! profile = "PowerShell"
+//! name = "build"
+//! folder = 'C:\Users\ana\src\web'
+//! group = 1
+//!
+//! [[tab]]
+//! profile = "Ubuntu"
+//! folder = "/home/ana/web"
+//! distribution = "Ubuntu"
+//! group = 1
+//!
+//! [[tab]]
+//! command = "vim notas.txt"
+//! ```
+//!
+//! meiga writes the file itself, without serde ([`Session::to_toml`]): each
+//! text goes between double quotes if it needs no escape, as a name; between
+//! single quotes if it has no single quote nor control character, as a path
+//! of Windows, without doubled backslashes; and otherwise between double
+//! quotes, with its escapes. The numbers of `active` and `group` count the
+//! tabs and the groups from 1. meiga reads the file with the parser of the
+//! `toml` crate ([`parse`]), and checks all of it: a file with anything
+//! wrong is refused whole, with the first problem, and its line and column.
+//!
+//! The [`Clock`] says when to save: 2 s after the first change that is not
+//! saved yet, as Chrome does (ADR 0049).
+
+#[cfg(test)]
+mod tests;
+
+use std::fmt;
+use std::ops::Range;
+use std::str;
+use std::time::{Duration, Instant};
+
+use toml::Spanned;
+use toml::de::{DeTable, DeValue};
+
+use crate::config::{self, BOM, Problem, kind, position};
+use crate::model::GroupColor;
+
+/// The version of the file that this meiga writes, and the only one that it
+/// reads.
+pub const VERSION: i64 = 1;
+
+/// The name of the file, in the folder of meiga in the local data of the
+/// user: `%LOCALAPPDATA%\meiga\session.toml`.
+pub const FILE: &str = "session.toml";
+
+/// Where the window is: its rectangle while it is not maximized, in pixels,
+/// in the coordinates of the work area, which leave out the taskbar, as
+/// Windows gives it, and whether it is maximized. A minimized window keeps
+/// how it was before.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Placement {
+    pub x: i32,
+    pub y: i32,
+    /// Never 0.
+    pub width: u32,
+    /// Never 0.
+    pub height: u32,
+    pub maximized: bool,
+}
+
+/// What a tab runs.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Program {
+    /// A profile, by its name, which is never empty: once restored, the tab
+    /// runs the profile of that name as it is then.
+    Profile(String),
+    /// The program of the command line of meiga, which has no profile: its
+    /// command line, which is never empty.
+    Command(String),
+}
+
+/// The folder of a tab: the last one that its shell gave (ADR 0036), or,
+/// without it, the one where the tab was asked to start.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Folder {
+    /// A folder of Windows: never empty, and never with a `/` at the start,
+    /// which marks the ones of Linux in the file.
+    Windows(String),
+    /// A folder of Linux, which starts with `/`, and the name of its
+    /// distribution of WSL, if its bash said it (ADR 0042), which is never
+    /// empty.
+    Linux {
+        path: String,
+        distribution: Option<String>,
+    },
+}
+
+/// A tab.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Tab {
+    pub program: Program,
+    /// The name that the user gave it (ADR 0031), which is never empty.
+    pub name: Option<String>,
+    pub folder: Option<Folder>,
+    /// Its group, from 0, in [`Session::groups`]. The tabs of a group go
+    /// together.
+    pub group: Option<usize>,
+}
+
+/// A group of tabs (ADR 0044).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Group {
+    /// Its name, which may be empty: then the group shows only its colour.
+    pub name: String,
+    pub color: GroupColor,
+    pub collapsed: bool,
+}
+
+/// The session: the window, its groups and its tabs.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Session {
+    pub window: Placement,
+    /// The groups, in the order of the tab bar: each one with tabs, and in
+    /// the order of their first tabs.
+    pub groups: Vec<Group>,
+    /// The tabs, in the order of the tab bar: none once the last one closed
+    /// the window (ADR 0049).
+    pub tabs: Vec<Tab>,
+    /// The active tab, from 0, in `tabs`; `None` without tabs.
+    pub active: Option<usize>,
+}
+
+impl Session {
+    /// The text of the file.
+    pub fn to_toml(&self) -> String {
+        self.to_string()
+    }
+}
+
+impl fmt::Display for Session {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        writeln!(f, "version = {VERSION}")?;
+        let window = &self.window;
+        writeln!(f)?;
+        writeln!(f, "[window]")?;
+        writeln!(f, "x = {}", window.x)?;
+        writeln!(f, "y = {}", window.y)?;
+        writeln!(f, "width = {}", window.width)?;
+        writeln!(f, "height = {}", window.height)?;
+        writeln!(f, "maximized = {}", window.maximized)?;
+        if let Some(active) = self.active {
+            writeln!(f, "active = {}", active + 1)?;
+        }
+        for group in &self.groups {
+            writeln!(f)?;
+            writeln!(f, "[[group]]")?;
+            if !group.name.is_empty() {
+                writeln!(f, "name = {}", Quoted(&group.name))?;
+            }
+            writeln!(f, "color = {}", Quoted(group.color.name()))?;
+            writeln!(f, "collapsed = {}", group.collapsed)?;
+        }
+        for tab in &self.tabs {
+            writeln!(f)?;
+            writeln!(f, "[[tab]]")?;
+            match &tab.program {
+                Program::Profile(name) => writeln!(f, "profile = {}", Quoted(name))?,
+                Program::Command(command) => writeln!(f, "command = {}", Quoted(command))?,
+            }
+            if let Some(name) = &tab.name {
+                writeln!(f, "name = {}", Quoted(name))?;
+            }
+            match &tab.folder {
+                Some(Folder::Windows(path)) => writeln!(f, "folder = {}", Quoted(path))?,
+                Some(Folder::Linux { path, distribution }) => {
+                    writeln!(f, "folder = {}", Quoted(path))?;
+                    if let Some(distribution) = distribution {
+                        writeln!(f, "distribution = {}", Quoted(distribution))?;
+                    }
+                }
+                None => {}
+            }
+            if let Some(group) = tab.group {
+                writeln!(f, "group = {}", group + 1)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+/// A text as a string of TOML: between double quotes if it needs no escape;
+/// between single quotes, a literal string, if it has no single quote nor
+/// control character, as a path of Windows; and otherwise between double
+/// quotes, with its escapes.
+struct Quoted<'a>(&'a str);
+
+impl fmt::Display for Quoted<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let text = self.0;
+        if !text.contains(['"', '\\']) && !text.contains(char::is_control) {
+            return write!(f, "\"{text}\"");
+        }
+        if !text.contains('\'') && !text.contains(char::is_control) {
+            return write!(f, "'{text}'");
+        }
+        f.write_str("\"")?;
+        for c in text.chars() {
+            match c {
+                '"' => f.write_str("\\\"")?,
+                '\\' => f.write_str("\\\\")?,
+                '\u{8}' => f.write_str("\\b")?,
+                '\t' => f.write_str("\\t")?,
+                '\n' => f.write_str("\\n")?,
+                '\u{c}' => f.write_str("\\f")?,
+                '\r' => f.write_str("\\r")?,
+                // The control characters, the ones of C0 and C1 and DEL, all
+                // below U+00A0: four digits are enough.
+                c if c.is_control() => write!(f, "\\u{:04X}", u32::from(c))?,
+                c => write!(f, "{c}")?,
+            }
+        }
+        f.write_str("\"")
+    }
+}
+
+/// Reads the session in `bytes`, the contents of the file, and checks all
+/// of it. Returns it, or the first problem of the file.
+pub fn parse(bytes: &[u8]) -> Result<Session, Problem> {
+    let bytes = bytes.strip_prefix(BOM).unwrap_or(bytes);
+    let text = str::from_utf8(bytes).map_err(|error| {
+        // The text is valid up to where the error is.
+        let valid = str::from_utf8(&bytes[..error.valid_up_to()]).unwrap_or_default();
+        Problem::new(
+            Some(position(valid, valid.len())),
+            "the file is not UTF-8 text",
+        )
+    })?;
+    let table = DeTable::parse(text).map_err(|error| {
+        let at = error.span().map(|span| position(text, span.start));
+        Problem::new(at, error.message())
+    })?;
+    let mut reader = Reader {
+        text,
+        problems: Vec::new(),
+    };
+    let session = reader.session(table.get_ref());
+    let mut problems = reader.problems;
+    config::sort(&mut problems);
+    match (session, problems.into_iter().next()) {
+        (_, Some(problem)) => Err(problem),
+        (Some(session), None) => Ok(session),
+        // Each `None` notes its problem.
+        (None, None) => Err(Problem::new(None, "the file is not a session")),
+    }
+}
+
+/// Takes the session from the tables of a file, and notes its problems.
+struct Reader<'a> {
+    text: &'a str,
+    problems: Vec<Problem>,
+}
+
+type Key<'i> = Spanned<std::borrow::Cow<'i, str>>;
+type Value<'i> = Spanned<DeValue<'i>>;
+type Span = Range<usize>;
+
+/// A tab as the file has it, with the places of what the session checks
+/// once it has all the tabs and all the groups.
+struct ReadTab {
+    /// The tab, if all of it is right.
+    tab: Option<Tab>,
+    /// The table of the tab.
+    span: Span,
+    /// The number of its group, from 1, and where it is: `None` without a
+    /// group, and `Some(None)` if its group is not known, because its value
+    /// is wrong, or the tab is not a table.
+    group: Option<Option<(i64, Span)>>,
+}
+
+/// The window as the file has it: `active` is checked once the session has
+/// all the tabs, also if the rest of the window is wrong.
+struct ReadWindow {
+    /// Where the window is, if all of it is right.
+    placement: Option<Placement>,
+    /// The table of the window.
+    span: Span,
+    /// The number of the active tab, from 1, and where it is; `Some(None)`
+    /// if it is there but is not an integer.
+    active: Option<Option<(i64, Span)>>,
+}
+
+impl Reader<'_> {
+    fn session(&mut self, table: &DeTable<'_>) -> Option<Session> {
+        let (mut version, mut window) = (None, None);
+        let (mut groups, mut tabs) = (Some(Vec::new()), Some(Vec::new()));
+        for (key, value) in table {
+            match key.get_ref().as_ref() {
+                "version" => version = Some((self.integer(key, value), value.span())),
+                "window" => window = Some(self.window(key, value)),
+                "group" => groups = self.groups(key, value),
+                "tab" => tabs = self.tabs(key, value),
+                _ => self.unknown(key),
+            }
+        }
+        if version.is_none() {
+            self.problems
+                .push(Problem::new(None, "`version` is missing"));
+        }
+        if window.is_none() {
+            self.problems
+                .push(Problem::new(None, "`[window]` is missing"));
+        }
+        // A file of another version is for another meiga: its other problems,
+        // also the ones before its version, would only tell what that meiga
+        // reads.
+        if let Some((Some(found), span)) = &version
+            && *found != VERSION
+        {
+            let (found, span) = (*found, span.clone());
+            self.problems.clear();
+            self.problem(
+                span,
+                format!("this meiga reads version {VERSION} of the file, not {found}"),
+            );
+            return None;
+        }
+        let version = version.and_then(|(version, _)| version);
+        // The checks across the tables, with what the file has, also when
+        // some of it is wrong: the problem told is the first one of the
+        // file, wherever it is.
+        let window = window.flatten();
+        let count = tabs.as_ref().map(Vec::len);
+        let tabs = match (tabs, &groups) {
+            (Some(tabs), Some(groups)) => self.grouped(tabs, groups),
+            _ => None,
+        };
+        let active = match (&window, count) {
+            (Some(window), Some(count)) => self.active(window, count),
+            _ => None,
+        };
+        version?;
+        let groups = groups?
+            .into_iter()
+            .map(|(group, _)| group)
+            .collect::<Option<Vec<_>>>()?;
+        Some(Session {
+            window: window?.placement?,
+            groups,
+            tabs: tabs?,
+            active: active?,
+        })
+    }
+
+    /// The table `[window]`.
+    fn window(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<ReadWindow> {
+        let table = self.table(key, value, "[window]")?;
+        let (mut x, mut y, mut width, mut height) = (None, None, None, None);
+        let (mut maximized, mut active) = (None, None);
+        for (key, value) in table {
+            match key.get_ref().as_ref() {
+                "x" => x = Some(self.coordinate(key, value)),
+                "y" => y = Some(self.coordinate(key, value)),
+                "width" => width = Some(self.size(key, value)),
+                "height" => height = Some(self.size(key, value)),
+                "maximized" => maximized = Some(self.boolean(key, value)),
+                "active" => {
+                    active = Some(
+                        self.integer(key, value)
+                            .map(|number| (number, value.span())),
+                    );
+                }
+                _ => self.unknown(key),
+            }
+        }
+        let span = value.span();
+        let x = self.required(x, "x", &span, "[window]");
+        let y = self.required(y, "y", &span, "[window]");
+        let width = self.required(width, "width", &span, "[window]");
+        let height = self.required(height, "height", &span, "[window]");
+        let maximized = self.required(maximized, "maximized", &span, "[window]");
+        let placement = match (x, y, width, height, maximized) {
+            (Some(x), Some(y), Some(width), Some(height), Some(maximized)) => Some(Placement {
+                x,
+                y,
+                width,
+                height,
+                maximized,
+            }),
+            _ => None,
+        };
+        Some(ReadWindow {
+            placement,
+            span,
+            active,
+        })
+    }
+
+    /// The active tab, from 0, if it is right for `count` tabs: one of them,
+    /// or none without tabs.
+    fn active(&mut self, window: &ReadWindow, count: usize) -> Option<Option<usize>> {
+        match (&window.active, count) {
+            // A value that is not an integer has its problem.
+            (Some(None), _) => None,
+            (None, 0) => Some(None),
+            (Some(Some((_, span))), 0) => {
+                self.problem(
+                    span.clone(),
+                    "the window has no tabs: `active` cannot be there",
+                );
+                None
+            }
+            (None, count) => {
+                self.problem(
+                    window.span.clone(),
+                    format!("`active` is missing: the window has {}", tabs(count)),
+                );
+                None
+            }
+            (Some(Some((number, span))), count) => self
+                .number(*number, span, "active", count, "tabs")
+                .map(Some),
+        }
+    }
+
+    /// The groups of `[[group]]`, in the order of the file, with their
+    /// places: each one, if it is right.
+    fn groups(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<Vec<(Option<Group>, Span)>> {
+        let array = self.array(key, value, "[[group]]")?;
+        let mut groups = Vec::with_capacity(array.len());
+        for item in array {
+            groups.push((self.group(item), item.span()));
+        }
+        Some(groups)
+    }
+
+    /// A group of `[[group]]`.
+    fn group(&mut self, item: &Value<'_>) -> Option<Group> {
+        let DeValue::Table(table) = item.get_ref() else {
+            self.problem(
+                item.span(),
+                format!("a group has to be a table, not {}", kind(item.get_ref())),
+            );
+            return None;
+        };
+        let (mut name, mut color, mut collapsed) = (None, None, None);
+        for (key, value) in table {
+            match key.get_ref().as_ref() {
+                "name" => name = Some(self.any_string(key, value)),
+                "color" => color = Some(self.color(key, value)),
+                "collapsed" => collapsed = Some(self.boolean(key, value)),
+                _ => self.unknown(key),
+            }
+        }
+        let span = item.span();
+        let color = self.required(color, "color", &span, "a group");
+        let collapsed = self.required(collapsed, "collapsed", &span, "a group");
+        // Without a name, the group has none.
+        let name = name.unwrap_or_else(|| Some(String::new()));
+        Some(Group {
+            name: name?,
+            color: color?,
+            collapsed: collapsed?,
+        })
+    }
+
+    /// The tabs of `[[tab]]`, in the order of the file: each one, also if it
+    /// is wrong.
+    fn tabs(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<Vec<ReadTab>> {
+        let array = self.array(key, value, "[[tab]]")?;
+        let mut tabs = Vec::with_capacity(array.len());
+        for item in array {
+            tabs.push(self.tab(item));
+        }
+        Some(tabs)
+    }
+
+    /// A tab of `[[tab]]`.
+    fn tab(&mut self, item: &Value<'_>) -> ReadTab {
+        let span = item.span();
+        let DeValue::Table(table) = item.get_ref() else {
+            self.problem(
+                span.clone(),
+                format!("a tab has to be a table, not {}", kind(item.get_ref())),
+            );
+            return ReadTab {
+                tab: None,
+                span,
+                group: Some(None),
+            };
+        };
+        let (mut profile, mut command, mut name) = (None, None, None);
+        let (mut folder, mut distribution, mut group) = (None, None, None);
+        for (key, value) in table {
+            match key.get_ref().as_ref() {
+                "profile" => profile = Some(self.string(key, value)),
+                "command" => command = Some(self.string(key, value)),
+                "name" => name = Some(self.string(key, value)),
+                "folder" => folder = Some(self.string(key, value)),
+                "distribution" => {
+                    distribution = Some(self.string(key, value).map(|text| (text, value.span())));
+                }
+                "group" => {
+                    group = Some(
+                        self.integer(key, value)
+                            .map(|number| (number, value.span())),
+                    );
+                }
+                _ => self.unknown(key),
+            }
+        }
+        let program = match (profile, command) {
+            (Some(Some(profile)), None) => Some(Program::Profile(profile)),
+            (None, Some(Some(command))) => Some(Program::Command(command)),
+            (Some(_), Some(_)) => {
+                self.problem(
+                    span.clone(),
+                    "a tab cannot have both a `profile` and a `command`",
+                );
+                None
+            }
+            (None, None) => {
+                self.problem(span.clone(), "a tab needs a `profile` or a `command`");
+                None
+            }
+            // A value that is wrong has its problem.
+            _ => None,
+        };
+        // A value that is wrong has its problem: the file is refused. A
+        // `folder` that is wrong does not tell whether `distribution` may be
+        // there.
+        let known = !matches!(folder, Some(None));
+        let (folder, distribution) = (folder.flatten(), distribution.flatten());
+        let folder = match (folder, distribution) {
+            (Some(path), distribution) if path.starts_with('/') => Some(Folder::Linux {
+                path,
+                distribution: distribution.map(|(name, _)| name),
+            }),
+            (folder, Some((_, at))) if known => {
+                self.problem(
+                    at,
+                    "`distribution` needs a `folder` of Linux, which starts with /",
+                );
+                folder.map(Folder::Windows)
+            }
+            (folder, _) => folder.map(Folder::Windows),
+        };
+        ReadTab {
+            tab: program.map(|program| Tab {
+                program,
+                name: name.flatten(),
+                folder,
+                group: None,
+            }),
+            span,
+            group,
+        }
+    }
+
+    /// Gives `tabs` their groups, from 0, if each one is one of `groups`, and
+    /// the groups are right: the tabs of each one together, each one with
+    /// tabs, and in the order of their first tabs. `None` if a tab is wrong,
+    /// or its group, or the groups are not right; a `[[group]]` that is
+    /// wrong in itself does not count here: `session` refuses it later.
+    fn grouped(
+        &mut self,
+        tabs: Vec<ReadTab>,
+        groups: &[(Option<Group>, Span)],
+    ) -> Option<Vec<Tab>> {
+        let mut seen = vec![false; groups.len()];
+        let mut started = 0;
+        let mut previous = None;
+        let (mut right, mut numbers) = (true, true);
+        let mut grouped = Vec::with_capacity(tabs.len());
+        for ReadTab { tab, span, group } in tabs {
+            let index = match group {
+                None => None,
+                Some(group) => {
+                    let index = group.and_then(|(number, at)| {
+                        self.number(number, &at, "group", groups.len(), "groups")
+                    });
+                    if index.is_none() {
+                        // The group of the tab is not known: it may be any of
+                        // the groups, also one that has no other tabs.
+                        (right, numbers) = (false, false);
+                        previous = None;
+                        continue;
+                    }
+                    index
+                }
+            };
+            if let Some(index) = index
+                && previous != Some(index)
+            {
+                let number = index + 1;
+                if seen[index] {
+                    self.problem(
+                        span,
+                        format!("the tabs of the group {number} have to go together"),
+                    );
+                    right = false;
+                } else if index != started {
+                    self.problem(
+                        span,
+                        format!(
+                            "the group {number} cannot start before the group {}: \
+                             the groups go in the order of their tabs",
+                            started + 1
+                        ),
+                    );
+                    right = false;
+                }
+                if !seen[index] {
+                    seen[index] = true;
+                    started += 1;
+                }
+            }
+            previous = index;
+            match tab {
+                Some(tab) => grouped.push(Tab {
+                    group: index,
+                    ..tab
+                }),
+                None => right = false,
+            }
+        }
+        // Without the group of a tab, the group that it meant may be one of
+        // the ones without tabs.
+        if numbers {
+            for ((_, span), seen) in groups.iter().zip(seen) {
+                if !seen {
+                    self.problem(span.clone(), "a group has to have tabs");
+                    right = false;
+                }
+            }
+        }
+        right.then_some(grouped)
+    }
+
+    /// The index, from 0, of `number`, the value of `key`, which counts from
+    /// 1, if it is one of the `count` of `what`.
+    fn number(
+        &mut self,
+        number: i64,
+        span: &Span,
+        key: &str,
+        count: usize,
+        what: &str,
+    ) -> Option<usize> {
+        match usize::try_from(number) {
+            Ok(index @ 1..) if index <= count => Some(index - 1),
+            _ if count == 0 => {
+                self.problem(
+                    span.clone(),
+                    format!("the file has no {what}: `{key}` cannot be there"),
+                );
+                None
+            }
+            _ => {
+                self.problem(
+                    span.clone(),
+                    format!(
+                        "`{key}` has to be from 1 to {count}, the number of {what}, not {number}"
+                    ),
+                );
+                None
+            }
+        }
+    }
+
+    /// The value of `name`, a key that `of` has to have, which is `value`:
+    /// `None` if the key is not there, and then its problem, and `Some(None)`
+    /// if its value is wrong, which has its problem already.
+    fn required<T>(
+        &mut self,
+        value: Option<Option<T>>,
+        name: &str,
+        span: &Span,
+        of: &str,
+    ) -> Option<T> {
+        match value {
+            Some(value) => value,
+            None => {
+                self.problem(span.clone(), format!("{of} needs `{name}`"));
+                None
+            }
+        }
+    }
+
+    /// The table of `value`, if it is one.
+    fn table<'v, 'i>(
+        &mut self,
+        key: &Key<'_>,
+        value: &'v Value<'i>,
+        what: &str,
+    ) -> Option<&'v DeTable<'i>> {
+        match value.get_ref() {
+            DeValue::Table(table) => Some(table),
+            other => {
+                self.problem(
+                    value.span(),
+                    format!(
+                        "`{}` has to be a table ({what}), not {}",
+                        key.get_ref(),
+                        kind(other)
+                    ),
+                );
+                None
+            }
+        }
+    }
+
+    /// The items of `value`, if it is an array.
+    fn array<'v, 'i>(
+        &mut self,
+        key: &Key<'_>,
+        value: &'v Value<'i>,
+        what: &str,
+    ) -> Option<&'v [Value<'i>]> {
+        match value.get_ref() {
+            DeValue::Array(array) => Some(&array[..]),
+            other => {
+                self.problem(
+                    value.span(),
+                    format!(
+                        "`{}` has to be an array of tables ({what}), not {}",
+                        key.get_ref(),
+                        kind(other)
+                    ),
+                );
+                None
+            }
+        }
+    }
+
+    /// A coordinate of the window, if `value` is an integer that fits.
+    fn coordinate(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<i32> {
+        let number = self.integer(key, value)?;
+        let coordinate = i32::try_from(number).ok();
+        if coordinate.is_none() {
+            self.problem(
+                value.span(),
+                format!(
+                    "`{}` has to be from {} to {}, not {number}",
+                    key.get_ref(),
+                    i32::MIN,
+                    i32::MAX
+                ),
+            );
+        }
+        coordinate
+    }
+
+    /// A size of the window, if `value` is an integer from 1 that fits.
+    fn size(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<u32> {
+        let number = self.integer(key, value)?;
+        let size = u32::try_from(number).ok().filter(|&size| size > 0);
+        if size.is_none() {
+            self.problem(
+                value.span(),
+                format!(
+                    "`{}` has to be from 1 to {}, not {number}",
+                    key.get_ref(),
+                    u32::MAX
+                ),
+            );
+        }
+        size
+    }
+
+    /// The colour of a group, by its name, in any case.
+    fn color(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<GroupColor> {
+        let name = self.string(key, value)?;
+        let color = GroupColor::from_name(&name);
+        if color.is_none() {
+            self.problem(
+                value.span(),
+                format!(
+                    "`{name}` is not a colour of a group: blue, purple, pink, red, orange, \
+                     yellow, green or cyan"
+                ),
+            );
+        }
+        color
+    }
+
+    /// The value of `value`, if it is an integer that fits in 64 bits.
+    fn integer(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<i64> {
+        match value.get_ref() {
+            DeValue::Integer(integer) => {
+                let number = i64::from_str_radix(integer.as_str(), integer.radix()).ok();
+                if number.is_none() {
+                    self.problem(value.span(), format!("`{}` is too large", key.get_ref()));
+                }
+                number
+            }
+            other => {
+                self.problem(
+                    value.span(),
+                    format!(
+                        "`{}` has to be an integer, not {}",
+                        key.get_ref(),
+                        kind(other)
+                    ),
+                );
+                None
+            }
+        }
+    }
+
+    /// The text of `value`, if it is a string that is not empty.
+    fn string(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<String> {
+        let text = self.any_string(key, value)?;
+        if text.is_empty() {
+            self.problem(value.span(), format!("`{}` cannot be empty", key.get_ref()));
+            return None;
+        }
+        Some(text)
+    }
+
+    /// The text of `value`, if it is a string, also an empty one.
+    fn any_string(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<String> {
+        match value.get_ref() {
+            DeValue::String(text) => Some(text.to_string()),
+            other => {
+                self.problem(
+                    value.span(),
+                    format!(
+                        "`{}` has to be a string, not {}",
+                        key.get_ref(),
+                        kind(other)
+                    ),
+                );
+                None
+            }
+        }
+    }
+
+    /// The value of `value`, if it is a boolean.
+    fn boolean(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<bool> {
+        match value.get_ref() {
+            DeValue::Boolean(value) => Some(*value),
+            other => {
+                self.problem(
+                    value.span(),
+                    format!(
+                        "`{}` has to be true or false, not {}",
+                        key.get_ref(),
+                        kind(other)
+                    ),
+                );
+                None
+            }
+        }
+    }
+
+    fn unknown(&mut self, key: &Key<'_>) {
+        self.problem(key.span(), format!("unknown key `{}`", key.get_ref()));
+    }
+
+    fn problem(&mut self, span: Span, message: impl Into<String>) {
+        let at = position(self.text, span.start);
+        self.problems.push(Problem::new(Some(at), message));
+    }
+}
+
+/// `count` tabs, in words.
+fn tabs(count: usize) -> String {
+    if count == 1 {
+        "1 tab".to_owned()
+    } else {
+        format!("{count} tabs")
+    }
+}
+
+/// When meiga saves the session: 2 s after the first change that it did
+/// not save yet, as Chrome does, which saves 2.5 s after its first pending
+/// change (ADR 0049). The changes that come meanwhile go in the same save,
+/// so changes that never stop are saved every 2 s, and none waits longer.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Clock {
+    due: Option<Instant>,
+}
+
+impl Clock {
+    /// How long after the first change meiga saves.
+    pub const DELAY: Duration = Duration::from_secs(2);
+
+    /// Something may have changed at `now`: the save is due 2 s after the
+    /// first change since the last one.
+    pub fn changed(&mut self, now: Instant) {
+        if self.due.is_none() {
+            self.due = Some(now.checked_add(Self::DELAY).unwrap_or(now));
+        }
+    }
+
+    /// When the save is due, if something changed since the last one.
+    pub const fn due(&self) -> Option<Instant> {
+        self.due
+    }
+
+    /// Whether the save is due at `now`. If it is, the clock waits for the
+    /// next change.
+    pub fn take(&mut self, now: Instant) -> bool {
+        match self.due {
+            Some(due) if due <= now => {
+                self.due = None;
+                true
+            }
+            _ => false,
+        }
+    }
+}

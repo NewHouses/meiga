@@ -98,14 +98,19 @@ public static extern bool AreDpiAwarenessContextsEqual(IntPtr first, IntPtr seco
 
 # meiga reads its configuration from %APPDATA%\meiga\config.toml: an empty
 # folder instead gives it its default values, whatever the user has there.
-# The programs in its tabs get that folder too.
+# And it saves its session in %LOCALAPPDATA%\meiga\session.toml (ADR
+# 0049): a folder of its own keeps the one of the user as it is.
+# The programs in its tabs get those folders too.
 $appdata = Join-Path ([IO.Path]::GetTempPath()) "meiga-check-window-$PID-appdata"
 $null = New-Item -ItemType Directory -Force -Path $appdata
+$localappdata = Join-Path ([IO.Path]::GetTempPath()) "meiga-check-window-$PID-local"
+$null = New-Item -ItemType Directory -Force -Path $localappdata
 
 $title = 'meiga-check'
 $info = [Diagnostics.ProcessStartInfo]::new($Path)
 $info.UseShellExecute = $false
 $info.Environment['APPDATA'] = $appdata
+$info.Environment['LOCALAPPDATA'] = $localappdata
 # With /k, cmd shows each command in the title while it runs ("cmd.exe -
 # ping ..."), as soon as it starts, and the title "meiga" could be gone
 # before the check below. With /c it does not. pause keeps cmd running until
@@ -205,6 +210,7 @@ finally {
     }
     $process.Dispose()
     Remove-Item -LiteralPath $appdata -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $localappdata -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 # A session that gets stuck ends 10 s after the last of its programs that
@@ -213,10 +219,11 @@ $closeSeconds = 5
 
 # Without a program on its command line, meiga starts the default shell of
 # its default profile, PowerShell 7 if it is installed.
-$null = New-Item -ItemType Directory -Force -Path $appdata
+$null = New-Item -ItemType Directory -Force -Path $appdata, $localappdata
 $info = [Diagnostics.ProcessStartInfo]::new($Path)
 $info.UseShellExecute = $false
 $info.Environment['APPDATA'] = $appdata
+$info.Environment['LOCALAPPDATA'] = $localappdata
 $process = [Diagnostics.Process]::Start($info)
 try {
     $idle = try { $process.WaitForInputIdle($TimeoutSeconds * 1000) } catch { $false }
@@ -265,4 +272,5 @@ finally {
     }
     $process.Dispose()
     Remove-Item -LiteralPath $appdata -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $localappdata -Recurse -Force -ErrorAction SilentlyContinue
 }

@@ -140,6 +140,12 @@ impl Shells {
         &self.system
     }
 
+    /// The folder of the local data of the user, `%LOCALAPPDATA%` in the
+    /// environment of meiga, where it keeps the saved session (ADR 0049).
+    pub fn local_data(&self) -> Option<String> {
+        self.environment.get("LOCALAPPDATA")
+    }
+
     /// What the shell integration gives the shells.
     fn integration(&self) -> Integration<'_> {
         Integration {

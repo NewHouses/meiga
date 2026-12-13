@@ -11,6 +11,7 @@
 use crate::config::{Config, Problem};
 use crate::environment::Environment;
 use crate::prompt;
+use crate::saved::Program;
 use crate::shell::{self, Integration};
 use crate::term::Folder as ShellFolder;
 use crate::wsl::Distribution;
@@ -76,6 +77,7 @@ impl Profile {
         let command = command.unwrap_or_else(|| self.command.clone());
         Launch {
             name: self.name.clone(),
+            program: Program::Profile(self.name.clone()),
             integration: integration.arguments(&command),
             prompt: integration.prompt(&command),
             command,
@@ -91,6 +93,11 @@ impl Profile {
 pub struct Launch {
     /// What its tab shows until the program gives a title.
     pub name: String,
+    /// What the user chose: a profile, by its name, or the command line of
+    /// meiga, as it gave it, which the copies of the tab keep, also when
+    /// they start in another folder, and which the saved session keeps (ADR
+    /// 0049).
+    pub program: Program,
     /// The program and its arguments, which its tab shows if it cannot
     /// start.
     pub command: String,
@@ -121,6 +128,7 @@ impl Launch {
     pub fn command_line(command: &str, integration: Integration<'_>) -> Self {
         Self {
             name: shell::program_name(command).to_owned(),
+            program: Program::Command(command.to_owned()),
             command: command.to_owned(),
             integration: integration.arguments(command),
             prompt: integration.prompt(command),
@@ -709,6 +717,7 @@ mod tests {
             launch,
             Launch {
                 name: COMMAND_PROMPT.to_owned(),
+                program: Program::Profile(COMMAND_PROMPT.to_owned()),
                 command: "cmd.exe".to_owned(),
                 integration: None,
                 prompt: None,
@@ -734,6 +743,7 @@ mod tests {
             Launch::command_line(r#""C:\tools\my app.exe" -x"#, OFF),
             Launch {
                 name: "my app".to_owned(),
+                program: Program::Command(r#""C:\tools\my app.exe" -x"#.to_owned()),
                 command: r#""C:\tools\my app.exe" -x"#.to_owned(),
                 integration: None,
                 prompt: None,
@@ -792,6 +802,32 @@ mod tests {
             wsl("wsl ls ~/src", Folder::Home).command,
             r#""wsl" --cd "~" ls ~/src"#
         );
+    }
+
+    #[test]
+    fn a_launch_keeps_what_the_user_chose_also_in_another_folder() {
+        let windows = ShellFolder::Windows(r"C:\src".to_owned());
+        let linux = ShellFolder::Url {
+            host: "ana-pc".to_owned(),
+            path: "/tmp".to_owned(),
+        };
+        let pwsh = detected()[0].launch(HOME, SYSTEM, ON);
+        assert_eq!(pwsh.program, Program::Profile(POWERSHELL.to_owned()));
+        let copy = pwsh.in_folder(&windows, SYSTEM, None).unwrap();
+        assert_eq!(copy.program, pwsh.program);
+        assert_eq!(
+            pwsh.at(r"C:\src", SYSTEM, None).unwrap().program,
+            pwsh.program
+        );
+        // The command line of meiga keeps the one that it gave, although a
+        // wsl.exe takes another folder in its own.
+        let line = Launch::command_line("wsl -d Debian", OFF);
+        let copy = line.in_folder(&linux, SYSTEM, None).unwrap();
+        assert_ne!(copy.command, line.command);
+        assert_eq!(copy.program, Program::Command("wsl -d Debian".to_owned()));
+        let there = line.at(r"C:\src", SYSTEM, None).unwrap();
+        assert_ne!(there.command, line.command);
+        assert_eq!(there.program, copy.program);
     }
 
     #[test]

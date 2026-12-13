@@ -1,6 +1,6 @@
 # Código › escenarios de carga (`tools/perf/`)
 
-> Estado: subfase 2.10. Na 2.10, `test-scenarios.ps1` acepta no *spinner* de 5 a 12 fotogramas por segundo, e non de 7 a 12, e no bigfile 0 segundos en `finished-<n>`: dúas execucións da CI fallaran sen que os escenarios estivesen mal. Os escenarios non cambiaron, e na 2.9 tampouco os scripts. No M2, `run-scenario.ps1 -Start` agarda ata 15 s, e non 5, a que remate o terminal despois de pechar a súa xanela, tamén se xa non a ten, porque meiga agarda antes de saír a que rematen as sesións das súas tabs; os escenarios non cambiaron. Na 2.6, na 2.7 e na 2.8 non cambiaron nin os scripts nin os escenarios. Na 2.5, `run-scenario.ps1 -Start` arranca o terminal cun `APPDATA` baleiro, para que meiga non lea o `config.toml` de quen mide; os escenarios non cambiaron. Na 1.10 chegou a opción `-Maximized` de `run-scenario.ps1`; os escenarios non cambiaron.
+> Estado: subfase 7.1. Na 7.1, `run-scenario.ps1 -Start` arranca o terminal tamén cun `LOCALAPPDATA` propio, para que meiga garde alí a súa sesión, e non no `session.toml` de quen mide ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisión 13), e bórrao ao final, cada cartafol só se o fixo; os escenarios non cambiaron. Do M3 á 6.5 non cambiaron nin os scripts nin os escenarios. Na 2.10, `test-scenarios.ps1` acepta no *spinner* de 5 a 12 fotogramas por segundo, e non de 7 a 12, e no bigfile 0 segundos en `finished-<n>`: dúas execucións da CI fallaran sen que os escenarios estivesen mal. Os escenarios non cambiaron, e na 2.9 tampouco os scripts. No M2, `run-scenario.ps1 -Start` agarda ata 15 s, e non 5, a que remate o terminal despois de pechar a súa xanela, tamén se xa non a ten, porque meiga agarda antes de saír a que rematen as sesións das súas tabs; os escenarios non cambiaron. Na 2.6, na 2.7 e na 2.8 non cambiaron nin os scripts nin os escenarios. Na 2.5, `run-scenario.ps1 -Start` arranca o terminal cun `APPDATA` baleiro, para que meiga non lea o `config.toml` de quen mide; os escenarios non cambiaron. Na 1.10 chegou a opción `-Maximized` de `run-scenario.ps1`; os escenarios non cambiaron.
 
 Cargas de traballo reproducíbeis para medir os terminais con [`measure.ps1`](perf.md#toolsperfmeasureps1). Imitan o que fai un terminal cada día: unha IA que pensa e responde, un indicador de progreso que xira e a saída dun arquivo grande. Cada escenario existe en PowerShell e en bash, para medir a mesma carga nunha tab de pwsh e nunha de WSL, e as dúas versións debuxan exactamente o mesmo: os mesmos textos, coas mesmas cores e as mesmas secuencias de escape.
 
@@ -26,7 +26,7 @@ pwsh -File .\tools\perf\run-scenario.ps1 bigfile WindowsTerminal              # 
 pwsh -File .\tools\perf\run-scenario.ps1 idle warp                            # o terminal en repouso
 ```
 
-Con `-Start`, en vez do nome do terminal, recibe a ruta dun terminal que executa o programa da súa liña de comandos, como meiga, e arráncao el mesmo, co escenario como programa: non hai que escribir o comando no terminal medido. Ata a subfase 1.7, en meiga nin se podía, porque non tiña teclado. Con `-Maximized`, arráncao maximizado, coma se mediu cada terminal na liña base. Desde a 2.5, arráncao cun `APPDATA` baleiro, para que meiga teña os seus valores por defecto, teña o que teña o teu `config.toml`. Ao final, o script pecha a xanela do terminal (ver [Con `-Start`](#con--start)):
+Con `-Start`, en vez do nome do terminal, recibe a ruta dun terminal que executa o programa da súa liña de comandos, como meiga, e arráncao el mesmo, co escenario como programa: non hai que escribir o comando no terminal medido. Ata a subfase 1.7, en meiga nin se podía, porque non tiña teclado. Con `-Maximized`, arráncao maximizado, coma se mediu cada terminal na liña base. Desde a 2.5, arráncao cun `APPDATA` baleiro, para que meiga teña os seus valores por defecto, teña o que teña o teu `config.toml`; e, desde a 7.1, cun `LOCALAPPDATA` propio, para que meiga garde alí a súa sesión, e non no teu `session.toml`. Ao final, o script pecha a xanela do terminal (ver [Con `-Start`](#con--start)):
 
 ```powershell
 pwsh -File .\tools\perf\run-scenario.ps1 spinner -Start .\target\release\meiga.exe              # meiga, que arranca co escenario como programa
@@ -396,11 +396,11 @@ function Get-Number([int]$Count) {
 Mide un terminal mentres corre un escenario. Os pasos:
 
 1. Comproba que o terminal está aberto (con `-Start`, que existe o seu executábel) e baleira `.perf\run\`; despois crea `controller`.
-2. Mostra o comando que arranca o escenario no terminal medido: `pwsh -NoProfile -File "…\spinner.ps1"` ou, con `-Shell wsl`, `bash '/mnt/c/…/spinner.sh'` (a ruta de WSL dáa `wslpath`). Para bigfile, se non existe `.perf\bigfile.txt`, antes créao con `gen-bigfile.ps1`. Con `-Start`, en vez de mostrar o comando, arranca o terminal, cun `APPDATA` baleiro, co escenario como programa e mostra `Started meiga.exe (process <PID>) with the scenario: <comando>`; o que mide despois é exactamente ese proceso, polo seu PID (ver [Con `-Start`](#con--start)).
+2. Mostra o comando que arranca o escenario no terminal medido: `pwsh -NoProfile -File "…\spinner.ps1"` ou, con `-Shell wsl`, `bash '/mnt/c/…/spinner.sh'` (a ruta de WSL dáa `wslpath`). Para bigfile, se non existe `.perf\bigfile.txt`, antes créao con `gen-bigfile.ps1`. Con `-Start`, en vez de mostrar o comando, arranca o terminal, cun `APPDATA` baleiro e, desde a 7.1, un `LOCALAPPDATA` propio, co escenario como programa e mostra `Started meiga.exe (process <PID>) with the scenario: <comando>`; o que mide despois é exactamente ese proceso, polo seu PID (ver [Con `-Start`](#con--start)).
 3. Agarda a que arranquen `-Instances` copias do escenario, mostrando cantas van.
 4. Agarda `-Warmup` segundos, para que deixes o terminal como o queres medir (por exemplo, coa tab do escenario diante, ou detrás). Con `-Start` non che pide que o colocues, porque o terminal acaba de abrirse e non ten máis ca o escenario: só avisa de cando empeza a medir.
 5. Fai `-Runs` medicións seguidas con `measure.ps1 -Quiet -PassThru`. Para bigfile engade `-SampleInterval 1 -StartedFile go-<n> -StopFile finished-<n>`, e o límite de cada medición pasa a 600 s.
-6. Crea `stop` e agarda ata 5 s a que os escenarios borren os seus marcadores. Se queda algún, avisa. Con `-Start`, despois, se o terminal non rematou, péchao como o botón X (`CloseMainWindow`) e agarda ata 15 s a que remate, teña ou non xanela; se aínda non rematou, remátao con `Kill`. Despois borra o cartafol do `APPDATA`. Isto tamén pasa se o cancelas con Ctrl+C.
+6. Crea `stop` e agarda ata 5 s a que os escenarios borren os seus marcadores. Se queda algún, avisa. Con `-Start`, despois, se o terminal non rematou, péchao como o botón X (`CloseMainWindow`) e agarda ata 15 s a que remate, teña ou non xanela; se aínda non rematou, remátao con `Kill`. Despois borra o cartafol do `APPDATA` e, desde a 7.1, o do `LOCALAPPDATA`. Isto tamén pasa se o cancelas con Ctrl+C.
 7. Mostra o resumo e o veredicto, e garda o resumo en CSV.
 
 | Parámetro | Por defecto | Que fai |
@@ -408,7 +408,7 @@ Mide un terminal mentres corre un escenario. Os pasos:
 | `-Scenario` | — | `idle`, `spinner`, `ai-stream` ou `bigfile`. É o primeiro parámetro, así que se pode escribir sen o nome. |
 | `-Name` | — | Nome do executábel do terminal, como en `measure.ps1`. É o segundo parámetro. |
 | `-Id` | — | Os PID do terminal, en vez de `-Name`. |
-| `-Start` | — | En vez de `-Name` ou `-Id`, a ruta dun terminal que executa o programa da súa liña de comandos, como meiga. O script arráncao co escenario como programa: `pwsh -NoProfile -File <script>` ou, con `-Shell wsl`, `wsl.exe -e bash <ruta de Linux>`. En `idle`, arráncao sen programa, e meiga abre o seu perfil por defecto. Arráncao cun `APPDATA` baleiro, para que meiga teña os seus valores por defecto. Mide ese proceso e, ao final, pecha a súa xanela. |
+| `-Start` | — | En vez de `-Name` ou `-Id`, a ruta dun terminal que executa o programa da súa liña de comandos, como meiga. O script arráncao co escenario como programa: `pwsh -NoProfile -File <script>` ou, con `-Shell wsl`, `wsl.exe -e bash <ruta de Linux>`. En `idle`, arráncao sen programa, e meiga abre o seu perfil por defecto. Arráncao cun `APPDATA` baleiro, para que meiga teña os seus valores por defecto, e, desde a 7.1, cun `LOCALAPPDATA` propio, para que garde alí a súa sesión, e non en `%LOCALAPPDATA%\meiga\session.toml`. Mide ese proceso e, ao final, pecha a súa xanela. |
 | `-Maximized` | — | Con `-Start`, arranca o terminal maximizado, coma se mediu cada terminal na liña base. Necesita PowerShell 7.4 ou posterior. |
 | `-Shell` | `pwsh` | Onde corre o escenario: `pwsh` ou `wsl`. Só cambia o comando que se mostra ou, con `-Start`, o programa do terminal. |
 | `-Instances` | 1 | Cantas copias do escenario esperar, por exemplo 5 para o spinner en 5 tabs. bigfile e `-Start` só admiten unha. |
@@ -423,7 +423,7 @@ Mide un terminal mentres corre un escenario. Os pasos:
 
 ### Con `-Start`
 
-Desde a subfase 1.6; `-Maximized`, desde a 1.10, e o `APPDATA` baleiro, desde a 2.5. Sen `-Start`, o escenario arráncao quen mide, escribindo o comando no terminal, e na 1.6 en meiga aínda non se podía escribir nada. Pero meiga executa o programa da súa liña de comandos ([Código › meiga](meiga.md#cratesmeigasrcoptionsrs)), así que o script pode arrancalo co escenario xa dentro. A coordinación, as medicións, o resumo e os CSV non cambian.
+Desde a subfase 1.6; `-Maximized`, desde a 1.10, o `APPDATA` baleiro, desde a 2.5, e o `LOCALAPPDATA` propio, desde a 7.1. Sen `-Start`, o escenario arráncao quen mide, escribindo o comando no terminal, e na 1.6 en meiga aínda non se podía escribir nada. Pero meiga executa o programa da súa liña de comandos ([Código › meiga](meiga.md#cratesmeigasrcoptionsrs)), así que o script pode arrancalo co escenario xa dentro. A coordinación, as medicións, o resumo e os CSV non cambian.
 
 ```powershell
 elseif ($PSCmdlet.ParameterSetName -eq 'Start') {
@@ -452,11 +452,16 @@ function Start-Terminal {
     $info = [Diagnostics.ProcessStartInfo]::new($Start)
     $info.UseShellExecute = $false
     # meiga reads its configuration from %APPDATA%\meiga\config.toml: an
-    # empty folder instead gives it its default values. The programs in its
-    # tabs get that folder too.
+    # empty folder instead gives it its default values. And it saves its
+    # session in %LOCALAPPDATA%\meiga\session.toml (ADR 0049): a folder of
+    # its own keeps the one of the user as it is. The programs in its tabs get
+    # those folders too.
     $script:appdata = Join-Path ([IO.Path]::GetTempPath()) "meiga-run-scenario-$PID-appdata"
     $null = New-Item -ItemType Directory -Force -Path $appdata
+    $script:localappdata = Join-Path ([IO.Path]::GetTempPath()) "meiga-run-scenario-$PID-local"
+    $null = New-Item -ItemType Directory -Force -Path $localappdata
     $info.Environment['APPDATA'] = $appdata
+    $info.Environment['LOCALAPPDATA'] = $localappdata
     if ($Maximized) {
         $info.WindowStyle = [Diagnostics.ProcessWindowStyle]::Maximized
     }
@@ -469,13 +474,14 @@ function Start-Terminal {
 }
 ```
 
-- `$program` é o comando do escenario como unha lista de argumentos, que o script prepara xunto co comando que mostra: `pwsh`, `-NoProfile`, `-File` e a ruta do script ou, con `-Shell wsl`, `wsl.exe`, `-e`, `bash` e a ruta de Linux. O comando que se mostra sen `-Start` é para escribilo nunha tab de WSL, onde xa hai unha shell de Linux; eiquí non hai ningunha, e `wsl.exe -e` executa bash directamente na distribución por defecto. En `idle`, a lista está baleira: meiga corre entón na primeira tab o seu perfil por defecto, que co `APPDATA` baleiro é PowerShell 7 ou, se non está, Windows PowerShell ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 5), coma a shell por defecto que lanzaba ata a 2.4 ([ADR 0013](../adr/0013-da-saida-a-pantalla.md)).
+- `$program` é o comando do escenario como unha lista de argumentos, que o script prepara xunto co comando que mostra: `pwsh`, `-NoProfile`, `-File` e a ruta do script ou, con `-Shell wsl`, `wsl.exe`, `-e`, `bash` e a ruta de Linux. O comando que se mostra sen `-Start` é para escribilo nunha tab de WSL, onde xa hai unha shell de Linux; eiquí non hai ningunha, e `wsl.exe -e` executa bash directamente na distribución por defecto. En `idle`, a lista está baleira: meiga corre entón na primeira tab o seu perfil por defecto, que co `APPDATA` baleiro é PowerShell 7 ou, se non está, Windows PowerShell ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 5), coma a shell por defecto que lanzaba ata a 2.4 ([ADR 0013](../adr/0013-da-saida-a-pantalla.md)). Desde a 7.1, co `LOCALAPPDATA` propio, meiga non atopa o PowerShell 7 da Microsoft Store, que busca nel: co PowerShell 7 só da Store, `idle` corre Windows PowerShell.
 - `ArgumentList` pon a cada argumento as comiñas que lle fagan falta ([Tecnoloxías › A liña de comandos](../tecnoloxias.md#40-a-liña-de-comandos-en-windows)), como en [`test-scenarios.ps1`](#test-scenariosps1): a ruta do escenario pode ter espazos, por exemplo no nome do usuario. `Start-Process` non serve, porque xunta os argumentos de `-ArgumentList` cun espazo, sen comiñas, e unha ruta con espazos chegaría partida en varios argumentos. meiga sepáraos coas mesmas regras e volta a xuntalos igual para lanzar o programa, así que o escenario recibe exactamente estes.
 - **Maximizado.** Con `-Maximized`, `WindowStyle` pídelle ao proceso novo que mostre a súa xanela maximizada, e meiga móstraa como llo piden (`SW_SHOWDEFAULT`, ver [Código › meiga-win](meiga-win.md#windowrun)). [`measure-frames.ps1`](perf.md#toolsperfmeasure-framesps1) abre meiga coma o Explorador (`UseShellExecute = $true`), e así `WindowStyle` sempre se tivo en conta; sen o Explorador, coma eiquí, só desde .NET 8 ([Microsoft Learn](https://learn.microsoft.com/dotnet/core/compatibility/core-libraries/8.0/processstartinfo-windowstyle)). Con PowerShell 7.3 ou anterior, o terminal abriríase sen maximizar e sen ningún aviso: por iso o script falla antes de arrancalo. O tamaño importa porque, na liña base, cada terminal mediuse maximizado, e o que custa un fotograma que se presenta enteiro, coma ao desprazar o texto, depende dos píxeles da xanela.
 - `$target` son os parámetros que identifican o terminal en cada medición de `measure.ps1`: eiquí, `-Id` co PID do proceso que se acaba de arrancar. O prefixo `$script:` fai falta porque, sen el, a asignación crearía unha variábel da función, que desaparecería ao rematar.
 - **O `APPDATA` baleiro**, desde a 2.5. meiga le a súa configuración de `%APPDATA%\meiga\config.toml` ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 1): outro perfil por defecto cambiaría o que corre en `idle`, e un erro abriría unha caixa de mensaxe diante da xanela mentres se mide. `Environment` é o contorno do proceso novo, unha copia do de PowerShell, e o script só lle cambia `APPDATA`: un cartafol novo e baleiro no cartafol temporal de Windows, co número do proceso de PowerShell (`$PID`) no nome. Alí meiga non atopa ningún `config.toml`, e ten os seus valores por defecto, teña o que teña o teu. A axuda de `-Start` tamén o di.
-- Os programas das súas tabs reciben o mesmo `APPDATA`, porque herdan o contorno de meiga ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 9): o escenario e, en `idle`, a shell do perfil por defecto.
-- `$appdata` leva tamén `$script:`, coma `$target`: o bloque `finally` bórrao despois, fóra da función.
+- **O `LOCALAPPDATA` propio**, desde a 7.1, coma di o comentario. meiga garda a súa sesión en `%LOCALAPPDATA%\meiga\session.toml` ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisión 4): co teu `LOCALAPPDATA`, a medición escribiría a túa sesión. O script cámbialle tamén `LOCALAPPDATA`: outro cartafol novo e baleiro, `-local`, onde meiga garda a súa sesión e escribe os scripts da súa integración da shell (decisión 13). A axuda de `-Start` tamén o di.
+- Os programas das súas tabs reciben os mesmos cartafoles, porque herdan o contorno de meiga ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 9): o escenario e, en `idle`, a shell do perfil por defecto.
+- `$appdata` e, desde a 7.1, `$localappdata` levan tamén `$script:`, coma `$target`: o bloque `finally` bórraos despois, fóra da función.
 - **Polo PID, non polo nome.** Co nome, `measure.ps1` mediría tamén calquera outro meiga aberto na máquina. A partir do PID, atopa os seus descendentes coma os de calquera terminal: o seu `OpenConsole.exe` vai ao grupo `console` e o escenario, ao grupo `shells` (ver [Código › medición › Os grupos](perf.md#os-grupos)).
 - O terminal arráncase despois de crear `controller` (ver [Como se coordinan](#como-se-coordinan)): o escenario atópao ao arrancar e crea o seu marcador, como cando se arranca a man.
 - En `idle`, os `-Delay` segundos son para que a shell remate de arrancar. Ademais, mentres a xanela ten o foco, o cursor de meiga pestanexa ata que pasa o tempo de espera de Windows sen cambios na pantalla, 5 s por defecto ([Tecnoloxías › O cursor de Windows](../tecnoloxias.md#38-o-cursor-de-windows-pestanexo-tempo-e-grosor)): co `-Delay` por defecto, normalmente xa parou cando empeza a medición.
@@ -499,8 +505,10 @@ function Start-Terminal {
         }
         $terminalProcess.Dispose()
     }
-    if ($appdata) {
-        Remove-Item -LiteralPath $appdata -Recurse -Force -ErrorAction SilentlyContinue
+    foreach ($folder in $appdata, $localappdata) {
+        if ($folder) {
+            Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue
+        }
     }
 ```
 
@@ -508,7 +516,7 @@ function Start-Terminal {
 - **Ata 15 s**, desde o mantemento M2; ata a 2.8, 5 s. Antes de saír, meiga agarda a que rematen as sesións das súas tabs ([ADR 0026](../adr/0026-o-peche-das-sesions-ao-sair.md), decisión 1). Unha sesión que se pecha normalmente remata en milisegundos; pero unha que se bloquea ao pecharse, coma a dun programa que se estaba a conectar á súa consola, remátaa o seu fío escritor cando pasan 10 s sen que remate ningún dos seus programas ([ADR 0026](../adr/0026-o-peche-das-sesions-ao-sair.md), decisión 3). `Kill` remataría meiga no medio desa espera, e a sesión quedaría bloqueada para sempre, co seu ConPTY e os seus programas: por iso o script agarda eses 10 s, e unha marxe.
 - **Tamén sen xanela**, desde o mantemento M2. O que devolve `CloseMainWindow` non conta: é `$false` se o proceso non ten xanela, e meiga pode estar sen ela mentres agarda polas sesións, porque desde a 2.7 a pecha el mesmo cando o escenario remata co código 0. Ata a 2.8, con `$false` o script remataba o terminal no momento; agora agarda igual ata 15 s. Se se cancela xusto ao arrancar meiga, antes de que mostre a súa xanela, agarda eses 15 s en balde.
 - Se 15 s despois aínda non rematou, `Kill` remátao. Como vai no `finally`, pasa tamén despois dun erro ou de Ctrl+C: o terminal nunca queda aberto.
-- Desde a 2.5, despois bórrase o cartafol do `APPDATA`, co que haxa dentro (`-Recurse`), cando o terminal xa non o usa. Se non se pode borrar, o script non se para por iso (`-ErrorAction SilentlyContinue`). Sen `-Start`, `$appdata` queda co `$null` que lle pon o script antes do `try`, e non se borra nada.
+- Desde a 2.5, despois bórrase o cartafol do `APPDATA`, co que haxa dentro (`-Recurse`), cando o terminal xa non o usa; e, desde a 7.1, o do `LOCALAPPDATA`, coa sesión que gardou meiga ao pecharse a súa xanela. Se non se pode borrar, o script non se para por iso (`-ErrorAction SilentlyContinue`). Cada un bórrase só se a súa variábel ten unha ruta: sen `-Start`, `$appdata` e `$localappdata` quedan co `$null` que lles pon o script antes do `try`, e non se borra nada; e, se non se puido crear o cartafol do `APPDATA`, `$localappdata` segue en `$null`, e só se tenta borrar o primeiro. `Remove-Item` cunha ruta `$null` daría un erro, que ocultaría o que parou o script.
 - As medicións xa remataron, así que pechar o terminal non conta en ningunha.
 
 ### O resumo e o veredicto
