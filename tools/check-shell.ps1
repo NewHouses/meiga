@@ -411,8 +411,12 @@ try {
     $null = New-Item -ItemType Directory -Force -Path $off
     $config = @('# Written by tools/check-shell.ps1.', 'shell_integration = false')
     $line = Test-Start 'off' $config $off 'pwsh.exe' '' $askPowerShell "False [] [] [$wslenv]"
-    if (Test-Path -LiteralPath (Join-Path $off 'meiga')) {
-        throw "With shell_integration = false, $exe wrote $(Join-Path $off 'meiga')."
+    # meiga saves its session there (ADR 0049), but writes no script of the
+    # shell integration.
+    $written = @(Get-ChildItem -LiteralPath (Join-Path $off 'meiga') -Force -ErrorAction Ignore |
+            Where-Object Name -NE 'session.toml')
+    if ($written.Count -gt 0) {
+        throw "With shell_integration = false, $exe wrote $(($written | ForEach-Object FullName) -join ', ')."
     }
     Write-Host "OK: with shell_integration = false, $exe writes no script, and the tab of PowerShell 7 runs $line alone, without the shell integration, and without MEIGA_BASH, neither the one of another meiga nor in its WSLENV, $wslenv; $exe ends with exit code 0 when its window closes."
 
