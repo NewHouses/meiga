@@ -55,9 +55,9 @@ graph LR
     editor -- "o pestanexo e o grosor<br/>do seu cursor" --> blink["phase e thickness<br/>(blink.rs)"]
     content -- "o panel do explorador: o seu atallo e o seu botón,<br/>todo o rato e as teclas que baixan<br/>mentres está aberto, o aviso 0,<br/>o tamaño e a escala, update e draw;<br/>a acción que pide (take_action)<br/>e por que non pode (cannot);<br/>a distribución de WSL da súa tab (set_distribution)" --> explorer["ExplorerView<br/>(explorer.rs)<br/>o panel do explorador"]
     explorer -- "cada cartafol ao que vai:<br/>folders::spawn, nun fío" --> folders["folders<br/>(meiga-win)<br/>a lectura dos cartafoles"]
-    folders -- "a listaxe, por un canal,<br/>e WM_WAKE co número 0" --> win
+    folders -- "a listaxe, por unha canle,<br/>e WM_WAKE co número 0" --> win
     explorer -- "co filtro, a busca debaixo do cartafol:<br/>Searches::search, pause e stop" --> walk["walk<br/>(meiga-win)<br/>a busca debaixo do cartafol"]
-    walk -- "as partes, por un canal,<br/>e WM_WAKE co número 0" --> win
+    walk -- "as partes, por unha canle,<br/>e WM_WAKE co número 0" --> win
     explorer -- "os clics na franxa<br/>das súas entradas" --> bar
     content -- "os títulos, no fotograma:<br/>SetWindowTextW" --> win
     content -- "despois de cada evento, que é cada parte<br/>da barra: set_title_bar; os botóns da xanela:<br/>minimize, toggle_maximize e close" --> win
