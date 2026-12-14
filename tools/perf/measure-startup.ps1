@@ -148,7 +148,8 @@ function Measure-Start {
 # meiga reads its configuration from %APPDATA%\meiga\config.toml: an empty
 # folder instead gives it its default values, whatever the user has there.
 # And it saves its session in %LOCALAPPDATA%\meiga\session.toml (ADR
-# 0049): a folder of its own keeps the one of the user as it is.
+# 0049), and restores it (ADR 0050): a folder of its own keeps the one of
+# the user as it is, and does not restore it.
 $appdata = Join-Path ([IO.Path]::GetTempPath()) "meiga-measure-startup-$PID-appdata"
 $localappdata = Join-Path ([IO.Path]::GetTempPath()) "meiga-measure-startup-$PID-local"
 try {

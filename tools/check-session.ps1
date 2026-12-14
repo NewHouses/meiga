@@ -459,9 +459,10 @@ $script = Join-Path $temp "$name.ps1"
 $orders = Join-Path $temp "$name.txt"
 Set-Content -LiteralPath $script -Value $source -Encoding utf8NoBOM
 # meiga reads its configuration from %APPDATA%\meiga\config.toml, and saves
-# its session in %LOCALAPPDATA%\meiga\session.toml (ADR 0049): folders of
-# its own keep the ones of the user as they are. The folder of meiga in the
-# local data is not there: meiga makes it when it first saves.
+# its session in %LOCALAPPDATA%\meiga\session.toml (ADR 0049), and restores
+# it (ADR 0050): folders of its own keep the ones of the user as they are,
+# and meiga does not restore the session of the user. The folder of meiga in
+# the local data is not there: meiga makes it when it first saves.
 $appdata = Join-Path $temp "$name-appdata"
 $localappdata = Join-Path $temp "$name-local"
 $meiga = Join-Path $localappdata 'meiga'
