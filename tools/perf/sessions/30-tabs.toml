@@ -1,0 +1,163 @@
+version = 1
+
+[window]
+x = 40
+y = 40
+width = 960
+height = 640
+maximized = false
+active = 30
+
+[[group]]
+name = "web"
+color = "blue"
+collapsed = false
+
+[[group]]
+name = "build"
+color = "green"
+collapsed = true
+
+[[group]]
+name = "docs"
+color = "red"
+collapsed = false
+
+[[tab]]
+profile = "PowerShell"
+folder = 'C:\Windows'
+
+[[tab]]
+profile = "PowerShell"
+folder = 'C:\Windows\System32'
+
+[[tab]]
+profile = "PowerShell"
+name = "tab 3"
+folder = 'C:\Users'
+
+[[tab]]
+profile = "PowerShell"
+folder = 'C:\ProgramData'
+
+[[tab]]
+profile = "PowerShell"
+folder = 'C:\Program Files'
+
+[[tab]]
+profile = "PowerShell"
+folder = 'C:\Windows'
+group = 1
+
+[[tab]]
+profile = "PowerShell"
+folder = 'C:\Windows\System32'
+group = 1
+
+[[tab]]
+profile = "PowerShell"
+folder = 'C:\Users'
+group = 1
+
+[[tab]]
+profile = "PowerShell"
+folder = 'C:\ProgramData'
+group = 1
+
+[[tab]]
+profile = "PowerShell"
+name = "tab 10"
+folder = 'C:\Program Files'
+group = 1
+
+[[tab]]
+profile = "PowerShell"
+folder = 'C:\Windows'
+group = 2
+
+[[tab]]
+profile = "PowerShell"
+folder = 'C:\Windows\System32'
+group = 2
+
+[[tab]]
+profile = "PowerShell"
+folder = 'C:\Users'
+group = 2
+
+[[tab]]
+profile = "PowerShell"
+folder = 'C:\ProgramData'
+group = 2
+
+[[tab]]
+profile = "PowerShell"
+folder = 'C:\Program Files'
+group = 2
+
+[[tab]]
+profile = "PowerShell"
+folder = 'C:\Windows'
+
+[[tab]]
+profile = "PowerShell"
+name = "tab 17"
+folder = 'C:\Windows\System32'
+
+[[tab]]
+profile = "PowerShell"
+folder = 'C:\Users'
+
+[[tab]]
+profile = "PowerShell"
+folder = 'C:\ProgramData'
+
+[[tab]]
+profile = "PowerShell"
+folder = 'C:\Program Files'
+
+[[tab]]
+profile = "PowerShell"
+folder = 'C:\Windows'
+group = 3
+
+[[tab]]
+profile = "PowerShell"
+folder = 'C:\Windows\System32'
+group = 3
+
+[[tab]]
+profile = "PowerShell"
+folder = 'C:\Users'
+group = 3
+
+[[tab]]
+profile = "PowerShell"
+name = "tab 24"
+folder = 'C:\ProgramData'
+group = 3
+
+[[tab]]
+profile = "PowerShell"
+folder = 'C:\Program Files'
+group = 3
+
+[[tab]]
+profile = "PowerShell"
+folder = 'C:\Windows'
+
+[[tab]]
+profile = "PowerShell"
+folder = 'C:\Windows\System32'
+
+[[tab]]
+profile = "PowerShell"
+folder = 'C:\Users'
+
+[[tab]]
+profile = "PowerShell"
+folder = 'C:\ProgramData'
+
+[[tab]]
+profile = "PowerShell"
+folder = 'C:\Program Files'
