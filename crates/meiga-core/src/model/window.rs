@@ -2,7 +2,7 @@
 
 use std::ops::Range;
 
-use super::{Error, Group, GroupColor, GroupId, TabId, WindowId};
+use super::{Error, Group, GroupColor, GroupId, RestoredGroup, TabId, WindowId};
 
 /// A tab of a window: its identifier, its group, if it is in one, and the
 /// content that the program keeps for it.
@@ -134,6 +134,72 @@ impl<T> Window<T> {
             active: 0,
             groups: Vec::new(),
         }
+    }
+
+    /// A window made at once of `tabs`, in the order of the tab bar, each one
+    /// with its content and its group, from 0, in `groups`; of `groups`, in
+    /// the order of their first tabs; and with the tab at `active`, from 0,
+    /// as the active one: a restored session (subphase 7.2). Its tabs and its
+    /// groups get new identifiers (ADR 0018). A collapsed group can have the
+    /// active tab, which the bar shows next to it.
+    ///
+    /// It refuses what would break the rules of a window, and then nothing is
+    /// made: no tabs, or an `active` past the last one, as
+    /// [`Error::OutOfRange`]; a tab whose group is not in `groups`, apart from
+    /// the other tabs of its group, or before the first tab of a group that
+    /// goes before it, as [`Error::WrongGroup`]; and a group without tabs, as
+    /// [`Error::GroupWithoutTabs`].
+    pub fn restore(
+        tabs: Vec<(T, Option<usize>)>,
+        groups: Vec<RestoredGroup>,
+        active: usize,
+    ) -> Result<Self, Error> {
+        let count = tabs.len();
+        if active >= count {
+            return Err(Error::OutOfRange {
+                index: active,
+                count,
+            });
+        }
+        // The group of each tab: the one of the tab before it, or the next
+        // one, which starts there.
+        let mut next = 0;
+        let mut previous = None;
+        for (index, (_, group)) in tabs.iter().enumerate() {
+            match *group {
+                None => {}
+                Some(group) if previous == Some(group) => {}
+                Some(group) if group == next && group < groups.len() => next += 1,
+                Some(_) => return Err(Error::WrongGroup { index }),
+            }
+            previous = *group;
+        }
+        if next < groups.len() {
+            return Err(Error::GroupWithoutTabs { group: next });
+        }
+        let groups: Vec<Group> = groups
+            .into_iter()
+            .map(|group| Group {
+                id: GroupId::next(),
+                name: group.name,
+                color: group.color,
+                collapsed: group.collapsed,
+            })
+            .collect();
+        let tabs = tabs
+            .into_iter()
+            .map(|(content, group)| Tab {
+                id: TabId::next(),
+                group: group.map(|group| groups[group].id),
+                content,
+            })
+            .collect();
+        Ok(Self {
+            id: WindowId::next(),
+            tabs,
+            active,
+            groups,
+        })
     }
 
     pub const fn id(&self) -> WindowId {

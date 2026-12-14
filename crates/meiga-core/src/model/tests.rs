@@ -6,7 +6,8 @@ use proptest::strategy::ValueTree;
 use proptest::test_runner::{TestCaseError, TestRunner};
 
 use super::{
-    Close, Closed, Error, Group, GroupClose, GroupColor, GroupId, Switch, Tab, TabId, Window,
+    Close, Closed, Error, Group, GroupClose, GroupColor, GroupId, RestoredGroup, Switch, Tab,
+    TabId, Window,
 };
 
 /// A window with a tab for each name, the first one active, and the
@@ -477,6 +478,14 @@ fn errors_say_what_failed() {
     assert_eq!(
         Error::ApartFromGroup { index: 2, group }.to_string(),
         format!("position 2 is apart from the group {}", group.get())
+    );
+    assert_eq!(
+        Error::WrongGroup { index: 2 }.to_string(),
+        "the tab at position 2 cannot be in its group"
+    );
+    assert_eq!(
+        Error::GroupWithoutTabs { group: 1 }.to_string(),
+        "the group 1 has no tabs"
     );
 }
 
@@ -1631,6 +1640,139 @@ fn the_colours_have_names() {
     }
     assert_eq!(GroupColor::from_name("grey"), None);
     assert_eq!(GroupColor::from_name(""), None);
+}
+
+// A window made at once, as a restored session (subphase 7.2).
+
+/// A group of a window made at once.
+fn restored(name: &str, color: GroupColor, collapsed: bool) -> RestoredGroup {
+    RestoredGroup {
+        name: name.to_owned(),
+        color,
+        collapsed,
+    }
+}
+
+/// The tabs that the bar shows, in its order.
+fn in_bar(window: &Window<&'static str>) -> Vec<&'static str> {
+    window.tabs_in_bar().map(|tab| *tab.content()).collect()
+}
+
+#[test]
+fn a_window_made_at_once_has_its_tabs_its_groups_and_its_active_tab() {
+    let tabs = vec![
+        ("a", None),
+        ("b", Some(0)),
+        ("c", Some(0)),
+        ("d", None),
+        ("e", Some(1)),
+        ("f", Some(1)),
+    ];
+    let groups = vec![
+        restored("web", GroupColor::Blue, false),
+        restored("", GroupColor::Red, true),
+    ];
+    let window = Window::restore(tabs, groups, 3).unwrap();
+    check(&window);
+    assert_eq!(layout(&window), "a (b c) [d] {e f}");
+    let looks: Vec<(&str, GroupColor, bool)> = window
+        .groups()
+        .iter()
+        .map(|group| (group.name(), group.color(), group.is_collapsed()))
+        .collect();
+    assert_eq!(
+        looks,
+        [
+            ("web", GroupColor::Blue, false),
+            ("", GroupColor::Red, true)
+        ]
+    );
+    // The bar hides the tabs of the collapsed group.
+    assert_eq!(in_bar(&window), ["a", "b", "c", "d"]);
+    // Its identifiers are new: no other window has them.
+    let mut seen: HashSet<TabId> = window.tabs().iter().map(Tab::id).collect();
+    assert!(seen.insert(Window::new("x").active().id()));
+    let mut groups: HashSet<GroupId> = group_ids(&window).into_iter().collect();
+    let mut other = Window::new("x");
+    assert!(groups.insert(other.new_group(other.active().id()).unwrap()));
+    // One tab, outside the groups.
+    let single = Window::restore(vec![("a", None)], Vec::new(), 0).unwrap();
+    check(&single);
+    assert_eq!(layout(&single), "[a]");
+}
+
+#[test]
+fn the_active_tab_of_a_window_made_at_once_can_be_in_a_collapsed_group() {
+    let tabs = vec![("a", None), ("b", Some(0)), ("c", Some(0)), ("d", Some(0))];
+    let groups = vec![restored("build", GroupColor::Green, true)];
+    let window = Window::restore(tabs, groups, 2).unwrap();
+    check(&window);
+    assert_eq!(layout(&window), "a {b [c] d}");
+    assert_eq!(in_bar(&window), ["a", "c"]);
+}
+
+#[test]
+fn a_window_made_at_once_refuses_what_would_break_its_rules() {
+    let blue = || restored("", GroupColor::Blue, false);
+    let red = || restored("", GroupColor::Red, false);
+    let made = |tabs: Vec<(&'static str, Option<usize>)>, groups, active| {
+        Window::restore(tabs, groups, active).map(|window| layout(&window))
+    };
+    // No tabs, or the active one past the last one.
+    assert_eq!(
+        made(Vec::new(), Vec::new(), 0),
+        Err(Error::OutOfRange { index: 0, count: 0 })
+    );
+    assert_eq!(
+        made(vec![("a", None), ("b", None)], Vec::new(), 2),
+        Err(Error::OutOfRange { index: 2, count: 2 })
+    );
+    // A group that is not there.
+    assert_eq!(
+        made(vec![("a", None), ("b", Some(0))], Vec::new(), 0),
+        Err(Error::WrongGroup { index: 1 })
+    );
+    assert_eq!(
+        made(vec![("a", Some(1))], vec![blue()], 0),
+        Err(Error::WrongGroup { index: 0 })
+    );
+    // The tabs of a group apart, by a tab outside the groups or of another
+    // group.
+    assert_eq!(
+        made(
+            vec![("a", Some(0)), ("b", None), ("c", Some(0))],
+            vec![blue()],
+            0
+        ),
+        Err(Error::WrongGroup { index: 2 })
+    );
+    assert_eq!(
+        made(
+            vec![("a", Some(0)), ("b", Some(1)), ("c", Some(0))],
+            vec![blue(), red()],
+            0
+        ),
+        Err(Error::WrongGroup { index: 2 })
+    );
+    // The groups out of the order of their first tabs.
+    assert_eq!(
+        made(vec![("a", Some(1)), ("b", Some(0))], vec![blue(), red()], 0),
+        Err(Error::WrongGroup { index: 0 })
+    );
+    // A group without tabs.
+    assert_eq!(
+        made(vec![("a", Some(0))], vec![blue(), red()], 0),
+        Err(Error::GroupWithoutTabs { group: 1 })
+    );
+    assert_eq!(
+        made(vec![("a", None)], vec![blue()], 0),
+        Err(Error::GroupWithoutTabs { group: 0 })
+    );
+    // And the same parts in an order that keeps the rules.
+    assert_eq!(
+        made(vec![("a", Some(0)), ("b", Some(1))], vec![blue(), red()], 1),
+        Ok("(a) ([b])".to_owned())
+    );
 }
 
 /// A change of the random test of the groups. Its numbers choose a tab, a
