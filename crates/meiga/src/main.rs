@@ -32,7 +32,7 @@ use std::process::ExitCode;
 use meiga_win::conpty;
 use meiga_win::window::{self, Window, WindowOptions};
 
-use crate::app::{App, TITLE};
+use crate::app::{App, Start, TITLE};
 use crate::options::{Options, USAGE};
 use crate::trace::Trace;
 
@@ -71,14 +71,17 @@ fn run(options: &Options) -> Result<(), Box<dyn Error>> {
             })?),
             None => None,
         };
-    // The tabs go in the title bar, which meiga draws (ADR 0027). The
-    // benchmarks have no tab bar, and keep the frame of Windows.
+    // The terminal reads its configuration and the saved session before its
+    // window, which opens where the session says (ADR 0050). The tabs go in
+    // the title bar, which meiga draws (ADR 0027). The benchmarks have
+    // neither, nor a tab bar, and keep the frame of Windows.
+    let start = options.bench.is_none().then(Start::load);
     let window = Window::create(&WindowOptions {
         title: TITLE,
         title_bar: options.bench.is_none(),
-        placement: None,
+        placement: start.as_ref().and_then(Start::placement),
     })?;
-    let mut app = App::new(&window, options, trace)?;
+    let mut app = App::new(&window, options, start, trace)?;
     window.run(&mut app)
 }
 

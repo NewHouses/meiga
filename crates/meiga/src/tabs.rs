@@ -916,8 +916,13 @@ pub struct Tabs {
 impl Tabs {
     /// A tab with the grid that fills `window` below the bar, whose session
     /// runs what `first` says, the view that shows it, and the bar. New tabs
-    /// run the profiles of `shells`.
-    pub fn new(window: &Window, first: Launch, shells: Shells) -> Result<Self, HandlerError> {
+    /// run the profiles of `shells`, and `saver` saves the session.
+    pub fn new(
+        window: &Window,
+        first: Launch,
+        shells: Shells,
+        saver: Saver,
+    ) -> Result<Self, HandlerError> {
         let fonts = FontSystem::new()?;
         let dpi = window.dpi();
         let font = Font::new(&fonts, &FONT_FAMILIES, f32::from(FONT_POINTS), dpi)?;
@@ -942,7 +947,6 @@ impl Tabs {
         // The clicks select text until the program asks for the mouse.
         window.set_pointer(Pointer::Text);
         let reader = Threads::new(window.waker(), shells.ignored());
-        let saver = Saver::new(shells.local_data().as_deref());
         let tabs = Self {
             tabs,
             view,

@@ -129,6 +129,12 @@ impl Shells {
         Launch::command_line(command, self.integration())
     }
 
+    /// Whether meiga restores the saved session, and saves it: `session =
+    /// false` in `config.toml` turns both off (ADR 0050).
+    pub const fn session(&self) -> bool {
+        self.config.session
+    }
+
     /// The home folder of the user, which the name of a folder shows as `~`
     /// (ADR 0036).
     pub fn home(&self) -> Option<&str> {
