@@ -556,7 +556,7 @@ Executa cada escenario como o faría `run-scenario.ps1`, cun cartafol de coordin
 |---|---|
 | Todos | Crea o seu marcador; remata co código 0 cando aparece `stop`; borra o marcador; non escribe erros. |
 | spinner | Entre 5 e 12 fotogramas por segundo: o escenario debuxa 10, pero un *runner* lento debuxa menos, e a conta inclúe tamén o que tarda o escenario en rematar (na CI da 2.4, unha vez, 6,2; ata a 2.10, o mínimo era 7); oculta o cursor ao empezar e móstrao ao final; escribe o glifo braille en UTF-8. |
-| ai-stream | A 1000 palabras por segundo e sen pensar, o texto que queda na pantalla é exactamente a conversa de `ai-stream.txt` e, despois, a primeira pregunta outra vez; a zona de estado desaparece ao final. |
+| ai-stream | A 1000 palabras por segundo e sen pensar, o texto que queda na pantalla é exactamente a conversa de `ai-stream.txt` e, despois, a primeira pregunta outra vez; a zona de estado desaparece ao final. A proba para o escenario en canto a súa saída, lida mentres escribe (`Read-Shared`), mostra a conversa enteira e a primeira pregunta outra vez (`Test-StartsAgain`), ou aos 30 s: unha volta leva uns 3 s, pero máis nun *runner* lento. Ata a 7.2 paraba aos 5 s fixos, e na CI do *push* da 7.1 a `main`, nun *runner* moi lento, a conversa quedou na liña 145 de 182. |
 | bigfile | Só: imprime o arquivo e o tempo. Con `run-scenario.ps1`: imprime o arquivo enteiro, byte a byte, por cada `go-<n>`, e escribe en `finished-<n>` os mesmos segundos que mostra, un número con tres decimais que pode ser 0: un *runner* rápido imprime o arquivo en menos dun milisegundo (na CI do PR [#29](https://github.com/NewHouses/meiga/pull/29), unha vez, `0.000`; ata a 2.10, tiña que ser maior ca 0). Usa un arquivo de 1 MiB creado con `gen-bigfile.ps1`. |
 
 ```powershell
@@ -583,6 +583,6 @@ Para comprobar ai-stream, a súa saída pásase por un **emulador de liñas** m�
 
 **Táboa de ancho fixo.** O resultado mostra a táboa con `Out-String -Width 400`, porque a consola dos *runners* de Linux é máis estreita ca a táboa, e `Format-Table` deixaría fóra as últimas columnas, as do valor medido e do resultado. Despois, cada comprobación que falla aparece outra vez co seu valor enteiro e os caracteres de control visíbeis (`\e`, `\r`).
 
-**Comprobación da proba.** Cunha copia de `ai-stream.sh` que se come os espazos entre palabras, a comprobación `ai-stream (bash): conversation` falla na primeira liña con espazos; e se o spinner non mostra o cursor ao final, falla a comprobación `cursor`.
+**Comprobación da proba.** Cunha copia de `ai-stream.sh` que se come os espazos entre palabras, a comprobación `ai-stream (bash): conversation` falla na primeira liña con espazos; e se o spinner non mostra o cursor ao final, falla a comprobación `cursor`. Na 7.2, cunha copia da proba que lle pide ao escenario 100 palabras por segundo, para que unha volta pase de 5 s, a proba de antes falla na liña 93, coma na CI, e a de agora pasa.
 
 A CI executa as comprobacións de PowerShell no job de Windows e as de bash no de Linux (ver [Código › .github](github.md#job-scenarios)).
