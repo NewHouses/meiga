@@ -76,6 +76,7 @@ fn run(options: &Options) -> Result<(), Box<dyn Error>> {
     let window = Window::create(&WindowOptions {
         title: TITLE,
         title_bar: options.bench.is_none(),
+        placement: None,
     })?;
     let mut app = App::new(&window, options, trace)?;
     window.run(&mut app)

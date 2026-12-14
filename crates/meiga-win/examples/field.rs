@@ -132,6 +132,7 @@ fn run(options: &Options) -> Result<(), Box<dyn Error>> {
     let window = Window::create(&WindowOptions {
         title: "meiga: the text field",
         title_bar: false,
+        placement: None,
     })?;
     let console = Console::open()?;
     let columns = field_columns(options.columns, console.width());

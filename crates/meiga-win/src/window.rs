@@ -15,15 +15,16 @@ use windows_sys::Win32::Foundation::{
 };
 use windows_sys::Win32::Graphics::Gdi::{
     BeginPaint, ClientToScreen, EndPaint, GetMonitorInfoW, InvalidateRect,
-    MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromRect, PAINTSTRUCT, ScreenToClient,
-    UpdateWindow, ValidateRect,
+    MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTONULL, MONITORINFO, MonitorFromPoint,
+    MonitorFromRect, PAINTSTRUCT, ScreenToClient, UpdateWindow, ValidateRect,
 };
 use windows_sys::Win32::System::LibraryLoader::{
     GetModuleHandleW, GetProcAddress, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW,
 };
 use windows_sys::Win32::System::Threading::{
-    CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, CancelWaitableTimer, CreateWaitableTimerExW, INFINITE,
-    SetWaitableTimer, TIMER_ALL_ACCESS,
+    CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, CancelWaitableTimer, CreateWaitableTimerExW,
+    GetStartupInfoW, INFINITE, STARTF_USESHOWWINDOW, STARTUPINFOW, SetWaitableTimer,
+    TIMER_ALL_ACCESS,
 };
 use windows_sys::Win32::UI::HiDpi::{GetDpiForWindow, GetSystemMetricsForDpi};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
@@ -42,19 +43,20 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     SC_CLOSE, SC_KEYMENU, SC_MAXIMIZE, SC_MINIMIZE, SC_MOVE, SC_RESTORE, SC_SIZE,
     SM_CARETBLINKINGENABLED, SM_CXDOUBLECLK, SM_CXDRAG, SM_CXPADDEDBORDER, SM_CYDOUBLECLK,
     SM_CYDRAG, SM_CYSIZEFRAME, SM_REMOTESESSION, SPI_GETCARETTIMEOUT, SPI_GETCARETWIDTH,
-    SPI_GETMENUSHOWDELAY, SPI_GETWHEELSCROLLCHARS, SPI_GETWHEELSCROLLLINES, SW_SHOWDEFAULT,
-    SW_SHOWMAXIMIZED, SW_SHOWMINIMIZED, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
-    SWP_NOZORDER, SetCursor, SetMenuDefaultItem, SetTimer, SetWindowLongPtrW, SetWindowPos,
-    SetWindowTextW, ShowWindow, SystemParametersInfoW, TPM_RETURNCMD, TPM_RIGHTBUTTON,
-    TrackPopupMenu, TranslateMessage, USER_DEFAULT_SCREEN_DPI, USER_TIMER_MAXIMUM,
-    USER_TIMER_MINIMUM, WINDOWPLACEMENT, WM_CLOSE, WM_DESTROY, WM_DPICHANGED, WM_ENDSESSION,
-    WM_ENTERMENULOOP, WM_ENTERSIZEMOVE, WM_ERASEBKGND, WM_EXITMENULOOP, WM_EXITSIZEMOVE,
-    WM_GETMINMAXINFO, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEMOVE,
-    WM_NCCALCSIZE, WM_NCHITTEST, WM_NCLBUTTONDBLCLK, WM_NCLBUTTONDOWN, WM_NCMBUTTONDBLCLK,
-    WM_NCMBUTTONDOWN, WM_NCMOUSELEAVE, WM_NCMOUSEMOVE, WM_NCRBUTTONDBLCLK, WM_NCRBUTTONDOWN,
-    WM_PAINT, WM_QUERYENDSESSION, WM_QUIT, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SETCURSOR,
-    WM_SYSCOMMAND, WM_TIMER, WNDCLASSEXW, WPF_RESTORETOMAXIMIZED, WS_OVERLAPPEDWINDOW,
-    WindowFromPoint,
+    SPI_GETMENUSHOWDELAY, SPI_GETWHEELSCROLLCHARS, SPI_GETWHEELSCROLLLINES, SW_FORCEMINIMIZE,
+    SW_HIDE, SW_MINIMIZE, SW_SHOWDEFAULT, SW_SHOWMAXIMIZED, SW_SHOWMINIMIZED, SW_SHOWMINNOACTIVE,
+    SW_SHOWNA, SW_SHOWNOACTIVATE, SW_SHOWNORMAL, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE,
+    SWP_NOSIZE, SWP_NOZORDER, SetCursor, SetMenuDefaultItem, SetTimer, SetWindowLongPtrW,
+    SetWindowPlacement, SetWindowPos, SetWindowTextW, ShowWindow, SystemParametersInfoW,
+    TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenu, TranslateMessage, USER_DEFAULT_SCREEN_DPI,
+    USER_TIMER_MAXIMUM, USER_TIMER_MINIMUM, WINDOWPLACEMENT, WM_CLOSE, WM_DESTROY, WM_DPICHANGED,
+    WM_ENDSESSION, WM_ENTERMENULOOP, WM_ENTERSIZEMOVE, WM_ERASEBKGND, WM_EXITMENULOOP,
+    WM_EXITSIZEMOVE, WM_GETMINMAXINFO, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP,
+    WM_MOUSEMOVE, WM_NCCALCSIZE, WM_NCHITTEST, WM_NCLBUTTONDBLCLK, WM_NCLBUTTONDOWN,
+    WM_NCMBUTTONDBLCLK, WM_NCMBUTTONDOWN, WM_NCMOUSELEAVE, WM_NCMOUSEMOVE, WM_NCRBUTTONDBLCLK,
+    WM_NCRBUTTONDOWN, WM_PAINT, WM_QUERYENDSESSION, WM_QUIT, WM_RBUTTONDOWN, WM_RBUTTONUP,
+    WM_SETCURSOR, WM_SYSCOMMAND, WM_TIMER, WNDCLASSEXW, WPF_RESTORETOMAXIMIZED,
+    WS_OVERLAPPEDWINDOW, WindowFromPoint,
 };
 
 use crate::event::{
@@ -114,6 +116,10 @@ pub struct WindowOptions<'a> {
     /// Windows on its other sides, which resizes it. Without it, the window
     /// has the frame and the title bar of Windows.
     pub title_bar: bool,
+    /// Where the window opens, from a restored session (ADR 0050): its
+    /// rectangle while it is not maximized, and whether it is maximized. With
+    /// `None`, Windows chooses the place and the size.
+    pub placement: Option<Placement>,
 }
 
 /// The shape of the mouse pointer over the client area of the window.
@@ -139,6 +145,9 @@ pub struct Window {
     pointer: Cell<HCURSOR>,
     /// Whether the window has the title bar of meiga.
     custom: bool,
+    /// Whether the window of a restored session was maximized, which it is
+    /// again when it shows; `None` without one ([`WindowOptions::placement`]).
+    restored: Option<bool>,
     /// What each part of the title bar of meiga is, from the handler.
     title_bar: Cell<Option<TitleBar>>,
     /// What the pointer was over for Windows in the last mouse message: its
@@ -239,6 +248,9 @@ impl Window {
             return Err(Error::last("CreateWindowExW"));
         }
         let custom = options.title_bar && own_title_bar(handle);
+        if let Some(placement) = &options.placement {
+            place(handle, placement);
+        }
         Ok(Self {
             handle,
             timer,
@@ -246,6 +258,7 @@ impl Window {
             text,
             pointer: Cell::new(arrow),
             custom,
+            restored: options.placement.map(|placement| placement.maximized),
             title_bar: Cell::new(None),
             hit: Cell::new(HTCLIENT),
             leave: Cell::new(Leave::Off),
@@ -365,14 +378,10 @@ impl Window {
         };
         let _installed = Installed::new(self.handle, &state);
 
-        // SW_SHOWDEFAULT honours how the launcher asked to start the program
-        // (minimised or maximised from a shortcut, for example). The return
-        // value is the previous visibility, not an error.
-        // SAFETY: `self.handle` is a window of this thread.
-        unsafe { ShowWindow(self.handle, SW_SHOWDEFAULT) };
+        self.show_first();
         // Paint it before waiting for messages, so that the first frame is
         // on the screen as soon as possible.
-        // SAFETY: as above.
+        // SAFETY: `self.handle` is a window of this thread.
         let result = if unsafe { UpdateWindow(self.handle) } == 0 {
             Err(Error::last("UpdateWindow"))
         } else {
@@ -383,6 +392,46 @@ impl Window {
             return Err(failure);
         }
         result.map_err(Into::into)
+    }
+
+    /// Shows the window for the first time ([`first_show`]). Without a
+    /// restored session, `SW_SHOWDEFAULT` honours how the launcher asked to
+    /// start the program, minimized or maximized from a shortcut, for
+    /// example. With one, the window shows as it was, unless the launcher
+    /// asked for another way, which the window reads itself: the placement
+    /// of the hidden window took that request of Windows already.
+    fn show_first(&self) {
+        match first_show(startup_show(), self.restored) {
+            // SAFETY: `self.handle` is a window of this thread. The return
+            // value is the previous visibility, not an error.
+            FirstShow::Default => unsafe {
+                ShowWindow(self.handle, SW_SHOWDEFAULT);
+            },
+            // SAFETY: as above.
+            FirstShow::Command(command) => unsafe {
+                ShowWindow(self.handle, command);
+            },
+            FirstShow::Minimized { command, maximized } => {
+                // Minimized, and maximized when it is restored, if it was: a
+                // placement says both at once, which ShowWindow cannot.
+                let mut placement = WINDOWPLACEMENT {
+                    length: size_of::<WINDOWPLACEMENT>() as u32,
+                    ..Default::default()
+                };
+                // SAFETY: `placement` is a valid WINDOWPLACEMENT, with its
+                // length, for GetWindowPlacement to fill in, and then for
+                // SetWindowPlacement to read.
+                unsafe {
+                    if GetWindowPlacement(self.handle, &mut placement) == 0 {
+                        ShowWindow(self.handle, command);
+                        return;
+                    }
+                    placement.showCmd = command as u32;
+                    placement.flags = if maximized { WPF_RESTORETOMAXIMIZED } else { 0 };
+                    SetWindowPlacement(self.handle, &placement);
+                }
+            }
+        }
     }
 
     /// Asks for [`Event::FrameTimer`] after `delay`, instead of the one asked
@@ -1746,6 +1795,145 @@ fn placement_of(placement: &WINDOWPLACEMENT) -> Placement {
     }
 }
 
+/// Puts the hidden window where a restored session says (ADR 0050): its
+/// rectangle while it is not maximized, which `SetWindowPlacement` takes in
+/// the coordinates of the work area, as `GetWindowPlacement` gave it, and
+/// moves onto a monitor if it would be off all of them; and, if its top-left
+/// corner is still on no monitor, with that corner at the one of the work
+/// area of the nearest monitor, as Windows Terminal does, so that its title
+/// bar can be reached. It stays hidden: [`Window::run`] shows it, maximized
+/// if it was. If Windows refuses, the window stays where it chose.
+fn place(handle: HWND, placement: &Placement) {
+    let side = |start: i32, length: u32| {
+        i32::try_from(i64::from(start) + i64::from(length)).unwrap_or(i32::MAX)
+    };
+    let hidden = WINDOWPLACEMENT {
+        length: size_of::<WINDOWPLACEMENT>() as u32,
+        showCmd: SW_HIDE as u32,
+        rcNormalPosition: RECT {
+            left: placement.x,
+            top: placement.y,
+            right: side(placement.x, placement.width),
+            bottom: side(placement.y, placement.height),
+        },
+        ..Default::default()
+    };
+    let mut rect = RECT::default();
+    // SAFETY: `hidden` is a valid WINDOWPLACEMENT, with its length, and
+    // `rect` a valid RECT for GetWindowRect to fill in, in the coordinates
+    // of the screen.
+    let placed = unsafe {
+        SetWindowPlacement(handle, &hidden) != 0 && GetWindowRect(handle, &mut rect) != 0
+    };
+    if !placed {
+        return;
+    }
+    let corner = POINT {
+        x: rect.left,
+        y: rect.top,
+    };
+    let to = reachable(
+        corner,
+        // SAFETY: MonitorFromPoint takes any point, and gives no monitor
+        // with MONITOR_DEFAULTTONULL if the point is on none.
+        |point| unsafe { !MonitorFromPoint(point, MONITOR_DEFAULTTONULL).is_null() },
+        |point| {
+            let mut info = MONITORINFO {
+                cbSize: size_of::<MONITORINFO>() as u32,
+                ..Default::default()
+            };
+            // SAFETY: MonitorFromPoint always gives a monitor with
+            // MONITOR_DEFAULTTONEAREST, and `info` is a valid MONITORINFO,
+            // with its size, for GetMonitorInfoW to fill in.
+            let found = unsafe {
+                GetMonitorInfoW(MonitorFromPoint(point, MONITOR_DEFAULTTONEAREST), &mut info) != 0
+            };
+            found.then_some(info.rcWork)
+        },
+    );
+    if let Some(to) = to {
+        // SAFETY: `handle` is a window of this thread; the flags keep its
+        // size and its place among the other windows.
+        unsafe {
+            SetWindowPos(
+                handle,
+                ptr::null_mut(),
+                to.x,
+                to.y,
+                0,
+                0,
+                SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE,
+            );
+        }
+    }
+}
+
+/// Where the top-left corner of a window, at `corner` on the screen, has to
+/// go so that its title bar can be reached (ADR 0050): nowhere if it is on a
+/// monitor, `on_monitor`; otherwise, to the top-left corner of the work
+/// area of the nearest monitor, `nearest_work`, if Windows says it.
+fn reachable(
+    corner: POINT,
+    on_monitor: impl Fn(POINT) -> bool,
+    nearest_work: impl Fn(POINT) -> Option<RECT>,
+) -> Option<POINT> {
+    if on_monitor(corner) {
+        return None;
+    }
+    nearest_work(corner).map(|work| POINT {
+        x: work.left,
+        y: work.top,
+    })
+}
+
+/// How a window shows for the first time ([`Window::show_first`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum FirstShow {
+    /// As its launcher asked: `SW_SHOWDEFAULT`.
+    Default,
+    /// With this command of `ShowWindow`.
+    Command(i32),
+    /// Minimized with this command, and, when it is restored, maximized if
+    /// `maximized`.
+    Minimized { command: i32, maximized: bool },
+}
+
+/// How a window shows for the first time, from `launcher`, the command
+/// that its launcher asked for in its `STARTUPINFO`, if it asked one, and
+/// `restored`, whether the window of a restored session was maximized (ADR
+/// 0050). Without a restored session, as the launcher asked. With one, a
+/// launcher that asks for it minimized or maximized, as a shortcut can, or
+/// hidden, wins; otherwise, the window shows as it was, maximized or not,
+/// and without the focus if the launcher asked for that.
+fn first_show(launcher: Option<u16>, restored: Option<bool>) -> FirstShow {
+    let Some(maximized) = restored else {
+        return FirstShow::Default;
+    };
+    match launcher.map(i32::from) {
+        Some(
+            command @ (SW_SHOWMINIMIZED | SW_MINIMIZE | SW_SHOWMINNOACTIVE | SW_FORCEMINIMIZE),
+        ) => FirstShow::Minimized { command, maximized },
+        Some(command @ (SW_SHOWMAXIMIZED | SW_HIDE)) => FirstShow::Command(command),
+        _ if maximized => FirstShow::Command(SW_SHOWMAXIMIZED),
+        Some(command @ (SW_SHOWNOACTIVATE | SW_SHOWNA)) => FirstShow::Command(command),
+        _ => FirstShow::Command(SW_SHOWNORMAL),
+    }
+}
+
+/// The command of `ShowWindow` that the launcher of this process asked for
+/// in its `STARTUPINFO`, if it asked one: a shortcut that runs the program
+/// minimized or maximized, for example.
+fn startup_show() -> Option<u16> {
+    let mut info = STARTUPINFOW {
+        cb: size_of::<STARTUPINFOW>() as u32,
+        ..Default::default()
+    };
+    // SAFETY: `info` is a valid STARTUPINFOW, with its size, for
+    // GetStartupInfoW to fill in.
+    unsafe { GetStartupInfoW(&mut info) };
+    (info.dwFlags & STARTF_USESHOWWINDOW != 0).then_some(info.wShowWindow)
+}
+
 /// Whether a `WM_SYSCOMMAND` is the one of Alt+Space, which opens the menu
 /// of the window from the keyboard: `SC_KEYMENU`, with the space. The four
 /// low bits of `wparam` are for Windows.
@@ -1774,7 +1962,8 @@ mod tests {
     use meiga_core::ui::tabbar::{CaptionButton, Layout};
     use windows_sys::Win32::Graphics::Gdi::HDC;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        HTBOTTOM, HTLEFT, SW_HIDE, SW_SHOWNORMAL, SendMessageW, SetWindowPlacement, WM_NCLBUTTONUP,
+        HTBOTTOM, HTLEFT, IsWindowVisible, SM_XVIRTUALSCREEN, SPI_GETWORKAREA, SW_SHOW,
+        SendMessageW, WM_NCLBUTTONUP,
     };
 
     use super::*;
@@ -1880,6 +2069,7 @@ mod tests {
         let window = Window::create(&WindowOptions {
             title: "meiga",
             title_bar: false,
+            placement: None,
         })
         .unwrap();
         let mut recorder = Recorder::default();
@@ -2002,6 +2192,7 @@ mod tests {
         let window = Window::create(&WindowOptions {
             title: "meiga",
             title_bar: false,
+            placement: None,
         })
         .unwrap();
         // Hidden, as it was created.
@@ -2033,11 +2224,161 @@ mod tests {
     }
 
     #[test]
+    fn a_restored_window_opens_hidden_where_it_was() {
+        let saved = Placement {
+            x: 120,
+            y: 80,
+            width: 640,
+            height: 480,
+            maximized: true,
+        };
+        let window = Window::create(&WindowOptions {
+            title: "meiga",
+            title_bar: false,
+            placement: Some(saved),
+        })
+        .unwrap();
+        // Hidden, with its rectangle: it is maximized only once it shows.
+        // SAFETY: IsWindowVisible accepts any handle.
+        assert_eq!(unsafe { IsWindowVisible(window.handle()) }, 0);
+        assert_eq!(
+            window.placement().unwrap(),
+            Placement {
+                maximized: false,
+                ..saved
+            }
+        );
+        assert_eq!(window.restored, Some(true));
+        // A new window, without a saved one, keeps where Windows puts it.
+        let new = Window::create(&WindowOptions {
+            title: "meiga",
+            title_bar: false,
+            placement: None,
+        })
+        .unwrap();
+        assert_eq!(new.restored, None);
+    }
+
+    #[test]
+    fn a_restored_window_whose_corner_is_on_no_monitor_goes_onto_one() {
+        let mut work = RECT::default();
+        // SAFETY: SPI_GETWORKAREA fills in a RECT, which `work` is.
+        let read = unsafe { SystemParametersInfoW(SPI_GETWORKAREA, 0, (&raw mut work).cast(), 0) };
+        assert_ne!(read, 0);
+        // SAFETY: GetSystemMetrics has no preconditions.
+        let left = unsafe { GetSystemMetrics(SM_XVIRTUALSCREEN) };
+        // Its top-left corner on the left of all the monitors, in the
+        // coordinates of the work area of the main monitor.
+        let saved = Placement {
+            x: left - 300 - work.left,
+            y: 50,
+            width: 640,
+            height: 480,
+            maximized: false,
+        };
+        let window = Window::create(&WindowOptions {
+            title: "meiga",
+            title_bar: false,
+            placement: Some(saved),
+        })
+        .unwrap();
+        let mut rect = RECT::default();
+        // SAFETY: the window is of this thread, and `rect` a valid RECT.
+        assert_ne!(unsafe { GetWindowRect(window.handle(), &mut rect) }, 0);
+        let corner = POINT {
+            x: rect.left,
+            y: rect.top,
+        };
+        // SAFETY: MonitorFromPoint takes any point.
+        let monitor = unsafe { MonitorFromPoint(corner, MONITOR_DEFAULTTONULL) };
+        assert!(!monitor.is_null(), "the corner stayed off the monitors");
+        assert_eq!((rect.right - rect.left, rect.bottom - rect.top), (640, 480));
+    }
+
+    #[test]
+    fn a_corner_on_no_monitor_goes_to_the_work_area_of_the_nearest_one() {
+        let work = RECT {
+            left: 1920,
+            top: 40,
+            right: 3840,
+            bottom: 1200,
+        };
+        let corner = POINT { x: -500, y: 300 };
+        let to = |on: bool, nearest: Option<RECT>| {
+            reachable(corner, |_| on, |_| nearest).map(|to| (to.x, to.y))
+        };
+        assert_eq!(to(false, Some(work)), Some((1920, 40)));
+        // On a monitor, it stays.
+        assert_eq!(to(true, Some(work)), None);
+        // And without a nearest monitor, too.
+        assert_eq!(to(false, None), None);
+    }
+
+    #[test]
+    fn a_restored_window_shows_as_it_was_unless_its_launcher_asks_otherwise() {
+        let show = |launcher: Option<i32>, restored| {
+            first_show(launcher.map(|command| command as u16), restored)
+        };
+        // Without a restored session, as the launcher asked.
+        assert_eq!(show(None, None), FirstShow::Default);
+        assert_eq!(show(Some(SW_SHOWMINIMIZED), None), FirstShow::Default);
+        // With one, as it was.
+        for launcher in [
+            None,
+            Some(SW_SHOWNORMAL),
+            Some(SW_SHOW),
+            Some(SW_SHOWDEFAULT),
+        ] {
+            assert_eq!(
+                show(launcher, Some(false)),
+                FirstShow::Command(SW_SHOWNORMAL)
+            );
+            assert_eq!(
+                show(launcher, Some(true)),
+                FirstShow::Command(SW_SHOWMAXIMIZED)
+            );
+        }
+        // A launcher that asks for it minimized, maximized or hidden wins:
+        // minimized, it is restored maximized if it was.
+        for command in [
+            SW_SHOWMINIMIZED,
+            SW_MINIMIZE,
+            SW_SHOWMINNOACTIVE,
+            SW_FORCEMINIMIZE,
+        ] {
+            for maximized in [false, true] {
+                assert_eq!(
+                    show(Some(command), Some(maximized)),
+                    FirstShow::Minimized { command, maximized }
+                );
+            }
+        }
+        assert_eq!(
+            show(Some(SW_SHOWMAXIMIZED), Some(false)),
+            FirstShow::Command(SW_SHOWMAXIMIZED)
+        );
+        assert_eq!(show(Some(SW_HIDE), Some(true)), FirstShow::Command(SW_HIDE));
+        // One that asks for it without the focus keeps that, unless it was
+        // maximized.
+        for command in [SW_SHOWNOACTIVATE, SW_SHOWNA] {
+            assert_eq!(
+                show(Some(command), Some(false)),
+                FirstShow::Command(command)
+            );
+            assert_eq!(
+                show(Some(command), Some(true)),
+                FirstShow::Command(SW_SHOWMAXIMIZED)
+            );
+        }
+    }
+
+    #[test]
     fn the_window_closes_only_if_the_handler_says_so() {
         let create = || {
             Window::create(&WindowOptions {
                 title: "meiga",
                 title_bar: false,
+                placement: None,
             })
             .unwrap()
         };
@@ -2125,6 +2466,7 @@ mod tests {
         let window = Window::create(&WindowOptions {
             title: "meiga",
             title_bar: false,
+            placement: None,
         })
         .unwrap();
         let mut recorder = Recorder::default();
@@ -2172,6 +2514,7 @@ mod tests {
         let window = Window::create(&WindowOptions {
             title: "meiga",
             title_bar: true,
+            placement: None,
         })
         .unwrap();
         assert!(window.has_title_bar());
@@ -2282,6 +2625,7 @@ mod tests {
         let window = Window::create(&WindowOptions {
             title: "meiga",
             title_bar: false,
+            placement: None,
         })
         .unwrap();
         assert!(!window.has_title_bar());
