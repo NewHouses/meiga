@@ -348,6 +348,19 @@ fn a_file_that_is_not_toml_says_where() {
 }
 
 #[test]
+fn a_file_of_more_than_1_mib_is_refused() {
+    // The example, and blank lines after it.
+    let mut large = EXAMPLE.as_bytes().to_vec();
+    large.resize(MAX_SIZE + 1, b'\n');
+    assert_eq!(
+        parse(&large).unwrap_err().to_string(),
+        "the file has more than 1 MiB"
+    );
+    large.truncate(MAX_SIZE);
+    assert_eq!(parse(&large), Ok(example()));
+}
+
+#[test]
 fn the_file_needs_its_version_and_its_window() {
     assert_eq!(problem(""), "`version` is missing");
     assert_eq!(problem("# Nothing.\n"), "`version` is missing");
