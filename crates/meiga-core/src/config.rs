@@ -1,13 +1,14 @@
 //! The configuration file, `config.toml` (ADR 0022): the default profile,
 //! whether PowerShell, cmd and bash in WSL get the shell integration of meiga
-//! (ADR 0033, ADR 0034 and ADR 0035), the entries that change, hide or add to
-//! the profiles that meiga finds, the shortcuts that change the ones of
-//! meiga (ADR 0023), and the folders that the search of the explorer skips
-//! (ADR 0040).
+//! (ADR 0033, ADR 0034 and ADR 0035), whether meiga saves and restores its
+//! session (ADR 0050), the entries that change, hide or add to the profiles
+//! that meiga finds, the shortcuts that change the ones of meiga (ADR 0023),
+//! and the folders that the search of the explorer skips (ADR 0040).
 //!
 //! ```toml
 //! default_profile = "Ubuntu"
 //! shell_integration = false
+//! session = false
 //!
 //! [[profiles]]
 //! name = "Command Prompt"
@@ -124,6 +125,10 @@ pub struct Config {
     /// `PROMPT`, and bash in WSL gets the path of its script: yes, unless the
     /// file says `shell_integration = false`.
     pub shell_integration: bool,
+    /// Whether meiga saves its session in `session.toml` and restores it
+    /// when it starts: yes, unless the file says `session = false` (ADR
+    /// 0050). Then it neither reads nor writes the file, which stays.
+    pub session: bool,
     /// The entries of `[[profiles]]`, in the order of the file.
     pub profiles: Vec<ProfileEntry>,
     /// The entries of `[shortcuts]`, in the order of the file, each chord
@@ -141,6 +146,7 @@ impl Default for Config {
         Self {
             default_profile: None,
             shell_integration: true,
+            session: true,
             profiles: Vec::new(),
             shortcuts: Vec::new(),
             explorer_ignore: None,
@@ -209,6 +215,9 @@ impl Reader<'_> {
                 "shell_integration" => {
                     config.shell_integration =
                         self.boolean(key, value).unwrap_or(config.shell_integration);
+                }
+                "session" => {
+                    config.session = self.boolean(key, value).unwrap_or(config.session);
                 }
                 "profiles" => config.profiles = self.profiles(key, value),
                 "shortcuts" => config.shortcuts = self.shortcuts(key, value),
@@ -614,6 +623,23 @@ mod tests {
         assert_eq!(
             problems,
             ["Line 1, column 21: `shell_integration` has to be true or false, not a string"]
+        );
+    }
+
+    #[test]
+    fn the_session_is_on_unless_the_file_turns_it_off() {
+        assert!(Config::default().session);
+        assert!(read("session = true").0.session);
+        let (config, problems) = read("session = false");
+        assert!(!config.session);
+        assert!(problems.is_empty());
+        // A wrong value leaves it on, and the other keys stay as they were.
+        let (config, problems) = read("session = 0\nshell_integration = false");
+        assert!(config.session);
+        assert!(!config.shell_integration);
+        assert_eq!(
+            problems,
+            ["Line 1, column 11: `session` has to be true or false, not an integer"]
         );
     }
 
