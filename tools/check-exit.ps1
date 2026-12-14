@@ -87,6 +87,9 @@ Probe, with -Closer, as the program of its first tab: when its console
 closes, the script starts cmd in it, which runs ping. The job tells what
 meiga leaves, and ends it.
 
+Before each start but the first, the check deletes the session that the last
+one saved in its LOCALAPPDATA, which meiga would restore (ADR 0050).
+
 It needs PowerShell 7 (pwsh) in the PATH, for the script of the tabs. It
 uses the clipboard, and puts back the plain text that it had; if it has
 something else, such as an image, files or a rich text, which it could not
@@ -2118,6 +2121,9 @@ try {
     $process.Dispose()
     $process = $null
     $log = Join-Path $work 'frames-command.csv'
+    # Without the session that the last start saved, which meiga would
+    # restore (ADR 0050).
+    Remove-Item -LiteralPath (Join-Path $localappdata 'meiga\session.toml') -ErrorAction SilentlyContinue
     $info = [Diagnostics.ProcessStartInfo]::new($Path)
     $info.UseShellExecute = $false
     $info.WorkingDirectory = $work
@@ -2154,6 +2160,9 @@ try {
     $process.Dispose()
     $process = $null
     $log = Join-Path $work 'frames-close.csv'
+    # Without the session that the last start saved, which meiga would
+    # restore (ADR 0050).
+    Remove-Item -LiteralPath (Join-Path $localappdata 'meiga\session.toml') -ErrorAction SilentlyContinue
     $info = [Diagnostics.ProcessStartInfo]::new($Path)
     $info.UseShellExecute = $false
     $info.WorkingDirectory = $work

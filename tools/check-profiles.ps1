@@ -85,6 +85,9 @@ with the key state that it needs, which it shares with the thread of the
 window (see check-tabs.ps1). It reads the command line of each program from
 WMI, and its folder from the memory of its process.
 
+Before each start but the first, the check deletes the session that the last
+one saved in its LOCALAPPDATA, which meiga would restore (ADR 0050).
+
 It needs PowerShell 7 (pwsh) in the PATH, for the script in the terminal.
 
 If a check fails, the script ends meiga.exe and keeps its folder, with the
@@ -1893,6 +1896,9 @@ try {
     $detected | Select-Object -First 1
     $log = Join-Path $work 'frames-ignored.csv'
     $info.ArgumentList[1] = $log
+    # Without the session that the last start saved, which meiga would
+    # restore (ADR 0050).
+    Remove-Item -LiteralPath (Join-Path $localappdata 'meiga\session.toml') -ErrorAction SilentlyContinue
     $process = [Diagnostics.Process]::Start($info)
     $started = $process.StartTime
     Wait-For { $api::WindowOf($process.Id, 'meiga') -ne [IntPtr]::Zero } { "$exe did not open its window." }

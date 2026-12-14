@@ -112,7 +112,9 @@ folder, whose config.toml makes its default profile a PowerShell that reads
 nothing and only tells meiga its folder (OSC 9;9), with -NoProfile and
 -NonInteractive, so that PSReadLine does not load, and with its history in
 a file of the measurement if it ever did: the settings, the histories and
-the installed meiga of the user are never touched. The units that paste
+the installed meiga of the user are never touched. Before each start, the
+measurement deletes the session that the last meiga saved there, which meiga
+would restore (ADR 0050). The units that paste
 use the clipboard: each one keeps its text when it starts, once nobody is
 at the session, and puts it back when it ends, also when it is disturbed
 or fails, unless somebody copied something else meanwhile, which stays. If
@@ -1537,6 +1539,9 @@ function Start-Meiga([string]$Unit, [string]$Folder) {
         Layout = [IntPtr]::Zero; Reader = $null; Trace = (Join-Path $OutDir "frames-$label.csv"); Geometry = $null
     }
     $script:Meigas.Add($meiga)
+    # Without the session that the last start saved, which meiga would
+    # restore (ADR 0050).
+    Remove-Item -LiteralPath (Join-Path $localAppData 'meiga\session.toml') -ErrorAction SilentlyContinue
     $info = [Diagnostics.ProcessStartInfo]::new($Path)
     $info.UseShellExecute = $false
     $info.WorkingDirectory = $root

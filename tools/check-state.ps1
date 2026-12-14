@@ -61,6 +61,9 @@ The check types the characters as an IME gives them, without their keys, as
 check-shell.ps1 does, so that the keyboard layout does not matter, and the
 shortcuts with the state of their keys, as check-exit.ps1 does.
 
+Before each start, the check deletes the session that the last one saved
+in its LOCALAPPDATA, which meiga would restore (ADR 0050).
+
 It needs PowerShell 7 (pwsh), and Windows PowerShell, which every Windows
 has.
 
@@ -794,6 +797,9 @@ function Test-Shell {
 # shell the default profile, and the LOCALAPPDATA of the check, and waits
 # for its window, whose input this thread shares from then on (Join-Input).
 function Start-Meiga([string]$AppData) {
+    # Without the session that the last start saved, which meiga would
+    # restore (ADR 0050).
+    Remove-Item -LiteralPath (Join-Path $local 'meiga\session.toml') -ErrorAction SilentlyContinue
     $info = [Diagnostics.ProcessStartInfo]::new($Path)
     $info.UseShellExecute = $false
     $info.WorkingDirectory = $work

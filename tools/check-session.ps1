@@ -53,13 +53,14 @@ that:
 - the window that closes right after it moves leaves in the file, at once,
   where it is, and all the tabs; and meiga.exe ends with exit code 0.
 
-Then, over a file that is not a session, with only the tab of the script,
-it checks that meiga replaces the file, and that the program of the tab,
-which ends with exit code 0, closes the tab and the window: the file keeps
-only the window, as Windows Terminal and Chrome do; and meiga.exe ends with
-exit code 0.
+Then, over a file that is not a session, which meiga cannot restore, so that
+it opens as without one (ADR 0050), with only the tab of the script, it checks
+that meiga replaces the file, and that the program of the tab, which ends with
+exit code 0, closes the tab and the window: the file keeps only the window, as
+Windows Terminal and Chrome do; and meiga.exe ends with exit code 0.
 
-Last, with a green group with a tab, it checks that:
+Last, without the file, whose window meiga would restore, with a green group
+with a tab, it checks that:
 
 - while a message box asks whether to close the first tab, whose program
   says that it runs a command, the window answers WM_QUERYENDSESSION with 1,
@@ -1252,6 +1253,9 @@ try {
     # asks whether to close the first tab, whose program says that it runs a
     # command, the window answers WM_QUERYENDSESSION with 1, and meiga goes
     # on saving.
+    # Without the file of the second one, whose window meiga would restore
+    # (ADR 0050).
+    Remove-Item -LiteralPath $session
     Start-Meiga '--group', '', 'green', '1'
     Move-Pointer
     $state = [pscustomobject]@{

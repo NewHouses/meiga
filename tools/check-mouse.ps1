@@ -6,7 +6,9 @@ of the programs in its terminal.
 .DESCRIPTION
 Starts meiga.exe three times, each time with a PowerShell script in its
 terminal, and posts mouse and key messages to its window, as Windows does
-with the ones of the user. The window does not need the focus.
+with the ones of the user. The window does not need the focus. Before each
+start, the check deletes the session that the last one saved in its
+LOCALAPPDATA, which meiga would restore (ADR 0050).
 
 1. Text. The script writes known text, and writes to a file each key that
    it reads. The check selects text with one, two and three clicks and by
@@ -869,6 +871,9 @@ function Move-Pointer {
 # the script sets the title $Title.
 function Start-Meiga([string]$Phase, [string]$Title) {
     Remove-Item -LiteralPath $log -ErrorAction SilentlyContinue
+    # Without the session that the last start saved, which meiga would
+    # restore (ADR 0050).
+    Remove-Item -LiteralPath (Join-Path $localappdata 'meiga\session.toml') -ErrorAction SilentlyContinue
     $info = [Diagnostics.ProcessStartInfo]::new($Path)
     $info.UseShellExecute = $false
     $info.Environment['APPDATA'] = $appdata
