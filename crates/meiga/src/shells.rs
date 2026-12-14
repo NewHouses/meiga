@@ -20,6 +20,7 @@ use meiga_core::config::{self, Config, MAX_SIZE, Problem};
 use meiga_core::environment::{self, Environment};
 use meiga_core::explorer;
 use meiga_core::profile::{Launch, Profiles};
+use meiga_core::saved::Program;
 use meiga_core::shell::{self, Integration};
 use meiga_core::shortcut::Shortcuts;
 use meiga_win::profiles;
@@ -127,6 +128,27 @@ impl Shells {
     /// runs.
     pub fn command_line(&self, command: &str) -> Launch {
         Launch::command_line(command, self.integration())
+    }
+
+    /// What a tab of the saved session runs, whose program was `program`
+    /// (ADR 0050): the profile of its name, as the shells are now, or else
+    /// the default one, whose tab it is from then on; or the command line of
+    /// meiga that it ran.
+    pub fn saved_launch(&self, program: &Program) -> Launch {
+        match program {
+            Program::Profile(name) => self
+                .profiles
+                .list()
+                .iter()
+                .find(|profile| profile.name == *name)
+                .map_or_else(
+                    || self.default_launch(),
+                    |profile| {
+                        profile.launch(self.home.as_deref(), &self.system, self.integration())
+                    },
+                ),
+            Program::Command(command) => self.command_line(command),
+        }
     }
 
     /// Whether meiga restores the saved session, and saves it: `session =
@@ -385,6 +407,48 @@ mod tests {
                 .map(|copy| copy.command),
             Some(r#""C:\WINDOWS\system32\wsl.exe" --cd "/srv" -d Ubuntu"#.to_owned())
         );
+    }
+
+    #[test]
+    fn a_tab_of_the_saved_session_runs_its_profile_or_else_the_default_one() {
+        let profile = |name: &str, command: &str| Profile {
+            name: name.to_owned(),
+            command: command.to_owned(),
+            folder: Folder::Home,
+        };
+        let detected = vec![
+            profile(POWERSHELL, "pwsh.exe"),
+            profile(COMMAND_PROMPT, r"C:\WINDOWS\system32\cmd.exe"),
+        ];
+        let config = Config::default();
+        let environment = Environment::default();
+        let shells = Shells {
+            profiles: Profiles::merge(detected, &config, &environment).0,
+            config,
+            environment,
+            block: Vec::new(),
+            home: Some(r"C:\Users\ana".to_owned()),
+            system: r"C:\WINDOWS\system32".to_owned(),
+            script: Some(r"C:\Users\ana\AppData\Local\meiga\meiga.ps1".to_owned()),
+            prompt: Some("$P$G!".to_owned()),
+        };
+        // Its profile, by its name, as the shells are now: not the first one.
+        let cmd = shells.saved_launch(&Program::Profile(COMMAND_PROMPT.to_owned()));
+        assert_eq!(Some(&cmd), shells.launch(1).as_ref());
+        assert_eq!(cmd.prompt.as_deref(), Some("$P$G!"));
+        // A profile that is not there any more, also one whose name has
+        // another case, since the names are exact, as in the configuration:
+        // the default one, which the tab keeps from then on.
+        for gone in ["Ubuntu", "command prompt"] {
+            let launch = shells.saved_launch(&Program::Profile(gone.to_owned()));
+            assert_eq!(launch, shells.default_launch(), "{gone}");
+            assert_eq!(launch.program, Program::Profile(POWERSHELL.to_owned()));
+        }
+        // The command line of meiga, with its shell integration.
+        let line = "cmd /k vcvars64.bat";
+        let saved = shells.saved_launch(&Program::Command(line.to_owned()));
+        assert_eq!(saved, shells.command_line(line));
+        assert_eq!(saved.prompt.as_deref(), Some("$P$G!"));
     }
 
     #[test]

@@ -109,8 +109,10 @@ impl App {
     /// The content of `window`, with the first frame composed: a benchmark,
     /// which starts its frames as soon as the window runs, or the terminal,
     /// with what it read before the window opened, `start`, or else reads
-    /// now: the program of `options`, or else the default profile, running
-    /// in its first tab, and its groups (`--group`).
+    /// now. Its tabs: the ones of the saved session (ADR 0050), and then the
+    /// tab of the program of `options`, and its groups (`--group`); without
+    /// the session, the tab of the program, or else of the default profile,
+    /// and the groups.
     pub fn new(
         window: &Window,
         options: &Options,
@@ -136,15 +138,18 @@ impl App {
                     shells,
                     report: problems,
                     file,
-                    ..
+                    session,
                 } = start.unwrap_or_else(Start::load);
                 report = problems;
-                let first = options.command.as_deref().map_or_else(
-                    || shells.default_launch(),
-                    |command| shells.command_line(command),
-                );
+                // With groups and without a program, the default profile, as
+                // without a session, where it is the first tab.
+                let first = options
+                    .command
+                    .as_deref()
+                    .map(|command| shells.command_line(command))
+                    .or_else(|| (!options.groups.is_empty()).then(|| shells.default_launch()));
                 let saver = Saver::new(file);
-                let mut tabs = Tabs::new(window, first, shells, saver)?;
+                let mut tabs = Tabs::new(window, session.as_ref(), first, shells, saver)?;
                 tabs.open_groups(window, &options.groups);
                 Content::Terminal(Box::new(tabs))
             }
