@@ -1074,7 +1074,7 @@ sequenceDiagram
     M->>W: Window::create
     W->>S: CreateWaitableTimerExW, RegisterClassExW e CreateWindowExW
     W->>S: SetWindowPos (SWP_FRAMECHANGED), desde a 2.9, coa barra de título de meiga
-    W->>S: SetWindowPlacement (SW_HIDE) e GetWindowRect, desde a 7.2, nunha sesión restaurada; e SetWindowPos, se a súa esquina non cae en ningún monitor
+    W->>S: SetWindowPlacement (SW_HIDE) e GetWindowRect, desde a 7.2, nunha sesión restaurada, e SetWindowPos, se a súa esquina non cae en ningún monitor
     M->>W: window.run(&mut app)
     W->>S: ShowWindow ou, desde a 7.2, SetWindowPlacement, e UpdateWindow
     S->>W: WM_PAINT
