@@ -568,10 +568,10 @@ function Assert-NoTemporary([string]$What) {
     }
 }
 
-# Starts meiga.exe with $AppData as its APPDATA, $Options and $Program on its
-# command line, as the program that starts it asks for $Style, and waits
-# until it shows its window. Returns the process, which is also $process,
-# and its window, $window, and the thread of its window, $thread.
+# Starts meiga.exe with $AppData as its APPDATA, $Arguments on its command
+# line, as the program that starts it asks for $Style, and waits until it
+# shows its window. Returns the process, which is also $process, and its
+# window, $window, and the thread of its window, $thread.
 function Start-Meiga([string]$AppData = $appdata, [string[]]$Arguments = @(),
     [Diagnostics.ProcessWindowStyle]$Style = 'Normal') {
     $info = [Diagnostics.ProcessStartInfo]::new($Path)
@@ -793,7 +793,6 @@ $dpi = 96
 $attached = $false
 $pointer = $null
 $processes = [Collections.Generic.List[Diagnostics.Process]]::new()
-$passed = $false
 try {
     # 1. The first meiga restores a session of six tabs, the second one active,
     # with a name, and three groups, the third one collapsed.
@@ -1003,7 +1002,6 @@ try {
         throw "With session = false, the programs of $(@(Get-Reports).Count) tabs started, instead of 1."
     }
     Write-Host 'OK: with session = false in config.toml, meiga neither restores the session, and opens the default profile in the home folder, nor writes over it.'
-    $passed = $true
 }
 finally {
     Split-Input
