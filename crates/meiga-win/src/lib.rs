@@ -13,6 +13,7 @@ pub mod folders;
 mod keyboard;
 pub mod lock;
 pub mod profiles;
+pub mod time;
 pub mod walk;
 pub mod window;
 
