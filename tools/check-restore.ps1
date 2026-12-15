@@ -6,8 +6,9 @@ tabs, with their names, folders and groups, which start only when they are
 shown; and when it does not restore it.
 
 .DESCRIPTION
-Starts meiga.exe ten times, with folders of its own for its configuration and
-for its local data, where the check writes session.toml before most starts. The configuration makes its default profile, "Proba ñ", run a
+Starts meiga.exe eleven times, with folders of its own for its configuration
+and for its local data, where the check writes session.toml before most
+starts. The configuration makes its default profile, "Proba ñ", run a
 PowerShell script that tells the check, in a file of its own, that it
 started, and in which folder; and turns off the shell integration of meiga,
 so that the tabs never tell their folders. A tab of the session runs the
@@ -43,9 +44,10 @@ Then, it checks that:
   when it is restored; minimized, if the program that starts meiga asks for
   it, it is restored maximized; and maximized, if that program asks for it,
   over a window that was not;
-- a window whose top-left corner is on no monitor, on the left of all of
-  them, opens at the top-left corner of the work area of the nearest one,
-  with its size;
+- a window against the left side of the leftmost monitor, with the invisible
+  part of its frame off it, stays there; and one whose top-left corner is on
+  no monitor, on the left of all of them, opens at the top-left corner of the
+  work area of the nearest one, with its size;
 - a session with only the window, as when the last tab closed it, opens the
   window there, with a tab of the default profile;
 - with session = false in config.toml, meiga neither restores the session
@@ -938,11 +940,18 @@ try {
     Stop-Meiga $process 'the window opened maximized, as the program that starts meiga asks'
     Write-Host 'OK: a window that was maximized opens maximized, with its rectangle for when it is restored; minimized, if the program that starts meiga asks for it, and then restored maximized; and maximized, if that program asks for it, over a window that was not.'
 
-    # 8. A window whose top-left corner is on no monitor opens at the top-left
-    # corner of the work area of the nearest one, with its size: one 200
-    # pixels on the left of all the monitors, which a part of the window
-    # still reaches. SetWindowPlacement moves only a window that is off all of
-    # them.
+    # 8. A window against the left side of the leftmost monitor stays there:
+    # its rectangle starts 4 pixels on the left of all the monitors, in the
+    # invisible part of its frame, which GetWindowRect counts. And a window
+    # whose top-left corner is on no monitor opens at the top-left corner of
+    # the work area of the nearest one, with its size: one 200 pixels on the
+    # left of all the monitors, which a part of the window still reaches.
+    # SetWindowPlacement moves only a window that is off all of them.
+    $edge = New-Window ($api::GetSystemMetrics($SM_XVIRTUALSCREEN) - 4) 100 640 480
+    Write-Session (Format-Session $edge $single)
+    $null = Start-Meiga
+    Assert-Placement $edge 'Over a session whose window is against the left side of the monitors'
+    Stop-Meiga $process 'the window opened against the left side of the monitors'
     $far = New-Window ($api::GetSystemMetrics($SM_XVIRTUALSCREEN) - 200) 100 640 480
     Write-Session (Format-Session $far $single)
     $null = Start-Meiga
@@ -964,7 +973,7 @@ try {
         throw "Over a session whose window has its corner on no monitor, the window is at $got, instead of $wanted."
     }
     Stop-Meiga $process 'the window opened on the nearest monitor'
-    Write-Host 'OK: a window whose top-left corner is on no monitor opens at the top-left corner of the work area of the nearest one, with its size.'
+    Write-Host 'OK: a window against the left side of the monitors, with the invisible part of its frame off them, stays there; and a window whose top-left corner is on no monitor opens at the top-left corner of the work area of the nearest one, with its size.'
 
     # 9. A session with only the window opens the window there, with a tab of
     # the default profile.
