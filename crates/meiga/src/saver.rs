@@ -328,6 +328,7 @@ mod tests {
                 y: 20,
                 width: 800,
                 height: 600,
+                dpi: None,
                 maximized: false,
             },
             groups: Vec::new(),
@@ -335,6 +336,7 @@ mod tests {
                 program: Program::Profile(profile.to_owned()),
                 name: None,
                 folder: None,
+                home: None,
                 group: None,
             }],
             active: Some(0),
@@ -425,10 +427,10 @@ mod tests {
         fs::create_dir_all(folder.join("meiga")).unwrap();
         fs::write(&path, session("cmd").to_toml()).unwrap();
         assert_eq!(file.read(), Some(session("cmd")));
-        // With a problem, as another version, none.
+        // With a problem, as a later version, none.
         let other = session("cmd")
             .to_toml()
-            .replace("version = 1", "version = 2");
+            .replace("version = 2", "version = 3");
         fs::write(&path, other).unwrap();
         assert_eq!(file.read(), None);
         // 1 MiB, whose last byte counts, with blank lines before the text.

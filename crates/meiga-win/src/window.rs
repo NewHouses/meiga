@@ -1791,6 +1791,7 @@ fn placement_of(placement: &WINDOWPLACEMENT) -> Placement {
         y: rect.top,
         width: side(rect.left, rect.right),
         height: side(rect.top, rect.bottom),
+        dpi: None,
         maximized,
     }
 }
@@ -2147,6 +2148,7 @@ mod tests {
             y: 64,
             width: 2000,
             height: 800,
+            dpi: None,
             maximized: false,
         };
         let maximized = Placement {
@@ -2180,6 +2182,7 @@ mod tests {
                 y: 20,
                 width: 1,
                 height: 1,
+                dpi: None,
                 maximized: false,
             }
         );
@@ -2225,6 +2228,7 @@ mod tests {
                 y: 80,
                 width: 640,
                 height: 480,
+                dpi: None,
                 maximized: false,
             }
         );
@@ -2237,6 +2241,7 @@ mod tests {
             y: 80,
             width: 640,
             height: 480,
+            dpi: None,
             maximized: true,
         };
         let window = Window::create(&WindowOptions {
@@ -2281,6 +2286,7 @@ mod tests {
             y: 50,
             width: 640,
             height: 480,
+            dpi: None,
             maximized: false,
         };
         let window = Window::create(&WindowOptions {
@@ -2318,6 +2324,7 @@ mod tests {
             y: 50,
             width: 640,
             height: 480,
+            dpi: None,
             maximized: false,
         };
         let window = Window::create(&WindowOptions {

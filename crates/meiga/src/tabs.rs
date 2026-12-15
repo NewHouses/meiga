@@ -602,6 +602,7 @@ impl Tab {
             program: self.launch.program.clone(),
             name: self.name.clone(),
             folder: self.saved_folder(),
+            home: None,
             group,
         }
     }
@@ -3636,6 +3637,7 @@ mod tests {
                 program: saved::Program::Profile("PowerShell".to_owned()),
                 name: None,
                 folder: None,
+                home: None,
                 group: None,
             }
         );
@@ -3647,6 +3649,7 @@ mod tests {
                 program: saved::Program::Profile("PowerShell".to_owned()),
                 name: Some("build".to_owned()),
                 folder: Some(saved::Folder::Windows(r"C:\src\meiga".to_owned())),
+                home: None,
                 group: Some(2),
             }
         );
@@ -3743,6 +3746,7 @@ mod tests {
             program: saved::Program::Profile(profile.to_owned()),
             name: name.map(str::to_owned),
             folder,
+            home: None,
             group: None,
         };
         let windows_folder = |path: &str| Some(saved::Folder::Windows(path.to_owned()));
@@ -3829,6 +3833,7 @@ mod tests {
             program,
             name: name.map(str::to_owned),
             folder,
+            home: None,
             group,
         };
         let group = |name: &str, color, collapsed| saved::Group {
@@ -3842,6 +3847,7 @@ mod tests {
                 y: 20,
                 width: 800,
                 height: 600,
+                dpi: None,
                 maximized: false,
             },
             groups: vec![

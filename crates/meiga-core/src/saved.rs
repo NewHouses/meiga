@@ -1,16 +1,18 @@
 //! The saved session, `session.toml` (ADR 0049): what meiga keeps of its
-//! window to open it again as it was (subphase 7.2). Where the window is;
-//! its tabs, in the order of the tab bar, with what each one runs, its name,
-//! its folder and its group; the groups; and the active tab.
+//! window to open it again as it was (subphase 7.2). Where the window is,
+//! and the dots per inch of its monitor; its tabs, in the order of the tab
+//! bar, with what each one runs, its name, its folder, the home folder of
+//! Linux of its shell and its group; the groups; and the active tab.
 //!
 //! ```toml
-//! version = 1
+//! version = 2
 //!
 //! [window]
 //! x = 104
 //! y = 64
 //! width = 1280
 //! height = 800
+//! dpi = 144
 //! maximized = false
 //! active = 2
 //!
@@ -33,6 +35,7 @@
 //! profile = "Ubuntu"
 //! folder = "/home/ana/web"
 //! distribution = "Ubuntu"
+//! home = "/home/ana"
 //! group = 1
 //!
 //! [[tab]]
@@ -48,6 +51,14 @@
 //! `toml` crate ([`parse`]), and checks all of it: a file with anything
 //! wrong is refused whole, with the first problem, and its line and column.
 //!
+//! The file has a version, which says what it can have (ADR 0051). This
+//! meiga writes version 2 ([`VERSION`]), and reads it and version 1
+//! ([`OLDEST`]), the one of subphases 7.1 and 7.2, which had neither `dpi`
+//! nor `home`: a file of version 1 is read as a session of version 2
+//! without them, which is its step to version 2. Each later version will
+//! have its step from the one before. A file of a later version is of a
+//! newer meiga: this one does not read it ([`Unreadable::Newer`]).
+//!
 //! The [`Clock`] says when to save: 2 s after the first change that is not
 //! saved yet, as Chrome does (ADR 0049).
 
@@ -55,7 +66,7 @@
 mod tests;
 
 use std::fmt;
-use std::ops::Range;
+use std::ops::{Range, RangeInclusive};
 use std::str;
 use std::time::{Duration, Instant};
 
@@ -65,9 +76,17 @@ use toml::de::{DeTable, DeValue};
 use crate::config::{self, BOM, MAX_SIZE, Problem, kind, position};
 use crate::model::GroupColor;
 
-/// The version of the file that this meiga writes, and the only one that it
-/// reads.
-pub const VERSION: i64 = 1;
+/// The version of the file that this meiga writes, the last one (subphase
+/// 7.3). It reads it, and the ones before it, from [`OLDEST`].
+pub const VERSION: i64 = 2;
+
+/// The first version of the file, of subphases 7.1 and 7.2, which this meiga
+/// still reads.
+pub const OLDEST: i64 = 1;
+
+/// The dots per inch that `dpi` can have: from half of the ones of a scale
+/// of 100 % to twice the ones of 500 %, the largest scale of Windows.
+const DPIS: RangeInclusive<u32> = 48..=960;
 
 /// The name of the file, in the folder of meiga in the local data of the
 /// user: `%LOCALAPPDATA%\meiga\session.toml`.
@@ -85,6 +104,11 @@ pub struct Placement {
     pub width: u32,
     /// Never 0.
     pub height: u32,
+    /// The dots per inch of the monitor of the window when it was saved, in
+    /// which its rectangle is (subphase 7.3): restored on a monitor with
+    /// others, its size goes to them. `None` in a file of version 1, or
+    /// without `dpi`: then its size stays as it is.
+    pub dpi: Option<u32>,
     pub maximized: bool,
 }
 
@@ -122,6 +146,11 @@ pub struct Tab {
     /// The name that the user gave it (ADR 0031), which is never empty.
     pub name: Option<String>,
     pub folder: Option<Folder>,
+    /// The home folder of Linux of its shell, which the name of its folder
+    /// shows as `~` (subphase 7.3): only with a folder of Linux, and it
+    /// starts with `/`. `None` in a file of version 1, or if the tab did not
+    /// know it.
+    pub home: Option<String>,
     /// Its group, from 0, in [`Session::groups`]. The tabs of a group go
     /// together.
     pub group: Option<usize>,
@@ -157,6 +186,30 @@ impl Session {
     }
 }
 
+/// Why a file is not a session that this meiga restores (subphase 7.3).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Unreadable {
+    /// Something in the file is wrong: its first problem, with its line and
+    /// its column. meiga keeps a copy of it, and opens a new session.
+    Broken(Problem),
+    /// The file is of this version, later than [`VERSION`]: of a newer
+    /// meiga, which this one leaves as it is.
+    Newer(i64),
+}
+
+impl fmt::Display for Unreadable {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Broken(problem) => problem.fmt(f),
+            Self::Newer(version) => write!(
+                f,
+                "the file is of version {version}, of a newer meiga: this one reads up to \
+                 version {VERSION}"
+            ),
+        }
+    }
+}
+
 impl fmt::Display for Session {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         writeln!(f, "version = {VERSION}")?;
@@ -167,6 +220,9 @@ impl fmt::Display for Session {
         writeln!(f, "y = {}", window.y)?;
         writeln!(f, "width = {}", window.width)?;
         writeln!(f, "height = {}", window.height)?;
+        if let Some(dpi) = window.dpi {
+            writeln!(f, "dpi = {dpi}")?;
+        }
         writeln!(f, "maximized = {}", window.maximized)?;
         if let Some(active) = self.active {
             writeln!(f, "active = {}", active + 1)?;
@@ -196,6 +252,9 @@ impl fmt::Display for Session {
                     writeln!(f, "folder = {}", Quoted(path))?;
                     if let Some(distribution) = distribution {
                         writeln!(f, "distribution = {}", Quoted(distribution))?;
+                    }
+                    if let Some(home) = &tab.home {
+                        writeln!(f, "home = {}", Quoted(home))?;
                     }
                 }
                 None => {}
@@ -244,38 +303,48 @@ impl fmt::Display for Quoted<'_> {
 }
 
 /// Reads the session in `bytes`, the contents of the file, and checks all
-/// of it. Returns it, or the first problem of the file: also a file of more
-/// than 1 MiB ([`MAX_SIZE`]), as `config.toml`, which a session, of a few
-/// kilobytes, never is (subphase 7.2).
-pub fn parse(bytes: &[u8]) -> Result<Session, Problem> {
+/// of it. Returns it, or why it is not one that this meiga restores: a file
+/// of a later version than [`VERSION`], or else the first problem of the
+/// file, also a file of more than 1 MiB ([`MAX_SIZE`]), as `config.toml`,
+/// which a session, of a few kilobytes, never is (subphase 7.2). A file of
+/// version 1 has neither `dpi` nor `home`, which came in version 2
+/// (subphase 7.3).
+pub fn parse(bytes: &[u8]) -> Result<Session, Unreadable> {
     if bytes.len() > MAX_SIZE {
-        return Err(Problem::new(None, "the file has more than 1 MiB"));
+        return Err(Unreadable::Broken(Problem::new(
+            None,
+            "the file has more than 1 MiB",
+        )));
     }
     let bytes = bytes.strip_prefix(BOM).unwrap_or(bytes);
     let text = str::from_utf8(bytes).map_err(|error| {
         // The text is valid up to where the error is.
         let valid = str::from_utf8(&bytes[..error.valid_up_to()]).unwrap_or_default();
-        Problem::new(
+        Unreadable::Broken(Problem::new(
             Some(position(valid, valid.len())),
             "the file is not UTF-8 text",
-        )
+        ))
     })?;
     let table = DeTable::parse(text).map_err(|error| {
         let at = error.span().map(|span| position(text, span.start));
-        Problem::new(at, error.message())
+        Unreadable::Broken(Problem::new(at, error.message()))
     })?;
     let mut reader = Reader {
         text,
         problems: Vec::new(),
+        version: VERSION,
     };
-    let session = reader.session(table.get_ref());
+    let session = reader.session(table.get_ref())?;
     let mut problems = reader.problems;
     config::sort(&mut problems);
     match (session, problems.into_iter().next()) {
-        (_, Some(problem)) => Err(problem),
+        (_, Some(problem)) => Err(Unreadable::Broken(problem)),
         (Some(session), None) => Ok(session),
         // Each `None` notes its problem.
-        (None, None) => Err(Problem::new(None, "the file is not a session")),
+        (None, None) => Err(Unreadable::Broken(Problem::new(
+            None,
+            "the file is not a session",
+        ))),
     }
 }
 
@@ -283,6 +352,9 @@ pub fn parse(bytes: &[u8]) -> Result<Session, Problem> {
 struct Reader<'a> {
     text: &'a str,
     problems: Vec<Problem>,
+    /// The version whose keys the file can have: the one of the file, if
+    /// this meiga reads it, or else [`VERSION`].
+    version: i64,
 }
 
 type Key<'i> = Spanned<std::borrow::Cow<'i, str>>;
@@ -315,7 +387,21 @@ struct ReadWindow {
 }
 
 impl Reader<'_> {
-    fn session(&mut self, table: &DeTable<'_>) -> Option<Session> {
+    /// The session of the file, if all of it is right; or, of a file of a
+    /// later version, of a newer meiga, only that.
+    fn session(&mut self, table: &DeTable<'_>) -> Result<Option<Session>, Unreadable> {
+        // The version first: the keys that the file can have depend on it, in
+        // any order of the file.
+        match version_of(table) {
+            Some(found) if found > VERSION => return Err(Unreadable::Newer(found)),
+            Some(found) if found >= OLDEST => self.version = found,
+            _ => {}
+        }
+        Ok(self.contents(table))
+    }
+
+    /// The session in the tables of the file, if all of it is right.
+    fn contents(&mut self, table: &DeTable<'_>) -> Option<Session> {
         let (mut version, mut window) = (None, None);
         let (mut groups, mut tabs) = (Some(Vec::new()), Some(Vec::new()));
         for (key, value) in table {
@@ -335,17 +421,17 @@ impl Reader<'_> {
             self.problems
                 .push(Problem::new(None, "`[window]` is missing"));
         }
-        // A file of another version is for another meiga: its other problems,
-        // also the ones before its version, would only tell what that meiga
-        // reads.
+        // A version before the first one, which no meiga wrote: its other
+        // problems, also the ones before it, would only tell what the last
+        // version can have.
         if let Some((Some(found), span)) = &version
-            && *found != VERSION
+            && *found < OLDEST
         {
             let (found, span) = (*found, span.clone());
             self.problems.clear();
             self.problem(
                 span,
-                format!("this meiga reads version {VERSION} of the file, not {found}"),
+                format!("`version` has to be from {OLDEST} to {VERSION}, not {found}"),
             );
             return None;
         }
@@ -380,13 +466,18 @@ impl Reader<'_> {
     fn window(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<ReadWindow> {
         let table = self.table(key, value, "[window]")?;
         let (mut x, mut y, mut width, mut height) = (None, None, None, None);
-        let (mut maximized, mut active) = (None, None);
+        let (mut dpi, mut maximized, mut active) = (None, None, None);
         for (key, value) in table {
             match key.get_ref().as_ref() {
                 "x" => x = Some(self.coordinate(key, value)),
                 "y" => y = Some(self.coordinate(key, value)),
                 "width" => width = Some(self.size(key, value)),
                 "height" => height = Some(self.size(key, value)),
+                "dpi" => {
+                    if self.since(key, 2) {
+                        dpi = Some(self.dpi(key, value));
+                    }
+                }
                 "maximized" => maximized = Some(self.boolean(key, value)),
                 "active" => {
                     active = Some(
@@ -403,14 +494,23 @@ impl Reader<'_> {
         let width = self.required(width, "width", &span, "[window]");
         let height = self.required(height, "height", &span, "[window]");
         let maximized = self.required(maximized, "maximized", &span, "[window]");
-        let placement = match (x, y, width, height, maximized) {
-            (Some(x), Some(y), Some(width), Some(height), Some(maximized)) => Some(Placement {
-                x,
-                y,
-                width,
-                height,
-                maximized,
-            }),
+        // Without `dpi`, the size of the window is not scaled; a wrong one has
+        // its problem.
+        let dpi = match dpi {
+            None => Some(None),
+            Some(dpi) => dpi.map(Some),
+        };
+        let placement = match (x, y, width, height, dpi, maximized) {
+            (Some(x), Some(y), Some(width), Some(height), Some(dpi), Some(maximized)) => {
+                Some(Placement {
+                    x,
+                    y,
+                    width,
+                    height,
+                    dpi,
+                    maximized,
+                })
+            }
             _ => None,
         };
         Some(ReadWindow {
@@ -514,7 +614,7 @@ impl Reader<'_> {
             };
         };
         let (mut profile, mut command, mut name) = (None, None, None);
-        let (mut folder, mut distribution, mut group) = (None, None, None);
+        let (mut folder, mut distribution, mut home, mut group) = (None, None, None, None);
         for (key, value) in table {
             match key.get_ref().as_ref() {
                 "profile" => profile = Some(self.string(key, value)),
@@ -523,6 +623,11 @@ impl Reader<'_> {
                 "folder" => folder = Some(self.string(key, value)),
                 "distribution" => {
                     distribution = Some(self.string(key, value).map(|text| (text, value.span())));
+                }
+                "home" => {
+                    if self.since(key, 2) {
+                        home = Some(self.string(key, value).map(|text| (text, value.span())));
+                    }
                 }
                 "group" => {
                     group = Some(
@@ -569,11 +674,28 @@ impl Reader<'_> {
             }
             (folder, _) => folder.map(Folder::Windows),
         };
+        // The home folder of Linux of a tab whose folder is one of Linux.
+        let home = match (home.flatten(), &folder) {
+            (Some((path, at)), _) if !path.starts_with('/') => {
+                self.problem(
+                    at,
+                    "`home` has to be a folder of Linux, which starts with /",
+                );
+                None
+            }
+            (Some((path, _)), Some(Folder::Linux { .. })) => Some(path),
+            (Some((_, at)), _) if known => {
+                self.problem(at, "`home` needs a `folder` of Linux, which starts with /");
+                None
+            }
+            _ => None,
+        };
         ReadTab {
             tab: program.map(|program| Tab {
                 program,
                 name: name.flatten(),
                 folder,
+                home,
                 group: None,
             }),
             span,
@@ -792,6 +914,42 @@ impl Reader<'_> {
         size
     }
 
+    /// The dots per inch of the window, if `value` is an integer of
+    /// [`DPIS`].
+    fn dpi(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<u32> {
+        let number = self.integer(key, value)?;
+        let dpi = u32::try_from(number).ok().filter(|dpi| DPIS.contains(dpi));
+        if dpi.is_none() {
+            self.problem(
+                value.span(),
+                format!(
+                    "`{}` has to be from {} to {}, not {number}",
+                    key.get_ref(),
+                    DPIS.start(),
+                    DPIS.end()
+                ),
+            );
+        }
+        dpi
+    }
+
+    /// Whether the file can have `key`, which came in the version `since`:
+    /// if its version is an earlier one, notes the problem.
+    fn since(&mut self, key: &Key<'_>, since: i64) -> bool {
+        if self.version >= since {
+            return true;
+        }
+        self.problem(
+            key.span(),
+            format!(
+                "`{}` came in version {since} of the file, and this one is version {}",
+                key.get_ref(),
+                self.version
+            ),
+        );
+        false
+    }
+
     /// The colour of a group, by its name, in any case.
     fn color(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<GroupColor> {
         let name = self.string(key, value)?;
@@ -885,6 +1043,18 @@ impl Reader<'_> {
     fn problem(&mut self, span: Span, message: impl Into<String>) {
         let at = position(self.text, span.start);
         self.problems.push(Problem::new(Some(at), message));
+    }
+}
+
+/// The version of the file whose root table is `table`, if it is an integer
+/// that fits in 64 bits: before the other keys, which depend on it.
+fn version_of(table: &DeTable<'_>) -> Option<i64> {
+    let (_, value) = table
+        .iter()
+        .find(|(key, _)| key.get_ref().as_ref() == "version")?;
+    match value.get_ref() {
+        DeValue::Integer(integer) => i64::from_str_radix(integer.as_str(), integer.radix()).ok(),
+        _ => None,
     }
 }
 

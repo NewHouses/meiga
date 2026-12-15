@@ -12,11 +12,12 @@
 //! The sessions are made up, as the window of a developer: the first tab
 //! runs a program of the command line of meiga, outside the groups, and the
 //! others run profiles, in groups of 6, which alternate a name and none,
-//! with folders of Windows and of Linux, some of them with quotes, which
-//! the text escapes, and some names. Each round makes the text, or reads
-//! it, 1 000 times; after a round that is not counted, it shows the median
-//! of the rounds, 21 unless `--rounds` says otherwise, per time, and the
-//! lowest and the highest round.
+//! with folders of Windows and of Linux, these with the home folder of
+//! Linux, and some of them with quotes, which the text escapes, and some
+//! names; the window keeps its dots per inch, as since subphase 7.3. Each
+//! round makes the text, or reads it, 1 000 times; after a round that is
+//! not counted, it shows the median of the rounds, 21 unless `--rounds`
+//! says otherwise, per time, and the lowest and the highest round.
 
 use std::env;
 use std::hint::black_box;
@@ -54,30 +55,35 @@ fn session(tabs: usize, x: i32) -> Session {
         program: Program::Command(r#""C:\Program Files\Vim\vim91\vim.exe" notas.txt"#.to_owned()),
         name: None,
         folder: Some(Folder::Windows(r"C:\Users\ana\Documents".to_owned())),
+        home: None,
         group: None,
     }];
     all.extend((1..tabs).map(|index| {
-        let (profile, folder) = match index % 3 {
+        let (profile, folder, home) = match index % 3 {
             0 => (
                 "Ubuntu",
                 Folder::Linux {
                     path: format!("/home/ana/web/servizo-{index}"),
                     distribution: Some("Ubuntu".to_owned()),
                 },
+                Some("/home/ana".to_owned()),
             ),
             1 => (
                 "PowerShell",
                 Folder::Windows(format!(r"C:\Users\ana\source\repos\proxecto-{index}")),
+                None,
             ),
             _ => (
                 "Command Prompt",
                 Folder::Windows(format!(r"D:\O'Brien\datos {index}")),
+                None,
             ),
         };
         Tab {
             program: Program::Profile(profile.to_owned()),
             name: (index % 4 == 0).then(|| format!(r#"build "{index}""#)),
             folder: Some(folder),
+            home,
             group: Some((index - 1) / GROUP),
         }
     }));
@@ -87,6 +93,7 @@ fn session(tabs: usize, x: i32) -> Session {
             y: 64,
             width: 1280,
             height: 800,
+            dpi: Some(144),
             maximized: false,
         },
         groups,
