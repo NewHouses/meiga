@@ -9,6 +9,7 @@ use meiga_core::saved::{Placement, Session};
 use meiga_render::{Canvas, Font, FontSystem};
 use meiga_win::HDC;
 use meiga_win::event::{Event, Handler, HandlerError};
+use meiga_win::time;
 use meiga_win::window::Window;
 
 use crate::bench::Bench;
@@ -63,38 +64,57 @@ pub struct App {
     frames: Frames,
     /// The tabs own their sessions, which close when they are dropped.
     content: Content,
-    /// The problems of the configuration, which a message box tells once
-    /// the window is on the screen.
-    report: Option<Report>,
+    /// The problems of the configuration, and why the saved session was not
+    /// restored (ADR 0051), which a message box tells once the window is on
+    /// the screen.
+    report: Option<String>,
 }
 
 /// What the terminal of meiga reads before its window opens: the shells,
 /// with the configuration, and its problems; and the saved session, if this
-/// meiga keeps its file, where the window opens (ADR 0050).
+/// meiga keeps its file, where the window opens (ADR 0050), or why it was
+/// not restored (ADR 0051).
 pub struct Start {
     shells: Shells,
     report: Option<Report>,
+    /// The file of the saved session, if this meiga keeps it and saves its
+    /// session in it.
     file: Option<SessionFile>,
     /// The session in the file, if meiga could read it.
     session: Option<Session>,
+    /// Why the session in the file was not restored, for the message box.
+    trouble: Option<String>,
 }
 
 impl Start {
     /// Reads the configuration and finds the shells; and, unless the
     /// configuration turns the session off (`session = false`), takes the
     /// file of the saved session, if no other meiga keeps it, and reads it.
+    /// A file that cannot be restored is told, and, unless it went to a copy
+    /// (ADR 0051), this meiga does not save its session in it, and lets
+    /// another one keep it.
     pub fn load() -> Self {
         let (shells, report) = Shells::load();
         let file = shells
             .session()
             .then(|| SessionFile::take(shells.local_data().as_deref()))
             .flatten();
-        let session = file.as_ref().and_then(SessionFile::read);
+        let (file, session, trouble) = match file {
+            None => (None, None, None),
+            Some(file) => match file.read(time::now()) {
+                Ok(session) => (Some(file), session, None),
+                Err(trouble) => {
+                    let text = trouble.text(file.path());
+                    (trouble.saves().then_some(file), None, Some(text))
+                }
+            },
+        };
         Self {
             shells,
             report,
             file,
             session,
+            trouble,
         }
     }
 
@@ -139,8 +159,13 @@ impl App {
                     report: problems,
                     file,
                     session,
+                    trouble,
                 } = start.unwrap_or_else(Start::load);
-                report = problems;
+                // One message box with both, the configuration first.
+                report = match (problems.map(|problems| problems.text()), trouble) {
+                    (Some(problems), Some(trouble)) => Some(format!("{problems}\n\n{trouble}")),
+                    (problems, trouble) => problems.or(trouble),
+                };
                 // With groups and without a program, the default profile, as
                 // without a session, where it is the first tab.
                 let first = options
@@ -323,7 +348,7 @@ impl Handler for App {
                 // In front of the window, which owns it, as the questions
                 // before pasting.
                 if let Some(report) = self.report.take() {
-                    window.alert(TITLE, &report.text());
+                    window.alert(TITLE, &report);
                     let closed = Response {
                         dialog: true,
                         ..Response::default()
