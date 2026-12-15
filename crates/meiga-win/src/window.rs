@@ -1798,11 +1798,12 @@ fn placement_of(placement: &WINDOWPLACEMENT) -> Placement {
 /// Puts the hidden window where a restored session says (ADR 0050): its
 /// rectangle while it is not maximized, which `SetWindowPlacement` takes in
 /// the coordinates of the work area, as `GetWindowPlacement` gave it, and
-/// moves onto a monitor if it would be off all of them; and, if its top-left
-/// corner is still on no monitor, with that corner at the one of the work
-/// area of the nearest monitor, as Windows Terminal does, so that its title
-/// bar can be reached. It stays hidden: [`Window::run`] shows it, maximized
-/// if it was. If Windows refuses, the window stays where it chose.
+/// moves onto a monitor if it would be off all of them; and, if the top-left
+/// corner that the user sees, without the invisible part of the frame, is
+/// still on no monitor, with that corner at the one of the work area of the
+/// nearest monitor, as Windows Terminal does, so that its title bar can be
+/// reached. It stays hidden: [`Window::run`] shows it, maximized if it was.
+/// If Windows refuses, the window stays where it chose.
 fn place(handle: HWND, placement: &Placement) {
     let side = |start: i32, length: u32| {
         i32::try_from(i64::from(start) + i64::from(length)).unwrap_or(i32::MAX)
@@ -1828,8 +1829,14 @@ fn place(handle: HWND, placement: &Placement) {
     if !placed {
         return;
     }
+    // The top-left corner that the user sees: GetWindowRect counts the frame
+    // that resizes the window, mostly invisible, also on its left side, which
+    // is off the monitor while the window is against the left side of the
+    // leftmost one.
     let corner = POINT {
-        x: rect.left,
+        x: rect
+            .left
+            .saturating_add(i32::try_from(frame(window_dpi(handle))).unwrap_or(0)),
         y: rect.top,
     };
     let to = reachable(
@@ -2293,6 +2300,33 @@ mod tests {
         let monitor = unsafe { MonitorFromPoint(corner, MONITOR_DEFAULTTONULL) };
         assert!(!monitor.is_null(), "the corner stayed off the monitors");
         assert_eq!((rect.right - rect.left, rect.bottom - rect.top), (640, 480));
+    }
+
+    #[test]
+    fn a_restored_window_against_the_left_side_of_the_monitors_stays_there() {
+        let mut work = RECT::default();
+        // SAFETY: SPI_GETWORKAREA fills in a RECT, which `work` is.
+        let read = unsafe { SystemParametersInfoW(SPI_GETWORKAREA, 0, (&raw mut work).cast(), 0) };
+        assert_ne!(read, 0);
+        // SAFETY: GetSystemMetrics has no preconditions.
+        let left = unsafe { GetSystemMetrics(SM_XVIRTUALSCREEN) };
+        // Its rectangle 4 pixels on the left of all the monitors, which the
+        // invisible part of its frame takes at any scale: what the user sees
+        // starts on the leftmost monitor.
+        let saved = Placement {
+            x: left - 4 - work.left,
+            y: 50,
+            width: 640,
+            height: 480,
+            maximized: false,
+        };
+        let window = Window::create(&WindowOptions {
+            title: "meiga",
+            title_bar: false,
+            placement: Some(saved),
+        })
+        .unwrap();
+        assert_eq!(window.placement().unwrap(), saved, "the window moved");
     }
 
     #[test]
