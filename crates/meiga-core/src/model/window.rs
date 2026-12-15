@@ -316,8 +316,10 @@ impl<T> Window<T> {
 
     /// Opens a tab at the end of the tab bar, outside the groups, as Chrome
     /// does with Ctrl+T, and answers its identifier. It does not activate it:
-    /// the program activates the tab of the button +, but a restored session
-    /// opens its tabs without activating them (subphase 7.2).
+    /// the program activates the tab of the button + afterwards, but not the
+    /// ones of `--group`, after the first tab, which stays the active one; a
+    /// restored session is made at once, with its active tab
+    /// ([`restore`](Self::restore), subphase 7.2).
     pub fn open(&mut self, content: T) -> TabId {
         self.push(Tab::new(content))
     }

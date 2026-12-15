@@ -21135,7 +21135,7 @@ A tecla máis lenta do cartafol de 5 000 entradas leva moito menos dos 16 ms da 
 
 ## `crates/meiga-core/benches/saved.rs`
 
-Desde a subfase 7.1: o *benchmark* do gardado da sesión, que mide o que custa no fío da xanela, con 1 tab e con 30 ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisión 14), coma di o comentario do arquivo: facer o texto de `session.toml`, que a xanela fai 2 s despois do primeiro cambio e ao pecharse, e comparalo co último que lle deu ao fío que escribe; e, se é outro, a copia que lle dá. E o que custa ler o arquivo, que meiga fará ao arrancar, na 7.2. Non ten porta, coma o do escáner: mostra os números sen xulgalos, porque ningún formulario fixou un orzamento, e o custo é unha parte moi pequena dun fotograma (ADR 0049, alternativas). Só falla se o texto non se le coma a sesión.
+Desde a subfase 7.1: o *benchmark* do gardado da sesión, que mide o que custa no fío da xanela, con 1 tab e con 30 ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisión 14), coma di o comentario do arquivo: facer o texto de `session.toml`, que a xanela fai 2 s despois do primeiro cambio e ao pecharse, e comparalo co último que lle deu ao fío que escribe; e, se é outro, a copia que lle dá. E o que custa ler o arquivo, que meiga fai ao arrancar desde a 7.2. Non ten porta, coma o do escáner: mostra os números sen xulgalos, porque ningún formulario fixou un orzamento, e o custo é unha parte moi pequena dun fotograma (ADR 0049, alternativas). Só falla se o texto non se le coma a sesión.
 
 ```text
 cargo bench -p meiga-core --bench saved -- [--rounds <n>]
