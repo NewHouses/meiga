@@ -60,6 +60,7 @@ O diario do proxecto. meiga avanza en fases pequenas, e cada fase divídese en *
 | 6.4 | Arrastrar tabs | [PR #59](https://github.com/NewHouses/meiga/pull/59) | [6.4-arrastrar.md](6.4-arrastrar.md) |
 | 6.5 | Arrastrar con grupos | [PR #61](https://github.com/NewHouses/meiga/pull/61) | [6.5-grupos.md](6.5-grupos.md) |
 | 7.1 | Gardado | [PR #62](https://github.com/NewHouses/meiga/pull/62) | [7.1-gardado.md](7.1-gardado.md) |
+| 7.2 | Restauración preguiceira | [PR #63](https://github.com/NewHouses/meiga/pull/63) | [7.2-restauracion.md](7.2-restauracion.md) |
 
 ## Mantemento
 

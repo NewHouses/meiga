@@ -1,6 +1,6 @@
 # Código › medición (`tools/perf/`)
 
-> Estado: subfase 7.1. Na 7.1, `measure-startup.ps1` dálle a meiga tamén un `LOCALAPPDATA` propio, o mesmo en todos os arranques, para que garde alí a súa sesión, e non no `session.toml` de quen mide, e escriba alí os scripts da súa integración da shell, só no primeiro ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisión 13), e crea os dous cartafoles dentro do `try` que os borra; os outros scripts non cambiaron. Debaixo da táboa nómease tamén o *benchmark* novo do gardado da sesión, que vai co seu crate, coma o do escáner, e que non xulga o tempo. Da 6.1 á 6.5 os scripts non cambiaron. Na 5.7 chegou un script novo, `measure-explorer.ps1`, o kit da porta do explorador, que mide o panel do explorador de meiga da tecla ao fotograma, tamén polo 9P, e o que gasta meiga co panel quedo e despois de pechalo, coa sesión desconectada ou bloqueada; os outros scripts non cambiaron. Debaixo da táboa nómeanse tamén os *benchmarks* do filtro, da 5.3, e da busca, da 5.4, que faltaban, e os tres do explorador fallan desde a 5.7 cando pasan o seu orzamento, e os da listaxe e da busca tamén cando non atopan as súas entradas. Do M3 á 5.6 os scripts non cambiaron. Na 5.1 chegou un *benchmark* novo, o da lectura dos cartafoles, que mide código de `meiga-win`, e non un terminal: coma o do escáner, da 4.1, vai co seu crate, e nómease debaixo da táboa. No M3 os scripts non cambiaron, pero o que mide `measure-startup.ps1` xa non inclúe cargar o ConPTY nin crear a pseudoconsola e a shell, que fai o fío escritor da sesión ([ADR 0028](../adr/0028-as-sesions-fora-do-fio-da-xanela.md)). Na 2.9 e na 2.10 os scripts non cambiaron. No M2, `measure-startup.ps1` agarda 10 s máis a que remate meiga despois de pechar a súa xanela, porque meiga agarda antes de saír a que rematen as sesións das súas tabs; os outros scripts non cambiaron. Na 2.6, na 2.7 e na 2.8 os scripts non cambiaron. Na 2.5, `measure-startup.ps1` arranca meiga cun `APPDATA` baleiro, para que o `config.toml` de quen mide non cambie o resultado; os outros scripts non cambiaron. Na 1.10 os scripts non cambiaron: só chegou a ligazón ao ADR 0017.
+> Estado: subfase 7.2. Na 7.2, meiga restaura ao arrancar a sesión do seu `LOCALAPPDATA` ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md)): `measure-startup.ps1` borra antes de cada arranque a sesión que gardou o anterior, para que todos empecen coma o primeiro, e, coa opción nova `-Session`, copia no seu sitio un `session.toml`, que meiga restaura en cada arranque, coma as dúas sesións novas de [`tools/perf/sessions/`](#toolsperfsessions), dunha tab e de trinta (decisión 10); `measure-explorer.ps1` borra tamén antes de cada arranque a sesión que gardou o anterior (decisión 11); e o comentario do `LOCALAPPDATA` propio de `measure-startup.ps1`, coma o de `run-scenario.ps1` ([Código › escenarios de carga](escenarios.md#run-scenariops1)), di que tamén evita que meiga restaure a sesión de quen mide. Os outros scripts non cambiaron. Na 7.1, `measure-startup.ps1` dálle a meiga tamén un `LOCALAPPDATA` propio, o mesmo en todos os arranques, para que garde alí a súa sesión, e non no `session.toml` de quen mide, e escriba alí os scripts da súa integración da shell, só no primeiro ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisión 13), e crea os dous cartafoles dentro do `try` que os borra; os outros scripts non cambiaron. Debaixo da táboa nómease tamén o *benchmark* novo do gardado da sesión, que vai co seu crate, coma o do escáner, e que non xulga o tempo. Da 6.1 á 6.5 os scripts non cambiaron. Na 5.7 chegou un script novo, `measure-explorer.ps1`, o kit da porta do explorador, que mide o panel do explorador de meiga da tecla ao fotograma, tamén polo 9P, e o que gasta meiga co panel quedo e despois de pechalo, coa sesión desconectada ou bloqueada; os outros scripts non cambiaron. Debaixo da táboa nómeanse tamén os *benchmarks* do filtro, da 5.3, e da busca, da 5.4, que faltaban, e os tres do explorador fallan desde a 5.7 cando pasan o seu orzamento, e os da listaxe e da busca tamén cando non atopan as súas entradas. Do M3 á 5.6 os scripts non cambiaron. Na 5.1 chegou un *benchmark* novo, o da lectura dos cartafoles, que mide código de `meiga-win`, e non un terminal: coma o do escáner, da 4.1, vai co seu crate, e nómease debaixo da táboa. No M3 os scripts non cambiaron, pero o que mide `measure-startup.ps1` xa non inclúe cargar o ConPTY nin crear a pseudoconsola e a shell, que fai o fío escritor da sesión ([ADR 0028](../adr/0028-as-sesions-fora-do-fio-da-xanela.md)). Na 2.9 e na 2.10 os scripts non cambiaron. No M2, `measure-startup.ps1` agarda 10 s máis a que remate meiga despois de pechar a súa xanela, porque meiga agarda antes de saír a que rematen as sesións das súas tabs; os outros scripts non cambiaron. Na 2.6, na 2.7 e na 2.8 os scripts non cambiaron. Na 2.5, `measure-startup.ps1` arranca meiga cun `APPDATA` baleiro, para que o `config.toml` de quen mide non cambie o resultado; os outros scripts non cambiaron. Na 1.10 os scripts non cambiaron: só chegou a ligazón ao ADR 0017.
 
 Ferramentas para medir canto consome un terminal, sempre da mesma maneira. Non forman parte do programa: serven para comparar meiga co Warp e co Windows Terminal e para comprobar en cada fase que cumpre os orzamentos de rendemento. Os conceptos que se miden (tempo de CPU, ciclos, cambios de contexto, memoria privada…) explícanse en [Tecnoloxías › Medición do rendemento](../tecnoloxias.md#19-medición-do-rendemento).
 
@@ -9,7 +9,8 @@ Ferramentas para medir canto consome un terminal, sempre da mesma maneira. Non f
 | [`measure.ps1`](#toolsperfmeasureps1) | Medir un terminal e as partes de Windows que o poñen na pantalla, e gardar o resultado en CSV. |
 | [`ProcessSnapshot.cs`](#toolsperfprocesssnapshotcs) | Ler dunha vez todos os procesos e fíos do sistema e facer as contas de cada grupo. Cárgao `measure.ps1`. |
 | [`test-measure.ps1`](#toolsperftest-measureps1) | Comprobar que `measure.ps1` mide ben, con procesos que consomen unha cantidade coñecida. |
-| [`measure-startup.ps1`](#toolsperfmeasure-startupps1) | Medir canto tarda meiga en abrir a súa xanela. |
+| [`measure-startup.ps1`](#toolsperfmeasure-startupps1) | Medir canto tarda meiga en abrir a súa xanela, tamén sobre unha sesión restaurada. |
+| [`sessions/`](#toolsperfsessions) | As dúas sesións que restaura meiga en `measure-startup.ps1 -Session`: unha tab e trinta. |
 | [`measure-frames.ps1`](#toolsperfmeasure-framesps1) | Medir canto custan a meiga e ao sistema os fotogramas parciais, os completos e os completos de texto. |
 | [`measure-explorer.ps1`](#toolsperfmeasure-explorerps1) | Medir o panel do explorador de meiga da tecla ao fotograma, tamén polo 9P, e o que gasta meiga co panel quedo e despois de pechalo, fronte aos orzamentos do explorador, sen ninguén diante. |
 
@@ -680,12 +681,13 @@ A CI executa esta proba en cada PR (ver [Código › .github](github.md#comproba
 
 ## `tools/perf/measure-startup.ps1`
 
-Mide canto tarda meiga en abrir a súa xanela: desde que se crea o proceso ata que a xanela está pintada e meiga agarda mensaxes. É o **tempo ata o primeiro fotograma** (ver [Tecnoloxías › Tempo ata o primeiro fotograma](../tecnoloxias.md#tempo-ata-o-primeiro-fotograma)). Desde a subfase 1.6, meiga lanza a súa shell por defecto antes do primeiro fotograma ([ADR 0013](../adr/0013-da-saida-a-pantalla.md)), así que o tempo inclúe tamén lanzar a sesión: non se pode comparar directamente co das subfases anteriores. Desde o mantemento M3, a sesión segue empezando antes do primeiro fotograma, pero o fotograma xa non agarda por ela: o seu fío escritor carga o ConPTY e crea a pseudoconsola e a shell ao mesmo tempo ([ADR 0028](../adr/0028-as-sesions-fora-do-fio-da-xanela.md), decisións 1, 5 e 7). Desde a 2.5, a sesión corre o perfil por defecto, e antes de lanzala meiga busca o seu `config.toml` e atopa os perfís, sen lanzar ningún proceso ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisións 1, 4 e 5): o tempo inclúe tamén iso. Para que o `config.toml` de quen mide non o cambie, o script arranca meiga cun `APPDATA` baleiro. Desde a subfase 7.1, dálle tamén un `LOCALAPPDATA` propio, o mesmo en todos os arranques ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisión 13): alí garda meiga a súa sesión, cando se pecha cada xanela, e non no `session.toml` de quen mide; e alí escribe os scripts da súa integración da shell, só no primeiro arranque, coma nun equipo onde xa correu.
+Mide canto tarda meiga en abrir a súa xanela: desde que se crea o proceso ata que a xanela está pintada e meiga agarda mensaxes. É o **tempo ata o primeiro fotograma** (ver [Tecnoloxías › Tempo ata o primeiro fotograma](../tecnoloxias.md#tempo-ata-o-primeiro-fotograma)). Desde a subfase 1.6, meiga lanza a súa shell por defecto antes do primeiro fotograma ([ADR 0013](../adr/0013-da-saida-a-pantalla.md)), así que o tempo inclúe tamén lanzar a sesión: non se pode comparar directamente co das subfases anteriores. Desde o mantemento M3, a sesión segue empezando antes do primeiro fotograma, pero o fotograma xa non agarda por ela: o seu fío escritor carga o ConPTY e crea a pseudoconsola e a shell ao mesmo tempo ([ADR 0028](../adr/0028-as-sesions-fora-do-fio-da-xanela.md), decisións 1, 5 e 7). Desde a 2.5, a sesión corre o perfil por defecto, e antes de lanzala meiga busca o seu `config.toml` e atopa os perfís, sen lanzar ningún proceso ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisións 1, 4 e 5): o tempo inclúe tamén iso. Para que o `config.toml` de quen mide non o cambie, o script arranca meiga cun `APPDATA` baleiro. Desde a subfase 7.1, dálle tamén un `LOCALAPPDATA` propio, o mesmo en todos os arranques ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisión 13): alí garda meiga a súa sesión, cando se pecha cada xanela, e non no `session.toml` de quen mide; e alí escribe os scripts da súa integración da shell, só no primeiro arranque, coma nun equipo onde xa correu. Desde a subfase 7.2, meiga restaura ao arrancar a sesión que garda alí ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md)): o script borra antes de cada arranque a que gardou o anterior, para que todos empecen coma o primeiro, sen sesión; e, con `-Session`, copia no seu sitio un `session.toml`, que meiga restaura en cada arranque, coma nun equipo onde xa correu: a xanela onde di o arquivo, e as súas tabs, que agardan a mostrarse para arrancar, menos a activa (decisión 10). Así mide o arranque sobre unha sesión restaurada, coas de [`tools/perf/sessions/`](#toolsperfsessions).
 
 ```powershell
 .\tools\perf\measure-startup.ps1                            # 2 + 20 arranques de target\release\meiga.exe
 .\tools\perf\measure-startup.ps1 -Runs 50 -Label meiga-1.1
 .\tools\perf\measure-startup.ps1 -Runs 3 -Warmup 1          # como na CI
+.\tools\perf\measure-startup.ps1 -Session .\tools\perf\sessions\30-tabs.toml -Label restore-30   # sobre unha sesión de 30 tabs
 ```
 
 Saída:
@@ -707,6 +709,7 @@ O CSV ten unha fila por arranque, co seu número (`run`) e os milisegundos (`ms`
 |---|---|---|
 | `-Path` | `target\release\meiga.exe` | O executábel que se mide. |
 | `-Runs` | 20 | Os arranques que contan. |
+| `-Session` | ningún | Desde a 7.2, un `session.toml` que meiga restaura en cada arranque. O script cópiao no `LOCALAPPDATA` de meiga antes de cada un, porque meiga garda enriba ao pecharse; se non existe, para antes de arrancar ningún. |
 | `-Warmup` | 2 | Os arranques de antes, que non contan. |
 | `-Label` | o nome do executábel | O nome da medición, para o CSV. |
 | `-OutDir` | `.perf\` | O cartafol do CSV. |
@@ -716,6 +719,16 @@ Explicación por partes:
 
 ```powershell
 function Measure-Start {
+    # Each run starts as the first: without the session that the last one
+    # saved, which meiga would restore (ADR 0050), or with the one of
+    # -Session, which the last one saved over.
+    $saved = Join-Path $localappdata 'meiga\session.toml'
+    if ($Session) {
+        Copy-Item -LiteralPath $Session -Destination $saved -Force
+    }
+    else {
+        Remove-Item -LiteralPath $saved -ErrorAction SilentlyContinue
+    }
     $info = [Diagnostics.ProcessStartInfo]::new($Path)
     $info.UseShellExecute = $false
     $info.Environment['APPDATA'] = $appdata
@@ -727,8 +740,9 @@ function Measure-Start {
         $clock.Stop()
 ```
 
+- **A sesión de cada arranque**, desde a 7.2, coma di o comentario: cada arranque empeza coma o primeiro. Sen `-Session`, o script borra o `session.toml` que gardou o anterior ao pecharse, que meiga restauraría, coa súa xanela e a súa tab; con `-Session`, copia enriba o arquivo de `-Session`, porque o anterior gardou enriba del a súa sesión ao pecharse. `$Session` é a ruta enteira, que o script resolveu ao principio contra o cartafol actual, e mirou que existe. Todo isto vai antes do cronómetro, e non conta no tempo.
 - `Environment` é o contorno do proceso novo: unha copia do de PowerShell, na que o script só cambia `APPDATA` e, desde a 7.1, `LOCALAPPDATA`, sen tocar os seus. Desde a 2.5, meiga busca a súa configuración en `%APPDATA%\meiga\config.toml` ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 1), e no cartafol baleiro de `$appdata` non a atopa: arranca cos seus valores por defecto, teña o que teña quen mide no seu. Así o `config.toml` non cambia o que se mide: nin o perfil por defecto, que é o programa que se lanza, nin unha caixa de mensaxe cos seus erros. E, co `LOCALAPPDATA` de `$localappdata`, meiga busca alí o PowerShell 7 da Microsoft Store, en `Microsoft\WindowsApps`, e non o atopa: nun equipo co PowerShell 7 só da Store, a primeira tab corre desde a 7.1 Windows PowerShell, se meiga non atopa outro.
-- `Stopwatch` é o cronómetro de alta resolución de .NET. Ponse en marcha xusto antes de crear o proceso, así que o tempo inclúe todo o arranque: que Windows cree o proceso e cargue `meiga.exe` e as súas DLL, e que meiga rexistre a clase, cree a xanela, busque a configuración e atope os perfís, lance a súa sesión e pinte a xanela. Desde o mantemento M3, lanzar a sesión só é preparala, cos seus eventos, o seu *job* e as súas tubaxes, e lanzar os seus dous fíos; o escritor crea a pseudoconsola e a shell mentres a xanela se pinta ([ADR 0028](../adr/0028-as-sesions-fora-do-fio-da-xanela.md)). Ata a 2.10, desde a subfase 1.6, era crear a pseudoconsola e arrancar nela a shell por defecto: ata a 2.4, PowerShell 7 ou, se non está, Windows PowerShell; desde a 2.5, o perfil por defecto, que sen `config.toml` é o mesmo ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 5). Atopar os perfís só mira uns poucos cartafoles e arquivos e le unhas claves do rexistro ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 4).
+- `Stopwatch` é o cronómetro de alta resolución de .NET. Ponse en marcha xusto antes de crear o proceso, así que o tempo inclúe todo o arranque: que Windows cree o proceso e cargue `meiga.exe` e as súas DLL, e que meiga rexistre a clase, cree a xanela, busque a configuración e atope os perfís, lance a súa sesión e pinte a xanela. Desde o mantemento M3, lanzar a sesión só é preparala, cos seus eventos, o seu *job* e as súas tubaxes, e lanzar os seus dous fíos; o escritor crea a pseudoconsola e a shell mentres a xanela se pinta ([ADR 0028](../adr/0028-as-sesions-fora-do-fio-da-xanela.md)). Ata a 2.10, desde a subfase 1.6, era crear a pseudoconsola e arrancar nela a shell por defecto: ata a 2.4, PowerShell 7 ou, se non está, Windows PowerShell; desde a 2.5, o perfil por defecto, que sen `config.toml` é o mesmo ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 5). Atopar os perfís só mira uns poucos cartafoles e arquivos e le unhas claves do rexistro ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 4). Desde a 7.2, inclúe tamén coller o mutex do arquivo da sesión e lela, antes de crear a xanela, e, cunha sesión, poñer a xanela onde di e facer as súas tabs, que non lanzan a súa sesión ata que se mostran, menos a activa ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisións 6 e 9).
 - `WaitForInputIdle` volta cando meiga quedou esperando mensaxes coa xanela xa pintada, como en [`check-window.ps1`](ferramentas.md#toolscheck-windowps1), e o cronómetro párase.
 - O que non se conta: despois, o DWM compón a pantalla co fotograma novo e, por Escritorio remoto, envíao. Iso pasa fóra de meiga e mídeo `measure.ps1` cos grupos `dwm` e `termservice`. Tampouco se conta o que tarda a shell en arrancar e escribir o seu *prompt*: lanzala é rápido, pero ela tarda moito máis en escribir, e o que escribe chega a meiga despois do primeiro fotograma, coma calquera outra saída.
 
@@ -768,11 +782,12 @@ function Measure-Start {
 # meiga reads its configuration from %APPDATA%\meiga\config.toml: an empty
 # folder instead gives it its default values, whatever the user has there.
 # And it saves its session in %LOCALAPPDATA%\meiga\session.toml (ADR
-# 0049): a folder of its own keeps the one of the user as it is.
+# 0049), and restores it (ADR 0050): a folder of its own keeps the one of
+# the user as it is, and does not restore it.
 $appdata = Join-Path ([IO.Path]::GetTempPath()) "meiga-measure-startup-$PID-appdata"
 $localappdata = Join-Path ([IO.Path]::GetTempPath()) "meiga-measure-startup-$PID-local"
 try {
-    $null = New-Item -ItemType Directory -Force -Path $appdata, $localappdata
+    $null = New-Item -ItemType Directory -Force -Path $appdata, (Join-Path $localappdata 'meiga')
     Write-Host "Starting $exe $Warmup + $Runs times..."
     for ($run = 1; $run -le $Warmup; $run++) {
         $null = Measure-Start
@@ -789,8 +804,8 @@ finally {
 ```
 
 - **O `APPDATA` baleiro**, desde a 2.5: un cartafol novo no cartafol temporal de Windows, co número do proceso de PowerShell (`$PID`) no nome, para que dúas medicións á vez non compartan cartafol. Créase unha vez, antes dos arranques, e úsano todos. `$appdata` defínese despois da función, pero antes de chamala: `Measure-Start` le a variábel cando se executa, e atópaa entón no script.
-- **O `LOCALAPPDATA` propio**, desde a 7.1, coma di o comentario: outro cartafol novo, `-local`, que se crea e se usa coma o do `APPDATA`. meiga garda nel a súa sesión ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisión 4) cando o script pecha a xanela de cada arranque, despois de que o cronómetro parase, e non no `session.toml` de quen mide. E escribe nel os scripts da súa integración da shell, `meiga.ps1` e `meiga.bash`, só no primeiro arranque, que é de quecemento se `-Warmup` non é 0: nos outros xa están, coma nun equipo onde meiga xa correu, e o tempo dos que contan non inclúe escribilos. Ata a 7.1, meiga escribíaos no `LOCALAPPDATA` de quen mide, se non estaban ou eran outros.
-- O `finally` borra os dous cartafoles ao rematar os arranques, e tamén se un falla ou se se cancela o script con Ctrl+C. Desde a 7.1, créanse ao principio do `try`, cun só `New-Item`, que recibe as dúas rutas: se non se pode crear o segundo, o `finally` borra o primeiro, que non queda no cartafol temporal. Ata a 6.5, o do `APPDATA`, o único, creábase antes do `try`. `-Recurse` borra tamén o que haxa dentro. `-ErrorAction SilentlyContinue` fai que, se non se pode borrar, ou non existe, o script siga: co `$ErrorActionPreference = 'Stop'` do principio, un erro ao borralo pararía o script antes de mostrar o resultado.
+- **O `LOCALAPPDATA` propio**, desde a 7.1, coma di o comentario: outro cartafol novo, `-local`, que se crea e se usa coma o do `APPDATA`. meiga garda nel a súa sesión ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisión 4) cando o script pecha a xanela de cada arranque, despois de que o cronómetro parase, e non no `session.toml` de quen mide. E escribe nel os scripts da súa integración da shell, `meiga.ps1` e `meiga.bash`, só no primeiro arranque, que é de quecemento se `-Warmup` non é 0: nos outros xa están, coma nun equipo onde meiga xa correu, e o tempo dos que contan non inclúe escribilos. Ata a 7.1, meiga escribíaos no `LOCALAPPDATA` de quen mide, se non estaban ou eran outros. Desde a 7.2, coma di o comentario, o cartafol propio fai tamén que meiga non restaure a sesión de quen mide, que cambiaría o que se mide: a xanela, onde estaba, e as súas tabs; e cada arranque empeza sen a sesión do anterior, ou coa de `-Session` (ver `Measure-Start`).
+- O `finally` borra os dous cartafoles ao rematar os arranques, e tamén se un falla ou se se cancela o script con Ctrl+C. Desde a 7.1, créanse ao principio do `try`, cun só `New-Item`, que recibe as dúas rutas: se non se pode crear o segundo, o `finally` borra o primeiro, que non queda no cartafol temporal. Ata a 6.5, o do `APPDATA`, o único, creábase antes do `try`. Desde a 7.2, a segunda ruta é o cartafol `meiga` do `LOCALAPPDATA`, que `New-Item` fai co seu pai: alí copia `Measure-Start` o arquivo de `-Session` antes do primeiro arranque, cando meiga aínda non o fixo. `-Recurse` borra tamén o que haxa dentro. `-ErrorAction SilentlyContinue` fai que, se non se pode borrar, ou non existe, o script siga: co `$ErrorActionPreference = 'Stop'` do principio, un erro ao borralo pararía o script antes de mostrar o resultado.
 - O **quecemento**: o primeiro arranque despois de compilar ou de reiniciar le o executábel do disco, e o antivirus analiza o arquivo novo. Os seguintes atópano xa na memoria (a caché de arquivos de Windows). Os arranques de quecemento fanse pero non contan.
 - `$times` recolle un obxecto por arranque.
 
@@ -817,7 +832,78 @@ $times | ForEach-Object {
 
 Os milisegundos escríbense con tres decimais e coa cultura invariante, para que o CSV leve sempre un punto decimal.
 
-A CI executa o script con `-Runs 3 -Warmup 1` (ver [Código › .github](github.md#empaquetar-e-comprobar-o-executábel)), só para comprobar que segue funcionando: os tempos dunha máquina compartida non se comparan con nada.
+A CI executa o script con `-Runs 3 -Warmup 1` (ver [Código › .github](github.md#empaquetar-e-comprobar-o-executábel)), só para comprobar que segue funcionando: os tempos dunha máquina compartida non se comparan con nada. Desde a 7.2, nun paso propio, execútao tamén dúas veces con `-Session`, sobre as dúas sesións de [`tools/perf/sessions/`](#toolsperfsessions), con `-Runs 5 -Warmup 1` e as etiquetas `restore-1` e `restore-30`: mostra as dúas medianas, e non xulga nada ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 10).
+
+## `tools/perf/sessions/`
+
+Desde a subfase 7.2. As dúas sesións que restaura meiga cando [`measure-startup.ps1`](#toolsperfmeasure-startupps1) as recibe en `-Session` ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 10): `1-tab.toml`, cunha tab, e `30-tabs.toml`, con trinta, coma nun equipo onde meiga xa correu. Son arquivos `session.toml` da versión 1, coma os escribe meiga ([Código › meiga-core › `saved.rs`](meiga-core.md#cratesmeiga-coresrcsavedrs)), coa mesma xanela, en 40, 40, de 960 × 640 píxeles, sen maximizar, e con tabs do perfil `PowerShell`, o PowerShell 7 que atopa meiga, en cartafoles que ten calquera Windows, tamén o *runner* da CI. Sen PowerShell 7, as tabs corren o perfil por defecto, Windows PowerShell (decisión 7).
+
+```toml
+version = 1
+
+[window]
+x = 40
+y = 40
+width = 960
+height = 640
+maximized = false
+active = 1
+
+[[tab]]
+profile = "PowerShell"
+folder = 'C:\Windows'
+```
+
+**`1-tab.toml`**: unha tab, a activa, en `C:\Windows`, coma a ruta a escribe meiga, entre comiñas simples. meiga arráncaa ao abrirse, coma a primeira tab dun arranque sen sesión, pero no seu cartafol, coa xanela onde di o arquivo.
+
+```toml
+version = 1
+
+[window]
+x = 40
+y = 40
+width = 960
+height = 640
+maximized = false
+active = 30
+
+[[group]]
+name = "web"
+color = "blue"
+collapsed = false
+
+[[group]]
+name = "build"
+color = "green"
+collapsed = true
+
+[[group]]
+name = "docs"
+color = "red"
+collapsed = false
+
+[[tab]]
+profile = "PowerShell"
+folder = 'C:\Windows'
+
+[[tab]]
+profile = "PowerShell"
+folder = 'C:\Windows\System32'
+…
+```
+
+**`30-tabs.toml`**: trinta tabs, a última activa, e tres grupos, `build` pregado. As tabs van de cinco en cinco, cada cinco nos mesmos cartafoles, por esta orde: `C:\Windows`, `C:\Windows\System32`, `C:\Users`, `C:\ProgramData` e `C:\Program Files`.
+
+| Tabs | Grupo | Con nome |
+|---|---|---|
+| 1 a 5 | ningún | a 3.ª, `tab 3` |
+| 6 a 10 | `web`, azul | a 10.ª, `tab 10` |
+| 11 a 15 | `build`, verde, pregado | ningunha |
+| 16 a 20 | ningún | a 17.ª, `tab 17` |
+| 21 a 25 | `docs`, vermello | a 24.ª, `tab 24` |
+| 26 a 30 | ningún | ningunha |
+
+meiga arranca só a trixésima, a activa; as outras 29 agardan, sen terminal nin sesión, ata que se mostren (decisións 6 e 9). O arranque fai a xanela do modelo coas trinta tabs e os seus grupos ([Código › meiga-core › `model/window.rs`](meiga-core.md#cratesmeiga-coresrcmodelwindowrs)) e as tabs que agardan, e debuxa a barra, coa franxa que despraza as que non caben. Na 7.2, en roldas alternadas, a mediana do arranque foi a mesma sen sesión, cunha tab e con trinta, dentro dun 2 %, e o p95 das trinta, algo maior ([Subfases › 7.2](../subfases/7.2-restauracion.md)).
 
 ## `tools/perf/measure-frames.ps1`
 
@@ -954,7 +1040,7 @@ Desde a subfase 5.7. Mide o panel do explorador de `meiga.exe` da tecla ao fotog
 
 Con `-Away`, arráncao e desconecta o Escritorio remoto, ou bloquea a sesión: cada parte da medición (*unit*, no script) agarda a que a sesión leve 60 s así e, se alguén a conecta ou a desbloquea mentres corre, para no momento, e corre outra vez despois; `measure.log` di en que vai. Sen `-Away`, as partes corren no momento, para probar o script: entón non toques nada mentres corre, e os números só valen o tranquila que estea a máquina. Se non se lle dá `-Path` e non hai `target\release\meiga.exe`, compílao antes con `cargo build --release -p meiga`. Coma `measure.ps1`, necesita un PowerShell de 64 bits.
 
-**O que toca.** meiga corre cun `APPDATA` e un `LOCALAPPDATA` propios, no cartafol temporal, e o programa da súa tab é unha PowerShell que non le nada e só lle di o seu cartafol: os axustes de quen mide, os historiais das súas shells e o seu meiga instalado non se tocan. As partes que pegan usan o portapapeis: cada unha garda o seu texto ao empezar, cando xa non hai ninguén na sesión, e devólveo ao rematar, ou baléirao se estaba baleiro, tamén se a interrompen ou falla; pero, se alguén copiou outra cousa mentres tanto, déixaa. Se ten outra cousa ca un texto simple, coma unha imaxe, arquivos ou un texto con formato (HTML, RTF), que non podería devolver, ou un texto que o seu programa deixa fóra do historial do portapapeis, coma un contrasinal, que borrará despois, ou se outro programa o ten aberto, a parte non pega, e o portapapeis queda coma estaba. Os textos que pon, e o que devolve, van co formato que os deixa fóra do historial do portapapeis de Windows e do portapapeis na nube, e cunha marca propia, que os distingue dos doutros programas ([Tecnoloxías › O portapapeis de Windows](../tecnoloxias.md#46-o-portapapeis-de-windows)). Ao rematar, tamén despois dun erro, pecha meiga e borra os cartafoles que fixo, tamén o do 9P. A xanela de meiga vai detrás das outras.
+**O que toca.** meiga corre cun `APPDATA` e un `LOCALAPPDATA` propios, no cartafol temporal, e o programa da súa tab é unha PowerShell que non le nada e só lle di o seu cartafol: os axustes de quen mide, os historiais das súas shells e o seu meiga instalado non se tocan. Desde a 7.2, antes de cada arranque, borra a sesión que gardou alí o meiga de antes, que meiga restauraría ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 11). As partes que pegan usan o portapapeis: cada unha garda o seu texto ao empezar, cando xa non hai ninguén na sesión, e devólveo ao rematar, ou baléirao se estaba baleiro, tamén se a interrompen ou falla; pero, se alguén copiou outra cousa mentres tanto, déixaa. Se ten outra cousa ca un texto simple, coma unha imaxe, arquivos ou un texto con formato (HTML, RTF), que non podería devolver, ou un texto que o seu programa deixa fóra do historial do portapapeis, coma un contrasinal, que borrará despois, ou se outro programa o ten aberto, a parte non pega, e o portapapeis queda coma estaba. Os textos que pon, e o que devolve, van co formato que os deixa fóra do historial do portapapeis de Windows e do portapapeis na nube, e cunha marca propia, que os distingue dos doutros programas ([Tecnoloxías › O portapapeis de Windows](../tecnoloxias.md#46-o-portapapeis-de-windows)). Ao rematar, tamén despois dun erro, pecha meiga e borra os cartafoles que fixo, tamén o do 9P. A xanela de meiga vai detrás das outras.
 
 Saída, cos números e as rutas que dependen da máquina coma `…`, e sen a hora coa que empeza cada liña:
 
@@ -2160,6 +2246,9 @@ function Start-Meiga([string]$Unit, [string]$Folder) {
         Layout = [IntPtr]::Zero; Reader = $null; Trace = (Join-Path $OutDir "frames-$label.csv"); Geometry = $null
     }
     $script:Meigas.Add($meiga)
+    # Without the session that the last start saved, which meiga would
+    # restore (ADR 0050).
+    Remove-Item -LiteralPath (Join-Path $localAppData 'meiga\session.toml') -ErrorAction SilentlyContinue
     $info = [Diagnostics.ProcessStartInfo]::new($Path)
     $info.UseShellExecute = $false
     $info.WorkingDirectory = $root
@@ -2222,6 +2311,7 @@ function Start-Meiga([string]$Unit, [string]$Folder) {
 
 - **O programa da tab.** Escribe nun arquivo do cartafol da medición dúas liñas, o cartafol e un título, e crea un evento co nome da instancia e `-go`. O programa da tab atópaos polo contorno que herda de meiga: `MEIGA_MEASURE_EXPLORER` e `MEIGA_MEASURE_EXPLORER_FOLDER` (ver *O programa da tab*, máis abaixo).
 - **O contorno de meiga**: o `APPDATA` e o `LOCALAPPDATA` da medición, onde meiga le o seu `config.toml` e escribe os scripts da integración; sen a telemetría nin a busca de versións novas de PowerShell; e sen o `PROMPT` de quen mide. O cartafol actual é o da medición.
+- **Sen a sesión do meiga de antes**, desde a 7.2, coma di o comentario: cada parte arranca o seu meiga no mesmo `LOCALAPPDATA`, onde o de antes gardou a súa sesión ao pecharse; meiga restauraríaa, coa xanela e a tab do anterior, e as partes non empezarían todas igual.
 - `--trace-frames` co rexistro en `.perf\explorer\<data>-<hora>\frames-<NN>-<parte>.csv`.
 - Agarda a xanela, como moito 30 s, mirando se meiga mostra unha caixa de mensaxe, coma a dun erro do `config.toml`; e despois o rexistro, que abre co lector. Unha xanela minimizada non debuxaría nada.
 - **Detrás das outras.** `SetWindowPos` con `HWND_BOTTOM` (1) e `SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE` (0x13) leva a xanela detrás das outras, sen activala: o script non necesita o foco, e non estorba a quen use o equipo. meiga debuxa igual unha xanela tapada, e coa sesión desconectada ou bloqueada ([ADR 0009](../adr/0009-xanela-que-non-se-ve.md)).
