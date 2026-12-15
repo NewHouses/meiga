@@ -308,7 +308,8 @@ impl Window {
     /// while it is not maximized, in the coordinates of the work area of the
     /// main monitor, as `GetWindowPlacement` gives it and
     /// `SetWindowPlacement` takes it back, and whether it is maximized; or,
-    /// while it is minimized, how it was before.
+    /// while it is minimized, how it was before. And, since subphase 7.3,
+    /// the dots per inch of its monitor, in which its rectangle is.
     pub fn placement(&self) -> Result<Placement, Error> {
         let mut placement = WINDOWPLACEMENT {
             length: size_of::<WINDOWPLACEMENT>() as u32,
@@ -319,7 +320,10 @@ impl Window {
         if unsafe { GetWindowPlacement(self.handle, &mut placement) } == 0 {
             return Err(Error::last("GetWindowPlacement"));
         }
-        Ok(placement_of(&placement))
+        Ok(Placement {
+            dpi: Some(window_dpi(self.handle)),
+            ..placement_of(&placement)
+        })
     }
 
     /// Whether the window has the title bar of meiga
@@ -1803,31 +1807,68 @@ fn placement_of(placement: &WINDOWPLACEMENT) -> Placement {
 /// corner that the user sees, without the invisible part of the frame, is
 /// still on no monitor, with that corner at the one of the work area of the
 /// nearest monitor, as Windows Terminal does, so that its title bar can be
-/// reached. It stays hidden: [`Window::run`] shows it, maximized if it was.
-/// If Windows refuses, the window stays where it chose.
+/// reached. On a monitor with other dots per inch than the ones that the
+/// session saved, its size goes to them, with the same corner, as Windows
+/// Terminal does (subphase 7.3): its client area keeps its size in
+/// device-independent pixels ([`scaled`]). It stays hidden: [`Window::run`]
+/// shows it, maximized if it was. If Windows refuses, the window stays where
+/// it chose.
 fn place(handle: HWND, placement: &Placement) {
     let side = |start: i32, length: u32| {
         i32::try_from(i64::from(start) + i64::from(length)).unwrap_or(i32::MAX)
     };
-    let hidden = WINDOWPLACEMENT {
+    let set = |width: u32, height: u32| {
+        let hidden = WINDOWPLACEMENT {
+            length: size_of::<WINDOWPLACEMENT>() as u32,
+            showCmd: SW_HIDE as u32,
+            rcNormalPosition: RECT {
+                left: placement.x,
+                top: placement.y,
+                right: side(placement.x, width),
+                bottom: side(placement.y, height),
+            },
+            ..Default::default()
+        };
+        // SAFETY: `hidden` is a valid WINDOWPLACEMENT, with its length.
+        unsafe { SetWindowPlacement(handle, &hidden) != 0 }
+    };
+    if !set(placement.width, placement.height) {
+        return;
+    }
+    // On its monitor now, the window has its dots per inch. The size that it
+    // has to have also undoes the one that Windows gave it if it scaled it on
+    // its way there, with WM_DPICHANGED: a session without them keeps its
+    // pixels.
+    let dpi = window_dpi(handle);
+    let custom = custom_frame(handle);
+    let (width, height) = match placement.dpi {
+        Some(saved) if saved != dpi => {
+            scaled((placement.width, placement.height), saved, dpi, |dpi| {
+                if custom { frame(dpi) } else { 0 }
+            })
+        }
+        _ => (placement.width, placement.height),
+    };
+    let mut now = WINDOWPLACEMENT {
         length: size_of::<WINDOWPLACEMENT>() as u32,
-        showCmd: SW_HIDE as u32,
-        rcNormalPosition: RECT {
-            left: placement.x,
-            top: placement.y,
-            right: side(placement.x, placement.width),
-            bottom: side(placement.y, placement.height),
-        },
         ..Default::default()
     };
+    // SAFETY: `now` is a valid WINDOWPLACEMENT, with its length, for
+    // GetWindowPlacement to fill in.
+    let read = unsafe { GetWindowPlacement(handle, &mut now) } != 0;
+    let normal = now.rcNormalPosition;
+    let size = (
+        i64::from(normal.right) - i64::from(normal.left),
+        i64::from(normal.bottom) - i64::from(normal.top),
+    );
+    let moved = normal.left != placement.x || normal.top != placement.y;
+    if (!read || moved || size != (i64::from(width), i64::from(height))) && !set(width, height) {
+        return;
+    }
     let mut rect = RECT::default();
-    // SAFETY: `hidden` is a valid WINDOWPLACEMENT, with its length, and
-    // `rect` a valid RECT for GetWindowRect to fill in, in the coordinates
-    // of the screen.
-    let placed = unsafe {
-        SetWindowPlacement(handle, &hidden) != 0 && GetWindowRect(handle, &mut rect) != 0
-    };
-    if !placed {
+    // SAFETY: `rect` is a valid RECT for GetWindowRect to fill in, in the
+    // coordinates of the screen.
+    if unsafe { GetWindowRect(handle, &mut rect) } == 0 {
         return;
     }
     // The top-left corner that the user sees: GetWindowRect counts the frame
@@ -1892,6 +1933,27 @@ fn reachable(
         x: work.left,
         y: work.top,
     })
+}
+
+/// The size of a window of `size` pixels at `from` dots per inch, at `to`
+/// (subphase 7.3): its client area keeps its size in device-independent
+/// pixels, rounded to the nearest pixel, and the frame of `frame` of each
+/// one goes on its sides and below it, as the title bar of meiga has it.
+/// With a `frame` of 0, as the windows with the title bar of Windows, all of
+/// it is scaled.
+fn scaled(size: (u32, u32), from: u32, to: u32, frame: impl Fn(u32) -> u32) -> (u32, u32) {
+    if from == 0 || from == to {
+        return size;
+    }
+    let scale = |pixels: u32| {
+        let scaled = (u64::from(pixels) * u64::from(to) + u64::from(from) / 2) / u64::from(from);
+        u32::try_from(scaled).unwrap_or(u32::MAX)
+    };
+    let (before, after) = (frame(from), frame(to));
+    let width = scale(size.0.saturating_sub(before.saturating_mul(2)))
+        .saturating_add(after.saturating_mul(2));
+    let height = scale(size.1.saturating_sub(before)).saturating_add(after);
+    (width.max(1), height.max(1))
 }
 
 /// How a window shows for the first time ([`Window::show_first`]).
@@ -2221,6 +2283,7 @@ mod tests {
         // WINDOWPLACEMENT, with its length.
         let placed = unsafe { SetWindowPlacement(window.handle(), &placement) };
         assert_ne!(placed, 0);
+        // With the dots per inch of its monitor, in which its rectangle is.
         assert_eq!(
             window.placement().unwrap(),
             Placement {
@@ -2228,7 +2291,7 @@ mod tests {
                 y: 80,
                 width: 640,
                 height: 480,
-                dpi: None,
+                dpi: Some(window_dpi(window.handle())),
                 maximized: false,
             }
         );
@@ -2256,6 +2319,7 @@ mod tests {
         assert_eq!(
             window.placement().unwrap(),
             Placement {
+                dpi: Some(window_dpi(window.handle())),
                 maximized: false,
                 ..saved
             }
@@ -2333,7 +2397,106 @@ mod tests {
             placement: Some(saved),
         })
         .unwrap();
-        assert_eq!(window.placement().unwrap(), saved, "the window moved");
+        let placed = window.placement().unwrap();
+        assert_eq!(
+            Placement {
+                dpi: None,
+                ..placed
+            },
+            saved,
+            "the window moved"
+        );
+    }
+
+    #[test]
+    fn a_restored_window_of_other_dots_per_inch_keeps_the_size_of_its_client_area() {
+        // The dots per inch of a window of meiga on the main monitor.
+        let probe = Window::create(&WindowOptions {
+            title: "meiga",
+            title_bar: true,
+            placement: None,
+        })
+        .unwrap();
+        let dpi = window_dpi(probe.handle());
+        // Saved at twice them, and at half them: its client area keeps its
+        // size in device-independent pixels, with the same corner. Large
+        // enough for the narrowest title bar, and small enough for the
+        // screen of 1024 × 768 of the CI.
+        for (saved_dpi, size) in [(dpi * 2, (1200, 900)), (dpi / 2, (400, 300))] {
+            let saved = Placement {
+                x: 120,
+                y: 80,
+                width: size.0,
+                height: size.1,
+                dpi: Some(saved_dpi),
+                maximized: false,
+            };
+            let window = Window::create(&WindowOptions {
+                title: "meiga",
+                title_bar: true,
+                placement: Some(saved),
+            })
+            .unwrap();
+            let (width, height) = scaled(size, saved_dpi, dpi, frame);
+            assert_eq!(
+                window.placement().unwrap(),
+                Placement {
+                    width,
+                    height,
+                    dpi: Some(dpi),
+                    ..saved
+                },
+                "saved at {saved_dpi} dots per inch"
+            );
+        }
+        // At the same ones, or without them, as it was.
+        for saved_dpi in [Some(dpi), None] {
+            let saved = Placement {
+                x: 120,
+                y: 80,
+                width: 1200,
+                height: 900,
+                dpi: saved_dpi,
+                maximized: false,
+            };
+            let window = Window::create(&WindowOptions {
+                title: "meiga",
+                title_bar: true,
+                placement: Some(saved),
+            })
+            .unwrap();
+            assert_eq!(
+                window.placement().unwrap(),
+                Placement {
+                    dpi: Some(dpi),
+                    ..saved
+                }
+            );
+        }
+    }
+
+    #[test]
+    fn a_size_at_other_dots_per_inch_keeps_its_client_area() {
+        // The frame of Windows at 100 %, 150 % and 200 %.
+        let frame = |dpi| match dpi {
+            96 => 8,
+            144 => 11,
+            192 => 13,
+            _ => unreachable!("{dpi}"),
+        };
+        // 1258 × 789 pixels of client area at 150 % are 839 × 526 at 100 %,
+        // with the frame of 100 % around them.
+        assert_eq!(scaled((1280, 800), 144, 96, frame), (855, 534));
+        assert_eq!(scaled((855, 534), 96, 192, frame), (1704, 1065));
+        // Without a frame, all of it.
+        assert_eq!(scaled((1280, 800), 144, 96, |_| 0), (853, 533));
+        // At the same dots per inch, or without them, as it was.
+        assert_eq!(scaled((1280, 800), 96, 96, frame), (1280, 800));
+        assert_eq!(scaled((1280, 800), 0, 96, frame), (1280, 800));
+        // A window smaller than its frame keeps the frame, and never 0.
+        assert_eq!(scaled((10, 5), 144, 96, frame), (16, 8));
+        assert_eq!(scaled((10, 5), 144, 96, |_| 0), (7, 3));
+        assert_eq!(scaled((1, 1), 192, 96, |_| 0), (1, 1));
     }
 
     #[test]
