@@ -5,6 +5,7 @@ use std::time::Instant;
 
 use meiga_core::geometry::Rect;
 use meiga_core::model::TabId;
+use meiga_core::saved::{Placement, Session};
 use meiga_render::{Canvas, Font, FontSystem};
 use meiga_win::HDC;
 use meiga_win::event::{Event, Handler, HandlerError};
@@ -15,6 +16,7 @@ use crate::explorer;
 use crate::frames::{Frames, Scene};
 use crate::mouse::Response;
 use crate::options::{BenchMode, Options};
+use crate::saver::{Saver, SessionFile};
 use crate::shells::{Report, Shells};
 use crate::tabs::Tabs;
 use crate::trace::Trace;
@@ -66,14 +68,55 @@ pub struct App {
     report: Option<Report>,
 }
 
+/// What the terminal of meiga reads before its window opens: the shells,
+/// with the configuration, and its problems; and the saved session, if this
+/// meiga keeps its file, where the window opens (ADR 0050).
+pub struct Start {
+    shells: Shells,
+    report: Option<Report>,
+    file: Option<SessionFile>,
+    /// The session in the file, if meiga could read it.
+    session: Option<Session>,
+}
+
+impl Start {
+    /// Reads the configuration and finds the shells; and, unless the
+    /// configuration turns the session off (`session = false`), takes the
+    /// file of the saved session, if no other meiga keeps it, and reads it.
+    pub fn load() -> Self {
+        let (shells, report) = Shells::load();
+        let file = shells
+            .session()
+            .then(|| SessionFile::take(shells.local_data().as_deref()))
+            .flatten();
+        let session = file.as_ref().and_then(SessionFile::read);
+        Self {
+            shells,
+            report,
+            file,
+            session,
+        }
+    }
+
+    /// Where the window opens: where the saved session says, if there is
+    /// one.
+    pub fn placement(&self) -> Option<Placement> {
+        self.session.as_ref().map(|session| session.window)
+    }
+}
+
 impl App {
-    /// The content of `window`, with the first frame composed: the terminal
-    /// with the program of `options`, or else the default profile, running
-    /// in its first tab, or a benchmark, which starts its frames as soon as
-    /// the window runs.
+    /// The content of `window`, with the first frame composed: a benchmark,
+    /// which starts its frames as soon as the window runs, or the terminal,
+    /// with what it read before the window opened, `start`, or else reads
+    /// now. Its tabs: the ones of the saved session (ADR 0050), and then the
+    /// tab of the program of `options`, and its groups (`--group`); without
+    /// the session, the tab of the program, or else of the default profile,
+    /// and the groups.
     pub fn new(
         window: &Window,
         options: &Options,
+        start: Option<Start>,
         trace: Option<Trace>,
     ) -> Result<Self, HandlerError> {
         let mut report = None;
@@ -91,13 +134,22 @@ impl App {
             }
             Some(mode) => Content::Bench(Box::new(Bench::new(mode, None))),
             None => {
-                let (shells, problems) = Shells::load();
+                let Start {
+                    shells,
+                    report: problems,
+                    file,
+                    session,
+                } = start.unwrap_or_else(Start::load);
                 report = problems;
-                let first = options.command.as_deref().map_or_else(
-                    || shells.default_launch(),
-                    |command| shells.command_line(command),
-                );
-                let mut tabs = Tabs::new(window, first, shells)?;
+                // With groups and without a program, the default profile, as
+                // without a session, where it is the first tab.
+                let first = options
+                    .command
+                    .as_deref()
+                    .map(|command| shells.command_line(command))
+                    .or_else(|| (!options.groups.is_empty()).then(|| shells.default_launch()));
+                let saver = Saver::new(file);
+                let mut tabs = Tabs::new(window, session.as_ref(), first, shells, saver)?;
                 tabs.open_groups(window, &options.groups);
                 Content::Terminal(Box::new(tabs))
             }

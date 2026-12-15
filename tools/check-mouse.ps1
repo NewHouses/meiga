@@ -6,7 +6,9 @@ of the programs in its terminal.
 .DESCRIPTION
 Starts meiga.exe three times, each time with a PowerShell script in its
 terminal, and posts mouse and key messages to its window, as Windows does
-with the ones of the user. The window does not need the focus.
+with the ones of the user. The window does not need the focus. Before each
+start, the check deletes the session that the last one saved in its
+LOCALAPPDATA, which meiga would restore (ADR 0050).
 
 1. Text. The script writes known text, and writes to a file each key that
    it reads. The check selects text with one, two and three clicks and by
@@ -568,7 +570,8 @@ Set-Content -LiteralPath $script -Value $program -Encoding utf8NoBOM
 # meiga reads its configuration from %APPDATA%\meiga\config.toml: an empty
 # folder instead gives it its default values, whatever the user has there.
 # And it saves its session in %LOCALAPPDATA%\meiga\session.toml (ADR
-# 0049): a folder of its own keeps the one of the user as it is.
+# 0049), and restores it (ADR 0050): a folder of its own keeps the one of
+# the user as it is, and does not restore it.
 # The programs in its tabs get those folders too.
 $appdata = Join-Path ([IO.Path]::GetTempPath()) "$name-appdata"
 $null = New-Item -ItemType Directory -Force -Path $appdata
@@ -868,6 +871,9 @@ function Move-Pointer {
 # the script sets the title $Title.
 function Start-Meiga([string]$Phase, [string]$Title) {
     Remove-Item -LiteralPath $log -ErrorAction SilentlyContinue
+    # Without the session that the last start saved, which meiga would
+    # restore (ADR 0050).
+    Remove-Item -LiteralPath (Join-Path $localappdata 'meiga\session.toml') -ErrorAction SilentlyContinue
     $info = [Diagnostics.ProcessStartInfo]::new($Path)
     $info.UseShellExecute = $false
     $info.Environment['APPDATA'] = $appdata

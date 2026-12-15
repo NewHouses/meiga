@@ -105,6 +105,16 @@
 //! never waits for Windows to create them (ADR 0028). Meanwhile, the tab
 //! runs its program as far as the window knows: what the user types and
 //! the size of the terminal wait for it, in the session.
+//!
+//! The tabs of a restored session (ADR 0050) wait to start until they are
+//! shown, by any way, without a terminal, which they make then, in their
+//! folder, if their programs can start there. Meanwhile, each one shows the
+//! name that the user gave it, or the name of its folder, or of its profile,
+//! and no indicator; its menu has no "Restart tab", closing it asks nothing,
+//! and its copy starts at once. The active tab of the session starts with
+//! the window, unless the command line of meiga gives a program, or groups:
+//! then the tab of the command line, after the restored ones, is the active
+//! one.
 
 use std::convert::Infallible;
 use std::mem;
@@ -115,7 +125,7 @@ use meiga_core::explorer::path::THIS_PC;
 use meiga_core::geometry::{GridSize, Point, Rect, Size};
 use meiga_core::input::{ControlKeys, KeyEncoder, KeyEvent};
 use meiga_core::model::{
-    self, Close, Closed, Group, GroupClose, GroupColor, GroupId, Switch, TabId,
+    self, Close, Closed, Group, GroupClose, GroupColor, GroupId, RestoredGroup, Switch, TabId,
 };
 use meiga_core::paste::Paste;
 use meiga_core::profile::Launch;
@@ -293,12 +303,16 @@ pub enum TabAction {
 /// A tab: the terminal of its session, the session, and what the bar shows
 /// of it.
 struct Tab {
-    shared: Arc<Mutex<Shared>>,
+    /// The terminal of its session, which its reader shares with the window:
+    /// `None` while the tab waits to start, as the tabs of a restored session
+    /// do until they are shown (ADR 0050), which makes no terminal for them
+    /// meanwhile.
+    shared: Option<Arc<Mutex<Shared>>>,
     /// It closes when the tab closes. It is there from the moment that the
-    /// tab opens, also while its writer creates the program, which counts
-    /// as running. `None` once the window learns that its program could not
-    /// start, or ended without a clean end: then the tab can start it
-    /// again.
+    /// tab starts, also while its writer creates the program, which counts
+    /// as running. `None` while the tab waits to start, and once the window
+    /// learns that its program could not start, or ended without a clean
+    /// end: then the tab can start it again.
     session: Option<Pty>,
     /// What its session runs, and the name that the bar shows while its
     /// program gives no title: a duplicate of the tab runs it too, in the
@@ -350,6 +364,29 @@ struct Tab {
 }
 
 impl Tab {
+    /// A tab that runs what `launch` says once it starts, and waits until
+    /// then, without a terminal ([`Tab::begin`]).
+    fn waiting(launch: Launch) -> Self {
+        Self {
+            shared: None,
+            session: None,
+            launch,
+            folder: None,
+            distribution: None,
+            folder_name: None,
+            linux_home: None,
+            linux_start: false,
+            sync_due: None,
+            title_due: false,
+            folder_due: false,
+            title: None,
+            name: None,
+            exit: None,
+            activity: false,
+            bell: false,
+        }
+    }
+
     /// The tab `id`: a terminal of `grid`, with cells of `cell` pixels, and
     /// its session, which runs what `launch` says, or what `here` says, if
     /// it is `launch` in another folder, with the variables of
@@ -365,30 +402,75 @@ impl Tab {
         waker: &Waker,
         id: TabId,
     ) -> Self {
+        let mut tab = Self::waiting(launch);
+        tab.begin(here, environment, grid, cell, waker, id);
+        tab
+    }
+
+    /// The tab of `saved`, a tab of the saved session, which runs `launch`
+    /// (ADR 0050). It waits to start until it is shown, with the name that
+    /// the user gave it, and its folder, whose name it shows meanwhile, with
+    /// `home` as the home folder of Windows: of one of Linux, the last part
+    /// of its path, since the tab does not know the home folder of Linux.
+    fn restored(saved: &saved::Tab, launch: Launch, home: Option<&str>) -> Self {
+        let mut tab = Self::waiting(launch);
+        tab.name.clone_from(&saved.name);
+        let (folder, distribution) = match &saved.folder {
+            Some(saved::Folder::Windows(path)) => (Folder::Windows(path.clone()), None),
+            Some(saved::Folder::Linux { path, distribution }) => (
+                // The session does not keep the computer of the shell, which
+                // gives it again: without one, it is this computer.
+                Folder::Url {
+                    host: String::new(),
+                    path: path.clone(),
+                },
+                // Nor where the distribution mounts the drives of Windows,
+                // which its bash says again.
+                distribution
+                    .as_deref()
+                    .and_then(|name| Distribution::new(name, None)),
+            ),
+            None => return tab,
+        };
+        let new = NewFolder {
+            folder,
+            first_path: None,
+            distribution,
+        };
+        tab.set_folder(new, home);
+        tab
+    }
+
+    /// Starts the tab `id`, which waited, as [`Tab::start`] does: from now on
+    /// it has a terminal, and a session.
+    fn begin(
+        &mut self,
+        here: Option<&Launch>,
+        environment: &[u16],
+        grid: GridSize,
+        cell: Size,
+        waker: &Waker,
+        id: TabId,
+    ) {
         let mut terminal = Terminal::new(grid);
         terminal.set_cell_size(cell);
-        let linux_start = linux_start(&launch, here);
-        let mut tab = Self {
-            shared: Arc::new(Mutex::new(Shared::new(terminal))),
-            session: None,
-            launch,
-            folder: None,
-            distribution: None,
-            folder_name: None,
-            linux_home: None,
-            linux_start,
-            sync_due: None,
-            title_due: false,
-            folder_due: false,
-            title: None,
-            name: None,
-            exit: None,
-            activity: false,
-            bell: false,
-        };
-        let launch = here.cloned().unwrap_or_else(|| tab.launch.clone());
-        tab.run(&launch, environment, grid, waker, id);
-        tab
+        self.shared = Some(Arc::new(Mutex::new(Shared::new(terminal))));
+        self.linux_start = linux_start(&self.launch, here);
+        let launch = here.cloned().unwrap_or_else(|| self.launch.clone());
+        self.run(&launch, environment, grid, waker, id);
+    }
+
+    /// Whether the tab waits to start: a tab of a restored session, until it
+    /// is shown (ADR 0050).
+    const fn waits(&self) -> bool {
+        self.shared.is_none()
+    }
+
+    /// Whether the tab started, and its program does not run: it ended
+    /// without a clean end, or could not start. Then the tab can start it
+    /// again (ADR 0024).
+    const fn stopped(&self) -> bool {
+        self.shared.is_some() && self.session.is_none()
     }
 
     /// Starts its session, which runs what `launch` says in a terminal of
@@ -397,7 +479,8 @@ impl Tab {
     /// the writer of the session creates (ADR 0028): if it cannot start, the
     /// reader tells it, as the end of a program, and the terminal shows why.
     /// If the session itself cannot start, the terminal shows it now, and
-    /// the tab has no program.
+    /// the tab has no program. A tab that waits, without a terminal, runs
+    /// nothing.
     fn run(
         &mut self,
         launch: &Launch,
@@ -406,9 +489,12 @@ impl Tab {
         waker: &Waker,
         id: TabId,
     ) {
-        match session::start(launch, environment, grid, &self.shared, waker, id) {
+        let Some(shared) = &self.shared else {
+            return;
+        };
+        match session::start(launch, environment, grid, shared, waker, id) {
             Ok(pty) => self.session = Some(pty),
-            Err(failure) => lock(&self.shared).not_started(&failure),
+            Err(failure) => lock(shared).not_started(&failure),
         }
     }
 
@@ -421,7 +507,8 @@ impl Tab {
     /// gives a title, the tab shows the name of its folder, or of its
     /// `launch`, again, or the name that the user gave it, which stays.
     /// Only what the new program writes, and the bells that it rings, count
-    /// for the indicator of the tab.
+    /// for the indicator of the tab. A tab that waits has nothing to start
+    /// again.
     fn restart(
         &mut self,
         here: Option<&Launch>,
@@ -431,8 +518,11 @@ impl Tab {
         waker: &Waker,
         id: TabId,
     ) {
+        let Some(shared) = &self.shared else {
+            return;
+        };
         {
-            let mut shared = lock(&self.shared);
+            let mut shared = lock(shared);
             // Before the new size: the terminal leaves the alternate screen,
             // and its primary one gets the new size with the rest.
             shared.restart();
@@ -457,8 +547,12 @@ impl Tab {
     /// the lower one afterwards if `hidden`. Returns whether its label may be
     /// another one.
     fn take_folder_now(&mut self, home: Option<&str>, hidden: bool) -> bool {
+        // A tab that waits has no shell yet.
+        let Some(shared) = &self.shared else {
+            return false;
+        };
         self.set_priority(Priority::Normal);
-        let new = lock(&self.shared).take_folder(self.folder.as_ref(), self.distribution.as_ref());
+        let new = lock(shared).take_folder(self.folder.as_ref(), self.distribution.as_ref());
         if hidden {
             self.set_priority(Priority::BelowNormal);
         }
@@ -550,14 +644,15 @@ impl Tab {
     }
 
     /// Whether the shell of its program runs a command (ADR 0036): never
-    /// once its program ended. Its reader gets the normal priority while
-    /// the window holds the lock, and the lower one afterwards if `hidden`.
+    /// once its program ended, nor while the tab waits to start. Its reader
+    /// gets the normal priority while the window holds the lock, and the
+    /// lower one afterwards if `hidden`.
     fn runs_command(&self, hidden: bool) -> bool {
-        if self.session.is_none() {
+        let (Some(shared), Some(_)) = (&self.shared, &self.session) else {
             return false;
-        }
+        };
         self.set_priority(Priority::Normal);
-        let runs = lock(&self.shared).runs_command(&self.launch.command);
+        let runs = lock(shared).runs_command(&self.launch.command);
         if hidden {
             self.set_priority(Priority::BelowNormal);
         }
@@ -566,19 +661,19 @@ impl Tab {
 
     /// The shell of its program at its prompt, for the explorer to write to
     /// it (subphase 5.5), or why it cannot. The tab of the explorer is the
-    /// one that is shown: its reader has the normal priority.
+    /// one that is shown, which started: its reader has the normal priority.
     fn at_prompt(&self) -> Result<AtPrompt, Cannot> {
-        if self.session.is_none() {
+        let (Some(shared), Some(_)) = (&self.shared, &self.session) else {
             return Err(Cannot::Ended);
-        }
-        lock(&self.shared).at_prompt(&self.launch.command)
+        };
+        lock(shared).at_prompt(&self.launch.command)
     }
 
     /// Writes `text` at the prompt of its shell, as a paste with the `modes`
     /// of its terminal, and Enter after it if `enter`. The view goes back to
     /// the screen, where the shell writes.
     fn type_at_prompt(&self, text: &str, modes: &Modes, enter: bool) {
-        let Some(session) = &self.session else {
+        let (Some(shared), Some(session)) = (&self.shared, &self.session) else {
             return;
         };
         let mut bytes = Vec::with_capacity(text.len() + 16);
@@ -587,7 +682,7 @@ impl Tab {
             bytes.push(b'\r');
         }
         session.write(&bytes);
-        lock(&self.shared).terminal.scroll(Scroll::Bottom);
+        lock(shared).terminal.scroll(Scroll::Bottom);
     }
 
     /// Cancels the command line of its shell with Ctrl+C, which goes down and
@@ -612,12 +707,13 @@ impl Tab {
         session.write(&bytes);
     }
 
-    /// Its terminal, for the view to show it.
-    fn terminal(&self) -> TabTerminal {
-        TabTerminal {
-            shared: Arc::clone(&self.shared),
+    /// Its terminal, for the view to show it: `None` while it waits to start,
+    /// which a tab that is shown never does.
+    fn terminal(&self) -> Option<TabTerminal> {
+        Some(TabTerminal {
+            shared: Arc::clone(self.shared.as_ref()?),
             input: self.session.as_ref().map(Pty::input),
-        }
+        })
     }
 
     /// Sets the priority of its reader thread.
@@ -652,8 +748,12 @@ impl Tab {
         self.learn_since(now, answers, true);
     }
 
-    /// [`Tab::learn`] and, if `hiding`, [`Tab::hide`].
+    /// [`Tab::learn`] and, if `hiding`, [`Tab::hide`]. A tab that waits to
+    /// start has nothing to learn.
     fn learn_since(&mut self, now: Instant, answers: &mut Vec<u8>, hiding: bool) -> bool {
+        let Some(shared) = &self.shared else {
+            return false;
+        };
         // If the reader held the lock with a lower priority, the window
         // would wait for a thread that a busy processor leaves for later: a
         // priority inversion. The mutex of the standard library waits with
@@ -661,7 +761,7 @@ impl Tab {
         // raise it.
         self.set_priority(Priority::Normal);
         let (due, wrote, rang) = {
-            let mut shared = lock(&self.shared);
+            let mut shared = lock(shared);
             let due = shared.end_late_sync(now, answers);
             self.title_due |= shared.title_changed;
             self.folder_due |= shared.folder_changed;
@@ -701,10 +801,13 @@ impl Tab {
         if !title && !folder {
             return false;
         }
+        let Some(shared) = &self.shared else {
+            return false;
+        };
         let showed = self.program_title().is_some();
         self.set_priority(Priority::Normal);
         let (retitled, new) = {
-            let mut shared = lock(&self.shared);
+            let mut shared = lock(shared);
             let retitled = title && shared.take_title(&mut self.title);
             let new = if folder {
                 shared.take_folder(self.folder.as_ref(), self.distribution.as_ref())
@@ -765,8 +868,10 @@ impl Label for Tab {
             .unwrap_or(&self.launch.name)
     }
 
+    /// What [`indicator`] says; a tab that waits to start tells nothing (ADR
+    /// 0050).
     fn indicator(&self) -> Option<Indicator> {
-        indicator(self.session.is_some(), self.bell, self.activity)
+        indicator(!self.stopped(), self.bell, self.activity)
     }
 }
 
@@ -914,10 +1019,22 @@ pub struct Tabs {
 }
 
 impl Tabs {
-    /// A tab with the grid that fills `window` below the bar, whose session
-    /// runs what `first` says, the view that shows it, and the bar. New tabs
-    /// run the profiles of `shells`.
-    pub fn new(window: &Window, first: Launch, shells: Shells) -> Result<Self, HandlerError> {
+    /// The tabs of the window, with the grid that fills `window` below the
+    /// bar, the view that shows the active one, and the bar. With `session`,
+    /// the saved session that meiga restores (ADR 0050): its tabs, in its
+    /// groups, which wait to start until they are shown; and after them a
+    /// tab that runs `first`, from the command line of meiga, as the active
+    /// one, or else the active tab of the session, which starts now. Without
+    /// `session`, or without its tabs, a tab that runs `first`, or else the
+    /// default profile. New tabs run the profiles of `shells`, and `saver`
+    /// saves the session.
+    pub fn new(
+        window: &Window,
+        session: Option<&Session>,
+        first: Option<Launch>,
+        shells: Shells,
+        saver: Saver,
+    ) -> Result<Self, HandlerError> {
         let fonts = FontSystem::new()?;
         let dpi = window.dpi();
         let font = Font::new(&fonts, &FONT_FAMILIES, f32::from(FONT_POINTS), dpi)?;
@@ -932,17 +1049,60 @@ impl Tabs {
         let grid = view::grid_size(area, cell, ScrollBar::width_at(dpi));
         let waker = window.waker();
         let environment = shells.environment();
-        let Ok(tabs) = model::Window::try_new_with(|id| {
-            Ok::<_, Infallible>(Tab::start(first, None, environment, grid, cell, &waker, id))
+        let start = |launch, id| {
+            Ok::<_, Infallible>(Tab::start(
+                launch,
+                None,
+                environment,
+                grid,
+                cell,
+                &waker,
+                id,
+            ))
+        };
+        let restored = session.and_then(|session| {
+            restored_tabs(
+                session,
+                |program| shells.saved_launch(program),
+                shells.home(),
+            )
         });
-        let first = tabs.active();
-        let terminal = first.content().terminal();
+        let restoring = restored.is_some();
+        let tabs = match (restored, first) {
+            (Some(mut tabs), Some(first)) => {
+                let Ok(id) = tabs.try_open_with(|id| start(first, id));
+                // It cannot fail: the tab was just opened.
+                let _ = tabs.activate(id);
+                tabs
+            }
+            (Some(mut tabs), None) => {
+                let id = tabs.active().id();
+                let system = shells.system();
+                if let Some(tab) = tabs.get_mut(id) {
+                    let here = tab.launch_here(system);
+                    tab.begin(here.as_ref(), environment, grid, cell, &waker, id);
+                }
+                tabs
+            }
+            (None, first) => {
+                let first = first.unwrap_or_else(|| shells.default_launch());
+                let Ok(tabs) = model::Window::try_new_with(|id| start(first, id));
+                tabs
+            }
+        };
+        let active = tabs.active().content();
+        let terminal = active.terminal().ok_or("the active tab did not start")?;
+        if restoring {
+            // Its name, or the one of its folder, until its program gives a
+            // title; and the bar, with all the tabs and their groups.
+            window.set_title(active.window_title());
+            bar.tabs_changed(&tabs);
+        }
         let shortcuts = shells.shortcuts();
         let view = TerminalView::new(terminal, fonts, font, dpi, area, shortcuts);
         // The clicks select text until the program asks for the mouse.
         window.set_pointer(Pointer::Text);
         let reader = Threads::new(window.waker(), shells.ignored());
-        let saver = Saver::new(shells.local_data().as_deref());
         let tabs = Self {
             tabs,
             view,
@@ -1052,10 +1212,11 @@ impl Tabs {
         Some(session)
     }
 
-    /// Opens the groups of the command line (`--group`), after the first
-    /// tab, in their order: the tabs of each one with the default profile,
-    /// at the end, in a new group with its name and its colour (subphase
-    /// 6.2). The first tab stays the active one.
+    /// Opens the groups of the command line (`--group`), at the end, in their
+    /// order: the tabs of each one with the default profile, in a new group
+    /// with its name and its colour (subphase 6.2). The tab of the command
+    /// line, before them, stays the active one, also after the tabs of a
+    /// restored session (ADR 0050).
     pub fn open_groups(&mut self, window: &Window, groups: &[GroupOption]) {
         if groups.is_empty() {
             return;
@@ -2179,16 +2340,17 @@ impl Tabs {
     /// Starts again, at `now`, the program of the tab `id`, if it ended
     /// without a clean end or could not start, with the grid that fills the
     /// window (ADR 0024), in the last folder of its shell, if it can (ADR
-    /// 0036). Returns whether a frame has to show it: the bar, which shows
-    /// the name of its folder, or of its `launch`, again, and the tab, if it
-    /// is shown.
+    /// 0036); not a tab that waits to start, which starts when it is shown
+    /// (ADR 0050). Returns whether a frame has to show it: the bar, which
+    /// shows the name of its folder, or of its `launch`, again, and the tab,
+    /// if it is shown.
     fn restart(&mut self, window: &Window, id: TabId, now: Instant) -> bool {
         let shown = id == self.tabs.active().id();
         let Some(index) = self.tabs.index_of(id) else {
             return false;
         };
-        // Only a program that does not run starts again.
-        if self.tabs.get(id).is_none_or(|tab| tab.session.is_some()) {
+        // Only a program that started, and does not run, starts again.
+        if !self.tabs.get(id).is_some_and(Tab::stopped) {
             return false;
         }
         // Before its terminal forgets the folder of its last shell.
@@ -2206,16 +2368,18 @@ impl Tabs {
         tab.restart(here.as_ref(), environment, grid, cell, &waker, id);
         if shown {
             // As if the tab were shown now: the view copies its whole new
-            // screen, and its keys go to the new program.
-            let terminal = tab.terminal();
-            if let Some(new) = self.view.show(
-                window,
-                terminal,
-                now,
-                &mut tab.title,
-                tab.folder.as_ref(),
-                tab.distribution.as_ref(),
-            ) {
+            // screen, and its keys go to the new program. It has a terminal:
+            // it started.
+            if let Some(terminal) = tab.terminal()
+                && let Some(new) = self.view.show(
+                    window,
+                    terminal,
+                    now,
+                    &mut tab.title,
+                    tab.folder.as_ref(),
+                    tab.distribution.as_ref(),
+                )
+            {
                 tab.set_folder(new, home);
             }
             window.set_title(tab.window_title());
@@ -2390,7 +2554,7 @@ impl Tabs {
             }
         };
         let count = self.tabs.tab_count();
-        let ended = self.tabs.get(id).is_some_and(|tab| tab.session.is_none());
+        let ended = self.tabs.get(id).is_some_and(Tab::stopped);
         let group = self.tabs.tabs()[index].group();
         // The other groups, in the order of the bar, each with its colour.
         let others: Vec<_> = self
@@ -2641,12 +2805,29 @@ impl Tabs {
 
     /// Shows the tab `switch.to`, at `now`, instead of `switch.from`, which
     /// may have closed. Its title, or the name of the folder of its shell,
-    /// goes to the window, and the bar brings it into view.
+    /// goes to the window, and the bar brings it into view. A tab that waits
+    /// to start, as the ones of a restored session, starts now (ADR 0050),
+    /// in its folder, if its program can start there.
     fn show(&mut self, window: &Window, switch: Switch, now: Instant) {
+        let grid = self.view.window_grid();
+        let cell = self.view.cell();
+        let environment = self.shells.environment();
+        let system = self.shells.system();
         // It cannot fail: the model has just activated the tab.
         let Some(to) = self.tabs.get_mut(switch.to) else {
             return;
         };
+        if to.waits() {
+            let here = to.launch_here(system);
+            to.begin(
+                here.as_ref(),
+                environment,
+                grid,
+                cell,
+                &window.waker(),
+                switch.to,
+            );
+        }
         // Its reader gets the normal priority back before the view locks its
         // terminal: if the reader held the lock, the window would wait for a
         // thread that the busy processor would leave for later.
@@ -2660,7 +2841,10 @@ impl Tabs {
         to.folder_due = false;
         to.activity = false;
         to.bell = false;
-        let terminal = to.terminal();
+        // It has one: it started.
+        let Some(terminal) = to.terminal() else {
+            return;
+        };
         if let Some(new) = self.view.show(
             window,
             terminal,
@@ -3320,6 +3504,33 @@ fn saved_tabs(tabs: &model::Window<Tab>) -> (Vec<saved::Group>, Vec<saved::Tab>)
     (groups, saved)
 }
 
+/// The tabs of `session`, the saved session (ADR 0050), in its order, in its
+/// groups, and with its active tab: each one runs what `launch` says for its
+/// program, and waits to start until it is shown ([`Tab::restored`]), with
+/// `home` as the home folder of Windows. `None` without tabs; also if the
+/// model refused them, which [`saved::parse`] already checked.
+fn restored_tabs(
+    session: &Session,
+    launch: impl Fn(&saved::Program) -> Launch,
+    home: Option<&str>,
+) -> Option<model::Window<Tab>> {
+    let tabs = session
+        .tabs
+        .iter()
+        .map(|tab| (Tab::restored(tab, launch(&tab.program), home), tab.group))
+        .collect();
+    let groups = session
+        .groups
+        .iter()
+        .map(|group| RestoredGroup {
+            name: group.name.clone(),
+            color: group.color,
+            collapsed: group.collapsed,
+        })
+        .collect();
+    model::Window::restore(tabs, groups, session.active?).ok()
+}
+
 /// The earlier of two moments, if there is one.
 fn earliest(first: Option<Instant>, second: Option<Instant>) -> Option<Instant> {
     first.into_iter().chain(second).min()
@@ -3340,22 +3551,11 @@ mod tests {
     /// `launch` says, as its session runs it.
     fn tab(launch: Launch) -> Tab {
         Tab {
-            shared: Arc::new(Mutex::new(Shared::new(Terminal::new(GridSize::new(20, 2))))),
-            session: None,
+            shared: Some(Arc::new(Mutex::new(Shared::new(Terminal::new(
+                GridSize::new(20, 2),
+            ))))),
             linux_start: linux_start(&launch, None),
-            launch,
-            folder: None,
-            distribution: None,
-            folder_name: None,
-            linux_home: None,
-            sync_due: None,
-            title_due: false,
-            folder_due: false,
-            title: None,
-            name: None,
-            exit: None,
-            activity: false,
-            bell: false,
+            ..Tab::waiting(launch)
         }
     }
 
@@ -3396,7 +3596,7 @@ mod tests {
 
     /// Feeds `output` to the terminal of `tab`, as its reader does.
     fn feed(tab: &Tab, output: &[u8]) {
-        let mut shared = lock(&tab.shared);
+        let mut shared = lock(tab.shared.as_ref().unwrap());
         let changes = shared.terminal.feed(output);
         shared.note(changes);
     }
@@ -3534,6 +3734,185 @@ mod tests {
             ]
         );
         assert_eq!(numbers(&saved), [None, None, Some(0), Some(0), Some(1)]);
+    }
+
+    #[test]
+    fn a_restored_tab_waits_with_its_name_and_its_folder() {
+        let ubuntu_wsl = r"C:\WINDOWS\system32\wsl.exe -d Ubuntu";
+        let saved = |profile: &str, name: Option<&str>, folder| saved::Tab {
+            program: saved::Program::Profile(profile.to_owned()),
+            name: name.map(str::to_owned),
+            folder,
+            group: None,
+        };
+        let windows_folder = |path: &str| Some(saved::Folder::Windows(path.to_owned()));
+        let linux_folder = |path: &str, distribution: &str| {
+            Some(saved::Folder::Linux {
+                path: path.to_owned(),
+                distribution: Some(distribution.to_owned()),
+            })
+        };
+        // Without a folder, the name of its profile. It runs nothing yet:
+        // no indicator, no command, no prompt, no terminal, nothing to learn.
+        let plain = saved("PowerShell", None, None);
+        let mut waiting = Tab::restored(&plain, launch("PowerShell", PWSH), HOME);
+        assert!(waiting.waits() && !waiting.stopped());
+        assert_eq!(
+            (waiting.label(), waiting.window_title()),
+            ("PowerShell", TITLE)
+        );
+        assert_eq!(waiting.indicator(), None);
+        assert!(!waiting.runs_command(true));
+        assert!(matches!(waiting.at_prompt(), Err(Cannot::Ended)));
+        assert!(waiting.terminal().is_none());
+        assert!(!waiting.learn(Instant::now(), &mut Vec::new()));
+        assert!(!waiting.take_folder_now(HOME, true));
+        assert_eq!(waiting.launch_here(SYSTEM), None);
+        // Unlike a tab whose program ended, which can start it again.
+        let ended = tab(launch("PowerShell", PWSH));
+        assert!(ended.stopped() && !ended.waits());
+        assert_eq!(ended.indicator(), Some(Indicator::Ended));
+        // The name of its folder of Windows, `~` for the home folder, and
+        // the name that the user gave it before it; it starts there.
+        let src = saved("PowerShell", None, windows_folder(r"C:\Users\ana\src"));
+        let tab_of = |saved: &saved::Tab, launch| Tab::restored(saved, launch, HOME);
+        let restored = tab_of(&src, launch("PowerShell", PWSH));
+        assert_eq!((restored.label(), restored.window_title()), ("src", "src"));
+        assert_eq!(
+            restored.launch_here(SYSTEM).unwrap().preferred.as_deref(),
+            Some(r"C:\Users\ana\src")
+        );
+        let home = saved("PowerShell", None, windows_folder(r"C:\Users\ana"));
+        assert_eq!(tab_of(&home, launch("PowerShell", PWSH)).label(), "~");
+        let named = saved("PowerShell", Some("build"), windows_folder(r"C:\src"));
+        let restored = tab_of(&named, launch("PowerShell", PWSH));
+        assert_eq!(
+            (restored.label(), restored.window_title()),
+            ("build", "build")
+        );
+        // One of Linux: the last part of its path, also of the home folder,
+        // which the tab does not know; with its distribution, which says
+        // where the explorer goes once its bash says where it mounts the
+        // drives; and it starts there, in WSL.
+        let linux = saved("Ubuntu", None, linux_folder("/home/ana", "Ubuntu"));
+        let restored = tab_of(&linux, launch("Ubuntu", ubuntu_wsl));
+        assert_eq!(restored.label(), "ana");
+        assert_eq!(restored.distribution, Distribution::new("Ubuntu", None));
+        assert_eq!(
+            restored.launch_here(SYSTEM).unwrap().command,
+            r#""C:\WINDOWS\system32\wsl.exe" --cd "/home/ana" -d Ubuntu"#
+        );
+        // Not in the folder of another distribution, as of a bash that ran
+        // inside it.
+        let debian = saved("Ubuntu", None, linux_folder("/srv", "Debian"));
+        assert_eq!(
+            tab_of(&debian, launch("Ubuntu", ubuntu_wsl)).launch_here(SYSTEM),
+            None
+        );
+        // Each one is saved as it came.
+        for (saved, profile, command) in [
+            (&plain, "PowerShell", PWSH),
+            (&src, "PowerShell", PWSH),
+            (&named, "PowerShell", PWSH),
+            (&linux, "Ubuntu", ubuntu_wsl),
+            (&debian, "Ubuntu", ubuntu_wsl),
+        ] {
+            let restored = tab_of(saved, launch(profile, command));
+            assert_eq!(&restored.saved(None), saved);
+        }
+    }
+
+    #[test]
+    fn the_tabs_of_a_saved_session_wait_in_its_groups_and_are_saved_as_they_came() {
+        let profile = |name: &str| saved::Program::Profile(name.to_owned());
+        let tab_of = |program, name: Option<&str>, folder, group| saved::Tab {
+            program,
+            name: name.map(str::to_owned),
+            folder,
+            group,
+        };
+        let group = |name: &str, color, collapsed| saved::Group {
+            name: name.to_owned(),
+            color,
+            collapsed,
+        };
+        let session = Session {
+            window: saved::Placement {
+                x: 10,
+                y: 20,
+                width: 800,
+                height: 600,
+                maximized: false,
+            },
+            groups: vec![
+                group("web", GroupColor::Blue, false),
+                group("", GroupColor::Red, true),
+            ],
+            tabs: vec![
+                tab_of(profile("PowerShell"), None, None, None),
+                tab_of(
+                    profile("PowerShell"),
+                    Some("build"),
+                    Some(saved::Folder::Windows(r"C:\src\web".to_owned())),
+                    Some(0),
+                ),
+                tab_of(
+                    profile("Ubuntu"),
+                    None,
+                    Some(saved::Folder::Linux {
+                        path: "/home/ana/web".to_owned(),
+                        distribution: Some("Ubuntu".to_owned()),
+                    }),
+                    Some(0),
+                ),
+                tab_of(
+                    saved::Program::Command("vim notas.txt".to_owned()),
+                    None,
+                    None,
+                    Some(1),
+                ),
+                tab_of(profile("Gone"), None, None, None),
+            ],
+            active: Some(3),
+        };
+        // A profile that is not there any more runs the default one.
+        let launch_of = |program: &saved::Program| match program {
+            saved::Program::Profile(name) if name == "Ubuntu" => {
+                launch(name, r"C:\WINDOWS\system32\wsl.exe -d Ubuntu")
+            }
+            saved::Program::Profile(name) if name == "PowerShell" => launch(name, PWSH),
+            saved::Program::Profile(_) => launch("PowerShell", PWSH),
+            saved::Program::Command(line) => Launch::command_line(line, Integration::default()),
+        };
+        let tabs = restored_tabs(&session, launch_of, HOME).unwrap();
+        let labels: Vec<&str> = tabs
+            .tabs()
+            .iter()
+            .map(|tab| tab.content().label())
+            .collect();
+        assert_eq!(labels, ["PowerShell", "build", "web", "vim", "PowerShell"]);
+        assert!(tabs.tabs().iter().all(|tab| tab.content().waits()));
+        assert_eq!(tabs.active_index(), 3);
+        // As the bar shows them, with the groups, and saved as they came,
+        // with the default profile for the one that is gone.
+        let (groups, saved) = saved_tabs(&tabs);
+        assert_eq!(groups, session.groups);
+        let mut expected = session.tabs.clone();
+        expected[4].program = profile("PowerShell");
+        assert_eq!(saved, expected);
+        // Without tabs, none: the window opens with a new one.
+        let empty = Session {
+            groups: Vec::new(),
+            tabs: Vec::new(),
+            active: None,
+            ..session.clone()
+        };
+        assert!(restored_tabs(&empty, launch_of, HOME).is_none());
+        // Nor what the model refuses, which the file never has: a group
+        // without tabs.
+        let mut wrong = session;
+        wrong.groups.push(group("empty", GroupColor::Cyan, false));
+        assert!(restored_tabs(&wrong, launch_of, HOME).is_none());
     }
 
     #[test]

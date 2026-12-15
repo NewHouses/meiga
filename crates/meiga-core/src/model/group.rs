@@ -110,3 +110,14 @@ impl Group {
         self.collapsed
     }
 }
+
+/// A group of a window made at once, as a restored session
+/// ([`Window::restore`](super::Window::restore)): what the group is, without
+/// an identifier, which the window gives it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RestoredGroup {
+    /// Its name, which may be empty.
+    pub name: String,
+    pub color: GroupColor,
+    pub collapsed: bool,
+}

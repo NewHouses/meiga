@@ -35,7 +35,7 @@ mod tests;
 use std::fmt;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-pub use group::{Group, GroupColor};
+pub use group::{Group, GroupColor, RestoredGroup};
 pub use window::{Close, Closed, GroupClose, Switch, Tab, Window};
 
 /// Identifies a tab while meiga runs. Two tabs never get the same identifier,
@@ -129,6 +129,14 @@ pub enum Error {
     /// A tab cannot go into this group at this position, counted from 0,
     /// because it would be apart from the other tabs of the group.
     ApartFromGroup { index: usize, group: GroupId },
+    /// A window made at once ([`Window::restore`]) cannot have the tab at
+    /// this position, counted from 0, in its group: the group is not one of
+    /// the window, the tab would be apart from the other tabs of its group,
+    /// or before the first tab of a group that goes before it.
+    WrongGroup { index: usize },
+    /// A window made at once cannot have this group, counted from 0, without
+    /// tabs.
+    GroupWithoutTabs { group: usize },
 }
 
 impl fmt::Display for Error {
@@ -154,6 +162,10 @@ impl fmt::Display for Error {
                     group.get()
                 )
             }
+            Self::WrongGroup { index } => {
+                write!(f, "the tab at position {index} cannot be in its group")
+            }
+            Self::GroupWithoutTabs { group } => write!(f, "the group {group} has no tabs"),
         }
     }
 }

@@ -20,9 +20,17 @@
 //! may end meanwhile, and close their tabs. If it ends (`WM_ENDSESSION`),
 //! the window waits for the thread, as Windows may end meiga at any moment
 //! afterwards; if the end was cancelled, it saves again.
+//!
+//! Since subphase 7.2, only one meiga keeps the file at a time (ADR 0050):
+//! the first one that opens while no other one keeps it, which restores the
+//! session in it, before its window opens, and then saves it. Another one
+//! that opens meanwhile, with the same file, does neither ([`SessionFile`]).
+//! A named mutex of the session of the user says which one keeps it, with
+//! the hash of the path of the file in its name; it goes after the last
+//! save, and Windows releases it if meiga ends without it.
 
 use std::fs::{self, File};
-use std::io::{self, Write};
+use std::io::{self, Read, Write};
 use std::iter;
 use std::path::{Path, PathBuf};
 use std::process;
@@ -30,13 +38,82 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread::{self, JoinHandle};
 use std::time::Instant;
 
+use meiga_core::config::MAX_SIZE;
 use meiga_core::saved::{self, Clock, Session};
+use meiga_win::lock::Lock;
+
+/// `session.toml`, while this meiga keeps it (ADR 0050): it restored the
+/// session in it, and only it saves it.
+pub struct SessionFile {
+    path: PathBuf,
+    /// Held by the thread of the window while this meiga keeps the file:
+    /// another meiga finds it taken. It goes after the last save, which the
+    /// [`Saver`] waits for when it is dropped.
+    _lock: Lock,
+}
+
+impl SessionFile {
+    /// `session.toml` in the folder of meiga in `local`, the folder of the
+    /// local data of the user, as `C:\Users\ana\AppData\Local`, if it is a
+    /// whole path, and no other meiga keeps it. `None` otherwise, and if
+    /// Windows does not give its lock, as to a meiga that is not elevated
+    /// while an elevated one keeps it, whose lock it cannot open: then this
+    /// meiga neither restores the session nor saves it.
+    pub fn take(local: Option<&str>) -> Option<Self> {
+        let path = path(local)?;
+        let lock = Lock::take(&lock_name(&path)).ok()??;
+        Some(Self { path, _lock: lock })
+    }
+
+    /// The session in the file, if meiga can read it: `None` without the
+    /// file, or with a problem in it, as another version or more than 1 MiB
+    /// (ADR 0050). Then the window opens as without one, and its first save
+    /// writes over it.
+    pub fn read(&self) -> Option<Session> {
+        let mut bytes = Vec::new();
+        File::open(&self.path)
+            .ok()?
+            .take(MAX_SIZE as u64 + 1)
+            .read_to_end(&mut bytes)
+            .ok()?;
+        saved::parse(&bytes).ok()
+    }
+}
+
+/// `session.toml` in the folder of meiga in `local`, the folder of the local
+/// data of the user, if it is a whole path: never in a folder that depends on
+/// the one of meiga.
+fn path(local: Option<&str>) -> Option<PathBuf> {
+    local
+        .map(Path::new)
+        .filter(|local| local.is_absolute())
+        .map(|local| local.join("meiga").join(saved::FILE))
+}
+
+/// The name of the lock of the file at `path`, which cannot have a
+/// backslash: the hash of the path in lower case, since the paths of Windows
+/// do not distinguish upper and lower case.
+fn lock_name(path: &Path) -> String {
+    let path = path.to_string_lossy().to_lowercase();
+    format!("meiga-session-{:016x}", fnv1a(path.as_bytes()))
+}
+
+/// The hash FNV-1a of 64 bits of `bytes`, which every build of meiga gives
+/// the same, unlike the hasher of the standard library, whose algorithm may
+/// change.
+fn fnv1a(bytes: &[u8]) -> u64 {
+    bytes.iter().fold(0xcbf2_9ce4_8422_2325, |hash, &byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
+    })
+}
 
 /// What saves the session of the window.
 pub struct Saver {
-    /// `%LOCALAPPDATA%\meiga\session.toml`, or `None` without a folder of the
-    /// local data of the user: then nothing is saved.
-    path: Option<PathBuf>,
+    /// The file, while this meiga keeps it, or `None`: then nothing is
+    /// saved, as without a folder of the local data of the user, while
+    /// another meiga keeps the file, or with `session = false` in
+    /// `config.toml`.
+    file: Option<SessionFile>,
     clock: Clock,
     /// The last text that the thread got: the next one is not written if it
     /// is the same.
@@ -55,16 +132,11 @@ struct Writer {
 }
 
 impl Saver {
-    /// What saves the session in the folder of meiga in `local`, the folder
-    /// of the local data of the user, as `C:\Users\ana\AppData\Local`, if it
-    /// is a whole path; without it, nothing is saved.
-    pub fn new(local: Option<&str>) -> Self {
-        let path = local
-            .map(Path::new)
-            .filter(|local| local.is_absolute())
-            .map(|local| local.join("meiga").join(saved::FILE));
+    /// What saves the session in `file`, if this meiga keeps it; without it,
+    /// nothing is saved.
+    pub fn new(file: Option<SessionFile>) -> Self {
         Self {
-            path,
+            file,
             clock: Clock::default(),
             last: None,
             writer: None,
@@ -75,7 +147,7 @@ impl Saver {
     /// Something may have changed at `now`. Returns when the save is due, if
     /// it was not due before: the window has to wake up then.
     pub fn changed(&mut self, now: Instant) -> Option<Instant> {
-        if self.stopped || self.path.is_none() {
+        if self.stopped || self.file.is_none() {
             return None;
         }
         let waiting = self.clock.due().is_some();
@@ -135,14 +207,14 @@ impl Saver {
     }
 
     fn send(&mut self, text: String) {
-        let Some(path) = &self.path else {
+        let Some(file) = &self.file else {
             return;
         };
         if self.last.as_ref() == Some(&text) {
             return;
         }
         if self.writer.is_none() {
-            self.writer = Writer::start(path.clone());
+            self.writer = Writer::start(file.path.clone());
         }
         if let Some(writer) = &self.writer
             && writer.texts.send(text.clone()).is_ok()
@@ -153,7 +225,8 @@ impl Saver {
 }
 
 impl Drop for Saver {
-    /// meiga waits for the last text before it ends.
+    /// meiga waits for the last text before it ends. Then the file, which
+    /// goes after it, lets another meiga keep it (ADR 0050).
     fn drop(&mut self) {
         self.finish();
     }
@@ -272,11 +345,26 @@ mod tests {
         fs::read_to_string(path).unwrap()
     }
 
+    /// What saves the session in `folder`, as its local data, which no other
+    /// meiga keeps.
+    fn saver_in(folder: &Path) -> Saver {
+        Saver::new(Some(SessionFile::take(folder.to_str()).unwrap()))
+    }
+
+    /// Whether another meiga could keep the file in `local`, its local data,
+    /// now: the lock is recursive for the thread that holds it, so another
+    /// thread tries.
+    fn free_elsewhere(local: &Path) -> bool {
+        let local = local.to_owned();
+        thread::spawn(move || SessionFile::take(local.to_str()).is_some())
+            .join()
+            .unwrap()
+    }
+
     #[test]
     fn the_session_goes_in_the_folder_of_meiga_in_the_local_data() {
-        let saver = Saver::new(Some(r"C:\Users\ana\AppData\Local"));
         assert_eq!(
-            saver.path.as_deref(),
+            path(Some(r"C:\Users\ana\AppData\Local")).as_deref(),
             Some(Path::new(r"C:\Users\ana\AppData\Local\meiga\session.toml"))
         );
         // Never in a folder that depends on the one of meiga.
@@ -287,8 +375,79 @@ mod tests {
             Some(r"\Users\ana"),
             Some("C:Local"),
         ] {
-            assert_eq!(Saver::new(local).path, None, "{local:?}");
+            assert_eq!(path(local), None, "{local:?}");
+            assert!(SessionFile::take(local).is_none(), "{local:?}");
         }
+    }
+
+    #[test]
+    fn only_one_meiga_keeps_the_file_at_a_time() {
+        let folder = folder("kept");
+        let kept = SessionFile::take(folder.to_str()).expect("nobody keeps it");
+        assert!(!free_elsewhere(&folder));
+        // Also with its path in another case, which is the same file.
+        let upper = PathBuf::from(folder.to_str().unwrap().to_uppercase());
+        assert!(!free_elsewhere(&upper));
+        // Another folder is another file.
+        assert!(free_elsewhere(&folder.join("other")));
+        // Once this meiga ends, the next one keeps it.
+        drop(kept);
+        assert!(free_elsewhere(&folder));
+        let _ = fs::remove_dir_all(&folder);
+    }
+
+    #[test]
+    fn the_lock_has_the_hash_of_the_path_in_lower_case() {
+        // The vectors of FNV-1a of 64 bits.
+        assert_eq!(fnv1a(b""), 0xcbf2_9ce4_8422_2325);
+        assert_eq!(fnv1a(b"a"), 0xaf63_dc4c_8601_ec8c);
+        assert_eq!(fnv1a(b"foobar"), 0x8594_4171_f739_67e8);
+        let path = Path::new(r"C:\Users\Ana\AppData\Local\meiga\session.toml");
+        let lower = r"c:\users\ana\appdata\local\meiga\session.toml";
+        assert_eq!(
+            lock_name(path),
+            format!("meiga-session-{:016x}", fnv1a(lower.as_bytes()))
+        );
+        assert_eq!(lock_name(path), lock_name(Path::new(lower)));
+        assert_ne!(
+            lock_name(path),
+            lock_name(Path::new(r"C:\Users\Bea\AppData\Local\meiga\session.toml"))
+        );
+    }
+
+    #[test]
+    fn the_session_is_read_if_meiga_can_read_the_file() {
+        let folder = folder("read");
+        let path = folder.join("meiga").join(saved::FILE);
+        let file = SessionFile::take(folder.to_str()).unwrap();
+        // Without the file, none.
+        assert_eq!(file.read(), None);
+        fs::create_dir_all(folder.join("meiga")).unwrap();
+        fs::write(&path, session("cmd").to_toml()).unwrap();
+        assert_eq!(file.read(), Some(session("cmd")));
+        // With a problem, as another version, none.
+        let other = session("cmd")
+            .to_toml()
+            .replace("version = 1", "version = 2");
+        fs::write(&path, other).unwrap();
+        assert_eq!(file.read(), None);
+        // 1 MiB, whose last byte counts, with blank lines before the text.
+        let text = session("pwsh").to_toml();
+        let text = text.trim_end();
+        let mut large = vec![b'\n'; MAX_SIZE - text.len()];
+        large.extend_from_slice(text.as_bytes());
+        fs::write(&path, &large).unwrap();
+        assert_eq!(file.read(), Some(session("pwsh")));
+        // A byte more is too much.
+        large.push(b'\n');
+        fs::write(&path, &large).unwrap();
+        assert_eq!(file.read(), None);
+        // A folder in its place.
+        fs::remove_file(&path).unwrap();
+        fs::create_dir(&path).unwrap();
+        assert_eq!(file.read(), None);
+        drop(file);
+        let _ = fs::remove_dir_all(&folder);
     }
 
     #[test]
@@ -326,7 +485,7 @@ mod tests {
     fn the_saver_saves_when_the_clock_says_and_waits_for_it_at_the_end() {
         let folder = folder("saver");
         let path = folder.join("meiga").join(saved::FILE);
-        let mut saver = Saver::new(folder.to_str());
+        let mut saver = saver_in(&folder);
         let start = Instant::now();
         let at = |ms: u64| start + Duration::from_millis(ms);
         // The first change says when the save is due; the next ones, nothing.
@@ -364,7 +523,7 @@ mod tests {
     fn once_stopped_the_saver_saves_nothing_more() {
         let folder = folder("stopped");
         let path = folder.join("meiga").join(saved::FILE);
-        let mut saver = Saver::new(folder.to_str());
+        let mut saver = saver_in(&folder);
         let now = Instant::now();
         assert_eq!(saver.changed(now), Some(now + Clock::DELAY));
         saver.stop(Some(&session("last")));
@@ -376,7 +535,7 @@ mod tests {
         drop(saver);
         assert_eq!(read(&path), session("last").to_toml());
         // Without a last text, nothing is written.
-        let mut saver = Saver::new(folder.to_str());
+        let mut saver = saver_in(&folder);
         fs::remove_file(&path).unwrap();
         saver.stop(None);
         drop(saver);
@@ -388,7 +547,7 @@ mod tests {
     fn the_saver_saves_again_once_the_end_of_the_session_is_cancelled() {
         let folder = folder("resumed");
         let path = folder.join("meiga").join(saved::FILE);
-        let mut saver = Saver::new(folder.to_str());
+        let mut saver = saver_in(&folder);
         let now = Instant::now();
         saver.stop(Some(&session("asked")));
         saver.finish();
@@ -412,7 +571,7 @@ mod tests {
     fn a_change_before_the_stop_does_not_hide_the_save_after_the_resume() {
         let folder = folder("pending");
         let path = folder.join("meiga").join(saved::FILE);
-        let mut saver = Saver::new(folder.to_str());
+        let mut saver = saver_in(&folder);
         let start = Instant::now();
         let at = |ms: u64| start + Duration::from_millis(ms);
         // A change, and then the end of the session of the user, before the

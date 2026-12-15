@@ -17,7 +17,9 @@ Every run gets an empty folder as APPDATA, so that meiga has its default
 values, whatever %APPDATA%\meiga\config.toml has; and all of them the same
 folder of their own as LOCALAPPDATA, where meiga saves its session, and writes
 the scripts of its shell integration only in the first run, as on a computer
-where it already ran.
+where it already ran. Before each run, the script deletes the session that the
+last one saved, which meiga would restore (ADR 0050); with -Session, it puts
+that file in its place instead, whose session meiga restores in each run.
 
 Prints the lowest, median, 95th percentile and highest times, and saves every
 run as CSV in .perf\, which git ignores because the times describe this
@@ -28,6 +30,12 @@ The executable to measure. Defaults to target\release\meiga.exe.
 
 .PARAMETER Runs
 Number of runs that are counted.
+
+.PARAMETER Session
+A session.toml that meiga restores in each run (ADR 0050), as the one of a
+computer where it already ran: the window where the file says, and its tabs,
+which wait to start until they are shown, but the active one. The script
+copies it before each run, since meiga saves over it as it closes.
 
 .PARAMETER Warmup
 Number of runs before them that are not counted.
@@ -51,6 +59,9 @@ pwsh -File .\tools\perf\measure-startup.ps1
 
 .EXAMPLE
 pwsh -File .\tools\perf\measure-startup.ps1 -Runs 50 -Label meiga-1.1
+
+.EXAMPLE
+pwsh -File .\tools\perf\measure-startup.ps1 -Session .\tools\perf\sessions\30-tabs.toml -Label restore-30
 #>
 [CmdletBinding()]
 param(
@@ -58,6 +69,8 @@ param(
 
     [ValidateRange(1, 10000)]
     [int]$Runs = 20,
+
+    [string]$Session,
 
     [ValidateRange(0, 100)]
     [int]$Warmup = 2,
@@ -92,6 +105,12 @@ $Path = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath(
 if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
     throw "$Path does not exist. Build it first with: cargo build --release"
 }
+if ($Session) {
+    $Session = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Session)
+    if (-not (Test-Path -LiteralPath $Session -PathType Leaf)) {
+        throw "$Session does not exist."
+    }
+}
 if (-not $OutDir) {
     $OutDir = Join-Path $PSScriptRoot '..\..\.perf'
 }
@@ -105,6 +124,16 @@ $invariant = [cultureinfo]::InvariantCulture
 # Starts the program once and returns the milliseconds until its window was
 # ready.
 function Measure-Start {
+    # Each run starts as the first: without the session that the last one
+    # saved, which meiga would restore (ADR 0050), or with the one of
+    # -Session, which the last one saved over.
+    $saved = Join-Path $localappdata 'meiga\session.toml'
+    if ($Session) {
+        Copy-Item -LiteralPath $Session -Destination $saved -Force
+    }
+    else {
+        Remove-Item -LiteralPath $saved -ErrorAction SilentlyContinue
+    }
     $info = [Diagnostics.ProcessStartInfo]::new($Path)
     $info.UseShellExecute = $false
     $info.Environment['APPDATA'] = $appdata
@@ -148,11 +177,12 @@ function Measure-Start {
 # meiga reads its configuration from %APPDATA%\meiga\config.toml: an empty
 # folder instead gives it its default values, whatever the user has there.
 # And it saves its session in %LOCALAPPDATA%\meiga\session.toml (ADR
-# 0049): a folder of its own keeps the one of the user as it is.
+# 0049), and restores it (ADR 0050): a folder of its own keeps the one of
+# the user as it is, and does not restore it.
 $appdata = Join-Path ([IO.Path]::GetTempPath()) "meiga-measure-startup-$PID-appdata"
 $localappdata = Join-Path ([IO.Path]::GetTempPath()) "meiga-measure-startup-$PID-local"
 try {
-    $null = New-Item -ItemType Directory -Force -Path $appdata, $localappdata
+    $null = New-Item -ItemType Directory -Force -Path $appdata, (Join-Path $localappdata 'meiga')
     Write-Host "Starting $exe $Warmup + $Runs times..."
     for ($run = 1; $run -le $Warmup; $run++) {
         $null = Measure-Start

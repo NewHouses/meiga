@@ -11,6 +11,7 @@ mod error;
 pub mod event;
 pub mod folders;
 mod keyboard;
+pub mod lock;
 pub mod profiles;
 pub mod walk;
 pub mod window;

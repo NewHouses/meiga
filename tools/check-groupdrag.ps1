@@ -397,7 +397,8 @@ Set-Content -LiteralPath $script -Value $source -Encoding utf8NoBOM
 # meiga reads its configuration from %APPDATA%\meiga\config.toml: an empty
 # folder instead gives it its default values, whatever the user has there.
 # And it saves its session in %LOCALAPPDATA%\meiga\session.toml (ADR
-# 0049): a folder of its own keeps the one of the user as it is.
+# 0049), and restores it (ADR 0050): a folder of its own keeps the one of
+# the user as it is, and does not restore it.
 $appdata = Join-Path $temp "$name-appdata"
 $null = New-Item -ItemType Directory -Force -Path $appdata
 $localappdata = Join-Path $temp "$name-local"

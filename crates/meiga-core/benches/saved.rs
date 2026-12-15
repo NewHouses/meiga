@@ -3,7 +3,7 @@
 //! makes 2 s after the first change and when it closes, and compares with
 //! the last one that it gave the thread that writes; and, if it is another
 //! one, the copy that it gives that thread. And what reading the file
-//! costs, which meiga will do when it starts (subphase 7.2).
+//! costs, which meiga does when it starts, since subphase 7.2.
 //!
 //! ```text
 //! cargo bench -p meiga-core --bench saved -- [--rounds <n>]

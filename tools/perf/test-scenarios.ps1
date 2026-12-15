@@ -270,6 +270,23 @@ function Get-Conversation {
     }
 }
 
+# Whether a screen of ai-stream, from Invoke-Screen, shows the first prompt of
+# the conversation again right after one loop of it, `Expected`.
+function Test-StartsAgain([string[]]$Screen, [string[]]$Expected) {
+    $Screen.Count -gt $Expected.Count -and $Screen[$Expected.Count] -ceq $Expected[0]
+}
+
+# The text of a file that a scenario may still be writing.
+function Read-Shared([string]$Path) {
+    $stream = [IO.File]::Open($Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
+    try {
+        [IO.StreamReader]::new($stream, $utf8).ReadToEnd()
+    }
+    finally {
+        $stream.Dispose()
+    }
+}
+
 function Test-Spinner([string]$ShellName) {
     $label = "spinner ($ShellName)"
     $run = New-RunDirectory "spinner-$ShellName" -Controlled
@@ -312,12 +329,14 @@ function Test-AiStream([string]$ShellName) {
         if (-not $started) {
             return
         }
-        # One loop takes about 3 s at this speed.
-        Start-Sleep -Seconds 5
+        # One loop takes about 3 s at this speed, but more on a slow runner:
+        # the scenario stops once the conversation starts again, or after 30
+        # s, when the checks below tell what is missing.
+        $expected = @(Get-Conversation)
+        $null = Wait-Condition { Test-StartsAgain @(Invoke-Screen (Read-Shared $scenario.Output)) $expected } 30
         New-Item -ItemType File -Path (Join-Path $run 'stop') | Out-Null
         $output = Complete-Scenario $scenario $label $run
         $screen = @(Invoke-Screen $output)
-        $expected = @(Get-Conversation)
         $difference = -1
         for ($index = 0; $index -lt $expected.Count; $index++) {
             if ($index -ge $screen.Count -or $screen[$index] -cne $expected[$index]) {
@@ -327,7 +346,7 @@ function Test-AiStream([string]$ShellName) {
         }
         $measured = if ($difference -lt 0) { "$($expected.Count) lines" } else { "line $($difference + 1) differs" }
         Add-Check "${label}: conversation" "$($expected.Count) lines" $measured ($difference -lt 0)
-        $again = $screen.Count -gt $expected.Count -and $screen[$expected.Count] -ceq $expected[0]
+        $again = Test-StartsAgain $screen $expected
         Add-Check "${label}: starts again" 'first prompt' $again $again
         $status = @($screen | Where-Object { $_.Contains('ctrl+c to stop') }).Count
         Add-Check "${label}: status area erased" '0 lines' $status ($status -eq 0)

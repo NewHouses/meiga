@@ -61,6 +61,9 @@ command has written its answer: if the shell has not shown its prompt
 after it yet, meiga asks first whether to close the tab, and the check
 answers OK, as the user would (ADR 0036).
 
+Before each start, the check deletes the session that the last one saved
+in its LOCALAPPDATA, which meiga would restore (ADR 0050).
+
 It needs PowerShell 7 (pwsh), and Windows PowerShell, which every Windows
 has.
 
@@ -281,6 +284,9 @@ function Test-Start([string]$Run, [string[]]$Config, [string]$Local, [string]$Pr
     $null = New-Item -ItemType Directory -Force -Path (Join-Path $appdata 'meiga')
     [IO.File]::WriteAllText((Join-Path $appdata 'meiga\config.toml'), ($Config -join "`n") + "`n", [Text.UTF8Encoding]::new($false))
     $file = Join-Path $work "secret-$Run.txt"
+    # Without the session that the last start saved, which meiga would
+    # restore (ADR 0050).
+    Remove-Item -LiteralPath (Join-Path $Local 'meiga\session.toml') -ErrorAction SilentlyContinue
     $info = [Diagnostics.ProcessStartInfo]::new($Path)
     $info.UseShellExecute = $false
     $info.WorkingDirectory = $work

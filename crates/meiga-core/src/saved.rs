@@ -62,7 +62,7 @@ use std::time::{Duration, Instant};
 use toml::Spanned;
 use toml::de::{DeTable, DeValue};
 
-use crate::config::{self, BOM, Problem, kind, position};
+use crate::config::{self, BOM, MAX_SIZE, Problem, kind, position};
 use crate::model::GroupColor;
 
 /// The version of the file that this meiga writes, and the only one that it
@@ -244,8 +244,13 @@ impl fmt::Display for Quoted<'_> {
 }
 
 /// Reads the session in `bytes`, the contents of the file, and checks all
-/// of it. Returns it, or the first problem of the file.
+/// of it. Returns it, or the first problem of the file: also a file of more
+/// than 1 MiB ([`MAX_SIZE`]), as `config.toml`, which a session, of a few
+/// kilobytes, never is (subphase 7.2).
 pub fn parse(bytes: &[u8]) -> Result<Session, Problem> {
+    if bytes.len() > MAX_SIZE {
+        return Err(Problem::new(None, "the file has more than 1 MiB"));
+    }
     let bytes = bytes.strip_prefix(BOM).unwrap_or(bytes);
     let text = str::from_utf8(bytes).map_err(|error| {
         // The text is valid up to where the error is.

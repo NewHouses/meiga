@@ -1,0 +1,13 @@
+version = 1
+
+[window]
+x = 40
+y = 40
+width = 960
+height = 640
+maximized = false
+active = 1
+
+[[tab]]
+profile = "PowerShell"
+folder = 'C:\Windows'
