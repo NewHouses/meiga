@@ -410,11 +410,13 @@ impl Tab {
     /// The tab of `saved`, a tab of the saved session, which runs `launch`
     /// (ADR 0050). It waits to start until it is shown, with the name that
     /// the user gave it, and its folder, whose name it shows meanwhile, with
-    /// `home` as the home folder of Windows: of one of Linux, the last part
-    /// of its path, since the tab does not know the home folder of Linux.
+    /// `home` as the home folder of Windows; and, since subphase 7.3, with
+    /// the home folder of Linux that the session saved, as `~` (ADR 0051).
+    /// Without it, of a folder of Linux, the last part of its path.
     fn restored(saved: &saved::Tab, launch: Launch, home: Option<&str>) -> Self {
         let mut tab = Self::waiting(launch);
         tab.name.clone_from(&saved.name);
+        tab.linux_home.clone_from(&saved.home);
         let (folder, distribution) = match &saved.folder {
             Some(saved::Folder::Windows(path)) => (Folder::Windows(path.clone()), None),
             Some(saved::Folder::Linux { path, distribution }) => (
@@ -596,13 +598,22 @@ impl Tab {
     }
 
     /// The tab in the saved session (ADR 0049), in the group `group` of the
-    /// session: what the user chose that it runs, its name, and its folder.
+    /// session: what the user chose that it runs, its name, and its folder;
+    /// and, with a folder of Linux, its home folder of Linux, if it knows it
+    /// (ADR 0051).
     fn saved(&self, group: Option<usize>) -> saved::Tab {
+        let folder = self.saved_folder();
+        let home = match folder {
+            Some(saved::Folder::Linux { .. }) => {
+                self.linux_home.clone().filter(|home| home.starts_with('/'))
+            }
+            _ => None,
+        };
         saved::Tab {
             program: self.launch.program.clone(),
             name: self.name.clone(),
-            folder: self.saved_folder(),
-            home: None,
+            folder,
+            home,
             group,
         }
     }
@@ -3682,10 +3693,30 @@ mod tests {
                 distribution: Some("Ubuntu".to_owned()),
             })
         );
+        // With its home folder of Linux (ADR 0051): where its shell started,
+        // the first folder that it gave, which the tab knows since its
+        // profile starts there.
+        assert_eq!(ubuntu.saved(None).home.as_deref(), Some("/home/ana/web"));
+        // Only one that starts with /, which a shell of Linux always gives.
+        ubuntu.linux_home = Some("home/ana".to_owned());
+        assert_eq!(ubuntu.saved(None).home, None);
+        ubuntu.linux_home = Some("/home/ana".to_owned());
+        assert_eq!(ubuntu.saved(None).home.as_deref(), Some("/home/ana"));
+        // A tab that does not know it saves none.
+        let mut line = tab(Launch::command_line("wsl", Integration::default()));
+        line.set_folder(taken(linux("/home/ana")), HOME);
+        assert_eq!(
+            (line.saved(None).folder.is_some(), line.saved(None).home),
+            (true, None)
+        );
         // One of Linux that does not start with /, which the file would take
-        // for one of Windows, is none.
+        // for one of Windows, is none, and so is its home folder.
         ubuntu.folder = Some(linux("home/ana"));
         assert_eq!(ubuntu.saved(None).folder, None);
+        assert_eq!(ubuntu.saved(None).home, None);
+        // Nor has a folder of Windows a home folder of Linux.
+        ubuntu.set_folder(taken(windows(r"C:\src")), HOME);
+        assert_eq!(ubuntu.saved(None).home, None);
         // The program of the command line of meiga: its command line, as it
         // gave it.
         let line = tab(Launch::command_line(
@@ -3813,6 +3844,20 @@ mod tests {
             tab_of(&debian, launch("Ubuntu", ubuntu_wsl)).launch_here(SYSTEM),
             None
         );
+        // With the home folder of Linux that the session saved, `~` for it
+        // (ADR 0051).
+        let at_home = saved::Tab {
+            home: Some("/home/ana".to_owned()),
+            ..saved("Ubuntu", None, linux_folder("/home/ana", "Ubuntu"))
+        };
+        let restored = tab_of(&at_home, launch("Ubuntu", ubuntu_wsl));
+        assert_eq!(restored.label(), "~");
+        assert_eq!(restored.linux_home.as_deref(), Some("/home/ana"));
+        let web = saved::Tab {
+            home: Some("/home/ana".to_owned()),
+            ..saved("Ubuntu", None, linux_folder("/home/ana/web", "Ubuntu"))
+        };
+        assert_eq!(tab_of(&web, launch("Ubuntu", ubuntu_wsl)).label(), "web");
         // Each one is saved as it came.
         for (saved, profile, command) in [
             (&plain, "PowerShell", PWSH),
@@ -3820,6 +3865,8 @@ mod tests {
             (&named, "PowerShell", PWSH),
             (&linux, "Ubuntu", ubuntu_wsl),
             (&debian, "Ubuntu", ubuntu_wsl),
+            (&at_home, "Ubuntu", ubuntu_wsl),
+            (&web, "Ubuntu", ubuntu_wsl),
         ] {
             let restored = tab_of(saved, launch(profile, command));
             assert_eq!(&restored.saved(None), saved);
@@ -3847,7 +3894,7 @@ mod tests {
                 y: 20,
                 width: 800,
                 height: 600,
-                dpi: None,
+                dpi: Some(144),
                 maximized: false,
             },
             groups: vec![
@@ -3862,15 +3909,18 @@ mod tests {
                     Some(saved::Folder::Windows(r"C:\src\web".to_owned())),
                     Some(0),
                 ),
-                tab_of(
-                    profile("Ubuntu"),
-                    None,
-                    Some(saved::Folder::Linux {
-                        path: "/home/ana/web".to_owned(),
-                        distribution: Some("Ubuntu".to_owned()),
-                    }),
-                    Some(0),
-                ),
+                saved::Tab {
+                    home: Some("/home/ana".to_owned()),
+                    ..tab_of(
+                        profile("Ubuntu"),
+                        None,
+                        Some(saved::Folder::Linux {
+                            path: "/home/ana/web".to_owned(),
+                            distribution: Some("Ubuntu".to_owned()),
+                        }),
+                        Some(0),
+                    )
+                },
                 tab_of(
                     saved::Program::Command("vim notas.txt".to_owned()),
                     None,
