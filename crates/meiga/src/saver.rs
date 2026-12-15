@@ -28,6 +28,10 @@
 //! A named mutex of the session of the user says which one keeps it, with
 //! the hash of the path of the file in its name; it goes after the last
 //! save, and Windows releases it if meiga ends without it.
+//!
+//! Since subphase 7.3, the one that takes the file deletes first the files
+//! of their own that a meiga that ended abruptly left next to it: only it
+//! writes them (ADR 0051).
 
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
@@ -58,10 +62,14 @@ impl SessionFile {
     /// whole path, and no other meiga keeps it. `None` otherwise, and if
     /// Windows does not give its lock, as to a meiga that is not elevated
     /// while an elevated one keeps it, whose lock it cannot open: then this
-    /// meiga neither restores the session nor saves it.
+    /// meiga neither restores the session nor saves it. Once it keeps it, it
+    /// deletes the files of their own that a meiga that ended abruptly left
+    /// next to it, between writing them and putting them in its place
+    /// (ADR 0051): only the meiga that keeps the file writes them.
     pub fn take(local: Option<&str>) -> Option<Self> {
         let path = path(local)?;
         let lock = Lock::take(&lock_name(&path)).ok()??;
+        remove_leftovers(&path);
         Some(Self { path, _lock: lock })
     }
 
@@ -78,6 +86,36 @@ impl SessionFile {
             .ok()?;
         saved::parse(&bytes).ok()
     }
+}
+
+/// Deletes the files of their own, `session.toml.<process>.tmp`, that meigas
+/// that ended abruptly left next to `path` (ADR 0051).
+fn remove_leftovers(path: &Path) {
+    let (Some(folder), Some(file)) = (path.parent(), path.file_name()) else {
+        return;
+    };
+    let Ok(entries) = fs::read_dir(folder) else {
+        return;
+    };
+    let start = format!("{}.", file.to_string_lossy());
+    for entry in entries.filter_map(Result::ok) {
+        let name = entry.file_name();
+        let Some(name) = name.to_str() else {
+            continue;
+        };
+        let leftover = name
+            .strip_prefix(&start)
+            .and_then(|rest| rest.strip_suffix(".tmp"))
+            .is_some_and(digits);
+        if leftover {
+            let _ = fs::remove_file(entry.path());
+        }
+    }
+}
+
+/// Whether `text` is a number in decimal digits, without a sign.
+fn digits(text: &str) -> bool {
+    !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit())
 }
 
 /// `session.toml` in the folder of meiga in `local`, the folder of the local
@@ -449,6 +487,42 @@ mod tests {
         fs::create_dir(&path).unwrap();
         assert_eq!(file.read(), None);
         drop(file);
+        let _ = fs::remove_dir_all(&folder);
+    }
+
+    #[test]
+    fn the_files_that_a_meiga_left_go_once_another_one_keeps_the_file() {
+        let folder = folder("leftovers");
+        let meiga = folder.join("meiga");
+        fs::create_dir_all(&meiga).unwrap();
+        let left = ["session.toml.1234.tmp", "session.toml.7.tmp"];
+        let others = [
+            "session.toml",
+            "session.toml.tmp",
+            "session.toml..tmp",
+            "session.toml.12a.tmp",
+            "session.toml.-12.tmp",
+            "session.toml.1234.tmp.bak",
+            "session.toml1234.tmp",
+            "config.toml.1234.tmp",
+            "session.broken-20260307-090502.toml",
+        ];
+        for name in left.iter().chain(&others) {
+            fs::write(meiga.join(name), name).unwrap();
+        }
+        let kept = SessionFile::take(folder.to_str()).unwrap();
+        let mut expected = others.map(str::to_owned).to_vec();
+        expected.sort();
+        assert_eq!(files(&meiga), expected);
+        // Another meiga that opens meanwhile does not keep the file: it
+        // leaves the files of this one.
+        fs::write(meiga.join("session.toml.99.tmp"), "").unwrap();
+        assert!(!free_elsewhere(&folder));
+        assert!(meiga.join("session.toml.99.tmp").exists());
+        drop(kept);
+        assert!(free_elsewhere(&folder));
+        assert!(!meiga.join("session.toml.99.tmp").exists());
+        assert_eq!(files(&meiga), expected);
         let _ = fs::remove_dir_all(&folder);
     }
 
