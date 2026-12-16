@@ -66,7 +66,7 @@
 - Unha tab de WSL restaurada no seu persoal de Linux mostra `~`, coma unha nova, e as súas copias tamén.
 - Unha xanela gardada noutra escala ábrese coa mesma esquina, e coa súa área de cliente do mesmo tamaño á vista, coma no Windows Terminal.
 - Os temporais dun meiga que rematou de golpe xa non quedan para sempre ao lado de `session.toml`.
-- O nome da copia leva a hora local do ordenador (`GetLocalTime`), coma a ve o usuario; se ese nome xa está, coma con dúas copias no mesmo segundo, leva `-2`, `-3`… despois da hora: `fs::rename` substitúe un destino que xa está, e por iso meiga mira antes se está.
+- O nome da copia leva a hora local do ordenador (`GetLocalTime`), coma a ve o usuario; se xa hai copias dese segundo, leva despois da hora o número seguinte ao da última, `-2`, `-3`…, e non o primeiro nome libre: cando meiga fai máis de tres copias nun segundo, a poda borra as primeiras, o nome dunha delas iría antes ca os das que quedan, e a seguinte poda borraría a copia máis nova. E `fs::rename` substitúe un destino que xa está, e por iso meiga mira antes se o nome está.
 - A poda deixa a copia nova e as dúas máis novas das outras, pola súa data, a súa hora e o seu número: a 10 vai despois da 9, e non antes, coma iría pola orde dos nomes. A nova queda sempre, tamén se o reloxo voltou atrás, coma cando remata o horario de verán e a súa hora vai antes ca as das outras, para que a caixa nunca nomee unha copia borrada. Só se borran as copias que fai meiga, `session.broken-`, oito cifras, `-`, seis cifras, opcionalmente `-` e máis cifras, e `.toml`: un `session.broken-notas.toml` do usuario queda. Se a poda falla, a copia xa está feita, e a caixa dío igual.
 - Un meiga que non garda, cun arquivo dunha versión máis nova, ou que non pode ler nin renomear, solta o arquivo ao arrancar: outro meiga que se abra despois pode collelo, e dirá o mesmo.
 - Ningunha dependencia nin característica nova: `GetLocalTime` está na característica `Win32_System_SystemInformation` de `windows-sys`, que xa tiña `meiga-win`, e `GetDpiForWindow` xa a usaba meiga; `GetDpiForMonitor` traería `shcore.dll`, e non fai falta. `meiga.exe` importa as mesmas nove DLL ca na 7.2.
@@ -79,7 +79,7 @@
 - A escala non se probou cun cambio de monitor de verdade, nin o `WM_DPICHANGED` dunha xanela oculta que Windows escala no camiño a outro monitor: só cun arquivo cun `dpi` distinto do da pantalla, porque eiquí só hai un monitor e a CI vai a 96 ppp.
 - O erro de Windows, na caixa, vai na lingua de Windows, e o resto en inglés; por iso `check-recovery.ps1` mira o principio, o final e o número do erro, «(os error 5)» ou «(os error 32)».
 - Un temporal enteiro, dun meiga que rematou de golpe despois de levalo ao disco, bórrase igual, aínda que tivese a sesión máis nova: recuperar a sesión dun temporal queda fóra, coma o texto das tabs, que o Windows Terminal 1.25 restaura, e varias xanelas.
-- `meiga.exe` medra 26 112 bytes, un 1,9 %: a copia, os textos da caixa, a lectura das versións e a escala.
+- `meiga.exe` medra 28 672 bytes, un 2,1 %: a copia, os textos da caixa, a lectura das versións e a escala.
 
 ## Referencias
 

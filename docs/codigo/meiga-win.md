@@ -9467,7 +9467,7 @@ fn free_elsewhere(name: &str) -> bool {
 
 ## `crates/meiga-win/src/time.rs`
 
-Desde a subfase 7.3: **a data e a hora do reloxo do ordenador**, coma di o comentario do módulo ([ADR 0051](../adr/0051-a-recuperacion-ante-erros.md), decisión 1). O programa nomea con elas a copia dunha sesión gardada que non pode ler, `session.broken-<data>-<hora>.toml`, ao seu carón ([Código › meiga › A copia dun arquivo estragado](meiga.md#a-copia-dun-arquivo-estragado-read_file-keep-e-broken)): este módulo non sabe nada da sesión.
+Desde a subfase 7.3: **a data e a hora do reloxo do ordenador**, coma di o comentario do módulo ([ADR 0051](../adr/0051-a-recuperacion-ante-erros.md), decisión 1). O programa nomea con elas a copia dunha sesión gardada que non pode ler, `session.broken-<data>-<hora>.toml`, ao seu carón ([Código › meiga › A copia dun arquivo estragado](meiga.md#a-copia-dun-arquivo-estragado-read_file-keep-broken-e-last_number)): este módulo non sabe nada da sesión.
 
 ```rust
 use windows_sys::Win32::Foundation::SYSTEMTIME;
