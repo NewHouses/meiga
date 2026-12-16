@@ -2500,6 +2500,52 @@ mod tests {
     }
 
     #[test]
+    fn a_restored_window_of_other_dots_per_inch_whose_corner_is_on_no_monitor_goes_onto_one() {
+        // The dots per inch of a window on the main monitor.
+        let probe = Window::create(&WindowOptions {
+            title: "meiga",
+            title_bar: false,
+            placement: None,
+        })
+        .unwrap();
+        let dpi = window_dpi(probe.handle());
+        let mut work = RECT::default();
+        // SAFETY: SPI_GETWORKAREA fills in a RECT, which `work` is.
+        let read = unsafe { SystemParametersInfoW(SPI_GETWORKAREA, 0, (&raw mut work).cast(), 0) };
+        assert_ne!(read, 0);
+        // SAFETY: GetSystemMetrics has no preconditions.
+        let left = unsafe { GetSystemMetrics(SM_XVIRTUALSCREEN) };
+        // Saved at twice them, with its top-left corner on the left of all
+        // the monitors: once it has the size of its dots per inch, half of
+        // it with the title bar of Windows, its corner goes onto one too.
+        let saved = Placement {
+            x: left - 300 - work.left,
+            y: 50,
+            width: 1200,
+            height: 900,
+            dpi: Some(dpi * 2),
+            maximized: false,
+        };
+        let window = Window::create(&WindowOptions {
+            title: "meiga",
+            title_bar: false,
+            placement: Some(saved),
+        })
+        .unwrap();
+        let mut rect = RECT::default();
+        // SAFETY: the window is of this thread, and `rect` a valid RECT.
+        assert_ne!(unsafe { GetWindowRect(window.handle(), &mut rect) }, 0);
+        let corner = POINT {
+            x: rect.left,
+            y: rect.top,
+        };
+        // SAFETY: MonitorFromPoint takes any point.
+        let monitor = unsafe { MonitorFromPoint(corner, MONITOR_DEFAULTTONULL) };
+        assert!(!monitor.is_null(), "the corner stayed off the monitors");
+        assert_eq!((rect.right - rect.left, rect.bottom - rect.top), (600, 450));
+    }
+
+    #[test]
     fn a_corner_on_no_monitor_goes_to_the_work_area_of_the_nearest_one() {
         let work = RECT {
             left: 1920,
