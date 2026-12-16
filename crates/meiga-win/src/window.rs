@@ -2449,13 +2449,14 @@ mod tests {
                 "saved at {saved_dpi} dots per inch"
             );
         }
-        // At the same ones, or without them, as it was.
+        // At the same ones, or without them, as it was: smaller than the
+        // screen of 1024 × 768 of the CI, to which Windows limits a window.
         for saved_dpi in [Some(dpi), None] {
             let saved = Placement {
                 x: 120,
                 y: 80,
-                width: 1200,
-                height: 900,
+                width: 800,
+                height: 600,
                 dpi: saved_dpi,
                 maximized: false,
             };
