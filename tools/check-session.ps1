@@ -20,7 +20,8 @@ it moves, maximizes, minimizes and restores the window; and it reads
 session.toml sharing it also to be replaced, as meiga needs. Each time, it
 compares the whole file, byte by byte, with the text that meiga has to
 write, as crates/meiga-core/src/saved.rs makes it, with the window where
-GetWindowPlacement says that it is.
+GetWindowPlacement says that it is, and the dots per inch of its monitor,
+as GetDpiForWindow says them.
 
 First, with a blue group named "build", with two tabs, and a red group
 without a name, with one tab, from its command line (--group), it checks
@@ -53,11 +54,12 @@ that:
 - the window that closes right after it moves leaves in the file, at once,
   where it is, and all the tabs; and meiga.exe ends with exit code 0.
 
-Then, over a file that is not a session, which meiga cannot restore, so that
-it opens as without one (ADR 0050), with only the tab of the script, it checks
-that meiga replaces the file, and that the program of the tab, which ends with
-exit code 0, closes the tab and the window: the file keeps only the window, as
-Windows Terminal and Chrome do; and meiga.exe ends with exit code 0.
+Then, without the file of the first meiga, whose window meiga would restore
+(ADR 0050), with only the tab of the script, it checks that the program of
+the tab, which ends with exit code 0, closes the tab and the window: the
+file keeps only the window, as Windows Terminal and Chrome do; and meiga.exe
+ends with exit code 0. A file that is not a session goes to a copy since
+subphase 7.3 (ADR 0051): check-recovery.ps1 checks it.
 
 Last, without the file, whose window meiga would restore, with a green group
 with a tab, it checks that:
@@ -219,6 +221,9 @@ public static extern IntPtr SendMessageTimeoutW(IntPtr window, uint message, UIn
 
 [DllImport("user32.dll")]
 public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+
+[DllImport("user32.dll")]
+public static extern uint GetDpiForWindow(IntPtr window);
 
 [DllImport("user32.dll")]
 [return: MarshalAs(UnmanagedType.Bool)]
@@ -699,7 +704,8 @@ function Move-Pointer {
 # Where Windows says that the window is, as meiga writes it (see
 # `placement_of` in crates/meiga-win/src/window.rs): the rectangle of the
 # window while it is neither maximized nor minimized, and whether it is
-# maximized, also while it is minimized after being maximized.
+# maximized, also while it is minimized after being maximized; and the dots
+# per inch of its monitor, since subphase 7.3.
 function Get-Placement {
     $placement = [Meiga.Tools.SessionCheck+WINDOWPLACEMENT]::new()
     $placement.length = [uint32][Runtime.InteropServices.Marshal]::SizeOf($placement)
@@ -712,6 +718,7 @@ function Get-Placement {
         Y = $rect.Top
         Width = [Math]::Max(1, [long]$rect.Right - $rect.Left)
         Height = [Math]::Max(1, [long]$rect.Bottom - $rect.Top)
+        Dpi = $api::GetDpiForWindow($window)
         Maximized = $placement.showCmd -eq $SW_SHOWMAXIMIZED -or
         ($placement.showCmd -eq $SW_SHOWMINIMIZED -and ($placement.flags -band $WPF_RESTORETOMAXIMIZED) -ne 0)
     }
@@ -823,13 +830,14 @@ function Format-Session($State, [switch]$WindowOnly) {
     $window = Get-Placement
     $lines = [Collections.Generic.List[string]]::new()
     $lines.AddRange([string[]]@(
-            'version = 1'
+            'version = 2'
             ''
             '[window]'
             "x = $($window.X)"
             "y = $($window.Y)"
             "width = $($window.Width)"
             "height = $($window.Height)"
+            "dpi = $($window.Dpi)"
             "maximized = $(Format-Boolean $window.Maximized)"
         ))
     if (-not $WindowOnly) {
@@ -1233,21 +1241,23 @@ try {
     Assert-NoTemporary 'Once the window closed'
     Write-Host "OK: the window that closes right after it moves leaves in the file, at once, where it is, and all the tabs ($(Format-Seconds $after) s after the move); and $exe ends with exit code 0."
 
-    # 11. The second meiga, over a file that is not a session, with only the
-    # tab of the script: it replaces the file. The program of the tab ends
-    # with exit code 0, and closes the tab and the window: the file keeps only
-    # the window.
-    [IO.File]::WriteAllBytes($session, [byte[]](0x6E, 0x6F, 0xFF, 0x0A))
+    # 11. The second meiga, without the file of the first one, whose window
+    # it would restore (ADR 0050), with only the tab of the script: it writes
+    # the file. The program of the tab ends with exit code 0, and closes the
+    # tab and the window: the file keeps only the window. A file that is not
+    # a session, which meiga keeps as a copy since subphase 7.3, is for
+    # check-recovery.ps1.
+    Remove-Item -LiteralPath $session
     Start-Meiga @()
     Move-Pointer
     $state = [pscustomobject]@{ Active = 1; Groups = @(); Tabs = @(New-Tab) }
-    $null = Wait-Session (Format-Session $state) 'At the start, over a file that is not a session'
+    $null = Wait-Session (Format-Session $state) 'At the start of the second meiga'
     $expected = Format-Session $state -WindowOnly
     Invoke-Order 'exit 0' 'end with exit code 0'
     Wait-Exit 'the program of its only tab ended with exit code 0'
     $null = Wait-Session $expected 'After the program of the last tab ended with exit code 0'
     Assert-NoTemporary 'Once the last tab closed the window'
-    Write-Host "OK: meiga replaces a file that is not a session; and when the program of its only tab ends with exit code 0, which closes the tab and the window, the file keeps only the window, and $exe ends with exit code 0."
+    Write-Host "OK: when the program of its only tab ends with exit code 0, which closes the tab and the window, the file keeps only the window, and $exe ends with exit code 0."
 
     # 12. The third meiga, with a green group with a tab. While a message box
     # asks whether to close the first tab, whose program says that it runs a

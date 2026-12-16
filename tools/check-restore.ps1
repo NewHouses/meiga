@@ -20,8 +20,9 @@ more; and a tab of a command line, it checks that:
 
 - the window opens where the file says, with the name of the active tab as
   its title, and only the program of that tab starts, in its folder: nothing
-  else starts in 3 s; and meiga saves the same session, with the default
-  profile for the tab whose profile is gone;
+  else starts in 3 s; and meiga saves the same session, with the dots per
+  inch of the window, and the default profile for the tab whose profile is
+  gone;
 - "Duplicate tab", in the menu that the right button opens on the first tab,
   which waits, opens its copy right after it, which starts at once in its
   folder, while the first tab still waits;
@@ -52,6 +53,9 @@ Then, it checks that:
   window there, with a tab of the default profile;
 - with session = false in config.toml, meiga neither restores the session
   nor writes over it.
+
+A session of version 1, and one saved at other dots per inch, are for
+check-recovery.ps1 (ADR 0051).
 
 It needs PowerShell 7 (pwsh) in the PATH, for the script in the terminal,
 and nobody using the mouse or the keyboard on the window meanwhile. The
@@ -457,10 +461,11 @@ function Assert-NoMore([int]$Count, [int]$Seconds, [string]$What) {
     }
 }
 
-# A window of the session: its rectangle, while it is not maximized, and
-# whether it is maximized.
-function New-Window([int]$X, [int]$Y, [int]$Width, [int]$Height, [bool]$Maximized = $false) {
-    [pscustomobject]@{ X = $X; Y = $Y; Width = $Width; Height = $Height; Maximized = $Maximized }
+# A window of the session: its rectangle, while it is not maximized, whether
+# it is maximized, and the dots per inch of its monitor, if the session has
+# them (subphase 7.3).
+function New-Window([int]$X, [int]$Y, [int]$Width, [int]$Height, [bool]$Maximized = $false, [int]$Dpi = 0) {
+    [pscustomobject]@{ X = $X; Y = $Y; Width = $Width; Height = $Height; Maximized = $Maximized; Dpi = $Dpi }
 }
 
 # A group of the session.
@@ -480,15 +485,16 @@ function New-Tab([string]$Profile, [string]$Command, [string]$Name, [string]$Fol
 function Format-Session($Window, $State, [switch]$WindowOnly) {
     $lines = [Collections.Generic.List[string]]::new()
     $lines.AddRange([string[]]@(
-            'version = 1'
+            'version = 2'
             ''
             '[window]'
             "x = $($Window.X)"
             "y = $($Window.Y)"
             "width = $($Window.Width)"
             "height = $($Window.Height)"
-            "maximized = $(Format-Boolean $Window.Maximized)"
         ))
+    if ($Window.Dpi -gt 0) { $lines.Add("dpi = $($Window.Dpi)") }
+    $lines.Add("maximized = $(Format-Boolean $Window.Maximized)")
     if (-not $WindowOnly) {
         $lines.Add("active = $($State.Active)")
         foreach ($group in $State.Groups) {
@@ -621,7 +627,8 @@ function Stop-Meiga([Diagnostics.Process]$Process, [string]$What) {
 # Where Windows says that the window is, as meiga writes it (see
 # `placement_of` in crates/meiga-win/src/window.rs): the rectangle of the
 # window while it is neither maximized nor minimized, and whether it is
-# maximized, also while it is minimized after being maximized.
+# maximized, also while it is minimized after being maximized; and the dots
+# per inch of its monitor.
 function Get-Placement {
     $placement = [Meiga.Tools.RestoreCheck+WINDOWPLACEMENT]::new()
     $placement.length = [uint32][Runtime.InteropServices.Marshal]::SizeOf($placement)
@@ -631,7 +638,8 @@ function Get-Placement {
     $rect = $placement.rcNormalPosition
     New-Window $rect.Left $rect.Top ($rect.Right - $rect.Left) ($rect.Bottom - $rect.Top) (
         $placement.showCmd -eq $SW_SHOWMAXIMIZED -or
-        ($placement.showCmd -eq $SW_SHOWMINIMIZED -and ($placement.flags -band $WPF_RESTORETOMAXIMIZED) -ne 0))
+        ($placement.showCmd -eq $SW_SHOWMINIMIZED -and ($placement.flags -band $WPF_RESTORETOMAXIMIZED) -ne 0)) (
+        $api::GetDpiForWindow($window))
 }
 
 function Show-Placement($Window) {
@@ -821,10 +829,11 @@ try {
     Assert-Placement $first 'Once the session was restored'
     Wait-Title "Ana's $([char]0x00F1)" 'Once the session was restored'
     Assert-NoMore 1 $quietSeconds 'Once the session was restored'
-    # The tab of the profile that is gone runs the default one, and keeps it.
+    # The tab of the profile that is gone runs the default one, and keeps it;
+    # the window, with the dots per inch of its monitor.
     $restored.Tabs[3].Profile = $profileName
-    Wait-Session (Format-Session $first $restored) 'Once the session was restored'
-    Write-Host "OK: the window opens where session.toml says, with the name of the active tab as its title; only the program of the active tab starts, in its folder, and nothing else in $quietSeconds s; and meiga saves the same session, with the default profile for the tab whose profile is gone."
+    Wait-Session (Format-Session (Get-Placement) $restored) 'Once the session was restored'
+    Write-Host "OK: the window opens where session.toml says, with the name of the active tab as its title; only the program of the active tab starts, in its folder, and nothing else in $quietSeconds s; and meiga saves the same session, with the dots per inch of the window, and the default profile for the tab whose profile is gone."
 
     # 2. "Duplicate tab", in the menu of the first tab, which waits: Down
     # highlights "Rename tab", the first item, and Down again "Duplicate tab".
@@ -983,7 +992,7 @@ try {
     Wait-Report 1 'profile' $userHome 'Over a session with only the window'
     Assert-Placement $only 'Over a session with only the window'
     $fresh = [pscustomobject]@{ Active = 1; Groups = @(); Tabs = @(New-Tab $profileName '' '' '' 0) }
-    $expected = Format-Session $only $fresh
+    $expected = Format-Session (Get-Placement) $fresh
     Stop-Meiga $process 'the window opened over a session with only the window'
     Wait-Session $expected 'Once the window opened over a session with only the window closed'
     Write-Host 'OK: a session with only the window opens the window there, with a tab of the default profile.'
