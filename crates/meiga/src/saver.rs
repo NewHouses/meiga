@@ -182,21 +182,24 @@ fn read_file(path: &Path) -> io::Result<Vec<u8>> {
 
 /// Renames the file at `path`, with something wrong, to a copy next to it,
 /// `session.broken-<date>-<time>.toml`, with the date and the time `now`,
-/// and a number after them if that name is taken; and deletes the oldest
-/// copies, so that only the [`COPIES`] newest stay. Returns the path of the
-/// copy, which is already there although the deleting fails.
+/// and, if a copy of that second is there, the number after the one of the
+/// last of them; and deletes the oldest copies, so that only the [`COPIES`]
+/// newest stay. Returns the path of the copy, which is already there
+/// although the deleting fails.
 fn keep(path: &Path, now: LocalTime) -> io::Result<PathBuf> {
     let folder = path
         .parent()
         .ok_or_else(|| io::Error::from(io::ErrorKind::InvalidInput))?;
-    let stamp = format!(
-        "{:04}{:02}{:02}-{:02}{:02}{:02}",
-        now.year, now.month, now.day, now.hour, now.minute, now.second
-    );
-    let name = (1..)
+    let date = format!("{:04}{:02}{:02}", now.year, now.month, now.day);
+    let time = format!("{:02}{:02}{:02}", now.hour, now.minute, now.second);
+    // After the last copy of the same second, and not in the first name
+    // that is free: once the oldest copies of that second went, their names
+    // would go before the ones of the copies that stay.
+    let after = last_number(folder, &date, &time).saturating_add(1);
+    let name = (after..=u64::MAX)
         .map(|number| match number {
-            1 => format!("{BROKEN}{stamp}.toml"),
-            number => format!("{BROKEN}{stamp}-{number}.toml"),
+            1 => format!("{BROKEN}{date}-{time}.toml"),
+            number => format!("{BROKEN}{date}-{time}-{number}.toml"),
         })
         .find(|name| !folder.join(name).exists())
         .ok_or_else(|| io::Error::from(io::ErrorKind::AlreadyExists))?;
@@ -208,6 +211,22 @@ fn keep(path: &Path, now: LocalTime) -> io::Result<PathBuf> {
 
 /// The start of the name of a copy of a file with something wrong.
 const BROKEN: &str = "session.broken-";
+
+/// The number of the last copy in `folder` of the date `date` and the time
+/// `time`, or 0 without one.
+fn last_number(folder: &Path, date: &str, time: &str) -> u64 {
+    let Ok(entries) = fs::read_dir(folder) else {
+        return 0;
+    };
+    entries
+        .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
+        .filter_map(|name| match order(&name) {
+            Some((of, at, number)) if of == date && at == time => Some(number),
+            _ => None,
+        })
+        .max()
+        .unwrap_or(0)
+}
 
 /// Deletes the oldest copies in `folder` of files with something wrong, so
 /// that only the [`COPIES`] newest stay: `new`, the one just made, and the
@@ -816,7 +835,8 @@ mod tests {
             ]
         );
         // By their numbers, after their dates and times: the copy 10 of a
-        // time goes after the copy 9, and after the one without a number.
+        // time goes after the copy 9, and after the one without a number;
+        // and the new one, after the last one of its time, the 10.
         for name in ["110000", "110000-2", "110000-9", "110000-10"] {
             fs::write(
                 meiga.join(format!("session.broken-20260307-{name}.toml")),
@@ -826,13 +846,13 @@ mod tests {
         }
         assert_eq!(
             break_at(at(11, 0, 0)),
-            "session.broken-20260307-110000-3.toml"
+            "session.broken-20260307-110000-11.toml"
         );
         assert_eq!(
             copies(),
             [
                 "session.broken-20260307-110000-10.toml",
-                "session.broken-20260307-110000-3.toml",
+                "session.broken-20260307-110000-11.toml",
                 "session.broken-20260307-110000-9.toml",
             ]
         );
@@ -840,6 +860,48 @@ mod tests {
         for name in alike {
             assert_eq!(read(&meiga.join(name)), name);
         }
+        drop(file);
+        let _ = fs::remove_dir_all(&folder);
+    }
+
+    #[test]
+    fn the_copies_of_one_second_keep_the_order_in_which_they_were_made() {
+        let folder = folder("second");
+        let meiga = folder.join("meiga");
+        let path = meiga.join(saved::FILE);
+        let file = SessionFile::take(folder.to_str()).unwrap();
+        fs::create_dir_all(&meiga).unwrap();
+        // Five in the same second, as when meiga starts fast: once the first
+        // ones went, a new one does not take their names, which would go
+        // before the ones of the copies that stay.
+        let names: Vec<String> = (1..=5)
+            .map(|number| {
+                fs::write(&path, format!("wrong {number}")).unwrap();
+                broken(&file, at(9, 5, 2)).1
+            })
+            .collect();
+        assert_eq!(
+            names,
+            [
+                "session.broken-20260307-090502.toml",
+                "session.broken-20260307-090502-2.toml",
+                "session.broken-20260307-090502-3.toml",
+                "session.broken-20260307-090502-4.toml",
+                "session.broken-20260307-090502-5.toml",
+            ]
+        );
+        assert_eq!(
+            files(&meiga),
+            [
+                "session.broken-20260307-090502-3.toml",
+                "session.broken-20260307-090502-4.toml",
+                "session.broken-20260307-090502-5.toml",
+            ]
+        );
+        assert_eq!(
+            read(&meiga.join("session.broken-20260307-090502-5.toml")),
+            "wrong 5"
+        );
         drop(file);
         let _ = fs::remove_dir_all(&folder);
     }
