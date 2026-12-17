@@ -1076,6 +1076,16 @@ fn a_cluster_that_grows_to_two_cells_keeps_its_colours_and_styles() {
         looks(&screen.row(0)[..3]),
         looks(&copy(&mut alike).row(0)[..3])
     );
+    // In the last column of the last row, it goes to a row that scrolls in,
+    // whose other cells take the colours of now, as with any wide
+    // character.
+    let mut terminal = Terminal::new(GridSize::new(4, 2));
+    terminal.feed("\r\nabc\x1b[44m\u{2764}\x1b[0m\u{FE0F}".as_bytes());
+    let screen = copy(&mut terminal);
+    assert_eq!(chars(&screen.row(1)[..2]), wide("\u{2764}\u{FE0F}"));
+    let mut alike = Terminal::new(GridSize::new(4, 1));
+    alike.feed(b"\x1b[44mAB\x1b[0m");
+    assert_eq!(looks(screen.row(1)), looks(copy(&mut alike).row(0)));
 }
 
 #[test]

@@ -12,8 +12,6 @@
 //! cells that ConPTY gives it, also when `alacritty_terminal` would give it
 //! others.
 
-use std::mem;
-
 use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::index::{Column, Point};
 use alacritty_terminal::term::cell::{Cell, Flags};
@@ -119,13 +117,16 @@ fn widen(term: &mut Term<Listener>, start: Point, c: Option<char>) {
     if insert {
         Handler::delete_chars(term, 1);
     }
-    let template = mem::replace(&mut term.grid_mut().cursor.template, look(&cell));
-    let written = put_in_place_of(term, cell.c, WIDE);
-    term.grid_mut().cursor.template = template;
-    let Some(at) = written else {
+    // Written with the template of the cursor, as any wide character, so
+    // that what writing it clears, as a row that scrolls in, takes the
+    // colours of now.
+    let Some(at) = put_in_place_of(term, cell.c, WIDE) else {
         return;
     };
-    let target = &mut term.grid_mut()[at];
+    let grid = term.grid_mut();
+    restyle(&mut grid[Point::new(at.line, at.column + 1)], &cell);
+    let target = &mut grid[at];
+    restyle(target, &cell);
     for &before in cell.zerowidth().unwrap_or_default() {
         target.push_zerowidth(before);
     }
@@ -134,22 +135,19 @@ fn widen(term: &mut Term<Listener>, start: Point, c: Option<char>) {
     }
 }
 
-/// A blank cell with the colours, the styles, the colour of the underlines
-/// and the hyperlink of `cell`, as a template to write it again with.
-fn look(cell: &Cell) -> Cell {
+/// Gives `target` the colours, the styles, the colour of the underlines and
+/// the hyperlink of `cell`, and keeps its place: whether it is wide or the
+/// spacer of a wide one, and whether its row wraps.
+fn restyle(target: &mut Cell, cell: &Cell) {
     let place = Flags::WIDE_CHAR
         | Flags::WIDE_CHAR_SPACER
         | Flags::LEADING_WIDE_CHAR_SPACER
         | Flags::WRAPLINE;
-    let mut look = Cell {
-        fg: cell.fg,
-        bg: cell.bg,
-        flags: cell.flags.difference(place),
-        ..Cell::default()
-    };
-    look.set_underline_color(cell.underline_color());
-    look.set_hyperlink(cell.hyperlink());
-    look
+    target.fg = cell.fg;
+    target.bg = cell.bg;
+    target.flags = (target.flags & place) | cell.flags.difference(place);
+    target.set_underline_color(cell.underline_color());
+    target.set_hyperlink(cell.hyperlink());
 }
 
 /// Moves the cursor after the cluster of `cells` cells that starts at
