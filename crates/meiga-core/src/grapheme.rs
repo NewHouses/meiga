@@ -13,8 +13,6 @@
 
 mod tables;
 
-use std::ops::Range;
-
 use tables::{JOIN_RULES, STAGE0, STAGE1, STAGE2, STAGE3};
 
 /// VARIATION SELECTOR-16: the character before it is shown as an emoji,
@@ -113,47 +111,36 @@ impl Cluster {
         true
     }
 
-    /// The width of its characters: their sum, at most 2. It is 0 for a
-    /// cluster of characters without width, such as a combining accent
-    /// alone.
-    pub fn width(&self) -> u8 {
-        self.sum.min(2)
-    }
-
-    /// The cells that it takes in the console of ConPTY: its width, and at
-    /// least one, which every cluster takes there.
+    /// The cells that it takes in the console of ConPTY: the sum of the
+    /// widths of its characters, at most 2, and at least one, which every
+    /// cluster takes there, also one of characters without width, such as a
+    /// combining accent alone.
     pub fn cells(&self) -> u8 {
         self.sum.clamp(1, 2)
     }
-}
-
-/// The clusters of `text`, with the byte range of each one.
-pub fn clusters(text: &str) -> impl Iterator<Item = (Range<usize>, Cluster)> + '_ {
-    let mut chars = text.char_indices().peekable();
-    std::iter::from_fn(move || {
-        let (start, first) = chars.next()?;
-        let mut cluster = Cluster::new(first);
-        let mut end = start + first.len_utf8();
-        while let Some(&(at, c)) = chars.peek() {
-            if !cluster.push(c) {
-                break;
-            }
-            end = at + c.len_utf8();
-            chars.next();
-        }
-        Some((start..end, cluster))
-    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    /// The texts of the clusters of `text`, and the cells of each one.
+    /// The texts of the clusters of `text`, as the terminal splits the text
+    /// that it gets, and the cells of each one.
     fn measure(text: &str) -> Vec<(&str, u8)> {
-        clusters(text)
-            .map(|(range, cluster)| (&text[range], cluster.cells()))
-            .collect()
+        let mut clusters = Vec::new();
+        let mut chars = text.char_indices().peekable();
+        while let Some((start, first)) = chars.next() {
+            let mut cluster = Cluster::new(first);
+            let mut end = start + first.len_utf8();
+            while let Some(&(at, c)) = chars.peek()
+                && cluster.push(c)
+            {
+                end = at + c.len_utf8();
+                chars.next();
+            }
+            clusters.push((&text[start..end], cluster.cells()));
+        }
+        clusters
     }
 
     #[test]
@@ -186,11 +173,25 @@ mod tests {
 
     #[test]
     fn a_cluster_without_width_still_takes_a_cell_of_the_console() {
-        let accent = Cluster::new('\u{301}');
-        assert_eq!((accent.width(), accent.cells()), (0, 1));
+        assert_eq!(cluster_width("\u{301}"), 0);
+        assert_eq!(Cluster::new('\u{301}').cells(), 1);
         let mut space = Cluster::new(' ');
         assert!(space.push('\u{301}'));
-        assert_eq!((space.width(), space.cells()), (1, 1));
+        assert_eq!((cluster_width(" \u{301}"), space.cells()), (1, 1));
+    }
+
+    #[test]
+    fn the_width_of_a_cluster_is_the_sum_of_its_characters_at_most_two() {
+        assert_eq!(cluster_width("e\u{301}"), 1);
+        assert_eq!(cluster_width("\u{2764}"), 1);
+        // VS16 counts as 2.
+        assert_eq!(cluster_width("\u{2764}\u{FE0F}"), 2);
+        assert_eq!(cluster_width("\u{4E2D}\u{301}"), 2);
+        assert_eq!(
+            cluster_width("\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}"),
+            2
+        );
+        assert_eq!(cluster_width(""), 0);
     }
 
     #[test]
