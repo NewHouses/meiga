@@ -1518,6 +1518,77 @@ mod tests {
     }
 
     #[test]
+    fn a_double_underline_has_two_lines_with_a_gap_as_thick_as_them() {
+        // A cell of 9 × 19 pixels, as at a scale of 100 %.
+        let cell = Size::new(9, 19);
+        for (top, thickness, first, second) in [
+            (15, 1, 15, 17),
+            // Too low for the second one: both go higher, so that it fits.
+            (17, 1, 16, 18),
+            (16, 2, 13, 17),
+        ] {
+            let decorations = Decorations {
+                underline: Line { top, thickness },
+                strikeout: Line { top: 9, thickness },
+            };
+            let mut pixels = vec![0; 9 * 19];
+            let mut canvas = Canvas::new(&mut pixels, cell, 9).unwrap();
+            let flags = CellFlags::DOUBLE_UNDERLINE;
+            let area = Rect::new(0, 0, 9, 19);
+            let colors = [FOREGROUND, FOREGROUND];
+            draw_lines(&mut canvas, flags, area, decorations, colors, cell);
+            let rows: Vec<u32> = (0..19)
+                .filter(|&y| pixels[y as usize * 9] == pixel(FOREGROUND))
+                .collect();
+            let expected: Vec<u32> = (first..first + thickness)
+                .chain(second..second + thickness)
+                .collect();
+            assert_eq!(rows, expected, "top {top}, thickness {thickness}");
+        }
+    }
+
+    #[test]
+    fn a_run_of_cells_ends_where_their_colours_or_their_styles_change() {
+        // Red; green; green on blue; and the same, inverse.
+        let mut terminal = Terminal::new(GridSize::new(4, 1));
+        terminal.feed(b"\x1b[31mM\x1b[32mM\x1b[44mM\x1b[7mM");
+        let mut screen = Screen::new();
+        terminal.copy_damage(&mut screen);
+        let fonts = FontSystem::new().unwrap();
+        let mut font = Font::new(&fonts, &FONT_FAMILIES, 12.0, 96).unwrap();
+        let cell = font.cell();
+        let width = 4 * cell.width;
+        let mut pixels = vec![0; (width * cell.height) as usize];
+        let size = Size::new(width, cell.height);
+        let mut canvas = Canvas::new(&mut pixels, size, width as usize).unwrap();
+        let mut run = Vec::new();
+        let palette = screen.palette();
+        draw_row(
+            &mut canvas,
+            &mut font,
+            &mut run,
+            screen.row(0),
+            0..4,
+            0,
+            palette,
+        );
+        let [red, green, blue] = [1, 2, 4].map(|index| pixel(palette.colors[index]));
+        // The pixels of the cell at `column`, and its top-left corner.
+        let cell_pixels = |column: u32| -> Vec<u32> {
+            (0..cell.height)
+                .flat_map(|y| {
+                    let start = (y * width + column * cell.width) as usize;
+                    pixels[start..start + cell.width as usize].to_vec()
+                })
+                .collect()
+        };
+        assert!(cell_pixels(0).contains(&red));
+        assert!(cell_pixels(1).contains(&green) && !cell_pixels(1).contains(&red));
+        assert_eq!(cell_pixels(2)[0], blue);
+        assert_eq!(cell_pixels(3)[0], green);
+    }
+
+    #[test]
     fn underlines_take_their_own_colour_and_the_strikeout_the_one_of_the_text() {
         // Underlined in red; in green, which is all that changes; in the
         // colour of the text, with inverse; and only struck out, with the

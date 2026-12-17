@@ -369,15 +369,13 @@ impl Frames {
         let renewed = text::renew_clusters();
         let bounds = Rect::from_size(self.surface.size());
         let damage = &mut self.damage;
-        self.due = scene.update(window, now, &mut |area| {
+        let due = scene.update(window, now, &mut |area| {
             let area = area.intersection(bounds);
             if !area.is_empty() {
                 damage.add(area);
             }
         });
-        if !renewed && text::clusters_full() {
-            self.due = Some(now);
-        }
+        self.due = due_after(due, now, renewed, text::clusters_full());
     }
 
     /// While the window is minimized, does what cannot wait in the scene,
@@ -454,4 +452,32 @@ fn log(trace: &mut Option<Trace>, record: &Record<'_>) -> Result<(), HandlerErro
             .map_err(|error| format!("Cannot write the frame log: {error}"))?;
     }
     Ok(())
+}
+
+/// When the scene has to be brought up to date again, after an update at
+/// `now` that emptied the table of grapheme clusters before it (`renewed`),
+/// or not, and that left it `full`: at once, to empty it, if it filled up
+/// in this update; otherwise, when the scene asked, `due`.
+fn due_after(due: Option<Instant>, now: Instant, renewed: bool, full: bool) -> Option<Instant> {
+    if full && !renewed { Some(now) } else { due }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_table_of_clusters_that_fills_up_asks_for_the_next_frame_at_once() {
+        let now = Instant::now();
+        let later = now + Duration::from_secs(1);
+        assert_eq!(due_after(Some(later), now, false, true), Some(now));
+        assert_eq!(due_after(None, now, false, true), Some(now));
+        // Emptied before this update, it filled up again: the scene shows
+        // more clusters than fit, and it does not ask again.
+        assert_eq!(due_after(Some(later), now, true, true), Some(later));
+        assert_eq!(due_after(None, now, true, true), None);
+        // Not full: when the scene asked.
+        assert_eq!(due_after(Some(later), now, false, false), Some(later));
+        assert_eq!(due_after(None, now, true, false), None);
+    }
 }
