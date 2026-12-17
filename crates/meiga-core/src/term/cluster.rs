@@ -12,7 +12,7 @@
 //! cells that ConPTY gives it, also when `alacritty_terminal` would give it
 //! others.
 
-use alacritty_terminal::grid::Dimensions;
+use alacritty_terminal::grid::{Dimensions, Grid};
 use alacritty_terminal::index::{Column, Point};
 use alacritty_terminal::term::cell::{Cell, Flags};
 use alacritty_terminal::term::{Term, TermMode};
@@ -31,31 +31,38 @@ const NARROW: char = '\u{c0}';
 const WIDE: char = '\u{3000}';
 
 /// Writes `c` at the cursor, as the console of ConPTY does.
+#[inline]
 pub(super) fn write(term: &mut Term<Listener>, c: char) {
-    if !join(term, c) {
+    let ascii = matches!(c, ' '..='~');
+    // The quick way for most text: most characters only join a cluster
+    // that ends in a prepended character, and such a cluster starts with
+    // one.
+    let alone = (ascii || grapheme::joins_only_prepended(c)) && !after_prepended(term);
+    if alone && ascii {
+        // Printable ASCII takes one cell, in ConPTY and in
+        // `alacritty_terminal`.
+        Handler::input(term, c);
+    } else if alone || !join(term, c) {
         put(term, c, Cluster::new(c).cells());
     }
 }
 
-/// Adds `c` to the cluster of the cell before the cursor, in the same row,
-/// if the rules join them, and moves the cursor after the cluster. Returns
-/// whether they do.
+/// Where the cell is whose cluster the character at the cursor may join:
+/// the one before the cursor, in the same row, or the left half of a wide
+/// character before its right half.
 ///
 /// After the last column, the cursor stays on the last cell, and that is
 /// the cell before the next character: ConPTY measures the text of a write
 /// whole, so a character that comes with the one in the last column joins
 /// it (one that came in another write would go to the next row, but the
 /// writes of the program do not reach the terminal).
-fn join(term: &mut Term<Listener>, c: char) -> bool {
-    let grid = term.grid();
+#[inline]
+fn before_cursor(grid: &Grid<Cell>) -> Option<Point> {
     let cursor = grid.cursor.point;
-    let before = if grid.cursor.input_needs_wrap {
-        Some(cursor.column.0)
+    let mut column = if grid.cursor.input_needs_wrap {
+        cursor.column.0
     } else {
-        cursor.column.0.checked_sub(1)
-    };
-    let Some(mut column) = before else {
-        return false;
+        cursor.column.0.checked_sub(1)?
     };
     let row = &grid[cursor.line];
     if column > 0
@@ -64,11 +71,30 @@ fn join(term: &mut Term<Listener>, c: char) -> bool {
     {
         column -= 1;
     }
-    let cell = &row[Column(column)];
-    // Two ASCII characters never join: the quick way out for most text.
-    if c.is_ascii() && cell.c.is_ascii() && cell.extra.is_none() {
+    Some(Point::new(cursor.line, Column(column)))
+}
+
+/// Whether the cluster of the cell [`before_cursor`] starts with a
+/// prepended character, such as U+0600: only such a cluster can end in
+/// one, as a prepended character only joins another one.
+#[inline]
+fn after_prepended(term: &Term<Listener>) -> bool {
+    let grid = term.grid();
+    before_cursor(grid).is_some_and(|point| {
+        let c = grid[point].c;
+        !c.is_ascii() && grapheme::is_prepended(c)
+    })
+}
+
+/// Adds `c` to the cluster of the cell [`before_cursor`], if the rules
+/// join them, and moves the cursor after the cluster. Returns whether they
+/// do.
+fn join(term: &mut Term<Listener>, c: char) -> bool {
+    let grid = term.grid();
+    let Some(start) = before_cursor(grid) else {
         return false;
-    }
+    };
+    let cell = &grid[start];
     // A tab is blank in the console.
     let base = if cell.c == '\t' { ' ' } else { cell.c };
     let mut cluster = Cluster::new(base);
@@ -81,7 +107,6 @@ fn join(term: &mut Term<Listener>, c: char) -> bool {
     }
     let wide = cell.flags.contains(Flags::WIDE_CHAR);
     let replaced = replaces_last(base, joined);
-    let start = Point::new(cursor.line, Column(column));
     if cluster.cells() == 2 && !wide {
         widen(term, start, replaced, c);
     } else {

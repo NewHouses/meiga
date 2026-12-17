@@ -1135,6 +1135,41 @@ fn a_character_that_joins_the_last_column_leaves_the_cursor_there() {
 }
 
 #[test]
+fn most_characters_join_only_a_cluster_that_ends_in_a_prepended_one() {
+    // Measured with the ConPTY that meiga ships, in its mode of graphemes:
+    // the column of the cursor after each one. Any character joins a
+    // prepended one, as U+0600 or U+0D4E, also after a wide cluster; after
+    // an Indic linker, only a consonant does.
+    let samples = [
+        ("\u{600}a", 1),
+        ("\u{D4E}\u{D4E}a", 2),
+        ("a\u{600}b", 2),
+        ("\u{4E2D}\u{94D}a", 3),
+        ("#\u{FE0F}a", 3),
+        ("\u{600}\u{4E2D}", 2),
+        ("\u{600}\u{E9}a", 2),
+        ("\u{D4E}\u{D4E}\u{4E2D}", 2),
+        ("\u{4E2D}\u{600}\u{4E2D}", 4),
+        ("\u{2500}\u{600}\u{2500}", 2),
+        ("\u{2588}\u{2588}", 2),
+        ("\u{2764}\u{4E2D}", 3),
+    ];
+    for (text, column) in samples {
+        assert_eq!(column_after(&[text]), column, "{text:?}");
+        let pieces: Vec<String> = text.chars().map(String::from).collect();
+        let pieces: Vec<&str> = pieces.iter().map(String::as_str).collect();
+        assert_eq!(column_after(&pieces), column, "{text:?} in pieces");
+    }
+    // Also in the last column, with the cursor on it.
+    let mut terminal = Terminal::new(GridSize::new(4, 2));
+    terminal.feed("abc\u{600}aX".as_bytes());
+    assert_eq!(joined(&terminal, 0, 3), ['a']);
+    let screen = copy(&mut terminal);
+    assert_eq!(screen.row(1)[0].char, CellChar::Narrow('X'.into()));
+    assert_eq!((screen.cursor().row, screen.cursor().column), (1, 1));
+}
+
+#[test]
 fn a_cluster_keeps_at_most_its_first_characters() {
     let mut terminal = Terminal::new(GridSize::new(6, 2));
     let accents: String = std::iter::repeat_n('\u{301}', 40).collect();

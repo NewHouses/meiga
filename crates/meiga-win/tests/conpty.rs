@@ -708,6 +708,12 @@ fn clusters() -> Vec<String> {
         "\u{1100}\u{1161}\u{11A8}",
         "\u{915}\u{94D}\u{937}\u{93F}",
         "\u{E01}\u{E33}",
+        // Prepended characters, which any character joins, also a wide
+        // one; and an Indic linker, which only a consonant joins.
+        "\u{600}a",
+        "\u{D4E}\u{D4E}a",
+        "\u{600}\u{4E2D}",
+        "\u{4E2D}\u{94D}a",
     ]
     .map(str::to_owned)
     .to_vec();

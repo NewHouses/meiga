@@ -8,8 +8,9 @@
 //! from UAX #29 on purpose: the rules look at two characters at a time,
 //! with a state of one bit, so any pictograph joins a ZWJ before it, any
 //! regional indicator joins one before it until a pair ends, and any
-//! character joins an Indic linker before it. A cluster takes the sum of
-//! the widths of its characters, VS16 as 2, at most 2.
+//! consonant joins an Indic linker before it, whatever comes before the
+//! linker. A cluster takes the sum of the widths of its characters, VS16
+//! as 2, at most 2.
 
 mod tables;
 
@@ -77,6 +78,26 @@ fn added_width(c: char) -> u8 {
 /// has width, or is VS16.
 pub fn adds_width(c: char) -> bool {
     added_width(c) > 0
+}
+
+/// The class of most characters, such as letters, digits, CJK or box
+/// drawing, in the rules: only a prepended character joins them.
+const OTHER: u32 = 0;
+
+/// The class of the prepended characters, such as U+0600: any character but
+/// a control joins one before it, and they only join another one.
+const PREPEND: u32 = 4;
+
+/// Whether `c` only joins a cluster that ends in a prepended character, as
+/// most characters do, such as letters, digits, CJK or box drawing.
+pub fn joins_only_prepended(c: char) -> bool {
+    Props::of(c).class() == OTHER
+}
+
+/// Whether `c` is a prepended character, such as U+0600: a cluster that
+/// ends in one starts with one.
+pub fn is_prepended(c: char) -> bool {
+    Props::of(c).class() == PREPEND
 }
 
 /// A grapheme cluster measured one character at a time, as the text
@@ -245,6 +266,37 @@ mod tests {
                 assert!(!Cluster::new(a).push(b), "{a:?} {b:?}");
             }
         }
+    }
+
+    #[test]
+    fn most_characters_only_join_a_prepended_one_which_only_joins_another_one() {
+        // The terminal skips the rules for them after any other cluster.
+        for state in JOIN_RULES {
+            for (class, rules) in (0..).zip(state) {
+                for next in [OTHER, PREPEND] {
+                    let joins = (rules >> (2 * next)) & 3 != ENDS;
+                    assert_eq!(joins, class == PREPEND || class >= 14, "{class} {next}");
+                }
+            }
+        }
+        // No character has the classes 14 and 15, which only fill the
+        // tables.
+        for c in '\0'..=char::MAX {
+            assert!(Props::of(c).class() < 14, "{c:?}");
+        }
+    }
+
+    #[test]
+    fn the_classes_that_the_terminal_looks_at() {
+        for c in ['a', '\u{E9}', '\u{4E2D}', '\u{2500}', '\u{2588}'] {
+            assert!(joins_only_prepended(c), "{c:?}");
+        }
+        let others = ['\u{301}', '\u{200D}', '\u{2764}', '\u{1F1E6}', '\u{600}'];
+        for c in others.into_iter().chain(['\u{915}', '\u{94D}', '\u{1100}']) {
+            assert!(!joins_only_prepended(c), "{c:?}");
+        }
+        assert!(is_prepended('\u{600}') && is_prepended('\u{D4E}'));
+        assert!(!is_prepended('a') && !is_prepended('\u{301}'));
     }
 
     #[test]
