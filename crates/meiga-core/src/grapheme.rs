@@ -73,6 +73,12 @@ fn added_width(c: char) -> u8 {
     if c == EMOJI_PRESENTATION { 2 } else { width(c) }
 }
 
+/// Whether `c` adds to the width of the cluster that it joins: whether it
+/// has width, or is VS16.
+pub fn adds_width(c: char) -> bool {
+    added_width(c) > 0
+}
+
 /// A grapheme cluster measured one character at a time, as the text
 /// arrives: what the rules need of its last character, and the sum of the
 /// widths of all of them.

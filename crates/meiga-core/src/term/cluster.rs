@@ -20,7 +20,7 @@ use alacritty_terminal::vte::ansi::Handler;
 use unicode_width::UnicodeWidthChar;
 
 use super::Listener;
-use crate::grapheme::Cluster;
+use crate::grapheme::{self, Cluster};
 use crate::text::MAX_CLUSTER;
 
 /// Characters that `alacritty_terminal` measures as one cell and as two,
@@ -79,8 +79,12 @@ fn join(term: &mut Term<Listener>, c: char) -> bool {
     if !cluster.push(c) {
         return false;
     }
-    let keep = joined.len() + 1 < MAX_CLUSTER;
     let wide = cell.flags.contains(Flags::WIDE_CHAR);
+    // Past the limit, the cell only keeps a character that makes a narrow
+    // cluster wider, two at most, as the second one makes it wide: so the
+    // cluster, measured again from its cell as the next character comes,
+    // has the width that ConPTY gives it.
+    let keep = joined.len() + 1 < MAX_CLUSTER || (!wide && grapheme::adds_width(c));
     let start = Point::new(cursor.line, Column(column));
     if cluster.cells() == 2 && !wide {
         widen(term, start, keep.then_some(c));

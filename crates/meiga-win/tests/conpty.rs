@@ -661,9 +661,10 @@ fn the_conpty_passes_what_the_shell_says_unchanged() {
     assert!(text.contains(&expected), "{expected:?} is not in {text:?}");
 }
 
-/// What [`measurer`] writes, each one in a row of its own, after its number:
-/// grapheme clusters of every kind, which the ConPTY of meiga measures by
-/// graphemes (ADR 0052).
+/// What [`measurer`] writes, each one in a row of its own, after its number,
+/// or at the start of the next row, if it starts with a line break: grapheme
+/// clusters of every kind, which the ConPTY of meiga measures by graphemes
+/// (ADR 0052).
 fn clusters() -> Vec<String> {
     let accents: String = std::iter::repeat_n('\u{301}', 40).collect();
     let mut clusters: Vec<String> = [
@@ -710,16 +711,25 @@ fn clusters() -> Vec<String> {
     ]
     .map(str::to_owned)
     .to_vec();
-    // Longer than what a cell keeps.
+    // Longer than what a cell keeps: after the limit, the characters that
+    // make it wider still count, also as the next one joins it; and one
+    // that starts a row, without a cell before it.
     clusters.push(format!("e{accents}"));
     clusters.push(format!("\u{2764}{accents}\u{FE0F}"));
+    clusters.push(format!("\u{2764}{accents}\u{FE0F}\u{301}"));
+    clusters.push(format!("e{accents}\u{903}\u{301}"));
+    clusters.push(format!("\r\n\u{301}{accents}\u{903}\u{903}"));
     clusters
 }
 
 #[test]
 fn each_cluster_takes_in_meiga_the_cells_that_the_conpty_gives_it() {
     let clusters = clusters();
-    let rows = u16::try_from(clusters.len()).unwrap() + 12;
+    let breaks = clusters
+        .iter()
+        .filter(|cluster| cluster.starts_with("\r\n"))
+        .count();
+    let rows = u16::try_from(clusters.len() + breaks).unwrap() + 12;
     let size = GridSize::new(100, rows);
     let (_pty, mut transcript) = spawn_helper_sized(&bundled(), "measurer", size);
     transcript.wait_for("measurer-done");
@@ -744,11 +754,14 @@ fn each_cluster_takes_in_meiga_the_cells_that_the_conpty_gives_it() {
         // runs the helper, after what it says: in ASCII, one cell for each
         // byte.
         let number = format!("{index:02}:");
-        let (row, start) = shown
+        let (mut row, mut start) = shown
             .iter()
             .enumerate()
             .find_map(|(row, text)| Some((row, text.find(&number)? + number.len())))
             .unwrap_or_else(|| panic!("{number} is not on the screen: {shown:?}"));
+        if cluster.starts_with("\r\n") {
+            (row, start) = (row + 1, 0);
+        }
         let cells = screen.row(u16::try_from(row).unwrap());
         // The X after the cluster, where ConPTY had the cursor, and no blank
         // cell between them: ConPTY and meiga gave it the same cells.

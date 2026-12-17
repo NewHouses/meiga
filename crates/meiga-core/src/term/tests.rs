@@ -1098,11 +1098,47 @@ fn a_cluster_keeps_at_most_its_first_characters() {
         CellChar::Narrow(Grapheme::new(&format!("e{kept}")))
     );
     assert_eq!(screen.cursor().column, 2);
-    // The characters that it does not keep still make it wide.
+    // After them, one that makes it wider is kept, but not drawn.
     let mut terminal = Terminal::new(GridSize::new(6, 2));
     terminal.feed(format!("\u{2764}{accents}\u{FE0F}").as_bytes());
+    assert_eq!(joined(&terminal, 0, 0).last(), Some(&'\u{FE0F}'));
     let screen = copy(&mut terminal);
     assert_eq!(chars(&screen.row(0)[..2]), wide(&format!("\u{2764}{kept}")));
+    assert_eq!(screen.cursor().column, 2);
+}
+
+#[test]
+fn past_its_limit_a_cluster_keeps_the_characters_that_make_it_wider() {
+    // Measured with the ConPTY that meiga ships, in its mode of graphemes.
+    let accents: String = std::iter::repeat_n('\u{301}', 40).collect();
+    let samples = [
+        (format!("\u{2764}{accents}\u{FE0F}\u{301}"), 2),
+        (format!("e{accents}\u{903}\u{301}"), 2),
+        (format!("\u{301}{accents}\u{903}"), 1),
+        (format!("\u{301}{accents}\u{903}\u{903}"), 2),
+    ];
+    for (text, column) in &samples {
+        assert_eq!(column_after(&[text]), *column, "{text:?}");
+        // The next character goes after the cluster.
+        let mut terminal = Terminal::new(GridSize::new(6, 2));
+        terminal.feed(format!("{text}X").as_bytes());
+        let cells = first_row(&mut terminal);
+        assert_eq!(
+            cells[usize::from(*column)],
+            CellChar::Narrow('X'.into()),
+            "{text:?}"
+        );
+    }
+    // Two at most, as the second one makes it wide: the cell of a wide one
+    // keeps no more.
+    let mut terminal = Terminal::new(GridSize::new(6, 2));
+    let more = "\u{903}\u{903}\u{FE0F}\u{903}";
+    terminal.feed(format!("\u{301}{accents}{more}").as_bytes());
+    assert_eq!(joined(&terminal, 0, 0).len(), text::MAX_CLUSTER + 1);
+    // They are kept, but not drawn: the cell shows the first characters.
+    let screen = copy(&mut terminal);
+    let kept = &accents[..'\u{301}'.len_utf8() * (text::MAX_CLUSTER - 1)];
+    assert_eq!(chars(&screen.row(0)[..2]), wide(&format!("\u{301}{kept}")));
     assert_eq!(screen.cursor().column, 2);
 }
 

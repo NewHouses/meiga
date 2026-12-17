@@ -24,8 +24,10 @@ use crate::grapheme;
 /// purpose.
 pub const MAX_CLUSTERS: usize = 4096;
 
-/// The most characters of a cluster that a cell keeps (ADR 0052): the ones
-/// after are not kept, but they still count for its width.
+/// The most characters of a cluster that a cell keeps and draws (ADR 0052).
+/// After them, a cell of the terminal only keeps the ones that make it
+/// wider, two at most, so that the cluster has the width that ConPTY gives
+/// it; the others are not kept, and add nothing to its width.
 pub const MAX_CLUSTER: usize = 32;
 
 /// The first number of a cluster: the ones below are characters.
