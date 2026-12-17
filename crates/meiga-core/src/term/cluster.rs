@@ -12,9 +12,11 @@
 //! cells that ConPTY gives it, also when `alacritty_terminal` would give it
 //! others.
 
+use std::mem;
+
 use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::index::{Column, Point};
-use alacritty_terminal::term::cell::Flags;
+use alacritty_terminal::term::cell::{Cell, Flags};
 use alacritty_terminal::term::{Term, TermMode};
 use alacritty_terminal::vte::ansi::Handler;
 use unicode_width::UnicodeWidthChar;
@@ -101,6 +103,11 @@ fn join(term: &mut Term<Listener>, c: char) -> bool {
 /// Writes the cluster of one cell at `start` again, as a wide character,
 /// with `c` added to it: it takes two cells from there, or goes to the next
 /// row if it does not fit at the end of this one, as any wide character.
+///
+/// Both cells take the colours and the styles of the cluster, which a
+/// character that joins it does not change, as when it does not make it
+/// wider; Windows Terminal draws it with them too, those of its first
+/// column.
 fn widen(term: &mut Term<Listener>, start: Point, c: Option<char>) {
     let cell = term.grid()[start].clone();
     let insert = term.mode().contains(TermMode::INSERT);
@@ -112,7 +119,10 @@ fn widen(term: &mut Term<Listener>, start: Point, c: Option<char>) {
     if insert {
         Handler::delete_chars(term, 1);
     }
-    let Some(at) = put_in_place_of(term, cell.c, WIDE) else {
+    let template = mem::replace(&mut term.grid_mut().cursor.template, look(&cell));
+    let written = put_in_place_of(term, cell.c, WIDE);
+    term.grid_mut().cursor.template = template;
+    let Some(at) = written else {
         return;
     };
     let target = &mut term.grid_mut()[at];
@@ -122,6 +132,24 @@ fn widen(term: &mut Term<Listener>, start: Point, c: Option<char>) {
     if let Some(c) = c {
         target.push_zerowidth(c);
     }
+}
+
+/// A blank cell with the colours, the styles, the colour of the underlines
+/// and the hyperlink of `cell`, as a template to write it again with.
+fn look(cell: &Cell) -> Cell {
+    let place = Flags::WIDE_CHAR
+        | Flags::WIDE_CHAR_SPACER
+        | Flags::LEADING_WIDE_CHAR_SPACER
+        | Flags::WRAPLINE;
+    let mut look = Cell {
+        fg: cell.fg,
+        bg: cell.bg,
+        flags: cell.flags.difference(place),
+        ..Cell::default()
+    };
+    look.set_underline_color(cell.underline_color());
+    look.set_hyperlink(cell.hyperlink());
+    look
 }
 
 /// Moves the cursor after the cluster of `cells` cells that starts at

@@ -1057,6 +1057,28 @@ fn a_cluster_that_grows_to_two_cells_is_written_again_as_a_wide_one() {
 }
 
 #[test]
+fn a_cluster_that_grows_to_two_cells_keeps_its_colours_and_styles() {
+    // Red on blue and underlined in yellow, and the VS16 green.
+    let mut terminal = Terminal::new(GridSize::new(6, 2));
+    terminal.feed("\x1b[31;44;4;58;5;3m\u{2764}\x1b[0;32m\u{FE0F}x".as_bytes());
+    let screen = copy(&mut terminal);
+    let looks = |cells: &[Cell]| -> Vec<_> {
+        cells
+            .iter()
+            .map(|cell| (cell.fg, cell.bg, cell.underline, cell.flags))
+            .collect()
+    };
+    // Both halves, as a character written as the heart; and what follows,
+    // as one written now.
+    let mut alike = Terminal::new(GridSize::new(6, 2));
+    alike.feed(b"\x1b[31;44;4;58;5;3mAB\x1b[0;32mx");
+    assert_eq!(
+        looks(&screen.row(0)[..3]),
+        looks(&copy(&mut alike).row(0)[..3])
+    );
+}
+
+#[test]
 fn a_cluster_that_grows_in_the_last_column_goes_to_the_next_row() {
     let mut terminal = Terminal::new(GridSize::new(4, 2));
     terminal.feed("abc\u{2764}\u{FE0F}".as_bytes());
