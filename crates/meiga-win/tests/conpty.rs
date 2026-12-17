@@ -20,12 +20,15 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use meiga_core::geometry::GridSize;
+use meiga_core::term::{Screen, Terminal};
+use meiga_core::text::CellChar;
 use meiga_win::conpty::{self, Command, Conpty, Input, Output, Priority, Pty, Source};
 use meiga_win::{Error, profiles};
 use windows_sys::Win32::Foundation::{TRUE, WAIT_OBJECT_0};
 use windows_sys::Win32::System::Console::{
-    CTRL_CLOSE_EVENT, ENABLE_PROCESSED_OUTPUT, ENABLE_VIRTUAL_TERMINAL_PROCESSING, GetConsoleMode,
-    GetStdHandle, STD_OUTPUT_HANDLE, SetConsoleCtrlHandler, SetConsoleMode,
+    CONSOLE_SCREEN_BUFFER_INFO, CTRL_CLOSE_EVENT, ENABLE_PROCESSED_OUTPUT,
+    ENABLE_VIRTUAL_TERMINAL_PROCESSING, GetConsoleMode, GetConsoleScreenBufferInfo, GetStdHandle,
+    STD_OUTPUT_HANDLE, SetConsoleCtrlHandler, SetConsoleMode,
 };
 use windows_sys::Win32::System::JobObjects::{
     AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
@@ -228,10 +231,12 @@ fn spawn(conpty: &Conpty, command_line: &str) -> (Pty, Transcript) {
 }
 
 fn spawn_command(conpty: &Conpty, command: &Command<'_>) -> (Pty, Transcript) {
+    spawn_sized(conpty, command, GridSize::new(80, 25))
+}
+
+fn spawn_sized(conpty: &Conpty, command: &Command<'_>, size: GridSize) -> (Pty, Transcript) {
     let (sender, events) = mpsc::channel();
-    let pty = conpty
-        .spawn(command, GridSize::new(80, 25), Channel(sender))
-        .unwrap();
+    let pty = conpty.spawn(command, size, Channel(sender)).unwrap();
     let transcript = Transcript {
         events,
         output: Vec::new(),
@@ -656,6 +661,113 @@ fn the_conpty_passes_what_the_shell_says_unchanged() {
     assert!(text.contains(&expected), "{expected:?} is not in {text:?}");
 }
 
+/// What [`measurer`] writes, each one in a row of its own, after its number:
+/// grapheme clusters of every kind, which the ConPTY of meiga measures by
+/// graphemes (ADR 0052).
+fn clusters() -> Vec<String> {
+    let accents: String = std::iter::repeat_n('\u{301}', 40).collect();
+    let mut clusters: Vec<String> = [
+        "abc",
+        // CJK, fullwidth and ambiguous.
+        "\u{4E2D}\u{6587}",
+        "\u{FF21}",
+        "\u{B1}\u{B0}",
+        // Emoji, with skin tones, joined, flags, and alone.
+        "\u{1F600}",
+        "\u{1F44D}\u{1F3FD}",
+        "\u{261D}\u{1F3FD}",
+        "\u{1F3FD}",
+        "\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}",
+        "\u{1F3F3}\u{FE0F}\u{200D}\u{1F308}",
+        "\u{1F469}\u{1F3FF}\u{200D}\u{1F4BB}",
+        "\u{1F1EC}\u{1F1F1}",
+        "\u{1F1EC}\u{1F1F1}\u{1F1EA}\u{1F1F8}",
+        "\u{1F1EC}\u{1F1F1}\u{1F1EA}",
+        "x\u{1F44D}\u{1F3FD}y",
+        // As text and as emoji.
+        "\u{2764}",
+        "\u{2764}\u{FE0F}",
+        "\u{26A0}\u{FE0F}",
+        "\u{1F600}\u{FE0E}",
+        "\u{A9}\u{FE0F}",
+        "#\u{FE0F}",
+        "1\u{FE0F}\u{20E3}",
+        // Combining marks, also after a wide character and at the start.
+        "e\u{301}",
+        "a\u{301}\u{323}\u{30A}",
+        "e\u{323}\u{302}",
+        "\u{4E2D}\u{301}",
+        "\u{301}",
+        // Characters without width.
+        "\u{200B}x",
+        "\u{FEFF}a",
+        "\u{200D}",
+        "a\u{200D}\u{1F6D1}",
+        // Hangul in jamo, a Devanagari conjunct, and Thai.
+        "\u{1100}\u{1161}\u{11A8}",
+        "\u{915}\u{94D}\u{937}\u{93F}",
+        "\u{E01}\u{E33}",
+    ]
+    .map(str::to_owned)
+    .to_vec();
+    // Longer than what a cell keeps.
+    clusters.push(format!("e{accents}"));
+    clusters.push(format!("\u{2764}{accents}\u{FE0F}"));
+    clusters
+}
+
+#[test]
+fn each_cluster_takes_in_meiga_the_cells_that_the_conpty_gives_it() {
+    let clusters = clusters();
+    let rows = u16::try_from(clusters.len()).unwrap() + 12;
+    let size = GridSize::new(100, rows);
+    let (_pty, mut transcript) = spawn_helper_sized(&bundled(), "measurer", size);
+    transcript.wait_for("measurer-done");
+    let text = transcript.text();
+    let measured: Vec<usize> = text
+        .split("measured:")
+        .nth(1)
+        .and_then(|rest| rest.split(['\r', '\n']).next())
+        .unwrap_or_else(|| panic!("no columns in {text:?}"))
+        .split(',')
+        .map(|column| column.parse().unwrap())
+        .collect();
+    assert_eq!(measured.len(), clusters.len());
+    // The terminal of meiga, with what ConPTY wrote.
+    let mut terminal = Terminal::new(size);
+    terminal.feed(&transcript.output);
+    let mut screen = Screen::new();
+    terminal.copy_damage(&mut screen);
+    let shown: Vec<String> = (0..rows).map(|row| screen.row_text(row)).collect();
+    for (index, (cluster, &column)) in clusters.iter().zip(&measured).enumerate() {
+        // The first one is in the row where the test runner says that it
+        // runs the helper, after what it says: in ASCII, one cell for each
+        // byte.
+        let number = format!("{index:02}:");
+        let (row, start) = shown
+            .iter()
+            .enumerate()
+            .find_map(|(row, text)| Some((row, text.find(&number)? + number.len())))
+            .unwrap_or_else(|| panic!("{number} is not on the screen: {shown:?}"));
+        let cells = screen.row(u16::try_from(row).unwrap());
+        // The X after the cluster, where ConPTY had the cursor, and no blank
+        // cell between them: ConPTY and meiga gave it the same cells.
+        assert_eq!(
+            cells.get(column).map(|cell| cell.char),
+            Some(CellChar::Narrow('X'.into())),
+            "{cluster:?} ends in column {column} for ConPTY, and meiga shows {:?}",
+            shown[row]
+        );
+        assert!(
+            cells[start..column]
+                .iter()
+                .all(|cell| cell.char != CellChar::Blank),
+            "{cluster:?} ends in column {column} for ConPTY, and meiga shows {:?}",
+            shown[row]
+        );
+    }
+}
+
 /// Sends with each block of output the priority of the reader thread, which
 /// it reads on that thread, as it gives the block.
 struct Priorities(Sender<(i32, Vec<u8>)>);
@@ -951,12 +1063,18 @@ fn helper() {
         Ok("exiter") => exiter(),
         Ok("titler") => titler(),
         Ok("marker") => marker(),
+        Ok("measurer") => measurer(),
         _ => {}
     }
 }
 
 /// Runs `role` of [`helper`] in a session.
 fn spawn_helper(conpty: &Conpty, role: &str) -> (Pty, Transcript) {
+    spawn_helper_sized(conpty, role, GridSize::new(80, 25))
+}
+
+/// Runs `role` of [`helper`] in a session of `size`.
+fn spawn_helper_sized(conpty: &Conpty, role: &str, size: GridSize) -> (Pty, Transcript) {
     let mut environment = profiles::environment();
     environment.set(HELPER, role);
     let block = environment.block();
@@ -968,7 +1086,7 @@ fn spawn_helper(conpty: &Conpty, role: &str) -> (Pty, Transcript) {
         preferred: None,
         environment: Some(&block),
     };
-    spawn_command(conpty, &command)
+    spawn_sized(conpty, &command, size)
 }
 
 /// A program that, when its console closes, starts another one in it, as
@@ -1042,6 +1160,39 @@ fn titler() {
 fn marker() {
     write_sequences(SHELL);
     println!("marker-done");
+}
+
+/// A program that writes [`clusters`], each one in a row of its own after
+/// its number, and then the column where its console had the cursor after
+/// each one: the cells that ConPTY gives them, from the start of the row.
+fn measurer() {
+    write_sequences("");
+    let columns: Vec<String> = clusters()
+        .iter()
+        .enumerate()
+        .map(|(index, cluster)| {
+            // In one write: ConPTY measures the text of each write whole.
+            print!("{index:02}:{cluster}");
+            io::stdout().flush().unwrap();
+            let column = cursor_column();
+            print!("X\r\n");
+            column.to_string()
+        })
+        .collect();
+    println!("measured:{}", columns.join(","));
+    println!("measurer-done");
+}
+
+/// The column of the cursor of the console of this program.
+fn cursor_column() -> i16 {
+    // SAFETY: the handle of the output of this process, which is the
+    // console of its session, and the information that the call writes.
+    unsafe {
+        let output = GetStdHandle(STD_OUTPUT_HANDLE);
+        let mut information: CONSOLE_SCREEN_BUFFER_INFO = mem::zeroed();
+        assert_ne!(GetConsoleScreenBufferInfo(output, &mut information), 0);
+        information.dwCursorPosition.X
+    }
 }
 
 /// Writes `text` with the processing of virtual terminal sequences turned
