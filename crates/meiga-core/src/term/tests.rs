@@ -19,6 +19,7 @@ const fn narrow(char: char) -> Cell {
         char: CellChar::Narrow(Grapheme::char(char)),
         fg: Color::Default,
         bg: Color::Default,
+        underline: Color::Default,
         flags: CellFlags::empty(),
     }
 }
@@ -892,6 +893,31 @@ fn colours_and_styles_reach_the_cells() {
         ]
     );
     assert_eq!(screen.row_text(0), "ABCDEFG");
+}
+
+#[test]
+fn the_colour_of_the_underlines_reaches_the_cells() {
+    let mut terminal = Terminal::new(GridSize::new(10, 1));
+    // From the palette; truecolor, with colons and with semicolons; back to
+    // the colour of the text; kept by another style; and reset by SGR 0.
+    terminal.feed(b"\x1b[4;58:5:196mA\x1b[58:2::1:2:3mB\x1b[58;2;4;5;6mC\x1b[59mD");
+    terminal.feed(b"\x1b[58;5;3m\x1b[1mE\x1b[0mF");
+    let screen = copy(&mut terminal);
+    let underlines: Vec<Color> = screen.row(0)[..6]
+        .iter()
+        .map(|cell| cell.underline)
+        .collect();
+    assert_eq!(
+        underlines,
+        [
+            Color::Indexed(196),
+            Color::Rgb(Rgb::new(1, 2, 3)),
+            Color::Rgb(Rgb::new(4, 5, 6)),
+            Color::Default,
+            Color::Indexed(3),
+            Color::Default,
+        ]
+    );
 }
 
 #[test]

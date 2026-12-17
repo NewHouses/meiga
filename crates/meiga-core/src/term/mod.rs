@@ -850,6 +850,7 @@ fn copy_row(
             char,
             fg: color(source.fg),
             bg: color(source.bg),
+            underline: source.underline_color().map_or(Color::Default, color),
             flags,
         };
         if *cell != new {

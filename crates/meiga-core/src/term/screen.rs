@@ -87,6 +87,9 @@ pub struct Cell {
     pub char: CellChar,
     pub fg: Color,
     pub bg: Color,
+    /// The colour of its underlines, as the program gave it (SGR 58), or
+    /// [`Color::Default`], the one of its text, if it gave none (SGR 59).
+    pub underline: Color,
     pub flags: CellFlags,
 }
 
