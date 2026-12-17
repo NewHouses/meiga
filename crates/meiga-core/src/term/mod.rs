@@ -5,6 +5,7 @@
 //! Only this module uses the types of `alacritty_terminal`: replacing it, or
 //! updating it to a version with another API, only changes this module.
 
+mod cluster;
 mod handler;
 pub mod recording;
 mod resize;

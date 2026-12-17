@@ -71,10 +71,12 @@ const LIBRARY: &str = "conpty.dll";
 /// a word.
 const HOST: &str = "OpenConsole.exe";
 
-/// `PSEUDOCONSOLE_GLYPH_WIDTH_WCSWIDTH`: ConPTY measures the width of the
-/// characters with `wcswidth`, as the terminal grid does (ADR 0004). Only
-/// the bundled ConPTY knows it: the one of Windows ignores it.
-const GLYPH_WIDTH_WCSWIDTH: u32 = 0x10;
+/// `PSEUDOCONSOLE_GLYPH_WIDTH_GRAPHEMES`: ConPTY measures the text by
+/// grapheme clusters, as the terminal does (ADR 0052, which changes ADR
+/// 0004): a cluster takes the sum of the widths of its characters, at most
+/// two cells. Only the bundled ConPTY knows it: the one of Windows ignores
+/// it.
+const GLYPH_WIDTH_GRAPHEMES: u32 = 0x08;
 
 /// The size of each read from the output pipe (ADR 0005), and of the buffer
 /// of the pipe.
@@ -249,7 +251,7 @@ impl Conpty {
             create,
             close,
             resize,
-            flags: GLYPH_WIDTH_WCSWIDTH,
+            flags: GLYPH_WIDTH_GRAPHEMES,
         })
     }
 

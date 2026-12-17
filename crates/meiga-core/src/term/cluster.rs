@@ -1,0 +1,175 @@
+//! The cells of each grapheme cluster that the program writes, as ConPTY
+//! measures them in its mode of graphemes (ADR 0052): `alacritty_terminal`
+//! measures each character on its own, with `unicode-width`, and puts the
+//! ones without width on the cell before.
+//!
+//! As the console of ConPTY (Windows Terminal, `src/buffer/out/Row.cpp`,
+//! `_replaceTextUnicode`), a character joins the cluster of the cell before
+//! the cursor, in the same row, if the rules of [`crate::grapheme`] join
+//! them: it goes to the characters without width of that cell, and if the
+//! cluster grows to two cells, the cluster is written again from its cell,
+//! as a wide character. Otherwise it starts a cluster, which takes the
+//! cells that ConPTY gives it, also when `alacritty_terminal` would give it
+//! others.
+
+use alacritty_terminal::grid::Dimensions;
+use alacritty_terminal::index::{Column, Point};
+use alacritty_terminal::term::cell::Flags;
+use alacritty_terminal::term::{Term, TermMode};
+use alacritty_terminal::vte::ansi::Handler;
+use unicode_width::UnicodeWidthChar;
+
+use super::Listener;
+use crate::grapheme::Cluster;
+
+/// The most characters that a cell keeps of its cluster (ADR 0052): the
+/// ones after are not kept, so that a program cannot fill the memory with
+/// accents on one letter, but they still count for its width.
+pub const MAX_CLUSTER: usize = 32;
+
+/// Characters that `alacritty_terminal` measures as one cell and as two,
+/// written in place of one that it would measure otherwise than ConPTY, and
+/// replaced by it once written. Not ASCII, which a character set such as
+/// the DEC special graphics changes.
+const NARROW: char = '\u{c0}';
+const WIDE: char = '\u{3000}';
+
+/// Writes `c` at the cursor, as the console of ConPTY does.
+pub(super) fn write(term: &mut Term<Listener>, c: char) {
+    if !join(term, c) {
+        put(term, c, Cluster::new(c).cells());
+    }
+}
+
+/// Adds `c` to the cluster of the cell before the cursor, in the same row,
+/// if the rules join them, and moves the cursor after the cluster. Returns
+/// whether they do.
+///
+/// After the last column, the cursor stays on the last cell, and that is
+/// the cell before the next character: ConPTY measures the text of a write
+/// whole, so a character that comes with the one in the last column joins
+/// it (one that came in another write would go to the next row, but the
+/// writes of the program do not reach the terminal).
+fn join(term: &mut Term<Listener>, c: char) -> bool {
+    let grid = term.grid();
+    let cursor = grid.cursor.point;
+    let before = if grid.cursor.input_needs_wrap {
+        Some(cursor.column.0)
+    } else {
+        cursor.column.0.checked_sub(1)
+    };
+    let Some(mut column) = before else {
+        return false;
+    };
+    let row = &grid[cursor.line];
+    if column > 0
+        && row[Column(column)].flags.contains(Flags::WIDE_CHAR_SPACER)
+        && row[Column(column - 1)].flags.contains(Flags::WIDE_CHAR)
+    {
+        column -= 1;
+    }
+    let cell = &row[Column(column)];
+    // Two ASCII characters never join: the quick way out for most text.
+    if c.is_ascii() && cell.c.is_ascii() && cell.extra.is_none() {
+        return false;
+    }
+    // A tab is blank in the console.
+    let base = if cell.c == '\t' { ' ' } else { cell.c };
+    let mut cluster = Cluster::new(base);
+    let joined = cell.zerowidth().unwrap_or_default();
+    for &before in joined {
+        cluster.push(before);
+    }
+    if !cluster.push(c) {
+        return false;
+    }
+    let keep = joined.len() + 1 < MAX_CLUSTER;
+    let wide = cell.flags.contains(Flags::WIDE_CHAR);
+    let start = Point::new(cursor.line, Column(column));
+    if cluster.cells() == 2 && !wide {
+        widen(term, start, keep.then_some(c));
+    } else {
+        if keep {
+            term.grid_mut()[start].push_zerowidth(c);
+        }
+        let cells = usize::from(cluster.cells());
+        place_after(term, start, cells);
+    }
+    true
+}
+
+/// Writes the cluster of one cell at `start` again, as a wide character,
+/// with `c` added to it: it takes two cells from there, or goes to the next
+/// row if it does not fit at the end of this one, as any wide character.
+fn widen(term: &mut Term<Listener>, start: Point, c: Option<char>) {
+    let cell = term.grid()[start].clone();
+    let insert = term.mode().contains(TermMode::INSERT);
+    let grid = term.grid_mut();
+    grid.cursor.point = start;
+    grid.cursor.input_needs_wrap = false;
+    // In insert mode, the wide character moves what follows two cells to
+    // the right: without the cell that it replaces, one.
+    if insert {
+        Handler::delete_chars(term, 1);
+    }
+    let Some(at) = put_in_place_of(term, cell.c, WIDE) else {
+        return;
+    };
+    let target = &mut term.grid_mut()[at];
+    for &before in cell.zerowidth().unwrap_or_default() {
+        target.push_zerowidth(before);
+    }
+    if let Some(c) = c {
+        target.push_zerowidth(c);
+    }
+}
+
+/// Moves the cursor after the cluster of `cells` cells that starts at
+/// `start`, as ConPTY: after the last column, it stays there, and the next
+/// character goes to the next row.
+fn place_after(term: &mut Term<Listener>, start: Point, cells: usize) {
+    let columns = term.columns();
+    let grid = term.grid_mut();
+    let end = start.column.0 + cells;
+    if end < columns {
+        grid.cursor.point = Point::new(start.line, Column(end));
+        grid.cursor.input_needs_wrap = false;
+    } else {
+        grid.cursor.point = Point::new(start.line, Column(columns - 1));
+        grid.cursor.input_needs_wrap = true;
+    }
+}
+
+/// Writes `c` as a cluster of `cells` cells.
+fn put(term: &mut Term<Listener>, c: char, cells: u8) {
+    if c.width() == Some(usize::from(cells)) {
+        Handler::input(term, c);
+    } else {
+        let stand_in = if cells == 2 { WIDE } else { NARROW };
+        put_in_place_of(term, c, stand_in);
+    }
+}
+
+/// Writes `stand_in` at the cursor, as `alacritty_terminal` writes any
+/// character, and puts `c` in its cell. Returns where, unless it was not
+/// written: a wide character at the end of a row, without autowrap.
+fn put_in_place_of(term: &mut Term<Listener>, c: char, stand_in: char) -> Option<Point> {
+    Handler::input(term, stand_in);
+    let cells = stand_in.width().unwrap_or(1);
+    let grid = term.grid_mut();
+    let cursor = grid.cursor.point;
+    // After the last column, the cursor stays on the last cell of the
+    // character.
+    let back = if grid.cursor.input_needs_wrap {
+        cells - 1
+    } else {
+        cells
+    };
+    let at = Point::new(cursor.line, Column(cursor.column.0.checked_sub(back)?));
+    let cell = &mut grid[at];
+    if cell.c != stand_in {
+        return None;
+    }
+    cell.c = c;
+    Some(at)
+}

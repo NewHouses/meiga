@@ -33,7 +33,7 @@ use alacritty_terminal::vte::ansi::{
 };
 
 use super::title::Titles;
-use super::{Listener, resize};
+use super::{Listener, cluster, resize};
 
 /// The private mode of win32-input-mode.
 const WIN32_INPUT_MODE: u16 = 9001;
@@ -200,12 +200,13 @@ impl Handler for Hooked<'_> {
     }
 
     /// A character. After the last column, it goes to the next row, which
-    /// scrolls the region at its bottom.
+    /// scrolls the region at its bottom. It joins the cluster before it, or
+    /// starts one, with the cells that ConPTY gives it ([`cluster`]).
     #[inline]
     fn input(&mut self, c: char) {
         *self.written = true;
         let view = self.view_to_keep(*self.region_below_top);
-        <Term<Listener> as Handler>::input(self.term, c);
+        cluster::write(self.term, c);
         self.keep_view(view);
     }
 

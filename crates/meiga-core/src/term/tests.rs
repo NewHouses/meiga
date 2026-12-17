@@ -932,6 +932,160 @@ fn a_tab_leaves_blank_cells() {
     assert_eq!(screen.row_text(0), "a       b");
 }
 
+/// The column of the cursor of a terminal of 20 × 2 after `chunks`, each
+/// one fed on its own.
+fn column_after(chunks: &[&str]) -> u16 {
+    let mut terminal = Terminal::new(GridSize::new(20, 2));
+    for chunk in chunks {
+        terminal.feed(chunk.as_bytes());
+    }
+    copy(&mut terminal).cursor().column
+}
+
+#[test]
+fn each_cluster_takes_the_cells_that_conpty_gives_it() {
+    // Measured with the ConPTY that meiga ships, in its mode of graphemes:
+    // the column of the cursor after each one, from the first column.
+    let samples = [
+        ("\u{1F44D}", 2),
+        ("\u{1F44D}\u{1F3FD}", 2),
+        ("\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}", 2),
+        ("\u{1F1EC}\u{1F1F1}", 2),
+        ("\u{1F1EC}\u{1F1F1}\u{1F1EA}\u{1F1F8}", 4),
+        ("\u{2764}", 1),
+        ("\u{2764}\u{FE0F}", 2),
+        ("\u{26A0}\u{FE0F}", 2),
+        ("e\u{301}", 1),
+        ("\u{200B}x", 2),
+        ("a\u{200D}\u{1F6D1}", 2),
+        ("\u{261D}\u{1F3FD}", 2),
+        ("\u{4E2D}", 2),
+        ("abc", 3),
+    ];
+    for (text, column) in samples {
+        assert_eq!(column_after(&[text]), column, "{text:?}");
+        // The same, with each character in a read of its own.
+        let pieces: Vec<String> = text.chars().map(String::from).collect();
+        let pieces: Vec<&str> = pieces.iter().map(String::as_str).collect();
+        assert_eq!(column_after(&pieces), column, "{text:?} in pieces");
+    }
+}
+
+/// The characters of the cells of the first row of `terminal`.
+fn first_row(terminal: &mut Terminal) -> Vec<CellChar> {
+    copy(terminal).row(0).iter().map(|cell| cell.char).collect()
+}
+
+/// The characters without width that the cell at `column` of `row` keeps.
+fn joined(terminal: &Terminal, row: i32, column: usize) -> Vec<char> {
+    terminal.term.grid()[Line(row)][Column(column)]
+        .zerowidth()
+        .unwrap_or_default()
+        .to_vec()
+}
+
+#[test]
+fn a_cluster_that_grows_to_two_cells_is_written_again_as_a_wide_one() {
+    let mut terminal = Terminal::new(GridSize::new(6, 2));
+    terminal.feed("\u{2764}\u{FE0F}x".as_bytes());
+    assert_eq!(
+        first_row(&mut terminal)[..4],
+        [
+            CellChar::WideLeft('\u{2764}'),
+            CellChar::WideRight('\u{2764}'),
+            CellChar::Narrow('x'),
+            CellChar::Blank,
+        ]
+    );
+    assert_eq!(joined(&terminal, 0, 0), ['\u{FE0F}']);
+    // A family is one wide cell, with the rest of its characters in it.
+    let mut terminal = Terminal::new(GridSize::new(6, 2));
+    terminal.feed("\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}".as_bytes());
+    assert_eq!(first_row(&mut terminal)[0], CellChar::WideLeft('\u{1F468}'));
+    assert_eq!(
+        joined(&terminal, 0, 0),
+        ['\u{200D}', '\u{1F469}', '\u{200D}', '\u{1F467}']
+    );
+}
+
+#[test]
+fn a_cluster_that_grows_in_the_last_column_goes_to_the_next_row() {
+    let mut terminal = Terminal::new(GridSize::new(4, 2));
+    terminal.feed("abc\u{2764}\u{FE0F}".as_bytes());
+    let screen = copy(&mut terminal);
+    assert_eq!(screen.row_text(0), "abc");
+    assert_eq!(screen.row(1)[0].char, CellChar::WideLeft('\u{2764}'));
+    assert_eq!(joined(&terminal, 1, 0), ['\u{FE0F}']);
+    assert_eq!((screen.cursor().row, screen.cursor().column), (1, 2));
+}
+
+#[test]
+fn a_character_that_joins_the_last_column_leaves_the_cursor_there() {
+    let mut terminal = Terminal::new(GridSize::new(4, 2));
+    terminal.feed("abce\u{301}".as_bytes());
+    assert_eq!(joined(&terminal, 0, 3), ['\u{301}']);
+    let cursor = copy(&mut terminal).cursor();
+    assert_eq!((cursor.row, cursor.column), (0, 3));
+    // The next character goes to the next row.
+    terminal.feed(b"x");
+    let screen = copy(&mut terminal);
+    assert_eq!(screen.row(1)[0].char, CellChar::Narrow('x'));
+    assert_eq!((screen.cursor().row, screen.cursor().column), (1, 1));
+}
+
+#[test]
+fn a_cluster_keeps_at_most_its_first_characters() {
+    let mut terminal = Terminal::new(GridSize::new(6, 2));
+    let accents: String = std::iter::repeat_n('\u{301}', 40).collect();
+    terminal.feed(format!("e{accents}x").as_bytes());
+    assert_eq!(joined(&terminal, 0, 0).len(), cluster::MAX_CLUSTER - 1);
+    assert_eq!(copy(&mut terminal).cursor().column, 2);
+    // The characters that it does not keep still make it wide.
+    let mut terminal = Terminal::new(GridSize::new(6, 2));
+    terminal.feed(format!("\u{2764}{accents}\u{FE0F}").as_bytes());
+    assert_eq!(first_row(&mut terminal)[0], CellChar::WideLeft('\u{2764}'));
+    assert_eq!(copy(&mut terminal).cursor().column, 2);
+}
+
+#[test]
+fn a_character_without_width_that_starts_a_cluster_takes_a_cell() {
+    assert_eq!(column_after(&["\u{301}"]), 1);
+    assert_eq!(column_after(&["\u{FEFF}a"]), 2);
+    let mut terminal = Terminal::new(GridSize::new(6, 2));
+    terminal.feed("\u{200B}x".as_bytes());
+    assert_eq!(
+        first_row(&mut terminal)[..2],
+        [CellChar::Narrow('\u{200B}'), CellChar::Narrow('x')]
+    );
+}
+
+#[test]
+fn a_cluster_that_grows_in_insert_mode_moves_what_follows_one_cell() {
+    let mut terminal = Terminal::new(GridSize::new(6, 2));
+    // The heart, the cursor back on the x, insert mode, and VS16.
+    terminal.feed("\u{2764}xy\x1b[2D\x1b[4h\u{FE0F}".as_bytes());
+    assert_eq!(
+        first_row(&mut terminal)[..5],
+        [
+            CellChar::WideLeft('\u{2764}'),
+            CellChar::WideRight('\u{2764}'),
+            CellChar::Narrow('x'),
+            CellChar::Narrow('y'),
+            CellChar::Blank,
+        ]
+    );
+    assert_eq!(copy(&mut terminal).cursor().column, 2);
+}
+
+#[test]
+fn a_character_on_the_right_half_of_a_wide_one_joins_it() {
+    let mut terminal = Terminal::new(GridSize::new(6, 2));
+    // The ideograph, and the cursor back on its right half.
+    terminal.feed("\u{4E2D}x\x1b[2D\u{301}".as_bytes());
+    assert_eq!(joined(&terminal, 0, 0), ['\u{301}']);
+    assert_eq!(copy(&mut terminal).cursor().column, 2);
+}
+
 #[test]
 fn the_cursor_follows_the_program() {
     let mut terminal = Terminal::new(GridSize::new(6, 2));
