@@ -1,16 +1,18 @@
 //! Text in cells: the glyphs of a font, rasterized the first time that they
-//! are drawn, and drawn on the canvas with the colours of each cell.
+//! are drawn, and drawn on the canvas with the colours of each cell; the
+//! emoji, in their own colours (ADR 0052).
 
 #![forbid(unsafe_code)]
 
 use meiga_core::color::Rgb;
 use meiga_core::geometry::{Point, Rect, Size};
+use meiga_core::grapheme::TEXT_PRESENTATION;
 use meiga_core::text::CellChar;
 
 use crate::Error;
 use crate::canvas::{Blending, Canvas, Shades};
 use crate::dwrite::{Decorations, FontSystem, Typeface};
-use crate::glyphs::{CAPACITY, GlyphCache, SlotId};
+use crate::glyphs::{CAPACITY, COLOUR_CAPACITY, GlyphCache, SlotId};
 
 /// How text mixes with its background, until it can be configured
 /// (subphase 8.3). With these values, a line of Cascadia Mono at 150 % has
@@ -58,16 +60,20 @@ enum Face {
     Missing,
 }
 
-/// A font for the cells of a grid, at a size and a DPI, with its glyph cache.
+/// A font for the cells of a grid, at a size and a DPI, with its glyph
+/// caches.
 pub struct Font {
     regular: Typeface,
     /// Bold, italic, and bold and italic.
     styled: [Face; 3],
-    /// The glyphs of every style.
-    glyphs: GlyphCache,
-    /// The two cells of the last wide character, which are rasterized
-    /// together.
+    /// The glyphs of every style, in the colour of the text.
+    glyphs: GlyphCache<u8>,
+    /// The glyphs in colour of every style.
+    colours: GlyphCache<u32>,
+    /// The two cells of the last wide cluster, which are rasterized
+    /// together, in grey and in colour.
     wide: Vec<u8>,
+    wide_colour: Vec<u32>,
     /// The shades of the last pairs of colours, the most recent last.
     shades: Vec<(Rgb, Rgb, Box<Shades>)>,
     blending: Blending,
@@ -83,11 +89,14 @@ impl Font {
     ) -> Result<Self, Error> {
         let regular = Typeface::new(system, families, points, dpi)?;
         let glyphs = GlyphCache::new(regular.cell(), CAPACITY);
+        let colours = GlyphCache::new(regular.cell(), COLOUR_CAPACITY);
         Ok(Self {
             regular,
             styled: [Face::NotYet, Face::NotYet, Face::NotYet],
             glyphs,
+            colours,
             wide: Vec::new(),
+            wide_colour: Vec::new(),
             shades: Vec::new(),
             blending: BLENDING,
         })
@@ -108,9 +117,9 @@ impl Font {
         self.regular.decorations()
     }
 
-    /// How many glyphs are in its cache.
+    /// How many glyphs are in its caches, in grey and in colour.
     pub fn cached_glyphs(&self) -> usize {
-        self.glyphs.len()
+        self.glyphs.len() + self.colours.len()
     }
 
     /// Draws `cells` in a row, from `at`, the top-left corner of the first
@@ -120,6 +129,11 @@ impl Font {
     /// the background of all of them, and then the ink of their glyphs. A
     /// glyph is rasterized the first time that it is drawn. If DirectWrite
     /// cannot rasterize one, it stays blank, and drawing goes on.
+    ///
+    /// A cluster in two cells is drawn in its own colours, if its font has
+    /// them, unless it has VS15 (U+FE0E), which asks for it as text: the
+    /// emoji, but not the symbols in one cell, which Unicode shows as text
+    /// without VS16 (ADR 0052).
     pub fn draw(
         &mut self,
         canvas: &mut Canvas<'_>,
@@ -157,28 +171,55 @@ impl Font {
             regular,
             styled,
             glyphs,
+            colours,
             wide,
+            wide_colour,
             shades,
             blending,
         } = self;
         let (typeface, style) = typeface_for(regular, styled, style);
         let shades = shades_for(shades, text, background, *blending);
+        let mut caches = Caches {
+            glyphs,
+            colours,
+            wide,
+            wide_colour,
+        };
         for (index, &c) in cells.iter().enumerate().take(last + 1).skip(first) {
-            let Some(slot) = slot(glyphs, typeface, style, wide, c) else {
+            let Some(slot) = slot(&mut caches, typeface, style, c) else {
                 continue;
             };
-            let glyph = glyphs.glyph(slot);
             // `index` is less than `count`, which fits in an i32.
             let x = at.x.saturating_add(width.saturating_mul(index as i32));
-            canvas.draw_coverage(
-                Point::new(x, at.y),
-                glyph.coverage,
-                cell.width as usize,
-                glyph.ink,
-                shades,
-            );
+            let at = Point::new(x, at.y);
+            match slot {
+                Slot::Grey(slot) => {
+                    let glyph = caches.glyphs.glyph(slot);
+                    canvas.draw_coverage(at, glyph.pixels, cell.width as usize, glyph.ink, shades);
+                }
+                Slot::Colour(slot) => {
+                    let glyph = caches.colours.glyph(slot);
+                    canvas.draw_colour(at, glyph.pixels, cell.width as usize, glyph.ink);
+                }
+            }
         }
     }
+}
+
+/// The glyph caches of a font, and the room to rasterize a wide cluster.
+struct Caches<'a> {
+    glyphs: &'a mut GlyphCache<u8>,
+    colours: &'a mut GlyphCache<u32>,
+    wide: &'a mut Vec<u8>,
+    wide_colour: &'a mut Vec<u32>,
+}
+
+/// Where the glyph of a cell is: in the cache of grey glyphs, which take
+/// the colour of the text, or in the one of the glyphs in colour.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Slot {
+    Grey(SlotId),
+    Colour(SlotId),
 }
 
 /// The typeface of `style`, created the first time, and its style in the
@@ -233,57 +274,84 @@ fn shades_for(
 }
 
 /// The slot of the glyph of `c` in `style`, the style of `typeface`,
-/// rasterizing it if it is not in the cache, or `None` for a blank cell.
-fn slot(
-    glyphs: &mut GlyphCache,
-    typeface: &mut Typeface,
-    style: u8,
-    wide: &mut Vec<u8>,
-    c: CellChar,
-) -> Option<SlotId> {
-    if c == CellChar::Blank {
-        return None;
+/// rasterizing it if it is not in the caches, or `None` for a blank cell.
+/// A cluster in two cells goes to the cache of colours if it has colours.
+fn slot(caches: &mut Caches<'_>, typeface: &mut Typeface, style: u8, c: CellChar) -> Option<Slot> {
+    let (grapheme, columns) = match c {
+        CellChar::Blank => return None,
+        CellChar::Narrow(grapheme) => (grapheme, 1),
+        CellChar::WideLeft(grapheme) | CellChar::WideRight(grapheme) => (grapheme, 2),
+    };
+    if columns == 2
+        && let Some(slot) = caches.colours.find(c, style)
+    {
+        return Some(Slot::Colour(slot));
     }
-    if let Some(slot) = glyphs.find(c, style) {
-        return Some(slot);
+    if let Some(slot) = caches.glyphs.find(c, style) {
+        return Some(Slot::Grey(slot));
     }
-    match c {
-        CellChar::Blank => None,
-        CellChar::Narrow(grapheme) => Some(glyphs.insert(c, style, |coverage| {
+    let (text_presentation, shaped) =
+        grapheme.with_text(|text| (text.contains(TEXT_PRESENTATION), typeface.shape(text).ok()));
+    let Some(shaped) = shaped else {
+        // A cluster that cannot be shaped stays blank, until the cache drops
+        // it.
+        return Some(Slot::Grey(caches.glyphs.insert(c, style, |_| {})));
+    };
+    if columns == 1 {
+        return Some(Slot::Grey(caches.glyphs.insert(c, style, |coverage| {
             // A glyph that cannot be rasterized stays blank, until the cache
             // drops it.
-            let _ = typeface.rasterize(grapheme.first(), 1, coverage);
-        })),
-        CellChar::WideLeft(grapheme) | CellChar::WideRight(grapheme) => {
-            // The two halves are one glyph: it is rasterized once, in two
-            // cells, and both halves go to the cache, because the other one
-            // is usually drawn right after.
-            let cell = glyphs.cell();
-            let width = cell.width as usize;
-            wide.clear();
-            wide.resize(2 * cell.area() as usize, 0);
-            let _ = typeface.rasterize(grapheme.first(), 2, wide);
-            let wide = &*wide;
-            let half = |right: bool| {
-                move |coverage: &mut [u8]| {
-                    let rows = wide.chunks_exact(2 * width);
-                    for (row, out) in rows.zip(coverage.chunks_exact_mut(width)) {
-                        out.copy_from_slice(&row[usize::from(right) * width..][..width]);
-                    }
-                }
-            };
-            // The other half first: the slot of the last insertion is the
-            // one that stays valid.
-            let right = matches!(c, CellChar::WideRight(_));
-            let other = if right {
-                CellChar::WideLeft(grapheme)
-            } else {
-                CellChar::WideRight(grapheme)
-            };
-            glyphs.insert(other, style, half(!right));
-            Some(glyphs.insert(c, style, half(right)))
+            let _ = typeface.rasterize(&shaped, 1, coverage);
+        })));
+    }
+    // The two halves are one glyph: it is rasterized once, in two cells,
+    // and both halves go to the cache, because the other one is usually
+    // drawn right after.
+    let area = 2 * caches.glyphs.cell().area() as usize;
+    if !text_presentation {
+        caches.wide_colour.clear();
+        caches.wide_colour.resize(area, 0);
+        if let Ok(true) = typeface.rasterize_colour(&shaped, 2, caches.wide_colour) {
+            let slot = insert_halves(caches.colours, caches.wide_colour, c, style);
+            return Some(Slot::Colour(slot));
         }
     }
+    caches.wide.clear();
+    caches.wide.resize(area, 0);
+    let _ = typeface.rasterize(&shaped, 2, caches.wide);
+    Some(Slot::Grey(insert_halves(
+        caches.glyphs,
+        caches.wide,
+        c,
+        style,
+    )))
+}
+
+/// Puts in `cache` the two halves of the glyph of a wide cluster, whose
+/// cells are side by side in `wide`; the one of `c` last, as the slot of
+/// the last insertion is the one that stays valid.
+fn insert_halves<P: Copy + Default + PartialEq>(
+    cache: &mut GlyphCache<P>,
+    wide: &[P],
+    c: CellChar,
+    style: u8,
+) -> SlotId {
+    let width = cache.cell().width as usize;
+    let half = |right: bool| {
+        move |pixels: &mut [P]| {
+            let rows = wide.chunks_exact(2 * width);
+            for (row, out) in rows.zip(pixels.chunks_exact_mut(width)) {
+                out.copy_from_slice(&row[usize::from(right) * width..][..width]);
+            }
+        }
+    };
+    let (other, right) = match c {
+        CellChar::WideRight(grapheme) => (CellChar::WideLeft(grapheme), true),
+        CellChar::WideLeft(grapheme) => (CellChar::WideRight(grapheme), false),
+        CellChar::Blank | CellChar::Narrow(_) => (c, false),
+    };
+    cache.insert(other, style, half(!right));
+    cache.insert(c, style, half(right))
 }
 
 #[cfg(test)]
@@ -453,5 +521,62 @@ mod tests {
         let again = shades_for(&mut cache, Rgb::new(5, 0, 0), BACKGROUND, BLENDING).get(255);
         assert_eq!(again, pixel(Rgb::new(5, 0, 0)));
         assert_eq!(cache.len(), SHADES);
+    }
+
+    /// Draws `text` from the left of a canvas as wide as its cells, with
+    /// the colours of the tests, and returns its pixels.
+    fn drawn(font: &mut Font, text: &str) -> Vec<u32> {
+        let cell = font.cell();
+        let row: Vec<CellChar> = cells(text).collect();
+        let size = Size::new(cell.width * row.len() as u32, cell.height);
+        draw(size, |canvas| {
+            font.draw(
+                canvas,
+                Point::new(0, 0),
+                &row,
+                FontStyle::REGULAR,
+                TEXT,
+                BACKGROUND,
+            );
+        })
+    }
+
+    /// Whether some pixel is redder than blue by more than `by`: the shades
+    /// between the white text and the dark blue background never are.
+    fn has_colour(pixels: &[u32], by: u32) -> bool {
+        pixels
+            .iter()
+            .any(|&value| (value >> 16 & 0xff) > (value & 0xff) + by)
+    }
+
+    #[test]
+    fn an_emoji_in_two_cells_is_drawn_in_its_colours() {
+        let mut font = font();
+        let pixels = drawn(&mut font, "\u{1F600}");
+        assert!(has_colour(&pixels, 64));
+        assert_eq!(font.cached_glyphs(), 2);
+        // Found in the cache of colours the next time.
+        assert_eq!(drawn(&mut font, "\u{1F600}"), pixels);
+        assert_eq!(font.cached_glyphs(), 2);
+    }
+
+    #[test]
+    fn with_vs15_an_emoji_is_drawn_as_text() {
+        let mut font = font();
+        let pixels = drawn(&mut font, "\u{1F600}\u{FE0E}");
+        assert!(pixels.iter().any(|&value| value != pixel(BACKGROUND)));
+        assert!(!has_colour(&pixels, 0));
+    }
+
+    #[test]
+    fn a_symbol_in_one_cell_is_drawn_as_text_and_with_vs16_in_colour() {
+        let mut font = font();
+        let warning = drawn(&mut font, "\u{26A0}");
+        assert_eq!(warning.len(), font.cell().area() as usize);
+        assert!(warning.iter().any(|&value| value != pixel(BACKGROUND)));
+        assert!(!has_colour(&warning, 0));
+        let emoji = drawn(&mut font, "\u{26A0}\u{FE0F}");
+        assert_eq!(emoji.len(), 2 * font.cell().area() as usize);
+        assert!(has_colour(&emoji, 64));
     }
 }

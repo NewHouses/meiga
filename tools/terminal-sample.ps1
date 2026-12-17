@@ -6,8 +6,11 @@ Writes a sample of what a terminal shows, to check it by eye.
 Writes the 16 colours of the palette, as text and as background; the 256
 colours; a truecolor gradient; the styles (bold, italic, dim, inverse,
 hidden, strikeout and five kinds of underline); wide characters between
-brackets, which must fall on their two cells; accented letters and box
-drawing. It also sets the title of the window to "meiga sample".
+brackets, which must fall on their two cells; grapheme clusters between
+brackets, each one on the cells that ConPTY gives it: emoji in colour, with
+a skin tone, a family, a flag, symbols with and without VS16, a keycap and
+combining accents; accented letters and box drawing. It also sets the title
+of the window to "meiga sample".
 
 Run it in the terminal that you check, or in a tab of meiga. As the program
 of meiga, it ends with exit code 0, which closes its tab, so keep PowerShell
@@ -81,6 +84,7 @@ Add-Text "$e[0m`r`n"
 Add-Text "Styles: $e[1mbold$e[0m $e[3mitalic$e[0m $e[1;3mbold italic$e[0m $e[2mdim$e[0m $e[7minverse$e[0m [$e[8mhidden$e[0m] $e[9mstrikeout$e[0m`r`n"
 Add-Text "Underlines: $e[4msingle$e[0m $e[4:2mdouble$e[0m $e[4:3mcurly$e[0m $e[4:4mdotted$e[0m $e[4:5mdashed$e[0m $e[1;4;31mbold red$e[0m`r`n"
 Add-Text "Wide: [`u{4E2D}`u{6587}] [`u{65E5}`u{672C}`u{8A9E}] [`u{D55C}`u{AD6D}`u{C5B4}] [`u{1F600}]  Latin: `u{E1} `u{E9} `u{ED} `u{F3} `u{FA} `u{F1} `u{E7} `u{20AC}`r`n"
+Add-Text "Clusters: [`u{1F44D}`u{1F3FD}] [`u{1F468}`u{200D}`u{1F469}`u{200D}`u{1F467}] [`u{1F1EC}`u{1F1F1}] [`u{2764}`u{FE0F}] [`u{2764}] [`u{26A0}`u{FE0F}] [`u{26A0}] [1`u{FE0F}`u{20E3}] [e`u{301}] [a`u{301}`u{323}]`r`n"
 Add-Text "Box: `u{250C}`u{2500}`u{252C}`u{2500}`u{2510} `u{2554}`u{2550}`u{2557} `u{2591}`u{2592}`u{2593}`u{2588}`r`n"
 
 # The console writes UTF-8 only if it is asked to, and the code page belongs
