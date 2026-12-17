@@ -1322,6 +1322,11 @@ mod tests {
         for text in ["\u{4E2D}", "\u{1F600}"] {
             let shaped = typeface.shape(text).unwrap();
             assert!(shaped.fallback, "{text}");
+            // At the size of the font of the cells.
+            assert!(
+                shaped.runs.iter().all(|run| run.em == typeface.em),
+                "{text}"
+            );
             let place = typeface.place(&shaped, size).unwrap();
             assert_eq!((place.y, place.scale), (typeface.baseline, 1.0), "{text}");
             // Centred by its advance, which leaves as much room on each side.
