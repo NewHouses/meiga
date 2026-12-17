@@ -1196,6 +1196,7 @@ fn a_cluster_keeps_at_most_its_first_characters() {
 fn past_its_limit_a_cluster_measures_and_joins_as_in_conpty() {
     // Measured with the ConPTY that meiga ships, in its mode of graphemes.
     let accents: String = std::iter::repeat_n('\u{301}', 40).collect();
+    let flags = "\u{1F1E6}\u{1F1E7}\u{1F1E8}";
     let samples = [
         // With characters that make it wider.
         (format!("\u{2764}{accents}\u{FE0F}\u{301}"), 2),
@@ -1207,6 +1208,10 @@ fn past_its_limit_a_cluster_measures_and_joins_as_in_conpty() {
         (format!("e{accents}\u{200D}\u{1F6D1}"), 2),
         (format!("\u{2764}{accents}\u{FE0F}\u{200D}\u{1F6D1}"), 2),
         (format!("e{accents}\u{94D}\u{915}\u{94D}\u{915}"), 2),
+        // With a pair of regional indicators, after which a third one
+        // starts another cluster, also in a cluster that is already wide.
+        (format!("\u{D4E}\u{D4E}{}{flags}", "\u{600}".repeat(30)), 3),
+        (format!("{}\u{D4E}\u{D4E}{flags}", "\u{600}".repeat(32)), 3),
     ];
     for (text, column) in &samples {
         assert_eq!(column_after(&[text]), *column, "{text:?}");
@@ -1237,6 +1242,13 @@ fn past_its_limit_a_cluster_measures_and_joins_as_in_conpty() {
     let mut chained = Terminal::new(GridSize::new(6, 2));
     chained.feed(chain.as_bytes());
     assert!(joined(&chained, 0, 0).len() <= text::MAX_CLUSTER + 2);
+    // And a pair of regional indicators, both kept, after the two that
+    // make it wider: one more.
+    let mut paired = Terminal::new(GridSize::new(6, 2));
+    paired.feed(format!("{}\u{D4E}\u{D4E}{flags}", "\u{600}".repeat(32)).as_bytes());
+    let pair = joined(&paired, 0, 0);
+    assert_eq!(pair.len(), text::MAX_CLUSTER + 3);
+    assert_eq!(pair[text::MAX_CLUSTER + 1..], ['\u{1F1E6}', '\u{1F1E7}']);
     // They are kept, but not drawn: the cell shows the first characters.
     let screen = copy(&mut terminal);
     let kept = &accents[..'\u{301}'.len_utf8() * (text::MAX_CLUSTER - 1)];

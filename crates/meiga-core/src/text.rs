@@ -26,9 +26,9 @@ pub const MAX_CLUSTERS: usize = 4096;
 
 /// The most characters of a cluster that a cell keeps and draws (ADR 0052).
 /// After them, a cell of the terminal keeps only the ones that make it
-/// wider, two at most, and the last one, so that the cluster has the width
-/// that ConPTY gives it and joins the next character as ConPTY; none of
-/// them is drawn.
+/// wider, two at most, and the last one, or the last two if they are a pair
+/// of regional indicators, so that the cluster has the width that ConPTY
+/// gives it and joins the next character as ConPTY; none of them is drawn.
 pub const MAX_CLUSTER: usize = 32;
 
 /// The first number of a cluster: the ones below are characters.

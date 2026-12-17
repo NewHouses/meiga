@@ -106,7 +106,7 @@ fn join(term: &mut Term<Listener>, c: char) -> bool {
         return false;
     }
     let wide = cell.flags.contains(Flags::WIDE_CHAR);
-    let replaced = replaces_last(base, joined);
+    let replaced = replaces_last(base, joined, c);
     if cluster.cells() == 2 && !wide {
         widen(term, start, replaced, c);
     } else {
@@ -125,20 +125,25 @@ fn join(term: &mut Term<Listener>, c: char) -> bool {
     true
 }
 
-/// Whether the next character takes the place of the last one of `joined`,
-/// the characters that a cell keeps after its `base`.
+/// Whether `c`, which joins the cluster of a cell, takes the place of the
+/// last one of `joined`, the characters that the cell keeps after its
+/// `base`.
 ///
 /// Up to the limit, a cell keeps all of them. Past it, only the ones that
 /// make a narrow cluster wider, two at most, as the second one makes it
 /// wide, and the last one, which takes the place of the one before it if
-/// that one did not make the cluster wider: so the cluster, measured again
-/// from its cell as the next character comes, has the width that ConPTY
-/// gives it, and joins it as ConPTY, which looks at the character before.
-fn replaces_last(base: char, joined: &[char]) -> bool {
+/// that one did not make the cluster wider, unless both are regional
+/// indicators, a pair: so the cluster, measured again from its cell as the
+/// next character comes, has the width that ConPTY gives it, and joins it
+/// as ConPTY, which looks at the character before it, and, after a pair of
+/// regional indicators, at the state of its rules.
+fn replaces_last(base: char, joined: &[char], c: char) -> bool {
     let Some((&last, before)) = joined.split_last() else {
         return false;
     };
-    if before.len() < MAX_CLUSTER - 1 {
+    if before.len() < MAX_CLUSTER - 1
+        || (grapheme::is_regional_indicator(last) && grapheme::is_regional_indicator(c))
+    {
         return false;
     }
     let mut cluster = Cluster::new(base);

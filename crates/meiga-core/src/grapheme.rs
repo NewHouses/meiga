@@ -84,6 +84,10 @@ pub fn adds_width(c: char) -> bool {
 /// drawing, in the rules: only a prepended character joins them.
 const OTHER: u32 = 0;
 
+/// The class of the regional indicators: one joins the one before it until
+/// a pair ends.
+const REGIONAL_INDICATOR: u32 = 3;
+
 /// The class of the prepended characters, such as U+0600: any character but
 /// a control joins one before it, and they only join another one.
 const PREPEND: u32 = 4;
@@ -98,6 +102,11 @@ pub fn joins_only_prepended(c: char) -> bool {
 /// ends in one starts with one.
 pub fn is_prepended(c: char) -> bool {
     Props::of(c).class() == PREPEND
+}
+
+/// Whether `c` is a regional indicator: two of them make a flag.
+pub fn is_regional_indicator(c: char) -> bool {
+    Props::of(c).class() == REGIONAL_INDICATOR
 }
 
 /// A grapheme cluster measured one character at a time, as the text
@@ -297,6 +306,8 @@ mod tests {
         }
         assert!(is_prepended('\u{600}') && is_prepended('\u{D4E}'));
         assert!(!is_prepended('a') && !is_prepended('\u{301}'));
+        assert!(is_regional_indicator('\u{1F1E6}') && is_regional_indicator('\u{1F1FF}'));
+        assert!(!is_regional_indicator('\u{1F1E5}') && !is_regional_indicator('\u{1F200}'));
     }
 
     #[test]
