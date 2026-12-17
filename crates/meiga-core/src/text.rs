@@ -10,7 +10,7 @@
 //! one of before never names one of after, not even in a cache.
 
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 use std::fmt;
 use std::rc::Rc;
 
@@ -126,10 +126,15 @@ impl fmt::Debug for Grapheme {
 
 /// The clusters of several characters that the cells of a thread name, and
 /// how many times the table was emptied.
+///
+/// The numbers are in a B-tree, and not in a hash map: the programs choose
+/// the texts, so they could choose ones whose hashes collide, and the
+/// random keys of the standard hash, which protect from that, would make
+/// meiga.exe import one more DLL (`bcryptprimitives.dll`).
 #[derive(Default)]
 struct Clusters {
     texts: Vec<Rc<str>>,
-    numbers: HashMap<Rc<str>, u32>,
+    numbers: BTreeMap<Rc<str>, u32>,
     generation: u32,
 }
 
