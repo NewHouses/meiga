@@ -1139,7 +1139,8 @@ fn a_cluster_keeps_at_most_its_first_characters() {
     let mut terminal = Terminal::new(GridSize::new(6, 2));
     let accents: String = std::iter::repeat_n('\u{301}', 40).collect();
     terminal.feed(format!("e{accents}x").as_bytes());
-    assert_eq!(joined(&terminal, 0, 0).len(), text::MAX_CLUSTER - 1);
+    // Its first characters, and the last one, which is not drawn.
+    assert_eq!(joined(&terminal, 0, 0).len(), text::MAX_CLUSTER);
     let screen = copy(&mut terminal);
     let kept = &accents[..'\u{301}'.len_utf8() * (text::MAX_CLUSTER - 1)];
     assert_eq!(
@@ -1157,14 +1158,20 @@ fn a_cluster_keeps_at_most_its_first_characters() {
 }
 
 #[test]
-fn past_its_limit_a_cluster_keeps_the_characters_that_make_it_wider() {
+fn past_its_limit_a_cluster_measures_and_joins_as_in_conpty() {
     // Measured with the ConPTY that meiga ships, in its mode of graphemes.
     let accents: String = std::iter::repeat_n('\u{301}', 40).collect();
     let samples = [
+        // With characters that make it wider.
         (format!("\u{2764}{accents}\u{FE0F}\u{301}"), 2),
         (format!("e{accents}\u{903}\u{301}"), 2),
         (format!("\u{301}{accents}\u{903}"), 1),
         (format!("\u{301}{accents}\u{903}\u{903}"), 2),
+        // With characters that join the next one: a ZWJ, a pictograph, and
+        // a Devanagari virama, a consonant.
+        (format!("e{accents}\u{200D}\u{1F6D1}"), 2),
+        (format!("\u{2764}{accents}\u{FE0F}\u{200D}\u{1F6D1}"), 2),
+        (format!("e{accents}\u{94D}\u{915}\u{94D}\u{915}"), 2),
     ];
     for (text, column) in &samples {
         assert_eq!(column_after(&[text]), *column, "{text:?}");
@@ -1178,12 +1185,23 @@ fn past_its_limit_a_cluster_keeps_the_characters_that_make_it_wider() {
             "{text:?}"
         );
     }
-    // Two at most, as the second one makes it wide: the cell of a wide one
-    // keeps no more.
+    // Two that make it wider at most, as the second one makes it wide, and
+    // the last one.
     let mut terminal = Terminal::new(GridSize::new(6, 2));
-    let more = "\u{903}\u{903}\u{FE0F}\u{903}";
+    let more = "\u{903}\u{903}\u{FE0F}\u{903}\u{200D}\u{301}";
     terminal.feed(format!("\u{301}{accents}{more}").as_bytes());
-    assert_eq!(joined(&terminal, 0, 0).len(), text::MAX_CLUSTER + 1);
+    let past = joined(&terminal, 0, 0);
+    assert_eq!(past.len(), text::MAX_CLUSTER + 2);
+    assert_eq!(
+        past[text::MAX_CLUSTER - 1..],
+        ['\u{903}', '\u{903}', '\u{301}']
+    );
+    // Also when each character joins the next one.
+    let chain = format!("e{accents}{}", "\u{200D}\u{1F6D1}".repeat(20));
+    assert_eq!(column_after(&[&chain]), 2);
+    let mut chained = Terminal::new(GridSize::new(6, 2));
+    chained.feed(chain.as_bytes());
+    assert!(joined(&chained, 0, 0).len() <= text::MAX_CLUSTER + 2);
     // They are kept, but not drawn: the cell shows the first characters.
     let screen = copy(&mut terminal);
     let kept = &accents[..'\u{301}'.len_utf8() * (text::MAX_CLUSTER - 1)];

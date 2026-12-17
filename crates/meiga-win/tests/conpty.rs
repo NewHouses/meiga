@@ -712,13 +712,18 @@ fn clusters() -> Vec<String> {
     .map(str::to_owned)
     .to_vec();
     // Longer than what a cell keeps: after the limit, the characters that
-    // make it wider still count, also as the next one joins it; and one
-    // that starts a row, without a cell before it.
+    // make it wider still count, also as the next one joins it, and the
+    // ones that join the next one, a ZWJ and a virama, still join it; and
+    // one that starts a row, without a cell before it.
     clusters.push(format!("e{accents}"));
     clusters.push(format!("\u{2764}{accents}\u{FE0F}"));
     clusters.push(format!("\u{2764}{accents}\u{FE0F}\u{301}"));
     clusters.push(format!("e{accents}\u{903}\u{301}"));
     clusters.push(format!("\r\n\u{301}{accents}\u{903}\u{903}"));
+    clusters.push(format!("e{accents}\u{200D}\u{1F6D1}"));
+    clusters.push(format!("\u{2764}{accents}\u{FE0F}\u{200D}\u{1F6D1}"));
+    clusters.push(format!("e{accents}\u{94D}\u{915}\u{94D}\u{915}"));
+    clusters.push(format!("e{accents}{}", "\u{200D}\u{1F6D1}".repeat(20)));
     clusters
 }
 

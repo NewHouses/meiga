@@ -74,23 +74,25 @@ fn join(term: &mut Term<Listener>, c: char) -> bool {
     let mut cluster = Cluster::new(base);
     let joined = cell.zerowidth().unwrap_or_default();
     for &before in joined {
-        cluster.push(before);
+        cluster.add(before);
     }
     if !cluster.push(c) {
         return false;
     }
     let wide = cell.flags.contains(Flags::WIDE_CHAR);
-    // Past the limit, the cell only keeps a character that makes a narrow
-    // cluster wider, two at most, as the second one makes it wide: so the
-    // cluster, measured again from its cell as the next character comes,
-    // has the width that ConPTY gives it.
-    let keep = joined.len() + 1 < MAX_CLUSTER || (!wide && grapheme::adds_width(c));
+    let replaced = replaces_last(base, joined);
     let start = Point::new(cursor.line, Column(column));
     if cluster.cells() == 2 && !wide {
-        widen(term, start, keep.then_some(c));
+        widen(term, start, replaced, c);
     } else {
-        if keep {
-            term.grid_mut()[start].push_zerowidth(c);
+        let target = &mut term.grid_mut()[start];
+        if replaced {
+            let mut kept = target.zerowidth().unwrap_or_default().to_vec();
+            kept.pop();
+            kept.push(c);
+            set_joined(target, &kept);
+        } else {
+            target.push_zerowidth(c);
         }
         let cells = usize::from(cluster.cells());
         place_after(term, start, cells);
@@ -98,15 +100,51 @@ fn join(term: &mut Term<Listener>, c: char) -> bool {
     true
 }
 
+/// Whether the next character takes the place of the last one of `joined`,
+/// the characters that a cell keeps after its `base`.
+///
+/// Up to the limit, a cell keeps all of them. Past it, only the ones that
+/// make a narrow cluster wider, two at most, as the second one makes it
+/// wide, and the last one, which takes the place of the one before it if
+/// that one did not make the cluster wider: so the cluster, measured again
+/// from its cell as the next character comes, has the width that ConPTY
+/// gives it, and joins it as ConPTY, which looks at the character before.
+fn replaces_last(base: char, joined: &[char]) -> bool {
+    let Some((&last, before)) = joined.split_last() else {
+        return false;
+    };
+    if before.len() < MAX_CLUSTER - 1 {
+        return false;
+    }
+    let mut cluster = Cluster::new(base);
+    for &c in before {
+        cluster.add(c);
+    }
+    cluster.cells() == 2 || !grapheme::adds_width(last)
+}
+
+/// Puts `joined` as the characters of `cell` after its first one, which
+/// keeps its colour of the underlines and its hyperlink.
+fn set_joined(cell: &mut Cell, joined: &[char]) {
+    let (underline, hyperlink) = (cell.underline_color(), cell.hyperlink());
+    cell.extra = None;
+    for &c in joined {
+        cell.push_zerowidth(c);
+    }
+    cell.set_underline_color(underline);
+    cell.set_hyperlink(hyperlink);
+}
+
 /// Writes the cluster of one cell at `start` again, as a wide character,
-/// with `c` added to it: it takes two cells from there, or goes to the next
+/// with `c` added to it, in the place of its last character if `replaced`
+/// ([`replaces_last`]): it takes two cells from there, or goes to the next
 /// row if it does not fit at the end of this one, as any wide character.
 ///
 /// Both cells take the colours and the styles of the cluster, which a
 /// character that joins it does not change, as when it does not make it
 /// wider; Windows Terminal draws it with them too, those of its first
 /// column.
-fn widen(term: &mut Term<Listener>, start: Point, c: Option<char>) {
+fn widen(term: &mut Term<Listener>, start: Point, replaced: bool, c: char) {
     let cell = term.grid()[start].clone();
     let insert = term.mode().contains(TermMode::INSERT);
     let grid = term.grid_mut();
@@ -127,12 +165,11 @@ fn widen(term: &mut Term<Listener>, start: Point, c: Option<char>) {
     restyle(&mut grid[Point::new(at.line, at.column + 1)], &cell);
     let target = &mut grid[at];
     restyle(target, &cell);
-    for &before in cell.zerowidth().unwrap_or_default() {
+    let joined = cell.zerowidth().unwrap_or_default();
+    for &before in &joined[..joined.len() - usize::from(replaced)] {
         target.push_zerowidth(before);
     }
-    if let Some(c) = c {
-        target.push_zerowidth(c);
-    }
+    target.push_zerowidth(c);
 }
 
 /// Gives `target` the colours, the styles, the colour of the underlines and

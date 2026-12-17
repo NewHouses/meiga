@@ -117,6 +117,17 @@ impl Cluster {
         true
     }
 
+    /// Adds `c` to the cluster also if the rules do not join it to the
+    /// character before: it joined the cluster when it came, after
+    /// characters that its cell does not keep ([`crate::term`]).
+    pub fn add(&mut self, c: char) {
+        if !self.push(c) {
+            self.last = Props::of(c);
+            self.state = 0;
+            self.sum = self.sum.saturating_add(added_width(c));
+        }
+    }
+
     /// The cells that it takes in the console of ConPTY: the sum of the
     /// widths of its characters, at most 2, and at least one, which every
     /// cluster takes there, also one of characters without width, such as a
