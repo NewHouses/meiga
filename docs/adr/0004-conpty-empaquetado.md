@@ -1,6 +1,6 @@
 # ADR 0004 · ConPTY empaquetado con meiga
 
-- **Estado:** Aceptado; concretado polos [ADR 0011](0011-fin-e-peche-das-sesions.md) e [ADR 0014](0014-o-teclado.md)
+- **Estado:** Aceptado; concretado polos [ADR 0011](0011-fin-e-peche-das-sesions.md), [ADR 0014](0014-o-teclado.md) e [ADR 0052](0052-os-grafemas-e-os-emoji-en-cor.md)
 - **Data:** 2026-11-06
 - **Relacionados:** [ADR 0002](0002-windows-e-renderizado-cpu.md), [ADR 0005](0005-fios-e-fotogramas.md), [ADR 0006](0006-licenzas-e-dependencias.md)
 
