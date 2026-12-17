@@ -481,6 +481,15 @@ mod tests {
             })
         };
         assert!(inked(0..cell.width) && inked(cell.width..2 * cell.width));
+        // Each cell has its half of the glyph, from the cache.
+        let half = |right: bool| -> Vec<u32> {
+            let width = cell.width as usize;
+            pixels
+                .chunks_exact(size.width as usize)
+                .flat_map(|row| row[usize::from(right) * width..][..width].to_vec())
+                .collect()
+        };
+        assert_ne!(half(false), half(true));
     }
 
     #[test]

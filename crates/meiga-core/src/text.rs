@@ -497,6 +497,7 @@ mod tests {
         // On a thread of its own, with a table of its own.
         std::thread::spawn(|| {
             assert!(!renew_clusters());
+            assert!(!clusters_full());
             let kept = Grapheme::new("e\u{301}");
             for n in 1..MAX_CLUSTERS {
                 let text = format!("{}\u{301}", char::from_u32(0x4E00 + n as u32).unwrap());
@@ -504,11 +505,13 @@ mod tests {
             }
             // Full: a new one is its first character, and the ones that it
             // has keep their number.
+            assert!(clusters_full());
             assert_eq!(Grapheme::new("o\u{301}"), Grapheme::char('o'));
             assert_eq!(Grapheme::new("e\u{301}"), kept);
             let generation = clusters_generation();
             assert!(renew_clusters());
             assert_eq!(clusters_generation(), generation + 1);
+            assert!(!clusters_full());
             // The clusters of before are gone, and the new ones get a number.
             assert_eq!(kept.first(), '\u{FFFD}');
             assert!(is_cluster(Grapheme::new("o\u{301}")));

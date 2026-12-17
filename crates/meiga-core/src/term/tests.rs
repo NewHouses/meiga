@@ -1090,6 +1090,23 @@ fn a_cluster_that_grows_in_the_last_column_goes_to_the_next_row() {
 }
 
 #[test]
+fn a_character_written_in_place_of_another_one_can_end_the_row() {
+    // Written over a stand-in that alacritty_terminal measures as ConPTY:
+    // a cluster that grows into the last two cells; and a character that
+    // takes one cell in ConPTY and two for alacritty_terminal, in the last
+    // one.
+    let mut terminal = Terminal::new(GridSize::new(6, 2));
+    terminal.feed("abcd\u{2764}\u{FE0F}".as_bytes());
+    assert_eq!(first_row(&mut terminal)[4..], wide("\u{2764}\u{FE0F}"));
+    let mut terminal = Terminal::new(GridSize::new(6, 2));
+    terminal.feed("abcde\u{17A4}".as_bytes());
+    assert_eq!(
+        first_row(&mut terminal)[5],
+        CellChar::Narrow('\u{17A4}'.into())
+    );
+}
+
+#[test]
 fn a_character_that_joins_the_last_column_leaves_the_cursor_there() {
     let mut terminal = Terminal::new(GridSize::new(4, 2));
     terminal.feed("abce\u{301}".as_bytes());

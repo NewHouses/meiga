@@ -1246,6 +1246,28 @@ mod tests {
     }
 
     #[test]
+    fn a_cluster_is_drawn_where_its_first_character_is() {
+        let mut typeface = typeface(144);
+        let width = typeface.cell().width as usize;
+        let letter = coverage(&mut typeface, "e", 1);
+        let accented = coverage(&mut typeface, "e\u{301}", 1);
+        // The lower half of the e, which the accent does not reach.
+        let rows = inked_rows(&letter, width);
+        let lower = rows[rows.len() / 2] * width..(rows[rows.len() - 1] + 1) * width;
+        assert_eq!(accented[lower.clone()], letter[lower]);
+    }
+
+    #[test]
+    fn a_cluster_of_the_most_characters_that_a_cell_draws_is_shaped_whole() {
+        let typeface = typeface(96);
+        let accents: String =
+            std::iter::repeat_n('\u{301}', meiga_core::text::MAX_CLUSTER - 1).collect();
+        let shaped = typeface.shape(&format!("e{accents}")).unwrap();
+        let glyphs: usize = shaped.runs.iter().map(|run| run.glyphs.len()).sum();
+        assert!(glyphs >= accents.chars().count(), "{glyphs}");
+    }
+
+    #[test]
     fn a_symbol_of_another_font_that_does_not_fit_shrinks_to_its_cell() {
         let mut typeface = typeface(96);
         let cell = typeface.cell();
@@ -1274,6 +1296,43 @@ mod tests {
     }
 
     #[test]
+    fn the_symbols_of_another_font_fit_their_cell_at_every_scale() {
+        for dpi in [96, 120, 144, 168, 192, 240, 288] {
+            let typeface = typeface(dpi);
+            let cell = typeface.cell();
+            for text in [
+                "\u{26A0}", "\u{2764}", "\u{2139}", "\u{2600}", "\u{270F}", "\u{23FA}",
+            ] {
+                let shaped = typeface.shape(text).unwrap();
+                let place = typeface.place(&shaped, cell).unwrap();
+                let ink = typeface.ink(&shaped, place).unwrap();
+                assert!(
+                    Rect::from_size(cell).contains(ink),
+                    "{text} at {dpi}: {ink:?} in {cell:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_glyph_of_another_font_that_fits_stays_on_the_baseline() {
+        let typeface = typeface(120);
+        let cell = typeface.cell();
+        let size = Size::new(2 * cell.width, cell.height);
+        for text in ["\u{4E2D}", "\u{1F600}"] {
+            let shaped = typeface.shape(text).unwrap();
+            assert!(shaped.fallback, "{text}");
+            let place = typeface.place(&shaped, size).unwrap();
+            assert_eq!((place.y, place.scale), (typeface.baseline, 1.0), "{text}");
+            // Centred by its advance, which leaves as much room on each side.
+            let ink = typeface.ink(&shaped, place).unwrap();
+            assert!(Rect::from_size(size).contains(ink), "{text}: {ink:?}");
+            let (left, right) = (ink.left, size.width as i32 - ink.right);
+            assert!((left - right).abs() <= 2, "{text}: {ink:?} in {size:?}");
+        }
+    }
+
+    #[test]
     fn an_emoji_is_rasterized_in_its_colours_in_its_two_cells() {
         let mut typeface = typeface(120);
         let cell = typeface.cell();
@@ -1294,6 +1353,22 @@ mod tests {
                 .any(|row| row[range.clone()].iter().any(|&pixel| pixel != 0))
         };
         assert!(inked(0..width / 2) && inked(width / 2..width));
+        // Centred, as its glyph in grey, a little bigger, is.
+        let alpha: Vec<u8> = pixels.iter().map(|&pixel| (pixel >> 24) as u8).collect();
+        let grey = coverage(&mut typeface, "\u{1F600}", 2);
+        let middle = |inked: Vec<usize>| inked[0] + inked[inked.len() - 1];
+        let columns = inked_columns(&alpha, width);
+        assert_eq!(middle(columns.clone()), middle(inked_columns(&grey, width)));
+        let (left, right) = (columns[0], width - 1 - columns[columns.len() - 1]);
+        assert!(left.abs_diff(right) <= 1, "{columns:?}");
+        assert_eq!(
+            middle(inked_rows(&alpha, width)),
+            middle(inked_rows(&grey, width))
+        );
+        // A box smaller than its cells is left as it is.
+        let mut small = vec![0; 2 * cell.area() as usize - 1];
+        assert!(!typeface.rasterize_colour(&shaped, 2, &mut small).unwrap());
+        assert!(small.iter().all(|&pixel| pixel == 0));
     }
 
     #[test]
@@ -1324,13 +1399,33 @@ mod tests {
     fn glyphs_without_colours_are_not_rasterized_in_colour() {
         let mut typeface = typeface(96);
         let cell = typeface.cell();
+        let mut pixels = vec![0; 2 * cell.area() as usize];
         for text in ["M", "\u{4E2D}", "e\u{301}"] {
             let shaped = typeface.shape(text).unwrap();
-            let mut pixels = vec![0; 2 * cell.area() as usize];
+            assert!(!shaped.colour, "{text}");
             assert!(
                 !typeface.rasterize_colour(&shaped, 2, &mut pixels).unwrap(),
                 "{text}"
             );
         }
+        // The font of the emoji has colours, but not for its #.
+        let shaped = typeface.shape("#\u{FE0F}").unwrap();
+        assert!(shaped.colour);
+        assert!(!typeface.rasterize_colour(&shaped, 2, &mut pixels).unwrap());
+    }
+
+    #[test]
+    fn a_layer_paints_its_colour_premultiplied_by_its_coverage() {
+        let orange = DWRITE_COLOR_F {
+            r: 1.0,
+            g: 0.5,
+            b: 0.0,
+            a: 1.0,
+        };
+        assert_eq!(tint(&orange, 255), 0xffff_8000);
+        assert_eq!(tint(&orange, 102), 0x6666_3300);
+        assert_eq!(tint(&orange, 0), 0);
+        let faint = DWRITE_COLOR_F { a: 0.5, ..orange };
+        assert_eq!(tint(&faint, 255), 0x8080_4000);
     }
 }

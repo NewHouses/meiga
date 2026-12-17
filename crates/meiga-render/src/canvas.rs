@@ -659,4 +659,20 @@ mod tests {
         assert_eq!(canvas.get(5, 1), Some(pixel(background)));
         assert_eq!(canvas.get(0, 1), Some(pixel(background)));
     }
+
+    #[test]
+    fn the_ink_of_a_glyph_goes_to_its_place_in_the_cell() {
+        let background = Rgb::new(0x10, 0x20, 0x30);
+        let mut pixels = [pixel(background); 4 * 2];
+        let mut canvas = Canvas::new(&mut pixels, Size::new(4, 2), 4).unwrap();
+        // The ink of the glyph is only in the last two pixels of its second
+        // row.
+        let glyph = [0, 0, 0, 0, 0xffff_0000, 0x8040_0000];
+        canvas.draw_colour(Point::new(1, 0), &glyph, 3, Rect::new(1, 1, 3, 2));
+        assert_eq!(canvas.get(2, 1), Some(0x00ff_0000));
+        assert_eq!(canvas.get(3, 1), Some(0x0048_1018));
+        for (x, y) in [(1, 1), (2, 0), (3, 0)] {
+            assert_eq!(canvas.get(x, y), Some(pixel(background)), "{x}, {y}");
+        }
+    }
 }
