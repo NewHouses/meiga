@@ -6,7 +6,46 @@ use super::*;
 
 /// The example of the module: four tabs, the second one active, and the two
 /// in the middle in the group "web".
-const EXAMPLE: &str = r#"version = 1
+const EXAMPLE: &str = r#"version = 2
+
+[window]
+x = 104
+y = 64
+width = 1280
+height = 800
+dpi = 144
+maximized = false
+active = 2
+
+[[group]]
+name = "web"
+color = "blue"
+collapsed = false
+
+[[tab]]
+profile = "PowerShell"
+folder = 'C:\Users\ana\src\meiga'
+
+[[tab]]
+profile = "PowerShell"
+name = "build"
+folder = 'C:\Users\ana\src\web'
+group = 1
+
+[[tab]]
+profile = "Ubuntu"
+folder = "/home/ana/web"
+distribution = "Ubuntu"
+home = "/home/ana"
+group = 1
+
+[[tab]]
+command = "vim notas.txt"
+"#;
+
+/// The example as version 1 of the file had it, of subphases 7.1 and 7.2:
+/// without `dpi` nor `home`.
+const VERSION_1: &str = r#"version = 1
 
 [window]
 x = 104
@@ -47,6 +86,7 @@ const WINDOW: Placement = Placement {
     y: 64,
     width: 1280,
     height: 800,
+    dpi: Some(144),
     maximized: false,
 };
 
@@ -55,6 +95,7 @@ fn tab(program: Program) -> Tab {
         program,
         name: None,
         folder: None,
+        home: None,
         group: None,
     }
 }
@@ -92,6 +133,7 @@ fn example() -> Session {
                     path: "/home/ana/web".to_owned(),
                     distribution: Some("Ubuntu".to_owned()),
                 }),
+                home: Some("/home/ana".to_owned()),
                 group: Some(0),
                 ..tab(profile("Ubuntu"))
             },
@@ -114,10 +156,10 @@ fn changed(old: &str, new: &str) -> String {
 }
 
 /// A file with a window and the tables `rest`, which the tests of the
-/// tabs and the groups change.
+/// tabs and the groups change: of the last version, without `dpi`.
 fn with(rest: &str) -> String {
     format!(
-        "version = 1\n\n[window]\nx = 0\ny = 0\nwidth = 640\nheight = 480\nmaximized = false\n{rest}"
+        "version = 2\n\n[window]\nx = 0\ny = 0\nwidth = 640\nheight = 480\nmaximized = false\n{rest}"
     )
 }
 
@@ -132,6 +174,47 @@ fn the_example_is_read_as_it_was_written() {
 }
 
 #[test]
+fn a_file_of_version_1_is_read_as_one_of_version_2_without_its_new_keys() {
+    // Its step to version 2: the window without its dots per inch, which is
+    // not scaled, and the tab of Linux without its home folder.
+    let mut session = example();
+    session.window.dpi = None;
+    session.tabs[2].home = None;
+    assert_eq!(parse(VERSION_1.as_bytes()), Ok(session.clone()));
+    // Saved again, it is of version 2.
+    assert!(session.to_toml().starts_with("version = 2\n"));
+}
+
+#[test]
+fn the_keys_of_version_2_are_not_in_a_file_of_version_1() {
+    let file = VERSION_1.replace("height = 800\n", "height = 800\ndpi = 96\n");
+    assert_eq!(
+        problem(&file),
+        "Line 8, column 1: `dpi` came in version 2 of the file, and this one is version 1"
+    );
+    let file = VERSION_1.replace(
+        "distribution = \"Ubuntu\"\n",
+        "distribution = \"Ubuntu\"\nhome = \"/home/ana\"\n",
+    );
+    // The tabs, which meiga reads before the version, in the order of the
+    // names of the tables, know it too.
+    assert_eq!(
+        problem(&file),
+        "Line 30, column 1: `home` came in version 2 of the file, and this one is version 1"
+    );
+    // Also in a table inline.
+    let inline = "window = { x = 0, y = 0, width = 1, height = 1, dpi = 96, maximized = false }\n";
+    let column = inline.find("dpi").unwrap() + 1;
+    assert_eq!(
+        problem(&format!("version = 1\n{inline}")),
+        format!(
+            "Line 2, column {column}: `dpi` came in version 2 of the file, and this one is \
+             version 1"
+        )
+    );
+}
+
+#[test]
 fn a_window_without_tabs_keeps_only_its_place() {
     // Once the last tab closed it (ADR 0049).
     let session = Session {
@@ -140,6 +223,7 @@ fn a_window_without_tabs_keeps_only_its_place() {
             y: -8,
             width: 1,
             height: u32::MAX,
+            dpi: None,
             maximized: true,
         },
         groups: Vec::new(),
@@ -147,9 +231,10 @@ fn a_window_without_tabs_keeps_only_its_place() {
         active: None,
     };
     let text = session.to_toml();
+    // Without its dots per inch, which a file of version 1 did not have.
     assert_eq!(
         text,
-        "version = 1\n\n[window]\nx = -1907\ny = -8\nwidth = 1\nheight = 4294967295\nmaximized = true\n"
+        "version = 2\n\n[window]\nx = -1907\ny = -8\nwidth = 1\nheight = 4294967295\nmaximized = true\n"
     );
     assert_eq!(parse(text.as_bytes()), Ok(session));
 }
@@ -211,6 +296,7 @@ fn each_value_comes_back_as_it_was() {
                         path: format!("/{name}"),
                         distribution: Some(name.to_owned()),
                     }),
+                    home: Some(format!("/{name}")),
                     ..tab(Program::Profile(name.to_owned()))
                 },
                 Tab {
@@ -305,6 +391,7 @@ fn the_file_may_have_what_toml_allows() {
                 y: 15,
                 width: 1920,
                 height: 10,
+                dpi: None,
                 maximized: true,
             },
             groups: vec![Group {
@@ -365,38 +452,57 @@ fn the_file_needs_its_version_and_its_window() {
     assert_eq!(problem(""), "`version` is missing");
     assert_eq!(problem("# Nothing.\n"), "`version` is missing");
     assert_eq!(problem("version = 1\n"), "`[window]` is missing");
+    assert_eq!(problem("version = 2\n"), "`[window]` is missing");
     assert_eq!(
-        problem(&changed("version = 1\n", "")),
+        problem(&changed("version = 2\n", "")),
         "`version` is missing"
     );
 }
 
 #[test]
-fn another_version_is_refused() {
+fn a_later_version_is_of_a_newer_meiga() {
+    let newer = |file: &str| parse(file.as_bytes());
     assert_eq!(
-        problem(&changed("version = 1", "version = 2")),
-        "Line 1, column 11: this meiga reads version 1 of the file, not 2"
+        newer(&changed("version = 2", "version = 3")),
+        Err(Unreadable::Newer(3))
     );
     assert_eq!(
-        problem(&changed("version = 1", "version = 0")),
-        "Line 1, column 11: this meiga reads version 1 of the file, not 0"
+        problem(&changed("version = 2", "version = 3")),
+        "the file is of version 3, of a newer meiga: this one reads up to version 2"
     );
-    // Before the other problems of a file of another version, also the ones
-    // before its version.
+    // Whatever else the file has: it is for that meiga, which may know it.
     assert_eq!(
-        problem(&changed("version = 1", "version = 2\ntheme = 'dark'")),
-        "Line 1, column 11: this meiga reads version 1 of the file, not 2"
-    );
-    assert_eq!(
-        problem(&changed("version = 1", "theme = 'dark'\nversion = 2")),
-        "Line 2, column 11: this meiga reads version 1 of the file, not 2"
+        newer(&changed("version = 2", "version = 3\ntheme = 'dark'")),
+        Err(Unreadable::Newer(3))
     );
     assert_eq!(
-        problem(&changed("version = 1", "version = '1'")),
+        newer(&changed("version = 2", "theme = 'dark'\nversion = 9")),
+        Err(Unreadable::Newer(9))
+    );
+    assert_eq!(
+        newer("version = 3\n[window]\nx = 'a'\n"),
+        Err(Unreadable::Newer(3))
+    );
+    assert_eq!(newer("version = 3\n"), Err(Unreadable::Newer(3)));
+}
+
+#[test]
+fn a_version_before_the_first_one_is_wrong() {
+    assert_eq!(
+        problem(&changed("version = 2", "version = 0")),
+        "Line 1, column 11: `version` has to be from 1 to 2, not 0"
+    );
+    // Before the other problems of the file, also the ones before it.
+    assert_eq!(
+        problem(&changed("version = 2", "theme = 'dark'\nversion = -1")),
+        "Line 2, column 11: `version` has to be from 1 to 2, not -1"
+    );
+    assert_eq!(
+        problem(&changed("version = 2", "version = '2'")),
         "Line 1, column 11: `version` has to be an integer, not a string"
     );
     assert_eq!(
-        problem(&changed("version = 1", "version = 99999999999999999999")),
+        problem(&changed("version = 2", "version = 99999999999999999999")),
         "Line 1, column 11: `version` is too large"
     );
 }
@@ -404,7 +510,7 @@ fn another_version_is_refused() {
 #[test]
 fn a_key_that_meiga_does_not_know_is_refused() {
     assert_eq!(
-        problem(&changed("version = 1\n", "version = 1\ntheme = 'dark'\n")),
+        problem(&changed("version = 2\n", "version = 2\ntheme = 'dark'\n")),
         "Line 2, column 1: unknown key `theme`"
     );
     assert_eq!(
@@ -412,21 +518,21 @@ fn a_key_that_meiga_does_not_know_is_refused() {
             "maximized = false\n",
             "maximized = false\nzoom = 2\n"
         )),
-        "Line 9, column 1: unknown key `zoom`"
+        "Line 10, column 1: unknown key `zoom`"
     );
     assert_eq!(
         problem(&changed(
             "collapsed = false\n",
             "collapsed = false\nhidden = true\n"
         )),
-        "Line 15, column 1: unknown key `hidden`"
+        "Line 16, column 1: unknown key `hidden`"
     );
     assert_eq!(
         problem(&changed(
             "command = \"vim notas.txt\"\n",
             "command = \"vim notas.txt\"\ntitle = \"vim\"\n"
         )),
-        "Line 34, column 1: unknown key `title`"
+        "Line 36, column 1: unknown key `title`"
     );
 }
 
@@ -462,8 +568,32 @@ fn the_window_is_checked() {
     );
     assert_eq!(
         problem(&changed("maximized = false", "maximized = 0")),
-        "Line 8, column 13: `maximized` has to be true or false, not an integer"
+        "Line 9, column 13: `maximized` has to be true or false, not an integer"
     );
+    // The dots per inch, from half of 100 % to twice 500 %.
+    assert_eq!(
+        problem(&changed("dpi = 144", "dpi = 47")),
+        "Line 8, column 7: `dpi` has to be from 48 to 960, not 47"
+    );
+    assert_eq!(
+        problem(&changed("dpi = 144", "dpi = 961")),
+        "Line 8, column 7: `dpi` has to be from 48 to 960, not 961"
+    );
+    assert_eq!(
+        problem(&changed("dpi = 144", "dpi = -96")),
+        "Line 8, column 7: `dpi` has to be from 48 to 960, not -96"
+    );
+    assert_eq!(
+        problem(&changed("dpi = 144", "dpi = '144'")),
+        "Line 8, column 7: `dpi` has to be an integer, not a string"
+    );
+    for dpi in [48, 96, 960] {
+        let file = changed("dpi = 144", &format!("dpi = {dpi}"));
+        assert_eq!(parse(file.as_bytes()).unwrap().window.dpi, Some(dpi));
+    }
+    // Without it, the window is not scaled.
+    let file = changed("dpi = 144\n", "");
+    assert_eq!(parse(file.as_bytes()).unwrap().window.dpi, None);
     // Each key that is missing, where the window starts.
     for key in [
         "x = 104\n",
@@ -490,19 +620,19 @@ fn the_window_is_checked() {
 fn the_active_tab_is_one_of_the_tabs() {
     assert_eq!(
         problem(&changed("active = 2", "active = 0")),
-        "Line 9, column 10: `active` has to be from 1 to 4, the number of tabs, not 0"
+        "Line 10, column 10: `active` has to be from 1 to 4, the number of tabs, not 0"
     );
     assert_eq!(
         problem(&changed("active = 2", "active = 5")),
-        "Line 9, column 10: `active` has to be from 1 to 4, the number of tabs, not 5"
+        "Line 10, column 10: `active` has to be from 1 to 4, the number of tabs, not 5"
     );
     assert_eq!(
         problem(&changed("active = 2", "active = -1")),
-        "Line 9, column 10: `active` has to be from 1 to 4, the number of tabs, not -1"
+        "Line 10, column 10: `active` has to be from 1 to 4, the number of tabs, not -1"
     );
     assert_eq!(
         problem(&changed("active = 2", "active = 'two'")),
-        "Line 9, column 10: `active` has to be an integer, not a string"
+        "Line 10, column 10: `active` has to be an integer, not a string"
     );
     assert_eq!(
         problem(&changed("active = 2\n", "")),
@@ -532,22 +662,22 @@ fn a_tab_runs_a_profile_or_a_command() {
     );
     assert_eq!(
         problem(&changed("command = \"vim notas.txt\"", "command = \"\"")),
-        "Line 33, column 11: `command` cannot be empty"
+        "Line 35, column 11: `command` cannot be empty"
     );
     assert_eq!(
         problem(&changed("profile = \"Ubuntu\"", "profile = 7")),
-        "Line 27, column 11: `profile` has to be a string, not an integer"
+        "Line 28, column 11: `profile` has to be a string, not an integer"
     );
     assert_eq!(
         problem(&changed("name = \"build\"", "name = ''")),
-        "Line 22, column 8: `name` cannot be empty"
+        "Line 23, column 8: `name` cannot be empty"
     );
     assert_eq!(
         problem(&changed(
             "folder = 'C:\\Users\\ana\\src\\meiga'",
             "folder = ''"
         )),
-        "Line 18, column 10: `folder` cannot be empty"
+        "Line 19, column 10: `folder` cannot be empty"
     );
     assert_eq!(
         problem("version = 1\ntab = 'cmd'\n"),
@@ -566,15 +696,15 @@ fn only_a_folder_of_linux_has_a_distribution() {
             "folder = 'C:\\Users\\ana\\src\\meiga'",
             "folder = 'C:\\Users\\ana\\src\\meiga'\ndistribution = \"Ubuntu\""
         )),
-        "Line 19, column 16: `distribution` needs a `folder` of Linux, which starts with /"
+        "Line 20, column 16: `distribution` needs a `folder` of Linux, which starts with /"
     );
     assert_eq!(
         problem(&changed("folder = \"/home/ana/web\"\n", "")),
-        "Line 28, column 16: `distribution` needs a `folder` of Linux, which starts with /"
+        "Line 29, column 16: `distribution` needs a `folder` of Linux, which starts with /"
     );
     assert_eq!(
         problem(&changed("distribution = \"Ubuntu\"", "distribution = \"\"")),
-        "Line 29, column 16: `distribution` cannot be empty"
+        "Line 30, column 16: `distribution` cannot be empty"
     );
     // A wrong `folder` tells only its own problem, also after
     // `distribution`, which may be right for the folder that it meant.
@@ -583,28 +713,70 @@ fn only_a_folder_of_linux_has_a_distribution() {
             "folder = \"/home/ana/web\"\ndistribution = \"Ubuntu\"",
             "distribution = \"Ubuntu\"\nfolder = 7"
         )),
-        "Line 29, column 10: `folder` has to be a string, not an integer"
+        "Line 30, column 10: `folder` has to be a string, not an integer"
     );
+}
+
+#[test]
+fn only_a_folder_of_linux_has_a_home_folder_of_linux() {
+    assert_eq!(
+        problem(&changed(
+            "folder = 'C:\\Users\\ana\\src\\meiga'",
+            "folder = 'C:\\Users\\ana\\src\\meiga'\nhome = \"/home/ana\""
+        )),
+        "Line 20, column 8: `home` needs a `folder` of Linux, which starts with /"
+    );
+    // Without a folder.
+    assert_eq!(
+        problem(&changed(
+            "folder = \"/home/ana/web\"\ndistribution = \"Ubuntu\"\n",
+            ""
+        )),
+        "Line 29, column 8: `home` needs a `folder` of Linux, which starts with /"
+    );
+    assert_eq!(
+        problem(&changed("home = \"/home/ana\"", "home = 'ana'")),
+        "Line 31, column 8: `home` has to be a folder of Linux, which starts with /"
+    );
+    assert_eq!(
+        problem(&changed("home = \"/home/ana\"", "home = ''")),
+        "Line 31, column 8: `home` cannot be empty"
+    );
+    assert_eq!(
+        problem(&changed("home = \"/home/ana\"", "home = 7")),
+        "Line 31, column 8: `home` has to be a string, not an integer"
+    );
+    // A wrong `folder` tells only its own problem, also after `home`.
+    assert_eq!(
+        problem(&changed(
+            "folder = \"/home/ana/web\"\ndistribution = \"Ubuntu\"\nhome = \"/home/ana\"",
+            "home = \"/home/ana\"\nfolder = 7"
+        )),
+        "Line 30, column 10: `folder` has to be a string, not an integer"
+    );
+    // Without it, the tab does not know it.
+    let file = changed("home = \"/home/ana\"\n", "");
+    assert_eq!(parse(file.as_bytes()).unwrap().tabs[2].home, None);
 }
 
 #[test]
 fn the_groups_are_checked() {
     assert_eq!(
         problem(&changed("color = \"blue\"", "color = \"grey\"")),
-        "Line 13, column 9: `grey` is not a colour of a group: blue, purple, pink, red, orange, \
+        "Line 14, column 9: `grey` is not a colour of a group: blue, purple, pink, red, orange, \
          yellow, green or cyan"
     );
     assert_eq!(
         problem(&changed("color = \"blue\"\n", "")),
-        "Line 11, column 1: a group needs `color`"
+        "Line 12, column 1: a group needs `color`"
     );
     assert_eq!(
         problem(&changed("collapsed = false\n", "")),
-        "Line 11, column 1: a group needs `collapsed`"
+        "Line 12, column 1: a group needs `collapsed`"
     );
     assert_eq!(
         problem(&changed("name = \"web\"", "name = 1")),
-        "Line 12, column 8: `name` has to be a string, not an integer"
+        "Line 13, column 8: `name` has to be a string, not an integer"
     );
     assert_eq!(
         problem("version = 1\ngroup = [1]\n"),
@@ -620,17 +792,17 @@ fn the_groups_are_checked() {
 fn each_tab_of_a_group_is_in_one_of_the_groups() {
     assert_eq!(
         problem(&changed(
-            "distribution = \"Ubuntu\"\ngroup = 1",
-            "distribution = \"Ubuntu\"\ngroup = 2"
+            "home = \"/home/ana\"\ngroup = 1",
+            "home = \"/home/ana\"\ngroup = 2"
         )),
-        "Line 30, column 9: `group` has to be from 1 to 1, the number of groups, not 2"
+        "Line 32, column 9: `group` has to be from 1 to 1, the number of groups, not 2"
     );
     assert_eq!(
         problem(&changed(
             "name = \"build\"\nfolder = 'C:\\Users\\ana\\src\\web'\ngroup = 1",
             "name = \"build\"\nfolder = 'C:\\Users\\ana\\src\\web'\ngroup = 0"
         )),
-        "Line 24, column 9: `group` has to be from 1 to 1, the number of groups, not 0"
+        "Line 25, column 9: `group` has to be from 1 to 1, the number of groups, not 0"
     );
     assert_eq!(
         problem(&with("active = 1\n\n[[tab]]\nprofile = 'cmd'\ngroup = 1\n")),
@@ -641,7 +813,7 @@ fn each_tab_of_a_group_is_in_one_of_the_groups() {
             "group = 1\n\n[[tab]]\nprofile = \"Ubuntu\"",
             "group = 'web'\n\n[[tab]]\nprofile = \"Ubuntu\""
         )),
-        "Line 24, column 9: `group` has to be an integer, not a string"
+        "Line 25, column 9: `group` has to be an integer, not a string"
     );
 }
 
@@ -713,7 +885,7 @@ fn the_first_problem_of_the_file_is_the_one_told() {
     let text = changed("active = 2", "active = 9").replace("command = \"vim notas.txt\"", wrong);
     assert_eq!(
         problem(&text),
-        "Line 9, column 10: `active` has to be from 1 to 4, the number of tabs, not 9"
+        "Line 10, column 10: `active` has to be from 1 to 4, the number of tabs, not 9"
     );
     // Also when the window is wrong after it, or the file has no version,
     // whose problem has no line.
@@ -725,32 +897,29 @@ fn the_first_problem_of_the_file_is_the_one_told() {
         "Line 4, column 10: `active` has to be from 1 to 1, the number of tabs, not 9"
     );
     assert_eq!(
-        problem(&changed("version = 1\n", "").replace("active = 2", "active = 9")),
-        "Line 8, column 10: `active` has to be from 1 to 4, the number of tabs, not 9"
+        problem(&changed("version = 2\n", "").replace("active = 2", "active = 9")),
+        "Line 9, column 10: `active` has to be from 1 to 4, the number of tabs, not 9"
     );
     // The number of the group of a tab, before a wrong tab.
     let text = changed(
-        "distribution = \"Ubuntu\"\ngroup = 1",
-        "distribution = \"Ubuntu\"\ngroup = 2",
+        "home = \"/home/ana\"\ngroup = 1",
+        "home = \"/home/ana\"\ngroup = 2",
     )
     .replace("command = \"vim notas.txt\"", wrong);
     assert_eq!(
         problem(&text),
-        "Line 30, column 9: `group` has to be from 1 to 1, the number of groups, not 2"
+        "Line 32, column 9: `group` has to be from 1 to 1, the number of groups, not 2"
     );
     // A group without tabs, before a wrong tab.
     let text = changed(
         "folder = 'C:\\Users\\ana\\src\\web'\ngroup = 1",
         "folder = 'C:\\Users\\ana\\src\\web'",
     )
-    .replace(
-        "distribution = \"Ubuntu\"\ngroup = 1",
-        "distribution = \"Ubuntu\"",
-    )
+    .replace("home = \"/home/ana\"\ngroup = 1", "home = \"/home/ana\"")
     .replace("command = \"vim notas.txt\"", wrong);
     assert_eq!(
         problem(&text),
-        "Line 11, column 1: a group has to have tabs"
+        "Line 12, column 1: a group has to have tabs"
     );
 }
 
@@ -865,12 +1034,21 @@ fn any_tab() -> impl Strategy<Value = Tab> {
         ],
         proptest::option::of(nonempty()),
         folder(),
+        proptest::option::of(text()),
     )
-        .prop_map(|(program, name, folder)| Tab {
-            program,
-            name,
-            folder,
-            group: None,
+        .prop_map(|(program, name, folder, home)| {
+            // Only a folder of Linux has a home folder of Linux.
+            let home = match folder {
+                Some(Folder::Linux { .. }) => home.map(|home| format!("/{home}")),
+                _ => None,
+            };
+            Tab {
+                program,
+                name,
+                folder,
+                home,
+                group: None,
+            }
         })
 }
 
@@ -901,12 +1079,13 @@ fn session() -> impl Strategy<Value = Session> {
             any::<i32>(),
             1..=u32::MAX,
             1..=u32::MAX,
+            proptest::option::of(DPIS),
             any::<bool>(),
         ),
         prop::collection::vec(part, 0..8),
         any::<prop::sample::Index>(),
     )
-        .prop_map(|((x, y, width, height, maximized), parts, active)| {
+        .prop_map(|((x, y, width, height, dpi, maximized), parts, active)| {
             let mut groups = Vec::new();
             let mut tabs = Vec::new();
             for (group, part) in parts {
@@ -926,6 +1105,7 @@ fn session() -> impl Strategy<Value = Session> {
                     y,
                     width,
                     height,
+                    dpi,
                     maximized,
                 },
                 groups,

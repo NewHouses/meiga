@@ -576,7 +576,7 @@ fn keep_closing(writer: JoinHandle<()>) {
 /// process from ending (ADR 0026).
 ///
 /// It waits as long as the sessions take: a session ends at once, or when
-/// its programs handle `CTRL_CLOSE_EVENT`, or [`CLOSE_TIMEOUT_MS`] after the
+/// its programs handle `CTRL_CLOSE_EVENT`, or `CLOSE_TIMEOUT_MS` after the
 /// last of them ended, if it gets stuck; and the writer of a session that
 /// starts its program in a folder of the network that does not answer goes
 /// on until Windows gives up (ADR 0036).

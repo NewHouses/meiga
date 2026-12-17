@@ -63,8 +63,9 @@ Un **ADR** (*Architecture Decision Record*) é un documento curto que garda unha
 | [0046](0046-a-xestion-dos-grupos.md) | A xestión dos grupos | Aceptado; concretado polo [0048](0048-o-arrastre-cos-grupos.md) |
 | [0047](0047-o-arrastre-das-tabs.md) | O arrastre das tabs | Aceptado; concretado polo [0048](0048-o-arrastre-cos-grupos.md) |
 | [0048](0048-o-arrastre-cos-grupos.md) | O arrastre cos grupos | Aceptado |
-| [0049](0049-o-gardado-da-sesion.md) | O gardado da sesión | Aceptado; concretado polo [0050](0050-a-restauracion-preguiceira.md) |
-| [0050](0050-a-restauracion-preguiceira.md) | A restauración preguiceira | Aceptado |
+| [0049](0049-o-gardado-da-sesion.md) | O gardado da sesión | Aceptado; concretado polos [0050](0050-a-restauracion-preguiceira.md) e [0051](0051-a-recuperacion-ante-erros.md) |
+| [0050](0050-a-restauracion-preguiceira.md) | A restauración preguiceira | Aceptado; concretado polo [0051](0051-a-recuperacion-ante-erros.md) |
+| [0051](0051-a-recuperacion-ante-erros.md) | A recuperación ante erros | Aceptado |
 
 ## Como se relacionan
 
@@ -318,6 +319,13 @@ graph TD
     A42 --> A50
     A44 --> A50
     A49 --> A50
+    A16 --> A51["0051 A recuperación ante erros"]
+    A22 --> A51
+    A27 --> A51
+    A36 --> A51
+    A42 --> A51
+    A49 --> A51
+    A50 --> A51
 ```
 
 Cada frecha significa «condiciona»: por exemplo, a política de licenzas (0006) limita que núcleo de terminal (0003) e que ConPTY (0004) se poden usar.

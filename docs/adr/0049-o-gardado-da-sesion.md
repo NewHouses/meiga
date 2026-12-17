@@ -1,6 +1,6 @@
 # ADR 0049 · O gardado da sesión
 
-- **Estado:** Aceptado; concretado polo [ADR 0050](0050-a-restauracion-preguiceira.md)
+- **Estado:** Aceptado; concretado polos [ADR 0050](0050-a-restauracion-preguiceira.md) e [ADR 0051](0051-a-recuperacion-ante-erros.md)
 - **Data:** 2026-12-13
 - **Relacionados:** [ADR 0005](0005-fios-e-fotogramas.md), [ADR 0008](0008-temporizador-dos-fotogramas.md), [ADR 0018](0018-o-modelo-das-tabs.md), [ADR 0022](0022-os-perfis-e-a-configuracion.md), [ADR 0024](0024-o-fin-do-programa-e-o-reinicio.md), [ADR 0026](0026-o-peche-das-sesions-ao-sair.md), [ADR 0031](0031-o-nome-das-tabs.md), [ADR 0036](0036-o-estado-de-cada-tab.md), [ADR 0042](0042-as-rutas-de-wsl.md), [ADR 0044](0044-o-modelo-dos-grupos.md), [ADR 0045](0045-a-visualizacion-dos-grupos.md)
 

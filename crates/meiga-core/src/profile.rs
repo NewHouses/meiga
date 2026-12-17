@@ -160,7 +160,7 @@ impl Launch {
     /// otherwise in its own; and a `wsl.exe` from `system`, also the program
     /// of the command line of meiga, in a folder of Linux, as `--cd`, which
     /// nobody checks: WSL starts in `/` if it is not there. `None` otherwise,
-    /// and for a folder that `wsl.exe` cannot take ([`takes`]); or one of
+    /// and for a folder that `wsl.exe` cannot take (`takes`); or one of
     /// `distribution`, where the bash of the tab said that it runs (ADR
     /// 0042), if the `wsl.exe` runs another one, as when that bash runs
     /// inside it. A `wsl.exe` that chooses its folder itself, with `--cd` or
@@ -261,7 +261,7 @@ pub enum Refused {
     /// a quote, which would end the `--cd` and give `wsl.exe` other
     /// arguments (ADR 0041); and, for a `wsl.exe`, one whose `--cd` would
     /// have a control character, or whose path of Linux it cannot take
-    /// ([`takes`]), with the characters that WSL gives as others in Windows
+    /// (`takes`), with the characters that WSL gives as others in Windows
     /// (ADR 0042). A program that starts in the folder takes those.
     Name,
     /// Its program has no path for it: a `wsl.exe` whose distribution has

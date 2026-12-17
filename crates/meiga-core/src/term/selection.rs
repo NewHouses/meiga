@@ -26,7 +26,7 @@ pub enum SelectionKind {
     /// A click: from a side of a cell to a side of another one.
     Cells,
     /// A double click: whole words, which end at the spaces, the quotes,
-    /// the brackets and a few separators ([`WORD_DELIMITERS`]). On a
+    /// the brackets and a few separators (`WORD_DELIMITERS`). On a
     /// bracket, up to the one that closes or opens it; on one of those
     /// characters, only its cell.
     Words,

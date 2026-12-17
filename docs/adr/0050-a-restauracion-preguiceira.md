@@ -1,6 +1,6 @@
 # ADR 0050 · A restauración preguiceira
 
-- **Estado:** Aceptado
+- **Estado:** Aceptado; concretado polo [ADR 0051](0051-a-recuperacion-ante-erros.md)
 - **Data:** 2026-12-14
 - **Relacionados:** [ADR 0005](0005-fios-e-fotogramas.md), [ADR 0018](0018-o-modelo-das-tabs.md), [ADR 0021](0021-os-menus-e-o-menu-da-tab.md), [ADR 0022](0022-os-perfis-e-a-configuracion.md), [ADR 0024](0024-o-fin-do-programa-e-o-reinicio.md), [ADR 0025](0025-moitas-tabs-e-os-indicadores.md), [ADR 0036](0036-o-estado-de-cada-tab.md), [ADR 0042](0042-as-rutas-de-wsl.md), [ADR 0044](0044-o-modelo-dos-grupos.md), [ADR 0049](0049-o-gardado-da-sesion.md)
 

@@ -31,7 +31,7 @@ use crate::Error;
 /// The longest locale name, with its null: `LOCALE_NAME_MAX_LENGTH`.
 const LOCALE_NAME_MAX_LENGTH: usize = 85;
 
-/// DirectWrite and the fonts of the system, shared by every [`Typeface`].
+/// DirectWrite and the fonts of the system, shared by every `Typeface`.
 ///
 /// Creating it reads the list of fonts of the system, which takes about
 /// 1.5 ms, so it is done once.

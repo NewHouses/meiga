@@ -28,6 +28,16 @@
 //! A named mutex of the session of the user says which one keeps it, with
 //! the hash of the path of the file in its name; it goes after the last
 //! save, and Windows releases it if meiga ends without it.
+//!
+//! Since subphase 7.3, meiga always opens, whatever the file has (ADR 0051).
+//! The one that takes the file deletes first the files of their own that a
+//! meiga that ended abruptly left next to it: only it writes them. A file
+//! with something wrong goes to a copy next to it,
+//! `session.broken-<date>-<time>.toml`, of which the three newest stay, and
+//! meiga opens a new session, which it saves in `session.toml`. A file of a
+//! later version, of a newer meiga, or one that meiga cannot open nor read,
+//! stays as it is: meiga neither restores it nor saves anything in it. A
+//! message box tells it once the window is on the screen ([`Trouble`]).
 
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
@@ -38,9 +48,14 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread::{self, JoinHandle};
 use std::time::Instant;
 
-use meiga_core::config::MAX_SIZE;
-use meiga_core::saved::{self, Clock, Session};
+use meiga_core::config::{MAX_SIZE, Problem};
+use meiga_core::saved::{self, Clock, Session, Unreadable};
 use meiga_win::lock::Lock;
+use meiga_win::time::LocalTime;
+
+/// The copies of a file with something wrong that stay next to it: the
+/// newest ones (ADR 0051).
+const COPIES: usize = 3;
 
 /// `session.toml`, while this meiga keeps it (ADR 0050): it restored the
 /// session in it, and only it saves it.
@@ -58,25 +73,226 @@ impl SessionFile {
     /// whole path, and no other meiga keeps it. `None` otherwise, and if
     /// Windows does not give its lock, as to a meiga that is not elevated
     /// while an elevated one keeps it, whose lock it cannot open: then this
-    /// meiga neither restores the session nor saves it.
+    /// meiga neither restores the session nor saves it. Once it keeps it, it
+    /// deletes the files of their own that a meiga that ended abruptly left
+    /// next to it, between writing them and putting them in its place
+    /// (ADR 0051): only the meiga that keeps the file writes them.
     pub fn take(local: Option<&str>) -> Option<Self> {
         let path = path(local)?;
         let lock = Lock::take(&lock_name(&path)).ok()??;
+        remove_leftovers(&path);
         Some(Self { path, _lock: lock })
     }
 
-    /// The session in the file, if meiga can read it: `None` without the
-    /// file, or with a problem in it, as another version or more than 1 MiB
-    /// (ADR 0050). Then the window opens as without one, and its first save
-    /// writes over it.
-    pub fn read(&self) -> Option<Session> {
-        let mut bytes = Vec::new();
-        File::open(&self.path)
-            .ok()?
-            .take(MAX_SIZE as u64 + 1)
-            .read_to_end(&mut bytes)
-            .ok()?;
-        saved::parse(&bytes).ok()
+    /// The path of the file.
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    /// The session in the file, if there is a file: `None` without it. A
+    /// file with something wrong, as another version or more than 1 MiB,
+    /// goes to a copy next to it, with the date and the time `now` in its
+    /// name, of which the [`COPIES`] newest stay; then the window opens as
+    /// without one, and saves its session in the file (ADR 0051). A file of
+    /// a newer meiga, or that meiga cannot read nor rename, stays as it is.
+    pub fn read(&self, now: LocalTime) -> Result<Option<Session>, Trouble> {
+        let bytes = match read_file(&self.path) {
+            Ok(bytes) => bytes,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+            Err(error) => return Err(Trouble::Unreadable(error)),
+        };
+        match saved::parse(&bytes) {
+            Ok(session) => Ok(Some(session)),
+            Err(Unreadable::Newer(version)) => Err(Trouble::Newer(version)),
+            Err(Unreadable::Broken(problem)) => match keep(&self.path, now) {
+                Ok(copy) => Err(Trouble::Broken { problem, copy }),
+                Err(error) => Err(Trouble::Kept { problem, error }),
+            },
+        }
+    }
+}
+
+/// Why meiga does not restore the session of a file that is there (ADR
+/// 0051), which a message box tells once the window is on the screen.
+#[derive(Debug)]
+pub enum Trouble {
+    /// Something in the file is wrong, `problem`: it went to `copy`, next to
+    /// it, and the window opens a new session, which it saves in the file.
+    Broken { problem: Problem, copy: PathBuf },
+    /// Something in the file is wrong, `problem`, but meiga could not keep
+    /// a copy of it: it stays as it is, and nothing is saved in it.
+    Kept { problem: Problem, error: io::Error },
+    /// The file is of this version, of a newer meiga: it stays as it is,
+    /// and nothing is saved in it.
+    Newer(i64),
+    /// meiga cannot open the file, or read it: it stays as it is, and
+    /// nothing is saved in it.
+    Unreadable(io::Error),
+}
+
+impl Trouble {
+    /// Whether the window saves its session in the file: only once a file
+    /// with something wrong went to its copy.
+    pub const fn saves(&self) -> bool {
+        matches!(self, Self::Broken { .. })
+    }
+
+    /// The text of the message box, with `path`, the file: as the one of
+    /// the problems of the configuration, which goes before it.
+    pub fn text(&self, path: &Path) -> String {
+        let path = path.display();
+        let left = "left it as it is: it did not restore the session, and saves nothing of this \
+                    window in it.";
+        match self {
+            Self::Broken { problem, copy } => {
+                let copy = copy
+                    .file_name()
+                    .unwrap_or(copy.as_os_str())
+                    .to_string_lossy();
+                format!(
+                    "There is an error in {path}:\n\n{problem}\n\nmeiga kept the file as {copy}, \
+                     next to it, and opened a new session."
+                )
+            }
+            Self::Kept { problem, error } => format!(
+                "There is an error in {path}:\n\n{problem}\n\nmeiga could not keep a copy of \
+                 the file ({error}), so it {left}"
+            ),
+            Self::Newer(version) => format!(
+                "{path} is of version {version}, of a newer meiga: this one reads up to version \
+                 {}.\n\nmeiga {left}",
+                saved::VERSION
+            ),
+            Self::Unreadable(error) => {
+                format!("meiga could not read {path}: {error}\n\nIt {left}")
+            }
+        }
+    }
+}
+
+/// The contents of the file at `path`, up to a byte more than the largest
+/// session, which is enough to know that it is too large.
+fn read_file(path: &Path) -> io::Result<Vec<u8>> {
+    let mut bytes = Vec::new();
+    File::open(path)?
+        .take(MAX_SIZE as u64 + 1)
+        .read_to_end(&mut bytes)?;
+    Ok(bytes)
+}
+
+/// Renames the file at `path`, with something wrong, to a copy next to it,
+/// `session.broken-<date>-<time>.toml`, with the date and the time `now`,
+/// and, if a copy of that second is there, the number after the one of the
+/// last of them; and deletes the oldest copies, so that only the [`COPIES`]
+/// newest stay. Returns the path of the copy, which is already there
+/// although the deleting fails.
+fn keep(path: &Path, now: LocalTime) -> io::Result<PathBuf> {
+    let folder = path
+        .parent()
+        .ok_or_else(|| io::Error::from(io::ErrorKind::InvalidInput))?;
+    let date = format!("{:04}{:02}{:02}", now.year, now.month, now.day);
+    let time = format!("{:02}{:02}{:02}", now.hour, now.minute, now.second);
+    // After the last copy of the same second, and not in the first name
+    // that is free: once the oldest copies of that second went, their names
+    // would go before the ones of the copies that stay.
+    let after = last_number(folder, &date, &time).saturating_add(1);
+    let name = (after..=u64::MAX)
+        .map(|number| match number {
+            1 => format!("{BROKEN}{date}-{time}.toml"),
+            number => format!("{BROKEN}{date}-{time}-{number}.toml"),
+        })
+        .find(|name| !folder.join(name).exists())
+        .ok_or_else(|| io::Error::from(io::ErrorKind::AlreadyExists))?;
+    let copy = folder.join(&name);
+    fs::rename(path, &copy)?;
+    prune(folder, &name);
+    Ok(copy)
+}
+
+/// The start of the name of a copy of a file with something wrong.
+const BROKEN: &str = "session.broken-";
+
+/// The number of the last copy in `folder` of the date `date` and the time
+/// `time`, or 0 without one.
+fn last_number(folder: &Path, date: &str, time: &str) -> u64 {
+    let Ok(entries) = fs::read_dir(folder) else {
+        return 0;
+    };
+    entries
+        .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
+        .filter_map(|name| match order(&name) {
+            Some((of, at, number)) if of == date && at == time => Some(number),
+            _ => None,
+        })
+        .max()
+        .unwrap_or(0)
+}
+
+/// Deletes the oldest copies in `folder` of files with something wrong, so
+/// that only the [`COPIES`] newest stay: `new`, the one just made, and the
+/// newest of the others. The new one stays also if the clock went back, as
+/// when the summer time ends, and then its name goes before theirs.
+fn prune(folder: &Path, new: &str) {
+    let Ok(entries) = fs::read_dir(folder) else {
+        return;
+    };
+    let mut copies: Vec<String> = entries
+        .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
+        .filter(|name| name != new && order(name).is_some())
+        .collect();
+    copies.sort_by(|a, b| order(a).cmp(&order(b)));
+    for old in copies.iter().rev().skip(COPIES - 1) {
+        let _ = fs::remove_file(folder.join(old));
+    }
+}
+
+/// The date, the time and the number of the copy of a file with something
+/// wrong whose name is `name`, if it is one that meiga makes,
+/// `session.broken-<date>-<time>[-<number>].toml`, with 1 as the number
+/// without it: the order of the copies. Only those copies are deleted.
+fn order(name: &str) -> Option<(&str, &str, u64)> {
+    let mut parts = name.strip_prefix(BROKEN)?.strip_suffix(".toml")?.split('-');
+    let date = parts
+        .next()
+        .filter(|date| date.len() == 8 && digits(date))?;
+    let time = parts
+        .next()
+        .filter(|time| time.len() == 6 && digits(time))?;
+    let number = match parts.next() {
+        None => 1,
+        Some(number) if digits(number) => number.parse().ok()?,
+        Some(_) => return None,
+    };
+    parts.next().is_none().then_some((date, time, number))
+}
+
+/// Whether `text` is a number in decimal digits, without a sign.
+fn digits(text: &str) -> bool {
+    !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit())
+}
+
+/// Deletes the files of their own, `session.toml.<process>.tmp`, that meigas
+/// that ended abruptly left next to `path` (ADR 0051).
+fn remove_leftovers(path: &Path) {
+    let (Some(folder), Some(file)) = (path.parent(), path.file_name()) else {
+        return;
+    };
+    let Ok(entries) = fs::read_dir(folder) else {
+        return;
+    };
+    let start = format!("{}.", file.to_string_lossy());
+    for entry in entries.filter_map(Result::ok) {
+        let name = entry.file_name();
+        let Some(name) = name.to_str() else {
+            continue;
+        };
+        let leftover = name
+            .strip_prefix(&start)
+            .and_then(|rest| rest.strip_suffix(".tmp"))
+            .is_some_and(digits);
+        if leftover {
+            let _ = fs::remove_file(entry.path());
+        }
     }
 }
 
@@ -296,11 +512,16 @@ fn write_new(path: &Path, text: &str) -> io::Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use std::os::windows::fs::OpenOptionsExt;
     use std::time::Duration;
 
     use meiga_core::saved::{Placement, Program, Tab};
 
     use super::*;
+
+    /// Another program that opens a file with it lets others read it, but
+    /// neither write it nor rename it.
+    const FILE_SHARE_READ: u32 = 1;
 
     /// A folder of its own for each test, empty.
     fn folder(name: &str) -> PathBuf {
@@ -328,6 +549,7 @@ mod tests {
                 y: 20,
                 width: 800,
                 height: 600,
+                dpi: None,
                 maximized: false,
             },
             groups: Vec::new(),
@@ -335,9 +557,22 @@ mod tests {
                 program: Program::Profile(profile.to_owned()),
                 name: None,
                 folder: None,
+                home: None,
                 group: None,
             }],
             active: Some(0),
+        }
+    }
+
+    /// A moment of 7 March 2026, for the names of the copies.
+    const fn at(hour: u16, minute: u16, second: u16) -> LocalTime {
+        LocalTime {
+            year: 2026,
+            month: 3,
+            day: 7,
+            hour,
+            minute,
+            second,
         }
     }
 
@@ -418,36 +653,410 @@ mod tests {
     #[test]
     fn the_session_is_read_if_meiga_can_read_the_file() {
         let folder = folder("read");
-        let path = folder.join("meiga").join(saved::FILE);
+        let meiga = folder.join("meiga");
+        let path = meiga.join(saved::FILE);
         let file = SessionFile::take(folder.to_str()).unwrap();
+        assert_eq!(file.path(), path);
         // Without the file, none.
-        assert_eq!(file.read(), None);
-        fs::create_dir_all(folder.join("meiga")).unwrap();
+        assert!(matches!(file.read(at(9, 5, 2)), Ok(None)));
+        fs::create_dir_all(&meiga).unwrap();
         fs::write(&path, session("cmd").to_toml()).unwrap();
-        assert_eq!(file.read(), Some(session("cmd")));
-        // With a problem, as another version, none.
-        let other = session("cmd")
+        assert_eq!(file.read(at(9, 5, 2)).unwrap(), Some(session("cmd")));
+        // Also of version 1, of an older meiga.
+        let older = session("cmd")
             .to_toml()
-            .replace("version = 1", "version = 2");
-        fs::write(&path, other).unwrap();
-        assert_eq!(file.read(), None);
+            .replace("version = 2", "version = 1");
+        fs::write(&path, older).unwrap();
+        assert_eq!(file.read(at(9, 5, 2)).unwrap(), Some(session("cmd")));
         // 1 MiB, whose last byte counts, with blank lines before the text.
         let text = session("pwsh").to_toml();
         let text = text.trim_end();
         let mut large = vec![b'\n'; MAX_SIZE - text.len()];
         large.extend_from_slice(text.as_bytes());
         fs::write(&path, &large).unwrap();
-        assert_eq!(file.read(), Some(session("pwsh")));
-        // A byte more is too much.
-        large.push(b'\n');
+        assert_eq!(file.read(at(9, 5, 2)).unwrap(), Some(session("pwsh")));
+        // The file stays, for the window to save its session in it.
+        assert_eq!(files(&meiga), [saved::FILE]);
+        drop(file);
+        let _ = fs::remove_dir_all(&folder);
+    }
+
+    /// What `file` reads, which has to be a file with something wrong, that
+    /// went to a copy: its problem, and the name of the copy.
+    fn broken(file: &SessionFile, now: LocalTime) -> (String, String) {
+        let trouble = file.read(now).unwrap_err();
+        let Trouble::Broken { problem, copy } = &trouble else {
+            panic!("{trouble:?}")
+        };
+        assert!(trouble.saves());
+        assert_eq!(copy.parent(), file.path().parent());
+        let name = copy.file_name().unwrap().to_string_lossy().into_owned();
+        (problem.to_string(), name)
+    }
+
+    #[test]
+    fn a_file_with_something_wrong_goes_to_a_copy_next_to_it() {
+        let folder = folder("broken");
+        let meiga = folder.join("meiga");
+        let path = meiga.join(saved::FILE);
+        let file = SessionFile::take(folder.to_str()).unwrap();
+        fs::create_dir_all(&meiga).unwrap();
+        // The copy has the bytes of the file, which goes.
+        let text = session("cmd")
+            .to_toml()
+            .replace("version = 2", "version = 0");
+        fs::write(&path, &text).unwrap();
+        assert_eq!(
+            broken(&file, at(9, 5, 2)),
+            (
+                "Line 1, column 11: `version` has to be from 1 to 2, not 0".to_owned(),
+                "session.broken-20260307-090502.toml".to_owned()
+            )
+        );
+        assert_eq!(
+            read(&meiga.join("session.broken-20260307-090502.toml")),
+            text
+        );
+        assert!(!path.exists());
+        // At the same time, the copy has a number. 1 MiB and a byte more is
+        // too much, also of blank lines.
+        let large = vec![b'\n'; MAX_SIZE + 1];
         fs::write(&path, &large).unwrap();
-        assert_eq!(file.read(), None);
+        assert_eq!(
+            broken(&file, at(9, 5, 2)),
+            (
+                "the file has more than 1 MiB".to_owned(),
+                "session.broken-20260307-090502-2.toml".to_owned()
+            )
+        );
+        assert_eq!(
+            fs::read(meiga.join("session.broken-20260307-090502-2.toml")).unwrap(),
+            large
+        );
+        // Bytes that are not UTF-8, and an empty file, later.
+        fs::write(&path, b"version = 2\n\xff").unwrap();
+        assert_eq!(
+            broken(&file, at(12, 0, 0)),
+            (
+                "Line 2, column 1: the file is not UTF-8 text".to_owned(),
+                "session.broken-20260307-120000.toml".to_owned()
+            )
+        );
+        fs::write(&path, b"").unwrap();
+        assert_eq!(
+            broken(&file, at(23, 59, 59)).1,
+            "session.broken-20260307-235959.toml"
+        );
+        assert_eq!(read(&meiga.join("session.broken-20260307-235959.toml")), "");
+        // The three newest copies stay: the first one went.
+        assert_eq!(
+            files(&meiga),
+            [
+                "session.broken-20260307-090502-2.toml",
+                "session.broken-20260307-120000.toml",
+                "session.broken-20260307-235959.toml",
+            ]
+        );
+        drop(file);
+        let _ = fs::remove_dir_all(&folder);
+    }
+
+    #[test]
+    fn only_the_three_newest_copies_stay() {
+        let folder = folder("copies");
+        let meiga = folder.join("meiga");
+        let path = meiga.join(saved::FILE);
+        let file = SessionFile::take(folder.to_str()).unwrap();
+        fs::create_dir_all(&meiga).unwrap();
+        // Files with names like the ones of the copies, which meiga does not
+        // make: they stay, as old as they seem.
+        let alike = [
+            "session.broken-.toml",
+            "session.broken-notes.toml",
+            "session.broken-2026030-090502.toml",
+            "session.broken-20260307-0905020.toml",
+            "session.broken-20260307-09050a.toml",
+            "session.broken-20260307-090502-.toml",
+            "session.broken-20260307-090502-+2.toml",
+            "session.broken-20260307-090502-2-3.toml",
+            "session.broken-20260307-090502.toml.bak",
+            "session.broken-20260307.toml",
+            "session-broken-20260307-090502.toml",
+        ];
+        for name in alike {
+            fs::write(meiga.join(name), name).unwrap();
+        }
+        let copies = || {
+            files(&meiga)
+                .into_iter()
+                .filter(|name| !alike.contains(&name.as_str()))
+                .collect::<Vec<_>>()
+        };
+        let break_at = |now| {
+            fs::write(&path, "wrong").unwrap();
+            broken(&file, now).1
+        };
+        assert_eq!(break_at(at(9, 5, 2)), "session.broken-20260307-090502.toml");
+        assert_eq!(
+            break_at(at(9, 5, 2)),
+            "session.broken-20260307-090502-2.toml"
+        );
+        assert_eq!(break_at(at(9, 5, 3)), "session.broken-20260307-090503.toml");
+        assert_eq!(
+            copies(),
+            [
+                "session.broken-20260307-090502-2.toml",
+                "session.broken-20260307-090502.toml",
+                "session.broken-20260307-090503.toml",
+            ]
+        );
+        // The oldest one goes.
+        assert_eq!(
+            break_at(at(10, 0, 0)),
+            "session.broken-20260307-100000.toml"
+        );
+        assert_eq!(
+            copies(),
+            [
+                "session.broken-20260307-090502-2.toml",
+                "session.broken-20260307-090503.toml",
+                "session.broken-20260307-100000.toml",
+            ]
+        );
+        // The clock went back: the new one stays, with the two newest of the
+        // others.
+        assert_eq!(break_at(at(8, 0, 0)), "session.broken-20260307-080000.toml");
+        assert_eq!(
+            copies(),
+            [
+                "session.broken-20260307-080000.toml",
+                "session.broken-20260307-090503.toml",
+                "session.broken-20260307-100000.toml",
+            ]
+        );
+        // By their numbers, after their dates and times: the copy 10 of a
+        // time goes after the copy 9, and after the one without a number;
+        // and the new one, after the last one of its time, the 10.
+        for name in ["110000", "110000-2", "110000-9", "110000-10"] {
+            fs::write(
+                meiga.join(format!("session.broken-20260307-{name}.toml")),
+                "",
+            )
+            .unwrap();
+        }
+        assert_eq!(
+            break_at(at(11, 0, 0)),
+            "session.broken-20260307-110000-11.toml"
+        );
+        assert_eq!(
+            copies(),
+            [
+                "session.broken-20260307-110000-10.toml",
+                "session.broken-20260307-110000-11.toml",
+                "session.broken-20260307-110000-9.toml",
+            ]
+        );
+        // The ones that meiga does not make stay as they were.
+        for name in alike {
+            assert_eq!(read(&meiga.join(name)), name);
+        }
+        drop(file);
+        let _ = fs::remove_dir_all(&folder);
+    }
+
+    #[test]
+    fn the_copies_of_one_second_keep_the_order_in_which_they_were_made() {
+        let folder = folder("second");
+        let meiga = folder.join("meiga");
+        let path = meiga.join(saved::FILE);
+        let file = SessionFile::take(folder.to_str()).unwrap();
+        fs::create_dir_all(&meiga).unwrap();
+        // Five in the same second, as when meiga starts fast: once the first
+        // ones went, a new one does not take their names, which would go
+        // before the ones of the copies that stay.
+        let names: Vec<String> = (1..=5)
+            .map(|number| {
+                fs::write(&path, format!("wrong {number}")).unwrap();
+                broken(&file, at(9, 5, 2)).1
+            })
+            .collect();
+        assert_eq!(
+            names,
+            [
+                "session.broken-20260307-090502.toml",
+                "session.broken-20260307-090502-2.toml",
+                "session.broken-20260307-090502-3.toml",
+                "session.broken-20260307-090502-4.toml",
+                "session.broken-20260307-090502-5.toml",
+            ]
+        );
+        assert_eq!(
+            files(&meiga),
+            [
+                "session.broken-20260307-090502-3.toml",
+                "session.broken-20260307-090502-4.toml",
+                "session.broken-20260307-090502-5.toml",
+            ]
+        );
+        assert_eq!(
+            read(&meiga.join("session.broken-20260307-090502-5.toml")),
+            "wrong 5"
+        );
+        drop(file);
+        let _ = fs::remove_dir_all(&folder);
+    }
+
+    #[test]
+    fn a_file_that_cannot_go_to_a_copy_stays_as_it_is() {
+        let folder = folder("held");
+        let meiga = folder.join("meiga");
+        let path = meiga.join(saved::FILE);
+        let file = SessionFile::take(folder.to_str()).unwrap();
+        fs::create_dir_all(&meiga).unwrap();
+        fs::write(&path, "wrong").unwrap();
+        // Another program has it open: it lets read it, but not rename it.
+        let open = fs::OpenOptions::new()
+            .read(true)
+            .share_mode(FILE_SHARE_READ)
+            .open(&path)
+            .unwrap();
+        let trouble = file.read(at(9, 5, 2)).unwrap_err();
+        let Trouble::Kept { problem, error } = &trouble else {
+            panic!("{trouble:?}")
+        };
+        assert_eq!(
+            problem.to_string(),
+            "Line 1, column 6: key with no value, expected `=`"
+        );
+        assert_eq!(error.raw_os_error(), Some(32), "{error}");
+        assert!(!trouble.saves());
+        drop(open);
+        assert_eq!(read(&path), "wrong");
+        assert_eq!(files(&meiga), [saved::FILE]);
+        drop(file);
+        let _ = fs::remove_dir_all(&folder);
+    }
+
+    #[test]
+    fn a_file_of_a_newer_meiga_or_that_meiga_cannot_read_stays_as_it_is() {
+        let folder = folder("newer");
+        let meiga = folder.join("meiga");
+        let path = meiga.join(saved::FILE);
+        let file = SessionFile::take(folder.to_str()).unwrap();
+        fs::create_dir_all(&meiga).unwrap();
+        // A later version, with keys that this meiga does not know.
+        let newer = format!(
+            "{}\n[window.tiles]\nleft = 1\n",
+            session("cmd")
+                .to_toml()
+                .replace("version = 2", "version = 3")
+        );
+        fs::write(&path, &newer).unwrap();
+        let trouble = file.read(at(9, 5, 2)).unwrap_err();
+        assert!(matches!(trouble, Trouble::Newer(3)), "{trouble:?}");
+        assert!(!trouble.saves());
+        assert_eq!(read(&path), newer);
+        assert_eq!(files(&meiga), [saved::FILE]);
         // A folder in its place.
         fs::remove_file(&path).unwrap();
         fs::create_dir(&path).unwrap();
-        assert_eq!(file.read(), None);
+        let trouble = file.read(at(9, 5, 2)).unwrap_err();
+        let Trouble::Unreadable(error) = &trouble else {
+            panic!("{trouble:?}")
+        };
+        assert_eq!(error.kind(), io::ErrorKind::PermissionDenied, "{error}");
+        assert!(!trouble.saves());
+        assert!(path.is_dir());
+        assert_eq!(files(&meiga), [saved::FILE]);
         drop(file);
         let _ = fs::remove_dir_all(&folder);
+    }
+
+    #[test]
+    fn the_files_that_a_meiga_left_go_once_another_one_keeps_the_file() {
+        let folder = folder("leftovers");
+        let meiga = folder.join("meiga");
+        fs::create_dir_all(&meiga).unwrap();
+        let left = ["session.toml.1234.tmp", "session.toml.7.tmp"];
+        let others = [
+            "session.toml",
+            "session.toml.tmp",
+            "session.toml..tmp",
+            "session.toml.12a.tmp",
+            "session.toml.-12.tmp",
+            "session.toml.1234.tmp.bak",
+            "session.toml1234.tmp",
+            "config.toml.1234.tmp",
+            "session.broken-20260307-090502.toml",
+        ];
+        for name in left.iter().chain(&others) {
+            fs::write(meiga.join(name), name).unwrap();
+        }
+        let kept = SessionFile::take(folder.to_str()).unwrap();
+        let mut expected = others.map(str::to_owned).to_vec();
+        expected.sort();
+        assert_eq!(files(&meiga), expected);
+        // Another meiga that opens meanwhile does not keep the file: it
+        // leaves the files of this one.
+        fs::write(meiga.join("session.toml.99.tmp"), "").unwrap();
+        assert!(!free_elsewhere(&folder));
+        assert!(meiga.join("session.toml.99.tmp").exists());
+        drop(kept);
+        assert!(free_elsewhere(&folder));
+        assert!(!meiga.join("session.toml.99.tmp").exists());
+        assert_eq!(files(&meiga), expected);
+        let _ = fs::remove_dir_all(&folder);
+    }
+
+    #[test]
+    fn the_message_box_tells_why_the_session_was_not_restored() {
+        let path = Path::new(r"C:\Users\ana\AppData\Local\meiga\session.toml");
+        let problem = || Problem::new(None, "`version` is missing");
+        let left = "left it as it is: it did not restore the session, and saves nothing of this \
+                    window in it.";
+        let broken = Trouble::Broken {
+            problem: problem(),
+            copy: path.with_file_name("session.broken-20260307-090502.toml"),
+        };
+        assert_eq!(
+            broken.text(path),
+            "There is an error in C:\\Users\\ana\\AppData\\Local\\meiga\\session.toml:\n\n\
+             `version` is missing\n\n\
+             meiga kept the file as session.broken-20260307-090502.toml, next to it, and opened \
+             a new session."
+        );
+        let kept = Trouble::Kept {
+            problem: problem(),
+            error: io::Error::from(io::ErrorKind::PermissionDenied),
+        };
+        assert_eq!(
+            kept.text(path),
+            format!(
+                "There is an error in C:\\Users\\ana\\AppData\\Local\\meiga\\session.toml:\n\n\
+                 `version` is missing\n\n\
+                 meiga could not keep a copy of the file (permission denied), so it {left}"
+            )
+        );
+        assert_eq!(
+            Trouble::Newer(3).text(path),
+            format!(
+                "C:\\Users\\ana\\AppData\\Local\\meiga\\session.toml is of version 3, of a newer \
+                 meiga: this one reads up to version 2.\n\nmeiga {left}"
+            )
+        );
+        let unreadable = Trouble::Unreadable(io::Error::from(io::ErrorKind::PermissionDenied));
+        assert_eq!(
+            unreadable.text(path),
+            format!(
+                "meiga could not read C:\\Users\\ana\\AppData\\Local\\meiga\\session.toml: \
+                 permission denied\n\nIt {left}"
+            )
+        );
+        // Only a file that went to its copy takes the session of the window.
+        assert!(broken.saves());
+        for trouble in [kept, Trouble::Newer(3), unreadable] {
+            assert!(!trouble.saves(), "{trouble:?}");
+        }
     }
 
     #[test]

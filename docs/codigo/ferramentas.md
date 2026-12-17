@@ -1,6 +1,6 @@
 # Código › ferramentas (`tools/`)
 
-> Estado: subfase 7.2. Na 7.2 chegou [`check-restore.ps1`](#toolscheck-restoreps1), que comproba coa xanela a restauración da sesión de `%LOCALAPPDATA%\meiga\session.toml`: arranca meiga once veces, cun `APPDATA` propio, cuxo `config.toml` fai do perfil por defecto un script de PowerShell que di nun arquivo que arrancou e onde, sen a integración da shell, e cun `LOCALAPPDATA` propio, onde escribe antes da maioría dos arranques a sesión que restaura meiga, coma a escribiría el; e comproba que a xanela abre onde di o arquivo, co nome da tab activa coma título, e que só arranca o programa da tab activa, no seu cartafol; que meiga garda a mesma sesión, co perfil por defecto na tab dun perfil que xa non está; que *Duplicate tab*, no menú que abre o botón dereito nunha tab que agarda, abre a súa copia, que arranca no momento, mentres ela segue agardando; que Ctrl+4, Ctrl+5 e Ctrl+6 arrancan as tabs que mostran, cada unha no seu cartafol; que a xanela se pecha sen preguntar, e o arquivo garda as tabs que nunca arrancaron coma viñeron; que outro meiga, mentres o que restaurou a sesión segue aberto, nin a restaura nin a garda; que un programa e un grupo da liña de comandos van despois das tabs restauradas; que a xanela que estaba maximizada abre maximizada, e minimizada ou maximizada se o pide o programa que lanza meiga; que unha xanela pegada ao lado esquerdo dos monitores, coa parte invisíbel do seu marco fóra deles, queda alí, e que unha cuxa esquina de arriba á esquerda non cae en ningún monitor abre na esquina da área de traballo do máis próximo; que unha sesión só coa xanela abre alí unha tab do perfil por defecto; e que, con `session = false`, meiga nin restaura nin escribe a sesión: 10 liñas `OK:`; é a comprobación con xanela número 23, corre na CI despois de `check-session.ps1`, e `check-powershell.ps1` atopa 42 scripts. Desde `e2a7d2a`, o paso 8 mira primeiro a xanela pegada ao lado esquerdo, polo erro que atopou a revisión do código e que arranxou `2fdfc88`. E, desde `8436acf`, as comprobacións que arrancan meiga máis dunha vez no mesmo `LOCALAPPDATA` borran `session.toml` antes de cada arranque que ten que empezar sen sesión, porque meiga a restauraría ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 11), e as súas axudas dino nunha frase nova: [`check-exit.ps1`](#toolscheck-exitps1), antes do segundo e do terceiro; [`check-mouse.ps1`](#toolscheck-mouseps1), [`check-shell.ps1`](#toolscheck-shellps1) e [`check-state.ps1`](#toolscheck-stateps1), antes de cada un; [`check-profiles.ps1`](#toolscheck-profilesps1), antes do segundo; e [`check-session.ps1`](#toolscheck-sessionps1), antes do terceiro, que abriría a xanela do segundo, mentres o segundo, sobre un arquivo que non é unha sesión, abre coma sen ela (decisión 4), coma din agora a súa axuda e as súas explicacións. [`check-window.ps1`](#toolscheck-windowps1) xa borraba o seu cartafol entre os seus dous arranques. E, desde `732b0a6`, o comentario do `LOCALAPPDATA` propio das quince comprobacións que o teñen di tamén que meiga non restaura nel a sesión do usuario (ver [`check-window.ps1`](#toolscheck-windowps1), *O `LOCALAPPDATA` propio*). Na 7.1 chegou [`check-session.ps1`](#toolscheck-sessionps1), que comproba coa xanela o gardado da sesión en `%LOCALAPPDATA%\meiga\session.toml`: arranca meiga tres veces, cun `APPDATA` propio, cuxo `config.toml` fai do perfil por defecto un cmd sen a integración da shell, cun `LOCALAPPDATA` propio, cos grupos da súa liña de comandos, e cunha primeira tab cuxo script di o cartafol da súa shell ou as marcas dunha orde, ou remata, cando llo di a comprobación; e compara o arquivo enteiro, byte a byte, co texto que ten que escribir meiga: o primeiro gardado, 2 s despois de arrancar, e non antes; o nome dunha tab, cunha comiña e un acento, entre comiñas simples, e o cartafol que dá o seu programa, cunha comiña simple, entre dobres, cos seus escapes; un grupo pregado e a tab activa, co fotograma do primeiro evento despois dun gardado, que chega no momento; a xanela maximizada, minimizada, co cartafol que dá mentres unha tab oculta, e restaurada; os gardados mentres a xanela se move sen parar, o primeiro 2 s despois do primeiro movemento, e despois como moito un cada 2 s; que os eventos que non cambian nada non escriben nada; unha escritura que falla sen ningunha mensaxe, co arquivo aberto sen compartilo para substituílo; o último gardado ao pecharse a xanela, coas tabs, e só a xanela cando a pecha a súa última tab; e `WM_QUERYENDSESSION`, que a xanela responde con 1 tamén cunha caixa de mensaxe aberta, e que garda no momento, e `WM_ENDSESSION`, que co fin cancelado volta gardar, e co fin en marcha só se responde cando remata o fío que escribe o arquivo, que a comprobación retén un segundo, tamén coa xanela minimizada e o cartafol dunha tab oculta: 15 liñas `OK:`; corre na CI despois de `check-groupdrag.ps1`; atopou dous erros de meiga, que arranxaron `b21c130` e `c2d0f58`, e comproba un terceiro, o fotograma do primeiro evento despois dun gardado, que agardaba polo intervalo, e que arranxou `f089dad`; e `check-powershell.ps1` atopa 41 scripts. E, desde `f4362ed`, as 19 comprobacións con xanela que lle daban a meiga só un `APPDATA` propio danlle tamén un `LOCALAPPDATA` propio, onde garda a súa sesión, para que ningunha toque o `session.toml` de verdade ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisión 13; ver [`check-window.ps1`](#toolscheck-windowps1), *O `LOCALAPPDATA` propio*): alí escribe meiga tamén os scripts da súa integración da shell, que ata entón quedaban no `LOCALAPPDATA` de quen as executaba; [`check-explorer.ps1`](#toolscheck-explorerps1) busca nel o script de PowerShell que carga a copia do paso 13, e [`check-profiles.ps1`](#toolscheck-profilesps1) calcula con el o `MEIGA_BASH`, os argumentos das PowerShell e o PowerShell 7 que atopa meiga, que xa non pode ser o da Microsoft Store, sen mirar se hai un, porque sempre o hai. As axudas de `check-exit.ps1`, `check-manytabs.ps1`, `check-shortcuts.ps1`, `check-titlebar.ps1`, `check-profiles.ps1` e `check-explorer.ps1` tamén o din. E [`check-shell.ps1`](#toolscheck-shellps1), no seu paso 3, sen a integración, xa non pide que non estea o cartafol `meiga`, onde meiga garda agora a súa sesión: pide que non teña nada máis ca `session.toml` (`d3976eb`). Na 6.5 chegou [`check-groupdrag.ps1`](#toolscheck-groupdragps1), que comproba coa xanela o arrastre cos grupos de tabs: arranca meiga coma [`check-tabdrag.ps1`](#toolscheck-tabdragps1), cun grupo da súa liña de comandos, azul e sen nome, con dúas tabs, e cunha primeira tab que di as teclas que lle chegan, abre outras dúas co botón +, sabe que tabs ten o grupo pregándoo cun clic na súa etiqueta e lendo a fila co punteiro, tamén o contador das tabs que esconde, e comproba, co que debuxa cada paso, que o botón esquerdo que sobe na etiqueta, despois de que o punteiro fose ata o limiar de Windows do sitio onde baixou, en calquera dos dous eixes, e voltase alí, prega o grupo, coma un clic; que un píxel máis aló o punteiro arrastra o grupo, que a fila mostra pregado, só coa etiqueta, debuxando a barra enteira, mentres as outras tabs conservan o seu ancho, e despois só se debuxa onde estaba a etiqueta e onde está, e que o botón que sobe despois da tab seguinte move alí o grupo, despregado; que Esc volta o grupo ao seu sitio, e ninguén o recibe, nin mentres se repite, tampouco o botón que sobe despois na etiqueta, que non prega nada, e que a perda do rato (`WM_CANCELMODE`) tamén o volta; que, se a xanela se move mentres o botón espera na etiqueta, nada se arrastra, pero o botón que sobe nela prega o grupo; que a tab de despois do grupo entra nel cando o seu lado esquerdo pasa un cuarto do seu ancho cara a el, e debuxa tamén o seu sitio, e que, como última tab da fila, sae del cando o punteiro a quere máis alá do final da fila; que a tab que se mostra, nun grupo pregado, sae del, e o grupo segue pregado, só coa súa etiqueta; que a única tab dun grupo arrastra o grupo, coa súa etiqueta, ata o principio da fila; e que, despois de que o botón do medio peche a tab de antes da última, as outras conservan o seu ancho mentres o botón esquerdo arrastra o grupo, tamén cando Windows di que o punteiro saíu da xanela, e recupérano cando o punteiro sae da barra, despois de soltalo: 12 liñas `OK:`; necesita un limiar de Windows polo menos 3 píxeles por debaixo dun cuarto de tab, coma o de por defecto, e que deixe o punteiro na etiqueta do grupo e na fila das tabs en calquera dos dous eixes; corre na CI despois de `check-tabdrag.ps1`, e o script da súa primeira tab agarda ata 10 min por cada paso, e non 1 min; e `check-powershell.ps1` atopa 40 scripts. E `check-tabdrag.ps1` comproba nos pasos 4 e 5 as regras da 6.5: a primeira tab queda antes do grupo ata que tapa a metade da súa etiqueta, e un píxel máis aló entra nel, despois da etiqueta, onde a deixa o botón que sobe; e unha tab do grupo arrastrada tres tabs á dereita sae del. Os pasos 6 e 9 seguen a nova orde, e necesita tamén o limiar por debaixo da metade da etiqueta. E, desde `0b879ac`, o script da súa primeira tab agarda tamén ata 10 min por cada paso, e non 1 min: na primeira execución da CI da 6.5, a comprobación pediulle as primeiras teclas ao límite. Os outros scripts non cambiaron. No PR #60, despois da subfase 6.4, a saída de [`check-imports.ps1`](#toolscheck-importsps1) di `ole32.dll` no sitio de `combase.dll`, coa `windows-core` 0.101.0. Na 6.4 chegou [`check-tabdrag.ps1`](#toolscheck-tabdragps1), que comproba coa xanela o arrastre das tabs: arranca meiga cun grupo da súa liña de comandos, azul e sen nome, con dúas tabs, e cunha primeira tab que di as teclas que lle chegan, abre outras dúas co botón +, e comproba, co que debuxa cada paso, que o punteiro ata o limiar de Windows do sitio onde baixou o botón esquerdo nunha tab, `SM_CXDRAG` e `SM_CYDRAG` para a escala da xanela, que le coma meiga, non move a tab, e un píxel máis aló xa a arrastra, e só se debuxa onde estaba e onde está; que a seguinte vai ao oco cando a tab a tapa un píxel máis da metade, e só se debuxan as dúas, e que o botón que sobe deixa alí a tab; que unha tab fóra dos grupos salta o grupo enteiro cando o tapa un píxel máis da metade, e unha tab dun grupo non sae del; que só un Esc novo volta a tab ao seu sitio, e ninguén o recibe, nin mentres se repite, tampouco o campo do nome da tab arrastrada, que abre Ctrl+Maiús+R, e que a repetición dun Esc que xa estaba abaixo, para o programa ou para meiga, non lle fai nada ao arrastre; que a perda do rato (`WM_CANCELMODE`) tamén volta a tab ao seu sitio; que nada se arrastra se a xanela se move mentres o botón espera nunha tab; e que, nunha xanela onde as tabs non caben, a tab que só toca o lado esquerdo da franxa non a despraza, e empurrada un píxel máis aló desprázaa un elemento de seguido e outro cada 100 ms, ata o seu principio, e que Esc, despois, volta a tab e despraza a franxa para mostrala, nun fotograma da barra enteira: 10 liñas `OK:`; necesita un limiar de Windows polo menos 2 píxeles por debaixo de media tab, coma o de por defecto; corre na CI despois de `check-groupmenu.ps1`; e `check-powershell.ps1` atopa 39 scripts. O script da súa primeira tab conta as baixadas dunha tecla que a consola xunta nun rexistro. E, desde a 6.4, o botón esquerdo nunha tab colle o rato ata que sobe, para poder arrastrala: o primeiro clic do dobre clic de [`check-rename.ps1`](#toolscheck-renameps1) cólleo, e sóltao ao subir, e a comprobación, que non cambiou, segue vendo a xanela sen o rato despois do dobre clic. Na 6.3 chegou [`check-groupmenu.ps1`](#toolscheck-groupmenups1), que comproba coa xanela a xestión dos grupos de tabs: arranca meiga cun grupo da súa liña de comandos, `build`, azul, con dúas tabs, e cunha primeira tab que di coa marca C da integración da shell que corre unha orde, e comproba, co que debuxa cada paso, o menú dun grupo, que abren Ctrl+Maiús+G, debaixo da súa etiqueta, que trae antes á vista se a franxa a sacou dela, e o botón dereito na etiqueta e no contador, no punteiro; o seu submenú das cores, co teclado, cun clic e despois da pausa dos menús de Windows, tamén no elemento que marcou o teclado, se pode levar alí o punteiro do sistema; os menús dos grupos coma unha barra de menús, con ← e →; *Rename group*, co campo do nome na etiqueta, que remata tamén un clic na barra, e *Add tab to new group*, que o abre xa; *Collapse group* e *Expand group*; *New tab in group*, tamén nun grupo pregado; *Remove from group* e *Ungroup*; *Add tab to group*, cun clic e con →; e *Close group*, que pregunta antes, con *Cancel* escollido, que non pecha nada e debuxa o que tapaba o menú e o que cambiou mentres preguntaba, nun grupo dunha tab sen nome e nun con todas as tabs, onde *OK* abre antes outra fóra del: 17 liñas `OK:`; corre na CI despois de `check-groups.ps1`; e `check-powershell.ps1` atopa 38 scripts. O menú dunha tab ten agora, despois de *Restart tab*, unha liña, *Add tab to new group*, *Add tab to group* e *Remove from group*, e é 16 píxeles máis ancho, polo chevrón de *Add tab to group*: [`check-menu.ps1`](#toolscheck-menups1) calcula as súas entradas e o seu alto con nove elementos e dúas liñas, e o seu ancho co chevrón, e no paso 11 as frechas son catro ↓ e unha ↑, e a súa liña `OK:` di que saltan as liñas; [`check-exit.ps1`](#toolscheck-exitps1) baixa nel tres veces ata *Close tab*, e non dúas, no paso 7, e a súa liña `OK:` dío; e [`check-explorer.ps1`](#toolscheck-explorerps1) conta tamén o chevrón cando saca o ancho das celas do ancho do menú. E, cun menú de meiga aberto, os botóns da xanela son agora tamén a área cliente: [`check-titlebar.ps1`](#toolscheck-titlebarps1) espérao no paso 10, e despois de Esc pregunta tamén por eles, e a súa liña `OK:` dío. Na 6.2 chegou [`check-groups.ps1`](#toolscheck-groupsps1), que comproba coa xanela os grupos de tabs na barra: arranca meiga con dous grupos da súa liña de comandos (`--group`), un azul co nome `build` e dúas tabs e un vermello sen nome cunha, nunha xanela onde caben as catro tabs, percorre co punteiro a fila das tabs, onde o punteiro só debuxa a columna de cada elemento, e comproba as etiquetas e o sitio que lles deixan ás tabs; que un clic nunha etiqueta prega e desprega o seu grupo, tamén o da tab que se mostra, que segue á vista, co contador das outras, que o desprega tamén, e só debuxa a barra; que Ctrl+1…8 e Ctrl+9 contan só as tabs que mostra a barra; que, nunha xanela máis estreita, onde as tabs non caben, cada paso da roda despraza a franxa un elemento, tamén a etiqueta dun grupo; e que en repouso non se debuxa nada: 11 liñas `OK:`; corre na CI despois de `check-explorer.ps1`; e `check-powershell.ps1` atopa 37 scripts. Na 6.1, os scripts non cambiaron. Na 5.7, en [`check-state.ps1`](#toolscheck-stateps1), `Wait-For` mira outra vez a súa condición antes de fallar cando `meiga.exe` rematou co código 0: as dúas esperas do paso sétimo agardan ese fin, que pode chegar xusto despois de miralas, e ata entón a comprobación daba un erro sen motivo. Cun fin que falla, non: con meiga rematan as súas shells, e as esperas que agardan por elas cumpriríanse. Chegou `tools/perf/measure-explorer.ps1`, que mide o explorador da tecla ao fotograma ([Código › medición](perf.md#toolsperfmeasure-explorerps1)), e `check-powershell.ps1` atopa 36 scripts. As cinco comprobacións que pegan, [`check-mouse.ps1`](#toolscheck-mouseps1), [`check-resize.ps1`](#toolscheck-resizeps1), [`check-tabs.ps1`](#toolscheck-tabsps1), [`check-exit.ps1`](#toolscheck-exitps1) e [`check-explorer.ps1`](#toolscheck-explorerps1), len e escriben o portapapeis coas funcións de Windows, en C#, e non con `Get-Clipboard` e `Set-Clipboard`: ao principio, `Peek` mira o que ten, abríndoo unha soa vez, e le o seu texto, mentres `Get-Clipboard` daba un texto baleiro se outro programa o tiña aberto, que a comprobación podía gardar, e ao final baleiraba o portapapeis do usuario; e `SetText` deixa o que pon fóra do historial do portapapeis de Windows e do portapapeis na nube, coa marca das ferramentas de meiga. Paran, antes de cambialo, se o portapapeis ten os formatos dun texto con formato, coma HTML ou RTF, que non poderían devolver, desde `2e92ef6`; ou, desde `f308c49`, un texto que o seu programa deixa fóra do historial, coma un contrasinal, que ese programa borra despois, e que non collen, coma di agora a axuda de cada unha. E en `check-explorer.ps1`, `WaitsOf` só conta a espera do fío da busca na súa variábel de condición, e non a do disco. Na 5.6, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén o panel nun bash de WSL de verdade, nun paso novo, o décimo cuarto, só con WSL: nunha copia da tab coa PowerShell interactiva, `w`, unha función do seu perfil, corre o bash da primeira distribución, nun cartafol da comprobación feito no seu `/var/tmp`, e os *prompts* do bash apuntan o seu cartafol nun arquivo, que a comprobación le polo recurso da distribución; o panel ábrese no cartafol do bash, por `\\wsl.localhost`, e Intro nun cartafol leva alí o bash; Retroceso sobe ata a raíz da distribución, onde o cartafol en que WSL monta a unidade do sistema leva á unidade; e Maiús+Intro no seu cartafol de Windows leva o bash a `/mnt/c/Windows`. Sen WSL, coma na CI, ou sen bash 5.1 na primeira distribución, unha liña `OK:` dío. This PC ten, despois das unidades, as distribucións de WSL, se hai `wsl.exe`, que contan o paso oitavo e o clic en This PC do undécimo; o de pechar a xanela é o décimo quinto; e o script da primeira tab agarda ata 10 min por cada paso, e non 1 min: 14 liñas `OK:`. [`check-bash.ps1`](#toolscheck-bashps1) espera no B de bash, en WSL, a distribución e onde monta WSL as unidades, `;wsl=<distribución>;mnt=/mnt/`; e comproba, nun caso novo, o oitavo, onde monta WSL as unidades, en montaxes coma as de WSL 2 e WSL 1, tamén cos seus escapes en octal e co `IFS` do usuario, a distribución de `WSL_DISTRO_NAME` no B, codificada, e, debaixo dunha ligazón de Linux, o cartafol sen ela en OSC 7, pero non debaixo do cartafol dunha unidade: 8 liñas `OK:`. As dúas supoñen que WSL monta as unidades en `/mnt/`, e dino. Na 5.5, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén as accións do panel, nun paso novo, o décimo terceiro: que Intro, nunha tab cuxo programa non di o seu *prompt*, non entra no cartafol, e unha nota ao pé do panel di por que; e, nunha copia da tab cunha PowerShell interactiva coa integración de meiga, que Intro nun cartafol leva alí a shell, sen Ctrl+C se non se tecleou nada, que Intro nun arquivo escribe a súa ruta no *prompt*, que Intro nun cartafol despois dunha liña tecleada a cancela antes con Ctrl+C, que, cando Ctrl+C non a cancela, a nota dío aos 2 s, salvo que antes chegue unha tecla ou un clic, e que Ctrl+Intro abre alí unha tab, xusto despois da do panel; e que o panel se pecha despois de cada acción. Os pasos 4 a 7 entran nos cartafoles con →, que segue entrando, e non con Intro, e o último leva un número máis: 13 liñas `OK:`. [`check-shell.ps1`](#toolscheck-shellps1) espera no `PROMPT` de cmd a marca B que di a súa shell, `$E]133;B;meiga=cmd$E\`; e [`check-bash.ps1`](#toolscheck-bashps1), a de bash, `133;B;meiga=bash`, e o D que escribe bash ao saír, e comproba tamén que unha *trap* de EXIT do usuario segue correndo despois dese D, co `$?` de verdade, tamén cando `set -e` remata a shell, e unha de ERR, unha vez por cada orde que falla; e que un `bash -ic`, que non mostra ningún *prompt*, non deixa ningún D na súa saída. Na 5.4, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén a busca debaixo do cartafol do panel, nun paso novo, o sexto: que as letras buscan tamén nos cartafoles de debaixo, nun fío propio, `folder search`, de prioridade máis baixa ca a normal; que Intro nun arquivo atopado debaixo vai ao seu cartafol, co arquivo seleccionado, e remata a busca e o seu fío; que un cartafol de debaixo do oculto só se atopa con Ctrl+H, e Intro entra nel; que Esc borra o filtro, co cartafol que leva ao arquivo seleccionado, e a busca garda o seu fío mentres o panel segue no cartafol; e que, cando o panel se pecha, o fío remata, e despois meiga case non usa o procesador. Fóra do oculto, os nomes debaixo do cartafol da comprobación xa non teñen as letras que teclea para filtralo, `beta\info.log` e `many\row NN.csv`, e o oculto ten dentro un cartafol cun arquivo, `nest\egg.log`; os pasos de despois do quinto levan un número máis: 12 liñas `OK:`. Na 5.3, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén o filtro do explorador, nun paso novo, o quinto: que as letras, tamén o carácter dun código de Alt, filtran as entradas, nunha fila debaixo da ruta, desde a mellor, seleccionada, debuxando o panel enteiro só cando a fila chega e cando se vai; que Retroceso borra a última letra, e o que baleira o filtro non sobe ao cartafol de enriba mentres se repite; que Esc borra o filtro, coa mesma entrada seleccionada; que Ctrl+V pega nel; e que o cursor do filtro se vai sen o foco, e volta e pestanexa con el, cos axustes do cursor de Windows, coma `check-rename.ps1`; e, no décimo, que un clic en This PC, á esquerda da ruta, vai alí, coa unidade de onde vén seleccionada. Tab ocupa o sitio de X coma a tecla que non debuxa nada, porque X escribe agora no filtro; e a comprobación usa o portapapeis, e devólvelle ao final o texto que tiña: 11 liñas `OK:`. E as cinco comprobacións que usan o portapapeis, [`check-mouse.ps1`](#toolscheck-mouseps1), [`check-resize.ps1`](#toolscheck-resizeps1), [`check-tabs.ps1`](#toolscheck-tabsps1), [`check-exit.ps1`](#toolscheck-exitps1) e `check-explorer.ps1`, len o seu texto antes de facer nada, outra vez mentres outro programa o teña aberto, e paran antes de cambialo se ten outra cousa ca texto, coma unha imaxe ou arquivos, ou se non o poden ler; ao final, devolven o texto coma texto. Ata entón, perdían o que non era texto, e baleiraban o portapapeis se outro programa o tiña aberto cando o lían. Na 5.2 chegou [`check-explorer.ps1`](#toolscheck-explorerps1), que comproba co teclado e co rato o panel do explorador: onde se abre, o que debuxa cada cambio, os cartafoles nos que entra e dos que sobe, ata This PC, as teclas que lle colle ao programa, que segue aberto cando a xanela cambia de tamaño ou se minimiza, e que se pecha co seu atallo, con Esc, cun botón que baixa fóra del, que non fai nada máis, coa súa tab e coa xanela: 10 liñas `OK:`; corre na CI despois de `check-titlebar.ps1`. As oito comprobacións que calculan a barra, `check-tabs.ps1`, `check-tabbar.ps1`, `check-menu.ps1`, `check-rename.ps1`, `check-profiles.ps1`, `check-exit.ps1`, `check-manytabs.ps1` e `check-titlebar.ps1`, poñen as tabs despois do botón do explorador, e as que o necesitan, tamén o seu rectángulo; `check-menu.ps1` escribe o seu texto debaixo do menú desde a décima columna; `check-manytabs.ps1` usa unha xanela de 1015 × 400 píxeles a escala 100 %, 32 máis ancha, para que sigan cabendo 7 tabs; e `check-powershell.ps1` atopa 35 scripts. Na 5.1, os scripts non cambiaron. Na 4.5 chegou [`check-state.ps1`](#toolscheck-stateps1), que comproba coa xanela o estado de cada tab, coas catro shells: que a copia dunha tab e o reinicio do seu programa empezan no cartafol da súa shell, tamén en WSL, co seu `--cd`; que a xanela mostra o nome dese cartafol, ou `~` no persoal, mentres o programa non dá título, ou só a súa ruta; que pechar unha tab, ou a xanela, mentres corre unha orde nela pregunta antes, nunha caixa de mensaxe, e no seu *prompt* non; e que o fin do programa da última tab pecha a xanela sen preguntar: 22 liñas `OK:` sen WSL, coma na CI, e 30 con el; `check-shortcuts.ps1` corre na CI despois del; e `check-powershell.ps1` atopa 34 scripts. Na 4.4 chegou [`check-bash.ps1`](#toolscheck-bashps1), que comproba a integración de bash, `shell-integration/meiga.bash`, en bash interactivas de verdade, en WSL ou no bash de Linux, cos seus sete casos, e que corre tamén na CI de Linux; [`check-shell.ps1`](#toolscheck-shellps1) comproba tamén que meiga escribe o script de bash, e lles dá ás súas tabs a súa ruta en `MEIGA_BASH`, con `MEIGA_BASH/p` no `WSLENV`, en vez dos doutro meiga, e ningún con `shell_integration = false`; e, con WSL, arranca meiga unha oitava vez, cunha tab dunha distribución que atopa meiga, cuxo bash carga o script, sen cambiar o seu historial, se a shell de *login* desa distribución é bash 5.1 ou máis novo: nove liñas `OK:` sen WSL, coma na CI, ou sen ese bash, e dez con el; [`check-profiles.ps1`](#toolscheck-profilesps1) espera tamén `MEIGA_BASH` no programa da primeira tab, e `MEIGA_BASH/p` no seu `WSLENV`; e `check-powershell.ps1` atopa 33 scripts. Na 4.3, [`check-shell.ps1`](#toolscheck-shellps1) comproba tamén a integración de cmd: arranca meiga sete veces, e non catro, e nos tres arranques novos a primeira tab corre cmd. Co Command Prompt coma perfil por defecto, a tab corre exactamente a liña de comandos do perfil, o `cmd.exe` do cartafol do sistema, e ten no seu contorno o `PROMPT` da integración, coas marcas arredor de `$P$G`; con `shell_integration = false`, a mesma liña e o `PROMPT` que pon cmd sen ningún, `$P$G`; e con `cmd` coma programa da liña de comandos de meiga e `$P$_$G` coma `PROMPT` do usuario, as marcas arredor del. As tabs de cmd din só a liña do seu `PROMPT`, e as de PowerShell din tamén o seu `PROMPT`, que non teñen. Os outros scripts non cambiaron, e `check-powershell.ps1` segue atopando 32. Na 4.2 chegou [`check-shell.ps1`](#toolscheck-shellps1), que comproba a integración da shell de PowerShell en meiga: que escribe o seu script tal cal en `%LOCALAPPDATA%\meiga\meiga.ps1`, tamén nun cartafol con comiñas, espazos e un acento, e non o escribe outra vez se xa está; que as súas tabs de PowerShell 7 e de Windows PowerShell, e a do programa da súa liña de comandos, `pwsh -NoLogo`, corren a liña de comandos do perfil cos argumentos que cargan o script, e que o script queda cargado nelas, despois dos perfís do usuario; que `shell_integration = false` a apaga; e que a orde que teclea nelas non queda no historial de PSReadLine do usuario; `check-profiles.ps1` espera eses argumentos nas dúas PowerShell que atopa meiga; e `check-powershell.ps1` atopa 32 scripts. Na 4.1, os scripts non cambiaron. Na 3.3 chegou [`check-rename.ps1`](#toolscheck-renameps1), que comproba coa xanela a edición do nome dunha tab: que se abre co dobre clic, con *Rename tab* no menú da tab e con Ctrl+Maiús+R, tamén nunha tab oculta, que se mostra, e que dous clics na tab cun botón entre eles non a abren; que o campo só debuxa na súa tab, onde o seu cursor pestanexa coa xanela co foco; as teclas e os clics que lle quita ao programa, e o carácter dun código de Alt, que escribe; que un botón que baixa fóra do campo, no terminal ou onde manexa o rato Windows, garda o nome, e despois fai o seu: o dobre clic no sitio para arrastrar a xanela maximízaa, e outro restáuraa; que, mentres segue abaixo un botón que baixou no terminal ou na barra, o rato é deles, e non do campo; e o nome que levan a xanela e as copias da tab, tamén cando o programa dá títulos ou se reinicia; e, como o menú dunha tab ten agora primeiro *Rename tab*, `check-menu.ps1`, `check-exit.ps1` e `check-profiles.ps1` baixan nel un elemento máis: `check-menu.ps1` conta sete entradas, nun menú de 201 píxeles de alto ao 100 %, e as súas frechas, no paso 11, son ↓ tres veces e ↑, e comproba tamén que o menú se pecha cando un botón baixa na banda de enriba das tabs, onde manexa o rato Windows; e `check-powershell.ps1` atopa 31 scripts. Na 3.2, os scripts non cambiaron. Na 3.1, `check-tabbar.ps1` comproba tamén o título dunha tab despois dun reinicio da pantalla (`ESC c`): que o reinicio o mantén, e só debuxa o terminal; que os títulos que o programa gardou, despois do reinicio e antes del, voltan cando os volta dar; e que un título de 1001 caracteres se ignora, e non debuxa nada na barra; e, no paso 7, que o mesmo título unha e outra vez, nunha tab oculta, xa non esperta a xanela, como moito 20 veces por segundo; os outros scripts non cambiaron. No mantemento M3, `check-exit.ps1` comproba tamén que a tab dun programa cuxo cartafol non existe o di, cunha liña entre o erro e o aviso, coma o Windows Terminal; le as prioridades percorrendo só os fíos de meiga, e mira o lector dun programa reiniciado nunha tab oculta desde que leva o número do programa; e, no último paso, abre unha terceira tab e pecha a xanela en canto aparece o escritor da súa sesión, para que esta se peche mentres se crea; e `check-window.ps1` pecha meiga en canto pinta, mentres a shell da súa tab arranca; os outros scripts non cambiaron. Na 2.9 chegou [`check-titlebar.ps1`](#toolscheck-titlebarps1), que comproba a barra de título de meiga, a barra de tabs, que chega ata o bordo de arriba da xanela: a banda enriba das tabs que redimensiona a xanela, e o marco de Windows nos outros lados; o que é para Windows cada parte da xanela; os botóns de minimizar, maximizar e pechar, e o menú da xanela; o dobre clic, o tamaño mínimo e o foco. As comprobacións que calculan a barra, `check-tabbar.ps1`, `check-menu.ps1`, `check-profiles.ps1`, `check-tabs.ps1`, `check-exit.ps1` e `check-manytabs.ps1`, contan coa banda e cos botóns da xanela, e `check-manytabs.ps1` usa unha xanela máis ancha, de 983 × 400 píxeles a escala 100 %, para que sigan cabendo 7 tabs e non 8; `check-exit.ps1`, `check-mouse.ps1` e `check-resize.ps1` pregúntanlle ao terminal o tamaño en píxeles da súa zona de texto, porque a área cliente xa non di as celas, e coa consola de Windows, que se traga a pregunta, as dúas primeiras calculan as celas coa xanela e avisan, e `check-resize.ps1` para no momento; e o punto ao que `Move-Pointer` aparta o punteiro, 8 píxeles por riba da área cliente, está agora fóra da xanela, por riba dela; os outros scripts non cambiaron. No mantemento M2, `check-exit.ps1` comproba tamén o peche ao saír: cando se pecha a xanela e a sesión dunha tab non remata, porque o seu programa arranca outro mentres se pecha a consola, meiga agarda por ela ata que a remata o seu escritor, cando pasan 10 s sen que remate ningún dos seus programas, e despois sae sen deixar nada das súas tabs; e `check-profiles.ps1` e `check-tabs.ps1` agardan a que se calmen as shells das tabs, e os programas que arrancaron elas, antes de pechalas, e `check-profiles.ps1` dálle a meiga para saír o tempo das shells do usuario; os outros scripts non cambiaron. Na 2.8 chegou `check-manytabs.ps1`, que comproba que meiga mantén manexábeis 30 tabs: o ancho mínimo das tabs, e a franxa onde van despois, que desprazan a roda e os seus botóns, cun clic e mantidos; que cada tab se mostra cun clic; que as tabs que pecha o rato deixan as outras no seu sitio mentres o punteiro segue na barra, e que o teclado e a última tab as recolocan no momento; que a tab que se mostra vai á vista, tamén co menú do teclado; e os indicadores dunha tab oculta, a actividade, a campá e o fin, que só debuxan o seu título; `check-tabs.ps1` conta co indicador da actividade: a saída dunha tab oculta debuxa só a súa tab na barra, unha vez; e `check-exit.ps1`, co do fin: o fin dunha tab oculta co código 4 debuxa só a súa tab; os outros scripts non cambiaron. Na 2.7 chegou `check-exit.ps1`, que comproba o que fai meiga cando remata o programa dunha tab: o código 0 pecha a tab, oculta ou á vista, e a última pecha a xanela; outro fin deixa a tab, que di como rematou o programa, ou por que non arrancou, e o que se pode facer entón; sen programa, Intro reinicia o programa na mesma tab, Ctrl+D pecha a tab, e as outras teclas non fan nada; *Restart tab* reinicia o programa dunha tab oculta sen mostrala; e os fins que chegan coa caixa de mensaxe aberta pechan as súas tabs cando se pecha ela; `check-menu.ps1` conta co elemento novo do menú, *Restart tab*; os outros scripts non cambiaron. Na 2.6 chegou `check-shortcuts.ps1`, que comproba os atallos de teclado de meiga: a caixa de mensaxe cos erros da táboa `[shortcuts]` do `config.toml`; as teclas que lle chegan ao programa, tamén con AltGr e mentres repite unha que baixou para el, e as que colle meiga, tamén mentres repiten; e os atallos que mostran, abren, duplican e pechan as tabs e abren os perfís, cos que o arquivo engade, cambia e libera; os outros scripts non cambiaron. Na 2.5 chegou `check-profiles.ps1`, que comproba os perfís e a configuración de meiga: a caixa de mensaxe cos erros do `config.toml`, o perfil e o contorno da primeira tab, o menú dos perfís, co teclado e co rato, cada perfil que atopa meiga, o botón + e *Duplicate tab*; e as comprobacións con xanela lanzan meiga cun `APPDATA` baleiro, para que o `config.toml` de quen as executa non cambie o que comproban, e `check-tabbar.ps1` e `check-menu.ps1` deixan sitio na barra para o botón dos perfís. Na 2.4 chegou `check-menu.ps1`, que comproba co rato e co teclado o menú dunha tab de meiga: onde se abre, o que debuxa cada cambio, o que fan os seus elementos, as teclas que lle quita ao programa e cando se pecha; os outros scripts non cambiaron. Na 2.3 chegou `check-tabbar.ps1`, que comproba co rato a barra de tabs de meiga: os botóns que abren e pechan as tabs, os clics nas tabs, o que debuxa cada cambio, cantas veces esperta a xanela un programa que cambia o título sen parar ou que o repite, e que a barra non perde o rato cando un atallo mostra outra tab; `check-mouse.ps1` e `check-resize.ps1` contan co alto da barra, e `check-tabs.ps1` comproba tamén que a xanela leva ao portapapeis o texto que un programa copia dentro dunha actualización sincronizada que ela remata á súa hora límite, e que non leva o que copiou unha tab oculta dentro dunha que segue aberta ao mostrala; os outros scripts non cambiaron. Na 2.2 chegou `check-tabs.ps1`, que comproba as tabs de meiga: os atallos que as abren, as mostran e as pechan, e o que fai e o que non fai unha tab oculta. No mantemento M1, `fetch-conpty.ps1` fixou o ConPTY 1.25.261109001.
+> Estado: subfase 7.3. Na 7.3 chegou [`check-recovery.ps1`](#toolscheck-recoveryps1), que comproba coa xanela a recuperación da sesión cando meiga non pode restaurar `%LOCALAPPDATA%\meiga\session.toml`: arranca meiga doce veces, cun `APPDATA` propio, cuxo `config.toml` fai do perfil por defecto un cmd sen a integración da shell, ou con outro igual cunha clave que meiga non coñece, e cun `LOCALAPPDATA` propio, onde escribe antes de cada arranque `session.toml`, ou un cartafol no seu sitio; le as caixas de mensaxe de meiga, coma [`check-profiles.ps1`](#toolscheck-profilesps1), e péchaas co seu botón; e comproba que o meiga que colle o arquivo borra os arquivos propios que deixaron ao seu carón meigas que remataron de golpe, e deixa os outros; que un arquivo que non é texto UTF-8 vai a unha copia ao seu carón, `session.broken-<data>-<hora>.toml`, cos seus bytes e a data e a hora do arranque, e que, cando a xanela xa está na pantalla, unha caixa de mensaxe da xanela di o problema, coa súa liña e a súa columna, e o nome da copia, e meiga garda a súa sesión nova; que cinco arquivos estragados máis, un de cada tipo, van cada un á súa copia, e só quedan as tres máis novas, mentres os arquivos do usuario con nomes coma os delas quedan coma estaban; que un arquivo dun meiga máis novo, un cartafol no sitio do arquivo e un arquivo estragado que outro programa ten aberto sen deixar renomealo quedan coma están, e a caixa dío; que, cun erro tamén en `config.toml`, unha soa caixa di os dous, os da configuración primeiro; que unha sesión da versión 1 se restaura sen caixa, e meiga gárdaa coma versión 2; e que unha sesión gardada ao dobre dos puntos por polgada do monitor abre coa mesma esquina e co tamaño que garda a súa área de cliente en píxeles independentes do dispositivo, cunha tab de Linux que conserva o seu persoal de Linux: 8 liñas `OK:`; é a comprobación con xanela número 24, corre na CI despois de `check-restore.ps1`, e `check-powershell.ps1` atopa 43 scripts. E, desde `dae773d`, [`check-session.ps1`](#toolscheck-sessionps1) e [`check-restore.ps1`](#toolscheck-restoreps1) esperan a versión 2 do arquivo, cos puntos por polgada da xanela, que len con `GetDpiForWindow`; `check-restore.ps1` escribe as súas sesións na versión 2, sen eles, e a súa axuda di que a versión 1 e os puntos por polgada son de `check-recovery.ps1`; e o segundo meiga de `check-session.ps1`, o do paso 11, arranca sen o arquivo do primeiro, e xa non sobre un que non é unha sesión, que desde a 7.3 leva copia e caixa. As dúas seguen coas súas quince e dez liñas `OK:`, coa 11.ª de `check-session.ps1` e a 1.ª de `check-restore.ps1` cambiadas. Os outros scripts non cambiaron. Na 7.2 chegou [`check-restore.ps1`](#toolscheck-restoreps1), que comproba coa xanela a restauración da sesión de `%LOCALAPPDATA%\meiga\session.toml`: arranca meiga once veces, cun `APPDATA` propio, cuxo `config.toml` fai do perfil por defecto un script de PowerShell que di nun arquivo que arrancou e onde, sen a integración da shell, e cun `LOCALAPPDATA` propio, onde escribe antes da maioría dos arranques a sesión que restaura meiga, coma a escribiría el; e comproba que a xanela abre onde di o arquivo, co nome da tab activa coma título, e que só arranca o programa da tab activa, no seu cartafol; que meiga garda a mesma sesión, co perfil por defecto na tab dun perfil que xa non está; que *Duplicate tab*, no menú que abre o botón dereito nunha tab que agarda, abre a súa copia, que arranca no momento, mentres ela segue agardando; que Ctrl+4, Ctrl+5 e Ctrl+6 arrancan as tabs que mostran, cada unha no seu cartafol; que a xanela se pecha sen preguntar, e o arquivo garda as tabs que nunca arrancaron coma viñeron; que outro meiga, mentres o que restaurou a sesión segue aberto, nin a restaura nin a garda; que un programa e un grupo da liña de comandos van despois das tabs restauradas; que a xanela que estaba maximizada abre maximizada, e minimizada ou maximizada se o pide o programa que lanza meiga; que unha xanela pegada ao lado esquerdo dos monitores, coa parte invisíbel do seu marco fóra deles, queda alí, e que unha cuxa esquina de arriba á esquerda non cae en ningún monitor abre na esquina da área de traballo do máis próximo; que unha sesión só coa xanela abre alí unha tab do perfil por defecto; e que, con `session = false`, meiga nin restaura nin escribe a sesión: 10 liñas `OK:`; é a comprobación con xanela número 23, corre na CI despois de `check-session.ps1`, e `check-powershell.ps1` atopa 42 scripts. Desde `e2a7d2a`, o paso 8 mira primeiro a xanela pegada ao lado esquerdo, polo erro que atopou a revisión do código e que arranxou `2fdfc88`. E, desde `8436acf`, as comprobacións que arrancan meiga máis dunha vez no mesmo `LOCALAPPDATA` borran `session.toml` antes de cada arranque que ten que empezar sen sesión, porque meiga a restauraría ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 11), e as súas axudas dino nunha frase nova: [`check-exit.ps1`](#toolscheck-exitps1), antes do segundo e do terceiro; [`check-mouse.ps1`](#toolscheck-mouseps1), [`check-shell.ps1`](#toolscheck-shellps1) e [`check-state.ps1`](#toolscheck-stateps1), antes de cada un; [`check-profiles.ps1`](#toolscheck-profilesps1), antes do segundo; e [`check-session.ps1`](#toolscheck-sessionps1), antes do terceiro, que abriría a xanela do segundo, mentres o segundo, sobre un arquivo que non é unha sesión, abre coma sen ela (decisión 4), coma din agora a súa axuda e as súas explicacións. [`check-window.ps1`](#toolscheck-windowps1) xa borraba o seu cartafol entre os seus dous arranques. E, desde `732b0a6`, o comentario do `LOCALAPPDATA` propio das quince comprobacións que o teñen di tamén que meiga non restaura nel a sesión do usuario (ver [`check-window.ps1`](#toolscheck-windowps1), *O `LOCALAPPDATA` propio*). Na 7.1 chegou [`check-session.ps1`](#toolscheck-sessionps1), que comproba coa xanela o gardado da sesión en `%LOCALAPPDATA%\meiga\session.toml`: arranca meiga tres veces, cun `APPDATA` propio, cuxo `config.toml` fai do perfil por defecto un cmd sen a integración da shell, cun `LOCALAPPDATA` propio, cos grupos da súa liña de comandos, e cunha primeira tab cuxo script di o cartafol da súa shell ou as marcas dunha orde, ou remata, cando llo di a comprobación; e compara o arquivo enteiro, byte a byte, co texto que ten que escribir meiga: o primeiro gardado, 2 s despois de arrancar, e non antes; o nome dunha tab, cunha comiña e un acento, entre comiñas simples, e o cartafol que dá o seu programa, cunha comiña simple, entre dobres, cos seus escapes; un grupo pregado e a tab activa, co fotograma do primeiro evento despois dun gardado, que chega no momento; a xanela maximizada, minimizada, co cartafol que dá mentres unha tab oculta, e restaurada; os gardados mentres a xanela se move sen parar, o primeiro 2 s despois do primeiro movemento, e despois como moito un cada 2 s; que os eventos que non cambian nada non escriben nada; unha escritura que falla sen ningunha mensaxe, co arquivo aberto sen compartilo para substituílo; o último gardado ao pecharse a xanela, coas tabs, e só a xanela cando a pecha a súa última tab; e `WM_QUERYENDSESSION`, que a xanela responde con 1 tamén cunha caixa de mensaxe aberta, e que garda no momento, e `WM_ENDSESSION`, que co fin cancelado volta gardar, e co fin en marcha só se responde cando remata o fío que escribe o arquivo, que a comprobación retén un segundo, tamén coa xanela minimizada e o cartafol dunha tab oculta: 15 liñas `OK:`; corre na CI despois de `check-groupdrag.ps1`; atopou dous erros de meiga, que arranxaron `b21c130` e `c2d0f58`, e comproba un terceiro, o fotograma do primeiro evento despois dun gardado, que agardaba polo intervalo, e que arranxou `f089dad`; e `check-powershell.ps1` atopa 41 scripts. E, desde `f4362ed`, as 19 comprobacións con xanela que lle daban a meiga só un `APPDATA` propio danlle tamén un `LOCALAPPDATA` propio, onde garda a súa sesión, para que ningunha toque o `session.toml` de verdade ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisión 13; ver [`check-window.ps1`](#toolscheck-windowps1), *O `LOCALAPPDATA` propio*): alí escribe meiga tamén os scripts da súa integración da shell, que ata entón quedaban no `LOCALAPPDATA` de quen as executaba; [`check-explorer.ps1`](#toolscheck-explorerps1) busca nel o script de PowerShell que carga a copia do paso 13, e [`check-profiles.ps1`](#toolscheck-profilesps1) calcula con el o `MEIGA_BASH`, os argumentos das PowerShell e o PowerShell 7 que atopa meiga, que xa non pode ser o da Microsoft Store, sen mirar se hai un, porque sempre o hai. As axudas de `check-exit.ps1`, `check-manytabs.ps1`, `check-shortcuts.ps1`, `check-titlebar.ps1`, `check-profiles.ps1` e `check-explorer.ps1` tamén o din. E [`check-shell.ps1`](#toolscheck-shellps1), no seu paso 3, sen a integración, xa non pide que non estea o cartafol `meiga`, onde meiga garda agora a súa sesión: pide que non teña nada máis ca `session.toml` (`d3976eb`). Na 6.5 chegou [`check-groupdrag.ps1`](#toolscheck-groupdragps1), que comproba coa xanela o arrastre cos grupos de tabs: arranca meiga coma [`check-tabdrag.ps1`](#toolscheck-tabdragps1), cun grupo da súa liña de comandos, azul e sen nome, con dúas tabs, e cunha primeira tab que di as teclas que lle chegan, abre outras dúas co botón +, sabe que tabs ten o grupo pregándoo cun clic na súa etiqueta e lendo a fila co punteiro, tamén o contador das tabs que esconde, e comproba, co que debuxa cada paso, que o botón esquerdo que sobe na etiqueta, despois de que o punteiro fose ata o limiar de Windows do sitio onde baixou, en calquera dos dous eixes, e voltase alí, prega o grupo, coma un clic; que un píxel máis aló o punteiro arrastra o grupo, que a fila mostra pregado, só coa etiqueta, debuxando a barra enteira, mentres as outras tabs conservan o seu ancho, e despois só se debuxa onde estaba a etiqueta e onde está, e que o botón que sobe despois da tab seguinte move alí o grupo, despregado; que Esc volta o grupo ao seu sitio, e ninguén o recibe, nin mentres se repite, tampouco o botón que sobe despois na etiqueta, que non prega nada, e que a perda do rato (`WM_CANCELMODE`) tamén o volta; que, se a xanela se move mentres o botón espera na etiqueta, nada se arrastra, pero o botón que sobe nela prega o grupo; que a tab de despois do grupo entra nel cando o seu lado esquerdo pasa un cuarto do seu ancho cara a el, e debuxa tamén o seu sitio, e que, como última tab da fila, sae del cando o punteiro a quere máis alá do final da fila; que a tab que se mostra, nun grupo pregado, sae del, e o grupo segue pregado, só coa súa etiqueta; que a única tab dun grupo arrastra o grupo, coa súa etiqueta, ata o principio da fila; e que, despois de que o botón do medio peche a tab de antes da última, as outras conservan o seu ancho mentres o botón esquerdo arrastra o grupo, tamén cando Windows di que o punteiro saíu da xanela, e recupérano cando o punteiro sae da barra, despois de soltalo: 12 liñas `OK:`; necesita un limiar de Windows polo menos 3 píxeles por debaixo dun cuarto de tab, coma o de por defecto, e que deixe o punteiro na etiqueta do grupo e na fila das tabs en calquera dos dous eixes; corre na CI despois de `check-tabdrag.ps1`, e o script da súa primeira tab agarda ata 10 min por cada paso, e non 1 min; e `check-powershell.ps1` atopa 40 scripts. E `check-tabdrag.ps1` comproba nos pasos 4 e 5 as regras da 6.5: a primeira tab queda antes do grupo ata que tapa a metade da súa etiqueta, e un píxel máis aló entra nel, despois da etiqueta, onde a deixa o botón que sobe; e unha tab do grupo arrastrada tres tabs á dereita sae del. Os pasos 6 e 9 seguen a nova orde, e necesita tamén o limiar por debaixo da metade da etiqueta. E, desde `0b879ac`, o script da súa primeira tab agarda tamén ata 10 min por cada paso, e non 1 min: na primeira execución da CI da 6.5, a comprobación pediulle as primeiras teclas ao límite. Os outros scripts non cambiaron. No PR #60, despois da subfase 6.4, a saída de [`check-imports.ps1`](#toolscheck-importsps1) di `ole32.dll` no sitio de `combase.dll`, coa `windows-core` 0.101.0. Na 6.4 chegou [`check-tabdrag.ps1`](#toolscheck-tabdragps1), que comproba coa xanela o arrastre das tabs: arranca meiga cun grupo da súa liña de comandos, azul e sen nome, con dúas tabs, e cunha primeira tab que di as teclas que lle chegan, abre outras dúas co botón +, e comproba, co que debuxa cada paso, que o punteiro ata o limiar de Windows do sitio onde baixou o botón esquerdo nunha tab, `SM_CXDRAG` e `SM_CYDRAG` para a escala da xanela, que le coma meiga, non move a tab, e un píxel máis aló xa a arrastra, e só se debuxa onde estaba e onde está; que a seguinte vai ao oco cando a tab a tapa un píxel máis da metade, e só se debuxan as dúas, e que o botón que sobe deixa alí a tab; que unha tab fóra dos grupos salta o grupo enteiro cando o tapa un píxel máis da metade, e unha tab dun grupo non sae del; que só un Esc novo volta a tab ao seu sitio, e ninguén o recibe, nin mentres se repite, tampouco o campo do nome da tab arrastrada, que abre Ctrl+Maiús+R, e que a repetición dun Esc que xa estaba abaixo, para o programa ou para meiga, non lle fai nada ao arrastre; que a perda do rato (`WM_CANCELMODE`) tamén volta a tab ao seu sitio; que nada se arrastra se a xanela se move mentres o botón espera nunha tab; e que, nunha xanela onde as tabs non caben, a tab que só toca o lado esquerdo da franxa non a despraza, e empurrada un píxel máis aló desprázaa un elemento de seguido e outro cada 100 ms, ata o seu principio, e que Esc, despois, volta a tab e despraza a franxa para mostrala, nun fotograma da barra enteira: 10 liñas `OK:`; necesita un limiar de Windows polo menos 2 píxeles por debaixo de media tab, coma o de por defecto; corre na CI despois de `check-groupmenu.ps1`; e `check-powershell.ps1` atopa 39 scripts. O script da súa primeira tab conta as baixadas dunha tecla que a consola xunta nun rexistro. E, desde a 6.4, o botón esquerdo nunha tab colle o rato ata que sobe, para poder arrastrala: o primeiro clic do dobre clic de [`check-rename.ps1`](#toolscheck-renameps1) cólleo, e sóltao ao subir, e a comprobación, que non cambiou, segue vendo a xanela sen o rato despois do dobre clic. Na 6.3 chegou [`check-groupmenu.ps1`](#toolscheck-groupmenups1), que comproba coa xanela a xestión dos grupos de tabs: arranca meiga cun grupo da súa liña de comandos, `build`, azul, con dúas tabs, e cunha primeira tab que di coa marca C da integración da shell que corre unha orde, e comproba, co que debuxa cada paso, o menú dun grupo, que abren Ctrl+Maiús+G, debaixo da súa etiqueta, que trae antes á vista se a franxa a sacou dela, e o botón dereito na etiqueta e no contador, no punteiro; o seu submenú das cores, co teclado, cun clic e despois da pausa dos menús de Windows, tamén no elemento que marcou o teclado, se pode levar alí o punteiro do sistema; os menús dos grupos coma unha barra de menús, con ← e →; *Rename group*, co campo do nome na etiqueta, que remata tamén un clic na barra, e *Add tab to new group*, que o abre xa; *Collapse group* e *Expand group*; *New tab in group*, tamén nun grupo pregado; *Remove from group* e *Ungroup*; *Add tab to group*, cun clic e con →; e *Close group*, que pregunta antes, con *Cancel* escollido, que non pecha nada e debuxa o que tapaba o menú e o que cambiou mentres preguntaba, nun grupo dunha tab sen nome e nun con todas as tabs, onde *OK* abre antes outra fóra del: 17 liñas `OK:`; corre na CI despois de `check-groups.ps1`; e `check-powershell.ps1` atopa 38 scripts. O menú dunha tab ten agora, despois de *Restart tab*, unha liña, *Add tab to new group*, *Add tab to group* e *Remove from group*, e é 16 píxeles máis ancho, polo chevrón de *Add tab to group*: [`check-menu.ps1`](#toolscheck-menups1) calcula as súas entradas e o seu alto con nove elementos e dúas liñas, e o seu ancho co chevrón, e no paso 11 as frechas son catro ↓ e unha ↑, e a súa liña `OK:` di que saltan as liñas; [`check-exit.ps1`](#toolscheck-exitps1) baixa nel tres veces ata *Close tab*, e non dúas, no paso 7, e a súa liña `OK:` dío; e [`check-explorer.ps1`](#toolscheck-explorerps1) conta tamén o chevrón cando saca o ancho das celas do ancho do menú. E, cun menú de meiga aberto, os botóns da xanela son agora tamén a área cliente: [`check-titlebar.ps1`](#toolscheck-titlebarps1) espérao no paso 10, e despois de Esc pregunta tamén por eles, e a súa liña `OK:` dío. Na 6.2 chegou [`check-groups.ps1`](#toolscheck-groupsps1), que comproba coa xanela os grupos de tabs na barra: arranca meiga con dous grupos da súa liña de comandos (`--group`), un azul co nome `build` e dúas tabs e un vermello sen nome cunha, nunha xanela onde caben as catro tabs, percorre co punteiro a fila das tabs, onde o punteiro só debuxa a columna de cada elemento, e comproba as etiquetas e o sitio que lles deixan ás tabs; que un clic nunha etiqueta prega e desprega o seu grupo, tamén o da tab que se mostra, que segue á vista, co contador das outras, que o desprega tamén, e só debuxa a barra; que Ctrl+1…8 e Ctrl+9 contan só as tabs que mostra a barra; que, nunha xanela máis estreita, onde as tabs non caben, cada paso da roda despraza a franxa un elemento, tamén a etiqueta dun grupo; e que en repouso non se debuxa nada: 11 liñas `OK:`; corre na CI despois de `check-explorer.ps1`; e `check-powershell.ps1` atopa 37 scripts. Na 6.1, os scripts non cambiaron. Na 5.7, en [`check-state.ps1`](#toolscheck-stateps1), `Wait-For` mira outra vez a súa condición antes de fallar cando `meiga.exe` rematou co código 0: as dúas esperas do paso sétimo agardan ese fin, que pode chegar xusto despois de miralas, e ata entón a comprobación daba un erro sen motivo. Cun fin que falla, non: con meiga rematan as súas shells, e as esperas que agardan por elas cumpriríanse. Chegou `tools/perf/measure-explorer.ps1`, que mide o explorador da tecla ao fotograma ([Código › medición](perf.md#toolsperfmeasure-explorerps1)), e `check-powershell.ps1` atopa 36 scripts. As cinco comprobacións que pegan, [`check-mouse.ps1`](#toolscheck-mouseps1), [`check-resize.ps1`](#toolscheck-resizeps1), [`check-tabs.ps1`](#toolscheck-tabsps1), [`check-exit.ps1`](#toolscheck-exitps1) e [`check-explorer.ps1`](#toolscheck-explorerps1), len e escriben o portapapeis coas funcións de Windows, en C#, e non con `Get-Clipboard` e `Set-Clipboard`: ao principio, `Peek` mira o que ten, abríndoo unha soa vez, e le o seu texto, mentres `Get-Clipboard` daba un texto baleiro se outro programa o tiña aberto, que a comprobación podía gardar, e ao final baleiraba o portapapeis do usuario; e `SetText` deixa o que pon fóra do historial do portapapeis de Windows e do portapapeis na nube, coa marca das ferramentas de meiga. Paran, antes de cambialo, se o portapapeis ten os formatos dun texto con formato, coma HTML ou RTF, que non poderían devolver, desde `2e92ef6`; ou, desde `f308c49`, un texto que o seu programa deixa fóra do historial, coma un contrasinal, que ese programa borra despois, e que non collen, coma di agora a axuda de cada unha. E en `check-explorer.ps1`, `WaitsOf` só conta a espera do fío da busca na súa variábel de condición, e non a do disco. Na 5.6, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén o panel nun bash de WSL de verdade, nun paso novo, o décimo cuarto, só con WSL: nunha copia da tab coa PowerShell interactiva, `w`, unha función do seu perfil, corre o bash da primeira distribución, nun cartafol da comprobación feito no seu `/var/tmp`, e os *prompts* do bash apuntan o seu cartafol nun arquivo, que a comprobación le polo recurso da distribución; o panel ábrese no cartafol do bash, por `\\wsl.localhost`, e Intro nun cartafol leva alí o bash; Retroceso sobe ata a raíz da distribución, onde o cartafol en que WSL monta a unidade do sistema leva á unidade; e Maiús+Intro no seu cartafol de Windows leva o bash a `/mnt/c/Windows`. Sen WSL, coma na CI, ou sen bash 5.1 na primeira distribución, unha liña `OK:` dío. This PC ten, despois das unidades, as distribucións de WSL, se hai `wsl.exe`, que contan o paso oitavo e o clic en This PC do undécimo; o de pechar a xanela é o décimo quinto; e o script da primeira tab agarda ata 10 min por cada paso, e non 1 min: 14 liñas `OK:`. [`check-bash.ps1`](#toolscheck-bashps1) espera no B de bash, en WSL, a distribución e onde monta WSL as unidades, `;wsl=<distribución>;mnt=/mnt/`; e comproba, nun caso novo, o oitavo, onde monta WSL as unidades, en montaxes coma as de WSL 2 e WSL 1, tamén cos seus escapes en octal e co `IFS` do usuario, a distribución de `WSL_DISTRO_NAME` no B, codificada, e, debaixo dunha ligazón de Linux, o cartafol sen ela en OSC 7, pero non debaixo do cartafol dunha unidade: 8 liñas `OK:`. As dúas supoñen que WSL monta as unidades en `/mnt/`, e dino. Na 5.5, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén as accións do panel, nun paso novo, o décimo terceiro: que Intro, nunha tab cuxo programa non di o seu *prompt*, non entra no cartafol, e unha nota ao pé do panel di por que; e, nunha copia da tab cunha PowerShell interactiva coa integración de meiga, que Intro nun cartafol leva alí a shell, sen Ctrl+C se non se tecleou nada, que Intro nun arquivo escribe a súa ruta no *prompt*, que Intro nun cartafol despois dunha liña tecleada a cancela antes con Ctrl+C, que, cando Ctrl+C non a cancela, a nota dío aos 2 s, salvo que antes chegue unha tecla ou un clic, e que Ctrl+Intro abre alí unha tab, xusto despois da do panel; e que o panel se pecha despois de cada acción. Os pasos 4 a 7 entran nos cartafoles con →, que segue entrando, e non con Intro, e o último leva un número máis: 13 liñas `OK:`. [`check-shell.ps1`](#toolscheck-shellps1) espera no `PROMPT` de cmd a marca B que di a súa shell, `$E]133;B;meiga=cmd$E\`; e [`check-bash.ps1`](#toolscheck-bashps1), a de bash, `133;B;meiga=bash`, e o D que escribe bash ao saír, e comproba tamén que unha *trap* de EXIT do usuario segue correndo despois dese D, co `$?` de verdade, tamén cando `set -e` remata a shell, e unha de ERR, unha vez por cada orde que falla; e que un `bash -ic`, que non mostra ningún *prompt*, non deixa ningún D na súa saída. Na 5.4, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén a busca debaixo do cartafol do panel, nun paso novo, o sexto: que as letras buscan tamén nos cartafoles de debaixo, nun fío propio, `folder search`, de prioridade máis baixa ca a normal; que Intro nun arquivo atopado debaixo vai ao seu cartafol, co arquivo seleccionado, e remata a busca e o seu fío; que un cartafol de debaixo do oculto só se atopa con Ctrl+H, e Intro entra nel; que Esc borra o filtro, co cartafol que leva ao arquivo seleccionado, e a busca garda o seu fío mentres o panel segue no cartafol; e que, cando o panel se pecha, o fío remata, e despois meiga case non usa o procesador. Fóra do oculto, os nomes debaixo do cartafol da comprobación xa non teñen as letras que teclea para filtralo, `beta\info.log` e `many\row NN.csv`, e o oculto ten dentro un cartafol cun arquivo, `nest\egg.log`; os pasos de despois do quinto levan un número máis: 12 liñas `OK:`. Na 5.3, [`check-explorer.ps1`](#toolscheck-explorerps1) comproba tamén o filtro do explorador, nun paso novo, o quinto: que as letras, tamén o carácter dun código de Alt, filtran as entradas, nunha fila debaixo da ruta, desde a mellor, seleccionada, debuxando o panel enteiro só cando a fila chega e cando se vai; que Retroceso borra a última letra, e o que baleira o filtro non sobe ao cartafol de enriba mentres se repite; que Esc borra o filtro, coa mesma entrada seleccionada; que Ctrl+V pega nel; e que o cursor do filtro se vai sen o foco, e volta e pestanexa con el, cos axustes do cursor de Windows, coma `check-rename.ps1`; e, no décimo, que un clic en This PC, á esquerda da ruta, vai alí, coa unidade de onde vén seleccionada. Tab ocupa o sitio de X coma a tecla que non debuxa nada, porque X escribe agora no filtro; e a comprobación usa o portapapeis, e devólvelle ao final o texto que tiña: 11 liñas `OK:`. E as cinco comprobacións que usan o portapapeis, [`check-mouse.ps1`](#toolscheck-mouseps1), [`check-resize.ps1`](#toolscheck-resizeps1), [`check-tabs.ps1`](#toolscheck-tabsps1), [`check-exit.ps1`](#toolscheck-exitps1) e `check-explorer.ps1`, len o seu texto antes de facer nada, outra vez mentres outro programa o teña aberto, e paran antes de cambialo se ten outra cousa ca texto, coma unha imaxe ou arquivos, ou se non o poden ler; ao final, devolven o texto coma texto. Ata entón, perdían o que non era texto, e baleiraban o portapapeis se outro programa o tiña aberto cando o lían. Na 5.2 chegou [`check-explorer.ps1`](#toolscheck-explorerps1), que comproba co teclado e co rato o panel do explorador: onde se abre, o que debuxa cada cambio, os cartafoles nos que entra e dos que sobe, ata This PC, as teclas que lle colle ao programa, que segue aberto cando a xanela cambia de tamaño ou se minimiza, e que se pecha co seu atallo, con Esc, cun botón que baixa fóra del, que non fai nada máis, coa súa tab e coa xanela: 10 liñas `OK:`; corre na CI despois de `check-titlebar.ps1`. As oito comprobacións que calculan a barra, `check-tabs.ps1`, `check-tabbar.ps1`, `check-menu.ps1`, `check-rename.ps1`, `check-profiles.ps1`, `check-exit.ps1`, `check-manytabs.ps1` e `check-titlebar.ps1`, poñen as tabs despois do botón do explorador, e as que o necesitan, tamén o seu rectángulo; `check-menu.ps1` escribe o seu texto debaixo do menú desde a décima columna; `check-manytabs.ps1` usa unha xanela de 1015 × 400 píxeles a escala 100 %, 32 máis ancha, para que sigan cabendo 7 tabs; e `check-powershell.ps1` atopa 35 scripts. Na 5.1, os scripts non cambiaron. Na 4.5 chegou [`check-state.ps1`](#toolscheck-stateps1), que comproba coa xanela o estado de cada tab, coas catro shells: que a copia dunha tab e o reinicio do seu programa empezan no cartafol da súa shell, tamén en WSL, co seu `--cd`; que a xanela mostra o nome dese cartafol, ou `~` no persoal, mentres o programa non dá título, ou só a súa ruta; que pechar unha tab, ou a xanela, mentres corre unha orde nela pregunta antes, nunha caixa de mensaxe, e no seu *prompt* non; e que o fin do programa da última tab pecha a xanela sen preguntar: 22 liñas `OK:` sen WSL, coma na CI, e 30 con el; `check-shortcuts.ps1` corre na CI despois del; e `check-powershell.ps1` atopa 34 scripts. Na 4.4 chegou [`check-bash.ps1`](#toolscheck-bashps1), que comproba a integración de bash, `shell-integration/meiga.bash`, en bash interactivas de verdade, en WSL ou no bash de Linux, cos seus sete casos, e que corre tamén na CI de Linux; [`check-shell.ps1`](#toolscheck-shellps1) comproba tamén que meiga escribe o script de bash, e lles dá ás súas tabs a súa ruta en `MEIGA_BASH`, con `MEIGA_BASH/p` no `WSLENV`, en vez dos doutro meiga, e ningún con `shell_integration = false`; e, con WSL, arranca meiga unha oitava vez, cunha tab dunha distribución que atopa meiga, cuxo bash carga o script, sen cambiar o seu historial, se a shell de *login* desa distribución é bash 5.1 ou máis novo: nove liñas `OK:` sen WSL, coma na CI, ou sen ese bash, e dez con el; [`check-profiles.ps1`](#toolscheck-profilesps1) espera tamén `MEIGA_BASH` no programa da primeira tab, e `MEIGA_BASH/p` no seu `WSLENV`; e `check-powershell.ps1` atopa 33 scripts. Na 4.3, [`check-shell.ps1`](#toolscheck-shellps1) comproba tamén a integración de cmd: arranca meiga sete veces, e non catro, e nos tres arranques novos a primeira tab corre cmd. Co Command Prompt coma perfil por defecto, a tab corre exactamente a liña de comandos do perfil, o `cmd.exe` do cartafol do sistema, e ten no seu contorno o `PROMPT` da integración, coas marcas arredor de `$P$G`; con `shell_integration = false`, a mesma liña e o `PROMPT` que pon cmd sen ningún, `$P$G`; e con `cmd` coma programa da liña de comandos de meiga e `$P$_$G` coma `PROMPT` do usuario, as marcas arredor del. As tabs de cmd din só a liña do seu `PROMPT`, e as de PowerShell din tamén o seu `PROMPT`, que non teñen. Os outros scripts non cambiaron, e `check-powershell.ps1` segue atopando 32. Na 4.2 chegou [`check-shell.ps1`](#toolscheck-shellps1), que comproba a integración da shell de PowerShell en meiga: que escribe o seu script tal cal en `%LOCALAPPDATA%\meiga\meiga.ps1`, tamén nun cartafol con comiñas, espazos e un acento, e non o escribe outra vez se xa está; que as súas tabs de PowerShell 7 e de Windows PowerShell, e a do programa da súa liña de comandos, `pwsh -NoLogo`, corren a liña de comandos do perfil cos argumentos que cargan o script, e que o script queda cargado nelas, despois dos perfís do usuario; que `shell_integration = false` a apaga; e que a orde que teclea nelas non queda no historial de PSReadLine do usuario; `check-profiles.ps1` espera eses argumentos nas dúas PowerShell que atopa meiga; e `check-powershell.ps1` atopa 32 scripts. Na 4.1, os scripts non cambiaron. Na 3.3 chegou [`check-rename.ps1`](#toolscheck-renameps1), que comproba coa xanela a edición do nome dunha tab: que se abre co dobre clic, con *Rename tab* no menú da tab e con Ctrl+Maiús+R, tamén nunha tab oculta, que se mostra, e que dous clics na tab cun botón entre eles non a abren; que o campo só debuxa na súa tab, onde o seu cursor pestanexa coa xanela co foco; as teclas e os clics que lle quita ao programa, e o carácter dun código de Alt, que escribe; que un botón que baixa fóra do campo, no terminal ou onde manexa o rato Windows, garda o nome, e despois fai o seu: o dobre clic no sitio para arrastrar a xanela maximízaa, e outro restáuraa; que, mentres segue abaixo un botón que baixou no terminal ou na barra, o rato é deles, e non do campo; e o nome que levan a xanela e as copias da tab, tamén cando o programa dá títulos ou se reinicia; e, como o menú dunha tab ten agora primeiro *Rename tab*, `check-menu.ps1`, `check-exit.ps1` e `check-profiles.ps1` baixan nel un elemento máis: `check-menu.ps1` conta sete entradas, nun menú de 201 píxeles de alto ao 100 %, e as súas frechas, no paso 11, son ↓ tres veces e ↑, e comproba tamén que o menú se pecha cando un botón baixa na banda de enriba das tabs, onde manexa o rato Windows; e `check-powershell.ps1` atopa 31 scripts. Na 3.2, os scripts non cambiaron. Na 3.1, `check-tabbar.ps1` comproba tamén o título dunha tab despois dun reinicio da pantalla (`ESC c`): que o reinicio o mantén, e só debuxa o terminal; que os títulos que o programa gardou, despois do reinicio e antes del, voltan cando os volta dar; e que un título de 1001 caracteres se ignora, e non debuxa nada na barra; e, no paso 7, que o mesmo título unha e outra vez, nunha tab oculta, xa non esperta a xanela, como moito 20 veces por segundo; os outros scripts non cambiaron. No mantemento M3, `check-exit.ps1` comproba tamén que a tab dun programa cuxo cartafol non existe o di, cunha liña entre o erro e o aviso, coma o Windows Terminal; le as prioridades percorrendo só os fíos de meiga, e mira o lector dun programa reiniciado nunha tab oculta desde que leva o número do programa; e, no último paso, abre unha terceira tab e pecha a xanela en canto aparece o escritor da súa sesión, para que esta se peche mentres se crea; e `check-window.ps1` pecha meiga en canto pinta, mentres a shell da súa tab arranca; os outros scripts non cambiaron. Na 2.9 chegou [`check-titlebar.ps1`](#toolscheck-titlebarps1), que comproba a barra de título de meiga, a barra de tabs, que chega ata o bordo de arriba da xanela: a banda enriba das tabs que redimensiona a xanela, e o marco de Windows nos outros lados; o que é para Windows cada parte da xanela; os botóns de minimizar, maximizar e pechar, e o menú da xanela; o dobre clic, o tamaño mínimo e o foco. As comprobacións que calculan a barra, `check-tabbar.ps1`, `check-menu.ps1`, `check-profiles.ps1`, `check-tabs.ps1`, `check-exit.ps1` e `check-manytabs.ps1`, contan coa banda e cos botóns da xanela, e `check-manytabs.ps1` usa unha xanela máis ancha, de 983 × 400 píxeles a escala 100 %, para que sigan cabendo 7 tabs e non 8; `check-exit.ps1`, `check-mouse.ps1` e `check-resize.ps1` pregúntanlle ao terminal o tamaño en píxeles da súa zona de texto, porque a área cliente xa non di as celas, e coa consola de Windows, que se traga a pregunta, as dúas primeiras calculan as celas coa xanela e avisan, e `check-resize.ps1` para no momento; e o punto ao que `Move-Pointer` aparta o punteiro, 8 píxeles por riba da área cliente, está agora fóra da xanela, por riba dela; os outros scripts non cambiaron. No mantemento M2, `check-exit.ps1` comproba tamén o peche ao saír: cando se pecha a xanela e a sesión dunha tab non remata, porque o seu programa arranca outro mentres se pecha a consola, meiga agarda por ela ata que a remata o seu escritor, cando pasan 10 s sen que remate ningún dos seus programas, e despois sae sen deixar nada das súas tabs; e `check-profiles.ps1` e `check-tabs.ps1` agardan a que se calmen as shells das tabs, e os programas que arrancaron elas, antes de pechalas, e `check-profiles.ps1` dálle a meiga para saír o tempo das shells do usuario; os outros scripts non cambiaron. Na 2.8 chegou `check-manytabs.ps1`, que comproba que meiga mantén manexábeis 30 tabs: o ancho mínimo das tabs, e a franxa onde van despois, que desprazan a roda e os seus botóns, cun clic e mantidos; que cada tab se mostra cun clic; que as tabs que pecha o rato deixan as outras no seu sitio mentres o punteiro segue na barra, e que o teclado e a última tab as recolocan no momento; que a tab que se mostra vai á vista, tamén co menú do teclado; e os indicadores dunha tab oculta, a actividade, a campá e o fin, que só debuxan o seu título; `check-tabs.ps1` conta co indicador da actividade: a saída dunha tab oculta debuxa só a súa tab na barra, unha vez; e `check-exit.ps1`, co do fin: o fin dunha tab oculta co código 4 debuxa só a súa tab; os outros scripts non cambiaron. Na 2.7 chegou `check-exit.ps1`, que comproba o que fai meiga cando remata o programa dunha tab: o código 0 pecha a tab, oculta ou á vista, e a última pecha a xanela; outro fin deixa a tab, que di como rematou o programa, ou por que non arrancou, e o que se pode facer entón; sen programa, Intro reinicia o programa na mesma tab, Ctrl+D pecha a tab, e as outras teclas non fan nada; *Restart tab* reinicia o programa dunha tab oculta sen mostrala; e os fins que chegan coa caixa de mensaxe aberta pechan as súas tabs cando se pecha ela; `check-menu.ps1` conta co elemento novo do menú, *Restart tab*; os outros scripts non cambiaron. Na 2.6 chegou `check-shortcuts.ps1`, que comproba os atallos de teclado de meiga: a caixa de mensaxe cos erros da táboa `[shortcuts]` do `config.toml`; as teclas que lle chegan ao programa, tamén con AltGr e mentres repite unha que baixou para el, e as que colle meiga, tamén mentres repiten; e os atallos que mostran, abren, duplican e pechan as tabs e abren os perfís, cos que o arquivo engade, cambia e libera; os outros scripts non cambiaron. Na 2.5 chegou `check-profiles.ps1`, que comproba os perfís e a configuración de meiga: a caixa de mensaxe cos erros do `config.toml`, o perfil e o contorno da primeira tab, o menú dos perfís, co teclado e co rato, cada perfil que atopa meiga, o botón + e *Duplicate tab*; e as comprobacións con xanela lanzan meiga cun `APPDATA` baleiro, para que o `config.toml` de quen as executa non cambie o que comproban, e `check-tabbar.ps1` e `check-menu.ps1` deixan sitio na barra para o botón dos perfís. Na 2.4 chegou `check-menu.ps1`, que comproba co rato e co teclado o menú dunha tab de meiga: onde se abre, o que debuxa cada cambio, o que fan os seus elementos, as teclas que lle quita ao programa e cando se pecha; os outros scripts non cambiaron. Na 2.3 chegou `check-tabbar.ps1`, que comproba co rato a barra de tabs de meiga: os botóns que abren e pechan as tabs, os clics nas tabs, o que debuxa cada cambio, cantas veces esperta a xanela un programa que cambia o título sen parar ou que o repite, e que a barra non perde o rato cando un atallo mostra outra tab; `check-mouse.ps1` e `check-resize.ps1` contan co alto da barra, e `check-tabs.ps1` comproba tamén que a xanela leva ao portapapeis o texto que un programa copia dentro dunha actualización sincronizada que ela remata á súa hora límite, e que non leva o que copiou unha tab oculta dentro dunha que segue aberta ao mostrala; os outros scripts non cambiaron. Na 2.2 chegou `check-tabs.ps1`, que comproba as tabs de meiga: os atallos que as abren, as mostran e as pechan, e o que fai e o que non fai unha tab oculta. No mantemento M1, `fetch-conpty.ps1` fixou o ConPTY 1.25.261109001.
 
 Scripts e modelos que axudan a compilar, revisar e empaquetar meiga. Non forman parte do programa. Os de medición do rendemento, en `tools/perf/`, explícanse á parte en [Código › medición](perf.md) e en [Código › escenarios de carga](escenarios.md).
 
@@ -33,6 +33,7 @@ Scripts e modelos que axudan a compilar, revisar e empaquetar meiga. Non forman 
 | [`check-groupdrag.ps1`](#toolscheck-groupdragps1) | Comprobar coa xanela o arrastre cos grupos de tabs pola barra de `meiga.exe`: que o botón esquerdo que sobe na etiqueta dun grupo antes do limiar de Windows prega o grupo, coma un clic, e que, despois do limiar, arrastra o grupo enteiro, pregado mentres, coa etiqueta baixo o punteiro e as outras tabs co seu ancho, e debuxa a barra enteira ao empezar e ao rematar, e, mentres, só onde estaba a etiqueta e onde está; que Esc e a perda do rato voltan o grupo ao seu sitio, e ninguén recibe o Esc; que nada se arrastra se a xanela se move mentres o botón espera na etiqueta, pero o botón que sobe nela prega o grupo; que unha tab entra nun grupo cando o seu lado esquerdo pasa un cuarto do seu ancho cara a el, e sae del ao final da fila cando o punteiro a quere máis alá; que a tab que se mostra sae do seu grupo pregado; que a única tab dun grupo arrastra o grupo; e que as outras tabs conservan o seu ancho mentres se arrastra un grupo, tamén cando Windows di que o punteiro saíu da xanela. |
 | [`check-session.ps1`](#toolscheck-sessionps1) | Comprobar coa xanela o gardado da sesión de `meiga.exe` en `%LOCALAPPDATA%\meiga\session.toml`: que o arquivo garda a xanela, a tab activa, os grupos e as tabs, co seu nome e o seu cartafol, tamén coa xanela maximizada e minimizada; que meiga o escribe 2 s despois do primeiro cambio, como moito unha vez cada 2 s, e non o escribe se nada do que garda cambiou, e que o fotograma do primeiro evento despois dun gardado chega no momento; que unha escritura que falla non se ve, e deixa o arquivo vello; que pechar a xanela garda as tabs, e a última tab que a pecha, só a xanela; e que a xanela responde 1 a `WM_QUERYENDSESSION`, tamén cunha caixa de mensaxe aberta, que garda no momento e deixa de gardar, e que `WM_ENDSESSION` agarda polo arquivo e polo fío que o escribe ou, co fin cancelado, volta gardar. |
 | [`check-restore.ps1`](#toolscheck-restoreps1) | Comprobar coa xanela a restauración da sesión de `meiga.exe` desde `%LOCALAPPDATA%\meiga\session.toml`: que a xanela abre onde estaba, tamén maximizada, minimizada ou maximizada se o pide o programa que lanza meiga, pegada ao lado esquerdo dos monitores, co seu marco invisíbel fóra deles, e nun monitor se a súa esquina non cae en ningún; que as tabs teñen os seus nomes, os seus cartafoles e os seus grupos, e o perfil por defecto se o seu xa non está, e só arrancan cando se mostran, mentres a copia dunha que agarda arranca no momento; que meiga garda as que nunca arrancaron coma viñeron; que un programa e un grupo da liña de comandos van despois delas; e que nin outro meiga, mentres o que restaurou a sesión segue aberto, nin un con `session = false` a restauran nin a gardan. |
+| [`check-recovery.ps1`](#toolscheck-recoveryps1) | Comprobar coa xanela a recuperación da sesión de `meiga.exe` cando non pode restaurar `%LOCALAPPDATA%\meiga\session.toml`: que o meiga que colle o arquivo borra os arquivos propios que deixaron meigas que remataron de golpe; que un arquivo estragado, de cada tipo, vai a unha copia ao seu carón, cos seus bytes, das que quedan as tres máis novas, e meiga abre unha sesión nova; que o dun meiga máis novo, o que non pode ler e o que non pode renomear quedan coma están; que unha caixa de mensaxe da xanela, xa na pantalla, di por que, despois dos erros de `config.toml`; que le a versión 1 do arquivo, e garda a 2; e que unha xanela gardada noutros puntos por polgada garda a súa esquina e o tamaño da súa área de cliente en píxeles independentes do dispositivo. |
 | [`terminal-sample.ps1`](#toolsterminal-sampleps1) | Escribir unha mostra do que ten que saber mostrar un terminal (cores, estilos, caracteres anchos…), para comprobala a ollo. |
 | [`check-docs.ps1`](#toolscheck-docsps1) | Comprobar as ligazóns internas da documentación. |
 | [`check-powershell.ps1`](#toolscheck-powershellps1) | Comprobar que todos os scripts piden PowerShell 7 dun xeito claro cando se abren con Windows PowerShell 5.1. |
@@ -604,7 +605,7 @@ $null = New-Item -ItemType Directory -Force -Path $localappdata
 - O `finally` bórrao ao rematar.
 - As outras comprobacións fan o mesmo, co cartafol `meiga-check-<nome>-<PID>-appdata`, salvo [`check-profiles.ps1`](#toolscheck-profilesps1) e [`check-shortcuts.ps1`](#toolscheck-shortcutsps1), que escriben no seu o `config.toml` que comproban.
 
-**O `LOCALAPPDATA` propio**, desde a subfase 7.1. meiga garda a súa sesión en `%LOCALAPPDATA%\meiga\session.toml`, 2 s despois do primeiro cambio e ao pecharse a xanela ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisións 4 e 5): co `LOCALAPPDATA` de quen executa a comprobación, meiga escribiría a súa sesión de verdade, e un meiga de despois podería traer as tabs da comprobación. Por iso, a comprobación dálle tamén outro cartafol baleiro, `meiga-check-window-<PID>-local`, que se crea e se borra coma o do `APPDATA` (decisión 13). Alí escribe meiga tamén os scripts da súa integración da shell, desde a 4.2 ([Código › meiga › `integration.rs`](meiga.md#cratesmeigasrcintegrationrs)), que ata a 7.1 quedaban no `LOCALAPPDATA` de quen a executaba, coma con calquera meiga. As outras comprobacións con xanela que daban a meiga só un `APPDATA` propio fan o mesmo desde a 7.1, co cartafol `meiga-check-<nome>-<PID>-local`, ou `local` no cartafol de todos os seus arquivos; [`check-shell.ps1`](#toolscheck-shellps1) e [`check-state.ps1`](#toolscheck-stateps1) xa lle daban un desde a 4.2 e a 4.5, e [`check-session.ps1`](#toolscheck-sessionps1) dálle un desde a 7.1. Desde a 7.2, meiga tamén restaura ao arrancar a sesión que garda alí ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md)): co `LOCALAPPDATA` de quen executa a comprobación, abriría a súa xanela onde estaba, coas súas tabs, e non o que espera a comprobación; co propio, baleiro, meiga non restaura nada, coma di agora o comentario, o mesmo nas outras comprobacións. As que arrancan meiga máis dunha vez no mesmo `LOCALAPPDATA` borran antes de cada arranque que ten que empezar sen sesión a que gardou o anterior (decisión 11): [`check-exit.ps1`](#toolscheck-exitps1), [`check-mouse.ps1`](#toolscheck-mouseps1), [`check-profiles.ps1`](#toolscheck-profilesps1), `check-shell.ps1`, `check-state.ps1` e `check-session.ps1`. Esta comprobación non o necesita: o `finally` do primeiro arranque borra o cartafol, e o segundo faino outra vez, baleiro. [`check-restore.ps1`](#toolscheck-restoreps1), en cambio, escribe nel a sesión que ten que restaurar meiga.
+**O `LOCALAPPDATA` propio**, desde a subfase 7.1. meiga garda a súa sesión en `%LOCALAPPDATA%\meiga\session.toml`, 2 s despois do primeiro cambio e ao pecharse a xanela ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisións 4 e 5): co `LOCALAPPDATA` de quen executa a comprobación, meiga escribiría a súa sesión de verdade, e un meiga de despois podería traer as tabs da comprobación. Por iso, a comprobación dálle tamén outro cartafol baleiro, `meiga-check-window-<PID>-local`, que se crea e se borra coma o do `APPDATA` (decisión 13). Alí escribe meiga tamén os scripts da súa integración da shell, desde a 4.2 ([Código › meiga › `integration.rs`](meiga.md#cratesmeigasrcintegrationrs)), que ata a 7.1 quedaban no `LOCALAPPDATA` de quen a executaba, coma con calquera meiga. As outras comprobacións con xanela que daban a meiga só un `APPDATA` propio fan o mesmo desde a 7.1, co cartafol `meiga-check-<nome>-<PID>-local`, ou `local` no cartafol de todos os seus arquivos; [`check-shell.ps1`](#toolscheck-shellps1) e [`check-state.ps1`](#toolscheck-stateps1) xa lle daban un desde a 4.2 e a 4.5, e [`check-session.ps1`](#toolscheck-sessionps1) dálle un desde a 7.1. Desde a 7.2, meiga tamén restaura ao arrancar a sesión que garda alí ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md)): co `LOCALAPPDATA` de quen executa a comprobación, abriría a súa xanela onde estaba, coas súas tabs, e non o que espera a comprobación; co propio, baleiro, meiga non restaura nada, coma di agora o comentario, o mesmo nas outras comprobacións. As que arrancan meiga máis dunha vez no mesmo `LOCALAPPDATA` borran antes de cada arranque que ten que empezar sen sesión a que gardou o anterior (decisión 11): [`check-exit.ps1`](#toolscheck-exitps1), [`check-mouse.ps1`](#toolscheck-mouseps1), [`check-profiles.ps1`](#toolscheck-profilesps1), `check-shell.ps1`, `check-state.ps1` e `check-session.ps1`. Esta comprobación non o necesita: o `finally` do primeiro arranque borra o cartafol, e o segundo faino outra vez, baleiro. [`check-restore.ps1`](#toolscheck-restoreps1), en cambio, escribe nel a sesión que ten que restaurar meiga; e, desde a 7.3, [`check-recovery.ps1`](#toolscheck-recoveryps1), os arquivos que meiga non pode restaurar, ou un cartafol no sitio de `session.toml`, e as sesións que ten que recuperar.
 
 ```powershell
 $title = 'meiga-check'
@@ -33458,9 +33459,9 @@ A CI executa este script en cada PR, despois de `check-tabdrag.ps1`, no paso *Ch
 
 ## `tools/check-session.ps1`
 
-Desde a subfase 7.1. Comproba coa xanela o gardado da sesión de `meiga.exe` en `%LOCALAPPDATA%\meiga\session.toml` ([ADR 0049](../adr/0049-o-gardado-da-sesion.md); [Subfases › 7.1](../subfases/7.1-gardado.md); [Arquitectura › A sesión gardada](../arquitectura.md#a-sesión-gardada); [Tecnoloxías › Gardar a sesión no Windows Terminal, en Chrome e en Firefox](../tecnoloxias.md#85-gardar-a-sesión-no-windows-terminal-en-chrome-e-en-firefox)): o que garda o arquivo, cando o escribe meiga, e o que queda nel cando se pecha a xanela, cando a pecha a súa última tab e cando remata a sesión de Windows. É a comprobación con xanela número 22, e corre tamén na CI (decisión 14). Arranca meiga tres veces, co rexistro dos fotogramas ([`--trace-frames`](meiga.md#cratesmeigasrctracers)), cun `APPDATA` propio, co `config.toml` que escribe a comprobación, e cun `LOCALAPPDATA` propio, onde ao principio non hai ningún `session.toml`; e, na súa primeira tab, cun script de PowerShell que escribe no seu terminal o que lle di a comprobación, coma o cartafol da súa shell (OSC 9;9) ou as marcas dunha orde (OSC 133), ou remata co código de saída que lle di. O `config.toml` fai do perfil por defecto, *Proba ñ*, un `cmd`, e apaga a integración da shell de meiga: as tabs dese perfil nunca din o seu cartafol. A comprobación teclea na xanela coma [`check-groupmenu.ps1`](#toolscheck-groupmenups1), e agarda a que meiga deixe de debuxar, coma di o seu rexistro dos fotogramas; move, maximiza, minimiza e restaura a xanela; e le `session.toml` compartíndoo tamén para substituílo, coma necesita meiga. Cada vez, compara o arquivo enteiro, byte a byte, co texto que ten que escribir meiga, coma o escribe [`saved.rs`](meiga-core.md#cratesmeiga-coresrcsavedrs), coa xanela onde di Windows que está.
+Desde a subfase 7.1. Comproba coa xanela o gardado da sesión de `meiga.exe` en `%LOCALAPPDATA%\meiga\session.toml` ([ADR 0049](../adr/0049-o-gardado-da-sesion.md); [Subfases › 7.1](../subfases/7.1-gardado.md); [Arquitectura › A sesión gardada](../arquitectura.md#a-sesión-gardada); [Tecnoloxías › Gardar a sesión no Windows Terminal, en Chrome e en Firefox](../tecnoloxias.md#85-gardar-a-sesión-no-windows-terminal-en-chrome-e-en-firefox)): o que garda o arquivo, cando o escribe meiga, e o que queda nel cando se pecha a xanela, cando a pecha a súa última tab e cando remata a sesión de Windows. É a comprobación con xanela número 22, e corre tamén na CI (decisión 14). Arranca meiga tres veces, co rexistro dos fotogramas ([`--trace-frames`](meiga.md#cratesmeigasrctracers)), cun `APPDATA` propio, co `config.toml` que escribe a comprobación, e cun `LOCALAPPDATA` propio, onde ao principio non hai ningún `session.toml`; e, na súa primeira tab, cun script de PowerShell que escribe no seu terminal o que lle di a comprobación, coma o cartafol da súa shell (OSC 9;9) ou as marcas dunha orde (OSC 133), ou remata co código de saída que lle di. O `config.toml` fai do perfil por defecto, *Proba ñ*, un `cmd`, e apaga a integración da shell de meiga: as tabs dese perfil nunca din o seu cartafol. A comprobación teclea na xanela coma [`check-groupmenu.ps1`](#toolscheck-groupmenups1), e agarda a que meiga deixe de debuxar, coma di o seu rexistro dos fotogramas; move, maximiza, minimiza e restaura a xanela; e le `session.toml` compartíndoo tamén para substituílo, coma necesita meiga. Cada vez, compara o arquivo enteiro, byte a byte, co texto que ten que escribir meiga, coma o escribe [`saved.rs`](meiga-core.md#cratesmeiga-coresrcsavedrs), coa xanela onde di Windows que está, e, desde a 7.3, na versión 2, cos puntos por polgada do seu monitor, coma os di `GetDpiForWindow` ([ADR 0051](../adr/0051-a-recuperacion-ante-erros.md), decisións 4 e 6).
 
-Co primeiro meiga, cun grupo azul, `build`, con dúas tabs, e un vermello sen nome, cunha tab, da súa liña de comandos (`--group`, desde a 6.2; [Código › meiga › `options.rs`](meiga.md#cratesmeigasrcoptionsrs)), comproba que meiga fai o seu cartafol e escribe a sesión 2 s despois de arrancar, e non antes: a xanela, a tab activa, os grupos e as tabs, a primeira coa súa liña de comandos e as outras co seu perfil e o seu grupo (decisións 1, 4 e 5). Que o nome da primeira tab, cunha comiña e un acento, tecleado despois de Ctrl+Maiús+R, vai no arquivo entre comiñas simples, e o cartafol que dá o seu programa, cunha comiña simple, entre comiñas dobres, cos seus escapes (decisión 12). Que *Collapse group*, no menú que abre Ctrl+Maiús+G, prega `build` no arquivo, e que Ctrl+2, que mostra a tab do grupo vermello, a fai a activa; e que o seu fotograma, o do primeiro evento despois dun gardado, chega no momento, e non despois do intervalo dos fotogramas. Que a xanela maximizada garda no arquivo o seu rectángulo; que, minimizada, segue maximizada nel, e o cartafol que dá mentres o programa da primeira tab, oculta, vai nel; e que, restaurada, xa non está maximizada (decisións 3 e 11). Que, mentres a xanela se move un píxel cada 400 ms, meiga escribe a sesión 2 s despois do primeiro movemento, antes de que a xanela pare, e despois como moito unha vez cada 2 s; e, cando para, onde está (decisión 5). Que os eventos que non cambian nada do que garda o arquivo non escriben nada. Que, mentres a comprobación ten `session.toml` aberto sen compartilo para substituílo, meiga tenta escribilo e non pode: non se ve nada, o arquivo vello queda, e o arquivo propio do seu lado vaise; e o seguinte cambio escribe a sesión (decisión 9). E que a xanela que se pecha xusto despois de moverse deixa no arquivo, no momento, onde está e todas as tabs, e `meiga.exe` sae co código 0 (decisión 7). Co segundo meiga, sobre un arquivo que non é unha sesión, que desde a 7.2 meiga non pode restaurar, así que abre coma sen ela ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 4), e só coa tab do script, comproba que meiga substitúe o arquivo, e que o programa da tab, que remata co código 0 e pecha a tab e a xanela, deixa no arquivo só a xanela, coma no Windows Terminal e en Chrome (decisión 7). E, co terceiro, sen o arquivo, cuxa xanela restauraría meiga desde a 7.2, e cun grupo verde cunha tab, comproba que, mentres unha caixa de mensaxe pregunta se pechar a primeira tab, cuxo programa di que corre unha orde, a xanela responde 1 a `WM_QUERYENDSESSION`, para que Windows poida rematar a sesión, e meiga segue gardando; que `WM_QUERYENDSESSION` garda a sesión coma está, no momento, e despois meiga non garda nada; que `WM_ENDSESSION` co fin cancelado garda outra vez; e que, coa xanela minimizada e a primeira tab oculta, `WM_QUERYENDSESSION` garda o cartafol que deu o seu programa, que ningún fotograma colleu, antes dos 2 s, e, co fin da sesión en marcha, a xanela só responde a `WM_ENDSESSION` cando o fío que escribe a sesión, `meiga session`, xa rematou, e non mentres a comprobación o retén suspendido, e despois non se escribe nada máis, nin sequera ao pecharse a xanela (decisións 8 e 11). meiga nunca deixa ao lado da sesión o seu arquivo `session.toml.<proceso>.tmp` (decisión 6). O código que comproba explícase en [Código › meiga-core › `saved.rs`](meiga-core.md#cratesmeiga-coresrcsavedrs), en [Código › meiga › `saver.rs`](meiga.md#cratesmeigasrcsaverrs), [› `tabs.rs`](meiga.md#cratesmeigasrctabsrs) e [› `app.rs`](meiga.md#cratesmeigasrcapprs), e en [Código › meiga-win › `window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs) e [› `event.rs`](meiga-win.md#cratesmeiga-winsrceventrs).
+Co primeiro meiga, cun grupo azul, `build`, con dúas tabs, e un vermello sen nome, cunha tab, da súa liña de comandos (`--group`, desde a 6.2; [Código › meiga › `options.rs`](meiga.md#cratesmeigasrcoptionsrs)), comproba que meiga fai o seu cartafol e escribe a sesión 2 s despois de arrancar, e non antes: a xanela, a tab activa, os grupos e as tabs, a primeira coa súa liña de comandos e as outras co seu perfil e o seu grupo (decisións 1, 4 e 5). Que o nome da primeira tab, cunha comiña e un acento, tecleado despois de Ctrl+Maiús+R, vai no arquivo entre comiñas simples, e o cartafol que dá o seu programa, cunha comiña simple, entre comiñas dobres, cos seus escapes (decisión 12). Que *Collapse group*, no menú que abre Ctrl+Maiús+G, prega `build` no arquivo, e que Ctrl+2, que mostra a tab do grupo vermello, a fai a activa; e que o seu fotograma, o do primeiro evento despois dun gardado, chega no momento, e non despois do intervalo dos fotogramas. Que a xanela maximizada garda no arquivo o seu rectángulo; que, minimizada, segue maximizada nel, e o cartafol que dá mentres o programa da primeira tab, oculta, vai nel; e que, restaurada, xa non está maximizada (decisións 3 e 11). Que, mentres a xanela se move un píxel cada 400 ms, meiga escribe a sesión 2 s despois do primeiro movemento, antes de que a xanela pare, e despois como moito unha vez cada 2 s; e, cando para, onde está (decisión 5). Que os eventos que non cambian nada do que garda o arquivo non escriben nada. Que, mentres a comprobación ten `session.toml` aberto sen compartilo para substituílo, meiga tenta escribilo e non pode: non se ve nada, o arquivo vello queda, e o arquivo propio do seu lado vaise; e o seguinte cambio escribe a sesión (decisión 9). E que a xanela que se pecha xusto despois de moverse deixa no arquivo, no momento, onde está e todas as tabs, e `meiga.exe` sae co código 0 (decisión 7). Co segundo meiga, sen o arquivo do primeiro, cuxa xanela restauraría meiga, e só coa tab do script, comproba que o programa da tab, que remata co código 0 e pecha a tab e a xanela, deixa no arquivo só a xanela, coma no Windows Terminal e en Chrome (decisión 7). Ata a 7.3, o segundo meiga arrancaba sobre un arquivo que non era unha sesión, que desde a 7.2 meiga non podía restaurar, así que abría coma sen ela ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 4), e a comprobación miraba tamén que o substituía; desde a 7.3, ese arquivo vai a unha copia, cunha caixa de mensaxe ([ADR 0051](../adr/0051-a-recuperacion-ante-erros.md), decisión 1), e compróbao [`check-recovery.ps1`](#toolscheck-recoveryps1). E, co terceiro, sen o arquivo, cuxa xanela restauraría meiga desde a 7.2, e cun grupo verde cunha tab, comproba que, mentres unha caixa de mensaxe pregunta se pechar a primeira tab, cuxo programa di que corre unha orde, a xanela responde 1 a `WM_QUERYENDSESSION`, para que Windows poida rematar a sesión, e meiga segue gardando; que `WM_QUERYENDSESSION` garda a sesión coma está, no momento, e despois meiga non garda nada; que `WM_ENDSESSION` co fin cancelado garda outra vez; e que, coa xanela minimizada e a primeira tab oculta, `WM_QUERYENDSESSION` garda o cartafol que deu o seu programa, que ningún fotograma colleu, antes dos 2 s, e, co fin da sesión en marcha, a xanela só responde a `WM_ENDSESSION` cando o fío que escribe a sesión, `meiga session`, xa rematou, e non mentres a comprobación o retén suspendido, e despois non se escribe nada máis, nin sequera ao pecharse a xanela (decisións 8 e 11). meiga nunca deixa ao lado da sesión o seu arquivo `session.toml.<proceso>.tmp` (decisión 6). O código que comproba explícase en [Código › meiga-core › `saved.rs`](meiga-core.md#cratesmeiga-coresrcsavedrs), en [Código › meiga › `saver.rs`](meiga.md#cratesmeigasrcsaverrs), [› `tabs.rs`](meiga.md#cratesmeigasrctabsrs) e [› `app.rs`](meiga.md#cratesmeigasrcapprs), e en [Código › meiga-win › `window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs) e [› `event.rs`](meiga-win.md#cratesmeiga-winsrceventrs).
 
 ```powershell
 .\tools\check-session.ps1                                  # comproba target\release\meiga.exe
@@ -33485,7 +33486,7 @@ OK: while the window moves a pixel every 400 ms for 4.8 s, meiga writes the sess
 OK: events that change nothing that the file keeps, as the pointer that moves over the terminal, write nothing (3 s).
 OK: while the check keeps session.toml open without sharing it to be replaced, meiga tries to write it and cannot: nothing shows, the old file stays, and the file of its own next to it goes; the next move of the window writes the session (… s later).
 OK: the window that closes right after it moves leaves in the file, at once, where it is, and all the tabs (… s after the move); and meiga.exe ends with exit code 0.
-OK: meiga replaces a file that is not a session; and when the program of its only tab ends with exit code 0, which closes the tab and the window, the file keeps only the window, and meiga.exe ends with exit code 0.
+OK: when the program of its only tab ends with exit code 0, which closes the tab and the window, the file keeps only the window, and meiga.exe ends with exit code 0.
 OK: while a message box asks whether to close the first tab, whose program runs a command, the window answers WM_QUERYENDSESSION with 1, and meiga goes on saving: a move of the window goes in the file (… s later).
 OK: WM_QUERYENDSESSION saves the session as it is, at once (… s after the last move), and then meiga saves nothing: a move of the window is not written (3 s).
 OK: WM_ENDSESSION with the end cancelled saves again, also the move of the window that came after WM_QUERYENDSESSION (… s later).
@@ -33498,7 +33499,7 @@ OK: with the window minimized and the first tab hidden, WM_QUERYENDSESSION saves
 
 Se falla unha comprobación, o script remata cun erro que explica cal, e código de saída 1: se é do arquivo, a mensaxe di despois de que, o que di `session.toml`, ou `(no file)`, e o que tiña que dicir; se é dun tempo, os segundos; e, se meiga rematou antes de tempo, dío, co seu código de saída. E garda o rexistro dos fotogramas, e di onde, cunha liña `Kept …`; o `session.toml` bórrase co `LOCALAPPDATA`, pero a mensaxe xa leva o seu texto. Pase o que pase, `meiga.exe` non queda aberto, e o punteiro volta a onde estaba.
 
-Esta comprobación non mira o que non se ve desde fóra: nin que o arquivo propio chegue ao disco antes de poñerse no sitio do vello (`FlushFileBuffers`; decisión 6), que só se vería cun corte da luz, nin que o fío do gardado agarde bloqueado, sen espertar, que mira a medición do repouso ([Subfases › 7.1](../subfases/7.1-gardado.md)): só que está antes de `WM_QUERYENDSESSION`, e que a xanela agarda a que remate antes de responder a `WM_ENDSESSION`, mentres o retén suspendido (paso 15). A lectura do arquivo, que meiga fai ao arrancar desde a 7.2, e que mira [`check-restore.ps1`](#toolscheck-restoreps1), cos seus problemas, as súas liñas e as súas columnas, e a ida e volta de calquera sesión, tamén ao chou, próbanas as probas de `saved.rs` ([Código › meiga-core › `saved/tests.rs`](meiga-core.md#cratesmeiga-coresrcsavedtestsrs)), coma `any_session_comes_back_as_it_was_written`; e tamén os textos con caracteres de control, que esta comprobación non escribe (`the_texts_take_the_quotes_that_they_need`), e o reloxo (`the_clock_saves_2_s_after_the_first_change`). Non mira os cartafoles de Linux, coa súa distribución, nin os que o arquivo non garda, un de Windows baleiro ou que empeza por `/` e un de Linux que non empeza por `/`, que proba `a_tab_keeps_what_it_runs_its_name_and_its_folder_in_the_saved_session`, nin os grupos que cambian de orde na barra, que proba `the_saved_groups_go_in_the_order_of_their_tabs`, en [Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs); nin unha tab que só ten o cartafol onde empezou, coma unha copia ou unha tab do explorador. Nin o cartafol que dá unha tab oculta xusto antes de `WM_QUERYENDSESSION`, cando a xanela aínda non colleu o seu espertar, que tamén vai no arquivo, e que proba `a_hidden_tab_takes_for_the_saved_session_also_a_folder_whose_wake_up_waits`: no paso 15, a comprobación dálle antes un segundo a meiga. Do gardador, nin varios textos que chegan mentres escribe, dos que só escribe o último (`of_the_texts_that_came_meanwhile_only_the_last_one_is_written`), nin o fío novo despois de `finish`, nin meiga sen `LOCALAPPDATA`, que proban as probas de [Código › meiga › `saver.rs`](meiga.md#cratesmeigasrcsaverrs). Da xanela, nin un monitor á esquerda do principal, con coordenadas negativas, que proba `the_placement_is_the_restored_rectangle_and_whether_it_is_maximized`, en [Código › meiga-win › `window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs), nin unha xanela pegada a un lado da pantalla (*Aero Snap*), que garda o rectángulo de antes ([ADR 0049](../adr/0049-o-gardado-da-sesion.md#consecuencias)). Nin un *handler* ocupado sen caixa de mensaxe, cuxa xanela responde 1 igual a `WM_QUERYENDSESSION`, que proba `the_window_lets_the_session_of_the_user_end_and_tells_the_handler`, nin `WM_ENDSESSION` cunha caixa aberta, que non mira nada. Nin varias xanelas de meiga, que ata a 7.2 gardaban no mesmo arquivo, onde quedaba a última (decisión 10), e desde a 7.2 só garda a que restaurou ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 2), que mira `check-restore.ps1`. Nin que o título dos programas non vaia no arquivo (decisión 2): ningún programa da comprobación dá un. Só corre á escala da pantalla, sen cambiala.
+Esta comprobación non mira o que non se ve desde fóra: nin que o arquivo propio chegue ao disco antes de poñerse no sitio do vello (`FlushFileBuffers`; decisión 6), que só se vería cun corte da luz, nin que o fío do gardado agarde bloqueado, sen espertar, que mira a medición do repouso ([Subfases › 7.1](../subfases/7.1-gardado.md)): só que está antes de `WM_QUERYENDSESSION`, e que a xanela agarda a que remate antes de responder a `WM_ENDSESSION`, mentres o retén suspendido (paso 15). A lectura do arquivo, que meiga fai ao arrancar desde a 7.2, e que mira [`check-restore.ps1`](#toolscheck-restoreps1), cos seus problemas, as súas liñas e as súas columnas, que desde a 7.3 di unha caixa de mensaxe, que mira [`check-recovery.ps1`](#toolscheck-recoveryps1), e a ida e volta de calquera sesión, tamén ao chou, próbanas as probas de `saved.rs` ([Código › meiga-core › `saved/tests.rs`](meiga-core.md#cratesmeiga-coresrcsavedtestsrs)), coma `any_session_comes_back_as_it_was_written`; e tamén os textos con caracteres de control, que esta comprobación non escribe (`the_texts_take_the_quotes_that_they_need`), e o reloxo (`the_clock_saves_2_s_after_the_first_change`). Non mira os cartafoles de Linux, coa súa distribución e, desde a 7.3, o seu persoal de Linux, nin os que o arquivo non garda, un de Windows baleiro ou que empeza por `/` e un de Linux que non empeza por `/`, que proba `a_tab_keeps_what_it_runs_its_name_and_its_folder_in_the_saved_session`, nin os grupos que cambian de orde na barra, que proba `the_saved_groups_go_in_the_order_of_their_tabs`, en [Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs); nin unha tab que só ten o cartafol onde empezou, coma unha copia ou unha tab do explorador. Nin o cartafol que dá unha tab oculta xusto antes de `WM_QUERYENDSESSION`, cando a xanela aínda non colleu o seu espertar, que tamén vai no arquivo, e que proba `a_hidden_tab_takes_for_the_saved_session_also_a_folder_whose_wake_up_waits`: no paso 15, a comprobación dálle antes un segundo a meiga. Do gardador, nin varios textos que chegan mentres escribe, dos que só escribe o último (`of_the_texts_that_came_meanwhile_only_the_last_one_is_written`), nin o fío novo despois de `finish`, nin meiga sen `LOCALAPPDATA`, que proban as probas de [Código › meiga › `saver.rs`](meiga.md#cratesmeigasrcsaverrs). Da xanela, nin un monitor á esquerda do principal, con coordenadas negativas, que proba `the_placement_is_the_restored_rectangle_and_whether_it_is_maximized`, en [Código › meiga-win › `window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs), nin unha xanela pegada a un lado da pantalla (*Aero Snap*), que garda o rectángulo de antes ([ADR 0049](../adr/0049-o-gardado-da-sesion.md#consecuencias)). Nin un *handler* ocupado sen caixa de mensaxe, cuxa xanela responde 1 igual a `WM_QUERYENDSESSION`, que proba `the_window_lets_the_session_of_the_user_end_and_tells_the_handler`, nin `WM_ENDSESSION` cunha caixa aberta, que non mira nada. Nin varias xanelas de meiga, que ata a 7.2 gardaban no mesmo arquivo, onde quedaba a última (decisión 10), e desde a 7.2 só garda a que restaurou ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 2), que mira `check-restore.ps1`. Nin que o título dos programas non vaia no arquivo (decisión 2): ningún programa da comprobación dá un. Só corre á escala da pantalla, sen cambiala.
 
 Explicación por partes. Moito é coma en [`check-groupmenu.ps1`](#toolscheck-groupmenups1): o código vai enteiro, e o que xa se explicou alí explícase eiquí en breve.
 
@@ -33525,7 +33526,8 @@ it moves, maximizes, minimizes and restores the window; and it reads
 session.toml sharing it also to be replaced, as meiga needs. Each time, it
 compares the whole file, byte by byte, with the text that meiga has to
 write, as crates/meiga-core/src/saved.rs makes it, with the window where
-GetWindowPlacement says that it is.
+GetWindowPlacement says that it is, and the dots per inch of its monitor,
+as GetDpiForWindow says them.
 
 First, with a blue group named "build", with two tabs, and a red group
 without a name, with one tab, from its command line (--group), it checks
@@ -33558,11 +33560,12 @@ that:
 - the window that closes right after it moves leaves in the file, at once,
   where it is, and all the tabs; and meiga.exe ends with exit code 0.
 
-Then, over a file that is not a session, which meiga cannot restore, so that
-it opens as without one (ADR 0050), with only the tab of the script, it checks
-that meiga replaces the file, and that the program of the tab, which ends with
-exit code 0, closes the tab and the window: the file keeps only the window, as
-Windows Terminal and Chrome do; and meiga.exe ends with exit code 0.
+Then, without the file of the first meiga, whose window meiga would restore
+(ADR 0050), with only the tab of the script, it checks that the program of
+the tab, which ends with exit code 0, closes the tab and the window: the
+file keeps only the window, as Windows Terminal and Chrome do; and meiga.exe
+ends with exit code 0. A file that is not a session goes to a copy since
+subphase 7.3 (ADR 0051): check-recovery.ps1 checks it.
 
 Last, without the file, whose window meiga would restore, with a green group
 with a tab, it checks that:
@@ -33609,7 +33612,7 @@ param(
 )
 ```
 
-**A axuda e os parámetros**, coma os de `check-groupmenu.ps1`: a axuda integrada di en inglés o que comproba, en que orde e como, e `Get-Help .\tools\check-session.ps1 -Full` móstraa. Di os tres meigas, cos seus cartafoles, e, desde a 7.2, que o segundo abre coma sen sesión, sobre un arquivo que non o é, e que o terceiro arranca sen o arquivo, cuxa xanela restauraría meiga; o perfil por defecto, *Proba ñ*, que corre cmd sen a integración; o script da primeira tab; como teclea, como agarda, como move a xanela, e como le e compara o arquivo; o que comproba con cada meiga, un punto por cousa, tamén o fotograma no momento do paso 5 e o fío `meiga session` do paso 15; que meiga nunca deixa o seu arquivo propio; que aparta o punteiro da xanela de cada meiga, e que ao final o devolve a onde estaba a primeira vez; que necesita PowerShell 7, e ninguén usando o rato nin o teclado na xanela; e o que garda se falla. `-Path` é o `meiga.exe` que se comproba, e `-TimeoutSeconds`, canto agardar pola xanela, por cada paso e polos procesos ao final.
+**A axuda e os parámetros**, coma os de `check-groupmenu.ps1`: a axuda integrada di en inglés o que comproba, en que orde e como, e `Get-Help .\tools\check-session.ps1 -Full` móstraa. Di os tres meigas, cos seus cartafoles, e, desde a 7.2, que o terceiro arranca sen o arquivo, cuxa xanela restauraría meiga, e, desde a 7.3, que o segundo tamén, e que un arquivo que non é unha sesión vai a unha copia, e é de `check-recovery.ps1`; o perfil por defecto, *Proba ñ*, que corre cmd sen a integración; o script da primeira tab; como teclea, como agarda, como move a xanela, e como le e compara o arquivo; o que comproba con cada meiga, un punto por cousa, tamén o fotograma no momento do paso 5 e o fío `meiga session` do paso 15; que meiga nunca deixa o seu arquivo propio; que aparta o punteiro da xanela de cada meiga, e que ao final o devolve a onde estaba a primeira vez; que necesita PowerShell 7, e ninguén usando o rato nin o teclado na xanela; e o que garda se falla. `-Path` é o `meiga.exe` que se comproba, e `-TimeoutSeconds`, canto agardar pola xanela, por cada paso e polos procesos ao final.
 
 ```powershell
 # Windows PowerShell 5.1 can read this file but not run it: tell how to run
@@ -33736,6 +33739,9 @@ public static extern IntPtr SendMessageTimeoutW(IntPtr window, uint message, UIn
 public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
 
 [DllImport("user32.dll")]
+public static extern uint GetDpiForWindow(IntPtr window);
+
+[DllImport("user32.dll")]
 [return: MarshalAs(UnmanagedType.Bool)]
 public static extern bool IsWindow(IntPtr window);
 
@@ -33774,7 +33780,7 @@ static extern int GetThreadDescription(IntPtr thread, out IntPtr description);
 static extern IntPtr LocalFree(IntPtr memory);
 ```
 
-- **As de `check-groupmenu.ps1` que usa esta comprobación** (ver alí): as estruturas `RECT`, `POINT` e `MSG`; o fío da xanela e a súa entrada, para darlle o estado das teclas, e o código de exploración de cada tecla; a área cliente e o sitio da xanela, e `SetWindowPos`, que a move; `IsZoomed`, se está maximizada; o punteiro e os puntos da pantalla; `PostMessageW`, as mensaxes, e `SendMessageTimeoutW`, coa resposta nun `UIntPtr`; `SetThreadDpiAwarenessContext`, os píxeles de verdade; `IsWindow`, se unha caixa aínda existe; as de `DialogsOf` e as dos fíos, para `PostAll` e, eiquí, tamén para suspender o fío do gardado (`SuspendNamed`); e `GetThreadDescription` e `LocalFree`, o nome dun fío, para `ThreadNamed`. Sen as da escala e da barra, `GetDpiForWindow` e `GetSystemMetricsForDpi`; sen `WindowFromPoint` nin `SystemParametersInfoW`, do punteiro do sistema nun punto e da pausa dos submenús; sen `GetWindow` nin `GetDlgItemTextW`, a dona e o texto dunha caixa; e sen `GetThreadPriority`, a prioridade dos lectores das tabs: esta comprobación non calcula a barra, non mira o texto da caixa, nin que tab se mostra.
+- **As de `check-groupmenu.ps1` que usa esta comprobación** (ver alí): as estruturas `RECT`, `POINT` e `MSG`; o fío da xanela e a súa entrada, para darlle o estado das teclas, e o código de exploración de cada tecla; a área cliente e o sitio da xanela, e `SetWindowPos`, que a move; `IsZoomed`, se está maximizada; o punteiro e os puntos da pantalla; `PostMessageW`, as mensaxes, e `SendMessageTimeoutW`, coa resposta nun `UIntPtr`; `SetThreadDpiAwarenessContext`, os píxeles de verdade; desde a 7.3, `GetDpiForWindow`, os puntos por polgada da xanela, que garda o arquivo (ver `Get-Placement`); `IsWindow`, se unha caixa aínda existe; as de `DialogsOf` e as dos fíos, para `PostAll` e, eiquí, tamén para suspender o fío do gardado (`SuspendNamed`); e `GetThreadDescription` e `LocalFree`, o nome dun fío, para `ThreadNamed`. Sen a das métricas da barra, `GetSystemMetricsForDpi`; sen `WindowFromPoint` nin `SystemParametersInfoW`, do punteiro do sistema nun punto e da pausa dos submenús; sen `GetWindow` nin `GetDlgItemTextW`, a dona e o texto dunha caixa; e sen `GetThreadPriority`, a prioridade dos lectores das tabs: esta comprobación non calcula a barra, non mira o texto da caixa, nin que tab se mostra.
 - **Catro novas.** A estrutura `WINDOWPLACEMENT`, coma a de Windows: o seu tamaño (`length`), as súas opcións (`flags`), como se mostra a xanela (`showCmd`), os sitios dela minimizada e maximizada, que a comprobación non usa, e o seu rectángulo sen maximizar nin minimizar (`rcNormalPosition`); `GetWindowPlacement`, que a enche coma a le meiga (ver `Get-Placement`); `ShowWindow`, para maximizar, minimizar e restaurar a xanela; e `IsIconic`, se está minimizada.
 - **As dez que non levan `public`,** `IsWindowVisible`, `EnumThreadWindows`, `GetClassNameW`, as cinco dos fíos desde `OpenThread`, e `GetThreadDescription` e `LocalFree`, só as usan as funcións propias da clase, en C#.
 - **Unha clase propia,** coma nas outras comprobacións: PowerShell garda durante toda a sesión a clase que crea `Add-Type`, e coa doutro script faltarían funcións.
@@ -34295,7 +34301,8 @@ function Move-Pointer {
 # Where Windows says that the window is, as meiga writes it (see
 # `placement_of` in crates/meiga-win/src/window.rs): the rectangle of the
 # window while it is neither maximized nor minimized, and whether it is
-# maximized, also while it is minimized after being maximized.
+# maximized, also while it is minimized after being maximized; and the dots
+# per inch of its monitor, since subphase 7.3.
 function Get-Placement {
     $placement = [Meiga.Tools.SessionCheck+WINDOWPLACEMENT]::new()
     $placement.length = [uint32][Runtime.InteropServices.Marshal]::SizeOf($placement)
@@ -34308,13 +34315,14 @@ function Get-Placement {
         Y = $rect.Top
         Width = [Math]::Max(1, [long]$rect.Right - $rect.Left)
         Height = [Math]::Max(1, [long]$rect.Bottom - $rect.Top)
+        Dpi = $api::GetDpiForWindow($window)
         Maximized = $placement.showCmd -eq $SW_SHOWMAXIMIZED -or
         ($placement.showCmd -eq $SW_SHOWMINIMIZED -and ($placement.flags -band $WPF_RESTORETOMAXIMIZED) -ne 0)
     }
 }
 ```
 
-**Onde está a xanela: `Get-Placement`.** Coma di o comentario, o sitio da xanela coma o escribe meiga (`placement_of`, en [Código › meiga-win › `window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs); decisión 3): `GetWindowPlacement`, co tamaño da estrutura en `length`, coma o pide Windows, dá o rectángulo da xanela sen maximizar nin minimizar (`rcNormalPosition`), en coordenadas da área de traballo, as que toma `SetWindowPlacement`. O seu ancho e o seu alto son polo menos 1, coma en meiga, e réstanse en 64 bits (`[long]`), para que non desborden. A xanela está maximizada se se mostra maximizada (`SW_SHOWMAXIMIZED`) ou, minimizada (`SW_SHOWMINIMIZED`), se voltará maximizada (`WPF_RESTORETOMAXIMIZED`). Microsoft documenta que as opcións que dá [`GetWindowPlacement`](https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-getwindowplacement) son sempre cero; pero Windows dálle esa a unha xanela que estaba maximizada antes de minimizarse, coma di o comentario de `placement_of`, e o paso 6 mira que lla dá. Se `GetWindowPlacement` falla, a comprobación tamén, co seu erro.
+**Onde está a xanela: `Get-Placement`.** Coma di o comentario, o sitio da xanela coma o escribe meiga (`placement_of`, en [Código › meiga-win › `window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs); decisión 3): `GetWindowPlacement`, co tamaño da estrutura en `length`, coma o pide Windows, dá o rectángulo da xanela sen maximizar nin minimizar (`rcNormalPosition`), en coordenadas da área de traballo, as que toma `SetWindowPlacement`. O seu ancho e o seu alto son polo menos 1, coma en meiga, e réstanse en 64 bits (`[long]`), para que non desborden. A xanela está maximizada se se mostra maximizada (`SW_SHOWMAXIMIZED`) ou, minimizada (`SW_SHOWMINIMIZED`), se voltará maximizada (`WPF_RESTORETOMAXIMIZED`). Microsoft documenta que as opcións que dá [`GetWindowPlacement`](https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-getwindowplacement) son sempre cero; pero Windows dálle esa a unha xanela que estaba maximizada antes de minimizarse, coma di o comentario de `placement_of`, e o paso 6 mira que lla dá. Se `GetWindowPlacement` falla, a comprobación tamén, co seu erro. Desde a 7.3, dá tamén os puntos por polgada do monitor da xanela, coma os di `GetDpiForWindow`, que meiga garda coma `dpi` ([ADR 0051](../adr/0051-a-recuperacion-ante-erros.md), decisión 6), e que escribe `Format-Session`, coma di agora o comentario.
 
 ```powershell
 # Moves the window $DX and $DY pixels, without changing its size nor
@@ -34445,13 +34453,14 @@ function Format-Session($State, [switch]$WindowOnly) {
     $window = Get-Placement
     $lines = [Collections.Generic.List[string]]::new()
     $lines.AddRange([string[]]@(
-            'version = 1'
+            'version = 2'
             ''
             '[window]'
             "x = $($window.X)"
             "y = $($window.Y)"
             "width = $($window.Width)"
             "height = $($window.Height)"
+            "dpi = $($window.Dpi)"
             "maximized = $(Format-Boolean $window.Maximized)"
         ))
     if (-not $WindowOnly) {
@@ -34477,7 +34486,7 @@ function Format-Session($State, [switch]$WindowOnly) {
 
 **A sesión que espera a comprobación.** `New-Group` é un grupo da sesión, co seu nome, que pode ser baleiro, e a súa cor, despregado. `New-Tab` é unha tab: sen grupo, a primeira, co programa da liña de comandos (`Command`); ou, co número do seu grupo, desde 1, unha do perfil por defecto (`Profile`). Ningunha ten nome nin cartafol ao principio: os pasos cámbianos en `$state`, coma cambian en meiga.
 
-**`Format-Session`** escribe o texto de `session.toml` para a sesión `$State`, coma o escribe `saved.rs` (o `Display` de `Session`), coa xanela onde está agora (`Get-Placement`): `version = 1`; `[window]`, co seu sitio, o seu tamaño e se está maximizada; e, sen `-WindowOnly`, `active`, a tab activa, desde 1; un `[[group]]` por grupo, co seu nome, se o ten, a súa cor e se está pregado; e unha `[[tab]]` por tab, co seu perfil ou a súa orde, o seu nome e o seu cartafol, se os ten, e o número do seu grupo, se o ten (decisión 4). As táboas van separadas por unha liña baleira, e cada liña remata en LF, tamén a última. Con `-WindowOnly`, só `version` e a xanela, sen `active`: a sesión que garda meiga cando a última tab pecha a xanela (decisión 7). Nunca escribe `distribution`: os cartafoles da comprobación son de Windows.
+**`Format-Session`** escribe o texto de `session.toml` para a sesión `$State`, coma o escribe `saved.rs` (o `Display` de `Session`), coa xanela onde está agora (`Get-Placement`): `version = 2`, desde a 7.3, e ata entón `version = 1`; `[window]`, co seu sitio, o seu tamaño, desde a 7.3 os puntos por polgada do seu monitor, `dpi`, e se está maximizada; e, sen `-WindowOnly`, `active`, a tab activa, desde 1; un `[[group]]` por grupo, co seu nome, se o ten, a súa cor e se está pregado; e unha `[[tab]]` por tab, co seu perfil ou a súa orde, o seu nome e o seu cartafol, se os ten, e o número do seu grupo, se o ten (decisión 4). As táboas van separadas por unha liña baleira, e cada liña remata en LF, tamén a última. Con `-WindowOnly`, só `version` e a xanela, sen `active`: a sesión que garda meiga cando a última tab pecha a xanela (decisión 7). Nunca escribe `distribution`: os cartafoles da comprobación son de Windows.
 
 ```powershell
 # session.toml, if it is there: its text, and when it was written. It reads
@@ -34668,7 +34677,7 @@ function Wait-Exit([string]$What) {
 | 8 | Cinco movementos do punteiro polo terminal; 3 s. | O arquivo non cambia. |
 | 9 | A comprobación abre `session.toml` sen compartilo para substituílo, e a xanela móvese 8 píxeles abaixo; despois, a comprobación pecha o arquivo, e a xanela móvese outra vez. | meiga fai o seu arquivo propio, non pode poñelo no sitio de `session.toml`, e bórrao: o arquivo vello queda, sen ningunha caixa de mensaxe, e meiga segue correndo. O segundo movemento escríbese. |
 | 10 | A xanela móvese 8 píxeles abaixo, e a comprobación pídelle que se peche. | meiga sae co código 0, e o arquivo di o sitio novo e todas as tabs, escrito menos de 2 s despois do movemento. |
-| 11 | Un `session.toml` que non é UTF-8; o segundo meiga, sen grupos; o programa da súa tab remata co código 0. | O arquivo é a sesión da tab; despois, só a da xanela; meiga sae co código 0. |
+| 11 | Sen `session.toml`; o segundo meiga, sen grupos; o programa da súa tab remata co código 0. | O arquivo é a sesión da tab; despois, só a da xanela; meiga sae co código 0. |
 | 12 | O terceiro meiga, cun grupo verde sen nome, cunha tab. O programa da primeira tab di que corre unha orde; Ctrl+Maiús+W, e, coa caixa aberta, `WM_QUERYENDSESSION`; *Cancel*; a orde remata; a xanela móvese. | A xanela responde 1, e o movemento escríbese. |
 | 13 | A xanela móvese, e `WM_QUERYENDSESSION`; a xanela móvese outra vez; 3 s. | A xanela responde 1, e o arquivo di o primeiro movemento, escrito menos de 2 s despois del; o segundo non se escribe. |
 | 14 | `WM_ENDSESSION`, co fin cancelado. | O arquivo di o segundo movemento. |
@@ -34968,24 +34977,26 @@ A liña `OK:` di os segundos de cada escritura desde o primeiro movemento.
 **10. O peche, xusto despois dun movemento** (decisión 7). A xanela móvese 8 píxeles abaixo, e `$expected` é a sesión co sitio novo e todas as tabs. `CloseMainWindow` pídelle á xanela que se peche, coma o seu botón; meiga non sabe de ningunha orde que corra nas tabs, e non pregunta. Garda a sesión por última vez, coas tabs, e agarda polo seu fío do gardado antes de saír: `Wait-Exit`, co código 0, e `Wait-Session`, que xa non ten que agardar. O arquivo ten que estar escrito menos de 2 s despois do movemento, coma di o comentario: gardouno o peche, e non o reloxo. E sen arquivo propio ao lado.
 
 ```powershell
-    # 11. The second meiga, over a file that is not a session, with only the
-    # tab of the script: it replaces the file. The program of the tab ends
-    # with exit code 0, and closes the tab and the window: the file keeps only
-    # the window.
-    [IO.File]::WriteAllBytes($session, [byte[]](0x6E, 0x6F, 0xFF, 0x0A))
+    # 11. The second meiga, without the file of the first one, whose window
+    # it would restore (ADR 0050), with only the tab of the script: it writes
+    # the file. The program of the tab ends with exit code 0, and closes the
+    # tab and the window: the file keeps only the window. A file that is not
+    # a session, which meiga keeps as a copy since subphase 7.3, is for
+    # check-recovery.ps1.
+    Remove-Item -LiteralPath $session
     Start-Meiga @()
     Move-Pointer
     $state = [pscustomobject]@{ Active = 1; Groups = @(); Tabs = @(New-Tab) }
-    $null = Wait-Session (Format-Session $state) 'At the start, over a file that is not a session'
+    $null = Wait-Session (Format-Session $state) 'At the start of the second meiga'
     $expected = Format-Session $state -WindowOnly
     Invoke-Order 'exit 0' 'end with exit code 0'
     Wait-Exit 'the program of its only tab ended with exit code 0'
     $null = Wait-Session $expected 'After the program of the last tab ended with exit code 0'
     Assert-NoTemporary 'Once the last tab closed the window'
-    Write-Host "OK: meiga replaces a file that is not a session; and when the program of its only tab ends with exit code 0, which closes the tab and the window, the file keeps only the window, and $exe ends with exit code 0."
+    Write-Host "OK: when the program of its only tab ends with exit code 0, which closes the tab and the window, the file keeps only the window, and $exe ends with exit code 0."
 ```
 
-**11. A última tab pecha a xanela** (decisión 7). A comprobación escribe en `session.toml` catro bytes que non son texto UTF-8, `no`, `0xFF` e LF, e arranca o segundo meiga, sen grupos: só coa tab do script. `Move-Pointer` aparta o punteiro, coma co primeiro. Na 7.1, meiga non lía o arquivo; desde a 7.2, léo ao arrancar, e, coma non é unha sesión, non o pode restaurar, e abre coma sen ela, só coa tab do script, coma di agora a axuda ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 4). Nos dous casos, substitúeo co seu primeiro gardado, 2 s despois: a sesión desa tab. Despois, o programa da tab remata co código 0 (`exit 0`): meiga pecha a tab e, coma é a última, a xanela, e sae co código 0. O arquivo ten que ter só a xanela, sen `active` nin tabs, coma o Windows Terminal e Chrome, que non traen as tabs que se pecharon unha a unha; e sen arquivo propio ao lado.
+**11. A última tab pecha a xanela** (decisión 7). Desde a 7.3, a comprobación borra antes o arquivo que deixou o primeiro meiga, coma di o comentario, e arranca o segundo, sen grupos: só coa tab do script. meiga restauraría a xanela e as tabs do primeiro, e o segundo, coma o terceiro, ten que abrir onde a pon Windows ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 11). `Move-Pointer` aparta o punteiro, coma co primeiro. meiga escribe o arquivo co seu primeiro gardado, 2 s despois: a sesión desa tab. Despois, o programa da tab remata co código 0 (`exit 0`): meiga pecha a tab e, coma é a última, a xanela, e sae co código 0. O arquivo ten que ter só a xanela, sen `active` nin tabs, coma o Windows Terminal e Chrome, que non traen as tabs que se pecharon unha a unha; e sen arquivo propio ao lado. Ata a 7.3, a comprobación escribía antes en `session.toml` catro bytes que non son texto UTF-8, `no`, `0xFF` e LF: na 7.1, meiga non lía o arquivo; na 7.2, líao ao arrancar e, coma non era unha sesión, non o podía restaurar, e abría coma sen ela ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 4); e, nos dous casos, substituíao co seu primeiro gardado, que a liña `OK:` dicía. Desde a 7.3, ese arquivo vai a unha copia ao seu carón, e unha caixa de mensaxe dío ([ADR 0051](../adr/0051-a-recuperacion-ante-erros.md), decisións 1 e 2): compróbao [`check-recovery.ps1`](#toolscheck-recoveryps1), coma din agora a axuda e o comentario.
 
 ```powershell
     # 12. The third meiga, with a green group with a tab. While a message box
@@ -35210,9 +35221,9 @@ A CI executa este script en cada PR, despois de `check-groupdrag.ps1`, no paso *
 
 ## `tools/check-restore.ps1`
 
-Desde a subfase 7.2. Comproba coa xanela a restauración da sesión que garda `meiga.exe` en `%LOCALAPPDATA%\meiga\session.toml` ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md); [Subfases › 7.2](../subfases/7.2-restauracion.md); [Arquitectura › A sesión gardada](../arquitectura.md#a-sesión-gardada); [Tecnoloxías › Restaurar a sesión no Windows Terminal, en Chrome e en Firefox](../tecnoloxias.md#86-restaurar-a-sesión-no-windows-terminal-en-chrome-e-en-firefox)): a xanela onde estaba, e as tabs, cos seus nomes, os seus cartafoles e os seus grupos, que só arrancan cando se mostran; e cando meiga non a restaura. É a comprobación con xanela número 23, e corre tamén na CI (decisión 11). Arranca meiga once veces, cun `APPDATA` propio, co `config.toml` que escribe a comprobación, e cun `LOCALAPPDATA` propio, onde a comprobación escribe `session.toml` antes da maioría dos arranques, coma o escribiría meiga ([`saved.rs`](meiga-core.md#cratesmeiga-coresrcsavedrs)). O `config.toml` fai do perfil por defecto, *Proba ñ*, un script de PowerShell que, cando arranca, escribe nun arquivo propio a súa etiqueta e o cartafol onde arrancou; e apaga a integración da shell de meiga: as tabs nunca din o seu cartafol, e meiga só sabe del o que lle di a sesión. Unha tab da sesión corre o mesmo script coma liña de comandos, con outra etiqueta. Así sabe a comprobación que tabs arrancan, cando e onde, sen ler a pantalla. Teclea e fai clic na xanela coma [`check-session.ps1`](#toolscheck-sessionps1) e [`check-groupmenu.ps1`](#toolscheck-groupmenups1), co fío da xanela suspendido; le onde está a xanela, como se mostra e o seu título; e compara o `session.toml` que garda meiga enteiro, byte a byte, co texto que ten que escribir, coma `check-session.ps1`.
+Desde a subfase 7.2. Comproba coa xanela a restauración da sesión que garda `meiga.exe` en `%LOCALAPPDATA%\meiga\session.toml` ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md); [Subfases › 7.2](../subfases/7.2-restauracion.md); [Arquitectura › A sesión gardada](../arquitectura.md#a-sesión-gardada); [Tecnoloxías › Restaurar a sesión no Windows Terminal, en Chrome e en Firefox](../tecnoloxias.md#86-restaurar-a-sesión-no-windows-terminal-en-chrome-e-en-firefox)): a xanela onde estaba, e as tabs, cos seus nomes, os seus cartafoles e os seus grupos, que só arrancan cando se mostran; e cando meiga non a restaura. É a comprobación con xanela número 23, e corre tamén na CI (decisión 11). Arranca meiga once veces, cun `APPDATA` propio, co `config.toml` que escribe a comprobación, e cun `LOCALAPPDATA` propio, onde a comprobación escribe `session.toml` antes da maioría dos arranques, coma o escribiría meiga ([`saved.rs`](meiga-core.md#cratesmeiga-coresrcsavedrs)): desde a 7.3, na versión 2, sen os puntos por polgada da xanela, así que meiga non a escala ([ADR 0051](../adr/0051-a-recuperacion-ante-erros.md), decisións 4 e 6). O `config.toml` fai do perfil por defecto, *Proba ñ*, un script de PowerShell que, cando arranca, escribe nun arquivo propio a súa etiqueta e o cartafol onde arrancou; e apaga a integración da shell de meiga: as tabs nunca din o seu cartafol, e meiga só sabe del o que lle di a sesión. Unha tab da sesión corre o mesmo script coma liña de comandos, con outra etiqueta. Así sabe a comprobación que tabs arrancan, cando e onde, sen ler a pantalla. Teclea e fai clic na xanela coma [`check-session.ps1`](#toolscheck-sessionps1) e [`check-groupmenu.ps1`](#toolscheck-groupmenups1), co fío da xanela suspendido; le onde está a xanela, como se mostra e o seu título; e compara o `session.toml` que garda meiga enteiro, byte a byte, co texto que ten que escribir, coma `check-session.ps1`.
 
-Coa primeira sesión, de seis tabs, a segunda activa, cun nome; tres grupos, `web`, azul, un vermello sen nome e `despois`, verde e pregado; e unha tab dun perfil que xa non está e outra dunha liña de comandos, cada unha no seu cartafol, comproba que a xanela abre onde di o arquivo, co nome da tab activa coma título, e que só arranca o programa da tab activa, no seu cartafol, e nada máis en 3 s; e que meiga garda a mesma sesión, co perfil por defecto na tab do perfil que falta (decisións 5, 6, 7 e 8). Que *Duplicate tab*, no menú que abre o botón dereito na primeira tab, que agarda, abre a súa copia xusto despois dela, que arranca no momento no seu cartafol, mentres a primeira segue agardando (decisión 6). Que Ctrl+4, Ctrl+5 e Ctrl+6 mostran as tabs seguintes, que arrancan entón, cada unha no seu cartafol: a do perfil que falta, co perfil por defecto, e a da liña de comandos, coa súa liña (decisión 7). E que a xanela se pecha sen preguntar, e o arquivo garda todas as tabs: a copia despois da primeira, e as que nunca arrancaron coma viñeron. Despois comproba que, mentres segue aberto o meiga que restaurou a sesión, outro nin a restaura, e abre o perfil por defecto no cartafol persoal, nin a garda, tampouco ao pecharse (decisións 1 e 2); que un programa e un grupo na liña de comandos van despois das tabs restauradas: a tab do programa é a activa, e arranca no cartafol de meiga, coma a do grupo no persoal, coma sempre, mentres as restauradas agardan (decisión 1); que unha xanela que estaba maximizada abre maximizada, co seu rectángulo para cando se restaure; minimizada, se o programa que lanza meiga o pide, e restaurada, maximizada; e maximizada, se o pide, sobre unha que non o estaba (decisión 8); que unha xanela pegada ao lado esquerdo do monitor de máis á esquerda, coa parte invisíbel do seu marco fóra del, queda alí, e que unha cuxa esquina de arriba á esquerda non cae en ningún monitor, á esquerda de todos, abre na esquina da área de traballo do máis próximo, co seu tamaño (decisión 8); que unha sesión só coa xanela, coma cando a pechou a súa última tab, abre alí a xanela, cunha tab do perfil por defecto; e que, con `session = false` en `config.toml`, meiga nin restaura a sesión nin escribe enriba dela (decisión 3). O código que comproba explícase en [Código › meiga › `app.rs`](meiga.md#cratesmeigasrcapprs), [› `saver.rs`](meiga.md#cratesmeigasrcsaverrs), [› `shells.rs`](meiga.md#cratesmeigasrcshellsrs) e [› `tabs.rs`](meiga.md#cratesmeigasrctabsrs), en [Código › meiga-win › `window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs), e en [Código › meiga-core › `model/window.rs`](meiga-core.md#cratesmeiga-coresrcmodelwindowrs) e [› `config.rs`](meiga-core.md#cratesmeiga-coresrcconfigrs).
+Coa primeira sesión, de seis tabs, a segunda activa, cun nome; tres grupos, `web`, azul, un vermello sen nome e `despois`, verde e pregado; e unha tab dun perfil que xa non está e outra dunha liña de comandos, cada unha no seu cartafol, comproba que a xanela abre onde di o arquivo, co nome da tab activa coma título, e que só arranca o programa da tab activa, no seu cartafol, e nada máis en 3 s; e que meiga garda a mesma sesión, desde a 7.3 cos puntos por polgada da xanela, e co perfil por defecto na tab do perfil que falta (decisións 5, 6, 7 e 8). Que *Duplicate tab*, no menú que abre o botón dereito na primeira tab, que agarda, abre a súa copia xusto despois dela, que arranca no momento no seu cartafol, mentres a primeira segue agardando (decisión 6). Que Ctrl+4, Ctrl+5 e Ctrl+6 mostran as tabs seguintes, que arrancan entón, cada unha no seu cartafol: a do perfil que falta, co perfil por defecto, e a da liña de comandos, coa súa liña (decisión 7). E que a xanela se pecha sen preguntar, e o arquivo garda todas as tabs: a copia despois da primeira, e as que nunca arrancaron coma viñeron. Despois comproba que, mentres segue aberto o meiga que restaurou a sesión, outro nin a restaura, e abre o perfil por defecto no cartafol persoal, nin a garda, tampouco ao pecharse (decisións 1 e 2); que un programa e un grupo na liña de comandos van despois das tabs restauradas: a tab do programa é a activa, e arranca no cartafol de meiga, coma a do grupo no persoal, coma sempre, mentres as restauradas agardan (decisión 1); que unha xanela que estaba maximizada abre maximizada, co seu rectángulo para cando se restaure; minimizada, se o programa que lanza meiga o pide, e restaurada, maximizada; e maximizada, se o pide, sobre unha que non o estaba (decisión 8); que unha xanela pegada ao lado esquerdo do monitor de máis á esquerda, coa parte invisíbel do seu marco fóra del, queda alí, e que unha cuxa esquina de arriba á esquerda non cae en ningún monitor, á esquerda de todos, abre na esquina da área de traballo do máis próximo, co seu tamaño (decisión 8); que unha sesión só coa xanela, coma cando a pechou a súa última tab, abre alí a xanela, cunha tab do perfil por defecto; e que, con `session = false` en `config.toml`, meiga nin restaura a sesión nin escribe enriba dela (decisión 3). O código que comproba explícase en [Código › meiga › `app.rs`](meiga.md#cratesmeigasrcapprs), [› `saver.rs`](meiga.md#cratesmeigasrcsaverrs), [› `shells.rs`](meiga.md#cratesmeigasrcshellsrs) e [› `tabs.rs`](meiga.md#cratesmeigasrctabsrs), en [Código › meiga-win › `window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs), e en [Código › meiga-core › `model/window.rs`](meiga-core.md#cratesmeiga-coresrcmodelwindowrs) e [› `config.rs`](meiga-core.md#cratesmeiga-coresrcconfigrs).
 
 ```powershell
 .\tools\check-restore.ps1                                  # comproba target\release\meiga.exe
@@ -35227,7 +35238,7 @@ Necesita PowerShell 7 no `PATH`, coma `check-session.ps1`: meiga lanza o script 
 Saída esperada, a mesma en calquera máquina:
 
 ```text
-OK: the window opens where session.toml says, with the name of the active tab as its title; only the program of the active tab starts, in its folder, and nothing else in 3 s; and meiga saves the same session, with the default profile for the tab whose profile is gone.
+OK: the window opens where session.toml says, with the name of the active tab as its title; only the program of the active tab starts, in its folder, and nothing else in 3 s; and meiga saves the same session, with the dots per inch of the window, and the default profile for the tab whose profile is gone.
 OK: "Duplicate tab" on the first tab, which waits, opens its copy, which starts at once in its folder, and the first tab still waits.
 OK: Ctrl+4, Ctrl+5 and Ctrl+6 show the next tabs, which start then, each one in its folder: the tab of the profile that is gone runs the default profile, and the one of the command line runs it.
 OK: the window closes without asking, and session.toml keeps all the tabs: the copy right after the first one, and the ones that never started as they came.
@@ -35241,7 +35252,7 @@ OK: with session = false in config.toml, meiga neither restores the session, and
 
 Se falla unha comprobación, o script remata cun erro que explica cal, e código de saída 1: despois de que, e o que pasou: cantos programas arrancaron, ou cal e onde; onde está a xanela, como se mostra ou o seu título; ou o que di `session.toml` e o que tiña que dicir; e, se meiga rematou antes de tempo, dío, co seu código de saída. Pase o que pase, ningún dos meigas que arrancou queda aberto, nin os programas das súas tabs, o punteiro volta a onde estaba, e o cartafol da comprobación bórrase, coas sesións: a mensaxe xa leva o texto que fixese falta. Non hai rexistro dos fotogramas que gardar.
 
-Esta comprobación non mira o que non se ve desde fóra: que unha tab que agarda non ten terminal, nin o fai ata que arranca (decisión 9), nin que non ofrece *Restart tab*, que proban as probas de [Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs), coma `a_restored_tab_waits_with_its_name_and_its_folder`; nin o que mostra na barra unha tab que agarda, o seu nome, o do seu cartafol, `~` no persoal, ou o do seu perfil (decisión 5): só o título da xanela, o da tab que se mostra. Nin un arquivo que meiga non pode ler, cun problema, doutra versión ou de máis de 1 MiB, sobre o que abre coma sen sesión (decisión 4), que proban `the_session_is_read_if_meiga_can_read_the_file`, en [Código › meiga › `saver.rs`](meiga.md#cratesmeigasrcsaverrs), e `a_file_of_more_than_1_mib_is_refused`, en [Código › meiga-core › `saved/tests.rs`](meiga-core.md#cratesmeiga-coresrcsavedtestsrs), e, coa xanela, o segundo arranque de [`check-session.ps1`](#toolscheck-sessionps1), sobre un arquivo que non é UTF-8. Nin unha sesión que o modelo refuga, cunha tab separada do seu grupo ou un grupo sen tabs, que proba `a_window_made_at_once_refuses_what_would_break_its_rules`, en [Código › meiga-core › `model/tests.rs`](meiga-core.md#cratesmeiga-coresrcmodeltestsrs). Nin as tabs de WSL, que o *runner* non ten, co seu cartafol de Linux, que mostran polo seu último nome, tamén o persoal, e non `~` (decisión 15). Do mutex, nin o seu nome, que proba `the_lock_has_the_hash_of_the_path_in_lower_case`, en `saver.rs`, nin un que deixou un proceso que acabou sen soltalo, que proba `a_lock_that_its_thread_left_without_releasing_it_is_taken`, en `lock.rs`, nin un meiga sen elevar mentres un elevado ten o mutex, que Windows lle nega (`ERROR_ACCESS_DENIED`), e que entón nin restaura nin garda. Nin un `--group` sen programa, que abre despois das tabs restauradas unha tab do perfil por defecto, a activa, e despois as do grupo. Nin un atallo que pide a xanela oculta ou sen activala, que proba `a_restored_window_shows_as_it_was_unless_its_launcher_asks_otherwise`, en [Código › meiga-win › `window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs). Nin os píxeles noutra escala: meiga non os escala polo DPI (decisión 8), e a comprobación só corre á escala da pantalla, sen cambiala.
+Esta comprobación non mira o que non se ve desde fóra: que unha tab que agarda non ten terminal, nin o fai ata que arranca (decisión 9), nin que non ofrece *Restart tab*, que proban as probas de [Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs), coma `a_restored_tab_waits_with_its_name_and_its_folder`; nin o que mostra na barra unha tab que agarda, o seu nome, o do seu cartafol, `~` no persoal, ou o do seu perfil (decisión 5): só o título da xanela, o da tab que se mostra. Nin un arquivo que meiga non pode restaurar, cun problema, doutra versión ou de máis de 1 MiB: na 7.2, meiga abría sobre el coma sen sesión (decisión 4), e o seu primeiro gardado escribía enriba; desde a 7.3, un arquivo estragado vai a unha copia, e o dun meiga máis novo, ou o que meiga non pode ler, queda coma está, cunha caixa de mensaxe que di por que ([ADR 0051](../adr/0051-a-recuperacion-ante-erros.md)), que proban as probas de [Código › meiga › `saver.rs`](meiga.md#cratesmeigasrcsaverrs) e `a_file_of_more_than_1_mib_is_refused`, en [Código › meiga-core › `saved/tests.rs`](meiga-core.md#cratesmeiga-coresrcsavedtestsrs), e, coa xanela, [`check-recovery.ps1`](#toolscheck-recoveryps1), e non o segundo arranque de [`check-session.ps1`](#toolscheck-sessionps1), que o miraba na 7.2 sobre un arquivo que non era UTF-8. Nin unha sesión da versión 1, a de meiga 7.1 e 7.2, que meiga le desde a 7.3, e garda coma versión 2, que mira tamén `check-recovery.ps1`, coma di agora a axuda. Nin unha sesión que o modelo refuga, cunha tab separada do seu grupo ou un grupo sen tabs, que proba `a_window_made_at_once_refuses_what_would_break_its_rules`, en [Código › meiga-core › `model/tests.rs`](meiga-core.md#cratesmeiga-coresrcmodeltestsrs). Nin as tabs de WSL, que o *runner* non ten, co seu cartafol de Linux, que na 7.2 mostraban polo seu último nome, tamén o persoal, e non `~` (decisión 15), e que desde a 7.3 gardan o seu persoal de Linux, `home`, e mostran `~` nel ([ADR 0051](../adr/0051-a-recuperacion-ante-erros.md), decisión 5), que proba `a_restored_tab_waits_with_its_name_and_its_folder`, en [Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs): `check-recovery.ps1` só mira que a tab o garda outra vez. Do mutex, nin o seu nome, que proba `the_lock_has_the_hash_of_the_path_in_lower_case`, en `saver.rs`, nin un que deixou un proceso que acabou sen soltalo, que proba `a_lock_that_its_thread_left_without_releasing_it_is_taken`, en `lock.rs`, nin un meiga sen elevar mentres un elevado ten o mutex, que Windows lle nega (`ERROR_ACCESS_DENIED`), e que entón nin restaura nin garda. Nin un `--group` sen programa, que abre despois das tabs restauradas unha tab do perfil por defecto, a activa, e despois as do grupo. Nin un atallo que pide a xanela oculta ou sen activala, que proba `a_restored_window_shows_as_it_was_unless_its_launcher_asks_otherwise`, en [Código › meiga-win › `window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs). Nin os píxeles noutra escala: na 7.2, meiga non os escalaba polo DPI (decisión 8); desde a 7.3, unha sesión que garda os puntos por polgada da súa xanela abre noutros co tamaño que garda a súa área de cliente ([ADR 0051](../adr/0051-a-recuperacion-ante-erros.md), decisión 6), que mira `check-recovery.ps1`. As sesións desta comprobación non os gardan, e meiga non as escala; e a comprobación só corre á escala da pantalla, sen cambiala.
 
 Explicación por partes. Moito é coma en [`check-session.ps1`](#toolscheck-sessionps1): o código vai enteiro, e o que xa se explicou alí explícase eiquí en breve.
 
@@ -35268,8 +35279,9 @@ more; and a tab of a command line, it checks that:
 
 - the window opens where the file says, with the name of the active tab as
   its title, and only the program of that tab starts, in its folder: nothing
-  else starts in 3 s; and meiga saves the same session, with the default
-  profile for the tab whose profile is gone;
+  else starts in 3 s; and meiga saves the same session, with the dots per
+  inch of the window, and the default profile for the tab whose profile is
+  gone;
 - "Duplicate tab", in the menu that the right button opens on the first tab,
   which waits, opens its copy right after it, which starts at once in its
   folder, while the first tab still waits;
@@ -35301,6 +35313,9 @@ Then, it checks that:
 - with session = false in config.toml, meiga neither restores the session
   nor writes over it.
 
+A session of version 1, and one saved at other dots per inch, are for
+check-recovery.ps1 (ADR 0051).
+
 It needs PowerShell 7 (pwsh) in the PATH, for the script in the terminal,
 and nobody using the mouse or the keyboard on the window meanwhile. The
 right button goes 90 pixels at a scale of 100 % from the left side of the
@@ -35325,7 +35340,7 @@ param(
 )
 ```
 
-**A axuda e os parámetros**, coma os de `check-session.ps1`: a axuda integrada di en inglés o que comproba, en que orde e como, e `Get-Help .\tools\check-restore.ps1 -Full` móstraa. Di os once arranques, cos cartafoles da configuración e dos datos locais, onde a comprobación escribe `session.toml` antes da maioría; o perfil por defecto, *Proba ñ*, que corre o script que di que arrancou e onde, sen a integración da shell; a tab da sesión que corre o mesmo script coma liña de comandos; o que comproba coa primeira sesión, un punto por cousa, e despois, outro punto por cousa; que necesita PowerShell 7, e ninguén usando o rato nin o teclado na xanela; onde baixa o botón dereito, e ata que escala caben as seis tabs; e que, se falla, remata meiga e os programas das súas tabs. `-Path` é o `meiga.exe` que se comproba, e `-TimeoutSeconds`, canto agardar pola xanela, por cada paso e polos procesos ao final.
+**A axuda e os parámetros**, coma os de `check-session.ps1`: a axuda integrada di en inglés o que comproba, en que orde e como, e `Get-Help .\tools\check-restore.ps1 -Full` móstraa. Di os once arranques, cos cartafoles da configuración e dos datos locais, onde a comprobación escribe `session.toml` antes da maioría; o perfil por defecto, *Proba ñ*, que corre o script que di que arrancou e onde, sen a integración da shell; a tab da sesión que corre o mesmo script coma liña de comandos; o que comproba coa primeira sesión, un punto por cousa, e despois, outro punto por cousa; desde a 7.3, que unha sesión da versión 1, e unha gardada noutros puntos por polgada, son de `check-recovery.ps1`; que necesita PowerShell 7, e ninguén usando o rato nin o teclado na xanela; onde baixa o botón dereito, e ata que escala caben as seis tabs; e que, se falla, remata meiga e os programas das súas tabs. `-Path` é o `meiga.exe` que se comproba, e `-TimeoutSeconds`, canto agardar pola xanela, por cada paso e polos procesos ao final.
 
 ```powershell
 # Windows PowerShell 5.1 can read this file but not run it: tell how to run
@@ -35775,10 +35790,11 @@ function Assert-NoMore([int]$Count, [int]$Seconds, [string]$What) {
 - **`Assert-NoMore`** agarda `$Seconds` e mira que seguen sendo `$Count`, coma di o comentario: se arrancou algún máis, falla, e di cales e onde. Os pasos chámana despois de `Wait-Report`, cun segundo, ou cos 3 s de `$quietSeconds` no primeiro: un programa que arrancase sen ter que facelo tería tempo de dicilo.
 
 ```powershell
-# A window of the session: its rectangle, while it is not maximized, and
-# whether it is maximized.
-function New-Window([int]$X, [int]$Y, [int]$Width, [int]$Height, [bool]$Maximized = $false) {
-    [pscustomobject]@{ X = $X; Y = $Y; Width = $Width; Height = $Height; Maximized = $Maximized }
+# A window of the session: its rectangle, while it is not maximized, whether
+# it is maximized, and the dots per inch of its monitor, if the session has
+# them (subphase 7.3).
+function New-Window([int]$X, [int]$Y, [int]$Width, [int]$Height, [bool]$Maximized = $false, [int]$Dpi = 0) {
+    [pscustomobject]@{ X = $X; Y = $Y; Width = $Width; Height = $Height; Maximized = $Maximized; Dpi = $Dpi }
 }
 
 # A group of the session.
@@ -35793,7 +35809,7 @@ function New-Tab([string]$Profile, [string]$Command, [string]$Name, [string]$Fol
 }
 ```
 
-**A sesión, coma obxectos.** `New-Window` é a xanela dunha sesión, coma di o comentario: o seu rectángulo sen maximizar, e se está maximizada; tamén a dá `Get-Placement`. `New-Group` é a de `check-session.ps1`, co parámetro `$Collapsed`, para o grupo pregado; e `New-Tab`, unha tab de calquera perfil, ou dunha orde, co seu nome, o seu cartafol e o número do seu grupo, desde 1, se os ten, coma di o comentario: a de `check-session.ps1` só facía as dúas tabs daquela comprobación.
+**A sesión, coma obxectos.** `New-Window` é a xanela dunha sesión, coma di o comentario: o seu rectángulo sen maximizar, se está maximizada, e, desde a 7.3, os puntos por polgada do seu monitor, `$Dpi`, se a sesión os ten, ou 0; tamén a dá `Get-Placement`, cos da xanela. `New-Group` é a de `check-session.ps1`, co parámetro `$Collapsed`, para o grupo pregado; e `New-Tab`, unha tab de calquera perfil, ou dunha orde, co seu nome, o seu cartafol e o número do seu grupo, desde 1, se os ten, coma di o comentario: a de `check-session.ps1` só facía as dúas tabs daquela comprobación.
 
 ```powershell
 # The text of session.toml for the window $Window and, without $WindowOnly,
@@ -35802,15 +35818,16 @@ function New-Tab([string]$Profile, [string]$Command, [string]$Name, [string]$Fol
 function Format-Session($Window, $State, [switch]$WindowOnly) {
     $lines = [Collections.Generic.List[string]]::new()
     $lines.AddRange([string[]]@(
-            'version = 1'
+            'version = 2'
             ''
             '[window]'
             "x = $($Window.X)"
             "y = $($Window.Y)"
             "width = $($Window.Width)"
             "height = $($Window.Height)"
-            "maximized = $(Format-Boolean $Window.Maximized)"
         ))
+    if ($Window.Dpi -gt 0) { $lines.Add("dpi = $($Window.Dpi)") }
+    $lines.Add("maximized = $(Format-Boolean $Window.Maximized)")
     if (-not $WindowOnly) {
         $lines.Add("active = $($State.Active)")
         foreach ($group in $State.Groups) {
@@ -35837,7 +35854,7 @@ function Write-Session([string]$Text) {
 }
 ```
 
-**`Format-Session`** é a de `check-session.ps1` (ver alí), coa xanela `$Window` en vez da que dá `Get-Placement`: o texto de `session.toml`, coma o escribe meiga, coa xanela e, sen `-WindowOnly`, a tab activa, os grupos e as tabs. Fai as sesións que restaura meiga, coa xanela que queren os pasos, e o texto que ten que gardar despois, coa xanela onde di Windows que está. **`Write-Session`** escribe un texto en `session.toml`, en UTF-8 sen BOM, para o seguinte arranque, coma di o comentario.
+**`Format-Session`** é a de `check-session.ps1` (ver alí), coa xanela `$Window` en vez da que dá `Get-Placement`: o texto de `session.toml`, coma o escribe meiga, coa xanela e, sen `-WindowOnly`, a tab activa, os grupos e as tabs. Fai as sesións que restaura meiga, coa xanela que queren os pasos, e o texto que ten que gardar despois, coa xanela onde di Windows que está. Desde a 7.3, escribe a versión 2, e os puntos por polgada da xanela, `dpi`, despois do alto, só se a xanela os ten, coma `saved.rs`: as sesións que restaura meiga, coas xanelas de `New-Window`, van sen eles, e meiga non as escala; o texto que ten que gardar, coa xanela de `Get-Placement`, leva os da xanela. **`Write-Session`** escribe un texto en `session.toml`, en UTF-8 sen BOM, para o seguinte arranque, coma di o comentario.
 
 ```powershell
 # session.toml, if it is there, as text. It reads it sharing it also to be
@@ -35955,7 +35972,8 @@ function Stop-Meiga([Diagnostics.Process]$Process, [string]$What) {
 # Where Windows says that the window is, as meiga writes it (see
 # `placement_of` in crates/meiga-win/src/window.rs): the rectangle of the
 # window while it is neither maximized nor minimized, and whether it is
-# maximized, also while it is minimized after being maximized.
+# maximized, also while it is minimized after being maximized; and the dots
+# per inch of its monitor.
 function Get-Placement {
     $placement = [Meiga.Tools.RestoreCheck+WINDOWPLACEMENT]::new()
     $placement.length = [uint32][Runtime.InteropServices.Marshal]::SizeOf($placement)
@@ -35965,7 +35983,8 @@ function Get-Placement {
     $rect = $placement.rcNormalPosition
     New-Window $rect.Left $rect.Top ($rect.Right - $rect.Left) ($rect.Bottom - $rect.Top) (
         $placement.showCmd -eq $SW_SHOWMAXIMIZED -or
-        ($placement.showCmd -eq $SW_SHOWMINIMIZED -and ($placement.flags -band $WPF_RESTORETOMAXIMIZED) -ne 0))
+        ($placement.showCmd -eq $SW_SHOWMINIMIZED -and ($placement.flags -band $WPF_RESTORETOMAXIMIZED) -ne 0)) (
+        $api::GetDpiForWindow($window))
 }
 
 function Show-Placement($Window) {
@@ -36000,7 +36019,7 @@ function Wait-Title([string]$Title, [string]$What) {
 }
 ```
 
-**Onde está a xanela, e como.** `Get-Placement` é a de `check-session.ps1`, coma di o comentario (ver alí *Onde está a xanela*): onde di Windows que está a xanela, coma o escribe meiga, o seu rectángulo sen maximizar nin minimizar, en coordenadas da área de traballo, e se está maximizada, tamén minimizada despois de estalo; pero coma unha xanela de `New-Window`, e sen o mínimo de 1 no ancho e no alto. `Show-Placement` escribe unha xanela coma texto, `x, y, ancho x alto`, con `, maximized` se o está: así compara `Assert-Placement` onde está a xanela co que di `$Expected`, e a mensaxe di os dous. `Get-Shown` é a de `check-session.ps1`, letra por letra: se a xanela está minimizada (`IsIconic`), maximizada (`IsZoomed`) ou ningunha das dúas; e `Wait-Shown` agarda a que estea coma di `$Shown`. As doutras comprobacións co mesmo nome agardan a tab que se mostra. `Wait-Title` agarda a que o título da xanela sexa exactamente `$Title`, coma o dá .NET (`MainWindowTitle`, despois de `Refresh`).
+**Onde está a xanela, e como.** `Get-Placement` é a de `check-session.ps1`, coma di o comentario (ver alí *Onde está a xanela*): onde di Windows que está a xanela, coma o escribe meiga, o seu rectángulo sen maximizar nin minimizar, en coordenadas da área de traballo, e se está maximizada, tamén minimizada despois de estalo; pero coma unha xanela de `New-Window`, e sen o mínimo de 1 no ancho e no alto; e, desde a 7.3, cos puntos por polgada do seu monitor, coma os di `GetDpiForWindow`, que meiga garda coma `dpi`, coma di agora o comentario. `Show-Placement` non os escribe: `Assert-Placement` compara só o sitio, o tamaño e se está maximizada. `Show-Placement` escribe unha xanela coma texto, `x, y, ancho x alto`, con `, maximized` se o está: así compara `Assert-Placement` onde está a xanela co que di `$Expected`, e a mensaxe di os dous. `Get-Shown` é a de `check-session.ps1`, letra por letra: se a xanela está minimizada (`IsIconic`), maximizada (`IsZoomed`) ou ningunha das dúas; e `Wait-Shown` agarda a que estea coma di `$Shown`. As doutras comprobacións co mesmo nome agardan a tab que se mostra. `Wait-Title` agarda a que o título da xanela sexa exactamente `$Title`, coma o dá .NET (`MainWindowTitle`, despois de `Refresh`).
 
 ```powershell
 # If the pointer of the system is over the window, moves it out, above the
@@ -36139,7 +36158,7 @@ function Send-RightClickOnFirstTab {
 
 | Paso | Que fai a comprobación | Que ten que pasar |
 |---|---|---|
-| 1 | Unha sesión de seis tabs, a segunda activa, co nome `Ana's ñ`, nos cartafoles `un` a `seis`; os grupos `web`, azul, un vermello sen nome e `despois`, verde e pregado; a cuarta tab dun perfil que xa non está, e a quinta da liña de comandos do script. O primeiro meiga. | A xanela está onde di o arquivo, co título `Ana's ñ`; só arranca o programa da segunda tab, no seu cartafol, e nada máis en 3 s; e o arquivo di a mesma sesión, co perfil por defecto na cuarta tab. |
+| 1 | Unha sesión de seis tabs, a segunda activa, co nome `Ana's ñ`, nos cartafoles `un` a `seis`; os grupos `web`, azul, un vermello sen nome e `despois`, verde e pregado; a cuarta tab dun perfil que xa non está, e a quinta da liña de comandos do script. O primeiro meiga. | A xanela está onde di o arquivo, co título `Ana's ñ`; só arranca o programa da segunda tab, no seu cartafol, e nada máis en 3 s; e o arquivo di a mesma sesión, cos puntos por polgada da xanela, e co perfil por defecto na cuarta tab. |
 | 2 | O botón dereito na primeira tab, que agarda; ↓, ↓ e Intro: *Duplicate tab*. | A copia arranca no cartafol `un`, e a xanela leva o seu título; nada máis arranca en 1 s. |
 | 3 | Ctrl+4, Ctrl+5 e Ctrl+6. | Arrancan a terceira tab da sesión, a cuarta, co perfil por defecto, e a quinta, coa súa liña de comandos, cada unha no seu cartafol. |
 | 4 | A comprobación pídelle á xanela que se peche. | meiga sae co código 0, sen preguntar, e o arquivo di as sete tabs, coa copia despois da primeira e a da liña de comandos activa, e as que nunca arrancaron coma viñeron. |
@@ -36193,10 +36212,11 @@ try {
     Assert-Placement $first 'Once the session was restored'
     Wait-Title "Ana's $([char]0x00F1)" 'Once the session was restored'
     Assert-NoMore 1 $quietSeconds 'Once the session was restored'
-    # The tab of the profile that is gone runs the default one, and keeps it.
+    # The tab of the profile that is gone runs the default one, and keeps it;
+    # the window, with the dots per inch of its monitor.
     $restored.Tabs[3].Profile = $profileName
-    Wait-Session (Format-Session $first $restored) 'Once the session was restored'
-    Write-Host "OK: the window opens where session.toml says, with the name of the active tab as its title; only the program of the active tab starts, in its folder, and nothing else in $quietSeconds s; and meiga saves the same session, with the default profile for the tab whose profile is gone."
+    Wait-Session (Format-Session (Get-Placement) $restored) 'Once the session was restored'
+    Write-Host "OK: the window opens where session.toml says, with the name of the active tab as its title; only the program of the active tab starts, in its folder, and nothing else in $quietSeconds s; and meiga saves the same session, with the dots per inch of the window, and the default profile for the tab whose profile is gone."
 ```
 
 **1. A sesión restaurada** (decisións 1, 5, 6, 7 e 8), coma di o comentario. `$first` é a xanela da sesión, en 48, 40, de 900 × 600 píxeles, e `$groups`, os tres grupos: `web`, azul; un vermello sen nome; e `despois`, verde e pregado. `$restored` é a sesión: a segunda tab activa, e seis tabs, cada unha nun cartafol de `$folders`: a primeira, do perfil por defecto, sen grupo; a segunda, co nome `Ana's ñ`, cunha comiña simple, e a terceira, en `web`; a cuarta, dun perfil que non está en `config.toml`, `Perfil que xa non está`, no grupo vermello; a quinta, sen grupo, coa orde `$commandLine`; e a sexta, en `despois`. A comprobación escríbea en `session.toml`, arranca meiga, sen nada na súa liña de comandos, e aparta o punteiro. Despois:
@@ -36204,7 +36224,7 @@ try {
 - **Só arranca a tab activa:** o primeiro programa que di que arrancou é o da segunda tab, no seu cartafol, `dous O'Brien ñ`, e, en 3 s, ningún outro. As outras agardan, sen programa (decisión 6).
 - **A xanela** está onde di a sesión, coma a le `Get-Placement`: meiga púxoa alí antes de mostrala (decisión 8).
 - **O título** da xanela é o nome da tab activa, `Ana's ñ` (decisión 5).
-- **O gardado.** meiga garda a sesión coma sempre, 2 s despois do primeiro evento, e o arquivo ten que dicir a mesma, coa mesma xanela, as mesmas tabs, cos seus cartafoles, e os mesmos grupos, pero co perfil por defecto na cuarta tab, coma di o comentario: a tab dun perfil que xa non está corre o perfil por defecto, e desde entón é unha tab del (decisión 7).
+- **O gardado.** meiga garda a sesión coma sempre, 2 s despois do primeiro evento, e o arquivo ten que dicir a mesma, coa mesma xanela, desde a 7.3 cos puntos por polgada do seu monitor, que dá `Get-Placement`, as mesmas tabs, cos seus cartafoles, e os mesmos grupos, pero co perfil por defecto na cuarta tab, coma din os comentarios: a tab dun perfil que xa non está corre o perfil por defecto, e desde entón é unha tab del (decisión 7).
 
 A liña `OK:` di os 3 s.
 
@@ -36401,13 +36421,13 @@ A liña `OK:` di os 3 s.
     Wait-Report 1 'profile' $userHome 'Over a session with only the window'
     Assert-Placement $only 'Over a session with only the window'
     $fresh = [pscustomobject]@{ Active = 1; Groups = @(); Tabs = @(New-Tab $profileName '' '' '' 0) }
-    $expected = Format-Session $only $fresh
+    $expected = Format-Session (Get-Placement) $fresh
     Stop-Meiga $process 'the window opened over a session with only the window'
     Wait-Session $expected 'Once the window opened over a session with only the window closed'
     Write-Host 'OK: a session with only the window opens the window there, with a tab of the default profile.'
 ```
 
-**9. Só a xanela,** coma di o comentario: unha sesión sen tabs nin `active`, coma a que garda meiga cando a pecha a súa última tab ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisión 7). meiga abre a xanela onde di, en 80, 60, de 700 × 500, cunha tab coma sempre, a do perfil por defecto, no cartafol persoal; e, ao pecharse, garda a xanela e esa tab, sen cartafol.
+**9. Só a xanela,** coma di o comentario: unha sesión sen tabs nin `active`, coma a que garda meiga cando a pecha a súa última tab ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisión 7). meiga abre a xanela onde di, en 80, 60, de 700 × 500, cunha tab coma sempre, a do perfil por defecto, no cartafol persoal; e, ao pecharse, garda a xanela, desde a 7.3 cos puntos por polgada do seu monitor, que dá `Get-Placement`, e esa tab, sen cartafol.
 
 ```powershell
     # 10. With session = false, meiga neither restores the session nor writes
@@ -36464,6 +36484,1000 @@ O `finally` deixa de compartir a entrada, se a comprobación fallou cunha entrad
 E co código de `41314f6`, que ten o arranxo de `2fdfc88`, e esta comprobación, cos seus once arranques, a copia sen cambios pasa outra vez, coas dez liñas `OK:`; `corner-not-moved` falla outra vez no paso 8, despois de sete, no seu segundo caso; e a dezaoito, `corner-counts-frame`, que proba a esquina co marco, coma antes de `2fdfc88`, falla no primeiro caso do paso 8, tamén despois de sete: a xanela contra o lado esquerdo vai á esquina da área de traballo.
 
 A CI executa este script en cada PR, despois de `check-session.ps1`, no paso *Check the restoring of the session* (ver [Código › .github](github.md#empaquetar-e-comprobar-o-executábel)).
+
+## `tools/check-recovery.ps1`
+
+Desde a subfase 7.3. Comproba coa xanela a recuperación da sesión que garda `meiga.exe` en `%LOCALAPPDATA%\meiga\session.toml` ([ADR 0051](../adr/0051-a-recuperacion-ante-erros.md); [Subfases › 7.3](../subfases/7.3-recuperacion.md); [Arquitectura › A sesión gardada](../arquitectura.md#a-sesión-gardada); [Tecnoloxías › Recuperar a sesión no Windows Terminal, en Chrome e en Firefox](../tecnoloxias.md#87-recuperar-a-sesión-no-windows-terminal-en-chrome-e-en-firefox)): que meiga abre sempre, teña o que teña o arquivo; que un arquivo estragado vai a unha copia ao seu carón, das que quedan as tres máis novas, e meiga abre unha sesión nova; que o dun meiga máis novo, o que meiga non pode ler e o que non pode renomear quedan coma están; e que unha caixa de mensaxe di por que non restaurou a sesión. E tamén que meiga le a versión 1 do arquivo, e que escala unha xanela gardada noutros puntos por polgada. É a comprobación con xanela número 24, e corre tamén na CI (decisión 9). Arranca meiga doce veces, cun `APPDATA` propio, co `config.toml` que escribe a comprobación, ou con outro igual cun erro, e cun `LOCALAPPDATA` propio, onde a comprobación escribe `session.toml`, ou un cartafol no seu sitio, antes de cada arranque. O `config.toml` fai do perfil por defecto, *Proba ñ*, un `cmd.exe /d`, e apaga a integración da shell de meiga: as tabs nunca din o seu cartafol, e meiga só sabe del o que lle di a sesión. De cada caixa de mensaxe, a comprobación mira, coma [`check-profiles.ps1`](#toolscheck-profilesps1), que é da xanela de meiga, a súa dona, co título `meiga` e un botón, e tamén que se abriu xa coa xanela na pantalla; le o seu texto, e péchaa co seu botón. E le `session.toml` e as copias byte a byte, e compara o que garda meiga, enteiro, co texto que ten que escribir, coma [`check-restore.ps1`](#toolscheck-restoreps1) ([`saved.rs`](meiga-core.md#cratesmeiga-coresrcsavedrs)).
+
+Sobre un arquivo que non é texto UTF-8, ao carón de dous arquivos propios que deixaron meigas que remataron de golpe, `session.toml.<proceso>.tmp`, e doutros tres, comproba que meiga borra os dous primeiros e deixa os outros coma estaban (decisión 7); que, cando a xanela xa está na pantalla, a caixa di o problema, coa súa liña e a súa columna, e o nome da copia, `session.broken-<data>-<hora>.toml`, que ten os bytes do arquivo, e a data e a hora do arranque (decisións 1 e 2); e que meiga garda a súa sesión nova en `session.toml`. Que outros cinco arquivos estragados, un de cada tipo, un baleiro, un de máis de 1 MiB, un que non é TOML, un cun valor mal e un cunha clave que meiga non coñece, van cada un á súa copia, cos seus bytes, e a caixa di cada problema; que só quedan as tres copias máis novas; e que tres arquivos do usuario con nomes coma os das copias quedan coma estaban (decisión 1). Que un arquivo da versión 3, dun meiga máis novo, cunha clave que este non coñece, queda coma está, tamén despois de pecharse a xanela, e a caixa dío (decisión 3). Que un cartafol no sitio do arquivo, que meiga non pode ler, e un arquivo estragado que outro programa ten aberto sen deixar renomealo quedan coma están, e a caixa dío, co erro de Windows (decisión 8). Que, cun erro tamén en `config.toml`, unha soa caixa di os dous, os da configuración primeiro (decisión 2). Que unha sesión da versión 1, a de meiga 7.1 e 7.2, se restaura sen caixa, e meiga gárdaa coma versión 2, cos puntos por polgada da xanela (decisión 4). E que unha sesión gardada ao dobre dos puntos por polgada do monitor abre coa mesma esquina e co tamaño que garda a súa área de cliente en píxeles independentes do dispositivo, e que unha tab nun cartafol de Linux, que agarda, conserva o seu persoal de Linux, que meiga garda outra vez (decisións 5 e 6). O código que comproba explícase en [Código › meiga › `saver.rs`](meiga.md#cratesmeigasrcsaverrs), [› `app.rs`](meiga.md#cratesmeigasrcapprs) e [› `tabs.rs`](meiga.md#cratesmeigasrctabsrs), en [Código › meiga-core › `saved.rs`](meiga-core.md#cratesmeiga-coresrcsavedrs), e en [Código › meiga-win › `window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs) e [› `time.rs`](meiga-win.md#cratesmeiga-winsrctimers).
+
+```powershell
+.\tools\check-recovery.ps1                                 # comproba target\release\meiga.exe
+.\tools\check-recovery.ps1 -Path outro\cartafol\meiga.exe
+.\tools\check-recovery.ps1 -TimeoutSeconds 30              # nunha máquina moi lenta
+```
+
+Necesita PowerShell 7, coma todos os scripts, pero non no `PATH`, ao contrario ca `check-restore.ps1`: as tabs só corren o cmd do perfil por defecto, `cmd.exe /d`, sen os comandos de AutoRun do rexistro, e a comprobación non lles di nada. Coma `check-restore.ps1`, conta co ConPTY que vai con meiga, que [`package.ps1`](#toolspackageps1) deixa ao lado de `meiga.exe`, e tamén co de Windows; e non necesita o `Cargo.toml`: non mira a versión de meiga. Non le o `config.toml` de quen a executa, nin toca a súa sesión nin as súas copias, nin a restaura: meiga corre cun `APPDATA` e un `LOCALAPPDATA` da comprobación. A tab dunha sesión nova, do perfil por defecto, que non ten `directory`, arranca no cartafol persoal de quen a executa; e a activa das sesións dos pasos 7 e 8, no cartafol da comprobación, mentres a de Linux do paso 8 agarda. Ningunha escribe nada. A xanela abre onde a pon Windows cando meiga non restaura a sesión, e, nos pasos 7 e 8, onde di a sesión, preto da esquina de arriba á esquerda do monitor principal.
+
+**Coidado:** mentres corre, non uses o rato nin o teclado na xanela, coma di a axuda: unha tecla ou un clic na caixa de mensaxe pecharíaa antes de que a comprobación a lese, e un clic na xanela que abrise unha tab ou mostrase outra cambiaría a sesión que ten que gardar meiga. A comprobación non teclea nin fai clic na xanela, nin move o punteiro: preme o botón de cada caixa cunha mensaxe. A xanela do paso 8 abre arredor da metade do tamaño que di a súa sesión, gardada ao dobre dos puntos por polgada do monitor. Non usa o portapapeis.
+
+Saída esperada, cos valores que dependen da máquina e da hora:
+
+```text
+OK: over a file that is not UTF-8 text, meiga deletes the files that meigas that ended abruptly left next to it, and leaves the others; and, once the window is on the screen, a message box that it owns tells the problem, with its line and its column, and the copy of the file, with its bytes, session.broken-….toml; and meiga writes its new session in session.toml.
+OK: an empty file, one of more than 1 MiB, one that is not TOML, one with a wrong value and one with an unknown key go each one to its copy, with its bytes, and the message box tells each problem, with its line and its column; only the three newest copies stay, session.broken-….toml, session.broken-….toml, session.broken-….toml, and the files of the user whose names look like theirs stay as they were.
+OK: over a file of a later version, of a newer meiga, the message box tells it, and meiga neither restores it nor writes over it, also when its window closes.
+OK: over a folder in the place of session.toml, which meiga cannot read, the message box tells it, and meiga writes nothing.
+OK: over a file with something wrong that another program keeps open without letting it be renamed, the message box tells it, and meiga writes nothing.
+OK: with errors in config.toml too, one message box tells both, the ones of the configuration first.
+OK: a session of version 1, of an older meiga, restores without a message box, and meiga saves it as version 2, with the dots per inch of the window.
+OK: a session saved at … dots per inch opens, on a monitor of …, with the same corner, and the size that keeps its client area in device-independent pixels, 1200 x 900 to … x …; and a tab with a folder of Linux keeps its home folder of Linux, which meiga saves again.
+```
+
+- **Os nomes das copias,** na primeira liña e na segunda, levan a data e a hora local á que arrancou cada meiga, `session.broken-<data>-<hora>.toml`, e, se varios arranques caeron no mesmo segundo, `-2`, `-3`… despois da hora, o número seguinte ao da última copia dese segundo (ver o paso 2). A segunda di as tres que quedan, na orde na que as fixo meiga.
+- **A última** di os puntos por polgada da sesión, o dobre dos do monitor, os do monitor e os dous tamaños: a 96, coma na CI, `192`, `96` e `1200 x 900 to 603 x 452` (ver `Get-ScaledSize`).
+- As outras liñas `OK:` son as mesmas en calquera máquina.
+
+Se falla unha comprobación, o script remata cun erro que explica cal, e código de saída 1: despois de que, e o que pasou: que a xanela non mostrou ningunha caixa, ou cantas mostrou, ou que a caixa se abriu antes de que a xanela estivese na pantalla, a súa dona, o seu título ou cantos botóns ten; o que di a caixa e o que tiña que dicir; cantas copias fixo meiga, e cales, a súa hora, ou cantos bytes ten; o que di `session.toml`, ou `(no file)`, ou, se non é UTF-8, `(not UTF-8)` e os seus bytes coma texto, e o que tiña que dicir; un arquivo que meiga borrou, cambiou ou deixou; ou onde está a xanela; e, se meiga rematou antes de tempo, dío, co seu código de saída. Pase o que pase, ningún dos meigas que arrancou queda aberto, nin os programas das súas tabs, o fío volta á súa escala, e o cartafol da comprobación bórrase, coas sesións e as copias: a mensaxe xa leva o texto que fixese falta. Non hai rexistro dos fotogramas que gardar.
+
+Esta comprobación non mira o que non pode provocar en calquera máquina, nin o que non se ve desde fóra: varias copias no mesmo segundo, con `-2`, `-3`…, que só chegan se os arranques do paso 2 caen nel, nin a copia nova despois de que a poda borrase as primeiras dese segundo, que leva o número seguinte ao da última, nin a orde polo número, o 10 despois do 9, nin a copia nova que queda cando o reloxo voltou atrás, coma ao rematar o horario de verán, que proban `a_file_with_something_wrong_goes_to_a_copy_next_to_it`, `the_copies_of_one_second_keep_the_order_in_which_they_were_made` e `only_the_three_newest_copies_stay`, en [Código › meiga › `saver.rs`](meiga.md#cratesmeigasrcsaverrs), coas horas que lles dan as probas; nin unha poda que falla, que deixa a copia feita, e a caixa igual. Nin un arquivo de 1 MiB xusto, que vale, que proba `the_session_is_read_if_meiga_can_read_the_file`, tamén cunha sesión da versión 1. Do arquivo que meiga non pode abrir, só un cartafol no seu sitio, coma a proba `a_file_of_a_newer_meiga_or_that_meiga_cannot_read_stays_as_it_is`, e non un arquivo sen permiso, que dá o mesmo erro; do que non pode renomear, só o erro 32, coma en `a_file_that_cannot_go_to_a_copy_stays_as_it_is`; e, do erro de Windows, só o seu número, porque o seu texto depende da lingua de Windows. Nin dous meigas á vez: un meiga que non garda solta o arquivo ao arrancar, e outro que se abra despois pode collelo, e dirá o mesmo; e un meiga que non ten o mutex non borra os arquivos propios do que o ten, que poden estar escribíndose, que proba `the_files_that_a_meiga_left_go_once_another_one_keeps_the_file`, en `saver.rs`. Da lectura, nin unha versión antes da 1, nin unha clave da versión 2 nun arquivo da 1, nin un `dpi` fóra de 48 a 960, nin un `home` sen un cartafol de Linux, que proban `a_version_before_the_first_one_is_wrong`, `the_keys_of_version_2_are_not_in_a_file_of_version_1` e `only_a_folder_of_linux_has_a_home_folder_of_linux`, en [Código › meiga-core › `saved/tests.rs`](meiga-core.md#cratesmeiga-coresrcsavedtestsrs). Das tabs de WSL, que o *runner* non ten, nin o `~` que mostra a restaurada no seu persoal de Linux, nin as súas copias, que o conservan, que proban `a_restored_tab_waits_with_its_name_and_its_folder` e `a_tab_keeps_what_it_runs_its_name_and_its_folder_in_the_saved_session`, en [Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs): a comprobación non le a barra, e a tab de Linux do paso 8 só agarda. Da escala, nin unha xanela gardada á metade dos puntos por polgada do monitor, nin a barra de título de Windows do modo `--bench`, sen marco, que proban `a_restored_window_of_other_dots_per_inch_keeps_the_size_of_its_client_area` e `a_size_at_other_dots_per_inch_keeps_its_client_area`, en [Código › meiga-win › `window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs); nin varios monitores con escalas distintas, nin o tamaño que lle dá `WM_DPICHANGED` a unha xanela oculta que Windows escala no camiño a outro monitor, e que meiga desfai: a comprobación non move a xanela a outro monitor, e na CI corre a 96 puntos por polgada, así que usa un arquivo cuns puntos por polgada distintos dos da pantalla, e non un cambio de monitor. Nin `session = false`, coa que meiga nin le o arquivo, que mira `check-restore.ps1`.
+
+Explicación por partes. Moito é coma en [`check-restore.ps1`](#toolscheck-restoreps1), e o das caixas de mensaxe, coma en [`check-profiles.ps1`](#toolscheck-profilesps1): o código vai enteiro, e o que xa se explicou alí explícase eiquí en breve.
+
+```powershell
+<#
+.SYNOPSIS
+Checks that meiga.exe always opens, whatever %LOCALAPPDATA%\meiga\session.toml
+has (ADR 0051): a file with something wrong goes to a copy next to it, of
+which the three newest stay, and meiga opens a new session; a file of a
+newer meiga, one that meiga cannot read, and one that it cannot rename stay
+as they are; and a message box tells why the session was not restored. And
+that it reads version 1 of the file, and scales a window saved at other
+dots per inch.
+
+.DESCRIPTION
+Starts meiga.exe twelve times, with folders of its own for its configuration
+and for its local data, where the check writes session.toml, or a folder in
+its place, before each start. The configuration makes its default profile,
+"Proba ñ", run cmd, without the shell integration of meiga: its tabs never
+tell a folder. It checks that:
+
+- when meiga takes the file, it deletes the files of their own that meigas
+  that ended abruptly left next to it, session.toml.<process>.tmp, and
+  leaves the other files;
+- over a file that is not UTF-8 text, the window opens and, once it is on
+  the screen, a message box that it owns, with the title meiga and one
+  button, tells the problem, with its line and its column, and the copy of
+  the file that meiga kept next to it, session.broken-<date>-<time>.toml,
+  with the date and the time when meiga started, and the bytes of the file;
+  and meiga writes its new session in session.toml;
+- over five more files with something wrong, one of each kind, an empty one,
+  one of more than 1 MiB, one that is not TOML, one with a wrong value and
+  one with an unknown key, each one goes to its copy, with its bytes, and
+  only the three newest copies stay; the files of the user whose names look
+  like the ones of the copies stay as they were;
+- over a file of a later version, of a newer meiga, the message box tells
+  it, and meiga neither restores it nor writes over it, also when its window
+  closes;
+- over a folder in the place of the file, which meiga cannot read, and over
+  a file with something wrong that another program keeps open without
+  letting it be renamed, the message box tells it, and meiga writes nothing;
+- with errors in config.toml too, one message box tells both, the ones of
+  the configuration first;
+- a session of version 1, of meiga 7.1 and 7.2, restores without a message
+  box, and meiga saves it as version 2, with the dots per inch of the
+  window;
+- a session saved at twice the dots per inch of the monitor opens with the
+  same corner, and the size that keeps its client area in device-independent
+  pixels; and a tab with a folder of Linux, which waits, keeps its home
+  folder of Linux, which meiga saves again.
+
+It needs nobody using the mouse or the keyboard on the window meanwhile.
+
+If a check fails, the script ends meiga.exe, and the programs of its tabs.
+
+.PARAMETER Path
+The executable to check. Defaults to target\release\meiga.exe.
+
+.PARAMETER TimeoutSeconds
+How long to wait for the window, for each step, and for the processes to
+end.
+#>
+[CmdletBinding()]
+param(
+    [string]$Path,
+
+    [ValidateRange(1, 600)]
+    [int]$TimeoutSeconds = 10
+)
+```
+
+**A axuda e os parámetros**, coma os de `check-restore.ps1`: a axuda integrada di en inglés o que comproba e como, e `Get-Help .\tools\check-recovery.ps1 -Full` móstraa. Di os doce arranques, cos cartafoles da configuración e dos datos locais, onde a comprobación escribe `session.toml`, ou un cartafol no seu sitio, antes de cada un; o perfil por defecto, *Proba ñ*, que corre cmd sen a integración da shell; o que comproba, un punto por cousa: os arquivos propios dos meigas que remataron de golpe; o arquivo que non é UTF-8, coa caixa, a súa copia e a sesión nova; os outros cinco estragados, coas tres copias que quedan e os arquivos do usuario; o arquivo dun meiga máis novo; o cartafol e o arquivo que outro programa ten aberto; a caixa cos erros de `config.toml`; a sesión da versión 1; e a gardada noutros puntos por polgada, coa tab de Linux; que necesita que ninguén use o rato nin o teclado na xanela; e que, se falla, remata meiga e os programas das súas tabs. `-Path` é o `meiga.exe` que se comproba, e `-TimeoutSeconds`, canto agardar pola xanela, por cada paso e polos procesos ao final.
+
+```powershell
+# Windows PowerShell 5.1 can read this file but not run it: tell how to run
+# it with PowerShell 7. tools/check-powershell.ps1 checks that this works.
+if ($PSVersionTable.PSVersion.Major -lt 7) {
+    $command = "pwsh -File $(Resolve-Path -Relative $PSCommandPath)"
+    if ($PSBoundParameters.Count -gt 0) { $command += ' <the same parameters>' }
+    Write-Host "This script needs PowerShell 7. Run it with: $command" -ForegroundColor Yellow
+    exit 1
+}
+
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+
+# Not in param(): there, Windows PowerShell 5.1 leaves $PSScriptRoot empty and
+# fails before the check above.
+if (-not $Path) {
+    $Path = Join-Path $PSScriptRoot '..\target\release\meiga.exe'
+}
+$Path = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
+if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+    throw "$Path does not exist. Build it first with: cargo build --release"
+}
+$exe = Split-Path -Leaf $Path
+```
+
+O comezo é o de todos os scripts, letra por letra coma en `check-restore.ps1`: a comprobación da versión de PowerShell (ver [`check-powershell.ps1`](#toolscheck-powershellps1)), as dúas liñas que deteñen o script ante calquera erro, e a ruta de `meiga.exe`.
+
+**As funcións de Windows**, declaradas en C# nunha clase propia, `RecoveryCheck`, coma `RestoreCheck` en `check-restore.ps1`:
+
+```powershell
+if (-not ('Meiga.Tools.RecoveryCheck' -as [type])) {
+    Add-Type -Namespace Meiga.Tools -Name RecoveryCheck -MemberDefinition @'
+[StructLayout(LayoutKind.Sequential)]
+public struct RECT { public int Left, Top, Right, Bottom; }
+
+[StructLayout(LayoutKind.Sequential)]
+public struct POINT { public int X, Y; }
+
+[StructLayout(LayoutKind.Sequential)]
+public struct WINDOWPLACEMENT { public uint length, flags, showCmd; public POINT ptMinPosition, ptMaxPosition; public RECT rcNormalPosition; }
+
+public delegate bool EnumProc(IntPtr window, IntPtr parameter);
+
+[DllImport("user32.dll")]
+public static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+
+[DllImport("user32.dll", SetLastError = true)]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool GetWindowPlacement(IntPtr window, ref WINDOWPLACEMENT placement);
+
+[DllImport("user32.dll")]
+public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+
+[DllImport("user32.dll")]
+public static extern uint GetDpiForWindow(IntPtr window);
+
+[DllImport("user32.dll")]
+public static extern int GetSystemMetricsForDpi(int index, uint dpi);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool IsWindow(IntPtr window);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool IsWindowVisible(IntPtr window);
+
+[DllImport("user32.dll")]
+public static extern IntPtr GetWindow(IntPtr window, uint command);
+
+[DllImport("user32.dll")]
+public static extern int GetDlgCtrlID(IntPtr window);
+
+[DllImport("user32.dll", SetLastError = true)]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool PostMessageW(IntPtr window, uint message, UIntPtr wParam, IntPtr lParam);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+static extern bool EnumThreadWindows(uint thread, EnumProc callback, IntPtr parameter);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+static extern bool EnumChildWindows(IntPtr parent, EnumProc callback, IntPtr parameter);
+
+[DllImport("user32.dll", CharSet = CharSet.Unicode)]
+static extern int GetClassNameW(IntPtr window, System.Text.StringBuilder name, int count);
+
+[DllImport("user32.dll", CharSet = CharSet.Unicode)]
+static extern int GetWindowTextW(IntPtr window, System.Text.StringBuilder text, int count);
+
+[DllImport("user32.dll", CharSet = CharSet.Unicode)]
+static extern uint GetDlgItemTextW(IntPtr dialog, int id, System.Text.StringBuilder text, int count);
+```
+
+- **As de `check-restore.ps1` que usa esta comprobación** (ver alí): as estruturas `RECT`, `POINT` e `WINDOWPLACEMENT`, as dúas primeiras só dentro da terceira; o fío da xanela, onde busca as caixas; `GetWindowPlacement`, onde está a xanela, coma a le meiga (ver `Get-Placement`); `SetThreadDpiAwarenessContext`, os píxeles de verdade; `GetDpiForWindow`, os puntos por polgada da xanela, que garda o arquivo; e `GetSystemMetricsForDpi`, as métricas de Windows a eses puntos, coas que `Get-ScaledSize` calcula o marco da xanela. Sen as da entrada, as teclas, o punteiro e os fíos, nin `PostAll`: esta comprobación non teclea, nin fai clic na xanela, nin move o punteiro; sen a área cliente nin o rectángulo da xanela, nin `ShowWindow`, `IsZoomed` e `IsIconic`, nin as dos monitores e da pantalla virtual: as xanelas abren nun monitor, sen maximizar nin minimizar.
+- **As das caixas de mensaxe,** as de [`check-profiles.ps1`](#toolscheck-profilesps1) (ver alí *Os diálogos: `DialogsOf`, `ButtonsOf` e `MessageOf`*): o delegado `EnumProc`, para as dúas enumeracións; `IsWindow`, se a caixa aínda existe; `IsWindowVisible`, eiquí tamén se a xanela de meiga xa está na pantalla; `GetWindow`, a dona dunha xanela; `GetDlgCtrlID`, o identificador do botón; e `PostMessageW`, que o preme (ver `Close-Dialog`).
+- **As cinco que non levan `public`,** `EnumThreadWindows`, `EnumChildWindows`, `GetClassNameW`, `GetWindowTextW` e `GetDlgItemTextW`, só as usan as funcións propias da clase, en C#.
+- **Unha clase propia,** coma nas outras comprobacións: PowerShell garda durante toda a sesión a clase que crea `Add-Type`, e coa doutro script faltarían funcións.
+
+**As xanelas e os diálogos: `ClassOf`, `TextOf`, `DialogsOf`, `ButtonsOf` e `MessageOf`,** as de `check-profiles.ps1`, letra por letra (ver alí *As xanelas: `ClassOf`, `TextOf` e `WindowOf`* e *Os diálogos*): a clase dunha xanela, e o seu texto, o título dunha de nivel superior; as caixas de diálogo visíbeis dun fío, as da clase `#32770`, coma a caixa de mensaxe coa que avisa meiga ([Código › meiga-win › `Window::alert`](meiga-win.md#windowalert)); os botóns dun diálogo, as súas xanelas fillas da clase `Button`; e o texto dunha caixa de mensaxe, o do seu control `0xFFFF`, ata 16 384 caracteres. Sen `WindowOf`: `Start-Meiga` colle a xanela de meiga cando xa está na pantalla, coma en `check-restore.ps1`.
+
+```csharp
+static string ClassOf(IntPtr window)
+{
+    var name = new System.Text.StringBuilder(256);
+    GetClassNameW(window, name, name.Capacity);
+    return name.ToString();
+}
+
+// The text of a window: the title of a top-level one.
+public static string TextOf(IntPtr window)
+{
+    var text = new System.Text.StringBuilder(1024);
+    GetWindowTextW(window, text, text.Capacity);
+    return text.ToString();
+}
+
+// The visible dialog boxes of the thread `thread`, as a message box.
+public static IntPtr[] DialogsOf(uint thread)
+{
+    var dialogs = new System.Collections.Generic.List<IntPtr>();
+    EnumThreadWindows(thread, (window, parameter) =>
+    {
+        if (ClassOf(window) == "#32770" && IsWindowVisible(window)) dialogs.Add(window);
+        return true;
+    }, IntPtr.Zero);
+    return dialogs.ToArray();
+}
+
+// The buttons of the dialog box `dialog`.
+public static IntPtr[] ButtonsOf(IntPtr dialog)
+{
+    var buttons = new System.Collections.Generic.List<IntPtr>();
+    EnumChildWindows(dialog, (window, parameter) =>
+    {
+        if (ClassOf(window) == "Button") buttons.Add(window);
+        return true;
+    }, IntPtr.Zero);
+    return buttons.ToArray();
+}
+
+// The text of a message box: the one of its control 0xFFFF.
+public static string MessageOf(IntPtr dialog)
+{
+    var text = new System.Text.StringBuilder(16384);
+    GetDlgItemTextW(dialog, 0xFFFF, text, text.Capacity);
+    return text.ToString();
+}
+```
+
+```powershell
+'@
+}
+$api = [Meiga.Tools.RecoveryCheck]
+
+$WM_COMMAND = 0x0111
+$GW_OWNER = 4
+$SW_SHOWMINIMIZED = 2
+$SW_SHOWMAXIMIZED = 3
+$WPF_RESTORETOMAXIMIZED = 0x0002
+# The 2 s that meiga waits after a change before it saves it, and 1 s more:
+# then a change that meiga had to write is written.
+$quietSeconds = 3
+```
+
+**`$api` e as constantes.** `$api` é a clase. `WM_COMMAND` é a mensaxe que recibe un diálogo cando se preme un botón (ver `Close-Dialog`), e `GW_OWNER`, a orde de `GetWindow` que dá a dona dunha xanela; os dous `showCmd` que dá `GetWindowPlacement` dunha xanela minimizada ou maximizada, e `WPF_RESTORETOMAXIMIZED`, a opción que di que unha xanela minimizada volta maximizada, son os de `Get-Placement`; e `$quietSeconds`, os 2 s que agarda meiga despois dun cambio para gardalo, e un máis, coma di o comentario: os pasos 3, 4 e 5 agárdanos antes de mirar que meiga non escribiu nada, e `Wait-Session` agarda tamén por eles.
+
+```powershell
+$name = "meiga-check-recovery-$PID"
+$work = Join-Path ([IO.Path]::GetTempPath()) $name
+# meiga reads its configuration from %APPDATA%\meiga\config.toml, and saves
+# its session in %LOCALAPPDATA%\meiga\session.toml (ADR 0049), which it
+# restores (ADR 0050): folders of its own keep the ones of the user as they
+# are. The second configuration has an error.
+$appdata = Join-Path $work 'appdata'
+$appdataWrong = Join-Path $work 'appdata-wrong'
+$localappdata = Join-Path $work 'local'
+$meiga = Join-Path $localappdata 'meiga'
+$session = Join-Path $meiga 'session.toml'
+foreach ($folder in (Join-Path $appdata 'meiga'), (Join-Path $appdataWrong 'meiga'), $meiga) {
+    $null = New-Item -ItemType Directory -Force -Path $folder
+}
+$utf8 = [Text.UTF8Encoding]::new($false)
+# Throws on bytes that are not UTF-8.
+$strictUtf8 = [Text.UTF8Encoding]::new($false, $true)
+# The default profile runs cmd, without the shell integration of meiga: its
+# tabs never tell their folder.
+$profileName = "Proba $([char]0x00F1)"
+$config = @"
+default_profile = "$profileName"
+shell_integration = false
+
+[[profiles]]
+name = "$profileName"
+command = "cmd.exe /d"
+"@
+[IO.File]::WriteAllText((Join-Path $appdata 'meiga\config.toml'), $config, $utf8)
+# The same, with an unknown key on its first line.
+$wrongConfig = Join-Path $appdataWrong 'meiga\config.toml'
+[IO.File]::WriteAllText($wrongConfig, "colour = `"red`"`n$config", $utf8)
+$configProblems = "There are errors in $($wrongConfig):`n`nLine 1, column 1: unknown key ``colour```n`nmeiga ignored them, and uses its default values instead."
+
+# What meiga says when it leaves the file as it is.
+$left = 'left it as it is: it did not restore the session, and saves nothing of this window in it.'
+```
+
+**Os arquivos e os cartafoles**, coma din os comentarios, todos nun cartafol do cartafol temporal, `meiga-check-recovery-<PID>`: os dous `APPDATA` de meiga, `appdata` e `appdata-wrong`, co seu `config.toml` en `meiga`; e o seu `LOCALAPPDATA`, `local`, co cartafol `meiga`, onde a comprobación escribe a sesión, `$session`, ou un cartafol no seu sitio, antes de arrancar meiga, e onde meiga deixa as súas copias. Coma di o comentario, os cartafoles propios deixan a configuración e a sesión do usuario coma están ([ADR 0049](../adr/0049-o-gardado-da-sesion.md)), e meiga non restaura a súa ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md)), nin fai copias da súa; o segundo `config.toml` ten un erro (paso 6).
+
+- **`$utf8` e `$strictUtf8`**: UTF-8 sen BOM, para escribir as configuracións, as sesións e os arquivos dos pasos 1 e 2, e para facer os bytes do texto que espera `Wait-Session`; e o mesmo, pero que falla cos bytes que non son UTF-8, coma en [`check-session.ps1`](#toolscheck-sessionps1), para dicir nas mensaxes se o que ten o arquivo é texto (ver `Show-Bytes`).
+- **O `config.toml`**, coma di o comentario: o perfil por defecto, *Proba ñ*, cunha letra que non é ASCII, escrita co seu código, `[char]0x00F1`, corre `cmd.exe /d`, sen os comandos de AutoRun do rexistro; e `shell_integration = false` apaga a integración da shell ([ADR 0033](../adr/0033-a-integracion-de-powershell.md), decisión 4): as tabs nunca din o seu cartafol, e meiga non escribe os scripts da súa integración. Os textos van tal cal entre comiñas dobres, sen `ConvertTo-TomlString`: non teñen nada que escapar.
+- **O `config.toml` cun erro**, en `appdata-wrong`, coma di o comentario: o mesmo, cunha clave que meiga non coñece, `colour = "red"`, na primeira liña. `$configProblems` é o que di del a caixa, coma o escribe meiga ([Código › meiga-core › `config.rs`](meiga-core.md#cratesmeiga-coresrcconfigrs)): `There are errors in`, a ruta do arquivo e dous puntos; o problema, `` Line 1, column 1: unknown key `colour` ``, entre liñas en branco; e `meiga ignored them, and uses its default values instead.` meiga ignora esa clave, e o resto do arquivo vale: o perfil por defecto segue sendo *Proba ñ*.
+- **`$left`**, coma di o comentario: o que di meiga cando deixa o arquivo coma está, ao final das caixas dos pasos 3, 4 e 5, despois de `meiga `, `It ` ou `so it ` ([Código › meiga › `saver.rs`](meiga.md#cratesmeigasrcsaverrs)).
+
+```powershell
+# As per monitor (v2), the same as meiga, the places of the window are in
+# pixels.
+$previousDpi = $api::SetThreadDpiAwarenessContext([IntPtr]::new(-4))
+```
+
+**A escala do fío,** coma di o comentario e coma en `check-restore.ps1`: por monitor (v2), coma meiga, así que os sitios e os tamaños da xanela, os de `GetWindowPlacement`, son píxeles, os mesmos que escribe meiga. Ao rematar, o fío volta á súa escala.
+
+```powershell
+# Waits until $Condition is true, or throws what $Failure says.
+function Wait-For([scriptblock]$Condition, [scriptblock]$Failure) {
+    $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
+    while (-not (& $Condition)) {
+        if ($process -and $process.HasExited) {
+            throw "$exe ended with exit code $($process.ExitCode): $(& $Failure)"
+        }
+        if ([DateTime]::UtcNow -gt $deadline) { throw (& $Failure) }
+        Start-Sleep -Milliseconds 20
+    }
+}
+```
+
+**As esperas: `Wait-For`,** a de `check-restore.ps1`, letra por letra (ver alí): agardar a que unha condición sexa certa, ou fallar co que di `$Failure`, tamén se meiga rematou, co seu código de saída, se `$process` xa é un proceso.
+
+```powershell
+# Starts meiga.exe with $AppData as its APPDATA, and waits until it shows its
+# window. Sets $process, its window, $window, the thread of its window,
+# $thread, and its dots per inch, $dpi.
+function Start-Meiga([string]$AppData = $appdata) {
+    $info = [Diagnostics.ProcessStartInfo]::new($Path)
+    $info.UseShellExecute = $false
+    $info.WorkingDirectory = $work
+    $info.Environment['APPDATA'] = $AppData
+    $info.Environment['LOCALAPPDATA'] = $localappdata
+    $script:process = [Diagnostics.Process]::Start($info)
+    $script:processes.Add($process)
+    # WaitForInputIdle returns when meiga waits for messages, also those of
+    # its message box. It fails if the process has already ended.
+    $idle = try { $process.WaitForInputIdle($TimeoutSeconds * 1000) } catch { $false }
+    if (-not $idle) {
+        if ($process.HasExited) {
+            throw "$exe ended with exit code $($process.ExitCode) before it opened its window."
+        }
+        throw "$exe did not open its window within $TimeoutSeconds s."
+    }
+    Wait-For { $process.Refresh(); $process.MainWindowHandle -ne [IntPtr]::Zero } { "$exe did not show its window." }
+    $script:window = $process.MainWindowHandle
+    $processId = [uint32]0
+    $script:thread = $api::GetWindowThreadProcessId($window, [ref]$processId)
+    $script:dpi = $api::GetDpiForWindow($window)
+}
+
+# Asks the window to close, and waits until meiga.exe ends, with exit code 0,
+# after $What: without asking, since no command runs.
+function Stop-Meiga([string]$What) {
+    if (-not $process.CloseMainWindow()) {
+        throw "Could not ask the window of $exe to close, after $What."
+    }
+    if (-not $process.WaitForExit(($TimeoutSeconds + 10) * 1000)) {
+        throw "$exe was still running $($TimeoutSeconds + 10) s after its window was asked to close, after ${What}: did it ask something?"
+    }
+    if ($process.ExitCode -ne 0) {
+        throw "$exe ended with exit code $($process.ExitCode) instead of 0, after $What."
+    }
+}
+```
+
+**Abrir e pechar meiga.** **`Start-Meiga`** é a de `check-restore.ps1`, sen argumentos nin `$Style`, coma di o comentario: arranca `meiga.exe` no cartafol da comprobación, co `APPDATA` `$AppData`, por defecto `appdata`, e co `LOCALAPPDATA` da comprobación no seu contorno, e sen nada na súa liña de comandos: meiga le `session.toml` e restaura a súa sesión, ou abre unha nova, coa tab do perfil por defecto. Garda o proceso en `$processes`, para o `finally`, e en `$process`. Agarda a xanela con `WaitForInputIdle`, que volta cando meiga agarda mensaxes, coma di o comentario, tamén as da súa caixa de mensaxe, que ten o seu propio bucle; e despois a que .NET a dea (`MainWindowHandle`), que nunca é a caixa: .NET colle a primeira xanela visíbel do proceso que non ten dona, e a caixa ten coma dona a xanela de meiga. Colle a xanela, o fío que a trata, onde `Get-Dialog` busca a caixa, e os seus puntos por polgada, `$dpi`; e non devolve nada: nunca hai dous meigas á vez. **`Stop-Meiga`** é a de `check-restore.ps1`, sen `$Process`, co `$process` do último arranque: pídelle á xanela que se peche (`CloseMainWindow`), coma o seu botón, e agarda, como moito `TimeoutSeconds` e 10 s máis, a que `meiga.exe` remate, co código 0. Ningunha tab corre unha orde que coñeza meiga, e meiga non pregunta nada.
+
+```powershell
+# The message box of meiga, after $What: one, which the window owns, once it
+# is on the screen, with the title meiga and one button. Returns it, its
+# button, and its text.
+function Get-Dialog([string]$What) {
+    Wait-For { @($api::DialogsOf($thread)).Count -gt 0 } { "$What, the window did not show a message box." }
+    $dialogs = @($api::DialogsOf($thread))
+    if ($dialogs.Count -ne 1) {
+        throw "$What, the window showed $($dialogs.Count) message boxes instead of one."
+    }
+    $dialog = $dialogs[0]
+    if (-not $api::IsWindowVisible($window)) {
+        throw "$What, the message box opened before the window of $exe was on the screen."
+    }
+    $owner = $api::GetWindow($dialog, $GW_OWNER)
+    if ($owner -ne $window) {
+        throw "$What, the owner of the message box is the window $owner, instead of the one of $exe, $window."
+    }
+    $title = $api::TextOf($dialog)
+    if ($title -cne 'meiga') {
+        throw "$What, the message box has the title '$title' instead of 'meiga'."
+    }
+    $buttons = @($api::ButtonsOf($dialog))
+    if ($buttons.Count -ne 1) {
+        throw "$What, the message box has $($buttons.Count) buttons instead of one."
+    }
+    [pscustomobject]@{
+        Window = $dialog
+        Button = $buttons[0]
+        Text = $api::MessageOf($dialog).Replace("`r`n", "`n")
+    }
+}
+
+# Checks that the message box $Dialog says $Expected, after $What.
+function Assert-Text($Dialog, [string]$Expected, [string]$What) {
+    if ($Dialog.Text -cne $Expected) {
+        throw "$What, the message box says:`n$($Dialog.Text)`n... instead of:`n$Expected"
+    }
+}
+
+# Checks that the message box $Dialog starts with $Head, ends with $Tail,
+# and has $Inside between them, after $What: the error of Windows, whose
+# text depends on its language.
+function Assert-Around($Dialog, [string]$Head, [string]$Inside, [string]$Tail, [string]$What) {
+    $text = $Dialog.Text
+    if (-not $text.StartsWith($Head, [StringComparison]::Ordinal) -or
+        -not $text.EndsWith($Tail, [StringComparison]::Ordinal) -or
+        $text.Length -lt $Head.Length + $Tail.Length -or
+        -not $text.Substring($Head.Length, $text.Length - $Head.Length - $Tail.Length).Contains($Inside)) {
+        throw "$What, the message box says:`n$text`n... instead of:`n$Head...$Inside...$Tail"
+    }
+}
+
+# Presses the button of the message box $Dialog, as the mouse does, and waits
+# until the box closes.
+function Close-Dialog($Dialog) {
+    $id = $api::GetDlgCtrlID($Dialog.Button)
+    if (-not $api::PostMessageW($Dialog.Window, $WM_COMMAND, [UIntPtr]::new([uint64]$id), $Dialog.Button)) {
+        throw "Could not press the button of the message box: error $([Runtime.InteropServices.Marshal]::GetLastWin32Error())."
+    }
+    Wait-For { -not $api::IsWindow($Dialog.Window) } { 'The message box did not close when its button was pressed.' }
+}
+
+# Checks that the window shows no message box, a second after it opened,
+# after $What.
+function Assert-NoDialog([string]$What) {
+    Start-Sleep -Seconds 1
+    $dialogs = @($api::DialogsOf($thread))
+    if ($dialogs.Count -gt 0) {
+        throw "$What, the window showed a message box: $($api::MessageOf($dialogs[0]).Replace("`r`n", "`n"))"
+    }
+}
+```
+
+**A caixa de mensaxe.**
+
+- **`Get-Dialog`** é a de `check-profiles.ps1` (ver alí *A caixa de mensaxe: `Get-Dialog` e `Close-Dialog`*), con `$What` nas súas mensaxes, e cunha comprobación máis, coma di o comentario: agarda a que o fío da xanela de meiga teña un diálogo visíbel (`DialogsOf`), e mira que é só un; que a xanela de meiga xa está na pantalla (`IsWindowVisible`), porque meiga abre a caixa cando a xanela xa se mostrou, coma a dos problemas de `config.toml` (decisión 2); que a súa dona (`GW_OWNER`) é a xanela de meiga, así que vai sempre diante dela, e a xanela non recibe o rato nin as teclas mentres está aberta; que o seu título é `meiga`, distinguindo maiúsculas; e que ten un só botón. Devolve a caixa, o seu botón e o seu texto, cos saltos de liña en LF.
+- **`Assert-Text`** mira que a caixa di exactamente `$Expected`, con `-cne`, que distingue as maiúsculas; se non, di o que di e o que tiña que dicir.
+- **`Assert-Around`** mira, coma di o comentario, que o texto empeza por `$Head`, remata en `$Tail` e ten `$Inside` entre eles: o erro de Windows, cuxo texto depende da lingua de Windows, e do que só fixa o número, coma o escribe Rust despois do texto, `(os error 5)`. Compara carácter a carácter (`Ordinal`), e mira antes que o texto é polo menos tan longo coma o principio e o final xuntos, para que non se pisen.
+- **`Close-Dialog`** é a de `check-profiles.ps1`, letra por letra, cun comentario máis curto: preme o botón da caixa, coma o rato, publicándolle `WM_COMMAND` co identificador do botón, que le `GetDlgCtrlID`, e agarda a que xa non exista (`IsWindow`).
+- **`Assert-NoDialog`** é coma a de [`check-state.ps1`](#toolscheck-stateps1), pero un segundo despois, coma di o comentario: meiga abre a caixa cando a xanela xa está na pantalla, e a comprobación dálle ese tempo. Se a xanela mostra algunha, falla, co seu texto.
+
+```powershell
+# $Text as a string of TOML, as meiga writes it (see `Quoted` in
+# crates/meiga-core/src/saved.rs): between double quotes if it needs no
+# escape; between single quotes if it has no single quote nor control
+# character; and otherwise between double quotes, with its escapes.
+function ConvertTo-TomlString([string]$Text) {
+    $control = @($Text.ToCharArray() | Where-Object { [char]::IsControl($_) }).Count -gt 0
+    if (-not $control -and $Text.IndexOfAny([char[]]'"\') -lt 0) { return "`"$Text`"" }
+    if (-not $control -and -not $Text.Contains("'")) { return "'$Text'" }
+    $escaped = [Text.StringBuilder]::new('"')
+    foreach ($character in $Text.ToCharArray()) {
+        $null = switch ([int]$character) {
+            0x22 { $escaped.Append('\"') }
+            0x5C { $escaped.Append('\\') }
+            default {
+                if ([char]::IsControl($character)) { $escaped.Append(('\u{0:X4}' -f [int]$character)) }
+                else { $escaped.Append($character) }
+            }
+        }
+    }
+    $escaped.Append('"').ToString()
+}
+```
+
+**Os textos do TOML: `ConvertTo-TomlString`,** a de `check-restore.ps1`, letra por letra (ver alí): un texto coma o escribe meiga, entre comiñas dobres se non precisa escapes, entre simples se non ten comiñas simples nin caracteres de control, e se non entre dobres, cos seus escapes. Escribe o nome do perfil por defecto, `"Proba ñ"`, e os cartafoles das tabs: o da comprobación, unha ruta de Windows, entre comiñas simples, se non ten ningunha; e o de Linux e o seu persoal, entre dobres.
+
+```powershell
+# A window of the session: its rectangle, while it is not maximized, whether
+# it is maximized, and the dots per inch of its monitor, if the session has
+# them.
+function New-Window([int]$X, [int]$Y, [int]$Width, [int]$Height, [bool]$Maximized = $false, [int]$Dpi = 0) {
+    [pscustomobject]@{ X = $X; Y = $Y; Width = $Width; Height = $Height; Maximized = $Maximized; Dpi = $Dpi }
+}
+
+# A tab of the session, of the default profile, with $Folder and
+# $LinuxHome, its home folder of Linux, if it has them.
+function New-Tab([string]$Folder, [string]$LinuxHome) {
+    [pscustomobject]@{ Folder = $Folder; Home = $LinuxHome }
+}
+
+# The text of session.toml of the version $Version for the window $Window,
+# and the tabs $Tabs, the first one active, as crates/meiga-core/src/saved.rs
+# writes it.
+function Format-Session($Window, [object[]]$Tabs, [int]$Version = 2) {
+    $lines = [Collections.Generic.List[string]]::new()
+    $lines.AddRange([string[]]@(
+            "version = $Version"
+            ''
+            '[window]'
+            "x = $($Window.X)"
+            "y = $($Window.Y)"
+            "width = $($Window.Width)"
+            "height = $($Window.Height)"
+        ))
+    if ($Window.Dpi -gt 0) { $lines.Add("dpi = $($Window.Dpi)") }
+    $lines.Add("maximized = $(if ($Window.Maximized) { 'true' } else { 'false' })")
+    $lines.Add('active = 1')
+    foreach ($tab in $Tabs) {
+        $lines.AddRange([string[]]@('', '[[tab]]', "profile = $(ConvertTo-TomlString $profileName)"))
+        if ($tab.Folder) { $lines.Add("folder = $(ConvertTo-TomlString $tab.Folder)") }
+        if ($tab.Home) { $lines.Add("home = $(ConvertTo-TomlString $tab.Home)") }
+    }
+    ($lines -join "`n") + "`n"
+}
+```
+
+**A sesión, coma texto.** **`New-Window`** é a de `check-restore.ps1`, letra por letra, cun comentario sen a subfase: o rectángulo da xanela dunha sesión sen maximizar, se está maximizada, e os puntos por polgada do seu monitor, se a sesión os ten, ou 0. **`New-Tab`** é unha tab do perfil por defecto, co seu cartafol e o seu persoal de Linux, `$LinuxHome`, se os ten, coma di o comentario. **`Format-Session`** escribe o texto de `session.toml` da versión `$Version`, por defecto a 2, coma o escribe `saved.rs`: `version`; `[window]`, co seu sitio, o seu tamaño, `dpi` se a xanela o ten, e se está maximizada, con `true` ou `false` alí mesmo, sen `Format-Boolean`; `active = 1`, a primeira tab; e unha `[[tab]]` por tab, co perfil por defecto, e co seu `folder` e o seu `home`, se os ten. Sen grupos, nomes nin ordes: esta comprobación non os necesita. Con `-Version 1` e unha xanela sen `dpi`, escribe unha sesión coma as de meiga 7.1 e 7.2 (paso 7); coa xanela de `Get-Placement`, a que ten que gardar meiga, sempre da versión 2, cos puntos por polgada da xanela.
+
+```powershell
+# Where Windows says that the window is, as meiga writes it (see
+# `placement_of` in crates/meiga-win/src/window.rs): the rectangle of the
+# window while it is neither maximized nor minimized, and whether it is
+# maximized, also while it is minimized after being maximized; and the dots
+# per inch of its monitor.
+function Get-Placement {
+    $placement = [Meiga.Tools.RecoveryCheck+WINDOWPLACEMENT]::new()
+    $placement.length = [uint32][Runtime.InteropServices.Marshal]::SizeOf($placement)
+    if (-not $api::GetWindowPlacement($window, [ref]$placement)) {
+        throw "Could not read where the window of $exe is: error $([Runtime.InteropServices.Marshal]::GetLastWin32Error())."
+    }
+    $rect = $placement.rcNormalPosition
+    New-Window $rect.Left $rect.Top ($rect.Right - $rect.Left) ($rect.Bottom - $rect.Top) (
+        $placement.showCmd -eq $SW_SHOWMAXIMIZED -or
+        ($placement.showCmd -eq $SW_SHOWMINIMIZED -and ($placement.flags -band $WPF_RESTORETOMAXIMIZED) -ne 0)) (
+        $api::GetDpiForWindow($window))
+}
+
+function Show-Placement($Window) {
+    "$($Window.X), $($Window.Y), $($Window.Width) x $($Window.Height)$(if ($Window.Maximized) { ', maximized' })"
+}
+
+# Checks that the window is where $Expected says, after $What.
+function Assert-Placement($Expected, [string]$What) {
+    $placement = Get-Placement
+    if ((Show-Placement $placement) -cne (Show-Placement $Expected)) {
+        throw "$What, the window is at $(Show-Placement $placement), instead of $(Show-Placement $Expected)."
+    }
+}
+```
+
+**Onde está a xanela.** `Get-Placement`, `Show-Placement` e `Assert-Placement` son as de `check-restore.ps1`, letra por letra, coa clase desta comprobación (ver alí *Onde está a xanela, e como*): onde di Windows que está a xanela, coma o escribe meiga, o seu rectángulo sen maximizar nin minimizar, se está maximizada, e os puntos por polgada do seu monitor, coma os di `GetDpiForWindow`; a xanela coma texto, sen os puntos por polgada; e a comprobación de que está onde di `$Expected`, co seu sitio, o seu tamaño e se está maximizada.
+
+```powershell
+# The size of a window of $Width × $Height pixels at $From dots per inch, at
+# $To, as meiga gives it (see `scaled` in crates/meiga-win/src/window.rs):
+# its client area keeps its size in device-independent pixels, rounded to
+# the nearest pixel, and the frame of Windows of $To, which resizes the
+# window (SM_CXPADDEDBORDER and SM_CYSIZEFRAME), goes on its sides and below
+# it, as the title bar of meiga has it.
+function Get-ScaledSize([int]$Width, [int]$Height, [int]$From, [int]$To) {
+    $before = $api::GetSystemMetricsForDpi(92, $From) + $api::GetSystemMetricsForDpi(33, $From)
+    $after = $api::GetSystemMetricsForDpi(92, $To) + $api::GetSystemMetricsForDpi(33, $To)
+    $scale = { param([long]$Pixels) [long][Math]::Floor(($Pixels * $To + [Math]::Floor($From / 2)) / $From) }
+    [Math]::Max(1, (& $scale ([Math]::Max(0, $Width - 2 * $before))) + 2 * $after)
+    [Math]::Max(1, (& $scale ([Math]::Max(0, $Height - $before))) + $after)
+}
+```
+
+**O tamaño noutros puntos por polgada: `Get-ScaledSize`,** coma di o comentario: o tamaño que lle dá meiga a unha xanela de `$Width` × `$Height` píxeles gardada a `$From` puntos por polgada, nun monitor de `$To` (`scaled`, en [Código › meiga-win › `window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs)). A súa área de cliente garda o seu tamaño en píxeles independentes do dispositivo: a xanela, sen o marco de Windows dos puntos de `$From`, dúas veces no ancho e unha no alto, porque a barra de título de meiga só o ten nos lados e abaixo ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md)), escalada a `$To` e redondeada ao píxel máis próximo, `(píxeles × To + From / 2) / From`, en enteiros, máis o marco dos puntos de `$To`. O marco é o que redimensiona a xanela, `SM_CXPADDEDBORDER` (92) máis `SM_CYSIZEFRAME` (33), a cada escala (`GetSystemMetricsForDpi`), coma `frame` en meiga: 8 píxeles ao 100 %, 11 ao 150 % e 13 ao 200 %. Un ancho ou un alto máis pequeno ca o seu marco escálase coma 0, e o tamaño é polo menos 1, coma en meiga. Dá o ancho e o alto, dous valores, que o paso 8 colle con `$width, $height =`. Desde 192 puntos por polgada a 96, 1200 × 900 dá 603 × 452: 1174 × 887 sen o marco de 13, 587 × 444 a 96, e o marco de 8.
+
+```powershell
+# The bytes of session.toml, or $null if it is not a file. It reads it
+# sharing it also to be deleted, so that meiga can always replace it.
+function Read-Session {
+    foreach ($try in 1..20) {
+        if (-not [IO.File]::Exists($session)) { return $null }
+        try {
+            $stream = [IO.FileStream]::new($session, [IO.FileMode]::Open, [IO.FileAccess]::Read,
+                [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete)
+        }
+        catch {
+            Start-Sleep -Milliseconds 10
+            continue
+        }
+        try {
+            $buffer = [IO.MemoryStream]::new()
+            $stream.CopyTo($buffer)
+            return , $buffer.ToArray()
+        }
+        finally {
+            $stream.Dispose()
+        }
+    }
+    throw "Could not read $session."
+}
+
+# $Bytes as text, for a message.
+function Show-Bytes([byte[]]$Bytes) {
+    if ($null -eq $Bytes) { return '(no file)' }
+    try { $strictUtf8.GetString($Bytes) } catch { "(not UTF-8) $($utf8.GetString($Bytes))" }
+}
+
+# Whether $A and $B are the same bytes.
+function Test-Same([byte[]]$A, [byte[]]$B) {
+    $null -ne $A -and $null -ne $B -and
+    [Collections.StructuralComparisons]::StructuralEqualityComparer.Equals($A, $B)
+}
+
+# Waits until session.toml says $Expected, after $What.
+function Wait-Session([string]$Expected, [string]$What) {
+    $bytes = $utf8.GetBytes($Expected)
+    $deadline = [DateTime]::UtcNow.AddSeconds($quietSeconds + $TimeoutSeconds)
+    while ($true) {
+        $ended = $process.HasExited
+        $found = Read-Session
+        if (Test-Same $found $bytes) { return }
+        if ($ended -or [DateTime]::UtcNow -gt $deadline) {
+            throw "$What, session.toml says:`n$(Show-Bytes $found)`ninstead of:`n$Expected"
+        }
+        Start-Sleep -Milliseconds 20
+    }
+}
+
+# Checks that session.toml still has the bytes $Expected, after $What.
+function Assert-Kept([byte[]]$Expected, [string]$What) {
+    $found = Read-Session
+    if (-not (Test-Same $found $Expected)) {
+        throw "$What, session.toml says:`n$(Show-Bytes $found)`ninstead of:`n$(Show-Bytes $Expected)"
+    }
+}
+```
+
+**Ler o arquivo, en bytes.**
+
+- **`Read-Session`** é a de `check-restore.ps1`, pero cos bytes, coma di o comentario: os de `session.toml`, ou `$null` se non é un arquivo, tamén se é un cartafol (`File.Exists`). Ábreo compartíndoo tamén para escribir e para borrar, para que meiga poida substituílo sempre, e, se non pode, tenta outra vez 10 ms despois, ata 20 veces; e copia o que le nun `MemoryStream`. A coma de `return ,` devolve o array enteiro: sen ela, PowerShell desfaríao nos seus bytes, e un arquivo baleiro, coma o do paso 2, daría `$null`, coma se non estivese.
+- **`Show-Bytes`** di uns bytes coma texto, para as mensaxes: `(no file)`, sen arquivo; o seu texto, se son UTF-8, con `$strictUtf8`; ou `(not UTF-8)` e o texto que dan con `$utf8`, que pon `�` nos que non o son.
+- **`Test-Same`** di se dous arrays de bytes son os mesmos, byte a byte (`StructuralEqualityComparer`), e nunca con `$null`: un arquivo que non está non ten os bytes de ningún.
+- **`Wait-Session`** agarda a que o arquivo teña exactamente os bytes do texto `$Expected` en UTF-8, ou falla despois de `$quietSeconds` e `TimeoutSeconds`, porque meiga garda a súa sesión 2 s despois do primeiro cambio, ou cando meiga xa rematou, e di o que di o arquivo e o que tiña que dicir. Coma en `check-session.ps1`, mira se meiga rematou antes de ler: un meiga que rematou xa non escribe nada, e o arquivo que se le despois é o último.
+- **`Assert-Kept`** mira que o arquivo segue tendo os bytes `$Expected`, sen agardar: os dun arquivo que meiga tiña que deixar coma estaba.
+
+```powershell
+# The names of the copies that meiga kept next to session.toml, as it names
+# them, in the order of their names.
+function Get-Copies {
+    @(Get-ChildItem -LiteralPath $meiga -File -Force | Where-Object {
+            $_.Name -cmatch '^session\.broken-\d{8}-\d{6}(-\d+)?\.toml$'
+        } | ForEach-Object Name | Sort-Object)
+}
+
+# The copy that meiga made after $What, of the copies $Before: it has to be
+# one, whose name has a date and a time from $Start, truncated to the second,
+# to $End, and the bytes $Bytes. Returns its name.
+function Get-NewCopy([string[]]$Before, [byte[]]$Bytes, [DateTime]$Start, [DateTime]$End, [string]$What) {
+    $new = @(Get-Copies | Where-Object { $_ -cnotin $Before })
+    if ($new.Count -ne 1) {
+        throw "$What, meiga made $($new.Count) copies of session.toml instead of one: $($new -join ', ')."
+    }
+    $copy = $new[0]
+    $null = $copy -cmatch '^session\.broken-(\d{8}-\d{6})'
+    $stamp = [DateTime]::ParseExact($Matches[1], 'yyyyMMdd-HHmmss', [Globalization.CultureInfo]::InvariantCulture)
+    $from = $Start.AddTicks(-($Start.Ticks % [TimeSpan]::TicksPerSecond))
+    if ($stamp -lt $from -or $stamp -gt $End) {
+        throw "$What, the copy $copy has the time $($stamp.ToString('s')), which is not from $($from.ToString('s')) to $($End.ToString('s')), when meiga started."
+    }
+    $kept = [IO.File]::ReadAllBytes((Join-Path $meiga $copy))
+    if (-not (Test-Same $kept $Bytes)) {
+        throw "$What, the copy $copy has $($kept.Length) bytes that are not the $($Bytes.Length) of the file."
+    }
+    $copy
+}
+
+# Checks that the copies next to session.toml are $Expected, after $What.
+function Assert-Copies([string[]]$Expected, [string]$What) {
+    $found = (Get-Copies) -join ', '
+    $wanted = (@($Expected) | Sort-Object) -join ', '
+    if ($found -cne $wanted) {
+        throw "$What, the copies next to session.toml are '$found', instead of '$wanted'."
+    }
+}
+```
+
+**As copias.**
+
+- **`Get-Copies`** dá os nomes das copias que fai meiga ao carón de `session.toml`, coma as nomea, coma di o comentario: `session.broken-`, oito cifras, `-`, seis cifras e, se o ten, `-` e un número, e `.toml`, comparados con `-cmatch`, que distingue as maiúsculas; na orde dos seus nomes, e tamén os ocultos (`-Force`). Os arquivos do usuario con nomes parecidos, coma os do paso 2, non contan, coma para meiga ([Código › meiga › `saver.rs`](meiga.md#cratesmeigasrcsaverrs)).
+- **`Get-NewCopy`** dá a copia que fixo meiga despois de `$What`, coma di o comentario: as copias que non estaban en `$Before` teñen que ser unha. `$Before` son todas as que fixo meiga ata entón, tamén as que xa borrou: a nova nunca leva o nome doutra, porque leva o número seguinte ao da última do seu segundo. Ata `88e2c1c` levaba o primeiro nome libre, e na CI manual, cun *runner* que fixo máis de tres copias nun segundo no paso 2, unha levou así o nome dunha borrada, e `Get-NewCopy` dixo que meiga fixera 0 copias. A data e a hora do seu nome, coma as le `ParseExact`, teñen que ir desde `$Start`, a hora de antes do arranque, sen as fraccións dun segundo, porque o nome só leva os segundos, ata `$End`, a de despois da caixa: meiga ponlle á copia a hora local do ordenador ao arrancar, coma a ve o usuario (`time::now`, con `GetLocalTime`; [Código › meiga-win › `time.rs`](meiga-win.md#cratesmeiga-winsrctimers)), e `[DateTime]::Now` dá tamén a hora local. E ten que ter os bytes `$Bytes`, os do arquivo que estaba no seu sitio: meiga renoméao, e non o copia. Se non, falla, e di cantas copias fixo e cales, a súa hora ou cantos bytes ten.
+- **`Assert-Copies`** mira que as copias son exactamente `$Expected`, na orde dos seus nomes, coma as dá `Get-Copies`; se non, di as que hai e as que tiña que haber.
+
+**Os pasos,** oito, numerados no código, cada un coa súa liña `OK:`.
+
+| Paso | Que fai a comprobación | Que ten que pasar |
+|---|---|---|
+| 1 | Un arquivo que non é texto UTF-8, `version = 2`, un salto de liña e os bytes `0xFF` e LF, ao carón de `session.toml.4242.tmp` e `session.toml.17.tmp`, e de `session.toml.tmp`, `session.toml.12a.tmp` e `notas.txt`. O primeiro meiga. | A caixa di `Line 2, column 1: the file is not UTF-8 text` e o nome da copia, que ten os bytes do arquivo, e a data e a hora do arranque; os dous primeiros arquivos xa non están, e os outros tres seguen coma estaban; e, pechada a caixa, meiga garda a súa sesión nova: a versión 2, cos puntos por polgada da xanela, e unha tab do perfil por defecto, sen cartafol. |
+| 2 | Tres arquivos do usuario con nomes coma os das copias; e cinco arquivos estragados máis, un baleiro, un de 1 MiB e un byte, un que non é TOML, un cun ancho de 0 e un cunha clave que meiga non coñece, cada un co seu meiga. | Cada caixa di o seu problema, e cada arquivo vai á súa copia, cos seus bytes; despois, só quedan as tres copias máis novas, e os arquivos do usuario seguen coma estaban. |
+| 3 | Un arquivo da versión 3, cunha clave que este meiga non coñece, `layout`. | A caixa di que é dun meiga máis novo; o arquivo segue igual 3 s despois de pechala, e despois de pecharse a xanela; ningunha copia nova. |
+| 4 | Un cartafol no sitio de `session.toml`. | A caixa di que meiga non o puido ler, co erro 5 de Windows; o cartafol segue baleiro, e ningunha copia nova. |
+| 5 | Un arquivo cunha clave que meiga non coñece, que a comprobación ten aberto, deixando lelo pero non renomealo, ata que a caixa se pecha. | A caixa di o problema, e que meiga non puido gardar unha copia, co erro 32 de Windows; o arquivo segue igual, e ningunha copia nova. |
+| 6 | Un arquivo que non é texto UTF-8, e o `config.toml` co erro. | Unha soa caixa, cos problemas de `config.toml` primeiro, unha liña en branco e o da sesión, coa súa copia; meiga garda a súa sesión nova, e quedan as tres copias máis novas. |
+| 7 | Unha sesión da versión 1, en 72, 56, de 760 × 520, cunha tab no cartafol da comprobación. | Ningunha caixa; a xanela onde di o arquivo; e meiga gárdaa coma versión 2, cos puntos por polgada da xanela. |
+| 8 | Unha sesión gardada ao dobre dos puntos por polgada do monitor, en 64, 48, de 1200 × 900, cunha segunda tab en `/home/ana/web`, co persoal de Linux `/home/ana`. | Ningunha caixa; a xanela coa mesma esquina e o tamaño de `Get-ScaledSize`; e meiga gárdaa cos puntos do monitor e o tamaño novo, e a segunda tab, que nunca arrancou, co seu cartafol e o seu persoal de Linux. |
+
+Desde o paso 2, `Assert-Copies` mira tamén as copias que quedan: as tres máis novas, sen ningunha nova nos pasos 3, 4, 5 e 7.
+
+```powershell
+$process = $null
+$window = [IntPtr]::Zero
+$thread = [uint32]0
+$dpi = 96
+$processes = [Collections.Generic.List[Diagnostics.Process]]::new()
+try {
+```
+
+**Antes dos pasos.** `$process`, `$window`, `$thread`, `$dpi` e `$processes` créanse antes do `try`, porque os len as funcións e o `finally`: con `Set-StrictMode`, ler unha variábel que non existe sería un erro. `$processes` garda todos os meigas que arranca a comprobación, un cada vez, para que o `finally` remate o que aínda corra. `$dpi` empeza en 96, a escala do 100 %, ata que `Start-Meiga` le a da xanela. Sen `$attached` nin `$pointer`: esta comprobación nin comparte a entrada nin move o punteiro.
+
+```powershell
+    # 1. Over a file that is not UTF-8 text, next to files that meigas that
+    # ended abruptly left, and to others: meiga deletes the ones that it left,
+    # keeps the file as a copy, opens a new session, and says it once the
+    # window is on the screen; and then it writes the new session.
+    $leftovers = 'session.toml.4242.tmp', 'session.toml.17.tmp'
+    $others = 'session.toml.tmp', 'session.toml.12a.tmp', 'notas.txt'
+    foreach ($file in $leftovers + $others) {
+        [IO.File]::WriteAllText((Join-Path $meiga $file), $file, $utf8)
+    }
+    $notText = [byte[]]($utf8.GetBytes("version = 2`n") + [byte[]](0xFF, 0x0A))
+    [IO.File]::WriteAllBytes($session, $notText)
+    $what = 'Over a file that is not UTF-8 text'
+    $start = [DateTime]::Now
+    Start-Meiga
+    $dialog = Get-Dialog $what
+    $first = Get-NewCopy @() $notText $start ([DateTime]::Now) $what
+    Assert-Text $dialog "There is an error in $($session):`n`nLine 2, column 1: the file is not UTF-8 text`n`nmeiga kept the file as $first, next to it, and opened a new session." $what
+    foreach ($file in $leftovers) {
+        if ([IO.File]::Exists((Join-Path $meiga $file))) {
+            throw "$what, meiga left $file, which a meiga that ended abruptly left next to session.toml."
+        }
+    }
+    foreach ($file in $others) {
+        if ([IO.File]::ReadAllText((Join-Path $meiga $file)) -cne $file) {
+            throw "$what, $file, which meiga does not write, changed."
+        }
+    }
+    Close-Dialog $dialog
+    Wait-Session (Format-Session (Get-Placement) @(New-Tab)) "$what, once the message box closed"
+    Stop-Meiga $what
+    Write-Host "OK: over a file that is not UTF-8 text, meiga deletes the files that meigas that ended abruptly left next to it, and leaves the others; and, once the window is on the screen, a message box that it owns tells the problem, with its line and its column, and the copy of the file, with its bytes, $first; and meiga writes its new session in session.toml."
+```
+
+**1. Un arquivo que non é texto UTF-8** (decisións 1, 2 e 7), coma di o comentario.
+
+- **Os arquivos do carón.** A comprobación escribe ao carón de `session.toml` dous arquivos coma os que deixa un meiga que remata de golpe entre escribir o seu arquivo propio e poñelo no sitio de `session.toml`, `session.toml.<proceso>.tmp`, co número do proceso en cifras decimais, `4242` e `17`; e outros tres que meiga non escribe: `session.toml.tmp`, sen número, `session.toml.12a.tmp`, cun número que non é decimal, e `notas.txt`. Cada un ten coma texto o seu nome.
+- **O arquivo,** `$notText`: `version = 2`, un salto de liña, e os bytes `0xFF`, que non pode haber en UTF-8, e LF. `$start` é a hora de antes do arranque.
+- **A caixa.** Cando a xanela xa está na pantalla, `Get-Dialog` atopa a caixa, e `Get-NewCopy`, a copia, a única, coa hora desde `$start` ata despois da caixa, e os bytes de `$notText`. A caixa ten que dicir exactamente: `There is an error in`, a ruta de `session.toml` e dous puntos; unha liña en branco; o problema, `Line 2, column 1: the file is not UTF-8 text`, a liña e a columna do primeiro byte que non é UTF-8; outra liña en branco; e `meiga kept the file as`, o nome da copia e `, next to it, and opened a new session.` ([Código › meiga › `saver.rs`](meiga.md#cratesmeigasrcsaverrs)). Os de `config.toml` empezan por `There are errors in`: por iso estes empezan por `There is an error in`.
+- **Os arquivos propios** dos meigas que remataron de golpe xa non están: borrounos o meiga que colleu o arquivo, ao arrancar, antes de lelo, porque só el os escribe (decisión 7). Os outros tres seguen co seu texto: meiga só borra os que teñen o proceso en cifras.
+- **A sesión nova.** `Close-Dialog` pecha a caixa, e meiga garda a súa sesión en `session.toml`, que xa non está: a versión 2, coa xanela onde está e os seus puntos por polgada, a primeira tab activa, e unha tab do perfil por defecto, sen cartafol, porque cmd nunca o di (decisión 1). `Stop-Meiga` pecha a xanela.
+
+A liña `OK:` di o nome da copia.
+
+```powershell
+    # 2. Five more files with something wrong, of each kind, each one to its
+    # copy: only the three newest copies stay, and the files of the user whose
+    # names look like theirs stay as they were.
+    $alike = 'session.broken-notas.toml', 'session.broken-20000101-000000-x.toml', 'session.broken-20000101-000000.toml.bak'
+    foreach ($file in $alike) {
+        [IO.File]::WriteAllText((Join-Path $meiga $file), $file, $utf8)
+    }
+    $copies = [Collections.Generic.List[string]]::new()
+    $copies.Add($first)
+    $cases = @(
+        [pscustomobject]@{ What = 'Over an empty file'; Bytes = [byte[]]@(); Problem = '`version` is missing' }
+        [pscustomobject]@{ What = 'Over a file of 1 MiB and a byte'; Bytes = [byte[]]::new(1MB + 1); Problem = 'the file has more than 1 MiB' }
+        [pscustomobject]@{
+            What = 'Over a file that is not TOML'
+            Bytes = $utf8.GetBytes("version = 2`n[window`n")
+            Problem = 'Line 2, column 8: unclosed table, expected `]`'
+        }
+        [pscustomobject]@{
+            What = 'Over a file with a wrong value'
+            Bytes = $utf8.GetBytes("version = 2`n`n[window]`nx = 0`ny = 0`nwidth = 0`nheight = 480`nmaximized = false`n")
+            Problem = 'Line 6, column 9: `width` has to be from 1 to 4294967295, not 0'
+        }
+        [pscustomobject]@{
+            What = 'Over a file with an unknown key'
+            Bytes = $utf8.GetBytes("version = 2`ncolour = `"red`"`n")
+            Problem = 'Line 2, column 1: unknown key `colour`'
+        }
+    )
+    foreach ($case in $cases) {
+        [IO.File]::WriteAllBytes($session, $case.Bytes)
+        $start = [DateTime]::Now
+        Start-Meiga
+        $dialog = Get-Dialog $case.What
+        $copy = Get-NewCopy $copies $case.Bytes $start ([DateTime]::Now) $case.What
+        Assert-Text $dialog "There is an error in $($session):`n`n$($case.Problem)`n`nmeiga kept the file as $copy, next to it, and opened a new session." $case.What
+        $copies.Add($copy)
+        Close-Dialog $dialog
+        Stop-Meiga $case.What
+    }
+    Assert-Copies $copies[3..5] 'After six files with something wrong'
+    foreach ($file in $alike) {
+        if ([IO.File]::ReadAllText((Join-Path $meiga $file)) -cne $file) {
+            throw "After six files with something wrong, $file, which meiga did not make, changed."
+        }
+    }
+    Write-Host "OK: an empty file, one of more than 1 MiB, one that is not TOML, one with a wrong value and one with an unknown key go each one to its copy, with its bytes, and the message box tells each problem, with its line and its column; only the three newest copies stay, $(($copies[3..5]) -join ', '), and the files of the user whose names look like theirs stay as they were."
+```
+
+**2. Un arquivo estragado de cada tipo, e as tres copias que quedan** (decisión 1), coma di o comentario.
+
+- **Os arquivos do usuario.** Antes, a comprobación escribe ao carón tres arquivos con nomes coma os das copias, que meiga non fai: `session.broken-notas.toml`, sen data nin hora; `session.broken-20000101-000000-x.toml`, cunha letra no sitio do número; e `session.broken-20000101-000000.toml.bak`, que non remata en `.toml`. Os dous do ano 2000 serían as copias máis vellas, e as primeiras que borraría meiga, se as tomase por súas. Cada un ten coma texto o seu nome.
+- **Os cinco arquivos,** `$cases`, cada un co seu problema, coma o di `saved.rs` ([Código › meiga-core › `saved.rs`](meiga-core.md#cratesmeiga-coresrcsavedrs)): un baleiro, sen `version`, `` `version` is missing ``; un de 1 MiB e un byte, todos 0, `the file has more than 1 MiB`, sen liña nin columna, porque meiga non o le enteiro, só ata un byte máis de 1 MiB; un que non é TOML, cunha táboa sen pechar, `` Line 2, column 8: unclosed table, expected `]` ``, a mensaxe do crate `toml`, que a comprobación tamén fixa; un cun valor mal, un ancho de 0, `` Line 6, column 9: `width` has to be from 1 to 4294967295, not 0 ``; e un cunha clave que meiga non coñece, `` Line 2, column 1: unknown key `colour` ``.
+- **Cada un, co seu meiga.** A comprobación escribe o arquivo, arranca meiga, e mira a caixa e a copia, coma no paso 1, sen agardar pola sesión nova: a caixa ten que dicir o problema do arquivo e o nome da súa copia, que ten os seus bytes, tamén os 1 048 577 do segundo. Pecha a caixa e a xanela, e meiga, ao pecharse, garda a súa sesión nova en `session.toml`, que o arquivo seguinte substitúe.
+- **As copias que quedan.** Despois dos seis arquivos, só quedan as tres copias máis novas, as dos tres últimos: cada meiga que fai unha copia borra as máis vellas, e deixa a súa e as dúas máis novas das outras, pola súa data, a súa hora e o seu número. Os tres arquivos do usuario seguen co seu texto.
+
+A liña `OK:` di as tres copias que quedan. Se dous arranques caen no mesmo segundo, a copia do segundo leva `-2` despois da hora, e a dun terceiro, `-3`: `fs::rename` substitúe un destino que xa está, así que meiga mira antes se o nome está.
+
+```powershell
+    # 3. A file of a later version, of a newer meiga, with a key that this one
+    # does not know: meiga neither restores it nor writes over it.
+    $newer = $utf8.GetBytes("version = 3`n`n[window]`nx = 64`ny = 48`nwidth = 800`nheight = 600`nmaximized = false`nlayout = `"tiles`"`n")
+    [IO.File]::WriteAllBytes($session, $newer)
+    $what = 'Over a file of a newer meiga'
+    Start-Meiga
+    $dialog = Get-Dialog $what
+    Assert-Text $dialog "$session is of version 3, of a newer meiga: this one reads up to version 2.`n`nmeiga $left" $what
+    Close-Dialog $dialog
+    Start-Sleep -Seconds $quietSeconds
+    Assert-Kept $newer "$what, $quietSeconds s after the message box closed"
+    Stop-Meiga $what
+    Assert-Kept $newer "$what, once the window closed"
+    Assert-Copies $copies[3..5] $what
+    Write-Host 'OK: over a file of a later version, of a newer meiga, the message box tells it, and meiga neither restores it nor writes over it, also when its window closes.'
+```
+
+**3. Un arquivo dun meiga máis novo** (decisión 3), coma di o comentario. `$newer` é unha sesión da versión 3, cunha clave que este meiga non coñece, `layout`, en `[window]`. meiga le a versión antes das outras claves, e unha despois da 2 é dun meiga máis novo, que pode ter outras claves, así que non as mira ([Código › meiga-core › `saved.rs`](meiga-core.md#cratesmeiga-coresrcsavedrs)). A caixa ten que dicir exactamente: a ruta e `is of version 3, of a newer meiga: this one reads up to version 2.`, unha liña en branco, e `meiga left it as it is: it did not restore the session, and saves nothing of this window in it.` Pechada a caixa, e despois de `$quietSeconds`, o arquivo segue cos mesmos bytes; e tamén despois de pecharse a xanela, cando meiga gardaría por última vez: soltou o arquivo ao arrancar, e non garda nada nel. Ningunha copia nova: ao voltar ao meiga máis novo, a súa sesión segue alí.
+
+```powershell
+    # 4. A folder in the place of the file, which meiga cannot read: Windows
+    # denies the access (error 5).
+    Remove-Item -LiteralPath $session
+    $null = New-Item -ItemType Directory -Path $session
+    $what = 'Over a folder in the place of session.toml'
+    Start-Meiga
+    $dialog = Get-Dialog $what
+    Assert-Around $dialog "meiga could not read $($session): " '(os error 5)' "`n`nIt $left" $what
+    Close-Dialog $dialog
+    Start-Sleep -Seconds $quietSeconds
+    Stop-Meiga $what
+    if (-not [IO.Directory]::Exists($session) -or @(Get-ChildItem -LiteralPath $session -Force).Count -ne 0) {
+        throw "$what, meiga wrote something there."
+    }
+    Assert-Copies $copies[3..5] $what
+    Remove-Item -LiteralPath $session
+    Write-Host 'OK: over a folder in the place of session.toml, which meiga cannot read, the message box tells it, and meiga writes nothing.'
+```
+
+**4. Un cartafol no sitio do arquivo** (decisión 8), coma di o comentario. A comprobación borra `session.toml` e fai un cartafol co seu nome: Windows non deixa abrilo coma un arquivo, e nega o acceso, co erro 5 (`ERROR_ACCESS_DENIED`). A caixa ten que empezar por `meiga could not read`, a ruta e dous puntos, rematar nunha liña en branco e `It left it as it is: …`, e ter no medio `(os error 5)`, coma o escribe Rust despois do texto do erro, que depende da lingua de Windows (`Assert-Around`). Pechada a caixa, e despois de `$quietSeconds`, a comprobación pecha a xanela: o cartafol segue alí, baleiro, e ningunha copia nova. Despois bórrao.
+
+```powershell
+    # 5. A file with something wrong that another program keeps open, letting
+    # it be read but not renamed: Windows refuses the copy (error 32).
+    $unknown = $utf8.GetBytes("version = 2`ncolour = `"red`"`n")
+    [IO.File]::WriteAllBytes($session, $unknown)
+    $what = 'Over a file with something wrong that another program keeps open'
+    $open = [IO.File]::Open($session, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
+    try {
+        Start-Meiga
+        $dialog = Get-Dialog $what
+        Assert-Around $dialog "There is an error in $($session):`n`nLine 2, column 1: unknown key ``colour```n`nmeiga could not keep a copy of the file (" '(os error 32)' "), so it $left" $what
+        Close-Dialog $dialog
+    }
+    finally {
+        $open.Dispose()
+    }
+    Start-Sleep -Seconds $quietSeconds
+    Stop-Meiga $what
+    Assert-Kept $unknown "$what, once the window closed"
+    Assert-Copies $copies[3..5] $what
+    Write-Host 'OK: over a file with something wrong that another program keeps open without letting it be renamed, the message box tells it, and meiga writes nothing.'
+```
+
+**5. Un arquivo que outro programa ten aberto** (coma a decisión 8), coma di o comentario. `$unknown` é un arquivo cunha clave que meiga non coñece, `colour`. A comprobación ábreo para ler, compartíndoo só para ler (`FileShare.Read`): meiga pode lelo, pero non renomealo, coma cando outro programa, coma un antivirus, o ten aberto sen deixar borralo, e Windows refuga a renomeación co erro 32 (`ERROR_SHARING_VIOLATION`). A caixa ten que empezar polo problema, coma no paso 2, e `meiga could not keep a copy of the file (`, rematar en `), so it left it as it is: …`, e ter no medio `(os error 32)`: meiga nin restaura nin garda, e non toca o arquivo. O `finally` pecha o arquivo cando a caixa xa se pechou, tamén se algo falla: desde entón, meiga poderíao escribir. Pero, despois de `$quietSeconds` e de pecharse a xanela, o arquivo segue cos mesmos bytes, e ningunha copia nova: meiga soltou o arquivo ao arrancar.
+
+```powershell
+    # 6. With errors in config.toml too, one message box tells both, the
+    # ones of the configuration first.
+    [IO.File]::WriteAllBytes($session, $notText)
+    $what = 'With errors in config.toml, over a file that is not UTF-8 text'
+    $start = [DateTime]::Now
+    Start-Meiga $appdataWrong
+    $dialog = Get-Dialog $what
+    $copy = Get-NewCopy $copies $notText $start ([DateTime]::Now) $what
+    Assert-Text $dialog "$configProblems`n`nThere is an error in $($session):`n`nLine 2, column 1: the file is not UTF-8 text`n`nmeiga kept the file as $copy, next to it, and opened a new session." $what
+    $copies.Add($copy)
+    Close-Dialog $dialog
+    Wait-Session (Format-Session (Get-Placement) @(New-Tab)) "$what, once the message box closed"
+    Stop-Meiga $what
+    Assert-Copies $copies[4..6] $what
+    Write-Host 'OK: with errors in config.toml too, one message box tells both, the ones of the configuration first.'
+```
+
+**6. Tamén cos erros de `config.toml`** (decisión 2), coma di o comentario. A comprobación escribe outra vez o arquivo que non é UTF-8, e arranca meiga co outro `APPDATA`, o do `config.toml` co erro. Unha soa caixa ten que dicir os dous: `$configProblems`, os de `config.toml`, primeiro; unha liña en branco; e o da sesión, coa súa copia, coma no paso 1 ([Código › meiga › `app.rs`](meiga.md#cratesmeigasrcapprs)). Pechada a caixa, meiga garda a súa sesión nova, coma no paso 1: a clave que non coñece non cambia o perfil por defecto. Quedan as tres copias máis novas, coa nova.
+
+```powershell
+    # 7. A session of version 1, of meiga 7.1 and 7.2, without the dots per
+    # inch of the window, restores, without a message box; and meiga saves it
+    # as version 2, with them.
+    $older = New-Window 72 56 760 520
+    $tabs = @(New-Tab $work)
+    [IO.File]::WriteAllText($session, (Format-Session $older $tabs -Version 1), $utf8)
+    $what = 'Over a session of version 1'
+    Start-Meiga
+    Assert-NoDialog $what
+    Assert-Placement $older $what
+    $expected = Format-Session (Get-Placement) $tabs
+    Stop-Meiga $what
+    Wait-Session $expected "$what, once the window closed"
+    Assert-Copies $copies[4..6] $what
+    Write-Host 'OK: a session of version 1, of an older meiga, restores without a message box, and meiga saves it as version 2, with the dots per inch of the window.'
+```
+
+**7. Unha sesión da versión 1** (decisión 4), coma di o comentario. `$older` é a xanela, en 72, 56, de 760 × 520, sen `dpi`, que a versión 1 non ten; e `$tabs`, unha tab no cartafol da comprobación. A comprobación escribe a sesión coma a escribían meiga 7.1 e 7.2, coa versión 1, e arranca meiga: un segundo despois, non hai ningunha caixa (`Assert-NoDialog`), e a xanela está onde di a sesión, sen escalar. `$expected` é o que ten que gardar meiga, xa coa xanela aberta: a mesma sesión, da versión 2, coa xanela onde está e os seus puntos por polgada. Ao pecharse a xanela, meiga gárdaa así: le a 1, e escribe a 2. Ningunha copia nova.
+
+```powershell
+    # 8. A session saved at twice the dots per inch of the monitor opens with
+    # the same corner, and the size that keeps its client area in
+    # device-independent pixels. A tab with a folder of Linux, which waits,
+    # keeps its home folder of Linux, which meiga saves again.
+    $other = 2 * $dpi
+    $large = New-Window 64 48 1200 900 -Dpi $other
+    $tabs = @((New-Tab $work), (New-Tab '/home/ana/web' '/home/ana'))
+    [IO.File]::WriteAllText($session, (Format-Session $large $tabs), $utf8)
+    $what = "Over a session saved at $other dots per inch"
+    Start-Meiga
+    Assert-NoDialog $what
+    $width, $height = Get-ScaledSize $large.Width $large.Height $other $dpi
+    Assert-Placement (New-Window $large.X $large.Y $width $height) "$what, on a monitor of $dpi"
+    $expected = Format-Session (Get-Placement) $tabs
+    Stop-Meiga $what
+    Wait-Session $expected "$what, once the window closed"
+    Write-Host "OK: a session saved at $other dots per inch opens, on a monitor of $dpi, with the same corner, and the size that keeps its client area in device-independent pixels, $($large.Width) x $($large.Height) to $width x $height; and a tab with a folder of Linux keeps its home folder of Linux, which meiga saves again."
+}
+```
+
+**8. Unha sesión gardada noutros puntos por polgada** (decisións 5 e 6), coma di o comentario. `$other` é o dobre dos puntos por polgada do monitor, os da xanela do paso 7, e `$large`, a xanela, en 64, 48, de 1200 × 900, cos puntos de `$other`. A sesión ten dúas tabs: a primeira, a activa, no cartafol da comprobación; e a segunda, nun cartafol de Linux, `/home/ana/web`, co seu persoal de Linux, `/home/ana`, que agarda, coma unha tab de WSL restaurada.
+
+- **Ningunha caixa:** os puntos por polgada da sesión, o dobre dos do monitor, están entre 48 e 960, e o `home` vai cun cartafol de Linux.
+- **A xanela** está na mesma esquina, en 64, 48, e co tamaño de `Get-ScaledSize`, desde `$other` ata os puntos do monitor, os da xanela nova: o que lle dá meiga, para que a súa área de cliente garde o seu tamaño en píxeles independentes do dispositivo ([Código › meiga-win › `window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs)). meiga pon a xanela oculta co rectángulo da sesión, coma na 7.2, e, xa no seu monitor, cos seus puntos por polgada, ponlle o tamaño que ten que ter, coa mesma esquina, coma o Windows Terminal.
+- **O gardado.** `$expected` é a sesión que ten que gardar meiga: a xanela onde está, co tamaño novo e os puntos por polgada do monitor; e as dúas tabs coma viñeron, a segunda, que nunca arrancou, co seu cartafol e o seu `home`. Ao pecharse a xanela, meiga gárdaa así.
+
+A liña `OK:` di os puntos por polgada da sesión e os do monitor, e os dous tamaños.
+
+```powershell
+finally {
+    foreach ($meigaProcess in $processes) {
+        if (-not $meigaProcess.HasExited) {
+            # With the programs of its tabs, and their consoles.
+            try { $meigaProcess.Kill($true) }
+            catch { Write-Host "Could not end $exe and the programs of its tabs: $($_.Exception.Message)" }
+        }
+        $meigaProcess.Dispose()
+    }
+    $null = $api::SetThreadDpiAwarenessContext($previousDpi)
+    Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+}
+```
+
+O `finally` remata cada meiga que aínda corre, cos programas das súas tabs e as súas consolas (`Kill($true)`), e, se non pode, dío, e segue; libera os procesos; devolve o fío á súa escala; e borra o cartafol da comprobación, enteiro, coas configuracións, as sesións e as copias, pase o que pase. Sen entrada compartida que soltar nin punteiro que devolver.
+
+A CI executa este script en cada PR, despois de `check-restore.ps1`, no paso *Check the recovery of the session* (ver [Código › .github](github.md#empaquetar-e-comprobar-o-executábel)).
 
 ## `tools/terminal-sample.ps1`
 
@@ -36737,10 +37751,10 @@ A comprobación só funciona se Windows PowerShell 5.1 chega a executala, e iso 
    }
    ```
 
-`check-powershell.ps1` comproba as dúas cousas en todos os `.ps1` de `tools\`, incluídos os subcartafoles; desde a subfase 7.2, con [`check-restore.ps1`](#toolscheck-restoreps1), son 42. Na 2.7, con [`check-exit.ps1`](#toolscheck-exitps1), eran 28; na 2.8, con [`check-manytabs.ps1`](#toolscheck-manytabsps1), 29; na 2.9, con [`check-titlebar.ps1`](#toolscheck-titlebarps1), 30; na 3.3, con [`check-rename.ps1`](#toolscheck-renameps1), 31; na 4.2, con [`check-shell.ps1`](#toolscheck-shellps1), 32; na 4.4, con [`check-bash.ps1`](#toolscheck-bashps1), 33; na 4.5, con [`check-state.ps1`](#toolscheck-stateps1), 34; na 5.2, con [`check-explorer.ps1`](#toolscheck-explorerps1), 35; na 5.7, con [`perf/measure-explorer.ps1`](perf.md#toolsperfmeasure-explorerps1), 36; na 6.2, con [`check-groups.ps1`](#toolscheck-groupsps1), 37; na 6.3, con [`check-groupmenu.ps1`](#toolscheck-groupmenups1), 38; na 6.4, con [`check-tabdrag.ps1`](#toolscheck-tabdragps1), 39; na 6.5, con [`check-groupdrag.ps1`](#toolscheck-groupdragps1), 40; e na 7.1, con [`check-session.ps1`](#toolscheck-sessionps1), 41:
+`check-powershell.ps1` comproba as dúas cousas en todos os `.ps1` de `tools\`, incluídos os subcartafoles; desde a subfase 7.3, con [`check-recovery.ps1`](#toolscheck-recoveryps1), son 43. Na 2.7, con [`check-exit.ps1`](#toolscheck-exitps1), eran 28; na 2.8, con [`check-manytabs.ps1`](#toolscheck-manytabsps1), 29; na 2.9, con [`check-titlebar.ps1`](#toolscheck-titlebarps1), 30; na 3.3, con [`check-rename.ps1`](#toolscheck-renameps1), 31; na 4.2, con [`check-shell.ps1`](#toolscheck-shellps1), 32; na 4.4, con [`check-bash.ps1`](#toolscheck-bashps1), 33; na 4.5, con [`check-state.ps1`](#toolscheck-stateps1), 34; na 5.2, con [`check-explorer.ps1`](#toolscheck-explorerps1), 35; na 5.7, con [`perf/measure-explorer.ps1`](perf.md#toolsperfmeasure-explorerps1), 36; na 6.2, con [`check-groups.ps1`](#toolscheck-groupsps1), 37; na 6.3, con [`check-groupmenu.ps1`](#toolscheck-groupmenups1), 38; na 6.4, con [`check-tabdrag.ps1`](#toolscheck-tabdragps1), 39; na 6.5, con [`check-groupdrag.ps1`](#toolscheck-groupdragps1), 40; na 7.1, con [`check-session.ps1`](#toolscheck-sessionps1), 41; e na 7.2, con [`check-restore.ps1`](#toolscheck-restoreps1), 42:
 
 ```text
-OK: the 42 scripts ask for PowerShell 7, and Windows PowerShell 5.1 shows how to run them.
+OK: the 43 scripts ask for PowerShell 7, and Windows PowerShell 5.1 shows how to run them.
 ```
 
 | Comprobación | Como |
