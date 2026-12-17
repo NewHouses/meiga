@@ -34,7 +34,7 @@
 use std::mem;
 use std::ops::Range;
 
-use unicode_width::UnicodeWidthChar;
+use unicode_segmentation::UnicodeSegmentation;
 
 use super::{coord, scale};
 use crate::explorer::path::{self, THIS_PC};
@@ -660,8 +660,9 @@ impl Scroll {
     }
 }
 
-/// `text` in lines of `columns` cells at most, broken at the spaces, and a
-/// word that does not fit in a line wherever it has to, with a character at
+/// `text` in lines of `columns` cells at most, as [`text::cells`] gives
+/// them, broken at the spaces, and a word that does not fit in a line
+/// wherever it has to, between two grapheme clusters, with a cluster at
 /// least in each line; without the spaces where it breaks.
 pub fn wrap(text: &str, columns: usize) -> Vec<&str> {
     let mut lines = Vec::new();
@@ -670,13 +671,13 @@ pub fn wrap(text: &str, columns: usize) -> Vec<&str> {
         let mut width = 0;
         let mut end = rest.len();
         let mut space = None;
-        for (at, c) in rest.char_indices() {
-            let cells = c.width().unwrap_or(0);
+        for (at, cluster) in rest.grapheme_indices(true) {
+            let cells = text::width(cluster);
             if width + cells > columns {
                 end = at;
                 break;
             }
-            if c == ' ' {
+            if cluster == " " {
                 space = Some(at);
             }
             width += cells;
@@ -690,8 +691,8 @@ pub fn wrap(text: &str, columns: usize) -> Vec<&str> {
         } else {
             match space {
                 Some(space) if space > 0 => space,
-                // The first character, at least.
-                _ => end.max(rest.chars().next().map_or(1, char::len_utf8)),
+                // The first cluster, at least.
+                _ => end.max(rest.graphemes(true).next().map_or(1, str::len)),
             }
         };
         lines.push(rest[..cut].trim_end_matches(' '));

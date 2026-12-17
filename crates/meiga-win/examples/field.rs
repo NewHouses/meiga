@@ -19,9 +19,10 @@
 //! it has a selection of its own; meiga pastes with Ctrl+V and
 //! Ctrl+Shift+V, and copies with Ctrl+C and Ctrl+Shift+C while it has a
 //! selection. They type what they paste, as keys. So F5 also asks the field
-//! to paste the clipboard. The field shows the characters without width,
-//! such as a combining accent, as meiga draws them until subphase 8.1:
-//! without a cell. The line under it names them by their code point.
+//! to paste the clipboard. The field shows each grapheme cluster in the
+//! cells that meiga gives it (ADR 0052): a combining accent goes with its
+//! letter, and a character without width at the start takes no cell. The
+//! line under it names the characters without width by their code point.
 
 use std::env;
 use std::error::Error;

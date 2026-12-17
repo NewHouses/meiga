@@ -336,6 +336,16 @@ fn messages_break_at_the_spaces() {
     assert_eq!(wrap("日本語", 4), ["日本", "語"]);
     assert_eq!(wrap("日本", 1), ["日", "本"]);
     assert_eq!(wrap("ab", 0), ["a", "b"]);
+    // By grapheme clusters, with the cells of the terminal: never between
+    // a letter and its accent, nor inside an emoji.
+    assert_eq!(
+        wrap("e\u{301}e\u{301}e\u{301}", 2),
+        ["e\u{301}e\u{301}", "e\u{301}"]
+    );
+    assert_eq!(wrap("a\u{2764}\u{FE0F}", 2), ["a", "\u{2764}\u{FE0F}"]);
+    let thumb = "\u{1F44D}\u{1F3FD}";
+    assert_eq!(wrap(&format!("{thumb}{thumb}"), 3), [thumb, thumb]);
+    assert_eq!(wrap(thumb, 1), [thumb]);
 }
 
 #[test]
