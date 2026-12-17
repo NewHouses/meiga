@@ -249,12 +249,12 @@ fn slot(
     }
     match c {
         CellChar::Blank => None,
-        CellChar::Narrow(character) => Some(glyphs.insert(c, style, |coverage| {
+        CellChar::Narrow(grapheme) => Some(glyphs.insert(c, style, |coverage| {
             // A glyph that cannot be rasterized stays blank, until the cache
             // drops it.
-            let _ = typeface.rasterize(character, 1, coverage);
+            let _ = typeface.rasterize(grapheme.first(), 1, coverage);
         })),
-        CellChar::WideLeft(character) | CellChar::WideRight(character) => {
+        CellChar::WideLeft(grapheme) | CellChar::WideRight(grapheme) => {
             // The two halves are one glyph: it is rasterized once, in two
             // cells, and both halves go to the cache, because the other one
             // is usually drawn right after.
@@ -262,7 +262,7 @@ fn slot(
             let width = cell.width as usize;
             wide.clear();
             wide.resize(2 * cell.area() as usize, 0);
-            let _ = typeface.rasterize(character, 2, wide);
+            let _ = typeface.rasterize(grapheme.first(), 2, wide);
             let wide = &*wide;
             let half = |right: bool| {
                 move |coverage: &mut [u8]| {
@@ -276,9 +276,9 @@ fn slot(
             // one that stays valid.
             let right = matches!(c, CellChar::WideRight(_));
             let other = if right {
-                CellChar::WideLeft(character)
+                CellChar::WideLeft(grapheme)
             } else {
-                CellChar::WideRight(character)
+                CellChar::WideRight(grapheme)
             };
             glyphs.insert(other, style, half(!right));
             Some(glyphs.insert(c, style, half(right)))
@@ -420,7 +420,7 @@ mod tests {
         let mut font = font();
         let cell = font.cell();
         let size = Size::new(cell.width, cell.height);
-        let row = [CellChar::Narrow('M')];
+        let row = [CellChar::Narrow('M'.into())];
         let ink = |pixels: &[u32]| pixels.iter().filter(|&&p| p != pixel(BACKGROUND)).count();
         let mut draw_in = |style| {
             draw(size, |canvas| {

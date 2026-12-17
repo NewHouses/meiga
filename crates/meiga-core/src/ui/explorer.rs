@@ -552,6 +552,10 @@ pub struct Header {
     pub crumbs: Vec<Crumb>,
     /// Whether This PC goes there: not if the path is This PC.
     pub this_pc: bool,
+    /// The generation of the table of clusters of the cells
+    /// ([`text::clusters_generation`]): once it is emptied, the header has
+    /// to be made again.
+    pub generation: u32,
 }
 
 impl Header {
@@ -560,6 +564,7 @@ impl Header {
     pub fn new(path: &str, columns: usize) -> Self {
         let mut header = Self {
             this_pc: path != THIS_PC,
+            generation: text::clusters_generation(),
             ..Self::default()
         };
         if path == THIS_PC {

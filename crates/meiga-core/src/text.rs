@@ -1,63 +1,301 @@
-//! Text as cells of a grid: which characters take one cell, which take two,
-//! and which take none.
+//! Text as cells of a grid: which grapheme clusters take one cell, which
+//! take two, and which take none (ADR 0052).
+//!
+//! A cell names its cluster with a [`Grapheme`]: the character itself, or,
+//! for a cluster of several, its number in the table of clusters of its
+//! thread, which keeps up to [`MAX_CLUSTERS`] of them. The thread of the
+//! window, which copies the screens and draws, empties the table when it is
+//! full ([`renew_clusters`]), before a frame; the cells of the clusters of
+//! before are then made again. Each time, the clusters get other numbers:
+//! one of before never names one of after, not even in a cache.
 
-use unicode_width::UnicodeWidthChar;
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::fmt;
+use std::rc::Rc;
+
+use unicode_segmentation::UnicodeSegmentation;
+
+use crate::grapheme;
+
+/// The most clusters of several characters that the table of a thread
+/// keeps (ADR 0052): with [`MAX_CLUSTER`] characters each, less than 1 MB
+/// at most. A program that writes so many different ones does it on
+/// purpose.
+pub const MAX_CLUSTERS: usize = 4096;
+
+/// The most characters of a cluster that a cell keeps (ADR 0052): the ones
+/// after are not kept, but they still count for its width.
+pub const MAX_CLUSTER: usize = 32;
+
+/// The first number of a cluster: the ones below are characters.
+const FIRST_CLUSTER: u32 = 0x11_0000;
+
+/// How many times the table can be emptied before the numbers of the
+/// clusters repeat: as many as fit after [`FIRST_CLUSTER`], with
+/// [`MAX_CLUSTERS`] numbers each time.
+const GENERATIONS: u32 = (((1 << 32) - FIRST_CLUSTER as u64) / MAX_CLUSTERS as u64) as u32;
+
+/// What a cell shows: a character, or a grapheme cluster of several, by its
+/// number in the table of clusters of its thread.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Grapheme(u32);
+
+/// The ellipsis that ends a text that does not fit.
+const ELLIPSIS: Grapheme = Grapheme::char('…');
+
+impl Grapheme {
+    /// The character `c`, alone.
+    pub const fn char(c: char) -> Self {
+        Self(c as u32)
+    }
+
+    /// The cluster of the characters of `text`, at most its first
+    /// [`MAX_CLUSTER`] ones: that character, if it is one, and a space, if
+    /// it has none. If the table of clusters is full and does not have it,
+    /// its first character, until the table is emptied.
+    pub fn new(text: &str) -> Self {
+        let mut chars = text.chars();
+        let Some(first) = chars.next() else {
+            return Self::char(' ');
+        };
+        if chars.next().is_none() {
+            return Self::char(first);
+        }
+        let end = text
+            .char_indices()
+            .nth(MAX_CLUSTER)
+            .map_or(text.len(), |(at, _)| at);
+        CLUSTERS
+            .with_borrow_mut(|clusters| clusters.number(&text[..end]))
+            .map_or(Self::char(first), Self)
+    }
+
+    /// The character, if it is one.
+    pub fn as_char(self) -> Option<char> {
+        char::from_u32(self.0)
+    }
+
+    /// Whether it is a cluster of several characters.
+    pub const fn is_cluster(self) -> bool {
+        self.0 >= FIRST_CLUSTER
+    }
+
+    /// A number that only this grapheme has in its thread: a cluster of
+    /// another generation of the table has another one.
+    pub const fn id(self) -> u32 {
+        self.0
+    }
+
+    /// Calls `f` with its characters. A cluster that the table no longer
+    /// has, because it was emptied, is the replacement character.
+    pub fn with_text<R>(self, f: impl FnOnce(&str) -> R) -> R {
+        if let Some(c) = self.as_char() {
+            return f(c.encode_utf8(&mut [0; 4]));
+        }
+        // Out of the table, which `f` can use.
+        let text = CLUSTERS.with_borrow(|clusters| clusters.text(self.0));
+        f(text.as_deref().unwrap_or("\u{FFFD}"))
+    }
+
+    /// Its first character.
+    pub fn first(self) -> char {
+        match self.as_char() {
+            Some(c) => c,
+            None => self.with_text(|text| text.chars().next().unwrap_or('\u{FFFD}')),
+        }
+    }
+
+    /// Adds its characters to `out`.
+    pub fn push_to(self, out: &mut String) {
+        self.with_text(|text| out.push_str(text));
+    }
+}
+
+impl From<char> for Grapheme {
+    fn from(c: char) -> Self {
+        Self::char(c)
+    }
+}
+
+impl fmt::Debug for Grapheme {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self.as_char() {
+            Some(c) => write!(f, "{c:?}"),
+            None => self.with_text(|text| write!(f, "{text:?}")),
+        }
+    }
+}
+
+/// The clusters of several characters that the cells of a thread name, and
+/// how many times the table was emptied.
+#[derive(Default)]
+struct Clusters {
+    texts: Vec<Rc<str>>,
+    numbers: HashMap<Rc<str>, u32>,
+    generation: u32,
+}
+
+impl Clusters {
+    /// The first number of the clusters of this generation.
+    fn first(&self) -> u32 {
+        // At most FIRST_CLUSTER + (GENERATIONS - 1) * MAX_CLUSTERS, which
+        // leaves room for MAX_CLUSTERS numbers before u32::MAX.
+        FIRST_CLUSTER + (self.generation % GENERATIONS) * MAX_CLUSTERS as u32
+    }
+
+    /// The number of `text`, which it gets now if the table does not have
+    /// it yet, or `None` if the table is full.
+    fn number(&mut self, text: &str) -> Option<u32> {
+        if let Some(&number) = self.numbers.get(text) {
+            return Some(number);
+        }
+        if self.texts.len() == MAX_CLUSTERS {
+            return None;
+        }
+        // Less than MAX_CLUSTERS, which fits in a u32.
+        let number = self.first() + self.texts.len() as u32;
+        let text: Rc<str> = text.into();
+        self.texts.push(Rc::clone(&text));
+        self.numbers.insert(text, number);
+        Some(number)
+    }
+
+    /// The text of the cluster with `number`, if it is one of this
+    /// generation.
+    fn text(&self, number: u32) -> Option<Rc<str>> {
+        let index = number.checked_sub(self.first())?;
+        self.texts.get(index as usize).cloned()
+    }
+}
+
+thread_local! {
+    static CLUSTERS: RefCell<Clusters> = RefCell::default();
+}
+
+/// How many times the table of clusters of this thread was emptied: the
+/// cells made with another generation name clusters that it no longer has.
+pub fn clusters_generation() -> u32 {
+    CLUSTERS.with_borrow(|clusters| clusters.generation)
+}
+
+/// Whether the table of clusters of this thread is full: a new cluster
+/// does not get a number, and is shown as its first character, until the
+/// table is emptied.
+pub fn clusters_full() -> bool {
+    CLUSTERS.with_borrow(|clusters| clusters.texts.len() == MAX_CLUSTERS)
+}
+
+/// Empties the table of clusters of this thread if it is full, so that the
+/// next clusters get a number. Returns whether it did: the cells that name
+/// its clusters have to be made again.
+pub fn renew_clusters() -> bool {
+    CLUSTERS.with_borrow_mut(|clusters| {
+        if clusters.texts.len() < MAX_CLUSTERS {
+            return false;
+        }
+        clusters.texts.clear();
+        clusters.numbers.clear();
+        clusters.generation = clusters.generation.wrapping_add(1);
+        true
+    })
+}
 
 /// What a cell of the grid shows.
 ///
-/// A character that takes two cells, such as most CJK ideographs, is split
-/// in two halves, so that each cell can be drawn on its own: when only one of
-/// the two changes, only that one is drawn again.
+/// A cluster that takes two cells, such as most CJK ideographs and emoji,
+/// is split in two halves, so that each cell can be drawn on its own: when
+/// only one of the two changes, only that one is drawn again.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum CellChar {
     /// Only the background, as a space.
     #[default]
     Blank,
-    /// A character that takes this cell.
-    Narrow(char),
-    /// The left half of a character that takes this cell and the next one.
-    WideLeft(char),
-    /// The right half of a character that takes the previous cell and this
+    /// A cluster that takes this cell.
+    Narrow(Grapheme),
+    /// The left half of a cluster that takes this cell and the next one.
+    WideLeft(Grapheme),
+    /// The right half of a cluster that takes the previous cell and this
     /// one.
-    WideRight(char),
+    WideRight(Grapheme),
+}
+
+impl CellChar {
+    /// The cluster that the cell shows, if it is not blank.
+    pub const fn grapheme(self) -> Option<Grapheme> {
+        match self {
+            CellChar::Blank => None,
+            CellChar::Narrow(grapheme)
+            | CellChar::WideLeft(grapheme)
+            | CellChar::WideRight(grapheme) => Some(grapheme),
+        }
+    }
+
+    /// Adds what the cell shows to `out`: a space, if it is blank, and the
+    /// characters of a wide cluster with its left half.
+    pub fn push_to(self, out: &mut String) {
+        match self {
+            CellChar::Blank => out.push(' '),
+            CellChar::Narrow(grapheme) | CellChar::WideLeft(grapheme) => grapheme.push_to(out),
+            CellChar::WideRight(_) => {}
+        }
+    }
+}
+
+/// The cells of a grapheme cluster of the interface: the ones that the
+/// terminal gives it ([`grapheme::cluster_width`]), or none for a control
+/// character, which is not shown.
+fn cluster_cells(cluster: &str) -> u8 {
+    if cluster.starts_with(char::is_control) {
+        0
+    } else {
+        grapheme::cluster_width(cluster)
+    }
 }
 
 /// The cells of `text`, one after the other.
 ///
-/// The width of each character is the one that `unicode-width` gives, which
-/// is the one that `alacritty_terminal` uses for the grid of the terminal.
-/// Control characters and the characters without width (such as combining
-/// accents) take no cell: joining them to the previous character, as part of
-/// a grapheme, comes in subphase 8.1. Precomposed letters, such as `á`, are a
-/// single character.
+/// The text is split in grapheme clusters by UAX #29, as the caret of a
+/// text field moves (ADR 0030), and each cluster takes the cells that the
+/// terminal gives it ([`grapheme::cluster_width`]): one, two, or none, as a
+/// combining accent at the start; and a control character, none, as it is
+/// not shown.
 pub fn cells(text: &str) -> impl Iterator<Item = CellChar> + '_ {
-    text.chars().flat_map(|c| {
-        let (first, second) = match c.width() {
-            Some(1) if c == ' ' => (Some(CellChar::Blank), None),
-            Some(1) => (Some(CellChar::Narrow(c)), None),
-            Some(2) => (Some(CellChar::WideLeft(c)), Some(CellChar::WideRight(c))),
+    text.graphemes(true).flat_map(|cluster| {
+        let (first, second) = match cluster_cells(cluster) {
+            1 if cluster == " " => (Some(CellChar::Blank), None),
+            1 => (Some(CellChar::Narrow(Grapheme::new(cluster))), None),
+            2 => {
+                let grapheme = Grapheme::new(cluster);
+                (
+                    Some(CellChar::WideLeft(grapheme)),
+                    Some(CellChar::WideRight(grapheme)),
+                )
+            }
             _ => (None, None),
         };
         first.into_iter().chain(second)
     })
 }
 
-/// How many cells `text` takes.
+/// How many cells `text` takes, as [`cells`] gives them.
 pub fn width(text: &str) -> usize {
-    cells(text).count()
+    text.graphemes(true)
+        .map(|cluster| usize::from(cluster_cells(cluster)))
+        .sum()
 }
 
-/// The byte offset in `text` of the character of each of its cells, as
-/// [`cells`] gives them: twice for a character that takes two cells, and
-/// never for one that takes none.
+/// The byte offset in `text` of the cluster of each of its cells, as
+/// [`cells`] gives them: twice for a cluster that takes two cells, and never
+/// for one that takes none.
 pub fn offsets(text: &str) -> impl Iterator<Item = usize> + '_ {
-    text.char_indices()
-        .flat_map(|(at, c)| std::iter::repeat_n(at, c.width().unwrap_or_default()))
+    text.grapheme_indices(true)
+        .flat_map(|(at, cluster)| std::iter::repeat_n(at, usize::from(cluster_cells(cluster))))
 }
 
 /// Puts in `out` the cells of `text` that fit in `columns`: all of them, if
 /// they fit, and otherwise the first ones and an ellipsis (`…`) in the last
-/// cell. A wide character whose two halves do not both fit before the
+/// cell. A wide cluster whose two halves do not both fit before the
 /// ellipsis is left out.
 pub fn fit(text: &str, columns: usize, out: &mut Vec<CellChar>) {
     out.clear();
@@ -70,15 +308,14 @@ pub fn fit(text: &str, columns: usize, out: &mut Vec<CellChar>) {
         out.pop();
     }
     if columns > 0 {
-        out.push(CellChar::Narrow('…'));
+        out.push(CellChar::Narrow(ELLIPSIS));
     }
 }
 
 /// Puts in `out` the cells of `text` that fit in `columns`, from its end:
 /// all of them, if they fit, and otherwise an ellipsis (`…`) in the first
 /// cell and the last ones, as a path whose start does not fit. A wide
-/// character whose two halves do not both fit after the ellipsis is left
-/// out.
+/// cluster whose two halves do not both fit after the ellipsis is left out.
 pub fn fit_end(text: &str, columns: usize, out: &mut Vec<CellChar>) {
     out.clear();
     out.extend(cells(text));
@@ -94,7 +331,20 @@ pub fn fit_end(text: &str, columns: usize, out: &mut Vec<CellChar>) {
         start += 1;
     }
     out.drain(..start);
-    out.insert(0, CellChar::Narrow('…'));
+    out.insert(0, CellChar::Narrow(ELLIPSIS));
+}
+
+/// `text`, cut to its first `limit` grapheme clusters, the last of them an
+/// ellipsis (`…`), if it has more.
+pub fn elide(text: &str, limit: usize) -> String {
+    let clusters = text.graphemes(true);
+    if clusters.clone().nth(limit).is_none() {
+        return text.to_owned();
+    }
+    clusters
+        .take(limit.saturating_sub(1))
+        .chain(["…"])
+        .collect()
 }
 
 #[cfg(test)]
@@ -105,56 +355,140 @@ mod tests {
         cells(text).collect()
     }
 
+    fn text_of(cells: &[CellChar]) -> String {
+        let mut text = String::new();
+        for cell in cells {
+            cell.push_to(&mut text);
+        }
+        text
+    }
+
+    fn narrow(c: char) -> CellChar {
+        CellChar::Narrow(c.into())
+    }
+
     #[test]
     fn letters_take_one_cell_and_spaces_are_blank() {
         assert_eq!(
             layout("a ñ€"),
-            [
-                CellChar::Narrow('a'),
-                CellChar::Blank,
-                CellChar::Narrow('ñ'),
-                CellChar::Narrow('€'),
-            ]
+            [narrow('a'), CellChar::Blank, narrow('ñ'), narrow('€')]
         );
     }
 
     #[test]
     fn wide_characters_take_two_cells() {
+        let ideograph = Grapheme::char('中');
+        let face = Grapheme::char('😀');
         assert_eq!(
             layout("中a😀"),
             [
-                CellChar::WideLeft('中'),
-                CellChar::WideRight('中'),
-                CellChar::Narrow('a'),
-                CellChar::WideLeft('😀'),
-                CellChar::WideRight('😀'),
+                CellChar::WideLeft(ideograph),
+                CellChar::WideRight(ideograph),
+                narrow('a'),
+                CellChar::WideLeft(face),
+                CellChar::WideRight(face),
             ]
         );
         assert_eq!(width("日本語 abc"), 10);
     }
 
     #[test]
-    fn control_and_zero_width_characters_take_no_cell() {
-        // "e" followed by a combining acute accent, a tab and a zero-width
-        // space.
-        assert_eq!(
-            layout("e\u{301}\t\u{200b}x"),
-            [CellChar::Narrow('e'), CellChar::Narrow('x'),]
-        );
-        assert_eq!(width(""), 0);
+    fn a_cluster_of_several_characters_takes_its_cells_together() {
+        // "e" and a combining acute accent; a thumb with a skin tone; a
+        // family; a heart with VS16; and a flag.
+        let text = "e\u{301}\u{1F44D}\u{1F3FD}\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}\u{2764}\u{FE0F}\u{1F1EC}\u{1F1F1}";
+        let cells = layout(text);
+        assert_eq!(cells.len(), 9);
+        assert!(matches!(cells[0], CellChar::Narrow(grapheme) if grapheme.is_cluster()));
+        for pair in cells[1..].chunks(2) {
+            let [CellChar::WideLeft(left), CellChar::WideRight(right)] = pair else {
+                panic!("{pair:?}");
+            };
+            assert_eq!(left, right);
+            assert!(left.is_cluster());
+        }
+        assert_eq!(text_of(&cells), text);
+        assert_eq!(width(text), 9);
+        assert_eq!(cells[1].grapheme().map(Grapheme::first), Some('\u{1F44D}'));
     }
 
     #[test]
-    fn each_cell_has_the_offset_of_its_character() {
+    fn control_characters_and_lone_accents_take_no_cell() {
+        // A combining accent at the start, a tab and a zero-width space.
+        assert_eq!(layout("\u{301}\t\u{200b}x"), [narrow('x')]);
+        assert_eq!(width(""), 0);
+        // A combining accent after a space shows on it.
+        let cells = layout(" \u{301}");
+        assert_eq!(cells.len(), 1);
+        assert_eq!(text_of(&cells), " \u{301}");
+    }
+
+    #[test]
+    fn each_cell_has_the_offset_of_its_cluster() {
         assert_eq!(offsets("a 中b").collect::<Vec<_>>(), [0, 1, 2, 2, 5]);
         assert_eq!(offsets("e\u{301}\t\u{200b}x").collect::<Vec<_>>(), [0, 7]);
-        for text in ["a 中b", "e\u{301}x", "😀z", ""] {
+        for text in ["a 中b", "e\u{301}x", "😀z", "\u{1F44D}\u{1F3FD}", ""] {
             assert_eq!(offsets(text).count(), cells(text).count(), "{text}");
+            assert_eq!(width(text), cells(text).count(), "{text}");
         }
     }
 
+    #[test]
+    fn the_same_cluster_gets_the_same_number() {
+        let first = Grapheme::new("e\u{301}");
+        assert_eq!(Grapheme::new("e\u{301}"), first);
+        assert_ne!(Grapheme::new("a\u{301}"), first);
+        assert_eq!(Grapheme::new("a"), Grapheme::char('a'));
+        assert_eq!(Grapheme::new(""), Grapheme::char(' '));
+        assert_eq!(format!("{first:?}"), format!("{:?}", "e\u{301}"));
+        assert_eq!(format!("{:?}", Grapheme::char('a')), "'a'");
+        assert_eq!(first.as_char(), None);
+        assert_eq!(Grapheme::char('a').as_char(), Some('a'));
+    }
+
+    #[test]
+    fn a_cluster_keeps_its_first_characters() {
+        let accents: String = std::iter::repeat_n('\u{301}', 40).collect();
+        let grapheme = Grapheme::new(&format!("e{accents}"));
+        grapheme.with_text(|text| assert_eq!(text.chars().count(), MAX_CLUSTER));
+    }
+
+    #[test]
+    fn the_text_of_a_cluster_can_make_another_one() {
+        let accented = Grapheme::new("e\u{301}");
+        let longer = accented.with_text(|text| Grapheme::new(&format!("{text}\u{323}")));
+        assert_eq!(longer, Grapheme::new("e\u{301}\u{323}"));
+        assert_eq!(longer.first(), 'e');
+    }
+
+    #[test]
+    fn a_full_table_gives_the_first_character_until_it_is_emptied() {
+        // On a thread of its own, with a table of its own.
+        std::thread::spawn(|| {
+            assert!(!renew_clusters());
+            let kept = Grapheme::new("e\u{301}");
+            for n in 1..MAX_CLUSTERS {
+                let text = format!("{}\u{301}", char::from_u32(0x4E00 + n as u32).unwrap());
+                assert!(Grapheme::new(&text).is_cluster());
+            }
+            // Full: a new one is its first character, and the ones that it
+            // has keep their number.
+            assert_eq!(Grapheme::new("o\u{301}"), Grapheme::char('o'));
+            assert_eq!(Grapheme::new("e\u{301}"), kept);
+            let generation = clusters_generation();
+            assert!(renew_clusters());
+            assert_eq!(clusters_generation(), generation + 1);
+            // The clusters of before are gone, and the new ones get a number.
+            assert_eq!(kept.first(), '\u{FFFD}');
+            assert!(Grapheme::new("o\u{301}").is_cluster());
+            assert!(!renew_clusters());
+        })
+        .join()
+        .unwrap();
+    }
+
     fn fitted(text: &str, columns: usize) -> Vec<CellChar> {
-        let mut out = vec![CellChar::Narrow('z')];
+        let mut out = vec![narrow('z')];
         fit(text, columns, &mut out);
         out
     }
@@ -174,10 +508,35 @@ mod tests {
         // A wide character that would lose its right half is left out.
         assert_eq!(fitted("a中文", 4), layout("a中…"));
         assert_eq!(fitted("a中文", 3), layout("a…"));
+        // A cluster is cut whole.
+        assert_eq!(fitted("ae\u{301}\u{301}b", 2), layout("a…"));
+        assert_eq!(fitted("a\u{1F44D}\u{1F3FD}b", 3), layout("a…"));
+    }
+
+    #[test]
+    fn text_longer_than_the_limit_ends_in_an_ellipsis() {
+        assert_eq!(elide("abc", 3), "abc");
+        assert_eq!(elide("abcd", 3), "ab…");
+        assert_eq!(elide("ñandú", 5), "ñandú");
+        assert_eq!(elide("ñandús", 5), "ñand…");
+        assert_eq!(elide("", 30), "");
+        assert_eq!(elide("ab", 0), "…");
+        // By clusters, not characters.
+        let thumb = "\u{1F44D}\u{1F3FD}";
+        let family = "\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}";
+        assert_eq!(
+            elide(&format!("a{family}{thumb}"), 3),
+            format!("a{family}{thumb}")
+        );
+        assert_eq!(
+            elide(&format!("{thumb}{thumb}{thumb}"), 2),
+            format!("{thumb}…")
+        );
+        assert_eq!(elide("e\u{301}e\u{301}e\u{301}", 2), "e\u{301}…");
     }
 
     fn fitted_end(text: &str, columns: usize) -> Vec<CellChar> {
-        let mut out = vec![CellChar::Narrow('z')];
+        let mut out = vec![narrow('z')];
         fit_end(text, columns, &mut out);
         out
     }

@@ -145,7 +145,7 @@ fn the_spinner_only_changes_what_it_draws_again() {
     let row = &shown.cells[0];
     assert!(matches!(
         row[0].char,
-        CellChar::Narrow('\u{2800}'..='\u{28ff}')
+        CellChar::Narrow(grapheme) if matches!(grapheme.as_char(), Some('\u{2800}'..='\u{28ff}'))
     ));
     assert!(matches!(row[0].fg, Color::Indexed(16..=231)));
     assert!(shown.text[0].ends_with(" Thinking (3 s)"));
@@ -172,8 +172,8 @@ fn the_ai_answer_keeps_its_text_and_colours() {
         "💡 On a big tree, the first run is slow because the disk is cold. The"
     );
     let bulb = &shown.cells[0][..2];
-    assert_eq!(bulb[0].char, CellChar::WideLeft('💡'));
-    assert_eq!(bulb[1].char, CellChar::WideRight('💡'));
+    assert_eq!(bulb[0].char, CellChar::WideLeft('💡'.into()));
+    assert_eq!(bulb[1].char, CellChar::WideRight('💡'.into()));
 
     assert_eq!(
         shown.text[3],

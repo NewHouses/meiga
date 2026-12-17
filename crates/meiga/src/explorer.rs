@@ -1093,12 +1093,22 @@ impl ExplorerView {
         self.is_open()
     }
 
-    /// Brings the panel up to date at `now`: it says that it reads a folder
-    /// once it waited long enough, the scroll bar goes on by pages while its
-    /// button stays down outside its thumb, the thumb follows the entries,
-    /// and the caret of the filter blinks. Returns when to come back.
+    /// Brings the panel up to date at `now`: its header is made again if the
+    /// table of clusters was emptied, it says that it reads a folder once it
+    /// waited long enough, the scroll bar goes on by pages while its button
+    /// stays down outside its thumb, the thumb follows the entries, and the
+    /// caret of the filter blinks. Returns when to come back.
     pub fn update(&mut self, now: Instant) -> Option<Instant> {
         let mut next = None;
+        // The table of clusters was emptied before this frame: the cells of
+        // the header name clusters that it no longer has.
+        if self
+            .open
+            .as_ref()
+            .is_some_and(|open| open.header.generation != text::clusters_generation())
+        {
+            self.update_header();
+        }
         if let Some(since) = self.waiting_since
             && !self.waiting
         {

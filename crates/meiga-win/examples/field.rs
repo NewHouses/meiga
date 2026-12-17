@@ -32,7 +32,7 @@ use std::process::ExitCode;
 use std::ptr;
 
 use meiga_core::input::{ControlKeys, KeyEvent};
-use meiga_core::text::{self, CellChar};
+use meiga_core::text;
 use meiga_core::ui::field::{Field, Reply, Shown};
 use meiga_win::clipboard;
 use meiga_win::window::{Window, WindowOptions};
@@ -223,7 +223,7 @@ fn draw(
         if index == selection.start && !selection.is_empty() {
             line.push_str("\x1b[7m");
         }
-        push_cell(&mut line, cell);
+        cell.push_to(&mut line);
         if index + 1 == selection.end && !selection.is_empty() {
             line.push_str("\x1b[27m");
         }
@@ -239,23 +239,13 @@ fn draw(
     out.flush()
 }
 
-/// Adds what `cell` shows to `line`: the right half of a wide character is
-/// already there.
-fn push_cell(line: &mut String, cell: CellChar) {
-    match cell {
-        CellChar::Blank => line.push(' '),
-        CellChar::Narrow(c) | CellChar::WideLeft(c) => line.push(c),
-        CellChar::WideRight(_) => {}
-    }
-}
-
 /// `text`, cut to `columns` cells with an ellipsis.
 fn fitted(text: &str, columns: usize) -> String {
     let mut cells = Vec::new();
     text::fit(text, columns, &mut cells);
     let mut out = String::new();
     for cell in cells {
-        push_cell(&mut out, cell);
+        cell.push_to(&mut out);
     }
     out
 }

@@ -60,6 +60,15 @@ pub fn width(c: char) -> u8 {
     Props::of(c).width()
 }
 
+/// The width of a cluster of the characters of `text`, already split: the
+/// sum of their widths, VS16 as 2, at most 2. The text of the interface,
+/// which is split by UAX #29, takes these cells (ADR 0052).
+pub fn cluster_width(text: &str) -> u8 {
+    text.chars()
+        .fold(0u8, |sum, c| sum.saturating_add(added_width(c)))
+        .min(2)
+}
+
 /// The width that `c` adds to its cluster: its own, or 2 for VS16, which
 /// turns the character before it into an emoji.
 fn added_width(c: char) -> u8 {

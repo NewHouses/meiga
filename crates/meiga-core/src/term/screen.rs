@@ -2,6 +2,7 @@
 //! their colours and styles, the cursor, and the cells that changed. The
 //! renderer draws from it without knowing `alacritty_terminal`.
 
+use std::mem;
 use std::ops::BitOr;
 
 use crate::color::{Palette, Rgb};
@@ -164,6 +165,9 @@ pub struct Screen {
     all_changed: bool,
     cursor: Cursor,
     palette: Palette,
+    /// The generation of the table of clusters of the cells
+    /// ([`text::clusters_generation`](crate::text::clusters_generation)).
+    generation: u32,
 }
 
 impl Screen {
@@ -180,6 +184,7 @@ impl Screen {
                 blinking: false,
             },
             palette: Palette::MEIGA,
+            generation: 0,
         }
     }
 
@@ -227,18 +232,13 @@ impl Screen {
         self.changed.fill(Columns::default());
     }
 
-    /// The text of `row`, without the blanks at its end: each character
-    /// once, also the wide ones, and the blank cells as spaces.
+    /// The text of `row`, without the blanks at its end: each cluster once,
+    /// also the wide ones, and the blank cells as spaces.
     pub fn row_text(&self, row: u16) -> String {
-        let mut text: String = self
-            .row(row)
-            .iter()
-            .filter_map(|cell| match cell.char {
-                CellChar::Blank => Some(' '),
-                CellChar::Narrow(c) | CellChar::WideLeft(c) => Some(c),
-                CellChar::WideRight(_) => None,
-            })
-            .collect();
+        let mut text = String::new();
+        for cell in self.row(row) {
+            cell.char.push_to(&mut text);
+        }
         text.truncate(text.trim_end_matches(' ').len());
         text
     }
@@ -282,6 +282,13 @@ impl Screen {
         self.cursor = cursor;
     }
 
+    /// Takes the `generation` of the table of clusters of the cells that
+    /// the terminal copies now. Returns whether it is another one: the
+    /// clusters of the cells that it has are no longer in the table.
+    pub(super) fn set_generation(&mut self, generation: u32) -> bool {
+        mem::replace(&mut self.generation, generation) != generation
+    }
+
     /// Adds to the changes the cells of the cursor, if it is drawn: two, in
     /// case it is over a wide character. For when it changes how it looks
     /// without moving, for example when it blinks.
@@ -316,6 +323,7 @@ impl Screen {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::text::Grapheme;
 
     #[test]
     fn a_new_screen_is_empty() {
@@ -351,25 +359,37 @@ mod tests {
     }
 
     #[test]
-    fn the_text_of_a_row_shows_each_character_once() {
+    fn the_text_of_a_row_shows_each_cluster_once() {
         let mut screen = Screen::new();
-        screen.resize(GridSize::new(6, 1));
+        screen.resize(GridSize::new(8, 1));
+        let ideograph = Grapheme::char('中');
+        let thumb = Grapheme::new("\u{1F44D}\u{1F3FD}");
         let chars = [
-            CellChar::Narrow('a'),
+            CellChar::Narrow('a'.into()),
             CellChar::Blank,
-            CellChar::WideLeft('中'),
-            CellChar::WideRight('中'),
-            CellChar::Blank,
+            CellChar::WideLeft(ideograph),
+            CellChar::WideRight(ideograph),
+            CellChar::WideLeft(thumb),
+            CellChar::WideRight(thumb),
+            CellChar::Narrow(Grapheme::new("e\u{301}")),
             CellChar::Blank,
         ];
         for (cell, char) in screen
-            .cells_mut(0, Columns::new(0, 6))
+            .cells_mut(0, Columns::new(0, 8))
             .iter_mut()
             .zip(chars)
         {
             cell.char = char;
         }
-        assert_eq!(screen.row_text(0), "a 中");
+        assert_eq!(screen.row_text(0), "a 中\u{1F44D}\u{1F3FD}e\u{301}");
+    }
+
+    #[test]
+    fn a_screen_knows_when_its_clusters_are_of_another_generation() {
+        let mut screen = Screen::new();
+        assert!(!screen.set_generation(0));
+        assert!(screen.set_generation(1));
+        assert!(!screen.set_generation(1));
     }
 
     #[test]

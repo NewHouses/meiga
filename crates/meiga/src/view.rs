@@ -1439,7 +1439,7 @@ mod tests {
     fn styles_give_the_colours_of_the_text_and_its_background() {
         let palette = Palette::MEIGA;
         let cell = |fg, bg, flags| Cell {
-            char: CellChar::Narrow('a'),
+            char: CellChar::Narrow('a'.into()),
             fg,
             bg,
             flags,

@@ -6,6 +6,7 @@ use meiga_core::explorer::Found;
 use meiga_core::input::ControlKeys;
 use meiga_core::mouse::ClickSettings;
 use meiga_core::search::{Matcher, Query};
+use meiga_core::text::Grapheme;
 use meiga_render::{FontSystem, pixel};
 
 use super::*;
@@ -2565,4 +2566,35 @@ fn the_entries_found_below_keep_the_scroll_unless_the_selection_moves() {
     assert_eq!(view.explorer.selected(), Some(rows));
     assert_eq!(selected_name(&view).map(str::to_owned), selected);
     assert_eq!(view.scroll.top(), 1);
+}
+
+#[test]
+fn the_header_is_made_again_once_the_table_of_clusters_is_emptied() {
+    // On a thread of its own, with a table of its own.
+    std::thread::spawn(|| {
+        let now = Instant::now();
+        let (mut view, _) = open_in("C:\\Fotos e\u{301}", &[("a", FILE)], now);
+        let header_cells = |view: &ExplorerView| view.open.as_ref().unwrap().header.cells.clone();
+        let area = view.open.as_ref().unwrap().layout.header();
+        let before = header_cells(&view);
+        view.update(now);
+        damage(&mut view);
+        // The table fills up, and it is emptied before a frame.
+        for n in 1..text::MAX_CLUSTERS {
+            let c = char::from_u32(0x4E00 + n as u32).unwrap();
+            Grapheme::new(&format!("{c}\u{301}"));
+        }
+        assert!(text::renew_clusters());
+        view.update(now);
+        assert!(damage(&mut view).contains(&area));
+        let after = header_cells(&view);
+        assert_ne!(after, before);
+        let mut shown = String::new();
+        for cell in after {
+            cell.push_to(&mut shown);
+        }
+        assert_eq!(shown, "C:\\Fotos e\u{301}");
+    })
+    .join()
+    .unwrap();
 }

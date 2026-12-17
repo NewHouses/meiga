@@ -15,15 +15,11 @@ fn layout() -> Layout {
 
 /// The text of the cells of `header`.
 fn text_of(header: &Header) -> String {
-    header
-        .cells
-        .iter()
-        .filter_map(|cell| match *cell {
-            CellChar::Blank => Some(' '),
-            CellChar::Narrow(c) | CellChar::WideLeft(c) => Some(c),
-            CellChar::WideRight(_) => None,
-        })
-        .collect()
+    let mut text = String::new();
+    for cell in &header.cells {
+        cell.push_to(&mut text);
+    }
+    text
 }
 
 const fn crumb(columns: Range<usize>, folder: usize) -> Crumb {

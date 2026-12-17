@@ -37,7 +37,7 @@ pub use shell_state::{Folder, IntegratedShell, Mark, ShellState};
 
 use crate::color::{Palette, Rgb};
 use crate::geometry::{GridSize, Size};
-use crate::text::CellChar;
+use crate::text::{self, CellChar, Grapheme};
 use handler::Hooked;
 use title::Titles;
 
@@ -612,8 +612,11 @@ impl Terminal {
     /// the changes also have its cells, where it was and where it is, if it
     /// is drawn: the renderer draws it over them. When the palette changes,
     /// every cell changes. The cells of the selection have
-    /// [`CellFlags::SELECTED`].
+    /// [`CellFlags::SELECTED`]. When the table of clusters was emptied since
+    /// the last copy, every row is copied again, with the clusters in the
+    /// new one.
     pub fn copy_damage(&mut self, screen: &mut Screen) {
+        let renewed = screen.set_generation(text::clusters_generation());
         let resized = screen.size() != self.size;
         if resized {
             screen.resize(self.size);
@@ -623,7 +626,7 @@ impl Terminal {
             TermDamage::Full => true,
             TermDamage::Partial(lines) => {
                 self.damaged.extend(lines);
-                resized
+                resized || renewed
             }
         };
         let selection = self.selection_range();
@@ -814,24 +817,31 @@ fn copy_row(
         selected_cells(range, point.line, sources, columns)
     });
     let mut changed = Columns::default();
-    // The character of the cell before, if it is the left half of a wide one.
+    // The cluster of the cell before, if it is the left half of a wide one.
     let mut wide = None;
+    // The text of a cluster of several characters, kept for the row.
+    let mut text = String::new();
     let cells = screen.cells_mut(row, Columns::new(0, columns));
     for ((cell, source), column) in cells.iter_mut().zip(sources).zip(0..columns) {
-        let char = if source.flags.contains(Flags::WIDE_CHAR) {
-            CellChar::WideLeft(source.c)
-        } else if source.flags.contains(Flags::WIDE_CHAR_SPACER) {
+        let char = if source.flags.contains(Flags::WIDE_CHAR_SPACER) {
             // Deleting or inserting characters can separate the halves.
             wide.map_or(CellChar::Blank, CellChar::WideRight)
-        } else if source.flags.contains(Flags::LEADING_WIDE_CHAR_SPACER)
-            // alacritty_terminal keeps a tab in the cell where it started.
-            || matches!(source.c, ' ' | '\t')
-        {
+        } else if source.flags.contains(Flags::LEADING_WIDE_CHAR_SPACER) {
             CellChar::Blank
         } else {
-            CellChar::Narrow(source.c)
+            let grapheme = grapheme(source, &mut text);
+            if source.flags.contains(Flags::WIDE_CHAR) {
+                CellChar::WideLeft(grapheme)
+            } else if grapheme == Grapheme::char(' ') {
+                CellChar::Blank
+            } else {
+                CellChar::Narrow(grapheme)
+            }
         };
-        wide = source.flags.contains(Flags::WIDE_CHAR).then_some(source.c);
+        wide = match char {
+            CellChar::WideLeft(grapheme) => Some(grapheme),
+            _ => None,
+        };
         let mut flags = flags(source.flags);
         if selected.contains(column) {
             flags = flags | CellFlags::SELECTED;
@@ -851,6 +861,23 @@ fn copy_row(
         }
     }
     screen.mark_changed(row, changed);
+}
+
+/// The cluster of `source`: its character and the ones without width that
+/// joined it ([`cluster`]), put together in `text`. A tab, which
+/// `alacritty_terminal` keeps in the cell where it started, is a space, as
+/// in the console of ConPTY.
+fn grapheme(source: &TermCell, text: &mut String) -> Grapheme {
+    let c = if source.c == '\t' { ' ' } else { source.c };
+    match source.zerowidth() {
+        Some(joined) if !joined.is_empty() => {
+            text.clear();
+            text.push(c);
+            text.extend(joined);
+            Grapheme::new(text)
+        }
+        _ => Grapheme::char(c),
+    }
 }
 
 /// The columns of the row of the grid at `line`, with the cells `sources`,

@@ -21,11 +21,7 @@ use unicode_width::UnicodeWidthChar;
 
 use super::Listener;
 use crate::grapheme::Cluster;
-
-/// The most characters that a cell keeps of its cluster (ADR 0052): the
-/// ones after are not kept, so that a program cannot fill the memory with
-/// accents on one letter, but they still count for its width.
-pub const MAX_CLUSTER: usize = 32;
+use crate::text::MAX_CLUSTER;
 
 /// Characters that `alacritty_terminal` measures as one cell and as two,
 /// written in place of one that it would measure otherwise than ConPTY, and

@@ -16,7 +16,7 @@ fn responses(terminal: &mut Terminal) -> Vec<u8> {
 
 const fn narrow(char: char) -> Cell {
     Cell {
-        char: CellChar::Narrow(char),
+        char: CellChar::Narrow(Grapheme::char(char)),
         fg: Color::Default,
         bg: Color::Default,
         flags: CellFlags::empty(),
@@ -903,10 +903,10 @@ fn a_wide_character_takes_two_cells() {
     assert_eq!(
         chars,
         [
-            CellChar::Narrow('a'),
-            CellChar::WideLeft('中'),
-            CellChar::WideRight('中'),
-            CellChar::Narrow('b'),
+            CellChar::Narrow('a'.into()),
+            CellChar::WideLeft('中'.into()),
+            CellChar::WideRight('中'.into()),
+            CellChar::Narrow('b'.into()),
             CellChar::Blank,
             CellChar::Blank,
         ]
@@ -919,7 +919,7 @@ fn a_wide_character_takes_two_cells() {
     let screen = copy(&mut terminal);
     assert_eq!(screen.row(0)[3].char, CellChar::Blank);
     assert_eq!(screen.row_text(0), "abc");
-    assert_eq!(screen.row(1)[0].char, CellChar::WideLeft('中'));
+    assert_eq!(screen.row(1)[0].char, CellChar::WideLeft('中'.into()));
     assert_eq!(screen.row_text(1), "中");
 }
 
@@ -984,24 +984,46 @@ fn joined(terminal: &Terminal, row: i32, column: usize) -> Vec<char> {
         .to_vec()
 }
 
+/// The cells of a cluster that takes two, with the characters of `text`.
+fn wide(text: &str) -> [CellChar; 2] {
+    let grapheme = Grapheme::new(text);
+    [CellChar::WideLeft(grapheme), CellChar::WideRight(grapheme)]
+}
+
+/// What `cells` show.
+fn chars(cells: &[Cell]) -> Vec<CellChar> {
+    cells.iter().map(|cell| cell.char).collect()
+}
+
+#[test]
+fn a_cell_shows_its_whole_cluster() {
+    let mut terminal = Terminal::new(GridSize::new(8, 2));
+    let text = "e\u{301}x\u{1F44D}\u{1F3FD}\u{1F1EC}\u{1F1F1}";
+    terminal.feed(text.as_bytes());
+    let screen = copy(&mut terminal);
+    let cells: Vec<CellChar> = screen.row(0).iter().map(|cell| cell.char).collect();
+    assert_eq!(cells[0], CellChar::Narrow(Grapheme::new("e\u{301}")));
+    assert_eq!(cells[1], CellChar::Narrow('x'.into()));
+    assert_eq!(cells[2..4], wide("\u{1F44D}\u{1F3FD}"));
+    assert_eq!(cells[4..6], wide("\u{1F1EC}\u{1F1F1}"));
+    assert_eq!(screen.row_text(0), text);
+}
+
 #[test]
 fn a_cluster_that_grows_to_two_cells_is_written_again_as_a_wide_one() {
     let mut terminal = Terminal::new(GridSize::new(6, 2));
     terminal.feed("\u{2764}\u{FE0F}x".as_bytes());
+    let [left, right] = wide("\u{2764}\u{FE0F}");
     assert_eq!(
         first_row(&mut terminal)[..4],
-        [
-            CellChar::WideLeft('\u{2764}'),
-            CellChar::WideRight('\u{2764}'),
-            CellChar::Narrow('x'),
-            CellChar::Blank,
-        ]
+        [left, right, CellChar::Narrow('x'.into()), CellChar::Blank]
     );
     assert_eq!(joined(&terminal, 0, 0), ['\u{FE0F}']);
     // A family is one wide cell, with the rest of its characters in it.
     let mut terminal = Terminal::new(GridSize::new(6, 2));
-    terminal.feed("\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}".as_bytes());
-    assert_eq!(first_row(&mut terminal)[0], CellChar::WideLeft('\u{1F468}'));
+    let family = "\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}";
+    terminal.feed(family.as_bytes());
+    assert_eq!(first_row(&mut terminal)[..2], wide(family));
     assert_eq!(
         joined(&terminal, 0, 0),
         ['\u{200D}', '\u{1F469}', '\u{200D}', '\u{1F467}']
@@ -1014,7 +1036,7 @@ fn a_cluster_that_grows_in_the_last_column_goes_to_the_next_row() {
     terminal.feed("abc\u{2764}\u{FE0F}".as_bytes());
     let screen = copy(&mut terminal);
     assert_eq!(screen.row_text(0), "abc");
-    assert_eq!(screen.row(1)[0].char, CellChar::WideLeft('\u{2764}'));
+    assert_eq!(chars(&screen.row(1)[..2]), wide("\u{2764}\u{FE0F}"));
     assert_eq!(joined(&terminal, 1, 0), ['\u{FE0F}']);
     assert_eq!((screen.cursor().row, screen.cursor().column), (1, 2));
 }
@@ -1024,12 +1046,16 @@ fn a_character_that_joins_the_last_column_leaves_the_cursor_there() {
     let mut terminal = Terminal::new(GridSize::new(4, 2));
     terminal.feed("abce\u{301}".as_bytes());
     assert_eq!(joined(&terminal, 0, 3), ['\u{301}']);
-    let cursor = copy(&mut terminal).cursor();
-    assert_eq!((cursor.row, cursor.column), (0, 3));
+    let screen = copy(&mut terminal);
+    assert_eq!(
+        screen.row(0)[3].char,
+        CellChar::Narrow(Grapheme::new("e\u{301}"))
+    );
+    assert_eq!((screen.cursor().row, screen.cursor().column), (0, 3));
     // The next character goes to the next row.
     terminal.feed(b"x");
     let screen = copy(&mut terminal);
-    assert_eq!(screen.row(1)[0].char, CellChar::Narrow('x'));
+    assert_eq!(screen.row(1)[0].char, CellChar::Narrow('x'.into()));
     assert_eq!((screen.cursor().row, screen.cursor().column), (1, 1));
 }
 
@@ -1038,13 +1064,20 @@ fn a_cluster_keeps_at_most_its_first_characters() {
     let mut terminal = Terminal::new(GridSize::new(6, 2));
     let accents: String = std::iter::repeat_n('\u{301}', 40).collect();
     terminal.feed(format!("e{accents}x").as_bytes());
-    assert_eq!(joined(&terminal, 0, 0).len(), cluster::MAX_CLUSTER - 1);
-    assert_eq!(copy(&mut terminal).cursor().column, 2);
+    assert_eq!(joined(&terminal, 0, 0).len(), text::MAX_CLUSTER - 1);
+    let screen = copy(&mut terminal);
+    let kept = &accents[..'\u{301}'.len_utf8() * (text::MAX_CLUSTER - 1)];
+    assert_eq!(
+        screen.row(0)[0].char,
+        CellChar::Narrow(Grapheme::new(&format!("e{kept}")))
+    );
+    assert_eq!(screen.cursor().column, 2);
     // The characters that it does not keep still make it wide.
     let mut terminal = Terminal::new(GridSize::new(6, 2));
     terminal.feed(format!("\u{2764}{accents}\u{FE0F}").as_bytes());
-    assert_eq!(first_row(&mut terminal)[0], CellChar::WideLeft('\u{2764}'));
-    assert_eq!(copy(&mut terminal).cursor().column, 2);
+    let screen = copy(&mut terminal);
+    assert_eq!(chars(&screen.row(0)[..2]), wide(&format!("\u{2764}{kept}")));
+    assert_eq!(screen.cursor().column, 2);
 }
 
 #[test]
@@ -1055,8 +1088,34 @@ fn a_character_without_width_that_starts_a_cluster_takes_a_cell() {
     terminal.feed("\u{200B}x".as_bytes());
     assert_eq!(
         first_row(&mut terminal)[..2],
-        [CellChar::Narrow('\u{200B}'), CellChar::Narrow('x')]
+        [
+            CellChar::Narrow('\u{200B}'.into()),
+            CellChar::Narrow('x'.into())
+        ]
     );
+}
+
+#[test]
+fn a_character_without_width_joins_the_blank_before_it() {
+    // After a tab, the blank cell before the cursor.
+    let mut terminal = Terminal::new(GridSize::new(20, 2));
+    terminal.feed("a\t\u{301}".as_bytes());
+    let screen = copy(&mut terminal);
+    assert_eq!(screen.row(0)[1].char, CellChar::Blank);
+    assert_eq!(
+        screen.row(0)[7].char,
+        CellChar::Narrow(Grapheme::new(" \u{301}"))
+    );
+    assert_eq!(screen.cursor().column, 8);
+    // The cell of a tab that starts just before the cursor, as a space.
+    let mut terminal = Terminal::new(GridSize::new(20, 2));
+    terminal.feed("abcdefg\t\u{301}".as_bytes());
+    let screen = copy(&mut terminal);
+    assert_eq!(
+        screen.row(0)[7].char,
+        CellChar::Narrow(Grapheme::new(" \u{301}"))
+    );
+    assert_eq!(screen.row_text(0), "abcdefg \u{301}");
 }
 
 #[test]
@@ -1064,19 +1123,60 @@ fn a_cluster_that_grows_in_insert_mode_moves_what_follows_one_cell() {
     let mut terminal = Terminal::new(GridSize::new(6, 2));
     // The heart, the cursor back on the x, insert mode, and VS16.
     terminal.feed("\u{2764}xy\x1b[2D\x1b[4h\u{FE0F}".as_bytes());
+    let [left, right] = wide("\u{2764}\u{FE0F}");
     assert_eq!(
         first_row(&mut terminal)[..5],
         [
-            CellChar::WideLeft('\u{2764}'),
-            CellChar::WideRight('\u{2764}'),
-            CellChar::Narrow('x'),
-            CellChar::Narrow('y'),
+            left,
+            right,
+            CellChar::Narrow('x'.into()),
+            CellChar::Narrow('y'.into()),
             CellChar::Blank,
         ]
     );
     assert_eq!(copy(&mut terminal).cursor().column, 2);
 }
 
+#[test]
+fn after_the_table_of_clusters_is_emptied_every_row_is_copied_again() {
+    // On a thread of its own, with a table of its own.
+    std::thread::spawn(|| {
+        let mut terminal = Terminal::new(GridSize::new(6, 3));
+        let mut screen = Screen::new();
+        terminal.feed("e\u{301}\r\n\r\nx".as_bytes());
+        terminal.copy_damage(&mut screen);
+        let before = screen.row(0)[0].char;
+        assert_eq!(before, CellChar::Narrow(Grapheme::new("e\u{301}")));
+        // The table fills up: a new cluster is its first character.
+        for n in 1..text::MAX_CLUSTERS {
+            let c = char::from_u32(0x4E00 + n as u32).unwrap();
+            Grapheme::new(&format!("{c}\u{301}"));
+        }
+        terminal.feed("\x1b[2;1Ho\u{301}".as_bytes());
+        terminal.copy_damage(&mut screen);
+        assert_eq!(screen.row(1)[0].char, CellChar::Narrow('o'.into()));
+        screen.clear_changes();
+        // Once it is emptied, the next copy gives a number in the new
+        // table to every cluster: only their cells change, even without
+        // output.
+        assert!(text::renew_clusters());
+        terminal.copy_damage(&mut screen);
+        let after = screen.row(0)[0].char;
+        assert_eq!(after, CellChar::Narrow(Grapheme::new("e\u{301}")));
+        assert_ne!(after, before);
+        assert_eq!(
+            screen.row(1)[0].char,
+            CellChar::Narrow(Grapheme::new("o\u{301}"))
+        );
+        assert_eq!(
+            screen.changes().collect::<Vec<_>>(),
+            [(0, Columns::new(0, 1)), (1, Columns::new(0, 1))]
+        );
+        assert_eq!(screen.row_text(2), "x");
+    })
+    .join()
+    .unwrap();
+}
 #[test]
 fn a_character_on_the_right_half_of_a_wide_one_joins_it() {
     let mut terminal = Terminal::new(GridSize::new(6, 2));

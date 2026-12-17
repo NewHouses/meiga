@@ -8,6 +8,7 @@ use meiga_core::color::Rgb;
 use meiga_core::damage::Damage;
 use meiga_core::geometry::{Rect, Size};
 use meiga_core::pacing::{FramePacer, Pace, auto_interval};
+use meiga_core::text;
 use meiga_render::{Canvas, Fit, Surface};
 use meiga_win::event::HandlerError;
 use meiga_win::window::{self, Window};
@@ -356,8 +357,16 @@ impl Frames {
 
     /// Brings `scene` up to date at `now`, and adds to `damage` the areas
     /// that changed in it.
+    ///
+    /// First, if the table of grapheme clusters of the thread is full, it
+    /// is emptied (ADR 0052): the scene makes again the cells that name
+    /// them. If it fills up while the scene is brought up to date, some
+    /// cluster did not get a number, and the next frame comes at once, to
+    /// empty it; unless it was emptied in this one, so that the scene does
+    /// not draw again and again if it shows more clusters than fit.
     fn update(&mut self, window: &Window, scene: &mut dyn Scene, now: Instant) {
         self.changed = false;
+        let renewed = text::renew_clusters();
         let bounds = Rect::from_size(self.surface.size());
         let damage = &mut self.damage;
         self.due = scene.update(window, now, &mut |area| {
@@ -366,6 +375,9 @@ impl Frames {
                 damage.add(area);
             }
         });
+        if !renewed && text::clusters_full() {
+            self.due = Some(now);
+        }
     }
 
     /// While the window is minimized, does what cannot wait in the scene,
