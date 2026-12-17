@@ -4877,7 +4877,7 @@ fn keep_closing(writer: JoinHandle<()>) {
 /// process from ending (ADR 0026).
 ///
 /// It waits as long as the sessions take: a session ends at once, or when
-/// its programs handle `CTRL_CLOSE_EVENT`, or [`CLOSE_TIMEOUT_MS`] after the
+/// its programs handle `CTRL_CLOSE_EVENT`, or `CLOSE_TIMEOUT_MS` after the
 /// last of them ended, if it gets stuck; and the writer of a session that
 /// starts its program in a folder of the network that does not answer goes
 /// on until Windows gives up (ADR 0036).
@@ -6880,7 +6880,7 @@ fn distributions() -> Vec<String> {
     in_order(found, default.as_deref())
 }
 
-/// The distributions of WSL ([`distributions`]) if the folder of the system
+/// The distributions of WSL (`distributions`) if the folder of the system
 /// has `wsl.exe`, as the profiles have them ([`detect`]): without it, as
 /// once WSL is removed, the ones that the registry still has cannot start.
 pub fn installed_distributions() -> Vec<String> {
@@ -7298,7 +7298,7 @@ const NAME_SURROGATE: u32 = 0x2000_0000;
 /// before it sorts them. A file is not a folder: `ERROR_DIRECTORY`. This
 /// PC ([`THIS_PC`]) gives the drives and the distributions of WSL. In a
 /// folder of a distribution, a name that starts with a dot is hidden
-/// ([`hidden`]).
+/// (`hidden`).
 pub fn read(folder: &str, cancel: &AtomicBool) -> Result<Listing, Error> {
     if folder == THIS_PC {
         return this_pc();

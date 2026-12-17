@@ -7,12 +7,12 @@
 //!
 //! It edits as the text fields of Chrome on Windows:
 //! - the caret stops between the grapheme clusters of Unicode (UAX #29), and
-//!   moves by words with Ctrl ([`segment`]); Backspace deletes the last code
+//!   moves by words with Ctrl (`segment`); Backspace deletes the last code
 //!   point before the caret, so that `é` written as `e` and an accent loses
 //!   only the accent, and Delete the cluster after it;
 //! - with a selection, typing replaces it, and Backspace and Delete delete
 //!   it; the arrows without Shift go to its edge;
-//! - undoing goes back one step at a time ([`history`]);
+//! - undoing goes back one step at a time (`history`);
 //! - a paste becomes a single line: the whitespace at its ends goes away;
 //!   each line break and each tab, a space; and the other control
 //!   characters, away. A paste of only whitespace is a space.

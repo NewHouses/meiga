@@ -230,7 +230,7 @@ fn distributions() -> Vec<String> {
     in_order(found, default.as_deref())
 }
 
-/// The distributions of WSL ([`distributions`]) if the folder of the system
+/// The distributions of WSL (`distributions`) if the folder of the system
 /// has `wsl.exe`, as the profiles have them ([`detect`]): without it, as
 /// once WSL is removed, the ones that the registry still has cannot start.
 pub fn installed_distributions() -> Vec<String> {

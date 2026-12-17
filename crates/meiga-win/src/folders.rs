@@ -82,7 +82,7 @@ const NAME_SURROGATE: u32 = 0x2000_0000;
 /// before it sorts them. A file is not a folder: `ERROR_DIRECTORY`. This
 /// PC ([`THIS_PC`]) gives the drives and the distributions of WSL. In a
 /// folder of a distribution, a name that starts with a dot is hidden
-/// ([`hidden`]).
+/// (`hidden`).
 pub fn read(folder: &str, cancel: &AtomicBool) -> Result<Listing, Error> {
     if folder == THIS_PC {
         return this_pc();
