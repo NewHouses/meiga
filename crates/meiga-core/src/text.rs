@@ -71,14 +71,9 @@ impl Grapheme {
             .map_or(Self::char(first), Self)
     }
 
-    /// The character, if it is one.
+    /// The character, if it is one, and not a cluster of several.
     pub fn as_char(self) -> Option<char> {
         char::from_u32(self.0)
-    }
-
-    /// Whether it is a cluster of several characters.
-    pub const fn is_cluster(self) -> bool {
-        self.0 >= FIRST_CLUSTER
     }
 
     /// A number that only this grapheme has in its thread: a cluster of
@@ -367,6 +362,10 @@ mod tests {
         CellChar::Narrow(c.into())
     }
 
+    fn is_cluster(grapheme: Grapheme) -> bool {
+        grapheme.as_char().is_none()
+    }
+
     #[test]
     fn letters_take_one_cell_and_spaces_are_blank() {
         assert_eq!(
@@ -399,13 +398,13 @@ mod tests {
         let text = "e\u{301}\u{1F44D}\u{1F3FD}\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}\u{2764}\u{FE0F}\u{1F1EC}\u{1F1F1}";
         let cells = layout(text);
         assert_eq!(cells.len(), 9);
-        assert!(matches!(cells[0], CellChar::Narrow(grapheme) if grapheme.is_cluster()));
+        assert!(matches!(cells[0], CellChar::Narrow(grapheme) if is_cluster(grapheme)));
         for pair in cells[1..].chunks(2) {
             let [CellChar::WideLeft(left), CellChar::WideRight(right)] = pair else {
                 panic!("{pair:?}");
             };
             assert_eq!(left, right);
-            assert!(left.is_cluster());
+            assert!(is_cluster(*left));
         }
         assert_eq!(text_of(&cells), text);
         assert_eq!(width(text), 9);
@@ -444,6 +443,31 @@ mod tests {
         assert_eq!(format!("{:?}", Grapheme::char('a')), "'a'");
         assert_eq!(first.as_char(), None);
         assert_eq!(Grapheme::char('a').as_char(), Some('a'));
+        // A character is its own number, and a cluster has one that no
+        // character has.
+        assert_eq!(Grapheme::char('a').id(), u32::from('a'));
+        assert_eq!(Grapheme::new("e\u{301}").id(), first.id());
+        assert_ne!(Grapheme::new("a\u{301}").id(), first.id());
+        assert!(first.id() > u32::from(char::MAX));
+    }
+
+    #[test]
+    fn each_generation_of_the_table_has_its_numbers_until_they_repeat() {
+        let first = |generation| {
+            Clusters {
+                generation,
+                ..Clusters::default()
+            }
+            .first()
+        };
+        assert_eq!(first(0), FIRST_CLUSTER);
+        assert_eq!(first(1), FIRST_CLUSTER + MAX_CLUSTERS as u32);
+        // The last one before they repeat takes the numbers up to u32::MAX.
+        let last = u64::from(first(GENERATIONS - 1)) + MAX_CLUSTERS as u64 - 1;
+        assert_eq!(last, u64::from(u32::MAX));
+        assert_eq!(first(GENERATIONS), FIRST_CLUSTER);
+        // The count of generations goes back to 0 after u32::MAX.
+        assert!(first(u32::MAX) >= FIRST_CLUSTER);
     }
 
     #[test]
@@ -469,7 +493,7 @@ mod tests {
             let kept = Grapheme::new("e\u{301}");
             for n in 1..MAX_CLUSTERS {
                 let text = format!("{}\u{301}", char::from_u32(0x4E00 + n as u32).unwrap());
-                assert!(Grapheme::new(&text).is_cluster());
+                assert!(is_cluster(Grapheme::new(&text)));
             }
             // Full: a new one is its first character, and the ones that it
             // has keep their number.
@@ -480,7 +504,7 @@ mod tests {
             assert_eq!(clusters_generation(), generation + 1);
             // The clusters of before are gone, and the new ones get a number.
             assert_eq!(kept.first(), '\u{FFFD}');
-            assert!(Grapheme::new("o\u{301}").is_cluster());
+            assert!(is_cluster(Grapheme::new("o\u{301}")));
             assert!(!renew_clusters());
         })
         .join()
