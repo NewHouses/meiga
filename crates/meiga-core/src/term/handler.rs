@@ -44,6 +44,9 @@ const WIN32_INPUT_MODE: u16 = 9001;
 const ALTERNATE_SCREEN: PrivateMode =
     PrivateMode::Named(NamedPrivateMode::SwapScreenAndSetRestoreCursor);
 
+/// `?7`: autowrap.
+const AUTOWRAP: PrivateMode = PrivateMode::Named(NamedPrivateMode::LineWrap);
+
 /// What ConPTY shows for SUB: ␦, the symbol for substitute form two.
 const SUBSTITUTE: char = '\u{2426}';
 
@@ -316,13 +319,23 @@ impl Handler for Hooked<'_> {
     }
 
     /// `?3h` is DECCOLM, which also sets the scrolling region. `?1049h`
-    /// saves the character set of the primary screen, as DECSC. `?9001h`
-    /// turns win32-input-mode on.
+    /// saves the character set of the primary screen, as DECSC; on the
+    /// alternate one, where `alacritty_terminal` does nothing, it saves the
+    /// cursor there, as DECSC, as ConPTY. `?7h` leaves no wrap pending from
+    /// a character written in the last column without autowrap, as ConPTY,
+    /// which never delays it then. `?9001h` turns win32-input-mode on.
     #[inline]
     fn set_private_mode(&mut self, mode: PrivateMode) {
         self.run.end();
-        if mode == ALTERNATE_SCREEN && !self.term.mode().contains(TermMode::ALT_SCREEN) {
-            self.run.save_charset(false);
+        if mode == ALTERNATE_SCREEN {
+            if self.term.mode().contains(TermMode::ALT_SCREEN) {
+                self.save_cursor_position();
+            } else {
+                self.run.save_charset(false);
+            }
+        }
+        if mode == AUTOWRAP && !self.term.mode().contains(TermMode::LINE_WRAP) {
+            self.term.grid_mut().cursor.input_needs_wrap = false;
         }
         <Term<Listener> as Handler>::set_private_mode(self.term, mode);
         self.follow_column_mode(mode);
@@ -333,12 +346,17 @@ impl Handler for Hooked<'_> {
 
     /// `?3l` is DECCOLM, as `?3h`. `?1049l`: back to the primary screen,
     /// with the size of the terminal, and with the character set that it
-    /// saved, as DECRC. A new size also resets the scrolling region.
-    /// `?9001l` turns win32-input-mode off.
+    /// saved, as DECRC; on the primary one, where `alacritty_terminal` does
+    /// nothing, it gives the cursor back, as DECRC, as ConPTY. A new size
+    /// also resets the scrolling region. `?9001l` turns win32-input-mode
+    /// off.
     #[inline]
     fn unset_private_mode(&mut self, mode: PrivateMode) {
         self.run.end();
         let alternate = self.term.mode().contains(TermMode::ALT_SCREEN);
+        if mode == ALTERNATE_SCREEN && !alternate {
+            self.restore_cursor_position();
+        }
         <Term<Listener> as Handler>::unset_private_mode(self.term, mode);
         if mode == ALTERNATE_SCREEN && alternate {
             let charset = self.run.restore_charset(false);

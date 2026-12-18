@@ -1289,6 +1289,16 @@ fn without_autowrap_a_run_that_starts_on_the_last_column_joins_the_cell_before_i
     // the same run, joins a ZWJ before it, and takes both columns.
     let zwj = ["xxx\u{200D}a\u{1F6D1}"];
     assert_eq!(ends(&zwj), wide("x\u{200D}\u{1F6D1}"));
+    // Turned on again, autowrap leaves no wrap pending, as ConPTY, which
+    // never delays it without autowrap, and drops it at `?7l`: the next
+    // character goes over the last column; with autowrap on all along, it
+    // goes to the next row.
+    assert_eq!(ends(&["xxxx\x1b[?7hY"]), [one('x'), one('Y')]);
+    for (text, row) in [("xxxx\x1b[?7l\x1b[?7hY", "xxxY"), ("xxxx\x1b[?7hY", "xxxx")] {
+        let mut terminal = Terminal::new(GridSize::new(4, 2));
+        terminal.feed(text.as_bytes());
+        assert_eq!(texts(&mut terminal)[0], row, "{text:?}");
+    }
     // A wide one that does not fit is lost, and an accent joins one that
     // ends in the last column.
     assert_eq!(ends(&["xxx\u{4E2D}"]), [one('x'), CellChar::Blank]);
@@ -1329,6 +1339,8 @@ fn a_character_set_maps_a_character_before_it_is_measured() {
         // Other private modes neither save it nor give it back.
         "\x1b)0\x0e\x1b7\x0f\x1b[?25h\x1b8ABCq\u{301}",
         "\x1b)0\x1b[?1049h\x0e\x1b[?25lABCq\u{301}",
+        // `?1049h` on the alternate screen saves the cursor there, as DECSC.
+        "\x1b[?1049h\x1b)0\x0e\x1b[?1049h\x0f\x1b8ABCq\u{301}",
     ] {
         assert_eq!(row_end(text), (joined_line, 0), "{text:?}");
     }
@@ -1339,6 +1351,12 @@ fn a_character_set_maps_a_character_before_it_is_measured() {
     ] {
         assert_eq!(row_end(text), q, "{text:?}");
     }
+    // And `?1049l` on the primary screen gives the cursor back, as DECRC,
+    // with the set: `q` goes where the cursor was saved, in ASCII.
+    let mut terminal = Terminal::new(GridSize::new(8, 2));
+    terminal.feed(b"AB\x1b7\x1b)0\x0eCD\x1b[?1049lq");
+    assert_eq!(texts(&mut terminal)[0], "ABqD");
+    assert_eq!(cursor_at(&terminal), (0, 3));
     // A character that joins a cluster is mapped too.
     let mut terminal = Terminal::new(GridSize::new(4, 2));
     terminal.feed("\u{600}\x1b(0q".as_bytes());
