@@ -1326,6 +1326,9 @@ fn a_character_set_maps_a_character_before_it_is_measured() {
         "\x1b)0\x0e\x1b[s\x0f\x1b[uABCq\u{301}",
         "\x1b)0\x0e\x1b[?1049h\x0f\x1b[?1049lABCq\u{301}",
         "\x1b)0\x0e\x1b[?1049h\x0f\x1b7\x0e\x1b8\x1b[?1049lABCq\u{301}",
+        // Other private modes neither save it nor give it back.
+        "\x1b)0\x0e\x1b7\x0f\x1b[?25h\x1b8ABCq\u{301}",
+        "\x1b)0\x1b[?1049h\x0e\x1b[?25lABCq\u{301}",
     ] {
         assert_eq!(row_end(text), (joined_line, 0), "{text:?}");
     }
