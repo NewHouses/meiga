@@ -128,6 +128,25 @@ impl Hooked<'_> {
             self.term.grid_mut().cursor.input_needs_wrap = false;
         }
     }
+
+    /// Leaves the cursor only the colours of its rendition, as ConPTY, which
+    /// makes a new alternate screen with the attributes that it erases with
+    /// (`SetStandardErase`): neither the other attributes of SGR nor the
+    /// hyperlink, but the colour of the underlines too.
+    #[inline]
+    fn keep_only_colours(&mut self) {
+        for attribute in [
+            Attr::CancelBoldDim,
+            Attr::CancelItalic,
+            Attr::CancelUnderline,
+            Attr::CancelReverse,
+            Attr::CancelHidden,
+            Attr::CancelStrike,
+        ] {
+            <Term<Listener> as Handler>::terminal_attribute(self.term, attribute);
+        }
+        <Term<Listener> as Handler>::set_hyperlink(self.term, None);
+    }
 }
 
 /// The methods of [`Handler`] that only pass the action to the terminal, and
@@ -340,10 +359,11 @@ impl Handler for Hooked<'_> {
     /// one, where `alacritty_terminal` does nothing, it saves the cursor
     /// there, as DECSC, and clears the screen, as ConPTY, which makes a new
     /// one. Either way, the cursor of the alternate screen has no wrap
-    /// pending, as in ConPTY. `?7h` drops a wrap that only
-    /// `alacritty_terminal` leaves pending, after a character written in the
-    /// last column without autowrap, which ConPTY never delays then; one
-    /// that DECRC gave back stays. `?9001h` turns win32-input-mode on.
+    /// pending, and only the colours of its rendition, as in ConPTY. `?7h`
+    /// drops a wrap that only `alacritty_terminal` leaves pending, after a
+    /// character written in the last column without autowrap, which ConPTY
+    /// never delays then; one that DECRC gave back stays. `?9001h` turns
+    /// win32-input-mode on.
     #[inline]
     fn set_private_mode(&mut self, mode: PrivateMode) {
         self.run.end();
@@ -362,6 +382,7 @@ impl Handler for Hooked<'_> {
         <Term<Listener> as Handler>::set_private_mode(self.term, mode);
         if mode == ALTERNATE_SCREEN {
             self.term.grid_mut().cursor.input_needs_wrap = false;
+            self.keep_only_colours();
         }
         self.follow_column_mode(mode);
         if mode == PrivateMode::Unknown(WIN32_INPUT_MODE) {

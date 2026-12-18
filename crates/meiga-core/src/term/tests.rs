@@ -1895,6 +1895,30 @@ fn the_alternate_screen_starts_with_no_wrap_pending() {
 }
 
 #[test]
+fn the_alternate_screen_starts_with_only_the_colours_of_the_rendition() {
+    // Measured with the ConPTY that meiga ships: a new alternate screen
+    // keeps the colours of the cursor, as when it erases, but neither its
+    // other attributes nor its hyperlink, also at `?1049h` on the alternate
+    // screen; and `?1049l` gives back the ones that it saved.
+    let first = |text: &str| {
+        let mut terminal = Terminal::new(GridSize::new(4, 2));
+        terminal.feed(text.as_bytes());
+        let link = terminal.term.grid()[Line(0)][Column(0)].hyperlink();
+        let screen = copy(&mut terminal);
+        let cell = &screen.row(0)[0];
+        (cell.fg, cell.bg, cell.underline, cell.flags, link.is_some())
+    };
+    let styled = "\x1b[31;44;58;5;3;1;3;4;7;8;9m\x1b]8;;https://meiga\x1b\\";
+    let coloured = first("\x1b[31;44;58;5;3mU");
+    assert_eq!(first(&format!("{styled}\x1b[?1049hU")), coloured);
+    assert_eq!(first(&format!("\x1b[?1049h{styled}\x1b[?1049hU")), coloured);
+    assert_eq!(
+        first(&format!("{styled}\x1b[?1049h\x1b[0m\x1b[?1049lU")),
+        first(&format!("{styled}U"))
+    );
+}
+
+#[test]
 fn the_primary_screen_that_a_resize_set_aside_gives_back_its_wrap() {
     // Measured with the ConPTY that meiga ships: a resize on the alternate
     // screen does not change the wrap that `?1049l` gives back, also
