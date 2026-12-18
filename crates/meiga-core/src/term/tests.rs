@@ -1294,7 +1294,8 @@ fn without_autowrap_a_run_that_starts_on_the_last_column_joins_the_cell_before_i
     // it at `?7l`: the next character goes over the last column. But a
     // wrap that DECRC or `?1049l` gives back stays, as one with autowrap on
     // all along, until `?7l` or a character; and DECSC does not save the
-    // one of a character written without autowrap.
+    // one of a character written without autowrap, nor do other private
+    // modes give it back, also on the alternate screen.
     assert_eq!(ends(&["xxxx\x1b[?7hY"]), [one('x'), one('Y')]);
     for (text, rows) in [
         ("xxxx\x1b[?7l\x1b[?7hY", ["xxxY", ""]),
@@ -1306,6 +1307,7 @@ fn without_autowrap_a_run_that_starts_on_the_last_column_joins_the_cell_before_i
         ("xxxx\x1b7\x1b[?7l\x1b8Z\x1b[?7hY", ["xxxY", ""]),
         ("\x1b[?7lxxxx\x1b7\x1b[?7h\x1b8Y", ["xxxY", ""]),
         ("\x1b[?7lxxxx\x1b[?1049h\x1b[?1049l\x1b[?7hY", ["xxxY", ""]),
+        ("\x1b[?1049h\x1b[?7lxxxx\x1b[?25l\x1b[?7hY", ["xxxY", ""]),
     ] {
         let mut terminal = Terminal::new(GridSize::new(4, 2));
         terminal.feed(text.as_bytes());
