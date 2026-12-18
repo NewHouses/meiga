@@ -273,6 +273,9 @@ pub struct Terminal {
     /// The program wrote a character or a new line after that mark
     /// ([`Hooked`]).
     written_after_prompt: bool,
+    /// The run of characters that the output is writing, which ends at each
+    /// read, as in Windows Terminal ([`cluster::Run`]).
+    run: cluster::Run,
     /// The colours of the theme, which the program can change.
     theme: Palette,
     /// The size of a cell in pixels, or 0 × 0 while it is not known.
@@ -319,6 +322,7 @@ impl Terminal {
             shell: ShellState::default(),
             prompt_start: None,
             written_after_prompt: false,
+            run: cluster::Run::default(),
             theme: Palette::MEIGA,
             cell: Size::new(0, 0),
             damaged: Vec::new(),
@@ -366,8 +370,10 @@ impl Terminal {
     }
 
     /// Reads what the program wrote. Where the last mark B of the read
-    /// ends, the cursor is where the command line of the prompt starts.
+    /// ends, the cursor is where the command line of the prompt starts. A
+    /// read ends the run of characters before it, as in Windows Terminal.
     pub fn feed(&mut self, bytes: &[u8]) -> Changes {
+        self.run.end();
         let shell = &mut self.shell;
         let mut prompt_end = None;
         self.scanner.scan(bytes, |report, end| {
@@ -383,6 +389,7 @@ impl Terminal {
             titles: &mut self.titles,
             win32_input: &mut self.win32_input,
             written: &mut self.written_after_prompt,
+            run: &mut self.run,
         };
         match prompt_end {
             Some(end) => {
@@ -537,6 +544,7 @@ impl Terminal {
     /// Shows the output of the synchronized update that is waiting. It is
     /// for when its deadline passes: the terminal does not have a timer.
     pub fn end_sync(&mut self) -> Changes {
+        self.run.end();
         let mut hooked = Hooked {
             term: &mut self.term,
             primary: &mut self.primary,
@@ -544,6 +552,7 @@ impl Terminal {
             titles: &mut self.titles,
             win32_input: &mut self.win32_input,
             written: &mut self.written_after_prompt,
+            run: &mut self.run,
         };
         self.parser.stop_sync(&mut hooked);
         self.take_changes()

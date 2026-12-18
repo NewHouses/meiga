@@ -714,6 +714,11 @@ fn clusters() -> Vec<String> {
         "\u{D4E}\u{D4E}a",
         "\u{600}\u{4E2D}",
         "\u{4E2D}\u{94D}a",
+        // ASCII that starts a run, after a sequence, does not look at the
+        // cell before; another character does. And DEL takes no cell.
+        "ab\u{600}\x1b[31mc\x1b[0m",
+        "\u{2764}\x1b[32m\u{FE0F}\x1b[0m",
+        "ab\x7Fc",
     ]
     .map(str::to_owned)
     .to_vec();
@@ -1199,7 +1204,8 @@ fn measurer() {
         .iter()
         .enumerate()
         .map(|(index, cluster)| {
-            // In one write: ConPTY measures the text of each write whole.
+            // In one write: ConPTY measures each run of its text, between
+            // the sequences, whole.
             print!("{index:02}:{cluster}");
             io::stdout().flush().unwrap();
             let column = cursor_column();

@@ -1076,16 +1076,20 @@ fn a_cluster_that_grows_to_two_cells_keeps_its_colours_and_styles() {
         looks(&screen.row(0)[..3]),
         looks(&copy(&mut alike).row(0)[..3])
     );
-    // In the last column of the last row, it goes to a row that scrolls in,
-    // whose other cells take the colours of now, as with any wide
-    // character.
+    // In the last column of the last row, a VS16 that starts another run
+    // goes alone to a row that scrolls in, in two cells, and the heart stays
+    // narrow, as in ConPTY; the other cells of that row take the colours of
+    // now, as with any character.
     let mut terminal = Terminal::new(GridSize::new(4, 2));
     terminal.feed("\r\nabc\x1b[44m\u{2764}\x1b[0m\u{FE0F}".as_bytes());
     let screen = copy(&mut terminal);
-    assert_eq!(chars(&screen.row(1)[..2]), wide("\u{2764}\u{FE0F}"));
-    let mut alike = Terminal::new(GridSize::new(4, 1));
-    alike.feed(b"\x1b[44mAB\x1b[0m");
-    assert_eq!(looks(screen.row(1)), looks(copy(&mut alike).row(0)));
+    assert_eq!(screen.row(0)[3].char, CellChar::Narrow('\u{2764}'.into()));
+    assert_eq!(chars(&screen.row(1)[..2]), wide("\u{FE0F}"));
+    let mut alike = Terminal::new(GridSize::new(4, 2));
+    alike.feed(b"\r\nabc\x1b[44mx\x1b[0m\r\nAB");
+    let alike = copy(&mut alike);
+    assert_eq!(looks(screen.row(0)), looks(alike.row(0)));
+    assert_eq!(looks(screen.row(1)), looks(alike.row(1)));
 }
 
 #[test]
@@ -1118,13 +1122,14 @@ fn a_character_written_in_place_of_another_one_can_end_the_row() {
 
 #[test]
 fn a_character_that_joins_the_last_column_leaves_the_cursor_there() {
+    // In the same run, after a character that is not ASCII.
     let mut terminal = Terminal::new(GridSize::new(4, 2));
-    terminal.feed("abce\u{301}".as_bytes());
+    terminal.feed("abc\u{E9}\u{301}".as_bytes());
     assert_eq!(joined(&terminal, 0, 3), ['\u{301}']);
     let screen = copy(&mut terminal);
     assert_eq!(
         screen.row(0)[3].char,
-        CellChar::Narrow(Grapheme::new("e\u{301}"))
+        CellChar::Narrow(Grapheme::new("\u{E9}\u{301}"))
     );
     assert_eq!((screen.cursor().row, screen.cursor().column), (0, 3));
     // The next character goes to the next row.
@@ -1132,6 +1137,84 @@ fn a_character_that_joins_the_last_column_leaves_the_cursor_there() {
     let screen = copy(&mut terminal);
     assert_eq!(screen.row(1)[0].char, CellChar::Narrow('x'.into()));
     assert_eq!((screen.cursor().row, screen.cursor().column), (1, 1));
+}
+
+#[test]
+fn after_ascii_that_fills_the_row_or_a_new_run_a_character_goes_to_the_next_row() {
+    // Measured with the ConPTY that meiga ships: it writes the ASCII of a
+    // run the quick way, which stops at the end of the row, and a run that
+    // starts after the last column in the next row, where nothing joins.
+    let accent = CellChar::Narrow('\u{301}'.into());
+    let next = |text: &str, reads: &[&str]| {
+        let mut terminal = Terminal::new(GridSize::new(4, 2));
+        terminal.feed(text.as_bytes());
+        for read in reads {
+            terminal.feed(read.as_bytes());
+        }
+        copy(&mut terminal)
+    };
+    for (text, reads) in [
+        ("abce\u{301}X", &[][..]),
+        ("abce\x1b[0m\u{301}X", &[][..]),
+        ("abc\u{E9}\x1b[0m\u{301}X", &[][..]),
+        ("abc\u{E9}", &["\u{301}X"][..]),
+    ] {
+        let screen = next(text, reads);
+        let row = chars(&screen.row(1)[..2]);
+        assert_eq!(row, [accent, CellChar::Narrow('X'.into())], "{text:?}");
+        assert_eq!(screen.cursor().column, 2, "{text:?}");
+    }
+    // A heart in the last column stays narrow, and a VS16 that starts
+    // another run goes alone to the next row, in two cells.
+    let screen = next("abc\u{2764}\x1b[0m\u{FE0F}X", &[]);
+    assert_eq!(screen.row(0)[3].char, CellChar::Narrow('\u{2764}'.into()));
+    let [left, right] = wide("\u{FE0F}");
+    let row = chars(&screen.row(1)[..3]);
+    assert_eq!(row, [left, right, CellChar::Narrow('X'.into())]);
+}
+
+#[test]
+fn delete_takes_no_cell_and_ends_the_run() {
+    // Measured with the ConPTY that meiga ships: the ASCII after it starts
+    // a run, and does not look at the cell before.
+    assert_eq!(column_after(&["ab\x7Fc"]), 3);
+    assert_eq!(column_after(&["\u{600}\x7Fc"]), 2);
+    assert_eq!(column_after(&["abcde\x7F\u{301}"]), 5);
+    assert_eq!(column_after(&["\x7F"]), 0);
+    let mut terminal = Terminal::new(GridSize::new(8, 2));
+    terminal.feed("abcde\x7F\u{301}".as_bytes());
+    assert_eq!(
+        first_row(&mut terminal)[4..6],
+        [CellChar::Narrow(Grapheme::new("e\u{301}")), CellChar::Blank]
+    );
+}
+
+#[test]
+fn a_character_set_maps_a_character_before_it_is_measured() {
+    // Measured with the ConPTY that meiga ships: under the DEC special
+    // graphics, `q` is `─`, which is not ASCII, so an accent joins it in
+    // the last column; and in ASCII, the accent goes to the next row.
+    let row_end = |text: &str| {
+        let mut terminal = Terminal::new(GridSize::new(4, 2));
+        terminal.feed(text.as_bytes());
+        let screen = copy(&mut terminal);
+        (screen.row(0)[3].char, screen.cursor().row)
+    };
+    let joined_line = CellChar::Narrow(Grapheme::new("\u{2500}\u{301}"));
+    assert_eq!(row_end("\x1b(0ABCq\u{301}"), (joined_line, 0));
+    // Also with the set G1, after SO; and not after SI, back to G0, nor
+    // after a reset.
+    assert_eq!(row_end("\x1b)0\x0eABCq\u{301}"), (joined_line, 0));
+    let q = (CellChar::Narrow('q'.into()), 1);
+    assert_eq!(row_end("\x1b)0\x0e\x0fABCq\u{301}"), q);
+    assert_eq!(row_end("\x1b)0\x0e\x1bc\x1b)0ABCq\u{301}"), q);
+    // A character that joins a cluster is mapped too.
+    let mut terminal = Terminal::new(GridSize::new(4, 2));
+    terminal.feed("\u{600}\x1b(0q".as_bytes());
+    assert_eq!(
+        first_row(&mut terminal)[0],
+        CellChar::Narrow(Grapheme::new("\u{600}\u{2500}"))
+    );
 }
 
 #[test]
@@ -1156,9 +1239,6 @@ fn most_characters_join_only_a_cluster_that_ends_in_a_prepended_one() {
     ];
     for (text, column) in samples {
         assert_eq!(column_after(&[text]), column, "{text:?}");
-        let pieces: Vec<String> = text.chars().map(String::from).collect();
-        let pieces: Vec<&str> = pieces.iter().map(String::as_str).collect();
-        assert_eq!(column_after(&pieces), column, "{text:?} in pieces");
     }
     // Also in the last column, with the cursor on it.
     let mut terminal = Terminal::new(GridSize::new(4, 2));
@@ -1167,6 +1247,15 @@ fn most_characters_join_only_a_cluster_that_ends_in_a_prepended_one() {
     let screen = copy(&mut terminal);
     assert_eq!(screen.row(1)[0].char, CellChar::Narrow('X'.into()));
     assert_eq!((screen.cursor().row, screen.cursor().column), (1, 1));
+    // But ASCII that starts a run, in another read or after another
+    // action, does not look at the cell before; a character that is not
+    // ASCII does.
+    assert_eq!(column_after(&["\u{600}", "a"]), 2);
+    assert_eq!(column_after(&["\u{D4E}\u{D4E}", "a"]), 3);
+    assert_eq!(column_after(&["ab\u{600}\x1b[31mc"]), 4);
+    assert_eq!(column_after(&["ab\u{600}c"]), 3);
+    assert_eq!(column_after(&["\u{600}", "\u{4E2D}"]), 2);
+    assert_eq!(column_after(&["e", "\u{301}"]), 1);
 }
 
 #[test]

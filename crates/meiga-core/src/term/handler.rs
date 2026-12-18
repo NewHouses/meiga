@@ -32,8 +32,9 @@ use alacritty_terminal::vte::ansi::{
     PrivateMode, Rgb, ScpCharPath, ScpUpdateMode, StandardCharset, TabulationClearMode,
 };
 
+use super::cluster::{self, Run};
 use super::title::Titles;
-use super::{Listener, cluster, resize};
+use super::{Listener, resize};
 
 /// The private mode of win32-input-mode.
 const WIN32_INPUT_MODE: u16 = 9001;
@@ -54,6 +55,9 @@ pub(super) struct Hooked<'a> {
     /// The program wrote a character or a new line, which the terminal
     /// clears at each mark B, where the command line of a prompt starts.
     pub written: &'a mut bool,
+    /// The run of characters that the output is writing, which any other
+    /// action ends.
+    pub run: &'a mut Run,
 }
 
 impl Hooked<'_> {
@@ -104,12 +108,14 @@ impl Hooked<'_> {
     }
 }
 
-/// The methods of [`Handler`] that only pass the action to the terminal.
+/// The methods of [`Handler`] that only pass the action to the terminal, and
+/// end the run of characters.
 macro_rules! pass {
     ($(fn $name:ident(&mut self $(, $argument:ident: $type:ty)*);)*) => {
         $(
             #[inline]
             fn $name(&mut self $(, $argument: $type)*) {
+                self.run.end();
                 <Term<Listener> as Handler>::$name(self.term $(, $argument)*);
             }
         )*
@@ -160,7 +166,6 @@ impl Handler for Hooked<'_> {
         fn report_private_mode(&mut self, mode: PrivateMode);
         fn set_keypad_application_mode(&mut self);
         fn unset_keypad_application_mode(&mut self);
-        fn set_active_charset(&mut self, index: CharsetIndex);
         fn configure_charset(&mut self, index: CharsetIndex, charset: StandardCharset);
         fn set_color(&mut self, index: usize, color: Rgb);
         fn dynamic_color_sequence(&mut self, prefix: String, index: usize, terminator: &str);
@@ -184,35 +189,40 @@ impl Handler for Hooked<'_> {
     /// OSC 0 and 2: the title of the tab.
     #[inline]
     fn set_title(&mut self, title: Option<String>) {
+        self.run.end();
         self.titles.set(title);
     }
 
     /// `CSI 22 t`: the program saves its title.
     #[inline]
     fn push_title(&mut self) {
+        self.run.end();
         self.titles.push();
     }
 
     /// `CSI 23 t`: the program gives again the last title that it saved.
     #[inline]
     fn pop_title(&mut self) {
+        self.run.end();
         self.titles.pop();
     }
 
     /// A character. After the last column, it goes to the next row, which
     /// scrolls the region at its bottom. It joins the cluster before it, or
-    /// starts one, with the cells that ConPTY gives it ([`cluster`]).
+    /// starts one, with the cells that ConPTY gives it, in the run that goes
+    /// on ([`cluster`]).
     #[inline]
     fn input(&mut self, c: char) {
         *self.written = true;
         let view = self.view_to_keep(*self.region_below_top);
-        cluster::write(self.term, c);
+        cluster::write(self.term, self.run, c);
         self.keep_view(view);
     }
 
     /// A tab after the last column goes to the next row, like a character.
     #[inline]
     fn put_tab(&mut self, count: u16) {
+        self.run.end();
         *self.written = true;
         let view = self.view_to_keep(*self.region_below_top);
         <Term<Listener> as Handler>::put_tab(self.term, count);
@@ -223,6 +233,7 @@ impl Handler for Hooked<'_> {
     /// scrolls.
     #[inline]
     fn linefeed(&mut self) {
+        self.run.end();
         *self.written = true;
         let view = self.view_to_keep(*self.region_below_top);
         <Term<Listener> as Handler>::linefeed(self.term);
@@ -233,6 +244,7 @@ impl Handler for Hooked<'_> {
     /// does not use it.
     #[inline]
     fn newline(&mut self) {
+        self.run.end();
         *self.written = true;
         let view = self.view_to_keep(*self.region_below_top);
         <Term<Listener> as Handler>::newline(self.term);
@@ -242,6 +254,7 @@ impl Handler for Hooked<'_> {
     /// `CSI n S`: the region scrolls up `rows` rows.
     #[inline]
     fn scroll_up(&mut self, rows: usize) {
+        self.run.end();
         let view = self.view_to_keep(*self.region_below_top);
         <Term<Listener> as Handler>::scroll_up(self.term, rows);
         self.keep_view(view);
@@ -251,6 +264,7 @@ impl Handler for Hooked<'_> {
     /// row of the cursor.
     #[inline]
     fn delete_lines(&mut self, count: usize) {
+        self.run.end();
         let view = self.view_to_keep(self.term.grid().cursor.point.line.0 != 0);
         <Term<Listener> as Handler>::delete_lines(self.term, count);
         self.keep_view(view);
@@ -260,6 +274,7 @@ impl Handler for Hooked<'_> {
     /// the first one is 1.
     #[inline]
     fn set_scrolling_region(&mut self, top: usize, bottom: Option<usize>) {
+        self.run.end();
         <Term<Listener> as Handler>::set_scrolling_region(self.term, top, bottom);
         self.follow_region(top, bottom);
     }
@@ -268,6 +283,7 @@ impl Handler for Hooked<'_> {
     /// turns win32-input-mode on.
     #[inline]
     fn set_private_mode(&mut self, mode: PrivateMode) {
+        self.run.end();
         <Term<Listener> as Handler>::set_private_mode(self.term, mode);
         self.follow_column_mode(mode);
         if mode == PrivateMode::Unknown(WIN32_INPUT_MODE) {
@@ -280,6 +296,7 @@ impl Handler for Hooked<'_> {
     /// region. `?9001l` turns win32-input-mode off.
     #[inline]
     fn unset_private_mode(&mut self, mode: PrivateMode) {
+        self.run.end();
         <Term<Listener> as Handler>::unset_private_mode(self.term, mode);
         self.follow_column_mode(mode);
         if mode == PrivateMode::Unknown(WIN32_INPUT_MODE) {
@@ -293,13 +310,25 @@ impl Handler for Hooked<'_> {
         }
     }
 
+    /// SI, SO and `ESC n`: the character set that maps the characters, which
+    /// `alacritty_terminal` keeps to itself, followed for [`cluster`].
+    #[inline]
+    fn set_active_charset(&mut self, index: CharsetIndex) {
+        self.run.end();
+        self.run.set_charset(index);
+        <Term<Listener> as Handler>::set_active_charset(self.term, index);
+    }
+
     /// `ESC c`: the reset also leaves the alternate screen, and empties the
     /// primary one, history included. The scrolling region is the whole
-    /// screen again, and win32-input-mode is off, as every mode. The title,
+    /// screen again, and win32-input-mode is off, as every mode; the
+    /// character set that maps the characters is G0 again. The title,
     /// and the ones that the program saved, stay. The command line of the
     /// last prompt is not where it was.
     #[inline]
     fn reset_state(&mut self) {
+        self.run.end();
+        self.run.set_charset(CharsetIndex::default());
         <Term<Listener> as Handler>::reset_state(self.term);
         *self.region_below_top = false;
         *self.win32_input = false;

@@ -10,13 +10,15 @@
 //! cluster grows to two cells, the cluster is written again from its cell,
 //! as a wide character. Otherwise it starts a cluster, which takes the
 //! cells that ConPTY gives it, also when `alacritty_terminal` would give it
-//! others.
+//! others. And as the console writes the text, a run of printable
+//! characters at a time ([`Run`]), the ASCII at the start of a run, or of
+//! its part in a row, does not look at the cell before.
 
 use alacritty_terminal::grid::{Dimensions, Grid};
 use alacritty_terminal::index::{Column, Point};
 use alacritty_terminal::term::cell::{Cell, Flags};
 use alacritty_terminal::term::{Term, TermMode};
-use alacritty_terminal::vte::ansi::Handler;
+use alacritty_terminal::vte::ansi::{CharsetIndex, Handler};
 use unicode_width::UnicodeWidthChar;
 
 use super::Listener;
@@ -30,19 +32,76 @@ use crate::text::MAX_CLUSTER;
 const NARROW: char = '\u{c0}';
 const WIDE: char = '\u{3000}';
 
-/// Writes `c` at the cursor, as the console of ConPTY does.
+/// DELETE, which ConPTY drops, without a cell, and which ends the run where
+/// it comes.
+const DELETE: char = '\u{7f}';
+
+/// The run of printable characters that the output is writing, as Windows
+/// Terminal writes them in its rows (`AdaptDispatch::_WriteToBuffer`): any
+/// other action of the output, and each read, ends it.
+#[derive(Debug, Default)]
+pub(super) struct Run {
+    /// A run goes on: the last action was a character.
+    on: bool,
+    /// The characters of the run in this row are ASCII: ConPTY writes them
+    /// the quick way (`ROW::ReplaceText`), without looking at the cell
+    /// before them, and when they fill the row, the run goes on in the next
+    /// one.
+    ascii: bool,
+    /// The character set that maps the characters, which
+    /// `alacritty_terminal` keeps to itself.
+    charset: CharsetIndex,
+}
+
+impl Run {
+    /// Ends the run, at an action that is not a character.
+    #[inline]
+    pub(super) fn end(&mut self) {
+        self.on = false;
+    }
+
+    /// The character set that maps the characters from now on.
+    pub(super) fn set_charset(&mut self, charset: CharsetIndex) {
+        self.charset = charset;
+    }
+}
+
+/// Writes `c` at the cursor, as the console of ConPTY does, in `run`.
 #[inline]
-pub(super) fn write(term: &mut Term<Listener>, c: char) {
+pub(super) fn write(term: &mut Term<Listener>, run: &mut Run, c: char) {
+    if c == DELETE {
+        run.end();
+        return;
+    }
+    let c = term.grid().cursor.charsets[run.charset].map(c);
     let ascii = matches!(c, ' '..='~');
-    // The quick way for most text: most characters only join a cluster
-    // that ends in a prepended character, and such a cluster starts with
-    // one.
-    let alone = (ascii || grapheme::joins_only_prepended(c)) && !after_prepended(term);
-    if alone && ascii {
-        // Printable ASCII takes one cell, in ConPTY and in
-        // `alacritty_terminal`.
+    let pending = term.grid().cursor.input_needs_wrap;
+    // A run starts, or goes on in the next row after its ASCII filled this
+    // one: its first ASCII characters there go the quick way.
+    let starts = !run.on || (pending && run.ascii);
+    if starts {
+        run.on = true;
+        run.ascii = true;
+    }
+    if run.ascii && ascii {
+        // One cell, in ConPTY and in `alacritty_terminal`.
         Handler::input(term, c);
-    } else if alone || !join(term, c) {
+        return;
+    }
+    run.ascii = false;
+    if starts && pending {
+        // A run that starts after the last column goes to the next row,
+        // where nothing joins.
+        put(term, c, Cluster::new(c).cells());
+        return;
+    }
+    // Most characters only join a cluster that ends in a prepended
+    // character, and such a cluster starts with one.
+    let alone = (ascii || grapheme::joins_only_prepended(c)) && !after_prepended(term);
+    if alone || !join(term, c) {
+        // After the last column, the run goes on in the next row, its ASCII
+        // the quick way again.
+        run.ascii = pending && ascii;
         put(term, c, Cluster::new(c).cells());
     }
 }
@@ -52,10 +111,10 @@ pub(super) fn write(term: &mut Term<Listener>, c: char) {
 /// character before its right half.
 ///
 /// After the last column, the cursor stays on the last cell, and that is
-/// the cell before the next character: ConPTY measures the text of a write
-/// whole, so a character that comes with the one in the last column joins
-/// it (one that came in another write would go to the next row, but the
-/// writes of the program do not reach the terminal).
+/// the cell before the next character of the run: ConPTY measures a cluster
+/// whole before it writes it, so a character of the same run joins the
+/// cluster of the last column. [`write`] sends to the next row one that
+/// starts a run, or that comes after ASCII that filled the row, as ConPTY.
 #[inline]
 fn before_cursor(grid: &Grid<Cell>) -> Option<Point> {
     let cursor = grid.cursor.point;
