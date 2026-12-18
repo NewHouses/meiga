@@ -371,7 +371,8 @@ impl Handler for Hooked<'_> {
 
     /// `?3l` is DECCOLM, as `?3h`. `?1049l`: back to the primary screen,
     /// with the size of the terminal, and with the character set and the
-    /// wrap that it saved, as DECRC; on the primary one, where
+    /// wrap that it saved, as DECRC, also when the primary screen comes back
+    /// from where a resize set it aside; on the primary one, where
     /// `alacritty_terminal` does nothing, it gives the cursor back, as
     /// DECRC, as ConPTY. A new size also resets the scrolling region. `?7l`
     /// drops a pending wrap, as ConPTY. `?9001l` turns win32-input-mode off.
@@ -386,7 +387,6 @@ impl Handler for Hooked<'_> {
         if mode == ALTERNATE_SCREEN && alternate {
             let charset = self.run.restore_charset(false);
             <Term<Listener> as Handler>::set_active_charset(self.term, charset);
-            self.run.restored_wrap = self.term.grid().cursor.input_needs_wrap;
         }
         if mode == AUTOWRAP {
             self.term.grid_mut().cursor.input_needs_wrap = false;
@@ -400,6 +400,9 @@ impl Handler for Hooked<'_> {
             && resize::bring_back_primary(self.term, primary)
         {
             *self.region_below_top = false;
+        }
+        if mode == ALTERNATE_SCREEN && alternate {
+            self.run.restored_wrap = self.term.grid().cursor.input_needs_wrap;
         }
     }
 

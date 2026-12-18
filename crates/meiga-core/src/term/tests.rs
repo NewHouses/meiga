@@ -1895,6 +1895,28 @@ fn the_alternate_screen_starts_with_no_wrap_pending() {
 }
 
 #[test]
+fn the_primary_screen_that_a_resize_set_aside_gives_back_its_wrap() {
+    // Measured with the ConPTY that meiga ships: a resize on the alternate
+    // screen does not change the wrap that `?1049l` gives back, also
+    // without autowrap, so the next character goes to the next row.
+    let given_back = "\x1b[?7l\x1b[?1049l\x1b[?7hY";
+    let saved_again = "\x1b[?7l\x1b[?1049l\x1b7\x1b[?7h\x1b8Y";
+    for (sizes, text, rows) in [
+        (&[(4, 3)][..], given_back, &["xxxx", "Y", ""][..]),
+        (&[(4, 3), (4, 2)], given_back, &["xxxx", "Y"]),
+        (&[(4, 3), (4, 2)], saved_again, &["xxxx", "Y"]),
+    ] {
+        let mut terminal = Terminal::new(GridSize::new(4, 2));
+        terminal.feed(b"xxxx\x1b[?1049h");
+        for &(columns, lines) in sizes {
+            terminal.resize(GridSize::new(columns, lines));
+        }
+        terminal.feed(text.as_bytes());
+        assert_eq!(texts(&mut terminal), rows, "{sizes:?} {text:?}");
+    }
+}
+
+#[test]
 fn on_the_alternate_screen_the_primary_one_gets_the_last_size_when_the_program_leaves() {
     let mut terminal = Terminal::new(GridSize::new(10, 3));
     terminal.feed(b"a\r\nb\r\nc\r\nd\r\ne\x1b[?1049h\x1b[HALT");
