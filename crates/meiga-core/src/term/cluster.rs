@@ -12,7 +12,9 @@
 //! cells that ConPTY gives it, also when `alacritty_terminal` would give it
 //! others. And as the console writes the text, a run of printable
 //! characters at a time ([`Run`]), the ASCII at the start of a run, or of
-//! its part in a row, does not look at the cell before.
+//! its part in a row, does not look at the cell before. Without autowrap,
+//! the cursor of the console stays on the last column, and a part of a run
+//! that starts there looks at the cell before that column.
 
 use alacritty_terminal::grid::{Dimensions, Grid};
 use alacritty_terminal::index::{Column, Point};
@@ -38,7 +40,9 @@ const DELETE: char = '\u{7f}';
 
 /// The run of printable characters that the output is writing, as Windows
 /// Terminal writes them in its rows (`AdaptDispatch::_WriteToBuffer`): any
-/// other action of the output, and each read, ends it.
+/// other action of the output that reaches the terminal, and each read,
+/// ends it. The ones that `alacritty_terminal` does not use, as NUL or an
+/// unknown sequence, never reach it, and do not.
 #[derive(Debug, Default)]
 pub(super) struct Run {
     /// A run goes on: the last action was a character.
@@ -51,6 +55,10 @@ pub(super) struct Run {
     /// The character set that maps the characters, which
     /// `alacritty_terminal` keeps to itself.
     charset: CharsetIndex,
+    /// The one that the cursor saved in each screen, the primary and the
+    /// alternate one, as ConPTY saves it with the cursor (DECSC): the
+    /// cursor of `alacritty_terminal` only keeps the sets.
+    saved: [CharsetIndex; 2],
 }
 
 impl Run {
@@ -64,6 +72,27 @@ impl Run {
     pub(super) fn set_charset(&mut self, charset: CharsetIndex) {
         self.charset = charset;
     }
+
+    /// The cursor saves the character set that maps the characters, in the
+    /// `alternate` screen or in the primary one.
+    pub(super) fn save_charset(&mut self, alternate: bool) {
+        self.saved[usize::from(alternate)] = self.charset;
+    }
+
+    /// The cursor gives back the character set that it saved in the
+    /// `alternate` screen or in the primary one, which maps the characters
+    /// from now on.
+    pub(super) fn restore_charset(&mut self, alternate: bool) -> CharsetIndex {
+        self.charset = self.saved[usize::from(alternate)];
+        self.charset
+    }
+
+    /// A reset: G0 maps the characters, and it is the one that the cursor
+    /// of each screen saved.
+    pub(super) fn reset_charsets(&mut self) {
+        self.charset = CharsetIndex::default();
+        self.saved = [CharsetIndex::default(); 2];
+    }
 }
 
 /// Writes `c` at the cursor, as the console of ConPTY does, in `run`.
@@ -75,10 +104,10 @@ pub(super) fn write(term: &mut Term<Listener>, run: &mut Run, c: char) {
     }
     let c = term.grid().cursor.charsets[run.charset].map(c);
     let ascii = matches!(c, ' '..='~');
-    let pending = term.grid().cursor.input_needs_wrap;
-    // A run starts, or goes on in the next row after its ASCII filled this
-    // one: its first ASCII characters there go the quick way.
-    let starts = !run.on || (pending && run.ascii);
+    let last = term.grid().cursor.input_needs_wrap;
+    // A run starts, or goes on after its ASCII filled the row: its first
+    // ASCII characters there go the quick way.
+    let starts = !run.on || (last && run.ascii);
     if starts {
         run.on = true;
         run.ascii = true;
@@ -89,36 +118,51 @@ pub(super) fn write(term: &mut Term<Listener>, run: &mut Run, c: char) {
         return;
     }
     run.ascii = false;
-    if starts && pending {
-        // A run that starts after the last column goes to the next row,
-        // where nothing joins.
-        put(term, c, Cluster::new(c).cells());
+    if starts && last {
+        after_last(term, c);
         return;
     }
     // Most characters only join a cluster that ends in a prepended
     // character, and such a cluster starts with one.
-    let alone = (ascii || grapheme::joins_only_prepended(c)) && !after_prepended(term);
-    if alone || !join(term, c) {
+    let alone = (ascii || grapheme::joins_only_prepended(c)) && !after_prepended(term, last);
+    if alone || !join(term, c, last) {
         // After the last column, the run goes on in the next row, its ASCII
-        // the quick way again.
-        run.ascii = pending && ascii;
+        // the quick way again; or, without autowrap, over the last column,
+        // as a part of its run that starts there.
+        run.ascii = last && ascii;
+        if last && !ascii {
+            after_last(term, c);
+        } else {
+            put(term, c, Cluster::new(c).cells());
+        }
+    }
+}
+
+/// Writes `c`, which is not ASCII, after the last column, where a part of
+/// its run starts, as ConPTY: in the next row, where nothing joins; or,
+/// without autowrap, over the last column, unless the cluster of the cell
+/// before that column takes it, which ConPTY looks at as the cell before
+/// its cursor, that stays on the last column.
+fn after_last(term: &mut Term<Listener>, c: char) {
+    if term.mode().contains(TermMode::LINE_WRAP) || !join(term, c, false) {
         put(term, c, Cluster::new(c).cells());
     }
 }
 
 /// Where the cell is whose cluster the character at the cursor may join:
 /// the one before the cursor, in the same row, or the left half of a wide
-/// character before its right half.
+/// character before its right half; or, `on_last`, the cell of the cursor.
 ///
 /// After the last column, the cursor stays on the last cell, and that is
 /// the cell before the next character of the run: ConPTY measures a cluster
 /// whole before it writes it, so a character of the same run joins the
 /// cluster of the last column. [`write`] sends to the next row one that
-/// starts a run, or that comes after ASCII that filled the row, as ConPTY.
+/// starts a run, or that comes after ASCII that filled the row, as ConPTY;
+/// and without autowrap, it looks at the cell before the last column.
 #[inline]
-fn before_cursor(grid: &Grid<Cell>) -> Option<Point> {
+fn before_cursor(grid: &Grid<Cell>, on_last: bool) -> Option<Point> {
     let cursor = grid.cursor.point;
-    let mut column = if grid.cursor.input_needs_wrap {
+    let mut column = if on_last {
         cursor.column.0
     } else {
         cursor.column.0.checked_sub(1)?
@@ -137,9 +181,9 @@ fn before_cursor(grid: &Grid<Cell>) -> Option<Point> {
 /// prepended character, such as U+0600: only such a cluster can end in
 /// one, as a prepended character only joins another one.
 #[inline]
-fn after_prepended(term: &Term<Listener>) -> bool {
+fn after_prepended(term: &Term<Listener>, on_last: bool) -> bool {
     let grid = term.grid();
-    before_cursor(grid).is_some_and(|point| {
+    before_cursor(grid, on_last).is_some_and(|point| {
         let c = grid[point].c;
         !c.is_ascii() && grapheme::is_prepended(c)
     })
@@ -148,9 +192,9 @@ fn after_prepended(term: &Term<Listener>) -> bool {
 /// Adds `c` to the cluster of the cell [`before_cursor`], if the rules
 /// join them, and moves the cursor after the cluster. Returns whether they
 /// do.
-fn join(term: &mut Term<Listener>, c: char) -> bool {
+fn join(term: &mut Term<Listener>, c: char, on_last: bool) -> bool {
     let grid = term.grid();
-    let Some(start) = before_cursor(grid) else {
+    let Some(start) = before_cursor(grid, on_last) else {
         return false;
     };
     let cell = &grid[start];

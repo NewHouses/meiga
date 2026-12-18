@@ -1207,6 +1207,97 @@ fn delete_takes_no_cell_and_ends_the_run() {
 }
 
 #[test]
+fn sub_is_a_symbol_in_a_run_of_its_own() {
+    // Measured with the ConPTY that meiga ships: SUB shows ␦, in a cell,
+    // which joins a prepended character before it, and in a sequence, ends
+    // it. After the last column it goes to the next row, and an accent
+    // after it starts another run.
+    let sub = CellChar::Narrow('\u{2426}'.into());
+    assert_eq!(column_after(&["abc\x1aX"]), 5);
+    let mut terminal = Terminal::new(GridSize::new(8, 2));
+    terminal.feed(b"abc\x1aX");
+    assert_eq!(
+        first_row(&mut terminal)[3..5],
+        [sub, CellChar::Narrow('X'.into())]
+    );
+    assert_eq!(column_after(&["\u{600}\x1a"]), 1);
+    assert_eq!(column_after(&["\x1b[3\x1a1m"]), 3);
+    let mut terminal = Terminal::new(GridSize::new(4, 2));
+    terminal.feed("xxx\x1a\u{301}X".as_bytes());
+    let screen = copy(&mut terminal);
+    assert_eq!(screen.row(0)[3].char, sub);
+    let row = chars(&screen.row(1)[..2]);
+    assert_eq!(
+        row,
+        [
+            CellChar::Narrow('\u{301}'.into()),
+            CellChar::Narrow('X'.into())
+        ]
+    );
+    let mut terminal = Terminal::new(GridSize::new(4, 2));
+    terminal.feed(b"xxxx\x1a");
+    let screen = copy(&mut terminal);
+    assert_eq!(screen.row(1)[0].char, sub);
+    assert_eq!((screen.cursor().row, screen.cursor().column), (1, 1));
+}
+
+#[test]
+fn without_autowrap_a_run_that_starts_on_the_last_column_joins_the_cell_before_it() {
+    // Measured with the ConPTY that meiga ships: without autowrap, its
+    // cursor stays on the last column, and a character that starts a run
+    // there, or comes after ASCII that reached it, joins the cluster before
+    // that column, or goes over it; one that goes on the cluster of the
+    // last column, in the same run, joins it. The row does not wrap.
+    let ends = |reads: &[&str]| {
+        let mut terminal = Terminal::new(GridSize::new(4, 2));
+        terminal.feed(b"\x1b[?7l");
+        for read in reads {
+            terminal.feed(read.as_bytes());
+        }
+        // On the last column, also on the right half of a wide character.
+        let cursor = terminal.term.grid().cursor.point;
+        assert_eq!((cursor.line.0, cursor.column.0), (0, 3), "{reads:?}");
+        let screen = copy(&mut terminal);
+        assert_eq!(screen.row_text(1), "", "{reads:?}");
+        chars(&screen.row(0)[2..])
+    };
+    let one = |c: char| CellChar::Narrow(c.into());
+    let cluster = |text: &str| CellChar::Narrow(Grapheme::new(text));
+    let x_accent = cluster("x\u{301}");
+    for reads in [
+        &["xxxa\u{301}"][..],
+        &["xxxa\x1b[0m\u{301}"],
+        &["xxx", "a", "\u{301}"],
+    ] {
+        assert_eq!(ends(reads), [x_accent, one('a')], "{reads:?}");
+    }
+    assert_eq!(
+        ends(&["xxx\u{E9}\u{301}"]),
+        [one('x'), cluster("\u{E9}\u{301}")]
+    );
+    assert_eq!(
+        ends(&["xxx\u{E9}\x1b[0m\u{301}"]),
+        [x_accent, one('\u{E9}')]
+    );
+    assert_eq!(ends(&["xxx\u{E9}X\u{301}"]), [x_accent, one('X')]);
+    assert_eq!(ends(&["xxxa\u{301}Y"]), [x_accent, one('Y')]);
+    assert_eq!(ends(&["xxxab"]), [one('x'), one('b')]);
+    assert_eq!(ends(&["xxxa\u{E9}"]), [one('x'), one('\u{E9}')]);
+    let prepended = ["xx\u{600}\x1b[0ma\x1b[0m\u{FC}"];
+    assert_eq!(ends(&prepended), [cluster("\u{600}\u{FC}"), one('a')]);
+    // A pictograph that does not join the cluster of the last column, in
+    // the same run, joins a ZWJ before it, and takes both columns.
+    let zwj = ["xxx\u{200D}a\u{1F6D1}"];
+    assert_eq!(ends(&zwj), wide("x\u{200D}\u{1F6D1}"));
+    // A wide one that does not fit is lost, and an accent joins one that
+    // ends in the last column.
+    assert_eq!(ends(&["xxx\u{4E2D}"]), [one('x'), CellChar::Blank]);
+    for reads in [&["xx\u{4E2D}\u{301}"][..], &["xx\u{4E2D}\x1b[0m\u{301}"]] {
+        assert_eq!(ends(reads), wide("\u{4E2D}\u{301}"), "{reads:?}");
+    }
+}
+
+#[test]
 fn a_character_set_maps_a_character_before_it_is_measured() {
     // Measured with the ConPTY that meiga ships: under the DEC special
     // graphics, `q` is `─`, which is not ASCII, so an accent joins it in
@@ -1225,6 +1316,26 @@ fn a_character_set_maps_a_character_before_it_is_measured() {
     let q = (CellChar::Narrow('q'.into()), 1);
     assert_eq!(row_end("\x1b)0\x0e\x0fABCq\u{301}"), q);
     assert_eq!(row_end("\x1b)0\x0e\x1bc\x1b)0ABCq\u{301}"), q);
+    // The cursor saves the set, and gives it back, as ConPTY: DECSC and
+    // DECRC, `CSI s` and `CSI u`, and `?1049h` and `?1049l`, which keeps
+    // the one of the primary screen; also G0 after SO, with which
+    // `alacritty_terminal` maps `q` too. Each screen has its own, and a
+    // reset gives G0 back.
+    for text in [
+        "\x1b)0\x0e\x1b7\x0f\x1b8ABCq\u{301}",
+        "\x1b)0\x0e\x1b[s\x0f\x1b[uABCq\u{301}",
+        "\x1b)0\x0e\x1b[?1049h\x0f\x1b[?1049lABCq\u{301}",
+        "\x1b)0\x0e\x1b[?1049h\x0f\x1b7\x0e\x1b8\x1b[?1049lABCq\u{301}",
+    ] {
+        assert_eq!(row_end(text), (joined_line, 0), "{text:?}");
+    }
+    for text in [
+        "\x1b)0\x1b7\x0e\x1b8ABCq\u{301}",
+        "\x1b)0\x0e\x1b[?1049h\x0f\x1b7\x0e\x1b8ABCq\u{301}",
+        "\x1b)0\x0e\x1b7\x1bc\x1b8\x1b)0ABCq\u{301}",
+    ] {
+        assert_eq!(row_end(text), q, "{text:?}");
+    }
     // A character that joins a cluster is mapped too.
     let mut terminal = Terminal::new(GridSize::new(4, 2));
     terminal.feed("\u{600}\x1b(0q".as_bytes());

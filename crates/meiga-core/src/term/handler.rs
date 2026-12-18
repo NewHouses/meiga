@@ -39,6 +39,14 @@ use super::{Listener, resize};
 /// The private mode of win32-input-mode.
 const WIN32_INPUT_MODE: u16 = 9001;
 
+/// `?1049`: the alternate screen, which also saves and gives back the
+/// cursor.
+const ALTERNATE_SCREEN: PrivateMode =
+    PrivateMode::Named(NamedPrivateMode::SwapScreenAndSetRestoreCursor);
+
+/// What ConPTY shows for SUB: ␦, the symbol for substitute form two.
+const SUBSTITUTE: char = '\u{2426}';
+
 /// The terminal, and the primary screen that a resize set aside while the
 /// alternate one is shown, with what the terminal keeps of the program.
 pub(super) struct Hooked<'a> {
@@ -144,7 +152,6 @@ impl Handler for Hooked<'_> {
         fn backspace(&mut self);
         fn carriage_return(&mut self);
         fn bell(&mut self);
-        fn substitute(&mut self);
         fn set_horizontal_tabstop(&mut self);
         fn scroll_down(&mut self, rows: usize);
         fn insert_blank_lines(&mut self, count: usize);
@@ -152,8 +159,6 @@ impl Handler for Hooked<'_> {
         fn delete_chars(&mut self, count: usize);
         fn move_backward_tabs(&mut self, count: u16);
         fn move_forward_tabs(&mut self, count: u16);
-        fn save_cursor_position(&mut self);
-        fn restore_cursor_position(&mut self);
         fn clear_line(&mut self, mode: LineClearMode);
         fn clear_screen(&mut self, mode: ClearMode);
         fn clear_tabs(&mut self, mode: TabulationClearMode);
@@ -219,6 +224,15 @@ impl Handler for Hooked<'_> {
         self.keep_view(view);
     }
 
+    /// SUB: as ConPTY, ␦ in a run of its own, which ends any other one
+    /// before and after it. `alacritty_terminal` shows nothing.
+    #[inline]
+    fn substitute(&mut self) {
+        self.run.end();
+        self.input(SUBSTITUTE);
+        self.run.end();
+    }
+
     /// A tab after the last column goes to the next row, like a character.
     #[inline]
     fn put_tab(&mut self, count: u16) {
@@ -279,11 +293,37 @@ impl Handler for Hooked<'_> {
         self.follow_region(top, bottom);
     }
 
-    /// `?3h` is DECCOLM, which also sets the scrolling region. `?9001h`
+    /// DECSC (`ESC 7`) and `CSI s`: the cursor also saves the character set
+    /// that maps the characters, one for each screen, as ConPTY.
+    #[inline]
+    fn save_cursor_position(&mut self) {
+        self.run.end();
+        let alternate = self.term.mode().contains(TermMode::ALT_SCREEN);
+        self.run.save_charset(alternate);
+        <Term<Listener> as Handler>::save_cursor_position(self.term);
+    }
+
+    /// DECRC (`ESC 8`) and `CSI u`: the cursor gives back the character set
+    /// that it saved in this screen, as ConPTY, also to
+    /// `alacritty_terminal`, which maps the characters with it too.
+    #[inline]
+    fn restore_cursor_position(&mut self) {
+        self.run.end();
+        let alternate = self.term.mode().contains(TermMode::ALT_SCREEN);
+        <Term<Listener> as Handler>::restore_cursor_position(self.term);
+        let charset = self.run.restore_charset(alternate);
+        <Term<Listener> as Handler>::set_active_charset(self.term, charset);
+    }
+
+    /// `?3h` is DECCOLM, which also sets the scrolling region. `?1049h`
+    /// saves the character set of the primary screen, as DECSC. `?9001h`
     /// turns win32-input-mode on.
     #[inline]
     fn set_private_mode(&mut self, mode: PrivateMode) {
         self.run.end();
+        if mode == ALTERNATE_SCREEN && !self.term.mode().contains(TermMode::ALT_SCREEN) {
+            self.run.save_charset(false);
+        }
         <Term<Listener> as Handler>::set_private_mode(self.term, mode);
         self.follow_column_mode(mode);
         if mode == PrivateMode::Unknown(WIN32_INPUT_MODE) {
@@ -292,12 +332,18 @@ impl Handler for Hooked<'_> {
     }
 
     /// `?3l` is DECCOLM, as `?3h`. `?1049l`: back to the primary screen,
-    /// with the size of the terminal. A new size also resets the scrolling
-    /// region. `?9001l` turns win32-input-mode off.
+    /// with the size of the terminal, and with the character set that it
+    /// saved, as DECRC. A new size also resets the scrolling region.
+    /// `?9001l` turns win32-input-mode off.
     #[inline]
     fn unset_private_mode(&mut self, mode: PrivateMode) {
         self.run.end();
+        let alternate = self.term.mode().contains(TermMode::ALT_SCREEN);
         <Term<Listener> as Handler>::unset_private_mode(self.term, mode);
+        if mode == ALTERNATE_SCREEN && alternate {
+            let charset = self.run.restore_charset(false);
+            <Term<Listener> as Handler>::set_active_charset(self.term, charset);
+        }
         self.follow_column_mode(mode);
         if mode == PrivateMode::Unknown(WIN32_INPUT_MODE) {
             *self.win32_input = false;
@@ -322,13 +368,14 @@ impl Handler for Hooked<'_> {
     /// `ESC c`: the reset also leaves the alternate screen, and empties the
     /// primary one, history included. The scrolling region is the whole
     /// screen again, and win32-input-mode is off, as every mode; the
-    /// character set that maps the characters is G0 again. The title,
-    /// and the ones that the program saved, stay. The command line of the
-    /// last prompt is not where it was.
+    /// character set that maps the characters is G0 again, also the one
+    /// that the cursor saved in each screen. The title, and the ones that
+    /// the program saved, stay. The command line of the last prompt is not
+    /// where it was.
     #[inline]
     fn reset_state(&mut self) {
         self.run.end();
-        self.run.set_charset(CharsetIndex::default());
+        self.run.reset_charsets();
         <Term<Listener> as Handler>::reset_state(self.term);
         *self.region_below_top = false;
         *self.win32_input = false;

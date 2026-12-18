@@ -715,10 +715,13 @@ fn clusters() -> Vec<String> {
         "\u{600}\u{4E2D}",
         "\u{4E2D}\u{94D}a",
         // ASCII that starts a run, after a sequence, does not look at the
-        // cell before; another character does. And DEL takes no cell.
+        // cell before; another character does. And DEL takes no cell, and
+        // SUB is ␦, in a run of its own, which joins a prepended character.
         "ab\u{600}\x1b[31mc\x1b[0m",
         "\u{2764}\x1b[32m\u{FE0F}\x1b[0m",
         "ab\x7Fc",
+        "ab\x1Ac",
+        "\u{600}\x1Ab",
     ]
     .map(str::to_owned)
     .to_vec();
