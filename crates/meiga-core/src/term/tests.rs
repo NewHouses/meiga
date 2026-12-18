@@ -1164,6 +1164,23 @@ fn after_ascii_that_fills_the_row_or_a_new_run_a_character_goes_to_the_next_row(
         assert_eq!(row, [accent, CellChar::Narrow('X'.into())], "{text:?}");
         assert_eq!(screen.cursor().column, 2, "{text:?}");
     }
+    // But after another character of the run in its row, the ASCII goes as
+    // that one, measured with the cell before: a character that joins the
+    // last column stays with it.
+    for (text, last) in [
+        ("\u{E9}abc\u{301}X", "c\u{301}"),
+        ("\u{4E2D}ab\u{301}X", "b\u{301}"),
+    ] {
+        let screen = next(text, &[]);
+        let joined = CellChar::Narrow(Grapheme::new(last));
+        assert_eq!(screen.row(0)[3].char, joined, "{text:?}");
+        assert_eq!(
+            screen.row(1)[0].char,
+            CellChar::Narrow('X'.into()),
+            "{text:?}"
+        );
+        assert_eq!(screen.cursor().column, 1, "{text:?}");
+    }
     // A heart in the last column stays narrow, and a VS16 that starts
     // another run goes alone to the next row, in two cells.
     let screen = next("abc\u{2764}\x1b[0m\u{FE0F}X", &[]);
@@ -1286,6 +1303,7 @@ fn past_its_limit_a_cluster_measures_and_joins_as_in_conpty() {
     // Measured with the ConPTY that meiga ships, in its mode of graphemes.
     let accents: String = std::iter::repeat_n('\u{301}', 40).collect();
     let flags = "\u{1F1E6}\u{1F1E7}\u{1F1E8}";
+    let prepended = "\u{600}".repeat(40);
     let samples = [
         // With characters that make it wider.
         (format!("\u{2764}{accents}\u{FE0F}\u{301}"), 2),
@@ -1301,6 +1319,11 @@ fn past_its_limit_a_cluster_measures_and_joins_as_in_conpty() {
         // starts another cluster, also in a cluster that is already wide.
         (format!("\u{D4E}\u{D4E}{}{flags}", "\u{600}".repeat(30)), 3),
         (format!("{}\u{D4E}\u{D4E}{flags}", "\u{600}".repeat(32)), 3),
+        // And regional indicators after characters without width: after a
+        // pair, or after an accent, another one starts another cluster.
+        (format!("{prepended}{flags}"), 3),
+        (format!("{prepended}\u{1F1E6}\u{1F1E7}\u{301}\u{1F1E8}"), 3),
+        (format!("{prepended}\u{1F1E6}\u{301}\u{1F1E7}"), 2),
     ];
     for (text, column) in &samples {
         assert_eq!(column_after(&[text]), *column, "{text:?}");
@@ -1338,6 +1361,13 @@ fn past_its_limit_a_cluster_measures_and_joins_as_in_conpty() {
     let pair = joined(&paired, 0, 0);
     assert_eq!(pair.len(), text::MAX_CLUSTER + 3);
     assert_eq!(pair[text::MAX_CLUSTER + 1..], ['\u{1F1E6}', '\u{1F1E7}']);
+    // But the first one of a pair takes the place of the last one, as any
+    // character that does not make the cluster wider.
+    let mut single = Terminal::new(GridSize::new(6, 2));
+    single.feed(format!("{prepended}\u{1F1E6}").as_bytes());
+    let last = joined(&single, 0, 0);
+    assert_eq!(last.len(), text::MAX_CLUSTER);
+    assert_eq!(last[text::MAX_CLUSTER - 2..], ['\u{600}', '\u{1F1E6}']);
     // They are kept, but not drawn: the cell shows the first characters.
     let screen = copy(&mut terminal);
     let kept = &accents[..'\u{301}'.len_utf8() * (text::MAX_CLUSTER - 1)];
@@ -1922,6 +1952,13 @@ fn the_rows_that_leave_a_region_below_the_top_do_not_move_the_view() {
     terminal.feed(b"\x1b[1;2r\x1b[2;1H\n\n");
     assert_eq!(terminal.history(), History { rows: 9, offset: 4 });
     assert_eq!(texts(&mut terminal), ["6", "7", "8"]);
+
+    // And `CSI M` moves up the rows below the cursor, with a blank one at the
+    // bottom.
+    let mut terminal = ten_lines();
+    terminal.feed(b"\x1b[2;1H\x1b[M");
+    assert_eq!(terminal.history(), History { rows: 7, offset: 0 });
+    assert_eq!(texts(&mut terminal), ["8", "10", ""]);
 }
 
 /// With the view two rows above the screen of `terminal`, two line feeds at

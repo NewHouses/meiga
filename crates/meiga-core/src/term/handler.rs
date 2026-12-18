@@ -310,7 +310,7 @@ impl Handler for Hooked<'_> {
         }
     }
 
-    /// SI, SO and `ESC n`: the character set that maps the characters, which
+    /// SI and SO: the character set that maps the characters, which
     /// `alacritty_terminal` keeps to itself, followed for [`cluster`].
     #[inline]
     fn set_active_charset(&mut self, index: CharsetIndex) {
