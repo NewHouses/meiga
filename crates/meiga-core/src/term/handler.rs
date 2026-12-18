@@ -338,7 +338,9 @@ impl Handler for Hooked<'_> {
     /// saves the character set of the primary screen, as DECSC, and not a
     /// wrap that only `alacritty_terminal` leaves pending; on the alternate
     /// one, where `alacritty_terminal` does nothing, it saves the cursor
-    /// there, as DECSC, as ConPTY. `?7h` drops a wrap that only
+    /// there, as DECSC, and clears the screen, as ConPTY, which makes a new
+    /// one. Either way, the cursor of the alternate screen has no wrap
+    /// pending, as in ConPTY. `?7h` drops a wrap that only
     /// `alacritty_terminal` leaves pending, after a character written in the
     /// last column without autowrap, which ConPTY never delays then; one
     /// that DECRC gave back stays. `?9001h` turns win32-input-mode on.
@@ -348,6 +350,7 @@ impl Handler for Hooked<'_> {
         if mode == ALTERNATE_SCREEN {
             if self.term.mode().contains(TermMode::ALT_SCREEN) {
                 self.save_cursor_position();
+                <Term<Listener> as Handler>::clear_screen(self.term, ClearMode::All);
             } else {
                 self.drop_stray_wrap();
                 self.run.save_charset(false);
@@ -357,6 +360,9 @@ impl Handler for Hooked<'_> {
             self.drop_stray_wrap();
         }
         <Term<Listener> as Handler>::set_private_mode(self.term, mode);
+        if mode == ALTERNATE_SCREEN {
+            self.term.grid_mut().cursor.input_needs_wrap = false;
+        }
         self.follow_column_mode(mode);
         if mode == PrivateMode::Unknown(WIN32_INPUT_MODE) {
             *self.win32_input = true;

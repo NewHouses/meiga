@@ -1876,6 +1876,25 @@ fn the_cursor_keeps_its_place_after_the_last_character_of_a_full_row() {
 }
 
 #[test]
+fn the_alternate_screen_starts_with_no_wrap_pending() {
+    // Measured with the ConPTY that meiga ships: the cursor of the
+    // alternate screen keeps its place, but not the wrap pending on the
+    // primary one, which `?1049l` gives back. `?1049h` on the alternate
+    // screen makes a new one, empty and with no wrap pending, but with the
+    // cursor in its place.
+    for (text, rows) in [
+        ("xxxx\x1b[?1049hY", ["   Y", ""]),
+        ("xxxx\x1b[?1049h\x1b[?1049lY", ["xxxx", "Y"]),
+        ("ab\x1b[?1049h\x1b[2;2HQQ\x1b[?1049hZ", ["", "   Z"]),
+        ("\x1b[?1049h\x1b[2Hqqqq\x1b[?1049hZ", ["", "   Z"]),
+    ] {
+        let mut terminal = Terminal::new(GridSize::new(4, 2));
+        terminal.feed(text.as_bytes());
+        assert_eq!(texts(&mut terminal), rows, "{text:?}");
+    }
+}
+
+#[test]
 fn on_the_alternate_screen_the_primary_one_gets_the_last_size_when_the_program_leaves() {
     let mut terminal = Terminal::new(GridSize::new(10, 3));
     terminal.feed(b"a\r\nb\r\nc\r\nd\r\ne\x1b[?1049h\x1b[HALT");
