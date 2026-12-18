@@ -117,6 +117,17 @@ impl Hooked<'_> {
             self.follow_region(1, None);
         }
     }
+
+    /// Drops the wrap that `alacritty_terminal` leaves pending after a
+    /// character written in the last column without autowrap, which ConPTY
+    /// does not have: without autowrap, only one that DECRC or `?1049l`
+    /// gave back is pending in ConPTY, as `?7l` drops any.
+    #[inline]
+    fn drop_stray_wrap(&mut self) {
+        if !self.term.mode().contains(TermMode::LINE_WRAP) && !self.run.restored_wrap {
+            self.term.grid_mut().cursor.input_needs_wrap = false;
+        }
+    }
 }
 
 /// The methods of [`Handler`] that only pass the action to the terminal, and
@@ -297,10 +308,12 @@ impl Handler for Hooked<'_> {
     }
 
     /// DECSC (`ESC 7`) and `CSI s`: the cursor also saves the character set
-    /// that maps the characters, one for each screen, as ConPTY.
+    /// that maps the characters, one for each screen, as ConPTY, and not a
+    /// wrap that only `alacritty_terminal` leaves pending.
     #[inline]
     fn save_cursor_position(&mut self) {
         self.run.end();
+        self.drop_stray_wrap();
         let alternate = self.term.mode().contains(TermMode::ALT_SCREEN);
         self.run.save_charset(alternate);
         <Term<Listener> as Handler>::save_cursor_position(self.term);
@@ -308,7 +321,9 @@ impl Handler for Hooked<'_> {
 
     /// DECRC (`ESC 8`) and `CSI u`: the cursor gives back the character set
     /// that it saved in this screen, as ConPTY, also to
-    /// `alacritty_terminal`, which maps the characters with it too.
+    /// `alacritty_terminal`, which maps the characters with it too; and the
+    /// wrap that it saved stays pending, also without autowrap, as in
+    /// ConPTY.
     #[inline]
     fn restore_cursor_position(&mut self) {
         self.run.end();
@@ -316,14 +331,17 @@ impl Handler for Hooked<'_> {
         <Term<Listener> as Handler>::restore_cursor_position(self.term);
         let charset = self.run.restore_charset(alternate);
         <Term<Listener> as Handler>::set_active_charset(self.term, charset);
+        self.run.restored_wrap = self.term.grid().cursor.input_needs_wrap;
     }
 
     /// `?3h` is DECCOLM, which also sets the scrolling region. `?1049h`
-    /// saves the character set of the primary screen, as DECSC; on the
-    /// alternate one, where `alacritty_terminal` does nothing, it saves the
-    /// cursor there, as DECSC, as ConPTY. `?7h` leaves no wrap pending from
-    /// a character written in the last column without autowrap, as ConPTY,
-    /// which never delays it then. `?9001h` turns win32-input-mode on.
+    /// saves the character set of the primary screen, as DECSC, and not a
+    /// wrap that only `alacritty_terminal` leaves pending; on the alternate
+    /// one, where `alacritty_terminal` does nothing, it saves the cursor
+    /// there, as DECSC, as ConPTY. `?7h` drops a wrap that only
+    /// `alacritty_terminal` leaves pending, after a character written in the
+    /// last column without autowrap, which ConPTY never delays then; one
+    /// that DECRC gave back stays. `?9001h` turns win32-input-mode on.
     #[inline]
     fn set_private_mode(&mut self, mode: PrivateMode) {
         self.run.end();
@@ -331,11 +349,12 @@ impl Handler for Hooked<'_> {
             if self.term.mode().contains(TermMode::ALT_SCREEN) {
                 self.save_cursor_position();
             } else {
+                self.drop_stray_wrap();
                 self.run.save_charset(false);
             }
         }
-        if mode == AUTOWRAP && !self.term.mode().contains(TermMode::LINE_WRAP) {
-            self.term.grid_mut().cursor.input_needs_wrap = false;
+        if mode == AUTOWRAP {
+            self.drop_stray_wrap();
         }
         <Term<Listener> as Handler>::set_private_mode(self.term, mode);
         self.follow_column_mode(mode);
@@ -345,11 +364,11 @@ impl Handler for Hooked<'_> {
     }
 
     /// `?3l` is DECCOLM, as `?3h`. `?1049l`: back to the primary screen,
-    /// with the size of the terminal, and with the character set that it
-    /// saved, as DECRC; on the primary one, where `alacritty_terminal` does
-    /// nothing, it gives the cursor back, as DECRC, as ConPTY. A new size
-    /// also resets the scrolling region. `?9001l` turns win32-input-mode
-    /// off.
+    /// with the size of the terminal, and with the character set and the
+    /// wrap that it saved, as DECRC; on the primary one, where
+    /// `alacritty_terminal` does nothing, it gives the cursor back, as
+    /// DECRC, as ConPTY. A new size also resets the scrolling region. `?7l`
+    /// drops a pending wrap, as ConPTY. `?9001l` turns win32-input-mode off.
     #[inline]
     fn unset_private_mode(&mut self, mode: PrivateMode) {
         self.run.end();
@@ -361,6 +380,10 @@ impl Handler for Hooked<'_> {
         if mode == ALTERNATE_SCREEN && alternate {
             let charset = self.run.restore_charset(false);
             <Term<Listener> as Handler>::set_active_charset(self.term, charset);
+            self.run.restored_wrap = self.term.grid().cursor.input_needs_wrap;
+        }
+        if mode == AUTOWRAP {
+            self.term.grid_mut().cursor.input_needs_wrap = false;
         }
         self.follow_column_mode(mode);
         if mode == PrivateMode::Unknown(WIN32_INPUT_MODE) {

@@ -59,6 +59,11 @@ pub(super) struct Run {
     /// alternate one, as ConPTY saves it with the cursor (DECSC): the
     /// cursor of `alacritty_terminal` only keeps the sets.
     saved: [CharsetIndex; 2],
+    /// The wrap that is pending is one that DECRC or `?1049l` gave back, as
+    /// ConPTY, and no character came after it. Without autowrap, any other
+    /// one is what `alacritty_terminal` leaves after a character written in
+    /// the last column, which ConPTY never delays then.
+    pub(super) restored_wrap: bool,
 }
 
 impl Run {
@@ -111,6 +116,7 @@ pub(super) fn write(term: &mut Term<Listener>, run: &mut Run, c: char) {
     if starts {
         run.on = true;
         run.ascii = true;
+        run.restored_wrap = false;
     }
     if run.ascii && ascii {
         // One cell, in ConPTY and in `alacritty_terminal`.

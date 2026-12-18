@@ -1289,15 +1289,27 @@ fn without_autowrap_a_run_that_starts_on_the_last_column_joins_the_cell_before_i
     // the same run, joins a ZWJ before it, and takes both columns.
     let zwj = ["xxx\u{200D}a\u{1F6D1}"];
     assert_eq!(ends(&zwj), wide("x\u{200D}\u{1F6D1}"));
-    // Turned on again, autowrap leaves no wrap pending, as ConPTY, which
-    // never delays it without autowrap, and drops it at `?7l`: the next
-    // character goes over the last column; with autowrap on all along, it
-    // goes to the next row.
+    // Turned on again, autowrap leaves no wrap pending from a character
+    // written without it, as ConPTY, which never delays it then, and drops
+    // it at `?7l`: the next character goes over the last column. But a
+    // wrap that DECRC or `?1049l` gives back stays, as one with autowrap on
+    // all along, until `?7l` or a character; and DECSC does not save the
+    // one of a character written without autowrap.
     assert_eq!(ends(&["xxxx\x1b[?7hY"]), [one('x'), one('Y')]);
-    for (text, row) in [("xxxx\x1b[?7l\x1b[?7hY", "xxxY"), ("xxxx\x1b[?7hY", "xxxx")] {
+    for (text, rows) in [
+        ("xxxx\x1b[?7l\x1b[?7hY", ["xxxY", ""]),
+        ("xxxx\x1b[?7hY", ["xxxx", "Y"]),
+        ("xxxx\x1b7\x1b[?7l\x1b8\x1b[?7hY", ["xxxx", "Y"]),
+        ("xxxx\x1b7\x1b[?7l\x1b8\x1b[0m\x1b[?7hY", ["xxxx", "Y"]),
+        ("xxxx\x1b[?1049h\x1b[?7l\x1b[?1049l\x1b[?7hY", ["xxxx", "Y"]),
+        ("xxxx\x1b7\x1b8\x1b[?7l\x1b[?7hY", ["xxxY", ""]),
+        ("xxxx\x1b7\x1b[?7l\x1b8Z\x1b[?7hY", ["xxxY", ""]),
+        ("\x1b[?7lxxxx\x1b7\x1b[?7h\x1b8Y", ["xxxY", ""]),
+        ("\x1b[?7lxxxx\x1b[?1049h\x1b[?1049l\x1b[?7hY", ["xxxY", ""]),
+    ] {
         let mut terminal = Terminal::new(GridSize::new(4, 2));
         terminal.feed(text.as_bytes());
-        assert_eq!(texts(&mut terminal)[0], row, "{text:?}");
+        assert_eq!(texts(&mut terminal), rows, "{text:?}");
     }
     // A wide one that does not fit is lost, and an accent joins one that
     // ends in the last column.
