@@ -1,8 +1,8 @@
 # Código › `meiga-core`
 
-> Estado: subfase 7.3. Contén o modelo das xanelas e as súas tabs, cos grupos das tabs (un nome, unha cor e se está pregado, coas súas tabs sempre seguidas), a disposición da barra de tabs, que as despraza cando non caben, trae á vista unha tab ou a etiqueta dun grupo e arrastra pola súa fila unha tab, que entra e sae dos grupos, ou un grupo enteiro, co botón do explorador á súa esquerda e cos grupos (a etiqueta de cada un antes das súas tabs, a súa liña e o contador das tabs que oculta un grupo pregado), e o que é cada parte dela para Windows, coma barra de título da xanela, os menús (as súas entradas, o elemento resaltado e onde vai cada parte, cos submenús ao carón dos seus elementos, os cadrados de cor e os menús veciños), a disposición do panel do explorador (onde vai cada parte, as súas filas, a fila do filtro, o que hai debaixo dun punto, This PC e o que mostra a súa cabeceira da ruta e as súas partes, que entradas mostran as filas, as mensaxes en liñas e a nota ao seu pé, que di por que non pode facer o que se lle pide), o campo de texto (unha liña que se edita, co cursor entre os grafemas, as palabras, desfacer, o pegado, o límite, o rato e a parte do texto que se ve), o arquivo de configuración, os atallos de teclado (as combinacións, as accións e os atallos de meiga, cos do arquivo por riba), os perfís e o contorno dos programas das tabs, coa ruta do script da integración de bash, a sesión gardada, o `session.toml` (onde está a xanela, as súas tabs, co que corre cada unha, o seu nome, o seu cartafol e o seu grupo, os grupos e a tab activa), co seu texto, a súa lectura, que o comproba todo, e cando se garda, o explorador dos cartafoles, sen lelos (o cartafol que mostra, coas súas entradas, os cartafoles primeiro, as ocultas ou sen elas, e co filtro as que casan, da mellor para abaixo, mesturadas coas que atopa a busca por debaixo do cartafol, a seleccionada, as peticións á plataforma, das que só conta a última, tamén as das buscas, as rutas de Windows, e This PC, por riba das raíces, coas unidades e as distribucións de WSL), a busca difusa (as letras sen maiúsculas nin acentos, a puntuación dun nome coas regras de fzf e onde van nel as letras do filtro), as ordenacións, por inserción para as listas curtas e por mestura para as longas, as cores e a paleta, coa cor da selección, a xeometría (puntos, tamaños e rectángulos, e o tamaño e as celas da grella), as zonas que cambiaron (*damage*), o ritmo dos fotogramas, as celas do texto, o sitio do carácter de cada unha, e como cortalo con «…», polo final ou polo principio, a liña de comandos dun programa, o seu nome, os argumentos que fan que PowerShell cargue a integración de meiga e o `PROMPT` que fai que cmd diga o seu cartafol e onde está o seu *prompt*, o que escribe meiga no *prompt* dunha shell (a orde que a leva a un cartafol e unha ruta entre as súas comiñas, en PowerShell, en cmd e en bash en WSL), as rutas de WSL (a de Windows dunha ruta de Linux, na súa unidade ou polo recurso da súa distribución, e ao revés, cos caracteres que Windows non deixa nos nomes coma os dá WSL), as teclas, coma eventos e coma o que le o programa, o rato (a cela debaixo do punteiro, os clics seguidos, o limiar do arrastre, a roda, en partes e en filas do historial, e os informes para os programas), o texto que se pega, e o terminal: a fachada sobre `alacritty_terminal`, coas súas respostas, a súa paleta, o título do programa e os que este garda, a selección e a vista do historial, o cambio de tamaño, que coloca a pantalla coma o ConPTY e garda á parte a principal mentres se ve a alternativa, o reinicio para un programa novo na mesma tab, o escáner previo, que le o que di a shell de si mesma, tamén que shell escribiu a marca B e, nun bash de WSL, a súa distribución, e se a liña do *prompt* segue sen tocar, e as gravacións. Na 2.1 chegou o modelo, coas súas probas e un exemplo para probalo a man, e na 2.2, para as tabs de `meiga.exe`, `Window::contents_mut` e `Screen::forget`. Na 2.3, para a barra de tabs, chegaron o módulo `ui`, coa disposición da barra, `Rect::contains_point`, `text::fit`, que corta os títulos con «…», e `shell::program_name`, o nome que mostra unha tab sen título. Na 2.4, para o menú da tab, chegaron o módulo `ui::menu`, coas entradas dun menú, o resalte e onde vai cada parte, e `Window::close_others` e `Window::close_to_the_right`, que pechan varias tabs dunha vez. Na 2.5, para os perfís, chegaron os módulos `config`, que le o `config.toml` e di onde está cada erro, `profile`, que xunta as shells que atopa meiga co que di o arquivo e escolle o perfil por defecto, `environment`, o contorno dos programas das tabs, e `sort`, unha ordenación por inserción para as listas curtas; e, na barra, o botón que abre o menú dos perfís e, nos menús, os elementos en negra. Na 2.6, para os atallos de teclado, chegou o módulo `shortcut`, coas combinacións das teclas, as accións e os atallos de meiga, que o arquivo pode engadir, cambiar ou liberar; `config` le a táboa `[shortcuts]` do `config.toml`, e `ControlKeys::alt_gr`, que di se o Ctrl e o Alt son os de AltGr, pasou a ser pública, para que AltGr non dispare ningún atallo. Na 2.7, para o fin do programa dunha tab, chegaron ao terminal `restart`, que o deixa coma o espera un programa novo, co que escribiu o anterior no historial, e `at_empty_row_start`, que di se o cursor está ao principio dunha fila baleira que non continúa a de enriba, tamén cando a vista mostra o historial. Na 2.8, para as moitas tabs, chegaron á disposición da barra o ancho mínimo das tabs, 100 píxeles a escala 100 %, e, cando nin así caben, a franxa entre dous botóns onde van, co seu desprazamento: unha tab, uns píxeles ou o mínimo para que se vexa enteira a tab que se mostra; e as tabs que manteñen o seu ancho mentres se pechan co rato. Na 2.9, para as tabs na barra de título, a disposición da barra leva, coa xanela restaurada, unha banda enriba das tabs, onde se redimensiona a xanela, e, á dereita da barra, os botóns da xanela, minimizar, maximizar ou restaurar e pechar, cun sitio para arrastrar a xanela sempre antes deles, e di o ancho da barra máis estreita; e chegou o módulo `ui::titlebar`, que di que é cada parte da barra para Windows, a barra de título, o bordo de arriba e a súa esquina, un botón da xanela ou a área cliente, tamén cun menú de meiga aberto, e o tamaño mínimo da área cliente. Na 2.10 e no M3 non cambiou o código. Na 3.1, para os títulos dinámicos, chegou ao terminal o módulo `term::title`: o terminal leva el mesmo o título do programa e os que este garda, e non `alacritty_terminal`, que os baleiraba sen avisar nun reinicio da pantalla (`ESC c`); `ESC c` mantén os dous, e `restart`, coma nun terminal novo, quítaos; garda como moito 10 títulos, ignora os de máis de 1000 unidades de UTF-16, e o mesmo título outra vez xa non é un cambio. Chegaron sete probas en `term/title.rs` e sete en `term/tests.rs`. Na 3.2, para o campo de texto, chegou o módulo `ui::field`: unha liña de texto que se edita coma nos campos de texto de Chrome en Windows, sen xanela, e que usarán renomear as tabs e os grupos e o filtro do explorador. O cursor para entre os grafemas de Unicode, que dá unha dependencia nova, `unicode-segmentation`; Ctrl e as frechas van por palabras; desfai e refai ata 100 pasos; pega nunha liña; ten un límite en unidades de UTF-16; colle o rato en celas; e mostra a parte do texto onde está o cursor. `own_character`, de `input.rs`, pasou a ser `pub(crate)`, para que o campo saiba, coma o terminal, se o carácter dunha tecla é seu. Chegaron setenta e dúas probas, todas en `ui/field/`: 55 en `tests.rs`, once en `history.rs` e seis en `segment.rs`. Na 3.3, que renomea as tabs co campo, chegou unha acción, `rename_tab`, con Ctrl+Maiús+R por defecto ([ADR 0031](../adr/0031-o-nome-das-tabs.md)), e a proba dos atallos de meiga compróbaa. Na 4.1, para o que di a shell de si mesma, o escáner previo reescribiuse ([ADR 0032](../adr/0032-o-escaner-osc.md)): xa non segue o win32-input-mode (`?9001`) nin o reinicio da pantalla (`ESC c`), que agora os segue `Hooked`, o *handler* de `vte`, na orde da saída; busca onde empeza cada OSC, `ESC ]`, con `memchr`, e le OSC 7 e OSC 9;9, o cartafol, e OSC 133, as marcas arredor do *prompt* e das ordes, coma `vte`, tamén partidos entre lecturas, e garda como moito 128 KiB do texto de cada un. Chegaron o módulo `term::shell_state`, co cartafol, a última marca e o código de saída da última orde, que dan `Terminal::shell` e `Changes::shell`; `proptest`, unha dependencia só para as probas; unha gravación de pwsh cun *prompt* que escribe OSC 133 e 9;9; e un *benchmark*, `benches/scanner.rs`, que mide o escáner fronte ao terminal. `replay --screen` mostra tamén o que dixo a shell. Chegaron vinte e sete probas, e quitáronse as dez do escáner anterior: dezaoito en `term/scanner/tests.rs`, unha delas con `proptest`, que compara o escáner con `vte`; oito en `term/tests.rs`, cinco delas do win32-input-mode, cos casos das do escáner anterior; e unha en `tests/recordings.rs`. Na 4.2, para a integración de PowerShell ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), chegou `shell::powershell_integration`: os argumentos que fan que un PowerShell sen outros argumentos ca `-NoLogo` e `-NoProfile` cargue o script de meiga despois dos seus perfís, `-NoExit -Command "try { . '<script>' } catch {}"`, coa ruta entre comiñas simples e cada comiña simple dúas veces, tamén as tipográficas. `config` le unha chave nova, `shell_integration`, que a apaga con `false`, e `Config` fai o seu `Default` a man, coa integración acendida; e o `Launch` dunha tab leva eses argumentos á parte, en `integration`, que `Launch::line` pon despois da liña de comandos do perfil, a que mostra a tab se o programa non arranca. Chegaron cinco probas: tres en `shell.rs`, unha en `config.rs` e unha en `profile.rs`. Na 4.3, para a integración de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)), chegou `shell::cmd_prompt`: o `PROMPT` que fai que cmd diga o seu cartafol e onde empeza e remata o seu *prompt*: o do usuario, ou `$P$G` se non hai ningún, coas marcas que aínda non escribe, coma fai Clink co seu *prompt*: A e o cartafol, en OSC 9;9, antes del, e B despois, sen D nin C; ou ningún, se xa as escribe todas. Un cartafol en OSC 7 tamén conta, e `$+` e `$M`, que poden non escribir nada, non contan. Chegou tamén `shell::Integration`, o que lles dá a integración ás shells, a ruta do script de PowerShell e ese `PROMPT`, que reciben agora `Profile::launch` e `Launch::command_line` en vez da ruta do script; e o `Launch` dunha tab cuxo programa é cmd, con calquera argumento, leva o `PROMPT` á parte, en `prompt`, que a sesión pon no contorno do programa, sen cambiar a súa liña de comandos. `shell_integration = false` apágao tamén. Chegaron catro probas: tres en `shell.rs` e unha en `profile.rs`. Na 4.4, para a integración de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md)), chegaron a `environment` `MEIGA_BASH`, o nome da variábel coa ruta do script de bash, e `share_bash_script`, que lles dá esa ruta aos programas das tabs, con `MEIGA_BASH/p` no `WSLENV`, para que WSL a traduza a Linux, en vez da doutro meiga; ou que a quita, tamén a herdada, sen o script. `wslenv` conta agora os elementos de `add` polo seu nome, sen as súas opcións. E os comentarios de `config` din que `shell_integration` apaga tamén a integración de bash. Chegou unha proba, en `environment.rs`. Na 4.5, para o estado de cada tab ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)), chegaron a `term::shell_state` o nome dun cartafol, `Folder::name`, o último anaco da súa ruta ou `~`, que mostra unha tab mentres o seu programa non dá título; o último cartafol deste equipo, `local_folder`, co equipo do primeiro cartafol de OSC 7, para que un cartafol doutro, coma nunha sesión de SSH, non conte; e onde empezou a shell, `first_path`, o persoal de Linux dun `wsl.exe` que empeza nel; e ao terminal, `Changes::folder`, que di que a shell deu outro cartafol. O `Launch` dunha tab leva tamén un cartafol preferido, `preferred`, que a sesión tenta primeiro, e o seu `wsl.exe`, nun `Wsl`; `in_folder` dá o que corre a copia da tab, e o seu programa cando empeza outra vez, no cartafol da súa shell: un de Windows coma o preferido, e un de Linux, nun `wsl.exe`, coma `--cd`; `starts_in_linux_home` di se empeza no persoal de Linux; e `wsl_command` partiuse en `wsl` e `wsl_directory`. `shell::program_title` di se o título dunha tab é só a ruta do seu programa, que deixa a consola, e que orde corre cmd, que a escribe despois dela; e `shell::is_cmd` pasou a ser pública. Chegaron catro probas: dúas en `term/tests.rs`, unha en `profile.rs` e unha en `shell.rs`; e tres de `term/tests.rs` esperan tamén o cambio do cartafol. Na 5.1, para a listaxe dos cartafoles ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md)), chegou o módulo `explorer`, o modelo do explorador, sen Windows: `Listing`, as entradas dun cartafol nunha soa cadea, que pon os cartafoles primeiro e despois a orde que lle dá a plataforma; `Kind`, o que é cada entrada; e `Explorer`, o cartafol que mostra, as entradas que mostra, coas ocultas ou sen elas, e a seleccionada, que lle pide cada cartafol á plataforma cun *ticket*, e só toma a resposta á última petición; e `explorer::path`, as rutas de Windows que percorre. A `sort` chegou `merge_sort_by`, unha ordenación por mestura, estábel, para as listas longas, coma as entradas dun cartafol, que non mestura as metades que xa están en orde. `meiga.exe` aínda non usa nada diso: segue coas mesmas 1 353 funcións, dos mesmos tamaños, ca na 4.5. Chegaron trinta e dúas probas: vinte e sete en `explorer/tests.rs`, dúas delas con `proptest`, e cinco en `sort.rs`, unha delas con `proptest`. Na 5.2, para o panel do explorador ([ADR 0038](../adr/0038-o-panel-do-explorador.md)), chegou o módulo `ui::explorer`, a disposición do panel, sen Windows: `Layout`, onde van o panel, á esquerda da xanela por riba do terminal, e cada parte del, á escala da xanela, as súas filas, e o que hai debaixo dun punto (`Part`); `Header`, o que mostra a cabeceira da ruta do seu cartafol, enteira, as súas últimas partes despois de «…\» ou a última cortada, e as súas partes (`Crumb`), que levan cada unha ao seu cartafol; `Scroll`, que entradas mostran as filas, sen saír delas; e `wrap`, un texto en liñas, coma a mensaxe dun cartafol que non se puido ler. Ao explorador chegaron This PC, `path::THIS_PC`, unha ruta baleira por riba das raíces, que lista as unidades, á que sobe `parent` desde unha raíz, seleccionando nela a súa unidade; `path::is_root`, se unha ruta é só unha raíz; `join`, que en This PC dá o nome mesmo, a raíz dunha unidade; e `Explorer::open_at`, que vai a un cartafol e selecciona nel unha entrada. Á barra de tabs chegou o botón do explorador, á esquerda das tabs, que van 32 píxeles máis á dereita a escala 100 %, e a barra máis estreita, e con ela a xanela, é 32 píxeles máis ancha: 427 a 100 %. E aos atallos chegou unha acción, `explorer`, con Ctrl+Maiús+E. Con todo isto, o modelo do explorador chega a `meiga.exe`. Chegaron catorce probas: once en `ui/explorer/tests.rs`, dúas en `explorer/tests.rs` e unha en `ui/tabbar.rs`; e as da barra e da barra de título, que contan píxeles, cambiaron os seus números, en xanelas 32 píxeles máis anchas, as de `ui/titlebar.rs` desde `5e139f6`: 359 en total, 345 na 5.1. Na 5.3, para o filtro do explorador ([ADR 0039](../adr/0039-o-filtro-do-explorador.md)), chegou o módulo `search`, a busca difusa: `search::fold`, as letras coma as compara o filtro, en minúscula e, as latinas con marcas, na súa letra base, cunha táboa propia de 656 bytes, sen as marcas que van soltas; `Query`, as letras dun filtro; e `Matcher`, que puntúa un nome coas regras e os números de fzf, polo mellor xeito de pór nel as letras, cunha matriz, e di onde van. O explorador filtra as súas entradas (`set_filter`): mostra as que casan, da mellor para abaixo, coa mellor seleccionada, e, sen filtro, todas, coa mesma seleccionada; ir a outro cartafol baleira o filtro, e ler outra vez o mesmo consérvao; `filtered`, `total` e `positions` danlle ao panel os números do filtro e as letras que casan; e `this_pc` vai a This PC desde calquera cartafol. A disposición do panel ten a fila do filtro, con `with_filter`, e a icona de This PC á esquerda da ruta, que agora empeza a 30 píxeles do lado esquerdo do panel, e non a 8; `text::offsets` dá o sitio do carácter de cada cela; e `input::own_character` pasou a ser pública, para o filtro. Chegaron un *benchmark*, `benches/filter.rs`, que mide o filtro tecla a tecla, e trinta e tres probas: dezanove en `search/tests.rs`, dúas delas con `proptest`, unha que compara a puntuación coa mellor de todos os xeitos; doce en `explorer/tests.rs`; unha en `ui/explorer/tests.rs`; e unha en `text.rs`; e as da disposición do panel cambiaron os seus números, coa ruta despois de This PC: 392 en total, 359 na 5.2. Na 5.4, para a busca recursiva do explorador ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md)), o explorador busca tamén por debaixo do seu cartafol mentres o filtro ten letras, fóra de This PC: pídelle á plataforma unha busca (`Search`), cun *ticket* novo para cada filtro, cada lectura do cartafol e cada vez que se mostran ou agochan as ocultas, e toma as partes da súa resposta (`Batch`), coas entradas atopadas (`Found`), as contas e onde está a busca (`Progress`). Garda as 1 000 mellores (`KEPT`), e móstraas mesturadas coas do cartafol pola puntuación, nos empates primeiro as do cartafol, despois as menos fondas e despois na orde na que chegaron, cada unha co seu cartafol (`Entry::folder`); a mellor segue seleccionada ata que o usuario move a selección, e a que el escolle queda, tamén ao ler outra vez o cartafol, e sen letras a selección pasa ao cartafol que leva á de abaixo que estaba seleccionada; `found` di que cambia cada parte, as entradas ou só as contas (`Change`); `filtered` conta tamén as de abaixo, e `progress` di onde está a busca; e `enter` entra nun cartafol atopado por debaixo, ou vai ao cartafol dun arquivo, seleccionándoo nel. Chegaron tamén `IGNORED`, os cartafoles que salta a busca, que a configuración substitúe coa chave `ignore` dunha táboa nova, `[explorer]` (`Config::explorer_ignore`); e `text::fit_end`, que corta un texto polo principio, con «…», para o cartafol dunha entrada de abaixo. O percorrido dos cartafoles está en `meiga-win`. Chegaron vinte probas: dezasete en `explorer/tests.rs`, tres delas desde `cdad26c` e `8afd3a1`, e a proba ao chou do explorador dá tamén partes da busca; dúas en `config.rs`; e unha en `text.rs`: 412 en total, 392 na 5.3. Na 5.5, para as accións do explorador ([ADR 0041](../adr/0041-as-accions-do-explorador.md)), chegou o módulo `prompt`, o que escribe meiga no *prompt* dunha shell, sen Windows: `Shell`, a shell que di a marca B, PowerShell, cmd ou unha de Linux en WSL, coa orde que a leva a un cartafol (`go_to`), `Set-Location -LiteralPath '…'`, `cd /d "…"` ou, nas rutas de rede, `pushd "…"`, e `cd '…'`, con `C:\x` coma `/mnt/c/x`, e unha ruta entre as súas comiñas (`quote`); `writable`, as rutas que se poden escribir, sen caracteres de control; e `possible`, as que pode ter Windows, sen `"`, `<`, `>`, `|`, `*` nin `?`. O texto entre comiñas simples de PowerShell saíu de `powershell_integration` a `shell::push_powershell_literal`, que usa tamén `prompt`; e o B do `PROMPT` de cmd di que o escribiu cmd: `133;B;meiga=cmd`. O escáner le esa opción, `meiga=`, nas marcas B, e `Mark::Command` leva agora a shell que di, un `IntegratedShell`; e dille ao terminal onde remata cada OSC na lectura. Con isto, o terminal apunta onde empeza a liña do último *prompt*, e di se segue sen tocar (`prompt_untouched`), porque `Hooked` apunta se o programa escribiu algo despois do B; `ShellState::prompts` conta os *prompts*; e `gave_title` di se o programa deu algún título. `Launch::at` dá o que corre unha tab nova do explorador nun cartafol de Windows, co `--cd` de WSL; e a disposición do panel ten a nota ao seu pé (`with_note`). Chegaron dezaoito probas: oito en `prompt.rs`, cinco en `term/tests.rs`, unha delas desde `2167907`, dúas en `term/scanner/tests.rs`, unha en `term/title.rs`, unha en `profile.rs` e unha en `ui/explorer/tests.rs`: 430 en total, 412 na 5.4. Na 5.6, para as rutas de WSL ([ADR 0042](../adr/0042-as-rutas-de-wsl.md)), chegou o módulo `wsl`, sen Windows: `Distribution`, a distribución de WSL dun bash, co seu nome e onde monta as unidades de Windows, que traduce as súas rutas sen ningún proceso: `windows_path`, a de Windows dunha ruta de Linux, na súa unidade debaixo da raíz das unidades e dunha letra, coma `/mnt/c/x` → `C:\x`, e se non, polo recurso da distribución, `\\wsl.localhost\Ubuntu\…`; `linux_path`, ao revés, tamén por `\\wsl$` e con `\\?\UNC\`, só as da súa distribución e as das unidades; e `drive_path`, a unidade dun cartafol onde a monta, que o recurso non serve; cos caracteres que Windows non deixa nos nomes coma os dá WSL, U+F000 máis o seu código, nos dous sentidos; e `root`, `distribution` e `is_wsl`, a raíz dunha distribución e a distribución dunha ruta. O escáner le no B dun bash a súa distribución, `wsl=`, e onde monta as unidades, `mnt=`, e dáa xusto antes del (`Report::Distribution`), e o estado da shell gárdaa en cada B (`ShellState::distribution`), cun cambio do cartafol se é outra. A shell de WSL do *prompt* leva a súa distribución (`Shell::Wsl`), que dá o B, sen mirar xa o nome do equipo, e o seu `cd` vai tamén aos cartafoles da distribución, coa súa ruta de Linux; `Shell` deixa de ser `Copy`; e `Shell::takes` di se a shell pode recibir unha ruta, para que o panel diga se non ten ruta para ela. `Launch::in_folder` e `Launch::at` reciben a distribución do bash da tab: un `wsl.exe` cuxos argumentos din outra non empeza nos seus cartafoles, e unha tab nova de WSL recibe a ruta de Linux do cartafol; e `Launch::at` di por que non pode (`Refused`): un cartafol que meiga non lle pode dar, ou un para o que o seu programa non ten ruta. O explorador, coa distribución da tab (`set_distribution`), vai desde o cartafol onde esta monta unha unidade á unidade; e This PC, que lista tamén as distribucións, selecciona a de onde vén (`path::this_pc_name`). Chegaron once probas: sete en `wsl.rs`, unha delas con `proptest`, que leva un cartafol de Linux a Windows e de volta; unha en `profile.rs`; unha en `term/scanner/tests.rs`; unha en `term/tests.rs`; e unha en `explorer/tests.rs`; e tres de `prompt.rs` cambiaron de nome, coa shell de WSL na súa distribución: 441 en total, 430 na 5.5. Na 5.7, para a porta do explorador ([ADR 0043](../adr/0043-os-orzamentos-do-explorador.md)), arranxouse un fallo da 5.1: unha entrada do cartafol que o usuario selecciona mentres F5 o le outra vez queda seleccionada cando chega a listaxe, se segue nel, e xa non volta á que estaba seleccionada cando se premeu F5. A petición que agarda o explorador di se é a de F5 (`Pending::again`, que pon `refresh`), e `listed` dálle entón a vez á selección do usuario. E o *benchmark* do filtro, `benches/filter.rs`, falla, co código 1, se a súa porta pasa dos 16 ms, tamén na CI. Chegaron dúas probas, en `explorer/tests.rs`: unha que falla sen o arranxo, tamén con F5 premido mentres xa vai ao cartafol que mostra, e outra que mira que só F5 garda a do usuario: 443 en total, 441 na 5.6. Na 6.1, para o modelo dos grupos ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md)), chegou ao modelo o módulo `model::group`: `GroupColor`, as oito cores de Chrome sen o gris, na orde na que este as dá aos grupos novos, coa cor dun grupo novo, a menos usada e, entre elas, a primeira (`next`), e os seus nomes en inglés; e `Group`, o nome, a cor e se está pregado, cun identificador, `GroupId`, dun contador coma o das tabs. Cada tab garda o seu grupo (`Tab::group`), e a xanela, os grupos, na orde da barra, coas tabs de cada grupo sempre seguidas e ningún grupo sen tabs. A xanela crea un grupo para unha tab, mete e quita tabs nos grupos, desagrupa, pecha un grupo (`GroupClose`, con `AllTabs` se o grupo ten todas as tabs), renoméao, cámbialle a cor, prégao, desprégao e móveo enteiro, coma en Chrome; e rexeita un grupo que non ten (`Error::NoSuchGroup`), e o que levaría un grupo máis alá da última tab ou partiría outro (`GroupOutOfRange` e `SplitsGroup`). A barra oculta as tabs dun grupo pregado, todas menos a activa, coma Firefox (`is_in_bar`), e a seguinte e a anterior sáltanas; pechar a activa activa outra tab do seu grupo e, se non hai, a máis próxima das que se ven, coma en Chrome; mover unha tab cambia o seu grupo coma en Chrome; pechar varias tabs vai os grupos que quedan sen tabs; e `open_after` e `try_open_after_with` abren unha tab xusto despois doutra, no seu grupo, que se desprega se está pregado, coma en Firefox, para a copia dunha tab e a tab de Ctrl+Intro no explorador. O exemplo `tabs` ten as ordes dos grupos, e móstraos na barra de texto. Chegaron trinta e sete probas, todas en `model/tests.rs`: trinta e cinco das regras, moitas cos casos das probas de Chrome, unha delas desde `bcca803`, polo que atopou `cargo mutants`, e outra desde `a2b44bd`, polo que atopou a revisión; unha con `proptest`, que fai 1 000 secuencias de ata 79 cambios ao chou e compara a xanela cunha lista simple despois de cada un; e outra que comproba que eses cambios, desde unha semente fixa, chegan a 27 casos raros: 480 en total, 443 na 5.7. Na 6.2, para a visualización dos grupos ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md)), a disposición da barra deixa de colocar as tabs pola súa posición: garda unha fila de elementos (`Item`), as tabs que mostra a barra, a etiqueta de cada grupo antes das súas tabs e o contador das que oculta un grupo pregado despois da súa tab activa, que lle dá a barra do programa (`set_row`), e onde vai cada un. As etiquetas e os contadores son pastillas de 20 píxeles de alto a escala 100 %, coas esquinas redondas de radio 6, con 6 a cada lado do texto, de ata 120, e unha marxe de 8 a cada lado na fila; as tabs que se ven repárten o resto, todas do mesmo ancho, de 100 a 240, e a franxa despraza a fila por elementos. A disposición di onde van a pastilla, o texto e a columna de cada etiqueta e de cada contador (`label`, `label_text`, `label_area`, `counter`, `counter_text` e `counter_area`), a liña de cada grupo, de 2 píxeles, 1 por riba do bordo de abaixo da barra, desde a etiqueta ata a súa última tab ou o seu contador (`line`), o seu grosor e o radio das esquinas, a parte da fila que mostra a franxa (`row_area`) e se mostra unha tab (`shows`); coa roda, a franxa desprázase un elemento por cada paso, e unha parte dun elemento por cada parte dun paso (`wheel`); só hai separadores entre dúas tabs, unha tab oculta non ten sitio, e `part_at` dá tamén `Part::Label` e `Part::Counter`. `resize` recibe só o ancho, `keep_widths` recibe a fila, e dálles ás tabs o seu ancho se xa non cabe con el, `refit` dálles outra vez o seu ancho ás tabs coa mesma fila, `has_row` di se a fila segue igual, e `Layout` deixa de ser `Copy`, cos seus dous vectores. `TitleBar` garda só o que necesita Windows dela, a barra, a banda e as columnas das súas partes, e responde sen ela o mesmo ca `part_at`. O modelo dá as tabs que mostra a barra, na súa orde, que contan Ctrl+1…8 e Ctrl+9 (`Window::tabs_in_bar`). Chegaron nove probas: oito en `ui/tabbar.rs`, coas filas con etiquetas e contadores, os anchos, o que hai en cada punto, o desprazamento por elementos e a roda, e unha en `ui/titlebar.rs`, que compara a resposta de `TitleBar` coa de `part_at` en todos os puntos de cinco barras; e `check_groups` e outra proba de `model/tests.rs` miran tamén `tabs_in_bar`: 489 en total, 480 na 6.1. Na 6.3, para a xestión dos grupos ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md)), os menús teñen submenús: un elemento novo, `Entry::Submenu`, abre ao seu carón un menú coas súas entradas, á dereita do menú, co seu primeiro elemento á altura del, ou á esquerda se non cabe (`Anchor::Beside`), e leva despois do texto un chevrón de 4 × 8 píxeles a escala 100 %, nunha columna de 16 que o menú só deixa se algún elemento abre un submenú. Un elemento pode levar antes do texto un cadrado de 12 × 12 dunha cor (`Entry::swatch`), nunha columna de 20 que o menú só deixa se algún o ten; e un menú pode ter veciños, os menús que piden ← e → cando non abren nin pechan un submenú (`Neighbour` e `Menu::with_neighbours`). A disposición da barra trae á vista a etiqueta dun grupo, coma unha tab (`reveal_label`), para abrir debaixo dela o menú do grupo co teclado e editar nela o seu nome; e os atallos teñen unha acción nova, `group_menu`, con Ctrl+Maiús+G, que abre o menú dun grupo. Cun menú de meiga aberto, os botóns da xanela son tamén a área cliente, coma as partes libres da barra (`TitleBar::hit`): un clic neles só pecha o menú, e Windows 11 non abre os seus *snap layouts* enriba dun menú que os tape. Chegaron sete probas: seis en `ui/menu.rs`, coa disposición dos submenús, dos chevróns e dos cadrados, tamén á esquerda, máis arriba e a 150 %, os elementos que abren un submenú, que se resaltan pero non teñen acción, a negra e os cadrados, só nos elementos, e os veciños; e unha en `ui/tabbar.rs`, que trae á vista unha etiqueta á dereita da franxa. Outra proba de `ui/tabbar.rs` mira tamén `reveal_label`; unha de `shortcut.rs`, Ctrl+Maiús+G; e a de `ui/titlebar.rs` cun menú aberto, que agora se chama `with_a_menu_open_the_bar_and_its_buttons_are_for_meiga_but_not_the_edge`, os botóns da xanela: 496 en total, 489 na 6.2. Na 6.4, para o arrastre das tabs ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md)), a disposición da barra arrastra unha tab pola súa fila (`drag`): a tab debúxase onde a leva o punteiro, sempre na franxa e, se está nun grupo, entre as tabs do seu grupo, e o seu oco, o sitio onde caería, vai ao sitio máis preto dela sen partir os grupos: unha tab sen grupo salta os grupos enteiros, e unha dun grupo só se move entre as súas tabs, despois da súa etiqueta; nun empate, o oco queda onde está, e os elementos do medio corren un sitio, sen animación. A disposición di que tab se arrastra (`dragged`), despois de que elemento caería (`drop_after`), contra que lado da franxa a empurra o punteiro, se a franxa esconde por ese lado sitios onde pode ir (`pushed`), e as tabs na orde da fila, coa arrastrada no seu oco (`tab_order`); volta a tab ao seu sitio (`cancel_drag`), ou déixaa no seu oco, cos índices novos das tabs (`drop_dragged`); e cada paso di só o que cambiou, con onde estaba e onde está a tab nunha área ou, se non se tocan, en dúas. Mentres tanto, a fila segue sendo a das tabs (`has_row`), a tab arrastrada vai co seu × onde a levou o punteiro, o seu oco non ten separadores, e para o rato a tab está no seu oco, sen ×; o arrastre segue cando cambian os anchos ou o desprazamento, e remata cunha fila nova. Cunha franxa pasada do final da fila, despois de pechar tabs co rato, traer á vista unha tab ou unha etiqueta e desprazar a franxa un elemento cara á primeira tab, coma cando a empurra unha tab arrastrada, desprázana agora só o que fai falta, e poden deixala pasada del (`scroll_within`): antes voltaba ao final, máis lonxe do necesario. `mouse.rs` ten o limiar do arrastre de Windows, `DragThreshold`, 4 × 4 píxeles por defecto, que o punteiro pasa ao ir máis alá del en calquera dos dous eixes (`passed`). Chegaron catorce probas: trece en `ui/tabbar.rs`, co sitio máis preto e os empates, onde se tocan os sitios debuxados da tab, os grupos, un deles pregado, a franxa e o punteiro que empurra a tab contra os seus lados, os anchos e a fila nova, a franxa pasada do final que trae á vista unha tab ou se despraza un elemento, cancelar, soltar e `moved`; e unha en `mouse.rs`, co limiar: 510 en total, 496 na 6.3. Na 6.5, para o arrastre cos grupos ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md)), a disposición da barra arrastra un bloque de sitios que van xuntos: unha tab, que vai a calquera sitio menos dentro dun grupo pregado que non sexa o seu, e entra nos grupos e sae deles coma en Chrome, entre dous elementos dun grupo ou, xusto despois da súa última tab, cando se inclina un cuarto do seu ancho cara a el, e segue nel mentres o seu bordo esquerdo non pasa o final do grupo, ata que o punteiro a quere máis alá do final da fila; a única tab dun grupo, coa súa etiqueta, coma en Chrome; ou un grupo enteiro, desde a súa etiqueta (`drag_group`), que nunca cae dentro doutro grupo. A disposición di que grupo arrastra o punteiro (`dragged_group`) e en que grupo caería a tab (`dragged_into`); leva a liña dun grupo ata onde se debuxa a tab que caería nel, e as etiquetas e os contadores, onde se debuxan; compara a fila coa das tabs, co que se arrastra onde estaba e a tab no seu grupo (`has_row`); e, ao cancelar, volta a tab ao seu grupo. A etiqueta dun grupo di se a barra o mostra pregado (`Item::Label`, con `collapsed`). O modelo move unha tab e métea no grupo que lle din, ou en ningún (`Window::move_tab_into`), e rexeita o que partiría un grupo (`SplitsGroup`) ou deixaría a tab separada das outras tabs do grupo (`Error::ApartFromGroup`); e o exemplo `tabs` ten a orde `place`, que o usa. Chegaron dez probas máis: seis en `model/tests.rs`, coa tab no bordo dun grupo, dentro e fóra del, entre dúas tabs dun grupo, separada das tabs dun grupo, a tab activa dun grupo pregado e os erros, e a proba ao chou dos grupos fai tamén ese cambio, con seis casos raros máis, 33; e catro máis en `ui/tabbar.rs`: oito novas, tres delas no sitio doutras tres da 6.4, que mudaron coas regras novas, e outra da 6.4, que se quitou; coas novas, o grupo onde cae unha tab, tamén ao final da fila, a tab activa dun grupo pregado, a única tab dun grupo, o grupo arrastrado pola súa etiqueta, a franxa que empurra un grupo e un grupo máis ancho ca a franxa. A proba de `ui/titlebar.rs` coa fila dos grupos di tamén se cada etiqueta está pregada: 520 en total, 510 na 6.4. Na 7.1, para o gardado da sesión ([ADR 0049](../adr/0049-o-gardado-da-sesion.md)), chegou o módulo `saved`: `Session`, o que garda meiga da súa xanela en `%LOCALAPPDATA%\meiga\session.toml`, onde está (`Placement`, coma a dá `GetWindowPlacement`), as súas tabs, na orde da barra, co que corre cada unha, o seu perfil ou a liña de comandos de meiga (`Program`), o seu nome, o seu cartafol, de Windows ou de Linux, coa súa distribución (`Folder`), e o seu grupo, os grupos e a tab activa; `to_toml`, o seu texto, que escribe meiga sen dependencias novas, cada texto entre as comiñas que precisa (`Quoted`); `parse`, que o le co `toml` de `config.toml` e o comproba todo: un arquivo con algo mal non vale enteiro, e dise o seu primeiro problema, onde queira que estea, ou, nun arquivo doutra versión, só o da versión, coa súa liña e a súa columna; e `Clock`, que di cando gardar, 2 s despois do primeiro cambio sen gardar, coma Chrome. `config.rs` comparte co lector da sesión a marca BOM, a frase de cada tipo de valor (`kind`) e a liña e a columna dun byte (`position`), que pasaron a ser `pub(crate)`, e `sort`, que ordena tamén os seus problemas. O `Launch` de cada tab leva o que escolleu o usuario (`program`), o seu perfil ou a liña de comandos de meiga, coma a deu, que gardan as súas copias, tamén noutro cartafol, e que a tab leva á sesión. E chegou o *benchmark* `saved`: o que custa gardar a sesión no fío da xanela, con 1 tab e con 30, e ler o arquivo. Chegaron vinte e tres probas: vinte e dúas en `saved/tests.rs`, unha delas con `proptest`, que fai 2 000 sesións ao chou e comproba que cada unha volta igual do seu texto, e as outras co exemplo do ADR, as comiñas, o que deixa TOML, cada problema dun arquivo, co seu sitio, tamén o primeiro cando outros veñen despois, e o reloxo; e unha en `profile.rs`, co que gardan as copias: 543 en total, 520 na 6.5. Na 7.2, para a restauración preguiceira da sesión ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md)), o modelo fai dunha vez a xanela dunha sesión restaurada (`Window::restore`), coas súas tabs, os seus grupos (`RestoredGroup`) e a súa tab activa, tamén nun grupo pregado, e refuga o que rompería as regras dunha xanela, con dous erros novos, `WrongGroup` e `GroupWithoutTabs`; `config.toml` ten a opción `session`, que apaga a sesión, a súa lectura e o seu gardado, con `session = false`; e o lector da sesión refuga un arquivo de máis de 1 MiB, coma o de `config.toml`, co mesmo `MAX_SIZE`. Chegaron cinco probas: tres en `model/tests.rs`, coa xanela feita dunha vez, a súa tab activa nun grupo pregado e o que refuga; unha en `config.rs`, coa opción `session`; e unha en `saved/tests.rs`, co límite de 1 MiB: 548 en total, 543 na 7.1. Na 7.3, para a recuperación ante erros ([ADR 0051](../adr/0051-a-recuperacion-ante-erros.md)), o arquivo da sesión ten versións: meiga escribe a 2 (`VERSION`) e le tamén a 1 (`OLDEST`), a das subfases 7.1 e 7.2, que pasa á 2 ao lela, sen as claves novas. A 2 garda os puntos por polgada do monitor da xanela (`Placement::dpi`, de 48 a 960), cos que o programa escala a xanela restaurada noutro monitor, e o persoal de Linux da shell dunha tab dun cartafol de Linux (`Tab::home`), que a tab restaurada mostra coma `~`; un arquivo da 1 non pode telos. `parse` di por que un arquivo non se restaura (`Unreadable`): o seu primeiro problema (`Broken`), ou, nun dunha versión despois da 2, que é dun meiga máis novo (`Newer`), sen mirar o resto, que ese meiga pode coñecer; e o lector le a versión antes ca as outras claves, porque as que pode ter o arquivo dependen dela. O *benchmark* `saved` garda nas súas sesións o `dpi` da xanela e o `home` das tabs de Ubuntu. Chegaron cinco probas, todas en `saved/tests.rs`, e quitouse unha, a doutra versión ca a 1, no seu sitio: as dun arquivo da versión 1, das claves da 2 nel, dunha versión despois da 2 e doutra antes da 1, e a do persoal de Linux; e as sesións ao chou da súa proba levan tamén os dous campos novos: 552 en total, 548 na 7.2.
+> Estado: subfase 8.1. Contén o modelo das xanelas e as súas tabs, cos grupos das tabs (un nome, unha cor e se está pregado, coas súas tabs sempre seguidas), a disposición da barra de tabs, que as despraza cando non caben, trae á vista unha tab ou a etiqueta dun grupo e arrastra pola súa fila unha tab, que entra e sae dos grupos, ou un grupo enteiro, co botón do explorador á súa esquerda e cos grupos (a etiqueta de cada un antes das súas tabs, a súa liña e o contador das tabs que oculta un grupo pregado), e o que é cada parte dela para Windows, coma barra de título da xanela, os menús (as súas entradas, o elemento resaltado e onde vai cada parte, cos submenús ao carón dos seus elementos, os cadrados de cor e os menús veciños), a disposición do panel do explorador (onde vai cada parte, as súas filas, a fila do filtro, o que hai debaixo dun punto, This PC e o que mostra a súa cabeceira da ruta e as súas partes, que entradas mostran as filas, as mensaxes en liñas e a nota ao seu pé, que di por que non pode facer o que se lle pide), o campo de texto (unha liña que se edita, co cursor entre os grafemas, as palabras, desfacer, o pegado, o límite, o rato e a parte do texto que se ve), o arquivo de configuración, os atallos de teclado (as combinacións, as accións e os atallos de meiga, cos do arquivo por riba), os perfís e o contorno dos programas das tabs, coa ruta do script da integración de bash, a sesión gardada, o `session.toml` (onde está a xanela, as súas tabs, co que corre cada unha, o seu nome, o seu cartafol e o seu grupo, os grupos e a tab activa), co seu texto, a súa lectura, que o comproba todo, e cando se garda, o explorador dos cartafoles, sen lelos (o cartafol que mostra, coas súas entradas, os cartafoles primeiro, as ocultas ou sen elas, e co filtro as que casan, da mellor para abaixo, mesturadas coas que atopa a busca por debaixo do cartafol, a seleccionada, as peticións á plataforma, das que só conta a última, tamén as das buscas, as rutas de Windows, e This PC, por riba das raíces, coas unidades e as distribucións de WSL), a busca difusa (as letras sen maiúsculas nin acentos, a puntuación dun nome coas regras de fzf e onde van nel as letras do filtro), as ordenacións, por inserción para as listas curtas e por mestura para as longas, as cores e a paleta, coa cor da selección, a xeometría (puntos, tamaños e rectángulos, e o tamaño e as celas da grella), as zonas que cambiaron (*damage*), o ritmo dos fotogramas, os grafemas e as celas de cada un, coma os mide o ConPTY, coas súas táboas, as celas do texto, por grafemas, cos de varios caracteres nunha táboa de cada fío, o sitio do grafema de cada unha, e como cortalo con «…», polo final, polo principio ou nun número de grafemas, a liña de comandos dun programa, o seu nome, os argumentos que fan que PowerShell cargue a integración de meiga e o `PROMPT` que fai que cmd diga o seu cartafol e onde está o seu *prompt*, o que escribe meiga no *prompt* dunha shell (a orde que a leva a un cartafol e unha ruta entre as súas comiñas, en PowerShell, en cmd e en bash en WSL), as rutas de WSL (a de Windows dunha ruta de Linux, na súa unidade ou polo recurso da súa distribución, e ao revés, cos caracteres que Windows non deixa nos nomes coma os dá WSL), as teclas, coma eventos e coma o que le o programa, o rato (a cela debaixo do punteiro, os clics seguidos, o limiar do arrastre, a roda, en partes e en filas do historial, e os informes para os programas), o texto que se pega, e o terminal: a fachada sobre `alacritty_terminal`, cos grafemas da saída, cada un nas celas que lle dá o ConPTY, e a cor dos subliñados, coas súas respostas, a súa paleta, o título do programa e os que este garda, a selección e a vista do historial, o cambio de tamaño, que coloca a pantalla coma o ConPTY e garda á parte a principal mentres se ve a alternativa, o reinicio para un programa novo na mesma tab, o escáner previo, que le o que di a shell de si mesma, tamén que shell escribiu a marca B e, nun bash de WSL, a súa distribución, e se a liña do *prompt* segue sen tocar, e as gravacións. Na 2.1 chegou o modelo, coas súas probas e un exemplo para probalo a man, e na 2.2, para as tabs de `meiga.exe`, `Window::contents_mut` e `Screen::forget`. Na 2.3, para a barra de tabs, chegaron o módulo `ui`, coa disposición da barra, `Rect::contains_point`, `text::fit`, que corta os títulos con «…», e `shell::program_name`, o nome que mostra unha tab sen título. Na 2.4, para o menú da tab, chegaron o módulo `ui::menu`, coas entradas dun menú, o resalte e onde vai cada parte, e `Window::close_others` e `Window::close_to_the_right`, que pechan varias tabs dunha vez. Na 2.5, para os perfís, chegaron os módulos `config`, que le o `config.toml` e di onde está cada erro, `profile`, que xunta as shells que atopa meiga co que di o arquivo e escolle o perfil por defecto, `environment`, o contorno dos programas das tabs, e `sort`, unha ordenación por inserción para as listas curtas; e, na barra, o botón que abre o menú dos perfís e, nos menús, os elementos en negra. Na 2.6, para os atallos de teclado, chegou o módulo `shortcut`, coas combinacións das teclas, as accións e os atallos de meiga, que o arquivo pode engadir, cambiar ou liberar; `config` le a táboa `[shortcuts]` do `config.toml`, e `ControlKeys::alt_gr`, que di se o Ctrl e o Alt son os de AltGr, pasou a ser pública, para que AltGr non dispare ningún atallo. Na 2.7, para o fin do programa dunha tab, chegaron ao terminal `restart`, que o deixa coma o espera un programa novo, co que escribiu o anterior no historial, e `at_empty_row_start`, que di se o cursor está ao principio dunha fila baleira que non continúa a de enriba, tamén cando a vista mostra o historial. Na 2.8, para as moitas tabs, chegaron á disposición da barra o ancho mínimo das tabs, 100 píxeles a escala 100 %, e, cando nin así caben, a franxa entre dous botóns onde van, co seu desprazamento: unha tab, uns píxeles ou o mínimo para que se vexa enteira a tab que se mostra; e as tabs que manteñen o seu ancho mentres se pechan co rato. Na 2.9, para as tabs na barra de título, a disposición da barra leva, coa xanela restaurada, unha banda enriba das tabs, onde se redimensiona a xanela, e, á dereita da barra, os botóns da xanela, minimizar, maximizar ou restaurar e pechar, cun sitio para arrastrar a xanela sempre antes deles, e di o ancho da barra máis estreita; e chegou o módulo `ui::titlebar`, que di que é cada parte da barra para Windows, a barra de título, o bordo de arriba e a súa esquina, un botón da xanela ou a área cliente, tamén cun menú de meiga aberto, e o tamaño mínimo da área cliente. Na 2.10 e no M3 non cambiou o código. Na 3.1, para os títulos dinámicos, chegou ao terminal o módulo `term::title`: o terminal leva el mesmo o título do programa e os que este garda, e non `alacritty_terminal`, que os baleiraba sen avisar nun reinicio da pantalla (`ESC c`); `ESC c` mantén os dous, e `restart`, coma nun terminal novo, quítaos; garda como moito 10 títulos, ignora os de máis de 1000 unidades de UTF-16, e o mesmo título outra vez xa non é un cambio. Chegaron sete probas en `term/title.rs` e sete en `term/tests.rs`. Na 3.2, para o campo de texto, chegou o módulo `ui::field`: unha liña de texto que se edita coma nos campos de texto de Chrome en Windows, sen xanela, e que usarán renomear as tabs e os grupos e o filtro do explorador. O cursor para entre os grafemas de Unicode, que dá unha dependencia nova, `unicode-segmentation`; Ctrl e as frechas van por palabras; desfai e refai ata 100 pasos; pega nunha liña; ten un límite en unidades de UTF-16; colle o rato en celas; e mostra a parte do texto onde está o cursor. `own_character`, de `input.rs`, pasou a ser `pub(crate)`, para que o campo saiba, coma o terminal, se o carácter dunha tecla é seu. Chegaron setenta e dúas probas, todas en `ui/field/`: 55 en `tests.rs`, once en `history.rs` e seis en `segment.rs`. Na 3.3, que renomea as tabs co campo, chegou unha acción, `rename_tab`, con Ctrl+Maiús+R por defecto ([ADR 0031](../adr/0031-o-nome-das-tabs.md)), e a proba dos atallos de meiga compróbaa. Na 4.1, para o que di a shell de si mesma, o escáner previo reescribiuse ([ADR 0032](../adr/0032-o-escaner-osc.md)): xa non segue o win32-input-mode (`?9001`) nin o reinicio da pantalla (`ESC c`), que agora os segue `Hooked`, o *handler* de `vte`, na orde da saída; busca onde empeza cada OSC, `ESC ]`, con `memchr`, e le OSC 7 e OSC 9;9, o cartafol, e OSC 133, as marcas arredor do *prompt* e das ordes, coma `vte`, tamén partidos entre lecturas, e garda como moito 128 KiB do texto de cada un. Chegaron o módulo `term::shell_state`, co cartafol, a última marca e o código de saída da última orde, que dan `Terminal::shell` e `Changes::shell`; `proptest`, unha dependencia só para as probas; unha gravación de pwsh cun *prompt* que escribe OSC 133 e 9;9; e un *benchmark*, `benches/scanner.rs`, que mide o escáner fronte ao terminal. `replay --screen` mostra tamén o que dixo a shell. Chegaron vinte e sete probas, e quitáronse as dez do escáner anterior: dezaoito en `term/scanner/tests.rs`, unha delas con `proptest`, que compara o escáner con `vte`; oito en `term/tests.rs`, cinco delas do win32-input-mode, cos casos das do escáner anterior; e unha en `tests/recordings.rs`. Na 4.2, para a integración de PowerShell ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), chegou `shell::powershell_integration`: os argumentos que fan que un PowerShell sen outros argumentos ca `-NoLogo` e `-NoProfile` cargue o script de meiga despois dos seus perfís, `-NoExit -Command "try { . '<script>' } catch {}"`, coa ruta entre comiñas simples e cada comiña simple dúas veces, tamén as tipográficas. `config` le unha chave nova, `shell_integration`, que a apaga con `false`, e `Config` fai o seu `Default` a man, coa integración acendida; e o `Launch` dunha tab leva eses argumentos á parte, en `integration`, que `Launch::line` pon despois da liña de comandos do perfil, a que mostra a tab se o programa non arranca. Chegaron cinco probas: tres en `shell.rs`, unha en `config.rs` e unha en `profile.rs`. Na 4.3, para a integración de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)), chegou `shell::cmd_prompt`: o `PROMPT` que fai que cmd diga o seu cartafol e onde empeza e remata o seu *prompt*: o do usuario, ou `$P$G` se non hai ningún, coas marcas que aínda non escribe, coma fai Clink co seu *prompt*: A e o cartafol, en OSC 9;9, antes del, e B despois, sen D nin C; ou ningún, se xa as escribe todas. Un cartafol en OSC 7 tamén conta, e `$+` e `$M`, que poden non escribir nada, non contan. Chegou tamén `shell::Integration`, o que lles dá a integración ás shells, a ruta do script de PowerShell e ese `PROMPT`, que reciben agora `Profile::launch` e `Launch::command_line` en vez da ruta do script; e o `Launch` dunha tab cuxo programa é cmd, con calquera argumento, leva o `PROMPT` á parte, en `prompt`, que a sesión pon no contorno do programa, sen cambiar a súa liña de comandos. `shell_integration = false` apágao tamén. Chegaron catro probas: tres en `shell.rs` e unha en `profile.rs`. Na 4.4, para a integración de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md)), chegaron a `environment` `MEIGA_BASH`, o nome da variábel coa ruta do script de bash, e `share_bash_script`, que lles dá esa ruta aos programas das tabs, con `MEIGA_BASH/p` no `WSLENV`, para que WSL a traduza a Linux, en vez da doutro meiga; ou que a quita, tamén a herdada, sen o script. `wslenv` conta agora os elementos de `add` polo seu nome, sen as súas opcións. E os comentarios de `config` din que `shell_integration` apaga tamén a integración de bash. Chegou unha proba, en `environment.rs`. Na 4.5, para o estado de cada tab ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)), chegaron a `term::shell_state` o nome dun cartafol, `Folder::name`, o último anaco da súa ruta ou `~`, que mostra unha tab mentres o seu programa non dá título; o último cartafol deste equipo, `local_folder`, co equipo do primeiro cartafol de OSC 7, para que un cartafol doutro, coma nunha sesión de SSH, non conte; e onde empezou a shell, `first_path`, o persoal de Linux dun `wsl.exe` que empeza nel; e ao terminal, `Changes::folder`, que di que a shell deu outro cartafol. O `Launch` dunha tab leva tamén un cartafol preferido, `preferred`, que a sesión tenta primeiro, e o seu `wsl.exe`, nun `Wsl`; `in_folder` dá o que corre a copia da tab, e o seu programa cando empeza outra vez, no cartafol da súa shell: un de Windows coma o preferido, e un de Linux, nun `wsl.exe`, coma `--cd`; `starts_in_linux_home` di se empeza no persoal de Linux; e `wsl_command` partiuse en `wsl` e `wsl_directory`. `shell::program_title` di se o título dunha tab é só a ruta do seu programa, que deixa a consola, e que orde corre cmd, que a escribe despois dela; e `shell::is_cmd` pasou a ser pública. Chegaron catro probas: dúas en `term/tests.rs`, unha en `profile.rs` e unha en `shell.rs`; e tres de `term/tests.rs` esperan tamén o cambio do cartafol. Na 5.1, para a listaxe dos cartafoles ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md)), chegou o módulo `explorer`, o modelo do explorador, sen Windows: `Listing`, as entradas dun cartafol nunha soa cadea, que pon os cartafoles primeiro e despois a orde que lle dá a plataforma; `Kind`, o que é cada entrada; e `Explorer`, o cartafol que mostra, as entradas que mostra, coas ocultas ou sen elas, e a seleccionada, que lle pide cada cartafol á plataforma cun *ticket*, e só toma a resposta á última petición; e `explorer::path`, as rutas de Windows que percorre. A `sort` chegou `merge_sort_by`, unha ordenación por mestura, estábel, para as listas longas, coma as entradas dun cartafol, que non mestura as metades que xa están en orde. `meiga.exe` aínda non usa nada diso: segue coas mesmas 1 353 funcións, dos mesmos tamaños, ca na 4.5. Chegaron trinta e dúas probas: vinte e sete en `explorer/tests.rs`, dúas delas con `proptest`, e cinco en `sort.rs`, unha delas con `proptest`. Na 5.2, para o panel do explorador ([ADR 0038](../adr/0038-o-panel-do-explorador.md)), chegou o módulo `ui::explorer`, a disposición do panel, sen Windows: `Layout`, onde van o panel, á esquerda da xanela por riba do terminal, e cada parte del, á escala da xanela, as súas filas, e o que hai debaixo dun punto (`Part`); `Header`, o que mostra a cabeceira da ruta do seu cartafol, enteira, as súas últimas partes despois de «…\» ou a última cortada, e as súas partes (`Crumb`), que levan cada unha ao seu cartafol; `Scroll`, que entradas mostran as filas, sen saír delas; e `wrap`, un texto en liñas, coma a mensaxe dun cartafol que non se puido ler. Ao explorador chegaron This PC, `path::THIS_PC`, unha ruta baleira por riba das raíces, que lista as unidades, á que sobe `parent` desde unha raíz, seleccionando nela a súa unidade; `path::is_root`, se unha ruta é só unha raíz; `join`, que en This PC dá o nome mesmo, a raíz dunha unidade; e `Explorer::open_at`, que vai a un cartafol e selecciona nel unha entrada. Á barra de tabs chegou o botón do explorador, á esquerda das tabs, que van 32 píxeles máis á dereita a escala 100 %, e a barra máis estreita, e con ela a xanela, é 32 píxeles máis ancha: 427 a 100 %. E aos atallos chegou unha acción, `explorer`, con Ctrl+Maiús+E. Con todo isto, o modelo do explorador chega a `meiga.exe`. Chegaron catorce probas: once en `ui/explorer/tests.rs`, dúas en `explorer/tests.rs` e unha en `ui/tabbar.rs`; e as da barra e da barra de título, que contan píxeles, cambiaron os seus números, en xanelas 32 píxeles máis anchas, as de `ui/titlebar.rs` desde `5e139f6`: 359 en total, 345 na 5.1. Na 5.3, para o filtro do explorador ([ADR 0039](../adr/0039-o-filtro-do-explorador.md)), chegou o módulo `search`, a busca difusa: `search::fold`, as letras coma as compara o filtro, en minúscula e, as latinas con marcas, na súa letra base, cunha táboa propia de 656 bytes, sen as marcas que van soltas; `Query`, as letras dun filtro; e `Matcher`, que puntúa un nome coas regras e os números de fzf, polo mellor xeito de pór nel as letras, cunha matriz, e di onde van. O explorador filtra as súas entradas (`set_filter`): mostra as que casan, da mellor para abaixo, coa mellor seleccionada, e, sen filtro, todas, coa mesma seleccionada; ir a outro cartafol baleira o filtro, e ler outra vez o mesmo consérvao; `filtered`, `total` e `positions` danlle ao panel os números do filtro e as letras que casan; e `this_pc` vai a This PC desde calquera cartafol. A disposición do panel ten a fila do filtro, con `with_filter`, e a icona de This PC á esquerda da ruta, que agora empeza a 30 píxeles do lado esquerdo do panel, e non a 8; `text::offsets` dá o sitio do carácter de cada cela; e `input::own_character` pasou a ser pública, para o filtro. Chegaron un *benchmark*, `benches/filter.rs`, que mide o filtro tecla a tecla, e trinta e tres probas: dezanove en `search/tests.rs`, dúas delas con `proptest`, unha que compara a puntuación coa mellor de todos os xeitos; doce en `explorer/tests.rs`; unha en `ui/explorer/tests.rs`; e unha en `text.rs`; e as da disposición do panel cambiaron os seus números, coa ruta despois de This PC: 392 en total, 359 na 5.2. Na 5.4, para a busca recursiva do explorador ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md)), o explorador busca tamén por debaixo do seu cartafol mentres o filtro ten letras, fóra de This PC: pídelle á plataforma unha busca (`Search`), cun *ticket* novo para cada filtro, cada lectura do cartafol e cada vez que se mostran ou agochan as ocultas, e toma as partes da súa resposta (`Batch`), coas entradas atopadas (`Found`), as contas e onde está a busca (`Progress`). Garda as 1 000 mellores (`KEPT`), e móstraas mesturadas coas do cartafol pola puntuación, nos empates primeiro as do cartafol, despois as menos fondas e despois na orde na que chegaron, cada unha co seu cartafol (`Entry::folder`); a mellor segue seleccionada ata que o usuario move a selección, e a que el escolle queda, tamén ao ler outra vez o cartafol, e sen letras a selección pasa ao cartafol que leva á de abaixo que estaba seleccionada; `found` di que cambia cada parte, as entradas ou só as contas (`Change`); `filtered` conta tamén as de abaixo, e `progress` di onde está a busca; e `enter` entra nun cartafol atopado por debaixo, ou vai ao cartafol dun arquivo, seleccionándoo nel. Chegaron tamén `IGNORED`, os cartafoles que salta a busca, que a configuración substitúe coa chave `ignore` dunha táboa nova, `[explorer]` (`Config::explorer_ignore`); e `text::fit_end`, que corta un texto polo principio, con «…», para o cartafol dunha entrada de abaixo. O percorrido dos cartafoles está en `meiga-win`. Chegaron vinte probas: dezasete en `explorer/tests.rs`, tres delas desde `cdad26c` e `8afd3a1`, e a proba ao chou do explorador dá tamén partes da busca; dúas en `config.rs`; e unha en `text.rs`: 412 en total, 392 na 5.3. Na 5.5, para as accións do explorador ([ADR 0041](../adr/0041-as-accions-do-explorador.md)), chegou o módulo `prompt`, o que escribe meiga no *prompt* dunha shell, sen Windows: `Shell`, a shell que di a marca B, PowerShell, cmd ou unha de Linux en WSL, coa orde que a leva a un cartafol (`go_to`), `Set-Location -LiteralPath '…'`, `cd /d "…"` ou, nas rutas de rede, `pushd "…"`, e `cd '…'`, con `C:\x` coma `/mnt/c/x`, e unha ruta entre as súas comiñas (`quote`); `writable`, as rutas que se poden escribir, sen caracteres de control; e `possible`, as que pode ter Windows, sen `"`, `<`, `>`, `|`, `*` nin `?`. O texto entre comiñas simples de PowerShell saíu de `powershell_integration` a `shell::push_powershell_literal`, que usa tamén `prompt`; e o B do `PROMPT` de cmd di que o escribiu cmd: `133;B;meiga=cmd`. O escáner le esa opción, `meiga=`, nas marcas B, e `Mark::Command` leva agora a shell que di, un `IntegratedShell`; e dille ao terminal onde remata cada OSC na lectura. Con isto, o terminal apunta onde empeza a liña do último *prompt*, e di se segue sen tocar (`prompt_untouched`), porque `Hooked` apunta se o programa escribiu algo despois do B; `ShellState::prompts` conta os *prompts*; e `gave_title` di se o programa deu algún título. `Launch::at` dá o que corre unha tab nova do explorador nun cartafol de Windows, co `--cd` de WSL; e a disposición do panel ten a nota ao seu pé (`with_note`). Chegaron dezaoito probas: oito en `prompt.rs`, cinco en `term/tests.rs`, unha delas desde `2167907`, dúas en `term/scanner/tests.rs`, unha en `term/title.rs`, unha en `profile.rs` e unha en `ui/explorer/tests.rs`: 430 en total, 412 na 5.4. Na 5.6, para as rutas de WSL ([ADR 0042](../adr/0042-as-rutas-de-wsl.md)), chegou o módulo `wsl`, sen Windows: `Distribution`, a distribución de WSL dun bash, co seu nome e onde monta as unidades de Windows, que traduce as súas rutas sen ningún proceso: `windows_path`, a de Windows dunha ruta de Linux, na súa unidade debaixo da raíz das unidades e dunha letra, coma `/mnt/c/x` → `C:\x`, e se non, polo recurso da distribución, `\\wsl.localhost\Ubuntu\…`; `linux_path`, ao revés, tamén por `\\wsl$` e con `\\?\UNC\`, só as da súa distribución e as das unidades; e `drive_path`, a unidade dun cartafol onde a monta, que o recurso non serve; cos caracteres que Windows non deixa nos nomes coma os dá WSL, U+F000 máis o seu código, nos dous sentidos; e `root`, `distribution` e `is_wsl`, a raíz dunha distribución e a distribución dunha ruta. O escáner le no B dun bash a súa distribución, `wsl=`, e onde monta as unidades, `mnt=`, e dáa xusto antes del (`Report::Distribution`), e o estado da shell gárdaa en cada B (`ShellState::distribution`), cun cambio do cartafol se é outra. A shell de WSL do *prompt* leva a súa distribución (`Shell::Wsl`), que dá o B, sen mirar xa o nome do equipo, e o seu `cd` vai tamén aos cartafoles da distribución, coa súa ruta de Linux; `Shell` deixa de ser `Copy`; e `Shell::takes` di se a shell pode recibir unha ruta, para que o panel diga se non ten ruta para ela. `Launch::in_folder` e `Launch::at` reciben a distribución do bash da tab: un `wsl.exe` cuxos argumentos din outra non empeza nos seus cartafoles, e unha tab nova de WSL recibe a ruta de Linux do cartafol; e `Launch::at` di por que non pode (`Refused`): un cartafol que meiga non lle pode dar, ou un para o que o seu programa non ten ruta. O explorador, coa distribución da tab (`set_distribution`), vai desde o cartafol onde esta monta unha unidade á unidade; e This PC, que lista tamén as distribucións, selecciona a de onde vén (`path::this_pc_name`). Chegaron once probas: sete en `wsl.rs`, unha delas con `proptest`, que leva un cartafol de Linux a Windows e de volta; unha en `profile.rs`; unha en `term/scanner/tests.rs`; unha en `term/tests.rs`; e unha en `explorer/tests.rs`; e tres de `prompt.rs` cambiaron de nome, coa shell de WSL na súa distribución: 441 en total, 430 na 5.5. Na 5.7, para a porta do explorador ([ADR 0043](../adr/0043-os-orzamentos-do-explorador.md)), arranxouse un fallo da 5.1: unha entrada do cartafol que o usuario selecciona mentres F5 o le outra vez queda seleccionada cando chega a listaxe, se segue nel, e xa non volta á que estaba seleccionada cando se premeu F5. A petición que agarda o explorador di se é a de F5 (`Pending::again`, que pon `refresh`), e `listed` dálle entón a vez á selección do usuario. E o *benchmark* do filtro, `benches/filter.rs`, falla, co código 1, se a súa porta pasa dos 16 ms, tamén na CI. Chegaron dúas probas, en `explorer/tests.rs`: unha que falla sen o arranxo, tamén con F5 premido mentres xa vai ao cartafol que mostra, e outra que mira que só F5 garda a do usuario: 443 en total, 441 na 5.6. Na 6.1, para o modelo dos grupos ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md)), chegou ao modelo o módulo `model::group`: `GroupColor`, as oito cores de Chrome sen o gris, na orde na que este as dá aos grupos novos, coa cor dun grupo novo, a menos usada e, entre elas, a primeira (`next`), e os seus nomes en inglés; e `Group`, o nome, a cor e se está pregado, cun identificador, `GroupId`, dun contador coma o das tabs. Cada tab garda o seu grupo (`Tab::group`), e a xanela, os grupos, na orde da barra, coas tabs de cada grupo sempre seguidas e ningún grupo sen tabs. A xanela crea un grupo para unha tab, mete e quita tabs nos grupos, desagrupa, pecha un grupo (`GroupClose`, con `AllTabs` se o grupo ten todas as tabs), renoméao, cámbialle a cor, prégao, desprégao e móveo enteiro, coma en Chrome; e rexeita un grupo que non ten (`Error::NoSuchGroup`), e o que levaría un grupo máis alá da última tab ou partiría outro (`GroupOutOfRange` e `SplitsGroup`). A barra oculta as tabs dun grupo pregado, todas menos a activa, coma Firefox (`is_in_bar`), e a seguinte e a anterior sáltanas; pechar a activa activa outra tab do seu grupo e, se non hai, a máis próxima das que se ven, coma en Chrome; mover unha tab cambia o seu grupo coma en Chrome; pechar varias tabs vai os grupos que quedan sen tabs; e `open_after` e `try_open_after_with` abren unha tab xusto despois doutra, no seu grupo, que se desprega se está pregado, coma en Firefox, para a copia dunha tab e a tab de Ctrl+Intro no explorador. O exemplo `tabs` ten as ordes dos grupos, e móstraos na barra de texto. Chegaron trinta e sete probas, todas en `model/tests.rs`: trinta e cinco das regras, moitas cos casos das probas de Chrome, unha delas desde `bcca803`, polo que atopou `cargo mutants`, e outra desde `a2b44bd`, polo que atopou a revisión; unha con `proptest`, que fai 1 000 secuencias de ata 79 cambios ao chou e compara a xanela cunha lista simple despois de cada un; e outra que comproba que eses cambios, desde unha semente fixa, chegan a 27 casos raros: 480 en total, 443 na 5.7. Na 6.2, para a visualización dos grupos ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md)), a disposición da barra deixa de colocar as tabs pola súa posición: garda unha fila de elementos (`Item`), as tabs que mostra a barra, a etiqueta de cada grupo antes das súas tabs e o contador das que oculta un grupo pregado despois da súa tab activa, que lle dá a barra do programa (`set_row`), e onde vai cada un. As etiquetas e os contadores son pastillas de 20 píxeles de alto a escala 100 %, coas esquinas redondas de radio 6, con 6 a cada lado do texto, de ata 120, e unha marxe de 8 a cada lado na fila; as tabs que se ven repárten o resto, todas do mesmo ancho, de 100 a 240, e a franxa despraza a fila por elementos. A disposición di onde van a pastilla, o texto e a columna de cada etiqueta e de cada contador (`label`, `label_text`, `label_area`, `counter`, `counter_text` e `counter_area`), a liña de cada grupo, de 2 píxeles, 1 por riba do bordo de abaixo da barra, desde a etiqueta ata a súa última tab ou o seu contador (`line`), o seu grosor e o radio das esquinas, a parte da fila que mostra a franxa (`row_area`) e se mostra unha tab (`shows`); coa roda, a franxa desprázase un elemento por cada paso, e unha parte dun elemento por cada parte dun paso (`wheel`); só hai separadores entre dúas tabs, unha tab oculta non ten sitio, e `part_at` dá tamén `Part::Label` e `Part::Counter`. `resize` recibe só o ancho, `keep_widths` recibe a fila, e dálles ás tabs o seu ancho se xa non cabe con el, `refit` dálles outra vez o seu ancho ás tabs coa mesma fila, `has_row` di se a fila segue igual, e `Layout` deixa de ser `Copy`, cos seus dous vectores. `TitleBar` garda só o que necesita Windows dela, a barra, a banda e as columnas das súas partes, e responde sen ela o mesmo ca `part_at`. O modelo dá as tabs que mostra a barra, na súa orde, que contan Ctrl+1…8 e Ctrl+9 (`Window::tabs_in_bar`). Chegaron nove probas: oito en `ui/tabbar.rs`, coas filas con etiquetas e contadores, os anchos, o que hai en cada punto, o desprazamento por elementos e a roda, e unha en `ui/titlebar.rs`, que compara a resposta de `TitleBar` coa de `part_at` en todos os puntos de cinco barras; e `check_groups` e outra proba de `model/tests.rs` miran tamén `tabs_in_bar`: 489 en total, 480 na 6.1. Na 6.3, para a xestión dos grupos ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md)), os menús teñen submenús: un elemento novo, `Entry::Submenu`, abre ao seu carón un menú coas súas entradas, á dereita do menú, co seu primeiro elemento á altura del, ou á esquerda se non cabe (`Anchor::Beside`), e leva despois do texto un chevrón de 4 × 8 píxeles a escala 100 %, nunha columna de 16 que o menú só deixa se algún elemento abre un submenú. Un elemento pode levar antes do texto un cadrado de 12 × 12 dunha cor (`Entry::swatch`), nunha columna de 20 que o menú só deixa se algún o ten; e un menú pode ter veciños, os menús que piden ← e → cando non abren nin pechan un submenú (`Neighbour` e `Menu::with_neighbours`). A disposición da barra trae á vista a etiqueta dun grupo, coma unha tab (`reveal_label`), para abrir debaixo dela o menú do grupo co teclado e editar nela o seu nome; e os atallos teñen unha acción nova, `group_menu`, con Ctrl+Maiús+G, que abre o menú dun grupo. Cun menú de meiga aberto, os botóns da xanela son tamén a área cliente, coma as partes libres da barra (`TitleBar::hit`): un clic neles só pecha o menú, e Windows 11 non abre os seus *snap layouts* enriba dun menú que os tape. Chegaron sete probas: seis en `ui/menu.rs`, coa disposición dos submenús, dos chevróns e dos cadrados, tamén á esquerda, máis arriba e a 150 %, os elementos que abren un submenú, que se resaltan pero non teñen acción, a negra e os cadrados, só nos elementos, e os veciños; e unha en `ui/tabbar.rs`, que trae á vista unha etiqueta á dereita da franxa. Outra proba de `ui/tabbar.rs` mira tamén `reveal_label`; unha de `shortcut.rs`, Ctrl+Maiús+G; e a de `ui/titlebar.rs` cun menú aberto, que agora se chama `with_a_menu_open_the_bar_and_its_buttons_are_for_meiga_but_not_the_edge`, os botóns da xanela: 496 en total, 489 na 6.2. Na 6.4, para o arrastre das tabs ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md)), a disposición da barra arrastra unha tab pola súa fila (`drag`): a tab debúxase onde a leva o punteiro, sempre na franxa e, se está nun grupo, entre as tabs do seu grupo, e o seu oco, o sitio onde caería, vai ao sitio máis preto dela sen partir os grupos: unha tab sen grupo salta os grupos enteiros, e unha dun grupo só se move entre as súas tabs, despois da súa etiqueta; nun empate, o oco queda onde está, e os elementos do medio corren un sitio, sen animación. A disposición di que tab se arrastra (`dragged`), despois de que elemento caería (`drop_after`), contra que lado da franxa a empurra o punteiro, se a franxa esconde por ese lado sitios onde pode ir (`pushed`), e as tabs na orde da fila, coa arrastrada no seu oco (`tab_order`); volta a tab ao seu sitio (`cancel_drag`), ou déixaa no seu oco, cos índices novos das tabs (`drop_dragged`); e cada paso di só o que cambiou, con onde estaba e onde está a tab nunha área ou, se non se tocan, en dúas. Mentres tanto, a fila segue sendo a das tabs (`has_row`), a tab arrastrada vai co seu × onde a levou o punteiro, o seu oco non ten separadores, e para o rato a tab está no seu oco, sen ×; o arrastre segue cando cambian os anchos ou o desprazamento, e remata cunha fila nova. Cunha franxa pasada do final da fila, despois de pechar tabs co rato, traer á vista unha tab ou unha etiqueta e desprazar a franxa un elemento cara á primeira tab, coma cando a empurra unha tab arrastrada, desprázana agora só o que fai falta, e poden deixala pasada del (`scroll_within`): antes voltaba ao final, máis lonxe do necesario. `mouse.rs` ten o limiar do arrastre de Windows, `DragThreshold`, 4 × 4 píxeles por defecto, que o punteiro pasa ao ir máis alá del en calquera dos dous eixes (`passed`). Chegaron catorce probas: trece en `ui/tabbar.rs`, co sitio máis preto e os empates, onde se tocan os sitios debuxados da tab, os grupos, un deles pregado, a franxa e o punteiro que empurra a tab contra os seus lados, os anchos e a fila nova, a franxa pasada do final que trae á vista unha tab ou se despraza un elemento, cancelar, soltar e `moved`; e unha en `mouse.rs`, co limiar: 510 en total, 496 na 6.3. Na 6.5, para o arrastre cos grupos ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md)), a disposición da barra arrastra un bloque de sitios que van xuntos: unha tab, que vai a calquera sitio menos dentro dun grupo pregado que non sexa o seu, e entra nos grupos e sae deles coma en Chrome, entre dous elementos dun grupo ou, xusto despois da súa última tab, cando se inclina un cuarto do seu ancho cara a el, e segue nel mentres o seu bordo esquerdo non pasa o final do grupo, ata que o punteiro a quere máis alá do final da fila; a única tab dun grupo, coa súa etiqueta, coma en Chrome; ou un grupo enteiro, desde a súa etiqueta (`drag_group`), que nunca cae dentro doutro grupo. A disposición di que grupo arrastra o punteiro (`dragged_group`) e en que grupo caería a tab (`dragged_into`); leva a liña dun grupo ata onde se debuxa a tab que caería nel, e as etiquetas e os contadores, onde se debuxan; compara a fila coa das tabs, co que se arrastra onde estaba e a tab no seu grupo (`has_row`); e, ao cancelar, volta a tab ao seu grupo. A etiqueta dun grupo di se a barra o mostra pregado (`Item::Label`, con `collapsed`). O modelo move unha tab e métea no grupo que lle din, ou en ningún (`Window::move_tab_into`), e rexeita o que partiría un grupo (`SplitsGroup`) ou deixaría a tab separada das outras tabs do grupo (`Error::ApartFromGroup`); e o exemplo `tabs` ten a orde `place`, que o usa. Chegaron dez probas máis: seis en `model/tests.rs`, coa tab no bordo dun grupo, dentro e fóra del, entre dúas tabs dun grupo, separada das tabs dun grupo, a tab activa dun grupo pregado e os erros, e a proba ao chou dos grupos fai tamén ese cambio, con seis casos raros máis, 33; e catro máis en `ui/tabbar.rs`: oito novas, tres delas no sitio doutras tres da 6.4, que mudaron coas regras novas, e outra da 6.4, que se quitou; coas novas, o grupo onde cae unha tab, tamén ao final da fila, a tab activa dun grupo pregado, a única tab dun grupo, o grupo arrastrado pola súa etiqueta, a franxa que empurra un grupo e un grupo máis ancho ca a franxa. A proba de `ui/titlebar.rs` coa fila dos grupos di tamén se cada etiqueta está pregada: 520 en total, 510 na 6.4. Na 7.1, para o gardado da sesión ([ADR 0049](../adr/0049-o-gardado-da-sesion.md)), chegou o módulo `saved`: `Session`, o que garda meiga da súa xanela en `%LOCALAPPDATA%\meiga\session.toml`, onde está (`Placement`, coma a dá `GetWindowPlacement`), as súas tabs, na orde da barra, co que corre cada unha, o seu perfil ou a liña de comandos de meiga (`Program`), o seu nome, o seu cartafol, de Windows ou de Linux, coa súa distribución (`Folder`), e o seu grupo, os grupos e a tab activa; `to_toml`, o seu texto, que escribe meiga sen dependencias novas, cada texto entre as comiñas que precisa (`Quoted`); `parse`, que o le co `toml` de `config.toml` e o comproba todo: un arquivo con algo mal non vale enteiro, e dise o seu primeiro problema, onde queira que estea, ou, nun arquivo doutra versión, só o da versión, coa súa liña e a súa columna; e `Clock`, que di cando gardar, 2 s despois do primeiro cambio sen gardar, coma Chrome. `config.rs` comparte co lector da sesión a marca BOM, a frase de cada tipo de valor (`kind`) e a liña e a columna dun byte (`position`), que pasaron a ser `pub(crate)`, e `sort`, que ordena tamén os seus problemas. O `Launch` de cada tab leva o que escolleu o usuario (`program`), o seu perfil ou a liña de comandos de meiga, coma a deu, que gardan as súas copias, tamén noutro cartafol, e que a tab leva á sesión. E chegou o *benchmark* `saved`: o que custa gardar a sesión no fío da xanela, con 1 tab e con 30, e ler o arquivo. Chegaron vinte e tres probas: vinte e dúas en `saved/tests.rs`, unha delas con `proptest`, que fai 2 000 sesións ao chou e comproba que cada unha volta igual do seu texto, e as outras co exemplo do ADR, as comiñas, o que deixa TOML, cada problema dun arquivo, co seu sitio, tamén o primeiro cando outros veñen despois, e o reloxo; e unha en `profile.rs`, co que gardan as copias: 543 en total, 520 na 6.5. Na 7.2, para a restauración preguiceira da sesión ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md)), o modelo fai dunha vez a xanela dunha sesión restaurada (`Window::restore`), coas súas tabs, os seus grupos (`RestoredGroup`) e a súa tab activa, tamén nun grupo pregado, e refuga o que rompería as regras dunha xanela, con dous erros novos, `WrongGroup` e `GroupWithoutTabs`; `config.toml` ten a opción `session`, que apaga a sesión, a súa lectura e o seu gardado, con `session = false`; e o lector da sesión refuga un arquivo de máis de 1 MiB, coma o de `config.toml`, co mesmo `MAX_SIZE`. Chegaron cinco probas: tres en `model/tests.rs`, coa xanela feita dunha vez, a súa tab activa nun grupo pregado e o que refuga; unha en `config.rs`, coa opción `session`; e unha en `saved/tests.rs`, co límite de 1 MiB: 548 en total, 543 na 7.1. Na 7.3, para a recuperación ante erros ([ADR 0051](../adr/0051-a-recuperacion-ante-erros.md)), o arquivo da sesión ten versións: meiga escribe a 2 (`VERSION`) e le tamén a 1 (`OLDEST`), a das subfases 7.1 e 7.2, que pasa á 2 ao lela, sen as claves novas. A 2 garda os puntos por polgada do monitor da xanela (`Placement::dpi`, de 48 a 960), cos que o programa escala a xanela restaurada noutro monitor, e o persoal de Linux da shell dunha tab dun cartafol de Linux (`Tab::home`), que a tab restaurada mostra coma `~`; un arquivo da 1 non pode telos. `parse` di por que un arquivo non se restaura (`Unreadable`): o seu primeiro problema (`Broken`), ou, nun dunha versión despois da 2, que é dun meiga máis novo (`Newer`), sen mirar o resto, que ese meiga pode coñecer; e o lector le a versión antes ca as outras claves, porque as que pode ter o arquivo dependen dela. O *benchmark* `saved` garda nas súas sesións o `dpi` da xanela e o `home` das tabs de Ubuntu. Chegaron cinco probas, todas en `saved/tests.rs`, e quitouse unha, a doutra versión ca a 1, no seu sitio: as dun arquivo da versión 1, das claves da 2 nel, dunha versión despois da 2 e doutra antes da 1, e a do persoal de Linux; e as sesións ao chou da súa proba levan tamén os dous campos novos: 552 en total, 548 na 7.2. Na 8.1, para os emoji en cor e os grafemas ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md)), o texto vai por grafemas, coas celas que lles dá o ConPTY empaquetado, que meiga crea agora no seu modo de grafemas: chegou o módulo `grapheme`, coas regras e as táboas do Windows Terminal 1.25, de Unicode 16, copiadas en `grapheme/tables.rs`, coas que un grafema ocupa a suma dos anchos dos seus caracteres, co VS16 coma 2, como moito 2, e na consola polo menos unha cela (`Cluster`). O terminal escribe a saída coma a consola do ConPTY (`term::cluster`): un carácter xúntase co grafema da cela de antes do cursor, se as regras os xuntan, e se o grafema medra a dúas celas, escríbese outra vez coma un ancho, coas súas cores e os seus estilos; se non se xuntan, empeza outro grafema, coas celas do ConPTY, tamén onde `alacritty_terminal` mediría outras, cun substituto que este mide igual. Unha cela debuxa como moito 32 caracteres do seu grafema (`text::MAX_CLUSTER`), e garda eses e, despois deles, só os que o fan máis ancho, dous como moito, e o último, ou os dous últimos se son unha parella de indicadores rexionais, para que o grafema mida o que lle dá o ConPTY e se xunte co carácter seguinte coma nel (`grapheme::adds_width` e `Cluster::add`); ningún deles se debuxa. Para a maior parte do texto, o terminal sáltase as regras (`grapheme::joins_only_prepended` e `is_prepended`): un carácter da clase da maioría, coma as letras, as cifras, o CJK ou as liñas dos cadros, só se xunta cun grafema que remata nun carácter *prepend*, coma U+0600, e un grafema así empeza por un; despois de calquera outro, empeza un grafema sen mirar as regras, e un de ASCII imprimíbel vai directo a `alacritty_terminal`. E escribe a saída coma a consola do ConPTY, unha racha de caracteres imprimíbeis cada vez, entre dúas accións da saída e dentro de cada lectura (`term::cluster::Run`): o ASCII do principio dunha racha, ou da súa parte nunha fila, non mira a cela de antes, e unha racha que empeza despois da última columna empeza na fila seguinte, ou, sen *autowrap*, mira a cela de antes da última columna, e `?7h` quita o salto que deixaría pendente un carácter escrito nela, pero non o que devolven DECRC ou `?1049l`, coma o ConPTY; a pantalla alternativa empeza sen salto pendente e só coas cores do estilo do cursor; o DEL non ocupa ningunha cela, e remata a racha; o SUB é ␦, nunha racha súa; e cada carácter mapéase co xogo de caracteres activo antes de medilo, coma `─` dun `q` cos gráficos especiais de DEC, co xogo que segue o `Hooked` (SI, SO e `ESC c`), e que o cursor garda e devolve en cada pantalla, tamén en cada `?1049`, coma no ConPTY. O que mostra unha cela é agora un `Grapheme`: o carácter mesmo, ou o número dun grafema de varios na táboa do seu fío, que garda ata 4 096 (`MAX_CLUSTERS`), cos seus números nunha árbore B, e se baleira cando se enche, cunha xeración nova (`renew_clusters`); as pantallas lembran a xeración das súas celas, e `copy_damage` cópiaas todas outra vez cando cambia (`Screen::set_generation`), e a cabeceira do explorador lembra a súa (`Header::generation`). As celas levan tamén a cor dos seus subliñados (`Cell::underline`), a que lles dá o programa con `SGR 58`. E o texto da interface vai por grafemas de UAX #29, co ancho do terminal: `text::cells`, `width`, `offsets`, `fit` e `fit_end`; `text::elide`, que corta un texto nun número de grafemas, para o título dun grupo sen nome nos menús; e `ui::explorer::wrap`, que parte as liñas entre grafemas. Chegaron corenta e cinco probas, e quitáronse tres: dez en `grapheme.rs`, unha delas desde `7b0d29e` e dúas desde `e47c3ab`; vinte e catro en `term/tests.rs`, vinte dos grafemas, nove delas desde `eb8202f`, `4e1ded2`, `998c307`, `e47c3ab`, `da39c21` e `5584472`, unha da cor dos subliñados, dúas, desde `e568496` e `4528b3e`, da pantalla alternativa, que empeza sen salto pendente e só coas cores do estilo, e unha, desde `dde719a`, da principal que un cambio de tamaño deixou á parte, que devolve o seu salto; nove en `text.rs`, unha delas desde `aea1fb9`, cos números dos grafemas en cada xeración, e outra, a de `elide`, cos casos da que tiña `tabs.rs` de `meiga`, e quitáronse dúas, que cambiaron de nome e de casos cos grafemas; e dúas en `term/screen.rs`, e quitouse unha, igual: 594 en total, 552 na 7.3.
 
-**Responsabilidade:** toda a lóxica que non depende de Windows: o modelo de xanelas, tabs e grupos; a fachada do terminal; a codificación do teclado e do rato, e, desde a subfase 2.6, os atallos de teclado; desde a 5.1, o modelo do explorador dos cartafoles, sen a súa lectura, que está en `meiga-win`, e, desde a 5.2, a disposición do seu panel; desde a 5.3, a busca difusa do seu filtro; desde a 5.4, o que pide e toma da busca por debaixo do seu cartafol, que percorre `meiga-win`; desde a 5.5, o que escribe meiga no *prompt* dunha shell, coas súas comiñas, cando o explorador a leva a un cartafol ou escribe unha ruta; desde a 5.6, as rutas de WSL, as de Linux dunha distribución coma as de Windows, e ao revés; desde a 7.1, a sesión gardada, o que garda meiga da súa xanela no `session.toml`, co seu texto, a súa lectura e cando se garda; e a configuración, que desde a subfase 2.5 son o `config.toml`, os perfís e o contorno dos programas. Sen `unsafe` e sen APIs de Windows: o rexistro, os arquivos e o contorno de meiga lenos `meiga-win` e o programa, e a este crate só lle chegan os seus datos. Ver [Arquitectura](../arquitectura.md#2-estrutura-do-código-un-workspace-con-catro-crates).
+**Responsabilidade:** toda a lóxica que non depende de Windows: o modelo de xanelas, tabs e grupos; a fachada do terminal; a codificación do teclado e do rato, e, desde a subfase 2.6, os atallos de teclado; desde a 5.1, o modelo do explorador dos cartafoles, sen a súa lectura, que está en `meiga-win`, e, desde a 5.2, a disposición do seu panel; desde a 5.3, a busca difusa do seu filtro; desde a 5.4, o que pide e toma da busca por debaixo do seu cartafol, que percorre `meiga-win`; desde a 5.5, o que escribe meiga no *prompt* dunha shell, coas súas comiñas, cando o explorador a leva a un cartafol ou escribe unha ruta; desde a 5.6, as rutas de WSL, as de Linux dunha distribución coma as de Windows, e ao revés; desde a 7.1, a sesión gardada, o que garda meiga da súa xanela no `session.toml`, co seu texto, a súa lectura e cando se garda; desde a 8.1, os grafemas de Unicode e as celas de cada un, coma os mide o ConPTY, no terminal e no texto da interface; e a configuración, que desde a subfase 2.5 son o `config.toml`, os perfís e o contorno dos programas. Sen `unsafe` e sen APIs de Windows: o rexistro, os arquivos e o contorno de meiga lenos `meiga-win` e o programa, e a este crate só lle chegan os seus datos. Ver [Arquitectura](../arquitectura.md#2-estrutura-do-código-un-workspace-con-catro-crates).
 
 | Arquivo | Contido |
 |---|---|
@@ -12,7 +12,9 @@
 | [`src/geometry.rs`](#cratesmeiga-coresrcgeometryrs) | `Point`, `Size` e `Rect`: posicións, tamaños e rectángulos en píxeles; `GridSize`, o tamaño da grella en celas; e `GridPoint`, unha cela da grella. |
 | [`src/damage.rs`](#cratesmeiga-coresrcdamagers) | `Damage`: as zonas da xanela que cambiaron desde o último fotograma. |
 | [`src/pacing.rs`](#cratesmeiga-coresrcpacingrs) | `FramePacer`: cando debuxar o seguinte fotograma. |
-| [`src/text.rs`](#cratesmeiga-coresrctextrs) | `CellChar` e `cells`: o texto como celas dunha grella; e `fit`, as celas dun texto que caben nunhas columnas, cortado con «…»; e, desde a 5.3, `offsets`, o sitio no texto do carácter de cada cela; e, desde a 5.4, `fit_end`, as celas que caben desde o final, coa «…» na primeira. |
+| [`src/grapheme.rs`](#cratesmeiga-coresrcgraphemers) | Desde a 8.1, os grafemas coma os mide o ConPTY empaquetado no seu modo de grafemas: `Cluster`, un grafema medido carácter a carácter, coas regras do Windows Terminal, e as celas que ocupa na consola, unha ou dúas; `width`, o ancho dun carácter; `cluster_width`, o dun grafema do texto da interface; `adds_width`, se un carácter fai máis ancho o grafema ao que se xunta; `joins_only_prepended`, `is_prepended` e `is_regional_indicator`, as clases das regras que mira o terminal; e o VS16 e o VS15. |
+| [`src/grapheme/tables.rs`](#cratesmeiga-coresrcgraphemetablesrs) | Desde a 8.1, as táboas do ConPTY, copiadas do Windows Terminal 1.25, de Unicode 16, 9 224 bytes: o ancho e a clase de cada carácter, nun *trie* de catro niveis, e as regras que xuntan dous caracteres nun grafema. |
+| [`src/text.rs`](#cratesmeiga-coresrctextrs) | `CellChar` e `cells`: o texto como celas dunha grella; e `fit`, as celas dun texto que caben nunhas columnas, cortado con «…»; e, desde a 5.3, `offsets`, o sitio no texto do carácter de cada cela; e, desde a 5.4, `fit_end`, as celas que caben desde o final, coa «…» na primeira. Desde a 8.1, todo por grafemas: `Grapheme`, o que mostra unha cela, un carácter ou o número dun grafema de varios na táboa do seu fío, que garda ata 4 096 e se baleira cando se enche; as celas de cada grafema, as que lle dá o terminal; o sitio do grafema de cada cela; e `elide`, un texto cortado nun número de grafemas, con «…». |
 | [`src/shell.rs`](#cratesmeiga-coresrcshellrs) | `command_line`: a liña de comandos dun programa cos seus argumentos, entre comiñas segundo as regras de Windows; e `program_name`, o nome do programa dunha liña de comandos, o que mostra unha tab sen título; desde a 4.2, `powershell_integration`, os argumentos que fan que PowerShell cargue a integración de meiga; e, desde a 4.3, `cmd_prompt`, o `PROMPT` que fai que cmd diga o seu cartafol e onde está o seu *prompt*, e `Integration`, o que lles dá a integración ás shells; e, desde a 4.5, `program_title`, o que di o título dunha tab cando é a ruta do seu programa, e `is_cmd`, que pasa a ser pública; e, desde a 5.5, `push_powershell_literal`, un texto coma vai entre as comiñas simples de PowerShell, que usa tamén `prompt`, e a marca B do `PROMPT` de cmd, que di a súa shell. |
 | [`src/prompt.rs`](#cratesmeiga-coresrcpromptrs) | Desde a 5.5, o que escribe meiga no *prompt* dunha shell: `Shell`, a shell que di a marca B, PowerShell, cmd ou unha de Linux en WSL, coa orde que a leva a un cartafol e unha ruta entre as súas comiñas; `writable`, as rutas que se poden escribir; e `possible`, as que pode ter Windows. Desde a 5.6, a de WSL leva a súa distribución, e o seu `cd` vai tamén aos cartafoles dela; e `takes` di se a shell pode recibir unha ruta. |
 | [`src/wsl.rs`](#cratesmeiga-coresrcwslrs) | Desde a 5.6, as rutas de WSL: `Distribution`, a distribución dun bash, co seu nome e onde monta as unidades de Windows, e as súas rutas, as de Linux coma as de Windows, na súa unidade ou polo seu recurso, `\\wsl.localhost`, e ao revés, cos caracteres que Windows non deixa nos nomes coma os dá WSL; e a raíz dunha distribución e a distribución dunha ruta. |
@@ -30,17 +32,18 @@
 | [`src/model/group.rs`](#cratesmeiga-coresrcmodelgrouprs) | Desde a 6.1, os grupos de tabs, coma en Chrome: `GroupColor`, as oito cores da paleta, na orde na que as collen os grupos novos, coa dun grupo novo, a menos usada, e os seus nomes; e `Group`, o nome, a cor e se está pregado. Desde a 7.2, `RestoredGroup`, un grupo dunha sesión restaurada, sen identificador. |
 | [`src/model/window.rs`](#cratesmeiga-coresrcmodelwindowrs) | `Window`: as tabs dunha xanela, na orde da barra, e a activa, a enfocada e as visíbeis; abrir, pechar, tamén varias dunha vez, mover e activar. Desde a 6.1, os grupos das súas tabs, coas tabs de cada grupo sempre seguidas: crear un grupo, meter e quitar tabs, desagrupar, pechar, renomear, cambiar a cor, pregar e mover un grupo; as tabs que oculta a barra; abrir unha tab despois doutra, no seu grupo; e pechar a activa, mover unha tab e activar a seguinte e a anterior con grupos, coma en Chrome. Desde a 6.2, `tabs_in_bar`, as tabs que mostra a barra, na súa orde, que contan Ctrl+1…8 e Ctrl+9. Desde a 6.5, `move_tab_into`, que move unha tab e a mete no grupo que escolle a barra ao arrastrala, ou en ningún, e rexeita o que partiría un grupo ou deixaría a tab separada das outras tabs do grupo. Desde a 7.2, `restore`, a xanela dunha sesión restaurada, feita dunha vez, coas súas tabs, os seus grupos e a súa tab activa. |
 | [`src/model/tests.rs`](#cratesmeiga-coresrcmodeltestsrs) | As probas do modelo, unha delas con 10 000 cambios ao chou. Desde a 6.1, tamén as dos grupos, unha delas con `proptest`, que fai 1 000 secuencias de ata 79 cambios ao chou e compara a xanela cunha lista simple. Desde a 6.2, comproban tamén `tabs_in_bar`. Desde a 6.5, tamén `move_tab_into`, que fai tamén a proba ao chou. Desde a 7.2, tamén `restore`. |
-| [`src/term/mod.rs`](#cratesmeiga-coresrctermmodrs) | `Terminal`: a fachada sobre `alacritty_terminal`, cos seus eventos, modos e respostas, a paleta, o cambio de tamaño, a vista do historial e a copia do que cambia, coas celas seleccionadas; desde a 2.7, o reinicio para o programa que empeza outra vez na súa tab; e, desde a 4.1, o que di a shell de si mesma, `Terminal::shell`; e, desde a 4.5, `Changes::folder`, que di que a shell deu outro cartafol; e, desde a 5.5, `prompt_untouched`, se a liña do último *prompt* segue sen tocar, e `gave_title`, se o programa deu algún título; e, desde a 5.6, `Changes::folder` di tamén que o bash dixo outra distribución de WSL. |
+| [`src/term/mod.rs`](#cratesmeiga-coresrctermmodrs) | `Terminal`: a fachada sobre `alacritty_terminal`, cos seus eventos, modos e respostas, a paleta, o cambio de tamaño, a vista do historial e a copia do que cambia, coas celas seleccionadas; desde a 2.7, o reinicio para o programa que empeza outra vez na súa tab; e, desde a 4.1, o que di a shell de si mesma, `Terminal::shell`; e, desde a 4.5, `Changes::folder`, que di que a shell deu outro cartafol; e, desde a 5.5, `prompt_untouched`, se a liña do último *prompt* segue sen tocar, e `gave_title`, se o programa deu algún título; e, desde a 5.6, `Changes::folder` di tamén que o bash dixo outra distribución de WSL; e, desde a 8.1, cada cela co seu grafema enteiro e a cor dos seus subliñados, e todas as filas copiadas outra vez cando se baleira a táboa dos grafemas, e a racha de caracteres, que remata en cada lectura. |
 | [`src/term/resize.rs`](#cratesmeiga-coresrctermresizers) | O cambio de tamaño da pantalla principal, que reparte o texto e coloca a pantalla onde a pon o ConPTY, seguindo a primeira fila e o cursor cunhas marcas; e a pantalla principal á parte mentres se ve a alternativa. |
-| [`src/term/handler.rs`](#cratesmeiga-coresrctermhandlerrs) | `Hooked`: o `Handler` entre o parser e o `Term`, que lle pasa as ordes, devolve a pantalla principal cando o programa deixa a alternativa ou reinicia o terminal, e deixa a vista do historial onde está cando se despraza unha rexión que non empeza arriba; desde a 3.1, o título e os títulos gardados non llos pasa: lévaos ao terminal; e, desde a 4.1, segue o win32-input-mode (`?9001`), que `alacritty_terminal` ignora; e, desde a 5.5, apunta se o programa escribiu algo despois da última marca B. |
+| [`src/term/handler.rs`](#cratesmeiga-coresrctermhandlerrs) | `Hooked`: o `Handler` entre o parser e o `Term`, que lle pasa as ordes, devolve a pantalla principal cando o programa deixa a alternativa ou reinicia o terminal, e deixa a vista do historial onde está cando se despraza unha rexión que non empeza arriba; desde a 3.1, o título e os títulos gardados non llos pasa: lévaos ao terminal; e, desde a 4.1, segue o win32-input-mode (`?9001`), que `alacritty_terminal` ignora; e, desde a 5.5, apunta se o programa escribiu algo despois da última marca B; e, desde a 8.1, dálle cada carácter a `term::cluster`, remata a racha de caracteres en calquera outra orde, segue o xogo de caracteres activo, que o cursor garda en cada pantalla, garda e devolve o cursor en cada `?1049`, deixa pendente o salto de liña coma o ConPTY, sen *autowrap* só o que devolven DECRC ou `?1049l` e ningún nunha pantalla alternativa nova, que empeza só coas cores do estilo do cursor, e mostra o SUB coma ␦. |
+| [`src/term/cluster.rs`](#cratesmeiga-coresrctermclusterrs) | Desde a 8.1, os grafemas da saída: cada carácter xúntase co grafema da cela de antes do cursor, ou empeza un, coas celas que lle dá o ConPTY, tamén onde `alacritty_terminal` mediría outras; un grafema que medra a dúas celas segue coas súas cores e os seus estilos; e unha cela garda os 32 primeiros caracteres do seu grafema e, despois deles, só os que o fan máis ancho, dous como moito, e o último, ou os dous últimos se son unha parella de indicadores rexionais. A maior parte do texto, a da clase da maioría dos caracteres despois dun grafema que non empeza por un carácter *prepend*, vai sen mirar as regras. E a saída escríbese coma no ConPTY, unha racha de caracteres imprimíbeis cada vez: o ASCII do principio dunha racha, ou da súa parte nunha fila, non mira a cela de antes; sen *autowrap*, unha racha que empeza na última columna mira a cela de antes dela; o DEL non ocupa ningunha cela; e cada carácter mapéase co xogo de caracteres activo antes de medilo. |
 | [`src/term/title.rs`](#cratesmeiga-coresrctermtitlers) | `Titles`, desde a 3.1: o título que lle dá o programa á súa tab e os que garda para dalos outra vez, como moito 10; un título baleiro é ningún, un de máis de 1000 unidades de UTF-16 ignórase, e o mesmo outra vez non é un cambio. Desde a 5.5, tamén se o programa deu algún título. |
-| [`src/term/screen.rs`](#cratesmeiga-coresrctermscreenrs) | `Screen`: o que mostra o terminal, en tipos de meiga, coa súa paleta, e as celas que cambiaron. |
+| [`src/term/screen.rs`](#cratesmeiga-coresrctermscreenrs) | `Screen`: o que mostra o terminal, en tipos de meiga, coa súa paleta, e as celas que cambiaron. Desde a 8.1, a cor dos subliñados de cada cela, e a xeración da táboa dos grafemas das súas celas. |
 | [`src/term/selection.rs`](#cratesmeiga-coresrctermselectionrs) | A selección: creala, movela e quitala, o seu texto, e as súas celas, na grella de `alacritty_terminal`. |
 | [`src/term/scanner.rs`](#cratesmeiga-coresrctermscannerrs) | `Scanner`: o escáner que le a saída antes do parser. Desde a 4.1, busca nela onde empeza cada OSC, `ESC ]`, e le o que di a shell, o seu cartafol (OSC 7 e 9;9) e as marcas arredor do *prompt* (OSC 133), coma `vte`, tamén partido entre lecturas; ata entón, seguía `?9001`. Desde a 5.5, le tamén que shell escribiu a marca B, e di onde remata cada OSC na lectura. Desde a 5.6, tamén a distribución de WSL que di o B dun bash, con `wsl=` e `mnt=`. |
 | [`src/term/scanner/tests.rs`](#cratesmeiga-coresrctermscannertestsrs) | Desde a 4.1, as probas do escáner, unha delas con `proptest`, que o compara con `vte` en saídas aleatorias partidas en anacos aleatorios. |
 | [`src/term/shell_state.rs`](#cratesmeiga-coresrctermshell_staters) | Desde a 4.1, `ShellState`: o que dixo a shell dunha tab, o seu cartafol (`Folder`), a súa última marca (`Mark`) e o código de saída da última orde. Desde a 4.5, tamén o seu último cartafol deste equipo e onde empezou, e o nome dun cartafol, `Folder::name`. Desde a 5.5, a shell que escribiu a marca B, `IntegratedShell`, e cantos *prompts* rematou. Desde a 5.6, a distribución de WSL que dixo o último B dun bash. |
 | [`src/term/recording.rs`](#cratesmeiga-coresrctermrecordingrs) | `Recorder` e `Recording`: gravar a saída dun programa e lela. |
-| [`src/term/tests.rs`](#cratesmeiga-coresrctermtestsrs) | As probas do terminal. |
+| [`src/term/tests.rs`](#cratesmeiga-coresrctermtestsrs) | As probas do terminal. Desde a 8.1, tamén as dos grafemas da saída e da cor dos subliñados. |
 | [`src/ui/mod.rs`](#cratesmeiga-coresrcuimodrs) | As partes da interface que debuxa meiga, sen Windows: as disposicións da barra de tabs e dos menús, e, desde a 2.9, o que é a barra de tabs para Windows, coma barra de título; `scale`, que leva as súas medidas ao DPI da xanela; e, desde a 3.2, o campo de texto, que edita unha liña de texto; e, desde a 5.2, a disposición do panel do explorador. |
 | [`src/ui/tabbar.rs`](#cratesmeiga-coresrcuitabbarrs) | `Layout`: onde van as tabs da barra, os seus títulos, os seus botóns de pechar e os separadores, e os botóns que abren unha tab e o menú dos perfís, ao DPI da xanela; desde a 2.8, o ancho mínimo das tabs e, cando nin así caben, a franxa entre os dous botóns que as desprazan, e o seu desprazamento; desde a 2.9, a banda enriba das tabs, os botóns da xanela e os seus glifos, o sitio para arrastrar a xanela e o ancho da barra máis estreita; desde a 5.2, o botón que abre o explorador, á esquerda das tabs, co seu cartafol; e `Part`, a parte da barra que hai debaixo dun punto. Desde a 6.2, os grupos: `Item`, a fila que mostra a barra, coas súas tabs, a etiqueta de cada grupo antes delas e o contador das que oculta un grupo pregado, e onde vai cada un; as pastillas das etiquetas e dos contadores, co seu texto, e a liña de cada grupo; as partes `Part::Label` e `Part::Counter`; e `wheel`, que despraza a franxa coa roda, un elemento por cada paso. Desde a 6.3, `reveal_label`, que trae á vista a etiqueta dun grupo. Desde a 6.4, o arrastre dunha tab pola fila: `drag`, que a leva onde a quere o punteiro, na franxa, e move o seu oco ao sitio máis preto, sen partir os grupos; o elemento despois do que caería, o lado da franxa contra o que a empurra o punteiro, e cancelar e soltar, cos índices novos das tabs. E traer á vista unha tab ou unha etiqueta, ou un paso cara á primeira tab, despraza só o que fai falta unha franxa pasada do final da fila. Desde a 6.5, o arrastre cos grupos: a etiqueta di se o grupo está pregado; unha tab entra e sae dos grupos coma en Chrome, co grupo onde caería (`dragged_into`) e a liña do grupo ata ela; a única tab dun grupo arrastra o grupo coa súa etiqueta; e o punteiro arrastra un grupo enteiro pola súa etiqueta (`drag_group`), que nunca cae dentro doutro. |
 | [`src/ui/titlebar.rs`](#cratesmeiga-coresrcuititlebarrs) | `TitleBar`: a barra de tabs coma barra de título da xanela, e `Hit`, o que é para Windows cada punto dela: a barra de título, que arrastra a xanela, o bordo de arriba e a súa esquina, que a redimensionan, un botón da xanela ou a área cliente, tamén cun menú de meiga aberto; onde se abre con Alt+Espazo o menú da xanela, `menu_corner`; e `min_client`, o tamaño mínimo da área cliente. Desde a 6.2, `TitleBar` garda só o que necesita Windows da disposición da barra, que deixou de ser `Copy`: a barra, a banda, os botóns da xanela e as columnas das partes de meiga. Desde a 6.3, cun menú de meiga aberto, tamén os botóns da xanela son a área cliente. |
@@ -50,7 +53,7 @@
 | [`src/ui/field/history.rs`](#cratesmeiga-coresrcuifieldhistoryrs) | `History`: os pasos para desfacer e refacer nun campo de texto, ata 100, e cando se xunta unha edición co paso anterior. |
 | [`src/ui/field/keys.rs`](#cratesmeiga-coresrcuifieldkeysrs) | `Field::key`: o que fai cada tecla nun campo de texto, coma nos de Chrome en Windows. |
 | [`src/ui/field/tests.rs`](#cratesmeiga-coresrcuifieldtestsrs) | As probas do campo de texto, unha delas con 300 series de 45 accións ao chou. |
-| [`src/ui/explorer.rs`](#cratesmeiga-coresrcuiexplorerrs) | Desde a 5.2, a disposición do panel do explorador, sen Windows: `Layout`, onde van o panel, á esquerda da xanela por riba do terminal, e as súas partes, ao DPI da xanela, as súas filas, e `Part`, a parte do panel que hai debaixo dun punto; `Header`, o que mostra a cabeceira da ruta do cartafol, e as súas partes, `Crumb`; `Scroll`, que entradas mostran as filas; e `wrap`, un texto en liñas. Desde a 5.3, a fila do filtro, mentres ten letras, e This PC, unha icona á esquerda da ruta. Desde a 5.5, a nota ao pé do panel, que di por que non pode facer o que se lle pide. |
+| [`src/ui/explorer.rs`](#cratesmeiga-coresrcuiexplorerrs) | Desde a 5.2, a disposición do panel do explorador, sen Windows: `Layout`, onde van o panel, á esquerda da xanela por riba do terminal, e as súas partes, ao DPI da xanela, as súas filas, e `Part`, a parte do panel que hai debaixo dun punto; `Header`, o que mostra a cabeceira da ruta do cartafol, e as súas partes, `Crumb`; `Scroll`, que entradas mostran as filas; e `wrap`, un texto en liñas. Desde a 5.3, a fila do filtro, mentres ten letras, e This PC, unha icona á esquerda da ruta. Desde a 5.5, a nota ao pé do panel, que di por que non pode facer o que se lle pide. Desde a 8.1, a cabeceira lembra a xeración da táboa dos grafemas das súas celas, e `wrap` parte as liñas entre grafemas. |
 | [`src/ui/explorer/tests.rs`](#cratesmeiga-coresrcuiexplorertestsrs) | Desde a 5.2, as probas da disposición do panel do explorador. |
 | [`src/explorer/mod.rs`](#cratesmeiga-coresrcexplorermodrs) | Desde a 5.1, o explorador dos cartafoles, sen Windows: `Listing`, as entradas dun cartafol nunha soa cadea, cos cartafoles primeiro e despois na orde que dá a plataforma; `Kind`, o que é cada entrada; e `Explorer`, o cartafol que mostra, as entradas que mostra, coas ocultas ou sen elas, a seleccionada, e as peticións á plataforma, cun *ticket*, das que só conta a última; desde a 5.2, `open_at`, que vai a un cartafol e selecciona nel unha entrada, e This PC, por riba das raíces, á que sobe `parent` desde unha raíz; e, desde a 5.3, o filtro, que mostra só as entradas que casan, da mellor para abaixo, e `this_pc`, que vai a This PC; e, desde a 5.4, a busca por debaixo do cartafol: `Search`, o que lle pide á plataforma, e `Batch`, cada parte da súa resposta, con `Found`, as entradas atopadas, e `Progress`, onde está; as mellores `KEPT`, mesturadas coas do cartafol pola puntuación; `Change`, o que cambia cada parte; e `IGNORED`, os cartafoles que salta; e, desde a 5.6, `set_distribution`, a distribución de WSL da tab, coa que vai desde o cartafol onde esta monta unha unidade á unidade, e This PC, que lista tamén as distribucións. |
 | [`src/explorer/path.rs`](#cratesmeiga-coresrcexplorerpathrs) | Desde a 5.1, as rutas de Windows do explorador: onde remata a raíz de cada unha, como as garda, o seu cartafol e a ruta dunha entrada; e, desde a 5.2, This PC, `THIS_PC`, unha ruta baleira por riba das raíces, e `is_root`, se unha ruta é só unha raíz; e, desde a 5.6, `this_pc_name`, o nome da entrada dunha raíz en This PC, tamén da dunha distribución de WSL. |
@@ -124,8 +127,8 @@ workspace = true
   - desde a subfase 1.5, **`alacritty_terminal`**, o núcleo do terminal, que trae o seu parser, `vte` ([Tecnoloxías › `alacritty_terminal` e `vte`](../tecnoloxias.md#34-alacritty_terminal-e-vte-o-núcleo-do-terminal)). Só o usa o módulo `term`;
   - desde a 1.5, **`memchr`**, que busca un byte nun texto moitos bytes á vez, con instrucións SIMD, e, con `memchr::memmem`, un anaco de texto. O escáner busca así onde empeza cada OSC, `ESC ]`, coma di o comentario: desde a 4.1, o seu `]` con `memchr` e, nunha lectura con moitos `]` sen ESC, a parella con `memmem` ([`next_start`](#buscar-o-comezo-find_start-next_start-e-start)); ata a 4.1, buscaba o seguinte ESC. `vte` busca o seguinte ESC co mesmo crate, así que non engade ningún crate novo, e `memmem` só engade o seu código a `meiga.exe`;
   - desde a 2.5, **`toml`**, o parser de TOML, sen serde: `default-features = false`, e só as *features* `parse` e `std` ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 1). Úsao o módulo `config`, que le con el o `config.toml`: o parser dá cada chave e cada valor co seu sitio no arquivo, e meiga colle a man o que coñece ([Tecnoloxías › Os perfís e a configuración](../tecnoloxias.md#57-os-perfís-e-a-configuración-toml-o-contorno-e-as-shells-de-windows)); e, desde a 7.1, o módulo `saved`, que le igual o `session.toml` ([`parse`](#ler-o-arquivo-da-sesión-parse)), coma din, desde `44103c4`, o comentario e o do `Cargo.toml` raíz, que nomea tamén o ADR 0049; aínda que na 7.1 o programa non o le. O `session.toml` escríbeo meiga ela mesma: as *features* `display` e `serde` do crate, ou `toml_writer`, serían dependencias novas ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisión 12). Compílanse catro crates máis: `toml_parser`, o parser; `winnow`, a biblioteca de parsers coa que está feito; `toml_datetime`, as datas de TOML; e `serde_spanned`, o `Spanned` que garda o sitio de cada valor, que sen as súas *features* non usa serde. En `meiga.exe`, o parser, con eles, ocupa uns 123 KB;
-  - desde a 3.2, **`unicode-segmentation`**, os grafemas de Unicode, segundo UAX #29 e coas táboas de Unicode 17: o cursor dun campo de texto para entre eles ([ADR 0030](../adr/0030-o-campo-de-texto.md), decisión 2; [Tecnoloxías › Os grafemas e as palabras dun campo de texto](../tecnoloxias.md#66-os-grafemas-e-as-palabras-dun-campo-de-texto)). Só o usa o módulo `ui::field`: `GraphemeCursor`, en [`segment.rs`](#cratesmeiga-coresrcuifieldsegmentrs), e `grapheme_indices`, en [`mod.rs`](#cratesmeiga-coresrcuifieldmodrs). É dos mesmos autores ca `unicode-width`; non ten *features* por defecto que quitar, así que o `Cargo.toml` raíz pídeo sen `default-features = false`, nin depende de ningún outro crate; e a súa licenza, MIT ou Apache-2.0, coma a das outras, cumpre a política de licenzas ([ADR 0006](../adr/0006-licenzas-e-dependencias.md)). As súas táboas só chegan a `meiga.exe` cando o programa usa o campo, desde a 3.3: uns 29,7 KB, medidos cunha compilación de proba que o usaba;
-  - desde a 1.3, **`unicode-width`**, que dá o ancho de cada carácter en celas, como o mide `alacritty_terminal` ([Tecnoloxías › O ancho dos caracteres](../tecnoloxias.md#29-o-ancho-dos-caracteres-unicode-width)).
+  - desde a 3.2, **`unicode-segmentation`**, os grafemas de Unicode, segundo UAX #29 e coas táboas de Unicode 17: o cursor dun campo de texto para entre eles ([ADR 0030](../adr/0030-o-campo-de-texto.md), decisión 2; [Tecnoloxías › Os grafemas e as palabras dun campo de texto](../tecnoloxias.md#66-os-grafemas-e-as-palabras-dun-campo-de-texto)). Ata a 7.3, só o usaba o módulo `ui::field`: `GraphemeCursor`, en [`segment.rs`](#cratesmeiga-coresrcuifieldsegmentrs), e `grapheme_indices`, en [`mod.rs`](#cratesmeiga-coresrcuifieldmodrs). Desde a 8.1, tamén `text`, que parte en grafemas o texto da interface, e a nota do explorador ([`text.rs`](#cratesmeiga-coresrctextrs), [`wrap`](#as-mensaxes-en-liñas-wrap); [ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), decisión 7). É dos mesmos autores ca `unicode-width`; non ten *features* por defecto que quitar, así que o `Cargo.toml` raíz pídeo sen `default-features = false`, nin depende de ningún outro crate; e a súa licenza, MIT ou Apache-2.0, coma a das outras, cumpre a política de licenzas ([ADR 0006](../adr/0006-licenzas-e-dependencias.md)). As súas táboas só chegan a `meiga.exe` cando o programa usa o campo, desde a 3.3: uns 29,7 KB, medidos cunha compilación de proba que o usaba;
+  - desde a 1.3, **`unicode-width`**, que dá o ancho de cada carácter en celas, como o mide `alacritty_terminal` ([Tecnoloxías › O ancho dos caracteres](../tecnoloxias.md#29-o-ancho-dos-caracteres-unicode-width)). Ata a 7.3, meiga medía con el o seu texto, coma o terminal; desde a 8.1, o ancho do texto dáo [`grapheme`](#cratesmeiga-coresrcgraphemers), coas táboas do ConPTY, e só o usan `term::cluster`, para saber cando `alacritty_terminal` mide un carácter doutro xeito ca o ConPTY, coma di o comentario ([`put`](#un-grafema-novo-put-e-put_in_place_of)), e as clases das palabras do campo de texto ([`segment.rs`](#cratesmeiga-coresrcuifieldsegmentrs)).
 
   Os cinco son código Rust que non usa APIs de ningún sistema desde o que chama meiga, así que respectan as regras deste crate. `alacritty_terminal` ten tamén un PTY propio con código de Windows, que meiga non usa e que o ligador elimina.
 - `[dev-dependencies]`, desde a subfase 4.1: as dependencias que só usan as probas, e que non chegan a `meiga.exe`. **`proptest`** proba moitas entradas ao chou e, cando unha falla, redúcea á máis curta que segue fallando ([ADR 0032](../adr/0032-o-escaner-osc.md), decisión 6). Úsano a proba que compara o escáner con `vte` ([`scanner/tests.rs`](#cratesmeiga-coresrctermscannertestsrs)); desde a 5.1, a da ordenación de [`sort.rs`](#cratesmeiga-coresrcsortrs), fronte á da biblioteca estándar, e dúas das do explorador ([`explorer/tests.rs`](#cratesmeiga-coresrcexplorertestsrs)); desde a 5.3, dúas das da busca ([`search/tests.rs`](#cratesmeiga-coresrcsearchtestsrs)); desde a 5.6, a das rutas de WSL ([`wsl.rs`](#cratesmeiga-coresrcwslrs)); desde a 6.1, a dos grupos ([`model/tests.rs`](#cratesmeiga-coresrcmodeltestsrs), [ADR 0044](../adr/0044-o-modelo-dos-grupos.md), decisión 11); e, desde a 7.1, a da sesión gardada, que fai sesións ao chou e comproba que voltan iguais do seu texto ([`saved/tests.rs`](#cratesmeiga-coresrcsavedtestsrs), [ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisión 12). O `Cargo.toml` raíz pídeo só coa *feature* `std`, sen as que van por defecto, coma `fork` e `timeout`, que executan os casos noutro proceso e cun tempo máximo, nin as súas dependencias, coma di o seu comentario ([Código › workspace](workspace.md#cargotoml-raíz)). Con el entran no `Cargo.lock` once crates máis, coma `rand`, `rand_xorshift` e `chacha20`, cos que fai os seus números aleatorios. A política de licenzas xa o permitía para as probas ([ADR 0006](../adr/0006-licenzas-e-dependencias.md)); na 2.1, para a proba ao chou do modelo, preferiuse unha secuencia *xorshift* fixa, sen dependencias ([ADR 0018](../adr/0018-o-modelo-das-tabs.md)), que segue, sen grupos.
@@ -151,6 +154,7 @@ pub mod damage;
 pub mod environment;
 pub mod explorer;
 pub mod geometry;
+pub mod grapheme;
 pub mod input;
 pub mod model;
 pub mod mouse;
@@ -172,7 +176,7 @@ pub mod wsl;
 - `lib.rs` é a raíz dunha biblioteca: o compilador empeza por este arquivo, e desde el decláranse os demais módulos.
 - As liñas que empezan por `//!` son **documentación do crate**. `cargo doc` convérteas en documentación HTML. Desde a subfase 5.1, nomean tamén o explorador dos cartafoles. A busca, que xa nomeaban, chegou na 5.3. Desde a 7.1, nomean tamén a sesión gardada.
 - `#![forbid(unsafe_code)]` é un **atributo interno** (`#!`), que se aplica a todo o crate. Prohíbe calquera bloque `unsafe` en `meiga-core`. Co nivel `forbid`, ningún módulo pode desactivar a regra cun `#[allow]`. Así, esta parte do programa, que será a máis grande, conta con todas as garantías de seguridade de memoria de Rust.
-- `pub mod color;` declara o módulo `color`, que está en `src/color.rs`. Con `pub`, os outros crates poden usalo como `meiga_core::color`. O mesmo cos demais; `shell` chegou na subfase 1.6, `input`, na 1.7, `mouse` e `paste`, na 1.8, `model`, na 2.1, `ui`, na 2.3, `config`, `environment`, `profile` e `sort`, na 2.5, `shortcut`, na 2.6, `explorer`, na 5.1, `search`, a busca difusa do filtro do explorador, na 5.3, `prompt`, o que escribe meiga no *prompt* dunha shell, na 5.5, `wsl`, as rutas de WSL, entre Linux e Windows, na 5.6, e `saved`, a sesión gardada, na 7.1. `term`, desde a 1.5, `model`, `ui`, `explorer` e `search` teñen submódulos, así que van en cartafoles: os módulos están en `src/term/mod.rs`, en `src/model/mod.rs`, en `src/ui/mod.rs`, en `src/explorer/mod.rs` e en `src/search/mod.rs`. `saved` só ten un, o das súas probas, só con `cargo test`: o módulo queda en `src/saved.rs`, e as probas van en `src/saved/tests.rs`.
+- `pub mod color;` declara o módulo `color`, que está en `src/color.rs`. Con `pub`, os outros crates poden usalo como `meiga_core::color`. O mesmo cos demais; `shell` chegou na subfase 1.6, `input`, na 1.7, `mouse` e `paste`, na 1.8, `model`, na 2.1, `ui`, na 2.3, `config`, `environment`, `profile` e `sort`, na 2.5, `shortcut`, na 2.6, `explorer`, na 5.1, `search`, a busca difusa do filtro do explorador, na 5.3, `prompt`, o que escribe meiga no *prompt* dunha shell, na 5.5, `wsl`, as rutas de WSL, entre Linux e Windows, na 5.6, `saved`, a sesión gardada, na 7.1, e `grapheme`, os grafemas e as súas celas coma os mide o ConPTY, na 8.1. `term`, desde a 1.5, `model`, `ui`, `explorer` e `search` teñen submódulos, así que van en cartafoles: os módulos están en `src/term/mod.rs`, en `src/model/mod.rs`, en `src/ui/mod.rs`, en `src/explorer/mod.rs` e en `src/search/mod.rs`. `saved` só ten un, o das súas probas, só con `cargo test`: o módulo queda en `src/saved.rs`, e as probas van en `src/saved/tests.rs`. Igual `grapheme`, desde a 8.1, co das súas táboas: o módulo queda en `src/grapheme.rs`, e as táboas van en `src/grapheme/tables.rs`.
 - As dependencias, como `alacritty_terminal`, poden ter `unsafe` dentro: `forbid` só se aplica ao código deste crate.
 
 ## `crates/meiga-core/src/color.rs`
@@ -572,16 +576,524 @@ Algo cambiou no instante `now`: cando se debuxa?
 
 **Probas.** Seis: o primeiro cambio debúxase no momento; un cambio dentro do intervalo espera o que falta (23 ms dun intervalo de 33 se pasaron 10), e os seguintes xa están programados; despois do intervalo, no momento; un temporizador que vai tarde non atrasa o fotograma; `updated` e `cancel` rematan a espera (`updating_and_cancelling_end_the_wait`, que ata a 2.3 se chamaba `drawing_and_cancelling_end_the_wait`); e `auto` dá 33 333 333 ns en remoto e 16 666 666 ns en local.
 
-## `crates/meiga-core/src/text.rs`
+## `crates/meiga-core/src/grapheme.rs`
 
-O texto como celas dunha grella: que caracteres ocupan unha cela, cales dúas e cales ningunha ([Tecnoloxías › O ancho dos caracteres](../tecnoloxias.md#29-o-ancho-dos-caracteres-unicode-width)). Desde a subfase 2.3, tamén como cortar un texto, con «…», para que caiba nunhas columnas: os títulos das tabs. Desde a 5.3, tamén onde está no texto o carácter de cada cela: o panel do explorador sabe así que celas son das letras que casan co filtro. Desde a 5.4, tamén como cortalo polo principio, co «…» diante: o cartafol dunha entrada que atopa a busca do explorador por debaixo do seu cartafol.
+Desde a subfase 8.1: **os grafemas e as celas de cada un, coma os mide o ConPTY** que leva meiga, no seu modo de grafemas ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), decisións 1 e 2; [Tecnoloxías › Os grafemas e os emoji en cor](../tecnoloxias.md#88-os-grafemas-e-os-emoji-en-cor)). O ConPTY garda unha pantalla propia, e move nela o seu cursor coas celas que lle dá a cada grafema: se o terminal de meiga lle dese outras, o seu cursor e o texto do programa quedarían noutro sitio. Desde a 8.1, meiga crea o ConPTY empaquetado con `PSEUDOCONSOLE_GLYPH_WIDTH_GRAPHEMES`, o modo do Windows Terminal por defecto, e non con `PSEUDOCONSOLE_GLYPH_WIDTH_WCSWIDTH`, coma ata a 7.3 ([Código › meiga-win › `conpty.rs`](meiga-win.md#cratesmeiga-winsrcconptyrs)): cada emoji composto, coma 👍🏽 ou 👨‍👩‍👧, ocupa dúas celas, e o VS16 fai ancho o carácter de antes, coma en ❤️. Este módulo mide igual, coas regras e as táboas do ConPTY, copiadas do Windows Terminal 1.25 ([`grapheme/tables.rs`](#cratesmeiga-coresrcgraphemetablesrs)), e non con `unicode-segmentation` e `unicode-width` e as liberdades do Windows Terminal escritas a man, que desaxustarían algún caso raro (decisión 2). Úsano o terminal, que escribe cada grafema da saída nas celas do ConPTY ([`term/cluster.rs`](#cratesmeiga-coresrctermclusterrs)), e o texto da interface, que mide os seus grafemas co mesmo ancho ([`text.rs`](#cratesmeiga-coresrctextrs), decisión 7). Non garda nada nin reserva memoria: só le as táboas.
 
 ```rust
+//! Grapheme clusters, and how many cells each one takes, as the ConPTY that
+//! meiga ships measures them in its mode of graphemes (ADR 0052): the
+//! cursor of the terminal has to move as the one of ConPTY, which keeps a
+//! screen of its own, or the text goes out of place.
+//!
+//! The rules and the tables are the ones of Windows Terminal 1.25
+//! (`src/types/CodepointWidthDetector.cpp`, `_graphemeNext`), which differ
+//! from UAX #29 on purpose: the rules look at two characters at a time,
+//! with a state of one bit, so any pictograph joins a ZWJ before it, any
+//! regional indicator joins one before it until a pair ends, and any
+//! consonant joins an Indic linker before it, whatever comes before the
+//! linker. A cluster takes the sum of the widths of its characters, VS16
+//! as 2, at most 2.
+
+mod tables;
+
+use tables::{JOIN_RULES, STAGE0, STAGE1, STAGE2, STAGE3};
+
+pub const EMOJI_PRESENTATION: char = '\u{FE0F}';
+
+pub const TEXT_PRESENTATION: char = '\u{FE0E}';
+
+const ENDS: u32 = 3;
+```
+
+- **O comentario do módulo** (`//!`) di o mesmo ca o parágrafo de enriba, e en que se apartan as regras de UAX #29 ([Unicode › UAX #29](https://www.unicode.org/reports/tr29/)): miran dous caracteres á vez, cun estado dun bit, e non o grafema enteiro, así que calquera pictograma se xunta co ZWJ de antes, calquera indicador rexional co de antes ata que remata unha parella, e calquera consoante cun *linker* índico de antes, sexa o que sexa o que hai antes do *linker*; e que un grafema ocupa a suma dos anchos dos seus caracteres, co VS16 coma 2, como moito 2. O Windows Terminal di o mesmo das súas regras, «slightly modified», no seu código ([`CodepointWidthDetector.cpp`](https://github.com/microsoft/terminal/blob/v1.25.3131.0/src/types/CodepointWidthDetector.cpp#L33-L43)), e as súas probas, as regras de UAX #29 que non cumpre: GB3 (CR × LF), GB9c, GB11, e GB12 e GB13 ([`CodepointWidthDetectorTests.cpp`](https://github.com/microsoft/terminal/blob/v1.25.3131.0/src/types/ut_types/CodepointWidthDetectorTests.cpp#L13-L26)). Segundo o seu comentario, só se nota con Unicode «dexenerado»; e, sobre todo, é así como mide o ConPTY. Do GB9c, o comentario das probas di que un *linker* xunta calquera carácter de antes e de despois («joins any preceding and following character if there's a Linker in between»); pero as súas táboas, e o ConPTY empaquetado, só xuntan despois del unha consoante, ademais dos que se xuntan con calquera carácter, coma as marcas, os *linkers* e o ZWJ: `中`, U+094D, o virama do devanágari, e `a` ocupan tres celas, e non dúas (`most_characters_join_only_a_cluster_that_ends_in_a_prepended_one`, en [`term/tests.rs`](#cratesmeiga-coresrctermtestsrs)). Ata `e47c3ab`, o comentario do módulo dicía que calquera carácter se xuntaba cun *linker* de antes.
+- **`mod tables;`**: as táboas, nun submódulo privado, nun arquivo do cartafol `grapheme/`, coma as probas de `saved` ([`grapheme/tables.rs`](#cratesmeiga-coresrcgraphemetablesrs)). `use` trae os seus cinco vectores.
+- **`EMOJI_PRESENTATION`**: o selector de variación 16 (VS16, U+FE0F), coma di o seu comentario: o carácter de antes móstrase coma un emoji, en cor e en dúas celas ([UTS #51](https://www.unicode.org/reports/tr51/)). Nas táboas mide 0, pero suma 2 ao seu grafema ([`added_width`](#o-ancho-width-cluster_width-e-added_width)). Úsao tamén `meiga-render`: cun VS16, busca o glifo primeiro na fonte dos emoji ([Código › meiga-render › `dwrite.rs`](meiga-render.md#cratesmeiga-rendersrcdwriters)).
+- **`TEXT_PRESENTATION`**: o selector de variación 15 (VS15, U+FE0E): o carácter de antes móstrase coma texto, coma di o seu comentario. Non cambia o ancho; `meiga-render` debuxa coma texto, nunha cor, un grafema con el, coma a campá do indicador das tabs, `🔔` co VS15 ([Código › meiga-render › `text.rs`](meiga-render.md#cratesmeiga-rendersrctextrs)).
+- **`ENDS`**, privada: o estado das regras despois dun carácter que remata un grafema, coma di o seu comentario: 3, coma en `ucdGraphemeDone` no Windows Terminal. Os outros dous, 0 e 1, son os dun grafema que segue.
+
+### As propiedades dun carácter: `Props`
+
+```rust
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Props(u8);
+
+impl Props {
+    fn of(c: char) -> Self {
+        let code = c as usize;
+        let s0 = usize::from(STAGE0[code >> 11]);
+        let s1 = usize::from(STAGE1[s0 + ((code >> 6) & 31)]);
+        let s2 = usize::from(STAGE2[s1 + ((code >> 3) & 7)]);
+        Self(STAGE3[s2 + (code & 7)])
+    }
+
+    const fn class(self) -> u32 {
+        (self.0 & 15) as u32
+    }
+
+    const fn width(self) -> u8 {
+        match self.0 >> 6 {
+            3 => 1,
+            width => width,
+        }
+    }
+}
+```
+
+**`Props`**, privado: as propiedades dun carácter nas táboas, coma di o seu comentario: un byte, co seu ancho nos dous bits altos, o 6 e o 7, e a súa clase para as regras nos catro baixos, do 0 ao 3. Fóra do módulo só se ven os anchos, os grafemas e, desde `e47c3ab`, tres clases ([As clases que mira o terminal](#as-clases-que-mira-o-terminal-joins_only_prepended-is_prepended-e-is_regional_indicator)).
+
+- **`of`** busca as de `c` no *trie* de catro niveis, coma `ucdLookup` no Windows Terminal ([`CodepointWidthDetector.cpp`](https://github.com/microsoft/terminal/blob/v1.25.3131.0/src/types/CodepointWidthDetector.cpp#L666-L687)): os bits do 11 ao 20 do carácter escollen en `STAGE0` onde empeza a súa fila de `STAGE1`; os bits do 6 ao 10, a columna desa fila, que di onde empeza a de `STAGE2`; os do 3 ao 5, a columna nela, que di onde empeza a de `STAGE3`; e os do 0 ao 2, o byte desta. Catro lecturas, sen bucles nin buscas. Un `char` nunca pasa de U+10FFFF, que dá `0x10FFFF >> 11` = 543, a última das 544 entradas de `STAGE0`: os índices nunca saen das táboas, coma comproba `every_character_has_properties`.
+- **`class`**: a clase do carácter para as regras, os catro bits baixos: de 0 a 15, coma as columnas de `JOIN_RULES`. Ningún carácter ten as clases 14 e 15, que só enchen as táboas, coma comproba desde `e47c3ab` `most_characters_only_join_a_prepended_one_which_only_joins_another_one`.
+- **`width`**: o ancho, os dous bits altos: 0, 1 ou 2; e 3 nos ambiguos, coma as letras gregas, `°` ou `→` ([UAX #11](https://www.unicode.org/reports/tr11/)), que ocupan unha cela, coma di o comentario: o ConPTY mídeos así sen o *flag* `PSEUDOCONSOLE_AMBIGUOUS_IS_WIDE`, que meiga non lle pasa.
+- Deriva `Copy`, `PartialEq` e `Eq`, coma `Cluster`, que garda as do seu último carácter.
+
+### O ancho: `width`, `cluster_width` e `added_width`
+
+```rust
+pub fn width(c: char) -> u8 {
+    Props::of(c).width()
+}
+
+pub fn cluster_width(text: &str) -> u8 {
+    text.chars()
+        .fold(0u8, |sum, c| sum.saturating_add(added_width(c)))
+        .min(2)
+}
+
+fn added_width(c: char) -> u8 {
+    if c == EMOJI_PRESENTATION { 2 } else { width(c) }
+}
+
+pub fn adds_width(c: char) -> bool {
+    added_width(c) > 0
+}
+```
+
+- **`width`**: as celas que ocupa `c` só, coma di o seu comentario: 0, 1 ou 2, as das táboas. É pública, pero polo de agora só a usan este módulo e as súas probas: o terminal e a interface miden grafemas.
+- **`cluster_width`**: o ancho dun grafema dos caracteres de `text`, xa partido: a suma dos seus anchos, co VS16 coma 2, como moito 2, coma di o seu comentario. A interface parte o seu texto con UAX #29, e cada grafema ocupa estas celas ([`text.rs`](#cratesmeiga-coresrctextrs); decisión 7). Un grafema sen ancho, coma un acento só, mide 0, e un texto baleiro, tamén: na interface non ocupan ningunha cela, e na consola, unha ([`Cluster::cells`](#o-grafema-que-chega-cluster)). `saturating_add` non deixa desbordar o `u8`, nin con centos de caracteres, e `min(2)` corta coma o ConPTY.
+- **`added_width`**, privada: o ancho que suma `c` ao seu grafema, coma di o seu comentario: o seu, ou 2 para o VS16, que fai un emoji do carácter de antes. Coma no Windows Terminal, que dá ese ancho ao VS16 ao sumar, e corta a suma en 2 ao final ([`_graphemeNext`](https://github.com/microsoft/terminal/blob/v1.25.3131.0/src/types/CodepointWidthDetector.cpp#L805-L898)): ❤ mide 1, e ❤️, 1 + 2, que queda en 2. Así un símbolo de ancho 1 pasa a dúas celas co VS16, e un emoji de ancho 2, coma 😀, segue en dúas.
+- **`adds_width`**, desde `eb8202f`: se `c` lle suma ancho ao grafema ao que se xunta, coma di o seu comentario: se ten ancho, ou se é o VS16. Úsaa o terminal: despois dos `MAX_CLUSTER` primeiros caracteres dun grafema, a súa cela garda os que o fan máis ancho e o último, que ocupa o sitio do de antes se este non o fixo máis ancho ([`replaces_last`](#despois-do-límite-replaces_last-e-set_joined)).
+
+### As clases que mira o terminal: `joins_only_prepended`, `is_prepended` e `is_regional_indicator`
+
+```rust
+const OTHER: u32 = 0;
+
+const REGIONAL_INDICATOR: u32 = 3;
+
+const PREPEND: u32 = 4;
+
+pub fn joins_only_prepended(c: char) -> bool {
+    Props::of(c).class() == OTHER
+}
+
+pub fn is_prepended(c: char) -> bool {
+    Props::of(c).class() == PREPEND
+}
+
+pub fn is_regional_indicator(c: char) -> bool {
+    Props::of(c).class() == REGIONAL_INDICATOR
+}
+```
+
+Desde `e47c3ab`, e os indicadores rexionais desde `36bcd33`: tres clases das regras, as que mira o terminal para saltarse as regras ou para gardar unha parella de indicadores ([`term/cluster.rs`](#cratesmeiga-coresrctermclusterrs)). As outras só as ven `Cluster` e as probas.
+
+- **`OTHER`**, 0: a clase da maioría dos caracteres, coma as letras, as cifras, o CJK ou as liñas dos cadros, coma di o seu comentario: só os xunta un carácter *prepend*.
+- **`REGIONAL_INDICATOR`**, 3: a dos indicadores rexionais, coma di o seu comentario: un xúntase co de antes ata que remata unha parella.
+- **`PREPEND`**, 4: a dos caracteres que se antepoñen ao seguinte (*Prepend*, en UAX #29), coma U+0600, o signo do número árabe, ou U+0D4E, o *reph* de punto do malaiala: calquera carácter menos un de control se xunta cun de antes, coma di o seu comentario, e eles só se xuntan con outro.
+- **`joins_only_prepended`**: se `c` só se xunta cun grafema que remata nun carácter *prepend*, coma a maioría, coma di o seu comentario: os da clase `OTHER`.
+- **`is_prepended`**: se `c` é un carácter *prepend*: un grafema que remata nun empeza por un, coma di o seu comentario.
+- **`is_regional_indicator`**, desde `36bcd33`: se `c` é un indicador rexional; dous fan unha bandeira, coma di o seu comentario.
+- **Por que abonda mirar o primeiro.** Nas táboas, un carácter da clase `OTHER` só se xunta despois dun da clase `PREPEND`, e un da clase `PREPEND` só despois doutro: un grafema que remata nun carácter *prepend* empeza por un. Así o terminal sabe, só co primeiro carácter da cela de antes do cursor, que un da clase `OTHER` non se xuntará con ela ([`write`](#escribir-un-carácter-write)). Compróbano `most_characters_only_join_a_prepended_one_which_only_joins_another_one`, coas táboas, e `the_classes_that_the_terminal_looks_at`, cuns caracteres de cada clase.
+
+### O grafema que chega: `Cluster`
+
+```rust
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Cluster {
+    last: Props,
+    state: u32,
+    sum: u8,
+}
+
+impl Cluster {
+    pub fn new(c: char) -> Self {
+        Self {
+            last: Props::of(c),
+            state: 0,
+            sum: added_width(c),
+        }
+    }
+
+    pub fn push(&mut self, c: char) -> bool {
+        let next = Props::of(c);
+        let rules = JOIN_RULES[self.state as usize][self.last.class() as usize];
+        let state = (rules >> (2 * next.class())) & 3;
+        if state == ENDS {
+            return false;
+        }
+        self.last = next;
+        self.state = state;
+        self.sum = self.sum.saturating_add(added_width(c));
+        true
+    }
+
+    pub fn add(&mut self, c: char) {
+        if !self.push(c) {
+            self.last = Props::of(c);
+            self.state = 0;
+            self.sum = self.sum.saturating_add(added_width(c));
+        }
+    }
+
+    pub fn cells(&self) -> u8 {
+        self.sum.clamp(1, 2)
+    }
+}
+```
+
+**`Cluster`**: un grafema medido carácter a carácter, a medida que chega o texto, coma di o seu comentario: o que precisan as regras do seu último carácter, as súas propiedades (`last`); o estado das regras despois del, 0 ou 1 (`state`); e a suma dos anchos de todos (`sum`), que deixa de medrar en 255. Non garda os caracteres: quen o usa xa os ten, coma o terminal nas súas celas ([`join`](#xuntar-co-grafema-de-antes-join)). Deriva `Copy`, `PartialEq` e `Eq`: unha proba compara o grafema antes e despois dun carácter que non se xunta.
+
+- **`new`**: o grafema que empeza con `c`, co estado 0 e a suma de `c`.
+- **`push`**: engade `c` ao grafema, se as regras o xuntan co carácter de antes, e di se o fan; se non, `c` empeza outro grafema, e este non cambia, coma di o comentario. As regras son a táboa `JOIN_RULES`, coma `ucdGraphemeJoins` e `ucdGraphemeDone` no Windows Terminal: a fila do estado e da clase do carácter de antes dá, en dous bits por cada clase do carácter de despois, o estado novo, ou 3 (`ENDS`) se un grafema remata entre os dous. O estado só pasa a 1 cando se xuntan dous indicadores rexionais, unha bandeira, e entón un terceiro xa non se xunta: as bandeiras van de dúas en dúas.
+- **`add`**, desde `036778a`: engade `c` ao grafema tamén se as regras non o xuntan co carácter de antes, coma di o seu comentario: xuntouse co grafema cando chegou, despois de caracteres que a súa cela xa non garda. Se `push` non o xunta, `c` pasa a ser o último, co estado 0, e o seu ancho súmase igual. Úsao o terminal para medir outra vez o grafema dunha cela: despois do límite, a cela garda o último carácter no sitio do de antes, e pode quedar sen o que o xuntou, coma un 🛑 sen o ZWJ de antes ([`replaces_last`](#despois-do-límite-replaces_last-e-set_joined)).
+- **`cells`**: as celas que ocupa na consola do ConPTY, coma di o comentario: a suma dos anchos, como moito 2 e polo menos 1. O máximo é o de `_graphemeNext`, e o mínimo, o da fila da consola, onde cada grafema ocupa polo menos unha columna ([`Row.cpp`](https://github.com/microsoft/terminal/blob/v1.25.3131.0/src/buffer/out/Row.cpp#L696), `std::max(1, state.width)`): tamén un sen ancho, coma un acento só ou un espazo de ancho cero ao principio dunha liña. `alacritty_terminal` non lle daba ningunha, e ata a 7.3 o cursor xa se desaxustaba aí.
+- **Por que carácter a carácter.** O terminal recibe a saída nun carácter tras outro, do parser, e non sabe que un grafema rematou ata que chega outro carácter, quizais noutra lectura. Non garda grafemas a medias: cando chega un carácter, mide outra vez o grafema da cela de antes do cursor, cos caracteres que garda, con `add`, e engádelle o novo con `push` ([`join`](#xuntar-co-grafema-de-antes-join)). `Cluster` é ese grafema mentres se mide.
+
+**Coma no ConPTY.** As celas dos grafemas da proba `each_cluster_takes_the_cells_that_conpty_gives_it`, as columnas do cursor do ConPTY empaquetado despois de cada un, escrito ao principio dunha liña ([Tecnoloxías › Os grafemas e os emoji en cor](../tecnoloxias.md#88-os-grafemas-e-os-emoji-en-cor)); e as do ConPTY ata a 7.3, co *flag* `WCSWIDTH`:
+
+| Grafema | Celas | Ata a 7.3 |
+|---|---:|---:|
+| 👍 | 2 | 2 |
+| 👍🏽, co ton de pel | 2 | 4 |
+| 👨‍👩‍👧, unha familia unida con ZWJ | 2 | 6 |
+| 🇬🇱, dous indicadores rexionais | 2 | 2 |
+| 🇬🇱🇪🇸, dúas bandeiras | 2 + 2 | 4 |
+| ❤ | 1 | 1 |
+| ❤️ e ⚠️, con VS16 | 2 | 1 |
+| `e` e U+0301, un acento que se combina | 1 | 1 |
+| `a`, ZWJ e 🛑 | 2 | 3 |
+| ☝🏽 | 2 | 3 |
+| `中` | 2 | 2 |
+| U+200B, o espazo de ancho cero, e `x` | 1 + 1 | 2 |
+
+**Probas.** Dez, desde a 8.1, unha delas desde `7b0d29e` e dúas desde `e47c3ab`. `measure`, o seu axudante, parte un texto coma o terminal, con `Cluster::new` e `push`, e dá o texto de cada grafema e as súas celas, coma di o seu comentario:
+
+| Proba | Que comproba |
+|---|---|
+| `each_cluster_takes_the_cells_that_conpty_gives_it` | Os grafemas da táboa de enriba, cada un enteiro, coas celas que lle dá o ConPTY, coma di o comentario, e `a`, unha. Coma di o outro, dúas bandeiras son dous grafemas, de dúas celas cada un, e un espazo de ancho cero, un grafema seu, dunha cela, antes do `x`. |
+| `a_cluster_without_width_still_takes_a_cell_of_the_console` | Un acento só mide 0 para a interface (`cluster_width`), e ocupa unha cela na consola (`cells`); e un espazo co acento, que se xunta con el, unha nas dúas. |
+| `the_width_of_a_cluster_is_the_sum_of_its_characters_at_most_two` | Desde `7b0d29e`. `é`, escrito coma `e` e un acento, 1; ❤, 1, e ❤️, 2, co VS16 coma 2, coma di o comentario; `中` cun acento, 2; a familia, 2; e un texto baleiro, 0. |
+| `a_character_that_does_not_join_leaves_the_cluster_as_it_was` | `b` non se xunta con `a`, e o grafema queda igual; e, coma di o comentario, os indicadores rexionais xúntanse de dous en dous: o terceiro xa non, e a bandeira ocupa dúas celas. |
+| `the_widths_are_the_ones_of_the_tables` | `a`, 1; `中` e 😀, 2; un acento, o ZWJ e o VS16, sós, 0; a frecha `→`, ambigua, 1, coma fóra dos contextos CJK, coma di o comentario; e U+10FFFF, o último carácter, 1. |
+| `two_ascii_characters_never_join` | Ningunha parella de caracteres de ASCII, do espazo a `~`, se xunta: o terminal sáltase as regras para elas, coma di o comentario ([`write`](#escribir-un-carácter-write)). |
+| `most_characters_only_join_a_prepended_one_which_only_joins_another_one` | Desde `e47c3ab`. Coma di o comentario, o terminal sáltase as regras para eles despois de calquera outro grafema: en cada estado das regras, un carácter da clase `OTHER` ou da `PREPEND` xúntase co de antes só se este é da clase `PREPEND`, ou da 14 ou da 15. E, coma di o outro, ningún carácter, de U+0000 a U+10FFFF, ten as clases 14 e 15, que só enchen as táboas. |
+| `the_classes_that_the_terminal_looks_at` | Desde `e47c3ab`, e os indicadores rexionais desde `36bcd33`. `a`, `é`, `中`, `─` e `█` só se xuntan cun carácter *prepend* (`joins_only_prepended`); un acento, o ZWJ, ❤, un indicador rexional, U+0600, `क`, o virama do devanágari e U+1100, o primeiro *jamo* do hangul, non. U+0600 e U+0D4E son *prepend*, e `a` e o acento, non. U+1F1E6 e U+1F1FF, o primeiro e o último indicador rexional, son indicadores, e U+1F1E5 e U+1F200, os de xusto antes e despois, non. |
+| `the_rules_only_give_the_two_states_or_the_end` | Ningunha regra dá o estado 2: leríase unha fila de `JOIN_RULES` que non hai, coma di o comentario, e o índice sairía da táboa. |
+| `every_character_has_properties` | Os 1 112 064 caracteres de Unicode, de U+0000 a U+10FFFF sen os substitutos, teñen ancho nas táboas, sen saír delas, e hai caracteres de 0, de 1 e de 2 celas. |
+
+## `crates/meiga-core/src/grapheme/tables.rs`
+
+Desde a subfase 8.1: **as táboas dos grafemas e dos anchos** do ConPTY, as de [`grapheme`](#cratesmeiga-coresrcgraphemers) ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), decisión 2). Copiadas do Windows Terminal v1.25.3131.0, das liñas 48 a 665 de [`CodepointWidthDetector.cpp`](https://github.com/microsoft/terminal/blob/v1.25.3131.0/src/types/CodepointWidthDetector.cpp#L48-L665), que xerou o seu GraphemeTableGen o 4 de decembro de 2024, con Unicode 16.0.0: os seus 5 637 números, tal cal. Son as táboas do ConPTY 1.25, a serie do empaquetado, `Microsoft.Windows.Console.ConPTY` 1.25.261109001 ([Código › ferramentas › `fetch-conpty.ps1`](ferramentas.md#toolsfetch-conptyps1)): con elas, meiga dálle a cada carácter o ancho e a clase que lle dá o ConPTY, e unha proba de `meiga-win` compárao co ConPTY de verdade en 54 grafemas de todo tipo ([Código › meiga-win › `tests/conpty.rs`](meiga-win.md#cratesmeiga-wintestsconptyrs)). Ocupan 9 224 bytes, coma di o Windows Terminal, en vez dun byte por cada un dos 1 114 112 puntos de código de Unicode.
+
+```rust
+//! The tables of the grapheme clusters and of the widths of the characters
+//! of the ConPTY that meiga ships, copied from Windows Terminal v1.25.3131.0,
+//! `src/types/CodepointWidthDetector.cpp`, lines 48 to 665: generated by its
+//! GraphemeTableGen on 2024-12-04, from Unicode 16.0.0, 9224 bytes.
+//!
+//! Copyright (c) Microsoft Corporation. Licensed under the MIT license (see
+//! THIRD-PARTY-NOTICES.txt).
+//!
+//! `STAGE0` to `STAGE3` are a trie: the high bits of a character choose a
+//! row of the next stage, down to the last one, which holds its properties
+//! (`super::Props`). `JOIN_RULES` holds, for each state of the rules and
+//! each class of the character before, two bits for each class of the
+//! character after: the new state, or 3 if a cluster ends between them.
+#[rustfmt::skip]
+pub(super) static STAGE0: [u16; 544] = [
+    0x0000, 0x0020, 0x0040, 0x0060, 0x0080, 0x009f, 0x00bf, 0x00ca, 0x00ca, 0x00ca, 0x00ca, 0x00ca, 0x00ca, 0x00ca, 0x00ca, 0x00ca,
+    …
+];
+
+#[rustfmt::skip]
+pub(super) static STAGE1: [u16; 1031] = [ … ];
+
+#[rustfmt::skip]
+pub(super) static STAGE2: [u16; 1916] = [ … ];
+
+#[rustfmt::skip]
+pub(super) static STAGE3: [u8; 2114] = [ … ];
+
+#[rustfmt::skip]
+pub(super) static JOIN_RULES: [[u32; 16]; 2] = [
+    [
+        0b00000011110011111111111111001111,
+        0b00001111111111111111111111111111,
+        …
+    ],
+    [ … ],
+];
+```
+
+| Táboa | Elementos | Bytes | Que garda |
+|---|---|---:|---|
+| `STAGE0` | 544 `u16` | 1 088 | Por cada 2 048 caracteres, os bits do 11 ao 20, onde empeza a súa fila en `STAGE1`. |
+| `STAGE1` | 1 031 `u16` | 2 062 | Filas de 32, unha columna por cada 64 caracteres, os bits do 6 ao 10: onde empeza a súa fila en `STAGE2`. |
+| `STAGE2` | 1 916 `u16` | 3 832 | Filas de 8, unha columna por cada 8 caracteres, os bits do 3 ao 5: onde empeza a súa fila en `STAGE3`. |
+| `STAGE3` | 2 114 `u8` | 2 114 | Filas de 8, unha columna por carácter, os bits do 0 ao 2: as súas propiedades, o ancho e a clase. |
+| `JOIN_RULES` | 2 × 16 `u32` | 128 | As regras: por cada estado e cada clase do carácter de antes, dous bits por cada clase do de despois. |
+| | | 9 224 | |
+
+- **O comentario do módulo** di de onde veñen, coa licenza MIT de Microsoft, e como se len: os catro niveis do *trie*, ata as propiedades de cada carácter, e as regras. A licenza é a mesma ca a do ConPTY empaquetado, e, desde a 8.1, a nota de terceiros de `meiga.exe` (`THIRD-PARTY-NOTICES.txt`) di tamén que as táboas de `grapheme` veñen do Windows Terminal ([Código › ferramentas › `about.hbs`](ferramentas.md#toolsabouthbs)).
+- **As filas compártense.** O xerador garda unha soa vez as filas repetidas, e unhas poden empezar dentro doutras: os números de `STAGE0` a `STAGE2` son onde empeza cada fila, e non o seu número. Así os bloques de caracteres coas mesmas propiedades comparten as súas filas: en `STAGE0`, `0x0133` repítese 362 veces, e `0x00ca`, 77.
+- **As propiedades**, en `STAGE3`: o ancho nos bits 6 e 7, 0, 1, 2, ou 3 nos ambiguos, e a clase nos bits do 0 ao 3; o 4 e o 5 non se usan. `0x4c`, por exemplo, é un carácter de ancho 1 e clase 12, e `0xc0`, un ambiguo de clase 0. Hai 21 distintas.
+- **`JOIN_RULES`**: as regras, coma di o comentario: dúas táboas de 16 filas, unha por cada estado, 0 ou 1, cunha fila por cada clase do carácter de antes; e en cada fila, dous bits por cada clase do carácter de despois, o estado novo, ou 3 se un grafema remata entre os dous. En binario, coma no Windows Terminal: cada fila lese de dereita a esquerda, coa clase 0 nos dous bits baixos. As dúas táboas só se distinguen nunha regra, a de dous indicadores rexionais seguidos: co estado 0 xúntanse, e pasan ao 1; co 1, non ([`Cluster::push`](#o-grafema-que-chega-cluster)). Úsanse 14 clases, da 0 á 13: as dúas últimas filas de cada táboa, as das clases 14 e 15, quedan a cero.
+- **`#[rustfmt::skip]`**: `cargo fmt` non toca as táboas, que quedan con 16 números por liña, e cada regra nunha liña, en binario.
+- **`pub(super)`**: só as ve `grapheme`, que as le en `Props::of` e en `Cluster::push`. **`static`**, e non `const`: cada táboa está unha soa vez no executábel, e as lecturas van a ela; unha `const` copiaríase en cada sitio que a usa.
+
+## `crates/meiga-core/src/text.rs`
+
+O texto como celas dunha grella: que grafemas ocupan unha cela, cales dúas e cales ningunha ([Tecnoloxías › O ancho dos caracteres](../tecnoloxias.md#29-o-ancho-dos-caracteres-unicode-width), [› Os grafemas e os emoji en cor](../tecnoloxias.md#88-os-grafemas-e-os-emoji-en-cor)). Desde a subfase 2.3, tamén como cortar un texto, con «…», para que caiba nunhas columnas: os títulos das tabs. Desde a 5.3, tamén onde está no texto o carácter de cada cela: o panel do explorador sabe así que celas son das letras que casan co filtro. Desde a 5.4, tamén como cortalo polo principio, co «…» diante: o cartafol dunha entrada que atopa a busca do explorador por debaixo do seu cartafol. Desde a 8.1, todo por grafemas ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), decisións 7, 8 e 10): unha cela mostra un grafema enteiro, coma `é` escrito coma `e` e un acento, 👍🏽 ou 👨‍👩‍👧, e nomea o seu cun [`Grapheme`](#o-grafema-dunha-cela-grapheme), o carácter mesmo ou o número dun grafema de varios caracteres na táboa do seu fío; o texto da interface pártese en grafemas de UAX #29, e cada un ocupa as celas que lle daría o terminal ([`grapheme::cluster_width`](#o-ancho-width-cluster_width-e-added_width)); e `elide` corta un texto nun número de grafemas. Ata a 7.3, unha cela mostraba un carácter, cos anchos de `unicode-width`, e os caracteres sen ancho non se mostraban: o campo de texto mostraba `cafe` sen o acento que se combinaba co `e`, e o título dun grupo sen nome nos menús, cortado aos 30 caracteres, podía partir un acento ou un emoji composto. Como van os grafemas desde a saída ata os píxeles, en [Arquitectura › Texto: da cela aos píxeles](../arquitectura.md#texto-da-cela-aos-píxeles).
+
+```rust
+//! Text as cells of a grid: which grapheme clusters take one cell, which
+//! take two, and which take none (ADR 0052).
+//!
+//! A cell names its cluster with a [`Grapheme`]: the character itself, or,
+//! for a cluster of several, its number in the table of clusters of its
+//! thread, which keeps up to [`MAX_CLUSTERS`] of them. The thread of the
+//! window, which copies the screens and draws, empties the table when it is
+//! full ([`renew_clusters`]), before a frame; the cells of the clusters of
+//! before are then made again. Each time, the clusters get other numbers:
+//! one of before never names one of after, not even in a cache.
+
+use std::cell::RefCell;
+use std::collections::BTreeMap;
+use std::fmt;
+use std::rc::Rc;
+
+use unicode_segmentation::UnicodeSegmentation;
+
+use crate::grapheme;
+```
+
+- **O comentario do módulo** (`//!`), desde a 8.1, di o mesmo ca o parágrafo de enriba, e como vive a táboa dos grafemas: o fío da xanela, que copia as pantallas e debuxa, baléiraa cando está chea, antes dun fotograma, e as celas dos grafemas de antes fanse outra vez; e cada vez os grafemas reciben outros números, así que un de antes nunca nomea un de despois, nin sequera nunha caché. Ata a 7.3, dicía que caracteres ocupaban unha cela.
+- **`use`**, desde a 8.1: `RefCell`, `BTreeMap` e `Rc`, para a táboa dos grafemas; `fmt`, para o `Debug` de `Grapheme`; `UnicodeSegmentation`, o *trait* de `unicode-segmentation` que lle dá a `str` `graphemes` e `grapheme_indices`, os grafemas de UAX #29, coma no campo de texto ([`ui/field/mod.rs`](#cratesmeiga-coresrcuifieldmodrs)); e `grapheme`, as súas celas ([`grapheme.rs`](#cratesmeiga-coresrcgraphemers)). Ata a 7.3, só `UnicodeWidthChar`, o ancho de cada carácter, de `unicode-width`.
+
+### Os límites: `MAX_CLUSTERS`, `MAX_CLUSTER`, `FIRST_CLUSTER` e `GENERATIONS`
+
+```rust
+pub const MAX_CLUSTERS: usize = 4096;
+
+pub const MAX_CLUSTER: usize = 32;
+
+const FIRST_CLUSTER: u32 = 0x11_0000;
+
+const GENERATIONS: u32 = (((1 << 32) - FIRST_CLUSTER as u64) / MAX_CLUSTERS as u64) as u32;
+```
+
+Desde a subfase 8.1: os límites contra un texto malicioso, que escriba moitos grafemas distintos ou un grafema de moitos caracteres ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), decisión 8).
+
+- **`MAX_CLUSTERS`**: os grafemas de varios caracteres que garda como moito a táboa dun fío, coma di o seu comentario: 4 096, cada un de ata `MAX_CLUSTER` caracteres, menos de 1 MB como moito, cos textos, o vector e a árbore B que os buscan. Un programa que escribe tantos distintos faino a propósito. Chea, un grafema novo móstrase co seu primeiro carácter, ata que se baleira ([`renew_clusters`](#baleirar-a-táboa-clusters_generation-clusters_full-e-renew_clusters)). `alacritty_terminal` non ten límite: garda os caracteres sen ancho de cada cela no seu `extra`, sen contalos ([`CellExtra`](https://github.com/alacritty/alacritty/blob/94e7c8874e526b1e67b349d9ba30ddf81669119e/alacritty_terminal/src/term/cell.rs#L125-L129), en `term/cell.rs`).
+- **`MAX_CLUSTER`**: os caracteres dun grafema que garda e debuxa como moito unha cela, contando o primeiro, coma di o seu comentario: 32. Despois deles, unha cela do terminal garda só os que o fan máis ancho, dous como moito, e o último, ou os dous últimos se son unha parella de indicadores rexionais, para que o grafema teña o ancho que lle dá o ConPTY, que conta todos os seus caracteres, e se xunte co carácter seguinte coma nel; ningún deles se debuxa ([`replaces_last`](#despois-do-límite-replaces_last-e-set_joined)). Unha cela garda así 36 como moito, e só se debuxan os 32 primeiros: `Grapheme::new` corta o texto despois do 32. Ata `eb8202f`, despois deles non se gardaba ningún; ata `036778a`, o último tampouco; e ata `36bcd33`, o segundo indicador dunha parella ocupaba o sitio do primeiro.
+- **`FIRST_CLUSTER`**, privada: o primeiro número dun grafema de varios caracteres, 0x110000, un máis ca o último carácter de Unicode: os de debaixo son caracteres, coma di o seu comentario.
+- **`GENERATIONS`**, privada: cantas veces se pode baleirar a táboa antes de que os números dos grafemas se repitan, coma di o seu comentario: os números que caben nun `u32` despois de `FIRST_CLUSTER`, `MAX_CLUSTERS` cada vez: (2³² − 0x110000) / 4 096 = 1 048 304. A conta vai en `u64`, porque 2³² non cabe nun `u32`, e o resultado si. A última xeración antes de repetirse, a 1 048 303, chega xusto a `u32::MAX`, e a seguinte volta aos números da primeira, coma comproba `each_generation_of_the_table_has_its_numbers_until_they_repeat`.
+
+### O grafema dunha cela: `Grapheme`
+
+```rust
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Grapheme(u32);
+
+const ELLIPSIS: Grapheme = Grapheme::char('…');
+
+impl Grapheme {
+    pub const fn char(c: char) -> Self {
+        Self(c as u32)
+    }
+
+    pub fn new(text: &str) -> Self {
+        let mut chars = text.chars();
+        let Some(first) = chars.next() else {
+            return Self::char(' ');
+        };
+        if chars.next().is_none() {
+            return Self::char(first);
+        }
+        let end = text
+            .char_indices()
+            .nth(MAX_CLUSTER)
+            .map_or(text.len(), |(at, _)| at);
+        CLUSTERS
+            .with_borrow_mut(|clusters| clusters.number(&text[..end]))
+            .map_or(Self::char(first), Self)
+    }
+
+    pub fn as_char(self) -> Option<char> {
+        char::from_u32(self.0)
+    }
+
+    pub const fn id(self) -> u32 {
+        self.0
+    }
+
+    pub fn with_text<R>(self, f: impl FnOnce(&str) -> R) -> R {
+        if let Some(c) = self.as_char() {
+            return f(c.encode_utf8(&mut [0; 4]));
+        }
+        // Out of the table, which `f` can use.
+        let text = CLUSTERS.with_borrow(|clusters| clusters.text(self.0));
+        f(text.as_deref().unwrap_or("\u{FFFD}"))
+    }
+
+    pub fn first(self) -> char {
+        match self.as_char() {
+            Some(c) => c,
+            None => self.with_text(|text| text.chars().next().unwrap_or('\u{FFFD}')),
+        }
+    }
+
+    pub fn push_to(self, out: &mut String) {
+        self.with_text(|text| out.push_str(text));
+    }
+}
+```
+
+Desde a subfase 8.1. **`Grapheme`**: o que mostra unha cela, coma di o seu comentario: un carácter, ou un grafema de varios, polo seu número na táboa dos grafemas do seu fío. Un `u32`: o carácter mesmo, ata U+10FFFF, ou, desde `FIRST_CLUSTER`, o número dun grafema de varios caracteres. Catro bytes, coma un `char`, e non o texto: as celas cópianse e compáranse sen ler a táboa. Deriva `Clone`, `Copy`, `PartialEq`, `Eq` e `Hash`, coma `CellChar`, que o leva: dous grafemas son iguais se teñen o mesmo número.
+
+| Método | Que fai |
+|---|---|
+| `char(c)` | O carácter `c`, só, coma di o seu comentario. `const`: así se fai `ELLIPSIS`, a elipse coa que rematan os textos que non caben. `From<char>` fai o mesmo, para escribir `'a'.into()`. |
+| `new(text)` | O grafema dos caracteres de `text`, como moito os seus `MAX_CLUSTER` primeiros, coma di o seu comentario: un texto dun carácter é ese carácter, e un baleiro, un espazo, sen tocar a táboa. Se non, o seu número na táboa, que o recibe agora se aínda non o ten; coa táboa chea e sen el, o seu primeiro carácter, ata que se baleira. |
+| `as_char()` | O carácter, se é un, e non un grafema de varios, coma di o seu comentario desde `aea1fb9`: `char::from_u32` dá `None` desde 0x110000. |
+| `id()` | Un número que só ten este grafema no seu fío, coma di o seu comentario: un grafema doutra xeración da táboa ten outro. É o `u32` mesmo. A caché dos glifos de `meiga-render` leva o número enteiro na súa chave ([Código › meiga-render › `glyphs.rs`](meiga-render.md#cratesmeiga-rendersrcglyphsrs)). |
+| `with_text(f)` | Chama a `f` cos seus caracteres: os dun carácter, en UTF-8, nun búfer de catro bytes; e os dun grafema de varios, da táboa. Un grafema que a táboa xa non ten, porque se baleirou, é o carácter de substitución, U+FFFD, coma di o comentario. `meiga-render` dálle así o texto do grafema a DirectWrite ([Código › meiga-render › `text.rs`](meiga-render.md#cratesmeiga-rendersrctextrs)). |
+| `first()` | O seu primeiro carácter, ou U+FFFD dun grafema que a táboa xa non ten. Polo de agora, só o usan as probas. |
+| `push_to(out)` | Engade os seus caracteres a `out`. |
+
+- **O texto, fóra do préstamo da táboa**, coma di o comentario de `with_text`: `text` clona o `Rc<str>` do grafema, que só suma un ao seu contador, e o préstamo da táboa remata antes de chamar a `f`. Así `f` pode facer outro grafema, que pide a táboa para cambiala; dentro do préstamo, o `RefCell` daría un *panic*. Compróbao `the_text_of_a_cluster_can_make_another_one`.
+- **`Debug`**, a man: un carácter coma `'a'`, e un grafema de varios co seu texto, coma `"e\u{301}"`, en vez dun número que non di nada. As probas comparan celas, e os seus erros mostran así os grafemas.
+- **Un número doutra xeración** non nomea un grafema desta: cada xeración ten os seus números ([`Clusters::first`](#a-táboa-dos-grafemas-clusters-e-clusters)), ata que se repiten, 1 048 304 baleirados despois, así que unha cela que quedou cun número de antes mostra U+FFFD, e non outro grafema.
+
+### A táboa dos grafemas: `Clusters` e `CLUSTERS`
+
+```rust
+#[derive(Default)]
+struct Clusters {
+    texts: Vec<Rc<str>>,
+    numbers: BTreeMap<Rc<str>, u32>,
+    generation: u32,
+}
+
+impl Clusters {
+    fn first(&self) -> u32 {
+        // At most FIRST_CLUSTER + (GENERATIONS - 1) * MAX_CLUSTERS, which
+        // leaves room for MAX_CLUSTERS numbers before u32::MAX.
+        FIRST_CLUSTER + (self.generation % GENERATIONS) * MAX_CLUSTERS as u32
+    }
+
+    fn number(&mut self, text: &str) -> Option<u32> {
+        if let Some(&number) = self.numbers.get(text) {
+            return Some(number);
+        }
+        if self.texts.len() == MAX_CLUSTERS {
+            return None;
+        }
+        // Less than MAX_CLUSTERS, which fits in a u32.
+        let number = self.first() + self.texts.len() as u32;
+        let text: Rc<str> = text.into();
+        self.texts.push(Rc::clone(&text));
+        self.numbers.insert(text, number);
+        Some(number)
+    }
+
+    fn text(&self, number: u32) -> Option<Rc<str>> {
+        let index = number.checked_sub(self.first())?;
+        self.texts.get(index as usize).cloned()
+    }
+}
+
+thread_local! {
+    static CLUSTERS: RefCell<Clusters> = RefCell::default();
+}
+```
+
+Desde a subfase 8.1. **`Clusters`**, privado: os grafemas de varios caracteres que nomean as celas dun fío, e cantas veces se baleirou a táboa, coma di o seu comentario:
+
+- **`texts`**: o texto de cada grafema, na orde dos seus números: o do número `first() + i` está en `texts[i]`.
+- **`numbers`**: o número de cada texto, para atopalo sen percorrer `texts`. Os dous gardan o mesmo `Rc<str>`: cada texto está unha vez na memoria, cun contador. Desde `3e19652`, nunha árbore B (`BTreeMap`), e non nun `HashMap`, coma di o comentario: os textos escóllenos os programas, que poderían escoller uns cuxos *hash* choquen, e facer lenta cada busca; as chaves aleatorias do *hash* estándar protexen diso, pero farían que `meiga.exe` importase unha DLL máis, `bcryptprimitives.dll`; e un *hash* fixo, coma o da caché dos glifos, cuxas chaves non escolle ninguén de fóra, non protexe. A árbore B compara os textos, sen *hash*, e atopa un entre os 4 096 nunha ducia de comparacións, sexan cales sexan ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), decisión 8).
+- **`generation`**: cantas veces se baleirou.
+
+Os seus métodos:
+
+- **`first`**: o primeiro número dos grafemas desta xeración: `FIRST_CLUSTER`, máis `MAX_CLUSTERS` por cada xeración, contadas en voltas de `GENERATIONS`. Coma di o comentario, como moito `FIRST_CLUSTER + (GENERATIONS − 1) × MAX_CLUSTERS`, que deixa sitio para `MAX_CLUSTERS` números antes de `u32::MAX`: as contas nunca desbordan.
+- **`number`**: o número de `text`, que o recibe agora se a táboa aínda non o ten, ou `None` se está chea, coma di o comentario. O mesmo grafema ten sempre o mesmo número na mesma xeración: unha cela que non cambia compara igual, e a copia non a marca. `as u32` non perde nada: `texts.len()` é menor ca `MAX_CLUSTERS`, coma di o outro comentario.
+- **`text`**: o texto do grafema `number`, se é desta xeración, coma di o comentario. Un número doutra baixaría de cero (`checked_sub`), ou daría un índice que `texts` non ten (`get`), e entón `None`. `cloned` clona o `Rc`, e non o texto.
+
+**`CLUSTERS`**: a táboa de cada fío, nun `thread_local!`, dentro dun `RefCell`, que a deixa cambiar desde unha referencia compartida e mira ao correr que ninguén a ten prestada. **Por que dun fío.** As celas fainas e debúxaas o fío da xanela: copia as pantallas dos terminais, fai as celas do texto da interface e debuxa os glifos, así que os números só teñen que valer nel, sen *lock* nin atómicos. O fío lector de cada tab dálle a saída ao terminal, pero non fai grafemas: o terminal garda os caracteres nas celas de `alacritty_terminal`, e é a copia, no fío da xanela, a que os fai ([`copy_row`](#os-axudantes)). E cada proba que enche a táboa faino nun fío seu, coa súa táboa.
+
+### Baleirar a táboa: `clusters_generation`, `clusters_full` e `renew_clusters`
+
+```rust
+pub fn clusters_generation() -> u32 {
+    CLUSTERS.with_borrow(|clusters| clusters.generation)
+}
+
+pub fn clusters_full() -> bool {
+    CLUSTERS.with_borrow(|clusters| clusters.texts.len() == MAX_CLUSTERS)
+}
+
+pub fn renew_clusters() -> bool {
+    CLUSTERS.with_borrow_mut(|clusters| {
+        if clusters.texts.len() < MAX_CLUSTERS {
+            return false;
+        }
+        clusters.texts.clear();
+        clusters.numbers.clear();
+        clusters.generation = clusters.generation.wrapping_add(1);
+        true
+    })
+}
+```
+
+Desde a subfase 8.1 ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), decisión 8):
+
+- **`clusters_generation`**: cantas veces se baleirou a táboa deste fío, coma di o seu comentario: as celas feitas noutra xeración nomean grafemas que xa non ten. Lémbrana as pantallas ([`Screen::set_generation`](#cratesmeiga-coresrctermscreenrs)) e a cabeceira do explorador ([`Header`](#a-ruta-na-cabeceira-crumb-e-header)).
+- **`clusters_full`**: se a táboa está chea: un grafema novo non recibe número, e móstrase co seu primeiro carácter ata que se baleira, coma di o comentario.
+- **`renew_clusters`**: baleira a táboa deste fío se está chea, para que os grafemas seguintes reciban un número, e di se o fixo: entón as celas que nomean os seus grafemas teñen que facerse outra vez, coma di o comentario. `clear` baleira o vector, que garda a súa memoria para os seguintes, e a árbore B, que solta os seus nodos; a xeración sobe, e cos seus números novos ningún de antes nomea un grafema de despois. `wrapping_add`: despois de `u32::MAX`, a conta volta a 0, e `first` cóntaa en voltas de `GENERATIONS`.
+
+**Cando se baleira.** Chámaa o programa antes de cada fotograma, e só se baleira se está chea: nese fotograma fanse outra vez os grafemas que se ven, as pantallas cos seus terminais ([`copy_damage`](#copy_damage-copiar-o-que-cambiou)) e a cabeceira do explorador coa súa ruta, a única parte da interface que garda celas entre fotogramas. Se a táboa se enche durante un fotograma, algún grafema pode quedar sen número, co seu primeiro carácter, e o seguinte fotograma vén en seguida, para baleirala; agás se se baleirou nese mesmo, para non debuxar sen fin unha escena con máis grafemas distintos dos que caben ([Código › meiga › `frames.rs`](meiga.md#cratesmeigasrcframesrs)).
+
+### O que mostra unha cela: `CellChar`
+
+```rust
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum CellChar {
+    #[default]
     Blank,
-    Narrow(char),
-    WideLeft(char),
-    WideRight(char),
+    Narrow(Grapheme),
+    WideLeft(Grapheme),
+    WideRight(Grapheme),
+}
+
+impl CellChar {
+    pub const fn grapheme(self) -> Option<Grapheme> {
+        match self {
+            CellChar::Blank => None,
+            CellChar::Narrow(grapheme)
+            | CellChar::WideLeft(grapheme)
+            | CellChar::WideRight(grapheme) => Some(grapheme),
+        }
+    }
+
+    pub fn push_to(self, out: &mut String) {
+        match self {
+            CellChar::Blank => out.push(' '),
+            CellChar::Narrow(grapheme) | CellChar::WideLeft(grapheme) => grapheme.push_to(out),
+            CellChar::WideRight(_) => {}
+        }
+    }
 }
 ```
 
@@ -590,20 +1102,40 @@ O que mostra unha cela:
 | Variante | Que é |
 |---|---|
 | `Blank` | Só o fondo, como un espazo. |
-| `Narrow(c)` | Un carácter que ocupa esta cela. |
-| `WideLeft(c)` | A metade esquerda dun carácter que ocupa esta cela e a seguinte. |
-| `WideRight(c)` | A metade dereita dun carácter que ocupa a cela anterior e esta. |
+| `Narrow(g)` | Un grafema que ocupa esta cela. |
+| `WideLeft(g)` | A metade esquerda dun grafema que ocupa esta cela e a seguinte. |
+| `WideRight(g)` | A metade dereita dun grafema que ocupa a cela anterior e esta. |
 
-- **Por que dúas metades.** Así cada cela se pode debuxar soa: cando só cambia unha das dúas, ou cando só unha está dentro da zona que cambiou, só se debuxa esa. Na caché de glifos, cada metade ten o seu *slot* ([Código › meiga-render](meiga-render.md#glyphcache)).
+Desde a subfase 8.1, cada variante leva un [`Grapheme`](#o-grafema-dunha-cela-grapheme), e non un `char`: o grafema enteiro, coma `é` escrito coma `e` e un acento nunha cela, ou 👍🏽 nas súas dúas metades. Ata a 7.3, levaba un carácter, e os caracteres sen ancho non tiñan cela.
+
+- **Por que dúas metades.** Así cada cela se pode debuxar soa: cando só cambia unha das dúas, ou cando só unha está dentro da zona que cambiou, só se debuxa esa. Na caché dos glifos, cada metade ten o seu *slot* ([Código › meiga-render › `glyphs.rs`](meiga-render.md#cratesmeiga-rendersrcglyphsrs)).
 - Deriva `Clone`, `Copy`, `Debug`, `Default`, `PartialEq`, `Eq` e `Hash`, como `Rgb`. O valor por defecto, desde a subfase 1.5, é `Blank` (`#[default]`): o dunha cela baleira do terminal ([`Cell`](#cratesmeiga-coresrctermscreenrs)).
+- **`grapheme`**, desde a 8.1: o grafema que mostra a cela, se non está en branco, coma di o seu comentario. `const`. Polo de agora, só o usan as probas.
+- **`push_to`**, desde a 8.1: engade a `out` o que mostra a cela, coma di o seu comentario: un espazo, se está en branco, e os caracteres dun grafema ancho coa súa metade esquerda; a dereita, nada. Así se fai o texto dunha fila de celas sen repetir os anchos: `Screen::row_text` ([`term/screen.rs`](#cratesmeiga-coresrctermscreenrs)), as probas que comparan o texto das celas e os exemplos de `meiga-win`, que as escriben na consola ([Código › meiga-win › `examples/field.rs`](meiga-win.md#cratesmeiga-winexamplesfieldrs)). Ata a 7.3, cada un facía o mesmo cun `match`, carácter a carácter.
+
+### As celas dun texto: `cells`, `width` e `offsets`
 
 ```rust
+fn cluster_cells(cluster: &str) -> u8 {
+    if cluster.starts_with(char::is_control) {
+        0
+    } else {
+        grapheme::cluster_width(cluster)
+    }
+}
+
 pub fn cells(text: &str) -> impl Iterator<Item = CellChar> + '_ {
-    text.chars().flat_map(|c| {
-        let (first, second) = match c.width() {
-            Some(1) if c == ' ' => (Some(CellChar::Blank), None),
-            Some(1) => (Some(CellChar::Narrow(c)), None),
-            Some(2) => (Some(CellChar::WideLeft(c)), Some(CellChar::WideRight(c))),
+    text.graphemes(true).flat_map(|cluster| {
+        let (first, second) = match cluster_cells(cluster) {
+            1 if cluster == " " => (Some(CellChar::Blank), None),
+            1 => (Some(CellChar::Narrow(Grapheme::new(cluster))), None),
+            2 => {
+                let grapheme = Grapheme::new(cluster);
+                (
+                    Some(CellChar::WideLeft(grapheme)),
+                    Some(CellChar::WideRight(grapheme)),
+                )
+            }
             _ => (None, None),
         };
         first.into_iter().chain(second)
@@ -611,31 +1143,41 @@ pub fn cells(text: &str) -> impl Iterator<Item = CellChar> + '_ {
 }
 
 pub fn width(text: &str) -> usize {
-    cells(text).count()
+    text.graphemes(true)
+        .map(|cluster| usize::from(cluster_cells(cluster)))
+        .sum()
 }
 ```
 
-- **`cells`** dá as celas dun texto, unha tras outra. O ancho de cada carácter é o que dá `unicode-width` (`c.width()`, do seu trait `UnicodeWidthChar`), o mesmo que usa `alacritty_terminal` para a grella do terminal:
+- **`cluster_cells`**, desde a 8.1, privada: as celas dun grafema da interface, coma di o seu comentario: as que lle dá o terminal ([`grapheme::cluster_width`](#o-ancho-width-cluster_width-e-added_width)), ou ningunha para un carácter de control, que non se mostra. Un grafema de UAX #29 que empeza cun carácter de control é só ese carácter, agás CR LF: `starts_with` abonda.
+- **`cells`** dá as celas dun texto, unha tras outra. Desde a 8.1, coma di o seu comentario, parte o texto en grafemas de UAX #29, os estendidos (`graphemes(true)`), coma se move o cursor dun campo de texto ([ADR 0030](../adr/0030-o-campo-de-texto.md)), e cada grafema ocupa as celas que lle dá o terminal:
   - o espazo é unha cela en branco;
-  - un carácter de ancho 1, unha cela;
-  - un de ancho 2, as súas dúas metades;
-  - os de control (`None`) e os que non teñen ancho (`Some(0)`), como os acentos que se combinan coa letra anterior, ningunha. Xuntalos co carácter anterior, nun grafema, é traballo da subfase 8.1. As letras con acento xa compostas, como `á`, son un só carácter.
-- `flat_map` converte cada carácter en cero, unha ou dúas celas. `first.into_iter().chain(second)` encadea dous `Option`, que se percorren como listas de cero ou un elementos, sen reservar memoria: quen chama decide onde gardar as celas, por exemplo nun `Vec` con `collect`.
+  - un grafema dunha cela, coma `a`, `é` escrito coma `e` e un acento, ou ❤, unha cela co seu `Grapheme`;
+  - un de dúas, coma `中`, 😀, 👍🏽, 👨‍👩‍👧, ❤️ ou 🇬🇱, as súas dúas metades, co mesmo `Grapheme`;
+  - un carácter de control, coma o tabulador, ningunha, porque non se mostra; e un grafema sen ancho, coma un acento só ao principio do texto ou o espazo de ancho cero, ningunha.
+
+  Ata a 7.3, ía carácter a carácter, co ancho de `unicode-width` (`c.width()`), o mesmo que usaba `alacritty_terminal` para a grella do terminal: os caracteres sen ancho, coma os acentos que se combinan coa letra anterior, non ocupaban ningunha cela, e xuntalos co carácter anterior, nun grafema, era traballo desta subfase. As letras con acento xa compostas, coma `á`, eran e son un só carácter.
+- **Os grafemas da interface son os de UAX #29**, os do campo de texto desde a 3.2, e non os do terminal ([`grapheme`](#cratesmeiga-coresrcgraphemers)): así as celas que mostra un campo van coas paradas do seu cursor (decisión 7). Só o ancho é o do terminal, para que un grafema ocupe as mesmas celas na interface ca no terminal. Segundo o Windows Terminal, os seus grafemas e os de UAX #29 só se distinguen con Unicode «dexenerado».
+- **Un grafema sen ancho**, coma un acento só, ocupa unha cela no terminal, coma no ConPTY ([`Cluster::cells`](#o-grafema-que-chega-cluster)), e ningunha na interface, coma ata a 7.3. Un acento despois dun espazo, en cambio, xúntase con el nun grafema dunha cela, e móstrase.
+- `flat_map` converte cada grafema en cero, unha ou dúas celas. `first.into_iter().chain(second)` encadea dous `Option`, que se percorren como listas de cero ou un elementos, sen reservar memoria: quen chama decide onde gardar as celas, por exemplo nun `Vec` con `collect`.
 - `impl Iterator<Item = CellChar> + '_`: devolve un iterador sen dicir o seu tipo exacto, que toma prestado o texto (`'_`).
-- **`width`** conta as celas que ocupa un texto. Desde a subfase 2.4, a disposición dos menús mide con ela os textos dos seus elementos ([`Layout::new`](#facer-o-menú-layoutnew)). Desde a 3.2, o campo de texto mostra o seu texto con `cells`, e mide con `width` onde van o cursor, a selección e cada grafema ([`ui/field/mod.rs`](#cratesmeiga-coresrcuifieldmodrs)).
+- **`Grapheme::new`** para cada grafema dunha ou de dúas celas: un carácter só non toca a táboa, e un grafema de varios recibe o seu número, o mesmo para o mesmo texto.
+- **`width`** conta as celas que ocupa un texto, coma as dá `cells`. Desde a 8.1, suma as de cada grafema sen facer as celas, coma di o seu comentario: non garda nada na táboa dos grafemas, e a disposición dos menús, o campo de texto ou a cabeceira do explorador miden sen enchela; ata a 7.3, contaba as celas de `cells`. Desde a subfase 2.4, a disposición dos menús mide con ela os textos dos seus elementos ([`Layout::new`](#facer-o-menú-layoutnew)). Desde a 3.2, o campo de texto mostra o seu texto con `cells`, e mide con `width` onde van o cursor, a selección e cada grafema ([`ui/field/mod.rs`](#cratesmeiga-coresrcuifieldmodrs)).
 
 ```rust
 pub fn offsets(text: &str) -> impl Iterator<Item = usize> + '_ {
-    text.char_indices()
-        .flat_map(|(at, c)| std::iter::repeat_n(at, c.width().unwrap_or_default()))
+    text.grapheme_indices(true)
+        .flat_map(|(at, cluster)| std::iter::repeat_n(at, usize::from(cluster_cells(cluster))))
 }
 ```
 
-**`offsets`**, desde a subfase 5.3, dá o sitio en `text`, en bytes, do carácter de cada unha das súas celas, coas mesmas celas ca `cells`: dúas veces o dun carácter que ocupa dúas, e nunca o dun que non ocupa ningunha.
+**`offsets`**, desde a subfase 5.3, dá o sitio en `text`, en bytes, do grafema de cada unha das súas celas, coas mesmas celas ca `cells`: dúas veces o dun grafema que ocupa dúas, e nunca o dun que non ocupa ningunha. Ata a 7.3, o do carácter de cada cela.
 
-- `char_indices` dá cada carácter co seu sitio, e `repeat_n` repíteo tantas veces coma celas ocupa o carácter. Un carácter de control, sen ancho (`None`), ocupa 0 celas, coma en `cells`: `unwrap_or_default`.
-- Por exemplo: `a 中b` dá 0, 1, 2, 2 e 5, porque `中` ocupa tres bytes en UTF-8 e dúas celas.
-- **Para que.** O filtro do explorador di as letras que casan nun nome polo seu sitio en bytes ([`Matcher::positions`](#a-matriz-matcher)), e o panel debúxao en celas: con `offsets` sabe que celas do nome son desas letras, para debuxalas en azul e en negra ([Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs)).
+- `grapheme_indices` dá cada grafema co seu sitio, e `repeat_n` repíteo tantas veces coma celas ocupa (`cluster_cells`). Ata a 7.3, `char_indices` daba cada carácter, co seu ancho de `unicode-width`, e un de control, sen ancho (`None`), ocupaba 0 celas, con `unwrap_or_default`.
+- Por exemplo: `a 中b` dá 0, 1, 2, 2 e 5, porque `中` ocupa tres bytes en UTF-8 e dúas celas; e `é`, escrito coma `e` e un acento, un tabulador, un espazo de ancho cero e `x`, 0 e 7: a cela do grafema `é`, no byte 0, e a do `x`, no 7.
+- **Para que.** O filtro do explorador di as letras que casan nun nome polo seu sitio en bytes ([`Matcher::positions`](#a-matriz-matcher)), e o panel debúxao en celas: con `offsets` sabe que celas do nome son desas letras, para debuxalas en azul e en negra ([Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs)). Unha letra cun acento que se combina está no sitio da súa letra, o do seu grafema.
+
+### Cortar un texto: `fit`, `fit_end` e `elide`
 
 ```rust
 pub fn fit(text: &str, columns: usize, out: &mut Vec<CellChar>) {
@@ -649,7 +1191,7 @@ pub fn fit(text: &str, columns: usize, out: &mut Vec<CellChar>) {
         out.pop();
     }
     if columns > 0 {
-        out.push(CellChar::Narrow('…'));
+        out.push(CellChar::Narrow(ELLIPSIS));
     }
 }
 ```
@@ -659,10 +1201,11 @@ pub fn fit(text: &str, columns: usize, out: &mut Vec<CellChar>) {
 1. Baleira `out` e colle as celas do texto, como moito unha máis das que caben: abonda para saber se o texto cabe, e `take` para o iterador alí, sen percorrer o resto dun título longo.
 2. Se caben todas, xa está.
 3. Se non, deixa as `columns - 1` primeiras: a última columna é para a elipse.
-4. Se a última que queda é a metade esquerda dun carácter ancho, porque a súa metade dereita quedou fóra, quítaa tamén: medio carácter non se pode debuxar. Entón o texto ocupa unha columna menos das que hai.
-5. Pon a elipse, un carácter dunha cela, se hai polo menos unha columna. Sen columnas, non queda nada.
+4. Se a última que queda é a metade esquerda dun grafema ancho, porque a súa metade dereita quedou fóra, quítaa tamén: medio grafema non se pode debuxar. Entón o texto ocupa unha columna menos das que hai.
+5. Pon a elipse, un grafema dunha cela, se hai polo menos unha columna. Sen columnas, non queda nada. Desde a 8.1, é `ELLIPSIS`, un `Grapheme` constante.
 
 - Por exemplo: `meiga-tabs` en 5 columnas é `meig…`; `ab` nunha columna, `…`, e en ningunha, nada; e `a中文` en 4 columnas, `a中…`, e en 3, `a…`, porque `中` xa non cabe enteiro antes da elipse.
+- **Un grafema córtase enteiro**, desde a 8.1: as súas celas van xuntas, e un grafema de varios caracteres nunca se parte entre eles. `a`, `e` con dous acentos e `b`, en 2 columnas, é `a…`; e `a👍🏽b`, en 3, `a…`, porque 👍🏽 xa non cabe enteiro antes da elipse.
 - **Por que contar celas.** A barra escribe os títulos coa fonte do terminal, que ten todos os caracteres do mesmo ancho: cortar un título é contar celas, sen medilo con DirectWrite ([ADR 0020 › Alternativas consideradas](../adr/0020-a-barra-de-tabs.md#alternativas-consideradas)).
 - **Sen reservar memoria.** Quen chama garda `out` entre un texto e outro, coma a barra, que usa o mesmo `Vec` para todos os títulos: `clear` baleirao sen soltar a súa memoria, e só se reserva máis cando un título ocupa máis celas ca os anteriores.
 - `saturating_add` e `saturating_sub` evitan desbordar nos extremos: con `usize::MAX` columnas, e sen ningunha. `matches!` compara a última cela co patrón sen movela.
@@ -683,7 +1226,7 @@ pub fn fit_end(text: &str, columns: usize, out: &mut Vec<CellChar>) {
         start += 1;
     }
     out.drain(..start);
-    out.insert(0, CellChar::Narrow('…'));
+    out.insert(0, CellChar::Narrow(ELLIPSIS));
 }
 ```
 
@@ -693,20 +1236,50 @@ pub fn fit_end(text: &str, columns: usize, out: &mut Vec<CellChar>) {
 2. Se caben todas, xa está.
 3. Sen columnas, non queda nada.
 4. Se non, deixa as `columns - 1` últimas: a primeira columna é para a elipse. `start` é a primeira cela que queda.
-5. Se esa é a metade dereita dun carácter ancho, porque a súa metade esquerda quedou fóra, quítaa tamén: medio carácter non se pode debuxar. Entón o texto ocupa unha columna menos das que hai.
+5. Se esa é a metade dereita dun grafema ancho, porque a súa metade esquerda quedou fóra, quítaa tamén: medio grafema non se pode debuxar. Entón o texto ocupa unha columna menos das que hai.
 6. Quita as celas de antes de `start` (`drain`), e pon a elipse diante (`insert`).
 
 - Por exemplo: `src\explorer` en 9 columnas é `…explorer`; `ab` nunha columna, `…`, e en ningunha, nada; e `中文a` en 4 columnas, `…文a`, e en 3, `…a`, porque `文` xa non cabe enteiro despois da elipse.
 - **Todas as celas**, e non só as primeiras, coma `fit`, que para con `take`: o que cabe é o final. Coma en `fit`, `clear` baleira `out` sen soltar a súa memoria, e o panel usa o mesmo `Vec` para todas as filas.
 - **Sen desbordar**: despois do paso 3, `columns` é polo menos 1, e `columns - 1` non baixa de 0; e `out.len()` é maior ca `columns`, así que `start` é polo menos 2: quedan fóra polo menos dúas celas, a que non cabía e a do sitio da elipse. `get` dá `None` se `start` é o final, cunha soa columna, e entón só queda a elipse.
 
-**Probas.** Sete: as letras, `ñ` e `€` ocupan unha cela, e o espazo é unha cela en branco; `中` e `😀` ocupan dúas cada un, e `日本語 abc`, dez; os caracteres de control (o tabulador) e os que non teñen ancho (un acento que se combina e o espazo de ancho cero) non ocupan ningunha; desde a subfase 2.3, dúas de `fit`; desde a 5.3, unha de `offsets`; e, desde a 5.4, unha de `fit_end`. Nas de `fit`, `fitted` empeza cun `out` que xa ten unha cela, para comprobar tamén que `fit` o baleira; e, desde a 5.4, nas de `fit_end`, `fitted_end`, igual:
+```rust
+pub fn elide(text: &str, limit: usize) -> String {
+    let clusters = text.graphemes(true);
+    if clusters.clone().nth(limit).is_none() {
+        return text.to_owned();
+    }
+    clusters
+        .take(limit.saturating_sub(1))
+        .chain(["…"])
+        .collect()
+}
+```
+
+**`elide`**, desde a subfase 8.1: `text`, cortado nos seus `limit` primeiros grafemas, o último deles unha elipse (`…`), se ten máis, coma di o seu comentario ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), decisión 7). Os menús chaman así a un grupo sen nome polo título da súa primeira tab, cortado aos 30 grafemas (`TITLE_CLUSTERS`), coma Chrome aos 30 caracteres: o corte nunca parte un acento nin un emoji ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). Ata a 7.3, facíao unha función de `tabs.rs`, tamén `elide`, aos 30 `char`, e o corte podía partir un acento que se combina ou unha secuencia de emoji, coma se viu na 6.3.
+
+- `clusters.clone().nth(limit)` mira se hai un grafema despois dos `limit` primeiros, sen percorrer o resto do texto: se non o hai, o texto queda enteiro. O iterador dos grafemas pódese clonar, e a copia empeza no mesmo sitio.
+- Se o hai, os `limit − 1` primeiros e a elipse, nun `String` novo: `collect` xunta os anacos. Con `limit` 0, nun texto con algún grafema, só a elipse: `saturating_sub` non baixa de cero.
+- **En grafemas, e non en celas**, coma Chrome conta os caracteres, e non o ancho: un título de ideogramas ocupa o dobre de celas ca un de letras (decisión 7).
+- Por exemplo: `abcd` en 3 é `ab…`; `ñandús` en 5, `ñand…`; tres 👍🏽 en 2, `👍🏽…`; e `a`, a familia 👨‍👩‍👧 e 👍🏽 caben enteiros en 3, aínda que sexan oito caracteres.
+
+**Probas.** Catorce, desde a 8.1, unha delas desde `aea1fb9`; sete ata a 7.3: as letras, `ñ` e `€` ocupan unha cela, e o espazo é unha cela en branco; `中` e `😀` ocupan dúas cada un, e `日本語 abc`, dez; desde a subfase 2.3, dúas de `fit`; desde a 5.3, unha de `offsets`; desde a 5.4, unha de `fit_end`; e, desde a 8.1, as dos grafemas, a da táboa e a de `elide`. As probas fan as celas dun texto con `layout`; e, desde a 8.1, a cela dun carácter con `narrow`, e len o texto dunhas celas con `text_of`, con `push_to`. Nas de `fit`, `fitted` empeza cun `out` que xa ten unha cela, para comprobar tamén que `fit` o baleira; e, desde a 5.4, nas de `fit_end`, `fitted_end`, igual:
 
 | Proba | Que comproba |
 |---|---|
+| `letters_take_one_cell_and_spaces_are_blank` | `a ñ€`: as letras, `ñ` e `€` ocupan unha cela, e o espazo é unha cela en branco. |
+| `wide_characters_take_two_cells` | `中a😀`: `中` e `😀` ocupan dúas celas cada un, co mesmo grafema nas dúas metades, e `a`, unha; e `日本語 abc`, dez. |
+| `a_cluster_of_several_characters_takes_its_cells_together` | Desde a 8.1. Coma di o comentario, `é` escrito coma `e` e un acento, 👍🏽, a familia 👨‍👩‍👧, ❤️ e 🇬🇱 ocupan nove celas: `é`, unha, cun grafema de varios caracteres, e os outros, dúas cada un, co mesmo grafema de varios caracteres nas dúas metades. O texto das celas é o texto enteiro, `width` dá 9, e o primeiro carácter da segunda cela é 👍. |
+| `control_characters_and_lone_accents_take_no_cell` | Desde a 8.1, no sitio de `control_and_zero_width_characters_take_no_cell`. Coma di o comentario, un acento ao principio, un tabulador e un espazo de ancho cero non ocupan ningunha cela, e `x`, unha; un texto baleiro, ningunha; e, coma di o outro, un acento despois dun espazo móstrase nel: unha cela, co texto enteiro. Ata a 7.3, `e`, un acento, un tabulador, un espazo de ancho cero e `x` daban só as celas de `e` e de `x`. |
+| `each_cell_has_the_offset_of_its_cluster` | Desde a 8.1, no sitio de `each_cell_has_the_offset_of_its_character`, da 5.3: `a 中b` dá 0, 1, 2, 2 e 5, e `é` escrito coma `e` e un acento, un tabulador, un espazo de ancho cero e `x`, só 0 e 7; e cinco textos, tamén 👍🏽 e un baleiro, teñen tantos sitios coma celas, e `width` dá esas celas. |
+| `the_same_cluster_gets_the_same_number` | Desde a 8.1. `é` dúas veces é o mesmo grafema, e `á`, outro; `a` só é o carácter, e un texto baleiro, o espazo; o `Debug` dun grafema de varios caracteres é o do seu texto, e o dun carácter, o del; e `as_char` dá o carácter dun, e ningún do outro. Desde `aea1fb9`, coma di o comentario, un carácter é o seu propio número (`id`), e un grafema de varios ten un que non ten ningún carácter, o mesmo para o mesmo texto e outro para outro. |
+| `each_generation_of_the_table_has_its_numbers_until_they_repeat` | Desde `aea1fb9`, cos números dunha táboa de cada xeración (`Clusters::first`): a 0 empeza en `FIRST_CLUSTER`, e a 1, `MAX_CLUSTERS` despois; coma di o comentario, a última antes de que se repitan, a `GENERATIONS − 1`, chega xusto a `u32::MAX`, e a seguinte volta á primeira; e, coma di o outro, a conta das xeracións volta a 0 despois de `u32::MAX`, sen saír dos números dos grafemas. |
+| `a_cluster_keeps_its_first_characters` | Desde a 8.1. `e` con 40 acentos garda os seus 32 primeiros caracteres, `MAX_CLUSTER`. |
+| `the_text_of_a_cluster_can_make_another_one` | Desde a 8.1. Co texto de `é`, dentro de `with_text`, faise outro grafema, `é` cun punto debaixo, sen *panic*: é o mesmo ca feito fóra, e o seu primeiro carácter é `e`. |
+| `a_full_table_gives_the_first_character_until_it_is_emptied` | Desde a 8.1. Nun fío seu, coa súa táboa, coma di o comentario: unha táboa que non está chea non se baleira; con 4 096 grafemas, chea, coma di o outro, `ó` é o seu primeiro carácter, `o`, e `é`, que xa estaba, segue co seu número; baleirada, a xeración sobe unha, `é` xa non está, e dá U+FFFD, e `ó` recibe un número; e outra vez, xa non se baleira. Desde `998c307`, porque `cargo mutants` atopou que ningunha proba o miraba, tamén `clusters_full`: non ao principio, si chea, e non despois de baleirala. |
 | `text_that_fits_keeps_all_its_cells` | `pwsh` en 4 columnas e en 10 queda enteiro, e un texto baleiro non ten ningunha cela. |
-| `longer_text_ends_with_an_ellipsis_in_its_last_cell` | `meiga-tabs` en 5 columnas é `meig…`; `ab` en 1, `…`, e en 0, nada; e un carácter ancho que perdería a súa metade dereita queda fóra: `a中文` en 4 columnas é `a中…`, e en 3, `a…`. |
-| `each_cell_has_the_offset_of_its_character` | Desde a 5.3: `a 中b` dá 0, 1, 2, 2 e 5, e `e`, un acento que se combina, un tabulador, un espazo de ancho cero e `x`, só 0 e 7; e catro textos, tamén un baleiro, teñen tantos sitios coma celas. |
+| `longer_text_ends_with_an_ellipsis_in_its_last_cell` | `meiga-tabs` en 5 columnas é `meig…`; `ab` en 1, `…`, e en 0, nada; e un carácter ancho que perdería a súa metade dereita queda fóra: `a中文` en 4 columnas é `a中…`, e en 3, `a…`. Desde a 8.1, coma di o comentario, un grafema córtase enteiro: `a`, `e` con dous acentos e `b`, en 2 columnas, é `a…`, e `a👍🏽b`, en 3, tamén. |
+| `text_longer_than_the_limit_ends_in_an_ellipsis` | Desde a 8.1, cos casos da proba de `elide` que tiña `tabs.rs` de `meiga`, `titles_longer_than_the_limit_end_in_an_ellipsis`: `abc` en 3, enteiro, e `abcd`, `ab…`; `ñandú` en 5, enteiro, e `ñandús`, `ñand…`; e un texto baleiro, baleiro. E `ab` en 0, `…`; e, coma di o comentario, por grafemas, e non por caracteres: `a`, a familia e 👍🏽 caben en 3; tres 👍🏽 en 2 dan `👍🏽…`; e tres `é`, escritos coma `e` e un acento, `é…`. |
 | `longer_text_keeps_its_end_after_an_ellipsis_in_its_first_cell` | Desde a 5.4: `src\explorer` en 12 columnas e en 20 queda enteiro; en 9, `…explorer`; `ab` en 1, `…`, e en 0, nada; un texto baleiro, nada; e un carácter ancho que perdería a súa metade esquerda queda fóra, coma di o comentario: `中文a` en 4 columnas é `…文a`, e en 3, `…a`. |
 
 ## `crates/meiga-core/src/shell.rs`
@@ -8569,9 +9142,10 @@ A proba ao chou empeza cada vez cunha semente nova, salvo que a dea `PROPTEST_RN
 
 ## `crates/meiga-core/src/term/mod.rs`
 
-O terminal: a fachada sobre `alacritty_terminal` ([ADR 0003](../adr/0003-nucleo-vt-alacritty-terminal.md) e [ADR 0012](../adr/0012-fachada-do-terminal.md)). meiga dálle o que escribe o programa e le del o que hai que mostrar e o que hai que responder, en tipos propios. Desde a subfase 1.6 ten tamén a paleta coa que se debuxan as celas, e responde ás preguntas polas cores e polo tamaño en píxeles ([ADR 0013](../adr/0013-da-saida-a-pantalla.md)). Desde a 1.8 ten a selección, que vive na grella de `alacritty_terminal` e que a copia do que cambia marca nas celas ([ADR 0015](../adr/0015-o-rato-a-seleccion-e-o-portapapeis.md)). Desde a 1.9, cando cambia o tamaño, coloca a pantalla onde a pon o ConPTY e garda á parte a pantalla principal mentres se ve a alternativa, e move a vista do historial ([ADR 0016](../adr/0016-o-historial-o-tamano-e-o-zoom.md)). Desde a 2.7, para o programa que empeza outra vez na mesma tab, volta ao estado no que o espera un programa novo, co que escribiu o anterior no historial; e di se o cursor está ao principio da súa fila, para a liña do fin do programa ([ADR 0024](../adr/0024-o-fin-do-programa-e-o-reinicio.md)). Desde a 3.1, leva el mesmo o título do programa e os que este garda, que xa non lle chegan a `alacritty_terminal` ([ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md), [`term/title.rs`](#cratesmeiga-coresrctermtitlers)). Desde a 4.1, garda o que di a shell de si mesma, que atopa o escáner ([ADR 0032](../adr/0032-o-escaner-osc.md), [`term/shell_state.rs`](#cratesmeiga-coresrctermshell_staters)), e segue el mesmo o win32-input-mode, no [`Hooked`](#cratesmeiga-coresrctermhandlerrs). Desde a 5.5, apunta onde empeza a liña de ordes do último *prompt*, para dicir se segue sen tocar, e se o programa deu algún título, para as accións do explorador ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisións 2 e 3). Desde a 5.6, o que garda da shell leva tamén a distribución de WSL dun bash, que di a súa marca B ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisión 1). Só este módulo usa os tipos de `alacritty_terminal`: cambialo por outro núcleo, ou actualizalo a unha versión cunha API distinta, só cambia este módulo. Como encaixa co resto, en [Arquitectura › O terminal](../arquitectura.md#o-terminal-da-saída-ao-que-se-mostra), [› Da saída á pantalla](../arquitectura.md#da-saída-á-pantalla-o-aviso-a-copia-e-o-fotograma), [› O rato, a selección e o portapapeis](../arquitectura.md#o-rato-a-selección-e-o-portapapeis), [› O historial, o tamaño e o zoom](../arquitectura.md#o-historial-o-tamaño-e-o-zoom) e [› O fin do programa e o reinicio](../arquitectura.md#o-fin-do-programa-e-o-reinicio).
+O terminal: a fachada sobre `alacritty_terminal` ([ADR 0003](../adr/0003-nucleo-vt-alacritty-terminal.md) e [ADR 0012](../adr/0012-fachada-do-terminal.md)). meiga dálle o que escribe o programa e le del o que hai que mostrar e o que hai que responder, en tipos propios. Desde a subfase 1.6 ten tamén a paleta coa que se debuxan as celas, e responde ás preguntas polas cores e polo tamaño en píxeles ([ADR 0013](../adr/0013-da-saida-a-pantalla.md)). Desde a 1.8 ten a selección, que vive na grella de `alacritty_terminal` e que a copia do que cambia marca nas celas ([ADR 0015](../adr/0015-o-rato-a-seleccion-e-o-portapapeis.md)). Desde a 1.9, cando cambia o tamaño, coloca a pantalla onde a pon o ConPTY e garda á parte a pantalla principal mentres se ve a alternativa, e move a vista do historial ([ADR 0016](../adr/0016-o-historial-o-tamano-e-o-zoom.md)). Desde a 2.7, para o programa que empeza outra vez na mesma tab, volta ao estado no que o espera un programa novo, co que escribiu o anterior no historial; e di se o cursor está ao principio da súa fila, para a liña do fin do programa ([ADR 0024](../adr/0024-o-fin-do-programa-e-o-reinicio.md)). Desde a 3.1, leva el mesmo o título do programa e os que este garda, que xa non lle chegan a `alacritty_terminal` ([ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md), [`term/title.rs`](#cratesmeiga-coresrctermtitlers)). Desde a 4.1, garda o que di a shell de si mesma, que atopa o escáner ([ADR 0032](../adr/0032-o-escaner-osc.md), [`term/shell_state.rs`](#cratesmeiga-coresrctermshell_staters)), e segue el mesmo o win32-input-mode, no [`Hooked`](#cratesmeiga-coresrctermhandlerrs). Desde a 5.5, apunta onde empeza a liña de ordes do último *prompt*, para dicir se segue sen tocar, e se o programa deu algún título, para as accións do explorador ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisións 2 e 3). Desde a 5.6, o que garda da shell leva tamén a distribución de WSL dun bash, que di a súa marca B ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisión 1). Desde a 8.1, cada carácter que escribe o programa vai ao grafema da cela de antes do cursor, ou empeza outro, coas celas que lle dá o ConPTY ([`term/cluster.rs`](#cratesmeiga-coresrctermclusterrs)); e a copia leva a cada cela o seu grafema enteiro e a cor dos seus subliñados, e copia outra vez todas as filas cando se baleira a táboa dos grafemas ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), decisións 2, 6 e 8). Só este módulo usa os tipos de `alacritty_terminal`: cambialo por outro núcleo, ou actualizalo a unha versión cunha API distinta, só cambia este módulo. Como encaixa co resto, en [Arquitectura › O terminal](../arquitectura.md#o-terminal-da-saída-ao-que-se-mostra), [› Da saída á pantalla](../arquitectura.md#da-saída-á-pantalla-o-aviso-a-copia-e-o-fotograma), [› O rato, a selección e o portapapeis](../arquitectura.md#o-rato-a-selección-e-o-portapapeis), [› O historial, o tamaño e o zoom](../arquitectura.md#o-historial-o-tamaño-e-o-zoom) e [› O fin do programa e o reinicio](../arquitectura.md#o-fin-do-programa-e-o-reinicio).
 
 ```rust
+mod cluster;
 mod handler;
 pub mod recording;
 mod resize;
@@ -8588,8 +9162,8 @@ pub use shell_state::{Folder, IntegratedShell, Mark, ShellState};
 ```
 
 - Os outros arquivos do cartafol `src/term/` son os submódulos de `term`.
-- `recording` é público: o exemplo `replay`, as probas e, desde a 4.1, o *benchmark* usan as gravacións como `meiga_core::term::recording`. `scanner`, `screen` e, desde a subfase 1.8, `selection` son privados, coma, desde a 1.9, `handler` e `resize`, desde a 3.1, `title`, e, desde a 4.1, `shell_state`, pero os tipos de `screen` e de `selection` reexpórtanse con `pub use`: fóra úsanse como `meiga_core::term::Screen` ou `meiga_core::term::SelectionKind`, sen saber en que arquivo están. Desde a 4.1, tamén os de `shell_state`, `Folder`, `Mark` e `ShellState`, o que dá [`Terminal::shell`](#terminal), e, desde a 5.5, `IntegratedShell`, a shell que di a marca B; e os de `scanner`, `Scanner` e `Report`, para que o [*benchmark*](#cratesmeiga-corebenchesscannerrs) mida o escáner só, desde fóra do crate. Os de `title`, non: fóra da fachada, o título é un `Option<&str>`.
-- Desde a 1.9, `use alacritty_terminal::grid::{self, Dimensions, Grid};` trae tamén o módulo `grid` (`self`): o `Scroll` de `alacritty_terminal` escríbese `grid::Scroll`, porque `Scroll` é o tipo de meiga ([O historial e a súa vista](#o-historial-e-a-súa-vista)). E `use handler::Hooked;` trae o `Handler` que recibe a saída do programa ([`term/handler.rs`](#cratesmeiga-coresrctermhandlerrs)). Desde a 3.1, `use title::Titles;` trae os títulos do programa, que garda o terminal ([`term/title.rs`](#cratesmeiga-coresrctermtitlers)). Ata a 4.1, `use scanner::Scanner;` traía o escáner, que agora trae o `pub use`.
+- `recording` é público: o exemplo `replay`, as probas e, desde a 4.1, o *benchmark* usan as gravacións como `meiga_core::term::recording`. `scanner`, `screen` e, desde a subfase 1.8, `selection` son privados, coma, desde a 1.9, `handler` e `resize`, desde a 3.1, `title`, desde a 4.1, `shell_state`, e, desde a 8.1, `cluster`, os grafemas da saída ([`term/cluster.rs`](#cratesmeiga-coresrctermclusterrs)), pero os tipos de `screen` e de `selection` reexpórtanse con `pub use`: fóra úsanse como `meiga_core::term::Screen` ou `meiga_core::term::SelectionKind`, sen saber en que arquivo están. Desde a 4.1, tamén os de `shell_state`, `Folder`, `Mark` e `ShellState`, o que dá [`Terminal::shell`](#terminal), e, desde a 5.5, `IntegratedShell`, a shell que di a marca B; e os de `scanner`, `Scanner` e `Report`, para que o [*benchmark*](#cratesmeiga-corebenchesscannerrs) mida o escáner só, desde fóra do crate. Os de `title`, non: fóra da fachada, o título é un `Option<&str>`.
+- Desde a 1.9, `use alacritty_terminal::grid::{self, Dimensions, Grid};` trae tamén o módulo `grid` (`self`): o `Scroll` de `alacritty_terminal` escríbese `grid::Scroll`, porque `Scroll` é o tipo de meiga ([O historial e a súa vista](#o-historial-e-a-súa-vista)). E `use handler::Hooked;` trae o `Handler` que recibe a saída do programa ([`term/handler.rs`](#cratesmeiga-coresrctermhandlerrs)). Desde a 3.1, `use title::Titles;` trae os títulos do programa, que garda o terminal ([`term/title.rs`](#cratesmeiga-coresrctermtitlers)). Ata a 4.1, `use scanner::Scanner;` traía o escáner, que agora trae o `pub use`. Desde a 8.1, `use crate::text::{self, CellChar, Grapheme};` trae tamén o módulo `text`, pola xeración da táboa dos grafemas, e `Grapheme`, o grafema dunha cela ([`text.rs`](#cratesmeiga-coresrctextrs)).
 - Desde a 2.7, `use std::io::Write;` trae o trait `Write`, co que [`restart`](#o-fin-do-programa-e-o-reinicio-restart-e-at_empty_row_start) escribe con `write!` nun `Vec<u8>` as secuencias das tabulacións.
 
 ### Constantes
@@ -8690,6 +9264,7 @@ pub struct Terminal {
     shell: ShellState,
     prompt_start: Option<(usize, Point)>,
     written_after_prompt: bool,
+    run: cluster::Run,
     theme: Palette,
     cell: Size,
     damaged: Vec<LineDamageBounds>,
@@ -8711,6 +9286,7 @@ pub struct Terminal {
 | `shell` | Desde a subfase 4.1: o último que dixo a shell, o seu cartafol, a súa última marca e o código de saída da última orde, e se cambiou desde que o terminal colleu os seus cambios ([`ShellState`](#o-que-dixo-a-shell-shellstate)); e, desde a 5.6, a distribución de WSL dun bash. |
 | `prompt_start` | Desde a subfase 5.5: onde empeza a liña de ordes do último *prompt*, coma di o seu comentario: o cursor na súa marca B, coas filas que tiña entón o historial. `None` antes do primeiro *prompt*, e cando as filas se moveron doutro xeito ca co que escribiu o programa: un tamaño novo, ou un programa novo na tab. `Point` é a cela do cursor de `alacritty_terminal`, coa súa fila na pantalla e a súa columna. |
 | `written_after_prompt` | Desde a 5.5: o programa escribiu un carácter ou un salto de liña despois desa marca, coma di o seu comentario. Ségueo o [`Hooked`](#hooked), e `feed` pono en `false` en cada B. |
+| `run` | Desde `da39c21`: a racha de caracteres que está escribindo a saída, que remata en cada lectura, coma no Windows Terminal, coma di o seu comentario ([`cluster::Run`](#a-racha-de-caracteres-run)). Ségueo o [`Hooked`](#os-métodos-de-handler), que a remata en calquera orde que lle chega e non é un carácter, e que, desde `5584472`, garda nela o xogo de caracteres co cursor, e, desde `7a102e8`, se o salto pendente é un que devolveu o cursor. |
 | `theme` | Desde a subfase 1.6: as cores do tema, `Palette::MEIGA` ata que haxa temas. As que cambia o programa non van eiquí: gárdaas `alacritty_terminal` ([A paleta](#a-paleta-o-tema-e-os-cambios-do-programa)). |
 | `cell` | Desde a 1.6: o tamaño dunha cela en píxeles, para responder a `CSI 14 t`; 0 × 0 mentres non se sabe. |
 | `damaged` | As filas danadas, nun `Vec` que se reutiliza en cada copia para non reservar memoria. |
@@ -8748,6 +9324,7 @@ pub fn new(size: GridSize) -> Self {
         shell: ShellState::default(),
         prompt_start: None,
         written_after_prompt: false,
+        run: cluster::Run::default(),
         theme: Palette::MEIGA,
         cell: Size::new(0, 0),
         damaged: Vec::new(),
@@ -8756,6 +9333,7 @@ pub fn new(size: GridSize) -> Self {
 }
 
 pub fn feed(&mut self, bytes: &[u8]) -> Changes {
+    self.run.end();
     let shell = &mut self.shell;
     let mut prompt_end = None;
     self.scanner.scan(bytes, |report, end| {
@@ -8771,6 +9349,7 @@ pub fn feed(&mut self, bytes: &[u8]) -> Changes {
         titles: &mut self.titles,
         win32_input: &mut self.win32_input,
         written: &mut self.written_after_prompt,
+        run: &mut self.run,
     };
     match prompt_end {
         Some(end) => {
@@ -8803,10 +9382,11 @@ pub fn feed(&mut self, bytes: &[u8]) -> Changes {
   - desde a subfase 1.8, os caracteres que rematan unha palabra nun dobre clic (`semantic_escape_chars`), os de meiga, [`WORD_DELIMITERS`](#word_delimiters-selectionkind-e-side): `alacritty_terminal` úsaos para estender as seleccións de palabras. `to_owned` copia o texto nun `String`, que é o que garda a configuración;
   - o resto, cos valores por defecto (`..Config::default()`).
 
-  Ten as cores de meiga (`Palette::MEIGA`), ningunha selección e, desde a subfase 1.9, ningunha pantalla principal á parte (`primary: None`) e a rexión de desprazamento na pantalla enteira (`region_below_top: false`); desde a 3.1, ningún título nin ningún gardado (`Titles::default()`); desde a 4.1, o win32-input-mode apagado (`win32_input: false`) e nada do que di a shell (`ShellState::default()`); desde a 5.5, ningún *prompt* (`prompt_start: None`) nin nada escrito despois del; e aínda non sabe o tamaño da cela: 0 × 0 ata que llo dean con `set_cell_size`. `Processor::new()` reserva xa o búfer das actualizacións sincronizadas, de 2 MiB, que Windows conta como memoria privada aínda que non se use. Que facer con el decidirase na subfase 2.2, coa memoria por tab ([ADR 0012 › Consecuencias](../adr/0012-fachada-do-terminal.md#consecuencias)).
+  Ten as cores de meiga (`Palette::MEIGA`), ningunha selección e, desde a subfase 1.9, ningunha pantalla principal á parte (`primary: None`) e a rexión de desprazamento na pantalla enteira (`region_below_top: false`); desde a 3.1, ningún título nin ningún gardado (`Titles::default()`); desde a 4.1, o win32-input-mode apagado (`win32_input: false`) e nada do que di a shell (`ShellState::default()`); desde a 5.5, ningún *prompt* (`prompt_start: None`) nin nada escrito despois del; desde `da39c21`, ningunha racha de caracteres, co xogo G0 (`cluster::Run::default()`); e aínda non sabe o tamaño da cela: 0 × 0 ata que llo dean con `set_cell_size`. `Processor::new()` reserva xa o búfer das actualizacións sincronizadas, de 2 MiB, que Windows conta como memoria privada aínda que non se use. Que facer con el decidirase na subfase 2.2, coa memoria por tab ([ADR 0012 › Consecuencias](../adr/0012-fachada-do-terminal.md#consecuencias)).
 - **`feed`** le o que escribiu o programa: primeiro o escáner e despois o parser, cos mesmos bytes, sen copialos nin cambialos. Devolve os `Changes`.
   - Desde a subfase 4.1, o escáner dálle o que di a shell, `Report` a `Report`, a [`ShellState::apply`](#o-que-dixo-a-shell-shellstate), cunha *closure* que só toma prestado o campo `shell` (`let shell = &mut self.shell;`), mentres le o escáner, que é outro campo. Así, o que di a shell conta ao ler a saída, antes ca a pantalla, tamén dentro dunha actualización sincronizada, que `vte` garda sen ler ata que remata ([ADR 0032](../adr/0032-o-escaner-osc.md), decisión 5). Compróbao a proba `what_the_shell_says_counts_at_once_also_in_a_synchronized_update`.
-  - Desde a subfase 1.9, o parser non lle dá a saída directamente ao `Term`, senón a un [`Hooked`](#hooked): pásalle as ordes e, cando o programa deixa a pantalla alternativa ou reinicia o terminal, devolve no momento a pantalla principal que deixou á parte un cambio de tamaño, antes da saída que vén despois. Tamén deixa a vista do historial onde está cando se despraza unha rexión que non empeza arriba ([O historial e a súa vista](#o-historial-e-a-súa-vista)). E, desde a 3.1, o título e os gardados non llos pasa ao `Term`: lévaos aos `titles` do terminal ([`term/title.rs`](#cratesmeiga-coresrctermtitlers)). Desde a 4.1, segue tamén o win32-input-mode, que `alacritty_terminal` ignora ([`term/handler.rs`](#cratesmeiga-coresrctermhandlerrs)). `Hooked` toma prestados seis campos do terminal, `term`, `primary`, `region_below_top`, desde a 3.1, `titles`, desde a 4.1, `win32_input` e, desde a 5.5, `written_after_prompt`, mentres le o parser, que é outro: o compilador permite as sete referencias mutábeis porque son campos distintos.
+  - Desde a subfase 1.9, o parser non lle dá a saída directamente ao `Term`, senón a un [`Hooked`](#hooked): pásalle as ordes e, cando o programa deixa a pantalla alternativa ou reinicia o terminal, devolve no momento a pantalla principal que deixou á parte un cambio de tamaño, antes da saída que vén despois. Tamén deixa a vista do historial onde está cando se despraza unha rexión que non empeza arriba ([O historial e a súa vista](#o-historial-e-a-súa-vista)). E, desde a 3.1, o título e os gardados non llos pasa ao `Term`: lévaos aos `titles` do terminal ([`term/title.rs`](#cratesmeiga-coresrctermtitlers)). Desde a 4.1, segue tamén o win32-input-mode, que `alacritty_terminal` ignora ([`term/handler.rs`](#cratesmeiga-coresrctermhandlerrs)). `Hooked` toma prestados sete campos do terminal, `term`, `primary`, `region_below_top`, desde a 3.1, `titles`, desde a 4.1, `win32_input`, desde a 5.5, `written_after_prompt` e, desde `da39c21`, `run`, mentres le o parser, que é outro: o compilador permite as oito referencias mutábeis porque son campos distintos.
+  - **Desde `da39c21`, cada lectura remata a racha de caracteres** que deixou a anterior, antes de nada, coma di agora o comentario: coma o Windows Terminal, que remata a súa ao final de cada bloque que le ([`Run`](#a-racha-de-caracteres-run)). O que lle pasa o ConPTY, en cambio, non garda onde remata cada escritura do programa: iso deixa dous casos estreitos nos que meiga pode dar outras celas ca o ConPTY ([O límite das rachas](#a-racha-de-caracteres-run)), os mesmos cos controis e as secuencias que `alacritty_terminal` non usa, que non rematan a racha.
   - **Desde a subfase 5.5, onde empeza a liña do *prompt*** ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 3), coma di agora o comentario: onde remata o último B da lectura, o cursor está onde empeza a liña de ordes do *prompt*. O escáner dálle a cada `Report` tamén onde remata o seu OSC na lectura, e a *closure* garda en `prompt_end` onde remata o último B (`Mark::Command`, diga ou non a súa shell). Se a lectura ten un, o parser le primeiro ata el, sen o byte que o remata: para `vte`, o OSC aínda non rematou, pero un OSC non move o cursor, que xa está despois do *prompt*. Entón o terminal apunta a fila e a columna do cursor e as filas do historial (`prompt_start`), e esquece o que se escribiu antes (`written` en `false`); e o parser le o resto, desde ese byte, que remata o OSC: o que vai despois na mesma lectura, coma o que se teclea, xa conta. Nunha lectura con dous *prompts*, conta o último. Compróbano as probas `what_comes_after_the_prompt_in_the_same_read_counts` e `the_command_line_of_a_prompt_is_untouched_until_something_is_written_after_it`.
   - **Nunha actualización sincronizada**, coma di o comentario, o parser garda a saída para despois, e o cursor aínda non está alí: `prompt_start` queda en `None`, e a liña non está «sen tocar» ata o seguinte *prompt* fóra dela. O tempo da actualización, `sync_timeout()`, é o mesmo que dá [`sync_deadline`](#terminal), pero pedido ao parser, que é outro campo: `self.sync_deadline()` pediría o terminal enteiro, mentres o `Hooked` ten prestados os outros. Sen ningún B na lectura, o parser le todos os bytes dunha vez, coma ata a 5.4.
 
@@ -8825,7 +9405,7 @@ pub fn feed(&mut self, bytes: &[u8]) -> Changes {
 | `modes` | Os modos, traducidos de `TermMode` (uns *bitflags*) aos campos de `Modes`. `win32_input` é o campo do terminal, que segue o `Hooked` desde a subfase 4.1; ata entón, preguntábaselle ao escáner. |
 | `resize(size)` | Cambia o tamaño da grella, con polo menos `MIN_SIZE`, e todo queda danado. Ata a subfase 1.8, `alacritty_terminal` repartía as liñas longas da pantalla principal (*reflow*) e colocaba a pantalla á súa maneira, e a selección só se ía se cambiaba o número de columnas. Desde a 1.9, a pantalla queda onde a pon o ConPTY, e a selección vaise sempre ([O tamaño](#o-tamaño-resize)). Desde a 5.5, esquece onde empeza a liña do *prompt*. |
 | `sync_deadline` | Cando hai que mostrar a actualización sincronizada (`?2026`) que empezou o programa, aínda que non a remate: `vte` gárdaa como moito 150 ms desde o último `?2026h`, ou ata encher o búfer. Mentres tanto, a saída non chega á pantalla. |
-| `end_sync` | Mostra a saída da actualización sincronizada que agarda, e devolve os `Changes`. É para cando vence: o terminal non ten temporizador. Desde a subfase 1.6, remátaa a xanela: antes de cada fotograma consulta `sync_deadline`, e o temporizador dos fotogramas vence a esa hora, tamén coa xanela minimizada, que non debuxa ([Código › meiga › `session.rs`](meiga.md#cratesmeigasrcsessionrs)). Desde a 1.9, coma `feed`: a saída pasa polo `Hooked`, co mesmo préstamo dos campos do terminal, desde a 3.1 tamén os `titles` e, desde a 4.1, `win32_input`: dentro dunha actualización sincronizada, o win32-input-mode cambia cando esta se mostra. Desde a 5.5, tamén `written_after_prompt`: o que escribe a actualización cando se mostra conta coma escrito despois do *prompt*. O escáner, non: xa leu eses bytes no `feed` que os trouxo, e `end_sync` nunca trae `Changes::shell`. Desde a 2.7, chámao tamén `restart`, antes de reiniciar o terminal. |
+| `end_sync` | Mostra a saída da actualización sincronizada que agarda, e devolve os `Changes`. É para cando vence: o terminal non ten temporizador. Desde a subfase 1.6, remátaa a xanela: antes de cada fotograma consulta `sync_deadline`, e o temporizador dos fotogramas vence a esa hora, tamén coa xanela minimizada, que non debuxa ([Código › meiga › `session.rs`](meiga.md#cratesmeigasrcsessionrs)). Desde a 1.9, coma `feed`: a saída pasa polo `Hooked`, co mesmo préstamo dos campos do terminal, desde a 3.1 tamén os `titles` e, desde a 4.1, `win32_input`: dentro dunha actualización sincronizada, o win32-input-mode cambia cando esta se mostra. Desde a 5.5, tamén `written_after_prompt`: o que escribe a actualización cando se mostra conta coma escrito despois do *prompt*. E, desde `da39c21`, remata antes a racha de caracteres, coma `feed`, e o `Hooked` leva tamén `run`. Entre as lecturas que garda `vte` durante a actualización, en cambio, a racha non remata, aínda que si en cada acción que chega a meiga: un programa que a usa, coma Copilot CLI, adoita escribir cada fotograma nunha escritura, e entón o ConPTY tampouco a remata entre as lecturas ([`Run`](#a-racha-de-caracteres-run)). O escáner, non: xa leu eses bytes no `feed` que os trouxo, e `end_sync` nunca trae `Changes::shell`. Desde a 2.7, chámao tamén `restart`, antes de reiniciar o terminal. |
 
 Desde a subfase 1.8, `Terminal` ten tamén os métodos da selección, noutro arquivo do módulo: `select`, `select_to`, `clear_selection`, `has_selection` e `selection_text` ([`term/selection.rs`](#cratesmeiga-coresrctermselectionrs)). Desde a 1.9, ten tamén os do historial: `scroll`, `scroll_to` e `history` ([O historial e a súa vista](#o-historial-e-a-súa-vista)). E desde a 2.7, `restart` e `at_empty_row_start`, para o fin do programa ([O fin do programa e o reinicio](#o-fin-do-programa-e-o-reinicio-restart-e-at_empty_row_start)).
 
@@ -9066,7 +9646,7 @@ const RESTART: &[u8] = concat!(
 
 | Secuencias | Que deixan |
 |---|---|
-| `?1049l` | A pantalla principal, se se vía a alternativa, coma cando a deixa o programa, e o [`Hooked`](#os-métodos-de-handler) devolve tamén a principal que gardase á parte un cambio de tamaño: o resto de `RESTART` cambia xa a principal. A alternativa, coa liña do fin se o programa rematou nela, xa non se ve, e baléirase cando un programa pasa outra vez a ela. |
+| `?1049l` | A pantalla principal, se se vía a alternativa, coma cando a deixa o programa, e o [`Hooked`](#os-métodos-de-handler) devolve tamén a principal que gardase á parte un cambio de tamaño: o resto de `RESTART` cambia xa a principal. A alternativa, coa liña do fin se o programa rematou nela, xa non se ve, e baléirase cando un programa pasa outra vez a ela. Na principal, desde `74f9f3c`, `?1049l` devolve o cursor gardado, coma DECRC e coma o ConPTY ([O cursor en cada `?1049`](#os-métodos-de-handler)); o resto de `RESTART`, e despois `restart`, deixan as cores, os xogos de caracteres e o cursor coma nun terminal novo. |
 | `ESC [ 0 m` | As cores e os estilos por defecto, para o texto que vén e para as celas que borra `ESC [ 2 J`, ao final. |
 | `ESC [ r`, `?6l`, `?7h`, `ESC [ 4 l` e `ESC [ 20 l` | A pantalla enteira para o programa: a rexión de desprazamento, que [`follow_region`](#seguir-a-rexión-follow_region-e-follow_column_mode) segue; sen o modo de orixe (DECOM); co paso á fila seguinte despois da última columna (DECAWM); sen inserir (IRM); e sen que o salto de liña volte á primeira columna (*LNM*). |
 | `?1l` e `ESC >` | As frechas e o teclado numérico en modo normal, e non no de aplicación. |
@@ -9158,6 +9738,7 @@ pub fn at_empty_row_start(&self) -> bool {
 
 ```rust
 pub fn copy_damage(&mut self, screen: &mut Screen) {
+    let renewed = screen.set_generation(text::clusters_generation());
     let resized = screen.size() != self.size;
     if resized {
         screen.resize(self.size);
@@ -9167,7 +9748,7 @@ pub fn copy_damage(&mut self, screen: &mut Screen) {
         TermDamage::Full => true,
         TermDamage::Partial(lines) => {
             self.damaged.extend(lines);
-            resized
+            resized || renewed
         }
     };
     let selection = self.selection_range();
@@ -9206,15 +9787,16 @@ pub fn copy_damage(&mut self, screen: &mut Screen) {
 }
 ```
 
-Copia na `Screen` o que cambiou desde a copia anterior ([ADR 0012](../adr/0012-fachada-do-terminal.md)), desde a subfase 1.6 a paleta ([ADR 0013](../adr/0013-da-saida-a-pantalla.md)), e desde a 1.8 a selección ([ADR 0015](../adr/0015-o-rato-a-seleccion-e-o-portapapeis.md)):
+Copia na `Screen` o que cambiou desde a copia anterior ([ADR 0012](../adr/0012-fachada-do-terminal.md)), desde a subfase 1.6 a paleta ([ADR 0013](../adr/0013-da-saida-a-pantalla.md)), e desde a 1.8 a selección ([ADR 0015](../adr/0015-o-rato-a-seleccion-e-o-portapapeis.md)); e, desde a 8.1, todas as filas despois de baleirarse a táboa dos grafemas, coma di agora o seu comentario ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), decisión 8):
 
 1. Se a `Screen` ten outro tamaño, cámbiao: todas as súas celas quedan en branco e cambiadas, e cópianse todas as filas.
-2. `term.damage()` dá as filas danadas desde a última copia: `Full`, todas, ou `Partial`, a lista das filas danadas. `alacritty_terminal` dá `Full` cando cambia moito: ao borrar a pantalla, ao desprazala (cada salto de liña na última fila), ao cambiar á pantalla alternativa ou de tamaño, ao mover a vista do historial (desde a subfase 1.9), nun reinicio…
-3. Cada fila danada cópiase **enteira** con `copy_row`, que compara cela a cela e só marca as que cambiaron. **Por que enteira:** `alacritty_terminal` dana as celas que escribe, pero non sempre outras da mesma fila que cambian con elas. Ao escribir sobre a metade dereita dun carácter ancho, por exemplo, borra tamén a esquerda, e esa non queda danada. Atopouno a proba aleatoria do terminal. Copiar e comparar unha fila custa pouco, e marcar só as celas distintas evita debuxar o que non cambiou, tamén co dano `Full`: despois de borrar a pantalla, as filas que xa estaban en branco non se marcan.
-4. **A selección**, desde a subfase 1.8. `selection_range` dá as súas celas na grella, e `copy_row` marca as que están nela con `CellFlags::SELECTED` ([Os axudantes](#os-axudantes)). Pero `alacritty_terminal` tampouco dana as celas da selección cando esta cambia: se non é a que mostra a pantalla (`shown_selection`), cópianse outra vez as filas das dúas, a vella e a nova ([`shown_rows`](#cratesmeiga-coresrctermselectionrs)), e `copy_row` só marca as celas que entran ou saen dela. Así, arrastrar o rato só debuxa as celas onde cambia a selección. Cando a selección se move co texto, porque a pantalla se desprazou, `alacritty_terminal` xa dá `Full`. Ao final, `shown_selection` garda a nova, tamén despois dunha copia enteira.
-5. **O cursor.** Se cambiou (a posición, a forma ou o pestanexo), márcanse as súas celas onde estaba, antes de cambialo, e onde está, despois, con [`mark_cursor_changed`](#cratesmeiga-coresrctermscreenrs): dúas celas, por se está sobre un carácter ancho, e só unha na última columna, e só se se debuxa. A vista do terminal debuxa o cursor por riba delas. Oculto (`Hidden`), non marca nada: un *spinner* que oculta o cursor só redebuxa os seus caracteres, e unha copia sen saída nova non marca nada.
-6. **A paleta.** `set_palette` compara a paleta do terminal coa da `Screen`: se cambiou unha das 256 cores, a do texto, a do fondo ou a da selección, cambian todas as celas; se só cambiou a do cursor, só as do cursor. **Por que aparte:** cando o programa cambia unha cor, `alacritty_terminal` dana a pantalla enteira e as filas cópianse, pero as celas gardan o número da súa cor, que é o mesmo: comparadas, ningunha cambiou. E cando só cambia a do cursor, non dana nada. Compróbao a proba `a_change_of_the_palette_changes_every_cell`.
-7. `reset_damage` esquece o dano, para a seguinte copia.
+2. **A táboa dos grafemas**, desde a 8.1. Antes de nada, `set_generation` dálle á `Screen` a xeración da táboa dos grafemas deste fío, e di se é outra ca a das súas celas: entón a táboa baleirouse desde a copia anterior ([`renew_clusters`](#baleirar-a-táboa-clusters_generation-clusters_full-e-renew_clusters)), e as celas da `Screen` nomean grafemas que xa non ten. Coma cun tamaño novo, cópianse todas as filas, tamén sen saída nova, e `copy_row` dálles aos grafemas de varios caracteres números da táboa nova: só cambian as súas celas, que se debuxan outra vez. Compróbao a proba `after_the_table_of_clusters_is_emptied_every_row_is_copied_again`.
+3. `term.damage()` dá as filas danadas desde a última copia: `Full`, todas, ou `Partial`, a lista das filas danadas. `alacritty_terminal` dá `Full` cando cambia moito: ao borrar a pantalla, ao desprazala (cada salto de liña na última fila), ao cambiar á pantalla alternativa ou de tamaño, ao mover a vista do historial (desde a subfase 1.9), nun reinicio…
+4. Cada fila danada cópiase **enteira** con `copy_row`, que compara cela a cela e só marca as que cambiaron. **Por que enteira:** `alacritty_terminal` dana as celas que escribe, pero non sempre outras da mesma fila que cambian con elas. Ao escribir sobre a metade dereita dun carácter ancho, por exemplo, borra tamén a esquerda, e esa non queda danada. Atopouno a proba aleatoria do terminal. Copiar e comparar unha fila custa pouco, e marcar só as celas distintas evita debuxar o que non cambiou, tamén co dano `Full`: despois de borrar a pantalla, as filas que xa estaban en branco non se marcan.
+5. **A selección**, desde a subfase 1.8. `selection_range` dá as súas celas na grella, e `copy_row` marca as que están nela con `CellFlags::SELECTED` ([Os axudantes](#os-axudantes)). Pero `alacritty_terminal` tampouco dana as celas da selección cando esta cambia: se non é a que mostra a pantalla (`shown_selection`), cópianse outra vez as filas das dúas, a vella e a nova ([`shown_rows`](#cratesmeiga-coresrctermselectionrs)), e `copy_row` só marca as celas que entran ou saen dela. Así, arrastrar o rato só debuxa as celas onde cambia a selección. Cando a selección se move co texto, porque a pantalla se desprazou, `alacritty_terminal` xa dá `Full`. Ao final, `shown_selection` garda a nova, tamén despois dunha copia enteira.
+6. **O cursor.** Se cambiou (a posición, a forma ou o pestanexo), márcanse as súas celas onde estaba, antes de cambialo, e onde está, despois, con [`mark_cursor_changed`](#cratesmeiga-coresrctermscreenrs): dúas celas, por se está sobre un carácter ancho, e só unha na última columna, e só se se debuxa. A vista do terminal debuxa o cursor por riba delas. Oculto (`Hidden`), non marca nada: un *spinner* que oculta o cursor só redebuxa os seus caracteres, e unha copia sen saída nova non marca nada.
+7. **A paleta.** `set_palette` compara a paleta do terminal coa da `Screen`: se cambiou unha das 256 cores, a do texto, a do fondo ou a da selección, cambian todas as celas; se só cambiou a do cursor, só as do cursor. **Por que aparte:** cando o programa cambia unha cor, `alacritty_terminal` dana a pantalla enteira e as filas cópianse, pero as celas gardan o número da súa cor, que é o mesmo: comparadas, ningunha cambiou. E cando só cambia a do cursor, non dana nada. Compróbao a proba `a_change_of_the_palette_changes_every_cell`.
+8. `reset_damage` esquece o dano, para a seguinte copia.
 
 - `Ok(row) if row < self.size.rows => …` é un brazo de `match` cunha garda (`if`): só se copian as filas que existen.
 - `[&self.shown_selection, &selection].into_iter().flatten()` percorre as dúas seleccións, a vella e a nova, e salta as que son `None`: unha referencia a un `Option` percórrese coma unha lista de cero ou un elementos. Unha fila que está nas dúas cópiase dúas veces, pero a segunda xa non cambia nada.
@@ -9247,30 +9829,49 @@ Copia na `Screen` o que cambiou desde a copia anterior ([ADR 0012](../adr/0012-f
 - **`rgb`**, desde a subfase 1.6, converte unha cor de `alacritty_terminal` nun `Rgb` de meiga. Úsana `palette` e `color`.
 - **`lock`** bloquea a cola. Se un fío fallase (*panic*) mentres a tiña bloqueada, o `Mutex` quedaría «envelenado» (*poisoned*), e `lock()` daría un erro desde entón. Ningún cambio da cola pode quedar a medias, así que `unwrap_or_else(PoisonError::into_inner)` cóllea igual.
 - **`at_least_min_size`**: o tamaño, con polo menos 2 columnas e 1 fila.
-- **`copy_row`** copia unha fila que se ve e marca as celas que cambiaron. Desde a subfase 1.8 recibe tamén a selección (`selection`), e as celas que están nela levan `CellFlags::SELECTED`:
+- **`copy_row`** copia unha fila que se ve e marca as celas que cambiaron. Desde a subfase 1.8 recibe tamén a selección (`selection`), e as celas que están nela levan `CellFlags::SELECTED`; e, desde a 8.1, cada cela leva o seu grafema enteiro e a cor dos seus subliñados:
 
   ```rust
   let selected = selection.map_or(Columns::default(), |range| {
       selected_cells(range, point.line, sources, columns)
   });
+  let mut changed = Columns::default();
+  // The cluster of the cell before, if it is the left half of a wide one.
+  let mut wide = None;
+  // The text of a cluster of several characters, kept for the row.
+  let mut text = String::new();
   …
   for ((cell, source), column) in cells.iter_mut().zip(sources).zip(0..columns) {
-      let char = if source.flags.contains(Flags::WIDE_CHAR) {
-          CellChar::WideLeft(source.c)
-      } else if source.flags.contains(Flags::WIDE_CHAR_SPACER) {
+      let char = if source.flags.contains(Flags::WIDE_CHAR_SPACER) {
+          // Deleting or inserting characters can separate the halves.
           wide.map_or(CellChar::Blank, CellChar::WideRight)
-      } else if source.flags.contains(Flags::LEADING_WIDE_CHAR_SPACER)
-          || matches!(source.c, ' ' | '\t')
-      {
+      } else if source.flags.contains(Flags::LEADING_WIDE_CHAR_SPACER) {
           CellChar::Blank
       } else {
-          CellChar::Narrow(source.c)
+          let grapheme = grapheme(source, &mut text);
+          if source.flags.contains(Flags::WIDE_CHAR) {
+              CellChar::WideLeft(grapheme)
+          } else if grapheme == Grapheme::char(' ') {
+              CellChar::Blank
+          } else {
+              CellChar::Narrow(grapheme)
+          }
       };
-      wide = source.flags.contains(Flags::WIDE_CHAR).then_some(source.c);
+      wide = match char {
+          CellChar::WideLeft(grapheme) => Some(grapheme),
+          _ => None,
+      };
       let mut flags = flags(source.flags);
       if selected.contains(column) {
           flags = flags | CellFlags::SELECTED;
       }
+      let new = Cell {
+          char,
+          fg: color(source.fg),
+          bg: color(source.bg),
+          underline: source.underline_color().map_or(Color::Default, color),
+          flags,
+      };
       …
   }
   ```
@@ -9280,17 +9881,41 @@ Copia na `Screen` o que cambiou desde a copia anterior ([ADR 0012](../adr/0012-f
 
     | Cela de `alacritty_terminal` | `CellChar` |
     |---|---|
-    | Co *flag* `WIDE_CHAR` | `WideLeft(c)`. |
-    | Co *flag* `WIDE_CHAR_SPACER` | `WideRight(c)`, co carácter da cela anterior se esta é a súa metade esquerda; se non, `Blank`. |
-    | Co *flag* `LEADING_WIDE_CHAR_SPACER`, un espazo ou un tabulador | `Blank`. |
-    | Calquera outra | `Narrow(c)`. |
+    | Co *flag* `WIDE_CHAR_SPACER` | `WideRight(g)`, co grafema da cela anterior se esta é a súa metade esquerda; se non, `Blank`. |
+    | Co *flag* `LEADING_WIDE_CHAR_SPACER` | `Blank`. |
+    | Co *flag* `WIDE_CHAR` | `WideLeft(g)`, co seu grafema ([`grapheme`](#os-axudantes)). |
+    | Un espazo ou un tabulador, sen caracteres sen ancho | `Blank`. |
+    | Calquera outra | `Narrow(g)`, co seu grafema. |
 
-  - **As metades soltas.** Inserir ou borrar caracteres (`ESC [ @` e `ESC [ P`) move as celas dunha fila e pode separar as dúas metades dun carácter ancho: unha metade dereita pode quedar sen a esquerda, mesmo na columna 0. `wide` lembra o carácter da cela anterior, se é unha metade esquerda; sen ela, a metade dereita é unha cela en branco.
+    Ata a 7.3, cada cela levaba só o seu carácter, `c`, e un espazo ou un tabulador era sempre `Blank`. Desde a 8.1, levan o seu grafema: o carácter e os sen ancho que se lle xuntaron ([`term/cluster.rs`](#cratesmeiga-coresrctermclusterrs)), así que un espazo cun acento é `Narrow`, e móstrase.
+  - **As metades soltas.** Inserir ou borrar caracteres (`ESC [ @` e `ESC [ P`) move as celas dunha fila e pode separar as dúas metades dun carácter ancho: unha metade dereita pode quedar sen a esquerda, mesmo na columna 0, coma di o comentario. `wide` lembra o grafema da cela anterior, se é unha metade esquerda; sen ela, a metade dereita é unha cela en branco. Desde a 8.1, colle o grafema do `CellChar` xa feito (`match`), e non o carácter da cela.
   - **`LEADING_WIDE_CHAR_SPACER`**: cando un carácter ancho non cabe ao final dunha fila, vai á seguinte, e a última cela queda baleira con este *flag*.
-  - **O tabulador**: `alacritty_terminal` garda `\t` na cela onde empezou, para poder copiar o texto con tabuladores; vese como unha cela en branco.
+  - **O tabulador**: `alacritty_terminal` garda `\t` na cela onde empezou, para poder copiar o texto con tabuladores; vese como unha cela en branco, e, desde a 8.1, [`grapheme`](#os-axudantes) cámbiao por un espazo.
+  - **`text`**, desde a 8.1, coma di o seu comentario: o texto dun grafema de varios caracteres, mentres se fai o seu `Grapheme`, nun `String` para toda a fila, que só reserva memoria co primeiro.
+  - **A cor dos subliñados**, desde a 8.1 ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), decisión 6): `underline_color` dá a que lle deu o programa á cela con `SGR 58`, que `alacritty_terminal` garda no seu `extra`, e `color` convértea coma as outras; sen ela, `Color::Default`, a do texto ([`Cell::underline`](#cratesmeiga-coresrctermscreenrs)). Ata a 7.3, `alacritty_terminal` xa a gardaba, pero a copia non a levaba, e os subliñados ían sempre na cor do texto.
   - Cada cela nova compárase coa que había, e só se cambia se é distinta. `changed` acumula as columnas, da primeira á última que cambiaron, e `mark_changed` engádeas aos cambios da fila.
   - **A selección.** `selected` son as columnas desta fila que están na selección, ningunha se non hai selección (`map_or`). `SELECTED` engádese aos estilos da cela, así que unha cela que entra ou sae da selección é distinta da que había, e márcase coma calquera outro cambio. `let mut flags = flags(source.flags);` chama á función `flags` e garda o resultado nunha variábel co mesmo nome, que oculta a función ata o final da volta do bucle.
-- **`selected_cells`**, desde a subfase 1.8, dá esas columnas: as que colle a selección na liña da grella `line` ([`selected_columns`](#cratesmeiga-coresrctermselectionrs)), e un carácter ancho enteiro se a selección colle só unha das súas metades:
+- **`grapheme`**, desde a subfase 8.1: o grafema de `source`, coma di o seu comentario: o seu carácter e os sen ancho que se lle xuntaron ([`term/cluster.rs`](#cratesmeiga-coresrctermclusterrs)), xuntos en `text`. Un tabulador, que `alacritty_terminal` garda na cela onde empezou, é un espazo, coma na consola do ConPTY.
+
+  ```rust
+  fn grapheme(source: &TermCell, text: &mut String) -> Grapheme {
+      let c = if source.c == '\t' { ' ' } else { source.c };
+      match source.zerowidth() {
+          Some(joined) if !joined.is_empty() => {
+              text.clear();
+              text.push(c);
+              text.extend(joined);
+              Grapheme::new(text)
+          }
+          _ => Grapheme::char(c),
+      }
+  }
+  ```
+
+  - Sen caracteres xuntos, o carácter só (`Grapheme::char`), sen tocar a táboa dos grafemas: case todas as celas.
+  - Con eles, `text` baléirase e recibe o carácter e os xuntos, e [`Grapheme::new`](#o-grafema-dunha-cela-grapheme) dá o seu número na táboa, o mesmo en cada copia mentres non se baleira; ou, coa táboa chea, o primeiro carácter, ata que a seguinte copia despois de baleirala o dá enteiro ([`copy_damage`](#copy_damage-copiar-o-que-cambiou), paso 2). A cela de `alacritty_terminal` garda sempre os caracteres, e nada se perde. `Grapheme::new` colle os `MAX_CLUSTER` primeiros: os que a cela garda despois deles, os que fan máis ancho o grafema e o último, ou os dous últimos se son unha parella de indicadores rexionais, non se debuxan ([`replaces_last`](#despois-do-límite-replaces_last-e-set_joined)).
+  - `Some(joined) if !joined.is_empty()`: unha cela pode ter `extra`, pola cor do subliñado ou por unha ligazón, sen caracteres xuntos.
+- **`selected_cells`**, desde a subfase 1.8, dá as columnas seleccionadas de `copy_row`: as que colle a selección na liña da grella `line` ([`selected_columns`](#cratesmeiga-coresrctermselectionrs)), e un carácter ancho enteiro se a selección colle só unha das súas metades:
 
   ```rust
   fn selected_cells(
@@ -9320,7 +9945,7 @@ Copia na `Screen` o que cambiou desde a copia anterior ([ADR 0012](../adr/0012-f
 
   - Se a selección empeza na metade dereita dun carácter ancho (`WIDE_CHAR_SPACER`), empeza unha columna antes; e se remata na metade esquerda (`WIDE_CHAR`), unha columna despois. O texto da selección xa leva o carácter enteiro: así a pantalla mostra o mesmo que se copia ([ADR 0015](../adr/0015-o-rato-a-seleccion-e-o-portapapeis.md)).
   - `flags_at` le os *flags* dunha cela, ou ningún se a columna non existe: `get` nunca falla.
-- **`color`**: as 16 cores con nome (`Named`) son as 16 primeiras da paleta, de `Indexed(0)` a `Indexed(15)`. Os outros nomes son as cores por defecto do texto e do fondo, e outras que só usa o renderizador do Alacritty (a do cursor, as atenuadas…), que ningunha secuencia lle dá a unha cela: `Default`. `Indexed` pasa igual, e `Spec` (*truecolor*), con `rgb`. `Ok(index @ 0..16)` é un patrón: o valor ten que estar entre 0 e 15, e `@` gárdao en `index`.
+- **`color`**: as 16 cores con nome (`Named`) son as 16 primeiras da paleta, de `Indexed(0)` a `Indexed(15)`. Os outros nomes son as cores por defecto do texto e do fondo, e outras que só usa o renderizador do Alacritty (a do cursor, as atenuadas…), que ningunha secuencia lle dá a unha cela: `Default`. `Indexed` pasa igual, e `Spec` (*truecolor*), con `rgb`. `Ok(index @ 0..16)` é un patrón: o valor ten que estar entre 0 e 15, e `@` gárdao en `index`. Desde a 8.1, converte tamén a cor dos subliñados.
 - **`flags`** traduce os estilos cunha táboa (`MAP`) de 11 pares, só os que debuxa meiga: os *flags* internos de `alacritty_terminal`, como os das metades dos caracteres anchos, non pasan. `fold` xúntaos con `|`. `SELECTED` non está na táboa: non é un estilo de `alacritty_terminal`, e pono `copy_row`.
 
 As probas están en [`tests.rs`](#cratesmeiga-coresrctermtestsrs).
@@ -9447,6 +10072,7 @@ pub(super) fn bring_back_primary(term: &mut Term<Listener>, primary: Grid<Cell>)
 
 - O tamaño do terminal lese antes de devolver a principal: o `Term` mide a grella que ten. Os `as u16` non cortan nada: as columnas e as filas viñeron dun `GridSize`.
 - Desde a revisión do código, di se o tamaño cambiou: entón `alacritty_terminal` puxo a rexión de desprazamento na pantalla enteira, e [`Hooked`](#os-métodos-de-handler) fai o mesmo coa súa copia.
+- Desde `dde719a`, o `Hooked` le o salto pendente do cursor da principal despois de que esta volte, e non o da grella baleira que estaba no seu sitio: un cambio de tamaño non toca o cursor gardado, coma no ConPTY ([O salto pendente](#o-salto-pendente-drop_stray_wrap)).
 
 ```rust
 pub(super) fn new_primary(term: &mut Term<Listener>) {
@@ -9638,11 +10264,11 @@ Na súa rama, `top` e `-top` son positivos: os `as usize` non perden nada.
 
 **Onde meiga e o ConPTY non coinciden.** Hai casos raros, que corrixe a seguinte escritura do programa ([ADR 0016 › Consecuencias](../adr/0016-o-historial-o-tamano-e-o-zoom.md#consecuencias)): unha liña que empezaba no historial xúntase coa súa parte da primeira fila ao ensanchar, coma no Windows Terminal, e no ConPTY non, porque non ten historial; os espazos con cor ao final dunha liña ocupan celas en `alacritty_terminal`, e o ConPTY quítaos ao repartir; e un cursor que esperaba despois da última columna segue esperando, coma no xterm, e no ConPTY non.
 
-As probas están en [`tests.rs`](#cratesmeiga-coresrctermtestsrs), coas do terminal: cinco do cambio de tamaño e tres da pantalla principal á parte.
+As probas están en [`tests.rs`](#cratesmeiga-coresrctermtestsrs), coas do terminal: cinco do cambio de tamaño e catro da pantalla principal á parte, unha delas desde `dde719a`, co salto pendente que devolve `?1049l`.
 
 ## `crates/meiga-core/src/term/handler.rs`
 
-Desde a subfase 1.9: o terminal de `alacritty_terminal` coma o ve o parser. O parser de `vte` chama a un `Handler` por cada orde da saída ([Tecnoloxías › `alacritty_terminal` e `vte`](../tecnoloxias.md#34-alacritty_terminal-e-vte-o-núcleo-do-terminal)). Ata a 1.8 era o propio `Term`; desde a 1.9 é `Hooked`, que lle pasa ao `Term` as ordes e, cando o programa deixa a pantalla alternativa ou reinicia o terminal, devolve a pantalla principal que un cambio de tamaño deixou á parte ([`term/resize.rs`](#cratesmeiga-coresrctermresizers), [ADR 0016](../adr/0016-o-historial-o-tamano-e-o-zoom.md)). Desde a revisión do código, tamén deixa a vista do historial onde está cando se despraza unha rexión que non empeza arriba ([Manter a vista](#manter-a-vista-view_to_keep-e-keep_view)). E, desde a subfase 3.1, o título do programa e os que este garda non llos pasa ao `Term`, que os baleiraba nun reinicio (`ESC c`) sen avisar: lévaos ao terminal, que os garda ([`term/title.rs`](#cratesmeiga-coresrctermtitlers), [ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md)). Ata a 3.1, pasáballe todas as ordes. E, desde a 4.1, segue o win32-input-mode (`?9001`), que `alacritty_terminal` ignora e que ata entón seguía o escáner ([ADR 0032](../adr/0032-o-escaner-osc.md), decisión 1). E, desde a 5.5, apunta se o programa escribe algo despois da última marca B, para que o terminal diga se a liña do *prompt* segue sen tocar ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 3).
+Desde a subfase 1.9: o terminal de `alacritty_terminal` coma o ve o parser. O parser de `vte` chama a un `Handler` por cada orde da saída ([Tecnoloxías › `alacritty_terminal` e `vte`](../tecnoloxias.md#34-alacritty_terminal-e-vte-o-núcleo-do-terminal)). Ata a 1.8 era o propio `Term`; desde a 1.9 é `Hooked`, que lle pasa ao `Term` as ordes e, cando o programa deixa a pantalla alternativa ou reinicia o terminal, devolve a pantalla principal que un cambio de tamaño deixou á parte ([`term/resize.rs`](#cratesmeiga-coresrctermresizers), [ADR 0016](../adr/0016-o-historial-o-tamano-e-o-zoom.md)). Desde a revisión do código, tamén deixa a vista do historial onde está cando se despraza unha rexión que non empeza arriba ([Manter a vista](#manter-a-vista-view_to_keep-e-keep_view)). E, desde a subfase 3.1, o título do programa e os que este garda non llos pasa ao `Term`, que os baleiraba nun reinicio (`ESC c`) sen avisar: lévaos ao terminal, que os garda ([`term/title.rs`](#cratesmeiga-coresrctermtitlers), [ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md)). Ata a 3.1, pasáballe todas as ordes. E, desde a 4.1, segue o win32-input-mode (`?9001`), que `alacritty_terminal` ignora e que ata entón seguía o escáner ([ADR 0032](../adr/0032-o-escaner-osc.md), decisión 1). E, desde a 5.5, apunta se o programa escribe algo despois da última marca B, para que o terminal diga se a liña do *prompt* segue sen tocar ([ADR 0041](../adr/0041-as-accions-do-explorador.md), decisión 3). E, desde a 8.1, os caracteres que escribe o programa xa non van directamente ao `Term`: [`term::cluster`](#cratesmeiga-coresrctermclusterrs) xúntaos co grafema de antes do cursor, ou empeza outro, coas celas que lles dá o ConPTY ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), decisión 2). Desde `da39c21`, calquera outra orde da saída remata a racha de caracteres que segue ese submódulo, coma no ConPTY, e `Hooked` segue o xogo de caracteres activo, que `alacritty_terminal` garda para si. E, desde `74f9f3c`, `7a102e8` e `e568496`, deixa pendente o salto de liña coma o ConPTY: sen *autowrap*, só o que devolven DECRC ou `?1049l`, e ningún nunha pantalla alternativa nova ([O salto pendente](#o-salto-pendente-drop_stray_wrap)); e, desde `4528b3e`, a pantalla alternativa nova empeza só coas cores do estilo do cursor, coma no ConPTY ([As cores da pantalla alternativa](#as-cores-da-pantalla-alternativa-keep_only_colours)).
 
 **Por que dentro do parser.** A pantalla principal ten que voltar no momento en que o programa deixa a alternativa: a saída que vén despois de `?1049l`, na mesma lectura ou na mesma actualización sincronizada (`?2026`), xa é para ela, e ten que caer nas súas filas, co tamaño novo. `feed` só volta cando o parser leu o bloque enteiro; `vte` garda a saída dunha actualización sincronizada e dálla ao `Handler` dunha vez, cando remata ou cando vence (`end_sync`); e ningún evento de `alacritty_terminal` avisa do cambio de pantalla. Despois de ler, sería tarde. Compróbao a proba `the_output_after_leaving_the_alternate_screen_reaches_the_primary_one`, nos tres casos.
 
@@ -9653,6 +10279,13 @@ Desde a subfase 1.9: o terminal de `alacritty_terminal` coma o ve o parser. O pa
 ```rust
 const WIN32_INPUT_MODE: u16 = 9001;
 
+const ALTERNATE_SCREEN: PrivateMode =
+    PrivateMode::Named(NamedPrivateMode::SwapScreenAndSetRestoreCursor);
+
+const AUTOWRAP: PrivateMode = PrivateMode::Named(NamedPrivateMode::LineWrap);
+
+const SUBSTITUTE: char = '\u{2426}';
+
 pub(super) struct Hooked<'a> {
     pub term: &'a mut Term<Listener>,
     pub primary: &'a mut Option<Grid<Cell>>,
@@ -9660,13 +10293,17 @@ pub(super) struct Hooked<'a> {
     pub titles: &'a mut Titles,
     pub win32_input: &'a mut bool,
     pub written: &'a mut bool,
+    pub run: &'a mut Run,
 }
 ```
 
-- **`Hooked`**: o terminal, a pantalla principal que un cambio de tamaño deixou á parte, desde a revisión do código, se a rexión de desprazamento do programa empeza máis abaixo da primeira fila da pantalla, desde a subfase 3.1, o que o terminal garda do programa, o seu título e os que gardou ([`Titles`](#titles)), desde a 4.1, se o win32-input-mode está activo, e, desde a 5.5, se o programa escribiu un carácter ou un salto de liña, que o terminal esquece en cada marca B, onde empeza a liña de ordes dun *prompt*, coma di o comentario de `written`. Son os campos `term`, `primary`, `region_below_top`, `titles`, `win32_input` e `written_after_prompt` do [`Terminal`](#terminal), prestados mentres le o parser. `feed` e `end_sync` crean un en cada lectura: son seis referencias, sen copiar nada.
-- `'a` é o tempo de vida dos seis préstamos: `Hooked` non pode durar máis ca eles. Os campos son públicos, pero o tipo só se ve no módulo `term` (`pub(super)`).
+- **`Hooked`**: o terminal, a pantalla principal que un cambio de tamaño deixou á parte, desde a revisión do código, se a rexión de desprazamento do programa empeza máis abaixo da primeira fila da pantalla, desde a subfase 3.1, o que o terminal garda do programa, o seu título e os que gardou ([`Titles`](#titles)), desde a 4.1, se o win32-input-mode está activo, desde a 5.5, se o programa escribiu un carácter ou un salto de liña, que o terminal esquece en cada marca B, onde empeza a liña de ordes dun *prompt*, coma di o comentario de `written`, e, desde `da39c21`, a racha de caracteres que escribe a saída, que remata con calquera outra orde, coma di o comentario de `run` ([`Run`](#a-racha-de-caracteres-run)). Son os campos `term`, `primary`, `region_below_top`, `titles`, `win32_input`, `written_after_prompt` e `run` do [`Terminal`](#terminal), prestados mentres le o parser. `feed` e `end_sync` crean un en cada lectura: son sete referencias, sen copiar nada.
+- `'a` é o tempo de vida dos sete préstamos: `Hooked` non pode durar máis ca eles. Os campos son públicos, pero o tipo só se ve no módulo `term` (`pub(super)`).
 - **`WIN32_INPUT_MODE`**, desde a 4.1: o número do modo privado do win32-input-mode, 9001, que `vte` non coñece. Ata a 4.1, a mesma constante estaba no escáner.
-- `Cell`, neste arquivo, é a cela de `alacritty_terminal`. E `Titles` vén do módulo irmán, `title` (`use super::title::Titles;`).
+- **`ALTERNATE_SCREEN`**, desde `5584472`: `?1049`, a pantalla alternativa, que tamén garda e devolve o cursor, coma di o seu comentario. Con ela, `set_private_mode` garda o xogo de caracteres activo da principal, e `unset_private_mode` devólveo; desde `74f9f3c`, se a pantalla non cambia, gardan e devolven o cursor, coma DECSC e DECRC; e, desde `e568496`, o cursor da alternativa empeza sen salto pendente, e, desde `4528b3e`, só coas cores do seu estilo ([`set_private_mode`](#os-métodos-de-handler)).
+- **`AUTOWRAP`**, desde `74f9f3c`: `?7`, o *autowrap*, coma di o seu comentario (`NamedPrivateMode::LineWrap`). Con el, `set_private_mode` quita o salto que `alacritty_terminal` deixa pendente despois dun carácter escrito na última columna sen *autowrap* ([`drop_stray_wrap`](#o-salto-pendente-drop_stray_wrap)); e, desde `7a102e8`, `unset_private_mode` quita calquera, coma o ConPTY ([`?7h` e `?7l`](#os-métodos-de-handler)).
+- **`SUBSTITUTE`**, desde `5584472`: o que mostra o ConPTY para o SUB, ␦ (U+2426), o símbolo do substituto, coma di o seu comentario ([`substitute`](#os-métodos-de-handler)).
+- `Cell`, neste arquivo, é a cela de `alacritty_terminal`. E `Titles` vén do módulo irmán, `title` (`use super::title::Titles;`); e, desde `da39c21`, `Run`, do irmán `cluster`, que se trae con el (`use super::cluster::{self, Run};`).
 
 ### Manter a vista: `view_to_keep` e `keep_view`
 
@@ -9726,6 +10363,49 @@ Desde a revisión do código da subfase 1.9. `alacritty_terminal` garda a rexió
 - **`follow_column_mode`**: DECCOLM (`?3h` e `?3l`) cambiaba o terminal a 132 ou a 80 columnas. `alacritty_terminal` non cambia as columnas, pero borra a pantalla e pon a rexión na pantalla enteira, coma `CSI 1 r`, desde dentro do `Term`, sen pasar polo `Handler`. `matches!` compara o modo co patrón de DECCOLM. Cunha soa fila, `1` non está por riba da última, e `alacritty_terminal` deixa a rexión que había: `follow_region(1, None)` tamén. Atopouno a segunda volta da revisión do código.
 - **A copia segue todos os cambios.** `alacritty_terminal` só cambia a rexión en catro sitios: ao crear o terminal, ao cambiar o seu tamaño, que a pon na pantalla enteira, no reinicio e en `set_scrolling_region`, que tamén chama DECCOLM. Deixar a pantalla alternativa non a cambia. `region_below_top` segue os catro: `false` ao crear o [`Terminal`](#terminal), en [`Terminal::resize`](#o-tamaño-resize) e cando `bring_back_primary` cambia o tamaño, en `reset_state`, e `follow_region` con `set_scrolling_region` e con DECCOLM ([Os métodos de `Handler`](#os-métodos-de-handler)).
 
+### O salto pendente: `drop_stray_wrap`
+
+```rust
+#[inline]
+fn drop_stray_wrap(&mut self) {
+    if !self.term.mode().contains(TermMode::LINE_WRAP) && !self.run.restored_wrap {
+        self.term.grid_mut().cursor.input_needs_wrap = false;
+    }
+}
+```
+
+Desde `7a102e8` ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), decisión 2, decidido contigo, despois do código). **`drop_stray_wrap`** quita o salto de liña que `alacritty_terminal` deixa pendente despois dun carácter escrito na última columna sen *autowrap*, e que o ConPTY non ten, coma di o seu comentario: sen *autowrap*, no ConPTY só está pendente un que devolveron DECRC ou `?1049l`, porque `?7l` quita calquera. Ese, a racha sábeo ([`restored_wrap`](#a-racha-de-caracteres-run)).
+
+- **O salto no ConPTY.** Sen *autowrap*, o ConPTY nunca deixa pendente o salto despois dun carácter: o seu cursor queda na última columna ([`after_last`](#despois-da-última-columna-after_last)). Pero DECSC garda o salto pendente, e DECRC devólveo, tamén sen *autowrap*; e queda ata `?7l`, que o quita ([`ResetDelayEOLWrap`](https://github.com/microsoft/terminal/blob/v1.25.3131.0/src/terminal/adapter/adaptDispatch.cpp#L1799-L1806)), ou ata o carácter seguinte. `alacritty_terminal`, en cambio, déixao pendente despois de calquera carácter escrito na última columna, tamén sen *autowrap*, e DECSC gardaríao.
+- **Onde se chama**: en `save_cursor_position`, antes de que DECSC garde o cursor; en `set_private_mode`, con `?1049h` desde a pantalla principal, antes de deixala, para que `?1049l` non devolva ese salto; e en `set_private_mode` con `?7h`, antes de activar o *autowrap*, co que ese salto levaría o carácter seguinte á fila seguinte ([Os métodos de `Handler`](#os-métodos-de-handler)). Con *autowrap* (`LINE_WRAP`), non fai nada: o salto pendente é coma o do ConPTY.
+- **Ata `7a102e8`**, desde `74f9f3c`, `?7h` quitaba calquera salto pendente sen *autowrap*, tamén o que devolvera DECRC: no ConPTY empaquetado, 120 `x`, DECSC, `?7l`, DECRC, `?7h` e `Y` levan o `Y` á fila seguinte, e meiga escribíao enriba da última columna. Atopouno a sétima revisión independente do código.
+- **Ata `dde719a`**, desde `7a102e8`, `?1049l` lía o salto pendente antes de que [`bring_back_primary`](#a-pantalla-principal-á-parte) devolvese a pantalla principal que un cambio de tamaño na alternativa deixara á parte, da grella baleira que estaba no seu sitio: o salto que devolvía tomábase por un perdido, e `?7h`, DECSC ou `?1049h` quitábano sen *autowrap*. Desde entón, `unset_private_mode` léo despois. O ConPTY consérvao, porque un cambio de tamaño non toca o cursor gardado: no ConPTY empaquetado, 120 `x`, `?1049h`, un cambio de 30 a 40 filas, ou de 30 a 40 e outra vez a 30, `?7l`, `?1049l`, `?7h` e `Y` levan o `Y` á fila seguinte, e meiga escribíao enriba da última columna. Atopouno a oitava revisión independente do código, e compróbao `the_primary_screen_that_a_resize_set_aside_gives_back_its_wrap`.
+
+### As cores da pantalla alternativa: `keep_only_colours`
+
+```rust
+#[inline]
+fn keep_only_colours(&mut self) {
+    for attribute in [
+        Attr::CancelBoldDim,
+        Attr::CancelItalic,
+        Attr::CancelUnderline,
+        Attr::CancelReverse,
+        Attr::CancelHidden,
+        Attr::CancelStrike,
+    ] {
+        <Term<Listener> as Handler>::terminal_attribute(self.term, attribute);
+    }
+    <Term<Listener> as Handler>::set_hyperlink(self.term, None);
+}
+```
+
+Desde `4528b3e` (decidido contigo; a diferenza viña de antes da 8.1). **`keep_only_colours`** déixalle ao cursor só as cores do seu estilo, coma o ConPTY, coma di o seu comentario: o ConPTY fai a pantalla alternativa nova cos atributos cos que borra (`SetStandardErase`), sen os outros atributos do SGR nin a ligazón, pero tamén coa cor dos subliñados.
+
+- **No ConPTY**, a pantalla alternativa nova ([`SCREEN_INFORMATION::_CreateAltBuffer`](https://github.com/microsoft/terminal/blob/v1.25.3131.0/src/host/screenInfo.cpp#L1797-L1837)) leva os atributos cos que borra ([`AdaptDispatch::_GetEraseAttributes`](https://github.com/microsoft/terminal/blob/v1.25.3131.0/src/terminal/adapter/adaptDispatch.cpp#L527-L539)): os do cursor, despois de [`TextAttribute::SetStandardErase`](https://github.com/microsoft/terminal/blob/v1.25.3131.0/src/buffer/out/TextAttribute.cpp#L397-L402), que deixa as cores, a do texto, a do fondo e a dos subliñados, e quita os outros atributos do SGR, coma a negra, a cursiva, o subliñado, o inverso, o oculto ou o riscado, e a ligazón. Tamén con `?1049h` na pantalla alternativa, que fai outra nova; e `?1049l` devolve o estilo que gardou. `alacritty_terminal`, en cambio, copia á alternativa o cursor enteiro da principal.
+- **Como**: chama directamente ao `Handler` do `Term`, coma se o programa escribise o SGR. `terminal_attribute` cancela a negra e a tenue, a cursiva, o subliñado, o inverso, o oculto e o riscado (`Attr::Cancel*`), e `set_hyperlink(None)` quita a ligazón. As cores e a dos subliñados quedan. Chámao `set_private_mode`, despois de `?1049h`, xunto co salto pendente que quita ([Os métodos de `Handler`](#os-métodos-de-handler)); o cursor da principal gárdao todo para `?1049l`.
+- **Medido** no ConPTY empaquetado: o inverso, `?1049h` e `U` escriben o `U` sen inverso, e meiga escribíao inverso ata `4528b3e`. Compróbao `the_alternate_screen_starts_with_only_the_colours_of_the_rendition`.
+
 ### Os métodos de `Handler`
 
 ```rust
@@ -9734,6 +10414,7 @@ macro_rules! pass {
         $(
             #[inline]
             fn $name(&mut self $(, $argument: $type)*) {
+                self.run.end();
                 <Term<Listener> as Handler>::$name(self.term $(, $argument)*);
             }
         )*
@@ -9762,7 +10443,6 @@ impl Handler for Hooked<'_> {
         fn backspace(&mut self);
         fn carriage_return(&mut self);
         fn bell(&mut self);
-        fn substitute(&mut self);
         fn set_horizontal_tabstop(&mut self);
         fn scroll_down(&mut self, rows: usize);
         fn insert_blank_lines(&mut self, count: usize);
@@ -9770,8 +10450,6 @@ impl Handler for Hooked<'_> {
         fn delete_chars(&mut self, count: usize);
         fn move_backward_tabs(&mut self, count: u16);
         fn move_forward_tabs(&mut self, count: u16);
-        fn save_cursor_position(&mut self);
-        fn restore_cursor_position(&mut self);
         fn clear_line(&mut self, mode: LineClearMode);
         fn clear_screen(&mut self, mode: ClearMode);
         fn clear_tabs(&mut self, mode: TabulationClearMode);
@@ -9784,7 +10462,6 @@ impl Handler for Hooked<'_> {
         fn report_private_mode(&mut self, mode: PrivateMode);
         fn set_keypad_application_mode(&mut self);
         fn unset_keypad_application_mode(&mut self);
-        fn set_active_charset(&mut self, index: CharsetIndex);
         fn configure_charset(&mut self, index: CharsetIndex, charset: StandardCharset);
         fn set_color(&mut self, index: usize, color: Rgb);
         fn dynamic_color_sequence(&mut self, prefix: String, index: usize, terminator: &str);
@@ -9807,16 +10484,19 @@ impl Handler for Hooked<'_> {
 
     #[inline]
     fn set_title(&mut self, title: Option<String>) {
+        self.run.end();
         self.titles.set(title);
     }
 
     #[inline]
     fn push_title(&mut self) {
+        self.run.end();
         self.titles.push();
     }
 
     #[inline]
     fn pop_title(&mut self) {
+        self.run.end();
         self.titles.pop();
     }
 
@@ -9824,12 +10504,20 @@ impl Handler for Hooked<'_> {
     fn input(&mut self, c: char) {
         *self.written = true;
         let view = self.view_to_keep(*self.region_below_top);
-        <Term<Listener> as Handler>::input(self.term, c);
+        cluster::write(self.term, self.run, c);
         self.keep_view(view);
     }
 
     #[inline]
+    fn substitute(&mut self) {
+        self.run.end();
+        self.input(SUBSTITUTE);
+        self.run.end();
+    }
+
+    #[inline]
     fn put_tab(&mut self, count: u16) {
+        self.run.end();
         *self.written = true;
         let view = self.view_to_keep(*self.region_below_top);
         <Term<Listener> as Handler>::put_tab(self.term, count);
@@ -9838,6 +10526,7 @@ impl Handler for Hooked<'_> {
 
     #[inline]
     fn linefeed(&mut self) {
+        self.run.end();
         *self.written = true;
         let view = self.view_to_keep(*self.region_below_top);
         <Term<Listener> as Handler>::linefeed(self.term);
@@ -9846,6 +10535,7 @@ impl Handler for Hooked<'_> {
 
     #[inline]
     fn newline(&mut self) {
+        self.run.end();
         *self.written = true;
         let view = self.view_to_keep(*self.region_below_top);
         <Term<Listener> as Handler>::newline(self.term);
@@ -9854,6 +10544,7 @@ impl Handler for Hooked<'_> {
 
     #[inline]
     fn scroll_up(&mut self, rows: usize) {
+        self.run.end();
         let view = self.view_to_keep(*self.region_below_top);
         <Term<Listener> as Handler>::scroll_up(self.term, rows);
         self.keep_view(view);
@@ -9861,6 +10552,7 @@ impl Handler for Hooked<'_> {
 
     #[inline]
     fn delete_lines(&mut self, count: usize) {
+        self.run.end();
         let view = self.view_to_keep(self.term.grid().cursor.point.line.0 != 0);
         <Term<Listener> as Handler>::delete_lines(self.term, count);
         self.keep_view(view);
@@ -9868,13 +10560,50 @@ impl Handler for Hooked<'_> {
 
     #[inline]
     fn set_scrolling_region(&mut self, top: usize, bottom: Option<usize>) {
+        self.run.end();
         <Term<Listener> as Handler>::set_scrolling_region(self.term, top, bottom);
         self.follow_region(top, bottom);
     }
 
     #[inline]
+    fn save_cursor_position(&mut self) {
+        self.run.end();
+        self.drop_stray_wrap();
+        let alternate = self.term.mode().contains(TermMode::ALT_SCREEN);
+        self.run.save_charset(alternate);
+        <Term<Listener> as Handler>::save_cursor_position(self.term);
+    }
+
+    #[inline]
+    fn restore_cursor_position(&mut self) {
+        self.run.end();
+        let alternate = self.term.mode().contains(TermMode::ALT_SCREEN);
+        <Term<Listener> as Handler>::restore_cursor_position(self.term);
+        let charset = self.run.restore_charset(alternate);
+        <Term<Listener> as Handler>::set_active_charset(self.term, charset);
+        self.run.restored_wrap = self.term.grid().cursor.input_needs_wrap;
+    }
+
+    #[inline]
     fn set_private_mode(&mut self, mode: PrivateMode) {
+        self.run.end();
+        if mode == ALTERNATE_SCREEN {
+            if self.term.mode().contains(TermMode::ALT_SCREEN) {
+                self.save_cursor_position();
+                <Term<Listener> as Handler>::clear_screen(self.term, ClearMode::All);
+            } else {
+                self.drop_stray_wrap();
+                self.run.save_charset(false);
+            }
+        }
+        if mode == AUTOWRAP {
+            self.drop_stray_wrap();
+        }
         <Term<Listener> as Handler>::set_private_mode(self.term, mode);
+        if mode == ALTERNATE_SCREEN {
+            self.term.grid_mut().cursor.input_needs_wrap = false;
+            self.keep_only_colours();
+        }
         self.follow_column_mode(mode);
         if mode == PrivateMode::Unknown(WIN32_INPUT_MODE) {
             *self.win32_input = true;
@@ -9883,7 +10612,19 @@ impl Handler for Hooked<'_> {
 
     #[inline]
     fn unset_private_mode(&mut self, mode: PrivateMode) {
+        self.run.end();
+        let alternate = self.term.mode().contains(TermMode::ALT_SCREEN);
+        if mode == ALTERNATE_SCREEN && !alternate {
+            self.restore_cursor_position();
+        }
         <Term<Listener> as Handler>::unset_private_mode(self.term, mode);
+        if mode == ALTERNATE_SCREEN && alternate {
+            let charset = self.run.restore_charset(false);
+            <Term<Listener> as Handler>::set_active_charset(self.term, charset);
+        }
+        if mode == AUTOWRAP {
+            self.term.grid_mut().cursor.input_needs_wrap = false;
+        }
         self.follow_column_mode(mode);
         if mode == PrivateMode::Unknown(WIN32_INPUT_MODE) {
             *self.win32_input = false;
@@ -9894,10 +10635,22 @@ impl Handler for Hooked<'_> {
         {
             *self.region_below_top = false;
         }
+        if mode == ALTERNATE_SCREEN && alternate {
+            self.run.restored_wrap = self.term.grid().cursor.input_needs_wrap;
+        }
+    }
+
+    #[inline]
+    fn set_active_charset(&mut self, index: CharsetIndex) {
+        self.run.end();
+        self.run.set_charset(index);
+        <Term<Listener> as Handler>::set_active_charset(self.term, index);
     }
 
     #[inline]
     fn reset_state(&mut self) {
+        self.run.end();
+        self.run.reset_charsets();
         <Term<Listener> as Handler>::reset_state(self.term);
         *self.region_below_top = false;
         *self.win32_input = false;
@@ -9909,21 +10662,500 @@ impl Handler for Hooked<'_> {
 }
 ```
 
-- **`pass!`**, unha macro declarativa (`macro_rules!`), escribe os métodos que só lle pasan a orde ao `Term`: recibe as súas firmas, coma no trait, e escribe cada un cun corpo que chama ao mesmo método do `Term`, cos mesmos argumentos. `$name:ident` e `$argument:ident` recollen identificadores, `$type:ty` un tipo, e `$( … )*` repítese para cada método e para cada argumento.
+- **`pass!`**, unha macro declarativa (`macro_rules!`), escribe os métodos que só lle pasan a orde ao `Term`: recibe as súas firmas, coma no trait, e escribe cada un cun corpo que chama ao mesmo método do `Term`, cos mesmos argumentos. `$name:ident` e `$argument:ident` recollen identificadores, `$type:ty` un tipo, e `$( … )*` repítese para cada método e para cada argumento. Desde `da39c21`, cada un remata antes a racha de caracteres (`self.run.end()`), coma di agora o seu comentario.
 - `<Term<Listener> as Handler>::$name(self.term …)` chama ao método do trait `Handler` do `Term` coa sintaxe completa, que non deixa dúbida de cal é. `self.term` xa é unha referencia mutábel ao `Term`.
 - `#[inline]` suxírelle ao compilador que meta cada método no sitio da chamada: o parser é xenérico no seu `Handler`, e así pasar polo `Hooked` non ten por que engadir unha chamada.
-- **Todos os métodos.** Os 71 métodos de `Handler` en `vte` 0.15.0 teñen unha implementación por defecto que non fai nada. Se unha versión nova engadise outro, `Hooked` usaría esa, e a orde non chegaría ao `Term`, sen ningún erro. O *lint* de Clippy `missing_trait_methods`, do grupo *restriction*, que non está activo por defecto, avisa de cada método dun trait que unha implementación non escribe; co nivel `deny`, só neste `impl`, é un erro, e a CI falla ([Tecnoloxías › *Lints*](../tecnoloxias.md#7-lints-rustc-e-clippy)). `pass!` escribe 58 deles, e os outros trece fan algo máis; ata a subfase 3.1, 61 e dez.
+- **Todos os métodos.** Os 71 métodos de `Handler` en `vte` 0.15.0 teñen unha implementación por defecto que non fai nada. Se unha versión nova engadise outro, `Hooked` usaría esa, e a orde non chegaría ao `Term`, sen ningún erro. O *lint* de Clippy `missing_trait_methods`, do grupo *restriction*, que non está activo por defecto, avisa de cada método dun trait que unha implementación non escribe; co nivel `deny`, só neste `impl`, é un erro, e a CI falla ([Tecnoloxías › *Lints*](../tecnoloxias.md#7-lints-rustc-e-clippy)). `pass!` escribe 54 deles, e os outros dezasete fan algo máis; ata `5584472`, 57 e catorce; ata `da39c21`, 58 e trece; e ata a subfase 3.1, 61 e dez.
+- **A racha de caracteres**, desde `da39c21`: todos os métodos menos `input` rematan a racha que segue [`cluster::write`](#a-racha-de-caracteres-run), os de `pass!` e os outros na súa primeira liña: coma no ConPTY, calquera orde da saída que non é un carácter, coma unha cor, un movemento do cursor, un título ou un salto de liña, remata a racha. A racha remata tamén en cada lectura ([`feed`](#terminal)). As ordes que `alacritty_terminal` non usa nunca chegan eiquí, e non a rematan: un límite ([O límite das rachas](#a-racha-de-caracteres-run)).
 - **`set_title`, `push_title` e `pop_title`**, desde a subfase 3.1: OSC 0 e OSC 2, `CSI 22 t` e `CSI 23 t` ([Tecnoloxías › Os títulos da tab](../tecnoloxias.md#65-os-títulos-da-tab)). Non van ao `Term`, senón aos títulos do terminal: [`set`](#o-título-current-e-set), [`push` e `pop`](#os-gardados-push-e-pop) de `Titles`, que deciden tamén se o título cambia ([ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md), decisión 2). `vte` dálle a `set_title` o texto do OSC sen os espazos dos extremos, e chama a `push_title` e `pop_title` sen o segundo número da secuencia. Ata a 3.1, `pass!` pasáballos ao `Term`, que gardaba o título e ata 4096 gardados, e avisaba con `Title` ou `ResetTitle` ([Os eventos](#os-eventos-pending-e-listener)); e o seu reinicio baleirábaos sen avisar.
-- **`input`, `put_tab`, `linefeed`, `newline` e `scroll_up`**, desde a revisión do código: as ordes que desprazan a rexión de desprazamento cara arriba, desde a súa primeira fila. Un carácter despois da última columna pasa á fila seguinte (`input`), e tamén un tabulador (`put_tab`); ao final da rexión, iso despráza, coma unha liña nova (`linefeed`, que fan LF, VT, FF, `ESC D` e `ESC E`). `newline` é unha liña nova e, no modo `LNM`, un retorno de carro, pero o parser de `vte` 0.15 non o chama. E `CSI n S` despraza a rexión `n` filas (`scroll_up`). Se a rexión empeza máis abaixo da primeira fila da pantalla (`region_below_top`), a vista queda onde estaba ([Manter a vista](#manter-a-vista-view_to_keep-e-keep_view)).
+- **`input`, `put_tab`, `linefeed`, `newline` e `scroll_up`**, desde a revisión do código: as ordes que desprazan a rexión de desprazamento cara arriba, desde a súa primeira fila. Un carácter despois da última columna pasa á fila seguinte (`input`), e tamén un tabulador (`put_tab`); ao final da rexión, iso despráza, coma unha liña nova (`linefeed`, que fan LF, VT, FF, `ESC D` e `ESC E`). `newline` é unha liña nova e, no modo `LNM`, un retorno de carro, pero o parser de `vte` 0.15 non o chama: NEL, `ESC E`, vai a `linefeed` e a `carriage_return`. Por iso é equivalente o mutante de `newline` que deixou vivo `cargo mutants` co código desde `737dbdb`. E `CSI n S` despraza a rexión `n` filas (`scroll_up`). Se a rexión empeza máis abaixo da primeira fila da pantalla (`region_below_top`), a vista queda onde estaba ([Manter a vista](#manter-a-vista-view_to_keep-e-keep_view)).
+- **Os grafemas**, desde a subfase 8.1: `input` xa non lle pasa o carácter ao `Term`, coma di o seu comentario: dállo a [`cluster::write`](#escribir-un-carácter-write), que o xunta co grafema da cela de antes do cursor, ou empeza un, coas celas que lle dá o ConPTY, e, desde `da39c21`, na racha que segue (`self.run`); e é este quen chama a `Term::input`, co carácter ou cun substituto, cando escribe un grafema novo ou un que medra. A vista e o escrito despois do *prompt* séguense igual ca antes. Por iso o arquivo trae o submódulo irmán `cluster`: desde `da39c21`, con `use super::cluster::{self, Run};`, e ata entón, en `use super::{Listener, cluster, resize};`. `put_tab`, en cambio, segue indo ao `Term`: un tabulador só move o cursor, e a cela onde empeza vese en branco, coma un espazo na consola.
+- **`substitute`**, desde `5584472`: o SUB (0x1A), que o ConPTY mostra coma ␦ (`SUBSTITUTE`), nunha racha súa, coma di o seu comentario: remata a racha de antes, escribe ␦ con `input`, para que conten coma un carácter o escrito despois do *prompt* e a vista do historial, e remata outra vez a racha. ␦ xúntase cun carácter *prepend* de antes, coma calquera outro; e, dentro dunha secuencia, o SUB remátaa, e mostra ␦: `ESC [ 3`, SUB e `1m` deixan `␦1m`. Ata `5584472` ía en `pass!`, e `alacritty_terminal`, coma desde a fase 1, non mostraba nada: o carácter seguinte ía unha columna antes ca o cursor do ConPTY.
 - **O que escribe o programa despois do *prompt***, desde a subfase 5.5: `input`, `put_tab`, `linefeed` e `newline` poñen `written` en `true`, antes de nada, coma din os comentarios do campo e do terminal: un carácter, un tabulador ou un salto de liña. Así, o que se teclea no *prompt*, que a shell escribe, e o que a shell escribe nel, tocan a liña; un modo, unha cor, un título ou o cursor que volta ao mesmo sitio, non. Borrar o tecleado tampouco a deixa sen tocar: `written` queda en `true` ata a seguinte marca B, onde o pon en `false` [`feed`](#terminal). Mover o cursor non é escribir, pero tamén toca a liña: o terminal compara o cursor co da marca ([`prompt_untouched`](#terminal)).
 - **`delete_lines`** (`CSI n M`) borra `n` filas desde a do cursor e sobe as de debaixo, dentro da rexión: despraza desde a fila do cursor. Se non é a primeira da pantalla, non entra nada no historial, aínda que a rexión empece arriba, e a vista queda onde estaba. `cursor.point.line.0` é a fila do cursor na pantalla, desde 0.
 - **`set_scrolling_region`** (`ESC [ superior ; inferior r`) pásalle a orde ao `Term`, e [`follow_region`](#seguir-a-rexión-follow_region-e-follow_column_mode) segue a rexión nova.
 - **`set_private_mode`** e **`unset_private_mode`**, con DECCOLM (`?3h` e `?3l`), seguen tamén a rexión que pon o `Term` ([`follow_column_mode`](#seguir-a-rexión-follow_region-e-follow_column_mode)).
+- **O xogo de caracteres co cursor**, desde `5584472`: o ConPTY garda co cursor o xogo de caracteres activo, un por pantalla, e devólveo, coma din os comentarios; `alacritty_terminal` só garda co seu cursor os xogos de cada índice (`cursor.charsets`), e o seu `active_charset`, privado, non. Así, `save_cursor_position`, con DECSC (`ESC 7`) e `CSI s`, gárdao na racha, no sitio da pantalla onde está o cursor (`save_charset`); e `restore_cursor_position`, con DECRC (`ESC 8`) e `CSI u`, devolve o dese sitio (`restore_charset`) e dállo tamén a `alacritty_terminal` con `Term::set_active_charset`, que mapea os caracteres con el. `?1049h` garda o da principal, coma DECSC, se non estaba xa na alternativa (`ALTERNATE_SCREEN`); e `?1049l`, se estaba nela, devólveo despois de voltar á principal, coma DECRC. Cada pantalla ten o seu, e un reinicio devolve G0 aos dous. Só `?1049` o garda e o devolve, e non outro modo privado: desde `d7bb399`, polo que atopou `cargo mutants`, compróbano `?25h` entre DECSC e DECRC e `?25l` na alternativa (`a_character_set_maps_a_character_before_it_is_measured`). Ata `5584472`, `save_cursor_position` e `restore_cursor_position` ían en `pass!`.
+- **O cursor en cada `?1049`**, desde `74f9f3c`, coma din os comentarios: o ConPTY garda o cursor en cada `?1049h`, coma DECSC, tamén se xa está na pantalla alternativa, no sitio dela; e devólveo en cada `?1049l`, coma DECRC, tamén se xa está na principal: a posición, os atributos e os xogos de caracteres. `alacritty_terminal` non fai nada se a pantalla non cambia. Así, `set_private_mode`, con `?1049h` na alternativa, chama a `save_cursor_position`; e `unset_private_mode`, con `?1049l` na principal, antes de pasarlle a orde ao `Term`, chama a `restore_cursor_position`, que devolve tamén a posición, que meiga tampouco devolvía antes da 8.1. Medido no ConPTY empaquetado: `AB`, DECSC, `ESC ) 0`, SO, `CD`, `?1049l` e `q` deixan `ABqD`, co cursor na columna 3, e meiga deixaba `ABCD─`, co cursor na 5; e `?1049h`, `ESC ) 0`, SO, `?1049h`, SI, DECRC e `q`, `─`. Atopouno a sexta revisión independente do código. E, desde `7a102e8`, `restore_cursor_position`, e `?1049l` ao deixar a alternativa, apuntan na racha se o cursor que devolven ten o salto pendente (`restored_wrap`), que no ConPTY queda tamén sen *autowrap*; `?1049l`, desde `dde719a`, despois de que volte a principal que un cambio de tamaño deixase á parte ([O salto pendente](#o-salto-pendente-drop_stray_wrap)).
+- **A pantalla alternativa, sen salto pendente**, desde `e568496` (decidido contigo; atopárono as medidas do ConPTY despois da sétima revisión independente do código), coma di o comentario de `set_private_mode`: o ConPTY dálle á pantalla alternativa un cursor no mesmo sitio, pero sen salto pendente; e `?1049h` na alternativa fai outra nova, baleira, co cursor no seu sitio e sen salto pendente. `alacritty_terminal`, en cambio, copia o cursor da principal co seu salto, e na alternativa non fai nada. Así, despois de `?1049h`, `set_private_mode` quita o salto do cursor da alternativa; e, se xa estaba nela, despois de gardar o cursor, coma DECSC, borra a pantalla (`clear_screen(ClearMode::All)`), coma o ConPTY. A principal garda o seu salto para `?1049l`. Medido no ConPTY empaquetado: 120 `x`, `?1049h` e `Y` deixan o `Y` na última columna da mesma fila, e meiga levábao á seguinte; e `?1049h`, CUP, `QQ`, `?1049h` e `Z` borran o `QQ`, e deixan o `Z` onde estaba o cursor. A diferenza viña de antes da 8.1. Compróbao a proba `the_alternate_screen_starts_with_no_wrap_pending`. E, desde `4528b3e`, despois de `?1049h`, o cursor da alternativa só garda as cores do seu estilo, coma no ConPTY ([`keep_only_colours`](#as-cores-da-pantalla-alternativa-keep_only_colours)).
+- **`?7h` e `?7l`**, desde `74f9f3c` e `7a102e8`, coma din os comentarios de `set_private_mode` e `unset_private_mode`: sen *autowrap*, o ConPTY nunca deixa pendente o salto despois dun carácter escrito na última columna, e `?7l` quita calquera; pero o que devolven DECRC ou `?1049l` queda, tamén sen *autowrap*, ata `?7l` ou o carácter seguinte. `alacritty_terminal`, en cambio, déixao pendente despois de calquera carácter escrito na última columna, tamén sen *autowrap*, e despois de `?7h` o carácter seguinte pasaba á fila seguinte. Así, `set_private_mode`, con `?7h`, quita antes só ese ([`drop_stray_wrap`](#o-salto-pendente-drop_stray_wrap)); e `unset_private_mode`, con `?7l`, despois de pasarlle a orde ao `Term`, quita calquera (`input_needs_wrap = false`). Medido no ConPTY empaquetado: `?7l`, 120 `x`, `?7h` e `Y` deixan o `Y` na última columna, e tamén 120 `x` con *autowrap*, `?7l`, `?7h` e `Y`; pero 120 `x`, DECSC, `?7l`, DECRC, `?7h` e `Y`, na fila seguinte. O primeiro era así desde a fase 1, e atopouno a sexta revisión independente do código. En `74f9f3c`, `?7h` quitaba calquera salto pendente sen *autowrap*, tamén o devolto, e atopouno a sétima. Compróbano os dez casos de `?7h` de `without_autowrap_a_run_that_starts_on_the_last_column_joins_the_cell_before_it`.
 - **O win32-input-mode**, desde a subfase 4.1: despois de pasarlle a orde ao `Term`, que ignora os modos que non coñece, `set_private_mode` actívao con `?9001h`, e `unset_private_mode` desactívao con `?9001l`. `vte` dálle `PrivateMode::Unknown(9001)`, porque non o coñece, e chama a estes métodos unha vez por cada parámetro dunha secuencia privada que remata en `h` ou en `l`, co seu primeiro número: `?1004;9001h` activa os dous modos, `?9001:1h` activa este, e `?1:9001h`, non. Unha secuencia sen `?`, con outra marca, con outro byte intermedio ou con máis de 32 números non chega eiquí. Compróbano as cinco probas do win32-input-mode de [`tests.rs`](#cratesmeiga-coresrctermtestsrs), tamén coa saída que escribe o ConPTY ao arrancar, partida en todas as posicións.
-- **`unset_private_mode`**: despois de que o `Term` desactive o modo, se xa non está na pantalla alternativa e hai unha principal á parte, devólvea con [`bring_back_primary`](#a-pantalla-principal-á-parte), que lle dá o tamaño do terminal. Só pasa con `?1049l`, o único modo co que `alacritty_terminal` deixa a pantalla alternativa. `take` colle a principal e deixa `None` no seu sitio. Se o tamaño da principal cambia, a rexión volta ser a pantalla enteira.
-- **`reset_state`**: o reinicio (`ESC c`) de `alacritty_terminal` deixa tamén a pantalla alternativa e baleira a principal, co seu historial, e a rexión volta ser a pantalla enteira. Se a principal estaba á parte, o reinicio baleirou a grella que ocupaba o seu sitio: entón a principal á parte vaise, e [`new_primary`](#a-pantalla-principal-á-parte) pon unha nova, con historial. Desde a subfase 3.1, o título e os gardados quedan, coma di o seu comentario: coma no Windows Terminal, en xterm e en Kitty, e coma o título da consola do ConPTY ([ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md), decisións 1 e 3). `reset_state` non toca os `titles`, e `alacritty_terminal` só baleira os seus, que xa non usa ninguén. Compróbao a proba `a_reset_keeps_the_title_and_the_saved_ones`, tamén coa principal á parte e dentro dunha actualización sincronizada. Desde a 4.1, apaga tamén o win32-input-mode, coma todos os modos, na orde da saída: despois de `?9001h` e `ESC c`, na mesma lectura ou noutra, está apagado, e o ConPTY actívao outra vez despois do reinicio. `ESC ( c`, que escolle un xogo de caracteres, non é un reinicio, e non chega eiquí; `ESC`, os bytes dun `á`, que `vte` ignora despois dun ESC, e `c`, si. Desde a 5.5, pon tamén `written` en `true`, coma di agora o seu comentario: a liña de ordes do último *prompt* xa non está onde estaba, nin baleira, e o explorador agarda o *prompt* seguinte.
+- **`unset_private_mode`**: despois de que o `Term` desactive o modo, se xa non está na pantalla alternativa e hai unha principal á parte, devólvea con [`bring_back_primary`](#a-pantalla-principal-á-parte), que lle dá o tamaño do terminal. Só pasa con `?1049l`, o único modo co que `alacritty_terminal` deixa a pantalla alternativa. `take` colle a principal e deixa `None` no seu sitio. Se o tamaño da principal cambia, a rexión volta ser a pantalla enteira. E só despois, desde `dde719a`, `?1049l` le o salto pendente do cursor da principal, que xa voltou (`restored_wrap`).
+- **`set_active_charset`**, desde `da39c21`: SI e SO escollen o xogo de caracteres activo, G0 ou G1, que mapea os caracteres, coma os gráficos especiais de DEC, que fan `─` dun `q`. `vte` só o chama con eles: o seu comentario dicía tamén `ESC n` ata `75e2b9d`. `alacritty_terminal` gárdao para si (o seu `active_charset` é privado), e por iso este método, que ata entón estaba en `pass!`, gárdao na racha (`set_charset`) antes de pasarlle a orde ao `Term`, coma di o seu comentario: [`cluster::write`](#escribir-un-carácter-write) precisa del para mapear cada carácter antes de medilo, coma o ConPTY. Os xogos de cada índice, en cambio, si se ven (`cursor.charsets`).
+- **`reset_state`**: o reinicio (`ESC c`) de `alacritty_terminal` deixa tamén a pantalla alternativa e baleira a principal, co seu historial, e a rexión volta ser a pantalla enteira. Se a principal estaba á parte, o reinicio baleirou a grella que ocupaba o seu sitio: entón a principal á parte vaise, e [`new_primary`](#a-pantalla-principal-á-parte) pon unha nova, con historial. Desde a subfase 3.1, o título e os gardados quedan, coma di o seu comentario: coma no Windows Terminal, en xterm e en Kitty, e coma o título da consola do ConPTY ([ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md), decisións 1 e 3). `reset_state` non toca os `titles`, e `alacritty_terminal` só baleira os seus, que xa non usa ninguén. Compróbao a proba `a_reset_keeps_the_title_and_the_saved_ones`, tamén coa principal á parte e dentro dunha actualización sincronizada. Desde a 4.1, apaga tamén o win32-input-mode, coma todos os modos, na orde da saída: despois de `?9001h` e `ESC c`, na mesma lectura ou noutra, está apagado, e o ConPTY actívao outra vez despois do reinicio. `ESC ( c`, que escolle un xogo de caracteres, non é un reinicio, e non chega eiquí; `ESC`, os bytes dun `á`, que `vte` ignora despois dun ESC, e `c`, si. Desde a 5.5, pon tamén `written` en `true`, coma di agora o seu comentario: a liña de ordes do último *prompt* xa non está onde estaba, nin baleira, e o explorador agarda o *prompt* seguinte. E, desde `da39c21`, o xogo de caracteres activo volta ser G0, coma no `Term`, e, desde `5584472`, tamén o que gardou o cursor en cada pantalla (`reset_charsets`), coma di o comentario. DECSTR (`CSI ! p`), o reinicio suave, tamén o devolve a G0 no ConPTY, pero `vte` 0.15 non a le: un límite.
 - `if … && let Some(primary) = self.primary.take() && resize::bring_back_primary(…)` encadea condicións e un `if let` (*let chains*, da edición 2024): cada unha só se avalía se se cumpre a anterior, así que `take` só se chama fóra da pantalla alternativa, e `bring_back_primary` só se hai unha principal á parte.
-- Un programa que activa a pantalla alternativa estando xa nela (`?1049h` dúas veces) non cambia nada en `alacritty_terminal`: a principal segue á parte ata que o programa volta a ela ([ADR 0016 › Consecuencias](../adr/0016-o-historial-o-tamano-e-o-zoom.md#consecuencias)).
+- Un programa que activa a pantalla alternativa estando xa nela (`?1049h` dúas veces) non cambia nada en `alacritty_terminal`: a principal segue á parte ata que o programa volta a ela ([ADR 0016 › Consecuencias](../adr/0016-o-historial-o-tamano-e-o-zoom.md#consecuencias)). Desde `74f9f3c`, o `Hooked` garda entón o cursor, coma DECSC, coma o ConPTY; e, desde `e568496`, borra despois a pantalla, coma o ConPTY, que fai outra nova ([O cursor en cada `?1049`](#os-métodos-de-handler)).
+
+## `crates/meiga-core/src/term/cluster.rs`
+
+Desde a subfase 8.1: **os grafemas da saída**, cada un nas celas que lle dá o ConPTY ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), decisións 2 e 8; [Tecnoloxías › Os grafemas e os emoji en cor](../tecnoloxias.md#88-os-grafemas-e-os-emoji-en-cor)). `alacritty_terminal` mide cada carácter só, con `unicode-width`, e pon os que non teñen ancho na cela de antes do cursor, sen movelo ([`Term::input`](https://github.com/alacritty/alacritty/blob/94e7c8874e526b1e67b349d9ba30ddf81669119e/alacritty_terminal/src/term/mod.rs#L1062-L1138), en `term/mod.rs`): 👍🏽 ocupa catro celas, as do polgar e as do ton de pel, e ❤️, unha. O ConPTY dálles dúas a cada un, e move así o seu cursor: o programa escribe o que segue onde o ConPTY ten o cursor, e meiga tense que mover igual, ou o texto queda noutro sitio. Este submódulo escribe os caracteres da saída coma a consola do ConPTY ([`_replaceTextUnicode`](https://github.com/microsoft/terminal/blob/v1.25.3131.0/src/buffer/out/Row.cpp#L672-L750), en `Row.cpp` do Windows Terminal), na grella de `alacritty_terminal`, que segue gardando as celas: chámao [`Hooked::input`](#os-métodos-de-handler) por cada carácter. Ata a 7.3, `input` dáballe o carácter a `Term::input`. Cada cela garda así o seu grafema enteiro, ata un límite ([`join`](#xuntar-co-grafema-de-antes-join)): o primeiro carácter, no seu sitio, e os demais nos seus caracteres sen ancho (`zerowidth`), que [`copy_row`](#os-axudantes) xunta nun [`Grapheme`](#o-grafema-dunha-cela-grapheme). E, desde `da39c21`, escribe a saída coma a consola, unha racha de caracteres imprimíbeis cada vez, entre dúas accións da saída ([`Run`](#a-racha-de-caracteres-run)); e, desde `5584472`, tamén sen *autowrap*, coma a consola, que deixa o cursor na última columna ([`after_last`](#despois-da-última-columna-after_last)).
+
+```rust
+//! The cells of each grapheme cluster that the program writes, as ConPTY
+//! measures them in its mode of graphemes (ADR 0052): `alacritty_terminal`
+//! measures each character on its own, with `unicode-width`, and puts the
+//! ones without width on the cell before.
+//!
+//! As the console of ConPTY (Windows Terminal, `src/buffer/out/Row.cpp`,
+//! `_replaceTextUnicode`), a character joins the cluster of the cell before
+//! the cursor, in the same row, if the rules of [`crate::grapheme`] join
+//! them: it goes to the characters without width of that cell, and if the
+//! cluster grows to two cells, the cluster is written again from its cell,
+//! as a wide character. Otherwise it starts a cluster, which takes the
+//! cells that ConPTY gives it, also when `alacritty_terminal` would give it
+//! others. And as the console writes the text, a run of printable
+//! characters at a time ([`Run`]), the ASCII at the start of a run, or of
+//! its part in a row, does not look at the cell before. Without autowrap,
+//! the cursor of the console stays on the last column, and a part of a run
+//! that starts there looks at the cell before that column.
+
+use alacritty_terminal::grid::{Dimensions, Grid};
+use alacritty_terminal::index::{Column, Point};
+use alacritty_terminal::term::cell::{Cell, Flags};
+use alacritty_terminal::term::{Term, TermMode};
+use alacritty_terminal::vte::ansi::{CharsetIndex, Handler};
+use unicode_width::UnicodeWidthChar;
+
+use super::Listener;
+use crate::grapheme::{self, Cluster};
+use crate::text::MAX_CLUSTER;
+
+const NARROW: char = '\u{c0}';
+const WIDE: char = '\u{3000}';
+
+const DELETE: char = '\u{7f}';
+```
+
+- **O comentario do módulo** (`//!`) di o mesmo ca o parágrafo de enriba: as celas de cada grafema que escribe o programa son as do ConPTY no seu modo de grafemas; e, coma a consola do ConPTY, un carácter xúntase co grafema da cela de antes do cursor, na mesma fila, se as regras de [`grapheme`](#cratesmeiga-coresrcgraphemers) os xuntan: vai aos caracteres sen ancho desa cela, e, se o grafema medra a dúas celas, escríbese outra vez desde a súa cela, coma un carácter ancho. Se non, empeza un grafema, coas celas do ConPTY, tamén cando `alacritty_terminal` lle daría outras. E, desde `da39c21`, que coma a consola escribe o texto unha racha de caracteres imprimíbeis cada vez, o ASCII do principio dunha racha, ou da súa parte nunha fila, non mira a cela de antes; e, desde `5584472`, que sen *autowrap* o cursor da consola queda na última columna, e unha parte dunha racha que empeza alí mira a cela de antes desa columna.
+- **Un submódulo privado** de `term` (`mod cluster;`), coma `handler` e `resize`: usa os tipos de `alacritty_terminal`, que non saen da fachada. `use` trae del `Dimensions`, as columnas da grella, e, desde `e47c3ab`, `Grid`, a grella, a que mira [`before_cursor`](#a-cela-de-antes-do-cursor-before_cursor-e-after_prepended); `Column` e `Point`, as celas; `Flags`, as metades dos anchos e, desde `4e1ded2`, os estilos; desde `4e1ded2` tamén, `Cell`, o tipo das celas, as que cambian [`restyle`](#as-cores-e-os-estilos-do-grafema-restyle) e [`set_joined`](#despois-do-límite-replaces_last-e-set_joined); `Term` e `TermMode`, o modo de inserción e, desde `5584472`, o *autowrap* (`LINE_WRAP`), que mira [`after_last`](#despois-da-última-columna-after_last); `Handler`, o *trait* co que chama a `input` e a `delete_chars` do `Term`; e, desde `da39c21`, `CharsetIndex`, o índice do xogo de caracteres activo, de G0 a G3, que garda [`Run`](#a-racha-de-caracteres-run). E `UnicodeWidthChar`, o ancho que lle dá `alacritty_terminal` a un carácter, de `unicode-width`; `Listener`, o do terminal ([Os eventos](#os-eventos-pending-e-listener)); `Cluster`, o grafema que se mide, e, desde `eb8202f`, o módulo `grapheme`, para `adds_width` ([`grapheme.rs`](#o-grafema-que-chega-cluster)) e, desde `e47c3ab`, para as clases que mira ([As clases que mira o terminal](#as-clases-que-mira-o-terminal-joins_only_prepended-is_prepended-e-is_regional_indicator)); e `MAX_CLUSTER`, os caracteres que garda unha cela ([`text.rs`](#os-límites-max_clusters-max_cluster-first_cluster-e-generations)).
+- **`NARROW` e `WIDE`**: os substitutos, coma di o seu comentario: caracteres que `alacritty_terminal` mide coma unha cela e coma dúas, `À` (U+00C0) e o espazo ideográfico (U+3000), que meiga escribe no lugar dun carácter que este mediría doutro xeito ca o ConPTY, e que cambia por el despois de escrito. Non son de ASCII, porque un xogo de caracteres coma os gráficos especiais de DEC (`ESC ( 0`) cambia os de ASCII ao escribilos, e o substituto non estaría na súa cela.
+- **`DELETE`**, desde `da39c21`: DEL (U+007F), que o ConPTY tira, sen cela, e que remata a racha onde chega, coma di o seu comentario ([`AdaptDispatch::Print`](https://github.com/microsoft/terminal/blob/v1.25.3131.0/src/terminal/adapter/adaptDispatch.cpp#L62-L73), no Windows Terminal); despois pásallo a meiga, e `vte` dállo a `input` coma un carácter. Ata a 7.3, `Term::input` ignorábao, porque `unicode-width` non lle dá ancho; desde a 8.1 ata `da39c21`, ocupaba unha cela, cun substituto: `ab`, DEL e `c` deixaban o `c` unha columna despois ca no ConPTY.
+
+**Por que substitutos.** En `alacritty_terminal`, só `Term::input` mide anchos: escribe un carácter ancho nas súas dúas metades, cos *flags* `WIDE_CHAR` e `WIDE_CHAR_SPACER`, e vai á fila seguinte se non cabe; e eses *flags* din despois o ancho en todo o resto, coma a copia, a selección, o cambio de tamaño ou borrar e inserir caracteres. Escribir as celas a man repetiría todo iso; cun substituto que `alacritty_terminal` mide coma o ConPTY, faino el coma sempre, e meiga só cambia o carácter da cela.
+
+### A racha de caracteres: `Run`
+
+```rust
+#[derive(Debug, Default)]
+pub(super) struct Run {
+    on: bool,
+    ascii: bool,
+    charset: CharsetIndex,
+    saved: [CharsetIndex; 2],
+    pub(super) restored_wrap: bool,
+}
+
+impl Run {
+    #[inline]
+    pub(super) fn end(&mut self) {
+        self.on = false;
+    }
+
+    pub(super) fn set_charset(&mut self, charset: CharsetIndex) {
+        self.charset = charset;
+    }
+
+    pub(super) fn save_charset(&mut self, alternate: bool) {
+        self.saved[usize::from(alternate)] = self.charset;
+    }
+
+    pub(super) fn restore_charset(&mut self, alternate: bool) -> CharsetIndex {
+        self.charset = self.saved[usize::from(alternate)];
+        self.charset
+    }
+
+    pub(super) fn reset_charsets(&mut self) {
+        self.charset = CharsetIndex::default();
+        self.saved = [CharsetIndex::default(); 2];
+    }
+}
+```
+
+Desde `da39c21` ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), decisión 2, decidido contigo, despois do código). **`Run`**: a racha de caracteres imprimíbeis que está escribindo a saída, coma os escribe o Windows Terminal nas súas filas, coma di o seu comentario: calquera outra acción da saída que chega ao terminal, e cada lectura, a rematan; as que `alacritty_terminal` non usa, coma NUL ou unha secuencia que non coñece, nunca chegan, e non a rematan. O ConPTY escribe cada racha entre dúas accións da saída, calquera control ou secuencia, por separado ([`AdaptDispatch::_WriteToBuffer`](https://github.com/microsoft/terminal/blob/v1.25.3131.0/src/terminal/adapter/adaptDispatch.cpp#L100-L194)), e iso decide onde van os caracteres:
+
+- **O ASCII do principio dunha racha**, ou da súa parte nunha fila, vai polo camiño rápido de `ROW::ReplaceText`, sen mirar a cela de antes ([`Row.cpp`](https://github.com/microsoft/terminal/blob/v1.25.3131.0/src/buffer/out/Row.cpp#L644-L670)): `ab`, U+0600, `ESC [ 31 m` e `c` ocupan catro celas, porque o `c` empeza outra racha e non se xunta co U+0600; sen a cor, tres. Despois doutro carácter da racha na súa fila, en cambio, o seu ASCII vai coma el, medido coa cela de antes: `éabc` e un acento, en catro columnas, deixan o acento co `c` da última columna.
+- **O ASCII que enche a fila** para alí, e deixa o carácter seguinte da racha para a fila seguinte, aínda que se xuntase co da última columna: en catro columnas, `abce` e un acento deixan o acento só na fila seguinte; con `é` no sitio do `e`, que non é de ASCII, o acento xúntase con el, coma antes.
+- **Unha racha que empeza despois da última columna** empeza na fila seguinte: antes de cada racha, o Windows Terminal fai o salto de liña que quedou pendente. ❤ na última columna, `ESC [ 0 m` e o VS16 deixan o ❤ estreito ao final da fila, e o VS16 só, en dúas celas, na seguinte. Sen *autowrap*, en cambio, o cursor da consola queda na última columna, e a racha empeza alí ([`after_last`](#despois-da-última-columna-after_last)).
+- **Un carácter que non é de ASCII ao principio dunha racha** mira a cela de antes, coma ata entón (`_replaceTextUnicode`): U+0600 e, noutra lectura, `中` ocupan dúas celas; e `e` e, noutra lectura, un acento, unha.
+
+Os campos, coma din os seus comentarios:
+
+- **`on`**: unha racha segue: a última acción foi un carácter.
+- **`ascii`**: os caracteres da racha nesta fila son de ASCII: o ConPTY escríbeos polo camiño rápido, sen mirar a cela de antes, e cando enchen a fila, a racha segue na seguinte.
+- **`charset`**: o xogo de caracteres que mapea os caracteres, que `alacritty_terminal` garda para si ([`set_active_charset`](#os-métodos-de-handler)).
+- **`saved`**, desde `5584472`: o que gardou o cursor en cada pantalla, a principal e a alternativa, coma o garda o ConPTY co cursor (DECSC): o cursor de `alacritty_terminal` só garda os xogos de cada índice.
+- **`restored_wrap`**, desde `7a102e8`, o único público no módulo `term` (`pub(super)`), porque o mira e o pon o [`Hooked`](#o-salto-pendente-drop_stray_wrap): o salto pendente é un que devolveron DECRC ou `?1049l`, coma o ConPTY, e despois del non veu ningún carácter, coma di o seu comentario. Sen *autowrap*, calquera outro é o que deixa `alacritty_terminal` despois dun carácter escrito na última columna, que entón o ConPTY nunca deixa pendente. Unha racha nova esquéceo, en `write`.
+
+E os métodos:
+
+- **`end`** remata a racha, nunha acción que non é un carácter, coma di o seu comentario. Chámana os métodos de [`Hooked`](#os-métodos-de-handler) menos `input`, e `substitute` dúas veces, antes e despois do ␦; `write`, co DEL; e [`feed`](#terminal) e `end_sync`, en cada lectura, coma o Windows Terminal, que remata a súa ao final de cada bloque que le. `#[inline]`, porque se chama en cada orde.
+- **`set_charset`**: o xogo de caracteres que mapea os caracteres de agora en diante, coma di o seu comentario: o de SI ou SO (`set_active_charset`).
+- **`save_charset`**, desde `5584472`: o cursor garda o xogo activo no sitio da pantalla alternativa ou no da principal, coma din o seu comentario e o de `saved`; `usize::from(alternate)` dá 0 ou 1. Chámao `save_cursor_position`, desde `74f9f3c` tamén con `?1049h` na alternativa; e `?1049h` na principal, co sitio da principal ([O xogo de caracteres co cursor](#os-métodos-de-handler)).
+- **`restore_charset`**, desde `5584472`: o cursor devolve o que gardou nese sitio, que mapea os caracteres de agora en diante, e dío, para que o `Hooked` llo dea tamén a `alacritty_terminal`. Chámao `restore_cursor_position`, desde `74f9f3c` tamén con `?1049l` na principal; e `?1049l` na alternativa, co sitio da principal, despois de voltar a ela.
+- **`reset_charsets`**, desde `5584472`: un reinicio: G0 mapea os caracteres, e é o que gardou o cursor de cada pantalla, coma di o seu comentario. Ata entón, `reset_state` facíao con `set_charset`, sen os gardados, que non había.
+- Deriva `Debug` e `Default`: unha racha nova non segue, e mapea con G0 (`CharsetIndex::default()`), tamén nos dous gardados.
+
+**O límite das rachas.** O ConPTY remata unha racha en cada escritura do programa, pero o que lle pasa a meiga non garda onde remata cada escritura: pásalle o texto coma o escribiu o programa, e nada entre dúas escrituras. meiga remata a racha en cada lectura desa saída, coma o Windows Terminal remata a súa ao final de cada bloque que le. Así, cando dúas escrituras chegan nunha lectura, coma as dun programa que escribe rápido, ou unha escritura en dúas lecturas, meiga pode dar outras celas ca o ConPTY, só en dous casos estreitos: un ASCII que empeza unha escritura despois dun carácter *prepend*, coma U+0600, que rematou a de antes (no ConPTY, dúas celas; en meiga, nunha lectura, unha); e un carácter que se xunta cun grafema que rematou a escritura de antes na última columna (o ConPTY lévao á fila seguinte; meiga, nunha lectura, xúntao). Cunha escritura partida en dúas lecturas, ao revés. A proba do ConPTY de `meiga-win` non ten un texto só de U+0600: o seu medidor escribe o `X` nunha escritura súa, e a proba dálle a meiga toda a saída dunha vez, así que alí fallaría ([Código › meiga-win › `tests/conpty.rs`](meiga-win.md#cratesmeiga-wintestsconptyrs)). Ata `da39c21`, meiga supoñía que o ConPTY medía enteiro o texto de cada escritura, e xuntaba un carácter co grafema da última columna despois dun ASCII que enchía a fila, ou despois dunha secuencia, e un ASCII cun *prepend* despois dunha secuencia: o carácter seguinte ía unha columna antes ca o cursor do ConPTY. Atopouno a cuarta revisión independente do código.
+
+**Os outros límites**, decididos contigo:
+
+- **As ordes que non chegan.** Os controis e as secuencias que `alacritty_terminal` non usa nunca chegan ao `Hooked`, así que non rematan a racha; o ConPTY remátaa en calquera C0, DEL, C1 ou ESC (`FindActionableControlCharacter`). Son NUL, ENQ, CAN e os outros C0 que non usa, os C1, `ESC \` só, as secuencias que non coñece, coma un SGR de parámetros que non coñece (`CSI 53 m`), os OSC 133, 7 e 9;9 das shells, DCS, APC, PM e SOS, e REP (`CSI b`), cuxos caracteres, que `vte` repite con `input`, seguen a racha de antes. Só cambian as celas nos mesmos dous casos estreitos: U+0600, NUL e `a` ocupan dúas celas no ConPTY e unha en meiga; e un carácter que se xunta co grafema da última columna. Rematar a racha antes de cada control e de cada ESC, medido no *benchmark* do escáner, subía o tempo do terminal un 78 % con `colours`, un 44 % con `shell-marks.mrec`, un 28 % con `ai-stream.mrec`, un 13 % con `spinner.mrec` e un 10 % con `links`, coa medida máis baixa de cada un ([`benches/scanner.rs`](#cratesmeiga-corebenchesscannerrs)); e non axudaría nas actualizacións sincronizadas.
+- **As actualizacións sincronizadas.** Dentro dunha (`?2026`), `vte` garda as lecturas e dállas todas xuntas ao final, así que a racha non remata entre elas, aínda que si en cada acción que chega a meiga. Un programa que a usa, coma Copilot CLI, adoita escribir cada fotograma nunha escritura, e entón o ConPTY tampouco remata a racha entre as lecturas.
+- **DECSTR** (`CSI ! p`), o reinicio suave, devolve no ConPTY o xogo de caracteres a G0, pero `vte` 0.15 non a le ([`reset_state`](#os-métodos-de-handler)).
+
+### Escribir un carácter: `write`
+
+```rust
+#[inline]
+pub(super) fn write(term: &mut Term<Listener>, run: &mut Run, c: char) {
+    if c == DELETE {
+        run.end();
+        return;
+    }
+    let c = term.grid().cursor.charsets[run.charset].map(c);
+    let ascii = matches!(c, ' '..='~');
+    let last = term.grid().cursor.input_needs_wrap;
+    // A run starts, or goes on after its ASCII filled the row: its first
+    // ASCII characters there go the quick way.
+    let starts = !run.on || (last && run.ascii);
+    if starts {
+        run.on = true;
+        run.ascii = true;
+        run.restored_wrap = false;
+    }
+    if run.ascii && ascii {
+        // One cell, in ConPTY and in `alacritty_terminal`.
+        Handler::input(term, c);
+        return;
+    }
+    run.ascii = false;
+    if starts && last {
+        after_last(term, c);
+        return;
+    }
+    // Most characters only join a cluster that ends in a prepended
+    // character, and such a cluster starts with one.
+    let alone = (ascii || grapheme::joins_only_prepended(c)) && !after_prepended(term, last);
+    if alone || !join(term, c, last) {
+        // After the last column, the run goes on in the next row, its ASCII
+        // the quick way again; or, without autowrap, over the last column,
+        // as a part of its run that starts there.
+        run.ascii = last && ascii;
+        if last && !ascii {
+            after_last(term, c);
+        } else {
+            put(term, c, Cluster::new(c).cells());
+        }
+    }
+}
+```
+
+**`write`** escribe `c` no cursor, coma a consola do ConPTY, na racha `run`, coma di o seu comentario: se se xunta co grafema de antes, xa está ([`join`](#xuntar-co-grafema-de-antes-join)); se non, empeza un grafema, coas celas que lle dá o ConPTY a `c` só ([`put`](#un-grafema-novo-put-e-put_in_place_of)). Chámao [`Hooked::input`](#os-métodos-de-handler), coa racha do terminal, e segue a vista do historial e o escrito despois do *prompt* coma ata agora. Paso a paso:
+
+1. **DEL**, desde `da39c21`: non escribe nada, e remata a racha ([`DELETE`](#cratesmeiga-coresrctermclusterrs)).
+2. **O xogo de caracteres**, desde `da39c21`: `c` mapéase co xogo activo da racha (`cursor.charsets[run.charset]`) antes de medilo, coma no ConPTY: baixo os gráficos especiais de DEC (`ESC ( 0`), `q` é `─`, que non é de ASCII, e un acento xúntase con el na última columna. Ata entón, un carácter que se xuntaba cun grafema gardábase sen mapear, `q` e non `─`. `alacritty_terminal` mapea outra vez ao escribir, e un carácter xa mapeado queda igual.
+3. **A racha**: empeza unha (`starts`) se non seguía ningunha, ou segue despois de que o seu ASCII enchese a fila (`last && run.ascii`), coma di o comentario; entón os seus primeiros caracteres de ASCII alí van polo camiño rápido (`run.ascii`). `last` di se o cursor está despois da última columna, esperando (`input_needs_wrap`); ata `5584472` chamábase `pending`. Desde `7a102e8`, a racha que empeza esquece tamén o salto que devolveron DECRC ou `?1049l` (`restored_wrap`): despois dun carácter, o salto pendente xa non é ese.
+4. **Un de ASCII imprimíbel**, do espazo a `~`, mentres a racha só leva ASCII nesta fila, vai directo a `alacritty_terminal` (`Handler::input`): ocupa unha cela no ConPTY e nel, coma di o comentario, sen mirar a cela de antes; e, despois da última columna, `alacritty_terminal` lévao á fila seguinte, ou, sen *autowrap*, escríbeo enriba da última columna, coma o ConPTY.
+5. **Se non**, a racha xa non vai só con ASCII nesta fila. Se empeza despois da última columna (`starts && last`), `c` vai a [`after_last`](#despois-da-última-columna-after_last): á fila seguinte, onde nada se xunta; ou, sen *autowrap*, ao grafema da cela de antes da última columna, ou enriba desta.
+6. **Os demais** van polo atallo de `e47c3ab` ou miran as regras ([`join`](#xuntar-co-grafema-de-antes-join)), coa cela de antes do cursor, ou, despois da última columna, coa do cursor mesmo (`last`). Se non se xuntan, empezan un grafema, coma di o comentario: despois da última columna, a racha segue na fila seguinte, co seu ASCII outra vez polo camiño rápido, se `c` é de ASCII (`run.ascii = last && ascii`); ou, sen *autowrap*, enriba da última columna, coma unha parte da súa racha que empeza alí. Por iso, despois da última columna, un carácter que non é de ASCII vai a `after_last` (`last && !ascii`), que, sen *autowrap*, mira antes a cela de antes desa columna; e os demais, a [`put`](#un-grafema-novo-put-e-put_in_place_of).
+
+- **O atallo para a maior parte do texto**, desde `e47c3ab` ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), decisión 2, decidido contigo, despois do código): coma di o comentario, a maioría dos caracteres só se xuntan cun grafema que remata nun carácter *prepend*, e un grafema así empeza por un ([As clases que mira o terminal](#as-clases-que-mira-o-terminal-joins_only_prepended-is_prepended-e-is_regional_indicator)). Un ASCII que non vai polo camiño rápido da racha, ou un carácter da clase da maioría (`grapheme::joins_only_prepended`), coma as letras, as cifras, o CJK ou as liñas dos cadros, vai só (`alone`) se o grafema da cela de antes do cursor non empeza por un *prepend* ([`after_prepended`](#a-cela-de-antes-do-cursor-before_cursor-e-after_prepended)): empeza un grafema, coas celas que lle dá o ConPTY, sen mirar as regras. Os demais, e tamén eses despois dun grafema que empeza por un *prepend*, van a `join`: un acento, un ZWJ, un VS16 ou un emoji miran sempre as regras. A proba de mutación do código desde `737dbdb` deixou vivos tres mutantes que mandan a `join` caracteres que o atallo escribe sen as regras, e a do código de `5584472`, dous: son equivalentes, porque `join` dá o mesmo.
+- **O que custa.** Ata `e47c3ab`, cada carácter pasaba por `join`, que só se saltaba as regras se `c` e o carácter da cela de antes eran de ASCII, e a cela non tiña nada máis (`extra`); e despois medíase `c`, coas táboas e con `unicode-width`, para escribilo (`put`). No *benchmark* do escáner, o tempo do terminal co texto ASCII subía así, fronte a `main` (a 7.3), entre un 40 e un 70 %; cos atallos, arredor dun quinto ([`benches/scanner.rs`](#cratesmeiga-corebenchesscannerrs)). Desde `da39c21`, o ASCII da racha xa nin le a cela de antes, e o tempo segue un 14 % por riba de `main` co código final, polo mínimo: o que queda non vén da medida, senón de como o compilador xunta este código co de `alacritty_terminal` no bucle do parser. Cun `write` que só ten o atallo, e o resto morto, sobe arredor dun 3 %; e dúas maneiras de reorganizalo, cunha soa chamada a `Handler::input` ou co camiño lento fóra de liña, non o melloraron.
+- `#[inline]` suxírelle ao compilador que meta o código de `write` en `Hooked::input`, que a chama por cada carácter, sen chamada; e o de `before_cursor` e `after_prepended`, no de `write`. `after_last`, que só se chama despois da última columna, non o leva. `matches!` di se `c` casa co patrón, o rango do espazo a `~`.
+
+### Despois da última columna: `after_last`
+
+```rust
+fn after_last(term: &mut Term<Listener>, c: char) {
+    if term.mode().contains(TermMode::LINE_WRAP) || !join(term, c, false) {
+        put(term, c, Cluster::new(c).cells());
+    }
+}
+```
+
+Desde `5584472` ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), decisión 2, decidido contigo, despois da quinta revisión independente do código). **`after_last`** escribe `c`, que non é de ASCII, despois da última columna, onde empeza unha parte da súa racha, coma o ConPTY, coma di o seu comentario: na fila seguinte, onde nada se xunta; ou, sen *autowrap* (sen `LINE_WRAP`), enriba da última columna, agás se o colle o grafema da cela de antes desa columna, que o ConPTY mira coma a cela de antes do seu cursor, que queda na última columna. Chámao [`write`](#escribir-un-carácter-write), cando unha racha empeza alí, ou cando un carácter que non é de ASCII non se xunta co grafema da última columna.
+
+- **Con *autowrap***, coma ata entón, `put`: `alacritty_terminal` leva `c` á fila seguinte, e alí empeza un grafema.
+- **Sen *autowrap*** (`CSI ? 7 l`), o ConPTY non deixa pendente o salto de liña: o seu cursor queda na última columna, e a parte dunha racha que empeza alí, unha racha nova, ou despois dun ASCII que chegou a ela, ou dun grafema que non cabía, escríbese alí outra vez ([`AdaptDispatch::_WriteToBuffer`](https://github.com/microsoft/terminal/blob/v1.25.3131.0/src/terminal/adapter/adaptDispatch.cpp#L100-L194)). O seu ASCII do principio vai enriba da última columna polo camiño rápido, en `write`. Un carácter que non é de ASCII mira antes a cela de antes da última columna (`join(term, c, false)`, [`before_cursor`](#a-cela-de-antes-do-cursor-before_cursor-e-after_prepended)), e xúntase co seu grafema, que pode medrar a dúas celas enriba da última columna ([`widen`](#escribir-outra-vez-un-ancho-widen)), ou, se non, vai enriba dela (`put`); e un ancho que non cabe pérdese, coma en `alacritty_terminal` ([`put_in_place_of`](#un-grafema-novo-put-e-put_in_place_of)). Un carácter do mesmo grafema ca o escrito na última columna, na mesma racha, xúntase con el, en `write`. E, desde `74f9f3c`, `?7h` quita o salto que `alacritty_terminal` deixa pendente despois dun carácter escrito alí sen *autowrap*: o seguinte vai enriba da última columna, coma no ConPTY; desde `7a102e8`, só ese, e non o que devolveron DECRC ou `?1049l`, que no ConPTY queda ([O salto pendente](#o-salto-pendente-drop_stray_wrap)).
+- **Medido no ConPTY empaquetado**, en 120 columnas, con `?7l` e 119 `x`: `a` e un acento deixan o `x` co acento na columna 118 e o `a` na 119; `é` e un acento, nunha escritura, o `é` co acento na 119; `é`, `ESC [ 0 m` e o acento, o `x` co acento na 118 e o `é` na 119; `é`, `X` e un acento, o `x` co acento e o `X`; `a`, un acento e `Y`, o `x` co acento e o `Y`; `ab`, o `b`; e `a` e `é`, o `é`. Con 118 `x`, U+0600, `ESC [ 0 m`, `a`, `ESC [ 0 m` e `ü`, o U+0600 co `ü` na 118 e o `a` na 119; con 119 `x` e `中`, o `中` pérdese; con 118 `x`, `中` e un acento, con `ESC [ 0 m` ou sen el, o `中` co acento; e cun `x` e un ZWJ na penúltima columna, `a` e 🛑, o `x` co ZWJ e o 🛑 nas dúas últimas columnas, sen o `a`, e con *autowrap*, o 🛑 na fila seguinte. O cursor queda sempre na columna 119. `without_autowrap_a_run_that_starts_on_the_last_column_joins_the_cell_before_it` proba os mesmos casos en catro columnas.
+- **Ata `5584472`**, desde `da39c21`, meiga mandaba eses caracteres á fila seguinte, coma con *autowrap*, e `alacritty_terminal`, sen *autowrap*, escribíaos enriba da última columna: un acento despois dun `a` na última columna ocupaba o seu sitio. Foi unha regresión de `da39c21`: antes, o `a` quedaba co acento.
+
+**Os límites sen *autowrap***, decididos contigo despois da sexta revisión independente do código. Nos dous, o cursor queda na mesma columna ca o do ConPTY, e só cambia o que mostran as celas do final da fila:
+
+- **Un grafema ancho que non cabe na última columna.** O ConPTY tírao enteiro, tamén os caracteres que se lle xuntarían, e deixa esa cela en branco, coas cores de agora; meiga deixa o que había nela, porque `alacritty_terminal` tira alí un carácter ancho e garda o vello ([`widen`](#escribir-outra-vez-un-ancho-widen) e [`put_in_place_of`](#un-grafema-novo-put-e-put_in_place_of)). Con 119 `x`, ❤ e o VS16, o ConPTY empaquetado deixa a última cela en branco, e meiga, o ❤. E se o grafema empeza por un ASCII, coma `#` e o VS16 despois dun `é` ao final dunha fila, o ConPTY deixa o `#` só na última columna e xunta o VS16 á cela de antes, que medra e ocupa as dúas últimas columnas; meiga mostra o `é` e o `#`. Cun ancho coma `中`, era así desde a fase 1.
+- **Unha parte dunha racha que empeza na última columna, sobre a metade dereita dun ancho.** O ConPTY xúntaa só á primeira unidade de UTF-16 dese grafema, e despois escribe un espazo enriba del, un fallo do ConPTY mesmo: con 😀 e un acento, deixa unha cela estreita e outra en branco. meiga deixa o 😀 co acento, nas dúas celas.
+
+### A cela de antes do cursor: `before_cursor` e `after_prepended`
+
+```rust
+#[inline]
+fn before_cursor(grid: &Grid<Cell>, on_last: bool) -> Option<Point> {
+    let cursor = grid.cursor.point;
+    let mut column = if on_last {
+        cursor.column.0
+    } else {
+        cursor.column.0.checked_sub(1)?
+    };
+    let row = &grid[cursor.line];
+    if column > 0
+        && row[Column(column)].flags.contains(Flags::WIDE_CHAR_SPACER)
+        && row[Column(column - 1)].flags.contains(Flags::WIDE_CHAR)
+    {
+        column -= 1;
+    }
+    Some(Point::new(cursor.line, Column(column)))
+}
+
+#[inline]
+fn after_prepended(term: &Term<Listener>, on_last: bool) -> bool {
+    let grid = term.grid();
+    before_cursor(grid, on_last).is_some_and(|point| {
+        let c = grid[point].c;
+        !c.is_ascii() && grapheme::is_prepended(c)
+    })
+}
+```
+
+Desde `e47c3ab`, que sacou `before_cursor` de `join`, onde estaba desde a 8.1, para usala tamén en `after_prepended`. **`before_cursor`** di onde está a cela co grafema ao que pode xuntarse o carácter do cursor, coma di o seu comentario:
+
+1. **A cela de antes**: a da columna anterior á do cursor; ou, `on_last`, a do cursor mesmo, despois da última columna, onde o cursor queda esperando (`input_needs_wrap`). Na primeira columna non hai ningunha (`checked_sub` e `?` dan `None`): coma no ConPTY, un grafema nunca pasa dunha fila a outra.
+2. **Na metade dereita dun ancho**, a súa metade esquerda: o grafema dun ancho está nela, coma en `alacritty_terminal`.
+
+- **`on_last`**, desde `5584472`: ata entón, `before_cursor` miraba ela mesma se o cursor esperaba despois da última columna (`input_needs_wrap`); desde entón dío quen a chama. `write` pásalle `last`, que é iso mesmo; e [`after_last`](#despois-da-última-columna-after_last), sen *autowrap*, `false`, para mirar a cela de antes da última columna co cursor esperando nela.
+- **Despois da última columna**, a cela de antes é a do cursor, coma di o comentario: o ConPTY mide enteiro un grafema antes de escribilo, así que un carácter da mesma racha xúntase co grafema da última columna. Despois, o cursor segue na última columna, esperando (`a_character_that_joins_the_last_column_leaves_the_cursor_there`; e, cun carácter que só se xunta cun *prepend*, `most_characters_join_only_a_cluster_that_ends_in_a_prepended_one`). Un carácter que empeza unha racha, ou que vén despois dun ASCII que encheu a fila, vai á fila seguinte, coma no ConPTY: lévao alí [`write`](#escribir-un-carácter-write), con `after_last`, sen mirar ese grafema, coma di tamén o comentario desde `da39c21`; e sen *autowrap*, coma di desde `5584472`, mira a cela de antes da última columna, coma o ConPTY, cuxo cursor queda na última columna. Ata entón, o comentario dicía que o ConPTY medía enteiro o texto de cada escritura do programa, e que un carácter que chegase noutra escritura iría á fila seguinte, cousa que meiga non podía saber; desde `da39c21`, as escrituras quedan no límite das rachas ([`Run`](#a-racha-de-caracteres-run)).
+
+**`after_prepended`** di se o grafema da cela de antes do cursor, a de `before_cursor` co mesmo `on_last`, empeza por un carácter *prepend*, coma U+0600, coma di o seu comentario: só un grafema así pode rematar nun, porque un *prepend* só se xunta con outro. Mira só o primeiro carácter da cela, `c`, e non os que se lle xuntaron, no seu `extra`. `!c.is_ascii()` sáltase a busca nas táboas para os de ASCII, que nunca son *prepend*; e sen cela de antes, na primeira columna, `is_some_and` dá `false`.
+
+### Xuntar co grafema de antes: `join`
+
+```rust
+fn join(term: &mut Term<Listener>, c: char, on_last: bool) -> bool {
+    let grid = term.grid();
+    let Some(start) = before_cursor(grid, on_last) else {
+        return false;
+    };
+    let cell = &grid[start];
+    // A tab is blank in the console.
+    let base = if cell.c == '\t' { ' ' } else { cell.c };
+    let mut cluster = Cluster::new(base);
+    let joined = cell.zerowidth().unwrap_or_default();
+    for &before in joined {
+        cluster.add(before);
+    }
+    if !cluster.push(c) {
+        return false;
+    }
+    let wide = cell.flags.contains(Flags::WIDE_CHAR);
+    let replaced = replaces_last(base, joined, c);
+    if cluster.cells() == 2 && !wide {
+        widen(term, start, replaced, c);
+    } else {
+        let target = &mut term.grid_mut()[start];
+        if replaced {
+            let mut kept = target.zerowidth().unwrap_or_default().to_vec();
+            kept.pop();
+            kept.push(c);
+            set_joined(target, &kept);
+        } else {
+            target.push_zerowidth(c);
+        }
+        let cells = usize::from(cluster.cells());
+        place_after(term, start, cells);
+    }
+    true
+}
+```
+
+**`join`** engade `c` ao grafema da cela de antes do cursor ([`before_cursor`](#a-cela-de-antes-do-cursor-before_cursor-e-after_prepended)), se as regras os xuntan, e move o cursor despois do grafema; e di se o fixo, coma di o seu comentario. Paso a paso:
+
+1. **A cela de antes**, a que di `before_cursor`, co `on_last` de quen a chama: `write` pásalle `last`, e [`after_last`](#despois-da-última-columna-after_last), `false`, desde `5584472`. Na primeira columna non hai ningunha, e `c` empeza un grafema.
+2. **O grafema da cela**, medido outra vez: o seu carácter, un tabulador coma un espazo, porque na consola está en branco, coma di o comentario, e os sen ancho que se lle xuntaron (`zerowidth`). `Cluster` non garda os caracteres, e a cela si. Desde `036778a`, cada un vai con [`Cluster::add`](#o-grafema-que-chega-cluster), que o suma tamén se as regras non o xuntan co de antes: despois do límite, a cela pode gardar un carácter sen o que o xuntou, coma un 🛑 sen o ZWJ de antes.
+3. **Se `c` non se xunta**, `false`: `write` empeza outro grafema, ou, se `c` non é de ASCII e o cursor está despois da última columna, pásao a `after_last`, que, sen *autowrap*, mira aínda a cela de antes desa columna.
+4. **Se se xunta**, e o grafema medra a dúas celas nunha cela estreita, escríbese outra vez coma un ancho ([`widen`](#escribir-outra-vez-un-ancho-widen)). Se non, `c` vai aos caracteres sen ancho da cela (`push_zerowidth`), ou, despois do límite, ao sitio do último, se [`replaces_last`](#despois-do-límite-replaces_last-e-set_joined) o di (`replaced`): `alacritty_terminal` non deixa quitar ningún, así que [`set_joined`](#despois-do-límite-replaces_last-e-set_joined) pon outra vez na cela os de antes sen o último, e `c`. Despois, o cursor vai detrás do grafema ([`place_after`](#despois-do-grafema-place_after)): unha columna despois dunha cela estreita, ou dúas despois dun ancho.
+
+- **O límite** ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), decisión 8, decidido contigo, despois do código): unha cela garda e debuxa os primeiros `MAX_CLUSTER` caracteres do seu grafema, contando o primeiro; despois deles, só garda os que o fan máis ancho, dous como moito, e o último, ou os dous últimos se son unha parella de indicadores rexionais ([`replaces_last`](#despois-do-límite-replaces_last-e-set_joined)), sen debuxalos ([`Grapheme::new`](#o-grafema-dunha-cela-grapheme)): 36 como moito. `c` gárdase sempre, despois dos outros ou no sitio do último. Así o grafema, medido outra vez desde a súa cela cando chega o carácter seguinte, ten o ancho que lle dá o ConPTY, que conta todos os seus caracteres, e xúntase con el coma no ConPTY, que mira o carácter de antes. Un `e` con 40 acentos e `x` deixa na cela os 32 primeiros e o último acento, e mostra os 32 primeiros; un ❤ con 40 acentos e un VS16 ao final ocupa dúas celas, co VS16 gardado, pero sen debuxar (`a_cluster_keeps_at_most_its_first_characters`); e cada grafema de `past_its_limit_a_cluster_measures_and_joins_as_in_conpty` ocupa as celas que lle dá o ConPTY empaquetado. `alacritty_terminal` gardaría todos, sen límite.
+- **Ata `eb8202f`**, despois dos 32 non se gardaba ningún, aínda que contaba para o ancho ao chegar: un ❤ con 40 acentos e o VS16 pasaba a ancho, pero a súa cela non tiña o VS16, e cun acento máis medíase outra vez estreito; o cursor voltaba á súa metade dereita, e o carácter seguinte ía unha columna antes ca no ConPTY. E un acento ao principio dunha fila, con 40 acentos máis e dous visarga (U+0903, un signo do devanágari de ancho 1), ocupaba unha cela, e no ConPTY, dúas. Atopouno a revisión independente do código.
+- **Ata `036778a`**, despois dos 32 só se gardaban os que o facían máis ancho, e non os sen ancho que deciden se o carácter seguinte se xunta: un ZWJ, que xunta o pictograma seguinte, e un *linker* índico, coma o virama do devanágari (U+094D), que xunta a consoante seguinte. No ConPTY empaquetado, un `e` con 40 acentos, un ZWJ e 🛑 ocupa dúas celas, e en meiga ocupaba tres, porque o 🛑 empezaba outro grafema; cun ❤ e o VS16 antes do ZWJ, catro; e cun virama e unha consoante dúas veces, tres. Atopouno a segunda revisión independente do código.
+- **Ata `e47c3ab`**, `join` saía sen mirar as regras se `c` e o carácter da cela eran de ASCII e a cela non tiña nada máis (`extra`, onde `alacritty_terminal` garda os caracteres sen ancho, a cor do subliñado e a ligazón). Desde entón, iso e máis faino o atallo de [`write`](#escribir-un-carácter-write), antes de chegar eiquí.
+- **Ata `36bcd33`**, nun grafema xa ancho, o segundo indicador rexional dunha parella ocupaba o sitio do primeiro, e un terceiro xuntábase con el ([`replaces_last`](#despois-do-límite-replaces_last-e-set_joined)).
+- **Unha cela en branco** tamén ten grafema: un acento que chega despois dun espazo ou dun tabulador xúntase coa cela de antes do cursor, que mostra o espazo co acento (`a_character_without_width_joins_the_blank_before_it`).
+- `let Some(start) = before_cursor(grid, on_last) else { return false; };` (*let-else*) sae da función se non hai cela de antes. `zerowidth().unwrap_or_default()` dá unha porción baleira se a cela non ten caracteres sen ancho.
+
+### Despois do límite: `replaces_last` e `set_joined`
+
+```rust
+fn replaces_last(base: char, joined: &[char], c: char) -> bool {
+    let Some((&last, before)) = joined.split_last() else {
+        return false;
+    };
+    if before.len() < MAX_CLUSTER - 1
+        || (grapheme::is_regional_indicator(last) && grapheme::is_regional_indicator(c))
+    {
+        return false;
+    }
+    let mut cluster = Cluster::new(base);
+    for &c in before {
+        cluster.add(c);
+    }
+    cluster.cells() == 2 || !grapheme::adds_width(last)
+}
+
+fn set_joined(cell: &mut Cell, joined: &[char]) {
+    let (underline, hyperlink) = (cell.underline_color(), cell.hyperlink());
+    cell.extra = None;
+    for &c in joined {
+        cell.push_zerowidth(c);
+    }
+    cell.set_underline_color(underline);
+    cell.set_hyperlink(hyperlink);
+}
+```
+
+Desde `036778a` ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), decisión 8, decidido contigo, despois do código). **`replaces_last`** di se `c`, que se xunta co grafema dunha cela, ocupa o sitio do último de `joined`, os caracteres que garda a cela despois do seu `base`, coma di o seu comentario. Ata `36bcd33` non recibía `c`:
+
+- **Ata o límite**, a cela gárdaos todos: sen caracteres, ou con menos de `MAX_CLUSTER − 1` antes do último, `false`, e `c` vai despois deles. A cela garda así os 32 primeiros e un máis, o último.
+- **Despois**, só os que fan máis ancho un grafema estreito, dous como moito, porque o segundo xa o fai ancho, e o último, que ocupa o sitio do de antes se este non o fixo máis ancho. `replaces_last` mide outra vez o grafema sen o último, con [`add`](#o-grafema-que-chega-cluster): se xa ocupa dúas celas, ou se o último non lle suma ancho (`grapheme::adds_width`), o último non o fixo máis ancho, e `c` vai no seu sitio. Se o fixo, quédase, e `c` vai despois del.
+- **Unha parella de indicadores rexionais**, desde `36bcd33` (decidido contigo, despois do código): un indicador nunca ocupa o sitio do de antes, co que fai parella, coma di o comentario. O ConPTY mira o carácter de antes, e, despois dunha parella, o estado das súas regras, que xuntan os indicadores de dous en dous: medido outra vez desde a cela, o grafema ten que acabar nos dous, para que un terceiro empece outro grafema. Ata entón, nun grafema xa ancho, o segundo ocupaba o sitio do primeiro, e un terceiro xuntábase con el: con dous U+0D4E, 30 U+0600 e tres indicadores, o cursor do ConPTY empaquetado queda na columna 3, e o de meiga quedaba na 2, e o carácter seguinte ía unha columna antes. Só pasa despois de 32 caracteres *prepend* ou máis, dous deles con ancho: ademais doutro indicador, son os únicos cos que se xunta un. Atopouno a terceira revisión independente do código. O primeiro dunha parella, en cambio, ocupa o sitio do último, coma calquera carácter que non fai máis ancho o grafema: con 40 U+0600 e un indicador, a cela garda os 32 primeiros e o indicador, coma mira desde `75e2b9d`, polo que atopou `cargo mutants`, `past_its_limit_a_cluster_measures_and_joins_as_in_conpty`.
+- **36 como moito**: os 32 primeiros, os dous que o fan máis ancho e o último, ou os dous últimos dunha parella de indicadores. Con eses dous que o fan máis ancho, o grafema xa ocupa dúas celas, e o último substitúese sempre, agás se fai parella.
+- **Por que o último**, coma di o comentario: medido outra vez desde a súa cela cando chega o carácter seguinte, o grafema ten o ancho que lle dá o ConPTY, e xúntase con el coma no ConPTY, que mira o carácter de antes. Un ZWJ ao final xunta o pictograma seguinte, e un virama, a consoante seguinte.
+- `split_last` dá o último e os de antes, ou `None` cunha porción baleira, e o *let-else* sae con `false`.
+
+**`set_joined`** pon `joined` coma os caracteres de `cell` despois do primeiro, que garda a súa cor dos subliñados e a súa ligazón, coma di o seu comentario. `alacritty_terminal` só deixa engadir caracteres sen ancho a unha cela, con `push_zerowidth`, e os campos de [`CellExtra`](https://github.com/alacritty/alacritty/blob/94e7c8874e526b1e67b349d9ba30ddf81669119e/alacritty_terminal/src/term/cell.rs#L125-L129), onde os garda, son privados: para cambiar o último, `set_joined` baleira o `extra` da cela e engade outra vez os caracteres, e despois a cor dos subliñados e a ligazón, que tamén estaban nel.
+
+### Escribir outra vez un ancho: `widen`
+
+```rust
+fn widen(term: &mut Term<Listener>, start: Point, replaced: bool, c: char) {
+    let cell = term.grid()[start].clone();
+    let insert = term.mode().contains(TermMode::INSERT);
+    let grid = term.grid_mut();
+    grid.cursor.point = start;
+    grid.cursor.input_needs_wrap = false;
+    // In insert mode, the wide character moves what follows two cells to
+    // the right: without the cell that it replaces, one.
+    if insert {
+        Handler::delete_chars(term, 1);
+    }
+    // Written with the template of the cursor, as any wide character, so
+    // that what writing it clears, as a row that scrolls in, takes the
+    // colours of now.
+    let Some(at) = put_in_place_of(term, cell.c, WIDE) else {
+        return;
+    };
+    let grid = term.grid_mut();
+    restyle(&mut grid[Point::new(at.line, at.column + 1)], &cell);
+    let target = &mut grid[at];
+    restyle(target, &cell);
+    let joined = cell.zerowidth().unwrap_or_default();
+    for &before in &joined[..joined.len() - usize::from(replaced)] {
+        target.push_zerowidth(before);
+    }
+    target.push_zerowidth(c);
+}
+```
+
+**`widen`** escribe outra vez o grafema dunha cela, en `start`, coma un carácter ancho, con `c` engadido, no sitio do seu último carácter se `replaced` ([`replaces_last`](#despois-do-límite-replaces_last-e-set_joined)), coma di o seu comentario: ocupa dúas celas desde alí, ou vai á fila seguinte se non cabe ao final desta, coma calquera ancho. As dúas celas levan as cores e os estilos do grafema, que un carácter que se lle xunta non cambia, coma cando non o fai máis ancho; o Windows Terminal tamén o debuxa con eles, os da súa primeira columna ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), decisión 2). Paso a paso:
+
+1. Copia a cela (`clone`), co seu carácter, os seus caracteres sen ancho, as súas cores e os seus estilos, e leva o cursor a ela, sen a espera da última columna.
+2. **No modo de inserción** (`CSI 4 h`), coma di o comentario, un ancho move o que segue dúas celas á dereita; sen a cela que substitúe, que `delete_chars` quita antes, unha: o grafema medra, e o resto da fila corre só unha cela (`a_cluster_that_grows_in_insert_mode_moves_what_follows_one_cell`).
+3. Escribe o substituto ancho, `WIDE`, coa plantilla do cursor, coma calquera ancho, e pon no seu lugar o carácter da cela ([`put_in_place_of`](#un-grafema-novo-put-e-put_in_place_of)): o que borra ao escribilo, coma unha fila que entra por abaixo, leva as cores de agora, coma di o comentario. Se non cabe ao final da fila, `alacritty_terminal` deixa a última cela en branco (`LEADING_WIDE_CHAR_SPACER`) e escríbeo na fila seguinte (`a_cluster_that_grows_in_the_last_column_goes_to_the_next_row`); sen *autowrap* (`CSI ? 7 l`), non o escribe, e non hai máis que facer: a cela segue co grafema de antes, sen `c`, un límite ([Os límites sen *autowrap*](#despois-da-última-columna-after_last)).
+4. **As cores e os estilos do grafema**: as dúas celas do ancho, a súa e a seguinte (`at.column + 1`), a metade dereita, reciben os da cela vella ([`restyle`](#as-cores-e-os-estilos-do-grafema-restyle)).
+5. Pon na cela nova os caracteres sen ancho da vella, sen o último se `replaced`, e `c`. `replaced` só é certo cando hai algún, así que a resta nunca baixa de cero.
+
+- Despois, o cursor queda onde o deixa `alacritty_terminal`: despois do ancho, ou na súa última cela, esperando, ao final da fila.
+- ❤ e o VS16 dan ❤️ nas dúas celas, co VS16 nos caracteres sen ancho da esquerda. Unha familia, en cambio, xa é ancha co seu primeiro emoji, e o resto dos seus caracteres van á súa cela sen escribila outra vez (`a_cluster_that_grows_to_two_cells_is_written_again_as_a_wide_one`).
+- **As cores e os estilos do grafema**, desde `4e1ded2`. Ata entón, o ancho quedaba coas cores e os estilos da plantilla do cursor, os do carácter que o facía medrar: un ❤ vermello cun VS16 verde, coma os escribe un programa que pinta cada carácter dunha liña dunha cor, quedaba verde; e un ❤ subliñado, cun VS16 sen subliñar, quedaba sen subliñado. O Windows Terminal non lle cambia á primeira columna dun grafema os atributos cando se lle xunta un carácter: póñense desde a columna onde empeza a escritura ([`TextBuffer::Replace`](https://github.com/microsoft/terminal/blob/v1.25.3131.0/src/buffer/out/textBuffer.cpp#L528-L535)), así que só a columna á que medra colle os do carácter novo; e debuxa o glifo coa cor da primeira columna do grafema ([`AtlasEngine.cpp`](https://github.com/microsoft/terminal/blob/v1.25.3131.0/src/renderer/atlas/AtlasEngine.cpp#L1163-L1175)). meiga debuxa cada metade dun ancho coas cores da súa cela, así que, cos atributos coma no Windows Terminal, o glifo dun texto sairía de dúas cores: as dúas levan as da cela que tiña o grafema (`a_cluster_that_grows_to_two_cells_keeps_its_colours_and_styles`).
+- **Despois de escribilo**, desde `2bd664c`. En `4e1ded2`, o cursor escribía o ancho coas cores e os estilos do grafema na súa plantilla (`look`), e `alacritty_terminal` enche coa plantilla do cursor o que borra ao escribir: co grafema na última columna da última fila, a fila que entraba por abaixo levaba o fondo do grafema ([`Grid::scroll_up`](https://github.com/alacritty/alacritty/blob/94e7c8874e526b1e67b349d9ba30ddf81669119e/alacritty_terminal/src/grid/mod.rs#L303-L306)), e o programa, para o que está en branco, nunca a pinta. Atopouno a segunda revisión independente do código. Agora a fila que entra leva as cores do cursor, coma con calquera ancho, e só as dúas celas do ancho levan as do grafema. A mesma proba mirouno ata `da39c21`, cun VS16 despois de `ESC [ 0 m`; desde entón, ese VS16 empeza outra racha, e vai só á fila que entra ([`Run`](#a-racha-de-caracteres-run)).
+
+### As cores e os estilos do grafema: `restyle`
+
+```rust
+fn restyle(target: &mut Cell, cell: &Cell) {
+    let place = Flags::WIDE_CHAR
+        | Flags::WIDE_CHAR_SPACER
+        | Flags::LEADING_WIDE_CHAR_SPACER
+        | Flags::WRAPLINE;
+    target.fg = cell.fg;
+    target.bg = cell.bg;
+    target.flags = (target.flags & place) | cell.flags.difference(place);
+    target.set_underline_color(cell.underline_color());
+    target.set_hyperlink(cell.hyperlink());
+}
+```
+
+Desde `2bd664c`, no lugar de `look`, a plantilla coa que o cursor escribía o ancho desde `4e1ded2`. **`restyle`** dálle a `target` as cores, os estilos, a cor dos subliñados e a ligazón de `cell`, e garda o seu sitio, coma di o seu comentario: se é un ancho ou a metade dereita dun, e se a súa fila segue na seguinte. Chámao [`widen`](#escribir-outra-vez-un-ancho-widen) coas dúas celas do ancho que acaba de escribir.
+
+- **As cores**, a do texto e a do fondo (`fg` e `bg`), tal cal.
+- **Os estilos**: os *flags* de `cell` sen os do sitio (`place`), e os do sitio de `target`, que puxo `alacritty_terminal` ao escribir o ancho: as metades dun ancho (`WIDE_CHAR` e `WIDE_CHAR_SPACER`), a cela en branco ao final dunha fila antes dun ancho que non cupo nela (`LEADING_WIDE_CHAR_SPACER`) e a fila que segue na seguinte (`WRAPLINE`). Os outros son os do SGR, coma a negra, a cursiva, os subliñados ou o inverso. `target.flags & place` deixa só os do sitio, `difference` quita os do sitio dos de `cell`, e `|` xúntaos.
+- **A cor dos subliñados e a ligazón**, que `alacritty_terminal` garda no `extra` da cela, con `set_underline_color` e `set_hyperlink`: as do cursor, coas que se escribiu o substituto, non quedan. Os caracteres sen ancho, que tamén están no `extra`, non os toca: `widen` engade despois os do grafema.
+
+### Despois do grafema: `place_after`
+
+```rust
+fn place_after(term: &mut Term<Listener>, start: Point, cells: usize) {
+    let columns = term.columns();
+    let grid = term.grid_mut();
+    let end = start.column.0 + cells;
+    if end < columns {
+        grid.cursor.point = Point::new(start.line, Column(end));
+        grid.cursor.input_needs_wrap = false;
+    } else {
+        grid.cursor.point = Point::new(start.line, Column(columns - 1));
+        grid.cursor.input_needs_wrap = true;
+    }
+}
+```
+
+**`place_after`** move o cursor despois do grafema de `cells` celas que empeza en `start`, coma o ConPTY, coma di o seu comentario: á columna seguinte, se a hai; e, despois da última, á última, esperando (`input_needs_wrap`), coma o deixa `alacritty_terminal` despois de calquera carácter: o seguinte vai á fila seguinte, agás se se xunta con el. Sen *autowrap*, vai enriba da última columna, agás se se xunta cun grafema ([`after_last`](#despois-da-última-columna-after_last)); e despois dun grafema estreito da cela de antes da última columna, ao que `after_last` xuntou un carácter, o cursor queda na última columna sen esperar, coma o do ConPTY, que queda nela. Sobre a metade dereita dun ancho, o cursor vai despois do ancho (`a_character_on_the_right_half_of_a_wide_one_joins_it`).
+
+### Un grafema novo: `put` e `put_in_place_of`
+
+```rust
+fn put(term: &mut Term<Listener>, c: char, cells: u8) {
+    if c.width() == Some(usize::from(cells)) {
+        Handler::input(term, c);
+    } else {
+        let stand_in = if cells == 2 { WIDE } else { NARROW };
+        put_in_place_of(term, c, stand_in);
+    }
+}
+
+fn put_in_place_of(term: &mut Term<Listener>, c: char, stand_in: char) -> Option<Point> {
+    Handler::input(term, stand_in);
+    let cells = stand_in.width().unwrap_or(1);
+    let grid = term.grid_mut();
+    let cursor = grid.cursor.point;
+    // After the last column, the cursor stays on the last cell of the
+    // character.
+    let back = if grid.cursor.input_needs_wrap {
+        cells - 1
+    } else {
+        cells
+    };
+    let at = Point::new(cursor.line, Column(cursor.column.0.checked_sub(back)?));
+    let cell = &mut grid[at];
+    if cell.c != stand_in {
+        return None;
+    }
+    cell.c = c;
+    Some(at)
+}
+```
+
+**`put`** escribe `c` coma un grafema de `cells` celas, as do ConPTY (`Cluster::cells`), coma di o seu comentario:
+
+- **Se `unicode-width` lle dá as mesmas**, `alacritty_terminal` escríbeo coma sempre (`Handler::input`), co seu xogo de caracteres, o modo de inserción e o paso á fila seguinte: case todo o texto.
+- **Se non**, escribe no seu lugar o substituto que `alacritty_terminal` mide coma o ConPTY, `WIDE` para dúas celas e `NARROW` para unha, e pon `c` na súa cela ([`put_in_place_of`](#un-grafema-novo-put-e-put_in_place_of)). Así ocupa unha cela un carácter sen ancho que empeza un grafema, coma un acento ao principio dunha fila, U+FEFF ou o espazo de ancho cero, que en `alacritty_terminal` irían á cela de antes (`a_character_without_width_that_starts_a_cluster_takes_a_cell`).
+
+**`put_in_place_of`** escribe `stand_in` no cursor, coma `alacritty_terminal` escribe calquera carácter, e pon `c` na súa cela; e di onde, agás se non o escribiu, coma di o seu comentario: un ancho ao final dunha fila sen *autowrap*.
+
+- **A cela do substituto** está detrás do cursor, tantas columnas coma ocupa, `cells`; despois da última columna, o cursor queda na súa última cela, e entón `cells − 1`, coma di o comentario: así un ancho nas dúas últimas celas, ou un estreito na última, coma mira desde `998c307` `a_character_written_in_place_of_another_one_can_end_the_row`. `checked_sub` e `?` dan `None` en vez de baixar de cero.
+- **Se a cela non ten o substituto**, non se escribiu, e `None`: `c` tampouco, coma un ancho que non cabe en `alacritty_terminal`.
+- Só se cambia o carácter da cela (`cell.c = c`): os *flags* das metades e as cores, os do substituto, quedan.
+
+**Probas.** Están en [`term/tests.rs`](#cratesmeiga-coresrctermtestsrs), a través de `feed`, coma as do resto do terminal: dezanove, desde a 8.1, nove delas desde `eb8202f`, `4e1ded2`, `998c307`, `e47c3ab`, `da39c21` e `5584472`, coas celas de cada grafema, tamén con cada carácter nunha lectura súa; o grafema enteiro de cada cela; os que medran, coas súas cores e os seus estilos, tamén na última columna e no modo de inserción; un carácter escrito no lugar dun substituto ao final da fila; o carácter que se xunta coa última columna na mesma racha, e o que vai á fila seguinte despois dun ASCII que a encheu ou nunha racha nova, e o ASCII que vai coma o carácter de antes da súa racha; os caracteres da clase da maioría, que só se xuntan cun grafema que remata nun *prepend*, tamén na última columna, noutra lectura e despois doutra orde; o DEL, que non ocupa ningunha cela e remata a racha; o SUB, que é ␦, nunha racha súa; sen *autowrap*, a racha que empeza na última columna, que mira a cela de antes dela, e o salto pendente, que `?7h` quita e DECRC devolve; o xogo de caracteres, que mapea un carácter antes de medilo, e que o cursor garda e devolve en cada pantalla, tamén en cada `?1049`; o límite, e despois del os caracteres que fan máis ancho o grafema, os que xuntan o seguinte e os indicadores rexionais; os sen ancho, ao principio e despois dun tabulador; e a metade dereita dun ancho. E unha de `meiga-win` dálle a un terminal de meiga o que escribe o ConPTY de verdade con 54 grafemas de todo tipo, catro deles desde `e47c3ab`, con caracteres *prepend* e un *linker* índico, tres desde `da39c21`, con rachas que empezan despois dunha secuencia e un DEL, dous desde `5584472`, co SUB, e once máis longos ca o límite, nove desde `eb8202f`, `036778a` e `36bcd33`, un deles ao principio dunha fila, e mira que o `X` que segue a cada un está na columna do cursor do ConPTY, sen celas en branco antes ([Código › meiga-win › `tests/conpty.rs`](meiga-win.md#cratesmeiga-wintestsconptyrs)): con `Term::input` no sitio de `write`, falla xa no 👍🏽.
+
+**A proba de mutación.** `cargo mutants --in-diff`, co código desde `737dbdb` (`e47c3ab`, `36bcd33` e `da39c21`), fixo 57 mutantes: 50 collidos e 7 sen coller. Catro son equivalentes: tres mandan a `join` caracteres que o atallo de [`write`](#escribir-un-carácter-write) escribe sen as regras, e `join` dá o mesmo; e o outro está en [`Hooked::newline`](#os-métodos-de-handler), que `vte` 0.15 nunca chama. Os outros tres cóllenos desde `75e2b9d` comprobacións novas en tres probas que xa había: o ASCII despois doutro carácter da súa racha na fila, que vai coma el (`after_ascii_that_fills_the_row_or_a_new_run_a_character_goes_to_the_next_row`); un indicador rexional despois do límite, que ocupa o sitio do último, e tres mostras con indicadores despois de 40 U+0600 (`past_its_limit_a_cluster_measures_and_joins_as_in_conpty`); e `CSI M`, que sobe as filas de debaixo do cursor (`the_rows_that_leave_a_region_below_the_top_do_not_move_the_view`) ([Tecnoloxías › A cobertura e os mutantes](../tecnoloxias.md#64-a-cobertura-e-os-mutantes)). Co código de `5584472`, fixo 36: 31 collidos e 5 sen coller. Tres son equivalentes: dous mandan a `join` o que escribe o atallo, coma na anterior; e `last || !ascii`, no canto de `last && !ascii`, en `write`, só cambiaría onde o grafema de antes da última columna collese un carácter que non colleu o da última columna, e as regras nunca o deixan. Os outros dous facían que outro modo privado gardase o xogo de caracteres activo da principal, ou o devolvese na alternativa: cóllenos desde `d7bb399` dous casos novos de `a_character_set_maps_a_character_before_it_is_measured`, `?25h` entre DECSC e DECRC e `?25l` na alternativa.
 
 ## `crates/meiga-core/src/term/title.rs`
 
@@ -10104,7 +11336,7 @@ As trece comprobacións con xanela pasan coa compilación *release* da 3.1, e `c
 
 ## `crates/meiga-core/src/term/screen.rs`
 
-O que mostra o terminal, en tipos de meiga: as celas, as súas cores e estilos, o cursor, a paleta e as celas que cambiaron. Desde a subfase 1.6, a vista do terminal de `meiga.exe` debuxa desde eiquí, sen coñecer `alacritty_terminal` ([Código › meiga › `view.rs`](meiga.md#cratesmeigasrcviewrs)). Desde a 1.8, as celas din tamén se están na selección.
+O que mostra o terminal, en tipos de meiga: as celas, as súas cores e estilos, o cursor, a paleta e as celas que cambiaron. Desde a subfase 1.6, a vista do terminal de `meiga.exe` debuxa desde eiquí, sen coñecer `alacritty_terminal` ([Código › meiga › `view.rs`](meiga.md#cratesmeigasrcviewrs)). Desde a 1.8, as celas din tamén se están na selección. Desde a 8.1, cada cela leva o seu grafema enteiro e a cor dos seus subliñados, e a pantalla lembra de que xeración da táboa dos grafemas son as súas celas ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), decisións 6 e 8).
 
 ```rust
 pub enum Color {
@@ -10129,7 +11361,8 @@ impl Color {
   - **Por que o número, e non a cor.** Se o programa cambia a paleta, o texto que xa está na pantalla cambia de cor, coma no xterm; e as celas son máis pequenas ([ADR 0013](../adr/0013-da-saida-a-pantalla.md)).
 - **`CellFlags`**: os estilos dunha cela, un bit cada un nun `u16`: negra, atenuada, cursiva, cinco subliñados (simple, dobre, ondulado, de puntos e de trazos), riscada, inversa (o texto e o fondo intercambian as cores) e oculta (só se debuxa o fondo). `contains`, `is_empty` e o operador `|` (o trait `BitOr`) chegan para combinalos e preguntar por eles.
   - Desde a subfase 1.8, **`SELECTED`**, o bit 11: a cela está na selección, e o seu fondo ten a cor da selección da paleta, co texto na súa cor ([ADR 0015](../adr/0015-o-rato-a-seleccion-e-o-portapapeis.md)). Non o pon ningún programa: márcao a fachada ao copiar as celas ([`copy_row`](#os-axudantes)). Ir nos estilos fai que unha cela que entra ou sae da selección sexa unha cela que cambiou, sen outro mecanismo.
-- **`Cell`**: unha cela: o carácter (`CellChar`, de [`text.rs`](#cratesmeiga-coresrctextrs)), a cor do texto, a do fondo e os estilos. A cela por defecto (`Default`) é unha cela en branco, coas cores por defecto e sen estilos.
+- **`Cell`**: unha cela: o que mostra (`CellChar`, de [`text.rs`](#cratesmeiga-coresrctextrs), desde a 8.1 cun grafema), a cor do texto, a do fondo, desde a 8.1 a dos subliñados, e os estilos. A cela por defecto (`Default`) é unha cela en branco, coas cores por defecto e sen estilos.
+  - Desde a subfase 8.1, **`underline`**: a cor dos seus subliñados, coma a deu o programa (`SGR 58`), ou `Color::Default`, a do seu texto, se non deu ningunha (`SGR 59`), coma di o seu comentario ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), decisión 6). Vale para os cinco subliñados; o riscado vai sempre na cor do texto. Que cor se debuxa, co inverso, co atenuado e oculta, decídeo a vista ([Código › meiga › `view.rs`](meiga.md#cratesmeigasrcviewrs)). Ata a 7.3, os subliñados ían sempre na cor do texto: a copia non levaba a súa. Vai entre `bg` e `flags`, e dúas celas que só se distinguen nela son distintas: a copia márcaa coma cambiada.
 - **`CursorShape`**: bloque, subliñado, barra vertical, o contorno dun bloque, ou oculto.
 - **`Cursor`**: a fila, a columna, a forma e se pestanexa: por defecto si, salvo que o programa pida un cursor fixo. meiga só o fai pestanexar se Windows o permite ([Tecnoloxías › O cursor de Windows](../tecnoloxias.md#38-o-cursor-de-windows-pestanexo-tempo-e-grosor)).
 - **`Columns`**: as columnas dunha fila, de `start` (incluída) a `end` (excluída); ningunha se `end` non está despois de `start`. `union` dá as que cobren as dúas. Desde a subfase 1.8, `contains` di se unha columna está entre elas: `copy_row` pregúntao, cela a cela, coas columnas seleccionadas.
@@ -10142,6 +11375,7 @@ pub struct Screen {
     all_changed: bool,
     cursor: Cursor,
     palette: Palette,
+    generation: u32,
 }
 ```
 
@@ -10151,6 +11385,7 @@ pub struct Screen {
 - `changed`: as columnas que cambiaron en cada fila. É un só intervalo por fila: se cambian as columnas 2 e 7, debúxanse tamén as do medio. Chega para o que fan os programas, que escriben seguido, e non reserva memoria.
 - `all_changed`: cambiaron todas as celas, por exemplo porque cambiou o tamaño ou a paleta.
 - `palette`, desde a subfase 1.6: as cores coas que se debuxan as celas, as do terminal na última copia. A vista do terminal debuxa desde a súa `Screen` sen o *lock* do terminal ([ADR 0013](../adr/0013-da-saida-a-pantalla.md)): por iso a copia leva tamén as cores.
+- `generation`, desde a 8.1: a xeración da táboa dos grafemas das súas celas ([`clusters_generation`](#baleirar-a-táboa-clusters_generation-clusters_full-e-renew_clusters)), coma di o seu comentario: cando a táboa se baleira, as súas celas nomean grafemas que xa non ten, e a seguinte copia cópiaas todas ([`set_generation`](#cratesmeiga-coresrctermscreenrs), máis abaixo).
 
 | Método | Que fai |
 |---|---|
@@ -10161,11 +11396,11 @@ pub struct Screen {
 | `all_changed` | Se cambiaron todas as celas. |
 | `changes()` | As filas que cambiaron, coas súas columnas; se cambiaron todas, cada fila enteira. |
 | `clear_changes` | Esquece os cambios, despois de debuxalos. |
-| `row_text(row)` | O texto dunha fila sen os espazos do final: cada carácter unha vez, tamén os anchos, e as celas en branco como espazos. Úsano as probas e o exemplo `replay`. |
+| `row_text(row)` | O texto dunha fila sen os espazos do final: cada grafema unha vez, tamén os anchos, e as celas en branco como espazos. Desde a 8.1, con [`CellChar::push_to`](#o-que-mostra-unha-cela-cellchar): un grafema de varios caracteres dá todos os seus. Úsano as probas e o exemplo `replay`. |
 | `mark_cursor_changed` | Desde a 1.6: engade aos cambios as celas do cursor, se se debuxa (máis abaixo). |
 | `forget` | Desde a 2.2: esquece o que mostra, e a seguinte copia dun terminal cópiao enteiro (máis abaixo). |
 
-Estes cinco só os usa a fachada: son `pub(super)`, visíbeis no módulo pai, `term`, e non fóra del.
+Estes seis só os usa a fachada: son `pub(super)`, visíbeis no módulo pai, `term`, e non fóra del.
 
 | Método | Que fai |
 |---|---|
@@ -10174,6 +11409,7 @@ Estes cinco só os usa a fachada: son `pub(super)`, visíbeis no módulo pai, `t
 | `mark_changed(row, columns)` | Engade columnas aos cambios dunha fila. |
 | `set_cursor` | Cambia o cursor. |
 | `set_palette` | Desde a 1.6: colle a paleta do terminal, e marca o que cambia con ela (máis abaixo). |
+| `set_generation(generation)` | Desde a 8.1: colle a xeración da táboa dos grafemas das celas que copia agora o terminal, e di se é outra (máis abaixo). |
 
 - `changes()` devolve `impl Iterator<…> + '_`, como `cells` en `text.rs`: un iterador que toma prestada a pantalla, sen reservar memoria. `filter_map` salta as filas sen cambios, e `then_some` converte a condición nun `Option`.
 
@@ -10220,14 +11456,24 @@ pub fn forget(&mut self) {
 
 - **`forget`**, desde a subfase 2.2, deixa o tamaño en 0 × 0 sen tocar as celas: na seguinte copia, `copy_damage` ve outro tamaño e copia todo, coma despois dun cambio de tamaño ([`copy_damage`](#copy_damage-copiar-o-que-cambiou), paso 1). `resize` borra as celas do `Vec` sen soltar a súa memoria, así que se a grella do outro terminal cabe nela, non reserva nada; e marca todas as celas como cambiadas. A vista do terminal chámao cando pasa a mostrar outra tab ([Código › meiga › `view.rs`](meiga.md#cratesmeigasrcviewrs)): sen el, `copy_damage` só copiaría as filas que o outro terminal marcou desde a súa última copia, e quedarían as da tab de antes.
 
-**Probas.** Cinco:
+```rust
+pub(super) fn set_generation(&mut self, generation: u32) -> bool {
+    mem::replace(&mut self.generation, generation) != generation
+}
+```
+
+- **`set_generation`**, desde a subfase 8.1: colle a xeración da táboa dos grafemas das celas que copia agora o terminal, e di se é outra, coma di o seu comentario: entón os grafemas das celas que ten xa non están na táboa, e `copy_damage` cópiaas todas ([`copy_damage`](#copy_damage-copiar-o-que-cambiou), paso 2). `mem::replace` garda a nova e dá a vella, para comparalas; por iso `screen.rs` trae desde a 8.1 `use std::mem;`.
+- Unha pantalla nova é da xeración 0 (`new` e `Default`); se a táboa xa se baleirara antes da súa primeira copia, esa copia di que é outra, pero unha pantalla nova cópiase enteira igual, co seu tamaño. `forget` non a toca: a xeración é a da táboa do fío, a mesma para todos os terminais que mostra a vista.
+
+**Probas.** Seis, desde a 8.1; cinco ata a 7.3. Desde a 8.1, `use crate::text::Grapheme;` trae os grafemas das celas das probas:
 
 | Proba | Que comproba |
 |---|---|
 | `a_new_screen_is_empty` | Unha pantalla nova mide 0 × 0, sen filas nin cambios. |
 | `after_resizing_every_cell_is_blank_and_changed` | Despois de `resize`, todas as celas están en branco e cambiadas, e `clear_changes` esquece os cambios. |
 | `changes_add_up_until_they_are_cleared` | Dous cambios na mesma fila xúntanse nun intervalo (2–4 e 6–7 dan 2–7), e unha fila que non existe ignórase. |
-| `the_text_of_a_row_shows_each_character_once` | `row_text` mostra os caracteres anchos unha vez, e as celas en branco como espazos, sen os do final. |
+| `the_text_of_a_row_shows_each_cluster_once` | Desde a 8.1, no sitio de `the_text_of_a_row_shows_each_character_once`: nunha fila de 8 celas, `row_text` mostra `a`, unha cela en branco coma un espazo, `中` e 👍🏽 unha vez cada un, e `é`, escrito coma `e` e un acento, enteiro, sen os espazos do final. Ata a 7.3, a fila tiña 6 celas, e só `a` e `中`. |
+| `a_screen_knows_when_its_clusters_are_of_another_generation` | Desde a 8.1. Unha pantalla nova é da xeración 0: `set_generation(0)` non é outra; a 1, si; e a 1 outra vez, xa non. |
 | `flags_combine` | Os estilos combínanse con `\|`, e `contains` comproba todos os que se piden. |
 
 ## `crates/meiga-core/src/term/selection.rs`
@@ -11399,7 +12645,7 @@ E despois, para cada bloque:
 
 ## `crates/meiga-core/src/term/tests.rs`
 
-As sesenta e dúas probas do terminal, nun arquivo aparte para que `mod.rs` sexa máis curto. É un submódulo de `term` (`#[cfg(test)] mod tests;`, ao final de `mod.rs`), así que ve tamén os seus tipos privados. Doce axudantes: `copy` copia o terminal enteiro nunha `Screen` nova; `responses` recolle as respostas; `narrow` crea unha cela cun carácter, sen cores nin estilos; desde a subfase 1.8, `marks` mostra as celas seleccionadas dunha fila, `#` as que levan `CellFlags::SELECTED` e `.` as outras; desde a 1.9, `texts` dá o texto de cada fila que se ve, `cursor_at`, a fila e a columna do cursor, e `ten_lines`, un terminal de 10 × 3 coas liñas do 1 ao 10, 7 delas no historial; desde a revisión do código da 1.9, `assert_the_rows_go_into_the_history`, que, coa vista dúas filas arriba, comproba que dúas liñas novas ao final da pantalla meten dúas filas no historial e que a vista segue mostrando as mesmas; desde a 3.1, `title_changed`, os `Changes` só cun título que cambiou; e, desde a 4.1, `win32_input_after`, se o win32-input-mode está activo nun terminal novo despois dunhas lecturas, e `shell_changed`, os `Changes` só cun cambio do que di a shell; e, desde a 4.5, `folder_changed`, os de `shell_changed` cun cartafol novo, coma di o seu comentario. Desde a 5.5, tamén unha constante, `PROMPT`: un *prompt* de PowerShell despois dun salto de liña, entre as súas marcas A e B, rematadas en ST, coma di o seu comentario. Desde a 1.8, cinco probas comproban a selección, e a proba aleatoria cámbiaa tamén. Desde a 1.9, trece comproban o cambio de tamaño, a pantalla principal á parte e a vista do historial, e a proba aleatoria move tamén a vista. Desde a 2.7, dúas comproban o reinicio e se o cursor está ao principio dunha fila baleira. Desde a 3.1, sete comproban o título e os títulos gardados a través de `feed`, coa saída dun programa ([ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md); as dos `Titles` sós están en [`term/title.rs`](#cratesmeiga-coresrctermtitlers)): co código do M3, cinco delas fallan, e as outras dúas, `saving_no_title_gives_back_no_title` e `osc_1_and_21_do_not_change_the_title`, describen o que xa pasaba. E desde a 4.1 ([ADR 0032](../adr/0032-o-escaner-osc.md)), cinco comproban o win32-input-mode, que desde entón segue o [`Hooked`](#os-métodos-de-handler): cos casos das dez probas do escáner anterior, agora a través de `feed`, e co que trae o cambio, o reinicio na orde da saída e a actualización sincronizada. Outras tres comproban o que di a shell; desde a 4.5 ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)), esperan tamén `Changes::folder` cos cartafoles novos, e dúas máis comproban os cartafoles deste equipo, con onde empezou a shell, e o nome dun cartafol. E desde a 5.5 ([ADR 0041](../adr/0041-as-accions-do-explorador.md)), cinco: catro comproban onde empeza a liña de ordes do *prompt*, se segue sen tocar, e os *prompts* que conta a shell; e unha, desde `2167907`, se o programa deu algún título. E desde a 5.6 ([ADR 0042](../adr/0042-as-rutas-de-wsl.md)), unha, a distribución de WSL que di o B dun bash, coa `Distribution` que o arquivo importa desde entón.
+As oitenta e seis probas do terminal, sesenta e dúas ata a 7.3, nun arquivo aparte para que `mod.rs` sexa máis curto. É un submódulo de `term` (`#[cfg(test)] mod tests;`, ao final de `mod.rs`), así que ve tamén os seus tipos privados. Dezasete axudantes, doce ata a 7.3: `copy` copia o terminal enteiro nunha `Screen` nova; `responses` recolle as respostas; `narrow` crea unha cela cun carácter, sen cores nin estilos; desde a subfase 1.8, `marks` mostra as celas seleccionadas dunha fila, `#` as que levan `CellFlags::SELECTED` e `.` as outras; desde a 1.9, `texts` dá o texto de cada fila que se ve, `cursor_at`, a fila e a columna do cursor, e `ten_lines`, un terminal de 10 × 3 coas liñas do 1 ao 10, 7 delas no historial; desde a revisión do código da 1.9, `assert_the_rows_go_into_the_history`, que, coa vista dúas filas arriba, comproba que dúas liñas novas ao final da pantalla meten dúas filas no historial e que a vista segue mostrando as mesmas; desde a 3.1, `title_changed`, os `Changes` só cun título que cambiou; e, desde a 4.1, `win32_input_after`, se o win32-input-mode está activo nun terminal novo despois dunhas lecturas, e `shell_changed`, os `Changes` só cun cambio do que di a shell; e, desde a 4.5, `folder_changed`, os de `shell_changed` cun cartafol novo, coma di o seu comentario. Desde a 5.5, tamén unha constante, `PROMPT`: un *prompt* de PowerShell despois dun salto de liña, entre as súas marcas A e B, rematadas en ST, coma di o seu comentario. Desde a 1.8, cinco probas comproban a selección, e a proba aleatoria cámbiaa tamén. Desde a 1.9, trece comproban o cambio de tamaño, a pantalla principal á parte e a vista do historial, e a proba aleatoria move tamén a vista. Desde a 2.7, dúas comproban o reinicio e se o cursor está ao principio dunha fila baleira. Desde a 3.1, sete comproban o título e os títulos gardados a través de `feed`, coa saída dun programa ([ADR 0029](../adr/0029-o-titulo-da-tab-e-os-titulos-gardados.md); as dos `Titles` sós están en [`term/title.rs`](#cratesmeiga-coresrctermtitlers)): co código do M3, cinco delas fallan, e as outras dúas, `saving_no_title_gives_back_no_title` e `osc_1_and_21_do_not_change_the_title`, describen o que xa pasaba. E desde a 4.1 ([ADR 0032](../adr/0032-o-escaner-osc.md)), cinco comproban o win32-input-mode, que desde entón segue o [`Hooked`](#os-métodos-de-handler): cos casos das dez probas do escáner anterior, agora a través de `feed`, e co que trae o cambio, o reinicio na orde da saída e a actualización sincronizada. Outras tres comproban o que di a shell; desde a 4.5 ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)), esperan tamén `Changes::folder` cos cartafoles novos, e dúas máis comproban os cartafoles deste equipo, con onde empezou a shell, e o nome dun cartafol. E desde a 5.5 ([ADR 0041](../adr/0041-as-accions-do-explorador.md)), cinco: catro comproban onde empeza a liña de ordes do *prompt*, se segue sen tocar, e os *prompts* que conta a shell; e unha, desde `2167907`, se o programa deu algún título. E desde a 5.6 ([ADR 0042](../adr/0042-as-rutas-de-wsl.md)), unha, a distribución de WSL que di o B dun bash, coa `Distribution` que o arquivo importa desde entón. E desde a 8.1 ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md)), vinte e catro: unha, a cor dos subliñados nas celas; tres, desde `e568496`, `4528b3e` e `dde719a`, a pantalla alternativa, que empeza sen salto pendente e só coas cores do estilo, e a principal que un cambio de tamaño deixou á parte, que devolve o seu salto ([`handler.rs`](#cratesmeiga-coresrctermhandlerrs)); e vinte, os grafemas da saída, coas celas que lles dá o ConPTY, tamén carácter a carácter, os que medran, coas súas cores e os seus estilos, a última columna, tamén cun carácter escrito no lugar dun substituto, as rachas de caracteres, co ASCII que enche a fila e as rachas novas, o DEL, o SUB, a racha que empeza na última columna sen *autowrap* e o xogo de caracteres, que o cursor garda e devolve, os caracteres que só se xuntan cun grafema que remata nun *prepend*, o límite, e despois del os caracteres que fan máis ancho o grafema, os que xuntan o seguinte e os indicadores rexionais, os sen ancho, o modo de inserción, a metade dereita dun ancho, e a copia de todas as filas despois de baleirarse a táboa dos grafemas ([`term/cluster.rs`](#cratesmeiga-coresrctermclusterrs)); a dos caracteres que pasan o límite, desde `eb8202f`, a das cores, desde `4e1ded2`, a do substituto ao final da fila, desde `998c307`, a dos que só se xuntan cun *prepend*, desde `e47c3ab`, as tres das rachas, do DEL e do xogo de caracteres, desde `da39c21`, e as dúas do SUB e sen *autowrap*, desde `5584472`. Con elas chegaron cinco axudantes: `column_after`, a columna do cursor dun terminal de 20 × 2 despois dunhas lecturas, cada unha soa; `first_row`, o que mostran as celas da primeira fila; `joined`, os caracteres sen ancho que garda unha cela de `alacritty_terminal`; `wide`, as dúas celas dun grafema ancho; e `chars`, o que mostran unhas celas. E `narrow` fai desde entón a súa cela cun `Grapheme`, e sen cor propia dos subliñados (`underline: Color::Default`).
 
 | Proba | Que comproba |
 |---|---|
@@ -11435,8 +12681,29 @@ As sesenta e dúas probas do terminal, nun arquivo aparte para que `mod.rs` sexa
 | `moving_the_cursor_or_the_rows_touches_the_command_line` | Desde a 5.5. Despois de `PROMPT`, o cursor movido unha columna á esquerda (`CSI D`) toca a liña; e, coma di o primeiro comentario, as filas que soben ao historial sen un salto de liña (`CSI S`), tamén. Coma di o segundo, un tamaño novo, un reinicio (`ESC c`) e un programa novo (`restart`), despois de cadanseu `PROMPT`, tamén. E, coma di o último, un `PROMPT` dentro dunha actualización sincronizada non deixa a liña sen tocar, nin cando `end_sync` a mostra: o seguinte `PROMPT`, fóra dela, si. |
 | `the_name_of_a_folder_is_the_last_part_of_its_path` | Desde a 4.5. Os nomes da táboa de [`Folder::name`](#o-nome-dun-cartafol-foldername): co persoal `C:\Users\ana`, os das rutas de Windows, desde `ff7fa7b` tamén `\\?\C:\`, que queda enteira, e o persoal noutras maiúsculas e cun separador, coma di o comentario, e `C:\Users\ana\x`, que non o é; sen persoal, `C:\Users\ana` é `ana`. Co persoal `/home/ana`, os das URL, tamén `/home/Ana`, porque Linux distingue maiúsculas, coma di o outro comentario; e sen el, `/home/ana` é `ana`. |
 | `colours_and_styles_reach_the_cells` | As cores de 16, de 256 e *truecolor*, do texto e do fondo, e todos os estilos, tamén os cinco subliñados. |
+| `the_colour_of_the_underlines_reaches_the_cells` | Desde a 8.1. Coma di o comentario, a cor dos subliñados chega ás celas: da paleta, `58:5:196`; *truecolor*, con dous puntos, `58:2::1:2:3`, e con punto e coma, `58;2;4;5;6`; `SGR 59` volta á do texto (`Default`); outro estilo, a negra, consérvaa; e `SGR 0` quítaa. |
 | `a_wide_character_takes_two_cells` | Un carácter ancho ocupa as súas dúas metades; se non cabe ao final da fila, vai á seguinte. |
 | `a_tab_leaves_blank_cells` | O tabulador deixa celas en branco. |
+| `each_cluster_takes_the_cells_that_conpty_gives_it` | Desde a 8.1. As columnas do cursor do ConPTY empaquetado despois de cada grafema, escrito desde a primeira columna dun terminal de 20 × 2, coma di o comentario ([`grapheme.rs`](#o-grafema-que-chega-cluster)): as dos grafemas da proba de `grapheme.rs`, e dúas bandeiras, 4, U+200B e `x`, 2, e `abc`, 3; e as mesmas con cada carácter nunha lectura súa. |
+| `a_cell_shows_its_whole_cluster` | Desde a 8.1. Nun terminal de 8 × 2, `é` escrito coma `e` e un acento, `x`, 👍🏽 e 🇬🇱: a primeira cela mostra o grafema `é` enteiro, a segunda o `x`, e 👍🏽 e 🇬🇱 ocupan dúas celas cada un, co seu grafema nas dúas metades; e `row_text` dá o texto tal cal. |
+| `a_cluster_that_grows_to_two_cells_is_written_again_as_a_wide_one` | Desde a 8.1. ❤, o VS16 e `x`: o ❤ pasa a ancho, nas dúas primeiras celas, co VS16 nos caracteres sen ancho da súa cela (`joined`), e o `x` vai despois. E, coma di o comentario, unha familia é unha cela ancha, co resto dos seus caracteres nela: o ZWJ, 👩, o ZWJ e 👧. |
+| `a_cluster_that_grows_to_two_cells_keeps_its_colours_and_styles` | Desde `4e1ded2`. Coma di o comentario, ❤ en vermello sobre azul e subliñado en amarelo (`SGR 31;44;4;58;5;3`), e o VS16 e `x` en verde (`SGR 0;32`). Coma di o outro, as dúas metades do ❤️ son coma dous caracteres escritos coma o ❤, e o `x`, coma un escrito agora: a cor do texto, a do fondo, a dos subliñados e os estilos das tres primeiras celas son os de `AB`, coas cores e os estilos do ❤, e dun `x` en verde. E, desde `2bd664c`, coma di o terceiro, na última columna da última fila dun terminal de 4 × 2, `abc`, ❤ sobre azul (`SGR 44`) e o VS16 despois de `SGR 0`; desde `da39c21`, coma no ConPTY, o VS16 empeza outra racha, e vai só, en dúas celas, á fila que entra por abaixo, e o ❤ queda estreito, sobre azul, ao final da fila; as outras celas da fila que entra levan as cores de agora, coma con calquera carácter. As dúas filas son coma as de `abc`, un `x` sobre azul e, na fila seguinte, `AB` sen cores. Ata `da39c21`, o ❤️ ía ancho á fila que entra, coas súas cores. |
+| `a_cluster_that_grows_in_the_last_column_goes_to_the_next_row` | Desde a 8.1. Nun terminal de 4 columnas, `abc`, ❤ e o VS16: o ❤, na última columna, medra a dúas celas e vai á fila seguinte, coma un ancho que non cabe, co VS16 nela; a primeira fila queda `abc`, e o cursor, na segunda, despois do ❤️. |
+| `a_character_written_in_place_of_another_one_can_end_the_row` | Desde `998c307`, porque `cargo mutants` atopou que ningunha proba o miraba. Coma di o comentario, escritos sobre un substituto que `alacritty_terminal` mide coma o ConPTY, nun terminal de 6 columnas: `abcd`, ❤ e o VS16 deixan o ❤️ ancho nas dúas últimas celas; e `abcde` e U+17A4, unha vogal independente do khmer que o ConPTY mide nunha cela e `unicode-width` en dúas, mostran U+17A4 na última, escrito sobre `À` co cursor esperando nela ([`put_in_place_of`](#un-grafema-novo-put-e-put_in_place_of)). |
+| `a_character_that_joins_the_last_column_leaves_the_cursor_there` | Desde a 8.1. Coma di o comentario, na mesma racha, despois dun carácter que non é de ASCII: en 4 columnas, `abc`, `é` e un acento, que se xunta co `é` da última columna; a cela mostra `é` co acento, e o cursor queda nela. E, coma di o outro, o `x` seguinte vai á fila seguinte. Ata `da39c21`, con `abce` e o acento, que o ConPTY leva á fila seguinte ([`Run`](#a-racha-de-caracteres-run)). |
+| `after_ascii_that_fills_the_row_or_a_new_run_a_character_goes_to_the_next_row` | Desde `da39c21`. Coma di o comentario, medido no ConPTY empaquetado, que escribe o ASCII dunha racha polo camiño rápido, que para ao final da fila, e unha racha que empeza despois da última columna, na fila seguinte, onde nada se xunta. En 4 columnas, cada un deixa na fila seguinte o acento só e o `X`, co cursor na columna 2: `abce`, o acento e `X`; `abce`, `ESC [ 0 m`, o acento e `X`; `abcé`, `ESC [ 0 m`, o acento e `X`; e `abcé` e, noutra lectura, o acento e `X`. Desde `75e2b9d`, polo que atopou `cargo mutants`, coma di o segundo comentario, despois doutro carácter da racha na súa fila, en cambio, o ASCII vai coma el, medido coa cela de antes, e un carácter que se xunta coa última columna queda con ela: `éabc`, o acento e `X` deixan na última columna o `c` co acento, e o `X` na fila seguinte, co cursor na columna 1; e `中ab`, o acento e `X`, o `b` co acento. No ConPTY empaquetado, con `é` ou `中`, 119 ou 118 `x`, o acento e `X`, o cursor queda na columna 1 da fila seguinte. E, coma di o último, ❤ na última columna, `ESC [ 0 m`, o VS16 e `X`: o ❤ queda estreito, e o VS16, que empeza outra racha, vai só á fila seguinte, en dúas celas, co `X` despois. |
+| `delete_takes_no_cell_and_ends_the_run` | Desde `da39c21`. Coma di o comentario, medido no ConPTY empaquetado, o ASCII despois do DEL empeza unha racha, e non mira a cela de antes: `ab`, DEL e `c`, 3; U+0600, DEL e `c`, 2, porque o `c` xa non se xunta co U+0600; `abcde`, DEL e un acento, 5, co acento no `e`; e un DEL só, 0. Nun terminal de 8 columnas, `abcde`, DEL e o acento deixan na quinta cela o `e` co acento, e a sexta en branco. |
+| `sub_is_a_symbol_in_a_run_of_its_own` | Desde `5584472`. Coma di o comentario, medido no ConPTY empaquetado: o SUB mostra ␦, nunha cela, que se xunta cun carácter *prepend* de antes, e nunha secuencia, remátaa; despois da última columna vai á fila seguinte, e un acento despois del empeza outra racha. `abc`, SUB e `X` deixan o cursor na columna 5, e, en 8 columnas, o ␦ e o `X` na cuarta e na quinta celas; U+0600 e SUB, na columna 1; e `ESC [ 3`, SUB e `1m`, na 3, co ␦ e `1m`. En 4 columnas, `xxx`, SUB, un acento e `X` deixan o ␦ na última columna, e na fila seguinte o acento só e o `X`; e `xxxx` e SUB, o ␦ na primeira cela da fila seguinte, co cursor despois del. |
+| `without_autowrap_a_run_that_starts_on_the_last_column_joins_the_cell_before_it` | Desde `5584472`. Coma di o comentario, medido no ConPTY empaquetado: sen *autowrap*, o seu cursor queda na última columna, e un carácter que empeza alí unha racha, ou que vén despois dun ASCII que chegou a ela, xúntase co grafema de antes desa columna, ou vai enriba dela; e un que segue o grafema da última columna, na mesma racha, xúntase con el. A fila non pasa á seguinte. En 4 columnas, con `ESC [ ? 7 l`, despois de cada saída o cursor está na última columna da primeira fila, coma di o outro comentario, tamén sobre a metade dereita dun ancho, e a segunda fila está baleira. As dúas últimas celas mostran: con `xxxa` e un acento, tamén con `ESC [ 0 m` antes do acento ou en tres lecturas, `xxx`, `a` e o acento, o `x` co acento e o `a`; con `xxxé` e o acento, o `x` e o `é` co acento; con `xxxé`, `ESC [ 0 m` e o acento, o `x` co acento e o `é`; con `xxxé`, `X` e o acento, o `x` co acento e o `X`; con `xxxa`, o acento e `Y`, o `x` co acento e o `Y`; con `xxxab`, o `x` e o `b`; con `xxxaé`, o `x` e o `é`; e con `xx`, U+0600, `ESC [ 0 m`, `a`, `ESC [ 0 m` e `ü`, o U+0600 co `ü` e o `a`. Coma di o terceiro comentario, un pictograma que non se xunta co grafema da última columna, na mesma racha, xúntase cun ZWJ de antes, e ocupa as dúas columnas: `xxx`, ZWJ, `a` e 🛑 deixan, ancho, o `x` co ZWJ e o 🛑. Desde `74f9f3c`, coma di o cuarto, o *autowrap*, activado outra vez, non deixa pendente o salto dun carácter escrito sen el, coma o ConPTY, que entón nunca o deixa, e quítao en `?7l`: o carácter seguinte vai enriba da última columna. E, desde `7a102e8`, coma di tamén, o salto que devolven DECRC ou `?1049l` queda, coma un con *autowrap* todo o tempo, ata `?7l` ou un carácter; e DECSC non garda o dun carácter escrito sen *autowrap*, nin outros modos privados o devolven, tamén na pantalla alternativa, coma di desde `3169cd5`. `xxxx`, `?7h` e `Y` deixan o `x` e o `Y`. E, nun terminal novo, dez saídas, que se miran nas dúas filas. Deixan `xxxY` e unha fila baleira: `xxxx`, `?7l`, `?7h` e `Y`; co `?7l` despois de DECRC, `xxxx`, DECSC, DECRC, `?7l`, `?7h` e `Y`; cun carácter despois de DECRC, `xxxx`, DECSC, `?7l`, DECRC, `Z`, `?7h` e `Y`; e, sen *autowrap* desde o principio, `?7l`, `xxxx`, DECSC, `?7h`, DECRC e `Y`, e `?7l`, `xxxx`, `?1049h`, `?1049l`, `?7h` e `Y`; e, desde `3169cd5`, polo que atopou `cargo mutants`, na pantalla alternativa, `?1049h`, `?7l`, `xxxx`, `?25l`, `?7h` e `Y`: outro modo privado non toma por devolto o salto que deixa `alacritty_terminal` sen *autowrap*, e `?7h` quítao. Deixan `xxxx` e o `Y` na fila seguinte: con *autowrap* todo o tempo, `xxxx`, `?7h` e `Y`; `xxxx`, DECSC, `?7l`, DECRC, `?7h` e `Y`; o mesmo cun `ESC [ 0 m` antes de `?7h`; e `xxxx`, `?1049h`, `?7l`, `?1049l`, `?7h` e `Y`. E, coma di o último, un ancho que non cabe pérdese, e un acento xúntase cun que remata na última columna: `xxx中` deixa o `x` e a última cela en branco; e `xx中` e o acento, tamén con `ESC [ 0 m` antes do acento, o `中` co acento. |
+| `a_character_set_maps_a_character_before_it_is_measured` | Desde `da39c21`. Coma di o comentario, medido no ConPTY empaquetado: cos gráficos especiais de DEC, `q` é `─`, que non é de ASCII, así que un acento se xunta con el na última columna; e en ASCII, o acento vai á fila seguinte. En 4 columnas, `ESC ( 0`, `ABCq` e un acento deixan na última columna `─` co acento, e o cursor na primeira fila. Coma di o segundo comentario, igual co xogo G1 despois de SO (`ESC ) 0` e SO); e non despois de SI, que volta a G0, nin despois dun reinicio (`ESC c`), que deixan o `q` e o cursor na segunda fila. Desde `5584472`, coma di o terceiro, o cursor garda o xogo e devólveo, coma o ConPTY: DECSC e DECRC, `CSI s` e `CSI u`, e `?1049h` e `?1049l`, que garda o da pantalla principal; tamén G0 despois de SO, co que `alacritty_terminal` mapea tamén o `q`. Cada pantalla ten o seu, e un reinicio devolve G0. Deixan o `─` co acento, despois de `ESC ) 0` e SO: `ESC 7`, SI e `ESC 8`; `CSI s`, SI e `CSI u`; `?1049h`, SI e `?1049l`; e `?1049h`, SI, `ESC 7`, SO, `ESC 8` e `?1049l`. Desde `d7bb399`, polo que atopou `cargo mutants`, coma di o cuarto comentario, outros modos privados non o gardan nin o devolven: deixan tamén o `─` `ESC ) 0`, SO, `ESC 7`, SI, `?25h` e `ESC 8`; e `ESC ) 0`, `?1049h`, SO e `?25l`, na alternativa. E, desde `74f9f3c`, coma di o quinto, `?1049h` na alternativa garda alí o cursor, coma DECSC: `?1049h`, `ESC ) 0`, SO, `?1049h`, SI e `ESC 8`, tamén. Deixan o `q`: `ESC ) 0`, `ESC 7`, SO e `ESC 8`; `ESC ) 0`, SO, `?1049h`, SI, `ESC 7`, SO e `ESC 8`, na pantalla alternativa, que garda o seu; e `ESC ) 0`, SO, `ESC 7`, un reinicio, `ESC 8` e `ESC ) 0`. Desde `74f9f3c`, coma di o sexto, `?1049l` na principal devolve o cursor, coma DECRC, co xogo: en 8 columnas, `AB`, `ESC 7`, `ESC ) 0`, SO, `CD`, `?1049l` e `q` deixan `ABqD`, co `q` en ASCII onde se gardou o cursor, e o cursor na columna 3. E, coma di o último, tamén se mapea un carácter que se xunta cun grafema: U+0600, `ESC ( 0` e `q` mostran na primeira cela U+0600 e `─`. |
+| `most_characters_join_only_a_cluster_that_ends_in_a_prepended_one` | Desde `e47c3ab`. As columnas do cursor do ConPTY empaquetado despois de cada texto, coma di o comentario: calquera carácter se xunta cun *prepend*, coma U+0600 ou U+0D4E, tamén despois dun grafema ancho; e despois dun *linker* índico, só unha consoante. U+0600 e `a`, 1; dous U+0D4E, que teñen ancho, e `a`, 2; `a`, U+0600 e `b`, 2; `中`, o virama do devanágari (U+094D) e `a`, 3; `#`, o VS16 e `a`, 3; U+0600 e `中`, 2; U+0600, `é` e `a`, 2; dous U+0D4E e `中`, 2; `中`, U+0600 e `中`, 4; `─`, U+0600 e `─`, 2; `██`, 2; e ❤ e `中`, 3. Ata `da39c21`, cada un tamén cun carácter en cada lectura. E, coma di o outro comentario, tamén na última columna, co cursor nela: nun terminal de 4 columnas, `abc`, U+0600, `a` e `X`: o `a` xúntase co U+0600 da última columna, e o `X` vai á fila seguinte, co cursor despois del. Desde `da39c21`, coma di o último, un ASCII que empeza unha racha, noutra lectura ou despois doutra orde, non mira a cela de antes, e un carácter que non é de ASCII, si: U+0600 e, noutra lectura, `a`, 2; dous U+0D4E e, noutra lectura, `a`, 3; `ab`, U+0600, `ESC [ 31 m` e `c`, 4; `ab`, U+0600 e `c`, 3; U+0600 e, noutra lectura, `中`, 2; e `e` e, noutra lectura, un acento, 1. |
+| `a_cluster_keeps_at_most_its_first_characters` | Desde a 8.1. `e` con 40 acentos e `x`: a cela garda, coma di o comentario, os seus primeiros caracteres e, desde `036778a`, o último, que non se debuxa: `MAX_CLUSTER` xuntos ao `e`, os 31 primeiros acentos e o último. Mostra o `e` cos 31 acentos, e o `x` vai na columna seguinte. E, coma di o outro comentario, despois deles garda un que o fai máis ancho, pero non o debuxa: un ❤ con 40 acentos e un VS16 ao final ocupa dúas celas, e o VS16 é, desde `eb8202f`, o último carácter xunto da cela, que mostra o ❤ e os 31 primeiros acentos. |
+| `past_its_limit_a_cluster_measures_and_joins_as_in_conpty` | Desde `eb8202f`, e co nome de agora desde `036778a`. Doce grafemas de máis de `MAX_CLUSTER` caracteres, coas columnas do cursor que lles dá o ConPTY empaquetado, coma di o comentario. Cos que o fan máis ancho: un ❤ con 40 acentos, o VS16 e outro acento, 2; un `e` con 40 acentos, un visarga (U+0903, un signo do devanágari de ancho 1) e un acento, 2; un acento con 40 máis e un visarga, 1; e con dous visarga, 2. E, desde `036778a`, cos que xuntan o seguinte, un ZWJ, que xunta un pictograma, e un virama do devanágari (U+094D), que xunta unha consoante: un `e` con 40 acentos, o ZWJ e 🛑, 2; un ❤ con 40 acentos, o VS16, o ZWJ e 🛑, 2; e un `e` con 40 acentos e dúas veces o virama e `क` (U+0915), 2. E, desde `36bcd33`, cunha parella de indicadores rexionais, despois da que un terceiro empeza outro grafema, tamén nun grafema xa ancho: dous U+0D4E, 30 U+0600 e tres indicadores, 3; e 32 U+0600, dous U+0D4E e tres indicadores, 3. E, desde `75e2b9d`, polo que atopou `cargo mutants`, indicadores despois de caracteres sen ancho, 40 U+0600, coma di o seu comentario: despois dunha parella, ou dun acento, outro empeza outro grafema. Tres indicadores, 3; dous, un acento e outro, 3; e un, un acento e outro, 2. Cada un deixa o cursor nesa columna (`column_after`), e o `X` seguinte vai nela. Coma di o comentario seguinte, a cela garda dous que o fan máis ancho como moito, porque o segundo xa o fai ancho, e o último: un acento con 40 máis e despois un visarga, outro, o VS16, outro visarga, o ZWJ e un acento deixan `MAX_CLUSTER` + 2 caracteres xuntos, que rematan nos dous primeiros visarga e no acento. Coma di o outro, tamén se cada carácter xunta o seguinte: un `e` con 40 acentos e vinte veces o ZWJ e 🛑 ocupa dúas celas, e a cela garda como moito `MAX_CLUSTER` + 2. E, desde `36bcd33`, coma di o terceiro, unha parella de indicadores, despois dos dous que o fan máis ancho, garda un máis: 32 U+0600, dous U+0D4E e tres indicadores deixan `MAX_CLUSTER` + 3 caracteres xuntos ao primeiro, e os dous últimos son a parella. E, desde `75e2b9d`, coma di o cuarto, o primeiro dunha parella, en cambio, ocupa o sitio do último, coma calquera que non fai máis ancho o grafema: 40 U+0600 e un indicador deixan `MAX_CLUSTER` caracteres xuntos ao primeiro, e os dous últimos son U+0600 e o indicador. Coma di o último, gárdanse, pero non se debuxan: as dúas primeiras celas do acento con 40 máis mostran, ancho, o primeiro acento cos 31 seguintes, e o cursor queda na columna 2. |
+| `a_character_without_width_that_starts_a_cluster_takes_a_cell` | Desde a 8.1. Un acento só, ao principio, deixa o cursor na columna 1; U+FEFF e `a`, na 2; e U+200B e `x` mostran U+200B na primeira cela, e `x` na segunda. |
+| `a_character_without_width_joins_the_blank_before_it` | Desde a 8.1. Coma din os comentarios, despois dun tabulador, un acento xúntase coa cela en branco de antes do cursor: `a`, un tabulador e o acento deixan a cela do tabulador en branco, o espazo co acento na columna 7 e o cursor na 8; e na cela dun tabulador que empeza xusto antes do cursor, coma un espazo: `abcdefg`, un tabulador e o acento dan `abcdefg`, o espazo e o acento. |
+| `a_cluster_that_grows_in_insert_mode_moves_what_follows_one_cell` | Desde a 8.1. Coma di o comentario, ❤, `x` e `y`, o cursor outra vez no `x`, o modo de inserción e o VS16: o ❤ pasa a ancho, e o `x` e o `y` corren só unha cela, porque o ancho substitúe a cela do ❤; o cursor queda despois del. |
+| `after_the_table_of_clusters_is_emptied_every_row_is_copied_again` | Desde a 8.1. Nun fío seu, coa súa táboa, coma di o comentario: `é` na primeira fila e `x` na terceira. A táboa énchese, e `ó`, escrito despois na segunda, móstrase coma `o`. Coma di o outro, baleirada a táboa, a copia seguinte, sen saída nova, dálles números da táboa nova a `é` e a `ó`, e só cambian as súas dúas celas: `é` ten outro número, e `ó` xa é o grafema enteiro; o `x` non cambia. |
+| `a_character_on_the_right_half_of_a_wide_one_joins_it` | Desde a 8.1. Coma di o comentario, `中` e `x`, e o cursor outra vez na metade dereita do `中`: un acento xúntase co `中`, e o cursor vai despois del, á columna 2. |
 | `the_cursor_follows_the_program` | Ao principio, unha barra que pestanexa; as formas do cursor (DECSCUSR), fixas e que pestanexan; o pestanexo (`?12h` e `?12l`); voltar ao cursor de meiga (`ESC [ 0 SP q`); ocultalo e mostralo; e sobre a metade dereita dun carácter ancho, debúxase desde a esquerda. |
 | `the_cursor_on_a_lone_right_half_stays_in_its_cell` | Despois de borrar a metade esquerda dun carácter ancho (`ESC [ P`), a metade dereita que queda é unha cela en branco, e o cursor debúxase nela, tanto na primeira columna coma despois dun carácter estreito. Antes da revisión do código, na primeira columna era un *panic*. |
 | `the_cells_of_the_cursor_are_changes_when_it_is_drawn` | As celas do cursor márcanse só se cambia e se se debuxa: ao ocultalo, só onde estaba; mentres está oculto, nada; e na última columna, unha soa cela. |
@@ -11449,6 +12716,9 @@ As sesenta e dúas probas do terminal, nun arquivo aparte para que `mod.rs` sexa
 | `narrower_lines_wrap_downwards_and_join_again_when_wider` | `abcdef` e `xy`, de 8 columnas a 4: `abcdef` pártese en dúas filas, que baixan cara á fila baleira, e nada vai ao historial; o cursor segue despois de `xy`. De volta a 8, as dúas filas xúntanse, a fila baleira volta abaixo, e un `z` escríbese despois de `xy`. |
 | `the_cursor_keeps_its_row_when_many_rows_below_it_wrap` | En 4 × 4, con `x`, `a`, `bbbb` e `cccc` e o cursor no `a`: a 2 columnas, as dúas últimas liñas ocupan catro filas e, coma no ConPTY, a pantalla empeza na fila do cursor, e a última, que xa non cabe, vaise. O cursor segue no `a`, e un `A` escríbese enriba del. |
 | `the_cursor_keeps_its_place_after_the_last_character_of_a_full_row` | Co cursor esperando despois de `abcd`, nunha fila chea de 4 columnas: a 6 columnas, un `e` vai despois do `d`, na mesma fila; a 2 columnas, `abcd` ocupa dúas filas, e o `e` vai á seguinte. |
+| `the_alternate_screen_starts_with_no_wrap_pending` | Desde `e568496`. Coma di o comentario, medido no ConPTY empaquetado: o cursor da pantalla alternativa garda o seu sitio, pero non o salto pendente da principal, que `?1049l` devolve; e `?1049h` na alternativa fai outra nova, baleira e sen salto pendente, pero co cursor no seu sitio. En 4 × 2, as dúas filas: `xxxx`, `?1049h` e `Y` deixan na alternativa o `Y` na última columna da primeira fila, e a segunda baleira; `xxxx`, `?1049h`, `?1049l` e `Y`, na principal, `xxxx` e o `Y` na fila seguinte; `ab`, `?1049h`, `CSI 2 ; 2 H`, `QQ`, `?1049h` e `Z`, a primeira fila baleira e o `Z` na última columna da segunda, sen o `QQ`; e `?1049h`, `CSI 2 H`, `qqqq`, `?1049h` e `Z`, igual. |
+| `the_alternate_screen_starts_with_only_the_colours_of_the_rendition` | Desde `4528b3e`. Coma di o comentario, medido no ConPTY empaquetado: unha pantalla alternativa nova garda as cores do cursor, coma cando borra, pero nin os seus outros atributos nin a súa ligazón, tamén con `?1049h` na alternativa; e `?1049l` devolve os que gardou. Mira a primeira cela dun terminal de 4 × 2: as súas cores, a dos subliñados, os seus estilos e se ten ligazón. Cun estilo con todo, vermello sobre azul, a cor 3 nos subliñados, negra, cursiva, subliñado, inverso, oculto e riscado, e unha ligazón (OSC 8): ese estilo, `?1049h` e `U` deixan o `U` coma `ESC [ 31 ; 44 ; 58 ; 5 ; 3 m` e `U`, só coas cores; o mesmo con `?1049h` antes do estilo e outra vez despois; e o estilo, `?1049h`, `ESC [ 0 m`, `?1049l` e `U`, coma o estilo e `U`, con todo. |
+| `the_primary_screen_that_a_resize_set_aside_gives_back_its_wrap` | Desde `dde719a`. Coma di o comentario, medido no ConPTY empaquetado: un cambio de tamaño na pantalla alternativa non cambia o salto que devolve `?1049l`, tamén sen *autowrap*, así que o carácter seguinte vai á fila seguinte. Nun terminal de 4 × 2, `xxxx` e `?1049h`, e despois: a 4 × 3, `?7l`, `?1049l`, `?7h` e `Y` deixan `xxxx`, `Y` e unha fila baleira; a 4 × 3 e outra vez a 4 × 2, o mesmo deixa `xxxx` e `Y`; e tamén cun DECSC despois de `?1049l` e un DECRC antes do `Y`, que gardan e devolven o salto. |
 | `on_the_alternate_screen_the_primary_one_gets_the_last_size_when_the_program_leaves` | Na pantalla alternativa, a 10 × 5 e a 4 × 2, `ALT` segue arriba, sen repartir. Se o programa volta á principal co tamaño que tiña, 10 × 3, esta non cambia, sen rastro dos tamaños do medio: `c`, `d` e `e`, o cursor despois do `e` e dúas filas no historial. E se volta despois de pasar a 10 × 5, recibe ese tamaño coma na pantalla principal: dúas filas baleiras abaixo, e o historial onde estaba. |
 | `the_output_after_leaving_the_alternate_screen_reaches_the_primary_one` | Despois de pasar a 10 × 4 na pantalla alternativa, a `X` que segue a `?1049l` chega á principal, xa co tamaño novo, despois do `b`: na mesma lectura, dentro dunha actualización sincronizada (`?2026`) e nunha que remata `end_sync`, á súa hora. |
 | `a_reset_on_the_alternate_screen_leaves_an_empty_primary_screen_with_history` | Un reinicio (`ESC c`) na pantalla alternativa, despois dun cambio de tamaño, volta á principal, baleira e sen historial; e esta garda historial: con seis liñas en catro filas, dúas van a el. |
@@ -11456,7 +12726,7 @@ As sesenta e dúas probas do terminal, nun arquivo aparte para que `mod.rs` sexa
 | `the_cursor_is_at_the_start_of_an_empty_row_also_with_the_view_up` | Desde a 2.7. Nun terminal novo, o cursor está ao principio dunha fila baleira, e non hai fila enriba. Con `ten_lines`, o cursor está despois do `10`, e non ao principio da súa fila. Coa vista no principio do historial, `cursor` dá a columna 0, a dun cursor que non se ve, pero `at_empty_row_start` segue dicindo que non. Despois dun CR, tampouco: a fila ten o `10`; e despois dun LF, si. Desde a revisión do código da 2.7, unha fila cun espazo de fondo azul non está baleira, nin tampouco a que continúa a de enriba: dez letras enchen unha fila, e un espazo pasa á seguinte, onde un CR deixa o cursor. Despois dun CR e un LF, si. |
 | `the_view_moves_through_the_history` | Con `ten_lines`, a vista móvese dúas filas cara arriba, unha pantalla, ao principio do historial, unha pantalla cara abaixo, a unha fila por riba da pantalla e, con `scroll_to(100)`, ao principio outra vez, e volta á pantalla; en cada paso vense as filas que tocan. Mentres non se ve a fila do cursor, o cursor non se debuxa (`Hidden`); e nos extremos, `scroll` di que non se moveu. |
 | `the_output_does_not_move_the_view_of_the_history` | Coa vista dúas filas arriba, en `6`, `7` e `8`, dúas liñas novas non a moven: segue mostrando as mesmas filas, agora 4 por riba da pantalla, nun historial de 9. |
-| `the_rows_that_leave_a_region_below_the_top_do_not_move_the_view` | Desde a revisión do código da subfase 1.9. Con `ten_lines` e a vista dúas filas arriba, en `6`, `7` e `8`, seis saídas non meten nada no historial nin moven a vista: dez liñas novas ao final dunha rexión que empeza na segunda fila (`ESC [ 2 ; 3 r`); tres `CSI S`; caracteres que pasan á fila seguinte ao final da rexión; un tabulador despois da última columna; unha rexión que non vale (`ESC [ 1 ; 1 r`), que deixa a de antes; e, sen rexión, dous `CSI M` co cursor na segunda fila. Desde o principio do historial, a vista tampouco pasa del. E unha rexión que empeza arriba (`ESC [ 1 ; 2 r`) mete as súas filas no historial, e a vista sobe con elas. |
+| `the_rows_that_leave_a_region_below_the_top_do_not_move_the_view` | Desde a revisión do código da subfase 1.9. Con `ten_lines` e a vista dúas filas arriba, en `6`, `7` e `8`, seis saídas non meten nada no historial nin moven a vista: dez liñas novas ao final dunha rexión que empeza na segunda fila (`ESC [ 2 ; 3 r`); tres `CSI S`; caracteres que pasan á fila seguinte ao final da rexión; un tabulador despois da última columna; unha rexión que non vale (`ESC [ 1 ; 1 r`), que deixa a de antes; e, sen rexión, dous `CSI M` co cursor na segunda fila. Desde o principio do historial, a vista tampouco pasa del. E unha rexión que empeza arriba (`ESC [ 1 ; 2 r`) mete as súas filas no historial, e a vista sobe con elas. E, desde `75e2b9d`, polo que atopou `cargo mutants`, coma di o último comentario, `CSI M` sobe as filas de debaixo do cursor, cunha en branco ao final: co cursor na segunda fila e a vista abaixo, o historial segue con 7 filas, a vista segue abaixo, e vense `8`, `10` e unha fila baleira. |
 | `a_new_size_a_reset_or_deccolm_make_the_region_the_whole_screen_again` | Desde a revisión do código. Despois dunha rexión que empeza na segunda fila, a pantalla enteira volta ser a rexión, e dúas liñas novas ao final da pantalla meten dúas filas no historial, coa vista nas mesmas filas: despois dun cambio de tamaño; dunha rexión da pantalla alternativa, cando o programa volta á principal, que recibe outro tamaño; dun reinicio (`ESC c`); e de DECCOLM, `?3h` e `?3l`, que `alacritty_terminal` só segue para borrar a pantalla e a rexión. |
 | `a_resize_keeps_the_view_inside_the_history` | Coa vista no principio do historial, despois de pasar a 10 × 8, a 2 × 2 e a 10 × 3, a vista nunca pasa do historial, e copiar o terminal non falla. E coa vista abaixo, un cambio de tamaño déixaa abaixo. |
 | `a_selection_of_cells_marks_them_and_gives_their_text` | Un clic que non se move non selecciona nada, e a copia non cambia nada. Arrastrando desde o lado esquerdo da segunda cela ata o dereito da sexta, o texto é `la mu`, e só esas celas quedan marcadas e cambiadas; ata o lado esquerdo da terceira cela da fila seguinte, `la mundo`, un LF e `ad`, e só cambian as celas que entran; e cara atrás, ata o lado esquerdo da primeira, `o`. `clear_selection` di se había selección, e despois só cambia a cela que estaba seleccionada, co texto no seu sitio. |
@@ -11464,7 +12734,7 @@ As sesenta e dúas probas do terminal, nun arquivo aparte para que `mod.rs` sexa
 | `a_triple_click_selects_the_rows_of_a_line` | Un triplo clic nunha liña que non colle nunha fila marca as súas dúas filas, e o seu texto vai sen LF ao final; arrastrar ata a liña seguinte engádea, despois dun LF. |
 | `a_wide_character_is_selected_whole` | Unha selección que empeza na metade dereita dun carácter ancho, ou que remata na esquerda, marca o carácter enteiro, e o texto lévao unha vez. |
 | `the_selection_moves_with_the_text_and_goes_away_with_it` | Cando a pantalla se despraza, a selección sobe co seu texto. Cando o programa borra unha das súas filas, desaparece, tamén da outra fila, que non cambiou. Escribir enriba dela non a quita, pero borrar a pantalla si. |
-| `copying_only_the_damage_gives_the_same_screen_as_copying_everything` | **A invariante da copia.** 300 casos aleatorios, de ata 79 anacos dunha lista de 70: texto, caracteres anchos e combinados, movementos do cursor, borrados, inserir e borrar caracteres e liñas, desprazamentos e rexións, a pantalla alternativa, estilos, reinicios… Cada caso lese en anacos de ata 16 bytes, por veces cambiando o tamaño, con grellas de 2 × 1 a 80 × 24. Despois de cada anaco, a pantalla copiada só co dano ten que ser igual, cela a cela e no cursor, á dun segundo terminal copiado enteiro. Esta proba atopou o oco do dano de `alacritty_terminal` cos caracteres anchos. Desde a subfase 1.8, antes de cada anaco cambia tamén a selección, igual nos dous terminais: un de cada oito empeza unha, de calquera clase; dous de cada oito móvena; e un quítaa, ás veces con celas fóra da grella. Así comproba tamén que a copia marca as celas onde cambia a selección. Desde a 1.9, outro de cada oito move a vista do historial, igual nos dous terminais, con calquera `Scroll`: de dúas filas cara abaixo a dúas cara arriba, unha pantalla ou ata un extremo. |
+| `copying_only_the_damage_gives_the_same_screen_as_copying_everything` | **A invariante da copia.** 300 casos aleatorios, de ata 79 anacos dunha lista de 70: texto, caracteres anchos e combinados, movementos do cursor, borrados, inserir e borrar caracteres e liñas, desprazamentos e rexións, a pantalla alternativa, estilos, reinicios… Cada caso lese en anacos de ata 16 bytes, por veces cambiando o tamaño, con grellas de 2 × 1 a 80 × 24. Despois de cada anaco, a pantalla copiada só co dano ten que ser igual, cela a cela e no cursor, á dun segundo terminal copiado enteiro. Esta proba atopou o oco do dano de `alacritty_terminal` cos caracteres anchos. Desde a subfase 1.8, antes de cada anaco cambia tamén a selección, igual nos dous terminais: un de cada oito empeza unha, de calquera clase; dous de cada oito móvena; e un quítaa, ás veces con celas fóra da grella. Así comproba tamén que a copia marca as celas onde cambia a selección. Desde a 1.9, outro de cada oito move a vista do historial, igual nos dous terminais, con calquera `Scroll`: de dúas filas cara abaixo a dúas cara arriba, unha pantalla ou ata un extremo. Desde a 8.1, o acento de `e` e U+0301 vai ao grafema da cela de antes do cursor, coma no ConPTY ([`term/cluster.rs`](#cratesmeiga-coresrctermclusterrs)), e as dúas copias levan o grafema enteiro. |
 
 ## `crates/meiga-core/src/ui/mod.rs`
 
@@ -15301,9 +16571,10 @@ Así, o cursor vai antes ou despois de cada grafema segundo a metade da cela ond
 | Grafema | Antes del | Despois del |
 |---|---|---|
 | Dunha cela, coma `a` | A metade esquerda. | A dereita. |
-| Dun carácter ancho, coma `中`, de dúas celas | As dúas metades da primeira cela. | As dúas da segunda. |
-| De varias celas, coma unha familia de emoji, que ata a 8.1 ocupa as celas de cada emoji | As metades da primeira metade das súas celas. | As da segunda. |
+| De dúas celas, coma `中` ou, desde a 8.1, unha familia de emoji | As dúas metades da primeira cela. | As dúas da segunda. |
 | Sen ancho, coma o espazo de ancho cero (U+200B) | Ningunha. | Todas: un clic vai despois del. |
+
+Ata a 8.1, un grafema de varios caracteres, coma unha familia de emoji, ocupaba as celas de cada emoji, e o cursor ía antes del nas metades da primeira metade das súas celas, e despois, nas da segunda. Desde a 8.1, ocupa dúas, coma un carácter ancho ([`text::width`](#as-celas-dun-texto-cells-width-e-offsets)).
 
 Na proba `a_click_puts_the_caret_on_the_nearest_side_of_the_cell`, co texto `a中b`, que ocupa catro celas:
 
@@ -15317,7 +16588,7 @@ Na proba `a_click_puts_the_caret_on_the_nearest_side_of_the_cell`, co texto `a�
 | 3, dereito | 5 | Na dereita: o final. |
 | 4 ou 9 | 5 | Despois do texto. |
 
-- `grapheme_indices(true)` dá os grafemas estendidos, os de UAX #29, cada un co byte onde empeza; e [`text::width`](#cratesmeiga-coresrctextrs), as celas de cada un, a suma das dos seus caracteres.
+- `grapheme_indices(true)` dá os grafemas estendidos, os de UAX #29, cada un co byte onde empeza; e [`text::width`](#cratesmeiga-coresrctextrs), as celas de cada un: ata a 7.3, a suma das dos seus caracteres, coas de `unicode-width`; desde a 8.1, as que lle dá o terminal, a suma co VS16 coma 2, como moito 2.
 
 ```rust
 fn word_under(&self, column: isize) -> Range<usize> {
@@ -16497,10 +17768,8 @@ fn shown(field: &Field) -> String {
         if !selection.is_empty() && index == selection.end {
             out.push(']');
         }
-        match cells.get(index) {
-            Some(CellChar::Blank) => out.push(' '),
-            Some(CellChar::Narrow(c) | CellChar::WideLeft(c)) => out.push(*c),
-            Some(CellChar::WideRight(_)) | None => {}
+        if let Some(cell) = cells.get(index) {
+            cell.push_to(&mut out);
         }
     }
     out
@@ -16509,7 +17778,7 @@ fn shown(field: &Field) -> String {
 
 - **`make_with(estado, límite)`**: un campo cun límite, co texto, o cursor e a selección de `estado`. Quita as marcas, pon o texto con `set_text` e comproba que cabe; despois pon o cursor onde está o `|`, ou ao final, e o principio da selección no outro extremo, se hai `[` e `]`. Cambia os campos privados directamente, sen pasar por `select`, e colle os cambios: o campo empeza sen cambios, sen pasos e sen celas. **`make`**: o mesmo cun límite de 1000.
 - **`state`**: o estado do campo escrito igual, coma o len os seus métodos públicos: o texto, con `[` e `]` nos extremos da selección e `|` no cursor. Percorre o texto carácter a carácter, e despois o final.
-- **`shown`**: o que mostra o campo, escrito igual: as súas celas, unha en branco coma un espazo e unha ancha co seu carácter, unha vez; `|` antes da cela do cursor; e as celas seleccionadas entre `[` e `]`. A cela libre despois do texto non ten nada, así que `efgh|` é un campo que mostra `efgh` co cursor na cela seguinte.
+- **`shown`**: o que mostra o campo, escrito igual: as súas celas, unha en branco coma un espazo e unha ancha co seu grafema, unha vez; `|` antes da cela do cursor; e as celas seleccionadas entre `[` e `]`. Desde a 8.1, escribe as celas con [`CellChar::push_to`](#o-que-mostra-unha-cela-cellchar), que dá o grafema enteiro; ata a 7.3, cun `match`, o carácter de cada unha. A cela libre despois do texto non ten nada, así que `efgh|` é un campo que mostra `efgh` co cursor na cela seguinte.
 
 ### As accións: `tap`, `type_text` e `after`
 
@@ -16866,7 +18135,7 @@ A nota mide dúas liñas de 16, as celas da fonte da barra, e 4 enriba e debaixo
 use std::mem;
 use std::ops::Range;
 
-use unicode_width::UnicodeWidthChar;
+use unicode_segmentation::UnicodeSegmentation;
 
 use super::{coord, scale};
 use crate::explorer::path::{self, THIS_PC};
@@ -16875,8 +18144,8 @@ use crate::text::{self, CellChar};
 ```
 
 - **O comentario do módulo** (`//!`) resume o mesmo ca os parágrafos de enriba: as tres cousas que calcula, onde vai o panel, coas súas medidas, que filas mostra, e o que mostra a cabeceira da ruta ([`Header`](#a-ruta-na-cabeceira-crumb-e-header)). Desde a 5.3, di tamén que a cabeceira leva This PC, e que mentres o filtro ten letras vai a súa fila, de 28, con outra liña, e a súa icona e o seu texto onde as filas teñen os seus; e que a cabeceira empeza coa icona de This PC, que leva alí, agás en This PC mesmo, onde non leva a ningures. Desde a 5.5, di tamén que, mentres o panel di por que non pode facer o que se lle pediu, a súa nota vai abaixo, coa súa liña, e que nunca colle o sitio do filtro.
-- **`mem`**, para `mem::replace`, en [`Scroll::set`](#que-entradas-mostran-as-filas-scroll); **`Range`**, as celas de cada parte da ruta e os seus bytes; e **`UnicodeWidthChar`**, o ancho de cada carácter, en [`wrap`](#as-mensaxes-en-liñas-wrap), coma o mide `alacritty_terminal`.
-- **`scale`** e **`coord`**, os axudantes de `ui` ([Os axudantes](#os-axudantes-base_dpi-scale-e-coord)), coma na barra e nos menús; **`path`** e **`THIS_PC`**, as rutas do explorador ([`path.rs`](#cratesmeiga-coresrcexplorerpathrs)), para a raíz de cada ruta e para This PC; e **`text`** e **`CellChar`**, as celas dun texto, e o seu corte con «…» ([`text.rs`](#cratesmeiga-coresrctextrs)).
+- **`mem`**, para `mem::replace`, en [`Scroll::set`](#que-entradas-mostran-as-filas-scroll); **`Range`**, as celas de cada parte da ruta e os seus bytes; e, desde a 8.1, **`UnicodeSegmentation`**, os grafemas de UAX #29, en [`wrap`](#as-mensaxes-en-liñas-wrap), que parte entre eles; ata a 7.3, `UnicodeWidthChar`, o ancho de cada carácter, coma o mide `alacritty_terminal`.
+- **`scale`** e **`coord`**, os axudantes de `ui` ([Os axudantes](#os-axudantes-base_dpi-scale-e-coord)), coma na barra e nos menús; **`path`** e **`THIS_PC`**, as rutas do explorador ([`path.rs`](#cratesmeiga-coresrcexplorerpathrs)), para a raíz de cada ruta e para This PC; e **`text`** e **`CellChar`**, as celas dun texto, e o seu corte con «…» ([`text.rs`](#cratesmeiga-coresrctextrs)); desde a 8.1, tamén a xeración da táboa dos grafemas, para a cabeceira, e as celas de cada grafema, en `wrap`.
 
 ### As medidas do panel e `THIS_PC_NAME`
 
@@ -17623,11 +18892,16 @@ pub struct Header {
     pub crumbs: Vec<Crumb>,
     /// Whether This PC goes there: not if the path is This PC.
     pub this_pc: bool,
+    /// The generation of the table of clusters of the cells
+    /// ([`text::clusters_generation`]): once it is emptied, the header has
+    /// to be made again.
+    pub generation: u32,
 }
 ```
 
 - **`Crumb`**: unha parte da ruta que mostra a cabeceira, que leva ao seu cartafol, coma din os comentarios: as súas celas, desde o lado esquerdo do texto da cabeceira (`columns`), e onde remata a ruta do seu cartafol, en bytes (`folder`): ata o final da súa raíz, co seu `\`, ou do seu nome. O programa corta a ruta aí para ir ao cartafol da parte, e selecciona nel o seguinte do camiño ([Código › meiga › `go_to_crumb`](meiga.md#ir-a-un-cartafol-enter-go_up-refresh-go_to_this_pc-go_to_crumb-e-toggle_hidden)).
 - **`Header`**: o que mostra a cabeceira da ruta dun cartafol, coma di o seu comentario: as celas do seu texto, e as súas partes, de esquerda a dereita; e, desde a 5.3, se This PC, á súa esquerda, leva a algures, `this_pc`: sempre, agás cando a ruta é This PC mesmo, coma di o comentario do campo. Os campos son públicos: o programa debuxa as celas e mira as partes. `Default` é unha cabeceira baleira, sen This PC.
+- **`generation`**, desde a subfase 8.1: a xeración da táboa dos grafemas das súas celas, coma di o seu comentario ([`clusters_generation`](#baleirar-a-táboa-clusters_generation-clusters_full-e-renew_clusters)): cando a táboa se baleira, a cabeceira ten que facerse outra vez, porque as súas celas nomean grafemas que xa non ten ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), decisión 8). É a única parte da interface que garda celas entre fotogramas: o programa compara antes de cada fotograma a súa xeración coa da táboa, e faina outra vez se é outra ([Código › meiga › `explorer.rs`](meiga.md#cratesmeigasrcexplorerrs)); e, como a comparación das cabeceiras mira tamén a xeración, a nova é outra, e debúxase. `Default` dálle a 0.
 - Derivan `PartialEq` e `Eq`: o programa compara a cabeceira nova coa que mostra, e non debuxa nada se é a mesma.
 
 ```rust
@@ -17636,6 +18910,7 @@ pub struct Header {
 pub fn new(path: &str, columns: usize) -> Self {
     let mut header = Self {
         this_pc: path != THIS_PC,
+        generation: text::clusters_generation(),
         ..Self::default()
     };
     if path == THIS_PC {
@@ -17692,7 +18967,7 @@ pub fn new(path: &str, columns: usize) -> Self {
 }
 ```
 
-**`Header::new`** fai o que mostra a cabeceira da ruta `path`, unha ruta do explorador, en `columns` celas, coma di o seu comentario (ADR 0038, decisións 2 e 4). Desde a 5.3, empeza cunha cabeceira baleira onde This PC leva a algures se a ruta non é This PC ([ADR 0039](../adr/0039-o-filtro-do-explorador.md), decisión 9); ata entón, empezaba co `Default`. Paso a paso:
+**`Header::new`** fai o que mostra a cabeceira da ruta `path`, unha ruta do explorador, en `columns` celas, coma di o seu comentario (ADR 0038, decisións 2 e 4). Desde a 5.3, empeza cunha cabeceira baleira onde This PC leva a algures se a ruta non é This PC ([ADR 0039](../adr/0039-o-filtro-do-explorador.md), decisión 9); ata entón, empezaba co `Default`. Desde a 8.1, empeza tamén coa xeración da táboa dos grafemas de agora, a das celas que vai facer. Paso a paso:
 
 1. **This PC** é só o seu nome, `This PC`, cortado se non cabe, sen partes: por riba del non hai nada, e, desde a 5.3, a súa icona tampouco leva a ningures.
 2. **As partes da ruta**, coma rangos de bytes, coma di o comentario: a raíz, co seu `\`, coma `C:\` ou `\\server\share\`, e despois cada nome, sen o `\` de antes. O cartafol de cada parte remata xusto onde remata o seu texto (`end`). Os nomes baleiros saltan; nunha ruta gardada non os hai ([`normalize`](#como-garda-as-rutas-normalize)). Sen partes, a cabeceira queda baleira.
@@ -17722,7 +18997,7 @@ Coma nas probas:
 - **As últimas partes, e non as primeiras**, coma no Explorador de Windows e en Total Commander: o cartafol que se mostra e os de enriba del son os que se usan; a raíz, a máis lonxe, é a primeira que se perde (ADR 0038, decisión 2). `…\` di que hai máis ruta antes.
 - **O `\` entre dúas partes non é de ningunha**, e un clic nel non vai a ningún sitio, coma di o comentario do módulo; o da raíz si é da raíz, porque `C:` sen el non sería o seu cartafol.
 - **A última parte é o cartafol que se mostra**: tamén ten as súas celas, e o punteiro resáltaa, pero o programa non vai a ningún sitio con ela ([`go_to_crumb`](meiga.md#ir-a-un-cartafol-enter-go_up-refresh-go_to_this_pc-go_to_crumb-e-toggle_hidden)).
-- **Os anchos**, en celas, coma os conta o terminal ([`text::width`](#cratesmeiga-coresrctextrs)): os caracteres sen ancho, coma os acentos que se combinan, non ocupan ningunha, e as partes contan igual ca as celas que se debuxan.
+- **Os anchos**, en celas, coma os conta o terminal ([`text::width`](#cratesmeiga-coresrctextrs)): desde a 8.1, por grafemas, e un acento que se combina vai na cela da súa letra, cando ata a 7.3 non ocupaba ningunha nin se mostraba; e as partes contan igual ca as celas que se debuxan.
 - **`path[root..]`** e os outros anacos non poden fallar: a raíz e os `\` son de ASCII, e as partes empezan e rematan nos bordos dos caracteres.
 
 ### Que entradas mostran as filas: `Scroll`
@@ -17784,8 +19059,9 @@ Coma nas probas, con 10 filas enteiras e 25 entradas: `set` a 20 queda no 15, o 
 ### As mensaxes en liñas: `wrap`
 
 ```rust
-/// `text` in lines of `columns` cells at most, broken at the spaces, and a
-/// word that does not fit in a line wherever it has to, with a character at
+/// `text` in lines of `columns` cells at most, as [`text::cells`] gives
+/// them, broken at the spaces, and a word that does not fit in a line
+/// wherever it has to, between two grapheme clusters, with a cluster at
 /// least in each line; without the spaces where it breaks.
 pub fn wrap(text: &str, columns: usize) -> Vec<&str> {
     let mut lines = Vec::new();
@@ -17794,13 +19070,13 @@ pub fn wrap(text: &str, columns: usize) -> Vec<&str> {
         let mut width = 0;
         let mut end = rest.len();
         let mut space = None;
-        for (at, c) in rest.char_indices() {
-            let cells = c.width().unwrap_or(0);
+        for (at, cluster) in rest.grapheme_indices(true) {
+            let cells = text::width(cluster);
             if width + cells > columns {
                 end = at;
                 break;
             }
-            if c == ' ' {
+            if cluster == " " {
                 space = Some(at);
             }
             width += cells;
@@ -17814,8 +19090,8 @@ pub fn wrap(text: &str, columns: usize) -> Vec<&str> {
         } else {
             match space {
                 Some(space) if space > 0 => space,
-                // The first character, at least.
-                _ => end.max(rest.chars().next().map_or(1, char::len_utf8)),
+                // The first cluster, at least.
+                _ => end.max(rest.graphemes(true).next().map_or(1, str::len)),
             }
         };
         lines.push(rest[..cut].trim_end_matches(' '));
@@ -17825,11 +19101,11 @@ pub fn wrap(text: &str, columns: usize) -> Vec<&str> {
 }
 ```
 
-**`wrap`** parte `text` en liñas de `columns` celas como moito, nos espazos, e unha palabra que non cabe nunha liña onde teña que ser, cun carácter polo menos en cada liña, sen os espazos onde parte, coma di o seu comentario. O programa mostra así as mensaxes que van no sitio das entradas, desde a primeira fila: a de Windows dun cartafol que non se puido ler, nas liñas que faga falta, e «Reading…» e «This folder is empty.» (ADR 0038, decisión 7; [Código › meiga › `draw_message`](meiga.md#debuxar-draw-draw_header-draw_message-e-draw_text)). Paso a paso:
+**`wrap`** parte `text` en liñas de `columns` celas como moito, nos espazos, e unha palabra que non cabe nunha liña onde teña que ser, cun grafema polo menos en cada liña, sen os espazos onde parte, coma di o seu comentario. Desde a 8.1, coas celas que dá [`text::cells`](#as-celas-dun-texto-cells-width-e-offsets), e partindo só entre dous grafemas, coma di agora o comentario ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), decisión 7); ata a 7.3, entre dous caracteres, cos anchos de `unicode-width`. O programa mostra así as mensaxes que van no sitio das entradas, desde a primeira fila: a de Windows dun cartafol que non se puido ler, nas liñas que faga falta, e «Reading…» e «This folder is empty.» (ADR 0038, decisión 7; [Código › meiga › `draw_message`](meiga.md#debuxar-draw-draw_header-draw_message-e-draw_text)); e, desde a 5.5, a nota ao pé do panel. Paso a paso:
 
 1. **Sen os espazos dos extremos** (`trim_matches`).
-2. **Cada liña**: percorre os caracteres sumando os seus anchos, ata o primeiro que xa non cabe (`end`), e garda o último espazo que atopou (`space`). Se chega ao final, o resto é a última liña.
-3. **Onde parte**: no carácter que non cabe, se é un espazo; se non, no último espazo da liña; e, se a liña non ten ningún, onde non cabe, pero polo menos despois do primeiro carácter, para que cada liña teña algo, tamén con 0 columnas ou cun carácter ancho nunha soa.
+2. **Cada liña**: percorre os grafemas, sumando as súas celas, ata o primeiro que xa non cabe (`end`), e garda o último espazo que atopou (`space`). Se chega ao final, o resto é a última liña.
+3. **Onde parte**: no grafema que non cabe, se é un espazo; se non, no último espazo da liña; e, se a liña non ten ningún, onde non cabe, pero polo menos despois do primeiro grafema, coma di o comentario, para que cada liña teña algo, tamén con 0 columnas ou cun grafema ancho nunha soa.
 4. **A liña, sen os espazos do final**, e o resto, sen os do principio: varios espazos seguidos non deixan liñas baleiras.
 
 | Texto | Columnas | Liñas |
@@ -17843,8 +19119,12 @@ pub fn wrap(text: &str, columns: usize) -> Vec<&str> {
 | `日本語` | 4 | `日本` e `語`: os anchos, dúas celas |
 | `日本` | 1 | `日` e `本`: un carácter en cada liña, aínda que non caiba |
 | `ab` | 0 | `a` e `b` |
+| `é` tres veces, escrito coma `e` e un acento | 2 | `éé` e `é`: desde a 8.1, nunca entre unha letra e o seu acento |
+| `a❤️` | 2 | `a` e `❤️`, de dúas celas co VS16 |
+| 👍🏽 dúas veces | 3 | Un en cada liña: nunca dentro dun emoji |
+| 👍🏽 | 1 | Enteiro, aínda que non caiba |
 
-- **Os anchos**, os de `unicode-width`, coma en [`text::cells`](#cratesmeiga-coresrctextrs): un carácter de control ou sen ancho, 0 (`unwrap_or(0)`).
+- **Os anchos**, desde a 8.1, os de [`text::width`](#as-celas-dun-texto-cells-width-e-offsets), grafema a grafema: os que lles dá o terminal, coma en `text::cells`, e un de control ou sen ancho, 0. Ata a 7.3, os de `unicode-width`, carácter a carácter, coma en `text::cells` entón: un carácter de control ou sen ancho, 0 (`unwrap_or(0)`), e unha liña podía partir un emoji composto, coma 👍🏽, entre o polgar e o ton de pel.
 - **Anacos do texto** (`&str`), sen copialo: o programa fai as celas de cada liña ao debuxala.
 - `space > 0` non pode fallar: o resto empeza sempre sen espazos.
 
@@ -17870,15 +19150,11 @@ fn layout() -> Layout {
 
 /// The text of the cells of `header`.
 fn text_of(header: &Header) -> String {
-    header
-        .cells
-        .iter()
-        .filter_map(|cell| match *cell {
-            CellChar::Blank => Some(' '),
-            CellChar::Narrow(c) | CellChar::WideLeft(c) => Some(c),
-            CellChar::WideRight(_) => None,
-        })
-        .collect()
+    let mut text = String::new();
+    for cell in &header.cells {
+        cell.push_to(&mut text);
+    }
+    text
 }
 
 const fn crumb(columns: Range<usize>, folder: usize) -> Crumb {
@@ -17888,7 +19164,7 @@ const fn crumb(columns: Range<usize>, folder: usize) -> Crumb {
 
 - **`CELL`**: as celas da fonte da barra, Cascadia Mono a 9 puntos, a 100 %, coma di o comentario: 7 × 16; e **`STRIP`**, a franxa da barra de desprazamento a 100 %, 12.
 - **`area`**: a área debaixo dunha barra de 32 nunha xanela de `width` por `height`, coma di o comentario. **`layout`**: o panel do [exemplo](#cratesmeiga-coresrcuiexplorerrs), nunha xanela de 1200 × 800 a 96 DPI.
-- **`text_of`**: o texto das celas dunha cabeceira, coma di o comentario: un espazo por cada cela baleira, e un carácter ancho unha vez, pola súa metade esquerda. **`crumb`** fai unha parte da ruta coas súas celas e o final do seu cartafol.
+- **`text_of`**: o texto das celas dunha cabeceira, coma di o comentario: un espazo por cada cela baleira, e un grafema ancho unha vez, pola súa metade esquerda. Desde a 8.1, con [`CellChar::push_to`](#o-que-mostra-unha-cela-cellchar), que dá o grafema enteiro; ata a 7.3, cun `filter_map`, o carácter de cada cela. **`crumb`** fai unha parte da ruta coas súas celas e o final do seu cartafol.
 
 | Proba | Que comproba |
 |---|---|
@@ -17903,10 +19179,10 @@ const fn crumb(columns: Range<usize>, folder: usize) -> Crumb {
 | `this_pc_is_its_name_without_parts` | This PC, en 20 celas, `This PC`, sen partes; e en 4, `Thi…`. Desde a 5.3, alí This PC non leva a ningures, e en todas as outras, coma di o comentario, si: en `C:\`, e en `\\server\share\` en 0 celas. |
 | `the_scroll_stays_inside_the_entries` | Os casos de `set` e `by` de [`Scroll`](#que-entradas-mostran-as-filas-scroll), con 10 filas enteiras e 25 entradas, coma di o comentario, e con menos entradas ca filas: sempre desde a primeira; e que devolven se se moveu. |
 | `revealing_an_entry_moves_as_little_as_it_takes` | Os casos de `reveal`: unha entrada que se ve queda; unha por debaixo vai á última fila enteira, e unha por riba, á primeira, coma din os comentarios; e sen filas enteiras, queda. |
-| `messages_break_at_the_spaces` | As liñas da táboa de [`wrap`](#as-mensaxes-en-liñas-wrap): nos espazos, unha palabra máis longa ca unha liña onde ten que ser, sen os espazos dos extremos nin onde parte, as baleiras, e os caracteres anchos, cun carácter polo menos en cada liña, coma din os comentarios. |
+| `messages_break_at_the_spaces` | As liñas da táboa de [`wrap`](#as-mensaxes-en-liñas-wrap): nos espazos, unha palabra máis longa ca unha liña onde ten que ser, sen os espazos dos extremos nin onde parte, as baleiras, e os caracteres anchos, cun carácter polo menos en cada liña, coma din os comentarios. Desde a 8.1, coma di o outro comentario, por grafemas, coas celas do terminal: nunca entre unha letra e o seu acento, nin dentro dun emoji: tres `é`, escritos coma `e` e un acento, en 2 columnas, `éé` e `é`; `a❤️`, `a` e `❤️`; dous 👍🏽 en 3, un en cada liña; e un 👍🏽 nunha columna, enteiro. |
 | `a_note_goes_at_the_bottom_and_the_rows_end_above_it` | Desde a 5.5. A táboa do exemplo coa nota: dúas liñas de 16, con 4 enriba e debaixo delas, e a liña enriba, coma di o comentario; as filas e a franxa ata o 759; 29 filas enteiras nos 698 píxeles; os sitios das dúas liñas; e 54 celas de 7 nos 383 píxeles. Coma din os outros comentarios, a nota non leva a ningures, `Panel`; o filtro conserva a nota, e a nota o filtro, e sen nota o panel volta ser o do exemplo, co filtro ou sen el. E, nun panel de 120 de alto, co filtro e unha nota de tres liñas, a nota nunca colle o sitio do filtro: empeza no 90, debaixo da súa liña, e as filas quedan sen alto. |
 
-**Como se comproba.** Estas probas comproban os rectángulos e as contas, sen debuxar nada. Que o programa debuxa o panel con eles, e leva a el o teclado e o rato, compróbano as probas de `explorer.rs`, cun lector de cartafoles falso ([Código › meiga › `explorer/tests.rs`](meiga.md#cratesmeigasrcexplorertestsrs)); e, coa xanela de meiga na pantalla, [`check-explorer.ps1`](ferramentas.md#toolscheck-explorerps1), que calcula o panel coma `Layout::new`, as súas filas e as partes da ruta, desde a 5.3 tamén This PC e, co filtro, a súa fila, e mira no rexistro dos fotogramas que cada cambio debuxa só o que ten que debuxar; desde a 5.5, mira tamén que Intro, nunha tab sen *prompt*, dá unha nota. A cobertura das liñas, só coas probas, na 5.2: `ui/explorer.rs`, o 99,19 %. Os mutantes, con `cargo mutants --in-diff` e o *diff* da 5.2, están cos do panel ([Código › meiga › `explorer/tests.rs`](meiga.md#cratesmeigasrcexplorertestsrs)): co código de `65703bb`, 537, e os 74 que sobreviven son 67 que só corren cunha xanela e 7 equivalentes ([Tecnoloxías › A cobertura e os mutantes](../tecnoloxias.md#64-a-cobertura-e-os-mutantes)). Os da 5.3, coa súa cobertura, tamén están cos do panel.
+**Como se comproba.** Estas probas comproban os rectángulos e as contas, sen debuxar nada. Que o programa debuxa o panel con eles, e leva a el o teclado e o rato, compróbano as probas de `explorer.rs`, cun lector de cartafoles falso ([Código › meiga › `explorer/tests.rs`](meiga.md#cratesmeigasrcexplorertestsrs)), e, desde a 8.1, unha delas, que a cabeceira se fai outra vez cando se baleira a táboa dos grafemas (`the_header_is_made_again_once_the_table_of_clusters_is_emptied`); e, coa xanela de meiga na pantalla, [`check-explorer.ps1`](ferramentas.md#toolscheck-explorerps1), que calcula o panel coma `Layout::new`, as súas filas e as partes da ruta, desde a 5.3 tamén This PC e, co filtro, a súa fila, e mira no rexistro dos fotogramas que cada cambio debuxa só o que ten que debuxar; desde a 5.5, mira tamén que Intro, nunha tab sen *prompt*, dá unha nota. A cobertura das liñas, só coas probas, na 5.2: `ui/explorer.rs`, o 99,19 %. Os mutantes, con `cargo mutants --in-diff` e o *diff* da 5.2, están cos do panel ([Código › meiga › `explorer/tests.rs`](meiga.md#cratesmeigasrcexplorertestsrs)): co código de `65703bb`, 537, e os 74 que sobreviven son 67 que só corren cunha xanela e 7 equivalentes ([Tecnoloxías › A cobertura e os mutantes](../tecnoloxias.md#64-a-cobertura-e-os-mutantes)). Os da 5.3, coa súa cobertura, tamén están cos do panel.
 
 ## `crates/meiga-core/src/explorer/mod.rs`
 
@@ -21252,8 +22528,8 @@ Probas de integración: usan o crate desde fóra, como os outros crates, con gra
 | Proba | Que comproba |
 |---|---|
 | `cmd_writes_ola` | A primeira fila é `ola`, e o resto están baleiras; o cursor, na seguinte. O win32-input-mode está activo mentres corre o programa, e ao final o ConPTY desactívao. A única resposta é a de DA1, que o ConPTY pide ao arrancar. |
-| `the_spinner_only_changes_what_it_draws_again` | O primeiro fotograma do *spinner* cambia a liña enteira (16 celas); os seguintes, co cursor oculto, só o símbolo, e o número dos segundos cando cambia: 1 ou 13 celas. Ao final, o símbolo nunha cor do cubo da paleta, `Thinking` en negra e os segundos atenuados, e o cursor visíbel outra vez, na fila seguinte: unha barra que pestanexa, porque o programa non escolleu outro cursor. |
-| `the_ai_answer_keeps_its_text_and_colours` | O emoji 💡 nas súas dúas metades, `❯` en cian e en negra (`Indexed(6)`), un título na cor 141 da paleta, a táboa con liñas de caixa e o cursor ao final. |
+| `the_spinner_only_changes_what_it_draws_again` | O primeiro fotograma do *spinner* cambia a liña enteira (16 celas); os seguintes, co cursor oculto, só o símbolo, e o número dos segundos cando cambia: 1 ou 13 celas. Ao final, o símbolo nunha cor do cubo da paleta, `Thinking` en negra e os segundos atenuados, e o cursor visíbel outra vez, na fila seguinte: unha barra que pestanexa, porque o programa non escolleu outro cursor. Desde a 8.1, a cela do símbolo leva un `Grapheme`, e a proba mira o seu carácter (`as_char`): un do braille, de U+2800 a U+28FF. |
+| `the_ai_answer_keeps_its_text_and_colours` | O emoji 💡 nas súas dúas metades, desde a 8.1 co seu `Grapheme`, o carácter só, `❯` en cian e en negra (`Indexed(6)`), un título na cor 141 da paleta, a táboa con liñas de caixa e o cursor ao final. |
 | `the_shell_says_where_it_is_and_how_its_commands_end` | Desde a subfase 4.1, coa gravación de pwsh. Bloque a bloque, cada vez que o terminal avisa dun cambio do que di a shell: o cartafol pasa de `C:\Windows` a `C:\Windows\System32`, e o código de saída, de ningún a 0, despois de `cd`, e a 3, despois de `cmd /c exit 3`; ao final, a marca é C, porque `exit` corre e despois non vén ningún *prompt*. As catro primeiras filas son as tres ordes, cos seus *prompts* e sen nada dos OSC, e unha baleira; e `Shown` leva o que dixo a shell: `C:\Windows\System32`, C e 3. |
 | `how_the_output_is_split_does_not_change_what_is_shown` | Cada gravación nun só anaco, byte a byte (cada secuencia e cada carácter de varios bytes partidos) e en 20 particións aleatorias mostra exactamente o mesmo, desde a 4.1 tamén o que dixo a shell. |
 | `copying_only_what_changed_gives_the_same_screen` | A mesma invariante ca en `tests.rs`, coa saída real: despois de cada bloque, a copia só do dano é igual á copia enteira. Desde a 4.1, tamén coa gravación de pwsh. |
@@ -21311,6 +22587,21 @@ shell-marks.mrec          2292     201     14            …            …  …
 | `cmd-echo.mrec`, `spinner.mrec` e `shell-marks.mrec` | Do 8 ao 26 % | Do 14 ao 39 % |
 
 O escáner de antes non miraba os `]` nin lía os OSC, e por iso custaba menos con listas e cun *prompt* cada 20 filas; pero parábase en cada ESC, e coas cores custaba moito máis. Os OSC moi seguidos custan máis, pero a ritmos que ninguén escribe; e nas gravacións pequenas, de poucos bytes por bloque, pesa máis o reloxo ca o escáner.
+
+**Na 8.1**, o terminal mide os grafemas da saída ([`term/cluster.rs`](#cratesmeiga-coresrctermclusterrs)), e o seu tempo sobe; o do escáner é o mesmo. Alternando os executábeis do *benchmark* desta rama e de `main` (`9feb055`), cun equipo tranquilo, o tempo do terminal, a sexta columna, sobe así co atallo de [`write`](#escribir-un-carácter-write), en `e47c3ab`:
+
+| Saída | O terminal, fronte a `main` |
+|---|---|
+| `text` | +23 % |
+| `brackets` | +21 % |
+| `colours`, cun `█` de cada cor | +18 % |
+| `spinner.mrec` | +17 % |
+| `ai-stream.mrec` | +13 % |
+| `marks` | +11 % |
+| `shell-marks.mrec` | +6 % |
+| `links` | +3 % |
+
+Sen os atallos (`737dbdb`), co texto ASCII subía entre un 40 e un 70 %. Desde `da39c21`, o ASCII dunha racha xa nin le a cela de antes do cursor ([`Run`](#a-racha-de-caracteres-run)), e o tempo do terminal co texto ASCII segue un 14 % por riba de `main` co código final, polo mínimo: o que queda non vén da medida, senón de como o compilador xunta este código co de `alacritty_terminal` no bucle do parser. Cun `write` que só ten o atallo, e o resto morto, sobe arredor dun 3 %; e dúas maneiras de reorganizalo, cunha soa chamada a `Handler::input` ou co camiño lento fóra de liña, non o melloraron. E rematar a racha antes de cada control e de cada ESC, coma o ConPTY, subía o tempo do terminal, coa medida máis baixa de cada saída, un 78 % con `colours`, un 44 % con `shell-marks.mrec`, un 28 % con `ai-stream.mrec`, un 13 % con `spinner.mrec` e un 10 % con `links`: non se fixo, e quedou coma un límite das rachas ([`Run`](#a-racha-de-caracteres-run)).
 
 **Na CI**, o paso *Check the scanner measurement* do job `windows` execútao con `--locked`, despois da medida dos fotogramas, e mostra os números sen xulgalos, coma as medidas do arranque e dos fotogramas ([Código › GitHub › Job `windows`](github.md#job-windows)).
 

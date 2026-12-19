@@ -62,6 +62,7 @@ O diario do proxecto. meiga avanza en fases pequenas, e cada fase divídese en *
 | 7.1 | Gardado | [PR #62](https://github.com/NewHouses/meiga/pull/62) | [7.1-gardado.md](7.1-gardado.md) |
 | 7.2 | Restauración preguiceira | [PR #63](https://github.com/NewHouses/meiga/pull/63) | [7.2-restauracion.md](7.2-restauracion.md) |
 | 7.3 | Recuperación ante erros | [PR #64](https://github.com/NewHouses/meiga/pull/64) | [7.3-recuperacion.md](7.3-recuperacion.md) |
+| 8.1 | Emoji en cor e grafemas | [PR #67](https://github.com/NewHouses/meiga/pull/67) | [8.1-emoji.md](8.1-emoji.md) |
 
 ## Mantemento
 

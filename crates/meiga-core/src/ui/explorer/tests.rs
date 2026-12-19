@@ -15,15 +15,11 @@ fn layout() -> Layout {
 
 /// The text of the cells of `header`.
 fn text_of(header: &Header) -> String {
-    header
-        .cells
-        .iter()
-        .filter_map(|cell| match *cell {
-            CellChar::Blank => Some(' '),
-            CellChar::Narrow(c) | CellChar::WideLeft(c) => Some(c),
-            CellChar::WideRight(_) => None,
-        })
-        .collect()
+    let mut text = String::new();
+    for cell in &header.cells {
+        cell.push_to(&mut text);
+    }
+    text
 }
 
 const fn crumb(columns: Range<usize>, folder: usize) -> Crumb {
@@ -340,6 +336,16 @@ fn messages_break_at_the_spaces() {
     assert_eq!(wrap("日本語", 4), ["日本", "語"]);
     assert_eq!(wrap("日本", 1), ["日", "本"]);
     assert_eq!(wrap("ab", 0), ["a", "b"]);
+    // By grapheme clusters, with the cells of the terminal: never between
+    // a letter and its accent, nor inside an emoji.
+    assert_eq!(
+        wrap("e\u{301}e\u{301}e\u{301}", 2),
+        ["e\u{301}e\u{301}", "e\u{301}"]
+    );
+    assert_eq!(wrap("a\u{2764}\u{FE0F}", 2), ["a", "\u{2764}\u{FE0F}"]);
+    let thumb = "\u{1F44D}\u{1F3FD}";
+    assert_eq!(wrap(&format!("{thumb}{thumb}"), 3), [thumb, thumb]);
+    assert_eq!(wrap(thumb, 1), [thumb]);
 }
 
 #[test]

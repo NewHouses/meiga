@@ -1,8 +1,8 @@
 //! CPU renderer of meiga.
 //!
 //! Composes in a framebuffer only what changed, and presents in the window
-//! only the rectangles that changed. Text is drawn from a cache of glyphs,
-//! which DirectWrite rasterizes once.
+//! only the rectangles that changed. Text is drawn from caches of glyphs,
+//! in grey and in colour, which DirectWrite shapes and rasterizes once.
 //!
 //! The `unsafe` code of the crate is in `gdi.rs`, which calls GDI, and in
 //! `dwrite.rs`, which calls DirectWrite. Every block explains why it is

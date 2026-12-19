@@ -11,6 +11,24 @@ pub const fn pixel(color: Rgb) -> u32 {
     (color.r as u32) << 16 | (color.g as u32) << 8 | color.b as u32
 }
 
+/// `top`, a pixel of colour premultiplied by its opacity, `0xAARRGGBB`, over
+/// `below`, another one: what shows of both. Over a pixel of the framebuffer,
+/// whose high byte is 0, the opacity of the result is the one of `top`.
+pub(crate) const fn over(top: u32, below: u32) -> u32 {
+    let through = 255 - (top >> 24);
+    let mut out = 0;
+    let mut shift = 0;
+    while shift < 32 {
+        let (high, low) = ((top >> shift) & 0xff, (below >> shift) & 0xff);
+        // A premultiplied channel is at most the opacity, so the sum is at
+        // most 255, but for the rounding.
+        let channel = high + (low * through + 127) / 255;
+        out |= if channel > 255 { 255 } else { channel } << shift;
+        shift += 8;
+    }
+    out
+}
+
 /// How the coverage of a glyph becomes colour, between the background and the
 /// colour of the text.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -266,7 +284,38 @@ impl<'a> Canvas<'a> {
         ink: Rect,
         shades: &Shades,
     ) {
-        let rows = coverage.len().checked_div(width).unwrap_or(0);
+        self.draw_glyph(at, coverage, width, ink, |pixel, c| {
+            if c != 0 {
+                *pixel = shades.get(c);
+            }
+        });
+    }
+
+    /// Draws a glyph in colour whose cell has its top-left corner at `at`,
+    /// over what the canvas has. `pixels` has rows of `width` pixels,
+    /// premultiplied `0xAARRGGBB`, and only its rectangle `ink` is drawn. If
+    /// `ink` is not inside `pixels`, nothing is drawn.
+    pub fn draw_colour(&mut self, at: Point, pixels: &[u32], width: usize, ink: Rect) {
+        self.draw_glyph(at, pixels, width, ink, |pixel, colour| {
+            if colour != 0 {
+                *pixel = over(colour, *pixel) & 0x00ff_ffff;
+            }
+        });
+    }
+
+    /// Calls `paint` with each pixel of the canvas under the rectangle
+    /// `ink` of a glyph whose cell has its top-left corner at `at`, inside
+    /// the clip, and the pixel of the glyph there. `glyph` has rows of
+    /// `width` pixels. If `ink` is not inside `glyph`, it does nothing.
+    fn draw_glyph<P: Copy>(
+        &mut self,
+        at: Point,
+        glyph: &[P],
+        width: usize,
+        ink: Rect,
+        mut paint: impl FnMut(&mut u32, P),
+    ) {
+        let rows = glyph.len().checked_div(width).unwrap_or(0);
         let (Ok(columns), Ok(rows)) = (i32::try_from(width), i32::try_from(rows)) else {
             return;
         };
@@ -279,18 +328,16 @@ impl<'a> Canvas<'a> {
         }
         // The area is inside the clip, so inside the canvas, and inside the
         // ink moved to `at`, so `x - at.x` and `y - at.y` are inside the
-        // coverage: none of the differences is negative.
+        // glyph: none of the differences is negative.
         let (from, to) = ((area.left - at.x) as usize, (area.right - at.x) as usize);
         for y in area.top..area.bottom {
             let source = (y - at.y) as usize * width;
             let target = y as usize * self.stride;
-            let row = &coverage[source + from..source + to];
+            let row = &glyph[source + from..source + to];
             let pixels =
                 &mut self.pixels[target + area.left as usize..target + area.right as usize];
-            for (pixel, &c) in pixels.iter_mut().zip(row) {
-                if c != 0 {
-                    *pixel = shades.get(c);
-                }
+            for (pixel, &value) in pixels.iter_mut().zip(row) {
+                paint(pixel, value);
             }
         }
     }
@@ -578,5 +625,54 @@ mod tests {
             &shades,
         );
         assert!(pixels.iter().all(|&p| p == 0));
+    }
+
+    #[test]
+    fn a_colour_goes_over_what_is_below_by_its_opacity() {
+        // Opaque: only the top one; transparent: only the one below.
+        assert_eq!(over(0xff12_3456, 0xff65_4321), 0xff12_3456);
+        assert_eq!(over(0, 0xff65_4321), 0xff65_4321);
+        // Red at half its opacity over opaque blue: half of each.
+        assert_eq!(over(0x8080_0000, 0xff00_00ff), 0xff80_007f);
+        // Two layers at half: three quarters.
+        assert_eq!(over(0x8000_8000, 0x8000_8000) >> 24, 0xc0);
+        // Over a pixel of the framebuffer, without opacity of its own.
+        assert_eq!(over(0x8080_0000, 0x0000_00ff) >> 24, 0x80);
+    }
+
+    #[test]
+    fn colour_goes_over_the_pixels_with_ink_inside_the_clip() {
+        let background = Rgb::new(0x10, 0x20, 0x30);
+        let mut pixels = [pixel(background); 6 * 2];
+        let mut canvas = Canvas::new(&mut pixels, Size::new(6, 2), 6).unwrap();
+        // Opaque red, red at half its opacity, and nothing.
+        let glyph = [0xffff_0000, 0x8040_0000, 0];
+        canvas.draw_colour(Point::new(1, 0), &glyph, 3, Rect::new(0, 0, 3, 1));
+        assert_eq!(canvas.get(1, 0), Some(0x00ff_0000));
+        assert_eq!(canvas.get(2, 0), Some(0x0048_1018));
+        assert_eq!(canvas.get(3, 0), Some(pixel(background)));
+        // Cut by the clip, and nothing outside its rows.
+        let mut clipped = canvas.clipped(Rect::new(0, 1, 5, 2));
+        clipped.draw_colour(Point::new(4, 1), &glyph, 3, Rect::new(0, 0, 3, 1));
+        clipped.draw_colour(Point::new(0, 1), &glyph, 3, Rect::new(0, 0, 3, 2));
+        assert_eq!(canvas.get(4, 1), Some(0x00ff_0000));
+        assert_eq!(canvas.get(5, 1), Some(pixel(background)));
+        assert_eq!(canvas.get(0, 1), Some(pixel(background)));
+    }
+
+    #[test]
+    fn the_ink_of_a_glyph_goes_to_its_place_in_the_cell() {
+        let background = Rgb::new(0x10, 0x20, 0x30);
+        let mut pixels = [pixel(background); 4 * 2];
+        let mut canvas = Canvas::new(&mut pixels, Size::new(4, 2), 4).unwrap();
+        // The ink of the glyph is only in the last two pixels of its second
+        // row.
+        let glyph = [0, 0, 0, 0, 0xffff_0000, 0x8040_0000];
+        canvas.draw_colour(Point::new(1, 0), &glyph, 3, Rect::new(1, 1, 3, 2));
+        assert_eq!(canvas.get(2, 1), Some(0x00ff_0000));
+        assert_eq!(canvas.get(3, 1), Some(0x0048_1018));
+        for (x, y) in [(1, 1), (2, 0), (3, 0)] {
+            assert_eq!(canvas.get(x, y), Some(pixel(background)), "{x}, {y}");
+        }
     }
 }

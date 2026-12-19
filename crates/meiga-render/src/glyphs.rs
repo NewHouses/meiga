@@ -1,5 +1,6 @@
-//! The glyph cache: the coverage of each glyph, rasterized once, in slots of
-//! the size of a cell.
+//! The glyph caches: the pixels of each glyph, rasterized once, in slots of
+//! the size of a cell. One keeps the coverage of the glyphs of text, a byte
+//! for each pixel, and another one the glyphs in colour, four.
 
 #![forbid(unsafe_code)]
 
@@ -16,14 +17,19 @@ use meiga_core::text::CellChar;
 /// screen, which uses many fewer different characters than cells.
 pub const CAPACITY: usize = 4096;
 
+/// The slots of the cache of the glyphs in colour, two for each emoji: four
+/// bytes per pixel, so 1024 slots are also 1.6 MB at 150 %. A screen shows
+/// a few different emoji.
+pub const COLOUR_CAPACITY: usize = 1024;
+
 /// A glyph in the cache.
 #[derive(Clone, Copy, Debug)]
-pub struct Glyph<'a> {
-    /// The coverage of each pixel of the cell, from 0 (none) to 255 (all),
-    /// row after row.
-    pub coverage: &'a [u8],
-    /// The part of the cell that has coverage, which is the only part to
-    /// draw. It is empty for a glyph without ink, such as a space.
+pub struct Glyph<'a, P> {
+    /// The pixels of the cell, row after row: for text, the coverage of
+    /// each one, from 0 (none) to 255 (all).
+    pub pixels: &'a [P],
+    /// The part of the cell that has ink, which is the only part to draw.
+    /// It is empty for a glyph without ink, such as a space.
     pub ink: Rect,
 }
 
@@ -32,45 +38,47 @@ pub struct Glyph<'a> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SlotId(u32);
 
-/// The coverage of the glyphs already rasterized, each in a slot of the size
-/// of a cell.
+/// The pixels of the glyphs already rasterized, each in a slot of the size
+/// of a cell: `P` is a byte of coverage, for the glyphs of text, or a
+/// premultiplied `0xAARRGGBB`, for the ones in colour. A pixel of
+/// `P::default()` has no ink.
 ///
-/// A character that takes two cells uses two slots, one for each half, so
+/// A cluster that takes two cells uses two slots, one for each half, so
 /// every slot has the same size and every cell is drawn the same way. When
 /// the cache is full, a new glyph takes the slot of one that was not used
 /// recently, chosen with the clock algorithm ("second chance"): each slot
 /// has a mark that finding it sets, and the clock hand goes round the slots,
 /// removing the marks, until it finds one without the mark. Finding a glyph
 /// costs a lookup in a hash table, and nothing else.
-pub struct GlyphCache {
+pub struct GlyphCache<P> {
     cell: Size,
-    /// The bytes of a slot: one per pixel of a cell.
+    /// The pixels of a slot: the ones of a cell.
     slot_len: usize,
-    /// The coverage of all the slots, one after the other.
-    coverage: Vec<u8>,
+    /// The pixels of all the slots, one after the other.
+    pixels: Vec<P>,
     slots: Vec<Slot>,
     /// The slot of each glyph, by [`key`].
-    index: HashMap<u32, u32, BuildHasherDefault<KeyHasher>>,
+    index: HashMap<u64, u32, BuildHasherDefault<KeyHasher>>,
     capacity: usize,
     /// The next slot that the clock looks at when the cache is full.
     hand: usize,
 }
 
 struct Slot {
-    key: u32,
+    key: u64,
     ink: Rect,
     /// Whether it was used since the clock hand last passed.
     used: bool,
 }
 
-impl GlyphCache {
+impl<P: Copy + Default + PartialEq> GlyphCache<P> {
     /// An empty cache for cells of `cell`, with room for `capacity` slots
-    /// (at least two, the halves of a wide character).
+    /// (at least two, the halves of a wide cluster).
     pub fn new(cell: Size, capacity: usize) -> Self {
         Self {
             cell,
             slot_len: cell.width as usize * cell.height as usize,
-            coverage: Vec::new(),
+            pixels: Vec::new(),
             slots: Vec::new(),
             index: HashMap::default(),
             capacity: capacity.max(2),
@@ -95,35 +103,35 @@ impl GlyphCache {
         Some(SlotId(slot))
     }
 
-    /// Puts `glyph` in `style` in the cache, with the coverage that
-    /// `rasterize` writes in its slot: a cell of zeros, row after row.
+    /// Puts `glyph` in `style` in the cache, with the pixels that
+    /// `rasterize` writes in its slot: a cell without ink, row after row.
     pub fn insert(
         &mut self,
         glyph: CellChar,
         style: u8,
-        rasterize: impl FnOnce(&mut [u8]),
+        rasterize: impl FnOnce(&mut [P]),
     ) -> SlotId {
         let key = key(glyph, style);
         let slot = match self.index.get(&key) {
             Some(&slot) => slot as usize,
             None => self.free_slot(),
         };
-        let coverage = &mut self.coverage[slot * self.slot_len..][..self.slot_len];
-        coverage.fill(0);
-        rasterize(coverage);
+        let pixels = &mut self.pixels[slot * self.slot_len..][..self.slot_len];
+        pixels.fill(P::default());
+        rasterize(pixels);
         self.slots[slot] = Slot {
             key,
-            ink: ink(coverage, self.cell.width as usize),
+            ink: ink(pixels, self.cell.width as usize),
             used: true,
         };
         self.index.insert(key, slot as u32);
         SlotId(slot as u32)
     }
 
-    pub fn glyph(&self, slot: SlotId) -> Glyph<'_> {
+    pub fn glyph(&self, slot: SlotId) -> Glyph<'_, P> {
         let slot = slot.0 as usize;
         Glyph {
-            coverage: &self.coverage[slot * self.slot_len..][..self.slot_len],
+            pixels: &self.pixels[slot * self.slot_len..][..self.slot_len],
             ink: self.slots[slot].ink,
         }
     }
@@ -137,7 +145,8 @@ impl GlyphCache {
                 ink: Rect::EMPTY,
                 used: false,
             });
-            self.coverage.resize(self.coverage.len() + self.slot_len, 0);
+            self.pixels
+                .resize(self.pixels.len() + self.slot_len, P::default());
             return self.slots.len() - 1;
         }
         // It ends in at most two rounds: the first one removes every mark.
@@ -152,26 +161,28 @@ impl GlyphCache {
     }
 }
 
-/// The key of a glyph in the index: the character; its style, from 0 to 3,
-/// in the next two bits; and, in the two low bits, which cell it is.
-/// Characters go up to 0x10FFFF, so it fits in 25 bits.
-fn key(glyph: CellChar, style: u8) -> u32 {
-    let (c, cell) = match glyph {
+/// The key of a glyph in the index: the number of its cluster
+/// ([`Grapheme::id`](meiga_core::text::Grapheme::id)); its style, from 0
+/// to 3, in the next two bits; and, in the two low bits, which cell it is.
+/// The number has 32 bits, so it fits in 36.
+fn key(glyph: CellChar, style: u8) -> u64 {
+    let (grapheme, cell) = match glyph {
         CellChar::Blank => return 0,
-        CellChar::Narrow(c) => (c, 1),
-        CellChar::WideLeft(c) => (c, 2),
-        CellChar::WideRight(c) => (c, 3),
+        CellChar::Narrow(grapheme) => (grapheme, 1),
+        CellChar::WideLeft(grapheme) => (grapheme, 2),
+        CellChar::WideRight(grapheme) => (grapheme, 3),
     };
-    u32::from(c) << 4 | u32::from(style & 3) << 2 | cell
+    u64::from(grapheme.id()) << 4 | u64::from(style & 3) << 2 | cell
 }
 
-/// The smallest rectangle with all the pixels that have coverage, in rows
-/// of `width` bytes.
-fn ink(coverage: &[u8], width: usize) -> Rect {
+/// The smallest rectangle with all the pixels that have ink, in rows of
+/// `width` pixels.
+fn ink<P: Copy + Default + PartialEq>(pixels: &[P], width: usize) -> Rect {
     let (mut left, mut top, mut right, mut bottom) = (usize::MAX, usize::MAX, 0, 0);
-    for (y, row) in coverage.chunks_exact(width.max(1)).enumerate() {
-        if let Some(first) = row.iter().position(|&c| c != 0) {
-            let last = row.iter().rposition(|&c| c != 0).unwrap_or(first);
+    let blank = P::default();
+    for (y, row) in pixels.chunks_exact(width.max(1)).enumerate() {
+        if let Some(first) = row.iter().position(|&p| p != blank) {
+            let last = row.iter().rposition(|&p| p != blank).unwrap_or(first);
             left = left.min(first);
             right = right.max(last + 1);
             top = top.min(y);
@@ -214,6 +225,8 @@ impl Hasher for KeyHasher {
 
 #[cfg(test)]
 mod tests {
+    use meiga_core::text::Grapheme;
+
     use super::*;
 
     const CELL: Size = Size::new(4, 3);
@@ -225,8 +238,8 @@ mod tests {
 
     #[test]
     fn a_glyph_is_rasterized_once_and_found_after() {
-        let mut cache = GlyphCache::new(CELL, 8);
-        let a = CellChar::Narrow('a');
+        let mut cache = GlyphCache::<u8>::new(CELL, 8);
+        let a = CellChar::Narrow('a'.into());
         assert_eq!(cache.find(a, 0), None);
         let slot = cache.insert(a, 0, |coverage| {
             assert_eq!(coverage, [0; 12]);
@@ -235,33 +248,33 @@ mod tests {
         });
         assert_eq!(cache.find(a, 0), Some(slot));
         let glyph = cache.glyph(slot);
-        assert_eq!(glyph.coverage[5], 255);
+        assert_eq!(glyph.pixels[5], 255);
         assert_eq!(glyph.ink, Rect::new(1, 1, 4, 3));
         assert_eq!(cache.len(), 1);
     }
 
     #[test]
     fn a_glyph_without_ink_has_an_empty_ink_box() {
-        let mut cache = GlyphCache::new(CELL, 8);
-        let slot = cache.insert(CellChar::Narrow('\u{a0}'), 0, |_| {});
+        let mut cache = GlyphCache::<u8>::new(CELL, 8);
+        let slot = cache.insert(CellChar::Narrow('\u{a0}'.into()), 0, |_| {});
         assert!(cache.glyph(slot).ink.is_empty());
     }
 
     #[test]
     fn each_half_of_a_wide_character_has_its_slot() {
-        let mut cache = GlyphCache::new(CELL, 8);
-        let left = cache.insert(CellChar::WideLeft('中'), 0, dot(0, 0));
-        let right = cache.insert(CellChar::WideRight('中'), 0, dot(3, 2));
+        let mut cache = GlyphCache::<u8>::new(CELL, 8);
+        let left = cache.insert(CellChar::WideLeft('中'.into()), 0, dot(0, 0));
+        let right = cache.insert(CellChar::WideRight('中'.into()), 0, dot(3, 2));
         assert_ne!(left, right);
         assert_eq!(cache.glyph(left).ink, Rect::new(0, 0, 1, 1));
         assert_eq!(cache.glyph(right).ink, Rect::new(3, 2, 4, 3));
-        assert_eq!(cache.find(CellChar::Narrow('中'), 0), None);
+        assert_eq!(cache.find(CellChar::Narrow('中'.into()), 0), None);
     }
 
     #[test]
     fn each_style_of_a_character_has_its_slot() {
-        let mut cache = GlyphCache::new(CELL, 8);
-        let a = CellChar::Narrow('a');
+        let mut cache = GlyphCache::<u8>::new(CELL, 8);
+        let a = CellChar::Narrow('a'.into());
         let regular = cache.insert(a, 0, dot(0, 0));
         let bold = cache.insert(a, 1, dot(1, 1));
         assert_ne!(regular, bold);
@@ -272,10 +285,37 @@ mod tests {
     }
 
     #[test]
+    fn each_cluster_has_its_slot() {
+        let mut cache = GlyphCache::<u8>::new(CELL, 8);
+        let letter = CellChar::Narrow('e'.into());
+        let accented = CellChar::Narrow(Grapheme::new("e\u{301}"));
+        let plain = cache.insert(letter, 0, dot(0, 0));
+        let cluster = cache.insert(accented, 0, dot(1, 1));
+        assert_ne!(plain, cluster);
+        assert_eq!(cache.find(letter, 0), Some(plain));
+        assert_eq!(cache.find(accented, 0), Some(cluster));
+        assert_eq!(cache.glyph(cluster).ink, Rect::new(1, 1, 2, 2));
+    }
+
+    #[test]
+    fn the_cache_of_colours_keeps_a_pixel_in_four_bytes() {
+        let mut cache = GlyphCache::<u32>::new(CELL, 8);
+        let face = CellChar::WideLeft('\u{1F600}'.into());
+        let slot = cache.insert(face, 0, |pixels| {
+            assert_eq!(pixels, [0; 12]);
+            pixels[6] = 0x8040_0000;
+        });
+        assert_eq!(cache.find(face, 0), Some(slot));
+        let glyph = cache.glyph(slot);
+        assert_eq!(glyph.pixels[6], 0x8040_0000);
+        assert_eq!(glyph.ink, Rect::new(2, 1, 3, 2));
+    }
+
+    #[test]
     fn inserting_again_reuses_the_slot() {
-        let mut cache = GlyphCache::new(CELL, 8);
-        let first = cache.insert(CellChar::Narrow('x'), 0, dot(0, 0));
-        let again = cache.insert(CellChar::Narrow('x'), 0, dot(1, 1));
+        let mut cache = GlyphCache::<u8>::new(CELL, 8);
+        let first = cache.insert(CellChar::Narrow('x'.into()), 0, dot(0, 0));
+        let again = cache.insert(CellChar::Narrow('x'.into()), 0, dot(1, 1));
         assert_eq!(first, again);
         assert_eq!(cache.len(), 1);
         assert_eq!(cache.glyph(again).ink, Rect::new(1, 1, 2, 2));
@@ -283,30 +323,32 @@ mod tests {
 
     #[test]
     fn when_it_is_full_a_glyph_used_since_the_last_round_stays() {
-        let mut cache = GlyphCache::new(CELL, 3);
+        let mut cache = GlyphCache::<u8>::new(CELL, 3);
         for c in ['a', 'b', 'c'] {
-            cache.insert(CellChar::Narrow(c), 0, dot(0, 0));
+            cache.insert(CellChar::Narrow(c.into()), 0, dot(0, 0));
         }
         // All three are marked: the first round removes the marks, and the
         // second one takes the slot of 'a'.
-        cache.insert(CellChar::Narrow('d'), 0, dot(0, 0));
-        assert_eq!(cache.find(CellChar::Narrow('a'), 0), None);
+        cache.insert(CellChar::Narrow('d'.into()), 0, dot(0, 0));
+        assert_eq!(cache.find(CellChar::Narrow('a'.into()), 0), None);
         // 'b' is used again, 'c' is not: 'e' takes the slot of 'c'.
-        assert!(cache.find(CellChar::Narrow('b'), 0).is_some());
-        cache.insert(CellChar::Narrow('e'), 0, dot(0, 0));
-        assert!(cache.find(CellChar::Narrow('b'), 0).is_some());
-        assert_eq!(cache.find(CellChar::Narrow('c'), 0), None);
-        assert!(cache.find(CellChar::Narrow('d'), 0).is_some());
-        assert!(cache.find(CellChar::Narrow('e'), 0).is_some());
+        assert!(cache.find(CellChar::Narrow('b'.into()), 0).is_some());
+        cache.insert(CellChar::Narrow('e'.into()), 0, dot(0, 0));
+        assert!(cache.find(CellChar::Narrow('b'.into()), 0).is_some());
+        assert_eq!(cache.find(CellChar::Narrow('c'.into()), 0), None);
+        assert!(cache.find(CellChar::Narrow('d'.into()), 0).is_some());
+        assert!(cache.find(CellChar::Narrow('e'.into()), 0).is_some());
         assert_eq!(cache.len(), 3);
     }
 
     #[test]
     fn a_reused_slot_is_cleared_first() {
-        let mut cache = GlyphCache::new(CELL, 2);
-        cache.insert(CellChar::Narrow('a'), 0, |coverage| coverage.fill(255));
-        cache.insert(CellChar::Narrow('b'), 0, dot(0, 0));
-        let c = cache.insert(CellChar::Narrow('c'), 0, |coverage| {
+        let mut cache = GlyphCache::<u8>::new(CELL, 2);
+        cache.insert(CellChar::Narrow('a'.into()), 0, |coverage| {
+            coverage.fill(255)
+        });
+        cache.insert(CellChar::Narrow('b'.into()), 0, dot(0, 0));
+        let c = cache.insert(CellChar::Narrow('c'.into()), 0, |coverage| {
             assert_eq!(coverage, [0; 12]);
         });
         assert!(cache.glyph(c).ink.is_empty());

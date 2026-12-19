@@ -352,11 +352,9 @@ fn line(
 }
 
 fn write_cell(out: &mut impl Write, cell: CellChar) -> io::Result<()> {
-    match cell {
-        CellChar::Blank => write!(out, " "),
-        CellChar::Narrow(c) | CellChar::WideLeft(c) => write!(out, "{c}"),
-        CellChar::WideRight(_) => Ok(()),
-    }
+    let mut text = String::new();
+    cell.push_to(&mut text);
+    write!(out, "{text}")
 }
 
 /// What woke the example up.

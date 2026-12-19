@@ -32,11 +32,23 @@ use alacritty_terminal::vte::ansi::{
     PrivateMode, Rgb, ScpCharPath, ScpUpdateMode, StandardCharset, TabulationClearMode,
 };
 
+use super::cluster::{self, Run};
 use super::title::Titles;
 use super::{Listener, resize};
 
 /// The private mode of win32-input-mode.
 const WIN32_INPUT_MODE: u16 = 9001;
+
+/// `?1049`: the alternate screen, which also saves and gives back the
+/// cursor.
+const ALTERNATE_SCREEN: PrivateMode =
+    PrivateMode::Named(NamedPrivateMode::SwapScreenAndSetRestoreCursor);
+
+/// `?7`: autowrap.
+const AUTOWRAP: PrivateMode = PrivateMode::Named(NamedPrivateMode::LineWrap);
+
+/// What ConPTY shows for SUB: ␦, the symbol for substitute form two.
+const SUBSTITUTE: char = '\u{2426}';
 
 /// The terminal, and the primary screen that a resize set aside while the
 /// alternate one is shown, with what the terminal keeps of the program.
@@ -54,6 +66,9 @@ pub(super) struct Hooked<'a> {
     /// The program wrote a character or a new line, which the terminal
     /// clears at each mark B, where the command line of a prompt starts.
     pub written: &'a mut bool,
+    /// The run of characters that the output is writing, which any other
+    /// action ends.
+    pub run: &'a mut Run,
 }
 
 impl Hooked<'_> {
@@ -102,14 +117,46 @@ impl Hooked<'_> {
             self.follow_region(1, None);
         }
     }
+
+    /// Drops the wrap that `alacritty_terminal` leaves pending after a
+    /// character written in the last column without autowrap, which ConPTY
+    /// does not have: without autowrap, only one that DECRC or `?1049l`
+    /// gave back is pending in ConPTY, as `?7l` drops any.
+    #[inline]
+    fn drop_stray_wrap(&mut self) {
+        if !self.term.mode().contains(TermMode::LINE_WRAP) && !self.run.restored_wrap {
+            self.term.grid_mut().cursor.input_needs_wrap = false;
+        }
+    }
+
+    /// Leaves the cursor only the colours of its rendition, as ConPTY, which
+    /// makes a new alternate screen with the attributes that it erases with
+    /// (`SetStandardErase`): neither the other attributes of SGR nor the
+    /// hyperlink, but the colour of the underlines too.
+    #[inline]
+    fn keep_only_colours(&mut self) {
+        for attribute in [
+            Attr::CancelBoldDim,
+            Attr::CancelItalic,
+            Attr::CancelUnderline,
+            Attr::CancelReverse,
+            Attr::CancelHidden,
+            Attr::CancelStrike,
+        ] {
+            <Term<Listener> as Handler>::terminal_attribute(self.term, attribute);
+        }
+        <Term<Listener> as Handler>::set_hyperlink(self.term, None);
+    }
 }
 
-/// The methods of [`Handler`] that only pass the action to the terminal.
+/// The methods of [`Handler`] that only pass the action to the terminal, and
+/// end the run of characters.
 macro_rules! pass {
     ($(fn $name:ident(&mut self $(, $argument:ident: $type:ty)*);)*) => {
         $(
             #[inline]
             fn $name(&mut self $(, $argument: $type)*) {
+                self.run.end();
                 <Term<Listener> as Handler>::$name(self.term $(, $argument)*);
             }
         )*
@@ -138,7 +185,6 @@ impl Handler for Hooked<'_> {
         fn backspace(&mut self);
         fn carriage_return(&mut self);
         fn bell(&mut self);
-        fn substitute(&mut self);
         fn set_horizontal_tabstop(&mut self);
         fn scroll_down(&mut self, rows: usize);
         fn insert_blank_lines(&mut self, count: usize);
@@ -146,8 +192,6 @@ impl Handler for Hooked<'_> {
         fn delete_chars(&mut self, count: usize);
         fn move_backward_tabs(&mut self, count: u16);
         fn move_forward_tabs(&mut self, count: u16);
-        fn save_cursor_position(&mut self);
-        fn restore_cursor_position(&mut self);
         fn clear_line(&mut self, mode: LineClearMode);
         fn clear_screen(&mut self, mode: ClearMode);
         fn clear_tabs(&mut self, mode: TabulationClearMode);
@@ -160,7 +204,6 @@ impl Handler for Hooked<'_> {
         fn report_private_mode(&mut self, mode: PrivateMode);
         fn set_keypad_application_mode(&mut self);
         fn unset_keypad_application_mode(&mut self);
-        fn set_active_charset(&mut self, index: CharsetIndex);
         fn configure_charset(&mut self, index: CharsetIndex, charset: StandardCharset);
         fn set_color(&mut self, index: usize, color: Rgb);
         fn dynamic_color_sequence(&mut self, prefix: String, index: usize, terminator: &str);
@@ -184,34 +227,49 @@ impl Handler for Hooked<'_> {
     /// OSC 0 and 2: the title of the tab.
     #[inline]
     fn set_title(&mut self, title: Option<String>) {
+        self.run.end();
         self.titles.set(title);
     }
 
     /// `CSI 22 t`: the program saves its title.
     #[inline]
     fn push_title(&mut self) {
+        self.run.end();
         self.titles.push();
     }
 
     /// `CSI 23 t`: the program gives again the last title that it saved.
     #[inline]
     fn pop_title(&mut self) {
+        self.run.end();
         self.titles.pop();
     }
 
     /// A character. After the last column, it goes to the next row, which
-    /// scrolls the region at its bottom.
+    /// scrolls the region at its bottom. It joins the cluster before it, or
+    /// starts one, with the cells that ConPTY gives it, in the run that goes
+    /// on ([`cluster`]).
     #[inline]
     fn input(&mut self, c: char) {
         *self.written = true;
         let view = self.view_to_keep(*self.region_below_top);
-        <Term<Listener> as Handler>::input(self.term, c);
+        cluster::write(self.term, self.run, c);
         self.keep_view(view);
+    }
+
+    /// SUB: as ConPTY, ␦ in a run of its own, which ends any other one
+    /// before and after it. `alacritty_terminal` shows nothing.
+    #[inline]
+    fn substitute(&mut self) {
+        self.run.end();
+        self.input(SUBSTITUTE);
+        self.run.end();
     }
 
     /// A tab after the last column goes to the next row, like a character.
     #[inline]
     fn put_tab(&mut self, count: u16) {
+        self.run.end();
         *self.written = true;
         let view = self.view_to_keep(*self.region_below_top);
         <Term<Listener> as Handler>::put_tab(self.term, count);
@@ -222,6 +280,7 @@ impl Handler for Hooked<'_> {
     /// scrolls.
     #[inline]
     fn linefeed(&mut self) {
+        self.run.end();
         *self.written = true;
         let view = self.view_to_keep(*self.region_below_top);
         <Term<Listener> as Handler>::linefeed(self.term);
@@ -232,6 +291,7 @@ impl Handler for Hooked<'_> {
     /// does not use it.
     #[inline]
     fn newline(&mut self) {
+        self.run.end();
         *self.written = true;
         let view = self.view_to_keep(*self.region_below_top);
         <Term<Listener> as Handler>::newline(self.term);
@@ -241,6 +301,7 @@ impl Handler for Hooked<'_> {
     /// `CSI n S`: the region scrolls up `rows` rows.
     #[inline]
     fn scroll_up(&mut self, rows: usize) {
+        self.run.end();
         let view = self.view_to_keep(*self.region_below_top);
         <Term<Listener> as Handler>::scroll_up(self.term, rows);
         self.keep_view(view);
@@ -250,6 +311,7 @@ impl Handler for Hooked<'_> {
     /// row of the cursor.
     #[inline]
     fn delete_lines(&mut self, count: usize) {
+        self.run.end();
         let view = self.view_to_keep(self.term.grid().cursor.point.line.0 != 0);
         <Term<Listener> as Handler>::delete_lines(self.term, count);
         self.keep_view(view);
@@ -259,15 +321,69 @@ impl Handler for Hooked<'_> {
     /// the first one is 1.
     #[inline]
     fn set_scrolling_region(&mut self, top: usize, bottom: Option<usize>) {
+        self.run.end();
         <Term<Listener> as Handler>::set_scrolling_region(self.term, top, bottom);
         self.follow_region(top, bottom);
     }
 
-    /// `?3h` is DECCOLM, which also sets the scrolling region. `?9001h`
-    /// turns win32-input-mode on.
+    /// DECSC (`ESC 7`) and `CSI s`: the cursor also saves the character set
+    /// that maps the characters, one for each screen, as ConPTY, and not a
+    /// wrap that only `alacritty_terminal` leaves pending.
+    #[inline]
+    fn save_cursor_position(&mut self) {
+        self.run.end();
+        self.drop_stray_wrap();
+        let alternate = self.term.mode().contains(TermMode::ALT_SCREEN);
+        self.run.save_charset(alternate);
+        <Term<Listener> as Handler>::save_cursor_position(self.term);
+    }
+
+    /// DECRC (`ESC 8`) and `CSI u`: the cursor gives back the character set
+    /// that it saved in this screen, as ConPTY, also to
+    /// `alacritty_terminal`, which maps the characters with it too; and the
+    /// wrap that it saved stays pending, also without autowrap, as in
+    /// ConPTY.
+    #[inline]
+    fn restore_cursor_position(&mut self) {
+        self.run.end();
+        let alternate = self.term.mode().contains(TermMode::ALT_SCREEN);
+        <Term<Listener> as Handler>::restore_cursor_position(self.term);
+        let charset = self.run.restore_charset(alternate);
+        <Term<Listener> as Handler>::set_active_charset(self.term, charset);
+        self.run.restored_wrap = self.term.grid().cursor.input_needs_wrap;
+    }
+
+    /// `?3h` is DECCOLM, which also sets the scrolling region. `?1049h`
+    /// saves the character set of the primary screen, as DECSC, and not a
+    /// wrap that only `alacritty_terminal` leaves pending; on the alternate
+    /// one, where `alacritty_terminal` does nothing, it saves the cursor
+    /// there, as DECSC, and clears the screen, as ConPTY, which makes a new
+    /// one. Either way, the cursor of the alternate screen has no wrap
+    /// pending, and only the colours of its rendition, as in ConPTY. `?7h`
+    /// drops a wrap that only `alacritty_terminal` leaves pending, after a
+    /// character written in the last column without autowrap, which ConPTY
+    /// never delays then; one that DECRC gave back stays. `?9001h` turns
+    /// win32-input-mode on.
     #[inline]
     fn set_private_mode(&mut self, mode: PrivateMode) {
+        self.run.end();
+        if mode == ALTERNATE_SCREEN {
+            if self.term.mode().contains(TermMode::ALT_SCREEN) {
+                self.save_cursor_position();
+                <Term<Listener> as Handler>::clear_screen(self.term, ClearMode::All);
+            } else {
+                self.drop_stray_wrap();
+                self.run.save_charset(false);
+            }
+        }
+        if mode == AUTOWRAP {
+            self.drop_stray_wrap();
+        }
         <Term<Listener> as Handler>::set_private_mode(self.term, mode);
+        if mode == ALTERNATE_SCREEN {
+            self.term.grid_mut().cursor.input_needs_wrap = false;
+            self.keep_only_colours();
+        }
         self.follow_column_mode(mode);
         if mode == PrivateMode::Unknown(WIN32_INPUT_MODE) {
             *self.win32_input = true;
@@ -275,11 +391,27 @@ impl Handler for Hooked<'_> {
     }
 
     /// `?3l` is DECCOLM, as `?3h`. `?1049l`: back to the primary screen,
-    /// with the size of the terminal. A new size also resets the scrolling
-    /// region. `?9001l` turns win32-input-mode off.
+    /// with the size of the terminal, and with the character set and the
+    /// wrap that it saved, as DECRC, also when the primary screen comes back
+    /// from where a resize set it aside; on the primary one, where
+    /// `alacritty_terminal` does nothing, it gives the cursor back, as
+    /// DECRC, as ConPTY. A new size also resets the scrolling region. `?7l`
+    /// drops a pending wrap, as ConPTY. `?9001l` turns win32-input-mode off.
     #[inline]
     fn unset_private_mode(&mut self, mode: PrivateMode) {
+        self.run.end();
+        let alternate = self.term.mode().contains(TermMode::ALT_SCREEN);
+        if mode == ALTERNATE_SCREEN && !alternate {
+            self.restore_cursor_position();
+        }
         <Term<Listener> as Handler>::unset_private_mode(self.term, mode);
+        if mode == ALTERNATE_SCREEN && alternate {
+            let charset = self.run.restore_charset(false);
+            <Term<Listener> as Handler>::set_active_charset(self.term, charset);
+        }
+        if mode == AUTOWRAP {
+            self.term.grid_mut().cursor.input_needs_wrap = false;
+        }
         self.follow_column_mode(mode);
         if mode == PrivateMode::Unknown(WIN32_INPUT_MODE) {
             *self.win32_input = false;
@@ -290,15 +422,31 @@ impl Handler for Hooked<'_> {
         {
             *self.region_below_top = false;
         }
+        if mode == ALTERNATE_SCREEN && alternate {
+            self.run.restored_wrap = self.term.grid().cursor.input_needs_wrap;
+        }
+    }
+
+    /// SI and SO: the character set that maps the characters, which
+    /// `alacritty_terminal` keeps to itself, followed for [`cluster`].
+    #[inline]
+    fn set_active_charset(&mut self, index: CharsetIndex) {
+        self.run.end();
+        self.run.set_charset(index);
+        <Term<Listener> as Handler>::set_active_charset(self.term, index);
     }
 
     /// `ESC c`: the reset also leaves the alternate screen, and empties the
     /// primary one, history included. The scrolling region is the whole
-    /// screen again, and win32-input-mode is off, as every mode. The title,
-    /// and the ones that the program saved, stay. The command line of the
-    /// last prompt is not where it was.
+    /// screen again, and win32-input-mode is off, as every mode; the
+    /// character set that maps the characters is G0 again, also the one
+    /// that the cursor saved in each screen. The title, and the ones that
+    /// the program saved, stay. The command line of the last prompt is not
+    /// where it was.
     #[inline]
     fn reset_state(&mut self) {
+        self.run.end();
+        self.run.reset_charsets();
         <Term<Listener> as Handler>::reset_state(self.term);
         *self.region_below_top = false;
         *self.win32_input = false;
