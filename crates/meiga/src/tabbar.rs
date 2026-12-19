@@ -2113,7 +2113,9 @@ impl TabBar {
                 draw_diagonals(canvas, square, stroke, ink);
                 return;
             }
-            Indicator::Bell => "🔔",
+            // As text (VS15): in the colour of the indicator, not in the
+            // colours of the emoji.
+            Indicator::Bell => "🔔\u{FE0E}",
             Indicator::Activity => "●",
         };
         text::fit(symbol, indicator.cells(), &mut self.cells);

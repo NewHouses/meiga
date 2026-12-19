@@ -5,6 +5,7 @@
 //! Only this module uses the types of `alacritty_terminal`: replacing it, or
 //! updating it to a version with another API, only changes this module.
 
+mod cluster;
 mod handler;
 pub mod recording;
 mod resize;
@@ -36,7 +37,7 @@ pub use shell_state::{Folder, IntegratedShell, Mark, ShellState};
 
 use crate::color::{Palette, Rgb};
 use crate::geometry::{GridSize, Size};
-use crate::text::CellChar;
+use crate::text::{self, CellChar, Grapheme};
 use handler::Hooked;
 use title::Titles;
 
@@ -272,6 +273,9 @@ pub struct Terminal {
     /// The program wrote a character or a new line after that mark
     /// ([`Hooked`]).
     written_after_prompt: bool,
+    /// The run of characters that the output is writing, which ends at each
+    /// read, as in Windows Terminal ([`cluster::Run`]).
+    run: cluster::Run,
     /// The colours of the theme, which the program can change.
     theme: Palette,
     /// The size of a cell in pixels, or 0 × 0 while it is not known.
@@ -318,6 +322,7 @@ impl Terminal {
             shell: ShellState::default(),
             prompt_start: None,
             written_after_prompt: false,
+            run: cluster::Run::default(),
             theme: Palette::MEIGA,
             cell: Size::new(0, 0),
             damaged: Vec::new(),
@@ -365,8 +370,10 @@ impl Terminal {
     }
 
     /// Reads what the program wrote. Where the last mark B of the read
-    /// ends, the cursor is where the command line of the prompt starts.
+    /// ends, the cursor is where the command line of the prompt starts. A
+    /// read ends the run of characters before it, as in Windows Terminal.
     pub fn feed(&mut self, bytes: &[u8]) -> Changes {
+        self.run.end();
         let shell = &mut self.shell;
         let mut prompt_end = None;
         self.scanner.scan(bytes, |report, end| {
@@ -382,6 +389,7 @@ impl Terminal {
             titles: &mut self.titles,
             win32_input: &mut self.win32_input,
             written: &mut self.written_after_prompt,
+            run: &mut self.run,
         };
         match prompt_end {
             Some(end) => {
@@ -536,6 +544,7 @@ impl Terminal {
     /// Shows the output of the synchronized update that is waiting. It is
     /// for when its deadline passes: the terminal does not have a timer.
     pub fn end_sync(&mut self) -> Changes {
+        self.run.end();
         let mut hooked = Hooked {
             term: &mut self.term,
             primary: &mut self.primary,
@@ -543,6 +552,7 @@ impl Terminal {
             titles: &mut self.titles,
             win32_input: &mut self.win32_input,
             written: &mut self.written_after_prompt,
+            run: &mut self.run,
         };
         self.parser.stop_sync(&mut hooked);
         self.take_changes()
@@ -611,8 +621,11 @@ impl Terminal {
     /// the changes also have its cells, where it was and where it is, if it
     /// is drawn: the renderer draws it over them. When the palette changes,
     /// every cell changes. The cells of the selection have
-    /// [`CellFlags::SELECTED`].
+    /// [`CellFlags::SELECTED`]. When the table of clusters was emptied since
+    /// the last copy, every row is copied again, with the clusters in the
+    /// new one.
     pub fn copy_damage(&mut self, screen: &mut Screen) {
+        let renewed = screen.set_generation(text::clusters_generation());
         let resized = screen.size() != self.size;
         if resized {
             screen.resize(self.size);
@@ -622,7 +635,7 @@ impl Terminal {
             TermDamage::Full => true,
             TermDamage::Partial(lines) => {
                 self.damaged.extend(lines);
-                resized
+                resized || renewed
             }
         };
         let selection = self.selection_range();
@@ -813,24 +826,31 @@ fn copy_row(
         selected_cells(range, point.line, sources, columns)
     });
     let mut changed = Columns::default();
-    // The character of the cell before, if it is the left half of a wide one.
+    // The cluster of the cell before, if it is the left half of a wide one.
     let mut wide = None;
+    // The text of a cluster of several characters, kept for the row.
+    let mut text = String::new();
     let cells = screen.cells_mut(row, Columns::new(0, columns));
     for ((cell, source), column) in cells.iter_mut().zip(sources).zip(0..columns) {
-        let char = if source.flags.contains(Flags::WIDE_CHAR) {
-            CellChar::WideLeft(source.c)
-        } else if source.flags.contains(Flags::WIDE_CHAR_SPACER) {
+        let char = if source.flags.contains(Flags::WIDE_CHAR_SPACER) {
             // Deleting or inserting characters can separate the halves.
             wide.map_or(CellChar::Blank, CellChar::WideRight)
-        } else if source.flags.contains(Flags::LEADING_WIDE_CHAR_SPACER)
-            // alacritty_terminal keeps a tab in the cell where it started.
-            || matches!(source.c, ' ' | '\t')
-        {
+        } else if source.flags.contains(Flags::LEADING_WIDE_CHAR_SPACER) {
             CellChar::Blank
         } else {
-            CellChar::Narrow(source.c)
+            let grapheme = grapheme(source, &mut text);
+            if source.flags.contains(Flags::WIDE_CHAR) {
+                CellChar::WideLeft(grapheme)
+            } else if grapheme == Grapheme::char(' ') {
+                CellChar::Blank
+            } else {
+                CellChar::Narrow(grapheme)
+            }
         };
-        wide = source.flags.contains(Flags::WIDE_CHAR).then_some(source.c);
+        wide = match char {
+            CellChar::WideLeft(grapheme) => Some(grapheme),
+            _ => None,
+        };
         let mut flags = flags(source.flags);
         if selected.contains(column) {
             flags = flags | CellFlags::SELECTED;
@@ -839,6 +859,7 @@ fn copy_row(
             char,
             fg: color(source.fg),
             bg: color(source.bg),
+            underline: source.underline_color().map_or(Color::Default, color),
             flags,
         };
         if *cell != new {
@@ -850,6 +871,23 @@ fn copy_row(
         }
     }
     screen.mark_changed(row, changed);
+}
+
+/// The cluster of `source`: its character and the ones without width that
+/// joined it ([`cluster`]), put together in `text`. A tab, which
+/// `alacritty_terminal` keeps in the cell where it started, is a space, as
+/// in the console of ConPTY.
+fn grapheme(source: &TermCell, text: &mut String) -> Grapheme {
+    let c = if source.c == '\t' { ' ' } else { source.c };
+    match source.zerowidth() {
+        Some(joined) if !joined.is_empty() => {
+            text.clear();
+            text.push(c);
+            text.extend(joined);
+            Grapheme::new(text)
+        }
+        _ => Grapheme::char(c),
+    }
 }
 
 /// The columns of the row of the grid at `line`, with the cells `sources`,

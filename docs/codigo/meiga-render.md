@@ -1,21 +1,21 @@
 # Código › `meiga-render`
 
-> Estado: subfase 6.2. Contén o *framebuffer*, o lenzo co que se debuxa nel e a súa presentación na xanela con GDI, e o texto: as fontes con DirectWrite, a caché de glifos e a mestura co fondo. Na 1.6 chegaron ao texto a negra, a cursiva e a posición do subliñado e do riscado; o resto non cambiou desde a 1.3. Na 1.7 non cambiou o código: só as marcas, que agora se activan cunha opción. Desde entón tampouco: no M1, só a explicación de `windows-core`, que ten que ser a versión do crate `windows`, e na 2.1 e na 2.2, nada. Na 2.3 chegaron as rexións do lenzo (`Canvas::region`), coas súas propias coordenadas: o programa debuxa o terminal nunha delas, debaixo da barra de tabs. Desde entón, ata a 6.1, nada. Na 6.2 chegou [`Canvas::fill_rounded`](#fill_rounded), que enche un rectángulo coas esquinas redondas e suavizadas, coas súas dúas probas: a barra de tabs debuxa con el as etiquetas dos grupos e os contadores das tabs que oculta un grupo pregado.
+> Estado: subfase 8.1. Contén o *framebuffer*, o lenzo co que se debuxa nel e a súa presentación na xanela con GDI, e o texto: as fontes con DirectWrite, a forma dos grafemas, as cachés de glifos, en grises e en cor, e a mestura co fondo. Na 1.6 chegaron ao texto a negra, a cursiva e a posición do subliñado e do riscado; o resto non cambiou desde a 1.3. Na 1.7 non cambiou o código: só as marcas, que agora se activan cunha opción. Desde entón tampouco: no M1, só a explicación de `windows-core`, que ten que ser a versión do crate `windows`, e na 2.1 e na 2.2, nada. Na 2.3 chegaron as rexións do lenzo (`Canvas::region`), coas súas propias coordenadas: o programa debuxa o terminal nunha delas, debaixo da barra de tabs. Desde entón, ata a 6.1, nada. Na 6.2 chegou [`Canvas::fill_rounded`](#fill_rounded), que enche un rectángulo coas esquinas redondas e suavizadas, coas súas dúas probas: a barra de tabs debuxa con el as etiquetas dos grupos e os contadores das tabs que oculta un grupo pregado. Desde entón, ata a 7.3, só cambiou un comentario: o de `FontSystem` nomea `Typeface` sen ligalo, porque é privado, e a documentación xerada non o ten. Na 8.1, os grafemas e os emoji en cor ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md)): cada cela debuxa o grafema enteiro que lle dá o terminal, e non só un carácter. [`Typeface::shape`](#a-forma-dun-grafema-shape-scripts-e-run) dálle forma con DirectWrite: o *fallback* do sistema escolle a fonte de cada anaco, cun VS16 primeiro a dos emoji, e o analizador do texto, `IDWriteTextAnalyzer`, os seus glifos e onde vai cada un. Os glifos doutra fonte que non caben na súa caixa, coma ⚠ nunha cela, redúcense ata caber ([`place`](#rasterizar-rasterize-box_size-place-e-ink)); e un grafema en dúas celas cuxa fonte ten cor, coma os emoji de Segoe UI Emoji, rasterízase nas súas cores, coas capas que dá `TranslateColorGlyphRun`, sen Direct2D ([`rasterize_colour`](#a-cor-rasterize_colour-e-paint_layers)). A caché de glifos é xenérica no píxel, coa clave de 64 bits do número do grafema ([`GlyphCache`](#glyphcache)), e [`Font`](#font-e-blending) ten dúas: a dos glifos de texto, en grises, e a dos glifos de cor, con catro bytes por píxel, que o lenzo pon sobre o que ten ([`draw_colour`](#draw_colour-e-draw_glyph)). Chegaron dezanove probas: once en `dwrite.rs`, tres en `canvas.rs`, dúas en `glyphs.rs` e tres en `text.rs`, así que o crate ten 57, e 38 ata a 7.3. Seis delas, cinco en `dwrite.rs` e unha en `canvas.rs`, desde `998c307`: `cargo mutants --in-diff`, co código de `27263d2`, deixou 88 mutantes que ningunha proba collía, moitos equivalentes, e estas collen os que cambian o que meiga debuxa ou garda ([Tecnoloxías › A cobertura e os mutantes](../tecnoloxias.md#64-a-cobertura-e-os-mutantes)). Desde ese commit, tres das de antes miran tamén máis: o centro dun emoji en cor e unha caixa máis pequena ca as súas celas, o `#` de Segoe UI Emoji, que non ten cor, e a metade do glifo que garda cada cela dun carácter ancho.
 
-**Responsabilidade:** o renderizado por CPU. Compón no *framebuffer* só o que cambiou e presenta na xanela só os rectángulos modificados. O texto debúxase desde unha caché de glifos, que DirectWrite rasteriza unha soa vez. Ver [Arquitectura › Fotogramas](../arquitectura.md#fotogramas-do-cambio-á-pantalla) e [Arquitectura › Texto](../arquitectura.md#texto-da-cela-aos-píxeles).
+**Responsabilidade:** o renderizado por CPU. Compón no *framebuffer* só o que cambiou e presenta na xanela só os rectángulos modificados. O texto debúxase desde dúas cachés de glifos, unha en grises e outra en cor, cos glifos que DirectWrite forma e rasteriza unha soa vez. Ver [Arquitectura › Fotogramas](../arquitectura.md#fotogramas-do-cambio-á-pantalla) e [Arquitectura › Texto](../arquitectura.md#texto-da-cela-aos-píxeles).
 
 | Arquivo | Contido |
 |---|---|
 | [`Cargo.toml`](#cratesmeiga-rendercargotoml) | As dependencias: `meiga-core`, `windows`, `windows-core` e `windows-sys`. |
 | [`src/lib.rs`](#cratesmeiga-rendersrclibrs) | A raíz do crate: os módulos e o que se publica. |
-| [`src/canvas.rs`](#cratesmeiga-rendersrccanvasrs) | `Canvas`, o lenzo: debuxar en píxeles en memoria, sen saír nunca deles, enteiro, recortado ou, desde a subfase 2.3, nunha rexión coas súas propias coordenadas, e, desde a 6.2, encher rectángulos coas esquinas redondas e suavizadas; e `Shades`, os tons do texto. |
+| [`src/canvas.rs`](#cratesmeiga-rendersrccanvasrs) | `Canvas`, o lenzo: debuxar en píxeles en memoria, sen saír nunca deles, enteiro, recortado ou, desde a subfase 2.3, nunha rexión coas súas propias coordenadas, e, desde a 6.2, encher rectángulos coas esquinas redondas e suavizadas; `Shades`, os tons do texto; e, desde a 8.1, os glifos en cor, sobre o que hai debaixo (`over`). |
 | [`src/error.rs`](#cratesmeiga-rendersrcerrorrs) | `Error`: unha chamada a GDI ou a DirectWrite que fallou, ou fontes que non están instaladas. |
 | [`src/gdi.rs`](#cratesmeiga-rendersrcgdirs) | `Surface`, o *framebuffer* nunha *DIB section*, e a súa presentación con `BitBlt`. |
-| [`src/dwrite.rs`](#cratesmeiga-rendersrcdwriters) | `FontSystem` e `Typeface`: as fontes con DirectWrite, normais, negras e cursivas; o tamaño da cela, onde van o subliñado e o riscado (`Decorations`) e a cobertura de cada glifo. |
-| [`src/glyphs.rs`](#cratesmeiga-rendersrcglyphsrs) | `GlyphCache`: a caché de glifos de todos os estilos, en *slots* do tamaño dunha cela. |
-| [`src/text.rs`](#cratesmeiga-rendersrctextrs) | `Font` e `FontStyle`: unha fonte, cos seus estilos e a súa caché, que debuxa filas de celas no lenzo. |
+| [`src/dwrite.rs`](#cratesmeiga-rendersrcdwriters) | `FontSystem` e `Typeface`: as fontes con DirectWrite, normais, negras e cursivas; o tamaño da cela e onde van o subliñado e o riscado (`Decorations`); e, desde a 8.1, a forma de cada grafema (`Shaped`), o seu sitio na súa caixa, reducido se é doutra fonte e non cabe, e a súa cobertura ou, nos emoji, as súas capas de cor. |
+| [`src/glyphs.rs`](#cratesmeiga-rendersrcglyphsrs) | `GlyphCache`: a caché de glifos de todos os estilos, en *slots* do tamaño dunha cela; desde a 8.1, xenérica no píxel, para os glifos de texto, cun byte de cobertura, e para os de cor, con catro. |
+| [`src/text.rs`](#cratesmeiga-rendersrctextrs) | `Font` e `FontStyle`: unha fonte, cos seus estilos e, desde a 8.1, as súas dúas cachés, que debuxa filas de celas no lenzo, os emoji nas súas cores. |
 
-Que son as *DIB sections* e como funcionan `BitBlt` e `GdiFlush` explícase en [Tecnoloxías › DIB sections e GDI](../tecnoloxias.md#24-dib-sections-e-gdi-o-framebuffer-e-a-súa-presentación); DirectWrite, COM e a mestura do texto, en [Tecnoloxías › DirectWrite](../tecnoloxias.md#27-directwrite-fontes-e-glifos), [COM e o crate `windows`](../tecnoloxias.md#28-com-e-o-crate-windows) e [Mesturar o texto co fondo](../tecnoloxias.md#30-mesturar-o-texto-co-fondo-gamma-e-contraste); e como se debuxa cada estilo das celas, en [A paleta e os estilos das celas](../tecnoloxias.md#37-a-paleta-e-os-estilos-das-celas).
+Que son as *DIB sections* e como funcionan `BitBlt` e `GdiFlush` explícase en [Tecnoloxías › DIB sections e GDI](../tecnoloxias.md#24-dib-sections-e-gdi-o-framebuffer-e-a-súa-presentación); DirectWrite, COM e a mestura do texto, en [Tecnoloxías › DirectWrite](../tecnoloxias.md#27-directwrite-fontes-e-glifos), [COM e o crate `windows`](../tecnoloxias.md#28-com-e-o-crate-windows) e [Mesturar o texto co fondo](../tecnoloxias.md#30-mesturar-o-texto-co-fondo-gamma-e-contraste); como se debuxa cada estilo das celas, en [A paleta e os estilos das celas](../tecnoloxias.md#37-a-paleta-e-os-estilos-das-celas); e, desde a 8.1, por que os grafemas e os emoji en cor se debuxan así, no [ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), e como o fan DirectWrite e outros terminais, en [Tecnoloxías › Os grafemas e os emoji en cor](../tecnoloxias.md#88-os-grafemas-e-os-emoji-en-cor).
 
 ## `crates/meiga-render/Cargo.toml`
 
@@ -62,8 +62,8 @@ workspace = true
 //! CPU renderer of meiga.
 //!
 //! Composes in a framebuffer only what changed, and presents in the window
-//! only the rectangles that changed. Text is drawn from a cache of glyphs,
-//! which DirectWrite rasterizes once.
+//! only the rectangles that changed. Text is drawn from caches of glyphs,
+//! in grey and in colour, which DirectWrite shapes and rasterizes once.
 //!
 //! The `unsafe` code of the crate is in `gdi.rs`, which calls GDI, and in
 //! `dwrite.rs`, which calls DirectWrite. Every block explains why it is
@@ -83,9 +83,10 @@ pub use gdi::{Fit, Surface};
 pub use text::{BLENDING, Font, FontStyle};
 ```
 
-- Os seis módulos son privados (`mod`, sen `pub`), e a raíz publica só os tipos que necesitan os demais crates: `meiga_render::Surface`, e non `meiga_render::gdi::Surface`. A caché de glifos e `Typeface` non se publican: úsanse a través de [`Font`](#font-e-blending).
+- Os seis módulos son privados (`mod`, sen `pub`), e a raíz publica só os tipos que necesitan os demais crates: `meiga_render::Surface`, e non `meiga_render::gdi::Surface`. As cachés de glifos e `Typeface` non se publican: úsanse a través de [`Font`](#font-e-blending).
+- **O comentario do crate**, desde a subfase 8.1, di que o texto se debuxa desde cachés de glifos, en grises e en cor, que DirectWrite forma e rasteriza unha vez ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md)); ata a 7.3, desde unha caché, que DirectWrite rasterizaba. O que se publica non cambiou: a forma dos grafemas, `Shaped`, só a usa `text.rs`.
 - **Os estilos**, desde a subfase 1.6: [`FontStyle`](#fontstyle-e-face), o estilo no que se debuxa unha fila, e [`Decorations` e `Line`](#line-e-decorations), onde van o subliñado e o riscado. Úsaos a vista do terminal de `meiga`, que debuxa os estilos de cada cela ([Código › meiga › `view.rs`](meiga.md#cratesmeigasrcviewrs)). `Decorations` e `Line` están en `dwrite.rs`, pero a vista recíbeos de `Font::decorations`, así que `Typeface` segue sen publicarse.
-- **Onde está o `unsafe`.** Este crate chama a GDI e a DirectWrite, e iso require `unsafe`. Todo ese código está en `gdi.rs` e en `dwrite.rs`. Os outros catro módulos levan `#![forbid(unsafe_code)]`, así que o compilador garante que o lenzo, a caché de glifos e o texto, que fan as contas cos píxeles e cos *slots*, non teñen ningún bloque inseguro: se un índice estivese mal calculado, o programa pararía (*panic*) en vez de escribir fóra da memoria.
+- **Onde está o `unsafe`.** Este crate chama a GDI e a DirectWrite, e iso require `unsafe`. Todo ese código está en `gdi.rs` e en `dwrite.rs`. Os outros catro módulos levan `#![forbid(unsafe_code)]`, así que o compilador garante que o lenzo, as cachés de glifos e o texto, que fan as contas cos píxeles e cos *slots*, non teñen ningún bloque inseguro: se un índice estivese mal calculado, o programa pararía (*panic*) en vez de escribir fóra da memoria.
 
 ## `crates/meiga-render/src/canvas.rs`
 
@@ -100,6 +101,32 @@ pub const fn pixel(color: Rgb) -> u32 {
 ```
 
 Converte unha cor no formato dos píxeles do *framebuffer*: un `u32` co vermello no byte alto, `0x00RRGGBB`. Na memoria, como os procesadores x86 gardan primeiro o byte baixo, quedan na orde azul, verde, vermello e un byte sen usar: o formato **BGRA** de 32 bits que entende GDI. É distinto de `COLORREF`, que garda as cores ao revés (`0x00BBGGRR`, ver [`colorref`](#colorref-e-with_room)).
+
+### `over`
+
+```rust
+pub(crate) const fn over(top: u32, below: u32) -> u32 {
+    let through = 255 - (top >> 24);
+    let mut out = 0;
+    let mut shift = 0;
+    while shift < 32 {
+        let (high, low) = ((top >> shift) & 0xff, (below >> shift) & 0xff);
+        // A premultiplied channel is at most the opacity, so the sum is at
+        // most 255, but for the rounding.
+        let channel = high + (low * through + 127) / 255;
+        out |= if channel > 255 { 255 } else { channel } << shift;
+        shift += 8;
+    }
+    out
+}
+```
+
+Desde a subfase 8.1. **Unha cor sobre outra**, coma di o comentario: `top`, un píxel cunha cor e a súa opacidade, sobre `below`, outro: o que se ve dos dous. Os glifos en cor gardan os seus píxeles así, `0xAARRGGBB`, coa opacidade no byte alto e cada canle xa multiplicada por ela (**premultiplicada**): un vermello puro á metade é `0x80800000`, e non `0x80FF0000` ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md)).
+
+- **A conta** é a da operación *over* de Porter e Duff con cores premultiplicadas: en cada canle, a de enriba máis a de debaixo pola parte que deixa pasar a de enriba, `through`, 255 menos a súa opacidade, en 255 partes e redondeada (`+ 127`). O byte alto é unha canle máis: a opacidade dos dous xuntos. Dúas capas á metade dan tres cuartos.
+- **Sen saír dun byte.** Unha canle premultiplicada é como moito a súa opacidade, así que a suma non pasa de 255, salvo polo redondeo, coma di o comentario: o `if` déixaa en 255. `while` percorre as catro canles, de 8 en 8 bits, desde a do azul.
+- **Sobre o *framebuffer*.** Os seus píxeles levan o byte alto a 0 ([`pixel`](#pixel)), así que a opacidade do resultado é a de `top`, e as súas cores, as dos dous mesturadas: o que necesita [`draw_colour`](#draw_colour-e-draw_glyph), que despois volta poñer o byte alto a 0.
+- `pub(crate)`: só para este crate. Úsana `draw_colour` e `dwrite.rs`, que pon con ela as capas dun emoji, unha sobre outra ([`paint_layers`](#a-cor-rasterize_colour-e-paint_layers)).
 
 ### `Canvas`
 
@@ -291,7 +318,40 @@ pub fn fill_rounded(&mut self, rect: Rect, radius: u32, color: Rgb, background: 
 
 ```rust
 pub fn draw_coverage(&mut self, at: Point, coverage: &[u8], width: usize, ink: Rect, shades: &Shades) {
-    let rows = coverage.len().checked_div(width).unwrap_or(0);
+    self.draw_glyph(at, coverage, width, ink, |pixel, c| {
+        if c != 0 {
+            *pixel = shades.get(c);
+        }
+    });
+}
+```
+
+Debuxa a **tinta dun glifo de texto**: os píxeles con cobertura dunha cela cuxa esquina superior esquerda está en `at`.
+
+- `coverage` ten filas de `width` bytes, e só se debuxa o rectángulo `ink`, a parte con tinta, que garda a caché ([`GlyphCache`](#glyphcache)). Un glifo sen tinta, como o dun espazo, non debuxa nada.
+- **Os píxeles sen cobertura non se tocan**: teñen que ser xa o fondo da táboa, que [`Font::draw`](#font-e-blending) pinta antes. Os demais toman o seu ton da táboa: un acceso a memoria por píxel, sen ningunha conta.
+- **O recorte e as filas**, desde a subfase 8.1, fainos [`draw_glyph`](#draw_colour-e-draw_glyph), que `draw_coverage` comparte con `draw_colour`: `draw_coverage` só di que facer con cada píxel, cunha *closure* que recibe o do lenzo e a cobertura. Ata a 7.3, todo estaba eiquí.
+
+### `draw_colour` e `draw_glyph`
+
+```rust
+pub fn draw_colour(&mut self, at: Point, pixels: &[u32], width: usize, ink: Rect) {
+    self.draw_glyph(at, pixels, width, ink, |pixel, colour| {
+        if colour != 0 {
+            *pixel = over(colour, *pixel) & 0x00ff_ffff;
+        }
+    });
+}
+
+fn draw_glyph<P: Copy>(
+    &mut self,
+    at: Point,
+    glyph: &[P],
+    width: usize,
+    ink: Rect,
+    mut paint: impl FnMut(&mut u32, P),
+) {
+    let rows = glyph.len().checked_div(width).unwrap_or(0);
     let (Ok(columns), Ok(rows)) = (i32::try_from(width), i32::try_from(rows)) else {
         return;
     };
@@ -306,24 +366,27 @@ pub fn draw_coverage(&mut self, at: Point, coverage: &[u8], width: usize, ink: R
     for y in area.top..area.bottom {
         let source = (y - at.y) as usize * width;
         let target = y as usize * self.stride;
-        let row = &coverage[source + from..source + to];
+        let row = &glyph[source + from..source + to];
         let pixels = &mut self.pixels[target + area.left as usize..target + area.right as usize];
-        for (pixel, &c) in pixels.iter_mut().zip(row) {
-            if c != 0 {
-                *pixel = shades.get(c);
-            }
+        for (pixel, &value) in pixels.iter_mut().zip(row) {
+            paint(pixel, value);
         }
     }
 }
 ```
 
-Debuxa a **tinta dun glifo**: os píxeles con cobertura dunha cela cuxa esquina superior esquerda está en `at`.
+Desde a subfase 8.1. **`draw_colour`** debuxa un **glifo en cor**, coma un emoji, sobre o que ten o lenzo, coma di o seu comentario ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md)):
 
-- `coverage` ten filas de `width` bytes, e só se debuxa o rectángulo `ink`, a parte con tinta, que garda a caché ([`GlyphCache`](#glyphcache)). Un glifo sen tinta, como o dun espazo, non debuxa nada.
-- Primeiro compróbase que `ink` está dentro da cobertura; se non o está, non se debuxa nada, en vez de ler fóra dela. `checked_div` dá `None` se o ancho é 0.
-- `ink.offset(at)` move o rectángulo á posición da cela, e recórtase ao `clip`. Como a zona que queda está dentro dos dous, as restas non son negativas, e os índices están dentro da cobertura e dos píxeles.
-- **Os píxeles sen cobertura non se tocan**: teñen que ser xa o fondo da táboa, que [`Font::draw`](#font-e-blending) pinta antes. Os demais toman o seu ton da táboa: un acceso a memoria por píxel, sen ningunha conta.
+- `pixels` ten filas de `width` píxeles premultiplicados, `0xAARRGGBB`, os da caché dos glifos de cor ([`GlyphCache`](#glyphcache)), e só se debuxa o rectángulo `ink`.
+- **Sobre o fondo.** Cada píxel con algo vai sobre o do lenzo ([`over`](#over)), que [`Font::draw`](#font-e-blending) xa pintou co fondo da cela, e `& 0x00ff_ffff` deixa a 0 o byte alto, coma nos píxeles de [`pixel`](#pixel). Un píxel a 0, sen tinta, non se toca.
+- **Sen táboa de tons.** A cor é a do glifo, e non a do texto: o tenue e o inverso non a cambian, e o fondo si; e o cursor de bloque, que debuxa a cela coas cores ao revés, deixa o emoji enriba, coas súas ([Código › meiga › `view.rs`](meiga.md#o-cursor-draw_cursor)). Cada píxel leva unha conta, e non un acceso a unha táboa: os emoji dunha pantalla son poucos.
+
+**`draw_glyph`**, privada, é o que facía `draw_coverage` ata a 7.3, xenérico no píxel do glifo, `P`: o `u8` da cobertura ou o `u32` da cor. Chama a `paint` con cada píxel do lenzo debaixo do rectángulo `ink` dun glifo cuxa cela ten a esquina en `at`, dentro do recorte, e co píxel do glifo nese sitio, coma di o comentario:
+
+- Primeiro compróbase que `ink` está dentro do glifo; se non o está, non se debuxa nada, en vez de ler fóra del. `checked_div` dá `None` se o ancho é 0.
+- `ink.offset(at)` move o rectángulo á posición da cela, e recórtase ao `clip`. Como a zona que queda está dentro dos dous, as restas non son negativas, e os índices están dentro do glifo e dos píxeles.
 - O bucle interno percorre dúas porcións da mesma lonxitude con `zip`: Rust comproba os límites ao crealas, unha vez por fila, e non en cada píxel.
+- `paint` é unha *closure* (`impl FnMut`), coma `P`, un parámetro xenérico: o compilador fai unha copia de `draw_glyph` para cada *closure*, coa súa conta.
 
 ### `Blending` e `Shades`
 
@@ -397,6 +460,9 @@ Calcular a táboa leva 768 potencias. Faise unha vez por par de cores, e [`Font`
 | `gamma_lightens_the_edges_and_contrast_darkens_those_of_dark_text` | Cun gamma de 2, o ton do medio é máis claro ca na mestura lineal, tanto no texto branco sobre negro coma no negro sobre branco. O contraste non cambia o texto branco e escurece o negro. Os valores sen sentido mestúranse como lineais. |
 | `coverage_paints_only_the_pixels_with_ink_inside_the_clip` | Unha cela de 3 × 2 con tres píxeles con cobertura: só eses cambian, co seu ton. Debuxada outra vez, recortada polo `clip` e polo bordo do lenzo, só cambia a parte de dentro. |
 | `coverage_outside_its_rows_draws_nothing` | Un rectángulo de tinta que sae da cobertura, ou unha cobertura de ancho 0, non debuxan nada. |
+| `a_colour_goes_over_what_is_below_by_its_opacity` | Desde a subfase 8.1. Unha cor opaca tapa a de debaixo, e unha transparente déixaa coma estaba (`over`); o vermello á metade da súa opacidade sobre un azul opaco dá a metade de cada un, `0xFF80007F`; dúas capas á metade dan tres cuartos de opacidade, `0xC0`; e sobre un píxel do *framebuffer*, sen opacidade propia, a do resultado é a da cor de enriba, `0x80`. |
+| `colour_goes_over_the_pixels_with_ink_inside_the_clip` | Desde a 8.1. Un glifo dunha fila de tres píxeles, vermello opaco, vermello á metade e nada, sobre un fondo azul escuro (`draw_colour`): o primeiro píxel queda vermello, `0x00FF0000`, co byte alto a 0; o segundo, a mestura, `0x00481018`; e o terceiro, co fondo. Recortado á segunda fila, só pinta o seu primeiro píxel, e o segundo, fóra do recorte, queda co fondo; e un rectángulo de tinta de dúas filas, nun glifo dunha, non debuxa nada. |
+| `the_ink_of_a_glyph_goes_to_its_place_in_the_cell` | Desde `998c307`. Nun lenzo de 4 × 2, un glifo de tres píxeles de ancho, debuxado desde a columna 1, cuxa tinta, coma di o comentario, só está nos dous últimos píxeles da súa segunda fila, vermello opaco e vermello á metade (`draw_colour`, co rectángulo de tinta `(1, 1, 3, 2)`): van aos píxeles (2, 1) e (3, 1) do lenzo, o vermello, `0x00FF0000`, e a mestura co fondo, `0x00481018`; o (1, 1), o (2, 0) e o (3, 0) quedan co fondo. Unha tinta que non empeza no primeiro píxel do glifo vai ao seu sitio na cela. |
 
 ## `crates/meiga-render/src/error.rs`
 
@@ -671,27 +737,35 @@ Estas probas usan GDI de verdade, pero sen ningunha xanela: só *bitmaps* en mem
 
 ## `crates/meiga-render/src/dwrite.rs`
 
-As fontes con DirectWrite: a fonte das celas, normal, negra ou cursiva; o tamaño dunha cela, onde van o subliñado e o riscado e a cobertura de cada glifo. Xunto con `gdi.rs`, é o único arquivo do crate con `unsafe`: os métodos COM precísano, aínda que o crate `windows` comprobe os `HRESULT` e leve a conta das referencias ([Tecnoloxías › COM e o crate `windows`](../tecnoloxias.md#28-com-e-o-crate-windows)). Os fragmentos son extractos, sen os comentarios `// SAFETY:` nin algúns `map_err`.
+As fontes con DirectWrite: a fonte das celas, normal, negra ou cursiva; o tamaño dunha cela e onde van o subliñado e o riscado; e, desde a subfase 8.1, os glifos de cada grafema, coa forma que lles dá DirectWrite, colocados na súa caixa e rasterizados en grises ou, os emoji, nas súas cores ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md)). Ata a 7.3, cada cela debuxaba un carácter: o seu glifo na fonte das celas ou, se non o tiña, no que escollía o *fallback* do sistema. Xunto con `gdi.rs`, é o único arquivo do crate con `unsafe`: os métodos COM precísano, aínda que o crate `windows` comprobe os `HRESULT` e leve a conta das referencias ([Tecnoloxías › COM e o crate `windows`](../tecnoloxias.md#28-com-e-o-crate-windows)). Os fragmentos son extractos, sen os comentarios `// SAFETY:` nin algúns `map_err`.
+
+O camiño dun grafema, desde a 8.1: [`shape`](#a-forma-dun-grafema-shape-scripts-e-run) dálle forma, cos seus glifos e onde vai cada un ([`Shaped`](#shaped-run-e-place)); [`place`](#rasterizar-rasterize-box_size-place-e-ink) di onde van na súa caixa, dunha cela ou de dúas; e [`rasterize`](#rasterizar-rasterize-box_size-place-e-ink) escribe a súa cobertura, en grises, ou [`rasterize_colour`](#a-cor-rasterize_colour-e-paint_layers), as súas capas de cor. Quen o fai, unha vez por grafema, é [`Font`](#font-e-blending), que garda o resultado nas súas cachés.
 
 ### `FontSystem`
 
 ```rust
+const EMOJI_FAMILY: &str = "Segoe UI Emoji";
+
 #[derive(Clone)]
 pub struct FontSystem {
     factory: IDWriteFactory2,
     collection: IDWriteFontCollection,
     fallback: IDWriteFontFallback,
+    analyzer: IDWriteTextAnalyzer,
+    emoji: HSTRING,
     locale: Rc<[u16]>,
 }
 ```
 
 DirectWrite e as fontes do sistema, que comparten todas as fontes ([`Typeface`](#typeface)). Créase unha vez, porque ler a lista das fontes instaladas leva uns milisegundos.
 
-- `factory`: a factoría compartida de DirectWrite, a do proceso, coas súas cachés (`DWRITE_FACTORY_TYPE_SHARED`). `IDWriteFactory2`, de Windows 8.1, é a que ten o *fallback* do sistema e o antialiasing en grises en `CreateGlyphRunAnalysis`.
+- `factory`: a factoría compartida de DirectWrite, a do proceso, coas súas cachés (`DWRITE_FACTORY_TYPE_SHARED`). `IDWriteFactory2`, de Windows 8.1, é a que ten o *fallback* do sistema, o antialiasing en grises en `CreateGlyphRunAnalysis` e, o que usa meiga desde a subfase 8.1, as capas de cor dos glifos (`TranslateColorGlyphRun`).
 - `collection`: as fontes instaladas.
-- `fallback`: o *fallback* do sistema, que di que fonte instalada ten un carácter que lle falta á das celas.
-- `locale`: a configuración rexional do usuario, como `gl-ES`, en UTF-16 e co nulo final. O *fallback* úsaa para escoller entre fontes: os ideogramas CJK debúxanse distinto en chinés e en xaponés. `Rc<[u16]>` é un texto compartido: as copias do `FontSystem` non o copian, só suman 1 ao seu contador.
-- `#[derive(Clone)]`: clonalo fai `AddRef` nos tres obxectos COM. Cada `Typeface` garda a súa copia.
+- `fallback`: o *fallback* do sistema, que di que fonte instalada ten os caracteres que lle faltan á das celas.
+- **`analyzer`**, desde a 8.1: o analizador do texto de DirectWrite, `IDWriteTextAnalyzer`, que dá forma aos grafemas: os sistemas de escritura dun texto (`AnalyzeScript`), os seus glifos nunha fonte (`GetGlyphs`) e onde vai cada un (`GetGlyphPlacements`), coma di o seu comentario.
+- **`emoji`**, desde a 8.1: a familia dos emoji de Windows, Segoe UI Emoji, desde Windows 8.1, coma di o comentario de `EMOJI_FAMILY`, nun `HSTRING`, o texto en UTF-16 que recibe o *fallback*. É a que proba primeiro o *fallback* para un grafema con VS16 ([`shape`](#a-forma-dun-grafema-shape-scripts-e-run)).
+- `locale`: a configuración rexional do usuario, como `gl-ES`, en UTF-16 e co nulo final. O *fallback* úsaa para escoller entre fontes: os ideogramas CJK debúxanse distinto en chinés e en xaponés. Desde a 8.1, recíbena tamén `GetGlyphs` e `GetGlyphPlacements`: os glifos dun texto, e onde van, poden depender da súa lingua. `Rc<[u16]>` é un texto compartido: as copias do `FontSystem` non o copian, só suman 1 ao seu contador.
+- `#[derive(Clone)]`: clonalo fai `AddRef` nos obxectos COM, catro desde a 8.1. Cada `Typeface` garda a súa copia.
 
 ```rust
 pub fn new() -> Result<Self, Error> {
@@ -705,12 +779,22 @@ pub fn new() -> Result<Self, Error> {
     })?;
     let fallback = unsafe { factory.GetSystemFontFallback() }
         .map_err(|error| Error::com("IDWriteFactory2::GetSystemFontFallback", error))?;
-    Ok(Self { factory, collection, fallback, locale: user_locale() })
+    let analyzer = unsafe { factory.CreateTextAnalyzer() }
+        .map_err(|error| Error::com("IDWriteFactory::CreateTextAnalyzer", error))?;
+    Ok(Self {
+        factory,
+        collection,
+        fallback,
+        analyzer,
+        emoji: HSTRING::from(EMOJI_FAMILY),
+        locale: user_locale(),
+    })
 }
 ```
 
 - `DWriteCreateFactory` é xenérica no tipo da interface que devolve: `let factory: IDWriteFactory2` fai que pida esa versión.
 - `GetSystemFontCollection` devolve a colección nun parámetro de saída, un `Option`. `false`: non mira se se instalaron fontes mentres corre o programa. Se a colección voltase baleira sen ningún erro, que non debería pasar, o erro é `E_FAIL`.
+- **`CreateTextAnalyzer`**, desde a 8.1, crea o analizador; coma `GetSystemFontFallback`, non recibe nada.
 - Cada erro leva o nome do método, para saber cal fallou.
 
 ```rust
@@ -746,7 +830,7 @@ pub struct Typeface {
 }
 ```
 
-Unha fonte para as celas dunha grella, a un tamaño, a un DPI e nun estilo (normal, negra, cursiva ou negra cursiva): o tamaño da cela, onde está a liña base, onde van o subliñado e o riscado e a cobertura dos seus glifos.
+Unha fonte para as celas dunha grella, a un tamaño, a un DPI e nun estilo (normal, negra, cursiva ou negra cursiva): o tamaño da cela, onde está a liña base, onde van o subliñado e o riscado e a cobertura dos seus glifos; e, desde a subfase 8.1, a forma de cada grafema, onde van os seus glifos e, nos emoji, as súas capas de cor.
 
 | Campo | Que garda |
 |---|---|
@@ -818,137 +902,555 @@ pub fn styled(&self, bold: bool, italic: bool) -> Result<Self, Error> {
 **Outra fonte da mesma familia**, desde a subfase 1.6: a negra (`bold`), a cursiva (`italic`) ou a negra cursiva, para as mesmas celas.
 
 - **A fonte.** O peso da negra é 700 (`DWRITE_FONT_WEIGHT_BOLD`), e o da normal, 400; o estilo da cursiva é `DWRITE_FONT_STYLE_ITALIC`. `find` busca na familia a fonte máis parecida a ese peso e a ese estilo ([Tecnoloxías › DirectWrite](../tecnoloxias.md#27-directwrite-fontes-e-glifos)). Cascadia Mono e Consolas teñen negra e cursiva de verdade; se unha familia non as ten, a súa cara simúlaas: DirectWrite engrosa os contornos ou inclínaos.
-- **As mesmas celas.** A cela, a liña base, o em e as liñas cópianse da fonte normal, desde a que se crea, en vez de calculalos coas métricas da nova. Así os catro estilos encaixan na mesma grella: o texto normal e o negro dunha liña apóianse na mesma liña base, e o subliñado non cambia de altura nin de grosor entre eles. Se a negra dunha familia avanzase outro ancho, `rasterize` centraría os seus glifos na cela, coma os do *fallback*. A cursiva inclínase cara á dereita, e o que saia da cela córtase, coma en calquera glifo ([ADR 0010](../adr/0010-texto-con-directwrite.md)).
+- **As mesmas celas.** A cela, a liña base, o em e as liñas cópianse da fonte normal, desde a que se crea, en vez de calculalos coas métricas da nova. Así os catro estilos encaixan na mesma grella: o texto normal e o negro dunha liña apóianse na mesma liña base, e o subliñado non cambia de altura nin de grosor entre eles. Se a negra dunha familia avanzase outro ancho, [`place`](#rasterizar-rasterize-box_size-place-e-ink) centraría os seus glifos na cela, coma os do *fallback*. A cursiva inclínase cara á dereita, e o que saia da cela córtase, coma en calquera glifo da fonte das celas ([ADR 0010](../adr/0010-texto-con-directwrite.md)); desde a 8.1, os do *fallback* que non caben redúcense.
 - `self.system.clone()` só fai `AddRef` nos obxectos COM e suma 1 ao contador da configuración rexional, e a textura empeza baleira: cada fonte ten a súa.
 - Se `find` non dá nada, o erro é o de `no_font`, coa familia. Quen chama decide que facer: [`Font`](#font-e-blending) debuxa ese estilo coa fonte normal.
 
+### A forma dun grafema: `shape`, `scripts` e `run`
+
 ```rust
-pub fn rasterize(&mut self, c: char, columns: u32, coverage: &mut [u8]) -> Result<(), Error> {
-    let width = self.cell.width.saturating_mul(columns);
-    let size = Size::new(width, self.cell.height);
-    if coverage.len() < size.area() as usize {
-        return Ok(());
+pub fn shape(&self, text: &str) -> Result<Shaped, Error> {
+    let mut chars = text.chars();
+    if let (Some(c), None) = (chars.next(), chars.next())
+        && let Some(glyph) = glyph_index(&self.face, c)
+    {
+        let advance = advance(&self.face, glyph, self.em).unwrap_or(0.0);
+        return Ok(Shaped {
+            runs: vec![Run {
+                face: self.face.clone(),
+                em: self.em,
+                x: 0.0,
+                glyphs: vec![glyph],
+                advances: vec![advance],
+                offsets: vec![DWRITE_GLYPH_OFFSET::default()],
+            }],
+            advance,
+            fallback: false,
+            colour: false,
+        });
     }
-    let (face, glyph, em) = self.face_for(c);
-    let left = advance(&face, glyph, em)
-        .map(|advance| ((width as f32 - advance) / 2.0).round())
-        .unwrap_or(0.0);
-    let (mode, grid_fit) = rendering();
-    let no_advance = 0.0_f32;
-    let run = DWRITE_GLYPH_RUN {
-        fontFace: ManuallyDrop::new(Some(face)),
-        fontEmSize: em,
-        glyphCount: 1,
-        glyphIndices: &glyph,
-        glyphAdvances: &no_advance,
-        glyphOffsets: ptr::null(),
-        isSideways: BOOL(0),
-        bidiLevel: 0,
-    };
-    let analysis = unsafe {
-        self.system.factory.CreateGlyphRunAnalysis(
-            &run,
-            None,
-            mode,
-            DWRITE_MEASURING_MODE_NATURAL,
-            grid_fit,
-            DWRITE_TEXT_ANTIALIAS_MODE_GRAYSCALE,
-            left,
-            self.baseline,
-        )
-    };
-    drop(ManuallyDrop::into_inner(run.fontFace));
-    let analysis = analysis.map_err(…)?;
-    …
+    let units: Vec<u16> = text.encode_utf16().collect();
+    let len = u32::try_from(units.len())
+        .map_err(|_| Error::too_big("IDWriteTextAnalyzer::AnalyzeScript"))?;
+    let emoji = text.contains(EMOJI_PRESENTATION);
+    let primary = !emoji && text.chars().all(|c| glyph_index(&self.face, c).is_some());
+    let family = if emoji { &self.system.emoji } else { &self.family_name };
+    let source: IDWriteTextAnalysisSource = Text {
+        text: units.clone(),
+        locale: self.system.locale.to_vec(),
+    }
+    .into();
+    let mut shaped = Shaped { runs: Vec::new(), advance: 0.0, fallback: false, colour: false };
+    let mut position = 0;
+    while position < len {
+        let rest = len - position;
+        let (mapped, face, em) = if primary {
+            (rest, self.face.clone(), self.em)
+        } else {
+            let (mut mapped, mut font, mut scale) = (0, None, 1.0);
+            unsafe {
+                self.system.fallback.MapCharacters(
+                    &source,
+                    position,
+                    rest,
+                    &self.system.collection,
+                    family,
+                    self.weight,
+                    self.style,
+                    DWRITE_FONT_STRETCH_NORMAL,
+                    &mut mapped,
+                    &mut font,
+                    &mut scale,
+                )
+            }
+            .map_err(…)?;
+            let mapped = mapped.clamp(1, rest);
+            match font {
+                Some(font) => {
+                    shaped.fallback = true;
+                    shaped.colour |= is_colour(&font);
+                    let face = unsafe { font.CreateFontFace() }.map_err(…)?;
+                    let scale = if scale.is_finite() && scale > 0.0 { scale } else { 1.0 };
+                    (mapped, face, self.em * scale)
+                }
+                // No font has them: the glyph of the missing characters.
+                None => (mapped, self.face.clone(), self.em),
+            }
+        };
+        for (start, length, script) in self.scripts(&source, position, mapped)? {
+            let end = start.saturating_add(length).min(len);
+            let Some(text) = units.get(start as usize..end as usize) else {
+                continue;
+            };
+            let mut run = self.run(text, &face, em, &script)?;
+            run.x = shaped.advance;
+            shaped.advance += run.advances.iter().sum::<f32>();
+            shaped.runs.push(run);
+        }
+        position += mapped;
+    }
+    Ok(shaped)
 }
 ```
 
-**Rasteriza o carácter `c`** nunha caixa de `columns` celas, 1 ou 2, e escribe a súa cobertura en `coverage`: filas do ancho da caixa, tantas coma o alto dunha cela, que teñen que chegar a cero.
+Desde a subfase 8.1 ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md)). **A forma de `text`**, un grafema: os seus glifos, en que fontes e onde vai cada un, coma di o comentario. O grafema chega xa partido, do terminal ou dos textos da interface ([Código › meiga-core › `text.rs`](meiga-core.md#cratesmeiga-coresrctextrs)): `shape` non o parte, só lle dá forma. Paso a paso:
 
-1. **O glifo.** `face_for` dá a cara, o glifo e o tamaño do em: os da fonte das celas, os da fonte que escolle o *fallback* ou o glifo 0, o dos caracteres que faltan.
-2. **Centrado.** Se o glifo avanza un ancho distinto do da caixa, por exemplo un ideograma dunha fonte con outras proporcións, móvese á metade da diferenza.
-3. **O *glyph run*:** un só glifo, sen avance (`no_advance`) nin desprazamento. A estrutura garda a cara nun `ManuallyDrop` ([Tecnoloxías › COM](../tecnoloxias.md#28-com-e-o-crate-windows)): `ManuallyDrop::new(Some(face))` dálle a referencia, e `drop(ManuallyDrop::into_inner(…))` libéraa despois da chamada, falle ou non. Os punteiros a `glyph` e a `no_advance` valen durante a chamada, porque son variábeis locais que viven ata o final da función.
-4. **A análise:** `CreateGlyphRunAnalysis`, coas opcións de [Tecnoloxías › DirectWrite](../tecnoloxias.md#27-directwrite-fontes-e-glifos), e sen transformación (`None`), porque o tamaño do em xa está en píxeles. A orixe da liña base é (`left`, `baseline`), dentro da caixa.
+1. **Un carácter da fonte das celas**: o seu glifo, tal cal, sen o analizador nin o *fallback*, nun `Run` dun glifo, co seu avance, ou 0 se a fonte non o dá, e sen desprazamento. O ASCII, e todo o que ten Cascadia Mono, debúxase coma ata a 7.3: cada letra só custa o seu glifo e o seu avance (`glyph_index` e `advance`). `let … && let …` encadea as dúas condicións: que o texto sexa un carácter, e que a fonte o teña.
+2. **O texto en UTF-16**, a codificación de Windows. A súa lonxitude cabe nun `u32`, coma piden as funcións de DirectWrite, porque o grafema dunha cela, o que se debuxa, ten como moito 32 caracteres (`MAX_CLUSTER`, de `meiga_core::text`); se non cupese, o erro sería `too_big`.
+3. **Que fonte se prefire.** Cun VS16 (U+FE0F, `EMOJI_PRESENTATION`, de `meiga_core::grapheme`), que pide un emoji, a dos emoji, `emoji`, tamén para os caracteres que ten a fonte das celas, coma di o comentario de `shape`: así o díxito dun *keycap*, 1️⃣, colle o seu glifo de cor, e non o de Cascadia Mono e unha caixa. Sen VS16, a das celas. E se a fonte das celas ten ademais todos os caracteres, coma un `e` cun acento combinado, o texto non pasa polo *fallback* (`primary`): todos os glifos son dela.
+4. **O texto, coma obxecto COM** ([`Text`](#text-o-texto-dun-grafema)), que len o *fallback* e o analizador.
+5. **A fonte de cada anaco.** O bucle percorre o texto desde `position`. Con `primary`, a fonte das celas para todo o que queda. Se non, [`MapCharacters`](https://learn.microsoft.com/en-us/windows/win32/api/dwrite_2/nf-dwrite_2-idwritefontfallback-mapcharacters) recibe o texto, a colección onde buscar, a familia preferida e o peso, o estilo e o ancho da fonte, e devolve cantas unidades desde `position` cobre a fonte que escolle (`mapped`), a fonte (`font`, ou `None` se ningunha as ten) e unha escala (`scale`) para igualar o tamaño aparente das dúas fontes. `clamp(1, rest)`: polo menos unha unidade, para que o bucle avance sempre, e como moito as que quedan.
+6. **Cunha fonte**, os glifos son do *fallback* (`fallback`), e o grafema pode ir en cor, se a fonte a ten (`colour`, [`is_colour`](#funcións-auxiliares)). A escala só se aplica se é un número positivo. **Sen ningunha**, coma di o comentario, a fonte das celas, na que `GetGlyphs` dará o glifo 0, o dos caracteres que faltan.
+7. **Os sistemas de escritura** do anaco (`scripts`, máis abaixo), e os glifos de cada un, un `Run` tras outro (`run`): cada un empeza onde remata o anterior (`x`), e o avance do grafema é a suma dos seus. `get` salta un tramo que caese fóra do texto, que DirectWrite non debería dar.
+
+- **Ata a 7.3**, cada cela tiña un carácter, e `rasterize` recibíao: `face_for` e `fallback` daban o seu glifo, o da fonte das celas, o do *fallback* ou o dos caracteres que faltan. Os caracteres dun grafema non se xuntaban nun glifo, e un emoji, coma 😀, saía nunha cor, a do texto ([ADR 0010](../adr/0010-texto-con-directwrite.md)).
+- **O peso e o estilo** do *fallback* son os da fonte, coma desde a 1.6: nunha fila en negra ou en cursiva, un carácter que falta busca a fonte máis parecida a ese peso e a ese estilo, e non destaca entre os demais.
+- **Os erros** de cada método COM devólvense, co seu nome. Quen chama, [`Font`](#font-e-blending), deixa en branco a cela dun grafema que non pode formar.
+- **Cantas veces.** Un grafema pasa por eiquí unha vez por estilo da fonte, a primeira vez que se debuxa: despois, o seu glifo xa está na caché.
 
 ```rust
-    let bounds = unsafe { analysis.GetAlphaTextureBounds(DWRITE_TEXTURE_ALIASED_1x1) }.map_err(…)?;
-    let bounds = Rect::new(bounds.left, bounds.top, bounds.right, bounds.bottom);
+fn scripts(
+    &self,
+    source: &IDWriteTextAnalysisSource,
+    position: u32,
+    len: u32,
+) -> Result<Vec<(u32, u32, DWRITE_SCRIPT_ANALYSIS)>, Error> {
+    let scripts = Scripts::default();
+    let sink: IDWriteTextAnalysisSink = ScriptSink {
+        scripts: Arc::clone(&scripts),
+    }
+    .into();
+    unsafe { self.system.analyzer.AnalyzeScript(source, position, len, &sink) }
+        .map_err(|error| Error::com("IDWriteTextAnalyzer::AnalyzeScript", error))?;
+    let runs = mem::take(&mut *scripts.lock().unwrap_or_else(PoisonError::into_inner));
+    Ok(runs)
+}
+```
+
+**`scripts`**: os tramos dun só sistema de escritura (*script*) do texto de `source`, `len` unidades desde `position`, coma di o comentario: onde empeza cada un, canto mide, e o seu sistema. [`AnalyzeScript`](https://learn.microsoft.com/en-us/windows/win32/api/dwrite/nf-dwrite-idwritetextanalyzer-analyzescript) le o texto a través de `source`, e dálle cada tramo ao sumidoiro, `sink` ([`ScriptSink`](#scriptsink-os-sistemas-de-escritura)), co seu `DWRITE_SCRIPT_ANALYSIS`, que necesita `GetGlyphs` para aplicar as regras dese sistema: o latino, o devanágari, o tailandés ou o dos emoji. Un grafema adoita ser dun só.
+
+- **O vector compartido.** O sumidoiro é un obxecto COM, que DirectWrite ten mentres analiza: garda os tramos nun vector que comparte con `scripts` (`Scripts`, un `Arc<Mutex<…>>`), que o colle ao final. `mem::take` lévao, e deixa un baleiro no seu sitio.
+- `lock` dá un erro se un fío parou (*panic*) co `Mutex` collido, que non pode pasar eiquí: `unwrap_or_else(PoisonError::into_inner)` colle os datos igual.
+
+```rust
+fn run(
+    &self,
+    text: &[u16],
+    face: &IDWriteFontFace,
+    em: f32,
+    script: &DWRITE_SCRIPT_ANALYSIS,
+) -> Result<Run, Error> {
+    let len = text.len();
+    // The room that the documentation of GetGlyphs advises, more than a
+    // cluster needs.
+    let max = 3 * len / 2 + 16;
+    let (Ok(len32), Ok(max32)) = (u32::try_from(len), u32::try_from(max)) else {
+        return Err(Error::too_big("IDWriteTextAnalyzer::GetGlyphs"));
+    };
+    let mut clusters = vec![0; len];
+    let mut text_props = vec![DWRITE_SHAPING_TEXT_PROPERTIES::default(); len];
+    let mut glyphs = vec![0; max];
+    let mut glyph_props = vec![DWRITE_SHAPING_GLYPH_PROPERTIES::default(); max];
+    let mut count = 0;
+    let locale = PCWSTR(self.system.locale.as_ptr());
+    unsafe {
+        self.system.analyzer.GetGlyphs(
+            PCWSTR(text.as_ptr()),
+            len32,
+            face,
+            false,
+            false,
+            script,
+            locale,
+            None::<&IDWriteNumberSubstitution>,
+            None,
+            None,
+            0,
+            max32,
+            clusters.as_mut_ptr(),
+            text_props.as_mut_ptr(),
+            glyphs.as_mut_ptr(),
+            glyph_props.as_mut_ptr(),
+            &mut count,
+        )
+    }
+    .map_err(…)?;
+    let count = (count as usize).min(max);
+    glyphs.truncate(count);
+    glyph_props.truncate(count);
+    let mut advances = vec![0.0; count];
+    let mut offsets = vec![DWRITE_GLYPH_OFFSET::default(); count];
+    unsafe {
+        self.system.analyzer.GetGlyphPlacements(
+            PCWSTR(text.as_ptr()),
+            clusters.as_ptr(),
+            text_props.as_mut_ptr(),
+            len32,
+            glyphs.as_ptr(),
+            glyph_props.as_ptr(),
+            count as u32,
+            face,
+            em,
+            false,
+            false,
+            script,
+            locale,
+            None,
+            None,
+            0,
+            advances.as_mut_ptr(),
+            offsets.as_mut_ptr(),
+        )
+    }
+    .map_err(…)?;
+    Ok(Run { face: face.clone(), em, x: 0.0, glyphs, advances, offsets })
+}
+```
+
+**`run`**: os glifos de `text`, dun sistema de escritura, `script`, na cara `face` a `em` píxeles, desde a orixe do tramo, coma di o comentario. Paso a paso:
+
+1. **Canto sitio.** `max` é o que aconsella a documentación de `GetGlyphs`, `3 × len / 2 + 16` glifos, coma di o comentario: máis dos que necesita un grafema, tamén o máis longo que debuxa unha cela, de 32 caracteres, coma comproba desde `998c307` a proba `a_cluster_of_the_most_characters_that_a_cell_draws_is_shaped_whole`. As dúas lonxitudes teñen que caber nun `u32`.
+2. **Os glifos.** [`GetGlyphs`](https://learn.microsoft.com/en-us/windows/win32/api/dwrite/nf-dwrite-idwritetextanalyzer-getglyphs) dá os glifos do texto na cara, coas regras do seu sistema de escritura e as táboas da fonte: un ton de pel ou un ZWJ xuntan os emoji nun glifo, se a fonte o ten, coma 👍🏽, un só. Escribe tamén, para cada unidade do texto, o seu primeiro glifo (`clusters`) e as súas propiedades (`text_props`), e as de cada glifo (`glyph_props`), que necesita despois `GetGlyphPlacements`; e cantos glifos deu (`count`), que `min(max)` nunca deixa pasar dos vectores.
+3. **As opcións.** `false` e `false`: o texto non vai de lado (`isSideways`) nin de dereita a esquerda (`isRightToLeft`); o sistema de escritura que deu `AnalyzeScript`; a configuración rexional; e sen substitución dos díxitos nin *features* propias (`None`, `None` e `0`): as que a fonte usa por defecto.
+4. **Onde van.** [`GetGlyphPlacements`](https://learn.microsoft.com/en-us/windows/win32/api/dwrite/nf-dwrite-idwritetextanalyzer-getglyphplacements), cos mesmos datos e co tamaño `em`, dá canto avanza cada glifo (`advances`) e canto se despraza do seu sitio (`offsets`): un acento combinado adoita non avanzar, e ir sobre a súa letra polo seu desprazamento.
+
+- O tramo empeza na orixe do grafema (`x` a 0): `shape` dálle o seu sitio.
+- Os punteiros que reciben as dúas funcións valen durante a chamada: son os dos vectores, que viven ata o final de `run`, e o da configuración rexional, que vive co `FontSystem`.
+
+### `Shaped`, `Run` e `Place`
+
+```rust
+pub struct Shaped {
+    runs: Vec<Run>,
+    advance: f32,
+    fallback: bool,
+    colour: bool,
+}
+
+struct Run {
+    face: IDWriteFontFace,
+    em: f32,
+    x: f32,
+    glyphs: Vec<u16>,
+    advances: Vec<f32>,
+    offsets: Vec<DWRITE_GLYPH_OFFSET>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Place {
+    x: f32,
+    y: f32,
+    scale: f32,
+}
+```
+
+Desde a subfase 8.1:
+
+- **`Shaped`**: os glifos dun grafema, coma lles dá forma DirectWrite ([`shape`](#a-forma-dun-grafema-shape-scripts-e-run)), coma di o seu comentario: un ou máis tramos (`runs`), un tras outro desde a orixe do grafema; canto avanzan todos (`advance`), en píxeles; se o *fallback* escolleu as súas fontes (`fallback`), porque á das celas lle falta algún dos seus caracteres ou porque é un emoji con VS16; e se algunha das súas fontes ten glifos en cor (`colour`). É público, pero os seus campos non: [`Font`](#font-e-blending) recíbeo de `shape` e pásallo a `rasterize` e a `rasterize_colour`, sen miralo por dentro, e garda na caché os píxeles, e non a forma.
+- **`Run`**: glifos dunha fonte e dun sistema de escritura, un tras outro, coma di o comentario: a súa cara, o tamaño do em en píxeles, onde empeza desde a orixe do grafema (`x`), e os glifos, os seus avances e os seus desprazamentos, os de `GetGlyphs` e `GetGlyphPlacements`. Un grafema pode ter tramos de varias fontes.
+- **`Place`**: onde van os glifos dun grafema na súa caixa, coma di o comentario: a orixe do primeiro, na liña base, e cantas veces o seu tamaño (`scale`). Dáo [`place`](#rasterizar-rasterize-box_size-place-e-ink).
+
+### Rasterizar: `rasterize`, `box_size`, `place` e `ink`
+
+```rust
+pub fn rasterize(&mut self, shaped: &Shaped, columns: u32, coverage: &mut [u8]) -> Result<(), Error> {
+    let size = self.box_size(columns);
+    if coverage.len() < size.area() as usize {
+        return Ok(());
+    }
+    let place = self.place(shaped, size)?;
+    for run in &shaped.runs {
+        let analysis = self.analysis(run, place)?;
+        self.paint(&analysis, size, |index, c| {
+            coverage[index] = coverage[index].max(c);
+        })?;
+    }
+    Ok(())
+}
+
+const fn box_size(&self, columns: u32) -> Size {
+    Size::new(self.cell.width.saturating_mul(columns), self.cell.height)
+}
+```
+
+**Rasteriza `shaped`** nunha caixa de `columns` celas, 1 ou 2, e escribe a súa cobertura en `coverage`: filas do ancho da caixa, tantas coma o alto dunha cela, que teñen que chegar a cero, coma di o comentario.
+
+1. **A caixa** (`box_size`): o ancho de `columns` celas e o alto dunha. Se non cabe en `coverage`, non fai nada: a cela queda baleira, en vez de escribir fóra.
+2. **Onde van os glifos** (`place`, máis abaixo).
+3. **Cada tramo**, coa súa análise ([`analysis`](#os-píxeles-analysis-paint-e-with_run)), escribe a súa cobertura ([`paint`](#os-píxeles-analysis-paint-e-with_run)): en cada píxel queda a maior das dos tramos (`max`), e non a súa suma, que pasaría de 255 onde se tocan dous glifos.
+
+- Ata a 7.3, `rasterize` recibía un carácter, e facía nunha soa función, cun glifo, o que fan agora `place`, `analysis` e `paint`: centralo polo seu avance, crear a súa análise e copiar a súa textura.
+- Os erros de DirectWrite devólvense, e quen chama decide que facer: [`Font`](#font-e-blending) deixa a cela co fondo.
+
+```rust
+fn place(&self, shaped: &Shaped, size: Size) -> Result<Place, Error> {
+    let natural = Place {
+        x: ((size.width as f32 - shaped.advance) / 2.0).round(),
+        y: self.baseline,
+        scale: 1.0,
+    };
+    if !shaped.fallback {
+        return Ok(natural);
+    }
+    let mut ink = self.ink(shaped, natural)?;
+    if ink.is_empty() || Rect::from_size(size).contains(ink) {
+        return Ok(natural);
+    }
+    // Twice at most: with the outlines fitted to the pixels, smaller
+    // glyphs do not shrink exactly in proportion.
+    let mut scale = 1.0_f32;
+    for _ in 0..2 {
+        let fit = (size.width as f32 / ink.width() as f32)
+            .min(size.height as f32 / ink.height() as f32);
+        scale *= fit.min(1.0);
+        ink = self.ink(shaped, Place { x: 0.0, y: 0.0, scale })?;
+        if ink.width() <= size.width && ink.height() <= size.height {
+            break;
+        }
+    }
+    // Whole pixels, so that the outlines stay fitted to them.
+    let centre = |room: u32, ink: u32, start: i32| {
+        ((i64::from(room) - i64::from(ink)) / 2 - i64::from(start)) as f32
+    };
+    Ok(Place {
+        x: centre(size.width, ink.width(), ink.left),
+        y: centre(size.height, ink.height(), ink.top),
+        scale,
+    })
+}
+
+fn ink(&self, shaped: &Shaped, place: Place) -> Result<Rect, Error> {
+    let mut ink = Rect::EMPTY;
+    for run in &shaped.runs {
+        ink = ink.union(texture_bounds(&self.analysis(run, place)?)?);
+    }
+    Ok(ink)
+}
+```
+
+**`place`**: onde van os glifos de `shaped` nunha caixa de `size`, coma di o comentario ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), decisión 5):
+
+1. **Coma ata a 7.3:** centrados polo seu avance, na liña base. Se avanzan outro ancho ca a caixa, coma un ideograma dunha fonte con outras proporcións, móvense á metade da diferenza, redondeada.
+2. **Os da fonte das celas** quedan así, e o que sae da caixa córtase, coma ata agora: a cursiva pode perder un píxel, e as marcas que saen da cela por riba ou por debaixo, coma varios acentos sobre unha letra, quedan cortadas ([ADR 0010](../adr/0010-texto-con-directwrite.md), decisión 4).
+3. **Os do *fallback***, tamén, se a súa tinta (`ink`) cabe na caixa, ou se non teñen tinta.
+4. **Se non cabe, redúcense.** A escala é a razón entre a caixa e a tinta, no ancho e no alto, a máis pequena das dúas, e nunca máis de 1. Coa nova escala, a tinta mídese outra vez, desde a orixe (0, 0): como moito dúas veces, coma di o comentario, porque cos contornos axustados aos píxeles os glifos máis pequenos non encollen exactamente en proporción. Así ⚠ sen VS16, nunha cela, que nas fontes de Windows mide entre 1,3 e 2 celas, cabe nela, en vez de saír cortado, coma ata a 7.3.
+5. **A tinta, centrada**, en píxeles enteiros, coma di o outro comentario, para que os contornos sigan axustados aos píxeles. Medida desde a orixe, a tinta empeza en `ink.left` e en `ink.top`, que é negativo, por riba da liña base: a orixe vai onde a tinta queda no medio do sitio que lle sobra. En `i64`, as restas nunca desbordan.
+
+- **`ink`**: os píxeles que cobren os glifos de `shaped` en `place`, coma di o comentario: a unión dos rectángulos da textura de cada tramo ([`texture_bounds`](#funcións-auxiliares)). Cada medida crea a análise de cada tramo, sen a textura. Só se mide un grafema do *fallback*, e só a primeira vez que se debuxa.
+- **Por que só os do *fallback*.** Un símbolo que lle falta á fonte das celas, coma ⚠, ❤ ou ⏺, colle o glifo de Segoe UI Emoji ou de Segoe UI Symbol, que en ningunha das dúas cabe nunha cela; os glifos de Cascadia Mono si caben, e nunca se reducen.
+- **Como se comproba.** Coas probas de [máis abaixo](#probas-2): `a_symbol_of_another_font_that_does_not_fit_shrinks_to_its_cell`, o paso 4 con ⚠; e, desde `998c307`, `the_symbols_of_another_font_fit_their_cell_at_every_scale`, os seis símbolos a sete escalas, e `a_glyph_of_another_font_that_fits_stays_on_the_baseline`, os pasos 1 e 3, cun ideograma e un emoji, que caben.
+
+### A cor: `rasterize_colour` e `paint_layers`
+
+```rust
+pub fn rasterize_colour(&mut self, shaped: &Shaped, columns: u32, pixels: &mut [u32]) -> Result<bool, Error> {
+    let size = self.box_size(columns);
+    if !shaped.colour || pixels.len() < size.area() as usize {
+        return Ok(false);
+    }
+    let place = self.place(shaped, size)?;
+    for run in &shaped.runs {
+        let x = place.x + run.x * place.scale;
+        let painted = with_run(run, place.scale, |glyph_run| {
+            self.paint_layers(glyph_run, x, place.y, size, pixels)
+        })?;
+        if !painted {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+```
+
+Desde a subfase 8.1 ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), decisión 3). **Rasteriza `shaped` en cor**, nunha caixa de `columns` celas, cos glifos onde os pon `place`, se as súas fontes os teñen en capas de cor, coma di o comentario: a táboa COLR da fonte, a versión 0. Cada capa vai na súa cor, sobre as de debaixo, en `pixels`, píxeles premultiplicados `0xAARRGGBB` ([`over`](#over)). Devolve se as ten: se non, ou se unha capa leva a cor do texto, o grafema debúxase coma texto, e o que escribiu en `pixels` non é un glifo.
+
+- **Só se algunha fonte ten cor** (`colour`, de [`shape`](#a-forma-dun-grafema-shape-scripts-e-run)): sen ela, `false` no momento, sen chamar a DirectWrite. Tampouco se a caixa non cabe en `pixels`.
+- **Cada tramo**, desde a orixe que lle dá `place`, á súa escala: as capas percórrense dentro de [`with_run`](#os-píxeles-analysis-paint-e-with_run), mentres viven os datos do *glyph run* (`DWRITE_GLYPH_RUN`). Un tramo sen cor, coma o dunha letra da fonte das celas, fai que o grafema enteiro se debuxe coma texto.
+- [`Font`](#font-e-blending) chámaa só para un grafema en dúas celas, e sen VS15 (U+FE0E), que pide texto: os símbolos dunha cela, coma ⚠ sen VS16, van coma texto, na cor que lles dá o programa (decisión 4).
+
+```rust
+fn paint_layers(
+    &mut self,
+    glyph_run: &DWRITE_GLYPH_RUN,
+    x: f32,
+    y: f32,
+    size: Size,
+    pixels: &mut [u32],
+) -> Result<bool, Error> {
+    let function = "IDWriteFactory2::TranslateColorGlyphRun";
+    let translated = unsafe {
+        self.system.factory.TranslateColorGlyphRun(
+            x,
+            y,
+            glyph_run,
+            None,
+            DWRITE_MEASURING_MODE_NATURAL,
+            None,
+            0,
+        )
+    };
+    let layers = match translated {
+        Ok(layers) => layers,
+        Err(error) if error.code() == DWRITE_E_NOCOLOR => return Ok(false),
+        Err(error) => return Err(Error::com(function, error)),
+    };
+    let (mode, grid_fit) = rendering();
+    while unsafe { layers.MoveNext() }
+        .map_err(|error| Error::com("IDWriteColorGlyphRunEnumerator::MoveNext", error))?
+        .as_bool()
+    {
+        let function = "IDWriteColorGlyphRunEnumerator::GetCurrentRun";
+        let layer = unsafe { layers.GetCurrentRun() }
+            .map_err(|error| Error::com(function, error))
+            .and_then(|layer| {
+                unsafe { layer.as_ref() }.ok_or_else(|| {
+                    Error::com(function, windows_core::Error::from_hresult(E_FAIL))
+                })
+            })?;
+        if layer.paletteIndex == FOREGROUND {
+            return Ok(false);
+        }
+        let analysis = unsafe {
+            self.system.factory.CreateGlyphRunAnalysis(
+                &layer.glyphRun,
+                None,
+                mode,
+                DWRITE_MEASURING_MODE_NATURAL,
+                grid_fit,
+                DWRITE_TEXT_ANTIALIAS_MODE_GRAYSCALE,
+                layer.baselineOriginX,
+                layer.baselineOriginY,
+            )
+        }
+        .map_err(|error| Error::com("IDWriteFactory2::CreateGlyphRunAnalysis", error))?;
+        let colour = layer.runColor;
+        self.paint(&analysis, size, |index, c| {
+            pixels[index] = over(tint(&colour, c), pixels[index]);
+        })?;
+    }
+    Ok(true)
+}
+
+const FOREGROUND: u16 = 0xffff;
+const DWRITE_E_NOCOLOR: HRESULT = HRESULT(0x8898_500C_u32 as i32);
+```
+
+**`paint_layers`**: pinta en `pixels`, unha caixa de `size`, as capas de cor de `glyph_run`, coa súa orixe en (`x`, `y`). Devolve se as ten, todas cunha cor da fonte, coma di o comentario. Paso a paso:
+
+1. **As capas.** [`TranslateColorGlyphRun`](https://learn.microsoft.com/en-us/windows/win32/api/dwrite_2/nf-dwrite_2-idwritefactory2-translatecolorglyphrun), a de Windows 8.1, recibe a orixe e o *glyph run*, sen transformación (`None`), co modo de medida natural, sen a descrición do texto (`None`) e coa primeira paleta da fonte (`0`), e dá as capas, de abaixo arriba, nun enumerador (`IDWriteColorGlyphRunEnumerator`). Cada capa ([`DWRITE_COLOR_GLYPH_RUN`](https://learn.microsoft.com/en-us/windows/win32/api/dwrite_2/ns-dwrite_2-dwrite_color_glyph_run)) é outro *glyph run*, cos glifos dunha cor, a súa orixe, a súa cor (`runColor`) e o seu número na paleta (`paletteIndex`). Só le a táboa COLR, versión 0: non fai falta a de `IDWriteFactory4`, que dá tamén os mapas de bits e o SVG.
+2. **Sen cor**, o erro `DWRITE_E_NOCOLOR`, `0x8898500C`, que se define eiquí: `false`, e o grafema debúxase coma texto. Outro erro devólvese.
+3. **Cada capa.** `MoveNext` pasa á seguinte, e di se a hai; `GetCurrentRun` dá un punteiro a ela, que vale ata o seguinte `MoveNext`, e `as_ref` convérteo nunha referencia, ou nun erro se fose nulo.
+4. **Unha capa da cor do texto**, a do número `0xFFFF` da paleta (`FOREGROUND`), coma di o seu comentario: `false`, e o grafema enteiro debúxase coma texto, na cor do programa. Os emoji de Segoe UI Emoji teñen todas as súas capas cunha cor da paleta.
+5. **A tinta de cada capa**, coma a do texto: `CreateGlyphRunAnalysis`, coas mesmas opcións ca os glifos en grises ([`rendering`](#funcións-auxiliares)), na orixe da capa. `paint` dá a cobertura de cada píxel, [`tint`](#funcións-auxiliares) fai con ela e coa cor da capa un píxel premultiplicado, e [`over`](#over) pono sobre o que deixaron as capas de debaixo.
+
+- **Sen Direct2D.** Só DirectWrite: as capas COLR v0, rasterizadas coma o texto, sen Direct2D, WIC nin WARP, o dispositivo gráfico emulado que cargaría Direct2D co primeiro emoji ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), decisión 3; [ADR 0002](../adr/0002-windows-e-renderizado-cpu.md)). Unha fonte de emoji só con mapas de bits, SVG ou COLR v1, a dos degradados, sairía nunha cor; ningunha das de Windows é así.
+- Os erros do enumerador e da análise devólvense, co seu nome, e `rasterize_colour` pásaos: [`Font`](#font-e-blending) debuxa entón o grafema coma texto.
+
+### Os píxeles: `analysis`, `paint` e `with_run`
+
+```rust
+fn analysis(&self, run: &Run, place: Place) -> Result<IDWriteGlyphRunAnalysis, Error> {
+    let (mode, grid_fit) = rendering();
+    with_run(run, place.scale, |glyph_run| {
+        unsafe {
+            self.system.factory.CreateGlyphRunAnalysis(
+                glyph_run,
+                None,
+                mode,
+                DWRITE_MEASURING_MODE_NATURAL,
+                grid_fit,
+                DWRITE_TEXT_ANTIALIAS_MODE_GRAYSCALE,
+                place.x + run.x * place.scale,
+                place.y,
+            )
+        }
+    })
+    .map_err(|error| Error::com("IDWriteFactory2::CreateGlyphRunAnalysis", error))
+}
+```
+
+**`analysis`**: a análise dos glifos de `run` en `place`, que os rasteriza, coma di o comentario: `CreateGlyphRunAnalysis`, coas opcións de [Tecnoloxías › DirectWrite](../tecnoloxias.md#27-directwrite-fontes-e-glifos), sen transformación (`None`), porque o tamaño do em xa está en píxeles, á escala de `place`, e coa orixe do tramo na liña base: a de `place` máis onde empeza o tramo, escalado. É o que facía `rasterize` ata a 7.3, cun glifo.
+
+```rust
+fn paint(
+    &mut self,
+    analysis: &IDWriteGlyphRunAnalysis,
+    size: Size,
+    mut put: impl FnMut(usize, u8),
+) -> Result<(), Error> {
+    let bounds = texture_bounds(analysis)?;
     let visible = bounds.intersection(Rect::from_size(size));
     if visible.is_empty() {
         return Ok(());
     }
     self.texture.clear();
     self.texture.resize(bounds.area() as usize, 0);
-    …
+    let texture_bounds = RECT {
+        left: bounds.left,
+        top: bounds.top,
+        right: bounds.right,
+        bottom: bounds.bottom,
+    };
     unsafe { analysis.CreateAlphaTexture(DWRITE_TEXTURE_ALIASED_1x1, &texture_bounds, &mut self.texture) }
         .map_err(…)?;
-    let texture_width = bounds.width() as usize;
-    let (from, to) = ((visible.left - bounds.left) as usize, (visible.right - bounds.left) as usize);
+    // The visible part is inside both the texture and the box, so the
+    // differences are not negative.
+    let (texture_width, width) = (bounds.width() as usize, size.width as usize);
     for y in visible.top..visible.bottom {
         let source = (y - bounds.top) as usize * texture_width;
-        let target = y as usize * width as usize + visible.left as usize;
-        coverage[target..target + (to - from)].copy_from_slice(&self.texture[source + from..source + to]);
+        let target = y as usize * width;
+        for x in visible.left..visible.right {
+            let c = self.texture[source + (x - bounds.left) as usize];
+            if c != 0 {
+                put(target + x as usize, c);
+            }
+        }
     }
     Ok(())
-```
-
-5. **A textura.** `GetAlphaTextureBounds` di que rectángulo ocupa a cobertura, en coordenadas da caixa. Pode saír dela: o bloque `█` sobe e baixa un pouco máis ca a cela. Só se copia a parte de dentro (`visible`). Se non hai ningunha, como nun espazo, a caixa queda a cero.
-6. `CreateAlphaTexture` escribe a cobertura dese rectángulo enteiro no búfer reutilizado, que ten exactamente o tamaño que pide: un byte por cada píxel do rectángulo.
-7. **A copia.** Fila a fila, a parte visíbel pasa da textura á caixa. As dúas porcións teñen a mesma lonxitude, `to - from`, e `copy_from_slice` cópiaas dunha vez.
-
-- Se a caixa non cabe en `coverage`, non fai nada: a cela queda baleira, en vez de escribir fóra.
-- Os erros de DirectWrite devólvense, e quen chama decide que facer: [`Font`](#font-e-blending) deixa a cela co fondo.
-
-```rust
-fn face_for(&self, c: char) -> (IDWriteFontFace, u16, f32) {
-    if let Some(glyph) = glyph_index(&self.face, c) {
-        return (self.face.clone(), glyph, self.em);
-    }
-    self.fallback(c).unwrap_or_else(|| (self.face.clone(), 0, self.em))
 }
 ```
 
-A cara, o glifo e o tamaño do em con que debuxar `c`: os da fonte das celas, se o ten; se non, os do *fallback*; e se ningunha fonte o ten, o glifo 0 da fonte das celas, o dos caracteres que faltan. `clone()` fai `AddRef`.
+**`paint`**: chama a `put` co sitio de cada píxel dos glifos de `analysis` que está na caixa e ten cobertura, fila a fila, e coa súa cobertura, coma di o comentario. É o final do `rasterize` de ata a 7.3:
+
+1. **A textura.** `GetAlphaTextureBounds` ([`texture_bounds`](#funcións-auxiliares)) di que rectángulo ocupa a cobertura, en coordenadas da caixa. Pode saír dela: o bloque `█` sobe e baixa un pouco máis ca a cela. Só se le a parte de dentro (`visible`). Se non hai ningunha, como nun espazo, non chama a `put`.
+2. `CreateAlphaTexture` escribe a cobertura dese rectángulo enteiro no búfer reutilizado, `texture`, que ten exactamente o tamaño que pide: un byte por cada píxel do rectángulo.
+3. **Cada píxel con cobertura**, ao seu sitio na caixa: a fila polo ancho, máis a columna. `rasterize` garda nel a maior cobertura, e `paint_layers`, a cor da capa sobre a de debaixo. Ata a 7.3, a textura copiábase fila a fila, con `copy_from_slice`; desde a 8.1 vai píxel a píxel, para que os tramos e as capas se xunten. A parte visíbel está dentro da textura e da caixa, así que as restas non son negativas, coma di o comentario.
 
 ```rust
-fn fallback(&self, c: char) -> Option<(IDWriteFontFace, u16, f32)> {
-    let mut units = [0; 2];
-    let text = c.encode_utf16(&mut units);
-    let len = text.len() as u32;
-    let source: IDWriteTextAnalysisSource = OneChar { text: units, len, locale: self.system.locale.to_vec() }.into();
-    let (mut mapped_len, mut font, mut scale) = (0, None, 1.0);
-    unsafe {
-        self.system.fallback.MapCharacters(
-            &source,
-            0,
-            len,
-            &self.system.collection,
-            &self.family_name,
-            self.weight,
-            self.style,
-            DWRITE_FONT_STRETCH_NORMAL,
-            &mut mapped_len,
-            &mut font,
-            &mut scale,
-        )
-    }
-    .ok()?;
-    let face = unsafe { font?.CreateFontFace() }.ok()?;
-    let glyph = glyph_index(&face, c)?;
-    let scale = if scale.is_finite() && scale > 0.0 { scale } else { 1.0 };
-    Some((face, glyph, self.em * scale))
+fn with_run<R>(run: &Run, scale: f32, f: impl FnOnce(&DWRITE_GLYPH_RUN) -> R) -> R {
+    let advances: Vec<f32> = run.advances.iter().map(|advance| advance * scale).collect();
+    let offsets: Vec<DWRITE_GLYPH_OFFSET> = run
+        .offsets
+        .iter()
+        .map(|offset| DWRITE_GLYPH_OFFSET {
+            advanceOffset: offset.advanceOffset * scale,
+            ascenderOffset: offset.ascenderOffset * scale,
+        })
+        .collect();
+    let glyph_run = DWRITE_GLYPH_RUN {
+        fontFace: ManuallyDrop::new(Some(run.face.clone())),
+        fontEmSize: run.em * scale,
+        // The glyphs of a cluster are a few.
+        glyphCount: run.glyphs.len() as u32,
+        glyphIndices: run.glyphs.as_ptr(),
+        glyphAdvances: advances.as_ptr(),
+        glyphOffsets: offsets.as_ptr(),
+        isSideways: BOOL(0),
+        bidiLevel: 0,
+    };
+    let result = f(&glyph_run);
+    // The run held a reference to the face, which ManuallyDrop does not
+    // release by itself.
+    drop(ManuallyDrop::into_inner(glyph_run.fontFace));
+    result
 }
 ```
 
-**O *fallback***: a fonte que escolle o sistema para `c`, se algunha o ten.
+**`with_run`**: chama a `f` co *glyph run* de `run`, a `scale` veces o seu tamaño, coma di o comentario. O *glyph run* é a estrutura coa que DirectWrite recibe os glifos dunha fonte: a cara, o tamaño do em, cantos glifos, e punteiros aos glifos, aos seus avances e aos seus desprazamentos.
 
-- O carácter pásase a UTF-16, a codificación de Windows: unha unidade, ou dúas (un par subrogado) para os que están fóra do plano básico, como os emoji.
-- `OneChar { … }.into()` crea o obxecto COM: `#[implement]` xera a conversión da estrutura de Rust á súa interface, nun bloque de memoria con conta de referencias.
-- `MapCharacters` recibe o texto, a colección onde buscar, a familia preferida e o peso, o estilo e o ancho desexados. Devolve cantos caracteres cobre a fonte escollida (`mapped_len`), a fonte (`font`, ou `None` se ningunha os ten) e unha escala (`scale`) para igualar o tamaño aparente das dúas fontes.
-- **O peso e o estilo son os da fonte** (`self.weight` e `self.style`), desde a subfase 1.6; antes eran sempre os normais. Así, nunha fila en negra ou en cursiva, o *fallback* busca para o carácter que falta a fonte máis parecida a ese peso e a ese estilo, e o carácter non destaca entre os demais.
-- `.ok()?` converte cada erro en `None`: se o *fallback* falla, debúxase o glifo dos caracteres que faltan.
-- A escala só se aplica se é un número positivo.
-- Cada carácter que lle falta á fonte pasa por eiquí unha vez por tamaño e estilo de fonte, a primeira vez que se debuxa: despois, o seu glifo xa está na caché.
+- **A escala** multiplica o em, os avances e os desprazamentos, en vectores novos: os do `Run` quedan coma estaban, para a seguinte medida.
+- **Os punteiros** valen mentres corre `f`, porque os vectores viven ata o final de `with_run`: por iso o *glyph run* non sae de eiquí, e quen o usa faino dentro da *closure*, tamén `paint_layers`, que le as capas mentres viven os seus datos. `as u32` non perde nada, coma di o comentario: os glifos dun grafema son poucos.
+- **A cara** vai nun `ManuallyDrop`, coma ata a 7.3 en `rasterize` ([Tecnoloxías › COM](../tecnoloxias.md#28-com-e-o-crate-windows)): `clone` dálle unha referencia, e `drop(ManuallyDrop::into_inner(…))` libéraa despois de `f`, coma di o comentario.
 
 ### `Line` e `Decorations`
 
@@ -970,7 +1472,7 @@ Desde a subfase 1.6, onde van nunha cela as liñas do texto, como di a fonte ([A
 
 - **`Line`**: unha liña que cruza as celas. `top` é a súa primeira fila de píxeles, contando desde o alto da cela, e `thickness`, cantas filas ocupa.
 - **`Decorations`**: as dúas liñas que dá a fonte, a do subliñado (`underline`) e a do riscado (`strikeout`). Son catro números: `Typeface::decorations` e `Font::decorations` dan unha copia (`Copy`).
-- **`meiga-render` só di onde van.** Debúxaas a vista do terminal, da cor do texto, enchendo rectángulos con [`fill`](#canvas): o subliñado simple, o dobre, o ondulado, o de puntos e o de trazos saen todos da liña do subliñado ([Código › meiga › `view.rs`](meiga.md#cratesmeigasrcviewrs), [Tecnoloxías › A paleta e os estilos](../tecnoloxias.md#37-a-paleta-e-os-estilos-das-celas)). Que liñas leva cada cela é un atributo das celas do terminal, que este crate non coñece.
+- **`meiga-render` só di onde van.** Debúxaas a vista do terminal, enchendo rectángulos con [`fill`](#canvas): o subliñado simple, o dobre, o ondulado, o de puntos e o de trazos saen todos da liña do subliñado, na cor do texto ou, desde a subfase 8.1, na que lles dá o programa (`SGR 58`); e o riscado, na do texto ([Código › meiga › `view.rs`](meiga.md#cratesmeigasrcviewrs), [Tecnoloxías › A paleta e os estilos](../tecnoloxias.md#37-a-paleta-e-os-estilos-das-celas)). Que liñas leva cada cela, e de que cor, son atributos das celas do terminal, que este crate non coñece.
 
 ```rust
 fn decorations(metrics: &DWRITE_FONT_METRICS, units: f32, baseline: f32, cell: Size) -> Decorations {
@@ -1004,22 +1506,30 @@ fn decorations(metrics: &DWRITE_FONT_METRICS, units: f32, baseline: f32, cell: S
 | `rendering()` | As opcións da rasterización: o modo `NATURAL_SYMMETRIC` e o axuste á grella activado. |
 | `find(system, name, weight, style)` | A familia `name`, se está instalada, e a súa cara máis parecida a `weight` e `style`, co ancho normal: `FindFamilyName`, `GetFontFamily`, `GetFirstMatchingFont` e `CreateFontFace`. Se a familia non ten ese peso ou ese estilo, a cara simúlao. Desde a subfase 1.6 recibe o peso e o estilo; antes, daba sempre a cara normal. |
 | `font_metrics(face)` | As métricas da fonte (`GetMetrics`). |
-| `glyph_index(face, c)` | O glifo de `c` na cara, ou `None` se a cara non o ten: o glifo 0. |
+| `glyph_index(face, c)` | O glifo de `c` na cara, ou `None` se a cara non o ten: o glifo 0. Desde a subfase 8.1, `shape` mira con ela se a fonte das celas ten un carácter, ou todos os dun grafema. |
 | `advance(face, glyph, em)` | Canto avanza un glifo, en píxeles. `GetDesignGlyphMetrics` dáo en unidades de deseño. |
+| `texture_bounds(analysis)` | Desde a 8.1. Os píxeles que cobren os glifos dunha análise, desde a esquina de arriba á esquerda da súa caixa: `GetAlphaTextureBounds`, coa textura `DWRITE_TEXTURE_ALIASED_1x1`, que co antialiasing en grises garda un byte de cobertura por píxel, de 0 a 255, coma di o comentario. Ata a 7.3, estaba dentro de `rasterize`. |
+| `tint(colour, coverage)` | Desde a 8.1. O píxel dunha capa de `colour` con `coverage`, premultiplicado, `0xAARRGGBB`, coma di o comentario: a opacidade, a da cor pola cobertura, e cada canle, a súa parte da cor por esa opacidade, entre 0 e 255 (`clamp`), así que `as u32` non perde nada. |
+| `is_colour(font)` | Desde a 8.1. Se a fonte ten glifos en cor: `cast` pídelle a interface `IDWriteFont2`, de Windows 8.1, e `IsColorFont` dío. Sen a interface, non. |
 
-### `OneChar`: o texto para o *fallback*
+### `Text`: o texto dun grafema
 
 ```rust
 #[implement(IDWriteTextAnalysisSource)]
-struct OneChar {
-    text: [u16; 2],
-    len: u32,
+struct Text {
+    text: Vec<u16>,
     locale: Vec<u16>,
 }
 
-impl IDWriteTextAnalysisSource_Impl for OneChar_Impl {
+impl Text {
+    fn len(&self) -> u32 {
+        u32::try_from(self.text.len()).unwrap_or(u32::MAX)
+    }
+}
+
+impl IDWriteTextAnalysisSource_Impl for Text_Impl {
     fn GetTextAtPosition(&self, position: u32, text: *mut *mut u16, len: *mut u32) -> windows_core::Result<()> {
-        let rest = self.len.saturating_sub(position);
+        let rest = self.len().saturating_sub(position);
         unsafe {
             *text = if rest == 0 {
                 ptr::null_mut()
@@ -1034,7 +1544,7 @@ impl IDWriteTextAnalysisSource_Impl for OneChar_Impl {
 }
 ```
 
-O texto dun carácter, que o *fallback* le a través da interface COM `IDWriteTextAnalysisSource`. `#[implement]` xera o tipo `OneChar_Impl`, que envolve a estrutura coa conta de referencias, e o programa escribe os cinco métodos da interface:
+O texto dun grafema, que len o *fallback* e, desde a subfase 8.1, a análise dos seus sistemas de escritura, coma di o comentario: DirectWrite pídeo a través da interface COM `IDWriteTextAnalysisSource`. Ata a 7.3 era `OneChar`, o texto dun carácter, nun *array* de dúas unidades, que só lía o *fallback*; desde a 8.1, o texto enteiro dun grafema, en UTF-16, nun vector. `#[implement]` xera o tipo `Text_Impl`, que envolve a estrutura coa conta de referencias, e o programa escribe os cinco métodos da interface:
 
 | Método | Que responde |
 |---|---|
@@ -1044,13 +1554,53 @@ O texto dun carácter, que o *fallback* le a través da interface COM `IDWriteTe
 | `GetLocaleName` | A configuración rexional, co seu nulo, para todo o texto desde `position`. |
 | `GetNumberSubstitution` | Ningunha substitución: os díxitos debúxanse como son. |
 
+- **`len`**: cantas unidades ten o texto, nun `u32`, coma as conta DirectWrite. Un grafema ten poucas, coma di o comentario: un texto que non cupese quedaría en `u32::MAX`.
 - **Os punteiros.** DirectWrite recibe punteiros ao texto e á configuración rexional, que son parte do obxecto. Valen mentres o obxecto exista, e DirectWrite tenno, coa súa conta de referencias, mentres le o texto. Só os le: a ligazón de Rust declara o punteiro como `*mut` porque así traduce o `WCHAR const**` de C, e `cast_mut()` faino explícito.
 - `saturating_sub`: se DirectWrite pedise unha posición despois do final, a lonxitude sería 0, en vez de desbordar.
 - `GetNumberSubstitution` recibe un `OutRef`, a forma do crate `windows` de escribir unha interface nun parámetro de saída, e `write(None)` escribe un punteiro nulo.
 
+### `ScriptSink`: os sistemas de escritura
+
+```rust
+type Scripts = Arc<Mutex<Vec<(u32, u32, DWRITE_SCRIPT_ANALYSIS)>>>;
+
+#[implement(IDWriteTextAnalysisSink)]
+struct ScriptSink {
+    scripts: Scripts,
+}
+
+impl IDWriteTextAnalysisSink_Impl for ScriptSink_Impl {
+    fn SetScriptAnalysis(
+        &self,
+        position: u32,
+        len: u32,
+        script: *const DWRITE_SCRIPT_ANALYSIS,
+    ) -> windows_core::Result<()> {
+        if let Some(&script) = unsafe { script.as_ref() } {
+            self.scripts
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .push((position, len, script));
+        }
+        Ok(())
+    }
+    …
+}
+```
+
+Desde a subfase 8.1. **O sumidoiro** da análise dos sistemas de escritura dun texto, coma di o comentario: o que recibe o que atopa [`AnalyzeScript`](#a-forma-dun-grafema-shape-scripts-e-run), que o chama a través da interface COM `IDWriteTextAnalysisSink`. Garda os sistemas de escritura, e nada máis:
+
+| Método | Que fai |
+|---|---|
+| `SetScriptAnalysis` | Garda un tramo dun sistema de escritura: onde empeza, canto mide e a súa análise (`DWRITE_SCRIPT_ANALYSIS`), se DirectWrite a dá. |
+| `SetLineBreakpoints`, `SetBidiLevel` e `SetNumberSubstitution` | Nada: son doutras análises, que meiga non pide. |
+
+- **`Scripts`**: os tramos, coma di o seu comentario, nun vector que o sumidoiro comparte con `scripts`. `#[implement]` leva a estrutura dentro do obxecto COM, e o `Arc` deixa que `scripts` lea despois o vector; os métodos só reciben `&self`, e o `Mutex` déixalles engadir tramos.
+- `as_ref` converte o punteiro nunha referencia, ou en `None` se é nulo; `&script` copia a análise, uns poucos bytes.
+
 ### Probas
 
-Usan as fontes instaladas de verdade, pero sen ningunha xanela: Cascadia Mono ou, se non está, Consolas.
+Usan as fontes instaladas de verdade, pero sen ningunha xanela: Cascadia Mono ou, se non está, Consolas. Desde a subfase 8.1, a axuda `coverage` recibe un texto, e non un carácter: dálle forma con `shape` e rasterízao con `rasterize`, nas celas que se lle digan; e `inked_rows` dá as filas dunha caixa que teñen tinta, coma `inked_columns` as columnas.
 
 | Proba | Que comproba |
 |---|---|
@@ -1062,52 +1612,67 @@ Usan as fontes instaladas de verdade, pero sen ningunha xanela: Cascadia Mono ou
 | `a_character_that_no_font_has_draws_the_missing_glyph` | U+FDD0, un «non carácter» que ningunha fonte ten, debuxa o glifo dos caracteres que faltan. |
 | `bold_and_italic_change_the_glyphs_but_not_the_cells` | A 144 DPI, a negra e a cursiva teñen a mesma cela ca a normal, e a negra, as mesmas liñas. A tinta da `M` negra, a suma da súa cobertura, é máis dun 10 % maior ca a da normal. E a cursiva inclínase: o centro da tinta da `I` normal está na mesma columna, a menos dun píxel, na primeira fila con tinta e na última, e o da `I` cursiva está máis dun píxel máis á dereita na primeira ca na última. Usa a `I` porque a `\|` de Cascadia Mono non se inclina na cursiva. |
 | `the_underline_goes_below_the_baseline_and_the_strikeout_above` | A 96, 120 e 144 DPI, as dúas liñas teñen polo menos un píxel de grosor; o subliñado está enteiro debaixo da liña base e dentro da cela, e o riscado, enteiro por riba da liña base, sen empezar na primeira fila da cela. |
+| `a_cluster_of_the_font_of_the_cells_keeps_its_accent_over_its_letter` | Desde a subfase 8.1. A 144 DPI, `e` cun acento combinado (U+0301): a fonte das celas ten os dous caracteres, así que non pasa polo *fallback*, e non ten cor. A súa tinta empeza máis arriba ca a da `e` soa, polo acento, e remata na mesma fila: o acento vai sobre a letra, na súa cela. |
+| `a_cluster_is_drawn_where_its_first_character_is` | Desde `998c307`. A 144 DPI, a metade de abaixo da `e` de `e` cun acento combinado, que o acento non alcanza, coma di o comentario, é exactamente a da `e` soa: as súas filas con tinta, desde a do medio ata a última. O grafema debúxase onde vai o seu primeiro carácter. |
+| `a_cluster_of_the_most_characters_that_a_cell_draws_is_shaped_whole` | Desde `998c307`. Unha `e` con 31 acentos combinados, 32 caracteres, os máis que debuxa unha cela (`MAX_CLUSTER`, de `meiga_core::text`): `shape` dálle forma enteira, con polo menos un glifo por acento, así que `GetGlyphs` ten sitio para o grafema máis longo dunha cela. |
+| `a_symbol_of_another_font_that_does_not_fit_shrinks_to_its_cell` | Desde a 8.1. ⚠ sen VS16, que ocupa unha cela, e cuxo glifo, doutra fonte, é máis ancho ca ela, coma di o comentario: vén do *fallback*, e á escala natural a súa tinta pasa do ancho da cela. `place` redúceo, cunha escala menor de 1, e a tinta cabe na cela, centrada: cun píxel de diferenza como moito entre a esquerda e a dereita, e entre arriba e abaixo. E rasterizado, ten tinta. |
+| `the_symbols_of_another_font_fit_their_cell_at_every_scale` | Desde `998c307`. ⚠, ❤, ℹ, ☀, ✏ e ⏺, sen VS16, nunha cela, a 96, 120, 144, 168, 192, 240 e 288 DPI: a tinta de cada un, onde o pon `place`, cabe na cela. A mensaxe di o símbolo, a escala, a tinta e a cela. |
+| `a_glyph_of_another_font_that_fits_stays_on_the_baseline` | Desde `998c307`. A 120 DPI, `中` e 😀, do *fallback*, en dúas celas: caben, así que `place` déixaos na liña base e á escala 1, centrados polo seu avance, coma di o comentario. A súa tinta cabe nas dúas celas, cunha diferenza de 2 píxeles como moito entre o sitio que lle sobra á esquerda e á dereita. Desde `7168856`, mira tamén que os seus anacos teñen o tamaño da fonte das celas (`Run::em`): cun píxel máis, que a segunda pasada de `cargo mutants` deixaba pasar, ningunha proba fallaba. |
+| `an_emoji_is_rasterized_in_its_colours_in_its_two_cells` | Desde a 8.1. 😀, a 120 DPI: vén do *fallback*, nunha fonte con cor, e `rasterize_colour` dálle polo menos tres cores opacas distintas, con tinta nas dúas celas. Desde `998c307`, centrado coma o seu glifo en grises, que ten un píxel máis por cada lado, coma di o comentario: a súa opacidade ten o mesmo medio, a suma da primeira columna con tinta e a última, e da primeira fila e a última, ca a cobertura do glifo en grises; e cun píxel de diferenza como moito entre o sitio que lle sobra á esquerda e á dereita. E unha caixa máis pequena ca as súas celas queda coma estaba: `false`, e ningún píxel cambia. |
+| `a_thumb_with_a_skin_tone_is_one_glyph_in_colour` | Desde a 8.1. 👍🏽, o polgar e o modificador do ton de pel, é un só glifo, e en cor. |
+| `a_keycap_takes_its_digit_from_the_font_of_the_emoji` | Desde a 8.1. 1️⃣, o díxito, VS16 e U+20E3: a fonte das celas ten o díxito, pero non o *keycap*, coma di o comentario. Co VS16, o *fallback* proba primeiro a fonte dos emoji, e o grafema é un glifo, en cor. |
+| `glyphs_without_colours_are_not_rasterized_in_colour` | Desde a 8.1. `M`, `中` e `e` cun acento combinado non teñen cor nas súas fontes: desde `998c307`, `shape` dío (`colour`), e `rasterize_colour` dá `false` para os tres, en dúas celas. E, coma di o comentario, `#` con VS16, cuxa fonte, Segoe UI Emoji, ten cor, pero non para o seu `#`: `colour` di que si, e `rasterize_colour` dá `false`, así que se debuxa coma texto. |
+| `a_layer_paints_its_colour_premultiplied_by_its_coverage` | Desde `998c307`. [`tint`](#funcións-auxiliares) cun laranxa opaco, `(1; 0,5; 0)`: coa cobertura 255, `0xFFFF8000`; con 102, o 40 %, `0x66663300`, cada canle premultiplicada pola opacidade; e con 0, nada, 0. E co mesmo laranxa á metade da súa opacidade, coa cobertura 255, `0x80804000`. |
 
 ## `crates/meiga-render/src/glyphs.rs`
 
-A caché de glifos: a cobertura de cada glifo, rasterizada unha vez, en *slots* do tamaño dunha cela ([ADR 0010](../adr/0010-texto-con-directwrite.md)). Desde a subfase 1.6, a mesma caché garda os glifos de todos os estilos, co estilo na clave de cada un.
+As cachés de glifos: os píxeles de cada glifo, rasterizado unha vez, en *slots* do tamaño dunha cela ([ADR 0010](../adr/0010-texto-con-directwrite.md)). Desde a subfase 1.6, a mesma caché garda os glifos de todos os estilos, co estilo na clave de cada un. Desde a 8.1, a caché é xenérica no píxel, coma di o comentario do módulo ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md)): [`Font`](#font-e-blending) ten dúas, unha cos glifos de texto, cun byte de cobertura por píxel, e outra cos glifos en cor, con catro; e a clave dun glifo leva o número do grafema da súa cela, e non o seu carácter.
 
 ### `GlyphCache`
 
 ```rust
 pub const CAPACITY: usize = 4096;
+pub const COLOUR_CAPACITY: usize = 1024;
 
-pub struct Glyph<'a> {
-    pub coverage: &'a [u8],
+pub struct Glyph<'a, P> {
+    pub pixels: &'a [P],
     pub ink: Rect,
 }
 
 pub struct SlotId(u32);
 
-pub struct GlyphCache {
+pub struct GlyphCache<P> {
     cell: Size,
     slot_len: usize,
-    coverage: Vec<u8>,
+    pixels: Vec<P>,
     slots: Vec<Slot>,
-    index: HashMap<u32, u32, BuildHasherDefault<KeyHasher>>,
+    index: HashMap<u64, u32, BuildHasherDefault<KeyHasher>>,
     capacity: usize,
     hand: usize,
 }
 
 struct Slot {
-    key: u32,
+    key: u64,
     ink: Rect,
     used: bool,
 }
+
+impl<P: Copy + Default + PartialEq> GlyphCache<P> { … }
 ```
 
 | Campo | Que garda |
 |---|---|
-| `cell` e `slot_len` | O tamaño dunha cela e os bytes dun *slot*: un por píxel. |
-| `coverage` | A cobertura de todos os *slots*, un tras outro, nun só bloque de memoria. |
+| `cell` e `slot_len` | O tamaño dunha cela e os píxeles dun *slot*: os dunha cela. |
+| `pixels` | Os píxeles de todos os *slots*, un tras outro, nun só bloque de memoria. Ata a 7.3 chamábase `coverage`, e eran bytes de cobertura. |
 | `slots` | De cada *slot*: a clave do glifo que ten, o rectángulo con tinta e a marca do reloxo. |
-| `index` | O *slot* de cada glifo, pola súa clave. |
-| `capacity` | Cantos *slots* pode ter como moito: `CAPACITY`, salvo nas probas, e polo menos 2, as dúas metades dun carácter ancho. |
+| `index` | O *slot* de cada glifo, pola súa clave, desde a 8.1 un `u64`. |
+| `capacity` | Cantos *slots* pode ter como moito: `CAPACITY` ou `COLOUR_CAPACITY`, salvo nas probas, e polo menos 2, as dúas metades dun grafema ancho. |
 | `hand` | A agulla do reloxo: o seguinte *slot* que mira cando a caché está chea. |
 
-- **`Glyph`** é o que se debuxa dun glifo: a cobertura do seu *slot* e o seu rectángulo con tinta.
+- **`P`, o píxel**, desde a subfase 8.1, coma di o comentario de `GlyphCache`: un byte de cobertura (`u8`), nos glifos de texto, que toman a cor do texto ao debuxarse ([`draw_coverage`](#draw_coverage)); ou un píxel `0xAARRGGBB` premultiplicado (`u32`), nos glifos en cor ([`draw_colour`](#draw_colour-e-draw_glyph)). A caché copia os píxeles (`Copy`), enche cun píxel sen tinta, `P::default()`, o 0 dos dous, os *slots* novos e os que reutiliza, e compara con el cada píxel (`PartialEq`) para saber onde hai tinta. O código é o mesmo para os dous tipos: o compilador fai unha copia para cada un.
+- **`Glyph`** é o que se debuxa dun glifo: os píxeles do seu *slot*, `pixels`, e non `coverage` desde a 8.1, e o seu rectángulo con tinta.
 - **`SlotId`** é o número dun *slot*. Vale ata a seguinte inserción, que pode darlle o *slot* a outro glifo: por iso [`Font`](#font-e-blending) o usa no momento.
-- **A memoria** medra con cada glifo novo, ata `CAPACITY` *slots*: con celas de 14 × 28 píxeles (150 %), 1,6 MB como moito. Unha pantalla dun terminal usa uns poucos centos de glifos distintos, moitos menos ca celas.
+- **A memoria** medra con cada glifo novo, ata `CAPACITY` *slots* na caché dos glifos de texto: con celas de 14 × 28 píxeles (150 %), 1,6 MB como moito. Unha pantalla dun terminal usa uns poucos centos de glifos distintos, moitos menos ca celas. **`COLOUR_CAPACITY`**, desde a 8.1, son os da caché dos glifos en cor, dous por emoji: 1024, de catro bytes por píxel, así que tamén 1,6 MB como moito ao 150 %, coma di o seu comentario. Unha pantalla mostra uns poucos emoji distintos.
 
 ```rust
 pub fn find(&mut self, glyph: CellChar, style: u8) -> Option<SlotId> {
@@ -1119,19 +1684,19 @@ pub fn find(&mut self, glyph: CellChar, style: u8) -> Option<SlotId> {
 
 **Buscar** un glifo nun estilo é unha consulta na táboa *hash* e marcar o seu *slot* como usado. É o que se fai, en cada fotograma, en cada cela con texto que cambiou.
 
-- **O estilo** é un número de 0 a 3, que escolle [`Font`](#font-e-blending): 0 é o normal. A caché non sabe que é a negra nin a cursiva, só que un carácter en dous estilos son dous glifos. Así, `glyphs.rs` non depende de `text.rs`, e as probas usan números.
+- **O estilo** é un número de 0 a 3, que escolle [`Font`](#font-e-blending): 0 é o normal. A caché non sabe que é a negra nin a cursiva, só que un grafema en dous estilos son dous glifos. Así, `glyphs.rs` non depende de `text.rs`, e as probas usan números.
 
 ```rust
-pub fn insert(&mut self, glyph: CellChar, style: u8, rasterize: impl FnOnce(&mut [u8])) -> SlotId {
+pub fn insert(&mut self, glyph: CellChar, style: u8, rasterize: impl FnOnce(&mut [P])) -> SlotId {
     let key = key(glyph, style);
     let slot = match self.index.get(&key) {
         Some(&slot) => slot as usize,
         None => self.free_slot(),
     };
-    let coverage = &mut self.coverage[slot * self.slot_len..][..self.slot_len];
-    coverage.fill(0);
-    rasterize(coverage);
-    self.slots[slot] = Slot { key, ink: ink(coverage, self.cell.width as usize), used: true };
+    let pixels = &mut self.pixels[slot * self.slot_len..][..self.slot_len];
+    pixels.fill(P::default());
+    rasterize(pixels);
+    self.slots[slot] = Slot { key, ink: ink(pixels, self.cell.width as usize), used: true };
     self.index.insert(key, slot as u32);
     SlotId(slot as u32)
 }
@@ -1140,15 +1705,15 @@ pub fn insert(&mut self, glyph: CellChar, style: u8, rasterize: impl FnOnce(&mut
 **Engadir** un glifo nun estilo:
 
 1. Se xa estaba, reutiliza o seu *slot*; se non, colle un libre (`free_slot`).
-2. Pon o *slot* a cero e pásallo a `rasterize`, unha *closure* que escribe a cobertura. Así, a caché non sabe nada de DirectWrite, e as probas usan *closures* que pintan un píxel. `[slot * self.slot_len..][..self.slot_len]` é a porción do *slot*: desde o seu comezo, `slot_len` bytes.
-3. Calcula o rectángulo con tinta (`ink`): o máis pequeno que contén todos os píxeles con cobertura. O dun glifo sen tinta está baleiro, e non se debuxa nada.
+2. Deixa o *slot* sen tinta, con `P::default()`, e pásallo a `rasterize`, unha *closure* que escribe os seus píxeles, coma di o comentario: unha cela sen tinta, fila tras fila. Así, a caché non sabe nada de DirectWrite, e as probas usan *closures* que pintan un píxel. `[slot * self.slot_len..][..self.slot_len]` é a porción do *slot*: desde o seu comezo, `slot_len` píxeles.
+3. Calcula o rectángulo con tinta (`ink`): o máis pequeno que contén todos os píxeles que non son `P::default()`. O dun glifo sen tinta está baleiro, e non se debuxa nada.
 4. Garda a clave no índice.
 
 ```rust
 fn free_slot(&mut self) -> usize {
     if self.slots.len() < self.capacity {
         self.slots.push(Slot { key: 0, ink: Rect::EMPTY, used: false });
-        self.coverage.resize(self.coverage.len() + self.slot_len, 0);
+        self.pixels.resize(self.pixels.len() + self.slot_len, P::default());
         return self.slots.len() - 1;
     }
     loop {
@@ -1164,30 +1729,31 @@ fn free_slot(&mut self) -> usize {
 
 Un *slot* para un glifo novo:
 
-- Mentres hai sitio, un *slot* novo ao final. `Vec` reserva a memoria en bloques cada vez máis grandes, así que medrar custa pouco de media.
+- Mentres hai sitio, un *slot* novo ao final, sen tinta. `Vec` reserva a memoria en bloques cada vez máis grandes, así que medrar custa pouco de media.
 - Coa caché chea, o **algoritmo do reloxo** (*clock*): a agulla percorre os *slots* en círculo. Se un ten a marca de usado, quítalla e segue: é a súa «segunda oportunidade». `mem::take` le a marca e deixa `false` no seu sitio. O primeiro *slot* sen marca é o elixido, e o seu glifo sae do índice.
 - Remata como moito en dúas voltas, porque a primeira quita todas as marcas.
 - É o algoritmo clásico de substitución de páxinas da memoria virtual: unha aproximación barata a substituír o glifo usado hai máis tempo (LRU), sen listas que actualizar cada vez que se usa un ([Wikipedia](https://en.wikipedia.org/wiki/Page_replacement_algorithm#Clock)).
 
 ```rust
-fn key(glyph: CellChar, style: u8) -> u32 {
-    let (c, cell) = match glyph {
+fn key(glyph: CellChar, style: u8) -> u64 {
+    let (grapheme, cell) = match glyph {
         CellChar::Blank => return 0,
-        CellChar::Narrow(c) => (c, 1),
-        CellChar::WideLeft(c) => (c, 2),
-        CellChar::WideRight(c) => (c, 3),
+        CellChar::Narrow(grapheme) => (grapheme, 1),
+        CellChar::WideLeft(grapheme) => (grapheme, 2),
+        CellChar::WideRight(grapheme) => (grapheme, 3),
     };
-    u32::from(c) << 4 | u32::from(style & 3) << 2 | cell
+    u64::from(grapheme.id()) << 4 | u64::from(style & 3) << 2 | cell
 }
 ```
 
-**A clave** dun glifo: o carácter, desde o bit 4; o estilo, de 0 a 3, nos bits 2 e 3; e, nos dous bits baixos, que parte é: enteiro, a metade esquerda ou a dereita. Os caracteres chegan ata U+10FFFF, que cabe en 21 bits, así que a clave cabe en 25. Unha cela en branco nunca chega á caché.
+**A clave** dun glifo, coma di o comentario: o número do seu grafema (`Grapheme::id`), desde o bit 4; o estilo, de 0 a 3, nos bits 2 e 3; e, nos dous bits baixos, que parte é: enteiro, a metade esquerda ou a dereita. O número ten 32 bits, así que a clave cabe en 36, nun `u64`. Unha cela en branco nunca chega á caché.
 
-- Desde a subfase 1.6, o carácter vai dous bits máis arriba, para deixarlle sitio ao estilo. `style & 3` deixa só os dous bits do estilo: un número maior non podería tocar os do carácter.
-- `return 0` sae da función desde dentro do `match`, coa clave dunha cela en branco. As outras dan o carácter e a súa parte, que se xuntan co estilo ao final.
-- **Un número, e non unha tupla.** Xuntar as tres cousas nun `u32` mantén a clave en 4 bytes, no índice e en cada *slot*, e o seu *hash* nunha soa multiplicación.
+- **O número do grafema**, desde a subfase 8.1, e non o carácter ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md); [Código › meiga-core › `text.rs`](meiga-core.md#cratesmeiga-coresrctextrs)): un carácter só é o seu propio número, ata U+10FFFF, e un grafema de varios, coma 👍🏽 ou un `e` cun acento combinado, o seu na táboa dos grafemas do fío, desde 0x110000. Cada vez que a táboa se baleira, os seus grafemas reciben outros números, e un número de antes nunca nomea un grafema de despois: a caché non se baleira con ela, e os glifos dos grafemas de antes, que xa non usa ningunha cela, saen co reloxo.
+- Desde a 1.6, o número vai dous bits máis arriba, para deixarlle sitio ao estilo. `style & 3` deixa só os dous bits do estilo: un número maior non podería tocar os do grafema.
+- `return 0` sae da función desde dentro do `match`, coa clave dunha cela en branco. As outras dan o grafema e a súa parte, que se xuntan co estilo ao final.
+- **Un número, e non unha tupla.** Xuntar as tres cousas nun número mantén a clave en 8 bytes, no índice e en cada *slot*, e o seu *hash* nunha soa multiplicación. Ata a 7.3, coa clave do carácter, que cabía en 25 bits, era un `u32`, de 4 bytes.
 
-**Unha soa caché para todos os estilos.** As fontes dos catro estilos teñen a mesma cela ([`styled`](#typeface)), así que os seus glifos caben nos mesmos *slots*. Con catro cachés, o límite de memoria sería catro veces maior, e cada unha substituiría os seus glifos sen ver os das outras. Cunha, os `CAPACITY` *slots* son para todos, e cando se enche sae un glifo que non se usou ultimamente, sexa do estilo que sexa: unha pantalla con moito texto en negra garda máis glifos negros.
+**Unha soa caché para todos os estilos.** As fontes dos catro estilos teñen a mesma cela ([`styled`](#typeface)), así que os seus glifos caben nos mesmos *slots*. Con catro cachés, o límite de memoria sería catro veces maior, e cada unha substituiría os seus glifos sen ver os das outras. Cunha, os `CAPACITY` *slots* son para todos, e cando se enche sae un glifo que non se usou ultimamente, sexa do estilo que sexa: unha pantalla con moito texto en negra garda máis glifos negros. Desde a 8.1 hai dúas, pero non por estilo: unha para os glifos de texto e outra para os de cor, cuxos píxeles ocupan catro veces máis; cada unha garda os de todos os estilos.
 
 ```rust
 struct KeyHasher(u64);
@@ -1200,23 +1766,27 @@ impl Hasher for KeyHasher {
 }
 ```
 
-**O *hash* do índice**: unha rotación, un «ou» exclusivo e unha multiplicación, como o *Fx hash* do compilador de Rust. As claves son números pequenos que ninguén de fóra de meiga escolle, así que non precisan a protección contra colisións provocadas do *hash* estándar, SipHash, nin o seu custo. `BuildHasherDefault<KeyHasher>` dille ao `HashMap` que cree un `KeyHasher` novo, a cero, para cada clave.
+**O *hash* do índice**: unha rotación, un «ou» exclusivo e unha multiplicación, como o *Fx hash* do compilador de Rust. As claves son números pequenos que ninguén de fóra de meiga escolle, así que non precisan a protección contra colisións provocadas do *hash* estándar, SipHash, nin o seu custo. `BuildHasherDefault<KeyHasher>` dille ao `HashMap` que cree un `KeyHasher` novo, a cero, para cada clave. Desde a 8.1, as claves son `u64`, que o `HashMap` lle dá enteiras a `write_u64`.
 
 ### Probas
 
+Desde a subfase 8.1, as probas din o píxel das súas cachés, `GlyphCache::<u8>`, e as súas celas levan grafemas, coma `CellChar::Narrow('a'.into())`.
+
 | Proba | Que comproba |
 |---|---|
-| `a_glyph_is_rasterized_once_and_found_after` | Un glifo que non está non se atopa. Ao engadilo, a *closure* recibe un *slot* a cero, e despois atópase, coa súa cobertura e o seu rectángulo con tinta. |
+| `a_glyph_is_rasterized_once_and_found_after` | Un glifo que non está non se atopa. Ao engadilo, a *closure* recibe un *slot* a cero, e despois atópase, cos seus píxeles e o seu rectángulo con tinta. |
 | `a_glyph_without_ink_has_an_empty_ink_box` | Un glifo sen cobertura ten o rectángulo con tinta baleiro. |
 | `each_half_of_a_wide_character_has_its_slot` | As dúas metades dun carácter ancho teñen *slots* distintos, e o carácter enteiro non atopa ningunha. |
 | `each_style_of_a_character_has_its_slot` | A mesma letra nos estilos 0 e 1 ocupa dous *slots*, e cada estilo atopa o seu, coa súa tinta; no estilo 3, no que non se engadiu, non se atopa. |
+| `each_cluster_has_its_slot` | Desde a 8.1. `e` e `e` cun acento combinado (U+0301), un grafema de dous caracteres, son dous glifos, en dous *slots*: cada un atopa o seu, coa súa tinta. |
+| `the_cache_of_colours_keeps_a_pixel_in_four_bytes` | Desde a 8.1. Unha caché de `u32`: a metade esquerda de 😀 recibe un *slot* a cero, e garda nel un píxel `0x80400000`; despois atópase, co píxel e o seu rectángulo con tinta, dese píxel. |
 | `inserting_again_reuses_the_slot` | Engadir outra vez un glifo usa o mesmo *slot*. |
 | `when_it_is_full_a_glyph_used_since_the_last_round_stays` | Nunha caché de 3, o cuarto glifo colle o *slot* do primeiro; e se o segundo se usa de novo, o quinto colle o do terceiro. |
 | `a_reused_slot_is_cleared_first` | Un *slot* reutilizado chega a cero á *closure*, sen a cobertura do glifo anterior. |
 
 ## `crates/meiga-render/src/text.rs`
 
-O texto en celas: os glifos dunha fonte, rasterizados a primeira vez que se debuxan, e debuxados no lenzo coas cores de cada cela. Desde a subfase 1.6, tamén en negra, en cursiva e en negra cursiva.
+O texto en celas: os glifos dunha fonte, rasterizados a primeira vez que se debuxan, e debuxados no lenzo coas cores de cada cela. Desde a subfase 1.6, tamén en negra, en cursiva e en negra cursiva. Desde a 8.1, o grafema enteiro de cada cela, e os emoji, nas súas propias cores, coma di o comentario do módulo ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md)).
 
 ### `FontStyle` e `Face`
 
@@ -1246,7 +1816,7 @@ Os estilos da fonte, desde a subfase 1.6: a negra e a cursiva debúxanse coas fo
 
 - **`FontStyle`** di como se debuxan os glifos dunha fila: en negra (`bold`), en cursiva (`italic`), as dúas cousas ou ningunha. A negra e a cursiva son os únicos estilos das celas que chegan a `meiga-render`. Os outros resólveos a vista do terminal ([Código › meiga › `view.rs`](meiga.md#cratesmeigasrcviewrs), [Tecnoloxías › A paleta e os estilos](../tecnoloxias.md#37-a-paleta-e-os-estilos-das-celas)): o inverso e o tenue son as cores que lle pasa a [`Font::draw`](#font-e-blending), o oculto son celas en branco, e as liñas do subliñado e do riscado debúxaas ela despois. Así, este crate non depende dos atributos das celas do terminal.
 - Os `derive` son os mesmos ca os de [`Rgb`](meiga-core.md#cratesmeiga-coresrccolorrs), máis `Default`, que dá o estilo normal. **`REGULAR`** é ese mesmo estilo como constante, que se le mellor onde se usa: `FontStyle::REGULAR`.
-- **`index`** numera os catro estilos cun bit para cada atributo: 0 a normal, 1 a negra, 2 a cursiva e 3 a negra cursiva. `as usize` converte `false` en 0 e `true` en 1, e `<< 1` leva o da cursiva ao segundo bit. O número serve para dúas cousas: menos un, é o sitio da fonte do estilo no campo `styled` de `Font`; e é o estilo dos seus glifos na [caché](#glyphcache). É privada: os outros crates só ven os dous campos.
+- **`index`** numera os catro estilos cun bit para cada atributo: 0 a normal, 1 a negra, 2 a cursiva e 3 a negra cursiva. `as usize` converte `false` en 0 e `true` en 1, e `<< 1` leva o da cursiva ao segundo bit. O número serve para dúas cousas: menos un, é o sitio da fonte do estilo no campo `styled` de `Font`; e é o estilo dos seus glifos nas [cachés](#glyphcache). É privada: os outros crates só ven os dous campos.
 - **`Face`** é a fonte dun estilo que non é o normal: `NotYet` mentres non se debuxou nada nese estilo, `Ready` coa fonte xa creada e `Missing` se non se puido crear. `Missing` lembra o fallo: as filas nese estilo debúxanse coa normal, sen intentalo outra vez en cada unha.
 
 ### `Font` e `BLENDING`
@@ -1258,21 +1828,23 @@ const SHADES: usize = 64;
 pub struct Font {
     regular: Typeface,
     styled: [Face; 3],
-    glyphs: GlyphCache,
+    glyphs: GlyphCache<u8>,
+    colours: GlyphCache<u32>,
     wide: Vec<u8>,
+    wide_colour: Vec<u32>,
     shades: Vec<(Rgb, Rgb, Box<Shades>)>,
     blending: Blending,
 }
 ```
 
-Unha fonte para as celas dunha grella, a un tamaño e a un DPI, nos catro estilos, coa súa caché de glifos. É o que usa o resto de meiga para debuxar texto.
+Unha fonte para as celas dunha grella, a un tamaño e a un DPI, nos catro estilos, coas súas cachés de glifos. É o que usa o resto de meiga para debuxar texto.
 
 - **`BLENDING`**: o gamma e o contraste do texto, ata que a subfase 8.3 os faga configurábeis. Con eles, unha liña de Cascadia Mono ao 150 % ten a mesma tinta ca no Windows Terminal, cunha diferenza menor do 0,5 % ([Tecnoloxías › Mesturar o texto co fondo](../tecnoloxias.md#30-mesturar-o-texto-co-fondo-gamma-e-contraste)).
 - **`regular` e `styled`**: a fonte normal e, desde a subfase 1.6, as dos outros tres estilos, na orde de `index`: a negra, a cursiva e a negra cursiva. `Font::new` só crea a normal; as outras créanse a primeira vez que se debuxa unha fila no seu estilo (`typeface_for`, máis abaixo). Así, o arranque crea unha soa fonte, e un programa que nunca usa a cursiva nunca a crea.
-- **`glyphs`**: unha soa caché para os glifos de todos os estilos, co estilo na clave ([`GlyphCache`](#glyphcache)).
-- `wide`: un búfer para as dúas celas dun carácter ancho, que se rasterizan xuntas. Reutilízase.
+- **`glyphs` e `colours`**: as cachés dos glifos de todos os estilos, co estilo na clave ([`GlyphCache`](#glyphcache)). `glyphs`, a dos glifos de texto, en grises, que toman a cor do texto, ten `CAPACITY` *slots*; e `colours`, desde a subfase 8.1, a dos glifos en cor, cos seus píxeles, `COLOUR_CAPACITY`. `Font::new` créaas baleiras, coa cela da fonte normal.
+- `wide` e `wide_colour`: os búferes para as dúas celas dun grafema ancho, que se rasterizan xuntas, en grises e, desde a 8.1, en cor, coma di o comentario. Reutilízanse.
 - `shades`: as táboas de tons dos últimos 64 pares de cores (`SHADES`), a máis recente ao final. Unha pantalla dun terminal usa poucos pares; se hai máis, o máis antigo calcúlase de novo cando volta. Cada táboa ocupa 1 KB, nunha `Box`, e o vector só move punteiros.
-- `new`, `family`, `cell`, `decorations` e `cached_glyphs` crean a fonte, e dan a familia atopada, o tamaño da cela, onde van o subliñado e o riscado ([`Decorations`](#line-e-decorations)) e cantos glifos hai na caché, de todos os estilos. A familia, a cela e as liñas son as da fonte normal, que comparten os outros estilos: o subliñado dunha liña vai á mesma altura no texto normal e no negro.
+- `new`, `family`, `cell`, `decorations` e `cached_glyphs` crean a fonte, e dan a familia atopada, o tamaño da cela, onde van o subliñado e o riscado ([`Decorations`](#line-e-decorations)) e cantos glifos hai nas cachés, de todos os estilos, desde a 8.1 nas dúas. A familia, a cela e as liñas son as da fonte normal, que comparten os outros estilos: o subliñado dunha liña vai á mesma altura no texto normal e no negro.
 
 ```rust
 pub fn draw(
@@ -1303,16 +1875,26 @@ pub fn draw(
     canvas.fill(visible, background);
     let first = ((visible.left - at.x) / width) as usize;
     let last = ((visible.right - 1 - at.x) / width) as usize;
-    let Self { regular, styled, glyphs, wide, shades, blending } = self;
+    let Self { regular, styled, glyphs, colours, wide, wide_colour, shades, blending } = self;
     let (typeface, style) = typeface_for(regular, styled, style);
     let shades = shades_for(shades, text, background, *blending);
+    let mut caches = Caches { glyphs, colours, wide, wide_colour };
     for (index, &c) in cells.iter().enumerate().take(last + 1).skip(first) {
-        let Some(slot) = slot(glyphs, typeface, style, wide, c) else {
+        let Some(slot) = slot(&mut caches, typeface, style, c) else {
             continue;
         };
-        let glyph = glyphs.glyph(slot);
         let x = at.x.saturating_add(width.saturating_mul(index as i32));
-        canvas.draw_coverage(Point::new(x, at.y), glyph.coverage, cell.width as usize, glyph.ink, shades);
+        let at = Point::new(x, at.y);
+        match slot {
+            Slot::Grey(slot) => {
+                let glyph = caches.glyphs.glyph(slot);
+                canvas.draw_coverage(at, glyph.pixels, cell.width as usize, glyph.ink, shades);
+            }
+            Slot::Colour(slot) => {
+                let glyph = caches.colours.glyph(slot);
+                canvas.draw_colour(at, glyph.pixels, cell.width as usize, glyph.ink);
+            }
+        }
     }
 }
 ```
@@ -1322,14 +1904,33 @@ pub fn draw(
 1. **A parte visíbel:** o rectángulo da fila, recortado polo `clip` do lenzo. Se non se ve nada, non fai nada máis: nin sequera busca os glifos.
 2. **O fondo** de toda a parte visíbel, dunha vez.
 3. **As celas que toca a parte visíbel**, da primeira (`first`) á última (`last`): só esas buscan o seu glifo e debuxan a súa tinta. Así, un fotograma que cambia unha cela non toca as demais da fila, e un glifo que non se ve nin se rasteriza.
-4. **A fonte do estilo** (`typeface_for`), que se crea a primeira vez que se usa, e o número co que os seus glifos van na caché.
+4. **A fonte do estilo** (`typeface_for`), que se crea a primeira vez que se usa, e o número co que os seus glifos van nas cachés.
 5. **A táboa de tons** do par de cores.
-6. **Cada cela:** o seu *slot* na caché (`slot`, que rasteriza o glifo a primeira vez) e a súa tinta (`draw_coverage`). Unha cela en branco só ten o fondo.
+6. **Cada cela:** o seu *slot* nunha das dúas cachés (`slot`, que forma e rasteriza o glifo a primeira vez) e a súa tinta: a dun glifo de texto, cos tons do par de cores ([`draw_coverage`](#draw_coverage)), ou, desde a subfase 8.1, a dun glifo en cor, coas súas cores ([`draw_colour`](#draw_colour-e-draw_glyph)). Unha cela en branco só ten o fondo.
 
+- **Os emoji**, desde a 8.1, coma di o comentario: un grafema en dúas celas debúxase nas súas cores, se a súa fonte as ten, salvo que leve VS15 (U+FE0E), que o pide coma texto. Os símbolos dunha cela, que Unicode mostra coma texto sen VS16, coma ⚠, ❤ ou ⏺, debúxanse coma texto, na cor que lles dá o programa: o ⏺ verde ou vermello de Claude Code consérvaa ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), decisión 4). As cores dun emoji non cambian co tenue nin co inverso, que só cambian `text` e `background`; o fondo, si.
 - **Un estilo e un par de cores por fila.** Quen chama divide cada fila de celas en tramos co mesmo estilo e as mesmas cores, e chama a `draw` unha vez por tramo ([Código › meiga › `view.rs`](meiga.md#cratesmeigasrcviewrs)). Por iso a fonte e a táboa de tons se escollen unha vez para toda a fila, e non en cada cela. Desde a subfase 1.6 recibe o estilo; antes, todo o texto era normal.
-- **Os préstamos.** `let Self { regular, styled, glyphs, wide, shades, blending } = self;` separa os campos en referencias distintas: a fonte do estilo, a caché e a táboa de tons están prestadas á vez, as dúas primeiras para modificalas, e Rust permíteo porque son campos distintos. Por iso `typeface_for`, `slot` e `shades_for` son funcións que reciben campos, e non métodos: un método tomaría prestada a `Font` enteira.
+- **Os préstamos.** `let Self { regular, styled, glyphs, colours, wide, wide_colour, shades, blending } = self;` separa os campos en referencias distintas: a fonte do estilo, as cachés e a táboa de tons están prestadas á vez, as primeiras para modificalas, e Rust permíteo porque son campos distintos. Por iso `typeface_for`, `slot` e `shades_for` son funcións que reciben campos, e non métodos: un método tomaría prestada a `Font` enteira. Desde a 8.1, as dúas cachés e os seus búferes van xuntos en `caches`, que `slot` recibe enteiro.
 - As contas das posicións son `saturating_*`: unha fila moi longa ou moi á dereita queda no máximo dun `i32`, en vez de desbordar. As divisións non dan números negativos, porque a parte visíbel está dentro da fila.
-- Se DirectWrite non pode rasterizar un glifo, a cela queda co fondo e o debuxo continúa.
+- Se DirectWrite non pode formar ou rasterizar un glifo, a cela queda co fondo e o debuxo continúa.
+
+```rust
+struct Caches<'a> {
+    glyphs: &'a mut GlyphCache<u8>,
+    colours: &'a mut GlyphCache<u32>,
+    wide: &'a mut Vec<u8>,
+    wide_colour: &'a mut Vec<u32>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Slot {
+    Grey(SlotId),
+    Colour(SlotId),
+}
+```
+
+- **`Caches`**, desde a subfase 8.1: as cachés de glifos dunha fonte e o sitio para rasterizar un grafema ancho, coma di o comentario, prestados de `Font` nunha estrutura, para pasárllelos xuntos a `slot`.
+- **`Slot`**, desde a 8.1: onde está o glifo dunha cela, coma di o comentario: na caché dos glifos en grises, que toman a cor do texto (`Grey`), ou na dos glifos en cor (`Colour`), co seu `SlotId`. `draw` debuxa cada un co seu método do lenzo.
 
 ```rust
 fn typeface_for<'a>(
@@ -1353,7 +1954,7 @@ fn typeface_for<'a>(
 }
 ```
 
-**A fonte dun estilo**, e o seu número na caché de glifos:
+**A fonte dun estilo**, e o seu número nas cachés de glifos:
 
 - O estilo normal, o 0, é a fonte normal: `checked_sub(1)` dá `None`, e o `let … else` volta con ela. Nos outros, o índice menos un, de 0 a 2, é o seu sitio en `styled`, así que `styled[index]` nunca sae do *array*.
 - **A primeira vez** (`NotYet`), crea a fonte con [`Typeface::styled`](#typeface), a partir da normal. `matches!` mira a variante sen mover nada.
@@ -1362,54 +1963,94 @@ fn typeface_for<'a>(
 - O tempo de vida `'a` di que a fonte que devolve está prestada dun dos dous parámetros, e non pode vivir máis ca eles. `as u8` non perde nada: o índice é como moito 3. `NotYet` non pode chegar ao último `match`, porque o `if` o cambia, pero Rust pide cubrir todas as variantes.
 
 ```rust
-fn slot(
-    glyphs: &mut GlyphCache,
-    typeface: &mut Typeface,
-    style: u8,
-    wide: &mut Vec<u8>,
-    c: CellChar,
-) -> Option<SlotId> {
-    if c == CellChar::Blank {
-        return None;
+fn slot(caches: &mut Caches<'_>, typeface: &mut Typeface, style: u8, c: CellChar) -> Option<Slot> {
+    let (grapheme, columns) = match c {
+        CellChar::Blank => return None,
+        CellChar::Narrow(grapheme) => (grapheme, 1),
+        CellChar::WideLeft(grapheme) | CellChar::WideRight(grapheme) => (grapheme, 2),
+    };
+    if columns == 2
+        && let Some(slot) = caches.colours.find(c, style)
+    {
+        return Some(Slot::Colour(slot));
     }
-    if let Some(slot) = glyphs.find(c, style) {
-        return Some(slot);
+    if let Some(slot) = caches.glyphs.find(c, style) {
+        return Some(Slot::Grey(slot));
     }
-    match c {
-        CellChar::Blank => None,
-        CellChar::Narrow(character) => Some(glyphs.insert(c, style, |coverage| {
-            let _ = typeface.rasterize(character, 1, coverage);
-        })),
-        CellChar::WideLeft(character) | CellChar::WideRight(character) => {
-            let cell = glyphs.cell();
-            let width = cell.width as usize;
-            wide.clear();
-            wide.resize(2 * cell.area() as usize, 0);
-            let _ = typeface.rasterize(character, 2, wide);
-            let wide = &*wide;
-            let half = |right: bool| {
-                move |coverage: &mut [u8]| {
-                    let rows = wide.chunks_exact(2 * width);
-                    for (row, out) in rows.zip(coverage.chunks_exact_mut(width)) {
-                        out.copy_from_slice(&row[usize::from(right) * width..][..width]);
-                    }
-                }
-            };
-            let right = matches!(c, CellChar::WideRight(_));
-            let other = if right { CellChar::WideLeft(character) } else { CellChar::WideRight(character) };
-            glyphs.insert(other, style, half(!right));
-            Some(glyphs.insert(c, style, half(right)))
+    let (text_presentation, shaped) =
+        grapheme.with_text(|text| (text.contains(TEXT_PRESENTATION), typeface.shape(text).ok()));
+    let Some(shaped) = shaped else {
+        // A cluster that cannot be shaped stays blank, until the cache drops
+        // it.
+        return Some(Slot::Grey(caches.glyphs.insert(c, style, |_| {})));
+    };
+    if columns == 1 {
+        return Some(Slot::Grey(caches.glyphs.insert(c, style, |coverage| {
+            // A glyph that cannot be rasterized stays blank, until the cache
+            // drops it.
+            let _ = typeface.rasterize(&shaped, 1, coverage);
+        })));
+    }
+    // The two halves are one glyph: it is rasterized once, in two cells,
+    // and both halves go to the cache, because the other one is usually
+    // drawn right after.
+    let area = 2 * caches.glyphs.cell().area() as usize;
+    if !text_presentation {
+        caches.wide_colour.clear();
+        caches.wide_colour.resize(area, 0);
+        if let Ok(true) = typeface.rasterize_colour(&shaped, 2, caches.wide_colour) {
+            let slot = insert_halves(caches.colours, caches.wide_colour, c, style);
+            return Some(Slot::Colour(slot));
         }
     }
+    caches.wide.clear();
+    caches.wide.resize(area, 0);
+    let _ = typeface.rasterize(&shaped, 2, caches.wide);
+    Some(Slot::Grey(insert_halves(caches.glyphs, caches.wide, c, style)))
 }
 ```
 
-**O *slot* do glifo dunha cela** no estilo `style`, o da fonte `typeface`:
+**O *slot* do glifo dunha cela** no estilo `style`, o da fonte `typeface`, rasterizándoo se non está nas cachés, coma di o comentario. Desde a subfase 8.1, nunha das dúas: un grafema en dúas celas vai á dos glifos en cor, se ten cor. Paso a paso:
 
-- Unha cela en branco non ten glifo: `None`.
-- Se está na caché nese estilo, o seu *slot*. A mesma letra en normal e en negra son dous glifos, en dous *slots*.
-- Un carácter estreito rasterízase directamente no seu *slot*. Se falla, o *slot* queda a cero e a cela vese co fondo, ata que a caché o substitúa. `let _ =` descarta o erro de forma explícita.
-- **Un carácter ancho** rasterízase unha soa vez nas dúas celas, no búfer `wide`, e gárdanse as dúas metades: a *closure* que dá `half` copia a metade esquerda ou a dereita de cada fila ao *slot*. Gárdase primeiro a outra metade, a que non se pediu, porque o *slot* que vale é o da última inserción ([`SlotId`](#glyphcache)). A outra metade adoita debuxarse xusto despois, e xa estará na caché.
+1. **O grafema e as súas celas.** Unha cela en branco non ten glifo: `None`. Unha estreita ocupa unha cela, e as dúas metades dun grafema ancho, dúas.
+2. **Nas cachés, nese estilo**, o seu *slot*: un grafema en dúas celas búscase primeiro na dos glifos en cor; e todos, na dos glifos de texto. A mesma letra en normal e en negra son dous glifos, en dous *slots*.
+3. **A forma.** O texto do grafema, que dá [`Grapheme::with_text`](meiga-core.md#cratesmeiga-coresrctextrs) fóra do préstamo da táboa dos grafemas: se leva VS15 (U+FE0E, `TEXT_PRESENTATION`), que pide texto, e a súa forma ([`shape`](#a-forma-dun-grafema-shape-scripts-e-run)). Un grafema que non se pode formar queda en branco, coma di o comentario: un *slot* sen tinta na caché dos glifos de texto, ata que a caché o bota, sen intentalo outra vez en cada fotograma.
+4. **Nunha cela**, a súa cobertura, rasterizada directamente no seu *slot* ([`rasterize`](#rasterizar-rasterize-box_size-place-e-ink)). Se falla, o *slot* queda sen tinta e a cela vese co fondo, ata que a caché o substitúa, coma di o comentario. `let _ =` descarta o erro de forma explícita. Unha cela nunca vai en cor: ⚠ sen VS16 é texto.
+5. **En dúas celas, en cor**: sen VS15, `rasterize_colour` ([A cor](#a-cor-rasterize_colour-e-paint_layers)) rasteriza o grafema unha soa vez nas dúas celas, no búfer `wide_colour`, e, se ten cor, as dúas metades van á caché dos glifos en cor (`insert_halves`).
+6. **En dúas celas, coma texto**: se non, a súa cobertura, nas dúas celas, no búfer `wide`, e as dúas metades, á caché dos glifos de texto. Tamén un emoji con VS15, coma a campá das tabs ([Código › meiga › `tabbar.rs`](meiga.md#cratesmeigasrctabbarrs)), e un grafema que `rasterize_colour` non pode debuxar en cor, porque non ten cor, porque unha capa leva a do texto ou por un erro.
+
+- **Ata a 7.3**, `slot` recibía a caché e o búfer por separado, e rasterizaba o carácter de cada cela, nunha soa caché: un emoji, coma calquera carácter ancho, ía en grises, na cor do texto.
+
+```rust
+fn insert_halves<P: Copy + Default + PartialEq>(
+    cache: &mut GlyphCache<P>,
+    wide: &[P],
+    c: CellChar,
+    style: u8,
+) -> SlotId {
+    let width = cache.cell().width as usize;
+    let half = |right: bool| {
+        move |pixels: &mut [P]| {
+            let rows = wide.chunks_exact(2 * width);
+            for (row, out) in rows.zip(pixels.chunks_exact_mut(width)) {
+                out.copy_from_slice(&row[usize::from(right) * width..][..width]);
+            }
+        }
+    };
+    let (other, right) = match c {
+        CellChar::WideRight(grapheme) => (CellChar::WideLeft(grapheme), true),
+        CellChar::WideLeft(grapheme) => (CellChar::WideRight(grapheme), false),
+        CellChar::Blank | CellChar::Narrow(_) => (c, false),
+    };
+    cache.insert(other, style, half(!right));
+    cache.insert(c, style, half(right))
+}
+```
+
+**`insert_halves`**, desde a subfase 8.1: pon en `cache` as dúas metades do glifo dun grafema ancho, cuxas celas están unha ao lado da outra en `wide`, coma di o comentario. É o que facía `slot` ata a 7.3 cun carácter ancho, xenérico no píxel, para as dúas cachés:
+
+- **Unha soa rasterización.** A *closure* que dá `half` copia a metade esquerda ou a dereita de cada fila do búfer ao *slot*. Gárdase primeiro a outra metade, a que non se pediu, porque o *slot* que vale é o da última inserción ([`SlotId`](#glyphcache)). A outra metade adoita debuxarse xusto despois, coma di o comentario de `slot`, e xa estará na caché.
+- **A outra metade** é a de `c` ao revés. Unha cela estreita ou en branco non chega eiquí; se chegase, `other` sería ela mesma, e o seu *slot* gardaríase dúas veces.
 
 ```rust
 fn shades_for(cache: &mut Vec<(Rgb, Rgb, Box<Shades>)>, text: Rgb, background: Rgb, blending: Blending) -> &Shades {
@@ -1431,12 +2072,15 @@ A táboa de tons dun par de cores: búscaa desde o final, onde están as máis r
 
 ### Probas
 
-Usan as fontes do sistema, como as de `dwrite.rs`.
+Usan as fontes do sistema, como as de `dwrite.rs`. Desde a subfase 8.1, as dos emoji usan dúas axudas: `drawn`, que debuxa un texto desde a esquerda dun lenzo tan ancho coma as súas celas, coas cores das probas, e dá os seus píxeles, coma di o comentario; e `has_colour`, se algún píxel é máis vermello ca azul en máis de `by`, que os tons entre o texto branco e o fondo azul escuro das probas nunca son.
 
 | Proba | Que comproba |
 |---|---|
 | `a_row_paints_its_background_and_the_ink_of_its_glyphs` | Unha fila de tres celas (`a b`) nun lenzo de catro: a cela en branco só ten fondo, as outras dúas teñen píxeles da cor do texto, a cuarta non se toca, e a caché ten dous glifos. |
 | `only_the_cells_inside_the_clip_are_drawn_and_rasterized` | Cun recorte que colle o final da terceira cela e a cuarta, só cambian os píxeles do recorte, e só se rasterizan dous glifos. |
-| `a_wide_character_is_rasterized_once_for_both_cells` | Debuxando só a metade dereita de `中`, as dúas metades quedan na caché; debuxándoo enteiro despois, non se engade ningunha, e hai tinta nas dúas celas. |
+| `a_wide_character_is_rasterized_once_for_both_cells` | Debuxando só a metade dereita de `中`, as dúas metades quedan na caché; debuxándoo enteiro despois, non se engade ningunha, e hai tinta nas dúas celas. Desde `998c307`, cada cela ten a súa metade do glifo, tamén desde a caché, coma di o comentario: os píxeles das dúas celas son distintos. |
 | `each_style_has_its_glyphs` | Unha `M` en normal, en negra e en cursiva: a negra ten máis píxeles con tinta ca a normal, a cursiva é distinta da normal, e a caché ten tres glifos, un por estilo. Se a negra ou a cursiva non se puidesen crear, usarían o glifo da normal, e serían menos. As liñas da fonte son as da normal. |
 | `the_shades_of_the_oldest_pair_are_dropped_first` | Con 65 pares de cores, quedan 64 e sae o primeiro; un par que xa estaba dá a súa táboa sen engadir ningunha. |
+| `an_emoji_in_two_cells_is_drawn_in_its_colours` | Desde a subfase 8.1. 😀 debúxase con píxeles de cor, e a fonte garda dous glifos, as súas dúas metades; debuxado outra vez, os mesmos píxeles, desde a caché dos glifos en cor, sen engadir ningún. |
+| `with_vs15_an_emoji_is_drawn_as_text` | Desde a 8.1. 😀 con VS15 ten tinta, pero ningún píxel de cor: debúxase coma texto, nos tons entre o texto e o fondo. |
+| `a_symbol_in_one_cell_is_drawn_as_text_and_with_vs16_in_colour` | Desde a 8.1. ⚠ ocupa unha cela, ten tinta e ningunha cor; ⚠ con VS16 ocupa dúas, e ten cor. |

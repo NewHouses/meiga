@@ -15,7 +15,7 @@ use meiga_core::geometry::{GridSize, Point, Rect, Size};
 use meiga_core::input::{ControlKeys, KeyEncoder, KeyEvent, focus_sequence};
 use meiga_core::shortcut::{Action, Chord, Shortcuts};
 use meiga_core::term::{
-    Cell, CellFlags, Columns, Cursor, CursorShape, Folder, MIN_SIZE, Screen, Scroll,
+    Cell, CellFlags, Color, Columns, Cursor, CursorShape, Folder, MIN_SIZE, Screen, Scroll,
 };
 use meiga_core::text::CellChar;
 use meiga_core::wsl::Distribution;
@@ -999,7 +999,9 @@ struct Style {
     font: FontStyle,
     text: Rgb,
     background: Rgb,
-    /// The text is not drawn (SGR 8), only the background.
+    /// The colour of the underlines.
+    underline: Rgb,
+    /// The text is not drawn (SGR 8), nor its lines, only the background.
     hidden: bool,
 }
 
@@ -1018,6 +1020,13 @@ impl Style {
         if flags.contains(CellFlags::SELECTED) {
             background = palette.selection;
         }
+        // As in Windows Terminal: the colour that the program gives the
+        // underlines (SGR 58), as it is, without inverse nor dim; and
+        // without one, the colour of the text (ADR 0052).
+        let underline = match cell.underline {
+            Color::Default => text,
+            color => color.rgb(palette, palette.foreground),
+        };
         Self {
             font: FontStyle {
                 bold: flags.contains(CellFlags::BOLD),
@@ -1025,13 +1034,15 @@ impl Style {
             },
             text,
             background,
+            underline,
             hidden: flags.contains(CellFlags::HIDDEN),
         }
     }
 }
 
 /// Draws `columns` of the row of `cells` whose top is at `top`: in runs of
-/// cells with the same colours and styles, each with one call to the font.
+/// cells with the same colours, also of the underlines, and styles, each
+/// with one call to the font.
 fn draw_row(
     canvas: &mut Canvas<'_>,
     font: &mut Font,
@@ -1046,8 +1057,12 @@ fn draw_row(
     let mut start = columns.start;
     while start < end {
         let first = &cells[start];
-        let same =
-            |cell: &Cell| cell.fg == first.fg && cell.bg == first.bg && cell.flags == first.flags;
+        let same = |cell: &Cell| {
+            cell.fg == first.fg
+                && cell.bg == first.bg
+                && cell.underline == first.underline
+                && cell.flags == first.flags
+        };
         let stop = cells[start + 1..end]
             .iter()
             .position(|cell| !same(cell))
@@ -1076,7 +1091,7 @@ fn draw_row(
                 first.flags,
                 area,
                 font.decorations(),
-                style.text,
+                [style.underline, style.text],
                 font.cell(),
             );
         }
@@ -1084,23 +1099,24 @@ fn draw_row(
     }
 }
 
-/// Draws the lines of the cells of `area` with `flags`: the underlines and
-/// the strikeout, in `color`.
+/// Draws the lines of the cells of `area` with `flags`: the underlines, in
+/// the first of `colors`, and the strikeout, in the second one.
 fn draw_lines(
     canvas: &mut Canvas<'_>,
     flags: CellFlags,
     area: Rect,
     decorations: Decorations,
-    color: Rgb,
+    colors: [Rgb; 2],
     cell: Size,
 ) {
     let Decorations {
         underline,
         strikeout,
     } = decorations;
+    let [color, strikeout_color] = colors;
     // A cell is a few dozen pixels.
     let thickness = underline.thickness as i32;
-    let line = |canvas: &mut Canvas<'_>, top: u32, height: u32| {
+    let line = |canvas: &mut Canvas<'_>, top: u32, height: u32, color: Rgb| {
         let top = area.top + top as i32;
         canvas.fill(
             Rect::new(area.left, top, area.right, top + height as i32),
@@ -1108,15 +1124,20 @@ fn draw_lines(
         );
     };
     if flags.contains(CellFlags::UNDERLINE) {
-        line(canvas, underline.top, underline.thickness);
+        line(canvas, underline.top, underline.thickness, color);
     }
     if flags.contains(CellFlags::DOUBLE_UNDERLINE) {
         // Two lines with a gap as thick as them, higher if they do not fit.
         let top = underline
             .top
             .min(cell.height.saturating_sub(3 * underline.thickness));
-        line(canvas, top, underline.thickness);
-        line(canvas, top + 2 * underline.thickness, underline.thickness);
+        line(canvas, top, underline.thickness, color);
+        line(
+            canvas,
+            top + 2 * underline.thickness,
+            underline.thickness,
+            color,
+        );
     }
     let top = area.top + underline.top as i32;
     if flags.contains(CellFlags::DOTTED_UNDERLINE) {
@@ -1159,7 +1180,7 @@ fn draw_lines(
         }
     }
     if flags.contains(CellFlags::STRIKEOUT) {
-        line(canvas, strikeout.top, strikeout.thickness);
+        line(canvas, strikeout.top, strikeout.thickness, strikeout_color);
     }
 }
 
@@ -1290,7 +1311,7 @@ mod tests {
     use std::time::Duration;
 
     use meiga_core::color::{BACKGROUND, FOREGROUND};
-    use meiga_core::term::{Color, Terminal};
+    use meiga_core::term::Terminal;
     use meiga_render::{Line, pixel};
 
     use super::*;
@@ -1420,7 +1441,8 @@ mod tests {
                 let mut pixels = vec![0; 36 * 19];
                 let mut canvas = Canvas::new(&mut pixels, size, 36).unwrap();
                 let flags = CellFlags::DOTTED_UNDERLINE;
-                draw_lines(&mut canvas, flags, area, decorations, FOREGROUND, cell);
+                let colors = [FOREGROUND, FOREGROUND];
+                draw_lines(&mut canvas, flags, area, decorations, colors, cell);
                 pixels[15 * 36..16 * 36].to_vec()
             };
             let whole = draw(Rect::new(0, 0, 36, 19));
@@ -1439,9 +1461,10 @@ mod tests {
     fn styles_give_the_colours_of_the_text_and_its_background() {
         let palette = Palette::MEIGA;
         let cell = |fg, bg, flags| Cell {
-            char: CellChar::Narrow('a'),
+            char: CellChar::Narrow('a'.into()),
             fg,
             bg,
+            underline: Color::Default,
             flags,
         };
         let plain = Style::of(
@@ -1449,6 +1472,7 @@ mod tests {
             &palette,
         );
         assert_eq!((plain.text, plain.background), (FOREGROUND, BACKGROUND));
+        assert_eq!(plain.underline, FOREGROUND);
         assert_eq!(plain.font, FontStyle::REGULAR);
 
         let red = Rgb::new(0xc5, 0x0f, 0x1f);
@@ -1461,6 +1485,7 @@ mod tests {
             &palette,
         );
         assert_eq!((inverse.text, inverse.background), (BACKGROUND, red));
+        assert_eq!(inverse.underline, BACKGROUND);
         assert!(inverse.font.bold && !inverse.font.italic);
 
         let rgb = Rgb::new(10, 20, 30);
@@ -1473,8 +1498,138 @@ mod tests {
             &palette,
         );
         assert_eq!(dim.text, rgb.mix(palette.colors[15], DIM));
+        assert_eq!(dim.underline, dim.text);
         assert_eq!(dim.background, palette.colors[15]);
         assert!(dim.hidden);
+
+        // An underline of its own colour, as it is, without inverse nor dim.
+        let own = Style::of(
+            &Cell {
+                underline: Color::Indexed(2),
+                ..cell(
+                    Color::Default,
+                    Color::Default,
+                    CellFlags::INVERSE | CellFlags::DIM | CellFlags::UNDERCURL,
+                )
+            },
+            &palette,
+        );
+        assert_eq!(own.underline, palette.colors[2]);
+    }
+
+    #[test]
+    fn a_double_underline_has_two_lines_with_a_gap_as_thick_as_them() {
+        // A cell of 9 × 19 pixels, as at a scale of 100 %.
+        let cell = Size::new(9, 19);
+        for (top, thickness, first, second) in [
+            (15, 1, 15, 17),
+            // Too low for the second one: both go higher, so that it fits.
+            (17, 1, 16, 18),
+            (16, 2, 13, 17),
+        ] {
+            let decorations = Decorations {
+                underline: Line { top, thickness },
+                strikeout: Line { top: 9, thickness },
+            };
+            let mut pixels = vec![0; 9 * 19];
+            let mut canvas = Canvas::new(&mut pixels, cell, 9).unwrap();
+            let flags = CellFlags::DOUBLE_UNDERLINE;
+            let area = Rect::new(0, 0, 9, 19);
+            let colors = [FOREGROUND, FOREGROUND];
+            draw_lines(&mut canvas, flags, area, decorations, colors, cell);
+            let rows: Vec<u32> = (0..19)
+                .filter(|&y| pixels[y as usize * 9] == pixel(FOREGROUND))
+                .collect();
+            let expected: Vec<u32> = (first..first + thickness)
+                .chain(second..second + thickness)
+                .collect();
+            assert_eq!(rows, expected, "top {top}, thickness {thickness}");
+        }
+    }
+
+    #[test]
+    fn a_run_of_cells_ends_where_their_colours_or_their_styles_change() {
+        // Red; green; green on blue; and the same, inverse.
+        let mut terminal = Terminal::new(GridSize::new(4, 1));
+        terminal.feed(b"\x1b[31mM\x1b[32mM\x1b[44mM\x1b[7mM");
+        let mut screen = Screen::new();
+        terminal.copy_damage(&mut screen);
+        let fonts = FontSystem::new().unwrap();
+        let mut font = Font::new(&fonts, &FONT_FAMILIES, 12.0, 96).unwrap();
+        let cell = font.cell();
+        let width = 4 * cell.width;
+        let mut pixels = vec![0; (width * cell.height) as usize];
+        let size = Size::new(width, cell.height);
+        let mut canvas = Canvas::new(&mut pixels, size, width as usize).unwrap();
+        let mut run = Vec::new();
+        let palette = screen.palette();
+        draw_row(
+            &mut canvas,
+            &mut font,
+            &mut run,
+            screen.row(0),
+            0..4,
+            0,
+            palette,
+        );
+        let [red, green, blue] = [1, 2, 4].map(|index| pixel(palette.colors[index]));
+        // The pixels of the cell at `column`, and its top-left corner.
+        let cell_pixels = |column: u32| -> Vec<u32> {
+            (0..cell.height)
+                .flat_map(|y| {
+                    let start = (y * width + column * cell.width) as usize;
+                    pixels[start..start + cell.width as usize].to_vec()
+                })
+                .collect()
+        };
+        assert!(cell_pixels(0).contains(&red));
+        assert!(cell_pixels(1).contains(&green) && !cell_pixels(1).contains(&red));
+        assert_eq!(cell_pixels(2)[0], blue);
+        assert_eq!(cell_pixels(3)[0], green);
+    }
+
+    #[test]
+    fn underlines_take_their_own_colour_and_the_strikeout_the_one_of_the_text() {
+        // Underlined in red; in green, which is all that changes; in the
+        // colour of the text, with inverse; and only struck out, with the
+        // red of the underlines.
+        let mut terminal = Terminal::new(GridSize::new(4, 1));
+        terminal.feed(b"\x1b[4;58;2;255;0;0ma\x1b[58;2;0;255;0mb\x1b[7;59mc");
+        terminal.feed(b"\x1b[27;24;9;58;2;255;0;0md");
+        let mut screen = Screen::new();
+        terminal.copy_damage(&mut screen);
+        let fonts = FontSystem::new().unwrap();
+        let mut font = Font::new(&fonts, &FONT_FAMILIES, 12.0, 96).unwrap();
+        let cell = font.cell();
+        let width = 4 * cell.width;
+        let mut pixels = vec![0; (width * cell.height) as usize];
+        let size = Size::new(width, cell.height);
+        let mut canvas = Canvas::new(&mut pixels, size, width as usize).unwrap();
+        let mut run = Vec::new();
+        let palette = screen.palette();
+        draw_row(
+            &mut canvas,
+            &mut font,
+            &mut run,
+            screen.row(0),
+            0..4,
+            0,
+            palette,
+        );
+        let Decorations {
+            underline,
+            strikeout,
+        } = font.decorations();
+        // The middle of the cell at `column`, in the row `y`.
+        let at = |column: u32, y: u32| {
+            pixels[(y * width + column * cell.width + cell.width / 2) as usize]
+        };
+        let (red, green) = (Rgb::new(255, 0, 0), Rgb::new(0, 255, 0));
+        assert_eq!(at(0, underline.top), pixel(red));
+        assert_eq!(at(1, underline.top), pixel(green));
+        assert_eq!(at(2, underline.top), pixel(BACKGROUND));
+        assert_eq!(at(3, strikeout.top), pixel(FOREGROUND));
+        assert_ne!(at(3, underline.top), pixel(red));
     }
 
     #[test]

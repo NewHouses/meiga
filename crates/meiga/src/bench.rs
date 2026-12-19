@@ -112,7 +112,7 @@ fn square_at(frame: u64, size: Size) -> Rect {
 fn text_at(frame: u64, row: u32, column: u32) -> CellChar {
     let index = (u64::from(row) * 7 + u64::from(column) + frame) % CHARS;
     // Less than CHARS, so it fits in a byte, and the sum stays in ASCII.
-    CellChar::Narrow(char::from(FIRST_CHAR + index as u8))
+    CellChar::Narrow(char::from(FIRST_CHAR + index as u8).into())
 }
 
 #[cfg(test)]
@@ -177,7 +177,7 @@ mod tests {
             assert_ne!(text_at(1, row, column), text_at(2, row, column));
             assert_ne!(text_at(1, row, column), CellChar::Blank);
         }
-        assert_eq!(text_at(0, 0, 0), CellChar::Narrow('!'));
-        assert_eq!(text_at(93, 0, 0), CellChar::Narrow('~'));
+        assert_eq!(text_at(0, 0, 0), CellChar::Narrow('!'.into()));
+        assert_eq!(text_at(93, 0, 0), CellChar::Narrow('~'.into()));
     }
 }

@@ -157,6 +157,9 @@ jobs:
       - name: Check the recovery of the session
         run: ./tools/check-recovery.ps1
 
+      - name: Check the emoji in colour, the grapheme clusters and the colour of the underlines
+        run: ./tools/check-emoji.ps1
+
       - name: Check the start-up measurement
         run: ./tools/perf/measure-startup.ps1 -Runs 3 -Warmup 1
 

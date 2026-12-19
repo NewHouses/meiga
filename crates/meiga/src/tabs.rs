@@ -3367,13 +3367,13 @@ fn neighbour_group<T>(
     Some(groups[other].id())
 }
 
-/// How many characters of the title of the first tab of a group without a
-/// name its menus show, as many as Chrome shows.
-const TITLE_CHARACTERS: usize = 30;
+/// How many grapheme clusters of the title of the first tab of a group
+/// without a name its menus show, as many characters as Chrome shows.
+const TITLE_CLUSTERS: usize = 30;
 
 /// How the menus call `group` (ADR 0046): by its name or, without one, as
 /// Chrome, by the title of its first tab, in quotes, and how many other
-/// tabs it has. The title is cut to [`TITLE_CHARACTERS`] at its end, as the
+/// tabs it has. The title is cut to [`TITLE_CLUSTERS`] at its end, as the
 /// titles of the tabs, where Chrome cuts it in the middle.
 fn group_title<T: Label>(tabs: &model::Window<T>, group: &Group) -> String {
     if text::width(group.name()) > 0 {
@@ -3383,24 +3383,12 @@ fn group_title<T: Label>(tabs: &model::Window<T>, group: &Group) -> String {
         return String::new();
     };
     let first = tabs.tabs()[range.start].content().label();
-    let title = elide(first, TITLE_CHARACTERS);
+    let title = text::elide(first, TITLE_CLUSTERS);
     match range.len() - 1 {
         0 => format!("\"{title}\""),
         1 => format!("\"{title}\" and 1 other tab"),
         others => format!("\"{title}\" and {others} other tabs"),
     }
-}
-
-/// `text`, cut to `limit` characters, the last of them an ellipsis, if it
-/// is longer.
-fn elide(text: &str, limit: usize) -> String {
-    if text.chars().count() <= limit {
-        return text.to_owned();
-    }
-    text.chars()
-        .take(limit.saturating_sub(1))
-        .chain(['…'])
-        .collect()
 }
 
 /// The question before closing a group named `name`, with `tabs` tabs, the
@@ -4270,19 +4258,9 @@ mod tests {
         assert_eq!(title(&tabs, group), "\"logs\" and 2 other tabs");
         tabs.rename_group(group, "build").unwrap();
         assert_eq!(title(&tabs, group), "build");
-        // The title of the first tab, cut to 30 characters with an
-        // ellipsis.
+        // The title of the first tab, cut to 30 clusters with an ellipsis.
         let other = tabs.new_group(ids[2]).unwrap();
         assert_eq!(title(&tabs, other), "\"a title that is longer than t…\"");
-    }
-
-    #[test]
-    fn titles_longer_than_the_limit_end_in_an_ellipsis() {
-        assert_eq!(elide("abc", 3), "abc");
-        assert_eq!(elide("abcd", 3), "ab…");
-        assert_eq!(elide("ñandú", 5), "ñandú");
-        assert_eq!(elide("ñandús", 5), "ñand…");
-        assert_eq!(elide("", 30), "");
     }
 
     #[test]
