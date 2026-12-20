@@ -94,15 +94,10 @@ fn type_text(editor: &mut Editor, text: &str, now: Instant) {
 /// cells.
 fn shown(editor: &mut Editor) -> (String, usize, Range<usize>) {
     let view = editor.view();
-    let text = view
-        .cells
-        .iter()
-        .filter_map(|cell| match *cell {
-            CellChar::Blank => Some(' '),
-            CellChar::Narrow(c) | CellChar::WideLeft(c) => Some(c),
-            CellChar::WideRight(_) => None,
-        })
-        .collect();
+    let mut text = String::new();
+    for cell in view.cells {
+        cell.push_to(&mut text);
+    }
     (text, view.shown.caret, view.shown.selection)
 }
 

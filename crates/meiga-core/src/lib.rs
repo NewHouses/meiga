@@ -14,6 +14,7 @@ pub mod damage;
 pub mod environment;
 pub mod explorer;
 pub mod geometry;
+pub mod grapheme;
 pub mod input;
 pub mod model;
 pub mod mouse;

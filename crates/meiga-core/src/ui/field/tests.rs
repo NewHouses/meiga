@@ -161,10 +161,8 @@ fn shown(field: &Field) -> String {
         if !selection.is_empty() && index == selection.end {
             out.push(']');
         }
-        match cells.get(index) {
-            Some(CellChar::Blank) => out.push(' '),
-            Some(CellChar::Narrow(c) | CellChar::WideLeft(c)) => out.push(*c),
-            Some(CellChar::WideRight(_)) | None => {}
+        if let Some(cell) = cells.get(index) {
+            cell.push_to(&mut out);
         }
     }
     out
