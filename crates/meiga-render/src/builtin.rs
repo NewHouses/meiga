@@ -432,15 +432,15 @@ fn round_rect(mask: &mut Mask, begin: Point, end: Point, radius: f32, half: f32)
 }
 
 /// Draws the ellipse centred at `centre` with `radii`, or, with `half`, its
-/// outline, `half` pixels to each side of it. The radii of the tables are
-/// longer than half a line in any cell, so the inside of an outline is an
-/// ellipse too.
+/// outline, `half` pixels to each side of it.
 fn ellipse(mask: &mut Mask, centre: Point, radii: (f32, f32), half: Option<f32>) {
     let grow = half.unwrap_or(0.0);
     let within = |grow: f32, x: f32, y: f32| {
-        let dx = (x - centre.0) / (radii.0 + grow);
-        let dy = (y - centre.1) / (radii.1 + grow);
-        dx * dx + dy * dy <= 1.0
+        let (rx, ry) = (radii.0 + grow, radii.1 + grow);
+        let (dx, dy) = ((x - centre.0) / rx, (y - centre.1) / ry);
+        // An outline thicker than its ellipse, as in a cell wider than
+        // high, leaves no inside.
+        rx.min(ry) > 0.0 && dx * dx + dy * dy <= 1.0
     };
     let (width, height) = (mask.width as f32, mask.height as f32);
     mask.sample(0.0, 0.0, width, height, |x, y| {
@@ -548,8 +548,10 @@ fn stroke(mask: &mut Mask, points: &[Point], thickness: f32) {
         let [a, v, b] = [corner[0], corner[1], corner[2]];
         let (n1, n2) = (normal(a, v), normal(v, b));
         // Where the edges of the two segments meet, on each side: along
-        // the line halfway between their normals.
-        let reach = half / (1.0 + n1.0 * n2.0 + n1.1 * n2.1);
+        // the line halfway between their normals, as far as the cosine of
+        // the turn, their dot product, says.
+        let cosine = n1.0 * n2.0 + n1.1 * n2.1;
+        let reach = half / (1.0 + cosine);
         let (along_x, along_y) = ((n1.0 + n2.0) * reach, (n1.1 + n2.1) * reach);
         left.push((v.0 + along_x, v.1 + along_y));
         right.push((v.0 - along_x, v.1 - along_y));

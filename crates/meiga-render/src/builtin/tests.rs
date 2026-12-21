@@ -772,6 +772,23 @@ fn the_powerline_separators_mirror_each_other() {
 }
 
 #[test]
+fn an_outline_thicker_than_its_half_circle_fills_it() {
+    // Cells wider than high, where half the height is less than a light
+    // line: the outlined half circles have no inside left.
+    for cell in [Size::new(40, 13), Size::new(30, 9)] {
+        assert!(cell.height < 2 * light(cell.width), "{cell:?}");
+        for (outline, filled) in [('\u{E0B5}', '\u{E0B4}'), ('\u{E0B7}', '\u{E0B6}')] {
+            assert_eq!(
+                coverage(outline, cell),
+                coverage(filled, cell),
+                "U+{:04X} in {cell:?}",
+                outline as u32
+            );
+        }
+    }
+}
+
+#[test]
 fn the_powerline_corners_fill_half_the_cell() {
     for cell in sizes() {
         let (right, bottom) = (cell.width - 1, cell.height - 1);
