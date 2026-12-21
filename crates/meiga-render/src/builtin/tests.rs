@@ -950,36 +950,46 @@ fn the_arcs_are_quarters_of_a_circle_that_end_straight_on_the_edges() {
                 corner.1 + if downwards { radius } else { -radius },
             );
             let coverage = coverage(c, cell);
+            let mut checked = 0;
             for y in 0..cell.height {
                 for x in 0..cell.width {
-                    let (px, py) = (x as f32 + 0.5, y as f32 + 0.5);
-                    // Only the quarter of the circle: between the corner
-                    // and the centre.
+                    // Only the pixels inside the quarter of the circle,
+                    // between the corner and the centre, where the line is
+                    // the circle and nothing else.
                     let across = if rightwards {
-                        px < centre.0
+                        (x + 1) as f32 <= centre.0
                     } else {
-                        px > centre.0
+                        x as f32 >= centre.0
                     };
                     let along = if downwards {
-                        py < centre.1
+                        (y + 1) as f32 <= centre.1
                     } else {
-                        py > centre.1
+                        y as f32 >= centre.1
                     };
                     if !(across && along) {
                         continue;
                     }
-                    let off = ((px - centre.0).hypot(py - centre.1) - radius).abs();
-                    let value = coverage[(y * cell.width + x) as usize];
-                    // A pixel is a square: its corners are 0.71 from its
-                    // middle.
-                    if off > half + 0.75 {
-                        assert_eq!(value, 0, "{c} in {cell:?} at ({x}, {y})");
+                    // As many of its 8 × 8 samples, at the middle of their
+                    // squares, as are half a line from the circle at most.
+                    let mut on = 0;
+                    for sy in 0..8 {
+                        for sx in 0..8 {
+                            let px = x as f32 + (sx as f32 + 0.5) / 8.0;
+                            let py = y as f32 + (sy as f32 + 0.5) / 8.0;
+                            let off = (px - centre.0).hypot(py - centre.1) - radius;
+                            on += u32::from(off.abs() <= half);
+                        }
                     }
-                    if off < half - 0.75 {
-                        assert_eq!(value, 255, "{c} in {cell:?} at ({x}, {y})");
-                    }
+                    let wanted = (on as f32 / 64.0 * 255.0).round() as u8;
+                    assert_eq!(
+                        coverage[(y * cell.width + x) as usize],
+                        wanted,
+                        "{c} in {cell:?} at ({x}, {y})"
+                    );
+                    checked += 1;
                 }
             }
+            assert!(checked > 0, "{c} in {cell:?}");
         }
     }
 }

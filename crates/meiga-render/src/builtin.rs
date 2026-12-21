@@ -520,7 +520,8 @@ fn clip(corners: &[Point], out: &mut Vec<Point>, inside: impl Fn(Point) -> f32) 
 /// default: the polygon of its outline, filled. Direct2D cuts flat a join
 /// whose point would be more than ten halves of the line away; the only
 /// paths of the tables, the outlined triangles of Powerline, turn by about a
-/// right angle, far from that.
+/// right angle in a cell higher than wide, as the ones of the fonts, far
+/// from that.
 fn stroke(mask: &mut Mask, points: &[Point], thickness: f32) {
     let half = thickness * 0.5;
     let mut path: Vec<Point> = Vec::with_capacity(points.len());
