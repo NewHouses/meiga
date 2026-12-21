@@ -27,8 +27,9 @@ use meiga_win::{Error, profiles};
 use windows_sys::Win32::Foundation::{TRUE, WAIT_OBJECT_0};
 use windows_sys::Win32::System::Console::{
     CONSOLE_SCREEN_BUFFER_INFO, CTRL_CLOSE_EVENT, ENABLE_PROCESSED_OUTPUT,
-    ENABLE_VIRTUAL_TERMINAL_PROCESSING, GetConsoleMode, GetConsoleScreenBufferInfo, GetStdHandle,
-    STD_OUTPUT_HANDLE, SetConsoleCtrlHandler, SetConsoleMode,
+    ENABLE_VIRTUAL_TERMINAL_INPUT, ENABLE_VIRTUAL_TERMINAL_PROCESSING, ENHANCED_KEY,
+    GetConsoleMode, GetConsoleScreenBufferInfo, GetStdHandle, LEFT_CTRL_PRESSED, RIGHT_ALT_PRESSED,
+    ReadConsoleW, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, SetConsoleCtrlHandler, SetConsoleMode,
 };
 use windows_sys::Win32::System::JobObjects::{
     AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
@@ -41,6 +42,7 @@ use windows_sys::Win32::System::Threading::{
     PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE, QueryFullProcessImageNameW,
     THREAD_PRIORITY_BELOW_NORMAL, THREAD_PRIORITY_NORMAL, WaitForSingleObject,
 };
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{VK_CONTROL, VK_MENU, VK_OEM_5};
 use windows_sys::core::BOOL;
 
 /// How long a test waits for a session at most. A session that gets stuck
@@ -804,6 +806,45 @@ fn each_cluster_takes_in_meiga_the_cells_that_the_conpty_gives_it() {
     }
 }
 
+/// A key event in win32-input-mode, as meiga writes it to ConPTY:
+/// `ESC [ Vk ; Sc ; Uc ; Kd ; Cs ; Rc _` (ADR 0014).
+fn key(key: u16, scan: u16, character: char, down: bool, controls: u32) -> String {
+    let (character, down) = (u32::from(character), u8::from(down));
+    format!("\x1b[{key};{scan};{character};{down};{controls};1_")
+}
+
+/// The modifier keys of AltGr, which Windows gives as the left Ctrl and the
+/// right Alt.
+const ALT_GR: u32 = LEFT_CTRL_PRESSED | RIGHT_ALT_PRESSED;
+
+#[test]
+fn a_ctrl_held_before_altgr_gives_its_control_character_to_a_program_that_reads_vt() {
+    let (pty, mut transcript) = spawn_helper(&bundled(), "listener");
+    transcript.wait_for("listener-ready");
+    // AltGr goes down as the left Ctrl and the right Alt, at once. On the
+    // Spanish keyboard, the key º writes \ with AltGr.
+    let alt_gr_down = key(VK_CONTROL, 0x1d, '\0', true, LEFT_CTRL_PRESSED)
+        + &key(VK_MENU, 0x38, '\0', true, ALT_GR | ENHANCED_KEY);
+    let backslash =
+        key(VK_OEM_5, 0x29, '\\', true, ALT_GR) + &key(VK_OEM_5, 0x29, '\\', false, ALT_GR);
+    let alt_gr_up = key(VK_MENU, 0x38, '\0', false, LEFT_CTRL_PRESSED | ENHANCED_KEY)
+        + &key(VK_CONTROL, 0x1d, '\0', false, 0);
+    // The left Ctrl, held before AltGr: ConPTY takes it as a Ctrl of its own,
+    // and sends Ctrl+\. It takes it as the one of AltGr if it went down less
+    // than 50 ms before the right Alt, so the pause is long, for a slow
+    // machine.
+    pty.write(key(VK_CONTROL, 0x1d, '\0', true, LEFT_CTRL_PRESSED).as_bytes());
+    thread::sleep(Duration::from_secs(1));
+    pty.write(format!("{alt_gr_down}{backslash}{alt_gr_up}").as_bytes());
+    // AltGr alone writes \.
+    pty.write(format!("{alt_gr_down}{backslash}{alt_gr_up}").as_bytes());
+    let q = u16::from(b'Q');
+    pty.write((key(q, 0x10, 'q', true, 0) + &key(q, 0x10, 'q', false, 0)).as_bytes());
+    transcript.wait_for("listener-done");
+    let text = transcript.text();
+    assert!(text.contains("read:1c 5c 71"), "{text:?}");
+}
+
 /// Sends with each block of output the priority of the reader thread, which
 /// it reads on that thread, as it gives the block.
 struct Priorities(Sender<(i32, Vec<u8>)>);
@@ -1100,6 +1141,7 @@ fn helper() {
         Ok("titler") => titler(),
         Ok("marker") => marker(),
         Ok("measurer") => measurer(),
+        Ok("listener") => listener(),
         _ => {}
     }
 }
@@ -1230,6 +1272,43 @@ fn cursor_column() -> i16 {
         assert_ne!(GetConsoleScreenBufferInfo(output, &mut information), 0);
         information.dwCursorPosition.X
     }
+}
+
+/// A program that reads its input as virtual terminal sequences, as the
+/// programs of WSL do, and then writes the code of each UTF-16 unit that it
+/// read, until a q.
+fn listener() {
+    // SAFETY: the handle of the input of this process, which is the console
+    // of its session, and the mode that the call sets: only the input as
+    // virtual terminal sequences, without line input, echo or processed
+    // input, as a program in raw mode.
+    let input = unsafe {
+        let input = GetStdHandle(STD_INPUT_HANDLE);
+        assert_ne!(SetConsoleMode(input, ENABLE_VIRTUAL_TERMINAL_INPUT), 0);
+        input
+    };
+    println!("listener-ready");
+    let mut units = Vec::new();
+    let mut buffer = [0_u16; 64];
+    while !units.contains(&u16::from(b'q')) {
+        let mut read = 0;
+        // SAFETY: the buffer has room for the units that the call says, and
+        // the call writes how many it read.
+        let ok = unsafe {
+            ReadConsoleW(
+                input,
+                buffer.as_mut_ptr().cast(),
+                buffer.len() as u32,
+                &mut read,
+                ptr::null(),
+            )
+        };
+        assert_ne!(ok, 0, "{}", io::Error::last_os_error());
+        units.extend_from_slice(&buffer[..read as usize]);
+    }
+    let codes: Vec<String> = units.iter().map(|unit| format!("{unit:02x}")).collect();
+    println!("read:{}", codes.join(" "));
+    println!("listener-done");
 }
 
 /// Writes `text` with the processing of virtual terminal sequences turned
