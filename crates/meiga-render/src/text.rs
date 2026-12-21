@@ -335,6 +335,17 @@ fn slot(caches: &mut Caches<'_>, typeface: &mut Typeface, style: u8, c: CellChar
         CellChar::Narrow(grapheme) => (grapheme, 1),
         CellChar::WideLeft(grapheme) | CellChar::WideRight(grapheme) => (grapheme, 2),
     };
+    if columns == 2
+        && let Some(slot) = caches.colours.find(c, style)
+    {
+        return Some(Slot::Colour(slot));
+    }
+    // The glyphs of text first, the most of the cells: the characters that
+    // meiga draws itself never go to their cache, and looking for those
+    // characters before made every cell of text slower.
+    if let Some(slot) = caches.glyphs.find(c, style) {
+        return Some(Slot::Grey(slot));
+    }
     if columns == 1
         && let Some(drawn) = grapheme.as_char().filter(|&drawn| builtin::draws(drawn))
     {
@@ -348,14 +359,6 @@ fn slot(caches: &mut Caches<'_>, typeface: &mut Typeface, style: u8, c: CellChar
             }
         };
         return Some(Slot::Builtin(slot));
-    }
-    if columns == 2
-        && let Some(slot) = caches.colours.find(c, style)
-    {
-        return Some(Slot::Colour(slot));
-    }
-    if let Some(slot) = caches.glyphs.find(c, style) {
-        return Some(Slot::Grey(slot));
     }
     let (text_presentation, shaped) =
         grapheme.with_text(|text| (text.contains(TEXT_PRESENTATION), typeface.shape(text).ok()));
