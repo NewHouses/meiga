@@ -347,9 +347,20 @@ function Get-Problem {
         if ($lines -ne 2) { return "The double line of row $row has $lines lines through its cells, and not 2." }
     }
     if ((Measure-Lines (Get-Cells 4 5 6) $white) -ne 1) { return 'The heavy line breaks between its cells.' }
-    # And from row to row.
+    # And from row to row, also into the corners and the crosses of rows 0
+    # and 4, from and to their middle, rounded away from 0 as meiga does.
+    $half = [int][Math]::Round($cell.Height / 2, [MidpointRounding]::AwayFromZero)
     foreach ($column in 0, 3, 6) {
-        if (@(Get-FullColumns $column 1 3 $white).Count -eq 0) { return "The vertical line of column $column breaks between rows 1 and 3." }
+        $lines = @(Get-FullColumns $column 1 3 $white)
+        if ($lines.Count -eq 0) { return "The vertical line of column $column breaks between rows 1 and 3." }
+        foreach ($x in $lines) {
+            foreach ($y in $half..($cell.Height - 1)) {
+                if ((Get-Pixel $column 0 $x $y) -ne $white) { return "The vertical line of column $column does not go on into row 0." }
+            }
+            foreach ($y in 0..($half - 1)) {
+                if ((Get-Pixel $column 4 $x $y) -ne $white) { return "The vertical line of column $column does not go on into row 4." }
+            }
+        }
     }
     # The arms of the rounded corners, on the edges of their cells, where
     # the lines of their neighbours are.
@@ -376,8 +387,8 @@ function Get-Problem {
     if (-not (Test-All (@(Get-Cells 8 3 5) + @(Get-Cells 8 4 5)) $white)) { return 'The full blocks do not fill their cells: a seam between them.' }
     $upper = @(Get-Cells 15 3 5)
     $lower = @(Get-Cells 15 4 5)
-    $middle = @(Get-FullRows 15 3 $black)[0]
-    if ($null -eq $middle -or -not (Test-All $upper[0..($middle - 1)] $white) -or -not (Test-All $upper[$middle..$bottom] $black) -or
+    $middle = @(Get-FullRows 15 3 $black) | Select-Object -First 1
+    if ($middle -ne $half -or -not (Test-All $upper[0..($middle - 1)] $white) -or -not (Test-All $upper[$middle..$bottom] $black) -or
         -not (Test-All $lower[0..($middle - 1)] $black) -or -not (Test-All $lower[$middle..$bottom] $white)) {
         return 'The upper and lower halves of a block do not meet in the middle of their cells.'
     }
