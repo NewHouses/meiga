@@ -28,6 +28,15 @@ fn sizes() -> impl Iterator<Item = Size> {
         .map(|&(width, height)| Size::new(width, height))
 }
 
+/// Cells wider than high, which no font of meiga gives, where the height
+/// limits the arcs, and not the width. In them, the heavy and the double
+/// lines do not fit between the top and the bottom edges.
+const WIDE: [(u32, u32); 3] = [(24, 9), (30, 12), (40, 13)];
+
+fn all_sizes() -> impl Iterator<Item = Size> {
+    sizes().chain(WIDE.iter().map(|&(width, height)| Size::new(width, height)))
+}
+
 /// What reaches each edge of the box drawing characters, U+2500 to U+257F,
 /// in the order left, right, up and down: nothing (`-`), a light line
 /// (`l`), a heavy one (`h`) or a double one (`d`); or `*` for the dashes and
@@ -206,17 +215,21 @@ fn close(a: &[u8], b: &[u8], by: u8) -> bool {
     a.len() == b.len() && a.iter().zip(b).all(|(&a, &b)| a.abs_diff(b) <= by)
 }
 
-/// How many runs of pixels with ink `line` has.
-fn runs(line: &[u8]) -> usize {
-    let mut count = 0;
-    let mut inked = false;
-    for &value in line {
-        if value != 0 && !inked {
-            count += 1;
+/// The runs of pixels with ink of `line`: where each one starts and ends.
+fn spans(line: &[u8]) -> Vec<(u32, u32)> {
+    let mut out = Vec::new();
+    let mut start = None;
+    for (index, &value) in line.iter().chain(&[0]).enumerate() {
+        match (value != 0, start) {
+            (true, None) => start = Some(index as u32),
+            (false, Some(first)) => {
+                out.push((first, index as u32));
+                start = None;
+            }
+            _ => {}
         }
-        inked = value != 0;
     }
-    count
+    out
 }
 
 /// The characters that meiga draws itself.
@@ -418,7 +431,19 @@ fn the_box_drawing_lines_and_the_blocks_are_sharp() {
 }
 
 #[test]
-fn the_dashes_leave_gaps_and_start_on_the_edge() {
+fn the_dashes_are_where_windows_terminal_puts_them() {
+    let thirds = [
+        (0.0, 2.0 / 9.0),
+        (3.0 / 9.0, 5.0 / 9.0),
+        (6.0 / 9.0, 8.0 / 9.0),
+    ];
+    let quarters = [
+        (0.0, 2.0 / 12.0),
+        (3.0 / 12.0, 5.0 / 12.0),
+        (6.0 / 12.0, 8.0 / 12.0),
+        (9.0 / 12.0, 11.0 / 12.0),
+    ];
+    let halves = [(0.0, 2.0 / 6.0), (3.0 / 6.0, 5.0 / 6.0)];
     // A gap needs a cell wide enough for a whole pixel between two dashes.
     for cell in sizes().filter(|cell| cell.width >= 12) {
         let light = light(cell.width);
@@ -426,29 +451,33 @@ fn the_dashes_leave_gaps_and_start_on_the_edge() {
             (cell.height as f32 / 2.0 - light as f32 / 2.0).round() as u32,
             (cell.width as f32 / 2.0 - light as f32 / 2.0).round() as u32,
         );
+        let wanted = |dashes: &[(f32, f32)], size: u32| -> Vec<(u32, u32)> {
+            dashes
+                .iter()
+                .map(|&(start, end)| (at(start, size), at(end, size)))
+                .collect()
+        };
         for (c, dashes) in [
-            ('\u{2504}', 3),
-            ('\u{2505}', 3),
-            ('\u{2508}', 4),
-            ('\u{2509}', 4),
-            ('\u{254C}', 2),
-            ('\u{254D}', 2),
+            ('\u{2504}', &thirds[..]),
+            ('\u{2505}', &thirds[..]),
+            ('\u{2508}', &quarters[..]),
+            ('\u{2509}', &quarters[..]),
+            ('\u{254C}', &halves[..]),
+            ('\u{254D}', &halves[..]),
         ] {
             let line = row(&coverage(c, cell), cell, middle_y);
-            assert_eq!(runs(&line), dashes, "{c} in {cell:?}: {line:?}");
-            assert_eq!(line[0], 255, "{c} in {cell:?}");
+            assert_eq!(spans(&line), wanted(dashes, cell.width), "{c} in {cell:?}");
         }
         for (c, dashes) in [
-            ('\u{2506}', 3),
-            ('\u{2507}', 3),
-            ('\u{250A}', 4),
-            ('\u{250B}', 4),
-            ('\u{254E}', 2),
-            ('\u{254F}', 2),
+            ('\u{2506}', &thirds[..]),
+            ('\u{2507}', &thirds[..]),
+            ('\u{250A}', &quarters[..]),
+            ('\u{250B}', &quarters[..]),
+            ('\u{254E}', &halves[..]),
+            ('\u{254F}', &halves[..]),
         ] {
             let line = column(&coverage(c, cell), cell, middle_x);
-            assert_eq!(runs(&line), dashes, "{c} in {cell:?}: {line:?}");
-            assert_eq!(line[0], 255, "{c} in {cell:?}");
+            assert_eq!(spans(&line), wanted(dashes, cell.height), "{c} in {cell:?}");
         }
     }
 }
@@ -762,6 +791,310 @@ fn the_powerline_corners_fill_half_the_cell() {
                 ink.abs_diff(half) <= cell.area() * 255 / 20,
                 "{c} in {cell:?}: {ink} of {half}"
             );
+        }
+    }
+}
+
+/// A mask of `width` × `height` pixels without ink.
+fn mask(width: usize, height: usize) -> Mask {
+    Mask {
+        width,
+        height,
+        coverage: vec![0.0; width * height],
+    }
+}
+
+/// The coverage of `mask`, from 0 to 255, as `rasterize` writes it.
+fn bytes(mask: &Mask) -> Vec<u8> {
+    mask.coverage
+        .iter()
+        .map(|&value| (value.clamp(0.0, 1.0) * 255.0).round() as u8)
+        .collect()
+}
+
+#[test]
+fn a_shape_covers_what_is_below_it_as_direct2d_draws_one_over_another() {
+    let mut mask = mask(1, 1);
+    mask.add(0, 0, 0.5);
+    mask.add(0, 0, 0.5);
+    assert_eq!(mask.coverage, [0.75]);
+    mask.add(0, 0, 1.0);
+    assert_eq!(mask.coverage, [1.0]);
+}
+
+#[test]
+fn a_rectangle_covers_the_exact_part_of_each_pixel() {
+    // From the middle of the first pixel to a quarter into the third, at a
+    // half.
+    let mut first = mask(3, 2);
+    first.rect(0.5, 0.0, 2.25, 1.0, 0.5);
+    assert_eq!(first.coverage, [0.25, 0.5, 0.125, 0.0, 0.0, 0.0]);
+    // With its corners the other way round, and out of the cell: cut to it.
+    let mut second = mask(2, 2);
+    second.rect(5.0, 1.5, -1.0, 0.5, 1.0);
+    assert_eq!(second.coverage, [0.5, 0.5, 0.5, 0.5]);
+}
+
+#[test]
+fn a_polygon_covers_the_exact_area_of_each_pixel_also_when_concave() {
+    // Half of a square of 2 × 2 pixels.
+    let mut triangle = mask(2, 2);
+    polygon(&mut triangle, &[(0.0, 0.0), (2.0, 0.0), (0.0, 2.0)]);
+    assert_eq!(triangle.coverage, [1.0, 0.5, 0.5, 0.0]);
+    // A square of 3 × 3 with a notch from its left edge to its middle, as
+    // U+1FB68.
+    let mut notched = mask(3, 3);
+    polygon(
+        &mut notched,
+        &[(0.0, 0.0), (3.0, 0.0), (3.0, 3.0), (0.0, 3.0), (1.5, 1.5)],
+    );
+    let wanted = [0.5, 1.0, 1.0, 0.0, 0.75, 1.0, 0.5, 1.0, 1.0];
+    for (index, (&found, wanted)) in notched.coverage.iter().zip(wanted).enumerate() {
+        assert!(
+            (found - wanted).abs() < 1e-6,
+            "pixel {index}: {found}, not {wanted}"
+        );
+    }
+}
+
+#[test]
+fn the_outlined_triangles_of_powerline_are_lines_with_pointed_joins() {
+    for cell in sizes() {
+        let (w, h) = (cell.width as f32, cell.height as f32);
+        let light = light(cell.width) as f32;
+        let half = light / 2.0;
+        // The point, half a line in from the edge, and the two corners of
+        // the other edge.
+        let middle = (h / 2.0).round();
+        for (c, path) in [
+            (
+                '\u{E0B1}',
+                [(0.0, 0.0), ((w - half).round(), middle), (0.0, h)],
+            ),
+            ('\u{E0B3}', [(w, 0.0), (half.round(), middle), (w, h)]),
+        ] {
+            // The outline, from the lines half a line away from each
+            // segment, and where those of a side cross, solved apart.
+            let normal = |a: Point, b: Point| {
+                let length = (b.0 - a.0).hypot(b.1 - a.1);
+                (-(b.1 - a.1) / length, (b.0 - a.0) / length)
+            };
+            let away = |point: Point, n: Point, side: f32| {
+                (point.0 + side * n.0 * half, point.1 + side * n.1 * half)
+            };
+            let cross = |p: Point, d: Point, q: Point, e: Point| {
+                let t = ((q.0 - p.0) * e.1 - (q.1 - p.1) * e.0) / (d.0 * e.1 - d.1 * e.0);
+                (p.0 + t * d.0, p.1 + t * d.1)
+            };
+            let (n1, n2) = (normal(path[0], path[1]), normal(path[1], path[2]));
+            let d1 = (path[1].0 - path[0].0, path[1].1 - path[0].1);
+            let d2 = (path[2].0 - path[1].0, path[2].1 - path[1].1);
+            let mut outline = Vec::new();
+            for side in [1.0, -1.0] {
+                let first = away(path[0], n1, side);
+                let point = cross(first, d1, away(path[1], n2, side), d2);
+                outline.extend([first, point, away(path[2], n2, side)]);
+            }
+            // Back along the other side.
+            outline[3..].reverse();
+            let mut wanted = mask(cell.width as usize, cell.height as usize);
+            polygon(&mut wanted, &outline);
+            assert!(
+                close(&coverage(c, cell), &bytes(&wanted), 1),
+                "U+{:04X} in {cell:?}",
+                c as u32
+            );
+        }
+    }
+}
+
+#[test]
+fn the_arcs_are_quarters_of_a_circle_that_end_straight_on_the_edges() {
+    for cell in all_sizes() {
+        let (w, h) = (cell.width as f32, cell.height as f32);
+        let light = light(cell.width) as f32;
+        let half = light / 2.0;
+        // Where the lines are, rounded on their edges as the lines are.
+        let first = |size: f32| (size / 2.0 - half).round() + half;
+        let last = |size: f32| (size / 2.0 + half).round() - half;
+        // The radius of Windows Terminal, at most the room to the edges.
+        let largest = (light * 5.0).min(w.min(h) * 0.5);
+        for (c, corner, rightwards, downwards) in [
+            ('\u{256D}', (first(w), first(h)), true, true),
+            ('\u{256E}', (last(w), first(h)), false, true),
+            ('\u{256F}', (last(w), last(h)), false, false),
+            ('\u{2570}', (first(w), last(h)), true, false),
+        ] {
+            let room_x = if rightwards { w - corner.0 } else { corner.0 };
+            let room_y = if downwards { h - corner.1 } else { corner.1 };
+            let radius = largest.min(room_x).min(room_y);
+            let centre = (
+                corner.0 + if rightwards { radius } else { -radius },
+                corner.1 + if downwards { radius } else { -radius },
+            );
+            let coverage = coverage(c, cell);
+            for y in 0..cell.height {
+                for x in 0..cell.width {
+                    let (px, py) = (x as f32 + 0.5, y as f32 + 0.5);
+                    // Only the quarter of the circle: between the corner
+                    // and the centre.
+                    let across = if rightwards {
+                        px < centre.0
+                    } else {
+                        px > centre.0
+                    };
+                    let along = if downwards {
+                        py < centre.1
+                    } else {
+                        py > centre.1
+                    };
+                    if !(across && along) {
+                        continue;
+                    }
+                    let off = ((px - centre.0).hypot(py - centre.1) - radius).abs();
+                    let value = coverage[(y * cell.width + x) as usize];
+                    // A pixel is a square: its corners are 0.71 from its
+                    // middle.
+                    if off > half + 0.75 {
+                        assert_eq!(value, 0, "{c} in {cell:?} at ({x}, {y})");
+                    }
+                    if off < half - 0.75 {
+                        assert_eq!(value, 255, "{c} in {cell:?} at ({x}, {y})");
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// How many separate lines `coverage` has: pixels with half of their ink
+/// or more, side by side or one above the other.
+fn components(coverage: &[u8], cell: Size) -> usize {
+    let (w, h) = (cell.width as usize, cell.height as usize);
+    let mut seen = vec![false; w * h];
+    let mut count = 0;
+    for start in 0..w * h {
+        if seen[start] || coverage[start] < 128 {
+            continue;
+        }
+        count += 1;
+        let mut stack = vec![start];
+        seen[start] = true;
+        while let Some(index) = stack.pop() {
+            let (x, y) = (index % w, index / w);
+            let mut next = Vec::new();
+            if x > 0 {
+                next.push(index - 1);
+            }
+            if x + 1 < w {
+                next.push(index + 1);
+            }
+            if y > 0 {
+                next.push(index - w);
+            }
+            if y + 1 < h {
+                next.push(index + w);
+            }
+            for other in next {
+                if !seen[other] && coverage[other] >= 128 {
+                    seen[other] = true;
+                    stack.push(other);
+                }
+            }
+        }
+    }
+    count
+}
+
+#[test]
+fn the_double_lines_keep_their_gap_in_their_corners_and_crosses() {
+    // How many separate lines each one has: a single line that crosses a
+    // double one joins its two lines.
+    let lines = [
+        ('\u{2550}', 2),
+        ('\u{2551}', 2),
+        ('\u{2552}', 1),
+        ('\u{2553}', 1),
+        ('\u{2554}', 2),
+        ('\u{2555}', 1),
+        ('\u{2556}', 1),
+        ('\u{2557}', 2),
+        ('\u{2558}', 1),
+        ('\u{2559}', 1),
+        ('\u{255A}', 2),
+        ('\u{255B}', 1),
+        ('\u{255C}', 1),
+        ('\u{255D}', 2),
+        ('\u{255E}', 1),
+        ('\u{255F}', 2),
+        ('\u{2560}', 3),
+        ('\u{2561}', 1),
+        ('\u{2562}', 2),
+        ('\u{2563}', 3),
+        ('\u{2564}', 2),
+        ('\u{2565}', 1),
+        ('\u{2566}', 3),
+        ('\u{2567}', 2),
+        ('\u{2568}', 1),
+        ('\u{2569}', 3),
+        ('\u{256A}', 1),
+        ('\u{256B}', 1),
+        ('\u{256C}', 4),
+    ];
+    for cell in sizes() {
+        for (c, count) in lines {
+            assert_eq!(
+                components(&coverage(c, cell), cell),
+                count,
+                "{c} in {cell:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_corners_are_their_two_half_lines_and_the_square_where_they_meet() {
+    // The half lines, from an edge to the middle, and the whole lines.
+    let half_line = |direction: usize, kind: char| match (direction, kind) {
+        (0, 'l') => '\u{2574}',
+        (1, 'l') => '\u{2576}',
+        (2, 'l') => '\u{2575}',
+        (3, 'l') => '\u{2577}',
+        (0, 'h') => '\u{2578}',
+        (1, 'h') => '\u{257A}',
+        (2, 'h') => '\u{2579}',
+        (3, 'h') => '\u{257B}',
+        _ => unreachable!(),
+    };
+    let whole = |direction: usize, kind: char| match (direction < 2, kind) {
+        (true, 'l') => '\u{2500}',
+        (true, 'h') => '\u{2501}',
+        (false, 'l') => '\u{2502}',
+        (false, 'h') => '\u{2503}',
+        _ => unreachable!(),
+    };
+    for cell in sizes() {
+        for code in 0x250C..=0x251B {
+            let c = char::from_u32(code).unwrap();
+            let edges: Vec<char> = EDGES[(code - 0x2500) as usize].chars().collect();
+            // One arm across, to the left or to the right, and one up or
+            // down.
+            let across = if edges[0] != '-' { 0 } else { 1 };
+            let down = if edges[2] != '-' { 2 } else { 3 };
+            let arms = [across, down].map(|direction| {
+                let kind = edges[direction];
+                (
+                    coverage(half_line(direction, kind), cell),
+                    coverage(whole(direction, kind), cell),
+                )
+            });
+            let wanted: Vec<u8> = (0..cell.area() as usize)
+                .map(|index| {
+                    let square = arms[0].1[index].min(arms[1].1[index]);
+                    arms[0].0[index].max(arms[1].0[index]).max(square)
+                })
+                .collect();
+            assert_eq!(coverage(c, cell), wanted, "{c} (U+{code:04X}) in {cell:?}");
         }
     }
 }

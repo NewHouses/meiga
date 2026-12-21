@@ -432,30 +432,20 @@ fn round_rect(mask: &mut Mask, begin: Point, end: Point, radius: f32, half: f32)
 }
 
 /// Draws the ellipse centred at `centre` with `radii`, or, with `half`, its
-/// outline, `half` pixels to each side of it.
+/// outline, `half` pixels to each side of it. The radii of the tables are
+/// longer than half a line in any cell, so the inside of an outline is an
+/// ellipse too.
 fn ellipse(mask: &mut Mask, centre: Point, radii: (f32, f32), half: Option<f32>) {
     let grow = half.unwrap_or(0.0);
-    let (outer, inner) = (
-        (radii.0 + grow, radii.1 + grow),
-        (radii.0 - grow, radii.1 - grow),
-    );
-    if outer.0 <= 0.0 || outer.1 <= 0.0 {
-        return;
-    }
-    let within = |radii: (f32, f32), x: f32, y: f32| {
-        let (dx, dy) = ((x - centre.0) / radii.0, (y - centre.1) / radii.1);
+    let within = |grow: f32, x: f32, y: f32| {
+        let dx = (x - centre.0) / (radii.0 + grow);
+        let dy = (y - centre.1) / (radii.1 + grow);
         dx * dx + dy * dy <= 1.0
     };
-    mask.sample(
-        centre.0 - outer.0,
-        centre.1 - outer.1,
-        centre.0 + outer.0,
-        centre.1 + outer.1,
-        |x, y| {
-            within(outer, x, y)
-                && (half.is_none() || inner.0 <= 0.0 || inner.1 <= 0.0 || !within(inner, x, y))
-        },
-    );
+    let (width, height) = (mask.width as f32, mask.height as f32);
+    mask.sample(0.0, 0.0, width, height, |x, y| {
+        within(grow, x, y) && (half.is_none() || !within(-grow, x, y))
+    });
 }
 
 /// Fills the polygon with `corners`, which does not cross itself: each
@@ -527,10 +517,11 @@ fn clip(corners: &[Point], out: &mut Vec<Point>, inside: impl Fn(Point) -> f32) 
 
 /// Draws the open line through `points`, `thickness` pixels thick, centred
 /// on it, with flat ends and pointed joins, as Direct2D draws a path by
-/// default (a join whose point would be more than ten halves of the line
-/// away is cut flat): the polygon of its outline, filled.
+/// default: the polygon of its outline, filled. Direct2D cuts flat a join
+/// whose point would be more than ten halves of the line away; the only
+/// paths of the tables, the outlined triangles of Powerline, turn by about a
+/// right angle, far from that.
 fn stroke(mask: &mut Mask, points: &[Point], thickness: f32) {
-    const MITER_LIMIT: f32 = 10.0;
     let half = thickness * 0.5;
     let mut path: Vec<Point> = Vec::with_capacity(points.len());
     for &point in points {
@@ -541,46 +532,29 @@ fn stroke(mask: &mut Mask, points: &[Point], thickness: f32) {
     if path.len() < 2 {
         return;
     }
-    // The direction of each segment, and the normal to its left, of
-    // length 1.
-    let unit = |from: Point, to: Point| {
+    // The normal to the left of each segment, of length 1.
+    let normal = |from: Point, to: Point| {
         let length = (to.0 - from.0).hypot(to.1 - from.1);
-        ((to.0 - from.0) / length, (to.1 - from.1) / length)
+        (-(to.1 - from.1) / length, (to.0 - from.0) / length)
     };
-    let normal = |(dx, dy): Point| (-dy, dx);
     let offset = |point: Point, (nx, ny): Point, side: f32| {
         (point.0 + side * nx * half, point.1 + side * ny * half)
     };
     let (mut left, mut right) = (Vec::new(), Vec::new());
-    let start = normal(unit(path[0], path[1]));
+    let start = normal(path[0], path[1]);
     left.push(offset(path[0], start, 1.0));
     right.push(offset(path[0], start, -1.0));
     for corner in path.windows(3) {
         let [a, v, b] = [corner[0], corner[1], corner[2]];
-        let (incoming, outgoing) = (unit(a, v), unit(v, b));
-        let (n1, n2) = (normal(incoming), normal(outgoing));
-        let along = n1.0 * n2.0 + n1.1 * n2.1;
-        for (side, outline) in [(1.0, &mut left), (-1.0, &mut right)] {
-            if along <= -1.0 + 1e-6 {
-                // The line goes back on itself: its end, flat.
-                outline.push(offset(v, n1, side));
-                outline.push(offset(v, n2, side));
-                continue;
-            }
-            // Where the edges of the two segments on this side meet.
-            let reach = side * half / (1.0 + along);
-            let meet = (v.0 + (n1.0 + n2.0) * reach, v.1 + (n1.1 + n2.1) * reach);
-            let ahead = (meet.0 - v.0) * incoming.0 + (meet.1 - v.1) * incoming.1;
-            let length = (meet.0 - v.0).hypot(meet.1 - v.1);
-            if ahead > 0.0 && length > MITER_LIMIT * half {
-                outline.push(offset(v, n1, side));
-                outline.push(offset(v, n2, side));
-            } else {
-                outline.push(meet);
-            }
-        }
+        let (n1, n2) = (normal(a, v), normal(v, b));
+        // Where the edges of the two segments meet, on each side: along
+        // the line halfway between their normals.
+        let reach = half / (1.0 + n1.0 * n2.0 + n1.1 * n2.1);
+        let (along_x, along_y) = ((n1.0 + n2.0) * reach, (n1.1 + n2.1) * reach);
+        left.push((v.0 + along_x, v.1 + along_y));
+        right.push((v.0 - along_x, v.1 - along_y));
     }
-    let end = normal(unit(path[path.len() - 2], path[path.len() - 1]));
+    let end = normal(path[path.len() - 2], path[path.len() - 1]);
     left.push(offset(path[path.len() - 1], end, 1.0));
     right.push(offset(path[path.len() - 1], end, -1.0));
     left.extend(right.into_iter().rev());
