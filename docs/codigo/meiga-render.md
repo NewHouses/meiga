@@ -1,21 +1,24 @@
 # Código › `meiga-render`
 
-> Estado: subfase 8.1. Contén o *framebuffer*, o lenzo co que se debuxa nel e a súa presentación na xanela con GDI, e o texto: as fontes con DirectWrite, a forma dos grafemas, as cachés de glifos, en grises e en cor, e a mestura co fondo. Na 1.6 chegaron ao texto a negra, a cursiva e a posición do subliñado e do riscado; o resto non cambiou desde a 1.3. Na 1.7 non cambiou o código: só as marcas, que agora se activan cunha opción. Desde entón tampouco: no M1, só a explicación de `windows-core`, que ten que ser a versión do crate `windows`, e na 2.1 e na 2.2, nada. Na 2.3 chegaron as rexións do lenzo (`Canvas::region`), coas súas propias coordenadas: o programa debuxa o terminal nunha delas, debaixo da barra de tabs. Desde entón, ata a 6.1, nada. Na 6.2 chegou [`Canvas::fill_rounded`](#fill_rounded), que enche un rectángulo coas esquinas redondas e suavizadas, coas súas dúas probas: a barra de tabs debuxa con el as etiquetas dos grupos e os contadores das tabs que oculta un grupo pregado. Desde entón, ata a 7.3, só cambiou un comentario: o de `FontSystem` nomea `Typeface` sen ligalo, porque é privado, e a documentación xerada non o ten. Na 8.1, os grafemas e os emoji en cor ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md)): cada cela debuxa o grafema enteiro que lle dá o terminal, e non só un carácter. [`Typeface::shape`](#a-forma-dun-grafema-shape-scripts-e-run) dálle forma con DirectWrite: o *fallback* do sistema escolle a fonte de cada anaco, cun VS16 primeiro a dos emoji, e o analizador do texto, `IDWriteTextAnalyzer`, os seus glifos e onde vai cada un. Os glifos doutra fonte que non caben na súa caixa, coma ⚠ nunha cela, redúcense ata caber ([`place`](#rasterizar-rasterize-box_size-place-e-ink)); e un grafema en dúas celas cuxa fonte ten cor, coma os emoji de Segoe UI Emoji, rasterízase nas súas cores, coas capas que dá `TranslateColorGlyphRun`, sen Direct2D ([`rasterize_colour`](#a-cor-rasterize_colour-e-paint_layers)). A caché de glifos é xenérica no píxel, coa clave de 64 bits do número do grafema ([`GlyphCache`](#glyphcache)), e [`Font`](#font-e-blending) ten dúas: a dos glifos de texto, en grises, e a dos glifos de cor, con catro bytes por píxel, que o lenzo pon sobre o que ten ([`draw_colour`](#draw_colour-e-draw_glyph)). Chegaron dezanove probas: once en `dwrite.rs`, tres en `canvas.rs`, dúas en `glyphs.rs` e tres en `text.rs`, así que o crate ten 57, e 38 ata a 7.3. Seis delas, cinco en `dwrite.rs` e unha en `canvas.rs`, desde `998c307`: `cargo mutants --in-diff`, co código de `27263d2`, deixou 88 mutantes que ningunha proba collía, moitos equivalentes, e estas collen os que cambian o que meiga debuxa ou garda ([Tecnoloxías › A cobertura e os mutantes](../tecnoloxias.md#64-a-cobertura-e-os-mutantes)). Desde ese commit, tres das de antes miran tamén máis: o centro dun emoji en cor e unha caixa máis pequena ca as súas celas, o `#` de Segoe UI Emoji, que non ten cor, e a metade do glifo que garda cada cela dun carácter ancho.
+> Estado: subfase 8.2. Contén o *framebuffer*, o lenzo co que se debuxa nel e a súa presentación na xanela con GDI, e o texto: as fontes con DirectWrite, a forma dos grafemas, as cachés de glifos, en grises e en cor, os caracteres de caixa, os bloques e os de powerline, que debuxa por si mesmo, e a mestura co fondo. Na 1.6 chegaron ao texto a negra, a cursiva e a posición do subliñado e do riscado; o resto non cambiou desde a 1.3. Na 1.7 non cambiou o código: só as marcas, que agora se activan cunha opción. Desde entón tampouco: no M1, só a explicación de `windows-core`, que ten que ser a versión do crate `windows`, e na 2.1 e na 2.2, nada. Na 2.3 chegaron as rexións do lenzo (`Canvas::region`), coas súas propias coordenadas: o programa debuxa o terminal nunha delas, debaixo da barra de tabs. Desde entón, ata a 6.1, nada. Na 6.2 chegou [`Canvas::fill_rounded`](#fill_rounded), que enche un rectángulo coas esquinas redondas e suavizadas, coas súas dúas probas: a barra de tabs debuxa con el as etiquetas dos grupos e os contadores das tabs que oculta un grupo pregado. Desde entón, ata a 7.3, só cambiou un comentario: o de `FontSystem` nomea `Typeface` sen ligalo, porque é privado, e a documentación xerada non o ten. Na 8.1, os grafemas e os emoji en cor ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md)): cada cela debuxa o grafema enteiro que lle dá o terminal, e non só un carácter. [`Typeface::shape`](#a-forma-dun-grafema-shape-scripts-e-run) dálle forma con DirectWrite: o *fallback* do sistema escolle a fonte de cada anaco, cun VS16 primeiro a dos emoji, e o analizador do texto, `IDWriteTextAnalyzer`, os seus glifos e onde vai cada un. Os glifos doutra fonte que non caben na súa caixa, coma ⚠ nunha cela, redúcense ata caber ([`place`](#rasterizar-rasterize-box_size-place-e-ink)); e un grafema en dúas celas cuxa fonte ten cor, coma os emoji de Segoe UI Emoji, rasterízase nas súas cores, coas capas que dá `TranslateColorGlyphRun`, sen Direct2D ([`rasterize_colour`](#a-cor-rasterize_colour-e-paint_layers)). A caché de glifos é xenérica no píxel, coa clave de 64 bits do número do grafema ([`GlyphCache`](#glyphcache)), e [`Font`](#font-e-blending) ten dúas: a dos glifos de texto, en grises, e a dos glifos de cor, con catro bytes por píxel, que o lenzo pon sobre o que ten ([`draw_colour`](#draw_colour-e-draw_glyph)). Chegaron dezanove probas: once en `dwrite.rs`, tres en `canvas.rs`, dúas en `glyphs.rs` e tres en `text.rs`, así que o crate ten 57, e 38 ata a 7.3. Seis delas, cinco en `dwrite.rs` e unha en `canvas.rs`, desde `998c307`: `cargo mutants --in-diff`, co código de `27263d2`, deixou 88 mutantes que ningunha proba collía, moitos equivalentes, e estas collen os que cambian o que meiga debuxa ou garda ([Tecnoloxías › A cobertura e os mutantes](../tecnoloxias.md#64-a-cobertura-e-os-mutantes)). Desde ese commit, tres das de antes miran tamén máis: o centro dun emoji en cor e unha caixa máis pequena ca as súas celas, o `#` de Segoe UI Emoji, que non ten cor, e a metade do glifo que garda cada cela dun carácter ancho. Na 8.2, os caracteres de caixa, os bloques e powerline, debuxados por meiga ([ADR 0053](../adr/0053-os-caracteres-de-caixa-debuxados-por-meiga.md)): os 324 de U+2500–259F, U+E0B0–E0BF e U+1FB00–1FB94, todos menos U+1FB93, que Unicode non asignou, debúxaos o módulo novo, [`builtin`](#cratesmeiga-rendersrcbuiltinrs), sempre, coas formas do Windows Terminal, traducidas a Rust ([`builtin/tables.rs`](#cratesmeiga-rendersrcbuiltintablesrs)), e un rasterizador propio, na CPU: as liñas e os rectángulos, nítidos, en píxeles enteiros, coa liña fina dun sexto do ancho da cela, coma alí; os polígonos, as diagonais e os triángulos, coa área exacta de cada píxel; e os arcos e os semicírculos, con 8 × 8 mostras por píxel, cos arcos rematados rectos no bordo da cela, unha desviación do Windows Terminal. Así enchen as súas celas e xúntanse cos veciños sen ocos, e os de powerline, que Cascadia Mono non ten, vense. [`Font`](#font-e-blending) debuxa unha cela cun deles, só, desde unha caché propia, con sitio para todos, igual en todos os estilos, e mestúrao co fondo en lineal, coma o Windows Terminal (`LINEAR`), cunha táboa de tons propia; desde `d6b4173`, cada táboa, a do texto e a lineal, só se calcula se a fila ten un glifo dese tipo, e [`Shades::new`](#blending-e-shades), co gamma 1, mestura sen as potencias; e desde `dad7b58`, cada cela busca o seu glifo de texto antes de mirar se meiga debuxa o seu carácter, para que o texto se debuxe tan rápido coma antes. Chegaron trinta e unha probas: vinte e tres en [`builtin/tests.rs`](#cratesmeiga-rendersrcbuiltintestsrs), sete en `text.rs` e unha en `canvas.rs`, así que o crate ten 88, e 57 ata a 8.1.
 
-**Responsabilidade:** o renderizado por CPU. Compón no *framebuffer* só o que cambiou e presenta na xanela só os rectángulos modificados. O texto debúxase desde dúas cachés de glifos, unha en grises e outra en cor, cos glifos que DirectWrite forma e rasteriza unha soa vez. Ver [Arquitectura › Fotogramas](../arquitectura.md#fotogramas-do-cambio-á-pantalla) e [Arquitectura › Texto](../arquitectura.md#texto-da-cela-aos-píxeles).
+**Responsabilidade:** o renderizado por CPU. Compón no *framebuffer* só o que cambiou e presenta na xanela só os rectángulos modificados. O texto debúxase desde tres cachés de glifos: unha en grises e outra en cor, cos glifos que DirectWrite forma e rasteriza unha soa vez, e, desde a 8.2, a dos caracteres de caixa, os bloques e os de powerline, que meiga rasteriza por si mesmo, tamén unha vez. Ver [Arquitectura › Fotogramas](../arquitectura.md#fotogramas-do-cambio-á-pantalla) e [Arquitectura › Texto](../arquitectura.md#texto-da-cela-aos-píxeles).
 
 | Arquivo | Contido |
 |---|---|
 | [`Cargo.toml`](#cratesmeiga-rendercargotoml) | As dependencias: `meiga-core`, `windows`, `windows-core` e `windows-sys`. |
 | [`src/lib.rs`](#cratesmeiga-rendersrclibrs) | A raíz do crate: os módulos e o que se publica. |
-| [`src/canvas.rs`](#cratesmeiga-rendersrccanvasrs) | `Canvas`, o lenzo: debuxar en píxeles en memoria, sen saír nunca deles, enteiro, recortado ou, desde a subfase 2.3, nunha rexión coas súas propias coordenadas, e, desde a 6.2, encher rectángulos coas esquinas redondas e suavizadas; `Shades`, os tons do texto; e, desde a 8.1, os glifos en cor, sobre o que hai debaixo (`over`). |
+| [`src/canvas.rs`](#cratesmeiga-rendersrccanvasrs) | `Canvas`, o lenzo: debuxar en píxeles en memoria, sen saír nunca deles, enteiro, recortado ou, desde a subfase 2.3, nunha rexión coas súas propias coordenadas, e, desde a 6.2, encher rectángulos coas esquinas redondas e suavizadas; `Shades`, os tons do texto, desde a 8.2 sen potencias coa mestura lineal; e, desde a 8.1, os glifos en cor, sobre o que hai debaixo (`over`). |
 | [`src/error.rs`](#cratesmeiga-rendersrcerrorrs) | `Error`: unha chamada a GDI ou a DirectWrite que fallou, ou fontes que non están instaladas. |
 | [`src/gdi.rs`](#cratesmeiga-rendersrcgdirs) | `Surface`, o *framebuffer* nunha *DIB section*, e a súa presentación con `BitBlt`. |
 | [`src/dwrite.rs`](#cratesmeiga-rendersrcdwriters) | `FontSystem` e `Typeface`: as fontes con DirectWrite, normais, negras e cursivas; o tamaño da cela e onde van o subliñado e o riscado (`Decorations`); e, desde a 8.1, a forma de cada grafema (`Shaped`), o seu sitio na súa caixa, reducido se é doutra fonte e non cabe, e a súa cobertura ou, nos emoji, as súas capas de cor. |
+| [`src/builtin.rs`](#cratesmeiga-rendersrcbuiltinrs) | Desde a 8.2: os caracteres de caixa, os bloques e os de powerline que meiga debuxa por si mesmo, coas formas do Windows Terminal, e o rasterizador que os debuxa nunha cela, na CPU: as liñas e os rectángulos nítidos, os polígonos coa área exacta de cada píxel, e os arcos e as elipses con 8 × 8 mostras por píxel. |
+| [`src/builtin/tables.rs`](#cratesmeiga-rendersrcbuiltintablesrs) | Desde a 8.2: as formas de cada carácter, xeradas desde as táboas do Windows Terminal. |
+| [`src/builtin/tests.rs`](#cratesmeiga-rendersrcbuiltintestsrs) | Desde a 8.2: as súas probas, a quince tamaños de cela. |
 | [`src/glyphs.rs`](#cratesmeiga-rendersrcglyphsrs) | `GlyphCache`: a caché de glifos de todos os estilos, en *slots* do tamaño dunha cela; desde a 8.1, xenérica no píxel, para os glifos de texto, cun byte de cobertura, e para os de cor, con catro. |
-| [`src/text.rs`](#cratesmeiga-rendersrctextrs) | `Font` e `FontStyle`: unha fonte, cos seus estilos e, desde a 8.1, as súas dúas cachés, que debuxa filas de celas no lenzo, os emoji nas súas cores. |
+| [`src/text.rs`](#cratesmeiga-rendersrctextrs) | `Font` e `FontStyle`: unha fonte, cos seus estilos e, desde a 8.1, as súas cachés, que debuxa filas de celas no lenzo, os emoji nas súas cores e, desde a 8.2, os caracteres de caixa, os bloques e os de powerline coas formas de meiga, desde a súa propia caché. |
 
-Que son as *DIB sections* e como funcionan `BitBlt` e `GdiFlush` explícase en [Tecnoloxías › DIB sections e GDI](../tecnoloxias.md#24-dib-sections-e-gdi-o-framebuffer-e-a-súa-presentación); DirectWrite, COM e a mestura do texto, en [Tecnoloxías › DirectWrite](../tecnoloxias.md#27-directwrite-fontes-e-glifos), [COM e o crate `windows`](../tecnoloxias.md#28-com-e-o-crate-windows) e [Mesturar o texto co fondo](../tecnoloxias.md#30-mesturar-o-texto-co-fondo-gamma-e-contraste); como se debuxa cada estilo das celas, en [A paleta e os estilos das celas](../tecnoloxias.md#37-a-paleta-e-os-estilos-das-celas); e, desde a 8.1, por que os grafemas e os emoji en cor se debuxan así, no [ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), e como o fan DirectWrite e outros terminais, en [Tecnoloxías › Os grafemas e os emoji en cor](../tecnoloxias.md#88-os-grafemas-e-os-emoji-en-cor).
+Que son as *DIB sections* e como funcionan `BitBlt` e `GdiFlush` explícase en [Tecnoloxías › DIB sections e GDI](../tecnoloxias.md#24-dib-sections-e-gdi-o-framebuffer-e-a-súa-presentación); DirectWrite, COM e a mestura do texto, en [Tecnoloxías › DirectWrite](../tecnoloxias.md#27-directwrite-fontes-e-glifos), [COM e o crate `windows`](../tecnoloxias.md#28-com-e-o-crate-windows) e [Mesturar o texto co fondo](../tecnoloxias.md#30-mesturar-o-texto-co-fondo-gamma-e-contraste); como se debuxa cada estilo das celas, en [A paleta e os estilos das celas](../tecnoloxias.md#37-a-paleta-e-os-estilos-das-celas); desde a 8.1, por que os grafemas e os emoji en cor se debuxan así, no [ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), e como o fan DirectWrite e outros terminais, en [Tecnoloxías › Os grafemas e os emoji en cor](../tecnoloxias.md#88-os-grafemas-e-os-emoji-en-cor); e, desde a 8.2, por que meiga debuxa por si mesmo os caracteres de caixa, os bloques e os de powerline, no [ADR 0053](../adr/0053-os-caracteres-de-caixa-debuxados-por-meiga.md), e como o fan o Windows Terminal e outros terminais, en [Tecnoloxías › Os caracteres de caixa debuxados por código](../tecnoloxias.md#89-os-caracteres-de-caixa-debuxados-por-código).
 
 ## `crates/meiga-render/Cargo.toml`
 
@@ -63,12 +66,15 @@ workspace = true
 //!
 //! Composes in a framebuffer only what changed, and presents in the window
 //! only the rectangles that changed. Text is drawn from caches of glyphs,
-//! in grey and in colour, which DirectWrite shapes and rasterizes once.
+//! in grey and in colour, which DirectWrite shapes and rasterizes once; the
+//! box drawing, block and Powerline characters, from a cache of the ones
+//! that meiga draws itself, the first time, to fill their cells exactly.
 //!
 //! The `unsafe` code of the crate is in `gdi.rs`, which calls GDI, and in
 //! `dwrite.rs`, which calls DirectWrite. Every block explains why it is
 //! sound in a `// SAFETY:` comment. The other modules forbid it.
 
+mod builtin;
 mod canvas;
 mod dwrite;
 mod error;
@@ -83,10 +89,11 @@ pub use gdi::{Fit, Surface};
 pub use text::{BLENDING, Font, FontStyle};
 ```
 
-- Os seis módulos son privados (`mod`, sen `pub`), e a raíz publica só os tipos que necesitan os demais crates: `meiga_render::Surface`, e non `meiga_render::gdi::Surface`. As cachés de glifos e `Typeface` non se publican: úsanse a través de [`Font`](#font-e-blending).
-- **O comentario do crate**, desde a subfase 8.1, di que o texto se debuxa desde cachés de glifos, en grises e en cor, que DirectWrite forma e rasteriza unha vez ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md)); ata a 7.3, desde unha caché, que DirectWrite rasterizaba. O que se publica non cambiou: a forma dos grafemas, `Shaped`, só a usa `text.rs`.
+- Os sete módulos son privados (`mod`, sen `pub`), e a raíz publica só os tipos que necesitan os demais crates: `meiga_render::Surface`, e non `meiga_render::gdi::Surface`. As cachés de glifos, `Typeface` e, desde a subfase 8.2, os caracteres que debuxa meiga non se publican: úsanse a través de [`Font`](#font-e-blending).
+- **O comentario do crate**, desde a subfase 8.1, di que o texto se debuxa desde cachés de glifos, en grises e en cor, que DirectWrite forma e rasteriza unha vez ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md)); ata a 7.3, desde unha caché, que DirectWrite rasterizaba. Desde a 8.2 di tamén que os caracteres de caixa, os bloques e os de powerline se debuxan desde unha caché dos que meiga debuxa por si mesmo, rasterizados a primeira vez, para encher exactamente as súas celas ([ADR 0053](../adr/0053-os-caracteres-de-caixa-debuxados-por-meiga.md)). O que se publica non cambiou: a forma dos grafemas, `Shaped`, só a usa `text.rs`, e os caracteres que debuxa meiga, tamén.
+- **`mod builtin;`**, desde a 8.2: os caracteres que meiga debuxa por si mesmo, coas súas formas e o seu rasterizador ([`builtin.rs`](#cratesmeiga-rendersrcbuiltinrs)).
 - **Os estilos**, desde a subfase 1.6: [`FontStyle`](#fontstyle-e-face), o estilo no que se debuxa unha fila, e [`Decorations` e `Line`](#line-e-decorations), onde van o subliñado e o riscado. Úsaos a vista do terminal de `meiga`, que debuxa os estilos de cada cela ([Código › meiga › `view.rs`](meiga.md#cratesmeigasrcviewrs)). `Decorations` e `Line` están en `dwrite.rs`, pero a vista recíbeos de `Font::decorations`, así que `Typeface` segue sen publicarse.
-- **Onde está o `unsafe`.** Este crate chama a GDI e a DirectWrite, e iso require `unsafe`. Todo ese código está en `gdi.rs` e en `dwrite.rs`. Os outros catro módulos levan `#![forbid(unsafe_code)]`, así que o compilador garante que o lenzo, as cachés de glifos e o texto, que fan as contas cos píxeles e cos *slots*, non teñen ningún bloque inseguro: se un índice estivese mal calculado, o programa pararía (*panic*) en vez de escribir fóra da memoria.
+- **Onde está o `unsafe`.** Este crate chama a GDI e a DirectWrite, e iso require `unsafe`. Todo ese código está en `gdi.rs` e en `dwrite.rs`. Os outros cinco módulos levan `#![forbid(unsafe_code)]`, así que o compilador garante que o lenzo, as cachés de glifos, os caracteres que debuxa meiga e o texto, que fan as contas cos píxeles e cos *slots*, non teñen ningún bloque inseguro: se un índice estivese mal calculado, o programa pararía (*panic*) en vez de escribir fóra da memoria.
 
 ## `crates/meiga-render/src/canvas.rs`
 
@@ -406,15 +413,29 @@ pub struct Shades {
 
 ```rust
 pub fn new(text: Rgb, background: Rgb, blending: Blending) -> Self {
-    let gamma = if blending.gamma.is_finite() && blending.gamma > 0.0 { blending.gamma } else { 1.0 };
+    let gamma = if blending.gamma.is_finite() && blending.gamma > 0.0 {
+        blending.gamma
+    } else {
+        1.0
+    };
     let contrast = if blending.contrast.is_finite() {
+        // Light text gets lighter edges from the gamma: the contrast is
+        // for dark text, all of it for black and none for white.
         let lightness =
-            (0.30 * f32::from(text.r) + 0.59 * f32::from(text.g) + 0.11 * f32::from(text.b)) / 255.0;
+            (0.30 * f32::from(text.r) + 0.59 * f32::from(text.g) + 0.11 * f32::from(text.b))
+                / 255.0;
         blending.contrast.max(0.0) * (1.0 - lightness)
     } else {
         0.0
     };
-    let light = |value: u8| (f32::from(value) / 255.0).powf(gamma);
+    // With a gamma of 1, the colours mix as they are, without the powers,
+    // which are most of the cost of the table: the characters that
+    // meiga draws itself mix so (ADR 0053).
+    let linear = gamma == 1.0;
+    let power = |value: f32, exponent: f32| {
+        if linear { value } else { value.powf(exponent) }
+    };
+    let light = |value: u8| power(f32::from(value) / 255.0, gamma);
     let channels = [
         (light(text.r), light(background.r)),
         (light(text.g), light(background.g)),
@@ -425,10 +446,12 @@ pub fn new(text: Rgb, background: Rgb, blending: Blending) -> Self {
         let a = coverage as f32 / 255.0;
         let a = a * (contrast + 1.0) / (a * contrast + 1.0);
         let [r, g, b] = channels.map(|(text, background)| {
-            ((background + (text - background) * a).powf(1.0 / gamma) * 255.0).round() as u8
+            // Inside 0..=1, so the conversion neither saturates nor wraps.
+            (power(background + (text - background) * a, 1.0 / gamma) * 255.0).round() as u8
         });
         *shade = pixel(Rgb::new(r, g, b));
     }
+    // Exactly the two colours at the ends, without rounding errors.
     pixels[0] = pixel(background);
     pixels[255] = pixel(text);
     Self { pixels }
@@ -436,12 +459,12 @@ pub fn new(text: Rgb, background: Rgb, blending: Blending) -> Self {
 ```
 
 1. Os valores sen sentido (un gamma negativo, 0 ou `NaN`, ou un contraste `NaN`) mestúranse como lineais, en vez de dar cores estrañas. Un contraste negativo vale 0.
-2. O contraste redúcese coa luminosidade da cor do texto: enteiro para o negro e nada para o branco.
-3. `light` pasa cada canle das dúas cores ao espazo do gamma, unha soa vez.
-4. Para cada cobertura, de 0 a 255, refórzaa co contraste, mestura as canles e volta ao espazo dos píxeles. `channels.map` aplica a mesma conta ás tres canles. O resultado está entre 0 e 1, así que `as u8` nin satura nin dá a volta.
-5. Os dous extremos son exactamente as dúas cores, sen erros de redondeo: un píxel sen cobertura é o fondo, e un cuberto enteiro, o texto.
+2. O contraste redúcese coa luminosidade da cor do texto, coma di o comentario: o gamma xa aclara os bordos do texto claro, así que o contraste é para o escuro, enteiro para o negro e nada para o branco.
+3. **Sen potencias, co gamma 1**, desde a subfase 8.2 (`d6b4173`), coma di o comentario: as cores mestúranse tal cal, sen as potencias, que son a maior parte do custo da táboa. Así se mesturan os caracteres que debuxa meiga, con `LINEAR` ([`Font`](#font-e-blending)). `power` eleva un valor a un expoñente, ou, en lineal, dáo tal cal; e `light` pasa con ela cada canle das dúas cores ao espazo do gamma, unha soa vez.
+4. Para cada cobertura, de 0 a 255, refórzaa co contraste, mestura as canles e volta ao espazo dos píxeles. `channels.map` aplica a mesma conta ás tres canles. O resultado está entre 0 e 1, coma di o comentario, así que `as u8` nin satura nin dá a volta.
+5. Os dous extremos son exactamente as dúas cores, sen erros de redondeo, coma di o comentario: un píxel sen cobertura é o fondo, e un cuberto enteiro, o texto.
 
-Calcular a táboa leva 768 potencias. Faise unha vez por par de cores, e [`Font`](#font-e-blending) garda as dos últimos 64 pares.
+Calcular a táboa leva 768 potencias, ou ningunha co gamma 1, desde a 8.2: a mesma táboa, porque elevar a 1 non cambia nada, e moito máis barata. Faise unha vez por par de cores, e [`Font`](#font-e-blending) garda as dos últimos 64 pares, desde a 8.2 en dúas listas: as do texto e as lineais, as dos caracteres que debuxa meiga.
 
 ### Probas
 
@@ -456,6 +479,7 @@ Calcular a táboa leva 768 potencias. Faise unha vez por par de cores, e [`Font`
 | `an_empty_canvas_draws_nothing` | O lenzo baleiro non pinta nada. |
 | `rounded_corners_mix_the_colour_with_the_background_on_their_edge` | Desde a subfase 6.2. Un rectángulo branco de 10 × 8, desde a columna 6, coas esquinas de radio 3, sobre negro, nun lenzo de 16 × 8: compara cada píxel do lenzo co que ten que ter, calculado a man. O círculo de radio 3 deixa fóra o píxel da punta de cada esquina, e cobre 0,58 e 0,95 dos dous seguintes, polos seus dous lados: os grises 149 e 242 de 255 (`grey`, o branco sobre o negro con esa parte del). Os outros píxeles do rectángulo son brancos, tamén os dos lados entre as esquinas, e fóra del non se pinta nada. Así desde `717ed48`: ata entón, a proba usaba un rectángulo de 10 × 6, desde a esquina do lenzo, tan alto coma dous radios, e miraba uns poucos píxeles, e `cargo mutants` atopou que pasaba coa franxa da dereita, entre as esquinas, fóra do seu sitio ou baleira. |
 | `rounded_corners_fit_in_the_rectangle_and_its_clip` | Desde a 6.2. Un radio máis grande ca a metade do lado máis curto é esa metade: 2, nun cadrado de 4 cun radio de 10, que deixa a punta de cada esquina en 97, a seguinte en 234 e o resto branco, sen ningún píxel como estaba; e tamén nos rectángulos de 4 × 8 e de 8 × 4, onde o lado máis curto é o ancho ou o alto, e un radio de 4 deixaría as esquinas como estaban: desde `717ed48`, porque `cargo mutants` atopou que, só con cadrados, a proba pasaba co radio cortado polo dobre dun lado, e non pola metade. Cun lado impar, 5 cun radio de 2, a columna e a fila do medio quedan enteiras. Sen radio, enche o rectángulo enteiro. E o recorte corta tamén as esquinas: un rectángulo de 10 × 6 cun radio de 3, recortado ás dúas primeiras columnas, só pinta nelas 10 píxeles, os 12 menos as dúas puntas das esquinas, e a esquina da dereita, fóra do recorte, queda como estaba. |
+| `shades_without_gamma_are_the_ones_of_a_gamma_close_to_1` | Desde a subfase 8.2. A táboa lineal, co gamma 1 e sen as potencias, e a dun gamma de 1,0001, que as calcula, coma di o comentario: para o branco sobre o azul, o azul sobre o branco e `(200, 100, 50)` sobre o negro, as 256 coberturas dan as mesmas cores, cunha diferenza de 1 como moito en cada canle. |
 | `shades_go_from_the_background_to_the_text` | Os extremos da táboa son as dúas cores e, cunha mestura lineal, a cobertura 51 (o 20 %) dá o 20 % do camiño entre o azul e o branco: `(51, 51, 255)`. |
 | `gamma_lightens_the_edges_and_contrast_darkens_those_of_dark_text` | Cun gamma de 2, o ton do medio é máis claro ca na mestura lineal, tanto no texto branco sobre negro coma no negro sobre branco. O contraste non cambia o texto branco e escurece o negro. Os valores sen sentido mestúranse como lineais. |
 | `coverage_paints_only_the_pixels_with_ink_inside_the_clip` | Unha cela de 3 × 2 con tres píxeles con cobertura: só eses cambian, co seu ton. Debuxada outra vez, recortada polo `clip` e polo bordo do lenzo, só cambia a parte de dentro. |
@@ -1624,9 +1648,913 @@ Usan as fontes instaladas de verdade, pero sen ningunha xanela: Cascadia Mono ou
 | `glyphs_without_colours_are_not_rasterized_in_colour` | Desde a 8.1. `M`, `中` e `e` cun acento combinado non teñen cor nas súas fontes: desde `998c307`, `shape` dío (`colour`), e `rasterize_colour` dá `false` para os tres, en dúas celas. E, coma di o comentario, `#` con VS16, cuxa fonte, Segoe UI Emoji, ten cor, pero non para o seu `#`: `colour` di que si, e `rasterize_colour` dá `false`, así que se debuxa coma texto. |
 | `a_layer_paints_its_colour_premultiplied_by_its_coverage` | Desde `998c307`. [`tint`](#funcións-auxiliares) cun laranxa opaco, `(1; 0,5; 0)`: coa cobertura 255, `0xFFFF8000`; con 102, o 40 %, `0x66663300`, cada canle premultiplicada pola opacidade; e con 0, nada, 0. E co mesmo laranxa á metade da súa opacidade, coa cobertura 255, `0x80804000`. |
 
+## `crates/meiga-render/src/builtin.rs`
+
+Desde a subfase 8.2: **os caracteres que meiga debuxa por si mesmo**, e non coa fonte ([ADR 0053](../adr/0053-os-caracteres-de-caixa-debuxados-por-meiga.md); [Tecnoloxías › Os caracteres de caixa debuxados por código](../tecnoloxias.md#89-os-caracteres-de-caixa-debuxados-por-código)): os 128 de caixa e os 32 bloques, de U+2500 a U+259F; os 16 separadores de powerline, de U+E0B0 a U+E0BF; e os sextantes, as cuñas e os oitavos da *legacy computing*, de U+1FB00 a U+1FB94, menos U+1FB93, que Unicode non asignou. Son 324, os mesmos ca no Windows Terminal v1.25.3131.0 (decisión 1), e debúxanse sempre, teña a fonte o glifo ou non (decisión 2). Ata a 8.1, cada un levaba o glifo da fonte, cortado á súa cela ([ADR 0010](../adr/0010-texto-con-directwrite.md)): as liñas de Cascadia Mono xa chegaban aos bordos, pero os seus bloques deixaban a última fila de píxeles, e a algunhas escalas tamén a última columna, ao 75 % ou á metade da tinta, e entre dous veciños víase unha liña máis clara; as diagonais non chegaban arriba nin abaixo; os tons eran as tramas da fonte; os de powerline saían coa caixa dos caracteres que faltan, porque Cascadia Mono non os ten; e os da *legacy computing*, con outra fonte, que os debuxaba só nunha parte da cela. Desde a 8.2, cada un enche a súa cela, sexa cal sexa o seu tamaño, e as súas liñas e os seus bloques xúntanse cos das celas veciñas sen oco, tamén entre filas.
+
+O camiño dun carácter: [`draws`](#que-debuxa-instructions-draws-e-rasterize) di se meiga o debuxa, e [`rasterize`](#que-debuxa-instructions-draws-e-rasterize) busca as súas formas nas táboas do Windows Terminal ([`tables.rs`](#cratesmeiga-rendersrcbuiltintablesrs)) e debúxaas unha tras outra ([`draw`](#unha-forma-tras-outra-draw)) nunha máscara de cobertura ([`Mask`](#a-cobertura-mask-e-overlap)). O Windows Terminal debúxaas con Direct2D; meiga, cun rasterizador propio, na CPU, coma o resto do seu debuxo ([ADR 0002](../adr/0002-windows-e-renderizado-cpu.md); decisión 5): as liñas e os rectángulos, coa área exacta que cobren de cada píxel, nítidos, porque rematan en píxeles enteiros; as diagonais, os triángulos e as cuñas, polígonos, tamén coa área exacta ([`polygon`](#os-polígonos-polygon-area_in_pixel-e-clip)); e os arcos e os semicírculos, con 8 × 8 mostras por píxel ([`round_rect`](#os-arcos-round_rect) e [`ellipse`](#as-elipses-ellipse)). Quen o usa é [`Font`](#font-e-blending), unha vez por carácter e fonte, e garda o resultado nunha caché propia. Non garda nada entre chamadas nin chama a Windows: próbase sen ningunha xanela nin fonte ([`builtin/tests.rs`](#cratesmeiga-rendersrcbuiltintestsrs)). Co módulo e as súas táboas, `meiga.exe` medra 28 160 bytes, un 1,9 %.
+
+```rust
+//! The characters that meiga draws itself, and not with the font (ADR 0053):
+//! the box drawing characters and the block elements (U+2500–259F), the
+//! separators of Powerline (U+E0B0–E0BF), and the sextants, the wedges and
+//! the eighths of the legacy computing symbols (U+1FB00–1FB94), as Windows
+//! Terminal does. Each one fills its cell exactly, whatever its size, so the
+//! lines and the blocks of a cell meet the ones of the next cells without a
+//! gap, also between rows, and the separators of Powerline, which the font of
+//! the cells does not have, are drawn.
+//!
+//! Their shapes are the ones of Windows Terminal, in `tables.rs`: up to four
+//! for each character, with their corners as fractions of the cell, some of
+//! them moved by halves of the light line. They are rasterized here, on the
+//! CPU: the lines and the rectangles end on whole pixels, so they are sharp;
+//! the diagonals, the triangles and the chevrons cover the exact area of
+//! each pixel that they cross; and the arcs and the half circles, the share
+//! of 64 samples of each pixel that falls in them.
+
+#![forbid(unsafe_code)]
+
+mod tables;
+
+#[cfg(test)]
+mod tests;
+
+use meiga_core::geometry::Size;
+
+type Point = (f32, f32);
+```
+
+- **O comentario do módulo** (`//!`) di o mesmo ca os dous parágrafos de enriba: que caracteres, por que, e como, coas formas do Windows Terminal, en `tables.rs`, ata catro por carácter, coas súas esquinas en fraccións da cela, algunhas desprazadas medias liñas finas. Di tamén como cobre cada forma os seus píxeles: as liñas e os rectángulos, nítidos; as diagonais, os triángulos e os chevróns, a área exacta de cada píxel, coma os polígonos que son; e os arcos e os semicírculos, a parte de 64 mostras de cada píxel que cae neles. Ata `cc9ef0f` dicía que as diagonais e os triángulos tamén se mostraban; atopouno un axente da documentación.
+- **`#![forbid(unsafe_code)]`**, coma os outros módulos que non chaman a Windows ([`lib.rs`](#cratesmeiga-rendersrclibrs)): todo son contas con números e porcións, e un índice mal calculado pararía o programa en vez de escribir fóra.
+- **`mod tables;`**: as táboas, nun submódulo privado, nun arquivo do cartafol `builtin/`, coma as de `grapheme` en `meiga-core` ([`builtin/tables.rs`](#cratesmeiga-rendersrcbuiltintablesrs)); e **`mod tests;`**, as probas, noutro, que só se compila nelas (`#[cfg(test)]`) ([`builtin/tests.rs`](#cratesmeiga-rendersrcbuiltintestsrs)). Os dous son submódulos de `builtin`, así que ven o seu privado.
+- **`Size`**, de `meiga-core`: o tamaño dunha cela, en píxeles. **`Point`**: un punto da cela, en píxeles desde a súa esquina de arriba á esquerda, cara á dereita e cara abaixo, coma di o seu comentario: dous `f32`, porque as formas caen entre píxeles. Non é o `Point` de `meiga-core`, de enteiros.
+
+### As formas: `Shape`
+
+```rust
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Shape {
+    Filled25,
+    Filled50,
+    Filled75,
+    Filled100,
+    Inverted50,
+    LightLine,
+    HeavyLine,
+    EmptyRect,
+    RoundRect,
+    FilledEllipse,
+    EmptyEllipse,
+    FilledPath,
+    LinePath,
+}
+```
+
+**O que debuxa unha instrución**, coma no Windows Terminal, coma di o comentario: as súas trece formas, na mesma orde e cos mesmos significados, con nomes máis curtos ([`BuiltinGlyphs.cpp`](https://github.com/microsoft/terminal/blob/v1.25.3131.0/src/renderer/atlas/BuiltinGlyphs.cpp#L33-L48), onde son `Shape_Filled025`, `Shape_Invert050`, `Shape_FilledEllipsis` ou `Shape_ClosedFilledPath`). Cada unha debúxase entre un principio e un fin ([`Instruction`](#as-instrucións-instruction-i-e-count)), coma din os comentarios:
+
+| Forma | Que debuxa | Onde |
+|---|---|---|
+| `Filled25`, `Filled50`, `Filled75` e `Filled100` | Un rectángulo, cuberto ao 25, ao 50, ao 75 ou ao 100 %. | Os tons, `░ ▒ ▓`; os bloques, `█ ▀ ▄ ▌`, os oitavos, os cuartos e os sextantes; e as metades de ton, de U+1FB8C a U+1FB8F. |
+| `Inverted50` | O inverso dun ton medio, que, cun ton liso, é tamén un ton medio. | U+1FB90, o ton medio inverso, e as súas metades, en U+1FB91, U+1FB92 e U+1FB94. |
+| `LightLine` e `HeavyLine` | Unha liña do principio ao fin, tan grosa coma unha liña fina, ou coma dúas. | As liñas de caixa, `─ ━ │ ┃ ┼`, tamén as dobres, os trazos e as diagonais, e as barras de powerline. |
+| `EmptyRect` | O contorno dun rectángulo, tan groso coma unha liña fina. | As esquinas e os cruces das liñas dobres, coma `╔` ou `╬`. |
+| `RoundRect` | O contorno dun rectángulo coas esquinas redondeadas, tan groso coma unha liña fina. | Os arcos, `╭ ╮ ╯ ╰`. |
+| `FilledEllipse` e `EmptyEllipse` | Unha elipse co centro no principio, e o fin coma os seus dous raios; ou o seu contorno, tan groso coma unha liña fina. | Os semicírculos de powerline, de U+E0B4 a U+E0B7. |
+| `FilledPath` e `LinePath` | Os vértices dun polígono, o principio e o fin de cada instrución cuxa posición horizontal non é `Min`: cheo, ou o seu contorno aberto, tan groso coma unha liña fina. | Os triángulos de powerline e as cuñas da *legacy computing*; e os triángulos de liña de powerline, U+E0B1 e U+E0B3, os chevróns. |
+
+- **Os tons, lisos** (decisión 4): `Filled25`, `Filled50` e `Filled75` cobren cada píxel ao 25, ao 50 ou ao 75 %, igual en toda a cela, coma o Windows Terminal con Direct2D ([`BackendD2D.cpp`](https://github.com/microsoft/terminal/blob/v1.25.3131.0/src/renderer/atlas/BackendD2D.cpp#L456-L462)), e non coas tramas de puntos do seu camiño por defecto, Direct3D: sen costuras entre celas, e unha cor lisa, que o Escritorio remoto comprime ben. Coa cor do texto mesturada en lineal ([`Font`](#font-e-blending)), `▒` queda xusto na metade entre o texto e o fondo.
+- **`Inverted50`**: no Windows Terminal, a trama do ton medio coas cores ao revés; cun ton liso é o mesmo ca `Filled50`, e [`draw`](#unha-forma-tras-outra-draw) debúxaos igual, coma o Windows Terminal con Direct2D, onde os dous son a metade («impossible to differentiate»).
+- Deriva `Copy`, para pasala por valor, e `PartialEq` e `Eq`, para comparala: `draw` mira se unha forma é `HeavyLine`, e as probas comparan instrucións.
+
+### As posicións: `Pos`
+
+```rust
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Pos {
+    Min,
+    Max,
+    P0,
+    P0Add0_5,
+    P1,
+    P1Sub0_5,
+    P1_2,
+    P1_2Sub0_5,
+    P1_2Add0_5,
+    P1_2Sub1,
+    P1_2Add1,
+    P1_4,
+    P3_4,
+    P2_6,
+    P3_6,
+    P5_6,
+    P1_8,
+    P3_8,
+    P5_8,
+    P7_8,
+    P2_9,
+    P3_9,
+    P5_9,
+    P6_9,
+    P8_9,
+    P2_12,
+    P3_12,
+    P5_12,
+    P6_12,
+    P8_12,
+    P9_12,
+    P11_12,
+}
+
+impl Pos {
+    const fn value(self) -> (f32, f32) {
+        match self {
+            Pos::Min => (-0.5, 0.0),
+            Pos::Max => (1.5, 0.0),
+            Pos::P0 => (0.0, 0.0),
+            Pos::P0Add0_5 => (0.0, 0.5),
+            Pos::P1 => (1.0, 0.0),
+            Pos::P1Sub0_5 => (1.0, -0.5),
+            Pos::P1_2 => (1.0 / 2.0, 0.0),
+            Pos::P1_2Sub0_5 => (1.0 / 2.0, -0.5),
+            Pos::P1_2Add0_5 => (1.0 / 2.0, 0.5),
+            Pos::P1_2Sub1 => (1.0 / 2.0, -1.0),
+            Pos::P1_2Add1 => (1.0 / 2.0, 1.0),
+            Pos::P1_4 => (1.0 / 4.0, 0.0),
+            Pos::P3_4 => (3.0 / 4.0, 0.0),
+            Pos::P2_6 => (2.0 / 6.0, 0.0),
+            Pos::P3_6 => (3.0 / 6.0, 0.0),
+            Pos::P5_6 => (5.0 / 6.0, 0.0),
+            Pos::P1_8 => (1.0 / 8.0, 0.0),
+            Pos::P3_8 => (3.0 / 8.0, 0.0),
+            Pos::P5_8 => (5.0 / 8.0, 0.0),
+            Pos::P7_8 => (7.0 / 8.0, 0.0),
+            Pos::P2_9 => (2.0 / 9.0, 0.0),
+            Pos::P3_9 => (3.0 / 9.0, 0.0),
+            Pos::P5_9 => (5.0 / 9.0, 0.0),
+            Pos::P6_9 => (6.0 / 9.0, 0.0),
+            Pos::P8_9 => (8.0 / 9.0, 0.0),
+            Pos::P2_12 => (2.0 / 12.0, 0.0),
+            Pos::P3_12 => (3.0 / 12.0, 0.0),
+            Pos::P5_12 => (5.0 / 12.0, 0.0),
+            Pos::P6_12 => (6.0 / 12.0, 0.0),
+            Pos::P8_12 => (8.0 / 12.0, 0.0),
+            Pos::P9_12 => (9.0 / 12.0, 0.0),
+            Pos::P11_12 => (11.0 / 12.0, 0.0),
+        }
+    }
+}
+```
+
+**Unha posición na cela**, coma no Windows Terminal, coma di o comentario: unha fracción do seu ancho ou do seu alto, e un número de liñas finas que sumar ([`BuiltinGlyphs.cpp`](https://github.com/microsoft/terminal/blob/v1.25.3131.0/src/renderer/atlas/BuiltinGlyphs.cpp#L50-L137)). Son 32, as mesmas e na mesma orde ca alí, onde caben en 5 bits:
+
+- **`Min` e `Max`**: fóra da cela, media cela antes e media despois, en −0,5 e en 1,5, coma di o seu comentario: a forma segue máis aló do bordo, e córtase nel. Os arcos son rectángulos redondeados desde o medio da cela ata `Max`, ou desde `Min` ata o medio, dos que só cae na cela unha esquina; e as esquinas e os cruces das liñas dobres, rectángulos baleiros, igual. Nun polígono, un principio ou un fin en `Min` non é un vértice: un triángulo son dúas instrucións, catro puntos, e o último é (`Min`, `Min`).
+- **`P0` e `P1`**, os bordos da cela, e **`P1_2`**, o medio; e as fraccións: os cuartos, `P1_4` e `P3_4`; os sextos, de `P2_6` a `P5_6`, dos trazos dobres; os oitavos, de `P1_8` a `P7_8`; os novenos, de `P2_9` a `P8_9`, dos trazos triplos e das filas dos sextantes, os tercios, `P3_9` e `P6_9`; e os doceavos, de `P2_12` a `P11_12`, dos trazos cuádruplos.
+- **Os desprazamentos**, en liñas finas: media liña, en `P0Add0_5`, `P1Sub0_5`, `P1_2Sub0_5` e `P1_2Add0_5`, e unha enteira, en `P1_2Sub1` e `P1_2Add1`. Coa media liña, a horizontal dunha esquina, coma a de `┌`, empeza no bordo da vertical, e cobre o cadrado onde se cruzan; e as puntas dos chevróns de powerline e os contornos dos seus semicírculos de liña quedan dentro da cela. Coa liña enteira, as liñas dobres, dúas finas cun oco dunha entre elas (decisión 3), van unha a cada lado do medio.
+- **`value`**: a fracción e as liñas de cada posición, coma `Pos_Lut` no Windows Terminal, coma di o comentario. As fraccións calcúlanse en `f32`, coma alí (`2.0 / 9.0`, e non un número escrito con menos cifras), así que a mesma forma remata nos mesmos píxeles.
+
+### As instrucións: `Instruction`, `i` e `COUNT`
+
+```rust
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Instruction {
+    shape: Shape,
+    begin: [Pos; 2],
+    end: [Pos; 2],
+}
+
+const fn i(shape: Shape, begin_x: Pos, begin_y: Pos, end_x: Pos, end_y: Pos) -> Instruction {
+    Instruction {
+        shape,
+        begin: [begin_x, begin_y],
+        end: [end_x, end_y],
+    }
+}
+
+pub const COUNT: usize =
+    tables::BOX_DRAWING.len() + tables::POWERLINE.len() + tables::LEGACY_COMPUTING.len() - 1;
+```
+
+- **`Instruction`**: unha forma dun carácter, coma di o comentario: o que debuxa (`shape`), e o seu principio e o seu fin, cada un coa súa posición horizontal e a vertical. No Windows Terminal son 32 bits, os 4 da forma e os 5 de cada posición ([`BuiltinGlyphs.cpp`](https://github.com/microsoft/terminal/blob/v1.25.3131.0/src/renderer/atlas/BuiltinGlyphs.cpp#L17-L31)); eiquí, unha estrutura cos dous `enum`.
+- **`i`**: unha instrución, na orde das táboas do Windows Terminal, coma di o comentario: a forma, e as posicións horizontal e vertical do principio e do fin, coma `Instruction{ Shape_LightLine, Pos_0_1, Pos_1_2, Pos_1_1, Pos_1_2 }` alí, que eiquí é `i(LightLine, P0, P1_2, P1, P1_2)`, a de `─`. É `const fn`, así que as táboas, `static`, fanse ao compilar.
+- **`COUNT`**: cantos caracteres debuxa meiga por si mesmo, coma di o comentario: todos os das táboas, 160, 16 e 149, menos U+1FB93, que Unicode non asignou e non ten formas: 324. É a capacidade da caché destes glifos de [`Font`](#font-e-blending), que así nunca bota ningún; e as probas comproban que son os que debuxa `draws`.
+
+### Que debuxa: `instructions`, `draws` e `rasterize`
+
+```rust
+fn instructions(c: char) -> Option<&'static [Instruction]> {
+    let code = c as usize;
+    let shapes: &[Instruction] = match code {
+        0x2500..=0x259F => tables::BOX_DRAWING[code - 0x2500],
+        0xE0B0..=0xE0BF => tables::POWERLINE[code - 0xE0B0],
+        0x1_FB00..=0x1_FB94 => tables::LEGACY_COMPUTING[code - 0x1_FB00],
+        _ => return None,
+    };
+    (!shapes.is_empty()).then_some(shapes)
+}
+
+pub fn draws(c: char) -> bool {
+    instructions(c).is_some()
+}
+
+pub fn rasterize(c: char, cell: Size, coverage: &mut [u8]) -> bool {
+    let Some(shapes) = instructions(c) else {
+        return false;
+    };
+    let (width, height) = (cell.width as usize, cell.height as usize);
+    let area = width * height;
+    if area == 0 || coverage.len() < area {
+        return false;
+    }
+    let mut mask = Mask {
+        width,
+        height,
+        coverage: vec![0.0; area],
+    };
+    draw(&mut mask, shapes, cell.width as f32, cell.height as f32);
+    for (out, &value) in coverage.iter_mut().zip(&mask.coverage) {
+        // Between 0 and 1, so the conversion neither saturates nor wraps.
+        *out = (value.clamp(0.0, 1.0) * 255.0).round() as u8;
+    }
+    true
+}
+```
+
+- **`instructions`**: as formas de `c`, se meiga o debuxa, coma di o comentario: a entrada da táboa do seu rango, polo seu número menos o primeiro do rango. Os rangos son os do Windows Terminal ([`BuiltinGlyphs.h`](https://github.com/microsoft/terminal/blob/v1.25.3131.0/src/renderer/atlas/BuiltinGlyphs.h#L12-L23)), e a lonxitude de cada táboa está no seu tipo, así que o índice nunca sae dela. Un carácter sen formas, U+1FB93, dá `None`, coma un de fóra dos rangos (`then_some`).
+- **`draws`**: se meiga debuxa `c` por si mesmo, e non coa fonte, coma di o comentario: se ten formas. Úsao `Font` para escoller a caché dunha cela ([`slot`](#cratesmeiga-rendersrctextrs)).
+- **`rasterize`**: escribe en `coverage`, unha cela de `cell` píxeles sen tinta, fila tras fila, a cobertura de `c`, de 0, nada, a 255, toda, se meiga o debuxa; e di se o debuxa, coma di o comentario. Paso a paso:
+  1. **As formas**: sen elas, `false`.
+  2. **A cela**: se non ten píxeles, ou se non cabe en `coverage`, `false`, e non escribe nada, coma di o comentario.
+  3. **A máscara** ([`Mask`](#a-cobertura-mask-e-overlap)): a cobertura da cela, de 0 a 1, en `f32`, mentres [`draw`](#unha-forma-tras-outra-draw) debuxa as formas, co ancho e o alto da cela tamén en `f32`.
+  4. **Os bytes**: a cobertura de cada píxel, en 255 partes, redondeada. Entre 0 e 1, coma di o comentario, así que `as u8` nin satura nin dá a volta. Escribe todos os píxeles da cela, tamén os que non teñen tinta.
+
+- **Calquera tamaño de cela**: as formas son fraccións da cela, así que o mesmo carácter enche unha de 9 × 19 píxeles, a de Cascadia Mono a 12 puntos e 96 DPI, e unha de 19 × 38, a de 192 DPI; cada zoom, que cambia a cela, rasteriza os seus.
+- **Cantas veces**: unha por carácter e fonte, a primeira vez que se debuxa; despois, `Font` debuxa a cobertura gardada na súa caché. Cada vez reserva a súa máscara: 324 como moito por fonte.
+
+### A cobertura: `Mask` e `overlap`
+
+```rust
+struct Mask {
+    width: usize,
+    height: usize,
+    coverage: Vec<f32>,
+}
+```
+
+**A cobertura dunha cela, de 0 a 1, mentres se debuxan as súas formas**, coma di o comentario: o seu ancho e o seu alto, en píxeles, e unha cobertura por píxel, fila tras fila, en `f32`. As formas debúxanse nela unha sobre outra, cos seus métodos, `add`, `rect`, `sample` e `span`, e a cobertura pasa a bytes ao final, unha vez ([`rasterize`](#que-debuxa-instructions-draws-e-rasterize)).
+
+```rust
+fn add(&mut self, x: usize, y: usize, amount: f32) {
+    let pixel = &mut self.coverage[y * self.width + x];
+    *pixel += amount * (1.0 - *pixel);
+}
+```
+
+**`add`** suma `amount` de cobertura ao píxel (`x`, `y`), sobre a que xa ten, coma Direct2D debuxa unha forma sobre outra, coma di o comentario: `c + a(1 − c)`, coma a opacidade na operación *over* das cores ([`over`](#over)). Dúas formas ao 50 % dan o 75 %, e unha enteira, o 100 %; e a suma nunca pasa de 1: onde se cruzan dúas liñas, coma en `┼`, o píxel queda cuberto, e nada máis.
+
+```rust
+fn rect(&mut self, left: f32, top: f32, right: f32, bottom: f32, alpha: f32) {
+    let (left, right) = (left.min(right), left.max(right));
+    let (top, bottom) = (top.min(bottom), top.max(bottom));
+    let (columns, rows) = (
+        self.span(left, right, self.width),
+        self.span(top, bottom, self.height),
+    );
+    for y in rows.clone() {
+        let down = overlap(y, top, bottom);
+        for x in columns.clone() {
+            let amount = down * overlap(x, left, right) * alpha;
+            if amount > 0.0 {
+                self.add(x, y, amount);
+            }
+        }
+    }
+}
+```
+
+**`rect`** cobre `alpha` da parte de cada píxel que está dentro do rectángulo de (`left`, `top`) a (`right`, `bottom`), coma di o comentario: a área exacta, o que o rectángulo cobre do píxel en horizontal polo que cobre en vertical ([`overlap`](#a-cobertura-mask-e-overlap)), e pola cobertura da forma. Un rectángulo cos bordos en píxeles enteiros cobre os seus píxeles enteiros: as liñas e os bloques, nítidos. As esquinas poden vir en calquera orde, e só se miran os píxeles da cela (`span`), así que o rectángulo se corta nela.
+
+```rust
+fn sample(
+    &mut self,
+    left: f32,
+    top: f32,
+    right: f32,
+    bottom: f32,
+    inside: impl Fn(f32, f32) -> bool,
+) {
+    const SIDE: usize = 8;
+    let (columns, rows) = (
+        self.span(left, right, self.width),
+        self.span(top, bottom, self.height),
+    );
+    for y in rows {
+        for x in columns.clone() {
+            let mut count = 0;
+            for sy in 0..SIDE {
+                let py = y as f32 + (sy as f32 + 0.5) / SIDE as f32;
+                for sx in 0..SIDE {
+                    let px = x as f32 + (sx as f32 + 0.5) / SIDE as f32;
+                    count += usize::from(inside(px, py));
+                }
+            }
+            if count > 0 {
+                self.add(x, y, count as f32 / (SIDE * SIDE) as f32);
+            }
+        }
+    }
+}
+```
+
+**`sample`** cobre cada píxel de `left` a `right` e de `top` a `bottom` tanto coma se cumpre `inside` nas súas mostras, 8 × 8, no medio de cada un dos seus cadrados, coma di o comentario: a cobertura é a parte das 64 mostras que están na forma. Úsano os arcos e as elipses, cuxa área exacta nun píxel custaría unha integral; 64 mostras dan 65 coberturas distintas. Un píxel enteiro dentro ou fóra da forma queda enteiro ou baleiro, coma nun rectángulo.
+
+```rust
+fn span(&self, start: f32, end: f32, count: usize) -> std::ops::Range<usize> {
+    // Rounded out to whole pixels, and cut to the cell, so the
+    // conversions neither saturate nor wrap.
+    let first = start.floor().clamp(0.0, count as f32) as usize;
+    let last = end.ceil().clamp(0.0, count as f32) as usize;
+    first..last.max(first)
+}
+```
+
+**`span`**: os píxeles de `start` a `end`, dos `count` dunha dimensión da cela, coma di o comentario: redondeados cara a fóra, a píxeles enteiros, e cortados á cela, así que as conversións nin saturan nin dan a volta, coma di o outro. Un tramo ao revés queda baleiro (`max`).
+
+```rust
+fn overlap(index: usize, start: f32, end: f32) -> f32 {
+    let index = index as f32;
+    (end.min(index + 1.0) - start.max(index)).max(0.0)
+}
+```
+
+**`overlap`**: canto do píxel `index`, de `index` a `index + 1`, está entre `start` e `end`, coma di o comentario: a parte común dos dous tramos, ou 0 se non a teñen.
+
+### Unha forma tras outra: `draw`
+
+```rust
+fn draw(mask: &mut Mask, shapes: &[Instruction], width: f32, height: f32) {
+    // A sixth of the width of the cell is about the light line of the box
+    // drawing characters of Cascadia Mono, and five of them, the radius of
+    // its arcs, as Windows Terminal measured.
+    let light = (width / 6.0).round().max(1.0);
+    let radius = (light * 5.0).min(width.min(height) * 0.5);
+    let mut corners: Vec<Point> = Vec::new();
+    for instruction in shapes {
+        let shape = instruction.shape;
+        let place = |pos: Pos, size: f32| {
+            let (fraction, lines) = pos.value();
+            fraction * size + lines * light
+        };
+        let (begin_x, begin_y) = (
+            place(instruction.begin[0], width),
+            place(instruction.begin[1], height),
+        );
+        let (end_x, end_y) = (
+            place(instruction.end[0], width),
+            place(instruction.end[1], height),
+        );
+        let thickness = if shape == Shape::HeavyLine {
+            light * 2.0
+        } else {
+            light
+        };
+        let half = thickness * 0.5;
+        let hollow = matches!(shape, Shape::EmptyRect | Shape::RoundRect);
+        let line = matches!(shape, Shape::LightLine | Shape::HeavyLine);
+        // A stroke is centred on its path. To end on whole pixels, the
+        // edges of a stroke are rounded, and not its middle; and the
+        // positions are rounded in the cell, as in Windows Terminal, so
+        // every cell of a size draws the same pixels.
+        let offset_x = if hollow || (line && begin_x == end_x) {
+            half
+        } else {
+            0.0
+        };
+        let offset_y = if hollow || (line && begin_y == end_y) {
+            half
+        } else {
+            0.0
+        };
+        let begin = (
+            (begin_x - offset_x).round() + offset_x,
+            (begin_y - offset_y).round() + offset_y,
+        );
+        let end = (
+            (end_x + offset_x).round() - offset_x,
+            (end_y + offset_y).round() - offset_y,
+        );
+        match shape {
+            Shape::Filled25 => mask.rect(begin.0, begin.1, end.0, end.1, 0.25),
+            Shape::Filled50 | Shape::Inverted50 => mask.rect(begin.0, begin.1, end.0, end.1, 0.5),
+            Shape::Filled75 => mask.rect(begin.0, begin.1, end.0, end.1, 0.75),
+            Shape::Filled100 => mask.rect(begin.0, begin.1, end.0, end.1, 1.0),
+            Shape::LightLine | Shape::HeavyLine => {
+                if begin.0 == end.0 {
+                    mask.rect(begin.0 - half, begin.1, end.0 + half, end.1, 1.0);
+                } else if begin.1 == end.1 {
+                    mask.rect(begin.0, begin.1 - half, end.0, end.1 + half, 1.0);
+                } else {
+                    stroke(mask, &[begin, end], thickness);
+                }
+            }
+            Shape::EmptyRect => {
+                let (left, top, right, bottom) = (begin.0, begin.1, end.0, end.1);
+                mask.rect(left - half, top - half, right + half, top + half, 1.0);
+                mask.rect(left - half, bottom - half, right + half, bottom + half, 1.0);
+                mask.rect(left - half, top + half, left + half, bottom - half, 1.0);
+                mask.rect(right - half, top + half, right + half, bottom - half, 1.0);
+            }
+            Shape::RoundRect => round_rect(mask, begin, end, radius, half),
+            Shape::FilledEllipse => {
+                // The centre and the radii are not rounded.
+                let (centre, radii) = ((begin_x, begin_y), (end_x, end_y));
+                ellipse(mask, centre, radii, None);
+            }
+            Shape::EmptyEllipse => ellipse(mask, (begin_x, begin_y), (end_x, end_y), Some(half)),
+            Shape::FilledPath | Shape::LinePath => {
+                if instruction.begin[0] != Pos::Min {
+                    corners.push(begin);
+                }
+                if instruction.end[0] != Pos::Min {
+                    corners.push(end);
+                }
+            }
+        }
+    }
+    match shapes.first().map(|instruction| instruction.shape) {
+        Some(Shape::FilledPath) => polygon(mask, &corners),
+        Some(Shape::LinePath) => stroke(mask, &corners, light),
+        _ => {}
+    }
+}
+```
+
+**Debuxa `shapes` en `mask`**, unha cela de `width` × `height` píxeles, coma di o comentario, coas contas de `DrawBuiltinGlyph` do Windows Terminal ([`BuiltinGlyphs.cpp`](https://github.com/microsoft/terminal/blob/v1.25.3131.0/src/renderer/atlas/BuiltinGlyphs.cpp#L1824-L1981)). Paso a paso:
+
+1. **A liña fina**: un sexto do ancho da cela, redondeado, e polo menos 1 píxel. Coma di o comentario, é máis ou menos a das liñas de caixa de Cascadia Mono, coma mediu o Windows Terminal ([L1843–L1846](https://github.com/microsoft/terminal/blob/v1.25.3131.0/src/renderer/atlas/BuiltinGlyphs.cpp#L1843-L1846); decisión 3): a 12 puntos, 2 píxeles a 96, 120 e 144 DPI, e 3 a 168 e 192, e Cascadia Mono ten de 1,75 a 3,25 píxeles de tinta, cos bordos suavizados. **O raio** dos arcos, cinco liñas finas, como moito a metade do lado máis curto da cela, coma alí; [`round_rect`](#os-arcos-round_rect) limítao máis.
+2. **As posicións** de cada instrución (`place`): a fracción da cela máis as liñas finas, en píxeles, para o principio e o fin, en horizontal e en vertical.
+3. **O grosor** do trazo: o dunha liña grosa, `HeavyLine`, dúas finas; o das outras formas con trazo, unha. `half` é a súa metade.
+4. **O redondeo**, coma no Windows Terminal ([L1878–L1889](https://github.com/microsoft/terminal/blob/v1.25.3131.0/src/renderer/atlas/BuiltinGlyphs.cpp#L1878-L1889)): as posicións redondéanse ao píxel enteiro máis preto, desde a esquina da cela, así que todas as celas dun tamaño debuxan os mesmos píxeles, coma di o comentario. Pero un trazo vai centrado na súa liña, e o que ten que caer en píxeles enteiros son os seus bordos, e non o seu medio: nos rectángulos baleiros e nos redondeados (`hollow`), e nas liñas rectas, no sentido no que teñen grosor (`line`, cando o principio e o fin están na mesma columna ou na mesma fila), o principio móvese media liña cara a atrás, redondéase e volta, e o fin, media liña cara a adiante. Unha `│` de 2 píxeles nunha cela de 9 ten o medio en 4,5 e o bordo esquerdo en 3,5, que redondea a 4: cobre os píxeles 4 e 5. Os rectángulos cheos e os vértices dos polígonos redondéanse tal cal.
+5. **A forma**:
+   - os rectángulos cheos, con `rect`, cada un coa súa cobertura; `Inverted50`, coma `Filled50`;
+   - as liñas: unha vertical ou unha horizontal, un rectángulo do seu grosor, centrado nela, do principio ao fin, nítido; as outras, as diagonais, con [`stroke`](#as-liñas-quebradas-stroke-e-bounds), suavizadas. Coma no Windows Terminal, que as debuxa con `DrawLine` de Direct2D, cos extremos planos;
+   - o contorno dun rectángulo, catro rectángulos do grosor dunha liña fina: o lado de arriba e o de abaixo, enteiros, coas esquinas, e os dous dos lados, entre eles, sen pisalos;
+   - o contorno redondeado, con [`round_rect`](#os-arcos-round_rect), co raio;
+   - as elipses, con [`ellipse`](#as-elipses-ellipse), co centro e os raios sen redondear, coma di o comentario, coma no Windows Terminal; e os seus contornos, con media liña a cada lado;
+   - os polígonos e as liñas quebradas: os seus vértices, o principio e o fin de cada instrución, agás os que teñen a posición horizontal en `Min`. O Windows Terminal mira se esa posición é 0, o número de `Pos_Min`.
+6. **Ao final**, se as instrucións son dun polígono, coma di a forma da primeira, coma no Windows Terminal: o polígono cheo, con [`polygon`](#os-polígonos-polygon-area_in_pixel-e-clip), ou a liña quebrada, cunha liña fina, con [`stroke`](#as-liñas-quebradas-stroke-e-bounds). Nas táboas, un carácter con polígono non ten outras formas.
+
+- **Unha forma sobre outra**: cada unha suma a súa cobertura á que xa hai ([`add`](#a-cobertura-mask-e-overlap)), coma no Windows Terminal, onde Direct2D as debuxa unha tras outra.
+- **Cortado á cela**: as formas que pasan dos bordos, coma as que van ata `Min` ou `Max`, córtanse neles, porque `rect`, `sample` e `polygon` só miran os píxeles da cela; coma no Windows Terminal, que recorta cada glifo á súa cela (`PushAxisAlignedClip`).
+- **As mesmas posicións, o mesmo grosor e o mesmo redondeo** ca no Windows Terminal, coas contas en `f32` na mesma orde: as liñas e os rectángulos cobren os mesmos píxeles ca alí, e as liñas de dous caracteres veciños, de calquera clase, caen nos mesmos píxeles: unha `┼` continúa a `─` e a `│` sen chanzo. O suavizado das diagonais, dos triángulos, dos arcos e dos semicírculos é o de meiga, e non o de Direct2D; e o raio dos arcos pode ser medio píxel menor (decisión 8).
+
+### Os arcos: `round_rect`
+
+```rust
+fn round_rect(mask: &mut Mask, begin: Point, end: Point, radius: f32, half: f32) {
+    let (cell_width, cell_height) = (mask.width as f32, mask.height as f32);
+    let (left, top) = (begin.0.min(end.0), begin.1.min(end.1));
+    let (right, bottom) = (begin.0.max(end.0), begin.1.max(end.1));
+    let mut radius = radius;
+    for (x, y, rightwards, downwards) in [
+        (left, top, true, true),
+        (right, top, false, true),
+        (left, bottom, true, false),
+        (right, bottom, false, false),
+    ] {
+        if (0.0..=cell_width).contains(&x) && (0.0..=cell_height).contains(&y) {
+            let room_x = if rightwards { cell_width - x } else { x };
+            let room_y = if downwards { cell_height - y } else { y };
+            radius = radius.min(room_x).min(room_y);
+        }
+    }
+    let centre = ((left + right) * 0.5, (top + bottom) * 0.5);
+    let size = ((right - left) * 0.5, (bottom - top) * 0.5);
+    let radius = radius.min(size.0).min(size.1);
+    mask.sample(
+        left - half,
+        top - half,
+        right + half,
+        bottom + half,
+        |x, y| {
+            // How far the point is from the outline: negative inside.
+            let qx = (x - centre.0).abs() - size.0 + radius;
+            let qy = (y - centre.1).abs() - size.1 + radius;
+            let outside = qx.max(0.0).hypot(qy.max(0.0));
+            let distance = outside + qx.max(qy).min(0.0) - radius;
+            distance.abs() <= half
+        },
+    );
+}
+```
+
+**O contorno do rectángulo de `begin` a `end`, coas esquinas redondeadas co raio `radius`, `half` píxeles a cada lado del**, coma di o comentario. As táboas úsano só nos arcos, `╭ ╮ ╯ ╰`, cun rectángulo do que só cae na cela unha esquina, coas súas dúas medias liñas. Paso a paso:
+
+1. **Os lados** do rectángulo, sexa cal sexa a orde do principio e do fin.
+2. **O raio, limitado** (decisión 8): coma di o comentario, para cada esquina que está na cela, o espazo desde ela, o medio da liña, ata os bordos aos que van os seus lados, á dereita e abaixo na de `╭`. O raio é como moito ese espazo, así que a curva remata antes do bordo, e chega a el recta, coma a liña que se xunta con ela alí, a `─` ou a `│` da cela veciña. As esquinas de fóra, en `Min` ou en `Max`, non contan.
+3. **O centro e a metade do tamaño** do rectángulo, e o raio, como moito esa metade.
+4. **As mostras** ([`sample`](#a-cobertura-mask-e-overlap)), desde o rectángulo medrado medio grosor: cada unha está no trazo se a súa distancia ao contorno, negativa dentro, coma di o comentario, é como moito `half`. `qx` e `qy` son o que a mostra pasa, en cada eixe, do rectángulo encollido polo raio; `outside`, a súa distancia a el por fóra; e a distancia ao contorno, esa menos o raio, ou, dentro do rectángulo encollido, a maior das dúas, que é negativa, menos o raio: nos lados, a distancia á súa liña, e nas esquinas, a distancia ao centro do arco menos o raio.
+
+- **Por que o límite.** O Windows Terminal debuxa os arcos con `DrawRoundedRectangle` de Direct2D, co seu raio, sen máis límite ([L1922–L1927](https://github.com/microsoft/terminal/blob/v1.25.3131.0/src/renderer/atlas/BuiltinGlyphs.cpp#L1922-L1927)). Cando a liña non pode ir no medio da cela, coma di o comentario, cun ancho impar e unha liña de 2 píxeles, coma na cela de 9 × 19 a 96 DPI, ou cun ancho par e unha liña impar, o arco de alí aínda vai curvado no bordo, porque o seu centro queda medio píxel fóra da cela: na xunta cunha `─`, o último píxel do arco queda a 231 e 40 de 255 na cela de 9 × 19, e a 215 e 60 na de 6 × 13, onde a liña ten 255 e 0, un pequeno chanzo en cada xunta dun marco `╭──╮`, dos que hai moitos nas TUI de agora, coma Copilot CLI, btop ou lazygit. Co límite, o último píxel do arco queda a 247 e 12 na de 9 × 19, e apártase da liña 20 de 255 como moito, nas máis pequenas, e á vista o arco é medio píxel máis pequeno cando a liña non vai centrada. Na cela de 14 × 28, a de 144 DPI, o raio é o mesmo ca alí, 7.
+- **As partes rectas**, cos bordos en píxeles enteiros, quedan nítidas, porque as 64 mostras dun píxel caen todas dentro ou todas fóra; só o arco se suaviza.
+
+### As elipses: `ellipse`
+
+```rust
+fn ellipse(mask: &mut Mask, centre: Point, radii: (f32, f32), half: Option<f32>) {
+    let grow = half.unwrap_or(0.0);
+    let within = |grow: f32, x: f32, y: f32| {
+        let (rx, ry) = (radii.0 + grow, radii.1 + grow);
+        let (dx, dy) = ((x - centre.0) / rx, (y - centre.1) / ry);
+        // An outline thicker than its ellipse, as in a cell wider than
+        // high, leaves no inside.
+        rx.min(ry) > 0.0 && dx * dx + dy * dy <= 1.0
+    };
+    let (width, height) = (mask.width as f32, mask.height as f32);
+    mask.sample(0.0, 0.0, width, height, |x, y| {
+        within(grow, x, y) && (half.is_none() || !within(-grow, x, y))
+    });
+}
+```
+
+**A elipse centrada en `centre` cos raios `radii`, ou, con `half`, o seu contorno, `half` píxeles a cada lado dela**, coma di o comentario. As táboas úsana só nos semicírculos de powerline, de U+E0B4 a U+E0B7: unha elipse co centro no medio do bordo esquerdo ou do dereito, co ancho da cela e a metade do alto coma raios, da que a cela corta a metade.
+
+- **`within`**: se un punto está dentro da elipse cos raios medrados `grow` píxeles: as súas distancias ao centro, divididas polos raios, á segunda, suman como moito 1. Cun raio que non é positivo, ningún, coma di o comentario: un contorno máis groso ca a súa elipse, coma o dos semicírculos de powerline nunha cela máis ancha ca alta, onde a metade do alto é menos dunha liña fina, non deixa interior, e cobre o mesmo ca o semicírculo cheo. Desde `c6a611a`: ata entón, o interior, cun raio negativo, deixaba un oco fino polo medio deles. Ningunha fonte de meiga dá esas celas.
+- **As mostras**, en toda a cela ([`sample`](#a-cobertura-mask-e-overlap)): dentro da elipse ou, no contorno, dentro da medrada media liña e fóra da encollida media liña. A cela é pequena, e un píxel sen elipse non suma nada. Desde `dfbdfc9`: ata entón, só se mostraba o rectángulo da elipse, con gardas que ningunha cela precisa.
+
+### Os polígonos: `polygon`, `area_in_pixel` e `clip`
+
+```rust
+fn polygon(mask: &mut Mask, corners: &[Point]) {
+    if corners.len() < 3 {
+        return;
+    }
+    let (left, top, right, bottom) = bounds(corners);
+    let (columns, rows) = (
+        mask.span(left, right, mask.width),
+        mask.span(top, bottom, mask.height),
+    );
+    let mut scratch = (Vec::new(), Vec::new());
+    for y in rows {
+        for x in columns.clone() {
+            let area = area_in_pixel(corners, x as f32, y as f32, &mut scratch);
+            if area > 0.0 {
+                mask.add(x, y, area.min(1.0));
+            }
+        }
+    }
+}
+
+fn area_in_pixel(corners: &[Point], x: f32, y: f32, scratch: &mut (Vec<Point>, Vec<Point>)) -> f32 {
+    let (first, second) = scratch;
+    clip(corners, first, |p| p.0 - x);
+    clip(first, second, |p| x + 1.0 - p.0);
+    clip(second, first, |p| p.1 - y);
+    clip(first, second, |p| y + 1.0 - p.1);
+    let mut twice = 0.0;
+    for (index, &(ax, ay)) in second.iter().enumerate() {
+        let (bx, by) = second[(index + 1) % second.len()];
+        twice += ax * by - bx * ay;
+    }
+    (twice * 0.5).abs()
+}
+
+fn clip(corners: &[Point], out: &mut Vec<Point>, inside: impl Fn(Point) -> f32) {
+    out.clear();
+    let Some(&last) = corners.last() else {
+        return;
+    };
+    let (mut previous, mut before) = (last, inside(last));
+    for &corner in corners {
+        let now = inside(corner);
+        if (now >= 0.0) != (before >= 0.0) {
+            // Where the edge crosses the line.
+            let t = before / (before - now);
+            out.push((
+                previous.0 + (corner.0 - previous.0) * t,
+                previous.1 + (corner.1 - previous.1) * t,
+            ));
+        }
+        if now >= 0.0 {
+            out.push(corner);
+        }
+        (previous, before) = (corner, now);
+    }
+}
+```
+
+**`polygon`** enche o polígono de vértices `corners`, que non se cruza consigo mesmo: cada píxel, tanto coma a área exacta del que cobre o polígono, coma di o comentario, así que un polígono e o seu reflexo cobren os seus píxeles igual, coma mira `the_powerline_separators_mirror_each_other` cos de powerline. Son os triángulos de powerline e as cuñas da *legacy computing*, e os contornos das diagonais e dos chevróns ([`stroke`](#as-liñas-quebradas-stroke-e-bounds)). Paso a paso: menos de tres vértices non teñen área; os píxeles do rectángulo que os contén ([`bounds`](#as-liñas-quebradas-stroke-e-bounds)), cortado á cela; e en cada un, a súa área (`area_in_pixel`), como moito 1, súmase á súa cobertura. Os dous vectores de `scratch` sérvenlle a todos os píxeles.
+
+**`area_in_pixel`**: canto cobre o polígono do píxel que vai de (`x`, `y`) a (`x + 1`, `y + 1`), coma di o comentario: o polígono, cortado ao píxel, un lado tras outro, co algoritmo de Sutherland e Hodgman ([Wikipedia](https://en.wikipedia.org/wiki/Sutherland%E2%80%93Hodgman_algorithm)), e a área do que queda, coa fórmula do cordón ([Wikipedia](https://en.wikipedia.org/wiki/Shoelace_formula)): a metade da suma, en cada lado, de `ax * by - bx * ay`, sen signo, que non depende do sentido dos vértices. Catro cortes, polo lado esquerdo do píxel, polo dereito, polo de arriba e polo de abaixo, cada un do vector que deixou o anterior ao outro. Cun polígono cóncavo, coma o das cuñas de U+1FB68 a U+1FB6B, o corte pode deixar bordos sen ancho ao longo dos lados do píxel, coma di o comentario, que non suman área.
+
+**`clip`**: escribe en `out` a parte do polígono `corners` onde `inside` non é negativo, coma di o comentario: a liña onde é 0 corta o polígono. Para cada lado, do vértice de antes a este, se cruza a liña, o punto onde a cruza, coma di o outro comentario, que está a `t` do camiño; e se o vértice está dentro, el. `inside` é a distancia ata un lado do píxel, positiva dentro: `p.0 - x`, á dereita do lado esquerdo.
+
+### As liñas quebradas: `stroke` e `bounds`
+
+```rust
+fn stroke(mask: &mut Mask, points: &[Point], thickness: f32) {
+    let half = thickness * 0.5;
+    let mut path: Vec<Point> = Vec::with_capacity(points.len());
+    for &point in points {
+        if path.last() != Some(&point) {
+            path.push(point);
+        }
+    }
+    if path.len() < 2 {
+        return;
+    }
+    // The normal to the left of each segment, of length 1.
+    let normal = |from: Point, to: Point| {
+        let length = (to.0 - from.0).hypot(to.1 - from.1);
+        (-(to.1 - from.1) / length, (to.0 - from.0) / length)
+    };
+    let offset = |point: Point, (nx, ny): Point, side: f32| {
+        (point.0 + side * nx * half, point.1 + side * ny * half)
+    };
+    let (mut left, mut right) = (Vec::new(), Vec::new());
+    let start = normal(path[0], path[1]);
+    left.push(offset(path[0], start, 1.0));
+    right.push(offset(path[0], start, -1.0));
+    for corner in path.windows(3) {
+        let [a, v, b] = [corner[0], corner[1], corner[2]];
+        let (n1, n2) = (normal(a, v), normal(v, b));
+        // Where the edges of the two segments meet, on each side: along
+        // the line halfway between their normals, as far as the cosine of
+        // the turn, their dot product, says.
+        let cosine = n1.0 * n2.0 + n1.1 * n2.1;
+        let reach = half / (1.0 + cosine);
+        let (along_x, along_y) = ((n1.0 + n2.0) * reach, (n1.1 + n2.1) * reach);
+        left.push((v.0 + along_x, v.1 + along_y));
+        right.push((v.0 - along_x, v.1 - along_y));
+    }
+    let end = normal(path[path.len() - 2], path[path.len() - 1]);
+    left.push(offset(path[path.len() - 1], end, 1.0));
+    right.push(offset(path[path.len() - 1], end, -1.0));
+    left.extend(right.into_iter().rev());
+    polygon(mask, &left);
+}
+
+fn bounds(points: &[Point]) -> (f32, f32, f32, f32) {
+    let mut out = (
+        f32::INFINITY,
+        f32::INFINITY,
+        f32::NEG_INFINITY,
+        f32::NEG_INFINITY,
+    );
+    for &(x, y) in points {
+        out = (out.0.min(x), out.1.min(y), out.2.max(x), out.3.max(y));
+    }
+    out
+}
+```
+
+**`stroke`** traza a liña aberta que pasa por `points`, de `thickness` píxeles, centrada nela, cos extremos planos e as xuntas en punta, coma Direct2D traza un camiño por defecto, coma di o comentario: o polígono do seu contorno, que enche [`polygon`](#os-polígonos-polygon-area_in_pixel-e-clip), coa área exacta de cada píxel. Son as diagonais, de dous puntos, `╱ ╲ ╳` e as barras de powerline, e os chevróns de powerline, U+E0B1 e U+E0B3, de tres. Paso a paso:
+
+1. **Os puntos**, sen os repetidos seguidos; con menos de dous, non hai liña.
+2. **A normal de cada segmento**, de lonxitude 1, coma di o comentario: o segmento xirado un cuarto de volta e dividido pola súa lonxitude.
+3. **Os extremos**: o primeiro punto e o último, movidos media liña a cada lado pola normal do seu segmento, sen pasar deles: planos.
+4. **As xuntas**: en cada punto do medio, onde se cruzan os bordos dos dous segmentos, a cada lado, coma di o comentario: na liña que vai polo medio das dúas normais, tan lonxe coma di o coseno do xiro, o seu produto escalar. A suma das dúas normais apunta polo medio delas, e mide 2 cos(θ/2), se o xiro é θ; multiplicada pola media liña e dividida por 1 + cos θ, que é 2 cos²(θ/2), dá un punto a media liña dividida por cos(θ/2) do vértice: a punta da xunta.
+5. **O contorno**: os puntos dun lado, cara a adiante, e os do outro, cara a atrás.
+
+- **Sen límite nas puntas.** Direct2D corta plana unha xunta cuxa punta quedaría a máis de dez medias liñas do vértice, coma di o comentario; os únicos camiños das táboas, os chevróns, xiran uns 90° nunha cela máis alta ca ancha, coma as das fontes, e a súa punta queda como moito a 1,4 medias liñas do vértice, lonxe diso. Desde `dfbdfc9`: ata entón, `stroke` tiña ese límite, e unha xunta plana para unha liña que volta sobre si mesma, que os chevróns nunca alcanzan; e desde `629dc5d`, o comentario di que é nunha cela máis alta ca ancha, porque nunha moi achatada os chevróns xiran máis. E desde `c6a611a`, o produto escalar das normais súmase enteiro antes de sumarlle o 1, coma antes de `dfbdfc9`: na outra orde, as xuntas dos chevróns movíanse unha unidade na última cifra, e algúns dos seus píxeles, 1 de 255, en celas que as probas non debuxan.
+- **O chevrón da esquerda, máis curto.** A punta de U+E0B1 está media liña dentro do bordo dereito (`P1Sub0_5`), e a de U+E0B3, media liña dentro do esquerdo (`P0Add0_5`). Cunha liña fina impar, as dúas posicións redondéanse lonxe do 0, e a de U+E0B3 queda un píxel máis lonxe do seu bordo: o chevrón que apunta á esquerda é un píxel máis curto ca o da dereita, coma no Windows Terminal.
+
+**`bounds`**: o rectángulo máis pequeno con todos os `points`, coma di o comentario: o mínimo e o máximo de cada coordenada, desde os infinitos.
+
+## `crates/meiga-render/src/builtin/tables.rs`
+
+Desde a subfase 8.2: **as formas de cada carácter que meiga debuxa por si mesmo**, as de [`builtin`](#cratesmeiga-rendersrcbuiltinrs) ([ADR 0053](../adr/0053-os-caracteres-de-caixa-debuxados-por-meiga.md), decisión 5). Copiadas do Windows Terminal v1.25.3131.0, das liñas 139 a 1766 de [`BuiltinGlyphs.cpp`](https://github.com/microsoft/terminal/blob/v1.25.3131.0/src/renderer/atlas/BuiltinGlyphs.cpp#L139-L1766), e traducidas a Rust cun script de Python, instrución a instrución: `Instruction{ Shape_LightLine, Pos_0_1, Pos_1_2, Pos_1_1, Pos_1_2 }` alí é `i(LightLine, P0, P1_2, P1, P1_2)` eiquí ([`Shape`](#as-formas-shape), [`Pos`](#as-posicións-pos) e [`i`](#as-instrucións-instruction-i-e-count)). Teñen as mesmas 644 instrucións ca alí, nos mesmos 325 caracteres, e os mesmos comentarios, cun cambio: o nome de U+257F, que alí di «BOX DRAWINGS HEAVY UP AND LIGHT DOW», e eiquí, coma en Unicode, «… LIGHT DOWN». Unha mostra de cada táboa:
+
+```rust
+//! The shapes of the characters that meiga draws itself (ADR 0053), copied
+//! from Windows Terminal v1.25.3131.0, `src/renderer/atlas/BuiltinGlyphs.cpp`,
+//! lines 139 to 1766: up to four shapes for each character, with
+//! the corners of each one as fractions of the cell, some moved by halves of
+//! the light line.
+//!
+//! Copyright (c) Microsoft Corporation. Licensed under the MIT license (see
+//! THIRD-PARTY-NOTICES.txt).
+
+use super::Pos::*;
+use super::Shape::*;
+use super::{Instruction, i};
+
+#[rustfmt::skip]
+pub(super) static BOX_DRAWING: [&[Instruction]; 160] = [
+    // U+2500 ─ BOX DRAWINGS LIGHT HORIZONTAL
+    &[i(LightLine, P0, P1_2, P1, P1_2)],
+    // U+2501 ━ BOX DRAWINGS HEAVY HORIZONTAL
+    &[i(HeavyLine, P0, P1_2, P1, P1_2)],
+    // U+2502 │ BOX DRAWINGS LIGHT VERTICAL
+    &[i(LightLine, P1_2, P0, P1_2, P1)],
+    // U+2503 ┃ BOX DRAWINGS HEAVY VERTICAL
+    &[i(HeavyLine, P1_2, P0, P1_2, P1)],
+    // U+2504 ┄ BOX DRAWINGS LIGHT TRIPLE DASH HORIZONTAL
+    &[
+        i(LightLine, P0, P1_2, P2_9, P1_2),
+        i(LightLine, P3_9, P1_2, P5_9, P1_2),
+        i(LightLine, P6_9, P1_2, P8_9, P1_2),
+    ],
+    …
+    // U+250C ┌ BOX DRAWINGS LIGHT DOWN AND RIGHT
+    &[
+        i(LightLine, P1_2Sub0_5, P1_2, P1, P1_2),
+        i(LightLine, P1_2, P1_2, P1_2, P1),
+    ],
+    …
+    // U+2554 ╔ BOX DRAWINGS DOUBLE DOWN AND RIGHT
+    &[
+        i(EmptyRect, P1_2Sub1, P1_2Sub1, Max, Max),
+        i(EmptyRect, P1_2Add1, P1_2Add1, Max, Max),
+    ],
+    …
+    // U+256D ╭ BOX DRAWINGS LIGHT ARC DOWN AND RIGHT
+    &[i(RoundRect, P1_2, P1_2, Max, Max)],
+    …
+    // U+2588 █ FULL BLOCK
+    &[i(Filled100, P0, P0, P1, P1)],
+    …
+    // U+2591 ░ LIGHT SHADE
+    &[i(Filled25, P0, P0, P1, P1)],
+    // U+2592 ▒ MEDIUM SHADE
+    &[i(Filled50, P0, P0, P1, P1)],
+    // U+2593 ▓ DARK SHADE
+    &[i(Filled75, P0, P0, P1, P1)],
+    …
+];
+
+#[rustfmt::skip]
+pub(super) static POWERLINE: [&[Instruction]; 16] = [
+    // U+E0B0 Right triangle solid
+    &[
+        i(FilledPath, P0, P0, P1, P1_2),
+        i(FilledPath, P0, P1, Min, Min),
+    ],
+    // U+E0B1 Right triangle line
+    &[
+        i(LinePath, P0, P0, P1Sub0_5, P1_2),
+        i(LinePath, P0, P1, Min, Min),
+    ],
+    …
+    // U+E0B4 Right semi-circle solid
+    &[i(FilledEllipse, P0, P1_2, P1, P1_2)],
+    // U+E0B5 Right semi-circle line
+    &[i(EmptyEllipse, P0, P1_2, P1Sub0_5, P1_2Sub0_5)],
+    …
+];
+
+#[rustfmt::skip]
+pub(super) static LEGACY_COMPUTING: [&[Instruction]; 149] = [
+    // U+1FB00 '🬀' BLOCK SEXTANT-1
+    &[i(Filled100, P0, P0, P1_2, P3_9)],
+    …
+    // U+1FB68 '🭨' UPPER AND RIGHT AND LOWER TRIANGULAR THREE QUARTERS BLOCK
+    &[
+        i(FilledPath, P0, P0, P1, P0),
+        i(FilledPath, P1, P1, P0, P1),
+        i(FilledPath, P1_2, P1_2, Min, Min),
+    ],
+    …
+    // U+1FB90 '🮐' INVERSE MEDIUM SHADE
+    &[i(Inverted50, P0, P0, P1, P1)],
+    …
+    // U+1FB93 [RESERVED]
+    &[], // It has not been assigned a rendition.
+    // U+1FB94 '🮔' LEFT HALF INVERSE MEDIUM SHADE AND RIGHT HALF BLOCK
+    &[
+        i(Inverted50, P0, P0, P1_2, P1),
+        i(Filled100, P1_2, P0, P1, P1),
+    ],
+];
+```
+
+| Táboa | Caracteres | Entradas | Que garda |
+|---|---|---:|---|
+| `BOX_DRAWING` | U+2500–259F | 160 | As 128 caixas: as liñas finas, as grosas e as dobres, cos seus trazos, as súas esquinas e os seus cruces, os arcos e as diagonais; e os 32 bloques: as metades, os oitavos, os tons e os cuartos. |
+| `POWERLINE` | U+E0B0–E0BF | 16 | Os triángulos cheos e de liña, os semicírculos cheos e de liña, os triángulos das esquinas e as barras. |
+| `LEGACY_COMPUTING` | U+1FB00–1FB94 | 149 | Os sextantes, as cuñas, os oitavos e as metades de ton; e U+1FB93, sen formas. |
+| | | 325 | 644 instrucións: 94 caracteres teñen unha, 150 dúas, 70 tres e 10 catro. |
+
+- **O comentario do módulo** di de onde veñen, coa licenza MIT de Microsoft, e como se len: ata catro formas por carácter, coas esquinas de cada unha en fraccións da cela, algunhas desprazadas medias liñas finas. A licenza é a mesma ca a das táboas dos grafemas, que copiou a 8.1 ([Código › meiga-core › `grapheme/tables.rs`](meiga-core.md#cratesmeiga-coresrcgraphemetablesrs)), e desde a 8.2 a nota de terceiros de `meiga.exe` (`THIRD-PARTY-NOTICES.txt`) nomea tamén estas formas ([Código › ferramentas › `about.hbs`](ferramentas.md#toolsabouthbs)).
+- **Os comentarios de cada carácter**: o seu número, o carácter e o seu nome en Unicode, coma no Windows Terminal; os de powerline, da área de uso privado, que Unicode non nomea, cos nomes do Windows Terminal, coma «Right triangle solid»; e os da *legacy computing*, co carácter entre comiñas. Algunhas instrucións levan tamén o seu comentario de alí, coma «Top Horizontal 1/3».
+- **`use`**: as variantes dos dous `enum` de `builtin`, para que as táboas digan `P1_2` e `LightLine`, e non `Pos::P1_2` e `Shape::LightLine`; e `Instruction` e `i`.
+- **Unha porción por carácter** (`&[Instruction]`), coas instrucións que ten, de unha a catro, e non sempre catro, coma no Windows Terminal, onde as que sobran son 0, e o debuxo para na primeira delas. U+1FB93 é unha porción baleira, `&[]`, co comentario de alí: Unicode non lle deu forma. **A lonxitude de cada táboa está no seu tipo**, `160`, `16` e `149`: o compilador comproba que hai unha entrada por carácter, e [`instructions`](#que-debuxa-instructions-draws-e-rasterize) nunca sae delas.
+- **`#[rustfmt::skip]`**: `cargo fmt` non toca as táboas, que quedan cunha instrución por liña, coma alí.
+- **`pub(super) static`**: só as ve `builtin`, e cada táboa está unha soa vez no executábel, coma as de `grapheme`. As instrucións fanse ao compilar, con `i`, que é `const fn`.
+
+## `crates/meiga-render/src/builtin/tests.rs`
+
+Desde a subfase 8.2: **as probas dos caracteres que meiga debuxa por si mesmo**, vinte e tres, nun arquivo aparte, coma as do terminal ([Código › meiga-core › `term/tests.rs`](meiga-core.md#cratesmeiga-coresrctermtestsrs)). É un submódulo de `builtin` (`#[cfg(test)] mod tests;`), así que ve tamén o seu privado: `Mask`, `polygon` e as formas. Non usan ningunha fonte nin ningunha xanela: rasterizan cada carácter en celas de varios tamaños, e miran os seus píxeles. Quince chegaron con `5a7b058`; desde `dfbdfc9`, polo que atopou `cargo mutants`, sete máis, e a dos trazos mira onde empeza e onde remata cada un; desde `c6a611a`, polo que atopou a segunda revisión, a dos semicírculos nunha cela máis ancha ca alta; e desde `629dc5d`, polo que atopou `cargo mutants` despois, a dos arcos mira mostra a mostra.
+
+```rust
+//! The tests of the characters that meiga draws itself.
+
+use super::*;
+
+const SIZES: [(u32, u32); 15] = [
+    (5, 10),
+    (6, 13),
+    (7, 15),
+    (8, 17),
+    (9, 19),
+    (10, 20),
+    (11, 21),
+    (12, 24),
+    (13, 25),
+    (14, 28),
+    (15, 30),
+    (16, 33),
+    (19, 38),
+    (20, 41),
+    (31, 62),
+];
+
+fn sizes() -> impl Iterator<Item = Size> {
+    SIZES
+        .iter()
+        .map(|&(width, height)| Size::new(width, height))
+}
+
+const WIDE: [(u32, u32); 3] = [(24, 9), (30, 12), (40, 13)];
+
+fn all_sizes() -> impl Iterator<Item = Size> {
+    sizes().chain(WIDE.iter().map(|&(width, height)| Size::new(width, height)))
+}
+
+const EDGES: [&str; 128] = [
+    "ll--", // U+2500 ─ BOX DRAWINGS LIGHT HORIZONTAL
+    "hh--", // U+2501 ━ BOX DRAWINGS HEAVY HORIZONTAL
+    "--ll", // U+2502 │ BOX DRAWINGS LIGHT VERTICAL
+    "--hh", // U+2503 ┃ BOX DRAWINGS HEAVY VERTICAL
+    "****", // U+2504 ┄ BOX DRAWINGS LIGHT TRIPLE DASH HORIZONTAL
+    "****", // U+2505 ┅ BOX DRAWINGS HEAVY TRIPLE DASH HORIZONTAL
+    "****", // U+2506 ┆ BOX DRAWINGS LIGHT TRIPLE DASH VERTICAL
+    "****", // U+2507 ┇ BOX DRAWINGS HEAVY TRIPLE DASH VERTICAL
+    "****", // U+2508 ┈ BOX DRAWINGS LIGHT QUADRUPLE DASH HORIZONTAL
+    "****", // U+2509 ┉ BOX DRAWINGS HEAVY QUADRUPLE DASH HORIZONTAL
+    "****", // U+250A ┊ BOX DRAWINGS LIGHT QUADRUPLE DASH VERTICAL
+    "****", // U+250B ┋ BOX DRAWINGS HEAVY QUADRUPLE DASH VERTICAL
+    "-l-l", // U+250C ┌ BOX DRAWINGS LIGHT DOWN AND RIGHT
+    …
+    "ddd-", // U+2569 ╩ BOX DRAWINGS DOUBLE UP AND HORIZONTAL
+    "ddll", // U+256A ╪ BOX DRAWINGS VERTICAL SINGLE AND HORIZONTAL DOUBLE
+    "lldd", // U+256B ╫ BOX DRAWINGS VERTICAL DOUBLE AND HORIZONTAL SINGLE
+    "dddd", // U+256C ╬ BOX DRAWINGS DOUBLE VERTICAL AND HORIZONTAL
+    "-l-l", // U+256D ╭ BOX DRAWINGS LIGHT ARC DOWN AND RIGHT
+    "l--l", // U+256E ╮ BOX DRAWINGS LIGHT ARC DOWN AND LEFT
+    "l-l-", // U+256F ╯ BOX DRAWINGS LIGHT ARC UP AND LEFT
+    "-ll-", // U+2570 ╰ BOX DRAWINGS LIGHT ARC UP AND RIGHT
+    "****", // U+2571 ╱ BOX DRAWINGS LIGHT DIAGONAL UPPER RIGHT TO LOWER LEFT
+    "****", // U+2572 ╲ BOX DRAWINGS LIGHT DIAGONAL UPPER LEFT TO LOWER RIGHT
+    "****", // U+2573 ╳ BOX DRAWINGS LIGHT DIAGONAL CROSS
+    "l---", // U+2574 ╴ BOX DRAWINGS LIGHT LEFT
+    "--l-", // U+2575 ╵ BOX DRAWINGS LIGHT UP
+    "-l--", // U+2576 ╶ BOX DRAWINGS LIGHT RIGHT
+    "---l", // U+2577 ╷ BOX DRAWINGS LIGHT DOWN
+    "h---", // U+2578 ╸ BOX DRAWINGS HEAVY LEFT
+    "--h-", // U+2579 ╹ BOX DRAWINGS HEAVY UP
+    "-h--", // U+257A ╺ BOX DRAWINGS HEAVY RIGHT
+    "---h", // U+257B ╻ BOX DRAWINGS HEAVY DOWN
+    "lh--", // U+257C ╼ BOX DRAWINGS LIGHT LEFT AND HEAVY RIGHT
+    "--lh", // U+257D ╽ BOX DRAWINGS LIGHT UP AND HEAVY DOWN
+    "hl--", // U+257E ╾ BOX DRAWINGS HEAVY LEFT AND LIGHT RIGHT
+    "--hl", // U+257F ╿ BOX DRAWINGS HEAVY UP AND LIGHT DOWN
+];
+```
+
+- **`SIZES`**: as celas da fonte de meiga ás escalas e aos zooms de sempre, e outras de lados pares e impares, desde o zoom máis pequeno ata un grande, coma di o comentario: quince, de 5 × 10 a 31 × 62, entre elas as de Cascadia Mono a 12 puntos, 9 × 19, 12 × 24, 14 × 28, 16 × 33 e 19 × 38, a 96, 120, 144, 168 e 192 DPI. `sizes` dáas coma `Size`.
+- **`WIDE`**: celas máis anchas ca altas, que ningunha fonte de meiga dá, onde é o alto, e non o ancho, o que limita os arcos, coma di o comentario; nelas, as liñas grosas e as dobres non caben entre os bordos de arriba e de abaixo. Só as usa a proba dos arcos, con `all_sizes`, as quince e estas tres.
+- **`EDGES`**: o que chega a cada bordo dos 128 caracteres de caixa, de U+2500 a U+257F, na orde esquerda, dereita, arriba e abaixo: nada (`-`), unha liña fina (`l`), unha grosa (`h`) ou unha dobre (`d`); ou `*` nos trazos e nas diagonais, que miran outras probas. Coma di o comentario, saen dos nomes dos caracteres en Unicode, sacados con `unicodedata`, o módulo de Python cos datos de Unicode, e non das formas do Windows Terminal: `┍`, «DOWN LIGHT AND RIGHT HEAVY», é `-h-l`, unha liña grosa á dereita e unha fina abaixo.
+- **As axudas**: `coverage`, a cobertura dun carácter nunha cela, que ten que debuxar; `column` e `row`, unha columna dela, desde arriba, ou unha fila, desde a esquerda; `mirrored` e `flipped`, a mesma cobertura nun espello, da dereita á esquerda, ou do revés; `close`, se dúas coberturas se diferencian en `by` como moito en cada píxel; `spans`, os tramos con tinta dunha liña, onde empeza e onde remata cada un; `drawn`, os 324 caracteres; `light`, a liña fina dunha cela, coma en `draw`; e `at`, unha posición da cela, unha fracción do seu tamaño, redondeada coma as formas. Máis abaixo, `assert_partition`, que cada píxel da cela o cobre enteiro un só dos caracteres; `mask` e `bytes`, unha máscara sen tinta, e a súa cobertura en bytes, coma a escribe `rasterize`; e `components`, cantas liñas separadas ten unha cobertura: os píxeles con polo menos a metade da tinta, xuntos polos lados.
+
+| Proba | Que comproba |
+|---|---|
+| `meiga_draws_the_box_drawing_powerline_and_legacy_computing_characters` | Os rangos (decisión 1): meiga debuxa cada carácter de U+2500 a U+259F, de U+E0B0 a U+E0BF e de U+1FB00 a U+1FB94, menos U+1FB93; e non os seus veciños, U+24FF, U+25A0, U+E0AF, U+E0C0, U+1FAFF e U+1FB95, nin `a` nin o espazo; nin, coma di o comentario, o braille, U+2800 e U+28FF, nin as iconas de powerline, U+E0A0 e U+E0A3, que son da fonte. `drawn` dá `COUNT`, 324. |
+| `every_character_has_ink_in_its_cell_at_every_size` | Os 324, nas quince celas, teñen tinta. Agás, coma di o comentario, os oitavos verticais do segundo ao sétimo, de U+1FB70 a U+1FB75, nas celas de menos de 8 píxeles de ancho, onde un oitavo pode redondear a ningún píxel, coma no Windows Terminal. |
+| `what_meiga_does_not_draw_or_does_not_fit_writes_nothing` | Nunha cela de 9 × 19, `a` e U+1FB93 dan `false`; e `█` tamén, cunha cobertura dunha fila menos ca a cela, coma di o comentario, ou nunha cela de 0 × 19. As dúas coberturas quedan coma estaban, a 7. |
+| `the_lines_are_a_sixth_of_the_cell_thick_on_whole_pixels` | Nas quince celas, `─` ten enteiras as filas da liña fina, desde o medio menos media liña, redondeado, e ningún outro píxel con tinta; e `━`, as do dobre. `│` e `┃`, as columnas enteiras do mesmo xeito. |
+| `every_box_drawing_character_meets_its_neighbours_with_the_lines_that_its_name_says` | **A máis forte.** Nas quince celas, os catro bordos de cada carácter de caixa de `EDGES`, agás os trazos e as diagonais: a columna da esquerda e a da dereita son, píxel a píxel, as da `─`, a `━` ou a `═` que din os seus nomes, ou baleiras; e a fila de arriba e a de abaixo, as da `│`, a `┃` ou a `║`. Así cada carácter continúa as liñas dos seus veciños, de calquera clase, sen oco nin chanzo. Os arcos, coma di o comentario, rematan a súa curva recta no bordo: no último píxel, a curva aínda se aparta un pouco da liña, como moito 20 de 255, na cela máis pequena. |
+| `the_box_drawing_lines_and_the_blocks_are_sharp` | Nas quince celas, cada píxel dos caracteres de U+2500 a U+259F ten toda a tinta ou ningunha, agás nos arcos e nas diagonais, suavizados, e nos tons, lisos, coma di o comentario. |
+| `the_dashes_are_where_windows_terminal_puts_them` | Os trazos triplos, `┄ ┅ ┆ ┇`, os cuádruplos, `┈ ┉ ┊ ┋`, e os dobres, `╌ ╍ ╎ ╏`: na fila ou na columna do medio da súa liña, os tramos con tinta empezan e rematan onde os pon o Windows Terminal, nos novenos, nos doceavos e nos sextos da cela, redondeados. Coma di o comentario, só nas celas de polo menos 12 píxeles de ancho, onde cabe un píxel enteiro entre dous trazos. Así desde `dfbdfc9`: ata entón, contaba os tramos, e miraba que o primeiro empezase no bordo. |
+| `the_diagonals_go_from_corner_to_corner` | `╱` ten polo menos a metade da tinta nas esquinas de abaixo á esquerda e de arriba á dereita, e ningunha nas outras dúas; `╲`, ao revés, e é o reflexo de `╱`; e `╳` cobre cada píxel polo menos coma a maior das dúas. |
+| `the_halves_the_quarters_and_the_eighths_of_a_block_share_their_edges` | Cada píxel da cela, cuberto enteiro por un só dos caracteres (`assert_partition`): a metade de arriba e a de abaixo, `▀ ▄`, e a esquerda e a dereita, `▌ ▐`; un oitavo e os outros sete, nos dous sentidos, coma di o comentario, `▔ ▇`, `▕ ▉`, e `▏` e U+1FB8B, e un cuarto e os outros tres, `▂` e U+1FB85; os catro cuartos, `▘ ▝ ▖ ▗`; e os oito oitavos verticais, de `▏` a `▕`, e os oito horizontais, de `▔` a `▁`. E os bloques de abaixo, de `▁` a `█`, medran desde abaixo, cada un con máis filas enteiras ca o anterior, agás nas celas de menos de 8 píxeles de alto, ata encher a cela. |
+| `the_quadrants_together_are_the_union_of_their_parts` | Os caracteres de varios cuartos, `▙ ▚ ▛ ▜ ▞ ▟`, e `█`, son exactamente a unión dos seus cuartos, píxel a píxel. |
+| `the_sextants_are_the_parts_of_a_grid_of_two_by_three` | Os 60 sextantes, de U+1FB00 a U+1FB3B, na orde de Unicode, cada un unha combinación das seis partes dunha grella de dúas columnas, partidas no medio, e tres filas, partidas nos tercios, redondeados: cada píxel ten toda a tinta se está nunha das súas partes, e ningunha se non. Coma di o comentario, os seus números en Unicode saltan as metades esquerda e dereita, que son U+258C e U+2590. |
+| `the_shades_are_uniform_and_mix_a_quarter_a_half_or_three_quarters` | `░`, `▒` e `▓` teñen en toda a cela 64, 128 e 191 de 255; U+1FB90, o ton medio inverso, 128; U+1FB91, a metade de arriba enteira e a de abaixo a 128; e U+1FB8C, coma di o comentario, a metade esquerda a 128 e a dereita baleira. |
+| `the_powerline_triangles_and_half_circles_reach_the_edges_of_the_cell` | U+E0B0, o triángulo, e U+E0B4, o semicírculo, cobren todo o bordo esquerdo, con polo menos 192 de 255, agás as esquinas suavizadas do triángulo; teñen tinta no medio do bordo dereito, a punta ou o extremo redondo; e ningunha nas esquinas do dereito. Os de liña, U+E0B1 e U+E0B5, tocan as esquinas do bordo esquerdo e o medio do dereito, e deixan baleiro o medio do esquerdo. |
+| `the_powerline_separators_mirror_each_other` | Cada separador de powerline é o reflexo do da outra dirección, cunha diferenza de 1 de 255 como moito: os triángulos, os semicírculos, cheos e de liña, os triángulos das esquinas e as barras; e os das esquinas son tamén os de enriba, do revés. Coma di o comentario, a punta dos triángulos de liña está media liña dentro do bordo, redondeada lonxe do 0, coma no Windows Terminal: cunha liña fina impar, o que apunta á esquerda é un píxel máis curto, e non se compara. Nas celas de alto par, onde o medio cae entre dúas filas, coma di o outro, os oito primeiros son simétricos de arriba abaixo; e as dúas barras de cada clase, U+E0B9 e U+E0BF, e U+E0BB e U+E0BD, son iguais. |
+| `an_outline_thicker_than_its_half_circle_fills_it` | Desde `c6a611a`. Nas celas de 40 × 13 e de 30 × 9, onde a metade do alto é menos dunha liña fina, coma di o comentario, os semicírculos de liña, U+E0B5 e U+E0B7, cobren exactamente o mesmo ca os cheos, U+E0B4 e U+E0B6: non lles queda interior. |
+| `the_powerline_corners_fill_half_the_cell` | Os triángulos das esquinas, U+E0B8, U+E0BA, U+E0BC e U+E0BE: a súa esquina chea, enteira, e a oposta, baleira; e a súa tinta, a metade da da cela chea, cunha diferenza do 5 % da cela como moito. |
+| `a_shape_covers_what_is_below_it_as_direct2d_draws_one_over_another` | Desde `dfbdfc9`. Nun píxel, dúas formas ao 50 % dan o 75 % (`add`), e unha enteira, o 100 %. |
+| `a_rectangle_covers_the_exact_part_of_each_pixel` | Desde `dfbdfc9`. Un rectángulo ao 50 % desde o medio do primeiro píxel ata un cuarto do terceiro, coma di o comentario, cobre 0,25, 0,5 e 0,125; e outro, coas esquinas ao revés e fóra da cela, córtase a ela: a metade de cada píxel dunha cela de 2 × 2. |
+| `a_polygon_covers_the_exact_area_of_each_pixel_also_when_concave` | Desde `dfbdfc9`. A metade dun cadrado de 2 × 2 píxeles, un triángulo, cobre 1, 0,5, 0,5 e 0; e un cadrado de 3 × 3 cunha fenda desde o seu bordo esquerdo ata o seu medio, coma U+1FB68, coma di o comentario, 0,5, 1 e 1, 0, 0,75 e 1, e 0,5, 1 e 1, a menos dunha millonésima. |
+| `the_outlined_triangles_of_powerline_are_lines_with_pointed_joins` | Desde `dfbdfc9`. U+E0B1 e U+E0B3, nas quince celas, contra un contorno resolto á parte, coma din os comentarios: o camiño vai da punta, media liña dentro dun bordo, ás dúas esquinas do outro; o contorno son as liñas a media liña de cada segmento, ata onde se cruzan as de cada lado, enchido con `polygon`; e a cobertura de cada chevrón é a del, cunha diferenza de 1 de 255 como moito. |
+| `the_arcs_are_quarters_of_a_circle_that_end_straight_on_the_edges` | Desde `dfbdfc9`. Os catro arcos, nas quince celas e nas tres máis anchas ca altas: a esquina, onde están as liñas, redondeadas nos seus bordos coma as liñas, e o raio do Windows Terminal, como moito o espazo ata os bordos, coma din os comentarios, dan o centro do arco. En cada píxel enteiro dentro do cuarto do círculo, entre a esquina e o centro, onde a liña é o círculo e nada máis, a cobertura é exactamente a das súas 8 × 8 mostras, no medio dos seus cadrados, que están como moito a media liña do círculo; e cada arco ten algún píxel así. Desde `629dc5d`: ata entón, miraba o medio de cada píxel, cunhas marxes de tres cuartos de píxel, coas que non se notaba un raio medio píxel distinto, coma o da metade do lado da cela, o límite do Windows Terminal, ou o do espazo por debaixo dunha esquina nunha cela máis ancha ca alta, coma atopou `cargo mutants`. As mostras nunca caen no bordo da liña, así que a conta non depende do redondeo. |
+| `the_double_lines_keep_their_gap_in_their_corners_and_crosses` | Desde `dfbdfc9`. As 29 liñas dobres, de U+2550 a U+256C, nas quince celas: cantas liñas separadas ten cada unha (`components`), coma di o comentario, porque unha liña sinxela que cruza unha dobre xunta as súas dúas liñas: `═` e `║`, 2; `╔`, 2; `╠`, 3; `╬`, 4; e `╪` e `╫`, 1. |
+| `the_corners_are_their_two_half_lines_and_the_square_where_they_meet` | Desde `dfbdfc9`. As dezaseis esquinas de liñas finas e grosas, de U+250C a U+251B, nas quince celas: cada píxel ten a maior das coberturas das súas dúas medias liñas, desde o bordo ata o medio, coma di o comentario, de `╴ ╶ ╵ ╷ ╸ ╺ ╹ ╻`, e do cadrado onde se cruzan as súas liñas enteiras, a menor das coberturas das dúas. |
+
 ## `crates/meiga-render/src/glyphs.rs`
 
-As cachés de glifos: os píxeles de cada glifo, rasterizado unha vez, en *slots* do tamaño dunha cela ([ADR 0010](../adr/0010-texto-con-directwrite.md)). Desde a subfase 1.6, a mesma caché garda os glifos de todos os estilos, co estilo na clave de cada un. Desde a 8.1, a caché é xenérica no píxel, coma di o comentario do módulo ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md)): [`Font`](#font-e-blending) ten dúas, unha cos glifos de texto, cun byte de cobertura por píxel, e outra cos glifos en cor, con catro; e a clave dun glifo leva o número do grafema da súa cela, e non o seu carácter.
+As cachés de glifos: os píxeles de cada glifo, rasterizado unha vez, en *slots* do tamaño dunha cela ([ADR 0010](../adr/0010-texto-con-directwrite.md)). Desde a subfase 1.6, a mesma caché garda os glifos de todos os estilos, co estilo na clave de cada un. Desde a 8.1, a caché é xenérica no píxel, coma di o comentario do módulo ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md)): [`Font`](#font-e-blending) ten dúas, unha cos glifos de texto, cun byte de cobertura por píxel, e outra cos glifos en cor, con catro; e a clave dun glifo leva o número do grafema da súa cela, e non o seu carácter. Desde a 8.2, `Font` ten unha terceira, tamén cun byte, para os caracteres que debuxa meiga por si mesmo ([`builtin.rs`](#cratesmeiga-rendersrcbuiltinrs)).
 
 ### `GlyphCache`
 
@@ -1666,13 +2594,13 @@ impl<P: Copy + Default + PartialEq> GlyphCache<P> { … }
 | `pixels` | Os píxeles de todos os *slots*, un tras outro, nun só bloque de memoria. Ata a 7.3 chamábase `coverage`, e eran bytes de cobertura. |
 | `slots` | De cada *slot*: a clave do glifo que ten, o rectángulo con tinta e a marca do reloxo. |
 | `index` | O *slot* de cada glifo, pola súa clave, desde a 8.1 un `u64`. |
-| `capacity` | Cantos *slots* pode ter como moito: `CAPACITY` ou `COLOUR_CAPACITY`, salvo nas probas, e polo menos 2, as dúas metades dun grafema ancho. |
+| `capacity` | Cantos *slots* pode ter como moito: `CAPACITY`, `COLOUR_CAPACITY` ou, desde a 8.2, `builtin::COUNT`, salvo nas probas, e polo menos 2, as dúas metades dun grafema ancho. |
 | `hand` | A agulla do reloxo: o seguinte *slot* que mira cando a caché está chea. |
 
-- **`P`, o píxel**, desde a subfase 8.1, coma di o comentario de `GlyphCache`: un byte de cobertura (`u8`), nos glifos de texto, que toman a cor do texto ao debuxarse ([`draw_coverage`](#draw_coverage)); ou un píxel `0xAARRGGBB` premultiplicado (`u32`), nos glifos en cor ([`draw_colour`](#draw_colour-e-draw_glyph)). A caché copia os píxeles (`Copy`), enche cun píxel sen tinta, `P::default()`, o 0 dos dous, os *slots* novos e os que reutiliza, e compara con el cada píxel (`PartialEq`) para saber onde hai tinta. O código é o mesmo para os dous tipos: o compilador fai unha copia para cada un.
+- **`P`, o píxel**, desde a subfase 8.1, coma di o comentario de `GlyphCache`: un byte de cobertura (`u8`), nos glifos de texto, que toman a cor do texto ao debuxarse ([`draw_coverage`](#draw_coverage)), e, desde a 8.2, nos que debuxa meiga; ou un píxel `0xAARRGGBB` premultiplicado (`u32`), nos glifos en cor ([`draw_colour`](#draw_colour-e-draw_glyph)). A caché copia os píxeles (`Copy`), enche cun píxel sen tinta, `P::default()`, o 0 dos dous, os *slots* novos e os que reutiliza, e compara con el cada píxel (`PartialEq`) para saber onde hai tinta. O código é o mesmo para os dous tipos: o compilador fai unha copia para cada un.
 - **`Glyph`** é o que se debuxa dun glifo: os píxeles do seu *slot*, `pixels`, e non `coverage` desde a 8.1, e o seu rectángulo con tinta.
 - **`SlotId`** é o número dun *slot*. Vale ata a seguinte inserción, que pode darlle o *slot* a outro glifo: por iso [`Font`](#font-e-blending) o usa no momento.
-- **A memoria** medra con cada glifo novo, ata `CAPACITY` *slots* na caché dos glifos de texto: con celas de 14 × 28 píxeles (150 %), 1,6 MB como moito. Unha pantalla dun terminal usa uns poucos centos de glifos distintos, moitos menos ca celas. **`COLOUR_CAPACITY`**, desde a 8.1, son os da caché dos glifos en cor, dous por emoji: 1024, de catro bytes por píxel, así que tamén 1,6 MB como moito ao 150 %, coma di o seu comentario. Unha pantalla mostra uns poucos emoji distintos.
+- **A memoria** medra con cada glifo novo, ata `CAPACITY` *slots* na caché dos glifos de texto: con celas de 14 × 28 píxeles (150 %), 1,6 MB como moito. Unha pantalla dun terminal usa uns poucos centos de glifos distintos, moitos menos ca celas. **`COLOUR_CAPACITY`**, desde a 8.1, son os da caché dos glifos en cor, dous por emoji: 1024, de catro bytes por píxel, así que tamén 1,6 MB como moito ao 150 %, coma di o seu comentario. Unha pantalla mostra uns poucos emoji distintos. Desde a 8.2, a caché dos caracteres que debuxa meiga ten `builtin::COUNT` *slots*, 324, un byte por píxel: como moito, menos da duodécima parte da dos glifos de texto.
 
 ```rust
 pub fn find(&mut self, glyph: CellChar, style: u8) -> Option<SlotId> {
@@ -1753,7 +2681,7 @@ fn key(glyph: CellChar, style: u8) -> u64 {
 - `return 0` sae da función desde dentro do `match`, coa clave dunha cela en branco. As outras dan o grafema e a súa parte, que se xuntan co estilo ao final.
 - **Un número, e non unha tupla.** Xuntar as tres cousas nun número mantén a clave en 8 bytes, no índice e en cada *slot*, e o seu *hash* nunha soa multiplicación. Ata a 7.3, coa clave do carácter, que cabía en 25 bits, era un `u32`, de 4 bytes.
 
-**Unha soa caché para todos os estilos.** As fontes dos catro estilos teñen a mesma cela ([`styled`](#typeface)), así que os seus glifos caben nos mesmos *slots*. Con catro cachés, o límite de memoria sería catro veces maior, e cada unha substituiría os seus glifos sen ver os das outras. Cunha, os `CAPACITY` *slots* son para todos, e cando se enche sae un glifo que non se usou ultimamente, sexa do estilo que sexa: unha pantalla con moito texto en negra garda máis glifos negros. Desde a 8.1 hai dúas, pero non por estilo: unha para os glifos de texto e outra para os de cor, cuxos píxeles ocupan catro veces máis; cada unha garda os de todos os estilos.
+**Unha soa caché para todos os estilos.** As fontes dos catro estilos teñen a mesma cela ([`styled`](#typeface)), así que os seus glifos caben nos mesmos *slots*. Con catro cachés, o límite de memoria sería catro veces maior, e cada unha substituiría os seus glifos sen ver os das outras. Cunha, os `CAPACITY` *slots* son para todos, e cando se enche sae un glifo que non se usou ultimamente, sexa do estilo que sexa: unha pantalla con moito texto en negra garda máis glifos negros. Desde a 8.1 hai dúas, pero non por estilo: unha para os glifos de texto e outra para os de cor, cuxos píxeles ocupan catro veces máis; cada unha garda os de todos os estilos. Desde a 8.2, tres: a dos caracteres que debuxa meiga garda cada un unha vez, co estilo 0, porque a súa forma é a mesma en todos, e ten sitio para todos, así que nunca bota ningún nin quita sitio aos glifos de texto.
 
 ```rust
 struct KeyHasher(u64);
@@ -1786,7 +2714,7 @@ Desde a subfase 8.1, as probas din o píxel das súas cachés, `GlyphCache::<u8>
 
 ## `crates/meiga-render/src/text.rs`
 
-O texto en celas: os glifos dunha fonte, rasterizados a primeira vez que se debuxan, e debuxados no lenzo coas cores de cada cela. Desde a subfase 1.6, tamén en negra, en cursiva e en negra cursiva. Desde a 8.1, o grafema enteiro de cada cela, e os emoji, nas súas propias cores, coma di o comentario do módulo ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md)).
+O texto en celas: os glifos dunha fonte, rasterizados a primeira vez que se debuxan, e debuxados no lenzo coas cores de cada cela. Desde a subfase 1.6, tamén en negra, en cursiva e en negra cursiva. Desde a 8.1, o grafema enteiro de cada cela, e os emoji, nas súas propias cores, coma di o comentario do módulo ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md)). Desde a 8.2, os caracteres de caixa, os bloques e os de powerline, que debuxa meiga por si mesmo, tamén coma di o comentario do módulo ([ADR 0053](../adr/0053-os-caracteres-de-caixa-debuxados-por-meiga.md)): cada un nunha caché propia, igual en todos os estilos, e mesturado co fondo en proporción á súa cobertura.
 
 ### `FontStyle` e `Face`
 
@@ -1822,7 +2750,16 @@ Os estilos da fonte, desde a subfase 1.6: a negra e a cursiva debúxanse coas fo
 ### `Font` e `BLENDING`
 
 ```rust
-pub const BLENDING: Blending = Blending { gamma: 1.5, contrast: 0.5 };
+pub const BLENDING: Blending = Blending {
+    gamma: 1.5,
+    contrast: 0.5,
+};
+
+const LINEAR: Blending = Blending {
+    gamma: 1.0,
+    contrast: 0.0,
+};
+
 const SHADES: usize = 64;
 
 pub struct Font {
@@ -1830,9 +2767,11 @@ pub struct Font {
     styled: [Face; 3],
     glyphs: GlyphCache<u8>,
     colours: GlyphCache<u32>,
+    builtin: GlyphCache<u8>,
     wide: Vec<u8>,
     wide_colour: Vec<u32>,
     shades: Vec<(Rgb, Rgb, Box<Shades>)>,
+    linear: Vec<(Rgb, Rgb, Box<Shades>)>,
     blending: Blending,
 }
 ```
@@ -1840,11 +2779,13 @@ pub struct Font {
 Unha fonte para as celas dunha grella, a un tamaño e a un DPI, nos catro estilos, coas súas cachés de glifos. É o que usa o resto de meiga para debuxar texto.
 
 - **`BLENDING`**: o gamma e o contraste do texto, ata que a subfase 8.3 os faga configurábeis. Con eles, unha liña de Cascadia Mono ao 150 % ten a mesma tinta ca no Windows Terminal, cunha diferenza menor do 0,5 % ([Tecnoloxías › Mesturar o texto co fondo](../tecnoloxias.md#30-mesturar-o-texto-co-fondo-gamma-e-contraste)).
+- **`LINEAR`**, desde a subfase 8.2: como se mesturan co fondo os caracteres que debuxa meiga, coma di o comentario: en proporción á súa cobertura, co gamma 1 e sen contraste, coma os debuxa o Windows Terminal, así que un ton medio, `▒`, queda xusto na metade entre as dúas cores ([ADR 0053](../adr/0053-os-caracteres-de-caixa-debuxados-por-meiga.md), decisións 4 e 5). Co `BLENDING` do texto, a metade da cobertura daría outra cor. Coma `SHADES`, é privada.
 - **`regular` e `styled`**: a fonte normal e, desde a subfase 1.6, as dos outros tres estilos, na orde de `index`: a negra, a cursiva e a negra cursiva. `Font::new` só crea a normal; as outras créanse a primeira vez que se debuxa unha fila no seu estilo (`typeface_for`, máis abaixo). Así, o arranque crea unha soa fonte, e un programa que nunca usa a cursiva nunca a crea.
 - **`glyphs` e `colours`**: as cachés dos glifos de todos os estilos, co estilo na clave ([`GlyphCache`](#glyphcache)). `glyphs`, a dos glifos de texto, en grises, que toman a cor do texto, ten `CAPACITY` *slots*; e `colours`, desde a subfase 8.1, a dos glifos en cor, cos seus píxeles, `COLOUR_CAPACITY`. `Font::new` créaas baleiras, coa cela da fonte normal.
+- **`builtin`**, desde a 8.2: a caché dos caracteres que debuxa meiga ([`builtin.rs`](#cratesmeiga-rendersrcbuiltinrs)), os mesmos en todos os estilos, coma di o comentario, cun byte de cobertura, coma a dos glifos de texto, e con sitio para todos, `builtin::COUNT`, así que cada un se rasteriza unha vez, e nunca sae nin bota glifos de texto. `Font::new` créaa baleira, tamén coa cela da fonte normal.
 - `wide` e `wide_colour`: os búferes para as dúas celas dun grafema ancho, que se rasterizan xuntas, en grises e, desde a 8.1, en cor, coma di o comentario. Reutilízanse.
-- `shades`: as táboas de tons dos últimos 64 pares de cores (`SHADES`), a máis recente ao final. Unha pantalla dun terminal usa poucos pares; se hai máis, o máis antigo calcúlase de novo cando volta. Cada táboa ocupa 1 KB, nunha `Box`, e o vector só move punteiros.
-- `new`, `family`, `cell`, `decorations` e `cached_glyphs` crean a fonte, e dan a familia atopada, o tamaño da cela, onde van o subliñado e o riscado ([`Decorations`](#line-e-decorations)) e cantos glifos hai nas cachés, de todos os estilos, desde a 8.1 nas dúas. A familia, a cela e as liñas son as da fonte normal, que comparten os outros estilos: o subliñado dunha liña vai á mesma altura no texto normal e no negro.
+- `shades` e `linear`: as táboas de tons dos últimos 64 pares de cores (`SHADES`), a máis recente ao final, coma di o comentario: as do texto e, desde a 8.2, as dos caracteres que debuxa meiga, coa mestura lineal. Unha pantalla dun terminal usa poucos pares; se hai máis, o máis antigo calcúlase de novo cando volta. Cada táboa ocupa 1 KB, nunha `Box`, e o vector só move punteiros.
+- `new`, `family`, `cell`, `decorations` e `cached_glyphs` crean a fonte, e dan a familia atopada, o tamaño da cela, onde van o subliñado e o riscado ([`Decorations`](#line-e-decorations)) e cantos glifos hai nas cachés, de todos os estilos, desde a 8.1 nas dúas, e desde a 8.2 tamén na dos caracteres que debuxa meiga, coma di o comentario. A familia, a cela e as liñas son as da fonte normal, que comparten os outros estilos: o subliñado dunha liña vai á mesma altura no texto normal e no negro.
 
 ```rust
 pub fn draw(
@@ -1857,9 +2798,11 @@ pub fn draw(
     background: Rgb,
 ) {
     let cell = self.cell();
-    let (Ok(count), Ok(width), Ok(height)) =
-        (i32::try_from(cells.len()), i32::try_from(cell.width), i32::try_from(cell.height))
-    else {
+    let (Ok(count), Ok(width), Ok(height)) = (
+        i32::try_from(cells.len()),
+        i32::try_from(cell.width),
+        i32::try_from(cell.height),
+    ) else {
         return;
     };
     let row = Rect::new(
@@ -1873,26 +2816,69 @@ pub fn draw(
         return;
     }
     canvas.fill(visible, background);
+
+    // The cells that the visible part touches. `visible` is inside the
+    // row, so the divisions are not negative.
     let first = ((visible.left - at.x) / width) as usize;
     let last = ((visible.right - 1 - at.x) / width) as usize;
-    let Self { regular, styled, glyphs, colours, wide, wide_colour, shades, blending } = self;
+    let Self {
+        regular,
+        styled,
+        glyphs,
+        colours,
+        builtin,
+        wide,
+        wide_colour,
+        shades,
+        linear,
+        blending,
+    } = self;
     let (typeface, style) = typeface_for(regular, styled, style);
-    let shades = shades_for(shades, text, background, *blending);
-    let mut caches = Caches { glyphs, colours, wide, wide_colour };
+    // The shades of the text, and of the characters that meiga draws
+    // itself, the first time that the row has one of each.
+    let (mut text_index, mut linear_index) = (None, None);
+    let mut caches = Caches {
+        glyphs,
+        colours,
+        builtin,
+        wide,
+        wide_colour,
+    };
     for (index, &c) in cells.iter().enumerate().take(last + 1).skip(first) {
         let Some(slot) = slot(&mut caches, typeface, style, c) else {
             continue;
         };
+        // `index` is less than `count`, which fits in an i32.
         let x = at.x.saturating_add(width.saturating_mul(index as i32));
         let at = Point::new(x, at.y);
         match slot {
             Slot::Grey(slot) => {
+                let index = *text_index
+                    .get_or_insert_with(|| shades_index(shades, text, background, *blending));
                 let glyph = caches.glyphs.glyph(slot);
-                canvas.draw_coverage(at, glyph.pixels, cell.width as usize, glyph.ink, shades);
+                canvas.draw_coverage(
+                    at,
+                    glyph.pixels,
+                    cell.width as usize,
+                    glyph.ink,
+                    &shades[index].2,
+                );
             }
             Slot::Colour(slot) => {
                 let glyph = caches.colours.glyph(slot);
                 canvas.draw_colour(at, glyph.pixels, cell.width as usize, glyph.ink);
+            }
+            Slot::Builtin(slot) => {
+                let index = *linear_index
+                    .get_or_insert_with(|| shades_index(linear, text, background, LINEAR));
+                let glyph = caches.builtin.glyph(slot);
+                canvas.draw_coverage(
+                    at,
+                    glyph.pixels,
+                    cell.width as usize,
+                    glyph.ink,
+                    &linear[index].2,
+                );
             }
         }
     }
@@ -1903,21 +2889,23 @@ pub fn draw(
 
 1. **A parte visíbel:** o rectángulo da fila, recortado polo `clip` do lenzo. Se non se ve nada, non fai nada máis: nin sequera busca os glifos.
 2. **O fondo** de toda a parte visíbel, dunha vez.
-3. **As celas que toca a parte visíbel**, da primeira (`first`) á última (`last`): só esas buscan o seu glifo e debuxan a súa tinta. Así, un fotograma que cambia unha cela non toca as demais da fila, e un glifo que non se ve nin se rasteriza.
+3. **As celas que toca a parte visíbel**, da primeira (`first`) á última (`last`), coma di o comentario: só esas buscan o seu glifo e debuxan a súa tinta. Así, un fotograma que cambia unha cela non toca as demais da fila, e un glifo que non se ve nin se rasteriza.
 4. **A fonte do estilo** (`typeface_for`), que se crea a primeira vez que se usa, e o número co que os seus glifos van nas cachés.
-5. **A táboa de tons** do par de cores.
-6. **Cada cela:** o seu *slot* nunha das dúas cachés (`slot`, que forma e rasteriza o glifo a primeira vez) e a súa tinta: a dun glifo de texto, cos tons do par de cores ([`draw_coverage`](#draw_coverage)), ou, desde a subfase 8.1, a dun glifo en cor, coas súas cores ([`draw_colour`](#draw_colour-e-draw_glyph)). Unha cela en branco só ten o fondo.
+5. **As táboas de tons** do par de cores, desde a subfase 8.2 cada unha a primeira vez que a fila ten un glifo do seu tipo, coma di o comentario: a do texto, co `BLENDING` da fonte, co primeiro glifo de texto, e a lineal, con `LINEAR`, co primeiro carácter que debuxa meiga (`shades_index`, máis abaixo). `get_or_insert_with` garda o seu sitio en `text_index` ou en `linear_index` a primeira vez, e despois dáo tal cal. Ata `d6b4173`, coma ata a 8.1, a do texto calculábase sempre, antes das celas: a primeira revisión atopou que unha fila só de caracteres que debuxa meiga, coma un debuxo de bloques en *truecolor*, cunha tanda por cela e máis pares de cores dos que se gardan, calculaba dúas táboas por cela, e non unha.
+6. **Cada cela:** o seu *slot* nunha das tres cachés (`slot`, que forma e rasteriza o glifo a primeira vez) e a súa tinta: a dun glifo de texto, cos tons do texto ([`draw_coverage`](#draw_coverage)); desde a subfase 8.1, a dun glifo en cor, coas súas cores ([`draw_colour`](#draw_colour-e-draw_glyph)); ou, desde a 8.2, a dun carácter que debuxa meiga, cos tons lineais, tamén con `draw_coverage`. Unha cela en branco só ten o fondo.
 
 - **Os emoji**, desde a 8.1, coma di o comentario: un grafema en dúas celas debúxase nas súas cores, se a súa fonte as ten, salvo que leve VS15 (U+FE0E), que o pide coma texto. Os símbolos dunha cela, que Unicode mostra coma texto sen VS16, coma ⚠, ❤ ou ⏺, debúxanse coma texto, na cor que lles dá o programa: o ⏺ verde ou vermello de Claude Code consérvaa ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), decisión 4). As cores dun emoji non cambian co tenue nin co inverso, que só cambian `text` e `background`; o fondo, si.
-- **Un estilo e un par de cores por fila.** Quen chama divide cada fila de celas en tramos co mesmo estilo e as mesmas cores, e chama a `draw` unha vez por tramo ([Código › meiga › `view.rs`](meiga.md#cratesmeigasrcviewrs)). Por iso a fonte e a táboa de tons se escollen unha vez para toda a fila, e non en cada cela. Desde a subfase 1.6 recibe o estilo; antes, todo o texto era normal.
-- **Os préstamos.** `let Self { regular, styled, glyphs, colours, wide, wide_colour, shades, blending } = self;` separa os campos en referencias distintas: a fonte do estilo, as cachés e a táboa de tons están prestadas á vez, as primeiras para modificalas, e Rust permíteo porque son campos distintos. Por iso `typeface_for`, `slot` e `shades_for` son funcións que reciben campos, e non métodos: un método tomaría prestada a `Font` enteira. Desde a 8.1, as dúas cachés e os seus búferes van xuntos en `caches`, que `slot` recibe enteiro.
-- As contas das posicións son `saturating_*`: unha fila moi longa ou moi á dereita queda no máximo dun `i32`, en vez de desbordar. As divisións non dan números negativos, porque a parte visíbel está dentro da fila.
+- **Os caracteres que debuxa meiga**, desde a 8.2, coma di o comentario: unha cela cun dos caracteres de caixa, os bloques ou os de powerline, só, debúxaa meiga, e non a fonte: igual en todos os estilos, enchendo a súa cela, e mesturada co fondo en proporción á súa cobertura ([ADR 0053](../adr/0053-os-caracteres-de-caixa-debuxados-por-meiga.md), decisións 5 e 7). Levan a cor do texto, así que o tenue e o inverso cámbiana coma a del; o subliñado, a selección e o cursor debúxanse coma antes. A barra de tabs, os menús e o explorador tamén debuxan con `Font`, e debúxanos igual.
+- **Un estilo e un par de cores por fila.** Quen chama divide cada fila de celas en tramos co mesmo estilo e as mesmas cores, e chama a `draw` unha vez por tramo ([Código › meiga › `view.rs`](meiga.md#cratesmeigasrcviewrs)). Por iso a fonte e as táboas de tons se escollen unha vez para toda a fila, e non en cada cela. Desde a subfase 1.6 recibe o estilo; antes, todo o texto era normal.
+- **Os préstamos.** `let Self { … } = self;` separa os campos en referencias distintas: a fonte do estilo, as cachés e as táboas de tons están prestadas á vez, as primeiras para modificalas, e Rust permíteo porque son campos distintos. Por iso `typeface_for`, `slot` e `shades_index` son funcións que reciben campos, e non métodos: un método tomaría prestada a `Font` enteira. Desde a 8.1, as cachés e os seus búferes van xuntos en `caches`, que `slot` recibe enteiro; desde a 8.2, as tres. E desde a 8.2, `shades_index` dá o sitio da táboa na súa lista, e non unha referencia a ela: unha referencia deixaría a lista prestada durante todo o bucle, e a primeira busca, dentro del, ten que tomala para engadir a táboa.
+- As contas das posicións son `saturating_*`: unha fila moi longa ou moi á dereita queda no máximo dun `i32`, en vez de desbordar. As divisións non dan números negativos, porque a parte visíbel está dentro da fila, coma di o comentario; e `index` é menor ca `count`, que cabe nun `i32`, coma di o outro.
 - Se DirectWrite non pode formar ou rasterizar un glifo, a cela queda co fondo e o debuxo continúa.
 
 ```rust
 struct Caches<'a> {
     glyphs: &'a mut GlyphCache<u8>,
     colours: &'a mut GlyphCache<u32>,
+    builtin: &'a mut GlyphCache<u8>,
     wide: &'a mut Vec<u8>,
     wide_colour: &'a mut Vec<u32>,
 }
@@ -1926,11 +2914,12 @@ struct Caches<'a> {
 enum Slot {
     Grey(SlotId),
     Colour(SlotId),
+    Builtin(SlotId),
 }
 ```
 
-- **`Caches`**, desde a subfase 8.1: as cachés de glifos dunha fonte e o sitio para rasterizar un grafema ancho, coma di o comentario, prestados de `Font` nunha estrutura, para pasárllelos xuntos a `slot`.
-- **`Slot`**, desde a 8.1: onde está o glifo dunha cela, coma di o comentario: na caché dos glifos en grises, que toman a cor do texto (`Grey`), ou na dos glifos en cor (`Colour`), co seu `SlotId`. `draw` debuxa cada un co seu método do lenzo.
+- **`Caches`**, desde a subfase 8.1: as cachés de glifos dunha fonte e o sitio para rasterizar un grafema ancho, coma di o comentario, prestados de `Font` nunha estrutura, para pasárllelos xuntos a `slot`. Desde a 8.2, tamén a dos caracteres que debuxa meiga (`builtin`).
+- **`Slot`**, desde a 8.1: onde está o glifo dunha cela, coma di o comentario: na caché dos glifos en grises, que toman a cor do texto (`Grey`); na dos glifos en cor (`Colour`); ou, desde a 8.2, na dos caracteres que debuxa meiga, que tamén toman a cor do texto (`Builtin`); co seu `SlotId`. `draw` debuxa cada un co seu método do lenzo, e os de `Builtin`, cos tons lineais.
 
 ```rust
 fn typeface_for<'a>(
@@ -1974,8 +2963,25 @@ fn slot(caches: &mut Caches<'_>, typeface: &mut Typeface, style: u8, c: CellChar
     {
         return Some(Slot::Colour(slot));
     }
+    // The glyphs of text first, the most of the cells: the characters that
+    // meiga draws itself never go to their cache, and looking for those
+    // characters before made every cell of text slower.
     if let Some(slot) = caches.glyphs.find(c, style) {
         return Some(Slot::Grey(slot));
+    }
+    if columns == 1
+        && let Some(drawn) = grapheme.as_char().filter(|&drawn| builtin::draws(drawn))
+    {
+        let slot = match caches.builtin.find(c, 0) {
+            Some(slot) => slot,
+            None => {
+                let cell = caches.builtin.cell();
+                caches.builtin.insert(c, 0, |coverage| {
+                    builtin::rasterize(drawn, cell, coverage);
+                })
+            }
+        };
+        return Some(Slot::Builtin(slot));
     }
     let (text_presentation, shaped) =
         grapheme.with_text(|text| (text.contains(TEXT_PRESENTATION), typeface.shape(text).ok()));
@@ -2006,20 +3012,27 @@ fn slot(caches: &mut Caches<'_>, typeface: &mut Typeface, style: u8, c: CellChar
     caches.wide.clear();
     caches.wide.resize(area, 0);
     let _ = typeface.rasterize(&shaped, 2, caches.wide);
-    Some(Slot::Grey(insert_halves(caches.glyphs, caches.wide, c, style)))
+    Some(Slot::Grey(insert_halves(
+        caches.glyphs,
+        caches.wide,
+        c,
+        style,
+    )))
 }
 ```
 
-**O *slot* do glifo dunha cela** no estilo `style`, o da fonte `typeface`, rasterizándoo se non está nas cachés, coma di o comentario. Desde a subfase 8.1, nunha das dúas: un grafema en dúas celas vai á dos glifos en cor, se ten cor. Paso a paso:
+**O *slot* do glifo dunha cela** no estilo `style`, o da fonte `typeface`, rasterizándoo se non está nas cachés, coma di o comentario. Desde a subfase 8.1, nunha das dúas: un grafema en dúas celas vai á dos glifos en cor, se ten cor. Desde a 8.2, nunha das tres: un carácter que debuxa meiga vai á súa, en todos os estilos. Paso a paso:
 
 1. **O grafema e as súas celas.** Unha cela en branco non ten glifo: `None`. Unha estreita ocupa unha cela, e as dúas metades dun grafema ancho, dúas.
-2. **Nas cachés, nese estilo**, o seu *slot*: un grafema en dúas celas búscase primeiro na dos glifos en cor; e todos, na dos glifos de texto. A mesma letra en normal e en negra son dous glifos, en dous *slots*.
-3. **A forma.** O texto do grafema, que dá [`Grapheme::with_text`](meiga-core.md#cratesmeiga-coresrctextrs) fóra do préstamo da táboa dos grafemas: se leva VS15 (U+FE0E, `TEXT_PRESENTATION`), que pide texto, e a súa forma ([`shape`](#a-forma-dun-grafema-shape-scripts-e-run)). Un grafema que non se pode formar queda en branco, coma di o comentario: un *slot* sen tinta na caché dos glifos de texto, ata que a caché o bota, sen intentalo outra vez en cada fotograma.
-4. **Nunha cela**, a súa cobertura, rasterizada directamente no seu *slot* ([`rasterize`](#rasterizar-rasterize-box_size-place-e-ink)). Se falla, o *slot* queda sen tinta e a cela vese co fondo, ata que a caché o substitúa, coma di o comentario. `let _ =` descarta o erro de forma explícita. Unha cela nunca vai en cor: ⚠ sen VS16 é texto.
-5. **En dúas celas, en cor**: sen VS15, `rasterize_colour` ([A cor](#a-cor-rasterize_colour-e-paint_layers)) rasteriza o grafema unha soa vez nas dúas celas, no búfer `wide_colour`, e, se ten cor, as dúas metades van á caché dos glifos en cor (`insert_halves`).
-6. **En dúas celas, coma texto**: se non, a súa cobertura, nas dúas celas, no búfer `wide`, e as dúas metades, á caché dos glifos de texto. Tamén un emoji con VS15, coma a campá das tabs ([Código › meiga › `tabbar.rs`](meiga.md#cratesmeigasrctabbarrs)), e un grafema que `rasterize_colour` non pode debuxar en cor, porque non ten cor, porque unha capa leva a do texto ou por un erro.
+2. **Nas cachés, nese estilo**, o seu *slot*: un grafema en dúas celas búscase primeiro na dos glifos en cor; e todos, na dos glifos de texto. A mesma letra en normal e en negra son dous glifos, en dous *slots*. Coma di o comentario, os glifos de texto búscanse antes ca os caracteres que debuxa meiga, porque son a maioría das celas, e eses caracteres nunca van á súa caché: buscalos antes facía máis lenta cada cela de texto. Desde `dad7b58`: nun *benchmark* de `Font::draw` en 120 × 30 celas, alternado co de `main`, a orde de antes debuxaba o texto ASCII un 11 % máis lento, unha mestura de texto e caixas un 13 % e só caixas un 5 %; con esta, as tres van coma en `main`.
+3. **Un carácter que debuxa meiga**, desde a 8.2, coma di o comentario: unha cela estreita cun grafema dun só carácter (`as_char`) que [`builtin::draws`](#que-debuxa-instructions-draws-e-rasterize) recoñece vai á súa caché, `builtin`, sempre co estilo 0, porque a súa forma é a mesma en todos; se non está nela, rasterízase alí, coa cela da caché ([`builtin::rasterize`](#que-debuxa-instructions-draws-e-rasterize)). Non pasa nunca polo resto: estes caracteres nunca usan a fonte. Un grafema de máis dun carácter, coma `─` cun acento combinado, segue polo camiño da fonte, coma ata a 8.1 ([ADR 0053](../adr/0053-os-caracteres-de-caixa-debuxados-por-meiga.md), decisión 7): Cascadia Mono pon o acento por riba da cela, onde se corta.
+4. **A forma.** O texto do grafema, que dá [`Grapheme::with_text`](meiga-core.md#cratesmeiga-coresrctextrs) fóra do préstamo da táboa dos grafemas: se leva VS15 (U+FE0E, `TEXT_PRESENTATION`), que pide texto, e a súa forma ([`shape`](#a-forma-dun-grafema-shape-scripts-e-run)). Un grafema que non se pode formar queda en branco, coma di o comentario: un *slot* sen tinta na caché dos glifos de texto, ata que a caché o bota, sen intentalo outra vez en cada fotograma.
+5. **Nunha cela**, a súa cobertura, rasterizada directamente no seu *slot* ([`rasterize`](#rasterizar-rasterize-box_size-place-e-ink)). Se falla, o *slot* queda sen tinta e a cela vese co fondo, ata que a caché o substitúa, coma di o comentario. `let _ =` descarta o erro de forma explícita. Unha cela nunca vai en cor: ⚠ sen VS16 é texto.
+6. **En dúas celas, en cor**: sen VS15, `rasterize_colour` ([A cor](#a-cor-rasterize_colour-e-paint_layers)) rasteriza o grafema unha soa vez nas dúas celas, no búfer `wide_colour`, e, se ten cor, as dúas metades van á caché dos glifos en cor (`insert_halves`).
+7. **En dúas celas, coma texto**: se non, a súa cobertura, nas dúas celas, no búfer `wide`, e as dúas metades, á caché dos glifos de texto. Tamén un emoji con VS15, coma a campá das tabs ([Código › meiga › `tabbar.rs`](meiga.md#cratesmeigasrctabbarrs)), e un grafema que `rasterize_colour` non pode debuxar en cor, porque non ten cor, porque unha capa leva a do texto ou por un erro.
 
 - **Ata a 7.3**, `slot` recibía a caché e o búfer por separado, e rasterizaba o carácter de cada cela, nunha soa caché: un emoji, coma calquera carácter ancho, ía en grises, na cor do texto.
+- **A caché dos caracteres que debuxa meiga nunca se enche**: ten sitio para os 324, e cada un vai nela unha vez, co estilo 0, así que `insert` nunca bota ningún, e o seu *slot* vale mentres viva a fonte.
 
 ```rust
 fn insert_halves<P: Copy + Default + PartialEq>(
@@ -2053,26 +3066,37 @@ fn insert_halves<P: Copy + Default + PartialEq>(
 - **A outra metade** é a de `c` ao revés. Unha cela estreita ou en branco non chega eiquí; se chegase, `other` sería ela mesma, e o seu *slot* gardaríase dúas veces.
 
 ```rust
-fn shades_for(cache: &mut Vec<(Rgb, Rgb, Box<Shades>)>, text: Rgb, background: Rgb, blending: Blending) -> &Shades {
-    let index = match cache.iter().rposition(|&(t, b, _)| t == text && b == background) {
+fn shades_index(
+    cache: &mut Vec<(Rgb, Rgb, Box<Shades>)>,
+    text: Rgb,
+    background: Rgb,
+    blending: Blending,
+) -> usize {
+    match cache
+        .iter()
+        .rposition(|&(t, b, _)| t == text && b == background)
+    {
         Some(index) => index,
         None => {
             if cache.len() == SHADES {
                 cache.remove(0);
             }
-            cache.push((text, background, Box::new(Shades::new(text, background, blending))));
+            cache.push((
+                text,
+                background,
+                Box::new(Shades::new(text, background, blending)),
+            ));
             cache.len() - 1
         }
-    };
-    &cache[index].2
+    }
 }
 ```
 
-A táboa de tons dun par de cores: búscaa desde o final, onde están as máis recentes (`rposition`), e calcúlaa se non está. Se xa hai 64, sae a máis antiga.
+**O sitio da táboa de tons** de `text` sobre `background` en `cache`, calculada con `blending` a primeira vez que se usa o par, coma di o comentario: búscaa desde o final, onde están as máis recentes (`rposition`), e calcúlaa se non está. Se xa hai 64, sae a máis antiga. Desde a subfase 8.2 (`d6b4173`), dá o seu índice, e non unha referencia, para que `draw` a busque dentro do bucle, a primeira vez que a precisa; e recibe a mestura, porque `draw` chámaa coa lista do texto e `BLENDING`, e coa dos caracteres que debuxa meiga e `LINEAR`. Ata a 8.1 chamábase `shades_for`, e daba a táboa.
 
 ### Probas
 
-Usan as fontes do sistema, como as de `dwrite.rs`. Desde a subfase 8.1, as dos emoji usan dúas axudas: `drawn`, que debuxa un texto desde a esquerda dun lenzo tan ancho coma as súas celas, coas cores das probas, e dá os seus píxeles, coma di o comentario; e `has_colour`, se algún píxel é máis vermello ca azul en máis de `by`, que os tons entre o texto branco e o fondo azul escuro das probas nunca son.
+Usan as fontes do sistema, como as de `dwrite.rs`. Desde a subfase 8.1, as dos emoji usan dúas axudas: `drawn`, que debuxa un texto desde a esquerda dun lenzo tan ancho coma as súas celas, coas cores das probas, e dá os seus píxeles, coma di o comentario; e `has_colour`, se algún píxel é máis vermello ca azul en máis de `by`, que os tons entre o texto branco e o fondo azul escuro das probas nunca son. Desde a 8.2, `drawn_in` fai o mesmo nun estilo, coma di o seu comentario. A fonte das probas é a de 12 puntos a 96 DPI: con Cascadia Mono, celas de 9 × 19.
 
 | Proba | Que comproba |
 |---|---|
@@ -2080,7 +3104,14 @@ Usan as fontes do sistema, como as de `dwrite.rs`. Desde a subfase 8.1, as dos e
 | `only_the_cells_inside_the_clip_are_drawn_and_rasterized` | Cun recorte que colle o final da terceira cela e a cuarta, só cambian os píxeles do recorte, e só se rasterizan dous glifos. |
 | `a_wide_character_is_rasterized_once_for_both_cells` | Debuxando só a metade dereita de `中`, as dúas metades quedan na caché; debuxándoo enteiro despois, non se engade ningunha, e hai tinta nas dúas celas. Desde `998c307`, cada cela ten a súa metade do glifo, tamén desde a caché, coma di o comentario: os píxeles das dúas celas son distintos. |
 | `each_style_has_its_glyphs` | Unha `M` en normal, en negra e en cursiva: a negra ten máis píxeles con tinta ca a normal, a cursiva é distinta da normal, e a caché ten tres glifos, un por estilo. Se a negra ou a cursiva non se puidesen crear, usarían o glifo da normal, e serían menos. As liñas da fonte son as da normal. |
-| `the_shades_of_the_oldest_pair_are_dropped_first` | Con 65 pares de cores, quedan 64 e sae o primeiro; un par que xa estaba dá a súa táboa sen engadir ningunha. |
+| `the_shades_of_the_oldest_pair_are_dropped_first` | Con 65 pares de cores, quedan 64 e sae o primeiro; un par que xa estaba dá o sitio da súa táboa sen engadir ningunha, desde a 8.2 con `shades_index`. |
 | `an_emoji_in_two_cells_is_drawn_in_its_colours` | Desde a subfase 8.1. 😀 debúxase con píxeles de cor, e a fonte garda dous glifos, as súas dúas metades; debuxado outra vez, os mesmos píxeles, desde a caché dos glifos en cor, sen engadir ningún. |
 | `with_vs15_an_emoji_is_drawn_as_text` | Desde a 8.1. 😀 con VS15 ten tinta, pero ningún píxel de cor: debúxase coma texto, nos tons entre o texto e o fondo. |
 | `a_symbol_in_one_cell_is_drawn_as_text_and_with_vs16_in_colour` | Desde a 8.1. ⚠ ocupa unha cela, ten tinta e ningunha cor; ⚠ con VS16 ocupa dúas, e ten cor. |
+| `a_full_block_fills_its_cells_with_the_colour_of_the_text` | Desde a subfase 8.2. `██`: todos os píxeles das dúas celas teñen a cor do texto. Co glifo da fonte, coma di o comentario, a súa última fila quedaba máis clara. |
+| `a_medium_shade_is_halfway_between_the_two_colours` | Desde a 8.2. Todos os píxeles de `▒` son a mestura en proporción á súa cobertura, 128 de 255, sen o gamma nin o contraste do texto, coma di o comentario: en cada canle, o fondo máis 128/255 do camiño ata a cor do texto, redondeado. Coa táboa do texto, a cobertura 128 daría outra cor. |
+| `bold_and_italic_draw_the_same_characters_that_meiga_draws` | Desde a 8.2. `┼`, `▓` e U+E0B0 en negra, en cursiva e en negra cursiva teñen os mesmos píxeles ca en normal, e a fonte garda tres glifos, un por carácter, e non un por estilo. |
+| `the_separators_of_powerline_are_drawn_although_the_font_lacks_them` | Desde a 8.2. U+E0B0, que Cascadia Mono non ten: todo o seu bordo esquerdo, agás as dúas filas de arriba e as dúas de abaixo, ten a cor do texto, onde o glifo dos caracteres que faltan non ten tinta, coma di o comentario; e as esquinas do bordo dereito, a do fondo. |
+| `a_box_drawing_character_with_an_accent_is_drawn_with_the_font` | Desde a 8.2. `─` cun acento combinado debúxase distinto ca `─` só, coa liña da fonte, cos bordos suavizados, e non coa de meiga, coma di o comentario: Cascadia Mono pon o acento dun carácter de caixa por riba da cela, onde se corta. A fonte garda dous glifos, un en cada caché. |
+| `the_characters_that_meiga_draws_stay_in_their_cache` | Desde a 8.2. Os 324, nunha fila: a fonte garda 324 glifos, `builtin::COUNT`; debuxados outra vez, os mesmos píxeles, sen ningún glifo máis. |
+| `a_row_only_of_characters_that_meiga_draws_needs_no_shades_of_text` | Desde `d6b4173`. `█▒` non calcula ningunha táboa de tons do texto, e si unha lineal; despois, `a█`, coas mesmas cores, calcula a do texto, e a lineal xa está. Coma di o comentario, é o caso dunha tanda por cela, coma nun debuxo de bloques en *truecolor*. |
