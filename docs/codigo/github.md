@@ -148,7 +148,7 @@ Executa os escenarios de PowerShell e comproba o que debuxan e como se coordinan
 #### Instalar cargo-about
 
 ```yaml
-      - uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
           tool: cargo-about@0.9.3
 ```
@@ -437,7 +437,7 @@ Desde a subfase 8.1, tamén a de `tests/conpty.rs` que compara as celas de cada 
 #### Instalar cargo-llvm-cov
 
 ```yaml
-      - uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
           tool: cargo-llvm-cov@0.9.1
 ```
@@ -554,7 +554,7 @@ Desde a subfase 8.1, tamén a de `tests/conpty.rs` que compara as celas de cada 
       - name: Install the Rust toolchain from rust-toolchain.toml
         run: rustup toolchain install
 
-      - uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
           tool: cargo-deny@0.20.2
 
