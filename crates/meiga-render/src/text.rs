@@ -204,11 +204,9 @@ impl Font {
             blending,
         } = self;
         let (typeface, style) = typeface_for(regular, styled, style);
-        let text_index = shades_index(shades, text, background, *blending);
-        let shades = &shades[text_index].2;
-        // The shades of the characters that meiga draws itself, the first
-        // time that the row has one.
-        let mut linear_index = None;
+        // The shades of the text, and of the characters that meiga draws
+        // itself, the first time that the row has one of each.
+        let (mut text_index, mut linear_index) = (None, None);
         let mut caches = Caches {
             glyphs,
             colours,
@@ -225,8 +223,16 @@ impl Font {
             let at = Point::new(x, at.y);
             match slot {
                 Slot::Grey(slot) => {
+                    let index = *text_index
+                        .get_or_insert_with(|| shades_index(shades, text, background, *blending));
                     let glyph = caches.glyphs.glyph(slot);
-                    canvas.draw_coverage(at, glyph.pixels, cell.width as usize, glyph.ink, shades);
+                    canvas.draw_coverage(
+                        at,
+                        glyph.pixels,
+                        cell.width as usize,
+                        glyph.ink,
+                        &shades[index].2,
+                    );
                 }
                 Slot::Colour(slot) => {
                     let glyph = caches.colours.glyph(slot);
@@ -739,5 +745,16 @@ mod tests {
         assert_eq!(font.cached_glyphs(), builtin::COUNT);
         assert_eq!(drawn(&mut font, &all), first);
         assert_eq!(font.cached_glyphs(), builtin::COUNT);
+    }
+
+    #[test]
+    fn a_row_only_of_characters_that_meiga_draws_needs_no_shades_of_text() {
+        let mut font = font();
+        // A run for each cell, as in an image of blocks in true colour.
+        drawn(&mut font, "\u{2588}\u{2592}");
+        assert!(font.shades.is_empty());
+        assert_eq!(font.linear.len(), 1);
+        drawn(&mut font, "a\u{2588}");
+        assert_eq!((font.shades.len(), font.linear.len()), (1, 1));
     }
 }
