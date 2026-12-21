@@ -74,7 +74,14 @@ impl Shades {
         } else {
             0.0
         };
-        let light = |value: u8| (f32::from(value) / 255.0).powf(gamma);
+        // With a gamma of 1, the colours mix as they are, without the powers,
+        // which are most of the cost of the table: the characters that
+        // meiga draws itself mix so (ADR 0053).
+        let linear = gamma == 1.0;
+        let power = |value: f32, exponent: f32| {
+            if linear { value } else { value.powf(exponent) }
+        };
+        let light = |value: u8| power(f32::from(value) / 255.0, gamma);
         let channels = [
             (light(text.r), light(background.r)),
             (light(text.g), light(background.g)),
@@ -86,7 +93,7 @@ impl Shades {
             let a = a * (contrast + 1.0) / (a * contrast + 1.0);
             let [r, g, b] = channels.map(|(text, background)| {
                 // Inside 0..=1, so the conversion neither saturates nor wraps.
-                ((background + (text - background) * a).powf(1.0 / gamma) * 255.0).round() as u8
+                (power(background + (text - background) * a, 1.0 / gamma) * 255.0).round() as u8
             });
             *shade = pixel(Rgb::new(r, g, b));
         }
@@ -538,6 +545,28 @@ mod tests {
     const WHITE: Rgb = Rgb::new(0xff, 0xff, 0xff);
     const BLACK: Rgb = Rgb::new(0, 0, 0);
 
+    #[test]
+    fn shades_without_gamma_are_the_ones_of_a_gamma_close_to_1() {
+        // A gamma of 1 skips the powers, which a gamma close to 1 computes.
+        let almost = Blending {
+            gamma: 1.0001,
+            ..LINEAR
+        };
+        let other = Rgb::new(200, 100, 50);
+        for (text, background) in [(WHITE, BLUE), (BLUE, WHITE), (other, BLACK)] {
+            let (exact, powers) = (
+                Shades::new(text, background, LINEAR),
+                Shades::new(text, background, almost),
+            );
+            for coverage in 0..=255 {
+                let (a, b) = (exact.get(coverage), powers.get(coverage));
+                for shift in [0, 8, 16] {
+                    let (a, b) = ((a >> shift) & 0xff, (b >> shift) & 0xff);
+                    assert!(a.abs_diff(b) <= 1, "{coverage}: {a} and {b}");
+                }
+            }
+        }
+    }
     #[test]
     fn shades_go_from_the_background_to_the_text() {
         let shades = Shades::new(WHITE, BLUE, LINEAR);

@@ -1,6 +1,7 @@
 //! Text in cells: the glyphs of a font, rasterized the first time that they
 //! are drawn, and drawn on the canvas with the colours of each cell; the
-//! emoji, in their own colours (ADR 0052).
+//! emoji, in their own colours (ADR 0052); and the box drawing, block and
+//! Powerline characters, which meiga draws itself (ADR 0053).
 
 #![forbid(unsafe_code)]
 
@@ -10,6 +11,7 @@ use meiga_core::grapheme::TEXT_PRESENTATION;
 use meiga_core::text::CellChar;
 
 use crate::Error;
+use crate::builtin;
 use crate::canvas::{Blending, Canvas, Shades};
 use crate::dwrite::{Decorations, FontSystem, Typeface};
 use crate::glyphs::{CAPACITY, COLOUR_CAPACITY, GlyphCache, SlotId};
@@ -21,6 +23,14 @@ use crate::glyphs::{CAPACITY, COLOUR_CAPACITY, GlyphCache, SlotId};
 pub const BLENDING: Blending = Blending {
     gamma: 1.5,
     contrast: 0.5,
+};
+
+/// How the characters that meiga draws itself mix with their background:
+/// in proportion to their coverage, as Windows Terminal draws them, so a
+/// medium shade is exactly halfway between the two colours.
+const LINEAR: Blending = Blending {
+    gamma: 1.0,
+    contrast: 0.0,
 };
 
 /// The pairs of colours whose shades a font keeps. A screen of a terminal
@@ -70,12 +80,17 @@ pub struct Font {
     glyphs: GlyphCache<u8>,
     /// The glyphs in colour of every style.
     colours: GlyphCache<u32>,
+    /// The characters that meiga draws itself, the same in every style,
+    /// with room for all of them, so each one is rasterized once.
+    builtin: GlyphCache<u8>,
     /// The two cells of the last wide cluster, which are rasterized
     /// together, in grey and in colour.
     wide: Vec<u8>,
     wide_colour: Vec<u32>,
-    /// The shades of the last pairs of colours, the most recent last.
+    /// The shades of the last pairs of colours, the most recent last: for
+    /// the text, and for the characters that meiga draws itself.
     shades: Vec<(Rgb, Rgb, Box<Shades>)>,
+    linear: Vec<(Rgb, Rgb, Box<Shades>)>,
     blending: Blending,
 }
 
@@ -90,14 +105,17 @@ impl Font {
         let regular = Typeface::new(system, families, points, dpi)?;
         let glyphs = GlyphCache::new(regular.cell(), CAPACITY);
         let colours = GlyphCache::new(regular.cell(), COLOUR_CAPACITY);
+        let builtin = GlyphCache::new(regular.cell(), builtin::COUNT);
         Ok(Self {
             regular,
             styled: [Face::NotYet, Face::NotYet, Face::NotYet],
             glyphs,
             colours,
+            builtin,
             wide: Vec::new(),
             wide_colour: Vec::new(),
             shades: Vec::new(),
+            linear: Vec::new(),
             blending: BLENDING,
         })
     }
@@ -117,9 +135,10 @@ impl Font {
         self.regular.decorations()
     }
 
-    /// How many glyphs are in its caches, in grey and in colour.
+    /// How many glyphs are in its caches, in grey and in colour, and of the
+    /// characters that meiga draws itself.
     pub fn cached_glyphs(&self) -> usize {
-        self.glyphs.len() + self.colours.len()
+        self.glyphs.len() + self.colours.len() + self.builtin.len()
     }
 
     /// Draws `cells` in a row, from `at`, the top-left corner of the first
@@ -134,6 +153,11 @@ impl Font {
     /// them, unless it has VS15 (U+FE0E), which asks for it as text: the
     /// emoji, but not the symbols in one cell, which Unicode shows as text
     /// without VS16 (ADR 0052).
+    ///
+    /// A cell with one of the box drawing, block or Powerline characters,
+    /// alone, is drawn by meiga, and not with the font: the same in every
+    /// style, filling its cell, and mixed with the background in proportion
+    /// to its coverage (ADR 0053).
     pub fn draw(
         &mut self,
         canvas: &mut Canvas<'_>,
@@ -172,16 +196,21 @@ impl Font {
             styled,
             glyphs,
             colours,
+            builtin,
             wide,
             wide_colour,
             shades,
+            linear,
             blending,
         } = self;
         let (typeface, style) = typeface_for(regular, styled, style);
-        let shades = shades_for(shades, text, background, *blending);
+        // The shades of the text, and of the characters that meiga draws
+        // itself, the first time that the row has one of each.
+        let (mut text_index, mut linear_index) = (None, None);
         let mut caches = Caches {
             glyphs,
             colours,
+            builtin,
             wide,
             wide_colour,
         };
@@ -194,12 +223,32 @@ impl Font {
             let at = Point::new(x, at.y);
             match slot {
                 Slot::Grey(slot) => {
+                    let index = *text_index
+                        .get_or_insert_with(|| shades_index(shades, text, background, *blending));
                     let glyph = caches.glyphs.glyph(slot);
-                    canvas.draw_coverage(at, glyph.pixels, cell.width as usize, glyph.ink, shades);
+                    canvas.draw_coverage(
+                        at,
+                        glyph.pixels,
+                        cell.width as usize,
+                        glyph.ink,
+                        &shades[index].2,
+                    );
                 }
                 Slot::Colour(slot) => {
                     let glyph = caches.colours.glyph(slot);
                     canvas.draw_colour(at, glyph.pixels, cell.width as usize, glyph.ink);
+                }
+                Slot::Builtin(slot) => {
+                    let index = *linear_index
+                        .get_or_insert_with(|| shades_index(linear, text, background, LINEAR));
+                    let glyph = caches.builtin.glyph(slot);
+                    canvas.draw_coverage(
+                        at,
+                        glyph.pixels,
+                        cell.width as usize,
+                        glyph.ink,
+                        &linear[index].2,
+                    );
                 }
             }
         }
@@ -210,16 +259,20 @@ impl Font {
 struct Caches<'a> {
     glyphs: &'a mut GlyphCache<u8>,
     colours: &'a mut GlyphCache<u32>,
+    builtin: &'a mut GlyphCache<u8>,
     wide: &'a mut Vec<u8>,
     wide_colour: &'a mut Vec<u32>,
 }
 
 /// Where the glyph of a cell is: in the cache of grey glyphs, which take
-/// the colour of the text, or in the one of the glyphs in colour.
+/// the colour of the text; in the one of the glyphs in colour; or in the one
+/// of the characters that meiga draws itself, which also take the colour of
+/// the text.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Slot {
     Grey(SlotId),
     Colour(SlotId),
+    Builtin(SlotId),
 }
 
 /// The typeface of `style`, created the first time, and its style in the
@@ -245,15 +298,15 @@ fn typeface_for<'a>(
     }
 }
 
-/// The shades of `text` on `background`, computed the first time that the
-/// pair is used.
-fn shades_for(
+/// Where the shades of `text` on `background` are in `cache`, computed with
+/// `blending` the first time that the pair is used.
+fn shades_index(
     cache: &mut Vec<(Rgb, Rgb, Box<Shades>)>,
     text: Rgb,
     background: Rgb,
     blending: Blending,
-) -> &Shades {
-    let index = match cache
+) -> usize {
+    match cache
         .iter()
         .rposition(|&(t, b, _)| t == text && b == background)
     {
@@ -269,13 +322,13 @@ fn shades_for(
             ));
             cache.len() - 1
         }
-    };
-    &cache[index].2
+    }
 }
 
 /// The slot of the glyph of `c` in `style`, the style of `typeface`,
 /// rasterizing it if it is not in the caches, or `None` for a blank cell.
-/// A cluster in two cells goes to the cache of colours if it has colours.
+/// A cluster in two cells goes to the cache of colours if it has colours;
+/// a character that meiga draws itself, to its own cache, in every style.
 fn slot(caches: &mut Caches<'_>, typeface: &mut Typeface, style: u8, c: CellChar) -> Option<Slot> {
     let (grapheme, columns) = match c {
         CellChar::Blank => return None,
@@ -287,8 +340,25 @@ fn slot(caches: &mut Caches<'_>, typeface: &mut Typeface, style: u8, c: CellChar
     {
         return Some(Slot::Colour(slot));
     }
+    // The glyphs of text first, the most of the cells: the characters that
+    // meiga draws itself never go to their cache, and looking for those
+    // characters before made every cell of text slower.
     if let Some(slot) = caches.glyphs.find(c, style) {
         return Some(Slot::Grey(slot));
+    }
+    if columns == 1
+        && let Some(drawn) = grapheme.as_char().filter(|&drawn| builtin::draws(drawn))
+    {
+        let slot = match caches.builtin.find(c, 0) {
+            Some(slot) => slot,
+            None => {
+                let cell = caches.builtin.cell();
+                caches.builtin.insert(c, 0, |coverage| {
+                    builtin::rasterize(drawn, cell, coverage);
+                })
+            }
+        };
+        return Some(Slot::Builtin(slot));
     }
     let (text_presentation, shaped) =
         grapheme.with_text(|text| (text.contains(TEXT_PRESENTATION), typeface.shape(text).ok()));
@@ -523,12 +593,12 @@ mod tests {
     fn the_shades_of_the_oldest_pair_are_dropped_first() {
         let mut cache = Vec::new();
         for value in 0..=SHADES as u8 {
-            shades_for(&mut cache, Rgb::new(value, 0, 0), BACKGROUND, BLENDING);
+            shades_index(&mut cache, Rgb::new(value, 0, 0), BACKGROUND, BLENDING);
         }
         assert_eq!(cache.len(), SHADES);
         assert_eq!(cache[0].0, Rgb::new(1, 0, 0));
-        let again = shades_for(&mut cache, Rgb::new(5, 0, 0), BACKGROUND, BLENDING).get(255);
-        assert_eq!(again, pixel(Rgb::new(5, 0, 0)));
+        let index = shades_index(&mut cache, Rgb::new(5, 0, 0), BACKGROUND, BLENDING);
+        assert_eq!(cache[index].2.get(255), pixel(Rgb::new(5, 0, 0)));
         assert_eq!(cache.len(), SHADES);
     }
 
@@ -587,5 +657,107 @@ mod tests {
         let emoji = drawn(&mut font, "\u{26A0}\u{FE0F}");
         assert_eq!(emoji.len(), 2 * font.cell().area() as usize);
         assert!(has_colour(&emoji, 64));
+    }
+
+    /// Draws `text` in `style` from the left of a canvas as wide as its
+    /// cells, with the colours of the tests, and returns its pixels.
+    fn drawn_in(font: &mut Font, text: &str, style: FontStyle) -> Vec<u32> {
+        let cell = font.cell();
+        let row: Vec<CellChar> = cells(text).collect();
+        let size = Size::new(cell.width * row.len() as u32, cell.height);
+        draw(size, |canvas| {
+            font.draw(canvas, Point::new(0, 0), &row, style, TEXT, BACKGROUND);
+        })
+    }
+
+    #[test]
+    fn a_full_block_fills_its_cells_with_the_colour_of_the_text() {
+        let mut font = font();
+        // The block of the font leaves its last row lighter.
+        let pixels = drawn(&mut font, "\u{2588}\u{2588}");
+        assert!(pixels.iter().all(|&value| value == pixel(TEXT)));
+    }
+
+    #[test]
+    fn a_medium_shade_is_halfway_between_the_two_colours() {
+        let mut font = font();
+        let pixels = drawn(&mut font, "\u{2592}");
+        // In proportion to its coverage, 128 of 255, without the gamma and
+        // the contrast of the text.
+        let half = |text: u8, background: u8| {
+            let (text, background) = (f32::from(text), f32::from(background));
+            (background + (text - background) * 128.0 / 255.0).round() as u8
+        };
+        let wanted = pixel(Rgb::new(
+            half(TEXT.r, BACKGROUND.r),
+            half(TEXT.g, BACKGROUND.g),
+            half(TEXT.b, BACKGROUND.b),
+        ));
+        assert!(pixels.iter().all(|&value| value == wanted));
+        assert_ne!(Shades::new(TEXT, BACKGROUND, BLENDING).get(128), wanted);
+    }
+
+    #[test]
+    fn bold_and_italic_draw_the_same_characters_that_meiga_draws() {
+        let mut font = font();
+        let text = "\u{253C}\u{2593}\u{E0B0}";
+        let regular = drawn_in(&mut font, text, FontStyle::REGULAR);
+        for (bold, italic) in [(true, false), (false, true), (true, true)] {
+            let style = FontStyle { bold, italic };
+            assert_eq!(drawn_in(&mut font, text, style), regular, "{style:?}");
+        }
+        assert_eq!(font.cached_glyphs(), 3);
+    }
+
+    #[test]
+    fn the_separators_of_powerline_are_drawn_although_the_font_lacks_them() {
+        let mut font = font();
+        let cell = font.cell();
+        let pixels = drawn(&mut font, "\u{E0B0}");
+        let at = |x: u32, y: u32| pixels[(y * cell.width + x) as usize];
+        // The whole left edge, where the glyph of the missing characters of
+        // the font has no ink, and nothing at the corners of the right one.
+        for y in 2..cell.height - 2 {
+            assert_eq!(at(0, y), pixel(TEXT), "row {y}");
+        }
+        assert_eq!(at(cell.width - 1, 0), pixel(BACKGROUND));
+        assert_eq!(at(cell.width - 1, cell.height - 1), pixel(BACKGROUND));
+    }
+
+    #[test]
+    fn a_box_drawing_character_with_an_accent_is_drawn_with_the_font() {
+        let mut font = font();
+        let alone = drawn(&mut font, "\u{2500}");
+        let accented = drawn(&mut font, "\u{2500}\u{301}");
+        // The line of the font, with its antialiased edges, and not the one
+        // that meiga draws: Cascadia Mono puts the accent of a box drawing
+        // character above the cell, where it is cut.
+        assert_ne!(accented, alone);
+        assert_eq!(font.cached_glyphs(), 2);
+    }
+
+    #[test]
+    fn the_characters_that_meiga_draws_stay_in_their_cache() {
+        let mut font = font();
+        let all: String = ('\u{2500}'..='\u{259F}')
+            .chain('\u{E0B0}'..='\u{E0BF}')
+            .chain('\u{1FB00}'..='\u{1FB94}')
+            .filter(|&c| builtin::draws(c))
+            .collect();
+        let first = drawn(&mut font, &all);
+        assert_eq!(font.cached_glyphs(), builtin::COUNT);
+        assert_eq!(drawn(&mut font, &all), first);
+        assert_eq!(font.cached_glyphs(), builtin::COUNT);
+    }
+
+    #[test]
+    fn a_row_only_of_characters_that_meiga_draws_needs_no_shades_of_text() {
+        let mut font = font();
+        // A run for each cell, as in an image of blocks in true colour.
+        drawn(&mut font, "\u{2588}\u{2592}");
+        assert!(font.shades.is_empty());
+        assert_eq!(font.linear.len(), 1);
+        drawn(&mut font, "a\u{2588}");
+        assert_eq!((font.shades.len(), font.linear.len()), (1, 1));
     }
 }
