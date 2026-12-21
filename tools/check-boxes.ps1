@@ -327,9 +327,11 @@ function Get-FullColumns([int]$Column, [int]$Row, [int]$Last, [int]$Color) {
     }
 }
 
-# Whether $Pixel is a grey at most $By below white.
-function Test-White([int]$Pixel, [int]$By) {
-    foreach ($shift in 16, 8, 0) { if ((($Pixel -shr $shift) -band 0xFF) -lt 255 - $By) { return $false } }
+# Whether the pixels $A and $B are at most $By apart in each channel.
+function Test-Close([int]$A, [int]$B, [int]$By) {
+    foreach ($shift in 16, 8, 0) {
+        if ([Math]::Abs((($A -shr $shift) -band 0xFF) - (($B -shr $shift) -band 0xFF)) -gt $By) { return $false }
+    }
     $true
 }
 
@@ -362,23 +364,27 @@ function Get-Problem {
             }
         }
     }
-    # The arms of the rounded corners, on the edges of their cells, where
-    # the lines of their neighbours are.
+    # The arms of the rounded corners, on the edges of their cells: as the
+    # lines of their neighbours next to them, 20 of 255 off at most, as in
+    # the tests of meiga-render.
     $right = $cell.Width - 1
     $bottom = $cell.Height - 1
-    foreach ($corner in @(0, 8, $right), @(0, 13, 0), @(2, 8, $right), @(2, 13, 0)) {
-        $row, $column, $x = $corner
-        $lines = @(Get-FullRows 9 $row $white)
+    foreach ($corner in @(0, 8, $right, 9, 0), @(0, 13, 0, 12, $right), @(2, 8, $right, 9, 0), @(2, 13, 0, 12, $right)) {
+        $row, $column, $x, $next, $nextX = $corner
+        $lines = @(Get-FullRows $next $row $white)
         if ($lines.Count -eq 0) { return "The line next to the corner in column $column of row $row is not drawn." }
-        foreach ($y in $lines) {
-            if (-not (Test-White (Get-Pixel $column $row $x $y) 32)) { return "The rounded corner in column $column of row $row does not end on the line of its neighbour." }
+        foreach ($y in 0..$bottom) {
+            if (-not (Test-Close (Get-Pixel $column $row $x $y) (Get-Pixel $next $row $nextX $y) 20)) {
+                return "The rounded corner in column $column of row $row does not end on the line of its neighbour."
+            }
         }
     }
     foreach ($column in 8, 13) {
         $lines = @(Get-FullColumns $column 1 1 $white)
         if ($lines.Count -eq 0) { return "The vertical line in column $column of row 1 is not drawn." }
-        foreach ($x in $lines) {
-            if (-not (Test-White (Get-Pixel $column 0 $x $bottom) 32) -or -not (Test-White (Get-Pixel $column 2 $x 0) 32)) {
+        foreach ($x in 0..$right) {
+            if (-not (Test-Close (Get-Pixel $column 0 $x $bottom) (Get-Pixel $column 1 $x 0) 20) -or
+                -not (Test-Close (Get-Pixel $column 2 $x 0) (Get-Pixel $column 1 $x $bottom) 20)) {
                 return "A rounded corner in column $column does not end on the vertical line below or above it."
             }
         }
