@@ -10,9 +10,10 @@
 //! Their shapes are the ones of Windows Terminal, in `tables.rs`: up to four
 //! for each character, with their corners as fractions of the cell, some of
 //! them moved by halves of the light line. They are rasterized here, on the
-//! CPU: the lines and the rectangles end on whole pixels, so they are sharp,
-//! and the diagonals, the arcs, the triangles and the half circles are
-//! smooth, from 64 samples of each pixel.
+//! CPU: the lines and the rectangles end on whole pixels, so they are sharp;
+//! the diagonals, the triangles and the chevrons cover the exact area of
+//! each pixel that they cross; and the arcs and the half circles, the share
+//! of 64 samples of each pixel that falls in them.
 
 #![forbid(unsafe_code)]
 
