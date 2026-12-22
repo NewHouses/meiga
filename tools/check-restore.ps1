@@ -463,7 +463,10 @@ function Assert-NoMore([int]$Count, [int]$Seconds, [string]$What) {
 
 # A window of the session: its rectangle, while it is not maximized, whether
 # it is maximized, and the dots per inch of its monitor, if the session has
-# them (subphase 7.3).
+# them (subphase 7.3). The windows of this check are at least 900 pixels wide
+# at the dots per inch of the monitor: wider than the narrowest window of
+# meiga up to a scale of 200 %, of 880, so that Windows keeps their size; and,
+# from their corners, they fit in the screen of the CI, of 1024 × 768.
 function New-Window([int]$X, [int]$Y, [int]$Width, [int]$Height, [bool]$Maximized = $false, [int]$Dpi = 0) {
     [pscustomobject]@{ X = $X; Y = $Y; Width = $Width; Height = $Height; Maximized = $Maximized; Dpi = $Dpi }
 }
@@ -927,7 +930,7 @@ try {
     # for it, and then restored maximized; and maximized, if it asks for it,
     # over a window that was not.
     $single = [pscustomobject]@{ Active = 1; Groups = @(); Tabs = @(New-Tab $profileName '' '' $folders[0] 0) }
-    $maximized = New-Window 64 48 800 560 $true
+    $maximized = New-Window 64 48 900 560 $true
     Write-Session (Format-Session $maximized $single)
     $null = Start-Meiga
     Wait-Shown 'maximized' 'Over a session whose window was maximized'
@@ -940,11 +943,11 @@ try {
     $null = $api::ShowWindow($window, $SW_RESTORE)
     Wait-Shown 'maximized' 'Once the minimized window was restored'
     Stop-Meiga $process 'the window was restored maximized'
-    $normal = New-Window 64 48 800 560
+    $normal = New-Window 64 48 900 560
     Write-Session (Format-Session $normal $single)
     $null = Start-Meiga -Style Maximized
     Wait-Shown 'maximized' 'When the program that starts meiga asks for it maximized'
-    Assert-Placement (New-Window 64 48 800 560 $true) 'Maximized, as the program that starts meiga asks'
+    Assert-Placement (New-Window 64 48 900 560 $true) 'Maximized, as the program that starts meiga asks'
     Stop-Meiga $process 'the window opened maximized, as the program that starts meiga asks'
     Write-Host 'OK: a window that was maximized opens maximized, with its rectangle for when it is restored; minimized, if the program that starts meiga asks for it, and then restored maximized; and maximized, if that program asks for it, over a window that was not.'
 
@@ -955,12 +958,12 @@ try {
     # the work area of the nearest one, with its size: one 200 pixels on the
     # left of all the monitors, which a part of the window still reaches.
     # SetWindowPlacement moves only a window that is off all of them.
-    $edge = New-Window ($api::GetSystemMetrics($SM_XVIRTUALSCREEN) - 4) 100 640 480
+    $edge = New-Window ($api::GetSystemMetrics($SM_XVIRTUALSCREEN) - 4) 100 960 480
     Write-Session (Format-Session $edge $single)
     $null = Start-Meiga
     Assert-Placement $edge 'Over a session whose window is against the left side of the monitors'
     Stop-Meiga $process 'the window opened against the left side of the monitors'
-    $far = New-Window ($api::GetSystemMetrics($SM_XVIRTUALSCREEN) - 200) 100 640 480
+    $far = New-Window ($api::GetSystemMetrics($SM_XVIRTUALSCREEN) - 200) 100 960 480
     Write-Session (Format-Session $far $single)
     $null = Start-Meiga
     $corner = [Meiga.Tools.RestoreCheck+POINT]::new()
@@ -986,7 +989,7 @@ try {
     # 9. A session with only the window opens the window there, with a tab of
     # the default profile.
     Clear-Reports
-    $only = New-Window 80 60 700 500
+    $only = New-Window 80 60 900 500
     Write-Session (Format-Session $only $null -WindowOnly)
     $null = Start-Meiga
     Wait-Report 1 'profile' $userHome 'Over a session with only the window'

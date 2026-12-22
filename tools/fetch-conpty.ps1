@@ -40,8 +40,8 @@ Set-StrictMode -Version Latest
 $ProgressPreference = 'SilentlyContinue'
 
 $Package = 'Microsoft.Windows.Console.ConPTY'
-$Version = '1.25.261109001'
-$Sha256 = '3D77F535DF848E44225C2A8912AC844FECB23F3057732B639F3034B587496F09'
+$Version = '1.25.261218001'
+$Sha256 = '86E2D70F26646B6D717471D31D3C66651DE9C2D96FD3E893A798E1682C9054ED'
 # The files for x64, as they are in the package.
 $Files = [ordered]@{
     'conpty.dll'      = 'runtimes/win-x64/native/conpty.dll'
