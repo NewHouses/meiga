@@ -400,7 +400,10 @@ function ConvertTo-TomlString([string]$Text) {
 
 # A window of the session: its rectangle, while it is not maximized, whether
 # it is maximized, and the dots per inch of its monitor, if the session has
-# them.
+# them. The windows of this check are at least 900 pixels wide at the dots per
+# inch of the monitor: wider than the narrowest window of meiga up to a scale
+# of 200 %, of 880, so that Windows keeps their size; and, from their corners,
+# they fit in the screen of the CI, of 1024 × 768.
 function New-Window([int]$X, [int]$Y, [int]$Width, [int]$Height, [bool]$Maximized = $false, [int]$Dpi = 0) {
     [pscustomobject]@{ X = $X; Y = $Y; Width = $Width; Height = $Height; Maximized = $Maximized; Dpi = $Dpi }
 }
@@ -738,7 +741,7 @@ try {
     # 7. A session of version 1, of meiga 7.1 and 7.2, without the dots per
     # inch of the window, restores, without a message box; and meiga saves it
     # as version 2, with them.
-    $older = New-Window 72 56 760 520
+    $older = New-Window 72 56 900 520
     $tabs = @(New-Tab $work)
     [IO.File]::WriteAllText($session, (Format-Session $older $tabs -Version 1), $utf8)
     $what = 'Over a session of version 1'
@@ -754,9 +757,10 @@ try {
     # 8. A session saved at twice the dots per inch of the monitor opens with
     # the same corner, and the size that keeps its client area in
     # device-independent pixels. A tab with a folder of Linux, which waits,
-    # keeps its home folder of Linux, which meiga saves again.
+    # keeps its home folder of Linux, which meiga saves again. The window is
+    # 1800 pixels wide, about 900 at the dots per inch of the monitor.
     $other = 2 * $dpi
-    $large = New-Window 64 48 1200 900 -Dpi $other
+    $large = New-Window 64 48 1800 900 -Dpi $other
     $tabs = @((New-Tab $work), (New-Tab '/home/ana/web' '/home/ana'))
     [IO.File]::WriteAllText($session, (Format-Session $large $tabs), $utf8)
     $what = "Over a session saved at $other dots per inch"

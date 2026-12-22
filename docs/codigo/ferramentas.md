@@ -35794,7 +35794,10 @@ function Assert-NoMore([int]$Count, [int]$Seconds, [string]$What) {
 ```powershell
 # A window of the session: its rectangle, while it is not maximized, whether
 # it is maximized, and the dots per inch of its monitor, if the session has
-# them (subphase 7.3).
+# them (subphase 7.3). The windows of this check are at least 900 pixels wide
+# at the dots per inch of the monitor: wider than the narrowest window of
+# meiga up to a scale of 200 %, of 880, so that Windows keeps their size; and,
+# from their corners, they fit in the screen of the CI, of 1024 × 768.
 function New-Window([int]$X, [int]$Y, [int]$Width, [int]$Height, [bool]$Maximized = $false, [int]$Dpi = 0) {
     [pscustomobject]@{ X = $X; Y = $Y; Width = $Width; Height = $Height; Maximized = $Maximized; Dpi = $Dpi }
 }
@@ -35811,7 +35814,7 @@ function New-Tab([string]$Profile, [string]$Command, [string]$Name, [string]$Fol
 }
 ```
 
-**A sesión, coma obxectos.** `New-Window` é a xanela dunha sesión, coma di o comentario: o seu rectángulo sen maximizar, se está maximizada, e, desde a 7.3, os puntos por polgada do seu monitor, `$Dpi`, se a sesión os ten, ou 0; tamén a dá `Get-Placement`, cos da xanela. `New-Group` é a de `check-session.ps1`, co parámetro `$Collapsed`, para o grupo pregado; e `New-Tab`, unha tab de calquera perfil, ou dunha orde, co seu nome, o seu cartafol e o número do seu grupo, desde 1, se os ten, coma di o comentario: a de `check-session.ps1` só facía as dúas tabs daquela comprobación.
+**A sesión, coma obxectos.** `New-Window` é a xanela dunha sesión, coma di o comentario: o seu rectángulo sen maximizar, se está maximizada, e, desde a 7.3, os puntos por polgada do seu monitor, `$Dpi`, se a sesión os ten, ou 0; tamén a dá `Get-Placement`, cos da xanela. Desde o M4, as xanelas da comprobación teñen polo menos 900 píxeles de ancho cos puntos por polgada do monitor, coma di tamén o comentario: máis ca a xanela máis estreita de meiga ata unha escala do 200 %, de 880 píxeles, a da súa barra de título máis estreita co marco de Windows (`WM_GETMINMAXINFO`, en [Código › meiga-win › `window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs)). Windows dálle ese ancho a unha máis estreita, e `Assert-Placement` vería un tamaño distinto do da sesión. E, desde as súas esquinas, caben na pantalla da CI, de 1024 × 768. Ata entón, as dos pasos 7, 8 e 9 tiñan 800, 640 e 700 píxeles de ancho: nunha pantalla ao 150 %, na que a máis estreita de meiga ten 663, fallaba o paso 8; ao 175 %, fallaría tamén o 9, e ao 200 %, tamén o 7. `New-Group` é a de `check-session.ps1`, co parámetro `$Collapsed`, para o grupo pregado; e `New-Tab`, unha tab de calquera perfil, ou dunha orde, co seu nome, o seu cartafol e o número do seu grupo, desde 1, se os ten, coma di o comentario: a de `check-session.ps1` só facía as dúas tabs daquela comprobación.
 
 ```powershell
 # The text of session.toml for the window $Window and, without $WindowOnly,
@@ -36343,7 +36346,7 @@ A liña `OK:` di os 3 s.
     # for it, and then restored maximized; and maximized, if it asks for it,
     # over a window that was not.
     $single = [pscustomobject]@{ Active = 1; Groups = @(); Tabs = @(New-Tab $profileName '' '' $folders[0] 0) }
-    $maximized = New-Window 64 48 800 560 $true
+    $maximized = New-Window 64 48 900 560 $true
     Write-Session (Format-Session $maximized $single)
     $null = Start-Meiga
     Wait-Shown 'maximized' 'Over a session whose window was maximized'
@@ -36356,18 +36359,18 @@ A liña `OK:` di os 3 s.
     $null = $api::ShowWindow($window, $SW_RESTORE)
     Wait-Shown 'maximized' 'Once the minimized window was restored'
     Stop-Meiga $process 'the window was restored maximized'
-    $normal = New-Window 64 48 800 560
+    $normal = New-Window 64 48 900 560
     Write-Session (Format-Session $normal $single)
     $null = Start-Meiga -Style Maximized
     Wait-Shown 'maximized' 'When the program that starts meiga asks for it maximized'
-    Assert-Placement (New-Window 64 48 800 560 $true) 'Maximized, as the program that starts meiga asks'
+    Assert-Placement (New-Window 64 48 900 560 $true) 'Maximized, as the program that starts meiga asks'
     Stop-Meiga $process 'the window opened maximized, as the program that starts meiga asks'
     Write-Host 'OK: a window that was maximized opens maximized, with its rectangle for when it is restored; minimized, if the program that starts meiga asks for it, and then restored maximized; and maximized, if that program asks for it, over a window that was not.'
 ```
 
 **7. Maximizada e minimizada** (decisión 8), coma di o comentario, cunha sesión dunha tab, `$single`.
 
-- **Maximizada.** Sobre unha xanela maximizada, en 64, 48, de 800 × 560, meiga abre a xanela maximizada, e Windows garda ese rectángulo para cando se restaure: `Get-Placement` dío.
+- **Maximizada.** Sobre unha xanela maximizada, en 64, 48, de 900 × 560, meiga abre a xanela maximizada, e Windows garda ese rectángulo para cando se restaure: `Get-Placement` dío.
 - **Minimizada,** se o pide o programa que lanza meiga (`-Style Minimized`), sobre a mesma sesión, que a comprobación escribe outra vez: a xanela abre minimizada, e `Get-Placement` di que aínda está maximizada (`WPF_RESTORETOMAXIMIZED`), co mesmo rectángulo. `SW_RESTORE` tráea da barra de tarefas, maximizada. Antes da 7.2, meiga mostraba a xanela con `SW_SHOWDEFAULT`, que segue a orde do lanzador; pero `SetWindowPlacement`, sobre a xanela aínda oculta, consome esa orde, e despois `SW_SHOWDEFAULT` xa non a segue: por iso meiga le o seu `STARTUPINFO` (`GetStartupInfoW`), e mostra a xanela cunha orde propia ([Código › meiga-win › `window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs)).
 - **Maximizada, se o pide** (`-Style Maximized`), sobre unha xanela que non o estaba, co mesmo rectángulo: abre maximizada, co rectángulo da sesión para cando se restaure.
 
@@ -36379,12 +36382,12 @@ A liña `OK:` di os 3 s.
     # the work area of the nearest one, with its size: one 200 pixels on the
     # left of all the monitors, which a part of the window still reaches.
     # SetWindowPlacement moves only a window that is off all of them.
-    $edge = New-Window ($api::GetSystemMetrics($SM_XVIRTUALSCREEN) - 4) 100 640 480
+    $edge = New-Window ($api::GetSystemMetrics($SM_XVIRTUALSCREEN) - 4) 100 960 480
     Write-Session (Format-Session $edge $single)
     $null = Start-Meiga
     Assert-Placement $edge 'Over a session whose window is against the left side of the monitors'
     Stop-Meiga $process 'the window opened against the left side of the monitors'
-    $far = New-Window ($api::GetSystemMetrics($SM_XVIRTUALSCREEN) - 200) 100 640 480
+    $far = New-Window ($api::GetSystemMetrics($SM_XVIRTUALSCREEN) - 200) 100 960 480
     Write-Session (Format-Session $far $single)
     $null = Start-Meiga
     $corner = [Meiga.Tools.RestoreCheck+POINT]::new()
@@ -36408,7 +36411,7 @@ A liña `OK:` di os 3 s.
     Write-Host 'OK: a window against the left side of the monitors, with the invisible part of its frame off them, stays there; and a window whose top-left corner is on no monitor opens at the top-left corner of the work area of the nearest one, with its size.'
 ```
 
-**8. Contra o lado esquerdo, e fóra dos monitores** (decisión 8), coma di o comentario, cunha sesión dunha tab, `$single`, de 640 × 480, coa `y` en 100.
+**8. Contra o lado esquerdo, e fóra dos monitores** (decisión 8), coma di o comentario, cunha sesión dunha tab, `$single`, de 960 × 480 (ata o M4, de 640 × 480: ver `New-Window`), coa `y` en 100.
 
 - **Contra o lado esquerdo.** A xanela empeza 4 píxeles á esquerda da pantalla virtual, coa `x` en `SM_XVIRTUALSCREEN` menos 4: coma unha xanela pegada ao lado esquerdo do monitor de máis á esquerda, cuxo rectángulo, coma o dan `GetWindowRect` e a sesión, conta tamén a parte case invisíbel do marco que a redimensiona, 8 píxeles a escala 100 %. A esquina que ve o usuario, pasado o marco, está no monitor, e meiga deixa a xanela onde estaba: `Assert-Placement` mira que segue onde di a sesión. Desde `e2a7d2a`, despois de que a revisión do código atopase o erro (ver máis abaixo).
 - **Fóra dos monitores.** A xanela empeza 200 píxeles á esquerda da pantalla virtual, coa `x` en `SM_XVIRTUALSCREEN` menos 200: a súa esquina de arriba á esquerda non cae en ningún monitor, pero a súa parte dereita si. `SetWindowPlacement` só non a movería, coma di o comentario: só move unha xanela que queda enteira fóra de todos. meiga lévaa á esquina de arriba á esquerda da área de traballo do monitor máis próximo, co seu tamaño, coma o Windows Terminal. A comprobación busca o monitor máis próximo á esquina (`MonitorFromPoint`) e a súa área de traballo (`GetMonitorInfoW`), e mira que o rectángulo da xanela (`GetWindowRect`), en coordenadas da pantalla, empeza alí, co tamaño da sesión, e que a xanela está nun monitor (`MonitorFromWindow` con `MONITOR_DEFAULTTONULL`).
@@ -36417,7 +36420,7 @@ A liña `OK:` di os 3 s.
     # 9. A session with only the window opens the window there, with a tab of
     # the default profile.
     Clear-Reports
-    $only = New-Window 80 60 700 500
+    $only = New-Window 80 60 900 500
     Write-Session (Format-Session $only $null -WindowOnly)
     $null = Start-Meiga
     Wait-Report 1 'profile' $userHome 'Over a session with only the window'
@@ -36429,7 +36432,7 @@ A liña `OK:` di os 3 s.
     Write-Host 'OK: a session with only the window opens the window there, with a tab of the default profile.'
 ```
 
-**9. Só a xanela,** coma di o comentario: unha sesión sen tabs nin `active`, coma a que garda meiga cando a pecha a súa última tab ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisión 7). meiga abre a xanela onde di, en 80, 60, de 700 × 500, cunha tab coma sempre, a do perfil por defecto, no cartafol persoal; e, ao pecharse, garda a xanela, desde a 7.3 cos puntos por polgada do seu monitor, que dá `Get-Placement`, e esa tab, sen cartafol.
+**9. Só a xanela,** coma di o comentario: unha sesión sen tabs nin `active`, coma a que garda meiga cando a pecha a súa última tab ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisión 7). meiga abre a xanela onde di, en 80, 60, de 900 × 500, cunha tab coma sempre, a do perfil por defecto, no cartafol persoal; e, ao pecharse, garda a xanela, desde a 7.3 cos puntos por polgada do seu monitor, que dá `Get-Placement`, e esa tab, sen cartafol.
 
 ```powershell
     # 10. With session = false, meiga neither restores the session nor writes
@@ -36513,11 +36516,11 @@ OK: over a folder in the place of session.toml, which meiga cannot read, the mes
 OK: over a file with something wrong that another program keeps open without letting it be renamed, the message box tells it, and meiga writes nothing.
 OK: with errors in config.toml too, one message box tells both, the ones of the configuration first.
 OK: a session of version 1, of an older meiga, restores without a message box, and meiga saves it as version 2, with the dots per inch of the window.
-OK: a session saved at … dots per inch opens, on a monitor of …, with the same corner, and the size that keeps its client area in device-independent pixels, 1200 x 900 to … x …; and a tab with a folder of Linux keeps its home folder of Linux, which meiga saves again.
+OK: a session saved at … dots per inch opens, on a monitor of …, with the same corner, and the size that keeps its client area in device-independent pixels, 1800 x 900 to … x …; and a tab with a folder of Linux keeps its home folder of Linux, which meiga saves again.
 ```
 
 - **Os nomes das copias,** na primeira liña e na segunda, levan a data e a hora local á que arrancou cada meiga, `session.broken-<data>-<hora>.toml`, e, se varios arranques caeron no mesmo segundo, `-2`, `-3`… despois da hora, o número seguinte ao da última copia dese segundo (ver o paso 2). A segunda di as tres que quedan, na orde na que as fixo meiga.
-- **A última** di os puntos por polgada da sesión, o dobre dos do monitor, os do monitor e os dous tamaños: a 96, coma na CI, `192`, `96` e `1200 x 900 to 603 x 452` (ver `Get-ScaledSize`).
+- **A última** di os puntos por polgada da sesión, o dobre dos do monitor, os do monitor e os dous tamaños: a 96, coma na CI, `192`, `96` e `1800 x 900 to 903 x 452`; e a 144, nunha pantalla ao 150 %, `288`, `144` e `1800 x 900 to 904 x 452` (ver `Get-ScaledSize`).
 - As outras liñas `OK:` son as mesmas en calquera máquina.
 
 Se falla unha comprobación, o script remata cun erro que explica cal, e código de saída 1: despois de que, e o que pasou: que a xanela non mostrou ningunha caixa, ou cantas mostrou, ou que a caixa se abriu antes de que a xanela estivese na pantalla, a súa dona, o seu título ou cantos botóns ten; o que di a caixa e o que tiña que dicir; cantas copias fixo meiga, e cales, a súa hora, ou cantos bytes ten; o que di `session.toml`, ou `(no file)`, ou, se non é UTF-8, `(not UTF-8)` e os seus bytes coma texto, e o que tiña que dicir; un arquivo que meiga borrou, cambiou ou deixou; ou onde está a xanela; e, se meiga rematou antes de tempo, dío, co seu código de saída. Pase o que pase, ningún dos meigas que arrancou queda aberto, nin os programas das súas tabs, o fío volta á súa escala, e o cartafol da comprobación bórrase, coas sesións e as copias: a mensaxe xa leva o texto que fixese falta. Non hai rexistro dos fotogramas que gardar.
@@ -36990,7 +36993,10 @@ function ConvertTo-TomlString([string]$Text) {
 ```powershell
 # A window of the session: its rectangle, while it is not maximized, whether
 # it is maximized, and the dots per inch of its monitor, if the session has
-# them.
+# them. The windows of this check are at least 900 pixels wide at the dots per
+# inch of the monitor: wider than the narrowest window of meiga up to a scale
+# of 200 %, of 880, so that Windows keeps their size; and, from their corners,
+# they fit in the screen of the CI, of 1024 × 768.
 function New-Window([int]$X, [int]$Y, [int]$Width, [int]$Height, [bool]$Maximized = $false, [int]$Dpi = 0) {
     [pscustomobject]@{ X = $X; Y = $Y; Width = $Width; Height = $Height; Maximized = $Maximized; Dpi = $Dpi }
 }
@@ -37027,7 +37033,7 @@ function Format-Session($Window, [object[]]$Tabs, [int]$Version = 2) {
 }
 ```
 
-**A sesión, coma texto.** **`New-Window`** é a de `check-restore.ps1`, letra por letra, cun comentario sen a subfase: o rectángulo da xanela dunha sesión sen maximizar, se está maximizada, e os puntos por polgada do seu monitor, se a sesión os ten, ou 0. **`New-Tab`** é unha tab do perfil por defecto, co seu cartafol e o seu persoal de Linux, `$LinuxHome`, se os ten, coma di o comentario. **`Format-Session`** escribe o texto de `session.toml` da versión `$Version`, por defecto a 2, coma o escribe `saved.rs`: `version`; `[window]`, co seu sitio, o seu tamaño, `dpi` se a xanela o ten, e se está maximizada, con `true` ou `false` alí mesmo, sen `Format-Boolean`; `active = 1`, a primeira tab; e unha `[[tab]]` por tab, co perfil por defecto, e co seu `folder` e o seu `home`, se os ten. Sen grupos, nomes nin ordes: esta comprobación non os necesita. Con `-Version 1` e unha xanela sen `dpi`, escribe unha sesión coma as de meiga 7.1 e 7.2 (paso 7); coa xanela de `Get-Placement`, a que ten que gardar meiga, sempre da versión 2, cos puntos por polgada da xanela.
+**A sesión, coma texto.** **`New-Window`** é a de `check-restore.ps1`, letra por letra, cun comentario sen a subfase: o rectángulo da xanela dunha sesión sen maximizar, se está maximizada, e os puntos por polgada do seu monitor, se a sesión os ten, ou 0. Coma alí, desde o M4, as xanelas da comprobación teñen polo menos 900 píxeles de ancho cos puntos por polgada do monitor: ata entón, as dos pasos 7 e 8 tiñan 760 e, nunha pantalla ao 150 %, 604, así que nela fallaba o paso 8, e ao 175 % fallaría tamén o 7. **`New-Tab`** é unha tab do perfil por defecto, co seu cartafol e o seu persoal de Linux, `$LinuxHome`, se os ten, coma di o comentario. **`Format-Session`** escribe o texto de `session.toml` da versión `$Version`, por defecto a 2, coma o escribe `saved.rs`: `version`; `[window]`, co seu sitio, o seu tamaño, `dpi` se a xanela o ten, e se está maximizada, con `true` ou `false` alí mesmo, sen `Format-Boolean`; `active = 1`, a primeira tab; e unha `[[tab]]` por tab, co perfil por defecto, e co seu `folder` e o seu `home`, se os ten. Sen grupos, nomes nin ordes: esta comprobación non os necesita. Con `-Version 1` e unha xanela sen `dpi`, escribe unha sesión coma as de meiga 7.1 e 7.2 (paso 7); coa xanela de `Get-Placement`, a que ten que gardar meiga, sempre da versión 2, cos puntos por polgada da xanela.
 
 ```powershell
 # Where Windows says that the window is, as meiga writes it (see
@@ -37079,7 +37085,7 @@ function Get-ScaledSize([int]$Width, [int]$Height, [int]$From, [int]$To) {
 }
 ```
 
-**O tamaño noutros puntos por polgada: `Get-ScaledSize`,** coma di o comentario: o tamaño que lle dá meiga a unha xanela de `$Width` × `$Height` píxeles gardada a `$From` puntos por polgada, nun monitor de `$To` (`scaled`, en [Código › meiga-win › `window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs)). A súa área de cliente garda o seu tamaño en píxeles independentes do dispositivo: a xanela, sen o marco de Windows dos puntos de `$From`, dúas veces no ancho e unha no alto, porque a barra de título de meiga só o ten nos lados e abaixo ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md)), escalada a `$To` e redondeada ao píxel máis próximo, `(píxeles × To + From / 2) / From`, en enteiros, máis o marco dos puntos de `$To`. O marco é o que redimensiona a xanela, `SM_CXPADDEDBORDER` (92) máis `SM_CYSIZEFRAME` (33), a cada escala (`GetSystemMetricsForDpi`), coma `frame` en meiga: 8 píxeles ao 100 %, 11 ao 150 % e 13 ao 200 %. Un ancho ou un alto máis pequeno ca o seu marco escálase coma 0, e o tamaño é polo menos 1, coma en meiga. Dá o ancho e o alto, dous valores, que o paso 8 colle con `$width, $height =`. Desde 192 puntos por polgada a 96, 1200 × 900 dá 603 × 452: 1174 × 887 sen o marco de 13, 587 × 444 a 96, e o marco de 8.
+**O tamaño noutros puntos por polgada: `Get-ScaledSize`,** coma di o comentario: o tamaño que lle dá meiga a unha xanela de `$Width` × `$Height` píxeles gardada a `$From` puntos por polgada, nun monitor de `$To` (`scaled`, en [Código › meiga-win › `window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs)). A súa área de cliente garda o seu tamaño en píxeles independentes do dispositivo: a xanela, sen o marco de Windows dos puntos de `$From`, dúas veces no ancho e unha no alto, porque a barra de título de meiga só o ten nos lados e abaixo ([ADR 0027](../adr/0027-a-barra-de-tabs-coma-barra-de-titulo.md)), escalada a `$To` e redondeada ao píxel máis próximo, `(píxeles × To + From / 2) / From`, en enteiros, máis o marco dos puntos de `$To`. O marco é o que redimensiona a xanela, `SM_CXPADDEDBORDER` (92) máis `SM_CYSIZEFRAME` (33), a cada escala (`GetSystemMetricsForDpi`), coma `frame` en meiga: 8 píxeles ao 100 %, 11 ao 150 % e 13 ao 200 %. Un ancho ou un alto máis pequeno ca o seu marco escálase coma 0, e o tamaño é polo menos 1, coma en meiga. Dá o ancho e o alto, dous valores, que o paso 8 colle con `$width, $height =`. Desde 192 puntos por polgada a 96, 1800 × 900 dá 903 × 452: 1774 × 887 sen o marco de 13, 887 × 444 a 96, e o marco de 8.
 
 ```powershell
 # The bytes of session.toml, or $null if it is not a file. It reads it
@@ -37208,8 +37214,8 @@ function Assert-Copies([string[]]$Expected, [string]$What) {
 | 4 | Un cartafol no sitio de `session.toml`. | A caixa di que meiga non o puido ler, co erro 5 de Windows; o cartafol segue baleiro, e ningunha copia nova. |
 | 5 | Un arquivo cunha clave que meiga non coñece, que a comprobación ten aberto, deixando lelo pero non renomealo, ata que a caixa se pecha. | A caixa di o problema, e que meiga non puido gardar unha copia, co erro 32 de Windows; o arquivo segue igual, e ningunha copia nova. |
 | 6 | Un arquivo que non é texto UTF-8, e o `config.toml` co erro. | Unha soa caixa, cos problemas de `config.toml` primeiro, unha liña en branco e o da sesión, coa súa copia; meiga garda a súa sesión nova, e quedan as tres copias máis novas. |
-| 7 | Unha sesión da versión 1, en 72, 56, de 760 × 520, cunha tab no cartafol da comprobación. | Ningunha caixa; a xanela onde di o arquivo; e meiga gárdaa coma versión 2, cos puntos por polgada da xanela. |
-| 8 | Unha sesión gardada ao dobre dos puntos por polgada do monitor, en 64, 48, de 1200 × 900, cunha segunda tab en `/home/ana/web`, co persoal de Linux `/home/ana`. | Ningunha caixa; a xanela coa mesma esquina e o tamaño de `Get-ScaledSize`; e meiga gárdaa cos puntos do monitor e o tamaño novo, e a segunda tab, que nunca arrancou, co seu cartafol e o seu persoal de Linux. |
+| 7 | Unha sesión da versión 1, en 72, 56, de 900 × 520, cunha tab no cartafol da comprobación. | Ningunha caixa; a xanela onde di o arquivo; e meiga gárdaa coma versión 2, cos puntos por polgada da xanela. |
+| 8 | Unha sesión gardada ao dobre dos puntos por polgada do monitor, en 64, 48, de 1800 × 900, cunha segunda tab en `/home/ana/web`, co persoal de Linux `/home/ana`. | Ningunha caixa; a xanela coa mesma esquina e o tamaño de `Get-ScaledSize`; e meiga gárdaa cos puntos do monitor e o tamaño novo, e a segunda tab, que nunca arrancou, co seu cartafol e o seu persoal de Linux. |
 
 Desde o paso 2, `Assert-Copies` mira tamén as copias que quedan: as tres máis novas, sen ningunha nova nos pasos 3, 4, 5 e 7.
 
@@ -37417,7 +37423,7 @@ A liña `OK:` di as tres copias que quedan. Se dous arranques caen no mesmo segu
     # 7. A session of version 1, of meiga 7.1 and 7.2, without the dots per
     # inch of the window, restores, without a message box; and meiga saves it
     # as version 2, with them.
-    $older = New-Window 72 56 760 520
+    $older = New-Window 72 56 900 520
     $tabs = @(New-Tab $work)
     [IO.File]::WriteAllText($session, (Format-Session $older $tabs -Version 1), $utf8)
     $what = 'Over a session of version 1'
@@ -37431,15 +37437,16 @@ A liña `OK:` di as tres copias que quedan. Se dous arranques caen no mesmo segu
     Write-Host 'OK: a session of version 1, of an older meiga, restores without a message box, and meiga saves it as version 2, with the dots per inch of the window.'
 ```
 
-**7. Unha sesión da versión 1** (decisión 4), coma di o comentario. `$older` é a xanela, en 72, 56, de 760 × 520, sen `dpi`, que a versión 1 non ten; e `$tabs`, unha tab no cartafol da comprobación. A comprobación escribe a sesión coma a escribían meiga 7.1 e 7.2, coa versión 1, e arranca meiga: un segundo despois, non hai ningunha caixa (`Assert-NoDialog`), e a xanela está onde di a sesión, sen escalar. `$expected` é o que ten que gardar meiga, xa coa xanela aberta: a mesma sesión, da versión 2, coa xanela onde está e os seus puntos por polgada. Ao pecharse a xanela, meiga gárdaa así: le a 1, e escribe a 2. Ningunha copia nova.
+**7. Unha sesión da versión 1** (decisión 4), coma di o comentario. `$older` é a xanela, en 72, 56, de 900 × 520, sen `dpi`, que a versión 1 non ten; e `$tabs`, unha tab no cartafol da comprobación. A comprobación escribe a sesión coma a escribían meiga 7.1 e 7.2, coa versión 1, e arranca meiga: un segundo despois, non hai ningunha caixa (`Assert-NoDialog`), e a xanela está onde di a sesión, sen escalar. `$expected` é o que ten que gardar meiga, xa coa xanela aberta: a mesma sesión, da versión 2, coa xanela onde está e os seus puntos por polgada. Ao pecharse a xanela, meiga gárdaa así: le a 1, e escribe a 2. Ningunha copia nova.
 
 ```powershell
     # 8. A session saved at twice the dots per inch of the monitor opens with
     # the same corner, and the size that keeps its client area in
     # device-independent pixels. A tab with a folder of Linux, which waits,
-    # keeps its home folder of Linux, which meiga saves again.
+    # keeps its home folder of Linux, which meiga saves again. The window is
+    # 1800 pixels wide, about 900 at the dots per inch of the monitor.
     $other = 2 * $dpi
-    $large = New-Window 64 48 1200 900 -Dpi $other
+    $large = New-Window 64 48 1800 900 -Dpi $other
     $tabs = @((New-Tab $work), (New-Tab '/home/ana/web' '/home/ana'))
     [IO.File]::WriteAllText($session, (Format-Session $large $tabs), $utf8)
     $what = "Over a session saved at $other dots per inch"
@@ -37454,7 +37461,7 @@ A liña `OK:` di as tres copias que quedan. Se dous arranques caen no mesmo segu
 }
 ```
 
-**8. Unha sesión gardada noutros puntos por polgada** (decisións 5 e 6), coma di o comentario. `$other` é o dobre dos puntos por polgada do monitor, os da xanela do paso 7, e `$large`, a xanela, en 64, 48, de 1200 × 900, cos puntos de `$other`. A sesión ten dúas tabs: a primeira, a activa, no cartafol da comprobación; e a segunda, nun cartafol de Linux, `/home/ana/web`, co seu persoal de Linux, `/home/ana`, que agarda, coma unha tab de WSL restaurada.
+**8. Unha sesión gardada noutros puntos por polgada** (decisións 5 e 6), coma di o comentario. `$other` é o dobre dos puntos por polgada do monitor, os da xanela do paso 7, e `$large`, a xanela, en 64, 48, de 1800 × 900, cos puntos de `$other`: cos do monitor, arredor de 900 de ancho, coma di o comentario (ata o M4, de 1200 × 900, que nunha pantalla ao 150 % dá 604 × 452: ver `New-Window`). A sesión ten dúas tabs: a primeira, a activa, no cartafol da comprobación; e a segunda, nun cartafol de Linux, `/home/ana/web`, co seu persoal de Linux, `/home/ana`, que agarda, coma unha tab de WSL restaurada.
 
 - **Ningunha caixa:** os puntos por polgada da sesión, o dobre dos do monitor, están entre 48 e 960, e o `home` vai cun cartafol de Linux.
 - **A xanela** está na mesma esquina, en 64, 48, e co tamaño de `Get-ScaledSize`, desde `$other` ata os puntos do monitor, os da xanela nova: o que lle dá meiga, para que a súa área de cliente garde o seu tamaño en píxeles independentes do dispositivo ([Código › meiga-win › `window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs)). meiga pon a xanela oculta co rectángulo da sesión, coma na 7.2, e, xa no seu monitor, cos seus puntos por polgada, ponlle o tamaño que ten que ter, coa mesma esquina, coma o Windows Terminal.
