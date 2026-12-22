@@ -74,3 +74,4 @@ Entre subfases van tamén algúns PR de mantemento, que non son parte do plan: p
 | M1 | 1.10 | ConPTY 1.25.261109001, Rust 1.100.0 e Dependabot | [PR #19](https://github.com/NewHouses/meiga/pull/19) | [m1-mantemento.md](m1-mantemento.md) |
 | M2 | 2.8 | O peche das sesións ao saír | [PR #28](https://github.com/NewHouses/meiga/pull/28) | [m2-peche.md](m2-peche.md) |
 | M3 | 2.10 | As sesións fóra do fío da xanela | [PR #32](https://github.com/NewHouses/meiga/pull/32) | [m3-sesions.md](m3-sesions.md) |
+| M4 | 8.2 | ConPTY 1.25.261218001 | [PR #69](https://github.com/NewHouses/meiga/pull/69) | [m4-conpty.md](m4-conpty.md) |
