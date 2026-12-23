@@ -22,6 +22,7 @@ mod session;
 mod shells;
 mod tabbar;
 mod tabs;
+mod tooltip;
 mod trace;
 mod view;
 

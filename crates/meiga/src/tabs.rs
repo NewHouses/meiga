@@ -1075,6 +1075,7 @@ impl Tabs {
         let mut bar = TabBar::new(&fonts, dpi, client.width, 1, frame(window, dpi))?;
         bar.set_click_settings(window::mouse_settings().clicks);
         bar.set_drag_threshold(window::drag_threshold(dpi));
+        bar.set_tip_delay(window::hover_time());
         bar.set_ui(ui);
         bar.set_blending(blending);
         let mut menu = MenuView::new();
@@ -1130,6 +1131,7 @@ impl Tabs {
             bar.tabs_changed(&tabs);
         }
         let shortcuts = shells.shortcuts();
+        bar.set_shortcuts(&shortcuts);
         let mut view = TerminalView::new(terminal, fonts, font, dpi, area, shortcuts);
         view.set_ui(ui);
         // The clicks select text until the program asks for the mouse.
@@ -1351,11 +1353,11 @@ impl Tabs {
     /// explorer, go on without their caret until the window gets the focus
     /// again (ADR 0031). With it, the bar, the editing and the explorer read
     /// again how fast two clicks are a double click, the bar also how far
-    /// the pointer goes before it drags a tab, the explorer how far the
-    /// wheel scrolls, the editing and the explorer how their caret blinks,
-    /// and the menus how long the pointer waits on an item before its
-    /// submenu opens or closes (ADR 0046), which can change while meiga
-    /// runs.
+    /// the pointer goes before it drags a tab, and how long it stays on a
+    /// button before its tooltip shows, the explorer how far the wheel
+    /// scrolls, the editing and the explorer how their caret blinks, and
+    /// the menus how long the pointer waits on an item before its submenu
+    /// opens or closes (ADR 0046), which can change while meiga runs.
     pub fn focus(&mut self, window: &Window, focused: bool, now: Instant) {
         if !focused {
             self.close_menu(window);
@@ -1364,6 +1366,7 @@ impl Tabs {
             self.bar.set_click_settings(mouse.clicks);
             self.bar
                 .set_drag_threshold(window::drag_threshold(window.dpi()));
+            self.bar.set_tip_delay(window::hover_time());
             self.menu.set_delay(window::menu_delay());
             if let Some(editor) = &mut self.editor {
                 editor.set_settings(Settings::read(window.dpi()));
@@ -3318,6 +3321,8 @@ impl Scene for Tabs {
             }
         }
         self.explorer.draw(canvas, self.bar.font_mut());
+        // Over the terminal, which is below it (subphase 8.3).
+        self.bar.draw_tip(canvas);
         self.menu.draw(canvas, self.bar.font_mut());
     }
 }

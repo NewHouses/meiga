@@ -89,13 +89,16 @@ use meiga_core::color::{Palette, Rgb};
 use meiga_core::geometry::{Point, Rect, Size};
 use meiga_core::model::{self, Group, GroupColor, GroupId, TabId};
 use meiga_core::mouse::{Button, ClickSettings, Clicks, DragThreshold};
+use meiga_core::shortcut::{Action, Chord, Shortcuts};
 use meiga_core::text::{self, CellChar};
 use meiga_core::theme::{self, Ui};
 use meiga_core::ui::tabbar::{CaptionButton, Item, Layout, Part, Side};
+use meiga_core::ui::tooltip;
 use meiga_render::{Blending, Canvas, Error, Font, FontStyle, FontSystem};
 
 use crate::rename::View;
 use crate::tabs::TabAction;
+use crate::tooltip::Tooltip;
 use crate::view::FONT_FAMILIES;
 
 /// The size of the titles, in points: the font of the terminal, smaller,
@@ -251,6 +254,39 @@ impl Target {
             | Target::Caption(_) => None,
         }
     }
+
+    /// What its tooltip says, if it has one: what the button does, in
+    /// English as the menus, as the buttons of Windows Terminal and the
+    /// ones of the window in Windows 11 (subphase 8.3). The button that
+    /// maximizes the window restores it while it is `maximized`. Neither
+    /// the tabs, nor the labels, nor the buttons that scroll the tabs have
+    /// one.
+    const fn tip(self, maximized: bool) -> Option<&'static str> {
+        match self {
+            Target::New => Some("New tab"),
+            Target::Profiles => Some("Profiles"),
+            Target::Explorer => Some("Explorer"),
+            Target::Caption(CaptionButton::Minimize) => Some("Minimize"),
+            Target::Caption(CaptionButton::Maximize) if maximized => Some("Restore down"),
+            Target::Caption(CaptionButton::Maximize) => Some("Maximize"),
+            Target::Caption(CaptionButton::Close) => Some("Close"),
+            Target::Tab(_)
+            | Target::Close(_)
+            | Target::Label(_)
+            | Target::Counter(_)
+            | Target::Scroll(_) => None,
+        }
+    }
+}
+
+/// The chords of the shortcuts that do what the buttons of the bar do,
+/// which their tooltips show: the first ones, with the ones of
+/// `config.toml`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct Chords {
+    new_tab: Option<Chord>,
+    profiles: Option<Chord>,
+    explorer: Option<Chord>,
 }
 
 /// A button of the mouse that went down on the bar, and acts if it goes up
@@ -414,6 +450,10 @@ pub struct TabBar {
     /// the row shows it collapsed meanwhile, with only its label, as Chrome
     /// and Firefox (subphase 6.5).
     dragged_group: Option<GroupId>,
+    /// The tooltip of the button that the pointer is on, and the chords
+    /// that it shows (subphase 8.3).
+    tip: Tooltip<Target>,
+    chords: Chords,
 }
 
 impl TabBar {
@@ -460,6 +500,8 @@ impl TabBar {
             editing: None,
             kept: None,
             dragged_group: None,
+            tip: Tooltip::new(),
+            chords: Chords::default(),
         })
     }
 
@@ -510,11 +552,29 @@ impl TabBar {
     }
 
     /// The colours of the window are `ui` from now on: all of the bar is
-    /// drawn again.
+    /// drawn again, and its tooltip.
     pub fn set_ui(&mut self, ui: Ui) {
         if mem::replace(&mut self.ui, ui) != ui {
             self.damage(self.layout.bar());
         }
+        self.tip.set_ui(ui);
+    }
+
+    /// The tooltips of the buttons show the chords of `shortcuts` that do
+    /// what the buttons do (subphase 8.3).
+    pub fn set_shortcuts(&mut self, shortcuts: &Shortcuts) {
+        self.chords = Chords {
+            new_tab: shortcuts.chord_of(Action::NewTab),
+            profiles: shortcuts.chord_of(Action::ProfileMenu),
+            explorer: shortcuts.chord_of(Action::Explorer),
+        };
+        self.refresh_tip();
+    }
+
+    /// The pointer stays `delay` on a button before its tooltip shows: the
+    /// hover time of Windows.
+    pub const fn set_tip_delay(&mut self, delay: Duration) {
+        self.tip.set_delay(delay);
     }
 
     /// Its text, and the one of the menus, mixes with its background as
@@ -680,6 +740,8 @@ impl TabBar {
             self.relayout(tabs);
         } else if old.maximized != frame.maximized && frame.buttons {
             self.damage(self.layout.caption(CaptionButton::Maximize));
+            // Its tooltip says what it does now.
+            self.refresh_tip();
         }
     }
 
@@ -921,11 +983,15 @@ impl TabBar {
     }
 
     /// The parts of the bar moved: the pointer may be on another one, and
-    /// all of it is drawn again.
+    /// all of it is drawn again; the tooltip that shows goes where its
+    /// button is now.
     fn relayout<T>(&mut self, tabs: &model::Window<T>) {
         self.hover = self.pointer.and_then(|at| self.hover_at(tabs, at));
         self.damage.clear();
         self.damage(self.layout.bar());
+        self.tip
+            .hover(self.hover.filter(|target| target.tip(false).is_some()));
+        self.refresh_tip();
     }
 
     /// The pointer moved to `at`: on the bar or, while a button is down on
@@ -1256,6 +1322,9 @@ impl TabBar {
         button: Button,
         now: Instant,
     ) -> Option<TabAction> {
+        // As in Windows, the tooltip hides, until the pointer leaves the
+        // button.
+        self.tip.dismiss();
         // Another button is already down on the bar.
         if self.pressed.is_some() {
             return None;
@@ -1451,19 +1520,53 @@ impl TabBar {
     /// While the left button stays down on a button that scrolls the tabs,
     /// scrolls them another item, if it is time at `now`, and the pointer is
     /// on that button; and while it drags a tab or a group against a side of
-    /// the strip, scrolls the strip towards it. Returns when to do it again:
-    /// never once they cannot scroll further, and until the pointer comes
-    /// back onto the button, whose highlight a frame draws then, or pushes
-    /// what it drags again, which asks for a frame (see
-    /// [`TabBar::wants_frame`]).
+    /// the strip, scrolls the strip towards it. Shows the tooltip of the
+    /// button that the pointer stayed on for the pause. Returns when to do
+    /// it again: never once they cannot scroll further, and until the
+    /// pointer comes back onto the button, whose highlight a frame draws
+    /// then, or pushes what it drags again, which asks for a frame (see
+    /// [`TabBar::wants_frame`]); or when the pause of the pointer ends.
     pub fn tick<T>(&mut self, tabs: &model::Window<T>, now: Instant) -> Option<Instant> {
-        match self.pressed {
+        let repeat = match self.pressed {
             Some(Press::Scroll(side)) => self.repeat_scroll(tabs, side, now),
             Some(Press::Tab(_, Drag::Moving { .. }) | Press::Label(_, Drag::Moving { .. })) => {
                 self.push_strip(tabs, now)
             }
             _ => None,
+        };
+        let Self {
+            tip,
+            layout,
+            chords,
+            frame,
+            font,
+            dpi,
+            ..
+        } = self;
+        let tip = tip.tick(now, |target| {
+            tip_content(target, layout, chords, frame.maximized, *dpi, font.cell())
+        });
+        match (repeat, tip) {
+            (Some(repeat), Some(tip)) => Some(repeat.min(tip)),
+            (repeat, tip) => repeat.or(tip),
         }
+    }
+
+    /// The tooltip that shows takes the text and the place of its button
+    /// now.
+    fn refresh_tip(&mut self) {
+        let Self {
+            tip,
+            layout,
+            chords,
+            frame,
+            font,
+            dpi,
+            ..
+        } = self;
+        tip.refresh(|target| {
+            tip_content(target, layout, chords, frame.maximized, *dpi, font.cell())
+        });
     }
 
     /// The left button stays down on the button that scrolls the tabs
@@ -1578,25 +1681,36 @@ impl TabBar {
         scrolled
     }
 
-    /// Whether some area changed since the last frame.
+    /// Whether some area changed since the last frame, also its tooltip.
     pub fn has_damage(&self) -> bool {
-        !self.damage.is_empty()
+        !self.damage.is_empty() || self.tip.has_damage()
     }
 
     /// Whether a frame has to come: some area changed, or the pointer
     /// pushes the tab or the group that the left button drags against a
     /// side of the strip, which no frame scrolls yet, as when it touched
     /// that side already and does not move: the frame starts to scroll it
-    /// (subphases 6.4 and 6.5).
+    /// (subphases 6.4 and 6.5); or the pointer came onto a button whose
+    /// tooltip waits for a frame to start the pause.
     pub fn wants_frame(&self) -> bool {
-        self.has_damage() || (self.repeat.is_none() && self.layout.pushed().is_some())
+        self.has_damage()
+            || (self.repeat.is_none() && self.layout.pushed().is_some())
+            || self.tip.wants_frame()
     }
 
-    /// Gives `damage` the areas that changed since the last frame.
+    /// Gives `damage` the areas that changed since the last frame, also the
+    /// ones of its tooltip, below it.
     pub fn take_damage(&mut self, damage: &mut dyn FnMut(Rect)) {
         for area in self.damage.drain(..) {
             damage(area);
         }
+        self.tip.take_damage(damage);
+    }
+
+    /// Draws the part of the tooltip that shows, if one does, that is inside
+    /// the clip of `canvas`: after what is below it, the terminal.
+    pub fn draw_tip(&mut self, canvas: &mut Canvas<'_>) {
+        self.tip.draw(canvas, &mut self.font);
     }
 
     /// Draws the part of the bar that is inside the clip of `canvas`: the
@@ -2302,12 +2416,16 @@ impl TabBar {
     }
 
     /// The pointer highlights `hover` now: what changes is drawn again.
-    /// From a tab to its close button, only the button.
+    /// From a tab to its close button, only the button. The tooltip of a
+    /// button that it leaves hides, and the one of the button that it comes
+    /// onto waits for it to stay.
     fn set_hover<T>(&mut self, tabs: &model::Window<T>, hover: Option<Target>) {
         let old = mem::replace(&mut self.hover, hover);
         if old == hover {
             return;
         }
+        self.tip
+            .hover(hover.filter(|target| target.tip(false).is_some()));
         let (old_tab, new_tab) = (old.and_then(Target::tab), hover.and_then(Target::tab));
         if old_tab != new_tab {
             for id in [old_tab, new_tab].into_iter().flatten() {
@@ -2401,6 +2519,35 @@ impl TabBar {
 /// How many whole cells `width` pixels wide fit in `area`.
 fn columns(area: Rect, width: i32) -> usize {
     (area.width() as i32 / width) as usize
+}
+
+/// What the tooltip of `target`, a part of the bar `layout`, says, and
+/// where it goes, at `dpi`, in cells of `cell`, if it has one: what the
+/// button does, and the chord of its shortcut, as in Windows Terminal:
+/// "New tab (Ctrl+Shift+T)" (subphase 8.3).
+fn tip_content(
+    target: Target,
+    layout: &Layout,
+    chords: &Chords,
+    maximized: bool,
+    dpi: u32,
+    cell: Size,
+) -> Option<(String, tooltip::Layout)> {
+    let label = target.tip(maximized)?;
+    let (part, chord) = match target {
+        Target::New => (layout.new_tab(), chords.new_tab),
+        Target::Profiles => (layout.profiles(), chords.profiles),
+        Target::Explorer => (layout.explorer(), chords.explorer),
+        Target::Caption(button) => (layout.caption(button), None),
+        Target::Tab(_)
+        | Target::Close(_)
+        | Target::Label(_)
+        | Target::Counter(_)
+        | Target::Scroll(_) => return None,
+    };
+    let text = chord.map_or_else(|| label.to_owned(), |chord| format!("{label} ({chord})"));
+    let tip = tooltip::Layout::new(text::width(&text), dpi, cell, part, layout.bar());
+    Some((text, tip))
 }
 
 /// `pixels` at `from` dots per inch, at `to`: rounded to the nearest pixel.
@@ -2682,6 +2829,7 @@ fn draw_restore(canvas: &mut Canvas<'_>, rect: Rect, offset: u32, square: Square
 
 #[cfg(test)]
 mod tests {
+    use meiga_core::shortcut;
     use meiga_core::ui::field::Shown;
     use meiga_render::pixel;
 
@@ -4117,6 +4265,175 @@ mod tests {
         bar.set_focused(false);
         assert_eq!(damage(&mut bar), [captions]);
         assert_eq!(at(&draw(&mut bar, &tabs), 897, 15), pixel(INACTIVE_GLYPH));
+    }
+
+    // The tooltips (subphase 8.3, ADR 0054).
+
+    const PAUSE: Duration = Duration::from_millis(400);
+
+    /// What the tooltip of the bar shows, if it shows something: its text,
+    /// and the box.
+    fn tip(bar: &TabBar) -> Option<(String, Rect)> {
+        bar.tip
+            .shown()
+            .map(|(text, layout)| (text.to_owned(), layout.tip()))
+    }
+
+    /// The pointer goes to `at` at `now` and stays there for the pause.
+    fn stay(bar: &mut TabBar, tabs: &model::Window<String>, at: Point, now: Instant) {
+        bar.moved(tabs, at);
+        assert_eq!(bar.tick(tabs, now), Some(now + PAUSE));
+        assert_eq!(bar.tick(tabs, now + PAUSE), None);
+    }
+
+    #[test]
+    fn the_buttons_say_what_they_do_once_the_pointer_stays_on_them() {
+        let (mut bar, tabs) = three();
+        bar.set_tip_delay(PAUSE);
+        bar.set_shortcuts(&Shortcuts::default());
+        let now = Instant::now();
+        // On the button that opens a tab, from 760 to 788: a frame starts the
+        // pause, and the bar comes back at its end.
+        bar.moved(&tabs, Point::new(772, 10));
+        damage(&mut bar);
+        assert!(bar.wants_frame());
+        assert_eq!(bar.tick(&tabs, now), Some(now + PAUSE));
+        assert!(!bar.wants_frame());
+        assert!(tip(&bar).is_none());
+        assert_eq!(bar.tick(&tabs, now + PAUSE), None);
+        // Below the bar, in the middle of the button.
+        let text = "New tab (Ctrl+Shift+T)";
+        let place = tooltip::Layout::new(22, 96, bar.cell(), Rect::new(760, 4, 788, 32), WHOLE);
+        assert_eq!(tip(&bar), Some((text.to_owned(), place.tip())));
+        assert!(bar.has_damage() && bar.wants_frame());
+        assert_eq!(damage(&mut bar), [place.tip()]);
+        // Each button of the bar and of the window, with its shortcut if it
+        // has one; the window is maximized.
+        let mut at = now + 2 * PAUSE;
+        for (point, text) in [
+            (Point::new(802, 10), "Profiles (Ctrl+Shift+Space)"),
+            (Point::new(20, 20), "Explorer (Ctrl+Shift+E)"),
+            (Point::new(892, 20), "Minimize"),
+            (Point::new(932, 0), "Restore down"),
+            (Point::new(1014, 0), "Close"),
+        ] {
+            stay(&mut bar, &tabs, point, at);
+            assert_eq!(tip(&bar).map(|(text, _)| text).as_deref(), Some(text));
+            at += 2 * PAUSE;
+        }
+        // On a tab, its close button, or out of the buttons, none shows,
+        // and nothing waits.
+        for point in [
+            Point::new(332, 20),
+            Point::new(492, 20),
+            Point::new(840, 10),
+        ] {
+            bar.moved(&tabs, point);
+            assert!(tip(&bar).is_none());
+            damage(&mut bar);
+            assert!(!bar.wants_frame(), "{point:?}");
+            assert_eq!(bar.tick(&tabs, at), None);
+        }
+        // Nor on the buttons that scroll the tabs.
+        let (mut bar, tabs) = many(9);
+        bar.moved(&tabs, Point::new(48, 10));
+        damage(&mut bar);
+        assert!(!bar.wants_frame());
+    }
+
+    #[test]
+    fn a_tooltip_hides_when_a_button_goes_down_until_the_pointer_leaves() {
+        let (mut bar, tabs) = three();
+        bar.set_tip_delay(PAUSE);
+        let now = Instant::now();
+        stay(&mut bar, &tabs, Point::new(772, 10), now);
+        // Without the shortcuts of meiga, the button only says what it does.
+        let (text, place) = tip(&bar).unwrap();
+        assert_eq!(text, "New tab");
+        damage(&mut bar);
+        down(&mut bar, &tabs, Button::Left);
+        assert!(tip(&bar).is_none());
+        assert!(damage(&mut bar).contains(&place));
+        assert_eq!(bar.up(&tabs, Button::Left), Some(TabAction::New));
+        // Nothing waits while the pointer stays on the button.
+        bar.moved(&tabs, Point::new(780, 20));
+        damage(&mut bar);
+        assert!(!bar.wants_frame());
+        assert_eq!(bar.tick(&tabs, now + 2 * PAUSE), None);
+        // On another button, it waits again; and once the pointer leaves the
+        // bar, the tooltip hides.
+        stay(&mut bar, &tabs, Point::new(892, 20), now + 3 * PAUSE);
+        let (_, place) = tip(&bar).unwrap();
+        damage(&mut bar);
+        bar.left(&tabs);
+        assert!(tip(&bar).is_none());
+        assert!(damage(&mut bar).contains(&place));
+        // Back on the button that opens a tab, it shows again.
+        stay(&mut bar, &tabs, Point::new(772, 10), now + 5 * PAUSE);
+        assert!(tip(&bar).is_some());
+    }
+
+    #[test]
+    fn a_tooltip_follows_what_its_button_does_and_where_it_is() {
+        let (mut bar, tabs) = three();
+        bar.set_tip_delay(PAUSE);
+        let now = Instant::now();
+        stay(&mut bar, &tabs, Point::new(932, 20), now);
+        let (text, place) = tip(&bar).unwrap();
+        assert_eq!(text, "Restore down");
+        damage(&mut bar);
+        // Once the window is restored, at once.
+        bar.set_frame(
+            Frame {
+                maximized: false,
+                ..MAXIMIZED
+            },
+            &tabs,
+        );
+        let (text, moved) = tip(&bar).unwrap();
+        assert_eq!(text, "Maximize");
+        // Inside the old one, which is drawn again.
+        assert!(damage(&mut bar).iter().any(|area| area.contains(moved)));
+        assert_eq!(moved.top, place.top);
+        // And with other shortcuts.
+        let chord = |text| Chord::parse(text).unwrap();
+        let entries = [
+            shortcut::Entry {
+                chord: chord("ctrl+alt+n"),
+                action: Some(Action::NewTab),
+            },
+            shortcut::Entry {
+                chord: chord("ctrl+shift+t"),
+                action: None,
+            },
+        ];
+        stay(&mut bar, &tabs, Point::new(772, 20), now + 2 * PAUSE);
+        bar.set_shortcuts(&Shortcuts::new(&entries));
+        assert_eq!(tip(&bar).unwrap().0, "New tab (Ctrl+Alt+N)");
+        // A band above the tabs moves the bar down, and the tooltip with it,
+        // at once: the pointer is still on the button.
+        let before = tip(&bar).unwrap().1;
+        bar.set_frame(
+            Frame {
+                band: 8,
+                maximized: false,
+                ..MAXIMIZED
+            },
+            &tabs,
+        );
+        let after = tip(&bar).unwrap().1;
+        assert_eq!(after, before.offset(Point::new(0, 8)));
+        // It is drawn over what is below it, in the colours of the theme.
+        let size = Size::new(1015, 200);
+        let mut pixels = vec![0; size.area() as usize];
+        let mut canvas = Canvas::new(&mut pixels, size, 1015).unwrap();
+        bar.draw_tip(&mut canvas);
+        let middle = (after.left + after.right) / 2;
+        assert_eq!(
+            at(&pixels, middle as usize, after.top as usize),
+            pixel(theme::DEFAULT.ui.border)
+        );
+        assert_eq!(at(&pixels, after.left as usize, after.top as usize), 0);
     }
 
     // The groups (subphase 6.2, ADR 0045).
