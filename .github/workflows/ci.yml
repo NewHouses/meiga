@@ -163,6 +163,9 @@ jobs:
       - name: Check the box drawing, block and Powerline characters without gaps
         run: ./tools/check-boxes.ps1
 
+      - name: Check the themes, the menus and the tooltips
+        run: ./tools/check-theme.ps1
+
       - name: Check the start-up measurement
         run: ./tools/perf/measure-startup.ps1 -Runs 3 -Warmup 1
 
