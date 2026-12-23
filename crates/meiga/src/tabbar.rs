@@ -1782,36 +1782,30 @@ impl TabBar {
             Look::Plain => (self.ui.bar, self.ui.tab_text),
         };
         let rect = self.layout.tab(index);
-        if style.look != Look::Plain {
-            canvas.fill(rect, background);
+        let radius = self.layout.tab_radius();
+        // The active tab of a group: a stroke of its colour on its top and
+        // its sides, as in Chrome, round as the tab, so that it stays joined
+        // to the terminal above the line of its group, which goes on on its
+        // sides.
+        if let Some(group) = style.group {
+            let stroke = self.layout.line_width();
+            canvas.fill_rounded_top(rect, radius, group, self.ui.bar);
+            // A stroke is a few pixels.
+            let side = stroke as i32;
+            let inside = Rect {
+                left: rect.left + side,
+                top: rect.top + side,
+                right: rect.right - side,
+                ..rect
+            };
+            canvas.fill_rounded_top(inside, radius.saturating_sub(stroke), background, group);
+        } else if style.look != Look::Plain {
+            canvas.fill_rounded_top(rect, radius, background, self.ui.bar);
         }
         if style.separator
             && let Some(line) = self.layout.separator(index)
         {
             canvas.fill(line, self.ui.separator);
-        }
-        // The active tab of a group: a stroke of its colour on its top and
-        // its sides, as in Chrome, so that it stays joined to the terminal
-        // above the line of its group, which goes on on its sides.
-        if let Some(group) = style.group {
-            // A stroke is a few pixels.
-            let stroke = self.layout.line_width() as i32;
-            for side in [
-                Rect {
-                    right: rect.left + stroke,
-                    ..rect
-                },
-                Rect {
-                    bottom: rect.top + stroke,
-                    ..rect
-                },
-                Rect {
-                    left: rect.right - stroke,
-                    ..rect
-                },
-            ] {
-                canvas.fill(side, group);
-            }
         }
 
         let cell = self.font.cell();
@@ -2152,7 +2146,7 @@ impl TabBar {
             self.ui.button_pressed
         } else {
             if let Some(fill) = self.button_color(target, Press::Scroll(side)) {
-                canvas.fill(highlight, fill);
+                self.fill_button(canvas, highlight, fill);
             }
             if self.hover == Some(target) {
                 self.ui.hovered_text
@@ -2166,7 +2160,7 @@ impl TabBar {
     /// Draws the button that opens a tab.
     fn draw_new(&self, canvas: &mut Canvas<'_>) {
         if let Some(fill) = self.button_color(Target::New, Press::New) {
-            canvas.fill(self.layout.new_highlight(), fill);
+            self.fill_button(canvas, self.layout.new_highlight(), fill);
         }
         let color = if self.hover == Some(Target::New) {
             self.ui.hovered_text
@@ -2179,7 +2173,7 @@ impl TabBar {
     /// Draws the button that opens the menu of the profiles.
     fn draw_profiles(&self, canvas: &mut Canvas<'_>) {
         if let Some(fill) = self.button_color(Target::Profiles, Press::Profiles) {
-            canvas.fill(self.layout.profiles_highlight(), fill);
+            self.fill_button(canvas, self.layout.profiles_highlight(), fill);
         }
         let color = if self.hover == Some(Target::Profiles) {
             self.ui.hovered_text
@@ -2196,7 +2190,7 @@ impl TabBar {
             .button_color(Target::Explorer, Press::Explorer)
             .or(self.explorer.then_some(self.ui.button_hovered));
         if let Some(fill) = fill {
-            canvas.fill(self.layout.explorer_highlight(), fill);
+            self.fill_button(canvas, self.layout.explorer_highlight(), fill);
         }
         let color = if self.explorer || self.hover == Some(Target::Explorer) {
             self.ui.hovered_text
@@ -2231,14 +2225,28 @@ impl TabBar {
             _ => self.ui.tab_text.mix(self.ui.bar, INACTIVE_GLYPH),
         };
         let (glyph, stroke) = (self.layout.glyph(button), self.layout.stroke());
+        // The squares of maximize and restore have rounded corners, as in
+        // Windows 11, on the colour of the button.
+        let square = Square {
+            stroke,
+            radius: self.layout.glyph_radius(),
+            color,
+            background: fill.unwrap_or(self.ui.bar),
+        };
         match button {
             CaptionButton::Minimize => draw_minimize(canvas, glyph, stroke, color),
             CaptionButton::Maximize if self.frame.maximized => {
-                draw_restore(canvas, glyph, self.layout.glyph_offset(), stroke, color);
+                draw_restore(canvas, glyph, self.layout.glyph_offset(), square);
             }
-            CaptionButton::Maximize => draw_outline(canvas, glyph, stroke, color),
+            CaptionButton::Maximize => draw_square(canvas, glyph, square),
             CaptionButton::Close => draw_diagonals(canvas, glyph, stroke, color),
         }
+    }
+
+    /// Fills `rect`, the highlight of a button on the left of the buttons
+    /// of the window, with `fill`, with its corners rounded on the bar.
+    fn fill_button(&self, canvas: &mut Canvas<'_>, rect: Rect, fill: Rgb) {
+        canvas.fill_rounded(rect, self.layout.button_radius(), fill, self.ui.bar);
     }
 
     /// The colour of the highlight of the button `target`, which `press`
@@ -2600,6 +2608,42 @@ fn draw_outline(canvas: &mut Canvas<'_>, rect: Rect, stroke: u32, color: Rgb) {
     );
 }
 
+/// How the squares of the glyphs of maximize and restore are drawn: their
+/// sides `stroke` pixels thick, in `color`, with their corners rounded to
+/// `radius`, on `background`.
+#[derive(Clone, Copy)]
+struct Square {
+    stroke: u32,
+    radius: u32,
+    color: Rgb,
+    background: Rgb,
+}
+
+/// Draws the sides of `rect`, inside it, as `square` says: the glyph of
+/// maximize.
+fn draw_square(canvas: &mut Canvas<'_>, rect: Rect, square: Square) {
+    let Square {
+        stroke,
+        radius,
+        color,
+        background,
+    } = square;
+    canvas.fill_rounded(rect, radius, color, background);
+    // A glyph is a few pixels.
+    let side = stroke as i32;
+    canvas.fill_rounded(
+        Rect::new(
+            rect.left + side,
+            rect.top + side,
+            rect.right - side,
+            rect.bottom - side,
+        ),
+        radius.saturating_sub(stroke),
+        background,
+        color,
+    );
+}
+
 /// Draws a folder in `rect`, with lines `stroke` pixels thick: the outline
 /// of its body, from a fifth of its height down, and above it, on the left,
 /// the outline of its tab, as wide as five twelfths of it.
@@ -2622,34 +2666,18 @@ fn draw_folder(canvas: &mut Canvas<'_>, rect: Rect, stroke: u32, color: Rgb) {
     canvas.fill(Rect::new(tab - thick, rect.top, tab, body), color);
 }
 
-/// Draws the glyph of restore in the square `rect`, with lines `stroke`
-/// pixels thick: a square in front, in its bottom left corner, and another
-/// one behind it, `offset` pixels up and to the right, without what the
-/// one in front hides.
-fn draw_restore(canvas: &mut Canvas<'_>, rect: Rect, offset: u32, stroke: u32, color: Rgb) {
+/// Draws the glyph of restore in the square `rect`, as `square` says: a
+/// square in front, in its bottom left corner, and another one behind it,
+/// `offset` pixels up and to the right, without what the one in front
+/// hides.
+fn draw_restore(canvas: &mut Canvas<'_>, rect: Rect, offset: u32, square: Square) {
     // A glyph is a few pixels.
-    let (shift, thick) = (offset as i32, stroke as i32);
+    let shift = offset as i32;
     let front = Rect::new(rect.left, rect.top + shift, rect.right - shift, rect.bottom);
     let back = Rect::new(rect.left + shift, rect.top, rect.right, rect.bottom - shift);
-    draw_outline(canvas, front, stroke, color);
-    // The top and the right side of the one behind, and what shows of its
-    // left side above the one in front and of its bottom on its right.
-    canvas.fill(
-        Rect::new(back.left, back.top, back.right, back.top + thick),
-        color,
-    );
-    canvas.fill(
-        Rect::new(back.right - thick, back.top, back.right, back.bottom),
-        color,
-    );
-    canvas.fill(
-        Rect::new(back.left, back.top, back.left + thick, front.top),
-        color,
-    );
-    canvas.fill(
-        Rect::new(front.right, back.bottom - thick, back.right, back.bottom),
-        color,
-    );
+    draw_square(canvas, back, square);
+    canvas.fill(front, square.background);
+    draw_square(canvas, front, square);
 }
 
 #[cfg(test)]
@@ -3338,14 +3366,16 @@ mod tests {
         assert_eq!(at(&pixels, 49, 14), pixel(DISABLED_TEXT));
         assert_eq!(at(&pixels, 38, 6), pixel(BAR));
         assert_eq!(at(&pixels, 758, 14), pixel(TEXT));
-        // The one on the right is highlighted, from (750, 6) to (770, 30).
+        // The one on the right is highlighted, from (750, 6) to (770, 30),
+        // with its corners rounded to 4 pixels, which leave the bar.
         bar.moved(&tabs, Point::new(752, 20));
         let pixels = draw(&mut bar, &tabs);
-        assert_eq!(at(&pixels, 750, 6), pixel(BUTTON_HOVERED));
+        assert_eq!(at(&pixels, 754, 6), pixel(BUTTON_HOVERED));
+        assert_eq!(at(&pixels, 750, 6), pixel(BAR));
         assert_eq!(at(&pixels, 758, 14), pixel(HOVERED_TEXT));
         down(&mut bar, &tabs, Button::Left);
         let pixels = draw(&mut bar, &tabs);
-        assert_eq!(at(&pixels, 769, 29), pixel(BUTTON_PRESSED));
+        assert_eq!(at(&pixels, 765, 29), pixel(BUTTON_PRESSED));
     }
 
     /// The content of a tab with an indicator.
@@ -3755,7 +3785,9 @@ mod tests {
         assert!(bar.moved(&tabs, Point::new(20, 20)));
         assert_eq!(damage(&mut bar), [button]);
         let pixels = draw(&mut bar, &tabs);
-        assert_eq!(at(&pixels, 6, 6), pixel(BUTTON_HOVERED));
+        // Its highlight, with its corners rounded to 4 pixels, on the bar.
+        assert_eq!(at(&pixels, 10, 6), pixel(BUTTON_HOVERED));
+        assert_eq!(at(&pixels, 6, 6), pixel(BAR));
         for (x, y) in [
             (12, 13),
             (14, 13),
@@ -3773,7 +3805,7 @@ mod tests {
         }
         assert_eq!(down(&mut bar, &tabs, Button::Left), None);
         assert_eq!(damage(&mut bar), [button]);
-        assert_eq!(at(&draw(&mut bar, &tabs), 6, 6), pixel(BUTTON_PRESSED));
+        assert_eq!(at(&draw(&mut bar, &tabs), 10, 6), pixel(BUTTON_PRESSED));
         assert_eq!(bar.up(&tabs, Button::Left), Some(TabAction::Explorer));
         // Not when it goes up elsewhere.
         down(&mut bar, &tabs, Button::Left);
@@ -3787,12 +3819,12 @@ mod tests {
         bar.set_explorer(true);
         assert!(!bar.has_damage());
         let pixels = draw(&mut bar, &tabs);
-        assert_eq!(at(&pixels, 6, 6), pixel(BUTTON_HOVERED));
+        assert_eq!(at(&pixels, 10, 6), pixel(BUTTON_HOVERED));
         assert_eq!(at(&pixels, 12, 13), pixel(HOVERED_TEXT));
         bar.set_explorer(false);
         assert_eq!(damage(&mut bar), [button]);
         let pixels = draw(&mut bar, &tabs);
-        assert_eq!(at(&pixels, 6, 6), pixel(BAR));
+        assert_eq!(at(&pixels, 10, 6), pixel(BAR));
         assert_eq!(at(&pixels, 12, 13), pixel(TEXT));
     }
 
@@ -3811,20 +3843,23 @@ mod tests {
         bar.moved(&tabs, Point::new(772, 10));
         let pixels = draw(&mut bar, &tabs);
         assert_eq!(at(&pixels, 490, 8), pixel(BAR));
-        assert_eq!(at(&pixels, 762, 6), pixel(BAR));
+        assert_eq!(at(&pixels, 766, 6), pixel(BAR));
         assert_eq!(bar.up(&tabs, Button::Left), None);
-        assert_eq!(at(&draw(&mut bar, &tabs), 762, 6), pixel(BUTTON_HOVERED));
+        // Then it is, with its corners rounded on the bar.
+        let pixels = draw(&mut bar, &tabs);
+        assert_eq!(at(&pixels, 766, 6), pixel(BUTTON_HOVERED));
+        assert_eq!(at(&pixels, 762, 6), pixel(BAR));
         // The pointer on the chevron gives it the colour of the hovered
         // text, (796, 16) being its first pixel.
         bar.moved(&tabs, Point::new(802, 10));
         let pixels = draw(&mut bar, &tabs);
-        assert_eq!(at(&pixels, 762, 6), pixel(BAR));
+        assert_eq!(at(&pixels, 766, 6), pixel(BAR));
         assert_eq!(at(&pixels, 789, 6), pixel(BAR));
-        assert_eq!(at(&pixels, 790, 6), pixel(BUTTON_HOVERED));
+        assert_eq!(at(&pixels, 794, 6), pixel(BUTTON_HOVERED));
         assert_eq!(at(&pixels, 796, 16), pixel(HOVERED_TEXT));
         down(&mut bar, &tabs, Button::Left);
         let pixels = draw(&mut bar, &tabs);
-        assert_eq!(at(&pixels, 809, 29), pixel(BUTTON_PRESSED));
+        assert_eq!(at(&pixels, 805, 29), pixel(BUTTON_PRESSED));
         assert_eq!(at(&pixels, 796, 16), pixel(HOVERED_TEXT));
     }
 
@@ -3969,24 +4004,24 @@ mod tests {
         }
         // Restore, while the window is maximized: the square in front, from
         // (941, 13) to (949, 21), and of the one behind, from (943, 11) to
-        // (951, 19), what shows.
+        // (951, 19), what shows, their corners rounded to 2 pixels, as in
+        // Windows 11.
         for (x, y) in [
-            (941, 13),
-            (948, 13),
+            (945, 13),
             (941, 17),
-            (941, 20),
             (945, 20),
-            (948, 20),
-            (943, 11),
-            (950, 11),
-            (950, 18),
-            (943, 12),
-            (949, 18),
+            (948, 17),
+            (947, 11),
+            (950, 15),
         ] {
             assert_eq!(at(&pixels, x, y), pixel(TEXT), "({x}, {y})");
         }
         for (x, y) in [(942, 11), (946, 12), (944, 15), (949, 15), (950, 19)] {
             assert_eq!(at(&pixels, x, y), pixel(BAR), "({x}, {y})");
+        }
+        for (x, y) in [(941, 13), (950, 11)] {
+            let corner = at(&pixels, x, y);
+            assert!(corner != pixel(TEXT) && corner != pixel(BAR), "({x}, {y})");
         }
         // Close: a cross, as steps, from (987, 11) to (997, 21).
         for (x, y) in [
@@ -4002,7 +4037,7 @@ mod tests {
         assert_eq!(at(&pixels, 992, 11), pixel(BAR));
 
         // Maximize, once the window is restored, below the band: the sides
-        // of its square, from (941, 15) to (951, 25).
+        // of its square, from (941, 15) to (951, 25), its corners rounded.
         let restored = Frame {
             band: 8,
             maximized: false,
@@ -4010,20 +4045,15 @@ mod tests {
         };
         bar.set_frame(restored, &tabs);
         let pixels = draw(&mut bar, &tabs);
-        for (x, y) in [
-            (941, 15),
-            (945, 15),
-            (950, 15),
-            (941, 20),
-            (950, 20),
-            (941, 24),
-            (945, 24),
-            (950, 24),
-        ] {
+        for (x, y) in [(945, 15), (941, 20), (950, 20), (945, 24)] {
             assert_eq!(at(&pixels, x, y), pixel(TEXT), "({x}, {y})");
         }
-        for (x, y) in [(942, 16), (945, 20), (949, 23), (951, 20), (945, 25)] {
+        for (x, y) in [(943, 17), (945, 20), (948, 22), (951, 20), (945, 25)] {
             assert_eq!(at(&pixels, x, y), pixel(BAR), "({x}, {y})");
+        }
+        for (x, y) in [(941, 15), (950, 15), (941, 24), (950, 24)] {
+            let corner = at(&pixels, x, y);
+            assert!(corner != pixel(TEXT) && corner != pixel(BAR), "({x}, {y})");
         }
     }
 
@@ -4068,7 +4098,7 @@ mod tests {
         let (mut bar, tabs) = three();
         let captions = Rect::new(877, 0, 1015, 32);
         let pixels = draw(&mut bar, &tabs);
-        for (x, y) in [(897, 15), (943, 11), (987, 11)] {
+        for (x, y) in [(897, 15), (947, 11), (987, 11)] {
             assert_eq!(at(&pixels, x, y), pixel(INACTIVE_GLYPH), "({x}, {y})");
         }
         // The pointer still highlights them.
@@ -4359,9 +4389,10 @@ mod tests {
         let background = Palette::default().background;
         let tab = bar.layout().tab(2);
         let (left, right) = (tab.left as usize, tab.right as usize);
-        // Its top and its sides, 2 pixels, down to the bottom of the bar.
+        // Its top and its sides, 2 pixels, down to the bottom of the bar,
+        // round on its top corners, of 6 pixels, which leave the bar.
         for (x, y) in [
-            (left, 4),
+            (left + 6, 4),
             (left + 1, 20),
             (right - 1, 31),
             (right - 2, 10),
@@ -4370,6 +4401,8 @@ mod tests {
         ] {
             assert_eq!(at(&pixels, x, y), pixel(blue), "at ({x}, {y})");
         }
+        assert_eq!(at(&pixels, left, 4), pixel(BAR));
+        assert_eq!(at(&pixels, right - 1, 4), pixel(BAR));
         // Inside, the colours of the terminal, also where the line goes on
         // its sides.
         for (x, y) in [
@@ -4401,7 +4434,12 @@ mod tests {
         let pixels = draw(&mut bar, &tabs);
         let blue = group_color(GroupColor::Blue);
         let (left, right) = (tab.left as usize, tab.right as usize);
-        for (x, y) in [(left, 4), (left + 1, 20), (right - 1, 31), (right - 2, 10)] {
+        for (x, y) in [
+            (left + 6, 4),
+            (left + 1, 20),
+            (right - 1, 31),
+            (right - 2, 10),
+        ] {
             assert_eq!(at(&pixels, x, y), pixel(blue), "at ({x}, {y})");
         }
     }

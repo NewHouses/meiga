@@ -54,7 +54,7 @@
 
 use std::mem;
 
-use super::{coord, scale};
+use super::{BASE_DPI, coord, scale};
 use crate::geometry::{Point, Rect};
 use crate::mouse::WHEEL_DELTA;
 
@@ -120,6 +120,14 @@ const SEPARATOR: u32 = 16;
 /// How thick the lines of the cross, of the plus and of the glyphs of the
 /// buttons of the window are.
 const STROKE: u32 = 1;
+/// The top corners of the tabs, rounded as in Windows Terminal and in
+/// Chrome, and the corners of the highlights of the buttons on the left of
+/// the buttons of the window, as the controls of WinUI 3 (ADR 0054). The
+/// glyphs of maximize and restore have corners rounded to `GLYPH_RADIUS`
+/// halves of a pixel, as in Windows 11.
+const TAB_RADIUS: u32 = 6;
+const BUTTON_RADIUS: u32 = 4;
+const GLYPH_RADIUS: u32 = 3;
 /// The label of a group, before its tabs, as in Chrome (ADR 0045): a chip
 /// `CHIP` high, in the middle of the tabs, with corners rounded to
 /// `CHIP_RADIUS`, and `CHIP_PADDING` on each side of its text, which takes up
@@ -328,6 +336,9 @@ pub struct Layout {
     drag: u32,
     separator: u32,
     stroke: u32,
+    tab_radius: u32,
+    button_radius: u32,
+    glyph_radius: u32,
     chips: Chips,
     chip_radius: u32,
     line: u32,
@@ -391,6 +402,11 @@ impl Layout {
             drag: size(DRAG),
             separator: size(SEPARATOR),
             stroke,
+            tab_radius: size(TAB_RADIUS),
+            button_radius: size(BUTTON_RADIUS),
+            // Rounded to the nearest pixel, the halves up.
+            glyph_radius: GLYPH_RADIUS.saturating_mul(dpi).saturating_add(BASE_DPI)
+                / (2 * BASE_DPI),
             chips: Chips {
                 height: size(CHIP),
                 padding: size(CHIP_PADDING),
@@ -745,6 +761,24 @@ impl Layout {
     /// The radius of the rounded corners of the chips.
     pub const fn chip_radius(&self) -> u32 {
         self.chip_radius
+    }
+
+    /// The radius of the rounded top corners of the tabs.
+    pub const fn tab_radius(&self) -> u32 {
+        self.tab_radius
+    }
+
+    /// The radius of the rounded corners of the highlights of the buttons
+    /// that open a tab, the menu of the profiles and the explorer, and of
+    /// the ones that scroll the tabs.
+    pub const fn button_radius(&self) -> u32 {
+        self.button_radius
+    }
+
+    /// The radius of the rounded corners of the squares of the glyphs of
+    /// maximize and restore.
+    pub const fn glyph_radius(&self) -> u32 {
+        self.glyph_radius
     }
 
     /// The part of the row of tabs that the strip shows, as high as the
@@ -2438,6 +2472,14 @@ mod tests {
         assert_eq!(layout.line(0), Some(Rect::new(259, 29, 772, 31)));
         assert_eq!(layout.line_width(), 2);
         assert_eq!(layout.chip_radius(), 6);
+        assert_eq!(
+            (
+                layout.tab_radius(),
+                layout.button_radius(),
+                layout.glyph_radius()
+            ),
+            (6, 4, 2)
+        );
         // No separator next to a label, and one between two tabs.
         assert_eq!(layout.separator(1), None);
         assert_eq!(layout.separator(2), Some(Rect::new(557, 10, 558, 26)));
@@ -2684,6 +2726,12 @@ mod tests {
         assert_eq!(layout.line(0), Some(Rect::new(66, 43, 828, 46)));
         assert_eq!(layout.line_width(), 3);
         assert_eq!(layout.chip_radius(), 9);
+        // 1.5 at 150 % is 2.25: 2; at 175 %, 2.625: 3; and at 200 %, 3.
+        assert_eq!((layout.tab_radius(), layout.button_radius()), (9, 6));
+        assert_eq!(
+            [96, 120, 144, 168, 192].map(|dpi| Layout::new(dpi, 1000, 1, 0).glyph_radius()),
+            [2, 2, 2, 3, 3]
+        );
         // Below the band.
         let mut layout = Layout::new(96, 1015, 0, 8);
         layout.set_row([label(0, 0), grouped(0, 0)]);

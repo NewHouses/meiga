@@ -222,11 +222,11 @@ impl<A: Copy> MenuView<A> {
     /// Whether the menu, or its submenu, covers all of `area`.
     pub fn covers(&self, area: Rect) -> bool {
         self.shown.as_ref().is_some_and(|shown| {
-            shown.first.layout.menu().contains(area)
+            shown.first.layout.covers(area)
                 || shown
                     .sub
                     .as_ref()
-                    .is_some_and(|sub| sub.level.layout.menu().contains(area))
+                    .is_some_and(|sub| sub.level.layout.covers(area))
         })
     }
 
@@ -623,17 +623,22 @@ fn draw_level<A: Copy>(
     if !canvas.clip().intersects(rect) {
         return;
     }
-    canvas.outline(rect, layout.border(), ui.border);
+    // The border, with its corners rounded over what is below the menu,
+    // and inside it, the background.
+    let (radius, border) = (layout.radius(), layout.border());
+    canvas.fill_rounded_over(rect, radius, ui.border);
     // The border is a few pixels.
-    let border = layout.border() as i32;
-    canvas.fill(
+    let inside = border as i32;
+    canvas.fill_rounded(
         Rect::new(
-            rect.left + border,
-            rect.top + border,
-            rect.right - border,
-            rect.bottom - border,
+            rect.left + inside,
+            rect.top + inside,
+            rect.right - inside,
+            rect.bottom - inside,
         ),
+        radius.saturating_sub(border),
         ui.surface,
+        ui.border,
     );
     let cell = font.cell();
     for (index, entry) in menu.entries().iter().enumerate() {
@@ -651,7 +656,12 @@ fn draw_level<A: Copy>(
             }
         };
         let background = if menu.highlighted() == Some(index) {
-            canvas.fill(layout.highlight(index), ui.highlight);
+            canvas.fill_rounded(
+                layout.highlight(index),
+                layout.highlight_radius(),
+                ui.highlight,
+                ui.surface,
+            );
             ui.highlight
         } else {
             ui.surface
@@ -902,10 +912,15 @@ mod tests {
     #[test]
     fn it_covers_only_the_areas_inside_it() {
         let view = open(false);
-        assert!(view.covers(FIRST));
-        assert!(view.covers(MENU));
+        assert!(view.covers(SECOND));
+        assert!(view.covers(Rect::new(108, 50, 285, 187)));
         assert!(!view.covers(Rect::new(99, 55, 288, 83)));
-        assert!(!MenuView::<u8>::new().covers(FIRST));
+        assert!(!MenuView::<u8>::new().covers(SECOND));
+        // Through the squares of its rounded corners, 8 pixels on each side,
+        // what is below shows: it covers neither the whole menu nor its
+        // first item.
+        assert!(!view.covers(MENU));
+        assert!(!view.covers(FIRST));
     }
 
     const BLUE: Rgb = Rgb::new(0xa8, 0xbc, 0xff);
@@ -942,6 +957,10 @@ mod tests {
     const COLOURS: Rect = Rect::new(232, 82, 326, 152);
     const BLUE_ITEM: Rect = Rect::new(237, 87, 321, 115);
     const PURPLE_ITEM: Rect = Rect::new(237, 119, 321, 147);
+    /// The item Blue without the squares of the rounded corners of the
+    /// colours, 8 pixels on each side, which they do not cover: what they
+    /// cover while they are open.
+    const BLUE_INSIDE: Rect = Rect::new(240, 90, 318, 115);
 
     #[test]
     fn the_keyboard_opens_a_submenu_beside_its_item_and_chooses_in_it() {
@@ -953,13 +972,13 @@ mod tests {
         // to them.
         assert_eq!(view.key(&key(VK_RIGHT)), None);
         assert_eq!(damage(&mut view), [COLOURS]);
-        assert!(view.covers(BLUE_ITEM));
+        assert!(view.covers(BLUE_INSIDE));
         view.key(&key(VK_DOWN));
         assert_eq!(damage(&mut view), [BLUE_ITEM, PURPLE_ITEM]);
         // ←: back to "Colour", which stays highlighted.
         assert_eq!(view.key(&key(VK_LEFT)), None);
         assert_eq!(damage(&mut view), [COLOURS]);
-        assert!(!view.covers(BLUE_ITEM));
+        assert!(!view.covers(BLUE_INSIDE));
         // Enter opens them again, and chooses in them.
         assert_eq!(view.key(&key(VK_RETURN)), None);
         assert_eq!(damage(&mut view), [COLOURS]);
@@ -977,7 +996,7 @@ mod tests {
         view.key(&key(VK_SPACE));
         assert_eq!(view.key(&key(VK_ESCAPE)), None);
         assert!(view.is_open());
-        assert!(!view.covers(BLUE_ITEM));
+        assert!(!view.covers(BLUE_INSIDE));
         assert_eq!(view.key(&key(VK_ESCAPE)), None);
         assert!(!view.is_open());
 
@@ -994,7 +1013,7 @@ mod tests {
         assert_eq!(damage(&mut view), [COLOURS]);
         view.key(&key(VK_DOWN));
         assert_eq!(damage(&mut view), [COLOUR, UNGROUP, COLOURS]);
-        assert!(!view.covers(BLUE_ITEM));
+        assert!(!view.covers(BLUE_INSIDE));
         // → on it highlights its first item, and the keys go to it, round.
         view.key(&key(VK_UP));
         click(&mut view);
@@ -1003,7 +1022,7 @@ mod tests {
         assert_eq!(damage(&mut view), [BLUE_ITEM]);
         view.key(&key(VK_DOWN));
         view.key(&key(VK_DOWN));
-        assert!(view.covers(BLUE_ITEM));
+        assert!(view.covers(BLUE_INSIDE));
         assert_eq!(view.key(&key(VK_RETURN)), Some(10));
     }
 
@@ -1036,7 +1055,7 @@ mod tests {
         assert_eq!(view.tick(later(800)), Some(later(1100)));
         view.moved(Point::new(150, 100), later(900));
         assert_eq!(view.tick(later(1100)), None);
-        assert!(view.covers(BLUE_ITEM));
+        assert!(view.covers(BLUE_INSIDE));
         // Over the separator, out of the items: nothing changes, and
         // "Colour" stays highlighted.
         damage(&mut view);
@@ -1046,7 +1065,7 @@ mod tests {
         view.moved(Point::new(150, 130), later(1400));
         assert_eq!(view.tick(later(1799)), Some(later(1800)));
         assert_eq!(view.tick(later(1800)), None);
-        assert!(!view.covers(BLUE_ITEM));
+        assert!(!view.covers(BLUE_INSIDE));
         assert_eq!(damage(&mut view), [COLOUR, UNGROUP, COLOURS]);
 
         // On "Colour" and away before the pause: nothing opens.
@@ -1054,16 +1073,16 @@ mod tests {
         view.moved(Point::new(150, 100), now);
         view.moved(Point::new(150, 130), later(100));
         assert_eq!(view.tick(later(500)), None);
-        assert!(!view.covers(BLUE_ITEM));
+        assert!(!view.covers(BLUE_INSIDE));
         // Without a pause, at the next frame; and the keys stop the waiting.
         view.set_delay(Duration::ZERO);
         view.moved(Point::new(150, 100), later(600));
         view.key(&key(VK_HOME));
         assert_eq!(view.tick(later(600)), None);
-        assert!(!view.covers(BLUE_ITEM));
+        assert!(!view.covers(BLUE_INSIDE));
         view.moved(Point::new(150, 101), later(700));
         assert_eq!(view.tick(later(700)), None);
-        assert!(view.covers(BLUE_ITEM));
+        assert!(view.covers(BLUE_INSIDE));
         // Leaving the window stops it too, and leaves only "Colour"
         // highlighted.
         view.moved(Point::new(250, 100), later(800));
@@ -1072,7 +1091,7 @@ mod tests {
         view.left();
         assert_eq!(damage(&mut view), [RENAME, COLOUR]);
         assert_eq!(view.tick(later(2000)), None);
-        assert!(view.covers(BLUE_ITEM));
+        assert!(view.covers(BLUE_INSIDE));
         // A key that the menu does not take, as Shift or a letter, leaves
         // what waits.
         const VK_SHIFT: u16 = 0x10;
@@ -1082,7 +1101,7 @@ mod tests {
         view.key(&key(VK_SHIFT));
         view.key(&key(u16::from(b'X')));
         assert_eq!(view.tick(later(400)), None);
-        assert!(view.covers(BLUE_ITEM));
+        assert!(view.covers(BLUE_INSIDE));
         // On "Colour", which the keyboard highlighted: the pointer draws
         // nothing, but the pause waits, and the window has to come back for
         // its end.
@@ -1095,7 +1114,7 @@ mod tests {
         assert!(!view.has_damage());
         assert!(view.is_waiting());
         assert_eq!(view.tick(later(400)), None);
-        assert!(view.covers(BLUE_ITEM));
+        assert!(view.covers(BLUE_INSIDE));
         assert!(!view.is_waiting());
         // On its way from "Colour" to the colours over "Ungroup", the
         // pointer leaves "Colour" highlighted once it is in them: ← closes
@@ -1109,7 +1128,7 @@ mod tests {
         assert!(!view.is_waiting());
         assert_eq!(view.key(&key(VK_LEFT)), None);
         assert_eq!(view.key(&key(VK_RETURN)), None);
-        assert!(view.covers(BLUE_ITEM));
+        assert!(view.covers(BLUE_INSIDE));
     }
 
     #[test]
@@ -1169,13 +1188,13 @@ mod tests {
         assert!(!view.is_waiting());
         assert_eq!(damage(&mut view), [RENAME, COLOUR]);
         assert_eq!(view.tick(later(2000)), None);
-        assert!(view.covers(BLUE_ITEM));
+        assert!(view.covers(BLUE_INSIDE));
         // So out of the menu, below it.
         view.moved(Point::new(150, 60), later(2100));
         view.moved(Point::new(150, 300), later(2200));
         assert!(!view.is_waiting());
         assert_eq!(view.tick(later(3000)), None);
-        assert!(view.covers(BLUE_ITEM));
+        assert!(view.covers(BLUE_INSIDE));
     }
 
     #[test]
@@ -1184,12 +1203,12 @@ mod tests {
         damage(&mut view);
         view.down(Button::Left, Point::new(150, 100));
         assert_eq!(view.up(Button::Left, Point::new(150, 100)), None);
-        assert!(view.covers(BLUE_ITEM));
+        assert!(view.covers(BLUE_INSIDE));
         assert_eq!(damage(&mut view), [COLOURS, COLOUR]);
         // Again: it stays open.
         view.down(Button::Left, Point::new(150, 100));
         assert_eq!(view.up(Button::Left, Point::new(150, 100)), None);
-        assert!(view.covers(BLUE_ITEM));
+        assert!(view.covers(BLUE_INSIDE));
         // A button in the colours presses the menu, and chooses there.
         view.down(Button::Right, Point::new(250, 100));
         assert!(view.is_pressed());
@@ -1240,8 +1259,11 @@ mod tests {
         let mut view = open_menu(group(), true);
         view.key(&key(VK_DOWN));
         view.key(&key(VK_RIGHT));
-        assert!(view.covers(COLOURS));
-        assert!(view.covers(GROUP_MENU));
+        // Without the squares of their rounded corners.
+        assert!(view.covers(Rect::new(240, 82, 318, 152)));
+        assert!(view.covers(Rect::new(108, 50, 224, 187)));
+        assert!(!view.covers(COLOURS));
+        assert!(!view.covers(GROUP_MENU));
         // Across both, it covers it with neither.
         assert!(!view.covers(Rect::new(200, 90, 300, 100)));
     }
@@ -1276,9 +1298,9 @@ mod tests {
         let mut canvas = Canvas::new(&mut pixels, size, 400).unwrap();
         view.draw(&mut canvas, &mut font);
         let at = |x: i32, y: i32| pixels[y as usize * 400 + x as usize];
-        assert_eq!(at(10, 10), pixel(ui.border));
-        assert_eq!(at(11, 12), pixel(ui.surface));
-        assert_eq!(at(16, 16), pixel(ui.highlight));
+        assert_eq!(at(18, 10), pixel(ui.border));
+        assert_eq!(at(20, 12), pixel(ui.surface));
+        assert_eq!(at(20, 20), pixel(ui.highlight));
         assert_eq!(at(11, 46), pixel(ui.line));
         assert!(text_in(&pixels, 400, layout.text(0), ui.text, ui.highlight));
         assert!(text_in(
@@ -1313,10 +1335,19 @@ mod tests {
         assert_eq!((menu.left, menu.top, menu.height()), (10, 10, 137));
         // The border, the background above the first item, and the first
         // item, highlighted, beside its text.
-        assert_eq!(at(10, 10), pixel(BORDER));
-        assert_eq!(at(menu.right - 1, menu.bottom - 1), pixel(BORDER));
-        assert_eq!(at(11, 12), pixel(BACKGROUND));
-        assert_eq!(at(16, 16), pixel(HIGHLIGHT));
+        assert_eq!(at(18, 10), pixel(BORDER));
+        assert_eq!(at(menu.right - 9, menu.bottom - 1), pixel(BORDER));
+        assert_eq!(at(20, 12), pixel(BACKGROUND));
+        assert_eq!(at(20, 20), pixel(HIGHLIGHT));
+        // The corners of the menu, rounded to 8 pixels, leave what is below
+        // them, here nothing, and the edge of each one mixes the border with
+        // it; and the ones of the highlight, rounded to 4, leave the
+        // background.
+        assert_eq!(at(10, 10), 0);
+        assert_eq!(at(menu.right - 1, menu.bottom - 1), 0);
+        assert!(![0, pixel(BORDER)].contains(&at(14, 10)));
+        assert_eq!(at(15, 15), pixel(BACKGROUND));
+        assert!(![pixel(BACKGROUND), pixel(HIGHLIGHT)].contains(&at(16, 15)));
         // The border all around, in the middle of each side, and the
         // background inside it.
         let (middle_x, middle_y) = ((menu.left + menu.right) / 2, (menu.top + menu.bottom) / 2);

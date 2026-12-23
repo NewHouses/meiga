@@ -43,6 +43,10 @@ use crate::text;
 /// The border, and the space between it and the first and the last entries.
 const BORDER: u32 = 1;
 const PADDING: u32 = 2;
+/// The corners of the menu, rounded as the flyouts of WinUI 3, and the ones
+/// of the highlight of an item, as its controls (ADR 0054).
+const RADIUS: u32 = 8;
+const HIGHLIGHT_RADIUS: u32 = 4;
 /// The highlight of an item, the space on its sides and above and below it,
 /// and the one between it and the text.
 const ITEM: u32 = 28;
@@ -316,6 +320,8 @@ pub enum Anchor {
 pub struct Layout {
     /// The sizes above, in pixels at the scale of the window.
     border: u32,
+    radius: u32,
+    highlight_radius: u32,
     item_side: u32,
     item_gap: u32,
     text_padding: u32,
@@ -410,6 +416,8 @@ impl Layout {
             .collect();
         Self {
             border,
+            radius: size(RADIUS),
+            highlight_radius: size(HIGHLIGHT_RADIUS),
             item_side,
             item_gap,
             text_padding,
@@ -431,9 +439,40 @@ impl Layout {
         self.menu
     }
 
+    /// Whether the menu covers all of `area`: what is below the menu shows
+    /// through the squares of its rounded corners.
+    pub fn covers(&self, area: Rect) -> bool {
+        let menu = self.menu;
+        let side = coord(self.radius.into());
+        menu.contains(area)
+            && [
+                Rect::new(menu.left, menu.top, menu.left + side, menu.top + side),
+                Rect::new(menu.right - side, menu.top, menu.right, menu.top + side),
+                Rect::new(menu.left, menu.bottom - side, menu.left + side, menu.bottom),
+                Rect::new(
+                    menu.right - side,
+                    menu.bottom - side,
+                    menu.right,
+                    menu.bottom,
+                ),
+            ]
+            .iter()
+            .all(|corner| !corner.intersects(area))
+    }
+
     /// How thick its border is.
     pub const fn border(&self) -> u32 {
         self.border
+    }
+
+    /// The radius of its rounded corners.
+    pub const fn radius(&self) -> u32 {
+        self.radius
+    }
+
+    /// The radius of the rounded corners of the highlight of an item.
+    pub const fn highlight_radius(&self) -> u32 {
+        self.highlight_radius
     }
 
     /// How thick the lines of the chevron of a submenu are.
@@ -617,6 +656,30 @@ mod tests {
     }
 
     #[test]
+    fn its_rounded_corners_do_not_cover_what_is_below() {
+        let layout = layout(Anchor::At(Point::new(100, 50)));
+        assert_eq!((layout.radius(), layout.highlight_radius()), (8, 4));
+        // The menu goes from (100, 50) to (293, 187): the squares of its
+        // corners, 8 pixels on each side, do not cover what is below, and
+        // the rest does.
+        assert!(layout.covers(Rect::new(108, 50, 285, 187)));
+        assert!(layout.covers(Rect::new(100, 58, 293, 179)));
+        assert!(layout.covers(layout.highlight(2)));
+        for corner in [
+            Rect::new(100, 50, 101, 51),
+            Rect::new(292, 50, 293, 51),
+            Rect::new(107, 186, 108, 187),
+            Rect::new(285, 179, 286, 180),
+        ] {
+            assert!(!layout.covers(corner), "{corner:?}");
+        }
+        // Nor what goes out of the menu, nor the highlight of the first item,
+        // which reaches the square of a corner.
+        assert!(!layout.covers(Rect::new(150, 49, 160, 60)));
+        assert!(!layout.covers(layout.highlight(0)));
+    }
+
+    #[test]
     fn the_pointer_is_on_an_item_anywhere_in_its_room() {
         let layout = layout(Anchor::At(Point::new(100, 50)));
         let at = |x, y| layout.entry_at(Point::new(x, y));
@@ -708,6 +771,7 @@ mod tests {
         );
         assert_eq!(layout.menu(), Rect::new(0, 0, 303, 208));
         assert_eq!(layout.border(), 2);
+        assert_eq!((layout.radius(), layout.highlight_radius()), (12, 6));
         assert_eq!(layout.entry(0), Rect::new(2, 5, 301, 53));
         assert_eq!(layout.highlight(0), Rect::new(8, 8, 295, 50));
         assert_eq!(layout.line(1), Rect::new(2, 55, 301, 57));
