@@ -187,8 +187,8 @@ pub(crate) struct Ink {
 }
 
 /// The bits of the least light that a [`Mixer`] tells from black, 2^-24:
-/// with a gamma of 1, it is 1/4 000 000 of a step of a channel. The bits of
-/// the lights are in the tables from here, without the 15 low ones of the
+/// with a gamma of 1, it is about 1/65 800 of a step of a channel. The bits
+/// of the lights are in the tables from here, without the 15 low ones of the
 /// mantissa.
 const DARKEST: u32 = 0x3380_0000;
 const STEP_BITS: u32 = 15;

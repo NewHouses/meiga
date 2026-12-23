@@ -2,8 +2,9 @@
 //! a button of the bar, and its shortcut, that shows once the pointer stays
 //! on the button. It goes below the bar, in the middle of the button, and
 //! inside the window, with a gap from its sides; its text, of the font of
-//! the bar, has the paddings of the tooltips of WinUI 3 around it, inside
-//! its border, and its corners are rounded as theirs.
+//! the bar, has 8 pixels on each side and 4 above and below it, inside its
+//! border, and its corners are rounded to 4, as the ones of the tooltips of
+//! WinUI 3.
 
 use super::{coord, scale};
 use crate::geometry::{Rect, Size};
