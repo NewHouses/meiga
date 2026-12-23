@@ -198,14 +198,15 @@ const SHOWN: [(u16, &str); 25] = [
 
 impl fmt::Display for Chord {
     /// The chord as Windows Terminal shows it in its menus: its modifier
-    /// keys, Ctrl, Alt and Shift in that order, and its key, joined with
-    /// `+`, as `Ctrl+Shift+T`. A key that no chord of `config.toml` can have
+    /// keys, Ctrl, Shift and Alt in that order (`_FormatOverrideShortcutText`
+    /// in `TerminalPage.cpp` of v1.25.3131.0), and its key, joined with `+`,
+    /// as `Ctrl+Shift+T`. A key that no chord of `config.toml` can have
     /// shows its virtual-key code.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         for (modifier, name) in [
             (Self::CTRL, "Ctrl"),
-            (Self::ALT, "Alt"),
             (Self::SHIFT, "Shift"),
+            (Self::ALT, "Alt"),
         ] {
             if self.modifiers & modifier != 0 {
                 write!(f, "{name}+")?;
@@ -623,7 +624,7 @@ mod tests {
         let shown = |text: &str| chord(text).to_string();
         // The modifier keys in the same order, whatever the text says.
         assert_eq!(shown("shift+ctrl+t"), "Ctrl+Shift+T");
-        assert_eq!(shown("shift+alt+ctrl+w"), "Ctrl+Alt+Shift+W");
+        assert_eq!(shown("shift+alt+ctrl+w"), "Ctrl+Shift+Alt+W");
         assert_eq!(shown("ctrl+shift+1"), "Ctrl+Shift+1");
         assert_eq!(shown("ctrl+shift+space"), "Ctrl+Shift+Space");
         assert_eq!(shown("f1"), "F1");
