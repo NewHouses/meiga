@@ -17,6 +17,7 @@ use std::time::{Duration, Instant};
 use meiga_core::color::Rgb;
 use meiga_core::geometry::{Point, Rect};
 use meiga_core::term::{History, Scroll, Terminal};
+use meiga_core::theme::Ui;
 use meiga_render::Canvas;
 
 /// The dots per inch at a scale of 100 %, where the sizes below are in
@@ -31,11 +32,6 @@ const WIDE: u32 = 8;
 const MARGIN: u32 = 2;
 /// The shortest thumb: it can still be grabbed with a long history.
 const MIN_LENGTH: u32 = 24;
-
-/// The colour of the thumb: thin, wide, and dragged.
-const THIN_COLOR: Rgb = Rgb::new(0x4e, 0x53, 0x5c);
-const WIDE_COLOR: Rgb = Rgb::new(0x6e, 0x74, 0x7f);
-const DRAGGED_COLOR: Rgb = Rgb::new(0x8e, 0x94, 0x9f);
 
 /// While the button stays down outside the thumb, the view moves another
 /// page after `FIRST_REPEAT`, and then after each `REPEAT`.
@@ -202,9 +198,10 @@ impl ScrollBar {
         }
     }
 
-    /// Draws the strip, with the thumb of the last [`ScrollBar::update`],
-    /// inside the clip rectangle of `canvas`.
-    pub fn draw(&self, canvas: &mut Canvas<'_>, background: Rgb) {
+    /// Draws the strip on `background`, with the thumb of the last
+    /// [`ScrollBar::update`] in the colours `ui`, inside the clip rectangle
+    /// of `canvas`.
+    pub fn draw(&self, canvas: &mut Canvas<'_>, background: Rgb, ui: &Ui) {
         let strip = self.strip_rect();
         if !strip.intersects(canvas.clip()) {
             return;
@@ -212,9 +209,9 @@ impl ScrollBar {
         canvas.fill(strip, background);
         if let Some((rect, look)) = self.shown {
             let color = match look {
-                Look::Thin => THIN_COLOR,
-                Look::Wide => WIDE_COLOR,
-                Look::Dragged => DRAGGED_COLOR,
+                Look::Thin => ui.thumb,
+                Look::Wide => ui.wide_thumb,
+                Look::Dragged => ui.dragged_thumb,
             };
             canvas.fill(rect, color);
         }
@@ -375,8 +372,12 @@ const fn page(up: bool) -> Scroll {
 #[cfg(test)]
 mod tests {
     use meiga_core::geometry::{GridSize, Size};
+    use meiga_core::theme;
 
     use super::*;
+
+    /// The colours of the default theme, with which the tests draw.
+    const UI: Ui = theme::DEFAULT.ui;
 
     /// A terminal of 10 × 5 cells with 15 rows of history, and a bar of a
     /// window of 100 × 100 pixels at 100 %: the strip goes from 88 to 100,
@@ -458,9 +459,9 @@ mod tests {
         );
         let mut pixels = vec![0; 100 * 100];
         let mut canvas = Canvas::new(&mut pixels, Size::new(100, 100), 100).unwrap();
-        bar.draw(&mut canvas, Rgb::new(1, 2, 3));
+        bar.draw(&mut canvas, Rgb::new(1, 2, 3), &UI);
         let at = |x: u32, y: u32| canvas.get(x, y);
-        assert_eq!(at(94, 10), Some(meiga_render::pixel(WIDE_COLOR)));
+        assert_eq!(at(94, 10), Some(meiga_render::pixel(UI.wide_thumb)));
         assert_eq!(at(94, 30), Some(meiga_render::pixel(Rgb::new(1, 2, 3))));
         assert_eq!(at(87, 10), Some(0));
     }

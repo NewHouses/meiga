@@ -16,7 +16,7 @@ use std::fs::File;
 use std::io::{self, Read};
 use std::path::Path;
 
-use meiga_core::config::{self, Config, MAX_SIZE, Problem};
+use meiga_core::config::{self, Appearance, Config, MAX_SIZE, Problem};
 use meiga_core::environment::{self, Environment};
 use meiga_core::explorer;
 use meiga_core::profile::{Launch, Profiles};
@@ -191,6 +191,11 @@ impl Shells {
     /// them.
     pub fn shortcuts(&self) -> Shortcuts {
         Shortcuts::new(&self.config.shortcuts)
+    }
+
+    /// The look of meiga that the configuration says (ADR 0054).
+    pub const fn appearance(&self) -> Appearance {
+        self.config.appearance
     }
 
     /// The names of the folders that the search of the explorer skips: the

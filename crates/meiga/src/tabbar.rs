@@ -90,8 +90,9 @@ use meiga_core::geometry::{Point, Rect, Size};
 use meiga_core::model::{self, Group, GroupColor, GroupId, TabId};
 use meiga_core::mouse::{Button, ClickSettings, Clicks, DragThreshold};
 use meiga_core::text::{self, CellChar};
+use meiga_core::theme::{self, Ui};
 use meiga_core::ui::tabbar::{CaptionButton, Item, Layout, Part, Side};
-use meiga_render::{Canvas, Error, Font, FontStyle, FontSystem};
+use meiga_render::{Blending, Canvas, Error, Font, FontStyle, FontSystem};
 
 use crate::rename::View;
 use crate::tabs::TabAction;
@@ -101,34 +102,19 @@ use crate::view::FONT_FAMILIES;
 /// and without its zoom.
 const FONT_POINTS: f32 = 9.0;
 
-/// The colours, until they can be configured (subphase 8.3). The active tab
-/// has the ones of the terminal, so that it looks joined to it.
-const BAR: Rgb = Rgb::new(0x0e, 0x10, 0x14);
-const HOVERED_TAB: Rgb = Rgb::new(0x1c, 0x1f, 0x25);
-const TEXT: Rgb = Rgb::new(0x9a, 0xa0, 0xaa);
-const HOVERED_TEXT: Rgb = Rgb::new(0xc9, 0xcd, 0xd4);
-const SEPARATOR: Rgb = Rgb::new(0x2b, 0x2f, 0x37);
-const BUTTON_HOVERED: Rgb = Rgb::new(0x2b, 0x2f, 0x37);
-const BUTTON_PRESSED: Rgb = Rgb::new(0x3a, 0x3f, 0x49);
-/// The arrow of a button that scrolls the tabs, while they cannot scroll
-/// towards its side: in the colour of a pressed button, darker than the
-/// text.
-const DISABLED_TEXT: Rgb = Rgb::new(0x3a, 0x3f, 0x49);
-/// The indicators: the end of the program, in the bright red of the
-/// palette of the terminal, and the bell, in amber. The activity has the
-/// colour of the title of its tab.
-const ENDED: Rgb = Rgb::new(0xe7, 0x48, 0x56);
-const BELL: Rgb = Rgb::new(0xe5, 0xc0, 0x7b);
-/// The close button of the window, as the one of Windows 11 and of Windows
-/// Terminal: red under the pointer, with a white glyph; and pressed, the
-/// red at 90 % over the bar, with the white at 70 %.
+/// The colours of the bar are the ones of the window of the theme
+/// ([`Ui`]); the active tab has the ones of the terminal, so that it looks
+/// joined to it. The close button of the window keeps the colours of the one
+/// of Windows 11 and of Windows Terminal in every theme: red under the
+/// pointer, with a white glyph; and pressed, the red at 90 % over the bar,
+/// with the white at 70 %.
 const CLOSE_HOVERED: Rgb = Rgb::new(0xc4, 0x2b, 0x1c);
 const CLOSE_GLYPH: Rgb = Rgb::new(0xff, 0xff, 0xff);
-const CLOSE_PRESSED: Rgb = BAR.mix(CLOSE_HOVERED, 230);
-const CLOSE_PRESSED_GLYPH: Rgb = CLOSE_PRESSED.mix(CLOSE_GLYPH, 179);
+const CLOSE_PRESSED: u8 = 230;
+const CLOSE_PRESSED_GLYPH: u8 = 179;
 /// The glyphs of the buttons of the window without the focus: halfway
 /// between the text and the bar.
-const INACTIVE_GLYPH: Rgb = TEXT.mix(BAR, 128);
+const INACTIVE_GLYPH: u8 = 128;
 
 /// The colour of a group: its colour in the dark palette of Chrome, which
 /// Chrome uses on dark frames (ADR 0045). The menus of the groups show it
@@ -208,13 +194,13 @@ impl Indicator {
         }
     }
 
-    /// The colour of its symbol in a tab whose title has `color`: the red
-    /// of the end, the amber of the bell, and the colour of the title for
-    /// the activity.
-    const fn ink(self, color: Rgb) -> Rgb {
+    /// The colour of its symbol in a tab whose title has `color`, with the
+    /// colours of the window `ui`: the red of the end, the yellow of the
+    /// bell, and the colour of the title for the activity.
+    const fn ink(self, color: Rgb, ui: &Ui) -> Rgb {
         match self {
-            Self::Ended => ENDED,
-            Self::Bell => BELL,
+            Self::Ended => ui.ended,
+            Self::Bell => ui.bell,
             Self::Activity => color,
         }
     }
@@ -358,6 +344,8 @@ pub struct TabBar {
     fonts: FontSystem,
     font: Font,
     dpi: u32,
+    /// The colours of the window, of its theme (ADR 0054).
+    ui: Ui,
     layout: Layout,
     /// Where the pointer is, while it is over the bar.
     pointer: Option<Point>,
@@ -430,8 +418,9 @@ pub struct TabBar {
 
 impl TabBar {
     /// The bar of `tabs` tabs in a window `width` pixels wide at `dpi`,
-    /// which frames it as `frame` says, with a font of `fonts`. The window
-    /// does not have the focus yet.
+    /// which frames it as `frame` says, with a font of `fonts`, in the
+    /// colours of the default theme. The window does not have the focus
+    /// yet.
     pub fn new(
         fonts: &FontSystem,
         dpi: u32,
@@ -444,6 +433,7 @@ impl TabBar {
             fonts: fonts.clone(),
             font,
             dpi,
+            ui: theme::DEFAULT.ui,
             layout: Layout::new(dpi, width, tabs, frame.band),
             pointer: None,
             hover: None,
@@ -517,6 +507,24 @@ impl TabBar {
     /// The font of the titles, which the menus use too.
     pub const fn font_mut(&mut self) -> &mut Font {
         &mut self.font
+    }
+
+    /// The colours of the window are `ui` from now on: all of the bar is
+    /// drawn again.
+    pub fn set_ui(&mut self, ui: Ui) {
+        if mem::replace(&mut self.ui, ui) != ui {
+            self.damage(self.layout.bar());
+        }
+    }
+
+    /// Its text, and the one of the menus, mixes with its background as
+    /// `blending` says from now on, also with the font of another scale:
+    /// all of the bar is drawn again.
+    pub fn set_blending(&mut self, blending: Blending) {
+        if self.font.blending() != blending {
+            self.font.set_blending(blending);
+            self.damage(self.layout.bar());
+        }
     }
 
     /// The size of the cells of the titles.
@@ -624,7 +632,8 @@ impl TabBar {
             return;
         }
         let old = mem::replace(&mut self.dpi, dpi);
-        if let Ok(font) = Font::new(&self.fonts, &FONT_FAMILIES, FONT_POINTS, dpi) {
+        if let Ok(mut font) = Font::new(&self.fonts, &FONT_FAMILIES, FONT_POINTS, dpi) {
+            font.set_blending(self.font.blending());
             self.font = font;
         }
         self.frozen = false;
@@ -1611,7 +1620,7 @@ impl TabBar {
         if !clip.intersects(self.layout.bar()) {
             return;
         }
-        canvas.fill(self.layout.bar(), BAR);
+        canvas.fill(self.layout.bar(), self.ui.bar);
         let active = tabs.active_index();
         let dragged = self.layout.dragged();
         let dragged_group = self.layout.dragged_group();
@@ -1769,8 +1778,8 @@ impl TabBar {
     ) {
         let (background, color) = match style.look {
             Look::Active => (palette.background, palette.foreground),
-            Look::Hovered => (HOVERED_TAB, HOVERED_TEXT),
-            Look::Plain => (BAR, TEXT),
+            Look::Hovered => (self.ui.hovered_tab, self.ui.hovered_text),
+            Look::Plain => (self.ui.bar, self.ui.tab_text),
         };
         let rect = self.layout.tab(index);
         if style.look != Look::Plain {
@@ -1779,7 +1788,7 @@ impl TabBar {
         if style.separator
             && let Some(line) = self.layout.separator(index)
         {
-            canvas.fill(line, SEPARATOR);
+            canvas.fill(line, self.ui.separator);
         }
         // The active tab of a group: a stroke of its colour on its top and
         // its sides, as in Chrome, so that it stays joined to the terminal
@@ -1811,7 +1820,7 @@ impl TabBar {
         let top = rect.top + (rect.height() as i32 - height) / 2;
         let (title, indicator) = self.title(index, tab.content().indicator());
         if let Some((indicator, slot)) = indicator {
-            let ink = indicator.ink(color);
+            let ink = indicator.ink(color, &self.ui);
             self.draw_indicator(canvas, indicator, slot, top, ink, background);
         }
         let at = Point::new(title.left, top);
@@ -1926,7 +1935,7 @@ impl TabBar {
         } else {
             color
         };
-        canvas.fill_rounded(chip, self.layout.chip_radius(), fill, BAR);
+        canvas.fill_rounded(chip, self.layout.chip_radius(), fill, self.ui.bar);
         let Some(text) = self.layout.label_text(index) else {
             return;
         };
@@ -2003,8 +2012,8 @@ impl TabBar {
         } else {
             COUNTER
         };
-        let fill = BAR.mix(color, amount);
-        canvas.fill_rounded(chip, self.layout.chip_radius(), fill, BAR);
+        let fill = self.ui.bar.mix(color, amount);
+        canvas.fill_rounded(chip, self.layout.chip_radius(), fill, self.ui.bar);
         let Some(text) = self.layout.counter_text(index) else {
             return;
         };
@@ -2140,15 +2149,15 @@ impl TabBar {
         };
         let target = Target::Scroll(side);
         let color = if !self.layout.can_scroll(side) {
-            DISABLED_TEXT
+            self.ui.button_pressed
         } else {
             if let Some(fill) = self.button_color(target, Press::Scroll(side)) {
                 canvas.fill(highlight, fill);
             }
             if self.hover == Some(target) {
-                HOVERED_TEXT
+                self.ui.hovered_text
             } else {
-                TEXT
+                self.ui.tab_text
             }
         };
         draw_side_chevron(canvas, chevron, self.layout.stroke(), color, side);
@@ -2160,9 +2169,9 @@ impl TabBar {
             canvas.fill(self.layout.new_highlight(), fill);
         }
         let color = if self.hover == Some(Target::New) {
-            HOVERED_TEXT
+            self.ui.hovered_text
         } else {
-            TEXT
+            self.ui.tab_text
         };
         draw_plus(canvas, self.layout.plus(), self.layout.stroke(), color);
     }
@@ -2173,9 +2182,9 @@ impl TabBar {
             canvas.fill(self.layout.profiles_highlight(), fill);
         }
         let color = if self.hover == Some(Target::Profiles) {
-            HOVERED_TEXT
+            self.ui.hovered_text
         } else {
-            TEXT
+            self.ui.tab_text
         };
         draw_diagonals(canvas, self.layout.chevron(), self.layout.stroke(), color);
     }
@@ -2185,14 +2194,14 @@ impl TabBar {
     fn draw_explorer(&self, canvas: &mut Canvas<'_>) {
         let fill = self
             .button_color(Target::Explorer, Press::Explorer)
-            .or(self.explorer.then_some(BUTTON_HOVERED));
+            .or(self.explorer.then_some(self.ui.button_hovered));
         if let Some(fill) = fill {
             canvas.fill(self.layout.explorer_highlight(), fill);
         }
         let color = if self.explorer || self.hover == Some(Target::Explorer) {
-            HOVERED_TEXT
+            self.ui.hovered_text
         } else {
-            TEXT
+            self.ui.tab_text
         };
         draw_folder(canvas, self.layout.folder(), self.layout.stroke(), color);
     }
@@ -2202,21 +2211,24 @@ impl TabBar {
     fn draw_caption(&self, canvas: &mut Canvas<'_>, button: CaptionButton) {
         let target = Target::Caption(button);
         let pressed = self.highlight(target, Press::Caption(button));
+        let close_pressed = self.ui.bar.mix(CLOSE_HOVERED, CLOSE_PRESSED);
         let fill = pressed.map(|pressed| match (button, pressed) {
-            (CaptionButton::Close, true) => CLOSE_PRESSED,
+            (CaptionButton::Close, true) => close_pressed,
             (CaptionButton::Close, false) => CLOSE_HOVERED,
-            (_, true) => BUTTON_PRESSED,
-            (_, false) => BUTTON_HOVERED,
+            (_, true) => self.ui.button_pressed,
+            (_, false) => self.ui.button_hovered,
         });
         if let Some(fill) = fill {
             canvas.fill(self.layout.caption(button), fill);
         }
         let color = match (button, pressed) {
-            (CaptionButton::Close, Some(true)) => CLOSE_PRESSED_GLYPH,
+            (CaptionButton::Close, Some(true)) => {
+                close_pressed.mix(CLOSE_GLYPH, CLOSE_PRESSED_GLYPH)
+            }
             (CaptionButton::Close, Some(false)) => CLOSE_GLYPH,
-            _ if self.hover == Some(target) => HOVERED_TEXT,
-            _ if self.focused => TEXT,
-            _ => INACTIVE_GLYPH,
+            _ if self.hover == Some(target) => self.ui.hovered_text,
+            _ if self.focused => self.ui.tab_text,
+            _ => self.ui.tab_text.mix(self.ui.bar, INACTIVE_GLYPH),
         };
         let (glyph, stroke) = (self.layout.glyph(button), self.layout.stroke());
         match button {
@@ -2235,9 +2247,9 @@ impl TabBar {
     fn button_color(&self, target: Target, press: Press) -> Option<Rgb> {
         self.highlight(target, press).map(|pressed| {
             if pressed {
-                BUTTON_PRESSED
+                self.ui.button_pressed
             } else {
-                BUTTON_HOVERED
+                self.ui.button_hovered
             }
         })
     }
@@ -2646,6 +2658,22 @@ mod tests {
     use meiga_render::pixel;
 
     use super::*;
+
+    /// The colours of the default theme, with which the tests draw, by the
+    /// names that they had before the themes.
+    const BAR: Rgb = theme::DEFAULT.ui.bar;
+    const HOVERED_TAB: Rgb = theme::DEFAULT.ui.hovered_tab;
+    const TEXT: Rgb = theme::DEFAULT.ui.tab_text;
+    const HOVERED_TEXT: Rgb = theme::DEFAULT.ui.hovered_text;
+    const SEPARATOR: Rgb = theme::DEFAULT.ui.separator;
+    const BUTTON_HOVERED: Rgb = theme::DEFAULT.ui.button_hovered;
+    const BUTTON_PRESSED: Rgb = theme::DEFAULT.ui.button_pressed;
+    const DISABLED_TEXT: Rgb = BUTTON_PRESSED;
+    const ENDED: Rgb = theme::DEFAULT.ui.ended;
+    const BELL: Rgb = theme::DEFAULT.ui.bell;
+    const CLOSE_PRESSED: Rgb = BAR.mix(CLOSE_HOVERED, super::CLOSE_PRESSED);
+    const CLOSE_PRESSED_GLYPH: Rgb = CLOSE_PRESSED.mix(CLOSE_GLYPH, super::CLOSE_PRESSED_GLYPH);
+    const INACTIVE_GLYPH: Rgb = TEXT.mix(BAR, super::INACTIVE_GLYPH);
 
     impl Label for String {
         fn label(&self) -> &str {
@@ -3499,6 +3527,52 @@ mod tests {
 
     fn at(pixels: &[u32], x: usize, y: usize) -> u32 {
         pixels[y * 1015 + x]
+    }
+
+    #[test]
+    fn the_bar_takes_the_colours_of_another_theme() {
+        let (mut bar, tabs) = bar(&["pwsh", "cmd", "wsl", "ssh"]);
+        bar.moved(&tabs, Point::new(632, 20));
+        draw(&mut bar, &tabs);
+        damage(&mut bar);
+        // The same colours draw nothing again; others, all of the bar.
+        bar.set_ui(theme::DEFAULT.ui);
+        assert!(damage(&mut bar).is_empty());
+        let ui = theme::LOUSA.ui;
+        bar.set_ui(ui);
+        assert_eq!(damage(&mut bar), [bar.layout.bar()]);
+        let pixels = draw(&mut bar, &tabs);
+        assert_eq!(at(&pixels, 132, 2), pixel(ui.bar));
+        assert_eq!(at(&pixels, 622, 31), pixel(ui.hovered_tab));
+        assert_eq!(at(&pixels, 404, 18), pixel(ui.separator));
+        assert!(text_in(
+            &pixels,
+            Rect::new(228, 4, 376, 32),
+            ui.tab_text,
+            ui.bar
+        ));
+        assert!(text_in(
+            &pixels,
+            Rect::new(596, 4, 744, 32),
+            ui.hovered_text,
+            ui.hovered_tab
+        ));
+    }
+
+    #[test]
+    fn the_text_keeps_its_blending_at_another_scale() {
+        let (mut bar, tabs) = three();
+        damage(&mut bar);
+        let blending = Blending {
+            gamma: 2.2,
+            contrast: 0.0,
+        };
+        bar.set_blending(blending);
+        assert_eq!(damage(&mut bar), [bar.layout.bar()]);
+        bar.set_blending(blending);
+        assert!(damage(&mut bar).is_empty());
+        bar.set_dpi(144, &tabs);
+        assert_eq!(bar.font_mut().blending(), blending);
     }
 
     #[test]

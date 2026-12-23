@@ -31,26 +31,17 @@
 use std::mem;
 use std::time::{Duration, Instant};
 
-use meiga_core::color::Rgb;
 use meiga_core::geometry::{Point, Rect, Size};
 use meiga_core::input::KeyEvent;
 use meiga_core::mouse::Button;
 use meiga_core::text::{self, CellChar};
+use meiga_core::theme::{self, Ui};
 use meiga_core::ui::menu::{Anchor, Entry, Layout, Menu, Neighbour, Step};
 use meiga_core::ui::tabbar::Side;
 use meiga_render::{Canvas, Font, FontStyle};
 use meiga_win::window::DEFAULT_MENU_DELAY;
 
 use crate::tabbar::draw_side_chevron;
-
-/// The colours, until they can be configured (subphase 8.3), next to the
-/// ones of the tab bar.
-const BACKGROUND: Rgb = Rgb::new(0x1c, 0x1f, 0x25);
-const BORDER: Rgb = Rgb::new(0x3a, 0x3f, 0x49);
-const HIGHLIGHT: Rgb = Rgb::new(0x2b, 0x2f, 0x37);
-const LINE: Rgb = Rgb::new(0x2b, 0x2f, 0x37);
-const TEXT: Rgb = Rgb::new(0xd4, 0xd7, 0xdd);
-const DISABLED: Rgb = Rgb::new(0x5c, 0x62, 0x6d);
 
 /// The virtual-key codes of the keys of a menu.
 const VK_RETURN: u16 = 0x0d;
@@ -134,15 +125,19 @@ pub struct MenuView<A> {
     /// How long the pointer waits on an item before it opens or closes a
     /// submenu: until the window says what Windows waits, its default value.
     delay: Duration,
+    /// The colours of the window, of its theme (ADR 0054).
+    ui: Ui,
 }
 
 impl<A: Copy> MenuView<A> {
+    /// A closed menu, in the colours of the default theme.
     pub const fn new() -> Self {
         Self {
             shown: None,
             damage: Vec::new(),
             cells: Vec::new(),
             delay: DEFAULT_MENU_DELAY,
+            ui: theme::DEFAULT.ui,
         }
     }
 
@@ -150,6 +145,23 @@ impl<A: Copy> MenuView<A> {
     /// submenu: what Windows waits for its menus.
     pub const fn set_delay(&mut self, delay: Duration) {
         self.delay = delay;
+    }
+
+    /// The colours of the window are `ui` from now on: the menu that is
+    /// open, and its submenu, are drawn again.
+    pub fn set_ui(&mut self, ui: Ui) {
+        if mem::replace(&mut self.ui, ui) == ui {
+            return;
+        }
+        let Some(shown) = &self.shown else {
+            return;
+        };
+        let first = shown.first.layout.menu();
+        let sub = shown.sub.as_ref().map(|sub| sub.level.layout.menu());
+        self.damage(first);
+        if let Some(sub) = sub {
+            self.damage(sub);
+        }
     }
 
     pub const fn is_open(&self) -> bool {
@@ -481,13 +493,15 @@ impl<A: Copy> MenuView<A> {
     /// Draws the part of the menu, and of its submenu, that is inside the
     /// clip of `canvas`, with `font`, if it is open.
     pub fn draw(&mut self, canvas: &mut Canvas<'_>, font: &mut Font) {
-        let Self { shown, cells, .. } = self;
+        let Self {
+            shown, cells, ui, ..
+        } = self;
         let Some(shown) = shown else {
             return;
         };
-        draw_level(canvas, font, cells, &shown.first);
+        draw_level(canvas, font, cells, &shown.first, ui);
         if let Some(sub) = &shown.sub {
-            draw_level(canvas, font, cells, &sub.level);
+            draw_level(canvas, font, cells, &sub.level, ui);
         }
     }
 
@@ -594,20 +608,22 @@ fn add_damage(damage: &mut Vec<Rect>, area: Rect) {
 }
 
 /// Draws the part of `level` that is inside the clip of `canvas`, with
-/// `font`, keeping the cells of a label in `cells`: its frame, its entries,
-/// its highlight, and the squares of colour and the chevrons of its items.
+/// `font` and the colours `ui`, keeping the cells of a label in `cells`: its
+/// frame, its entries, its highlight, and the squares of colour and the
+/// chevrons of its items.
 fn draw_level<A: Copy>(
     canvas: &mut Canvas<'_>,
     font: &mut Font,
     cells: &mut Vec<CellChar>,
     level: &Level<A>,
+    ui: &Ui,
 ) {
     let Level { menu, layout } = level;
     let rect = layout.menu();
     if !canvas.clip().intersects(rect) {
         return;
     }
-    canvas.outline(rect, layout.border(), BORDER);
+    canvas.outline(rect, layout.border(), ui.border);
     // The border is a few pixels.
     let border = layout.border() as i32;
     canvas.fill(
@@ -617,7 +633,7 @@ fn draw_level<A: Copy>(
             rect.right - border,
             rect.bottom - border,
         ),
-        BACKGROUND,
+        ui.surface,
     );
     let cell = font.cell();
     for (index, entry) in menu.entries().iter().enumerate() {
@@ -630,17 +646,17 @@ fn draw_level<A: Copy>(
             } => (label, *enabled, *bold),
             Entry::Submenu { label, enabled, .. } => (label, *enabled, false),
             Entry::Separator => {
-                canvas.fill(layout.line(index), LINE);
+                canvas.fill(layout.line(index), ui.line);
                 continue;
             }
         };
         let background = if menu.highlighted() == Some(index) {
-            canvas.fill(layout.highlight(index), HIGHLIGHT);
-            HIGHLIGHT
+            canvas.fill(layout.highlight(index), ui.highlight);
+            ui.highlight
         } else {
-            BACKGROUND
+            ui.surface
         };
-        let ink = if enabled { TEXT } else { DISABLED };
+        let ink = if enabled { ui.text } else { ui.disabled };
         if let Some(color) = entry.color() {
             canvas.fill(layout.swatch(index), color);
         }
@@ -677,11 +693,21 @@ fn draw_level<A: Copy>(
 
 #[cfg(test)]
 mod tests {
+    use meiga_core::color::Rgb;
     use meiga_core::input::ControlKeys;
     use meiga_render::{FontSystem, pixel};
 
     use super::*;
     use crate::view::FONT_FAMILIES;
+
+    /// The colours of the default theme, with which the tests draw, by the
+    /// names that they had before the themes.
+    const BACKGROUND: Rgb = theme::DEFAULT.ui.surface;
+    const BORDER: Rgb = theme::DEFAULT.ui.border;
+    const HIGHLIGHT: Rgb = theme::DEFAULT.ui.highlight;
+    const LINE: Rgb = theme::DEFAULT.ui.line;
+    const TEXT: Rgb = theme::DEFAULT.ui.text;
+    const DISABLED: Rgb = theme::DEFAULT.ui.disabled;
 
     /// The menu of a tab, with "Close other tabs" disabled, as with a
     /// single tab.
@@ -1218,6 +1244,50 @@ mod tests {
         assert!(view.covers(GROUP_MENU));
         // Across both, it covers it with neither.
         assert!(!view.covers(Rect::new(200, 90, 300, 100)));
+    }
+
+    #[test]
+    fn it_takes_the_colours_of_another_theme() {
+        let fonts = FontSystem::new().unwrap();
+        let mut font = Font::new(&fonts, &FONT_FAMILIES, 9.0, 96).unwrap();
+        let mut view = MenuView::new();
+        let ui = theme::LOUSA.ui;
+        // Closed, there is nothing to draw again.
+        view.set_ui(ui);
+        let mut areas = Vec::new();
+        view.take_damage(&mut |area| areas.push(area));
+        assert!(areas.is_empty());
+        view.set_ui(theme::DEFAULT.ui);
+        view.open(
+            Menu::new(entries()),
+            96,
+            font.cell(),
+            Anchor::At(Point::new(10, 10)),
+            Rect::new(0, 0, 400, 300),
+            true,
+        );
+        view.take_damage(&mut |_| {});
+        view.set_ui(ui);
+        view.take_damage(&mut |area| areas.push(area));
+        let layout = view.shown.as_ref().unwrap().first.layout.clone();
+        assert_eq!(areas, [layout.menu()]);
+        let size = Size::new(400, 300);
+        let mut pixels = vec![0; size.area() as usize];
+        let mut canvas = Canvas::new(&mut pixels, size, 400).unwrap();
+        view.draw(&mut canvas, &mut font);
+        let at = |x: i32, y: i32| pixels[y as usize * 400 + x as usize];
+        assert_eq!(at(10, 10), pixel(ui.border));
+        assert_eq!(at(11, 12), pixel(ui.surface));
+        assert_eq!(at(16, 16), pixel(ui.highlight));
+        assert_eq!(at(11, 46), pixel(ui.line));
+        assert!(text_in(&pixels, 400, layout.text(0), ui.text, ui.highlight));
+        assert!(text_in(
+            &pixels,
+            400,
+            layout.text(3),
+            ui.disabled,
+            ui.surface
+        ));
     }
 
     #[test]

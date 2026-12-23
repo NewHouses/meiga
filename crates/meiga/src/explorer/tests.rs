@@ -12,6 +12,22 @@ use meiga_render::{FontSystem, pixel};
 use super::*;
 use crate::view::FONT_FAMILIES;
 
+/// The colours of the default theme, with which the tests draw, by the names
+/// that they had before the themes.
+const UI: Ui = theme::DEFAULT.ui;
+const BACKGROUND: Rgb = UI.surface;
+const BORDER: Rgb = UI.border;
+const LINE: Rgb = UI.line;
+const HOVERED: Rgb = UI.highlight;
+const SELECTED: Rgb = UI.selected;
+const PRESSED: Rgb = UI.pressed;
+const TEXT: Rgb = UI.text;
+const DIM: Rgb = dim_text(&UI);
+const FOLDER_ICON: Rgb = UI.folder;
+const FILE_ICON: Rgb = UI.file;
+const MATCH: Rgb = UI.matched;
+const DIM_MATCH: Rgb = dim_match(&UI);
+
 /// The readings and the searches that the explorer asked for, the answers
 /// that come back, and whether it finished: what a reader of folders does,
 /// without threads.
@@ -498,6 +514,27 @@ fn the_rows_have_icons_and_the_selected_one_its_background() {
     assert_eq!(at(&pixels, 390, 40), pixel(BACKGROUND));
     assert_eq!(at(&pixels, 100, 60), pixel(LINE));
     assert_eq!(at(&pixels, 399, 300), pixel(BORDER));
+}
+
+#[test]
+fn the_panel_takes_the_colours_of_another_theme() {
+    let ui = theme::LOUSA.ui;
+    // Closed, there is nothing to draw again.
+    let mut view = ExplorerView::new(Box::new(Fake::default()));
+    view.set_ui(ui);
+    assert!(damage(&mut view).is_empty());
+    let (mut view, _) = open_in(r"C:\a", &[("b", FOLDER), ("d", FILE)], Instant::now());
+    view.set_ui(UI);
+    assert!(damage(&mut view).is_empty());
+    view.set_ui(ui);
+    assert_eq!(damage(&mut view), [PANEL]);
+    let pixels = draw(&mut view);
+    assert_eq!(at(&pixels, 2, 70), pixel(ui.selected));
+    assert_eq!(at(&pixels, 15, 78), pixel(ui.folder));
+    assert_eq!(at(&pixels, 2, 94), pixel(ui.surface));
+    assert_eq!(at(&pixels, 11, 91), pixel(ui.file));
+    assert_eq!(at(&pixels, 100, 60), pixel(ui.line));
+    assert_eq!(at(&pixels, 399, 300), pixel(ui.border));
 }
 
 #[test]
@@ -1103,7 +1140,7 @@ fn icon(kind: Kind, this_pc: bool, side: u32) -> String {
     let mut pixels = vec![pixel(BACKGROUND); (side * side) as usize];
     let mut canvas = Canvas::new(&mut pixels, Size::new(side, side), side as usize).unwrap();
     let square = Rect::new(0, 0, side as i32, side as i32);
-    draw_icon(&mut canvas, square, kind, this_pc, BACKGROUND);
+    draw_icon(&mut canvas, square, kind, this_pc, BACKGROUND, &UI);
     let letters = [
         (BACKGROUND, '.'),
         (FOLDER_ICON, 'F'),

@@ -18,6 +18,7 @@ use meiga_core::term::{
     Cell, CellFlags, Color, Columns, Cursor, CursorShape, Folder, MIN_SIZE, Screen, Scroll,
 };
 use meiga_core::text::CellChar;
+use meiga_core::theme::{self, Ui};
 use meiga_core::wsl::Distribution;
 use meiga_render::{Canvas, Decorations, Font, FontStyle, FontSystem};
 use meiga_win::conpty::Input;
@@ -98,6 +99,8 @@ pub struct TerminalView {
     encoder: KeyEncoder,
     /// What the program reads for a key, kept for the same reason.
     keys: Vec<u8>,
+    /// The colours of the window, of its theme (ADR 0054).
+    ui: Ui,
 }
 
 /// The terminal of a tab, as the view needs it to show it.
@@ -128,7 +131,7 @@ pub struct Woken {
 impl TerminalView {
     /// The view of the terminal of a tab, drawn with `font`, of `fonts`, in
     /// an area of `client` pixels of a window at `dpi`, which takes the keys
-    /// of `shortcuts`.
+    /// of `shortcuts`, with the colours of the window of the default theme.
     pub fn new(
         terminal: TabTerminal,
         fonts: FontSystem,
@@ -162,6 +165,15 @@ impl TerminalView {
             answers: Vec::new(),
             encoder: KeyEncoder::new(),
             keys: Vec::new(),
+            ui: theme::DEFAULT.ui,
+        }
+    }
+
+    /// The colours of the window are `ui` from now on: the next frame draws
+    /// the whole view again.
+    pub fn set_ui(&mut self, ui: Ui) {
+        if mem::replace(&mut self.ui, ui) != ui {
+            self.redraw = true;
         }
     }
 
@@ -613,12 +625,13 @@ impl TerminalView {
     /// cells change size, and with them the grid that fills the window. If
     /// DirectWrite cannot make it, the old one stays.
     fn new_font(&mut self) {
-        if let Ok(font) = Font::new(
+        if let Ok(mut font) = Font::new(
             &self.fonts,
             &FONT_FAMILIES,
             f32::from(self.points),
             self.dpi,
         ) {
+            font.set_blending(self.font.blending());
             self.font = font;
             self.cell = self.font.cell();
             lock(&self.shared).terminal.set_cell_size(self.cell);
@@ -863,6 +876,7 @@ impl TerminalView {
             caret,
             run,
             mouse,
+            ui,
             ..
         } = self;
         let palette = screen.palette();
@@ -905,7 +919,7 @@ impl TerminalView {
             }
             draw_cursor(canvas, font, screen, caret, *cell);
         }
-        mouse.bar().draw(canvas, palette.background);
+        mouse.bar().draw(canvas, palette.background, ui);
     }
 }
 

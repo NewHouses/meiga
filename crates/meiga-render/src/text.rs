@@ -16,10 +16,10 @@ use crate::canvas::{Blending, Canvas, Shades};
 use crate::dwrite::{Decorations, FontSystem, Typeface};
 use crate::glyphs::{CAPACITY, COLOUR_CAPACITY, GlyphCache, SlotId};
 
-/// How text mixes with its background, until it can be configured
-/// (subphase 8.3). With these values, a line of Cascadia Mono at 150 % has
-/// the same ink as in Windows Terminal, within 0.5 %, both light text on a
-/// dark background and dark text on a light one.
+/// How text mixes with its background by default, unless `config.toml`
+/// says another gamma or contrast (ADR 0054). With these values, a line of
+/// Cascadia Mono at 150 % has the same ink as in Windows Terminal, within
+/// 0.5 %, both light text on a dark background and dark text on a light one.
 pub const BLENDING: Blending = Blending {
     gamma: 1.5,
     contrast: 0.5,
@@ -123,6 +123,22 @@ impl Font {
     /// The family that was found.
     pub fn family(&self) -> &str {
         self.regular.family()
+    }
+
+    /// How its text mixes with the background: [`BLENDING`], unless
+    /// [`Font::set_blending`] said another way.
+    pub const fn blending(&self) -> Blending {
+        self.blending
+    }
+
+    /// Its text mixes with the background as `blending` says from now on.
+    /// The shades of the text are computed again; the characters that meiga
+    /// draws itself keep mixing in proportion to their coverage.
+    pub fn set_blending(&mut self, blending: Blending) {
+        if blending != self.blending {
+            self.blending = blending;
+            self.shades.clear();
+        }
     }
 
     /// The size of a cell, in pixels.
@@ -668,6 +684,34 @@ mod tests {
         draw(size, |canvas| {
             font.draw(canvas, Point::new(0, 0), &row, style, TEXT, BACKGROUND);
         })
+    }
+
+    #[test]
+    fn another_blending_mixes_the_text_another_way() {
+        let mut font = font();
+        assert_eq!(font.blending(), BLENDING);
+        let before = drawn(&mut font, "ab");
+        // Linear, the edges of light text on a dark background are darker:
+        // the text looks thinner than with the gamma (ADR 0010).
+        font.set_blending(LINEAR);
+        assert_eq!(font.blending(), LINEAR);
+        let linear = drawn(&mut font, "ab");
+        assert_ne!(linear, before);
+        let luminance = |pixels: &[u32]| -> u64 {
+            pixels
+                .iter()
+                .map(|&value| u64::from(value >> 8 & 0xff))
+                .sum()
+        };
+        assert!(luminance(&linear) < luminance(&before));
+        // The same glyphs and the same blending again: the same pixels.
+        font.set_blending(BLENDING);
+        assert_eq!(drawn(&mut font, "ab"), before);
+        // The characters that meiga draws itself do not change.
+        font.set_blending(LINEAR);
+        let shade = drawn(&mut font, "\u{2592}");
+        font.set_blending(BLENDING);
+        assert_eq!(drawn(&mut font, "\u{2592}"), shade);
     }
 
     #[test]
