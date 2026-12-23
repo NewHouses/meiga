@@ -5,6 +5,7 @@
 //! scroll bar: when the window shows another tab, it shows its terminal
 //! (ADR 0019).
 
+use std::borrow::Cow;
 use std::mem;
 use std::ops::Range;
 use std::sync::{Arc, Mutex};
@@ -18,9 +19,9 @@ use meiga_core::term::{
     Cell, CellFlags, Color, Columns, Cursor, CursorShape, Folder, MIN_SIZE, Screen, Scroll,
 };
 use meiga_core::text::CellChar;
-use meiga_core::theme::{self, Ui};
+use meiga_core::theme::{self, Gradient, Ui};
 use meiga_core::wsl::Distribution;
-use meiga_render::{Canvas, Decorations, Font, FontStyle, FontSystem};
+use meiga_render::{Canvas, Decorations, Font, FontStyle, FontSystem, Ground};
 use meiga_win::conpty::Input;
 use meiga_win::event::Event;
 use meiga_win::window::{self, CaretSettings, Window};
@@ -122,6 +123,13 @@ pub struct TerminalView {
     keys: Vec<u8>,
     /// The colours of the window, of its theme (ADR 0054).
     ui: Ui,
+    /// The gradient of the background of the terminal, if `config.toml`
+    /// asks for it, and the background of the theme, whose place it takes
+    /// while the program does not change the background (subphase 8.3).
+    gradient: Option<(Gradient, Rgb)>,
+    /// The colours of the gradient for each row of pixels of the view, from
+    /// its top, as high as it was last drawn.
+    rows: Vec<Rgb>,
 }
 
 /// The terminal of a tab, as the view needs it to show it.
@@ -187,6 +195,8 @@ impl TerminalView {
             encoder: KeyEncoder::new(),
             keys: Vec::new(),
             ui: theme::DEFAULT.ui,
+            gradient: None,
+            rows: Vec::new(),
         }
     }
 
@@ -195,6 +205,33 @@ impl TerminalView {
     pub fn set_ui(&mut self, ui: Ui) {
         if mem::replace(&mut self.ui, ui) != ui {
             self.redraw = true;
+        }
+    }
+
+    /// The default background of the terminal is `gradient`, from the top
+    /// of the view to its bottom, while it is the colour of the gradient
+    /// with it, or a colour without one, from now on: the next frame draws
+    /// the whole view again (subphase 8.3).
+    pub fn set_gradient(&mut self, gradient: Option<(Gradient, Rgb)>) {
+        if mem::replace(&mut self.gradient, gradient) != gradient {
+            self.rows.clear();
+            self.redraw = true;
+        }
+    }
+
+    /// The colours of the terminal for its tab on the bar: on the gradient,
+    /// the background is the colour of its top, so that the tab looks joined
+    /// to the terminal (subphase 8.3).
+    pub fn tab_palette(&self) -> Cow<'_, Palette> {
+        let palette = self.palette();
+        match self.gradient {
+            Some((gradient, background)) if palette.background == background => {
+                Cow::Owned(Palette {
+                    background: gradient.top,
+                    ..palette.clone()
+                })
+            }
+            _ => Cow::Borrowed(palette),
         }
     }
 
@@ -675,8 +712,12 @@ impl TerminalView {
 
     /// The view has `client` pixels of the window now: the grid that fills
     /// them is for the terminal and the program, at most once per frame
-    /// interval.
+    /// interval. On a gradient, another height changes the colour of every
+    /// row of pixels: the next frame draws the whole view again.
     pub fn resized(&mut self, client: Size) {
+        if client.height != self.client.height && self.gradient.is_some() {
+            self.redraw = true;
+        }
         self.client = client;
         self.mouse.bar_mut().set_area(Rect::from_size(client));
         let grid = self.window_grid();
@@ -905,7 +946,9 @@ impl TerminalView {
     }
 
     /// Draws what is inside the clip of `canvas`, whose top-left corner is
-    /// the one of the view.
+    /// the one of the view. On the gradient, each row of pixels of the
+    /// default background has its colour, from the top of the view to its
+    /// bottom, also in the margins and in the strip of the scroll bar.
     pub fn draw(&mut self, canvas: &mut Canvas<'_>) {
         let origin = grid_origin(self.dpi);
         let Self {
@@ -916,9 +959,25 @@ impl TerminalView {
             run,
             mouse,
             ui,
+            gradient,
+            rows,
             ..
         } = self;
         let palette = screen.palette();
+        let ground = match *gradient {
+            Some((gradient, background)) if palette.background == background => {
+                let height = canvas.size().height;
+                if rows.len() != height as usize {
+                    rows.clear();
+                    rows.extend((0..height).map(|y| gradient.at(y, height)));
+                }
+                Ground::Rows {
+                    colors: rows,
+                    top: 0,
+                }
+            }
+            _ => Ground::Flat(palette.background),
+        };
         let size = screen.size();
         let (width, height) = cell_size(*cell);
         let grid = Rect::new(
@@ -928,8 +987,8 @@ impl TerminalView {
             i32::from(size.rows) * height,
         )
         .offset(origin);
-        // The margins, and what the grid leaves of the view, in the colour
-        // of the background: above and below the grid, and on its sides.
+        // The margins, and what the grid leaves of the view, on the default
+        // background: above and below the grid, and on its sides.
         let clip = canvas.clip();
         for margin in [
             Rect::new(clip.left, clip.top, clip.right, grid.top),
@@ -937,13 +996,17 @@ impl TerminalView {
             Rect::new(clip.left, grid.top, grid.left, grid.bottom),
             Rect::new(grid.right, grid.top, clip.right, grid.bottom),
         ] {
-            canvas.fill(margin, palette.background);
+            canvas.fill_ground(margin, ground);
         }
 
         // The cells, from the top-left corner of the grid.
         let mut cells = canvas.region(grid);
         let visible = cells.clip();
         if !visible.is_empty() {
+            let paint = Paint {
+                palette,
+                ground: ground.below(origin.y),
+            };
             // `visible` is inside the grid, so the divisions are not
             // negative.
             let columns =
@@ -957,12 +1020,12 @@ impl TerminalView {
                     cells_of_row,
                     columns.clone(),
                     row * height,
-                    palette,
+                    paint,
                 );
             }
             draw_cursor(&mut cells, font, screen, caret, *cell);
         }
-        mouse.bar().draw(canvas, palette.background, ui);
+        mouse.bar().draw(canvas, ground, ui);
     }
 }
 
@@ -1065,6 +1128,9 @@ struct Style {
     font: FontStyle,
     text: Rgb,
     background: Rgb,
+    /// Its background is the default one of the terminal: the program did
+    /// not choose it, nor is the cell inverse or selected.
+    default_background: bool,
     /// The colour of the underlines.
     underline: Rgb,
     /// The text is not drawn (SGR 8), nor its lines, only the background.
@@ -1076,6 +1142,9 @@ impl Style {
         let flags = cell.flags;
         let mut text = cell.fg.rgb(palette, palette.foreground);
         let mut background = cell.bg.rgb(palette, palette.background);
+        let default_background = cell.bg == Color::Default
+            && !flags.contains(CellFlags::INVERSE)
+            && !flags.contains(CellFlags::SELECTED);
         if flags.contains(CellFlags::INVERSE) {
             mem::swap(&mut text, &mut background);
         }
@@ -1100,10 +1169,20 @@ impl Style {
             },
             text,
             background,
+            default_background,
             underline,
             hidden: flags.contains(CellFlags::HIDDEN),
         }
     }
+}
+
+/// What the cells of a row are drawn with: the colours of the terminal, and
+/// the ground of the cells whose background is the default one, which is a
+/// gradient while the view has one (subphase 8.3).
+#[derive(Clone, Copy)]
+struct Paint<'a> {
+    palette: &'a Palette,
+    ground: Ground<'a>,
 }
 
 /// Draws `columns` of the row of `cells` whose top is at `top`: in runs of
@@ -1116,7 +1195,7 @@ fn draw_row(
     cells: &[Cell],
     columns: Range<usize>,
     top: i32,
-    palette: &Palette,
+    paint: Paint<'_>,
 ) {
     let (width, height) = cell_size(font.cell());
     let end = columns.end.min(cells.len());
@@ -1133,7 +1212,7 @@ fn draw_row(
             .iter()
             .position(|cell| !same(cell))
             .map_or(end, |count| start + 1 + count);
-        let style = Style::of(first, palette);
+        let style = Style::of(first, paint.palette);
         run.clear();
         if style.hidden {
             run.resize(stop - start, CellChar::Blank);
@@ -1142,13 +1221,18 @@ fn draw_row(
         }
         // The columns of a row fit in a u16, and so their pixels in an i32.
         let left = start as i32 * width;
-        font.draw(
+        let ground = if style.default_background {
+            paint.ground
+        } else {
+            Ground::Flat(style.background)
+        };
+        font.draw_on(
             canvas,
             Point::new(left, top),
             run,
             style.font,
             style.text,
-            style.background,
+            ground,
         );
         if !style.hidden {
             let area = Rect::new(left, top, stop as i32 * width, top + height);
@@ -1564,6 +1648,85 @@ mod tests {
     }
 
     #[test]
+    fn on_the_gradient_each_row_of_the_default_background_has_its_colour() {
+        // A blank cell, a blue one and an inverse one; and an empty row.
+        let mut terminal = Terminal::new(GridSize::new(4, 2));
+        terminal.feed(b" \x1b[44m \x1b[0;7m \x1b[0m");
+        let shared = Arc::new(Mutex::new(Shared::new(terminal)));
+        let fonts = FontSystem::new().unwrap();
+        let font = Font::new(&fonts, &FONT_FAMILIES, 12.0, 96).unwrap();
+        let cell = font.cell();
+        let (width, height) = (cell.width, cell.height);
+        let client = Size::new(8 + 4 * width + 12, 8 + 2 * height + 8);
+        let mut view = TerminalView::new(
+            TabTerminal {
+                shared,
+                input: None,
+            },
+            fonts,
+            font,
+            96,
+            client,
+            Shortcuts::new(&[]),
+        );
+        let gradient = theme::DEFAULT.gradient;
+        view.set_gradient(Some((gradient, BACKGROUND)));
+        lock(&view.shared).terminal.copy_damage(&mut view.screen);
+        let mut pixels = vec![0; client.area() as usize];
+        let mut draw = |view: &mut TerminalView| {
+            let mut canvas = Canvas::new(&mut pixels, client, client.width as usize).unwrap();
+            view.draw(&mut canvas);
+            pixels.clone()
+        };
+        let drawn = draw(&mut view);
+        let at = |x: u32, y: u32| drawn[(y * client.width + x) as usize];
+        let row = |y: u32| pixel(gradient.at(y, client.height));
+        // From the top of the view to its bottom: the margins, the strip of
+        // the scroll bar, the blank cells and the empty row.
+        assert_eq!(at(0, 0), pixel(gradient.top));
+        assert_eq!(at(0, client.height - 1), pixel(gradient.bottom));
+        assert_eq!(at(3, 8 + height), row(8 + height));
+        assert_eq!(at(client.width - 1, 20), row(20));
+        for y in [8, 8 + height - 1, 8 + height, 8 + 2 * height - 1] {
+            assert_eq!(at(8, y), row(y), "{y}");
+        }
+        // The cursor is in the fourth cell of the first row.
+        for y in [8 + height, 8 + 2 * height - 1] {
+            assert_eq!(at(8 + 3 * width, y), row(y), "{y}");
+        }
+        // The colours of the program, as they are.
+        let palette = view.palette().clone();
+        assert_eq!(at(8 + width, 8), pixel(palette.colors[4]));
+        assert_eq!(at(8 + width, 7 + height), pixel(palette.colors[4]));
+        assert_eq!(at(8 + 2 * width, 8), pixel(FOREGROUND));
+        // The tab of the terminal on the bar is joined to its top.
+        assert_eq!(view.tab_palette().background, gradient.top);
+        assert_eq!(view.tab_palette().foreground, FOREGROUND);
+        // Once the program changes the background, it is a colour, also for
+        // the tab.
+        let other = Rgb::new(0x10, 0x20, 0x30);
+        {
+            let mut shared = lock(&view.shared);
+            shared.terminal.feed(b"\x1b]11;rgb:10/20/30\x07");
+            shared.terminal.copy_damage(&mut view.screen);
+        }
+        let drawn = draw(&mut view);
+        assert_eq!(drawn[0], pixel(other));
+        assert_eq!(drawn[drawn.len() - 1], pixel(other));
+        assert_eq!(view.tab_palette().background, other);
+        // Another height draws the whole view again, with the gradient; and
+        // without it, the tab has the background of the terminal.
+        view.redraw = false;
+        view.resized(Size::new(client.width, client.height + 1));
+        assert!(view.redraw);
+        view.set_gradient(None);
+        view.redraw = false;
+        view.resized(client);
+        assert!(!view.redraw);
+        assert!(matches!(view.tab_palette(), Cow::Borrowed(_)));
+    }
+
+    #[test]
     fn a_dotted_underline_keeps_its_dots_when_a_frame_draws_part_of_it() {
         // Four cells of 9 × 19 pixels, as at a scale of 100 %.
         let cell = Size::new(9, 19);
@@ -1610,6 +1773,14 @@ mod tests {
         assert_eq!((plain.text, plain.background), (FOREGROUND, BACKGROUND));
         assert_eq!(plain.underline, FOREGROUND);
         assert_eq!(plain.font, FontStyle::REGULAR);
+        assert!(plain.default_background);
+        // Selected, its background is the one of the selection.
+        let selected = Style::of(
+            &cell(Color::Default, Color::Default, CellFlags::SELECTED),
+            &palette,
+        );
+        assert_eq!(selected.background, palette.selection);
+        assert!(!selected.default_background);
 
         let red = palette.colors[1];
         let inverse = Style::of(
@@ -1623,6 +1794,7 @@ mod tests {
         assert_eq!((inverse.text, inverse.background), (BACKGROUND, red));
         assert_eq!(inverse.underline, BACKGROUND);
         assert!(inverse.font.bold && !inverse.font.italic);
+        assert!(!inverse.default_background);
 
         let rgb = Rgb::new(10, 20, 30);
         let dim = Style::of(
@@ -1637,6 +1809,7 @@ mod tests {
         assert_eq!(dim.underline, dim.text);
         assert_eq!(dim.background, palette.colors[15]);
         assert!(dim.hidden);
+        assert!(!dim.default_background);
 
         // An underline of its own colour, as it is, without inverse nor dim.
         let own = Style::of(
@@ -1706,7 +1879,10 @@ mod tests {
             screen.row(0),
             0..4,
             0,
-            palette,
+            Paint {
+                palette,
+                ground: Ground::Flat(palette.background),
+            },
         );
         let [red, green, blue] = [1, 2, 4].map(|index| pixel(palette.colors[index]));
         // The pixels of the cell at `column`, and its top-left corner.
@@ -1750,7 +1926,10 @@ mod tests {
             screen.row(0),
             0..4,
             0,
-            palette,
+            Paint {
+                palette,
+                ground: Ground::Flat(palette.background),
+            },
         );
         let Decorations {
             underline,

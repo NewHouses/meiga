@@ -6,7 +6,7 @@ use meiga_core::color::Rgb;
 use meiga_core::geometry::{Point, Rect, Size};
 use meiga_core::text::CellChar;
 use meiga_core::theme::LOUSA;
-use meiga_render::{Canvas, Font, FontStyle};
+use meiga_render::{Canvas, Font, FontStyle, Ground};
 
 use crate::options::BenchMode;
 
@@ -38,6 +38,10 @@ pub struct Bench {
     /// The font of the text frames, and the cells of a row, which are kept
     /// to fill the next one without allocating memory.
     text: Option<(Font, Vec<CellChar>)>,
+    /// The colours of the gradient of `lousa` for each row of pixels of the
+    /// window, from its top, as high as it was last drawn: the background of
+    /// the text of the gradient frames.
+    rows: Vec<Rgb>,
 }
 
 impl Bench {
@@ -49,6 +53,7 @@ impl Bench {
             frame: 0,
             square: Rect::EMPTY,
             text: font.map(|font| (font, Vec::new())),
+            rows: Vec::new(),
         }
     }
 
@@ -62,7 +67,9 @@ impl Bench {
                 self.square = square_at(self.frame, size);
                 [old, self.square]
             }
-            BenchMode::Full | BenchMode::Text => [Rect::from_size(size), Rect::EMPTY],
+            BenchMode::Full | BenchMode::Text | BenchMode::Gradient => {
+                [Rect::from_size(size), Rect::EMPTY]
+            }
         }
     }
 
@@ -76,27 +83,41 @@ impl Bench {
                 let color = FULL_COLORS[usize::from(self.frame % 2 == 1)];
                 canvas.fill(canvas.clip(), color);
             }
-            BenchMode::Text => {
+            BenchMode::Text | BenchMode::Gradient => {
                 let Some((font, row)) = &mut self.text else {
                     canvas.fill(canvas.clip(), BACKGROUND);
                     return;
                 };
+                let size = canvas.size();
+                let ground = if self.mode == BenchMode::Gradient {
+                    if self.rows.len() != size.height as usize {
+                        let gradient = LOUSA.gradient;
+                        self.rows.clear();
+                        self.rows
+                            .extend((0..size.height).map(|y| gradient.at(y, size.height)));
+                    }
+                    Ground::Rows {
+                        colors: &self.rows,
+                        top: 0,
+                    }
+                } else {
+                    Ground::Flat(BACKGROUND)
+                };
                 // The rows cover the whole window, the last ones cut by its
                 // edges, so nothing else needs a background.
                 let cell = font.cell();
-                let size = canvas.size();
                 let columns = size.width.div_ceil(cell.width);
                 for y in 0..size.height.div_ceil(cell.height) {
                     row.clear();
                     row.extend((0..columns).map(|x| text_at(self.frame, y, x)));
                     let top = i32::try_from(y * cell.height).unwrap_or(i32::MAX);
-                    font.draw(
+                    font.draw_on(
                         canvas,
                         Point::new(0, top),
                         row,
                         FontStyle::REGULAR,
                         FOREGROUND,
-                        BACKGROUND,
+                        ground,
                     );
                 }
             }
@@ -186,5 +207,30 @@ mod tests {
         }
         assert_eq!(text_at(0, 0, 0), CellChar::Narrow('!'.into()));
         assert_eq!(text_at(93, 0, 0), CellChar::Narrow('~'.into()));
+    }
+
+    #[test]
+    fn gradient_frames_have_the_same_text_on_the_gradient_of_lousa() {
+        let font = || {
+            let fonts = FontSystem::new().unwrap();
+            Font::new(&fonts, &FONT_FAMILIES, f32::from(FONT_POINTS), 96).unwrap()
+        };
+        let frame = |mode| {
+            let mut bench = Bench::new(mode, Some(font()));
+            assert_eq!(bench.step(SIZE), [Rect::from_size(SIZE), Rect::EMPTY]);
+            let mut pixels = vec![0; SIZE.area() as usize];
+            let mut canvas = Canvas::new(&mut pixels, SIZE, SIZE.width as usize).unwrap();
+            bench.draw(&mut canvas);
+            pixels
+        };
+        let (text, gradient) = (frame(BenchMode::Text), frame(BenchMode::Gradient));
+        let (top, bottom) = (LOUSA.gradient.top, LOUSA.gradient.bottom);
+        // Between the glyphs, the colour of each row: the top one in the
+        // first row, and the bottom one in the last row.
+        let row = |pixels: &[u32], y: usize| pixels[y * 200..(y + 1) * 200].to_vec();
+        assert!(row(&gradient, 0).contains(&pixel(top)));
+        assert!(row(&gradient, 99).contains(&pixel(bottom)));
+        assert!(!text.contains(&pixel(top)));
+        assert!(gradient.contains(&pixel(FOREGROUND)));
     }
 }

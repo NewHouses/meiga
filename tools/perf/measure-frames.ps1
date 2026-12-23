@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
-Measures what the frames of meiga cost: a partial frame, a full frame and a
-full frame of text.
+Measures what the frames of meiga cost: a partial frame, a full frame, a full
+frame of text, and the same text on a gradient.
 
 .DESCRIPTION
 For each mode, starts meiga.exe maximized with --bench, which draws frames
@@ -12,7 +12,10 @@ without a pause, and with its frame log (--trace-frames):
 - full: the whole window changes colour, so each frame presents all of it;
 - text: the whole window is full of text that changes at every frame, so
   each frame composes the glyphs of every cell, from the glyph cache, and
-  presents all of it.
+  presents all of it;
+- gradient: the same text on the gradient of the background of a theme,
+  which mixes the ink of each glyph with the colour of each row of pixels
+  (subphase 8.3).
 
 After -Warmup seconds, measure.ps1 measures meiga, dwm.exe (which composes the
 windows on the screen) and the Remote Desktop service for -Duration seconds.
@@ -26,7 +29,7 @@ dot as the decimal separator. Do not use the computer while it measures: the
 other windows and the mouse change what dwm.exe and Remote Desktop do.
 
 .PARAMETER Mode
-partial, full, text or all.
+partial, full, text, gradient or all.
 
 .PARAMETER Duration
 Seconds of each measurement.
@@ -51,7 +54,7 @@ pwsh -File .\tools\perf\measure-frames.ps1 -Mode text -Duration 60
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('partial', 'full', 'text', 'all')]
+    [ValidateSet('partial', 'full', 'text', 'gradient', 'all')]
     [string]$Mode = 'all',
 
     [ValidateRange(1, 3600)]
@@ -96,7 +99,7 @@ $OutDir = [IO.Path]::GetFullPath($ExecutionContext.SessionState.Path.GetUnresolv
 $measure = Join-Path $PSScriptRoot 'measure.ps1'
 $exe = Split-Path -Leaf $Path
 $invariant = [cultureinfo]::InvariantCulture
-$modes = if ($Mode -eq 'all') { @('partial', 'full', 'text') } else { @($Mode) }
+$modes = if ($Mode -eq 'all') { @('partial', 'full', 'text', 'gradient') } else { @($Mode) }
 $run = Get-Date
 $stamp = $run.ToString('yyyyMMdd-HHmmss', $invariant)
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null

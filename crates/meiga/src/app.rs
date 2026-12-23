@@ -142,7 +142,7 @@ impl App {
         let mut report = None;
         // Only the content with text reads the fonts of the system.
         let mut content = match options.bench {
-            Some(BenchMode::Text) => {
+            Some(mode @ (BenchMode::Text | BenchMode::Gradient)) => {
                 let system = FontSystem::new()?;
                 let font = Font::new(
                     &system,
@@ -150,7 +150,7 @@ impl App {
                     f32::from(FONT_POINTS),
                     window.dpi(),
                 )?;
-                Content::Bench(Box::new(Bench::new(BenchMode::Text, Some(font))))
+                Content::Bench(Box::new(Bench::new(mode, Some(font))))
             }
             Some(mode) => Content::Bench(Box::new(Bench::new(mode, None))),
             None => {

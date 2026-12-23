@@ -12,7 +12,7 @@ use meiga_core::text::CellChar;
 
 use crate::Error;
 use crate::builtin;
-use crate::canvas::{Blending, Canvas, Shades};
+use crate::canvas::{Blending, Canvas, Ground, Ink, Mixer, Shades, pixel};
 use crate::dwrite::{Decorations, FontSystem, Typeface};
 use crate::glyphs::{CAPACITY, COLOUR_CAPACITY, GlyphCache, SlotId};
 
@@ -37,6 +37,11 @@ const LINEAR: Blending = Blending {
 /// uses a few: when there are more, the oldest pair is computed again if it
 /// comes back.
 const SHADES: usize = 64;
+
+/// The colours of text that a font keeps for a background that changes from
+/// a row of pixels to the next, as a gradient (subphase 8.3): one for each
+/// colour, whatever the background.
+const INKS: usize = 16;
 
 /// How the glyphs of a cell are drawn: bold, slanted (italic), both or
 /// neither.
@@ -91,6 +96,16 @@ pub struct Font {
     /// the text, and for the characters that meiga draws itself.
     shades: Vec<(Rgb, Rgb, Box<Shades>)>,
     linear: Vec<(Rgb, Rgb, Box<Shades>)>,
+    /// How the text mixes with a background that changes from a row of
+    /// pixels to the next, made the first time that it is drawn on one, and
+    /// the last colours of its text there, the most recent last.
+    mixer: Option<Box<Mixer>>,
+    inks: Vec<(Rgb, Box<Ink>)>,
+    /// For the run of cells that is drawn on such a background, each colour
+    /// of its rows of pixels, and which of them each row of its cells has. A
+    /// run has one or two: a gradient changes slowly.
+    memo: Vec<Memo>,
+    memo_rows: Vec<usize>,
     blending: Blending,
 }
 
@@ -116,6 +131,10 @@ impl Font {
             wide_colour: Vec::new(),
             shades: Vec::new(),
             linear: Vec::new(),
+            mixer: None,
+            inks: Vec::new(),
+            memo: Vec::new(),
+            memo_rows: Vec::new(),
             blending: BLENDING,
         })
     }
@@ -138,6 +157,8 @@ impl Font {
         if blending != self.blending {
             self.blending = blending;
             self.shades.clear();
+            self.mixer = None;
+            self.inks.clear();
         }
     }
 
@@ -183,6 +204,22 @@ impl Font {
         text: Rgb,
         background: Rgb,
     ) {
+        self.draw_on(canvas, at, cells, style, text, Ground::Flat(background));
+    }
+
+    /// Draws `cells` as [`Font::draw`] does, on `ground`: each row of pixels
+    /// of their background has its colour, and the ink of their glyphs mixes
+    /// with it, as with a background of that colour, within one step of a
+    /// channel; the glyphs in colour go over it (subphase 8.3).
+    pub fn draw_on(
+        &mut self,
+        canvas: &mut Canvas<'_>,
+        at: Point,
+        cells: &[CellChar],
+        style: FontStyle,
+        text: Rgb,
+        ground: Ground<'_>,
+    ) {
         let cell = self.cell();
         let (Ok(count), Ok(width), Ok(height)) = (
             i32::try_from(cells.len()),
@@ -201,7 +238,7 @@ impl Font {
         if visible.is_empty() || width == 0 {
             return;
         }
-        canvas.fill(visible, background);
+        canvas.fill_ground(visible, ground);
 
         // The cells that the visible part touches. `visible` is inside the
         // row, so the divisions are not negative.
@@ -217,12 +254,17 @@ impl Font {
             wide_colour,
             shades,
             linear,
+            mixer,
+            inks,
+            memo,
+            memo_rows,
             blending,
         } = self;
         let (typeface, style) = typeface_for(regular, styled, style);
         // The shades of the text, and of the characters that meiga draws
-        // itself, the first time that the row has one of each.
-        let (mut text_index, mut linear_index) = (None, None);
+        // itself, or the colour of the text on rows of colours, the first
+        // time that the row has one of each.
+        let (mut text_index, mut linear_index, mut ink_index) = (None, None, None);
         let mut caches = Caches {
             glyphs,
             colours,
@@ -237,8 +279,8 @@ impl Font {
             // `index` is less than `count`, which fits in an i32.
             let x = at.x.saturating_add(width.saturating_mul(index as i32));
             let at = Point::new(x, at.y);
-            match slot {
-                Slot::Grey(slot) => {
+            match (slot, ground) {
+                (Slot::Grey(slot), Ground::Flat(background)) => {
                     let index = *text_index
                         .get_or_insert_with(|| shades_index(shades, text, background, *blending));
                     let glyph = caches.glyphs.glyph(slot);
@@ -250,11 +292,42 @@ impl Font {
                         &shades[index].2,
                     );
                 }
-                Slot::Colour(slot) => {
+                (Slot::Grey(slot), Ground::Rows { .. }) => {
+                    let mixer = &**mixer.get_or_insert_with(|| Box::new(Mixer::new(*blending)));
+                    let index = *ink_index.get_or_insert_with(|| {
+                        // The colours of the rows of the cells, the first
+                        // time that the run needs them.
+                        memoize_rows(memo, memo_rows, mixer, ground, at.y, height);
+                        ink_index_of(inks, mixer, text)
+                    });
+                    let ink = &*inks[index].1;
+                    let glyph = caches.glyphs.glyph(slot);
+                    let top = at.y;
+                    canvas.draw_glyph(
+                        at,
+                        glyph.pixels,
+                        cell.width as usize,
+                        glyph.ink,
+                        |out, coverage, y| {
+                            if coverage == 0 {
+                                return;
+                            }
+                            // The ink of a glyph is inside its cell: the row
+                            // is one of the rows of the cells.
+                            let memo = &mut memo[memo_rows[(y - top) as usize]];
+                            let pixel = &mut memo.pixels[usize::from(coverage)];
+                            if *pixel == UNSET {
+                                *pixel = mixer.mix(ink, memo.light, coverage);
+                            }
+                            *out = *pixel;
+                        },
+                    );
+                }
+                (Slot::Colour(slot), _) => {
                     let glyph = caches.colours.glyph(slot);
                     canvas.draw_colour(at, glyph.pixels, cell.width as usize, glyph.ink);
                 }
-                Slot::Builtin(slot) => {
+                (Slot::Builtin(slot), Ground::Flat(background)) => {
                     let index = *linear_index
                         .get_or_insert_with(|| shades_index(linear, text, background, LINEAR));
                     let glyph = caches.builtin.glyph(slot);
@@ -266,11 +339,25 @@ impl Font {
                         &linear[index].2,
                     );
                 }
+                (Slot::Builtin(slot), Ground::Rows { .. }) => {
+                    // In proportion to the coverage, as on one colour.
+                    let glyph = caches.builtin.glyph(slot);
+                    canvas.draw_glyph(
+                        at,
+                        glyph.pixels,
+                        cell.width as usize,
+                        glyph.ink,
+                        |out, coverage, y| {
+                            if coverage != 0 {
+                                *out = pixel(ground.at(y).mix(text, coverage));
+                            }
+                        },
+                    );
+                }
             }
         }
     }
 }
-
 /// The glyph caches of a font, and the room to rasterize a wide cluster.
 struct Caches<'a> {
     glyphs: &'a mut GlyphCache<u8>,
@@ -338,6 +425,69 @@ fn shades_index(
             ));
             cache.len() - 1
         }
+    }
+}
+
+/// Where the ink of `text` is in `cache`, made with `mixer` the first time
+/// that the colour is used.
+fn ink_index_of(cache: &mut Vec<(Rgb, Box<Ink>)>, mixer: &Mixer, text: Rgb) -> usize {
+    match cache.iter().rposition(|(color, _)| *color == text) {
+        Some(index) => index,
+        None => {
+            if cache.len() == INKS {
+                cache.remove(0);
+            }
+            cache.push((text, Box::new(mixer.ink(text))));
+            cache.len() - 1
+        }
+    }
+}
+
+/// A colour of the rows of a run of cells on a gradient: its light, and the
+/// pixels of the text of the run on it with each coverage, made the first
+/// time that a glyph needs one.
+struct Memo {
+    color: Rgb,
+    light: [f32; 3],
+    pixels: Box<[u32; 256]>,
+}
+
+/// A pixel of text on a colour of a row that no glyph needed yet: the pixels
+/// of the framebuffer never have the high byte.
+const UNSET: u32 = u32::MAX;
+
+/// Prepares `memo` for a run of cells `height` pixels high from `top`, on
+/// `ground`: an entry for each colour of its rows, with its light, and
+/// without pixels; and in `rows`, the entry of each row. A colour that comes
+/// back after another one takes another entry, which costs as little.
+fn memoize_rows(
+    memo: &mut Vec<Memo>,
+    rows: &mut Vec<usize>,
+    mixer: &Mixer,
+    ground: Ground<'_>,
+    top: i32,
+    height: i32,
+) {
+    rows.clear();
+    let mut used = 0;
+    for y in top..top.saturating_add(height) {
+        let color = ground.at(y);
+        if used == 0 || memo[used - 1].color != color {
+            let light = mixer.light(color);
+            match memo.get_mut(used) {
+                Some(entry) => {
+                    (entry.color, entry.light) = (color, light);
+                    entry.pixels.fill(UNSET);
+                }
+                None => memo.push(Memo {
+                    color,
+                    light,
+                    pixels: Box::new([UNSET; 256]),
+                }),
+            }
+            used += 1;
+        }
+        rows.push(used - 1);
     }
 }
 
@@ -616,6 +766,116 @@ mod tests {
         let index = shades_index(&mut cache, Rgb::new(5, 0, 0), BACKGROUND, BLENDING);
         assert_eq!(cache[index].2.get(255), pixel(Rgb::new(5, 0, 0)));
         assert_eq!(cache.len(), SHADES);
+    }
+
+    /// A colour for each row of pixels of a cell, from the top of the
+    /// gradient of Fraga to near its bottom, a step of each channel at each
+    /// row.
+    fn gradient(cell: Size) -> Vec<Rgb> {
+        (0..cell.height as u8)
+            .map(|y| Rgb::new(0x17 - y / 2, 0x4a - y, 0x4a - y))
+            .collect()
+    }
+
+    #[test]
+    fn on_rows_of_colours_each_row_is_as_on_its_colour() {
+        // Text, a box drawing character and a block, which meiga draws
+        // itself, and an emoji, in its colours; with the gamma and the
+        // contrast of meiga, and with others.
+        for blending in [
+            BLENDING,
+            Blending {
+                gamma: 2.2,
+                contrast: 1.0,
+            },
+        ] {
+            let mut font = font();
+            font.set_blending(blending);
+            let cell = font.cell();
+            let row: Vec<CellChar> = cells("Ag\u{2500}\u{2592}\u{1F600}").collect();
+            let size = Size::new(cell.width * row.len() as u32, cell.height);
+            let colors = gradient(cell);
+            let ground = Ground::Rows {
+                colors: &colors,
+                top: 0,
+            };
+            let rows = draw(size, |canvas| {
+                font.draw_on(
+                    canvas,
+                    Point::new(0, 0),
+                    &row,
+                    FontStyle::REGULAR,
+                    TEXT,
+                    ground,
+                );
+            });
+            let width = size.width as usize;
+            for (y, &color) in colors.iter().enumerate() {
+                let flat = draw(size, |canvas| {
+                    font.draw(
+                        canvas,
+                        Point::new(0, 0),
+                        &row,
+                        FontStyle::REGULAR,
+                        TEXT,
+                        color,
+                    );
+                });
+                let line = |pixels: &[u32]| pixels[y * width..(y + 1) * width].to_vec();
+                for (x, (a, b)) in line(&flat).into_iter().zip(line(&rows)).enumerate() {
+                    // The background, exactly; the ink, within a step.
+                    if a == pixel(color) {
+                        assert_eq!(b, a, "({x}, {y})");
+                    }
+                    for shift in [0, 8, 16] {
+                        let (a, b) = ((a >> shift) & 0xff, (b >> shift) & 0xff);
+                        assert!(a.abs_diff(b) <= 1, "{blending:?} ({x}, {y}): {a} and {b}");
+                    }
+                }
+            }
+            assert!(has_colour(&rows, 64));
+        }
+    }
+
+    #[test]
+    fn a_font_keeps_the_colours_of_its_text_on_rows_until_its_blending_changes() {
+        let mut font = font();
+        let cell = font.cell();
+        let colors = gradient(cell);
+        let ground = Ground::Rows {
+            colors: &colors,
+            top: 0,
+        };
+        let row: Vec<CellChar> = cells("ab").collect();
+        let size = Size::new(cell.width * 2, cell.height);
+        let draw_in = |font: &mut Font, text: Rgb| {
+            draw(size, |canvas| {
+                font.draw_on(
+                    canvas,
+                    Point::new(0, 0),
+                    &row,
+                    FontStyle::REGULAR,
+                    text,
+                    ground,
+                );
+            })
+        };
+        let first = draw_in(&mut font, TEXT);
+        assert!(font.mixer.is_some());
+        for value in 0..=INKS as u8 {
+            draw_in(&mut font, Rgb::new(value, 0, 0));
+        }
+        assert_eq!(font.inks.len(), INKS);
+        assert_eq!(font.inks[0].0, Rgb::new(1, 0, 0));
+        assert_eq!(draw_in(&mut font, TEXT), first);
+        // Another gamma makes them again.
+        font.set_blending(LINEAR);
+        assert!(font.mixer.is_none() && font.inks.is_empty());
+        assert_ne!(draw_in(&mut font, TEXT), first);
+        // On one colour, it needs none of them.
+        let mut font = self::font();
+        drawn(&mut font, "ab");
+        assert!(font.mixer.is_none() && font.inks.is_empty());
     }
 
     /// Draws `text` from the left of a canvas as wide as its cells, with

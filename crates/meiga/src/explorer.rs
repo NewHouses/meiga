@@ -95,7 +95,7 @@ use meiga_core::theme::{self, Ui};
 use meiga_core::ui::explorer::{Header, Layout, Part, Scroll, wrap};
 use meiga_core::ui::field::Field;
 use meiga_core::wsl::Distribution;
-use meiga_render::{Canvas, Font, FontStyle};
+use meiga_render::{Canvas, Font, FontStyle, Ground};
 use meiga_win::folders::{self, Readings};
 use meiga_win::walk::Searches;
 use meiga_win::window::{CaretSettings, MouseSettings, Waker};
@@ -1221,7 +1221,7 @@ impl ExplorerView {
             Some(READING_TEXT)
         } else if *fresh {
             // Nothing yet of the folder where it opened.
-            return open.bar.draw(canvas, ui.surface, ui);
+            return open.bar.draw(canvas, Ground::Flat(ui.surface), ui);
         } else if let Some(failure) = explorer.failure() {
             Some(failure)
         } else if explorer.listing().is_some() && explorer.total() == 0 {
@@ -1312,7 +1312,7 @@ impl ExplorerView {
                 }
             }
         }
-        open.bar.draw(canvas, ui.surface, ui);
+        open.bar.draw(canvas, Ground::Flat(ui.surface), ui);
     }
 
     /// Cancels the readings and the search, and waits a second at most for

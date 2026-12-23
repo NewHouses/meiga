@@ -14,11 +14,10 @@
 use std::mem;
 use std::time::{Duration, Instant};
 
-use meiga_core::color::Rgb;
 use meiga_core::geometry::{Point, Rect};
 use meiga_core::term::{History, Scroll, Terminal};
 use meiga_core::theme::Ui;
-use meiga_render::Canvas;
+use meiga_render::{Canvas, Ground};
 
 /// The dots per inch at a scale of 100 %, where the sizes below are in
 /// pixels.
@@ -201,12 +200,12 @@ impl ScrollBar {
     /// Draws the strip on `background`, with the thumb of the last
     /// [`ScrollBar::update`] in the colours `ui`, inside the clip rectangle
     /// of `canvas`.
-    pub fn draw(&self, canvas: &mut Canvas<'_>, background: Rgb, ui: &Ui) {
+    pub fn draw(&self, canvas: &mut Canvas<'_>, background: Ground<'_>, ui: &Ui) {
         let strip = self.strip_rect();
         if !strip.intersects(canvas.clip()) {
             return;
         }
-        canvas.fill(strip, background);
+        canvas.fill_ground(strip, background);
         if let Some((rect, look)) = self.shown {
             let color = match look {
                 Look::Thin => ui.thumb,
@@ -371,6 +370,7 @@ const fn page(up: bool) -> Scroll {
 
 #[cfg(test)]
 mod tests {
+    use meiga_core::color::Rgb;
     use meiga_core::geometry::{GridSize, Size};
     use meiga_core::theme;
 
@@ -459,11 +459,22 @@ mod tests {
         );
         let mut pixels = vec![0; 100 * 100];
         let mut canvas = Canvas::new(&mut pixels, Size::new(100, 100), 100).unwrap();
-        bar.draw(&mut canvas, Rgb::new(1, 2, 3), &UI);
+        bar.draw(&mut canvas, Ground::Flat(Rgb::new(1, 2, 3)), &UI);
         let at = |x: u32, y: u32| canvas.get(x, y);
         assert_eq!(at(94, 10), Some(meiga_render::pixel(UI.wide_thumb)));
         assert_eq!(at(94, 30), Some(meiga_render::pixel(Rgb::new(1, 2, 3))));
         assert_eq!(at(87, 10), Some(0));
+        // On a gradient, each row of the strip has its colour.
+        let colors: Vec<Rgb> = (0..100).map(|y| Rgb::new(y, 2, 3)).collect();
+        let ground = Ground::Rows {
+            colors: &colors,
+            top: 0,
+        };
+        bar.draw(&mut canvas, ground, &UI);
+        let at = |x: u32, y: u32| canvas.get(x, y);
+        assert_eq!(at(94, 30), Some(meiga_render::pixel(Rgb::new(30, 2, 3))));
+        assert_eq!(at(91, 98), Some(meiga_render::pixel(Rgb::new(98, 2, 3))));
+        assert_eq!(at(94, 10), Some(meiga_render::pixel(UI.wide_thumb)));
     }
 
     #[test]

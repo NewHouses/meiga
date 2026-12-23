@@ -1134,6 +1134,12 @@ impl Tabs {
         bar.set_shortcuts(&shortcuts);
         let mut view = TerminalView::new(terminal, fonts, font, dpi, area, shortcuts);
         view.set_ui(ui);
+        let theme = appearance.theme;
+        view.set_gradient(
+            appearance
+                .gradient
+                .then_some((theme.gradient, theme.palette.background)),
+        );
         // The clicks select text until the program asks for the mouse.
         window.set_pointer(Pointer::Text);
         let reader = Threads::new(window.waker(), shells.ignored());
@@ -3310,7 +3316,7 @@ impl Scene for Tabs {
                 };
                 Some((edited, editor.view()))
             });
-            bar.draw(canvas, tabs, self.view.palette(), editing);
+            bar.draw(canvas, tabs, &self.view.tab_palette(), editing);
             let terminal = Rect {
                 top: coordinate(self.bar.height()),
                 ..Rect::from_size(canvas.size())
