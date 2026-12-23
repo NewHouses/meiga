@@ -323,7 +323,7 @@ impl Terminal {
             prompt_start: None,
             written_after_prompt: false,
             run: cluster::Run::default(),
-            theme: Palette::MEIGA,
+            theme: Palette::default(),
             cell: Size::new(0, 0),
             damaged: Vec::new(),
             shown_selection: None,

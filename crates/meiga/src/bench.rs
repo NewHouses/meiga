@@ -2,9 +2,10 @@
 //! partial frame, a full frame and a full frame of text cost to meiga and to
 //! the rest of the system.
 
-use meiga_core::color::{BACKGROUND, FOREGROUND, Rgb};
+use meiga_core::color::Rgb;
 use meiga_core::geometry::{Point, Rect, Size};
 use meiga_core::text::CellChar;
+use meiga_core::theme::LOUSA;
 use meiga_render::{Canvas, Font, FontStyle};
 
 use crate::options::BenchMode;
@@ -14,6 +15,12 @@ use crate::options::BenchMode;
 const SQUARE: u32 = 64;
 const STEP: u64 = 16;
 const SQUARE_COLOR: Rgb = Rgb::new(0x3b, 0x82, 0xf6);
+
+/// The text and the background of the frames: the ones of meiga before its
+/// themes, those of `lousa`, so that the measures of a theme can be
+/// compared with the ones before.
+const FOREGROUND: Rgb = LOUSA.palette.foreground;
+const BACKGROUND: Rgb = LOUSA.palette.background;
 
 /// The colours of the full frames, one at each frame. They are close, so
 /// that the window does not flash.

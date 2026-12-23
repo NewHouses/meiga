@@ -1310,11 +1310,16 @@ impl Caret {
 mod tests {
     use std::time::Duration;
 
-    use meiga_core::color::{BACKGROUND, FOREGROUND};
+    use meiga_core::color::Rgb;
     use meiga_core::term::Terminal;
     use meiga_render::{Line, pixel};
 
     use super::*;
+
+    /// The text and the background of the default palette, with which the
+    /// tests draw.
+    const FOREGROUND: Rgb = meiga_core::theme::DEFAULT.palette.foreground;
+    const BACKGROUND: Rgb = meiga_core::theme::DEFAULT.palette.background;
 
     fn caret(blink: Option<Duration>) -> (Caret, Instant) {
         let now = Instant::now();
@@ -1398,7 +1403,7 @@ mod tests {
             pixels
         };
         let at = |pixels: &[u32], x: usize, y: usize| pixels[y * 36 + x];
-        let cursor = pixel(Palette::MEIGA.cursor);
+        let cursor = pixel(Palette::default().cursor);
         // With the focus, the bar, one pixel wide, on the left of the cell.
         let (mut caret, _) = caret(None);
         let bar = draw(&caret);
@@ -1459,7 +1464,7 @@ mod tests {
 
     #[test]
     fn styles_give_the_colours_of_the_text_and_its_background() {
-        let palette = Palette::MEIGA;
+        let palette = Palette::default();
         let cell = |fg, bg, flags| Cell {
             char: CellChar::Narrow('a'.into()),
             fg,
@@ -1475,7 +1480,7 @@ mod tests {
         assert_eq!(plain.underline, FOREGROUND);
         assert_eq!(plain.font, FontStyle::REGULAR);
 
-        let red = Rgb::new(0xc5, 0x0f, 0x1f);
+        let red = palette.colors[1];
         let inverse = Style::of(
             &cell(
                 Color::Indexed(1),

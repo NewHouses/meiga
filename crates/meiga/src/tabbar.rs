@@ -3287,7 +3287,7 @@ mod tests {
     #[test]
     fn the_strip_cuts_the_tabs_between_the_buttons_that_scroll_it() {
         let (mut bar, tabs) = many(10);
-        let palette = Palette::MEIGA;
+        let palette = Palette::default();
         // The strip hides half of the first tab, the active one, on its
         // left: both buttons can scroll it. Their chevrons point to their
         // sides, from (49, 14) to the middle of (46, 14) to (50, 22), and
@@ -3493,7 +3493,7 @@ mod tests {
         let size = Size::new(1015, bar.height());
         let mut pixels = vec![0; size.area() as usize];
         let mut canvas = Canvas::new(&mut pixels, size, 1015).unwrap();
-        bar.draw(&mut canvas, tabs, &Palette::MEIGA, None);
+        bar.draw(&mut canvas, tabs, &Palette::default(), None);
         pixels
     }
 
@@ -3507,7 +3507,7 @@ mod tests {
         let (mut bar, tabs) = bar(&["pwsh", "cmd", "wsl", "ssh"]);
         bar.moved(&tabs, Point::new(632, 20));
         let pixels = draw(&mut bar, &tabs);
-        let palette = Palette::MEIGA;
+        let palette = Palette::default();
         // Above the tabs, the bar; the active tab, down to its bottom; the
         // tab under the pointer; and a plain one.
         assert_eq!(at(&pixels, 132, 2), pixel(BAR));
@@ -3578,10 +3578,10 @@ mod tests {
         bar.draw(
             &mut canvas,
             &tabs,
-            &Palette::MEIGA,
+            &Palette::default(),
             Some((Edited::Tab(0), field)),
         );
-        let palette = Palette::MEIGA;
+        let palette = Palette::default();
         // The selected cells on the background of the selection of the
         // terminal, and the other one on the background of the tab, which is
         // above and below them too.
@@ -3658,10 +3658,10 @@ mod tests {
         bar.draw(
             &mut canvas,
             &tabs,
-            &Palette::MEIGA,
+            &Palette::default(),
             Some((Edited::Tab(0), field)),
         );
-        let palette = Palette::MEIGA;
+        let palette = Palette::default();
         let selected = Rect::new(60, top, 60 + 3 * width, top + height);
         assert!(text_in(
             &pixels,
@@ -4076,7 +4076,7 @@ mod tests {
         bar.draw(
             &mut canvas,
             &tabs,
-            &Palette::MEIGA,
+            &Palette::default(),
             Some((Edited::Label(0), field)),
         );
         let blue = group_color(GroupColor::Blue);
@@ -4266,7 +4266,7 @@ mod tests {
             pixel(SEPARATOR)
         );
         // The active tab, outside the groups, has no stroke.
-        assert_eq!(at(&pixels, 36, 18), pixel(Palette::MEIGA.background));
+        assert_eq!(at(&pixels, 36, 18), pixel(Palette::default().background));
         // The name, in the font of the titles, from the left of its room, in
         // the middle of the chip.
         assert!(shows(&mut bar, &pixels, text, blue, |bar, canvas| {
@@ -4282,7 +4282,7 @@ mod tests {
         bar.settle(&tabs);
         let pixels = draw(&mut bar, &tabs);
         let blue = group_color(GroupColor::Blue);
-        let background = Palette::MEIGA.background;
+        let background = Palette::default().background;
         let tab = bar.layout().tab(2);
         let (left, right) = (tab.left as usize, tab.right as usize);
         // Its top and its sides, 2 pixels, down to the bottom of the bar.
@@ -5547,7 +5547,7 @@ mod tests {
     fn a_dragged_tab_goes_over_the_others_and_its_gap_has_no_separators() {
         // Four tabs of 184: from 36, 220, 404 and 588.
         let (mut bar, tabs) = bar(&["a", "b", "c", "d"]);
-        let palette = Palette::MEIGA;
+        let palette = Palette::default();
         let separator = |pixels: &[u32], x| at(pixels, x, 20) == pixel(SEPARATOR);
         let pixels = draw(&mut bar, &tabs);
         assert!(separator(&pixels, 404));
@@ -5950,7 +5950,7 @@ mod tests {
         bar.shown();
         bar.settle(&tabs);
         let blue = group_color(GroupColor::Blue);
-        let background = Palette::MEIGA.background;
+        let background = Palette::default().background;
         press(&mut bar, &tabs, Point::new(540, 20));
         bar.moved(&tabs, Point::new(509, 20));
         let pixels = draw(&mut bar, &tabs);

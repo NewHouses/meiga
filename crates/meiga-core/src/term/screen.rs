@@ -186,7 +186,7 @@ impl Screen {
                 shape: CursorShape::Block,
                 blinking: false,
             },
-            palette: Palette::MEIGA,
+            palette: crate::theme::DEFAULT.palette,
             generation: 0,
         }
     }
