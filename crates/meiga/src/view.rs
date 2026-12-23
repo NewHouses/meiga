@@ -39,6 +39,27 @@ pub const FONT_POINTS: u16 = 12;
 const MIN_POINTS: u16 = 6;
 const MAX_POINTS: u16 = 72;
 
+/// The margin around the grid, on its left, above it and below it, in
+/// pixels at a scale of 100 %, as in Windows Terminal, in the colour of the
+/// background, whatever the zoom: on its right, the strip of the scroll bar
+/// is the margin (ADR 0054).
+const MARGIN: u32 = 8;
+/// The dots per inch at a scale of 100 %.
+const BASE_DPI: u32 = 96;
+
+/// The margin around the grid, in pixels, at `dpi`.
+pub fn margin_at(dpi: u32) -> u32 {
+    MARGIN.saturating_mul(dpi).saturating_add(BASE_DPI / 2) / BASE_DPI
+}
+
+/// The top-left corner of the grid in a view at `dpi`: after the margins
+/// on its left and above it.
+pub fn grid_origin(dpi: u32) -> Point {
+    // A margin is a few dozen pixels.
+    let margin = margin_at(dpi) as i32;
+    Point::new(margin, margin)
+}
+
 /// How far dim text (SGR 2) goes from its colour towards the one of its
 /// background: a third of the way, out of 255.
 const DIM: u8 = 85;
@@ -204,7 +225,12 @@ impl TerminalView {
 
     /// The grid that fills the view: the one of a new tab.
     pub fn window_grid(&self) -> GridSize {
-        grid_size(self.client, self.cell, self.mouse.bar().width())
+        grid_size(
+            self.client,
+            self.cell,
+            self.mouse.bar().width(),
+            margin_at(self.dpi),
+        )
     }
 
     /// The reader thread of the tab that the view shows woke the window up:
@@ -307,6 +333,7 @@ impl TerminalView {
             shared: &self.shared,
             input: self.input.as_ref(),
             cell: self.cell,
+            origin: grid_origin(self.dpi),
         };
         self.mouse.switched(&context);
         let focused = self.caret.focused;
@@ -690,6 +717,7 @@ impl TerminalView {
             shared: &self.shared,
             input: self.input.as_ref(),
             cell: self.cell,
+            origin: grid_origin(self.dpi),
         };
         let mut response = self.mouse.event(&context, event);
         if response.zoom != 0 {
@@ -711,6 +739,7 @@ impl TerminalView {
             shared: &self.shared,
             input: self.input.as_ref(),
             cell: self.cell,
+            origin: grid_origin(self.dpi),
         };
         self.mouse.forget_buttons(&context);
     }
@@ -723,6 +752,7 @@ impl TerminalView {
             shared: &self.shared,
             input: self.input.as_ref(),
             cell: self.cell,
+            origin: grid_origin(self.dpi),
         };
         self.mouse.forget_buttons(&context);
         self.mouse.event(&context, &Event::MouseLeft);
@@ -783,7 +813,8 @@ impl TerminalView {
         }
     }
 
-    /// The pixels of `columns` of `row`.
+    /// The pixels of `columns` of `row`, from the top-left corner of the
+    /// view.
     fn area(&self, row: u16, columns: Columns) -> Rect {
         let (width, height) = cell_size(self.cell);
         Rect::new(
@@ -792,6 +823,7 @@ impl TerminalView {
             i32::from(columns.end) * width,
             (i32::from(row) + 1) * height,
         )
+        .offset(grid_origin(self.dpi))
     }
 
     /// Brings the view up to date before a frame, at `now`, in `window`:
@@ -869,6 +901,7 @@ impl TerminalView {
     /// Draws what is inside the clip of `canvas`, whose top-left corner is
     /// the one of the view.
     pub fn draw(&mut self, canvas: &mut Canvas<'_>) {
+        let origin = grid_origin(self.dpi);
         let Self {
             font,
             cell,
@@ -887,50 +920,63 @@ impl TerminalView {
             0,
             i32::from(size.columns) * width,
             i32::from(size.rows) * height,
-        );
-        // The margins: the window can be larger than the grid.
+        )
+        .offset(origin);
+        // The margins, and what the grid leaves of the view, in the colour
+        // of the background: above and below the grid, and on its sides.
         let clip = canvas.clip();
-        canvas.fill(
-            Rect::new(grid.right, clip.top, clip.right, clip.bottom),
-            palette.background,
-        );
-        canvas.fill(
-            Rect::new(clip.left, grid.bottom, grid.right, clip.bottom),
-            palette.background,
-        );
+        for margin in [
+            Rect::new(clip.left, clip.top, clip.right, grid.top),
+            Rect::new(clip.left, grid.bottom, clip.right, clip.bottom),
+            Rect::new(clip.left, grid.top, grid.left, grid.bottom),
+            Rect::new(grid.right, grid.top, clip.right, grid.bottom),
+        ] {
+            canvas.fill(margin, palette.background);
+        }
 
-        let visible = clip.intersection(grid);
+        // The cells, from the top-left corner of the grid.
+        let mut cells = canvas.region(grid);
+        let visible = cells.clip();
         if !visible.is_empty() {
             // `visible` is inside the grid, so the divisions are not
             // negative.
             let columns =
                 (visible.left / width) as usize..((visible.right - 1) / width + 1) as usize;
             for row in visible.top / height..=(visible.bottom - 1) / height {
-                let cells = screen.row(row as u16);
+                let cells_of_row = screen.row(row as u16);
                 draw_row(
-                    canvas,
+                    &mut cells,
                     font,
                     run,
-                    cells,
+                    cells_of_row,
                     columns.clone(),
                     row * height,
                     palette,
                 );
             }
-            draw_cursor(canvas, font, screen, caret, *cell);
+            draw_cursor(&mut cells, font, screen, caret, *cell);
         }
         mouse.bar().draw(canvas, palette.background, ui);
     }
 }
 
 /// The grid of cells of `cell` pixels that fills a client area of `client`
-/// pixels, without the strip of the scroll bar, of `bar` pixels: at least
-/// the smallest one of the terminal.
-pub fn grid_size(client: Size, cell: Size, bar: u32) -> GridSize {
+/// pixels, without the strip of the scroll bar, of `bar` pixels, on its
+/// right, and the margins of `margin` pixels on its left, above it and below
+/// it: at least the smallest one of the terminal.
+pub fn grid_size(client: Size, cell: Size, bar: u32, margin: u32) -> GridSize {
     let cells = |pixels: u32, cell: u32| u16::try_from(pixels / cell.max(1)).unwrap_or(u16::MAX);
     GridSize::new(
-        cells(client.width.saturating_sub(bar), cell.width).max(MIN_SIZE.columns),
-        cells(client.height, cell.height).max(MIN_SIZE.rows),
+        cells(
+            client.width.saturating_sub(bar).saturating_sub(margin),
+            cell.width,
+        )
+        .max(MIN_SIZE.columns),
+        cells(
+            client.height.saturating_sub(margin.saturating_mul(2)),
+            cell.height,
+        )
+        .max(MIN_SIZE.rows),
     )
 }
 
@@ -1444,6 +1490,71 @@ mod tests {
         caret.read_settings();
         assert_eq!(caret.settings, window::caret_settings());
         assert_eq!(caret.thickness, blink::thickness(caret.settings, 192));
+    }
+
+    #[test]
+    fn the_grid_leaves_the_margins_and_the_strip_of_the_scroll_bar() {
+        // At 100 %: 8 pixels on the left, above and below the grid, and the
+        // strip of 12 on its right, with cells of 9 × 19: 1000 - 8 - 12 is
+        // 108 columns and 8 pixels, and 600 - 16, 30 rows and 14.
+        assert_eq!((margin_at(96), grid_origin(96)), (8, Point::new(8, 8)));
+        let cell = Size::new(9, 19);
+        assert_eq!(
+            grid_size(Size::new(1000, 600), cell, 12, 8),
+            GridSize::new(108, 30)
+        );
+        // The margins follow the scale, but not the zoom.
+        assert_eq!([120, 144, 168, 192].map(margin_at), [10, 12, 14, 16]);
+        // Without room, the smallest grid of the terminal.
+        assert_eq!(grid_size(Size::new(10, 10), cell, 12, 8), MIN_SIZE);
+    }
+
+    #[test]
+    fn the_grid_starts_after_the_margins() {
+        let mut terminal = Terminal::new(GridSize::new(4, 2));
+        terminal.feed("\u{2588}".as_bytes());
+        let shared = Arc::new(Mutex::new(Shared::new(terminal)));
+        let fonts = FontSystem::new().unwrap();
+        let font = Font::new(&fonts, &FONT_FAMILIES, 12.0, 96).unwrap();
+        let cell = font.cell();
+        let (width, height) = (cell.width, cell.height);
+        let client = Size::new(8 + 4 * width + 12, 8 + 2 * height + 8);
+        let mut view = TerminalView::new(
+            TabTerminal {
+                shared,
+                input: None,
+            },
+            fonts,
+            font,
+            96,
+            client,
+            Shortcuts::new(&[]),
+        );
+        assert_eq!(view.window_grid(), GridSize::new(4, 2));
+        lock(&view.shared).terminal.copy_damage(&mut view.screen);
+        let mut pixels = vec![0; client.area() as usize];
+        let mut canvas = Canvas::new(&mut pixels, client, client.width as usize).unwrap();
+        view.draw(&mut canvas);
+        let at = |x: u32, y: u32| pixels[(y * client.width + x) as usize];
+        let (background, text) = (pixel(BACKGROUND), pixel(FOREGROUND));
+        // The margins above and on the left, and the block of the first
+        // cell, from (8, 8).
+        assert_eq!(at(0, 0), background);
+        assert_eq!(at(7, 8), background);
+        assert_eq!(at(8, 7), background);
+        assert_eq!(at(8, 8), text);
+        assert_eq!(at(7 + width, 7 + height), text);
+        // Below it, the empty cell of the second row, and the margin below
+        // the grid; on the right, the strip of the scroll bar.
+        assert_eq!(at(8, 8 + height), background);
+        assert_eq!(at(8, 8 + 2 * height), background);
+        assert_eq!(at(client.width - 1, 8), background);
+        // The frames draw the cells where they are.
+        let (w, h) = (width as i32, height as i32);
+        assert_eq!(
+            view.area(1, Columns::new(2, 3)),
+            Rect::new(8 + 2 * w, 8 + h, 8 + 3 * w, 8 + 2 * h)
+        );
     }
 
     #[test]

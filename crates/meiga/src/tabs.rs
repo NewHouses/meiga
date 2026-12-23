@@ -1082,7 +1082,7 @@ impl Tabs {
         menu.set_ui(ui);
         let area = below_bar(client, bar.height());
         let new = NewTerminal {
-            grid: view::grid_size(area, cell, ScrollBar::width_at(dpi)),
+            grid: view::grid_size(area, cell, ScrollBar::width_at(dpi), view::margin_at(dpi)),
             cell,
             palette: &appearance.theme.palette,
         };
