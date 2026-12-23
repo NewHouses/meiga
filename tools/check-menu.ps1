@@ -407,8 +407,9 @@ $steps = @(
     # opens below the first tab, which goes after the button of the
     # explorer.
     { $out.Write("$e[3;10Hhidden"); 'wrote' },
-    # And on the fourth one, from the third column, across its right side.
-    { $out.Write("$e[4;3H" + ('across' * 6)); 'wrote' },
+    # And on the fourth one, from the third column, across its right side:
+    # 60 characters, past the column of its shortcuts (since subphase 8.3).
+    { $out.Write("$e[4;3H" + ('across' * 10)); 'wrote' },
     { "keys $(Read-Keys)" },
     { "keys $(Read-Keys)" },
     { "keys $(Read-Keys)" },
@@ -790,9 +791,11 @@ function Get-MenuSizes {
         Height = 2 * ($border + $padding) + 9 * $item + 2 * $separator
         # Beside the text: the border, the space between it and the
         # highlight, and the one between the highlight and the text, on
-        # each side; and, since subphase 6.3, the room for the chevron of
-        # Add tab to group, which opens a submenu.
-        Sides = 2 * ($border + $side + (Get-Scaled 11)) + (Get-Scaled 16)
+        # each side; since subphase 6.3, the room for the chevron of Add tab
+        # to group, which opens a submenu; and since subphase 8.3, the gap
+        # before the chords of the shortcuts, on the right of the texts
+        # (ADR 0054).
+        Sides = 2 * ($border + $side + (Get-Scaled 11)) + (Get-Scaled 16) + (Get-Scaled 24)
     }
 }
 
@@ -998,11 +1001,13 @@ try {
         throw "The Menu key drew $($areas.Count) areas instead of the menu."
     }
     $menuWidth = $areas[0].Right - $areas[0].Left
-    $cell = ($menuWidth - $sizes.Sides) / 23
+    # The 23 cells of Close tabs to the right, and the 12 of the longest
+    # chord, Ctrl+Shift+R, of Rename tab.
+    $cell = ($menuWidth - $sizes.Sides) / (23 + 12)
     $tab = $bar.Tabs[0].Rect
     $menu = Get-Menu $tab.Left $tab.Bottom $tab.Right $tab.Top
     if ((Show-Rect $areas[0]) -ne (Show-Rect $menu) -or $cell -lt 1 -or $cell -ne [Math]::Floor($cell)) {
-        throw "The Menu key drew $(Show-Rect $areas[0]), and the menu has to be $(Show-Rect $menu): below the tab, $($sizes.Height) pixels high, and as wide as 23 cells and $($sizes.Sides) pixels."
+        throw "The Menu key drew $(Show-Rect $areas[0]), and the menu has to be $(Show-Rect $menu): below the tab, $($sizes.Height) pixels high, and as wide as 23 cells, the 12 of its shortcuts, and $($sizes.Sides) pixels."
     }
     $start = @(Get-Log).Count
     Start-Sleep -Seconds 1

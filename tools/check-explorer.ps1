@@ -1685,7 +1685,9 @@ try {
 
     # 1. The first tab, alone. The menu of the tab, which the Menu key opens,
     # gives the width of the cells of the text of the bar, which the panel
-    # uses: its longest item, Close tabs to the right, has 23 characters,
+    # uses: its longest item, Close tabs to the right, has 23 characters, and
+    # the chord of the shortcut of Rename tab, Ctrl+Shift+R, 12, after a gap
+    # of 24 pixels at a scale of 100 % (since subphase 8.3, ADR 0054),
     # between a border, some space and the highlight on each side, and the
     # room for the chevron of Add tab to group, which opens a submenu (see
     # crates/meiga-core/src/ui/menu.rs).
@@ -1703,10 +1705,10 @@ try {
         Show-Lines (Get-Frames $start)
         throw "The Menu key drew $($areas.Count) areas instead of the menu."
     }
-    $sides = 2 * ((Get-Scaled 1) + (Get-Scaled 4) + (Get-Scaled 11)) + (Get-Scaled 16)
-    $cell = ($areas[0].Right - $areas[0].Left - $sides) / 23
+    $sides = 2 * ((Get-Scaled 1) + (Get-Scaled 4) + (Get-Scaled 11)) + (Get-Scaled 16) + (Get-Scaled 24)
+    $cell = ($areas[0].Right - $areas[0].Left - $sides) / (23 + 12)
     if ($cell -lt 1 -or $cell -ne [Math]::Floor($cell)) {
-        throw "The menu of the tab is $($areas[0].Right - $areas[0].Left) pixels wide: not 23 cells and $sides pixels."
+        throw "The menu of the tab is $($areas[0].Right - $areas[0].Left) pixels wide: not 23 cells, the 12 of its shortcuts, and $sides pixels."
     }
     Send-Press $VK_ESCAPE
     Wait-Quiet 400
