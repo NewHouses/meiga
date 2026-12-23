@@ -29,10 +29,10 @@ the window as Windows composes them (PrintWindow), and checks that:
 
 Then it checks that meiga.exe ends with exit code 0 when its window closes.
 
-The tooltip needs the pointer of the system: the check moves it onto the
-button, and at the end back where it was. Do not use the computer while it
-runs. It needs PowerShell 7 (pwsh) in the PATH, for the program in the
-terminal.
+The tooltip needs the pointer of the system: the check puts the window above
+the other ones, without activating it, moves the pointer onto the button,
+and at the end back where it was. Do not use the computer while it runs. It
+needs PowerShell 7 (pwsh) in the PATH, for the program in the terminal.
 
 .PARAMETER Path
 The executable to check. Defaults to target\release\meiga.exe.
@@ -131,6 +131,10 @@ public static extern IntPtr GetAncestor(IntPtr window, uint flags);
 
 [DllImport("user32.dll", SetLastError = true)]
 [return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
+
+[DllImport("user32.dll", SetLastError = true)]
+[return: MarshalAs(UnmanagedType.Bool)]
 public static extern bool PostMessageW(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
 
 [DllImport("user32.dll")]
@@ -197,6 +201,10 @@ $WM_RBUTTONDOWN = 0x0204
 $WM_RBUTTONUP = 0x0205
 $MK_LBUTTON = 1
 $MK_RBUTTON = 2
+$HWND_TOPMOST = [IntPtr]::new(-1)
+$SWP_NOSIZE = 0x0001
+$SWP_NOMOVE = 0x0002
+$SWP_NOACTIVATE = 0x0010
 
 # The colours of the themes, as crates/meiga-core/src/theme.rs has them: the
 # background, the text, and the top and the bottom of the gradient; and
@@ -350,6 +358,17 @@ function Get-OnScreen([int]$X, [int]$Y) {
         throw "Could not read where the window of $exe is."
     }
     $point
+}
+
+# Puts the window above the other ones, without activating it: Windows opens
+# the window of a program that a program in the background starts behind the
+# window in the foreground, which would get the pointer. A window kept above
+# the others (HWND_TOPMOST) needs no activation; it closes before the next
+# run.
+function Set-OnTop {
+    if (-not $api::SetWindowPos($window, $HWND_TOPMOST, 0, 0, 0, 0, $SWP_NOSIZE -bor $SWP_NOMOVE -bor $SWP_NOACTIVATE)) {
+        throw "Could not put the window of $exe above the other ones: error $([Runtime.InteropServices.Marshal]::GetLastWin32Error())."
+    }
 }
 
 # Moves the pointer of the system to the point ($X, $Y) of the client area,
@@ -599,6 +618,7 @@ try {
         # The tooltip, while the pointer of the system stays on the button.
         if ($null -ne $pointer) {
             Wait-Capture { Get-NoTipProblem }
+            Set-OnTop
             Set-Pointer $newX $newY
             Wait-Capture { Get-TipProblem }
             Move-Out
