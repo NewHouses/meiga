@@ -869,6 +869,18 @@ fn a_part_of_the_path_looks_pressed_while_the_pointer_is_on_it() {
     view.moved(users, now);
     assert_eq!(damage(&mut view), [crumb]);
     assert!(has(&draw(&mut view), crumb, PRESSED));
+    // On another part, that one looks neither pressed nor under the
+    // pointer.
+    let other = view
+        .open
+        .as_ref()
+        .map(|open| open.layout.crumb(&open.header.crumbs[2]))
+        .unwrap();
+    view.moved(Point::new(TEXT_LEFT + 10 * 7, 45), now);
+    let pixels = draw(&mut view);
+    assert!(!has(&pixels, other, PRESSED) && !has(&pixels, other, HOVERED));
+    view.moved(users, now);
+    damage(&mut view);
     // Losing the mouse takes the press back.
     view.capture_lost();
     assert_eq!(damage(&mut view), [crumb]);

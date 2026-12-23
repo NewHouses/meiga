@@ -777,17 +777,18 @@ mod tests {
 
     #[test]
     fn corners_over_the_canvas_mix_with_what_it_has() {
-        // A white rectangle over red on the left and blue on the right: the
-        // edge of each corner mixes with its side.
+        // A white rectangle over teal, with all three channels, on the left
+        // and blue on the right: the edge of each corner mixes with its side.
+        const TEAL: Rgb = Rgb::new(0x10, 0x80, 0x70);
         let mut pixels = [0; 16 * 8];
         let mut canvas = Canvas::new(&mut pixels, Size::new(16, 8), 16).unwrap();
-        canvas.fill(Rect::new(0, 0, 8, 8), RED);
+        canvas.fill(Rect::new(0, 0, 8, 8), TEAL);
         canvas.fill(Rect::new(8, 0, 16, 8), BLUE);
         canvas.fill_rounded_over(Rect::new(0, 0, 16, 8), 3, WHITE);
         for (x, y, below, amount) in [
-            (0, 0, RED, 0),
-            (1, 0, RED, 149),
-            (0, 2, RED, 242),
+            (0, 0, TEAL, 0),
+            (1, 0, TEAL, 149),
+            (0, 2, TEAL, 242),
             (14, 0, BLUE, 149),
             (15, 7, BLUE, 0),
             (13, 7, BLUE, 242),
@@ -805,7 +806,7 @@ mod tests {
         clipped.fill_rounded_over(Rect::new(0, 0, 16, 8), 3, BLUE);
         assert_eq!(canvas.get(0, 0), Some(pixel(RED)));
         assert_eq!(canvas.get(0, 1), Some(pixel(RED.mix(BLUE, 149))));
-        assert_eq!(canvas.get(1, 0), Some(pixel(RED.mix(WHITE, 149))));
+        assert_eq!(canvas.get(1, 0), Some(pixel(TEAL.mix(WHITE, 149))));
     }
 
     const LINEAR: Blending = Blending {
@@ -866,12 +867,20 @@ mod tests {
         assert_eq!(shade(BLACK, WHITE, LINEAR), 127);
         assert!(shade(BLACK, WHITE, gamma) > 127);
         assert!(shade(BLACK, WHITE, contrast) < 127);
-        // Values that make no sense mix as linear ones.
-        let nonsense = Blending {
-            gamma: f32::NAN,
-            contrast: -3.0,
-        };
-        assert_eq!(shade(BLACK, WHITE, nonsense), 127);
+        // Values that make no sense mix as linear ones: a gamma that is not
+        // a positive number, and a contrast that is not a number, or is
+        // negative.
+        for (gamma, contrast) in [
+            (f32::NAN, -3.0),
+            (0.0, 0.0),
+            (-1.0, 0.0),
+            (f32::INFINITY, 0.0),
+            (1.0, f32::NAN),
+            (1.0, f32::INFINITY),
+        ] {
+            let nonsense = Blending { gamma, contrast };
+            assert_eq!(shade(BLACK, WHITE, nonsense), 127, "{nonsense:?}");
+        }
     }
 
     #[test]

@@ -426,6 +426,10 @@ mod tests {
         assert_eq!(at(tip.right - 1, tip.bottom - 1), pixel(BELOW));
         assert_eq!(at(middle, tip.top), pixel(ui.border));
         assert_eq!(at(tip.left, (tip.top + tip.bottom) / 2), pixel(ui.border));
+        assert_eq!(
+            at(tip.right - 1, (tip.top + tip.bottom) / 2),
+            pixel(ui.border)
+        );
         assert_eq!(at(middle, tip.bottom - 1), pixel(ui.border));
         assert_eq!(at(tip.left + 2, tip.top + 2), pixel(ui.surface));
         let room = layout.text();
@@ -436,6 +440,7 @@ mod tests {
         assert!(ink > 0);
         // Nothing outside it.
         assert_eq!(at(tip.left - 1, tip.top + 5), pixel(BELOW));
+        assert_eq!(at(tip.right, tip.top + 5), pixel(BELOW));
         assert_eq!(at(middle, tip.bottom), pixel(BELOW));
         // Nor outside the clip: the bar, above it.
         let mut other = vec![pixel(BELOW); size.area() as usize];
@@ -448,5 +453,32 @@ mod tests {
         assert!(damage(&mut tooltip).is_empty());
         tooltip.set_ui(theme::LOUSA.ui);
         assert_eq!(damage(&mut tooltip), [tip]);
+    }
+
+    #[test]
+    fn in_a_window_narrower_than_it_its_text_is_cut() {
+        let fonts = FontSystem::new().unwrap();
+        let mut font = Font::new(&fonts, &FONT_FAMILIES, 9.0, 96).unwrap();
+        let cell = font.cell();
+        let mut tooltip = tooltip();
+        tooltip.set_delay(Duration::ZERO);
+        let text = "New tab (Ctrl+Shift+T)";
+        // A window 100 pixels wide, whose sides leave 92 for the tip.
+        let bar = Rect::new(0, 0, 100, 40);
+        let layout = Layout::new(text.len(), 96, cell, Rect::new(40, 4, 80, 40), bar);
+        let columns = (layout.text().width() / cell.width) as usize;
+        assert!(columns > 1 && columns < text.len());
+        tooltip.hover(Some(1));
+        tooltip.tick(Instant::now(), |_| Some((text.to_owned(), layout.clone())));
+        let size = Size::new(100, 120);
+        let mut pixels = vec![0; size.area() as usize];
+        let mut canvas = Canvas::new(&mut pixels, size, 100).unwrap();
+        tooltip.draw(&mut canvas, &mut font);
+        // The cells that fit, the last one an ellipsis.
+        assert_eq!(tooltip.cells.len(), columns);
+        assert_eq!(
+            tooltip.cells.last().copied(),
+            text::cells("\u{2026}").next()
+        );
     }
 }

@@ -838,6 +838,37 @@ mod tests {
     }
 
     #[test]
+    fn text_on_rows_of_colours_lower_in_the_canvas_is_as_at_its_top() {
+        // The same text on the same colours, at the top of a canvas of two
+        // rows of cells, and in its second row.
+        let mut font = font();
+        let cell = font.cell();
+        let row: Vec<CellChar> = cells("Ag\u{2500}").collect();
+        let colors = gradient(cell);
+        let size = Size::new(cell.width * row.len() as u32, 2 * cell.height);
+        let mut draw_at = |top: i32| {
+            draw(size, |canvas| {
+                font.draw_on(
+                    canvas,
+                    Point::new(0, top),
+                    &row,
+                    FontStyle::REGULAR,
+                    TEXT,
+                    Ground::Rows {
+                        colors: &colors,
+                        top,
+                    },
+                );
+            })
+        };
+        let first = draw_at(0);
+        let second = draw_at(cell.height as i32);
+        let half = first.len() / 2;
+        assert_eq!(first[..half], second[half..]);
+        assert!(second[..half].iter().all(|&value| value == 0));
+    }
+
+    #[test]
     fn a_font_keeps_the_colours_of_its_text_on_rows_until_its_blending_changes() {
         let mut font = font();
         let cell = font.cell();

@@ -1593,8 +1593,10 @@ mod tests {
             grid_size(Size::new(1000, 600), cell, 12, 8),
             GridSize::new(108, 30)
         );
-        // The margins follow the scale, but not the zoom.
+        // The margins follow the scale, but not the zoom; a scale of its own,
+        // as 110 % (106 dpi), rounds to the nearest pixel: 8.83 is 9.
         assert_eq!([120, 144, 168, 192].map(margin_at), [10, 12, 14, 16]);
+        assert_eq!(margin_at(106), 9);
         // Without room, the smallest grid of the terminal.
         assert_eq!(grid_size(Size::new(10, 10), cell, 12, 8), MIN_SIZE);
     }
@@ -1645,6 +1647,96 @@ mod tests {
             view.area(1, Columns::new(2, 3)),
             Rect::new(8 + 2 * w, 8 + h, 8 + 3 * w, 8 + 2 * h)
         );
+    }
+
+    #[test]
+    fn a_frame_draws_the_cells_of_its_area_also_from_the_middle_of_a_row() {
+        // Three rows of red, green and blue cells, without the cursor.
+        let mut terminal = Terminal::new(GridSize::new(4, 3));
+        terminal.feed(b"\x1b[?25l\x1b[41m    \r\n\x1b[42m    \r\n\x1b[44m    \x1b[0m");
+        let shared = Arc::new(Mutex::new(Shared::new(terminal)));
+        let fonts = FontSystem::new().unwrap();
+        let font = Font::new(&fonts, &FONT_FAMILIES, 12.0, 96).unwrap();
+        let height = font.cell().height;
+        let client = Size::new(8 + 4 * font.cell().width + 12, 8 + 3 * height + 8);
+        let mut view = TerminalView::new(
+            TabTerminal {
+                shared,
+                input: None,
+            },
+            fonts,
+            font,
+            96,
+            client,
+            Shortcuts::new(&[]),
+        );
+        lock(&view.shared).terminal.copy_damage(&mut view.screen);
+        let palette = view.palette().clone();
+        let [red, green, blue] = [1, 2, 4].map(|index| pixel(palette.colors[index]));
+        // The first column of the grid, at `y`.
+        let at = |pixels: &[u32], y: u32| pixels[(y * client.width + 8) as usize];
+        let mut pixels = vec![0; client.area() as usize];
+        let mut canvas = Canvas::new(&mut pixels, client, client.width as usize).unwrap();
+        view.draw(&mut canvas);
+        let middle = |row: u32| 8 + row * height + height / 2;
+        assert_eq!(
+            [0, 1, 2].map(|row| at(&pixels, middle(row))),
+            [red, green, blue]
+        );
+        // A frame whose area starts 3 pixels into the second row, and ends 2
+        // pixels into the third one, draws their cells there, and nothing
+        // else.
+        pixels.fill(0);
+        let mut canvas = Canvas::new(&mut pixels, client, client.width as usize).unwrap();
+        let area = Rect::new(
+            0,
+            (8 + height + 3) as i32,
+            client.width as i32,
+            (8 + 2 * height + 2) as i32,
+        );
+        view.draw(&mut canvas.clipped(area));
+        assert_eq!(at(&pixels, 8 + height + 3), green);
+        assert_eq!(at(&pixels, 8 + 2 * height + 1), blue);
+        assert_eq!(at(&pixels, 8 + height + 2), 0);
+        assert_eq!(at(&pixels, 8 + 2 * height + 2), 0);
+    }
+
+    #[test]
+    fn new_colours_or_a_new_scale_draw_the_whole_view_again() {
+        let terminal = Terminal::new(GridSize::new(4, 2));
+        let shared = Arc::new(Mutex::new(Shared::new(terminal)));
+        let fonts = FontSystem::new().unwrap();
+        let mut font = Font::new(&fonts, &FONT_FAMILIES, 12.0, 96).unwrap();
+        let blending = meiga_render::Blending {
+            gamma: 2.2,
+            contrast: 1.0,
+        };
+        font.set_blending(blending);
+        let cell = font.cell();
+        let mut view = TerminalView::new(
+            TabTerminal {
+                shared,
+                input: None,
+            },
+            fonts,
+            font,
+            96,
+            Size::new(400, 300),
+            Shortcuts::new(&[]),
+        );
+        // Other colours of the window, once.
+        view.redraw = false;
+        view.set_ui(theme::NOITE.ui);
+        assert!(view.redraw);
+        view.redraw = false;
+        view.set_ui(theme::NOITE.ui);
+        assert!(!view.redraw);
+        // A new scale: a font for it, bigger, with the same gamma and
+        // contrast.
+        view.dpi_changed(144);
+        assert!(view.redraw);
+        assert!(view.cell().height > cell.height);
+        assert_eq!(view.font.blending(), blending);
     }
 
     #[test]
@@ -1702,6 +1794,13 @@ mod tests {
         // The tab of the terminal on the bar is joined to its top.
         assert_eq!(view.tab_palette().background, gradient.top);
         assert_eq!(view.tab_palette().foreground, FOREGROUND);
+        // Another gradient draws the whole view again, in its colours.
+        let noite = theme::NOITE.gradient;
+        view.redraw = false;
+        view.set_gradient(Some((noite, BACKGROUND)));
+        assert!(view.redraw);
+        assert_eq!(draw(&mut view)[0], pixel(noite.top));
+        view.set_gradient(Some((gradient, BACKGROUND)));
         // Once the program changes the background, it is a colour, also for
         // the tab.
         let other = Rgb::new(0x10, 0x20, 0x30);
@@ -1858,15 +1957,15 @@ mod tests {
 
     #[test]
     fn a_run_of_cells_ends_where_their_colours_or_their_styles_change() {
-        // Red; green; green on blue; and the same, inverse.
-        let mut terminal = Terminal::new(GridSize::new(4, 1));
-        terminal.feed(b"\x1b[31mM\x1b[32mM\x1b[44mM\x1b[7mM");
+        // Three red cells; green; green on blue; and the same, inverse.
+        let mut terminal = Terminal::new(GridSize::new(6, 1));
+        terminal.feed(b"\x1b[31mMMM\x1b[32mM\x1b[44mM\x1b[7mM");
         let mut screen = Screen::new();
         terminal.copy_damage(&mut screen);
         let fonts = FontSystem::new().unwrap();
         let mut font = Font::new(&fonts, &FONT_FAMILIES, 12.0, 96).unwrap();
         let cell = font.cell();
-        let width = 4 * cell.width;
+        let width = 6 * cell.width;
         let mut pixels = vec![0; (width * cell.height) as usize];
         let size = Size::new(width, cell.height);
         let mut canvas = Canvas::new(&mut pixels, size, width as usize).unwrap();
@@ -1877,7 +1976,7 @@ mod tests {
             &mut font,
             &mut run,
             screen.row(0),
-            0..4,
+            0..6,
             0,
             Paint {
                 palette,
@@ -1894,10 +1993,10 @@ mod tests {
                 })
                 .collect()
         };
-        assert!(cell_pixels(0).contains(&red));
-        assert!(cell_pixels(1).contains(&green) && !cell_pixels(1).contains(&red));
-        assert_eq!(cell_pixels(2)[0], blue);
-        assert_eq!(cell_pixels(3)[0], green);
+        assert!((0..3).all(|column| cell_pixels(column).contains(&red)));
+        assert!(cell_pixels(3).contains(&green) && !cell_pixels(3).contains(&red));
+        assert_eq!(cell_pixels(4)[0], blue);
+        assert_eq!(cell_pixels(5)[0], green);
     }
 
     #[test]

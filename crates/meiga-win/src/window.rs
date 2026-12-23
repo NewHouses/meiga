@@ -2944,6 +2944,14 @@ mod tests {
     }
 
     #[test]
+    fn the_tooltips_wait_for_the_hover_time_of_windows() {
+        // A pause, 400 ms unless the user changed it.
+        let ms = system_parameter(SPI_GETMOUSEHOVERTIME).unwrap();
+        assert!(ms > 0);
+        assert_eq!(hover_time(), Duration::from_millis(u64::from(ms)));
+    }
+
+    #[test]
     fn the_drag_threshold_is_the_one_of_windows_at_any_scale() {
         // SAFETY: GetSystemMetrics has no preconditions.
         let system = unsafe { (GetSystemMetrics(SM_CXDRAG), GetSystemMetrics(SM_CYDRAG)) };

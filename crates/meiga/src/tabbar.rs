@@ -4269,7 +4269,9 @@ mod tests {
 
     // The tooltips (subphase 8.3, ADR 0054).
 
-    const PAUSE: Duration = Duration::from_millis(400);
+    /// The pause of the pointer: not the one of Windows by default, 400 ms,
+    /// which the bar has until the window says its own.
+    const PAUSE: Duration = Duration::from_millis(300);
 
     /// What the tooltip of the bar shows, if it shows something: its text,
     /// and the box.

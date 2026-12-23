@@ -526,9 +526,10 @@ mod tests {
         assert_eq!(gradient.at(1, 3), Rgb::new(0x0f, 0x39, 0x37));
         assert_eq!(gradient.at(50, 101), Rgb::new(0x0f, 0x39, 0x37));
         assert_eq!(gradient.at(333, 1000), Rgb::new(0x12, 0x3f, 0x3d));
-        // One row, or none: the top.
+        // One row, or none: the top; two rows, the top and the bottom.
         assert_eq!(gradient.at(0, 1), top);
         assert_eq!(gradient.at(5, 0), top);
+        assert_eq!([0, 1].map(|row| gradient.at(row, 2)), [top, bottom]);
         // Each channel only goes one way.
         let mut previous = top;
         for row in 1..1000 {
