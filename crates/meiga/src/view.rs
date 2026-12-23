@@ -549,6 +549,12 @@ impl TerminalView {
         self.shortcuts.action(Chord::of(event)?)
     }
 
+    /// The shortcuts of meiga, with the ones of `config.toml`, whose chords
+    /// the menus show too (subphase 8.3).
+    pub const fn shortcuts(&self) -> &Shortcuts {
+        &self.shortcuts
+    }
+
     /// Does what `action` asks. Returns `None` if it cannot, and then the
     /// key goes to the program: copying without a selection, and moving the
     /// view of the history on the alternate screen, which has none. The

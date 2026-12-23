@@ -38,6 +38,7 @@ use std::borrow::Cow;
 use super::{coord, scale};
 use crate::color::Rgb;
 use crate::geometry::{Point, Rect, Size};
+use crate::shortcut::Chord;
 use crate::text;
 
 /// The border, and the space between it and the first and the last entries.
@@ -66,19 +67,24 @@ const SWATCH_GAP: u32 = 8;
 const ARROW: u32 = 16;
 const CHEVRON: u32 = 4;
 const STROKE: u32 = 1;
+/// The least space between the text of an item and its shortcut, on the
+/// right of the item, as in the menus of WinUI 3 (ADR 0054).
+const SHORTCUT_GAP: u32 = 24;
 
 /// An entry of a menu.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Entry<A> {
     /// An item, which asks for `action` when it is chosen, if it is
-    /// `enabled`, with its text in bold if it is the default choice, and a
-    /// square of `swatch` before it, if it has a colour.
+    /// `enabled`, with its text in bold if it is the default choice, a
+    /// square of `swatch` before it, if it has a colour, and on its right,
+    /// the chord of its `shortcut`, if it has one (subphase 8.3).
     Item {
         label: Cow<'static, str>,
         action: A,
         enabled: bool,
         bold: bool,
         swatch: Option<Rgb>,
+        shortcut: Option<Chord>,
     },
     /// An item that opens a menu of `entries` on its side, if it is
     /// `enabled`, as "Add tab to group" opens the groups (subphase 6.3).
@@ -102,6 +108,7 @@ impl<A> Entry<A> {
             enabled,
             bold: false,
             swatch: None,
+            shortcut: None,
         }
     }
 
@@ -135,6 +142,16 @@ impl<A> Entry<A> {
         self
     }
 
+    /// The same entry, with the chord of its shortcut on its right if it is
+    /// an item and `chord` is one, as the one that renames a tab.
+    #[must_use]
+    pub fn shortcut(mut self, chord: Option<Chord>) -> Self {
+        if let Self::Item { shortcut, .. } = &mut self {
+            *shortcut = chord;
+        }
+        self
+    }
+
     /// Its text, if it is an item, or opens a submenu.
     pub fn label(&self) -> Option<&str> {
         match self {
@@ -147,6 +164,14 @@ impl<A> Entry<A> {
     pub const fn color(&self) -> Option<Rgb> {
         match self {
             Self::Item { swatch, .. } => *swatch,
+            Self::Submenu { .. } | Self::Separator => None,
+        }
+    }
+
+    /// The chord of its shortcut, if it has one.
+    pub const fn chord(&self) -> Option<Chord> {
+        match self {
+            Self::Item { shortcut, .. } => *shortcut,
             Self::Submenu { .. } | Self::Separator => None,
         }
     }
@@ -336,6 +361,12 @@ pub struct Layout {
     /// The room that the items leave after their text for the chevron of a
     /// submenu, if one of them opens one, and otherwise none.
     arrows: u32,
+    /// The room that the items leave after their text for the chord of a
+    /// shortcut, if one of them has one, its gap included, and otherwise
+    /// none: the chords go on the right of that room, before the one of
+    /// the chevrons.
+    shortcuts: u32,
+    shortcut_gap: u32,
     /// The whole menu.
     menu: Rect,
     /// The client area of the window, which cuts the menu if it is higher.
@@ -372,6 +403,18 @@ impl Layout {
         } else {
             0
         };
+        let shortcut_gap = size(SHORTCUT_GAP);
+        let shortcuts = entries
+            .iter()
+            .filter_map(Entry::chord)
+            .map(|chord| text::width(&chord.to_string()))
+            .max()
+            .map_or(0, |columns| {
+                let cells = u64::from(cell.width).saturating_mul(columns as u64);
+                u32::try_from(cells)
+                    .unwrap_or(u32::MAX)
+                    .saturating_add(shortcut_gap)
+            });
 
         let columns = entries
             .iter()
@@ -382,9 +425,14 @@ impl Layout {
         let text = u64::from(cell.width).saturating_mul(columns as u64);
         let chrome =
             2 * u64::from(border + item_side + text_padding) + u64::from(swatches + arrows);
-        let width = u32::try_from(text.saturating_add(chrome))
+        let needed = text.saturating_add(chrome);
+        let width = u32::try_from(needed.saturating_add(shortcuts.into()))
             .unwrap_or(u32::MAX)
             .min(bounds.width());
+        // In a window too narrow for the whole menu, the chords give up their
+        // room before the text does.
+        let shortcuts = shortcuts
+            .min(u32::try_from(u64::from(width).saturating_sub(needed)).unwrap_or(u32::MAX));
         let room = |entry: &Entry<A>| match entry {
             Entry::Item { .. } | Entry::Submenu { .. } => item,
             Entry::Separator => separator,
@@ -428,6 +476,8 @@ impl Layout {
             stroke,
             swatches,
             arrows,
+            shortcuts,
+            shortcut_gap,
             menu,
             bounds,
             entries,
@@ -492,12 +542,33 @@ impl Layout {
     }
 
     /// The room for the text of the item at `index`: after the room for a
-    /// square of colour, and before the room for a chevron, if the menu
-    /// leaves them.
+    /// square of colour, and before the rooms for a shortcut and for a
+    /// chevron, if the menu leaves them.
     pub fn text(&self, index: usize) -> Rect {
         let room = self.inner(index);
         let left = room.left + coord(self.swatches.into());
+        let right = room.right - coord(self.arrows.into()) - coord(self.shortcuts.into());
+        if left >= right {
+            return Rect::EMPTY;
+        }
+        Rect {
+            left,
+            right,
+            ..room
+        }
+    }
+
+    /// The room for the chord of the shortcut of the item at `index`, if the
+    /// menu leaves it: after the text and its gap, and before the room for
+    /// a chevron. The chord goes on its right.
+    pub fn shortcut(&self, index: usize) -> Rect {
+        if self.shortcuts == 0 {
+            return Rect::EMPTY;
+        }
+        let room = self.inner(index);
         let right = room.right - coord(self.arrows.into());
+        let left =
+            (right - coord(self.shortcuts.into()) + coord(self.shortcut_gap.into())).max(room.left);
         if left >= right {
             return Rect::EMPTY;
         }
@@ -892,6 +963,82 @@ mod tests {
         at_100(entries, Anchor::At(Point::new(100, 50)))
     }
 
+    /// The entries of `entries()`, the first two items with the chords of
+    /// their shortcuts.
+    fn with_shortcuts() -> Vec<Entry<u8>> {
+        let mut entries = entries();
+        entries[0] = entries[0].clone().shortcut(Some(ctrl_shift(b'D')));
+        entries[2] = entries[2].clone().shortcut(Some(ctrl_shift(b'W')));
+        entries
+    }
+
+    fn ctrl_shift(key: u8) -> Chord {
+        Chord::new(Chord::CTRL | Chord::SHIFT, key.into())
+    }
+
+    #[test]
+    fn the_shortcuts_go_on_the_right_of_the_texts() {
+        let layout = layout_with(&with_shortcuts());
+        // The 23 cells of the longest text, and the 12 of "Ctrl+Shift+D"
+        // after a gap of 24: 301 wide. The texts keep their room, and the
+        // chords take the one after it, on the left of the padding.
+        assert_eq!(layout.menu(), Rect::new(100, 50, 401, 187));
+        assert_eq!(layout.text(0), Rect::new(116, 55, 277, 83));
+        assert_eq!(layout.shortcut(0), Rect::new(301, 55, 385, 83));
+        // Every item, with a chord or without it, and no separator.
+        assert_eq!(layout.shortcut(3), Rect::new(301, 122, 385, 150));
+        assert_eq!(layout.shortcut(1), Rect::EMPTY);
+        // A menu without shortcuts leaves no room for them.
+        let plain = layout_with(&entries());
+        assert_eq!(plain.shortcut(0), Rect::EMPTY);
+        assert_eq!(plain.menu().width(), 193);
+        // Before the chevrons, if the menu has submenus too.
+        let mut group = group_entries();
+        group[0] = group[0].clone().shortcut(Some(ctrl_shift(b'R')));
+        let group = layout_with(&group);
+        assert_eq!(group.menu(), Rect::new(100, 50, 340, 155));
+        assert_eq!(group.text(0), Rect::new(116, 55, 200, 83));
+        assert_eq!(group.shortcut(0), Rect::new(224, 55, 308, 83));
+        assert_eq!(group.chevron(1), Rect::new(314, 97, 318, 105));
+        // At 150 %: a gap of 36.
+        let scaled = Layout::new(
+            &with_shortcuts(),
+            144,
+            Size::new(11, 25),
+            Anchor::At(Point::new(0, 0)),
+            Rect::new(0, 0, 1920, 1080),
+        );
+        assert_eq!(scaled.shortcut(0).left - scaled.text(0).right, 36);
+        assert_eq!(scaled.shortcut(0).width(), 12 * 11);
+    }
+
+    #[test]
+    fn in_a_narrow_window_the_shortcuts_give_up_their_room_first() {
+        let narrow = |width| {
+            Layout::new(
+                &with_shortcuts(),
+                96,
+                Size::new(7, 16),
+                Anchor::At(Point::new(0, 0)),
+                Rect::new(0, 0, width, 600),
+            )
+        };
+        // 40 pixels fewer than the 301 of the menu: the texts keep their
+        // 161, and the chords have 44 of their 84.
+        let layout = narrow(261);
+        assert_eq!(layout.menu().width(), 261);
+        assert_eq!(layout.text(0), Rect::new(16, 5, 177, 33));
+        assert_eq!(layout.shortcut(0), Rect::new(201, 5, 245, 33));
+        // Without room for the gap, there is none for the chords; and then
+        // the texts give up theirs.
+        let layout = narrow(200);
+        assert_eq!(layout.shortcut(0), Rect::EMPTY);
+        assert_eq!(layout.text(0), Rect::new(16, 5, 177, 33));
+        let layout = narrow(150);
+        assert_eq!(layout.shortcut(0), Rect::EMPTY);
+        assert_eq!(layout.text(0), Rect::new(16, 5, 134, 33));
+    }
+
     #[test]
     fn items_with_colours_have_their_squares_before_their_texts() {
         let menu = layout_with(&group_entries());
@@ -1007,6 +1154,15 @@ mod tests {
         let separator: Entry<u8> = Entry::Separator.swatch(BLUE).bold();
         assert_eq!(separator, Entry::Separator);
         assert_eq!(separator.color(), None);
+        // And the chords of shortcuts.
+        let chord = ctrl_shift(b'R');
+        let item = Entry::item("Rename tab", 1, true).shortcut(Some(chord));
+        assert_eq!(item.chord(), Some(chord));
+        assert_eq!(item.clone().shortcut(None).chord(), None);
+        assert_eq!(Entry::item("Rename tab", 1, true).chord(), None);
+        let submenu = Entry::submenu("Colour", colours(), true).shortcut(Some(chord));
+        assert_eq!(submenu.chord(), None);
+        assert_eq!(Entry::<u8>::Separator.shortcut(Some(chord)).chord(), None);
     }
 
     #[test]

@@ -31,9 +31,11 @@
 use std::mem;
 use std::time::{Duration, Instant};
 
+use meiga_core::color::Rgb;
 use meiga_core::geometry::{Point, Rect, Size};
 use meiga_core::input::KeyEvent;
 use meiga_core::mouse::Button;
+use meiga_core::shortcut::Chord;
 use meiga_core::text::{self, CellChar};
 use meiga_core::theme::{self, Ui};
 use meiga_core::ui::menu::{Anchor, Entry, Layout, Menu, Neighbour, Step};
@@ -679,6 +681,17 @@ fn draw_level<A: Copy>(
                 Side::Right,
             );
         }
+        if let Some(chord) = entry.chord() {
+            let dim = if enabled { ui.shortcut } else { ui.disabled };
+            draw_chord(
+                canvas,
+                font,
+                cells,
+                layout.shortcut(index),
+                chord,
+                (dim, background),
+            );
+        }
         let room = layout.text(index);
         if !canvas.clip().intersects(room) {
             continue;
@@ -701,9 +714,41 @@ fn draw_level<A: Copy>(
     }
 }
 
+/// Draws `chord` on the right of `room`, in the middle of its height, with
+/// the colours `(ink, background)`, if it fits whole there: a chord cut on
+/// its left would say another one.
+fn draw_chord(
+    canvas: &mut Canvas<'_>,
+    font: &mut Font,
+    cells: &mut Vec<CellChar>,
+    room: Rect,
+    chord: Chord,
+    (ink, background): (Rgb, Rgb),
+) {
+    let cell = font.cell();
+    let label = chord.to_string();
+    let columns = text::width(&label);
+    let width = u32::try_from(columns)
+        .unwrap_or(u32::MAX)
+        .saturating_mul(cell.width);
+    if width > room.width() || !canvas.clip().intersects(room) {
+        return;
+    }
+    text::fit(&label, columns, cells);
+    // A cell, and the room of an item, are a few dozen pixels.
+    let top = room.top + (room.height() as i32 - cell.height as i32) / 2;
+    font.draw(
+        &mut canvas.clipped(room),
+        Point::new(room.right - width as i32, top),
+        cells,
+        FontStyle::REGULAR,
+        ink,
+        background,
+    );
+}
+
 #[cfg(test)]
 mod tests {
-    use meiga_core::color::Rgb;
     use meiga_core::input::ControlKeys;
     use meiga_render::{FontSystem, pixel};
 
@@ -718,6 +763,7 @@ mod tests {
     const LINE: Rgb = theme::DEFAULT.ui.line;
     const TEXT: Rgb = theme::DEFAULT.ui.text;
     const DISABLED: Rgb = theme::DEFAULT.ui.disabled;
+    const SHORTCUT: Rgb = theme::DEFAULT.ui.shortcut;
 
     /// The menu of a tab, with "Close other tabs" disabled, as with a
     /// single tab.
@@ -1427,6 +1473,135 @@ mod tests {
         }
         // The last one does not fit whole.
         assert!(layout.text(4).width() / cell.width < 23);
+    }
+
+    /// The menu of a tab with the chords of its shortcuts, the disabled item
+    /// with one too.
+    fn with_shortcuts() -> Menu<u8> {
+        let ctrl_shift = |key: u8| Some(Chord::new(Chord::CTRL | Chord::SHIFT, key.into()));
+        let mut entries = entries();
+        for (index, key) in [(0, b'D'), (2, b'W'), (3, b'O')] {
+            entries[index] = entries[index].clone().shortcut(ctrl_shift(key));
+        }
+        Menu::new(entries)
+    }
+
+    #[test]
+    fn it_writes_the_shortcuts_dimmer_on_the_right_of_their_items() {
+        let fonts = FontSystem::new().unwrap();
+        let mut font = Font::new(&fonts, &FONT_FAMILIES, 9.0, 96).unwrap();
+        let cell = font.cell();
+        let size = Size::new(500, 300);
+        let mut view = MenuView::new();
+        view.open(
+            with_shortcuts(),
+            96,
+            cell,
+            Anchor::At(Point::new(10, 10)),
+            Rect::from_size(size),
+            true,
+        );
+        let layout = view.shown.as_ref().unwrap().first.layout.clone();
+        let mut pixels = vec![0; size.area() as usize];
+        let mut canvas = Canvas::new(&mut pixels, size, 500).unwrap();
+        view.draw(&mut canvas, &mut font);
+        // The chord of the first item as the font writes it on the right of
+        // its room, in the middle of its height, on the highlight.
+        let room = layout.shortcut(0);
+        let width = 12 * cell.width;
+        assert!(room.width() >= width);
+        let mut cells = Vec::new();
+        text::fit("Ctrl+Shift+D", 12, &mut cells);
+        let mut expected = vec![0; size.area() as usize];
+        let mut canvas = Canvas::new(&mut expected, size, 500).unwrap();
+        canvas.fill(room, HIGHLIGHT);
+        let top = room.top + (room.height() as i32 - cell.height as i32) / 2;
+        font.draw(
+            &mut canvas.clipped(room),
+            Point::new(room.right - width as i32, top),
+            &cells,
+            FontStyle::REGULAR,
+            SHORTCUT,
+            HIGHLIGHT,
+        );
+        let same = (room.top..room.bottom).all(|y| {
+            (room.left..room.right).all(|x| {
+                let at = y as usize * 500 + x as usize;
+                pixels[at] == expected[at]
+            })
+        });
+        assert!(same, "the chord of the first item");
+        // Dimmer than the texts, and as the text of a disabled item.
+        assert!(text_in(
+            &pixels,
+            500,
+            layout.shortcut(2),
+            SHORTCUT,
+            BACKGROUND
+        ));
+        assert!(text_in(&pixels, 500, layout.text(2), TEXT, BACKGROUND));
+        assert!(!text_in(&pixels, 500, layout.text(2), SHORTCUT, BACKGROUND));
+        assert!(text_in(
+            &pixels,
+            500,
+            layout.shortcut(3),
+            DISABLED,
+            BACKGROUND
+        ));
+        // Nothing for an item without a shortcut.
+        let empty = layout.shortcut(4);
+        assert!(!empty.is_empty());
+        assert!(!text_in(&pixels, 500, empty, SHORTCUT, BACKGROUND));
+    }
+
+    #[test]
+    fn a_shortcut_that_does_not_fit_whole_is_not_written() {
+        let fonts = FontSystem::new().unwrap();
+        let mut font = Font::new(&fonts, &FONT_FAMILIES, 9.0, 96).unwrap();
+        let cell = font.cell();
+        let open = |width: u32| {
+            let mut view = MenuView::new();
+            view.open(
+                with_shortcuts(),
+                96,
+                cell,
+                Anchor::At(Point::new(0, 0)),
+                Rect::new(0, 0, width as i32, 300),
+                false,
+            );
+            view
+        };
+        // A window a pixel narrower than the menu: the chords have a pixel
+        // less than they need.
+        let width = open(1000)
+            .shown
+            .as_ref()
+            .unwrap()
+            .first
+            .layout
+            .menu()
+            .width()
+            - 1;
+        let mut view = open(width);
+        let layout = view.shown.as_ref().unwrap().first.layout.clone();
+        assert_eq!(layout.shortcut(2).width(), 12 * cell.width - 1);
+        let size = Size::new(width, 300);
+        let mut pixels = vec![0; size.area() as usize];
+        let mut canvas = Canvas::new(&mut pixels, size, width as usize).unwrap();
+        view.draw(&mut canvas, &mut font);
+        let room = layout.shortcut(2);
+        let blank = (room.top..room.bottom).all(|y| {
+            (room.left..room.right)
+                .all(|x| pixels[y as usize * width as usize + x as usize] == pixel(BACKGROUND))
+        });
+        assert!(blank);
+        assert!(text_in(
+            &pixels,
+            width as usize,
+            layout.text(2),
+            TEXT,
+            BACKGROUND
+        ));
     }
 
     #[test]

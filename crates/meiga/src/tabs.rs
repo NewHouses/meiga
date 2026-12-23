@@ -2603,9 +2603,15 @@ impl Tabs {
             })
             .collect();
         let any = !others.is_empty();
+        // The chords of the shortcuts that do the same to the active tab,
+        // as Chrome shows them in the menu of any tab.
+        let shortcuts = self.view.shortcuts();
+        let chord = |action| shortcuts.chord_of(action);
         let entries = vec![
-            Entry::item("Rename tab", TabAction::Rename(id), true),
-            Entry::item("Duplicate tab", TabAction::Duplicate(id), true),
+            Entry::item("Rename tab", TabAction::Rename(id), true)
+                .shortcut(chord(Action::RenameTab)),
+            Entry::item("Duplicate tab", TabAction::Duplicate(id), true)
+                .shortcut(chord(Action::DuplicateTab)),
             Entry::item("Restart tab", TabAction::Restart(id), ended),
             Entry::Separator,
             Entry::item("Add tab to new group", TabAction::NewGroup(id), true),
@@ -2616,13 +2622,16 @@ impl Tabs {
                 group.is_some(),
             ),
             Entry::Separator,
-            Entry::item("Close tab", TabAction::CloseTab(id), true),
-            Entry::item("Close other tabs", TabAction::CloseOthers(id), count > 1),
+            Entry::item("Close tab", TabAction::CloseTab(id), true)
+                .shortcut(chord(Action::CloseTab)),
+            Entry::item("Close other tabs", TabAction::CloseOthers(id), count > 1)
+                .shortcut(chord(Action::CloseOtherTabs)),
             Entry::item(
                 "Close tabs to the right",
                 TabAction::CloseToTheRight(id),
                 index + 1 < count,
-            ),
+            )
+            .shortcut(chord(Action::CloseTabsToTheRight)),
         ];
         self.menu_tab = Some(id);
         self.menu_group = None;
@@ -2777,18 +2786,24 @@ impl Tabs {
     }
 
     /// Opens the menu of the profiles below the buttons that open a tab,
-    /// with the shells that are installed now, and the default profile in
-    /// bold. Its first item is highlighted if the keyboard opens it.
-    /// Returns whether a frame has to show it.
+    /// with the shells that are installed now, the default profile in bold,
+    /// and the chords of the shortcuts that open them. Its first item is
+    /// highlighted if the keyboard opens it. Returns whether a frame has to
+    /// show it.
     fn open_profile_menu(&mut self, window: &Window, keyboard: bool) -> bool {
         self.shells.refresh();
         let profiles = self.shells.profiles();
+        let shortcuts = self.view.shortcuts();
         let entries = profiles
             .list()
             .iter()
             .enumerate()
             .map(|(index, profile)| {
-                let item = Entry::item(profile.name.clone(), TabAction::OpenProfile(index), true);
+                let chord = u16::try_from(index)
+                    .ok()
+                    .and_then(|index| shortcuts.chord_of(Action::Profile(index)));
+                let item = Entry::item(profile.name.clone(), TabAction::OpenProfile(index), true)
+                    .shortcut(chord);
                 if index == profiles.default_index() {
                     item.bold()
                 } else {
