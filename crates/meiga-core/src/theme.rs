@@ -133,7 +133,7 @@ impl Ui {
     /// The colours of the window of a dark theme, whose terminal has text of
     /// `foreground` on `background`, and the 16 `colors`, with `accent`: the
     /// bar, darker than the terminal, and the menus, lighter, both towards
-    /// the text in steps that keep every text readable, at least 4.5:1
+    /// the text in steps that keep the main texts readable, at least 4.5:1
     /// (ADR 0054). The indicators and the folders take the red and the yellow
     /// of the palette, and the letters that match a filter, the accent.
     pub const fn derive(background: Rgb, foreground: Rgb, accent: Rgb, colors: &[Rgb; 16]) -> Self {
