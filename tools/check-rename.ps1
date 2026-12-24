@@ -1286,10 +1286,13 @@ try {
     # middle one is down on the tab, a click in the field is for the bar,
     # which lets the middle button go when it goes up, away from the tab,
     # which then stays: a double click on the tab opens the field again, and
-    # U and Enter give the tab its name.
+    # U and Enter give the tab its name. The first row is below the margin
+    # of the terminal (subphase 8.3). The history has to be empty: the move
+    # over the field, above the grid, would scroll the view into it.
     $clipboard = $api::GetClipboardSequenceNumber()
-    $from = [pscustomobject]@{ X = $point.X + 20; Y = $bar.Height + 2 }
-    $to = [pscustomobject]@{ X = $point.X + 120; Y = $bar.Height + 2 }
+    $firstRow = $bar.Height + (Get-Scaled 8) + 2
+    $from = [pscustomobject]@{ X = $point.X + 20; Y = $firstRow }
+    $to = [pscustomobject]@{ X = $point.X + 120; Y = $firstRow }
     Send-Posted @(
         Get-Mouse $WM_MOUSEMOVE 0 $from
         Get-Mouse $WM_LBUTTONDOWN $MK_LBUTTON $from
