@@ -35,22 +35,15 @@ use meiga_core::color::Rgb;
 use meiga_core::geometry::{Point, Rect, Size};
 use meiga_core::input::KeyEvent;
 use meiga_core::mouse::Button;
+use meiga_core::shortcut::Chord;
 use meiga_core::text::{self, CellChar};
+use meiga_core::theme::{self, Ui};
 use meiga_core::ui::menu::{Anchor, Entry, Layout, Menu, Neighbour, Step};
 use meiga_core::ui::tabbar::Side;
 use meiga_render::{Canvas, Font, FontStyle};
 use meiga_win::window::DEFAULT_MENU_DELAY;
 
 use crate::tabbar::draw_side_chevron;
-
-/// The colours, until they can be configured (subphase 8.3), next to the
-/// ones of the tab bar.
-const BACKGROUND: Rgb = Rgb::new(0x1c, 0x1f, 0x25);
-const BORDER: Rgb = Rgb::new(0x3a, 0x3f, 0x49);
-const HIGHLIGHT: Rgb = Rgb::new(0x2b, 0x2f, 0x37);
-const LINE: Rgb = Rgb::new(0x2b, 0x2f, 0x37);
-const TEXT: Rgb = Rgb::new(0xd4, 0xd7, 0xdd);
-const DISABLED: Rgb = Rgb::new(0x5c, 0x62, 0x6d);
 
 /// The virtual-key codes of the keys of a menu.
 const VK_RETURN: u16 = 0x0d;
@@ -134,15 +127,19 @@ pub struct MenuView<A> {
     /// How long the pointer waits on an item before it opens or closes a
     /// submenu: until the window says what Windows waits, its default value.
     delay: Duration,
+    /// The colours of the window, of its theme (ADR 0054).
+    ui: Ui,
 }
 
 impl<A: Copy> MenuView<A> {
+    /// A closed menu, in the colours of the default theme.
     pub const fn new() -> Self {
         Self {
             shown: None,
             damage: Vec::new(),
             cells: Vec::new(),
             delay: DEFAULT_MENU_DELAY,
+            ui: theme::DEFAULT.ui,
         }
     }
 
@@ -150,6 +147,23 @@ impl<A: Copy> MenuView<A> {
     /// submenu: what Windows waits for its menus.
     pub const fn set_delay(&mut self, delay: Duration) {
         self.delay = delay;
+    }
+
+    /// The colours of the window are `ui` from now on: the menu that is
+    /// open, and its submenu, are drawn again.
+    pub fn set_ui(&mut self, ui: Ui) {
+        if mem::replace(&mut self.ui, ui) == ui {
+            return;
+        }
+        let Some(shown) = &self.shown else {
+            return;
+        };
+        let first = shown.first.layout.menu();
+        let sub = shown.sub.as_ref().map(|sub| sub.level.layout.menu());
+        self.damage(first);
+        if let Some(sub) = sub {
+            self.damage(sub);
+        }
     }
 
     pub const fn is_open(&self) -> bool {
@@ -210,11 +224,11 @@ impl<A: Copy> MenuView<A> {
     /// Whether the menu, or its submenu, covers all of `area`.
     pub fn covers(&self, area: Rect) -> bool {
         self.shown.as_ref().is_some_and(|shown| {
-            shown.first.layout.menu().contains(area)
+            shown.first.layout.covers(area)
                 || shown
                     .sub
                     .as_ref()
-                    .is_some_and(|sub| sub.level.layout.menu().contains(area))
+                    .is_some_and(|sub| sub.level.layout.covers(area))
         })
     }
 
@@ -481,13 +495,15 @@ impl<A: Copy> MenuView<A> {
     /// Draws the part of the menu, and of its submenu, that is inside the
     /// clip of `canvas`, with `font`, if it is open.
     pub fn draw(&mut self, canvas: &mut Canvas<'_>, font: &mut Font) {
-        let Self { shown, cells, .. } = self;
+        let Self {
+            shown, cells, ui, ..
+        } = self;
         let Some(shown) = shown else {
             return;
         };
-        draw_level(canvas, font, cells, &shown.first);
+        draw_level(canvas, font, cells, &shown.first, ui);
         if let Some(sub) = &shown.sub {
-            draw_level(canvas, font, cells, &sub.level);
+            draw_level(canvas, font, cells, &sub.level, ui);
         }
     }
 
@@ -594,30 +610,37 @@ fn add_damage(damage: &mut Vec<Rect>, area: Rect) {
 }
 
 /// Draws the part of `level` that is inside the clip of `canvas`, with
-/// `font`, keeping the cells of a label in `cells`: its frame, its entries,
-/// its highlight, and the squares of colour and the chevrons of its items.
+/// `font` and the colours `ui`, keeping the cells of a label in `cells`: its
+/// frame, its entries, its highlight, and the squares of colour and the
+/// chevrons of its items.
 fn draw_level<A: Copy>(
     canvas: &mut Canvas<'_>,
     font: &mut Font,
     cells: &mut Vec<CellChar>,
     level: &Level<A>,
+    ui: &Ui,
 ) {
     let Level { menu, layout } = level;
     let rect = layout.menu();
     if !canvas.clip().intersects(rect) {
         return;
     }
-    canvas.outline(rect, layout.border(), BORDER);
+    // The border, with its corners rounded over what is below the menu,
+    // and inside it, the background.
+    let (radius, border) = (layout.radius(), layout.border());
+    canvas.fill_rounded_over(rect, radius, ui.border);
     // The border is a few pixels.
-    let border = layout.border() as i32;
-    canvas.fill(
+    let inside = border as i32;
+    canvas.fill_rounded(
         Rect::new(
-            rect.left + border,
-            rect.top + border,
-            rect.right - border,
-            rect.bottom - border,
+            rect.left + inside,
+            rect.top + inside,
+            rect.right - inside,
+            rect.bottom - inside,
         ),
-        BACKGROUND,
+        radius.saturating_sub(border),
+        ui.surface,
+        ui.border,
     );
     let cell = font.cell();
     for (index, entry) in menu.entries().iter().enumerate() {
@@ -630,17 +653,22 @@ fn draw_level<A: Copy>(
             } => (label, *enabled, *bold),
             Entry::Submenu { label, enabled, .. } => (label, *enabled, false),
             Entry::Separator => {
-                canvas.fill(layout.line(index), LINE);
+                canvas.fill(layout.line(index), ui.line);
                 continue;
             }
         };
         let background = if menu.highlighted() == Some(index) {
-            canvas.fill(layout.highlight(index), HIGHLIGHT);
-            HIGHLIGHT
+            canvas.fill_rounded(
+                layout.highlight(index),
+                layout.highlight_radius(),
+                ui.highlight,
+                ui.surface,
+            );
+            ui.highlight
         } else {
-            BACKGROUND
+            ui.surface
         };
-        let ink = if enabled { TEXT } else { DISABLED };
+        let ink = if enabled { ui.text } else { ui.disabled };
         if let Some(color) = entry.color() {
             canvas.fill(layout.swatch(index), color);
         }
@@ -651,6 +679,17 @@ fn draw_level<A: Copy>(
                 layout.stroke(),
                 ink,
                 Side::Right,
+            );
+        }
+        if let Some(chord) = entry.chord() {
+            let dim = if enabled { ui.shortcut } else { ui.disabled };
+            draw_chord(
+                canvas,
+                font,
+                cells,
+                layout.shortcut(index),
+                chord,
+                (dim, background),
             );
         }
         let room = layout.text(index);
@@ -675,6 +714,39 @@ fn draw_level<A: Copy>(
     }
 }
 
+/// Draws `chord` on the right of `room`, in the middle of its height, with
+/// the colours `(ink, background)`, if it fits whole there: a chord cut on
+/// its left would say another one.
+fn draw_chord(
+    canvas: &mut Canvas<'_>,
+    font: &mut Font,
+    cells: &mut Vec<CellChar>,
+    room: Rect,
+    chord: Chord,
+    (ink, background): (Rgb, Rgb),
+) {
+    let cell = font.cell();
+    let label = chord.to_string();
+    let columns = text::width(&label);
+    let width = u32::try_from(columns)
+        .unwrap_or(u32::MAX)
+        .saturating_mul(cell.width);
+    if width > room.width() || !canvas.clip().intersects(room) {
+        return;
+    }
+    text::fit(&label, columns, cells);
+    // A cell, and the room of an item, are a few dozen pixels.
+    let top = room.top + (room.height() as i32 - cell.height as i32) / 2;
+    font.draw(
+        &mut canvas.clipped(room),
+        Point::new(room.right - width as i32, top),
+        cells,
+        FontStyle::REGULAR,
+        ink,
+        background,
+    );
+}
+
 #[cfg(test)]
 mod tests {
     use meiga_core::input::ControlKeys;
@@ -682,6 +754,16 @@ mod tests {
 
     use super::*;
     use crate::view::FONT_FAMILIES;
+
+    /// The colours of the default theme, with which the tests draw, by the
+    /// names that they had before the themes.
+    const BACKGROUND: Rgb = theme::DEFAULT.ui.surface;
+    const BORDER: Rgb = theme::DEFAULT.ui.border;
+    const HIGHLIGHT: Rgb = theme::DEFAULT.ui.highlight;
+    const LINE: Rgb = theme::DEFAULT.ui.line;
+    const TEXT: Rgb = theme::DEFAULT.ui.text;
+    const DISABLED: Rgb = theme::DEFAULT.ui.disabled;
+    const SHORTCUT: Rgb = theme::DEFAULT.ui.shortcut;
 
     /// The menu of a tab, with "Close other tabs" disabled, as with a
     /// single tab.
@@ -876,10 +958,15 @@ mod tests {
     #[test]
     fn it_covers_only_the_areas_inside_it() {
         let view = open(false);
-        assert!(view.covers(FIRST));
-        assert!(view.covers(MENU));
+        assert!(view.covers(SECOND));
+        assert!(view.covers(Rect::new(108, 50, 285, 187)));
         assert!(!view.covers(Rect::new(99, 55, 288, 83)));
-        assert!(!MenuView::<u8>::new().covers(FIRST));
+        assert!(!MenuView::<u8>::new().covers(SECOND));
+        // Through the squares of its rounded corners, 8 pixels on each side,
+        // what is below shows: it covers neither the whole menu nor its
+        // first item.
+        assert!(!view.covers(MENU));
+        assert!(!view.covers(FIRST));
     }
 
     const BLUE: Rgb = Rgb::new(0xa8, 0xbc, 0xff);
@@ -916,6 +1003,10 @@ mod tests {
     const COLOURS: Rect = Rect::new(232, 82, 326, 152);
     const BLUE_ITEM: Rect = Rect::new(237, 87, 321, 115);
     const PURPLE_ITEM: Rect = Rect::new(237, 119, 321, 147);
+    /// The item Blue without the squares of the rounded corners of the
+    /// colours, 8 pixels on each side, which they do not cover: what they
+    /// cover while they are open.
+    const BLUE_INSIDE: Rect = Rect::new(240, 90, 318, 115);
 
     #[test]
     fn the_keyboard_opens_a_submenu_beside_its_item_and_chooses_in_it() {
@@ -927,13 +1018,13 @@ mod tests {
         // to them.
         assert_eq!(view.key(&key(VK_RIGHT)), None);
         assert_eq!(damage(&mut view), [COLOURS]);
-        assert!(view.covers(BLUE_ITEM));
+        assert!(view.covers(BLUE_INSIDE));
         view.key(&key(VK_DOWN));
         assert_eq!(damage(&mut view), [BLUE_ITEM, PURPLE_ITEM]);
         // ←: back to "Colour", which stays highlighted.
         assert_eq!(view.key(&key(VK_LEFT)), None);
         assert_eq!(damage(&mut view), [COLOURS]);
-        assert!(!view.covers(BLUE_ITEM));
+        assert!(!view.covers(BLUE_INSIDE));
         // Enter opens them again, and chooses in them.
         assert_eq!(view.key(&key(VK_RETURN)), None);
         assert_eq!(damage(&mut view), [COLOURS]);
@@ -951,7 +1042,7 @@ mod tests {
         view.key(&key(VK_SPACE));
         assert_eq!(view.key(&key(VK_ESCAPE)), None);
         assert!(view.is_open());
-        assert!(!view.covers(BLUE_ITEM));
+        assert!(!view.covers(BLUE_INSIDE));
         assert_eq!(view.key(&key(VK_ESCAPE)), None);
         assert!(!view.is_open());
 
@@ -968,7 +1059,7 @@ mod tests {
         assert_eq!(damage(&mut view), [COLOURS]);
         view.key(&key(VK_DOWN));
         assert_eq!(damage(&mut view), [COLOUR, UNGROUP, COLOURS]);
-        assert!(!view.covers(BLUE_ITEM));
+        assert!(!view.covers(BLUE_INSIDE));
         // → on it highlights its first item, and the keys go to it, round.
         view.key(&key(VK_UP));
         click(&mut view);
@@ -977,7 +1068,7 @@ mod tests {
         assert_eq!(damage(&mut view), [BLUE_ITEM]);
         view.key(&key(VK_DOWN));
         view.key(&key(VK_DOWN));
-        assert!(view.covers(BLUE_ITEM));
+        assert!(view.covers(BLUE_INSIDE));
         assert_eq!(view.key(&key(VK_RETURN)), Some(10));
     }
 
@@ -1010,7 +1101,7 @@ mod tests {
         assert_eq!(view.tick(later(800)), Some(later(1100)));
         view.moved(Point::new(150, 100), later(900));
         assert_eq!(view.tick(later(1100)), None);
-        assert!(view.covers(BLUE_ITEM));
+        assert!(view.covers(BLUE_INSIDE));
         // Over the separator, out of the items: nothing changes, and
         // "Colour" stays highlighted.
         damage(&mut view);
@@ -1020,7 +1111,7 @@ mod tests {
         view.moved(Point::new(150, 130), later(1400));
         assert_eq!(view.tick(later(1799)), Some(later(1800)));
         assert_eq!(view.tick(later(1800)), None);
-        assert!(!view.covers(BLUE_ITEM));
+        assert!(!view.covers(BLUE_INSIDE));
         assert_eq!(damage(&mut view), [COLOUR, UNGROUP, COLOURS]);
 
         // On "Colour" and away before the pause: nothing opens.
@@ -1028,16 +1119,16 @@ mod tests {
         view.moved(Point::new(150, 100), now);
         view.moved(Point::new(150, 130), later(100));
         assert_eq!(view.tick(later(500)), None);
-        assert!(!view.covers(BLUE_ITEM));
+        assert!(!view.covers(BLUE_INSIDE));
         // Without a pause, at the next frame; and the keys stop the waiting.
         view.set_delay(Duration::ZERO);
         view.moved(Point::new(150, 100), later(600));
         view.key(&key(VK_HOME));
         assert_eq!(view.tick(later(600)), None);
-        assert!(!view.covers(BLUE_ITEM));
+        assert!(!view.covers(BLUE_INSIDE));
         view.moved(Point::new(150, 101), later(700));
         assert_eq!(view.tick(later(700)), None);
-        assert!(view.covers(BLUE_ITEM));
+        assert!(view.covers(BLUE_INSIDE));
         // Leaving the window stops it too, and leaves only "Colour"
         // highlighted.
         view.moved(Point::new(250, 100), later(800));
@@ -1046,7 +1137,7 @@ mod tests {
         view.left();
         assert_eq!(damage(&mut view), [RENAME, COLOUR]);
         assert_eq!(view.tick(later(2000)), None);
-        assert!(view.covers(BLUE_ITEM));
+        assert!(view.covers(BLUE_INSIDE));
         // A key that the menu does not take, as Shift or a letter, leaves
         // what waits.
         const VK_SHIFT: u16 = 0x10;
@@ -1056,7 +1147,7 @@ mod tests {
         view.key(&key(VK_SHIFT));
         view.key(&key(u16::from(b'X')));
         assert_eq!(view.tick(later(400)), None);
-        assert!(view.covers(BLUE_ITEM));
+        assert!(view.covers(BLUE_INSIDE));
         // On "Colour", which the keyboard highlighted: the pointer draws
         // nothing, but the pause waits, and the window has to come back for
         // its end.
@@ -1069,7 +1160,7 @@ mod tests {
         assert!(!view.has_damage());
         assert!(view.is_waiting());
         assert_eq!(view.tick(later(400)), None);
-        assert!(view.covers(BLUE_ITEM));
+        assert!(view.covers(BLUE_INSIDE));
         assert!(!view.is_waiting());
         // On its way from "Colour" to the colours over "Ungroup", the
         // pointer leaves "Colour" highlighted once it is in them: ← closes
@@ -1083,7 +1174,7 @@ mod tests {
         assert!(!view.is_waiting());
         assert_eq!(view.key(&key(VK_LEFT)), None);
         assert_eq!(view.key(&key(VK_RETURN)), None);
-        assert!(view.covers(BLUE_ITEM));
+        assert!(view.covers(BLUE_INSIDE));
     }
 
     #[test]
@@ -1143,13 +1234,13 @@ mod tests {
         assert!(!view.is_waiting());
         assert_eq!(damage(&mut view), [RENAME, COLOUR]);
         assert_eq!(view.tick(later(2000)), None);
-        assert!(view.covers(BLUE_ITEM));
+        assert!(view.covers(BLUE_INSIDE));
         // So out of the menu, below it.
         view.moved(Point::new(150, 60), later(2100));
         view.moved(Point::new(150, 300), later(2200));
         assert!(!view.is_waiting());
         assert_eq!(view.tick(later(3000)), None);
-        assert!(view.covers(BLUE_ITEM));
+        assert!(view.covers(BLUE_INSIDE));
     }
 
     #[test]
@@ -1158,12 +1249,12 @@ mod tests {
         damage(&mut view);
         view.down(Button::Left, Point::new(150, 100));
         assert_eq!(view.up(Button::Left, Point::new(150, 100)), None);
-        assert!(view.covers(BLUE_ITEM));
+        assert!(view.covers(BLUE_INSIDE));
         assert_eq!(damage(&mut view), [COLOURS, COLOUR]);
         // Again: it stays open.
         view.down(Button::Left, Point::new(150, 100));
         assert_eq!(view.up(Button::Left, Point::new(150, 100)), None);
-        assert!(view.covers(BLUE_ITEM));
+        assert!(view.covers(BLUE_INSIDE));
         // A button in the colours presses the menu, and chooses there.
         view.down(Button::Right, Point::new(250, 100));
         assert!(view.is_pressed());
@@ -1214,10 +1305,57 @@ mod tests {
         let mut view = open_menu(group(), true);
         view.key(&key(VK_DOWN));
         view.key(&key(VK_RIGHT));
-        assert!(view.covers(COLOURS));
-        assert!(view.covers(GROUP_MENU));
+        // Without the squares of their rounded corners.
+        assert!(view.covers(Rect::new(240, 82, 318, 152)));
+        assert!(view.covers(Rect::new(108, 50, 224, 187)));
+        assert!(!view.covers(COLOURS));
+        assert!(!view.covers(GROUP_MENU));
         // Across both, it covers it with neither.
         assert!(!view.covers(Rect::new(200, 90, 300, 100)));
+    }
+
+    #[test]
+    fn it_takes_the_colours_of_another_theme() {
+        let fonts = FontSystem::new().unwrap();
+        let mut font = Font::new(&fonts, &FONT_FAMILIES, 9.0, 96).unwrap();
+        let mut view = MenuView::new();
+        let ui = theme::LOUSA.ui;
+        // Closed, there is nothing to draw again.
+        view.set_ui(ui);
+        let mut areas = Vec::new();
+        view.take_damage(&mut |area| areas.push(area));
+        assert!(areas.is_empty());
+        view.set_ui(theme::DEFAULT.ui);
+        view.open(
+            Menu::new(entries()),
+            96,
+            font.cell(),
+            Anchor::At(Point::new(10, 10)),
+            Rect::new(0, 0, 400, 300),
+            true,
+        );
+        view.take_damage(&mut |_| {});
+        view.set_ui(ui);
+        view.take_damage(&mut |area| areas.push(area));
+        let layout = view.shown.as_ref().unwrap().first.layout.clone();
+        assert_eq!(areas, [layout.menu()]);
+        let size = Size::new(400, 300);
+        let mut pixels = vec![0; size.area() as usize];
+        let mut canvas = Canvas::new(&mut pixels, size, 400).unwrap();
+        view.draw(&mut canvas, &mut font);
+        let at = |x: i32, y: i32| pixels[y as usize * 400 + x as usize];
+        assert_eq!(at(18, 10), pixel(ui.border));
+        assert_eq!(at(20, 12), pixel(ui.surface));
+        assert_eq!(at(20, 20), pixel(ui.highlight));
+        assert_eq!(at(11, 46), pixel(ui.line));
+        assert!(text_in(&pixels, 400, layout.text(0), ui.text, ui.highlight));
+        assert!(text_in(
+            &pixels,
+            400,
+            layout.text(3),
+            ui.disabled,
+            ui.surface
+        ));
     }
 
     #[test]
@@ -1243,10 +1381,19 @@ mod tests {
         assert_eq!((menu.left, menu.top, menu.height()), (10, 10, 137));
         // The border, the background above the first item, and the first
         // item, highlighted, beside its text.
-        assert_eq!(at(10, 10), pixel(BORDER));
-        assert_eq!(at(menu.right - 1, menu.bottom - 1), pixel(BORDER));
-        assert_eq!(at(11, 12), pixel(BACKGROUND));
-        assert_eq!(at(16, 16), pixel(HIGHLIGHT));
+        assert_eq!(at(18, 10), pixel(BORDER));
+        assert_eq!(at(menu.right - 9, menu.bottom - 1), pixel(BORDER));
+        assert_eq!(at(20, 12), pixel(BACKGROUND));
+        assert_eq!(at(20, 20), pixel(HIGHLIGHT));
+        // The corners of the menu, rounded to 8 pixels, leave what is below
+        // them, here nothing, and the edge of each one mixes the border with
+        // it; and the ones of the highlight, rounded to 4, leave the
+        // background.
+        assert_eq!(at(10, 10), 0);
+        assert_eq!(at(menu.right - 1, menu.bottom - 1), 0);
+        assert!(![0, pixel(BORDER)].contains(&at(14, 10)));
+        assert_eq!(at(15, 15), pixel(BACKGROUND));
+        assert!(![pixel(BACKGROUND), pixel(HIGHLIGHT)].contains(&at(16, 15)));
         // The border all around, in the middle of each side, and the
         // background inside it.
         let (middle_x, middle_y) = ((menu.left + menu.right) / 2, (menu.top + menu.bottom) / 2);
@@ -1326,6 +1473,135 @@ mod tests {
         }
         // The last one does not fit whole.
         assert!(layout.text(4).width() / cell.width < 23);
+    }
+
+    /// The menu of a tab with the chords of its shortcuts, the disabled item
+    /// with one too.
+    fn with_shortcuts() -> Menu<u8> {
+        let ctrl_shift = |key: u8| Some(Chord::new(Chord::CTRL | Chord::SHIFT, key.into()));
+        let mut entries = entries();
+        for (index, key) in [(0, b'D'), (2, b'W'), (3, b'O')] {
+            entries[index] = entries[index].clone().shortcut(ctrl_shift(key));
+        }
+        Menu::new(entries)
+    }
+
+    #[test]
+    fn it_writes_the_shortcuts_dimmer_on_the_right_of_their_items() {
+        let fonts = FontSystem::new().unwrap();
+        let mut font = Font::new(&fonts, &FONT_FAMILIES, 9.0, 96).unwrap();
+        let cell = font.cell();
+        let size = Size::new(500, 300);
+        let mut view = MenuView::new();
+        view.open(
+            with_shortcuts(),
+            96,
+            cell,
+            Anchor::At(Point::new(10, 10)),
+            Rect::from_size(size),
+            true,
+        );
+        let layout = view.shown.as_ref().unwrap().first.layout.clone();
+        let mut pixels = vec![0; size.area() as usize];
+        let mut canvas = Canvas::new(&mut pixels, size, 500).unwrap();
+        view.draw(&mut canvas, &mut font);
+        // The chord of the first item as the font writes it on the right of
+        // its room, in the middle of its height, on the highlight.
+        let room = layout.shortcut(0);
+        let width = 12 * cell.width;
+        assert!(room.width() >= width);
+        let mut cells = Vec::new();
+        text::fit("Ctrl+Shift+D", 12, &mut cells);
+        let mut expected = vec![0; size.area() as usize];
+        let mut canvas = Canvas::new(&mut expected, size, 500).unwrap();
+        canvas.fill(room, HIGHLIGHT);
+        let top = room.top + (room.height() as i32 - cell.height as i32) / 2;
+        font.draw(
+            &mut canvas.clipped(room),
+            Point::new(room.right - width as i32, top),
+            &cells,
+            FontStyle::REGULAR,
+            SHORTCUT,
+            HIGHLIGHT,
+        );
+        let same = (room.top..room.bottom).all(|y| {
+            (room.left..room.right).all(|x| {
+                let at = y as usize * 500 + x as usize;
+                pixels[at] == expected[at]
+            })
+        });
+        assert!(same, "the chord of the first item");
+        // Dimmer than the texts, and as the text of a disabled item.
+        assert!(text_in(
+            &pixels,
+            500,
+            layout.shortcut(2),
+            SHORTCUT,
+            BACKGROUND
+        ));
+        assert!(text_in(&pixels, 500, layout.text(2), TEXT, BACKGROUND));
+        assert!(!text_in(&pixels, 500, layout.text(2), SHORTCUT, BACKGROUND));
+        assert!(text_in(
+            &pixels,
+            500,
+            layout.shortcut(3),
+            DISABLED,
+            BACKGROUND
+        ));
+        // Nothing for an item without a shortcut.
+        let empty = layout.shortcut(4);
+        assert!(!empty.is_empty());
+        assert!(!text_in(&pixels, 500, empty, SHORTCUT, BACKGROUND));
+    }
+
+    #[test]
+    fn a_shortcut_that_does_not_fit_whole_is_not_written() {
+        let fonts = FontSystem::new().unwrap();
+        let mut font = Font::new(&fonts, &FONT_FAMILIES, 9.0, 96).unwrap();
+        let cell = font.cell();
+        let open = |width: u32| {
+            let mut view = MenuView::new();
+            view.open(
+                with_shortcuts(),
+                96,
+                cell,
+                Anchor::At(Point::new(0, 0)),
+                Rect::new(0, 0, width as i32, 300),
+                false,
+            );
+            view
+        };
+        // A window a pixel narrower than the menu: the chords have a pixel
+        // less than they need.
+        let width = open(1000)
+            .shown
+            .as_ref()
+            .unwrap()
+            .first
+            .layout
+            .menu()
+            .width()
+            - 1;
+        let mut view = open(width);
+        let layout = view.shown.as_ref().unwrap().first.layout.clone();
+        assert_eq!(layout.shortcut(2).width(), 12 * cell.width - 1);
+        let size = Size::new(width, 300);
+        let mut pixels = vec![0; size.area() as usize];
+        let mut canvas = Canvas::new(&mut pixels, size, width as usize).unwrap();
+        view.draw(&mut canvas, &mut font);
+        let room = layout.shortcut(2);
+        let blank = (room.top..room.bottom).all(|y| {
+            (room.left..room.right)
+                .all(|x| pixels[y as usize * width as usize + x as usize] == pixel(BACKGROUND))
+        });
+        assert!(blank);
+        assert!(text_in(
+            &pixels,
+            width as usize,
+            layout.text(2),
+            TEXT,
+            BACKGROUND
+        ));
     }
 
     #[test]

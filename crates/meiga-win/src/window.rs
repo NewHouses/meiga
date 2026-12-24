@@ -43,19 +43,19 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     SC_CLOSE, SC_KEYMENU, SC_MAXIMIZE, SC_MINIMIZE, SC_MOVE, SC_RESTORE, SC_SIZE,
     SM_CARETBLINKINGENABLED, SM_CXDOUBLECLK, SM_CXDRAG, SM_CXPADDEDBORDER, SM_CYDOUBLECLK,
     SM_CYDRAG, SM_CYSIZEFRAME, SM_REMOTESESSION, SPI_GETCARETTIMEOUT, SPI_GETCARETWIDTH,
-    SPI_GETMENUSHOWDELAY, SPI_GETWHEELSCROLLCHARS, SPI_GETWHEELSCROLLLINES, SW_FORCEMINIMIZE,
-    SW_HIDE, SW_MINIMIZE, SW_SHOWDEFAULT, SW_SHOWMAXIMIZED, SW_SHOWMINIMIZED, SW_SHOWMINNOACTIVE,
-    SW_SHOWNA, SW_SHOWNOACTIVATE, SW_SHOWNORMAL, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE,
-    SWP_NOSIZE, SWP_NOZORDER, SetCursor, SetMenuDefaultItem, SetTimer, SetWindowLongPtrW,
-    SetWindowPlacement, SetWindowPos, SetWindowTextW, ShowWindow, SystemParametersInfoW,
-    TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenu, TranslateMessage, USER_DEFAULT_SCREEN_DPI,
-    USER_TIMER_MAXIMUM, USER_TIMER_MINIMUM, WINDOWPLACEMENT, WM_CLOSE, WM_DESTROY, WM_DPICHANGED,
-    WM_ENDSESSION, WM_ENTERMENULOOP, WM_ENTERSIZEMOVE, WM_ERASEBKGND, WM_EXITMENULOOP,
-    WM_EXITSIZEMOVE, WM_GETMINMAXINFO, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP,
-    WM_MOUSEMOVE, WM_NCCALCSIZE, WM_NCHITTEST, WM_NCLBUTTONDBLCLK, WM_NCLBUTTONDOWN,
-    WM_NCMBUTTONDBLCLK, WM_NCMBUTTONDOWN, WM_NCMOUSELEAVE, WM_NCMOUSEMOVE, WM_NCRBUTTONDBLCLK,
-    WM_NCRBUTTONDOWN, WM_PAINT, WM_QUERYENDSESSION, WM_QUIT, WM_RBUTTONDOWN, WM_RBUTTONUP,
-    WM_SETCURSOR, WM_SYSCOMMAND, WM_TIMER, WNDCLASSEXW, WPF_RESTORETOMAXIMIZED,
+    SPI_GETMENUSHOWDELAY, SPI_GETMOUSEHOVERTIME, SPI_GETWHEELSCROLLCHARS, SPI_GETWHEELSCROLLLINES,
+    SW_FORCEMINIMIZE, SW_HIDE, SW_MINIMIZE, SW_SHOWDEFAULT, SW_SHOWMAXIMIZED, SW_SHOWMINIMIZED,
+    SW_SHOWMINNOACTIVE, SW_SHOWNA, SW_SHOWNOACTIVATE, SW_SHOWNORMAL, SWP_FRAMECHANGED,
+    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetCursor, SetMenuDefaultItem, SetTimer,
+    SetWindowLongPtrW, SetWindowPlacement, SetWindowPos, SetWindowTextW, ShowWindow,
+    SystemParametersInfoW, TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenu, TranslateMessage,
+    USER_DEFAULT_SCREEN_DPI, USER_TIMER_MAXIMUM, USER_TIMER_MINIMUM, WINDOWPLACEMENT, WM_CLOSE,
+    WM_DESTROY, WM_DPICHANGED, WM_ENDSESSION, WM_ENTERMENULOOP, WM_ENTERSIZEMOVE, WM_ERASEBKGND,
+    WM_EXITMENULOOP, WM_EXITSIZEMOVE, WM_GETMINMAXINFO, WM_LBUTTONDOWN, WM_LBUTTONUP,
+    WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEMOVE, WM_NCCALCSIZE, WM_NCHITTEST, WM_NCLBUTTONDBLCLK,
+    WM_NCLBUTTONDOWN, WM_NCMBUTTONDBLCLK, WM_NCMBUTTONDOWN, WM_NCMOUSELEAVE, WM_NCMOUSEMOVE,
+    WM_NCRBUTTONDBLCLK, WM_NCRBUTTONDOWN, WM_PAINT, WM_QUERYENDSESSION, WM_QUIT, WM_RBUTTONDOWN,
+    WM_RBUTTONUP, WM_SETCURSOR, WM_SYSCOMMAND, WM_TIMER, WNDCLASSEXW, WPF_RESTORETOMAXIMIZED,
     WS_OVERLAPPEDWINDOW, WindowFromPoint,
 };
 
@@ -87,6 +87,11 @@ const DEFAULT_CARET_TIMEOUT: Duration = Duration::from_secs(5);
 /// it does not say: its default value, which the menus of meiga wait until
 /// the window reads it.
 pub const DEFAULT_MENU_DELAY: Duration = Duration::from_millis(400);
+
+/// How long the pointer stays on a part of a window before Windows says that
+/// it hovers there, if Windows does not say: its default value, which the
+/// tooltips of meiga wait until the window reads it (subphase 8.3).
+pub const DEFAULT_HOVER_TIME: Duration = Duration::from_millis(400);
 
 /// Where the flag of the title bar of meiga ([`WindowOptions::title_bar`])
 /// is, in the extra bytes of each window of the class: the window procedure
@@ -1273,6 +1278,15 @@ fn system_parameter(action: u32) -> Option<u32> {
 /// `SPI_GETMENUSHOWDELAY`, 400 ms if Windows does not say.
 pub fn menu_delay() -> Duration {
     system_parameter(SPI_GETMENUSHOWDELAY).map_or(DEFAULT_MENU_DELAY, |ms| {
+        Duration::from_millis(u64::from(ms))
+    })
+}
+
+/// What the pointer stays on a button of the bar before its tooltip shows:
+/// the hover time of Windows, `SPI_GETMOUSEHOVERTIME`, 400 ms if Windows
+/// does not say.
+pub fn hover_time() -> Duration {
+    system_parameter(SPI_GETMOUSEHOVERTIME).map_or(DEFAULT_HOVER_TIME, |ms| {
         Duration::from_millis(u64::from(ms))
     })
 }
@@ -2927,6 +2941,14 @@ mod tests {
         assert_eq!(timer_millis(Duration::from_micros(33_334)), 34);
         assert_eq!(timer_millis(Duration::from_millis(2)), USER_TIMER_MINIMUM);
         assert_eq!(timer_millis(Duration::MAX), USER_TIMER_MAXIMUM);
+    }
+
+    #[test]
+    fn the_tooltips_wait_for_the_hover_time_of_windows() {
+        // A pause, 400 ms unless the user changed it.
+        let ms = system_parameter(SPI_GETMOUSEHOVERTIME).unwrap();
+        assert!(ms > 0);
+        assert_eq!(hover_time(), Duration::from_millis(u64::from(ms)));
     }
 
     #[test]

@@ -419,13 +419,15 @@ $consoles = 'OpenConsole.exe', 'conhost.exe'
 
 # The menus of this check, as meiga makes them (see crates/meiga/src/tabs.rs):
 # their entries, an item or a separator ('-'); how many cells the longest
-# item has; and whether they leave room for squares of colour and for
-# chevrons. The menu of a group: Rename group, Colour, which opens the
-# submenu of the colours, New tab in group, Collapse group or Expand group,
-# Ungroup and Close group; the longest, New tab in group.
+# item has, and the longest chord of a shortcut, on the right of the items
+# (since subphase 8.3, ADR 0054); and whether they leave room for squares of
+# colour and for chevrons. The menu of a group: Rename group, Colour, which
+# opens the submenu of the colours, New tab in group, Collapse group or
+# Expand group, Ungroup and Close group; the longest, New tab in group.
 $groupMenu = @{
     Entries = 'item', 'item', '-', 'item', 'item', '-', 'item', 'item'
     Columns = 16
+    Shortcuts = 0
     Swatches = $false
     Arrows = $true
 }
@@ -434,16 +436,19 @@ $groupMenu = @{
 $colourMenu = @{
     Entries = @('item') * 8
     Columns = 6
+    Shortcuts = 0
     Swatches = $true
     Arrows = $false
 }
 # The menu of a tab: Rename tab, Duplicate tab, Restart tab, a separator, Add
 # tab to new group, Add tab to group, which opens the submenu of the other
 # groups, Remove from group, another separator, Close tab, Close other tabs
-# and Close tabs to the right; the longest, the last one.
+# and Close tabs to the right; the longest, the last one; and the chords of
+# Rename tab, Duplicate tab and Close tab, Ctrl+Shift+R, D and W.
 $tabMenu = @{
     Entries = 'item', 'item', 'item', '-', 'item', 'item', 'item', '-', 'item', 'item', 'item'
     Columns = 23
+    Shortcuts = 12
     Swatches = $false
     Arrows = $true
 }
@@ -451,6 +456,7 @@ $tabMenu = @{
 $groupList = @{
     Entries = @('item')
     Columns = 3
+    Shortcuts = 0
     Swatches = $true
     Arrows = $false
 }
@@ -921,7 +927,8 @@ function Get-TabRect($Item, $Sizes) {
 # and the space inside it above the first entry; the space between the
 # border and the highlight of an item, and between the highlight and its
 # text, on each side; the height of an item and of a separator; and the
-# room of the squares of colour and of the chevrons.
+# room of the squares of colour and of the chevrons, and the gap before the
+# chords of the shortcuts.
 function Get-MenuSizes {
     $border = Get-Scaled 1
     $gap = Get-Scaled 2
@@ -935,6 +942,7 @@ function Get-MenuSizes {
         Separator = (Get-Scaled 1) + 2 * (Get-Scaled 1)
         Swatches = (Get-Scaled 12) + (Get-Scaled 8)
         Arrows = Get-Scaled 16
+        ShortcutGap = Get-Scaled 24
     }
 }
 
@@ -965,6 +973,7 @@ function Get-MenuRect($Kind, $Anchor) {
     $width = $Kind.Columns * $cell + 2 * ($m.Border + $m.Side + $m.Text)
     if ($Kind.Swatches) { $width += $m.Swatches }
     if ($Kind.Arrows) { $width += $m.Arrows }
+    if ($Kind.Shortcuts) { $width += $Kind.Shortcuts * $cell + $m.ShortcutGap }
     $width = [int][Math]::Min($width, $client.Right)
     $height = 2 * $m.Lead
     foreach ($entry in $Kind.Entries) {

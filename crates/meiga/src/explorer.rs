@@ -91,10 +91,11 @@ use meiga_core::mouse::{Button, Clicks, WheelRows, WheelTurns};
 use meiga_core::profile::Refused;
 use meiga_core::term::History;
 use meiga_core::text::{self, CellChar};
+use meiga_core::theme::{self, Ui};
 use meiga_core::ui::explorer::{Header, Layout, Part, Scroll, wrap};
 use meiga_core::ui::field::Field;
 use meiga_core::wsl::Distribution;
-use meiga_render::{Canvas, Font, FontStyle};
+use meiga_render::{Canvas, Font, FontStyle, Ground};
 use meiga_win::folders::{self, Readings};
 use meiga_win::walk::Searches;
 use meiga_win::window::{CaretSettings, MouseSettings, Waker};
@@ -117,26 +118,24 @@ const READING: Duration = Duration::from_millis(300);
 /// can take longer.
 const FINISH: Duration = Duration::from_secs(1);
 
-/// The colours, until they can be configured (subphase 8.3): the ones of
-/// the menus, with a soft yellow for the folders, as in the Explorer of
-/// Windows, the grey of the titles of the tabs for the files, and for the
-/// letters that match the filter, the blue of the highlight of the lists of
-/// Visual Studio Code.
-const BACKGROUND: Rgb = Rgb::new(0x1c, 0x1f, 0x25);
-const BORDER: Rgb = Rgb::new(0x3a, 0x3f, 0x49);
-const LINE: Rgb = Rgb::new(0x2b, 0x2f, 0x37);
-const HOVERED: Rgb = Rgb::new(0x2b, 0x2f, 0x37);
-const SELECTED: Rgb = Rgb::new(0x37, 0x3c, 0x47);
-const PRESSED: Rgb = Rgb::new(0x3a, 0x3f, 0x49);
-const TEXT: Rgb = Rgb::new(0xd4, 0xd7, 0xdd);
-/// The hidden entries, the folders of the entries found below, what the
-/// panel says instead of the entries, and how many entries match the filter.
-const DIM: Rgb = TEXT.mix(BACKGROUND, 112);
-const FOLDER_ICON: Rgb = Rgb::new(0xdc, 0xb6, 0x7a);
-const FILE_ICON: Rgb = Rgb::new(0x9a, 0xa0, 0xaa);
-const MATCH: Rgb = Rgb::new(0x2a, 0xaa, 0xff);
-/// The letters that match in the hidden entries.
-const DIM_MATCH: Rgb = MATCH.mix(BACKGROUND, 112);
+/// The colours are the ones of the window of the theme ([`Ui`]): the ones
+/// of the menus, with icons in the yellow of the palette for the folders, as
+/// in the Explorer of Windows, and in the grey of the titles of the tabs for
+/// the files, and the letters that match the filter in the accent. The
+/// hidden entries, the folders of the entries found below, what the panel
+/// says instead of the entries, and how many entries match the filter, are
+/// dimmer: their colour this much of the way to the background, out of 255.
+const DIM: u8 = 112;
+
+/// The colour of the dimmer text, with the colours `ui`.
+const fn dim_text(ui: &Ui) -> Rgb {
+    ui.text.mix(ui.surface, DIM)
+}
+
+/// The colour of the letters that match the filter in the hidden entries.
+const fn dim_match(ui: &Ui) -> Rgb {
+    ui.matched.mix(ui.surface, DIM)
+}
 
 /// What the panel says instead of the entries.
 const READING_TEXT: &str = "Reading…";
@@ -540,10 +539,13 @@ pub struct ExplorerView {
     cells: Vec<CellChar>,
     positions: Vec<usize>,
     marked: Vec<bool>,
+    /// The colours of the window, of its theme (ADR 0054).
+    ui: Ui,
 }
 
 impl ExplorerView {
-    /// An explorer whose folders `reader` reads, without the hidden entries.
+    /// An explorer whose folders `reader` reads, without the hidden entries,
+    /// in the colours of the default theme.
     pub fn new(reader: Box<dyn Reader>) -> Self {
         Self {
             explorer: Explorer::new(false),
@@ -562,6 +564,17 @@ impl ExplorerView {
             cells: Vec::new(),
             positions: Vec::new(),
             marked: Vec::new(),
+            ui: theme::DEFAULT.ui,
+        }
+    }
+
+    /// The colours of the window are `ui` from now on: the panel, if it is
+    /// open, is drawn again.
+    pub fn set_ui(&mut self, ui: Ui) {
+        if mem::replace(&mut self.ui, ui) != ui
+            && let Some(panel) = self.open.as_ref().map(|open| open.layout.panel())
+        {
+            self.damage(panel);
         }
     }
 
@@ -1174,8 +1187,10 @@ impl ExplorerView {
             cells,
             positions,
             marked,
+            ui,
             ..
         } = self;
+        let ui = &*ui;
         let Some(open) = open else {
             return;
         };
@@ -1190,23 +1205,23 @@ impl ExplorerView {
                 right: border.left,
                 ..panel
             },
-            BACKGROUND,
+            ui.surface,
         );
-        canvas.fill(border, BORDER);
-        draw_header(canvas, font, open, cells);
-        canvas.fill(layout.line(), LINE);
+        canvas.fill(border, ui.border);
+        draw_header(canvas, font, open, cells, ui);
+        canvas.fill(layout.line(), ui.line);
         if layout.is_filtering() {
-            draw_filter(canvas, font, open, cells);
-            canvas.fill(layout.filter_line(), LINE);
+            draw_filter(canvas, font, open, cells, ui);
+            canvas.fill(layout.filter_line(), ui.line);
         }
         if let Some(why) = open.note {
-            draw_note(canvas, font, layout, why, cells);
+            draw_note(canvas, font, layout, why, cells, ui);
         }
         let message = if *waiting {
             Some(READING_TEXT)
         } else if *fresh {
             // Nothing yet of the folder where it opened.
-            return open.bar.draw(canvas, BACKGROUND);
+            return open.bar.draw(canvas, Ground::Flat(ui.surface), ui);
         } else if let Some(failure) = explorer.failure() {
             Some(failure)
         } else if explorer.listing().is_some() && explorer.total() == 0 {
@@ -1222,7 +1237,7 @@ impl ExplorerView {
             None
         };
         if let Some(message) = message {
-            draw_message(canvas, font, layout, message, cells);
+            draw_message(canvas, font, layout, message, cells, ui);
         } else {
             let this_pc = explorer.folder() == Some(THIS_PC);
             let columns = layout.name_columns();
@@ -1240,11 +1255,11 @@ impl ExplorerView {
                     break;
                 };
                 let background = if explorer.selected() == Some(index) {
-                    SELECTED
+                    ui.selected
                 } else if open.hovered == Some(Part::Entry(index)) {
-                    HOVERED
+                    ui.highlight
                 } else {
-                    BACKGROUND
+                    ui.surface
                 };
                 let mut canvas = canvas.clipped(row);
                 canvas.fill(row, background);
@@ -1254,6 +1269,7 @@ impl ExplorerView {
                     entry.kind,
                     this_pc,
                     background,
+                    ui,
                 );
                 let room = layout.name(place);
                 text::fit(entry.name, columns, cells);
@@ -1269,9 +1285,9 @@ impl ExplorerView {
                     );
                 }
                 let (color, highlight) = if entry.kind.hidden {
-                    (DIM, DIM_MATCH)
+                    (dim_text(ui), dim_match(ui))
                 } else {
-                    (TEXT, MATCH)
+                    (ui.text, ui.matched)
                 };
                 draw_marked(
                     &mut canvas,
@@ -1292,11 +1308,11 @@ impl ExplorerView {
                         left: i32::try_from(left).unwrap_or(room.right),
                         ..room
                     };
-                    draw_text(&mut canvas, font, folder, cells, DIM, background);
+                    draw_text(&mut canvas, font, folder, cells, dim_text(ui), background);
                 }
             }
         }
-        open.bar.draw(canvas, BACKGROUND);
+        open.bar.draw(canvas, Ground::Flat(ui.surface), ui);
     }
 
     /// Cancels the readings and the search, and waits a second at most for
@@ -1875,30 +1891,36 @@ fn push_damage(damage: &mut Vec<Rect>, area: Rect) {
 
 /// Draws the header of `open`: This PC, and the path, with This PC or the
 /// part of the path that the pointer highlights or presses.
-fn draw_header(canvas: &mut Canvas<'_>, font: &mut Font, open: &Open, cells: &mut Vec<CellChar>) {
+fn draw_header(
+    canvas: &mut Canvas<'_>,
+    font: &mut Font,
+    open: &Open,
+    cells: &mut Vec<CellChar>,
+    ui: &Ui,
+) {
     let layout = &open.layout;
     let this_pc = match (open.hovered, open.pressed) {
-        (Some(Part::ThisPc), Some(Pressed::ThisPc)) => PRESSED,
-        (Some(Part::ThisPc), None) => HOVERED,
-        _ => BACKGROUND,
+        (Some(Part::ThisPc), Some(Pressed::ThisPc)) => ui.pressed,
+        (Some(Part::ThisPc), None) => ui.highlight,
+        _ => ui.surface,
     };
-    if this_pc != BACKGROUND {
+    if this_pc != ui.surface {
         canvas.fill(layout.this_pc_highlight(), this_pc);
     }
-    draw_icon(canvas, layout.this_pc(), Kind::default(), true, this_pc);
+    draw_icon(canvas, layout.this_pc(), Kind::default(), true, this_pc, ui);
     let room = layout.header_text();
     let highlighted = match (open.hovered, open.pressed) {
         (Some(Part::Crumb(index)), Some(Pressed::Crumb(pressed))) if index == pressed => {
-            Some((index, PRESSED))
+            Some((index, ui.pressed))
         }
-        (Some(Part::Crumb(index)), None) => Some((index, HOVERED)),
+        (Some(Part::Crumb(index)), None) => Some((index, ui.highlight)),
         _ => None,
     };
     let crumb =
         highlighted.and_then(|(index, color)| Some((open.header.crumbs.get(index)?, color)));
     cells.clear();
     cells.extend_from_slice(&open.header.cells);
-    draw_text(canvas, font, room, cells, TEXT, BACKGROUND);
+    draw_text(canvas, font, room, cells, ui.text, ui.surface);
     let Some((crumb, color)) = crumb else {
         return;
     };
@@ -1911,7 +1933,7 @@ fn draw_header(canvas: &mut Canvas<'_>, font: &mut Font, open: &Open, cells: &mu
         font,
         room,
         cells,
-        TEXT,
+        ui.text,
         color,
     );
 }
@@ -1923,6 +1945,7 @@ fn draw_message(
     layout: &Layout,
     message: &str,
     cells: &mut Vec<CellChar>,
+    ui: &Ui,
 ) {
     let left = layout.icon(0).left;
     let right = layout.name(0).right;
@@ -1935,7 +1958,7 @@ fn draw_message(
         }
         cells.clear();
         cells.extend(text::cells(line));
-        draw_text(canvas, font, room, cells, DIM, BACKGROUND);
+        draw_text(canvas, font, room, cells, dim_text(ui), ui.surface);
     }
 }
 
@@ -1947,8 +1970,9 @@ fn draw_note(
     layout: &Layout,
     why: Cannot,
     cells: &mut Vec<CellChar>,
+    ui: &Ui,
 ) {
-    canvas.fill(layout.note_line(), LINE);
+    canvas.fill(layout.note_line(), ui.line);
     for (place, line) in wrap(why.text(), layout.note_columns())
         .into_iter()
         .enumerate()
@@ -1956,7 +1980,7 @@ fn draw_note(
         let room = layout.note_text(place).intersection(layout.note());
         cells.clear();
         cells.extend(text::cells(line));
-        draw_text(canvas, font, room, cells, TEXT, BACKGROUND);
+        draw_text(canvas, font, room, cells, ui.text, ui.surface);
     }
 }
 
@@ -2021,16 +2045,22 @@ fn draw_marked(
 /// Draws the row of the filter of `open`: the magnifying glass, the filter
 /// with its caret, if it is shown, and on the right, how many entries match
 /// it.
-fn draw_filter(canvas: &mut Canvas<'_>, font: &mut Font, open: &Open, cells: &mut Vec<CellChar>) {
+fn draw_filter(
+    canvas: &mut Canvas<'_>,
+    font: &mut Font,
+    open: &Open,
+    cells: &mut Vec<CellChar>,
+    ui: &Ui,
+) {
     let layout = &open.layout;
     let row = layout.filter();
     if !canvas.clip().intersects(row) {
         return;
     }
-    draw_glass(canvas, layout.filter_icon(), FILE_ICON);
+    draw_glass(canvas, layout.filter_icon(), ui.file);
     let room = layout.filter_text();
     let shown = open.field.show(cells);
-    draw_text(canvas, font, room, cells, TEXT, BACKGROUND);
+    draw_text(canvas, font, room, cells, ui.text, ui.surface);
     let cell = layout.cell();
     if open.caret_shown {
         // On the left side of its cell, as high as the text.
@@ -2043,7 +2073,7 @@ fn draw_filter(canvas: &mut Canvas<'_>, font: &mut Font, open: &Open, cells: &mu
             left.saturating_add(i32::try_from(open.thickness).unwrap_or(1)),
             top.saturating_add(i32::try_from(cell.height).unwrap_or(0)),
         );
-        canvas.fill(caret.intersection(row), TEXT);
+        canvas.fill(caret.intersection(row), ui.text);
     }
     if !open.count.is_empty() {
         cells.clear();
@@ -2054,7 +2084,7 @@ fn draw_filter(canvas: &mut Canvas<'_>, font: &mut Font, open: &Open, cells: &mu
             left: i32::try_from(left).unwrap_or(room.left),
             ..room
         };
-        draw_text(canvas, font, count, cells, DIM, BACKGROUND);
+        draw_text(canvas, font, count, cells, dim_text(ui), ui.surface);
     }
 }
 
@@ -2093,7 +2123,14 @@ fn draw_glass(canvas: &mut Canvas<'_>, icon: Rect, color: Rgb) {
 /// Draws the icon of an entry of `kind` in the square `icon`, on
 /// `background`: a drive in This PC, and otherwise a folder or a page, with
 /// an arrow for a link, dimmer if it is hidden.
-fn draw_icon(canvas: &mut Canvas<'_>, icon: Rect, kind: Kind, this_pc: bool, background: Rgb) {
+fn draw_icon(
+    canvas: &mut Canvas<'_>,
+    icon: Rect,
+    kind: Kind,
+    this_pc: bool,
+    background: Rgb,
+    ui: &Ui,
+) {
     // An icon is a few dozen pixels.
     let side = icon.width() as i32;
     let stroke = (side / 16).max(1);
@@ -2115,17 +2152,17 @@ fn draw_icon(canvas: &mut Canvas<'_>, icon: Rect, kind: Kind, this_pc: bool, bac
     };
     if this_pc {
         // A drive: a flat box, with a light on its right.
-        let color = dim(FILE_ICON);
+        let color = dim(ui.file);
         canvas.outline(rect(1, 4, 15, 12), stroke as u32, color);
         canvas.fill(rect(11, 7, 13, 9), color);
     } else if kind.folder {
         // A folder: a tab on the top left, and the body.
-        let color = dim(FOLDER_ICON);
+        let color = dim(ui.folder);
         canvas.fill(rect(1, 2, 7, 4), color);
         canvas.fill(rect(1, 4, 15, 14), color);
     } else {
         // A page, with its top right corner folded.
-        let color = dim(FILE_ICON);
+        let color = dim(ui.file);
         let page = rect(3, 1, 13, 15);
         let fold = at(4);
         canvas.fill(
@@ -2162,7 +2199,7 @@ fn draw_icon(canvas: &mut Canvas<'_>, icon: Rect, kind: Kind, this_pc: bool, bac
     }
     if kind.link {
         // An arrow up and to the right, in a box on the bottom left corner.
-        let color = dim(TEXT);
+        let color = dim(ui.text);
         let arrow = rect(0, 8, 8, 16);
         canvas.fill(arrow, background);
         canvas.outline(arrow, stroke as u32, color);

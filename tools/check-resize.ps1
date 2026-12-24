@@ -10,7 +10,8 @@ the ones of the user. The window does not need the focus.
 1. Resizing. The script writes lines of many lengths, which wrap. The check
    makes the window narrower and shorter, wider, and narrower and taller.
    Each time, the program has to get the grid that fills the window without
-   the tab bar and the strip of the scroll bar, and the screen of meiga has
+   the tab bar, the margins of meiga and the strip of the scroll bar, and
+   the screen of meiga has
    to show the same rows as the buffer of the console, which ConPTY reflows
    too: the check selects the whole screen, and compares the text that
    reaches the clipboard with the rows that the script reads from the
@@ -674,17 +675,19 @@ function Get-Band([uint32]$Dpi) {
 # The size of the cells, from the first size of the grid that the script
 # wrote, below the tab bar: the band where the window is resized, and a row
 # 32 pixels high at a scale of 100 %; on the right of the grid goes the
-# strip of the scroll bar, 12 pixels. The script asked the terminal for the
-# size in pixels of its text area, which meiga gives: the grid times the
-# cells. The console of Windows swallows that question, and the client area
-# does not tell the cells exactly: the grid fills it below the bar, but for
-# the strip and less than a cell, which can be most of one. Then the check
-# stops: with that console, the history also starts with a blank row, which
-# the steps of the history do not expect.
+# strip of the scroll bar, 12 pixels, and on its left, above it and below it,
+# the margins of meiga, 8 pixels (ADR 0054). The script asked the terminal
+# for the size in pixels of its text area, which meiga gives: the grid times
+# the cells. The console of Windows swallows that question, and the client
+# area does not tell the cells exactly: the grid fills it below the bar, but
+# for the strip, the margins and less than a cell, which can be most of one.
+# Then the check stops: with that console, the history also starts with a
+# blank row, which the steps of the history do not expect.
 function Measure-Cells {
     $size = @(Get-Lines)[0] -split ' '
     $dpi = $api::GetDpiForWindow($window)
     $script:strip = [Math]::Max(1, [Math]::Floor((12 * $dpi + 48) / 96))
+    $script:margin = [Math]::Floor((8 * $dpi + 48) / 96)
     $script:bar = (Get-Band $dpi) + [Math]::Max(1, [Math]::Floor((32 * $dpi + 48) / 96))
     if ($size.Count -lt 5) {
         throw 'The terminal did not tell the size of its text area in pixels: the console of the tab is the one of Windows, which swallows the question, and this check needs the ConPTY of meiga. tools\package.ps1 copies it next to meiga.exe.'
@@ -709,8 +712,8 @@ function Resize-Window([int]$Columns, [int]$Rows) {
     $client = Get-Client
     $outer = [Meiga.Tools.ResizeCheck+RECT]::new()
     $null = $api::GetWindowRect($window, [ref]$outer)
-    $width = $Columns * $cell.Width + $strip + [Math]::Floor($cell.Width / 2) + ($outer.Right - $outer.Left - $client.Right)
-    $height = $Rows * $cell.Height + $bar + [Math]::Floor($cell.Height / 2) + ($outer.Bottom - $outer.Top - $client.Bottom)
+    $width = $Columns * $cell.Width + $margin + $strip + [Math]::Floor($cell.Width / 2) + ($outer.Right - $outer.Left - $client.Right)
+    $height = $Rows * $cell.Height + $bar + 2 * $margin + [Math]::Floor($cell.Height / 2) + ($outer.Bottom - $outer.Top - $client.Bottom)
     if (-not $api::SetWindowPos($window, [IntPtr]::Zero, 0, 0, $width, $height, $SWP_NOMOVE -bor $SWP_NOZORDER -bor $SWP_NOACTIVATE)) {
         throw "SetWindowPos failed: error $([Runtime.InteropServices.Marshal]::GetLastWin32Error())."
     }
@@ -747,13 +750,13 @@ function Close-Dialog([int]$Button) {
 # A pixel of a cell: near its left edge, near its right edge, or in its
 # middle.
 function Get-X([int]$Column, [string]$Side = 'Middle') {
-    switch ($Side) {
-        'Left' { $Column * $cell.Width + 1 }
-        'Right' { ($Column + 1) * $cell.Width - 2 }
-        default { $Column * $cell.Width + [Math]::Floor($cell.Width / 2) }
-    }
+    $margin + $(switch ($Side) {
+            'Left' { $Column * $cell.Width + 1 }
+            'Right' { ($Column + 1) * $cell.Width - 2 }
+            default { $Column * $cell.Width + [Math]::Floor($cell.Width / 2) }
+        })
 }
-function Get-Y([int]$Row) { $bar + $Row * $cell.Height + [Math]::Floor($cell.Height / 2) }
+function Get-Y([int]$Row) { $bar + $margin + $Row * $cell.Height + [Math]::Floor($cell.Height / 2) }
 
 # Posts messages to the window at once: see PostAll.
 function Send-Messages([long[]]$Messages) {
@@ -824,7 +827,7 @@ function Send-ProgramKey([string]$Key) {
 function Copy-Cells([int]$FromColumn, [int]$FromRow, [int]$ToColumn, [int]$ToRow, [string]$What) {
     Wait-For { $api::ClearClipboard() } { 'Could not empty the clipboard.' }
     $script:presses++
-    $from = $bar + $(if ($presses % 2) { $FromRow * $cell.Height + 2 } else { ($FromRow + 1) * $cell.Height - 3 })
+    $from = $bar + $margin + $(if ($presses % 2) { $FromRow * $cell.Height + 2 } else { ($FromRow + 1) * $cell.Height - 3 })
     $x = Get-X $ToColumn 'Right'
     $y = Get-Y $ToRow
     Send-Messages @(
@@ -988,12 +991,13 @@ $grid = $null
 $cell = $null
 $presses = 0
 $strip = 0
+$margin = 0
 $bar = 0
 $passed = $false
 try {
     Start-Meiga
     Connect-Keyboard
-    Write-Host "The cells have $($cell.Width) x $($cell.Height) pixels, and the strip of the scroll bar $strip."
+    Write-Host "The cells have $($cell.Width) x $($cell.Height) pixels, the strip of the scroll bar $strip, and the margins $margin."
 
     # 1. Resizing.
     Set-Grid 70 20 'The first size'

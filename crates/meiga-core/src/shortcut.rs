@@ -38,11 +38,13 @@ const VK_UP: u16 = 0x26;
 const VK_DOWN: u16 = 0x28;
 const VK_APPS: u16 = 0x5d;
 const VK_NUMPAD0: u16 = 0x60;
+const VK_NUMPAD9: u16 = 0x69;
 const VK_ADD: u16 = 0x6b;
 const VK_SUBTRACT: u16 = 0x6d;
 const VK_F1: u16 = 0x70;
 const VK_F4: u16 = 0x73;
 const VK_F10: u16 = 0x79;
+const VK_F24: u16 = 0x87;
 const VK_OEM_PLUS: u16 = 0xbb;
 const VK_OEM_MINUS: u16 = 0xbd;
 
@@ -161,6 +163,65 @@ impl Chord {
             return Err(ChordError::ForWindows);
         }
         Ok(Self::new(modifiers, key))
+    }
+}
+
+/// The names with which a chord shows the keys that are not a letter, a
+/// digit, a function key nor a digit of the numeric keypad.
+const SHOWN: [(u16, &str); 25] = [
+    (0x0d, "Enter"),
+    (VK_TAB, "Tab"),
+    (VK_SPACE, "Space"),
+    (0x08, "Backspace"),
+    (VK_APPS, "Menu"),
+    (0x2d, "Insert"),
+    (0x2e, "Delete"),
+    (VK_HOME, "Home"),
+    (VK_END, "End"),
+    (VK_NEXT, "PgDn"),
+    (VK_PRIOR, "PgUp"),
+    (0x1b, "Esc"),
+    (0x25, "Left"),
+    (0x27, "Right"),
+    (VK_UP, "Up"),
+    (VK_DOWN, "Down"),
+    (VK_ADD, "Num +"),
+    (VK_SUBTRACT, "Num -"),
+    (0x6a, "Num *"),
+    (0x6f, "Num /"),
+    (0x6e, "Num ."),
+    (VK_OEM_PLUS, "Plus"),
+    (0xbc, "Comma"),
+    (VK_OEM_MINUS, "Minus"),
+    (0xbe, "Period"),
+];
+
+impl fmt::Display for Chord {
+    /// The chord as Windows Terminal shows it in its menus: its modifier
+    /// keys, Ctrl, Shift and Alt in that order (`_FormatOverrideShortcutText`
+    /// in `TerminalPage.cpp` of v1.25.3131.0), and its key, joined with `+`,
+    /// as `Ctrl+Shift+T`. A key that no chord of `config.toml` can have
+    /// shows its virtual-key code.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        for (modifier, name) in [
+            (Self::CTRL, "Ctrl"),
+            (Self::SHIFT, "Shift"),
+            (Self::ALT, "Alt"),
+        ] {
+            if self.modifiers & modifier != 0 {
+                write!(f, "{name}+")?;
+            }
+        }
+        match self.key {
+            // A letter or a digit, whose code is its capital in ASCII.
+            key @ (0x30..=0x39 | 0x41..=0x5a) => write!(f, "{}", char::from(key as u8)),
+            key @ VK_F1..=VK_F24 => write!(f, "F{}", key - VK_F1 + 1),
+            key @ VK_NUMPAD0..=VK_NUMPAD9 => write!(f, "Num {}", key - VK_NUMPAD0),
+            key => match SHOWN.iter().find(|&&(code, _)| code == key) {
+                Some((_, name)) => f.write_str(name),
+                None => write!(f, "{key:#04x}"),
+            },
+        }
     }
 }
 
@@ -440,6 +501,17 @@ impl Shortcuts {
     pub fn list(&self) -> &[(Chord, Action)] {
         &self.list
     }
+
+    /// The first chord that does `action`, if one does: the one that the
+    /// menus and the tooltips show. The chords of meiga go first, unless
+    /// `config.toml` freed them or gave them another action; then the ones
+    /// of the file, in its order.
+    pub fn chord_of(&self, action: Action) -> Option<Chord> {
+        self.list
+            .iter()
+            .find(|&&(_, known)| known == action)
+            .map(|&(chord, _)| chord)
+    }
 }
 
 /// The shortcuts of meiga: the ones of Windows Terminal for the tabs, the
@@ -545,6 +617,29 @@ mod tests {
         for (name, code) in NAMES {
             assert_eq!(chord(&name.to_ascii_uppercase()), Chord::new(0, code));
         }
+    }
+
+    #[test]
+    fn chords_show_as_in_the_menus_of_windows_terminal() {
+        let shown = |text: &str| chord(text).to_string();
+        // The modifier keys in the same order, whatever the text says.
+        assert_eq!(shown("shift+ctrl+t"), "Ctrl+Shift+T");
+        assert_eq!(shown("shift+alt+ctrl+w"), "Ctrl+Shift+Alt+W");
+        assert_eq!(shown("ctrl+shift+1"), "Ctrl+Shift+1");
+        assert_eq!(shown("ctrl+shift+space"), "Ctrl+Shift+Space");
+        assert_eq!(shown("f1"), "F1");
+        assert_eq!(shown("alt+f24"), "Alt+F24");
+        assert_eq!(shown("ctrl+numpad_0"), "Ctrl+Num 0");
+        assert_eq!(shown("numpad9"), "Num 9");
+        assert_eq!(shown("ctrl+plus"), "Ctrl+Plus");
+        assert_eq!(shown("ctrl+numpad_add"), "Ctrl+Num +");
+        assert_eq!(shown("shift+pgup"), "Shift+PgUp");
+        assert_eq!(shown("app"), "Menu");
+        // Each name, and a code that no name has.
+        for (name, code) in NAMES {
+            assert!(SHOWN.iter().any(|&(shown, _)| shown == code), "{name}");
+        }
+        assert_eq!(Chord::new(CTRL, 0xe2).to_string(), "Ctrl+0xe2");
     }
 
     #[test]
@@ -705,6 +800,53 @@ mod tests {
         assert_eq!(action("ctrl+shift+w"), Some(Action::CloseOtherTabs));
         assert_eq!(action("ctrl+alt+x"), None);
         assert_eq!(shortcuts.list().len(), Shortcuts::default().list().len());
+    }
+
+    #[test]
+    fn the_menus_show_the_first_chord_of_an_action() {
+        let defaults = Shortcuts::default();
+        let shown = |shortcuts: &Shortcuts, action| {
+            shortcuts.chord_of(action).map(|chord| chord.to_string())
+        };
+        assert_eq!(
+            shown(&defaults, Action::CloseTab).as_deref(),
+            Some("Ctrl+Shift+W")
+        );
+        assert_eq!(
+            shown(&defaults, Action::RenameTab).as_deref(),
+            Some("Ctrl+Shift+R")
+        );
+        assert_eq!(
+            shown(&defaults, Action::Profile(8)).as_deref(),
+            Some("Ctrl+Shift+9")
+        );
+        assert_eq!(shown(&defaults, Action::Copy).as_deref(), Some("Ctrl+C"));
+        assert_eq!(defaults.chord_of(Action::CloseOtherTabs), None);
+        // A chord of the file after the ones of meiga; and the ones that it
+        // frees, or gives to another action, no longer show.
+        let entry = |text, action| Entry {
+            chord: chord(text),
+            action,
+        };
+        let shortcuts = Shortcuts::new(&[
+            entry("ctrl+alt+t", Some(Action::NewTab)),
+            entry("ctrl+shift+w", None),
+            entry("ctrl+w", Some(Action::CloseTab)),
+            entry("ctrl+shift+r", Some(Action::CloseOtherTabs)),
+        ]);
+        assert_eq!(
+            shown(&shortcuts, Action::NewTab).as_deref(),
+            Some("Ctrl+Shift+T")
+        );
+        assert_eq!(
+            shown(&shortcuts, Action::CloseTab).as_deref(),
+            Some("Ctrl+W")
+        );
+        assert_eq!(
+            shown(&shortcuts, Action::CloseOtherTabs).as_deref(),
+            Some("Ctrl+Shift+R")
+        );
+        assert_eq!(shortcuts.chord_of(Action::RenameTab), None);
     }
 
     #[test]

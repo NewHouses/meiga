@@ -1,14 +1,14 @@
 # Código › `meiga-render`
 
-> Estado: subfase 8.2. Contén o *framebuffer*, o lenzo co que se debuxa nel e a súa presentación na xanela con GDI, e o texto: as fontes con DirectWrite, a forma dos grafemas, as cachés de glifos, en grises e en cor, os caracteres de caixa, os bloques e os de powerline, que debuxa por si mesmo, e a mestura co fondo. Na 1.6 chegaron ao texto a negra, a cursiva e a posición do subliñado e do riscado; o resto non cambiou desde a 1.3. Na 1.7 non cambiou o código: só as marcas, que agora se activan cunha opción. Desde entón tampouco: no M1, só a explicación de `windows-core`, que ten que ser a versión do crate `windows`, e na 2.1 e na 2.2, nada. Na 2.3 chegaron as rexións do lenzo (`Canvas::region`), coas súas propias coordenadas: o programa debuxa o terminal nunha delas, debaixo da barra de tabs. Desde entón, ata a 6.1, nada. Na 6.2 chegou [`Canvas::fill_rounded`](#fill_rounded), que enche un rectángulo coas esquinas redondas e suavizadas, coas súas dúas probas: a barra de tabs debuxa con el as etiquetas dos grupos e os contadores das tabs que oculta un grupo pregado. Desde entón, ata a 7.3, só cambiou un comentario: o de `FontSystem` nomea `Typeface` sen ligalo, porque é privado, e a documentación xerada non o ten. Na 8.1, os grafemas e os emoji en cor ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md)): cada cela debuxa o grafema enteiro que lle dá o terminal, e non só un carácter. [`Typeface::shape`](#a-forma-dun-grafema-shape-scripts-e-run) dálle forma con DirectWrite: o *fallback* do sistema escolle a fonte de cada anaco, cun VS16 primeiro a dos emoji, e o analizador do texto, `IDWriteTextAnalyzer`, os seus glifos e onde vai cada un. Os glifos doutra fonte que non caben na súa caixa, coma ⚠ nunha cela, redúcense ata caber ([`place`](#rasterizar-rasterize-box_size-place-e-ink)); e un grafema en dúas celas cuxa fonte ten cor, coma os emoji de Segoe UI Emoji, rasterízase nas súas cores, coas capas que dá `TranslateColorGlyphRun`, sen Direct2D ([`rasterize_colour`](#a-cor-rasterize_colour-e-paint_layers)). A caché de glifos é xenérica no píxel, coa clave de 64 bits do número do grafema ([`GlyphCache`](#glyphcache)), e [`Font`](#font-e-blending) ten dúas: a dos glifos de texto, en grises, e a dos glifos de cor, con catro bytes por píxel, que o lenzo pon sobre o que ten ([`draw_colour`](#draw_colour-e-draw_glyph)). Chegaron dezanove probas: once en `dwrite.rs`, tres en `canvas.rs`, dúas en `glyphs.rs` e tres en `text.rs`, así que o crate ten 57, e 38 ata a 7.3. Seis delas, cinco en `dwrite.rs` e unha en `canvas.rs`, desde `998c307`: `cargo mutants --in-diff`, co código de `27263d2`, deixou 88 mutantes que ningunha proba collía, moitos equivalentes, e estas collen os que cambian o que meiga debuxa ou garda ([Tecnoloxías › A cobertura e os mutantes](../tecnoloxias.md#64-a-cobertura-e-os-mutantes)). Desde ese commit, tres das de antes miran tamén máis: o centro dun emoji en cor e unha caixa máis pequena ca as súas celas, o `#` de Segoe UI Emoji, que non ten cor, e a metade do glifo que garda cada cela dun carácter ancho. Na 8.2, os caracteres de caixa, os bloques e powerline, debuxados por meiga ([ADR 0053](../adr/0053-os-caracteres-de-caixa-debuxados-por-meiga.md)): os 324 de U+2500–259F, U+E0B0–E0BF e U+1FB00–1FB94, todos menos U+1FB93, que Unicode non asignou, debúxaos o módulo novo, [`builtin`](#cratesmeiga-rendersrcbuiltinrs), sempre, coas formas do Windows Terminal, traducidas a Rust ([`builtin/tables.rs`](#cratesmeiga-rendersrcbuiltintablesrs)), e un rasterizador propio, na CPU: as liñas e os rectángulos, nítidos, en píxeles enteiros, coa liña fina dun sexto do ancho da cela, coma alí; os polígonos, as diagonais e os triángulos, coa área exacta de cada píxel; e os arcos e os semicírculos, con 8 × 8 mostras por píxel, cos arcos rematados rectos no bordo da cela, unha desviación do Windows Terminal. Así enchen as súas celas e xúntanse cos veciños sen ocos, e os de powerline, que Cascadia Mono non ten, vense. [`Font`](#font-e-blending) debuxa unha cela cun deles, só, desde unha caché propia, con sitio para todos, igual en todos os estilos, e mestúrao co fondo en lineal, coma o Windows Terminal (`LINEAR`), cunha táboa de tons propia; desde `d6b4173`, cada táboa, a do texto e a lineal, só se calcula se a fila ten un glifo dese tipo, e [`Shades::new`](#blending-e-shades), co gamma 1, mestura sen as potencias; e desde `dad7b58`, cada cela busca o seu glifo de texto antes de mirar se meiga debuxa o seu carácter, para que o texto se debuxe tan rápido coma antes. Chegaron trinta e unha probas: vinte e tres en [`builtin/tests.rs`](#cratesmeiga-rendersrcbuiltintestsrs), sete en `text.rs` e unha en `canvas.rs`, así que o crate ten 88, e 57 ata a 8.1.
+> Estado: subfase 8.3. Contén o *framebuffer*, o lenzo co que se debuxa nel e a súa presentación na xanela con GDI, e o texto: as fontes con DirectWrite, a forma dos grafemas, as cachés de glifos, en grises e en cor, os caracteres de caixa, os bloques e os de powerline, que debuxa por si mesmo, e a mestura co fondo, liso ou cunha cor por cada fila de píxeles. Na 1.6 chegaron ao texto a negra, a cursiva e a posición do subliñado e do riscado; o resto non cambiou desde a 1.3. Na 1.7 non cambiou o código: só as marcas, que agora se activan cunha opción. Desde entón tampouco: no M1, só a explicación de `windows-core`, que ten que ser a versión do crate `windows`, e na 2.1 e na 2.2, nada. Na 2.3 chegaron as rexións do lenzo (`Canvas::region`), coas súas propias coordenadas: o programa debuxa o terminal nunha delas, debaixo da barra de tabs. Desde entón, ata a 6.1, nada. Na 6.2 chegou [`Canvas::fill_rounded`](#fill_rounded), que enche un rectángulo coas esquinas redondas e suavizadas, coas súas dúas probas: a barra de tabs debuxa con el as etiquetas dos grupos e os contadores das tabs que oculta un grupo pregado. Desde entón, ata a 7.3, só cambiou un comentario: o de `FontSystem` nomea `Typeface` sen ligalo, porque é privado, e a documentación xerada non o ten. Na 8.1, os grafemas e os emoji en cor ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md)): cada cela debuxa o grafema enteiro que lle dá o terminal, e non só un carácter. [`Typeface::shape`](#a-forma-dun-grafema-shape-scripts-e-run) dálle forma con DirectWrite: o *fallback* do sistema escolle a fonte de cada anaco, cun VS16 primeiro a dos emoji, e o analizador do texto, `IDWriteTextAnalyzer`, os seus glifos e onde vai cada un. Os glifos doutra fonte que non caben na súa caixa, coma ⚠ nunha cela, redúcense ata caber ([`place`](#rasterizar-rasterize-box_size-place-e-ink)); e un grafema en dúas celas cuxa fonte ten cor, coma os emoji de Segoe UI Emoji, rasterízase nas súas cores, coas capas que dá `TranslateColorGlyphRun`, sen Direct2D ([`rasterize_colour`](#a-cor-rasterize_colour-e-paint_layers)). A caché de glifos é xenérica no píxel, coa clave de 64 bits do número do grafema ([`GlyphCache`](#glyphcache)), e [`Font`](#font-e-blending) ten dúas: a dos glifos de texto, en grises, e a dos glifos de cor, con catro bytes por píxel, que o lenzo pon sobre o que ten ([`draw_colour`](#draw_colour-e-draw_glyph)). Chegaron dezanove probas: once en `dwrite.rs`, tres en `canvas.rs`, dúas en `glyphs.rs` e tres en `text.rs`, así que o crate ten 57, e 38 ata a 7.3. Seis delas, cinco en `dwrite.rs` e unha en `canvas.rs`, desde `998c307`: `cargo mutants --in-diff`, co código de `27263d2`, deixou 88 mutantes que ningunha proba collía, moitos equivalentes, e estas collen os que cambian o que meiga debuxa ou garda ([Tecnoloxías › A cobertura e os mutantes](../tecnoloxias.md#64-a-cobertura-e-os-mutantes)). Desde ese commit, tres das de antes miran tamén máis: o centro dun emoji en cor e unha caixa máis pequena ca as súas celas, o `#` de Segoe UI Emoji, que non ten cor, e a metade do glifo que garda cada cela dun carácter ancho. Na 8.2, os caracteres de caixa, os bloques e powerline, debuxados por meiga ([ADR 0053](../adr/0053-os-caracteres-de-caixa-debuxados-por-meiga.md)): os 324 de U+2500–259F, U+E0B0–E0BF e U+1FB00–1FB94, todos menos U+1FB93, que Unicode non asignou, debúxaos o módulo novo, [`builtin`](#cratesmeiga-rendersrcbuiltinrs), sempre, coas formas do Windows Terminal, traducidas a Rust ([`builtin/tables.rs`](#cratesmeiga-rendersrcbuiltintablesrs)), e un rasterizador propio, na CPU: as liñas e os rectángulos, nítidos, en píxeles enteiros, coa liña fina dun sexto do ancho da cela, coma alí; os polígonos, as diagonais e os triángulos, coa área exacta de cada píxel; e os arcos e os semicírculos, con 8 × 8 mostras por píxel, cos arcos rematados rectos no bordo da cela, unha desviación do Windows Terminal. Así enchen as súas celas e xúntanse cos veciños sen ocos, e os de powerline, que Cascadia Mono non ten, vense. [`Font`](#font-e-blending) debuxa unha cela cun deles, só, desde unha caché propia, con sitio para todos, igual en todos os estilos, e mestúrao co fondo en lineal, coma o Windows Terminal (`LINEAR`), cunha táboa de tons propia; desde `d6b4173`, cada táboa, a do texto e a lineal, só se calcula se a fila ten un glifo dese tipo, e [`Shades::new`](#blending-e-shades), co gamma 1, mestura sen as potencias; e desde `dad7b58`, cada cela busca o seu glifo de texto antes de mirar se meiga debuxa o seu carácter, para que o texto se debuxe tan rápido coma antes. Chegaron trinta e unha probas: vinte e tres en [`builtin/tests.rs`](#cratesmeiga-rendersrcbuiltintestsrs), sete en `text.rs` e unha en `canvas.rs`, así que o crate ten 88, e 57 ata a 8.1. Na 8.3, os temas e a aparencia ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md)): a mestura do texto, que era sempre `BLENDING`, é de cada fonte, que a cambia con [`Font::set_blending`](#font-e-blending), e o programa dálle a todo o texto a gamma e o contraste de `[appearance]`, en `config.toml`. O fondo dun debuxo pode ter unha cor por cada fila de píxeles, coma o degradado dos temas ([`Ground`](#ground)): [`Canvas::fill_ground`](#canvas) éncheo, e [`Font::draw_on`](#font-e-blending) debuxa o texto sobre el, mesturado coa cor da súa fila, sen as táboas de tons dos pares de cores, cun [`Mixer`](#mixer-e-ink), que garda as potencias da gamma en dúas táboas, unha para cada valor dunha canle e outra para cada luz, indexada polos bits dun `f32`, e dá as cores das táboas de tons cun paso de canle como moito; a fonte garda a tinta das últimas 16 cores do seu texto, e cada tramo de celas, os píxeles do seu texto para as cores das súas filas. `Font::draw` é `draw_on` cun fondo liso. As esquinas redondeadas de [`Canvas::fill_rounded`](#fill_rounded) teñen dúas variantes: só as de arriba, para as lapelas (`fill_rounded_top`), e mesturadas co que xa ten o lenzo, para os menús e as descricións emerxentes (`fill_rounded_over`). E [`draw_glyph`](#draw_colour-e-draw_glyph) dálle a quen pinta cada píxel a súa fila, e úsaa tamén `text.rs`. Chegaron nove probas: cinco en `canvas.rs` e catro en `text.rs`, así que o crate ten 97, e 88 ata a 8.2. Unha delas, a do texto sobre filas de cores máis abaixo no lenzo, desde `633aed7`, polo que atopou `cargo mutants`; e, desde ese commit, a das esquinas sobre o lenzo mira tamén o verde do que hai debaixo, e a da mestura, máis valores sen sentido.
 
-**Responsabilidade:** o renderizado por CPU. Compón no *framebuffer* só o que cambiou e presenta na xanela só os rectángulos modificados. O texto debúxase desde tres cachés de glifos: unha en grises e outra en cor, cos glifos que DirectWrite forma e rasteriza unha soa vez, e, desde a 8.2, a dos caracteres de caixa, os bloques e os de powerline, que meiga rasteriza por si mesmo, tamén unha vez. Ver [Arquitectura › Fotogramas](../arquitectura.md#fotogramas-do-cambio-á-pantalla) e [Arquitectura › Texto](../arquitectura.md#texto-da-cela-aos-píxeles).
+**Responsabilidade:** o renderizado por CPU. Compón no *framebuffer* só o que cambiou e presenta na xanela só os rectángulos modificados. O texto debúxase desde tres cachés de glifos: unha en grises e outra en cor, cos glifos que DirectWrite forma e rasteriza unha soa vez, e, desde a 8.2, a dos caracteres de caixa, os bloques e os de powerline, que meiga rasteriza por si mesmo, tamén unha vez. Desde a 8.3, o texto debúxase tamén sobre un fondo cunha cor por cada fila de píxeles, coma o degradado dos temas, mesturado coa cor da súa fila. Ver [Arquitectura › Fotogramas](../arquitectura.md#fotogramas-do-cambio-á-pantalla) e [Arquitectura › Texto](../arquitectura.md#texto-da-cela-aos-píxeles).
 
 | Arquivo | Contido |
 |---|---|
 | [`Cargo.toml`](#cratesmeiga-rendercargotoml) | As dependencias: `meiga-core`, `windows`, `windows-core` e `windows-sys`. |
 | [`src/lib.rs`](#cratesmeiga-rendersrclibrs) | A raíz do crate: os módulos e o que se publica. |
-| [`src/canvas.rs`](#cratesmeiga-rendersrccanvasrs) | `Canvas`, o lenzo: debuxar en píxeles en memoria, sen saír nunca deles, enteiro, recortado ou, desde a subfase 2.3, nunha rexión coas súas propias coordenadas, e, desde a 6.2, encher rectángulos coas esquinas redondas e suavizadas; `Shades`, os tons do texto, desde a 8.2 sen potencias coa mestura lineal; e, desde a 8.1, os glifos en cor, sobre o que hai debaixo (`over`). |
+| [`src/canvas.rs`](#cratesmeiga-rendersrccanvasrs) | `Canvas`, o lenzo: debuxar en píxeles en memoria, sen saír nunca deles, enteiro, recortado ou, desde a subfase 2.3, nunha rexión coas súas propias coordenadas, e, desde a 6.2, encher rectángulos coas esquinas redondas e suavizadas; `Shades`, os tons do texto, desde a 8.2 sen potencias coa mestura lineal; e, desde a 8.1, os glifos en cor, sobre o que hai debaixo (`over`). Desde a 8.3, os fondos cunha cor por cada fila de píxeles (`Ground`), coma un degradado, o `Mixer`, que mestura o texto cunha cor distinta en cada fila, e as esquinas redondeadas só arriba ou mesturadas co que xa ten o lenzo. |
 | [`src/error.rs`](#cratesmeiga-rendersrcerrorrs) | `Error`: unha chamada a GDI ou a DirectWrite que fallou, ou fontes que non están instaladas. |
 | [`src/gdi.rs`](#cratesmeiga-rendersrcgdirs) | `Surface`, o *framebuffer* nunha *DIB section*, e a súa presentación con `BitBlt`. |
 | [`src/dwrite.rs`](#cratesmeiga-rendersrcdwriters) | `FontSystem` e `Typeface`: as fontes con DirectWrite, normais, negras e cursivas; o tamaño da cela e onde van o subliñado e o riscado (`Decorations`); e, desde a 8.1, a forma de cada grafema (`Shaped`), o seu sitio na súa caixa, reducido se é doutra fonte e non cabe, e a súa cobertura ou, nos emoji, as súas capas de cor. |
@@ -16,9 +16,9 @@
 | [`src/builtin/tables.rs`](#cratesmeiga-rendersrcbuiltintablesrs) | Desde a 8.2: as formas de cada carácter, xeradas desde as táboas do Windows Terminal. |
 | [`src/builtin/tests.rs`](#cratesmeiga-rendersrcbuiltintestsrs) | Desde a 8.2: as súas probas, a quince tamaños de cela. |
 | [`src/glyphs.rs`](#cratesmeiga-rendersrcglyphsrs) | `GlyphCache`: a caché de glifos de todos os estilos, en *slots* do tamaño dunha cela; desde a 8.1, xenérica no píxel, para os glifos de texto, cun byte de cobertura, e para os de cor, con catro. |
-| [`src/text.rs`](#cratesmeiga-rendersrctextrs) | `Font` e `FontStyle`: unha fonte, cos seus estilos e, desde a 8.1, as súas cachés, que debuxa filas de celas no lenzo, os emoji nas súas cores e, desde a 8.2, os caracteres de caixa, os bloques e os de powerline coas formas de meiga, desde a súa propia caché. |
+| [`src/text.rs`](#cratesmeiga-rendersrctextrs) | `Font` e `FontStyle`: unha fonte, cos seus estilos e, desde a 8.1, as súas cachés, que debuxa filas de celas no lenzo, os emoji nas súas cores e, desde a 8.2, os caracteres de caixa, os bloques e os de powerline coas formas de meiga, desde a súa propia caché. Desde a 8.3, a mestura de cada fonte, que se pode cambiar, e o texto sobre un fondo cunha cor por cada fila de píxeles (`draw_on`). |
 
-Que son as *DIB sections* e como funcionan `BitBlt` e `GdiFlush` explícase en [Tecnoloxías › DIB sections e GDI](../tecnoloxias.md#24-dib-sections-e-gdi-o-framebuffer-e-a-súa-presentación); DirectWrite, COM e a mestura do texto, en [Tecnoloxías › DirectWrite](../tecnoloxias.md#27-directwrite-fontes-e-glifos), [COM e o crate `windows`](../tecnoloxias.md#28-com-e-o-crate-windows) e [Mesturar o texto co fondo](../tecnoloxias.md#30-mesturar-o-texto-co-fondo-gamma-e-contraste); como se debuxa cada estilo das celas, en [A paleta e os estilos das celas](../tecnoloxias.md#37-a-paleta-e-os-estilos-das-celas); desde a 8.1, por que os grafemas e os emoji en cor se debuxan así, no [ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), e como o fan DirectWrite e outros terminais, en [Tecnoloxías › Os grafemas e os emoji en cor](../tecnoloxias.md#88-os-grafemas-e-os-emoji-en-cor); e, desde a 8.2, por que meiga debuxa por si mesmo os caracteres de caixa, os bloques e os de powerline, no [ADR 0053](../adr/0053-os-caracteres-de-caixa-debuxados-por-meiga.md), e como o fan o Windows Terminal e outros terminais, en [Tecnoloxías › Os caracteres de caixa debuxados por código](../tecnoloxias.md#89-os-caracteres-de-caixa-debuxados-por-código).
+Que son as *DIB sections* e como funcionan `BitBlt` e `GdiFlush` explícase en [Tecnoloxías › DIB sections e GDI](../tecnoloxias.md#24-dib-sections-e-gdi-o-framebuffer-e-a-súa-presentación); DirectWrite, COM e a mestura do texto, en [Tecnoloxías › DirectWrite](../tecnoloxias.md#27-directwrite-fontes-e-glifos), [COM e o crate `windows`](../tecnoloxias.md#28-com-e-o-crate-windows) e [Mesturar o texto co fondo](../tecnoloxias.md#30-mesturar-o-texto-co-fondo-gamma-e-contraste); como se debuxa cada estilo das celas, en [A paleta e os estilos das celas](../tecnoloxias.md#37-a-paleta-e-os-estilos-das-celas); desde a 8.1, por que os grafemas e os emoji en cor se debuxan así, no [ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), e como o fan DirectWrite e outros terminais, en [Tecnoloxías › Os grafemas e os emoji en cor](../tecnoloxias.md#88-os-grafemas-e-os-emoji-en-cor); desde a 8.2, por que meiga debuxa por si mesmo os caracteres de caixa, os bloques e os de powerline, no [ADR 0053](../adr/0053-os-caracteres-de-caixa-debuxados-por-meiga.md), e como o fan o Windows Terminal e outros terminais, en [Tecnoloxías › Os caracteres de caixa debuxados por código](../tecnoloxias.md#89-os-caracteres-de-caixa-debuxados-por-código); e, desde a 8.3, por que meiga ten temas, un degradado e esquinas redondeadas, no [ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), e como o fan o Warp e Windows 11, e como se mestura o texto cunha cor distinta en cada fila de píxeles, en [Tecnoloxías › Os temas e a aparencia](../tecnoloxias.md#90-os-temas-e-a-aparencia).
 
 ## `crates/meiga-render/Cargo.toml`
 
@@ -82,7 +82,7 @@ mod gdi;
 mod glyphs;
 mod text;
 
-pub use canvas::{Blending, Canvas, Shades, pixel};
+pub use canvas::{Blending, Canvas, Ground, Shades, pixel};
 pub use dwrite::{Decorations, FontSystem, Line};
 pub use error::Error;
 pub use gdi::{Fit, Surface};
@@ -90,6 +90,7 @@ pub use text::{BLENDING, Font, FontStyle};
 ```
 
 - Os sete módulos son privados (`mod`, sen `pub`), e a raíz publica só os tipos que necesitan os demais crates: `meiga_render::Surface`, e non `meiga_render::gdi::Surface`. As cachés de glifos, `Typeface` e, desde a subfase 8.2, os caracteres que debuxa meiga non se publican: úsanse a través de [`Font`](#font-e-blending).
+- **`Ground`**, desde a subfase 8.3: o que hai debaixo dun debuxo, unha cor ou unha por cada fila de píxeles ([`Ground`](#ground)). Publícase porque a vista do terminal de `meiga` debuxa sobre el o degradado do tema: as marxes, o fondo das celas e a franxa da barra de desprazamento ([Código › meiga › `view.rs`](meiga.md#cratesmeigasrcviewrs)). O [`Mixer`](#mixer-e-ink), que mestura o texto con el, non se publica: úsase a través de [`Font::draw_on`](#font-e-blending).
 - **O comentario do crate**, desde a subfase 8.1, di que o texto se debuxa desde cachés de glifos, en grises e en cor, que DirectWrite forma e rasteriza unha vez ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md)); ata a 7.3, desde unha caché, que DirectWrite rasterizaba. Desde a 8.2 di tamén que os caracteres de caixa, os bloques e os de powerline se debuxan desde unha caché dos que meiga debuxa por si mesmo, rasterizados a primeira vez, para encher exactamente as súas celas ([ADR 0053](../adr/0053-os-caracteres-de-caixa-debuxados-por-meiga.md)). O que se publica non cambiou: a forma dos grafemas, `Shaped`, só a usa `text.rs`, e os caracteres que debuxa meiga, tamén.
 - **`mod builtin;`**, desde a 8.2: os caracteres que meiga debuxa por si mesmo, coas súas formas e o seu rasterizador ([`builtin.rs`](#cratesmeiga-rendersrcbuiltinrs)).
 - **Os estilos**, desde a subfase 1.6: [`FontStyle`](#fontstyle-e-face), o estilo no que se debuxa unha fila, e [`Decorations` e `Line`](#line-e-decorations), onde van o subliñado e o riscado. Úsaos a vista do terminal de `meiga`, que debuxa os estilos de cada cela ([Código › meiga › `view.rs`](meiga.md#cratesmeigasrcviewrs)). `Decorations` e `Line` están en `dwrite.rs`, pero a vista recíbeos de `Font::decorations`, así que `Typeface` segue sen publicarse.
@@ -97,7 +98,7 @@ pub use text::{BLENDING, Font, FontStyle};
 
 ## `crates/meiga-render/src/canvas.rs`
 
-O **lenzo** (*canvas*): unha vista sobre os píxeles do *framebuffer*, coas operacións de debuxo. É código Rust puro, sen GDI, e por iso se proba sen ningunha xanela.
+O **lenzo** (*canvas*): unha vista sobre os píxeles do *framebuffer*, coas operacións de debuxo. É código Rust puro, sen GDI, e por iso se proba sen ningunha xanela. Desde a subfase 8.3, tamén os fondos cunha cor por cada fila de píxeles, coma o degradado dos temas, e o `Mixer`, que mestura o texto con eles ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md)).
 
 ### `pixel`
 
@@ -134,6 +135,52 @@ Desde a subfase 8.1. **Unha cor sobre outra**, coma di o comentario: `top`, un p
 - **Sen saír dun byte.** Unha canle premultiplicada é como moito a súa opacidade, así que a suma non pasa de 255, salvo polo redondeo, coma di o comentario: o `if` déixaa en 255. `while` percorre as catro canles, de 8 en 8 bits, desde a do azul.
 - **Sobre o *framebuffer*.** Os seus píxeles levan o byte alto a 0 ([`pixel`](#pixel)), así que a opacidade do resultado é a de `top`, e as súas cores, as dos dous mesturadas: o que necesita [`draw_colour`](#draw_colour-e-draw_glyph), que despois volta poñer o byte alto a 0.
 - `pub(crate)`: só para este crate. Úsana `draw_colour` e `dwrite.rs`, que pon con ela as capas dun emoji, unha sobre outra ([`paint_layers`](#a-cor-rasterize_colour-e-paint_layers)).
+
+### `Ground`
+
+```rust
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Ground<'a> {
+    Flat(Rgb),
+    Rows {
+        colors: &'a [Rgb],
+        top: i32,
+    },
+}
+
+impl Ground<'_> {
+    pub fn at(self, y: i32) -> Rgb {
+        match self {
+            Self::Flat(color) => color,
+            Self::Rows { colors, top } => {
+                let index = usize::try_from(i64::from(y) - i64::from(top)).unwrap_or(0);
+                colors
+                    .get(index.min(colors.len().saturating_sub(1)))
+                    .copied()
+                    .unwrap_or(Rgb::new(0, 0, 0))
+            }
+        }
+    }
+
+    #[must_use]
+    pub const fn below(self, rows: i32) -> Self {
+        match self {
+            Self::Flat(_) => self,
+            Self::Rows { colors, top } => Self::Rows {
+                colors,
+                top: top.saturating_sub(rows),
+            },
+        }
+    }
+}
+```
+
+Desde a subfase 8.3. **O que hai debaixo dun debuxo**, coma di o comentario: unha cor, `Flat`, ou unha por cada fila de píxeles, `Rows`, coma o degradado dos temas, que vai de arriba abaixo, unha cor por fila, desde debaixo da barra ata abaixo ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 4). A vista do terminal de `meiga` calcula as cores das súas filas co degradado do tema, gárdaas, e debuxa sobre elas as marxes, a franxa da barra de desprazamento e o fondo das celas co fondo por defecto ([Código › meiga-core › `theme.rs`](meiga-core.md#cratesmeiga-coresrcthemers), [Código › meiga › `view.rs`](meiga.md#cratesmeigasrcviewrs)).
+
+- **`Rows`** non garda as cores: tómaas prestadas (`&'a [Rgb]`), coma di o tempo de vida, de quen as garda entre fotogramas. Así un `Ground` é un punteiro, unha lonxitude e un número, e cópiase coma unha cor (`Copy`). A fila `y` do lenzo toma `colors[y - top]`, coma di o comentario: `top` é a fila do lenzo da primeira cor.
+- **`at`**: a cor da fila `y`. Fóra das cores, a máis próxima, coma di o comentario de `Rows`: por riba da primeira, a primeira, e por debaixo da última, a última; e sen cores, negro, coma di o de `at`. A resta faise en `i64`, onde non desborda con ningún par de `i32`; unha fila por riba da primeira dá un número negativo, que non pasa a `usize`, e `unwrap_or(0)` dálle a primeira; `min` leva as de debaixo á última, e `saturating_sub`, sen cores, a 0, onde `get` non atopa nada.
+- **`below`**: o mesmo fondo para unha rexión do lenzo cuxa parte de arriba está `rows` filas de píxeles máis abaixo, coma di o comentario: a fila `y` da rexión é a `y + rows` do lenzo, así que a primeira cor vai `rows` filas máis arriba. A vista debuxa as celas na súa propia rexión, desde a orixe da grella, despois da marxe de arriba ([`region`](#canvas)), co fondo das súas filas movido así. Un `Flat` queda coma é. `#[must_use]`: `below` non cambia o fondo, senón que dá outro, e o compilador avisa se se chama sen usalo.
+- **Un `Flat`** debuxa coma ata a 8.2: [`fill_ground`](#canvas) é `fill`, e [`Font::draw`](#font-e-blending), `draw_on` cun `Flat`.
 
 ### `Canvas`
 
@@ -248,6 +295,32 @@ pub fn fill(&mut self, rect: Rect, color: Rgb) {
 - Rust comproba os índices: se algo estivese mal, o programa pararía (*panic*) en vez de escribir fóra da memoria.
 
 ```rust
+pub fn fill_ground(&mut self, rect: Rect, ground: Ground<'_>) {
+    if let Ground::Flat(color) = ground {
+        self.fill(rect, color);
+        return;
+    }
+    let area = rect.intersection(self.clip);
+    for y in area.top..area.bottom {
+        self.fill(
+            Rect {
+                top: y,
+                bottom: y + 1,
+                ..area
+            },
+            ground.at(y),
+        );
+    }
+}
+```
+
+**Encher un rectángulo cun fondo**, desde a subfase 8.3: cada fila de píxeles coa súa cor ([`Ground`](#ground)), coma di o comentario.
+
+- **Un fondo liso** é un `fill`, dunha vez, coma ata entón.
+- **Un de filas** recórtase primeiro ao `clip`, e enche cada fila da parte que queda cun `fill` dun píxel de alto, coa cor que lle dá `at`: as filas de fóra do recorte nin se miran. `..area` copia os lados do rectángulo recortado; e un rectángulo fóra do recorte queda en `Rect::EMPTY`, sen filas.
+- **Quen o usa.** A vista do terminal de `meiga` enche así as marxes, e a barra de desprazamento a súa franxa, co degradado ou coa cor do fondo ([Código › meiga › `view.rs`](meiga.md#cratesmeigasrcviewrs)); e [`Font::draw_on`](#font-e-blending), o fondo das súas celas.
+
+```rust
 pub fn outline(&mut self, rect: Rect, thickness: u32, color: Rgb) {
     for side in rect.border(thickness) {
         self.fill(side, color);
@@ -264,6 +337,25 @@ pub fn get(&self, x: u32, y: u32) -> Option<u32> { … }
 
 ```rust
 pub fn fill_rounded(&mut self, rect: Rect, radius: u32, color: Rgb, background: Rgb) {
+    self.rounded(rect, radius, color, Some(background), true);
+}
+
+pub fn fill_rounded_top(&mut self, rect: Rect, radius: u32, color: Rgb, background: Rgb) {
+    self.rounded(rect, radius, color, Some(background), false);
+}
+
+pub fn fill_rounded_over(&mut self, rect: Rect, radius: u32, color: Rgb) {
+    self.rounded(rect, radius, color, None, true);
+}
+
+fn rounded(
+    &mut self,
+    rect: Rect,
+    radius: u32,
+    color: Rgb,
+    background: Option<Rgb>,
+    bottom: bool,
+) {
     let radius = radius.min(rect.width() / 2).min(rect.height() / 2);
     if radius == 0 {
         self.fill(rect, color);
@@ -275,14 +367,16 @@ pub fn fill_rounded(&mut self, rect: Rect, radius: u32, color: Rgb, background: 
         Rect::new(rect.left + side, rect.top, rect.right - side, rect.bottom),
         color,
     );
+    let sides_bottom = if bottom {
+        rect.bottom - side
+    } else {
+        rect.bottom
+    };
     for (left, right) in [
         (rect.left, rect.left + side),
         (rect.right - side, rect.right),
     ] {
-        self.fill(
-            Rect::new(left, rect.top + side, right, rect.bottom - side),
-            color,
-        );
+        self.fill(Rect::new(left, rect.top + side, right, sides_bottom), color);
     }
     let radius = radius as f32;
     for y in 0..side {
@@ -296,36 +390,59 @@ pub fn fill_rounded(&mut self, rect: Rect, radius: u32, color: Rgb, background: 
             if amount == 0 {
                 continue;
             }
-            let shade = background.mix(color, amount);
-            for (column, row) in [
+            let corners = [
                 (rect.left + x, rect.top + y),
                 (rect.right - 1 - x, rect.top + y),
                 (rect.left + x, rect.bottom - 1 - y),
                 (rect.right - 1 - x, rect.bottom - 1 - y),
-            ] {
-                self.fill(Rect::new(column, row, column + 1, row + 1), shade);
+            ];
+            let count = if bottom { 4 } else { 2 };
+            for &(column, row) in &corners[..count] {
+                self.mix_pixel(column, row, color, amount, background);
             }
         }
     }
 }
+
+fn mix_pixel(&mut self, x: i32, y: i32, color: Rgb, amount: u8, background: Option<Rgb>) {
+    if !self.clip.contains_point(Point::new(x, y)) {
+        return;
+    }
+    // The clip is inside the canvas, so the coordinates are not negative.
+    let index = y as usize * self.stride + x as usize;
+    let below = background.unwrap_or_else(|| {
+        let value = self.pixels[index];
+        Rgb::new((value >> 16) as u8, (value >> 8) as u8, value as u8)
+    });
+    self.pixels[index] = pixel(below.mix(color, amount));
+}
 ```
 
-**Encher un rectángulo coas esquinas redondas**, desde a subfase 6.2: as pastillas da barra de tabs, a etiqueta de cada grupo e o contador das tabs que oculta un grupo pregado, de 20 píxeles de alto e coas esquinas de radio 6 a escala 100 %, coma en Chrome ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisións 4 e 6; [Código › meiga › `tabbar.rs`](meiga.md#cratesmeigasrctabbarrs)). Ata entón, o lenzo só enchía rectángulos rectos. Coma di o comentario, o radio é como moito a metade do lado máis curto, e os píxeles do bordo de cada esquina mesturan a cor co fondo, segundo canto deles cobre o rectángulo redondo, para que o bordo se vexa suave: canto pasa o círculo da esquina do medio do píxel, máis medio píxel ([Tecnoloxías › Os grupos na barra de Chrome e de Firefox](../tecnoloxias.md#81-os-grupos-na-barra-de-chrome-e-de-firefox)). Os píxeles xa teñen que ter ese fondo, coma en [`draw_coverage`](#draw_coverage): a función non o le, senón que llo dá quen a chama, e a barra pásalle a súa cor, `BAR`. Paso a paso:
+**Encher un rectángulo coas esquinas redondas**, desde a subfase 6.2: as pastillas da barra de tabs, a etiqueta de cada grupo e o contador das tabs que oculta un grupo pregado, de 20 píxeles de alto e coas esquinas de radio 6 a escala 100 %, coma en Chrome ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md), decisións 4 e 6; [Código › meiga › `tabbar.rs`](meiga.md#cratesmeigasrctabbarrs)). Ata entón, o lenzo só enchía rectángulos rectos. Coma di o comentario, o radio é como moito a metade do lado máis curto, e os píxeles do bordo de cada esquina mesturan a cor co fondo, segundo canto deles cobre o rectángulo redondo, para que o bordo se vexa suave: canto pasa o círculo da esquina do medio do píxel, máis medio píxel ([Tecnoloxías › Os grupos na barra de Chrome e de Firefox](../tecnoloxias.md#81-os-grupos-na-barra-de-chrome-e-de-firefox)). Os píxeles xa teñen que ter ese fondo, coma en [`draw_coverage`](#draw_coverage): a función non o le, senón que llo dá quen a chama, e a barra pásalle a súa cor: ata a 8.2, a constante `BAR`, e desde a 8.3, a do seu tema (`ui.bar`).
+
+Desde a subfase 8.3, coas esquinas redondeadas de Windows 11 ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 5), o corpo de `fill_rounded` pasou a `rounded`, privada, que comparte con dúas variantes, coma din os seus comentarios:
+
+- **`fill_rounded_top`**: só coas esquinas de arriba redondeadas; as de abaixo quedan cadradas, coma as dunha lapela xunta ao que ten debaixo. A barra de tabs debuxa así, coas esquinas de radio 6 a escala 100 %, a lapela activa, xunta ao terminal, e a que ten o punteiro enriba; e o trazo do grupo da activa, que a segue ([Código › meiga › `tabbar.rs`](meiga.md#cratesmeigasrctabbarrs)).
+- **`fill_rounded_over`**: sobre o que xa ten o lenzo, sen un fondo coñecido: os píxeles do bordo de cada esquina mesturan a cor cos que teñen, coa mesma cobertura. Así debuxan o seu bordo os menús, coas esquinas de radio 8 a escala 100 %, e as descricións emerxentes, de radio 4, sobre o que haxa debaixo: a barra, o terminal co seu degradado e as súas letras, ou o explorador; e, dentro do bordo, o seu fondo, con `fill_rounded`, sobre a cor do bordo, que si se coñece ([Código › meiga › `menu.rs`](meiga.md#cratesmeigasrcmenurs) e [› `tooltip.rs`](meiga.md#cratesmeigasrctooltiprs)).
+- **`fill_rounded`**, sobre un fondo coñecido, coma ata entón; desde a 8.3 tamén os resaltes dos botóns da barra, á esquerda dos da xanela, e os dos elementos dos menús, de radio 4, e os cadrados dos glifos de maximizar e restaurar, coas esquinas redondeadas coma os de Windows 11.
+
+Paso a paso, `rounded`:
 
 1. **O radio**: `radius`, ou a metade do ancho ou do alto, se é menos, sen decimais. Sen radio, tamén nun rectángulo de 1 píxel de ancho ou de alto, ou baleiro, enche o rectángulo enteiro, con `fill`.
-2. **O que non é das esquinas**, coa cor, sen mesturar nada: a columna do medio, en todo o alto, desde `radius` píxeles á dereita do lado esquerdo ata `radius` á esquerda do dereito; e as franxas dos dous lados, entre as esquinas. Cun lado impar, a columna do medio queda enteira; e cun lado de dúas veces o radio, a columna ou as franxas quedan baleiras, e as esquinas cobren o resto.
-3. **As esquinas**, catro cadrados de `radius` × `radius` píxeles. Para cada píxel `(x, y)`, contado desde a esquina cara a dentro, a distancia desde o centro do círculo, `radius` píxeles dentro dos dous lados da esquina, ata o medio do píxel: `across` e `down` son o que os separa en horizontal e en vertical, e `hypot`, a hipotenusa, √(`across`² + `down`²).
+2. **O que non é das esquinas**, coa cor, sen mesturar nada: a columna do medio, en todo o alto, desde `radius` píxeles á dereita do lado esquerdo ata `radius` á esquerda do dereito; e as franxas dos dous lados, entre as esquinas, ou, desde a 8.3, sen as de abaixo (`bottom` falso), desde as de arriba ata o lado de abaixo (`sides_bottom`). Cun lado impar, a columna do medio queda enteira; e cun lado de dúas veces o radio, a columna ou as franxas quedan baleiras, e as esquinas cobren o resto.
+3. **As esquinas**, catro cadrados de `radius` × `radius` píxeles, ou, desde a 8.3, sen as de abaixo, os dous de arriba, os dous primeiros de `corners` (`count`). Para cada píxel `(x, y)`, contado desde a esquina cara a dentro, a distancia desde o centro do círculo, `radius` píxeles dentro dos dous lados da esquina, ata o medio do píxel: `across` e `down` son o que os separa en horizontal e en vertical, e `hypot`, a hipotenusa, √(`across`² + `down`²).
 4. **A cobertura**: o radio menos esa distancia, máis medio píxel, entre 0 e 1 (`clamp`). Un píxel co medio xusto no arco queda á metade; un cuxo medio está medio píxel dentro do arco, enteiro; e un cuxo medio está medio píxel fóra, sen nada. En 255 partes, redondeada, é `amount`: entre 0 e 255, coma di o comentario, así que `as u8` nin satura nin dá a volta.
-5. **A mestura**: sen cobertura, o píxel queda como estaba, fóra do rectángulo redondo, coma o da punta de cada esquina; se non, toma a cor que está `amount` partes de 255 do camiño desde o fondo ata a cor ([`Rgb::mix`](meiga-core.md#cratesmeiga-coresrccolorrs)), que con 255 é a cor. As catro esquinas son simétricas: o mesmo ton vai ao píxel `(x, y)` de cada unha, contado desde ela cara a dentro.
+5. **A mestura**, desde a 8.3 en `mix_pixel`, coma di o seu comentario: sen cobertura, o píxel queda como estaba, fóra do rectángulo redondo, coma o da punta de cada esquina; se non, toma a cor que está `amount` partes de 255 do camiño desde o fondo ata a cor ([`Rgb::mix`](meiga-core.md#cratesmeiga-coresrccolorrs)), que con 255 é a cor. O fondo é o que dá quen chama ou, sen el, a cor que xa ten o píxel, que `mix_pixel` le do lenzo e separa nas súas canles, coma as garda [`pixel`](#pixel). As esquinas son simétricas: o mesmo ton vai ao píxel `(x, y)` de cada unha, contado desde ela cara a dentro, sobre o fondo de cada unha.
 
-- **O recorte.** Cada debuxo é un `fill`, tamén os píxeles das esquinas, de 1 × 1, así que todo se corta ao recorte do lenzo, coma calquera debuxo: unha pastilla que a franxa da barra corta, ou da que o punteiro só fai debuxar a súa columna, debuxa só o que cae dentro.
-- **Canto custa.** Unha raíz cadrada por píxel dunha esquina, e ata catro píxeles con cada unha: cun radio de 6, 36 raíces e ata 144 píxeles por pastilla; o resto son filas enteiras de `fill`. Coma di o comentario, unha esquina son uns poucos píxeles: o radio, como moito a metade dun lado, cabe nun `i32`, e enteiro nun `f32`. O [ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md) descarta Direct2D para iso: meiga debuxa por CPU ([ADR 0002](../adr/0002-windows-e-renderizado-cpu.md)), e unhas poucas ducias de píxeles por esquina non o precisan.
+- **O recorte.** Cada debuxo é un `fill`, que se corta ao recorte do lenzo, coma calquera debuxo; e os píxeles das esquinas, que ata a 8.2 eran tamén `fill`s de 1 × 1, desde a 8.3 píntaos `mix_pixel` só se están dentro del (`contains_point`). Como o recorte está dentro do lenzo, coma di o seu comentario, as coordenadas non son negativas, e o índice cae nos píxeles. Unha pastilla que a franxa da barra corta, ou da que o punteiro só fai debuxar a súa columna, debuxa só o que cae dentro.
+- **Dúas veces, non.** Coma di o comentario de `fill_rounded_over`, debuxada dúas veces sobre os mesmos píxeles, o bordo de cada esquina mestúrase outra vez co que deixou a primeira, e vese máis groso: o que hai debaixo ten que debuxarse antes outra vez. Por iso o que cobre un menú non conta os cadrados das súas esquinas ([Código › meiga-core › `ui/menu.rs`](meiga-core.md#cratesmeiga-coresrcuimenurs)), e un fotograma cuxo recorte toca unha delas debuxa primeiro o que hai debaixo; e as descricións emerxentes debúxanse despois da barra e do terminal ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)).
+- **Canto custa.** Unha raíz cadrada por píxel dunha esquina, e ata catro píxeles con cada unha: cun radio de 6, 36 raíces e ata 144 píxeles por pastilla; o resto son filas enteiras de `fill`. Sobre o lenzo, cada píxel dunha esquina lese antes de pintalo. Coma di o comentario, unha esquina son uns poucos píxeles: o radio, como moito a metade dun lado, cabe nun `i32`, e enteiro nun `f32`. O [ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md) descarta Direct2D para iso: meiga debuxa por CPU ([ADR 0002](../adr/0002-windows-e-renderizado-cpu.md)), e unhas poucas ducias de píxeles por esquina non o precisan.
 
 ### `draw_coverage`
 
 ```rust
 pub fn draw_coverage(&mut self, at: Point, coverage: &[u8], width: usize, ink: Rect, shades: &Shades) {
-    self.draw_glyph(at, coverage, width, ink, |pixel, c| {
+    self.draw_glyph(at, coverage, width, ink, |pixel, c, _| {
         if c != 0 {
             *pixel = shades.get(c);
         }
@@ -337,26 +454,26 @@ Debuxa a **tinta dun glifo de texto**: os píxeles con cobertura dunha cela cuxa
 
 - `coverage` ten filas de `width` bytes, e só se debuxa o rectángulo `ink`, a parte con tinta, que garda a caché ([`GlyphCache`](#glyphcache)). Un glifo sen tinta, como o dun espazo, non debuxa nada.
 - **Os píxeles sen cobertura non se tocan**: teñen que ser xa o fondo da táboa, que [`Font::draw`](#font-e-blending) pinta antes. Os demais toman o seu ton da táboa: un acceso a memoria por píxel, sen ningunha conta.
-- **O recorte e as filas**, desde a subfase 8.1, fainos [`draw_glyph`](#draw_colour-e-draw_glyph), que `draw_coverage` comparte con `draw_colour`: `draw_coverage` só di que facer con cada píxel, cunha *closure* que recibe o do lenzo e a cobertura. Ata a 7.3, todo estaba eiquí.
+- **O recorte e as filas**, desde a subfase 8.1, fainos [`draw_glyph`](#draw_colour-e-draw_glyph), que `draw_coverage` comparte con `draw_colour`: `draw_coverage` só di que facer con cada píxel, cunha *closure* que recibe o do lenzo e a cobertura e, desde a 8.3, a fila do lenzo, que eiquí non se usa (`_`): a táboa é a dunha cor de fondo. Ata a 7.3, todo estaba eiquí.
 
 ### `draw_colour` e `draw_glyph`
 
 ```rust
 pub fn draw_colour(&mut self, at: Point, pixels: &[u32], width: usize, ink: Rect) {
-    self.draw_glyph(at, pixels, width, ink, |pixel, colour| {
+    self.draw_glyph(at, pixels, width, ink, |pixel, colour, _| {
         if colour != 0 {
             *pixel = over(colour, *pixel) & 0x00ff_ffff;
         }
     });
 }
 
-fn draw_glyph<P: Copy>(
+pub(crate) fn draw_glyph<P: Copy>(
     &mut self,
     at: Point,
     glyph: &[P],
     width: usize,
     ink: Rect,
-    mut paint: impl FnMut(&mut u32, P),
+    mut paint: impl FnMut(&mut u32, P, i32),
 ) {
     let rows = glyph.len().checked_div(width).unwrap_or(0);
     let (Ok(columns), Ok(rows)) = (i32::try_from(width), i32::try_from(rows)) else {
@@ -376,7 +493,7 @@ fn draw_glyph<P: Copy>(
         let row = &glyph[source + from..source + to];
         let pixels = &mut self.pixels[target + area.left as usize..target + area.right as usize];
         for (pixel, &value) in pixels.iter_mut().zip(row) {
-            paint(pixel, value);
+            paint(pixel, value, y);
         }
     }
 }
@@ -385,15 +502,16 @@ fn draw_glyph<P: Copy>(
 Desde a subfase 8.1. **`draw_colour`** debuxa un **glifo en cor**, coma un emoji, sobre o que ten o lenzo, coma di o seu comentario ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md)):
 
 - `pixels` ten filas de `width` píxeles premultiplicados, `0xAARRGGBB`, os da caché dos glifos de cor ([`GlyphCache`](#glyphcache)), e só se debuxa o rectángulo `ink`.
-- **Sobre o fondo.** Cada píxel con algo vai sobre o do lenzo ([`over`](#over)), que [`Font::draw`](#font-e-blending) xa pintou co fondo da cela, e `& 0x00ff_ffff` deixa a 0 o byte alto, coma nos píxeles de [`pixel`](#pixel). Un píxel a 0, sen tinta, non se toca.
+- **Sobre o fondo.** Cada píxel con algo vai sobre o do lenzo ([`over`](#over)), que [`Font::draw`](#font-e-blending) xa pintou co fondo da cela, e `& 0x00ff_ffff` deixa a 0 o byte alto, coma nos píxeles de [`pixel`](#pixel). Un píxel a 0, sen tinta, non se toca. Desde a subfase 8.3, o fondo pode ser a cor da súa fila, nun degradado ([`Font::draw_on`](#font-e-blending)): o emoji vai igual sobre o que haxa, e a *closure* non usa a fila (`_`).
 - **Sen táboa de tons.** A cor é a do glifo, e non a do texto: o tenue e o inverso non a cambian, e o fondo si; e o cursor de bloque, que debuxa a cela coas cores ao revés, deixa o emoji enriba, coas súas ([Código › meiga › `view.rs`](meiga.md#o-cursor-draw_cursor)). Cada píxel leva unha conta, e non un acceso a unha táboa: os emoji dunha pantalla son poucos.
 
-**`draw_glyph`**, privada, é o que facía `draw_coverage` ata a 7.3, xenérico no píxel do glifo, `P`: o `u8` da cobertura ou o `u32` da cor. Chama a `paint` con cada píxel do lenzo debaixo do rectángulo `ink` dun glifo cuxa cela ten a esquina en `at`, dentro do recorte, e co píxel do glifo nese sitio, coma di o comentario:
+**`draw_glyph`** é o que facía `draw_coverage` ata a 7.3, xenérico no píxel do glifo, `P`: o `u8` da cobertura ou o `u32` da cor. Chama a `paint` con cada píxel do lenzo debaixo do rectángulo `ink` dun glifo cuxa cela ten a esquina en `at`, dentro do recorte, co píxel do glifo nese sitio e, desde a subfase 8.3, coa fila do lenzo, coma di o comentario:
 
 - Primeiro compróbase que `ink` está dentro do glifo; se non o está, non se debuxa nada, en vez de ler fóra del. `checked_div` dá `None` se o ancho é 0.
 - `ink.offset(at)` move o rectángulo á posición da cela, e recórtase ao `clip`. Como a zona que queda está dentro dos dous, as restas non son negativas, e os índices están dentro do glifo e dos píxeles.
 - O bucle interno percorre dúas porcións da mesma lonxitude con `zip`: Rust comproba os límites ao crealas, unha vez por fila, e non en cada píxel.
 - `paint` é unha *closure* (`impl FnMut`), coma `P`, un parámetro xenérico: o compilador fai unha copia de `draw_glyph` para cada *closure*, coa súa conta.
+- **A fila**, `y`, desde a 8.3: sobre un fondo cunha cor por cada fila de píxeles, o texto mestúrase coa cor da súa fila, e quen pinta cada píxel ten que sabela ([`Ground`](#ground)). É a do lenzo, e non a do glifo: a que lle pregunta ao fondo. Por iso `draw_glyph`, que ata a 8.2 era privada, é do crate (`pub(crate)`): [`Font::draw_on`](#font-e-blending) chámaa desde `text.rs` cos glifos de texto e cos caracteres que debuxa meiga, coa súa propia *closure*, sen `draw_coverage`.
 
 ### `Blending` e `Shades`
 
@@ -408,26 +526,15 @@ pub struct Shades {
 }
 ```
 
-- **`Blending`**: como se mestura o texto co fondo, co gamma e o contraste que se explican en [Tecnoloxías › Mesturar o texto co fondo](../tecnoloxias.md#30-mesturar-o-texto-co-fondo-gamma-e-contraste). Os valores de meiga son a constante [`BLENDING`](#font-e-blending).
+- **`Blending`**: como se mestura o texto co fondo, co gamma e o contraste que se explican en [Tecnoloxías › Mesturar o texto co fondo](../tecnoloxias.md#30-mesturar-o-texto-co-fondo-gamma-e-contraste). Os valores de meiga por defecto son a constante [`BLENDING`](#font-e-blending); desde a subfase 8.3, cada fonte ten os seus, que o programa colle de `[appearance]`, en `config.toml` ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 11).
 - **`Shades`**: os 256 tons entre o fondo e a cor do texto, un por cada cobertura, como píxeles xa listos para o *framebuffer*. `get(coverage)` dá o dunha cobertura: un acceso a un *array* de 256 cun índice de 8 bits, que nunca sae del.
 
 ```rust
 pub fn new(text: Rgb, background: Rgb, blending: Blending) -> Self {
-    let gamma = if blending.gamma.is_finite() && blending.gamma > 0.0 {
-        blending.gamma
-    } else {
-        1.0
-    };
-    let contrast = if blending.contrast.is_finite() {
-        // Light text gets lighter edges from the gamma: the contrast is
-        // for dark text, all of it for black and none for white.
-        let lightness =
-            (0.30 * f32::from(text.r) + 0.59 * f32::from(text.g) + 0.11 * f32::from(text.b))
-                / 255.0;
-        blending.contrast.max(0.0) * (1.0 - lightness)
-    } else {
-        0.0
-    };
+    let (gamma, contrast) = valid(blending);
+    // Light text gets lighter edges from the gamma: the contrast is for
+    // dark text, all of it for black and none for white.
+    let contrast = contrast * (1.0 - lightness(text));
     // With a gamma of 1, the colours mix as they are, without the powers,
     // which are most of the cost of the table: the characters that
     // meiga draws itself mix so (ADR 0053).
@@ -456,15 +563,120 @@ pub fn new(text: Rgb, background: Rgb, blending: Blending) -> Self {
     pixels[255] = pixel(text);
     Self { pixels }
 }
+
+fn valid(blending: Blending) -> (f32, f32) {
+    let gamma = if blending.gamma.is_finite() && blending.gamma > 0.0 {
+        blending.gamma
+    } else {
+        1.0
+    };
+    let contrast = if blending.contrast.is_finite() {
+        blending.contrast.max(0.0)
+    } else {
+        0.0
+    };
+    (gamma, contrast)
+}
+
+fn lightness(color: Rgb) -> f32 {
+    (0.30 * f32::from(color.r) + 0.59 * f32::from(color.g) + 0.11 * f32::from(color.b)) / 255.0
+}
 ```
 
-1. Os valores sen sentido (un gamma negativo, 0 ou `NaN`, ou un contraste `NaN`) mestúranse como lineais, en vez de dar cores estrañas. Un contraste negativo vale 0.
-2. O contraste redúcese coa luminosidade da cor do texto, coma di o comentario: o gamma xa aclara os bordos do texto claro, así que o contraste é para o escuro, enteiro para o negro e nada para o branco.
+1. Os valores sen sentido mestúranse como lineais, en vez de dar cores estrañas. Desde a subfase 8.3 faino `valid`, privada, que comparte co [`Mixer`](#mixer-e-ink), coma di o seu comentario: unha gamma que non é un número positivo (negativa, 0, infinita ou `NaN`) mestura coma 1, e un contraste que non é un número (infinito ou `NaN`), coma 0; un negativo, tamén 0. Ata a 8.2, as mesmas contas estaban eiquí. A gamma e o contraste de `config.toml` xa chegan dentro dos seus rangos, de 1,0 a 2,2 e de 0,0 a 1,0: fóra deles, son un problema, e valen os de por defecto ([Código › meiga-core › `config.rs`](meiga-core.md#cratesmeiga-coresrcconfigrs)); pero a fonte non o sabe, e calquera `Blending` ten que mesturar.
+2. O contraste redúcese coa luminosidade da cor do texto, coma di o comentario: o gamma xa aclara os bordos do texto claro, así que o contraste é para o escuro, enteiro para o negro e nada para o branco. Desde a 8.3, a luminosidade dáa `lightness`, coma di o seu comentario, de 0 (o negro) a 1 (o branco), que usa tamén o `Mixer`: o vermello, o verde e o azul cos seus pesos, 0,30, 0,59 e 0,11, coma ata entón.
 3. **Sen potencias, co gamma 1**, desde a subfase 8.2 (`d6b4173`), coma di o comentario: as cores mestúranse tal cal, sen as potencias, que son a maior parte do custo da táboa. Así se mesturan os caracteres que debuxa meiga, con `LINEAR` ([`Font`](#font-e-blending)). `power` eleva un valor a un expoñente, ou, en lineal, dáo tal cal; e `light` pasa con ela cada canle das dúas cores ao espazo do gamma, unha soa vez.
 4. Para cada cobertura, de 0 a 255, refórzaa co contraste, mestura as canles e volta ao espazo dos píxeles. `channels.map` aplica a mesma conta ás tres canles. O resultado está entre 0 e 1, coma di o comentario, así que `as u8` nin satura nin dá a volta.
 5. Os dous extremos son exactamente as dúas cores, sen erros de redondeo, coma di o comentario: un píxel sen cobertura é o fondo, e un cuberto enteiro, o texto.
 
-Calcular a táboa leva 768 potencias, ou ningunha co gamma 1, desde a 8.2: a mesma táboa, porque elevar a 1 non cambia nada, e moito máis barata. Faise unha vez por par de cores, e [`Font`](#font-e-blending) garda as dos últimos 64 pares, desde a 8.2 en dúas listas: as do texto e as lineais, as dos caracteres que debuxa meiga.
+Calcular a táboa leva 768 potencias, ou ningunha co gamma 1, desde a 8.2: a mesma táboa, porque elevar a 1 non cambia nada, e moito máis barata. Faise unha vez por par de cores, e [`Font`](#font-e-blending) garda as dos últimos 64 pares, desde a 8.2 en dúas listas: as do texto e as lineais, as dos caracteres que debuxa meiga. Desde a subfase 8.3, sobre un fondo cunha cor por cada fila de píxeles, o texto non usa estas táboas, senón o [`Mixer`](#mixer-e-ink): cada fila tería o seu par, e a lista botaría os pares antes de voltar usalos ([ADR 0054 › Alternativas](../adr/0054-os-temas-e-a-aparencia.md#alternativas-consideradas)).
+
+### `Mixer` e `Ink`
+
+```rust
+pub(crate) struct Mixer {
+    contrast: f32,
+    light: [f32; 256],
+    value: Box<[u8]>,
+}
+
+pub(crate) struct Ink {
+    pixel: u32,
+    light: [f32; 3],
+    coverage: [f32; 256],
+}
+
+const DARKEST: u32 = 0x3380_0000;
+const STEP_BITS: u32 = 15;
+const LIGHTEST: usize = ((0x3f80_0000 - DARKEST) >> STEP_BITS) as usize;
+
+impl Mixer {
+    pub(crate) fn new(blending: Blending) -> Self {
+        let (gamma, contrast) = valid(blending);
+        let light = std::array::from_fn(|value| (value as f32 / 255.0).powf(gamma));
+        let value = (0..=LIGHTEST)
+            .map(|index| {
+                // The middle of the lights of each place.
+                let bits = DARKEST + ((index as u32) << STEP_BITS) + (1 << (STEP_BITS - 1));
+                let light = f32::from_bits(bits).min(1.0);
+                // Inside 0..=1, so the conversion neither saturates nor wraps.
+                (light.powf(1.0 / gamma) * 255.0).round() as u8
+            })
+            .collect();
+        Self { contrast, light, value }
+    }
+
+    pub(crate) fn ink(&self, text: Rgb) -> Ink {
+        // As in `Shades`: all of the contrast for black, and none for white.
+        let contrast = self.contrast * (1.0 - lightness(text));
+        let coverage = std::array::from_fn(|coverage| {
+            let a = coverage as f32 / 255.0;
+            a * (contrast + 1.0) / (a * contrast + 1.0)
+        });
+        Ink { pixel: pixel(text), light: self.light(text), coverage }
+    }
+
+    pub(crate) fn light(&self, color: Rgb) -> [f32; 3] {
+        [color.r, color.g, color.b].map(|value| self.light[usize::from(value)])
+    }
+
+    pub(crate) fn mix(&self, ink: &Ink, background: [f32; 3], coverage: u8) -> u32 {
+        if coverage == 255 {
+            return ink.pixel;
+        }
+        let a = ink.coverage[usize::from(coverage)];
+        let channel = |index: usize| {
+            let below = background[index];
+            let light = below + (ink.light[index] - below) * a;
+            // A light that is not positive is black, and the light is at most
+            // 1: the place is in the table.
+            let bits = if light > 0.0 { light.to_bits() } else { 0 };
+            let place = (bits.saturating_sub(DARKEST) >> STEP_BITS) as usize;
+            u32::from(self.value[place.min(LIGHTEST)])
+        };
+        channel(0) << 16 | channel(1) << 8 | channel(2)
+    }
+}
+```
+
+Desde a subfase 8.3. **Como se mestura o texto cun fondo que cambia dunha fila de píxeles á seguinte**, coma un degradado: igual ca o mestura [`Shades`](#blending-e-shades) cunha cor, pero sen unha táboa para cada par de cores, coma di o comentario ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 4). As contas caras da mestura son as potencias da gamma: o `Mixer` gárdaas en dúas táboas, que valen para calquera par de cores, tan finas que as súas cores son as das táboas de tons cun paso de canle como moito.
+
+- **`light`**: cada valor dunha canle, de 0 a 255, elevado á gamma: a súa luz, coma di o comentario. As mesmas 256 potencias ca `light` en `Shades::new`.
+- **`value`**: na outra dirección, o valor dunha canle para cada luz, elevada ao inverso da gamma, coma di o comentario. Unha luz é un `f32` entre 0 e 1, e a táboa non pode ter un sitio para cada un: o sitio dunha luz son os seus bits coma `f32` desde os de `DARKEST`, sen os 15 de abaixo da mantisa (`STEP_BITS`). Quedan o seu expoñente e os 8 bits de arriba da mantisa: 256 sitios para cada potencia de dous, así que o medio de cada sitio, onde se calcula o valor, queda a 1/512 de calquera luz del, coma di o comentario. Os bits dun `f32` positivo medran coma o número, así que os sitios van en orde; e as luces escuras, onde a gamma estira os valores, teñen sitios máis pequenos.
+- **`DARKEST`**: os bits de 2⁻²⁴, a luz máis pequena que o `Mixer` distingue do negro, coma di o seu comentario; coa gamma 1, un paso dunha canle, 1/255, é máis de 65 000 veces máis. **`LIGHTEST`**: o sitio da luz 1, despois de 24 potencias de dous, de 2⁻²⁴ ata 1, con 256 sitios cada unha, 6 144; así que `value` ten 6 145 bytes.
+- **`contrast`**: o contraste que deu `valid`, antes de reducilo coa luminosidade de cada cor do texto, que fai `ink`.
+- **`Ink`**: o texto dun `Mixer`, coma di o comentario: o seu píxel, a luz das súas canles e, para cada cobertura dun glifo, canto del se mestura, co contraste da súa cor. É a parte de `Shades::new` que só depende do texto. Ocupa algo máis de 1 KB, e [`Font`](#font-e-blending) garda as das últimas cores do seu texto.
+
+Paso a paso:
+
+1. **`new`**: a gamma e o contraste de `valid`, coma en `Shades`, e as dúas táboas. `std::array::from_fn` fai o *array* de 256, chamando á *closure* con cada índice. Para cada sitio de `value`, os bits do medio das súas luces, coma di o comentario: os do principio do sitio, máis a metade dun (`1 << (STEP_BITS - 1)`); `f32::from_bits` fai deles o número, e `min(1.0)` deixa en 1 o do último sitio, o da luz 1, que pasaría del. O resultado está entre 0 e 1, coma di o outro comentario, así que `as u8` nin satura nin dá a volta. Son 256 potencias para `light` e 6 145 para `value`, unha vez por fonte e por mestura.
+2. **`ink`**: o contraste reducido coa luminosidade do texto, coma en `Shades`, coma di o comentario; e, para cada unha das 256 coberturas, a cobertura reforzada co contraste, coa mesma conta ca en `Shades::new`. E o píxel e a luz das canles do texto.
+3. **`light`**: a luz das tres canles dunha cor, desde a táboa: a da cor das filas, que `Font` le unha vez por cada cor dun tramo de celas.
+4. **`mix`**: o píxel de `ink` coa cobertura `coverage` sobre un fondo cuxas canles teñen a luz `background`, coma di o comentario. Con toda a cobertura, exactamente a cor do texto, coma en `Shades`. Se non, en cada canle, a luz do fondo máis a parte reforzada da cobertura do camiño ata a do texto, cunha resta, un produto e unha suma; e o valor da canle, o da táboa no sitio desa luz: os seus bits menos os de `DARKEST`, sen os 15 de abaixo. Coma di o comentario, unha luz que non é positiva é negro, cos bits a 0, e unha luz é como moito 1, así que o sitio está na táboa: `saturating_sub` leva as luces máis pequenas ca `DARKEST` ao primeiro, e `min`, por se o redondeo pasase de 1, deixa as outras no último. As tres canles xúntanse nun píxel coma os de [`pixel`](#pixel).
+
+- **Cun paso de canle como moito.** As cores do `Mixer` son as das `Shades`, cunha diferenza de 1 como moito en cada canle, con todas as coberturas, coa mestura de meiga e coa máis forte de `config.toml`: compróbao `the_mixer_mixes_as_the_shades_within_a_step` ([Probas](#probas)). As potencias son as mesmas, calculadas unha vez, nas táboas.
+- **Sen potencias ao mesturar.** Cada píxel leva unhas poucas sumas e produtos e unha lectura da táboa por canle, e non dúas potencias. Aínda así, mesturar cada píxel dun fotograma enteiro de texto custaba 2,6 veces o liso: por iso [`Font`](#font-e-blending) garda os píxeles de cada tramo de celas para as cores das súas filas, e queda nun 31 % máis.
+- **`pub(crate)`**: só os usa `text.rs` ([`Font::draw_on`](#font-e-blending)), e non se publican.
 
 ### Probas
 
@@ -479,9 +691,14 @@ Calcular a táboa leva 768 potencias, ou ningunha co gamma 1, desde a 8.2: a mes
 | `an_empty_canvas_draws_nothing` | O lenzo baleiro non pinta nada. |
 | `rounded_corners_mix_the_colour_with_the_background_on_their_edge` | Desde a subfase 6.2. Un rectángulo branco de 10 × 8, desde a columna 6, coas esquinas de radio 3, sobre negro, nun lenzo de 16 × 8: compara cada píxel do lenzo co que ten que ter, calculado a man. O círculo de radio 3 deixa fóra o píxel da punta de cada esquina, e cobre 0,58 e 0,95 dos dous seguintes, polos seus dous lados: os grises 149 e 242 de 255 (`grey`, o branco sobre o negro con esa parte del). Os outros píxeles do rectángulo son brancos, tamén os dos lados entre as esquinas, e fóra del non se pinta nada. Así desde `717ed48`: ata entón, a proba usaba un rectángulo de 10 × 6, desde a esquina do lenzo, tan alto coma dous radios, e miraba uns poucos píxeles, e `cargo mutants` atopou que pasaba coa franxa da dereita, entre as esquinas, fóra do seu sitio ou baleira. |
 | `rounded_corners_fit_in_the_rectangle_and_its_clip` | Desde a 6.2. Un radio máis grande ca a metade do lado máis curto é esa metade: 2, nun cadrado de 4 cun radio de 10, que deixa a punta de cada esquina en 97, a seguinte en 234 e o resto branco, sen ningún píxel como estaba; e tamén nos rectángulos de 4 × 8 e de 8 × 4, onde o lado máis curto é o ancho ou o alto, e un radio de 4 deixaría as esquinas como estaban: desde `717ed48`, porque `cargo mutants` atopou que, só con cadrados, a proba pasaba co radio cortado polo dobre dun lado, e non pola metade. Cun lado impar, 5 cun radio de 2, a columna e a fila do medio quedan enteiras. Sen radio, enche o rectángulo enteiro. E o recorte corta tamén as esquinas: un rectángulo de 10 × 6 cun radio de 3, recortado ás dúas primeiras columnas, só pinta nelas 10 píxeles, os 12 menos as dúas puntas das esquinas, e a esquina da dereita, fóra do recorte, queda como estaba. |
+| `only_the_top_corners_of_a_tab_are_rounded` | Desde a subfase 8.3. Un rectángulo branco de 10 × 8 sobre negro, coas esquinas de arriba de radio 3 (`fill_rounded_top`): arriba, coma con todas, coma di o comentario, a punta de cada esquina queda negra e as dúas seguintes, polos seus dous lados, en 149 e en 242, á esquerda e á dereita; e desde a cuarta fila, todo branco, tamén as esquinas de abaixo. |
+| `corners_over_the_canvas_mix_with_what_it_has` | Desde a 8.3. Un rectángulo branco de 16 × 8 coas esquinas de radio 3 sobre o que ten o lenzo (`fill_rounded_over`): á esquerda, un verde azulado, coas tres canles, e á dereita, azul, coma di o comentario. O bordo de cada esquina mestúrase co seu lado, coas mesmas partes ca sobre un fondo coñecido: a punta, nada, e as seguintes, 149 e 242, tamén na de abaixo á dereita; o medio, branco. E só dentro do recorte: recortado á primeira columna, pintada de vermello, un rectángulo azul deixa a punta vermella e mestura o píxel de debaixo co vermello, e o da segunda columna, fóra do recorte, queda coma estaba. Desde `633aed7`, polo que atopou `cargo mutants`, a cor da esquerda ten verde: ata entón era vermella, e unha copia que non lía o verde do lenzo pasaba. |
 | `shades_without_gamma_are_the_ones_of_a_gamma_close_to_1` | Desde a subfase 8.2. A táboa lineal, co gamma 1 e sen as potencias, e a dun gamma de 1,0001, que as calcula, coma di o comentario: para o branco sobre o azul, o azul sobre o branco e `(200, 100, 50)` sobre o negro, as 256 coberturas dan as mesmas cores, cunha diferenza de 1 como moito en cada canle. |
 | `shades_go_from_the_background_to_the_text` | Os extremos da táboa son as dúas cores e, cunha mestura lineal, a cobertura 51 (o 20 %) dá o 20 % do camiño entre o azul e o branco: `(51, 51, 255)`. |
-| `gamma_lightens_the_edges_and_contrast_darkens_those_of_dark_text` | Cun gamma de 2, o ton do medio é máis claro ca na mestura lineal, tanto no texto branco sobre negro coma no negro sobre branco. O contraste non cambia o texto branco e escurece o negro. Os valores sen sentido mestúranse como lineais. |
+| `gamma_lightens_the_edges_and_contrast_darkens_those_of_dark_text` | Cun gamma de 2, o ton do medio é máis claro ca na mestura lineal, tanto no texto branco sobre negro coma no negro sobre branco. O contraste non cambia o texto branco e escurece o negro. Os valores sen sentido mestúranse como lineais: desde `633aed7`, polo que atopou `cargo mutants`, seis pares, coma di o comentario, unha gamma `NaN` cun contraste negativo, unha gamma 0, negativa e infinita, e un contraste `NaN` e infinito; ata entón, só o primeiro, que pasaba tamén cun `\|\|` no sitio do `&&` que mira a gamma. |
+| `the_mixer_mixes_as_the_shades_within_a_step` | Desde a subfase 8.3. Cinco mesturas, a lineal, a de meiga, a máis forte de `config.toml` (a gamma 2,2 e o contraste 1), unha co contraste e a gamma 1, e unha sen sentido; e once cores, coma di o comentario: o negro, o branco, o vermello e o azul puros, un gris escuro, `(200, 100, 50)`, e o fondo e o texto de fraga, os extremos do seu degradado e o vermello da súa paleta. Para cada mestura e cada par de cores, o texto dun sobre o outro, as coberturas de 1 a 254 do [`Mixer`](#mixer-e-ink) dan as cores das `Shades` cunha diferenza de 1 como moito en cada canle; e toda a cobertura, exactamente a do texto. |
+| `a_ground_of_rows_gives_each_row_its_colour` | Desde a 8.3. Tres cores desde a fila 2 ([`at`](#ground)): as filas 2, 3 e 4 teñen a súa; por riba da primeira, tamén na fila `i32::MIN`, a primeira, e por debaixo da última, tamén na `i32::MAX`, a última, coma di o comentario. Un fondo liso dá a súa cor en calquera fila, e un sen cores, negro. E na rexión dun lenzo tres filas máis abaixo (`below`), as filas −1 e 0 teñen as cores da 2 e da 3 do lenzo; un liso queda coma é. |
+| `a_ground_fills_each_row_with_its_colour_inside_the_clip` | Desde a 8.3. Nun lenzo de 4 × 4, recortado ás tres últimas columnas das tres primeiras filas, `fill_ground` cun rectángulo das tres primeiras columnas, desde a fila 1 ata a 10, e catro cores desde a fila 0: só pinta as filas 1 e 2, coa súa cor, nas dúas columnas do medio; a fila 0 e a 3 quedan coma estaban. E cun fondo liso, enche coma `fill`. |
 | `coverage_paints_only_the_pixels_with_ink_inside_the_clip` | Unha cela de 3 × 2 con tres píxeles con cobertura: só eses cambian, co seu ton. Debuxada outra vez, recortada polo `clip` e polo bordo do lenzo, só cambia a parte de dentro. |
 | `coverage_outside_its_rows_draws_nothing` | Un rectángulo de tinta que sae da cobertura, ou unha cobertura de ancho 0, non debuxan nada. |
 | `a_colour_goes_over_what_is_below_by_its_opacity` | Desde a subfase 8.1. Unha cor opaca tapa a de debaixo, e unha transparente déixaa coma estaba (`over`); o vermello á metade da súa opacidade sobre un azul opaco dá a metade de cada un, `0xFF80007F`; dúas capas á metade dan tres cuartos de opacidade, `0xC0`; e sobre un píxel do *framebuffer*, sen opacidade propia, a do resultado é a da cor de enriba, `0x80`. |
@@ -2714,7 +2931,7 @@ Desde a subfase 8.1, as probas din o píxel das súas cachés, `GlyphCache::<u8>
 
 ## `crates/meiga-render/src/text.rs`
 
-O texto en celas: os glifos dunha fonte, rasterizados a primeira vez que se debuxan, e debuxados no lenzo coas cores de cada cela. Desde a subfase 1.6, tamén en negra, en cursiva e en negra cursiva. Desde a 8.1, o grafema enteiro de cada cela, e os emoji, nas súas propias cores, coma di o comentario do módulo ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md)). Desde a 8.2, os caracteres de caixa, os bloques e os de powerline, que debuxa meiga por si mesmo, tamén coma di o comentario do módulo ([ADR 0053](../adr/0053-os-caracteres-de-caixa-debuxados-por-meiga.md)): cada un nunha caché propia, igual en todos os estilos, e mesturado co fondo en proporción á súa cobertura.
+O texto en celas: os glifos dunha fonte, rasterizados a primeira vez que se debuxan, e debuxados no lenzo coas cores de cada cela. Desde a subfase 1.6, tamén en negra, en cursiva e en negra cursiva. Desde a 8.1, o grafema enteiro de cada cela, e os emoji, nas súas propias cores, coma di o comentario do módulo ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md)). Desde a 8.2, os caracteres de caixa, os bloques e os de powerline, que debuxa meiga por si mesmo, tamén coma di o comentario do módulo ([ADR 0053](../adr/0053-os-caracteres-de-caixa-debuxados-por-meiga.md)): cada un nunha caché propia, igual en todos os estilos, e mesturado co fondo en proporción á súa cobertura. Desde a 8.3, a mestura de cada fonte pódese cambiar, e o texto debúxase tamén sobre un fondo cunha cor por cada fila de píxeles, coma o degradado dos temas, mesturado coa cor da súa fila ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md)).
 
 ### `FontStyle` e `Face`
 
@@ -2742,7 +2959,7 @@ enum Face {
 
 Os estilos da fonte, desde a subfase 1.6: a negra e a cursiva debúxanse coas fontes negra e cursiva da familia, sen cambiar a cor ([ADR 0013](../adr/0013-da-saida-a-pantalla.md)).
 
-- **`FontStyle`** di como se debuxan os glifos dunha fila: en negra (`bold`), en cursiva (`italic`), as dúas cousas ou ningunha. A negra e a cursiva son os únicos estilos das celas que chegan a `meiga-render`. Os outros resólveos a vista do terminal ([Código › meiga › `view.rs`](meiga.md#cratesmeigasrcviewrs), [Tecnoloxías › A paleta e os estilos](../tecnoloxias.md#37-a-paleta-e-os-estilos-das-celas)): o inverso e o tenue son as cores que lle pasa a [`Font::draw`](#font-e-blending), o oculto son celas en branco, e as liñas do subliñado e do riscado debúxaas ela despois. Así, este crate non depende dos atributos das celas do terminal.
+- **`FontStyle`** di como se debuxan os glifos dunha fila: en negra (`bold`), en cursiva (`italic`), as dúas cousas ou ningunha. A negra e a cursiva son os únicos estilos das celas que chegan a `meiga-render`. Os outros resólveos a vista do terminal ([Código › meiga › `view.rs`](meiga.md#cratesmeigasrcviewrs), [Tecnoloxías › A paleta e os estilos](../tecnoloxias.md#37-a-paleta-e-os-estilos-das-celas)): o inverso e o tenue son as cores que lle pasa a [`Font::draw`](#font-e-blending), desde a subfase 8.3 a `draw_on`, o oculto son celas en branco, e as liñas do subliñado e do riscado debúxaas ela despois. Así, este crate non depende dos atributos das celas do terminal.
 - Os `derive` son os mesmos ca os de [`Rgb`](meiga-core.md#cratesmeiga-coresrccolorrs), máis `Default`, que dá o estilo normal. **`REGULAR`** é ese mesmo estilo como constante, que se le mellor onde se usa: `FontStyle::REGULAR`.
 - **`index`** numera os catro estilos cun bit para cada atributo: 0 a normal, 1 a negra, 2 a cursiva e 3 a negra cursiva. `as usize` converte `false` en 0 e `true` en 1, e `<< 1` leva o da cursiva ao segundo bit. O número serve para dúas cousas: menos un, é o sitio da fonte do estilo no campo `styled` de `Font`; e é o estilo dos seus glifos nas [cachés](#glyphcache). É privada: os outros crates só ven os dous campos.
 - **`Face`** é a fonte dun estilo que non é o normal: `NotYet` mentres non se debuxou nada nese estilo, `Ready` coa fonte xa creada e `Missing` se non se puido crear. `Missing` lembra o fallo: as filas nese estilo debúxanse coa normal, sen intentalo outra vez en cada unha.
@@ -2762,6 +2979,8 @@ const LINEAR: Blending = Blending {
 
 const SHADES: usize = 64;
 
+const INKS: usize = 16;
+
 pub struct Font {
     regular: Typeface,
     styled: [Face; 3],
@@ -2772,20 +2991,48 @@ pub struct Font {
     wide_colour: Vec<u32>,
     shades: Vec<(Rgb, Rgb, Box<Shades>)>,
     linear: Vec<(Rgb, Rgb, Box<Shades>)>,
+    mixer: Option<Box<Mixer>>,
+    inks: Vec<(Rgb, Box<Ink>)>,
+    memo: Vec<Memo>,
+    memo_rows: Vec<usize>,
     blending: Blending,
 }
 ```
 
 Unha fonte para as celas dunha grella, a un tamaño e a un DPI, nos catro estilos, coas súas cachés de glifos. É o que usa o resto de meiga para debuxar texto.
 
-- **`BLENDING`**: o gamma e o contraste do texto, ata que a subfase 8.3 os faga configurábeis. Con eles, unha liña de Cascadia Mono ao 150 % ten a mesma tinta ca no Windows Terminal, cunha diferenza menor do 0,5 % ([Tecnoloxías › Mesturar o texto co fondo](../tecnoloxias.md#30-mesturar-o-texto-co-fondo-gamma-e-contraste)).
+- **`BLENDING`**: a gamma e o contraste do texto por defecto, salvo que `config.toml` diga outros, coma di o comentario desde a subfase 8.3 ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 11); ata entón, coma dicía o comentario, os únicos, ata que a 8.3 os fixese configurábeis. Con eles, unha liña de Cascadia Mono ao 150 % ten a mesma tinta ca no Windows Terminal, cunha diferenza menor do 0,5 % ([Tecnoloxías › Mesturar o texto co fondo](../tecnoloxias.md#30-mesturar-o-texto-co-fondo-gamma-e-contraste)). Son os mesmos ca os de `gamma` e `contrast` en `[appearance]` por defecto, 1,5 e 0,5, e unha proba do programa compróbao ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)); cada fonte empeza con eles.
 - **`LINEAR`**, desde a subfase 8.2: como se mesturan co fondo os caracteres que debuxa meiga, coma di o comentario: en proporción á súa cobertura, co gamma 1 e sen contraste, coma os debuxa o Windows Terminal, así que un ton medio, `▒`, queda xusto na metade entre as dúas cores ([ADR 0053](../adr/0053-os-caracteres-de-caixa-debuxados-por-meiga.md), decisións 4 e 5). Co `BLENDING` do texto, a metade da cobertura daría outra cor. Coma `SHADES`, é privada.
 - **`regular` e `styled`**: a fonte normal e, desde a subfase 1.6, as dos outros tres estilos, na orde de `index`: a negra, a cursiva e a negra cursiva. `Font::new` só crea a normal; as outras créanse a primeira vez que se debuxa unha fila no seu estilo (`typeface_for`, máis abaixo). Así, o arranque crea unha soa fonte, e un programa que nunca usa a cursiva nunca a crea.
 - **`glyphs` e `colours`**: as cachés dos glifos de todos os estilos, co estilo na clave ([`GlyphCache`](#glyphcache)). `glyphs`, a dos glifos de texto, en grises, que toman a cor do texto, ten `CAPACITY` *slots*; e `colours`, desde a subfase 8.1, a dos glifos en cor, cos seus píxeles, `COLOUR_CAPACITY`. `Font::new` créaas baleiras, coa cela da fonte normal.
 - **`builtin`**, desde a 8.2: a caché dos caracteres que debuxa meiga ([`builtin.rs`](#cratesmeiga-rendersrcbuiltinrs)), os mesmos en todos os estilos, coma di o comentario, cun byte de cobertura, coma a dos glifos de texto, e con sitio para todos, `builtin::COUNT`, así que cada un se rasteriza unha vez, e nunca sae nin bota glifos de texto. `Font::new` créaa baleira, tamén coa cela da fonte normal.
 - `wide` e `wide_colour`: os búferes para as dúas celas dun grafema ancho, que se rasterizan xuntas, en grises e, desde a 8.1, en cor, coma di o comentario. Reutilízanse.
 - `shades` e `linear`: as táboas de tons dos últimos 64 pares de cores (`SHADES`), a máis recente ao final, coma di o comentario: as do texto e, desde a 8.2, as dos caracteres que debuxa meiga, coa mestura lineal. Unha pantalla dun terminal usa poucos pares; se hai máis, o máis antigo calcúlase de novo cando volta. Cada táboa ocupa 1 KB, nunha `Box`, e o vector só move punteiros.
+- **`mixer` e `inks`**, desde a subfase 8.3: como se mestura o texto cun fondo que cambia dunha fila de píxeles á seguinte, o [`Mixer`](#mixer-e-ink), feito a primeira vez que a fonte debuxa sobre un, e as tintas das últimas cores do seu texto alí, a máis recente ao final, coma di o comentario. Gárdanse entre fotogramas, ata que cambia a mestura. **`INKS`**, 16: as cores do texto cuxa tinta garda a fonte, unha por cor, sexa cal sexa o fondo, coma di o seu comentario, e non unha por par, coma as táboas de tons. Unha fonte que nunca debuxa sobre filas de cores, coma a da barra, nunca os fai.
+- **`memo` e `memo_rows`**, desde a 8.3: para o tramo de celas que se debuxa sobre filas de cores, cada cor das súas filas de píxeles, cos píxeles do seu texto sobre ela, e cal delas ten cada fila das súas celas, coma di o comentario. Un tramo ten unha ou dúas, porque un degradado cambia amodo. Reutilízanse de tramo en tramo, coma `wide`.
+- **`blending`**: a mestura do texto da fonte, `BLENDING` ao creala; desde a 8.3, a que lle dá `set_blending`, máis abaixo.
 - `new`, `family`, `cell`, `decorations` e `cached_glyphs` crean a fonte, e dan a familia atopada, o tamaño da cela, onde van o subliñado e o riscado ([`Decorations`](#line-e-decorations)) e cantos glifos hai nas cachés, de todos os estilos, desde a 8.1 nas dúas, e desde a 8.2 tamén na dos caracteres que debuxa meiga, coma di o comentario. A familia, a cela e as liñas son as da fonte normal, que comparten os outros estilos: o subliñado dunha liña vai á mesma altura no texto normal e no negro.
+
+```rust
+pub const fn blending(&self) -> Blending {
+    self.blending
+}
+
+pub fn set_blending(&mut self, blending: Blending) {
+    if blending != self.blending {
+        self.blending = blending;
+        self.shades.clear();
+        self.mixer = None;
+        self.inks.clear();
+    }
+}
+```
+
+Desde a subfase 8.3. **A mestura da fonte**: `blending` dá a do seu texto, `BLENDING`, salvo que `set_blending` dixese outra, coma di o comentario; e `set_blending` cámbiaa desde ese momento ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 11).
+
+- **Outra mestura** bota as táboas de tons do texto, o `Mixer` e as tintas, que se fan de novo coa nova a primeira vez que se precisen. As lineais, as dos caracteres que debuxa meiga, quedan, coma di o comentario: mestúranse sempre en proporción á súa cobertura, con `LINEAR`. **A mesma** non bota nada.
+- **`!=`**: `Blending` leva dous `f32`, e só é `PartialEq`. Un `NaN` non é igual a nada, nin a si mesmo: unha mestura con `NaN`, que `config.toml` non deixa pasar, botaría as táboas cada vez.
+- **Quen a chama.** O programa dálle a gamma e o contraste de `[appearance]` á fonte do terminal e á da barra, coa que se debuxan tamén os menús, o explorador e as descricións emerxentes; e a fonte nova dun cambio de zoom ou de escala colle a da anterior, con `blending` ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs), [› `view.rs`](meiga.md#cratesmeigasrcviewrs) e [› `tabbar.rs`](meiga.md#cratesmeigasrctabbarrs)). Ata a 8.2, todas mesturaban con `BLENDING`.
 
 ```rust
 pub fn draw(
@@ -2796,6 +3043,18 @@ pub fn draw(
     style: FontStyle,
     text: Rgb,
     background: Rgb,
+) {
+    self.draw_on(canvas, at, cells, style, text, Ground::Flat(background));
+}
+
+pub fn draw_on(
+    &mut self,
+    canvas: &mut Canvas<'_>,
+    at: Point,
+    cells: &[CellChar],
+    style: FontStyle,
+    text: Rgb,
+    ground: Ground<'_>,
 ) {
     let cell = self.cell();
     let (Ok(count), Ok(width), Ok(height)) = (
@@ -2815,7 +3074,7 @@ pub fn draw(
     if visible.is_empty() || width == 0 {
         return;
     }
-    canvas.fill(visible, background);
+    canvas.fill_ground(visible, ground);
 
     // The cells that the visible part touches. `visible` is inside the
     // row, so the divisions are not negative.
@@ -2831,12 +3090,17 @@ pub fn draw(
         wide_colour,
         shades,
         linear,
+        mixer,
+        inks,
+        memo,
+        memo_rows,
         blending,
     } = self;
     let (typeface, style) = typeface_for(regular, styled, style);
     // The shades of the text, and of the characters that meiga draws
-    // itself, the first time that the row has one of each.
-    let (mut text_index, mut linear_index) = (None, None);
+    // itself, or the colour of the text on rows of colours, the first
+    // time that the row has one of each.
+    let (mut text_index, mut linear_index, mut ink_index) = (None, None, None);
     let mut caches = Caches {
         glyphs,
         colours,
@@ -2851,8 +3115,8 @@ pub fn draw(
         // `index` is less than `count`, which fits in an i32.
         let x = at.x.saturating_add(width.saturating_mul(index as i32));
         let at = Point::new(x, at.y);
-        match slot {
-            Slot::Grey(slot) => {
+        match (slot, ground) {
+            (Slot::Grey(slot), Ground::Flat(background)) => {
                 let index = *text_index
                     .get_or_insert_with(|| shades_index(shades, text, background, *blending));
                 let glyph = caches.glyphs.glyph(slot);
@@ -2864,11 +3128,42 @@ pub fn draw(
                     &shades[index].2,
                 );
             }
-            Slot::Colour(slot) => {
+            (Slot::Grey(slot), Ground::Rows { .. }) => {
+                let mixer = &**mixer.get_or_insert_with(|| Box::new(Mixer::new(*blending)));
+                let index = *ink_index.get_or_insert_with(|| {
+                    // The colours of the rows of the cells, the first
+                    // time that the run needs them.
+                    memoize_rows(memo, memo_rows, mixer, ground, at.y, height);
+                    ink_index_of(inks, mixer, text)
+                });
+                let ink = &*inks[index].1;
+                let glyph = caches.glyphs.glyph(slot);
+                let top = at.y;
+                canvas.draw_glyph(
+                    at,
+                    glyph.pixels,
+                    cell.width as usize,
+                    glyph.ink,
+                    |out, coverage, y| {
+                        if coverage == 0 {
+                            return;
+                        }
+                        // The ink of a glyph is inside its cell: the row
+                        // is one of the rows of the cells.
+                        let memo = &mut memo[memo_rows[(y - top) as usize]];
+                        let pixel = &mut memo.pixels[usize::from(coverage)];
+                        if *pixel == UNSET {
+                            *pixel = mixer.mix(ink, memo.light, coverage);
+                        }
+                        *out = *pixel;
+                    },
+                );
+            }
+            (Slot::Colour(slot), _) => {
                 let glyph = caches.colours.glyph(slot);
                 canvas.draw_colour(at, glyph.pixels, cell.width as usize, glyph.ink);
             }
-            Slot::Builtin(slot) => {
+            (Slot::Builtin(slot), Ground::Flat(background)) => {
                 let index = *linear_index
                     .get_or_insert_with(|| shades_index(linear, text, background, LINEAR));
                 let glyph = caches.builtin.glyph(slot);
@@ -2880,26 +3175,48 @@ pub fn draw(
                     &linear[index].2,
                 );
             }
+            (Slot::Builtin(slot), Ground::Rows { .. }) => {
+                // In proportion to the coverage, as on one colour.
+                let glyph = caches.builtin.glyph(slot);
+                canvas.draw_glyph(
+                    at,
+                    glyph.pixels,
+                    cell.width as usize,
+                    glyph.ink,
+                    |out, coverage, y| {
+                        if coverage != 0 {
+                            *out = pixel(ground.at(y).mix(text, coverage));
+                        }
+                    },
+                );
+            }
         }
     }
 }
 ```
 
-**Debuxa `cells` nunha fila**, desde `at`, a esquina superior esquerda da primeira, no estilo `style` e coas cores `text` e `background`:
+**Debuxa `cells` nunha fila**, desde `at`, a esquina superior esquerda da primeira, no estilo `style` e coas cores `text` e `background`. Desde a subfase 8.3, chama a `draw_on` cun fondo liso, `Ground::Flat`; ata entón, todo estaba en `draw`, que segue sendo o que usa todo o que se debuxa sobre unha cor: a barra, os menús, o explorador e as descricións emerxentes. **`draw_on`** debuxa as celas coma `draw`, pero sobre `ground`, coma di o seu comentario ([`Ground`](#ground)):
 
 1. **A parte visíbel:** o rectángulo da fila, recortado polo `clip` do lenzo. Se non se ve nada, non fai nada máis: nin sequera busca os glifos.
-2. **O fondo** de toda a parte visíbel, dunha vez.
+2. **O fondo** de toda a parte visíbel, dunha vez: desde a 8.3, con [`fill_ground`](#canvas), cada fila de píxeles coa súa cor, que nun fondo liso é un `fill`, coma ata entón.
 3. **As celas que toca a parte visíbel**, da primeira (`first`) á última (`last`), coma di o comentario: só esas buscan o seu glifo e debuxan a súa tinta. Así, un fotograma que cambia unha cela non toca as demais da fila, e un glifo que non se ve nin se rasteriza.
 4. **A fonte do estilo** (`typeface_for`), que se crea a primeira vez que se usa, e o número co que os seus glifos van nas cachés.
-5. **As táboas de tons** do par de cores, desde a subfase 8.2 cada unha a primeira vez que a fila ten un glifo do seu tipo, coma di o comentario: a do texto, co `BLENDING` da fonte, co primeiro glifo de texto, e a lineal, con `LINEAR`, co primeiro carácter que debuxa meiga (`shades_index`, máis abaixo). `get_or_insert_with` garda o seu sitio en `text_index` ou en `linear_index` a primeira vez, e despois dáo tal cal. Ata `d6b4173`, coma ata a 8.1, a do texto calculábase sempre, antes das celas: a primeira revisión atopou que unha fila só de caracteres que debuxa meiga, coma un debuxo de bloques en *truecolor*, cunha tanda por cela e máis pares de cores dos que se gardan, calculaba dúas táboas por cela, e non unha.
-6. **Cada cela:** o seu *slot* nunha das tres cachés (`slot`, que forma e rasteriza o glifo a primeira vez) e a súa tinta: a dun glifo de texto, cos tons do texto ([`draw_coverage`](#draw_coverage)); desde a subfase 8.1, a dun glifo en cor, coas súas cores ([`draw_colour`](#draw_colour-e-draw_glyph)); ou, desde a 8.2, a dun carácter que debuxa meiga, cos tons lineais, tamén con `draw_coverage`. Unha cela en branco só ten o fondo.
+5. **As táboas de tons** do par de cores, desde a subfase 8.2 cada unha a primeira vez que a fila ten un glifo do seu tipo, coma di o comentario: a do texto, co `BLENDING` da fonte, co primeiro glifo de texto, e a lineal, con `LINEAR`, co primeiro carácter que debuxa meiga (`shades_index`, máis abaixo). `get_or_insert_with` garda o seu sitio en `text_index` ou en `linear_index` a primeira vez, e despois dáo tal cal. Ata `d6b4173`, coma ata a 8.1, a do texto calculábase sempre, antes das celas: a primeira revisión atopou que unha fila só de caracteres que debuxa meiga, coma un debuxo de bloques en *truecolor*, cunha tanda por cela e máis pares de cores dos que se gardan, calculaba dúas táboas por cela, e non unha. Desde a 8.3, a mestura é a da fonte (`blending`); e, sobre filas de cores, en vez da táboa do texto, a tinta da súa cor (`ink_index`), máis abaixo.
+6. **Cada cela:** o seu *slot* nunha das tres cachés (`slot`, que forma e rasteriza o glifo a primeira vez) e a súa tinta: a dun glifo de texto, cos tons do texto ([`draw_coverage`](#draw_coverage)); desde a subfase 8.1, a dun glifo en cor, coas súas cores ([`draw_colour`](#draw_colour-e-draw_glyph)); ou, desde a 8.2, a dun carácter que debuxa meiga, cos tons lineais, tamén con `draw_coverage`. Desde a 8.3, segundo o *slot* e o fondo (`match (slot, ground)`): sobre un fondo liso, coma ata entón; sobre un de filas, coma se explica máis abaixo. Unha cela en branco só ten o fondo.
 
 - **Os emoji**, desde a 8.1, coma di o comentario: un grafema en dúas celas debúxase nas súas cores, se a súa fonte as ten, salvo que leve VS15 (U+FE0E), que o pide coma texto. Os símbolos dunha cela, que Unicode mostra coma texto sen VS16, coma ⚠, ❤ ou ⏺, debúxanse coma texto, na cor que lles dá o programa: o ⏺ verde ou vermello de Claude Code consérvaa ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md), decisión 4). As cores dun emoji non cambian co tenue nin co inverso, que só cambian `text` e `background`; o fondo, si.
 - **Os caracteres que debuxa meiga**, desde a 8.2, coma di o comentario: unha cela cun dos caracteres de caixa, os bloques ou os de powerline, só, debúxaa meiga, e non a fonte: igual en todos os estilos, enchendo a súa cela, e mesturada co fondo en proporción á súa cobertura ([ADR 0053](../adr/0053-os-caracteres-de-caixa-debuxados-por-meiga.md), decisións 5 e 7). Levan a cor do texto, así que o tenue e o inverso cámbiana coma a del; o subliñado, a selección e o cursor debúxanse coma antes. A barra de tabs, os menús e o explorador tamén debuxan con `Font`, e debúxanos igual.
-- **Un estilo e un par de cores por fila.** Quen chama divide cada fila de celas en tramos co mesmo estilo e as mesmas cores, e chama a `draw` unha vez por tramo ([Código › meiga › `view.rs`](meiga.md#cratesmeigasrcviewrs)). Por iso a fonte e as táboas de tons se escollen unha vez para toda a fila, e non en cada cela. Desde a subfase 1.6 recibe o estilo; antes, todo o texto era normal.
-- **Os préstamos.** `let Self { … } = self;` separa os campos en referencias distintas: a fonte do estilo, as cachés e as táboas de tons están prestadas á vez, as primeiras para modificalas, e Rust permíteo porque son campos distintos. Por iso `typeface_for`, `slot` e `shades_index` son funcións que reciben campos, e non métodos: un método tomaría prestada a `Font` enteira. Desde a 8.1, as cachés e os seus búferes van xuntos en `caches`, que `slot` recibe enteiro; desde a 8.2, as tres. E desde a 8.2, `shades_index` dá o sitio da táboa na súa lista, e non unha referencia a ela: unha referencia deixaría a lista prestada durante todo o bucle, e a primeira busca, dentro del, ten que tomala para engadir a táboa.
+- **Un estilo e un par de cores por fila.** Quen chama divide cada fila de celas en tramos co mesmo estilo e as mesmas cores, e chama a `draw` unha vez por tramo, ou, desde a 8.3, a `draw_on` ([Código › meiga › `view.rs`](meiga.md#cratesmeigasrcviewrs)). Por iso a fonte e as táboas de tons se escollen unha vez para toda a fila, e non en cada cela; e, sobre filas de cores, a tinta e as cores das filas. Desde a subfase 1.6 recibe o estilo; antes, todo o texto era normal.
+- **Os préstamos.** `let Self { … } = self;` separa os campos en referencias distintas: a fonte do estilo, as cachés e as táboas de tons están prestadas á vez, as primeiras para modificalas, e Rust permíteo porque son campos distintos. Por iso `typeface_for`, `slot` e `shades_index` son funcións que reciben campos, e non métodos: un método tomaría prestada a `Font` enteira. Desde a 8.1, as cachés e os seus búferes van xuntos en `caches`, que `slot` recibe enteiro; desde a 8.2, as tres. E desde a 8.2, `shades_index` dá o sitio da táboa na súa lista, e non unha referencia a ela: unha referencia deixaría a lista prestada durante todo o bucle, e a primeira busca, dentro del, ten que tomala para engadir a táboa. Desde a 8.3, igual o `Mixer`, as tintas e as cores das filas: `ink_index_of` e `memoize_rows` reciben campos, e a *closure* dos glifos de texto toma prestados `memo` para cambialo, e `memo_rows`, o `Mixer` e a tinta para lelos.
 - As contas das posicións son `saturating_*`: unha fila moi longa ou moi á dereita queda no máximo dun `i32`, en vez de desbordar. As divisións non dan números negativos, porque a parte visíbel está dentro da fila, coma di o comentario; e `index` é menor ca `count`, que cabe nun `i32`, coma di o outro.
 - Se DirectWrite non pode formar ou rasterizar un glifo, a cela queda co fondo e o debuxo continúa.
+
+**Sobre filas de cores**, desde a 8.3, coma di o comentario de `draw_on`: cada fila de píxeles do fondo das celas ten a súa cor, e a tinta dos seus glifos mestúrase con ela coma cun fondo desa cor, cun paso de canle como moito; os glifos en cor van por riba ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 4). A vista do terminal debuxa así as celas co fondo por defecto, co degradado do tema; as doutra cor, coma as que pinta un programa ou a selección, sobre a súa cor, lisas ([Código › meiga › `view.rs`](meiga.md#cratesmeigasrcviewrs)).
+
+- **Os glifos de texto** (`Slot::Grey`) debúxanse con [`draw_glyph`](#draw_colour-e-draw_glyph), que lle dá á *closure* a fila de cada píxel. O [`Mixer`](#mixer-e-ink) da fonte faise a primeira vez que se debuxa sobre filas de cores, coa súa mestura, e queda en `mixer`; `&**` presta o `Mixer` de dentro da `Box`. Co primeiro glifo de texto do tramo, `ink_index` garda o sitio da tinta da cor do texto (`ink_index_of`), e antes `memoize_rows` prepara as cores das filas das súas celas, coma di o comentario. Cada píxel con cobertura busca a cor da súa fila (`memo_rows`, desde a parte de arriba das celas, `top`) e, nela, o píxel desa cobertura: se ningún glifo o precisou aínda (`UNSET`), mestúrao o `Mixer`, e gárdao para os seguintes. Coma di o comentario, a tinta dun glifo está dentro da súa cela, así que a fila é unha das do tramo, e a resta non é negativa.
+- **Os caracteres que debuxa meiga** (`Slot::Builtin`), en proporción á súa cobertura, coma sobre unha cor, coma di o comentario: cada píxel con algo é a cor da súa fila mesturada coa do texto ([`Rgb::mix`](meiga-core.md#cratesmeiga-coresrccolorrs)), coma nos tons lineais, sen táboa nin `Mixer`. `ground` é `Copy`, e a *closure* cólleo.
+- **Os glifos en cor** (`Slot::Colour`), en calquera fondo, coma sempre, sobre o que xa ten o lenzo: o fondo da cela, da cor da súa fila.
+- **O custo sobre unha cor.** Cada glifo escolle o seu camiño polo par do seu oco e do fondo (`match (slot, ground)`), e un fotograma enteiro de texto liso (`--bench text`) compón arredor dun 4 % máis lento ca na 8.2: uns 2,5 puntos veñen desa escolla, e o resto, de como se compila o código. Catro formas de separar os dous fondos, cun bucle ou cunha función para cada un, movían o custo dun camiño ao outro sen mellorar os dous, e quedou así (decidido contigo; [Subfases › 8.3](../subfases/8.3-tema.md#resultados)).
 
 ```rust
 struct Caches<'a> {
@@ -3092,11 +3409,74 @@ fn shades_index(
 }
 ```
 
-**O sitio da táboa de tons** de `text` sobre `background` en `cache`, calculada con `blending` a primeira vez que se usa o par, coma di o comentario: búscaa desde o final, onde están as máis recentes (`rposition`), e calcúlaa se non está. Se xa hai 64, sae a máis antiga. Desde a subfase 8.2 (`d6b4173`), dá o seu índice, e non unha referencia, para que `draw` a busque dentro do bucle, a primeira vez que a precisa; e recibe a mestura, porque `draw` chámaa coa lista do texto e `BLENDING`, e coa dos caracteres que debuxa meiga e `LINEAR`. Ata a 8.1 chamábase `shades_for`, e daba a táboa.
+**O sitio da táboa de tons** de `text` sobre `background` en `cache`, calculada con `blending` a primeira vez que se usa o par, coma di o comentario: búscaa desde o final, onde están as máis recentes (`rposition`), e calcúlaa se non está. Se xa hai 64, sae a máis antiga. Desde a subfase 8.2 (`d6b4173`), dá o seu índice, e non unha referencia, para que `draw` (desde a 8.3, `draw_on`) a busque dentro do bucle, a primeira vez que a precisa; e recibe a mestura, porque `draw` chámaa coa lista do texto e a mestura da fonte, e coa dos caracteres que debuxa meiga e `LINEAR`. Ata a 8.1 chamábase `shades_for`, e daba a táboa.
+
+```rust
+fn ink_index_of(cache: &mut Vec<(Rgb, Box<Ink>)>, mixer: &Mixer, text: Rgb) -> usize {
+    match cache.iter().rposition(|(color, _)| *color == text) {
+        Some(index) => index,
+        None => {
+            if cache.len() == INKS {
+                cache.remove(0);
+            }
+            cache.push((text, Box::new(mixer.ink(text))));
+            cache.len() - 1
+        }
+    }
+}
+
+struct Memo {
+    color: Rgb,
+    light: [f32; 3],
+    pixels: Box<[u32; 256]>,
+}
+
+const UNSET: u32 = u32::MAX;
+
+fn memoize_rows(
+    memo: &mut Vec<Memo>,
+    rows: &mut Vec<usize>,
+    mixer: &Mixer,
+    ground: Ground<'_>,
+    top: i32,
+    height: i32,
+) {
+    rows.clear();
+    let mut used = 0;
+    for y in top..top.saturating_add(height) {
+        let color = ground.at(y);
+        if used == 0 || memo[used - 1].color != color {
+            let light = mixer.light(color);
+            match memo.get_mut(used) {
+                Some(entry) => {
+                    (entry.color, entry.light) = (color, light);
+                    entry.pixels.fill(UNSET);
+                }
+                None => memo.push(Memo {
+                    color,
+                    light,
+                    pixels: Box::new([UNSET; 256]),
+                }),
+            }
+            used += 1;
+        }
+        rows.push(used - 1);
+    }
+}
+```
+
+Desde a subfase 8.3, o que precisa o texto sobre filas de cores ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 4):
+
+- **`ink_index_of`**: o sitio da tinta de `text` en `cache`, feita con `mixer` a primeira vez que se usa a cor, coma di o comentario. Coma `shades_index`: búscaa desde o final, onde están as máis recentes, e, se non está, fai a súa tinta ([`Mixer::ink`](#mixer-e-ink)) e gárdaa ao final; se xa hai 16 (`INKS`), sae a máis antiga. Dá o seu índice, e non unha referencia, polo mesmo ca `shades_index`.
+- **`Memo`**: unha cor das filas dun tramo de celas sobre un degradado, coma di o comentario: a súa luz, que dá o `Mixer` unha vez, e os píxeles do texto do tramo sobre ela con cada cobertura, feitos a primeira vez que un glifo precisa un. Os píxeles ocupan 1 KB, nunha `Box`.
+- **`UNSET`**: un píxel que ningún glifo precisou aínda, coma di o comentario: `u32::MAX`, co byte alto, que os píxeles do *framebuffer* nunca teñen ([`pixel`](#pixel)), así que nunca se confunde cun píxel xa mesturado.
+- **`memoize_rows`**: prepara `memo` para un tramo de celas de `height` píxeles de alto desde `top`, sobre `ground`, coma di o comentario: unha entrada para cada cor das súas filas, coa súa luz e sen píxeles; e en `rows`, a entrada de cada fila. Percorre as filas de arriba abaixo, e cada vez que a cor cambia, colle a entrada seguinte: a que xa había, coa cor e a luz novas e os píxeles baleiros (`fill(UNSET)`), ou unha nova, se non había tantas. Así, o vector non se baleira nin as súas `Box` se liberan de tramo en tramo. Unha cor que volta despois doutra colle outra entrada, coma di o comentario, que custa o mesmo ca buscala; nun degradado, de arriba abaixo, ningunha volta. `saturating_add` evita o desbordamento dunha fila moi abaixo.
+- **Por que gardar os píxeles.** Un tramo de celas ten un texto, e unha ou dúas cores de fila, coma di o comentario do campo; e as súas letras repiten as coberturas, que só son 256. Cada cobertura mestúrase unha vez por cor de fila e por tramo, e o resto son dúas lecturas. Mesturando cada píxel co `Mixer`, sen gardar nada, un fotograma enteiro de texto custaba 2,6 veces o liso; así, un 31 % máis ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 4).
+- **Por tramo, e non por fotograma.** Os píxeles gardados son os do texto do tramo, e outro tramo pode ter outra cor; por iso `memoize_rows` empeza cada tramo cos píxeles baleiros, e só para as filas das súas celas. As tintas, que só dependen da cor do texto, gárdanse entre fotogramas.
 
 ### Probas
 
-Usan as fontes do sistema, como as de `dwrite.rs`. Desde a subfase 8.1, as dos emoji usan dúas axudas: `drawn`, que debuxa un texto desde a esquerda dun lenzo tan ancho coma as súas celas, coas cores das probas, e dá os seus píxeles, coma di o comentario; e `has_colour`, se algún píxel é máis vermello ca azul en máis de `by`, que os tons entre o texto branco e o fondo azul escuro das probas nunca son. Desde a 8.2, `drawn_in` fai o mesmo nun estilo, coma di o seu comentario. A fonte das probas é a de 12 puntos a 96 DPI: con Cascadia Mono, celas de 9 × 19.
+Usan as fontes do sistema, como as de `dwrite.rs`. Desde a subfase 8.1, as dos emoji usan dúas axudas: `drawn`, que debuxa un texto desde a esquerda dun lenzo tan ancho coma as súas celas, coas cores das probas, e dá os seus píxeles, coma di o comentario; e `has_colour`, se algún píxel é máis vermello ca azul en máis de `by`, que os tons entre o texto branco e o fondo azul escuro das probas nunca son. Desde a 8.2, `drawn_in` fai o mesmo nun estilo, coma di o seu comentario. Desde a 8.3, as do texto sobre filas de cores usan `gradient`, unha cor por cada fila de píxeles dunha cela, desde a de arriba do degradado de fraga cara á de abaixo, coma di o seu comentario: o verde e o azul baixan un paso en cada fila, e o vermello, un cada dúas. A fonte das probas é a de 12 puntos a 96 DPI: con Cascadia Mono, celas de 9 × 19.
 
 | Proba | Que comproba |
 |---|---|
@@ -3105,9 +3485,13 @@ Usan as fontes do sistema, como as de `dwrite.rs`. Desde a subfase 8.1, as dos e
 | `a_wide_character_is_rasterized_once_for_both_cells` | Debuxando só a metade dereita de `中`, as dúas metades quedan na caché; debuxándoo enteiro despois, non se engade ningunha, e hai tinta nas dúas celas. Desde `998c307`, cada cela ten a súa metade do glifo, tamén desde a caché, coma di o comentario: os píxeles das dúas celas son distintos. |
 | `each_style_has_its_glyphs` | Unha `M` en normal, en negra e en cursiva: a negra ten máis píxeles con tinta ca a normal, a cursiva é distinta da normal, e a caché ten tres glifos, un por estilo. Se a negra ou a cursiva non se puidesen crear, usarían o glifo da normal, e serían menos. As liñas da fonte son as da normal. |
 | `the_shades_of_the_oldest_pair_are_dropped_first` | Con 65 pares de cores, quedan 64 e sae o primeiro; un par que xa estaba dá o sitio da súa táboa sen engadir ningunha, desde a 8.2 con `shades_index`. |
+| `on_rows_of_colours_each_row_is_as_on_its_colour` | Desde a subfase 8.3. `Ag─▒😀`, texto, un carácter de caixa e un bloque, que debuxa meiga, e un emoji, sobre unha cela de filas de cores (`draw_on`), coa mestura de meiga e coa máis forte de `config.toml`, a gamma 2,2 e o contraste 1, coma di o comentario: cada fila de píxeles é coma a mesma fila debuxada sobre a súa cor, lisa (`draw`), co fondo exactamente igual e a tinta cunha diferenza de 1 como moito en cada canle; e o emoji ten as súas cores. |
+| `text_on_rows_of_colours_lower_in_the_canvas_is_as_at_its_top` | Desde `633aed7`, na 8.3, polo que atopou `cargo mutants`. `Ag─` sobre as mesmas filas de cores, coma di o comentario, na primeira fila de celas dun lenzo de dúas e na segunda, coas filas de cores desde a súa parte de arriba: a segunda fila do segundo debuxo é coma a primeira do primeiro, e a primeira do segundo non se toca. Coa fila contada desde a parte de arriba do lenzo, e non desde a das celas, fallaría. |
+| `a_font_keeps_the_colours_of_its_text_on_rows_until_its_blending_changes` | Desde a 8.3. Debuxando `ab` sobre filas de cores, a fonte fai o seu `Mixer`; con 17 cores de texto máis, garda as tintas de 16 (`INKS`), a máis antiga a segunda das novas, `(1, 0, 0)`, e a primeira cor, que xa saíu, debúxase outra vez igual. Outra mestura bota o `Mixer` e as tintas, e debuxa distinto. E unha fonte que só debuxa sobre unha cor non fai nin o un nin as outras. |
 | `an_emoji_in_two_cells_is_drawn_in_its_colours` | Desde a subfase 8.1. 😀 debúxase con píxeles de cor, e a fonte garda dous glifos, as súas dúas metades; debuxado outra vez, os mesmos píxeles, desde a caché dos glifos en cor, sen engadir ningún. |
 | `with_vs15_an_emoji_is_drawn_as_text` | Desde a 8.1. 😀 con VS15 ten tinta, pero ningún píxel de cor: debúxase coma texto, nos tons entre o texto e o fondo. |
 | `a_symbol_in_one_cell_is_drawn_as_text_and_with_vs16_in_colour` | Desde a 8.1. ⚠ ocupa unha cela, ten tinta e ningunha cor; ⚠ con VS16 ocupa dúas, e ten cor. |
+| `another_blending_mixes_the_text_another_way` | Desde a subfase 8.3. Unha fonte nova mestura con `BLENDING`; con `LINEAR`, `blending` dá a nova, e `ab` debúxase distinto e máis fino, coma di o comentario: a suma do verde dos seus píxeles, texto claro sobre un fondo escuro, é menor ([ADR 0010](../adr/0010-texto-con-directwrite.md)). Con `BLENDING` outra vez, os mesmos píxeles ca ao principio. E `▒`, que debuxa meiga, ten os mesmos píxeles coas dúas mesturas. |
 | `a_full_block_fills_its_cells_with_the_colour_of_the_text` | Desde a subfase 8.2. `██`: todos os píxeles das dúas celas teñen a cor do texto. Co glifo da fonte, coma di o comentario, a súa última fila quedaba máis clara. |
 | `a_medium_shade_is_halfway_between_the_two_colours` | Desde a 8.2. Todos os píxeles de `▒` son a mestura en proporción á súa cobertura, 128 de 255, sen o gamma nin o contraste do texto, coma di o comentario: en cada canle, o fondo máis 128/255 do camiño ata a cor do texto, redondeado. Coa táboa do texto, a cobertura 128 daría outra cor. |
 | `bold_and_italic_draw_the_same_characters_that_meiga_draws` | Desde a 8.2. `┼`, `▓` e U+E0B0 en negra, en cursiva e en negra cursiva teñen os mesmos píxeles ca en normal, e a fonte garda tres glifos, un por carácter, e non un por estilo. |

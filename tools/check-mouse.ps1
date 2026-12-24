@@ -655,17 +655,20 @@ function Get-Band([uint32]$Dpi) {
 
 # The size of the grid, which the script wrote first, and of its cells,
 # below the tab bar: the band where the window is resized, and a row 32
-# pixels high at a scale of 100 %. The script asked the terminal for the
-# size in pixels of its text area, which meiga gives: the grid times the
-# cells. The console of Windows swallows that question: then the cells come
-# from the client area of the window, which the grid fills below the bar,
-# but for the strip of the scroll bar, 12 pixels at a scale of 100 %, and
-# less than a cell; with more pixels to spare than rows or columns, a cell
-# comes out bigger than it is.
+# pixels high at a scale of 100 %. The grid starts after the margins of
+# meiga, 8 pixels at a scale of 100 %, on its left and above it (ADR 0054).
+# The script asked the terminal for the size in pixels of its text area,
+# which meiga gives: the grid times the cells. The console of Windows
+# swallows that question: then the cells come from the client area of the
+# window, which the grid fills below the bar, but for the margins, on its
+# left, above it and below it, and the strip of the scroll bar on its right,
+# 12 pixels at a scale of 100 %, and less than a cell; with more pixels to
+# spare than rows or columns, a cell comes out bigger than it is.
 function Measure-Cells {
     $size = @(Get-Lines)[0] -split ' '
     $dpi = $api::GetDpiForWindow($window)
     $script:bar = (Get-Band $dpi) + [Math]::Max(1, [Math]::Floor((32 * $dpi + 48) / 96))
+    $script:margin = [Math]::Floor((8 * $dpi + 48) / 96)
     $script:grid = [pscustomobject]@{ Columns = [int]$size[1]; Rows = [int]$size[2] }
     if ($size.Count -ge 5) {
         $script:cell = [pscustomobject]@{
@@ -681,21 +684,21 @@ function Measure-Cells {
     }
     $strip = [Math]::Max(1, [Math]::Floor((12 * $dpi + 48) / 96))
     $script:cell = [pscustomobject]@{
-        Width = [Math]::Floor(($rect.Right - $strip) / $grid.Columns)
-        Height = [Math]::Floor(($rect.Bottom - $bar) / $grid.Rows)
+        Width = [Math]::Floor(($rect.Right - $margin - $strip) / $grid.Columns)
+        Height = [Math]::Floor(($rect.Bottom - $bar - 2 * $margin) / $grid.Rows)
     }
 }
 
 # A pixel of a cell: near its left edge, near its right edge, or in its
 # middle.
 function Get-X([int]$Column, [string]$Side = 'Middle') {
-    switch ($Side) {
-        'Left' { $Column * $cell.Width + 1 }
-        'Right' { ($Column + 1) * $cell.Width - 2 }
-        default { $Column * $cell.Width + [Math]::Floor($cell.Width / 2) }
-    }
+    $margin + $(switch ($Side) {
+            'Left' { $Column * $cell.Width + 1 }
+            'Right' { ($Column + 1) * $cell.Width - 2 }
+            default { $Column * $cell.Width + [Math]::Floor($cell.Width / 2) }
+        })
 }
-function Get-Y([int]$Row) { $bar + $Row * $cell.Height + [Math]::Floor($cell.Height / 2) }
+function Get-Y([int]$Row) { $bar + $margin + $Row * $cell.Height + [Math]::Floor($cell.Height / 2) }
 
 # Posts messages to the window at once: see PostAll.
 function Send-Messages([long[]]$Messages) {
@@ -942,6 +945,7 @@ $pointer = $null
 $grid = $null
 $cell = $null
 $bar = 0
+$margin = 0
 $passed = $false
 try {
     # 1. Text: the selection and the clipboard.

@@ -251,9 +251,11 @@ function Get-Band([uint32]$Dpi) {
 }
 
 # The cells of the grid, below the tab bar: the band where the window is
-# resized, and a row 32 pixels high at a scale of 100 %. The terminal of
-# meiga gives the size of its text area in pixels, the grid times the
-# cells; the console of Windows swallows the question.
+# resized, and a row 32 pixels high at a scale of 100 %, and after the
+# margins of meiga, 8 pixels at a scale of 100 %, on its left and above it
+# (ADR 0054). The terminal of meiga gives the size of its text area in
+# pixels, the grid times the cells; the console of Windows swallows the
+# question.
 function Measure-Cells {
     $line = @(Get-Content -LiteralPath $log)[0]
     $size = $line -split ' '
@@ -262,6 +264,7 @@ function Measure-Cells {
     }
     $dpi = $api::GetDpiForWindow($window)
     $script:bar = (Get-Band $dpi) + [Math]::Max(1, [Math]::Floor((32 * $dpi + 48) / 96))
+    $script:margin = [Math]::Floor((8 * $dpi + 48) / 96)
     $script:cell = [pscustomobject]@{
         Width = [int]([int]$size[4] / [int]$size[1])
         Height = [int]([int]$size[3] / [int]$size[2])
@@ -271,8 +274,8 @@ function Measure-Cells {
 # The pixels of $Count cells from $Column of $Row, row after row, in the
 # last capture.
 function Get-Cells([int]$Column, [int]$Row, [int]$Count = 1) {
-    $left = $Column * $cell.Width
-    $top = $bar + $Row * $cell.Height
+    $left = $margin + $Column * $cell.Width
+    $top = $bar + $margin + $Row * $cell.Height
     $width = $Count * $cell.Width
     for ($y = $top; $y -lt $top + $cell.Height; $y++) {
         , $shot[($y * $shotWidth + $left)..($y * $shotWidth + $left + $width - 1)]
@@ -281,7 +284,7 @@ function Get-Cells([int]$Column, [int]$Row, [int]$Count = 1) {
 
 # The pixel $X of the row $Y of pixels of the cell in $Column of $Row.
 function Get-Pixel([int]$Column, [int]$Row, [int]$X, [int]$Y) {
-    $shot[($bar + $Row * $cell.Height + $Y) * $shotWidth + $Column * $cell.Width + $X]
+    $shot[($bar + $margin + $Row * $cell.Height + $Y) * $shotWidth + $margin + $Column * $cell.Width + $X]
 }
 
 # Whether every pixel of the rows of pixels $Rows is $Color.
@@ -434,6 +437,7 @@ $process = $null
 $window = [IntPtr]::Zero
 $cell = $null
 $bar = 0
+$margin = 0
 $shot = $null
 $shotWidth = 0
 $passed = $false

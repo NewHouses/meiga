@@ -3,7 +3,9 @@
 //! (ADR 0033, ADR 0034 and ADR 0035), whether meiga saves and restores its
 //! session (ADR 0050), the entries that change, hide or add to the profiles
 //! that meiga finds, the shortcuts that change the ones of meiga (ADR 0023),
-//! and the folders that the search of the explorer skips (ADR 0040).
+//! the folders that the search of the explorer skips (ADR 0040), and the
+//! look of meiga: its theme, whether the background of the terminal is a
+//! gradient, and the gamma and the contrast of its text (ADR 0054).
 //!
 //! ```toml
 //! default_profile = "Ubuntu"
@@ -25,6 +27,12 @@
 //!
 //! [explorer]
 //! ignore = [".git", "node_modules", "target", "dist"]
+//!
+//! [appearance]
+//! theme = "noite"
+//! gradient = true
+//! gamma = 1.8
+//! contrast = 0.5
 //! ```
 //!
 //! The file is optional, and meiga reads it when it starts. A file that is
@@ -41,7 +49,7 @@
 //! ones that it knows.
 
 use std::fmt;
-use std::ops::Range;
+use std::ops::{Range, RangeInclusive};
 use std::str;
 
 use toml::Spanned;
@@ -49,6 +57,7 @@ use toml::de::{DeTable, DeValue};
 
 use crate::shortcut::{self, Action, Chord};
 use crate::sort::insertion_sort_by;
+use crate::theme::{self, Theme};
 
 /// The largest file that meiga reads: a configuration has a few hundred
 /// bytes.
@@ -117,7 +126,7 @@ pub struct ProfileEntry {
 }
 
 /// What the configuration file says.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Config {
     /// The name of the profile that the button + opens.
     pub default_profile: Option<Setting<String>>,
@@ -139,6 +148,8 @@ pub struct Config {
     /// file: in place of the ones of meiga (`explorer::IGNORED`), if the
     /// file has it.
     pub explorer_ignore: Option<Vec<String>>,
+    /// The look of meiga, from `[appearance]` (ADR 0054).
+    pub appearance: Appearance,
 }
 
 impl Default for Config {
@@ -150,6 +161,46 @@ impl Default for Config {
             profiles: Vec::new(),
             shortcuts: Vec::new(),
             explorer_ignore: None,
+            appearance: Appearance::default(),
+        }
+    }
+}
+
+/// The look of meiga, from `[appearance]` (ADR 0054): its theme, whether
+/// the background of the terminal is the gradient of the theme, and how its
+/// text mixes with its background.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Appearance {
+    /// The theme: the default one, `fraga`, unless the file names another
+    /// one.
+    pub theme: &'static Theme,
+    /// Whether the background of the terminal is the gradient of its theme:
+    /// no, unless the file says `gradient = true`.
+    pub gradient: bool,
+    /// The gamma and the contrast of the text, as `meiga_render::Blending`
+    /// takes them: unless the file says others, in [`Appearance::GAMMA`] and
+    /// [`Appearance::CONTRAST`], the ones that match Windows Terminal (ADR
+    /// 0010).
+    pub gamma: f32,
+    pub contrast: f32,
+}
+
+impl Appearance {
+    /// The gammas that the file can ask for: the ones of ClearType, which
+    /// Windows keeps from 1000 to 2200.
+    pub const GAMMA: RangeInclusive<f32> = 1.0..=2.2;
+    /// The contrasts that the file can ask for: from none to as much again
+    /// as the coverage of the edges of black text.
+    pub const CONTRAST: RangeInclusive<f32> = 0.0..=1.0;
+}
+
+impl Default for Appearance {
+    fn default() -> Self {
+        Self {
+            theme: theme::THEMES[0],
+            gradient: false,
+            gamma: 1.5,
+            contrast: 0.5,
         }
     }
 }
@@ -226,10 +277,103 @@ impl Reader<'_> {
                         config.explorer_ignore = Some(ignore);
                     }
                 }
+                "appearance" => self.appearance(key, value, &mut config.appearance),
                 _ => self.unknown(key),
             }
         }
         config
+    }
+
+    /// The table `[appearance]`: what it says of the look of meiga goes over
+    /// `appearance`.
+    fn appearance(&mut self, key: &Key<'_>, value: &Value<'_>, appearance: &mut Appearance) {
+        let DeValue::Table(table) = value.get_ref() else {
+            self.problem(
+                value.span(),
+                format!(
+                    "`{}` has to be a table ([appearance]), not {}",
+                    key.get_ref(),
+                    kind(value.get_ref())
+                ),
+            );
+            return;
+        };
+        for (key, value) in table {
+            match key.get_ref().as_ref() {
+                "theme" => {
+                    let Some(name) = self.string(key, value) else {
+                        continue;
+                    };
+                    match theme::named(&name) {
+                        Some(theme) => appearance.theme = theme,
+                        None => {
+                            let names: Vec<_> =
+                                theme::THEMES.iter().map(|theme| theme.name).collect();
+                            let message = match names.split_last() {
+                                Some((last, rest)) => {
+                                    format!(
+                                        "`{name}` is not a theme: {} or {last}",
+                                        rest.join(", ")
+                                    )
+                                }
+                                None => format!("`{name}` is not a theme"),
+                            };
+                            self.problem(value.span(), message);
+                        }
+                    }
+                }
+                "gradient" => {
+                    appearance.gradient = self.boolean(key, value).unwrap_or(appearance.gradient);
+                }
+                "gamma" => {
+                    appearance.gamma = self
+                        .number(key, value, Appearance::GAMMA)
+                        .unwrap_or(appearance.gamma);
+                }
+                "contrast" => {
+                    appearance.contrast = self
+                        .number(key, value, Appearance::CONTRAST)
+                        .unwrap_or(appearance.contrast);
+                }
+                _ => self.unknown(key),
+            }
+        }
+    }
+
+    /// The number of `value`, an integer or a float, if it is in `range`.
+    fn number(
+        &mut self,
+        key: &Key<'_>,
+        value: &Value<'_>,
+        range: RangeInclusive<f32>,
+    ) -> Option<f32> {
+        let (number, text) = match value.get_ref() {
+            DeValue::Float(float) => (float.as_str().parse::<f64>().ok(), float.to_string()),
+            DeValue::Integer(integer) => (
+                // Large integers become the nearest float, out of the range.
+                i64::from_str_radix(integer.as_str(), integer.radix())
+                    .map_or(Some(f64::INFINITY), |integer| Some(integer as f64)),
+                integer.to_string(),
+            ),
+            other => (None, kind(other).to_owned()),
+        };
+        // A float of 64 bits that is in the range is near enough as one of
+        // 32; NaN is in none.
+        if let Some(number) = number.map(|number| number as f32)
+            && range.contains(&number)
+        {
+            return Some(number);
+        }
+        self.problem(
+            value.span(),
+            format!(
+                "`{}` has to be a number from {:?} to {:?}, not {text}",
+                key.get_ref(),
+                range.start(),
+                range.end()
+            ),
+        );
+        None
     }
 
     /// The table `[explorer]`: the folders that the search below a folder
@@ -640,6 +784,111 @@ mod tests {
         assert_eq!(
             problems,
             ["Line 1, column 11: `session` has to be true or false, not an integer"]
+        );
+    }
+
+    #[test]
+    fn the_appearance_is_fraga_unless_the_file_says_another_one() {
+        let appearance = Config::default().appearance;
+        assert_eq!(appearance.theme, &theme::FRAGA);
+        assert!(!appearance.gradient);
+        assert_eq!((appearance.gamma, appearance.contrast), (1.5, 0.5));
+        let (config, problems) = read(
+            "[appearance]\n\
+             theme = \"noite\"\n\
+             gradient = true\n\
+             gamma = 1.8\n\
+             contrast = 0.25\n",
+        );
+        assert!(problems.is_empty());
+        assert_eq!(
+            config.appearance,
+            Appearance {
+                theme: &theme::NOITE,
+                gradient: true,
+                gamma: 1.8,
+                contrast: 0.25
+            }
+        );
+        // The names in any case, the integers, and the ends of the ranges.
+        let (config, problems) =
+            read("appearance = { theme = \"Lousa\", gamma = 2, contrast = 1 }");
+        assert!(problems.is_empty());
+        let appearance = config.appearance;
+        assert_eq!(
+            (appearance.theme, appearance.gamma, appearance.contrast),
+            (&theme::LOUSA, 2.0, 1.0)
+        );
+        let (config, problems) = read("[appearance]\ngamma = 1.0\ncontrast = 0.0");
+        assert!(problems.is_empty());
+        assert_eq!(
+            (config.appearance.gamma, config.appearance.contrast),
+            (1.0, 0.0)
+        );
+        let (config, problems) = read("[appearance]\ngamma = 2.2\ncontrast = -0");
+        assert!(problems.is_empty());
+        assert_eq!(
+            (config.appearance.gamma, config.appearance.contrast),
+            (2.2, 0.0)
+        );
+    }
+
+    #[test]
+    fn a_wrong_appearance_keeps_the_rest_with_its_problems() {
+        let (config, problems) = read(
+            "[appearance]\n\
+             theme = \"willow_dream\"\n\
+             gradient = \"yes\"\n\
+             gamma = 2.5\n\
+             contrast = -0.1\n\
+             font = \"Consolas\"\n",
+        );
+        assert_eq!(
+            problems,
+            [
+                "Line 2, column 9: `willow_dream` is not a theme: fraga, noite, queimada or lousa",
+                "Line 3, column 12: `gradient` has to be true or false, not a string",
+                "Line 4, column 9: `gamma` has to be a number from 1.0 to 2.2, not 2.5",
+                "Line 5, column 12: `contrast` has to be a number from 0.0 to 1.0, not -0.1",
+                "Line 6, column 1: unknown key `font`",
+            ]
+        );
+        assert_eq!(config.appearance, Appearance::default());
+        // What is right stays.
+        let (config, problems) = read(
+            "[appearance]\n\
+             theme = 1\n\
+             gamma = \"1.5\"\n\
+             contrast = nan\n\
+             gradient = true\n",
+        );
+        assert_eq!(
+            problems,
+            [
+                "Line 2, column 9: `theme` has to be a string, not an integer",
+                "Line 3, column 9: `gamma` has to be a number from 1.0 to 2.2, not a string",
+                "Line 4, column 12: `contrast` has to be a number from 0.0 to 1.0, not nan",
+            ]
+        );
+        assert_eq!(
+            config.appearance,
+            Appearance {
+                gradient: true,
+                ..Appearance::default()
+            }
+        );
+        let (_, problems) = read("[appearance]\ngamma = inf\ncontrast = 99999999999999999999");
+        assert_eq!(
+            problems,
+            [
+                "Line 2, column 9: `gamma` has to be a number from 1.0 to 2.2, not inf",
+                "Line 3, column 12: `contrast` has to be a number from 0.0 to 1.0, not 99999999999999999999",
+            ]
+        );
+        let (_, problems) = read("appearance = \"fraga\"");
+        assert_eq!(
+            problems,
+            ["Line 1, column 14: `appearance` has to be a table ([appearance]), not a string"]
         );
     }
 

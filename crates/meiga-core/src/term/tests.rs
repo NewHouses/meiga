@@ -45,7 +45,7 @@ fn the_output_reaches_the_screen() {
         blinking: true,
     };
     assert_eq!(screen.cursor(), cursor);
-    assert_eq!(screen.palette(), &Palette::MEIGA);
+    assert_eq!(screen.palette(), &Palette::default());
 }
 
 #[test]
@@ -136,14 +136,15 @@ fn questions_about_colours_are_answered_with_the_palette() {
     let mut terminal = Terminal::new(GridSize::new(10, 3));
     // A colour of the palette (OSC 4), the text (10), the background (11)
     // and the cursor (12), each with the end that the question used: BEL or
-    // ST. The cursor has the colour of the text.
+    // ST. By default, the colours of the default theme, fraga, whose cursor
+    // has the colour of its accent.
     terminal.feed(b"\x1b]4;1;?\x07\x1b]10;?\x1b\\\x1b]11;?\x07\x1b]12;?\x07");
     assert_eq!(
         String::from_utf8(responses(&mut terminal)).unwrap(),
-        "\x1b]4;1;rgb:c5c5/0f0f/1f1f\x07\
-         \x1b]10;rgb:d4d4/d7d7/dddd\x1b\\\
-         \x1b]11;rgb:1616/1818/1d1d\x07\
-         \x1b]12;rgb:d4d4/d7d7/dddd\x07"
+        "\x1b]4;1;rgb:ffff/8a8a/7a7a\x07\
+         \x1b]10;rgb:eeee/f5f5/f3f3\x1b\\\
+         \x1b]11;rgb:0f0f/2f2f/2d2d\x07\
+         \x1b]12;rgb:f0f0/9090/7e7e\x07"
     );
     // With the colours that the program changed, and in the order of the
     // questions: the attributes (DA1) after the colour.
@@ -152,12 +153,15 @@ fn questions_about_colours_are_answered_with_the_palette() {
         String::from_utf8(responses(&mut terminal)).unwrap(),
         "\x1b[?6c\x1b]11;rgb:ffff/ffff/ffff\x07\x1b[?6c"
     );
-    // And with the theme.
-    let mut theme = Palette::MEIGA;
+    // And with the theme: another one, lousa, with a colour changed.
+    let mut theme = crate::theme::LOUSA.palette;
     theme.colors[1] = Rgb::new(1, 2, 3);
     terminal.set_theme(theme);
-    terminal.feed(b"\x1b]4;1;?\x07");
-    assert_eq!(responses(&mut terminal), b"\x1b]4;1;rgb:0101/0202/0303\x07");
+    terminal.feed(b"\x1b]4;1;?\x07\x1b]10;?\x07");
+    assert_eq!(
+        responses(&mut terminal),
+        b"\x1b]4;1;rgb:0101/0202/0303\x07\x1b]10;rgb:d4d4/d7d7/dddd\x07"
+    );
 }
 
 #[test]
@@ -180,7 +184,7 @@ fn a_change_of_the_palette_changes_every_cell() {
     terminal.feed(b"\x1b]104;1\x07");
     terminal.copy_damage(&mut screen);
     assert!(screen.all_changed());
-    assert_eq!(screen.palette(), &Palette::MEIGA);
+    assert_eq!(screen.palette(), &Palette::default());
     screen.clear_changes();
 
     // The colour of the cursor only changes the cells of the cursor.

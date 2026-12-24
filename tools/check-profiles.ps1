@@ -1256,8 +1256,10 @@ function Get-MenuSizes([int]$Items) {
         Height = 2 * ($border + $padding) + $Items * $item
         # Beside the text: the border, the space between it and the
         # highlight, and the one between the highlight and the text, on
-        # each side.
-        Sides = 2 * ($border + $side + (Get-Scaled 11))
+        # each side; and since subphase 8.3, the gap before the chords of
+        # the shortcuts, Ctrl+Shift+1 to 9, on the right of the names (ADR
+        # 0054).
+        Sides = 2 * ($border + $side + (Get-Scaled 11)) + (Get-Scaled 24)
     }
 }
 
@@ -1649,10 +1651,11 @@ $shellSeconds = [Math]::Max(30, 3 * $TimeoutSeconds)
 try {
     # The profiles that meiga finds, and the ones of its menu with this
     # config.toml: without Command Prompt, and with Probe at the end, as wide
-    # as the longest name.
+    # as the longest name and the 12 cells of the chord of its shortcut,
+    # Ctrl+Shift+1 to 9.
     $detected = @(Get-Detected)
     $listed = @($detected | Where-Object Name -CNE 'Command Prompt') + $probeProfile
-    $columns = ($listed | ForEach-Object { $_.Name.Length } | Measure-Object -Maximum).Maximum
+    $columns = ($listed | ForEach-Object { $_.Name.Length } | Measure-Object -Maximum).Maximum + 12
 
     $process = [Diagnostics.Process]::Start($info)
     $started = $process.StartTime

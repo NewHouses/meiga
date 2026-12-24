@@ -59,21 +59,10 @@ pub struct Shades {
 
 impl Shades {
     pub fn new(text: Rgb, background: Rgb, blending: Blending) -> Self {
-        let gamma = if blending.gamma.is_finite() && blending.gamma > 0.0 {
-            blending.gamma
-        } else {
-            1.0
-        };
-        let contrast = if blending.contrast.is_finite() {
-            // Light text gets lighter edges from the gamma: the contrast is
-            // for dark text, all of it for black and none for white.
-            let lightness =
-                (0.30 * f32::from(text.r) + 0.59 * f32::from(text.g) + 0.11 * f32::from(text.b))
-                    / 255.0;
-            blending.contrast.max(0.0) * (1.0 - lightness)
-        } else {
-            0.0
-        };
+        let (gamma, contrast) = valid(blending);
+        // Light text gets lighter edges from the gamma: the contrast is for
+        // dark text, all of it for black and none for white.
+        let contrast = contrast * (1.0 - lightness(text));
         // With a gamma of 1, the colours mix as they are, without the powers,
         // which are most of the cost of the table: the characters that
         // meiga draws itself mix so (ADR 0053).
@@ -109,6 +98,163 @@ impl Shades {
     }
 }
 
+/// The gamma and the contrast of `blending` that mix: a gamma that is not a
+/// positive number mixes as 1, and a contrast that is not a number as 0.
+fn valid(blending: Blending) -> (f32, f32) {
+    let gamma = if blending.gamma.is_finite() && blending.gamma > 0.0 {
+        blending.gamma
+    } else {
+        1.0
+    };
+    let contrast = if blending.contrast.is_finite() {
+        blending.contrast.max(0.0)
+    } else {
+        0.0
+    };
+    (gamma, contrast)
+}
+
+/// How bright `color` looks, from 0 (black) to 1 (white).
+fn lightness(color: Rgb) -> f32 {
+    (0.30 * f32::from(color.r) + 0.59 * f32::from(color.g) + 0.11 * f32::from(color.b)) / 255.0
+}
+
+/// What is below a drawing: a colour, or one for each row of pixels, as a
+/// gradient (subphase 8.3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Ground<'a> {
+    Flat(Rgb),
+    /// The row at `y` of the canvas takes `colors[y - top]`; the rows above
+    /// the first colour take it, and the rows below the last one, the last.
+    Rows {
+        colors: &'a [Rgb],
+        top: i32,
+    },
+}
+
+impl Ground<'_> {
+    /// The colour of the row at `y`; black for rows without colours.
+    pub fn at(self, y: i32) -> Rgb {
+        match self {
+            Self::Flat(color) => color,
+            Self::Rows { colors, top } => {
+                let index = usize::try_from(i64::from(y) - i64::from(top)).unwrap_or(0);
+                colors
+                    .get(index.min(colors.len().saturating_sub(1)))
+                    .copied()
+                    .unwrap_or(Rgb::new(0, 0, 0))
+            }
+        }
+    }
+
+    /// The same ground for a region of the canvas whose top is `rows` rows
+    /// of pixels lower: the row `y` of the region is the row `y + rows` of
+    /// the canvas.
+    #[must_use]
+    pub const fn below(self, rows: i32) -> Self {
+        match self {
+            Self::Flat(_) => self,
+            Self::Rows { colors, top } => Self::Rows {
+                colors,
+                top: top.saturating_sub(rows),
+            },
+        }
+    }
+}
+
+/// How text mixes with a background that changes from a row of pixels to the
+/// next, as [`Shades`] mixes it with one colour, but without a table for each
+/// pair of colours: the powers of the gamma are in tables for every value of
+/// a channel and for every light, fine enough that its colours are the ones
+/// of `Shades`, within one step of a channel (subphase 8.3).
+pub(crate) struct Mixer {
+    contrast: f32,
+    /// Each value of a channel raised to the gamma: its light.
+    light: [f32; 256],
+    /// The value of a channel for each light, raised to the inverse of the
+    /// gamma, by its bits as an `f32` from `DARKEST`: its exponent and the 8
+    /// high bits of its mantissa, which keep each step within 1/512 of it.
+    value: Box<[u8]>,
+}
+
+/// The text of a [`Mixer`]: its pixel, the light of its channels, and, for
+/// each coverage of a glyph, how much of it mixes, with the contrast of its
+/// colour.
+pub(crate) struct Ink {
+    pixel: u32,
+    light: [f32; 3],
+    coverage: [f32; 256],
+}
+
+/// The bits of the least light that a [`Mixer`] tells from black, 2^-24:
+/// with a gamma of 1, it is about 1/65 800 of a step of a channel. The bits
+/// of the lights are in the tables from here, without the 15 low ones of the
+/// mantissa.
+const DARKEST: u32 = 0x3380_0000;
+const STEP_BITS: u32 = 15;
+/// The place of the light 1 in the table of a [`Mixer`].
+const LIGHTEST: usize = ((0x3f80_0000 - DARKEST) >> STEP_BITS) as usize;
+
+impl Mixer {
+    pub(crate) fn new(blending: Blending) -> Self {
+        let (gamma, contrast) = valid(blending);
+        let light = std::array::from_fn(|value| (value as f32 / 255.0).powf(gamma));
+        let value = (0..=LIGHTEST)
+            .map(|index| {
+                // The middle of the lights of each place.
+                let bits = DARKEST + ((index as u32) << STEP_BITS) + (1 << (STEP_BITS - 1));
+                let light = f32::from_bits(bits).min(1.0);
+                // Inside 0..=1, so the conversion neither saturates nor wraps.
+                (light.powf(1.0 / gamma) * 255.0).round() as u8
+            })
+            .collect();
+        Self {
+            contrast,
+            light,
+            value,
+        }
+    }
+
+    /// The text of colour `text`.
+    pub(crate) fn ink(&self, text: Rgb) -> Ink {
+        // As in `Shades`: all of the contrast for black, and none for white.
+        let contrast = self.contrast * (1.0 - lightness(text));
+        let coverage = std::array::from_fn(|coverage| {
+            let a = coverage as f32 / 255.0;
+            a * (contrast + 1.0) / (a * contrast + 1.0)
+        });
+        Ink {
+            pixel: pixel(text),
+            light: self.light(text),
+            coverage,
+        }
+    }
+
+    /// The light of the channels of `color`.
+    pub(crate) fn light(&self, color: Rgb) -> [f32; 3] {
+        [color.r, color.g, color.b].map(|value| self.light[usize::from(value)])
+    }
+
+    /// The pixel of `ink` with `coverage` on a background whose channels have
+    /// the light `background`; with all of it, exactly the colour of the
+    /// text.
+    pub(crate) fn mix(&self, ink: &Ink, background: [f32; 3], coverage: u8) -> u32 {
+        if coverage == 255 {
+            return ink.pixel;
+        }
+        let a = ink.coverage[usize::from(coverage)];
+        let channel = |index: usize| {
+            let below = background[index];
+            let light = below + (ink.light[index] - below) * a;
+            // A light that is not positive is black, and the light is at most
+            // 1: the place is in the table.
+            let bits = if light > 0.0 { light.to_bits() } else { 0 };
+            let place = (bits.saturating_sub(DARKEST) >> STEP_BITS) as usize;
+            u32::from(self.value[place.min(LIGHTEST)])
+        };
+        channel(0) << 16 | channel(1) << 8 | channel(2)
+    }
+}
 /// Pixels in memory, row after row, to draw on.
 ///
 /// Every drawing is cut to the clip rectangle, which is never outside the
@@ -217,6 +363,25 @@ impl<'a> Canvas<'a> {
         }
     }
 
+    /// Fills `rect` with `ground`: each row of pixels with its colour.
+    pub fn fill_ground(&mut self, rect: Rect, ground: Ground<'_>) {
+        if let Ground::Flat(color) = ground {
+            self.fill(rect, color);
+            return;
+        }
+        let area = rect.intersection(self.clip);
+        for y in area.top..area.bottom {
+            self.fill(
+                Rect {
+                    top: y,
+                    bottom: y + 1,
+                    ..area
+                },
+                ground.at(y),
+            );
+        }
+    }
+
     /// Draws the border of `rect`, `thickness` pixels wide, inside it.
     pub fn outline(&mut self, rect: Rect, thickness: u32, color: Rgb) {
         for side in rect.border(thickness) {
@@ -232,6 +397,36 @@ impl<'a> Canvas<'a> {
     /// corner goes past the middle of the pixel, plus a half. The pixels
     /// outside it stay as they are.
     pub fn fill_rounded(&mut self, rect: Rect, radius: u32, color: Rgb, background: Rgb) {
+        self.rounded(rect, radius, color, Some(background), true);
+    }
+
+    /// Fills `rect` with `color` as [`Canvas::fill_rounded`] does, but only
+    /// with its top corners rounded: the bottom ones stay square, as the
+    /// ones of a tab joined to what is below it.
+    pub fn fill_rounded_top(&mut self, rect: Rect, radius: u32, color: Rgb, background: Rgb) {
+        self.rounded(rect, radius, color, Some(background), false);
+    }
+
+    /// Fills `rect` with `color` as [`Canvas::fill_rounded`] does, over what
+    /// the canvas has: the pixels on the edge of each corner mix `color`
+    /// with the ones that they have, by the same coverage. Drawn twice on
+    /// the same pixels, the edges get darker: what is below has to be drawn
+    /// again first.
+    pub fn fill_rounded_over(&mut self, rect: Rect, radius: u32, color: Rgb) {
+        self.rounded(rect, radius, color, None, true);
+    }
+
+    /// Fills `rect` with `color`, with its top corners rounded to `radius`,
+    /// and its bottom ones too if `bottom`, mixing the pixels on their edges
+    /// with `background`, or without it with the ones that they have.
+    fn rounded(
+        &mut self,
+        rect: Rect,
+        radius: u32,
+        color: Rgb,
+        background: Option<Rgb>,
+        bottom: bool,
+    ) {
         let radius = radius.min(rect.width() / 2).min(rect.height() / 2);
         if radius == 0 {
             self.fill(rect, color);
@@ -243,14 +438,16 @@ impl<'a> Canvas<'a> {
             Rect::new(rect.left + side, rect.top, rect.right - side, rect.bottom),
             color,
         );
+        let sides_bottom = if bottom {
+            rect.bottom - side
+        } else {
+            rect.bottom
+        };
         for (left, right) in [
             (rect.left, rect.left + side),
             (rect.right - side, rect.right),
         ] {
-            self.fill(
-                Rect::new(left, rect.top + side, right, rect.bottom - side),
-                color,
-            );
+            self.fill(Rect::new(left, rect.top + side, right, sides_bottom), color);
         }
         let radius = radius as f32;
         for y in 0..side {
@@ -264,17 +461,34 @@ impl<'a> Canvas<'a> {
                 if amount == 0 {
                     continue;
                 }
-                let shade = background.mix(color, amount);
-                for (column, row) in [
+                let corners = [
                     (rect.left + x, rect.top + y),
                     (rect.right - 1 - x, rect.top + y),
                     (rect.left + x, rect.bottom - 1 - y),
                     (rect.right - 1 - x, rect.bottom - 1 - y),
-                ] {
-                    self.fill(Rect::new(column, row, column + 1, row + 1), shade);
+                ];
+                let count = if bottom { 4 } else { 2 };
+                for &(column, row) in &corners[..count] {
+                    self.mix_pixel(column, row, color, amount, background);
                 }
             }
         }
+    }
+
+    /// Paints the pixel at (`x`, `y`), if it is inside the clip, `amount`
+    /// of the way, out of 255, from `background` to `color`, or without it
+    /// from the colour that it has.
+    fn mix_pixel(&mut self, x: i32, y: i32, color: Rgb, amount: u8, background: Option<Rgb>) {
+        if !self.clip.contains_point(Point::new(x, y)) {
+            return;
+        }
+        // The clip is inside the canvas, so the coordinates are not negative.
+        let index = y as usize * self.stride + x as usize;
+        let below = background.unwrap_or_else(|| {
+            let value = self.pixels[index];
+            Rgb::new((value >> 16) as u8, (value >> 8) as u8, value as u8)
+        });
+        self.pixels[index] = pixel(below.mix(color, amount));
     }
 
     /// Draws the coverage of a glyph whose cell has its top-left corner at
@@ -291,7 +505,7 @@ impl<'a> Canvas<'a> {
         ink: Rect,
         shades: &Shades,
     ) {
-        self.draw_glyph(at, coverage, width, ink, |pixel, c| {
+        self.draw_glyph(at, coverage, width, ink, |pixel, c, _| {
             if c != 0 {
                 *pixel = shades.get(c);
             }
@@ -303,7 +517,7 @@ impl<'a> Canvas<'a> {
     /// premultiplied `0xAARRGGBB`, and only its rectangle `ink` is drawn. If
     /// `ink` is not inside `pixels`, nothing is drawn.
     pub fn draw_colour(&mut self, at: Point, pixels: &[u32], width: usize, ink: Rect) {
-        self.draw_glyph(at, pixels, width, ink, |pixel, colour| {
+        self.draw_glyph(at, pixels, width, ink, |pixel, colour, _| {
             if colour != 0 {
                 *pixel = over(colour, *pixel) & 0x00ff_ffff;
             }
@@ -312,15 +526,16 @@ impl<'a> Canvas<'a> {
 
     /// Calls `paint` with each pixel of the canvas under the rectangle
     /// `ink` of a glyph whose cell has its top-left corner at `at`, inside
-    /// the clip, and the pixel of the glyph there. `glyph` has rows of
-    /// `width` pixels. If `ink` is not inside `glyph`, it does nothing.
-    fn draw_glyph<P: Copy>(
+    /// the clip, the pixel of the glyph there, and the row of the canvas.
+    /// `glyph` has rows of `width` pixels. If `ink` is not inside `glyph`,
+    /// it does nothing.
+    pub(crate) fn draw_glyph<P: Copy>(
         &mut self,
         at: Point,
         glyph: &[P],
         width: usize,
         ink: Rect,
-        mut paint: impl FnMut(&mut u32, P),
+        mut paint: impl FnMut(&mut u32, P, i32),
     ) {
         let rows = glyph.len().checked_div(width).unwrap_or(0);
         let (Ok(columns), Ok(rows)) = (i32::try_from(width), i32::try_from(rows)) else {
@@ -344,7 +559,7 @@ impl<'a> Canvas<'a> {
             let pixels =
                 &mut self.pixels[target + area.left as usize..target + area.right as usize];
             for (pixel, &value) in pixels.iter_mut().zip(row) {
-                paint(pixel, value);
+                paint(pixel, value, y);
             }
         }
     }
@@ -538,6 +753,62 @@ mod tests {
         assert_eq!(pixels.iter().filter(|&&p| p != 0).count(), 10);
     }
 
+    #[test]
+    fn only_the_top_corners_of_a_tab_are_rounded() {
+        let mut pixels = [0; 10 * 8];
+        let mut canvas = Canvas::new(&mut pixels, Size::new(10, 8), 10).unwrap();
+        canvas.fill_rounded_top(Rect::new(0, 0, 10, 8), 3, WHITE, BLACK);
+        // On the top, as with all of them: the circle of radius 3 leaves
+        // out the pixel of each corner, and covers 0.58 and 0.95 of the next
+        // ones.
+        for (x, y, value) in [
+            (0, 0, 0),
+            (1, 0, 149),
+            (2, 0, 242),
+            (0, 1, 149),
+            (0, 2, 242),
+        ] {
+            assert_eq!(canvas.get(x, y), Some(grey(value)), "({x}, {y})");
+            assert_eq!(canvas.get(9 - x, y), Some(grey(value)), "({}, {y})", 9 - x);
+        }
+        // From the fourth row down, all of it, also the corners below.
+        assert!((3..8).all(|y| (0..10).all(|x| canvas.get(x, y) == Some(pixel(WHITE)))));
+    }
+
+    #[test]
+    fn corners_over_the_canvas_mix_with_what_it_has() {
+        // A white rectangle over teal, with all three channels, on the left
+        // and blue on the right: the edge of each corner mixes with its side.
+        const TEAL: Rgb = Rgb::new(0x10, 0x80, 0x70);
+        let mut pixels = [0; 16 * 8];
+        let mut canvas = Canvas::new(&mut pixels, Size::new(16, 8), 16).unwrap();
+        canvas.fill(Rect::new(0, 0, 8, 8), TEAL);
+        canvas.fill(Rect::new(8, 0, 16, 8), BLUE);
+        canvas.fill_rounded_over(Rect::new(0, 0, 16, 8), 3, WHITE);
+        for (x, y, below, amount) in [
+            (0, 0, TEAL, 0),
+            (1, 0, TEAL, 149),
+            (0, 2, TEAL, 242),
+            (14, 0, BLUE, 149),
+            (15, 7, BLUE, 0),
+            (13, 7, BLUE, 242),
+        ] {
+            assert_eq!(
+                canvas.get(x, y),
+                Some(pixel(below.mix(WHITE, amount))),
+                "({x}, {y})"
+            );
+        }
+        assert_eq!(canvas.get(7, 4), Some(pixel(WHITE)));
+        // Only inside the clip.
+        let mut clipped = canvas.clipped(Rect::new(0, 0, 1, 8));
+        clipped.fill(Rect::new(0, 0, 16, 8), RED);
+        clipped.fill_rounded_over(Rect::new(0, 0, 16, 8), 3, BLUE);
+        assert_eq!(canvas.get(0, 0), Some(pixel(RED)));
+        assert_eq!(canvas.get(0, 1), Some(pixel(RED.mix(BLUE, 149))));
+        assert_eq!(canvas.get(1, 0), Some(pixel(TEAL.mix(WHITE, 149))));
+    }
+
     const LINEAR: Blending = Blending {
         gamma: 1.0,
         contrast: 0.0,
@@ -596,12 +867,132 @@ mod tests {
         assert_eq!(shade(BLACK, WHITE, LINEAR), 127);
         assert!(shade(BLACK, WHITE, gamma) > 127);
         assert!(shade(BLACK, WHITE, contrast) < 127);
-        // Values that make no sense mix as linear ones.
-        let nonsense = Blending {
-            gamma: f32::NAN,
-            contrast: -3.0,
+        // Values that make no sense mix as linear ones: a gamma that is not
+        // a positive number, and a contrast that is not a number, or is
+        // negative.
+        for (gamma, contrast) in [
+            (f32::NAN, -3.0),
+            (0.0, 0.0),
+            (-1.0, 0.0),
+            (f32::INFINITY, 0.0),
+            (1.0, f32::NAN),
+            (1.0, f32::INFINITY),
+        ] {
+            let nonsense = Blending { gamma, contrast };
+            assert_eq!(shade(BLACK, WHITE, nonsense), 127, "{nonsense:?}");
+        }
+    }
+
+    #[test]
+    fn the_mixer_mixes_as_the_shades_within_a_step() {
+        let blendings = [
+            LINEAR,
+            Blending {
+                gamma: 1.5,
+                contrast: 0.5,
+            },
+            Blending {
+                gamma: 2.2,
+                contrast: 1.0,
+            },
+            Blending {
+                gamma: 1.0,
+                contrast: 0.5,
+            },
+            Blending {
+                gamma: f32::NAN,
+                contrast: -3.0,
+            },
+        ];
+        // Black, white, the pure ones, a dark grey, and the background, the
+        // text, the ends of the gradient and the red of Fraga.
+        let colors = [
+            BLACK,
+            WHITE,
+            RED,
+            BLUE,
+            Rgb::new(1, 2, 3),
+            Rgb::new(200, 100, 50),
+            Rgb::new(0x0f, 0x2f, 0x2d),
+            Rgb::new(0xee, 0xf5, 0xf3),
+            Rgb::new(0x17, 0x4a, 0x4a),
+            Rgb::new(0x07, 0x28, 0x23),
+            Rgb::new(0xff, 0x8a, 0x7a),
+        ];
+        for blending in blendings {
+            let mixer = Mixer::new(blending);
+            for text in colors {
+                let ink = mixer.ink(text);
+                for background in colors {
+                    let shades = Shades::new(text, background, blending);
+                    let light = mixer.light(background);
+                    for coverage in 1..=254 {
+                        let (a, b) = (shades.get(coverage), mixer.mix(&ink, light, coverage));
+                        for shift in [0, 8, 16] {
+                            let (a, b) = ((a >> shift) & 0xff, (b >> shift) & 0xff);
+                            assert!(
+                                a.abs_diff(b) <= 1,
+                                "{blending:?} {text:?} on {background:?}, {coverage}: {a} and {b}"
+                            );
+                        }
+                    }
+                    // All of the coverage: exactly the text.
+                    assert_eq!(mixer.mix(&ink, light, 255), pixel(text));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_ground_of_rows_gives_each_row_its_colour() {
+        let colors = [RED, BLUE, WHITE];
+        let rows = Ground::Rows {
+            colors: &colors,
+            top: 2,
         };
-        assert_eq!(shade(BLACK, WHITE, nonsense), 127);
+        assert_eq!(
+            [2, 3, 4].map(|y| rows.at(y)),
+            [RED, BLUE, WHITE],
+            "from its top"
+        );
+        // Above the first one and below the last one, theirs.
+        assert_eq!([1, i32::MIN].map(|y| rows.at(y)), [RED; 2]);
+        assert_eq!([5, i32::MAX].map(|y| rows.at(y)), [WHITE; 2]);
+        assert_eq!(Ground::Flat(BLUE).at(7), BLUE);
+        assert_eq!(
+            Ground::Rows {
+                colors: &[],
+                top: 0
+            }
+            .at(0),
+            BLACK
+        );
+        // In a region of the canvas 3 rows lower.
+        let below = rows.below(3);
+        assert_eq!([-1, 0].map(|y| below.at(y)), [RED, BLUE]);
+        assert_eq!(Ground::Flat(RED).below(3), Ground::Flat(RED));
+    }
+
+    #[test]
+    fn a_ground_fills_each_row_with_its_colour_inside_the_clip() {
+        let mut pixels = [0; 4 * 4];
+        let mut canvas = Canvas::new(&mut pixels, Size::new(4, 4), 4).unwrap();
+        let colors = [RED, BLUE, WHITE, BLACK];
+        let rows = Ground::Rows {
+            colors: &colors,
+            top: 0,
+        };
+        canvas
+            .clipped(Rect::new(1, 0, 4, 3))
+            .fill_ground(Rect::new(0, 1, 3, 10), rows);
+        let row = |y: usize| &pixels[y * 4..y * 4 + 4];
+        assert_eq!(row(0), [0; 4]);
+        assert_eq!(row(1), [0, pixel(BLUE), pixel(BLUE), 0]);
+        assert_eq!(row(2), [0, pixel(WHITE), pixel(WHITE), 0]);
+        assert_eq!(row(3), [0; 4]);
+        let mut canvas = Canvas::new(&mut pixels, Size::new(4, 4), 4).unwrap();
+        canvas.fill_ground(Rect::new(0, 3, 4, 4), Ground::Flat(RED));
+        assert_eq!(&pixels[12..], [pixel(RED); 4]);
     }
 
     #[test]

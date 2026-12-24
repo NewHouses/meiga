@@ -52,20 +52,13 @@ pub const CAMPBELL: [Rgb; 16] = [
     Rgb::new(0xf2, 0xf2, 0xf2),
 ];
 
-/// The colour of the text of meiga.
-pub const FOREGROUND: Rgb = Rgb::new(0xd4, 0xd7, 0xdd);
-/// The colour of the background of meiga.
-pub const BACKGROUND: Rgb = Rgb::new(0x16, 0x18, 0x1d);
-/// The colour of the background of the selected text: the one of the dark
-/// theme of Visual Studio Code. The text keeps its colour.
-pub const SELECTION: Rgb = Rgb::new(0x26, 0x4f, 0x78);
-
 /// The levels of each component in the cube of the 256 colours of xterm.
 const CUBE_LEVELS: [u8; 6] = [0x00, 0x5f, 0x87, 0xaf, 0xd7, 0xff];
 
 /// The colours of a terminal: the 256 that the programs choose by number,
 /// the ones that the text, the background and the cursor have when the
 /// program does not choose, and the one of the background of the selection.
+/// The ones of a theme ([`crate::theme`]); by default, of the default one.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Palette {
     /// 0–15 are the named colours, 16–231 a cube of 6 × 6 × 6 and 232–255
@@ -79,12 +72,6 @@ pub struct Palette {
 }
 
 impl Palette {
-    /// The colours of meiga until it has themes (subphase 8.3): the 16 of
-    /// Campbell, with the text and the background of meiga. The cursor has
-    /// the colour of the text.
-    pub const MEIGA: Palette =
-        Palette::new(CAMPBELL, FOREGROUND, BACKGROUND, FOREGROUND, SELECTION);
-
     /// The palette of xterm with the 16 colours `named`.
     pub const fn new(
         named: [Rgb; 16],
@@ -126,7 +113,7 @@ impl Palette {
 
 impl Default for Palette {
     fn default() -> Self {
-        Self::MEIGA
+        crate::theme::DEFAULT.palette
     }
 }
 
@@ -136,7 +123,13 @@ mod tests {
 
     #[test]
     fn the_palette_has_the_256_colours_of_xterm() {
-        let palette = Palette::MEIGA;
+        let (text, background, cursor, selection) = (
+            Rgb::new(1, 2, 3),
+            Rgb::new(4, 5, 6),
+            Rgb::new(7, 8, 9),
+            Rgb::new(10, 11, 12),
+        );
+        let palette = Palette::new(CAMPBELL, text, background, cursor, selection);
         assert_eq!(palette.colors[..16], CAMPBELL);
         // The corners of the cube, and a colour inside it: 16 + 36 × 1 +
         // 6 × 2 + 3.
@@ -152,9 +145,9 @@ mod tests {
                 palette.cursor,
                 palette.selection
             ),
-            (FOREGROUND, BACKGROUND, FOREGROUND, SELECTION)
+            (text, background, cursor, selection)
         );
-        assert_eq!(Palette::default(), palette);
+        assert_eq!(Palette::default(), crate::theme::FRAGA.palette);
     }
 
     #[test]

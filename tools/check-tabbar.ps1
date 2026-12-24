@@ -869,21 +869,23 @@ try {
 
     # 2. The terminal is below the bar: a row that changes is presented in
     # its place there. The text is in the fifth row, so what is drawn is as
-    # high as a cell, four cells below the bar; and the rows of the screen
-    # fill the rest of the window, with less than a row to spare. Dividing
-    # the room by the rows would not do: with as many pixels to spare as
-    # rows, it gives a cell a pixel higher.
+    # high as a cell, four cells below the bar and the margin of meiga, 8
+    # pixels at a scale of 100 % (ADR 0054); and the rows of the screen fill
+    # the rest of the window, but for the margins above and below them, with
+    # less than a row to spare. Dividing the room by the rows would not do:
+    # with as many pixels to spare as rows, it gives a cell a pixel higher.
     $rows = [int]$ready[2]
-    $room = $bar.Client.Bottom - $bar.Height
+    $margin = [Math]::Floor((8 * $api::GetDpiForWindow($window) + 48) / 96)
+    $room = $bar.Client.Bottom - $bar.Height - 2 * $margin
     $start = @(Get-Log).Count
     $null = Invoke-Step 'write in the fifth row'
     $frames = Assert-Inside $start (New-Rect 0 $bar.Height $bar.Rect.Right $bar.Client.Bottom) 'Text in the fifth row'
     $areas = @(Get-Areas $frames)
     $top = ($areas | Measure-Object -Property Top -Minimum).Minimum
     $cellHeight = ($areas | Measure-Object -Property Bottom -Maximum).Maximum - $top
-    if ($cellHeight -lt 1 -or $top -ne $bar.Height + 4 * $cellHeight -or $rows * $cellHeight -gt $room -or ($rows + 1) * $cellHeight -le $room) {
+    if ($cellHeight -lt 1 -or $top -ne $bar.Height + $margin + 4 * $cellHeight -or $rows * $cellHeight -gt $room -or ($rows + 1) * $cellHeight -le $room) {
         Show-Lines $frames
-        throw "Text in the fifth row: the window drew it from $top to $($top + $cellHeight) pixels below the top, which is not the fifth of $rows rows that fill the $room pixels below the bar, $($bar.Height) pixels high."
+        throw "Text in the fifth row: the window drew it from $top to $($top + $cellHeight) pixels below the top, which is not the fifth of $rows rows that fill the $room pixels between the margins of $margin below the bar, $($bar.Height) pixels high."
     }
     Write-Host "OK: the terminal is below the bar: the fifth row, which changes, is presented $top pixels below the top of the window ($($frames.Count) frames)."
 

@@ -1329,8 +1329,8 @@ function Resize-Wide {
         throw "The window of $exe has a client area $($client.Right) pixels wide instead of $width."
     }
     $script:grid = [pscustomobject]@{
-        Columns = [int][Math]::Floor(($client.Right - (Get-Scaled 12)) / $cell.Width)
-        Rows = [int][Math]::Floor(($client.Bottom - $barHeight) / $cell.Height)
+        Columns = [int][Math]::Floor(($client.Right - (Get-Scaled 8) - (Get-Scaled 12)) / $cell.Width)
+        Rows = [int][Math]::Floor(($client.Bottom - $barHeight - 2 * (Get-Scaled 8)) / $cell.Height)
     }
     Wait-Quiet 400
 }
@@ -1354,14 +1354,16 @@ function Get-Band {
 
 # The size of the grid, which the script of the tab of $Id wrote, and of its
 # cells, below the tab bar: the band where the window is resized, and a row
-# 32 pixels high at a scale of 100 %. The script asked the terminal for the
-# size in pixels of its text area, which meiga gives: the grid times the
-# cells. The console of Windows swallows that question: then the cells come
-# from the client area of the window, which the grid fills below the bar,
-# but for the strip of the scroll bar, 12 pixels at a scale of 100 %, and
-# less than a cell. With more pixels to spare than rows, a cell comes out
-# higher than it is, so then the check clicks a pixel below the top of each
-# row, which is still in it.
+# 32 pixels high at a scale of 100 %. The grid starts after the margins of
+# meiga, 8 pixels at a scale of 100 %, on its left and above it (ADR 0054).
+# The script asked the terminal for the size in pixels of its text area,
+# which meiga gives: the grid times the cells. The console of Windows
+# swallows that question: then the cells come from the client area of the
+# window, which the grid fills below the bar, but for the margins, on its
+# left, above it and below it, the strip of the scroll bar on its right, 12
+# pixels at a scale of 100 %, and less than a cell. With more pixels to
+# spare than rows, a cell comes out higher than it is, so then the check
+# clicks a pixel below the top of each row, which is still in it.
 function Measure-Cells([int]$Id) {
     $info = Get-Info $Id
     $script:barHeight = (Get-Band) + (Get-Scaled 32)
@@ -1377,16 +1379,16 @@ function Measure-Cells([int]$Id) {
     Write-Warning 'The terminal did not tell the size of its text area in pixels: the console of the tabs is the one of Windows, which swallows the question. The check works out the size of the cells from the window, and clicks near the top of each row.'
     $client = Get-Client
     $script:cell = [pscustomobject]@{
-        Width = [int][Math]::Floor(($client.Right - (Get-Scaled 12)) / $info.Columns)
-        Height = [int][Math]::Floor(($client.Bottom - $barHeight) / $info.Rows)
+        Width = [int][Math]::Floor(($client.Right - (Get-Scaled 8) - (Get-Scaled 12)) / $info.Columns)
+        Height = [int][Math]::Floor(($client.Bottom - $barHeight - 2 * (Get-Scaled 8)) / $info.Rows)
     }
 }
 
 # A pixel of a cell of the terminal: in its middle, or near the top of its
 # row if the size of the cells is not exact.
-function Get-X([int]$Column) { $Column * $cell.Width + [Math]::Floor($cell.Width / 2) }
+function Get-X([int]$Column) { (Get-Scaled 8) + $Column * $cell.Width + [Math]::Floor($cell.Width / 2) }
 function Get-Y([int]$Row) {
-    $barHeight + $Row * $cell.Height + $(if ($exact) { [Math]::Floor($cell.Height / 2) } else { 1 })
+    $barHeight + (Get-Scaled 8) + $Row * $cell.Height + $(if ($exact) { [Math]::Floor($cell.Height / 2) } else { 1 })
 }
 
 # The layout of the bar with $Count tabs, as meiga computes it (see

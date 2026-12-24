@@ -121,6 +121,8 @@ use std::mem;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use meiga_core::color::Palette;
+use meiga_core::config::Appearance;
 use meiga_core::explorer::path::THIS_PC;
 use meiga_core::geometry::{GridSize, Point, Rect, Size};
 use meiga_core::input::{ControlKeys, KeyEncoder, KeyEvent};
@@ -137,7 +139,7 @@ use meiga_core::text;
 use meiga_core::ui::menu::{Anchor, Entry, Menu, Neighbour};
 use meiga_core::ui::titlebar::TitleBar;
 use meiga_core::wsl::Distribution;
-use meiga_render::{Canvas, Font, FontSystem};
+use meiga_render::{Blending, Canvas, Font, FontSystem};
 use meiga_win::conpty::{Priority, Pty};
 use meiga_win::event::{Event, HandlerError};
 use meiga_win::window::{self, Pointer, Waker, Window};
@@ -300,6 +302,15 @@ pub enum TabAction {
     CloseWindow,
 }
 
+/// What the terminal of a tab that starts gets: its grid, the size of its
+/// cells in pixels, and the colours of the theme of the window.
+#[derive(Clone, Copy)]
+struct NewTerminal<'a> {
+    grid: GridSize,
+    cell: Size,
+    palette: &'a Palette,
+}
+
 /// A tab: the terminal of its session, the session, and what the bar shows
 /// of it.
 struct Tab {
@@ -387,23 +398,22 @@ impl Tab {
         }
     }
 
-    /// The tab `id`: a terminal of `grid`, with cells of `cell` pixels, and
-    /// its session, which runs what `launch` says, or what `here` says, if
-    /// it is `launch` in another folder, with the variables of
-    /// `environment`, an environment block, and wakes `waker` up. The
-    /// session starts at once, and its writer creates the program (ADR
-    /// 0028): if the program cannot start, the terminal shows why.
+    /// The tab `id`: a terminal as `terminal` says, and its session, which
+    /// runs what `launch` says, or what `here` says, if it is `launch` in
+    /// another folder, with the variables of `environment`, an environment
+    /// block, and wakes `waker` up. The session starts at once, and its
+    /// writer creates the program (ADR 0028): if the program cannot start,
+    /// the terminal shows why.
     fn start(
         launch: Launch,
         here: Option<&Launch>,
         environment: &[u16],
-        grid: GridSize,
-        cell: Size,
+        terminal: NewTerminal<'_>,
         waker: &Waker,
         id: TabId,
     ) -> Self {
         let mut tab = Self::waiting(launch);
-        tab.begin(here, environment, grid, cell, waker, id);
+        tab.begin(here, environment, terminal, waker, id);
         tab
     }
 
@@ -449,13 +459,18 @@ impl Tab {
         &mut self,
         here: Option<&Launch>,
         environment: &[u16],
-        grid: GridSize,
-        cell: Size,
+        new: NewTerminal<'_>,
         waker: &Waker,
         id: TabId,
     ) {
+        let NewTerminal {
+            grid,
+            cell,
+            palette,
+        } = new;
         let mut terminal = Terminal::new(grid);
         terminal.set_cell_size(cell);
+        terminal.set_theme(palette.clone());
         self.shared = Some(Arc::new(Mutex::new(Shared::new(terminal))));
         self.linux_start = linux_start(&self.launch, here);
         let launch = here.cloned().unwrap_or_else(|| self.launch.clone());
@@ -1049,28 +1064,33 @@ impl Tabs {
     ) -> Result<Self, HandlerError> {
         let fonts = FontSystem::new()?;
         let dpi = window.dpi();
-        let font = Font::new(&fonts, &FONT_FAMILIES, f32::from(FONT_POINTS), dpi)?;
+        // The look that the configuration says (ADR 0054).
+        let appearance = shells.appearance();
+        let ui = appearance.theme.ui;
+        let blending = blending(&appearance);
+        let mut font = Font::new(&fonts, &FONT_FAMILIES, f32::from(FONT_POINTS), dpi)?;
+        font.set_blending(blending);
         let cell = font.cell();
         let client = window.client_size()?;
         let mut bar = TabBar::new(&fonts, dpi, client.width, 1, frame(window, dpi))?;
         bar.set_click_settings(window::mouse_settings().clicks);
         bar.set_drag_threshold(window::drag_threshold(dpi));
+        bar.set_tip_delay(window::hover_time());
+        bar.set_ui(ui);
+        bar.set_blending(blending);
         let mut menu = MenuView::new();
         menu.set_delay(window::menu_delay());
+        menu.set_ui(ui);
         let area = below_bar(client, bar.height());
-        let grid = view::grid_size(area, cell, ScrollBar::width_at(dpi));
+        let new = NewTerminal {
+            grid: view::grid_size(area, cell, ScrollBar::width_at(dpi), view::margin_at(dpi)),
+            cell,
+            palette: &appearance.theme.palette,
+        };
         let waker = window.waker();
         let environment = shells.environment();
         let start = |launch, id| {
-            Ok::<_, Infallible>(Tab::start(
-                launch,
-                None,
-                environment,
-                grid,
-                cell,
-                &waker,
-                id,
-            ))
+            Ok::<_, Infallible>(Tab::start(launch, None, environment, new, &waker, id))
         };
         let restored = session.and_then(|session| {
             restored_tabs(
@@ -1092,7 +1112,7 @@ impl Tabs {
                 let system = shells.system();
                 if let Some(tab) = tabs.get_mut(id) {
                     let here = tab.launch_here(system);
-                    tab.begin(here.as_ref(), environment, grid, cell, &waker, id);
+                    tab.begin(here.as_ref(), environment, new, &waker, id);
                 }
                 tabs
             }
@@ -1111,10 +1131,20 @@ impl Tabs {
             bar.tabs_changed(&tabs);
         }
         let shortcuts = shells.shortcuts();
-        let view = TerminalView::new(terminal, fonts, font, dpi, area, shortcuts);
+        bar.set_shortcuts(&shortcuts);
+        let mut view = TerminalView::new(terminal, fonts, font, dpi, area, shortcuts);
+        view.set_ui(ui);
+        let theme = appearance.theme;
+        view.set_gradient(
+            appearance
+                .gradient
+                .then_some((theme.gradient, theme.palette.background)),
+        );
         // The clicks select text until the program asks for the mouse.
         window.set_pointer(Pointer::Text);
         let reader = Threads::new(window.waker(), shells.ignored());
+        let mut explorer = ExplorerView::new(Box::new(reader));
+        explorer.set_ui(ui);
         let tabs = Self {
             tabs,
             view,
@@ -1123,7 +1153,7 @@ impl Tabs {
             menu_tab: None,
             menu_group: None,
             editor: None,
-            explorer: ExplorerView::new(Box::new(reader)),
+            explorer,
             explorer_tab: None,
             pending: None,
             focused: false,
@@ -1329,11 +1359,11 @@ impl Tabs {
     /// explorer, go on without their caret until the window gets the focus
     /// again (ADR 0031). With it, the bar, the editing and the explorer read
     /// again how fast two clicks are a double click, the bar also how far
-    /// the pointer goes before it drags a tab, the explorer how far the
-    /// wheel scrolls, the editing and the explorer how their caret blinks,
-    /// and the menus how long the pointer waits on an item before its
-    /// submenu opens or closes (ADR 0046), which can change while meiga
-    /// runs.
+    /// the pointer goes before it drags a tab, and how long it stays on a
+    /// button before its tooltip shows, the explorer how far the wheel
+    /// scrolls, the editing and the explorer how their caret blinks, and
+    /// the menus how long the pointer waits on an item before its submenu
+    /// opens or closes (ADR 0046), which can change while meiga runs.
     pub fn focus(&mut self, window: &Window, focused: bool, now: Instant) {
         if !focused {
             self.close_menu(window);
@@ -1342,6 +1372,7 @@ impl Tabs {
             self.bar.set_click_settings(mouse.clicks);
             self.bar
                 .set_drag_threshold(window::drag_threshold(window.dpi()));
+            self.bar.set_tip_delay(window::hover_time());
             self.menu.set_delay(window::menu_delay());
             if let Some(editor) = &mut self.editor {
                 editor.set_settings(Settings::read(window.dpi()));
@@ -2315,6 +2346,16 @@ impl Tabs {
         }
     }
 
+    /// What the terminal of a tab that starts now gets: the grid that fills
+    /// the window, the cells of the view, and the colours of the theme.
+    fn new_terminal(&self) -> NewTerminal<'static> {
+        NewTerminal {
+            grid: self.view.window_grid(),
+            cell: self.view.cell(),
+            palette: &self.shells.appearance().theme.palette,
+        }
+    }
+
     /// Opens a tab whose session runs what `launch` says, or what `here`
     /// says, if it is `launch` in another folder, with the grid that fills
     /// the window: at the end or, with `after`, right after that tab and in
@@ -2327,21 +2368,11 @@ impl Tabs {
         here: Option<&Launch>,
         after: Option<TabId>,
     ) -> Option<TabId> {
-        let grid = self.view.window_grid();
-        let cell = self.view.cell();
+        let terminal = self.new_terminal();
         let waker = window.waker();
         let environment = self.shells.environment();
-        let start = |id| {
-            Ok::<_, Infallible>(Tab::start(
-                launch,
-                here,
-                environment,
-                grid,
-                cell,
-                &waker,
-                id,
-            ))
-        };
+        let start =
+            |id| Ok::<_, Infallible>(Tab::start(launch, here, environment, terminal, &waker, id));
         let Ok(id) = match after {
             Some(after) => self.tabs.try_open_after_with(after, start).ok()?,
             None => self.tabs.try_open_with(start),
@@ -2581,9 +2612,15 @@ impl Tabs {
             })
             .collect();
         let any = !others.is_empty();
+        // The chords of the shortcuts that do the same to the active tab,
+        // as Chrome shows them in the menu of any tab.
+        let shortcuts = self.view.shortcuts();
+        let chord = |action| shortcuts.chord_of(action);
         let entries = vec![
-            Entry::item("Rename tab", TabAction::Rename(id), true),
-            Entry::item("Duplicate tab", TabAction::Duplicate(id), true),
+            Entry::item("Rename tab", TabAction::Rename(id), true)
+                .shortcut(chord(Action::RenameTab)),
+            Entry::item("Duplicate tab", TabAction::Duplicate(id), true)
+                .shortcut(chord(Action::DuplicateTab)),
             Entry::item("Restart tab", TabAction::Restart(id), ended),
             Entry::Separator,
             Entry::item("Add tab to new group", TabAction::NewGroup(id), true),
@@ -2594,13 +2631,16 @@ impl Tabs {
                 group.is_some(),
             ),
             Entry::Separator,
-            Entry::item("Close tab", TabAction::CloseTab(id), true),
-            Entry::item("Close other tabs", TabAction::CloseOthers(id), count > 1),
+            Entry::item("Close tab", TabAction::CloseTab(id), true)
+                .shortcut(chord(Action::CloseTab)),
+            Entry::item("Close other tabs", TabAction::CloseOthers(id), count > 1)
+                .shortcut(chord(Action::CloseOtherTabs)),
             Entry::item(
                 "Close tabs to the right",
                 TabAction::CloseToTheRight(id),
                 index + 1 < count,
-            ),
+            )
+            .shortcut(chord(Action::CloseTabsToTheRight)),
         ];
         self.menu_tab = Some(id);
         self.menu_group = None;
@@ -2755,18 +2795,24 @@ impl Tabs {
     }
 
     /// Opens the menu of the profiles below the buttons that open a tab,
-    /// with the shells that are installed now, and the default profile in
-    /// bold. Its first item is highlighted if the keyboard opens it.
-    /// Returns whether a frame has to show it.
+    /// with the shells that are installed now, the default profile in bold,
+    /// and the chords of the shortcuts that open them. Its first item is
+    /// highlighted if the keyboard opens it. Returns whether a frame has to
+    /// show it.
     fn open_profile_menu(&mut self, window: &Window, keyboard: bool) -> bool {
         self.shells.refresh();
         let profiles = self.shells.profiles();
+        let shortcuts = self.view.shortcuts();
         let entries = profiles
             .list()
             .iter()
             .enumerate()
             .map(|(index, profile)| {
-                let item = Entry::item(profile.name.clone(), TabAction::OpenProfile(index), true);
+                let chord = u16::try_from(index)
+                    .ok()
+                    .and_then(|index| shortcuts.chord_of(Action::Profile(index)));
+                let item = Entry::item(profile.name.clone(), TabAction::OpenProfile(index), true)
+                    .shortcut(chord);
                 if index == profiles.default_index() {
                     item.bold()
                 } else {
@@ -2821,8 +2867,7 @@ impl Tabs {
     /// to start, as the ones of a restored session, starts now (ADR 0050),
     /// in its folder, if its program can start there.
     fn show(&mut self, window: &Window, switch: Switch, now: Instant) {
-        let grid = self.view.window_grid();
-        let cell = self.view.cell();
+        let terminal = self.new_terminal();
         let environment = self.shells.environment();
         let system = self.shells.system();
         // It cannot fail: the model has just activated the tab.
@@ -2834,8 +2879,7 @@ impl Tabs {
             to.begin(
                 here.as_ref(),
                 environment,
-                grid,
-                cell,
+                terminal,
                 &window.waker(),
                 switch.to,
             );
@@ -3272,7 +3316,7 @@ impl Scene for Tabs {
                 };
                 Some((edited, editor.view()))
             });
-            bar.draw(canvas, tabs, self.view.palette(), editing);
+            bar.draw(canvas, tabs, &self.view.tab_palette(), editing);
             let terminal = Rect {
                 top: coordinate(self.bar.height()),
                 ..Rect::from_size(canvas.size())
@@ -3283,6 +3327,8 @@ impl Scene for Tabs {
             }
         }
         self.explorer.draw(canvas, self.bar.font_mut());
+        // Over the terminal, which is below it (subphase 8.3).
+        self.bar.draw_tip(canvas);
         self.menu.draw(canvas, self.bar.font_mut());
     }
 }
@@ -3446,6 +3492,14 @@ fn below_bar(client: Size, bar: u32) -> Size {
     Size::new(client.width, client.height.saturating_sub(bar))
 }
 
+/// How the text mixes with its background, as `appearance` says.
+const fn blending(appearance: &Appearance) -> Blending {
+    Blending {
+        gamma: appearance.gamma,
+        contrast: appearance.contrast,
+    }
+}
+
 /// What the bar needs to know of the frame of `window` at `dpi`: whether
 /// the bar has the buttons of the window, the band above the tabs where
 /// Windows resizes the window, and whether it is maximized.
@@ -3599,6 +3653,23 @@ mod tests {
         let mut shared = lock(tab.shared.as_ref().unwrap());
         let changes = shared.terminal.feed(output);
         shared.note(changes);
+    }
+
+    #[test]
+    fn the_text_mixes_as_in_windows_terminal_unless_the_configuration_says_another_way() {
+        assert_eq!(blending(&Appearance::default()), meiga_render::BLENDING);
+        let appearance = Appearance {
+            gamma: 2.2,
+            contrast: 0.0,
+            ..Appearance::default()
+        };
+        assert_eq!(
+            blending(&appearance),
+            Blending {
+                gamma: 2.2,
+                contrast: 0.0
+            }
+        );
     }
 
     #[test]

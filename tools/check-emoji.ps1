@@ -242,9 +242,11 @@ function Get-Band([uint32]$Dpi) {
 }
 
 # The cells of the grid, below the tab bar: the band where the window is
-# resized, and a row 32 pixels high at a scale of 100 %. The terminal of
-# meiga gives the size of its text area in pixels, the grid times the
-# cells; the console of Windows swallows the question.
+# resized, and a row 32 pixels high at a scale of 100 %, and after the
+# margins of meiga, 8 pixels at a scale of 100 %, on its left and above it
+# (ADR 0054). The terminal of meiga gives the size of its text area in
+# pixels, the grid times the cells; the console of Windows swallows the
+# question.
 function Measure-Cells {
     $line = @(Get-Content -LiteralPath $log)[0]
     $size = $line -split ' '
@@ -253,6 +255,7 @@ function Measure-Cells {
     }
     $dpi = $api::GetDpiForWindow($window)
     $script:bar = (Get-Band $dpi) + [Math]::Max(1, [Math]::Floor((32 * $dpi + 48) / 96))
+    $script:margin = [Math]::Floor((8 * $dpi + 48) / 96)
     $script:cell = [pscustomobject]@{
         Width = [int]([int]$size[4] / [int]$size[1])
         Height = [int]([int]$size[3] / [int]$size[2])
@@ -262,16 +265,16 @@ function Measure-Cells {
 # The pixels of $Count cells from $Column of $Row, row after row, in the
 # last capture.
 function Get-Cells([int]$Column, [int]$Row, [int]$Count = 1) {
-    $left = $Column * $cell.Width
-    $top = $bar + $Row * $cell.Height
+    $left = $margin + $Column * $cell.Width
+    $top = $bar + $margin + $Row * $cell.Height
     $width = $Count * $cell.Width
     for ($y = $top; $y -lt $top + $cell.Height; $y++) {
         , $shot[($y * $shotWidth + $left)..($y * $shotWidth + $left + $width - 1)]
     }
 }
 
-# Whether $Pixel has a colour, unlike the greys of the text and of the
-# background of meiga, and the shades between them.
+# Whether $Pixel has a colour, unlike the text and the background of the
+# default theme of meiga, nearly grey, and the shades between them.
 function Test-Colour([int]$Pixel) {
     $red = ($Pixel -shr 16) -band 0xFF
     $green = ($Pixel -shr 8) -band 0xFF
@@ -345,6 +348,7 @@ $process = $null
 $window = [IntPtr]::Zero
 $cell = $null
 $bar = 0
+$margin = 0
 $shot = $null
 $shotWidth = 0
 $passed = $false

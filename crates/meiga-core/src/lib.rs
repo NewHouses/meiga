@@ -29,5 +29,6 @@ pub mod shortcut;
 pub mod sort;
 pub mod term;
 pub mod text;
+pub mod theme;
 pub mod ui;
 pub mod wsl;

@@ -7,6 +7,7 @@ pub mod field;
 pub mod menu;
 pub mod tabbar;
 pub mod titlebar;
+pub mod tooltip;
 
 /// The dots per inch at a scale of 100 %, where the sizes of the parts are
 /// in pixels.

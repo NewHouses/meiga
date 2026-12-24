@@ -40,6 +40,20 @@ pub struct Context<'a> {
     pub input: Option<&'a Input>,
     /// The size of a cell, in pixels.
     pub cell: Size,
+    /// The top-left corner of the grid, after the margins, in the pixels of
+    /// the view, where the points of the events are: the scroll bar takes
+    /// them as they are, and the cells, from there.
+    pub origin: Point,
+}
+
+impl Context<'_> {
+    /// The point `at` of the view, from the top-left corner of the grid.
+    const fn in_grid(&self, at: Point) -> Point {
+        Point::new(
+            at.x.saturating_sub(self.origin.x),
+            at.y.saturating_sub(self.origin.y),
+        )
+    }
 }
 
 /// What the window has to do after an event.
@@ -215,7 +229,7 @@ impl Mouse {
         }
         let mut shared = lock(context.shared);
         let modes = shared.terminal.modes();
-        let (cell, side) = cell_at(at, context.cell, shared.terminal.size());
+        let (cell, side) = cell_at(context.in_grid(at), context.cell, shared.terminal.size());
         if mouse::is_tracked(&modes) && !modifiers.shift {
             drop(shared);
             self.report(context, MouseAction::Press(button), cell, modifiers, &modes);
@@ -287,7 +301,7 @@ impl Mouse {
             self.reported[index(button)] = false;
             let (modes, cell) = {
                 let shared = lock(context.shared);
-                let (cell, _) = cell_at(at, context.cell, shared.terminal.size());
+                let (cell, _) = cell_at(context.in_grid(at), context.cell, shared.terminal.size());
                 (shared.terminal.modes(), cell)
             };
             self.report(
@@ -333,9 +347,9 @@ impl Mouse {
                 Pointer::Text
             });
         let size = shared.terminal.size();
-        let (cell, side) = cell_at(at, context.cell, size);
+        let (cell, side) = cell_at(context.in_grid(at), context.cell, size);
         if let Some(end) = self.selecting {
-            let started = self.follow(at, size, context.cell, Instant::now());
+            let started = self.follow(context.in_grid(at), size, context.cell, Instant::now());
             if end == (cell, side) {
                 return Response {
                     redraw: started,
@@ -394,7 +408,7 @@ impl Mouse {
         self.bytes.clear();
         if mouse::is_tracked(&modes) && !for_meiga {
             let notches = self.wheel.add(delta, horizontal);
-            let (cell, _) = cell_at(at, context.cell, size);
+            let (cell, _) = cell_at(context.in_grid(at), context.cell, size);
             for _ in 0..notches.unsigned_abs() {
                 mouse::report(
                     MouseAction::Wheel(direction(horizontal, notches)),

@@ -10,7 +10,7 @@ use meiga_core::shell;
 pub const USAGE: &str =
     "Usage: meiga [--trace-frames <file>] [--marks] [--group <name> <colour> <tabs>]...
              [--] [<program> [<arguments>]]
-       meiga [--trace-frames <file>] [--marks] --bench partial|full|text
+       meiga [--trace-frames <file>] [--marks] --bench partial|full|text|gradient
 
   <program>              The program to run in the first tab, and its arguments.
                          Without it, the default profile.
@@ -26,7 +26,8 @@ pub const USAGE: &str =
   --bench partial        Instead of a terminal, move a small square without stopping.
   --bench full           Instead of a terminal, change the whole window without stopping.
   --bench text           Instead of a terminal, fill the whole window with text that
-                         changes at every frame.";
+                         changes at every frame.
+  --bench gradient       The same text, on the gradient of the background of a theme.";
 
 /// The most tabs that `--group` opens.
 const MAX_GROUP_TABS: usize = 100;
@@ -41,6 +42,9 @@ pub enum BenchMode {
     /// A frame that composes the whole window full of text, and presents
     /// it.
     Text,
+    /// The same, on the gradient of the background of a theme, which mixes
+    /// the text with the colour of each row of pixels (subphase 8.3).
+    Gradient,
 }
 
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -91,7 +95,12 @@ impl Options {
                         Some("partial") => BenchMode::Partial,
                         Some("full") => BenchMode::Full,
                         Some("text") => BenchMode::Text,
-                        _ => return Err("--bench needs 'partial', 'full' or 'text'.".into()),
+                        Some("gradient") => BenchMode::Gradient,
+                        _ => {
+                            return Err(
+                                "--bench needs 'partial', 'full', 'text' or 'gradient'.".into()
+                            );
+                        }
                     });
                 }
                 Some("--group") => {
@@ -203,6 +212,10 @@ mod tests {
         assert_eq!(
             parse(&["--bench", "text"]).unwrap().bench,
             Some(BenchMode::Text)
+        );
+        assert_eq!(
+            parse(&["--bench", "gradient"]).unwrap().bench,
+            Some(BenchMode::Gradient)
         );
     }
 

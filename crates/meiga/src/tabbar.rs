@@ -89,46 +89,35 @@ use meiga_core::color::{Palette, Rgb};
 use meiga_core::geometry::{Point, Rect, Size};
 use meiga_core::model::{self, Group, GroupColor, GroupId, TabId};
 use meiga_core::mouse::{Button, ClickSettings, Clicks, DragThreshold};
+use meiga_core::shortcut::{Action, Chord, Shortcuts};
 use meiga_core::text::{self, CellChar};
+use meiga_core::theme::{self, Ui};
 use meiga_core::ui::tabbar::{CaptionButton, Item, Layout, Part, Side};
-use meiga_render::{Canvas, Error, Font, FontStyle, FontSystem};
+use meiga_core::ui::tooltip;
+use meiga_render::{Blending, Canvas, Error, Font, FontStyle, FontSystem};
 
 use crate::rename::View;
 use crate::tabs::TabAction;
+use crate::tooltip::Tooltip;
 use crate::view::FONT_FAMILIES;
 
 /// The size of the titles, in points: the font of the terminal, smaller,
 /// and without its zoom.
 const FONT_POINTS: f32 = 9.0;
 
-/// The colours, until they can be configured (subphase 8.3). The active tab
-/// has the ones of the terminal, so that it looks joined to it.
-const BAR: Rgb = Rgb::new(0x0e, 0x10, 0x14);
-const HOVERED_TAB: Rgb = Rgb::new(0x1c, 0x1f, 0x25);
-const TEXT: Rgb = Rgb::new(0x9a, 0xa0, 0xaa);
-const HOVERED_TEXT: Rgb = Rgb::new(0xc9, 0xcd, 0xd4);
-const SEPARATOR: Rgb = Rgb::new(0x2b, 0x2f, 0x37);
-const BUTTON_HOVERED: Rgb = Rgb::new(0x2b, 0x2f, 0x37);
-const BUTTON_PRESSED: Rgb = Rgb::new(0x3a, 0x3f, 0x49);
-/// The arrow of a button that scrolls the tabs, while they cannot scroll
-/// towards its side: in the colour of a pressed button, darker than the
-/// text.
-const DISABLED_TEXT: Rgb = Rgb::new(0x3a, 0x3f, 0x49);
-/// The indicators: the end of the program, in the bright red of the
-/// palette of the terminal, and the bell, in amber. The activity has the
-/// colour of the title of its tab.
-const ENDED: Rgb = Rgb::new(0xe7, 0x48, 0x56);
-const BELL: Rgb = Rgb::new(0xe5, 0xc0, 0x7b);
-/// The close button of the window, as the one of Windows 11 and of Windows
-/// Terminal: red under the pointer, with a white glyph; and pressed, the
-/// red at 90 % over the bar, with the white at 70 %.
+/// The colours of the bar are the ones of the window of the theme
+/// ([`Ui`]); the active tab has the ones of the terminal, so that it looks
+/// joined to it. The close button of the window keeps the colours of the one
+/// of Windows 11 and of Windows Terminal in every theme: red under the
+/// pointer, with a white glyph; and pressed, the red at 90 % over the bar,
+/// with the white at 70 %.
 const CLOSE_HOVERED: Rgb = Rgb::new(0xc4, 0x2b, 0x1c);
 const CLOSE_GLYPH: Rgb = Rgb::new(0xff, 0xff, 0xff);
-const CLOSE_PRESSED: Rgb = BAR.mix(CLOSE_HOVERED, 230);
-const CLOSE_PRESSED_GLYPH: Rgb = CLOSE_PRESSED.mix(CLOSE_GLYPH, 179);
+const CLOSE_PRESSED: u8 = 230;
+const CLOSE_PRESSED_GLYPH: u8 = 179;
 /// The glyphs of the buttons of the window without the focus: halfway
 /// between the text and the bar.
-const INACTIVE_GLYPH: Rgb = TEXT.mix(BAR, 128);
+const INACTIVE_GLYPH: u8 = 128;
 
 /// The colour of a group: its colour in the dark palette of Chrome, which
 /// Chrome uses on dark frames (ADR 0045). The menus of the groups show it
@@ -208,13 +197,13 @@ impl Indicator {
         }
     }
 
-    /// The colour of its symbol in a tab whose title has `color`: the red
-    /// of the end, the amber of the bell, and the colour of the title for
-    /// the activity.
-    const fn ink(self, color: Rgb) -> Rgb {
+    /// The colour of its symbol in a tab whose title has `color`, with the
+    /// colours of the window `ui`: the red of the end, the yellow of the
+    /// bell, and the colour of the title for the activity.
+    const fn ink(self, color: Rgb, ui: &Ui) -> Rgb {
         match self {
-            Self::Ended => ENDED,
-            Self::Bell => BELL,
+            Self::Ended => ui.ended,
+            Self::Bell => ui.bell,
             Self::Activity => color,
         }
     }
@@ -265,6 +254,39 @@ impl Target {
             | Target::Caption(_) => None,
         }
     }
+
+    /// What its tooltip says, if it has one: what the button does, in
+    /// English as the menus, as the buttons of Windows Terminal and the
+    /// ones of the window in Windows 11 (subphase 8.3). The button that
+    /// maximizes the window restores it while it is `maximized`. Neither
+    /// the tabs, nor the labels, nor the buttons that scroll the tabs have
+    /// one.
+    const fn tip(self, maximized: bool) -> Option<&'static str> {
+        match self {
+            Target::New => Some("New tab"),
+            Target::Profiles => Some("Profiles"),
+            Target::Explorer => Some("Explorer"),
+            Target::Caption(CaptionButton::Minimize) => Some("Minimize"),
+            Target::Caption(CaptionButton::Maximize) if maximized => Some("Restore down"),
+            Target::Caption(CaptionButton::Maximize) => Some("Maximize"),
+            Target::Caption(CaptionButton::Close) => Some("Close"),
+            Target::Tab(_)
+            | Target::Close(_)
+            | Target::Label(_)
+            | Target::Counter(_)
+            | Target::Scroll(_) => None,
+        }
+    }
+}
+
+/// The chords of the shortcuts that do what the buttons of the bar do,
+/// which their tooltips show: the first ones, with the ones of
+/// `config.toml`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct Chords {
+    new_tab: Option<Chord>,
+    profiles: Option<Chord>,
+    explorer: Option<Chord>,
 }
 
 /// A button of the mouse that went down on the bar, and acts if it goes up
@@ -358,6 +380,8 @@ pub struct TabBar {
     fonts: FontSystem,
     font: Font,
     dpi: u32,
+    /// The colours of the window, of its theme (ADR 0054).
+    ui: Ui,
     layout: Layout,
     /// Where the pointer is, while it is over the bar.
     pointer: Option<Point>,
@@ -426,12 +450,17 @@ pub struct TabBar {
     /// the row shows it collapsed meanwhile, with only its label, as Chrome
     /// and Firefox (subphase 6.5).
     dragged_group: Option<GroupId>,
+    /// The tooltip of the button that the pointer is on, and the chords
+    /// that it shows (subphase 8.3).
+    tip: Tooltip<Target>,
+    chords: Chords,
 }
 
 impl TabBar {
     /// The bar of `tabs` tabs in a window `width` pixels wide at `dpi`,
-    /// which frames it as `frame` says, with a font of `fonts`. The window
-    /// does not have the focus yet.
+    /// which frames it as `frame` says, with a font of `fonts`, in the
+    /// colours of the default theme. The window does not have the focus
+    /// yet.
     pub fn new(
         fonts: &FontSystem,
         dpi: u32,
@@ -444,6 +473,7 @@ impl TabBar {
             fonts: fonts.clone(),
             font,
             dpi,
+            ui: theme::DEFAULT.ui,
             layout: Layout::new(dpi, width, tabs, frame.band),
             pointer: None,
             hover: None,
@@ -470,6 +500,8 @@ impl TabBar {
             editing: None,
             kept: None,
             dragged_group: None,
+            tip: Tooltip::new(),
+            chords: Chords::default(),
         })
     }
 
@@ -517,6 +549,42 @@ impl TabBar {
     /// The font of the titles, which the menus use too.
     pub const fn font_mut(&mut self) -> &mut Font {
         &mut self.font
+    }
+
+    /// The colours of the window are `ui` from now on: all of the bar is
+    /// drawn again, and its tooltip.
+    pub fn set_ui(&mut self, ui: Ui) {
+        if mem::replace(&mut self.ui, ui) != ui {
+            self.damage(self.layout.bar());
+        }
+        self.tip.set_ui(ui);
+    }
+
+    /// The tooltips of the buttons show the chords of `shortcuts` that do
+    /// what the buttons do (subphase 8.3).
+    pub fn set_shortcuts(&mut self, shortcuts: &Shortcuts) {
+        self.chords = Chords {
+            new_tab: shortcuts.chord_of(Action::NewTab),
+            profiles: shortcuts.chord_of(Action::ProfileMenu),
+            explorer: shortcuts.chord_of(Action::Explorer),
+        };
+        self.refresh_tip();
+    }
+
+    /// The pointer stays `delay` on a button before its tooltip shows: the
+    /// hover time of Windows.
+    pub const fn set_tip_delay(&mut self, delay: Duration) {
+        self.tip.set_delay(delay);
+    }
+
+    /// Its text, and the one of the menus, mixes with its background as
+    /// `blending` says from now on, also with the font of another scale:
+    /// all of the bar is drawn again.
+    pub fn set_blending(&mut self, blending: Blending) {
+        if self.font.blending() != blending {
+            self.font.set_blending(blending);
+            self.damage(self.layout.bar());
+        }
     }
 
     /// The size of the cells of the titles.
@@ -624,7 +692,8 @@ impl TabBar {
             return;
         }
         let old = mem::replace(&mut self.dpi, dpi);
-        if let Ok(font) = Font::new(&self.fonts, &FONT_FAMILIES, FONT_POINTS, dpi) {
+        if let Ok(mut font) = Font::new(&self.fonts, &FONT_FAMILIES, FONT_POINTS, dpi) {
+            font.set_blending(self.font.blending());
             self.font = font;
         }
         self.frozen = false;
@@ -671,6 +740,8 @@ impl TabBar {
             self.relayout(tabs);
         } else if old.maximized != frame.maximized && frame.buttons {
             self.damage(self.layout.caption(CaptionButton::Maximize));
+            // Its tooltip says what it does now.
+            self.refresh_tip();
         }
     }
 
@@ -912,21 +983,28 @@ impl TabBar {
     }
 
     /// The parts of the bar moved: the pointer may be on another one, and
-    /// all of it is drawn again.
+    /// all of it is drawn again; the tooltip that shows goes where its
+    /// button is now.
     fn relayout<T>(&mut self, tabs: &model::Window<T>) {
         self.hover = self.pointer.and_then(|at| self.hover_at(tabs, at));
         self.damage.clear();
         self.damage(self.layout.bar());
+        self.tip
+            .hover(self.hover.filter(|target| target.tip(false).is_some()));
+        self.refresh_tip();
     }
 
     /// The pointer moved to `at`: on the bar or, while a button is down on
     /// it, anywhere. With the left button down on a tab, or on the label of
     /// a group, it drags the tab, or the group, once it goes past the
-    /// threshold of Windows. Returns whether it came onto the bar, whose
-    /// leave the window has to follow then.
+    /// threshold of Windows. On the button that it was on, the pause of the
+    /// tooltip starts again (subphase 8.3). Returns whether it came onto the
+    /// bar, whose leave the window has to follow then.
     pub fn moved<T: Label>(&mut self, tabs: &model::Window<T>, at: Point) -> bool {
         let inside = self.contains(at);
         let entered = inside && self.pointer.is_none();
+        // Windows also sends moves to where the pointer already is.
+        let went = self.pointer != Some(at);
         self.pointer = inside.then_some(at);
         match self.pressed {
             Some(Press::Tab(id, drag)) => self.drag_to(tabs, id, drag, at),
@@ -934,6 +1012,9 @@ impl TabBar {
             _ => {}
         }
         let hover = self.hover_at(tabs, at);
+        if went && hover == self.hover {
+            self.tip.moved();
+        }
         self.set_hover(tabs, hover);
         entered
     }
@@ -1247,6 +1328,9 @@ impl TabBar {
         button: Button,
         now: Instant,
     ) -> Option<TabAction> {
+        // As in Windows, the tooltip hides, until the pointer leaves the
+        // button.
+        self.tip.dismiss();
         // Another button is already down on the bar.
         if self.pressed.is_some() {
             return None;
@@ -1442,19 +1526,53 @@ impl TabBar {
     /// While the left button stays down on a button that scrolls the tabs,
     /// scrolls them another item, if it is time at `now`, and the pointer is
     /// on that button; and while it drags a tab or a group against a side of
-    /// the strip, scrolls the strip towards it. Returns when to do it again:
-    /// never once they cannot scroll further, and until the pointer comes
-    /// back onto the button, whose highlight a frame draws then, or pushes
-    /// what it drags again, which asks for a frame (see
-    /// [`TabBar::wants_frame`]).
+    /// the strip, scrolls the strip towards it. Shows the tooltip of the
+    /// button that the pointer stayed on for the pause. Returns when to do
+    /// it again: never once they cannot scroll further, and until the
+    /// pointer comes back onto the button, whose highlight a frame draws
+    /// then, or pushes what it drags again, which asks for a frame (see
+    /// [`TabBar::wants_frame`]); or when the pause of the pointer ends.
     pub fn tick<T>(&mut self, tabs: &model::Window<T>, now: Instant) -> Option<Instant> {
-        match self.pressed {
+        let repeat = match self.pressed {
             Some(Press::Scroll(side)) => self.repeat_scroll(tabs, side, now),
             Some(Press::Tab(_, Drag::Moving { .. }) | Press::Label(_, Drag::Moving { .. })) => {
                 self.push_strip(tabs, now)
             }
             _ => None,
+        };
+        let Self {
+            tip,
+            layout,
+            chords,
+            frame,
+            font,
+            dpi,
+            ..
+        } = self;
+        let tip = tip.tick(now, |target| {
+            tip_content(target, layout, chords, frame.maximized, *dpi, font.cell())
+        });
+        match (repeat, tip) {
+            (Some(repeat), Some(tip)) => Some(repeat.min(tip)),
+            (repeat, tip) => repeat.or(tip),
         }
+    }
+
+    /// The tooltip that shows takes the text and the place of its button
+    /// now.
+    fn refresh_tip(&mut self) {
+        let Self {
+            tip,
+            layout,
+            chords,
+            frame,
+            font,
+            dpi,
+            ..
+        } = self;
+        tip.refresh(|target| {
+            tip_content(target, layout, chords, frame.maximized, *dpi, font.cell())
+        });
     }
 
     /// The left button stays down on the button that scrolls the tabs
@@ -1569,25 +1687,36 @@ impl TabBar {
         scrolled
     }
 
-    /// Whether some area changed since the last frame.
+    /// Whether some area changed since the last frame, also its tooltip.
     pub fn has_damage(&self) -> bool {
-        !self.damage.is_empty()
+        !self.damage.is_empty() || self.tip.has_damage()
     }
 
     /// Whether a frame has to come: some area changed, or the pointer
     /// pushes the tab or the group that the left button drags against a
     /// side of the strip, which no frame scrolls yet, as when it touched
     /// that side already and does not move: the frame starts to scroll it
-    /// (subphases 6.4 and 6.5).
+    /// (subphases 6.4 and 6.5); or the pointer came onto a button whose
+    /// tooltip waits for a frame to start the pause, or moved on it.
     pub fn wants_frame(&self) -> bool {
-        self.has_damage() || (self.repeat.is_none() && self.layout.pushed().is_some())
+        self.has_damage()
+            || (self.repeat.is_none() && self.layout.pushed().is_some())
+            || self.tip.wants_frame()
     }
 
-    /// Gives `damage` the areas that changed since the last frame.
+    /// Gives `damage` the areas that changed since the last frame, also the
+    /// ones of its tooltip, below it.
     pub fn take_damage(&mut self, damage: &mut dyn FnMut(Rect)) {
         for area in self.damage.drain(..) {
             damage(area);
         }
+        self.tip.take_damage(damage);
+    }
+
+    /// Draws the part of the tooltip that shows, if one does, that is inside
+    /// the clip of `canvas`: after what is below it, the terminal.
+    pub fn draw_tip(&mut self, canvas: &mut Canvas<'_>) {
+        self.tip.draw(canvas, &mut self.font);
     }
 
     /// Draws the part of the bar that is inside the clip of `canvas`: the
@@ -1611,7 +1740,7 @@ impl TabBar {
         if !clip.intersects(self.layout.bar()) {
             return;
         }
-        canvas.fill(self.layout.bar(), BAR);
+        canvas.fill(self.layout.bar(), self.ui.bar);
         let active = tabs.active_index();
         let dragged = self.layout.dragged();
         let dragged_group = self.layout.dragged_group();
@@ -1769,40 +1898,34 @@ impl TabBar {
     ) {
         let (background, color) = match style.look {
             Look::Active => (palette.background, palette.foreground),
-            Look::Hovered => (HOVERED_TAB, HOVERED_TEXT),
-            Look::Plain => (BAR, TEXT),
+            Look::Hovered => (self.ui.hovered_tab, self.ui.hovered_text),
+            Look::Plain => (self.ui.bar, self.ui.tab_text),
         };
         let rect = self.layout.tab(index);
-        if style.look != Look::Plain {
-            canvas.fill(rect, background);
+        let radius = self.layout.tab_radius();
+        // The active tab of a group: a stroke of its colour on its top and
+        // its sides, as in Chrome, round as the tab, so that it stays joined
+        // to the terminal above the line of its group, which goes on on its
+        // sides.
+        if let Some(group) = style.group {
+            let stroke = self.layout.line_width();
+            canvas.fill_rounded_top(rect, radius, group, self.ui.bar);
+            // A stroke is a few pixels.
+            let side = stroke as i32;
+            let inside = Rect {
+                left: rect.left + side,
+                top: rect.top + side,
+                right: rect.right - side,
+                ..rect
+            };
+            canvas.fill_rounded_top(inside, radius.saturating_sub(stroke), background, group);
+        } else if style.look != Look::Plain {
+            canvas.fill_rounded_top(rect, radius, background, self.ui.bar);
         }
         if style.separator
             && let Some(line) = self.layout.separator(index)
         {
-            canvas.fill(line, SEPARATOR);
-        }
-        // The active tab of a group: a stroke of its colour on its top and
-        // its sides, as in Chrome, so that it stays joined to the terminal
-        // above the line of its group, which goes on on its sides.
-        if let Some(group) = style.group {
-            // A stroke is a few pixels.
-            let stroke = self.layout.line_width() as i32;
-            for side in [
-                Rect {
-                    right: rect.left + stroke,
-                    ..rect
-                },
-                Rect {
-                    bottom: rect.top + stroke,
-                    ..rect
-                },
-                Rect {
-                    left: rect.right - stroke,
-                    ..rect
-                },
-            ] {
-                canvas.fill(side, group);
-            }
+            canvas.fill(line, self.ui.separator);
         }
 
         let cell = self.font.cell();
@@ -1811,7 +1934,7 @@ impl TabBar {
         let top = rect.top + (rect.height() as i32 - height) / 2;
         let (title, indicator) = self.title(index, tab.content().indicator());
         if let Some((indicator, slot)) = indicator {
-            let ink = indicator.ink(color);
+            let ink = indicator.ink(color, &self.ui);
             self.draw_indicator(canvas, indicator, slot, top, ink, background);
         }
         let at = Point::new(title.left, top);
@@ -1926,7 +2049,7 @@ impl TabBar {
         } else {
             color
         };
-        canvas.fill_rounded(chip, self.layout.chip_radius(), fill, BAR);
+        canvas.fill_rounded(chip, self.layout.chip_radius(), fill, self.ui.bar);
         let Some(text) = self.layout.label_text(index) else {
             return;
         };
@@ -2003,8 +2126,8 @@ impl TabBar {
         } else {
             COUNTER
         };
-        let fill = BAR.mix(color, amount);
-        canvas.fill_rounded(chip, self.layout.chip_radius(), fill, BAR);
+        let fill = self.ui.bar.mix(color, amount);
+        canvas.fill_rounded(chip, self.layout.chip_radius(), fill, self.ui.bar);
         let Some(text) = self.layout.counter_text(index) else {
             return;
         };
@@ -2140,15 +2263,15 @@ impl TabBar {
         };
         let target = Target::Scroll(side);
         let color = if !self.layout.can_scroll(side) {
-            DISABLED_TEXT
+            self.ui.button_pressed
         } else {
             if let Some(fill) = self.button_color(target, Press::Scroll(side)) {
-                canvas.fill(highlight, fill);
+                self.fill_button(canvas, highlight, fill);
             }
             if self.hover == Some(target) {
-                HOVERED_TEXT
+                self.ui.hovered_text
             } else {
-                TEXT
+                self.ui.tab_text
             }
         };
         draw_side_chevron(canvas, chevron, self.layout.stroke(), color, side);
@@ -2157,12 +2280,12 @@ impl TabBar {
     /// Draws the button that opens a tab.
     fn draw_new(&self, canvas: &mut Canvas<'_>) {
         if let Some(fill) = self.button_color(Target::New, Press::New) {
-            canvas.fill(self.layout.new_highlight(), fill);
+            self.fill_button(canvas, self.layout.new_highlight(), fill);
         }
         let color = if self.hover == Some(Target::New) {
-            HOVERED_TEXT
+            self.ui.hovered_text
         } else {
-            TEXT
+            self.ui.tab_text
         };
         draw_plus(canvas, self.layout.plus(), self.layout.stroke(), color);
     }
@@ -2170,12 +2293,12 @@ impl TabBar {
     /// Draws the button that opens the menu of the profiles.
     fn draw_profiles(&self, canvas: &mut Canvas<'_>) {
         if let Some(fill) = self.button_color(Target::Profiles, Press::Profiles) {
-            canvas.fill(self.layout.profiles_highlight(), fill);
+            self.fill_button(canvas, self.layout.profiles_highlight(), fill);
         }
         let color = if self.hover == Some(Target::Profiles) {
-            HOVERED_TEXT
+            self.ui.hovered_text
         } else {
-            TEXT
+            self.ui.tab_text
         };
         draw_diagonals(canvas, self.layout.chevron(), self.layout.stroke(), color);
     }
@@ -2185,14 +2308,14 @@ impl TabBar {
     fn draw_explorer(&self, canvas: &mut Canvas<'_>) {
         let fill = self
             .button_color(Target::Explorer, Press::Explorer)
-            .or(self.explorer.then_some(BUTTON_HOVERED));
+            .or(self.explorer.then_some(self.ui.button_hovered));
         if let Some(fill) = fill {
-            canvas.fill(self.layout.explorer_highlight(), fill);
+            self.fill_button(canvas, self.layout.explorer_highlight(), fill);
         }
         let color = if self.explorer || self.hover == Some(Target::Explorer) {
-            HOVERED_TEXT
+            self.ui.hovered_text
         } else {
-            TEXT
+            self.ui.tab_text
         };
         draw_folder(canvas, self.layout.folder(), self.layout.stroke(), color);
     }
@@ -2202,31 +2325,48 @@ impl TabBar {
     fn draw_caption(&self, canvas: &mut Canvas<'_>, button: CaptionButton) {
         let target = Target::Caption(button);
         let pressed = self.highlight(target, Press::Caption(button));
+        let close_pressed = self.ui.bar.mix(CLOSE_HOVERED, CLOSE_PRESSED);
         let fill = pressed.map(|pressed| match (button, pressed) {
-            (CaptionButton::Close, true) => CLOSE_PRESSED,
+            (CaptionButton::Close, true) => close_pressed,
             (CaptionButton::Close, false) => CLOSE_HOVERED,
-            (_, true) => BUTTON_PRESSED,
-            (_, false) => BUTTON_HOVERED,
+            (_, true) => self.ui.button_pressed,
+            (_, false) => self.ui.button_hovered,
         });
         if let Some(fill) = fill {
             canvas.fill(self.layout.caption(button), fill);
         }
         let color = match (button, pressed) {
-            (CaptionButton::Close, Some(true)) => CLOSE_PRESSED_GLYPH,
+            (CaptionButton::Close, Some(true)) => {
+                close_pressed.mix(CLOSE_GLYPH, CLOSE_PRESSED_GLYPH)
+            }
             (CaptionButton::Close, Some(false)) => CLOSE_GLYPH,
-            _ if self.hover == Some(target) => HOVERED_TEXT,
-            _ if self.focused => TEXT,
-            _ => INACTIVE_GLYPH,
+            _ if self.hover == Some(target) => self.ui.hovered_text,
+            _ if self.focused => self.ui.tab_text,
+            _ => self.ui.tab_text.mix(self.ui.bar, INACTIVE_GLYPH),
         };
         let (glyph, stroke) = (self.layout.glyph(button), self.layout.stroke());
+        // The squares of maximize and restore have rounded corners, as in
+        // Windows 11, on the colour of the button.
+        let square = Square {
+            stroke,
+            radius: self.layout.glyph_radius(),
+            color,
+            background: fill.unwrap_or(self.ui.bar),
+        };
         match button {
             CaptionButton::Minimize => draw_minimize(canvas, glyph, stroke, color),
             CaptionButton::Maximize if self.frame.maximized => {
-                draw_restore(canvas, glyph, self.layout.glyph_offset(), stroke, color);
+                draw_restore(canvas, glyph, self.layout.glyph_offset(), square);
             }
-            CaptionButton::Maximize => draw_outline(canvas, glyph, stroke, color),
+            CaptionButton::Maximize => draw_square(canvas, glyph, square),
             CaptionButton::Close => draw_diagonals(canvas, glyph, stroke, color),
         }
+    }
+
+    /// Fills `rect`, the highlight of a button on the left of the buttons
+    /// of the window, with `fill`, with its corners rounded on the bar.
+    fn fill_button(&self, canvas: &mut Canvas<'_>, rect: Rect, fill: Rgb) {
+        canvas.fill_rounded(rect, self.layout.button_radius(), fill, self.ui.bar);
     }
 
     /// The colour of the highlight of the button `target`, which `press`
@@ -2235,9 +2375,9 @@ impl TabBar {
     fn button_color(&self, target: Target, press: Press) -> Option<Rgb> {
         self.highlight(target, press).map(|pressed| {
             if pressed {
-                BUTTON_PRESSED
+                self.ui.button_pressed
             } else {
-                BUTTON_HOVERED
+                self.ui.button_hovered
             }
         })
     }
@@ -2282,12 +2422,16 @@ impl TabBar {
     }
 
     /// The pointer highlights `hover` now: what changes is drawn again.
-    /// From a tab to its close button, only the button.
+    /// From a tab to its close button, only the button. The tooltip of a
+    /// button that it leaves hides, and the one of the button that it comes
+    /// onto waits for it to stay.
     fn set_hover<T>(&mut self, tabs: &model::Window<T>, hover: Option<Target>) {
         let old = mem::replace(&mut self.hover, hover);
         if old == hover {
             return;
         }
+        self.tip
+            .hover(hover.filter(|target| target.tip(false).is_some()));
         let (old_tab, new_tab) = (old.and_then(Target::tab), hover.and_then(Target::tab));
         if old_tab != new_tab {
             for id in [old_tab, new_tab].into_iter().flatten() {
@@ -2381,6 +2525,35 @@ impl TabBar {
 /// How many whole cells `width` pixels wide fit in `area`.
 fn columns(area: Rect, width: i32) -> usize {
     (area.width() as i32 / width) as usize
+}
+
+/// What the tooltip of `target`, a part of the bar `layout`, says, and
+/// where it goes, at `dpi`, in cells of `cell`, if it has one: what the
+/// button does, and the chord of its shortcut, as in Windows Terminal:
+/// "New tab (Ctrl+Shift+T)" (subphase 8.3).
+fn tip_content(
+    target: Target,
+    layout: &Layout,
+    chords: &Chords,
+    maximized: bool,
+    dpi: u32,
+    cell: Size,
+) -> Option<(String, tooltip::Layout)> {
+    let label = target.tip(maximized)?;
+    let (part, chord) = match target {
+        Target::New => (layout.new_tab(), chords.new_tab),
+        Target::Profiles => (layout.profiles(), chords.profiles),
+        Target::Explorer => (layout.explorer(), chords.explorer),
+        Target::Caption(button) => (layout.caption(button), None),
+        Target::Tab(_)
+        | Target::Close(_)
+        | Target::Label(_)
+        | Target::Counter(_)
+        | Target::Scroll(_) => return None,
+    };
+    let text = chord.map_or_else(|| label.to_owned(), |chord| format!("{label} ({chord})"));
+    let tip = tooltip::Layout::new(text::width(&text), dpi, cell, part, layout.bar());
+    Some((text, tip))
 }
 
 /// `pixels` at `from` dots per inch, at `to`: rounded to the nearest pixel.
@@ -2588,6 +2761,42 @@ fn draw_outline(canvas: &mut Canvas<'_>, rect: Rect, stroke: u32, color: Rgb) {
     );
 }
 
+/// How the squares of the glyphs of maximize and restore are drawn: their
+/// sides `stroke` pixels thick, in `color`, with their corners rounded to
+/// `radius`, on `background`.
+#[derive(Clone, Copy)]
+struct Square {
+    stroke: u32,
+    radius: u32,
+    color: Rgb,
+    background: Rgb,
+}
+
+/// Draws the sides of `rect`, inside it, as `square` says: the glyph of
+/// maximize.
+fn draw_square(canvas: &mut Canvas<'_>, rect: Rect, square: Square) {
+    let Square {
+        stroke,
+        radius,
+        color,
+        background,
+    } = square;
+    canvas.fill_rounded(rect, radius, color, background);
+    // A glyph is a few pixels.
+    let side = stroke as i32;
+    canvas.fill_rounded(
+        Rect::new(
+            rect.left + side,
+            rect.top + side,
+            rect.right - side,
+            rect.bottom - side,
+        ),
+        radius.saturating_sub(stroke),
+        background,
+        color,
+    );
+}
+
 /// Draws a folder in `rect`, with lines `stroke` pixels thick: the outline
 /// of its body, from a fifth of its height down, and above it, on the left,
 /// the outline of its tab, as wide as five twelfths of it.
@@ -2610,42 +2819,43 @@ fn draw_folder(canvas: &mut Canvas<'_>, rect: Rect, stroke: u32, color: Rgb) {
     canvas.fill(Rect::new(tab - thick, rect.top, tab, body), color);
 }
 
-/// Draws the glyph of restore in the square `rect`, with lines `stroke`
-/// pixels thick: a square in front, in its bottom left corner, and another
-/// one behind it, `offset` pixels up and to the right, without what the
-/// one in front hides.
-fn draw_restore(canvas: &mut Canvas<'_>, rect: Rect, offset: u32, stroke: u32, color: Rgb) {
+/// Draws the glyph of restore in the square `rect`, as `square` says: a
+/// square in front, in its bottom left corner, and another one behind it,
+/// `offset` pixels up and to the right, without what the one in front
+/// hides.
+fn draw_restore(canvas: &mut Canvas<'_>, rect: Rect, offset: u32, square: Square) {
     // A glyph is a few pixels.
-    let (shift, thick) = (offset as i32, stroke as i32);
+    let shift = offset as i32;
     let front = Rect::new(rect.left, rect.top + shift, rect.right - shift, rect.bottom);
     let back = Rect::new(rect.left + shift, rect.top, rect.right, rect.bottom - shift);
-    draw_outline(canvas, front, stroke, color);
-    // The top and the right side of the one behind, and what shows of its
-    // left side above the one in front and of its bottom on its right.
-    canvas.fill(
-        Rect::new(back.left, back.top, back.right, back.top + thick),
-        color,
-    );
-    canvas.fill(
-        Rect::new(back.right - thick, back.top, back.right, back.bottom),
-        color,
-    );
-    canvas.fill(
-        Rect::new(back.left, back.top, back.left + thick, front.top),
-        color,
-    );
-    canvas.fill(
-        Rect::new(front.right, back.bottom - thick, back.right, back.bottom),
-        color,
-    );
+    draw_square(canvas, back, square);
+    canvas.fill(front, square.background);
+    draw_square(canvas, front, square);
 }
 
 #[cfg(test)]
 mod tests {
+    use meiga_core::shortcut;
     use meiga_core::ui::field::Shown;
     use meiga_render::pixel;
 
     use super::*;
+
+    /// The colours of the default theme, with which the tests draw, by the
+    /// names that they had before the themes.
+    const BAR: Rgb = theme::DEFAULT.ui.bar;
+    const HOVERED_TAB: Rgb = theme::DEFAULT.ui.hovered_tab;
+    const TEXT: Rgb = theme::DEFAULT.ui.tab_text;
+    const HOVERED_TEXT: Rgb = theme::DEFAULT.ui.hovered_text;
+    const SEPARATOR: Rgb = theme::DEFAULT.ui.separator;
+    const BUTTON_HOVERED: Rgb = theme::DEFAULT.ui.button_hovered;
+    const BUTTON_PRESSED: Rgb = theme::DEFAULT.ui.button_pressed;
+    const DISABLED_TEXT: Rgb = BUTTON_PRESSED;
+    const ENDED: Rgb = theme::DEFAULT.ui.ended;
+    const BELL: Rgb = theme::DEFAULT.ui.bell;
+    const CLOSE_PRESSED: Rgb = BAR.mix(CLOSE_HOVERED, super::CLOSE_PRESSED);
+    const CLOSE_PRESSED_GLYPH: Rgb = CLOSE_PRESSED.mix(CLOSE_GLYPH, super::CLOSE_PRESSED_GLYPH);
+    const INACTIVE_GLYPH: Rgb = TEXT.mix(BAR, super::INACTIVE_GLYPH);
 
     impl Label for String {
         fn label(&self) -> &str {
@@ -3287,7 +3497,7 @@ mod tests {
     #[test]
     fn the_strip_cuts_the_tabs_between_the_buttons_that_scroll_it() {
         let (mut bar, tabs) = many(10);
-        let palette = Palette::MEIGA;
+        let palette = Palette::default();
         // The strip hides half of the first tab, the active one, on its
         // left: both buttons can scroll it. Their chevrons point to their
         // sides, from (49, 14) to the middle of (46, 14) to (50, 22), and
@@ -3310,14 +3520,16 @@ mod tests {
         assert_eq!(at(&pixels, 49, 14), pixel(DISABLED_TEXT));
         assert_eq!(at(&pixels, 38, 6), pixel(BAR));
         assert_eq!(at(&pixels, 758, 14), pixel(TEXT));
-        // The one on the right is highlighted, from (750, 6) to (770, 30).
+        // The one on the right is highlighted, from (750, 6) to (770, 30),
+        // with its corners rounded to 4 pixels, which leave the bar.
         bar.moved(&tabs, Point::new(752, 20));
         let pixels = draw(&mut bar, &tabs);
-        assert_eq!(at(&pixels, 750, 6), pixel(BUTTON_HOVERED));
+        assert_eq!(at(&pixels, 754, 6), pixel(BUTTON_HOVERED));
+        assert_eq!(at(&pixels, 750, 6), pixel(BAR));
         assert_eq!(at(&pixels, 758, 14), pixel(HOVERED_TEXT));
         down(&mut bar, &tabs, Button::Left);
         let pixels = draw(&mut bar, &tabs);
-        assert_eq!(at(&pixels, 769, 29), pixel(BUTTON_PRESSED));
+        assert_eq!(at(&pixels, 765, 29), pixel(BUTTON_PRESSED));
     }
 
     /// The content of a tab with an indicator.
@@ -3493,7 +3705,7 @@ mod tests {
         let size = Size::new(1015, bar.height());
         let mut pixels = vec![0; size.area() as usize];
         let mut canvas = Canvas::new(&mut pixels, size, 1015).unwrap();
-        bar.draw(&mut canvas, tabs, &Palette::MEIGA, None);
+        bar.draw(&mut canvas, tabs, &Palette::default(), None);
         pixels
     }
 
@@ -3502,12 +3714,58 @@ mod tests {
     }
 
     #[test]
+    fn the_bar_takes_the_colours_of_another_theme() {
+        let (mut bar, tabs) = bar(&["pwsh", "cmd", "wsl", "ssh"]);
+        bar.moved(&tabs, Point::new(632, 20));
+        draw(&mut bar, &tabs);
+        damage(&mut bar);
+        // The same colours draw nothing again; others, all of the bar.
+        bar.set_ui(theme::DEFAULT.ui);
+        assert!(damage(&mut bar).is_empty());
+        let ui = theme::LOUSA.ui;
+        bar.set_ui(ui);
+        assert_eq!(damage(&mut bar), [bar.layout.bar()]);
+        let pixels = draw(&mut bar, &tabs);
+        assert_eq!(at(&pixels, 132, 2), pixel(ui.bar));
+        assert_eq!(at(&pixels, 622, 31), pixel(ui.hovered_tab));
+        assert_eq!(at(&pixels, 404, 18), pixel(ui.separator));
+        assert!(text_in(
+            &pixels,
+            Rect::new(228, 4, 376, 32),
+            ui.tab_text,
+            ui.bar
+        ));
+        assert!(text_in(
+            &pixels,
+            Rect::new(596, 4, 744, 32),
+            ui.hovered_text,
+            ui.hovered_tab
+        ));
+    }
+
+    #[test]
+    fn the_text_keeps_its_blending_at_another_scale() {
+        let (mut bar, tabs) = three();
+        damage(&mut bar);
+        let blending = Blending {
+            gamma: 2.2,
+            contrast: 0.0,
+        };
+        bar.set_blending(blending);
+        assert_eq!(damage(&mut bar), [bar.layout.bar()]);
+        bar.set_blending(blending);
+        assert!(damage(&mut bar).is_empty());
+        bar.set_dpi(144, &tabs);
+        assert_eq!(bar.font_mut().blending(), blending);
+    }
+
+    #[test]
     fn the_active_tab_has_the_colours_of_the_terminal() {
         // Tabs of 184 pixels, and the pointer on the fourth.
         let (mut bar, tabs) = bar(&["pwsh", "cmd", "wsl", "ssh"]);
         bar.moved(&tabs, Point::new(632, 20));
         let pixels = draw(&mut bar, &tabs);
-        let palette = Palette::MEIGA;
+        let palette = Palette::default();
         // Above the tabs, the bar; the active tab, down to its bottom; the
         // tab under the pointer; and a plain one.
         assert_eq!(at(&pixels, 132, 2), pixel(BAR));
@@ -3578,10 +3836,10 @@ mod tests {
         bar.draw(
             &mut canvas,
             &tabs,
-            &Palette::MEIGA,
+            &Palette::default(),
             Some((Edited::Tab(0), field)),
         );
-        let palette = Palette::MEIGA;
+        let palette = Palette::default();
         // The selected cells on the background of the selection of the
         // terminal, and the other one on the background of the tab, which is
         // above and below them too.
@@ -3658,10 +3916,10 @@ mod tests {
         bar.draw(
             &mut canvas,
             &tabs,
-            &Palette::MEIGA,
+            &Palette::default(),
             Some((Edited::Tab(0), field)),
         );
-        let palette = Palette::MEIGA;
+        let palette = Palette::default();
         let selected = Rect::new(60, top, 60 + 3 * width, top + height);
         assert!(text_in(
             &pixels,
@@ -3681,7 +3939,9 @@ mod tests {
         assert!(bar.moved(&tabs, Point::new(20, 20)));
         assert_eq!(damage(&mut bar), [button]);
         let pixels = draw(&mut bar, &tabs);
-        assert_eq!(at(&pixels, 6, 6), pixel(BUTTON_HOVERED));
+        // Its highlight, with its corners rounded to 4 pixels, on the bar.
+        assert_eq!(at(&pixels, 10, 6), pixel(BUTTON_HOVERED));
+        assert_eq!(at(&pixels, 6, 6), pixel(BAR));
         for (x, y) in [
             (12, 13),
             (14, 13),
@@ -3699,7 +3959,7 @@ mod tests {
         }
         assert_eq!(down(&mut bar, &tabs, Button::Left), None);
         assert_eq!(damage(&mut bar), [button]);
-        assert_eq!(at(&draw(&mut bar, &tabs), 6, 6), pixel(BUTTON_PRESSED));
+        assert_eq!(at(&draw(&mut bar, &tabs), 10, 6), pixel(BUTTON_PRESSED));
         assert_eq!(bar.up(&tabs, Button::Left), Some(TabAction::Explorer));
         // Not when it goes up elsewhere.
         down(&mut bar, &tabs, Button::Left);
@@ -3713,12 +3973,12 @@ mod tests {
         bar.set_explorer(true);
         assert!(!bar.has_damage());
         let pixels = draw(&mut bar, &tabs);
-        assert_eq!(at(&pixels, 6, 6), pixel(BUTTON_HOVERED));
+        assert_eq!(at(&pixels, 10, 6), pixel(BUTTON_HOVERED));
         assert_eq!(at(&pixels, 12, 13), pixel(HOVERED_TEXT));
         bar.set_explorer(false);
         assert_eq!(damage(&mut bar), [button]);
         let pixels = draw(&mut bar, &tabs);
-        assert_eq!(at(&pixels, 6, 6), pixel(BAR));
+        assert_eq!(at(&pixels, 10, 6), pixel(BAR));
         assert_eq!(at(&pixels, 12, 13), pixel(TEXT));
     }
 
@@ -3737,20 +3997,23 @@ mod tests {
         bar.moved(&tabs, Point::new(772, 10));
         let pixels = draw(&mut bar, &tabs);
         assert_eq!(at(&pixels, 490, 8), pixel(BAR));
-        assert_eq!(at(&pixels, 762, 6), pixel(BAR));
+        assert_eq!(at(&pixels, 766, 6), pixel(BAR));
         assert_eq!(bar.up(&tabs, Button::Left), None);
-        assert_eq!(at(&draw(&mut bar, &tabs), 762, 6), pixel(BUTTON_HOVERED));
+        // Then it is, with its corners rounded on the bar.
+        let pixels = draw(&mut bar, &tabs);
+        assert_eq!(at(&pixels, 766, 6), pixel(BUTTON_HOVERED));
+        assert_eq!(at(&pixels, 762, 6), pixel(BAR));
         // The pointer on the chevron gives it the colour of the hovered
         // text, (796, 16) being its first pixel.
         bar.moved(&tabs, Point::new(802, 10));
         let pixels = draw(&mut bar, &tabs);
-        assert_eq!(at(&pixels, 762, 6), pixel(BAR));
+        assert_eq!(at(&pixels, 766, 6), pixel(BAR));
         assert_eq!(at(&pixels, 789, 6), pixel(BAR));
-        assert_eq!(at(&pixels, 790, 6), pixel(BUTTON_HOVERED));
+        assert_eq!(at(&pixels, 794, 6), pixel(BUTTON_HOVERED));
         assert_eq!(at(&pixels, 796, 16), pixel(HOVERED_TEXT));
         down(&mut bar, &tabs, Button::Left);
         let pixels = draw(&mut bar, &tabs);
-        assert_eq!(at(&pixels, 809, 29), pixel(BUTTON_PRESSED));
+        assert_eq!(at(&pixels, 805, 29), pixel(BUTTON_PRESSED));
         assert_eq!(at(&pixels, 796, 16), pixel(HOVERED_TEXT));
     }
 
@@ -3895,24 +4158,24 @@ mod tests {
         }
         // Restore, while the window is maximized: the square in front, from
         // (941, 13) to (949, 21), and of the one behind, from (943, 11) to
-        // (951, 19), what shows.
+        // (951, 19), what shows, their corners rounded to 2 pixels, as in
+        // Windows 11.
         for (x, y) in [
-            (941, 13),
-            (948, 13),
+            (945, 13),
             (941, 17),
-            (941, 20),
             (945, 20),
-            (948, 20),
-            (943, 11),
-            (950, 11),
-            (950, 18),
-            (943, 12),
-            (949, 18),
+            (948, 17),
+            (947, 11),
+            (950, 15),
         ] {
             assert_eq!(at(&pixels, x, y), pixel(TEXT), "({x}, {y})");
         }
         for (x, y) in [(942, 11), (946, 12), (944, 15), (949, 15), (950, 19)] {
             assert_eq!(at(&pixels, x, y), pixel(BAR), "({x}, {y})");
+        }
+        for (x, y) in [(941, 13), (950, 11)] {
+            let corner = at(&pixels, x, y);
+            assert!(corner != pixel(TEXT) && corner != pixel(BAR), "({x}, {y})");
         }
         // Close: a cross, as steps, from (987, 11) to (997, 21).
         for (x, y) in [
@@ -3928,7 +4191,7 @@ mod tests {
         assert_eq!(at(&pixels, 992, 11), pixel(BAR));
 
         // Maximize, once the window is restored, below the band: the sides
-        // of its square, from (941, 15) to (951, 25).
+        // of its square, from (941, 15) to (951, 25), its corners rounded.
         let restored = Frame {
             band: 8,
             maximized: false,
@@ -3936,20 +4199,15 @@ mod tests {
         };
         bar.set_frame(restored, &tabs);
         let pixels = draw(&mut bar, &tabs);
-        for (x, y) in [
-            (941, 15),
-            (945, 15),
-            (950, 15),
-            (941, 20),
-            (950, 20),
-            (941, 24),
-            (945, 24),
-            (950, 24),
-        ] {
+        for (x, y) in [(945, 15), (941, 20), (950, 20), (945, 24)] {
             assert_eq!(at(&pixels, x, y), pixel(TEXT), "({x}, {y})");
         }
-        for (x, y) in [(942, 16), (945, 20), (949, 23), (951, 20), (945, 25)] {
+        for (x, y) in [(943, 17), (945, 20), (948, 22), (951, 20), (945, 25)] {
             assert_eq!(at(&pixels, x, y), pixel(BAR), "({x}, {y})");
+        }
+        for (x, y) in [(941, 15), (950, 15), (941, 24), (950, 24)] {
+            let corner = at(&pixels, x, y);
+            assert!(corner != pixel(TEXT) && corner != pixel(BAR), "({x}, {y})");
         }
     }
 
@@ -3994,7 +4252,7 @@ mod tests {
         let (mut bar, tabs) = three();
         let captions = Rect::new(877, 0, 1015, 32);
         let pixels = draw(&mut bar, &tabs);
-        for (x, y) in [(897, 15), (943, 11), (987, 11)] {
+        for (x, y) in [(897, 15), (947, 11), (987, 11)] {
             assert_eq!(at(&pixels, x, y), pixel(INACTIVE_GLYPH), "({x}, {y})");
         }
         // The pointer still highlights them.
@@ -4013,6 +4271,205 @@ mod tests {
         bar.set_focused(false);
         assert_eq!(damage(&mut bar), [captions]);
         assert_eq!(at(&draw(&mut bar, &tabs), 897, 15), pixel(INACTIVE_GLYPH));
+    }
+
+    // The tooltips (subphase 8.3, ADR 0054).
+
+    /// The pause of the pointer: not the one of Windows by default, 400 ms,
+    /// which the bar has until the window says its own.
+    const PAUSE: Duration = Duration::from_millis(300);
+
+    /// What the tooltip of the bar shows, if it shows something: its text,
+    /// and the box.
+    fn tip(bar: &TabBar) -> Option<(String, Rect)> {
+        bar.tip
+            .shown()
+            .map(|(text, layout)| (text.to_owned(), layout.tip()))
+    }
+
+    /// The pointer goes to `at` at `now` and stays there for the pause.
+    fn stay(bar: &mut TabBar, tabs: &model::Window<String>, at: Point, now: Instant) {
+        bar.moved(tabs, at);
+        assert_eq!(bar.tick(tabs, now), Some(now + PAUSE));
+        assert_eq!(bar.tick(tabs, now + PAUSE), None);
+    }
+
+    #[test]
+    fn the_buttons_say_what_they_do_once_the_pointer_stays_on_them() {
+        let (mut bar, tabs) = three();
+        bar.set_tip_delay(PAUSE);
+        bar.set_shortcuts(&Shortcuts::default());
+        let now = Instant::now();
+        // On the button that opens a tab, from 760 to 788: a frame starts the
+        // pause, and the bar comes back at its end.
+        bar.moved(&tabs, Point::new(772, 10));
+        damage(&mut bar);
+        assert!(bar.wants_frame());
+        assert_eq!(bar.tick(&tabs, now), Some(now + PAUSE));
+        assert!(!bar.wants_frame());
+        assert!(tip(&bar).is_none());
+        assert_eq!(bar.tick(&tabs, now + PAUSE), None);
+        // Below the bar, in the middle of the button.
+        let text = "New tab (Ctrl+Shift+T)";
+        let place = tooltip::Layout::new(22, 96, bar.cell(), Rect::new(760, 4, 788, 32), WHOLE);
+        assert_eq!(tip(&bar), Some((text.to_owned(), place.tip())));
+        assert!(bar.has_damage() && bar.wants_frame());
+        assert_eq!(damage(&mut bar), [place.tip()]);
+        // Each button of the bar and of the window, with its shortcut if it
+        // has one; the window is maximized.
+        let mut at = now + 2 * PAUSE;
+        for (point, text) in [
+            (Point::new(802, 10), "Profiles (Ctrl+Shift+Space)"),
+            (Point::new(20, 20), "Explorer (Ctrl+Shift+E)"),
+            (Point::new(892, 20), "Minimize"),
+            (Point::new(932, 0), "Restore down"),
+            (Point::new(1014, 0), "Close"),
+        ] {
+            stay(&mut bar, &tabs, point, at);
+            assert_eq!(tip(&bar).map(|(text, _)| text).as_deref(), Some(text));
+            at += 2 * PAUSE;
+        }
+        // On a tab, its close button, or out of the buttons, none shows,
+        // and nothing waits.
+        for point in [
+            Point::new(332, 20),
+            Point::new(492, 20),
+            Point::new(840, 10),
+        ] {
+            bar.moved(&tabs, point);
+            assert!(tip(&bar).is_none());
+            damage(&mut bar);
+            assert!(!bar.wants_frame(), "{point:?}");
+            assert_eq!(bar.tick(&tabs, at), None);
+        }
+        // Nor on the buttons that scroll the tabs.
+        let (mut bar, tabs) = many(9);
+        bar.moved(&tabs, Point::new(48, 10));
+        damage(&mut bar);
+        assert!(!bar.wants_frame());
+    }
+
+    #[test]
+    fn a_tooltip_waits_for_the_pointer_to_stay_still_on_its_button() {
+        let (mut bar, tabs) = three();
+        bar.set_tip_delay(PAUSE);
+        let now = Instant::now();
+        bar.moved(&tabs, Point::new(772, 10));
+        damage(&mut bar);
+        assert_eq!(bar.tick(&tabs, now), Some(now + PAUSE));
+        // A move on the button, before the pause ends, starts it again with
+        // the next frame, as in Windows Terminal.
+        bar.moved(&tabs, Point::new(774, 12));
+        assert!(bar.wants_frame());
+        let later = now + PAUSE / 2;
+        assert_eq!(bar.tick(&tabs, later), Some(later + PAUSE));
+        assert_eq!(bar.tick(&tabs, now + PAUSE), Some(later + PAUSE));
+        assert!(tip(&bar).is_none());
+        // A move to where the pointer already is is not one.
+        bar.moved(&tabs, Point::new(774, 12));
+        assert!(!bar.wants_frame());
+        assert_eq!(bar.tick(&tabs, later + PAUSE), None);
+        assert!(tip(&bar).is_some());
+        // Once the tooltip shows, a move on the button leaves it.
+        damage(&mut bar);
+        bar.moved(&tabs, Point::new(776, 14));
+        assert!(tip(&bar).is_some());
+        assert!(!bar.wants_frame());
+    }
+
+    #[test]
+    fn a_tooltip_hides_when_a_button_goes_down_until_the_pointer_leaves() {
+        let (mut bar, tabs) = three();
+        bar.set_tip_delay(PAUSE);
+        let now = Instant::now();
+        stay(&mut bar, &tabs, Point::new(772, 10), now);
+        // Without the shortcuts of meiga, the button only says what it does.
+        let (text, place) = tip(&bar).unwrap();
+        assert_eq!(text, "New tab");
+        damage(&mut bar);
+        down(&mut bar, &tabs, Button::Left);
+        assert!(tip(&bar).is_none());
+        assert!(damage(&mut bar).contains(&place));
+        assert_eq!(bar.up(&tabs, Button::Left), Some(TabAction::New));
+        // Nothing waits while the pointer stays on the button.
+        bar.moved(&tabs, Point::new(780, 20));
+        damage(&mut bar);
+        assert!(!bar.wants_frame());
+        assert_eq!(bar.tick(&tabs, now + 2 * PAUSE), None);
+        // On another button, it waits again; and once the pointer leaves the
+        // bar, the tooltip hides.
+        stay(&mut bar, &tabs, Point::new(892, 20), now + 3 * PAUSE);
+        let (_, place) = tip(&bar).unwrap();
+        damage(&mut bar);
+        bar.left(&tabs);
+        assert!(tip(&bar).is_none());
+        assert!(damage(&mut bar).contains(&place));
+        // Back on the button that opens a tab, it shows again.
+        stay(&mut bar, &tabs, Point::new(772, 10), now + 5 * PAUSE);
+        assert!(tip(&bar).is_some());
+    }
+
+    #[test]
+    fn a_tooltip_follows_what_its_button_does_and_where_it_is() {
+        let (mut bar, tabs) = three();
+        bar.set_tip_delay(PAUSE);
+        let now = Instant::now();
+        stay(&mut bar, &tabs, Point::new(932, 20), now);
+        let (text, place) = tip(&bar).unwrap();
+        assert_eq!(text, "Restore down");
+        damage(&mut bar);
+        // Once the window is restored, at once.
+        bar.set_frame(
+            Frame {
+                maximized: false,
+                ..MAXIMIZED
+            },
+            &tabs,
+        );
+        let (text, moved) = tip(&bar).unwrap();
+        assert_eq!(text, "Maximize");
+        // Inside the old one, which is drawn again.
+        assert!(damage(&mut bar).iter().any(|area| area.contains(moved)));
+        assert_eq!(moved.top, place.top);
+        // And with other shortcuts.
+        let chord = |text| Chord::parse(text).unwrap();
+        let entries = [
+            shortcut::Entry {
+                chord: chord("ctrl+alt+n"),
+                action: Some(Action::NewTab),
+            },
+            shortcut::Entry {
+                chord: chord("ctrl+shift+t"),
+                action: None,
+            },
+        ];
+        stay(&mut bar, &tabs, Point::new(772, 20), now + 2 * PAUSE);
+        bar.set_shortcuts(&Shortcuts::new(&entries));
+        assert_eq!(tip(&bar).unwrap().0, "New tab (Ctrl+Alt+N)");
+        // A band above the tabs moves the bar down, and the tooltip with it,
+        // at once: the pointer is still on the button.
+        let before = tip(&bar).unwrap().1;
+        bar.set_frame(
+            Frame {
+                band: 8,
+                maximized: false,
+                ..MAXIMIZED
+            },
+            &tabs,
+        );
+        let after = tip(&bar).unwrap().1;
+        assert_eq!(after, before.offset(Point::new(0, 8)));
+        // It is drawn over what is below it, in the colours of the theme.
+        let size = Size::new(1015, 200);
+        let mut pixels = vec![0; size.area() as usize];
+        let mut canvas = Canvas::new(&mut pixels, size, 1015).unwrap();
+        bar.draw_tip(&mut canvas);
+        let middle = (after.left + after.right) / 2;
+        assert_eq!(
+            at(&pixels, middle as usize, after.top as usize),
+            pixel(theme::DEFAULT.ui.border)
+        );
+        assert_eq!(at(&pixels, after.left as usize, after.top as usize), 0);
     }
 
     // The groups (subphase 6.2, ADR 0045).
@@ -4076,7 +4533,7 @@ mod tests {
         bar.draw(
             &mut canvas,
             &tabs,
-            &Palette::MEIGA,
+            &Palette::default(),
             Some((Edited::Label(0), field)),
         );
         let blue = group_color(GroupColor::Blue);
@@ -4266,7 +4723,7 @@ mod tests {
             pixel(SEPARATOR)
         );
         // The active tab, outside the groups, has no stroke.
-        assert_eq!(at(&pixels, 36, 18), pixel(Palette::MEIGA.background));
+        assert_eq!(at(&pixels, 36, 18), pixel(Palette::default().background));
         // The name, in the font of the titles, from the left of its room, in
         // the middle of the chip.
         assert!(shows(&mut bar, &pixels, text, blue, |bar, canvas| {
@@ -4282,12 +4739,13 @@ mod tests {
         bar.settle(&tabs);
         let pixels = draw(&mut bar, &tabs);
         let blue = group_color(GroupColor::Blue);
-        let background = Palette::MEIGA.background;
+        let background = Palette::default().background;
         let tab = bar.layout().tab(2);
         let (left, right) = (tab.left as usize, tab.right as usize);
-        // Its top and its sides, 2 pixels, down to the bottom of the bar.
+        // Its top and its sides, 2 pixels, down to the bottom of the bar,
+        // round on its top corners, of 6 pixels, which leave the bar.
         for (x, y) in [
-            (left, 4),
+            (left + 6, 4),
             (left + 1, 20),
             (right - 1, 31),
             (right - 2, 10),
@@ -4296,6 +4754,8 @@ mod tests {
         ] {
             assert_eq!(at(&pixels, x, y), pixel(blue), "at ({x}, {y})");
         }
+        assert_eq!(at(&pixels, left, 4), pixel(BAR));
+        assert_eq!(at(&pixels, right - 1, 4), pixel(BAR));
         // Inside, the colours of the terminal, also where the line goes on
         // its sides.
         for (x, y) in [
@@ -4327,7 +4787,12 @@ mod tests {
         let pixels = draw(&mut bar, &tabs);
         let blue = group_color(GroupColor::Blue);
         let (left, right) = (tab.left as usize, tab.right as usize);
-        for (x, y) in [(left, 4), (left + 1, 20), (right - 1, 31), (right - 2, 10)] {
+        for (x, y) in [
+            (left + 6, 4),
+            (left + 1, 20),
+            (right - 1, 31),
+            (right - 2, 10),
+        ] {
             assert_eq!(at(&pixels, x, y), pixel(blue), "at ({x}, {y})");
         }
     }
@@ -5547,7 +6012,7 @@ mod tests {
     fn a_dragged_tab_goes_over_the_others_and_its_gap_has_no_separators() {
         // Four tabs of 184: from 36, 220, 404 and 588.
         let (mut bar, tabs) = bar(&["a", "b", "c", "d"]);
-        let palette = Palette::MEIGA;
+        let palette = Palette::default();
         let separator = |pixels: &[u32], x| at(pixels, x, 20) == pixel(SEPARATOR);
         let pixels = draw(&mut bar, &tabs);
         assert!(separator(&pixels, 404));
@@ -5950,7 +6415,7 @@ mod tests {
         bar.shown();
         bar.settle(&tabs);
         let blue = group_color(GroupColor::Blue);
-        let background = Palette::MEIGA.background;
+        let background = Palette::default().background;
         press(&mut bar, &tabs, Point::new(540, 20));
         bar.moved(&tabs, Point::new(509, 20));
         let pixels = draw(&mut bar, &tabs);
