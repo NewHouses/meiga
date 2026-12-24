@@ -64,6 +64,7 @@ O diario do proxecto. meiga avanza en fases pequenas, e cada fase divídese en *
 | 7.3 | Recuperación ante erros | [PR #64](https://github.com/NewHouses/meiga/pull/64) | [7.3-recuperacion.md](7.3-recuperacion.md) |
 | 8.1 | Emoji en cor e grafemas | [PR #67](https://github.com/NewHouses/meiga/pull/67) | [8.1-emoji.md](8.1-emoji.md) |
 | 8.2 | Box-drawing e powerline | [PR #68](https://github.com/NewHouses/meiga/pull/68) | [8.2-caixas.md](8.2-caixas.md) |
+| 8.3 | Tema e aparencia | [PR #70](https://github.com/NewHouses/meiga/pull/70) | [8.3-tema.md](8.3-tema.md) |
 
 ## Mantemento
 
