@@ -96,6 +96,16 @@ impl<K: Copy + Eq> Tooltip<K> {
         };
     }
 
+    /// The pointer moved on the part that it is on. As in Windows Terminal,
+    /// whose tooltips show once the pointer stays still on a button for the
+    /// pause, a tip that waits starts its pause again, with the next frame;
+    /// one that shows stays, and one that a button dismissed does not wait.
+    pub fn moved(&mut self) {
+        if matches!(self.state, State::Waiting(Some(_))) {
+            self.state = State::Waiting(None);
+        }
+    }
+
     /// A button of the mouse went down: the tip of the part that the
     /// pointer is on hides, or does not show, and does not show until the
     /// pointer leaves the part.
@@ -137,7 +147,8 @@ impl<K: Copy + Eq> Tooltip<K> {
         let (State::Waiting(due), Some(key)) = (&self.state, self.on) else {
             return None;
         };
-        // The pause starts with the first frame after the pointer came.
+        // The pause starts with the first frame after the pointer came, or
+        // moved.
         let due = due.or_else(|| now.checked_add(self.delay));
         if let Some(due) = due.filter(|&due| now < due) {
             self.state = State::Waiting(Some(due));
@@ -152,7 +163,7 @@ impl<K: Copy + Eq> Tooltip<K> {
     }
 
     /// Whether a frame has to come: the tip showed or hid, or the pointer
-    /// came onto a part whose pause no frame counts yet.
+    /// came onto a part, or moved on it, and no frame counts its pause yet.
     pub fn wants_frame(&self) -> bool {
         self.has_damage() || matches!(self.state, State::Waiting(None))
     }
@@ -310,6 +321,38 @@ mod tests {
         assert_eq!(tooltip.tick(later + PAUSE, content), None);
         assert!(tooltip.shown().is_none());
         assert!(damage(&mut tooltip).is_empty());
+    }
+
+    #[test]
+    fn a_move_on_its_part_starts_the_pause_again() {
+        let mut tooltip = tooltip();
+        let now = Instant::now();
+        tooltip.hover(Some(1));
+        assert_eq!(tooltip.tick(now, content), Some(now + PAUSE));
+        // Before the pause ends, a move on the part starts it again, with
+        // the next frame.
+        tooltip.moved();
+        assert!(tooltip.wants_frame());
+        let later = now + PAUSE / 2;
+        assert_eq!(tooltip.tick(later, content), Some(later + PAUSE));
+        assert_eq!(tooltip.tick(now + PAUSE, content), Some(later + PAUSE));
+        assert!(tooltip.shown().is_none());
+        assert_eq!(tooltip.tick(later + PAUSE, content), None);
+        assert!(tooltip.shown().is_some());
+        // Once it shows, it stays.
+        damage(&mut tooltip);
+        tooltip.moved();
+        assert!(tooltip.shown().is_some());
+        assert!(!tooltip.wants_frame());
+        // After a button went down, a move does not make it wait.
+        let mut tooltip = self::tooltip();
+        tooltip.hover(Some(1));
+        tooltip.tick(now, content);
+        tooltip.dismiss();
+        tooltip.moved();
+        assert!(!tooltip.wants_frame());
+        assert_eq!(tooltip.tick(now + PAUSE, content), None);
+        assert!(tooltip.shown().is_none());
     }
 
     #[test]

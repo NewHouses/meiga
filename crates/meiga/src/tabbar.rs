@@ -997,11 +997,14 @@ impl TabBar {
     /// The pointer moved to `at`: on the bar or, while a button is down on
     /// it, anywhere. With the left button down on a tab, or on the label of
     /// a group, it drags the tab, or the group, once it goes past the
-    /// threshold of Windows. Returns whether it came onto the bar, whose
-    /// leave the window has to follow then.
+    /// threshold of Windows. On the button that it was on, the pause of the
+    /// tooltip starts again (subphase 8.3). Returns whether it came onto the
+    /// bar, whose leave the window has to follow then.
     pub fn moved<T: Label>(&mut self, tabs: &model::Window<T>, at: Point) -> bool {
         let inside = self.contains(at);
         let entered = inside && self.pointer.is_none();
+        // Windows also sends moves to where the pointer already is.
+        let went = self.pointer != Some(at);
         self.pointer = inside.then_some(at);
         match self.pressed {
             Some(Press::Tab(id, drag)) => self.drag_to(tabs, id, drag, at),
@@ -1009,6 +1012,9 @@ impl TabBar {
             _ => {}
         }
         let hover = self.hover_at(tabs, at);
+        if went && hover == self.hover {
+            self.tip.moved();
+        }
         self.set_hover(tabs, hover);
         entered
     }
@@ -1691,7 +1697,7 @@ impl TabBar {
     /// side of the strip, which no frame scrolls yet, as when it touched
     /// that side already and does not move: the frame starts to scroll it
     /// (subphases 6.4 and 6.5); or the pointer came onto a button whose
-    /// tooltip waits for a frame to start the pause.
+    /// tooltip waits for a frame to start the pause, or moved on it.
     pub fn wants_frame(&self) -> bool {
         self.has_damage()
             || (self.repeat.is_none() && self.layout.pushed().is_some())
@@ -4340,6 +4346,34 @@ mod tests {
         let (mut bar, tabs) = many(9);
         bar.moved(&tabs, Point::new(48, 10));
         damage(&mut bar);
+        assert!(!bar.wants_frame());
+    }
+
+    #[test]
+    fn a_tooltip_waits_for_the_pointer_to_stay_still_on_its_button() {
+        let (mut bar, tabs) = three();
+        bar.set_tip_delay(PAUSE);
+        let now = Instant::now();
+        bar.moved(&tabs, Point::new(772, 10));
+        damage(&mut bar);
+        assert_eq!(bar.tick(&tabs, now), Some(now + PAUSE));
+        // A move on the button, before the pause ends, starts it again with
+        // the next frame, as in Windows Terminal.
+        bar.moved(&tabs, Point::new(774, 12));
+        assert!(bar.wants_frame());
+        let later = now + PAUSE / 2;
+        assert_eq!(bar.tick(&tabs, later), Some(later + PAUSE));
+        assert_eq!(bar.tick(&tabs, now + PAUSE), Some(later + PAUSE));
+        assert!(tip(&bar).is_none());
+        // A move to where the pointer already is is not one.
+        bar.moved(&tabs, Point::new(774, 12));
+        assert!(!bar.wants_frame());
+        assert_eq!(bar.tick(&tabs, later + PAUSE), None);
+        assert!(tip(&bar).is_some());
+        // Once the tooltip shows, a move on the button leaves it.
+        damage(&mut bar);
+        bar.moved(&tabs, Point::new(776, 14));
+        assert!(tip(&bar).is_some());
         assert!(!bar.wants_frame());
     }
 
