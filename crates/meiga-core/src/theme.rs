@@ -15,6 +15,11 @@
 //! with a blue one; `queimada`, of a dark indigo, with a lavender one; and
 //! `lousa`, the colours of meiga until subphase 8.3, with the palette of
 //! Windows Terminal. The first three share [`PASTEL`].
+//!
+//! And the own ones of the user, from `[[themes]]` in `config.toml` (ADR
+//! 0055): a dark background and its text, and whatever else of a scheme of
+//! Windows Terminal it says; the rest comes as in the themes of meiga
+//! ([`Theme::own`]).
 
 use crate::color::{CAMPBELL, Palette, Rgb};
 
@@ -175,8 +180,6 @@ impl Ui {
 /// A theme: the colours of the terminal, and of the window around it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Theme {
-    /// Its name in `config.toml`.
-    pub name: &'static str,
     /// The colours of the terminal, which its programs can change.
     pub palette: Palette,
     /// What stands out in the window: the letters that match the filter of
@@ -194,15 +197,8 @@ impl Theme {
     /// pastel palette and `gradient`: the cursor has the colour of the
     /// accent, and the selection is a fifth of the way from the background
     /// to the text, which keeps its colour.
-    const fn dark(
-        name: &'static str,
-        background: Rgb,
-        foreground: Rgb,
-        accent: Rgb,
-        gradient: Gradient,
-    ) -> Self {
+    const fn dark(background: Rgb, foreground: Rgb, accent: Rgb, gradient: Gradient) -> Self {
         Self {
-            name,
             palette: Palette::new(
                 PASTEL,
                 foreground,
@@ -215,12 +211,201 @@ impl Theme {
             ui: Ui::derive(background, foreground, accent, &PASTEL),
         }
     }
+
+    /// An own theme of the user, with `colors`: what they do not
+    /// say comes as in the dark themes of meiga. The 16 colours, from
+    /// [`PASTEL`]; the accent, the blue of the palette; the cursor, the
+    /// accent; the selection, a fifth of the way from the background to the
+    /// text; and the gradient, from the background, as the ones of the
+    /// themes of meiga come from theirs ([`gradient_of`]). The colours of
+    /// the window come from the ones of the terminal ([`Ui::derive`]), which
+    /// is for dark themes ([`is_dark`]).
+    pub fn own(colors: &Colors) -> Self {
+        let (background, foreground) = (colors.background, colors.foreground);
+        let mut named = PASTEL;
+        for (color, own) in named.iter_mut().zip(colors.named) {
+            if let Some(own) = own {
+                *color = own;
+            }
+        }
+        let accent = colors.accent.unwrap_or(named[BLUE]);
+        Self {
+            palette: Palette::new(
+                named,
+                foreground,
+                background,
+                colors.cursor.unwrap_or(accent),
+                colors
+                    .selection
+                    .unwrap_or_else(|| background.mix(foreground, 51)),
+            ),
+            accent,
+            gradient: colors.gradient.unwrap_or_else(|| gradient_of(background)),
+            ui: Ui::derive(background, foreground, accent, &named),
+        }
+    }
+}
+
+/// The names of the 16 colours of a theme in `config.toml`, in their order:
+/// the ones of the schemes of Windows Terminal, so that one of them can be
+/// copied.
+pub const COLOR_NAMES: [&str; 16] = [
+    "black",
+    "red",
+    "green",
+    "yellow",
+    "blue",
+    "purple",
+    "cyan",
+    "white",
+    "brightBlack",
+    "brightRed",
+    "brightGreen",
+    "brightYellow",
+    "brightBlue",
+    "brightPurple",
+    "brightCyan",
+    "brightWhite",
+];
+
+/// Where the blue is among the 16 colours.
+const BLUE: usize = 4;
+
+/// What an own theme says of its colours, from `[[themes]]` in
+/// `config.toml`: its background and its text, and, if it says them, the
+/// others ([`Theme::own`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Colors {
+    pub background: Rgb,
+    pub foreground: Rgb,
+    /// `cursorColor`, `selectionBackground` and `accent`.
+    pub cursor: Option<Rgb>,
+    pub selection: Option<Rgb>,
+    pub accent: Option<Rgb>,
+    /// The 16 colours, in the order of [`COLOR_NAMES`].
+    pub named: [Option<Rgb>; 16],
+    pub gradient: Option<Gradient>,
+}
+
+impl Colors {
+    /// A theme of text `foreground` on `background` that says nothing else.
+    pub const fn new(background: Rgb, foreground: Rgb) -> Self {
+        Self {
+            background,
+            foreground,
+            cursor: None,
+            selection: None,
+            accent: None,
+            named: [None; 16],
+            gradient: None,
+        }
+    }
+}
+
+/// The gradient of a theme of `background`: lighter at the top and darker
+/// at the bottom, as the one of `fraga` from its background, by the same
+/// steps of hue, lightness and saturation; the ones of `noite`, `queimada`
+/// and `lousa` came from theirs so.
+pub fn gradient_of(background: Rgb) -> Gradient {
+    let base = hls(FRAGA.palette.background);
+    let (hue, lightness, saturation) = hls(background);
+    let step = |color: Rgb| {
+        let (h, l, s) = hls(color);
+        from_hls(
+            hue + h - base.0,
+            (lightness + l - base.1).clamp(0.0, 1.0),
+            (saturation + s - base.2).clamp(0.0, 1.0),
+        )
+    };
+    Gradient {
+        top: step(FRAGA.gradient.top),
+        bottom: step(FRAGA.gradient.bottom),
+    }
+}
+
+/// The hue, the lightness and the saturation of `color`, from 0 to 1, as
+/// `colorsys.rgb_to_hls` of Python gives them.
+fn hls(color: Rgb) -> (f64, f64, f64) {
+    let [r, g, b] = [color.r, color.g, color.b].map(|value| f64::from(value) / 255.0);
+    let (max, min) = (r.max(g).max(b), r.min(g).min(b));
+    let lightness = (max + min) / 2.0;
+    if max == min {
+        return (0.0, lightness, 0.0);
+    }
+    let range = max - min;
+    let saturation = if lightness <= 0.5 {
+        range / (max + min)
+    } else {
+        range / (2.0 - max - min)
+    };
+    let [rc, gc, bc] = [r, g, b].map(|value| (max - value) / range);
+    let hue = if r == max {
+        bc - gc
+    } else if g == max {
+        2.0 + rc - bc
+    } else {
+        4.0 + gc - rc
+    };
+    ((hue / 6.0).rem_euclid(1.0), lightness, saturation)
+}
+
+/// The colour of `hue`, `lightness` and `saturation`, as
+/// `colorsys.hls_to_rgb` of Python gives it, rounded to 8 bits.
+fn from_hls(hue: f64, lightness: f64, saturation: f64) -> Rgb {
+    let byte = |value: f64| (value * 255.0).round().clamp(0.0, 255.0) as u8;
+    if saturation == 0.0 {
+        let grey = byte(lightness);
+        return Rgb::new(grey, grey, grey);
+    }
+    let high = if lightness <= 0.5 {
+        lightness * (1.0 + saturation)
+    } else {
+        lightness + saturation - lightness * saturation
+    };
+    let low = 2.0 * lightness - high;
+    let channel = |hue: f64| {
+        let hue = hue.rem_euclid(1.0);
+        if hue < 1.0 / 6.0 {
+            low + (high - low) * hue * 6.0
+        } else if hue < 0.5 {
+            high
+        } else if hue < 2.0 / 3.0 {
+            low + (high - low) * (2.0 / 3.0 - hue) * 6.0
+        } else {
+            low
+        }
+    };
+    Rgb::new(
+        byte(channel(hue + 1.0 / 3.0)),
+        byte(channel(hue)),
+        byte(channel(hue - 1.0 / 3.0)),
+    )
+}
+
+/// How light `color` looks, as the Web Content Accessibility Guidelines
+/// measure it: from 0, black, to 1, white.
+pub fn luminance(color: Rgb) -> f64 {
+    let linear = |value: u8| {
+        let value = f64::from(value) / 255.0;
+        if value <= 0.040_45 {
+            value / 12.92
+        } else {
+            ((value + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    0.2126 * linear(color.r) + 0.7152 * linear(color.g) + 0.0722 * linear(color.b)
+}
+
+/// Whether a theme of text `foreground` on `background` is dark: its
+/// background is darker than its text, as the colours of the window that
+/// meiga derives need ([`Ui::derive`]).
+pub fn is_dark(background: Rgb, foreground: Rgb) -> bool {
+    luminance(background) < luminance(foreground)
 }
 
 /// The theme by default: a dark green, as the forests of Galicia, which
 /// recalls Willow Dream of Warp without its gradient, and an accent of coral.
 pub const FRAGA: Theme = Theme::dark(
-    "fraga",
     Rgb::new(0x0f, 0x2f, 0x2d),
     Rgb::new(0xee, 0xf5, 0xf3),
     Rgb::new(0xf0, 0x90, 0x7e),
@@ -232,7 +417,6 @@ pub const FRAGA: Theme = Theme::dark(
 
 /// Nearly black, as Warp Dark, with an accent of sky blue.
 pub const NOITE: Theme = Theme::dark(
-    "noite",
     Rgb::new(0x11, 0x13, 0x17),
     Rgb::new(0xf2, 0xf3, 0xf5),
     Rgb::new(0x4c, 0xb9, 0xff),
@@ -244,7 +428,6 @@ pub const NOITE: Theme = Theme::dark(
 
 /// A dark indigo, with an accent of lavender, as the flames of a queimada.
 pub const QUEIMADA: Theme = Theme::dark(
-    "queimada",
     Rgb::new(0x16, 0x14, 0x2b),
     Rgb::new(0xef, 0xed, 0xfb),
     Rgb::new(0x8e, 0xa8, 0xff),
@@ -266,7 +449,6 @@ pub const LOUSA: Theme = {
     let surface = Rgb::new(0x1c, 0x1f, 0x25);
     let accent = Rgb::new(0x2a, 0xaa, 0xff);
     Theme {
-        name: "lousa",
         palette: Palette::new(
             CAMPBELL,
             foreground,
@@ -308,18 +490,23 @@ pub const LOUSA: Theme = {
     }
 };
 
-/// The themes, the one by default first.
-pub static THEMES: [&Theme; 4] = [&FRAGA, &NOITE, &QUEIMADA, &LOUSA];
+/// The themes, by their name in `config.toml`, the one by default first.
+pub static THEMES: [(&str, &Theme); 4] = [
+    ("fraga", &FRAGA),
+    ("noite", &NOITE),
+    ("queimada", &QUEIMADA),
+    ("lousa", &LOUSA),
+];
 
 /// The theme by default.
 pub const DEFAULT: Theme = FRAGA;
 
-/// The theme of `name`, with its letters in any case.
+/// The theme of meiga called `name`, with its letters in any case.
 pub fn named(name: &str) -> Option<&'static Theme> {
     THEMES
         .iter()
-        .copied()
-        .find(|theme| theme.name.eq_ignore_ascii_case(name))
+        .find(|(theme, _)| theme.eq_ignore_ascii_case(name))
+        .map(|&(_, theme)| theme)
 }
 
 #[cfg(test)]
@@ -329,19 +516,121 @@ mod tests {
     /// The contrast between two colours, as the Web Content Accessibility
     /// Guidelines measure it: from 1:1 to 21:1.
     fn contrast(a: Rgb, b: Rgb) -> f64 {
-        fn luminance(color: Rgb) -> f64 {
-            let linear = |value: u8| {
-                let value = f64::from(value) / 255.0;
-                if value <= 0.040_45 {
-                    value / 12.92
-                } else {
-                    ((value + 0.055) / 1.055).powf(2.4)
-                }
-            };
-            0.2126 * linear(color.r) + 0.7152 * linear(color.g) + 0.0722 * linear(color.b)
-        }
         let (a, b) = (luminance(a), luminance(b));
         (a.max(b) + 0.05) / (a.min(b) + 0.05)
+    }
+
+    fn rgb(value: u32) -> Rgb {
+        Rgb::new((value >> 16) as u8, (value >> 8) as u8, value as u8)
+    }
+
+    #[test]
+    fn the_gradient_of_a_background_is_the_one_of_its_theme() {
+        for (name, theme) in THEMES {
+            assert_eq!(
+                gradient_of(theme.palette.background),
+                theme.gradient,
+                "{name}"
+            );
+        }
+        // Black only gets lighter at the top, and white, darker at the
+        // bottom.
+        let black = gradient_of(Rgb::new(0, 0, 0));
+        assert_eq!(black.bottom, Rgb::new(0, 0, 0));
+        assert!(
+            [black.top.r, black.top.g, black.top.b]
+                .iter()
+                .all(|&channel| (1..0x20).contains(&channel))
+        );
+        let white = gradient_of(Rgb::new(0xff, 0xff, 0xff));
+        assert_eq!(white.top, Rgb::new(0xff, 0xff, 0xff));
+        assert!(white.bottom.r < 0xff);
+    }
+
+    #[test]
+    fn an_own_theme_takes_what_it_does_not_say_from_the_themes_of_meiga() {
+        let (background, foreground) = (rgb(0x002b36), rgb(0xeee8d5));
+        let colors = Colors::new(background, foreground);
+        let theme = Theme::own(&colors);
+        let palette = &theme.palette;
+        assert_eq!(palette.colors[..16], PASTEL);
+        assert_eq!(
+            (palette.background, palette.foreground),
+            (background, foreground)
+        );
+        assert_eq!(theme.accent, PASTEL[BLUE]);
+        assert_eq!(palette.cursor, PASTEL[BLUE]);
+        assert_eq!(palette.selection, background.mix(foreground, 51));
+        assert_eq!(theme.gradient, gradient_of(background));
+        assert_eq!(
+            theme.ui,
+            Ui::derive(background, foreground, PASTEL[BLUE], &PASTEL)
+        );
+        // The cube and the greys of xterm.
+        assert_eq!(palette.colors[16..], FRAGA.palette.colors[16..]);
+    }
+
+    #[test]
+    fn an_own_theme_keeps_every_colour_that_it_says() {
+        let mut named = [None; 16];
+        for (index, color) in named.iter_mut().enumerate() {
+            *color = Some(Rgb::new(index as u8, 0x10, 0x20));
+        }
+        let gradient = Gradient {
+            top: rgb(0x303030),
+            bottom: rgb(0x101010),
+        };
+        let colors = Colors {
+            cursor: Some(rgb(0xff0000)),
+            selection: Some(rgb(0x0000ff)),
+            accent: Some(rgb(0x00ff00)),
+            named,
+            gradient: Some(gradient),
+            ..Colors::new(rgb(0x202020), rgb(0xe0e0e0))
+        };
+        let theme = Theme::own(&colors);
+        let expected: Vec<_> = named.iter().map(|color| color.unwrap()).collect();
+        assert_eq!(theme.palette.colors[..16], expected[..]);
+        assert_eq!(
+            (theme.palette.cursor, theme.palette.selection, theme.accent),
+            (rgb(0xff0000), rgb(0x0000ff), rgb(0x00ff00))
+        );
+        assert_eq!(theme.gradient, gradient);
+        // The indicators and the folders take its red and its yellow.
+        assert_eq!(
+            (theme.ui.ended, theme.ui.bell, theme.ui.matched),
+            (
+                Rgb::new(1, 0x10, 0x20),
+                Rgb::new(3, 0x10, 0x20),
+                rgb(0x00ff00)
+            )
+        );
+        // Without an accent, the one of its blue, which is the cursor too.
+        let colors = Colors {
+            accent: None,
+            cursor: None,
+            ..colors
+        };
+        let theme = Theme::own(&colors);
+        assert_eq!(theme.accent, Rgb::new(4, 0x10, 0x20));
+        assert_eq!(theme.palette.cursor, Rgb::new(4, 0x10, 0x20));
+    }
+
+    #[test]
+    fn a_theme_is_dark_when_its_background_is_darker_than_its_text() {
+        for (name, theme) in THEMES {
+            assert!(
+                is_dark(theme.palette.background, theme.palette.foreground),
+                "{name}"
+            );
+        }
+        assert!(!is_dark(rgb(0xfdf6e3), rgb(0x657b83)));
+        assert!(!is_dark(rgb(0x808080), rgb(0x808080)));
+        // Green looks lighter than blue of the same value.
+        assert!(is_dark(rgb(0x0000ff), rgb(0x00ff00)));
+        assert!(!is_dark(rgb(0x00ff00), rgb(0x0000ff)));
+        assert_eq!(luminance(rgb(0x000000)), 0.0);
+        assert!((luminance(rgb(0xffffff)) - 1.0).abs() < 1e-12);
     }
 
     #[test]
@@ -354,25 +643,24 @@ mod tests {
         assert_eq!(named(""), None);
         assert_eq!(named(" fraga"), None);
         assert_eq!(DEFAULT, FRAGA);
-        assert_eq!(THEMES[0], &DEFAULT);
+        assert_eq!(THEMES[0], ("fraga", &DEFAULT));
     }
 
     #[test]
     fn the_dark_themes_take_their_colours_from_the_text_and_the_background() {
-        for (theme, background, foreground, accent) in [
-            (&FRAGA, 0x0f2f2d, 0xeef5f3, 0xf0907e),
-            (&NOITE, 0x111317, 0xf2f3f5, 0x4cb9ff),
-            (&QUEIMADA, 0x16142b, 0xefedfb, 0x8ea8ff),
+        for (name, theme, background, foreground, accent) in [
+            ("fraga", &FRAGA, 0x0f2f2d, 0xeef5f3, 0xf0907e),
+            ("noite", &NOITE, 0x111317, 0xf2f3f5, 0x4cb9ff),
+            ("queimada", &QUEIMADA, 0x16142b, 0xefedfb, 0x8ea8ff),
         ] {
             let rgb = |value: u32| Rgb::new((value >> 16) as u8, (value >> 8) as u8, value as u8);
             let (background, foreground, accent) = (rgb(background), rgb(foreground), rgb(accent));
             let palette = &theme.palette;
-            assert_eq!(palette.colors[..16], PASTEL, "{}", theme.name);
+            assert_eq!(palette.colors[..16], PASTEL, "{name}");
             assert_eq!(
                 (palette.background, palette.foreground, palette.cursor),
                 (background, foreground, accent),
-                "{}",
-                theme.name
+                "{name}"
             );
             assert_eq!(palette.selection, background.mix(foreground, 51));
             assert_eq!(theme.accent, accent);
@@ -483,7 +771,7 @@ mod tests {
 
     #[test]
     fn the_text_of_every_theme_is_readable() {
-        for theme in THEMES {
+        for (name, theme) in THEMES {
             let (ui, palette) = (&theme.ui, &theme.palette);
             for (what, text, background) in [
                 ("text", palette.foreground, palette.background),
@@ -498,18 +786,17 @@ mod tests {
                 ("file", ui.file, ui.surface),
             ] {
                 let contrast = contrast(text, background);
-                assert!(contrast >= 4.5, "{} {what}: {contrast:.2}", theme.name);
+                assert!(contrast >= 4.5, "{name} {what}: {contrast:.2}");
             }
         }
         // And the colours of the programs, but the two blacks, on the
         // backgrounds of the pastel palette.
-        for theme in [&FRAGA, &NOITE, &QUEIMADA] {
+        for (name, theme) in &THEMES[..3] {
             for (index, &color) in PASTEL.iter().enumerate() {
                 let contrast = contrast(color, theme.palette.background);
                 assert!(
                     index % 8 == 0 || contrast >= 6.0,
-                    "{} {index}: {contrast:.2}",
-                    theme.name
+                    "{name} {index}: {contrast:.2}"
                 );
             }
         }

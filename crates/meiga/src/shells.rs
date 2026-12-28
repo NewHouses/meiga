@@ -193,9 +193,10 @@ impl Shells {
         Shortcuts::new(&self.config.shortcuts)
     }
 
-    /// The look of meiga that the configuration says (ADR 0054).
-    pub const fn appearance(&self) -> Appearance {
-        self.config.appearance
+    /// The look of meiga that the configuration says (ADR 0054 and ADR
+    /// 0055).
+    pub const fn appearance(&self) -> &Appearance {
+        &self.config.appearance
     }
 
     /// The names of the folders that the search of the explorer skips: the

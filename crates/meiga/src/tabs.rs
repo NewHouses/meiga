@@ -1065,7 +1065,7 @@ impl Tabs {
         let fonts = FontSystem::new()?;
         let dpi = window.dpi();
         // The look that the configuration says (ADR 0054).
-        let appearance = shells.appearance();
+        let appearance = shells.appearance().clone();
         let ui = appearance.theme.ui;
         let blending = blending(&appearance);
         let mut font = Font::new(&fonts, &FONT_FAMILIES, f32::from(FONT_POINTS), dpi)?;
@@ -1134,7 +1134,7 @@ impl Tabs {
         bar.set_shortcuts(&shortcuts);
         let mut view = TerminalView::new(terminal, fonts, font, dpi, area, shortcuts);
         view.set_ui(ui);
-        let theme = appearance.theme;
+        let theme = &appearance.theme;
         view.set_gradient(
             appearance
                 .gradient
@@ -2347,12 +2347,13 @@ impl Tabs {
     }
 
     /// What the terminal of a tab that starts now gets: the grid that fills
-    /// the window, the cells of the view, and the colours of the theme.
-    fn new_terminal(&self) -> NewTerminal<'static> {
+    /// the window of `view`, its cells, and the colours of the theme of
+    /// `shells`.
+    fn new_terminal<'a>(view: &TerminalView, shells: &'a Shells) -> NewTerminal<'a> {
         NewTerminal {
-            grid: self.view.window_grid(),
-            cell: self.view.cell(),
-            palette: &self.shells.appearance().theme.palette,
+            grid: view.window_grid(),
+            cell: view.cell(),
+            palette: &shells.appearance().theme.palette,
         }
     }
 
@@ -2368,7 +2369,7 @@ impl Tabs {
         here: Option<&Launch>,
         after: Option<TabId>,
     ) -> Option<TabId> {
-        let terminal = self.new_terminal();
+        let terminal = Self::new_terminal(&self.view, &self.shells);
         let waker = window.waker();
         let environment = self.shells.environment();
         let start =
@@ -2867,7 +2868,7 @@ impl Tabs {
     /// to start, as the ones of a restored session, starts now (ADR 0050),
     /// in its folder, if its program can start there.
     fn show(&mut self, window: &Window, switch: Switch, now: Instant) {
-        let terminal = self.new_terminal();
+        let terminal = Self::new_terminal(&self.view, &self.shells);
         let environment = self.shells.environment();
         let system = self.shells.system();
         // It cannot fail: the model has just activated the tab.
