@@ -101,13 +101,7 @@ impl Start {
             .flatten();
         let (file, session, trouble) = match file {
             None => (None, None, None),
-            Some(file) => match file.read(time::now()) {
-                Ok(session) => (Some(file), session, None),
-                Err(trouble) => {
-                    let text = trouble.text(file.path());
-                    (trouble.saves().then_some(file), None, Some(text))
-                }
-            },
+            Some(file) => file.open(time::now()),
         };
         Self {
             shells,
@@ -122,6 +116,16 @@ impl Start {
     /// one.
     pub fn placement(&self) -> Option<Placement> {
         self.session.as_ref().map(|session| session.window)
+    }
+}
+
+/// The text of one message box with both, if there is something to tell:
+/// `problems`, the ones of the configuration, first, and then `trouble`,
+/// why meiga did not restore the session in its file (ADR 0051).
+pub fn one_message(problems: Option<String>, trouble: Option<String>) -> Option<String> {
+    match (problems, trouble) {
+        (Some(problems), Some(trouble)) => Some(format!("{problems}\n\n{trouble}")),
+        (problems, trouble) => problems.or(trouble),
     }
 }
 
@@ -178,11 +182,7 @@ impl App {
                     &mut problems,
                 )?;
                 tabs.open_groups(window, &options.groups);
-                // One message box with both, the configuration first.
-                report = match (problems.map(|problems| problems.text()), trouble) {
-                    (Some(problems), Some(trouble)) => Some(format!("{problems}\n\n{trouble}")),
-                    (problems, trouble) => problems.or(trouble),
-                };
+                report = one_message(problems.map(|problems| problems.text()), trouble);
                 Content::Terminal(Box::new(tabs))
             }
         };

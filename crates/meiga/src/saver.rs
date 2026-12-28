@@ -84,11 +84,6 @@ impl SessionFile {
         Some(Self { path, _lock: lock })
     }
 
-    /// The path of the file.
-    pub fn path(&self) -> &Path {
-        &self.path
-    }
-
     /// The session in the file, if there is a file: `None` without it. A
     /// file with something wrong, as another version or more than 1 MiB,
     /// goes to a copy next to it, with the date and the time `now` in its
@@ -108,6 +103,24 @@ impl SessionFile {
                 Ok(copy) => Err(Trouble::Broken { problem, copy }),
                 Err(error) => Err(Trouble::Kept { problem, error }),
             },
+        }
+    }
+
+    /// Reads the session in the file at `now`, as [`SessionFile::read`],
+    /// when meiga starts, or when `session` of `config.toml` turns on while
+    /// it runs (subphase 8.4). Returns the file, if this meiga saves its
+    /// session in it: when it could read it, or once a file with something
+    /// wrong went to its copy; otherwise the file stays as it is, and goes,
+    /// so that another meiga can keep it (ADR 0051). And the session in it,
+    /// which meiga restores only when it starts, and why it was not restored,
+    /// for the message box.
+    pub fn open(self, now: LocalTime) -> (Option<Self>, Option<Session>, Option<String>) {
+        match self.read(now) {
+            Ok(session) => (Some(self), session, None),
+            Err(trouble) => {
+                let text = trouble.text(&self.path);
+                (trouble.saves().then_some(self), None, Some(text))
+            }
         }
     }
 }
@@ -667,7 +680,7 @@ mod tests {
         let meiga = folder.join("meiga");
         let path = meiga.join(saved::FILE);
         let file = SessionFile::take(folder.to_str()).unwrap();
-        assert_eq!(file.path(), path);
+        assert_eq!(file.path, path);
         // Without the file, none.
         assert!(matches!(file.read(at(9, 5, 2)), Ok(None)));
         fs::create_dir_all(&meiga).unwrap();
@@ -700,7 +713,7 @@ mod tests {
             panic!("{trouble:?}")
         };
         assert!(trouble.saves());
-        assert_eq!(copy.parent(), file.path().parent());
+        assert_eq!(copy.parent(), file.path.parent());
         let name = copy.file_name().unwrap().to_string_lossy().into_owned();
         (problem.to_string(), name)
     }
@@ -980,6 +993,46 @@ mod tests {
         assert!(path.is_dir());
         assert_eq!(files(&meiga), [saved::FILE]);
         drop(file);
+        let _ = fs::remove_dir_all(&folder);
+    }
+
+    #[test]
+    fn meiga_keeps_the_file_only_while_it_can_save_its_session_in_it() {
+        let folder = folder("open");
+        let meiga = folder.join("meiga");
+        let path = meiga.join(saved::FILE);
+        let take = || SessionFile::take(folder.to_str()).unwrap();
+        // Without the file, or with a session that meiga reads, it keeps it.
+        let (file, restored, trouble) = take().open(at(9, 5, 2));
+        assert!(file.is_some() && restored.is_none() && trouble.is_none());
+        drop(file);
+        fs::create_dir_all(&meiga).unwrap();
+        fs::write(&path, session("cmd").to_toml()).unwrap();
+        let (file, restored, trouble) = take().open(at(9, 5, 2));
+        assert!(file.is_some() && trouble.is_none());
+        assert_eq!(restored, Some(session("cmd")));
+        assert!(!free_elsewhere(&folder));
+        drop(file);
+        // A file with something wrong goes to its copy: meiga keeps the
+        // file, and the message box says so.
+        fs::write(&path, "wrong").unwrap();
+        let (file, restored, trouble) = take().open(at(9, 5, 2));
+        assert!(file.is_some() && restored.is_none());
+        let trouble = trouble.unwrap();
+        assert!(trouble.contains("meiga kept the file as "), "{trouble}");
+        drop(file);
+        // The file of a newer meiga stays as it is, and goes: another meiga
+        // can keep it.
+        let newer = session("cmd")
+            .to_toml()
+            .replace("version = 2", "version = 3");
+        fs::write(&path, &newer).unwrap();
+        let (file, restored, trouble) = take().open(at(9, 5, 3));
+        assert!(file.is_none() && restored.is_none());
+        let trouble = trouble.unwrap();
+        assert!(trouble.contains("of a newer meiga"), "{trouble}");
+        assert!(free_elsewhere(&folder));
+        assert_eq!(read(&path), newer);
         let _ = fs::remove_dir_all(&folder);
     }
 

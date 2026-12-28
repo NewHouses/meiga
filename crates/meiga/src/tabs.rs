@@ -142,9 +142,10 @@ use meiga_core::wsl::Distribution;
 use meiga_render::{Blending, Canvas, Font, FontSystem};
 use meiga_win::conpty::{Priority, Pty};
 use meiga_win::event::{Event, HandlerError};
+use meiga_win::time;
 use meiga_win::window::{self, Pointer, Waker, Window};
 
-use crate::app::TITLE;
+use crate::app::{self, TITLE};
 use crate::explorer::{self, Cannot, ExplorerView, Threads};
 use crate::frames::{self, Scene};
 use crate::menu::MenuView;
@@ -1416,7 +1417,8 @@ impl Tabs {
     /// opens or closes (ADR 0046), which can change while meiga runs; and
     /// meiga reads `config.toml` again, if it changed (subphase 8.4).
     /// Returns the text of the problems of the configuration that it read
-    /// then, if it has any, which a message box tells.
+    /// then, if it has any, and of the file of the session that it took,
+    /// which a message box tells.
     pub fn focus(&mut self, window: &Window, focused: bool, now: Instant) -> Option<String> {
         let mut report = None;
         if !focused {
@@ -1444,7 +1446,7 @@ impl Tabs {
         self.explorer.focus(focused, now);
         self.bar.set_focused(focused);
         self.view.focus(focused, now);
-        report.map(|report| report.text())
+        report
     }
 
     /// Reads `config.toml` again, if it changed since meiga last read it,
@@ -1455,17 +1457,18 @@ impl Tabs {
     /// the folders that the search of the explorer skips, and whether meiga
     /// saves the session. The running programs keep their profile and their
     /// shell integration; the new tabs run the profiles of the file. Returns
-    /// the problems of the file, if it has any: also when meiga could not
-    /// read it, and keeps the configuration that it had.
-    fn reload(&mut self) -> Option<Report> {
+    /// the text of the problems of the file, if it has any: also when meiga
+    /// could not read it, and keeps the configuration that it had; and after
+    /// them, why it did not restore the file of the session that it took.
+    fn reload(&mut self) -> Option<String> {
         let before = self.shells.appearance().clone();
         let saved = self.shells.session();
         match self.shells.reload() {
             Reload::Unchanged => None,
-            Reload::Ignored(report) => Some(report),
+            Reload::Ignored(report) => Some(report.text()),
             Reload::Changed(report) => {
                 let report = self.take_appearance(&before, report);
-                self.take_session(saved);
+                let trouble = self.take_session(saved);
                 let shortcuts = self.shells.shortcuts();
                 self.bar.set_shortcuts(&shortcuts);
                 self.view.set_shortcuts(shortcuts);
@@ -1473,7 +1476,7 @@ impl Tabs {
                 self.explorer.set_ignored(self.shells.ignored());
                 // The bar, and the terminal, with the colours of the theme.
                 self.view.redraw();
-                report
+                app::one_message(report.map(|report| report.text()), trouble)
             }
         }
     }
@@ -1521,17 +1524,26 @@ impl Tabs {
 
     /// Saves the session from now on, or stops, if `session` in
     /// `config.toml` changed from `saved`, whether meiga saved it (ADR
-    /// 0050): it takes `session.toml` if no other meiga keeps it, without
-    /// restoring it, and saves after the next change; or it lets the file
-    /// go, as it is, after the last save.
-    fn take_session(&mut self, saved: bool) {
+    /// 0050): it takes `session.toml` if no other meiga keeps it, and reads
+    /// it, as when it starts, but without restoring it (ADR 0051): this
+    /// meiga saves its session in the file once it could read it, or once a
+    /// file with something wrong went to its copy, and otherwise lets it go,
+    /// as it is; or it lets the file go, as it is, after the last save.
+    /// Returns why it did not restore the session in the file, as when it
+    /// starts, for the message box.
+    fn take_session(&mut self, saved: bool) -> Option<String> {
         match (saved, self.shells.session()) {
             (false, true) => {
-                let file = SessionFile::take(self.shells.local_data().as_deref());
+                let file = SessionFile::take(self.shells.local_data().as_deref())?;
+                let (file, _, trouble) = file.open(time::now());
                 self.saver.set_file(file);
+                trouble
             }
-            (true, false) => self.saver.set_file(None),
-            _ => {}
+            (true, false) => {
+                self.saver.set_file(None);
+                None
+            }
+            _ => None,
         }
     }
 

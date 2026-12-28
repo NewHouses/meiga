@@ -1285,7 +1285,7 @@ mod tests {
     }
 
     #[test]
-    fn the_bell_wakes_the_window_once_until_the_tab_is_hidden_again() {
+    fn the_indicator_of_the_bell_stays_until_the_tab_is_hidden_again() {
         let mut shared = Shared::new(Terminal::new(GridSize::new(10, 2)));
         // The window was woken up for the screen and did not copy it, as
         // while the tab is hidden.
@@ -1293,10 +1293,14 @@ mod tests {
         let bell = shared.terminal.feed(b"\x07");
         assert!(bell.bell);
         assert!(shared.note(bell));
+        // The next bell does not wake it up again until the window takes the
+        // last one (the next test).
         assert!(!shared.note(bell));
-        // Copying the screen does not change it: only hiding the tab again.
+        // Copying the screen does not take the indicator away: only hiding
+        // the tab again.
         shared.screen_changed = false;
         shared.note(Changes::default());
+        assert!(shared.bell_rang);
         assert!(!shared.note(bell));
         shared.bell_rang = false;
         assert!(shared.note(bell));
