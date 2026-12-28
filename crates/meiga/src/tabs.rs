@@ -284,7 +284,7 @@ pub enum TabAction {
     /// sessions: the keyboard asked for it.
     CloseRightOfActive,
     /// Start again, in the same tab, the program of this tab, which ended
-    /// without a clean end or could not start (ADR 0024), in the last
+    /// without closing its tab or could not start (ADR 0024), in the last
     /// folder of its shell, if it can (ADR 0036).
     Restart(TabId),
     /// The same with the tab that is shown: Enter, without a program.
@@ -498,8 +498,8 @@ impl Tab {
     }
 
     /// Whether the tab started, and its program does not run: it ended
-    /// without a clean end, or could not start. Then the tab can start it
-    /// again (ADR 0024).
+    /// without closing its tab, or could not start. Then the tab can start
+    /// it again (ADR 0024).
     const fn stopped(&self) -> bool {
         self.shared.is_some() && self.session.is_none()
     }
@@ -529,9 +529,9 @@ impl Tab {
         }
     }
 
-    /// Starts again its program, which ended without a clean end or could
-    /// not start, as [`Tab::run`] does, in its terminal, which goes back to
-    /// how a new program expects it, with `grid` and cells of `cell`
+    /// Starts again its program, which ended without closing its tab or
+    /// could not start, as [`Tab::run`] does, in its terminal, which goes
+    /// back to how a new program expects it, with `grid` and cells of `cell`
     /// pixels: what the last program wrote goes to the history (ADR 0024).
     /// It runs what `here` says, its `launch` in the folder of its shell, if
     /// it can (ADR 0036), and otherwise its `launch`. Until the new program
@@ -1578,7 +1578,7 @@ impl Tabs {
     /// `.toml`, or else with Notepad, after creating it with its folder, if
     /// it is not there, with the example of meiga (subphase 8.4): when its
     /// window gets the focus back, meiga reads it again. Returns whether a
-    /// message box told that it could not create it.
+    /// message box told that it could not create it, or open it.
     fn open_config(&self, window: &Window) -> bool {
         match self.shells.config_to_open() {
             Ok(Some(path)) => {
@@ -2610,8 +2610,8 @@ impl Tabs {
     }
 
     /// Starts again, at `now`, the program of the tab `id`, if it ended
-    /// without a clean end or could not start, with the grid that fills the
-    /// window (ADR 0024), in the last folder of its shell, if it can (ADR
+    /// without closing its tab or could not start, with the grid that fills
+    /// the window (ADR 0024), in the last folder of its shell, if it can (ADR
     /// 0036); not a tab that waits to start, which starts when it is shown
     /// (ADR 0050). Returns whether a frame has to show it: the bar, which
     /// shows the name of its folder, or of its `launch`, again, and the tab,

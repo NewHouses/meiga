@@ -100,7 +100,7 @@ pub struct Ui {
     /// a button that cannot scroll the tabs.
     pub button_hovered: Rgb,
     pub button_pressed: Rgb,
-    /// The indicators of a tab: that its program ended without a clean end,
+    /// The indicators of a tab: that its program ended without closing it,
     /// and that it rang the bell.
     pub ended: Rgb,
     pub bell: Rgb,

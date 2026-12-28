@@ -115,7 +115,7 @@ pub struct TerminalView {
     /// Sends to the program the keys, and the answers that the window finds
     /// when it ends a synchronized update, and tells it the size of the
     /// grid. `None` while no program runs in the tab: it did not start, or
-    /// it ended without a clean end (ADR 0024).
+    /// it ended without closing its tab (ADR 0024).
     input: Option<Input>,
     /// The fonts of the system, for a new font when the zoom or the scale
     /// changes.
@@ -176,7 +176,7 @@ pub struct TerminalView {
 pub struct TabTerminal {
     pub shared: Arc<Mutex<Shared>>,
     /// What sends input to its program, or `None` if no program runs: it
-    /// did not start, or it ended without a clean end.
+    /// did not start, or it ended without closing its tab.
     pub input: Option<Input>,
 }
 
