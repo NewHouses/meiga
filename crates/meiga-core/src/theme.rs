@@ -271,6 +271,26 @@ pub const COLOR_NAMES: [&str; 16] = [
 /// Where the blue is among the 16 colours.
 const BLUE: usize = 4;
 
+/// Other names of two of the 16 colours, which the schemes of Windows
+/// Terminal take too (microsoft/terminal#11456): `magenta` for `purple`, and
+/// `brightMagenta` for `brightPurple`.
+pub const COLOR_ALIASES: [(&str, usize); 2] = [("magenta", 5), ("brightMagenta", 13)];
+
+/// Where the colour of `name` is among the 16: by its name in the schemes
+/// of Windows Terminal ([`COLOR_NAMES`]), or by its other name
+/// ([`COLOR_ALIASES`]).
+pub fn color_index(name: &str) -> Option<usize> {
+    COLOR_NAMES
+        .iter()
+        .position(|&color| color == name)
+        .or_else(|| {
+            COLOR_ALIASES
+                .iter()
+                .find(|&&(alias, _)| alias == name)
+                .map(|&(_, index)| index)
+        })
+}
+
 /// What an own theme says of its colours, from `[[themes]]` in
 /// `config.toml`: its background and its text, and, if it says them, the
 /// others ([`Theme::own`]).

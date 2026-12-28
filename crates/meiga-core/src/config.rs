@@ -713,9 +713,14 @@ impl Reader<'_> {
         let mut colors = Colors::new(black, black);
         let (mut name, mut background, mut foreground) = (None, None, None);
         // Whether it has the keys, right or wrong: a wrong one already has
-        // its problem.
+        // its problem. And the name that each of the 16 colours had first,
+        // which can have two names: the table gives its keys in the order of
+        // their text, and they go in the order of the file.
         let (mut named, mut has_background, mut has_foreground) = (false, false, false);
-        for (key, value) in table {
+        let mut said: [Option<&str>; 16] = [None; 16];
+        let mut items: Vec<(&Key<'_>, &Value<'_>)> = table.iter().collect();
+        insertion_sort_by(&mut items, |a, b| a.0.span().start.cmp(&b.0.span().start));
+        for (key, value) in items {
             let text = key.get_ref().as_ref();
             let what = format!("`{text}`");
             match text {
@@ -735,8 +740,19 @@ impl Reader<'_> {
                 "selectionBackground" => colors.selection = self.color(&what, value),
                 "accent" => colors.accent = self.color(&what, value),
                 "gradient" => colors.gradient = self.gradient(key, value),
-                _ => match theme::COLOR_NAMES.iter().position(|&color| color == text) {
-                    Some(index) => colors.named[index] = self.color(&what, value),
+                _ => match theme::color_index(text) {
+                    Some(index) => match said[index] {
+                        Some(first) => self.problem(
+                            key.span(),
+                            format!(
+                                "`{text}` is the same colour as `{first}`, which the theme says already"
+                            ),
+                        ),
+                        None => {
+                            said[index] = Some(text);
+                            colors.named[index] = self.color(&what, value);
+                        }
+                    },
                     None => self.unknown(key),
                 },
             }
@@ -1577,6 +1593,27 @@ mod tests {
                 ..Colors::new(campbell[0], campbell[7])
             })
         );
+        // The other names of purple, which Windows Terminal takes too.
+        let (config, problems) = read(
+            "appearance = { theme = \"Uva\" }\n\
+             [[themes]]\n\
+             name = \"Uva\"\n\
+             background = \"#000\"\n\
+             foreground = \"#fff\"\n\
+             magenta = \"#881798\"\n\
+             brightMagenta = \"#B4009E\"\n",
+        );
+        assert_eq!(problems, Vec::<String>::new());
+        let mut named = [None; 16];
+        named[5] = Some(campbell[5]);
+        named[13] = Some(campbell[13]);
+        assert_eq!(
+            config.appearance.theme,
+            Theme::own(&Colors {
+                named,
+                ..Colors::new(Rgb::new(0, 0, 0), white)
+            })
+        );
         // What it does not say comes as in the themes of meiga, and the
         // inline tables count too. Without its name in `[appearance]`, the
         // theme stays the one of meiga.
@@ -1623,6 +1660,7 @@ mod tests {
              blue = \"#12345\"\n\
              cursorColor = 0xffffff\n\
              gradient = [\"#222\", \"#ggg\"]\n\
+             purple = \"#a0a\"\n\
              magenta = \"#f0f\"\n\
              [[themes]]\n\
              name = \"bo\"\n\
@@ -1641,8 +1679,8 @@ mod tests {
                 "Line 22, column 8: `blue` has to be a colour, as \"#rrggbb\", not \"#12345\"",
                 "Line 23, column 15: `cursorColor` has to be a colour, as \"#rrggbb\", not 0xffffff",
                 "Line 24, column 21: the bottom of `gradient` has to be a colour, as \"#rrggbb\", not \"#ggg\"",
-                "Line 25, column 1: unknown key `magenta`",
-                "Line 27, column 8: another theme is already named `bo`",
+                "Line 26, column 1: `magenta` is the same colour as `purple`, which the theme says already",
+                "Line 28, column 8: another theme is already named `bo`",
             ]
         );
         // The theme stays the one by default; `Bo` keeps what is right.
