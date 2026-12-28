@@ -278,8 +278,9 @@ const BLUE: usize = 4;
 pub struct Colors {
     pub background: Rgb,
     pub foreground: Rgb,
-    /// `cursorColor`, `selectionBackground` and `accent`.
+    /// `cursorColor`.
     pub cursor: Option<Rgb>,
+    /// `selectionBackground`.
     pub selection: Option<Rgb>,
     pub accent: Option<Rgb>,
     /// The 16 colours, in the order of [`COLOR_NAMES`].
@@ -525,6 +526,44 @@ mod tests {
     }
 
     #[test]
+    fn the_hue_the_lightness_and_the_saturation_are_the_ones_of_python() {
+        // As `colorsys.rgb_to_hls` gives them: a red, a green and a blue
+        // that lead, a grey, a light colour and a dark one. And back, the
+        // same colour, as `colorsys.hls_to_rgb` gives it.
+        for (color, expected) in [
+            (
+                0xc5_0f_1f,
+                (0.985_347_985_348, 0.415_686_274_510, 0.858_490_566_038),
+            ),
+            (0x13_a1_0e, (0.327_664_399_093, 0.343_137_254_902, 0.84)),
+            (0x3b_78_ff, (0.614_795_918_367, 0.615_686_274_510, 1.0)),
+            (0x80_80_80, (0.0, 0.501_960_784_314, 0.0)),
+            (
+                0xf2_a0_b0,
+                (0.967_479_674_797, 0.788_235_294_118, 0.759_259_259_259),
+            ),
+            (
+                0x0f_2f_2d,
+                (0.489_583_333_333, 0.121_568_627_451, 0.516_129_032_258),
+            ),
+        ] {
+            let (hue, lightness, saturation) = hls(rgb(color));
+            for (got, want) in [
+                (hue, expected.0),
+                (lightness, expected.1),
+                (saturation, expected.2),
+            ] {
+                assert!((got - want).abs() < 1e-9, "{color:06x}: {got} != {want}");
+            }
+            assert_eq!(
+                from_hls(hue, lightness, saturation),
+                rgb(color),
+                "{color:06x}"
+            );
+        }
+    }
+
+    #[test]
     fn the_gradient_of_a_background_is_the_one_of_its_theme() {
         for (name, theme) in THEMES {
             assert_eq!(
@@ -631,6 +670,10 @@ mod tests {
         assert!(!is_dark(rgb(0x00ff00), rgb(0x0000ff)));
         assert_eq!(luminance(rgb(0x000000)), 0.0);
         assert!((luminance(rgb(0xffffff)) - 1.0).abs() < 1e-12);
+        // The darkest values of a channel are linear, and the others follow
+        // the curve of sRGB.
+        assert!((luminance(rgb(0x0a0a0a)) - 0.003_035_27).abs() < 1e-8);
+        assert!((luminance(rgb(0x808080)) - 0.215_860_50).abs() < 1e-8);
     }
 
     #[test]

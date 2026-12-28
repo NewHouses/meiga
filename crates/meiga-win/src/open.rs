@@ -264,7 +264,20 @@ mod tests {
         let notepad = folder.join("notepad.exe");
         let error = open_now(path, notepad.to_str().unwrap()).unwrap_err();
         assert_eq!(error.kind(), io::ErrorKind::NotFound);
+        // Also when its type has a program, if the file is not there: then
+        // Notepad tries.
+        let text = folder.join("notes.txt");
+        let error = open_now(text.to_str().unwrap(), notepad.to_str().unwrap()).unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::NotFound);
         assert!(execute_function().is_some());
+        // Each call leaves COM as it found it: this thread can take another
+        // apartment now.
+        // SAFETY: the reserved parameter is null, and the success has its
+        // CoUninitialize.
+        let com = unsafe { CoInitializeEx(ptr::null(), 0) };
+        assert_eq!(com, 0, "{com:#x}");
+        // SAFETY: CoInitializeEx succeeded on this thread.
+        unsafe { CoUninitialize() };
     }
 
     #[test]

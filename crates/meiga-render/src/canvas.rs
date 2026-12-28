@@ -689,24 +689,26 @@ mod tests {
     fn a_tint_veils_what_is_in_its_rectangle_inside_the_clip() {
         let mut pixels = [0; 6 * 4];
         let mut canvas = Canvas::new(&mut pixels, Size::new(4, 4), 6).unwrap();
-        canvas.fill(Rect::new(0, 0, 4, 2), RED);
+        let (below, veil) = (Rgb::new(0x20, 0x80, 0xc0), Rgb::new(0xf0, 0x40, 0x10));
+        canvas.fill(Rect::new(0, 0, 4, 2), below);
         let mut clipped = canvas.clipped(Rect::new(0, 1, 4, 4));
-        clipped.tint(Rect::new(-1, 0, 3, 10), BLUE, 51);
-        // A fifth of the way to blue, below the clip and left of its right
-        // side.
-        assert_eq!(canvas.get(0, 0), Some(pixel(RED)));
-        assert_eq!(canvas.get(1, 1), Some(pixel(RED.mix(BLUE, 51))));
+        clipped.tint(Rect::new(1, 0, 3, 10), veil, 51);
+        // A fifth of the way to the veil, inside the clip, from the left side
+        // of the rectangle to the right one.
+        assert_eq!(canvas.get(1, 0), Some(pixel(below)));
+        assert_eq!(canvas.get(0, 1), Some(pixel(below)));
+        assert_eq!(canvas.get(1, 1), Some(pixel(below.mix(veil, 51))));
         assert_eq!(
             canvas.get(2, 3),
-            Some(pixel(Rgb::new(0, 0, 0).mix(BLUE, 51)))
+            Some(pixel(Rgb::new(0, 0, 0).mix(veil, 51)))
         );
-        assert_eq!(canvas.get(3, 1), Some(pixel(RED)));
+        assert_eq!(canvas.get(3, 1), Some(pixel(below)));
         // The pixels after each row belong to nobody.
         assert_eq!(pixels[6 + 4..6 + 6], [0, 0]);
         // Nothing of the way is nothing.
         let mut canvas = Canvas::new(&mut pixels, Size::new(4, 4), 6).unwrap();
-        canvas.tint(Rect::new(0, 0, 4, 4), BLUE, 0);
-        assert_eq!(canvas.get(0, 0), Some(pixel(RED)));
+        canvas.tint(Rect::new(0, 0, 4, 4), veil, 0);
+        assert_eq!(canvas.get(0, 0), Some(pixel(below)));
     }
 
     #[test]

@@ -1029,6 +1029,11 @@ mod tests {
         let shells = reading(&blocked.join("config.toml"));
         let (at, _) = shells.config_to_open().unwrap_err();
         assert!(at.ends_with(r"file\config.toml"), "{at}");
+        // A file that cannot be created in a folder that is there: only a
+        // file that is there already is fine.
+        let shells = reading(&folder.join("meiga").join("config<.toml"));
+        let (_, error) = shells.config_to_open().unwrap_err();
+        assert_ne!(error.kind(), io::ErrorKind::AlreadyExists, "{error}");
         // Without a folder of application data, there is nothing to open.
         let shells = Shells {
             file: ConfigFile::new(None),

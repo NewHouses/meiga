@@ -545,7 +545,7 @@ impl Reader<'_> {
         None
     }
 
-    /// `max_fps`: `"auto"`, 30 or 60.
+    /// `max_fps`: `"auto"`, in any case, 30 or 60.
     fn max_fps(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<MaxFps> {
         let fps = match value.get_ref() {
             DeValue::String(text) if text.eq_ignore_ascii_case("auto") => Some(MaxFps::Auto),
@@ -1715,6 +1715,26 @@ mod tests {
         assert_eq!(
             (config.max_fps, config.close_on_exit, config.bell),
             (MaxFps::Auto, CloseOnExit::Graceful, Bell::TASKBAR)
+        );
+        // What each name of a bell does: the sound, the flash and the
+        // taskbar.
+        let styles = |bell: Bell| (bell.audible, bell.window, bell.taskbar);
+        assert_eq!(
+            [
+                Bell::NONE,
+                Bell::AUDIBLE,
+                Bell::WINDOW,
+                Bell::TASKBAR,
+                Bell::ALL
+            ]
+            .map(styles),
+            [
+                (false, false, false),
+                (true, false, false),
+                (false, true, false),
+                (false, false, true),
+                (true, true, true)
+            ]
         );
         assert_eq!(
             [false, true].map(|remote| MaxFps::Auto.fps(remote)),
