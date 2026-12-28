@@ -576,7 +576,7 @@ function Assert-NoDialog([string]$What) {
 }
 
 # Shares the input of this thread with the one of the window, whose key
-# state Send-Keys sets: SetKeyboardState sets the key state of the thread
+# state Send-Chord sets: SetKeyboardState sets the key state of the thread
 # that calls it. This thread needs a message queue, which PeekMessageW
 # creates.
 function Join-Input {
