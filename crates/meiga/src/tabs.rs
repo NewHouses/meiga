@@ -4004,7 +4004,7 @@ mod tests {
     }
 
     #[test]
-    fn a_hidden_tab_learns_each_bell_for_the_window_to_warn() {
+    fn a_hidden_tab_learns_a_bell_for_the_window_to_warn_at_most_once_a_second() {
         let mut tab = tab(launch("PowerShell", PWSH));
         let mut answers = Vec::new();
         feed(&tab, b"\x07");
