@@ -101,7 +101,7 @@ impl Start {
             .flatten();
         let (file, session, trouble) = match file {
             None => (None, None, None),
-            Some(file) => file.open(time::now()),
+            Some(file) => file.open(time::now(), true),
         };
         Self {
             shells,

@@ -107,18 +107,22 @@ impl SessionFile {
     }
 
     /// Reads the session in the file at `now`, as [`SessionFile::read`],
-    /// when meiga starts, or when `session` of `config.toml` turns on while
-    /// it runs (subphase 8.4). Returns the file, if this meiga saves its
-    /// session in it: when it could read it, or once a file with something
-    /// wrong went to its copy; otherwise the file stays as it is, and goes,
-    /// so that another meiga can keep it (ADR 0051). And the session in it,
-    /// which meiga restores only when it starts, and why it was not restored,
-    /// for the message box.
-    pub fn open(self, now: LocalTime) -> (Option<Self>, Option<Session>, Option<String>) {
+    /// when meiga starts, if `starting`, or when `session` of `config.toml`
+    /// turns on while it runs (subphase 8.4). Returns the file, if this meiga
+    /// saves its session in it: when it could read it, or once a file with
+    /// something wrong went to its copy; otherwise the file stays as it is,
+    /// and goes, so that another meiga can keep it (ADR 0051). And the
+    /// session in it, which meiga restores only when it starts, and why it
+    /// was not restored, for the message box.
+    pub fn open(
+        self,
+        now: LocalTime,
+        starting: bool,
+    ) -> (Option<Self>, Option<Session>, Option<String>) {
         match self.read(now) {
             Ok(session) => (Some(self), session, None),
             Err(trouble) => {
-                let text = trouble.text(&self.path);
+                let text = trouble.text(&self.path, starting);
                 (trouble.saves().then_some(self), None, Some(text))
             }
         }
@@ -151,8 +155,11 @@ impl Trouble {
     }
 
     /// The text of the message box, with `path`, the file: as the one of
-    /// the problems of the configuration, which goes before it.
-    pub fn text(&self, path: &Path) -> String {
+    /// the problems of the configuration, which goes before it. With a file
+    /// that went to its copy, the window opened a new session, if
+    /// `starting`, or, when `session` turned on while meiga ran, saves the
+    /// one that it has in the file (subphase 8.4).
+    pub fn text(&self, path: &Path, starting: bool) -> String {
         let path = path.display();
         let left = "left it as it is: it did not restore the session, and saves nothing of this \
                     window in it.";
@@ -162,9 +169,14 @@ impl Trouble {
                     .file_name()
                     .unwrap_or(copy.as_os_str())
                     .to_string_lossy();
+                let then = if starting {
+                    "opened a new session"
+                } else {
+                    "saves the session of this window in it"
+                };
                 format!(
                     "There is an error in {path}:\n\n{problem}\n\nmeiga kept the file as {copy}, \
-                     next to it, and opened a new session."
+                     next to it, and {then}."
                 )
             }
             Self::Kept { problem, error } => format!(
@@ -1003,23 +1015,27 @@ mod tests {
         let path = meiga.join(saved::FILE);
         let take = || SessionFile::take(folder.to_str()).unwrap();
         // Without the file, or with a session that meiga reads, it keeps it.
-        let (file, restored, trouble) = take().open(at(9, 5, 2));
+        let (file, restored, trouble) = take().open(at(9, 5, 2), true);
         assert!(file.is_some() && restored.is_none() && trouble.is_none());
         drop(file);
         fs::create_dir_all(&meiga).unwrap();
         fs::write(&path, session("cmd").to_toml()).unwrap();
-        let (file, restored, trouble) = take().open(at(9, 5, 2));
+        let (file, restored, trouble) = take().open(at(9, 5, 2), true);
         assert!(file.is_some() && trouble.is_none());
         assert_eq!(restored, Some(session("cmd")));
         assert!(!free_elsewhere(&folder));
         drop(file);
         // A file with something wrong goes to its copy: meiga keeps the
-        // file, and the message box says so.
+        // file, and the message box says so, here when `session` turns on
+        // while meiga runs.
         fs::write(&path, "wrong").unwrap();
-        let (file, restored, trouble) = take().open(at(9, 5, 2));
+        let (file, restored, trouble) = take().open(at(9, 5, 2), false);
         assert!(file.is_some() && restored.is_none());
         let trouble = trouble.unwrap();
-        assert!(trouble.contains("meiga kept the file as "), "{trouble}");
+        assert!(
+            trouble.ends_with("and saves the session of this window in it."),
+            "{trouble}"
+        );
         drop(file);
         // The file of a newer meiga stays as it is, and goes: another meiga
         // can keep it.
@@ -1027,7 +1043,7 @@ mod tests {
             .to_toml()
             .replace("version = 2", "version = 3");
         fs::write(&path, &newer).unwrap();
-        let (file, restored, trouble) = take().open(at(9, 5, 3));
+        let (file, restored, trouble) = take().open(at(9, 5, 3), true);
         assert!(file.is_none() && restored.is_none());
         let trouble = trouble.unwrap();
         assert!(trouble.contains("of a newer meiga"), "{trouble}");
@@ -1083,18 +1099,27 @@ mod tests {
             copy: path.with_file_name("session.broken-20260307-090502.toml"),
         };
         assert_eq!(
-            broken.text(path),
+            broken.text(path, true),
             "There is an error in C:\\Users\\ana\\AppData\\Local\\meiga\\session.toml:\n\n\
              `version` is missing\n\n\
              meiga kept the file as session.broken-20260307-090502.toml, next to it, and opened \
              a new session."
+        );
+        // When `session` turns on while meiga runs, its window stays.
+        assert!(
+            broken.text(path, false).ends_with(
+                "meiga kept the file as session.broken-20260307-090502.toml, next to it, and \
+                 saves the session of this window in it."
+            ),
+            "{}",
+            broken.text(path, false)
         );
         let kept = Trouble::Kept {
             problem: problem(),
             error: io::Error::from(io::ErrorKind::PermissionDenied),
         };
         assert_eq!(
-            kept.text(path),
+            kept.text(path, true),
             format!(
                 "There is an error in C:\\Users\\ana\\AppData\\Local\\meiga\\session.toml:\n\n\
                  `version` is missing\n\n\
@@ -1102,7 +1127,7 @@ mod tests {
             )
         );
         assert_eq!(
-            Trouble::Newer(3).text(path),
+            Trouble::Newer(3).text(path, true),
             format!(
                 "C:\\Users\\ana\\AppData\\Local\\meiga\\session.toml is of version 3, of a newer \
                  meiga: this one reads up to version 2.\n\nmeiga {left}"
@@ -1110,7 +1135,7 @@ mod tests {
         );
         let unreadable = Trouble::Unreadable(io::Error::from(io::ErrorKind::PermissionDenied));
         assert_eq!(
-            unreadable.text(path),
+            unreadable.text(path, true),
             format!(
                 "meiga could not read C:\\Users\\ana\\AppData\\Local\\meiga\\session.toml: \
                  permission denied\n\nIt {left}"

@@ -1531,7 +1531,7 @@ impl Tabs {
         match (saved, self.shells.session()) {
             (false, true) => {
                 let file = SessionFile::take(self.shells.local_data().as_deref())?;
-                let (file, _, trouble) = file.open(time::now());
+                let (file, _, trouble) = file.open(time::now(), false);
                 self.saver.set_file(file);
                 trouble
             }
