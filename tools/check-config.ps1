@@ -787,11 +787,8 @@ foreground = "$(Format-Colour $pez.Text)"
     $opened = Get-Date
     Send-Chord 'Ctrl+Shift+OemComma'
     Wait-For { Test-Path -LiteralPath $config } { 'Ctrl+Shift+Comma did not create config.toml.' }
-    $text = ''
-    Wait-For {
-        $script:text = try { [IO.File]::ReadAllText($config) } catch { '' }
-        $text -ceq $example
-    } { "Ctrl+Shift+Comma created config.toml with another text:`n$text" }
+    # The window before the text: a Notepad that started for the check
+    # closes also when the text is not the example.
     $new = { @($api::WindowsWith('config.toml') | Where-Object { $_ -notin $known }) }
     Wait-For { @(& $new).Count -gt 0 } { 'Ctrl+Shift+Comma did not open config.toml in a window.' }
     foreach ($editor in & $new) {
@@ -809,6 +806,11 @@ foreground = "$(Format-Colour $pez.Text)"
             Write-Host "config.toml opened in a window of $what, which the check leaves open: close it."
         }
     }
+    $text = ''
+    Wait-For {
+        $script:text = try { [IO.File]::ReadAllText($config) } catch { '' }
+        $text -ceq $example
+    } { "Ctrl+Shift+Comma created config.toml with another text:`n$text" }
     Send-Focus
     Wait-Capture { Get-ThemeProblem $fraga 'the example' }
     Assert-NoDialog 'With the example'
