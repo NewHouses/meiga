@@ -2,12 +2,14 @@
 //! window.
 
 use std::mem;
+use std::sync::atomic::{AtomicU8, Ordering};
 use std::time::{Duration, Instant};
 
 use meiga_core::color::Rgb;
+use meiga_core::config::MaxFps;
 use meiga_core::damage::Damage;
 use meiga_core::geometry::{Rect, Size};
-use meiga_core::pacing::{FramePacer, Pace, auto_interval};
+use meiga_core::pacing::{self, FramePacer, Pace};
 use meiga_core::text;
 use meiga_render::{Canvas, Fit, Surface};
 use meiga_win::event::HandlerError;
@@ -430,9 +432,43 @@ impl Frames {
     }
 }
 
-/// The interval between frames now: `max_fps = "auto"`.
+/// The interval between frames now, with the `max_fps` of the configuration
+/// ([`set_max_fps`]).
 pub fn interval() -> Duration {
-    auto_interval(window::is_remote_session())
+    pacing::interval(max_fps(), window::is_remote_session())
+}
+
+/// How many frames per second meiga draws at most from now on (subphase
+/// 8.4): the configuration says it when meiga starts, and when it reads the
+/// file again. A process has one window, so it is the one of the process.
+pub fn set_max_fps(max_fps: MaxFps) {
+    MAX_FPS.store(fps_of(max_fps), Ordering::Relaxed);
+}
+
+/// The `max_fps` of [`set_max_fps`]: `auto` until it says another one.
+fn max_fps() -> MaxFps {
+    max_fps_of(MAX_FPS.load(Ordering::Relaxed))
+}
+
+/// The frames per second of [`set_max_fps`], as [`fps_of`] keeps them.
+static MAX_FPS: AtomicU8 = AtomicU8::new(0);
+
+/// `max_fps` as a number: its frames per second, or 0 for `auto`.
+const fn fps_of(max_fps: MaxFps) -> u8 {
+    match max_fps {
+        MaxFps::Auto => 0,
+        MaxFps::Thirty => 30,
+        MaxFps::Sixty => 60,
+    }
+}
+
+/// The `max_fps` of a number of [`fps_of`].
+const fn max_fps_of(fps: u8) -> MaxFps {
+    match fps {
+        30 => MaxFps::Thirty,
+        60 => MaxFps::Sixty,
+        _ => MaxFps::Auto,
+    }
 }
 
 /// Presents again, from the framebuffer, the borders of `marks`, which
@@ -479,5 +515,14 @@ mod tests {
         // Not full: when the scene asked.
         assert_eq!(due_after(Some(later), now, false, false), Some(later));
         assert_eq!(due_after(None, now, true, false), None);
+    }
+
+    #[test]
+    fn the_max_fps_of_the_configuration_keeps_as_a_number() {
+        for max_fps in [MaxFps::Auto, MaxFps::Thirty, MaxFps::Sixty] {
+            assert_eq!(max_fps_of(fps_of(max_fps)), max_fps);
+        }
+        assert_eq!(max_fps_of(0), MaxFps::Auto);
+        assert_eq!(max_fps_of(45), MaxFps::Auto);
     }
 }

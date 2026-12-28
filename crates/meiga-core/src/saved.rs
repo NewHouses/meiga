@@ -190,7 +190,8 @@ impl Session {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Unreadable {
     /// Something in the file is wrong: its first problem, with its line and
-    /// its column. meiga keeps a copy of it, and opens a new session.
+    /// its column. meiga keeps a copy of it, and saves the session of its
+    /// window in the file, a new one when it starts.
     Broken(Problem),
     /// The file is of this version, later than [`VERSION`]: of a newer
     /// meiga, which this one leaves as it is.

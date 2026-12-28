@@ -9,7 +9,7 @@ use std::borrow::Cow;
 use std::mem;
 use std::ops::Range;
 use std::sync::{Arc, Mutex};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use meiga_core::color::{Palette, Rgb};
 use meiga_core::geometry::{GridSize, Point, Rect, Size};
@@ -21,24 +21,54 @@ use meiga_core::term::{
 use meiga_core::text::CellChar;
 use meiga_core::theme::{self, Gradient, Ui};
 use meiga_core::wsl::Distribution;
-use meiga_render::{Canvas, Decorations, Font, FontStyle, FontSystem, Ground};
+use meiga_render::{Blending, Canvas, Decorations, Font, FontStyle, FontSystem, Ground};
 use meiga_win::conpty::Input;
 use meiga_win::event::Event;
 use meiga_win::window::{self, CaretSettings, Window};
 
 use crate::frames;
 use crate::mouse::{Context, Mouse, Response};
-use crate::session::{Exit, NewFolder, Shared, lock, store_title};
+use crate::session::{End, NewFolder, Shared, lock, store_title};
 use crate::tabs::TabAction;
 use crate::{blink, clipboard};
 
 /// The font: the first of these families that is installed, at 12 points,
-/// as in Windows Terminal. The zoom changes its size a point at a time,
-/// from 6 to 72 points.
+/// as in Windows Terminal, unless `config.toml` asks for another family,
+/// which goes before them, or another size (subphase 8.4). The zoom changes
+/// its size a point at a time, from 6 to 72 points.
 pub const FONT_FAMILIES: [&str; 2] = ["Cascadia Mono", "Consolas"];
 pub const FONT_POINTS: u16 = 12;
 const MIN_POINTS: u16 = 6;
 const MAX_POINTS: u16 = 72;
+
+/// The font of the terminal that `config.toml` asks for (subphase 8.4): a
+/// family, if it says one, and a size, before the zoom.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FontChoice {
+    pub family: Option<String>,
+    pub size: u16,
+}
+
+impl Default for FontChoice {
+    fn default() -> Self {
+        Self {
+            family: None,
+            size: FONT_POINTS,
+        }
+    }
+}
+
+impl FontChoice {
+    /// The families to look for, in their order: the one of the choice, if
+    /// it has one, and then the ones of meiga.
+    pub fn families(&self) -> Vec<&str> {
+        self.family
+            .as_deref()
+            .into_iter()
+            .chain(FONT_FAMILIES)
+            .collect()
+    }
+}
 
 /// The margin around the grid, on its left, above it and below it, in
 /// pixels at a scale of 100 %, as in Windows Terminal, in the colour of the
@@ -65,6 +95,12 @@ pub fn grid_origin(dpi: u32) -> Point {
 /// background: a third of the way, out of 255.
 const DIM: u8 = 85;
 
+/// How long the flash of the bell lasts, as the visual bell of xterm
+/// (`visualBellDelay`), and how far it takes the view towards the colour of
+/// the text: a quarter of the way, out of 255 (subphase 8.4).
+const FLASH: Duration = Duration::from_millis(100);
+const FLASH_TINT: u8 = 64;
+
 /// Esc, which removes the selection, if there is one, before any shortcut.
 const VK_ESCAPE: u16 = 0x1b;
 
@@ -79,14 +115,15 @@ pub struct TerminalView {
     /// Sends to the program the keys, and the answers that the window finds
     /// when it ends a synchronized update, and tells it the size of the
     /// grid. `None` while no program runs in the tab: it did not start, or
-    /// it ended without a clean end (ADR 0024).
+    /// it ended without closing its tab (ADR 0024).
     input: Option<Input>,
     /// The fonts of the system, for a new font when the zoom or the scale
     /// changes.
     fonts: FontSystem,
     font: Font,
-    /// The size of the font, in points, and the dots per inch of the
-    /// window.
+    /// The font that `config.toml` asks for, and the size of the font now,
+    /// with the zoom, in points, and the dots per inch of the window.
+    choice: FontChoice,
     points: u16,
     dpi: u32,
     cell: Size,
@@ -130,13 +167,16 @@ pub struct TerminalView {
     /// The colours of the gradient for each row of pixels of the view, from
     /// its top, as high as it was last drawn.
     rows: Vec<Rgb>,
+    /// When the flash of the bell ends, while the view shows it (subphase
+    /// 8.4).
+    flash: Option<Instant>,
 }
 
 /// The terminal of a tab, as the view needs it to show it.
 pub struct TabTerminal {
     pub shared: Arc<Mutex<Shared>>,
     /// What sends input to its program, or `None` if no program runs: it
-    /// did not start, or it ended without a clean end.
+    /// did not start, or it ended without closing its tab.
     pub input: Option<Input>,
 }
 
@@ -154,17 +194,22 @@ pub struct Woken {
     pub folder: bool,
     /// The program ended, like this: the window closes the tab, or forgets
     /// its session.
-    pub exit: Option<Exit>,
+    pub exit: Option<End>,
+    /// The program rang the bell: the window warns as `bell` says
+    /// (subphase 8.4).
+    pub bell: bool,
 }
 
 impl TerminalView {
-    /// The view of the terminal of a tab, drawn with `font`, of `fonts`, in
-    /// an area of `client` pixels of a window at `dpi`, which takes the keys
-    /// of `shortcuts`, with the colours of the window of the default theme.
+    /// The view of the terminal of a tab, drawn with `font`, of `fonts`,
+    /// which `choice` asked for, at its size, in an area of `client` pixels
+    /// of a window at `dpi`, which takes the keys of `shortcuts`, with the
+    /// colours of the window of the default theme.
     pub fn new(
         terminal: TabTerminal,
         fonts: FontSystem,
         font: Font,
+        choice: FontChoice,
         dpi: u32,
         client: Size,
         shortcuts: Shortcuts,
@@ -177,7 +222,8 @@ impl TerminalView {
             fonts,
             cell: font.cell(),
             font,
-            points: FONT_POINTS,
+            points: choice.size,
+            choice,
             dpi,
             client,
             grid,
@@ -197,6 +243,7 @@ impl TerminalView {
             ui: theme::DEFAULT.ui,
             gradient: None,
             rows: Vec::new(),
+            flash: None,
         }
     }
 
@@ -206,6 +253,63 @@ impl TerminalView {
         if mem::replace(&mut self.ui, ui) != ui {
             self.redraw = true;
         }
+    }
+
+    /// The font is the one that `choice` asks for from now on, of `fonts`,
+    /// which may have fonts that were installed meanwhile (subphase 8.4).
+    /// The zoom stays, as in Windows Terminal: 12 points and two more become
+    /// 14 and two more, within the sizes of the zoom. The cells change size,
+    /// and with them the grid that fills the window, as with the zoom.
+    /// Returns the family that the view draws with: the one of the choice,
+    /// unless it is not installed.
+    pub fn set_font(&mut self, fonts: FontSystem, choice: FontChoice) -> &str {
+        let zoom = i32::from(self.points) - i32::from(self.choice.size);
+        // Between 6 and 72.
+        self.points = (i32::from(choice.size) + zoom)
+            .clamp(i32::from(MIN_POINTS), i32::from(MAX_POINTS)) as u16;
+        self.fonts = fonts;
+        self.choice = choice;
+        self.new_font();
+        self.font.family()
+    }
+
+    /// The family of the font that the view draws with.
+    pub fn family(&self) -> &str {
+        self.font.family()
+    }
+
+    /// The text mixes with its background as `blending` says from now on
+    /// (ADR 0054): the next frame draws the whole view again, if it changed.
+    pub fn set_blending(&mut self, blending: Blending) {
+        if blending != self.font.blending() {
+            self.font.set_blending(blending);
+            self.redraw = true;
+        }
+    }
+
+    /// meiga draws the box drawing, block and Powerline characters itself
+    /// from now on, if `builtin`, or else the font does (subphase 8.4): the
+    /// next frame draws the whole view again, if it changed.
+    pub fn set_builtin_glyphs(&mut self, builtin: bool) {
+        if builtin != self.font.builtin_glyphs() {
+            self.font.set_builtin_glyphs(builtin);
+            self.redraw = true;
+        }
+    }
+
+    /// The keys of `shortcuts` are the ones that meiga takes from now on
+    /// (subphase 8.4). The keys that it took already, and are down, do not
+    /// reach the program when they go up.
+    pub fn set_shortcuts(&mut self, shortcuts: Shortcuts) {
+        self.shortcuts = shortcuts;
+    }
+
+    /// The bell of the tab that the view shows rang at `now`, and `bell`
+    /// says `window`: a veil of the colour of the text covers the view for
+    /// a moment, as the visual bell of xterm (subphase 8.4).
+    pub fn flash(&mut self, now: Instant) {
+        self.flash = now.checked_add(FLASH);
+        self.redraw = true;
     }
 
     /// The default background of the terminal is `gradient`, from the top
@@ -273,12 +377,12 @@ impl TerminalView {
     /// The reader thread of the tab that the view shows woke the window up:
     /// its title, the folder of its shell, its screen, the clipboard, or
     /// more than one, changed, its program left a synchronized update open,
-    /// or it ended. The window takes the text for the clipboard, if it can,
-    /// and leaves the title and the folder to the next frame (ADR 0020 and
-    /// ADR 0036). The next update also learns when the synchronized update
-    /// ends, even with the window minimized.
+    /// rang the bell, or ended. The window takes the text for the clipboard,
+    /// if it can, and leaves the title and the folder to the next frame (ADR
+    /// 0020 and ADR 0036). The next update also learns when the synchronized
+    /// update ends, even with the window minimized.
     pub fn wake(&self, window: &Window) -> Woken {
-        let (clipboard, screen, title, folder, exit) = {
+        let (clipboard, screen, title, folder, exit, bell) = {
             let mut shared = lock(&self.shared);
             (
                 shared.take_clipboard(),
@@ -286,6 +390,7 @@ impl TerminalView {
                 shared.title_changed,
                 shared.folder_changed,
                 shared.take_exit(),
+                shared.take_bell(),
             )
         };
         self.copy_for_program(window, clipboard);
@@ -294,6 +399,7 @@ impl TerminalView {
             title,
             folder,
             exit,
+            bell,
         }
     }
 
@@ -640,7 +746,8 @@ impl TerminalView {
             Action::ScrollToBottom => self.scroll_history(Scroll::Bottom),
             Action::ZoomIn => Some(self.zoom(1)),
             Action::ZoomOut => Some(self.zoom(-1)),
-            Action::ZoomReset => Some(self.set_points(FONT_POINTS)),
+            Action::ZoomReset => Some(self.set_points(self.choice.size)),
+            Action::OpenConfig => tab(TabAction::OpenConfig),
         }
     }
 
@@ -691,17 +798,18 @@ impl TerminalView {
         self.new_font();
     }
 
-    /// Makes the font of the size and the scale that the view has now. The
-    /// cells change size, and with them the grid that fills the window. If
-    /// DirectWrite cannot make it, the old one stays.
+    /// Makes the font of the choice, of the size and the scale that the view
+    /// has now. The cells change size, and with them the grid that fills
+    /// the window. If DirectWrite cannot make it, the old one stays.
     fn new_font(&mut self) {
         if let Ok(mut font) = Font::new(
             &self.fonts,
-            &FONT_FAMILIES,
+            &self.choice.families(),
             f32::from(self.points),
             self.dpi,
         ) {
             font.set_blending(self.font.blending());
+            font.set_builtin_glyphs(self.font.builtin_glyphs());
             self.font = font;
             self.cell = self.font.cell();
             lock(&self.shared).terminal.set_cell_size(self.cell);
@@ -873,6 +981,21 @@ impl TerminalView {
         .offset(grid_origin(self.dpi))
     }
 
+    /// Ends at `now` the synchronized update that the program left open, if
+    /// its time is up, as [`TerminalView::update`] does, and says whether
+    /// the program rang a bell that the window did not take yet, in that
+    /// update too: nothing wakes the window up for a bell that it learns as
+    /// it ends an update, which it warns of now (subphase 8.4).
+    pub fn take_bell(&mut self, now: Instant) -> bool {
+        let rang = {
+            let mut shared = lock(&self.shared);
+            shared.end_late_sync(now, &mut self.answers);
+            shared.take_bell()
+        };
+        self.send();
+        rang
+    }
+
     /// Brings the view up to date before a frame, at `now`, in `window`:
     /// gives `damage` the areas that changed, from its top-left corner, or
     /// [`frames::ALL`] when all of it did. Returns when it has to be brought
@@ -916,6 +1039,11 @@ impl TerminalView {
         if let Some(area) = self.mouse.bar_mut().update(history, rows) {
             damage(area);
         }
+        // The flash ends: the view is drawn again without it.
+        let flash = self.flash.filter(|&end| now < end);
+        if flash.is_none() && self.flash.take().is_some() {
+            self.redraw = true;
+        }
         if mem::take(&mut self.redraw) || self.screen.all_changed() {
             // Also the margins, which have the colour of the background, and
             // the tab bar, whose active tab has it too.
@@ -926,7 +1054,10 @@ impl TerminalView {
             }
         }
         self.screen.clear_changes();
-        [sync, blink, resize, tick].into_iter().flatten().min()
+        [sync, blink, resize, tick, flash]
+            .into_iter()
+            .flatten()
+            .min()
     }
 
     /// While the window is minimized: ends at `now` the synchronized update
@@ -961,6 +1092,7 @@ impl TerminalView {
             ui,
             gradient,
             rows,
+            flash,
             ..
         } = self;
         let palette = screen.palette();
@@ -1026,6 +1158,10 @@ impl TerminalView {
             draw_cursor(&mut cells, font, screen, caret, *cell);
         }
         mouse.bar().draw(canvas, ground, ui);
+        // The flash of the bell, over all of it.
+        if flash.is_some() {
+            canvas.tint(canvas.clip(), palette.foreground, FLASH_TINT);
+        }
     }
 }
 
@@ -1618,6 +1754,7 @@ mod tests {
             },
             fonts,
             font,
+            FontChoice::default(),
             96,
             client,
             Shortcuts::new(&[]),
@@ -1666,6 +1803,7 @@ mod tests {
             },
             fonts,
             font,
+            FontChoice::default(),
             96,
             client,
             Shortcuts::new(&[]),
@@ -1720,6 +1858,7 @@ mod tests {
             },
             fonts,
             font,
+            FontChoice::default(),
             96,
             Size::new(400, 300),
             Shortcuts::new(&[]),
@@ -1740,6 +1879,77 @@ mod tests {
     }
 
     #[test]
+    fn a_new_font_of_the_configuration_keeps_the_zoom() {
+        let terminal = Terminal::new(GridSize::new(4, 2));
+        let shared = Arc::new(Mutex::new(Shared::new(terminal)));
+        let fonts = FontSystem::new().unwrap();
+        let font = Font::new(&fonts, &FONT_FAMILIES, 12.0, 96).unwrap();
+        let meiga = font.family().to_owned();
+        let mut view = TerminalView::new(
+            TabTerminal {
+                shared,
+                input: None,
+            },
+            fonts.clone(),
+            font,
+            FontChoice::default(),
+            96,
+            Size::new(400, 300),
+            Shortcuts::new(&[]),
+        );
+        let blending = meiga_render::Blending {
+            gamma: 2.2,
+            contrast: 1.0,
+        };
+        view.set_blending(blending);
+        view.set_builtin_glyphs(false);
+        view.zoom(2);
+        assert_eq!(view.points, 14);
+        // 12 points and two more become 10 and two more, with the same
+        // gamma and contrast, and the font drawing every character.
+        let consolas = FontChoice {
+            family: Some("Consolas".to_owned()),
+            size: 10,
+        };
+        view.redraw = false;
+        assert_eq!(view.set_font(fonts.clone(), consolas), "Consolas");
+        assert_eq!((view.points, view.family()), (12, "Consolas"));
+        assert!(view.redraw);
+        assert_eq!(view.font.blending(), blending);
+        assert!(!view.font.builtin_glyphs());
+        // Within the sizes of the zoom.
+        view.zoom(100);
+        let big = FontChoice {
+            family: None,
+            size: 70,
+        };
+        view.set_font(fonts.clone(), big);
+        assert_eq!(view.points, 72);
+        view.zoom(-100);
+        view.set_font(fonts.clone(), FontChoice::default());
+        assert_eq!(view.points, 6);
+        // A family that is not installed: the ones of meiga.
+        let missing = FontChoice {
+            family: Some("No Font of meiga".to_owned()),
+            size: 12,
+        };
+        assert_eq!(view.set_font(fonts, missing), meiga);
+        // The look changes once.
+        let changes: [fn(&mut TerminalView); 2] = [
+            |view| view.set_blending(meiga_render::BLENDING),
+            |view| view.set_builtin_glyphs(true),
+        ];
+        for change in changes {
+            view.redraw = false;
+            change(&mut view);
+            assert!(view.redraw);
+            view.redraw = false;
+            change(&mut view);
+            assert!(!view.redraw);
+        }
+    }
+
+    #[test]
     fn on_the_gradient_each_row_of_the_default_background_has_its_colour() {
         // A blank cell, a blue one and an inverse one; and an empty row.
         let mut terminal = Terminal::new(GridSize::new(4, 2));
@@ -1757,6 +1967,7 @@ mod tests {
             },
             fonts,
             font,
+            FontChoice::default(),
             96,
             client,
             Shortcuts::new(&[]),
