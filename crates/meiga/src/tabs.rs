@@ -154,7 +154,7 @@ use crate::options::GroupOption;
 use crate::rename::{Done, Edit, Editor, Owner, Place, Settings};
 use crate::saver::{Saver, SessionFile};
 use crate::scrollbar::ScrollBar;
-use crate::session::{self, AtPrompt, End, NewFolder, Shared, lock};
+use crate::session::{self, AtPrompt, BELL_INTERVAL, End, NewFolder, Shared, lock};
 use crate::shells::{Reload, Report, Shells};
 use crate::tabbar::{Edited, Frame, Indicator, Label, TabBar, group_color};
 use crate::view::{self, FontChoice, TabTerminal, TerminalView};
@@ -175,10 +175,6 @@ const SCAN_C: u16 = 0x2e;
 /// How long the command that takes a shell to a folder waits for the new
 /// prompt that Ctrl+C brings (subphase 5.5).
 const NEW_PROMPT: Duration = Duration::from_secs(2);
-
-/// The bell warns at most once in this time, whatever the tabs that ring
-/// it, as in Windows Terminal (`TerminalWarningBellInterval`).
-const BELL_INTERVAL: Duration = Duration::from_secs(1);
 
 /// What a shortcut, a click on the tab bar, or an item of a menu asks for
 /// the tabs.
