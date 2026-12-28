@@ -1,6 +1,6 @@
 # ADR 0054 · Os temas de meiga e a súa aparencia
 
-- **Estado:** Aceptado
+- **Estado:** Aceptado; concretado polo [ADR 0055](0055-a-configuracion-completa.md)
 - **Data:** 2026-12-23
 - **Relacionados:** [ADR 0010](0010-texto-con-directwrite.md), [ADR 0013](0013-da-saida-a-pantalla.md), [ADR 0015](0015-o-rato-a-seleccion-e-o-portapapeis.md), [ADR 0020](0020-a-barra-de-tabs.md), [ADR 0021](0021-os-menus-e-o-menu-da-tab.md), [ADR 0022](0022-os-perfis-e-a-configuracion.md), [ADR 0023](0023-os-atallos-de-teclado.md), [ADR 0027](0027-a-barra-de-tabs-coma-barra-de-titulo.md), [ADR 0045](0045-a-visualizacion-dos-grupos.md), [ADR 0046](0046-a-xestion-dos-grupos.md)
 
