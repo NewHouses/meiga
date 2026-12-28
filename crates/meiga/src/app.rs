@@ -461,3 +461,20 @@ impl Handler for App {
         Ok(close)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn one_message_box_tells_the_configuration_and_then_the_session() {
+        let text = |text: &str| Some(text.to_owned());
+        assert_eq!(one_message(None, None), None);
+        assert_eq!(one_message(text("config"), None), text("config"));
+        assert_eq!(one_message(None, text("session")), text("session"));
+        assert_eq!(
+            one_message(text("config"), text("session")),
+            text("config\n\nsession")
+        );
+    }
+}
