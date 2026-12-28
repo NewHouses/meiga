@@ -1365,7 +1365,13 @@ mod tests {
         // takes it.
         assert!(!shared.note_others(bell));
         assert!(shared.take_bell());
-        // A second later, it wakes the window up again.
+        // A second after the last wake-up, and not before, it wakes the
+        // window up again.
+        let at = shared.bell_woke_at.expect("the first bell woke it up");
+        assert!(!shared.ring(at + BELL_INTERVAL / 2));
+        assert!(shared.take_bell());
+        assert!(shared.ring(at + BELL_INTERVAL));
+        assert!(shared.take_bell());
         shared.bell_woke_at = Instant::now().checked_sub(BELL_INTERVAL);
         assert!(shared.note_others(bell));
         // Nor does the output wake it up for a bell that it did not ring.
