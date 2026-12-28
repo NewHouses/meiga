@@ -34,10 +34,12 @@
 //! meiga that ended abruptly left next to it: only it writes them. A file
 //! with something wrong goes to a copy next to it,
 //! `session.broken-<date>-<time>.toml`, of which the three newest stay, and
-//! meiga opens a new session, which it saves in `session.toml`. A file of a
-//! later version, of a newer meiga, or one that meiga cannot open nor read,
-//! stays as it is: meiga neither restores it nor saves anything in it. A
-//! message box tells it once the window is on the screen ([`Trouble`]).
+//! meiga saves in `session.toml` the session of its window: a new one, when
+//! it starts, or the one that it has, when `session` turns on while it runs
+//! (subphase 8.4). A file of a later version, of a newer meiga, or one that
+//! meiga cannot open nor read, stays as it is: meiga neither restores it nor
+//! saves anything in it. A message box tells it once the window is on the
+//! screen ([`Trouble`]).
 
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
@@ -87,9 +89,10 @@ impl SessionFile {
     /// The session in the file, if there is a file: `None` without it. A
     /// file with something wrong, as another version or more than 1 MiB,
     /// goes to a copy next to it, with the date and the time `now` in its
-    /// name, of which the [`COPIES`] newest stay; then the window opens as
-    /// without one, and saves its session in the file (ADR 0051). A file of
-    /// a newer meiga, or that meiga cannot read nor rename, stays as it is.
+    /// name, of which the [`COPIES`] newest stay; then meiga goes on as
+    /// without one, and saves the session of its window in the file (ADR
+    /// 0051). A file of a newer meiga, or that meiga cannot read nor rename,
+    /// stays as it is.
     pub fn read(&self, now: LocalTime) -> Result<Option<Session>, Trouble> {
         let bytes = match read_file(&self.path) {
             Ok(bytes) => bytes,
@@ -134,7 +137,8 @@ impl SessionFile {
 #[derive(Debug)]
 pub enum Trouble {
     /// Something in the file is wrong, `problem`: it went to `copy`, next to
-    /// it, and the window opens a new session, which it saves in the file.
+    /// it, and the window saves its session in the file, a new one when
+    /// meiga starts.
     Broken { problem: Problem, copy: PathBuf },
     /// Something in the file is wrong, `problem`, but meiga could not keep
     /// a copy of it: it stays as it is, and nothing is saved in it.
