@@ -2,14 +2,17 @@
 //! the Explorer does, or else with Notepad (subphase 8.4): `config.toml`,
 //! which the menu of the profiles opens.
 //!
-//! `ShellExecuteExW` is in `shell32.dll`, which meiga loads only the first
-//! time, as `SHAppBarMessage` (`window.rs`): `meiga.exe` keeps its nine DLLs.
-//! Finding the program, which can be a COM server, and starting it can take a
-//! while, so it goes on a thread of its own, with COM, as Windows asks, and
-//! the window does not wait. Windows does not ask which program opens a type
-//! that has none (`SEE_MASK_FLAG_NO_UI`): Notepad opens the file then.
+//! `ShellExecuteExW` is in `shell32.dll`, and `AssocQueryStringW`, which says
+//! whether the type has a program, in `shlwapi.dll`: meiga loads them only
+//! the first time, as `SHAppBarMessage` (`window.rs`), and `meiga.exe` keeps
+//! its nine DLLs. For a type without a program, `ShellExecuteExW` would ask
+//! the user which one opens it, whatever its flags say: Notepad opens it,
+//! without asking. Finding the program, which can be a COM server, and
+//! starting it can take a while, so it goes on a thread of its own, with
+//! COM, as Windows asks, and the window does not wait.
 
-use std::ffi::c_void;
+use std::ffi::{CStr, c_void};
+use std::path::Path;
 use std::sync::OnceLock;
 use std::{io, mem, ptr, thread};
 
@@ -62,11 +65,23 @@ struct ExecuteInfo {
 /// `ShellExecuteExW`.
 type ExecuteFn = unsafe extern "system" fn(*mut ExecuteInfo) -> i32;
 
+/// `AssocQueryStringW`.
+type AssocFn =
+    unsafe extern "system" fn(u32, i32, *const u16, *const u16, *mut u16, *mut u32) -> i32;
+
 /// The flags of `ShellExecuteExW`: wait until the program starts, also
-/// through DDE, before the thread goes; and never ask the user which
-/// program opens a type, nor show an error.
+/// through DDE, before the thread goes; and show no error.
 const SEE_MASK_NOASYNC: u32 = 0x100;
 const SEE_MASK_FLAG_NO_UI: u32 = 0x400;
+
+/// What `AssocQueryStringW` asks: the name of the program of a type, which
+/// Windows also gives for the apps of the Store, unlike their command;
+/// without the key `Unknown`, which asks the user which program opens a type
+/// that has none.
+const ASSOCSTR_FRIENDLYAPPNAME: i32 = 4;
+const ASSOCF_INIT_IGNOREUNKNOWN: u32 = 0x400;
+/// What it returns when there is a program, without a buffer for its name.
+const S_FALSE: i32 = 1;
 
 /// Opens the file at `path` with the program that Windows associates with
 /// its type, or else with `notepad`, the path of Notepad, on a thread of its
@@ -97,13 +112,40 @@ pub fn open(path: &str, notepad: &str, title: &str) -> io::Result<()> {
 
 /// Opens the file at `path`, as [`open`] does, on this thread, and waits
 /// until its program starts. Returns why Notepad could not open it, when
-/// the program of its type could not either.
+/// the program of its type could not either, or it has none.
 fn open_now(path: &str, notepad: &str) -> io::Result<()> {
-    if shell_execute(path, None).is_ok() {
+    if has_program(path) && shell_execute(path, None).is_ok() {
         return Ok(());
     }
     // A path of Windows has no quotes.
     shell_execute(notepad, Some(&format!("\"{path}\"")))
+}
+
+/// Whether Windows associates a program with the type of the file at
+/// `path`, its extension.
+fn has_program(path: &str) -> bool {
+    let Some(extension) = Path::new(path).extension().and_then(|text| text.to_str()) else {
+        return false;
+    };
+    let Some(query) = assoc_function() else {
+        return false;
+    };
+    let extension = wide(&format!(".{extension}"));
+    let mut size = 0;
+    // SAFETY: the function is AssocQueryStringW, the extension is
+    // null-terminated, and without a buffer it only writes the size of the
+    // name in `size`.
+    let found = unsafe {
+        query(
+            ASSOCF_INIT_IGNOREUNKNOWN,
+            ASSOCSTR_FRIENDLYAPPNAME,
+            extension.as_ptr(),
+            ptr::null(),
+            ptr::null_mut(),
+            &mut size,
+        )
+    };
+    found == S_FALSE
 }
 
 /// Opens `file` with the program that Windows associates with its type, or
@@ -156,20 +198,41 @@ fn shell_execute(file: &str, parameters: Option<&str>) -> io::Result<()> {
 fn execute_function() -> Option<ExecuteFn> {
     static FUNCTION: OnceLock<Option<ExecuteFn>> = OnceLock::new();
     *FUNCTION.get_or_init(|| {
-        let name = wide("shell32.dll");
-        // SAFETY: the name is null-terminated, and the flag looks for the
-        // library, and the ones that it needs, only in System32.
-        let module =
-            unsafe { LoadLibraryExW(name.as_ptr(), ptr::null_mut(), LOAD_LIBRARY_SEARCH_SYSTEM32) };
-        if module.is_null() {
-            return None;
-        }
-        // The module is never freed: the function points into it.
-        // SAFETY: the module is loaded, and the name is null-terminated.
-        let function = unsafe { GetProcAddress(module, c"ShellExecuteExW".as_ptr().cast()) }?;
+        let function = load("shell32.dll", c"ShellExecuteExW")?;
         // SAFETY: shellapi.h declares ShellExecuteExW with this signature.
         Some(unsafe { mem::transmute::<unsafe extern "system" fn() -> isize, ExecuteFn>(function) })
     })
+}
+
+/// `AssocQueryStringW`, in `shlwapi.dll`, which meiga loads the first time
+/// that it opens a file. `None` if it cannot.
+fn assoc_function() -> Option<AssocFn> {
+    static FUNCTION: OnceLock<Option<AssocFn>> = OnceLock::new();
+    *FUNCTION.get_or_init(|| {
+        let function = load("shlwapi.dll", c"AssocQueryStringW")?;
+        // SAFETY: shlwapi.h declares AssocQueryStringW with this signature.
+        Some(unsafe { mem::transmute::<unsafe extern "system" fn() -> isize, AssocFn>(function) })
+    })
+}
+
+/// The function `name` of the library `library`, of System32, if Windows
+/// loads it. The library is never freed: the function points into it.
+fn load(library: &str, name: &CStr) -> Option<unsafe extern "system" fn() -> isize> {
+    let library = wide(library);
+    // SAFETY: the name is null-terminated, and the flag looks for the
+    // library, and the ones that it needs, only in System32.
+    let module = unsafe {
+        LoadLibraryExW(
+            library.as_ptr(),
+            ptr::null_mut(),
+            LOAD_LIBRARY_SEARCH_SYSTEM32,
+        )
+    };
+    if module.is_null() {
+        return None;
+    }
+    // SAFETY: the module is loaded, and the name is null-terminated.
+    unsafe { GetProcAddress(module, name.as_ptr().cast()) }
 }
 
 #[cfg(test)]
@@ -202,5 +265,15 @@ mod tests {
         let error = open_now(path, notepad.to_str().unwrap()).unwrap_err();
         assert_eq!(error.kind(), io::ErrorKind::NotFound);
         assert!(execute_function().is_some());
+    }
+
+    #[test]
+    fn a_type_has_a_program_only_if_windows_says_so() {
+        // Windows opens text with Notepad, and a type that no program knows,
+        // or no type, has none: not the dialog that asks for one.
+        assert!(has_program(r"C:\meiga\notes.txt"));
+        assert!(!has_program(r"C:\meiga\config.no-program-of-meiga"));
+        assert!(!has_program(r"C:\meiga\README"));
+        assert!(assoc_function().is_some());
     }
 }
