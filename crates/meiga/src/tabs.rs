@@ -1545,12 +1545,12 @@ impl Tabs {
 
     /// The program of a tab rang the bell at `now`, of the tab that is shown
     /// if `shown`: the window warns as `bell` of `config.toml` says, at most
-    /// once a second for all the tabs, as Windows Terminal (subphase 8.4):
-    /// with the sound of the errors of Windows, a flash of the terminal, if
-    /// the tab is shown, or the button of the window in the taskbar, which
-    /// flashes while the window is not the active one. A tab that is hidden
-    /// also tells it in the bar (ADR 0025). Returns whether a frame has to
-    /// show it: the flash.
+    /// once a second for all the tabs, as Windows Terminal does in each pane
+    /// (subphase 8.4): with the sound of the errors of Windows, a flash of
+    /// the terminal, if the tab is shown, or the button of the window in the
+    /// taskbar, which flashes while the window is not the active one. A tab
+    /// that is hidden also tells it in the bar (ADR 0025). Returns whether a
+    /// frame has to show it: the flash.
     fn ring(&mut self, window: &Window, shown: bool, now: Instant) -> bool {
         let bell = self.shells.bell();
         if bell == Bell::NONE
@@ -3147,6 +3147,11 @@ impl Tabs {
         }
         window.set_title(to.window_title());
         self.bar.shown();
+        // A bell that its program rang in the synchronized update that the
+        // view ended warns now (subphase 8.4).
+        if self.view.take_bell(now) {
+            self.ring(window, true, now);
+        }
         if let Some(from) = self.tabs.get_mut(switch.from) {
             // The view no longer ends the synchronized update that its
             // program may have open, and its reader gets the lower priority.
@@ -3457,6 +3462,12 @@ impl Scene for Tabs {
         now: Instant,
         damage: &mut dyn FnMut(Rect),
     ) -> Option<Instant> {
+        // A bell that the program of the tab that is shown rang in a
+        // synchronized update that ends now warns now, before the view draws
+        // its flash (subphase 8.4).
+        if self.view.take_bell(now) {
+            self.ring(window, true, now);
+        }
         let top = coordinate(self.bar.height());
         // What changes in the bar and in the terminal under the menu, all
         // inside it, is not drawn: it shows when the menu closes, which
@@ -3520,6 +3531,11 @@ impl Scene for Tabs {
     }
 
     fn update_hidden(&mut self, window: &Window, now: Instant) -> Option<Instant> {
+        // As in the frames: a bell in a synchronized update that ends now
+        // warns now, also in the taskbar.
+        if self.view.take_bell(now) {
+            self.ring(window, true, now);
+        }
         let shown = self.view.update_hidden(window, now);
         let hidden = self.end_hidden_syncs(window, now);
         // The title of the active tab goes to the window, which the taskbar
@@ -3996,7 +4012,13 @@ mod tests {
         assert!(tab.bell);
         assert!(tab.take_bell());
         assert!(!tab.take_bell());
-        // The next bell, with the indicator already there, also warns.
+        // The next bell within a second does not warn: its reader drops it.
+        feed(&tab, b"\x07");
+        tab.learn(Instant::now(), &mut answers);
+        assert!(!tab.take_bell());
+        // A second later, the next one, with the indicator already there,
+        // also warns.
+        lock(tab.shared.as_ref().unwrap()).let_a_second_pass();
         feed(&tab, b"\x07");
         tab.learn(Instant::now(), &mut answers);
         assert!(tab.take_bell());
@@ -4005,6 +4027,7 @@ mod tests {
         tab.learn(Instant::now(), &mut answers);
         assert!(!tab.take_bell());
         // Hidden again, the bell that it did not warn of yet stays.
+        lock(tab.shared.as_ref().unwrap()).let_a_second_pass();
         feed(&tab, b"\x07");
         tab.hide(Instant::now(), &mut answers);
         assert!(tab.take_bell());

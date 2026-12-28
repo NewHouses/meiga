@@ -27,8 +27,9 @@ use meiga_win::window::Waker;
 use crate::explorer::Cannot;
 
 /// The window warns of a bell at most once in this time, whatever the tabs
-/// that ring it, as Windows Terminal (`TerminalWarningBellInterval`); and the
-/// reader of a tab wakes it up for a bell at most once in it (subphase 8.4).
+/// that ring it, as Windows Terminal does in each pane
+/// (`TerminalWarningBellInterval`); and the reader of a tab drops the bells
+/// within it after the last one that it kept (subphase 8.4).
 pub const BELL_INTERVAL: Duration = Duration::from_secs(1);
 
 /// `ERROR_DIRECTORY`: the error of Windows when the folder where a program
@@ -68,19 +69,20 @@ impl AtPrompt {
 /// for the title and for the clipboard, until the window takes them; for
 /// the bell, until the tab is hidden again (ADR 0025), and, for how the
 /// bell warns, until the window takes it, and at most once in
-/// [`BELL_INTERVAL`] (subphase 8.4); and for a synchronized update, until
-/// the window knows when it ends. While the window is minimized, or the tab
-/// is hidden, the window does not copy the screen, so the output does not
-/// wake it up again, except to end a synchronized update in time, and for
-/// the title, which the tab bar shows for every tab (ADR 0020), and for the
-/// folder, which a tab shows while its program gives no title (ADR 0036).
-/// When a tab is hidden, the window forgets the screen and the bell, so the
-/// first output and the first bell after it wake it up, once: its tab tells
-/// them (ADR 0025). What a hidden tab copied to the clipboard waits until
-/// the tab is shown, and is dropped then (ADR 0019), also in a synchronized
-/// update that its program has not ended yet (ADR 0020). The end of the
-/// program, or the failure of a program that could not start, always wakes
-/// the window up, once (ADR 0024 and ADR 0028).
+/// [`BELL_INTERVAL`], which drops the bells in between (subphase 8.4); and
+/// for a synchronized update, until the window knows when it ends. While
+/// the window is minimized, or the tab is hidden, the window does not copy
+/// the screen, so the output does not wake it up again, except to end a
+/// synchronized update in time, and for the title, which the tab bar shows
+/// for every tab (ADR 0020), and for the folder, which a tab shows while
+/// its program gives no title (ADR 0036). When a tab is hidden, the window
+/// forgets the screen and the bell, so the first output and the first bell
+/// after it wake it up, once: its tab tells them (ADR 0025). What a hidden
+/// tab copied to the clipboard waits until the tab is shown, and is dropped
+/// then (ADR 0019), also in a synchronized update that its program has not
+/// ended yet (ADR 0020). The end of the program, or the failure of a
+/// program that could not start, always wakes the window up, once (ADR
+/// 0024 and ADR 0028).
 pub struct Shared {
     pub terminal: Terminal,
     /// The screen may have changed since the window last copied it or, for
@@ -96,13 +98,12 @@ pub struct Shared {
     /// The program rang the bell since its tab was last hidden, or since it
     /// started.
     pub bell_rang: bool,
-    /// The program rang the bell since the window last took it with
-    /// [`Shared::take_bell`]: the window warns as `bell` of `config.toml`
-    /// says, for each tab (subphase 8.4).
+    /// The program rang a bell that the window did not take yet with
+    /// [`Shared::take_bell`], and that it warns of as `bell` of
+    /// `config.toml` says, for each tab (subphase 8.4).
     rung: bool,
-    /// The reader woke the window up for a bell that the window did not
-    /// take yet, and when it last did (subphase 8.4).
-    bell_woken: bool,
+    /// When the last bell that the tab kept rang: the ones within
+    /// [`BELL_INTERVAL`] after it are dropped (subphase 8.4).
     bell_woke_at: Option<Instant>,
     /// Which tabs close when their program ends, as `close_on_exit` of
     /// `config.toml` says now (subphase 8.4).
@@ -185,7 +186,6 @@ impl Shared {
             clipboard_changed: false,
             bell_rang: false,
             rung: false,
-            bell_woken: false,
             bell_woke_at: None,
             close_on_exit: CloseOnExit::Graceful,
             sync_noted: false,
@@ -219,31 +219,39 @@ impl Shared {
     }
 
     /// Notes a bell at `now`, for the window to warn as `bell` of
-    /// `config.toml` says, and says whether it wakes the window up for it:
-    /// not while a wake-up for the last one is on its way, and at most once
-    /// in [`BELL_INTERVAL`], as the window warns at most once in it
-    /// (subphase 8.4). The window learns a bell that did not wake it up at
-    /// its next wake-up.
+    /// `config.toml` says, and says whether it wakes the window up for it.
+    /// A bell within [`BELL_INTERVAL`] after the last one that the tab kept
+    /// is dropped, as Windows Terminal drops the ones within a second after
+    /// the one that it warns of (subphase 8.4): no warning comes later. Nor
+    /// does a bell wake the window up while it did not take the last one
+    /// yet: it warns of them once.
     fn ring(&mut self, now: Instant) -> bool {
-        self.rung = true;
-        if self.bell_woken
+        if self.rung
             || self
                 .bell_woke_at
                 .is_some_and(|at| now.saturating_duration_since(at) < BELL_INTERVAL)
         {
             return false;
         }
-        self.bell_woken = true;
+        self.rung = true;
         self.bell_woke_at = Some(now);
         true
     }
 
-    /// Whether the program rang the bell since the window last took it
+    /// Whether the program rang a bell that the window did not take yet
     /// (subphase 8.4). From now on, its next bell wakes the window up again,
     /// once a second has passed since the last one did.
     pub fn take_bell(&mut self) -> bool {
-        self.bell_woken = false;
         mem::take(&mut self.rung)
+    }
+
+    /// As if a second had passed since the last bell that the tab kept: the
+    /// next one wakes the window up again.
+    #[cfg(test)]
+    pub fn let_a_second_pass(&mut self) {
+        self.bell_woke_at = self
+            .bell_woke_at
+            .and_then(|at| at.checked_sub(BELL_INTERVAL));
     }
 
     /// Ends the synchronized update that the program has open if its time is
@@ -463,7 +471,6 @@ impl Shared {
         self.clipboard_changed = false;
         self.bell_rang = false;
         self.rung = false;
-        self.bell_woken = false;
         self.bell_woke_at = None;
         self.sync_noted = false;
         self.exit = None;
@@ -1357,23 +1364,24 @@ mod tests {
         shared.bell_rang = true;
         let bell = shared.terminal.feed(b"\x07");
         assert!(shared.note_others(bell));
-        // Not again until the window takes it.
+        // Not again until the window takes it, which warns of both once.
         assert!(!shared.note_others(bell));
         assert!(shared.take_bell());
         assert!(!shared.take_bell());
-        // Nor within a second: the bell waits for the next wake-up, which
-        // takes it.
+        // Nor within a second: the bell is dropped, as in Windows Terminal,
+        // and the window does not learn it later.
         assert!(!shared.note_others(bell));
-        assert!(shared.take_bell());
-        // A second after the last wake-up, and not before, it wakes the
-        // window up again.
-        let at = shared.bell_woke_at.expect("the first bell woke it up");
-        assert!(!shared.ring(at + BELL_INTERVAL / 2));
-        assert!(shared.take_bell());
-        assert!(shared.ring(at + BELL_INTERVAL));
-        assert!(shared.take_bell());
-        shared.bell_woke_at = Instant::now().checked_sub(BELL_INTERVAL);
+        assert!(!shared.take_bell());
+        // A second after the last bell that it kept, it wakes the window up
+        // again.
+        shared.let_a_second_pass();
         assert!(shared.note_others(bell));
+        assert!(shared.take_bell());
+        // Just then, and not before.
+        let at = shared.bell_woke_at.expect("the bell woke it up");
+        assert!(!shared.ring(at + BELL_INTERVAL / 2));
+        assert!(!shared.take_bell());
+        assert!(shared.ring(at + BELL_INTERVAL));
         // Nor does the output wake it up for a bell that it did not ring.
         assert!(!shared.note_others(Changes::default()));
         // A new program starts without one, and its first bell wakes it up.

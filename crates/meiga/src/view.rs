@@ -981,6 +981,21 @@ impl TerminalView {
         .offset(grid_origin(self.dpi))
     }
 
+    /// Ends at `now` the synchronized update that the program left open, if
+    /// its time is up, as [`TerminalView::update`] does, and says whether
+    /// the program rang a bell that the window did not take yet, in that
+    /// update too: nothing wakes the window up for a bell that it learns as
+    /// it ends an update, which it warns of now (subphase 8.4).
+    pub fn take_bell(&mut self, now: Instant) -> bool {
+        let rang = {
+            let mut shared = lock(&self.shared);
+            shared.end_late_sync(now, &mut self.answers);
+            shared.take_bell()
+        };
+        self.send();
+        rang
+    }
+
     /// Brings the view up to date before a frame, at `now`, in `window`:
     /// gives `damage` the areas that changed, from its top-left corner, or
     /// [`frames::ALL`] when all of it did. Returns when it has to be brought
