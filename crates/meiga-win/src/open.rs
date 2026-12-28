@@ -122,7 +122,9 @@ fn open_now(path: &str, notepad: &str) -> io::Result<()> {
 }
 
 /// Whether Windows associates a program with the type of the file at
-/// `path`, its extension.
+/// `path`, its extension. The thread takes COM while it asks: without it,
+/// Windows cannot read the name of a program in its executable, the first
+/// time, before it keeps it, and says that the type has none.
 fn has_program(path: &str) -> bool {
     let Some(extension) = Path::new(path).extension().and_then(|text| text.to_str()) else {
         return false;
@@ -132,20 +134,36 @@ fn has_program(path: &str) -> bool {
     };
     let extension = wide(&format!(".{extension}"));
     let mut size = 0;
-    // SAFETY: the function is AssocQueryStringW, the extension is
-    // null-terminated, and without a buffer it only writes the size of the
-    // name in `size`.
-    let found = unsafe {
-        query(
-            ASSOCF_INIT_IGNOREUNKNOWN,
-            ASSOCSTR_FRIENDLYAPPNAME,
-            extension.as_ptr(),
-            ptr::null(),
-            ptr::null_mut(),
-            &mut size,
-        )
-    };
+    let found = with_com(|| {
+        // SAFETY: the function is AssocQueryStringW, the extension is
+        // null-terminated, and without a buffer it only writes the size of
+        // the name in `size`.
+        unsafe {
+            query(
+                ASSOCF_INIT_IGNOREUNKNOWN,
+                ASSOCSTR_FRIENDLYAPPNAME,
+                extension.as_ptr(),
+                ptr::null(),
+                ptr::null_mut(),
+                &mut size,
+            )
+        }
+    });
     found == S_FALSE
+}
+
+/// Does `work` with COM on this thread, in the apartment of [`COINIT`], and
+/// then gives COM back, if it took it: each call leaves COM as it found it.
+fn with_com<T>(work: impl FnOnce() -> T) -> T {
+    // SAFETY: the reserved parameter is null, as it has to be.
+    let com = unsafe { CoInitializeEx(ptr::null(), COINIT) };
+    let done = work();
+    if com >= 0 {
+        // SAFETY: CoInitializeEx succeeded on this thread, S_OK or S_FALSE,
+        // and each success has its CoUninitialize.
+        unsafe { CoUninitialize() };
+    }
+    done
 }
 
 /// Opens `file` with the program that Windows associates with its type, or
@@ -155,9 +173,6 @@ fn shell_execute(file: &str, parameters: Option<&str>) -> io::Result<()> {
     let execute = execute_function().ok_or_else(|| {
         io::Error::new(io::ErrorKind::NotFound, "shell32.dll could not be loaded")
     })?;
-    // SAFETY: the reserved parameter is null, as it has to be. The thread is
-    // a new one, without COM yet.
-    let com = unsafe { CoInitializeEx(ptr::null(), COINIT) };
     let file = wide(file);
     let parameters = parameters.map(wide);
     let mut info = ExecuteInfo {
@@ -180,17 +195,15 @@ fn shell_execute(file: &str, parameters: Option<&str>) -> io::Result<()> {
         icon: ptr::null_mut(),
         process: ptr::null_mut(),
     };
-    // SAFETY: the function is ShellExecuteExW, and `info` is a valid
-    // SHELLEXECUTEINFOW for it, whose strings outlive the call.
-    let started = unsafe { execute(&mut info) } != 0;
-    // Before COM goes, which may change it.
-    let error = (!started).then(io::Error::last_os_error);
-    if com >= 0 {
-        // SAFETY: CoInitializeEx succeeded on this thread, S_OK or S_FALSE,
-        // and each success has its CoUninitialize.
-        unsafe { CoUninitialize() };
-    }
-    error.map_or(Ok(()), Err)
+    with_com(|| {
+        // SAFETY: the function is ShellExecuteExW, and `info` is a valid
+        // SHELLEXECUTEINFOW for it, whose strings outlive the call.
+        let started = unsafe { execute(&mut info) } != 0;
+        // Before COM goes, which may change it.
+        (!started)
+            .then(io::Error::last_os_error)
+            .map_or(Ok(()), Err)
+    })
 }
 
 /// `ShellExecuteExW`, in `shell32.dll`, which meiga loads the first time
@@ -283,7 +296,9 @@ mod tests {
     #[test]
     fn a_type_has_a_program_only_if_windows_says_so() {
         // Windows opens text with Notepad, and a type that no program knows,
-        // or no type, has none: not the dialog that asks for one.
+        // or no type, has none: not the dialog that asks for one. On a new
+        // Windows, which has not kept the name of Notepad yet, as on the
+        // CI, it says that text has a program only with COM.
         assert!(has_program(r"C:\meiga\notes.txt"));
         assert!(!has_program(r"C:\meiga\config.no-program-of-meiga"));
         assert!(!has_program(r"C:\meiga\README"));
