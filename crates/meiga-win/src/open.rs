@@ -1,0 +1,206 @@
+//! Opening a file with the program that Windows associates with its type, as
+//! the Explorer does, or else with Notepad (subphase 8.4): `config.toml`,
+//! which the menu of the profiles opens.
+//!
+//! `ShellExecuteExW` is in `shell32.dll`, which meiga loads only the first
+//! time, as `SHAppBarMessage` (`window.rs`): `meiga.exe` keeps its nine DLLs.
+//! Finding the program, which can be a COM server, and starting it can take a
+//! while, so it goes on a thread of its own, with COM, as Windows asks, and
+//! the window does not wait. Windows does not ask which program opens a type
+//! that has none (`SEE_MASK_FLAG_NO_UI`): Notepad opens the file then.
+
+use std::ffi::c_void;
+use std::sync::OnceLock;
+use std::{io, mem, ptr, thread};
+
+use windows_sys::Win32::Foundation::HWND;
+use windows_sys::Win32::System::LibraryLoader::{
+    GetProcAddress, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW,
+};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    MB_ICONWARNING, MB_OK, MB_SETFOREGROUND, MessageBoxW, SW_SHOWNORMAL,
+};
+
+use crate::wide;
+
+// COM for the thread, from ole32.dll, which meiga.exe already imports. Not
+// from the feature Win32_System_Com of windows-sys: it declares the
+// functions of COM that the crate windows uses, as
+// CoCreateFreeThreadedMarshaler, from combase.dll, and the linker would take
+// them from there, a tenth DLL.
+#[link(name = "ole32.dll", kind = "raw-dylib", modifiers = "+verbatim")]
+unsafe extern "system" {
+    fn CoInitializeEx(reserved: *const c_void, init: u32) -> i32;
+    fn CoUninitialize();
+}
+
+/// The apartment of the thread, `COINIT_APARTMENTTHREADED`, without the
+/// old DDE of OLE 1, `COINIT_DISABLE_OLE1DDE`, as `ShellExecuteExW` asks.
+const COINIT: u32 = 0x2 | 0x4;
+
+/// `SHELLEXECUTEINFOW`, of `shellapi.h`: meiga fills in the size, the
+/// flags, the file and how its window shows, and the rest is zero.
+#[repr(C)]
+struct ExecuteInfo {
+    size: u32,
+    mask: u32,
+    window: HWND,
+    verb: *const u16,
+    file: *const u16,
+    parameters: *const u16,
+    directory: *const u16,
+    show: i32,
+    instance: *mut c_void,
+    id_list: *mut c_void,
+    class: *const u16,
+    class_key: *mut c_void,
+    hot_key: u32,
+    icon: *mut c_void,
+    process: *mut c_void,
+}
+
+/// `ShellExecuteExW`.
+type ExecuteFn = unsafe extern "system" fn(*mut ExecuteInfo) -> i32;
+
+/// The flags of `ShellExecuteExW`: wait until the program starts, also
+/// through DDE, before the thread goes; and never ask the user which
+/// program opens a type, nor show an error.
+const SEE_MASK_NOASYNC: u32 = 0x100;
+const SEE_MASK_FLAG_NO_UI: u32 = 0x400;
+
+/// Opens the file at `path` with the program that Windows associates with
+/// its type, or else with `notepad`, the path of Notepad, on a thread of its
+/// own: it returns at once. If neither can, a message box with `title`
+/// tells why. Returns an error if Windows cannot start the thread.
+pub fn open(path: &str, notepad: &str, title: &str) -> io::Result<()> {
+    let (path, notepad, title) = (path.to_owned(), notepad.to_owned(), title.to_owned());
+    thread::Builder::new()
+        .name("meiga open".to_owned())
+        .spawn(move || {
+            if let Err(error) = open_now(&path, &notepad) {
+                let text = wide(&format!("meiga could not open {path}:\n\n{error}"));
+                let title = wide(&title);
+                // SAFETY: both strings are null-terminated and outlive the
+                // call. Without an owner, the box comes to the front itself.
+                unsafe {
+                    MessageBoxW(
+                        ptr::null_mut(),
+                        text.as_ptr(),
+                        title.as_ptr(),
+                        MB_OK | MB_ICONWARNING | MB_SETFOREGROUND,
+                    )
+                };
+            }
+        })
+        .map(drop)
+}
+
+/// Opens the file at `path`, as [`open`] does, on this thread, and waits
+/// until its program starts. Returns why Notepad could not open it, when
+/// the program of its type could not either.
+fn open_now(path: &str, notepad: &str) -> io::Result<()> {
+    if shell_execute(path, None).is_ok() {
+        return Ok(());
+    }
+    // A path of Windows has no quotes.
+    shell_execute(notepad, Some(&format!("\"{path}\"")))
+}
+
+/// Opens `file` with the program that Windows associates with its type, or
+/// runs it, if it is a program, with `parameters`, on this thread, which
+/// takes COM for it while it waits. Returns why it could not.
+fn shell_execute(file: &str, parameters: Option<&str>) -> io::Result<()> {
+    let execute = execute_function().ok_or_else(|| {
+        io::Error::new(io::ErrorKind::NotFound, "shell32.dll could not be loaded")
+    })?;
+    // SAFETY: the reserved parameter is null, as it has to be. The thread is
+    // a new one, without COM yet.
+    let com = unsafe { CoInitializeEx(ptr::null(), COINIT) };
+    let file = wide(file);
+    let parameters = parameters.map(wide);
+    let mut info = ExecuteInfo {
+        size: mem::size_of::<ExecuteInfo>() as u32,
+        mask: SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI,
+        window: ptr::null_mut(),
+        // The default verb, as a double click in the Explorer.
+        verb: ptr::null(),
+        file: file.as_ptr(),
+        parameters: parameters
+            .as_ref()
+            .map_or(ptr::null(), |text| text.as_ptr()),
+        directory: ptr::null(),
+        show: SW_SHOWNORMAL,
+        instance: ptr::null_mut(),
+        id_list: ptr::null_mut(),
+        class: ptr::null(),
+        class_key: ptr::null_mut(),
+        hot_key: 0,
+        icon: ptr::null_mut(),
+        process: ptr::null_mut(),
+    };
+    // SAFETY: the function is ShellExecuteExW, and `info` is a valid
+    // SHELLEXECUTEINFOW for it, whose strings outlive the call.
+    let started = unsafe { execute(&mut info) } != 0;
+    // Before COM goes, which may change it.
+    let error = (!started).then(io::Error::last_os_error);
+    if com >= 0 {
+        // SAFETY: CoInitializeEx succeeded on this thread, S_OK or S_FALSE,
+        // and each success has its CoUninitialize.
+        unsafe { CoUninitialize() };
+    }
+    error.map_or(Ok(()), Err)
+}
+
+/// `ShellExecuteExW`, in `shell32.dll`, which meiga loads the first time
+/// that it opens a file. `None` if it cannot.
+fn execute_function() -> Option<ExecuteFn> {
+    static FUNCTION: OnceLock<Option<ExecuteFn>> = OnceLock::new();
+    *FUNCTION.get_or_init(|| {
+        let name = wide("shell32.dll");
+        // SAFETY: the name is null-terminated, and the flag looks for the
+        // library, and the ones that it needs, only in System32.
+        let module =
+            unsafe { LoadLibraryExW(name.as_ptr(), ptr::null_mut(), LOAD_LIBRARY_SEARCH_SYSTEM32) };
+        if module.is_null() {
+            return None;
+        }
+        // The module is never freed: the function points into it.
+        // SAFETY: the module is loaded, and the name is null-terminated.
+        let function = unsafe { GetProcAddress(module, c"ShellExecuteExW".as_ptr().cast()) }?;
+        // SAFETY: shellapi.h declares ShellExecuteExW with this signature.
+        Some(unsafe { mem::transmute::<unsafe extern "system" fn() -> isize, ExecuteFn>(function) })
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use std::mem::offset_of;
+
+    use super::*;
+
+    #[test]
+    fn the_information_of_shell_execute_has_the_layout_of_windows() {
+        // SHELLEXECUTEINFOW in x64: the pointers on boundaries of 8 bytes.
+        assert_eq!(mem::size_of::<ExecuteInfo>(), 112);
+        assert_eq!(offset_of!(ExecuteInfo, window), 8);
+        assert_eq!(offset_of!(ExecuteInfo, show), 48);
+        assert_eq!(offset_of!(ExecuteInfo, instance), 56);
+        assert_eq!(offset_of!(ExecuteInfo, hot_key), 88);
+        assert_eq!(offset_of!(ExecuteInfo, process), 104);
+    }
+
+    #[test]
+    fn a_file_that_nothing_can_open_says_why() {
+        let folder = std::env::temp_dir().join(format!("meiga-open-{}", std::process::id()));
+        let missing = folder.join("config.toml");
+        let path = missing.to_str().unwrap();
+        // Neither the program of its type, which does not ask the user
+        // anything, nor a Notepad that is not there.
+        let error = shell_execute(path, None).unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::NotFound);
+        let notepad = folder.join("notepad.exe");
+        let error = open_now(path, notepad.to_str().unwrap()).unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::NotFound);
+        assert!(execute_function().is_some());
+    }
+}

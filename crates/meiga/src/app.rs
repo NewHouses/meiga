@@ -156,16 +156,11 @@ impl App {
             None => {
                 let Start {
                     shells,
-                    report: problems,
+                    report: mut problems,
                     file,
                     session,
                     trouble,
                 } = start.unwrap_or_else(Start::load);
-                // One message box with both, the configuration first.
-                report = match (problems.map(|problems| problems.text()), trouble) {
-                    (Some(problems), Some(trouble)) => Some(format!("{problems}\n\n{trouble}")),
-                    (problems, trouble) => problems.or(trouble),
-                };
                 // With groups and without a program, the default profile, as
                 // without a session, where it is the first tab.
                 let first = options
@@ -174,8 +169,20 @@ impl App {
                     .map(|command| shells.command_line(command))
                     .or_else(|| (!options.groups.is_empty()).then(|| shells.default_launch()));
                 let saver = Saver::new(file);
-                let mut tabs = Tabs::new(window, session.as_ref(), first, shells, saver)?;
+                let mut tabs = Tabs::new(
+                    window,
+                    session.as_ref(),
+                    first,
+                    shells,
+                    saver,
+                    &mut problems,
+                )?;
                 tabs.open_groups(window, &options.groups);
+                // One message box with both, the configuration first.
+                report = match (problems.map(|problems| problems.text()), trouble) {
+                    (Some(problems), Some(trouble)) => Some(format!("{problems}\n\n{trouble}")),
+                    (problems, trouble) => problems.or(trouble),
+                };
                 Content::Terminal(Box::new(tabs))
             }
         };
@@ -358,8 +365,24 @@ impl Handler for App {
             }
             Event::Focus { focused } => {
                 if let Content::Terminal(tabs) = &mut self.content {
-                    tabs.focus(window, focused, Instant::now());
+                    let now = Instant::now();
+                    let report = tabs.focus(window, focused, now);
+                    // A session that meiga saves from now on saves after
+                    // this change (subphase 8.4).
+                    if let Some(due) = tabs.may_have_changed(now) {
+                        self.frames.wake_at(window, due, &mut self.content)?;
+                    }
                     self.frames.changed(window, &mut self.content)?;
+                    // The problems of the configuration that meiga read
+                    // again, in front of the window, as when it starts.
+                    if let Some(report) = report {
+                        window.alert(TITLE, &report);
+                        let closed = Response {
+                            dialog: true,
+                            ..Response::default()
+                        };
+                        self.respond(window, closed)?;
+                    }
                 }
             }
             Event::Key(key) => {

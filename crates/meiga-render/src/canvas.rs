@@ -389,6 +389,25 @@ impl<'a> Canvas<'a> {
         }
     }
 
+    /// Takes every pixel of `rect` `amount` of the way, out of 255, from the
+    /// colour that it has to `color`: a veil over what is drawn there, as
+    /// the flash of the bell (subphase 8.4).
+    pub fn tint(&mut self, rect: Rect, color: Rgb, amount: u8) {
+        let area = rect.intersection(self.clip);
+        if area.is_empty() || amount == 0 {
+            return;
+        }
+        // The clip is inside the canvas, so the coordinates are not negative.
+        let (left, right) = (area.left as usize, area.right as usize);
+        for y in area.top as usize..area.bottom as usize {
+            let row = y * self.stride;
+            for value in &mut self.pixels[row + left..row + right] {
+                let below = Rgb::new((*value >> 16) as u8, (*value >> 8) as u8, *value as u8);
+                *value = pixel(below.mix(color, amount));
+            }
+        }
+    }
+
     /// Fills `rect` with `color`, with its corners rounded to `radius`
     /// pixels, or to half of its shorter side, if that is less. The pixels
     /// on the edge of each corner mix `color` with `background`, which they
@@ -664,6 +683,30 @@ mod tests {
         assert_eq!(canvas.get(2, 2), Some(0));
         assert_eq!(canvas.get(0, 0), Some(0));
         assert_eq!(pixels.iter().filter(|&&p| p != 0).count(), 12);
+    }
+
+    #[test]
+    fn a_tint_veils_what_is_in_its_rectangle_inside_the_clip() {
+        let mut pixels = [0; 6 * 4];
+        let mut canvas = Canvas::new(&mut pixels, Size::new(4, 4), 6).unwrap();
+        canvas.fill(Rect::new(0, 0, 4, 2), RED);
+        let mut clipped = canvas.clipped(Rect::new(0, 1, 4, 4));
+        clipped.tint(Rect::new(-1, 0, 3, 10), BLUE, 51);
+        // A fifth of the way to blue, below the clip and left of its right
+        // side.
+        assert_eq!(canvas.get(0, 0), Some(pixel(RED)));
+        assert_eq!(canvas.get(1, 1), Some(pixel(RED.mix(BLUE, 51))));
+        assert_eq!(
+            canvas.get(2, 3),
+            Some(pixel(Rgb::new(0, 0, 0).mix(BLUE, 51)))
+        );
+        assert_eq!(canvas.get(3, 1), Some(pixel(RED)));
+        // The pixels after each row belong to nobody.
+        assert_eq!(pixels[6 + 4..6 + 6], [0, 0]);
+        // Nothing of the way is nothing.
+        let mut canvas = Canvas::new(&mut pixels, Size::new(4, 4), 6).unwrap();
+        canvas.tint(Rect::new(0, 0, 4, 4), BLUE, 0);
+        assert_eq!(canvas.get(0, 0), Some(pixel(RED)));
     }
 
     #[test]

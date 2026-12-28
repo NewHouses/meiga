@@ -122,7 +122,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use meiga_core::color::Palette;
-use meiga_core::config::Appearance;
+use meiga_core::config::{Appearance, Bell, CloseOnExit, Problem};
 use meiga_core::explorer::path::THIS_PC;
 use meiga_core::geometry::{GridSize, Point, Rect, Size};
 use meiga_core::input::{ControlKeys, KeyEncoder, KeyEvent};
@@ -151,12 +151,12 @@ use crate::menu::MenuView;
 use crate::mouse::Response;
 use crate::options::GroupOption;
 use crate::rename::{Done, Edit, Editor, Owner, Place, Settings};
-use crate::saver::Saver;
+use crate::saver::{Saver, SessionFile};
 use crate::scrollbar::ScrollBar;
-use crate::session::{self, AtPrompt, Exit, NewFolder, Shared, lock};
-use crate::shells::Shells;
+use crate::session::{self, AtPrompt, End, NewFolder, Shared, lock};
+use crate::shells::{Reload, Report, Shells};
 use crate::tabbar::{Edited, Frame, Indicator, Label, TabBar, group_color};
-use crate::view::{self, FONT_FAMILIES, FONT_POINTS, TabTerminal, TerminalView};
+use crate::view::{self, FontChoice, TabTerminal, TerminalView};
 
 /// Alt: when it goes up, it brings the character of the code typed with it
 /// on the numeric keypad.
@@ -174,6 +174,10 @@ const SCAN_C: u16 = 0x2e;
 /// How long the command that takes a shell to a folder waits for the new
 /// prompt that Ctrl+C brings (subphase 5.5).
 const NEW_PROMPT: Duration = Duration::from_secs(2);
+
+/// The bell warns at most once in this time, whatever the tabs that ring
+/// it, as in Windows Terminal (`TerminalWarningBellInterval`).
+const BELL_INTERVAL: Duration = Duration::from_secs(1);
 
 /// What a shortcut, a click on the tab bar, or an item of a menu asks for
 /// the tabs.
@@ -291,6 +295,9 @@ pub enum TabAction {
     /// Open the explorer in the folder of the tab that is shown, or close
     /// it: its shortcut, or its button on the tab bar (subphase 5.2).
     Explorer,
+    /// Open `config.toml`, creating it first with an example if it is not
+    /// there: its shortcut, or the menu of the profiles (subphase 8.4).
+    OpenConfig,
     /// Minimize the window: its button on the tab bar (ADR 0027).
     Minimize,
     /// Maximize the window or, if it is maximized, restore it: its button
@@ -303,12 +310,14 @@ pub enum TabAction {
 }
 
 /// What the terminal of a tab that starts gets: its grid, the size of its
-/// cells in pixels, and the colours of the theme of the window.
+/// cells in pixels, the colours of the theme of the window, and which ends
+/// of its program close the tab.
 #[derive(Clone, Copy)]
 struct NewTerminal<'a> {
     grid: GridSize,
     cell: Size,
     palette: &'a Palette,
+    close_on_exit: CloseOnExit,
 }
 
 /// A tab: the terminal of its session, the session, and what the bar shows
@@ -363,15 +372,19 @@ struct Tab {
     /// The name that the user gave it, which the tab and the window show
     /// instead of the titles of its program, while it has one (ADR 0031).
     name: Option<String>,
-    /// How its program ended, if the window learned it while the tab was
-    /// hidden, and did not act on it yet: the wake-up of the end, which
-    /// always comes after it, does.
-    exit: Option<Exit>,
+    /// How its program ended, and whether that closes it, if the window
+    /// learned it while the tab was hidden, and did not act on it yet: the
+    /// wake-up of the end, which always comes after it, does.
+    exit: Option<End>,
     /// While the tab is hidden, its program wrote something, or rang the
     /// bell, since it was hidden: its tab tells it until it is shown (ADR
     /// 0025).
     activity: bool,
     bell: bool,
+    /// Its program rang the bell since the window last warned of it, as
+    /// `bell` of `config.toml` says (subphase 8.4): the window learned it,
+    /// and warns once it can.
+    rang: bool,
 }
 
 impl Tab {
@@ -395,6 +408,7 @@ impl Tab {
             exit: None,
             activity: false,
             bell: false,
+            rang: false,
         }
     }
 
@@ -467,11 +481,14 @@ impl Tab {
             grid,
             cell,
             palette,
+            close_on_exit,
         } = new;
         let mut terminal = Terminal::new(grid);
         terminal.set_cell_size(cell);
         terminal.set_theme(palette.clone());
-        self.shared = Some(Arc::new(Mutex::new(Shared::new(terminal))));
+        let mut shared = Shared::new(terminal);
+        shared.close_on_exit = close_on_exit;
+        self.shared = Some(Arc::new(Mutex::new(shared)));
         self.linux_start = linux_start(&self.launch, here);
         let launch = here.cloned().unwrap_or_else(|| self.launch.clone());
         self.run(&launch, environment, grid, waker, id);
@@ -752,16 +769,35 @@ impl Tab {
         }
     }
 
+    /// Its terminal, if it started, takes the colours of `palette`, which
+    /// keep the ones that its program changed, and its program, when it
+    /// ends, closes it as `close_on_exit` says: `config.toml` changed
+    /// (subphase 8.4).
+    fn configure(&self, palette: &Palette, close_on_exit: CloseOnExit) {
+        if let Some(shared) = &self.shared {
+            let mut shared = lock(shared);
+            shared.terminal.set_theme(palette.clone());
+            shared.close_on_exit = close_on_exit;
+        }
+    }
+
+    /// Whether its program rang the bell since the window last warned of it,
+    /// as far as the window learned: from now on, it did not.
+    const fn take_bell(&mut self) -> bool {
+        mem::replace(&mut self.rang, false)
+    }
+
     /// While the tab is hidden: learns at `now` when the synchronized update
     /// that its program has open ends, and ends it if its time is up, with
     /// the answers to the program, which `answers` holds meanwhile, whether
     /// its program gave another title, or its shell another folder, which
     /// the next frame takes, whether it ended, which its wake-up acts on,
     /// and whether it wrote something or rang the bell, which its tab
-    /// tells. What it copied to the clipboard waits until it is shown, when
-    /// it is dropped. Its reader keeps the lower priority of a hidden tab,
-    /// except while the window holds the lock. Returns whether the
-    /// indicator of the tab changed.
+    /// tells, and the window warns of ([`Tab::take_bell`]). What it copied
+    /// to the clipboard waits until it is shown, when it is dropped. Its
+    /// reader keeps the lower priority of a hidden tab, except while the
+    /// window holds the lock. Returns whether the indicator of the tab
+    /// changed.
     fn learn(&mut self, now: Instant, answers: &mut Vec<u8>) -> bool {
         self.learn_since(now, answers, false)
     }
@@ -795,6 +831,7 @@ impl Tab {
             if let Some(exit) = shared.take_exit() {
                 self.exit = Some(exit);
             }
+            self.rang |= shared.take_bell();
             if hiding {
                 shared.screen_changed = false;
                 shared.bell_rang = false;
@@ -1043,6 +1080,8 @@ pub struct Tabs {
     closing: bool,
     /// What saves the session in `session.toml` (ADR 0049).
     saver: Saver,
+    /// When the window last warned of a bell (subphase 8.4).
+    rang_at: Option<Instant>,
 }
 
 impl Tabs {
@@ -1054,22 +1093,31 @@ impl Tabs {
     /// one, or else the active tab of the session, which starts now. Without
     /// `session`, or without its tabs, a tab that runs `first`, or else the
     /// default profile. New tabs run the profiles of `shells`, and `saver`
-    /// saves the session.
+    /// saves the session. A font of the configuration that is not installed
+    /// goes to `report`, the problems of the configuration, which the window
+    /// tells once it is on the screen.
     pub fn new(
         window: &Window,
         session: Option<&Session>,
         first: Option<Launch>,
         shells: Shells,
         saver: Saver,
+        report: &mut Option<Report>,
     ) -> Result<Self, HandlerError> {
         let fonts = FontSystem::new()?;
         let dpi = window.dpi();
-        // The look that the configuration says (ADR 0054).
+        // The look that the configuration says (ADR 0054 and ADR 0055).
         let appearance = shells.appearance().clone();
         let ui = appearance.theme.ui;
         let blending = blending(&appearance);
-        let mut font = Font::new(&fonts, &FONT_FAMILIES, f32::from(FONT_POINTS), dpi)?;
+        let choice = font_choice(&appearance);
+        let mut font = Font::new(&fonts, &choice.families(), f32::from(choice.size), dpi)?;
         font.set_blending(blending);
+        font.set_builtin_glyphs(appearance.builtin_glyphs);
+        if let Some(problem) = font_problem(&appearance, font.family()) {
+            *report = shells.with_problem(report.take(), problem);
+        }
+        frames::set_max_fps(shells.max_fps());
         let cell = font.cell();
         let client = window.client_size()?;
         let mut bar = TabBar::new(&fonts, dpi, client.width, 1, frame(window, dpi))?;
@@ -1086,6 +1134,7 @@ impl Tabs {
             grid: view::grid_size(area, cell, ScrollBar::width_at(dpi), view::margin_at(dpi)),
             cell,
             palette: &appearance.theme.palette,
+            close_on_exit: shells.close_on_exit(),
         };
         let waker = window.waker();
         let environment = shells.environment();
@@ -1132,7 +1181,7 @@ impl Tabs {
         }
         let shortcuts = shells.shortcuts();
         bar.set_shortcuts(&shortcuts);
-        let mut view = TerminalView::new(terminal, fonts, font, dpi, area, shortcuts);
+        let mut view = TerminalView::new(terminal, fonts, font, choice, dpi, area, shortcuts);
         view.set_ui(ui);
         let theme = &appearance.theme;
         view.set_gradient(
@@ -1163,6 +1212,7 @@ impl Tabs {
             answers: Vec::new(),
             closing: false,
             saver,
+            rang_at: None,
         };
         tabs.title_bar(window);
         Ok(tabs)
@@ -1363,8 +1413,12 @@ impl Tabs {
     /// button before its tooltip shows, the explorer how far the wheel
     /// scrolls, the editing and the explorer how their caret blinks, and
     /// the menus how long the pointer waits on an item before its submenu
-    /// opens or closes (ADR 0046), which can change while meiga runs.
-    pub fn focus(&mut self, window: &Window, focused: bool, now: Instant) {
+    /// opens or closes (ADR 0046), which can change while meiga runs; and
+    /// meiga reads `config.toml` again, if it changed (subphase 8.4).
+    /// Returns the text of the problems of the configuration that it read
+    /// then, if it has any, which a message box tells.
+    pub fn focus(&mut self, window: &Window, focused: bool, now: Instant) -> Option<String> {
+        let mut report = None;
         if !focused {
             self.close_menu(window);
         } else if !self.focused {
@@ -1381,6 +1435,7 @@ impl Tabs {
                 mouse,
                 caret: window::caret_settings(),
             });
+            report = self.reload();
         }
         self.focused = focused;
         if let Some(editor) = &mut self.editor {
@@ -1389,6 +1444,150 @@ impl Tabs {
         self.explorer.focus(focused, now);
         self.bar.set_focused(focused);
         self.view.focus(focused, now);
+        report.map(|report| report.text())
+    }
+
+    /// Reads `config.toml` again, if it changed since meiga last read it,
+    /// and takes what it says at once, in all the tabs (subphase 8.4): the
+    /// theme, its gradient, how the text mixes with its background, the
+    /// font, the characters that meiga draws itself, the shortcuts, the
+    /// frames per second, how the bell warns, which ends close the tabs,
+    /// the folders that the search of the explorer skips, and whether meiga
+    /// saves the session. The running programs keep their profile and their
+    /// shell integration; the new tabs run the profiles of the file. Returns
+    /// the problems of the file, if it has any: also when meiga could not
+    /// read it, and keeps the configuration that it had.
+    fn reload(&mut self) -> Option<Report> {
+        let before = self.shells.appearance().clone();
+        let saved = self.shells.session();
+        match self.shells.reload() {
+            Reload::Unchanged => None,
+            Reload::Ignored(report) => Some(report),
+            Reload::Changed(report) => {
+                let report = self.take_appearance(&before, report);
+                self.take_session(saved);
+                let shortcuts = self.shells.shortcuts();
+                self.bar.set_shortcuts(&shortcuts);
+                self.view.set_shortcuts(shortcuts);
+                frames::set_max_fps(self.shells.max_fps());
+                self.explorer.set_ignored(self.shells.ignored());
+                // The bar, and the terminal, with the colours of the theme.
+                self.view.redraw();
+                report
+            }
+        }
+    }
+
+    /// Takes the look of the configuration, which was `before`, in the bar,
+    /// the menus, the explorer, the view and the terminals of all the tabs,
+    /// which keep the colours that their programs changed; and the ends that
+    /// close the tabs. Returns `report`, the problems of the configuration,
+    /// with a font that is not installed.
+    fn take_appearance(&mut self, before: &Appearance, report: Option<Report>) -> Option<Report> {
+        let appearance = self.shells.appearance().clone();
+        let theme = &appearance.theme;
+        let ui = theme.ui;
+        self.bar.set_ui(ui);
+        self.menu.set_ui(ui);
+        self.view.set_ui(ui);
+        self.explorer.set_ui(ui);
+        let blending = blending(&appearance);
+        self.bar.set_blending(blending);
+        self.view.set_blending(blending);
+        self.view.set_builtin_glyphs(appearance.builtin_glyphs);
+        self.view.set_gradient(
+            appearance
+                .gradient
+                .then_some((theme.gradient, theme.palette.background)),
+        );
+        let close_on_exit = self.shells.close_on_exit();
+        for (_, tab) in self.tabs.contents_mut() {
+            tab.configure(&theme.palette, close_on_exit);
+        }
+        // Another font, or the same one that was not installed, which may
+        // be now: DirectWrite looks for the fonts installed meanwhile.
+        let choice = font_choice(&appearance);
+        let missing = font_problem(before, self.view.family()).is_some();
+        if (choice != font_choice(before) || missing)
+            && let Ok(fonts) = FontSystem::with_new_fonts()
+        {
+            self.view.set_font(fonts, choice);
+        }
+        match font_problem(&appearance, self.view.family()) {
+            Some(problem) => self.shells.with_problem(report, problem),
+            None => report,
+        }
+    }
+
+    /// Saves the session from now on, or stops, if `session` in
+    /// `config.toml` changed from `saved`, whether meiga saved it (ADR
+    /// 0050): it takes `session.toml` if no other meiga keeps it, without
+    /// restoring it, and saves after the next change; or it lets the file
+    /// go, as it is, after the last save.
+    fn take_session(&mut self, saved: bool) {
+        match (saved, self.shells.session()) {
+            (false, true) => {
+                let file = SessionFile::take(self.shells.local_data().as_deref());
+                self.saver.set_file(file);
+            }
+            (true, false) => self.saver.set_file(None),
+            _ => {}
+        }
+    }
+
+    /// The program of a tab rang the bell at `now`, of the tab that is shown
+    /// if `shown`: the window warns as `bell` of `config.toml` says, at most
+    /// once a second for all the tabs, as Windows Terminal (subphase 8.4):
+    /// with the sound of the errors of Windows, a flash of the terminal, if
+    /// the tab is shown, or the button of the window in the taskbar, which
+    /// flashes while the window is not the active one. A tab that is hidden
+    /// also tells it in the bar (ADR 0025). Returns whether a frame has to
+    /// show it: the flash.
+    fn ring(&mut self, window: &Window, shown: bool, now: Instant) -> bool {
+        let bell = self.shells.bell();
+        if bell == Bell::NONE
+            || self
+                .rang_at
+                .is_some_and(|at| now.saturating_duration_since(at) < BELL_INTERVAL)
+        {
+            return false;
+        }
+        self.rang_at = Some(now);
+        if bell.audible {
+            window::beep();
+        }
+        if bell.taskbar {
+            window.flash_taskbar();
+        }
+        let flash = bell.window && shown;
+        if flash {
+            self.view.flash(now);
+        }
+        flash
+    }
+
+    /// Opens `config.toml` with the program that Windows associates with
+    /// `.toml`, or else with Notepad, after creating it with its folder, if
+    /// it is not there, with the example of meiga (subphase 8.4): when its
+    /// window gets the focus back, meiga reads it again. Returns whether a
+    /// message box told that it could not create it.
+    fn open_config(&self, window: &Window) -> bool {
+        match self.shells.config_to_open() {
+            Ok(Some(path)) => {
+                let notepad = format!(r"{}\notepad.exe", self.shells.system());
+                if let Err(error) = meiga_win::open::open(path, &notepad, TITLE) {
+                    window.alert(TITLE, &format!("meiga could not open {path}:\n\n{error}"));
+                    return true;
+                }
+                false
+            }
+            // Without a folder of application data there is no file.
+            Ok(None) => false,
+            Err((path, error)) => {
+                window.alert(TITLE, &format!("meiga could not create {path}:\n\n{error}"));
+                true
+            }
+        }
     }
 
     /// Closes the menu, if it is open, and lets the mouse go if a button
@@ -1949,7 +2148,8 @@ impl Tabs {
     /// another title, or its shell another folder, which the frame takes, a
     /// hidden tab has a synchronized update open, which ends at a time that
     /// the next update returns, its program wrote or rang the bell, which
-    /// its tab tells, or a program ended, and its tab closed or tells it.
+    /// its tab tells, and the window warns of (subphase 8.4), or a program
+    /// ended, and its tab closed or tells it.
     ///
     /// The titles and the folders wait for the frame so that the window
     /// takes them at most once per frame interval: until it does, the
@@ -1958,12 +2158,14 @@ impl Tabs {
     pub fn wake(&mut self, window: &Window, id: TabId, now: Instant) -> bool {
         if id == self.tabs.active().id() {
             let woken = self.view.wake(window);
-            // A hidden tab may have learned the end before it was shown.
-            let exit = woken
-                .exit
-                .or_else(|| self.tabs.get_mut(id).and_then(|tab| tab.exit.take()));
+            // A hidden tab may have learned the end, and a bell, before it
+            // was shown.
+            let tab = self.tabs.get_mut(id);
+            let learned = tab.map_or((None, false), |tab| (tab.exit.take(), tab.take_bell()));
+            let exit = woken.exit.or(learned.0);
+            let flashed = (woken.bell || learned.1) && self.ring(window, woken.bell, now);
             let ended = exit.is_some_and(|exit| self.ended(window, id, exit, now));
-            return woken.screen || woken.title || woken.folder || ended;
+            return woken.screen || woken.title || woken.folder || ended || flashed;
         }
         // A hidden tab, or none: a tab that closed after its reader woke
         // the window up.
@@ -1973,8 +2175,12 @@ impl Tabs {
         let marked = tab.learn(now, &mut self.answers);
         let due = tab.title_due || tab.folder_due || tab.sync_due.is_some();
         let exit = tab.exit.take();
+        let rang = tab.take_bell();
         if marked {
             self.bar.label_changed(index);
+        }
+        if rang {
+            self.ring(window, false, now);
         }
         let ended = exit.is_some_and(|exit| self.ended(window, id, exit, now));
         ended || due || marked
@@ -1987,10 +2193,12 @@ impl Tabs {
         let woken = self.view.wake(window);
         let mut changed = woken.screen || woken.title || woken.folder;
         let mut shown_exit = woken.exit;
+        let (shown_bell, mut hidden_bell) = (woken.bell, false);
         let active = self.tabs.active().id();
         let mut ended = Vec::new();
         for (index, (id, tab)) in self.tabs.contents_mut().enumerate() {
             let exit = if id == active {
+                hidden_bell |= tab.take_bell();
                 shown_exit.take().or_else(|| tab.exit.take())
             } else {
                 if tab.learn(now, &mut self.answers) {
@@ -1998,11 +2206,15 @@ impl Tabs {
                     changed = true;
                 }
                 changed |= tab.title_due || tab.folder_due || tab.sync_due.is_some();
+                hidden_bell |= tab.take_bell();
                 tab.exit.take()
             };
             if let Some(exit) = exit {
                 ended.push((id, exit));
             }
+        }
+        if shown_bell || hidden_bell {
+            changed |= self.ring(window, shown_bell, now);
         }
         // Once all the tabs know it: an end may close a tab, and show
         // another one.
@@ -2015,15 +2227,16 @@ impl Tabs {
         changed
     }
 
-    /// The program of the tab `id` ended at `now`, with `exit`, or could not
-    /// start. A clean end closes the tab, and the last one the window (ADR
-    /// 0024). Otherwise the tab forgets its session, and its terminal, which
-    /// tells how the program ended, or why it did not start (ADR 0028),
-    /// stays: if the tab is shown, its keys no longer go to a program. Its
-    /// tab in the bar tells it, also while it is shown (ADR 0025). Returns
-    /// whether a frame has to show it: the tab closed, or its tab tells it.
-    fn ended(&mut self, window: &Window, id: TabId, exit: Exit, now: Instant) -> bool {
-        if exit.is_clean() {
+    /// The program of the tab `id` ended at `now`, as `end` says, or could
+    /// not start. An end that closes the tab, as `close_on_exit` says, closes
+    /// it, and the last one the window (ADR 0024 and subphase 8.4).
+    /// Otherwise the tab forgets its session, and its terminal, which tells
+    /// how the program ended, or why it did not start (ADR 0028), stays: if
+    /// the tab is shown, its keys no longer go to a program. Its tab in the
+    /// bar tells it, also while it is shown (ADR 0025). Returns whether a
+    /// frame has to show it: the tab closed, or its tab tells it.
+    fn ended(&mut self, window: &Window, id: TabId, end: End, now: Instant) -> bool {
+        if end.closes {
             return self.close(window, id, now);
         }
         let shown = id == self.tabs.active().id();
@@ -2243,6 +2456,12 @@ impl Tabs {
             TabAction::Restart(id) => return redraw(self.restart(window, id, now)),
             TabAction::RestartActive => return redraw(self.restart(window, active, now)),
             TabAction::Explorer => return redraw(self.toggle_explorer(window, now)),
+            TabAction::OpenConfig => {
+                return Response {
+                    dialog: self.open_config(window),
+                    ..Response::default()
+                };
+            }
             // Windows does them: the window gets the events of the change
             // afterwards. The press drew the button.
             TabAction::Minimize => {
@@ -2347,13 +2566,14 @@ impl Tabs {
     }
 
     /// What the terminal of a tab that starts now gets: the grid that fills
-    /// the window of `view`, its cells, and the colours of the theme of
-    /// `shells`.
+    /// the window of `view`, its cells, the colours of the theme of
+    /// `shells`, and which ends close it.
     fn new_terminal<'a>(view: &TerminalView, shells: &'a Shells) -> NewTerminal<'a> {
         NewTerminal {
             grid: view.window_grid(),
             cell: view.cell(),
             palette: &shells.appearance().theme.palette,
+            close_on_exit: shells.close_on_exit(),
         }
     }
 
@@ -2797,14 +3017,14 @@ impl Tabs {
 
     /// Opens the menu of the profiles below the buttons that open a tab,
     /// with the shells that are installed now, the default profile in bold,
-    /// and the chords of the shortcuts that open them. Its first item is
-    /// highlighted if the keyboard opens it. Returns whether a frame has to
-    /// show it.
+    /// and the chords of the shortcuts that open them; and, after them,
+    /// "Open config.toml" (subphase 8.4). Its first item is highlighted if
+    /// the keyboard opens it. Returns whether a frame has to show it.
     fn open_profile_menu(&mut self, window: &Window, keyboard: bool) -> bool {
         self.shells.refresh();
         let profiles = self.shells.profiles();
         let shortcuts = self.view.shortcuts();
-        let entries = profiles
+        let mut entries: Vec<_> = profiles
             .list()
             .iter()
             .enumerate()
@@ -2821,6 +3041,11 @@ impl Tabs {
                 }
             })
             .collect();
+        entries.push(Entry::Separator);
+        entries.push(
+            Entry::item("Open config.toml", TabAction::OpenConfig, true)
+                .shortcut(shortcuts.chord_of(Action::OpenConfig)),
+        );
         // Before the anchor: the buttons may move.
         self.leave_bar(window);
         let anchor = Anchor::Below(self.bar.buttons());
@@ -2917,19 +3142,26 @@ impl Tabs {
         if let Some(from) = self.tabs.get_mut(switch.from) {
             // The view no longer ends the synchronized update that its
             // program may have open, and its reader gets the lower priority.
-            // The frame draws the whole bar.
+            // The frame draws the whole bar. A bell that the window did not
+            // take yet warns now.
             from.hide(now, &mut self.answers);
+            if from.take_bell() {
+                self.ring(window, false, now);
+            }
         }
     }
 
     /// Ends the synchronized updates of the hidden tabs whose time is up at
-    /// `now`. Returns when the next one ends.
-    fn end_hidden_syncs(&mut self, now: Instant) -> Option<Instant> {
+    /// `now`, in `window`: a bell that their programs rang in them warns now
+    /// (subphase 8.4). Returns when the next one ends.
+    fn end_hidden_syncs(&mut self, window: &Window, now: Instant) -> Option<Instant> {
         let active = self.tabs.active_index();
+        let mut rang = false;
         let Self {
             tabs, bar, answers, ..
         } = self;
-        tabs.contents_mut()
+        let due = tabs
+            .contents_mut()
             .enumerate()
             .filter(|&(index, _)| index != active)
             .filter_map(|(index, (_, tab))| {
@@ -2937,9 +3169,14 @@ impl Tabs {
                 if tab.sync_due.is_some_and(|due| due <= now) && tab.learn(now, answers) {
                     bar.label_changed(index);
                 }
+                rang |= tab.take_bell();
                 tab.sync_due
             })
-            .min()
+            .min();
+        if rang {
+            self.ring(window, false, now);
+        }
+        due
     }
 
     /// A mouse event of the window, for the menu while it is open, and
@@ -3243,7 +3480,7 @@ impl Scene for Tabs {
         // After the view, which may have ended a synchronized update with
         // a title in it.
         self.retitle_active(window);
-        let hidden = self.end_hidden_syncs(now);
+        let hidden = self.end_hidden_syncs(window, now);
         self.retitle_hidden();
         // The tab that is shown comes into view, and the tabs scroll again
         // while a button that scrolls them stays down, or while the pointer
@@ -3276,7 +3513,7 @@ impl Scene for Tabs {
 
     fn update_hidden(&mut self, window: &Window, now: Instant) -> Option<Instant> {
         let shown = self.view.update_hidden(window, now);
-        let hidden = self.end_hidden_syncs(now);
+        let hidden = self.end_hidden_syncs(window, now);
         // The title of the active tab goes to the window, which the taskbar
         // shows, at most once per frame interval. The bar waits until the
         // window is restored.
@@ -3501,6 +3738,26 @@ const fn blending(appearance: &Appearance) -> Blending {
     }
 }
 
+/// The font of the terminal that `appearance` asks for (subphase 8.4).
+fn font_choice(appearance: &Appearance) -> FontChoice {
+    FontChoice {
+        family: appearance.font.as_ref().map(|font| font.value.clone()),
+        size: appearance.size,
+    }
+}
+
+/// The problem of the font of `appearance`, if it asks for a family that is
+/// not installed: the view draws with `found`, another one, which it says.
+fn font_problem(appearance: &Appearance, found: &str) -> Option<Problem> {
+    let font = appearance.font.as_ref()?;
+    (font.value != found).then(|| {
+        Problem::new(
+            Some(font.at),
+            format!("`{}` is not installed: meiga uses {found}", font.value),
+        )
+    })
+}
+
 /// What the bar needs to know of the frame of `window` at `dpi`: whether
 /// the bar has the buttons of the window, the band above the tabs where
 /// Windows resizes the window, and whether it is maximized.
@@ -3671,6 +3928,78 @@ mod tests {
                 contrast: 0.0
             }
         );
+    }
+
+    #[test]
+    fn a_font_of_the_configuration_that_is_not_installed_is_a_problem_in_its_place() {
+        let at = meiga_core::config::Position { line: 3, column: 8 };
+        let font = |family: &str| Appearance {
+            font: Some(meiga_core::config::Setting {
+                value: family.to_owned(),
+                at,
+            }),
+            size: 14,
+            ..Appearance::default()
+        };
+        assert_eq!(font_choice(&Appearance::default()), FontChoice::default());
+        assert_eq!(
+            font_choice(&font("Fira Code")),
+            FontChoice {
+                family: Some("Fira Code".to_owned()),
+                size: 14
+            }
+        );
+        // Without a family, or with the one that the view draws with, none.
+        assert_eq!(font_problem(&Appearance::default(), "Consolas"), None);
+        assert_eq!(font_problem(&font("Consolas"), "Consolas"), None);
+        assert_eq!(
+            font_problem(&font("Fira Code"), "Cascadia Mono"),
+            Some(Problem::new(
+                Some(at),
+                "`Fira Code` is not installed: meiga uses Cascadia Mono"
+            ))
+        );
+    }
+
+    #[test]
+    fn a_tab_takes_the_colours_and_the_ends_of_a_new_configuration() {
+        let noite = &meiga_core::theme::NOITE.palette;
+        let waiting = Tab::waiting(launch("PowerShell", PWSH));
+        // A tab that waits has no terminal yet: it takes them when it starts.
+        waiting.configure(noite, CloseOnExit::Never);
+        assert!(waiting.shared.is_none());
+        let tab = tab(launch("PowerShell", PWSH));
+        // The colour that its program changed stays.
+        feed(&tab, b"\x1b]11;rgb:01/02/03\x07");
+        tab.configure(noite, CloseOnExit::Always);
+        let shared = lock(tab.shared.as_ref().unwrap());
+        let palette = shared.terminal.palette();
+        assert_eq!(palette.foreground, noite.foreground);
+        assert_eq!(palette.background, meiga_core::color::Rgb::new(1, 2, 3));
+        assert_eq!(shared.close_on_exit, CloseOnExit::Always);
+    }
+
+    #[test]
+    fn a_hidden_tab_learns_each_bell_for_the_window_to_warn() {
+        let mut tab = tab(launch("PowerShell", PWSH));
+        let mut answers = Vec::new();
+        feed(&tab, b"\x07");
+        tab.learn(Instant::now(), &mut answers);
+        assert!(tab.bell);
+        assert!(tab.take_bell());
+        assert!(!tab.take_bell());
+        // The next bell, with the indicator already there, also warns.
+        feed(&tab, b"\x07");
+        tab.learn(Instant::now(), &mut answers);
+        assert!(tab.take_bell());
+        // Without a bell, nothing.
+        feed(&tab, b"ola");
+        tab.learn(Instant::now(), &mut answers);
+        assert!(!tab.take_bell());
+        // Hidden again, the bell that it did not warn of yet stays.
+        feed(&tab, b"\x07");
+        tab.hide(Instant::now(), &mut answers);
+        assert!(tab.take_bell());
     }
 
     #[test]

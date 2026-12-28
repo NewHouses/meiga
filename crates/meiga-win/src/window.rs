@@ -18,6 +18,7 @@ use windows_sys::Win32::Graphics::Gdi::{
     MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTONULL, MONITORINFO, MonitorFromPoint,
     MonitorFromRect, PAINTSTRUCT, ScreenToClient, UpdateWindow, ValidateRect,
 };
+use windows_sys::Win32::System::Diagnostics::Debug::MessageBeep;
 use windows_sys::Win32::System::LibraryLoader::{
     GetModuleHandleW, GetProcAddress, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW,
 };
@@ -33,7 +34,7 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CW_USEDEFAULT, CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW,
-    EnableMenuItem, GWLP_USERDATA, GetCaretBlinkTime, GetClientRect, GetCursorPos,
+    EnableMenuItem, FlashWindow, GWLP_USERDATA, GetCaretBlinkTime, GetClientRect, GetCursorPos,
     GetForegroundWindow, GetSystemMenu, GetSystemMetrics, GetWindowLongPtrW, GetWindowPlacement,
     GetWindowRect, HCURSOR, HTCAPTION, HTCLIENT, HTCLOSE, HTMAXBUTTON, HTMINBUTTON, HTTOP,
     HTTOPLEFT, IDC_ARROW, IDC_IBEAM, IDOK, IsIconic, IsWindow, IsZoomed, KillTimer, LoadCursorW,
@@ -684,6 +685,15 @@ impl Window {
         Waker(self.handle as usize)
     }
 
+    /// The button of the window in the taskbar flashes, if the window is
+    /// not the active one, until it is: the bell rang (subphase 8.4), as in
+    /// Windows Terminal (`IslandWindow::FlashTaskbar`).
+    pub fn flash_taskbar(&self) {
+        // SAFETY: the window is of this thread. FALSE: it only flashes
+        // while the window is not the active one.
+        unsafe { FlashWindow(self.handle, 0) };
+    }
+
     /// Dispatches the messages of this thread until WM_QUIT. Between them,
     /// it sleeps until another message arrives or the frame timer is due.
     fn pump(&self, state: &State<'_>) -> Result<(), Error> {
@@ -1188,6 +1198,14 @@ fn leave_room_for_hidden_taskbars(client: &mut RECT) {
 pub fn is_remote_session() -> bool {
     // SAFETY: GetSystemMetrics has no preconditions.
     unsafe { GetSystemMetrics(SM_REMOTESESSION) != 0 }
+}
+
+/// Plays the sound of the errors of Windows, without waiting for it: the
+/// bell rang (subphase 8.4), as in Windows Terminal, which plays the same
+/// sound of the system, `SystemHand`.
+pub fn beep() {
+    // SAFETY: MessageBeep has no preconditions.
+    unsafe { MessageBeep(MB_ICONERROR) };
 }
 
 /// Wakes the message loop of a window up from any thread: the window gives

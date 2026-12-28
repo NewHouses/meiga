@@ -82,6 +82,11 @@ use crate::theme::{self, Colors, Gradient, Theme};
 /// bytes.
 pub const MAX_SIZE: usize = 1 << 20;
 
+/// The file that "Open config.toml" creates when there is none (subphase
+/// 8.4): each setting with its default value, commented, and examples of
+/// the others, in English, as the menus.
+pub const EXAMPLE: &str = include_str!("config.example.toml");
+
 /// The byte order mark of UTF-8, which some editors write at the start.
 pub(crate) const BOM: &[u8] = b"\xef\xbb\xbf";
 
@@ -1197,6 +1202,61 @@ mod tests {
     fn an_empty_file_says_nothing() {
         assert_eq!(read(""), (Config::default(), Vec::new()));
         assert_eq!(read("# Nothing yet.\r\n"), (Config::default(), Vec::new()));
+    }
+
+    #[test]
+    fn the_example_has_each_setting_with_its_default_value() {
+        // As it is, it changes nothing.
+        assert_eq!(read(EXAMPLE), (Config::default(), Vec::new()));
+        // Its settings, after a # without a blank, give the default values:
+        // the folders that the search skips are the ones of meiga.
+        let uncomment = |prefix: &str| {
+            EXAMPLE
+                .lines()
+                .map(|line| match line.strip_prefix(prefix) {
+                    Some(rest)
+                        if prefix != "#" || rest.starts_with(|c: char| c.is_alphabetic()) =>
+                    {
+                        rest
+                    }
+                    _ => line,
+                })
+                .collect::<Vec<_>>()
+                .join("\n")
+        };
+        let settings = uncomment("#");
+        let (config, problems) = read(&settings);
+        assert_eq!(problems, Vec::<String>::new());
+        let ignored = crate::explorer::IGNORED.map(str::to_owned).to_vec();
+        assert_eq!(
+            config,
+            Config {
+                explorer_ignore: Some(ignored),
+                ..Config::default()
+            }
+        );
+        let keys = settings
+            .lines()
+            .filter(|line| line.contains(" = ") && !line.starts_with('#'))
+            .count();
+        assert_eq!(keys, 12, "{settings}");
+        // And its examples, after a # and three blanks, are right.
+        let (config, problems) = read(&uncomment("#   "));
+        assert_eq!(problems, Vec::<String>::new());
+        assert_eq!(
+            config.default_profile.map(|setting| setting.value),
+            Some("Ubuntu".to_owned())
+        );
+        assert_eq!(config.profiles.len(), 1);
+        assert_eq!(config.shortcuts.len(), 2);
+        assert_eq!(
+            config.appearance.font.map(|setting| setting.value),
+            Some("Fira Code".to_owned())
+        );
+        // It names every theme of meiga.
+        for (name, _) in theme::THEMES {
+            assert!(EXAMPLE.contains(&format!("\"{name}\"")), "{name}");
+        }
     }
 
     #[test]

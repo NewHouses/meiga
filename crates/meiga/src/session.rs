@@ -11,6 +11,7 @@ use std::mem;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
 
+use meiga_core::config::CloseOnExit;
 use meiga_core::environment::Environment;
 use meiga_core::geometry::GridSize;
 use meiga_core::model::TabId;
@@ -60,7 +61,8 @@ impl AtPrompt {
 /// The reader wakes the window up only if it was not already woken up for
 /// the same thing (ADR 0005): for the screen, until the window copies it;
 /// for the title and for the clipboard, until the window takes them; for
-/// the bell, until the tab is hidden again (ADR 0025); and for a
+/// the bell, until the tab is hidden again (ADR 0025), and, for how the
+/// bell warns, until the window takes it (subphase 8.4); and for a
 /// synchronized update, until the window knows when it ends. While the
 /// window is minimized, or the tab is hidden, the window does not copy the
 /// screen, so the output does not wake it up again, except to end a
@@ -89,12 +91,19 @@ pub struct Shared {
     /// The program rang the bell since its tab was last hidden, or since it
     /// started.
     pub bell_rang: bool,
+    /// The program rang the bell since the window last took it with
+    /// [`Shared::take_bell`]: the window warns as `bell` of `config.toml`
+    /// says, for each tab (subphase 8.4).
+    rung: bool,
+    /// Which tabs close when their program ends, as `close_on_exit` of
+    /// `config.toml` says now (subphase 8.4).
+    pub close_on_exit: CloseOnExit,
     /// The window knows when the synchronized update that the program has
     /// open ends, and ends it then, even while it is minimized.
     sync_noted: bool,
     /// The program ended, or could not start, and the window has not taken
     /// it yet.
-    exit: Option<Exit>,
+    exit: Option<End>,
     /// The program ended, or could not start: its shell runs no command,
     /// also once the window took the end.
     ended: bool,
@@ -114,12 +123,33 @@ pub enum Exit {
 }
 
 impl Exit {
-    /// Whether it is a clean end, which closes the tab: only the exit code
-    /// 0, as in Windows Terminal (ADR 0024). An end without an exit code, or
-    /// a program that could not start, is not one.
+    /// Whether it is a clean end: only the exit code 0, as in Windows
+    /// Terminal (ADR 0024). An end without an exit code, or a program that
+    /// could not start, is not one.
     pub const fn is_clean(self) -> bool {
         matches!(self, Self::Code(0))
     }
+
+    /// Whether it closes its tab with `close_on_exit`, as `closeOnExit` of
+    /// Windows Terminal: a clean end, with `graceful`; any end, with
+    /// `always`; none, with `never` (subphase 8.4). A program that could not
+    /// start never does: its tab tells why.
+    pub const fn closes(self, close_on_exit: CloseOnExit) -> bool {
+        match close_on_exit {
+            CloseOnExit::Graceful => self.is_clean(),
+            CloseOnExit::Always => !matches!(self, Self::NotStarted),
+            CloseOnExit::Never => false,
+        }
+    }
+}
+
+/// The end of the program of a session, as the window takes it: how it
+/// ended, and whether its tab closes, as `close_on_exit` said then
+/// (subphase 8.4). A tab that stays shows how it ended.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct End {
+    pub exit: Exit,
+    pub closes: bool,
 }
 
 /// A folder that the window takes from the shell of a tab (ADR 0036).
@@ -145,6 +175,8 @@ impl Shared {
             folder_changed: false,
             clipboard_changed: false,
             bell_rang: false,
+            rung: false,
+            close_on_exit: CloseOnExit::Graceful,
             sync_noted: false,
             exit: None,
             ended: false,
@@ -171,7 +203,14 @@ impl Shared {
         let folder = changes.folder && !mem::replace(&mut self.folder_changed, true);
         let clipboard = changes.clipboard && !mem::replace(&mut self.clipboard_changed, true);
         let bell = changes.bell && !mem::replace(&mut self.bell_rang, true);
-        title || folder || clipboard || bell
+        let rung = changes.bell && !mem::replace(&mut self.rung, true);
+        title || folder || clipboard || bell || rung
+    }
+
+    /// Whether the program rang the bell since the window last took it
+    /// (subphase 8.4). From now on, its next bell wakes the window up again.
+    pub fn take_bell(&mut self) -> bool {
+        mem::take(&mut self.rung)
     }
 
     /// Ends the synchronized update that the program has open if its time is
@@ -321,25 +360,30 @@ impl Shared {
     }
 
     /// Notes that the program ended with `exit_code`, or without one, which
-    /// the window takes with [`Shared::take_exit`]. If it is not a clean
-    /// end, the terminal shows how it ended, and what the user can do then
-    /// (ADR 0024); a clean end closes the tab, so it shows nothing.
+    /// the window takes with [`Shared::take_exit`], and whether its tab
+    /// closes, as `close_on_exit` says now. If it does not, the terminal
+    /// shows how it ended, and what the user can do then (ADR 0024); a tab
+    /// that closes shows nothing.
     fn end(&mut self, exit_code: Option<u32>) {
         let exit = exit_code.map_or(Exit::Unknown, Exit::Code);
-        if !exit.is_clean() {
+        let closes = exit.closes(self.close_on_exit);
+        if !closes {
             self.tell(&exit_line(exit_code));
         }
-        self.exit = Some(exit);
+        self.exit = Some(End { exit, closes });
         self.ended = true;
     }
 
     /// Notes that the program could not start, which the window takes with
-    /// [`Shared::take_exit`], as an end that is not clean: the terminal
-    /// shows `failure`, why, and what the user can do then (ADR 0024 and
-    /// ADR 0028).
+    /// [`Shared::take_exit`], as an end that does not close its tab: the
+    /// terminal shows `failure`, why, and what the user can do then (ADR
+    /// 0024 and ADR 0028).
     fn fail(&mut self, failure: &str) {
         self.tell(failure);
-        self.exit = Some(Exit::NotStarted);
+        self.exit = Some(End {
+            exit: Exit::NotStarted,
+            closes: false,
+        });
         self.ended = true;
     }
 
@@ -363,8 +407,9 @@ impl Shared {
         self.note(changes);
     }
 
-    /// How the program ended, if it ended since the window last took it.
-    pub fn take_exit(&mut self) -> Option<Exit> {
+    /// How the program ended, and whether its tab closes, if it ended since
+    /// the window last took it.
+    pub fn take_exit(&mut self) -> Option<End> {
         self.exit.take()
     }
 
@@ -384,6 +429,7 @@ impl Shared {
         self.folder_changed = false;
         self.clipboard_changed = false;
         self.bell_rang = false;
+        self.rung = false;
         self.sync_noted = false;
         self.exit = None;
         self.ended = false;
@@ -497,8 +543,8 @@ fn start_error(launch: &Launch, error: &dyn fmt::Display, code: Option<i32>) -> 
     }
 }
 
-/// What the user can do when the program of a tab ended without a clean
-/// end, or could not start, as Windows Terminal says it.
+/// What the user can do when the program of a tab ended and its tab stays,
+/// or could not start, as Windows Terminal says it.
 const HINT: &str = "You can now close this tab with Ctrl+D, or press Enter to restart.";
 
 /// Gives the output of the program to the terminal, on the reader thread of
@@ -566,7 +612,7 @@ fn exit_line(exit_code: Option<u32>) -> String {
     }
 }
 
-/// What the terminal shows when the program ends without a clean end, or
+/// What the terminal shows when the program ends and its tab stays, or
 /// cannot start, as Windows Terminal: `line`, how it ended or why it did not
 /// start, in a row of its own if `new_line`, with the default colours and
 /// characters, and below it what the user can do then. What the program, or
@@ -772,7 +818,7 @@ mod tests {
         assert!(shared.runs_command(PWSH));
         shared.end(Some(0));
         assert!(!shared.runs_command(PWSH));
-        assert_eq!(shared.take_exit(), Some(Exit::Code(0)));
+        assert_eq!(shared.take_exit().map(|end| end.exit), Some(Exit::Code(0)));
         assert!(!shared.runs_command(PWSH));
         // A new program can run commands again.
         shared.restart();
@@ -967,7 +1013,10 @@ mod tests {
         assert!(!modes.mouse_drag && !modes.sgr_mouse && !modes.bracketed_paste);
         // The window takes the end once.
         assert!(shared.screen_changed);
-        assert_eq!(shared.take_exit(), Some(Exit::Code(0xC000_013A)));
+        assert_eq!(
+            shared.take_exit().map(|end| end.exit),
+            Some(Exit::Code(0xC000_013A))
+        );
         assert_eq!(shared.take_exit(), None);
 
         assert_eq!(
@@ -1037,24 +1086,58 @@ mod tests {
     }
 
     #[test]
-    fn only_the_exit_code_0_is_a_clean_end_which_shows_nothing() {
+    fn close_on_exit_says_which_ends_close_their_tab_which_shows_nothing() {
         assert!(Exit::Code(0).is_clean());
-        for exit in [
+        let ends = [
+            Exit::Code(0),
             Exit::Code(1),
             Exit::Code(0xC000_013A),
             Exit::Unknown,
             Exit::NotStarted,
-        ] {
+        ];
+        for exit in &ends[1..] {
             assert!(!exit.is_clean(), "{exit:?}");
         }
-        let mut shared = Shared::new(Terminal::new(GridSize::new(70, 3)));
-        shared.terminal.feed(b"ola");
-        shared.end(Some(0));
-        let mut screen = Screen::new();
-        shared.terminal.copy_damage(&mut screen);
-        assert_eq!(screen.row_text(0), "ola");
-        assert_eq!(screen.row_text(1), "");
-        assert_eq!(shared.take_exit(), Some(Exit::Code(0)));
+        let closing = |close_on_exit| ends.map(|exit| exit.closes(close_on_exit));
+        assert_eq!(
+            closing(CloseOnExit::Graceful),
+            [true, false, false, false, false]
+        );
+        assert_eq!(
+            closing(CloseOnExit::Always),
+            [true, true, true, true, false]
+        );
+        assert_eq!(closing(CloseOnExit::Never), [false; 5]);
+        // A tab that closes shows nothing; one that stays, how it ended.
+        for (close_on_exit, code, closes, line) in [
+            (CloseOnExit::Graceful, Some(0), true, ""),
+            (
+                CloseOnExit::Graceful,
+                Some(1),
+                false,
+                "[process exited with code 1 (0x00000001)]",
+            ),
+            (CloseOnExit::Always, Some(1), true, ""),
+            (CloseOnExit::Always, None, true, ""),
+            (
+                CloseOnExit::Never,
+                Some(0),
+                false,
+                "[process exited with code 0 (0x00000000)]",
+            ),
+        ] {
+            let mut shared = Shared::new(Terminal::new(GridSize::new(70, 3)));
+            shared.close_on_exit = close_on_exit;
+            shared.terminal.feed(b"ola");
+            shared.end(code);
+            let mut screen = Screen::new();
+            shared.terminal.copy_damage(&mut screen);
+            let what = format!("{close_on_exit:?} {code:?}");
+            assert_eq!(screen.row_text(0), "ola", "{what}");
+            assert_eq!(screen.row_text(1), line, "{what}");
+            let exit = code.map_or(Exit::Unknown, Exit::Code);
+            assert_eq!(shared.take_exit(), Some(End { exit, closes }), "{what}");
+        }
     }
 
     #[test]
@@ -1149,7 +1232,13 @@ mod tests {
         assert!(answers.is_empty());
         // The window takes it once, as an end that is not clean.
         assert!(shared.screen_changed);
-        assert_eq!(shared.take_exit(), Some(Exit::NotStarted));
+        assert_eq!(
+            shared.take_exit(),
+            Some(End {
+                exit: Exit::NotStarted,
+                closes: false
+            })
+        );
         assert_eq!(shared.take_exit(), None);
     }
 
@@ -1219,6 +1308,29 @@ mod tests {
         assert!(shared.note(changes));
         shared.end_sync(&mut Vec::new());
         assert!(shared.bell_rang);
+    }
+
+    #[test]
+    fn each_bell_wakes_the_window_up_again_once_it_took_the_last_one() {
+        let mut shared = Shared::new(Terminal::new(GridSize::new(10, 2)));
+        shared.screen_changed = true;
+        let bell = shared.terminal.feed(b"\x07");
+        assert!(shared.note(bell));
+        assert!(!shared.note(bell));
+        // The window takes it to warn, as `bell` says: the next one wakes
+        // it up again, while the tab keeps its indicator.
+        assert!(shared.take_bell());
+        assert!(!shared.take_bell());
+        assert!(shared.note(bell));
+        assert!(shared.bell_rang);
+        assert!(shared.take_bell());
+        // Nor does the output wake it up for a bell that it did not ring.
+        assert!(!shared.note(Changes::default()));
+        assert!(!shared.take_bell());
+        // A new program starts without one.
+        assert!(shared.note(bell));
+        shared.restart();
+        assert!(!shared.take_bell());
     }
 
     #[test]
@@ -1306,8 +1418,8 @@ mod tests {
         .unwrap();
         let deadline = Instant::now() + Duration::from_secs(60);
         let exit = loop {
-            if let Some(exit) = lock(&shared).take_exit() {
-                break exit;
+            if let Some(end) = lock(&shared).take_exit() {
+                break end.exit;
             }
             assert!(Instant::now() < deadline, "the session did not end");
             std::thread::sleep(Duration::from_millis(10));

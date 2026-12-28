@@ -412,6 +412,17 @@ impl Saver {
         self.changed(now)
     }
 
+    /// Saves in `file` from now on, or in none (subphase 8.4): `session` of
+    /// `config.toml` changed while meiga runs. The thread writes first what
+    /// it got, in the file of before, which goes then, and another meiga can
+    /// keep; the next change saves in the new one, if there is one.
+    pub fn set_file(&mut self, file: Option<SessionFile>) {
+        self.finish();
+        self.file = file;
+        self.last = None;
+        self.clock = Clock::default();
+    }
+
     /// Waits until the thread writes what it got, and ends it. The next text
     /// starts another one.
     pub fn finish(&mut self) {

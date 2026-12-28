@@ -3,13 +3,16 @@
 
 use std::time::{Duration, Instant};
 
-/// The interval between frames when `max_fps` is `auto`: 30 frames per
-/// second in remote sessions (Remote Desktop) and 60 locally, as decided in
-/// ADR 0017 (`docs/adr/0017-os-fotogramas-por-escritorio-remoto.md`) with the
-/// measurements of subphase 1.10.
-pub const fn auto_interval(remote: bool) -> Duration {
-    let fps = if remote { 30 } else { 60 };
-    Duration::from_nanos(1_000_000_000 / fps)
+use crate::config::MaxFps;
+
+/// The interval between frames with `max_fps`, in a remote session or not.
+/// With `auto`, 30 frames per second in remote sessions (Remote Desktop) and
+/// 60 locally, as decided in ADR 0017
+/// (`docs/adr/0017-os-fotogramas-por-escritorio-remoto.md`) with the
+/// measurements of subphase 1.10; 30 or 60 are the same in any session
+/// (subphase 8.4).
+pub const fn interval(max_fps: MaxFps, remote: bool) -> Duration {
+    Duration::from_nanos(1_000_000_000 / max_fps.fps(remote) as u64)
 }
 
 /// What to do after a change.
@@ -141,7 +144,27 @@ mod tests {
 
     #[test]
     fn auto_is_30_fps_in_remote_sessions_and_60_locally() {
-        assert_eq!(auto_interval(true), Duration::from_nanos(33_333_333));
-        assert_eq!(auto_interval(false), Duration::from_nanos(16_666_666));
+        assert_eq!(
+            interval(MaxFps::Auto, true),
+            Duration::from_nanos(33_333_333)
+        );
+        assert_eq!(
+            interval(MaxFps::Auto, false),
+            Duration::from_nanos(16_666_666)
+        );
+    }
+
+    #[test]
+    fn thirty_or_sixty_fps_are_the_same_in_any_session() {
+        for remote in [false, true] {
+            assert_eq!(
+                interval(MaxFps::Thirty, remote),
+                Duration::from_nanos(33_333_333)
+            );
+            assert_eq!(
+                interval(MaxFps::Sixty, remote),
+                Duration::from_nanos(16_666_666)
+            );
+        }
     }
 }
