@@ -2522,6 +2522,69 @@ fn the_history_keeps_as_many_lines_as_it_is_given() {
     assert_eq!(terminal.history().rows, 2);
 }
 
+#[test]
+fn erasing_a_blank_screen_without_history_moves_nothing_to_it() {
+    // As in ConPTY and Windows Terminal: the ConPTY of Windows erases the
+    // screen at the start of each tab (subphase 8.6).
+    let mut terminal = Terminal::new(GridSize::new(10, 3));
+    terminal.feed(b"\x1b[2J");
+    assert_eq!(terminal.history().rows, 0);
+    // With a colour, the screen takes it, as before.
+    terminal.feed(b"\x1b[44m\x1b[2J\x1b[m");
+    assert_eq!(terminal.history().rows, 0);
+    assert_eq!(copy(&mut terminal).row(2)[9].bg, Color::Indexed(4));
+
+    // A screen with something moves its rows, up to the last one with
+    // something, as before; and a blank one after it, nothing more.
+    let mut terminal = Terminal::new(GridSize::new(10, 3));
+    terminal.feed(b"a\r\nb\x1b[2J");
+    assert_eq!(terminal.history().rows, 2);
+    assert_eq!(texts(&mut terminal), ["", "", ""]);
+    terminal.feed(b"\x1b[2J");
+    assert_eq!(terminal.history().rows, 2);
+    terminal.scroll(Scroll::Top);
+    assert_eq!(texts(&mut terminal)[..2], ["a", "b"]);
+}
+
+#[test]
+fn a_line_feed_unmarks_the_row_that_it_leaves() {
+    // As in ConPTY and Windows Terminal: the program separated the rows,
+    // which the copy and a new width no longer join (subphase 8.6).
+    for line_feed in ["\n", "\x0b", "\x0c", "\x1bD", "\x1bE"] {
+        let mut terminal = Terminal::new(GridSize::new(10, 4));
+        // The first line does not fit in a row, and the cursor goes back to
+        // it.
+        terminal.feed(b"0123456789abc\x1b[1;5H");
+        terminal.feed(line_feed.as_bytes());
+        terminal.select(SelectionKind::Lines, GridPoint::new(1, 0), Side::Left);
+        assert_eq!(
+            terminal.selection_text().as_deref(),
+            Some("0123456789"),
+            "{line_feed:?}"
+        );
+        terminal.resize(GridSize::new(20, 4));
+        assert_eq!(
+            texts(&mut terminal)[..2],
+            ["0123456789", "abc"],
+            "{line_feed:?}"
+        );
+    }
+
+    // Moving the cursor out of it keeps it marked; and so does a line feed
+    // from the row that it goes on in.
+    for leave in ["\x1b[1;5H\x1b[2;1H", "\r\n"] {
+        let mut terminal = Terminal::new(GridSize::new(10, 4));
+        terminal.feed(b"0123456789abc");
+        terminal.feed(leave.as_bytes());
+        terminal.select(SelectionKind::Lines, GridPoint::new(1, 0), Side::Left);
+        assert_eq!(
+            terminal.selection_text().as_deref(),
+            Some("0123456789abc"),
+            "{leave:?}"
+        );
+    }
+}
+
 /// The selected cells of `row`: `#` for each one, and `.` for the others.
 fn marks(screen: &Screen, row: u16) -> String {
     screen

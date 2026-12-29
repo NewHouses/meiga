@@ -23,7 +23,8 @@
 //! (ADR 0032).
 
 use alacritty_terminal::grid::{Dimensions, Grid, Scroll};
-use alacritty_terminal::term::cell::Cell;
+use alacritty_terminal::index::{Column, Line};
+use alacritty_terminal::term::cell::{Cell, Flags};
 use alacritty_terminal::term::{Term, TermMode};
 use alacritty_terminal::vte::ansi::cursor_icon::CursorIcon;
 use alacritty_terminal::vte::ansi::{
@@ -131,6 +132,28 @@ impl Hooked<'_> {
         }
     }
 
+    /// The row that a line feed leaves no longer goes on in the next one, as
+    /// in ConPTY and Windows Terminal (`AdaptDispatch::_DoLineFeed`): the
+    /// copy and a new width do not join what the program separated
+    /// (subphase 8.6). `alacritty_terminal` keeps it: only the wrapping of
+    /// the text marks a row, with `WRAPLINE` on its last cell, and it never
+    /// comes through this handler.
+    #[inline]
+    fn unwrap_cursor_row(&mut self) {
+        let grid = self.term.grid_mut();
+        let last = Column(grid.columns() - 1);
+        let line = grid.cursor.point.line;
+        grid[line][last].flags.remove(Flags::WRAPLINE);
+    }
+
+    /// The primary screen has nothing, as an erased one, and no history.
+    fn blank_without_history(&self) -> bool {
+        let grid = self.term.grid();
+        !self.term.mode().contains(TermMode::ALT_SCREEN)
+            && grid.history_size() == 0
+            && (0..grid.screen_lines() as i32).all(|line| grid[Line(line)].is_clear())
+    }
+
     /// Leaves the cursor only the colours of its rendition, as ConPTY, which
     /// makes a new alternate screen with the attributes that it erases with
     /// (`SetStandardErase`): neither the other attributes of SGR nor the
@@ -195,7 +218,6 @@ impl Handler for Hooked<'_> {
         fn move_backward_tabs(&mut self, count: u16);
         fn move_forward_tabs(&mut self, count: u16);
         fn clear_line(&mut self, mode: LineClearMode);
-        fn clear_screen(&mut self, mode: ClearMode);
         fn clear_tabs(&mut self, mode: TabulationClearMode);
         fn set_tabs(&mut self, interval: u16);
         fn reverse_index(&mut self);
@@ -286,11 +308,12 @@ impl Handler for Hooked<'_> {
     }
 
     /// LF, VT, FF, `ESC D` and `ESC E`: at the bottom of the region, it
-    /// scrolls.
+    /// scrolls. The row that it leaves no longer goes on in the next one.
     #[inline]
     fn linefeed(&mut self) {
         self.run.end();
         *self.written = true;
+        self.unwrap_cursor_row();
         let view = self.view_to_keep(*self.region_below_top);
         <Term<Listener> as Handler>::linefeed(self.term);
         self.keep_view(view);
@@ -302,9 +325,32 @@ impl Handler for Hooked<'_> {
     fn newline(&mut self) {
         self.run.end();
         *self.written = true;
+        self.unwrap_cursor_row();
         let view = self.view_to_keep(*self.region_below_top);
         <Term<Listener> as Handler>::newline(self.term);
         self.keep_view(view);
+    }
+
+    /// `CSI 2 J`, on the primary screen, moves its rows, up to the last one
+    /// with something, into the history, and erases the screen. On a screen
+    /// without anything, and without history, `alacritty_terminal` would move
+    /// one blank row there, and reserve the first block of the history: its
+    /// search for the last row with something stops on the first one.
+    /// ConPTY and Windows Terminal move nothing, and the ConPTY of Windows
+    /// writes it at the start of each tab: then, for that moment, the
+    /// terminal keeps no history, and the blank row goes away instead
+    /// (subphase 8.6). The other ways of erasing pass to the terminal.
+    #[inline]
+    fn clear_screen(&mut self, mode: ClearMode) {
+        self.run.end();
+        let blank = matches!(mode, ClearMode::All) && self.blank_without_history();
+        if blank {
+            self.term.grid_mut().update_history(0);
+        }
+        <Term<Listener> as Handler>::clear_screen(self.term, mode);
+        if blank {
+            self.term.grid_mut().update_history(self.history_size);
+        }
     }
 
     /// `CSI n S`: the region scrolls up `rows` rows.
