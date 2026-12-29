@@ -137,13 +137,18 @@ impl Hooked<'_> {
     /// copy and a new width do not join what the program separated
     /// (subphase 8.6). `alacritty_terminal` keeps it: only the wrapping of
     /// the text marks a row, with `WRAPLINE` on its last cell, and it never
-    /// comes through this handler.
+    /// comes through this handler. The cell is read first: a mutable index
+    /// counts the whole row as written, and `alacritty_terminal` clears all
+    /// of it each time that it uses the row again: an output of short rows
+    /// took 50 % longer (the benchmark of the scanner).
     #[inline]
     fn unwrap_cursor_row(&mut self) {
         let grid = self.term.grid_mut();
         let last = Column(grid.columns() - 1);
         let line = grid.cursor.point.line;
-        grid[line][last].flags.remove(Flags::WRAPLINE);
+        if grid[line][last].flags.contains(Flags::WRAPLINE) {
+            grid[line][last].flags.remove(Flags::WRAPLINE);
+        }
     }
 
     /// The primary screen has nothing, as an erased one, and no history.
