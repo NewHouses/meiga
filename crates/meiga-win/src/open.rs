@@ -33,7 +33,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     MB_ICONWARNING, MB_OK, MB_SETFOREGROUND, MessageBoxW, SW_SHOWNORMAL,
 };
 
-use crate::link::runs_program;
+use crate::link::{full_path, runs_program};
 use crate::wide;
 
 // COM for the thread, from ole32.dll, which meiga.exe already imports. Not
@@ -249,12 +249,14 @@ fn open_item(path: &str, asked: bool) -> io::Result<()> {
 }
 
 /// The item of the shell of `path`, a file or a folder that is there as
-/// `path` names it, to open it; on a thread with COM. One that can run a
-/// program, by its name as Windows has it, opens only if the user was
-/// `asked`: a short name could hide it from the question of meiga, which
-/// only had the path of the link. Otherwise, why it does not open.
+/// `path` names it, once Windows has read its `.` and `..` segments
+/// ([`full_path`]), which `SHParseDisplayName` does not take; to open it, on
+/// a thread with COM. One that can run a program, by its name as Windows has
+/// it, opens only if the user was `asked`: a short name could hide it from
+/// the question of meiga, which only had the path of the link. Otherwise,
+/// why it does not open.
 fn item_to_open(path: &str, asked: bool) -> io::Result<Item> {
-    let item = Item::parse(path)?;
+    let item = Item::parse(&full_path(path).unwrap_or_else(|| path.to_owned()))?;
     if !asked && runs_program(&item.path()?) {
         return Err(io::Error::new(
             io::ErrorKind::PermissionDenied,
@@ -498,6 +500,17 @@ mod tests {
             let error = opened(&path(name), true).unwrap_err();
             assert_eq!(error.kind(), io::ErrorKind::NotFound, "{name}");
         }
+        // Its `.` and `..` segments and its doubled separators are read as
+        // Windows reads them, which `SHParseDisplayName` does not take.
+        for name in [r"a folder\..\note.txt", r".\note.txt", r"\note.txt"] {
+            assert_eq!(
+                opened(&path(name), false).unwrap(),
+                path("note.txt"),
+                "{name}"
+            );
+        }
+        let error = opened(&path(r"a folder\..\run.cmd"), false).unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::PermissionDenied);
         // A program opens only if the user was asked, also when its path has
         // what Windows drops at its end, or is its short name.
         let short = named(&path("a long name.cmd"), false);

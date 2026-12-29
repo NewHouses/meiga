@@ -28,15 +28,19 @@ const OPEN_HINT: &str = "Ctrl+click to open";
 /// Opens the link to `uri`, which Ctrl and a click chose, if meiga opens it:
 /// a web page in the default browser; a file or a folder as a double click
 /// in the Explorer, after a question if it can run a program, and only if
-/// it is there as its path names it. Otherwise, a message box says why.
-/// Returns whether a message box showed.
+/// it is there as its path names it, once Windows has read its `.` and `..`
+/// segments: the question shows that path. Otherwise, a message box says
+/// why. Returns whether a message box showed.
 pub fn open(window: &Window, uri: &str) -> Response {
     let dialog = match link::target(uri) {
-        Ok(Target::File(path)) if meiga_win::link::runs_program(&path) => {
-            if window.confirm(TITLE, &question(&path)) {
-                open_target(window, &Target::File(path), true);
+        Ok(Target::File(path)) => {
+            let path = meiga_win::link::full_path(&path).unwrap_or(path);
+            let asked = meiga_win::link::runs_program(&path);
+            if asked && !window.confirm(TITLE, &question(&path)) {
+                true
+            } else {
+                open_target(window, &Target::File(path), asked) || asked
             }
-            true
         }
         Ok(target) => open_target(window, &target, false),
         Err(refusal) => {

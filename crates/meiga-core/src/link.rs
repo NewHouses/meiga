@@ -328,7 +328,8 @@ mod tests {
         // A drive, and a folder.
         assert_eq!(target("file:///C:/"), file(r"C:\"));
         assert_eq!(target("file:///C:/x/"), file(r"C:\x\"));
-        // Its dots stay: Windows takes them.
+        // Its dots stay: Windows reads them before meiga opens the file
+        // (`GetFullPathNameW`).
         assert_eq!(target("file:///C:/x/../y"), file(r"C:\x\..\y"));
     }
 

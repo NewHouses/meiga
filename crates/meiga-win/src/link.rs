@@ -1,8 +1,8 @@
 //! What Windows says of a link of the output (subphase 8.5, ADR 0056):
-//! whether the file that it opens can run a program, which meiga asks
-//! before opening, and the name of a host in ASCII, as the browser looks it
-//! up, which the tooltip of a link shows next to the one that the link
-//! has, when they differ.
+//! the path of the file that it opens, as Windows reads it; whether that
+//! file can run a program, which meiga asks before opening it; and the name
+//! of a host in ASCII, as the browser looks it up, which the tooltip of a
+//! link shows.
 //!
 //! `AssocIsDangerous` is in `shlwapi.dll`, which meiga loads the first time,
 //! as `AssocQueryStringW` (`open.rs`); `IdnToAscii` comes from
@@ -10,10 +10,11 @@
 //! `normaliz.dll`, where `windows-sys` takes it: `meiga.exe` keeps its nine
 //! DLLs.
 
-use std::mem;
 use std::sync::OnceLock;
+use std::{mem, ptr};
 
 use meiga_core::link;
+use windows_sys::Win32::Storage::FileSystem::GetFullPathNameW;
 
 use crate::open::load;
 use crate::wide;
@@ -34,6 +35,42 @@ type DangerousFn = unsafe extern "system" fn(*const u16) -> i32;
 
 /// The most characters of the name of a host in ASCII, as DNS allows it.
 const MAX_HOST: usize = 255;
+
+/// The path of the file of a link as Windows reads it (`GetFullPathNameW`):
+/// without its `.` and `..` segments and its doubled separators, with
+/// backslashes, and without what Windows drops at the end of its names (the
+/// dots and the spaces of the last one, and a dot of the others). Only the
+/// text changes: Windows neither looks at the disk nor guesses an
+/// extension, and a `..` does not go above the drive, nor above the
+/// distribution of WSL. A path of the file of a link is absolute, so the
+/// folder of meiga does not change it. `None` if Windows cannot read it.
+pub fn full_path(path: &str) -> Option<String> {
+    let path = wide(path);
+    let mut full = vec![0_u16; 260];
+    // The second try has the room that the first one asked for.
+    for _ in 0..2 {
+        // SAFETY: the path is null-terminated, and the buffer has the size
+        // that it is given, which fits in a u32; without room, Windows
+        // writes nothing and says how much it needs.
+        let length = unsafe {
+            GetFullPathNameW(
+                path.as_ptr(),
+                u32::try_from(full.len()).ok()?,
+                full.as_mut_ptr(),
+                ptr::null_mut(),
+            )
+        } as usize;
+        if length == 0 {
+            return None;
+        }
+        // With room, the length without the null; without it, with it.
+        if length < full.len() {
+            return Some(String::from_utf16_lossy(&full[..length]));
+        }
+        full.resize(length, 0);
+    }
+    None
+}
 
 /// Whether the file at `path` can run a program when it opens, by its name:
 /// as in Windows Terminal, its path, as Windows reads it, ends with an
@@ -139,6 +176,35 @@ mod tests {
         .join()
         .unwrap();
         assert!(dangerous_function().is_some());
+    }
+
+    #[test]
+    fn the_path_of_a_file_is_read_as_windows_reads_it() {
+        for (path, full) in [
+            (r"C:\x\sub\..\a.txt", r"C:\x\a.txt"),
+            (r"C:\x\.\a.txt", r"C:\x\a.txt"),
+            (r"C:\x\\a.txt", r"C:\x\a.txt"),
+            ("C:/x/a.txt", r"C:\x\a.txt"),
+            (r"C:\x\run.cmd. ", r"C:\x\run.cmd"),
+            (r"C:\x\a.\b.txt", r"C:\x\a\b.txt"),
+            (r"C:\..\..\x", r"C:\x"),
+            (r"C:\x\", r"C:\x\"),
+            (r"C:\x\...\y", r"C:\x\...\y"),
+            // A `..` does not go above the distribution of WSL.
+            (r"\\wsl$\Ubuntu\home\..\..\x", r"\\wsl$\Ubuntu\x"),
+            (
+                r"\\wsl.localhost\Ubuntu\a\..\b",
+                r"\\wsl.localhost\Ubuntu\b",
+            ),
+        ] {
+            assert_eq!(full_path(path).as_deref(), Some(full), "{path}");
+        }
+        // Longer than the room of the first try.
+        let long = "x".repeat(400);
+        assert_eq!(
+            full_path(&format!(r"C:\{long}\.\a.txt")),
+            Some(format!(r"C:\{long}\a.txt"))
+        );
     }
 
     #[test]
