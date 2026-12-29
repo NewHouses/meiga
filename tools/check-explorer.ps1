@@ -1181,6 +1181,17 @@ function Get-Shells {
             Where-Object { $_.Name -notin $consoles -and $_.CreationDate -ge $started })
 }
 
+# The consoles of the tabs. The window of the console of each tab has the
+# window of meiga as its owner, with the ConPTY of meiga (subphase 8.5), so
+# Windows attaches the input of their threads: when a console ends, Windows
+# attaches them again, and the thread of the window gets the key state that
+# the keyboard has, which drops the one that a shortcut set. Before the next
+# shortcut, the console of a closed tab ends, as in check-tabs.ps1.
+function Get-Consoles {
+    @(Get-CimInstance Win32_Process -Filter "ParentProcessId = $($process.Id)" |
+            Where-Object { $_.Name -in $consoles -and $_.CreationDate -ge $started })
+}
+
 # The priority of the reader thread of the tab whose program is $Program,
 # or $null if it has none.
 function Get-Priority([int]$Program) {
@@ -2542,11 +2553,14 @@ function global:w {
     Send-Ctrl $VK_NEXT
     Wait-Shown $otherTab @($first, $shellTab, $newTab) 'Ctrl+Page Down from the tab of Ctrl+Enter, which is right before the copy after the tab of the shell'
     Wait-Quiet 400
+    $open = @(Get-Consoles).Count
     Send-CtrlShift $VK_W
     Wait-Ended $otherTab 'The program of the copy after the tab of the shell, which Ctrl+Shift+W closed'
+    Wait-For { @(Get-Consoles).Count -eq $open - 1 } { 'The console of the copy after the tab of the shell, which Ctrl+Shift+W closed, did not end.' }
     Wait-Shown $newTab @($first, $shellTab) 'After Ctrl+Shift+W closed the copy, the last tab'
     Send-CtrlShift $VK_W
     Wait-Ended $newTab 'The program of the tab of Ctrl+Enter, which Ctrl+Shift+W closed'
+    Wait-For { @(Get-Consoles).Count -eq $open - 2 } { 'The console of the tab of Ctrl+Enter, which Ctrl+Shift+W closed, did not end.' }
     Wait-Shown $shellTab @($first) 'After Ctrl+Shift+W closed the tab of Ctrl+Enter'
     Send-CtrlShift $VK_W
     Wait-Ended $shellTab 'The program of the tab of the shell, which Ctrl+Shift+W closed'
