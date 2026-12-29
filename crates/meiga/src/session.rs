@@ -20,9 +20,9 @@ use meiga_core::prompt::Shell;
 use meiga_core::shell;
 use meiga_core::term::{Changes, Folder, IntegratedShell, Mark, Modes, Terminal};
 use meiga_core::wsl::Distribution;
-use meiga_win::Error;
 use meiga_win::conpty::{self, Command, Input, Output, Pty};
 use meiga_win::window::Waker;
+use meiga_win::{Error, HWND};
 
 use crate::explorer::Cannot;
 
@@ -505,11 +505,21 @@ pub fn lock(shared: &Mutex<Shared>) -> MutexGuard<'_, Shared> {
 /// the session.
 pub trait Wake: Clone + Send + 'static {
     fn wake(&self, tab: TabId);
+
+    /// The window that it wakes up, which owns the windows of the consoles
+    /// of its sessions (subphase 8.5), if it has one.
+    fn window(&self) -> Option<HWND> {
+        None
+    }
 }
 
 impl Wake for Waker {
     fn wake(&self, tab: TabId) {
         Waker::wake(self, tab.get());
+    }
+
+    fn window(&self) -> Option<HWND> {
+        Some(Waker::window(self))
     }
 }
 
@@ -553,6 +563,7 @@ pub fn start<W: Wake>(
         folder: launch.folder.as_deref(),
         preferred: launch.preferred.as_deref(),
         environment: Some(with_prompt.as_deref().unwrap_or(environment)),
+        owner: waker.window(),
     };
     conpty::spawn(&command, size, reader).map_err(|error| failure(launch, &error))
 }

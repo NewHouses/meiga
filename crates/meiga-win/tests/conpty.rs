@@ -24,12 +24,13 @@ use meiga_core::term::{Screen, Terminal};
 use meiga_core::text::CellChar;
 use meiga_win::conpty::{self, Command, Conpty, Input, Output, Priority, Pty, Source};
 use meiga_win::{Error, profiles};
-use windows_sys::Win32::Foundation::{TRUE, WAIT_OBJECT_0};
+use windows_sys::Win32::Foundation::{HWND, TRUE, WAIT_OBJECT_0};
 use windows_sys::Win32::System::Console::{
     CONSOLE_SCREEN_BUFFER_INFO, CTRL_CLOSE_EVENT, ENABLE_PROCESSED_OUTPUT,
     ENABLE_VIRTUAL_TERMINAL_INPUT, ENABLE_VIRTUAL_TERMINAL_PROCESSING, ENHANCED_KEY,
-    GetConsoleMode, GetConsoleScreenBufferInfo, GetStdHandle, LEFT_CTRL_PRESSED, RIGHT_ALT_PRESSED,
-    ReadConsoleW, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, SetConsoleCtrlHandler, SetConsoleMode,
+    GetConsoleMode, GetConsoleScreenBufferInfo, GetConsoleWindow, GetStdHandle, LEFT_CTRL_PRESSED,
+    RIGHT_ALT_PRESSED, ReadConsoleW, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, SetConsoleCtrlHandler,
+    SetConsoleMode,
 };
 use windows_sys::Win32::System::JobObjects::{
     AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
@@ -43,6 +44,9 @@ use windows_sys::Win32::System::Threading::{
     THREAD_PRIORITY_BELOW_NORMAL, THREAD_PRIORITY_NORMAL, WaitForSingleObject,
 };
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{VK_CONTROL, VK_MENU, VK_OEM_5};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    CreateWindowExW, DestroyWindow, GW_OWNER, GetWindow, WS_OVERLAPPED,
+};
 use windows_sys::core::BOOL;
 
 /// How long a test waits for a session at most. A session that gets stuck
@@ -286,6 +290,7 @@ fn a_program_starts_in_its_folder_with_its_environment() {
         folder: Some(&folder),
         preferred: None,
         environment: Some(&block),
+        owner: None,
     };
     let (_pty, mut transcript) = spawn_command(&bundled(), &command);
     assert_eq!(transcript.wait_for_end(), Some(0));
@@ -845,6 +850,55 @@ fn a_ctrl_held_before_altgr_gives_its_control_character_to_a_program_that_reads_
     assert!(text.contains("read:1c 5c 71"), "{text:?}");
 }
 
+/// A window of this test, which is never shown: a window of meiga.
+struct HiddenWindow(HWND);
+
+impl HiddenWindow {
+    fn new() -> Self {
+        let class: Vec<u16> = "STATIC\0".encode_utf16().collect();
+        // SAFETY: the class is a null-terminated name of a class of Windows,
+        // and the rest of the arguments may be null or zero.
+        let window = unsafe {
+            CreateWindowExW(
+                0,
+                class.as_ptr(),
+                ptr::null(),
+                WS_OVERLAPPED,
+                0,
+                0,
+                0,
+                0,
+                ptr::null_mut(),
+                ptr::null_mut(),
+                ptr::null_mut(),
+                ptr::null(),
+            )
+        };
+        assert!(!window.is_null(), "{}", io::Error::last_os_error());
+        Self(window)
+    }
+}
+
+impl Drop for HiddenWindow {
+    fn drop(&mut self) {
+        // SAFETY: this thread created the window, and destroys it once.
+        unsafe { DestroyWindow(self.0) };
+    }
+}
+
+#[test]
+fn the_window_of_the_console_has_the_owner_of_the_command() {
+    let window = HiddenWindow::new();
+    let (_pty, mut transcript) =
+        spawn_helper_owned(&bundled(), "owner", GridSize::new(80, 25), Some(window.0));
+    transcript.wait_for("owner-done");
+    let text = transcript.text();
+    assert!(
+        text.contains(&format!("owner:{:x}", window.0 as usize)),
+        "{text:?}"
+    );
+}
+
 /// Sends with each block of output the priority of the reader thread, which
 /// it reads on that thread, as it gives the block.
 struct Priorities(Sender<(i32, Vec<u8>)>);
@@ -1142,6 +1196,7 @@ fn helper() {
         Ok("marker") => marker(),
         Ok("measurer") => measurer(),
         Ok("listener") => listener(),
+        Ok("owner") => owner(),
         _ => {}
     }
 }
@@ -1153,6 +1208,17 @@ fn spawn_helper(conpty: &Conpty, role: &str) -> (Pty, Transcript) {
 
 /// Runs `role` of [`helper`] in a session of `size`.
 fn spawn_helper_sized(conpty: &Conpty, role: &str, size: GridSize) -> (Pty, Transcript) {
+    spawn_helper_owned(conpty, role, size, None)
+}
+
+/// Runs `role` of [`helper`] in a session of `size`, whose console has the
+/// window `owner`, if there is one.
+fn spawn_helper_owned(
+    conpty: &Conpty,
+    role: &str,
+    size: GridSize,
+    owner: Option<HWND>,
+) -> (Pty, Transcript) {
     let mut environment = profiles::environment();
     environment.set(HELPER, role);
     let block = environment.block();
@@ -1163,6 +1229,7 @@ fn spawn_helper_sized(conpty: &Conpty, role: &str, size: GridSize) -> (Pty, Tran
         folder: None,
         preferred: None,
         environment: Some(&block),
+        owner,
     };
     spawn_sized(conpty, &command, size)
 }
@@ -1309,6 +1376,23 @@ fn listener() {
     let codes: Vec<String> = units.iter().map(|unit| format!("{unit:02x}")).collect();
     println!("read:{}", codes.join(" "));
     println!("listener-done");
+}
+
+/// A program that writes the owner of the window of its console, the one
+/// that `GetConsoleWindow` gives it, once it has one, or 0 after 10 s:
+/// ConPTY gives it on its own, after the program may have started.
+fn owner() {
+    // SAFETY: GetConsoleWindow takes nothing, and GetWindow only reads the
+    // window that it gets.
+    let owner = || unsafe { GetWindow(GetConsoleWindow(), GW_OWNER) } as usize;
+    let start = Instant::now();
+    let mut found = owner();
+    while found == 0 && start.elapsed() < Duration::from_secs(10) {
+        thread::sleep(Duration::from_millis(20));
+        found = owner();
+    }
+    println!("owner:{found:x}");
+    println!("owner-done");
 }
 
 /// Writes `text` with the processing of virtual terminal sequences turned
