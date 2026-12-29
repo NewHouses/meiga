@@ -34,7 +34,7 @@ use alacritty_terminal::vte::ansi::{
 
 use super::cluster::{self, Run};
 use super::title::Titles;
-use super::{Listener, resize};
+use super::{Listener, link, resize};
 
 /// The private mode of win32-input-mode.
 const WIN32_INPUT_MODE: u16 = 9001;
@@ -213,7 +213,6 @@ impl Handler for Hooked<'_> {
         fn decaln(&mut self);
         fn text_area_size_pixels(&mut self);
         fn text_area_size_chars(&mut self);
-        fn set_hyperlink(&mut self, hyperlink: Option<Hyperlink>);
         fn set_mouse_cursor_icon(&mut self, icon: CursorIcon);
         fn report_keyboard_mode(&mut self);
         fn push_keyboard_mode(&mut self, mode: KeyboardModes);
@@ -229,6 +228,14 @@ impl Handler for Hooked<'_> {
     fn set_title(&mut self, title: Option<String>) {
         self.run.end();
         self.titles.set(title);
+    }
+
+    /// OSC 8: the link of the characters that come after it, or none, within
+    /// the limits of VTE ([`link::within_limits`]).
+    #[inline]
+    fn set_hyperlink(&mut self, hyperlink: Option<Hyperlink>) {
+        self.run.end();
+        <Term<Listener> as Handler>::set_hyperlink(self.term, link::within_limits(hyperlink));
     }
 
     /// `CSI 22 t`: the program saves its title.

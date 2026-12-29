@@ -20,9 +20,9 @@ use meiga_core::prompt::Shell;
 use meiga_core::shell;
 use meiga_core::term::{Changes, Folder, IntegratedShell, Mark, Modes, Terminal};
 use meiga_core::wsl::Distribution;
-use meiga_win::Error;
 use meiga_win::conpty::{self, Command, Input, Output, Pty};
 use meiga_win::window::Waker;
+use meiga_win::{Error, HWND};
 
 use crate::explorer::Cannot;
 
@@ -505,11 +505,21 @@ pub fn lock(shared: &Mutex<Shared>) -> MutexGuard<'_, Shared> {
 /// the session.
 pub trait Wake: Clone + Send + 'static {
     fn wake(&self, tab: TabId);
+
+    /// The window that it wakes up, which owns the windows of the consoles
+    /// of its sessions (subphase 8.5), if it has one.
+    fn window(&self) -> Option<HWND> {
+        None
+    }
 }
 
 impl Wake for Waker {
     fn wake(&self, tab: TabId) {
         Waker::wake(self, tab.get());
+    }
+
+    fn window(&self) -> Option<HWND> {
+        Some(Waker::window(self))
     }
 }
 
@@ -553,6 +563,7 @@ pub fn start<W: Wake>(
         folder: launch.folder.as_deref(),
         preferred: launch.preferred.as_deref(),
         environment: Some(with_prompt.as_deref().unwrap_or(environment)),
+        owner: waker.window(),
     };
     conpty::spawn(&command, size, reader).map_err(|error| failure(launch, &error))
 }
@@ -662,7 +673,9 @@ fn exit_line(exit_code: Option<u32>) -> String {
 /// row of the line to its end (`ESC [ J`), unlike Windows Terminal: what
 /// the program left below the cursor, as a full-screen program that ends at
 /// once, does not mix with them, and the insert mode only moves blank
-/// cells. The line-drawing characters are turned off, and the wrapping on.
+/// cells. The line-drawing characters are turned off, and the wrapping on;
+/// and a link that the program left open (OSC 8) ends, unlike Windows
+/// Terminal, so the line and the hint are not part of it (subphase 8.5).
 /// A scrolling region goes back to the whole screen, between `ESC 7` and
 /// `ESC 8`, which keep the cursor where the program left it: below a
 /// region, the last row does not scroll, and the hint would cover the line.
@@ -670,7 +683,7 @@ fn exit_line(exit_code: Option<u32>) -> String {
 /// turn off the mouse nor the bracketed paste of a program that ends: they
 /// are turned off, so that the mouse selects text again.
 fn ending(line: &str, new_line: bool) -> String {
-    const READABLE: &str = "\x1b[0m\x1b(B\x0f\x1b[?7h\x1b7\x1b[r\x1b8";
+    const READABLE: &str = "\x1b[0m\x1b(B\x0f\x1b[?7h\x1b]8;;\x1b\\\x1b7\x1b[r\x1b8";
     const RESET: &str = "\x1b[?1000;1002;1003;1005;1006;2004l\x1b[?25l";
     let place = if new_line { "\r\n\x1b[J" } else { "\x1b[J" };
     format!("{READABLE}{place}{line}\r\n{HINT}{RESET}")
@@ -680,6 +693,7 @@ fn ending(line: &str, new_line: bool) -> String {
 mod tests {
     use std::time::Duration;
 
+    use meiga_core::geometry::GridPoint;
     use meiga_core::shell::Integration;
     use meiga_core::term::{CursorShape, Screen, Scroll};
 
@@ -1063,14 +1077,14 @@ mod tests {
 
         assert_eq!(
             ending(&exit_line(Some(3)), false),
-            "\x1b[0m\x1b(B\x0f\x1b[?7h\x1b7\x1b[r\x1b8\x1b[J\
+            "\x1b[0m\x1b(B\x0f\x1b[?7h\x1b]8;;\x1b\\\x1b7\x1b[r\x1b8\x1b[J\
              [process exited with code 3 (0x00000003)]\r\n\
              You can now close this tab with Ctrl+D, or press Enter to restart.\
              \x1b[?1000;1002;1003;1005;1006;2004l\x1b[?25l"
         );
         assert_eq!(
             ending(&exit_line(None), true),
-            "\x1b[0m\x1b(B\x0f\x1b[?7h\x1b7\x1b[r\x1b8\r\n\x1b[J[process exited]\r\n\
+            "\x1b[0m\x1b(B\x0f\x1b[?7h\x1b]8;;\x1b\\\x1b7\x1b[r\x1b8\r\n\x1b[J[process exited]\r\n\
              You can now close this tab with Ctrl+D, or press Enter to restart.\
              \x1b[?1000;1002;1003;1005;1006;2004l\x1b[?25l"
         );
@@ -1125,6 +1139,30 @@ mod tests {
                 &HINT[60..]
             ]
         );
+    }
+
+    #[test]
+    fn the_end_is_not_part_of_a_link_that_the_program_left_open() {
+        let mut shared = Shared::new(Terminal::new(GridSize::new(30, 6)));
+        shared
+            .terminal
+            .feed(b"\x1b]8;;https://example.com\x1b\\link");
+        shared.end(None);
+        let mut screen = Screen::new();
+        shared.terminal.copy_damage(&mut screen);
+        assert_eq!(screen.row_text(1), "[process exited]");
+        let link = |column, row| {
+            shared
+                .terminal
+                .link_at(GridPoint::new(column, row))
+                .map(|link| link.uri().to_owned())
+        };
+        assert_eq!(link(3, 0), Some("https://example.com".to_owned()));
+        for row in 1..6 {
+            for column in 0..30 {
+                assert_eq!(link(column, row), None, "{column}, {row}");
+            }
+        }
     }
 
     #[test]

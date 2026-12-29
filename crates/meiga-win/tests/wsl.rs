@@ -214,6 +214,7 @@ impl Session {
             folder: None,
             preferred: None,
             environment: Some(environment),
+            owner: None,
         };
         let (sender, events) = mpsc::channel();
         let pty = bundled().spawn(&command, SIZE, Channel(sender)).unwrap();

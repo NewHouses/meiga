@@ -29,7 +29,10 @@ jobs:
     name: Build and test (Windows)
     if: github.event_name != 'schedule'
     runs-on: windows-2025
-    timeout-minutes: 30
+    # It took 28 min 46 s on main after Rust 1.101.0 (#74), with its cache
+    # empty: with the check of the links (subphase 8.5), 30 would not be
+    # enough.
+    timeout-minutes: 40
     defaults:
       run:
         shell: pwsh
@@ -168,6 +171,9 @@ jobs:
 
       - name: Check the configuration read again when the window gets the focus back
         run: ./tools/check-config.ps1
+
+      - name: Check the links of the output and the dialogs of the programs of the console
+        run: ./tools/check-links.ps1
 
       - name: Check the start-up measurement
         run: ./tools/perf/measure-startup.ps1 -Runs 3 -Warmup 1

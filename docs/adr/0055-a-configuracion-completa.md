@@ -1,6 +1,6 @@
 # ADR 0055 · A configuración completa e a súa relectura
 
-- **Estado:** Aceptado
+- **Estado:** Aceptado; concretado polo [ADR 0056](0056-as-ligazons-da-saida-e-os-dialogos.md)
 - **Data:** 2026-12-25
 - **Relacionados:** [ADR 0010](0010-texto-con-directwrite.md), [ADR 0016](0016-o-historial-o-tamano-e-o-zoom.md), [ADR 0017](0017-os-fotogramas-por-escritorio-remoto.md), [ADR 0022](0022-os-perfis-e-a-configuracion.md), [ADR 0023](0023-os-atallos-de-teclado.md), [ADR 0024](0024-o-fin-do-programa-e-o-reinicio.md), [ADR 0025](0025-moitas-tabs-e-os-indicadores.md), [ADR 0040](0040-a-busca-recursiva-do-explorador.md), [ADR 0050](0050-a-restauracion-preguiceira.md), [ADR 0051](0051-a-recuperacion-ante-erros.md), [ADR 0053](0053-os-caracteres-de-caixa-debuxados-por-meiga.md), [ADR 0054](0054-os-temas-e-a-aparencia.md)
 

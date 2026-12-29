@@ -1159,9 +1159,15 @@ try {
     Wait-Shown $second @($first, $third) 'Ctrl+Shift+Tab'
     Write-Host 'OK: Ctrl+Tab and Ctrl+Shift+Tab go round the tabs: 3 -> 1 -> 3 -> 2.'
 
-    # 10. Closing the tabs.
+    # 10. Closing the tabs. The window of the console of each tab has the
+    # window of meiga as its owner, with the ConPTY of meiga (subphase 8.5),
+    # so Windows attaches the input of their threads: when a console ends,
+    # Windows attaches them again, and the thread of the window gets the key
+    # state that the keyboard has, which drops the one that a shortcut set.
+    # Before the next shortcut, the console of the closed tab ends.
     Send-Key 'Ctrl+Shift+W'
     Wait-Ended $second 'The program of the closed tab'
+    Wait-For { (Get-Consoles).Count -eq 2 } { "With two tabs left, $exe does not have two consoles." }
     Wait-Shown $third @($first) 'After closing the second tab'
     Send-Key 'Ctrl+Shift+W'
     Wait-Ended $third 'The program of the closed tab'

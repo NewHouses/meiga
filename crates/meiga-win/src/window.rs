@@ -1234,6 +1234,11 @@ impl Waker {
         // if the window no longer exists.
         unsafe { PostMessageW(self.0 as HWND, WM_WAKE, number, 0) };
     }
+
+    /// The window that it wakes up.
+    pub fn window(&self) -> HWND {
+        self.0 as HWND
+    }
 }
 
 /// How the user wants the text caret, which a terminal also uses for its

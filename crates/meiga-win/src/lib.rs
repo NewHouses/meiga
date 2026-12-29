@@ -2,8 +2,9 @@
 //!
 //! Wraps ConPTY, the discovery of the shells and the environment of their
 //! programs, the file system, the clipboard, the opening of a file with its
-//! program, the Win32 window and DPI handling. Every `unsafe` block in this
-//! crate must explain why it is sound in a `// SAFETY:` comment.
+//! program and of a link, the Win32 window and DPI handling. Every `unsafe`
+//! block in this crate must explain why it is sound in a `// SAFETY:`
+//! comment.
 
 pub mod clipboard;
 pub mod conpty;
@@ -11,6 +12,7 @@ mod error;
 pub mod event;
 pub mod folders;
 mod keyboard;
+pub mod link;
 pub mod lock;
 pub mod open;
 pub mod profiles;

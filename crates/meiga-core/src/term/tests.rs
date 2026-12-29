@@ -924,6 +924,235 @@ fn the_colour_of_the_underlines_reaches_the_cells() {
     );
 }
 
+/// The styles of the first `columns` cells of `row` of `screen`.
+fn styles(screen: &Screen, row: u16, columns: usize) -> Vec<CellFlags> {
+    screen.row(row)[..columns]
+        .iter()
+        .map(|cell| cell.flags)
+        .collect()
+}
+
+/// The link of OSC 8 to `uri`, with `id` if it has one, before `text`, and
+/// its end after it.
+fn linked(id: Option<&str>, uri: &str, text: &str) -> Vec<u8> {
+    let id = id.map_or(String::new(), |id| format!("id={id}"));
+    format!("\x1b]8;{id};{uri}\x1b\\{text}\x1b]8;;\x1b\\").into_bytes()
+}
+
+#[test]
+fn a_link_has_a_dotted_underline_unless_it_has_one_of_its_own() {
+    let mut terminal = Terminal::new(GridSize::new(12, 1));
+    terminal.feed(b"a");
+    terminal.feed(b"\x1b]8;;https://example.com\x1b\\li\x1b[4mn\x1b[4:3mk\x1b[4:5ms\x1b[24m");
+    // A bold link, and the end of the link with BEL.
+    terminal.feed(b"\x1b[1m!\x1b]8;;\x07b\x1b[0m");
+    let screen = copy(&mut terminal);
+    let dotted = CellFlags::DOTTED_UNDERLINE;
+    assert_eq!(
+        styles(&screen, 0, 8),
+        [
+            CellFlags::empty(),
+            dotted,
+            dotted,
+            CellFlags::UNDERLINE,
+            CellFlags::UNDERCURL,
+            CellFlags::DASHED_UNDERLINE,
+            CellFlags::BOLD | dotted,
+            CellFlags::BOLD,
+        ]
+    );
+    assert_eq!(screen.row_text(0), "alinks!b");
+    // The pointer on it: a straight one, in the place of its own, and with
+    // its other styles.
+    assert!(terminal.hover(Some(GridPoint::new(1, 0))));
+    let screen = copy(&mut terminal);
+    let straight = CellFlags::UNDERLINE;
+    assert_eq!(
+        styles(&screen, 0, 8),
+        [
+            CellFlags::empty(),
+            straight,
+            straight,
+            straight,
+            straight,
+            straight,
+            CellFlags::BOLD | straight,
+            CellFlags::BOLD,
+        ]
+    );
+}
+
+#[test]
+fn the_link_of_a_cell_is_the_one_that_the_program_gave_it() {
+    let mut terminal = Terminal::new(GridSize::new(10, 3));
+    terminal.feed(b"a");
+    terminal.feed(&linked(None, "https://example.com/x?y=1;2", "中b"));
+    terminal.feed(b"c");
+    let uri = |terminal: &Terminal, column, row| {
+        terminal
+            .link_at(GridPoint::new(column, row))
+            .map(|link| link.uri().to_owned())
+    };
+    let link = Some("https://example.com/x?y=1;2".to_owned());
+    assert_eq!(uri(&terminal, 0, 0), None);
+    // Both halves of a wide character.
+    assert_eq!(uri(&terminal, 1, 0), link);
+    assert_eq!(uri(&terminal, 2, 0), link);
+    assert_eq!(uri(&terminal, 3, 0), link);
+    assert_eq!(uri(&terminal, 4, 0), None);
+    assert_eq!(uri(&terminal, 1, 1), None);
+    // Outside the grid, none.
+    assert_eq!(uri(&terminal, 10, 0), None);
+    assert_eq!(uri(&terminal, 1, 3), None);
+
+    // The cells of the view: when it shows the history, the ones there.
+    terminal.feed(b"\r\n\r\n\r\n");
+    assert_eq!(uri(&terminal, 1, 0), None);
+    terminal.scroll(Scroll::Rows(1));
+    assert_eq!(uri(&terminal, 1, 0), link);
+}
+
+#[test]
+fn the_link_that_the_pointer_is_on_is_underlined_whole() {
+    let mut terminal = Terminal::new(GridSize::new(10, 4));
+    // The same link in two rows, with the same `id` and URI; the same URI
+    // without `id`, which is another link; and the same `id` with another
+    // URI, another one too.
+    terminal.feed(&linked(Some("x"), "https://a", "ab"));
+    terminal.feed(b"\r\n");
+    terminal.feed(&linked(Some("x"), "https://a", "cd"));
+    terminal.feed(b"\r\n");
+    terminal.feed(&linked(None, "https://a", "ef"));
+    terminal.feed(b"\r\n");
+    terminal.feed(&linked(Some("x"), "https://b", "gh"));
+    let mut screen = Screen::new();
+    terminal.copy_damage(&mut screen);
+    screen.clear_changes();
+    let dotted = CellFlags::DOTTED_UNDERLINE;
+    let straight = CellFlags::UNDERLINE;
+
+    // On a cell without a link, nothing changes.
+    assert!(!terminal.hover(Some(GridPoint::new(5, 0))));
+    // On the link: the two rows of the link, and nothing else.
+    assert!(terminal.hover(Some(GridPoint::new(1, 1))));
+    terminal.copy_damage(&mut screen);
+    assert_eq!(
+        screen.changes().collect::<Vec<_>>(),
+        [(0, Columns::new(0, 2)), (1, Columns::new(0, 2))]
+    );
+    for (row, expected) in [(0, straight), (1, straight), (2, dotted), (3, dotted)] {
+        assert_eq!(styles(&screen, row, 2), [expected; 2], "row {row}");
+    }
+    screen.clear_changes();
+    // Another cell of the same link: nothing to show.
+    assert!(!terminal.hover(Some(GridPoint::new(0, 0))));
+    terminal.copy_damage(&mut screen);
+    assert_eq!(screen.changes().count(), 0);
+
+    // On another link, that one; away, none.
+    assert!(terminal.hover(Some(GridPoint::new(0, 2))));
+    terminal.copy_damage(&mut screen);
+    for (row, expected) in [(0, dotted), (1, dotted), (2, straight), (3, dotted)] {
+        assert_eq!(styles(&screen, row, 2), [expected; 2], "row {row}");
+    }
+    assert!(terminal.hover(Some(GridPoint::new(1, 3))));
+    terminal.copy_damage(&mut screen);
+    assert_eq!(styles(&screen, 3, 2), [straight; 2]);
+    assert_eq!(styles(&screen, 2, 2), [dotted; 2]);
+    assert!(terminal.hover(None));
+    terminal.copy_damage(&mut screen);
+    for row in 0..4 {
+        assert_eq!(styles(&screen, row, 2), [dotted; 2], "row {row}");
+    }
+    assert!(!terminal.hover(None));
+}
+
+#[test]
+fn the_underline_follows_the_link_that_is_under_a_still_pointer() {
+    let mut terminal = Terminal::new(GridSize::new(10, 2));
+    terminal.feed(&linked(None, "https://a", "ab"));
+    let mut screen = Screen::new();
+    assert!(terminal.hover(Some(GridPoint::new(0, 0))));
+    terminal.copy_damage(&mut screen);
+    assert_eq!(styles(&screen, 0, 2), [CellFlags::UNDERLINE; 2]);
+
+    // The program writes another link where the pointer is.
+    terminal.feed(b"\r");
+    terminal.feed(&linked(None, "https://b", "c"));
+    terminal.copy_damage(&mut screen);
+    assert_eq!(
+        styles(&screen, 0, 2),
+        [CellFlags::UNDERLINE, CellFlags::DOTTED_UNDERLINE]
+    );
+    // And text without a link.
+    terminal.feed(b"\rx");
+    terminal.copy_damage(&mut screen);
+    assert_eq!(
+        styles(&screen, 0, 2),
+        [CellFlags::empty(), CellFlags::DOTTED_UNDERLINE]
+    );
+    // The view moves: the cell of the pointer is another one.
+    terminal.feed(b"\r\n\r\n");
+    terminal.feed(&linked(None, "https://c", "d"));
+    terminal.copy_damage(&mut screen);
+    assert!(!terminal.hover(Some(GridPoint::new(0, 0))));
+    terminal.scroll(Scroll::Rows(1));
+    terminal.copy_damage(&mut screen);
+    assert_eq!(
+        styles(&screen, 0, 2),
+        [CellFlags::empty(), CellFlags::DOTTED_UNDERLINE]
+    );
+    terminal.scroll(Scroll::Bottom);
+    terminal.copy_damage(&mut screen);
+    assert_eq!(styles(&screen, 1, 1), [CellFlags::DOTTED_UNDERLINE]);
+    assert!(terminal.hover(Some(GridPoint::new(0, 1))));
+    terminal.copy_damage(&mut screen);
+    assert_eq!(styles(&screen, 1, 1), [CellFlags::UNDERLINE]);
+}
+
+#[test]
+fn a_uri_longer_than_the_limit_of_vte_makes_no_link() {
+    let mut terminal = Terminal::new(GridSize::new(10, 2));
+    let longest = format!("https://a/{}", "x".repeat(MAX_URI - 10));
+    assert_eq!(longest.len(), MAX_URI);
+    terminal.feed(&linked(None, &longest, "a"));
+    // One more byte: no link, and the one that there was ends.
+    terminal.feed(format!("\x1b]8;;https://b\x1b\\b\x1b]8;;{longest}x\x1b\\c").as_bytes());
+    let links: Vec<Option<String>> = (0..3)
+        .map(|column| {
+            terminal
+                .link_at(GridPoint::new(column, 0))
+                .map(|link| link.uri().to_owned())
+        })
+        .collect();
+    assert_eq!(
+        links,
+        [Some(longest.clone()), Some("https://b".to_owned()), None]
+    );
+}
+
+#[test]
+fn an_id_longer_than_the_limit_of_vte_is_left_out() {
+    // With the longest `id`, two parts of a link are the same link; with a
+    // longer one, each one is a link of its own.
+    for (length, same) in [(MAX_ID, true), (MAX_ID + 1, false)] {
+        let mut terminal = Terminal::new(GridSize::new(10, 2));
+        let id = "i".repeat(length);
+        terminal.feed(&linked(Some(&id), "https://a", "a"));
+        terminal.feed(b"\r\n");
+        terminal.feed(&linked(Some(&id), "https://a", "b"));
+        assert!(terminal.link_at(GridPoint::new(0, 1)).is_some());
+        terminal.hover(Some(GridPoint::new(0, 0)));
+        let screen = copy(&mut terminal);
+        let expected = if same {
+            CellFlags::UNDERLINE
+        } else {
+            CellFlags::DOTTED_UNDERLINE
+        };
+        assert_eq!(styles(&screen, 1, 1), [expected], "an id of {length}");
+    }
+}
+
 #[test]
 fn a_wide_character_takes_two_cells() {
     let mut terminal = Terminal::new(GridSize::new(6, 2));
@@ -2504,6 +2733,13 @@ const PIECES: &[&str] = &[
     "\x1b[20l",
     "\x1b[6 q",
     "\x1b]0;t\x07",
+    // Links: one to a URI, the same one with an `id` and another one with
+    // it, and its end.
+    "\x1b]8;;https://a\x07",
+    "\x1b]8;id=x;https://a\x1b\\",
+    "\x1b]8;id=x;https://b\x07",
+    "\x1b]8;;\x07",
+    "\x1b[4m",
 ];
 
 #[test]
@@ -2581,6 +2817,12 @@ fn copying_only_the_damage_gives_the_same_screen_as_copying_everything() {
                     ][random(5)];
                     damaged.scroll(scroll);
                     whole.scroll(scroll);
+                }
+                // The pointer moves, sometimes outside the grid or away.
+                5 => {
+                    let point = (random(4) != 0).then_some(point);
+                    damaged.hover(point);
+                    whole.hover(point);
                 }
                 _ => {}
             }

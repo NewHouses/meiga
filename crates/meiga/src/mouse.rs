@@ -1,12 +1,16 @@
 //! The mouse in the terminal: the clicks that select text, and the ones
-//! that go to the program, if it asked for the mouse; the scroll bar; and
-//! the wheel, which moves the view of the history, or zooms with Ctrl.
+//! that go to the program, if it asked for the mouse; the scroll bar; the
+//! wheel, which moves the view of the history, or zooms with Ctrl; and the
+//! links of the output (subphase 8.5), which the pointer underlines whole,
+//! and Ctrl and a click open.
 //!
 //! As in Windows Terminal, Shift keeps the mouse for meiga: with it, the
 //! clicks select text also in a program that asked for the mouse. A button
 //! whose press went to the program sends it its moves and its release too,
 //! with Shift or without it. If the window loses the mouse first, the
-//! program gets the release then. The scroll bar is always for meiga.
+//! program gets the release then. The scroll bar is always for meiga. And
+//! Ctrl and the left button on a link open it, before the program and the
+//! selection.
 
 use std::mem;
 use std::sync::Mutex;
@@ -24,6 +28,7 @@ use meiga_win::window::{self, MouseSettings, Pointer, Window};
 
 use crate::clipboard;
 use crate::frames;
+use crate::links;
 use crate::scrollbar::ScrollBar;
 use crate::session::{Shared, lock};
 use crate::tabs::TabAction;
@@ -109,6 +114,10 @@ pub struct Mouse {
     /// terminal. The tab bar captures it too, for its own buttons: the view
     /// only lets go of its own capture.
     captured: bool,
+    /// The cell of the grid that the pointer is on, if it is on the grid and
+    /// not on the scroll bar: the terminal underlines whole the link that is
+    /// there, and the window shows its tooltip.
+    pointer: Option<GridPoint>,
     /// The dots per inch of the window.
     dpi: u32,
 }
@@ -144,12 +153,19 @@ impl Mouse {
             bar: ScrollBar::new(dpi, Rect::from_size(client)),
             autoscroll: None,
             captured: false,
+            pointer: None,
             dpi,
         }
     }
 
     pub const fn bar(&self) -> &ScrollBar {
         &self.bar
+    }
+
+    /// The cell of the grid that the pointer is on, if it is on the grid and
+    /// not on the scroll bar.
+    pub const fn pointer(&self) -> Option<GridPoint> {
+        self.pointer
     }
 
     pub const fn bar_mut(&mut self) -> &mut ScrollBar {
@@ -197,10 +213,14 @@ impl Mouse {
                 Response::default()
             }
             Event::MouseLeft => {
-                if self.bar.hover(false) {
-                    Response::REDRAW
-                } else {
-                    Response::default()
+                // The pointer left the terminal: the link under it, if
+                // there is one, is not underlined any more, also one that
+                // came under it after it last moved.
+                self.pointer = None;
+                let unhovered = lock(context.shared).terminal.hover(None);
+                Response {
+                    redraw: self.bar.hover(false) | unhovered,
+                    ..Response::default()
                 }
             }
             _ => Response::default(),
@@ -230,6 +250,40 @@ impl Mouse {
         let mut shared = lock(context.shared);
         let modes = shared.terminal.modes();
         let (cell, side) = cell_at(context.in_grid(at), context.cell, shared.terminal.size());
+        // As in Windows Terminal (GH#9396): Ctrl and the left button on a
+        // link open it, before the mouse of the program and the selection,
+        // and only with the first click: a double click does not open it
+        // twice. Each release goes with its press: the release of this one
+        // does not go to the program either, also when the pointer leaves
+        // the link or Ctrl goes up first, which Windows Terminal lets
+        // through; and the release of a press that went to the program
+        // goes to it, also over a link with Ctrl down, which Windows
+        // Terminal keeps from it (microsoft/terminal#20914).
+        if button == Button::Left
+            && modifiers.ctrl
+            && let Some(link) = shared.terminal.link_at(cell)
+        {
+            drop(shared);
+            let clicks = self
+                .clicks
+                .press(button, at, Instant::now(), &self.settings.clicks);
+            if clicks != 1 {
+                return Response::default();
+            }
+            let opened = links::open(context.window, link.uri());
+            if !opened.dialog {
+                return opened;
+            }
+            // The message box took the pointer, which may be anywhere once
+            // it closes, and the window may not have heard that it left: the
+            // link is underlined again when the pointer moves on it.
+            self.pointer = None;
+            let unhovered = lock(context.shared).terminal.hover(None);
+            return Response {
+                redraw: opened.redraw || unhovered,
+                ..opened
+            };
+        }
         if mouse::is_tracked(&modes) && !modifiers.shift {
             drop(shared);
             self.report(context, MouseAction::Press(button), cell, modifiers, &modes);
@@ -331,6 +385,7 @@ impl Mouse {
         let mut shared = lock(context.shared);
         if self.bar.is_pressed() {
             context.window.set_pointer(Pointer::Arrow);
+            self.hover(context, &mut shared.terminal, None);
             self.bar.drag(at, &mut shared.terminal, Instant::now());
             return Response::REDRAW;
         }
@@ -348,11 +403,12 @@ impl Mouse {
             });
         let size = shared.terminal.size();
         let (cell, side) = cell_at(context.in_grid(at), context.cell, size);
+        let hovered = self.hover(context, &mut shared.terminal, (!on_bar).then_some(cell));
         if let Some(end) = self.selecting {
             let started = self.follow(context.in_grid(at), size, context.cell, Instant::now());
             if end == (cell, side) {
                 return Response {
-                    redraw: started,
+                    redraw: started || hovered,
                     ..Response::default()
                 };
             }
@@ -361,7 +417,10 @@ impl Mouse {
             return Response::REDRAW;
         }
         drop(shared);
-        let mut response = Response::default();
+        let mut response = Response {
+            redraw: hovered,
+            ..Response::default()
+        };
         if free && self.bar.hover(on_bar) {
             if on_bar {
                 context.window.track_mouse_leave();
@@ -631,13 +690,37 @@ impl Mouse {
         context.window.capture_mouse();
     }
 
+    /// The pointer is on the cell `cell` of the grid, or on none, as on the
+    /// scroll bar: the terminal underlines whole the link that is there.
+    /// While it is on the grid, and no button holds the mouse, the window
+    /// tells when the pointer leaves it, which takes the underline away:
+    /// also of a link that comes under the pointer while it rests, as the
+    /// output goes on. Returns whether a frame has to show it.
+    fn hover(
+        &mut self,
+        context: &Context<'_>,
+        terminal: &mut Terminal,
+        cell: Option<GridPoint>,
+    ) -> bool {
+        self.pointer = cell;
+        if cell.is_some() && !self.captured {
+            context.window.track_mouse_leave();
+        }
+        terminal.hover(cell)
+    }
+
     /// Lets the mouse go, if the view captured it and no button needs it
     /// any more. A capture of the tab bar stays: for example, while a
-    /// shortcut shows another tab with a button down on the bar.
+    /// shortcut shows another tab with a button down on the bar. Holding
+    /// the mouse may have ended the tracking of its leave: the window tells
+    /// it again, at once if the pointer is out of it.
     fn release(&mut self, context: &Context<'_>) {
         if self.captured && !self.is_busy() {
             self.captured = false;
             context.window.release_mouse();
+            if self.pointer.is_some() {
+                context.window.track_mouse_leave();
+            }
         }
     }
 

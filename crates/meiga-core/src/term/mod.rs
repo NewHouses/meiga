@@ -7,6 +7,7 @@
 
 mod cluster;
 mod handler;
+mod link;
 pub mod recording;
 mod resize;
 mod scanner;
@@ -24,19 +25,20 @@ use alacritty_terminal::event::{Event, EventListener};
 use alacritty_terminal::grid::{self, Dimensions, Grid};
 use alacritty_terminal::index::{Column, Line, Point};
 use alacritty_terminal::selection::SelectionRange;
-use alacritty_terminal::term::cell::{Cell as TermCell, Flags};
+use alacritty_terminal::term::cell::{Cell as TermCell, Flags, Hyperlink as CellLink};
 use alacritty_terminal::term::{
     self, ClipboardType, Config, LineDamageBounds, Osc52, Term, TermDamage, TermMode,
 };
 use alacritty_terminal::vte::ansi::{self, CursorStyle, NamedColor, Processor};
 
+pub use link::{Link, MAX_ID, MAX_URI};
 pub use scanner::{Report, Scanner};
 pub use screen::{Cell, CellFlags, Color, Columns, Cursor, CursorShape, Screen};
 pub use selection::{SelectionKind, Side};
 pub use shell_state::{Folder, IntegratedShell, Mark, ShellState};
 
 use crate::color::{Palette, Rgb};
-use crate::geometry::{GridSize, Size};
+use crate::geometry::{GridPoint, GridSize, Size};
 use crate::text::{self, CellChar, Grapheme};
 use handler::Hooked;
 use title::Titles;
@@ -286,6 +288,12 @@ pub struct Terminal {
     /// `alacritty_terminal` does not damage the cells of the selection when
     /// it changes.
     shown_selection: Option<SelectionRange>,
+    /// The cell of the view that the pointer is on, if it is on the grid
+    /// ([`Terminal::hover`]).
+    pointer: Option<GridPoint>,
+    /// The link that the screen shows underlined whole, the one of the cell
+    /// of the pointer, as the last copy left it.
+    shown_link: Option<CellLink>,
 }
 
 // The reader thread of a tab feeds its terminal, and the window thread copies
@@ -327,6 +335,8 @@ impl Terminal {
             cell: Size::new(0, 0),
             damaged: Vec::new(),
             shown_selection: None,
+            pointer: None,
+            shown_link: None,
         }
     }
 
@@ -621,8 +631,12 @@ impl Terminal {
     /// the changes also have its cells, where it was and where it is, if it
     /// is drawn: the renderer draws it over them. When the palette changes,
     /// every cell changes. The cells of the selection have
-    /// [`CellFlags::SELECTED`]. When the table of clusters was emptied since
-    /// the last copy, every row is copied again, with the clusters in the
+    /// [`CellFlags::SELECTED`]. The cells with a link have a dotted
+    /// underline, unless they have one of their own, and the ones of the
+    /// link that the pointer is on, a straight one ([`Terminal::hover`]):
+    /// when that link changes, every row is copied again, since its cells
+    /// can be anywhere. When the table of clusters was emptied since the
+    /// last copy, every row is copied again too, with the clusters in the
     /// new one.
     pub fn copy_damage(&mut self, screen: &mut Screen) {
         let renewed = screen.set_generation(text::clusters_generation());
@@ -630,19 +644,21 @@ impl Terminal {
         if resized {
             screen.resize(self.size);
         }
+        let hovered = self.hovered_link();
         self.damaged.clear();
         let full = match self.term.damage() {
             TermDamage::Full => true,
             TermDamage::Partial(lines) => {
                 self.damaged.extend(lines);
-                resized || renewed
+                resized || renewed || hovered != self.shown_link
             }
         };
         let selection = self.selection_range();
         let grid = self.term.grid();
+        let link = hovered.as_ref();
         if full {
             for row in 0..self.size.rows {
-                copy_row(grid, screen, row, selection.as_ref());
+                copy_row(grid, screen, row, selection.as_ref(), link);
             }
         } else {
             // alacritty_terminal damages the cells that it writes, but not
@@ -651,7 +667,7 @@ impl Terminal {
             for damage in &self.damaged {
                 match u16::try_from(damage.line) {
                     Ok(row) if row < self.size.rows => {
-                        copy_row(grid, screen, row, selection.as_ref());
+                        copy_row(grid, screen, row, selection.as_ref(), link);
                     }
                     _ => {}
                 }
@@ -663,12 +679,13 @@ impl Terminal {
                 let display_offset = grid.display_offset();
                 for range in [&self.shown_selection, &selection].into_iter().flatten() {
                     for row in selection::shown_rows(range, display_offset, self.size.rows) {
-                        copy_row(grid, screen, row, selection.as_ref());
+                        copy_row(grid, screen, row, selection.as_ref(), link);
                     }
                 }
             }
         }
         self.shown_selection = selection;
+        self.shown_link = hovered;
         let cursor = self.cursor();
         if cursor != screen.cursor() {
             screen.mark_cursor_changed();
@@ -809,12 +826,16 @@ fn at_least_min_size(size: GridSize) -> GridSize {
 }
 
 /// Copies the shown `row`, and adds to the changes of `screen` the cells that
-/// are different. The cells of `selection` have [`CellFlags::SELECTED`].
+/// are different. The cells of `selection` have [`CellFlags::SELECTED`]. A
+/// cell with a link has a dotted underline, unless it has one of its own; a
+/// cell of `hovered`, the link that the pointer is on, a straight one
+/// instead, as in Windows Terminal (subphase 8.5).
 fn copy_row(
     grid: &Grid<TermCell>,
     screen: &mut Screen,
     row: u16,
     selection: Option<&SelectionRange>,
+    hovered: Option<&CellLink>,
 ) {
     let point = term::viewport_to_point(
         grid.display_offset(),
@@ -855,6 +876,9 @@ fn copy_row(
         if selected.contains(column) {
             flags = flags | CellFlags::SELECTED;
         }
+        if let Some(link) = source.hyperlink() {
+            flags = link_underline(flags, hovered == Some(&link));
+        }
         let new = Cell {
             char,
             fg: color(source.fg),
@@ -871,6 +895,19 @@ fn copy_row(
         }
     }
     screen.mark_changed(row, changed);
+}
+
+/// The underlines of a cell with a link, whose styles are `flags`: a
+/// straight one if the pointer is on its link, `hovered`; otherwise its own,
+/// if it has one, or a dotted one.
+fn link_underline(flags: CellFlags, hovered: bool) -> CellFlags {
+    if hovered {
+        flags.without(CellFlags::UNDERLINES) | CellFlags::UNDERLINE
+    } else if flags.intersects(CellFlags::UNDERLINES) {
+        flags
+    } else {
+        flags | CellFlags::DOTTED_UNDERLINE
+    }
 }
 
 /// The cluster of `source`: its character and the ones without width that

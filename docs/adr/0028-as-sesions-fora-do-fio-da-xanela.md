@@ -1,6 +1,6 @@
 # ADR 0028 · As sesións fóra do fío da xanela
 
-- **Estado:** Aceptado
+- **Estado:** Aceptado; concretado polo [ADR 0056](0056-as-ligazons-da-saida-e-os-dialogos.md)
 - **Data:** 2026-11-24
 - **Relacionados:** [ADR 0004](0004-conpty-empaquetado.md), [ADR 0005](0005-fios-e-fotogramas.md), [ADR 0011](0011-fin-e-peche-das-sesions.md), [ADR 0013](0013-da-saida-a-pantalla.md), [ADR 0019](0019-varias-sesions-e-tabs-en-segundo-plano.md), [ADR 0024](0024-o-fin-do-programa-e-o-reinicio.md), [ADR 0026](0026-o-peche-das-sesions-ao-sair.md)
 

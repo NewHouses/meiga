@@ -35,7 +35,7 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use meiga_core::geometry::GridSize;
-use windows_sys::Win32::Foundation::{FALSE, HANDLE, WAIT_OBJECT_0, WAIT_TIMEOUT};
+use windows_sys::Win32::Foundation::{FALSE, HANDLE, HWND, WAIT_OBJECT_0, WAIT_TIMEOUT};
 use windows_sys::Win32::Storage::FileSystem::{ReadFile, WriteFile};
 use windows_sys::Win32::System::Console::{
     COORD, ClosePseudoConsole, CreatePseudoConsole, HPCON, ResizePseudoConsole,
@@ -157,6 +157,10 @@ type CloseFn = unsafe extern "system" fn(HPCON);
 /// `ConptyResizePseudoConsole` and `ResizePseudoConsole`.
 type ResizeFn = unsafe extern "system" fn(HPCON, COORD) -> HRESULT;
 
+/// `ConptyReparentPseudoConsole`, which only the ConPTY that meiga ships
+/// has: Windows has no such function.
+type ReparentFn = unsafe extern "system" fn(HPCON, HWND) -> HRESULT;
+
 /// What a function found by `GetProcAddress` looks like before it is cast to
 /// its real signature.
 type AnyFn = unsafe extern "system" fn() -> isize;
@@ -172,7 +176,9 @@ pub enum Source {
     System,
 }
 
-/// A ConPTY: the functions that create, resize and close pseudoconsoles.
+/// A ConPTY: the functions that create, resize and close pseudoconsoles,
+/// and, in the one that meiga ships, the one that gives an owner to the
+/// window of their console.
 ///
 /// It is cheap to clone. The library of a bundled ConPTY stays loaded until
 /// the process ends.
@@ -182,6 +188,7 @@ pub struct Conpty {
     create: CreateFn,
     close: CloseFn,
     resize: ResizeFn,
+    reparent: Option<ReparentFn>,
     flags: u32,
 }
 
@@ -237,13 +244,17 @@ impl Conpty {
         let create = function(c"ConptyCreatePseudoConsole")?;
         let close = function(c"ConptyClosePseudoConsole")?;
         let resize = function(c"ConptyResizePseudoConsole")?;
-        // SAFETY: conpty.h, in the NuGet package, declares the three
+        // Since the package 1.24.260303001: without it, the window of the
+        // console has no owner, as with the ConPTY of Windows.
+        let reparent = function(c"ConptyReparentPseudoConsole").ok();
+        // SAFETY: conpty.h, in the NuGet package, declares the four
         // functions with these signatures.
-        let (create, close, resize) = unsafe {
+        let (create, close, resize, reparent) = unsafe {
             (
                 mem::transmute::<AnyFn, CreateFn>(create),
                 mem::transmute::<AnyFn, CloseFn>(close),
                 mem::transmute::<AnyFn, ResizeFn>(resize),
+                reparent.map(|reparent| mem::transmute::<AnyFn, ReparentFn>(reparent)),
             )
         };
         Ok(Self {
@@ -251,6 +262,7 @@ impl Conpty {
             create,
             close,
             resize,
+            reparent,
             flags: GLYPH_WIDTH_GRAPHEMES,
         })
     }
@@ -263,6 +275,7 @@ impl Conpty {
             create: CreatePseudoConsole,
             close: ClosePseudoConsole,
             resize: ResizePseudoConsole,
+            reparent: None,
             flags: 0,
         }
     }
@@ -416,6 +429,7 @@ fn spawn_in<O: Output>(
         folder,
         preferred,
         environment,
+        owner: command.owner.map(|window| window as usize),
         input: input_read,
         output: output_write,
     };
@@ -476,6 +490,9 @@ struct Creation {
     /// The environment block, which ends with two null characters, if it is
     /// not the one of meiga.
     environment: Option<Vec<u16>>,
+    /// The window that owns the window of the console, as a number, which
+    /// can go to the writer.
+    owner: Option<usize>,
     /// The ends of the pipes that ConPTY uses: it reads the input from one,
     /// and writes the output to the other.
     input: OwnedHandle,
@@ -1090,6 +1107,7 @@ fn create(shared: &Shared, creation: Creation) -> Option<&Process> {
         folder,
         preferred,
         environment,
+        owner,
         input,
         output,
     } = creation;
@@ -1109,6 +1127,18 @@ fn create(shared: &Shared, creation: Creation) -> Option<&Process> {
             return None;
         }
     };
+    // Before the program starts, as in Windows Terminal: the window of the
+    // console, which the program gets from GetConsoleWindow, has the window
+    // of meiga as its owner, so the dialogs that the program shows over it
+    // go in front of meiga (subphase 8.5). ConPTY only writes the request
+    // to its pipe, and takes it on its own; if it fails, the window of the
+    // console has no owner, as with the ConPTY of Windows.
+    if let (Some(owner), Some(reparent)) = (owner, conpty.reparent) {
+        // SAFETY: the function has the signature of conpty.h, the handle
+        // has just been created by the same ConPTY, and the window is a
+        // number that ConPTY only gives to Windows.
+        let _ = unsafe { reparent(console.handle, owner as HWND) };
+    }
     // ConPTY keeps copies of its ends of the pipes. Without ours, the pipes
     // break when ConPTY ends, so the reader and the writer do not wait for
     // ever.
@@ -1448,16 +1478,24 @@ pub struct Command<'a> {
     /// order of their names, each one ending with a null character, and
     /// another one at the end.
     pub environment: Option<&'a [u16]>,
+    /// The window that owns the window of the console of the program, the
+    /// one that `GetConsoleWindow` gives it, so that the dialogs that the
+    /// program shows over its console go in front of that window (subphase
+    /// 8.5); or `None`. Only the ConPTY that meiga ships can give it an
+    /// owner (`ConptyReparentPseudoConsole`).
+    pub owner: Option<HWND>,
 }
 
 impl<'a> Command<'a> {
-    /// `line`, in the folder and with the environment of meiga.
+    /// `line`, in the folder and with the environment of meiga, without an
+    /// owner.
     pub const fn new(line: &'a str) -> Self {
         Self {
             line,
             folder: None,
             preferred: None,
             environment: None,
+            owner: None,
         }
     }
 }
@@ -1920,6 +1958,7 @@ mod tests {
             create: gated_create,
             close: ClosePseudoConsole,
             resize: noted_resize,
+            reparent: None,
             flags,
         }
     }
@@ -2008,6 +2047,7 @@ mod tests {
             folder: folder.map(wide),
             preferred: None,
             environment: None,
+            owner: None,
             input: input_read,
             output: output_write,
         };
@@ -2062,6 +2102,54 @@ mod tests {
         assert!(pty.process_id().is_some());
         // The writer gave the new size to the pseudoconsole once it had it.
         assert!(fakes().resized.contains(&(101, 31)));
+    }
+
+    /// The owners that [`noted_reparent`] was given, as numbers.
+    static OWNERS: Mutex<Vec<usize>> = Mutex::new(Vec::new());
+
+    extern "system" fn noted_reparent(_: HPCON, owner: HWND) -> HRESULT {
+        OWNERS
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(owner as usize);
+        0
+    }
+
+    #[test]
+    fn the_console_gets_the_owner_of_the_command_if_the_conpty_can_give_it() {
+        const FLAGS: u32 = 0x0009_0000;
+        let owners = || {
+            OWNERS
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .clone()
+        };
+        let run = |conpty: &Conpty, owner: Option<usize>| {
+            let (sender, told) = mpsc::channel();
+            let command = Command {
+                owner: owner.map(|owner| owner as HWND),
+                ..Command::new("cmd /d /c exit")
+            };
+            let pty = conpty
+                .spawn(&command, GridSize::new(80, 25), Teller(sender))
+                .unwrap();
+            let (end, shown) = end_of(&told);
+            assert!(matches!(end, Told::Ended(Some(0))), "{shown:?}");
+            drop(pty);
+        };
+        open(FLAGS);
+        let conpty = Conpty {
+            reparent: Some(noted_reparent),
+            ..gated(FLAGS)
+        };
+        run(&conpty, Some(0x5eed));
+        assert_eq!(owners(), [0x5eed]);
+        // Without an owner, or with a ConPTY that cannot give it, as the one
+        // of Windows, nothing.
+        run(&conpty, None);
+        run(&gated(FLAGS), Some(0xf00d));
+        assert_eq!(owners(), [0x5eed]);
+        assert!(Conpty::system().reparent.is_none());
     }
 
     #[test]

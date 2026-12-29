@@ -58,6 +58,14 @@ impl CellFlags {
     /// The cell is in the selection: its background has the colour of the
     /// selection.
     pub const SELECTED: Self = Self(1 << 11);
+    /// The underlines, of which a cell has one at most.
+    pub const UNDERLINES: Self = Self(
+        Self::UNDERLINE.0
+            | Self::DOUBLE_UNDERLINE.0
+            | Self::UNDERCURL.0
+            | Self::DOTTED_UNDERLINE.0
+            | Self::DASHED_UNDERLINE.0,
+    );
 
     pub const fn empty() -> Self {
         Self(0)
@@ -66,6 +74,16 @@ impl CellFlags {
     /// Whether it has all the styles of `other`.
     pub const fn contains(self, other: Self) -> bool {
         self.0 & other.0 == other.0
+    }
+
+    /// Whether it has some of the styles of `other`.
+    pub const fn intersects(self, other: Self) -> bool {
+        self.0 & other.0 != 0
+    }
+
+    /// Without the styles of `other`.
+    pub const fn without(self, other: Self) -> Self {
+        Self(self.0 & !other.0)
     }
 
     pub const fn is_empty(self) -> bool {

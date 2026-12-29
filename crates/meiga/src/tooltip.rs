@@ -225,15 +225,24 @@ impl<K: Copy + Eq> Tooltip<K> {
         }
         let cell = font.cell();
         let columns = room.width() / cell.width.max(1);
-        text::fit(text, columns as usize, cells);
-        font.draw(
-            &mut canvas.clipped(room),
-            Point::new(room.left, room.top),
-            cells,
-            FontStyle::REGULAR,
-            ui.text,
-            ui.surface,
-        );
+        // A line below the other, each one cut to the room; the ones that
+        // do not fit below it are left out.
+        let mut top = room.top;
+        for line in text.split('\n') {
+            if top >= room.bottom {
+                break;
+            }
+            text::fit(line, columns as usize, cells);
+            font.draw(
+                &mut canvas.clipped(room),
+                Point::new(room.left, top),
+                cells,
+                FontStyle::REGULAR,
+                ui.text,
+                ui.surface,
+            );
+            top = top.saturating_add_unsigned(cell.height);
+        }
     }
 
     /// Hides the tip that shows, if one does.
@@ -522,6 +531,43 @@ mod tests {
         assert_eq!(
             tooltip.cells.last().copied(),
             text::cells("\u{2026}").next()
+        );
+    }
+
+    #[test]
+    fn its_lines_go_one_below_the_other_as_far_as_they_fit() {
+        let fonts = FontSystem::new().unwrap();
+        let mut font = Font::new(&fonts, &FONT_FAMILIES, 9.0, 96).unwrap();
+        let cell = font.cell();
+        let mut tooltip = tooltip();
+        tooltip.set_delay(Duration::ZERO);
+        // Room for two lines of three, as the one of a link low in the
+        // terminal: the third one is left out.
+        let at = Rect::new(10, 10, 10 + cell.width as i32, 10 + cell.height as i32);
+        let layout = Layout::near(12, 2, 96, cell, at, Rect::new(0, 0, 400, 200));
+        assert_eq!(layout.text().height(), 2 * cell.height);
+        tooltip.hover(Some(1));
+        tooltip.tick(Instant::now(), |_| {
+            Some(("first line\nsecond line\nthird".to_owned(), layout.clone()))
+        });
+        let size = Size::new(400, 200);
+        let mut pixels = vec![0; size.area() as usize];
+        let mut canvas = Canvas::new(&mut pixels, size, 400).unwrap();
+        tooltip.draw(&mut canvas, &mut font);
+        let room = layout.text();
+        let text_colour = pixel(theme::DEFAULT.ui.text);
+        let ink = |top: i32| {
+            (top..top + cell.height as i32)
+                .flat_map(|y| (room.left..room.right).map(move |x| (x, y)))
+                .filter(|&(x, y)| pixels[y as usize * 400 + x as usize] == text_colour)
+                .count()
+        };
+        assert!(ink(room.top) > 0);
+        assert!(ink(room.top + cell.height as i32) > 0);
+        // The last line that it drew is the second one.
+        assert_eq!(
+            tooltip.cells,
+            text::cells("second line").collect::<Vec<_>>()
         );
     }
 }
