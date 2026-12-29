@@ -66,14 +66,27 @@ pub struct FontSystem {
 
 impl FontSystem {
     pub fn new() -> Result<Self, Error> {
+        Self::with_fonts(false)
+    }
+
+    /// As [`FontSystem::new`], with the fonts installed while meiga runs,
+    /// which DirectWrite looks for now: for a font that `config.toml` asks
+    /// for again (subphase 8.4).
+    pub fn with_new_fonts() -> Result<Self, Error> {
+        Self::with_fonts(true)
+    }
+
+    /// DirectWrite with the fonts of the system: with the ones installed
+    /// while the program runs, if `installed`, which takes longer.
+    fn with_fonts(installed: bool) -> Result<Self, Error> {
         // SAFETY: DWriteCreateFactory has no preconditions. The shared
         // factory is the one of the process, with its caches.
         let factory: IDWriteFactory2 = unsafe { DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED) }
             .map_err(|error| Error::com("DWriteCreateFactory", error))?;
         let mut collection = None;
-        // SAFETY: `collection` receives the collection. FALSE: do not look
-        // for fonts installed while the program runs.
-        unsafe { factory.GetSystemFontCollection(&mut collection, false) }
+        // SAFETY: `collection` receives the collection. The flag says
+        // whether to look for fonts installed while the program runs.
+        unsafe { factory.GetSystemFontCollection(&mut collection, installed) }
             .map_err(|error| Error::com("IDWriteFactory::GetSystemFontCollection", error))?;
         let collection = collection.ok_or_else(|| {
             Error::com(

@@ -42,7 +42,7 @@
 //! while the left one drags, the pointer highlights nothing.
 //!
 //! Before its title, a tab may have one indicator: that its program ended
-//! without a clean end, or could not start; or, while it is hidden, that its
+//! without closing it, or could not start; or, while it is hidden, that its
 //! program rang the bell, or wrote something. Each of them is a symbol that
 //! does not move: the bar has no animation.
 //!
@@ -178,7 +178,7 @@ pub trait Label {
 /// type: the first is the least.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Indicator {
-    /// Its program ended without a clean end, or could not start: until it
+    /// Its program ended without closing it, or could not start: until it
     /// starts again, also while the tab is shown.
     Ended,
     /// While it was hidden, its program rang the bell.

@@ -42,6 +42,8 @@ struct Fake {
     order: Rc<Cell<u32>>,
     answers: Rc<RefCell<Vec<Answer>>>,
     finished: Rc<Cell<bool>>,
+    /// The names of the folders to skip that it got last.
+    ignored: Rc<RefCell<Option<Vec<String>>>>,
 }
 
 impl Reader for Fake {
@@ -68,6 +70,10 @@ impl Reader for Fake {
     fn finish(&mut self, _: Duration) -> bool {
         self.finished.set(true);
         true
+    }
+
+    fn set_ignored(&mut self, ignore: Vec<String>) {
+        *self.ignored.borrow_mut() = Some(ignore);
     }
 }
 
@@ -535,6 +541,15 @@ fn the_panel_takes_the_colours_of_another_theme() {
     assert_eq!(at(&pixels, 11, 91), pixel(ui.file));
     assert_eq!(at(&pixels, 100, 60), pixel(ui.line));
     assert_eq!(at(&pixels, 399, 300), pixel(ui.border));
+}
+
+#[test]
+fn the_folders_that_the_search_skips_go_to_the_reader() {
+    let fake = Fake::default();
+    let mut view = ExplorerView::new(Box::new(fake.clone()));
+    assert_eq!(*fake.ignored.borrow(), None);
+    view.set_ignored(vec!["dist".to_owned()]);
+    assert_eq!(*fake.ignored.borrow(), Some(vec!["dist".to_owned()]));
 }
 
 #[test]

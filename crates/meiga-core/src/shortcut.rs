@@ -46,6 +46,7 @@ const VK_F4: u16 = 0x73;
 const VK_F10: u16 = 0x79;
 const VK_F24: u16 = 0x87;
 const VK_OEM_PLUS: u16 = 0xbb;
+const VK_OEM_COMMA: u16 = 0xbc;
 const VK_OEM_MINUS: u16 = 0xbd;
 
 /// The names of the keys that are not a letter, a digit nor a function key,
@@ -83,7 +84,7 @@ pub const NAMES: [(&str, u16); 32] = [
     ("numpad_period", 0x6e),
     ("numpad_decimal", 0x6e),
     ("plus", VK_OEM_PLUS),
-    ("comma", 0xbc),
+    ("comma", VK_OEM_COMMA),
     ("minus", VK_OEM_MINUS),
     ("period", 0xbe),
 ];
@@ -191,7 +192,7 @@ const SHOWN: [(u16, &str); 25] = [
     (0x6f, "Num /"),
     (0x6e, "Num ."),
     (VK_OEM_PLUS, "Plus"),
-    (0xbc, "Comma"),
+    (VK_OEM_COMMA, "Comma"),
     (VK_OEM_MINUS, "Minus"),
     (0xbe, "Period"),
 ];
@@ -361,10 +362,13 @@ pub enum Action {
     ZoomIn,
     ZoomOut,
     ZoomReset,
+    /// Open `config.toml`, as the menu of the profiles, creating it first
+    /// with an example if it is not there (subphase 8.4).
+    OpenConfig,
 }
 
 /// The names of the actions without a number, as `config.toml` writes them.
-const ACTIONS: [(&str, Action); 24] = [
+const ACTIONS: [(&str, Action); 25] = [
     ("new_tab", Action::NewTab),
     ("close_tab", Action::CloseTab),
     ("next_tab", Action::NextTab),
@@ -389,6 +393,7 @@ const ACTIONS: [(&str, Action); 24] = [
     ("zoom_in", Action::ZoomIn),
     ("zoom_out", Action::ZoomOut),
     ("zoom_reset", Action::ZoomReset),
+    ("open_config", Action::OpenConfig),
 ];
 
 /// The name of the action that frees a chord: the key goes to the program.
@@ -515,12 +520,12 @@ impl Shortcuts {
 }
 
 /// The shortcuts of meiga: the ones of Windows Terminal for the tabs, the
-/// profiles, the menus, copying and pasting, the history and the zoom; the
-/// ones of Chrome to show a tab by its place, the last one, the previous
-/// one and the next one; Ctrl+Shift+R, which renames the tab that is shown;
-/// Ctrl+Shift+E, which opens the explorer, as in Visual Studio Code; and
-/// Ctrl+Shift+G, which opens the menu of a group of tabs.
-/// Ctrl+T and Ctrl+W go to the program.
+/// profiles, the menus, copying and pasting, the history, the zoom and its
+/// file of settings, which opens `config.toml`; the ones of Chrome to show a
+/// tab by its place, the last one, the previous one and the next one;
+/// Ctrl+Shift+R, which renames the tab that is shown; Ctrl+Shift+E, which
+/// opens the explorer, as in Visual Studio Code; and Ctrl+Shift+G, which
+/// opens the menu of a group of tabs. Ctrl+T and Ctrl+W go to the program.
 fn defaults() -> Vec<(Chord, Action)> {
     const CTRL: u8 = Chord::CTRL;
     const SHIFT: u8 = Chord::SHIFT;
@@ -559,6 +564,7 @@ fn defaults() -> Vec<(Chord, Action)> {
         (Chord::new(CTRL, VK_SUBTRACT), Action::ZoomOut),
         (key(CTRL, b'0'), Action::ZoomReset),
         (Chord::new(CTRL, VK_NUMPAD0), Action::ZoomReset),
+        (Chord::new(CTRL | SHIFT, VK_OEM_COMMA), Action::OpenConfig),
     ];
     for place in 0..8 {
         list.push((key(CTRL, b'1' + place), Action::Tab(u16::from(place))));
@@ -773,6 +779,9 @@ mod tests {
         assert_eq!(action("ctrl+numpad_minus"), Some(Action::ZoomOut));
         assert_eq!(action("ctrl+numpad0"), Some(Action::ZoomReset));
         assert_eq!(action("ctrl+shift+plus"), None);
+        // The one of Windows Terminal for its file of settings.
+        assert_eq!(action("ctrl+shift+comma"), Some(Action::OpenConfig));
+        assert_eq!(action("ctrl+comma"), None);
         // One action for each chord.
         let list = shortcuts.list();
         for (index, (chord, _)) in list.iter().enumerate() {
@@ -821,6 +830,10 @@ mod tests {
             Some("Ctrl+Shift+9")
         );
         assert_eq!(shown(&defaults, Action::Copy).as_deref(), Some("Ctrl+C"));
+        assert_eq!(
+            shown(&defaults, Action::OpenConfig).as_deref(),
+            Some("Ctrl+Shift+Comma")
+        );
         assert_eq!(defaults.chord_of(Action::CloseOtherTabs), None);
         // A chord of the file after the ones of meiga; and the ones that it
         // frees, or gives to another action, no longer show.

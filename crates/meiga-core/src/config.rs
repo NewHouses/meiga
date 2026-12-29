@@ -1,16 +1,23 @@
-//! The configuration file, `config.toml` (ADR 0022): the default profile,
-//! whether PowerShell, cmd and bash in WSL get the shell integration of meiga
-//! (ADR 0033, ADR 0034 and ADR 0035), whether meiga saves and restores its
-//! session (ADR 0050), the entries that change, hide or add to the profiles
-//! that meiga finds, the shortcuts that change the ones of meiga (ADR 0023),
-//! the folders that the search of the explorer skips (ADR 0040), and the
+//! The configuration file, `config.toml` (ADR 0022 and ADR 0055): the default
+//! profile, whether PowerShell, cmd and bash in WSL get the shell integration
+//! of meiga (ADR 0033, ADR 0034 and ADR 0035), whether meiga saves and
+//! restores its session (ADR 0050), how many frames per second it draws at
+//! most (ADR 0017), which tabs close when their program ends (ADR 0024), how
+//! the bell of a tab warns, the entries that change, hide or add to the
+//! profiles that meiga finds, the shortcuts that change the ones of meiga (ADR
+//! 0023), the folders that the search of the explorer skips (ADR 0040), the
 //! look of meiga: its theme, whether the background of the terminal is a
-//! gradient, and the gamma and the contrast of its text (ADR 0054).
+//! gradient, the gamma and the contrast of its text (ADR 0054), and its font;
+//! and the own themes, with the names of the colours of the schemes of
+//! Windows Terminal.
 //!
 //! ```toml
 //! default_profile = "Ubuntu"
 //! shell_integration = false
 //! session = false
+//! max_fps = 30
+//! close_on_exit = "always"
+//! bell = ["audible", "taskbar"]
 //!
 //! [[profiles]]
 //! name = "Command Prompt"
@@ -29,20 +36,31 @@
 //! ignore = [".git", "node_modules", "target", "dist"]
 //!
 //! [appearance]
-//! theme = "noite"
+//! theme = "Campbell"
 //! gradient = true
 //! gamma = 1.8
 //! contrast = 0.5
+//! font = "Consolas"
+//! size = 11
+//! builtin_glyphs = false
+//!
+//! [[themes]]
+//! name = "Campbell"
+//! background = "#0C0C0C"
+//! foreground = "#CCCCCC"
+//! red = "#C50F1F"
 //! ```
 //!
-//! The file is optional, and meiga reads it when it starts. A file that is
-//! not TOML, that is not UTF-8 text, or that has more than 1 MiB, is
-//! ignored whole; a value that is wrong, or a key that meiga does not know,
-//! only itself; a profile without a name, or with the name of another
-//! one, all of it; a shortcut that is wrong, or whose chord an earlier
-//! one has, only itself; and a name of a folder to skip that is wrong, only
-//! itself. Each of them is a [`Problem`], with its line and its column,
-//! which the window shows.
+//! The file is optional: meiga reads it when it starts, and again when its
+//! window gets the focus, if the file changed. A file that is not TOML, that
+//! is not UTF-8 text, or that has more than 1 MiB, is ignored whole; a value
+//! that is wrong, or a key that meiga does not know, only itself; a profile
+//! without a name, or with the name of another one, all of it; an own theme
+//! without a name, without its background or its text, that is not dark, or
+//! with the name of another one, all of it; a shortcut that is wrong, or
+//! whose chord an earlier one has, only itself; and a name of a folder to
+//! skip that is wrong, only itself. Each of them is a [`Problem`], with its
+//! line and its column, which the window shows.
 //!
 //! The file is read without serde: the parser of the `toml` crate gives each
 //! key and each value with its place in the file, and this module takes the
@@ -55,13 +73,19 @@ use std::str;
 use toml::Spanned;
 use toml::de::{DeTable, DeValue};
 
+use crate::color::Rgb;
 use crate::shortcut::{self, Action, Chord};
 use crate::sort::insertion_sort_by;
-use crate::theme::{self, Theme};
+use crate::theme::{self, Colors, Gradient, Theme};
 
 /// The largest file that meiga reads: a configuration has a few hundred
 /// bytes.
 pub const MAX_SIZE: usize = 1 << 20;
+
+/// The file that "Open config.toml" creates when there is none (subphase
+/// 8.4): each setting with its default value, commented, and examples of
+/// the others, in English, as the menus.
+pub const EXAMPLE: &str = include_str!("config.example.toml");
 
 /// The byte order mark of UTF-8, which some editors write at the start.
 pub(crate) const BOM: &[u8] = b"\xef\xbb\xbf";
@@ -148,8 +172,19 @@ pub struct Config {
     /// file: in place of the ones of meiga (`explorer::IGNORED`), if the
     /// file has it.
     pub explorer_ignore: Option<Vec<String>>,
-    /// The look of meiga, from `[appearance]` (ADR 0054).
+    /// The look of meiga, from `[appearance]` (ADR 0054), with the own
+    /// themes of `[[themes]]` (ADR 0055).
     pub appearance: Appearance,
+    /// How many frames per second meiga draws at most (ADR 0017), from
+    /// `max_fps`: as many as `auto` says, unless the file says 30 or 60.
+    pub max_fps: MaxFps,
+    /// Which tabs close when their program ends (ADR 0024), from
+    /// `close_on_exit`: the ones that end cleanly, unless the file says
+    /// otherwise.
+    pub close_on_exit: CloseOnExit,
+    /// How the bell of a tab warns, from `bell`: with the taskbar, unless
+    /// the file says otherwise.
+    pub bell: Bell,
 }
 
 impl Default for Config {
@@ -162,18 +197,95 @@ impl Default for Config {
             shortcuts: Vec::new(),
             explorer_ignore: None,
             appearance: Appearance::default(),
+            max_fps: MaxFps::Auto,
+            close_on_exit: CloseOnExit::Graceful,
+            bell: Bell::TASKBAR,
         }
     }
 }
 
-/// The look of meiga, from `[appearance]` (ADR 0054): its theme, whether
-/// the background of the terminal is the gradient of the theme, and how its
-/// text mixes with its background.
-#[derive(Clone, Copy, Debug, PartialEq)]
+/// How many frames per second meiga draws at most, from `max_fps` (ADR
+/// 0017).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MaxFps {
+    /// 30 in remote sessions, over Remote Desktop, and 60 locally.
+    Auto,
+    Thirty,
+    Sixty,
+}
+
+impl MaxFps {
+    /// The frames per second, in a remote session or not.
+    pub const fn fps(self, remote: bool) -> u32 {
+        match self {
+            Self::Auto if remote => 30,
+            Self::Auto | Self::Sixty => 60,
+            Self::Thirty => 30,
+        }
+    }
+}
+
+/// Which tabs close when their program ends, from `close_on_exit`, with
+/// the names of `closeOnExit` of Windows Terminal (ADR 0024). The others
+/// keep the line of the end, until Enter restarts them or Ctrl+D closes
+/// them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CloseOnExit {
+    /// The ones whose program ends with the exit code 0.
+    Graceful,
+    /// All of them.
+    Always,
+    /// None of them.
+    Never,
+}
+
+/// How the bell of a tab warns, from `bell`, as `bellStyle` of Windows
+/// Terminal: a tab that is not shown also shows its indicator in the bar
+/// (ADR 0025).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Bell {
+    /// The error sound of the system.
+    pub audible: bool,
+    /// A flash of the terminal, if the tab is shown.
+    pub window: bool,
+    /// The button of the window in the taskbar flashes, if the window does
+    /// not have the focus.
+    pub taskbar: bool,
+}
+
+impl Bell {
+    pub const NONE: Self = Self {
+        audible: false,
+        window: false,
+        taskbar: false,
+    };
+    pub const AUDIBLE: Self = Self {
+        audible: true,
+        ..Self::NONE
+    };
+    pub const WINDOW: Self = Self {
+        window: true,
+        ..Self::NONE
+    };
+    pub const TASKBAR: Self = Self {
+        taskbar: true,
+        ..Self::NONE
+    };
+    pub const ALL: Self = Self {
+        audible: true,
+        window: true,
+        taskbar: true,
+    };
+}
+
+/// The look of meiga, from `[appearance]` (ADR 0054 and ADR 0055): its
+/// theme, whether the background of the terminal is the gradient of the
+/// theme, how its text mixes with its background, and its font.
+#[derive(Clone, Debug, PartialEq)]
 pub struct Appearance {
     /// The theme: the default one, `fraga`, unless the file names another
-    /// one.
-    pub theme: &'static Theme,
+    /// one of meiga, or an own one of `[[themes]]`.
+    pub theme: Theme,
     /// Whether the background of the terminal is the gradient of its theme:
     /// no, unless the file says `gradient = true`.
     pub gradient: bool,
@@ -183,6 +295,18 @@ pub struct Appearance {
     /// 0010).
     pub gamma: f32,
     pub contrast: f32,
+    /// The family of the font of the terminal that the file says, and where:
+    /// without it, or if it is not installed, Cascadia Mono, or else
+    /// Consolas.
+    pub font: Option<Setting<String>>,
+    /// The size of the font of the terminal, in points, before the zoom: 12,
+    /// unless the file says another one in [`Appearance::SIZE`].
+    pub size: u16,
+    /// Whether meiga draws the characters of boxes, blocks and Powerline
+    /// itself (ADR 0053), as `font.builtinGlyphs` of Windows Terminal: yes,
+    /// unless the file says `builtin_glyphs = false`, and then they come
+    /// from the font.
+    pub builtin_glyphs: bool,
 }
 
 impl Appearance {
@@ -192,15 +316,21 @@ impl Appearance {
     /// The contrasts that the file can ask for: from none to as much again
     /// as the coverage of the edges of black text.
     pub const CONTRAST: RangeInclusive<f32> = 0.0..=1.0;
+    /// The sizes of the font that the file can ask for, in whole points:
+    /// the ones of the zoom.
+    pub const SIZE: RangeInclusive<u16> = 6..=72;
 }
 
 impl Default for Appearance {
     fn default() -> Self {
         Self {
-            theme: theme::THEMES[0],
+            theme: theme::DEFAULT,
             gradient: false,
             gamma: 1.5,
             contrast: 0.5,
+            font: None,
+            size: 12,
+            builtin_glyphs: true,
         }
     }
 }
@@ -255,6 +385,11 @@ type Value<'i> = Spanned<DeValue<'i>>;
 impl Reader<'_> {
     fn config(&mut self, table: &DeTable<'_>) -> Config {
         let mut config = Config::default();
+        // The table gives its keys in the order of their text, and
+        // `[appearance]` may name an own theme of `[[themes]]`, which comes
+        // after it: the name waits until all the themes are read.
+        let mut chosen = None;
+        let mut own = Vec::new();
         for (key, value) in table {
             match key.get_ref().as_ref() {
                 "default_profile" => {
@@ -270,6 +405,13 @@ impl Reader<'_> {
                 "session" => {
                     config.session = self.boolean(key, value).unwrap_or(config.session);
                 }
+                "max_fps" => config.max_fps = self.max_fps(key, value).unwrap_or(config.max_fps),
+                "close_on_exit" => {
+                    config.close_on_exit = self
+                        .close_on_exit(key, value)
+                        .unwrap_or(config.close_on_exit);
+                }
+                "bell" => config.bell = self.bell(key, value).unwrap_or(config.bell),
                 "profiles" => config.profiles = self.profiles(key, value),
                 "shortcuts" => config.shortcuts = self.shortcuts(key, value),
                 "explorer" => {
@@ -277,16 +419,46 @@ impl Reader<'_> {
                         config.explorer_ignore = Some(ignore);
                     }
                 }
-                "appearance" => self.appearance(key, value, &mut config.appearance),
+                "appearance" => chosen = self.appearance(key, value, &mut config.appearance),
+                "themes" => own = self.themes(key, value),
                 _ => self.unknown(key),
+            }
+        }
+        if let Some((name, span)) = chosen {
+            match theme::named(&name).cloned().or_else(|| {
+                own.iter()
+                    .find(|(own, _)| own.eq_ignore_ascii_case(&name))
+                    .map(|(_, theme)| theme.clone())
+            }) {
+                Some(theme) => config.appearance.theme = theme,
+                None => {
+                    let names: Vec<&str> = theme::THEMES
+                        .iter()
+                        .map(|&(name, _)| name)
+                        .chain(own.iter().map(|(name, _)| name.as_str()))
+                        .collect();
+                    let message = match names.split_last() {
+                        Some((last, rest)) => {
+                            format!("`{name}` is not a theme: {} or {last}", rest.join(", "))
+                        }
+                        None => format!("`{name}` is not a theme"),
+                    };
+                    self.problem(span, message);
+                }
             }
         }
         config
     }
 
     /// The table `[appearance]`: what it says of the look of meiga goes over
-    /// `appearance`.
-    fn appearance(&mut self, key: &Key<'_>, value: &Value<'_>, appearance: &mut Appearance) {
+    /// `appearance`. Returns the name of the theme that it chooses, and
+    /// where it is, which may be an own one.
+    fn appearance(
+        &mut self,
+        key: &Key<'_>,
+        value: &Value<'_>,
+        appearance: &mut Appearance,
+    ) -> Option<(String, Range<usize>)> {
         let DeValue::Table(table) = value.get_ref() else {
             self.problem(
                 value.span(),
@@ -296,31 +468,13 @@ impl Reader<'_> {
                     kind(value.get_ref())
                 ),
             );
-            return;
+            return None;
         };
+        let mut chosen = None;
         for (key, value) in table {
             match key.get_ref().as_ref() {
                 "theme" => {
-                    let Some(name) = self.string(key, value) else {
-                        continue;
-                    };
-                    match theme::named(&name) {
-                        Some(theme) => appearance.theme = theme,
-                        None => {
-                            let names: Vec<_> =
-                                theme::THEMES.iter().map(|theme| theme.name).collect();
-                            let message = match names.split_last() {
-                                Some((last, rest)) => {
-                                    format!(
-                                        "`{name}` is not a theme: {} or {last}",
-                                        rest.join(", ")
-                                    )
-                                }
-                                None => format!("`{name}` is not a theme"),
-                            };
-                            self.problem(value.span(), message);
-                        }
-                    }
+                    chosen = self.string(key, value).map(|name| (name, value.span()));
                 }
                 "gradient" => {
                     appearance.gradient = self.boolean(key, value).unwrap_or(appearance.gradient);
@@ -335,9 +489,354 @@ impl Reader<'_> {
                         .number(key, value, Appearance::CONTRAST)
                         .unwrap_or(appearance.contrast);
                 }
+                "font" => {
+                    if let Some(font) = self.string(key, value) {
+                        appearance.font = Some(Setting {
+                            value: font,
+                            at: self.at(value.span()),
+                        });
+                    }
+                }
+                "size" => {
+                    appearance.size = self
+                        .whole(key, value, Appearance::SIZE)
+                        .unwrap_or(appearance.size);
+                }
+                "builtin_glyphs" => {
+                    appearance.builtin_glyphs = self
+                        .boolean(key, value)
+                        .unwrap_or(appearance.builtin_glyphs);
+                }
                 _ => self.unknown(key),
             }
         }
+        chosen
+    }
+
+    /// The whole number of `value`, if it is an integer in `range`.
+    fn whole(
+        &mut self,
+        key: &Key<'_>,
+        value: &Value<'_>,
+        range: RangeInclusive<u16>,
+    ) -> Option<u16> {
+        let text = match value.get_ref() {
+            DeValue::Integer(integer) => {
+                if let Ok(number) = i64::from_str_radix(integer.as_str(), integer.radix())
+                    && let Ok(number) = u16::try_from(number)
+                    && range.contains(&number)
+                {
+                    return Some(number);
+                }
+                integer.to_string()
+            }
+            DeValue::Float(float) => float.to_string(),
+            other => kind(other).to_owned(),
+        };
+        self.problem(
+            value.span(),
+            format!(
+                "`{}` has to be a whole number from {} to {}, not {text}",
+                key.get_ref(),
+                range.start(),
+                range.end()
+            ),
+        );
+        None
+    }
+
+    /// `max_fps`: `"auto"`, in any case, 30 or 60.
+    fn max_fps(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<MaxFps> {
+        let fps = match value.get_ref() {
+            DeValue::String(text) if text.eq_ignore_ascii_case("auto") => Some(MaxFps::Auto),
+            DeValue::Integer(integer) => {
+                match i64::from_str_radix(integer.as_str(), integer.radix()) {
+                    Ok(30) => Some(MaxFps::Thirty),
+                    Ok(60) => Some(MaxFps::Sixty),
+                    _ => None,
+                }
+            }
+            _ => None,
+        };
+        if fps.is_none() {
+            self.problem(
+                value.span(),
+                format!(
+                    "`{}` has to be \"auto\", 30 or 60, not {}",
+                    key.get_ref(),
+                    shown(value.get_ref())
+                ),
+            );
+        }
+        fps
+    }
+
+    /// `close_on_exit`: `"graceful"`, `"always"` or `"never"`, in any case.
+    fn close_on_exit(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<CloseOnExit> {
+        let close = match value.get_ref() {
+            DeValue::String(text) => match text.to_ascii_lowercase().as_str() {
+                "graceful" => Some(CloseOnExit::Graceful),
+                "always" => Some(CloseOnExit::Always),
+                "never" => Some(CloseOnExit::Never),
+                _ => None,
+            },
+            _ => None,
+        };
+        if close.is_none() {
+            self.problem(
+                value.span(),
+                format!(
+                    "`{}` has to be \"graceful\", \"always\" or \"never\", not {}",
+                    key.get_ref(),
+                    shown(value.get_ref())
+                ),
+            );
+        }
+        close
+    }
+
+    /// `bell`: `"none"`, `"audible"`, `"window"`, `"taskbar"` or `"all"`, in
+    /// any case, or an array of the three styles, which are left out with
+    /// their problem if they are wrong.
+    fn bell(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<Bell> {
+        match value.get_ref() {
+            DeValue::String(text) => {
+                let bell = match text.to_ascii_lowercase().as_str() {
+                    "none" => Some(Bell::NONE),
+                    "audible" => Some(Bell::AUDIBLE),
+                    "window" => Some(Bell::WINDOW),
+                    "taskbar" => Some(Bell::TASKBAR),
+                    "all" => Some(Bell::ALL),
+                    _ => None,
+                };
+                if bell.is_none() {
+                    self.bell_problem(key, value);
+                }
+                bell
+            }
+            DeValue::Array(array) => {
+                let mut bell = Bell::NONE;
+                for item in array {
+                    match item.get_ref() {
+                        DeValue::String(text) if text.eq_ignore_ascii_case("audible") => {
+                            bell.audible = true;
+                        }
+                        DeValue::String(text) if text.eq_ignore_ascii_case("window") => {
+                            bell.window = true;
+                        }
+                        DeValue::String(text) if text.eq_ignore_ascii_case("taskbar") => {
+                            bell.taskbar = true;
+                        }
+                        other => self.problem(
+                            item.span(),
+                            format!(
+                                "a style of `{}` has to be \"audible\", \"window\" or \"taskbar\", not {}",
+                                key.get_ref(),
+                                shown(other)
+                            ),
+                        ),
+                    }
+                }
+                Some(bell)
+            }
+            _ => {
+                self.bell_problem(key, value);
+                None
+            }
+        }
+    }
+
+    fn bell_problem(&mut self, key: &Key<'_>, value: &Value<'_>) {
+        self.problem(
+            value.span(),
+            format!(
+                "`{}` has to be \"none\", \"audible\", \"window\", \"taskbar\" or \"all\", or an array of the three styles, not {}",
+                key.get_ref(),
+                shown(value.get_ref())
+            ),
+        );
+    }
+
+    /// The entries of `[[themes]]`, the own themes, with their names, in the
+    /// order of the file. One without a name, without a background or a
+    /// text, that is not dark, or whose name another theme has, is left out
+    /// with its problem.
+    fn themes(&mut self, key: &Key<'_>, value: &Value<'_>) -> Vec<(String, Theme)> {
+        let DeValue::Array(array) = value.get_ref() else {
+            self.problem(
+                value.span(),
+                format!(
+                    "`{}` has to be an array of tables ([[themes]]), not {}",
+                    key.get_ref(),
+                    kind(value.get_ref())
+                ),
+            );
+            return Vec::new();
+        };
+        let mut themes = Vec::<(String, Theme)>::with_capacity(array.len());
+        for item in array {
+            let DeValue::Table(table) = item.get_ref() else {
+                self.problem(
+                    item.span(),
+                    format!("a theme has to be a table, not {}", kind(item.get_ref())),
+                );
+                continue;
+            };
+            let Some((name, at, colors)) = self.own_theme(table, item.span()) else {
+                continue;
+            };
+            if theme::named(&name).is_some() {
+                self.problem(
+                    at,
+                    format!("`{name}` is a theme of meiga: an own theme needs another name"),
+                );
+            } else if themes
+                .iter()
+                .any(|(other, _)| other.eq_ignore_ascii_case(&name))
+            {
+                self.problem(at, format!("another theme is already named `{name}`"));
+            } else {
+                themes.push((name, Theme::own(&colors)));
+            }
+        }
+        themes
+    }
+
+    /// An entry of `[[themes]]`, which is `span` in the file: its name,
+    /// where the name is, and its colours.
+    fn own_theme(
+        &mut self,
+        table: &DeTable<'_>,
+        span: Range<usize>,
+    ) -> Option<(String, Range<usize>, Colors)> {
+        let black = Rgb::new(0, 0, 0);
+        let mut colors = Colors::new(black, black);
+        let (mut name, mut background, mut foreground) = (None, None, None);
+        // Whether it has the keys, right or wrong: a wrong one already has
+        // its problem. And the name that each of the 16 colours had first,
+        // which can have two names: the table gives its keys in the order of
+        // their text, and they go in the order of the file.
+        let (mut named, mut has_background, mut has_foreground) = (false, false, false);
+        let mut said: [Option<&str>; 16] = [None; 16];
+        let mut items: Vec<(&Key<'_>, &Value<'_>)> = table.iter().collect();
+        insertion_sort_by(&mut items, |a, b| a.0.span().start.cmp(&b.0.span().start));
+        for (key, value) in items {
+            let text = key.get_ref().as_ref();
+            let what = format!("`{text}`");
+            match text {
+                "name" => {
+                    named = true;
+                    name = self.string(key, value).map(|name| (name, value.span()));
+                }
+                "background" => {
+                    has_background = true;
+                    background = self.color(&what, value);
+                }
+                "foreground" => {
+                    has_foreground = true;
+                    foreground = self.color(&what, value);
+                }
+                "cursorColor" => colors.cursor = self.color(&what, value),
+                "selectionBackground" => colors.selection = self.color(&what, value),
+                "accent" => colors.accent = self.color(&what, value),
+                "gradient" => colors.gradient = self.gradient(key, value),
+                _ => match theme::color_index(text) {
+                    Some(index) => match said[index] {
+                        Some(first) => self.problem(
+                            key.span(),
+                            format!(
+                                "`{text}` is the same colour as `{first}`, which the theme says already"
+                            ),
+                        ),
+                        None => {
+                            said[index] = Some(text);
+                            colors.named[index] = self.color(&what, value);
+                        }
+                    },
+                    None => self.unknown(key),
+                },
+            }
+        }
+        if !named {
+            self.problem(span.clone(), "a theme needs a `name`");
+        }
+        let (name, at) = name?;
+        let missing: Vec<&str> = [
+            (has_background, "`background`"),
+            (has_foreground, "`foreground`"),
+        ]
+        .into_iter()
+        .filter_map(|(has, what)| (!has).then_some(what))
+        .collect();
+        if !missing.is_empty() {
+            self.problem(
+                span,
+                format!("the theme `{name}` needs {}", missing.join(" and ")),
+            );
+        }
+        let (background, foreground) = (background?, foreground?);
+        if !theme::is_dark(background, foreground) {
+            self.problem(
+                at,
+                format!("the theme `{name}` is not dark: its background is lighter than its text"),
+            );
+            return None;
+        }
+        colors.background = background;
+        colors.foreground = foreground;
+        Some((name, at, colors))
+    }
+
+    /// The colour of `value`, a string as `"#rrggbb"` or `"#rgb"`, as the
+    /// schemes of Windows Terminal write them; `what` is what the problem
+    /// says that has to be one.
+    fn color(&mut self, what: &str, value: &Value<'_>) -> Option<Rgb> {
+        if let DeValue::String(text) = value.get_ref()
+            && let Some(color) = parse_color(text)
+        {
+            return Some(color);
+        }
+        self.problem(
+            value.span(),
+            format!(
+                "{what} has to be a colour, as \"#rrggbb\", not {}",
+                shown(value.get_ref())
+            ),
+        );
+        None
+    }
+
+    /// The gradient of `value`, an array of two colours: the top and the
+    /// bottom.
+    fn gradient(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<Gradient> {
+        let DeValue::Array(array) = value.get_ref() else {
+            self.problem(
+                value.span(),
+                format!(
+                    "`{}` has to be an array of two colours, the top and the bottom, not {}",
+                    key.get_ref(),
+                    kind(value.get_ref())
+                ),
+            );
+            return None;
+        };
+        let [top, bottom] = &array[..] else {
+            self.problem(
+                value.span(),
+                format!(
+                    "`{}` has to be an array of two colours, the top and the bottom, not an array of {}",
+                    key.get_ref(),
+                    array.len()
+                ),
+            );
+            return None;
+        };
+        let top = self.color(&format!("the top of `{}`", key.get_ref()), top);
+        let bottom = self.color(&format!("the bottom of `{}`", key.get_ref()), bottom);
+        Some(Gradient {
+            top: top?,
+            bottom: bottom?,
+        })
     }
 
     /// The number of `value`, an integer or a float, if it is in `range`.
@@ -638,6 +1137,45 @@ pub(crate) const fn kind(value: &DeValue<'_>) -> &'static str {
     }
 }
 
+/// What `value` is, as the problems of the settings of a few values show it:
+/// a string between quotes, a number as the file writes it, and the others
+/// by their kind.
+fn shown(value: &DeValue<'_>) -> String {
+    match value {
+        DeValue::String(text) => format!("{text:?}"),
+        DeValue::Integer(integer) => integer.to_string(),
+        DeValue::Float(float) => float.to_string(),
+        other => kind(other).to_owned(),
+    }
+}
+
+/// The colour of `text`, as `#rrggbb` or `#rgb` in any case: as the schemes
+/// of Windows Terminal write them.
+fn parse_color(text: &str) -> Option<Rgb> {
+    let digits = text.strip_prefix('#')?.as_bytes();
+    let hex = |digit: u8| {
+        char::from(digit)
+            .to_digit(16)
+            .and_then(|value| u8::try_from(value).ok())
+    };
+    let mut channels = [0; 3];
+    match digits.len() {
+        6 => {
+            for (channel, pair) in channels.iter_mut().zip(digits.chunks(2)) {
+                *channel = hex(pair[0])? << 4 | hex(pair[1])?;
+            }
+        }
+        3 => {
+            for (channel, &digit) in channels.iter_mut().zip(digits) {
+                *channel = hex(digit)? * 17;
+            }
+        }
+        _ => return None,
+    }
+    let [r, g, b] = channels;
+    Some(Rgb::new(r, g, b))
+}
+
 /// The line and the column of the byte at `offset` in `text`.
 pub(crate) fn position(text: &str, offset: usize) -> Position {
     let mut offset = offset.min(text.len());
@@ -680,6 +1218,61 @@ mod tests {
     fn an_empty_file_says_nothing() {
         assert_eq!(read(""), (Config::default(), Vec::new()));
         assert_eq!(read("# Nothing yet.\r\n"), (Config::default(), Vec::new()));
+    }
+
+    #[test]
+    fn the_example_has_each_setting_with_its_default_value() {
+        // As it is, it changes nothing.
+        assert_eq!(read(EXAMPLE), (Config::default(), Vec::new()));
+        // Its settings, after a # without a blank, give the default values:
+        // the folders that the search skips are the ones of meiga.
+        let uncomment = |prefix: &str| {
+            EXAMPLE
+                .lines()
+                .map(|line| match line.strip_prefix(prefix) {
+                    Some(rest)
+                        if prefix != "#" || rest.starts_with(|c: char| c.is_alphabetic()) =>
+                    {
+                        rest
+                    }
+                    _ => line,
+                })
+                .collect::<Vec<_>>()
+                .join("\n")
+        };
+        let settings = uncomment("#");
+        let (config, problems) = read(&settings);
+        assert_eq!(problems, Vec::<String>::new());
+        let ignored = crate::explorer::IGNORED.map(str::to_owned).to_vec();
+        assert_eq!(
+            config,
+            Config {
+                explorer_ignore: Some(ignored),
+                ..Config::default()
+            }
+        );
+        let keys = settings
+            .lines()
+            .filter(|line| line.contains(" = ") && !line.starts_with('#'))
+            .count();
+        assert_eq!(keys, 12, "{settings}");
+        // And its examples, after a # and three blanks, are right.
+        let (config, problems) = read(&uncomment("#   "));
+        assert_eq!(problems, Vec::<String>::new());
+        assert_eq!(
+            config.default_profile.map(|setting| setting.value),
+            Some("Ubuntu".to_owned())
+        );
+        assert_eq!(config.profiles.len(), 1);
+        assert_eq!(config.shortcuts.len(), 2);
+        assert_eq!(
+            config.appearance.font.map(|setting| setting.value),
+            Some("Fira Code".to_owned())
+        );
+        // It names every theme of meiga.
+        for (name, _) in theme::THEMES {
+            assert!(EXAMPLE.contains(&format!("\"{name}\"")), "{name}");
+        }
     }
 
     #[test]
@@ -790,46 +1383,72 @@ mod tests {
     #[test]
     fn the_appearance_is_fraga_unless_the_file_says_another_one() {
         let appearance = Config::default().appearance;
-        assert_eq!(appearance.theme, &theme::FRAGA);
+        assert_eq!(appearance.theme, theme::FRAGA);
         assert!(!appearance.gradient);
         assert_eq!((appearance.gamma, appearance.contrast), (1.5, 0.5));
+        assert_eq!(
+            (appearance.font, appearance.size, appearance.builtin_glyphs),
+            (None, 12, true)
+        );
         let (config, problems) = read(
             "[appearance]\n\
              theme = \"noite\"\n\
              gradient = true\n\
              gamma = 1.8\n\
-             contrast = 0.25\n",
+             contrast = 0.25\n\
+             font = \"Consolas\"\n\
+             size = 14\n\
+             builtin_glyphs = false\n",
         );
         assert!(problems.is_empty());
         assert_eq!(
             config.appearance,
             Appearance {
-                theme: &theme::NOITE,
+                theme: theme::NOITE,
                 gradient: true,
                 gamma: 1.8,
-                contrast: 0.25
+                contrast: 0.25,
+                font: Some(Setting {
+                    value: "Consolas".to_owned(),
+                    at: Position { line: 6, column: 8 }
+                }),
+                size: 14,
+                builtin_glyphs: false,
             }
         );
         // The names in any case, the integers, and the ends of the ranges.
         let (config, problems) =
-            read("appearance = { theme = \"Lousa\", gamma = 2, contrast = 1 }");
+            read("appearance = { theme = \"Lousa\", gamma = 2, contrast = 1, size = 6 }");
         assert!(problems.is_empty());
         let appearance = config.appearance;
         assert_eq!(
-            (appearance.theme, appearance.gamma, appearance.contrast),
-            (&theme::LOUSA, 2.0, 1.0)
+            (
+                appearance.theme,
+                appearance.gamma,
+                appearance.contrast,
+                appearance.size
+            ),
+            (theme::LOUSA, 2.0, 1.0, 6)
         );
-        let (config, problems) = read("[appearance]\ngamma = 1.0\ncontrast = 0.0");
+        let (config, problems) = read("[appearance]\ngamma = 1.0\ncontrast = 0.0\nsize = 72");
         assert!(problems.is_empty());
         assert_eq!(
-            (config.appearance.gamma, config.appearance.contrast),
-            (1.0, 0.0)
+            (
+                config.appearance.gamma,
+                config.appearance.contrast,
+                config.appearance.size
+            ),
+            (1.0, 0.0, 72)
         );
-        let (config, problems) = read("[appearance]\ngamma = 2.2\ncontrast = -0");
+        let (config, problems) = read("[appearance]\ngamma = 2.2\ncontrast = -0\nsize = 0x10");
         assert!(problems.is_empty());
         assert_eq!(
-            (config.appearance.gamma, config.appearance.contrast),
-            (2.2, 0.0)
+            (
+                config.appearance.gamma,
+                config.appearance.contrast,
+                config.appearance.size
+            ),
+            (2.2, 0.0, 16)
         );
     }
 
@@ -841,7 +1460,10 @@ mod tests {
              gradient = \"yes\"\n\
              gamma = 2.5\n\
              contrast = -0.1\n\
-             font = \"Consolas\"\n",
+             ligatures = true\n\
+             font = \"\"\n\
+             size = 5\n\
+             builtin_glyphs = 1\n",
         );
         assert_eq!(
             problems,
@@ -850,7 +1472,10 @@ mod tests {
                 "Line 3, column 12: `gradient` has to be true or false, not a string",
                 "Line 4, column 9: `gamma` has to be a number from 1.0 to 2.2, not 2.5",
                 "Line 5, column 12: `contrast` has to be a number from 0.0 to 1.0, not -0.1",
-                "Line 6, column 1: unknown key `font`",
+                "Line 6, column 1: unknown key `ligatures`",
+                "Line 7, column 8: `font` cannot be empty",
+                "Line 8, column 8: `size` has to be a whole number from 6 to 72, not 5",
+                "Line 9, column 18: `builtin_glyphs` has to be true or false, not an integer",
             ]
         );
         assert_eq!(config.appearance, Appearance::default());
@@ -860,7 +1485,9 @@ mod tests {
              theme = 1\n\
              gamma = \"1.5\"\n\
              contrast = nan\n\
-             gradient = true\n",
+             gradient = true\n\
+             size = 12.5\n\
+             font = 'Cascadia Code'\n",
         );
         assert_eq!(
             problems,
@@ -868,27 +1495,459 @@ mod tests {
                 "Line 2, column 9: `theme` has to be a string, not an integer",
                 "Line 3, column 9: `gamma` has to be a number from 1.0 to 2.2, not a string",
                 "Line 4, column 12: `contrast` has to be a number from 0.0 to 1.0, not nan",
+                "Line 6, column 8: `size` has to be a whole number from 6 to 72, not 12.5",
             ]
         );
         assert_eq!(
             config.appearance,
             Appearance {
                 gradient: true,
+                font: Some(Setting {
+                    value: "Cascadia Code".to_owned(),
+                    at: Position { line: 7, column: 8 }
+                }),
                 ..Appearance::default()
             }
         );
-        let (_, problems) = read("[appearance]\ngamma = inf\ncontrast = 99999999999999999999");
+        let (_, problems) = read(
+            "[appearance]\ngamma = inf\ncontrast = 99999999999999999999\nsize = 99999999999999999999",
+        );
         assert_eq!(
             problems,
             [
                 "Line 2, column 9: `gamma` has to be a number from 1.0 to 2.2, not inf",
                 "Line 3, column 12: `contrast` has to be a number from 0.0 to 1.0, not 99999999999999999999",
+                "Line 4, column 8: `size` has to be a whole number from 6 to 72, not 99999999999999999999",
+            ]
+        );
+        let (_, problems) = read("[appearance]\nsize = -12\n[appearance.x]");
+        assert_eq!(
+            problems,
+            [
+                "Line 2, column 8: `size` has to be a whole number from 6 to 72, not -12",
+                "Line 3, column 13: unknown key `x`",
+            ]
+        );
+        let (_, problems) = read("[appearance]\nsize = \"12\"\nfont = ['Consolas']");
+        assert_eq!(
+            problems,
+            [
+                "Line 2, column 8: `size` has to be a whole number from 6 to 72, not a string",
+                "Line 3, column 8: `font` has to be a string, not an array",
             ]
         );
         let (_, problems) = read("appearance = \"fraga\"");
         assert_eq!(
             problems,
             ["Line 1, column 14: `appearance` has to be a table ([appearance]), not a string"]
+        );
+    }
+
+    #[test]
+    fn an_own_theme_takes_the_names_of_the_schemes_of_windows_terminal() {
+        // Campbell, as Windows Terminal writes it, with the keys of meiga:
+        // `[appearance]` chooses it before it comes, and in another case.
+        let (config, problems) = read(
+            "[appearance]\n\
+             theme = \"CAMPBELL\"\n\
+             \n\
+             [[themes]]\n\
+             name = \"Campbell\"\n\
+             background = \"#0C0C0C\"\n\
+             foreground = \"#CCCCCC\"\n\
+             cursorColor = \"#FFFFFF\"\n\
+             selectionBackground = \"#fff\"\n\
+             accent = \"#3B78FF\"\n\
+             gradient = [\"#1A1A1A\", \"#000000\"]\n\
+             black = \"#0C0C0C\"\n\
+             red = \"#C50F1F\"\n\
+             green = \"#13A10E\"\n\
+             yellow = \"#C19C00\"\n\
+             blue = \"#0037DA\"\n\
+             purple = \"#881798\"\n\
+             cyan = \"#3A96DD\"\n\
+             white = \"#CCCCCC\"\n\
+             brightBlack = \"#767676\"\n\
+             brightRed = \"#E74856\"\n\
+             brightGreen = \"#16C60C\"\n\
+             brightYellow = \"#F9F1A5\"\n\
+             brightBlue = \"#3B78FF\"\n\
+             brightPurple = \"#B4009E\"\n\
+             brightCyan = \"#61D6D6\"\n\
+             brightWhite = \"#F2F2F2\"\n",
+        );
+        assert_eq!(problems, Vec::<String>::new());
+        let campbell = crate::color::CAMPBELL;
+        let white = Rgb::new(0xff, 0xff, 0xff);
+        assert_eq!(
+            config.appearance.theme,
+            Theme::own(&Colors {
+                cursor: Some(white),
+                selection: Some(white),
+                accent: Some(campbell[12]),
+                named: campbell.map(Some),
+                gradient: Some(Gradient {
+                    top: Rgb::new(0x1a, 0x1a, 0x1a),
+                    bottom: Rgb::new(0, 0, 0),
+                }),
+                ..Colors::new(campbell[0], campbell[7])
+            })
+        );
+        // The other names of purple, which Windows Terminal takes too.
+        let (config, problems) = read(
+            "appearance = { theme = \"Uva\" }\n\
+             [[themes]]\n\
+             name = \"Uva\"\n\
+             background = \"#000\"\n\
+             foreground = \"#fff\"\n\
+             magenta = \"#881798\"\n\
+             brightMagenta = \"#B4009E\"\n",
+        );
+        assert_eq!(problems, Vec::<String>::new());
+        let mut named = [None; 16];
+        named[5] = Some(campbell[5]);
+        named[13] = Some(campbell[13]);
+        assert_eq!(
+            config.appearance.theme,
+            Theme::own(&Colors {
+                named,
+                ..Colors::new(Rgb::new(0, 0, 0), white)
+            })
+        );
+        // What it does not say comes as in the themes of meiga, and the
+        // inline tables count too. Without its name in `[appearance]`, the
+        // theme stays the one of meiga.
+        let pez =
+            "themes = [{ name = \"Pez\", background = \"#001020\", foreground = \"#e0e0e0\" }]";
+        let (config, problems) = read(pez);
+        assert!(problems.is_empty());
+        assert_eq!(config.appearance.theme, theme::FRAGA);
+        let (config, problems) = read(&format!("{pez}\nappearance = {{ theme = \"pez\" }}"));
+        assert!(problems.is_empty());
+        assert_eq!(
+            config.appearance.theme,
+            Theme::own(&Colors::new(
+                Rgb::new(0x00, 0x10, 0x20),
+                Rgb::new(0xe0, 0xe0, 0xe0)
+            ))
+        );
+    }
+
+    #[test]
+    fn wrong_own_themes_are_left_out_with_their_problems() {
+        let (config, problems) = read(
+            "[appearance]\n\
+             theme = \"Nada\"\n\
+             [[themes]]\n\
+             background = \"#000\"\n\
+             foreground = \"#fff\"\n\
+             [[themes]]\n\
+             name = \"Fraga\"\n\
+             background = \"#000\"\n\
+             foreground = \"#fff\"\n\
+             [[themes]]\n\
+             name = \"Branco\"\n\
+             background = \"#ffffff\"\n\
+             foreground = \"#000000\"\n\
+             [[themes]]\n\
+             name = \"Medio\"\n\
+             foreground = \"#ccc\"\n\
+             [[themes]]\n\
+             name = \"Bo\"\n\
+             background = \"#111\"\n\
+             foreground = \"#eee\"\n\
+             red = \"red\"\n\
+             blue = \"#12345\"\n\
+             cursorColor = 0xffffff\n\
+             gradient = [\"#222\", \"#ggg\"]\n\
+             purple = \"#a0a\"\n\
+             magenta = \"#f0f\"\n\
+             [[themes]]\n\
+             name = \"bo\"\n\
+             background = \"#000\"\n\
+             foreground = \"#fff\"\n",
+        );
+        assert_eq!(
+            problems,
+            [
+                "Line 2, column 9: `Nada` is not a theme: fraga, noite, queimada, lousa or Bo",
+                "Line 3, column 1: a theme needs a `name`",
+                "Line 7, column 8: `Fraga` is a theme of meiga: an own theme needs another name",
+                "Line 11, column 8: the theme `Branco` is not dark: its background is lighter than its text",
+                "Line 14, column 1: the theme `Medio` needs `background`",
+                "Line 21, column 7: `red` has to be a colour, as \"#rrggbb\", not \"red\"",
+                "Line 22, column 8: `blue` has to be a colour, as \"#rrggbb\", not \"#12345\"",
+                "Line 23, column 15: `cursorColor` has to be a colour, as \"#rrggbb\", not 0xffffff",
+                "Line 24, column 21: the bottom of `gradient` has to be a colour, as \"#rrggbb\", not \"#ggg\"",
+                "Line 26, column 1: `magenta` is the same colour as `purple`, which the theme says already",
+                "Line 28, column 8: another theme is already named `bo`",
+            ]
+        );
+        // The theme stays the one by default; `Bo` keeps what is right.
+        assert_eq!(config.appearance.theme, theme::FRAGA);
+        let (config, problems) = read(
+            "appearance = { theme = \"bo\" }\n\
+             [[themes]]\n\
+             name = \"Bo\"\n\
+             background = \"#111\"\n\
+             foreground = \"#eee\"\n\
+             red = \"red\"\n\
+             gradient = [\"#222\", \"#ggg\"]\n",
+        );
+        assert_eq!(problems.len(), 2);
+        assert_eq!(
+            config.appearance.theme,
+            Theme::own(&Colors::new(
+                Rgb::new(0x11, 0x11, 0x11),
+                Rgb::new(0xee, 0xee, 0xee)
+            ))
+        );
+        let (config, problems) = read(
+            "themes = [\n\
+             1,\n\
+             { name = \"a\", background = \"#000\", foreground = \"#fff\", gradient = \"#000\" },\n\
+             { name = \"b\", background = \"#000\", foreground = \"#fff\", gradient = [\"#000\"] },\n\
+             { name = 2, background = \"#000\" },\n\
+             { name = \"c\" },\n\
+             { name = \"d\", background = \"black\" },\n\
+             ]\n\
+             appearance = { theme = \"e\" }",
+        );
+        assert_eq!(
+            problems,
+            [
+                "Line 2, column 1: a theme has to be a table, not an integer",
+                "Line 3, column 68: `gradient` has to be an array of two colours, the top and the bottom, not a string",
+                "Line 4, column 68: `gradient` has to be an array of two colours, the top and the bottom, not an array of 1",
+                "Line 5, column 10: `name` has to be a string, not an integer",
+                "Line 6, column 1: the theme `c` needs `background` and `foreground`",
+                "Line 7, column 1: the theme `d` needs `foreground`",
+                "Line 7, column 28: `background` has to be a colour, as \"#rrggbb\", not \"black\"",
+                "Line 9, column 24: `e` is not a theme: fraga, noite, queimada, lousa, a or b",
+            ]
+        );
+        assert_eq!(config.appearance.theme, theme::FRAGA);
+        let (_, problems) = read("themes = { name = \"a\" }");
+        assert_eq!(
+            problems,
+            ["Line 1, column 10: `themes` has to be an array of tables ([[themes]]), not a table"]
+        );
+    }
+
+    #[test]
+    fn the_colours_are_written_as_in_windows_terminal() {
+        assert_eq!(parse_color("#0C0c0C"), Some(Rgb::new(0x0c, 0x0c, 0x0c)));
+        assert_eq!(parse_color("#ABCDEF"), Some(Rgb::new(0xab, 0xcd, 0xef)));
+        assert_eq!(parse_color("#f09"), Some(Rgb::new(0xff, 0x00, 0x99)));
+        for wrong in [
+            "", "#", "#12", "#1234", "#12345", "#1234567", "0c0c0c", "#ggg", "#+12", "#-1f",
+            "# 12", "#ééé",
+        ] {
+            assert_eq!(parse_color(wrong), None, "{wrong}");
+        }
+    }
+
+    #[test]
+    fn the_frames_the_end_and_the_bell_as_windows_terminal_names_them() {
+        let config = Config::default();
+        assert_eq!(
+            (config.max_fps, config.close_on_exit, config.bell),
+            (MaxFps::Auto, CloseOnExit::Graceful, Bell::TASKBAR)
+        );
+        // What each name of a bell does: the sound, the flash and the
+        // taskbar.
+        let styles = |bell: Bell| (bell.audible, bell.window, bell.taskbar);
+        assert_eq!(
+            [
+                Bell::NONE,
+                Bell::AUDIBLE,
+                Bell::WINDOW,
+                Bell::TASKBAR,
+                Bell::ALL
+            ]
+            .map(styles),
+            [
+                (false, false, false),
+                (true, false, false),
+                (false, true, false),
+                (false, false, true),
+                (true, true, true)
+            ]
+        );
+        assert_eq!(
+            [false, true].map(|remote| MaxFps::Auto.fps(remote)),
+            [60, 30]
+        );
+        assert_eq!(
+            [false, true].map(|remote| MaxFps::Thirty.fps(remote)),
+            [30, 30]
+        );
+        assert_eq!(
+            [false, true].map(|remote| MaxFps::Sixty.fps(remote)),
+            [60, 60]
+        );
+        for (text, max_fps, close_on_exit, bell) in [
+            (
+                "max_fps = \"auto\"",
+                MaxFps::Auto,
+                CloseOnExit::Graceful,
+                Bell::TASKBAR,
+            ),
+            (
+                "max_fps = 30",
+                MaxFps::Thirty,
+                CloseOnExit::Graceful,
+                Bell::TASKBAR,
+            ),
+            (
+                "max_fps = \"AUTO\"\nmax_fps2 = 1",
+                MaxFps::Auto,
+                CloseOnExit::Graceful,
+                Bell::TASKBAR,
+            ),
+            (
+                "max_fps = 60\nclose_on_exit = \"always\"",
+                MaxFps::Sixty,
+                CloseOnExit::Always,
+                Bell::TASKBAR,
+            ),
+            (
+                "close_on_exit = \"Never\"",
+                MaxFps::Auto,
+                CloseOnExit::Never,
+                Bell::TASKBAR,
+            ),
+            (
+                "close_on_exit = \"graceful\"",
+                MaxFps::Auto,
+                CloseOnExit::Graceful,
+                Bell::TASKBAR,
+            ),
+            (
+                "bell = \"none\"",
+                MaxFps::Auto,
+                CloseOnExit::Graceful,
+                Bell::NONE,
+            ),
+            (
+                "bell = \"Audible\"",
+                MaxFps::Auto,
+                CloseOnExit::Graceful,
+                Bell::AUDIBLE,
+            ),
+            (
+                "bell = \"window\"",
+                MaxFps::Auto,
+                CloseOnExit::Graceful,
+                Bell::WINDOW,
+            ),
+            (
+                "bell = \"TASKBAR\"",
+                MaxFps::Auto,
+                CloseOnExit::Graceful,
+                Bell::TASKBAR,
+            ),
+            (
+                "bell = \"all\"",
+                MaxFps::Auto,
+                CloseOnExit::Graceful,
+                Bell::ALL,
+            ),
+            ("bell = []", MaxFps::Auto, CloseOnExit::Graceful, Bell::NONE),
+            (
+                "bell = [\"window\"]",
+                MaxFps::Auto,
+                CloseOnExit::Graceful,
+                Bell::WINDOW,
+            ),
+            (
+                "bell = [\"audible\", \"Taskbar\", \"audible\"]",
+                MaxFps::Auto,
+                CloseOnExit::Graceful,
+                Bell {
+                    audible: true,
+                    window: false,
+                    taskbar: true,
+                },
+            ),
+            (
+                "bell = [\"taskbar\", \"window\", \"audible\"]",
+                MaxFps::Auto,
+                CloseOnExit::Graceful,
+                Bell::ALL,
+            ),
+        ] {
+            let (config, problems) = read(text);
+            assert_eq!(
+                (config.max_fps, config.close_on_exit, config.bell),
+                (max_fps, close_on_exit, bell),
+                "{text}"
+            );
+            assert_eq!(
+                problems.len(),
+                usize::from(text.contains("max_fps2")),
+                "{text}"
+            );
+        }
+    }
+
+    #[test]
+    fn wrong_frames_ends_and_bells_keep_their_defaults() {
+        let (config, problems) = read(
+            "max_fps = 45\n\
+             close_on_exit = true\n\
+             bell = \"loud\"\n",
+        );
+        assert_eq!(
+            problems,
+            [
+                "Line 1, column 11: `max_fps` has to be \"auto\", 30 or 60, not 45",
+                "Line 2, column 17: `close_on_exit` has to be \"graceful\", \"always\" or \"never\", not a boolean",
+                "Line 3, column 8: `bell` has to be \"none\", \"audible\", \"window\", \"taskbar\" or \"all\", or an array of the three styles, not \"loud\"",
+            ]
+        );
+        assert_eq!(
+            (config.max_fps, config.close_on_exit, config.bell),
+            (MaxFps::Auto, CloseOnExit::Graceful, Bell::TASKBAR)
+        );
+        let (config, problems) = read(
+            "max_fps = \"60\"\n\
+             close_on_exit = \"graceful \"\n\
+             bell = 1\n",
+        );
+        assert_eq!(
+            problems,
+            [
+                "Line 1, column 11: `max_fps` has to be \"auto\", 30 or 60, not \"60\"",
+                "Line 2, column 17: `close_on_exit` has to be \"graceful\", \"always\" or \"never\", not \"graceful \"",
+                "Line 3, column 8: `bell` has to be \"none\", \"audible\", \"window\", \"taskbar\" or \"all\", or an array of the three styles, not 1",
+            ]
+        );
+        assert_eq!(
+            (config.max_fps, config.close_on_exit, config.bell),
+            (MaxFps::Auto, CloseOnExit::Graceful, Bell::TASKBAR)
+        );
+        // A wrong style of a list is left out alone.
+        let (config, problems) =
+            read("max_fps = 30.0\nbell = [\"audible\", \"all\", 3, \"none\", [\"window\"]]");
+        assert_eq!(
+            problems,
+            [
+                "Line 1, column 11: `max_fps` has to be \"auto\", 30 or 60, not 30.0",
+                "Line 2, column 20: a style of `bell` has to be \"audible\", \"window\" or \"taskbar\", not \"all\"",
+                "Line 2, column 27: a style of `bell` has to be \"audible\", \"window\" or \"taskbar\", not 3",
+                "Line 2, column 30: a style of `bell` has to be \"audible\", \"window\" or \"taskbar\", not \"none\"",
+                "Line 2, column 38: a style of `bell` has to be \"audible\", \"window\" or \"taskbar\", not an array",
+            ]
+        );
+        assert_eq!((config.max_fps, config.bell), (MaxFps::Auto, Bell::AUDIBLE));
+        let (_, problems) = read("max_fps = 1e400\nclose_on_exit = []");
+        assert_eq!(
+            problems,
+            [
+                "Line 1, column 11: `max_fps` has to be \"auto\", 30 or 60, not 1e400",
+                "Line 2, column 17: `close_on_exit` has to be \"graceful\", \"always\" or \"never\", not an array",
+            ]
         );
     }
 

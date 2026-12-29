@@ -2,21 +2,27 @@
 //! and `config.toml` changes, hides or adds; the default one, which the
 //! button + opens; the environment of their programs; and the shell
 //! integration of PowerShell (ADR 0033), of cmd (ADR 0034) and of bash in WSL
-//! (ADR 0035). And the shortcuts, which `config.toml` changes too (ADR
-//! 0023), and the folders that the search of the explorer skips (ADR 0040).
+//! (ADR 0035). And the rest of the configuration: the shortcuts (ADR 0023),
+//! the folders that the search of the explorer skips (ADR 0040), the look
+//! (ADR 0054 and ADR 0055), the frames, the end of the programs and the bell.
 //!
-//! meiga reads `%APPDATA%\meiga\config.toml` once, when it starts, and
-//! finds the shells then and each time that the menu of the profiles opens,
-//! or that a shortcut opens a profile, so that it shows the ones that were
-//! installed meanwhile. If the file has problems, the window tells them
-//! once it is on the screen; meiga ignores what is wrong, or the whole file
-//! if it cannot read it, and goes on.
+//! meiga reads `%APPDATA%\meiga\config.toml` when it starts, and again when
+//! its window gets the focus back, if the file changed (ADR 0055). It finds
+//! the shells then, and each time that the menu of the profiles opens, or
+//! that a shortcut opens a profile, so that it shows the ones that were
+//! installed meanwhile. If the file has problems, the window tells them once
+//! it is on the screen, or once it read the file again; meiga ignores what
+//! is wrong, or the whole file if it cannot read it, and goes on: with the
+//! default values when it starts, and with the configuration that it had
+//! when it reads the file again.
 
-use std::fs::File;
-use std::io::{self, Read};
+use std::fs::{self, File};
+use std::io::{self, Read, Write};
+use std::mem;
 use std::path::Path;
+use std::time::SystemTime;
 
-use meiga_core::config::{self, Appearance, Config, MAX_SIZE, Problem};
+use meiga_core::config::{self, Appearance, Bell, CloseOnExit, Config, MAX_SIZE, MaxFps, Problem};
 use meiga_core::environment::{self, Environment};
 use meiga_core::explorer;
 use meiga_core::profile::{Launch, Profiles};
@@ -33,6 +39,8 @@ const MAX_PROBLEMS: usize = 20;
 
 pub struct Shells {
     config: Config,
+    /// The configuration file, and what meiga read of it last.
+    file: ConfigFile,
     /// The environment of meiga, which the configuration and the folders of
     /// the shells use.
     environment: Environment,
@@ -56,7 +64,9 @@ pub struct Shells {
 
 impl Shells {
     /// Reads the configuration and finds the shells. Returns them, and the
-    /// problems of the configuration, if it has any.
+    /// problems of the configuration, if it has any. A file that cannot be
+    /// read, or is not TOML, is ignored whole: meiga takes the default
+    /// values.
     pub fn load() -> (Self, Option<Report>) {
         let environment = profiles::environment();
         let system = profiles::system_folder()
@@ -66,36 +76,96 @@ impl Shells {
                     .map(|root| format!(r"{root}\System32"))
             })
             .unwrap_or_else(|| r"C:\Windows\System32".to_owned());
-        let (config, mut report) = read_config(&environment);
-        let detected = profiles::detect(&environment, &system);
-        let (profiles, problems) = Profiles::merge(detected, &config, &environment);
-        if let Some(report) = &mut report {
-            report.problems.extend(problems);
-        } else if !problems.is_empty() {
-            report = config_path(&environment).map(|path| Report {
-                path,
-                problems,
-                ignored: false,
-            });
-        }
-        if let Some(report) = &mut report {
-            config::sort(&mut report.problems);
-        }
-        let local = local_folder(&config, &environment);
-        let script = install(local.as_deref(), integration::POWERSHELL);
-        let bash = install(local.as_deref(), integration::BASH);
-        let prompt = cmd_prompt(&config, &environment);
+        let mut file = ConfigFile::new(config_path(&environment));
+        let (config, mut problems, outcome) = match file.look() {
+            Change::Same | Change::Missing => (Config::default(), Vec::new(), Outcome::Took),
+            Change::Unreadable(error) => (
+                Config::default(),
+                vec![unreadable(&error)],
+                Outcome::Defaults,
+            ),
+            Change::Read(bytes) => match config::parse(bytes) {
+                Ok((config, problems)) => (config, problems, Outcome::Took),
+                Err(problem) => (Config::default(), vec![problem], Outcome::Defaults),
+            },
+        };
+        let taken = Taken::new(&config, &environment, &system);
+        problems.extend(taken.problems);
+        let report = file.report(problems, outcome);
         let shells = Self {
             config,
-            block: terminal_environment(&environment, bash.as_deref()).block(),
+            file,
+            block: taken.block,
             home: environment.get("USERPROFILE"),
             environment,
             system,
-            script,
-            prompt,
-            profiles,
+            script: taken.script,
+            prompt: taken.prompt,
+            profiles: taken.profiles,
         };
         (shells, report)
+    }
+
+    /// Reads the configuration again, if its file changed since meiga last
+    /// read it, and finds the shells again with it (subphase 8.4): the window
+    /// asks when it gets the focus back. A file that cannot be read, or is
+    /// not TOML, is ignored whole, as when meiga starts, but meiga keeps the
+    /// configuration that it had, as Windows Terminal does; without the file,
+    /// meiga takes the default values. The problems of each version of the
+    /// file are told once.
+    pub fn reload(&mut self) -> Reload {
+        let (config, mut problems) = match self.file.look() {
+            Change::Same => return Reload::Unchanged,
+            Change::Missing => (Config::default(), Vec::new()),
+            Change::Unreadable(error) => {
+                let report = self.file.report(vec![unreadable(&error)], Outcome::Kept);
+                return report.map_or(Reload::Unchanged, Reload::Ignored);
+            }
+            Change::Read(bytes) => match config::parse(bytes) {
+                Ok(read) => read,
+                Err(problem) => {
+                    let report = self.file.report(vec![problem], Outcome::Kept);
+                    return report.map_or(Reload::Unchanged, Reload::Ignored);
+                }
+            },
+        };
+        let taken = Taken::new(&config, &self.environment, &self.system);
+        problems.extend(taken.problems);
+        self.config = config;
+        self.profiles = taken.profiles;
+        self.script = taken.script;
+        self.prompt = taken.prompt;
+        self.block = taken.block;
+        Reload::Changed(self.file.report(problems, Outcome::Took))
+    }
+
+    /// `report`, the problems of the configuration that meiga read last, or
+    /// none, with `problem` too, in its place among them: a problem that
+    /// meiga finds once it uses the configuration, as a font that is not
+    /// installed.
+    pub fn with_problem(&self, report: Option<Report>, problem: Problem) -> Option<Report> {
+        match report {
+            Some(mut report) => {
+                report.problems.push(problem);
+                config::sort(&mut report.problems);
+                Some(report)
+            }
+            None => self.file.report(vec![problem], Outcome::Took),
+        }
+    }
+
+    /// The path of the configuration file, to open it, once it is there
+    /// (subphase 8.4): if it is not, meiga creates it, and its folder, with
+    /// the example, whose settings are commented with their default values
+    /// (`config::EXAMPLE`). `None` without a folder of application data. If
+    /// meiga cannot create it, its path and why.
+    pub fn config_to_open(&self) -> Result<Option<&str>, (&str, io::Error)> {
+        let Some(path) = self.file.path.as_deref() else {
+            return Ok(None);
+        };
+        create_example(Path::new(path))
+            .map(|()| Some(path))
+            .map_err(|error| (path, error))
     }
 
     /// Finds the shells again, which may have been installed or removed
@@ -193,9 +263,10 @@ impl Shells {
         Shortcuts::new(&self.config.shortcuts)
     }
 
-    /// The look of meiga that the configuration says (ADR 0054).
-    pub const fn appearance(&self) -> Appearance {
-        self.config.appearance
+    /// The look of meiga that the configuration says (ADR 0054 and ADR
+    /// 0055).
+    pub const fn appearance(&self) -> &Appearance {
+        &self.config.appearance
     }
 
     /// The names of the folders that the search of the explorer skips: the
@@ -208,16 +279,59 @@ impl Shells {
                 .collect()
         })
     }
+
+    /// How many frames per second meiga draws at most (ADR 0017).
+    pub const fn max_fps(&self) -> MaxFps {
+        self.config.max_fps
+    }
+
+    /// Which tabs close when their program ends (ADR 0024).
+    pub const fn close_on_exit(&self) -> CloseOnExit {
+        self.config.close_on_exit
+    }
+
+    /// How the bell of a tab warns.
+    pub const fn bell(&self) -> Bell {
+        self.config.bell
+    }
+}
+
+/// What meiga found when it read the configuration file again (subphase
+/// 8.4).
+#[derive(Debug)]
+pub enum Reload {
+    /// The file did not change since meiga last read it.
+    Unchanged,
+    /// The configuration may be another one: meiga takes what the file says
+    /// now, or the default values without the file, but what is wrong,
+    /// which the report tells, if there is something.
+    Changed(Option<Report>),
+    /// The file changed, but meiga could not read it, or it is not TOML:
+    /// meiga keeps the configuration that it had, and the report tells why.
+    Ignored(Report),
 }
 
 /// The problems of the configuration, which meiga tells once its window is
-/// on the screen.
+/// on the screen, or when it reads the file again.
 #[derive(Debug)]
 pub struct Report {
     path: String,
     problems: Vec<Problem>,
-    /// Whether meiga ignored the whole file.
-    ignored: bool,
+    outcome: Outcome,
+}
+
+/// What meiga did with a file that has problems.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Outcome {
+    /// It took what the file says, without what is wrong, which has its
+    /// default value.
+    Took,
+    /// It ignored the whole file, and takes the default values: when it
+    /// starts.
+    Defaults,
+    /// It ignored the whole file, and keeps the configuration that it had:
+    /// when it reads the file again.
+    Kept,
 }
 
 impl Report {
@@ -234,12 +348,169 @@ impl Report {
             text.push_str(&format!("…and {more} more\n"));
         }
         text.push('\n');
-        text.push_str(if self.ignored {
-            "meiga ignored the file, and uses its default values."
-        } else {
-            "meiga ignored them, and uses its default values instead."
+        text.push_str(match self.outcome {
+            Outcome::Took => "meiga ignored them, and uses its default values instead.",
+            Outcome::Defaults => "meiga ignored the file, and uses its default values.",
+            Outcome::Kept => "meiga ignored the file, and keeps the configuration it had.",
         });
         text
+    }
+}
+
+/// The configuration file, and what meiga found in it the last time that it
+/// looked: when the window gets the focus back, meiga reads it again only if
+/// it changed (subphase 8.4).
+struct ConfigFile {
+    /// Where it is, if the user has a folder of application data.
+    path: Option<String>,
+    last: Last,
+}
+
+/// What meiga found in the configuration file the last time that it looked.
+#[derive(Debug, PartialEq, Eq)]
+enum Last {
+    /// It did not look yet.
+    Nothing,
+    /// There was no file, or no folder for it.
+    Missing,
+    /// There was a file that it could not read.
+    Unreadable,
+    /// There was a file with `bytes`, written at `modified`, if Windows gave
+    /// the time, of `size` bytes.
+    Read {
+        modified: Option<SystemTime>,
+        size: u64,
+        bytes: Vec<u8>,
+    },
+}
+
+/// What the configuration file has now, after the last time that meiga
+/// looked.
+#[derive(Debug)]
+enum Change<'a> {
+    /// The same: the same time and size, or else the same bytes.
+    Same,
+    /// No file, after another thing.
+    Missing,
+    /// A file that cannot be read, because of this, after another thing.
+    Unreadable(io::Error),
+    /// A file with these bytes, after another thing.
+    Read(&'a [u8]),
+}
+
+impl ConfigFile {
+    const fn new(path: Option<String>) -> Self {
+        Self {
+            path,
+            last: Last::Nothing,
+        }
+    }
+
+    /// Looks at the file, and says what it has now, after the last time. A
+    /// file with the same time of modification and the same size as the last
+    /// time is not read again; another one is, and is the same if its bytes
+    /// are, as when an editor saves it without changes.
+    fn look(&mut self) -> Change<'_> {
+        let Some(path) = self.path.as_deref() else {
+            return match mem::replace(&mut self.last, Last::Missing) {
+                Last::Missing => Change::Same,
+                _ => Change::Missing,
+            };
+        };
+        let found = match fs::metadata(path) {
+            Ok(metadata) => {
+                let (modified, size) = (metadata.modified().ok(), metadata.len());
+                if let Last::Read {
+                    modified: last_modified,
+                    size: last_size,
+                    ..
+                } = &self.last
+                    && modified.is_some()
+                    && (*last_modified, *last_size) == (modified, size)
+                {
+                    return Change::Same;
+                }
+                read_file(path).map(|bytes| Last::Read {
+                    modified,
+                    size,
+                    bytes,
+                })
+            }
+            Err(error) => Err(error),
+        };
+        let found = match found {
+            Ok(read) => read,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Last::Missing,
+            Err(error) => {
+                return match mem::replace(&mut self.last, Last::Unreadable) {
+                    Last::Unreadable => Change::Same,
+                    _ => Change::Unreadable(error),
+                };
+            }
+        };
+        let same = match (&self.last, &found) {
+            (Last::Missing, Last::Missing) => true,
+            (Last::Read { bytes: last, .. }, Last::Read { bytes, .. }) => last == bytes,
+            _ => false,
+        };
+        self.last = found;
+        match &self.last {
+            _ if same => Change::Same,
+            Last::Read { bytes, .. } => Change::Read(bytes),
+            _ => Change::Missing,
+        }
+    }
+
+    /// The report of `problems`, which meiga found in the file, after which
+    /// it did what `outcome` says, if there are any, and the file has a
+    /// path.
+    fn report(&self, mut problems: Vec<Problem>, outcome: Outcome) -> Option<Report> {
+        if problems.is_empty() {
+            return None;
+        }
+        config::sort(&mut problems);
+        Some(Report {
+            path: self.path.clone()?,
+            problems,
+            outcome,
+        })
+    }
+}
+
+/// The problem of a configuration file that cannot be read, because of
+/// `error`.
+fn unreadable(error: &io::Error) -> Problem {
+    Problem::new(None, format!("could not read the file: {error}"))
+}
+
+/// What the shells take from a configuration: the profiles, with the
+/// problems of its entries; the shell integration, unless it turns it off;
+/// and the environment of the programs of the tabs.
+struct Taken {
+    profiles: Profiles,
+    problems: Vec<Problem>,
+    script: Option<String>,
+    prompt: Option<String>,
+    block: Vec<u16>,
+}
+
+impl Taken {
+    /// What the shells take from `config`, with `environment`, the one of
+    /// meiga, and `system`, the folder of the system, where they find the
+    /// shells.
+    fn new(config: &Config, environment: &Environment, system: &str) -> Self {
+        let detected = profiles::detect(environment, system);
+        let (profiles, problems) = Profiles::merge(detected, config, environment);
+        let local = local_folder(config, environment);
+        let script = install(local.as_deref(), integration::POWERSHELL);
+        let bash = install(local.as_deref(), integration::BASH);
+        Self {
+            profiles,
+            problems,
+            script,
+            prompt: cmd_prompt(config, environment),
+            block: terminal_environment(environment, bash.as_deref()).block(),
+        }
     }
 }
 
@@ -289,38 +560,16 @@ fn config_path(environment: &Environment) -> Option<String> {
         .map(|folder| format!(r"{folder}\meiga\config.toml"))
 }
 
-/// Reads the configuration file, if there is one. Returns what it says, or
-/// the default values, and its problems, if it has any.
-fn read_config(environment: &Environment) -> (Config, Option<Report>) {
-    let Some(path) = config_path(environment) else {
-        return (Config::default(), None);
-    };
-    let ignored = |problem| Report {
-        path: path.clone(),
-        problems: vec![problem],
-        ignored: true,
-    };
-    let bytes = match read_file(&path) {
-        Ok(bytes) => bytes,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => {
-            return (Config::default(), None);
-        }
-        Err(error) => {
-            let problem = Problem::new(None, format!("could not read the file: {error}"));
-            return (Config::default(), Some(ignored(problem)));
-        }
-    };
-    match config::parse(&bytes) {
-        Ok((config, problems)) if problems.is_empty() => (config, None),
-        Ok((config, problems)) => {
-            let report = Report {
-                path,
-                problems,
-                ignored: false,
-            };
-            (config, Some(report))
-        }
-        Err(problem) => (Config::default(), Some(ignored(problem))),
+/// Creates the configuration file at `path`, and its folder, with the
+/// example, if it is not there: a file that is there stays as it is.
+fn create_example(path: &Path) -> io::Result<()> {
+    if let Some(folder) = path.parent() {
+        fs::create_dir_all(folder)?;
+    }
+    match File::options().write(true).create_new(true).open(path) {
+        Ok(mut file) => file.write_all(config::EXAMPLE.as_bytes()),
+        Err(error) if error.kind() == io::ErrorKind::AlreadyExists => Ok(()),
+        Err(error) => Err(error),
     }
 }
 
@@ -374,6 +623,7 @@ mod tests {
         let shells = Shells {
             profiles: Profiles::merge(detected, &config, &environment).0,
             config,
+            file: ConfigFile::new(None),
             environment,
             block: Vec::new(),
             home: Some(r"C:\Users\ana".to_owned()),
@@ -430,6 +680,7 @@ mod tests {
         let shells = Shells {
             profiles: Profiles::merge(detected, &config, &environment).0,
             config,
+            file: ConfigFile::new(None),
             environment,
             block: Vec::new(),
             home: Some(r"C:\Users\ana".to_owned()),
@@ -463,6 +714,7 @@ mod tests {
             Shells {
                 profiles: Profiles::merge(Vec::new(), &config, &environment).0,
                 config,
+                file: ConfigFile::new(None),
                 environment,
                 block: Vec::new(),
                 home: None,
@@ -536,7 +788,7 @@ mod tests {
                 problem(2),
                 Problem::new(None, "all the profiles are hidden"),
             ],
-            ignored: false,
+            outcome: Outcome::Took,
         };
         assert_eq!(
             report.text(),
@@ -548,7 +800,7 @@ mod tests {
         // Only the first ones, and how many more.
         let report = Report {
             problems: (1..=23).map(problem).collect(),
-            ignored: true,
+            outcome: Outcome::Defaults,
             ..report
         };
         let text = report.text();
@@ -558,5 +810,236 @@ mod tests {
             text.ends_with("…and 3 more\n\nmeiga ignored the file, and uses its default values."),
             "{text}"
         );
+        // When it reads the file again, it keeps what it had.
+        let report = Report {
+            problems: vec![Problem::new(None, "the file is not UTF-8 text")],
+            outcome: Outcome::Kept,
+            ..report
+        };
+        assert!(
+            report.text().ends_with(
+                "the file is not UTF-8 text\n\n\
+                 meiga ignored the file, and keeps the configuration it had."
+            ),
+            "{}",
+            report.text()
+        );
+    }
+
+    #[test]
+    fn a_problem_found_later_goes_in_its_place_or_in_a_report_of_its_own() {
+        let path = r"C:\Users\ana\AppData\Roaming\meiga\config.toml";
+        let shells = Shells {
+            profiles: Profiles::merge(Vec::new(), &Config::default(), &Environment::default()).0,
+            config: Config::default(),
+            file: ConfigFile::new(Some(path.to_owned())),
+            environment: Environment::default(),
+            block: Vec::new(),
+            home: None,
+            system: String::new(),
+            script: None,
+            prompt: None,
+        };
+        let at = |line| Some(Position { line, column: 8 });
+        let font = Problem::new(
+            at(3),
+            "`Fira Code` is not installed: meiga uses Cascadia Mono",
+        );
+        let report = shells.with_problem(None, font.clone()).unwrap();
+        assert_eq!(
+            (report.path.as_str(), &report.problems[..], report.outcome),
+            (path, std::slice::from_ref(&font), Outcome::Took)
+        );
+        let report = Report {
+            path: path.to_owned(),
+            problems: vec![
+                Problem::new(at(5), "unknown key `x`"),
+                Problem::new(at(1), "unknown key `y`"),
+            ],
+            outcome: Outcome::Took,
+        };
+        let report = shells.with_problem(Some(report), font.clone()).unwrap();
+        let lines: Vec<_> = report.problems.iter().map(|problem| problem.at).collect();
+        assert_eq!(lines, [at(1), at(3), at(5)]);
+        // Without a folder for the file, nothing can be told of it.
+        let shells = Shells {
+            file: ConfigFile::new(None),
+            ..shells
+        };
+        assert!(shells.with_problem(None, font).is_none());
+    }
+
+    #[test]
+    fn the_file_is_read_again_only_when_it_changes() {
+        let folder = std::env::temp_dir().join(format!("meiga-config-file-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&folder);
+        fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("config.toml");
+        let mut file = ConfigFile::new(Some(path.to_str().unwrap().to_owned()));
+        let bytes = |change: Change<'_>| match change {
+            Change::Read(bytes) => Some(String::from_utf8(bytes.to_vec()).unwrap()),
+            other => panic!("{other:?}"),
+        };
+        // Without the file: once.
+        assert!(matches!(file.look(), Change::Missing));
+        assert!(matches!(file.look(), Change::Same));
+        let at = |seconds: u64| {
+            let time =
+                SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_700_000_000 + seconds);
+            File::options()
+                .write(true)
+                .open(&path)
+                .and_then(|file| file.set_modified(time))
+                .unwrap();
+        };
+        fs::write(&path, "session = false\n").unwrap();
+        at(0);
+        assert_eq!(bytes(file.look()).as_deref(), Some("session = false\n"));
+        assert!(matches!(file.look(), Change::Same));
+        // The same bytes, saved again later, are the same; others are not,
+        // also of the same size.
+        at(2);
+        assert!(matches!(file.look(), Change::Same));
+        fs::write(&path, "session = true \n").unwrap();
+        at(4);
+        assert_eq!(bytes(file.look()).as_deref(), Some("session = true \n"));
+        // The same time and size are enough: the file is not read.
+        fs::write(&path, "session = false\n").unwrap();
+        at(4);
+        assert!(matches!(file.look(), Change::Same));
+        at(6);
+        assert_eq!(bytes(file.look()).as_deref(), Some("session = false\n"));
+        // A file that cannot be read, once, as a folder in its place.
+        fs::remove_file(&path).unwrap();
+        assert!(matches!(file.look(), Change::Missing));
+        fs::create_dir(&path).unwrap();
+        assert!(matches!(file.look(), Change::Unreadable(_)));
+        assert!(matches!(file.look(), Change::Same));
+        fs::remove_dir(&path).unwrap();
+        assert!(matches!(file.look(), Change::Missing));
+        fs::write(&path, "").unwrap();
+        assert_eq!(bytes(file.look()).as_deref(), Some(""));
+        // Without a folder of application data, there is never a file.
+        let mut none = ConfigFile::new(None);
+        assert!(matches!(none.look(), Change::Missing));
+        assert!(matches!(none.look(), Change::Same));
+        fs::remove_dir_all(&folder).unwrap();
+    }
+
+    /// Shells that read their configuration at `path`, which do not find
+    /// shells of their own: the ones of Windows.
+    fn reading(path: &Path) -> Shells {
+        let config = Config::default();
+        let environment = Environment::default();
+        Shells {
+            profiles: Profiles::merge(Vec::new(), &config, &environment).0,
+            config,
+            file: ConfigFile::new(Some(path.to_str().unwrap().to_owned())),
+            environment,
+            block: Vec::new(),
+            home: None,
+            system: r"C:\Windows\System32".to_owned(),
+            script: None,
+            prompt: None,
+        }
+    }
+
+    /// Writes `text` at `path`, as written `seconds` after a moment.
+    fn write_at(path: &Path, text: &str, seconds: u64) {
+        fs::write(path, text).unwrap();
+        let time = SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_700_000_000 + seconds);
+        File::options()
+            .write(true)
+            .open(path)
+            .and_then(|file| file.set_modified(time))
+            .unwrap();
+    }
+
+    #[test]
+    fn a_new_configuration_is_taken_and_a_broken_one_keeps_the_last_one() {
+        let folder =
+            std::env::temp_dir().join(format!("meiga-config-reload-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&folder);
+        fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("config.toml");
+        let mut shells = reading(&path);
+        write_at(&path, "session = false\nmax_fps = 30\n", 0);
+        assert!(matches!(shells.reload(), Reload::Changed(None)));
+        assert_eq!(
+            (shells.session(), shells.max_fps()),
+            (false, MaxFps::Thirty)
+        );
+        assert!(matches!(shells.reload(), Reload::Unchanged));
+        // Not TOML: the configuration of before stays, and the box says it
+        // once.
+        write_at(&path, "session = \n", 2);
+        let Reload::Ignored(report) = shells.reload() else {
+            panic!("not ignored");
+        };
+        assert_eq!(report.outcome, Outcome::Kept);
+        assert_eq!(
+            (shells.session(), shells.max_fps()),
+            (false, MaxFps::Thirty)
+        );
+        assert!(matches!(shells.reload(), Reload::Unchanged));
+        // A wrong value has its default value, and the rest is taken.
+        write_at(&path, "max_fps = 45\nbell = \"all\"\n", 4);
+        let Reload::Changed(Some(report)) = shells.reload() else {
+            panic!("no problems");
+        };
+        assert_eq!(report.outcome, Outcome::Took);
+        assert_eq!(
+            report.problems,
+            [Problem::new(
+                Some(Position {
+                    line: 1,
+                    column: 11
+                }),
+                "`max_fps` has to be \"auto\", 30 or 60, not 45"
+            )]
+        );
+        assert_eq!(
+            (shells.session(), shells.max_fps(), shells.bell()),
+            (true, MaxFps::Auto, Bell::ALL)
+        );
+        // Without the file, the default values.
+        fs::remove_file(&path).unwrap();
+        assert!(matches!(shells.reload(), Reload::Changed(None)));
+        assert_eq!(shells.bell(), Bell::TASKBAR);
+        assert!(matches!(shells.reload(), Reload::Unchanged));
+        fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn opening_the_configuration_creates_it_with_the_example() {
+        let folder = std::env::temp_dir().join(format!("meiga-config-open-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&folder);
+        // The folder of meiga is created too.
+        let path = folder.join("meiga").join("config.toml");
+        let shells = reading(&path);
+        assert_eq!(shells.config_to_open().unwrap(), path.to_str());
+        assert_eq!(fs::read_to_string(&path).unwrap(), config::EXAMPLE);
+        // A file that is there stays as it is.
+        fs::write(&path, "session = false\n").unwrap();
+        assert_eq!(shells.config_to_open().unwrap(), path.to_str());
+        assert_eq!(fs::read_to_string(&path).unwrap(), "session = false\n");
+        // A folder that cannot be created: a file in its place.
+        let blocked = folder.join("file");
+        fs::write(&blocked, "").unwrap();
+        let shells = reading(&blocked.join("config.toml"));
+        let (at, _) = shells.config_to_open().unwrap_err();
+        assert!(at.ends_with(r"file\config.toml"), "{at}");
+        // A file that cannot be created in a folder that is there: only a
+        // file that is there already is fine.
+        let shells = reading(&folder.join("meiga").join("config<.toml"));
+        let (_, error) = shells.config_to_open().unwrap_err();
+        assert_ne!(error.kind(), io::ErrorKind::AlreadyExists, "{error}");
+        // Without a folder of application data, there is nothing to open.
+        let shells = Shells {
+            file: ConfigFile::new(None),
+            ..shells
+        };
+        assert_eq!(shells.config_to_open().unwrap(), None);
+        fs::remove_dir_all(&folder).unwrap();
     }
 }

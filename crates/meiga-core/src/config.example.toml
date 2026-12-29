@@ -1,0 +1,96 @@
+# The configuration of meiga. Each setting has its default value after a #:
+# remove the # to change it. meiga reads this file again when its window gets
+# the focus back, and tells what is wrong in it.
+
+# Whether PowerShell, cmd and bash in WSL get the shell integration of meiga:
+# the folders of the tabs, and the prompts and the commands that meiga knows.
+#shell_integration = true
+
+# Whether meiga saves its tabs in session.toml, and opens them again when it
+# starts.
+#session = true
+
+# How many frames per second meiga draws at most: "auto" is 30 over Remote
+# Desktop and 60 otherwise; 30 or 60 are the same everywhere.
+#max_fps = "auto"
+
+# Which tabs close when their program ends: "graceful", the ones whose
+# program ends with the exit code 0; "always"; or "never". The others keep
+# how it ended: Enter starts the program again, and Ctrl+D closes the tab.
+#close_on_exit = "graceful"
+
+# How the bell of a tab warns: "none"; "audible", the sound of the errors of
+# Windows; "window", a flash of the terminal; "taskbar", the button of meiga
+# in the taskbar, while meiga does not have the focus; "all"; or a list, as
+# ["audible", "taskbar"]. A tab that is not shown also shows a bell.
+#bell = "taskbar"
+
+# The profile that the button + opens, by its name in the menu of the
+# profiles, as
+#   default_profile = "Ubuntu"
+# Without it, the first one.
+
+# A profile: one with the name of a profile that meiga finds changes it, or
+# hides it, and one with another name is a new one, as
+#   [[profiles]]
+#   name = "Build"
+#   command = 'pwsh -NoExit -File "%USERPROFILE%\build.ps1"'
+#   directory = 'C:\src'
+#   hidden = false
+
+[appearance]
+# The theme: "fraga", "noite", "queimada", "lousa", or the name of one of
+# [[themes]].
+#theme = "fraga"
+# Whether the background of the terminal is the gradient of the theme.
+#gradient = false
+# How the text mixes with its background: its gamma, from 1.0 to 2.2, and its
+# contrast, from 0.0 to 1.0.
+#gamma = 1.5
+#contrast = 0.5
+# The font of the terminal, if it is installed, as
+#   font = "Fira Code"
+# Without it, Cascadia Mono, or else Consolas.
+# Its size, from 6 to 72 points.
+#size = 12
+# Whether meiga draws the characters of boxes, blocks and Powerline itself,
+# or the font does.
+#builtin_glyphs = true
+
+[shortcuts]
+# A chord and its action, or "none", which gives the chord to the program,
+# as
+#   "ctrl+t" = "new_tab"
+#   "ctrl+shift+w" = "none"
+
+[explorer]
+# The folders that the search of the explorer skips.
+#ignore = [".git", ".hg", ".jj", ".svn", ".vs", "bin", "node_modules", "obj", "target"]
+
+# A theme of your own, with the names of the colours of the schemes of
+# Windows Terminal; only name, background and foreground are needed, and it
+# has to be dark, as
+#   [[themes]]
+#   name = "Campbell"
+#   background = "#0C0C0C"
+#   foreground = "#CCCCCC"
+#   cursorColor = "#FFFFFF"
+#   selectionBackground = "#FFFFFF"
+#   accent = "#3B78FF"
+#   black = "#0C0C0C"
+#   red = "#C50F1F"
+#   green = "#13A10E"
+#   yellow = "#C19C00"
+#   blue = "#0037DA"
+#   purple = "#881798"
+#   cyan = "#3A96DD"
+#   white = "#CCCCCC"
+#   brightBlack = "#767676"
+#   brightRed = "#E74856"
+#   brightGreen = "#16C60C"
+#   brightYellow = "#F9F1A5"
+#   brightBlue = "#3B78FF"
+#   brightPurple = "#B4009E"
+#   brightCyan = "#61D6D6"
+#   brightWhite = "#F2F2F2"
+#   gradient = ["#1A1A1A", "#000000"]

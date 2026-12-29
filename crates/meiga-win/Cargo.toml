@@ -28,6 +28,8 @@ windows-sys = { workspace = true, features = [
     "Win32_System_Console",
     # The clipboard, and the global memory of its data.
     "Win32_System_DataExchange",
+    # MessageBeep, from user32.dll: the sound of the bell (subphase 8.4).
+    "Win32_System_Diagnostics_Debug",
     # The environment of meiga, which the programs of the tabs get with a few
     # changes.
     "Win32_System_Environment",

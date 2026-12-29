@@ -45,10 +45,13 @@ depends on the font, comes from the frame that opens it. It checks that:
   Terminal; and neither WT_SESSION nor WT_PROFILE_ID;
 - Ctrl+Shift+Space opens the menu of the profiles below the button + and
   the one of the profiles, and the frame draws only the menu: the profiles
-  that the check finds, but Command Prompt, and Probe at the end, as wide as
-  the longest name. No program starts, nor while Space repeats. Down draws
-  only the highlights of the first two items, and Esc closes the menu. The
-  program gets Ctrl and Shift, which went down for it, and no other key;
+  that the check finds, but Command Prompt, and Probe at the end, and, after
+  a separator, Open config.toml (subphase 8.4), as wide as the longest of
+  their names and the longest chord of their shortcuts, Ctrl+Shift+Comma,
+  the one of Open config.toml. No program starts, nor while Space repeats.
+  Down draws only the highlights of the first two items, and Esc closes the
+  menu. The program gets Ctrl and Shift, which went down for it, and no
+  other key;
 - the pointer on the button of the profiles, and its press, draw only the
   button; when the left button goes up on it, the menu opens, and only the
   button and the menu are drawn, and the window lets the mouse go. The
@@ -1237,15 +1240,18 @@ function Get-Bar([int]$Count) {
     }
 }
 
-# The sizes of a menu of $Items items, as meiga computes them (see
-# crates/meiga-core/src/ui/menu.rs): between a border with some space inside
-# it. Its width depends on the font, and comes from the frame that opens it.
+# The sizes of the menu of the profiles, with $Items profiles, as meiga
+# computes them (see crates/meiga-core/src/ui/menu.rs): the profiles, a
+# separator and Open config.toml (subphase 8.4), between a border with some
+# space inside it. Its width depends on the font, and comes from the frame
+# that opens it.
 function Get-MenuSizes([int]$Items) {
     $border = Get-Scaled 1
     $padding = Get-Scaled 2
     $side = Get-Scaled 4
     $gap = Get-Scaled 2
     $item = (Get-Scaled 28) + 2 * $gap
+    $separator = (Get-Scaled 1) + 2 * (Get-Scaled 1)
     [pscustomobject]@{
         Items = $Items
         Border = $border
@@ -1253,12 +1259,11 @@ function Get-MenuSizes([int]$Items) {
         Side = $side
         Gap = $gap
         Item = $item
-        Height = 2 * ($border + $padding) + $Items * $item
+        Height = 2 * ($border + $padding) + ($Items + 1) * $item + $separator
         # Beside the text: the border, the space between it and the
         # highlight, and the one between the highlight and the text, on
         # each side; and since subphase 8.3, the gap before the chords of
-        # the shortcuts, Ctrl+Shift+1 to 9, on the right of the names (ADR
-        # 0054).
+        # the shortcuts, on the right of the texts (ADR 0054).
         Sides = 2 * ($border + $side + (Get-Scaled 11)) + (Get-Scaled 24)
     }
 }
@@ -1277,8 +1282,9 @@ function Get-Menu([int]$Left, [int]$Top, [int]$OtherRight, [int]$OtherBottom) {
     New-Rect $x $y ($x + $width) ($y + $height)
 }
 
-# The items of $Menu, each one with a point in the middle of it, X and Y,
-# and its highlight, without the space on its sides and above and below it.
+# The items of the profiles in $Menu, each one with a point in the middle of
+# it, X and Y, and its highlight, without the space on its sides and above
+# and below it.
 function Get-Entries($Menu) {
     $top = $Menu.Top + $sizes.Border + $sizes.Padding
     $left = $Menu.Left + $sizes.Border + $sizes.Side
@@ -1650,12 +1656,15 @@ $passed = $false
 $shellSeconds = [Math]::Max(30, 3 * $TimeoutSeconds)
 try {
     # The profiles that meiga finds, and the ones of its menu with this
-    # config.toml: without Command Prompt, and with Probe at the end, as wide
-    # as the longest name and the 12 cells of the chord of its shortcut,
-    # Ctrl+Shift+1 to 9.
+    # config.toml: without Command Prompt, and with Probe at the end; then a
+    # separator and Open config.toml (subphase 8.4). As wide as the longest
+    # text and the longest chord: the one of Open config.toml,
+    # Ctrl+Shift+Comma, longer than the ones of the profiles, Ctrl+Shift+1
+    # to 9.
     $detected = @(Get-Detected)
     $listed = @($detected | Where-Object Name -CNE 'Command Prompt') + $probeProfile
-    $columns = ($listed | ForEach-Object { $_.Name.Length } | Measure-Object -Maximum).Maximum + 12
+    $texts = @($listed | ForEach-Object Name) + 'Open config.toml'
+    $columns = ($texts | ForEach-Object Length | Measure-Object -Maximum).Maximum + 'Ctrl+Shift+Comma'.Length
 
     $process = [Diagnostics.Process]::Start($info)
     $started = $process.StartTime
@@ -1744,7 +1753,7 @@ try {
     $cell = ($menuWidth - $sizes.Sides) / $columns
     $menu = Get-Menu $bar.Buttons.Left $bar.Buttons.Bottom $bar.Buttons.Right $bar.Buttons.Top
     if ((Show-Rect $areas[0]) -ne (Show-Rect $menu) -or $cell -lt 1 -or $cell -ne [Math]::Floor($cell)) {
-        throw "Ctrl+Shift+Space drew $(Show-Rect $areas[0]), and the menu of the profiles has to be $(Show-Rect $menu): below the buttons + and of the profiles, $($sizes.Height) pixels high, for $($listed.Count) profiles, and as wide as $columns cells and $($sizes.Sides) pixels."
+        throw "Ctrl+Shift+Space drew $(Show-Rect $areas[0]), and the menu of the profiles has to be $(Show-Rect $menu): below the buttons + and of the profiles, $($sizes.Height) pixels high, for $($listed.Count) profiles, a separator and Open config.toml, and as wide as $columns cells and $($sizes.Sides) pixels."
     }
     if (@(Get-Shells).Count -ne 1) {
         throw 'Ctrl+Shift+Space, or its repeat, opened a tab.'
@@ -1765,7 +1774,7 @@ try {
     if (@(Get-Shells).Count -ne 1) {
         throw 'The keys on the menu of the profiles opened a tab.'
     }
-    Write-Host "OK: Ctrl+Shift+Space opens the menu of the profiles below the buttons + and of the profiles ($menuWidth x $($sizes.Height) pixels, with cells $cell pixels wide), and draws only the menu: $(($listed | ForEach-Object Name) -join ', '); while Space repeats, nothing opens; Down draws only the highlights of the first two items, and Esc closes the menu; the program gets Ctrl and Shift, which went down for it, and no other key of the menu."
+    Write-Host "OK: Ctrl+Shift+Space opens the menu of the profiles below the buttons + and of the profiles ($menuWidth x $($sizes.Height) pixels, with cells $cell pixels wide), and draws only the menu: $(($listed | ForEach-Object Name) -join ', '), and Open config.toml after a separator; while Space repeats, nothing opens; Down draws only the highlights of the first two items, and Esc closes the menu; the program gets Ctrl and Shift, which went down for it, and no other key of the menu."
 
     # 4. The button of the profiles, with the mouse: the pointer on it, and
     # its press, draw only the button, which takes the mouse; when the left

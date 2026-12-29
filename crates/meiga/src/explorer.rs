@@ -192,6 +192,9 @@ pub trait Reader {
     /// Cancels the readings and the searches, and waits `timeout` at most
     /// for them to end. Returns whether they all ended.
     fn finish(&mut self, timeout: Duration) -> bool;
+    /// The searches skip the folders of `ignore` from the next one on:
+    /// `config.toml` changed (subphase 8.4).
+    fn set_ignored(&mut self, ignore: Vec<String>);
 }
 
 /// The reader of meiga: a thread for each folder, and one for the search
@@ -202,6 +205,9 @@ pub struct Threads {
     searches: Searches,
     /// The names of the folders that the searches skip.
     ignore: Vec<String>,
+    /// The names changed since the last search began walking its folder,
+    /// which the next one walks again with them.
+    ignore_changed: bool,
     sender: Sender<Answer>,
     receiver: Receiver<Answer>,
     waker: Waker,
@@ -214,6 +220,7 @@ impl Threads {
             readings: Readings::default(),
             searches: Searches::default(),
             ignore,
+            ignore_changed: false,
             sender,
             receiver,
             waker,
@@ -244,6 +251,11 @@ impl Reader for Threads {
     }
 
     fn search(&mut self, search: &Search) {
+        // A search that walked its folder with the names of before does not
+        // filter for this one.
+        if mem::take(&mut self.ignore_changed) {
+            self.searches.stop();
+        }
         let (sender, waker) = (self.sender.clone(), self.waker.clone());
         let searched = self.searches.search(search, &self.ignore, move |batch| {
             let _ = sender.send(Answer::Found(batch));
@@ -284,6 +296,13 @@ impl Reader for Threads {
             deadline.saturating_duration_since(Instant::now())
         });
         mem::take(&mut self.searches).finish(left) && read
+    }
+
+    fn set_ignored(&mut self, ignore: Vec<String>) {
+        if ignore != self.ignore {
+            self.ignore = ignore;
+            self.ignore_changed = true;
+        }
     }
 }
 
@@ -576,6 +595,12 @@ impl ExplorerView {
         {
             self.damage(panel);
         }
+    }
+
+    /// The searches below a folder skip the folders of `ignore` from the
+    /// next one on (subphase 8.4).
+    pub fn set_ignored(&mut self, ignore: Vec<String>) {
+        self.reader.set_ignored(ignore);
     }
 
     pub const fn is_open(&self) -> bool {

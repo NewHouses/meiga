@@ -1,6 +1,6 @@
 # ADR 0053 · Os caracteres de caixa, os bloques e powerline, debuxados por meiga
 
-- **Estado:** Aceptado
+- **Estado:** Aceptado; concretado polo [ADR 0055](0055-a-configuracion-completa.md)
 - **Data:** 2026-12-20
 - **Relacionados:** [ADR 0002](0002-windows-e-renderizado-cpu.md), [ADR 0010](0010-texto-con-directwrite.md), [ADR 0013](0013-da-saida-a-pantalla.md), [ADR 0052](0052-os-grafemas-e-os-emoji-en-cor.md)
 

@@ -107,6 +107,9 @@ pub struct Font {
     memo: Vec<Memo>,
     memo_rows: Vec<usize>,
     blending: Blending,
+    /// Whether meiga draws the box drawing, block and Powerline characters
+    /// itself (ADR 0053), or they come from the font, as the others.
+    builtin_glyphs: bool,
 }
 
 impl Font {
@@ -136,12 +139,32 @@ impl Font {
             memo: Vec::new(),
             memo_rows: Vec::new(),
             blending: BLENDING,
+            builtin_glyphs: true,
         })
     }
 
     /// The family that was found.
     pub fn family(&self) -> &str {
         self.regular.family()
+    }
+
+    /// Whether meiga draws the box drawing, block and Powerline characters
+    /// itself (ADR 0053): yes, unless [`Font::set_builtin_glyphs`] said no.
+    pub const fn builtin_glyphs(&self) -> bool {
+        self.builtin_glyphs
+    }
+
+    /// meiga draws the box drawing, block and Powerline characters itself
+    /// from now on, if `builtin`, or else they come from the font, as the
+    /// other characters, as `font.builtinGlyphs` of Windows Terminal says
+    /// (subphase 8.4). The glyphs of the text are rasterized again: the
+    /// cache of the text, which is looked at first, may have the ones of
+    /// the font for them.
+    pub fn set_builtin_glyphs(&mut self, builtin: bool) {
+        if builtin != self.builtin_glyphs {
+            self.builtin_glyphs = builtin;
+            self.glyphs = GlyphCache::new(self.cell(), CAPACITY);
+        }
     }
 
     /// How its text mixes with the background: [`BLENDING`], unless
@@ -194,7 +217,8 @@ impl Font {
     /// A cell with one of the box drawing, block or Powerline characters,
     /// alone, is drawn by meiga, and not with the font: the same in every
     /// style, filling its cell, and mixed with the background in proportion
-    /// to its coverage (ADR 0053).
+    /// to its coverage (ADR 0053); unless [`Font::set_builtin_glyphs`] said
+    /// no.
     pub fn draw(
         &mut self,
         canvas: &mut Canvas<'_>,
@@ -259,6 +283,7 @@ impl Font {
             memo,
             memo_rows,
             blending,
+            builtin_glyphs,
         } = self;
         let (typeface, style) = typeface_for(regular, styled, style);
         // The shades of the text, and of the characters that meiga draws
@@ -269,6 +294,7 @@ impl Font {
             glyphs,
             colours,
             builtin,
+            draws_builtin: *builtin_glyphs,
             wide,
             wide_colour,
         };
@@ -363,6 +389,8 @@ struct Caches<'a> {
     glyphs: &'a mut GlyphCache<u8>,
     colours: &'a mut GlyphCache<u32>,
     builtin: &'a mut GlyphCache<u8>,
+    /// Whether meiga draws the characters of `builtin` itself.
+    draws_builtin: bool,
     wide: &'a mut Vec<u8>,
     wide_colour: &'a mut Vec<u32>,
 }
@@ -513,6 +541,7 @@ fn slot(caches: &mut Caches<'_>, typeface: &mut Typeface, style: u8, c: CellChar
         return Some(Slot::Grey(slot));
     }
     if columns == 1
+        && caches.draws_builtin
         && let Some(drawn) = grapheme.as_char().filter(|&drawn| builtin::draws(drawn))
     {
         let slot = match caches.builtin.find(c, 0) {
@@ -1083,6 +1112,30 @@ mod tests {
         assert_eq!(font.cached_glyphs(), builtin::COUNT);
         assert_eq!(drawn(&mut font, &all), first);
         assert_eq!(font.cached_glyphs(), builtin::COUNT);
+    }
+
+    #[test]
+    fn without_the_builtin_glyphs_the_font_draws_those_characters() {
+        let mut font = font();
+        assert!(font.builtin_glyphs());
+        let builtin = drawn(&mut font, "\u{2500}\u{2588}");
+        assert_eq!((font.glyphs.len(), font.builtin.len()), (0, 2));
+        font.set_builtin_glyphs(false);
+        assert!(!font.builtin_glyphs());
+        // The line and the block of the font, with its antialiased edges:
+        // other pixels, from the cache of the text.
+        let from_font = drawn(&mut font, "\u{2500}\u{2588}");
+        assert_ne!(from_font, builtin);
+        assert_eq!(font.glyphs.len(), 2);
+        // Back, meiga draws them again: the glyphs of the font for them go.
+        font.set_builtin_glyphs(true);
+        assert_eq!(font.glyphs.len(), 0);
+        assert_eq!(drawn(&mut font, "\u{2500}\u{2588}"), builtin);
+        assert_eq!(font.glyphs.len(), 0);
+        // The same again changes nothing.
+        drawn(&mut font, "a");
+        font.set_builtin_glyphs(true);
+        assert_eq!(font.glyphs.len(), 1);
     }
 
     #[test]

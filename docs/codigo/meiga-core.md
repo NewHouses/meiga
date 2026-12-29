@@ -1,18 +1,18 @@
 # Código › `meiga-core`
 
-> Estado: subfase 8.3. Contén o modelo das xanelas e as súas tabs, cos grupos das tabs (un nome, unha cor e se está pregado, coas súas tabs sempre seguidas), a disposición da barra de tabs, que as despraza cando non caben, trae á vista unha tab ou a etiqueta dun grupo e arrastra pola súa fila unha tab, que entra e sae dos grupos, ou un grupo enteiro, co botón do explorador á súa esquerda e cos grupos (a etiqueta de cada un antes das súas tabs, a súa liña e o contador das tabs que oculta un grupo pregado), as esquinas redondeadas das súas tabs, dos seus botóns e dos glifos de maximizar e restaurar, e o que é cada parte dela para Windows, coma barra de título da xanela, os menús (as súas entradas, o elemento resaltado e onde vai cada parte, cos submenús ao carón dos seus elementos, os cadrados de cor, os menús veciños, os atallos á dereita dos elementos e as esquinas redondeadas), onde vai a descrición emerxente dun botón da barra, a disposición do panel do explorador (onde vai cada parte, as súas filas, a fila do filtro, o que hai debaixo dun punto, This PC e o que mostra a súa cabeceira da ruta e as súas partes, que entradas mostran as filas, as mensaxes en liñas e a nota ao seu pé, que di por que non pode facer o que se lle pide), o campo de texto (unha liña que se edita, co cursor entre os grafemas, as palabras, desfacer, o pegado, o límite, o rato e a parte do texto que se ve), o arquivo de configuración, coa aparencia (o tema, o degradado, a gamma e o contraste), os atallos de teclado (as combinacións, as accións e os atallos de meiga, cos do arquivo por riba, e como os escriben os menús), os perfís e o contorno dos programas das tabs, coa ruta do script da integración de bash, a sesión gardada, o `session.toml` (onde está a xanela, as súas tabs, co que corre cada unha, o seu nome, o seu cartafol e o seu grupo, os grupos e a tab activa), co seu texto, a súa lectura, que o comproba todo, e cando se garda, o explorador dos cartafoles, sen lelos (o cartafol que mostra, coas súas entradas, os cartafoles primeiro, as ocultas ou sen elas, e co filtro as que casan, da mellor para abaixo, mesturadas coas que atopa a busca por debaixo do cartafol, a seleccionada, as peticións á plataforma, das que só conta a última, tamén as das buscas, as rutas de Windows, e This PC, por riba das raíces, coas unidades e as distribucións de WSL), a busca difusa (as letras sen maiúsculas nin acentos, a puntuación dun nome coas regras de fzf e onde van nel as letras do filtro), as ordenacións, por inserción para as listas curtas e por mestura para as longas, os temas (**fraga**, o por defecto, **noite**, **queimada** e **lousa**, coas cores do terminal, un acento, un degradado e as cores da xanela, que nos escuros saen das do terminal), as cores e a paleta, coa cor da selección, a xeometría (puntos, tamaños e rectángulos, e o tamaño e as celas da grella), as zonas que cambiaron (*damage*), o ritmo dos fotogramas, os grafemas e as celas de cada un, coma os mide o ConPTY, coas súas táboas, as celas do texto, por grafemas, cos de varios caracteres nunha táboa de cada fío, o sitio do grafema de cada unha, e como cortalo con «…», polo final, polo principio ou nun número de grafemas, a liña de comandos dun programa, o seu nome, os argumentos que fan que PowerShell cargue a integración de meiga e o `PROMPT` que fai que cmd diga o seu cartafol e onde está o seu *prompt*, o que escribe meiga no *prompt* dunha shell (a orde que a leva a un cartafol e unha ruta entre as súas comiñas, en PowerShell, en cmd e en bash en WSL), as rutas de WSL (a de Windows dunha ruta de Linux, na súa unidade ou polo recurso da súa distribución, e ao revés, cos caracteres que Windows non deixa nos nomes coma os dá WSL), as teclas, coma eventos e coma o que le o programa, o rato (a cela debaixo do punteiro, os clics seguidos, o limiar do arrastre, a roda, en partes e en filas do historial, e os informes para os programas), o texto que se pega, e o terminal: a fachada sobre `alacritty_terminal`, cos grafemas da saída, cada un nas celas que lle dá o ConPTY, e a cor dos subliñados, coas súas respostas, a súa paleta, o título do programa e os que este garda, a selección e a vista do historial, o cambio de tamaño, que coloca a pantalla coma o ConPTY e garda á parte a principal mentres se ve a alternativa, o reinicio para un programa novo na mesma tab, o escáner previo, que le o que di a shell de si mesma, tamén que shell escribiu a marca B e, nun bash de WSL, a súa distribución, e se a liña do *prompt* segue sen tocar, e as gravacións. Na 2.1 chegou o modelo, coas súas probas e un exemplo para probalo a man, e na 2.2, para as tabs de `meiga.exe`, `Window::contents_mut` e `Screen::forget`. Na 2.3, para a barra de tabs, chegaron o módulo `ui`, coa disposición da barra, `Rect::contains_point`, `text::fit`, que corta os títulos con «…», e `shell::program_name`, o nome que mostra unha tab sen título. Na 2.4, para o menú da tab, chegaron o módulo `ui::menu`, coas entradas dun menú, o resalte e onde vai cada parte, e `Window::close_others` e `Window::close_to_the_right`, que pechan varias tabs dunha vez. Na 2.5, para os perfís, chegaron os módulos `config`, que le o `config.toml` e di onde está cada erro, `profile`, que xunta as shells que atopa meiga co que di o arquivo e escolle o perfil por defecto, `environment`, o contorno dos programas das tabs, e `sort`, unha ordenación por inserción para as listas curtas; e, na barra, o botón que abre o menú dos perfís e, nos menús, os elementos en negra. Na 2.6, para os atallos de teclado, chegou o módulo `shortcut`, coas combinacións das teclas, as accións e os atallos de meiga, que o arquivo pode engadir, cambiar ou liberar; `config` le a táboa `[shortcuts]` do `config.toml`, e `ControlKeys::alt_gr`, que di se o Ctrl e o Alt son os de AltGr, pasou a ser pública, para que AltGr non dispare ningún atallo. Na 2.7, para o fin do programa dunha tab, chegaron ao terminal `restart`, que o deixa coma o espera un programa novo, co que escribiu o anterior no historial, e `at_empty_row_start`, que di se o cursor está ao principio dunha fila baleira que non continúa a de enriba, tamén cando a vista mostra o historial. Na 2.8, para as moitas tabs, chegaron á disposición da barra o ancho mínimo das tabs, 100 píxeles a escala 100 %, e, cando nin así caben, a franxa entre dous botóns onde van, co seu desprazamento: unha tab, uns píxeles ou o mínimo para que se vexa enteira a tab que se mostra; e as tabs que manteñen o seu ancho mentres se pechan co rato. Na 2.9, para as tabs na barra de título, a disposición da barra leva, coa xanela restaurada, unha banda enriba das tabs, onde se redimensiona a xanela, e, á dereita da barra, os botóns da xanela, minimizar, maximizar ou restaurar e pechar, cun sitio para arrastrar a xanela sempre antes deles, e di o ancho da barra máis estreita; e chegou o módulo `ui::titlebar`, que di que é cada parte da barra para Windows, a barra de título, o bordo de arriba e a súa esquina, un botón da xanela ou a área cliente, tamén cun menú de meiga aberto, e o tamaño mínimo da área cliente. Na 2.10 e no M3 non cambiou o código. Na 3.1, para os títulos dinámicos, chegou ao terminal o módulo `term::title`: o terminal leva el mesmo o título do programa e os que este garda, e non `alacritty_terminal`, que os baleiraba sen avisar nun reinicio da pantalla (`ESC c`); `ESC c` mantén os dous, e `restart`, coma nun terminal novo, quítaos; garda como moito 10 títulos, ignora os de máis de 1000 unidades de UTF-16, e o mesmo título outra vez xa non é un cambio. Chegaron sete probas en `term/title.rs` e sete en `term/tests.rs`. Na 3.2, para o campo de texto, chegou o módulo `ui::field`: unha liña de texto que se edita coma nos campos de texto de Chrome en Windows, sen xanela, e que usarán renomear as tabs e os grupos e o filtro do explorador. O cursor para entre os grafemas de Unicode, que dá unha dependencia nova, `unicode-segmentation`; Ctrl e as frechas van por palabras; desfai e refai ata 100 pasos; pega nunha liña; ten un límite en unidades de UTF-16; colle o rato en celas; e mostra a parte do texto onde está o cursor. `own_character`, de `input.rs`, pasou a ser `pub(crate)`, para que o campo saiba, coma o terminal, se o carácter dunha tecla é seu. Chegaron setenta e dúas probas, todas en `ui/field/`: 55 en `tests.rs`, once en `history.rs` e seis en `segment.rs`. Na 3.3, que renomea as tabs co campo, chegou unha acción, `rename_tab`, con Ctrl+Maiús+R por defecto ([ADR 0031](../adr/0031-o-nome-das-tabs.md)), e a proba dos atallos de meiga compróbaa. Na 4.1, para o que di a shell de si mesma, o escáner previo reescribiuse ([ADR 0032](../adr/0032-o-escaner-osc.md)): xa non segue o win32-input-mode (`?9001`) nin o reinicio da pantalla (`ESC c`), que agora os segue `Hooked`, o *handler* de `vte`, na orde da saída; busca onde empeza cada OSC, `ESC ]`, con `memchr`, e le OSC 7 e OSC 9;9, o cartafol, e OSC 133, as marcas arredor do *prompt* e das ordes, coma `vte`, tamén partidos entre lecturas, e garda como moito 128 KiB do texto de cada un. Chegaron o módulo `term::shell_state`, co cartafol, a última marca e o código de saída da última orde, que dan `Terminal::shell` e `Changes::shell`; `proptest`, unha dependencia só para as probas; unha gravación de pwsh cun *prompt* que escribe OSC 133 e 9;9; e un *benchmark*, `benches/scanner.rs`, que mide o escáner fronte ao terminal. `replay --screen` mostra tamén o que dixo a shell. Chegaron vinte e sete probas, e quitáronse as dez do escáner anterior: dezaoito en `term/scanner/tests.rs`, unha delas con `proptest`, que compara o escáner con `vte`; oito en `term/tests.rs`, cinco delas do win32-input-mode, cos casos das do escáner anterior; e unha en `tests/recordings.rs`. Na 4.2, para a integración de PowerShell ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), chegou `shell::powershell_integration`: os argumentos que fan que un PowerShell sen outros argumentos ca `-NoLogo` e `-NoProfile` cargue o script de meiga despois dos seus perfís, `-NoExit -Command "try { . '<script>' } catch {}"`, coa ruta entre comiñas simples e cada comiña simple dúas veces, tamén as tipográficas. `config` le unha chave nova, `shell_integration`, que a apaga con `false`, e `Config` fai o seu `Default` a man, coa integración acendida; e o `Launch` dunha tab leva eses argumentos á parte, en `integration`, que `Launch::line` pon despois da liña de comandos do perfil, a que mostra a tab se o programa non arranca. Chegaron cinco probas: tres en `shell.rs`, unha en `config.rs` e unha en `profile.rs`. Na 4.3, para a integración de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)), chegou `shell::cmd_prompt`: o `PROMPT` que fai que cmd diga o seu cartafol e onde empeza e remata o seu *prompt*: o do usuario, ou `$P$G` se non hai ningún, coas marcas que aínda non escribe, coma fai Clink co seu *prompt*: A e o cartafol, en OSC 9;9, antes del, e B despois, sen D nin C; ou ningún, se xa as escribe todas. Un cartafol en OSC 7 tamén conta, e `$+` e `$M`, que poden non escribir nada, non contan. Chegou tamén `shell::Integration`, o que lles dá a integración ás shells, a ruta do script de PowerShell e ese `PROMPT`, que reciben agora `Profile::launch` e `Launch::command_line` en vez da ruta do script; e o `Launch` dunha tab cuxo programa é cmd, con calquera argumento, leva o `PROMPT` á parte, en `prompt`, que a sesión pon no contorno do programa, sen cambiar a súa liña de comandos. `shell_integration = false` apágao tamén. Chegaron catro probas: tres en `shell.rs` e unha en `profile.rs`. Na 4.4, para a integración de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md)), chegaron a `environment` `MEIGA_BASH`, o nome da variábel coa ruta do script de bash, e `share_bash_script`, que lles dá esa ruta aos programas das tabs, con `MEIGA_BASH/p` no `WSLENV`, para que WSL a traduza a Linux, en vez da doutro meiga; ou que a quita, tamén a herdada, sen o script. `wslenv` conta agora os elementos de `add` polo seu nome, sen as súas opcións. E os comentarios de `config` din que `shell_integration` apaga tamén a integración de bash. Chegou unha proba, en `environment.rs`. Na 4.5, para o estado de cada tab ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)), chegaron a `term::shell_state` o nome dun cartafol, `Folder::name`, o último anaco da súa ruta ou `~`, que mostra unha tab mentres o seu programa non dá título; o último cartafol deste equipo, `local_folder`, co equipo do primeiro cartafol de OSC 7, para que un cartafol doutro, coma nunha sesión de SSH, non conte; e onde empezou a shell, `first_path`, o persoal de Linux dun `wsl.exe` que empeza nel; e ao terminal, `Changes::folder`, que di que a shell deu outro cartafol. O `Launch` dunha tab leva tamén un cartafol preferido, `preferred`, que a sesión tenta primeiro, e o seu `wsl.exe`, nun `Wsl`; `in_folder` dá o que corre a copia da tab, e o seu programa cando empeza outra vez, no cartafol da súa shell: un de Windows coma o preferido, e un de Linux, nun `wsl.exe`, coma `--cd`; `starts_in_linux_home` di se empeza no persoal de Linux; e `wsl_command` partiuse en `wsl` e `wsl_directory`. `shell::program_title` di se o título dunha tab é só a ruta do seu programa, que deixa a consola, e que orde corre cmd, que a escribe despois dela; e `shell::is_cmd` pasou a ser pública. Chegaron catro probas: dúas en `term/tests.rs`, unha en `profile.rs` e unha en `shell.rs`; e tres de `term/tests.rs` esperan tamén o cambio do cartafol. Na 5.1, para a listaxe dos cartafoles ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md)), chegou o módulo `explorer`, o modelo do explorador, sen Windows: `Listing`, as entradas dun cartafol nunha soa cadea, que pon os cartafoles primeiro e despois a orde que lle dá a plataforma; `Kind`, o que é cada entrada; e `Explorer`, o cartafol que mostra, as entradas que mostra, coas ocultas ou sen elas, e a seleccionada, que lle pide cada cartafol á plataforma cun *ticket*, e só toma a resposta á última petición; e `explorer::path`, as rutas de Windows que percorre. A `sort` chegou `merge_sort_by`, unha ordenación por mestura, estábel, para as listas longas, coma as entradas dun cartafol, que non mestura as metades que xa están en orde. `meiga.exe` aínda non usa nada diso: segue coas mesmas 1 353 funcións, dos mesmos tamaños, ca na 4.5. Chegaron trinta e dúas probas: vinte e sete en `explorer/tests.rs`, dúas delas con `proptest`, e cinco en `sort.rs`, unha delas con `proptest`. Na 5.2, para o panel do explorador ([ADR 0038](../adr/0038-o-panel-do-explorador.md)), chegou o módulo `ui::explorer`, a disposición do panel, sen Windows: `Layout`, onde van o panel, á esquerda da xanela por riba do terminal, e cada parte del, á escala da xanela, as súas filas, e o que hai debaixo dun punto (`Part`); `Header`, o que mostra a cabeceira da ruta do seu cartafol, enteira, as súas últimas partes despois de «…\» ou a última cortada, e as súas partes (`Crumb`), que levan cada unha ao seu cartafol; `Scroll`, que entradas mostran as filas, sen saír delas; e `wrap`, un texto en liñas, coma a mensaxe dun cartafol que non se puido ler. Ao explorador chegaron This PC, `path::THIS_PC`, unha ruta baleira por riba das raíces, que lista as unidades, á que sobe `parent` desde unha raíz, seleccionando nela a súa unidade; `path::is_root`, se unha ruta é só unha raíz; `join`, que en This PC dá o nome mesmo, a raíz dunha unidade; e `Explorer::open_at`, que vai a un cartafol e selecciona nel unha entrada. Á barra de tabs chegou o botón do explorador, á esquerda das tabs, que van 32 píxeles máis á dereita a escala 100 %, e a barra máis estreita, e con ela a xanela, é 32 píxeles máis ancha: 427 a 100 %. E aos atallos chegou unha acción, `explorer`, con Ctrl+Maiús+E. Con todo isto, o modelo do explorador chega a `meiga.exe`. Chegaron catorce probas: once en `ui/explorer/tests.rs`, dúas en `explorer/tests.rs` e unha en `ui/tabbar.rs`; e as da barra e da barra de título, que contan píxeles, cambiaron os seus números, en xanelas 32 píxeles máis anchas, as de `ui/titlebar.rs` desde `5e139f6`: 359 en total, 345 na 5.1. Na 5.3, para o filtro do explorador ([ADR 0039](../adr/0039-o-filtro-do-explorador.md)), chegou o módulo `search`, a busca difusa: `search::fold`, as letras coma as compara o filtro, en minúscula e, as latinas con marcas, na súa letra base, cunha táboa propia de 656 bytes, sen as marcas que van soltas; `Query`, as letras dun filtro; e `Matcher`, que puntúa un nome coas regras e os números de fzf, polo mellor xeito de pór nel as letras, cunha matriz, e di onde van. O explorador filtra as súas entradas (`set_filter`): mostra as que casan, da mellor para abaixo, coa mellor seleccionada, e, sen filtro, todas, coa mesma seleccionada; ir a outro cartafol baleira o filtro, e ler outra vez o mesmo consérvao; `filtered`, `total` e `positions` danlle ao panel os números do filtro e as letras que casan; e `this_pc` vai a This PC desde calquera cartafol. A disposición do panel ten a fila do filtro, con `with_filter`, e a icona de This PC á esquerda da ruta, que agora empeza a 30 píxeles do lado esquerdo do panel, e non a 8; `text::offsets` dá o sitio do carácter de cada cela; e `input::own_character` pasou a ser pública, para o filtro. Chegaron un *benchmark*, `benches/filter.rs`, que mide o filtro tecla a tecla, e trinta e tres probas: dezanove en `search/tests.rs`, dúas delas con `proptest`, unha que compara a puntuación coa mellor de todos os xeitos; doce en `explorer/tests.rs`; unha en `ui/explorer/tests.rs`; e unha en `text.rs`; e as da disposición do panel cambiaron os seus números, coa ruta despois de This PC: 392 en total, 359 na 5.2. Na 5.4, para a busca recursiva do explorador ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md)), o explorador busca tamén por debaixo do seu cartafol mentres o filtro ten letras, fóra de This PC: pídelle á plataforma unha busca (`Search`), cun *ticket* novo para cada filtro, cada lectura do cartafol e cada vez que se mostran ou agochan as ocultas, e toma as partes da súa resposta (`Batch`), coas entradas atopadas (`Found`), as contas e onde está a busca (`Progress`). Garda as 1 000 mellores (`KEPT`), e móstraas mesturadas coas do cartafol pola puntuación, nos empates primeiro as do cartafol, despois as menos fondas e despois na orde na que chegaron, cada unha co seu cartafol (`Entry::folder`); a mellor segue seleccionada ata que o usuario move a selección, e a que el escolle queda, tamén ao ler outra vez o cartafol, e sen letras a selección pasa ao cartafol que leva á de abaixo que estaba seleccionada; `found` di que cambia cada parte, as entradas ou só as contas (`Change`); `filtered` conta tamén as de abaixo, e `progress` di onde está a busca; e `enter` entra nun cartafol atopado por debaixo, ou vai ao cartafol dun arquivo, seleccionándoo nel. Chegaron tamén `IGNORED`, os cartafoles que salta a busca, que a configuración substitúe coa chave `ignore` dunha táboa nova, `[explorer]` (`Config::explorer_ignore`); e `text::fit_end`, que corta un texto polo principio, con «…», para o cartafol dunha entrada de abaixo. O percorrido dos cartafoles está en `meiga-win`. Chegaron vinte probas: dezasete en `explorer/tests.rs`, tres delas desde `cdad26c` e `8afd3a1`, e a proba ao chou do explorador dá tamén partes da busca; dúas en `config.rs`; e unha en `text.rs`: 412 en total, 392 na 5.3. Na 5.5, para as accións do explorador ([ADR 0041](../adr/0041-as-accions-do-explorador.md)), chegou o módulo `prompt`, o que escribe meiga no *prompt* dunha shell, sen Windows: `Shell`, a shell que di a marca B, PowerShell, cmd ou unha de Linux en WSL, coa orde que a leva a un cartafol (`go_to`), `Set-Location -LiteralPath '…'`, `cd /d "…"` ou, nas rutas de rede, `pushd "…"`, e `cd '…'`, con `C:\x` coma `/mnt/c/x`, e unha ruta entre as súas comiñas (`quote`); `writable`, as rutas que se poden escribir, sen caracteres de control; e `possible`, as que pode ter Windows, sen `"`, `<`, `>`, `|`, `*` nin `?`. O texto entre comiñas simples de PowerShell saíu de `powershell_integration` a `shell::push_powershell_literal`, que usa tamén `prompt`; e o B do `PROMPT` de cmd di que o escribiu cmd: `133;B;meiga=cmd`. O escáner le esa opción, `meiga=`, nas marcas B, e `Mark::Command` leva agora a shell que di, un `IntegratedShell`; e dille ao terminal onde remata cada OSC na lectura. Con isto, o terminal apunta onde empeza a liña do último *prompt*, e di se segue sen tocar (`prompt_untouched`), porque `Hooked` apunta se o programa escribiu algo despois do B; `ShellState::prompts` conta os *prompts*; e `gave_title` di se o programa deu algún título. `Launch::at` dá o que corre unha tab nova do explorador nun cartafol de Windows, co `--cd` de WSL; e a disposición do panel ten a nota ao seu pé (`with_note`). Chegaron dezaoito probas: oito en `prompt.rs`, cinco en `term/tests.rs`, unha delas desde `2167907`, dúas en `term/scanner/tests.rs`, unha en `term/title.rs`, unha en `profile.rs` e unha en `ui/explorer/tests.rs`: 430 en total, 412 na 5.4. Na 5.6, para as rutas de WSL ([ADR 0042](../adr/0042-as-rutas-de-wsl.md)), chegou o módulo `wsl`, sen Windows: `Distribution`, a distribución de WSL dun bash, co seu nome e onde monta as unidades de Windows, que traduce as súas rutas sen ningún proceso: `windows_path`, a de Windows dunha ruta de Linux, na súa unidade debaixo da raíz das unidades e dunha letra, coma `/mnt/c/x` → `C:\x`, e se non, polo recurso da distribución, `\\wsl.localhost\Ubuntu\…`; `linux_path`, ao revés, tamén por `\\wsl$` e con `\\?\UNC\`, só as da súa distribución e as das unidades; e `drive_path`, a unidade dun cartafol onde a monta, que o recurso non serve; cos caracteres que Windows non deixa nos nomes coma os dá WSL, U+F000 máis o seu código, nos dous sentidos; e `root`, `distribution` e `is_wsl`, a raíz dunha distribución e a distribución dunha ruta. O escáner le no B dun bash a súa distribución, `wsl=`, e onde monta as unidades, `mnt=`, e dáa xusto antes del (`Report::Distribution`), e o estado da shell gárdaa en cada B (`ShellState::distribution`), cun cambio do cartafol se é outra. A shell de WSL do *prompt* leva a súa distribución (`Shell::Wsl`), que dá o B, sen mirar xa o nome do equipo, e o seu `cd` vai tamén aos cartafoles da distribución, coa súa ruta de Linux; `Shell` deixa de ser `Copy`; e `Shell::takes` di se a shell pode recibir unha ruta, para que o panel diga se non ten ruta para ela. `Launch::in_folder` e `Launch::at` reciben a distribución do bash da tab: un `wsl.exe` cuxos argumentos din outra non empeza nos seus cartafoles, e unha tab nova de WSL recibe a ruta de Linux do cartafol; e `Launch::at` di por que non pode (`Refused`): un cartafol que meiga non lle pode dar, ou un para o que o seu programa non ten ruta. O explorador, coa distribución da tab (`set_distribution`), vai desde o cartafol onde esta monta unha unidade á unidade; e This PC, que lista tamén as distribucións, selecciona a de onde vén (`path::this_pc_name`). Chegaron once probas: sete en `wsl.rs`, unha delas con `proptest`, que leva un cartafol de Linux a Windows e de volta; unha en `profile.rs`; unha en `term/scanner/tests.rs`; unha en `term/tests.rs`; e unha en `explorer/tests.rs`; e tres de `prompt.rs` cambiaron de nome, coa shell de WSL na súa distribución: 441 en total, 430 na 5.5. Na 5.7, para a porta do explorador ([ADR 0043](../adr/0043-os-orzamentos-do-explorador.md)), arranxouse un fallo da 5.1: unha entrada do cartafol que o usuario selecciona mentres F5 o le outra vez queda seleccionada cando chega a listaxe, se segue nel, e xa non volta á que estaba seleccionada cando se premeu F5. A petición que agarda o explorador di se é a de F5 (`Pending::again`, que pon `refresh`), e `listed` dálle entón a vez á selección do usuario. E o *benchmark* do filtro, `benches/filter.rs`, falla, co código 1, se a súa porta pasa dos 16 ms, tamén na CI. Chegaron dúas probas, en `explorer/tests.rs`: unha que falla sen o arranxo, tamén con F5 premido mentres xa vai ao cartafol que mostra, e outra que mira que só F5 garda a do usuario: 443 en total, 441 na 5.6. Na 6.1, para o modelo dos grupos ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md)), chegou ao modelo o módulo `model::group`: `GroupColor`, as oito cores de Chrome sen o gris, na orde na que este as dá aos grupos novos, coa cor dun grupo novo, a menos usada e, entre elas, a primeira (`next`), e os seus nomes en inglés; e `Group`, o nome, a cor e se está pregado, cun identificador, `GroupId`, dun contador coma o das tabs. Cada tab garda o seu grupo (`Tab::group`), e a xanela, os grupos, na orde da barra, coas tabs de cada grupo sempre seguidas e ningún grupo sen tabs. A xanela crea un grupo para unha tab, mete e quita tabs nos grupos, desagrupa, pecha un grupo (`GroupClose`, con `AllTabs` se o grupo ten todas as tabs), renoméao, cámbialle a cor, prégao, desprégao e móveo enteiro, coma en Chrome; e rexeita un grupo que non ten (`Error::NoSuchGroup`), e o que levaría un grupo máis alá da última tab ou partiría outro (`GroupOutOfRange` e `SplitsGroup`). A barra oculta as tabs dun grupo pregado, todas menos a activa, coma Firefox (`is_in_bar`), e a seguinte e a anterior sáltanas; pechar a activa activa outra tab do seu grupo e, se non hai, a máis próxima das que se ven, coma en Chrome; mover unha tab cambia o seu grupo coma en Chrome; pechar varias tabs vai os grupos que quedan sen tabs; e `open_after` e `try_open_after_with` abren unha tab xusto despois doutra, no seu grupo, que se desprega se está pregado, coma en Firefox, para a copia dunha tab e a tab de Ctrl+Intro no explorador. O exemplo `tabs` ten as ordes dos grupos, e móstraos na barra de texto. Chegaron trinta e sete probas, todas en `model/tests.rs`: trinta e cinco das regras, moitas cos casos das probas de Chrome, unha delas desde `bcca803`, polo que atopou `cargo mutants`, e outra desde `a2b44bd`, polo que atopou a revisión; unha con `proptest`, que fai 1 000 secuencias de ata 79 cambios ao chou e compara a xanela cunha lista simple despois de cada un; e outra que comproba que eses cambios, desde unha semente fixa, chegan a 27 casos raros: 480 en total, 443 na 5.7. Na 6.2, para a visualización dos grupos ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md)), a disposición da barra deixa de colocar as tabs pola súa posición: garda unha fila de elementos (`Item`), as tabs que mostra a barra, a etiqueta de cada grupo antes das súas tabs e o contador das que oculta un grupo pregado despois da súa tab activa, que lle dá a barra do programa (`set_row`), e onde vai cada un. As etiquetas e os contadores son pastillas de 20 píxeles de alto a escala 100 %, coas esquinas redondas de radio 6, con 6 a cada lado do texto, de ata 120, e unha marxe de 8 a cada lado na fila; as tabs que se ven repárten o resto, todas do mesmo ancho, de 100 a 240, e a franxa despraza a fila por elementos. A disposición di onde van a pastilla, o texto e a columna de cada etiqueta e de cada contador (`label`, `label_text`, `label_area`, `counter`, `counter_text` e `counter_area`), a liña de cada grupo, de 2 píxeles, 1 por riba do bordo de abaixo da barra, desde a etiqueta ata a súa última tab ou o seu contador (`line`), o seu grosor e o radio das esquinas, a parte da fila que mostra a franxa (`row_area`) e se mostra unha tab (`shows`); coa roda, a franxa desprázase un elemento por cada paso, e unha parte dun elemento por cada parte dun paso (`wheel`); só hai separadores entre dúas tabs, unha tab oculta non ten sitio, e `part_at` dá tamén `Part::Label` e `Part::Counter`. `resize` recibe só o ancho, `keep_widths` recibe a fila, e dálles ás tabs o seu ancho se xa non cabe con el, `refit` dálles outra vez o seu ancho ás tabs coa mesma fila, `has_row` di se a fila segue igual, e `Layout` deixa de ser `Copy`, cos seus dous vectores. `TitleBar` garda só o que necesita Windows dela, a barra, a banda e as columnas das súas partes, e responde sen ela o mesmo ca `part_at`. O modelo dá as tabs que mostra a barra, na súa orde, que contan Ctrl+1…8 e Ctrl+9 (`Window::tabs_in_bar`). Chegaron nove probas: oito en `ui/tabbar.rs`, coas filas con etiquetas e contadores, os anchos, o que hai en cada punto, o desprazamento por elementos e a roda, e unha en `ui/titlebar.rs`, que compara a resposta de `TitleBar` coa de `part_at` en todos os puntos de cinco barras; e `check_groups` e outra proba de `model/tests.rs` miran tamén `tabs_in_bar`: 489 en total, 480 na 6.1. Na 6.3, para a xestión dos grupos ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md)), os menús teñen submenús: un elemento novo, `Entry::Submenu`, abre ao seu carón un menú coas súas entradas, á dereita do menú, co seu primeiro elemento á altura del, ou á esquerda se non cabe (`Anchor::Beside`), e leva despois do texto un chevrón de 4 × 8 píxeles a escala 100 %, nunha columna de 16 que o menú só deixa se algún elemento abre un submenú. Un elemento pode levar antes do texto un cadrado de 12 × 12 dunha cor (`Entry::swatch`), nunha columna de 20 que o menú só deixa se algún o ten; e un menú pode ter veciños, os menús que piden ← e → cando non abren nin pechan un submenú (`Neighbour` e `Menu::with_neighbours`). A disposición da barra trae á vista a etiqueta dun grupo, coma unha tab (`reveal_label`), para abrir debaixo dela o menú do grupo co teclado e editar nela o seu nome; e os atallos teñen unha acción nova, `group_menu`, con Ctrl+Maiús+G, que abre o menú dun grupo. Cun menú de meiga aberto, os botóns da xanela son tamén a área cliente, coma as partes libres da barra (`TitleBar::hit`): un clic neles só pecha o menú, e Windows 11 non abre os seus *snap layouts* enriba dun menú que os tape. Chegaron sete probas: seis en `ui/menu.rs`, coa disposición dos submenús, dos chevróns e dos cadrados, tamén á esquerda, máis arriba e a 150 %, os elementos que abren un submenú, que se resaltan pero non teñen acción, a negra e os cadrados, só nos elementos, e os veciños; e unha en `ui/tabbar.rs`, que trae á vista unha etiqueta á dereita da franxa. Outra proba de `ui/tabbar.rs` mira tamén `reveal_label`; unha de `shortcut.rs`, Ctrl+Maiús+G; e a de `ui/titlebar.rs` cun menú aberto, que agora se chama `with_a_menu_open_the_bar_and_its_buttons_are_for_meiga_but_not_the_edge`, os botóns da xanela: 496 en total, 489 na 6.2. Na 6.4, para o arrastre das tabs ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md)), a disposición da barra arrastra unha tab pola súa fila (`drag`): a tab debúxase onde a leva o punteiro, sempre na franxa e, se está nun grupo, entre as tabs do seu grupo, e o seu oco, o sitio onde caería, vai ao sitio máis preto dela sen partir os grupos: unha tab sen grupo salta os grupos enteiros, e unha dun grupo só se move entre as súas tabs, despois da súa etiqueta; nun empate, o oco queda onde está, e os elementos do medio corren un sitio, sen animación. A disposición di que tab se arrastra (`dragged`), despois de que elemento caería (`drop_after`), contra que lado da franxa a empurra o punteiro, se a franxa esconde por ese lado sitios onde pode ir (`pushed`), e as tabs na orde da fila, coa arrastrada no seu oco (`tab_order`); volta a tab ao seu sitio (`cancel_drag`), ou déixaa no seu oco, cos índices novos das tabs (`drop_dragged`); e cada paso di só o que cambiou, con onde estaba e onde está a tab nunha área ou, se non se tocan, en dúas. Mentres tanto, a fila segue sendo a das tabs (`has_row`), a tab arrastrada vai co seu × onde a levou o punteiro, o seu oco non ten separadores, e para o rato a tab está no seu oco, sen ×; o arrastre segue cando cambian os anchos ou o desprazamento, e remata cunha fila nova. Cunha franxa pasada do final da fila, despois de pechar tabs co rato, traer á vista unha tab ou unha etiqueta e desprazar a franxa un elemento cara á primeira tab, coma cando a empurra unha tab arrastrada, desprázana agora só o que fai falta, e poden deixala pasada del (`scroll_within`): antes voltaba ao final, máis lonxe do necesario. `mouse.rs` ten o limiar do arrastre de Windows, `DragThreshold`, 4 × 4 píxeles por defecto, que o punteiro pasa ao ir máis alá del en calquera dos dous eixes (`passed`). Chegaron catorce probas: trece en `ui/tabbar.rs`, co sitio máis preto e os empates, onde se tocan os sitios debuxados da tab, os grupos, un deles pregado, a franxa e o punteiro que empurra a tab contra os seus lados, os anchos e a fila nova, a franxa pasada do final que trae á vista unha tab ou se despraza un elemento, cancelar, soltar e `moved`; e unha en `mouse.rs`, co limiar: 510 en total, 496 na 6.3. Na 6.5, para o arrastre cos grupos ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md)), a disposición da barra arrastra un bloque de sitios que van xuntos: unha tab, que vai a calquera sitio menos dentro dun grupo pregado que non sexa o seu, e entra nos grupos e sae deles coma en Chrome, entre dous elementos dun grupo ou, xusto despois da súa última tab, cando se inclina un cuarto do seu ancho cara a el, e segue nel mentres o seu bordo esquerdo non pasa o final do grupo, ata que o punteiro a quere máis alá do final da fila; a única tab dun grupo, coa súa etiqueta, coma en Chrome; ou un grupo enteiro, desde a súa etiqueta (`drag_group`), que nunca cae dentro doutro grupo. A disposición di que grupo arrastra o punteiro (`dragged_group`) e en que grupo caería a tab (`dragged_into`); leva a liña dun grupo ata onde se debuxa a tab que caería nel, e as etiquetas e os contadores, onde se debuxan; compara a fila coa das tabs, co que se arrastra onde estaba e a tab no seu grupo (`has_row`); e, ao cancelar, volta a tab ao seu grupo. A etiqueta dun grupo di se a barra o mostra pregado (`Item::Label`, con `collapsed`). O modelo move unha tab e métea no grupo que lle din, ou en ningún (`Window::move_tab_into`), e rexeita o que partiría un grupo (`SplitsGroup`) ou deixaría a tab separada das outras tabs do grupo (`Error::ApartFromGroup`); e o exemplo `tabs` ten a orde `place`, que o usa. Chegaron dez probas máis: seis en `model/tests.rs`, coa tab no bordo dun grupo, dentro e fóra del, entre dúas tabs dun grupo, separada das tabs dun grupo, a tab activa dun grupo pregado e os erros, e a proba ao chou dos grupos fai tamén ese cambio, con seis casos raros máis, 33; e catro máis en `ui/tabbar.rs`: oito novas, tres delas no sitio doutras tres da 6.4, que mudaron coas regras novas, e outra da 6.4, que se quitou; coas novas, o grupo onde cae unha tab, tamén ao final da fila, a tab activa dun grupo pregado, a única tab dun grupo, o grupo arrastrado pola súa etiqueta, a franxa que empurra un grupo e un grupo máis ancho ca a franxa. A proba de `ui/titlebar.rs` coa fila dos grupos di tamén se cada etiqueta está pregada: 520 en total, 510 na 6.4. Na 7.1, para o gardado da sesión ([ADR 0049](../adr/0049-o-gardado-da-sesion.md)), chegou o módulo `saved`: `Session`, o que garda meiga da súa xanela en `%LOCALAPPDATA%\meiga\session.toml`, onde está (`Placement`, coma a dá `GetWindowPlacement`), as súas tabs, na orde da barra, co que corre cada unha, o seu perfil ou a liña de comandos de meiga (`Program`), o seu nome, o seu cartafol, de Windows ou de Linux, coa súa distribución (`Folder`), e o seu grupo, os grupos e a tab activa; `to_toml`, o seu texto, que escribe meiga sen dependencias novas, cada texto entre as comiñas que precisa (`Quoted`); `parse`, que o le co `toml` de `config.toml` e o comproba todo: un arquivo con algo mal non vale enteiro, e dise o seu primeiro problema, onde queira que estea, ou, nun arquivo doutra versión, só o da versión, coa súa liña e a súa columna; e `Clock`, que di cando gardar, 2 s despois do primeiro cambio sen gardar, coma Chrome. `config.rs` comparte co lector da sesión a marca BOM, a frase de cada tipo de valor (`kind`) e a liña e a columna dun byte (`position`), que pasaron a ser `pub(crate)`, e `sort`, que ordena tamén os seus problemas. O `Launch` de cada tab leva o que escolleu o usuario (`program`), o seu perfil ou a liña de comandos de meiga, coma a deu, que gardan as súas copias, tamén noutro cartafol, e que a tab leva á sesión. E chegou o *benchmark* `saved`: o que custa gardar a sesión no fío da xanela, con 1 tab e con 30, e ler o arquivo. Chegaron vinte e tres probas: vinte e dúas en `saved/tests.rs`, unha delas con `proptest`, que fai 2 000 sesións ao chou e comproba que cada unha volta igual do seu texto, e as outras co exemplo do ADR, as comiñas, o que deixa TOML, cada problema dun arquivo, co seu sitio, tamén o primeiro cando outros veñen despois, e o reloxo; e unha en `profile.rs`, co que gardan as copias: 543 en total, 520 na 6.5. Na 7.2, para a restauración preguiceira da sesión ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md)), o modelo fai dunha vez a xanela dunha sesión restaurada (`Window::restore`), coas súas tabs, os seus grupos (`RestoredGroup`) e a súa tab activa, tamén nun grupo pregado, e refuga o que rompería as regras dunha xanela, con dous erros novos, `WrongGroup` e `GroupWithoutTabs`; `config.toml` ten a opción `session`, que apaga a sesión, a súa lectura e o seu gardado, con `session = false`; e o lector da sesión refuga un arquivo de máis de 1 MiB, coma o de `config.toml`, co mesmo `MAX_SIZE`. Chegaron cinco probas: tres en `model/tests.rs`, coa xanela feita dunha vez, a súa tab activa nun grupo pregado e o que refuga; unha en `config.rs`, coa opción `session`; e unha en `saved/tests.rs`, co límite de 1 MiB: 548 en total, 543 na 7.1. Na 7.3, para a recuperación ante erros ([ADR 0051](../adr/0051-a-recuperacion-ante-erros.md)), o arquivo da sesión ten versións: meiga escribe a 2 (`VERSION`) e le tamén a 1 (`OLDEST`), a das subfases 7.1 e 7.2, que pasa á 2 ao lela, sen as claves novas. A 2 garda os puntos por polgada do monitor da xanela (`Placement::dpi`, de 48 a 960), cos que o programa escala a xanela restaurada noutro monitor, e o persoal de Linux da shell dunha tab dun cartafol de Linux (`Tab::home`), que a tab restaurada mostra coma `~`; un arquivo da 1 non pode telos. `parse` di por que un arquivo non se restaura (`Unreadable`): o seu primeiro problema (`Broken`), ou, nun dunha versión despois da 2, que é dun meiga máis novo (`Newer`), sen mirar o resto, que ese meiga pode coñecer; e o lector le a versión antes ca as outras claves, porque as que pode ter o arquivo dependen dela. O *benchmark* `saved` garda nas súas sesións o `dpi` da xanela e o `home` das tabs de Ubuntu. Chegaron cinco probas, todas en `saved/tests.rs`, e quitouse unha, a doutra versión ca a 1, no seu sitio: as dun arquivo da versión 1, das claves da 2 nel, dunha versión despois da 2 e doutra antes da 1, e a do persoal de Linux; e as sesións ao chou da súa proba levan tamén os dous campos novos: 552 en total, 548 na 7.2. Na 8.1, para os emoji en cor e os grafemas ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md)), o texto vai por grafemas, coas celas que lles dá o ConPTY empaquetado, que meiga crea agora no seu modo de grafemas: chegou o módulo `grapheme`, coas regras e as táboas do Windows Terminal 1.25, de Unicode 16, copiadas en `grapheme/tables.rs`, coas que un grafema ocupa a suma dos anchos dos seus caracteres, co VS16 coma 2, como moito 2, e na consola polo menos unha cela (`Cluster`). O terminal escribe a saída coma a consola do ConPTY (`term::cluster`): un carácter xúntase co grafema da cela de antes do cursor, se as regras os xuntan, e se o grafema medra a dúas celas, escríbese outra vez coma un ancho, coas súas cores e os seus estilos; se non se xuntan, empeza outro grafema, coas celas do ConPTY, tamén onde `alacritty_terminal` mediría outras, cun substituto que este mide igual. Unha cela debuxa como moito 32 caracteres do seu grafema (`text::MAX_CLUSTER`), e garda eses e, despois deles, só os que o fan máis ancho, dous como moito, e o último, ou os dous últimos se son unha parella de indicadores rexionais, para que o grafema mida o que lle dá o ConPTY e se xunte co carácter seguinte coma nel (`grapheme::adds_width` e `Cluster::add`); ningún deles se debuxa. Para a maior parte do texto, o terminal sáltase as regras (`grapheme::joins_only_prepended` e `is_prepended`): un carácter da clase da maioría, coma as letras, as cifras, o CJK ou as liñas dos cadros, só se xunta cun grafema que remata nun carácter *prepend*, coma U+0600, e un grafema así empeza por un; despois de calquera outro, empeza un grafema sen mirar as regras, e un de ASCII imprimíbel vai directo a `alacritty_terminal`. E escribe a saída coma a consola do ConPTY, unha racha de caracteres imprimíbeis cada vez, entre dúas accións da saída e dentro de cada lectura (`term::cluster::Run`): o ASCII do principio dunha racha, ou da súa parte nunha fila, non mira a cela de antes, e unha racha que empeza despois da última columna empeza na fila seguinte, ou, sen *autowrap*, mira a cela de antes da última columna, e `?7h` quita o salto que deixaría pendente un carácter escrito nela, pero non o que devolven DECRC ou `?1049l`, coma o ConPTY; a pantalla alternativa empeza sen salto pendente e só coas cores do estilo do cursor; o DEL non ocupa ningunha cela, e remata a racha; o SUB é ␦, nunha racha súa; e cada carácter mapéase co xogo de caracteres activo antes de medilo, coma `─` dun `q` cos gráficos especiais de DEC, co xogo que segue o `Hooked` (SI, SO e `ESC c`), e que o cursor garda e devolve en cada pantalla, tamén en cada `?1049`, coma no ConPTY. O que mostra unha cela é agora un `Grapheme`: o carácter mesmo, ou o número dun grafema de varios na táboa do seu fío, que garda ata 4 096 (`MAX_CLUSTERS`), cos seus números nunha árbore B, e se baleira cando se enche, cunha xeración nova (`renew_clusters`); as pantallas lembran a xeración das súas celas, e `copy_damage` cópiaas todas outra vez cando cambia (`Screen::set_generation`), e a cabeceira do explorador lembra a súa (`Header::generation`). As celas levan tamén a cor dos seus subliñados (`Cell::underline`), a que lles dá o programa con `SGR 58`. E o texto da interface vai por grafemas de UAX #29, co ancho do terminal: `text::cells`, `width`, `offsets`, `fit` e `fit_end`; `text::elide`, que corta un texto nun número de grafemas, para o título dun grupo sen nome nos menús; e `ui::explorer::wrap`, que parte as liñas entre grafemas. Chegaron corenta e cinco probas, e quitáronse tres: dez en `grapheme.rs`, unha delas desde `7b0d29e` e dúas desde `e47c3ab`; vinte e catro en `term/tests.rs`, vinte dos grafemas, nove delas desde `eb8202f`, `4e1ded2`, `998c307`, `e47c3ab`, `da39c21` e `5584472`, unha da cor dos subliñados, dúas, desde `e568496` e `4528b3e`, da pantalla alternativa, que empeza sen salto pendente e só coas cores do estilo, e unha, desde `dde719a`, da principal que un cambio de tamaño deixou á parte, que devolve o seu salto; nove en `text.rs`, unha delas desde `aea1fb9`, cos números dos grafemas en cada xeración, e outra, a de `elide`, cos casos da que tiña `tabs.rs` de `meiga`, e quitáronse dúas, que cambiaron de nome e de casos cos grafemas; e dúas en `term/screen.rs`, e quitouse unha, igual: 594 en total, 552 na 7.3. No M4, o código non cambiou: o ConPTY empaquetado é o 1.25.261218001, coas mesmas táboas dos grafemas. Na 8.3, para os temas e a aparencia ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md)), chegou o módulo `theme`, coas cores do terminal e as da xanela arredor del: `Theme`, un tema, coa paleta do terminal, un acento, un degradado vertical (`Gradient`, que dá a cor de cada fila de píxeles) e as cores da xanela (`Ui`), da barra de tabs aos menús, ao panel do explorador, ás descricións emerxentes e á barra de desprazamento, que nos temas escuros saen do fondo, do texto, do acento e da paleta do terminal nun só sitio (`Ui::derive`), en pasos que deixan os textos principais polo menos a 4,5:1 do seu fondo; os catro temas, constantes: fraga, o tema por defecto, noite e queimada, escuros, cunha paleta pastel propia (`PASTEL`) e o cursor da cor do acento, e lousa, as cores de meiga de antes, escritas, coa paleta de *Campbell*; e `named`, o tema dun nome en calquera caixa. `color` xa non ten as cores de meiga, `FOREGROUND`, `BACKGROUND`, `SELECTION` e `Palette::MEIGA`, que son as de lousa, e a paleta por defecto é a de fraga, tamén a dun terminal e a dunha pantalla novos. `config` le unha táboa nova, `[appearance]` (`Appearance`): o tema, polo seu nome, se o fondo do terminal é o seu degradado, e a gamma do texto, de 1,0 a 2,2, e o seu contraste, de 0,0 a 1,0, cos de antes por defecto, 1,5 e 0,5; un nome que non é un tema, ou un número fóra do seu rango, é un problema coa súa liña, e queda o valor por defecto; e `Config`, que leva dous `f32`, xa non é `Eq`. Un acorde escríbese coma nos menús do Windows Terminal, «Ctrl+Shift+W» (`Display`), e `Shortcuts::chord_of` dá o primeiro que fai unha acción, o que mostran os menús e as descricións emerxentes. Os menús teñen as esquinas redondeadas, a 8 píxeles, e os seus resaltes, a 4, e `covers` di o que cobre un menú sen os cadrados das súas esquinas; e un elemento pode levar á súa dereita o acorde do seu atallo (`Entry::shortcut`), nunha columna a 24 píxeles polo menos do texto, que nunha xanela estreita cede o seu sitio primeiro. A disposición da barra de tabs dá os radios das esquinas de arriba das tabs, 6, dos resaltes dos seus botóns, 4, e dos glifos de maximizar e restaurar, 1,5 píxeles á escala da xanela, arredondados ao píxel. E chegou o módulo `ui::tooltip`, onde vai a descrición emerxente dun botón da barra: debaixo da barra, no medio do botón e dentro da xanela, co seu bordo, as súas esquinas a 4, coma as de WinUI 3, e 8 píxeles a cada lado do texto e 4 por riba e por debaixo. Chegaron dezaseis probas: seis en `theme.rs`, tres en `ui/menu.rs`, tres en `ui/tooltip.rs`, dúas en `config.rs` e dúas en `shortcut.rs`; `the_palette_has_the_256_colours_of_xterm`, en `color.rs`, e tres de `term/tests.rs` esperan as cores novas, e dúas de `ui/menu.rs` e dúas de `ui/tabbar.rs` miran tamén os radios das esquinas: 610 en total, 594 na 8.2.
+> Estado: subfase 8.4. Contén o modelo das xanelas e as súas tabs, cos grupos das tabs (un nome, unha cor e se está pregado, coas súas tabs sempre seguidas), a disposición da barra de tabs, que as despraza cando non caben, trae á vista unha tab ou a etiqueta dun grupo e arrastra pola súa fila unha tab, que entra e sae dos grupos, ou un grupo enteiro, co botón do explorador á súa esquerda e cos grupos (a etiqueta de cada un antes das súas tabs, a súa liña e o contador das tabs que oculta un grupo pregado), as esquinas redondeadas das súas tabs, dos seus botóns e dos glifos de maximizar e restaurar, e o que é cada parte dela para Windows, coma barra de título da xanela, os menús (as súas entradas, o elemento resaltado e onde vai cada parte, cos submenús ao carón dos seus elementos, os cadrados de cor, os menús veciños, os atallos á dereita dos elementos e as esquinas redondeadas), onde vai a descrición emerxente dun botón da barra, a disposición do panel do explorador (onde vai cada parte, as súas filas, a fila do filtro, o que hai debaixo dun punto, This PC e o que mostra a súa cabeceira da ruta e as súas partes, que entradas mostran as filas, as mensaxes en liñas e a nota ao seu pé, que di por que non pode facer o que se lle pide), o campo de texto (unha liña que se edita, co cursor entre os grafemas, as palabras, desfacer, o pegado, o límite, o rato e a parte do texto que se ve), o arquivo de configuración, coa aparencia (o tema, o degradado, a gamma, o contraste e, desde a 8.4, a fonte), os temas propios, os fotogramas, o fin dos programas e a campá, e o exemplo que crea meiga se non hai ningún, os atallos de teclado (as combinacións, as accións e os atallos de meiga, cos do arquivo por riba, e como os escriben os menús), os perfís e o contorno dos programas das tabs, coa ruta do script da integración de bash, a sesión gardada, o `session.toml` (onde está a xanela, as súas tabs, co que corre cada unha, o seu nome, o seu cartafol e o seu grupo, os grupos e a tab activa), co seu texto, a súa lectura, que o comproba todo, e cando se garda, o explorador dos cartafoles, sen lelos (o cartafol que mostra, coas súas entradas, os cartafoles primeiro, as ocultas ou sen elas, e co filtro as que casan, da mellor para abaixo, mesturadas coas que atopa a busca por debaixo do cartafol, a seleccionada, as peticións á plataforma, das que só conta a última, tamén as das buscas, as rutas de Windows, e This PC, por riba das raíces, coas unidades e as distribucións de WSL), a busca difusa (as letras sen maiúsculas nin acentos, a puntuación dun nome coas regras de fzf e onde van nel as letras do filtro), as ordenacións, por inserción para as listas curtas e por mestura para as longas, os temas (**fraga**, o por defecto, **noite**, **queimada** e **lousa**, coas cores do terminal, un acento, un degradado e as cores da xanela, que nos escuros saen das do terminal, e os propios, co que non din coma neles, e o degradado do seu fondo), as cores e a paleta, coa cor da selección, a xeometría (puntos, tamaños e rectángulos, e o tamaño e as celas da grella), as zonas que cambiaron (*damage*), o ritmo dos fotogramas, cos de `max_fps`, os grafemas e as celas de cada un, coma os mide o ConPTY, coas súas táboas, as celas do texto, por grafemas, cos de varios caracteres nunha táboa de cada fío, o sitio do grafema de cada unha, e como cortalo con «…», polo final, polo principio ou nun número de grafemas, a liña de comandos dun programa, o seu nome, os argumentos que fan que PowerShell cargue a integración de meiga e o `PROMPT` que fai que cmd diga o seu cartafol e onde está o seu *prompt*, o que escribe meiga no *prompt* dunha shell (a orde que a leva a un cartafol e unha ruta entre as súas comiñas, en PowerShell, en cmd e en bash en WSL), as rutas de WSL (a de Windows dunha ruta de Linux, na súa unidade ou polo recurso da súa distribución, e ao revés, cos caracteres que Windows non deixa nos nomes coma os dá WSL), as teclas, coma eventos e coma o que le o programa, o rato (a cela debaixo do punteiro, os clics seguidos, o limiar do arrastre, a roda, en partes e en filas do historial, e os informes para os programas), o texto que se pega, e o terminal: a fachada sobre `alacritty_terminal`, cos grafemas da saída, cada un nas celas que lle dá o ConPTY, e a cor dos subliñados, coas súas respostas, a súa paleta, o título do programa e os que este garda, a selección e a vista do historial, o cambio de tamaño, que coloca a pantalla coma o ConPTY e garda á parte a principal mentres se ve a alternativa, o reinicio para un programa novo na mesma tab, o escáner previo, que le o que di a shell de si mesma, tamén que shell escribiu a marca B e, nun bash de WSL, a súa distribución, e se a liña do *prompt* segue sen tocar, e as gravacións. Na 2.1 chegou o modelo, coas súas probas e un exemplo para probalo a man, e na 2.2, para as tabs de `meiga.exe`, `Window::contents_mut` e `Screen::forget`. Na 2.3, para a barra de tabs, chegaron o módulo `ui`, coa disposición da barra, `Rect::contains_point`, `text::fit`, que corta os títulos con «…», e `shell::program_name`, o nome que mostra unha tab sen título. Na 2.4, para o menú da tab, chegaron o módulo `ui::menu`, coas entradas dun menú, o resalte e onde vai cada parte, e `Window::close_others` e `Window::close_to_the_right`, que pechan varias tabs dunha vez. Na 2.5, para os perfís, chegaron os módulos `config`, que le o `config.toml` e di onde está cada erro, `profile`, que xunta as shells que atopa meiga co que di o arquivo e escolle o perfil por defecto, `environment`, o contorno dos programas das tabs, e `sort`, unha ordenación por inserción para as listas curtas; e, na barra, o botón que abre o menú dos perfís e, nos menús, os elementos en negra. Na 2.6, para os atallos de teclado, chegou o módulo `shortcut`, coas combinacións das teclas, as accións e os atallos de meiga, que o arquivo pode engadir, cambiar ou liberar; `config` le a táboa `[shortcuts]` do `config.toml`, e `ControlKeys::alt_gr`, que di se o Ctrl e o Alt son os de AltGr, pasou a ser pública, para que AltGr non dispare ningún atallo. Na 2.7, para o fin do programa dunha tab, chegaron ao terminal `restart`, que o deixa coma o espera un programa novo, co que escribiu o anterior no historial, e `at_empty_row_start`, que di se o cursor está ao principio dunha fila baleira que non continúa a de enriba, tamén cando a vista mostra o historial. Na 2.8, para as moitas tabs, chegaron á disposición da barra o ancho mínimo das tabs, 100 píxeles a escala 100 %, e, cando nin así caben, a franxa entre dous botóns onde van, co seu desprazamento: unha tab, uns píxeles ou o mínimo para que se vexa enteira a tab que se mostra; e as tabs que manteñen o seu ancho mentres se pechan co rato. Na 2.9, para as tabs na barra de título, a disposición da barra leva, coa xanela restaurada, unha banda enriba das tabs, onde se redimensiona a xanela, e, á dereita da barra, os botóns da xanela, minimizar, maximizar ou restaurar e pechar, cun sitio para arrastrar a xanela sempre antes deles, e di o ancho da barra máis estreita; e chegou o módulo `ui::titlebar`, que di que é cada parte da barra para Windows, a barra de título, o bordo de arriba e a súa esquina, un botón da xanela ou a área cliente, tamén cun menú de meiga aberto, e o tamaño mínimo da área cliente. Na 2.10 e no M3 non cambiou o código. Na 3.1, para os títulos dinámicos, chegou ao terminal o módulo `term::title`: o terminal leva el mesmo o título do programa e os que este garda, e non `alacritty_terminal`, que os baleiraba sen avisar nun reinicio da pantalla (`ESC c`); `ESC c` mantén os dous, e `restart`, coma nun terminal novo, quítaos; garda como moito 10 títulos, ignora os de máis de 1000 unidades de UTF-16, e o mesmo título outra vez xa non é un cambio. Chegaron sete probas en `term/title.rs` e sete en `term/tests.rs`. Na 3.2, para o campo de texto, chegou o módulo `ui::field`: unha liña de texto que se edita coma nos campos de texto de Chrome en Windows, sen xanela, e que usarán renomear as tabs e os grupos e o filtro do explorador. O cursor para entre os grafemas de Unicode, que dá unha dependencia nova, `unicode-segmentation`; Ctrl e as frechas van por palabras; desfai e refai ata 100 pasos; pega nunha liña; ten un límite en unidades de UTF-16; colle o rato en celas; e mostra a parte do texto onde está o cursor. `own_character`, de `input.rs`, pasou a ser `pub(crate)`, para que o campo saiba, coma o terminal, se o carácter dunha tecla é seu. Chegaron setenta e dúas probas, todas en `ui/field/`: 55 en `tests.rs`, once en `history.rs` e seis en `segment.rs`. Na 3.3, que renomea as tabs co campo, chegou unha acción, `rename_tab`, con Ctrl+Maiús+R por defecto ([ADR 0031](../adr/0031-o-nome-das-tabs.md)), e a proba dos atallos de meiga compróbaa. Na 4.1, para o que di a shell de si mesma, o escáner previo reescribiuse ([ADR 0032](../adr/0032-o-escaner-osc.md)): xa non segue o win32-input-mode (`?9001`) nin o reinicio da pantalla (`ESC c`), que agora os segue `Hooked`, o *handler* de `vte`, na orde da saída; busca onde empeza cada OSC, `ESC ]`, con `memchr`, e le OSC 7 e OSC 9;9, o cartafol, e OSC 133, as marcas arredor do *prompt* e das ordes, coma `vte`, tamén partidos entre lecturas, e garda como moito 128 KiB do texto de cada un. Chegaron o módulo `term::shell_state`, co cartafol, a última marca e o código de saída da última orde, que dan `Terminal::shell` e `Changes::shell`; `proptest`, unha dependencia só para as probas; unha gravación de pwsh cun *prompt* que escribe OSC 133 e 9;9; e un *benchmark*, `benches/scanner.rs`, que mide o escáner fronte ao terminal. `replay --screen` mostra tamén o que dixo a shell. Chegaron vinte e sete probas, e quitáronse as dez do escáner anterior: dezaoito en `term/scanner/tests.rs`, unha delas con `proptest`, que compara o escáner con `vte`; oito en `term/tests.rs`, cinco delas do win32-input-mode, cos casos das do escáner anterior; e unha en `tests/recordings.rs`. Na 4.2, para a integración de PowerShell ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), chegou `shell::powershell_integration`: os argumentos que fan que un PowerShell sen outros argumentos ca `-NoLogo` e `-NoProfile` cargue o script de meiga despois dos seus perfís, `-NoExit -Command "try { . '<script>' } catch {}"`, coa ruta entre comiñas simples e cada comiña simple dúas veces, tamén as tipográficas. `config` le unha chave nova, `shell_integration`, que a apaga con `false`, e `Config` fai o seu `Default` a man, coa integración acendida; e o `Launch` dunha tab leva eses argumentos á parte, en `integration`, que `Launch::line` pon despois da liña de comandos do perfil, a que mostra a tab se o programa non arranca. Chegaron cinco probas: tres en `shell.rs`, unha en `config.rs` e unha en `profile.rs`. Na 4.3, para a integración de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)), chegou `shell::cmd_prompt`: o `PROMPT` que fai que cmd diga o seu cartafol e onde empeza e remata o seu *prompt*: o do usuario, ou `$P$G` se non hai ningún, coas marcas que aínda non escribe, coma fai Clink co seu *prompt*: A e o cartafol, en OSC 9;9, antes del, e B despois, sen D nin C; ou ningún, se xa as escribe todas. Un cartafol en OSC 7 tamén conta, e `$+` e `$M`, que poden non escribir nada, non contan. Chegou tamén `shell::Integration`, o que lles dá a integración ás shells, a ruta do script de PowerShell e ese `PROMPT`, que reciben agora `Profile::launch` e `Launch::command_line` en vez da ruta do script; e o `Launch` dunha tab cuxo programa é cmd, con calquera argumento, leva o `PROMPT` á parte, en `prompt`, que a sesión pon no contorno do programa, sen cambiar a súa liña de comandos. `shell_integration = false` apágao tamén. Chegaron catro probas: tres en `shell.rs` e unha en `profile.rs`. Na 4.4, para a integración de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md)), chegaron a `environment` `MEIGA_BASH`, o nome da variábel coa ruta do script de bash, e `share_bash_script`, que lles dá esa ruta aos programas das tabs, con `MEIGA_BASH/p` no `WSLENV`, para que WSL a traduza a Linux, en vez da doutro meiga; ou que a quita, tamén a herdada, sen o script. `wslenv` conta agora os elementos de `add` polo seu nome, sen as súas opcións. E os comentarios de `config` din que `shell_integration` apaga tamén a integración de bash. Chegou unha proba, en `environment.rs`. Na 4.5, para o estado de cada tab ([ADR 0036](../adr/0036-o-estado-de-cada-tab.md)), chegaron a `term::shell_state` o nome dun cartafol, `Folder::name`, o último anaco da súa ruta ou `~`, que mostra unha tab mentres o seu programa non dá título; o último cartafol deste equipo, `local_folder`, co equipo do primeiro cartafol de OSC 7, para que un cartafol doutro, coma nunha sesión de SSH, non conte; e onde empezou a shell, `first_path`, o persoal de Linux dun `wsl.exe` que empeza nel; e ao terminal, `Changes::folder`, que di que a shell deu outro cartafol. O `Launch` dunha tab leva tamén un cartafol preferido, `preferred`, que a sesión tenta primeiro, e o seu `wsl.exe`, nun `Wsl`; `in_folder` dá o que corre a copia da tab, e o seu programa cando empeza outra vez, no cartafol da súa shell: un de Windows coma o preferido, e un de Linux, nun `wsl.exe`, coma `--cd`; `starts_in_linux_home` di se empeza no persoal de Linux; e `wsl_command` partiuse en `wsl` e `wsl_directory`. `shell::program_title` di se o título dunha tab é só a ruta do seu programa, que deixa a consola, e que orde corre cmd, que a escribe despois dela; e `shell::is_cmd` pasou a ser pública. Chegaron catro probas: dúas en `term/tests.rs`, unha en `profile.rs` e unha en `shell.rs`; e tres de `term/tests.rs` esperan tamén o cambio do cartafol. Na 5.1, para a listaxe dos cartafoles ([ADR 0037](../adr/0037-a-listaxe-dos-cartafoles.md)), chegou o módulo `explorer`, o modelo do explorador, sen Windows: `Listing`, as entradas dun cartafol nunha soa cadea, que pon os cartafoles primeiro e despois a orde que lle dá a plataforma; `Kind`, o que é cada entrada; e `Explorer`, o cartafol que mostra, as entradas que mostra, coas ocultas ou sen elas, e a seleccionada, que lle pide cada cartafol á plataforma cun *ticket*, e só toma a resposta á última petición; e `explorer::path`, as rutas de Windows que percorre. A `sort` chegou `merge_sort_by`, unha ordenación por mestura, estábel, para as listas longas, coma as entradas dun cartafol, que non mestura as metades que xa están en orde. `meiga.exe` aínda non usa nada diso: segue coas mesmas 1 353 funcións, dos mesmos tamaños, ca na 4.5. Chegaron trinta e dúas probas: vinte e sete en `explorer/tests.rs`, dúas delas con `proptest`, e cinco en `sort.rs`, unha delas con `proptest`. Na 5.2, para o panel do explorador ([ADR 0038](../adr/0038-o-panel-do-explorador.md)), chegou o módulo `ui::explorer`, a disposición do panel, sen Windows: `Layout`, onde van o panel, á esquerda da xanela por riba do terminal, e cada parte del, á escala da xanela, as súas filas, e o que hai debaixo dun punto (`Part`); `Header`, o que mostra a cabeceira da ruta do seu cartafol, enteira, as súas últimas partes despois de «…\» ou a última cortada, e as súas partes (`Crumb`), que levan cada unha ao seu cartafol; `Scroll`, que entradas mostran as filas, sen saír delas; e `wrap`, un texto en liñas, coma a mensaxe dun cartafol que non se puido ler. Ao explorador chegaron This PC, `path::THIS_PC`, unha ruta baleira por riba das raíces, que lista as unidades, á que sobe `parent` desde unha raíz, seleccionando nela a súa unidade; `path::is_root`, se unha ruta é só unha raíz; `join`, que en This PC dá o nome mesmo, a raíz dunha unidade; e `Explorer::open_at`, que vai a un cartafol e selecciona nel unha entrada. Á barra de tabs chegou o botón do explorador, á esquerda das tabs, que van 32 píxeles máis á dereita a escala 100 %, e a barra máis estreita, e con ela a xanela, é 32 píxeles máis ancha: 427 a 100 %. E aos atallos chegou unha acción, `explorer`, con Ctrl+Maiús+E. Con todo isto, o modelo do explorador chega a `meiga.exe`. Chegaron catorce probas: once en `ui/explorer/tests.rs`, dúas en `explorer/tests.rs` e unha en `ui/tabbar.rs`; e as da barra e da barra de título, que contan píxeles, cambiaron os seus números, en xanelas 32 píxeles máis anchas, as de `ui/titlebar.rs` desde `5e139f6`: 359 en total, 345 na 5.1. Na 5.3, para o filtro do explorador ([ADR 0039](../adr/0039-o-filtro-do-explorador.md)), chegou o módulo `search`, a busca difusa: `search::fold`, as letras coma as compara o filtro, en minúscula e, as latinas con marcas, na súa letra base, cunha táboa propia de 656 bytes, sen as marcas que van soltas; `Query`, as letras dun filtro; e `Matcher`, que puntúa un nome coas regras e os números de fzf, polo mellor xeito de pór nel as letras, cunha matriz, e di onde van. O explorador filtra as súas entradas (`set_filter`): mostra as que casan, da mellor para abaixo, coa mellor seleccionada, e, sen filtro, todas, coa mesma seleccionada; ir a outro cartafol baleira o filtro, e ler outra vez o mesmo consérvao; `filtered`, `total` e `positions` danlle ao panel os números do filtro e as letras que casan; e `this_pc` vai a This PC desde calquera cartafol. A disposición do panel ten a fila do filtro, con `with_filter`, e a icona de This PC á esquerda da ruta, que agora empeza a 30 píxeles do lado esquerdo do panel, e non a 8; `text::offsets` dá o sitio do carácter de cada cela; e `input::own_character` pasou a ser pública, para o filtro. Chegaron un *benchmark*, `benches/filter.rs`, que mide o filtro tecla a tecla, e trinta e tres probas: dezanove en `search/tests.rs`, dúas delas con `proptest`, unha que compara a puntuación coa mellor de todos os xeitos; doce en `explorer/tests.rs`; unha en `ui/explorer/tests.rs`; e unha en `text.rs`; e as da disposición do panel cambiaron os seus números, coa ruta despois de This PC: 392 en total, 359 na 5.2. Na 5.4, para a busca recursiva do explorador ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md)), o explorador busca tamén por debaixo do seu cartafol mentres o filtro ten letras, fóra de This PC: pídelle á plataforma unha busca (`Search`), cun *ticket* novo para cada filtro, cada lectura do cartafol e cada vez que se mostran ou agochan as ocultas, e toma as partes da súa resposta (`Batch`), coas entradas atopadas (`Found`), as contas e onde está a busca (`Progress`). Garda as 1 000 mellores (`KEPT`), e móstraas mesturadas coas do cartafol pola puntuación, nos empates primeiro as do cartafol, despois as menos fondas e despois na orde na que chegaron, cada unha co seu cartafol (`Entry::folder`); a mellor segue seleccionada ata que o usuario move a selección, e a que el escolle queda, tamén ao ler outra vez o cartafol, e sen letras a selección pasa ao cartafol que leva á de abaixo que estaba seleccionada; `found` di que cambia cada parte, as entradas ou só as contas (`Change`); `filtered` conta tamén as de abaixo, e `progress` di onde está a busca; e `enter` entra nun cartafol atopado por debaixo, ou vai ao cartafol dun arquivo, seleccionándoo nel. Chegaron tamén `IGNORED`, os cartafoles que salta a busca, que a configuración substitúe coa chave `ignore` dunha táboa nova, `[explorer]` (`Config::explorer_ignore`); e `text::fit_end`, que corta un texto polo principio, con «…», para o cartafol dunha entrada de abaixo. O percorrido dos cartafoles está en `meiga-win`. Chegaron vinte probas: dezasete en `explorer/tests.rs`, tres delas desde `cdad26c` e `8afd3a1`, e a proba ao chou do explorador dá tamén partes da busca; dúas en `config.rs`; e unha en `text.rs`: 412 en total, 392 na 5.3. Na 5.5, para as accións do explorador ([ADR 0041](../adr/0041-as-accions-do-explorador.md)), chegou o módulo `prompt`, o que escribe meiga no *prompt* dunha shell, sen Windows: `Shell`, a shell que di a marca B, PowerShell, cmd ou unha de Linux en WSL, coa orde que a leva a un cartafol (`go_to`), `Set-Location -LiteralPath '…'`, `cd /d "…"` ou, nas rutas de rede, `pushd "…"`, e `cd '…'`, con `C:\x` coma `/mnt/c/x`, e unha ruta entre as súas comiñas (`quote`); `writable`, as rutas que se poden escribir, sen caracteres de control; e `possible`, as que pode ter Windows, sen `"`, `<`, `>`, `|`, `*` nin `?`. O texto entre comiñas simples de PowerShell saíu de `powershell_integration` a `shell::push_powershell_literal`, que usa tamén `prompt`; e o B do `PROMPT` de cmd di que o escribiu cmd: `133;B;meiga=cmd`. O escáner le esa opción, `meiga=`, nas marcas B, e `Mark::Command` leva agora a shell que di, un `IntegratedShell`; e dille ao terminal onde remata cada OSC na lectura. Con isto, o terminal apunta onde empeza a liña do último *prompt*, e di se segue sen tocar (`prompt_untouched`), porque `Hooked` apunta se o programa escribiu algo despois do B; `ShellState::prompts` conta os *prompts*; e `gave_title` di se o programa deu algún título. `Launch::at` dá o que corre unha tab nova do explorador nun cartafol de Windows, co `--cd` de WSL; e a disposición do panel ten a nota ao seu pé (`with_note`). Chegaron dezaoito probas: oito en `prompt.rs`, cinco en `term/tests.rs`, unha delas desde `2167907`, dúas en `term/scanner/tests.rs`, unha en `term/title.rs`, unha en `profile.rs` e unha en `ui/explorer/tests.rs`: 430 en total, 412 na 5.4. Na 5.6, para as rutas de WSL ([ADR 0042](../adr/0042-as-rutas-de-wsl.md)), chegou o módulo `wsl`, sen Windows: `Distribution`, a distribución de WSL dun bash, co seu nome e onde monta as unidades de Windows, que traduce as súas rutas sen ningún proceso: `windows_path`, a de Windows dunha ruta de Linux, na súa unidade debaixo da raíz das unidades e dunha letra, coma `/mnt/c/x` → `C:\x`, e se non, polo recurso da distribución, `\\wsl.localhost\Ubuntu\…`; `linux_path`, ao revés, tamén por `\\wsl$` e con `\\?\UNC\`, só as da súa distribución e as das unidades; e `drive_path`, a unidade dun cartafol onde a monta, que o recurso non serve; cos caracteres que Windows non deixa nos nomes coma os dá WSL, U+F000 máis o seu código, nos dous sentidos; e `root`, `distribution` e `is_wsl`, a raíz dunha distribución e a distribución dunha ruta. O escáner le no B dun bash a súa distribución, `wsl=`, e onde monta as unidades, `mnt=`, e dáa xusto antes del (`Report::Distribution`), e o estado da shell gárdaa en cada B (`ShellState::distribution`), cun cambio do cartafol se é outra. A shell de WSL do *prompt* leva a súa distribución (`Shell::Wsl`), que dá o B, sen mirar xa o nome do equipo, e o seu `cd` vai tamén aos cartafoles da distribución, coa súa ruta de Linux; `Shell` deixa de ser `Copy`; e `Shell::takes` di se a shell pode recibir unha ruta, para que o panel diga se non ten ruta para ela. `Launch::in_folder` e `Launch::at` reciben a distribución do bash da tab: un `wsl.exe` cuxos argumentos din outra non empeza nos seus cartafoles, e unha tab nova de WSL recibe a ruta de Linux do cartafol; e `Launch::at` di por que non pode (`Refused`): un cartafol que meiga non lle pode dar, ou un para o que o seu programa non ten ruta. O explorador, coa distribución da tab (`set_distribution`), vai desde o cartafol onde esta monta unha unidade á unidade; e This PC, que lista tamén as distribucións, selecciona a de onde vén (`path::this_pc_name`). Chegaron once probas: sete en `wsl.rs`, unha delas con `proptest`, que leva un cartafol de Linux a Windows e de volta; unha en `profile.rs`; unha en `term/scanner/tests.rs`; unha en `term/tests.rs`; e unha en `explorer/tests.rs`; e tres de `prompt.rs` cambiaron de nome, coa shell de WSL na súa distribución: 441 en total, 430 na 5.5. Na 5.7, para a porta do explorador ([ADR 0043](../adr/0043-os-orzamentos-do-explorador.md)), arranxouse un fallo da 5.1: unha entrada do cartafol que o usuario selecciona mentres F5 o le outra vez queda seleccionada cando chega a listaxe, se segue nel, e xa non volta á que estaba seleccionada cando se premeu F5. A petición que agarda o explorador di se é a de F5 (`Pending::again`, que pon `refresh`), e `listed` dálle entón a vez á selección do usuario. E o *benchmark* do filtro, `benches/filter.rs`, falla, co código 1, se a súa porta pasa dos 16 ms, tamén na CI. Chegaron dúas probas, en `explorer/tests.rs`: unha que falla sen o arranxo, tamén con F5 premido mentres xa vai ao cartafol que mostra, e outra que mira que só F5 garda a do usuario: 443 en total, 441 na 5.6. Na 6.1, para o modelo dos grupos ([ADR 0044](../adr/0044-o-modelo-dos-grupos.md)), chegou ao modelo o módulo `model::group`: `GroupColor`, as oito cores de Chrome sen o gris, na orde na que este as dá aos grupos novos, coa cor dun grupo novo, a menos usada e, entre elas, a primeira (`next`), e os seus nomes en inglés; e `Group`, o nome, a cor e se está pregado, cun identificador, `GroupId`, dun contador coma o das tabs. Cada tab garda o seu grupo (`Tab::group`), e a xanela, os grupos, na orde da barra, coas tabs de cada grupo sempre seguidas e ningún grupo sen tabs. A xanela crea un grupo para unha tab, mete e quita tabs nos grupos, desagrupa, pecha un grupo (`GroupClose`, con `AllTabs` se o grupo ten todas as tabs), renoméao, cámbialle a cor, prégao, desprégao e móveo enteiro, coma en Chrome; e rexeita un grupo que non ten (`Error::NoSuchGroup`), e o que levaría un grupo máis alá da última tab ou partiría outro (`GroupOutOfRange` e `SplitsGroup`). A barra oculta as tabs dun grupo pregado, todas menos a activa, coma Firefox (`is_in_bar`), e a seguinte e a anterior sáltanas; pechar a activa activa outra tab do seu grupo e, se non hai, a máis próxima das que se ven, coma en Chrome; mover unha tab cambia o seu grupo coma en Chrome; pechar varias tabs vai os grupos que quedan sen tabs; e `open_after` e `try_open_after_with` abren unha tab xusto despois doutra, no seu grupo, que se desprega se está pregado, coma en Firefox, para a copia dunha tab e a tab de Ctrl+Intro no explorador. O exemplo `tabs` ten as ordes dos grupos, e móstraos na barra de texto. Chegaron trinta e sete probas, todas en `model/tests.rs`: trinta e cinco das regras, moitas cos casos das probas de Chrome, unha delas desde `bcca803`, polo que atopou `cargo mutants`, e outra desde `a2b44bd`, polo que atopou a revisión; unha con `proptest`, que fai 1 000 secuencias de ata 79 cambios ao chou e compara a xanela cunha lista simple despois de cada un; e outra que comproba que eses cambios, desde unha semente fixa, chegan a 27 casos raros: 480 en total, 443 na 5.7. Na 6.2, para a visualización dos grupos ([ADR 0045](../adr/0045-a-visualizacion-dos-grupos.md)), a disposición da barra deixa de colocar as tabs pola súa posición: garda unha fila de elementos (`Item`), as tabs que mostra a barra, a etiqueta de cada grupo antes das súas tabs e o contador das que oculta un grupo pregado despois da súa tab activa, que lle dá a barra do programa (`set_row`), e onde vai cada un. As etiquetas e os contadores son pastillas de 20 píxeles de alto a escala 100 %, coas esquinas redondas de radio 6, con 6 a cada lado do texto, de ata 120, e unha marxe de 8 a cada lado na fila; as tabs que se ven repárten o resto, todas do mesmo ancho, de 100 a 240, e a franxa despraza a fila por elementos. A disposición di onde van a pastilla, o texto e a columna de cada etiqueta e de cada contador (`label`, `label_text`, `label_area`, `counter`, `counter_text` e `counter_area`), a liña de cada grupo, de 2 píxeles, 1 por riba do bordo de abaixo da barra, desde a etiqueta ata a súa última tab ou o seu contador (`line`), o seu grosor e o radio das esquinas, a parte da fila que mostra a franxa (`row_area`) e se mostra unha tab (`shows`); coa roda, a franxa desprázase un elemento por cada paso, e unha parte dun elemento por cada parte dun paso (`wheel`); só hai separadores entre dúas tabs, unha tab oculta non ten sitio, e `part_at` dá tamén `Part::Label` e `Part::Counter`. `resize` recibe só o ancho, `keep_widths` recibe a fila, e dálles ás tabs o seu ancho se xa non cabe con el, `refit` dálles outra vez o seu ancho ás tabs coa mesma fila, `has_row` di se a fila segue igual, e `Layout` deixa de ser `Copy`, cos seus dous vectores. `TitleBar` garda só o que necesita Windows dela, a barra, a banda e as columnas das súas partes, e responde sen ela o mesmo ca `part_at`. O modelo dá as tabs que mostra a barra, na súa orde, que contan Ctrl+1…8 e Ctrl+9 (`Window::tabs_in_bar`). Chegaron nove probas: oito en `ui/tabbar.rs`, coas filas con etiquetas e contadores, os anchos, o que hai en cada punto, o desprazamento por elementos e a roda, e unha en `ui/titlebar.rs`, que compara a resposta de `TitleBar` coa de `part_at` en todos os puntos de cinco barras; e `check_groups` e outra proba de `model/tests.rs` miran tamén `tabs_in_bar`: 489 en total, 480 na 6.1. Na 6.3, para a xestión dos grupos ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md)), os menús teñen submenús: un elemento novo, `Entry::Submenu`, abre ao seu carón un menú coas súas entradas, á dereita do menú, co seu primeiro elemento á altura del, ou á esquerda se non cabe (`Anchor::Beside`), e leva despois do texto un chevrón de 4 × 8 píxeles a escala 100 %, nunha columna de 16 que o menú só deixa se algún elemento abre un submenú. Un elemento pode levar antes do texto un cadrado de 12 × 12 dunha cor (`Entry::swatch`), nunha columna de 20 que o menú só deixa se algún o ten; e un menú pode ter veciños, os menús que piden ← e → cando non abren nin pechan un submenú (`Neighbour` e `Menu::with_neighbours`). A disposición da barra trae á vista a etiqueta dun grupo, coma unha tab (`reveal_label`), para abrir debaixo dela o menú do grupo co teclado e editar nela o seu nome; e os atallos teñen unha acción nova, `group_menu`, con Ctrl+Maiús+G, que abre o menú dun grupo. Cun menú de meiga aberto, os botóns da xanela son tamén a área cliente, coma as partes libres da barra (`TitleBar::hit`): un clic neles só pecha o menú, e Windows 11 non abre os seus *snap layouts* enriba dun menú que os tape. Chegaron sete probas: seis en `ui/menu.rs`, coa disposición dos submenús, dos chevróns e dos cadrados, tamén á esquerda, máis arriba e a 150 %, os elementos que abren un submenú, que se resaltan pero non teñen acción, a negra e os cadrados, só nos elementos, e os veciños; e unha en `ui/tabbar.rs`, que trae á vista unha etiqueta á dereita da franxa. Outra proba de `ui/tabbar.rs` mira tamén `reveal_label`; unha de `shortcut.rs`, Ctrl+Maiús+G; e a de `ui/titlebar.rs` cun menú aberto, que agora se chama `with_a_menu_open_the_bar_and_its_buttons_are_for_meiga_but_not_the_edge`, os botóns da xanela: 496 en total, 489 na 6.2. Na 6.4, para o arrastre das tabs ([ADR 0047](../adr/0047-o-arrastre-das-tabs.md)), a disposición da barra arrastra unha tab pola súa fila (`drag`): a tab debúxase onde a leva o punteiro, sempre na franxa e, se está nun grupo, entre as tabs do seu grupo, e o seu oco, o sitio onde caería, vai ao sitio máis preto dela sen partir os grupos: unha tab sen grupo salta os grupos enteiros, e unha dun grupo só se move entre as súas tabs, despois da súa etiqueta; nun empate, o oco queda onde está, e os elementos do medio corren un sitio, sen animación. A disposición di que tab se arrastra (`dragged`), despois de que elemento caería (`drop_after`), contra que lado da franxa a empurra o punteiro, se a franxa esconde por ese lado sitios onde pode ir (`pushed`), e as tabs na orde da fila, coa arrastrada no seu oco (`tab_order`); volta a tab ao seu sitio (`cancel_drag`), ou déixaa no seu oco, cos índices novos das tabs (`drop_dragged`); e cada paso di só o que cambiou, con onde estaba e onde está a tab nunha área ou, se non se tocan, en dúas. Mentres tanto, a fila segue sendo a das tabs (`has_row`), a tab arrastrada vai co seu × onde a levou o punteiro, o seu oco non ten separadores, e para o rato a tab está no seu oco, sen ×; o arrastre segue cando cambian os anchos ou o desprazamento, e remata cunha fila nova. Cunha franxa pasada do final da fila, despois de pechar tabs co rato, traer á vista unha tab ou unha etiqueta e desprazar a franxa un elemento cara á primeira tab, coma cando a empurra unha tab arrastrada, desprázana agora só o que fai falta, e poden deixala pasada del (`scroll_within`): antes voltaba ao final, máis lonxe do necesario. `mouse.rs` ten o limiar do arrastre de Windows, `DragThreshold`, 4 × 4 píxeles por defecto, que o punteiro pasa ao ir máis alá del en calquera dos dous eixes (`passed`). Chegaron catorce probas: trece en `ui/tabbar.rs`, co sitio máis preto e os empates, onde se tocan os sitios debuxados da tab, os grupos, un deles pregado, a franxa e o punteiro que empurra a tab contra os seus lados, os anchos e a fila nova, a franxa pasada do final que trae á vista unha tab ou se despraza un elemento, cancelar, soltar e `moved`; e unha en `mouse.rs`, co limiar: 510 en total, 496 na 6.3. Na 6.5, para o arrastre cos grupos ([ADR 0048](../adr/0048-o-arrastre-cos-grupos.md)), a disposición da barra arrastra un bloque de sitios que van xuntos: unha tab, que vai a calquera sitio menos dentro dun grupo pregado que non sexa o seu, e entra nos grupos e sae deles coma en Chrome, entre dous elementos dun grupo ou, xusto despois da súa última tab, cando se inclina un cuarto do seu ancho cara a el, e segue nel mentres o seu bordo esquerdo non pasa o final do grupo, ata que o punteiro a quere máis alá do final da fila; a única tab dun grupo, coa súa etiqueta, coma en Chrome; ou un grupo enteiro, desde a súa etiqueta (`drag_group`), que nunca cae dentro doutro grupo. A disposición di que grupo arrastra o punteiro (`dragged_group`) e en que grupo caería a tab (`dragged_into`); leva a liña dun grupo ata onde se debuxa a tab que caería nel, e as etiquetas e os contadores, onde se debuxan; compara a fila coa das tabs, co que se arrastra onde estaba e a tab no seu grupo (`has_row`); e, ao cancelar, volta a tab ao seu grupo. A etiqueta dun grupo di se a barra o mostra pregado (`Item::Label`, con `collapsed`). O modelo move unha tab e métea no grupo que lle din, ou en ningún (`Window::move_tab_into`), e rexeita o que partiría un grupo (`SplitsGroup`) ou deixaría a tab separada das outras tabs do grupo (`Error::ApartFromGroup`); e o exemplo `tabs` ten a orde `place`, que o usa. Chegaron dez probas máis: seis en `model/tests.rs`, coa tab no bordo dun grupo, dentro e fóra del, entre dúas tabs dun grupo, separada das tabs dun grupo, a tab activa dun grupo pregado e os erros, e a proba ao chou dos grupos fai tamén ese cambio, con seis casos raros máis, 33; e catro máis en `ui/tabbar.rs`: oito novas, tres delas no sitio doutras tres da 6.4, que mudaron coas regras novas, e outra da 6.4, que se quitou; coas novas, o grupo onde cae unha tab, tamén ao final da fila, a tab activa dun grupo pregado, a única tab dun grupo, o grupo arrastrado pola súa etiqueta, a franxa que empurra un grupo e un grupo máis ancho ca a franxa. A proba de `ui/titlebar.rs` coa fila dos grupos di tamén se cada etiqueta está pregada: 520 en total, 510 na 6.4. Na 7.1, para o gardado da sesión ([ADR 0049](../adr/0049-o-gardado-da-sesion.md)), chegou o módulo `saved`: `Session`, o que garda meiga da súa xanela en `%LOCALAPPDATA%\meiga\session.toml`, onde está (`Placement`, coma a dá `GetWindowPlacement`), as súas tabs, na orde da barra, co que corre cada unha, o seu perfil ou a liña de comandos de meiga (`Program`), o seu nome, o seu cartafol, de Windows ou de Linux, coa súa distribución (`Folder`), e o seu grupo, os grupos e a tab activa; `to_toml`, o seu texto, que escribe meiga sen dependencias novas, cada texto entre as comiñas que precisa (`Quoted`); `parse`, que o le co `toml` de `config.toml` e o comproba todo: un arquivo con algo mal non vale enteiro, e dise o seu primeiro problema, onde queira que estea, ou, nun arquivo doutra versión, só o da versión, coa súa liña e a súa columna; e `Clock`, que di cando gardar, 2 s despois do primeiro cambio sen gardar, coma Chrome. `config.rs` comparte co lector da sesión a marca BOM, a frase de cada tipo de valor (`kind`) e a liña e a columna dun byte (`position`), que pasaron a ser `pub(crate)`, e `sort`, que ordena tamén os seus problemas. O `Launch` de cada tab leva o que escolleu o usuario (`program`), o seu perfil ou a liña de comandos de meiga, coma a deu, que gardan as súas copias, tamén noutro cartafol, e que a tab leva á sesión. E chegou o *benchmark* `saved`: o que custa gardar a sesión no fío da xanela, con 1 tab e con 30, e ler o arquivo. Chegaron vinte e tres probas: vinte e dúas en `saved/tests.rs`, unha delas con `proptest`, que fai 2 000 sesións ao chou e comproba que cada unha volta igual do seu texto, e as outras co exemplo do ADR, as comiñas, o que deixa TOML, cada problema dun arquivo, co seu sitio, tamén o primeiro cando outros veñen despois, e o reloxo; e unha en `profile.rs`, co que gardan as copias: 543 en total, 520 na 6.5. Na 7.2, para a restauración preguiceira da sesión ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md)), o modelo fai dunha vez a xanela dunha sesión restaurada (`Window::restore`), coas súas tabs, os seus grupos (`RestoredGroup`) e a súa tab activa, tamén nun grupo pregado, e refuga o que rompería as regras dunha xanela, con dous erros novos, `WrongGroup` e `GroupWithoutTabs`; `config.toml` ten a opción `session`, que apaga a sesión, a súa lectura e o seu gardado, con `session = false`; e o lector da sesión refuga un arquivo de máis de 1 MiB, coma o de `config.toml`, co mesmo `MAX_SIZE`. Chegaron cinco probas: tres en `model/tests.rs`, coa xanela feita dunha vez, a súa tab activa nun grupo pregado e o que refuga; unha en `config.rs`, coa opción `session`; e unha en `saved/tests.rs`, co límite de 1 MiB: 548 en total, 543 na 7.1. Na 7.3, para a recuperación ante erros ([ADR 0051](../adr/0051-a-recuperacion-ante-erros.md)), o arquivo da sesión ten versións: meiga escribe a 2 (`VERSION`) e le tamén a 1 (`OLDEST`), a das subfases 7.1 e 7.2, que pasa á 2 ao lela, sen as claves novas. A 2 garda os puntos por polgada do monitor da xanela (`Placement::dpi`, de 48 a 960), cos que o programa escala a xanela restaurada noutro monitor, e o persoal de Linux da shell dunha tab dun cartafol de Linux (`Tab::home`), que a tab restaurada mostra coma `~`; un arquivo da 1 non pode telos. `parse` di por que un arquivo non se restaura (`Unreadable`): o seu primeiro problema (`Broken`), ou, nun dunha versión despois da 2, que é dun meiga máis novo (`Newer`), sen mirar o resto, que ese meiga pode coñecer; e o lector le a versión antes ca as outras claves, porque as que pode ter o arquivo dependen dela. O *benchmark* `saved` garda nas súas sesións o `dpi` da xanela e o `home` das tabs de Ubuntu. Chegaron cinco probas, todas en `saved/tests.rs`, e quitouse unha, a doutra versión ca a 1, no seu sitio: as dun arquivo da versión 1, das claves da 2 nel, dunha versión despois da 2 e doutra antes da 1, e a do persoal de Linux; e as sesións ao chou da súa proba levan tamén os dous campos novos: 552 en total, 548 na 7.2. Na 8.1, para os emoji en cor e os grafemas ([ADR 0052](../adr/0052-os-grafemas-e-os-emoji-en-cor.md)), o texto vai por grafemas, coas celas que lles dá o ConPTY empaquetado, que meiga crea agora no seu modo de grafemas: chegou o módulo `grapheme`, coas regras e as táboas do Windows Terminal 1.25, de Unicode 16, copiadas en `grapheme/tables.rs`, coas que un grafema ocupa a suma dos anchos dos seus caracteres, co VS16 coma 2, como moito 2, e na consola polo menos unha cela (`Cluster`). O terminal escribe a saída coma a consola do ConPTY (`term::cluster`): un carácter xúntase co grafema da cela de antes do cursor, se as regras os xuntan, e se o grafema medra a dúas celas, escríbese outra vez coma un ancho, coas súas cores e os seus estilos; se non se xuntan, empeza outro grafema, coas celas do ConPTY, tamén onde `alacritty_terminal` mediría outras, cun substituto que este mide igual. Unha cela debuxa como moito 32 caracteres do seu grafema (`text::MAX_CLUSTER`), e garda eses e, despois deles, só os que o fan máis ancho, dous como moito, e o último, ou os dous últimos se son unha parella de indicadores rexionais, para que o grafema mida o que lle dá o ConPTY e se xunte co carácter seguinte coma nel (`grapheme::adds_width` e `Cluster::add`); ningún deles se debuxa. Para a maior parte do texto, o terminal sáltase as regras (`grapheme::joins_only_prepended` e `is_prepended`): un carácter da clase da maioría, coma as letras, as cifras, o CJK ou as liñas dos cadros, só se xunta cun grafema que remata nun carácter *prepend*, coma U+0600, e un grafema así empeza por un; despois de calquera outro, empeza un grafema sen mirar as regras, e un de ASCII imprimíbel vai directo a `alacritty_terminal`. E escribe a saída coma a consola do ConPTY, unha racha de caracteres imprimíbeis cada vez, entre dúas accións da saída e dentro de cada lectura (`term::cluster::Run`): o ASCII do principio dunha racha, ou da súa parte nunha fila, non mira a cela de antes, e unha racha que empeza despois da última columna empeza na fila seguinte, ou, sen *autowrap*, mira a cela de antes da última columna, e `?7h` quita o salto que deixaría pendente un carácter escrito nela, pero non o que devolven DECRC ou `?1049l`, coma o ConPTY; a pantalla alternativa empeza sen salto pendente e só coas cores do estilo do cursor; o DEL non ocupa ningunha cela, e remata a racha; o SUB é ␦, nunha racha súa; e cada carácter mapéase co xogo de caracteres activo antes de medilo, coma `─` dun `q` cos gráficos especiais de DEC, co xogo que segue o `Hooked` (SI, SO e `ESC c`), e que o cursor garda e devolve en cada pantalla, tamén en cada `?1049`, coma no ConPTY. O que mostra unha cela é agora un `Grapheme`: o carácter mesmo, ou o número dun grafema de varios na táboa do seu fío, que garda ata 4 096 (`MAX_CLUSTERS`), cos seus números nunha árbore B, e se baleira cando se enche, cunha xeración nova (`renew_clusters`); as pantallas lembran a xeración das súas celas, e `copy_damage` cópiaas todas outra vez cando cambia (`Screen::set_generation`), e a cabeceira do explorador lembra a súa (`Header::generation`). As celas levan tamén a cor dos seus subliñados (`Cell::underline`), a que lles dá o programa con `SGR 58`. E o texto da interface vai por grafemas de UAX #29, co ancho do terminal: `text::cells`, `width`, `offsets`, `fit` e `fit_end`; `text::elide`, que corta un texto nun número de grafemas, para o título dun grupo sen nome nos menús; e `ui::explorer::wrap`, que parte as liñas entre grafemas. Chegaron corenta e cinco probas, e quitáronse tres: dez en `grapheme.rs`, unha delas desde `7b0d29e` e dúas desde `e47c3ab`; vinte e catro en `term/tests.rs`, vinte dos grafemas, nove delas desde `eb8202f`, `4e1ded2`, `998c307`, `e47c3ab`, `da39c21` e `5584472`, unha da cor dos subliñados, dúas, desde `e568496` e `4528b3e`, da pantalla alternativa, que empeza sen salto pendente e só coas cores do estilo, e unha, desde `dde719a`, da principal que un cambio de tamaño deixou á parte, que devolve o seu salto; nove en `text.rs`, unha delas desde `aea1fb9`, cos números dos grafemas en cada xeración, e outra, a de `elide`, cos casos da que tiña `tabs.rs` de `meiga`, e quitáronse dúas, que cambiaron de nome e de casos cos grafemas; e dúas en `term/screen.rs`, e quitouse unha, igual: 594 en total, 552 na 7.3. No M4, o código non cambiou: o ConPTY empaquetado é o 1.25.261218001, coas mesmas táboas dos grafemas. Na 8.3, para os temas e a aparencia ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md)), chegou o módulo `theme`, coas cores do terminal e as da xanela arredor del: `Theme`, un tema, coa paleta do terminal, un acento, un degradado vertical (`Gradient`, que dá a cor de cada fila de píxeles) e as cores da xanela (`Ui`), da barra de tabs aos menús, ao panel do explorador, ás descricións emerxentes e á barra de desprazamento, que nos temas escuros saen do fondo, do texto, do acento e da paleta do terminal nun só sitio (`Ui::derive`), en pasos que deixan os textos principais polo menos a 4,5:1 do seu fondo; os catro temas, constantes: fraga, o tema por defecto, noite e queimada, escuros, cunha paleta pastel propia (`PASTEL`) e o cursor da cor do acento, e lousa, as cores de meiga de antes, escritas, coa paleta de *Campbell*; e `named`, o tema dun nome en calquera caixa. `color` xa non ten as cores de meiga, `FOREGROUND`, `BACKGROUND`, `SELECTION` e `Palette::MEIGA`, que son as de lousa, e a paleta por defecto é a de fraga, tamén a dun terminal e a dunha pantalla novos. `config` le unha táboa nova, `[appearance]` (`Appearance`): o tema, polo seu nome, se o fondo do terminal é o seu degradado, e a gamma do texto, de 1,0 a 2,2, e o seu contraste, de 0,0 a 1,0, cos de antes por defecto, 1,5 e 0,5; un nome que non é un tema, ou un número fóra do seu rango, é un problema coa súa liña, e queda o valor por defecto; e `Config`, que leva dous `f32`, xa non é `Eq`. Un acorde escríbese coma nos menús do Windows Terminal, «Ctrl+Shift+W» (`Display`), e `Shortcuts::chord_of` dá o primeiro que fai unha acción, o que mostran os menús e as descricións emerxentes. Os menús teñen as esquinas redondeadas, a 8 píxeles, e os seus resaltes, a 4, e `covers` di o que cobre un menú sen os cadrados das súas esquinas; e un elemento pode levar á súa dereita o acorde do seu atallo (`Entry::shortcut`), nunha columna a 24 píxeles polo menos do texto, que nunha xanela estreita cede o seu sitio primeiro. A disposición da barra de tabs dá os radios das esquinas de arriba das tabs, 6, dos resaltes dos seus botóns, 4, e dos glifos de maximizar e restaurar, 1,5 píxeles á escala da xanela, arredondados ao píxel. E chegou o módulo `ui::tooltip`, onde vai a descrición emerxente dun botón da barra: debaixo da barra, no medio do botón e dentro da xanela, co seu bordo, as súas esquinas a 4, coma as de WinUI 3, e 8 píxeles a cada lado do texto e 4 por riba e por debaixo. Chegaron dezaseis probas: seis en `theme.rs`, tres en `ui/menu.rs`, tres en `ui/tooltip.rs`, dúas en `config.rs` e dúas en `shortcut.rs`; `the_palette_has_the_256_colours_of_xterm`, en `color.rs`, e tres de `term/tests.rs` esperan as cores novas, e dúas de `ui/menu.rs` e dúas de `ui/tabbar.rs` miran tamén os radios das esquinas: 610 en total, 594 na 8.2. Na 8.4, para a configuración completa ([ADR 0055](../adr/0055-a-configuracion-completa.md)), que meiga rele cando a súa xanela recupera o foco, `config` le na raíz tres chaves novas, as dúas últimas cos nomes do Windows Terminal: `max_fps` (`MaxFps`), `"auto"`, 30 ou 60 fotogramas por segundo; `close_on_exit` (`CloseOnExit`), que tabs se pechan cando remata o seu programa, `"graceful"`, as do código 0, coma ata entón, `"always"` ou `"never"`; e `bell` (`Bell`), como avisa a campá dunha tab, `"none"`, `"audible"`, `"window"`, `"taskbar"`, o por defecto, `"all"` ou unha lista dos tres estilos. En `[appearance]`, le a familia da fonte (`font`), co seu sitio, para o problema dunha que non está instalada; o seu tamaño, un enteiro de 6 a 72 puntos (`size`, con `whole`); e se meiga debuxa os caracteres de caixa, de bloque e de Powerline (`builtin_glyphs`). E le os temas propios, na lista `[[themes]]`, que `theme` escolle polo seu nome, en calquera caixa, aínda que veñan despois de `[appearance]`, cos nomes das cores dos esquemas do Windows Terminal, desde `7418733` tamén os outros do maxenta, `magenta` e `brightMagenta`, en `"#rrggbb"` ou `"#rgb"` (`parse_color`), e dos que deixa fóra, cos seus problemas, un sen nome, sen fondo ou sen texto, que non é escuro ou co nome doutro; e os problemas dos valores que poden ser dun tipo ou doutro mostran o valor (`shown`). E ten o exemplo que crea «Open config.toml», `config.example.toml` (`EXAMPLE`), cada opción comentada co seu valor por defecto. O módulo `theme` fai un tema propio co que este non di coma nos temas de meiga (`Colors` e `Theme::own`), e atopa o sitio dunha cor polo seu nome (`color_index`, cos de `COLOR_NAMES` e os de `COLOR_ALIASES`), e o degradado dun fondo coma o de fraga desde o seu, cos mesmos pasos de ton, de luz e de saturación, coas contas de `colorsys` de Python (`gradient_of`), que dá outra vez os catro degradados de meiga; `luminance` e `is_dark` din se un tema é escuro; e `Theme` xa non leva o seu nome: `THEMES` garda os catro cos seus. `pacing::interval` dá o intervalo dos fotogramas de `max_fps`, no lugar de `auto_interval`; e `shortcut` ten unha acción nova, `open_config`, con Ctrl+Maiús+Coma, o atallo do Windows Terminal para o seu arquivo. Chegaron doce probas: seis en `config.rs`; cinco en `theme.rs`, unha delas desde `41f1c99`, polo que atopou `cargo mutants`, que compara `hls` e `from_hls` co `colorsys` de Python; e unha en `pacing.rs`; e dúas de `config.rs` miran tamén as chaves novas de `[appearance]`, dúas de `shortcut.rs`, a acción nova, e a de `auto` de `pacing.rs`, a función nova: 622 en total, 610 na 8.3.
 
-**Responsabilidade:** toda a lóxica que non depende de Windows: o modelo de xanelas, tabs e grupos; a fachada do terminal; a codificación do teclado e do rato, e, desde a subfase 2.6, os atallos de teclado; desde a 5.1, o modelo do explorador dos cartafoles, sen a súa lectura, que está en `meiga-win`, e, desde a 5.2, a disposición do seu panel; desde a 5.3, a busca difusa do seu filtro; desde a 5.4, o que pide e toma da busca por debaixo do seu cartafol, que percorre `meiga-win`; desde a 5.5, o que escribe meiga no *prompt* dunha shell, coas súas comiñas, cando o explorador a leva a un cartafol ou escribe unha ruta; desde a 5.6, as rutas de WSL, as de Linux dunha distribución coma as de Windows, e ao revés; desde a 7.1, a sesión gardada, o que garda meiga da súa xanela no `session.toml`, co seu texto, a súa lectura e cando se garda; desde a 8.1, os grafemas de Unicode e as celas de cada un, coma os mide o ConPTY, no terminal e no texto da interface; desde a 8.3, os temas, coas cores do terminal e as da xanela arredor del; e a configuración, que desde a subfase 2.5 son o `config.toml`, os perfís e o contorno dos programas, e desde a 8.3 tamén a aparencia. Sen `unsafe` e sen APIs de Windows: o rexistro, os arquivos e o contorno de meiga lenos `meiga-win` e o programa, e a este crate só lle chegan os seus datos. Ver [Arquitectura](../arquitectura.md#2-estrutura-do-código-un-workspace-con-catro-crates).
+**Responsabilidade:** toda a lóxica que non depende de Windows: o modelo de xanelas, tabs e grupos; a fachada do terminal; a codificación do teclado e do rato, e, desde a subfase 2.6, os atallos de teclado; desde a 5.1, o modelo do explorador dos cartafoles, sen a súa lectura, que está en `meiga-win`, e, desde a 5.2, a disposición do seu panel; desde a 5.3, a busca difusa do seu filtro; desde a 5.4, o que pide e toma da busca por debaixo do seu cartafol, que percorre `meiga-win`; desde a 5.5, o que escribe meiga no *prompt* dunha shell, coas súas comiñas, cando o explorador a leva a un cartafol ou escribe unha ruta; desde a 5.6, as rutas de WSL, as de Linux dunha distribución coma as de Windows, e ao revés; desde a 7.1, a sesión gardada, o que garda meiga da súa xanela no `session.toml`, co seu texto, a súa lectura e cando se garda; desde a 8.1, os grafemas de Unicode e as celas de cada un, coma os mide o ConPTY, no terminal e no texto da interface; desde a 8.3, os temas, coas cores do terminal e as da xanela arredor del, e, desde a 8.4, os temas propios do usuario; e a configuración, que desde a subfase 2.5 son o `config.toml`, os perfís e o contorno dos programas, desde a 8.3 tamén a aparencia, e desde a 8.4 tamén a fonte, os fotogramas, o fin dos programas, a campá e o exemplo de `config.toml`. Sen `unsafe` e sen APIs de Windows: o rexistro, os arquivos e o contorno de meiga lenos `meiga-win` e o programa, e a este crate só lle chegan os seus datos. Ver [Arquitectura](../arquitectura.md#2-estrutura-do-código-un-workspace-con-catro-crates).
 
 | Arquivo | Contido |
 |---|---|
 | [`Cargo.toml`](#cratesmeiga-corecargotoml) | O crate e as súas dependencias: `alacritty_terminal`, `memchr`, `toml`, `unicode-segmentation`, desde a 3.2, e `unicode-width`; e, desde a 4.1, `proptest`, só para as probas, e o *benchmark* do escáner; e, desde a 5.3, o do filtro do explorador; e, desde a 7.1, o do gardado da sesión. |
 | [`src/lib.rs`](#cratesmeiga-coresrclibrs) | A raíz do crate: os módulos. |
 | [`src/color.rs`](#cratesmeiga-coresrccolorrs) | `Rgb`, o tipo das cores, e `Palette`, as cores dun terminal: as 16 do esquema *Campbell*, as 256 do xterm e a da selección. Desde a 8.3, sen as cores de meiga, que son as de lousa, en `theme.rs`: a paleta por defecto é a do tema por defecto, fraga. |
-| [`src/theme.rs`](#cratesmeiga-coresrcthemers) | Desde a 8.3, os temas: `Theme`, a paleta do terminal, un acento, un degradado (`Gradient`) e as cores da xanela (`Ui`), que nos temas escuros saen das do terminal (`Ui::derive`); `PASTEL`, a paleta propia de fraga, noite e queimada; os catro temas, fraga, o por defecto, noite, queimada e lousa, as cores de meiga de antes; e `named`, o tema dun nome de `config.toml`. |
+| [`src/theme.rs`](#cratesmeiga-coresrcthemers) | Desde a 8.3, os temas: `Theme`, a paleta do terminal, un acento, un degradado (`Gradient`) e as cores da xanela (`Ui`), que nos temas escuros saen das do terminal (`Ui::derive`); `PASTEL`, a paleta propia de fraga, noite e queimada; os catro temas, fraga, o por defecto, noite, queimada e lousa, as cores de meiga de antes; e `named`, o tema dun nome de `config.toml`. Desde a 8.4, os temas propios: `Colors`, o que di un de `[[themes]]`, cos nomes das cores do Windows Terminal (`COLOR_NAMES` e, desde `7418733`, `COLOR_ALIASES`, con `color_index`), e `Theme::own`, que fai o que non di coma nos temas de meiga; `gradient_of`, o degradado dun fondo, coma o de fraga desde o seu; `luminance` e `is_dark`, se un tema é escuro; e `THEMES`, cada tema co seu nome, que `Theme` xa non leva. |
 | [`src/geometry.rs`](#cratesmeiga-coresrcgeometryrs) | `Point`, `Size` e `Rect`: posicións, tamaños e rectángulos en píxeles; `GridSize`, o tamaño da grella en celas; e `GridPoint`, unha cela da grella. |
 | [`src/damage.rs`](#cratesmeiga-coresrcdamagers) | `Damage`: as zonas da xanela que cambiaron desde o último fotograma. |
-| [`src/pacing.rs`](#cratesmeiga-coresrcpacingrs) | `FramePacer`: cando debuxar o seguinte fotograma. |
+| [`src/pacing.rs`](#cratesmeiga-coresrcpacingrs) | `FramePacer`: cando debuxar o seguinte fotograma. Desde a 8.4, `interval`, o intervalo entre fotogramas co `max_fps` de `config.toml`. |
 | [`src/grapheme.rs`](#cratesmeiga-coresrcgraphemers) | Desde a 8.1, os grafemas coma os mide o ConPTY empaquetado no seu modo de grafemas: `Cluster`, un grafema medido carácter a carácter, coas regras do Windows Terminal, e as celas que ocupa na consola, unha ou dúas; `width`, o ancho dun carácter; `cluster_width`, o dun grafema do texto da interface; `adds_width`, se un carácter fai máis ancho o grafema ao que se xunta; `joins_only_prepended`, `is_prepended` e `is_regional_indicator`, as clases das regras que mira o terminal; e o VS16 e o VS15. |
 | [`src/grapheme/tables.rs`](#cratesmeiga-coresrcgraphemetablesrs) | Desde a 8.1, as táboas do ConPTY, copiadas do Windows Terminal 1.25, de Unicode 16, 9 224 bytes: o ancho e a clase de cada carácter, nun *trie* de catro niveis, e as regras que xuntan dous caracteres nun grafema. |
 | [`src/text.rs`](#cratesmeiga-coresrctextrs) | `CellChar` e `cells`: o texto como celas dunha grella; e `fit`, as celas dun texto que caben nunhas columnas, cortado con «…»; e, desde a 5.3, `offsets`, o sitio no texto do carácter de cada cela; e, desde a 5.4, `fit_end`, as celas que caben desde o final, coa «…» na primeira. Desde a 8.1, todo por grafemas: `Grapheme`, o que mostra unha cela, un carácter ou o número dun grafema de varios na táboa do seu fío, que garda ata 4 096 e se baleira cando se enche; as celas de cada grafema, as que lle dá o terminal; o sitio do grafema de cada cela; e `elide`, un texto cortado nun número de grafemas, con «…». |
@@ -22,11 +22,12 @@
 | [`src/input.rs`](#cratesmeiga-coresrcinputrs) | `KeyEvent`, unha tecla que baixa ou sobe, coas súas teclas modificadoras, `ControlKeys`, que din tamén se o Ctrl e o Alt son os de AltGr; e `KeyEncoder`, que a converte no que le o programa: en win32-input-mode ou en VT. Os eventos de foco. Desde a 3.2, o campo de texto usa tamén `own_character`, que di se o carácter dunha tecla é seu, e, desde a 5.3, que é pública, o filtro do explorador. |
 | [`src/mouse.rs`](#cratesmeiga-coresrcmousers) | O rato: `cell_at`, a cela debaixo do punteiro; `Clicks`, que conta os clics seguidos; `WheelTurns`, que suma os xiros da roda en partes, e `WheelRows`, en filas do historial; `report`, os informes para os programas que piden o rato, en SGR, en UTF-8 ou no formato do primeiro xterm; e `arrow_keys`, a roda coma frechas. Desde a 6.4, `DragThreshold`, o limiar do arrastre de Windows, que o punteiro ten que pasar para arrastrar unha tab. |
 | [`src/paste.rs`](#cratesmeiga-coresrcpasters) | `Paste`: o texto que le o programa ao pegar, sen caracteres de control, cos fins de liña en CR e, se o pediu, entre as marcas do *bracketed paste*. |
-| [`src/config.rs`](#cratesmeiga-coresrcconfigrs) | `parse`: o arquivo de configuración, `config.toml`, lido sen serde, co perfil por defecto, desde a 4.2 se PowerShell carga a integración de meiga (`shell_integration`), desde a 4.3 se cmd recibe a súa, e desde a 4.4 se bash en WSL recibe a ruta do seu script, as entradas dos perfís e, desde a 2.6, os atallos de `[shortcuts]`, e, desde a 5.4, os cartafoles que salta a busca do explorador, de `[explorer]`; e `Problem`, cada cousa que ignora, coa súa liña e a súa columna. Desde a 7.1, comparte co lector da sesión gardada a marca BOM, a frase de cada tipo de valor, a liña e a columna, e a orde dos problemas. Desde a 7.2, `session`, se meiga restaura e garda a sesión, e o lector da sesión usa tamén o seu límite, `MAX_SIZE`. Desde a 8.3, `[appearance]`, a aparencia de meiga (`Appearance`): o tema, se o fondo do terminal é o seu degradado, e a gamma e o contraste do texto. |
+| [`src/config.rs`](#cratesmeiga-coresrcconfigrs) | `parse`: o arquivo de configuración, `config.toml`, lido sen serde, co perfil por defecto, desde a 4.2 se PowerShell carga a integración de meiga (`shell_integration`), desde a 4.3 se cmd recibe a súa, e desde a 4.4 se bash en WSL recibe a ruta do seu script, as entradas dos perfís e, desde a 2.6, os atallos de `[shortcuts]`, e, desde a 5.4, os cartafoles que salta a busca do explorador, de `[explorer]`; e `Problem`, cada cousa que ignora, coa súa liña e a súa columna. Desde a 7.1, comparte co lector da sesión gardada a marca BOM, a frase de cada tipo de valor, a liña e a columna, e a orde dos problemas. Desde a 7.2, `session`, se meiga restaura e garda a sesión, e o lector da sesión usa tamén o seu límite, `MAX_SIZE`. Desde a 8.3, `[appearance]`, a aparencia de meiga (`Appearance`): o tema, se o fondo do terminal é o seu degradado, e a gamma e o contraste do texto. Desde a 8.4, `max_fps` (`MaxFps`), e `close_on_exit` e `bell` (`CloseOnExit` e `Bell`), cos nomes do Windows Terminal; en `[appearance]`, a familia e o tamaño da fonte e `builtin_glyphs`; os temas propios de `[[themes]]`, coas súas cores; e `EXAMPLE`, o exemplo que crea «Open config.toml». |
+| [`src/config.example.toml`](#cratesmeiga-coresrcconfigexampletoml) | Desde a 8.4, o exemplo de `config.toml`, en inglés, que crea meiga se non hai ningún e se pide abrilo: cada opción co seu valor por defecto, comentada, e exemplos das outras. |
 | [`src/profile.rs`](#cratesmeiga-coresrcprofilers) | `Profiles`: os perfís do menú, as shells que atopa meiga co que cambia, oculta ou engade a configuración, e o perfil por defecto; e `Launch`, o que corre a sesión dunha tab: o nome, a liña de comandos e o cartafol, co `--cd` de WSL, e, desde a 4.2, os argumentos da integración de PowerShell, que `line` pon despois da liña de comandos; e, desde a 4.3, o `PROMPT` da integración de cmd, que a sesión pon no contorno do programa; e, desde a 4.5, o cartafol preferido, que a sesión tenta primeiro, e `in_folder`, o que corre a copia dunha tab no cartafol da súa shell, e `starts_in_linux_home`, se empeza no persoal de Linux; e, desde a 5.5, `at`, o que corre unha tab nova do explorador nun cartafol de Windows, co `--cd` de WSL; e, desde a 5.6, a distribución do bash da tab, coa que un `wsl.exe` só empeza nos cartafoles de Linux da súa, e unha tab nova de WSL recibe a ruta de Linux do cartafol, e `Refused`, por que unha tab nova non pode empezar nun cartafol. Desde a 7.1, o `Launch` leva tamén o que escolleu o usuario, o seu perfil ou a liña de comandos de meiga (`program`), que gardan as copias da tab e a sesión gardada. |
 | [`src/environment.rs`](#cratesmeiga-coresrcenvironmentrs) | `Environment`: as variábeis dun contorno, en UTF-16 coma as garda Windows, as `%NOME%` dun texto e o bloque para `CreateProcessW`; e `prepare`, o contorno dos programas das tabs, con `TERM_PROGRAM`, `COLORTERM` e o `WSLENV`; e, desde a 4.4, `share_bash_script`, a ruta do script de bash, `MEIGA_BASH`, que WSL traduce. |
 | [`src/sort.rs`](#cratesmeiga-coresrcsortrs) | `insertion_sort_by`: unha ordenación estábel, por inserción, para as listas curtas, máis pequena ca a da biblioteca estándar; e, desde a 5.1, `merge_sort_by`, outra, por mestura, tamén estábel, para as listas longas, coma as entradas dun cartafol, que non mestura as metades que xa están en orde. |
-| [`src/shortcut.rs`](#cratesmeiga-coresrcshortcutrs) | Os atallos de teclado: `Chord`, unha combinación, as teclas modificadoras e unha tecla, a dunha tecla que baixa ou a dun texto coma `ctrl+shift+t`; `Action`, o que fai un atallo, co seu nome no arquivo; e `Shortcuts`, os atallos de meiga cos do `config.toml` por riba, e a acción de cada combinación. Desde a 3.3, `rename_tab`, Ctrl+Maiús+R; desde a 5.2, `explorer`, Ctrl+Maiús+E; e, desde a 6.3, `group_menu`, Ctrl+Maiús+G. Desde a 8.3, unha combinación escríbese coma nos menús do Windows Terminal, «Ctrl+Shift+W» (`Display`), e `chord_of` dá o primeiro acorde dunha acción, o que mostran os menús. |
+| [`src/shortcut.rs`](#cratesmeiga-coresrcshortcutrs) | Os atallos de teclado: `Chord`, unha combinación, as teclas modificadoras e unha tecla, a dunha tecla que baixa ou a dun texto coma `ctrl+shift+t`; `Action`, o que fai un atallo, co seu nome no arquivo; e `Shortcuts`, os atallos de meiga cos do `config.toml` por riba, e a acción de cada combinación. Desde a 3.3, `rename_tab`, Ctrl+Maiús+R; desde a 5.2, `explorer`, Ctrl+Maiús+E; e, desde a 6.3, `group_menu`, Ctrl+Maiús+G. Desde a 8.3, unha combinación escríbese coma nos menús do Windows Terminal, «Ctrl+Shift+W» (`Display`), e `chord_of` dá o primeiro acorde dunha acción, o que mostran os menús. Desde a 8.4, `open_config`, Ctrl+Maiús+Coma, que abre `config.toml`. |
 | [`src/saved.rs`](#cratesmeiga-coresrcsavedrs) | Desde a 7.1, a sesión gardada, `session.toml`: `Session`, o que garda meiga da súa xanela, onde está (`Placement`), as súas tabs, co que corre cada unha (`Program`), o seu nome, o seu cartafol (`Folder`) e o seu grupo, os grupos e a tab activa; `to_toml`, o seu texto, cada texto entre as comiñas que precisa (`Quoted`); `parse`, a súa lectura, que o comproba todo, e refuga o arquivo enteiro co seu primeiro problema, e, desde a 7.2, tamén un de máis de 1 MiB; e `Clock`, cando gardar: 2 s despois do primeiro cambio sen gardar. Desde a 7.3, as versións do arquivo: escribe a 2 e le tamén a 1 (`VERSION` e `OLDEST`), cos puntos por polgada da xanela (`dpi`) e o persoal de Linux dunha tab (`home`), que a 1 non ten; e `Unreadable`, por que non se restaura un arquivo: o seu primeiro problema, ou que é dun meiga máis novo. |
 | [`src/saved/tests.rs`](#cratesmeiga-coresrcsavedtestsrs) | Desde a 7.1, as probas da sesión gardada, unha delas con `proptest`, que comproba que 2 000 sesións ao chou voltan iguais do seu texto. Desde a 7.3, tamén as das versións e as das claves novas. |
 | [`src/model/mod.rs`](#cratesmeiga-coresrcmodelmodrs) | O modelo das xanelas e as súas tabs: os identificadores, `TabId` e `WindowId`, que nunca se repiten, e os erros. Desde a 6.1, tamén o dos grupos, `GroupId`, e os erros dos grupos. Desde a 6.5, `ApartFromGroup`: unha tab que quedaría separada das outras tabs do grupo onde vai. Desde a 7.2, `WrongGroup` e `GroupWithoutTabs`, o que refuga a xanela feita dunha vez. |
@@ -206,7 +207,7 @@ impl Rgb {
 }
 ```
 
-Unha cor en RGB, con 8 bits (0–255) por canle: vermello (`r`), verde (`g`) e azul (`b`). Desde a subfase 1.2 úsase para todo o que se debuxa no *framebuffer*, desde a 1.3 tamén para as cores do texto, e desde a 1.6 para a paleta do terminal; desde a 8.3, para os temas, coas cores do terminal e as da xanela ([`theme.rs`](#cratesmeiga-coresrcthemers)); e na 8.4 servirá para as cores da configuración.
+Unha cor en RGB, con 8 bits (0–255) por canle: vermello (`r`), verde (`g`) e azul (`b`). Desde a subfase 1.2 úsase para todo o que se debuxa no *framebuffer*, desde a 1.3 tamén para as cores do texto, e desde a 1.6 para a paleta do terminal; desde a 8.3, para os temas, coas cores do terminal e as da xanela ([`theme.rs`](#cratesmeiga-coresrcthemers)); e, desde a 8.4, para as cores dos temas propios de `config.toml`, que o lector le dos seus textos, coma `"#0C0C0C"` ([`parse_color`](#os-temas-propios-do-arquivo-themes-own_theme-color-gradient-e-parse_color)).
 
 - Está en `meiga-core`, e non nun crate de Windows, porque unha cor non depende de Windows. Cada uso convértea ao seu formato: `meiga-render` convértea nun píxel do *framebuffer* (`0x00RRGGBB`) e, para as brochas de GDI, nun `COLORREF` (`0x00BBGGRR`); ver [Código › meiga-render](meiga-render.md#pixel).
 - `#[derive(…)]` fai que o compilador escriba automaticamente estas implementacións:
@@ -343,7 +344,7 @@ impl Default for Palette {
 
 ## `crates/meiga-core/src/theme.rs`
 
-Desde a subfase 8.3: **os temas de meiga**, as cores do terminal e as da xanela arredor del ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md); [Tecnoloxías › Os temas e a aparencia](../tecnoloxias.md#90-os-temas-e-a-aparencia)). Ata a 8.2, as cores estaban espalladas en cinco arquivos, catro deles co seu «ata a 8.3»: as do terminal, en [`color.rs`](#cratesmeiga-coresrccolorrs), coa paleta de meiga, `Palette::MEIGA`; e as da barra de tabs, dos menús, do panel do explorador e da barra de desprazamento, en constantes dos seus arquivos do programa. Desde a 8.3, un tema ten todas: a paleta do terminal, un acento, un degradado e as cores da xanela, que nos temas escuros saen das do terminal nun só sitio, [`Ui::derive`](#as-cores-da-xanela-ui-e-uiderive) (decisións 1 e 3). Hai catro: **fraga**, o tema por defecto, **noite**, **queimada** e **lousa**, as cores de meiga de antes (decisións 1, 2 e 9). `config.toml` escolle un na táboa `[appearance]` ([`Appearance`](#a-aparencia-appearance)), e o programa dálle a cada parte as súas cores: a paleta, aos terminais das tabs, e as da xanela, á barra, aos menús, ao panel do explorador, á barra de desprazamento e ás descricións emerxentes ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). Coma `color.rs`, non debuxa nada nin depende de Windows: só ten cores, todas constantes, que o compilador calcula mentres compila.
+Desde a subfase 8.3: **os temas de meiga**, as cores do terminal e as da xanela arredor del ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md); [Tecnoloxías › Os temas e a aparencia](../tecnoloxias.md#90-os-temas-e-a-aparencia)). Ata a 8.2, as cores estaban espalladas en cinco arquivos, catro deles co seu «ata a 8.3»: as do terminal, en [`color.rs`](#cratesmeiga-coresrccolorrs), coa paleta de meiga, `Palette::MEIGA`; e as da barra de tabs, dos menús, do panel do explorador e da barra de desprazamento, en constantes dos seus arquivos do programa. Desde a 8.3, un tema ten todas: a paleta do terminal, un acento, un degradado e as cores da xanela, que nos temas escuros saen das do terminal nun só sitio, [`Ui::derive`](#as-cores-da-xanela-ui-e-uiderive) (decisións 1 e 3). Hai catro: **fraga**, o tema por defecto, **noite**, **queimada** e **lousa**, as cores de meiga de antes (decisións 1, 2 e 9). `config.toml` escolle un na táboa `[appearance]` ([`Appearance`](#a-aparencia-appearance)), e o programa dálle a cada parte as súas cores: a paleta, aos terminais das tabs, e as da xanela, á barra, aos menús, ao panel do explorador, á barra de desprazamento e ás descricións emerxentes ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). Desde a 8.4, `config.toml` pode ter tamén **temas propios**, na lista `[[themes]]`, cos nomes das cores dos esquemas do Windows Terminal: un fondo escuro e o seu texto, e o que diga do resto; o que non di vén coma nos temas de meiga, e o seu degradado, do seu fondo ([`Theme::own`](#os-temas-propios-colors-color_names-e-themeown); [ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 9; [Tecnoloxías › A configuración en vivo](../tecnoloxias.md#91-a-configuración-en-vivo)). Por iso un tema xa non leva o seu nome: os dos catro van con eles en [`THEMES`](#themes-default-e-named), e os dos propios, no lector de `config.toml`. E o programa dálle outra vez as cores a cada parte cando rele un `config.toml` que cambiou, ao voltar á xanela. Coma `color.rs`, non debuxa nada nin depende de Windows: só ten cores. As dos catro temas son constantes, que o compilador calcula mentres compila; as dun tema propio, desde a 8.4, calcúlaas `Theme::own` mentres corre meiga, ao ler o arquivo.
 
 | Tema | Fondo | Texto | Acento | Degradado, de arriba abaixo | As 16 cores |
 |---|---|---|---|---|---|
@@ -370,11 +371,16 @@ Desde a subfase 8.3: **os temas de meiga**, as cores do terminal e as da xanela 
 //! with a blue one; `queimada`, of a dark indigo, with a lavender one; and
 //! `lousa`, the colours of meiga until subphase 8.3, with the palette of
 //! Windows Terminal. The first three share [`PASTEL`].
+//!
+//! And the own ones of the user, from `[[themes]]` in `config.toml` (ADR
+//! 0055): a dark background and its text, and whatever else of a scheme of
+//! Windows Terminal it says; the rest comes as in the themes of meiga
+//! ([`Theme::own`]).
 
 use crate::color::{CAMPBELL, Palette, Rgb};
 ```
 
-- **O comentario do módulo** (`//!`) di o mesmo ca o parágrafo de enriba, co modelo de tema do que sae ([Tecnoloxías › Os temas e a aparencia](../tecnoloxias.md#90-os-temas-e-a-aparencia)): as cores dun terminal, coma un esquema do Windows Terminal, as 16 con nome, o texto, o fondo, o cursor e a selección; un acento, coma nos temas do Warp, para o que destaca na xanela; e un degradado vertical, que ten o fondo do terminal no canto da súa cor cando o pide `config.toml`. Do Warp non colle a imaxe de fondo: o fondo é unha cor ou un degradado.
+- **O comentario do módulo** (`//!`) di o mesmo ca o parágrafo de enriba, co modelo de tema do que sae ([Tecnoloxías › Os temas e a aparencia](../tecnoloxias.md#90-os-temas-e-a-aparencia)): as cores dun terminal, coma un esquema do Windows Terminal, as 16 con nome, o texto, o fondo, o cursor e a selección; un acento, coma nos temas do Warp, para o que destaca na xanela; e un degradado vertical, que ten o fondo do terminal no canto da súa cor cando o pide `config.toml`. Do Warp non colle a imaxe de fondo: o fondo é unha cor ou un degradado. Desde a 8.4, o seu último parágrafo, co ADR 0055, di os temas propios de `[[themes]]`: un fondo escuro e o seu texto, e o que diga dun esquema do Windows Terminal; o resto, coma nos temas de meiga.
 - **`use`** trae de [`color.rs`](#cratesmeiga-coresrccolorrs) `Rgb`; `Palette`, coa que cada tema fai a súa paleta; e `CAMPBELL`, a de lousa.
 
 ### A paleta pastel: `PASTEL`
@@ -402,7 +408,7 @@ pub const PASTEL: [Rgb; 16] = [
 | Branco | `#dfe7e5` | `#ffffff` |
 
 - **Lexíbeis**: sobre os fondos deses tres temas, todas menos os dous negros, que os programas usan de fondo, teñen un contraste de polo menos 6:1, coma di o comentario; a que menos, o vermello sobre fraga, 6,26:1. Compróbao `the_text_of_every_theme_is_readable`. As de *Campbell*, sobre o fondo de meiga de antes, o de lousa, deixan o azul e o maxenta en 2,2:1, o vermello en 2,9:1 e o negro en 1,1:1, cando o texto quere 4,5:1 (WCAG): por iso só as leva lousa (ADR 0054, alternativas consideradas).
-- É pública: úsana `Theme::dark`, para os tres temas, e as probas.
+- É pública: úsana `Theme::dark`, para os tres temas, e as probas; e, desde a 8.4, [`Theme::own`](#os-temas-propios-colors-color_names-e-themeown), para as cores que non di un tema propio.
 
 ### O degradado: `Gradient` e `at`
 
@@ -438,7 +444,7 @@ impl Gradient {
 }
 ```
 
-- **`Gradient`**: un degradado vertical, coma di o seu comentario: a cor da súa fila de píxeles de arriba (`top`) e a da de abaixo (`bottom`). Cada tema ten o seu par, e o fondo do terminal é o degradado do tema cando `config.toml` o pide, con `gradient = true`; por defecto, é liso (decisión 4). É `Copy`: seis bytes.
+- **`Gradient`**: un degradado vertical, coma di o seu comentario: a cor da súa fila de píxeles de arriba (`top`) e a da de abaixo (`bottom`). Cada tema ten o seu par, e o fondo do terminal é o degradado do tema cando `config.toml` o pide, con `gradient = true`; por defecto, é liso (decisión 4). Desde a 8.4, un tema propio pode dicir o seu, coa chave `gradient` da súa entrada de `[[themes]]`, unha lista de dúas cores; se non, ten o que sae do seu fondo ([`gradient_of`](#o-degradado-dun-fondo-gradient_of-hls-e-from_hls)). É `Copy`: seis bytes.
 - **`at`**: a cor da fila `row` dun degradado de `rows` filas de píxeles, contadas desde 0, a de arriba, coma di o seu comentario: as do medio van en pasos iguais, tan preto coma deixan 8 bits por canle. Cada canle é unha media ponderada das dúas cores, coma en [`Rgb::mix`](#rgb), pero en `last` avos, e non en 255: `top × (last − row) + bottom × row`, entre `last`, sumando antes a metade de `last` para arredondar. A fila 0 é `top`, e a última, `rows − 1`, `bottom`. O resultado está entre as dúas cores, así que cabe nun byte, coma di o comentario.
 - **As filas despois da última** teñen a súa cor: `row` queda como moito en `last`. Así, unha fila de máis, ou a de `u32::MAX`, non sae do degradado. **Unha fila, ou ningunha**, dá `top`, sen dividir entre 0; dúas, `top` e `bottom`.
 - **As contas van en `u64`**: en `u32`, `255 × last` desbordaría nun degradado de máis de 16 millóns de filas, coma o de `u32::MAX` filas da súa proba. E van con `as` e cun `if`, e non con `u64::from` nin con `min`, que son métodos de traits: así `at` é unha `const fn`, coma `mix`.
@@ -486,7 +492,7 @@ pub struct Ui {
 | `hovered_text` | O título dunha tab baixo o punteiro, e o glifo dun botón. | O texto ao 15 % cara á barra | `#ccd5d3` |
 | `separator` | As liñas entre as tabs. | A barra ao 12 % cara ao texto | `#253635` |
 | `button_hovered` e `button_pressed` | Un botón da barra baixo o punteiro, e premido; o segundo, tamén a frecha dun botón que non pode desprazar as tabs. | A barra ao 10 % e ao 16 % cara ao texto | `#203231` e `#2e3f3e` |
-| `ended` e `bell` | Os indicadores dunha tab: que o seu programa rematou sen un fin limpo, e que tocou a campá. | O vermello e o amarelo da paleta, as cores 1 e 3 | `#ff8a7a` e `#f5e6a0` |
+| `ended` e `bell` | Os indicadores dunha tab: que o seu programa rematou sen pechala, e que tocou a campá. Ata `5f17cf3`, o comentario dicía «sen un fin limpo», que era o mesmo ata a 8.3: desde a 8.4, con `close_on_exit = "never"`, tamén un programa que remata limpo deixa a súa tab. | O vermello e o amarelo da paleta, as cores 1 e 3 | `#ff8a7a` e `#f5e6a0` |
 | `surface` | A superficie: os menús, o panel do explorador e as descricións emerxentes, detrás do seu texto. | O fondo ao 5 % cara ao texto | `#1a3937` |
 | `border` | Os seus bordos. | O fondo ao 16 % cara ao texto | `#334f4d` |
 | `highlight` | A cor do resalte dun elemento dun menú ou do explorador: baixo o punteiro, ou o que resaltan as teclas. | O fondo ao 10 % cara ao texto | `#264341` |
@@ -539,18 +545,17 @@ pub const fn derive(background: Rgb, foreground: Rgb, accent: Rgb, colors: &[Rgb
 }
 ```
 
-- **`derive`** dá as cores da xanela dun tema escuro, cuxo terminal ten o texto `foreground` sobre `background`, as 16 cores `colors` e o acento `accent`, coma di o seu comentario: a barra, máis escura ca o terminal, e os menús, máis claros, os dous cara ao texto en pasos que deixan os textos principais lexíbeis, polo menos a 4,5:1 do seu fondo (decisión 3): os títulos, os elementos e os atallos dos menús e a entrada escollida, e as iconas dos arquivos sobre o panel; algúns textos do explorador, o tenue e as letras que casan, quedan por baixo nalgunhas filas, coma coas cores de antes ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), consecuencias). Os indicadores e os cartafoles collen o vermello e o amarelo da paleta, e as letras que casan cun filtro, o acento. As regras, as da táboa de enriba.
+- **`derive`** dá as cores da xanela dun tema escuro, cuxo terminal ten o texto `foreground` sobre `background`, as 16 cores `colors` e o acento `accent`, coma di o seu comentario: a barra, máis escura ca o terminal, e os menús, máis claros, os dous cara ao texto en pasos que deixan os textos principais lexíbeis, polo menos a 4,5:1 do seu fondo (decisión 3): os títulos, os elementos e os atallos dos menús e a entrada escollida, e as iconas dos arquivos sobre o panel; algúns textos do explorador, o tenue e as letras que casan, quedan por baixo nalgunhas filas, coma coas cores de antes ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), consecuencias). Os indicadores e os cartafoles collen o vermello e o amarelo da paleta, e as letras que casan cun filtro, o acento. As regras, as da táboa de enriba. Desde a 8.4, dá tamén as dun tema propio, coas súas 16 cores e o seu acento ([`Theme::own`](#os-temas-propios-colors-color_names-e-themeown)), que por iso ten que ser escuro ([`is_dark`](#escuro-ou-claro-luminance-e-is_dark)).
 - **As cantidades van en 255 avos**, coma di o comentario, as de [`Rgb::mix`](#rgb): 102 é o 40 %, 153 o 60 %, 97 o 38 %, 38 o 15 %, 31 o 12 %, 26 o 10 %, 41 o 16 %, 13 o 5 %, 36 o 14 %, 89 o 35 %, 64 o 25 % e 128 o 50 %. `mix` arredonda cada canle ao enteiro máis próximo: `(a × (255 − t) + b × t + 127) / 255`.
 - **As cores que se repiten** van en variábeis: a barra, da que saen a tab baixo o punteiro, o texto das tabs, os separadores e os botóns; a superficie, da que saen o texto desactivado e o dos atallos; o texto das tabs, que é tamén o dos arquivos; o resalte, que é tamén o das liñas; e o bordo, que é tamén o da entrada premida.
 - **O texto dos atallos vai ao 35 % cara á superficie**, decidido despois do código (decisión 12): ao 45 % do esbozo, sobre o resalte, non chegaba a 4,5:1 en fraga (3,91), en queimada (4,45) nin en lousa (3,58), e en lousa tampouco sobre o menú (4,40). Ao 35 %, sobre o menú, fraga dá 5,74, noite 7,08, queimada 6,62 e lousa 5,64; e sobre o resalte, 4,93, 6,10, 5,75 e 4,58.
-- **`const fn`**: só chama `mix`, que tamén o é, e le `colors[1]` e `colors[3]`, o que tamén vale nunha `const fn`. Así as cores da xanela de fraga, noite e queimada son constantes, coma as súas paletas ([`Theme::dark`](#un-tema-theme-e-themedark)). `colors` vai prestado, `&[Rgb; 16]`: a paleta enteira, da que só usa dúas cores.
+- **`const fn`**: só chama `mix`, que tamén o é, e le `colors[1]` e `colors[3]`, o que tamén vale nunha `const fn`. Así as cores da xanela de fraga, noite e queimada son constantes, coma as súas paletas ([`Theme::dark`](#un-tema-theme-e-themedark)); desde a 8.4, `Theme::own` chámaa mentres corre meiga, coas cores dun tema propio. `colors` vai prestado, `&[Rgb; 16]`: a paleta enteira, da que só usa dúas cores.
 
 ### Un tema: `Theme` e `Theme::dark`
 
 ```rust
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Theme {
-    pub name: &'static str,
     pub palette: Palette,
     pub accent: Rgb,
     pub gradient: Gradient,
@@ -562,24 +567,17 @@ pub struct Theme {
 
 | Campo | Que é |
 |---|---|
-| `name` | O seu nome en `config.toml`: `fraga`, `noite`, `queimada` ou `lousa`. |
 | `palette` | As cores do terminal, que os seus programas poden cambiar: as 16 con nome, o texto, o fondo, o cursor e a selección ([A paleta](#a-paleta-o-tema-e-os-cambios-do-programa)). |
 | `accent` | O que destaca na xanela: as letras que casan co filtro do explorador e, nos temas que non lle dan outra cor ao cursor, o cursor. |
 | `gradient` | O fondo do terminal, cando é un degradado. |
 | `ui` | As cores da xanela arredor do terminal. |
 
-- Deriva `Clone`, `Debug`, `PartialEq` e `Eq`, e non `Copy`, coma a `Palette` que leva: o programa usa os temas por referencia, `&'static Theme` ([`Appearance`](#a-aparencia-appearance)), sen copialos.
+- **Sen nome**, desde a 8.4. Ata a 8.3, o primeiro campo era `name`, o seu nome en `config.toml`, un `&'static str`: `fraga`, `noite`, `queimada` ou `lousa`. Un tema propio non ten un nome `'static`, senón o texto que di o seu arquivo, e un nome non é unha cor: os dos catro temas van con eles en [`THEMES`](#themes-default-e-named), e os dos propios, nunha lista do lector de `config.toml` ([`themes`](#os-temas-propios-do-arquivo-themes-own_theme-color-gradient-e-parse_color)).
+- Deriva `Clone`, `Debug`, `PartialEq` e `Eq`, e non `Copy`, coma a `Palette` que leva. Ata a 8.3, o programa usaba os temas por referencia, `&'static Theme`, sen copialos; desde a 8.4, a aparencia leva o seu tema ([`Appearance`](#a-aparencia-appearance)): un propio, ou unha copia dun dos catro, que fai o lector ao ler o arquivo.
 
 ```rust
-const fn dark(
-    name: &'static str,
-    background: Rgb,
-    foreground: Rgb,
-    accent: Rgb,
-    gradient: Gradient,
-) -> Self {
+const fn dark(background: Rgb, foreground: Rgb, accent: Rgb, gradient: Gradient) -> Self {
     Self {
-        name,
         palette: Palette::new(
             PASTEL,
             foreground,
@@ -594,13 +592,266 @@ const fn dark(
 }
 ```
 
-**`dark`**, privada: un tema escuro de texto `foreground` sobre `background`, co acento `accent`, a paleta pastel e o degradado `gradient`, coma di o seu comentario. O cursor ten a cor do acento, coma nos temas do Warp; e a selección vai a un quinto do camiño desde o fondo ata o texto (51 de 255, o 20 %), co texto na súa cor, coma a de sempre ([ADR 0015](../adr/0015-o-rato-a-seleccion-e-o-portapapeis.md)). As cores da xanela, con [`derive`](#as-cores-da-xanela-ui-e-uiderive). É `const fn`, coma `Palette::new` e `derive`: fraga, noite e queimada son constantes.
+**`dark`**, privada: un tema escuro de texto `foreground` sobre `background`, co acento `accent`, a paleta pastel e o degradado `gradient`, coma di o seu comentario. O cursor ten a cor do acento, coma nos temas do Warp; e a selección vai a un quinto do camiño desde o fondo ata o texto (51 de 255, o 20 %), co texto na súa cor, coma a de sempre ([ADR 0015](../adr/0015-o-rato-a-seleccion-e-o-portapapeis.md)). As cores da xanela, con [`derive`](#as-cores-da-xanela-ui-e-uiderive). É `const fn`, coma `Palette::new` e `derive`: fraga, noite e queimada son constantes. Desde a 8.4 non recibe o nome, que era o seu primeiro argumento, e `rustfmt` escribe a súa firma nunha liña.
+
+### Os temas propios: `Colors`, `COLOR_NAMES` e `Theme::own`
+
+Desde a subfase 8.4: **os temas propios** do usuario, que `config.toml` escribe na lista `[[themes]]`, cos nomes das cores dos esquemas do Windows Terminal, para que se poida copiar un deles ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 9; [`themes`](#os-temas-propios-do-arquivo-themes-own_theme-color-gradient-e-parse_color)). Un tema propio só ten que dicir o seu fondo e o seu texto; o que non di vén coma nos temas escuros de meiga.
+
+```rust
+pub const COLOR_NAMES: [&str; 16] = [
+    "black",
+    "red",
+    "green",
+    "yellow",
+    "blue",
+    "purple",
+    "cyan",
+    "white",
+    "brightBlack",
+    "brightRed",
+    "brightGreen",
+    "brightYellow",
+    "brightBlue",
+    "brightPurple",
+    "brightCyan",
+    "brightWhite",
+];
+
+const BLUE: usize = 4;
+
+pub const COLOR_ALIASES: [(&str, usize); 2] = [("magenta", 5), ("brightMagenta", 13)];
+
+pub fn color_index(name: &str) -> Option<usize> {
+    COLOR_NAMES
+        .iter()
+        .position(|&color| color == name)
+        .or_else(|| {
+            COLOR_ALIASES
+                .iter()
+                .find(|&&(alias, _)| alias == name)
+                .map(|&(_, index)| index)
+        })
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Colors {
+    pub background: Rgb,
+    pub foreground: Rgb,
+    pub cursor: Option<Rgb>,
+    pub selection: Option<Rgb>,
+    pub accent: Option<Rgb>,
+    pub named: [Option<Rgb>; 16],
+    pub gradient: Option<Gradient>,
+}
+
+impl Colors {
+    pub const fn new(background: Rgb, foreground: Rgb) -> Self {
+        Self {
+            background,
+            foreground,
+            cursor: None,
+            selection: None,
+            accent: None,
+            named: [None; 16],
+            gradient: None,
+        }
+    }
+}
+```
+
+- **`COLOR_NAMES`**: os nomes das 16 cores dun tema de `config.toml`, na súa orde, coma di o seu comentario: os dos esquemas do Windows Terminal, para que se poida copiar un deles. Van na orde da paleta, coma [`CAMPBELL`](#palette) e [`PASTEL`](#a-paleta-pastel-pastel): o sitio dun nome é o número da súa cor. O maxenta chámase `purple`, e as brillantes levan `bright` diante, cunha maiúscula no medio, coma no Windows Terminal; desde `7418733`, o maxenta pode chamarse tamén `magenta`, e o brillante, `brightMagenta` ([`COLOR_ALIASES`](#os-temas-propios-colors-color_names-e-themeown)). É pública: o lector de `config.toml` busca neles as chaves dun tema propio, desde `7418733` a través de `color_index`.
+- **`BLUE`**, privada: onde está o azul entre as 16, coma di o seu comentario, o sitio 4. É o acento dun tema propio que non di outro.
+- **`COLOR_ALIASES`**, desde `7418733`, polo que atopou a documentación: os outros nomes de dúas das 16 cores, coma di o seu comentario, `magenta` para `purple` e `brightMagenta` para `brightPurple`, cos seus sitios, 5 e 13, que tamén len os esquemas do Windows Terminal ([microsoft/terminal#11456](https://github.com/microsoft/terminal/issues/11456)). Así se pode copiar tal cal un esquema que os use.
+- **`color_index`**, desde `7418733`: onde está entre as 16 a cor de `name`, coma di o seu comentario: polo seu nome de `COLOR_NAMES`, co seu sitio (`position`), ou, se non é un deles (`or_else`), polo outro de `COLOR_ALIASES`. Os nomes distinguen maiúsculas, coma as chaves de TOML. É pública: úsaa o lector de `config.toml` ([`own_theme`](#os-temas-propios-do-arquivo-themes-own_theme-color-gradient-e-parse_color)).
+- **`Colors`**: o que di un tema propio das súas cores, desde a súa entrada de `[[themes]]`, coma di o seu comentario: o fondo e o texto, que sempre di, e os outros, cada un nun `Option`, se os di:
+
+| Campo | Chave de `[[themes]]` | Se non a di |
+|---|---|---|
+| `background` e `foreground` | `background` e `foreground` | Non hai tema: o lector déixao fóra, cun problema. |
+| `cursor` | `cursorColor` | O acento. |
+| `selection` | `selectionBackground` | O fondo, a un quinto do camiño cara ao texto. |
+| `accent` | `accent`, de meiga: o Windows Terminal non a ten | O azul da paleta, `blue`. |
+| `named` | As 16 de `COLOR_NAMES` e, desde `7418733`, `magenta` e `brightMagenta`, de `COLOR_ALIASES` | A de `PASTEL` no seu sitio. |
+| `gradient` | `gradient`, de meiga: unha lista de dúas cores, a de arriba e a de abaixo | O que sae do fondo ([`gradient_of`](#o-degradado-dun-fondo-gradient_of-hls-e-from_hls)). |
+
+- É `Copy`, coma as cores e o degradado que leva; e `PartialEq` e `Eq`, coma eles.
+- Os comentarios de `cursor` e de `selection` din a súa chave, `cursorColor` e `selectionBackground`, desde `41f1c99`: ata entón, o de `cursor` dicía tamén as outras dúas, `selectionBackground` e `accent`, e o de `selection` non dicía nada. Atopouse ao documentalo.
+- **`Colors::new`**: un tema de texto `foreground` sobre `background` que non di nada máis, coma di o seu comentario. É `const fn`. O lector de `config.toml` empeza por el, e enche os outros campos coas chaves que atopa; as probas fan con el os seus temas, cos outros campos por riba (`..Colors::new(…)`).
+
+```rust
+pub fn own(colors: &Colors) -> Self {
+    let (background, foreground) = (colors.background, colors.foreground);
+    let mut named = PASTEL;
+    for (color, own) in named.iter_mut().zip(colors.named) {
+        if let Some(own) = own {
+            *color = own;
+        }
+    }
+    let accent = colors.accent.unwrap_or(named[BLUE]);
+    Self {
+        palette: Palette::new(
+            named,
+            foreground,
+            background,
+            colors.cursor.unwrap_or(accent),
+            colors
+                .selection
+                .unwrap_or_else(|| background.mix(foreground, 51)),
+        ),
+        accent,
+        gradient: colors.gradient.unwrap_or_else(|| gradient_of(background)),
+        ui: Ui::derive(background, foreground, accent, &named),
+    }
+}
+```
+
+**`Theme::own`**: un tema propio do usuario, con `colors`, coma di o seu comentario: o que non di vén coma nos temas escuros de meiga, os de [`dark`](#un-tema-theme-e-themedark).
+
+1. **As 16 cores**: as de `PASTEL`, coas que di o tema por riba, cada unha no seu sitio. `zip` percorre á vez as da paleta, mutábeis (`iter_mut`), e as do tema, que `colors.named` dá por valor: un *array* de `Option<Rgb>` é `Copy`.
+2. **O acento**: o que di o tema ou, se non, o azul da paleta que acaba de facer, `named[BLUE]`: o seu, se di `blue`, ou o de `PASTEL`, `#8fc4ff`.
+3. **A paleta**, coma en `dark`: as 16 cores, o texto e o fondo; o cursor, o que di o tema ou o acento; e a selección, a que di ou o fondo a un quinto do camiño cara ao texto (51 de 255), co texto na súa cor.
+4. **O degradado**: o que di o tema ou, se non, o que sae do seu fondo, coma os dos temas de meiga desde os seus ([`gradient_of`](#o-degradado-dun-fondo-gradient_of-hls-e-from_hls)).
+5. **As cores da xanela**, de [`Ui::derive`](#as-cores-da-xanela-ui-e-uiderive), coas do tema: os indicadores dunha tab e os cartafoles do explorador collen o seu vermello e o seu amarelo, e as letras que casan co filtro, o seu acento. `derive` é para os temas escuros, coma di o comentario: o lector de `config.toml` refuga un tema propio que non o é ([`is_dark`](#escuro-ou-claro-luminance-e-is_dark)).
+
+- **Non é `const fn`**: usa iteradores e *closures*, e `gradient_of` fai contas con `f64`. Non lle fai falta: un tema propio faise ao ler `config.toml`, mentres corre meiga, e non mentres compila.
+- `unwrap_or_else` só calcula a selección e o degradado se o tema non os di; o acento e o cursor van con `unwrap_or`, porque o valor de reserva xa está feito.
+- Úsano o lector de `config.toml`, con cada entrada de `[[themes]]` que está ben ([`themes`](#os-temas-propios-do-arquivo-themes-own_theme-color-gradient-e-parse_color)), e as probas.
+
+### O degradado dun fondo: `gradient_of`, `hls` e `from_hls`
+
+Desde a subfase 8.4: o degradado dun tema propio que non di o seu, coma os dos temas de meiga ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 9). Os de noite, queimada e lousa saíron na 8.3 do de fraga, cos mesmos desprazamentos de ton, de luz e de saturación desde o seu fondo ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 4): estas funcións fan o mesmo, con calquera fondo.
+
+```rust
+pub fn gradient_of(background: Rgb) -> Gradient {
+    let base = hls(FRAGA.palette.background);
+    let (hue, lightness, saturation) = hls(background);
+    let step = |color: Rgb| {
+        let (h, l, s) = hls(color);
+        from_hls(
+            hue + h - base.0,
+            (lightness + l - base.1).clamp(0.0, 1.0),
+            (saturation + s - base.2).clamp(0.0, 1.0),
+        )
+    };
+    Gradient {
+        top: step(FRAGA.gradient.top),
+        bottom: step(FRAGA.gradient.bottom),
+    }
+}
+```
+
+**`gradient_of`**: o degradado dun tema de fondo `background`, máis claro arriba e máis escuro abaixo, coma o de fraga desde o seu fondo, polos mesmos pasos de ton, de luz e de saturación, coma di o seu comentario, que lembra que así saíron os de noite, queimada e lousa.
+
+1. **Os pasos de fraga.** `base` é o ton, a luz e a saturación do fondo de fraga; e `hue`, `lightness` e `saturation`, os do fondo novo. Para cada cor do degradado de fraga, `step` toma o que se afasta do fondo de fraga en cada un dos tres, e súmao aos do fondo novo: `hue + h − base.0`, e igual coa luz e coa saturación.
+2. **Dentro dos límites.** A luz e a saturación quedan entre 0 e 1 (`clamp`): un fondo negro non ten nada máis escuro, e o seu degradado remata abaixo en negro; un branco, arriba en branco, coma comproba a proba. O ton dá a volta ao círculo: `from_hls` só mira a súa parte entre 0 e 1.
+3. **As dúas cores**: a de arriba, desde `FRAGA.gradient.top`, e a de abaixo, desde `FRAGA.gradient.bottom`.
+
+- Co fondo de fraga, os pasos van desde el mesmo, e `step` dá as súas dúas cores de volta, se `hls` e `from_hls` van e voltan sen perder nada; cos dos outros tres, os seus degradados da 8.3. A proba compróbao cos catro.
+- É pública: úsana `Theme::own` e as probas.
+
+```rust
+fn hls(color: Rgb) -> (f64, f64, f64) {
+    let [r, g, b] = [color.r, color.g, color.b].map(|value| f64::from(value) / 255.0);
+    let (max, min) = (r.max(g).max(b), r.min(g).min(b));
+    let lightness = (max + min) / 2.0;
+    if max == min {
+        return (0.0, lightness, 0.0);
+    }
+    let range = max - min;
+    let saturation = if lightness <= 0.5 {
+        range / (max + min)
+    } else {
+        range / (2.0 - max - min)
+    };
+    let [rc, gc, bc] = [r, g, b].map(|value| (max - value) / range);
+    let hue = if r == max {
+        bc - gc
+    } else if g == max {
+        2.0 + rc - bc
+    } else {
+        4.0 + gc - rc
+    };
+    ((hue / 6.0).rem_euclid(1.0), lightness, saturation)
+}
+```
+
+**`hls`**, privada: o ton, a luz e a saturación de `color`, de 0 a 1, coma os dá `colorsys.rgb_to_hls` de Python, coma di o seu comentario, coas súas mesmas contas.
+
+- **As canles**, de 0 a 1: cada byte entre 255, con `f64::from`, que non perde nada.
+- **A luz**: a media da canle máis alta e da máis baixa. **Un gris**, coas tres iguais, non ten ton nin saturación: (0, a súa luz, 0).
+- **A saturación**: a distancia entre a canle máis alta e a máis baixa, entre a súa suma ou, nas cores claras, entre o que lle falta á súa suma para 2.
+- **O ton**, en sextos do círculo: a canle máis alta di onde está a cor, o vermello arredor de 0, o verde de 2 e o azul de 4, e as outras dúas, canto se move cara a un lado ou ao outro. `rem_euclid(1.0)` déixao entre 0 e 1, coma o `%` dos números decimais de Python, que tamén dá un resto positivo: un ton de −0,1 é 0,9.
+
+```rust
+fn from_hls(hue: f64, lightness: f64, saturation: f64) -> Rgb {
+    let byte = |value: f64| (value * 255.0).round().clamp(0.0, 255.0) as u8;
+    if saturation == 0.0 {
+        let grey = byte(lightness);
+        return Rgb::new(grey, grey, grey);
+    }
+    let high = if lightness <= 0.5 {
+        lightness * (1.0 + saturation)
+    } else {
+        lightness + saturation - lightness * saturation
+    };
+    let low = 2.0 * lightness - high;
+    let channel = |hue: f64| {
+        let hue = hue.rem_euclid(1.0);
+        if hue < 1.0 / 6.0 {
+            low + (high - low) * hue * 6.0
+        } else if hue < 0.5 {
+            high
+        } else if hue < 2.0 / 3.0 {
+            low + (high - low) * (2.0 / 3.0 - hue) * 6.0
+        } else {
+            low
+        }
+    };
+    Rgb::new(
+        byte(channel(hue + 1.0 / 3.0)),
+        byte(channel(hue)),
+        byte(channel(hue - 1.0 / 3.0)),
+    )
+}
+```
+
+**`from_hls`**, privada: a cor dun ton, unha luz e unha saturación, coma a dá `colorsys.hls_to_rgb` de Python, arredondada a 8 bits, coma di o seu comentario.
+
+- **Sen saturación**, un gris da súa luz.
+- **`high` e `low`**: a canle máis alta e a máis baixa da cor, desde a súa luz e a súa saturación, coas contas de `hls` ao revés.
+- **`channel`**, coma `_v` de `colorsys`: o valor dunha canle polo ton desde ela, no círculo. É a máis alta durante un terzo do círculo, de 1/6 a 1/2, e a máis baixa durante outro, de 2/3 a 1; entre eles, sobe e baixa en liña recta. O vermello mira o ton máis 1/3; o verde, o ton; e o azul, o ton menos 1/3: así, cun ton de 0, o vermello é a máis alta.
+- **`byte`**: a canle en 8 bits, arredondada ao enteiro máis próximo (`round`) e entre 0 e 255 (`clamp`) antes do `as u8`, que xa deixaría un valor de fóra no seu extremo, pero o `clamp` dío no código.
+- **Compróbaas**, desde `41f1c99`, polo que atopou `cargo mutants`, `the_hue_the_lightness_and_the_saturation_are_the_ones_of_python`, fronte ao `colorsys` de Python: as cores dos degradados de meiga non pasan por todas as súas ramas, porque ningunha ten o vermello coma a canle máis alta nin é clara.
+
+### Escuro ou claro: `luminance` e `is_dark`
+
+```rust
+pub fn luminance(color: Rgb) -> f64 {
+    let linear = |value: u8| {
+        let value = f64::from(value) / 255.0;
+        if value <= 0.040_45 {
+            value / 12.92
+        } else {
+            ((value + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    0.2126 * linear(color.r) + 0.7152 * linear(color.g) + 0.0722 * linear(color.b)
+}
+
+pub fn is_dark(background: Rgb, foreground: Rgb) -> bool {
+    luminance(background) < luminance(foreground)
+}
+```
+
+- **`luminance`**, desde a 8.4: canto de clara se ve unha cor, coma a miden as pautas de accesibilidade do contido web (WCAG), de 0, o negro, a 1, o branco, coma di o seu comentario: a luminancia relativa, coas canles en lineal, coa curva de sRGB (`linear`), e sumadas cos seus pesos, 0,2126, 0,7152 e 0,0722, que fan o verde case dez veces máis claro ca o azul ([Tecnoloxías › Os temas e a aparencia](../tecnoloxias.md#90-os-temas-e-a-aparencia)). Ata a 8.3 só a tiñan as probas, dentro de `contrast`; desde a 8.4 é pública, para `is_dark`, e as probas usan esta. O seu tramo lineal, o dos valores máis escuros dunha canle, compróbao a súa proba desde `41f1c99`, polo que atopou `cargo mutants`.
+- **`is_dark`**, desde a 8.4: se un tema de texto `foreground` sobre `background` é escuro, coma di o seu comentario: o seu fondo é máis escuro ca o seu texto, coma necesitan as cores da xanela que deriva meiga ([`Ui::derive`](#as-cores-da-xanela-ui-e-uiderive)), coa barra máis escura ca o fondo e os menús máis claros, cara ao texto. Cun fondo e un texto igual de claros, non o é. O lector de `config.toml` refuga cun problema un tema propio que non é escuro: só hai temas escuros ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 9; [`own_theme`](#os-temas-propios-do-arquivo-themes-own_theme-color-gradient-e-parse_color)).
+- **Mira a luminancia**, e non os valores das canles: un fondo azul puro, `#0000ff`, é escuro cun texto verde puro, `#00ff00`, coma comproba a proba.
 
 ### Os catro temas: `FRAGA`, `NOITE`, `QUEIMADA` e `LOUSA`
 
 ```rust
 pub const FRAGA: Theme = Theme::dark(
-    "fraga",
     Rgb::new(0x0f, 0x2f, 0x2d),
     Rgb::new(0xee, 0xf5, 0xf3),
     Rgb::new(0xf0, 0x90, 0x7e),
@@ -611,12 +862,12 @@ pub const FRAGA: Theme = Theme::dark(
 );
 
 pub const NOITE: Theme = Theme::dark(
-    "noite",
+    Rgb::new(0x11, 0x13, 0x17),
     …
 );
 
 pub const QUEIMADA: Theme = Theme::dark(
-    "queimada",
+    Rgb::new(0x16, 0x14, 0x2b),
     …
 );
 ```
@@ -624,7 +875,8 @@ pub const QUEIMADA: Theme = Theme::dark(
 - **`FRAGA`**, o tema por defecto: un verde escuro, coma as fragas de Galicia, que lembra o *Willow Dream* do Warp sen o seu degradado, e un acento de coral, coma di o seu comentario (decisión 1). O *Willow Dream* é un degradado verde, de `#206169` arriba a `#022f27` abaixo; fraga é liso por defecto, e o seu degradado, máis escuro, é opcional (decisión 4).
 - **`NOITE`**: case negro, coma o *Warp Dark*, cun acento azul ceo.
 - **`QUEIMADA`**: un índigo escuro, cun acento de lavanda, coma as lapas dunha queimada.
-- As súas cores, as da [primeira táboa](#cratesmeiga-coresrcthemers). Os degradados de noite, queimada e lousa saen do de fraga, cos mesmos desprazamentos de ton, de luz e de saturación desde o seu fondo (decisión 4).
+- As súas cores, as da [primeira táboa](#cratesmeiga-coresrcthemers). Os degradados de noite, queimada e lousa saen do de fraga, cos mesmos desprazamentos de ton, de luz e de saturación desde o seu fondo (decisión 4); desde a 8.4, [`gradient_of`](#o-degradado-dun-fondo-gradient_of-hls-e-from_hls) fai igual o dun tema propio, e dá outra vez estes.
+- Desde a 8.4, sen o seu nome, que era o primeiro argumento de `dark`: vai en `THEMES`.
 
 ```rust
 pub const LOUSA: Theme = {
@@ -633,7 +885,6 @@ pub const LOUSA: Theme = {
     let surface = Rgb::new(0x1c, 0x1f, 0x25);
     let accent = Rgb::new(0x2a, 0xaa, 0xff);
     Theme {
-        name: "lousa",
         palette: Palette::new(
             CAMPBELL,
             foreground,
@@ -661,36 +912,47 @@ pub const LOUSA: Theme = {
 
 - **Un bloque**, `{ … }`: as variábeis nomean as catro cores que se repiten, o fondo, o texto, a superficie e o acento, e o bloque dá o tema. Nunha constante vale, porque todo o que hai dentro é constante.
 - O seu degradado só se ve se `config.toml` o pide, coma o dos outros.
+- Desde a 8.4, sen o campo `name`, que era `"lousa"`.
 
 ### `THEMES`, `DEFAULT` e `named`
 
 ```rust
-pub static THEMES: [&Theme; 4] = [&FRAGA, &NOITE, &QUEIMADA, &LOUSA];
+pub static THEMES: [(&str, &Theme); 4] = [
+    ("fraga", &FRAGA),
+    ("noite", &NOITE),
+    ("queimada", &QUEIMADA),
+    ("lousa", &LOUSA),
+];
 
 pub const DEFAULT: Theme = FRAGA;
 
 pub fn named(name: &str) -> Option<&'static Theme> {
     THEMES
         .iter()
-        .copied()
-        .find(|theme| theme.name.eq_ignore_ascii_case(name))
+        .find(|(theme, _)| theme.eq_ignore_ascii_case(name))
+        .map(|&(_, theme)| theme)
 }
 ```
 
-- **`THEMES`**: os temas, o por defecto primeiro, coma di o seu comentario. É un `static`: un só *array* no programa, cos catro temas por referencia, que `named` e [`config.rs`](#cratesmeiga-coresrcconfigrs) percorren sen copialos, e ao que apuntan os `&'static Theme` que dan. `config.rs` escribe cos seus nomes, na súa orde, o erro dun nome que non é un tema, e colle o primeiro para a aparencia por defecto.
-- **`DEFAULT`**: o tema por defecto, fraga. Úsano [`Palette::default`](#palette), [`Screen::new`](#cratesmeiga-coresrctermscreenrs) e as partes do programa, que empezan coas súas cores ata que as tabs lles dan as do tema de `[appearance]`.
-- **`named`**: o tema de `name`, coas súas letras en calquera caixa, coma di o seu comentario: `eq_ignore_ascii_case` compara sen distinguir maiúsculas nas letras de ASCII, que son as dos nomes, así que `NOITE` e `Queimada` valen; un nome con espazos, coma ` fraga`, non. `iter` dá cada `&&Theme`, e `copied` cópiao nun `&'static Theme`. Úsao [`config.rs`](#a-aparencia-do-arquivo-appearance-e-number), coa chave `theme` de `[appearance]`.
+- **`THEMES`**: os temas, polo seu nome en `config.toml`, o por defecto primeiro, coma di o seu comentario. Desde a 8.4, cada un nun par co seu nome, `(&str, &Theme)`, porque o tema xa non o leva; ata a 8.3, era un *array* de `&Theme`. É un `static`: un só *array* no programa, cos catro temas por referencia, que `named` e [`config.rs`](#cratesmeiga-coresrcconfigrs) percorren sen copialos, e ao que apuntan os `&'static Theme` que dá `named`. `config.rs` escribe cos seus nomes, na súa orde, o erro dun nome que non é un tema, desde a 8.4 cos dos temas propios despois. Ata a 8.3, collía tamén o primeiro para a aparencia por defecto; desde a 8.4, esta colle `DEFAULT`.
+- **`DEFAULT`**: o tema por defecto, fraga. Úsano [`Palette::default`](#palette), [`Screen::new`](#cratesmeiga-coresrctermscreenrs) e as partes do programa, que empezan coas súas cores ata que as tabs lles dan as do tema de `[appearance]`; e, desde a 8.4, a aparencia por defecto ([`Appearance`](#a-aparencia-appearance)).
+- **`named`**: o tema de meiga chamado `name`, coas súas letras en calquera caixa, coma di o seu comentario, que desde a 8.4 di «de meiga»: os temas propios non están en `THEMES`. `eq_ignore_ascii_case` compara sen distinguir maiúsculas nas letras de ASCII, que son as dos nomes, así que `NOITE` e `Queimada` valen; un nome con espazos, coma ` fraga`, non. `find` percorre os pares, e o patrón `|(theme, _)|` colle o primeiro de cada un, o nome; `map(|&(_, theme)| theme)` copia o segundo, o `&'static Theme`, do par que atopou. Ata a 8.3, `copied` copiaba cada `&'static Theme`, e `find` miraba o seu `name`. Úsao [`config.rs`](#cratesmeiga-coresrcconfigrs): co nome de `theme`, en `[appearance]`, que busca primeiro nos temas de meiga e, desde a 8.4, despois nos propios; e, desde a 8.4, co nome dun tema propio, que non pode ser o dun de meiga ([`themes`](#os-temas-propios-do-arquivo-themes-own_theme-color-gradient-e-parse_color)).
 
-**Probas.** Seis, ao final do arquivo. `contrast` dá o contraste entre dúas cores, coma o miden as WCAG, de 1:1 a 21:1, coma di o seu comentario: a luminancia relativa de cada unha, coas súas canles en lineal, coa curva de sRGB, e sumadas cos seus pesos, 0,2126, 0,7152 e 0,0722; e o contraste, (L1 + 0,05) / (L2 + 0,05), coa máis clara enriba ([Tecnoloxías › Os temas e a aparencia](../tecnoloxias.md#90-os-temas-e-a-aparencia)).
+**Probas.** Once, cinco delas desde a 8.4, e unha destas desde `41f1c99`, ao final do arquivo. `contrast` dá o contraste entre dúas cores, coma o miden as WCAG, de 1:1 a 21:1, coma di o seu comentario: a luminancia relativa de cada unha, coas súas canles en lineal, coa curva de sRGB, e sumadas cos seus pesos, 0,2126, 0,7152 e 0,0722; e o contraste, (L1 + 0,05) / (L2 + 0,05), coa máis clara enriba ([Tecnoloxías › Os temas e a aparencia](../tecnoloxias.md#90-os-temas-e-a-aparencia)). Ata a 8.3, a luminancia era unha función de `contrast`; desde a 8.4, é [`luminance`](#escuro-ou-claro-luminance-e-is_dark), do módulo. E, desde a 8.4, `rgb` fai unha cor do seu número en hexadecimal, coma `rgb(0x002b36)`.
 
 | Proba | Que comproba |
 |---|---|
-| `the_themes_have_their_names_in_any_case` | `fraga`, `NOITE`, `Queimada` e `lousa` dan os seus temas; `willow_dream`, un nome baleiro e ` fraga`, cun espazo diante, ningún. `DEFAULT` é fraga, e `THEMES` empeza por el. |
-| `the_dark_themes_take_their_colours_from_the_text_and_the_background` | En fraga, noite e queimada, coas súas tres cores: as 16 primeiras da paleta son `PASTEL`; o fondo, o texto e o cursor, os do tema, o cursor da cor do acento; a selección, o fondo ao 20 % cara ao texto; o acento; as cores da xanela, as de `Ui::derive` coas mesmas cores; e, coma di o comentario, o cubo e os grises do xterm, coma en todas as paletas. |
+| `the_themes_have_their_names_in_any_case` | `fraga`, `NOITE`, `Queimada` e `lousa` dan os seus temas; `willow_dream`, un nome baleiro e ` fraga`, cun espazo diante, ningún. `DEFAULT` é fraga, e `THEMES` empeza por el, desde a 8.4 co seu nome, `fraga`. |
+| `the_dark_themes_take_their_colours_from_the_text_and_the_background` | En fraga, noite e queimada, coas súas tres cores: as 16 primeiras da paleta son `PASTEL`; o fondo, o texto e o cursor, os do tema, o cursor da cor do acento; a selección, o fondo ao 20 % cara ao texto; o acento; as cores da xanela, as de `Ui::derive` coas mesmas cores; e, coma di o comentario, o cubo e os grises do xterm, coma en todas as paletas. Desde a 8.4, a lista da proba leva tamén o nome de cada tema, que di a mensaxe dunha que falla: o tema xa non o ten. |
 | `the_window_of_a_dark_theme_comes_from_its_terminal` | As cores da xanela de fraga, escritas: a barra, `#091c1b`; a tab baixo o punteiro, `#0d2726`; o texto das tabs, `#97a2a1`; a superficie, `#1a3937`; o bordo, `#334f4d`; o resalte, `#264341`; o atallo, `#a4b3b1`; o desactivado, `#6f8482`; e a selección do terminal, `#3c5755`. E, coma di o comentario, a mesma cor en varios sitios: as liñas, o resalte; a entrada premida, o bordo; os arquivos, o texto das tabs; o texto, o do terminal; as letras que casan, o acento; e a marca, a campá e os cartafoles, o vermello e o amarelo de `PASTEL`. |
 | `lousa_keeps_the_colours_of_meiga_before_its_themes` | A paleta de lousa, *Campbell*, co texto `#d4d7dd`, o fondo `#16181d`, o cursor da cor do texto e a selección `#264f78`; e quince das súas cores da xanela, as de antes: a barra, a tab baixo o punteiro, o texto das tabs e o seu baixo o punteiro, os separadores, a superficie, o bordo, o resalte, a entrada seleccionada, o desactivado, a marca, a campá, os cartafoles, as letras que casan e o polgar delgado. E, coma di o comentario, os atallos, que meiga non mostraba antes, coma nos outros temas: `#94979d`. |
-| `the_text_of_every_theme_is_readable` | Nos catro temas, estes textos sobre o seu fondo, polo menos a 4,5:1: o do terminal, sobre o fondo e sobre a selección; os títulos das tabs, sobre a barra, e baixo o punteiro, sobre a súa tab; os elementos, sobre a superficie, o resalte e a entrada seleccionada; os atallos, sobre a superficie e o resalte; e as iconas dos arquivos, sobre a superficie. E, coma di o comentario, as cores dos programas, menos os dous negros, a 0 e a 8, sobre os fondos de fraga, noite e queimada, polo menos a 6:1. Se unha falla, a mensaxe di o tema, que texto e o seu contraste. |
+| `the_text_of_every_theme_is_readable` | Nos catro temas, estes textos sobre o seu fondo, polo menos a 4,5:1: o do terminal, sobre o fondo e sobre a selección; os títulos das tabs, sobre a barra, e baixo o punteiro, sobre a súa tab; os elementos, sobre a superficie, o resalte e a entrada seleccionada; os atallos, sobre a superficie e o resalte; e as iconas dos arquivos, sobre a superficie. E, coma di o comentario, as cores dos programas, menos os dous negros, a 0 e a 8, sobre os fondos de fraga, noite e queimada, os tres primeiros de `THEMES`, polo menos a 6:1. Se unha falla, a mensaxe di o tema, desde a 8.4 co seu nome de `THEMES`, que texto e o seu contraste. |
 | `a_gradient_goes_from_its_top_to_its_bottom` | O degradado de fraga: en 1000 filas, a 0 é `top`, e a 999 e a 1000, `bottom`, coma a de `u32::MAX` en `u32::MAX` filas; a 1 de 3 e a 50 de 101, a do medio, `#0f3937`; e a 333 de 1000, `#123f3d`. Coma di o comentario, unha fila, ou ningunha, `top`; e, desde `633aed7`, polo que atopou `cargo mutants`, dúas, `top` e `bottom`. E, coma di o último, cada canle só vai nun sentido: nas 1000 filas, ningunha sobe. |
+| `the_hue_the_lightness_and_the_saturation_are_the_ones_of_python` | Desde `41f1c99`, na 8.4, polo que atopou `cargo mutants`: as cores dos degradados de meiga non teñen o vermello coma a canle máis alta, nin son claras. Coma di o comentario, `hls` dá o ton, a luz e a saturación de `colorsys.rgb_to_hls` de Python, a menos de 10⁻⁹, en seis cores: unha onde manda o vermello, `#c50f1f`, outra o verde, `#13a10e`, e outra o azul, `#3b78ff`; un gris, `#808080`; unha clara, `#f2a0b0`; e unha escura, o fondo de fraga, `#0f2f2d`. E `from_hls` dá de volta, con eles, a mesma cor, coma `colorsys.hls_to_rgb`. A mensaxe dunha que falla di a cor e, se é o ton, a luz ou a saturación, os dous números. |
+| `the_gradient_of_a_background_is_the_one_of_its_theme` | Desde a 8.4. `gradient_of` dá, co fondo de cada un dos catro temas, o seu degradado, e a mensaxe dunha que falla di o tema. E, coma di o comentario, o negro só aclara arriba, e o branco só escurece abaixo: o degradado do negro remata en negro, e arriba ten as tres canles entre 1 e `0x1f`; o do branco empeza en branco, e abaixo ten o vermello por debaixo de `0xff`. |
+| `an_own_theme_takes_what_it_does_not_say_from_the_themes_of_meiga` | Desde a 8.4. Un tema que só di o seu fondo, `#002b36`, e o seu texto, `#eee8d5`: as 16 cores son `PASTEL`; o fondo e o texto, os seus; o acento e o cursor, o azul de `PASTEL`; a selección, o fondo a un quinto do camiño cara ao texto; o degradado, o de `gradient_of` co seu fondo; e as cores da xanela, as de `Ui::derive` coas mesmas cores. E, coma di o comentario, o cubo e os grises do xterm, coma en fraga. |
+| `an_own_theme_keeps_every_colour_that_it_says` | Desde a 8.4. Un tema que di todo, co fondo `#202020` e o texto `#e0e0e0`: as súas 16 cores, cada unha no seu sitio, que a proba fai co seu número no vermello; o seu cursor, a súa selección e o seu acento; e o seu degradado. E, coma di o comentario, os indicadores e os cartafoles collen o seu vermello e o seu amarelo: a proba mira a marca dunha tab que rematou e a da campá; e as letras que casan, o seu acento. Coma di o último, sen o acento nin o cursor, os dous son o seu azul. |
+| `a_theme_is_dark_when_its_background_is_darker_than_its_text` | Desde a 8.4. Os catro temas son escuros, e a mensaxe dun que non o é di cal. O Solarized claro, o fondo `#fdf6e3` e o texto `#657b83`, non o é, nin un gris sobre o mesmo gris; e, coma di o comentario, o verde vese máis claro ca o azul do mesmo valor: un fondo `#0000ff` cun texto `#00ff00` é escuro, e ao revés, non. A luminancia do negro é 0, e a do branco, 1, cunha diferenza de menos de 10⁻¹². E, desde `41f1c99`, polo que atopou `cargo mutants`, coma di o comentario, a de `#0a0a0a`, nos valores máis escuros dunha canle, que son lineais, e a de `#808080`, na curva de sRGB, cunha diferenza de menos de 10⁻⁸. |
 
 ## `crates/meiga-core/src/geometry.rs`
 
@@ -874,16 +1136,21 @@ O algoritmo para engadir un rectángulo:
 
 ## `crates/meiga-core/src/pacing.rs`
 
-**Cando** debuxar o seguinte fotograma: como moito un por intervalo, e o primeiro cambio despois dunha pausa, no momento ([ADR 0005](../adr/0005-fios-e-fotogramas.md)). Desde a subfase 2.3, conta tamén un fotograma que non atopa nada que debuxar ([ADR 0020](../adr/0020-a-barra-de-tabs.md), decisión 5).
+**Cando** debuxar o seguinte fotograma: como moito un por intervalo, e o primeiro cambio despois dunha pausa, no momento ([ADR 0005](../adr/0005-fios-e-fotogramas.md)). Desde a subfase 2.3, conta tamén un fotograma que non atopa nada que debuxar ([ADR 0020](../adr/0020-a-barra-de-tabs.md), decisión 5). Desde a 8.4, o intervalo sae tamén de `max_fps`, que pode dicir `config.toml` ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 10; [`MaxFps`](#os-fotogramas-o-fin-e-a-campá-maxfps-closeonexit-e-bell)).
 
 ```rust
-pub const fn auto_interval(remote: bool) -> Duration {
-    let fps = if remote { 30 } else { 60 };
-    Duration::from_nanos(1_000_000_000 / fps)
+use crate::config::MaxFps;
+
+pub const fn interval(max_fps: MaxFps, remote: bool) -> Duration {
+    Duration::from_nanos(1_000_000_000 / max_fps.fps(remote) as u64)
 }
 ```
 
-O intervalo de `max_fps = "auto"`: 30 fotogramas por segundo (33,3 ms) nas sesións de Escritorio remoto e 60 (16,7 ms) en local. Decidiuse coas medicións da subfase 1.10 ([ADR 0017](../adr/0017-os-fotogramas-por-escritorio-remoto.md)): por Escritorio remoto, 30 aínda que a sesión permita 60. `Duration` é un tempo en segundos e nanosegundos, da biblioteca estándar.
+**`interval`**, desde a 8.4: o intervalo entre fotogramas con `max_fps`, nunha sesión remota ou non, coma di o seu comentario. Con `auto`, 30 fotogramas por segundo (33,3 ms) nas sesións de Escritorio remoto e 60 (16,7 ms) en local, coma se decidiu coas medicións da subfase 1.10 ([ADR 0017](../adr/0017-os-fotogramas-por-escritorio-remoto.md)): por Escritorio remoto, 30 aínda que a sesión permita 60. Con 30 ou 60, eses, en calquera sesión. `Duration` é un tempo en segundos e nanosegundos, da biblioteca estándar.
+
+- **Ata a 8.3 era `auto_interval(remote)`**, o intervalo de `max_fps = "auto"`, a única opción, que `config.toml` aínda non tiña. Desde a 8.4, os fotogramas por segundo dáos [`MaxFps::fps`](#os-fotogramas-o-fin-e-a-campá-maxfps-closeonexit-e-bell), e `interval` divide un segundo entre eles, en nanosegundos, sen os decimais: 33 333 333 e 16 666 666 ns.
+- **`use crate::config::MaxFps`**: desde a 8.4, este módulo usa o tipo de [`config.rs`](#cratesmeiga-coresrcconfigrs). `as u64` pasa os fotogramas, un `u32`, sen perder nada; `u64::from`, un método dun trait, non se pode chamar nunha `const fn`, coma en [`mix`](#rgb).
+- O programa chámaa co `max_fps` da configuración e con se a sesión é remota agora, que pode cambiar mentres corre meiga ([Código › meiga › `frames.rs`](meiga.md#cratesmeigasrcframesrs)).
 
 ```rust
 pub enum Pace {
@@ -927,7 +1194,7 @@ Algo cambiou no instante `now`: cando se debuxa?
 - `now` vén de fóra, en vez de ler o reloxo dentro: así as probas usan instantes inventados e dan sempre o mesmo resultado.
 - `is_scheduled()` di se hai un fotograma programado, `cancel()` esquéceo (por exemplo, ao minimizar a xanela) e `updated(now)` anota que un fotograma puxo ao día a escena en `now`, debuxase algo ou non: o seguinte agarda o intervalo. Ata a 2.3 chamábase `drawn`, e o programa só o chamaba se o fotograma debuxaba algo. Un fotograma sen nada que debuxar cancelaba o programado, e o seguinte cambio voltaba ser `Now`: a saída que non cambia nada na pantalla, coma o mesmo título unha e outra vez, espertaba a interface con cada bloque, e non como moito unha vez por intervalo. Atopouno a revisión do código da 2.3 ([Código › meiga › `frames.rs`](meiga.md#cratesmeigasrcframesrs)).
 
-**Probas.** Seis: o primeiro cambio debúxase no momento; un cambio dentro do intervalo espera o que falta (23 ms dun intervalo de 33 se pasaron 10), e os seguintes xa están programados; despois do intervalo, no momento; un temporizador que vai tarde non atrasa o fotograma; `updated` e `cancel` rematan a espera (`updating_and_cancelling_end_the_wait`, que ata a 2.3 se chamaba `drawing_and_cancelling_end_the_wait`); e `auto` dá 33 333 333 ns en remoto e 16 666 666 ns en local.
+**Probas.** Sete, unha delas desde a 8.4: o primeiro cambio debúxase no momento; un cambio dentro do intervalo espera o que falta (23 ms dun intervalo de 33 se pasaron 10), e os seguintes xa están programados; despois do intervalo, no momento; un temporizador que vai tarde non atrasa o fotograma; `updated` e `cancel` rematan a espera (`updating_and_cancelling_end_the_wait`, que ata a 2.3 se chamaba `drawing_and_cancelling_end_the_wait`); `auto` dá 33 333 333 ns en remoto e 16 666 666 ns en local, desde a 8.4 con `interval(MaxFps::Auto, …)`; e, desde a 8.4, 30 e 60 dan 33 333 333 e 16 666 666 ns, en remoto e en local (`thirty_or_sixty_fps_are_the_same_in_any_session`).
 
 ## `crates/meiga-core/src/grapheme.rs`
 
@@ -1920,7 +2187,7 @@ fn written(prompt: &str) -> String {
 2. **Un `$` e o carácter seguinte** son un código, en maiúsculas ou en minúsculas: `$E` ou `$e`, o ESC; e calquera outro, coma `$P`, `$G` ou `$$`, un `$`, coma di o comentario: escribe algo que non empeza por `]`, e conta coma un carácter que non pode empezar ningunha secuencia. Así, `$$E]133;A`, que escribe `$E]133;A`, sen ESC, non escribe a marca. `match` mira o carácter seguinte, que `chars.next()` consome: o segundo `$` de `$$` non empeza outro código. Un `$` ao final non leva nada despois, e conta coma un `$`.
 3. **`$+` e `$M`**, ou `$m`, non contan nada, coma di o comentario, porque poden non escribir nada: `$+` escribe un `+` por cada cartafol que gardou `pushd`, e ningún sen ningún; e `$M`, o nome de rede da unidade, ou nada nunha local. Así, `$E$+]133;A$E\`, sen ningún cartafol gardado, escribe a marca A, e conta coma ela. Ao principio da 4.3 contaban coma un `$`, e eses `PROMPT` levaban a marca dúas veces.
 
-- `written`, o texto, reserva o tamaño do `PROMPT`, que nunca supera: un código de dous caracteres escribe un, ou ningún. Faise unha vez, ao arrancar meiga.
+- `written`, o texto, reserva o tamaño do `PROMPT`, que nunca supera: un código de dous caracteres escribe un, ou ningún. Faise ao arrancar meiga e, desde a 8.4, outra vez cada vez que rele un `config.toml` que cambiou.
 
 ```rust
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -1945,7 +2212,7 @@ pub fn is_cmd(command: &str) -> bool {
 }
 ```
 
-**`Integration`**, desde a 4.3: o que lles dá a integración de meiga ás shells das tabs, salvo se a configuración a apaga, coma di o seu comentario: `script`, a ruta do script de PowerShell, se meiga o puido escribir ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), e `prompt`, o `PROMPT` de cmd, o que dá `cmd_prompt` ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)). Fano as shells de `meiga` con eses dous textos, que fixeron ao arrancar ([Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)), e recíbeno [`Profile::launch` e `Launch::command_line`](#como-empeza-launch-e-command_line), que ata a 4.2 recibían só a ruta do script, un `Option<&str>`. `Default`, sen ningún dos dous, é a integración apagada, coma a usan as probas.
+**`Integration`**, desde a 4.3: o que lles dá a integración de meiga ás shells das tabs, salvo se a configuración a apaga, coma di o seu comentario: `script`, a ruta do script de PowerShell, se meiga o puido escribir ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)), e `prompt`, o `PROMPT` de cmd, o que dá `cmd_prompt` ([ADR 0034](../adr/0034-a-integracion-de-cmd.md)). Fano as shells de `meiga` con eses dous textos, que fixeron ao arrancar e, desde a 8.4, fan outra vez cada vez que relen un `config.toml` que cambiou ([Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)), e recíbeno [`Profile::launch` e `Launch::command_line`](#como-empeza-launch-e-command_line), que ata a 4.2 recibían só a ruta do script, un `Option<&str>`. `Default`, sen ningún dos dous, é a integración apagada, coma a usan as probas.
 
 - **`arguments`**: os argumentos que fan que `command` cargue o script, os de `powershell_integration`, se hai script e `command` é un PowerShell sen outros argumentos, coma di o seu comentario. `and_then` só os pide se hai script, coma facían ata a 4.2 `launch` e `command_line`.
 - **`prompt`**: o `PROMPT` que `command` recibe no seu contorno, se corre cmd, con calquera argumento, coma di o seu comentario: cmd só o usa para mostrar o seu *prompt* ([ADR 0034](../adr/0034-a-integracion-de-cmd.md), decisión 2). `filter` só o deixa se o programa é cmd, e `map(str::to_owned)` cópiao nun `String`, para o `Launch`, que vive máis ca as shells que o prestan. Sen `PROMPT`, porque a configuración apaga a integración ou porque o de meiga xa escribe todas as marcas, ningún.
@@ -3718,12 +3985,15 @@ fn trim(text: &str) -> &str {
 
 ## `crates/meiga-core/src/config.rs`
 
-Desde a subfase 2.5: o arquivo de configuración, `%APPDATA%\meiga\config.toml`, co perfil por defecto e as entradas que cambian, ocultan ou engaden perfís ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisións 1, 2 e 3; [Arquitectura › Os perfís e a configuración](../arquitectura.md#os-perfís-e-a-configuración)). Desde a 2.6, tamén os atallos que engaden, cambian ou liberan os de meiga, na táboa `[shortcuts]` ([ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisións 1 e 3; [Arquitectura › Os atallos de teclado](../arquitectura.md#os-atallos-de-teclado)). Desde a 4.2, tamén se PowerShell carga a integración de meiga, coa chave `shell_integration` ([ADR 0033](../adr/0033-a-integracion-de-powershell.md), decisión 4), como di agora o comentario do módulo. Desde a 4.3, a mesma chave apaga tamén a integración de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md), decisión 4), como din agora o comentario do módulo e o do campo. Desde a 4.4, tamén a de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md), decisión 7), como din agora o comentario do módulo, que nomea as tres shells e os tres ADR, e o do campo. Desde a 5.4, tamén os cartafoles que salta a busca do explorador por debaixo do seu cartafol, coa chave `ignore` da táboa `[explorer]` ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), decisión 5), como di agora o comentario do módulo, que nomea tamén o ADR. O arquivo é opcional, e meiga leo unha vez, ao arrancar: o programa ábreo e dálle os seus bytes a `parse` ([Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)). Este módulo non abre ningún arquivo, só le bytes, así que se proba con textos. Desde a 7.1, comparte co lector da sesión gardada ([`saved.rs`](#cratesmeiga-coresrcsavedrs)) a marca BOM, a frase de cada tipo de valor ([`kind`](#o-lector-reader)) e a liña e a columna dun byte ([`position`](#a-liña-e-a-columna-position)), que pasaron a ser `pub(crate)`, públicos só dentro do crate, e a orde dos problemas ([`sort`](#os-erros-na-orde-do-arquivo-sort)), que xa era pública. Desde a 7.2, tamén se meiga garda e restaura a súa sesión, coa chave `session` ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 3), como di agora o comentario do módulo, que nomea tamén o ADR; e o lector da sesión usa tamén o seu límite, `MAX_SIZE` ([`parse`](#ler-o-arquivo-da-sesión-parse)). Desde a 8.3, tamén a aparencia de meiga, na táboa `[appearance]`: o seu tema, se o fondo do terminal é un degradado, e a gamma e o contraste do seu texto ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisións 4, 10 e 11), como di agora o comentario do módulo, que nomea tamén o ADR.
+Desde a subfase 2.5: o arquivo de configuración, `%APPDATA%\meiga\config.toml`, co perfil por defecto e as entradas que cambian, ocultan ou engaden perfís ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisións 1, 2 e 3; [Arquitectura › Os perfís e a configuración](../arquitectura.md#os-perfís-e-a-configuración)). Desde a 2.6, tamén os atallos que engaden, cambian ou liberan os de meiga, na táboa `[shortcuts]` ([ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisións 1 e 3; [Arquitectura › Os atallos de teclado](../arquitectura.md#os-atallos-de-teclado)). Desde a 4.2, tamén se PowerShell carga a integración de meiga, coa chave `shell_integration` ([ADR 0033](../adr/0033-a-integracion-de-powershell.md), decisión 4), como di agora o comentario do módulo. Desde a 4.3, a mesma chave apaga tamén a integración de cmd ([ADR 0034](../adr/0034-a-integracion-de-cmd.md), decisión 4), como din agora o comentario do módulo e o do campo. Desde a 4.4, tamén a de bash en WSL ([ADR 0035](../adr/0035-a-integracion-de-bash.md), decisión 7), como din agora o comentario do módulo, que nomea as tres shells e os tres ADR, e o do campo. Desde a 5.4, tamén os cartafoles que salta a busca do explorador por debaixo do seu cartafol, coa chave `ignore` da táboa `[explorer]` ([ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), decisión 5), como di agora o comentario do módulo, que nomea tamén o ADR. O arquivo é opcional, e meiga leo ao arrancar e, desde a 8.4, outra vez cada vez que a súa xanela recupera o foco, se o arquivo cambiou: o programa ábreo e dálle os seus bytes a `parse` ([Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)). Este módulo non abre ningún arquivo, só le bytes, así que se proba con textos. Desde a 7.1, comparte co lector da sesión gardada ([`saved.rs`](#cratesmeiga-coresrcsavedrs)) a marca BOM, a frase de cada tipo de valor ([`kind`](#o-lector-reader)) e a liña e a columna dun byte ([`position`](#a-liña-e-a-columna-position)), que pasaron a ser `pub(crate)`, públicos só dentro do crate, e a orde dos problemas ([`sort`](#os-erros-na-orde-do-arquivo-sort)), que xa era pública. Desde a 7.2, tamén se meiga garda e restaura a súa sesión, coa chave `session` ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 3), como di agora o comentario do módulo, que nomea tamén o ADR; e o lector da sesión usa tamén o seu límite, `MAX_SIZE` ([`parse`](#ler-o-arquivo-da-sesión-parse)). Desde a 8.3, tamén a aparencia de meiga, na táboa `[appearance]`: o seu tema, se o fondo do terminal é un degradado, e a gamma e o contraste do seu texto ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisións 4, 10 e 11), como di agora o comentario do módulo, que nomea tamén o ADR. Desde a 8.4, a configuración completa ([ADR 0055](../adr/0055-a-configuracion-completa.md); [Tecnoloxías › A configuración en vivo](../tecnoloxias.md#91-a-configuración-en-vivo)): na raíz, cantos fotogramas por segundo debuxa meiga como moito (`max_fps`, decisión 10), que tabs se pechan cando remata o seu programa (`close_on_exit`, decisión 11) e como avisa a campá dunha tab (`bell`, decisión 12), as dúas últimas cos nomes do Windows Terminal; en `[appearance]`, a familia e o tamaño da fonte do terminal (`font` e `size`, decisión 7) e se meiga debuxa os caracteres de caixa, de bloque e de Powerline (`builtin_glyphs`, decisión 8); e os temas propios, na lista `[[themes]]`, cos nomes das cores dos esquemas do Windows Terminal (decisión 9). Así o di agora o comentario do módulo, que nomea tamén o ADR 0055, e os ADR 0017 e 0024, os dos fotogramas e o do fin dos programas. E ten o exemplo que crea «Open config.toml» cando non hai ningún ([`EXAMPLE`](#position-problem-e-setting), de [`config.example.toml`](#cratesmeiga-coresrcconfigexampletoml); decisión 6).
 
 ```toml
 default_profile = "Ubuntu"
 shell_integration = false
 session = false
+max_fps = 30
+close_on_exit = "always"
+bell = ["audible", "taskbar"]
 
 [[profiles]]
 name = "Command Prompt"
@@ -3742,19 +4012,28 @@ directory = 'C:\src\meiga'
 ignore = [".git", "node_modules", "target", "dist"]
 
 [appearance]
-theme = "noite"
+theme = "Campbell"
 gradient = true
 gamma = 1.8
 contrast = 0.5
+font = "Consolas"
+size = 11
+builtin_glyphs = false
+
+[[themes]]
+name = "Campbell"
+background = "#0C0C0C"
+foreground = "#CCCCCC"
+red = "#C50F1F"
 ```
 
-Este arquivo, o do comentario do módulo (`//!`), fai de Ubuntu o perfil por defecto; desde a 4.2, apaga a integración de PowerShell, e ningún PowerShell das tabs carga o script de meiga, desde a 4.3, a de cmd, e ningún cmd recibe o `PROMPT` de meiga, e, desde a 4.4, a de bash en WSL, e as tabs non reciben a ruta do script de bash; desde a 7.2, apaga a sesión, e meiga nin le nin escribe `session.toml`; oculta o Command Prompt e engade un perfil, «Build», que corre un script de PowerShell nun cartafol; desde a 2.6, fai de Ctrl+T outro atallo para abrir unha tab, ademais de Ctrl+Maiús+T, e libera Ctrl+6, que con meiga mostra a sexta tab, para que chegue outra vez ao programa ([`shortcut.rs`](#cratesmeiga-coresrcshortcutrs)); e, desde a 5.4, fai que a busca do explorador salte os cartafoles `.git`, `node_modules`, `target` e `dist`, no lugar dos de meiga: entra así en `.hg`, `.jj`, `.svn`, `.vs`, `bin` e `obj`, e non en `dist` ([`IGNORED`](#os-cartafoles-que-salta-a-busca-e-os-que-garda-ignored-e-kept)); e, desde a 8.3, escolle o tema noite, co fondo do terminal no seu degradado, e unha gamma de 1,8, máis ca a de sempre, 1,5, co contraste de sempre, 0,5 ([`Appearance`](#a-aparencia-appearance)). As cadeas entre comiñas simples van tal cal, sen escapes: así se escriben as rutas de Windows ([Tecnoloxías › Os perfís e a configuración](../tecnoloxias.md#57-os-perfís-e-a-configuración-toml-o-contorno-e-as-shells-de-windows)). As combinacións van entre comiñas: TOML non admite un `+` nunha chave sen elas.
+Este arquivo, o do comentario do módulo (`//!`), fai de Ubuntu o perfil por defecto; desde a 4.2, apaga a integración de PowerShell, e ningún PowerShell das tabs carga o script de meiga, desde a 4.3, a de cmd, e ningún cmd recibe o `PROMPT` de meiga, e, desde a 4.4, a de bash en WSL, e as tabs non reciben a ruta do script de bash; desde a 7.2, apaga a sesión, e meiga nin le nin escribe `session.toml`; oculta o Command Prompt e engade un perfil, «Build», que corre un script de PowerShell nun cartafol; desde a 2.6, fai de Ctrl+T outro atallo para abrir unha tab, ademais de Ctrl+Maiús+T, e libera Ctrl+6, que con meiga mostra a sexta tab, para que chegue outra vez ao programa ([`shortcut.rs`](#cratesmeiga-coresrcshortcutrs)); e, desde a 5.4, fai que a busca do explorador salte os cartafoles `.git`, `node_modules`, `target` e `dist`, no lugar dos de meiga: entra así en `.hg`, `.jj`, `.svn`, `.vs`, `bin` e `obj`, e non en `dist` ([`IGNORED`](#os-cartafoles-que-salta-a-busca-e-os-que-garda-ignored-e-kept)); e, desde a 8.3, pon o fondo do terminal no degradado do seu tema, cunha gamma de 1,8, máis ca a de sempre, 1,5, e o contraste de sempre, 0,5 ([`Appearance`](#a-aparencia-appearance)). E, desde a 8.4, debuxa como moito 30 fotogramas por segundo, tamén en local; pecha as tabs cando remata o seu programa, co código que sexa; e, coa campá dunha tab, soa o son de erro do sistema e escintila o botón de meiga na barra de tarefas, se a xanela non ten o foco ([`MaxFps`, `CloseOnExit` e `Bell`](#os-fotogramas-o-fin-e-a-campá-maxfps-closeonexit-e-bell)). O seu tema, que ata a 8.3 era noite, é «Campbell», un tema propio de `[[themes]]`, aínda que vaia despois de `[appearance]`: o fondo, o texto e o vermello do esquema Campbell do Windows Terminal, e o resto coma nos temas de meiga, co degradado que sae do seu fondo ([`Theme::own`](#os-temas-propios-colors-color_names-e-themeown)). E a fonte do terminal é Consolas, a 11 puntos, cos caracteres de caixa, de bloque e de Powerline da fonte, e non os de meiga. As cadeas entre comiñas simples van tal cal, sen escapes: así se escriben as rutas de Windows ([Tecnoloxías › Os perfís e a configuración](../tecnoloxias.md#57-os-perfís-e-a-configuración-toml-o-contorno-e-as-shells-de-windows)). As combinacións van entre comiñas: TOML non admite un `+` nunha chave sen elas. E as cores son cadeas, coma `"#0C0C0C"`, coma nos esquemas do Windows Terminal: TOML non ten cores.
 
-**Un erro non para nada** ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 2; [ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisión 3; e, desde a 5.4, [ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), decisión 5; e, desde a 8.3, [ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisións 10 e 11). meiga ignora o que está mal, e segue co resto:
+**Un erro non para nada** ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 2; [ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisión 3; e, desde a 5.4, [ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), decisión 5; e, desde a 8.3, [ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisións 10 e 11; e, desde a 8.4, [ADR 0055](../adr/0055-a-configuracion-completa.md), decisións 3 e 7 a 12). meiga ignora o que está mal, e segue co resto:
 
 | Que está mal | Que ignora meiga |
 |---|---|
-| O arquivo pasa de 1 MiB, non é texto UTF-8 ou non é TOML, coma con `hidden = tru` ou cunha chave repetida, tamén unha combinación escrita dúas veces exactamente igual | O arquivo enteiro, e usa os seus valores por defecto. |
+| O arquivo pasa de 1 MiB, non é texto UTF-8 ou non é TOML, coma con `hidden = tru` ou cunha chave repetida, tamén unha combinación escrita dúas veces exactamente igual | O arquivo enteiro, e usa os seus valores por defecto. Desde a 8.4, ao relelo, conserva a configuración que tiña, coma o Windows Terminal ([Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)). |
 | Un valor doutro tipo, coma `hidden = "yes"`, ou unha cadea baleira | Ese valor. |
 | Unha chave que meiga non coñece, coma `colour` | Esa chave. |
 | Unha entrada de `[[profiles]]` sen `name`, cun `name` mal ou co nome doutra | A entrada enteira. |
@@ -3762,8 +4041,15 @@ Este arquivo, o do comentario do módulo (`//!`), fai de Ubuntu o perfil por def
 | Unha combinación que xa tiña unha entrada anterior, escrita doutra maneira, coma `"Ctrl+T"` despois de `"ctrl+t"` | A entrada seguinte: vale a primeira. |
 | Desde a 5.4, un nome de `ignore`, en `[explorer]`, baleiro, cun `\` ou cun `/`, coma unha ruta, ou que non é unha cadea | Ese nome: os outros quedan. |
 | Desde a 8.3, en `[appearance]`, un `theme` que non é un tema, coma `"willow_dream"`, ou unha `gamma` ou un `contrast` fóra do seu rango, coma `gamma = 2.5`, ou que non é un número | Ese valor: queda o por defecto, fraga, 1,5 ou 0,5. |
+| Desde a 8.4, en `[appearance]`, un `size` que non é un enteiro de 6 a 72, coma `size = 5` ou `size = 12.5`, ou un `builtin_glyphs` que non é `true` nin `false` | Ese valor: queda o por defecto, 12 ou `true`. |
+| Desde a 8.4, en `[appearance]`, un `font` que non está instalado, coma `"Fira Code"` nun Windows sen ela; mírao o programa, e non este módulo | Esa familia: meiga usa Cascadia Mono ou, se non a ten, Consolas, e dío no sitio do valor ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). |
+| Desde a 8.4, un `max_fps` que non é `"auto"`, 30 nin 60, coma `max_fps = 45`; un `close_on_exit` que non é `"graceful"`, `"always"` nin `"never"`; ou un `bell` que non é un dos seus nomes nin unha lista | Ese valor: queda o por defecto, `"auto"`, `"graceful"` ou `"taskbar"`. |
+| Desde a 8.4, nunha lista de `bell`, un estilo que non é `"audible"`, `"window"` nin `"taskbar"`, coma `"all"` | Ese estilo: os outros quedan. |
+| Desde a 8.4, unha entrada de `[[themes]]` sen `name`, cun `name` mal, co nome dun tema de meiga ou doutra entrada, en calquera caixa, sen `background` ou sen `foreground`, cun deles mal, ou cun fondo máis claro ca o texto | A entrada enteira; e, se `theme` a escolle, tamén ese valor, coma un nome que non é un tema. |
+| Desde a 8.4, nunha entrada de `[[themes]]`, outra cor mal, coma `red = "red"`, ou un `gradient` que non é unha lista de dúas cores | Esa cor, ou o degradado: o tema ten o que tería sen eles, coma nos temas de meiga ([`Theme::own`](#os-temas-propios-colors-color_names-e-themeown)). |
+| Desde a 8.4, nunha entrada de `[[themes]]`, os dous nomes dunha cor, coma `purple` e `magenta` | O segundo, na orde do arquivo: vale o primeiro. |
 
-Cada un é un `Problem`, coa súa liña e a súa columna, que a xanela mostra nunha caixa de mensaxe cando xa está na pantalla (decisión 8). Así, unha errata nunha entrada non desfai o resto do arquivo, ao contrario ca no Windows Terminal, que cun erro de sintaxe ou de tipo usa só os seus valores por defecto.
+Cada un é un `Problem`, coa súa liña e a súa columna, que a xanela mostra nunha caixa de mensaxe cando xa está na pantalla (decisión 8) e, desde a 8.4, cando volta a ela e rele un arquivo que cambiou, unha vez por cada cambio (ADR 0055, decisión 3). Así, unha errata nunha entrada non desfai o resto do arquivo, ao contrario ca no Windows Terminal, que cun erro de sintaxe ou de tipo usa só os seus valores por defecto ao arrancar, e conserva a configuración de antes ao reler o seu arquivo.
 
 **Sen serde.** O crate `toml` adoita encher as estruturas dun programa con serde e `derive`, pero así a lectura para no primeiro erro, e o código ocupa máis: nun programa de proba, 193 KB, fronte aos 116 KB do parser só ([ADR 0022 › Alternativas consideradas](../adr/0022-os-perfis-e-a-configuracion.md#alternativas-consideradas)). meiga usa só o parser: `DeTable::parse` dá a táboa do arquivo, con cada chave e cada valor nun `Spanned`, que garda o rango de bytes do arquivo onde está; e o lector deste módulo, `Reader`, colle a man os valores que coñece, e anota un erro, co seu sitio, por cada cousa que ignora.
 
@@ -3771,6 +4057,8 @@ Cada un é un `Problem`, coa súa liña e a súa columna, que a xanela mostra nu
 
 ```rust
 pub const MAX_SIZE: usize = 1 << 20;
+
+pub const EXAMPLE: &str = include_str!("config.example.toml");
 
 pub(crate) const BOM: &[u8] = b"\xef\xbb\xbf";
 
@@ -3793,11 +4081,12 @@ pub struct Setting<T> {
 }
 ```
 
-- **`MAX_SIZE`**: o arquivo máis grande que le meiga, 1 MiB (1 048 576 bytes). Unha configuración ten uns centos de bytes: o límite só evita ler e analizar ao arrancar un arquivo enorme, que non sería unha configuración. É público: o programa le como moito un byte máis, que abonda para saber que o arquivo pasa do límite sen lelo enteiro. Desde a 7.2, é tamén o límite de `session.toml`, que o lector da sesión mira primeiro ([`parse`](#ler-o-arquivo-da-sesión-parse)), e que o programa le coma este ([Código › meiga › `saver.rs`](meiga.md#un-meiga-de-cada-vez-sessionfile-take-read-path-lock_name-e-fnv1a)).
+- **`MAX_SIZE`**: o arquivo máis grande que le meiga, 1 MiB (1 048 576 bytes). Unha configuración ten uns centos de bytes: o límite só evita ler e analizar, ao arrancar ou, desde a 8.4, ao relelo, un arquivo enorme, que non sería unha configuración. É público: o programa le como moito un byte máis, que abonda para saber que o arquivo pasa do límite sen lelo enteiro. Desde a 7.2, é tamén o límite de `session.toml`, que o lector da sesión mira primeiro ([`parse`](#ler-o-arquivo-da-sesión-parse)), e que o programa le coma este ([Código › meiga › `saver.rs`](meiga.md#un-meiga-de-cada-vez-sessionfile-take-read-path-lock_name-e-fnv1a)).
+- **`EXAMPLE`**, desde a 8.4: o arquivo que crea «Open config.toml» cando non hai ningún, coma di o seu comentario: cada opción co seu valor por defecto, comentada, e exemplos das outras, en inglés, coma os menús ([`config.example.toml`](#cratesmeiga-coresrcconfigexampletoml); [ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 6). `include_str!` le o arquivo ao compilar, cunha ruta relativa a este, `src/config.example.toml`, e mete o seu texto en `meiga.exe`, coma os scripts da integración ([Código › meiga › `integration.rs`](meiga.md#cratesmeigasrcintegrationrs)): Cargo compila outra vez o crate cando o exemplo cambia. É público: o programa escríbeo ([Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)), e as probas len o exemplo coma unha configuración.
 - **`BOM`**: a marca de orde dos bytes de UTF-8 (*byte order mark*), `EF BB BF`, que algúns editores escriben ao principio dun arquivo. Desde a 7.1, `pub(crate)`: quítaa tamén o lector da sesión gardada ([`parse`](#ler-o-arquivo-da-sesión-parse)).
 - **`Position`**: un sitio do arquivo, a liña e a columna, as dúas desde 1, coma nos editores. A columna conta caracteres, e non bytes ([`position`](#a-liña-e-a-columna-position)). `PartialOrd` e `Ord`, derivados, comparan os campos na súa orde: primeiro a liña, e despois a columna. É `Copy`: dous `u32`.
 - **`Problem`**: algo mal na configuración, que meiga ignora: onde está (`at`), se está nun sitio do arquivo, e a mensaxe, en inglés coma o resto da interface. `Problem::new` acepta coma mensaxe calquera texto que se converta nun `String` (`impl Into<String>`): un texto fixo ou un `format!`.
-- **`Setting<T>`**: un valor do arquivo e o seu sitio. Só o garda `default_profile`: o seu erro chega despois, cando [`Profiles::merge`](#os-perfís-do-menú-profiles-e-merge) ve que non é un perfil visíbel, e necesita o sitio do valor.
+- **`Setting<T>`**: un valor do arquivo e o seu sitio. Gárdano `default_profile` e, desde a 8.4, `font`, en `[appearance]`: os seus erros chegan despois, cando [`Profiles::merge`](#os-perfís-do-menú-profiles-e-merge) ve que o perfil non é visíbel, ou cando o programa ve que a familia non está instalada ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)), e necesitan o sitio do valor.
 
 ```rust
 impl fmt::Display for Problem {
@@ -3836,6 +4125,9 @@ pub struct Config {
     pub shortcuts: Vec<shortcut::Entry>,
     pub explorer_ignore: Option<Vec<String>>,
     pub appearance: Appearance,
+    pub max_fps: MaxFps,
+    pub close_on_exit: CloseOnExit,
+    pub bell: Bell,
 }
 
 impl Default for Config {
@@ -3848,18 +4140,24 @@ impl Default for Config {
             shortcuts: Vec::new(),
             explorer_ignore: None,
             appearance: Appearance::default(),
+            max_fps: MaxFps::Auto,
+            close_on_exit: CloseOnExit::Graceful,
+            bell: Bell::TASKBAR,
         }
     }
 }
 ```
 
-O que di o arquivo, coas chaves que coñece meiga ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 3; e, desde a 2.6, [ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisión 1; e, desde a 4.2, [ADR 0033](../adr/0033-a-integracion-de-powershell.md), decisión 4; e, desde a 4.3, [ADR 0034](../adr/0034-a-integracion-de-cmd.md), decisión 4; e, desde a 4.4, [ADR 0035](../adr/0035-a-integracion-de-bash.md), decisión 7; e, desde a 5.4, [ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), decisión 5; e, desde a 7.2, [ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 3; e, desde a 8.3, [ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisións 4, 10 e 11):
+O que di o arquivo, coas chaves que coñece meiga ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 3; e, desde a 2.6, [ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisión 1; e, desde a 4.2, [ADR 0033](../adr/0033-a-integracion-de-powershell.md), decisión 4; e, desde a 4.3, [ADR 0034](../adr/0034-a-integracion-de-cmd.md), decisión 4; e, desde a 4.4, [ADR 0035](../adr/0035-a-integracion-de-bash.md), decisión 7; e, desde a 5.4, [ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md), decisión 5; e, desde a 7.2, [ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 3; e, desde a 8.3, [ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisións 4, 10 e 11; e, desde a 8.4, [ADR 0055](../adr/0055-a-configuracion-completa.md), decisións 7 a 12):
 
 | Chave | Valor | Que é |
 |---|---|---|
 | `default_profile` | Unha cadea | O nome do perfil por defecto, o que abren o +, Ctrl+Maiús+T e a primeira tab ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 5). |
 | `shell_integration` | `true` ou `false` | Desde a 4.2: se os PowerShell das tabs cargan a integración de meiga, o script co que lle din ao terminal o seu cartafol e as marcas arredor do *prompt* e das ordes ([`powershell_integration`](#cratesmeiga-coresrcshellrs)). Desde a 4.3, tamén se os cmd das tabs reciben o `PROMPT` co que din o seu cartafol e as marcas arredor do *prompt* ([`cmd_prompt`](#cratesmeiga-coresrcshellrs)). Desde a 4.4, tamén se os programas das tabs reciben en `MEIGA_BASH` a ruta do script de bash, que carga en WSL a liña que o seu instalador engade ao `~/.bashrc` ([`share_bash_script`](#a-ruta-do-script-de-bash-share_bash_script)). Sen ela, `true`; con `false`, meiga non escribe os scripts, nin inxecta o de PowerShell en ningún perfil, nin lle pon o `PROMPT` a ningún cmd, nin `MEIGA_BASH` ás tabs, e quita o que herdase doutro meiga. Vale para todos os perfís. |
-| `session` | `true` ou `false` | Desde a 7.2: se meiga garda a súa sesión en `session.toml` e a restaura ao arrancar, coma di o comentario do campo ([Código › meiga › `saver.rs`](meiga.md#cratesmeigasrcsaverrs)). Sen ela, `true`; con `false`, meiga nin le nin escribe o arquivo, que queda coma estaba: nin colle o seu mutex, nin restaura a sesión, nin a garda. |
+| `session` | `true` ou `false` | Desde a 7.2: se meiga garda a súa sesión en `session.toml` e a restaura ao arrancar, coma di o comentario do campo ([Código › meiga › `saver.rs`](meiga.md#cratesmeigasrcsaverrs)). Sen ela, `true`; con `false`, meiga nin le nin escribe o arquivo, que queda coma estaba: nin colle o seu mutex, nin restaura a sesión, nin a garda. Desde a 8.4, se cambia mentres corre meiga, `false` deixa de gardar, sen tocar o arquivo, e `true` colle o arquivo, se ningún outro meiga o ten, e garda nel desde entón, sen restaurar a sesión ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 2; [Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)): coma ao arrancar, só se o pode ler ou, se ten algo mal, unha vez que vai á súa copia; e a caixa de mensaxe di entón, desde `bae34b1`, que meiga garda nel a sesión desta xanela, e non que abriu unha sesión nova, coma ao arrancar. Un arquivo dun meiga máis novo, un que non pode ler, ou un con algo mal do que non pode gardar a copia, queda coma está, e meiga non garda nada nel ([ADR 0051](../adr/0051-a-recuperacion-ante-erros.md)). |
+| `max_fps` | `"auto"`, 30 ou 60 | Desde a 8.4: cantos fotogramas por segundo debuxa meiga como moito ([`MaxFps`](#os-fotogramas-o-fin-e-a-campá-maxfps-closeonexit-e-bell)). `"auto"`, en calquera caixa, 30 polo Escritorio remoto e 60 en local, coma decidiu o [ADR 0017](../adr/0017-os-fotogramas-por-escritorio-remoto.md); 30 ou 60, eses en calquera sesión. Sen el, `"auto"`. |
+| `close_on_exit` | `"graceful"`, `"always"` ou `"never"` | Desde a 8.4: que tabs se pechan cando remata o seu programa, cos nomes de `closeOnExit` do Windows Terminal, sen o seu `"automatic"`, en calquera caixa: `"graceful"`, as que rematan co código 0, coma ata a 8.3 ([ADR 0024](../adr/0024-o-fin-do-programa-e-o-reinicio.md)); `"always"`, todas; e `"never"`, ningunha. As outras quedan coa liña do fin, ata que Intro as reinicia ou Ctrl+D as pecha. Sen el, `"graceful"`. |
+| `bell` | Unha cadea ou unha lista de cadeas | Desde a 8.4: como avisa a campá dunha tab, cos nomes de `bellStyle` do Windows Terminal, en calquera caixa ([`Bell`](#os-fotogramas-o-fin-e-a-campá-maxfps-closeonexit-e-bell)): `"none"`, de ningún xeito; `"audible"`, co son de erro do sistema; `"window"`, cun lampo do terminal, se a tab se mostra; `"taskbar"`, co botón da xanela na barra de tarefas, que escintila se a xanela non ten o foco; `"all"`, cos tres; ou unha lista dos tres estilos, coma `["audible", "taskbar"]`. Sen ela, `"taskbar"`. Unha tab oculta mostra ademais o seu indicador na barra ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md)). |
 | `[[profiles]]` | Unha lista de táboas | As entradas que cambian, ocultan ou engaden perfís, na orde do arquivo: os `ProfileEntry`. |
 | `name` | Unha cadea | O nome dun perfil que atopa meiga, para cambialo ou ocultalo, ou o dun perfil novo. Sen el, non hai entrada. |
 | `command` | Unha cadea | A liña de comandos, coma a le o programa, coas variábeis `%NOME%`. Un perfil novo necesítaa. |
@@ -3868,61 +4166,167 @@ O que di o arquivo, coas chaves que coñece meiga ([ADR 0022](../adr/0022-os-per
 | `[shortcuts]` | Unha táboa | Desde a 2.6: os atallos que engaden, cambian ou liberan os de meiga, cunha combinación de chave e o nome dunha acción, ou `"none"`, de valor. Son os [`shortcut::Entry`](#os-atallos-entry-e-shortcuts), na orde do arquivo, cada combinación unha vez ([`shortcuts`](#os-atallos-do-arquivo-shortcuts)). |
 | `[explorer]` | Unha táboa | Desde a 5.4: o que di o arquivo da busca do explorador. Só ten unha chave, `ignore` ([`explorer`](#os-cartafoles-que-salta-a-busca-explorer-e-folder_names)). |
 | `ignore` | Unha lista de cadeas | Desde a 5.4, en `[explorer]`: os nomes dos cartafoles que salta a busca por debaixo dun cartafol do explorador, que nin se mostran nin se percorren, no lugar dos de meiga, [`IGNORED`](#os-cartafoles-que-salta-a-busca-e-os-que-garda-ignored-e-kept). Van en `explorer_ignore`, na orde do arquivo. `ignore = []` non salta ningún. |
-| `[appearance]` | Unha táboa | Desde a 8.3: a aparencia de meiga, coas catro chaves seguintes, que van en `appearance` ([`Appearance`](#a-aparencia-appearance); [`appearance`](#a-aparencia-do-arquivo-appearance-e-number)). |
-| `theme` | Unha cadea | Desde a 8.3, en `[appearance]`: o nome do tema, `fraga`, `noite`, `queimada` ou `lousa`, en calquera caixa ([`theme.rs`](#cratesmeiga-coresrcthemers)). Sen el, fraga. |
+| `[appearance]` | Unha táboa | Desde a 8.3: a aparencia de meiga, coas chaves seguintes, catro na 8.3 e sete desde a 8.4, que van en `appearance` ([`Appearance`](#a-aparencia-appearance); [`appearance`](#a-aparencia-do-arquivo-appearance-e-number)). |
+| `theme` | Unha cadea | Desde a 8.3, en `[appearance]`: o nome do tema, `fraga`, `noite`, `queimada` ou `lousa`, en calquera caixa ([`theme.rs`](#cratesmeiga-coresrcthemers)); desde a 8.4, tamén o dun tema propio de `[[themes]]`, en calquera caixa, aínda que veña despois. Sen el, fraga. |
 | `gradient` | `true` ou `false` | Desde a 8.3, en `[appearance]`: se o fondo do terminal é o degradado do tema. Sen el, `false`: liso. |
 | `gamma` | Un número, de 1,0 a 2,2 | Desde a 8.3, en `[appearance]`: a gamma coa que se mestura o texto co seu fondo. Sen ela, 1,5. |
 | `contrast` | Un número, de 0,0 a 1,0 | Desde a 8.3, en `[appearance]`: canto medra a cobertura dos bordos do texto escuro antes de mesturalo. Sen el, 0,5. |
+| `font` | Unha cadea | Desde a 8.4, en `[appearance]`: a familia da fonte do terminal, coma `"Fira Code"`. Sen ela, ou se non está instalada, Cascadia Mono, ou, se esta non está, Consolas; a barra, os menús e as descricións emerxentes seguen en Cascadia Mono a 9 puntos ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 7). |
+| `size` | Un enteiro, de 6 a 72 | Desde a 8.4, en `[appearance]`: o tamaño da fonte do terminal, en puntos, antes do zoom, nos tamaños do zoom. Sen el, 12. Ctrl+0 volta a el. |
+| `builtin_glyphs` | `true` ou `false` | Desde a 8.4, en `[appearance]`: se meiga debuxa os caracteres de caixa, de bloque e de Powerline ([ADR 0053](../adr/0053-os-caracteres-de-caixa-debuxados-por-meiga.md)), coma `font.builtinGlyphs` do Windows Terminal. Sen el, `true`; con `false`, veñen da fonte (decisión 8). |
+| `[[themes]]` | Unha lista de táboas | Desde a 8.4: os temas propios, cos nomes das cores dos esquemas do Windows Terminal, que `theme` escolle polo seu nome (decisión 9; [`themes`](#os-temas-propios-do-arquivo-themes-own_theme-color-gradient-e-parse_color)). Cada cor é unha cadea, `"#rrggbb"` ou `"#rgb"`, en calquera caixa. |
+| `name` | Unha cadea | Desde a 8.4, en `[[themes]]`: o nome do tema, que non pode ser o dun tema de meiga nin o doutro tema, en calquera caixa. Sen el, non hai tema. |
+| `background` e `foreground` | Unha cor | Desde a 8.4, en `[[themes]]`: o fondo e o texto do terminal. Sen eles, non hai tema; o fondo ten que ser máis escuro ca o texto. |
+| `cursorColor`, `selectionBackground` e `accent` | Unha cor | Desde a 8.4, en `[[themes]]`: o cursor, o fondo da selección e o acento, este de meiga. Sen eles, o acento, o fondo a un quinto do camiño cara ao texto e o azul da paleta. |
+| `black`, `red`, `green`, `yellow`, `blue`, `purple`, `cyan`, `white`, `brightBlack`, `brightRed`, `brightGreen`, `brightYellow`, `brightBlue`, `brightPurple`, `brightCyan` e `brightWhite` | Unha cor | Desde a 8.4, en `[[themes]]`: as 16 cores con nome, coma nos esquemas do Windows Terminal ([`COLOR_NAMES`](#os-temas-propios-colors-color_names-e-themeown)); e, desde `7418733`, tamén `magenta` e `brightMagenta`, os outros nomes de `purple` e `brightPurple`, que len tamén os esquemas do Windows Terminal: se o tema di os dous nomes dunha cor, vale o primeiro. Sen elas, as de `PASTEL`. |
+| `gradient` | Unha lista de dúas cores | Desde a 8.4, en `[[themes]]`: o degradado do tema, a cor de arriba e a de abaixo, este de meiga. Sen el, o que sae do fondo. |
 
-- Os textos gárdanse coma no arquivo: as variábeis expándeas `Profiles::merge`, co contorno de meiga, e `~` convérteo `Folder::of` ([`profile.rs`](#cratesmeiga-coresrcprofilers)). Os atallos, en cambio, gárdanse xa lidos, coma combinacións e accións: o programa só ten que xuntalos cos de meiga, con [`Shortcuts::new`](#os-atallos-entry-e-shortcuts).
-- **`Default`**: sen arquivo, ou cun arquivo que meiga ignora enteiro, a configuración é a de `Config::default`, sen perfil por defecto, entradas nin atallos e, desde a 4.2, coa integración de PowerShell acendida, e, desde a 4.3, tamén a de cmd, e, desde a 4.4, a de bash; e, desde a 5.4, sen os cartafoles que salta a busca do explorador (`None`). Ata a 4.1, `Config` derivábao (`#[derive(Default)]`); desde a 4.2, vai a man, porque o `Default` derivado dálle a cada campo o seu, e o dun `bool` é `false`: sen arquivo, a integración estaría apagada, e o que quere a decisión 4 do ADR 0033 é que estea acendida salvo que o arquivo diga `false`, coma di o comentario do campo. Desde a 7.2, coa sesión acendida (`session: true`), polo mesmo motivo (ADR 0050, decisión 3). Desde a 8.3, coa aparencia por defecto, `Appearance::default()`: fraga, liso, coa gamma e o contraste de sempre.
+- Os textos gárdanse coma no arquivo: as variábeis expándeas `Profiles::merge`, co contorno de meiga, e `~` convérteo `Folder::of` ([`profile.rs`](#cratesmeiga-coresrcprofilers)). Os atallos, en cambio, gárdanse xa lidos, coma combinacións e accións: o programa só ten que xuntalos cos de meiga, con [`Shortcuts::new`](#os-atallos-entry-e-shortcuts). E, desde a 8.4, os temas propios fainos o lector, cada un cun [`Theme::own`](#os-temas-propios-colors-color_names-e-themeown), e `Config` garda só o tema escollido, na aparencia.
+- **`Default`**: sen arquivo, ou cun arquivo que meiga ignora enteiro, a configuración é a de `Config::default`, sen perfil por defecto, entradas nin atallos e, desde a 4.2, coa integración de PowerShell acendida, e, desde a 4.3, tamén a de cmd, e, desde a 4.4, a de bash; e, desde a 5.4, sen os cartafoles que salta a busca do explorador (`None`). Ata a 4.1, `Config` derivábao (`#[derive(Default)]`); desde a 4.2, vai a man, porque o `Default` derivado dálle a cada campo o seu, e o dun `bool` é `false`: sen arquivo, a integración estaría apagada, e o que quere a decisión 4 do ADR 0033 é que estea acendida salvo que o arquivo diga `false`, coma di o comentario do campo. Desde a 7.2, coa sesión acendida (`session: true`), polo mesmo motivo (ADR 0050, decisión 3). Desde a 8.3, coa aparencia por defecto, `Appearance::default()`: fraga, liso, coa gamma e o contraste de sempre; desde a 8.4, coa fonte de meiga, a 12 puntos, e os caracteres de caixa de meiga. E, desde a 8.4, cos fotogramas de `auto`, o fin `graceful` e a campá na barra de tarefas (`Bell::TASKBAR`), coma din os comentarios dos seus campos.
 - **Desde a 8.3, `Config` xa non é `Eq`**, só `PartialEq`: a súa aparencia leva dous `f32`, a gamma e o contraste, e un `f32` non é `Eq`, porque NaN non é igual a si mesmo. Ningún código o necesitaba: as probas compárana con `==`, que só pide `PartialEq`.
 - **`explorer_ignore`**, desde a 5.4, é un `Option`, coma di o comentario do campo: `None` se o arquivo non di os cartafoles, e entón o programa dálle á busca os de meiga, `explorer::IGNORED`; e `Some`, cos do arquivo, que os substitúen, tamén cunha lista baleira, que non salta ningún ([Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)). Unha lista baleira non é o mesmo ca ningunha: por iso o `Option`.
-- As táboas en liña tamén son entradas: `profiles = [{ name = "a" }, { name = "b", hidden = false }]` é o mesmo ca dúas `[[profiles]]`. Para o parser, os dous son unha lista de táboas. Igual cos atallos: `shortcuts = { "ctrl+shift+u" = "profile_4" }` é o mesmo ca unha táboa `[shortcuts]` con esa liña.
-- Os atallos chegaron na 2.6, coa táboa `[shortcuts]`, e concretan a decisión 3 do ADR 0022. `shell_integration` chegou na 4.2, e concrétaa tamén, coa decisión 4 do [ADR 0033](../adr/0033-a-integracion-de-powershell.md): un só interruptor, para todos os perfís, que chega mentres só hai unha shell con integración ([› Alternativas consideradas](../adr/0033-a-integracion-de-powershell.md#alternativas-consideradas)). Desde a 4.3, apaga tamén a de cmd: un só interruptor para as dúas shells, e non un propio para cmd ([ADR 0034 › Alternativas consideradas](../adr/0034-a-integracion-de-cmd.md#alternativas-consideradas)). Desde a 4.4, tamén a de bash: un só, para as tres shells, e non un propio para bash ([ADR 0035 › Alternativas consideradas](../adr/0035-a-integracion-de-bash.md#alternativas-consideradas)). A táboa `[explorer]` chegou na 5.4, e concrétaa tamén, coa decisión 5 do [ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md): unha táboa nova, cunha lista de nomes que substitúe os de meiga, e non se engade a eles ([› Alternativas consideradas](../adr/0040-a-busca-recursiva-do-explorador.md#alternativas-consideradas)). As cores, `max_fps` e, en `[appearance]`, a familia e o tamaño da fonte chegarán na 8.4 (decisión 3; ADR 0054, decisión 14): ata entón, son chaves que meiga non coñece. `session` chegou na 7.2, na raíz, coma `shell_integration`, e non coma `restore_session` nin coma unha opción da liña de comandos, `--no-session` ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 3). A táboa `[appearance]` chegou na 8.3, e concreta tamén a decisión 3, coas decisións 10 e 11 do [ADR 0054](../adr/0054-os-temas-e-a-aparencia.md): unha táboa nova, co tema polo seu nome, e non un submenú que escribise `config.toml`, que meiga non escribe ([› Alternativas consideradas](../adr/0054-os-temas-e-a-aparencia.md#alternativas-consideradas)).
+- As táboas en liña tamén son entradas: `profiles = [{ name = "a" }, { name = "b", hidden = false }]` é o mesmo ca dúas `[[profiles]]`. Para o parser, os dous son unha lista de táboas. Igual cos atallos: `shortcuts = { "ctrl+shift+u" = "profile_4" }` é o mesmo ca unha táboa `[shortcuts]` con esa liña. E, desde a 8.4, cos temas: `themes = [{ name = "Pez", background = "#001020", foreground = "#e0e0e0" }]` é o mesmo ca unha `[[themes]]`.
+- **Desde a 8.4, o programa rele o arquivo** cando a xanela recupera o foco, se cambiou, e aplica ao momento, en todas as tabs, a aparencia, os atallos, `max_fps`, `bell`, `close_on_exit` e os cartafoles que salta a busca; os perfís, `default_profile` e `shell_integration`, nas tabs novas, mentres as que corren quedan coma están; e `session`, coma di a súa fila ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisións 1 e 2; [Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). Este módulo le cada versión do arquivo igual ca a primeira.
+- Os atallos chegaron na 2.6, coa táboa `[shortcuts]`, e concretan a decisión 3 do ADR 0022. `shell_integration` chegou na 4.2, e concrétaa tamén, coa decisión 4 do [ADR 0033](../adr/0033-a-integracion-de-powershell.md): un só interruptor, para todos os perfís, que chega mentres só hai unha shell con integración ([› Alternativas consideradas](../adr/0033-a-integracion-de-powershell.md#alternativas-consideradas)). Desde a 4.3, apaga tamén a de cmd: un só interruptor para as dúas shells, e non un propio para cmd ([ADR 0034 › Alternativas consideradas](../adr/0034-a-integracion-de-cmd.md#alternativas-consideradas)). Desde a 4.4, tamén a de bash: un só, para as tres shells, e non un propio para bash ([ADR 0035 › Alternativas consideradas](../adr/0035-a-integracion-de-bash.md#alternativas-consideradas)). A táboa `[explorer]` chegou na 5.4, e concrétaa tamén, coa decisión 5 do [ADR 0040](../adr/0040-a-busca-recursiva-do-explorador.md): unha táboa nova, cunha lista de nomes que substitúe os de meiga, e non se engade a eles ([› Alternativas consideradas](../adr/0040-a-busca-recursiva-do-explorador.md#alternativas-consideradas)). As cores, `max_fps` e, en `[appearance]`, a familia e o tamaño da fonte, que ata a 8.3 eran chaves que meiga non coñecía, chegaron na 8.4, e concretan tamén a decisión 3, coas decisións 7, 9 e 10 do [ADR 0055](../adr/0055-a-configuracion-completa.md) e a 14 do ADR 0054: as cores, en temas propios, na lista `[[themes]]`, cos nomes do Windows Terminal; `max_fps`, na raíz; e `font` e `size`, en `[appearance]`. Con elas chegaron `close_on_exit` e `bell`, tamén na raíz e cos nomes do Windows Terminal (decisións 11 e 12), e `builtin_glyphs`, en `[appearance]` (decisión 8). `session` chegou na 7.2, na raíz, coma `shell_integration`, e non coma `restore_session` nin coma unha opción da liña de comandos, `--no-session` ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 3). A táboa `[appearance]` chegou na 8.3, e concreta tamén a decisión 3, coas decisións 10 e 11 do [ADR 0054](../adr/0054-os-temas-e-a-aparencia.md): unha táboa nova, co tema polo seu nome, e non un submenú que escribise `config.toml`, que meiga non cambia ([› Alternativas consideradas](../adr/0054-os-temas-e-a-aparencia.md#alternativas-consideradas)): desde a 8.4, só o crea, co exemplo, se non está e se pide abrilo.
 
-### A aparencia: `Appearance`
+### Os fotogramas, o fin e a campá: `MaxFps`, `CloseOnExit` e `Bell`
+
+Desde a subfase 8.4: os valores de tres chaves da raíz do arquivo, dúas delas, `close_on_exit` e `bell`, cos nomes do Windows Terminal, que o programa aplica ao momento ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisións 10, 11 e 12; [Tecnoloxías › A configuración en vivo](../tecnoloxias.md#91-a-configuración-en-vivo)). O lector dálles os seus valores ([`max_fps`, `close_on_exit` e `bell`](#os-fotogramas-o-fin-e-a-campá-do-arquivo-max_fps-close_on_exit-bell-e-shown)).
 
 ```rust
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Appearance {
-    pub theme: &'static Theme,
-    pub gradient: bool,
-    pub gamma: f32,
-    pub contrast: f32,
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MaxFps {
+    Auto,
+    Thirty,
+    Sixty,
 }
 
-impl Appearance {
-    pub const GAMMA: RangeInclusive<f32> = 1.0..=2.2;
-    pub const CONTRAST: RangeInclusive<f32> = 0.0..=1.0;
-}
-
-impl Default for Appearance {
-    fn default() -> Self {
-        Self {
-            theme: theme::THEMES[0],
-            gradient: false,
-            gamma: 1.5,
-            contrast: 0.5,
+impl MaxFps {
+    pub const fn fps(self, remote: bool) -> u32 {
+        match self {
+            Self::Auto if remote => 30,
+            Self::Auto | Self::Sixty => 60,
+            Self::Thirty => 30,
         }
     }
 }
 ```
 
-Desde a subfase 8.3: a aparencia de meiga, de `[appearance]`, coma di o comentario do tipo: o seu tema, se o fondo do terminal é o degradado do tema, e como se mestura o seu texto co seu fondo ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisións 4, 10 e 11). Por iso `config.rs` trae desde a 8.3 `use crate::theme::{self, Theme};` e `RangeInclusive`.
+- **`MaxFps`**: cantos fotogramas por segundo debuxa meiga como moito, de `max_fps`, coma di o seu comentario ([ADR 0017](../adr/0017-os-fotogramas-por-escritorio-remoto.md)): `Auto`, 30 nas sesións remotas, polo Escritorio remoto, e 60 en local, coma ata a 8.3; ou `Thirty` e `Sixty`, 30 e 60, en calquera sesión (decisión 10). Unha enumeración, e non un número: o arquivo só pode dicir eses tres valores.
+- **`fps`**: os fotogramas por segundo, nunha sesión remota ou non, coma di o seu comentario. A garda `if remote` só deixa casar o primeiro brazo a `Auto` nunha sesión remota; o segundo colle `Auto` en local, e `Sixty`. É `const fn`, para [`pacing::interval`](#cratesmeiga-coresrcpacingrs), que tamén o é.
+
+```rust
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CloseOnExit {
+    Graceful,
+    Always,
+    Never,
+}
+```
+
+**`CloseOnExit`**: que tabs se pechan cando remata o seu programa, de `close_on_exit`, cos nomes de `closeOnExit` do Windows Terminal, coma di o seu comentario ([ADR 0024](../adr/0024-o-fin-do-programa-e-o-reinicio.md)): `Graceful`, as que rematan co código 0, o único fin que pechaba a tab ata a 8.3; `Always`, todas; e `Never`, ningunha. As outras quedan coa liña do fin, ata que Intro as reinicia ou Ctrl+D as pecha. O Windows Terminal ten tamén `"automatic"`, o seu valor por defecto, que meiga non ten (decisión 11). Se un fin pecha a súa tab decídeo a sesión da tab, co `close_on_exit` do momento no que remata o programa; e un programa que non arrancou nunca a pecha, porque a tab di por que ([Código › meiga › `session.rs`](meiga.md#cratesmeigasrcsessionrs)).
+
+```rust
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Bell {
+    pub audible: bool,
+    pub window: bool,
+    pub taskbar: bool,
+}
+
+impl Bell {
+    pub const NONE: Self = Self {
+        audible: false,
+        window: false,
+        taskbar: false,
+    };
+    pub const AUDIBLE: Self = Self {
+        audible: true,
+        ..Self::NONE
+    };
+    pub const WINDOW: Self = Self {
+        window: true,
+        ..Self::NONE
+    };
+    pub const TASKBAR: Self = Self {
+        taskbar: true,
+        ..Self::NONE
+    };
+    pub const ALL: Self = Self {
+        audible: true,
+        window: true,
+        taskbar: true,
+    };
+}
+```
+
+**`Bell`**: como avisa a campá dunha tab, de `bell`, coma `bellStyle` do Windows Terminal, coma di o seu comentario: tres estilos, que poden ir xuntos, cada un nun `bool` (decisión 12):
+
+| Campo | Estilo | Que fai |
+|---|---|---|
+| `audible` | `"audible"` | O son de erro do sistema. |
+| `window` | `"window"` | Un lampo do terminal, da cor do texto, se a tab se mostra. |
+| `taskbar` | `"taskbar"` | O botón da xanela na barra de tarefas escintila, se a xanela non ten o foco. |
+
+- **As constantes** son os nomes dunha cadea de `bell`: `NONE`, ningún estilo; `AUDIBLE`, `WINDOW` e `TASKBAR`, un cada unha; e `ALL`, os tres. As dun estilo collen o resto de `NONE` (`..Self::NONE`), a sintaxe de actualización dunha estrutura, que tamén vale nunha constante.
+- **`TASKBAR` por defecto**, coma di o comentario de `Config::bell`; o do Windows Terminal é `"audible"`. Ata a 8.3, a campá da tab que se mostra non facía nada.
+- **Unha tab oculta** mostra ademais o seu indicador na barra, coma di o comentario ([ADR 0025](../adr/0025-moitas-tabs-e-os-indicadores.md)), co estilo que sexa, tamén con `NONE`.
+- **Un `struct` de tres `bool`**, e non unha enumeración: unha lista pode xuntar calquera dos tres. O programa avisa como moito unha vez por segundo, toque a campá a tab que a toque: o son con `MessageBeep`, e o botón con `FlashWindow` ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs); [Código › meiga-win › `window.rs`](meiga-win.md#cratesmeiga-winsrcwindowrs)). O Windows Terminal avisa tamén como moito unha vez por segundo, pero en cada panel: o seu aviso pasa por unha función que, nun segundo, fai a primeira chamada e descarta as outras ([`TermControl.cpp`](https://github.com/microsoft/terminal/blob/v1.25.3131.0/src/cascadia/TerminalControl/TermControl.cpp#L367-L378), con `leading = true`, e [`throttled_func.h`](https://github.com/microsoft/terminal/blob/v1.25.3131.0/src/inc/til/throttled_func.h#L8-L15), sen `trailing`).
+- **O lector de cada tab**, desde `f228acd`, esperta a xanela por unha campá como moito unha vez por segundo, `BELL_INTERVAL`, co estilo que sexa ([Código › meiga › `session.rs`](meiga.md#cratesmeigasrcsessionrs)). E, desde `9ee7344`, polo que atopou a revisión do código, descarta unha campá que toca no segundo despois da última que gardou, coma o Windows Terminal: ningún aviso dela chega despois. Tampouco esperta a xanela unha campá que toca mentres esta non colleu a anterior: avisa delas unha vez. Entre `f228acd` e `9ee7344`, unha campá dentro do segundo agardaba a que a xanela espertase outra vez pola súa tab, polo que fose, e, nunha tab oculta ou coa xanela minimizada, iso podía chegar minutos despois: un son ou un lampo tardío. E ata `f228acd`, cada campá espertaba a xanela unha vez que esta collera a anterior, tamén con `NONE`, e unha riada de campás, coma a dun `cat` dun arquivo binario, facíao en cada lectura. Tamén desde `9ee7344`, a campá dunha actualización sincronizada que remata a propia xanela, na tab que se mostra, avisa ao momento ([Código › meiga › `view.rs`](meiga.md#cratesmeigasrcviewrs)): ata entón, agardaba ao seguinte espertar da súa tab.
+
+### A aparencia: `Appearance`
+
+```rust
+#[derive(Clone, Debug, PartialEq)]
+pub struct Appearance {
+    pub theme: Theme,
+    pub gradient: bool,
+    pub gamma: f32,
+    pub contrast: f32,
+    pub font: Option<Setting<String>>,
+    pub size: u16,
+    pub builtin_glyphs: bool,
+}
+
+impl Appearance {
+    pub const GAMMA: RangeInclusive<f32> = 1.0..=2.2;
+    pub const CONTRAST: RangeInclusive<f32> = 0.0..=1.0;
+    pub const SIZE: RangeInclusive<u16> = 6..=72;
+}
+
+impl Default for Appearance {
+    fn default() -> Self {
+        Self {
+            theme: theme::DEFAULT,
+            gradient: false,
+            gamma: 1.5,
+            contrast: 0.5,
+            font: None,
+            size: 12,
+            builtin_glyphs: true,
+        }
+    }
+}
+```
+
+Desde a subfase 8.3: a aparencia de meiga, de `[appearance]`, coma di o comentario do tipo: o seu tema, se o fondo do terminal é o degradado do tema, e como se mestura o seu texto co seu fondo ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisións 4, 10 e 11); e, desde a 8.4, a súa fonte, co ADR 0055 no comentario ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisións 7 e 8). Por iso `config.rs` trae desde a 8.3 `use crate::theme::{self, Theme};` e `RangeInclusive`; desde a 8.4, tamén `Colors` e `Gradient` de `theme`, e `Rgb`, para os temas propios.
 
 | Campo | Que é |
 |---|---|
-| `theme` | O tema: fraga, o por defecto, salvo que o arquivo nomee outro. Unha referencia a un dos catro de [`THEMES`](#themes-default-e-named), sen copialo. |
+| `theme` | O tema: fraga, o por defecto, salvo que o arquivo nomee outro de meiga ou, desde a 8.4, un propio de `[[themes]]`. Ata a 8.3, unha referencia a un dos catro de [`THEMES`](#themes-default-e-named), `&'static Theme`, sen copialo; desde a 8.4, o tema mesmo, un `Theme`, porque un propio non está en ningún `static`: faino o lector ao ler o arquivo. |
 | `gradient` | Se o fondo do terminal é o degradado do tema: non, salvo que o arquivo diga `gradient = true`. |
 | `gamma` e `contrast` | A gamma e o contraste do texto, coma os toma `meiga_render::Blending` ([Código › meiga-render › `canvas.rs`](meiga-render.md#cratesmeiga-rendersrccanvasrs)): salvo que o arquivo diga outros, dentro de `GAMMA` e `CONTRAST`, os que casan co Windows Terminal ([ADR 0010](../adr/0010-texto-con-directwrite.md)). |
+| `font` | Desde a 8.4: a familia da fonte do terminal que di o arquivo, e onde, nun [`Setting`](#position-problem-e-setting); sen ela, ou se non está instalada, Cascadia Mono, ou, se non, Consolas, coma di o seu comentario. Que fontes hai sábeo o programa: el di o problema dunha que non está, no sitio do valor ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). |
+| `size` | Desde a 8.4: o tamaño da fonte do terminal, en puntos, antes do zoom: 12, salvo que o arquivo diga outro dentro de `SIZE`. Un tamaño novo conserva o zoom: con `size = 12` e dous puntos de zoom, 14 puntos, un `size = 14` deixa 16 (decisión 7; [Código › meiga › `view.rs`](meiga.md#cratesmeigasrcviewrs)). |
+| `builtin_glyphs` | Desde a 8.4: se meiga debuxa ela mesma os caracteres de caixa, de bloque e de Powerline ([ADR 0053](../adr/0053-os-caracteres-de-caixa-debuxados-por-meiga.md)), coma `font.builtinGlyphs` do Windows Terminal: si, salvo que o arquivo diga `builtin_glyphs = false`, e entón veñen da fonte, coma di o seu comentario ([Código › meiga-render › `text.rs`](meiga-render.md#cratesmeiga-rendersrctextrs)). |
 
 - **`GAMMA`**: as gammas que pode pedir o arquivo, de 1,0 a 2,2, coma di o seu comentario: as de ClearType, que Windows garda de 1000 a 2200 (decisión 11). Con 1, os valores dos píxeles mestúranse tal cal; con máis, mestúranse máis coma a luz, e o texto claro sobre un fondo escuro vese máis groso.
 - **`CONTRAST`**: os contrastes, de 0,0 a 1,0, coma di o seu comentario: desde ningún ata outro tanto coma a cobertura dos bordos do texto negro. O contraste fai medrar a cobertura parcial `a` dos bordos do texto escuro antes de mesturalo, a `a (k + 1) / (a k + 1)`: con 1, os bordos máis finos case dobran.
-- Son constantes asociadas ao tipo, `Appearance::GAMMA` e `Appearance::CONTRAST`, e rangos cos dous extremos dentro (`RangeInclusive`): o lector mira con `contains` se un número está nel, e o seu erro di o principio e o final ([`number`](#a-aparencia-do-arquivo-appearance-e-number)).
-- **`Default`**: fraga, o primeiro de `THEMES`, liso, e a gamma e o contraste de antes, 1,5 e 0,5, os mesmos ca `BLENDING` de `meiga-render` ([Código › meiga-render › `text.rs`](meiga-render.md#cratesmeiga-rendersrctextrs)), que ata a 8.2 eran fixos (decisión 11).
-- Deriva `Copy`: unha referencia, un `bool` e dous `f32`. E `PartialEq`, pero non `Eq`, polos `f32`.
-- O programa dálle o tema e a mestura a cada parte, e o degradado á vista do terminal, unha vez, ao arrancar ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)): cambiar a aparencia pide reiniciar meiga ata a 8.4, que relerá `config.toml` ao voltar á xanela (decisión 10).
+- **`SIZE`**, desde a 8.4: os tamaños da fonte que pode pedir o arquivo, en puntos enteiros, de 6 a 72, coma di o seu comentario: os do zoom ([ADR 0016](../adr/0016-o-historial-o-tamano-e-o-zoom.md), decisión 12). É un rango de `u16`, e non de `f32`: o lector dálle [`whole`](#un-número-enteiro-whole), e non `number`.
+- Son constantes asociadas ao tipo, `Appearance::GAMMA`, `Appearance::CONTRAST` e, desde a 8.4, `Appearance::SIZE`, e rangos cos dous extremos dentro (`RangeInclusive`): o lector mira con `contains` se un número está nel, e o seu erro di o principio e o final ([`number`](#a-aparencia-do-arquivo-appearance-e-number)).
+- **`Default`**: fraga, liso, e a gamma e o contraste de antes, 1,5 e 0,5, os mesmos ca `BLENDING` de `meiga-render` ([Código › meiga-render › `text.rs`](meiga-render.md#cratesmeiga-rendersrctextrs)), que ata a 8.2 eran fixos (decisión 11). Ata a 8.3, o tema era o primeiro de `THEMES`; desde a 8.4, `theme::DEFAULT`, o mesmo. E, desde a 8.4, sen familia (`None`), a 12 puntos, coma ata entón, e cos caracteres de meiga.
+- **Ata a 8.3 derivaba `Copy`**: unha referencia, un `bool` e dous `f32`. Desde a 8.4, non: leva o seu tema, que non é `Copy`, coma a súa `Palette`, e a familia da fonte, un `String`; o programa cópiaa con `clone` cando a necesita aparte, coma para comparar a de antes dunha relectura coa nova. E deriva `PartialEq`, pero non `Eq`, polos `f32`.
+- O programa dálle o tema e a mestura a cada parte, e o degradado á vista do terminal, ao arrancar e, desde a 8.4, outra vez cada vez que rele un `config.toml` que cambiou, ao voltar á xanela: en todas as tabs, que conservan as cores que mudou o seu programa, e a fonte, se a escolla cambiou ou se a familia de antes non estaba instalada ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs); [ADR 0055](../adr/0055-a-configuracion-completa.md), decisións 1 e 2). Ata a 8.3, só ao arrancar: cambiar a aparencia pedía reiniciar meiga (ADR 0054, decisión 10).
 
 ### Ler o arquivo: `parse`
 
@@ -3965,7 +4369,7 @@ pub fn parse(bytes: &[u8]) -> Result<(Config, Vec<Problem>), Problem> {
 6. **A orde.** [`sort`](#os-erros-na-orde-do-arquivo-sort) pon os erros na orde do arquivo.
 
 - `map_err` converte os erros de `std` e de `toml` nun `Problem`, e o `?` devólveo no momento, coma o `Err` de `parse`.
-- O programa mostra nunha caixa os erros, ou o erro que fai ignorar o arquivo, e di que fixo: ignoralos, ou ignorar o arquivo, e usar os seus valores por defecto ([Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)).
+- O programa mostra nunha caixa os erros, ou o erro que fai ignorar o arquivo, e di que fixo: ignoralos, ou ignorar o arquivo, e usar os seus valores por defecto ([Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)). Desde a 8.4, chama `parse` tamén cada vez que rele un arquivo que cambiou: entón, un arquivo que ignora enteiro conserva a configuración que tiña, e a caixa dío, «meiga ignored the file, and keeps the configuration it had.» ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 3). `parse` non sabe se le o arquivo por primeira vez: dá o mesmo resultado cos mesmos bytes.
 
 ### Os erros na orde do arquivo: `sort`
 
@@ -3978,7 +4382,7 @@ pub fn sort(problems: &mut [Problem]) {
 
 **`sort`** pon os erros na orde do arquivo: polo seu sitio, e os que non teñen ningún, ao final.
 
-- **Por que hai que ordenalos.** A táboa que dá `DeTable::parse` é un `Map` de `toml`, que é un `BTreeMap` sen a *feature* `preserve_order`, e meiga non a activa: dá as chaves na orde dos seus nomes, e non na do arquivo. Así, `colour` vai antes ca `default_profile`, aínda que estea despois no arquivo, e, nunha entrada, `command` vai antes ca `name`. O lector atopa os erros nesa orde. E desde a 2.6, cando a orde decide algo, ordena el antes: as entradas de `[shortcuts]`, das que vale a primeira de cada combinación ([`shortcuts`](#os-atallos-do-arquivo-shortcuts)).
+- **Por que hai que ordenalos.** A táboa que dá `DeTable::parse` é un `Map` de `toml`, que é un `BTreeMap` sen a *feature* `preserve_order`, e meiga non a activa: dá as chaves na orde dos seus nomes, e non na do arquivo. Así, `colour` vai antes ca `default_profile`, aínda que estea despois no arquivo, e, nunha entrada, `command` vai antes ca `name`. O lector atopa os erros nesa orde. E desde a 2.6, cando a orde decide algo, ordena el antes: as entradas de `[shortcuts]`, das que vale a primeira de cada combinación ([`shortcuts`](#os-atallos-do-arquivo-shortcuts)); e, desde a 8.4, as chaves dun tema propio, das que vale o primeiro nome de cada cor ([`own_theme`](#os-temas-propios-do-arquivo-themes-own_theme-color-gradient-e-parse_color)). Desde a 8.4, esa orde fai tamén que `appearance` chegue sempre antes ca `themes`, estean onde estean no arquivo: o nome do tema agarda a que estean lidos os temas propios ([`config`](#o-lector-reader)).
 - **A chave** de cada erro é `(problem.at.is_none(), problem.at)`: primeiro os que teñen sitio, porque `false` vai antes ca `true`, pola liña e a columna; despois, os que non teñen, coma `all the profiles are hidden, so meiga shows them all`. Dous `Option` compáranse polos seus valores, e dous `Position`, pola liña e despois pola columna.
 - **Estábel**: dous erros no mesmo sitio quedan na orde na que se atoparon ([`sort.rs`](#cratesmeiga-coresrcsortrs)).
 - É pública: o programa xunta os erros do arquivo cos de `Profiles::merge`, e ordénaos outra vez con ela. Unha soa función para os dous sitios compila unha soa copia da ordenación ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 12). Desde a 7.1, ordena tamén os problemas do arquivo da sesión, dos que [`saved::parse`](#ler-o-arquivo-da-sesión-parse) di o primeiro.
@@ -4001,6 +4405,11 @@ type Value<'i> = Spanned<DeValue<'i>>;
 ```rust
 fn config(&mut self, table: &DeTable<'_>) -> Config {
     let mut config = Config::default();
+    // The table gives its keys in the order of their text, and
+    // `[appearance]` may name an own theme of `[[themes]]`, which comes
+    // after it: the name waits until all the themes are read.
+    let mut chosen = None;
+    let mut own = Vec::new();
     for (key, value) in table {
         match key.get_ref().as_ref() {
             "default_profile" => {
@@ -4016,6 +4425,13 @@ fn config(&mut self, table: &DeTable<'_>) -> Config {
             "session" => {
                 config.session = self.boolean(key, value).unwrap_or(config.session);
             }
+            "max_fps" => config.max_fps = self.max_fps(key, value).unwrap_or(config.max_fps),
+            "close_on_exit" => {
+                config.close_on_exit = self
+                    .close_on_exit(key, value)
+                    .unwrap_or(config.close_on_exit);
+            }
+            "bell" => config.bell = self.bell(key, value).unwrap_or(config.bell),
             "profiles" => config.profiles = self.profiles(key, value),
             "shortcuts" => config.shortcuts = self.shortcuts(key, value),
             "explorer" => {
@@ -4023,18 +4439,43 @@ fn config(&mut self, table: &DeTable<'_>) -> Config {
                     config.explorer_ignore = Some(ignore);
                 }
             }
-            "appearance" => self.appearance(key, value, &mut config.appearance),
+            "appearance" => chosen = self.appearance(key, value, &mut config.appearance),
+            "themes" => own = self.themes(key, value),
             _ => self.unknown(key),
+        }
+    }
+    if let Some((name, span)) = chosen {
+        match theme::named(&name).cloned().or_else(|| {
+            own.iter()
+                .find(|(own, _)| own.eq_ignore_ascii_case(&name))
+                .map(|(_, theme)| theme.clone())
+        }) {
+            Some(theme) => config.appearance.theme = theme,
+            None => {
+                let names: Vec<&str> = theme::THEMES
+                    .iter()
+                    .map(|&(name, _)| name)
+                    .chain(own.iter().map(|(name, _)| name.as_str()))
+                    .collect();
+                let message = match names.split_last() {
+                    Some((last, rest)) => {
+                        format!("`{name}` is not a theme: {} or {last}", rest.join(", "))
+                    }
+                    None => format!("`{name}` is not a theme"),
+                };
+                self.problem(span, message);
+            }
         }
     }
     config
 }
 ```
 
-- **`config`**: a táboa principal do arquivo. Cada chave que coñece vai ao seu campo, e calquera outra é un erro no sitio da chave: `` unknown key `colour` ``. Desde a 2.6, `shortcuts` vai a `config.shortcuts`, que le [`shortcuts`](#os-atallos-do-arquivo-shortcuts); ata entón, era unha chave que meiga non coñecía. Desde a 5.4, `explorer`, ata entón tamén unha chave que meiga non coñecía, vai a `config.explorer_ignore`, se a táboa di os cartafoles que salta a busca do explorador; se non os di, ou está mal, o campo queda en `None` ([`explorer`](#os-cartafoles-que-salta-a-busca-explorer-e-folder_names)). Desde a 8.3, `appearance`, ata entón outra chave que meiga non coñecía, vai a `config.appearance`, que [`appearance`](#a-aparencia-do-arquivo-appearance-e-number) cambia por riba da aparencia por defecto.
+- **`config`**: a táboa principal do arquivo. Cada chave que coñece vai ao seu campo, e calquera outra é un erro no sitio da chave: `` unknown key `colour` ``. Desde a 2.6, `shortcuts` vai a `config.shortcuts`, que le [`shortcuts`](#os-atallos-do-arquivo-shortcuts); ata entón, era unha chave que meiga non coñecía. Desde a 5.4, `explorer`, ata entón tamén unha chave que meiga non coñecía, vai a `config.explorer_ignore`, se a táboa di os cartafoles que salta a busca do explorador; se non os di, ou está mal, o campo queda en `None` ([`explorer`](#os-cartafoles-que-salta-a-busca-explorer-e-folder_names)). Desde a 8.3, `appearance`, ata entón outra chave que meiga non coñecía, vai a `config.appearance`, que [`appearance`](#a-aparencia-do-arquivo-appearance-e-number) cambia por riba da aparencia por defecto. Desde a 8.4, tamén `max_fps`, `close_on_exit` e `bell`, que van aos seus campos, e `themes`, a lista dos temas propios, que queda no lector ([Os fotogramas, o fin e a campá do arquivo](#os-fotogramas-o-fin-e-a-campá-do-arquivo-max_fps-close_on_exit-bell-e-shown); [Os temas propios do arquivo](#os-temas-propios-do-arquivo-themes-own_theme-color-gradient-e-parse_color)).
 - `default_profile` garda o seu valor co sitio do valor, e non co da chave, coma os erros dos valores: en `default_profile = "Ubuntu"`, a columna 19.
 - **`shell_integration`**, desde a 4.2, coma o `hidden` dunha entrada: `boolean` dá o valor, se é `true` ou `false`; se non, anota o erro, `` `shell_integration` has to be true or false, not a string ``, e `unwrap_or` deixa o valor que había, o de `Config::default`: a integración queda acendida ([ADR 0033](../adr/0033-a-integracion-de-powershell.md), decisión 4). Unha chave repetida non chega eiquí: é un erro de TOML, e o arquivo enteiro ignórase.
-- **`session`**, desde a 7.2, coma `shell_integration`: un valor que non é `true` nin `false` anota o erro, `` `session` has to be true or false, not an integer ``, e deixa a sesión acendida ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 3). `rustfmt` escribe o seu brazo nunha liña menos: o nome é máis curto.
+- **`session`**, desde a 7.2, coma `shell_integration`: un valor que non é `true` nin `false` anota o erro, `` `session` has to be true or false, not an integer ``, e deixa a sesión acendida ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md), decisión 3). `rustfmt` escribe o seu brazo nunha liña menos: o nome é máis curto. Os de `max_fps` e `bell`, desde a 8.4, van nunha soa liña, sen chaves, porque caben nela; o de `close_on_exit`, non.
+- **O tema escollido**, desde a 8.4. A táboa dá as súas chaves na orde dos seus textos, coma di o comentario, e `appearance` vai sempre antes ca `themes`, aínda que `[appearance]` vaia despois de `[[themes]]` no arquivo: `appearance` devolve o nome do tema que escolle, e onde está (`chosen`), e `themes`, os temas propios, cos seus nomes (`own`). Despois do bucle, cando xa están todos, o nome busca primeiro un tema de meiga, con [`named`](#themes-default-e-named), que dá un `&'static Theme`, e `cloned` cópiao; e despois, só se non o atopou (`or_else`), un propio, en calquera caixa, cos mesmos `eq_ignore_ascii_case` e `clone`. Un tema propio nunca ten o nome dun de meiga: o lector xa o deixou fóra ([`themes`](#os-temas-propios-do-arquivo-themes-own_theme-color-gradient-e-parse_color)). Se o atopa, é o da aparencia; se non, o problema, no sitio do valor, nomea todos, os de meiga, na orde de `THEMES`, e despois os propios, na do arquivo: `` `Nada` is not a theme: fraga, noite, queimada, lousa or Bo ``; e meiga segue co tema que había, fraga ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 10). `split_last` aparta o último nome, que vai despois de «or», dos outros, que van entre comas; sen ningún tema, que non pode pasar, a mensaxe só di o principio. Ata a 8.3, `appearance` buscaba o tema ela mesma, só entre os de meiga.
 
 ```rust
 fn profiles(&mut self, key: &Key<'_>, value: &Value<'_>) -> Vec<ProfileEntry> {
@@ -4162,8 +4603,8 @@ fn at(&self, span: Range<usize>) -> Position {
 }
 ```
 
-- **`string`**: o texto dun valor, se é unha cadea que non está baleira. Unha cadea baleira non é un nome, nin unha liña de comandos, nin un cartafol: é un erro, `` `command` cannot be empty ``, coma un valor doutro tipo, `` `directory` has to be a string, not an array ``. `to_string` copia o texto nun `String`, que xa non depende do arquivo.
-- **`boolean`** fai o mesmo con `true` e `false`: `` `hidden` has to be true or false, not a string ``. Desde a 4.2, le tamén `shell_integration`, e, desde a 8.3, `gradient`, en `[appearance]`.
+- **`string`**: o texto dun valor, se é unha cadea que non está baleira. Unha cadea baleira non é un nome, nin unha liña de comandos, nin un cartafol: é un erro, `` `command` cannot be empty ``, coma un valor doutro tipo, `` `directory` has to be a string, not an array ``. `to_string` copia o texto nun `String`, que xa non depende do arquivo. Desde a 8.4, le tamén `font`, en `[appearance]`, e o `name` dun tema propio: `` `font` cannot be empty ``.
+- **`boolean`** fai o mesmo con `true` e `false`: `` `hidden` has to be true or false, not a string ``. Desde a 4.2, le tamén `shell_integration`, e, desde a 8.3, `gradient`, en `[appearance]`, e, desde a 8.4, `builtin_glyphs`, tamén en `[appearance]`.
 - **`unknown`**: o erro dunha chave que meiga non coñece, no sitio da chave.
 - **`problem`** anota un erro no comezo de `span`, e **`at`** dá ese sitio.
 
@@ -4181,7 +4622,7 @@ pub(crate) const fn kind(value: &DeValue<'_>) -> &'static str {
 }
 ```
 
-**`kind`**: que é un valor, coma o din os erros (`not an integer`), cunha frase para cada tipo de TOML. É unha `const fn`. Desde a 7.1, `pub(crate)`: dálle as mesmas frases ao [lector da sesión gardada](#os-valores-table-array-coordinate-size-color-integer-string-any_string-boolean-unknown-e-problem). Desde a 8.3, dálle tamén a [`number`](#a-aparencia-do-arquivo-appearance-e-number) o texto dun valor que non é un número.
+**`kind`**: que é un valor, coma o din os erros (`not an integer`), cunha frase para cada tipo de TOML. É unha `const fn`. Desde a 7.1, `pub(crate)`: dálle as mesmas frases ao [lector da sesión gardada](#os-valores-table-array-coordinate-size-color-integer-string-any_string-boolean-unknown-e-problem). Desde a 8.3, dálle tamén a [`number`](#a-aparencia-do-arquivo-appearance-e-number) o texto dun valor que non é un número; e, desde a 8.4, a [`whole`](#un-número-enteiro-whole), a [`shown`](#os-fotogramas-o-fin-e-a-campá-do-arquivo-max_fps-close_on_exit-bell-e-shown), e aos erros de `themes` e dos seus elementos, e dun `gradient` que non é unha lista ([`themes`](#os-temas-propios-do-arquivo-themes-own_theme-color-gradient-e-parse_color)).
 
 ### Os atallos do arquivo: `shortcuts`
 
@@ -4348,10 +4789,15 @@ fn folder_names(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<Vec<Strin
 
 ### A aparencia do arquivo: `appearance` e `number`
 
-Desde a subfase 8.3: a táboa `[appearance]`, coa aparencia de meiga ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisións 4, 10 e 11). É outra táboa nova da configuración do [ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), coma `[explorer]`, e lese coas mesmas regras: o que está mal déixase fóra, co seu erro no seu sitio, e o resto queda.
+Desde a subfase 8.3: a táboa `[appearance]`, coa aparencia de meiga ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisións 4, 10 e 11). É outra táboa nova da configuración do [ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), coma `[explorer]`, e lese coas mesmas regras: o que está mal déixase fóra, co seu erro no seu sitio, e o resto queda. Desde a 8.4, con tres chaves máis, a familia e o tamaño da fonte e `builtin_glyphs` ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisións 7 e 8); e o tema xa non o busca ela, porque pode ser un propio, que aínda non está lido.
 
 ```rust
-fn appearance(&mut self, key: &Key<'_>, value: &Value<'_>, appearance: &mut Appearance) {
+fn appearance(
+    &mut self,
+    key: &Key<'_>,
+    value: &Value<'_>,
+    appearance: &mut Appearance,
+) -> Option<(String, Range<usize>)> {
     let DeValue::Table(table) = value.get_ref() else {
         self.problem(
             value.span(),
@@ -4361,31 +4807,13 @@ fn appearance(&mut self, key: &Key<'_>, value: &Value<'_>, appearance: &mut Appe
                 kind(value.get_ref())
             ),
         );
-        return;
+        return None;
     };
+    let mut chosen = None;
     for (key, value) in table {
         match key.get_ref().as_ref() {
             "theme" => {
-                let Some(name) = self.string(key, value) else {
-                    continue;
-                };
-                match theme::named(&name) {
-                    Some(theme) => appearance.theme = theme,
-                    None => {
-                        let names: Vec<_> =
-                            theme::THEMES.iter().map(|theme| theme.name).collect();
-                        let message = match names.split_last() {
-                            Some((last, rest)) => {
-                                format!(
-                                    "`{name}` is not a theme: {} or {last}",
-                                    rest.join(", ")
-                                )
-                            }
-                            None => format!("`{name}` is not a theme"),
-                        };
-                        self.problem(value.span(), message);
-                    }
-                }
+                chosen = self.string(key, value).map(|name| (name, value.span()));
             }
             "gradient" => {
                 appearance.gradient = self.boolean(key, value).unwrap_or(appearance.gradient);
@@ -4400,22 +4828,44 @@ fn appearance(&mut self, key: &Key<'_>, value: &Value<'_>, appearance: &mut Appe
                     .number(key, value, Appearance::CONTRAST)
                     .unwrap_or(appearance.contrast);
             }
+            "font" => {
+                if let Some(font) = self.string(key, value) {
+                    appearance.font = Some(Setting {
+                        value: font,
+                        at: self.at(value.span()),
+                    });
+                }
+            }
+            "size" => {
+                appearance.size = self
+                    .whole(key, value, Appearance::SIZE)
+                    .unwrap_or(appearance.size);
+            }
+            "builtin_glyphs" => {
+                appearance.builtin_glyphs = self
+                    .boolean(key, value)
+                    .unwrap_or(appearance.builtin_glyphs);
+            }
             _ => self.unknown(key),
         }
     }
+    chosen
 }
 ```
 
-**`appearance`**: a táboa `[appearance]`, coma di o seu comentario: o que di da aparencia de meiga vai por riba de `appearance`, a de `Config::default`.
+**`appearance`**: a táboa `[appearance]`, coma di o seu comentario: o que di da aparencia de meiga vai por riba de `appearance`, a de `Config::default`. Desde a 8.4, devolve o nome do tema que escolle e onde está, que pode ser un propio.
 
-1. **Unha táboa.** `appearance` ten que ser unha táboa: `[appearance]` ou, en liña, `appearance = { theme = "lousa" }`. Se non o é, coma en `appearance = "fraga"`, é un erro no sitio do valor, `` `appearance` has to be a table ([appearance]), not a string ``, e a aparencia queda a por defecto.
-2. **`theme`**: o nome, unha cadea que non está baleira ([`string`](#o-lector-reader)), e o tema dese nome, en calquera caixa ([`named`](#themes-default-e-named)). Un nome que non é un tema é un erro no sitio do valor, que di os catro, na orde de `THEMES`: `` `willow_dream` is not a theme: fraga, noite, queimada or lousa ``; e meiga segue co tema que había, fraga (decisión 10). `split_last` aparta o último nome, que vai despois de «or», dos outros, que van entre comas; sen ningún tema, que non pode pasar, a mensaxe só di o principio.
+1. **Unha táboa.** `appearance` ten que ser unha táboa: `[appearance]` ou, en liña, `appearance = { theme = "lousa" }`. Se non o é, coma en `appearance = "fraga"`, é un erro no sitio do valor, `` `appearance` has to be a table ([appearance]), not a string ``, e a aparencia queda a por defecto, sen ningún tema escollido (`None`).
+2. **`theme`**: o nome, unha cadea que non está baleira ([`string`](#o-lector-reader)), co sitio do valor (`chosen`). Desde a 8.4, só o garda: o tema dese nome búscao [`config`](#o-lector-reader) cando xa leu os temas propios, que chegan despois, e o problema dun nome que non é un tema vai no sitio que garda `chosen`. Ata a 8.3, buscábao eiquí, entre os catro de meiga, e o problema dicía só os seus nomes.
 3. **`gradient`**, coma `session`: `true` ou `false`, ou o erro, `` `gradient` has to be true or false, not a string ``, e queda o que había.
 4. **`gamma`** e **`contrast`**: un número do seu rango, que dá `number`, ou o seu erro, e queda o que había (decisión 11).
-5. **Calquera outra chave** é unha que meiga non coñece, co seu erro no sitio da chave, coma `` unknown key `font` ``: a familia e o tamaño da fonte chegarán na 8.4 (decisión 14).
+5. **`font`**, desde a 8.4: a familia, unha cadea que non está baleira, co sitio do valor, nun [`Setting`](#position-problem-e-setting): se a familia non está instalada, o programa dío nese sitio ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). Un valor mal, coma `font = ""` ou `font = ['Consolas']`, deixa a que había, ningunha.
+6. **`size`**, desde a 8.4: un enteiro de `SIZE`, que dá [`whole`](#un-número-enteiro-whole), ou o seu erro, e queda o que había, 12.
+7. **`builtin_glyphs`**, desde a 8.4, coma `gradient`: `true` ou `false`, ou o erro, e queda o que había, `true`.
+8. **Calquera outra chave** é unha que meiga non coñece, co seu erro no sitio da chave, coma `` unknown key `ligatures` ``, tamén unha táboa dentro dela, coma `[appearance.x]`. Ata a 8.3, `font` era unha delas.
 
-- **Recibe a aparencia mutábel**, `&mut Appearance`, e non a devolve, ao contrario ca `explorer`: cada chave que está ben cambia o seu campo, e as outras deixan o que había. Así, nunha táboa con erros, o que está ben queda: `gradient = true` vale aínda que `theme` estea mal.
-- **Os nomes dos temas saen de `THEMES`**, e non van escritos na mensaxe: un tema novo aparece nela sen tocala.
+- **Recibe a aparencia mutábel**, `&mut Appearance`, ao contrario ca `explorer`: cada chave que está ben cambia o seu campo, e as outras deixan o que había. Así, nunha táboa con erros, o que está ben queda: `gradient = true` vale aínda que `theme` estea mal. Desde a 8.4, devolve só o tema escollido, que aínda non pode poñer na aparencia.
+- **Os nomes dos temas saen de `THEMES`**, e non van escritos na mensaxe: un tema novo aparece nela sen tocala. Desde a 8.4, saen de `THEMES` e dos temas propios, en [`config`](#o-lector-reader).
 
 ```rust
 fn number(
@@ -4463,6 +4913,438 @@ fn number(
 - `if let … && …`, unha cadea de `let` (*let chains*, da edición 2024): o número só se compara co rango se o hai.
 - **Os enteiros valen**: `gamma = 2` é 2,0, e `contrast = 1`, 1,0.
 
+### Un número enteiro: `whole`
+
+Desde a subfase 8.4: o tamaño da fonte, `size`, en puntos enteiros ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 7).
+
+```rust
+fn whole(
+    &mut self,
+    key: &Key<'_>,
+    value: &Value<'_>,
+    range: RangeInclusive<u16>,
+) -> Option<u16> {
+    let text = match value.get_ref() {
+        DeValue::Integer(integer) => {
+            if let Ok(number) = i64::from_str_radix(integer.as_str(), integer.radix())
+                && let Ok(number) = u16::try_from(number)
+                && range.contains(&number)
+            {
+                return Some(number);
+            }
+            integer.to_string()
+        }
+        DeValue::Float(float) => float.to_string(),
+        other => kind(other).to_owned(),
+    };
+    self.problem(
+        value.span(),
+        format!(
+            "`{}` has to be a whole number from {} to {}, not {text}",
+            key.get_ref(),
+            range.start(),
+            range.end()
+        ),
+    );
+    None
+}
+```
+
+**`whole`**: o número enteiro de `value`, se é un enteiro en `range`, coma di o seu comentario. Se non, un erro no sitio do valor, co rango e o que pon o arquivo: `` `size` has to be a whole number from 6 to 72, not 5 ``.
+
+1. **Un enteiro**, coma un `i64` na súa base, coma en [`number`](#a-aparencia-do-arquivo-appearance-e-number): `size = 0x10` é 16. Despois, un `u16` (`try_from`), que deixa fóra os negativos, coma `-12`, e os que non caben; e o rango, cos dous extremos. As tres condicións van nunha cadea de `let`, e calquera que falle leva ao erro.
+2. **O texto do erro**: o enteiro coma está no arquivo, tamén un que non cabe nun `i64`, coma `99999999999999999999`; un decimal, coma `12.5`, que non é un enteiro, aínda que estea no rango; e outro tipo de valor, a súa frase de [`kind`](#o-lector-reader), coma `a string`.
+
+- **Non usa `number`**: os tamaños son os do zoom, que van de punto en punto. O rango escríbese con `{}`: un `u16` non ten decimais que mostrar, ao contrario ca os `f32` de `number`, que van con `{:?}`.
+
+### Os fotogramas, o fin e a campá do arquivo: `max_fps`, `close_on_exit`, `bell` e `shown`
+
+Desde a subfase 8.4: os valores de `max_fps`, `close_on_exit` e `bell`, que poden ser unha cadea, un número ou, en `bell`, unha lista, coma no Windows Terminal ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisións 10, 11 e 12; [`MaxFps`, `CloseOnExit` e `Bell`](#os-fotogramas-o-fin-e-a-campá-maxfps-closeonexit-e-bell)). Os seus problemas mostran o valor que pon o arquivo, sexa do tipo que sexa (`shown`).
+
+```rust
+fn max_fps(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<MaxFps> {
+    let fps = match value.get_ref() {
+        DeValue::String(text) if text.eq_ignore_ascii_case("auto") => Some(MaxFps::Auto),
+        DeValue::Integer(integer) => {
+            match i64::from_str_radix(integer.as_str(), integer.radix()) {
+                Ok(30) => Some(MaxFps::Thirty),
+                Ok(60) => Some(MaxFps::Sixty),
+                _ => None,
+            }
+        }
+        _ => None,
+    };
+    if fps.is_none() {
+        self.problem(
+            value.span(),
+            format!(
+                "`{}` has to be \"auto\", 30 or 60, not {}",
+                key.get_ref(),
+                shown(value.get_ref())
+            ),
+        );
+    }
+    fps
+}
+
+fn close_on_exit(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<CloseOnExit> {
+    let close = match value.get_ref() {
+        DeValue::String(text) => match text.to_ascii_lowercase().as_str() {
+            "graceful" => Some(CloseOnExit::Graceful),
+            "always" => Some(CloseOnExit::Always),
+            "never" => Some(CloseOnExit::Never),
+            _ => None,
+        },
+        _ => None,
+    };
+    if close.is_none() {
+        self.problem(
+            value.span(),
+            format!(
+                "`{}` has to be \"graceful\", \"always\" or \"never\", not {}",
+                key.get_ref(),
+                shown(value.get_ref())
+            ),
+        );
+    }
+    close
+}
+```
+
+- **`max_fps`**: `"auto"`, en calquera caixa, ou os enteiros 30 e 60, coma di o seu comentario, que desde `41f1c99` di tamén a caixa, coma os dos outros dous (atopouse ao documentalo); os enteiros, tamén noutra base, coma `0x1e`. Calquera outra cousa é un erro no sitio do valor: un enteiro que non é 30 nin 60, coma `45`; un decimal, tamén `30.0`; e unha cadea, tamén `"60"`: `` `max_fps` has to be "auto", 30 or 60, not 45 ``. Nun arquivo TOML, un número vai sen comiñas.
+- **`close_on_exit`**: `"graceful"`, `"always"` ou `"never"`, en calquera caixa, coma di o seu comentario: `to_ascii_lowercase` fai unha copia en minúsculas, que o `match` compara cos tres. Unha cadea cun espazo, coma `"graceful "`, ou outro tipo de valor, coma `true`, é un erro: `` `close_on_exit` has to be "graceful", "always" or "never", not a boolean ``.
+- Os dous anotan o erro unha vez, despois do `match`, se non hai valor (`is_none`), e devolven o `Option`: `config` deixa, co seu `unwrap_or`, o valor que había, o por defecto.
+
+```rust
+fn bell(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<Bell> {
+    match value.get_ref() {
+        DeValue::String(text) => {
+            let bell = match text.to_ascii_lowercase().as_str() {
+                "none" => Some(Bell::NONE),
+                "audible" => Some(Bell::AUDIBLE),
+                "window" => Some(Bell::WINDOW),
+                "taskbar" => Some(Bell::TASKBAR),
+                "all" => Some(Bell::ALL),
+                _ => None,
+            };
+            if bell.is_none() {
+                self.bell_problem(key, value);
+            }
+            bell
+        }
+        DeValue::Array(array) => {
+            let mut bell = Bell::NONE;
+            for item in array {
+                match item.get_ref() {
+                    DeValue::String(text) if text.eq_ignore_ascii_case("audible") => {
+                        bell.audible = true;
+                    }
+                    DeValue::String(text) if text.eq_ignore_ascii_case("window") => {
+                        bell.window = true;
+                    }
+                    DeValue::String(text) if text.eq_ignore_ascii_case("taskbar") => {
+                        bell.taskbar = true;
+                    }
+                    other => self.problem(
+                        item.span(),
+                        format!(
+                            "a style of `{}` has to be \"audible\", \"window\" or \"taskbar\", not {}",
+                            key.get_ref(),
+                            shown(other)
+                        ),
+                    ),
+                }
+            }
+            Some(bell)
+        }
+        _ => {
+            self.bell_problem(key, value);
+            None
+        }
+    }
+}
+
+fn bell_problem(&mut self, key: &Key<'_>, value: &Value<'_>) {
+    self.problem(
+        value.span(),
+        format!(
+            "`{}` has to be \"none\", \"audible\", \"window\", \"taskbar\" or \"all\", or an array of the three styles, not {}",
+            key.get_ref(),
+            shown(value.get_ref())
+        ),
+    );
+}
+```
+
+**`bell`**: como avisa a campá, coma di o seu comentario, de dúas maneiras, coma `bellStyle` do Windows Terminal:
+
+1. **Unha cadea**, en calquera caixa: `"none"`, `"audible"`, `"window"`, `"taskbar"` ou `"all"`, cada unha coa súa constante de [`Bell`](#os-fotogramas-o-fin-e-a-campá-maxfps-closeonexit-e-bell). Outra, coma `"loud"`, é un erro no sitio do valor, que di as dúas maneiras: `` `bell` has to be "none", "audible", "window", "taskbar" or "all", or an array of the three styles, not "loud" ``.
+2. **Unha lista** dos tres estilos, en calquera orde e caixa, coma `["audible", "taskbar"]`: cada un acende o seu campo, desde `NONE`, e un repetido non fai nada. Un elemento que non é un dos tres déixase fóra, co seu erro no seu sitio, e os outros quedan: `"all"` e `"none"`, que non son estilos, un número ou outra lista, coma en `["audible", "all", 3, "none", ["window"]]`, que dá catro erros e deixa o son. Unha lista baleira, `[]`, é `NONE`, sen erro.
+3. **Outro tipo de valor**, coma `1`, ten o erro dunha cadea mal.
+
+- **`bell_problem`**: o erro dun `bell` que non é unha das cadeas nin unha lista, no sitio do valor. Anótano dúas ramas, a da cadea mal e a doutro tipo, e así a mensaxe vai nun só sitio.
+- Na lista, o patrón `other` colle todo o que non casou cun estilo, sexa do tipo que sexa, e `shown` dío.
+
+```rust
+fn shown(value: &DeValue<'_>) -> String {
+    match value {
+        DeValue::String(text) => format!("{text:?}"),
+        DeValue::Integer(integer) => integer.to_string(),
+        DeValue::Float(float) => float.to_string(),
+        other => kind(other).to_owned(),
+    }
+}
+```
+
+**`shown`**, unha función do módulo: que é `value`, coma o mostran os problemas dalgunhas opcións, coma di o seu comentario: unha cadea, entre comiñas, coma `"loud"`, `"60"` ou `"graceful "`, co espazo que sen elas non se vería; un número, coma o escribe o arquivo, coma `45`, `30.0`, `1e400` ou `0xffffff`; e os outros valores, pola súa frase de [`kind`](#o-lector-reader), coma `a boolean` ou `an array`. Úsana `max_fps`, `close_on_exit`, `bell` e, para as cores dos temas propios, [`color`](#os-temas-propios-do-arquivo-themes-own_theme-color-gradient-e-parse_color): neles, unha cadea ou un número poden estar ben ou mal, e o seu tipo só non diría que está mal en `max_fps = "60"`.
+
+- `{text:?}` escribe a cadea co `Debug` de Rust: entre comiñas dobres, cos caracteres especiais escapados, coma `\"` ou `\n`. `integer.to_string()` e `float.to_string()` escriben o número co texto que ten no arquivo, coma en `number`.
+
+### Os temas propios do arquivo: `themes`, `own_theme`, `color`, `gradient` e `parse_color`
+
+Desde a subfase 8.4: a lista `[[themes]]`, os temas propios, cos nomes das cores dos esquemas do Windows Terminal ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 9; [Os temas propios](#os-temas-propios-colors-color_names-e-themeown)). Lese coma `[[profiles]]`: unha entrada mal déixase fóra enteira, co seu problema, e unha cor mal, só ela.
+
+```rust
+fn themes(&mut self, key: &Key<'_>, value: &Value<'_>) -> Vec<(String, Theme)> {
+    let DeValue::Array(array) = value.get_ref() else {
+        self.problem(
+            value.span(),
+            format!(
+                "`{}` has to be an array of tables ([[themes]]), not {}",
+                key.get_ref(),
+                kind(value.get_ref())
+            ),
+        );
+        return Vec::new();
+    };
+    let mut themes = Vec::<(String, Theme)>::with_capacity(array.len());
+    for item in array {
+        let DeValue::Table(table) = item.get_ref() else {
+            self.problem(
+                item.span(),
+                format!("a theme has to be a table, not {}", kind(item.get_ref())),
+            );
+            continue;
+        };
+        let Some((name, at, colors)) = self.own_theme(table, item.span()) else {
+            continue;
+        };
+        if theme::named(&name).is_some() {
+            self.problem(
+                at,
+                format!("`{name}` is a theme of meiga: an own theme needs another name"),
+            );
+        } else if themes
+            .iter()
+            .any(|(other, _)| other.eq_ignore_ascii_case(&name))
+        {
+            self.problem(at, format!("another theme is already named `{name}`"));
+        } else {
+            themes.push((name, Theme::own(&colors)));
+        }
+    }
+    themes
+}
+```
+
+**`themes`**: as entradas de `[[themes]]`, os temas propios, cos seus nomes, na orde do arquivo, coma di o seu comentario. Coma [`profiles`](#o-lector-reader):
+
+1. `themes` ten que ser unha lista. Se non o é, coma en `themes = { name = "a" }`, é un erro, `` `themes` has to be an array of tables ([[themes]]), not a table ``, e non hai ningún tema propio.
+2. Cada elemento ten que ser unha táboa: un que non o é, coma o `1` de `themes = [1, …]`, é un erro, `a theme has to be a table, not an integer`, e sáltase.
+3. `own_theme` le a táboa: o nome, onde está e as cores; ou nada, se a entrada non vale.
+4. **Un nome dun tema de meiga**, en calquera caixa ([`named`](#themes-default-e-named)), é un erro no sitio do nome, `` `Fraga` is a theme of meiga: an own theme needs another name ``, e a entrada déixase fóra: `theme = "fraga"` sempre escolle o de meiga.
+5. **Un nome repetido**, tamén noutra caixa, é un erro no seu sitio, `` another theme is already named `bo` ``, e a entrada déixase fóra: queda a primeira, coma nos perfís. Ao contrario ca nos perfís, os nomes non distinguen maiúsculas, porque `theme` escolle un en calquera caixa.
+6. Se todo está ben, o tema faise eiquí, con [`Theme::own`](#os-temas-propios-colors-color_names-e-themeown), e gárdase co seu nome.
+
+- `eq_ignore_ascii_case` só iguala as maiúsculas e as minúsculas de ASCII: `Lúa` e `LÚA` serían dous nomes.
+- **Fanse todos**, escolla `theme` un deles ou ningún: un tema que non se escolle ten tamén os seus problemas, e `config` só copia o escollido.
+
+```rust
+fn own_theme(
+    &mut self,
+    table: &DeTable<'_>,
+    span: Range<usize>,
+) -> Option<(String, Range<usize>, Colors)> {
+    let black = Rgb::new(0, 0, 0);
+    let mut colors = Colors::new(black, black);
+    let (mut name, mut background, mut foreground) = (None, None, None);
+    // Whether it has the keys, right or wrong: a wrong one already has
+    // its problem. And the name that each of the 16 colours had first,
+    // which can have two names: the table gives its keys in the order of
+    // their text, and they go in the order of the file.
+    let (mut named, mut has_background, mut has_foreground) = (false, false, false);
+    let mut said: [Option<&str>; 16] = [None; 16];
+    let mut items: Vec<(&Key<'_>, &Value<'_>)> = table.iter().collect();
+    insertion_sort_by(&mut items, |a, b| a.0.span().start.cmp(&b.0.span().start));
+    for (key, value) in items {
+        let text = key.get_ref().as_ref();
+        let what = format!("`{text}`");
+        match text {
+            "name" => {
+                named = true;
+                name = self.string(key, value).map(|name| (name, value.span()));
+            }
+            "background" => {
+                has_background = true;
+                background = self.color(&what, value);
+            }
+            "foreground" => {
+                has_foreground = true;
+                foreground = self.color(&what, value);
+            }
+            "cursorColor" => colors.cursor = self.color(&what, value),
+            "selectionBackground" => colors.selection = self.color(&what, value),
+            "accent" => colors.accent = self.color(&what, value),
+            "gradient" => colors.gradient = self.gradient(key, value),
+            _ => match theme::color_index(text) {
+                Some(index) => match said[index] {
+                    Some(first) => self.problem(
+                        key.span(),
+                        format!(
+                            "`{text}` is the same colour as `{first}`, which the theme says already"
+                        ),
+                    ),
+                    None => {
+                        said[index] = Some(text);
+                        colors.named[index] = self.color(&what, value);
+                    }
+                },
+                None => self.unknown(key),
+            },
+        }
+    }
+    if !named {
+        self.problem(span.clone(), "a theme needs a `name`");
+    }
+    let (name, at) = name?;
+    let missing: Vec<&str> = [
+        (has_background, "`background`"),
+        (has_foreground, "`foreground`"),
+    ]
+    .into_iter()
+    .filter_map(|(has, what)| (!has).then_some(what))
+    .collect();
+    if !missing.is_empty() {
+        self.problem(
+            span,
+            format!("the theme `{name}` needs {}", missing.join(" and ")),
+        );
+    }
+    let (background, foreground) = (background?, foreground?);
+    if !theme::is_dark(background, foreground) {
+        self.problem(
+            at,
+            format!("the theme `{name}` is not dark: its background is lighter than its text"),
+        );
+        return None;
+    }
+    colors.background = background;
+    colors.foreground = foreground;
+    Some((name, at, colors))
+}
+```
+
+**`own_theme`**: unha entrada de `[[themes]]`, que ocupa `span` no arquivo, coma di o seu comentario: o seu nome, onde está o nome e as súas cores. Coma [`profile`](#o-lector-reader):
+
+1. **As chaves**, desde `7418733` na orde do arquivo: a táboa dá as súas chaves na orde dos seus textos, coma di o comentario, e `insertion_sort_by` ordénaas polo byte onde empeza cada unha, coma as entradas de [`shortcuts`](#os-atallos-do-arquivo-shortcuts). `name`, unha cadea que non está baleira, co seu sitio; `background` e `foreground`, aparte, porque son obrigatorias; `cursorColor`, `selectionBackground` e `accent`, aos seus campos de [`Colors`](#os-temas-propios-colors-color_names-e-themeown); `gradient`, unha lista de dúas cores; e as outras, se son o nome dunha das 16, o de `COLOR_NAMES` ou, desde `7418733`, o outro de `COLOR_ALIASES`, no seu sitio ([`color_index`](#os-temas-propios-colors-color_names-e-themeown)), ou, se non, unha chave que meiga non coñece, coma `orange`. As chaves distinguen maiúsculas, coma todas as de TOML: `brightblack` non é unha cor. `what`, o nome da chave entre comiñas, é o que di o problema dunha cor mal: `` `red` has to be a colour, as "#rrggbb", not "red" ``. O fondo e o texto de `colors` empezan en negro, con `Colors::new`, ata que se saben.
+2. **Os dous nomes dunha cor**, desde `7418733`: `said` garda, para cada unha das 16, o nome co que a dixo primeiro o tema, coma di o comentario; o segundo nome é un problema no sitio da súa chave, `` `magenta` is the same colour as `purple`, which the theme says already ``, e queda a cor do primeiro. O primeiro nome conta aínda que a súa cor estea mal: entón, o segundo é igual un problema, e a cor queda a de `PASTEL`. Por iso as chaves van na orde do arquivo: na dos seus textos, `magenta` iría sempre antes ca `purple`.
+3. **Sen nome.** `named` distingue as dúas maneiras de non ter nome, coma nos perfís: sen a chave, o problema vai no sitio da entrada, a súa cabeceira `[[themes]]`, `` a theme needs a `name` ``; cun `name` mal, coma `name = 2`, `string` xa anotou o seu. Nos dous casos, `name?` deixa fóra a entrada, sen mirar nada máis.
+4. **Sen fondo ou sen texto.** `has_background` e `has_foreground` din se a entrada ten as chaves, ben ou mal, coma di o comentario: as que faltan van nun problema, no sitio da entrada, `` the theme `c` needs `background` and `foreground` ``; unha que está mal xa ten o seu. `filter_map` e `then_some` collen os nomes das que faltan, e `join` xúntaos con « and ». Despois, `background?` e `foreground?` deixan fóra a entrada se falta ou está mal algún dos dous.
+5. **Escuro.** Un tema cun fondo que non é máis escuro ca o seu texto ([`is_dark`](#escuro-ou-claro-luminance-e-is_dark)) é un problema no sitio do nome, `` the theme `Branco` is not dark: its background is lighter than its text ``, e déixase fóra: as cores da xanela que deriva meiga son para temas escuros.
+6. **As cores**, co fondo e o texto, e o nome e o seu sitio, para os problemas que mira `themes`.
+
+- **Unha cor opcional mal** só se perde ela: `color` devolve `None`, e o tema queda coma se non a dixese. Igual un `gradient` mal.
+
+```rust
+fn color(&mut self, what: &str, value: &Value<'_>) -> Option<Rgb> {
+    if let DeValue::String(text) = value.get_ref()
+        && let Some(color) = parse_color(text)
+    {
+        return Some(color);
+    }
+    self.problem(
+        value.span(),
+        format!(
+            "{what} has to be a colour, as \"#rrggbb\", not {}",
+            shown(value.get_ref())
+        ),
+    );
+    None
+}
+
+fn gradient(&mut self, key: &Key<'_>, value: &Value<'_>) -> Option<Gradient> {
+    let DeValue::Array(array) = value.get_ref() else {
+        self.problem(
+            value.span(),
+            format!(
+                "`{}` has to be an array of two colours, the top and the bottom, not {}",
+                key.get_ref(),
+                kind(value.get_ref())
+            ),
+        );
+        return None;
+    };
+    let [top, bottom] = &array[..] else {
+        self.problem(
+            value.span(),
+            format!(
+                "`{}` has to be an array of two colours, the top and the bottom, not an array of {}",
+                key.get_ref(),
+                array.len()
+            ),
+        );
+        return None;
+    };
+    let top = self.color(&format!("the top of `{}`", key.get_ref()), top);
+    let bottom = self.color(&format!("the bottom of `{}`", key.get_ref()), bottom);
+    Some(Gradient {
+        top: top?,
+        bottom: bottom?,
+    })
+}
+```
+
+- **`color`**: a cor de `value`, unha cadea coma `"#rrggbb"` ou `"#rgb"`, coma as escriben os esquemas do Windows Terminal, coma di o seu comentario, que le `parse_color`. Se non, un erro no sitio do valor, que di `what` e o valor ([`shown`](#os-fotogramas-o-fin-e-a-campá-do-arquivo-max_fps-close_on_exit-bell-e-shown)): `` `blue` has to be a colour, as "#rrggbb", not "#12345" ``, ou, cun número, `` `cursorColor` has to be a colour, as "#rrggbb", not 0xffffff ``. A cadea de `let` só le a cor se o valor é unha cadea.
+- **`gradient`**: o degradado de `value`, unha lista de dúas cores, a de arriba e a de abaixo, coma di o seu comentario. Outro tipo de valor, coma `gradient = "#000"`, é un erro, `` `gradient` has to be an array of two colours, the top and the bottom, not a string ``; e unha lista doutro tamaño, outro, que di cantas ten: `` … not an array of 1 ``. O patrón `let [top, bottom] = &array[..] else` só casa cunha porción de dous elementos. Despois, cada cor, co seu nome no problema, `` the top of `gradient` `` ou `` the bottom of `gradient` ``: le as dúas antes de mirar se están ben, para que cada unha diga o seu problema, e `top?` e `bottom?`, dentro do `Gradient`, deixan fóra o degradado se algunha está mal.
+
+```rust
+fn parse_color(text: &str) -> Option<Rgb> {
+    let digits = text.strip_prefix('#')?.as_bytes();
+    let hex = |digit: u8| {
+        char::from(digit)
+            .to_digit(16)
+            .and_then(|value| u8::try_from(value).ok())
+    };
+    let mut channels = [0; 3];
+    match digits.len() {
+        6 => {
+            for (channel, pair) in channels.iter_mut().zip(digits.chunks(2)) {
+                *channel = hex(pair[0])? << 4 | hex(pair[1])?;
+            }
+        }
+        3 => {
+            for (channel, &digit) in channels.iter_mut().zip(digits) {
+                *channel = hex(digit)? * 17;
+            }
+        }
+        _ => return None,
+    }
+    let [r, g, b] = channels;
+    Some(Rgb::new(r, g, b))
+}
+```
+
+**`parse_color`**, unha función do módulo, fóra do lector: a cor de `text`, coma `#rrggbb` ou `#rgb`, en calquera caixa, coma as escriben os esquemas do Windows Terminal, coma di o seu comentario.
+
+1. **O `#`**, primeiro: sen el, coma en `0c0c0c`, non é unha cor (`?`).
+2. **Seis cifras**, dúas por canle: a primeira de cada par, catro bits máis arriba, e a segunda debaixo; `#0C0c0C` é `(0x0c, 0x0c, 0x0c)`.
+3. **Tres cifras**, unha por canle, que vale por dúas: cada cifra por 17 (`0x11`), así que `#f09` é `#ff0099`.
+4. **Outro número de cifras**, coma en `#12345`, ou ningunha, non é unha cor.
+
+- **`hex`** dá o valor dunha cifra hexadecimal, en maiúscula ou en minúscula, con `to_digit(16)`, ou `None`. Mira cada carácter só: un signo, coma en `#+12` ou `#-1f`, ou un espazo, coma en `# 12`, non é unha cifra. `u8::try_from` pasa o `u32` que dá `to_digit` a un byte, sen `as`: sempre cabe.
+- **As cifras son bytes**, e non caracteres: `#ééé` ten seis bytes despois do `#`, coma `#rrggbb`, porque cada `é` ocupa dous en UTF-8; ningún é unha cifra, e non é unha cor.
+- O `?` dentro dos `for` sae de `parse_color` coa primeira cifra que non vale.
+
 ### A liña e a columna: `position`
 
 ```rust
@@ -4492,11 +5374,12 @@ pub(crate) fn position(text: &str, offset: usize) -> Position {
 - `try_from` deixa a liña e a columna en `u32::MAX` se non cupesen nun `u32`, en vez de cortalas; con 1 MiB, nunca pasa.
 - Desde a 7.1, `pub(crate)`: dá tamén a liña e a columna dos problemas do arquivo da sesión ([`problem`](#os-valores-table-array-coordinate-size-color-integer-string-any_string-boolean-unknown-e-problem)), e a do seu primeiro byte que non é UTF-8 ([`parse`](#ler-o-arquivo-da-sesión-parse)).
 
-**Probas.** Catorce, doce ata a 8.2, once ata a 7.1 e nove ata a 5.4. `read` le un texto que ten que ser unha configuración, e dá os seus erros coma texto; `fails`, o erro dun arquivo que meiga ignora enteiro; `entry`, unha entrada só co nome; e, desde a 2.6, `shortcut`, unha entrada de `[shortcuts]`, cunha combinación que ten que estar ben e unha acción.
+**Probas.** Vinte, catorce ata a 8.3, doce ata a 8.2, once ata a 7.1 e nove ata a 5.4. `read` le un texto que ten que ser unha configuración, e dá os seus erros coma texto; `fails`, o erro dun arquivo que meiga ignora enteiro; `entry`, unha entrada só co nome; e, desde a 2.6, `shortcut`, unha entrada de `[shortcuts]`, cunha combinación que ten que estar ben e unha acción.
 
 | Proba | Que comproba |
 |---|---|
 | `an_empty_file_says_nothing` | Un arquivo baleiro, e un só cun comentario e CR LF, dan a configuración por defecto, sen erros. |
+| `the_example_has_each_setting_with_its_default_value` | Desde a 8.4. O exemplo, [`EXAMPLE`](#cratesmeiga-coresrcconfigexampletoml), coma está, dá a configuración por defecto, sen erros: non cambia nada, coma di o comentario. Coma di o segundo, sen o `#` das súas opcións, o que vai pegado a unha letra, dá tamén os valores por defecto, sen erros, cos cartafoles que salta a busca escritos, os de meiga (`explorer::IGNORED`); e son doce, as liñas cun ` = ` que xa non empezan por `#`; se non, a mensaxe mostra o texto enteiro. Coma di o terceiro, sen o `#` e os tres espazos dos seus exemplos, estes tamén están ben, sen erros, tamén o do tema propio: o perfil por defecto, `Ubuntu`, un perfil, dous atallos e a fonte `Fira Code`. E, coma di o último, nomea entre comiñas cada tema de meiga. |
 | `it_takes_the_default_profile_and_the_profiles_in_their_order` | O arquivo do exemplo, sen `shell_integration` nin os atallos: `Ubuntu`, na liña 1, columna 19, e as dúas entradas na súa orde, coas comiñas e as barras invertidas das cadeas entre comiñas simples tal cal, e ningún atallo; desde a 4.2, a configuración que espera dá eses campos, e o resto, o de `Config::default()` (`..Config::default()`): tamén a integración acendida, coma sen a chave. E as táboas en liña, `profiles = [{ name = "a" }, { name = "b", hidden = false }]`, son dúas entradas. |
 | `wrong_values_and_unknown_keys_are_ignored_with_their_place` | Nun arquivo con CR LF, un `default_profile` que é un número, unha chave `colour`, un `command` baleiro, un `hidden = "yes"`, unha chave `shortcut` e un `directory` que é unha lista dan seis erros, na orde do arquivo, cada un co seu sitio: o do valor nos valores, e o da chave nas chaves. O que está ben queda: as dúas entradas, sen eses valores, e sen perfil por defecto. |
 | `the_shell_integration_is_on_unless_the_file_turns_it_off` | Desde a 4.2. Sen arquivo, a integración está acendida; `shell_integration = true` déixaa acendida, e `false` apágaa; e un valor que non é `true` nin `false`, coma a cadea `"no"`, é un erro no sitio do valor, `` Line 1, column 21: `shell_integration` has to be true or false, not a string ``, e déixaa acendida, coma di o comentario. |
@@ -4508,8 +5391,13 @@ pub(crate) fn position(text: &str, offset: usize) -> Position {
 | `the_file_is_utf8_with_or_without_its_mark_and_not_too_large` | Co BOM, o arquivo lese igual, e `default_profile = "ñ"` ten o valor na columna 19; un byte que non é UTF-8 (`E1`), `Line 2, column 20: the file is not UTF-8 text`; e un arquivo de `MAX_SIZE + 1` bytes, `the file has more than 1 MiB`, pero un de `MAX_SIZE`, non. |
 | `the_folders_that_the_search_of_the_explorer_skips` | Desde a 5.4. `[explorer]` con `ignore = [".git", "dist", "Node_Modules"]` dá eses tres nomes, na orde do arquivo e coas súas maiúsculas, sen erros. Sen arquivo, e cunha táboa `[explorer]` baleira, `None`: os de meiga, coma di o comentario; e `ignore = []`, unha lista baleira, que non salta ningún, coma di o outro. |
 | `wrong_folders_to_skip_are_left_out_with_their_place` | Desde a 5.4. Con `ignore = ["bin", "", 3, 'a\b', "c/d", "obj"]`, quedan `bin` e `obj`, e hai catro erros na liña 2, cada un na columna do seu nome: o baleiro, na 18; o número, na 22; `a\b`, na 25; e `c/d`, na 32; e outro na liña 3, columna 1, o de `colour`, unha chave de `[explorer]` que meiga non coñece. `ignore = ".git"`, unha cadea, dá o erro do tipo na columna 10, e `None`; e `explorer = 1`, un número, o da táboa, na columna 12. |
-| `the_appearance_is_fraga_unless_the_file_says_another_one` | Desde a 8.3. Sen arquivo, fraga, sen degradado, coa gamma 1,5 e o contraste 0,5. `[appearance]` con `theme = "noite"`, `gradient = true`, `gamma = 1.8` e `contrast = 0.25` dá iso, sen erros. E, coma di o comentario, os nomes en calquera caixa, os enteiros e os extremos dos rangos: unha táboa en liña con `theme = "Lousa"`, `gamma = 2` e `contrast = 1` dá lousa, 2,0 e 1,0; `gamma = 1.0` e `contrast = 0.0`, eses; e `gamma = 2.2` e `contrast = -0`, 2,2 e 0,0. |
-| `a_wrong_appearance_keeps_the_rest_with_its_problems` | Desde a 8.3. Cinco erros, na orde do arquivo, cada un no seu sitio: `` Line 2, column 9: `willow_dream` is not a theme: fraga, noite, queimada or lousa ``; `gradient = "yes"`, unha cadea, na liña 3, columna 12; `gamma = 2.5` e `contrast = -0.1`, fóra dos seus rangos, nas liñas 4 e 5; e `font`, unha chave que meiga non coñece, na liña 6, columna 1; e a aparencia queda a por defecto. Coma di o comentario, o que está ben queda: con `theme = 1`, un número, `gamma = "1.5"`, unha cadea, e `contrast = nan`, tres erros, e `gradient = true` vale. `gamma = inf` e `contrast = 99999999999999999999`, un enteiro que non cabe nun `i64`, son erros co número coma está no arquivo; e `appearance = "fraga"`, unha cadea, o erro da táboa, na columna 14. |
+| `the_appearance_is_fraga_unless_the_file_says_another_one` | Desde a 8.3. Sen arquivo, fraga, sen degradado, coa gamma 1,5 e o contraste 0,5; e, desde a 8.4, sen familia, a 12 puntos e cos caracteres de meiga. `[appearance]` con `theme = "noite"`, `gradient = true`, `gamma = 1.8` e `contrast = 0.25`, e, desde a 8.4, `font = "Consolas"`, `size = 14` e `builtin_glyphs = false`, dá iso, sen erros, a familia co sitio do seu valor, na liña 6, columna 8. E, coma di o comentario, os nomes en calquera caixa, os enteiros e os extremos dos rangos: unha táboa en liña con `theme = "Lousa"`, `gamma = 2`, `contrast = 1` e, desde a 8.4, `size = 6` dá lousa, 2,0, 1,0 e 6; `gamma = 1.0`, `contrast = 0.0` e `size = 72`, eses; e `gamma = 2.2`, `contrast = -0` e `size = 0x10`, en hexadecimal, 2,2, 0,0 e 16. |
+| `a_wrong_appearance_keeps_the_rest_with_its_problems` | Desde a 8.3. Oito erros, cinco ata a 8.3, na orde do arquivo, cada un no seu sitio: `` Line 2, column 9: `willow_dream` is not a theme: fraga, noite, queimada or lousa ``; `gradient = "yes"`, unha cadea, na liña 3, columna 12; `gamma = 2.5` e `contrast = -0.1`, fóra dos seus rangos, nas liñas 4 e 5; `ligatures`, unha chave que meiga non coñece, na liña 6, columna 1, onde ata a 8.3 estaba `font`; e, desde a 8.4, `font = ""`, baleira, `size = 5`, fóra do seu rango, e `builtin_glyphs = 1`, un número; e a aparencia queda a por defecto. Coma di o comentario, o que está ben queda: con `theme = 1`, un número, `gamma = "1.5"`, unha cadea, `contrast = nan` e, desde a 8.4, `size = 12.5`, un decimal, catro erros, e `gradient = true` vale, e tamén `font = 'Cascadia Code'`, co seu sitio. `gamma = inf`, `contrast = 99999999999999999999` e, desde a 8.4, `size = 99999999999999999999`, un enteiro que non cabe nun `i64`, son erros co número coma está no arquivo. Desde a 8.4, `size = -12`, negativo, é outro, e `[appearance.x]`, unha táboa dentro de `[appearance]`, unha chave que meiga non coñece, na columna 13; e `size = "12"`, unha cadea, e `font = ['Consolas']`, unha lista, dan o erro do seu tipo. E `appearance = "fraga"`, unha cadea, o erro da táboa, na columna 14. |
+| `an_own_theme_takes_the_names_of_the_schemes_of_windows_terminal` | Desde a 8.4. O esquema Campbell, coma o escribe o Windows Terminal, coas chaves de meiga, `accent` e `gradient`, e a selección en tres cifras, `#fff`: coma di o comentario, `[appearance]` escólleo antes de que chegue, e noutra caixa, `CAMPBELL`. Sen erros, o tema é o de `Theme::own` coas súas cores: as 16, as de `CAMPBELL`; o fondo e o texto, as súas 0 e 7; o cursor e a selección, brancos; o acento, o seu azul brillante, a 12; e o degradado, de `#1a1a1a` a negro. Desde `7418733`, coma di o outro, os outros nomes do maxenta, que o Windows Terminal tamén le: o tema `Uva`, co fondo negro, o texto branco, `magenta` e `brightMagenta`, as de `CAMPBELL`, vale sen erros, coas dúas nos sitios 5 e 13. E, coma di o seguinte, o que non di vén coma nos temas de meiga, e as táboas en liña tamén valen: `themes = [{ name = "Pez", … }]`, sen o seu nome en `[appearance]`, deixa fraga; e con `appearance = { theme = "pez" }`, é o tema de `Theme::own` só co seu fondo e o seu texto. |
+| `wrong_own_themes_are_left_out_with_their_problems` | Desde a 8.4. Once erros, na orde do arquivo, cada un no seu sitio: `theme = "Nada"`, que nomea os temas de meiga e o propio que queda, `Bo`; unha entrada sen `name`, na súa cabeceira; `Fraga`, o nome dun tema de meiga; `Branco`, que non é escuro; `Medio`, sen fondo; en `Bo`, un `red` que non é unha cor, un `blue` de cinco cifras, un `cursorColor` que é un número, `0xffffff`, a cor de abaixo dun `gradient`, `#ggg`, e, desde `7418733`, `magenta` despois de `purple`, a mesma cor, que ata entón era `magenta` só, unha chave que meiga non coñecía; e `bo`, o nome doutro noutra caixa. O tema queda fraga. Coma di o comentario, `Bo` conserva o que está ben: escollido, cos seus dous erros, é o tema só co seu fondo e o seu texto. Nunha lista en liña, oito: un elemento que non é unha táboa; un `gradient` que é unha cadea, e outro dunha cor; un nome que é un número, sen máis erros; unha entrada sen fondo nin texto, e outra sen texto e co fondo `black`; e `e`, que non é un tema, cos propios que quedan, `a` e `b`, que conservan o resto. E `themes = { name = "a" }`, unha táboa, non é unha lista de táboas. |
+| `the_colours_are_written_as_in_windows_terminal` | Desde a 8.4. `parse_color`: `#0C0c0C`, coas maiúsculas mesturadas, `#ABCDEF` e `#f09`, de tres cifras, que é `#ff0099`. E non son cores un texto baleiro, `#` só, `#` con dúas, catro, cinco e sete cifras, seis sen o `#`, `#ggg`, `#+12` e `#-1f`, con signos, `# 12`, cun espazo, e `#ééé`, de seis bytes; a mensaxe dunha que falla di o texto. |
+| `the_frames_the_end_and_the_bell_as_windows_terminal_names_them` | Desde a 8.4. Sen arquivo, `MaxFps::Auto`, `CloseOnExit::Graceful` e `Bell::TASKBAR`; `Auto` dá 60 fotogramas en local e 30 en remoto, e `Thirty` e `Sixty`, 30 e 60 nos dous. E quince textos, cos seus valores: `"auto"` e `"AUTO"`, 30 e 60; `"always"`, `"Never"` e `"graceful"`; cada nome de `bell`, en varias caixas; e as listas, a baleira, `NONE`, unha dun estilo, unha de dous, cun repetido, e unha dos tres, `ALL`. Ningún dá erros, salvo un: `max_fps2`, unha chave que meiga non coñece. E, desde `41f1c99`, polo que atopou `cargo mutants`, coma di o comentario, o que fai cada nome de campá, cos seus tres campos: `NONE`, nada; `AUDIBLE`, o son; `WINDOW`, o lampo; `TASKBAR`, a barra de tarefas; e `ALL`, os tres. Ata entón, a proba comparaba os nomes coas mesmas constantes, e un `"taskbar"` sen a barra de tarefas pasábaa. |
+| `wrong_frames_ends_and_bells_keep_their_defaults` | Desde a 8.4. `max_fps = 45`, `close_on_exit = true` e `bell = "loud"` dan tres erros, cada un no sitio do seu valor e co valor coma o mostra `shown`, e quedan os valores por defecto; igual `max_fps = "60"`, unha cadea, `close_on_exit = "graceful "`, cun espazo, e `bell = 1`. Coma di o comentario, un estilo mal dunha lista déixase fóra só: en `["audible", "all", 3, "none", ["window"]]`, `"all"`, `3`, `"none"` e a lista de dentro, cada un na súa columna, e queda o son; e `max_fps = 30.0`, un decimal, é un erro. E tamén o son `max_fps = 1e400`, que o erro escribe coma o arquivo, e `close_on_exit = []`, unha lista. |
 
 **Como se comproba.** Ademais destas probas, `check-profiles.ps1` dálle a meiga na CI un `config.toml` con dous erros, unha chave que non coñece e un `hidden` que non é `true` nin `false`, e comproba a caixa que os mostra, coa liña e a columna de cada un; e despois, un arquivo que non é TOML ([Código › ferramentas](ferramentas.md#toolscheck-profilesps1)). Unha copia de meiga estragada a propósito que conta as columnas en bytes pasa a comprobación, porque o seu `config.toml` só ten ASCII antes dos seus erros, pero falla `a_file_that_is_not_toml_is_ignored_whole`; e unha que as conta desde 0 falla as dúas.
 
@@ -4521,7 +5409,121 @@ Desde a 4.2, [`check-shell.ps1`](ferramentas.md#toolscheck-shellps1), unha compr
 
 Desde a 7.2, [`check-restore.ps1`](ferramentas.md#toolscheck-restoreps1) dálle a meiga, no seu último arranque, un `config.toml` con `session = false`: meiga nin restaura a sesión, e abre a tab do perfil por defecto no cartafol persoal, nin escribe enriba de `session.toml`.
 
-Desde a 8.3, [`check-theme.ps1`](ferramentas.md#toolscheck-themeps1), a comprobación con xanela número 27, que corre tamén na CI, dálle a meiga un `config.toml` cunha táboa `[appearance]` para cada tema, `theme = "…"` e `gradient = false`, e outro con fraga e `gradient = true`, e comproba nos píxeles da xanela as cores de cada un. Ningunha comprobación le `gamma` nin `contrast`, nin un `[appearance]` mal: compróbanos estas probas.
+Desde a 8.3, [`check-theme.ps1`](ferramentas.md#toolscheck-themeps1), a comprobación con xanela número 27, que corre tamén na CI, dálle a meiga un `config.toml` cunha táboa `[appearance]` para cada tema, `theme = "…"` e `gradient = false`, e outro con fraga e `gradient = true`, e comproba nos píxeles da xanela as cores de cada un. Ningunha comprobación le `gamma` nin `contrast`: compróbanos estas probas. Ata a 8.3, ningunha lía tampouco un `[appearance]` mal.
+
+Desde a 8.4, [`check-config.ps1`](ferramentas.md#toolscheck-configps1), a comprobación con xanela número 28, que corre tamén na CI, arranca meiga sen `config.toml` e escríbeo paso a paso, coma un editor, devolvéndolle o foco á xanela despois de cada paso: un tema propio de `[[themes]]`, `pez`, que `[appearance]` escolle noutra caixa, `"Pez"`, antes de que chegue, co seu fondo e o seu texto nos píxeles da xanela, e `size = 24`, que fai o dobre de alto un bloque da primeira cela, cun atallo novo en `[shortcuts]`; un arquivo que non é TOML, co que meiga conserva a configuración que tiña, e a caixa dío unha vez; e `max_fps = 45`, un tema que xa non está e unha fonte que non está instalada, cos seus tres problemas nunha caixa, cada un coa súa liña e a súa columna, `` Line 1, column 11: `max_fps` has to be "auto", 30 or 60, not 45 `` e `` Line 3, column 9: `pez` is not a theme: fraga, noite, queimada or lousa `` entre eles, e o resto cos valores por defecto, fraga a 12 puntos. E sen o arquivo, Ctrl+Maiús+Coma créao co texto de [`config.example.toml`](#cratesmeiga-coresrcconfigexampletoml), que non cambia nada.
+
+## `crates/meiga-core/src/config.example.toml`
+
+Desde a subfase 8.4: **o exemplo** de `config.toml`, o arquivo que crea meiga cando non hai ningún e se pide abrilo, co último elemento do menú dos perfís, «Open config.toml», ou co seu atallo, Ctrl+Maiús+Coma ([`open_config`](#as-accións-action); [ADR 0055](../adr/0055-a-configuracion-completa.md), decisións 4 e 6; [Tecnoloxías › A configuración en vivo](../tecnoloxias.md#91-a-configuración-en-vivo)). Non é código: é un texto que [`config.rs`](#cratesmeiga-coresrcconfigrs) mete no programa con `include_str!`, en [`EXAMPLE`](#position-problem-e-setting), e que o programa escribe tal cal nun arquivo novo, co seu cartafol se tampouco está, sen pisar nunca un que xa estea; despois ábreo co programa do tipo de arquivo `.toml` ou, se non hai ningún, co Bloc de notas ([Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs) e [› `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). Vai en inglés, coma os menús: cada opción co seu valor por defecto despois dun `#`, e unha liña ou dúas que a explican; e as que non teñen un valor por defecto, cun exemplo despois de `#   `. Así, nada cambia ata que se descomenta unha liña (decisión 6).
+
+```toml
+# The configuration of meiga. Each setting has its default value after a #:
+# remove the # to change it. meiga reads this file again when its window gets
+# the focus back, and tells what is wrong in it.
+
+# Whether PowerShell, cmd and bash in WSL get the shell integration of meiga:
+# the folders of the tabs, and the prompts and the commands that meiga knows.
+#shell_integration = true
+
+# Whether meiga saves its tabs in session.toml, and opens them again when it
+# starts.
+#session = true
+
+# How many frames per second meiga draws at most: "auto" is 30 over Remote
+# Desktop and 60 otherwise; 30 or 60 are the same everywhere.
+#max_fps = "auto"
+
+# Which tabs close when their program ends: "graceful", the ones whose
+# program ends with the exit code 0; "always"; or "never". The others keep
+# how it ended: Enter starts the program again, and Ctrl+D closes the tab.
+#close_on_exit = "graceful"
+
+# How the bell of a tab warns: "none"; "audible", the sound of the errors of
+# Windows; "window", a flash of the terminal; "taskbar", the button of meiga
+# in the taskbar, while meiga does not have the focus; "all"; or a list, as
+# ["audible", "taskbar"]. A tab that is not shown also shows a bell.
+#bell = "taskbar"
+
+# The profile that the button + opens, by its name in the menu of the
+# profiles, as
+#   default_profile = "Ubuntu"
+# Without it, the first one.
+
+# A profile: one with the name of a profile that meiga finds changes it, or
+# hides it, and one with another name is a new one, as
+#   [[profiles]]
+#   name = "Build"
+#   command = 'pwsh -NoExit -File "%USERPROFILE%\build.ps1"'
+#   directory = 'C:\src'
+#   hidden = false
+
+[appearance]
+# The theme: "fraga", "noite", "queimada", "lousa", or the name of one of
+# [[themes]].
+#theme = "fraga"
+# Whether the background of the terminal is the gradient of the theme.
+#gradient = false
+# How the text mixes with its background: its gamma, from 1.0 to 2.2, and its
+# contrast, from 0.0 to 1.0.
+#gamma = 1.5
+#contrast = 0.5
+# The font of the terminal, if it is installed, as
+#   font = "Fira Code"
+# Without it, Cascadia Mono, or else Consolas.
+# Its size, from 6 to 72 points.
+#size = 12
+# Whether meiga draws the characters of boxes, blocks and Powerline itself,
+# or the font does.
+#builtin_glyphs = true
+
+[shortcuts]
+# A chord and its action, or "none", which gives the chord to the program,
+# as
+#   "ctrl+t" = "new_tab"
+#   "ctrl+shift+w" = "none"
+
+[explorer]
+# The folders that the search of the explorer skips.
+#ignore = [".git", ".hg", ".jj", ".svn", ".vs", "bin", "node_modules", "obj", "target"]
+
+# A theme of your own, with the names of the colours of the schemes of
+# Windows Terminal; only name, background and foreground are needed, and it
+# has to be dark, as
+#   [[themes]]
+#   name = "Campbell"
+#   background = "#0C0C0C"
+#   foreground = "#CCCCCC"
+#   cursorColor = "#FFFFFF"
+#   selectionBackground = "#FFFFFF"
+#   accent = "#3B78FF"
+#   black = "#0C0C0C"
+#   red = "#C50F1F"
+#   green = "#13A10E"
+#   yellow = "#C19C00"
+#   blue = "#0037DA"
+#   purple = "#881798"
+#   cyan = "#3A96DD"
+#   white = "#CCCCCC"
+#   brightBlack = "#767676"
+#   brightRed = "#E74856"
+#   brightGreen = "#16C60C"
+#   brightYellow = "#F9F1A5"
+#   brightBlue = "#3B78FF"
+#   brightPurple = "#B4009E"
+#   brightCyan = "#61D6D6"
+#   brightWhite = "#F2F2F2"
+#   gradient = ["#1A1A1A", "#000000"]
+```
+
+- **A cabeceira** di o que é o arquivo, como se cambia unha opción, quitándolle o `#`, e que meiga o rele cando a súa xanela recupera o foco, e di o que está mal nel.
+- **As opcións co seu valor por defecto** levan o `#` pegado ao nome, coma `#max_fps = "auto"`. Son doce: na raíz, `shell_integration`, `session`, `max_fps`, `close_on_exit` e `bell`; en `[appearance]`, `theme`, `gradient`, `gamma`, `contrast`, `size` e `builtin_glyphs`; e, en `[explorer]`, `ignore`, cos cartafoles que salta a busca de meiga escritos, os de [`IGNORED`](#os-cartafoles-que-salta-a-busca-e-os-que-garda-ignored-e-kept): descomentada, a liña deixa a busca coma estaba, e a lista pódese cambiar desde eles.
+- **Os exemplos**, das opcións que non teñen un valor por defecto, van despois dun `#` e tres espazos: `default_profile = "Ubuntu"`, que sen el é o primeiro perfil; un perfil novo, «Build», que corre un script de PowerShell nun cartafol; a fonte `"Fira Code"`, que sen ela é Cascadia Mono, ou Consolas; dous atallos, Ctrl+T para abrir unha tab e Ctrl+Maiús+W liberado; e un tema propio, o esquema Campbell do Windows Terminal, coas súas vinte cores, o acento de meiga, o seu azul brillante, e un degradado de `#1A1A1A` a negro, cun comentario que di que só fan falta o nome, o fondo e o texto, e que ten que ser escuro.
+- **As cabeceiras** `[appearance]`, `[shortcuts]` e `[explorer]` van sen comentar, cada unha coas súas opcións debaixo: unha liña descomentada queda na súa táboa, e unha táboa baleira non cambia nada. As listas de táboas, `[[profiles]]` e `[[themes]]`, só están nos exemplos: unha entrada sen nome sería un problema. O perfil vai antes de `[appearance]`, e o tema, ao final: descomentados, as súas chaves quedan na súa entrada, ata a cabeceira seguinte ou o final do arquivo.
+- **Os nomes dos temas de meiga** van, entre comiñas, coma os escribe o arquivo, na explicación de `theme`, cos dos temas propios.
+- **Os seus fins de liña son LF**, coma os de todos os arquivos de texto do repositorio ([Código › workspace › `.gitattributes`](workspace.md#gitattributes-e-gitignore)): o texto que leva `meiga.exe` é o mesmo, se o repositorio se descarga en Windows ou noutro sistema.
+
+**Como se comproba.** A proba `the_example_has_each_setting_with_its_default_value`, de [`config.rs`](#cratesmeiga-coresrcconfigrs), le o exemplo coma está, e non cambia nada; sen o `#` das súas doce opcións, dan os valores por defecto, sen problemas; e sen o `#` e os tres espazos dos exemplos, estes están ben. E [`check-config.ps1`](ferramentas.md#toolscheck-configps1) créao con Ctrl+Maiús+Coma nun `%APPDATA%` sen `config.toml` nin o seu cartafol, e mira que o arquivo ten exactamente este texto, e que a xanela, con el, segue con fraga, sen ningunha caixa.
 
 ## `crates/meiga-core/src/profile.rs`
 
@@ -4972,7 +5974,7 @@ pub fn merge(
 
 - `and_then` só busca se o arquivo ten `default_profile`, e cada `or_else` só busca se o anterior non atopou nada.
 - O programa xunta estes erros cos do arquivo, e móstraos na mesma caixa (decisión 8; [Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)).
-- **Cada vez que se abre o menú dos perfís** e, desde a subfase 2.6, cada vez que un atallo abre un perfil, coma Ctrl+Maiús+1 ([ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisión 6), o programa atopa outra vez as shells, e volta chamar `merge` coa mesma configuración, para mostrar ou abrir as que se instalaron mentres tanto (decisión 4). Os erros, que xa mostrou ao arrancar, descártaos.
+- **Cada vez que se abre o menú dos perfís** e, desde a subfase 2.6, cada vez que un atallo abre un perfil, coma Ctrl+Maiús+1 ([ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisión 6), o programa atopa outra vez as shells, e volta chamar `merge` coa mesma configuración, para mostrar ou abrir as que se instalaron mentres tanto (decisión 4). Os erros, que xa mostrou ao arrancar ou, desde a 8.4, ao reler o arquivo, descártaos. E, desde a 8.4, cada vez que rele un `config.toml` que cambiou, chama `merge` coa configuración nova, e os seus erros van na caixa cos do arquivo ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 2; [Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)).
 
 ### WSL e o seu cartafol: `Wsl`, `wsl` e `wsl_directory`
 
@@ -5123,7 +6125,7 @@ Desde a subfase 5.6, despois da revisión do código, en `e7616ac` ([ADR 0042](.
 
 ## `crates/meiga-core/src/environment.rs`
 
-Desde a subfase 2.5: o contorno dos programas das tabs ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 9; [Arquitectura › Os perfís e a configuración](../arquitectura.md#os-perfís-e-a-configuración)): o de meiga, coma llo dá Windows ao arrancar, coas variábeis que lles din aos programas en que terminal corren, e sen as do Windows Terminal, que meiga herda cando se abre desde el. O programa fai o bloque unha vez, ao arrancar, e dállo a todas as sesións ([Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)), e `Conpty::spawn` pásallo a `CreateProcessW` con `CREATE_UNICODE_ENVIRONMENT` ([Código › meiga-win › `conpty.rs`](meiga-win.md#cratesmeiga-winsrcconptyrs)). Ler o contorno de meiga, con `GetEnvironmentStringsW`, é traballo de `meiga-win` ([› `profiles.rs`](meiga-win.md#cratesmeiga-winsrcprofilesrs)): este módulo só traballa coas variábeis, así que se proba con contornos feitos a man. Desde a 4.4, tamén lles dá aos programas das tabs a ruta do script da integración de bash, en `MEIGA_BASH`, que WSL traduce a Linux ([ADR 0035](../adr/0035-a-integracion-de-bash.md), decisións 1, 6 e 7), coma di o comentario do módulo desde `e3105c5`: ata entón non a nomeaba, e atopouse ao documentalo.
+Desde a subfase 2.5: o contorno dos programas das tabs ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 9; [Arquitectura › Os perfís e a configuración](../arquitectura.md#os-perfís-e-a-configuración)): o de meiga, coma llo dá Windows ao arrancar, coas variábeis que lles din aos programas en que terminal corren, e sen as do Windows Terminal, que meiga herda cando se abre desde el. O programa fai o bloque ao arrancar e, desde a 8.4, outra vez cada vez que rele un `config.toml` que cambiou, sempre desde o contorno que tiña meiga ao arrancar, e dállo a todas as sesións ([Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)), e `Conpty::spawn` pásallo a `CreateProcessW` con `CREATE_UNICODE_ENVIRONMENT` ([Código › meiga-win › `conpty.rs`](meiga-win.md#cratesmeiga-winsrcconptyrs)). Ler o contorno de meiga, con `GetEnvironmentStringsW`, é traballo de `meiga-win` ([› `profiles.rs`](meiga-win.md#cratesmeiga-winsrcprofilesrs)): este módulo só traballa coas variábeis, así que se proba con contornos feitos a man. Desde a 4.4, tamén lles dá aos programas das tabs a ruta do script da integración de bash, en `MEIGA_BASH`, que WSL traduce a Linux ([ADR 0035](../adr/0035-a-integracion-de-bash.md), decisións 1, 6 e 7), coma di o comentario do módulo desde `e3105c5`: ata entón non a nomeaba, e atopouse ao documentalo.
 
 **As variábeis de Windows** ([Tecnoloxías › Os perfís e a configuración](../tecnoloxias.md#57-os-perfís-e-a-configuración-toml-o-contorno-e-as-shells-de-windows)). Cada unha é un texto `NOME=valor`. Un nome pode ter calquera carácter menos `=` e o nulo, e un valor, calquera menos o nulo. Os nomes non distinguen maiúsculas, e poden empezar por `=`: Windows garda o cartafol actual de cada unidade en variábeis coma `=C:`, que usa `cmd`. meiga gárdaas coma as ten Windows, en UTF-16: así, cada variábel volta ao bloque tal cal, tamén se non é UTF-16 válido.
 
@@ -5345,7 +6347,7 @@ pub fn prepare(environment: &mut Environment, version: &str) {
 }
 ```
 
-**`prepare`** fai de `environment` o contorno dos programas das tabs ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 9). O programa chámao unha vez, ao arrancar, cunha copia do contorno de meiga e coa súa versión, `CARGO_PKG_VERSION`, e garda o bloque; desde a 4.4, en `terminal_environment`, antes de [`share_bash_script`](#a-ruta-do-script-de-bash-share_bash_script) ([Código › meiga › `shells.rs`](meiga.md#o-contorno-e-os-scripts-local_folder-install-e-terminal_environment)):
+**`prepare`** fai de `environment` o contorno dos programas das tabs ([ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 9). O programa chámao ao arrancar e, desde a 8.4, outra vez cada vez que rele un `config.toml` que cambiou, cunha copia do contorno que tiña meiga ao arrancar e coa súa versión, `CARGO_PKG_VERSION`, e garda o bloque; desde a 4.4, en `terminal_environment`, antes de [`share_bash_script`](#a-ruta-do-script-de-bash-share_bash_script) ([Código › meiga › `shells.rs`](meiga.md#o-contorno-e-os-scripts-local_folder-install-e-terminal_environment)):
 
 | Variábel | Valor | Por que |
 |---|---|---|
@@ -5414,7 +6416,7 @@ pub fn share_bash_script(environment: &mut Environment, script: Option<&str>) {
 }
 ```
 
-**`share_bash_script`**, desde a subfase 4.4: dálles aos programas das tabs a integración de bash, coma di o seu comentario ([ADR 0035](../adr/0035-a-integracion-de-bash.md), decisións 1, 6 e 7; [Código › `shell-integration` › `meiga.bash`](shell-integration.md#meigabash)). O programa chámaa unha vez, ao arrancar, despois de `prepare`, no contorno dos programas das tabs, coa ruta do script de bash que escribiu, ou sen ningunha ([Código › meiga › `terminal_environment`](meiga.md#o-contorno-e-os-scripts-local_folder-install-e-terminal_environment)):
+**`share_bash_script`**, desde a subfase 4.4: dálles aos programas das tabs a integración de bash, coma di o seu comentario ([ADR 0035](../adr/0035-a-integracion-de-bash.md), decisións 1, 6 e 7; [Código › `shell-integration` › `meiga.bash`](shell-integration.md#meigabash)). O programa chámaa ao arrancar e, desde a 8.4, outra vez cada vez que rele un `config.toml` que cambiou, despois de `prepare`, no contorno dos programas das tabs, coa ruta do script de bash que escribiu, ou sen ningunha ([Código › meiga › `terminal_environment`](meiga.md#o-contorno-e-os-scripts-local_folder-install-e-terminal_environment)):
 
 - **Co script,** `MEIGA_BASH` vale a súa ruta de Windows, en vez da que houbese, e o `WSLENV` leva `MEIGA_BASH/p` ao final: WSL pásalla aos programas de Linux coma unha ruta de Linux, `/mnt/c/…`, tamén con espazos, comiñas e acentos, e a liña do `~/.bashrc` carga o script. Antes, `wslenv` quita do `WSLENV` o `MEIGA_BASH` que houbese, con calquera opción e en calquera maiúscula: o doutro meiga, desde cuxa tab arrancou este, dá paso ao seu (decisión 6), tamén se levase `/u`, que non traduciría a ruta. Coma en `prepare`, o elemento novo vai ao final.
 - **Sen o script,** coma coa integración apagada, ou se meiga non o puido escribir, nin `MEIGA_BASH` nin o seu elemento do `WSLENV`, tampouco os que herdou meiga doutro meiga (decisión 7): bash non carga entón o script, e a liña do `~/.bashrc` non fai nada. Sen `WSLENV`, non hai nada que quitar del, e `let … else` volta xa.
@@ -5604,7 +6606,7 @@ O módulo ten tres partes:
 | [`Action`](#as-accións-action) | O que fai un atallo, co seu nome no arquivo. |
 | [`Shortcuts`](#os-atallos-entry-e-shortcuts) | Os atallos dunha xanela, os de meiga, [`defaults`](#os-atallos-de-meiga-defaults), cos do arquivo por riba, e a acción de cada combinación. |
 
-Non le o arquivo nin o teclado. `config.rs` le a táboa, e garda as súas entradas ([`shortcuts`](#os-atallos-do-arquivo-shortcuts)); o programa fai con elas os atallos da xanela, unha vez, ao crear as súas tabs; e a vista do terminal busca a combinación de cada tecla que baixa, e fai a súa acción ([Código › meiga › `view.rs`](meiga.md#cratesmeigasrcviewrs)); desde a 5.2, co panel do explorador aberto, as tabs buscan tamén a acción da tecla, e só fan a do explorador, que o pecha ([Código › meiga › `explorer_key`](meiga.md#o-explorador-toggle_explorer-explorer_key-explorer_mouse-e-o-resto)). Así que se proba con textos e con eventos de tecla feitos a man. Usa [`KeyEvent`](#keyevent), de `input.rs`, para a combinación dunha tecla, e `std::fmt`, para as mensaxes dos erros e, desde a 8.3, para escribir unha combinación. Desde a 5.2, ten unha acción máis, `explorer`, con Ctrl+Maiús+E; e desde a 6.3, outra, `group_menu`, con Ctrl+Maiús+G, que abre o menú dun grupo de tabs ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md), decisión 7). Desde a 8.3, os menús e as descricións emerxentes mostran os atallos: unha combinación, o acorde dun atallo, escríbese coma nos menús do Windows Terminal, «Ctrl+Shift+W» ([`Display`](#unha-combinación-coma-a-escriben-os-menús-shown-e-display)), e [`chord_of`](#os-atallos-entry-e-shortcuts) dá o primeiro acorde que fai unha acción ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisións 8 e 12).
+Non le o arquivo nin o teclado. `config.rs` le a táboa, e garda as súas entradas ([`shortcuts`](#os-atallos-do-arquivo-shortcuts)); o programa fai con elas os atallos da xanela ao crear as súas tabs e, desde a 8.4, outra vez cada vez que rele un `config.toml` que cambiou; e a vista do terminal busca a combinación de cada tecla que baixa, e fai a súa acción ([Código › meiga › `view.rs`](meiga.md#cratesmeigasrcviewrs)); desde a 5.2, co panel do explorador aberto, as tabs buscan tamén a acción da tecla, e só fan a do explorador, que o pecha ([Código › meiga › `explorer_key`](meiga.md#o-explorador-toggle_explorer-explorer_key-explorer_mouse-e-o-resto)). Así que se proba con textos e con eventos de tecla feitos a man. Usa [`KeyEvent`](#keyevent), de `input.rs`, para a combinación dunha tecla, e `std::fmt`, para as mensaxes dos erros e, desde a 8.3, para escribir unha combinación. Desde a 5.2, ten unha acción máis, `explorer`, con Ctrl+Maiús+E; e desde a 6.3, outra, `group_menu`, con Ctrl+Maiús+G, que abre o menú dun grupo de tabs ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md), decisión 7). Desde a 8.3, os menús e as descricións emerxentes mostran os atallos: unha combinación, o acorde dun atallo, escríbese coma nos menús do Windows Terminal, «Ctrl+Shift+W» ([`Display`](#unha-combinación-coma-a-escriben-os-menús-shown-e-display)), e [`chord_of`](#os-atallos-entry-e-shortcuts) dá o primeiro acorde que fai unha acción ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisións 8 e 12). Desde a 8.4, ten outra acción, `open_config`, con Ctrl+Maiús+Coma, o atallo do Windows Terminal para o seu arquivo de configuración, que abre `config.toml`, coma o último elemento do menú dos perfís ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 4); e, para ela, o código da tecla da coma, `VK_OEM_COMMA`.
 
 ### As teclas virtuais e os seus nomes: `NAMES`
 
@@ -5627,10 +6629,11 @@ const VK_F4: u16 = 0x73;
 const VK_F10: u16 = 0x79;
 const VK_F24: u16 = 0x87;
 const VK_OEM_PLUS: u16 = 0xbb;
+const VK_OEM_COMMA: u16 = 0xbc;
 const VK_OEM_MINUS: u16 = 0xbd;
 ```
 
-**Os `VK_…`**: os códigos de tecla virtual que usan os atallos de meiga, cos nomes e os valores de Windows: Tab, Espazo, RePáx (`PRIOR`), AvPáx (`NEXT`), Fin, Inicio, ↑, ↓, a tecla de menú (`APPS`), o 0, o + e o − do teclado numérico (`NUMPAD0`, `ADD` e `SUBTRACT`), F1, F4 e F10, e as teclas que escriben + e - (`OEM_PLUS` e `OEM_MINUS`); e, desde a 8.3, o 9 do teclado numérico e F24 (`NUMPAD9` e `F24`), o final dos dous rangos que escribe [`Display`](#unha-combinación-coma-a-escriben-os-menús-shown-e-display). Úsanos `NAMES`, [`key_code`](#o-código-dunha-tecla-key_code-strip_prefix_ignore_case-e-number), [`Chord::parse`](#ler-unha-combinación-chordparse) e [`defaults`](#os-atallos-de-meiga-defaults). Son privados. `meiga-core` non depende de `windows-sys`, e o módulo `vk` de `input.rs`, cos códigos que trata á parte a codificación VT, é privado: coma el, este módulo define os seus ([`input.rs`](#os-axudantes-das-secuencias)).
+**Os `VK_…`**: os códigos de tecla virtual que usan os atallos de meiga, cos nomes e os valores de Windows: Tab, Espazo, RePáx (`PRIOR`), AvPáx (`NEXT`), Fin, Inicio, ↑, ↓, a tecla de menú (`APPS`), o 0, o + e o − do teclado numérico (`NUMPAD0`, `ADD` e `SUBTRACT`), F1, F4 e F10, e as teclas que escriben + e - (`OEM_PLUS` e `OEM_MINUS`); e, desde a 8.3, o 9 do teclado numérico e F24 (`NUMPAD9` e `F24`), o final dos dous rangos que escribe [`Display`](#unha-combinación-coma-a-escriben-os-menús-shown-e-display); e, desde a 8.4, a tecla que escribe a coma (`OEM_COMMA`), a de Ctrl+Maiús+Coma, que ata entón ía escrita, `0xbc`, en `NAMES` e en `SHOWN`. Úsanos `NAMES`, [`key_code`](#o-código-dunha-tecla-key_code-strip_prefix_ignore_case-e-number), [`Chord::parse`](#ler-unha-combinación-chordparse) e [`defaults`](#os-atallos-de-meiga-defaults). Son privados. `meiga-core` non depende de `windows-sys`, e o módulo `vk` de `input.rs`, cos códigos que trata á parte a codificación VT, é privado: coma el, este módulo define os seus ([`input.rs`](#os-axudantes-das-secuencias)).
 
 ```rust
 pub const NAMES: [(&str, u16); 32] = [
@@ -5663,7 +6666,7 @@ pub const NAMES: [(&str, u16); 32] = [
     ("numpad_period", 0x6e),
     ("numpad_decimal", 0x6e),
     ("plus", VK_OEM_PLUS),
-    ("comma", 0xbc),
+    ("comma", VK_OEM_COMMA),
     ("minus", VK_OEM_MINUS),
     ("period", 0xbe),
 ];
@@ -5985,6 +6988,7 @@ pub enum Action {
     ZoomIn,
     ZoomOut,
     ZoomReset,
+    OpenConfig,
 }
 ```
 
@@ -6013,9 +7017,10 @@ O que fai un atallo, co seu nome no `config.toml` ([ADR 0023](../adr/0023-os-ata
 | `ScrollPageUp` e `ScrollPageDown` | `scroll_page_up` e `scroll_page_down` | Unha páxina arriba ou abaixo. |
 | `ScrollToTop` e `ScrollToBottom` | `scroll_to_top` e `scroll_to_bottom` | Ao principio do historial, ou ao final. |
 | `ZoomIn` e `ZoomOut` | `zoom_in` e `zoom_out` | Fai a fonte un punto máis grande, ou máis pequena. |
-| `ZoomReset` | `zoom_reset` | Leva a fonte ao seu tamaño do principio. |
+| `ZoomReset` | `zoom_reset` | Leva a fonte ao seu tamaño do principio: desde a 8.4, o de `size`, en `[appearance]`, ou 12 puntos sen el. |
+| `OpenConfig` | `open_config` | Desde a 8.4: abre `config.toml`, coma o último elemento do menú dos perfís, «Open config.toml», e créao antes, co exemplo, se non está, coma di o seu comentario ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 4; [`config.example.toml`](#cratesmeiga-coresrcconfigexampletoml)). |
 
-- **O que fai cada unha é cousa do programa**: a vista do terminal fai as do portapapeis, o historial e o zoom, e pásalles as outras ás tabs ([Código › meiga › `view.rs`](meiga.md#cratesmeigasrcviewrs) e [› `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). Este módulo só as nomea.
+- **O que fai cada unha é cousa do programa**: a vista do terminal fai as do portapapeis, o historial e o zoom, e pásalles as outras ás tabs, desde a 8.4 tamén `open_config` ([Código › meiga › `view.rs`](meiga.md#cratesmeigasrcviewrs) e [› `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). Este módulo só as nomea.
 - **A tecla vai ao programa** cando a acción non se pode facer: copiar sen selección, e mover o historial na pantalla alternativa, que non ten historial (decisión 4). Así, Ctrl+C sen selección segue chegando ao programa.
 - **`Tab` e `Profile`** levan un sitio, desde 0, nun `u16`. Unha tab ou un perfil que non existe non fai nada, e a tecla tampouco lle chega ao programa: é a dun atallo de meiga, teña ou non onde ir (decisión 11).
 - É `Copy`: vai por valor nos atallos e nas entradas do arquivo.
@@ -6023,7 +7028,7 @@ O que fai un atallo, co seu nome no `config.toml` ([ADR 0023](../adr/0023-os-ata
 ### Os nomes das accións: `ACTIONS`, `NONE` e `Action::parse`
 
 ```rust
-const ACTIONS: [(&str, Action); 24] = [
+const ACTIONS: [(&str, Action); 25] = [
     ("new_tab", Action::NewTab),
     ("close_tab", Action::CloseTab),
     ("next_tab", Action::NextTab),
@@ -6048,12 +7053,13 @@ const ACTIONS: [(&str, Action); 24] = [
     ("zoom_in", Action::ZoomIn),
     ("zoom_out", Action::ZoomOut),
     ("zoom_reset", Action::ZoomReset),
+    ("open_config", Action::OpenConfig),
 ];
 
 pub const NONE: &str = "none";
 ```
 
-- **`ACTIONS`**: os nomes das 24 accións sen número (23 ata a 6.2, sen `group_menu`; 22 ata a 5.1, sen `explorer`; e 21 ata a 3.2, sen `rename_tab`), coma os escribe o `config.toml`: en minúsculas, cun `_` entre as palabras (decisión 2). É privada.
+- **`ACTIONS`**: os nomes das 25 accións sen número (24 ata a 8.3, sen `open_config`; 23 ata a 6.2, sen `group_menu`; 22 ata a 5.1, sen `explorer`; e 21 ata a 3.2, sen `rename_tab`), coma os escribe o `config.toml`: en minúsculas, cun `_` entre as palabras (decisión 2). É privada.
 - **`NONE`**: `none`, o nome que libera unha combinación: a súa tecla vai entón ao programa. É pública, pero polo de agora só a usa `parse`.
 
 ```rust
@@ -6109,7 +7115,7 @@ pub const fn repeats(self) -> bool {
 }
 ```
 
-**`repeats`**: se a acción se fai outra vez mentres se mantén a súa tecla, cada vez que o teclado a repite ([ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisión 12): a tab seguinte e a anterior, as seis do historial, e o zoom, menos o tamaño do principio. As outras, non: unha tecla mantida abre unha soa tab, pecha unha soa ou pega unha vez.
+**`repeats`**: se a acción se fai outra vez mentres se mantén a súa tecla, cada vez que o teclado a repite ([ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisión 12): a tab seguinte e a anterior, as seis do historial, e o zoom, menos o tamaño do principio. As outras, non: unha tecla mantida abre unha soa tab, pecha unha soa ou pega unha vez, e, desde a 8.4, abre `config.toml` unha vez.
 
 - As teclas dun atallo non lle chegan ao programa mentres repiten nin cando soben, repitan ou non a acción: iso faino a vista, que apunta as teclas que colle ata que soben ([Código › meiga › `view.rs`](meiga.md#cratesmeigasrcviewrs)).
 - Ata a 2.5, a vista decidía pola tecla: repetían RePáx, AvPáx, Inicio, Fin, ↑, ↓, as teclas do zoom e Tab. Desde a 2.6, unha combinación pode ter calquera acción, e decide a acción.
@@ -6207,7 +7213,7 @@ pub fn chord_of(&self, action: Action) -> Option<Chord> {
 - **`action`**: a acción de `chord`, se meiga a colle, ou `None`, e a tecla vai ao programa. `find` percorre a lista ata a súa combinación, e `map` copia a acción do par.
 - **`list`**: todas as combinacións que colle meiga, e as súas accións. Polo de agora só a usan as probas.
 - **`chord_of`**, desde a 8.3: a primeira combinación que fai `action`, se algunha a fai, coma di o seu comentario: a que mostran os menús e as descricións emerxentes ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 12). Na lista van primeiro as de meiga, salvo as que `config.toml` liberou ou lles deu outra acción, que `new` quitou, e despois as do arquivo, na súa orde. Así, con `"ctrl+w" = "close_tab"`, *Close tab* segue mostrando Ctrl+Shift+W; e se ademais `"ctrl+shift+w" = "none"` libera a de meiga, Ctrl+W. Sen ningunha, `None`, e o menú non escribe nada, coma en *Close other tabs*, que meiga non lle dá a ningunha. O patrón `|&&(_, known)|` colle a acción do par a través das dúas referencias que lle pasa `find`, e `map` copia a combinación.
-- O programa fai os atallos dunha xanela unha vez, ao crear as súas tabs, coa configuración que leu ao arrancar, e dállos á vista do terminal ([Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)). Un cambio no arquivo necesita reiniciar meiga, ata que chegue a recarga, na 8.4.
+- O programa fai os atallos dunha xanela ao crear as súas tabs, coa configuración que leu ao arrancar, e dállos á vista do terminal ([Código › meiga › `shells.rs`](meiga.md#cratesmeigasrcshellsrs)). Ata a 8.3, un cambio no arquivo necesitaba reiniciar meiga; desde a 8.4, cando a xanela recupera o foco e rele un `config.toml` que cambiou, fai outra vez os atallos, e dállos á barra e á vista, que os aplican ao momento ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 2; [Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)).
 
 ### Os atallos de meiga: `defaults`
 
@@ -6250,6 +7256,7 @@ fn defaults() -> Vec<(Chord, Action)> {
         (Chord::new(CTRL, VK_SUBTRACT), Action::ZoomOut),
         (key(CTRL, b'0'), Action::ZoomReset),
         (Chord::new(CTRL, VK_NUMPAD0), Action::ZoomReset),
+        (Chord::new(CTRL | SHIFT, VK_OEM_COMMA), Action::OpenConfig),
     ];
     for place in 0..8 {
         list.push((key(CTRL, b'1' + place), Action::Tab(u16::from(place))));
@@ -6264,7 +7271,7 @@ fn defaults() -> Vec<(Chord, Action)> {
 }
 ```
 
-**`defaults`**: os atallos de meiga, os do Windows Terminal para as tabs, os perfís, os menús, copiar e pegar, o historial e o zoom; os de Chrome para mostrar unha tab polo seu sitio, a última, a anterior e a seguinte ([ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisións 4 a 9); e, desde a 3.3, Ctrl+Maiús+R, que renomea a tab que se mostra ([ADR 0031](../adr/0031-o-nome-das-tabs.md), decisión 1); e, desde a 5.2, Ctrl+Maiús+E, que abre o explorador, coma en Visual Studio Code e en Zed ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisión 3); e, desde a 6.3, Ctrl+Maiús+G, que abre o menú dun grupo de tabs ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md), decisión 7), coma di agora o comentario da función:
+**`defaults`**: os atallos de meiga, os do Windows Terminal para as tabs, os perfís, os menús, copiar e pegar, o historial e o zoom; os de Chrome para mostrar unha tab polo seu sitio, a última, a anterior e a seguinte ([ADR 0023](../adr/0023-os-atallos-de-teclado.md), decisións 4 a 9); e, desde a 3.3, Ctrl+Maiús+R, que renomea a tab que se mostra ([ADR 0031](../adr/0031-o-nome-das-tabs.md), decisión 1); e, desde a 5.2, Ctrl+Maiús+E, que abre o explorador, coma en Visual Studio Code e en Zed ([ADR 0038](../adr/0038-o-panel-do-explorador.md), decisión 3); e, desde a 6.3, Ctrl+Maiús+G, que abre o menú dun grupo de tabs ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md), decisión 7); e, desde a 8.4, o do Windows Terminal para o seu arquivo de configuración, Ctrl+Maiús+Coma, que abre `config.toml` ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 4), coma di agora o comentario da función:
 
 | Combinacións | Acción |
 |---|---|
@@ -6290,15 +7297,16 @@ fn defaults() -> Vec<(Chord, Action)> {
 | Ctrl e a tecla `+`, e Ctrl e o + do teclado numérico | `ZoomIn` |
 | Ctrl e a tecla `-`, e Ctrl e o − do teclado numérico | `ZoomOut` |
 | Ctrl+0, e Ctrl e o 0 do teclado numérico | `ZoomReset` |
+| Ctrl+Maiús e a tecla `,` | `OpenConfig` |
 
-- **50 combinacións** (49 ata a 6.2, 48 ata a 5.1, e 47 ata a 3.2): as 33 do `vec!`, e as 8 de Ctrl+1…8 e as 9 de Ctrl+Maiús+1…9, que engaden os dous `for`. `b'1' + place` é o díxito de cada sitio, coma byte.
+- **51 combinacións** (50 ata a 8.3, 49 ata a 6.2, 48 ata a 5.1, e 47 ata a 3.2): as 34 do `vec!`, e as 8 de Ctrl+1…8 e as 9 de Ctrl+Maiús+1…9, que engaden os dous `for`. `b'1' + place` é o díxito de cada sitio, coma byte.
 - **`key`**, unha *closure*, fai a combinación dunha letra ou dun díxito co seu byte en ASCII, coma `b'T'`, que é o seu código; as outras teclas van con `Chord::new` e as constantes `VK_…`. `CTRL` e `SHIFT` son nomes curtos para `Chord::CTRL` e `Chord::SHIFT`.
-- **Todas as teclas que xa collía meiga** son atallos, e o arquivo pode cambialas (decisión 9): copiar e pegar, desde a 1.8; o historial e o zoom, desde a 1.9; Ctrl+Maiús+T, Ctrl+Maiús+W, Ctrl+Tab e Ctrl+Maiús+Tab, desde a 2.2; o menú da tab, desde a 2.4; e o dos perfís, desde a 2.5. Son novas Ctrl+1…9, Ctrl+Maiús+1…9, Ctrl+RePáx, Ctrl+AvPáx e Ctrl+Maiús+D; e, despois, Ctrl+Maiús+R, desde a 3.3, Ctrl+Maiús+E, desde a 5.2, e Ctrl+Maiús+G, desde a 6.3, que xa non chega ao programa, salvo que o arquivo a libere ([ADR 0046 › Consecuencias](../adr/0046-a-xestion-dos-grupos.md#consecuencias)).
-- **Ctrl+T e Ctrl+W non están**: van ao programa (decisión 9). Tampouco Ctrl+E, sen Maiús, que vai ao programa, coma comproba a proba desde a 5.2, nin Ctrl+G, desde a 6.3. Tampouco están Esc, que, cunha selección, quítaa a vista antes de mirar os atallos, nin Maiús+Insert nin F10 só, que van ao programa.
+- **Todas as teclas que xa collía meiga** son atallos, e o arquivo pode cambialas (decisión 9): copiar e pegar, desde a 1.8; o historial e o zoom, desde a 1.9; Ctrl+Maiús+T, Ctrl+Maiús+W, Ctrl+Tab e Ctrl+Maiús+Tab, desde a 2.2; o menú da tab, desde a 2.4; e o dos perfís, desde a 2.5. Son novas Ctrl+1…9, Ctrl+Maiús+1…9, Ctrl+RePáx, Ctrl+AvPáx e Ctrl+Maiús+D; e, despois, Ctrl+Maiús+R, desde a 3.3, Ctrl+Maiús+E, desde a 5.2, e Ctrl+Maiús+G, desde a 6.3, que xa non chega ao programa, salvo que o arquivo a libere ([ADR 0046 › Consecuencias](../adr/0046-a-xestion-dos-grupos.md#consecuencias)); e Ctrl+Maiús+Coma, desde a 8.4, que tampouco.
+- **Ctrl+T e Ctrl+W non están**: van ao programa (decisión 9). Tampouco Ctrl+E, sen Maiús, que vai ao programa, coma comproba a proba desde a 5.2, nin Ctrl+G, desde a 6.3, nin Ctrl+Coma, desde a 8.4. Tampouco están Esc, que, cunha selección, quítaa a vista antes de mirar os atallos, nin Maiús+Insert nin F10 só, que van ao programa.
 - **Ningunha ten Alt**: as combinacións con Alt seguen indo ao programa, salvo as que o arquivo faga atallos (decisión 2, que concreta a decisión 5 do [ADR 0014](../adr/0014-o-teclado.md)). Ctrl+1…9 non levan Alt, porque Ctrl+Alt é o AltGr dos teclados que o usan para escribir, e só usan os díxitos da fila de arriba: os do teclado numérico pode engadilos o arquivo (decisión 5).
 - **O zoom si ten o teclado numérico**, `VK_ADD`, `VK_SUBTRACT` e `VK_NUMPAD0`, coma desde a 1.9 ([ADR 0016](../adr/0016-o-historial-o-tamano-e-o-zoom.md), decisión 12).
 - **`close_other_tabs` e `close_tabs_to_the_right` non teñen combinación**: o arquivo pode darlles unha; se non, fanse co menú da tab. Desde a 8.3, o menú da tab mostra a que lles dea o arquivo ([`chord_of`](#os-atallos-entry-e-shortcuts)).
-- Cada chamada fai unha lista nova: o programa chámaa unha vez por xanela, a través de `Shortcuts::new`.
+- Cada chamada fai unha lista nova: o programa chámaa unha vez por xanela, a través de `Shortcuts::new`, e, desde a 8.4, outra vez cada vez que rele un `config.toml` que cambiou.
 
 **Probas.** Nove, dúas delas desde a 8.3. `chord` le unha combinación que ten que estar ben, e `event` fai unha tecla que baixa, cun código e unhas teclas modificadoras, sen carácter nin código de exploración.
 
@@ -6309,12 +7317,12 @@ fn defaults() -> Vec<(Chord, Action)> {
 | `wrong_chords_say_why` | `""`, `ctrl+` e `ctrl++` teñen unha parte baleira; `ctrl+shift`, ningunha tecla; e `ctrl+a+b`, dúas. `hyper`, `ñ`, `f0`, `f25` e `numpad10` non son teclas; e, coma di o comentario, tampouco o son `f65535` e `numpad65535`, cuns números que non caben despois do primeiro código: sen o `match` de [`key_code`](#o-código-dunha-tecla-key_code-strip_prefix_ignore_case-e-number), a súa suma faría un *panic* na proba. `win+e` ten unha tecla Windows; e `alt+f4` e `alt+shift+space` son de Windows. E a mensaxe de `hyper`: `` `hyper` is not a key ``. |
 | `a_key_that_goes_down_has_the_chord_of_its_modifier_keys_but_altgr_none` | O Ctrl esquerdo e Maiús, co Bloq Num activado, coa T, son `ctrl+shift+t`; e o Ctrl dereito e o Alt esquerdo co 1, `ctrl+alt+1`. AltGr, o Ctrl esquerdo e o Alt dereito, co 1, non ten combinación, nin con Maiús; pero os dous Ctrl co Alt dereito, si: `ctrl+alt+1`. Un carácter sen tecla, a tecla 0, tampouco ten. |
 | `actions_are_read_by_their_names` | `none` libera a combinación; `new_tab`, `tab_1`, `tab_12` e `profile_9` son `NewTab`, `Tab(0)`, `Tab(11)` e `Profile(8)`; `tab_0` e `profile_0` din que se contan desde 1; `tab_`, `tab_+1`, `tab_x`, `tab_99999`, `New_Tab`, `None` e un nome baleiro non son accións; e cada nome de `ACTIONS` dá a súa acción. |
-| `the_shortcuts_of_meiga_leave_ctrl_t_and_ctrl_w_to_the_program` | Os atallos de meiga: Ctrl+Maiús+T e Ctrl+Maiús+W, pero non Ctrl+T nin Ctrl+W; Ctrl+Tab, Ctrl+Maiús+Tab, Ctrl+AvPáx e Ctrl+RePáx; Ctrl+1 e Ctrl+8, a primeira e a oitava tab, e Ctrl+9, a última; Ctrl+Maiús+1 e Ctrl+Maiús+9, o primeiro e o noveno perfil, pero non Ctrl+Alt+1; Ctrl+Maiús+D e Ctrl+Maiús+Espazo; desde a 3.3, Ctrl+Maiús+R, pero non Ctrl+R; desde a 5.2, Ctrl+Maiús+E, pero non Ctrl+E; desde a 6.3, Ctrl+Maiús+G, pero non Ctrl+G; a tecla de menú, só e con Maiús, e Maiús+F10, pero non F10; Ctrl+C e Ctrl+Maiús+V, pero non Maiús+Insert; Maiús+RePáx, Ctrl+Maiús+AvPáx e Ctrl+Maiús+Inicio; Ctrl e o − e o 0 do teclado numérico; e non Ctrl+Maiús e a tecla `+`. E ningunha combinación ten dúas accións. |
+| `the_shortcuts_of_meiga_leave_ctrl_t_and_ctrl_w_to_the_program` | Os atallos de meiga: Ctrl+Maiús+T e Ctrl+Maiús+W, pero non Ctrl+T nin Ctrl+W; Ctrl+Tab, Ctrl+Maiús+Tab, Ctrl+AvPáx e Ctrl+RePáx; Ctrl+1 e Ctrl+8, a primeira e a oitava tab, e Ctrl+9, a última; Ctrl+Maiús+1 e Ctrl+Maiús+9, o primeiro e o noveno perfil, pero non Ctrl+Alt+1; Ctrl+Maiús+D e Ctrl+Maiús+Espazo; desde a 3.3, Ctrl+Maiús+R, pero non Ctrl+R; desde a 5.2, Ctrl+Maiús+E, pero non Ctrl+E; desde a 6.3, Ctrl+Maiús+G, pero non Ctrl+G; a tecla de menú, só e con Maiús, e Maiús+F10, pero non F10; Ctrl+C e Ctrl+Maiús+V, pero non Maiús+Insert; Maiús+RePáx, Ctrl+Maiús+AvPáx e Ctrl+Maiús+Inicio; Ctrl e o − e o 0 do teclado numérico; e non Ctrl+Maiús e a tecla `+`. E, desde a 8.4, coma di o seu comentario, o do Windows Terminal para o seu arquivo, Ctrl+Maiús+Coma, pero non Ctrl+Coma. E ningunha combinación ten dúas accións. |
 | `the_file_adds_changes_and_frees_shortcuts` | Catro entradas: `ctrl+t` con `NewTab`, que se engade, e Ctrl+Maiús+T segue abrindo unha tab; `ctrl+6` sen acción, que se libera, mentres Ctrl+5 segue mostrando a quinta tab; `ctrl+shift+w` con `CloseOtherTabs`, que cambia de acción; e `ctrl+alt+x` sen acción, que meiga non tiña, e non cambia nada. A lista ten tantos atallos coma a de meiga: un máis e un menos. |
-| `the_menus_show_the_first_chord_of_an_action` | Desde a 8.3. Cos atallos de meiga, *Close tab* mostra `Ctrl+Shift+W`; *Rename tab*, `Ctrl+Shift+R`; o noveno perfil, `Ctrl+Shift+9`; copiar, `Ctrl+C`, a primeira das súas dúas; e *Close other tabs*, nada. Coma di o comentario, cunhas entradas do arquivo, `ctrl+alt+t` para abrir unha tab, `ctrl+shift+w` liberada, `ctrl+w` para pechala e `ctrl+shift+r` para pechar as outras: abrir unha tab segue mostrando `Ctrl+Shift+T`, a de meiga, antes ca a do arquivo; pechala, `Ctrl+W`; pechar as outras, `Ctrl+Shift+R`; e renomear, que perdeu a súa, nada. |
-| `only_moving_between_tabs_the_history_and_the_zoom_repeat` | Todas as accións con nome, as 24 de `ACTIONS` (23 ata a 6.2, e 22 ata a 5.1): `repeats` é certo se, e só se, o nome está en `repeating`, `next_tab`, `previous_tab`, as seis `scroll_…`, `zoom_in` e `zoom_out`; as outras catorce, coma `new_tab`, `rename_tab`, desde a 5.2 `explorer`, desde a 6.3 `group_menu`, `paste` ou `zoom_reset`, non repiten. Se unha falla, a mensaxe di o seu nome. E `Tab(0)` e `Profile(0)`, que non teñen un nome en `ACTIONS`, tampouco repiten. |
+| `the_menus_show_the_first_chord_of_an_action` | Desde a 8.3. Cos atallos de meiga, *Close tab* mostra `Ctrl+Shift+W`; *Rename tab*, `Ctrl+Shift+R`; o noveno perfil, `Ctrl+Shift+9`; copiar, `Ctrl+C`, a primeira das súas dúas; desde a 8.4, abrir `config.toml`, `Ctrl+Shift+Comma`; e *Close other tabs*, nada. Coma di o comentario, cunhas entradas do arquivo, `ctrl+alt+t` para abrir unha tab, `ctrl+shift+w` liberada, `ctrl+w` para pechala e `ctrl+shift+r` para pechar as outras: abrir unha tab segue mostrando `Ctrl+Shift+T`, a de meiga, antes ca a do arquivo; pechala, `Ctrl+W`; pechar as outras, `Ctrl+Shift+R`; e renomear, que perdeu a súa, nada. |
+| `only_moving_between_tabs_the_history_and_the_zoom_repeat` | Todas as accións con nome, as 25 de `ACTIONS` (24 ata a 8.3, 23 ata a 6.2, e 22 ata a 5.1): `repeats` é certo se, e só se, o nome está en `repeating`, `next_tab`, `previous_tab`, as seis `scroll_…`, `zoom_in` e `zoom_out`; as outras quince, coma `new_tab`, `rename_tab`, desde a 5.2 `explorer`, desde a 6.3 `group_menu`, `paste`, `zoom_reset` ou, desde a 8.4, `open_config`, non repiten. Se unha falla, a mensaxe di o seu nome. E `Tab(0)` e `Profile(0)`, que non teñen un nome en `ACTIONS`, tampouco repiten. |
 
-**Como se comproba.** Ademais destas probas, `check-shortcuts.ps1` tecléalle a meiga na CI as combinacións, cun `config.toml` que libera Ctrl+6, dálle a Ctrl+Alt+2 a segunda tab e a Ctrl+8 a última, no canto da oitava, e a Alt+O e a Alt+R `close_other_tabs` e `close_tabs_to_the_right`, dúas accións sen combinación de seu ([Código › ferramentas › `check-shortcuts.ps1`](ferramentas.md#toolscheck-shortcutsps1)). O programa de cada tab apunta os códigos das teclas que recibe, ao baixar e ao subir, e a comprobación mira, entre outras cousas, que Ctrl+T, Ctrl+W e Ctrl+6 chegan enteiras ao programa; que Ctrl+Maiús+T abre unha soa tab mentres a T repite; que AltGr+2, o Ctrl esquerdo e o Alt dereito, chega ao programa, mentres Ctrl+Alt+2, co Alt esquerdo, mostra a segunda tab; que Ctrl+Maiús+D duplica a tab que se mostra, Ctrl+1, Ctrl+2 e Ctrl+3 mostran as tabs deses sitios, e Ctrl+9 a última; que Ctrl+4, con tres tabs, e Ctrl+Maiús+3, con dous perfís, non fan nada, e o seu díxito non chega ao programa; que Ctrl+AvPáx e Ctrl+RePáx dan a volta á barra, e Ctrl+RePáx segue mentres repite; que Ctrl+Maiús+2 e Ctrl+Maiús+1 abren os perfís deses sitios do menú; que Ctrl+8 mostra a última de cinco tabs; e que Alt+R pecha as tabs da dereita e Alt+O as outras, e o programa só recibe o Alt. As copias de meiga estragadas a propósito que collen Ctrl+T, que non liberan as combinacións con `none`, que non engaden as entradas do arquivo ou deixan diante as de meiga, que non miran Maiús ou AltGr en `Chord::of`, nas que `new_tab` repite ou `previous_tab` non, ou sen Ctrl+Maiús+D, Ctrl+RePáx e Ctrl+AvPáx, ou con Ctrl+9 coma a novena tab, fallan a comprobación. Desde a 3.3, [`check-rename.ps1`](ferramentas.md#toolscheck-renameps1) comproba que Ctrl+Maiús+R abre o campo do nome da tab que se mostra, e que, mentres está aberto, Ctrl+Maiús+T non abre ningunha tab. E desde a 5.2, [`check-explorer.ps1`](ferramentas.md#toolscheck-explorerps1) comproba que Ctrl+Maiús+E abre o panel do explorador, e que, mentres está aberto, Ctrl+Maiús+T non abre ningunha tab. E desde a 6.3, [`check-groupmenu.ps1`](ferramentas.md#toolscheck-groupmenups1) comproba que Ctrl+Maiús+G abre, debaixo da súa etiqueta, o menú do grupo máis próximo, se a tab que se mostra non está en ningún, e o do seu grupo, se está nun; e que, sen grupos, non fai nada. E desde a 8.3, [`check-theme.ps1`](ferramentas.md#toolscheck-themeps1) comproba nos píxeles do menú dunha tab que *Rename tab* leva á súa dereita o seu atallo, Ctrl+Shift+R, máis tenue ca o seu texto.
+**Como se comproba.** Ademais destas probas, `check-shortcuts.ps1` tecléalle a meiga na CI as combinacións, cun `config.toml` que libera Ctrl+6, dálle a Ctrl+Alt+2 a segunda tab e a Ctrl+8 a última, no canto da oitava, e a Alt+O e a Alt+R `close_other_tabs` e `close_tabs_to_the_right`, dúas accións sen combinación de seu ([Código › ferramentas › `check-shortcuts.ps1`](ferramentas.md#toolscheck-shortcutsps1)). O programa de cada tab apunta os códigos das teclas que recibe, ao baixar e ao subir, e a comprobación mira, entre outras cousas, que Ctrl+T, Ctrl+W e Ctrl+6 chegan enteiras ao programa; que Ctrl+Maiús+T abre unha soa tab mentres a T repite; que AltGr+2, o Ctrl esquerdo e o Alt dereito, chega ao programa, mentres Ctrl+Alt+2, co Alt esquerdo, mostra a segunda tab; que Ctrl+Maiús+D duplica a tab que se mostra, Ctrl+1, Ctrl+2 e Ctrl+3 mostran as tabs deses sitios, e Ctrl+9 a última; que Ctrl+4, con tres tabs, e Ctrl+Maiús+3, con dous perfís, non fan nada, e o seu díxito non chega ao programa; que Ctrl+AvPáx e Ctrl+RePáx dan a volta á barra, e Ctrl+RePáx segue mentres repite; que Ctrl+Maiús+2 e Ctrl+Maiús+1 abren os perfís deses sitios do menú; que Ctrl+8 mostra a última de cinco tabs; e que Alt+R pecha as tabs da dereita e Alt+O as outras, e o programa só recibe o Alt. As copias de meiga estragadas a propósito que collen Ctrl+T, que non liberan as combinacións con `none`, que non engaden as entradas do arquivo ou deixan diante as de meiga, que non miran Maiús ou AltGr en `Chord::of`, nas que `new_tab` repite ou `previous_tab` non, ou sen Ctrl+Maiús+D, Ctrl+RePáx e Ctrl+AvPáx, ou con Ctrl+9 coma a novena tab, fallan a comprobación. Desde a 3.3, [`check-rename.ps1`](ferramentas.md#toolscheck-renameps1) comproba que Ctrl+Maiús+R abre o campo do nome da tab que se mostra, e que, mentres está aberto, Ctrl+Maiús+T non abre ningunha tab. E desde a 5.2, [`check-explorer.ps1`](ferramentas.md#toolscheck-explorerps1) comproba que Ctrl+Maiús+E abre o panel do explorador, e que, mentres está aberto, Ctrl+Maiús+T non abre ningunha tab. E desde a 6.3, [`check-groupmenu.ps1`](ferramentas.md#toolscheck-groupmenups1) comproba que Ctrl+Maiús+G abre, debaixo da súa etiqueta, o menú do grupo máis próximo, se a tab que se mostra non está en ningún, e o do seu grupo, se está nun; e que, sen grupos, non fai nada. E desde a 8.3, [`check-theme.ps1`](ferramentas.md#toolscheck-themeps1) comproba nos píxeles do menú dunha tab que *Rename tab* leva á súa dereita o seu atallo, Ctrl+Shift+R, máis tenue ca o seu texto. E desde a 8.4, [`check-config.ps1`](ferramentas.md#toolscheck-configps1) comproba que un atallo que `[shortcuts]` engade mentres meiga corre, Ctrl+Maiús+Y para `new_tab`, abre unha tab despois de que a xanela recupere o foco; e que Ctrl+Maiús+Coma crea `config.toml`, co exemplo, e ábreo.
 
 ## `crates/meiga-core/src/saved.rs`
 
@@ -6686,7 +7694,8 @@ impl fmt::Display for Quoted<'_> {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Unreadable {
     /// Something in the file is wrong: its first problem, with its line and
-    /// its column. meiga keeps a copy of it, and opens a new session.
+    /// its column. meiga keeps a copy of it, and saves the session of its
+    /// window in the file, a new one when it starts.
     Broken(Problem),
     /// The file is of this version, later than [`VERSION`]: of a newer
     /// meiga, which this one leaves as it is.
@@ -6709,7 +7718,7 @@ impl fmt::Display for Unreadable {
 
 Desde a subfase 7.3 ([ADR 0051](../adr/0051-a-recuperacion-ante-erros.md), decisións 1 e 3). **`Unreadable`**: por que un arquivo non é unha sesión que restaure esta meiga, coma di o seu comentario: o erro de [`parse`](#ler-o-arquivo-da-sesión-parse), que ata a 7.2 era un `Problem`. Vai despois de `Session::to_toml`, e antes do `Display` de `Session`.
 
-- **`Broken`**: algo no arquivo está mal: o seu primeiro problema, coa súa liña e a súa columna, coma di o comentario, coma ata a 7.2. O programa garda unha copia do arquivo, e abre unha sesión nova ([Código › meiga › A copia dun arquivo estragado](meiga.md#a-copia-dun-arquivo-estragado-read_file-keep-broken-e-last_number)).
+- **`Broken`**: algo no arquivo está mal: o seu primeiro problema, coa súa liña e a súa columna, coma di o comentario, coma ata a 7.2. O programa garda unha copia do arquivo, e garda nel a sesión da súa xanela, coma di agora o comentario: unha nova, ao arrancar ([Código › meiga › A copia dun arquivo estragado](meiga.md#a-copia-dun-arquivo-estragado-read_file-keep-broken-e-last_number)), ou, desde a 8.4, se `session` se acende mentres corre, a que ten. Ata a 8.3, o comentario dicía só que abre unha sesión nova.
 - **`Newer`**: o arquivo é desta versión, despois de [`VERSION`](#o-arquivo-version-e-file): dun meiga máis novo, que este deixa coma está, coma di o comentario ([Código › meiga › Por que non se restaura](meiga.md#por-que-non-se-restaura-trouble-saves-e-text)). Ao voltar ao meiga novo, a súa sesión segue alí. Non leva sitio: o arquivo pode estar ben para ese meiga, que pode ter outras claves (decisión 3).
 - **`Display`**, en inglés coma as outras mensaxes de meiga: o dun `Broken`, o do seu problema, coma o escribe `Problem`, `Line 2, column 1: the file is not UTF-8 text`; e o dun `Newer`, `the file is of version 3, of a newer meiga: this one reads up to version 2`, coa constante. A caixa de mensaxe do programa escribe o problema dun `Broken` con este `Display`, e o seu propio texto para un `Newer`, coa ruta do arquivo no sitio de «the file».
 - Os `derive`: `Clone`, `Debug`, `PartialEq` e `Eq`, para comparar a resposta de `parse` enteira, coma fan as probas, coma antes co `Problem`.
@@ -9987,7 +10996,7 @@ pub fn feed(&mut self, bytes: &[u8]) -> Changes {
 | Método | Que fai |
 |---|---|
 | `size` | O tamaño da grella. |
-| `set_theme(theme)` | Desde a subfase 1.6: cambia as cores do tema. As que cambiou o programa seguen coa súa. Ata a 8.2, só o usaban as probas; desde a 8.3, o programa dálle a cada tab, cando empeza o seu terminal, a paleta do tema de `config.toml` ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 10; [Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). |
+| `set_theme(theme)` | Desde a subfase 1.6: cambia as cores do tema. As que cambiou o programa seguen coa súa. Ata a 8.2, só o usaban as probas; desde a 8.3, o programa dálle a cada tab, cando empeza o seu terminal, a paleta do tema de `config.toml` ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 10; [Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)); e, desde a 8.4, outra vez a todas as tabs cada vez que rele un `config.toml` que cambiou, e as cores que mudou cada programa seguen coa súa ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 2). |
 | `set_cell_size(cell)` | Desde a 1.6: o tamaño dunha cela en píxeles, para responder a `CSI 14 t`. Mentres non o ten, non responde. `meiga.exe` dállo ao crear o terminal, co tamaño da cela da fonte. |
 | `palette` | Desde a 1.6: as cores coas que se debuxan as celas ([A paleta](#a-paleta-o-tema-e-os-cambios-do-programa)). |
 | `take_responses(into)` | Move as respostas ao final de `into`, para envialas ao programa. `Vec::append` deixa a cola baleira pero coa súa memoria: a seguinte resposta non reserva nada. |
@@ -10211,7 +11220,7 @@ fn answer(&self, question: &Question, palette: &Palette) -> Option<String> {
 
 ### O fin do programa e o reinicio: `restart` e `at_empty_row_start`
 
-Desde a subfase 2.7 ([ADR 0024](../adr/0024-o-fin-do-programa-e-o-reinicio.md), [Arquitectura › O fin do programa e o reinicio](../arquitectura.md#o-fin-do-programa-e-o-reinicio)). Cando o programa dunha tab remata sen un fin limpo, a sesión escribe no terminal como rematou, nunha fila súa, e debaixo o que se pode facer entón; e Intro ou *Restart tab* lanzan outra vez o programa, na mesma tab e no mesmo terminal ([Código › meiga › `session.rs`](meiga.md#cratesmeigasrcsessionrs) e [› `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). Para iso, o terminal ten dous métodos: `restart`, que o deixa coma o espera un programa novo, e `at_empty_row_start`, que di se a liña do fin pode ir na fila do cursor.
+Desde a subfase 2.7 ([ADR 0024](../adr/0024-o-fin-do-programa-e-o-reinicio.md), [Arquitectura › O fin do programa e o reinicio](../arquitectura.md#o-fin-do-programa-e-o-reinicio)). Cando o programa dunha tab remata e a súa tab non se pecha, a sesión escribe no terminal como rematou, nunha fila súa, e debaixo o que se pode facer entón: ata a 8.3, cando non era un fin limpo, e desde a 8.4, coma di `close_on_exit` ([`CloseOnExit`](#os-fotogramas-o-fin-e-a-campá-maxfps-closeonexit-e-bell)), tamén un fin limpo con `never`; e Intro ou *Restart tab* lanzan outra vez o programa, na mesma tab e no mesmo terminal ([Código › meiga › `session.rs`](meiga.md#cratesmeigasrcsessionrs) e [› `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). Para iso, o terminal ten dous métodos: `restart`, que o deixa coma o espera un programa novo, e `at_empty_row_start`, que di se a liña do fin pode ir na fila do cursor.
 
 ```rust
 const RESTART: &[u8] = concat!(
@@ -10320,7 +11329,7 @@ pub fn at_empty_row_start(&self) -> bool {
 }
 ```
 
-**`at_empty_row_start`** di se unha liña escrita no cursor queda nunha fila súa: o cursor está ao principio dunha fila baleira, e a de enriba non continúa nela. Pregúntao a sesión cando o programa remata sen un fin limpo: se non, a liña do fin empeza cun salto de liña ([ADR 0024](../adr/0024-o-fin-do-programa-e-o-reinicio.md), decisión 3). Mira a grella, e non a vista: vale tamén cando a vista mostra o historial e non a fila do cursor.
+**`at_empty_row_start`** di se unha liña escrita no cursor queda nunha fila súa: o cursor está ao principio dunha fila baleira, e a de enriba non continúa nela. Pregúntao a sesión cando o programa remata e a súa tab non se pecha, ata a 8.3 sen un fin limpo: se non, a liña do fin empeza cun salto de liña ([ADR 0024](../adr/0024-o-fin-do-programa-e-o-reinicio.md), decisión 3). Mira a grella, e non a vista: vale tamén cando a vista mostra o historial e non a fila do cursor.
 
 - **Baleira** é sen texto nin cores, coma unha fila borrada coas cores por defecto. [`Row::is_clear`](https://github.com/alacritty/alacritty/blob/94e7c8874e526b1e67b349d9ba30ddf81669119e/alacritty_terminal/src/grid/row.rs#L155-L160), en `grid/row.rs` de `alacritty_terminal`, mira que o sexan todas as súas celas ([`is_empty`](https://github.com/alacritty/alacritty/blob/94e7c8874e526b1e67b349d9ba30ddf81669119e/alacritty_terminal/src/term/cell.rs#L226-L239), en `term/cell.rs`): un espazo ou unha tabulación, coas cores do texto e do fondo por defecto, sen inverso, subliñados nin riscado, sen as marcas dos caracteres anchos nin caracteres de ancho cero, e sen `WRAPLINE`, a marca da última cela dunha fila que continúa na seguinte. Así, despois dun CR sen LF, coma o que deixa unha barra de progreso, o cursor está ao principio dunha fila con texto, e a liña do fin vai na seguinte, sen tapalo. Ata a revisión do código da 2.7, só miraba a columna, e a liña escribíase enriba dese texto.
 - **A de enriba** pode estar no historial, coas liñas negativas: `grid[above]` indexa a grella polas súas liñas, sen mirar a vista. Se ten `WRAPLINE` na súa última columna, a fila do cursor é a continuación dunha liña longa: a liña do fin continuaría esa liña, e ao cambiar o ancho xuntaríanse. Se non hai fila enriba, porque a do cursor é a primeira da grella ([`topmost_line`](https://github.com/alacritty/alacritty/blob/94e7c8874e526b1e67b349d9ba30ddf81669119e/alacritty_terminal/src/grid/mod.rs#L504-L506), a primeira do historial ou, sen historial, a da pantalla), non hai nada que continuar, e a grella non ten esa fila: indexala fallaría.
@@ -12036,7 +13045,7 @@ pub(super) fn set_palette(&mut self, palette: &Palette) {
 
 - **`mark_cursor_changed`** marca as celas do cursor: dúas, por se está sobre un carácter ancho, e só unha na última columna (`min`); ningunha se está oculto. Ata a subfase 1.5, `copy_damage` marcaba el mesmo estas celas. Na 1.6 o código pasou eiquí, e é público, porque a vista do terminal tamén o necesita cando o cursor cambia de aspecto sen moverse: ao pestanexar, e ao gañar ou perder o foco a xanela, cando pasa a ser un rectángulo baleiro ou volta á súa forma ([Código › meiga › `view.rs`](meiga.md#cratesmeigasrcviewrs)). `let Cursor { row, column, shape, .. } = self.cursor;` desestrutura o cursor en tres variábeis; `..` ignora o resto dos campos.
 - **`set_palette`** colle a paleta do terminal, en cada copia:
-  - se cambiaron as 256 cores, a do texto, a do fondo ou, desde a subfase 1.8, a da selección, cambian todas as celas: calquera pode ter unha cor que cambiou. Tamén cambian as marxes da xanela, que teñen a cor do fondo: con `all_changed`, a vista do terminal redebuxa a xanela enteira. A da selección só cambia co tema (`set_theme`), que ata a 8.2 só cambiaban as probas, e desde a 8.3 o programa, cando empeza o terminal dunha tab;
+  - se cambiaron as 256 cores, a do texto, a do fondo ou, desde a subfase 1.8, a da selección, cambian todas as celas: calquera pode ter unha cor que cambiou. Tamén cambian as marxes da xanela, que teñen a cor do fondo: con `all_changed`, a vista do terminal redebuxa a xanela enteira. A da selección só cambia co tema (`set_theme`), que ata a 8.2 só cambiaban as probas, e desde a 8.3 o programa, cando empeza o terminal dunha tab e, desde a 8.4, cando rele un `config.toml` que cambiou;
   - se só cambiou a do cursor, só cambian as celas do cursor: ningunha outra a usa;
   - se non cambiou nada, o caso de case todas as copias, non copia nada.
 
@@ -16184,7 +17193,7 @@ pub const fn is_enabled(&self) -> bool {
 
 **O menú dunha tab** ten once entradas, en inglés, coma o resto da interface: *Rename tab*, desde a 3.3; *Duplicate tab*; *Restart tab*, desde a 2.7; unha liña; *Add tab to new group*, *Add tab to group* e *Remove from group*, desde a 6.3; outra liña; *Close tab*; *Close other tabs*, que só se pode escoller con máis dunha tab; e *Close tabs to the right*, que non se pode escoller na última. Na 2.4 tiña cinco ([ADR 0021](../adr/0021-os-menus-e-o-menu-da-tab.md), decisión 2). Cada elemento leva unha `TabAction` coa tab do menú, coma `TabAction::Duplicate(id)` ([Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)). Desde a 8.3, *Rename tab*, *Duplicate tab* e *Close tab* levan á súa dereita os seus atallos, Ctrl+Shift+R, Ctrl+Shift+D e Ctrl+Shift+W, e *Close other tabs* e *Close tabs to the right*, o que lles dea `config.toml`, se lles dá algún ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 12).
 
-**O menú dos perfís**, desde a 2.5, ten un elemento por perfil visíbel, co seu nome, na orde da lista, todos activados e sen liñas; o perfil por defecto vai en negra ([`Profiles`](#os-perfís-do-menú-profiles-e-merge); [ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 6). Cada elemento leva unha `TabAction::OpenProfile` coa posición do seu perfil, e ábrese debaixo dos dous botóns, o + e o ▾ ([`Anchor::Below`](#onde-se-abre-anchor-e-place)). Desde a 8.3, cada perfil leva á súa dereita o seu atallo: Ctrl+Shift+1…9 os nove primeiros, ou o que lle dea `config.toml`.
+**O menú dos perfís**, desde a 2.5, ten un elemento por perfil visíbel, co seu nome, na orde da lista, todos activados; o perfil por defecto vai en negra ([`Profiles`](#os-perfís-do-menú-profiles-e-merge); [ADR 0022](../adr/0022-os-perfis-e-a-configuracion.md), decisión 6). Cada elemento leva unha `TabAction::OpenProfile` coa posición do seu perfil, e ábrese debaixo dos dous botóns, o + e o ▾ ([`Anchor::Below`](#onde-se-abre-anchor-e-place)). Desde a 8.3, cada perfil leva á súa dereita o seu atallo: Ctrl+Shift+1…9 os nove primeiros, ou o que lle dea `config.toml`. Ata a 8.3, non tiña liñas; desde a 8.4, remata cunha liña e un elemento máis, «Open config.toml», cunha `TabAction::OpenConfig` e o seu atallo, Ctrl+Shift+Comma, que abre `config.toml` e o crea antes, co exemplo, se non está ([ADR 0055](../adr/0055-a-configuracion-completa.md), decisión 4; [Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)).
 
 **Os menús dos grupos**, desde a 6.3 ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md), decisións 1 a 3; [Código › meiga › `tabs.rs`](meiga.md#cratesmeigasrctabsrs)):
 
@@ -16863,7 +17872,7 @@ Os elementos en negra, desde a 2.5, non teñen proba de disposición eiquí, por
 
 Desde a 6.3, coa xanela de meiga na pantalla, `check-groupmenu.ps1`, a comprobación con xanela número 19, abre os submenús das cores e dos grupos co punteiro, cun clic e con →, e mira que se debuxan ao carón do seu elemento, onde os pon [`place`](#onde-se-abre-anchor-e-place), coas columnas dos cadrados e dos chevróns; e `check-menu.ps1`, `check-exit.ps1` e `check-explorer.ps1` contan co menú dunha tab cos seus nove elementos e dúas liñas, e os que miden o seu ancho, cos 16 píxeles da columna do chevrón ([ADR 0046](../adr/0046-a-xestion-dos-grupos.md), decisión 12; [Ferramentas › `check-groupmenu.ps1`](ferramentas.md#toolscheck-groupmenups1)).
 
-Desde a 8.3, [`check-theme.ps1`](ferramentas.md#toolscheck-themeps1), a comprobación con xanela número 27, abre o menú dunha tab con cada tema e mira nos seus píxeles as súas esquinas redondeadas, sobre o que hai debaixo, as cores do tema e o atallo de *Rename tab*, máis tenue ca o seu texto; e `check-menu.ps1`, `check-profiles.ps1`, `check-explorer.ps1` e `check-groupmenu.ps1` contan no ancho dos menús a columna dos atallos, o oco de 24 píxeles e as 12 celas de Ctrl+Shift+R, ou as de Ctrl+Shift+1…9.
+Desde a 8.3, [`check-theme.ps1`](ferramentas.md#toolscheck-themeps1), a comprobación con xanela número 27, abre o menú dunha tab con cada tema e mira nos seus píxeles as súas esquinas redondeadas, sobre o que hai debaixo, as cores do tema e o atallo de *Rename tab*, máis tenue ca o seu texto; e `check-menu.ps1`, `check-profiles.ps1`, `check-explorer.ps1` e `check-groupmenu.ps1` contan no ancho dos menús a columna dos atallos, o oco de 24 píxeles e as 12 celas de Ctrl+Shift+R, ou as de Ctrl+Shift+1…9. Desde a 8.4, `check-profiles.ps1` conta tamén, no menú dos perfís, a liña e «Open config.toml»: o texto máis longo, se o é, e o acorde máis longo, Ctrl+Shift+Comma, de 16 celas ([Código › ferramentas › `check-profiles.ps1`](ferramentas.md#toolscheck-profilesps1)).
 
 ## `crates/meiga-core/src/ui/tooltip.rs`
 

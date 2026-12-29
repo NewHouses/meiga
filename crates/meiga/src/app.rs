@@ -101,13 +101,7 @@ impl Start {
             .flatten();
         let (file, session, trouble) = match file {
             None => (None, None, None),
-            Some(file) => match file.read(time::now()) {
-                Ok(session) => (Some(file), session, None),
-                Err(trouble) => {
-                    let text = trouble.text(file.path());
-                    (trouble.saves().then_some(file), None, Some(text))
-                }
-            },
+            Some(file) => file.open(time::now(), true),
         };
         Self {
             shells,
@@ -122,6 +116,16 @@ impl Start {
     /// one.
     pub fn placement(&self) -> Option<Placement> {
         self.session.as_ref().map(|session| session.window)
+    }
+}
+
+/// The text of one message box with both, if there is something to tell:
+/// `problems`, the ones of the configuration, first, and then `trouble`,
+/// why meiga did not restore the session in its file (ADR 0051).
+pub fn one_message(problems: Option<String>, trouble: Option<String>) -> Option<String> {
+    match (problems, trouble) {
+        (Some(problems), Some(trouble)) => Some(format!("{problems}\n\n{trouble}")),
+        (problems, trouble) => problems.or(trouble),
     }
 }
 
@@ -156,16 +160,11 @@ impl App {
             None => {
                 let Start {
                     shells,
-                    report: problems,
+                    report: mut problems,
                     file,
                     session,
                     trouble,
                 } = start.unwrap_or_else(Start::load);
-                // One message box with both, the configuration first.
-                report = match (problems.map(|problems| problems.text()), trouble) {
-                    (Some(problems), Some(trouble)) => Some(format!("{problems}\n\n{trouble}")),
-                    (problems, trouble) => problems.or(trouble),
-                };
                 // With groups and without a program, the default profile, as
                 // without a session, where it is the first tab.
                 let first = options
@@ -174,8 +173,16 @@ impl App {
                     .map(|command| shells.command_line(command))
                     .or_else(|| (!options.groups.is_empty()).then(|| shells.default_launch()));
                 let saver = Saver::new(file);
-                let mut tabs = Tabs::new(window, session.as_ref(), first, shells, saver)?;
+                let mut tabs = Tabs::new(
+                    window,
+                    session.as_ref(),
+                    first,
+                    shells,
+                    saver,
+                    &mut problems,
+                )?;
                 tabs.open_groups(window, &options.groups);
+                report = one_message(problems.map(|problems| problems.text()), trouble);
                 Content::Terminal(Box::new(tabs))
             }
         };
@@ -358,8 +365,24 @@ impl Handler for App {
             }
             Event::Focus { focused } => {
                 if let Content::Terminal(tabs) = &mut self.content {
-                    tabs.focus(window, focused, Instant::now());
+                    let now = Instant::now();
+                    let report = tabs.focus(window, focused, now);
+                    // A session that meiga saves from now on saves after
+                    // this change (subphase 8.4).
+                    if let Some(due) = tabs.may_have_changed(now) {
+                        self.frames.wake_at(window, due, &mut self.content)?;
+                    }
                     self.frames.changed(window, &mut self.content)?;
+                    // The problems of the configuration that meiga read
+                    // again, in front of the window, as when it starts.
+                    if let Some(report) = report {
+                        window.alert(TITLE, &report);
+                        let closed = Response {
+                            dialog: true,
+                            ..Response::default()
+                        };
+                        self.respond(window, closed)?;
+                    }
                 }
             }
             Event::Key(key) => {
@@ -436,5 +459,22 @@ impl Handler for App {
             self.frames.changed(window, &mut self.content)?;
         }
         Ok(close)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn one_message_box_tells_the_configuration_and_then_the_session() {
+        let text = |text: &str| Some(text.to_owned());
+        assert_eq!(one_message(None, None), None);
+        assert_eq!(one_message(text("config"), None), text("config"));
+        assert_eq!(one_message(None, text("session")), text("session"));
+        assert_eq!(
+            one_message(text("config"), text("session")),
+            text("config\n\nsession")
+        );
     }
 }
