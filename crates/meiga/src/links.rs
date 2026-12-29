@@ -227,7 +227,11 @@ impl LinkTip {
 
 #[cfg(test)]
 mod tests {
+    use meiga_core::theme;
+    use meiga_render::{FontSystem, pixel};
+
     use super::*;
+    use crate::view::FONT_FAMILIES;
 
     /// The ASCII form of the host of Windows, for the hosts of the tests.
     fn ascii(host: &str) -> Option<String> {
@@ -274,7 +278,12 @@ mod tests {
             tip(long, 30, ascii).lines().next(),
             Some("Ctrl+click to open …il.example")
         );
-        // In a room too narrow for both, the host alone.
+        // In a room too narrow for both, the host alone: up to the one where
+        // the first line would have room for an ellipsis of the host only.
+        assert_eq!(
+            tip(long, 20, ascii).lines().next(),
+            Some("…le.com.evil.example")
+        );
         assert_eq!(tip(long, 13, ascii).lines().next(), Some("…evil.example"));
         assert_eq!(tip(long, 8, ascii).lines().next(), Some("…example"));
     }
@@ -283,7 +292,8 @@ mod tests {
     fn the_tip_of_a_link_that_does_not_open_says_why() {
         assert_eq!(
             tip("ms-settings:display", 80, ascii),
-            format!("{}\nms-settings:display", why(Refusal::Scheme))
+            "meiga only opens links to web pages (http and https) and to files (file).\n\
+             ms-settings:display"
         );
         assert_eq!(
             tip("file://server/share/a", 80, ascii),
@@ -320,7 +330,12 @@ mod tests {
         tip.hover(on("https://example.com"));
         assert!(tip.wants_frame());
         assert_eq!(tick(&mut tip, now), Some(now + PAUSE));
-        assert_eq!(tick(&mut tip, now + PAUSE), None);
+        // The pointer moves on the link before the pause ends: the pause
+        // starts again.
+        tip.moved();
+        let moved = now + PAUSE / 2;
+        assert_eq!(tick(&mut tip, moved), Some(moved + PAUSE));
+        assert_eq!(tick(&mut tip, moved + PAUSE), None);
         let (text, layout) = tip.tip.shown().expect("the tip shows");
         assert_eq!(text, "Ctrl+click to open example.com\nhttps://example.com");
         // Two lines, below the cell, from its left.
@@ -348,5 +363,35 @@ mod tests {
         assert!(!tip.wants_frame());
         tip.hover(on("https://other.example"));
         assert!(tip.wants_frame());
+    }
+
+    #[test]
+    fn the_tip_of_a_link_draws_in_the_colours_of_the_window() {
+        let fonts = FontSystem::new().unwrap();
+        let mut font = Font::new(&fonts, &FONT_FAMILIES, 9.0, 96).unwrap();
+        let cell = font.cell();
+        let mut tip = LinkTip::new();
+        tip.set_delay(Duration::ZERO);
+        let ui = theme::NOITE.ui;
+        tip.set_ui(ui);
+        let size = Size::new(400, 200);
+        let at = Rect::new(10, 10, 10 + cell.width as i32, 10 + cell.height as i32);
+        tip.hover(Some((at, "https://example.com".to_owned())));
+        tip.tick(Instant::now(), 96, cell, Rect::new(0, 0, 400, 200), ascii);
+        let edge = tip.tip.shown().expect("the tip shows").1.tip();
+        let mut pixels = vec![0; size.area() as usize];
+        let mut canvas = Canvas::new(&mut pixels, size, 400).unwrap();
+        tip.draw(&mut canvas, &mut font);
+        let middle = (edge.left + edge.right) / 2;
+        assert_eq!(
+            pixels[edge.top as usize * 400 + middle as usize],
+            pixel(ui.border)
+        );
+        // Another theme draws it again.
+        tip.take_damage(&mut |_| {});
+        tip.set_ui(theme::LOUSA.ui);
+        let mut damage = Vec::new();
+        tip.take_damage(&mut |area| damage.push(area));
+        assert_eq!(damage, [edge]);
     }
 }

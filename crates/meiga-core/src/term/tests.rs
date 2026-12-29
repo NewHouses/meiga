@@ -943,24 +943,43 @@ fn linked(id: Option<&str>, uri: &str, text: &str) -> Vec<u8> {
 fn a_link_has_a_dotted_underline_unless_it_has_one_of_its_own() {
     let mut terminal = Terminal::new(GridSize::new(12, 1));
     terminal.feed(b"a");
-    terminal.feed(b"\x1b]8;;https://example.com\x1b\\li\x1b[4mn\x1b[4:3mk\x1b[24m");
+    terminal.feed(b"\x1b]8;;https://example.com\x1b\\li\x1b[4mn\x1b[4:3mk\x1b[4:5ms\x1b[24m");
     // A bold link, and the end of the link with BEL.
     terminal.feed(b"\x1b[1m!\x1b]8;;\x07b\x1b[0m");
     let screen = copy(&mut terminal);
     let dotted = CellFlags::DOTTED_UNDERLINE;
     assert_eq!(
-        styles(&screen, 0, 7),
+        styles(&screen, 0, 8),
         [
             CellFlags::empty(),
             dotted,
             dotted,
             CellFlags::UNDERLINE,
             CellFlags::UNDERCURL,
+            CellFlags::DASHED_UNDERLINE,
             CellFlags::BOLD | dotted,
             CellFlags::BOLD,
         ]
     );
-    assert_eq!(screen.row_text(0), "alink!b");
+    assert_eq!(screen.row_text(0), "alinks!b");
+    // The pointer on it: a straight one, in the place of its own, and with
+    // its other styles.
+    assert!(terminal.hover(Some(GridPoint::new(1, 0))));
+    let screen = copy(&mut terminal);
+    let straight = CellFlags::UNDERLINE;
+    assert_eq!(
+        styles(&screen, 0, 8),
+        [
+            CellFlags::empty(),
+            straight,
+            straight,
+            straight,
+            straight,
+            straight,
+            CellFlags::BOLD | straight,
+            CellFlags::BOLD,
+        ]
+    );
 }
 
 #[test]

@@ -289,6 +289,20 @@ mod tests {
     }
 
     #[test]
+    fn a_scheme_is_a_letter_and_then_letters_digits_plus_minus_or_dots() {
+        assert_eq!(
+            scheme("ms-settings:display"),
+            Some(("ms-settings", "display"))
+        );
+        assert_eq!(scheme("a1+b.c-d:x"), Some(("a1+b.c-d", "x")));
+        // `target` refuses them as any scheme that it does not open, but
+        // they have none.
+        for uri in ["1http://example.com", "a_b:x", ":x", "example.com"] {
+            assert_eq!(scheme(uri), None, "{uri}");
+        }
+    }
+
+    #[test]
     fn a_space_a_quote_a_control_or_a_change_of_direction_do_not_open() {
         for uri in [
             "https://example.com/a b",
@@ -389,6 +403,7 @@ mod tests {
             file(r"\\wsl.localhost\Ubuntu\home\a b")
         );
         assert_eq!(target("file://WSL$/Debian/"), file(r"\\WSL$\Debian\"));
+        assert_eq!(target("file://wsl$/a"), file(r"\\wsl$\a"));
         // It needs a distribution.
         assert_eq!(target("file://wsl$"), Err(Refusal::Place));
         assert_eq!(target("file://wsl$/"), Err(Refusal::Place));
@@ -436,6 +451,8 @@ mod tests {
         assert_eq!(extension(r"C:\x\a."), None);
         assert_eq!(extension(r"C:\x\.hidden"), Some(".hidden"));
         assert_eq!(extension(r"\\wsl$\Ubuntu\home\a.sh"), Some(".sh"));
+        // A folder of WSL can end with a dot.
+        assert_eq!(extension(r"\\wsl$\Ubuntu\home\v1.\run"), None);
         assert_eq!(extension(r"C:\x\"), None);
         assert_eq!(extension("a.txt"), Some(".txt"));
     }
