@@ -1208,7 +1208,7 @@ mod tests {
                 .filter_map(|row| {
                     let ink: u32 = row.iter().map(|&c| u32::from(c)).sum();
                     let moment: u32 = (0..).zip(row).map(|(x, &c)| x * u32::from(c)).sum();
-                    (ink > 0).then(|| moment as f32 / ink as f32)
+                    (ink > 0).then_some(moment as f32 / ink as f32)
                 })
                 .collect()
         };
