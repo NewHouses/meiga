@@ -80,7 +80,7 @@ fn hides(c: char) -> bool {
 }
 
 /// `uri` as meiga shows it, in a tooltip or in a message box: each
-/// character that could hide what it says ([`hides`]) as U+FFFD (`�`).
+/// character that could hide what it says (`hides`) as U+FFFD (`�`).
 pub fn shown(uri: &str) -> String {
     uri.chars()
         .map(|c| {
