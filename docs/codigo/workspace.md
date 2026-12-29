@@ -1,6 +1,6 @@
 # Código › configuración do workspace
 
-> Estado: subfase 7.2, na que non cambiou a configuración da raíz: meiga le agora `session.toml` ao arrancar, co `toml`. Na 7.1, o comentario de `toml` do `Cargo.toml` raíz nomea tamén o `session.toml` e o ADR 0049. No PR #60, despois da subfase 6.4, coas versións 0.101.0 de `windows`, `windows-core` e `windows-sys`, e os seus crates no `Cargo.lock`. No PR #52, a versión de Rust de `rust-toolchain.toml`, a 1.100.1. Na 5.1 non cambiou a configuración da raíz: o `README.md` explica tamén o exemplo do explorador, `folders`, e o *benchmark* da lectura dos cartafoles, `listing`, de `meiga-win`. Na 4.1 chegou a dependencia `proptest`, só para as probas, cos seus crates no `Cargo.lock`. Na 3.2 chegou a dependencia `unicode-segmentation`, os grafemas dun campo de texto. Na 2.5 chegou a dependencia `toml`, que le o `config.toml`, cos seus crates no `Cargo.lock`. No mantemento M1, a versión de Rust de `rust-toolchain.toml`.
+> Estado: subfase 7.2, na que non cambiou a configuración da raíz: meiga le agora `session.toml` ao arrancar, co `toml`. Na 7.1, o comentario de `toml` do `Cargo.toml` raíz nomea tamén o `session.toml` e o ADR 0049. No PR #74, despois da subfase 8.4, a versión de Rust de `rust-toolchain.toml`, a 1.101.0. No PR #60, despois da subfase 6.4, coas versións 0.101.0 de `windows`, `windows-core` e `windows-sys`, e os seus crates no `Cargo.lock`. No PR #52, a versión de Rust de `rust-toolchain.toml`, a 1.100.1. Na 5.1 non cambiou a configuración da raíz: o `README.md` explica tamén o exemplo do explorador, `folders`, e o *benchmark* da lectura dos cartafoles, `listing`, de `meiga-win`. Na 4.1 chegou a dependencia `proptest`, só para as probas, cos seus crates no `Cargo.lock`. Na 3.2 chegou a dependencia `unicode-segmentation`, os grafemas dun campo de texto. Na 2.5 chegou a dependencia `toml`, que le o `config.toml`, cos seus crates no `Cargo.lock`. No mantemento M1, a versión de Rust de `rust-toolchain.toml`.
 
 Os arquivos da raíz do repositorio configuran como se compila e se revisa todo o proxecto. Neste documento explícanse un a un.
 
@@ -126,7 +126,7 @@ Xérao Cargo automaticamente e **non se edita a man**. Garda a versión exacta d
 
 ```toml
 [toolchain]
-channel = "1.100.1"
+channel = "1.101.0"
 components = ["clippy", "rustfmt"]
 profile = "minimal"
 ```

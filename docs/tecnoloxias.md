@@ -26,7 +26,7 @@ Para cada tecnoloxía explícase que é, por que a usamos e como está configura
 
 **Configuración en meiga.**
 
-- `channel = "1.100.1"`: unha versión exacta, non simplemente "a última estábel". Así todas as compilacións, en calquera equipo e na CI, usan o mesmo compilador, e unha versión nova de Rust non pode romper a compilación sen avisar. Para actualizala, cámbiase a versión nun PR propio.
+- `channel = "1.101.0"`: unha versión exacta, non simplemente "a última estábel". Así todas as compilacións, en calquera equipo e na CI, usan o mesmo compilador, e unha versión nova de Rust non pode romper a compilación sen avisar. Para actualizala, cámbiase a versión nun PR propio.
 - `components = ["clippy", "rustfmt"]`: instala tamén o analizador Clippy e o formateador rustfmt.
 - `profile = "minimal"`: non descarga a documentación local nin outros extras, para que a instalación sexa máis rápida e pequena.
 
