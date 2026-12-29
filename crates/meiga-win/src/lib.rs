@@ -16,6 +16,7 @@ pub mod link;
 pub mod lock;
 pub mod open;
 pub mod profiles;
+mod taskbars;
 pub mod time;
 pub mod visibility;
 pub mod walk;

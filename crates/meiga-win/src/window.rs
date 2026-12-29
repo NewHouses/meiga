@@ -1,9 +1,8 @@
 //! The main window, its frame timer and the message loop.
 
 use std::cell::{Cell, RefCell};
-use std::sync::OnceLock;
 use std::time::{Duration, Instant};
-use std::{io, mem, ptr};
+use std::{io, ptr};
 
 use meiga_core::geometry::{Point, Rect, Size};
 use meiga_core::mouse::{Button, ClickSettings, DragThreshold, Modifiers};
@@ -15,13 +14,11 @@ use windows_sys::Win32::Foundation::{
 };
 use windows_sys::Win32::Graphics::Gdi::{
     BeginPaint, ClientToScreen, EndPaint, GetMonitorInfoW, InvalidateRect,
-    MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTONULL, MONITORINFO, MonitorFromPoint,
-    MonitorFromRect, PAINTSTRUCT, ScreenToClient, UpdateWindow, ValidateRect,
+    MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTONULL, MONITORINFO, MonitorFromPoint, PAINTSTRUCT,
+    ScreenToClient, UpdateWindow, ValidateRect,
 };
 use windows_sys::Win32::System::Diagnostics::Debug::MessageBeep;
-use windows_sys::Win32::System::LibraryLoader::{
-    GetModuleHandleW, GetProcAddress, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW,
-};
+use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::System::Threading::{
     CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, CancelWaitableTimer, CreateWaitableTimerExW,
     GetStartupInfoW, INFINITE, STARTF_USESHOWWINDOW, STARTUPINFOW, SetWaitableTimer,
@@ -45,18 +42,19 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     SM_CARETBLINKINGENABLED, SM_CXDOUBLECLK, SM_CXDRAG, SM_CXPADDEDBORDER, SM_CYDOUBLECLK,
     SM_CYDRAG, SM_CYSIZEFRAME, SM_REMOTESESSION, SPI_GETCARETTIMEOUT, SPI_GETCARETWIDTH,
     SPI_GETMENUSHOWDELAY, SPI_GETMOUSEHOVERTIME, SPI_GETWHEELSCROLLCHARS, SPI_GETWHEELSCROLLLINES,
-    SW_FORCEMINIMIZE, SW_HIDE, SW_MINIMIZE, SW_SHOWDEFAULT, SW_SHOWMAXIMIZED, SW_SHOWMINIMIZED,
-    SW_SHOWMINNOACTIVE, SW_SHOWNA, SW_SHOWNOACTIVATE, SW_SHOWNORMAL, SWP_FRAMECHANGED,
-    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetCursor, SetMenuDefaultItem, SetTimer,
-    SetWindowLongPtrW, SetWindowPlacement, SetWindowPos, SetWindowTextW, ShowWindow,
-    SystemParametersInfoW, TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenu, TranslateMessage,
-    USER_DEFAULT_SCREEN_DPI, USER_TIMER_MAXIMUM, USER_TIMER_MINIMUM, WINDOWPLACEMENT, WM_CLOSE,
-    WM_DESTROY, WM_DPICHANGED, WM_ENDSESSION, WM_ENTERMENULOOP, WM_ENTERSIZEMOVE, WM_ERASEBKGND,
-    WM_EXITMENULOOP, WM_EXITSIZEMOVE, WM_GETMINMAXINFO, WM_LBUTTONDOWN, WM_LBUTTONUP,
-    WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEMOVE, WM_NCCALCSIZE, WM_NCHITTEST, WM_NCLBUTTONDBLCLK,
-    WM_NCLBUTTONDOWN, WM_NCMBUTTONDBLCLK, WM_NCMBUTTONDOWN, WM_NCMOUSELEAVE, WM_NCMOUSEMOVE,
-    WM_NCRBUTTONDBLCLK, WM_NCRBUTTONDOWN, WM_PAINT, WM_QUERYENDSESSION, WM_QUIT, WM_RBUTTONDOWN,
-    WM_RBUTTONUP, WM_SETCURSOR, WM_SYSCOMMAND, WM_TIMER, WNDCLASSEXW, WPF_RESTORETOMAXIMIZED,
+    SPI_SETWORKAREA, SW_FORCEMINIMIZE, SW_HIDE, SW_MINIMIZE, SW_SHOWDEFAULT, SW_SHOWMAXIMIZED,
+    SW_SHOWMINIMIZED, SW_SHOWMINNOACTIVE, SW_SHOWNA, SW_SHOWNOACTIVATE, SW_SHOWNORMAL,
+    SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetCursor,
+    SetMenuDefaultItem, SetTimer, SetWindowLongPtrW, SetWindowPlacement, SetWindowPos,
+    SetWindowTextW, ShowWindow, SystemParametersInfoW, TPM_RETURNCMD, TPM_RIGHTBUTTON,
+    TrackPopupMenu, TranslateMessage, USER_DEFAULT_SCREEN_DPI, USER_TIMER_MAXIMUM,
+    USER_TIMER_MINIMUM, WINDOWPLACEMENT, WM_CLOSE, WM_DESTROY, WM_DISPLAYCHANGE, WM_DPICHANGED,
+    WM_ENDSESSION, WM_ENTERMENULOOP, WM_ENTERSIZEMOVE, WM_ERASEBKGND, WM_EXITMENULOOP,
+    WM_EXITSIZEMOVE, WM_GETMINMAXINFO, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP,
+    WM_MOUSEMOVE, WM_NCCALCSIZE, WM_NCHITTEST, WM_NCLBUTTONDBLCLK, WM_NCLBUTTONDOWN,
+    WM_NCMBUTTONDBLCLK, WM_NCMBUTTONDOWN, WM_NCMOUSELEAVE, WM_NCMOUSEMOVE, WM_NCRBUTTONDBLCLK,
+    WM_NCRBUTTONDOWN, WM_PAINT, WM_QUERYENDSESSION, WM_QUIT, WM_RBUTTONDOWN, WM_RBUTTONUP,
+    WM_SETCURSOR, WM_SETTINGCHANGE, WM_SYSCOMMAND, WM_TIMER, WNDCLASSEXW, WPF_RESTORETOMAXIMIZED,
     WS_OVERLAPPEDWINDOW, WindowFromPoint,
 };
 
@@ -65,6 +63,7 @@ use crate::event::{
     point,
 };
 use crate::keyboard::{Destination, Keyboard, is_keyboard_message};
+use crate::taskbars::{self, WM_TASKBARS};
 use crate::visibility::{self, Visibility, WM_CLOAK, WM_WTSSESSION_CHANGE, Watch};
 use crate::{Error, wide};
 
@@ -105,11 +104,6 @@ const CUSTOM_FRAME: i32 = 0;
 /// the left, in pixels at any scale: as on a window of Windows 11 with the
 /// title bar of Windows, which does not scale it.
 const TOP_LEFT_CORNER: i32 = 19;
-
-/// The pixels that a maximized window leaves free on an edge of its monitor
-/// with a taskbar that hides itself, so that the pointer can show it, as in
-/// Windows Terminal.
-const AUTOHIDE_TASKBAR: i32 = 2;
 
 /// How a new window looks.
 pub struct WindowOptions<'a> {
@@ -466,6 +460,11 @@ impl Window {
             Err(Error::last("UpdateWindow"))
         } else {
             state.dispatch(Event::Shown);
+            // Once the first frame is on the screen: where the taskbars hide
+            // themselves, for when the window is maximized.
+            if self.custom {
+                taskbars::start(self.handle);
+            }
             self.pump(&state)
         };
         if let Some(failure) = state.failure.take() {
@@ -1144,125 +1143,6 @@ fn frame(dpi: u32) -> u32 {
     u32::try_from(metric(SM_CXPADDEDBORDER).saturating_add(metric(SM_CYSIZEFRAME))).unwrap_or(0)
 }
 
-/// What `SHAppBarMessage` takes: the `APPBARDATA` of shellapi.h, which
-/// windows-sys has in a feature that meiga does not use.
-#[repr(C)]
-struct AppBarData {
-    size: u32,
-    window: HWND,
-    callback_message: u32,
-    edge: u32,
-    rect: RECT,
-    lparam: LPARAM,
-}
-
-// As in shellapi.h for x64, where its members have their natural alignment.
-const _: () = assert!(size_of::<AppBarData>() == 48);
-
-impl AppBarData {
-    fn new(edge: u32, rect: RECT) -> Self {
-        Self {
-            size: size_of::<Self>() as u32,
-            window: ptr::null_mut(),
-            callback_message: 0,
-            edge,
-            rect,
-            lparam: 0,
-        }
-    }
-}
-
-/// `SHAppBarMessage`.
-type AppBarFn = unsafe extern "system" fn(u32, *mut AppBarData) -> usize;
-
-/// The messages of `SHAppBarMessage` that say whether the taskbar hides
-/// itself, and whether it does on an edge of a monitor.
-const ABM_GETSTATE: u32 = 4;
-const ABM_GETAUTOHIDEBAREX: u32 = 11;
-
-/// What `ABM_GETSTATE` gives when the taskbar hides itself.
-const ABS_AUTOHIDE: usize = 1;
-
-/// The edges of a monitor.
-const ABE_LEFT: u32 = 0;
-const ABE_TOP: u32 = 1;
-const ABE_RIGHT: u32 = 2;
-const ABE_BOTTOM: u32 = 3;
-
-/// `SHAppBarMessage`, in `shell32.dll`, which meiga loads only the first
-/// time that a window is maximized, because it takes about a millisecond.
-/// `None` if it cannot.
-fn app_bar_message() -> Option<AppBarFn> {
-    static FUNCTION: OnceLock<Option<AppBarFn>> = OnceLock::new();
-    *FUNCTION.get_or_init(|| {
-        let name = wide("shell32.dll");
-        // SAFETY: the name is null-terminated, and the flag looks for the
-        // library, and the ones that it needs, only in System32.
-        let module =
-            unsafe { LoadLibraryExW(name.as_ptr(), ptr::null_mut(), LOAD_LIBRARY_SEARCH_SYSTEM32) };
-        if module.is_null() {
-            return None;
-        }
-        // The module is never freed: the function points into it.
-        // SAFETY: the module is loaded, and the name is null-terminated.
-        let function = unsafe { GetProcAddress(module, c"SHAppBarMessage".as_ptr().cast()) }?;
-        // SAFETY: shellapi.h declares SHAppBarMessage with this signature.
-        Some(unsafe { mem::transmute::<unsafe extern "system" fn() -> isize, AppBarFn>(function) })
-    })
-}
-
-/// Maximized, a window covers the whole work area of its monitor, which is
-/// the whole monitor on the edges with a taskbar that hides itself: leaves
-/// a few pixels of `client` free there, so that the pointer can show the
-/// taskbar, as in Windows Terminal.
-///
-/// The monitor is the one of `client`, the client area that the window is
-/// going to have: Windows sends WM_NCCALCSIZE before it moves the window,
-/// which, as it is restored from minimized, is still at (-32000, -32000),
-/// and, as Win+Shift+Arrow takes it to another monitor, still on the one
-/// that it leaves.
-fn leave_room_for_hidden_taskbars(client: &mut RECT) {
-    let Some(app_bar_message) = app_bar_message() else {
-        return;
-    };
-    let mut query = AppBarData::new(0, RECT::default());
-    // SAFETY: the function is SHAppBarMessage, and `query` is a valid
-    // APPBARDATA for it, which outlives the call. Explorer answers, and the
-    // messages that this thread gets meanwhile reach the window procedure.
-    if unsafe { app_bar_message(ABM_GETSTATE, &mut query) } & ABS_AUTOHIDE == 0 {
-        return;
-    }
-    // SAFETY: `client` is a valid RECT for MonitorFromRect to read, which
-    // always gives a monitor with MONITOR_DEFAULTTONEAREST.
-    let monitor = unsafe { MonitorFromRect(&*client, MONITOR_DEFAULTTONEAREST) };
-    let mut info = MONITORINFO {
-        cbSize: size_of::<MONITORINFO>() as u32,
-        ..Default::default()
-    };
-    // SAFETY: `info` is a valid MONITORINFO for GetMonitorInfoW to fill in.
-    if unsafe { GetMonitorInfoW(monitor, &mut info) } == 0 {
-        return;
-    }
-    let hides_on = |edge| {
-        let mut query = AppBarData::new(edge, info.rcMonitor);
-        // SAFETY: as above. It gives the taskbar that hides itself on that
-        // edge of the monitor, or 0.
-        unsafe { app_bar_message(ABM_GETAUTOHIDEBAREX, &mut query) != 0 }
-    };
-    if hides_on(ABE_LEFT) {
-        client.left += AUTOHIDE_TASKBAR;
-    }
-    if hides_on(ABE_TOP) {
-        client.top += AUTOHIDE_TASKBAR;
-    }
-    if hides_on(ABE_RIGHT) {
-        client.right -= AUTOHIDE_TASKBAR;
-    }
-    if hides_on(ABE_BOTTOM) {
-        client.bottom -= AUTOHIDE_TASKBAR;
-    }
-}
-
 /// Whether this program runs in a remote session (Remote Desktop). It can
 /// change while it runs, for example when the user connects from another
 /// computer.
@@ -1699,7 +1579,7 @@ unsafe extern "system" fn window_proc(
             // SAFETY: IsZoomed accepts any handle.
             if unsafe { IsZoomed(window) } != 0 {
                 client.top += frame(window_dpi(window)) as i32;
-                leave_room_for_hidden_taskbars(&mut client);
+                taskbars::hidden(window, &client).leave_room(&mut client);
             }
             // SAFETY: as above.
             unsafe { *rect = client };
@@ -1724,6 +1604,39 @@ unsafe extern "system" fn window_proc(
                 .y
                 .max(pixels(min.height.saturating_add(band)));
             return 0;
+        }
+        // An answer about the taskbars that hide themselves changed what the
+        // window knows: if it is maximized, its frame is calculated again
+        // (subphase 8.6).
+        WM_TASKBARS => {
+            // SAFETY: IsZoomed accepts any handle, and the window is the one
+            // that receives the message.
+            if custom_frame(window) && unsafe { IsZoomed(window) } != 0 {
+                // SAFETY: as above. It sends WM_NCCALCSIZE, which takes the
+                // answer now.
+                unsafe {
+                    SetWindowPos(
+                        window,
+                        ptr::null_mut(),
+                        0,
+                        0,
+                        0,
+                        0,
+                        SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE,
+                    )
+                };
+            }
+            return 0;
+        }
+        // The displays, the work area or the taskbar changed: the window asks
+        // again where the taskbars hide themselves. Windows goes on with the
+        // message as before.
+        WM_DISPLAYCHANGE if custom_frame(window) => taskbars::ask_again(window),
+        WM_SETTINGCHANGE if custom_frame(window) && wparam == SPI_SETWORKAREA as WPARAM => {
+            taskbars::ask_again(window);
+        }
+        _ if message != 0 && message == taskbars::taskbar_created() && custom_frame(window) => {
+            taskbars::ask_again(window);
         }
         _ => {}
     }
