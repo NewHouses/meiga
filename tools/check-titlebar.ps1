@@ -12,11 +12,11 @@ that:
 
 - the bar of meiga goes up to the top of the window, over a band that resizes
   it, and Windows keeps its frame on the other sides;
-- on the screen, the first row of the window is the top border that DWM
-  draws, as on its left side, while the window is active and while it is
-  not, and the bar while it is maximized; on Windows 10, whose DWM draws it
-  only on the frame of Windows, meiga extends that frame into the top of the
-  window;
+- on the screen, DWM draws a border on the first row of the window, which is
+  not the bar, while the window is active and while it is not, and the bar
+  below it keeps its colour; maximized, the first row is the bar. On Windows
+  10, whose DWM draws that border only on the frame of Windows, meiga extends
+  that frame into the top of the window, and paints the rest of it opaque;
 - WM_NCHITTEST, the message with which Windows asks a window what each point
   of it is, gives the top edge and its corner on the band, the caption on the
   free parts of the bar, the buttons to minimize, maximize and close the
@@ -1443,8 +1443,8 @@ function Get-ScreenColour([int]$X, [int]$Y) {
 }
 
 # How far two colours of Get-ScreenColour are: the largest difference of
-# their channels. A border that DWM draws translucent, as on Windows 11, can
-# differ by one or two from one side of the window to the other.
+# their channels. The check takes as the same two colours that are at most
+# $sameColour apart.
 function Get-ColourDistance([string]$One, [string]$Other) {
     $a = [Convert]::ToInt32($One, 16)
     $b = [Convert]::ToInt32($Other, 16)
@@ -1458,26 +1458,31 @@ function Get-ColourDistance([string]$One, [string]$Other) {
 # How far two colours of the screen can be to be the same for the check.
 $sameColour = 8
 
-# What the screen shows of the window: its first row and the bar, at the room
-# to drag the window, and the middle of its left side, where DWM draws its
-# border.
+# What the screen shows of the window, at the room to drag it: its first row;
+# the bar, in the middle of the row of the tabs, where the frame of DWM goes
+# into the window on Windows 10 (see crates/meiga-win/src/dwm.rs); and the
+# bar near its bottom, below that frame.
 function Get-TopColours {
     $visible = $api::VisibleRectOf($window)
     $drag = Get-OnScreen (Get-DragPoint)
+    $low = Get-OnScreen (New-Point (Get-DragPoint).X ($barHeight - 3))
     [pscustomobject]@{
         Top = Get-ScreenColour $drag.X $visible.Top
         Bar = Get-ScreenColour $drag.X $drag.Y
-        Side = Get-ScreenColour $visible.Left ([int][Math]::Floor(($visible.Top + $visible.Bottom) / 2))
+        Low = Get-ScreenColour $low.X $low.Y
     }
 }
 
-# Waits until the first row of the window is, on the screen, the top border
-# that DWM draws, as on a window with the frame of Windows: the colour of the
-# border of its left side, and not the colour of the bar (Get-ColourDistance);
-# or else throws what $When says. DWM draws it there on Windows 11; on
-# Windows 10 only on the frame of Windows, which meiga extends into the top
-# of the window (see crates/meiga-win/src/dwm.rs). Maximized, there is no
-# border: the first row is the bar. Returns the colours.
+# Waits until DWM draws, on the screen, a border on the first row of the
+# window, which is not the bar (Get-ColourDistance), and the bar keeps its
+# colour where the frame of DWM goes into the window, as below it; or else
+# throws what $When says. The border is translucent, and of another colour
+# on each side, after what is behind it: on Windows 11, DWM draws it over the
+# window; on Windows 10 only on the frame of Windows, which meiga extends into
+# the top of the window, and paints the rest of it opaque (see
+# crates/meiga-win/src/dwm.rs), and the border is white while the window is
+# active. Maximized, there is no border: the first row is the bar. Returns
+# the colours.
 function Wait-TopBorder([string]$When) {
     $maximized = $api::IsZoomed($window)
     $script:topColours = $null
@@ -1485,13 +1490,16 @@ function Wait-TopBorder([string]$When) {
         $script:topColours = Get-TopColours
         $bar = Get-ColourDistance $topColours.Top $topColours.Bar
         if ($maximized) { $bar -le $sameColour }
-        else { (Get-ColourDistance $topColours.Top $topColours.Side) -le $sameColour -and $bar -gt $sameColour }
+        else { $bar -gt $sameColour -and (Get-ColourDistance $topColours.Bar $topColours.Low) -le $sameColour }
     } {
         if ($maximized) {
             "$When, the first row of the maximized window is $($topColours.Top) on the screen, and not the bar, $($topColours.Bar)."
         }
+        elseif ((Get-ColourDistance $topColours.Top $topColours.Bar) -le $sameColour) {
+            "$When, the first row of the window is $($topColours.Top) on the screen, the bar, and not a border that DWM draws."
+        }
         else {
-            "$When, the first row of the window is $($topColours.Top) on the screen, and not the border that DWM draws on its left side, $($topColours.Side), with the bar $($topColours.Bar)."
+            "$When, the bar is $($topColours.Bar) on the screen where the frame of DWM goes into the window, and not $($topColours.Low), as below it."
         }
     }
     $topColours
@@ -1607,11 +1615,11 @@ try {
     }
     Write-Host "OK: the bar goes up to the top of the window, and Windows keeps its frame on the other sides: $side pixels on the left and on the right, and $low at the bottom."
 
-    # The first row of the active window, on the screen, is the top border
-    # that DWM draws, as on its left side.
+    # The first row of the active window, on the screen, is a border that DWM
+    # draws, and the bar keeps its colour below it.
     Set-Foreground $window "the window of $exe"
     $active = Wait-TopBorder 'With the window active'
-    Write-Host "OK: on the screen, the first row of the active window is the top border that DWM draws, $($active.Top), as on its left side, and not the bar, $($active.Bar)."
+    Write-Host "OK: on the screen, the first row of the active window is a border that DWM draws, $($active.Top), and not the bar, $($active.Bar), which keeps its colour below it."
 
     # 2. What each part of the restored window is for Windows: its frame, the
     # band and its corner, the free parts of the bar, its buttons and the
@@ -1919,10 +1927,10 @@ try {
     Write-Host 'OK: the button to minimize the window minimizes it, and nothing is drawn while it is minimized, also when it loses and gets the focus; restored, it is where it was, and it is painted whole.'
 
     # 14. While another window is active, the desktop, the first row of the
-    # window is still the top border that DWM draws, as on its left side.
+    # window is still a border that DWM draws.
     Set-Foreground ($api::GetShellWindow()) 'the desktop'
     $inactive = Wait-TopBorder 'With the window inactive'
-    Write-Host "OK: on the screen, the first row of the inactive window is the top border that DWM draws, $($inactive.Top), as on its left side, and not the bar, $($inactive.Bar); while the window was active, it was $($active.Top)."
+    Write-Host "OK: on the screen, the first row of the inactive window is a border that DWM draws, $($inactive.Top), and not the bar, $($inactive.Bar), which keeps its colour below it; while the window was active, the border was $($active.Top)."
 
     # 15. On GitHub Actions only, where the check can make the taskbar hide
     # itself and suspend Explorer, which it does not do to someone who works
