@@ -12,6 +12,7 @@ mod clipboard;
 mod explorer;
 mod frames;
 mod integration;
+mod links;
 mod menu;
 mod mouse;
 mod options;

@@ -349,6 +349,22 @@ impl TerminalView {
         self.mouse.is_busy()
     }
 
+    /// The cell of the terminal that the pointer is on, in the pixels of the
+    /// view, and the URI of its link, if it has one (subphase 8.5): the
+    /// tooltip of the link goes next to that cell.
+    pub fn hovered_link(&self) -> Option<(Rect, String)> {
+        let cell = self.mouse.pointer()?;
+        let link = lock(&self.shared).terminal.link_at(cell)?;
+        let origin = grid_origin(self.dpi);
+        // The columns and the rows of the grid fit in a u16, and so their
+        // pixels in an i32.
+        let (width, height) = (self.cell.width as i32, self.cell.height as i32);
+        let left = origin.x + i32::from(cell.column) * width;
+        let top = origin.y + i32::from(cell.row) * height;
+        let area = Rect::new(left, top, left + width, top + height);
+        Some((area, link.uri().to_owned()))
+    }
+
     /// The colours of the terminal, as the last update copied them.
     pub const fn palette(&self) -> &Palette {
         self.screen.palette()

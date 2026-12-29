@@ -148,6 +148,7 @@ use meiga_win::window::{self, Pointer, Waker, Window};
 use crate::app::{self, TITLE};
 use crate::explorer::{self, Cannot, ExplorerView, Threads};
 use crate::frames::{self, Scene};
+use crate::links::LinkTip;
 use crate::menu::MenuView;
 use crate::mouse::Response;
 use crate::options::GroupOption;
@@ -1079,6 +1080,8 @@ pub struct Tabs {
     saver: Saver,
     /// When the window last warned of a bell (subphase 8.4).
     rang_at: Option<Instant>,
+    /// The tooltip of the link that the pointer is on (subphase 8.5).
+    link_tip: LinkTip,
 }
 
 impl Tabs {
@@ -1191,6 +1194,9 @@ impl Tabs {
         let reader = Threads::new(window.waker(), shells.ignored());
         let mut explorer = ExplorerView::new(Box::new(reader));
         explorer.set_ui(ui);
+        let mut link_tip = LinkTip::new();
+        link_tip.set_delay(window::hover_time());
+        link_tip.set_ui(ui);
         let tabs = Self {
             tabs,
             view,
@@ -1210,6 +1216,7 @@ impl Tabs {
             closing: false,
             saver,
             rang_at: None,
+            link_tip,
         };
         tabs.title_bar(window);
         Ok(tabs)
@@ -1425,6 +1432,7 @@ impl Tabs {
             self.bar
                 .set_drag_threshold(window::drag_threshold(window.dpi()));
             self.bar.set_tip_delay(window::hover_time());
+            self.link_tip.set_delay(window::hover_time());
             self.menu.set_delay(window::menu_delay());
             if let Some(editor) = &mut self.editor {
                 editor.set_settings(Settings::read(window.dpi()));
@@ -1490,6 +1498,7 @@ impl Tabs {
         self.menu.set_ui(ui);
         self.view.set_ui(ui);
         self.explorer.set_ui(ui);
+        self.link_tip.set_ui(ui);
         let blending = blending(&appearance);
         self.bar.set_blending(blending);
         self.view.set_blending(blending);
@@ -3218,22 +3227,44 @@ impl Tabs {
                     self.bar.left(&self.tabs);
                 }
                 let mut response = self.view.mouse(window, event);
-                response.redraw |= self.bar.has_damage();
+                response.redraw |= self.bar.has_damage() | self.follow_link(Some(event));
                 return response;
             }
             _ => return Response::default(),
         };
         let top = coordinate(self.bar.height());
         if self.bar.is_pressed() || (at.y < top && !self.view.holds_mouse()) {
-            return self.bar_mouse(window, event, at);
+            let mut response = self.bar_mouse(window, event, at);
+            response.redraw |= self.follow_link(Some(event));
+            return response;
         }
         self.bar.left(&self.tabs);
         if let Event::MouseDown { .. } = event {
             self.bar.forget_clicks();
         }
         let mut response = self.view.mouse(window, &raised(event, top));
-        response.redraw |= self.bar.has_damage();
+        response.redraw |= self.bar.has_damage() | self.follow_link(Some(event));
         response
+    }
+
+    /// The tooltip of the link that the pointer is on follows it, after the
+    /// view took `event`, if there is one, or at a frame: the pointer may be
+    /// on another link, or on none, also because the output or the view
+    /// changed under it; on the same one, it moved, or a button went down,
+    /// which hides the tip. Returns whether a frame has to come.
+    fn follow_link(&mut self, event: Option<&Event>) -> bool {
+        let top = coordinate(self.bar.height());
+        let link = self
+            .view
+            .hovered_link()
+            .map(|(cell, uri)| (cell.offset(Point::new(0, top)), uri));
+        self.link_tip.hover(link);
+        match event {
+            Some(Event::MouseMoved { .. }) => self.link_tip.moved(),
+            Some(Event::MouseDown { .. }) => self.link_tip.dismiss(),
+            _ => {}
+        }
+        self.link_tip.wants_frame()
     }
 
     /// A button of the mouse went down on the frame of the window, where
@@ -3516,8 +3547,29 @@ impl Scene for Tabs {
         let waiting = self.update_pending(window, now);
         let saving = self.save_if_due(window, now);
         let exploring = self.explorer.update(now);
+        // The link under a still pointer may have changed with the output
+        // or the view: its tooltip, inside the terminal (subphase 8.5).
+        self.follow_link(None);
+        let terminal = Rect::new(
+            0,
+            top,
+            coordinate(self.client.width),
+            coordinate(self.client.height),
+        );
+        let link = self.link_tip.tick(
+            now,
+            window.dpi(),
+            self.bar.cell(),
+            terminal,
+            meiga_win::link::ascii_host,
+        );
         let menu = &self.menu;
         self.bar.take_damage(&mut |area| {
+            if !menu.covers(area) {
+                damage(area);
+            }
+        });
+        self.link_tip.take_damage(&mut |area| {
             if !menu.covers(area) {
                 damage(area);
             }
@@ -3525,7 +3577,10 @@ impl Scene for Tabs {
         self.menu.take_damage(damage);
         self.explorer.take_damage(damage);
         earliest(
-            earliest(earliest(earliest(shown, hidden), repeat), editing),
+            earliest(
+                earliest(earliest(shown, hidden), earliest(repeat, link)),
+                editing,
+            ),
             earliest(earliest(earliest(exploring, waiting), submenu), saving),
         )
     }
@@ -3587,6 +3642,8 @@ impl Scene for Tabs {
             if !terminal.clip().is_empty() {
                 self.view.draw(&mut terminal);
             }
+            // Over the terminal (subphase 8.5).
+            self.link_tip.draw(canvas, self.bar.font_mut());
         }
         self.explorer.draw(canvas, self.bar.font_mut());
         // Over the terminal, which is below it (subphase 8.3).
