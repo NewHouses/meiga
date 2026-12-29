@@ -207,10 +207,15 @@ impl App {
 
     /// Whether the user can see the window, although it is not minimized,
     /// may have changed: the frames follow what the window knows (subphase
-    /// 8.6).
+    /// 8.6). The benchmarks, which draw a frame each time, draw again once
+    /// the user can see it.
     fn visibility_changed(&mut self, window: &Window) -> Result<(), HandlerError> {
         let unseen = !window.visibility().seen();
-        self.frames.set_unseen(window, unseen, &mut self.content)
+        self.frames.set_unseen(window, unseen, &mut self.content)?;
+        if self.is_bench() {
+            self.frames.schedule(window)?;
+        }
+        Ok(())
     }
 
     /// The reader thread of the session of a tab, whose identifier is

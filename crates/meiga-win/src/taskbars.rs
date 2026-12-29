@@ -9,7 +9,8 @@
 //! monitor: the window takes the one that there is, or none, and when an
 //! answer that changes something comes, it calculates its frame again. The
 //! window asks once its first frame is on the screen, and again when Windows
-//! tells that the work area, the displays or the taskbar changed.
+//! tells that the work area, the displays or the taskbar changed: about its
+//! monitor, and then about the other ones whose answers it has.
 
 use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 use std::{mem, ptr, thread};
@@ -110,6 +111,24 @@ impl Known {
         !mem::replace(&mut self.asking, true)
     }
 
+    /// Something changed: the thread has to ask about `current`, the monitor
+    /// of the window, and then about the other ones that it has answers
+    /// about, where the window may go back. Returns whether the thread has
+    /// to start.
+    fn request_all(&mut self, current: Monitor) -> bool {
+        let others: Vec<Monitor> = self
+            .answers
+            .iter()
+            .map(|&(monitor, _)| monitor)
+            .filter(|&monitor| monitor != current)
+            .collect();
+        let start = self.request(current);
+        for monitor in others {
+            self.request(monitor);
+        }
+        start
+    }
+
     /// The monitor that the thread asks about next, or `None` when there is
     /// none, and then it ends.
     fn next(&mut self) -> Option<Monitor> {
@@ -182,8 +201,8 @@ pub(crate) fn start(window: HWND) {
 }
 
 /// Windows told that the work area, the displays or the taskbar changed: the
-/// thread asks again about the monitor of `window`. Meanwhile the window
-/// keeps the answers that it had.
+/// thread asks again about the monitor of `window`, and then about the other
+/// ones that it knows. Meanwhile the window keeps the answers that it had.
 pub(crate) fn ask_again(window: HWND) {
     // SAFETY: MonitorFromWindow accepts any window, and always gives a
     // monitor with MONITOR_DEFAULTTONEAREST.
@@ -192,7 +211,11 @@ pub(crate) fn ask_again(window: HWND) {
     else {
         return;
     };
-    ask(&mut known(), window, monitor);
+    let mut known = known();
+    known.window = window as usize;
+    if known.request_all(monitor) {
+        start_thread(&mut known);
+    }
 }
 
 /// The message that Explorer broadcasts when it creates the taskbar, as
@@ -211,15 +234,20 @@ pub(crate) fn taskbar_created() -> u32 {
 fn ask(known: &mut Known, window: HWND, monitor: Monitor) {
     known.window = window as usize;
     if known.request(monitor) {
-        let started = thread::Builder::new()
-            .name("taskbars".to_owned())
-            .spawn(answer);
-        if started.is_err() {
-            // Without the thread, the window leaves no room: it may ask
-            // again later.
-            known.queue.clear();
-            known.asking = false;
-        }
+        start_thread(known);
+    }
+}
+
+/// Starts the thread, which asks about the monitors of the queue.
+fn start_thread(known: &mut Known) {
+    let started = thread::Builder::new()
+        .name("taskbars".to_owned())
+        .spawn(answer);
+    if started.is_err() {
+        // Without the thread, the window leaves no room: it may ask again
+        // later.
+        known.queue.clear();
+        known.asking = false;
     }
 }
 
@@ -427,5 +455,25 @@ mod tests {
         assert_eq!(known.next(), None);
         assert!(!known.asking);
         assert!(known.request(ONE));
+    }
+
+    #[test]
+    fn a_change_asks_again_about_every_monitor_that_has_an_answer() {
+        let mut known = Known::new();
+        assert!(known.request(ONE));
+        assert_eq!(known.next(), Some(ONE));
+        assert!(known.answered(ONE, BOTTOM));
+        assert!(!known.request(TWO));
+        assert_eq!(known.next(), Some(TWO));
+        assert!(!known.answered(TWO, Hidden::default()));
+        assert_eq!(known.next(), None);
+        // The window is on TWO when the taskbars change: the thread asks
+        // about TWO first, and then about ONE, where it may go back.
+        assert!(known.request_all(TWO));
+        assert_eq!(known.queue, [TWO, ONE]);
+        // Another change while it asks about TWO: both again, after it.
+        assert_eq!(known.next(), Some(TWO));
+        assert!(!known.request_all(TWO));
+        assert_eq!(known.queue, [TWO, ONE, TWO]);
     }
 }
