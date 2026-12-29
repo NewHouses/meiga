@@ -2501,6 +2501,17 @@ fn the_history_keeps_as_many_lines_as_it_is_given() {
     assert_eq!(texts(&mut terminal), ["12", "13", "14"]);
     assert_eq!(terminal.history().rows, 0);
 
+    // The selection, which can be on the lines that go, goes with fewer
+    // lines, and stays with more.
+    let mut terminal = ten_lines();
+    terminal.set_history_size(8);
+    terminal.select(SelectionKind::Cells, GridPoint::new(0, 0), Side::Left);
+    terminal.select_to(GridPoint::new(0, 1), Side::Right);
+    terminal.set_history_size(9);
+    assert!(terminal.has_selection());
+    terminal.set_history_size(8);
+    assert!(!terminal.has_selection());
+
     // On the alternate screen, the primary one gets it, also when a resize
     // set it aside, and after a reset there.
     for resize in [false, true] {

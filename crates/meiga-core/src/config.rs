@@ -1270,7 +1270,7 @@ mod tests {
             .lines()
             .filter(|line| line.contains(" = ") && !line.starts_with('#'))
             .count();
-        assert_eq!(keys, 12, "{settings}");
+        assert_eq!(keys, 13, "{settings}");
         // And its examples, after a # and three blanks, are right.
         let (config, problems) = read(&uncomment("#   "));
         assert_eq!(problems, Vec::<String>::new());

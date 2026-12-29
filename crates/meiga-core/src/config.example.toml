@@ -25,6 +25,10 @@
 # ["audible", "taskbar"]. A tab that is not shown also shows a bell.
 #bell = "taskbar"
 
+# How many lines of history each tab keeps, from 0 to 100000: the more lines,
+# the more memory a tab takes once its history is full.
+#history_size = 10000
+
 # The profile that the button + opens, by its name in the menu of the
 # profiles, as
 #   default_profile = "Ubuntu"

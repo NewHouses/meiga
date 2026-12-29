@@ -748,8 +748,10 @@ mod tests {
             .clipped(Rect::new(0, 1, 4, 3))
             .opaque(Rect::new(1, 0, 3, 10));
         assert_eq!(canvas.get(1, 0), Some(pixel(RED)));
+        assert_eq!(canvas.get(0, 1), Some(pixel(RED)));
         assert_eq!(canvas.get(1, 1), Some(0xFF00_0000 | pixel(RED)));
         assert_eq!(canvas.get(2, 2), Some(0xFF00_0000 | pixel(RED)));
+        assert_eq!(canvas.get(0, 2), Some(pixel(RED)));
         assert_eq!(canvas.get(3, 1), Some(pixel(RED)));
         // A fill leaves them as before, transparent for DWM.
         canvas.fill(Rect::new(1, 1, 2, 2), RED);

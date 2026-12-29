@@ -467,6 +467,10 @@ mod tests {
         assert_eq!(known.next(), Some(TWO));
         assert!(!known.answered(TWO, Hidden::default()));
         assert_eq!(known.next(), None);
+        assert_eq!(
+            (known.answer(ONE), known.answer(TWO)),
+            (Some(BOTTOM), Some(Hidden::default()))
+        );
         // The window is on TWO when the taskbars change: the thread asks
         // about TWO first, and then about ONE, where it may go back.
         assert!(known.request_all(TWO));
