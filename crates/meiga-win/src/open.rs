@@ -1,6 +1,8 @@
 //! Opening a file with the program that Windows associates with its type, as
 //! the Explorer does, or else with Notepad (subphase 8.4): `config.toml`,
-//! which the menu of the profiles opens.
+//! which the menu of the profiles opens. And opening a link of the output
+//! (subphase 8.5): a web page in the default browser, or a file or a folder
+//! as a double click in the Explorer opens it.
 //!
 //! `ShellExecuteExW` is in `shell32.dll`, and `AssocQueryStringW`, which says
 //! whether the type has a program, in `shlwapi.dll`: meiga loads them only
@@ -88,12 +90,34 @@ const S_FALSE: i32 = 1;
 /// own: it returns at once. If neither can, a message box with `title`
 /// tells why. Returns an error if Windows cannot start the thread.
 pub fn open(path: &str, notepad: &str, title: &str) -> io::Result<()> {
-    let (path, notepad, title) = (path.to_owned(), notepad.to_owned(), title.to_owned());
+    let notepad = notepad.to_owned();
+    on_its_thread(path, title, move |path| open_now(path, &notepad))
+}
+
+/// Opens a link of the output (subphase 8.5): `target`, the URI of a web
+/// page, in the default browser, or the path of a file or of a folder, as a
+/// double click in the Explorer opens it, without Notepad: if its type has
+/// no program, Windows asks which one opens it. On a thread of its own, as
+/// [`open`]: it returns at once, and if Windows cannot, a message box with
+/// `title` tells why. Returns an error if Windows cannot start the thread.
+pub fn open_link(target: &str, title: &str) -> io::Result<()> {
+    on_its_thread(target, title, |target| shell_execute(target, None))
+}
+
+/// Does `work` with `what`, a file or a link, on a thread of its own, and
+/// if it fails, tells why in a message box with `title`. Returns an error
+/// if Windows cannot start the thread.
+fn on_its_thread(
+    what: &str,
+    title: &str,
+    work: impl FnOnce(&str) -> io::Result<()> + Send + 'static,
+) -> io::Result<()> {
+    let (what, title) = (what.to_owned(), title.to_owned());
     thread::Builder::new()
         .name("meiga open".to_owned())
         .spawn(move || {
-            if let Err(error) = open_now(&path, &notepad) {
-                let text = wide(&format!("meiga could not open {path}:\n\n{error}"));
+            if let Err(error) = work(&what) {
+                let text = wide(&format!("meiga could not open {what}:\n\n{error}"));
                 let title = wide(&title);
                 // SAFETY: both strings are null-terminated and outlive the
                 // call. Without an owner, the box comes to the front itself.
@@ -230,7 +254,7 @@ fn assoc_function() -> Option<AssocFn> {
 
 /// The function `name` of the library `library`, of System32, if Windows
 /// loads it. The library is never freed: the function points into it.
-fn load(library: &str, name: &CStr) -> Option<unsafe extern "system" fn() -> isize> {
+pub(crate) fn load(library: &str, name: &CStr) -> Option<unsafe extern "system" fn() -> isize> {
     let library = wide(library);
     // SAFETY: the name is null-terminated, and the flag looks for the
     // library, and the ones that it needs, only in System32.
