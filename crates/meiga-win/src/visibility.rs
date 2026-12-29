@@ -361,7 +361,7 @@ mod tests {
     /// A `WTSINFOEXW` of level 1 with `state` and `flags`, as Windows gives
     /// it: 8 bytes of the level, and its padding, before the union.
     fn info(level: i32, state: i32, flags: i32) -> Vec<u8> {
-        let mut info = vec![0; 8 + 216];
+        let mut info = vec![0; 8 + 224];
         info[0..4].copy_from_slice(&level.to_le_bytes());
         info[8..12].copy_from_slice(&7_i32.to_le_bytes());
         info[12..16].copy_from_slice(&state.to_le_bytes());
