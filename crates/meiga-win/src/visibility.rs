@@ -64,9 +64,6 @@ const WTS_SESSION_INFO_EX: i32 = 25;
 const WTS_DISCONNECTED: i32 = 4;
 const WTS_SESSIONSTATE_LOCK: i32 = 0;
 
-/// `DWMWA_CLOAKED`: whether DWM hides the window, and why.
-const DWMWA_CLOAKED: u32 = 14;
-
 /// What keeps the window out of sight although it is not minimized.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Visibility {
@@ -131,14 +128,6 @@ type QueryFn = unsafe extern "system" fn(HANDLE, u32, i32, *mut *mut u16, *mut u
 /// `WTSFreeMemory`.
 type FreeFn = unsafe extern "system" fn(*mut c_void);
 
-/// The functions of `dwmapi.dll` that the window uses.
-pub(crate) struct Dwm {
-    pub(crate) attribute: AttributeFn,
-}
-
-/// `DwmGetWindowAttribute`.
-type AttributeFn = unsafe extern "system" fn(HWND, u32, *mut c_void, u32) -> i32;
-
 /// `wtsapi32.dll`, which the first call loads, or `None` if it cannot.
 fn wts() -> Option<&'static Wts> {
     static WTS: OnceLock<Option<Wts>> = OnceLock::new();
@@ -158,20 +147,6 @@ fn wts() -> Option<&'static Wts> {
                 free: mem::transmute::<AnyFn, FreeFn>(free),
             })
         }
-    })
-    .as_ref()
-}
-
-/// `dwmapi.dll`, which the first call loads, or `None` if it cannot.
-pub(crate) fn dwm() -> Option<&'static Dwm> {
-    static DWM: OnceLock<Option<Dwm>> = OnceLock::new();
-    DWM.get_or_init(|| {
-        let module = system_library("dwmapi.dll")?;
-        let attribute = function(module, c"DwmGetWindowAttribute")?;
-        Some(Dwm {
-            // SAFETY: dwmapi.h declares the function with this signature.
-            attribute: unsafe { mem::transmute::<AnyFn, AttributeFn>(attribute) },
-        })
     })
     .as_ref()
 }
@@ -241,24 +216,6 @@ fn parse_session(info: &[u8]) -> Option<(bool, bool)> {
     let state = read(12)?;
     let flags = read(16)?;
     Some((flags == WTS_SESSIONSTATE_LOCK, state == WTS_DISCONNECTED))
-}
-
-/// Whether DWM hides `window`, as on another virtual desktop, or `None` if
-/// it does not tell.
-pub(crate) fn is_cloaked(window: HWND) -> Option<bool> {
-    let dwm = dwm()?;
-    let mut cloaked = 0u32;
-    // SAFETY: the function has the signature of dwmapi.h, and `cloaked` is
-    // a DWORD, valid for it to fill in.
-    let result = unsafe {
-        (dwm.attribute)(
-            window,
-            DWMWA_CLOAKED,
-            (&raw mut cloaked).cast(),
-            size_of::<u32>() as u32,
-        )
-    };
-    (result >= 0).then_some(cloaked != 0)
 }
 
 thread_local! {

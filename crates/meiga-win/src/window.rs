@@ -54,8 +54,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     WM_MOUSEMOVE, WM_NCCALCSIZE, WM_NCHITTEST, WM_NCLBUTTONDBLCLK, WM_NCLBUTTONDOWN,
     WM_NCMBUTTONDBLCLK, WM_NCMBUTTONDOWN, WM_NCMOUSELEAVE, WM_NCMOUSEMOVE, WM_NCRBUTTONDBLCLK,
     WM_NCRBUTTONDOWN, WM_PAINT, WM_QUERYENDSESSION, WM_QUIT, WM_RBUTTONDOWN, WM_RBUTTONUP,
-    WM_SETCURSOR, WM_SETTINGCHANGE, WM_SYSCOMMAND, WM_TIMER, WNDCLASSEXW, WPF_RESTORETOMAXIMIZED,
-    WS_OVERLAPPEDWINDOW, WindowFromPoint,
+    WM_SETCURSOR, WM_SETTINGCHANGE, WM_SIZE, WM_SYSCOMMAND, WM_TIMER, WNDCLASSEXW,
+    WPF_RESTORETOMAXIMIZED, WS_OVERLAPPEDWINDOW, WindowFromPoint,
 };
 
 use crate::event::{
@@ -64,8 +64,8 @@ use crate::event::{
 };
 use crate::keyboard::{Destination, Keyboard, is_keyboard_message};
 use crate::taskbars::{self, WM_TASKBARS};
-use crate::visibility::{self, Visibility, WM_CLOAK, WM_WTSSESSION_CHANGE, Watch};
-use crate::{Error, wide};
+use crate::visibility::{Visibility, WM_CLOAK, WM_WTSSESSION_CHANGE, Watch};
+use crate::{Error, dwm, wide};
 
 /// Name of the window class of meiga windows.
 const CLASS_NAME: &str = "meiga";
@@ -165,6 +165,10 @@ pub struct Window {
     visibility: Cell<Visibility>,
     /// What it registered to follow it, while it does.
     watch: Cell<Option<Watch>>,
+    /// How many rows at the top of the client area the frame of DWM
+    /// covers: on Windows 10, with the title bar of meiga, while the window
+    /// is not maximized ([`Window::frame_rows`]).
+    frame_rows: Cell<u32>,
 }
 
 /// Whether the window watches for the pointer to leave it, for
@@ -257,7 +261,7 @@ impl Window {
         if let Some(placement) = &options.placement {
             place(handle, placement);
         }
-        Ok(Self {
+        let window = Self {
             handle,
             timer,
             arrow,
@@ -271,7 +275,10 @@ impl Window {
             retracked: Cell::new(false),
             visibility: Cell::new(Visibility::default()),
             watch: Cell::new(None),
-        })
+            frame_rows: Cell::new(0),
+        };
+        window.update_frame();
+        Ok(window)
     }
 
     /// The Windows handle of the window, for the functions that draw in it.
@@ -346,7 +353,7 @@ impl Window {
     /// `WM_CLOAK`: the cloak of the window changed; to `cloaked`, unless DWM
     /// tells otherwise, which it does by the time the message comes.
     fn cloak_changed(&self, state: &State<'_>, cloaked: bool) {
-        let cloaked = visibility::is_cloaked(self.handle).unwrap_or(cloaked);
+        let cloaked = dwm::is_cloaked(self.handle).unwrap_or(cloaked);
         let visibility = Visibility {
             cloaked,
             ..self.visibility.get()
@@ -359,6 +366,33 @@ impl Window {
     fn set_visibility(&self, state: &State<'_>, visibility: Visibility) {
         if self.visibility.replace(visibility) != visibility {
             state.dispatch(Event::VisibilityChanged);
+        }
+    }
+
+    /// How many rows at the top of the client area the frame of DWM covers:
+    /// the first one has to be transparent, where DWM draws the top border
+    /// of the window, and the others opaque, with an alpha of 255. On
+    /// Windows 10, with the title bar of meiga, while the window is not
+    /// maximized; otherwise 0 (subphase 8.6).
+    pub fn frame_rows(&self) -> u32 {
+        self.frame_rows.get()
+    }
+
+    /// Extends the frame of DWM as far as [`Window::frame_rows`] has to say
+    /// now, or stops: when the window is created, maximized, restored, or
+    /// at another scale. Minimized, it keeps what it had, for when it is
+    /// restored as it was.
+    fn update_frame(&self) {
+        if !self.custom || !dwm::draws_no_top_border() || self.is_minimized() {
+            return;
+        }
+        let rows = if self.is_maximized() {
+            0
+        } else {
+            dwm::top_rows(self.dpi())
+        };
+        if rows != self.frame_rows.get() && dwm::extend_frame(self.handle, rows) {
+            self.frame_rows.set(rows);
         }
     }
 
@@ -1523,6 +1557,9 @@ unsafe extern "system" fn window_proc(
         // position that Windows suggests, so it keeps its physical size.
         WM_DPICHANGED => {
             if let Some(state) = state {
+                // The top of the frame of DWM, at the new scale, for the
+                // frame of the new size.
+                state.window.update_frame();
                 // Both words of wParam have the new DPI: horizontal and
                 // vertical, which are the same.
                 let dpi = u32::from(wparam as u16);
@@ -1770,6 +1807,9 @@ unsafe extern "system" fn window_proc(
                 }
                 WM_LBUTTONDOWN | WM_LBUTTONUP | WM_MBUTTONDOWN | WM_MBUTTONUP | WM_RBUTTONDOWN
                 | WM_RBUTTONUP => this.hit.set(HTCLIENT),
+                // Maximized or restored: the frame of DWM, before the handler
+                // draws the new size.
+                WM_SIZE => this.update_frame(),
                 _ => {}
             }
             // The mouse messages do not say whether Alt is down. The high

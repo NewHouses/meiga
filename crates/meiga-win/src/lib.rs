@@ -8,6 +8,7 @@
 
 pub mod clipboard;
 pub mod conpty;
+mod dwm;
 mod error;
 pub mod event;
 pub mod folders;

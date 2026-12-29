@@ -376,6 +376,7 @@ impl Frames {
         for &area in self.damage.rects() {
             scene.draw(&mut canvas.clipped(area));
         }
+        cover_frame(&mut canvas, window.frame_rows(), self.damage.rects());
         let composed = Instant::now();
 
         let handle = window.handle();
@@ -473,9 +474,11 @@ impl Frames {
     fn compose_all(&mut self, window: &Window, scene: &mut dyn Scene) -> Result<(), HandlerError> {
         let start = Instant::now();
         self.update(window, scene, start);
-        scene.draw(&mut self.surface.canvas());
-        let compose = start.elapsed();
         let size = self.surface.size();
+        let mut canvas = self.surface.canvas();
+        scene.draw(&mut canvas);
+        cover_frame(&mut canvas, window.frame_rows(), &[Rect::from_size(size)]);
+        let compose = start.elapsed();
         log(
             &mut self.trace,
             &Record {
@@ -540,6 +543,26 @@ fn erase(surface: &Surface, window: HWND, marks: &[Rect]) -> Result<(), meiga_re
     Ok(())
 }
 
+/// Where the frame of DWM covers the first `rows` rows of the window, on
+/// Windows 10 (`Window::frame_rows`), the pixels of `areas`, just composed,
+/// let DWM draw the top border of the window on the first row, which is
+/// transparent, black with an alpha of 0, and show the others, which are
+/// opaque (subphase 8.6).
+fn cover_frame(canvas: &mut Canvas<'_>, rows: u32, areas: &[Rect]) {
+    let Ok(rows) = i32::try_from(rows) else {
+        return;
+    };
+    if rows == 0 {
+        return;
+    }
+    let width = i32::try_from(canvas.size().width).unwrap_or(i32::MAX);
+    for &area in areas {
+        let mut canvas = canvas.clipped(area);
+        canvas.fill(Rect::new(0, 0, width, 1), Rgb::new(0, 0, 0));
+        canvas.opaque(Rect::new(0, 1, width, rows));
+    }
+}
+
 /// Writes `record` in the frame log, if there is one.
 fn log(trace: &mut Option<Trace>, record: &Record<'_>) -> Result<(), HandlerError> {
     if let Some(trace) = trace {
@@ -584,5 +607,24 @@ mod tests {
         }
         assert_eq!(max_fps_of(0), MaxFps::Auto);
         assert_eq!(max_fps_of(45), MaxFps::Auto);
+    }
+
+    #[test]
+    fn under_the_frame_of_dwm_the_first_row_is_transparent_and_the_rest_opaque() {
+        let colour = Rgb::new(0x12, 0x34, 0x56);
+        let value = 0x0012_3456;
+        let mut pixels = [0; 4 * 5];
+        let mut canvas = Canvas::new(&mut pixels, Size::new(4, 5), 4).unwrap();
+        canvas.fill(Rect::new(0, 0, 4, 5), colour);
+        // Only the areas that were composed, inside the rows of the frame.
+        cover_frame(&mut canvas, 3, &[Rect::new(0, 0, 2, 5)]);
+        assert_eq!(canvas.get(0, 0), Some(0));
+        assert_eq!(canvas.get(1, 1), Some(0xFF00_0000 | value));
+        assert_eq!(canvas.get(1, 2), Some(0xFF00_0000 | value));
+        assert_eq!(canvas.get(1, 3), Some(value));
+        assert_eq!(canvas.get(2, 0), Some(value));
+        // Without the frame, nothing.
+        cover_frame(&mut canvas, 0, &[Rect::new(0, 0, 4, 5)]);
+        assert_eq!(canvas.get(3, 0), Some(value));
     }
 }

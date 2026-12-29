@@ -389,6 +389,27 @@ impl<'a> Canvas<'a> {
         }
     }
 
+    /// Makes the pixels of `rect` opaque, with an alpha of 255, without
+    /// changing their colour: where the frame of DWM goes into the client
+    /// area of the window (`DwmExtendFrameIntoClientArea`), DWM shows the
+    /// pixels with an alpha of 0, which every drawing leaves, as glass, and
+    /// the opaque ones as they are (subphase 8.6). Elsewhere, DWM ignores
+    /// the alpha.
+    pub fn opaque(&mut self, rect: Rect) {
+        let area = rect.intersection(self.clip);
+        if area.is_empty() {
+            return;
+        }
+        // The clip is inside the canvas, so the coordinates are not negative.
+        let (left, right) = (area.left as usize, area.right as usize);
+        for y in area.top as usize..area.bottom as usize {
+            let row = y * self.stride;
+            for value in &mut self.pixels[row + left..row + right] {
+                *value |= 0xFF00_0000;
+            }
+        }
+    }
+
     /// Takes every pixel of `rect` `amount` of the way, out of 255, from the
     /// colour that it has to `color`: a veil over what is drawn there, as
     /// the flash of the bell (subphase 8.4).
@@ -716,6 +737,25 @@ mod tests {
         let mut canvas = Canvas::empty();
         canvas.fill(Rect::new(0, 0, 10, 10), RED);
         assert_eq!(canvas.get(0, 0), None);
+    }
+
+    #[test]
+    fn opaque_pixels_keep_their_colour_inside_the_clip() {
+        let mut pixels = [0; 6 * 3];
+        let mut canvas = Canvas::new(&mut pixels, Size::new(4, 3), 6).unwrap();
+        canvas.fill(Rect::new(0, 0, 4, 3), RED);
+        canvas
+            .clipped(Rect::new(0, 1, 4, 3))
+            .opaque(Rect::new(1, 0, 3, 10));
+        assert_eq!(canvas.get(1, 0), Some(pixel(RED)));
+        assert_eq!(canvas.get(1, 1), Some(0xFF00_0000 | pixel(RED)));
+        assert_eq!(canvas.get(2, 2), Some(0xFF00_0000 | pixel(RED)));
+        assert_eq!(canvas.get(3, 1), Some(pixel(RED)));
+        // A fill leaves them as before, transparent for DWM.
+        canvas.fill(Rect::new(1, 1, 2, 2), RED);
+        assert_eq!(canvas.get(1, 1), Some(pixel(RED)));
+        // The pixels after each row belong to nobody.
+        assert_eq!(pixels[6 + 4..6 + 6], [0, 0]);
     }
 
     /// A grey with this value in its three channels: white over black with
