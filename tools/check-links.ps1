@@ -532,8 +532,8 @@ function Get-Lines {
 
 # Waits until $Done gives true. If it does not in time, fails with the
 # message that $Failure gives then.
-function Wait-For([scriptblock]$Done, [scriptblock]$Failure) {
-    $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
+function Wait-For([scriptblock]$Done, [scriptblock]$Failure, [int]$Seconds = $TimeoutSeconds) {
+    $deadline = [DateTime]::UtcNow.AddSeconds($Seconds)
     while (-not (& $Done)) {
         if ($process -and $process.HasExited) {
             throw "$exe ended with exit code $($process.ExitCode) during the check."
@@ -873,9 +873,11 @@ try {
     $processId = [uint32]0
     $thread = $api::GetWindowThreadProcessId($window, [ref]$processId)
     Move-Out
-    # The script waits up to 10 s for the owner of its console.
+    # The script waits up to 10 s for the answers of the terminal, and up to
+    # 10 s more for the owner of its console, which the ConPTY of Windows
+    # never gives: then step 1 says so.
     Wait-For { $process.Refresh(); $process.MainWindowTitle -eq 'meiga-links-ready' } `
-    { "The title of the window of $exe did not become 'meiga-links-ready': it is '$($process.MainWindowTitle)'." }
+    { "The title of the window of $exe did not become 'meiga-links-ready': it is '$($process.MainWindowTitle)'." } ($TimeoutSeconds + 20)
     Measure-Cells
     Write-Host "The grid has cells of $($cell.Width) x $($cell.Height) pixels, at $dpi dots per inch."
 
