@@ -214,9 +214,10 @@ impl Mouse {
             }
             Event::MouseLeft => {
                 // The pointer left the terminal: the link under it, if
-                // there was one, is not underlined any more.
-                let unhovered =
-                    self.pointer.take().is_some() && lock(context.shared).terminal.hover(None);
+                // there is one, is not underlined any more, also one that
+                // came under it after it last moved.
+                self.pointer = None;
+                let unhovered = lock(context.shared).terminal.hover(None);
                 Response {
                     redraw: self.bar.hover(false) | unhovered,
                     ..Response::default()
@@ -267,7 +268,19 @@ impl Mouse {
             if clicks != 1 {
                 return Response::default();
             }
-            return links::open(context.window, link.uri());
+            let opened = links::open(context.window, link.uri());
+            if !opened.dialog {
+                return opened;
+            }
+            // The message box took the pointer, which may be anywhere once
+            // it closes, and the window may not have heard that it left: the
+            // link is underlined again when the pointer moves on it.
+            self.pointer = None;
+            let unhovered = lock(context.shared).terminal.hover(None);
+            return Response {
+                redraw: opened.redraw || unhovered,
+                ..opened
+            };
         }
         if mouse::is_tracked(&modes) && !modifiers.shift {
             drop(shared);
@@ -677,8 +690,10 @@ impl Mouse {
 
     /// The pointer is on the cell `cell` of the grid, or on none, as on the
     /// scroll bar: the terminal underlines whole the link that is there.
-    /// While it is on one, the window tells when the pointer leaves it, which
-    /// takes the underline away. Returns whether a frame has to show it.
+    /// While it is on the grid, and no button holds the mouse, the window
+    /// tells when the pointer leaves it, which takes the underline away:
+    /// also of a link that comes under the pointer while it rests, as the
+    /// output goes on. Returns whether a frame has to show it.
     fn hover(
         &mut self,
         context: &Context<'_>,
@@ -686,20 +701,24 @@ impl Mouse {
         cell: Option<GridPoint>,
     ) -> bool {
         self.pointer = cell;
-        let changed = terminal.hover(cell);
-        if changed && cell.is_some() {
+        if cell.is_some() && !self.captured {
             context.window.track_mouse_leave();
         }
-        changed
+        terminal.hover(cell)
     }
 
     /// Lets the mouse go, if the view captured it and no button needs it
     /// any more. A capture of the tab bar stays: for example, while a
-    /// shortcut shows another tab with a button down on the bar.
+    /// shortcut shows another tab with a button down on the bar. Holding
+    /// the mouse may have ended the tracking of its leave: the window tells
+    /// it again, at once if the pointer is out of it.
     fn release(&mut self, context: &Context<'_>) {
         if self.captured && !self.is_busy() {
             self.captured = false;
             context.window.release_mouse();
+            if self.pointer.is_some() {
+                context.window.track_mouse_leave();
+            }
         }
     }
 

@@ -495,6 +495,10 @@ impl TerminalView {
             origin: grid_origin(self.dpi),
         };
         self.mouse.switched(&context);
+        // The link under the pointer is one of the terminal that shows: the
+        // one that hides forgets it, and the one that shows gets the cell of
+        // the pointer, which has not moved, below (subphase 8.5).
+        lock(&self.shared).terminal.hover(None);
         let focused = self.caret.focused;
         if focused {
             self.tell_focus(false);
@@ -510,6 +514,7 @@ impl TerminalView {
             // The zoom, or the scale of the window, may have changed the
             // cells while the tab was hidden.
             shared.terminal.set_cell_size(self.cell);
+            shared.terminal.hover(self.mouse.pointer());
             // What the program wrote while the tab was hidden counts as
             // hidden, also in a synchronized update that it has not ended
             // yet: the update ends now, and the text that it copied to the
