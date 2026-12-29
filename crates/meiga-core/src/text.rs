@@ -337,6 +337,29 @@ pub fn fit_end(text: &str, columns: usize, out: &mut Vec<CellChar>) {
     out.insert(0, CellChar::Narrow(ELLIPSIS));
 }
 
+/// `text` in `columns` cells at most, from its end: all of it, if it fits,
+/// and otherwise an ellipsis (`…`) and its last clusters, as [`fit_end`]
+/// puts them in cells: as the end of the name of a host, which says whose
+/// it is. A wide cluster that does not fit after the ellipsis is left out.
+pub fn elide_start(text: &str, columns: usize) -> String {
+    if width(text) <= columns {
+        return text.to_owned();
+    }
+    let Some(mut left) = columns.checked_sub(1) else {
+        return String::new();
+    };
+    let mut start = text.len();
+    for (at, cluster) in text.grapheme_indices(true).rev() {
+        let cells = usize::from(cluster_cells(cluster));
+        if cells > left {
+            break;
+        }
+        left -= cells;
+        start = at;
+    }
+    format!("…{}", &text[start..])
+}
+
 /// `text`, cut to its first `limit` grapheme clusters, the last of them an
 /// ellipsis (`…`), if it has more.
 pub fn elide(text: &str, limit: usize) -> String {
@@ -587,5 +610,26 @@ mod tests {
         // A wide character that would lose its left half is left out.
         assert_eq!(fitted_end("中文a", 4), layout("…文a"));
         assert_eq!(fitted_end("中文a", 3), layout("…a"));
+    }
+
+    #[test]
+    fn a_text_cut_from_its_start_keeps_its_end_as_fit_end_does() {
+        assert_eq!(elide_start("example.com", 11), "example.com");
+        assert_eq!(elide_start("example.com", 30), "example.com");
+        assert_eq!(elide_start("a.b.evil.example", 8), "…example");
+        assert_eq!(elide_start("ab", 1), "…");
+        assert_eq!(elide_start("ab", 0), "");
+        assert_eq!(elide_start("", 3), "");
+        // A wide cluster that does not fit after the ellipsis is left out.
+        assert_eq!(elide_start("中文a", 4), "…文a");
+        assert_eq!(elide_start("中文a", 3), "…a");
+        assert_eq!(elide_start("日本.jp", 5), "….jp");
+        for (text, columns) in [(r"src\explorer", 9), ("中文a", 4), ("中文a", 3)] {
+            assert_eq!(
+                layout(&elide_start(text, columns)),
+                fitted_end(text, columns),
+                "{text} in {columns}"
+            );
+        }
     }
 }

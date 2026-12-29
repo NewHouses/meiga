@@ -88,31 +88,35 @@ const fn why(refusal: Refusal) -> &'static str {
     }
 }
 
-/// The text of the tooltip of the link to `uri`, a line below the other:
-/// what Ctrl and a click do, and the URI, as it shows without what could
-/// hide what it says ([`link::shown`]). For a web page whose host is not
-/// ASCII, the URI with the host as the browser looks it up, in ASCII
-/// (`ascii_host`), and below it, between brackets, the one of the link, as
-/// Windows Terminal shows them, so that a host that looks like another one
-/// shows what it is.
-pub fn tip(uri: &str, ascii_host: impl FnOnce(&str) -> Option<String>) -> String {
-    let target = link::target(uri);
-    let hint = match target {
-        Ok(_) => OPEN_HINT,
-        Err(refusal) => why(refusal),
+/// The text of the tooltip of the link to `uri`, a line below the other, in
+/// `room` columns: what Ctrl and a click do, and for a web page the host
+/// where the browser goes, in ASCII (`ascii_host`), as it looks it up; and
+/// the URI, as it shows without what could hide what it says
+/// ([`link::shown`]), which the tooltip cuts at its end if it does not
+/// fit. The host is cut from its start instead, so that its end, which
+/// says whose it is, shows: a user before it that looks like a host, which
+/// the URI shows first, or a host that looks like another one, as
+/// `аpple.com` in Cyrillic, cannot hide where the link goes.
+pub fn tip(uri: &str, room: usize, ascii_host: impl FnOnce(&str) -> Option<String>) -> String {
+    let first = match link::target(uri) {
+        Ok(Target::Web(_)) => link::web_host(uri).map_or_else(
+            || OPEN_HINT.to_owned(),
+            |host| {
+                let host = &uri[host];
+                let host = ascii_host(host).unwrap_or_else(|| host.to_owned());
+                // In a room too narrow for both, the host alone.
+                match room.checked_sub(text::width(OPEN_HINT) + 1) {
+                    Some(left) if left > 1 => {
+                        format!("{OPEN_HINT} {}", text::elide_start(&host, left))
+                    }
+                    _ => text::elide_start(&host, room),
+                }
+            },
+        ),
+        Ok(Target::File(_)) => OPEN_HINT.to_owned(),
+        Err(refusal) => why(refusal).to_owned(),
     };
-    let shown = link::shown(uri);
-    let ascii = match target {
-        Ok(Target::Web(_)) => link::web_host(uri).and_then(|host| {
-            let ascii = ascii_host(&uri[host.clone()])?;
-            Some(format!("{}{ascii}{}", &uri[..host.start], &uri[host.end..]))
-        }),
-        _ => None,
-    };
-    match ascii {
-        Some(ascii) => format!("{hint}\n{ascii}\n({shown})"),
-        None => format!("{hint}\n{shown}"),
-    }
+    format!("{first}\n{}", link::shown(uri))
 }
 
 /// The tooltip of the link that the pointer is on: as the ones of the
@@ -192,7 +196,7 @@ impl LinkTip {
         let on = &self.on;
         self.tip.tick(now, |_| {
             let (uri, at) = on.as_ref()?;
-            let text = tip(uri, ascii_host);
+            let text = tip(uri, Layout::columns_near(dpi, cell, area), ascii_host);
             let columns = text.lines().map(text::width).max().unwrap_or(0);
             let layout = Layout::near(columns, text.lines().count(), dpi, cell, *at, area);
             Some((text, layout))
@@ -232,35 +236,59 @@ mod tests {
     #[test]
     fn the_tip_says_what_a_click_does_and_where_the_link_goes() {
         assert_eq!(
-            tip("https://example.com/a?b=c", ascii),
-            "Ctrl+click to open\nhttps://example.com/a?b=c"
+            tip("https://example.com/a?b=c", 80, ascii),
+            "Ctrl+click to open example.com\nhttps://example.com/a?b=c"
         );
         assert_eq!(
-            tip("file:///C:/x/a.txt", ascii),
+            tip("file:///C:/x/a.txt", 80, ascii),
             "Ctrl+click to open\nfile:///C:/x/a.txt"
         );
         // A host that looks like another one shows as the browser looks it
-        // up, and below it as the link has it.
+        // up, and the URI as the link has it.
         assert_eq!(
-            tip("https://user@аpple.com:8080/x", ascii),
-            "Ctrl+click to open\nhttps://user@xn--pple-43d.com:8080/x\n(https://user@аpple.com:8080/x)"
+            tip("https://user@аpple.com:8080/x", 80, ascii),
+            "Ctrl+click to open xn--pple-43d.com\nhttps://user@аpple.com:8080/x"
         );
+    }
+
+    #[test]
+    fn the_tip_shows_the_end_of_the_host_where_the_link_goes() {
+        // A user that looks like a host, and that a long URI would show
+        // alone: the host after it is the one that shows.
+        let user = format!(
+            "https://login.example.com:443-{}@evil.example/",
+            "a".repeat(200)
+        );
+        let shown = tip(&user, 40, ascii);
+        assert!(
+            shown.starts_with("Ctrl+click to open evil.example\n"),
+            "{shown}"
+        );
+        // A host too long for the room, from its end.
+        let long = "https://login.example.com.evil.example/";
+        assert_eq!(
+            tip(long, 30, ascii).lines().next(),
+            Some("Ctrl+click to open …il.example")
+        );
+        // In a room too narrow for both, the host alone.
+        assert_eq!(tip(long, 13, ascii).lines().next(), Some("…evil.example"));
+        assert_eq!(tip(long, 8, ascii).lines().next(), Some("…example"));
     }
 
     #[test]
     fn the_tip_of_a_link_that_does_not_open_says_why() {
         assert_eq!(
-            tip("ms-settings:display", ascii),
+            tip("ms-settings:display", 80, ascii),
             format!("{}\nms-settings:display", why(Refusal::Scheme))
         );
         assert_eq!(
-            tip("file://server/share/a", ascii),
+            tip("file://server/share/a", 80, ascii),
             format!("{}\nfile://server/share/a", why(Refusal::Place))
         );
         // What could hide what it says shows as a replacement, and the
         // host is not converted.
         assert_eq!(
-            tip("https://аpple.com/a\u{202e}txt.exe", ascii),
+            tip("https://аpple.com/a\u{202e}txt.exe", 80, ascii),
             format!(
                 "{}\nhttps://аpple.com/a\u{fffd}txt.exe",
                 why(Refusal::Malformed)
@@ -290,7 +318,7 @@ mod tests {
         assert_eq!(tick(&mut tip, now), Some(now + PAUSE));
         assert_eq!(tick(&mut tip, now + PAUSE), None);
         let (text, layout) = tip.tip.shown().expect("the tip shows");
-        assert_eq!(text, "Ctrl+click to open\nhttps://example.com");
+        assert_eq!(text, "Ctrl+click to open example.com\nhttps://example.com");
         // Two lines, below the cell, from its left.
         assert_eq!((layout.tip().left, layout.tip().top), (70, 120));
         assert_eq!(layout.text().height(), 32);

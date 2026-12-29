@@ -38,8 +38,9 @@ pub enum Refusal {
     /// letter, nor one of WSL.
     Place,
     /// It has a space, a quote or a control character, or it is not well
-    /// formed: an `http` URI without `//`, or a percent-encoding that is not
-    /// of UTF-8.
+    /// formed: an `http` URI without `//` or without a host, or with a
+    /// percent-encoding in its host; or a percent-encoding that is not of
+    /// UTF-8.
     Malformed,
 }
 
@@ -50,7 +51,11 @@ pub fn target(uri: &str) -> Result<Target, Refusal> {
     }
     let (scheme, rest) = scheme(uri).ok_or(Refusal::Scheme)?;
     if scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https") {
-        if !rest.starts_with("//") {
+        // The tooltip shows the host where the browser goes: a link
+        // without one, or with one that the browser would decode first,
+        // does not open.
+        let host = web_host(uri).ok_or(Refusal::Malformed)?;
+        if uri[host].contains('%') {
             return Err(Refusal::Malformed);
         }
         return Ok(Target::Web(uri.to_owned()));
@@ -220,15 +225,16 @@ pub fn in_pathext(path: &str, pathext: &str) -> bool {
 }
 
 /// The bytes of the host of `uri`, a link that opens in the browser
-/// ([`Target::Web`]): after `//` and the user, before the port, the path,
-/// the query or the fragment. `None` if it has none.
+/// ([`Target::Web`]), as the browser reads it (WHATWG URL): after `//`, and
+/// any other slashes or backslashes, and after the user, the last `@`;
+/// before the port, the path, the query or the fragment, which a backslash
+/// starts too. `None` if it has none.
 pub fn web_host(uri: &str) -> Option<Range<usize>> {
-    let start = uri.find("//")? + 2;
-    let authority = &uri[start..];
-    let end = authority
-        .find(['/', '?', '#', '\\'])
-        .unwrap_or(authority.len());
-    let authority = &authority[..end];
+    let (scheme, rest) = scheme(uri)?;
+    let after = rest.strip_prefix("//")?.trim_start_matches(['/', '\\']);
+    let start = scheme.len() + 1 + rest.len() - after.len();
+    let end = after.find(['/', '?', '#', '\\']).unwrap_or(after.len());
+    let authority = &after[..end];
     let host_start = authority.rfind('@').map_or(0, |at| at + 1);
     let host = &authority[host_start..];
     // A port follows the last colon, unless it is inside the brackets of an
@@ -495,9 +501,50 @@ mod tests {
         assert_eq!(host("https://аpple.com/x"), Some("аpple.com".to_owned()));
         assert_eq!(host("https://[::1]:8080/x"), Some("[::1]".to_owned()));
         assert_eq!(host("https://[::1]/x"), Some("[::1]".to_owned()));
-        assert_eq!(host("https:///x"), None);
+        // A user that looks like a host comes before the last `@`, and a
+        // backslash ends the host, as the browser reads them.
+        assert_eq!(
+            host("https://login.example.com:443-x@evil.example/"),
+            Some("evil.example".to_owned())
+        );
+        assert_eq!(
+            host(r"https://example.com\@evil.example/"),
+            Some("example.com".to_owned())
+        );
+        // The browser skips any other slashes and backslashes after `//`.
+        assert_eq!(host("https:///x"), Some("x".to_owned()));
+        assert_eq!(
+            host(r"https://\/evil.example/a"),
+            Some("evil.example".to_owned())
+        );
         assert_eq!(host("https://u@/x"), None);
         assert_eq!(host("https://:80/x"), None);
+        assert_eq!(host("https://"), None);
+        assert_eq!(host("https:example.com"), None);
         assert_eq!(host("mailto:x"), None);
+    }
+
+    #[test]
+    fn a_web_link_without_a_host_or_whose_host_the_browser_decodes_does_not_open() {
+        for uri in [
+            "https://",
+            "https:///",
+            "https://u@/x",
+            "https://:80/x",
+            "http://?x",
+            "https://%65vil.example/",
+            "https://ex%61mple.com/",
+        ] {
+            assert_eq!(target(uri), Err(Refusal::Malformed), "{uri}");
+        }
+        // Its user, its path, its query and its fragment can have them: the
+        // host after the user is where the browser goes, and the tooltip
+        // says it.
+        for uri in [
+            "https://example.com/%41?b=%42#%43",
+            "https://example.com%2F@evil.example/",
+        ] {
+            assert_eq!(target(uri), Ok(Target::Web(uri.to_owned())), "{uri}");
+        }
     }
 }

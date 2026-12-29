@@ -151,6 +151,20 @@ impl Layout {
         }
     }
 
+    /// The most columns of text that the tooltip of a cell of `area` fits,
+    /// in cells of `cell` pixels, at `dpi`: [`Layout::near`] cuts the lines
+    /// that are longer. The tooltip of a link cuts the host where it goes
+    /// to them from its start, so that its end shows.
+    pub fn columns_near(dpi: u32, cell: Size, area: Rect) -> usize {
+        let size = |pixels| scale(pixels, dpi);
+        let inset_x = size(BORDER) + size(PADDING_X);
+        let room = area
+            .width()
+            .saturating_sub(2 * size(GAP))
+            .saturating_sub(2 * inset_x);
+        (room / cell.width.max(1)) as usize
+    }
+
     /// The whole tooltip, with its border.
     pub const fn tip(&self) -> Rect {
         self.tip
@@ -268,6 +282,27 @@ mod tests {
             let none = Layout::near(20, lines, 96, CELL, Rect::new(0, 50, 7, 66), area);
             assert_eq!((none.tip(), none.text()), (Rect::EMPTY, Rect::EMPTY));
         }
+    }
+
+    #[test]
+    fn the_columns_near_a_cell_are_the_ones_that_its_tooltip_fits() {
+        // 100 pixels, without the gaps of 4 and the insets of 9: 74, 10
+        // cells of 7.
+        let area = Rect::new(0, 40, 100, 640);
+        assert_eq!(Layout::columns_near(96, CELL, area), 10);
+        let at = Rect::new(10, 100, 17, 116);
+        for (dpi, cell) in [(96, CELL), (144, Size::new(11, 25))] {
+            for width in [100, 333, 1000] {
+                let area = Rect::new(0, 40, width, 640);
+                let columns = Layout::columns_near(dpi, cell, area);
+                let fits = Layout::near(columns, 1, dpi, cell, at, area);
+                assert!(fits.text().width() >= columns as u32 * cell.width);
+                let cut = Layout::near(columns + 1, 1, dpi, cell, at, area);
+                assert!(cut.text().width() < (columns as u32 + 1) * cell.width);
+            }
+        }
+        // Without room, none.
+        assert_eq!(Layout::columns_near(96, CELL, Rect::new(0, 40, 20, 640)), 0);
     }
 
     #[test]
