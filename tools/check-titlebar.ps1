@@ -417,6 +417,16 @@ public static bool AutoHides()
     return (SHAppBarMessage(4, ref data).ToUInt64() & 1) != 0;
 }
 
+// Tells the window that a setting of the system changed, `action` (SPI_*),
+// as Windows does: with WM_SETTINGCHANGE sent, because it cannot be posted
+// to another process. Whether the window answered within 5 s
+// (SMTO_ABORTIFHUNG).
+public static bool SendSettingChange(IntPtr window, uint action)
+{
+    IntPtr result;
+    return SendMessageTimeoutW(window, 0x001A, new UIntPtr(action), IntPtr.Zero, 0x0002, 5000, out result) != IntPtr.Zero;
+}
+
 // Makes the taskbar hide itself, or not: ABM_SETSTATE with ABS_AUTOHIDE, or
 // with ABS_ALWAYSONTOP, which is the state of a taskbar that does not hide
 // itself since Windows 7.
@@ -494,7 +504,6 @@ $api = [Meiga.Tools.TitleBarCheck]
 # mouse in their wParam.
 $WM_SETFOCUS = 0x0007
 $WM_KILLFOCUS = 0x0008
-$WM_SETTINGCHANGE = 0x001A
 $WM_NCMOUSEMOVE = 0x00A0
 $WM_NCLBUTTONDOWN = 0x00A1
 $WM_NCLBUTTONUP = 0x00A2
@@ -1979,8 +1988,10 @@ try {
                 $suspended.Add($explorer)
             }
             # As when the work area changes: meiga asks again, and its thread
-            # waits for Explorer.
-            Send-Posted @($WM_SETTINGCHANGE, $SPI_SETWORKAREA, 0)
+            # waits for Explorer, while the window answers at once.
+            if (-not $api::SendSettingChange($window, $SPI_SETWORKAREA)) {
+                throw 'With Explorer suspended, the window did not answer WM_SETTINGCHANGE within 5 s.'
+            }
             $from = Get-Mark
             $clock = [Diagnostics.Stopwatch]::StartNew()
             Send-Caption 1

@@ -965,6 +965,7 @@ finally {
             # tabs, its window would ask before closing.
             try { $process.Kill($true) }
             catch { Write-Host "Could not end $exe and the programs of its tabs: $($_.Exception.Message)" }
+            $null = $process.WaitForExit($TimeoutSeconds * 1000)
         }
         $process.Dispose()
     }
@@ -972,7 +973,13 @@ finally {
     $changed.Dispose()
     $null = $api::SetThreadDpiAwarenessContext($previousDpi)
     if ($passed) {
-        Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+        # The programs of the tabs, whose folder this is, end a moment after
+        # meiga.
+        $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
+        while ((Test-Path -LiteralPath $work) -and [DateTime]::UtcNow -lt $deadline) {
+            Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+            if (Test-Path -LiteralPath $work) { Start-Sleep -Milliseconds 100 }
+        }
     }
     if (Test-Path -LiteralPath $work) {
         Write-Host "Kept $work"
