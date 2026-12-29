@@ -186,8 +186,8 @@ const fn hex(digit: u8) -> Option<u8> {
     }
 }
 
-/// `path` as `ShellExecuteExW` opens it: without the spaces, the dots and
-/// the slashes at its end, which Windows drops (as Windows Terminal,
+/// `path` as Windows reads it: without the spaces, the dots and the slashes
+/// at its end, which Windows drops (as Windows Terminal,
 /// microsoft/terminal#20923).
 pub fn trimmed(path: &str) -> &str {
     path.trim_end_matches([' ', '.', '\\', '/'])

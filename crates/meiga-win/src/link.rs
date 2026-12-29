@@ -35,13 +35,16 @@ type DangerousFn = unsafe extern "system" fn(*const u16) -> i32;
 /// The most characters of the name of a host in ASCII, as DNS allows it.
 const MAX_HOST: usize = 255;
 
-/// Whether the file at `path` can run a program when it opens: as in
-/// Windows Terminal, its path, as Windows opens it, ends with an extension
-/// of the `PATHEXT` of meiga, as `.exe` or `.cmd`; or else Windows says
-/// that its type is dangerous (`AssocIsDangerous`), as the ones of a
-/// shortcut, of a screen saver, of an application of HTML or of an
-/// installer (`.lnk`, `.scr`, `.hta` and `.msi`), which are not in
-/// `PATHEXT`. If Windows cannot say it, it can.
+/// Whether the file at `path` can run a program when it opens, by its name:
+/// as in Windows Terminal, its path, as Windows reads it, ends with an
+/// extension of the `PATHEXT` of meiga, as `.exe` or `.cmd`; or else
+/// Windows says that its type is dangerous (`AssocIsDangerous`), as the
+/// ones of a shortcut, of a screen saver, of an application of HTML or of
+/// an installer (`.lnk`, `.scr`, `.hta` and `.msi`), which are not in
+/// `PATHEXT`. If Windows cannot say it, it can. The name is the one of the
+/// file only if it is there as `path` names it, which `open::open_link`
+/// makes sure of: for a file that is not there, `ShellExecuteExW` would
+/// look for a program with its name and an extension of `PATHEXT`.
 pub fn runs_program(path: &str) -> bool {
     let pathext = std::env::var("PATHEXT").unwrap_or_default();
     link::in_pathext(path, &pathext) || link::extension(path).is_some_and(dangerous_type)

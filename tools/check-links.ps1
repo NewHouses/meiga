@@ -9,8 +9,9 @@ and the owner of the window of the console of the program.
 .DESCRIPTION
 Starts meiga.exe with a PowerShell script in its terminal, which writes the
 owner of the window of its console (GetConsoleWindow) to a file, and then
-writes four links (OSC 8): to a file of text and to a file of commands of a
-work folder of the check, to a scheme that meiga does not open
+writes five links (OSC 8): to a file of text and to a file of commands of a
+work folder of the check, to the same file of commands without its
+extension, which is not there, to a scheme that meiga does not open
 (ms-settings:), and to a web page, in magenta, next to the same text without
 the link. Then it reads its input as a terminal sends it, asks for the mouse
 in SGR, and writes what it reads to the file. The check posts mouse and key
@@ -28,6 +29,9 @@ It checks that:
   neither the press nor the release of that click, and gets a click
   without Ctrl, and one with Ctrl out of the link, which tell that it reads
   the mouse;
+- Ctrl and a click on the link to the file of commands without its
+  extension ask nothing and run nothing, where Windows would look for the
+  file of commands: a message box says that meiga could not open it;
 - Ctrl and a click on the link to the file of commands ask first, in a
   message box with its path; Cancel does not run it, and OK does: it writes
   a file;
@@ -193,10 +197,6 @@ static extern bool EnumChildWindows(IntPtr parent, EnumProc callback, IntPtr par
 [return: MarshalAs(UnmanagedType.Bool)]
 static extern bool EnumWindows(EnumProc callback, IntPtr parameter);
 
-[DllImport("user32.dll")]
-[return: MarshalAs(UnmanagedType.Bool)]
-static extern bool EnumThreadWindows(uint thread, EnumProc callback, IntPtr parameter);
-
 [DllImport("user32.dll", CharSet = CharSet.Unicode)]
 static extern int GetClassNameW(IntPtr window, System.Text.StringBuilder name, int count);
 
@@ -311,13 +311,16 @@ public static IntPtr[] WindowsWith(string text)
     return found.ToArray();
 }
 
-// The visible dialog boxes of the thread `thread`, as a message box.
-public static IntPtr[] DialogsOf(uint thread)
+// The visible dialog boxes of the process `process`, as a message box, of
+// any of its threads.
+public static IntPtr[] DialogsOf(uint process)
 {
     var dialogs = new System.Collections.Generic.List<IntPtr>();
-    EnumThreadWindows(thread, (window, parameter) =>
+    EnumWindows((window, parameter) =>
     {
-        if (ClassOf(window) == "#32770" && IsWindowVisible(window)) dialogs.Add(window);
+        uint owner;
+        GetWindowThreadProcessId(window, out owner);
+        if (owner == process && ClassOf(window) == "#32770" && IsWindowVisible(window)) dialogs.Add(window);
         return true;
     }, IntPtr.Zero);
     return dialogs.ToArray();
@@ -458,13 +461,16 @@ while ($owner -eq [IntPtr]::Zero -and [DateTime]::UtcNow -lt $deadline) {
     $owner = [MeigaCheck.Console]::GetWindow($console, 4)
 }
 Write-Log ('owner {0:x}' -f $owner.ToInt64())
-# The links: to a file of text, to a file of commands, to a scheme that meiga
-# does not open, and to a web page, in magenta, next to the same text
-# without the link.
+# The links: to a file of text, to a file of commands, and to the same
+# without its extension, which is not there, to a scheme that meiga does not
+# open, and to a web page, in magenta, next to the same text without the
+# link.
 $note = [Uri]::new((Join-Path $Work 'note.txt')).AbsoluteUri
 $run = [Uri]::new((Join-Path $Work 'run.cmd')).AbsoluteUri
+$bare = [Uri]::new((Join-Path $Work 'run')).AbsoluteUri
+$tail = [Uri]::new((Join-Path $Work 'tail.txt')).AbsoluteUri
 [Console]::Write((Get-Link $note 'NOTE') + " plain`r`n")
-[Console]::Write((Get-Link $run 'RUN') + "`r`n")
+[Console]::Write((Get-Link $run 'RUN') + ' ' + (Get-Link $bare 'BARE') + "`r`n")
 [Console]::Write((Get-Link 'ms-settings:display' 'SETTINGS') + "`r`n")
 [Console]::Write("`e[38;2;255;0;255m" + (Get-Link 'https://example.com/meiga' 'WEB') + " WEB`e[0m`r`n")
 # The input as a terminal sends it, the mouse too:
@@ -499,10 +505,13 @@ $null = New-Item -ItemType Directory -Force -Path $work
 $log = Join-Path $work 'log.txt'
 $script = Join-Path $work 'links.ps1'
 $note = Join-Path $work 'note.txt'
+$tail = Join-Path $work 'tail.txt'
 $run = Join-Path $work 'run.cmd'
+$bare = Join-Path $work 'run'
 $ran = Join-Path $work 'ran.txt'
 Set-Content -LiteralPath $script -Value $program -Encoding utf8NoBOM
 Set-Content -LiteralPath $note -Value 'A note of the check of the links of meiga.' -Encoding utf8NoBOM
+Set-Content -LiteralPath $tail -Value 'The link that the program of the check of the links of meiga left open.' -Encoding utf8NoBOM
 # The file of commands writes a file next to it, and ends.
 Set-Content -LiteralPath $run -Value "@echo ran>`"%~dp0ran.txt`"" -Encoding ascii
 # meiga reads its configuration from %APPDATA%\meiga\config.toml: an empty
@@ -633,10 +642,11 @@ function Send-Key([string]$Key) {
     Send-Messages @($WM_KEYDOWN, $code, $bits, $WM_KEYUP, $code, ($bits -bor 0xC0000000L))
 }
 
-# The message box of meiga, if one shows: a dialog of the thread of its
-# window.
+# The message box of meiga, if one shows: a dialog of its process, of the
+# thread of its window, as its questions, or of the one that opens a link,
+# which says why it could not.
 function Get-Dialog {
-    $dialogs = @($api::DialogsOf($thread))
+    $dialogs = @($api::DialogsOf([uint32]$process.Id))
     if ($dialogs.Count -gt 0) { $dialogs[0] } else { [IntPtr]::Zero }
 }
 
@@ -891,7 +901,19 @@ try {
     { "The program read '$(Show-Text (Get-Input $from))' instead of '$(Show-Text $expected)': only the clicks out of the link, without Ctrl and with it." }
     Write-Host 'OK: Ctrl and a click on a link to a file of text open it, note.txt, in a new window; the program, which asked for the mouse, gets neither the press nor the release of that click, and gets the clicks without Ctrl, and with Ctrl out of the link.'
 
-    # 3. A link to a file of commands: Ctrl and a click ask first; Cancel
+    # 3. A link to the file of commands without its extension, which is not
+    # there: Windows would look for run.cmd, and run it, but meiga opens only
+    # what the link names, so a message box says that it could not, without
+    # a question; and nothing runs.
+    Send-Click 5 1 -Ctrl
+    Close-Dialog "meiga could not open $bare`:" $IDOK 'Ctrl and a click on the link to run, without its extension'
+    Start-Sleep -Seconds 2
+    if (Test-Path -LiteralPath $ran) {
+        throw 'run.cmd ran after Ctrl and a click on the link to run, without its extension.'
+    }
+    Write-Host 'OK: Ctrl and a click on a link to a file that is not there, run, next to run.cmd, run nothing and ask nothing: a message box says that meiga could not open it.'
+
+    # 4. A link to a file of commands: Ctrl and a click ask first; Cancel
     # does not run it, and OK does.
     $question = 'This link opens a file that can run a program', "`n`n$run`n`n", 'Open it?'
     Send-Click 1 1 -Ctrl
@@ -905,19 +927,19 @@ try {
     Wait-For { Test-Path -LiteralPath $ran } { 'run.cmd did not run after OK.' }
     Write-Host 'OK: Ctrl and a click on a link to a file of commands ask first, with its path: Cancel does not run it, and OK does.'
 
-    # 4. A link to another scheme: a message box says that meiga does not
+    # 5. A link to another scheme: a message box says that meiga does not
     # open it.
     Send-Click 2 2 -Ctrl
     Close-Dialog 'meiga only opens links to web pages (http and https) and to files (file).', "`n`nms-settings:display" $IDOK `
         'Ctrl and a click on the link to ms-settings:'
     Write-Host 'OK: Ctrl and a click on a link to ms-settings: say in a message box that meiga only opens links to web pages and to files, with the link.'
 
-    # 5. The link to the web page has a dotted underline, and the same text
+    # 6. The link to the web page has a dotted underline, and the same text
     # without the link, none.
     Wait-Capture { Get-DottedProblem }
     Write-Host 'OK: a link has a dotted underline, and the same text without the link, none.'
 
-    # 6. With the pointer of the system on it, the link has a straight
+    # 7. With the pointer of the system on it, the link has a straight
     # underline, and then its tooltip, below it; out of the window, neither.
     if ($null -ne $pointer) {
         # A pixel inside the tooltip, on the left of its text: below the

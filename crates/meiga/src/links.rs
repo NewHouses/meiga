@@ -27,21 +27,18 @@ const OPEN_HINT: &str = "Ctrl+click to open";
 
 /// Opens the link to `uri`, which Ctrl and a click chose, if meiga opens it:
 /// a web page in the default browser; a file or a folder as a double click
-/// in the Explorer, after a question if it can run a program. Otherwise, a
-/// message box says why. Returns whether a message box showed.
+/// in the Explorer, after a question if it can run a program, and only if
+/// it is there as its path names it. Otherwise, a message box says why.
+/// Returns whether a message box showed.
 pub fn open(window: &Window, uri: &str) -> Response {
     let dialog = match link::target(uri) {
-        Ok(Target::Web(uri)) => open_target(window, &uri),
-        Ok(Target::File(path)) => {
-            if meiga_win::link::runs_program(&path) {
-                if window.confirm(TITLE, &question(&path)) {
-                    open_target(window, &path);
-                }
-                true
-            } else {
-                open_target(window, &path)
+        Ok(Target::File(path)) if meiga_win::link::runs_program(&path) => {
+            if window.confirm(TITLE, &question(&path)) {
+                open_target(window, &Target::File(path), true);
             }
+            true
         }
+        Ok(target) => open_target(window, &target, false),
         Err(refusal) => {
             window.alert(TITLE, &format!("{}\n\n{}", why(refusal), link::shown(uri)));
             true
@@ -53,13 +50,15 @@ pub fn open(window: &Window, uri: &str) -> Response {
     }
 }
 
-/// Opens `target`, a URI or a path, on a thread of its own. Returns whether
-/// a message box said that it could not.
-fn open_target(window: &Window, target: &str) -> bool {
-    match meiga_win::open::open_link(target, TITLE) {
+/// Opens `target` on a thread of its own, a file that can run a program
+/// only if the user was `asked`. Returns whether a message box said that
+/// it could not.
+fn open_target(window: &Window, target: &Target, asked: bool) -> bool {
+    match meiga_win::open::open_link(target, asked, TITLE) {
         Ok(()) => false,
         Err(error) => {
-            window.alert(TITLE, &format!("meiga could not open {target}:\n\n{error}"));
+            let (Target::Web(what) | Target::File(what)) = target;
+            window.alert(TITLE, &format!("meiga could not open {what}:\n\n{error}"));
             true
         }
     }
