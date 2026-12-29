@@ -43,9 +43,9 @@ It checks that:
 - with the pointer of the system on the link, the link has a straight
   underline, and, once the pointer stays for the hover time of Windows, a
   tooltip shows below it; when the pointer leaves the window, both go;
-- the program ends leaving a link open (TAIL), with exit code 3, so the tab
-  stays with its end line: Ctrl and a click on the end line open nothing,
-  and on TAIL, the file of text.
+- the program ends leaving a link open (TAIL), to another file of text,
+  with exit code 3, so the tab stays with its end line: Ctrl and a click on
+  the end line open nothing for 3 s, and on TAIL, that file.
 
 Then it checks that meiga.exe ends with exit code 0 when its window closes.
 
@@ -223,10 +223,6 @@ static extern uint ResumeThread(IntPtr thread);
 [return: MarshalAs(UnmanagedType.Bool)]
 static extern bool GetThreadContext(IntPtr thread, IntPtr context);
 
-[DllImport("user32.dll", SetLastError = true)]
-[return: MarshalAs(UnmanagedType.Bool)]
-static extern bool SetKeyboardState(byte[] state);
-
 [DllImport("user32.dll")]
 [return: MarshalAs(UnmanagedType.Bool)]
 static extern bool PrintWindow(IntPtr window, IntPtr dc, uint flags);
@@ -249,9 +245,10 @@ static extern bool DeleteDC(IntPtr dc);
 // Posts messages to a window: each one is three numbers, the message, its
 // wParam and its lParam. The thread of the window is suspended meanwhile,
 // so it reads all of them before the input that Windows makes: a thread
-// reads the posted messages first. The thread of the window gets `state` as
-// its key state, which this thread shares, set while it is suspended.
-public static void PostAll(IntPtr window, uint thread, long[] messages, byte[] state)
+// reads the posted messages first. The key state does not matter: meiga
+// reads Ctrl for the mouse in the wParam of its messages (MK_CONTROL), and
+// Q, the only key, needs no modifier.
+public static void PostAll(IntPtr window, uint thread, long[] messages)
 {
     // THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT
     IntPtr handle = OpenThread(0x0002 | 0x0008, false, thread);
@@ -268,7 +265,6 @@ public static void PostAll(IntPtr window, uint thread, long[] messages, byte[] s
             IntPtr context = new IntPtr((memory.ToInt64() + 15) & ~15L);
             Marshal.WriteInt32(context, 0x30, 0x00100001);
             if (!GetThreadContext(handle, context)) throw new System.ComponentModel.Win32Exception();
-            if (!SetKeyboardState(state)) throw new System.ComponentModel.Win32Exception();
             for (int i = 0; i + 2 < messages.Length; i += 3)
             {
                 if (!PostMessageW(window, (uint)messages[i], new UIntPtr((ulong)messages[i + 1]), new IntPtr(messages[i + 2])))
@@ -492,7 +488,7 @@ while ($true) {
     # Q: the end, without the mouse, with a link that it leaves open, and an
     # exit code that keeps the tab with its end line.
     if ((-join [char[]]$units) -eq 'q') {
-        [Console]::Write("`e[?1000;1006l`e]8;;$note`e\TAIL")
+        [Console]::Write("`e[?1000;1006l`e]8;;$tail`e\TAIL")
         Write-Log 'quit'
         exit 3
     }
@@ -611,9 +607,9 @@ function Get-Top([int]$Row) { $bar + $margin + $Row * $cell.Height }
 function Get-X([int]$Column) { (Get-Left $Column) + [Math]::Floor($cell.Width / 2) }
 function Get-Y([int]$Row) { (Get-Top $Row) + [Math]::Floor($cell.Height / 2) }
 
-# Posts messages to the window at once, with no key down: see PostAll.
+# Posts messages to the window at once: see PostAll.
 function Send-Messages([long[]]$Messages) {
-    $api::PostAll($window, $thread, $Messages, [byte[]]::new(256))
+    $api::PostAll($window, $thread, $Messages)
 }
 
 # A mouse message at a pixel: the message, its wParam and its lParam.
@@ -682,24 +678,38 @@ function Assert-NoDialog([string]$What) {
     }
 }
 
-# Waits for a new window with note.txt in its title, after $Known, the ones
+# Waits for a new window with $Name in its title, after $Known, the ones
 # that there were, which $Opened opened: the check closes it if it is a
-# Notepad that started for it, and not a window of the user.
-function Close-Note([IntPtr[]]$Known, [datetime]$Opened, [string]$What) {
-    $new = { @($api::WindowsWith('note.txt') | Where-Object { $_ -notin $Known }) }
-    Wait-For { @(& $new).Count -gt 0 } { "$What`: note.txt did not open in a window." }
+# Notepad that started for it, and not a window of the user. A Notepad that
+# opens files in tabs may show it in a window of the user, whose title
+# changes.
+function Close-Note([string]$Name, [IntPtr[]]$Known, [datetime]$Opened, [string]$What) {
+    $new = { @($api::WindowsWith($Name) | Where-Object { $_ -notin $Known }) }
+    Wait-For { @(& $new).Count -gt 0 } { "$What`: $Name did not open in a window." }
     foreach ($editor in & $new) {
         $owner = [uint32]0
         $null = $api::GetWindowThreadProcessId($editor, [ref]$owner)
         $program = Get-Process -Id $owner -ErrorAction Ignore
         if ($program -and $program.ProcessName -eq 'notepad' -and $program.StartTime -ge $Opened.AddSeconds(-1)) {
             $null = $api::PostMessageW($editor, $WM_CLOSE, [UIntPtr]::Zero, [IntPtr]::Zero)
-            Wait-For { -not $api::IsWindowVisible($editor) } { "$What`: the Notepad of note.txt did not close." }
+            Wait-For { -not $api::IsWindowVisible($editor) } { "$What`: the Notepad of $Name did not close." }
         }
         else {
             $which = if ($program) { $program.ProcessName } else { "process $owner" }
-            Write-Host "note.txt opened in a window of $which, which the check leaves open: close it."
+            Write-Host "$Name opened in a window of $which, which the check leaves open: close it."
         }
+    }
+}
+
+# Fails if a window with $Name in its title, besides $Known, shows within 3
+# s: long enough for Notepad, which opens in the background.
+function Assert-NoNote([string]$Name, [IntPtr[]]$Known, [string]$What) {
+    $deadline = [DateTime]::UtcNow.AddSeconds(3)
+    while ([DateTime]::UtcNow -lt $deadline) {
+        if (@($api::WindowsWith($Name) | Where-Object { $_ -notin $Known }).Count -gt 0) {
+            throw "$What opened $Name."
+        }
+        Start-Sleep -Milliseconds 100
     }
 }
 
@@ -891,7 +901,7 @@ try {
     $known = @($api::WindowsWith('note.txt'))
     $opened = Get-Date
     Send-Click 1 0 -Ctrl
-    Close-Note $known $opened 'Ctrl and a click on the link to note.txt'
+    Close-Note 'note.txt' $known $opened 'Ctrl and a click on the link to note.txt'
     Assert-NoDialog 'Ctrl and a click on the link to note.txt'
     # The columns and the rows of SGR start at 1; Ctrl adds 16 to the button.
     Send-Click 6 0
@@ -964,7 +974,9 @@ try {
         Write-Host 'OK: with the pointer of the system on the link, the link is underlined straight, and its tooltip shows below it; once the pointer leaves the window, both go.'
     }
 
-    # 7. The program ends with a link open: the end line is not part of it.
+    # 8. The program ends with a link open, to tail.txt: the end line is not
+    # part of it. A file of its own, and not note.txt: a Notepad that opens
+    # files in tabs would only show again the tab of note.txt.
     $probe = [int]((@(Get-Lines | Where-Object { $_ -like 'pid *' })[0] -split ' ')[1])
     # The row below the line of TAIL, where the end line goes, as it is
     # before the end: empty.
@@ -976,17 +988,15 @@ try {
     Wait-Capture {
         if ((& $area) -eq $empty) { 'The end line of the program did not show below TAIL.' }
     }
-    $known = @($api::WindowsWith('note.txt'))
+    $known = @($api::WindowsWith('tail.txt'))
     Send-Click 3 5 -Ctrl
+    Assert-NoNote 'tail.txt' $known 'Ctrl and a click on the end line, which is not part of the link that the program left open,'
     Assert-NoDialog 'Ctrl and a click on the end line'
-    $new = @($api::WindowsWith('note.txt') | Where-Object { $_ -notin $known })
-    if ($new.Count -gt 0) {
-        throw 'Ctrl and a click on the end line opened note.txt: the end line is part of the link that the program left open.'
-    }
+    $known = @($api::WindowsWith('tail.txt'))
     $opened = Get-Date
     Send-Click 1 4 -Ctrl
-    Close-Note $known $opened 'Ctrl and a click on TAIL'
-    Write-Host 'OK: a program that ends with a link open leaves the end line out of it: Ctrl and a click on the end line open nothing, and on the link, TAIL, note.txt.'
+    Close-Note 'tail.txt' $known $opened 'Ctrl and a click on TAIL'
+    Write-Host 'OK: a program that ends with a link open leaves the end line out of it: Ctrl and a click on the end line open nothing, and on the link, TAIL, tail.txt.'
 
     if (-not $process.CloseMainWindow()) {
         throw "Could not ask the window of $exe to close."
