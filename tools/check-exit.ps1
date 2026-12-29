@@ -1947,13 +1947,11 @@ try {
     Wait-For { @(Get-Frames $from).Count -gt 0 } { 'Ctrl+Shift+Home drew nothing: the view did not move to the history.' }
     Wait-Quiet 400
     $what = 'In the history, once Enter started the program again'
-    # The console of Windows clears the screen when it starts, and
-    # alacritty_terminal moves a blank row to the history when it clears a
-    # blank screen without history: then the history of each tab starts with
-    # that row, until subphase 8.6.
-    $top = if (@(Get-Consoles | Where-Object Name -EQ 'conhost.exe').Count -gt 0) { 1 } else { 0 }
-    $null = Assert-Line $top "probe-$second" -What $what
-    $null = Assert-Line ($top + 2) $code3 -What $what
+    # The console of Windows clears the screen when it starts, which puts
+    # nothing in the history of a blank screen without history (subphase
+    # 8.6): the history starts with what the last program wrote.
+    $null = Assert-Line 0 "probe-$second" -What $what
+    $null = Assert-Line 2 $code3 -What $what
     $from = @(Get-Log).Count
     Send-Chord 'Ctrl+Shift+End'
     Wait-For { @(Get-Frames $from).Count -gt 0 } { 'Ctrl+Shift+End drew nothing: the view did not move back.' }

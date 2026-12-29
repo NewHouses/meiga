@@ -308,14 +308,15 @@ pub enum TabAction {
 }
 
 /// What the terminal of a tab that starts gets: its grid, the size of its
-/// cells in pixels, the colours of the theme of the window, and which ends
-/// of its program close the tab.
+/// cells in pixels, the colours of the theme of the window, which ends of
+/// its program close the tab, and how many lines of history it keeps.
 #[derive(Clone, Copy)]
 struct NewTerminal<'a> {
     grid: GridSize,
     cell: Size,
     palette: &'a Palette,
     close_on_exit: CloseOnExit,
+    history_size: usize,
 }
 
 /// A tab: the terminal of its session, the session, and what the bar shows
@@ -480,10 +481,12 @@ impl Tab {
             cell,
             palette,
             close_on_exit,
+            history_size,
         } = new;
         let mut terminal = Terminal::new(grid);
         terminal.set_cell_size(cell);
         terminal.set_theme(palette.clone());
+        terminal.set_history_size(history_size);
         let mut shared = Shared::new(terminal);
         shared.close_on_exit = close_on_exit;
         self.shared = Some(Arc::new(Mutex::new(shared)));
@@ -768,13 +771,15 @@ impl Tab {
     }
 
     /// Its terminal, if it started, takes the colours of `palette`, which
-    /// keep the ones that its program changed, and its program, when it
-    /// ends, closes it as `close_on_exit` says: `config.toml` changed
-    /// (subphase 8.4).
-    fn configure(&self, palette: &Palette, close_on_exit: CloseOnExit) {
+    /// keep the ones that its program changed, and keeps `history_size`
+    /// lines of history (subphase 8.6); and its program, when it ends,
+    /// closes it as `close_on_exit` says: `config.toml` changed (subphase
+    /// 8.4).
+    fn configure(&self, palette: &Palette, close_on_exit: CloseOnExit, history_size: usize) {
         if let Some(shared) = &self.shared {
             let mut shared = lock(shared);
             shared.terminal.set_theme(palette.clone());
+            shared.terminal.set_history_size(history_size);
             shared.close_on_exit = close_on_exit;
         }
     }
@@ -1135,6 +1140,7 @@ impl Tabs {
             cell,
             palette: &appearance.theme.palette,
             close_on_exit: shells.close_on_exit(),
+            history_size: shells.history_size(),
         };
         let waker = window.waker();
         let environment = shells.environment();
@@ -1487,9 +1493,10 @@ impl Tabs {
 
     /// Takes the look of the configuration, which was `before`, in the bar,
     /// the menus, the explorer, the view and the terminals of all the tabs,
-    /// which keep the colours that their programs changed; and the ends that
-    /// close the tabs. Returns `report`, the problems of the configuration,
-    /// with a font that is not installed.
+    /// which keep the colours that their programs changed; the ends that
+    /// close the tabs; and the lines of history that they keep. Returns
+    /// `report`, the problems of the configuration, with a font that is not
+    /// installed.
     fn take_appearance(&mut self, before: &Appearance, report: Option<Report>) -> Option<Report> {
         let appearance = self.shells.appearance().clone();
         let theme = &appearance.theme;
@@ -1509,8 +1516,9 @@ impl Tabs {
                 .then_some((theme.gradient, theme.palette.background)),
         );
         let close_on_exit = self.shells.close_on_exit();
+        let history_size = self.shells.history_size();
         for (_, tab) in self.tabs.contents_mut() {
-            tab.configure(&theme.palette, close_on_exit);
+            tab.configure(&theme.palette, close_on_exit, history_size);
         }
         // Another font, or the same one that was not installed, which may
         // be now: DirectWrite looks for the fonts installed meanwhile.
@@ -2584,13 +2592,14 @@ impl Tabs {
 
     /// What the terminal of a tab that starts now gets: the grid that fills
     /// the window of `view`, its cells, the colours of the theme of
-    /// `shells`, and which ends close it.
+    /// `shells`, which ends close it, and how many lines of history it keeps.
     fn new_terminal<'a>(view: &TerminalView, shells: &'a Shells) -> NewTerminal<'a> {
         NewTerminal {
             grid: view.window_grid(),
             cell: view.cell(),
             palette: &shells.appearance().theme.palette,
             close_on_exit: shells.close_on_exit(),
+            history_size: shells.history_size(),
         }
     }
 
@@ -4043,21 +4052,27 @@ mod tests {
     }
 
     #[test]
-    fn a_tab_takes_the_colours_and_the_ends_of_a_new_configuration() {
+    fn a_tab_takes_the_colours_the_ends_and_the_history_of_a_new_configuration() {
         let noite = &meiga_core::theme::NOITE.palette;
         let waiting = Tab::waiting(launch("PowerShell", PWSH));
         // A tab that waits has no terminal yet: it takes them when it starts.
-        waiting.configure(noite, CloseOnExit::Never);
+        waiting.configure(noite, CloseOnExit::Never, 1);
         assert!(waiting.shared.is_none());
         let tab = tab(launch("PowerShell", PWSH));
         // The colour that its program changed stays.
         feed(&tab, b"\x1b]11;rgb:01/02/03\x07");
-        tab.configure(noite, CloseOnExit::Always);
+        feed(&tab, b"1\r\n2\r\n3\r\n4\r\n5\r\n6\r\n7\r\n8\r\n9");
+        assert_eq!(
+            lock(tab.shared.as_ref().unwrap()).terminal.history().rows,
+            7
+        );
+        tab.configure(noite, CloseOnExit::Always, 1);
         let shared = lock(tab.shared.as_ref().unwrap());
         let palette = shared.terminal.palette();
         assert_eq!(palette.foreground, noite.foreground);
         assert_eq!(palette.background, meiga_core::color::Rgb::new(1, 2, 3));
         assert_eq!(shared.close_on_exit, CloseOnExit::Always);
+        assert_eq!(shared.terminal.history().rows, 1);
     }
 
     #[test]

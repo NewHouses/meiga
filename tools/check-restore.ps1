@@ -60,8 +60,9 @@ check-recovery.ps1 (ADR 0051).
 It needs PowerShell 7 (pwsh) in the PATH, for the script in the terminal,
 and nobody using the mouse or the keyboard on the window meanwhile. The
 right button goes 90 pixels at a scale of 100 % from the left side of the
-window, on the first tab, while the bar scrolls nothing: at scales up to 150
-%, the six tabs fit.
+window, on the first tab, while the bar scrolls nothing: the first window is
+920 pixels wide at a scale of 100 %, wider at a larger scale, so that the six
+tabs fit, if the work area of the monitor is wide enough.
 
 If a check fails, the script ends meiga.exe, and the programs of its tabs.
 
@@ -205,6 +206,9 @@ public static extern IntPtr MonitorFromWindow(IntPtr window, uint flags);
 [DllImport("user32.dll")]
 [return: MarshalAs(UnmanagedType.Bool)]
 public static extern bool GetMonitorInfoW(IntPtr monitor, ref MONITORINFO info);
+
+[DllImport("shcore.dll")]
+public static extern int GetDpiForMonitor(IntPtr monitor, int type, out uint x, out uint y);
 
 [DllImport("user32.dll", SetLastError = true)]
 [return: MarshalAs(UnmanagedType.Bool)]
@@ -466,9 +470,32 @@ function Assert-NoMore([int]$Count, [int]$Seconds, [string]$What) {
 # them (subphase 7.3). The windows of this check are at least 900 pixels wide
 # at the dots per inch of the monitor: wider than the narrowest window of
 # meiga up to a scale of 200 %, of 880, so that Windows keeps their size; and,
-# from their corners, they fit in the screen of the CI, of 1024 × 768.
+# from their corners, they fit in the screen of the CI, of 1024 × 768. The
+# first one is wider at a larger scale (Get-FirstWidth).
 function New-Window([int]$X, [int]$Y, [int]$Width, [int]$Height, [bool]$Maximized = $false, [int]$Dpi = 0) {
     [pscustomobject]@{ X = $X; Y = $Y; Width = $Width; Height = $Height; Maximized = $Maximized; Dpi = $Dpi }
+}
+
+# How wide the first window is: 920 pixels at a scale of 100 %, at the scale
+# of the monitor of its corner, $X and $Y, where the six tabs of its session
+# fit in the bar (see Send-RightClickOnFirstTab), and at least 900; but no
+# wider than the work area of that monitor, from $X, so that Windows keeps
+# its size.
+function Get-FirstWidth([int]$X, [int]$Y) {
+    $corner = [Meiga.Tools.RestoreCheck+POINT]::new()
+    $corner.X = $X
+    $corner.Y = $Y
+    $monitor = $api::MonitorFromPoint($corner, $MONITOR_DEFAULTTONEAREST)
+    $info = [Meiga.Tools.RestoreCheck+MONITORINFO]::new()
+    $info.cbSize = [uint32][Runtime.InteropServices.Marshal]::SizeOf($info)
+    $monitorDpi = [uint32]0
+    $unused = [uint32]0
+    # MDT_EFFECTIVE_DPI.
+    if (-not $api::GetMonitorInfoW($monitor, [ref]$info) -or $api::GetDpiForMonitor($monitor, 0, [ref]$monitorDpi, [ref]$unused) -ne 0) {
+        throw 'Could not read the monitor of the first window.'
+    }
+    $wide = [int][Math]::Ceiling(920 * $monitorDpi / 96)
+    [Math]::Max(900, [Math]::Min($wide, $info.rcWork.Right - $X))
 }
 
 # A group of the session.
@@ -807,7 +834,7 @@ $processes = [Collections.Generic.List[Diagnostics.Process]]::new()
 try {
     # 1. The first meiga restores a session of six tabs, the second one active,
     # with a name, and three groups, the third one collapsed.
-    $first = New-Window 48 40 900 600
+    $first = New-Window 48 40 (Get-FirstWidth 48 40) 600
     $groups = @(
         New-Group 'web' 'blue'
         New-Group '' 'red'

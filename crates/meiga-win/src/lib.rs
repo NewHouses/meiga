@@ -8,6 +8,7 @@
 
 pub mod clipboard;
 pub mod conpty;
+mod dwm;
 mod error;
 pub mod event;
 pub mod folders;
@@ -16,7 +17,9 @@ pub mod link;
 pub mod lock;
 pub mod open;
 pub mod profiles;
+mod taskbars;
 pub mod time;
+pub mod visibility;
 pub mod walk;
 pub mod window;
 

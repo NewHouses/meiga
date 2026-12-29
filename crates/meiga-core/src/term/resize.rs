@@ -37,7 +37,7 @@ use alacritty_terminal::term::Term;
 use alacritty_terminal::term::cell::{Cell, Flags};
 use alacritty_terminal::vte::ansi::Color;
 
-use super::{Listener, SCROLLBACK_LINES, TermSize};
+use super::{Listener, TermSize};
 use crate::geometry::GridSize;
 
 /// A flag that alacritty_terminal does not use, the last of its 16: it marks
@@ -128,11 +128,11 @@ pub(super) fn bring_back_primary(term: &mut Term<Listener>, primary: Grid<Cell>)
 
 /// After a full reset on the alternate screen: the primary screen that was
 /// set aside goes away, and the blank grid that took its place gets a
-/// history, as the new primary screen.
-pub(super) fn new_primary(term: &mut Term<Listener>) {
+/// history of `history_size` lines, as the new primary screen.
+pub(super) fn new_primary(term: &mut Term<Listener>, history_size: usize) {
     let lines = term.screen_lines();
     let columns = term.columns();
-    *term.grid_mut() = Grid::new(lines, columns, SCROLLBACK_LINES);
+    *term.grid_mut() = Grid::new(lines, columns, history_size);
 }
 
 /// The cells that the resize follows: the first one of the screen, to know

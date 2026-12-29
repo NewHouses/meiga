@@ -12,6 +12,11 @@ that:
 
 - the bar of meiga goes up to the top of the window, over a band that resizes
   it, and Windows keeps its frame on the other sides;
+- on the screen, DWM draws a border on the first row of the window, which is
+  not the bar, while the window is active and while it is not, and the bar
+  below it keeps its colour; maximized, the first row is the bar. On Windows
+  10, whose DWM draws that border only on the frame of Windows, meiga extends
+  that frame into the top of the window, and paints the rest of it opaque;
 - WM_NCHITTEST, the message with which Windows asks a window what each point
   of it is, gives the top edge and its corner on the band, the caption on the
   free parts of the bar, the buttons to minimize, maximize and close the
@@ -37,15 +42,23 @@ that:
 - losing and getting the focus draws, on the bar, only the buttons of the
   window;
 - the button to close it ends meiga.exe with exit code 0, and the programs of
-  its tabs.
+  its tabs;
+- on GitHub Actions only, where it can make the taskbar hide itself and
+  suspend Explorer: maximized while the taskbar hides itself, the window
+  leaves it 2 pixels on its edge; and it maximizes while Explorer does not
+  answer, and meiga asks it again, within 4 s, as Windows Server 2022 itself
+  can take 2 s. Elsewhere, it says that it did not check it.
 
 The check posts the messages of the mouse and of the keys to the window. For
 Alt+Space, it shares its input with the thread of the window, to give it the
 state of the keys, and leaves it with no key down. It moves the pointer of
-the system out of the window, where it can, and puts it back at the end.
+the system out of the window, where it can, and puts it back at the end. It
+reads the screen, so the window must be in sight: the session of the user,
+connected and unlocked. It makes the window active, and then the desktop.
 
 If a check fails, the script ends meiga.exe and the programs of its tabs, and
-keeps its folder, with the frame log.
+keeps its folder, with the frame log; on GitHub Actions, it resumes Explorer
+and gives the taskbar back its state.
 
 .PARAMETER Path
 The executable to check. Defaults to target\release\meiga.exe.
@@ -261,6 +274,34 @@ static extern int GetClassNameW(IntPtr window, System.Text.StringBuilder name, i
 [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
 static extern uint GetLongPathNameW(string path, System.Text.StringBuilder longPath, uint size);
 
+[DllImport("user32.dll")]
+public static extern IntPtr GetForegroundWindow();
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+public static extern bool SetForegroundWindow(IntPtr window);
+
+[DllImport("user32.dll")]
+public static extern IntPtr GetShellWindow();
+
+[DllImport("dwmapi.dll")]
+static extern int DwmGetWindowAttribute(IntPtr window, uint attribute, out RECT value, int size);
+
+[DllImport("user32.dll")]
+static extern IntPtr GetDC(IntPtr window);
+
+[DllImport("user32.dll")]
+static extern int ReleaseDC(IntPtr window, IntPtr dc);
+
+[DllImport("gdi32.dll")]
+static extern uint GetPixel(IntPtr dc, int x, int y);
+
+[DllImport("ntdll.dll")]
+public static extern int NtSuspendProcess(IntPtr process);
+
+[DllImport("ntdll.dll")]
+public static extern int NtResumeProcess(IntPtr process);
+
 // Posts the messages, three numbers for each one (the message, its wParam and
 // its lParam), to the window, with its thread suspended: the thread gets them
 // one after the other, before anything that Windows posts while it handles
@@ -368,6 +409,65 @@ public static int AutoHideEdges(RECT monitor)
     return edges;
 }
 
+// Whether the taskbar hides itself: ABM_GETSTATE, and ABS_AUTOHIDE.
+public static bool AutoHides()
+{
+    APPBARDATA data = new APPBARDATA();
+    data.Size = (uint)Marshal.SizeOf(typeof(APPBARDATA));
+    return (SHAppBarMessage(4, ref data).ToUInt64() & 1) != 0;
+}
+
+// Tells the window that a setting of the system changed, `action` (SPI_*),
+// as Windows does: with WM_SETTINGCHANGE sent, because it cannot be posted
+// to another process. Whether the window answered within 5 s
+// (SMTO_ABORTIFHUNG).
+public static bool SendSettingChange(IntPtr window, uint action)
+{
+    IntPtr result;
+    return SendMessageTimeoutW(window, 0x001A, new UIntPtr(action), IntPtr.Zero, 0x0002, 5000, out result) != IntPtr.Zero;
+}
+
+// Makes the taskbar hide itself, or not: ABM_SETSTATE with ABS_AUTOHIDE, or
+// with ABS_ALWAYSONTOP, which is the state of a taskbar that does not hide
+// itself since Windows 7.
+public static void SetAutoHide(bool on)
+{
+    APPBARDATA data = new APPBARDATA();
+    data.Size = (uint)Marshal.SizeOf(typeof(APPBARDATA));
+    data.Param = new IntPtr(on ? 1 : 2);
+    SHAppBarMessage(10, ref data);
+}
+
+// The rectangle of the window that the user sees on the screen: without the
+// part of its frame that only resizes it, which DWM does not draw
+// (DWMWA_EXTENDED_FRAME_BOUNDS).
+public static RECT VisibleRectOf(IntPtr window)
+{
+    RECT rect;
+    int result = DwmGetWindowAttribute(window, 9, out rect, Marshal.SizeOf(typeof(RECT)));
+    if (result != 0) throw new System.ComponentModel.Win32Exception(result);
+    return rect;
+}
+
+// The colour of a pixel of the screen, as DWM composes it, as 0xRRGGBB; or
+// -1 if the point is not on the screen.
+public static int ScreenPixel(int x, int y)
+{
+    IntPtr dc = GetDC(IntPtr.Zero);
+    if (dc == IntPtr.Zero) throw new System.ComponentModel.Win32Exception();
+    try
+    {
+        uint colour = GetPixel(dc, x, y);
+        // CLR_INVALID.
+        if (colour == 0xFFFFFFFF) return -1;
+        return (int)(((colour & 0xFF) << 16) | (colour & 0xFF00) | ((colour >> 16) & 0xFF));
+    }
+    finally
+    {
+        ReleaseDC(IntPtr.Zero, dc);
+    }
+}
+
 // The top-level window of the process with that class, or zero.
 public static IntPtr WindowOf(int process, string className)
 {
@@ -422,6 +522,10 @@ $WM_MBUTTONDOWN = 0x0207
 $WM_MBUTTONUP = 0x0208
 $MK_LBUTTON = 0x0001
 $MK_MBUTTON = 0x0010
+
+# What WM_SETTINGCHANGE says that changed, in its wParam: the work area of the
+# monitors.
+$SPI_SETWORKAREA = 0x002F
 
 # The keys.
 $VK_RETURN = 0x0D
@@ -492,8 +596,9 @@ $MF_DEFAULT = 0x1000
 
 # TOP_LEFT_CORNER of crates/meiga-win/src/window.rs: how far from the left
 # side of the window the band resizes it also to the left, in pixels at any
-# scale; and AUTOHIDE_TASKBAR, the pixels that a maximized window leaves free
-# on an edge of its monitor where the taskbar hides itself.
+# scale; and GAP of crates/meiga-win/src/taskbars.rs, the pixels that a
+# maximized window leaves free on an edge of its monitor where the taskbar
+# hides itself.
 $topLeftCorner = 19
 $autoHideGap = 2
 
@@ -1290,8 +1395,8 @@ function Assert-NothingDrawn([scriptblock]$Action, [string]$What) {
 
 # Where the client area of the window is on the screen once it is maximized:
 # the work area of its monitor, but for a few pixels on the edges where a
-# taskbar hides itself (see leave_room_for_hidden_taskbars in
-# crates/meiga-win/src/window.rs).
+# taskbar hides itself (see Hidden::leave_room in
+# crates/meiga-win/src/taskbars.rs).
 function Get-MaximizedClient {
     $info = [Meiga.Tools.TitleBarCheck+MONITORINFO]::new()
     $info.Size = 40
@@ -1316,6 +1421,115 @@ function Get-ClientOnScreen {
     $origin = Get-OnScreen (New-Point 0 0)
     $client = Get-Client
     New-Rect $origin.X $origin.Y ($origin.X + $client.Right) ($origin.Y + $client.Bottom)
+}
+
+# Makes $Target the foreground window, and waits until it is, or throws what
+# $What says. Windows lets only the process of the foreground window do it,
+# or one whose thread shares the input of the thread of that window
+# (AttachThreadInput), as this one does for a moment. It needs a message
+# queue, which PeekMessageW creates.
+function Set-Foreground([IntPtr]$Target, [string]$What) {
+    $foreground = $api::GetForegroundWindow()
+    if ($foreground -eq $Target) { return }
+    $message = [Meiga.Tools.TitleBarCheck+MSG]::new()
+    $null = $api::PeekMessageW([ref]$message, [IntPtr]::Zero, 0, 0, 0)
+    $owner = [uint32]0
+    $other = if ($foreground -ne [IntPtr]::Zero) { $api::GetWindowThreadProcessId($foreground, [ref]$owner) } else { [uint32]0 }
+    $own = $api::GetCurrentThreadId()
+    $shared = $other -ne 0 -and $other -ne $own -and $api::AttachThreadInput($own, $other, $true)
+    try {
+        $null = $api::SetForegroundWindow($Target)
+    }
+    finally {
+        if ($shared) { $null = $api::AttachThreadInput($own, $other, $false) }
+    }
+    Wait-For { $api::GetForegroundWindow() -eq $Target } { "Could not make $What the foreground window." }
+}
+
+# The colour of a pixel of the screen, as RRGGBB.
+function Get-ScreenColour([int]$X, [int]$Y) {
+    '{0:X6}' -f $api::ScreenPixel($X, $Y)
+}
+
+# How far two colours of Get-ScreenColour are: the largest difference of
+# their channels. The check takes as the same two colours that are at most
+# $sameColour apart.
+function Get-ColourDistance([string]$One, [string]$Other) {
+    $a = [Convert]::ToInt32($One, 16)
+    $b = [Convert]::ToInt32($Other, 16)
+    $largest = 0
+    foreach ($shift in 16, 8, 0) {
+        $largest = [Math]::Max($largest, [Math]::Abs((($a -shr $shift) -band 0xFF) - (($b -shr $shift) -band 0xFF)))
+    }
+    $largest
+}
+
+# How far two colours of the screen can be to be the same for the check.
+$sameColour = 8
+
+# What the screen shows of the window, at the room to drag it: its first row;
+# the bar, in the middle of the row of the tabs, where the frame of DWM goes
+# into the window on Windows 10 (see crates/meiga-win/src/dwm.rs); and the
+# bar near its bottom, below that frame.
+function Get-TopColours {
+    $visible = $api::VisibleRectOf($window)
+    $drag = Get-OnScreen (Get-DragPoint)
+    $low = Get-OnScreen (New-Point (Get-DragPoint).X ($barHeight - 3))
+    [pscustomobject]@{
+        Top = Get-ScreenColour $drag.X $visible.Top
+        Bar = Get-ScreenColour $drag.X $drag.Y
+        Low = Get-ScreenColour $low.X $low.Y
+    }
+}
+
+# Waits until DWM draws, on the screen, a border on the first row of the
+# window, which is not the bar (Get-ColourDistance), and the bar keeps its
+# colour where the frame of DWM goes into the window, as below it; or else
+# throws what $When says. The border is translucent, and of another colour
+# on each side, after what is behind it: on Windows 11, DWM draws it over the
+# window; on Windows 10 only on the frame of Windows, which meiga extends into
+# the top of the window, and paints the rest of it opaque (see
+# crates/meiga-win/src/dwm.rs), and the border is white while the window is
+# active. There meiga writes black with an alpha of 0, which the screen
+# shows as it is, black, without the frame of DWM: the border is not black.
+# Maximized, there is no border: the first row is the bar. Returns the
+# colours.
+function Wait-TopBorder([string]$When) {
+    $maximized = $api::IsZoomed($window)
+    $script:topColours = $null
+    Wait-For {
+        $script:topColours = Get-TopColours
+        $bar = Get-ColourDistance $topColours.Top $topColours.Bar
+        if ($maximized) { $bar -le $sameColour }
+        else {
+            $bar -gt $sameColour -and (Get-ColourDistance $topColours.Top '000000') -gt $sameColour -and
+            (Get-ColourDistance $topColours.Bar $topColours.Low) -le $sameColour
+        }
+    } {
+        if ($maximized) {
+            "$When, the first row of the maximized window is $($topColours.Top) on the screen, and not the bar, $($topColours.Bar)."
+        }
+        elseif ((Get-ColourDistance $topColours.Top $topColours.Bar) -le $sameColour) {
+            "$When, the first row of the window is $($topColours.Top) on the screen, the bar, and not a border that DWM draws."
+        }
+        elseif ((Get-ColourDistance $topColours.Top '000000') -le $sameColour) {
+            "$When, the first row of the window is $($topColours.Top) on the screen, the black that meiga writes there, and not a border that DWM draws: the frame of DWM does not go into the window."
+        }
+        else {
+            "$When, the bar is $($topColours.Bar) on the screen where the frame of DWM goes into the window, and not $($topColours.Low), as below it."
+        }
+    }
+    $topColours
+}
+
+# Resumes the processes of Explorer that the check suspended, if it did.
+function Resume-Explorer {
+    if ($null -eq $script:suspended) { return }
+    foreach ($explorer in $script:suspended) {
+        $status = $api::NtResumeProcess($explorer.Handle)
+        if ($status -ne 0) { Write-Host "Could not resume Explorer ($($explorer.Id)): NtResumeProcess gave 0x$('{0:X8}' -f $status)." }
+    }
+    $script:suspended = $null
 }
 
 # Waits until the window is maximized, and checks that it drew one full frame
@@ -1365,6 +1579,10 @@ $pointer = $null
 $restored = $null
 $windowMenu = [IntPtr]::Zero
 $attached = $false
+# The processes of Explorer that the check suspends, and whether it made the
+# taskbar hide itself, on GitHub Actions.
+$suspended = $null
+$autoHideSet = $false
 $passed = $false
 try {
     $process = [Diagnostics.Process]::Start($info)
@@ -1413,6 +1631,12 @@ try {
         throw "The frame of the window is $sides pixels wide, instead of left $side, top 0, right $side and bottom $low."
     }
     Write-Host "OK: the bar goes up to the top of the window, and Windows keeps its frame on the other sides: $side pixels on the left and on the right, and $low at the bottom."
+
+    # The first row of the active window, on the screen, is a border that DWM
+    # draws, and the bar keeps its colour below it.
+    Set-Foreground $window "the window of $exe"
+    $active = Wait-TopBorder 'With the window active'
+    Write-Host "OK: on the screen, the first row of the active window is a border that DWM draws, $($active.Top), and not the bar, $($active.Bar), which keeps its colour below it."
 
     # 2. What each part of the restored window is for Windows: its frame, the
     # band and its corner, the free parts of the bar, its buttons and the
@@ -1551,10 +1775,12 @@ try {
     Write-Host 'OK: Alt+Space opens the menu of the window below the bar, from the left side of the window, with the commands of a restored window enabled, Close in bold and nothing highlighted, and nothing is drawn while it is open, also when Space and Alt go up; Esc closes it, and the window is not left in the menu mode of Windows: the next key reaches the program of the tab, and draws only in the terminal.'
 
     # 7. The button to maximize the window maximizes it: then there is no
-    # band, and the top row of the bar is what is below it.
+    # band, and the top row of the bar is what is below it. Nor is there a
+    # border: the first row of the window is the bar.
     $from = Get-Mark
     Send-Caption 1
     Wait-Maximized $from 'The button to maximize the window'
+    $null = Wait-TopBorder 'Maximized by its button'
     $tabX = (Get-Middle (Get-TabRect 0)).X
     $drag = Get-DragPoint
     Assert-Hits @(
@@ -1567,13 +1793,14 @@ try {
         New-Hit $drag.X $drag.Y $HTCAPTION
         Get-CaptionHits
     ) 'On the maximized window'
-    Write-Host 'OK: the button to maximize the window maximizes it, with one full frame; then there is no band, and the top row of the bar is the caption on the free parts of the bar, the client area on the tab and on the buttons of the bar, and the buttons of the window on them.'
+    Write-Host 'OK: the button to maximize the window maximizes it, with one full frame; then there is no band, and the top row of the bar is the caption on the free parts of the bar, the client area on the tab and on the buttons of the bar, and the buttons of the window on them; nor is there a border: the first row of the window is the bar.'
 
-    # 8. The same button restores the window.
+    # 8. The same button restores the window, with the top border.
     $from = Get-Mark
     Send-Caption 1
     Wait-Restored $from 'The button to restore the window'
-    Write-Host 'OK: the same button restores the window where it was, with one full frame.'
+    $null = Wait-TopBorder 'Restored by its button'
+    Write-Host 'OK: the same button restores the window where it was, with one full frame, and with the top border that DWM draws.'
 
     # 9. A double click on the free part of the bar maximizes the window, and
     # another one restores it.
@@ -1716,7 +1943,99 @@ try {
     Move-Pointer
     Write-Host 'OK: the button to minimize the window minimizes it, and nothing is drawn while it is minimized, also when it loses and gets the focus; restored, it is where it was, and it is painted whole.'
 
-    # 14. The button to close the window ends meiga, and the programs of its
+    # 14. While another window is active, the desktop, the first row of the
+    # window is still a border that DWM draws.
+    Set-Foreground ($api::GetShellWindow()) 'the desktop'
+    $inactive = Wait-TopBorder 'With the window inactive'
+    Write-Host "OK: on the screen, the first row of the inactive window is a border that DWM draws, $($inactive.Top), and not the bar, $($inactive.Bar), which keeps its colour below it; while the window was active, the border was $($active.Top)."
+
+    # 15. On GitHub Actions only, where the check can make the taskbar hide
+    # itself and suspend Explorer, which it does not do to someone who works
+    # at the computer. Maximized while the taskbar hides itself, the window
+    # leaves it a few pixels on its edge, where the pointer shows it. meiga
+    # asks where the taskbars hide themselves on a thread of its own (see
+    # crates/meiga-win/src/taskbars.rs), when Windows tells that the work
+    # area changed, among others: so the window maximizes also while
+    # Explorer does not answer, as when it is busy, and meiga asks it again.
+    if ($env:GITHUB_ACTIONS -eq 'true') {
+        if (-not $api::AutoHides()) {
+            $api::SetAutoHide($true)
+            $autoHideSet = $true
+            Wait-For { $api::AutoHides() } { 'The taskbar did not hide itself.' }
+        }
+        $expected = Get-MaximizedClient
+        $info = [Meiga.Tools.TitleBarCheck+MONITORINFO]::new()
+        $info.Size = 40
+        $null = $api::GetMonitorInfoW($api::MonitorFromWindow($window, 2), [ref]$info)
+        if ($expected.Bottom -eq $info.Work.Bottom -and $expected.Top -eq $info.Work.Top -and
+            $expected.Left -eq $info.Work.Left -and $expected.Right -eq $info.Work.Right) {
+            throw 'The taskbar hides itself, but on no edge of the monitor of the window.'
+        }
+        # Windows tells meiga that the work area changed, and meiga asks;
+        # the answer comes at once while Explorer answers.
+        Start-Sleep -Milliseconds 500
+        Wait-Quiet 400
+        $from = Get-Mark
+        Send-Caption 1
+        Wait-Maximized $from 'With the taskbar hiding itself, the button to maximize the window'
+        $from = Get-Mark
+        Send-Caption 1
+        Wait-Restored $from 'With the taskbar hiding itself, the button to restore the window'
+
+        $explorers = @(Get-Process explorer -ErrorAction SilentlyContinue)
+        if ($explorers.Count -eq 0) {
+            throw 'Explorer is not running: the check cannot suspend it.'
+        }
+        $suspended = [Collections.Generic.List[object]]::new()
+        try {
+            foreach ($explorer in $explorers) {
+                $status = $api::NtSuspendProcess($explorer.Handle)
+                if ($status -ne 0) {
+                    throw "Could not suspend Explorer ($($explorer.Id)): NtSuspendProcess gave 0x$('{0:X8}' -f $status)."
+                }
+                $suspended.Add($explorer)
+            }
+            # As when the work area changes: meiga asks again, and its thread
+            # waits for Explorer, while the window answers at once.
+            if (-not $api::SendSettingChange($window, $SPI_SETWORKAREA)) {
+                throw 'With Explorer suspended, the window did not answer WM_SETTINGCHANGE within 5 s.'
+            }
+            $from = Get-Mark
+            $clock = [Diagnostics.Stopwatch]::StartNew()
+            Send-Caption 1
+            Wait-For { $api::IsZoomed($window) -and @(Get-Frames $from | Where-Object { Test-Full $_ }).Count -gt 0 } {
+                'With Explorer suspended, the button to maximize the window did not maximize it with a full frame.'
+            }
+            $took = $clock.ElapsedMilliseconds
+            # Windows Server 2022, as Windows 10, can itself wait about 2 s
+            # to maximize a window while Explorer is suspended, also with the
+            # window in the foreground: Notepad too, in the probes of
+            # subphase 8.6; Windows Server 2025 does not. The limit is twice
+            # that: before the thread of the taskbars, the window did not
+            # maximize on Windows Server 2022 until Explorer was resumed.
+            if ($took -gt 4000) {
+                throw "With Explorer suspended, the button to maximize the window took $took ms to maximize it with a full frame, instead of less than 4000."
+            }
+            Assert-OneFull $from 'With Explorer suspended, the button to maximize the window'
+            Update-Bar
+            $actual = Get-ClientOnScreen
+            if (-not (Test-Same $actual $expected)) {
+                throw "With Explorer suspended, the button to maximize the window maximized it, and its client area is $(Show-Rect $actual) on the screen instead of $(Show-Rect $expected)."
+            }
+        }
+        finally {
+            Resume-Explorer
+        }
+        $from = Get-Mark
+        Send-Caption 1
+        Wait-Restored $from 'Once Explorer was resumed, the button to restore the window'
+        Write-Host "OK: maximized while the taskbar hides itself, the window leaves it $autoHideGap pixels on its edge, and the window maximizes in $took ms, with one full frame, while Explorer is suspended and meiga asks it again."
+    }
+    else {
+        Write-Host 'Not checked here, only on GitHub Actions: that the maximized window leaves a few pixels to the taskbar that hides itself, and that the window maximizes while Explorer does not answer. The check would make the taskbar hide itself and suspend Explorer.'
+    }
+
+    # 16. The button to close the window ends meiga, and the programs of its
     # tabs.
     $shells = @(Get-Shells)
     $tabConsoles = @(Get-Consoles)
@@ -1735,6 +2054,12 @@ try {
     $passed = $true
 }
 finally {
+    # If a check failed while Explorer was suspended; and the taskbar as it
+    # was.
+    Resume-Explorer
+    if ($autoHideSet) {
+        $api::SetAutoHide($false)
+    }
     # If a check failed while the input was shared with the thread of the
     # window, with no key down.
     Split-Input

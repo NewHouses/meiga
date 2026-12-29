@@ -175,6 +175,11 @@ jobs:
       - name: Check the links of the output and the dialogs of the programs of the console
         run: ./tools/check-links.ps1
 
+      # It locks and disconnects the session, which the runner connects again
+      # at once: the last of the checks with a window.
+      - name: Check that nothing is drawn while the window cannot be seen
+        run: ./tools/check-away.ps1
+
       - name: Check the start-up measurement
         run: ./tools/perf/measure-startup.ps1 -Runs 3 -Warmup 1
 
@@ -227,6 +232,139 @@ jobs:
           archive: false
           if-no-files-found: error
           retention-days: 30
+
+  windows-10:
+    name: Windows 10 (Windows Server 2022)
+    # The DWM and the ConPTY of Windows 10, whose build 20348 the runners of
+    # Windows Server 2022 have (subphase 8.6): the top border of the window,
+    # which meiga draws there with the frame of DWM, what it draws while the
+    # window cannot be seen, and the sessions of the ConPTY of Windows, which
+    # does not write ESC [ ? 9001 h. Without the package, meiga runs with the
+    # ConPTY of Windows.
+    if: github.event_name != 'schedule'
+    runs-on: windows-2022
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        run: |
+          rustup toolchain install
+          rustc --version
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-bin: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Download the ConPTY for the tests
+        run: ./tools/fetch-conpty.ps1
+
+      - name: Test the sessions of the ConPTY
+        run: cargo test -p meiga-win --test conpty --locked
+
+      - name: Build
+        run: cargo build --release --locked
+
+      - name: Check the title bar
+        run: ./tools/check-titlebar.ps1
+
+      - name: Check that nothing is drawn while the window cannot be seen
+        run: ./tools/check-away.ps1
+
+  scale:
+    name: Checks with a window at 175 % (Windows)
+    # The checks with a window of the first job, at the largest scale that
+    # Windows allows on a screen of 1920 × 1080, 175 % (subphase 8.6): the
+    # runners have one of 1024 × 768, at 100 %. Each check runs in a process
+    # of its own, and the step goes on after one that fails, to show all the
+    # ones that fail.
+    if: github.event_name != 'schedule'
+    runs-on: windows-2025
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        run: |
+          rustup toolchain install
+          rustc --version
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-bin: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Build, with the ConPTY next to meiga.exe
+        run: |
+          cargo build --release --locked
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tools/fetch-conpty.ps1 -Destination (Resolve-Path target/release).Path
+
+      - name: Put the screen at 1920 × 1080 and 175 %
+        run: ./tools/set-display.ps1 -Width 1920 -Height 1080 -Percent 175
+
+      - name: Run the checks with a window
+        run: |
+          $checks = @(
+            'check-window.ps1'
+            'check-present.ps1'
+            'check-keyboard.ps1 -Layout Spanish'
+            'check-keyboard.ps1 -Layout US'
+            'check-mouse.ps1'
+            'check-resize.ps1'
+            'check-tabs.ps1'
+            'check-tabbar.ps1'
+            'check-menu.ps1'
+            'check-rename.ps1'
+            'check-profiles.ps1'
+            'check-shell.ps1'
+            'check-state.ps1'
+            'check-shortcuts.ps1'
+            'check-exit.ps1'
+            'check-manytabs.ps1'
+            'check-titlebar.ps1'
+            'check-explorer.ps1'
+            'check-groups.ps1'
+            'check-groupmenu.ps1'
+            'check-tabdrag.ps1'
+            'check-groupdrag.ps1'
+            'check-session.ps1'
+            'check-restore.ps1'
+            'check-recovery.ps1'
+            'check-emoji.ps1'
+            'check-boxes.ps1'
+            'check-theme.ps1'
+            'check-config.ps1'
+            'check-links.ps1'
+            'check-away.ps1'
+          )
+          $failed = [Collections.Generic.List[string]]::new()
+          foreach ($check in $checks) {
+            $words = $check -split ' '
+            Write-Host "::group::$check"
+            & pwsh -NoProfile -File (Join-Path tools $words[0]) @($words | Select-Object -Skip 1)
+            $code = $LASTEXITCODE
+            Write-Host '::endgroup::'
+            if ($code -ne 0) {
+              $failed.Add($check)
+              Write-Host "::error::$check ended with exit code $code."
+            }
+          }
+          if ($failed.Count -gt 0) {
+            throw "$($failed.Count) of the $($checks.Count) checks with a window failed at 175 %: $($failed -join ', ')."
+          }
+          Write-Host "OK: the $($checks.Count) checks with a window pass at 175 %."
 
   coverage:
     name: Coverage (Windows)

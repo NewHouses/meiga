@@ -84,9 +84,12 @@ const READ_SIZE: u32 = 64 * 1024;
 
 /// What ConPTY writes as the first program connects to the pseudoconsole: it
 /// starts to talk to the terminal then, and turns the win32-input-mode on,
-/// the bundled ConPTY and the one of Windows alike. It does so while it
-/// handles the connection, a moment before it answers the program. It is
-/// the only sign that the program connects.
+/// the bundled ConPTY and the one of Windows since Windows 11. It does so
+/// while it handles the connection, a moment before it answers the program.
+/// It is the only sign that the program connects to the bundled ConPTY. The
+/// one of Windows 10 and of Windows Server 2022 never writes it, but writes
+/// nothing until the program connects: then its first output is the sign
+/// (subphase 8.6).
 const CONNECTED: &[u8] = b"\x1b[?9001h";
 
 /// How long the writer waits, at most, for the program of a session that is
@@ -97,8 +100,8 @@ const CONNECTED: &[u8] = b"\x1b[?9001h";
 const CONNECT_TIMEOUT_MS: u32 = 1_000;
 
 /// How many bytes of the output the reader looks through for [`CONNECTED`],
-/// which ConPTY writes among its first ones. A ConPTY that does not write
-/// it costs the reader no more than this, and each close of a session
+/// which ConPTY writes among its first ones. A bundled ConPTY that does not
+/// write it costs the reader no more than this, and each close of a session
 /// [`CONNECT_TIMEOUT_MS`].
 const CONNECT_SCAN: usize = 1024;
 
@@ -1024,6 +1027,9 @@ struct State {
     /// The writer started the program in the folder of its command, because
     /// it could not start it in the preferred one.
     fell_back: bool,
+    /// The pseudoconsole is of the ConPTY of Windows, whose first output
+    /// tells that the program connects ([`CONNECTED`]).
+    system: bool,
 }
 
 /// A pseudoconsole, closed when it is dropped.
@@ -1155,6 +1161,7 @@ fn create(shared: &Shared, creation: Creation) -> Option<&Process> {
             let _ = unsafe { (console.resize)(console.handle, state.size) };
         }
         state.console = Some(console);
+        state.system = matches!(conpty.source, Source::System);
         // Closed while the pseudoconsole was created: the program does not
         // start, and the writer closes the pseudoconsole, which has no
         // program yet.
@@ -1292,8 +1299,9 @@ fn write_all(pipe: &OwnedHandle, mut bytes: &[u8]) -> bool {
     true
 }
 
-/// Looks for [`CONNECTED`] among the first [`CONNECT_SCAN`] bytes of the
-/// output of a session, also when it comes split across reads.
+/// Looks for the sign that the program connects: [`CONNECTED`] among the
+/// first [`CONNECT_SCAN`] bytes of the output of a session, also when it
+/// comes split across reads, or the first output of the ConPTY of Windows.
 #[derive(Default)]
 struct ConnectionWatch {
     /// How many of the last bytes of the output are the first ones of
@@ -1301,17 +1309,22 @@ struct ConnectionWatch {
     matched: usize,
     /// How many bytes of the output it has looked at.
     seen: usize,
-    /// Whether it has stopped looking: it found [`CONNECTED`], or the
-    /// output went past [`CONNECT_SCAN`] without it.
+    /// Whether it has stopped looking: it found the sign, or the output went
+    /// past [`CONNECT_SCAN`] without it.
     done: bool,
 }
 
 impl ConnectionWatch {
-    /// Whether `bytes`, the next ones of the output, complete
-    /// [`CONNECTED`]: once at most.
-    fn completed_by(&mut self, bytes: &[u8]) -> bool {
+    /// Whether `bytes`, the next ones of the output, tell that the program
+    /// connects, once at most: they complete [`CONNECTED`] or, from the
+    /// ConPTY of Windows (`system`), they are its first ones.
+    fn completed_by(&mut self, bytes: &[u8], system: bool) -> bool {
         if self.done {
             return false;
+        }
+        if system && !bytes.is_empty() {
+            self.done = true;
+            return true;
         }
         for &byte in bytes {
             if self.seen == CONNECT_SCAN {
@@ -1358,6 +1371,9 @@ fn read_output<O: Output>(pipe: OwnedHandle, shared: Arc<Shared>, mut output: O)
     let input = Input { shared };
     let mut buffer = vec![0; READ_SIZE as usize];
     let mut connection = ConnectionWatch::default();
+    // Whether the pseudoconsole is of the ConPTY of Windows: the writer
+    // notes it as it creates it, before there is any output.
+    let mut system = None;
     loop {
         let mut read = 0;
         // SAFETY: the buffer has READ_SIZE bytes, and the pipe is
@@ -1384,7 +1400,8 @@ fn read_output<O: Output>(pipe: OwnedHandle, shared: Arc<Shared>, mut output: O)
             output.received(bytes, &input);
             // After `output` has them: a session closed meanwhile ends its
             // programs after its output has seen the program connect.
-            if connection.completed_by(bytes) {
+            let system = *system.get_or_insert_with(|| input.shared.lock().system);
+            if connection.completed_by(bytes, system) {
                 input.shared.note_connection();
             }
         }
@@ -2557,7 +2574,7 @@ mod tests {
             for second in first..=output.len() {
                 let mut watch = ConnectionWatch::default();
                 let completed = [&output[..first], &output[first..second], &output[second..]]
-                    .map(|read| watch.completed_by(read));
+                    .map(|read| watch.completed_by(read, false));
                 // Only the read with the last byte of CONNECTED completes it.
                 let expected = [end <= first, first < end && end <= second, second < end];
                 assert_eq!(completed, expected, "reads split at {first} and {second}");
@@ -2567,7 +2584,7 @@ mod tests {
 
     #[test]
     fn a_byte_that_breaks_the_connection_can_only_start_it_again() {
-        let completes = |output: &[u8]| ConnectionWatch::default().completed_by(output);
+        let completes = |output: &[u8]| ConnectionWatch::default().completed_by(output, false);
         // An ESC starts it again.
         assert!(completes(b"\x1b[?90\x1b[?9001h"));
         assert!(completes(b"\x1b\x1b[?9001h"));
@@ -2583,9 +2600,22 @@ mod tests {
     #[test]
     fn the_connection_is_seen_once() {
         let mut watch = ConnectionWatch::default();
-        assert!(watch.completed_by(PREAMBLE));
-        assert!(!watch.completed_by(CONNECTED));
-        assert!(!watch.completed_by(PREAMBLE));
+        assert!(watch.completed_by(PREAMBLE, false));
+        assert!(!watch.completed_by(CONNECTED, false));
+        assert!(!watch.completed_by(PREAMBLE, false));
+    }
+
+    #[test]
+    fn the_first_output_of_the_conpty_of_windows_is_the_connection() {
+        // As the one of Windows Server 2022 writes it, without CONNECTED.
+        let mut watch = ConnectionWatch::default();
+        assert!(!watch.completed_by(b"", true));
+        assert!(watch.completed_by(b"\x1b[2J\x1b[m\x1b[H", true));
+        assert!(!watch.completed_by(CONNECTED, true));
+        // Once the bundled one has written other bytes, only CONNECTED is.
+        let mut watch = ConnectionWatch::default();
+        assert!(!watch.completed_by(b"\x1b[1t", false));
+        assert!(watch.completed_by(CONNECTED, false));
     }
 
     #[test]
@@ -2596,7 +2626,7 @@ mod tests {
             let (first, second) = output.split_at(blanks / 2);
             let mut watch = ConnectionWatch::default();
             [first, second]
-                .map(|read| watch.completed_by(read))
+                .map(|read| watch.completed_by(read, false))
                 .contains(&true)
         };
         assert!(seen_after(0));
@@ -2604,8 +2634,8 @@ mod tests {
         assert!(!seen_after(CONNECT_SCAN - CONNECTED.len() + 1));
         // Once it stops looking, it does not look again.
         let mut watch = ConnectionWatch::default();
-        assert!(!watch.completed_by(&[b' '; CONNECT_SCAN]));
-        assert!(!watch.completed_by(CONNECTED));
+        assert!(!watch.completed_by(&[b' '; CONNECT_SCAN], false));
+        assert!(!watch.completed_by(CONNECTED, false));
     }
 
     #[test]

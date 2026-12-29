@@ -43,10 +43,11 @@ pub trait Scene {
         None
     }
 
-    /// While the window is minimized nothing is drawn, and the scene is not
-    /// brought up to date: does at `now` only what cannot wait until the
-    /// window is restored, such as answering the program, or giving `window`
-    /// its title. Returns when it has to do it again, if it has to.
+    /// While the window is minimized, or cannot be seen (subphase 8.6),
+    /// nothing is drawn, and the scene is not brought up to date: does at
+    /// `now` only what cannot wait until the user sees it again, such as
+    /// answering the program, or giving `window` its title. Returns when it
+    /// has to do it again, if it has to.
     fn update_hidden(&mut self, window: &Window, now: Instant) -> Option<Instant> {
         let _ = (window, now);
         None
@@ -76,7 +77,12 @@ pub struct Frames {
     changed: bool,
     /// When the scene has to be brought up to date again, as it asked.
     due: Option<Instant>,
+    /// The window is minimized: nothing is drawn (ADR 0009).
     minimized: bool,
+    /// The window cannot be seen, although it is not minimized: it is on
+    /// another virtual desktop, or the session is locked or disconnected
+    /// (subphase 8.6). Nothing is drawn either.
+    unseen: bool,
     /// Whether the user is moving or resizing the window.
     live_resize: bool,
     /// With `--marks`, the areas that the last frame presented, which have
@@ -101,6 +107,7 @@ impl Frames {
             changed: false,
             due: None,
             minimized: false,
+            unseen: false,
             live_resize: false,
             marks: marks.then(Vec::new),
             trace,
@@ -114,6 +121,12 @@ impl Frames {
 
     pub fn size(&self) -> Size {
         self.surface.size()
+    }
+
+    /// Whether nothing is drawn: the window is minimized, or it cannot be
+    /// seen.
+    const fn is_hidden(&self) -> bool {
+        self.minimized || self.unseen
     }
 
     /// `area` of the scene changed: the next frame draws it.
@@ -133,8 +146,8 @@ impl Frames {
 
     /// Draws what changed, now or with the frame timer, as the pacer says.
     pub fn request(&mut self, window: &Window, scene: &mut dyn Scene) -> Result<(), HandlerError> {
-        if self.minimized {
-            return self.hidden(window, scene);
+        if self.is_hidden() {
+            return self.while_hidden(window, scene);
         }
         if self.damage.is_empty() && !self.changed {
             return self.wait_for_scene(window);
@@ -148,7 +161,7 @@ impl Frames {
 
     /// The frame timer is due: draws what changed or, if no frame was
     /// waiting, the scene asked for this moment, which is a change like any
-    /// other. While the window is minimized, the scene does what cannot wait.
+    /// other. While nothing is drawn, the scene does what cannot wait.
     pub fn timer(&mut self, window: &Window, scene: &mut dyn Scene) -> Result<(), HandlerError> {
         if self.pacer.is_scheduled() {
             return self.draw(window, scene, Cause::Timer);
@@ -162,7 +175,7 @@ impl Frames {
     /// time, and for a new scale, whose frame comes after the new size of the
     /// window.
     pub fn schedule(&mut self, window: &Window) -> Result<(), HandlerError> {
-        if self.minimized {
+        if self.is_hidden() {
             return Ok(());
         }
         let delay = match self.pacer.request(Instant::now(), interval()) {
@@ -176,16 +189,16 @@ impl Frames {
     /// The scene has to be brought up to date at `due`, too, as it would have
     /// asked if it had been brought up to date now: the frame timer comes
     /// then, if no frame comes before. No frame now: it would count for the
-    /// pacer, and the next change would wait for the interval. While the
-    /// window is minimized, the scene does what cannot wait, and asks.
+    /// pacer, and the next change would wait for the interval. While nothing
+    /// is drawn, the scene does what cannot wait, and asks.
     pub fn wake_at(
         &mut self,
         window: &Window,
         due: Instant,
         scene: &mut dyn Scene,
     ) -> Result<(), HandlerError> {
-        if self.minimized {
-            return self.hidden(window, scene);
+        if self.is_hidden() {
+            return self.while_hidden(window, scene);
         }
         self.due = Some(self.due.map_or(due, |current| current.min(due)));
         self.wait_for_scene(window)
@@ -203,10 +216,8 @@ impl Frames {
             // Nothing is drawn while the window is minimized: the changes
             // wait in `damage`, and in the scene, which is not brought up to
             // date until the window is restored, except for what cannot wait.
-            window.stop_frame_timer();
-            self.pacer.cancel();
             self.minimized = true;
-            return self.hidden(window, scene);
+            return self.hide(window, scene);
         }
         let restored = mem::take(&mut self.minimized);
         if size == self.surface.size() && !restored {
@@ -220,26 +231,75 @@ impl Frames {
             Fit::Exact
         };
         self.surface.resize(size, fit)?;
-        self.compose_all(window, scene)?;
+        if self.unseen {
+            // As a new connection of the Remote Desktop can give, before the
+            // session is unlocked: the whole window is composed when the user
+            // can see it.
+            return Ok(());
+        }
         if restored {
-            // The whole window is painted again from the framebuffer, which
-            // is up to date: there is nothing else to present. Windows
-            // already asks for that paint after a restore; asking again costs
-            // nothing, and meiga does not depend on it.
-            self.damage.clear();
-            if let Some(marks) = &mut self.marks {
-                marks.clear();
-            }
-            window.invalidate(None);
-            // The frame timer may still be set for what the scene had to do
-            // while the window was minimized: now it is for the frames.
-            window.stop_frame_timer();
-            self.wait_for_scene(window)
+            self.reveal(window, scene)
         } else {
+            self.compose_all(window, scene)?;
             // Windows asks to paint (WM_PAINT) the parts of the window that
             // are new. The changes in the rest still have to be presented.
             self.request(window, scene)
         }
+    }
+
+    /// The user can no longer see the window, although it is not minimized,
+    /// or can again (`unseen`): it went to another virtual desktop, or the
+    /// session was locked or disconnected (subphase 8.6). Meanwhile nothing
+    /// is drawn, as while the window is minimized; then the whole window is
+    /// composed and painted once, as when it is restored.
+    pub fn set_unseen(
+        &mut self,
+        window: &Window,
+        unseen: bool,
+        scene: &mut dyn Scene,
+    ) -> Result<(), HandlerError> {
+        if unseen == self.unseen {
+            return Ok(());
+        }
+        let hidden = self.is_hidden();
+        self.unseen = unseen;
+        if unseen {
+            return if hidden {
+                Ok(())
+            } else {
+                self.hide(window, scene)
+            };
+        }
+        if self.minimized {
+            return Ok(());
+        }
+        self.reveal(window, scene)
+    }
+
+    /// Nothing is drawn from now on: the frame that was waiting does not
+    /// come, and the scene does what cannot wait.
+    fn hide(&mut self, window: &Window, scene: &mut dyn Scene) -> Result<(), HandlerError> {
+        window.stop_frame_timer();
+        self.pacer.cancel();
+        self.while_hidden(window, scene)
+    }
+
+    /// The user sees the window again: the whole framebuffer is composed
+    /// with the scene up to date, and the whole window painted from it.
+    fn reveal(&mut self, window: &Window, scene: &mut dyn Scene) -> Result<(), HandlerError> {
+        self.compose_all(window, scene)?;
+        // There is nothing else to present. Windows already asks for that
+        // paint after a restore; asking again costs nothing, and meiga does
+        // not depend on it.
+        self.damage.clear();
+        if let Some(marks) = &mut self.marks {
+            marks.clear();
+        }
+        window.invalidate(None);
+        // The frame timer may still be set for what the scene had to do
+        // while nothing was drawn: now it is for the frames.
+        window.stop_frame_timer();
+        self.wait_for_scene(window)
     }
 
     pub fn size_move_started(&mut self) {
@@ -254,7 +314,7 @@ impl Frames {
         scene: &mut dyn Scene,
     ) -> Result<(), HandlerError> {
         self.live_resize = false;
-        if self.surface.resize(self.surface.size(), Fit::Exact)? {
+        if self.surface.resize(self.surface.size(), Fit::Exact)? && !self.is_hidden() {
             // New memory, without the pixels: compose it again. The window
             // already shows the same thing, except what changed in the scene
             // meanwhile, which the next frame presents.
@@ -297,7 +357,7 @@ impl Frames {
     ) -> Result<(), HandlerError> {
         // The frame can come before its timer, when the timer is late.
         window.stop_frame_timer();
-        if self.minimized {
+        if self.is_hidden() {
             self.pacer.cancel();
             return Ok(());
         }
@@ -316,6 +376,7 @@ impl Frames {
         for &area in self.damage.rects() {
             scene.draw(&mut canvas.clipped(area));
         }
+        cover_frame(&mut canvas, window.frame_rows(), self.damage.rects());
         let composed = Instant::now();
 
         let handle = window.handle();
@@ -380,10 +441,10 @@ impl Frames {
         self.due = due_after(due, now, renewed, text::clusters_full());
     }
 
-    /// While the window is minimized, does what cannot wait in the scene,
-    /// and keeps the frame timer only for the next time that it has to,
-    /// without drawing anything.
-    fn hidden(&mut self, window: &Window, scene: &mut dyn Scene) -> Result<(), HandlerError> {
+    /// While nothing is drawn, does what cannot wait in the scene, and keeps
+    /// the frame timer only for the next time that it has to, without
+    /// drawing anything.
+    fn while_hidden(&mut self, window: &Window, scene: &mut dyn Scene) -> Result<(), HandlerError> {
         let now = Instant::now();
         match scene.update_hidden(window, now) {
             Some(due) => Ok(window.start_frame_timer(due.saturating_duration_since(now))?),
@@ -397,7 +458,7 @@ impl Frames {
     /// If no frame is waiting, starts the frame timer for the moment that
     /// the scene asked for, if it asked for one.
     fn wait_for_scene(&mut self, window: &Window) -> Result<(), HandlerError> {
-        if self.minimized || self.pacer.is_scheduled() {
+        if self.is_hidden() || self.pacer.is_scheduled() {
             return Ok(());
         }
         match self.due {
@@ -413,9 +474,11 @@ impl Frames {
     fn compose_all(&mut self, window: &Window, scene: &mut dyn Scene) -> Result<(), HandlerError> {
         let start = Instant::now();
         self.update(window, scene, start);
-        scene.draw(&mut self.surface.canvas());
-        let compose = start.elapsed();
         let size = self.surface.size();
+        let mut canvas = self.surface.canvas();
+        scene.draw(&mut canvas);
+        cover_frame(&mut canvas, window.frame_rows(), &[Rect::from_size(size)]);
+        let compose = start.elapsed();
         log(
             &mut self.trace,
             &Record {
@@ -480,6 +543,26 @@ fn erase(surface: &Surface, window: HWND, marks: &[Rect]) -> Result<(), meiga_re
     Ok(())
 }
 
+/// Where the frame of DWM covers the first `rows` rows of the window, on
+/// Windows 10 (`Window::frame_rows`), the pixels of `areas`, just composed,
+/// let DWM draw the top border of the window on the first row, which is
+/// transparent, black with an alpha of 0, and show the others, which are
+/// opaque (subphase 8.6).
+fn cover_frame(canvas: &mut Canvas<'_>, rows: u32, areas: &[Rect]) {
+    let Ok(rows) = i32::try_from(rows) else {
+        return;
+    };
+    if rows == 0 {
+        return;
+    }
+    let width = i32::try_from(canvas.size().width).unwrap_or(i32::MAX);
+    for &area in areas {
+        let mut canvas = canvas.clipped(area);
+        canvas.fill(Rect::new(0, 0, width, 1), Rgb::new(0, 0, 0));
+        canvas.opaque(Rect::new(0, 1, width, rows));
+    }
+}
+
 /// Writes `record` in the frame log, if there is one.
 fn log(trace: &mut Option<Trace>, record: &Record<'_>) -> Result<(), HandlerError> {
     if let Some(trace) = trace {
@@ -524,5 +607,24 @@ mod tests {
         }
         assert_eq!(max_fps_of(0), MaxFps::Auto);
         assert_eq!(max_fps_of(45), MaxFps::Auto);
+    }
+
+    #[test]
+    fn under_the_frame_of_dwm_the_first_row_is_transparent_and_the_rest_opaque() {
+        let colour = Rgb::new(0x12, 0x34, 0x56);
+        let value = 0x0012_3456;
+        let mut pixels = [0; 4 * 5];
+        let mut canvas = Canvas::new(&mut pixels, Size::new(4, 5), 4).unwrap();
+        canvas.fill(Rect::new(0, 0, 4, 5), colour);
+        // Only the areas that were composed, inside the rows of the frame.
+        cover_frame(&mut canvas, 3, &[Rect::new(0, 0, 2, 5)]);
+        assert_eq!(canvas.get(0, 0), Some(0));
+        assert_eq!(canvas.get(1, 1), Some(0xFF00_0000 | value));
+        assert_eq!(canvas.get(1, 2), Some(0xFF00_0000 | value));
+        assert_eq!(canvas.get(1, 3), Some(value));
+        assert_eq!(canvas.get(2, 0), Some(value));
+        // Without the frame, nothing.
+        cover_frame(&mut canvas, 0, &[Rect::new(0, 0, 4, 5)]);
+        assert_eq!(canvas.get(3, 0), Some(value));
     }
 }

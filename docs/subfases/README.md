@@ -67,6 +67,7 @@ O diario do proxecto. meiga avanza en fases pequenas, e cada fase divídese en *
 | 8.3 | Tema e aparencia | [PR #70](https://github.com/NewHouses/meiga/pull/70) | [8.3-tema.md](8.3-tema.md) |
 | 8.4 | Configuración completa | [PR #73](https://github.com/NewHouses/meiga/pull/73) | [8.4-configuracion.md](8.4-configuracion.md) |
 | 8.5 | Hyperlinks e diálogos | [PR #75](https://github.com/NewHouses/meiga/pull/75) | [8.5-ligazons.md](8.5-ligazons.md) |
+| 8.6 | Robustez do contorno | [PR #76](https://github.com/NewHouses/meiga/pull/76) | [8.6-contorno.md](8.6-contorno.md) |
 
 ## Mantemento
 

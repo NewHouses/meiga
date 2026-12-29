@@ -2318,9 +2318,14 @@ fn the_cursor_is_at_the_start_of_an_empty_row_also_with_the_view_up() {
 /// A terminal of 10 × 3 with the lines 1 to 10: 7 of them in the history.
 fn ten_lines() -> Terminal {
     let mut terminal = Terminal::new(GridSize::new(10, 3));
-    let lines: Vec<String> = (1..=10).map(|line| line.to_string()).collect();
-    terminal.feed(lines.join("\r\n").as_bytes());
+    terminal.feed(ten_lines_text().as_bytes());
     terminal
+}
+
+/// The lines 1 to 10.
+fn ten_lines_text() -> String {
+    let lines: Vec<String> = (1..=10).map(|line| line.to_string()).collect();
+    lines.join("\r\n")
 }
 
 #[test]
@@ -2472,6 +2477,123 @@ fn a_resize_keeps_the_view_inside_the_history() {
     terminal.scroll(Scroll::Bottom);
     terminal.resize(GridSize::new(10, 2));
     assert_eq!(terminal.history().offset, 0);
+}
+
+#[test]
+fn the_history_keeps_as_many_lines_as_it_is_given() {
+    // Fewer: the oldest ones go, and the view stays inside the history.
+    let mut terminal = ten_lines();
+    terminal.scroll(Scroll::Top);
+    terminal.set_history_size(4);
+    assert_eq!(terminal.history(), History { rows: 4, offset: 4 });
+    assert_eq!(texts(&mut terminal), ["4", "5", "6"]);
+    terminal.scroll(Scroll::Bottom);
+    terminal.feed(b"\r\n11\r\n12");
+    assert_eq!(terminal.history().rows, 4);
+    // More: the next lines stay too.
+    terminal.set_history_size(6);
+    terminal.feed(b"\r\n13");
+    assert_eq!(terminal.history().rows, 5);
+    // None: only the screen.
+    terminal.set_history_size(0);
+    assert_eq!(terminal.history(), History { rows: 0, offset: 0 });
+    terminal.feed(b"\r\n14");
+    assert_eq!(texts(&mut terminal), ["12", "13", "14"]);
+    assert_eq!(terminal.history().rows, 0);
+
+    // The selection, which can be on the lines that go, goes with fewer
+    // lines, and stays with more.
+    let mut terminal = ten_lines();
+    terminal.set_history_size(8);
+    terminal.select(SelectionKind::Cells, GridPoint::new(0, 0), Side::Left);
+    terminal.select_to(GridPoint::new(0, 1), Side::Right);
+    terminal.set_history_size(9);
+    assert!(terminal.has_selection());
+    terminal.set_history_size(8);
+    assert!(!terminal.has_selection());
+
+    // On the alternate screen, the primary one gets it, also when a resize
+    // set it aside, and after a reset there.
+    for resize in [false, true] {
+        let mut terminal = ten_lines();
+        terminal.feed(b"\x1b[?1049h");
+        if resize {
+            terminal.resize(GridSize::new(10, 4));
+        }
+        terminal.set_history_size(2);
+        terminal.feed(b"\x1b[?1049l");
+        assert_eq!(terminal.history().rows, 2, "resize {resize}");
+    }
+    let mut terminal = Terminal::new(GridSize::new(10, 3));
+    terminal.set_history_size(2);
+    terminal.feed(b"\x1b[?1049h");
+    terminal.resize(GridSize::new(10, 4));
+    terminal.feed(b"\x1bc");
+    terminal.feed(ten_lines_text().as_bytes());
+    assert_eq!(terminal.history().rows, 2);
+}
+
+#[test]
+fn erasing_a_blank_screen_without_history_moves_nothing_to_it() {
+    // As in ConPTY and Windows Terminal: the ConPTY of Windows erases the
+    // screen at the start of each tab (subphase 8.6).
+    let mut terminal = Terminal::new(GridSize::new(10, 3));
+    terminal.feed(b"\x1b[2J");
+    assert_eq!(terminal.history().rows, 0);
+    // With a colour, the screen takes it, as before.
+    terminal.feed(b"\x1b[44m\x1b[2J\x1b[m");
+    assert_eq!(terminal.history().rows, 0);
+    assert_eq!(copy(&mut terminal).row(2)[9].bg, Color::Indexed(4));
+
+    // A screen with something moves its rows, up to the last one with
+    // something, as before; and a blank one after it, nothing more.
+    let mut terminal = Terminal::new(GridSize::new(10, 3));
+    terminal.feed(b"a\r\nb\x1b[2J");
+    assert_eq!(terminal.history().rows, 2);
+    assert_eq!(texts(&mut terminal), ["", "", ""]);
+    terminal.feed(b"\x1b[2J");
+    assert_eq!(terminal.history().rows, 2);
+    terminal.scroll(Scroll::Top);
+    assert_eq!(texts(&mut terminal)[..2], ["a", "b"]);
+}
+
+#[test]
+fn a_line_feed_unmarks_the_row_that_it_leaves() {
+    // As in ConPTY and Windows Terminal: the program separated the rows,
+    // which the copy and a new width no longer join (subphase 8.6).
+    for line_feed in ["\n", "\x0b", "\x0c", "\x1bD", "\x1bE"] {
+        let mut terminal = Terminal::new(GridSize::new(10, 4));
+        // The first line does not fit in a row, and the cursor goes back to
+        // it.
+        terminal.feed(b"0123456789abc\x1b[1;5H");
+        terminal.feed(line_feed.as_bytes());
+        terminal.select(SelectionKind::Lines, GridPoint::new(1, 0), Side::Left);
+        assert_eq!(
+            terminal.selection_text().as_deref(),
+            Some("0123456789"),
+            "{line_feed:?}"
+        );
+        terminal.resize(GridSize::new(20, 4));
+        assert_eq!(
+            texts(&mut terminal)[..2],
+            ["0123456789", "abc"],
+            "{line_feed:?}"
+        );
+    }
+
+    // Moving the cursor out of it keeps it marked; and so does a line feed
+    // from the row that it goes on in.
+    for leave in ["\x1b[1;5H\x1b[2;1H", "\r\n"] {
+        let mut terminal = Terminal::new(GridSize::new(10, 4));
+        terminal.feed(b"0123456789abc");
+        terminal.feed(leave.as_bytes());
+        terminal.select(SelectionKind::Lines, GridPoint::new(1, 0), Side::Left);
+        assert_eq!(
+            terminal.selection_text().as_deref(),
+            Some("0123456789abc"),
+            "{leave:?}"
+        );
+    }
 }
 
 /// The selected cells of `row`: `#` for each one, and `.` for the others.

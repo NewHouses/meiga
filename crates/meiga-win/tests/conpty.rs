@@ -1007,6 +1007,22 @@ fn dropping_a_session_closes_it_without_waiting() {
 }
 
 #[test]
+fn a_session_of_the_conpty_of_windows_ends_soon_after_it_is_closed() {
+    // The ConPTY of Windows 10 and of Windows Server 2022 never writes
+    // `ESC [ ? 9001 h`, by which the bundled one tells that the program
+    // connects; but it writes nothing until it connects, and its first
+    // output tells it. Without that, closing a session would wait for it a
+    // second (subphase 8.6).
+    let (pty, mut transcript) = spawn(&Conpty::system(), "cmd /k");
+    transcript.wait_for(">");
+    let closing = Instant::now();
+    drop(pty);
+    assert_eq!(transcript.wait_for_end(), Some(CONSOLE_CLOSED));
+    let ended = closing.elapsed();
+    assert!(ended < Duration::from_millis(500), "{ended:?}");
+}
+
+#[test]
 fn a_session_dropped_while_its_program_starts_ends_too() {
     // When the pseudoconsole closes while the program is still connecting
     // to it, the program can wait for ever, and the session ends it, or it

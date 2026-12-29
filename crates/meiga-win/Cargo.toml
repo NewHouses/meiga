@@ -46,6 +46,9 @@ windows-sys = { workspace = true, features = [
     # PowerShell.
     "Win32_System_SystemInformation",
     "Win32_System_Threading",
+    # SetWinEventHook, from user32.dll: the cloak of the window, as on
+    # another virtual desktop (subphase 8.6).
+    "Win32_UI_Accessibility",
     "Win32_UI_HiDpi",
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_WindowsAndMessaging",

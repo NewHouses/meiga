@@ -147,6 +147,12 @@ pub enum Event {
     /// messages that showing the window sends, as its size and the focus,
     /// and before the others.
     Shown,
+    /// Whether the user can see the window, although it is not minimized,
+    /// changed ([`Window::visibility`]): it was cloaked, as on another
+    /// virtual desktop, or the session of the user was locked or
+    /// disconnected, or it no longer is. Only after
+    /// [`Window::watch_visibility`].
+    VisibilityChanged,
     /// Windows asks whether the session of the user can end, before it logs
     /// off, restarts or shuts down (`WM_QUERYENDSESSION`): the handler takes
     /// at once what it has to keep, and the window answers that it can, as

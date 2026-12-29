@@ -5,9 +5,10 @@ what meiga uses while it waits with the panel open and after closing it: the
 measurement kit of subphase 5.7, the performance gate of the explorer.
 
 .DESCRIPTION
-Starts the release meiga.exe with its frame log (--trace-frames) and posts
-its keys to the window as messages, never with SendInput, so that it works
-with the session of Remote Desktop disconnected too. Each time goes from the
+Starts the release meiga.exe with its frame log (--trace-frames), drawing
+also while nobody can see its window (--draw-unseen), and posts its keys to
+the window as messages, never with SendInput, so that it works with the
+session of Remote Desktop disconnected too. Each time goes from the
 moment that a key is posted to the moment that this script reads the line
 of the frame that shows its result: an upper bound, which includes reading
 the log, as in the gate of subphase 2.10. Each unit starts meiga anew and,
@@ -1554,6 +1555,9 @@ function Start-Meiga([string]$Unit, [string]$Folder) {
     $null = $info.Environment.Remove('PROMPT')
     $info.ArgumentList.Add('--trace-frames')
     $info.ArgumentList.Add($meiga.Trace)
+    # Since subphase 8.6, meiga draws nothing while the session is locked or
+    # disconnected, which is when -Away measures.
+    $info.ArgumentList.Add('--draw-unseen')
     $meiga.Process = [Diagnostics.Process]::Start($info)
     $meiga.Id = $meiga.Process.Id
     $sample = $procs::Of($meiga.Id)
