@@ -253,10 +253,12 @@ impl Mouse {
         // As in Windows Terminal (GH#9396): Ctrl and the left button on a
         // link open it, before the mouse of the program and the selection,
         // and only with the first click: a double click does not open it
-        // twice. Neither the press nor its release go to the program: only
-        // the release of a press that went to it does, also when the
-        // pointer leaves the link or Ctrl goes up first, which Windows
-        // Terminal lets through (microsoft/terminal#20914).
+        // twice. Each release goes with its press: the release of this one
+        // does not go to the program either, also when the pointer leaves
+        // the link or Ctrl goes up first, which Windows Terminal lets
+        // through; and the release of a press that went to the program
+        // goes to it, also over a link with Ctrl down, which Windows
+        // Terminal keeps from it (microsoft/terminal#20914).
         if button == Button::Left
             && modifiers.ctrl
             && let Some(link) = shared.terminal.link_at(cell)

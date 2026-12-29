@@ -53,7 +53,9 @@ unsafe extern "system" {
 const COINIT: u32 = 0x2 | 0x4;
 
 /// `SHELLEXECUTEINFOW`, of `shellapi.h`: meiga fills in the size, the
-/// flags, the file and how its window shows, and the rest is zero.
+/// flags, what it opens (a file by its name, with its parameters, or the
+/// item of the shell of a link, `id_list`) and how its window shows, and the
+/// rest is zero.
 #[repr(C)]
 struct ExecuteInfo {
     size: u32,

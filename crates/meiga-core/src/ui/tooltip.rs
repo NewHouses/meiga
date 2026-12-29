@@ -4,7 +4,9 @@
 //! inside the window, with a gap from its sides; its text, of the font of
 //! the bar, has 8 pixels on each side and 4 above and below it, inside its
 //! border, and its corners are rounded to 4, as the ones of the tooltips of
-//! WinUI 3.
+//! WinUI 3. And, since subphase 8.5 (ADR 0056), the box of the link that the
+//! pointer is on, of one line or more, next to the cell of the pointer and
+//! inside the terminal ([`Layout::near`]).
 
 use super::{coord, scale};
 use crate::geometry::{Rect, Size};
