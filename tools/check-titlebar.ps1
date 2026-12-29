@@ -45,9 +45,9 @@ that:
   its tabs;
 - on GitHub Actions only, where it can make the taskbar hide itself and
   suspend Explorer: maximized while the taskbar hides itself, the window
-  leaves it 2 pixels on its edge; and it maximizes at once while Explorer
-  does not answer, and meiga asks it again. Elsewhere, it says that it did
-  not check it.
+  leaves it 2 pixels on its edge; and it maximizes while Explorer does not
+  answer, and meiga asks it again, within 4 s, as Windows Server 2022 itself
+  can take 2 s. Elsewhere, it says that it did not check it.
 
 The check posts the messages of the mouse and of the keys to the window. For
 Alt+Space, it shares its input with the thread of the window, to give it the
@@ -1947,7 +1947,7 @@ try {
     # leaves it a few pixels on its edge, where the pointer shows it. meiga
     # asks where the taskbars hide themselves on a thread of its own (see
     # crates/meiga-win/src/taskbars.rs), when Windows tells that the work
-    # area changed, among others: so the window maximizes at once also while
+    # area changed, among others: so the window maximizes also while
     # Explorer does not answer, as when it is busy, and meiga asks it again.
     if ($env:GITHUB_ACTIONS -eq 'true') {
         if (-not $api::AutoHides()) {
@@ -1999,8 +1999,14 @@ try {
                 'With Explorer suspended, the button to maximize the window did not maximize it with a full frame.'
             }
             $took = $clock.ElapsedMilliseconds
-            if ($took -gt 2000) {
-                throw "With Explorer suspended, the button to maximize the window took $took ms to maximize it with a full frame, instead of less than 2000."
+            # Windows Server 2022, as Windows 10, can itself wait about 2 s
+            # to maximize a window while Explorer is suspended, also with the
+            # window in the foreground: Notepad too, in the probes of
+            # subphase 8.6; Windows Server 2025 does not. The limit is twice
+            # that: before the thread of the taskbars, the window did not
+            # maximize until Explorer was resumed.
+            if ($took -gt 4000) {
+                throw "With Explorer suspended, the button to maximize the window took $took ms to maximize it with a full frame, instead of less than 4000."
             }
             Assert-OneFull $from 'With Explorer suspended, the button to maximize the window'
             Update-Bar
@@ -2018,7 +2024,7 @@ try {
         Write-Host "OK: maximized while the taskbar hides itself, the window leaves it $autoHideGap pixels on its edge, and the window maximizes in $took ms, with one full frame, while Explorer is suspended and meiga asks it again."
     }
     else {
-        Write-Host 'Not checked here, only on GitHub Actions: that the maximized window leaves a few pixels to the taskbar that hides itself, and that the window maximizes at once while Explorer does not answer. The check would make the taskbar hide itself and suspend Explorer.'
+        Write-Host 'Not checked here, only on GitHub Actions: that the maximized window leaves a few pixels to the taskbar that hides itself, and that the window maximizes while Explorer does not answer. The check would make the taskbar hide itself and suspend Explorer.'
     }
 
     # 16. The button to close the window ends meiga, and the programs of its

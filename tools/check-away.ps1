@@ -557,9 +557,11 @@ Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 $null = New-Item -ItemType Directory -Force -Path $appdata, $localappdata
 
 # The script of the first tab: it hides the cursor, so that it never blinks,
-# and writes the time every 100 ms. Each time that the check sets the event
-# <Name>-change, it clears the screen with another background colour, red or
-# green, which the lines that come next keep, and sets <Name>-changed.
+# and writes the time every 100 ms. It sets the event <Name>-changed once it
+# writes the first time, since PowerShell can take seconds to start; then,
+# each time that the check sets the event <Name>-change, it clears the screen
+# with another background colour, red or green, which the lines that come
+# next keep, and sets <Name>-changed.
 $program = @'
 param([Parameter(Mandatory)][string]$Name)
 $ErrorActionPreference = 'Stop'
@@ -568,6 +570,8 @@ $changed = [Threading.EventWaitHandle]::OpenExisting("$Name-changed")
 $e = [char]27
 $out = [Console]::Out
 $out.Write("$e[?25l")
+$out.WriteLine((Get-Date -Format 'HH:mm:ss.fff'))
+$null = $changed.Set()
 $colours = 41, 42
 $next = 0
 while ($true) {
@@ -880,6 +884,10 @@ try {
     } { "$exe did not open its window." }
     $window = $process.MainWindowHandle
     Wait-For { (Get-Consoles).Count -ge 10 } { "$exe did not open its 10 tabs: it has $((Get-Consoles).Count) consoles." }
+    if (-not $changed.WaitOne($TimeoutSeconds * 1000)) {
+        Assert-Running 'At the start'
+        throw "The script of the first tab did not start writing within $TimeoutSeconds s."
+    }
     $watch = [Meiga.Tools.AwayCheck.Watch]::new($log, $window, [uint32]$grace)
     $watch.Start()
     Set-Foreground
