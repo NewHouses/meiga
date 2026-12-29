@@ -275,4 +275,47 @@ mod tests {
         assert!(asked.contains("\n\nC:\\x\\a.exe\n\n"), "{asked}");
         assert!(asked.ends_with("Open it?"), "{asked}");
     }
+
+    #[test]
+    fn the_tip_of_a_link_shows_after_the_pause_next_to_the_cell_of_the_pointer() {
+        const PAUSE: Duration = Duration::from_millis(400);
+        let mut tip = LinkTip::new();
+        tip.set_delay(PAUSE);
+        let (cell, area) = (Size::new(7, 16), Rect::new(0, 40, 1000, 640));
+        let at = Rect::new(70, 100, 77, 116);
+        let on = |uri: &str| Some((at, uri.to_owned()));
+        let now = Instant::now();
+        let tick = |tip: &mut LinkTip, at: Instant| tip.tick(at, 96, cell, area, ascii);
+        tip.hover(on("https://example.com"));
+        assert!(tip.wants_frame());
+        assert_eq!(tick(&mut tip, now), Some(now + PAUSE));
+        assert_eq!(tick(&mut tip, now + PAUSE), None);
+        let (text, layout) = tip.tip.shown().expect("the tip shows");
+        assert_eq!(text, "Ctrl+click to open\nhttps://example.com");
+        // Two lines, below the cell, from its left.
+        assert_eq!((layout.tip().left, layout.tip().top), (70, 120));
+        assert_eq!(layout.text().height(), 32);
+        // The pointer moves on the same link: it stays.
+        tip.moved();
+        tip.hover(on("https://example.com"));
+        assert!(tip.tip.shown().is_some());
+        // Another link: it hides, and the new one waits for its pause.
+        tip.hover(on("https://other.example"));
+        assert!(tip.tip.shown().is_none());
+        let later = now + 2 * PAUSE;
+        assert_eq!(tick(&mut tip, later), Some(later + PAUSE));
+        assert_eq!(tick(&mut tip, later + PAUSE), None);
+        assert!(tip.tip.shown().is_some());
+        // A button goes down: it hides, and does not show again on that link.
+        tip.dismiss();
+        tip.take_damage(&mut |_| {});
+        tip.hover(on("https://other.example"));
+        assert_eq!(tick(&mut tip, later + 3 * PAUSE), None);
+        assert!(tip.tip.shown().is_none());
+        // Away from it, and back: it waits for its pause again.
+        tip.hover(None);
+        assert!(!tip.wants_frame());
+        tip.hover(on("https://other.example"));
+        assert!(tip.wants_frame());
+    }
 }
