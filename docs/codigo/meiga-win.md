@@ -3687,6 +3687,7 @@ fn the_placement_is_the_restored_rectangle_and_whether_it_is_maximized() {
         y: 64,
         width: 2000,
         height: 800,
+        dpi: None,
         maximized: false,
     };
     let maximized = Placement {
@@ -3720,6 +3721,7 @@ fn the_placement_is_the_restored_rectangle_and_whether_it_is_maximized() {
             y: 20,
             width: 1,
             height: 1,
+            dpi: None,
             maximized: false,
         }
     );
@@ -3763,6 +3765,7 @@ fn a_window_says_where_it_is() {
             y: 80,
             width: 640,
             height: 480,
+            dpi: Some(window_dpi(window.handle())),
             maximized: false,
         }
     );
