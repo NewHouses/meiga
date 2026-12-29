@@ -85,6 +85,7 @@ foreach ($parseError in $parseErrors) {
 $arguments = @{
     'measure.ps1'      = @('-Name', 'none')
     'run-scenario.ps1' = @('idle', '-Name', 'none')
+    'set-display.ps1'  = @('-Width', '1920', '-Height', '1080', '-Percent', '175')
 }
 $work = Join-Path ([IO.Path]::GetTempPath()) "meiga-check-powershell-$PID"
 New-Item -ItemType Directory -Force -Path $work | Out-Null
