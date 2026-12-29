@@ -294,6 +294,11 @@ impl Shells {
     pub const fn bell(&self) -> Bell {
         self.config.bell
     }
+
+    /// How many lines of history each tab keeps (subphase 8.6).
+    pub const fn history_size(&self) -> usize {
+        self.config.history_size
+    }
 }
 
 /// What meiga found when it read the configuration file again (subphase

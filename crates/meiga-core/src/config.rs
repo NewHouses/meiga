@@ -3,13 +3,13 @@
 //! of meiga (ADR 0033, ADR 0034 and ADR 0035), whether meiga saves and
 //! restores its session (ADR 0050), how many frames per second it draws at
 //! most (ADR 0017), which tabs close when their program ends (ADR 0024), how
-//! the bell of a tab warns, the entries that change, hide or add to the
-//! profiles that meiga finds, the shortcuts that change the ones of meiga (ADR
-//! 0023), the folders that the search of the explorer skips (ADR 0040), the
-//! look of meiga: its theme, whether the background of the terminal is a
-//! gradient, the gamma and the contrast of its text (ADR 0054), and its font;
-//! and the own themes, with the names of the colours of the schemes of
-//! Windows Terminal.
+//! the bell of a tab warns, how many lines of history each tab keeps, the
+//! entries that change, hide or add to the profiles that meiga finds, the
+//! shortcuts that change the ones of meiga (ADR 0023), the folders that the
+//! search of the explorer skips (ADR 0040), the look of meiga: its theme,
+//! whether the background of the terminal is a gradient, the gamma and the
+//! contrast of its text (ADR 0054), and its font; and the own themes, with
+//! the names of the colours of the schemes of Windows Terminal.
 //!
 //! ```toml
 //! default_profile = "Ubuntu"
@@ -18,6 +18,7 @@
 //! max_fps = 30
 //! close_on_exit = "always"
 //! bell = ["audible", "taskbar"]
+//! history_size = 20000
 //!
 //! [[profiles]]
 //! name = "Command Prompt"
@@ -76,6 +77,7 @@ use toml::de::{DeTable, DeValue};
 use crate::color::Rgb;
 use crate::shortcut::{self, Action, Chord};
 use crate::sort::insertion_sort_by;
+use crate::term::{MAX_SCROLLBACK_LINES, SCROLLBACK_LINES};
 use crate::theme::{self, Colors, Gradient, Theme};
 
 /// The largest file that meiga reads: a configuration has a few hundred
@@ -185,6 +187,15 @@ pub struct Config {
     /// How the bell of a tab warns, from `bell`: with the taskbar, unless
     /// the file says otherwise.
     pub bell: Bell,
+    /// How many lines of history each tab keeps, from `history_size`, as
+    /// `historySize` of Windows Terminal: [`SCROLLBACK_LINES`], unless the
+    /// file says from 0 to [`MAX_SCROLLBACK_LINES`] (subphase 8.6).
+    pub history_size: usize,
+}
+
+impl Config {
+    /// The lines of history that `history_size` can say.
+    pub const HISTORY_SIZE: RangeInclusive<usize> = 0..=MAX_SCROLLBACK_LINES;
 }
 
 impl Default for Config {
@@ -200,6 +211,7 @@ impl Default for Config {
             max_fps: MaxFps::Auto,
             close_on_exit: CloseOnExit::Graceful,
             bell: Bell::TASKBAR,
+            history_size: SCROLLBACK_LINES,
         }
     }
 }
@@ -412,6 +424,11 @@ impl Reader<'_> {
                         .unwrap_or(config.close_on_exit);
                 }
                 "bell" => config.bell = self.bell(key, value).unwrap_or(config.bell),
+                "history_size" => {
+                    config.history_size = self
+                        .whole(key, value, Config::HISTORY_SIZE)
+                        .unwrap_or(config.history_size);
+                }
                 "profiles" => config.profiles = self.profiles(key, value),
                 "shortcuts" => config.shortcuts = self.shortcuts(key, value),
                 "explorer" => {
@@ -514,16 +531,14 @@ impl Reader<'_> {
     }
 
     /// The whole number of `value`, if it is an integer in `range`.
-    fn whole(
-        &mut self,
-        key: &Key<'_>,
-        value: &Value<'_>,
-        range: RangeInclusive<u16>,
-    ) -> Option<u16> {
+    fn whole<T>(&mut self, key: &Key<'_>, value: &Value<'_>, range: RangeInclusive<T>) -> Option<T>
+    where
+        T: TryFrom<i64> + PartialOrd + fmt::Display,
+    {
         let text = match value.get_ref() {
             DeValue::Integer(integer) => {
                 if let Ok(number) = i64::from_str_radix(integer.as_str(), integer.radix())
-                    && let Ok(number) = u16::try_from(number)
+                    && let Ok(number) = T::try_from(number)
                     && range.contains(&number)
                 {
                     return Some(number);
@@ -1744,6 +1759,36 @@ mod tests {
             "# 12", "#ééé",
         ] {
             assert_eq!(parse_color(wrong), None, "{wrong}");
+        }
+    }
+
+    #[test]
+    fn the_history_keeps_as_many_lines_as_the_file_says() {
+        assert_eq!(Config::default().history_size, SCROLLBACK_LINES);
+        for (text, lines) in [
+            ("history_size = 0", 0),
+            ("history_size = 20000", 20_000),
+            ("history_size = 100_000", 100_000),
+        ] {
+            let (config, problems) = read(text);
+            assert_eq!(problems, Vec::<String>::new(), "{text}");
+            assert_eq!(config.history_size, lines, "{text}");
+        }
+        for (text, shown) in [
+            ("history_size = 100001", "100001"),
+            ("history_size = -1", "-1"),
+            ("history_size = 5.5", "5.5"),
+            ("history_size = \"9001\"", "a string"),
+        ] {
+            let (config, problems) = read(text);
+            assert_eq!(
+                problems,
+                [format!(
+                    "Line 1, column 16: `history_size` has to be a whole number from 0 to 100000, not {shown}"
+                )],
+                "{text}"
+            );
+            assert_eq!(config.history_size, SCROLLBACK_LINES, "{text}");
         }
     }
 

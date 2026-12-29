@@ -2318,9 +2318,14 @@ fn the_cursor_is_at_the_start_of_an_empty_row_also_with_the_view_up() {
 /// A terminal of 10 × 3 with the lines 1 to 10: 7 of them in the history.
 fn ten_lines() -> Terminal {
     let mut terminal = Terminal::new(GridSize::new(10, 3));
-    let lines: Vec<String> = (1..=10).map(|line| line.to_string()).collect();
-    terminal.feed(lines.join("\r\n").as_bytes());
+    terminal.feed(ten_lines_text().as_bytes());
     terminal
+}
+
+/// The lines 1 to 10.
+fn ten_lines_text() -> String {
+    let lines: Vec<String> = (1..=10).map(|line| line.to_string()).collect();
+    lines.join("\r\n")
 }
 
 #[test]
@@ -2472,6 +2477,49 @@ fn a_resize_keeps_the_view_inside_the_history() {
     terminal.scroll(Scroll::Bottom);
     terminal.resize(GridSize::new(10, 2));
     assert_eq!(terminal.history().offset, 0);
+}
+
+#[test]
+fn the_history_keeps_as_many_lines_as_it_is_given() {
+    // Fewer: the oldest ones go, and the view stays inside the history.
+    let mut terminal = ten_lines();
+    terminal.scroll(Scroll::Top);
+    terminal.set_history_size(4);
+    assert_eq!(terminal.history(), History { rows: 4, offset: 4 });
+    assert_eq!(texts(&mut terminal), ["4", "5", "6"]);
+    terminal.scroll(Scroll::Bottom);
+    terminal.feed(b"\r\n11\r\n12");
+    assert_eq!(terminal.history().rows, 4);
+    // More: the next lines stay too.
+    terminal.set_history_size(6);
+    terminal.feed(b"\r\n13");
+    assert_eq!(terminal.history().rows, 5);
+    // None: only the screen.
+    terminal.set_history_size(0);
+    assert_eq!(terminal.history(), History { rows: 0, offset: 0 });
+    terminal.feed(b"\r\n14");
+    assert_eq!(texts(&mut terminal), ["12", "13", "14"]);
+    assert_eq!(terminal.history().rows, 0);
+
+    // On the alternate screen, the primary one gets it, also when a resize
+    // set it aside, and after a reset there.
+    for resize in [false, true] {
+        let mut terminal = ten_lines();
+        terminal.feed(b"\x1b[?1049h");
+        if resize {
+            terminal.resize(GridSize::new(10, 4));
+        }
+        terminal.set_history_size(2);
+        terminal.feed(b"\x1b[?1049l");
+        assert_eq!(terminal.history().rows, 2, "resize {resize}");
+    }
+    let mut terminal = Terminal::new(GridSize::new(10, 3));
+    terminal.set_history_size(2);
+    terminal.feed(b"\x1b[?1049h");
+    terminal.resize(GridSize::new(10, 4));
+    terminal.feed(b"\x1bc");
+    terminal.feed(ten_lines_text().as_bytes());
+    assert_eq!(terminal.history().rows, 2);
 }
 
 /// The selected cells of `row`: `#` for each one, and `.` for the others.

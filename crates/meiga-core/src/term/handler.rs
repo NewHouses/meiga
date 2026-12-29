@@ -69,6 +69,8 @@ pub(super) struct Hooked<'a> {
     /// The run of characters that the output is writing, which any other
     /// action ends.
     pub run: &'a mut Run,
+    /// The most lines of history that the terminal keeps.
+    pub history_size: usize,
 }
 
 impl Hooked<'_> {
@@ -92,7 +94,7 @@ impl Hooked<'_> {
         };
         let moved = self.term.grid().display_offset();
         if moved != offset {
-            // Both are at most SCROLLBACK_LINES: they fit in an i32.
+            // Both are at most MAX_SCROLLBACK_LINES: they fit in an i32.
             self.term
                 .scroll_display(Scroll::Delta(offset as i32 - moved as i32));
         }
@@ -459,7 +461,7 @@ impl Handler for Hooked<'_> {
         *self.win32_input = false;
         *self.written = true;
         if self.primary.take().is_some() {
-            resize::new_primary(self.term);
+            resize::new_primary(self.term, self.history_size);
         }
     }
 }

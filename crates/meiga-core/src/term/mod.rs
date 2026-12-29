@@ -43,8 +43,14 @@ use crate::text::{self, CellChar, Grapheme};
 use handler::Hooked;
 use title::Titles;
 
-/// Lines of history kept above the screen, which the view can show.
+/// Lines of history kept above the screen, which the view can show, unless
+/// `history_size` in `config.toml` says otherwise
+/// ([`Terminal::set_history_size`]).
 pub const SCROLLBACK_LINES: usize = 10_000;
+
+/// The most lines of history that a terminal keeps, as in Alacritty: a row
+/// of the history, and the view, still fit in an i32.
+pub const MAX_SCROLLBACK_LINES: usize = 100_000;
 
 /// The smallest grid that `alacritty_terminal` supports: a wide character
 /// needs two columns.
@@ -294,6 +300,9 @@ pub struct Terminal {
     /// The link that the screen shows underlined whole, the one of the cell
     /// of the pointer, as the last copy left it.
     shown_link: Option<CellLink>,
+    /// The most lines of history that it keeps
+    /// ([`Terminal::set_history_size`]).
+    history_size: usize,
 }
 
 // The reader thread of a tab feeds its terminal, and the window thread copies
@@ -309,16 +318,12 @@ impl Terminal {
     pub fn new(size: GridSize) -> Self {
         let size = at_least_min_size(size);
         let pending = Arc::new(Mutex::new(Pending::default()));
-        let config = Config {
-            scrolling_history: SCROLLBACK_LINES,
-            default_cursor_style: DEFAULT_CURSOR,
-            osc52: Osc52::OnlyCopy,
-            kitty_keyboard: false,
-            semantic_escape_chars: selection::WORD_DELIMITERS.to_owned(),
-            ..Config::default()
-        };
         Self {
-            term: Term::new(config, &TermSize(size), Listener(Arc::clone(&pending))),
+            term: Term::new(
+                config(SCROLLBACK_LINES),
+                &TermSize(size),
+                Listener(Arc::clone(&pending)),
+            ),
             primary: None,
             region_below_top: false,
             win32_input: false,
@@ -337,11 +342,39 @@ impl Terminal {
             shown_selection: None,
             pointer: None,
             shown_link: None,
+            history_size: SCROLLBACK_LINES,
         }
     }
 
     pub const fn size(&self) -> GridSize {
         self.size
+    }
+
+    /// Keeps at most `lines` lines of history, up to
+    /// [`MAX_SCROLLBACK_LINES`] (`history_size` in `config.toml`, subphase
+    /// 8.6). With fewer than it has, the oldest ones go, and so does their
+    /// memory when more than 1 000 rows are left over: `alacritty_terminal`
+    /// keeps fewer for the next ones. The view stays inside the history, and
+    /// every row is copied again. The primary screen gets it also while the
+    /// alternate one is shown, which has no history.
+    pub fn set_history_size(&mut self, lines: usize) {
+        let lines = lines.min(MAX_SCROLLBACK_LINES);
+        if lines == self.history_size {
+            return;
+        }
+        if lines < self.history_size {
+            // Rows of the history can go: the selection goes too, which can
+            // be on them, and the place of the command line of the prompt.
+            self.term.selection = None;
+            self.prompt_start = None;
+        }
+        self.history_size = lines;
+        // The primary screen, or the one that takes its place while the
+        // alternate one is shown and a resize set it aside.
+        self.term.set_options(config(lines));
+        if let Some(primary) = &mut self.primary {
+            primary.update_history(lines);
+        }
     }
 
     /// Changes the colours of the theme. The ones that the program changed
@@ -400,6 +433,7 @@ impl Terminal {
             win32_input: &mut self.win32_input,
             written: &mut self.written_after_prompt,
             run: &mut self.run,
+            history_size: self.history_size,
         };
         match prompt_end {
             Some(end) => {
@@ -531,7 +565,8 @@ impl Terminal {
     pub fn scroll_to(&mut self, offset: usize) -> bool {
         let before = self.term.grid().display_offset();
         let offset = offset.min(self.term.grid().history_size());
-        // Both fit in an i32: the history has at most SCROLLBACK_LINES rows.
+        // Both fit in an i32: the history has at most MAX_SCROLLBACK_LINES
+        // rows.
         self.scroll(Scroll::Rows(offset as i32 - before as i32))
     }
 
@@ -563,6 +598,7 @@ impl Terminal {
             win32_input: &mut self.win32_input,
             written: &mut self.written_after_prompt,
             run: &mut self.run,
+            history_size: self.history_size,
         };
         self.parser.stop_sync(&mut hooked);
         self.take_changes()
@@ -823,6 +859,19 @@ fn at_least_min_size(size: GridSize) -> GridSize {
         size.columns.max(MIN_SIZE.columns),
         size.rows.max(MIN_SIZE.rows),
     )
+}
+
+/// What `alacritty_terminal` takes from meiga, with `history` lines of
+/// history.
+fn config(history: usize) -> Config {
+    Config {
+        scrolling_history: history,
+        default_cursor_style: DEFAULT_CURSOR,
+        osc52: Osc52::OnlyCopy,
+        kitty_keyboard: false,
+        semantic_escape_chars: selection::WORD_DELIMITERS.to_owned(),
+        ..Config::default()
+    }
 }
 
 /// Copies the shown `row`, and adds to the changes of `screen` the cells that
