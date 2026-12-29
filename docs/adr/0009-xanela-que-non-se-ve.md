@@ -1,6 +1,6 @@
 # ADR 0009 · Que se debuxa cando a xanela non se ve
 
-- **Estado:** Aceptado
+- **Estado:** Aceptado; concretado polo [ADR 0057](0057-a-robustez-do-contorno.md)
 - **Data:** 2026-11-08
 - **Relacionados:** [ADR 0002](0002-windows-e-renderizado-cpu.md), [ADR 0005](0005-fios-e-fotogramas.md)
 
