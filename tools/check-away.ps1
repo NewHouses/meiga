@@ -441,8 +441,8 @@ namespace Meiga.Tools.AwayCheck
             }
             // EVENT_OBJECT_CLOAKED and EVENT_OBJECT_UNCLOAKED, out of context:
             // on this thread, with its messages. Of every process but this
-            // one, as DWM raises them: OnEvent keeps the ones of the window
-            // of meiga (WINEVENT_SKIPOWNPROCESS).
+            // one (WINEVENT_SKIPOWNPROCESS): OnEvent keeps the ones of the
+            // window of meiga.
             hook = SetWinEventHook(0x8017, 0x8018, IntPtr.Zero, eventProcedure, 0, 0, 2);
             if (hook == IntPtr.Zero)
             {

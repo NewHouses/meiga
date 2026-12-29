@@ -2012,7 +2012,7 @@ try {
             # window in the foreground: Notepad too, in the probes of
             # subphase 8.6; Windows Server 2025 does not. The limit is twice
             # that: before the thread of the taskbars, the window did not
-            # maximize until Explorer was resumed.
+            # maximize on Windows Server 2022 until Explorer was resumed.
             if ($took -gt 4000) {
                 throw "With Explorer suspended, the button to maximize the window took $took ms to maximize it with a full frame, instead of less than 4000."
             }

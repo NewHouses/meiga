@@ -1493,9 +1493,10 @@ impl Tabs {
 
     /// Takes the look of the configuration, which was `before`, in the bar,
     /// the menus, the explorer, the view and the terminals of all the tabs,
-    /// which keep the colours that their programs changed; and the ends that
-    /// close the tabs. Returns `report`, the problems of the configuration,
-    /// with a font that is not installed.
+    /// which keep the colours that their programs changed; the ends that
+    /// close the tabs; and the lines of history that they keep. Returns
+    /// `report`, the problems of the configuration, with a font that is not
+    /// installed.
     fn take_appearance(&mut self, before: &Appearance, report: Option<Report>) -> Option<Report> {
         let appearance = self.shells.appearance().clone();
         let theme = &appearance.theme;
@@ -2591,7 +2592,7 @@ impl Tabs {
 
     /// What the terminal of a tab that starts now gets: the grid that fills
     /// the window of `view`, its cells, the colours of the theme of
-    /// `shells`, and which ends close it.
+    /// `shells`, which ends close it, and how many lines of history it keeps.
     fn new_terminal<'a>(view: &TerminalView, shells: &'a Shells) -> NewTerminal<'a> {
         NewTerminal {
             grid: view.window_grid(),

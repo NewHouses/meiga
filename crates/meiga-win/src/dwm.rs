@@ -16,8 +16,11 @@
 //! the title bar of Windows; the pixels there are opaque but the first row,
 //! which stays transparent, and DWM draws its border on it, with its colour
 //! and its transparency, active or not, and with the accent colour when
-//! Windows puts it there. Not while the window is maximized, as in Windows
-//! Terminal.
+//! Windows puts it there. With the frame extended, the DWM of Windows 10
+//! draws the border of the window as for any window with its frame extended,
+//! as Windows Terminal's: white on its four sides while it is active, and
+//! `AAAAAA` on top while it is not (a probe on windows-2022 after the code).
+//! Not while the window is maximized, as in Windows Terminal.
 
 use std::ffi::c_void;
 use std::sync::OnceLock;
