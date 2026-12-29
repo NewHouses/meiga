@@ -68,6 +68,9 @@ pub struct App {
     /// restored (ADR 0051), which a message box tells once the window is on
     /// the screen.
     report: Option<String>,
+    /// Whether nothing is drawn while the user cannot see the window,
+    /// although it is not minimized: unless `--draw-unseen` (subphase 8.6).
+    watch: bool,
 }
 
 /// What the terminal of meiga reads before its window opens: the shells,
@@ -194,11 +197,20 @@ impl App {
             frames,
             content,
             report,
+            watch: !options.draw_unseen,
         })
     }
 
     const fn is_bench(&self) -> bool {
         matches!(self.content, Content::Bench(_))
+    }
+
+    /// Whether the user can see the window, although it is not minimized,
+    /// may have changed: the frames follow what the window knows (subphase
+    /// 8.6).
+    fn visibility_changed(&mut self, window: &Window) -> Result<(), HandlerError> {
+        let unseen = !window.visibility().seen();
+        self.frames.set_unseen(window, unseen, &mut self.content)
     }
 
     /// The reader thread of the session of a tab, whose identifier is
@@ -259,8 +271,8 @@ impl App {
     }
 
     /// While a message box was open, the events of the window did not reach
-    /// the view: the window may have another scale or size now. They are
-    /// taken as if they had just changed.
+    /// the view: the window may have another scale or size now, and the user
+    /// may see it or not. They are taken as if they had just changed.
     fn catch_up(&mut self, window: &Window) -> Result<(), HandlerError> {
         let Content::Terminal(tabs) = &self.content else {
             return Ok(());
@@ -271,7 +283,8 @@ impl App {
         }
         let size = window.client_size()?;
         let minimized = window.is_minimized();
-        self.event(window, Event::Resized { size, minimized })
+        self.event(window, Event::Resized { size, minimized })?;
+        self.visibility_changed(window)
     }
 }
 
@@ -352,6 +365,11 @@ impl Handler for App {
             }
             Event::Wake(tab) => self.wake(window, tab)?,
             Event::Shown => {
+                // Once the first frame is on the screen: it takes some
+                // milliseconds (subphase 8.6).
+                if self.watch && window.watch_visibility() {
+                    self.visibility_changed(window)?;
+                }
                 // In front of the window, which owns it, as the questions
                 // before pasting.
                 if let Some(report) = self.report.take() {
@@ -363,6 +381,7 @@ impl Handler for App {
                     self.respond(window, closed)?;
                 }
             }
+            Event::VisibilityChanged => self.visibility_changed(window)?,
             Event::Focus { focused } => {
                 if let Content::Terminal(tabs) = &mut self.content {
                     let now = Instant::now();

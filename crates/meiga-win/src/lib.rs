@@ -17,6 +17,7 @@ pub mod lock;
 pub mod open;
 pub mod profiles;
 pub mod time;
+pub mod visibility;
 pub mod walk;
 pub mod window;
 

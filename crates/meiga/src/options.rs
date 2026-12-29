@@ -7,10 +7,10 @@ use meiga_core::model::GroupColor;
 use meiga_core::shell;
 
 /// How to run meiga.
-pub const USAGE: &str =
-    "Usage: meiga [--trace-frames <file>] [--marks] [--group <name> <colour> <tabs>]...
-             [--] [<program> [<arguments>]]
-       meiga [--trace-frames <file>] [--marks] --bench partial|full|text|gradient
+pub const USAGE: &str = "Usage: meiga [--trace-frames <file>] [--marks] [--draw-unseen]
+             [--group <name> <colour> <tabs>]... [--] [<program> [<arguments>]]
+       meiga [--trace-frames <file>] [--marks] [--draw-unseen]
+             --bench partial|full|text|gradient
 
   <program>              The program to run in the first tab, and its arguments.
                          Without it, the default profile.
@@ -18,6 +18,9 @@ pub const USAGE: &str =
   --trace-frames <file>  Write a line per frame to <file> (CSV).
   --marks                Draw a magenta border around the areas that each frame
                          presents.
+  --draw-unseen          Draw also while the window cannot be seen, on another
+                         virtual desktop, or with the session locked or
+                         disconnected: for the measurements away from it.
   --group <name> <colour> <tabs>
                          After the first tab, open <tabs> tabs (1 to 100) with
                          the default profile in a new group, with <name>, which
@@ -53,6 +56,10 @@ pub struct Options {
     pub trace_frames: Option<PathBuf>,
     /// Whether the window shows the areas that each frame presents.
     pub marks: bool,
+    /// Whether meiga draws also while the window cannot be seen, although
+    /// it is not minimized, as before subphase 8.6: the measurements that
+    /// run with the session disconnected or locked draw as before.
+    pub draw_unseen: bool,
     pub bench: Option<BenchMode>,
     /// The groups of tabs to open after the first tab, in their order.
     pub groups: Vec<GroupOption>,
@@ -90,6 +97,7 @@ impl Options {
                     options.trace_frames = Some(PathBuf::from(path));
                 }
                 Some("--marks") => options.marks = true,
+                Some("--draw-unseen") => options.draw_unseen = true,
                 Some("--bench") => {
                     options.bench = Some(match args.next().as_deref().and_then(OsStr::to_str) {
                         Some("partial") => BenchMode::Partial,
@@ -199,12 +207,15 @@ mod tests {
             Ok(Options {
                 trace_frames: Some(PathBuf::from(r"C:\perf\frames.csv")),
                 marks: false,
+                draw_unseen: false,
                 bench: Some(BenchMode::Full),
                 groups: Vec::new(),
                 command: None,
             })
         );
         assert!(parse(&["--marks", "cmd"]).unwrap().marks);
+        assert!(parse(&["--draw-unseen", "cmd"]).unwrap().draw_unseen);
+        assert!(!parse(&["cmd", "--draw-unseen"]).unwrap().draw_unseen);
         assert_eq!(
             parse(&["--bench", "partial"]).unwrap().bench,
             Some(BenchMode::Partial)

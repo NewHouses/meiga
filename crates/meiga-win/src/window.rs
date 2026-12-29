@@ -65,6 +65,7 @@ use crate::event::{
     point,
 };
 use crate::keyboard::{Destination, Keyboard, is_keyboard_message};
+use crate::visibility::{self, Visibility, WM_CLOAK, WM_WTSSESSION_CHANGE, Watch};
 use crate::{Error, wide};
 
 /// Name of the window class of meiga windows.
@@ -165,6 +166,11 @@ pub struct Window {
     /// leaves, after it went from a part of the window to another, since the
     /// pointer last moved.
     retracked: Cell<bool>,
+    /// Whether the user can see the window, although it is not minimized,
+    /// as far as it knows ([`Window::watch_visibility`]).
+    visibility: Cell<Visibility>,
+    /// What it registered to follow it, while it does.
+    watch: Cell<Option<Watch>>,
 }
 
 /// Whether the window watches for the pointer to leave it, for
@@ -269,6 +275,8 @@ impl Window {
             hit: Cell::new(HTCLIENT),
             leave: Cell::new(Leave::Off),
             retracked: Cell::new(false),
+            visibility: Cell::new(Visibility::default()),
+            watch: Cell::new(None),
         })
     }
 
@@ -296,6 +304,68 @@ impl Window {
     /// 100 %, 120 at 125 % and 144 at 150 %.
     pub fn dpi(&self) -> u32 {
         window_dpi(self.handle)
+    }
+
+    /// Whether the user can see the window, although it is not minimized:
+    /// as far as it knows, after [`Window::watch_visibility`]; until then,
+    /// it can.
+    pub fn visibility(&self) -> Visibility {
+        self.visibility.get()
+    }
+
+    /// From now on, the window follows whether the user can see it,
+    /// although it is not minimized ([`Window::visibility`]), and gives
+    /// [`Event::VisibilityChanged`] when that changes: whether the session
+    /// of the user is locked or disconnected, which it asks now, and whether
+    /// the window is cloaked, as on another virtual desktop. It takes some
+    /// milliseconds, once (subphase 8.6): for when the first frame is on the
+    /// screen. Returns whether its visibility changed, as in a session that
+    /// was locked already.
+    pub fn watch_visibility(&self) -> bool {
+        if self.watch.get().is_some() {
+            return false;
+        }
+        self.watch.set(Some(Watch::start(self.handle)));
+        let before = self.visibility.get();
+        // Not a change of the session: if Windows does not tell its state,
+        // nothing changes.
+        let now = before.of_session(0);
+        self.visibility.set(now);
+        now != before
+    }
+
+    /// Stops following whether the user can see the window, before it is
+    /// destroyed.
+    fn stop_watching(&self) {
+        if let Some(watch) = self.watch.take() {
+            watch.stop(self.handle);
+        }
+    }
+
+    /// `WM_WTSSESSION_CHANGE`: the session of the user changed, as `change`
+    /// says.
+    fn session_changed(&self, state: &State<'_>, change: usize) {
+        let visibility = self.visibility.get().of_session(change);
+        self.set_visibility(state, visibility);
+    }
+
+    /// `WM_CLOAK`: the cloak of the window changed; to `cloaked`, unless DWM
+    /// tells otherwise, which it does by the time the message comes.
+    fn cloak_changed(&self, state: &State<'_>, cloaked: bool) {
+        let cloaked = visibility::is_cloaked(self.handle).unwrap_or(cloaked);
+        let visibility = Visibility {
+            cloaked,
+            ..self.visibility.get()
+        };
+        self.set_visibility(state, visibility);
+    }
+
+    /// The window can, or cannot, be seen as `visibility` says: if that
+    /// changed, the handler learns it.
+    fn set_visibility(&self, state: &State<'_>, visibility: Visibility) {
+        if self.visibility.replace(visibility) != visibility {
+            state.dispatch(Event::VisibilityChanged);
+        }
     }
 
     /// Whether the window is minimized.
@@ -1011,6 +1081,7 @@ impl Drop for Window {
         // thread, because a Window cannot move to another one.
         unsafe {
             if IsWindow(self.handle) != 0 {
+                self.stop_watching();
                 DestroyWindow(self.handle);
             }
         }
@@ -1598,6 +1669,11 @@ unsafe extern "system" fn window_proc(
         // is erased, so that Windows does not paint it first.
         WM_ERASEBKGND => return 1,
         WM_DESTROY => {
+            // Before it is destroyed: Windows wants the notifications of the
+            // session unregistered while the window exists.
+            if let Some(state) = state {
+                state.window.stop_watching();
+            }
             // SAFETY: PostQuitMessage has no preconditions.
             unsafe { PostQuitMessage(0) };
             return 0;
@@ -1690,6 +1766,9 @@ unsafe extern "system" fn window_proc(
         }
         WM_ENTERMENULOOP => this.enter_modal_loop(),
         WM_EXITMENULOOP => this.leave_modal_loop(),
+        // Whether the user can see the window (subphase 8.6).
+        WM_WTSSESSION_CHANGE => this.session_changed(state, wparam),
+        WM_CLOAK => this.cloak_changed(state, wparam != 0),
         // Alt+Space, which the keyboard leaves to Windows, opens the menu of
         // the window: with the title bar of meiga, the window opens its own.
         WM_SYSCOMMAND if is_alt_space(wparam, lparam) => {
