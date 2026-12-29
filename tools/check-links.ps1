@@ -20,9 +20,8 @@ and reads the pixels of the window as Windows composes them (PrintWindow).
 It checks that:
 
 - the window of the console of the program has the window of meiga as its
-  owner, with the ConPTY of meiga (ConptyReparentPseudoConsole), so that
-  the dialogs of the programs of the console go in front of it; with the
-  ConPTY of Windows, which cannot give it one, none;
+  owner (ConptyReparentPseudoConsole), so that the dialogs of the programs
+  of the console go in front of it;
 - Ctrl and a click on the link to the file of text open it, in a new
   window with its name in its title, which the check closes if it is a
   Notepad that started for it; the program, which asked for the mouse, gets
@@ -55,6 +54,11 @@ left it right after it): the check puts the window above the others, without
 activating it, moves the pointer onto the link, and puts it back at the end.
 Windows does not let a program read nor move it with the client of the
 Remote Desktop minimized: then the check fails, saying so.
+
+It needs the ConPTY of meiga next to meiga.exe, which tools\package.ps1
+copies there: the console of Windows swallows the question of the size of
+the text area, which the check reads its cells from, and cannot give the
+window of the console an owner.
 
 Do not use the mouse nor the keyboard while it runs: Notepad, or the program
 that Windows associates with .txt, opens the file of text, and a console runs
@@ -98,9 +102,12 @@ if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
 }
 $exe = Split-Path -Leaf $Path
 # The ConPTY of meiga, next to it: only it gives an owner to the window of
-# the console.
+# the console, and tells the size of the text area in pixels.
 $bundled = (Test-Path -LiteralPath (Join-Path (Split-Path $Path) 'conpty.dll')) -and
 (Test-Path -LiteralPath (Join-Path (Split-Path $Path) 'OpenConsole.exe'))
+if (-not $bundled) {
+    throw "The check of the links needs the ConPTY of meiga next to $exe, which tools\package.ps1 copies there: the console of Windows swallows the question of the size of the text area, and cannot give the window of the console an owner."
+}
 
 if (-not ('Meiga.Tools.LinksCheck' -as [type])) {
     Add-Type -Namespace Meiga.Tools -Name LinksCheck -MemberDefinition @'
@@ -874,8 +881,7 @@ try {
     $thread = $api::GetWindowThreadProcessId($window, [ref]$processId)
     Move-Out
     # The script waits up to 10 s for the answers of the terminal, and up to
-    # 10 s more for the owner of its console, which the ConPTY of Windows
-    # never gives: then step 1 says so.
+    # 10 s more for the owner of its console: without it, step 1 says so.
     Wait-For { $process.Refresh(); $process.MainWindowTitle -eq 'meiga-links-ready' } `
     { "The title of the window of $exe did not become 'meiga-links-ready': it is '$($process.MainWindowTitle)'." } ($TimeoutSeconds + 20)
     Measure-Cells
@@ -883,18 +889,10 @@ try {
 
     # 1. The owner of the window of the console of the program.
     $owner = [Convert]::ToInt64((@(Get-Lines | Where-Object { $_ -like 'owner *' })[0] -split ' ')[1], 16)
-    if ($bundled) {
-        if ($owner -ne $window.ToInt64()) {
-            throw ('The window of the console of the program has the owner 0x{0:x}, and not the window of {1}, 0x{2:x}.' -f $owner, $exe, $window.ToInt64())
-        }
-        Write-Host "OK: the window of the console of the program, the one of GetConsoleWindow, has the window of $exe as its owner, with the ConPTY of meiga."
+    if ($owner -ne $window.ToInt64()) {
+        throw ('The window of the console of the program has the owner 0x{0:x}, and not the window of {1}, 0x{2:x}.' -f $owner, $exe, $window.ToInt64())
     }
-    else {
-        if ($owner -ne 0) {
-            throw ('The window of the console of the program has the owner 0x{0:x}, with the ConPTY of Windows.' -f $owner)
-        }
-        Write-Host "OK: the window of the console of the program has no owner, with the ConPTY of Windows, which cannot give it one (tools\package.ps1 copies the ConPTY of meiga next to $exe)."
-    }
+    Write-Host "OK: the window of the console of the program, the one of GetConsoleWindow, has the window of $exe as its owner, with the ConPTY of meiga."
 
     # 2. A link to a file of text: Ctrl and a click open it, and the program,
     # which asked for the mouse, gets nothing of that click; without Ctrl,
