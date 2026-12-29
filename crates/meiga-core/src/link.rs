@@ -3,8 +3,9 @@
 //! to the default browser, with the URI as the program wrote it, and `file`
 //! opens a path of this computer, with a drive letter, or one of WSL; but
 //! unlike it, no other scheme opens, not even after asking, and a URI with
-//! a space, a quote or a control character, which could take apart the
-//! command line of the program that opens it, does not open either.
+//! a space, a quote, a control character or one that changes the direction
+//! of the text, which could take apart the command line of the program that
+//! opens it, or hide what it says, does not open either.
 //!
 //! A `file:` URI becomes a path here, and not with `PathCreateFromUrlW`, as
 //! in Windows Terminal: only its forms with a drive letter, as Windows
@@ -13,7 +14,8 @@
 //! (`file://wsl$/…` and `file://wsl.localhost/…`). Its query and its
 //! fragment are not part of the path, as RFC 3986 says: `PathCreateFromUrlW`
 //! keeps the fragment, so `#` names another file. The bytes of its
-//! percent-encoding have to be UTF-8, and cannot be control characters.
+//! percent-encoding have to be UTF-8, and cannot give characters that hide
+//! what the path says either.
 
 use std::ops::Range;
 
@@ -61,16 +63,34 @@ pub fn target(uri: &str) -> Result<Target, Refusal> {
 
 /// Whether `uri` has none of the characters that could take apart the
 /// command line of the program that opens it, or hide what it says: the
-/// control characters (C0, DEL and C1), the spaces, the double quote, and
-/// the ones that change the direction of the text (U+061C, U+200E,
-/// U+200F, U+202A–U+202E and U+2066–U+2069).
+/// control characters, the spaces, the double quote, and the ones that
+/// change the direction of the text ([`hides`]).
 fn safe(uri: &str) -> bool {
-    !uri.chars().any(|c| {
-        c.is_control()
-            || c.is_whitespace()
-            || c == '"'
-            || matches!(c, '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
-    })
+    !uri.chars()
+        .any(|c| hides(c) || c.is_whitespace() || c == '"')
+}
+
+/// Whether `c` can hide what a text says: a control character (C0, DEL and
+/// C1), or one that changes the direction of the text (U+061C, U+200E,
+/// U+200F, U+202A–U+202E and U+2066–U+2069), as U+202E, with which
+/// `a\u{202e}txt.exe` shows as `aexe.txt`.
+fn hides(c: char) -> bool {
+    c.is_control()
+        || matches!(c, '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+}
+
+/// `uri` as meiga shows it, in a tooltip or in a message box: each
+/// character that could hide what it says ([`hides`]) as U+FFFD (`�`).
+pub fn shown(uri: &str) -> String {
+    uri.chars()
+        .map(|c| {
+            if hides(c) {
+                char::REPLACEMENT_CHARACTER
+            } else {
+                c
+            }
+        })
+        .collect()
 }
 
 /// The scheme of `uri` and what follows its colon, if it has one: a letter,
@@ -130,7 +150,7 @@ fn is_drive(bytes: &[u8]) -> bool {
 }
 
 /// `text` without its percent-encoding, whose bytes have to be of UTF-8,
-/// and without control characters.
+/// and without characters that hide what it says ([`hides`]).
 fn decode(text: &str) -> Result<String, Refusal> {
     let mut bytes = Vec::with_capacity(text.len());
     let mut rest = text.as_bytes();
@@ -150,7 +170,7 @@ fn decode(text: &str) -> Result<String, Refusal> {
         }
     }
     let decoded = String::from_utf8(bytes).map_err(|_| Refusal::Malformed)?;
-    if decoded.chars().any(char::is_control) {
+    if decoded.chars().any(hides) {
         return Err(Refusal::Malformed);
     }
     Ok(decoded)
@@ -331,9 +351,24 @@ mod tests {
             "file:///C:/x/a%",
             "file:///C:/x/a%4",
             "file:///C:/x/a%G1",
+            // A change of direction, which would show `a\u{202e}txt.exe`
+            // as `aexe.txt` in the question before opening it.
+            "file:///C:/x/a%E2%80%AEtxt.exe",
+            "file:///C:/x/a%E2%81%A6b",
         ] {
             assert_eq!(target(uri), Err(Refusal::Malformed), "{uri}");
         }
+    }
+
+    #[test]
+    fn what_could_hide_what_a_uri_says_is_shown_as_a_replacement() {
+        assert_eq!(shown("https://example.com/á"), "https://example.com/á");
+        assert_eq!(
+            shown("https://example.com/a\u{202e}txt.exe\u{7}\u{1b}[2J\u{85}\u{2069}"),
+            "https://example.com/a\u{fffd}txt.exe\u{fffd}\u{fffd}[2J\u{fffd}\u{fffd}"
+        );
+        // Spaces and quotes, which do not hide anything, stay.
+        assert_eq!(shown("a b\"c"), "a b\"c");
     }
 
     #[test]
