@@ -40,7 +40,9 @@ session must be connected and unlocked. It reads the window with PrintWindow.
 
 At the end, the check ends meiga.exe and the programs of its tabs, whose
 window would ask before closing them. If a check fails, it keeps its folder,
-with the frame log.
+with the frame log; on the other virtual desktop, it goes back to the one of
+the window; and with the session locked, it disconnects it, so that the
+runner connects it again, unlocked, for what runs after it.
 
 .PARAMETER Path
 The executable to check. Defaults to target\release\meiga.exe.
@@ -875,6 +877,8 @@ $watch = $null
 # Whether the check took the user to another virtual desktop, and did not
 # bring them back yet.
 $desktop = $false
+# Whether the check locked the session, and did not see it unlocked yet.
+$locked = $false
 $passed = $false
 try {
     $process = [Diagnostics.Process]::Start($info)
@@ -922,11 +926,13 @@ try {
         if (-not $api::LockWorkStation()) {
             throw "LockWorkStation failed: error $([Runtime.InteropServices.Marshal]::GetLastWin32Error())."
         }
+        $locked = $true
         $lock = Wait-Change 'lock' $from 'LockWorkStation did not lock the session.' -Graced
         $back = Assert-Hidden $lock.Length 'With the session locked'
         $from = $watch.Changes().Count
         Disconnect-Session 'With the session locked'
         $null = Wait-Change 'unlock' $from 'Once tsdiscon disconnected the locked session, the runner did not connect it again, unlocked.' -Seconds (3 * $TimeoutSeconds)
+        $locked = $false
         Assert-Revealed $lock.Length $back 'Once the session was unlocked'
         Assert-Colour $green 'Once the session was unlocked'
         Write-Host 'OK: while the session is locked, meiga keeps running, answers, and draws nothing for 2 s, while the script of the first tab clears the screen with green; once the session is disconnected, and connected again unlocked, meiga composes the whole window once, with green, paints it whole, and draws again.'
@@ -965,6 +971,21 @@ finally {
     if ($desktop -and $process -and -not $process.HasExited -and $api::IsCloaked($window)) {
         try { Restore-Desktop }
         catch { Write-Host "Could not go back to the virtual desktop of the window: $($_.Exception.Message)" }
+    }
+    # If a check failed while the session was locked: tsdiscon disconnects
+    # it, and the runner connects it again, unlocked, as in case 2, for what
+    # runs after the check.
+    if ($locked) {
+        try {
+            $from = $watch.Changes().Count
+            Disconnect-Session 'Once a check failed with the session locked'
+            $deadline = [DateTime]::UtcNow.AddSeconds(3 * $TimeoutSeconds)
+            while (@($watch.Changes() | Select-Object -Skip $from | Where-Object Name -EQ 'unlock').Count -eq 0) {
+                if ([DateTime]::UtcNow -gt $deadline) { throw 'the runner did not connect it again, unlocked.' }
+                Start-Sleep -Milliseconds 100
+            }
+        }
+        catch { Write-Host "Could not unlock the session: $($_.Exception.Message)" }
     }
     if ($watch) { $watch.Dispose() }
     if ($process) {

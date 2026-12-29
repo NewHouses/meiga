@@ -1490,8 +1490,10 @@ function Get-TopColours {
 # window; on Windows 10 only on the frame of Windows, which meiga extends into
 # the top of the window, and paints the rest of it opaque (see
 # crates/meiga-win/src/dwm.rs), and the border is white while the window is
-# active. Maximized, there is no border: the first row is the bar. Returns
-# the colours.
+# active. There meiga writes black with an alpha of 0, which the screen
+# shows as it is, black, without the frame of DWM: the border is not black.
+# Maximized, there is no border: the first row is the bar. Returns the
+# colours.
 function Wait-TopBorder([string]$When) {
     $maximized = $api::IsZoomed($window)
     $script:topColours = $null
@@ -1499,13 +1501,19 @@ function Wait-TopBorder([string]$When) {
         $script:topColours = Get-TopColours
         $bar = Get-ColourDistance $topColours.Top $topColours.Bar
         if ($maximized) { $bar -le $sameColour }
-        else { $bar -gt $sameColour -and (Get-ColourDistance $topColours.Bar $topColours.Low) -le $sameColour }
+        else {
+            $bar -gt $sameColour -and (Get-ColourDistance $topColours.Top '000000') -gt $sameColour -and
+            (Get-ColourDistance $topColours.Bar $topColours.Low) -le $sameColour
+        }
     } {
         if ($maximized) {
             "$When, the first row of the maximized window is $($topColours.Top) on the screen, and not the bar, $($topColours.Bar)."
         }
         elseif ((Get-ColourDistance $topColours.Top $topColours.Bar) -le $sameColour) {
             "$When, the first row of the window is $($topColours.Top) on the screen, the bar, and not a border that DWM draws."
+        }
+        elseif ((Get-ColourDistance $topColours.Top '000000') -le $sameColour) {
+            "$When, the first row of the window is $($topColours.Top) on the screen, the black that meiga writes there, and not a border that DWM draws: the frame of DWM does not go into the window."
         }
         else {
             "$When, the bar is $($topColours.Bar) on the screen where the frame of DWM goes into the window, and not $($topColours.Low), as below it."
