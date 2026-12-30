@@ -27,13 +27,13 @@ Requirements:
 cargo build --release
 ```
 
-To build the zip file that is distributed (`dist\meiga-<version>-x86_64-pc-windows-msvc.zip`), install [cargo-about](https://github.com/EmbarkStudios/cargo-about) with `cargo install --locked cargo-about --features cli` and run:
+To build the zip file that is distributed (`dist\meiga-<version>-x86_64-pc-windows-msvc.zip`), install [cargo-about](https://github.com/EmbarkStudios/cargo-about) with `cargo install --locked cargo-about --features cli`, and the component `llvm-tools` of the toolchain with `rustup component add llvm-tools`, and run:
 
 ```powershell
 .\tools\package.ps1
 ```
 
-The zip file includes the ConPTY of Windows Terminal (`conpty.dll` and `OpenConsole.exe`), which `package.ps1` takes from `tools\fetch-conpty.ps1`.
+`package.ps1` builds `target\release\meiga.exe` with `tools\pgo.ps1`, which optimizes it with a profile of its own work (PGO): it builds meiga with counters, runs it for about a minute with the load scenarios, and builds it again with what it counted. That `meiga.exe` spends 10–17 % less CPU printing a big file than the one of `cargo build --release`, which `package.ps1 -NoPgo` packages instead. The zip file includes the ConPTY of Windows Terminal (`conpty.dll` and `OpenConsole.exe`), which `package.ps1` takes from `tools\fetch-conpty.ps1`.
 
 Every change must pass these checks ([cargo-deny](https://github.com/EmbarkStudios/cargo-deny) is installed with `cargo install --locked cargo-deny`). CI runs them on every pull request: the checks with a window also at a scale of 175 %, on a screen of 1920 × 1080 that `tools\set-display.ps1` sets, which runs only on GitHub Actions, or with `-Force`, because the screen keeps that resolution and that scale after it ends; and the tests of the ConPTY, `check-titlebar.ps1` and `check-away.ps1` also on Windows Server 2022, whose DWM and ConPTY are the ones of Windows 10. A job that is not required also measures the coverage of the tests with [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov) and keeps its report as an artifact. Another one, also not required, fuzzes meiga for a minute on each target (see [Fuzzing](#fuzzing)). A third one, also not required, runs only when CI is run by hand: it records and summarizes profiles of meiga with WPR (see [Measuring](#measuring)). Run them from PowerShell 7:
 

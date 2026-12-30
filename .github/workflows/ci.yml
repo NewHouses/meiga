@@ -54,9 +54,11 @@ jobs:
       - name: Check the load scenarios in PowerShell
         run: ./tools/perf/test-scenarios.ps1 -Shell pwsh
 
-      - name: Install the Rust toolchain from rust-toolchain.toml
+      # With llvm-profdata, for the profile of package.ps1 (subphase 9.3).
+      - name: Install the Rust toolchain from rust-toolchain.toml, with llvm-tools
         run: |
           rustup toolchain install
+          rustup component add llvm-tools
           rustc --version
           cargo --version
 
@@ -81,7 +83,10 @@ jobs:
       - name: Test
         run: cargo test --workspace --locked
 
-      - name: Build and package
+      # meiga.exe with a profile of its own work (ADR 0061): the checks of
+      # this job run with it, and the ones of the other jobs, with the one of
+      # cargo build.
+      - name: Build, train and package
         run: ./tools/package.ps1
 
       - name: Check that meiga.exe does not need the Visual C++ runtime

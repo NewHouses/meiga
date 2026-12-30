@@ -1,26 +1,33 @@
 <#
 .SYNOPSIS
-Builds meiga in release mode and packages it into a zip file.
+Builds meiga, with a profile of its own work, and packages it into a zip file.
 
 .DESCRIPTION
-Creates dist\meiga-<version>-x86_64-pc-windows-msvc.zip with meiga.exe, the
+Builds target\release\meiga.exe with tools\pgo.ps1, which trains it, and
+creates dist\meiga-<version>-x86_64-pc-windows-msvc.zip with meiga.exe, the
 ConPTY that meiga uses (conpty.dll and OpenConsole.exe, from
 tools\fetch-conpty.ps1), THIRD-PARTY-NOTICES.txt, LICENSE.txt and README.md.
 It also copies the ConPTY next to target\release\meiga.exe, which looks for
 it in its own folder, so that the tools run meiga with its own ConPTY too.
-Requires cargo-about:
+Requires cargo-about, and llvm-profdata for the profile:
     cargo install --locked cargo-about --features cli
+    rustup component add llvm-tools
 
 .PARAMETER OutDir
 Destination folder of the zip file. Defaults to dist\ in the repository.
 
 .PARAMETER NoBuild
 Package the existing target\release\meiga.exe without building it again.
+
+.PARAMETER NoPgo
+Build meiga with cargo build --release, without a profile: it takes a third
+of the time, and that meiga spends more CPU.
 #>
 [CmdletBinding()]
 param(
     [string]$OutDir,
-    [switch]$NoBuild
+    [switch]$NoBuild,
+    [switch]$NoPgo
 )
 
 # Windows PowerShell 5.1 can read this file but not run it: tell how to run
@@ -46,9 +53,14 @@ $OutDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPat
 Push-Location $root
 try {
     if (-not $NoBuild) {
-        cargo build --release --locked
-        if ($LASTEXITCODE -ne 0) {
-            throw "cargo build failed with exit code $LASTEXITCODE"
+        if ($NoPgo) {
+            cargo build --release --locked
+            if ($LASTEXITCODE -ne 0) {
+                throw "cargo build failed with exit code $LASTEXITCODE"
+            }
+        }
+        else {
+            & (Join-Path $PSScriptRoot 'pgo.ps1')
         }
     }
 
