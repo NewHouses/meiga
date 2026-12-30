@@ -20,8 +20,8 @@ As catro decisións tomounas a sesión o 2026-12-30, mentres non estabas, coa op
   | 10, 1 000 | 62,1 | 79,4 | 61,2 | 314,2 |
   | 10, 12 000 | 296,6 | 134,3 | 288,4 | 369,1 |
 
-  Cos historiais curtos, meiga gasta menos ca o Windows Terminal; cheos, máis do dobre de memoria privada, pero aínda menos RAM.
-- **No uso real, os historiais non se enchen.** No día de traballo da [2.10](../subfases/2.10-porta.md), con ata 8 tabs, a maioría con Copilot CLI, meiga usou de media menos memoria privada ca unha soa tab co historial cheo: as ferramentas a pantalla enteira, e as que escriben no mesmo sitio, case non botan liñas ao historial.
+  Cos historiais curtos, cunha soa tab os dous gastan case o mesmo de memoria privada, e con cinco ou máis, meiga gasta menos; cheos, máis do dobre, e serían uns 360 MB con dez se se mostrasen todas: as que non se mostraran seguían a 99 columnas. De RAM, meiga gastou menos en todos os casos.
+- **No uso real, os historiais non se enchen.** No día de traballo da [2.10](../subfases/2.10-porta.md), con ata 8 tabs, a maioría con Copilot CLI, meiga usou de media menos memoria privada ca unha soa tab co historial cheo: as ferramentas a pantalla enteira, e as que escriben no mesmo sitio, case non botan liñas ao historial. No pico do día, chegou ao que ocuparían arredor de dous historiais cheos.
 - **O texto só ocupa unha parte de cada fila.** Cun historial de 10 000 liñas a 135 columnas, calculado sen xanela coas celas de verdade (MB):
 
   | Saída | O texto ocupa | Agora | 8 bytes por cela, a F4 | Agora, coas filas cortadas onde remata o seu texto | Texto e tramos de atributos |
@@ -34,9 +34,9 @@ As catro decisións tomounas a sesión o 2026-12-30, mentres non estabas, coa op
 ## Decisión
 
 1. **A F4 non se fai:** meiga segue coa grella de `alacritty_terminal`. No uso real aforraría, de media, menos de 20 MB; e unha grella propia sería escribir outra vez o núcleo do terminal, que o [ADR 0003](0003-nucleo-vt-alacritty-terminal.md) escolleu porque é correcto e está probado.
-2. **Se a memoria o pide algún día, o que hai que cambiar é o historial, e non a cela.** Cortar cada fila onde remata o seu texto aforra o mesmo ca as celas de 8 bytes cun texto normal, sen tocar ningunha cela, e deixa de depender do ancho da xanela; e gardala coma texto e tramos de atributos, coma o Windows Terminal, aforra dez veces máis. Serían un cambio na `Storage` de `alacritty_terminal`, proposto no seu proxecto ou nunha copia nosa.
+2. **Se a memoria o pide algún día, o que hai que cambiar é o historial, e non a cela.** Cortar cada fila onde remata o seu texto aforra o mesmo ca as celas de 8 bytes cun texto normal, sen tocar ningunha cela, e deixa de depender do ancho da xanela; e gardala coma texto e tramos de atributos, coma o Windows Terminal, ocupa dez veces menos: aforraría 30 dos 31 MB, fronte a 21. Serían un cambio na `Storage` de `alacritty_terminal`, proposto no seu proxecto ou nunha copia nosa.
 3. **Cando miralo outra vez:** se nun día de traballo meiga pasa de media dos 200 MB privados, o que darían entre cinco e sete tabs co historial cheo, ou se o normal pasa a ser traballar con saídas longas en moitas tabs á vez.
-4. **Mentres, abonda con `history_size`,** en `config.toml`, desde a 8.6 ([ADR 0057](0057-a-robustez-do-contorno.md), decisión 3): con 2 000 liñas, unha tab chea ocupa a quinta parte.
+4. **Mentres, abonda con `history_size`,** en `config.toml`, desde a 8.6 ([ADR 0057](0057-a-robustez-do-contorno.md), decisión 3): con 2 000 liñas, o historial dunha tab chea ocupa a quinta parte.
 
 ## Alternativas consideradas
 
@@ -56,7 +56,7 @@ As catro decisións tomounas a sesión o 2026-12-30, mentres non estabas, coa op
 
 **Negativas e riscos:**
 
-- Quen encha o historial de moitas tabs verá meiga con máis memoria privada ca o Windows Terminal: 297 MB fronte a 134 con 10 tabs cheas. Mitigación: `history_size`.
+- Quen encha o historial de moitas tabs verá meiga con máis memoria privada ca o Windows Terminal: 297 MB fronte a 134 con 10 tabs cheas, e uns 360 se se mostraron todas. Mitigación: `history_size`.
 
 ## Referencias
 
