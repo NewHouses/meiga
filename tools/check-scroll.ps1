@@ -8,15 +8,17 @@ while the output goes by too fast to read.
 Starts meiga.exe with its frame log (--trace-frames) and, in its terminal, a
 PowerShell script that writes to the screen one step at a time, when this
 check tells it to. The script shows a steady cursor while it writes, and hides
-it at the end of each step. The check reads the log and the pixels of the
-window as Windows composes them (PrintWindow), and checks that (ADR 0060):
+it at the end of each step. The check reads the log and the pixels that the
+window has (from its device context: with PrintWindow, meiga would paint them
+again), and checks that (ADR 0060):
 
 - each line more on a full screen scrolls the window, and composes and
   presents only a small part of it;
 - so do the lines in a scrolling region, between rows that stay;
-- and a program that writes all its rows again, one row higher or lower;
-- with a part of the window out of the screen, and with a menu over the
-  terminal, whose rows do not move then, the window is right too;
+- and a program that writes all its rows again, one row lower or higher;
+- with a part of the window out of the screen, and with a menu or the panel of
+  the explorer over the terminal, whose rows do not move then, nor in the
+  frame in which it closes, the window is right too;
 - while a program writes as fast as it can, the frames come every 100 ms, at
   most, and the last lines are on the screen at the end.
 
@@ -118,8 +120,34 @@ public static extern uint GetDpiForWindow(IntPtr window);
 public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
 
 [DllImport("user32.dll")]
+public static extern uint GetWindowThreadProcessId(IntPtr window, IntPtr process);
+
+[DllImport("kernel32.dll", SetLastError = true)]
+static extern IntPtr OpenThread(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, uint id);
+
+[DllImport("kernel32.dll")]
 [return: MarshalAs(UnmanagedType.Bool)]
-static extern bool PrintWindow(IntPtr window, IntPtr dc, uint flags);
+static extern bool CloseHandle(IntPtr handle);
+
+[DllImport("kernel32.dll", SetLastError = true)]
+static extern uint SuspendThread(IntPtr thread);
+
+[DllImport("kernel32.dll")]
+static extern uint ResumeThread(IntPtr thread);
+
+[DllImport("kernel32.dll", SetLastError = true)]
+[return: MarshalAs(UnmanagedType.Bool)]
+static extern bool GetThreadContext(IntPtr thread, IntPtr context);
+
+[DllImport("user32.dll")]
+static extern IntPtr GetDC(IntPtr window);
+
+[DllImport("user32.dll")]
+static extern int ReleaseDC(IntPtr window, IntPtr dc);
+
+[DllImport("gdi32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+static extern bool BitBlt(IntPtr target, int x, int y, int width, int height, IntPtr source, int left, int top, uint operation);
 
 [DllImport("gdi32.dll")]
 static extern IntPtr CreateCompatibleDC(IntPtr dc);
@@ -136,9 +164,42 @@ static extern bool DeleteObject(IntPtr bitmap);
 [DllImport("gdi32.dll")]
 static extern bool DeleteDC(IntPtr dc);
 
-// The pixels of the client area of the window, as Windows composes them
-// (PW_CLIENTONLY and PW_RENDERFULLCONTENT): 0x00RRGGBB, row after row, from
-// the top. Null if Windows does not give them.
+[DllImport("gdi32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+static extern bool GdiFlush();
+
+// Suspends a thread, and returns its handle, for Resume.
+public static IntPtr Suspend(uint thread) {
+    // THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT
+    IntPtr handle = OpenThread(0x0002 | 0x0008, false, thread);
+    if (handle == IntPtr.Zero) { throw new System.ComponentModel.Win32Exception(); }
+    if (SuspendThread(handle) == uint.MaxValue) {
+        CloseHandle(handle);
+        throw new System.ComponentModel.Win32Exception();
+    }
+    // SuspendThread does not wait until the thread stops; reading its context
+    // does: 1232 bytes on x64, aligned to 16, with CONTEXT_CONTROL as its
+    // ContextFlags.
+    IntPtr memory = Marshal.AllocHGlobal(1232 + 16);
+    IntPtr context = new IntPtr((memory.ToInt64() + 15) & ~15L);
+    Marshal.WriteInt32(context, 0x30, 0x00100001);
+    bool stopped = GetThreadContext(handle, context);
+    Marshal.FreeHGlobal(memory);
+    if (!stopped) {
+        Resume(handle);
+        throw new System.ComponentModel.Win32Exception();
+    }
+    return handle;
+}
+
+public static void Resume(IntPtr handle) {
+    ResumeThread(handle);
+    CloseHandle(handle);
+}
+
+// The pixels that the client area of the window has, which are the ones that
+// DWM shows: 0x00RRGGBB, row after row, from the top. Null if Windows does
+// not give them.
 public static int[] Capture(IntPtr window, out int width, out int height) {
     RECT rect;
     width = 0;
@@ -160,11 +221,15 @@ public static int[] Capture(IntPtr window, out int width, out int height) {
     if (bitmap == IntPtr.Zero) { DeleteDC(dc); return null; }
     IntPtr previous = SelectObject(dc, bitmap);
     int[] pixels = null;
-    if (PrintWindow(window, dc, 3)) {
+    IntPtr shown = GetDC(window);
+    // SRCCOPY
+    if (shown != IntPtr.Zero && BitBlt(dc, 0, 0, width, height, shown, 0, 0, 0x00CC0020)) {
+        GdiFlush();
         pixels = new int[width * height];
         Marshal.Copy(bits, pixels, 0, pixels.Length);
         for (int i = 0; i < pixels.Length; i++) { pixels[i] &= 0xFFFFFF; }
     }
+    if (shown != IntPtr.Zero) { ReleaseDC(window, shown); }
     SelectObject(dc, previous);
     DeleteObject(bitmap);
     DeleteDC(dc);
@@ -247,26 +312,30 @@ $steps = @(
         $out.Write("`e[r`e[${rows};1H$hide")
     },
     # All the rows but the last one, again and again, at once, each time one
-    # row higher, and then one row lower, with the tenth one on another
+    # row lower, and then one row higher, with the fourth one on another
     # background, as the line of the cursor of an editor, which stays in its
     # place.
     {
         $out.Write($show)
-        foreach ($first in 400..407 + 406..399) {
+        foreach ($first in 411..400 + 401..408) {
             $text = ($first..($first + $rows - 2) | ForEach-Object {
                     $line = Get-Line $_
-                    if ($_ -eq $first + 9) { "`e[44m" + $line.Replace("`e[m", "`e[K`e[m") } else { "$line`e[K" }
+                    if ($_ -eq $first + 3) { "`e[44m" + $line.Replace("`e[m", "`e[K`e[m") } else { "$line`e[K" }
                 }) -join "`r`n"
             $out.Write("`e[?2026h`e[H$text`e[?2026l")
             Start-Sleep -Milliseconds 80
         }
         $out.Write("`e[${rows};1H$hide")
     },
-    # With a part of the window out of the screen, with a menu open, and with
-    # the panel of the explorer.
+    # With a part of the window out of the screen.
     { $out.Write($show); Write-Lines 500 6; $out.Write($hide) },
+    # With a menu open, and, at once, three lines more above, as it closes:
+    # the text goes down, from below the menu. And the same with the panel of
+    # the explorer.
     { $out.Write($show); Write-Lines 550 6; $out.Write($hide) },
+    { $out.Write("$show`e[H`eM`eM`eM$((560..562 | ForEach-Object { Get-Line $_ }) -join "`r`n")`e[${rows};1H$hide") },
     { $out.Write($show); Write-Lines 600 6; $out.Write($hide) },
+    { $out.Write("$show`e[H`eM`eM`eM$((610..612 | ForEach-Object { Get-Line $_ }) -join "`r`n")`e[${rows};1H$hide") },
     # As fast as it can, for more than a second and a half.
     {
         $block = ((700..1699 | ForEach-Object { Get-Line $_ }) -join "`r`n") + "`r`n"
@@ -458,11 +527,11 @@ try {
     Test-Picture 'After scrolling a region'
     Write-Host "OK: so do the lines in a scrolling region, between rows that stay: $count of $($frames.Count) frames, $share %."
 
-    # 4. All the rows again, one row higher, and then one row lower.
+    # 4. All the rows again, one row lower, and then one row higher.
     $frames = Invoke-Step 'write all the rows again'
     $count, $share = Test-Scrolled $frames 'all the rows written again'
     Test-Picture 'After writing all the rows again'
-    Write-Host "OK: and all the rows written again one row higher, or lower: $count of $($frames.Count) frames, $share %."
+    Write-Host "OK: and all the rows written again one row lower, or higher: $count of $($frames.Count) frames, $share %."
 
     # 5. A third of the window out of the screen, on its left and below.
     $rect = [Meiga.Tools.ScrollCheck+RECT]::new()
@@ -481,31 +550,53 @@ try {
     # 6. With something over the terminal: the menu of the tab, which opens
     # with a right click on it, and the panel of the explorer, with a click on
     # its button. At 100 %, the button is at 4 pixels from the left, and the
-    # tab at 36. A click on the text closes both.
+    # tab at 36. A click on the text closes both. The second time, in the same
+    # frame in which the text goes down: the thread of the window stops until
+    # the terminal has it.
     $scale = $api::GetDpiForWindow($window) / 96
     $client = [Meiga.Tools.ScrollCheck+RECT]::new()
     $null = $api::GetClientRect($window, [ref]$client)
-    # Whether something was drawn after a click there.
     function Send-Click([int]$X, [int]$Y, [switch]$Right) {
-        $start = @(Get-Log).Count
         $at = [IntPtr]::new(($Y -shl 16) -bor $X)
         $down, $up, $button = if ($Right) { $WM_RBUTTONDOWN, $WM_RBUTTONUP, 2 } else { $WM_LBUTTONDOWN, $WM_LBUTTONUP, 1 }
         $null = $api::PostMessageW($window, $down, [UIntPtr]::new($button), $at)
         $null = $api::PostMessageW($window, $up, [UIntPtr]::Zero, $at)
-        [bool](Wait-Quiet $start | Where-Object kind -EQ 'frame')
     }
+    # Whether something was drawn after the line $From of the log.
+    function Test-Drawn([int]$From) {
+        [bool](Wait-Quiet $From | Where-Object kind -EQ 'frame')
+    }
+    $thread = $api::GetWindowThreadProcessId($window, [IntPtr]::Zero)
     foreach ($cover in 'the menu of the tab', 'the panel of the explorer') {
         $right = $cover -eq 'the menu of the tab'
-        $x = if ($right) { 60 } else { 18 }
-        if (-not (Send-Click ([int]($x * $scale)) ([int](20 * $scale)) -Right:$right)) { throw "$cover did not open." }
+        $open = @{ X = [int]($(if ($right) { 60 } else { 18 }) * $scale); Y = [int](20 * $scale); Right = $right }
+        $text = @{ X = $client.Right - 80; Y = $client.Bottom - 60 }
+        $start = @(Get-Log).Count
+        Send-Click @open
+        if (-not (Test-Drawn $start)) { throw "$cover did not open." }
         $frames = Invoke-Step "write lines below $cover"
         if (-not $frames -or ($frames | Where-Object { [long]$_.scrolled -gt 0 -or [long]$_.composed -lt [long]$_.pixels })) {
             Show-Lines $frames
             throw "With $cover over the terminal, its rows moved, or nothing was drawn."
         }
-        if (-not (Send-Click ($client.Right - 80) ($client.Bottom - 60))) { throw "$cover did not close." }
+        $start = @(Get-Log).Count
+        Send-Click @text
+        if (-not (Test-Drawn $start)) { throw "$cover did not close." }
         Test-Picture "After some lines with $cover open"
-        Write-Host "OK: with $cover over the terminal, its rows do not move, and the window is right once it closes ($($frames.Count) frames)."
+
+        $start = @(Get-Log).Count
+        Send-Click @open
+        if (-not (Test-Drawn $start)) { throw "$cover did not open again." }
+        $start = @(Get-Log).Count
+        $stopped = $api::Suspend($thread)
+        try {
+            Send-Click @text
+            $null = Invoke-Step "write lines above as $cover closes"
+        }
+        finally { $api::Resume($stopped) }
+        if (-not (Test-Drawn $start)) { throw "$cover did not close with the lines above." }
+        Test-Picture "After some lines above as $cover closed"
+        Write-Host "OK: with $cover over the terminal, its rows do not move, and the window is right once it closes ($($frames.Count) frames), also in the frame in which the text goes down."
     }
 
     # 7. As fast as it can. The user has not touched the window for a second.
