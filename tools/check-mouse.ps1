@@ -1067,11 +1067,14 @@ try {
     $typed = Get-Typed (Read-Keys {
             Send-Key 'Ctrl+V'
             Close-Dialog $IDCANCEL
+            # Cancel pastes nothing: the W that comes next is the first
+            # thing that the program reads.
+            Send-Key 'W'
             Send-Key 'Ctrl+Shift+V'
             Close-Dialog $IDOK
         })
-    if ($typed -cne "un`rdous") {
-        throw "Ctrl+V, cancelled, and Ctrl+Shift+V pasted '$(Show-Text $typed)' instead of 'un\rdous'."
+    if ($typed -cne "wun`rdous") {
+        throw "Ctrl+V, cancelled, a W, and Ctrl+Shift+V pasted '$(Show-Text $typed)' instead of 'w' and 'un\rdous'."
     }
     Write-Host 'OK: Ctrl+V and Ctrl+Shift+V ask before pasting more than one line: Cancel pastes nothing, and OK pastes each line with Enter.'
 
@@ -1179,15 +1182,17 @@ try {
     Write-Host 'OK: with bracketed paste, Ctrl+V pastes more than one line without asking, between its marks and without its control characters.'
 
     # A long text, of more than 5 120 UTF-16 code units, asks first also
-    # with bracketed paste (ADR 0058).
+    # with bracketed paste (ADR 0058). Cancel pastes nothing: the Z that
+    # comes next is the first thing that the program reads.
     $long = 'meiga ' * 860
     Set-Text $long
     $start = @(Get-Lines).Count
     Send-Key 'Ctrl+V'
     Close-Dialog $IDCANCEL
+    Send-Key 'Z'
     Send-Key 'Ctrl+V'
     Close-Dialog $IDOK
-    Wait-Input $start "`e[200~$long`e[201~" 'Ctrl+V with a long text, cancelled and then accepted'
+    Wait-Input $start "z`e[200~$long`e[201~" 'Ctrl+V with a long text, cancelled, a Z, and Ctrl+V with a long text, accepted'
     Write-Host 'OK: also with bracketed paste, Ctrl+V asks before pasting a long text, of more than 5 120 UTF-16 code units: Cancel pastes nothing, and OK pastes it between its marks.'
     Stop-Meiga
     $passed = $true
