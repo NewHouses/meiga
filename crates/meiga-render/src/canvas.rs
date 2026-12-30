@@ -46,6 +46,29 @@ pub struct Blending {
     pub contrast: f32,
 }
 
+/// The powers of a [`Blending`], which are most of what the shades of a pair
+/// of colours cost, computed once for all the pairs (subphase 9.2).
+pub(crate) struct Gamma {
+    contrast: f32,
+    /// Each value of a channel raised to the gamma: its light.
+    light: [f32; 256],
+    /// The least light whose nearest value is each one: the one halfway
+    /// from the value before it. The one of 0 is not used.
+    least: [f32; 256],
+}
+
+impl Gamma {
+    pub(crate) fn new(blending: Blending) -> Self {
+        let (gamma, contrast) = valid(blending);
+        let light = |value: f32| (value / 255.0).powf(gamma);
+        Self {
+            contrast,
+            light: std::array::from_fn(|value| light(value as f32)),
+            least: std::array::from_fn(|value| light((value as f32 - 0.5).max(0.0))),
+        }
+    }
+}
+
 /// The 256 colours between a background and the colour of the text: the
 /// colour of a pixel of text with each coverage, from 0 (none: the
 /// background) to 255 (all: the colour of the text).
@@ -58,33 +81,33 @@ pub struct Shades {
 }
 
 impl Shades {
-    pub fn new(text: Rgb, background: Rgb, blending: Blending) -> Self {
-        let (gamma, contrast) = valid(blending);
-        // Light text gets lighter edges from the gamma: the contrast is for
-        // dark text, all of it for black and none for white.
-        let contrast = contrast * (1.0 - lightness(text));
-        // With a gamma of 1, the colours mix as they are, without the powers,
-        // which are most of the cost of the table: the characters that
-        // meiga draws itself mix so (ADR 0053).
-        let linear = gamma == 1.0;
-        let power = |value: f32, exponent: f32| {
-            if linear { value } else { value.powf(exponent) }
-        };
-        let light = |value: u8| power(f32::from(value) / 255.0, gamma);
-        let channels = [
-            (light(text.r), light(background.r)),
-            (light(text.g), light(background.g)),
-            (light(text.b), light(background.b)),
-        ];
+    pub(crate) fn new(text: Rgb, background: Rgb, gamma: &Gamma) -> Self {
+        let coverage = coverages(text, gamma.contrast);
         let mut pixels = [0; 256];
-        for (coverage, shade) in pixels.iter_mut().enumerate() {
-            let a = coverage as f32 / 255.0;
-            let a = a * (contrast + 1.0) / (a * contrast + 1.0);
-            let [r, g, b] = channels.map(|(text, background)| {
-                // Inside 0..=1, so the conversion neither saturates nor wraps.
-                (power(background + (text - background) * a, 1.0 / gamma) * 255.0).round() as u8
-            });
-            *shade = pixel(Rgb::new(r, g, b));
+        for (shift, text, background) in [
+            (16, text.r, background.r),
+            (8, text.g, background.g),
+            (0, text.b, background.b),
+        ] {
+            let below = gamma.light[usize::from(background)];
+            let rise = gamma.light[usize::from(text)] - below;
+            // With more coverage, the light goes only towards the one of the
+            // text, and so does its value: it is followed, step by step,
+            // instead of raising each light to the inverse of the gamma.
+            let mut value = background;
+            for (shade, a) in pixels.iter_mut().zip(coverage) {
+                let light = below + rise * a;
+                if text > background {
+                    while value < text && light >= gamma.least[usize::from(value) + 1] {
+                        value += 1;
+                    }
+                } else {
+                    while value > text && light < gamma.least[usize::from(value)] {
+                        value -= 1;
+                    }
+                }
+                *shade |= u32::from(value) << shift;
+            }
         }
         // Exactly the two colours at the ends, without rounding errors.
         pixels[0] = pixel(background);
@@ -96,6 +119,17 @@ impl Shades {
     pub const fn get(&self, coverage: u8) -> u32 {
         self.pixels[coverage as usize]
     }
+}
+
+/// How much of a glyph of the colour `text` mixes with its background for
+/// each coverage of a pixel. Light text gets lighter edges from the gamma:
+/// the `contrast` is for dark text, all of it for black and none for white.
+fn coverages(text: Rgb, contrast: f32) -> [f32; 256] {
+    let contrast = contrast * (1.0 - lightness(text));
+    std::array::from_fn(|coverage| {
+        let a = coverage as f32 / 255.0;
+        a * (contrast + 1.0) / (a * contrast + 1.0)
+    })
 }
 
 /// The gamma and the contrast of `blending` that mix: a gamma that is not a
@@ -217,16 +251,10 @@ impl Mixer {
 
     /// The text of colour `text`.
     pub(crate) fn ink(&self, text: Rgb) -> Ink {
-        // As in `Shades`: all of the contrast for black, and none for white.
-        let contrast = self.contrast * (1.0 - lightness(text));
-        let coverage = std::array::from_fn(|coverage| {
-            let a = coverage as f32 / 255.0;
-            a * (contrast + 1.0) / (a * contrast + 1.0)
-        });
         Ink {
             pixel: pixel(text),
             light: self.light(text),
-            coverage,
+            coverage: coverages(text, self.contrast),
         }
     }
 
@@ -903,31 +931,82 @@ mod tests {
     const WHITE: Rgb = Rgb::new(0xff, 0xff, 0xff);
     const BLACK: Rgb = Rgb::new(0, 0, 0);
 
-    #[test]
-    fn shades_without_gamma_are_the_ones_of_a_gamma_close_to_1() {
-        // A gamma of 1 skips the powers, which a gamma close to 1 computes.
-        let almost = Blending {
-            gamma: 1.0001,
-            ..LINEAR
-        };
-        let other = Rgb::new(200, 100, 50);
-        for (text, background) in [(WHITE, BLUE), (BLUE, WHITE), (other, BLACK)] {
-            let (exact, powers) = (
-                Shades::new(text, background, LINEAR),
-                Shades::new(text, background, almost),
-            );
-            for coverage in 0..=255 {
-                let (a, b) = (exact.get(coverage), powers.get(coverage));
-                for shift in [0, 8, 16] {
-                    let (a, b) = ((a >> shift) & 0xff, (b >> shift) & 0xff);
-                    assert!(a.abs_diff(b) <= 1, "{coverage}: {a} and {b}");
+    fn shades(text: Rgb, background: Rgb, blending: Blending) -> Shades {
+        Shades::new(text, background, &Gamma::new(blending))
+    }
+
+    /// The shade of `text` on `background` with `coverage`, as `Blending`
+    /// says it, with the powers of its three channels.
+    fn by_powers(text: Rgb, background: Rgb, blending: Blending, coverage: u8) -> [u8; 3] {
+        let (gamma, contrast) = valid(blending);
+        let contrast = contrast * (1.0 - lightness(text));
+        let a = f32::from(coverage) / 255.0;
+        let a = a * (contrast + 1.0) / (a * contrast + 1.0);
+        let light = |value: u8| (f32::from(value) / 255.0).powf(gamma);
+        [
+            (text.r, background.r),
+            (text.g, background.g),
+            (text.b, background.b),
+        ]
+        .map(|(text, background)| {
+            let below = light(background);
+            let mixed = below + (light(text) - below) * a;
+            (mixed.powf(1.0 / gamma) * 255.0).round() as u8
+        })
+    }
+
+    /// How many channels of the shades are not the ones of `by_powers`, among
+    /// all of them, for every `step`th value of the text and the background.
+    /// They are at most one step away: the light of such a pixel is halfway
+    /// between two values, but for the last bits of the powers.
+    fn differences(blending: Blending, step: usize) -> (u32, u32) {
+        let gamma = Gamma::new(blending);
+        let (mut different, mut all) = (0, 0);
+        for text in (0..=255).step_by(step) {
+            // Three pairs of values at once, one in each channel, with texts
+            // of every lightness.
+            let text = Rgb::new(text, text.wrapping_add(85), text.wrapping_add(170));
+            for background in (0..=255).step_by(step) {
+                let background = Rgb::new(
+                    background,
+                    background.wrapping_mul(3),
+                    background.wrapping_add(128),
+                );
+                let shades = Shades::new(text, background, &gamma);
+                for coverage in 1..=254 {
+                    let powers = by_powers(text, background, blending, coverage);
+                    let [_, r, g, b] = shades.get(coverage).to_be_bytes();
+                    for (value, power) in [r, g, b].into_iter().zip(powers) {
+                        let far = value.abs_diff(power);
+                        assert!(
+                            far <= 1,
+                            "{blending:?} {text:?} on {background:?}, {coverage}: {value}, {power}"
+                        );
+                        different += u32::from(far);
+                        all += 1;
+                    }
                 }
             }
         }
+        (different, all)
     }
+
+    #[test]
+    fn the_shades_are_the_ones_of_the_powers() {
+        // The characters that meiga draws itself mix as they are: exactly.
+        assert_eq!(differences(LINEAR, 13).0, 0);
+        for (gamma, contrast) in [(1.5, 0.5), (2.2, 1.0), (1.0, 0.5), (0.5, 0.0), (1.8, 0.0)] {
+            let (different, all) = differences(Blending { gamma, contrast }, 13);
+            assert!(
+                different <= all / 100_000,
+                "{gamma} {contrast}: {different}"
+            );
+        }
+    }
+
     #[test]
     fn shades_go_from_the_background_to_the_text() {
-        let shades = Shades::new(WHITE, BLUE, LINEAR);
+        let shades = shades(WHITE, BLUE, LINEAR);
         assert_eq!(shades.get(0), pixel(BLUE));
         assert_eq!(shades.get(255), pixel(WHITE));
         assert_eq!(shades.get(51), pixel(Rgb::new(51, 51, 0xff)));
@@ -935,8 +1014,7 @@ mod tests {
 
     #[test]
     fn gamma_lightens_the_edges_and_contrast_darkens_those_of_dark_text() {
-        let shade =
-            |text, background, blending| Shades::new(text, background, blending).get(128) & 0xff;
+        let shade = |text, background, blending| shades(text, background, blending).get(128) & 0xff;
         let gamma = Blending {
             gamma: 2.0,
             ..LINEAR
@@ -1007,11 +1085,11 @@ mod tests {
             Rgb::new(0xff, 0x8a, 0x7a),
         ];
         for blending in blendings {
-            let mixer = Mixer::new(blending);
+            let (mixer, gamma) = (Mixer::new(blending), Gamma::new(blending));
             for text in colors {
                 let ink = mixer.ink(text);
                 for background in colors {
-                    let shades = Shades::new(text, background, blending);
+                    let shades = Shades::new(text, background, &gamma);
                     let light = mixer.light(background);
                     for coverage in 1..=254 {
                         let (a, b) = (shades.get(coverage), mixer.mix(&ink, light, coverage));
@@ -1086,7 +1164,7 @@ mod tests {
     fn coverage_paints_only_the_pixels_with_ink_inside_the_clip() {
         let mut pixels = [0; 8 * 4];
         let mut canvas = Canvas::new(&mut pixels, Size::new(8, 4), 8).unwrap();
-        let shades = Shades::new(WHITE, BLACK, LINEAR);
+        let shades = shades(WHITE, BLACK, LINEAR);
         // A cell of 3 × 2 with coverage in three pixels.
         let coverage = [255, 0, 51, 0, 0, 255];
         canvas.draw_coverage(
@@ -1119,7 +1197,7 @@ mod tests {
     fn coverage_outside_its_rows_draws_nothing() {
         let mut pixels = [0; 4 * 4];
         let mut canvas = Canvas::new(&mut pixels, Size::new(4, 4), 4).unwrap();
-        let shades = Shades::new(WHITE, BLACK, LINEAR);
+        let shades = shades(WHITE, BLACK, LINEAR);
         let coverage = [255; 4];
         for ink in [Rect::new(0, 0, 2, 3), Rect::new(0, 0, 3, 2)] {
             canvas.draw_coverage(Point::new(0, 0), &coverage, 2, ink, &shades);
