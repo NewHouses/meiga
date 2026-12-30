@@ -1,10 +1,10 @@
 # ADR 0059 · Os perfís
 
-- **Estado:** Aceptado; a lista dos puntos quentes (decisión 8), pendente de acordar contigo
+- **Estado:** Aceptado; a lista dos puntos quentes (decisión 8), acordada contigo o 2026-12-30 ás 10:43
 - **Data:** 2026-12-30
 - **Relacionados:** [ADR 0005](0005-fios-e-fotogramas.md), [ADR 0017](0017-os-fotogramas-por-escritorio-remoto.md), [ADR 0028](0028-as-sesions-fora-do-fio-da-xanela.md), [ADR 0054](0054-os-temas-e-a-aparencia.md), [ADR 0057](0057-a-robustez-do-contorno.md), [ADR 0058](0058-a-seguridade-fronte-a-saida-e-ao-pegado.md)
 
-As oito decisións tomáronse de noite, sen ti, coa túa regra para esa noite: sen preguntar as dúbidas, en cada unha a opción recomendada, apuntada para que a revises. A 8 é unha proposta: a 9.1 está feita cando acordamos que imos optimizar, e iso decídelo ti.
+As oito decisións tomáronse de noite, sen ti, coa túa regra para esa noite: sen preguntar as dúbidas, en cada unha a opción recomendada, apuntada para que a revises. A 8 era unha proposta, porque a 9.1 está feita cando acordamos que imos optimizar: acordámola tal cal o 2026-12-30 ás 10:43.
 
 ## Contexto
 
@@ -16,14 +16,14 @@ As oito decisións tomáronse de noite, sen ti, coa túa regra para esa noite: s
 
 ## Decisión
 
-1. **Onde se gravan** (de noite, sen ti): nos *runners* da CI, que están elevados, todos os escenarios; e eiquí, só o que alí non se ve, o uso real e os atrancos ao crear un proceso, cando poidas abrir unha PowerShell elevada: queda pendente, para preguntarcho.
+1. **Onde se gravan** (de noite, sen ti): nos *runners* da CI, que están elevados, todos os escenarios; e eiquí, só o que alí non se ve, o uso real e os atrancos ao crear un proceso, cando poidas abrir unha PowerShell elevada. Os atrancos gravámolos o 2026-12-30, cunha PowerShell elevada que aceptaches co UAC; o uso real queda pendente.
 2. **Un perfil de WPR propio** (de noite, sen ti), `tools/perf/meiga.wprp`: as mostras da CPU, os cambios de contexto e os fíos listos, coas súas pilas, e os procesos, os fíos e as imaxes, que dan os nomes; nada máis, con 128 búferes de 1 MB, a un arquivo. Nos *runners*, ningún evento perdido, con trazas de 24 a 114 MB por minuto.
 3. **Os escenarios da liña base, e o arranque** (de noite, sen ti): `tools/perf/profile.ps1` arranca meiga, do perfil `profiling`, coma na liña base da 0.8, con 5 tabs de PowerShell 7 sen perfil e a primeira diante: o repouso; o *spinner* a 10 Hz na primeira; o *spinner* en 5 tabs de fondo; o `ai-stream`; e a saída masiva, un arquivo de 50 MB. Grava 60 s de cada un, coma cada fiestra da liña base, despois de 5 s de quecemento; a saída masiva, mentres se imprime. E o arranque, meiga aberta e pechada dez veces.
 4. **O resumo, con xperf** (de noite, sen ti): `tools/perf/profile-report.ps1` le cada traza sen administrador, cos símbolos de meiga e os de Microsoft, e escribe en Markdown e CSV a CPU de cada proceso, a de meiga en modo usuario e núcleo e por módulo, as súas funcións exclusivas e inclusivas, as chamadas ao sistema que custan CPU no núcleo, e o que custan os camiños das pilas de ETW.
 5. **Os símbolos** (de noite, sen ti): os de meiga, do `.pdb` do perfil `profiling`, que vai coa traza; os de Microsoft, do seu servidor público, gardados en `.perf\symbols`, fóra de Git.
 6. **Na CI, un *job* que só corre a man** (de noite, sen ti), *Profiles (Windows)*: grava os seis, resúmeos e sube as trazas, cos informes, `meiga.exe` e o seu `.pdb`, para abrilas en WPA. Non é obrigatorio, e non corre en cada PR: os perfís non xulgan nada, e gravalos leva uns 9 minutos.
 7. **O que custa gravar, á parte** (de noite, sen ti): o resumo separa as mostras dos camiños das pilas de ETW, do 3 % das de meiga coa saída masiva ao 40 % co *spinner* de fondo.
-8. **A lista dos puntos quentes** (proposta, para acordar contigo), por orde: gardar o DC da xanela, que agora se pide e se solta en cada fotograma; calcular unha vez a táboa da gama das sombras do texto, que agora se calcula en cada cor nova; presentar menos, coma xa pide a 9.2; e máis *slots* na caché dos glifos, que coa saída masiva se queda curta: cada bloque do escenario precisa 5 065, e ten 4 096. Os catro, na 9.2. O parser, na 9.3, co PGO. Ler menos as tabs de fondo, o arranque e o espertar da xanela, nada agora. Os números e o porqué de cada un, en [Subfases › 9.1](../subfases/9.1-perfis.md).
+8. **A lista dos puntos quentes** (acordada contigo), por orde: gardar o DC da xanela, que agora se pide e se solta en cada fotograma; calcular unha vez a táboa da gama das sombras do texto, que agora se calcula en cada cor nova; presentar menos, coma xa pide a 9.2; e máis *slots* na caché dos glifos, que coa saída masiva se queda curta: cada bloque do escenario precisa 5 065, e ten 4 096. Os catro, na 9.2. O parser, na 9.3, co PGO. Ler menos as tabs de fondo, o arranque e o espertar da xanela, nada agora. Os números e o porqué de cada un, en [Subfases › 9.1](../subfases/9.1-perfis.md).
 
 ## Alternativas consideradas
 
@@ -48,7 +48,7 @@ As oito decisións tomáronse de noite, sen ti, coa túa regra para esa noite: s
 
 **Negativas e riscos:**
 
-- O uso real e os atrancos ao crear un proceso seguen sen perfil: precisan unha PowerShell elevada eiquí.
+- O uso real segue sen perfil: precisa unha PowerShell elevada eiquí e un día de traballo mentres WPR grava, con trazas de varios GB.
 - Os traballadores do *thread pool* despois dunha busca e a busca coa máquina ocupada (5.7) tampouco teñen perfil: o kit do explorador non corre na CI.
 - Os números dos *runners* cambian dun a outro, coma toda a CI: a saída masiva imprimiuse en 0,775 s nunha sonda e en 1,381 s noutra.
 - Con poucas mostras, as porcentaxes dos escenarios lixeiros son aproximadas: o *spinner* de fondo ten 87 en 60 s.

@@ -73,7 +73,7 @@ Un **ADR** (*Architecture Decision Record*) é un documento curto que garda unha
 | [0056](0056-as-ligazons-da-saida-e-os-dialogos.md) | As ligazóns da saída e os diálogos dos programas | Aceptado |
 | [0057](0057-a-robustez-do-contorno.md) | A robustez do contorno | Aceptado |
 | [0058](0058-a-seguridade-fronte-a-saida-e-ao-pegado.md) | A seguridade fronte á saída e ao pegado | Aceptado |
-| [0059](0059-os-perfis.md) | Os perfís | Aceptado; a lista dos puntos quentes, pendente de acordar contigo |
+| [0059](0059-os-perfis.md) | Os perfís | Aceptado |
 
 ## Como se relacionan
 
