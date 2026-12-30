@@ -55,6 +55,10 @@ it saves its session there, and neither restores the one in
 With -Start, starts the terminal maximized, as the baseline measured each
 terminal.
 
+.PARAMETER DrawUnseen
+With -Start, starts meiga with --draw-unseen: it draws also while nobody can
+see its window, as while the session is locked or disconnected.
+
 .PARAMETER Shell
 Shell of the terminal where the scenario runs: pwsh or wsl. It only changes
 the command that the script shows.
@@ -116,6 +120,9 @@ param(
 
     [Parameter(ParameterSetName = 'Start')]
     [switch]$Maximized,
+
+    [Parameter(ParameterSetName = 'Start')]
+    [switch]$DrawUnseen,
 
     [ValidateSet('pwsh', 'wsl')]
     [string]$Shell = 'pwsh',
@@ -271,6 +278,9 @@ function Start-Terminal {
     $info.Environment['LOCALAPPDATA'] = $localappdata
     if ($Maximized) {
         $info.WindowStyle = [Diagnostics.ProcessWindowStyle]::Maximized
+    }
+    if ($DrawUnseen) {
+        $info.ArgumentList.Add('--draw-unseen')
     }
     foreach ($argument in $program) {
         $info.ArgumentList.Add($argument)
