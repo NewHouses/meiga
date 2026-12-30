@@ -11,7 +11,9 @@ grows from run to run. The output of each one goes to fuzz\logs\<target>.log.
 An input that breaks a target goes to fuzz\artifacts\<target>\; to run it
 again:
     cargo +nightly fuzz run -a <target> fuzz\artifacts\<target>\<file>
-It ends with exit code 1 if a target failed or left an input there.
+It ends with exit code 1 if a target failed or left an input there. The
+inputs that only took more than 10 s, slow-unit-*, which libFuzzer keeps
+there too, are told, but they are not failures: a busy machine gives them.
 
 Requires the nightly toolchain, cargo-fuzz, and the AddressSanitizer of the
 MSVC build tools (the component "C++ AddressSanitizer"):
@@ -120,11 +122,18 @@ foreach ($result in $results | Sort-Object { $Target.IndexOf($_.Target) }) {
         0, 'unknown'
     }
     $artifacts = Join-Path $fuzz "artifacts\$($result.Target)"
-    $found = @(if (Test-Path -LiteralPath $artifacts) {
+    $new = @(if (Test-Path -LiteralPath $artifacts) {
             Get-ChildItem -LiteralPath $artifacts -File | Where-Object LastWriteTime -GE $start
         })
+    # libFuzzer also keeps the inputs that took more than 10 s, slow-unit-*:
+    # a warning, which a busy machine gives too, and not a failure.
+    $slow = @($new | Where-Object Name -Like 'slow-unit-*')
+    $found = @($new | Where-Object Name -NotLike 'slow-unit-*')
     $state = if ($result.ExitCode -eq 0 -and $found.Count -eq 0) { 'OK' } else { 'FAILED' }
     Write-Host ("{0,-8} {1,-6} {2,12:N0} inputs, {3}" -f $result.Target, $state, $runs, $coverage)
+    if ($slow.Count -gt 0) {
+        Write-Host "  $($slow.Count) input(s) took more than 10 s, as $($slow[0].FullName)" -ForegroundColor Yellow
+    }
     if ($state -ne 'OK') {
         $failed = $true
         Write-Host "  exit code $($result.ExitCode); log: $($result.Log)" -ForegroundColor Red
