@@ -413,11 +413,12 @@ fn osc_52_only_copies() {
 
 #[test]
 fn an_osc_52_longer_than_the_limit_copies_nothing() {
-    // "b2xh" is "ola" in base64: as many as fit in the limit with "52;;",
-    // which copies to the clipboard, and one more, in reads of 64 KiB, as
-    // the reader thread reads. What fits of the longer one is base64 too:
-    // without the `!`, it would copy a piece of the text.
-    let fit = (MAX_OSC - b"52;;".len()) / 4;
+    // "b2xh" is "ola" in base64: as many as fit in the limit, 8 MiB, with
+    // "52;;", which copies to the clipboard, and one more, in reads of 64
+    // KiB, as the reader thread reads. The limit is written here, and not
+    // as MAX_OSC, so that the test says it. What fits of the longer one is
+    // base64 too: without the `!`, it would copy a piece of the text.
+    let fit = (8 * 1024 * 1024 - b"52;;".len()) / 4;
     for (count, copied) in [(fit, true), (fit + 1, false)] {
         let mut terminal = Terminal::new(GridSize::new(10, 3));
         let output = format!("\x1b]52;;{}\x07ok", "b2xh".repeat(count));

@@ -150,17 +150,20 @@ mod tests {
 
     #[test]
     fn a_text_of_more_than_5_kib_of_utf16_code_units_is_long() {
+        // The limit of Windows Terminal, written here and not as
+        // LONG_PASTE, so that the test says it.
+        const LIMIT: usize = 5 * 1024;
         let long = |text: &str, modes: &Modes| Paste::new(text, modes).is_long();
-        assert!(!long(&"a".repeat(LONG_PASTE), &plain()));
-        assert!(long(&"a".repeat(LONG_PASTE + 1), &bracketed()));
+        assert!(!long(&"a".repeat(LIMIT), &plain()));
+        assert!(long(&"a".repeat(LIMIT + 1), &bracketed()));
         // An emoji is two of them.
-        assert!(!long(&"😀".repeat(LONG_PASTE / 2), &plain()));
-        assert!(long(&"😀".repeat(LONG_PASTE / 2 + 1), &plain()));
+        assert!(!long(&"😀".repeat(LIMIT / 2), &plain()));
+        assert!(long(&"😀".repeat(LIMIT / 2 + 1), &plain()));
         // What does not reach the program does not count.
-        let trimmed = format!("{}  \r\n", "a".repeat(LONG_PASTE));
+        let trimmed = format!("{}  \r\n", "a".repeat(LIMIT));
         assert!(!long(&trimmed, &plain()));
         assert!(long(&trimmed, &bracketed()));
-        let controls = format!("{}\x1b\x07", "a".repeat(LONG_PASTE));
+        let controls = format!("{}\x1b\x07", "a".repeat(LIMIT));
         assert!(!long(&controls, &bracketed()));
     }
 }

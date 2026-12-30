@@ -30,6 +30,13 @@ mark_c="133;C"
 mark_d="133;D;0"
 mark_p="133;P;k=i"
 distribution="WSL_DISTRO_NAME="
+# What the mark B of the shell integration says: the shell, the
+# distribution of WSL and where it mounts the drives.
+shell_powershell=";meiga=powershell"
+shell_cmd=";meiga=cmd"
+shell_bash=";meiga=bash"
+mark_wsl=";wsl="
+mark_mnt=";mnt="
 
 # The title, the clipboard, the links and the colours.
 title="\x1b]0;"
