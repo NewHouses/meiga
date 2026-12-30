@@ -133,6 +133,11 @@ $principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIde
 if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     throw 'WPR records only from an elevated PowerShell: run this one as administrator.'
 }
+# Since .NET 8, ProcessStartInfo passes the window style to a process that it
+# starts without the shell, as run-scenario.ps1 says.
+if ([Environment]::Version.Major -lt 8) {
+    throw 'profile.ps1 needs PowerShell 7.4 or later, which runs on .NET 8, to start meiga maximized.'
+}
 
 # The programs of the tabs: the PowerShell 7 that runs this script, without
 # its profile, doing nothing or running a scenario.
@@ -172,15 +177,18 @@ $run = Join-Path $work 'run'
 $null = New-Item -ItemType Directory -Force -Path (Join-Path $appdata 'meiga'), $localappdata, $run
 $null = New-Item -ItemType File -Path (Join-Path $run 'controller')
 # The default profile, with the command line that ProcessStartInfo would
-# give, and without saving the session.
+# give, and without saving the session. A basic string of TOML, with its
+# escapes: a literal one cannot hold an apostrophe of a path, and meiga
+# ignores a config.toml that is not valid.
 $line = ($default | ForEach-Object { if ($_ -match '\s') { "`"$_`"" } else { $_ } }) -join ' '
+$toml = $line.Replace('\', '\\').Replace('"', '\"')
 [IO.File]::WriteAllText((Join-Path $appdata 'meiga\config.toml'), @"
 session = false
 default_profile = "Profile"
 
 [[profiles]]
 name = "Profile"
-command = '$line'
+command = "$toml"
 "@, [Text.UTF8Encoding]::new($false))
 
 # Starts meiga, maximized, with the first tab and the group.
@@ -204,13 +212,21 @@ function Start-Meiga {
         $info.ArgumentList.Add($argument)
     }
     $process = [Diagnostics.Process]::Start($info)
-    $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
-    while ($true) {
-        $process.Refresh()
-        if ($process.MainWindowHandle -ne [IntPtr]::Zero) { break }
-        if ($process.HasExited) { throw "meiga.exe ended with exit code $($process.ExitCode) before it opened its window." }
-        if ([DateTime]::UtcNow -gt $deadline) { throw "meiga.exe did not open its window within $TimeoutSeconds s." }
-        Start-Sleep -Milliseconds 20
+    try {
+        $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
+        while ($true) {
+            $process.Refresh()
+            if ($process.MainWindowHandle -ne [IntPtr]::Zero) { break }
+            if ($process.HasExited) { throw "meiga.exe ended with exit code $($process.ExitCode) before it opened its window." }
+            if ([DateTime]::UtcNow -gt $deadline) { throw "meiga.exe did not open its window within $TimeoutSeconds s." }
+            Start-Sleep -Milliseconds 20
+        }
+    }
+    catch {
+        # Without its window, nothing else would end it.
+        Stop-Meiga $process
+        $process.Dispose()
+        throw
     }
     $process
 }
@@ -321,7 +337,8 @@ $record = [ordered]@{
     meiga = $Path
     pids = @($pids)
     tabs = 1 + $group
-    warmup_s = $Warmup
+    # The start-ups record from the first one, without a warm-up.
+    warmup_s = if ($Scenario -eq 'startup') { 0 } else { $Warmup }
     seconds = [Math]::Round(($stopped - $started).TotalSeconds, 3)
     started = $started.ToUniversalTime().ToString('o')
     note = $note

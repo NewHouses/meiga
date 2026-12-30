@@ -502,6 +502,7 @@ jobs:
       - name: Build meiga with its symbols
         run: |
           cargo build --profile profiling --locked -p meiga
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./tools/fetch-conpty.ps1 -Destination (Resolve-Path target/profiling).Path
 
       - name: Create the big file of the scenario bigfile

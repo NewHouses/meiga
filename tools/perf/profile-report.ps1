@@ -11,8 +11,9 @@ that the .json names, or in -Pdb) and those of Microsoft, from its symbol
 server, kept in -Symbols:
 
 - the CPU of the processes, in milliseconds and in % of one core over the
-  recording: meiga.exe, its consoles (OpenConsole.exe or conhost.exe), the
-  programs of its tabs (pwsh.exe), DWM (dwm.exe), and all of them;
+  recording: meiga.exe, the one of the .json; the processes below it, its
+  consoles and the programs of its tabs, by name; DWM (dwm.exe); and the
+  whole machine, which the trace takes whole;
 - the CPU of meiga in user mode and in kernel mode, and by module;
 - the functions of meiga with most CPU samples: exclusive, the ones that ran
   (xperf -a profile -detail), and inclusive, the ones on the stack (xperf -a
@@ -155,8 +156,33 @@ foreach ($trace in $traces) {
     $busy = @($rows | Where-Object Process -ne 'Idle')
     $all = Get-Weight $busy
     $seconds = if ($info) { [double]$info.seconds } else { 0 }
-    $meigaRows = @($busy | Where-Object Process -eq 'meiga.exe')
-    $pids = @($meigaRows | ForEach-Object Pid | Sort-Object -Unique)
+
+    # The processes of the trace, with their parents: the trace has the whole
+    # machine, also other meiga.exe, consoles and PowerShells, as the one that
+    # runs profile.ps1. The meiga of the profile is the one of the .json, and
+    # its consoles and the programs of its tabs, the processes below it.
+    $tree = Join-Path ([IO.Path]::GetTempPath()) "meiga-profile-$PID-processes.txt"
+    $null = Invoke-Xperf $trace.FullName $tree @('-a', 'process')
+    $parents = @{}
+    foreach ($text in [IO.File]::ReadLines($tree)) {
+        if ($text -match ',\s*Process,\s*\S+,\s*(.+?) \(\s*(\d+)\),\s*(\d+),') {
+            $parents[[int]$Matches[2]] = [int]$Matches[3]
+        }
+    }
+    Remove-Item -LiteralPath $tree -ErrorAction SilentlyContinue
+    $pids = @(if ($info -and $info.pids) { $info.pids | ForEach-Object { [int]$_ } } else {
+            $busy | Where-Object Process -eq 'meiga.exe' | ForEach-Object Pid | Sort-Object -Unique
+        })
+    $below = [Collections.Generic.HashSet[int]]::new()
+    $known = [Collections.Generic.HashSet[int]]::new([int[]]$pids)
+    do {
+        $more = @($parents.GetEnumerator() | Where-Object { $known.Contains($_.Value) -and -not $known.Contains($_.Key) } | ForEach-Object Key)
+        foreach ($child in $more) {
+            $null = $known.Add($child)
+            $null = $below.Add($child)
+        }
+    } while ($more.Count -gt 0)
+    $meigaRows = @($busy | Where-Object { $_.Process -eq 'meiga.exe' -and $_.Pid -in $pids })
     $meiga = Get-Weight $meigaRows
     $kernelPart = Get-Weight ($meigaRows | Where-Object { $_.Module -match $kernel })
     $etwPart = Get-Weight ($meigaRows | Where-Object { $_.Function -match $etw })
@@ -174,12 +200,14 @@ foreach ($trace in $traces) {
         $end = $text.IndexOf("id='TblSN'")
         if ($start -ge 0 -and $end -gt $start) {
             foreach ($row in [regex]::Matches($text.Substring($start, $end - $start), '<tr[^>]*>(.*?)</tr>', 'Singleline')) {
+                # Only the links: the names keep their generic arguments,
+                # which xperf writes with < and > as they are.
                 $cells = @([regex]::Matches($row.Groups[1].Value, '<td[^>]*>(.*?)</td>', 'Singleline') | ForEach-Object {
-                        [Net.WebUtility]::HtmlDecode([regex]::Replace($_.Groups[1].Value, '<[^>]+>', '')).Trim()
+                        [Net.WebUtility]::HtmlDecode([regex]::Replace($_.Groups[1].Value, '</?a(\s[^>]*)?>', '')).Trim()
                     })
                 if ($cells.Count -ge 4) {
                     $name = $cells[0] -replace '\s*!\s*', '!' -replace '^ntkrnlmp\.exe!', 'ntoskrnl.exe!'
-                    $inclusive[$name] = [long]$cells[1]
+                    $inclusive[$name] = [long]$inclusive[$name] + [long]$cells[1]
                 }
             }
         }
@@ -217,14 +245,15 @@ foreach ($trace in $traces) {
     $lines.Add('')
     $lines.Add('| Process | ms | % of one core |')
     $lines.Add('|---|---:|---:|')
-    $byProcess = $busy | Group-Object Process | ForEach-Object { [pscustomobject]@{ Name = $_.Name; Weight = Get-Weight $_.Group } }
-    foreach ($name in 'meiga.exe', 'OpenConsole.exe', 'conhost.exe', 'pwsh.exe', 'dwm.exe') {
-        $weight = Get-Weight ($byProcess | Where-Object Name -eq $name)
-        if ($weight) {
-            $lines.Add("| $name | $(Format-Ms $weight) | $(Format-Pct ($weight / 1000) ($seconds * 1000)) |")
+    $lines.Add("| meiga.exe | $(Format-Ms $meiga) | $(Format-Pct ($meiga / 1000) ($seconds * 1000)) |")
+    # Below meiga: its consoles and the programs of its tabs, by name.
+    $busy | Where-Object { $below.Contains($_.Pid) } | Group-Object Process | ForEach-Object { [pscustomobject]@{ Name = $_.Name; Weight = Get-Weight $_.Group } } |
+        Sort-Object Weight -Descending | ForEach-Object {
+            $lines.Add("| $($_.Name), below meiga | $(Format-Ms $_.Weight) | $(Format-Pct ($_.Weight / 1000) ($seconds * 1000)) |")
         }
-    }
-    $lines.Add("| All of them | $(Format-Ms $all) | $(Format-Pct ($all / 1000) ($seconds * 1000)) |")
+    $dwm = Get-Weight ($busy | Where-Object Process -eq 'dwm.exe')
+    $lines.Add("| dwm.exe | $(Format-Ms $dwm) | $(Format-Pct ($dwm / 1000) ($seconds * 1000)) |")
+    $lines.Add("| The whole machine | $(Format-Ms $all) | $(Format-Pct ($all / 1000) ($seconds * 1000)) |")
     $lines.Add('')
     $lines.Add('## meiga: user mode and kernel mode')
     $lines.Add('')
