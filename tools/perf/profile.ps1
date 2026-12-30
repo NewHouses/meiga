@@ -212,6 +212,7 @@ function Start-Meiga {
         $info.ArgumentList.Add($argument)
     }
     $process = [Diagnostics.Process]::Start($info)
+    $opened = $false
     try {
         $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
         while ($true) {
@@ -221,12 +222,15 @@ function Start-Meiga {
             if ([DateTime]::UtcNow -gt $deadline) { throw "meiga.exe did not open its window within $TimeoutSeconds s." }
             Start-Sleep -Milliseconds 20
         }
+        $opened = $true
     }
-    catch {
-        # Without its window, nothing else would end it.
-        Stop-Meiga $process
-        $process.Dispose()
-        throw
+    finally {
+        # Without its window, nothing else would end it. In finally, and not
+        # in catch, which Ctrl+C skips.
+        if (-not $opened) {
+            Stop-Meiga $process
+            $process.Dispose()
+        }
     }
     $process
 }
@@ -254,7 +258,35 @@ function Invoke-Wpr([string[]]$Arguments) {
     }
 }
 
+# The processes below meiga, while it runs: the consoles of its tabs, their
+# programs and what they started. Each one has to have started after its
+# parent, as Kill(entireProcessTree) checks: a process keeps the PID of its
+# parent after the parent ends, and another process can take that PID.
+function Get-Below([int]$Root) {
+    $all = @(Get-CimInstance -ClassName Win32_Process -Property ProcessId, ParentProcessId, CreationDate, Name)
+    $created = @{}
+    foreach ($process in $all) {
+        $created[[int]$process.ProcessId] = $process.CreationDate
+    }
+    $known = [Collections.Generic.HashSet[int]]::new()
+    $null = $known.Add($Root)
+    $below = [Collections.Generic.List[object]]::new()
+    do {
+        $more = @($all | Where-Object {
+                $known.Contains([int]$_.ParentProcessId) -and -not $known.Contains([int]$_.ProcessId) -and
+                $_.CreationDate -ge $created[[int]$_.ParentProcessId]
+            })
+        foreach ($process in $more) {
+            $null = $known.Add([int]$process.ProcessId)
+            $below.Add([ordered]@{ pid = [int]$process.ProcessId; name = $process.Name })
+        }
+    } while ($more.Count -gt 0)
+    , $below.ToArray()
+}
+
 $meiga = $null
+$current = $null
+$below = $null
 $recording = $false
 $dropped = ''
 $pids = [Collections.Generic.List[int]]::new()
@@ -296,16 +328,17 @@ try {
         }
         'startup' {
             for ($i = 1; $i -le $Runs; $i++) {
-                $process = Start-Meiga
-                $pids.Add($process.Id)
+                # In $current, so that the finally below also ends it.
+                $current = Start-Meiga
+                $pids.Add($current.Id)
                 # Its first frame, a moment after the window.
                 Start-Sleep -Milliseconds 500
-                $null = $process.CloseMainWindow()
-                if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
-                    Stop-Meiga $process
+                $null = $current.CloseMainWindow()
+                if (-not $current.WaitForExit($TimeoutSeconds * 1000)) {
                     throw "meiga.exe was still running $TimeoutSeconds s after its window closed, in the start $i."
                 }
-                $process.Dispose()
+                $current.Dispose()
+                $current = $null
             }
             $note = "$Runs starts"
         }
@@ -316,6 +349,9 @@ try {
     $stopped = Get-Date
     Invoke-Wpr '-stop', $etl
     $recording = $false
+    if ($meiga) {
+        $below = Get-Below $meiga.Id
+    }
 }
 finally {
     if ($recording) {
@@ -326,8 +362,10 @@ finally {
     while (@(Get-ChildItem -LiteralPath $run -Filter 'started-*').Count -gt 0 -and [DateTime]::UtcNow -lt $deadline) {
         Start-Sleep -Milliseconds 250
     }
-    Stop-Meiga $meiga
-    if ($meiga) { $meiga.Dispose() }
+    foreach ($process in $meiga, $current) {
+        Stop-Meiga $process
+        if ($process) { $process.Dispose() }
+    }
     Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 }
 
@@ -336,6 +374,8 @@ $record = [ordered]@{
     label = $Label
     meiga = $Path
     pids = @($pids)
+    # Without it, as in startup, profile-report.ps1 finds them in the trace.
+    below = $below
     tabs = 1 + $group
     # The start-ups record from the first one, without a warm-up.
     warmup_s = if ($Scenario -eq 'startup') { 0 } else { $Warmup }
@@ -348,6 +388,6 @@ $record = [ordered]@{
     windows = [Environment]::OSVersion.Version.ToString()
 }
 $json = Join-Path $OutDir "$Label.json"
-[IO.File]::WriteAllText($json, ($record | ConvertTo-Json), [Text.UTF8Encoding]::new($false))
+[IO.File]::WriteAllText($json, ($record | ConvertTo-Json -Depth 4), [Text.UTF8Encoding]::new($false))
 $size = (Get-Item -LiteralPath $etl).Length
 Write-Host ("Recorded {0} in {1:0.0} s{2}: {3}, {4:N0} bytes." -f $Scenario, $record.seconds, $(if ($note) { ", $note" } else { '' }), $etl, $size)

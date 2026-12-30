@@ -157,31 +157,63 @@ foreach ($trace in $traces) {
     $all = Get-Weight $busy
     $seconds = if ($info) { [double]$info.seconds } else { 0 }
 
-    # The processes of the trace, with their parents: the trace has the whole
-    # machine, also other meiga.exe, consoles and PowerShells, as the one that
-    # runs profile.ps1. The meiga of the profile is the one of the .json, and
-    # its consoles and the programs of its tabs, the processes below it.
+    # The processes of the trace, each one with its parent, and when it
+    # started and ended, in µs from the start of the trace: MIN and MAX if it
+    # ran before and after the recording. The trace has the whole machine,
+    # also other meiga.exe, consoles and PowerShells, as the one that runs
+    # profile.ps1; and Windows reuses the PIDs.
     $tree = Join-Path ([IO.Path]::GetTempPath()) "meiga-profile-$PID-processes.txt"
     $null = Invoke-Xperf $trace.FullName $tree @('-a', 'process')
-    $parents = @{}
-    foreach ($text in [IO.File]::ReadLines($tree)) {
-        if ($text -match ',\s*Process,\s*\S+,\s*(.+?) \(\s*(\d+)\),\s*(\d+),') {
-            $parents[[int]$Matches[2]] = [int]$Matches[3]
-        }
-    }
+    $processes = @(foreach ($text in [IO.File]::ReadLines($tree)) {
+            if ($text -match '^\s*(\d+|MIN),\s*(\d+|MAX),\s*Process,\s*\S+,\s*(.+?) \(\s*(\d+)\),\s*(\d+),') {
+                [pscustomobject]@{
+                    Start = if ($Matches[1] -eq 'MIN') { [long]::MinValue } else { [long]$Matches[1] }
+                    End = if ($Matches[2] -eq 'MAX') { [long]::MaxValue } else { [long]$Matches[2] }
+                    Name = $Matches[3].Trim()
+                    Pid = [int]$Matches[4]
+                    Parent = [int]$Matches[5]
+                }
+            }
+        })
     Remove-Item -LiteralPath $tree -ErrorAction SilentlyContinue
+    # The meiga of the profile: the one of the .json, by its PIDs.
     $pids = @(if ($info -and $info.pids) { $info.pids | ForEach-Object { [int]$_ } } else {
             $busy | Where-Object Process -eq 'meiga.exe' | ForEach-Object Pid | Sort-Object -Unique
         })
-    $below = [Collections.Generic.HashSet[int]]::new()
-    $known = [Collections.Generic.HashSet[int]]::new([int[]]$pids)
-    do {
-        $more = @($parents.GetEnumerator() | Where-Object { $known.Contains($_.Value) -and -not $known.Contains($_.Key) } | ForEach-Object Key)
-        foreach ($child in $more) {
-            $null = $known.Add($child)
-            $null = $below.Add($child)
+    # The processes below it, by name and PID: the ones that profile.ps1
+    # listed while meiga ran; or, without that list, as in startup, the ones
+    # of the trace whose parent was meiga, or a process below it, when they
+    # started. A process keeps the PID of its parent after the parent ends,
+    # and another one can take it: the ones that started before the
+    # recording do not count then, because the trace does not say when.
+    $below = [Collections.Generic.HashSet[string]]::new()
+    $listed = $info -and $info.PSObject.Properties.Name -contains 'below' -and $info.below -is [array]
+    if ($listed) {
+        foreach ($entry in $info.below) {
+            $null = $below.Add("$($entry.name)|$($entry.pid)")
         }
-    } while ($more.Count -gt 0)
+    }
+    else {
+        $queue = [Collections.Generic.Queue[object]]::new()
+        foreach ($process in $processes) {
+            if ($process.Name -eq 'meiga.exe' -and $process.Pid -in $pids) { $queue.Enqueue($process) }
+        }
+        while ($queue.Count -gt 0) {
+            $parent = $queue.Dequeue()
+            foreach ($process in $processes) {
+                if ($process.Parent -eq $parent.Pid -and $process.Start -ne [long]::MinValue -and
+                    $process.Start -ge $parent.Start -and $process.Start -le $parent.End -and
+                    $below.Add("$($process.Name)|$($process.Pid)")) {
+                    $queue.Enqueue($process)
+                }
+            }
+        }
+    }
+    $partial = -not $listed -and @($processes | Where-Object { $_.Name -eq 'meiga.exe' -and $_.Pid -in $pids -and $_.Start -eq [long]::MinValue }).Count -gt 0
+    # The PIDs of meiga that were also another process in the trace: the
+    # stacks go by PID alone, so those stay out of the inclusive tables.
+    $shared = @($pids | Where-Object { $id = $_; @($processes | Where-Object { $_.Pid -eq $id -and $_.Name -ne 'meiga.exe' }).Count -gt 0 })
+    $stackPids = @($pids | Where-Object { $_ -notin $shared })
     $meigaRows = @($busy | Where-Object { $_.Process -eq 'meiga.exe' -and $_.Pid -in $pids })
     $meiga = Get-Weight $meigaRows
     $kernelPart = Get-Weight ($meigaRows | Where-Object { $_.Module -match $kernel })
@@ -190,9 +222,9 @@ foreach ($trace in $traces) {
     # The samples of meiga with their stacks: the functions on the stack,
     # inclusive. Each hit is a sample.
     $inclusive = @{}
-    if ($pids.Count -gt 0) {
+    if ($stackPids.Count -gt 0) {
         $html = Join-Path ([IO.Path]::GetTempPath()) "meiga-profile-$PID-butterfly.html"
-        $arguments = @('-a', 'stack', '-butterfly', '1', '-event', 'Sample', '-pid') + @($pids | ForEach-Object { "$_" })
+        $arguments = @('-a', 'stack', '-butterfly', '1', '-event', 'Sample', '-pid') + @($stackPids | ForEach-Object { "$_" })
         $null = Invoke-Xperf $trace.FullName $html $arguments
         $text = [IO.File]::ReadAllText($html)
         Remove-Item -LiteralPath $html -ErrorAction SilentlyContinue
@@ -240,6 +272,12 @@ foreach ($trace in $traces) {
         $lines.Add("$what; $($info.processors) logical processors, Windows $($info.windows).")
     }
     $lines.Add("Trace: $($trace.Name), $($trace.Length.ToString('N0', $invariant)) bytes.$(if ($lost) { ' It lost events: the numbers fall short.' } else { '' })")
+    if ($partial) {
+        $lines.Add('The .json does not list the processes below meiga: they come from the trace, without the ones that ran before the recording.')
+    }
+    if ($shared.Count -gt 0) {
+        $lines.Add("Some PIDs of meiga were also another process in the trace ($($shared -join ', ')): their stacks are out of the inclusive tables.")
+    }
     $lines.Add('')
     $lines.Add('## The CPU of the processes')
     $lines.Add('')
@@ -247,7 +285,7 @@ foreach ($trace in $traces) {
     $lines.Add('|---|---:|---:|')
     $lines.Add("| meiga.exe | $(Format-Ms $meiga) | $(Format-Pct ($meiga / 1000) ($seconds * 1000)) |")
     # Below meiga: its consoles and the programs of its tabs, by name.
-    $busy | Where-Object { $below.Contains($_.Pid) } | Group-Object Process | ForEach-Object { [pscustomobject]@{ Name = $_.Name; Weight = Get-Weight $_.Group } } |
+    $busy | Where-Object { $below.Contains("$($_.Process)|$($_.Pid)") } | Group-Object Process | ForEach-Object { [pscustomobject]@{ Name = $_.Name; Weight = Get-Weight $_.Group } } |
         Sort-Object Weight -Descending | ForEach-Object {
             $lines.Add("| $($_.Name), below meiga | $(Format-Ms $_.Weight) | $(Format-Pct ($_.Weight / 1000) ($seconds * 1000)) |")
         }

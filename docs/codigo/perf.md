@@ -3356,6 +3356,7 @@ Garda en `-OutDir` dous arquivos: `<label>.etl`, a traza, e `<label>.json`, o qu
 | `scenario` e `label` | O escenario e o nome dos arquivos. |
 | `meiga` | A ruta do `meiga.exe` que gravou: `profile-report.ps1` busca no seu cartafol `meiga.pdb`. |
 | `pids` | Os procesos de meiga, cos que `profile-report.ps1` o atopa na traza: un, ou en `startup`, un por arranque. |
+| `below` | Os procesos de debaixo de meiga, co seu PID (`pid`) e o seu nome (`name`), que o script lista ao parar a gravación, mentres meiga aínda corre: as consolas das súas tabs, os seus programas e o que lanzasen. En `startup`, nada: `profile-report.ps1` atópaos na traza. |
 | `tabs` | As tabs: 5; en `spinner-background`, 6, a primeira e as cinco do *spinner*; e en `startup`, 1. |
 | `warmup_s` | O quecemento, `-Warmup`; en `startup`, 0, porque grava desde o primeiro arranque. |
 | `seconds` | Os segundos gravados, desde que WPR empezou a gravar ata que o script lle pediu que parase, con tres decimais. |
@@ -3487,6 +3488,7 @@ function Start-Meiga {
         $info.ArgumentList.Add($argument)
     }
     $process = [Diagnostics.Process]::Start($info)
+    $opened = $false
     try {
         $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
         while ($true) {
@@ -3496,12 +3498,15 @@ function Start-Meiga {
             if ([DateTime]::UtcNow -gt $deadline) { throw "meiga.exe did not open its window within $TimeoutSeconds s." }
             Start-Sleep -Milliseconds 20
         }
+        $opened = $true
     }
-    catch {
-        # Without its window, nothing else would end it.
-        Stop-Meiga $process
-        $process.Dispose()
-        throw
+    finally {
+        # Without its window, nothing else would end it. In finally, and not
+        # in catch, which Ctrl+C skips.
+        if (-not $opened) {
+            Stop-Meiga $process
+            $process.Dispose()
+        }
     }
     $process
 }
@@ -3511,7 +3516,7 @@ function Start-Meiga {
 - **O contorno**: o `APPDATA` e o `LOCALAPPDATA` propios, e `MEIGA_PERF_RUN`, o cartafol dos escenarios, que herdan os programas das súas tabs: alí atopan `controller`.
 - **A liña de comandos**: `--draw-unseen`, con `-DrawUnseen`; `--group profile blue <N>`, as tabs de detrás, despois da primeira, nun grupo azul chamado `profile` ([`options.rs`](meiga.md#cratesmeigasrcoptionsrs)); e `--`, que remata as opcións de meiga: o que vai despois, o programa da primeira tab e os seus argumentos, coma `-NoLogo`, é para ese programa. `ArgumentList` ponlle a cada argumento as comiñas que precise, coma en `run-scenario.ps1`.
 - **A xanela**: agarda a que meiga teña a súa xanela principal, a que atopa .NET (`MainWindowHandle`), e mírao cada 20 ms, despois de `Refresh`, que le outra vez o proceso, ata `-TimeoutSeconds`; e para se meiga remata antes. Ao contrario ca `measure-startup.ps1`, que agarda con `WaitForInputIdle` a que estea pintada, eiquí só fai falta saber que xa está.
-- **Sen xanela**, coma di o comentario do `catch`: se meiga remata antes de abrila, ou non a abre a tempo, `Stop-Meiga` remátao coa súa árbore, se aínda corre, e o erro sae outra vez (`throw`). Ninguén máis o remataría: o `finally` do script só remata o meiga que xa devolveu `Start-Meiga`, e en `startup` ningún.
+- **Sen xanela**, coma di o comentario do `finally`: se meiga remata antes de abrila, ou non a abre a tempo, ou se Ctrl+C para o script mentres agarda, `Stop-Meiga` remátao coa súa árbore, se aínda corre, e o erro segue o seu camiño. `$opened` só é certo cando apareceu a xanela. Vai nun `finally`, e non nun `catch`: cando Ctrl+C para o script, PowerShell non corre os `catch`, só os `finally`. Ninguén máis o remataría: `Start-Meiga` aínda non o devolveu, así que o `finally` do script non o coñece.
 
 ```powershell
 # Ends meiga with the programs of its tabs and their consoles: with several
@@ -3541,6 +3546,38 @@ function Invoke-Wpr([string[]]$Arguments) {
 - **`Stop-Meiga`** remata con `Kill($true)` a árbore enteira do proceso: meiga, as consolas das súas tabs e os seus programas. Coma di o comentario, pechar a xanela non abondaría: con varias tabs, preguntaría antes. Despois agarda ata 10 s a que remate.
 - **`Invoke-Wpr`** corre `wpr.exe` cos seus argumentos, e garda tamén os seus erros (`2>&1`): se remata con outro código ca 0, coma cando xa hai outra gravación, o script para co que dixo.
 - **Os eventos perdidos**, coma di o comentario: se os búferes non dan abasto, a sesión perde eventos, e WPR dío ao parar, nunha liña con `dropped … events`. O script avisa con ela (`Write-Warning`) e gárdaa en `$dropped`, para o `.json`; `$script:`, porque a asigna dentro dunha función.
+
+```powershell
+# The processes below meiga, while it runs: the consoles of its tabs, their
+# programs and what they started. Each one has to have started after its
+# parent, as Kill(entireProcessTree) checks: a process keeps the PID of its
+# parent after the parent ends, and another process can take that PID.
+function Get-Below([int]$Root) {
+    $all = @(Get-CimInstance -ClassName Win32_Process -Property ProcessId, ParentProcessId, CreationDate, Name)
+    $created = @{}
+    foreach ($process in $all) {
+        $created[[int]$process.ProcessId] = $process.CreationDate
+    }
+    $known = [Collections.Generic.HashSet[int]]::new()
+    $null = $known.Add($Root)
+    $below = [Collections.Generic.List[object]]::new()
+    do {
+        $more = @($all | Where-Object {
+                $known.Contains([int]$_.ParentProcessId) -and -not $known.Contains([int]$_.ProcessId) -and
+                $_.CreationDate -ge $created[[int]$_.ParentProcessId]
+            })
+        foreach ($process in $more) {
+            $null = $known.Add([int]$process.ProcessId)
+            $below.Add([ordered]@{ pid = [int]$process.ProcessId; name = $process.Name })
+        }
+    } while ($more.Count -gt 0)
+    , $below.ToArray()
+}
+```
+
+- **`Get-Below`**, coma di o comentario: os procesos de debaixo de meiga, para o campo `below` do `.json`, cos que [`profile-report.ps1`](#toolsperfprofile-reportps1) os conta á parte. Le dunha vez todos os procesos con CIM (`Win32_Process`), co PID de cada un, o do seu pai e cando se creou; e despois colle os fillos de meiga, os fillos deses, e así ata que non aparece ningún novo.
+- **Cada un, creado despois do seu pai**, coma comproba .NET en `Kill(entireProcessTree)`: un proceso garda o PID do seu pai despois de que o pai remate, e Windows pode darlle ese PID a outro, quizais un de meiga; sen a comprobación, un proceso vello, coma `winlogon.exe`, cuxo pai rematou hai tempo, e o que colgase del, entrarían na lista. Nun *runner*, `winlogon.exe` e `csrss.exe` teñen un pai que xa rematou, cun PID do mesmo rango cós das consolas de meiga.
+- Devolve a lista coma un só obxecto (`, `), tamén baleira ou cun elemento, para que PowerShell non a desfaga.
 
 ```powershell
 try {
@@ -3584,16 +3621,17 @@ try {
         }
         'startup' {
             for ($i = 1; $i -le $Runs; $i++) {
-                $process = Start-Meiga
-                $pids.Add($process.Id)
+                # In $current, so that the finally below also ends it.
+                $current = Start-Meiga
+                $pids.Add($current.Id)
                 # Its first frame, a moment after the window.
                 Start-Sleep -Milliseconds 500
-                $null = $process.CloseMainWindow()
-                if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
-                    Stop-Meiga $process
+                $null = $current.CloseMainWindow()
+                if (-not $current.WaitForExit($TimeoutSeconds * 1000)) {
                     throw "meiga.exe was still running $TimeoutSeconds s after its window closed, in the start $i."
                 }
-                $process.Dispose()
+                $current.Dispose()
+                $current = $null
             }
             $note = "$Runs starts"
         }
@@ -3604,13 +3642,17 @@ try {
     $stopped = Get-Date
     Invoke-Wpr '-stop', $etl
     $recording = $false
+    if ($meiga) {
+        $below = Get-Below $meiga.Id
+    }
 }
 ```
 
 - **`bigfile`**, coma di o comentario, e coma `run-scenario.ps1` cos arquivos de `measure.ps1` (`-StartedFile go-1 -StopFile finished-1`; ver [Código › escenarios › `bigfile.ps1`](escenarios.md#bigfileps1-e-bigfilesh)): o escenario imprime o arquivo en canto aparece `go-1`, e 1 s despois escribe en `finished-1` os segundos que levou, que o script mira cada 0,1 s. A gravación leva a impresión e ese segundo, e `-Seconds` como moito; a nota di en canto imprimiu o arquivo, ou que non o imprimiu.
-- **`startup`**: `-Runs` veces, un meiga cunha tab, sen grupo, ata a súa xanela, e medio segundo máis, coma di o comentario, para o seu primeiro fotograma; despois péchao coma o seu botón (`CloseMainWindow`), e unha tab sen ningunha orde en marcha non pregunta. Se non remata en `-TimeoutSeconds`, remátao e para. A gravación leva os arranques, cada un desde que se crea o seu proceso ata que remata, e o tempo entre eles.
+- **`startup`**: `-Runs` veces, un meiga cunha tab, sen grupo, ata a súa xanela, e medio segundo máis, coma di o comentario, para o seu primeiro fotograma; despois péchao coma o seu botón (`CloseMainWindow`), e unha tab sen ningunha orde en marcha non pregunta. Se non remata en `-TimeoutSeconds`, o script para, e o `finally` remátao. Cada meiga vai en `$current`, coma di o outro comentario, ata que remata: así o `finally` remata tamén o que estea aberto cando chega un erro ou Ctrl+C. A gravación leva os arranques, cada un desde que se crea o seu proceso ata que remata, e o tempo entre eles.
 - **Os outros escenarios**: dorme `-Seconds`, mentres o escenario corre nas tabs.
 - **`wpr -stop`** para a gravación e escribe a traza en `<label>.etl`. `$stopped` vai antes: os segundos do `.json` non inclúen o que tarda WPR en parar.
+- **Os procesos de debaixo de meiga**, con `Get-Below`, despois de parar a gravación, para que a consulta non conte nela, e mentres meiga e as súas tabs aínda corren. En `startup`, non: cada meiga xa rematou, e `profile-report.ps1` atopa os seus procesos na traza, que ten cando empezou cada un.
 
 ```powershell
 finally {
@@ -3622,14 +3664,16 @@ finally {
     while (@(Get-ChildItem -LiteralPath $run -Filter 'started-*').Count -gt 0 -and [DateTime]::UtcNow -lt $deadline) {
         Start-Sleep -Milliseconds 250
     }
-    Stop-Meiga $meiga
-    if ($meiga) { $meiga.Dispose() }
+    foreach ($process in $meiga, $current) {
+        Stop-Meiga $process
+        if ($process) { $process.Dispose() }
+    }
     Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 }
 ```
 
 - Tamén despois dun erro ou de Ctrl+C. Se WPR aínda grava, `wpr -cancel` para a gravación sen escribir nada: se non, a sesión do rexistrador do núcleo seguiría gravando despois do script, e a seguinte gravación fallaría.
-- `stop` remata os escenarios, que o miran como moito unha vez por segundo, e o script agarda ata 5 s a que borren os seus `started-…`. Despois remata meiga coas súas tabs e borra o cartafol propio, co `APPDATA`, o `LOCALAPPDATA` e o cartafol dos escenarios.
+- `stop` remata os escenarios, que o miran como moito unha vez por segundo, e o script agarda ata 5 s a que borren os seus `started-…`. Despois remata meiga coas súas tabs, o dos escenarios ou o arranque que estea aberto, e borra o cartafol propio, co `APPDATA`, o `LOCALAPPDATA` e o cartafol dos escenarios.
 
 ```powershell
 $record = [ordered]@{
@@ -3637,6 +3681,8 @@ $record = [ordered]@{
     label = $Label
     meiga = $Path
     pids = @($pids)
+    # Without it, as in startup, profile-report.ps1 finds them in the trace.
+    below = $below
     tabs = 1 + $group
     # The start-ups record from the first one, without a warm-up.
     warmup_s = if ($Scenario -eq 'startup') { 0 } else { $Warmup }
@@ -3649,10 +3695,10 @@ $record = [ordered]@{
     windows = [Environment]::OSVersion.Version.ToString()
 }
 $json = Join-Path $OutDir "$Label.json"
-[IO.File]::WriteAllText($json, ($record | ConvertTo-Json), [Text.UTF8Encoding]::new($false))
+[IO.File]::WriteAllText($json, ($record | ConvertTo-Json -Depth 4), [Text.UTF8Encoding]::new($false))
 ```
 
-O `.json`, cos campos da táboa de enriba, na súa orde (`[ordered]`), en UTF-8 sen BOM; en `startup`, coma di o comentario, cun quecemento de 0 s, que é o que di despois a cabeceira do informe. Só se escribe se a gravación rematou: un erro para o script antes, despois do `finally`. A última liña da consola di a traza e o seu tamaño.
+O `.json`, cos campos da táboa de enriba, na súa orde (`[ordered]`), en UTF-8 sen BOM; `below`, coma di o primeiro comentario, sen nada en `startup`; e o quecemento, coma di o outro, 0 s en `startup`, que é o que di despois a cabeceira do informe. `-Depth 4`, para que `ConvertTo-Json` escriba enteiros os procesos de `below`, que van un nivel máis dentro ca os outros campos. Só se escribe se a gravación rematou: un erro para o script antes, despois do `finally`. A última liña da consola di a traza e o seu tamaño.
 
 A CI córreo no job [`profiles`](github.md#job-profiles), só cando se lanza a man, cos seis escenarios, con `-Seconds 60 -Runs 10`: 60 s de cada un, coma cada medición da liña base, e 10 arranques. Na sonda da subfase, nun *runner* con 4 procesadores lóxicos, gravar os seis levou 4 min 54 s, e as trazas mediron de 24 a 114 MB, sen ningún evento perdido. E [`check-powershell.ps1`](ferramentas.md#toolscheck-powershellps1) comproba que o script pide PowerShell 7, co escenario que esixe, `idle`.
 
@@ -3717,8 +3763,8 @@ meiga.exe: … ms, … in user mode and … in kernel mode (… %), of which …
 
 | Parte | Que di |
 |---|---|
-| A cabeceira | Do `.json`: o escenario, as tabs, os segundos gravados e o quecemento, a nota de `profile.ps1`, os procesadores e a versión de Windows. E a traza, co seu tamaño, e se perdeu eventos: entón os números quedan curtos. |
-| *The CPU of the processes* | A CPU durante a gravación, en milisegundos e en % dun núcleo: de `meiga.exe`, o do `.json`; dos procesos de debaixo del, as consolas das súas tabs, `OpenConsole.exe` co ConPTY de meiga, ou `conhost.exe` co de Windows, e os seus programas, coma `pwsh.exe`, xuntos polo nome (`<nome>, below meiga`), o que máis gastou primeiro; do DWM, `dwm.exe`; e da máquina enteira, sen o tempo libre dos procesadores. |
+| A cabeceira | Do `.json`: o escenario, as tabs, os segundos gravados e o quecemento, a nota de `profile.ps1`, os procesadores e a versión de Windows. E a traza, co seu tamaño, e se perdeu eventos: entón os números quedan curtos. Se o `.json` non lista os procesos de debaixo de meiga e meiga xa corría antes de gravar, unha liña dío: entón faltan os que xa corrían; e outra, se un PID de meiga foi tamén outro proceso na traza: as súas pilas quedan fóra das táboas inclusivas. |
+| *The CPU of the processes* | A CPU durante a gravación, en milisegundos e en % dun núcleo: de `meiga.exe`, o do `.json`; dos procesos de debaixo del, os que listou `profile.ps1` ou, sen a lista, os da traza que empezaron mentres corría o seu pai, as consolas das súas tabs, `OpenConsole.exe` co ConPTY de meiga, ou `conhost.exe` co de Windows, e os seus programas, coma `pwsh.exe`, xuntos polo nome (`<nome>, below meiga`), o que máis gastou primeiro; do DWM, `dwm.exe`; e da máquina enteira, sen o tempo libre dos procesadores. |
 | *meiga: user mode and kernel mode* | Os milisegundos de meiga, en modo usuario e en modo núcleo, e deles, os de ETW; e os seus módulos, cos seus milisegundos e a súa parte. |
 | *The functions that ran (exclusive)* | As funcións, de calquera módulo, que corrían nas mostras de meiga, coa súa parte: o tempo exclusivo. |
 | *The functions of meiga on the stack (inclusive)* | As funcións de `meiga.exe` nas pilas das súas mostras, coas mostras nas que están e a súa parte: o tempo inclusivo, o delas e o das que chaman. |
@@ -3736,6 +3782,8 @@ O CSV ten unha fila por función, de calquera módulo, das mostras de meiga, a q
 **Os límites.** O que hai que ter en conta ao ler os números:
 
 - **Sen o `.json`**, meiga son todos os `meiga.exe` da traza, tamén os que non arrancou `profile.ps1`; e, sen os segundos gravados, as porcentaxes dun núcleo son 0.
+- **Os procesos de debaixo de meiga** saen polo seu nome e o seu PID: se, durante a gravación, un remata e outro co mesmo nome colle o seu PID, cóntanse xuntos. Sen a lista do `.json`, só os que empezaron mentres se gravaba.
+- **As pilas van por PID:** un PID de meiga que foi tamén outro proceso na traza queda fóra das táboas inclusivas, e o informe dío.
 - **O DWM**, `dwm.exe`, compón todas as xanelas da máquina, non só a de meiga.
 - **Unha mostra, un milisegundo.** As mostras van a 1 kHz, así que o tempo dunha función con poucas é aproximado; e as porcentaxes inclusivas cóntanas coma milisegundos de meiga.
 - **O que custa gravar.** A parte de meiga en modo núcleo inclúe a de ETW, que o informe di, pero non resta.
@@ -3842,31 +3890,63 @@ function Invoke-Xperf([string]$Trace, [string]$Out, [string[]]$Action) {
     $all = Get-Weight $busy
     $seconds = if ($info) { [double]$info.seconds } else { 0 }
 
-    # The processes of the trace, with their parents: the trace has the whole
-    # machine, also other meiga.exe, consoles and PowerShells, as the one that
-    # runs profile.ps1. The meiga of the profile is the one of the .json, and
-    # its consoles and the programs of its tabs, the processes below it.
+    # The processes of the trace, each one with its parent, and when it
+    # started and ended, in µs from the start of the trace: MIN and MAX if it
+    # ran before and after the recording. The trace has the whole machine,
+    # also other meiga.exe, consoles and PowerShells, as the one that runs
+    # profile.ps1; and Windows reuses the PIDs.
     $tree = Join-Path ([IO.Path]::GetTempPath()) "meiga-profile-$PID-processes.txt"
     $null = Invoke-Xperf $trace.FullName $tree @('-a', 'process')
-    $parents = @{}
-    foreach ($text in [IO.File]::ReadLines($tree)) {
-        if ($text -match ',\s*Process,\s*\S+,\s*(.+?) \(\s*(\d+)\),\s*(\d+),') {
-            $parents[[int]$Matches[2]] = [int]$Matches[3]
-        }
-    }
+    $processes = @(foreach ($text in [IO.File]::ReadLines($tree)) {
+            if ($text -match '^\s*(\d+|MIN),\s*(\d+|MAX),\s*Process,\s*\S+,\s*(.+?) \(\s*(\d+)\),\s*(\d+),') {
+                [pscustomobject]@{
+                    Start = if ($Matches[1] -eq 'MIN') { [long]::MinValue } else { [long]$Matches[1] }
+                    End = if ($Matches[2] -eq 'MAX') { [long]::MaxValue } else { [long]$Matches[2] }
+                    Name = $Matches[3].Trim()
+                    Pid = [int]$Matches[4]
+                    Parent = [int]$Matches[5]
+                }
+            }
+        })
     Remove-Item -LiteralPath $tree -ErrorAction SilentlyContinue
+    # The meiga of the profile: the one of the .json, by its PIDs.
     $pids = @(if ($info -and $info.pids) { $info.pids | ForEach-Object { [int]$_ } } else {
             $busy | Where-Object Process -eq 'meiga.exe' | ForEach-Object Pid | Sort-Object -Unique
         })
-    $below = [Collections.Generic.HashSet[int]]::new()
-    $known = [Collections.Generic.HashSet[int]]::new([int[]]$pids)
-    do {
-        $more = @($parents.GetEnumerator() | Where-Object { $known.Contains($_.Value) -and -not $known.Contains($_.Key) } | ForEach-Object Key)
-        foreach ($child in $more) {
-            $null = $known.Add($child)
-            $null = $below.Add($child)
+    # The processes below it, by name and PID: the ones that profile.ps1
+    # listed while meiga ran; or, without that list, as in startup, the ones
+    # of the trace whose parent was meiga, or a process below it, when they
+    # started. A process keeps the PID of its parent after the parent ends,
+    # and another one can take it: the ones that started before the
+    # recording do not count then, because the trace does not say when.
+    $below = [Collections.Generic.HashSet[string]]::new()
+    $listed = $info -and $info.PSObject.Properties.Name -contains 'below' -and $info.below -is [array]
+    if ($listed) {
+        foreach ($entry in $info.below) {
+            $null = $below.Add("$($entry.name)|$($entry.pid)")
         }
-    } while ($more.Count -gt 0)
+    }
+    else {
+        $queue = [Collections.Generic.Queue[object]]::new()
+        foreach ($process in $processes) {
+            if ($process.Name -eq 'meiga.exe' -and $process.Pid -in $pids) { $queue.Enqueue($process) }
+        }
+        while ($queue.Count -gt 0) {
+            $parent = $queue.Dequeue()
+            foreach ($process in $processes) {
+                if ($process.Parent -eq $parent.Pid -and $process.Start -ne [long]::MinValue -and
+                    $process.Start -ge $parent.Start -and $process.Start -le $parent.End -and
+                    $below.Add("$($process.Name)|$($process.Pid)")) {
+                    $queue.Enqueue($process)
+                }
+            }
+        }
+    }
+    $partial = -not $listed -and @($processes | Where-Object { $_.Name -eq 'meiga.exe' -and $_.Pid -in $pids -and $_.Start -eq [long]::MinValue }).Count -gt 0
+    # The PIDs of meiga that were also another process in the trace: the
+    # stacks go by PID alone, so those stay out of the inclusive tables.
+    $shared = @($pids | Where-Object { $id = $_; @($processes | Where-Object { $_.Pid -eq $id -and $_.Name -ne 'meiga.exe' }).Count -gt 0 })
+    $stackPids = @($pids | Where-Object { $_ -notin $shared })
     $meigaRows = @($busy | Where-Object { $_.Process -eq 'meiga.exe' -and $_.Pid -in $pids })
     $meiga = Get-Weight $meigaRows
     $kernelPart = Get-Weight ($meigaRows | Where-Object { $_.Module -match $kernel })
@@ -3874,18 +3954,19 @@ function Invoke-Xperf([string]$Trace, [string]$Out, [string[]]$Action) {
 ```
 
 - **`Idle`**, o tempo libre dos procesadores, que non é de ningún programa, queda fóra da máquina enteira.
-- **Os procesos da traza, cos seus pais**, coma di o comentario: a traza ten a máquina enteira, tamén outros `meiga.exe`, consolas e PowerShell, coma a que corre `profile.ps1`. `xperf -a process` dá unha liña por proceso, co seu nome, o seu PID e o PID do seu pai, que garda `$parents`; o arquivo vai ao cartafol temporal, coma o das mostras.
-- **meiga**, o do `.json`, polos seus `pids`: un, ou os dez dos arranques; sen o `.json`, todos os `meiga.exe` da traza. As súas filas son as deses PID que levan tamén o nome `meiga.exe`: Windows reutiliza os PID, e noutro momento da traza o mesmo número pode ser doutro proceso. Delas, a parte en modo núcleo, a dos módulos de `$kernel`, e a de ETW, a das funcións de `$etw`, que vai dentro desa.
-- **Os procesos de debaixo de meiga**, `$below`: os fillos dos seus PID, despois os fillos deses, e así ata que non aparece ningún novo; as consolas das súas tabs, os seus programas e o que lancen eles.
+- **Os procesos da traza**, coma di o comentario: `xperf -a process` dá unha liña por proceso, co seu nome, o seu PID, o PID do seu pai, e cando empezou e rematou, en µs desde o principio da traza, ou `MIN` e `MAX` se xa corría antes de gravar ou seguiu despois. A traza ten a máquina enteira, tamén outros `meiga.exe`, consolas e PowerShell, coma a que corre `profile.ps1`; e Windows reutiliza os PID. O arquivo vai ao cartafol temporal, coma o das mostras.
+- **meiga**, o do `.json`, polos seus `pids`: un, ou os dez dos arranques; sen o `.json`, todos os `meiga.exe` da traza. As súas filas son as deses PID que levan tamén o nome `meiga.exe`: noutro momento da traza, o mesmo número pode ser doutro proceso. Delas, a parte en modo núcleo, a dos módulos de `$kernel`, e a de ETW, a das funcións de `$etw`, que vai dentro desa.
+- **Os procesos de debaixo de meiga**, `$below`, coma di o comentario, polo seu nome e o seu PID: os que listou `profile.ps1` no campo `below` do `.json`, mentres meiga corría, cada un creado despois do seu pai. Sen esa lista, coma en `startup`, ou nas trazas de antes de que existise, saen da traza: os fillos de cada meiga, que empezaron mentres el corría, despois os fillos deses, e así ata que non aparece ningún novo. Un proceso garda o PID do seu pai despois de que o pai remate, e Windows pode darlle ese PID a outro: un fillo só conta se o seu pai, con ese PID, xa corría cando el empezou. Os que xa corrían antes de gravar non contan entón, porque a traza non di cando empezaron: `$partial` dío, e o informe tamén.
+- **`$shared`**, coma di o outro comentario: os PID de meiga que foron tamén outro proceso na traza, coma o dun arranque que, despois de rematar, colle o programa da tab doutro. As pilas da vista en bolboreta van só por PID, así que eses quedan fóra das táboas inclusivas (`$stackPids`), e o informe dío.
 - **`$seconds`**, os segundos gravados, do `.json`: sen el, as porcentaxes dun núcleo son 0.
 
 ```powershell
     # The samples of meiga with their stacks: the functions on the stack,
     # inclusive. Each hit is a sample.
     $inclusive = @{}
-    if ($pids.Count -gt 0) {
+    if ($stackPids.Count -gt 0) {
         $html = Join-Path ([IO.Path]::GetTempPath()) "meiga-profile-$PID-butterfly.html"
-        $arguments = @('-a', 'stack', '-butterfly', '1', '-event', 'Sample', '-pid') + @($pids | ForEach-Object { "$_" })
+        $arguments = @('-a', 'stack', '-butterfly', '1', '-event', 'Sample', '-pid') + @($stackPids | ForEach-Object { "$_" })
         $null = Invoke-Xperf $trace.FullName $html $arguments
         $text = [IO.File]::ReadAllText($html)
         Remove-Item -LiteralPath $html -ErrorAction SilentlyContinue
@@ -3907,7 +3988,7 @@ function Invoke-Xperf([string]$Trace, [string]$Out, [string[]]$Action) {
     }
 ```
 
-- **As mostras inclusivas**, coma di o comentario: `xperf -a stack -butterfly 1` dá a vista das pilas en bolboreta, quen chama a quen, con todas as funcións que están polo menos nunha (por defecto, en 10); `-event Sample`, só as pilas das mostras da CPU, e non as dos cambios de contexto nin as dos fíos listos; e `-pid`, só as dos procesos de meiga, os do `.json`. Escribe HTML: a táboa `TblSI` ten unha fila por función, coas mostras nas que está na pila, e o script léa ata a táboa seguinte, `TblSN`, cela a cela, nas filas de catro celas ou máis, as das funcións.
+- **As mostras inclusivas**, coma di o comentario: `xperf -a stack -butterfly 1` dá a vista das pilas en bolboreta, quen chama a quen, con todas as funcións que están polo menos nunha (por defecto, en 10); `-event Sample`, só as pilas das mostras da CPU, e non as dos cambios de contexto nin as dos fíos listos; e `-pid`, só as dos procesos de meiga, os do `.json` que non foron tamén outro proceso na traza (`$stackPids`). Escribe HTML: a táboa `TblSI` ten unha fila por función, coas mostras nas que está na pila, e o script léa ata a táboa seguinte, `TblSN`, cela a cela, nas filas de catro celas ou máis, as das funcións.
 - **Só as ligazóns**, coma di o comentario: de cada cela quita as etiquetas `<a …>` e `</a>`, e `HtmlDecode` le as entidades de HTML. O resto queda, tamén os argumentos xenéricos dos nomes de Rust, entre `<` e `>`, que xperf escribe tal cal: quitar todas as etiquetas borraríaos, e xuntaría nun só nome as instancias distintas dunha función xenérica.
 - **O nome**, sen espazos arredor do `!`; e o núcleo, que esta vista pode chamar `ntkrnlmp.exe`, co nome do outro informe, `ntoskrnl.exe`, para que o CSV xunte as dúas cifras de cada función. As filas que dan o mesmo nome suman as súas mostras.
 
@@ -3934,7 +4015,7 @@ function Invoke-Xperf([string]$Trace, [string]$Out, [string[]]$Action) {
 ```powershell
     $lines.Add("| meiga.exe | $(Format-Ms $meiga) | $(Format-Pct ($meiga / 1000) ($seconds * 1000)) |")
     # Below meiga: its consoles and the programs of its tabs, by name.
-    $busy | Where-Object { $below.Contains($_.Pid) } | Group-Object Process | ForEach-Object { [pscustomobject]@{ Name = $_.Name; Weight = Get-Weight $_.Group } } |
+    $busy | Where-Object { $below.Contains("$($_.Process)|$($_.Pid)") } | Group-Object Process | ForEach-Object { [pscustomobject]@{ Name = $_.Name; Weight = Get-Weight $_.Group } } |
         Sort-Object Weight -Descending | ForEach-Object {
             $lines.Add("| $($_.Name), below meiga | $(Format-Ms $_.Weight) | $(Format-Pct ($_.Weight / 1000) ($seconds * 1000)) |")
         }
