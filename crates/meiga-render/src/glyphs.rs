@@ -21,7 +21,7 @@ use meiga_core::text::CellChar;
 pub const CAPACITY: usize = 8192;
 
 /// The slots of the cache of the glyphs in colour, two for each emoji: four
-/// bytes per pixel, so 1024 slots are also 1.6 MB at 150 %. A screen shows
+/// bytes per pixel, so 1024 slots are 1.6 MB at 150 %. A screen shows
 /// a few different emoji.
 pub const COLOUR_CAPACITY: usize = 1024;
 

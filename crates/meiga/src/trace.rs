@@ -47,8 +47,8 @@ pub struct Record<'a> {
     /// The areas presented (a frame), painted (a paint) or composed (a
     /// compose).
     pub rects: &'a [Rect],
-    /// How many pixels were composed: fewer than the ones presented when the
-    /// rows of the text moved.
+    /// How many pixels were composed: when the rows of the text move, the new
+    /// ones and the strip of the scroll bar.
     pub composed: u64,
     /// How many pixels of the window scrolled, instead of being presented.
     pub scrolled: u64,

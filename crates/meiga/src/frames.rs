@@ -128,7 +128,8 @@ pub struct Frames {
     /// gets it again.
     target: Option<WindowDc>,
     damage: Damage,
-    /// What the frame composes: `damage`, or less when rows moved.
+    /// What the frame composes: `damage`, and what the rows that moved left
+    /// to draw.
     stale: Damage,
     /// The rows that moved in the last update of the scene.
     moved: Moved,
@@ -769,6 +770,7 @@ mod tests {
     use meiga_core::geometry::{GridSize, Point};
     use meiga_core::shortcut::Shortcuts;
     use meiga_core::term::{Scroll, Terminal};
+    use meiga_core::theme;
     use meiga_render::{Font, FontSystem};
     use meiga_win::window::WindowOptions;
 
@@ -807,6 +809,10 @@ mod tests {
             has_moved
         }
 
+        fn screens_passed(&self) -> usize {
+            self.view.screens_passed()
+        }
+
         fn draw(&mut self, canvas: &mut Canvas<'_>) {
             let whole = Rect::from_size(canvas.size());
             let band = Rect {
@@ -821,6 +827,83 @@ mod tests {
             if !below.clip().is_empty() {
                 self.view.draw(&mut below);
             }
+        }
+    }
+
+    /// A terminal of 20 × 9 cells below its band, with the margins and the
+    /// strip of the scroll bar, and the frames of a window with it, which stays
+    /// hidden: what it shows is checked with a real one
+    /// (`tools/check-scroll.ps1`).
+    struct Framed {
+        shared: Arc<Mutex<Shared>>,
+        scene: Below,
+        window: Window,
+        frames: Frames,
+        cell: Size,
+    }
+
+    impl Framed {
+        fn new() -> Self {
+            let shared = Arc::new(Mutex::new(Shared::new(Terminal::new(GridSize::new(20, 9)))));
+            let fonts = FontSystem::new().unwrap();
+            let font = Font::new(&fonts, &FONT_FAMILIES, 12.0, 96).unwrap();
+            let cell = font.cell();
+            let client = Size::new(8 + 20 * cell.width + 12, 8 + 9 * cell.height + 8 + 5);
+            let terminal = TabTerminal {
+                shared: Arc::clone(&shared),
+                input: None,
+            };
+            let mut scene = Below {
+                view: TerminalView::new(
+                    terminal,
+                    fonts,
+                    font,
+                    FontChoice::default(),
+                    96,
+                    client,
+                    Shortcuts::new(&[]),
+                ),
+                band: 13,
+                moves: 0,
+            };
+            let window = Window::create(&WindowOptions {
+                title: "meiga test",
+                title_bar: false,
+                placement: None,
+            })
+            .unwrap();
+            let mut frames = Frames::new(&window, &mut scene, None, false).unwrap();
+            let size = Size::new(client.width, client.height + 13);
+            frames.resized(&window, size, false, &mut scene).unwrap();
+            Self {
+                shared,
+                scene,
+                window,
+                frames,
+                cell,
+            }
+        }
+
+        fn feed(&self, output: &str) {
+            lock(&self.shared).terminal.feed(output.as_bytes());
+        }
+
+        /// Draws the next frame.
+        fn draw(&mut self) {
+            let Self {
+                scene,
+                window,
+                frames,
+                ..
+            } = self;
+            frames.changed(window, scene).unwrap();
+            frames.timer(window, scene).unwrap();
+        }
+
+        /// Checks that the framebuffer has the pixels of the scene drawn
+        /// whole.
+        fn check(&mut self, what: &str) {
+            check_pixels(&mut self.frames.surface, &mut self.scene, what);
         }
     }
 
@@ -840,41 +923,7 @@ mod tests {
 
     #[test]
     fn a_frame_that_moves_rows_has_the_pixels_of_drawing_everything() {
-        // A grid of 20 × 9 cells, with the margins and the strip of the scroll
-        // bar, below the band. The window stays hidden: what it shows is
-        // checked with a real one (`tools/check-scroll.ps1`).
-        let shared = Arc::new(Mutex::new(Shared::new(Terminal::new(GridSize::new(20, 9)))));
-        let fonts = FontSystem::new().unwrap();
-        let font = Font::new(&fonts, &FONT_FAMILIES, 12.0, 96).unwrap();
-        let cell = font.cell();
-        let client = Size::new(8 + 20 * cell.width + 12, 8 + 9 * cell.height + 8 + 5);
-        let terminal = TabTerminal {
-            shared: Arc::clone(&shared),
-            input: None,
-        };
-        let mut scene = Below {
-            view: TerminalView::new(
-                terminal,
-                fonts,
-                font,
-                FontChoice::default(),
-                96,
-                client,
-                Shortcuts::new(&[]),
-            ),
-            band: 13,
-            moves: 0,
-        };
-        let window = Window::create(&WindowOptions {
-            title: "meiga test",
-            title_bar: false,
-            placement: None,
-        })
-        .unwrap();
-        let mut frames = Frames::new(&window, &mut scene, None, false).unwrap();
-        let size = Size::new(client.width, client.height + 13);
-        frames.resized(&window, size, false, &mut scene).unwrap();
-
+        let mut framed = Framed::new();
         // Lines, some of them alike, with colours and wide characters, and
         // what the programs of the whole screen use; always the same ones.
         let outputs = [
@@ -905,39 +954,75 @@ mod tests {
         };
         for frame in 0..400 {
             let mut what = format!("frame {frame}");
-            {
-                let mut shared = lock(&shared);
-                for _ in 0..below(3) {
-                    let output = outputs[below(outputs.len() + 6) % outputs.len()];
-                    what += &format!(" {output:?}");
-                    shared.terminal.feed(output.as_bytes());
-                }
-                match below(10) {
-                    0 => {
-                        shared.terminal.scroll(Scroll::Rows(below(7) as i32 - 3));
-                    }
-                    1 => {
-                        shared.terminal.scroll(Scroll::Bottom);
-                    }
-                    _ => {}
-                }
+            for _ in 0..below(3) {
+                let output = outputs[below(outputs.len() + 6) % outputs.len()];
+                what += &format!(" {output:?}");
+                framed.feed(output);
+            }
+            let scroll = match below(10) {
+                0 => Some(Scroll::Rows(below(7) as i32 - 3)),
+                1 => Some(Scroll::Bottom),
+                _ => None,
+            };
+            if let Some(scroll) = scroll {
+                lock(&framed.shared).terminal.scroll(scroll);
             }
             if below(12) == 0 {
                 // Something that changed before is not drawn yet.
-                frames.damage(Rect::new(20, 40, 90, 100));
+                framed.frames.damage(Rect::new(20, 40, 90, 100));
             }
-            frames.changed(&window, &mut scene).unwrap();
-            frames.timer(&window, &mut scene).unwrap();
-            check_pixels(&mut frames.surface, &mut scene, &what);
+            framed.draw();
+            framed.check(&what);
         }
-        assert!(scene.moves > 60, "{}", scene.moves);
+        assert!(framed.scene.moves > 60, "{}", framed.scene.moves);
         // Everything again leaves the rows in their order.
-        frames.damage(ALL);
-        frames.changed(&window, &mut scene).unwrap();
-        frames.timer(&window, &mut scene).unwrap();
-        check_pixels(&mut frames.surface, &mut scene, "everything");
-        frames.surface.straighten();
-        check_pixels(&mut frames.surface, &mut scene, "in order");
+        framed.frames.damage(ALL);
+        framed.draw();
+        framed.check("everything");
+        framed.frames.surface.straighten();
+        framed.check("in order");
+    }
+
+    #[test]
+    fn a_line_more_draws_only_its_row_and_the_strip_of_the_scroll_bar() {
+        let mut framed = Framed::new();
+        // Rows that change in all their columns when they scroll, without the
+        // cursor, and without a history, which would change the scroll bar.
+        let line = |from: u8| -> String {
+            let letters = (from..from + 20).map(|letter| char::from(b'a' + letter % 26));
+            "\r\n".chars().chain(letters).collect()
+        };
+        framed.feed("\x1b[?1049h\x1b[?25l");
+        (0..9).for_each(|from| framed.feed(&line(from)));
+        framed.draw();
+        framed.feed(&line(9));
+        framed.draw();
+        let Size { width, height } = framed.cell;
+        let row = u64::from(height * 20 * width);
+        let new = row + u64::from(9 * height * 12);
+        assert_eq!(pixels(framed.frames.stale.rects()), new);
+        assert_eq!(framed.scene.moves, 1);
+        // If something that changed before is not drawn yet, nothing moves:
+        // its pixels would.
+        framed.frames.damage(Rect::new(20, 40, 90, 100));
+        framed.feed(&line(10));
+        framed.draw();
+        assert_eq!(pixels(framed.frames.stale.rects()), 9 * row);
+        // Nor does it on the gradient: the background of each row depends on
+        // where it is.
+        let background = theme::DEFAULT.palette.background;
+        let gradient = Some((theme::DEFAULT.gradient, background));
+        framed.scene.view.set_gradient(gradient);
+        framed.draw();
+        let moves = framed.scene.moves;
+        framed.feed("\r\nshort");
+        framed.draw();
+        framed.check("on the gradient");
+        assert_eq!(framed.scene.moves, moves);
+        // 31 rows went over the 9 of the screen.
+        framed.feed(&"\n".repeat(31));
+        framed.draw();
+        assert_eq!(framed.scene.screens_passed(), 3);
     }
 
     /// A scene that changes in each frame, after an output that went over

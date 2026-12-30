@@ -349,10 +349,10 @@ mod tests {
         // The pointer moves on the same link: it stays.
         tip.moved();
         tip.hover(on("https://example.com"));
-        assert!(tip.tip.shown().is_some());
+        assert!(tip.is_shown());
         // Another link: it hides, and the new one waits for its pause.
         tip.hover(on("https://other.example"));
-        assert!(tip.tip.shown().is_none());
+        assert!(!tip.is_shown());
         let later = now + 2 * PAUSE;
         assert_eq!(tick(&mut tip, later), Some(later + PAUSE));
         assert_eq!(tick(&mut tip, later + PAUSE), None);

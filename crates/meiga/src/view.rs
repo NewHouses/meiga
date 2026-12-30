@@ -1927,6 +1927,64 @@ mod tests {
     }
 
     #[test]
+    fn the_rows_that_moved_are_given_in_pixels_of_the_window() {
+        // Five rows, in a view that starts at the row of pixels 30 of the
+        // window, as below the tab bar.
+        let mut terminal = Terminal::new(GridSize::new(20, 5));
+        terminal.feed(b"\x1b[?25lone\r\ntwo\r\nthree\r\nfour\r\nfive");
+        let shared = Arc::new(Mutex::new(Shared::new(terminal)));
+        let fonts = FontSystem::new().unwrap();
+        let font = Font::new(&fonts, &FONT_FAMILIES, 12.0, 96).unwrap();
+        let cell = font.cell();
+        let client = Size::new(8 + 20 * cell.width + 12, 8 + 5 * cell.height + 8);
+        let mut view = TerminalView::new(
+            TabTerminal {
+                shared,
+                input: None,
+            },
+            fonts,
+            font,
+            FontChoice::default(),
+            96,
+            client,
+            Shortcuts::new(&[]),
+        );
+        view.screen.follow_moves(true);
+        lock(&view.shared).terminal.copy_damage(&mut view.screen);
+        assert!(!view.note_moved(30));
+        view.screen.clear_changes();
+
+        lock(&view.shared).terminal.feed(b"\r\nsix");
+        lock(&view.shared).terminal.copy_damage(&mut view.screen);
+        assert!(view.note_moved(30));
+        let (w, h) = (cell.width as i32, cell.height as i32);
+        let rows = |rows: Range<i32>, columns: i32| {
+            Rect::new(8, 38 + rows.start * h, 8 + columns * w, 38 + rows.end * h)
+        };
+        assert_eq!((view.moved.top, view.moved.height), (38, cell.height));
+        let up = [Some(1), Some(2), Some(3), Some(4), None];
+        assert_eq!(view.moved.origins, up);
+        // The new row is drawn, and the strip of the scroll bar, beside the
+        // rows. The window scrolls as far as the longest text goes.
+        let right = client.width as i32;
+        let strip = Rect::new(right - 12, 38, right, 38 + 5 * h);
+        assert_eq!(view.moved.stale.rects(), [rows(4..5, 20), strip]);
+        assert_eq!(view.moved.scroll, Some((rows(0..5, 5), -h)));
+        assert_eq!(view.moved.unscrolled.rects(), [rows(4..5, 5)]);
+        view.screen.clear_changes();
+
+        // The view of the history goes down, and nothing is left of before.
+        lock(&view.shared).terminal.scroll(Scroll::Rows(1));
+        lock(&view.shared).terminal.copy_damage(&mut view.screen);
+        assert!(view.note_moved(30));
+        let down = [None, Some(0), Some(1), Some(2), Some(3)];
+        assert_eq!(view.moved.origins, down);
+        assert_eq!(view.moved.stale.rects(), [rows(0..1, 20), strip]);
+        assert_eq!(view.moved.scroll, Some((rows(0..5, 5), h)));
+        assert_eq!(view.moved.unscrolled.rects(), [rows(0..1, 5)]);
+    }
+
+    #[test]
     fn a_frame_draws_the_cells_of_its_area_also_from_the_middle_of_a_row() {
         // Three rows of red, green and blue cells, without the cursor.
         let mut terminal = Terminal::new(GridSize::new(4, 3));

@@ -482,8 +482,10 @@ impl Terminal {
     }
 
     /// How many rows the line feeds of the output scrolled out of the top of
-    /// the screen since this was last asked, at least: with more than the
-    /// ones of the screen, nothing that it had then is still there.
+    /// the screen since this was last asked: with more than the ones of the
+    /// screen, nothing that it had then is still there. It is only an
+    /// estimate: a line that wraps is not counted, and a line feed below a
+    /// scrolling region, which does nothing, is.
     pub fn take_scrolled(&mut self) -> usize {
         mem::take(&mut self.scrolled)
     }
@@ -725,8 +727,7 @@ impl Terminal {
         let selection = self.selection_range();
         let grid = self.term.grid();
         let link = hovered.as_ref();
-        let many = full || self.damaged.len() >= moves::MIN_COPIED;
-        let looks = screen.start_copy(many && !resized && !renewed);
+        let looks = screen.start_copy(full || self.damaged.len() >= moves::MIN_COPIED);
         if full {
             for row in 0..self.size.rows {
                 copy_row(grid, screen, row, selection.as_ref(), link);

@@ -16,9 +16,10 @@ use crate::text::CellChar;
 /// much as drawing it.
 const MIN_ROWS: usize = 2;
 
-/// The fewest rows that a copy has to look at to look for the ones that
-/// moved: with fewer, keeping the cells of the screen, to compare them, costs
-/// more than drawing the rows.
+/// The fewest rows that a copy has to have to look for the ones that moved.
+/// With fewer, as when a program writes in a row and leaves the cursor in
+/// another one, there is little to save, and all the cells of the screen are
+/// kept to compare them.
 pub(super) const MIN_COPIED: usize = 4;
 
 /// The rows of a screen that moved, all of them as many rows up, or down.
@@ -334,8 +335,8 @@ mod tests {
 
     #[test]
     fn the_text_that_goes_down_moves_too() {
-        // Two rows, as with the view of the history.
-        let moves = find("three\nfour\nfive\nsix", "one\ntwo\nthree\nfour", CURSOR).unwrap();
+        // Two rows, as with the view of the history, of the same length.
+        let moves = find("c1\nd2\ne3\nf4", "a5\nb6\nc1\nd2", CURSOR).unwrap();
         assert_eq!(moves.up(), -2);
         assert_eq!(moves.origins(), [None, None, Some(0), Some(1)]);
         assert_eq!(moves.scrolled().unwrap().up, -2);
@@ -411,8 +412,8 @@ mod tests {
         assert!(find("one\ntwo\nthree", "one\ntwo\nthree", CURSOR).is_none());
         assert!(find("one\ntwo\nthree", "one\ntwo\nfour", CURSOR).is_none());
         assert!(find("one\ntwo\nthree", "four\nfive\nsix", CURSOR).is_none());
-        // One row of text, and the blank ones below it.
-        assert!(find("one\ntwo\n\n\n", "two\n\n\n\n", CURSOR).is_none());
+        // One row of text, and the blank ones above and below it.
+        assert!(find("a\n\nb\n\nc", "\nb\n\nd\ne", CURSOR).is_none());
         // Two rows, each to its own place.
         assert!(find("one\ntwo\n\n\n", "\n\none\n\ntwo", CURSOR).is_none());
     }
@@ -674,6 +675,25 @@ mod tests {
             moved > frames / 8 && scrolled > frames / 12,
             "{moved} and {scrolled} of {frames}"
         );
+    }
+
+    #[test]
+    fn the_rows_that_a_program_writes_again_move_from_four_on() {
+        let mut terminal = Terminal::new(GridSize::new(20, 6));
+        let mut screen = Screen::new();
+        screen.follow_moves(true);
+        terminal.feed(b"1\r\n2\r\n3\r\n4\r\n5\x1b[H");
+        terminal.copy_damage(&mut screen);
+        screen.clear_changes();
+        // Three rows, each with the text of the one below it.
+        terminal.feed(b"\x1b[H2\x1b[K\r\n3\x1b[K\r\n4\x1b[K");
+        terminal.copy_damage(&mut screen);
+        assert!(screen.moves().is_none() && screen.changes().count() == 3);
+        screen.clear_changes();
+        // Four, the last of them blank.
+        terminal.feed(b"\x1b[H3\x1b[K\r\n4\x1b[K\r\n5\x1b[K\r\n\x1b[K");
+        terminal.copy_damage(&mut screen);
+        assert_eq!(screen.moves().map(Moves::up), Some(1));
     }
 
     #[test]
