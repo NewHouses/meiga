@@ -111,7 +111,7 @@ impl Surface {
     ///
     /// Returns `false` if the rows do not fit in the size in use, or two of
     /// them have the same origin, or they would be in too many pieces in the
-    /// memory ([`MAX_PIECES`]): then everything must be drawn again, in order
+    /// memory (`MAX_PIECES`): then everything must be drawn again, in order
     /// ([`Surface::straighten`]).
     pub fn move_rows(&mut self, top: u32, height: u32, origin: &[Option<u16>]) -> bool {
         let count = origin.len();
