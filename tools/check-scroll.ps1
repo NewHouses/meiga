@@ -335,11 +335,11 @@ $steps = @(
     { $out.Write("$show`e[H`eM`eM`eM$((560..562 | ForEach-Object { Get-Line $_ }) -join "`r`n")`e[${rows};1H$hide") },
     { $out.Write($show); Write-Lines 600 6; $out.Write($hide) },
     { $out.Write("$show`e[H`eM`eM`eM$((610..612 | ForEach-Object { Get-Line $_ }) -join "`r`n")`e[${rows};1H$hide") },
-    # As fast as it can, for more than a second and a half.
+    # As fast as it can, for more than two seconds.
     {
         $block = ((700..1699 | ForEach-Object { Get-Line $_ }) -join "`r`n") + "`r`n"
         $clock = [Diagnostics.Stopwatch]::StartNew()
-        while ($clock.ElapsedMilliseconds -lt 1600) { $out.Write($block) }
+        while ($clock.ElapsedMilliseconds -lt 2200) { $out.Write($block) }
         $out.Write("`e[7mthe end`e[m$hide")
     }
 )
@@ -607,17 +607,23 @@ try {
     Start-Sleep -Milliseconds 1100
     $frames = Invoke-Step 'write as fast as it can'
     $times = @($frames | ForEach-Object { [double]::Parse($_.time_ms, [cultureinfo]::InvariantCulture) })
-    $slow = @($frames | Where-Object { [double]::Parse($_.interval_ms, [cultureinfo]::InvariantCulture) -ge 100 })
-    $seconds = ($times[-1] - $times[0]) / 1000
-    # Ten per second, the ones that come before it knows, and a margin for
-    # the end of the output.
-    $most = 10 * $seconds + 8
-    if ($slow.Count -lt 5 -or $frames.Count -gt $most) {
+    $intervals = @($frames | ForEach-Object { [double]::Parse($_.interval_ms, [cultureinfo]::InvariantCulture) })
+    # How many frames say that the next one has to wait, and how many of the
+    # next ones did not. The first frames come at their usual pace, more of
+    # them the longer the output takes to go fast.
+    $slow = $early = 0
+    for ($index = 0; $index -lt $frames.Count; $index++) {
+        if ($intervals[$index] -lt 100) { continue }
+        $slow++
+        if ($index + 1 -lt $frames.Count -and $times[$index + 1] - $times[$index] -lt 90) { $early++ }
+    }
+    $seconds = (($times[-1] - $times[0]) / 1000).ToString('0.0', [cultureinfo]::InvariantCulture)
+    if ($slow -lt 5 -or $early) {
         Show-Lines $frames
-        throw "In $($seconds.ToString('0.0', [cultureinfo]::InvariantCulture)) s of output as fast as possible there were $($frames.Count) frames, $($slow.Count) of them with a longer interval."
+        throw "In $seconds s of output as fast as possible, $slow of $($frames.Count) frames had a longer interval, and $early came before it."
     }
     Test-Picture 'After writing as fast as it can'
-    Write-Host "OK: while the output goes by too fast to read, the frames come every 100 ms: $($frames.Count) in $($seconds.ToString('0.0', [cultureinfo]::InvariantCulture)) s."
+    Write-Host "OK: while the output goes by too fast to read, the frames come every 100 ms: $slow of $($frames.Count) in $seconds s."
 
     # CloseMainWindow sends WM_CLOSE, as the X button does.
     if (-not $process.CloseMainWindow()) {
