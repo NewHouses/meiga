@@ -1823,15 +1823,20 @@ mod tests {
     }
 
     #[test]
-    fn a_cursor_thicker_than_its_cell_stays_in_it() {
-        // 30 pixels thick, a bar and an underline, in the second column of
-        // the second of two rows, in cells of 9 × 19.
+    fn the_cursor_is_as_thick_as_the_caret_but_stays_in_its_cell() {
+        // A bar and an underline, 2 pixels thick and 30, in the second column
+        // of the second of two rows, in cells of 9 × 19.
         let fonts = FontSystem::new().unwrap();
         let mut font = Font::new(&fonts, &FONT_FAMILIES, 12.0, 96).unwrap();
         let (mut caret, _) = caret(None);
-        caret.thickness = 30;
         let cell = Rect::new(9, 19, 18, 38);
-        for shape in ["\x1b[6 q", "\x1b[4 q"] {
+        for (shape, thickness, drawn) in [
+            ("\x1b[6 q", 2, Rect::new(9, 19, 11, 38)),
+            ("\x1b[4 q", 2, Rect::new(9, 36, 18, 38)),
+            ("\x1b[6 q", 30, cell),
+            ("\x1b[4 q", 30, cell),
+        ] {
+            caret.thickness = thickness;
             let mut terminal = Terminal::new(GridSize::new(4, 2));
             terminal.feed(format!("{shape}\x1b[2;2H").as_bytes());
             let mut screen = Screen::new();
@@ -1841,7 +1846,8 @@ mod tests {
             draw_cursor(&mut canvas, &mut font, &screen, &caret, Size::new(9, 19));
             for (index, &value) in pixels.iter().enumerate() {
                 let at = Point::new(index as i32 % 36, index as i32 / 36);
-                assert_eq!(value != 0, cell.contains_point(at), "{shape:?} {at:?}");
+                let wanted = drawn.contains_point(at);
+                assert_eq!(value != 0, wanted, "{shape:?} {thickness} {at:?}");
             }
         }
     }
