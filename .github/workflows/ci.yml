@@ -7,8 +7,9 @@ on:
     branches: [main]
   schedule:
     # Every Monday, so that new security advisories and new versions of the
-    # ConPTY are reported even when nothing changed. Only the cargo-deny job
-    # and the ConPTY version check run on schedule.
+    # ConPTY are reported even when nothing changed, and the fuzz targets
+    # run longer. Only the cargo-deny job, the ConPTY version check and the
+    # fuzz targets run on schedule.
     - cron: "17 5 * * 1"
   workflow_dispatch:
 
@@ -194,8 +195,9 @@ jobs:
       - name: Check the frame measurement
         run: ./tools/perf/measure-frames.ps1 -Duration 3 -Warmup 1
 
-      # What the scanner of the shell costs against the terminal (ADR 0032):
-      # it shows the numbers, and judges nothing, as the measurements above.
+      # What the scanner of the shell costs against the terminal (ADR 0032),
+      # and what the parser reads (ADR 0058): it shows the numbers, and judges
+      # nothing, as the measurements above.
       - name: Check the scanner measurement
         run: cargo bench -p meiga-core --bench scanner --locked
 
@@ -418,6 +420,62 @@ jobs:
           name: coverage
           path: target/coverage/html
           if-no-files-found: error
+          retention-days: 30
+
+  fuzz:
+    name: Fuzz (Windows)
+    # The fuzz targets of fuzz/ (subphase 8.7, ADR 0058): a minute each on
+    # every pull request and push, and a quarter of an hour on Mondays and
+    # when run by hand, with the corpus that the runs on main leave. It is
+    # not one of the checks that main requires: the nightly toolchain that
+    # cargo-fuzz needs can break on its own.
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the nightly toolchain
+        run: |
+          rustup toolchain install nightly --profile minimal
+          rustc +nightly --version
+
+      - name: Install cargo-fuzz 0.13.2
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'cargo-fuzz.zip'
+          Invoke-WebRequest -Uri 'https://github.com/rust-fuzz/cargo-fuzz/releases/download/0.13.2/cargo-fuzz-0.13.2-x86_64-pc-windows-msvc.zip' -OutFile $zip
+          if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne 'C4282B9F938368F711C0D959E7FCF1CD52FC40E233425C334F16012F5A7457A8') {
+            throw 'The zip of cargo-fuzz is not the one that was checked.'
+          }
+          Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $env:USERPROFILE '.cargo\bin') -Force
+          cargo +nightly fuzz --version
+
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: fuzz/corpus
+          key: fuzz-corpus-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: fuzz-corpus-
+
+      - name: Fuzz
+        run: ./tools/fuzz.ps1 -Seconds ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 900 || 60 }}
+
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+        with:
+          path: fuzz/corpus
+          key: fuzz-corpus-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: fuzz
+          path: |
+            fuzz/artifacts
+            fuzz/logs
           retention-days: 30
 
   scenarios:

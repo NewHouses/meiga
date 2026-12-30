@@ -7,6 +7,7 @@
 
 mod cluster;
 mod handler;
+mod limit;
 mod link;
 pub mod recording;
 mod resize;
@@ -31,7 +32,16 @@ use alacritty_terminal::term::{
 };
 use alacritty_terminal::vte::ansi::{self, CursorStyle, NamedColor, Processor};
 
+/// The check of the limit of an OSC, for the fuzz target `limit`
+/// (subphase 8.7, ADR 0058).
+#[cfg(feature = "fuzzing")]
+pub use limit::reference::check_limit;
+pub use limit::{Intake, MAX_OSC};
 pub use link::{Link, MAX_ID, MAX_URI};
+/// The check of the scanner against vte, for the fuzz target `scanner`
+/// (subphase 8.7, ADR 0058).
+#[cfg(feature = "fuzzing")]
+pub use scanner::reference::{Agreement, agrees_with_vte};
 pub use scanner::{Report, Scanner};
 pub use screen::{Cell, CellFlags, Color, Columns, Cursor, CursorShape, Screen};
 pub use selection::{SelectionKind, Side};
@@ -268,6 +278,8 @@ pub struct Terminal {
     parser: Processor,
     /// Finds what the shell says in the output, before the parser.
     scanner: Scanner,
+    /// What the parser reads of the output.
+    intake: Intake,
     pending: Arc<Mutex<Pending>>,
     size: GridSize,
     titles: Titles,
@@ -329,6 +341,7 @@ impl Terminal {
             win32_input: false,
             parser: Processor::new(),
             scanner: Scanner::new(),
+            intake: Intake::new(),
             pending,
             size,
             titles: Titles::default(),
@@ -415,6 +428,9 @@ impl Terminal {
     /// Reads what the program wrote. Where the last mark B of the read
     /// ends, the cursor is where the command line of the prompt starts. A
     /// read ends the run of characters before it, as in Windows Terminal.
+    /// The bytes of an OSC beyond [`MAX_OSC`] do not reach the parser, nor
+    /// the end of a character that the read leaves incomplete, which goes
+    /// with the next read ([`Intake`]).
     pub fn feed(&mut self, bytes: &[u8]) -> Changes {
         self.run.end();
         let shell = &mut self.shell;
@@ -425,6 +441,7 @@ impl Terminal {
             }
             shell.apply(report);
         });
+        let (bytes, prompt_end) = self.intake.take(bytes, prompt_end);
         let mut hooked = Hooked {
             term: &mut self.term,
             primary: &mut self.primary,
