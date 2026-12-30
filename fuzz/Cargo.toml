@@ -1,0 +1,58 @@
+# The fuzz targets of meiga (subphase 8.7, ADR 0058): cargo-fuzz, with
+# libFuzzer, on the nightly toolchain and with the AddressSanitizer of MSVC.
+# Run them with tools/fuzz.ps1. A workspace of its own, out of the one of
+# meiga, so that libfuzzer-sys and the nightly toolchain stay here.
+[package]
+name = "meiga-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4.13"
+meiga-core = { path = "../crates/meiga-core", features = ["fuzzing"] }
+
+[workspace]
+members = ["."]
+
+# Symbols for the stack of a panic.
+[profile.release]
+debug = 1
+
+[[bin]]
+name = "scanner"
+path = "fuzz_targets/scanner.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "limit"
+path = "fuzz_targets/limit.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "terminal"
+path = "fuzz_targets/terminal.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "paste"
+path = "fuzz_targets/paste.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "link"
+path = "fuzz_targets/link.rs"
+test = false
+doc = false
+bench = false

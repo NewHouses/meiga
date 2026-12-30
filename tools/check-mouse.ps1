@@ -18,7 +18,8 @@ LOCALAPPDATA, which meiga would restore (ADR 0050).
    first in a message box; a key that meiga takes and that goes up while
    the message box is open, which reaches the program the next time; and
    the text that a program copies to the clipboard (OSC 52), which only
-   changes it while the window is in the foreground.
+   changes it while the window is in the foreground: one of up to 8 MiB of
+   base64 copies its text, and a longer one copies nothing (ADR 0058).
 2. Mouse events. The script asks the console for the mouse, as the programs
    for Windows do, and writes the mouse events that it reads. The check
    moves the mouse, clicks, turns the wheel and drags; and drags with Shift,
@@ -31,7 +32,8 @@ LOCALAPPDATA, which meiga would restore (ADR 0050).
    check clicks again; the script turns the alternate screen on, without
    the mouse, and the check turns the wheel, which sends arrows; and the
    script asks for bracketed paste, and the check pastes more than one
-   line.
+   line, and a long text, of more than 5 120 UTF-16 code units, which asks
+   first also with bracketed paste (ADR 0058).
 
 Each time, it checks that meiga.exe ends with exit code 0 when its window
 closes.
@@ -56,6 +58,7 @@ The executable to check. Defaults to target\release\meiga.exe.
 
 .PARAMETER TimeoutSeconds
 How long to wait for the window, for each step, and for the process to end.
+The two copies of about 8 MiB with OSC 52 wait six times as long.
 #>
 [CmdletBinding()]
 param(
@@ -488,6 +491,18 @@ switch ($Phase) {
                 [Console]::Write("`e]52;c;$text`a")
                 Set-Title 'meiga-mouse-osc52'
             }
+            # F7 and F8: a copy whose base64 fits in the limit of an OSC,
+            # 8 MiB, by 64 KiB, and one that goes over it by as much, which
+            # copies nothing (ADR 0058). 49 152 bytes of text are 65 536 of
+            # base64. Keys that a paste cannot give: a pasted character
+            # comes with the key that types it, as the O of "eco".
+            if ($key.Key -in 'F7', 'F8') {
+                $parts = if ($key.Key -eq 'F7') { 127 } else { 129 }
+                $text = 'meiga OSC 52 ' * 3781 + 'fin'
+                $text = $text.Substring(0, 49152) * $parts
+                [Console]::Write("`e]52;c;$([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($text)))`a")
+                Set-Title "meiga-mouse-osc52-$($key.Key)"
+            }
         }
     }
     'Events' {
@@ -588,10 +603,10 @@ function Get-Lines {
     @($text.Substring(0, $text.LastIndexOf("`n") + 1) -split "`n" | Where-Object { $_ })
 }
 
-# Waits until $Done gives true. If it does not in time, fails with the
-# message that $Failure gives then.
-function Wait-For([scriptblock]$Done, [scriptblock]$Failure) {
-    $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
+# Waits until $Done gives true. If it does not in time, $Seconds, fails with
+# the message that $Failure gives then.
+function Wait-For([scriptblock]$Done, [scriptblock]$Failure, [int]$Seconds = $TimeoutSeconds) {
+    $deadline = [DateTime]::UtcNow.AddSeconds($Seconds)
     while (-not (& $Done)) {
         if ($process -and $process.HasExited) {
             throw "$exe ended with exit code $($process.ExitCode) during the check."
@@ -601,9 +616,9 @@ function Wait-For([scriptblock]$Done, [scriptblock]$Failure) {
     }
 }
 
-function Wait-Title([string]$Title) {
+function Wait-Title([string]$Title, [int]$Seconds = $TimeoutSeconds) {
     Wait-For { $process.Refresh(); $process.MainWindowTitle -eq $Title } `
-    { "The title of the window of $exe did not become '$Title': it is '$($process.MainWindowTitle)'." }
+    { "The title of the window of $exe did not become '$Title': it is '$($process.MainWindowTitle)'." } $Seconds
 }
 
 # Waits until the last thing that the script read is like $Pattern.
@@ -837,7 +852,7 @@ function Get-Dialog {
 # window while it is open, and presses $Button. The window does not get
 # those messages: meiga is busy with the message box.
 function Close-Dialog([int]$Button, [long[]]$Messages = @()) {
-    Wait-For { (Get-Dialog) -ne [IntPtr]::Zero } { "$exe did not ask before pasting more than one line." }
+    Wait-For { (Get-Dialog) -ne [IntPtr]::Zero } { "$exe did not ask before pasting." }
     if ($Messages.Count -gt 0) {
         Send-Messages $Messages
     }
@@ -960,6 +975,23 @@ try {
     if ($foreground) {
         Wait-Clipboard "OSC 52 `u{2713}" 'A program copied text to the clipboard (OSC 52)'
         Write-Host 'OK: a program copies text to the clipboard (OSC 52) while the window is in the foreground.'
+        # A copy whose base64 fits in the limit of an OSC copies its text,
+        # and one that goes over it, nothing (ADR 0058). ConPTY takes some
+        # seconds to pass on each one.
+        $long = ('meiga OSC 52 ' * 3781 + 'fin').Substring(0, 49152) * 127
+        Send-Key 'F7'
+        Wait-Title 'meiga-mouse-osc52-F7' ($TimeoutSeconds * 6)
+        Wait-For { (Get-Text) -ceq $long } `
+        { "A copy with OSC 52 of $($long.Length) characters, in less than 8 MiB of base64: the clipboard has $((Get-Text).Length) characters." }
+        Set-Text 'meiga-check'
+        Send-Key 'F8'
+        Wait-Title 'meiga-mouse-osc52-F8' ($TimeoutSeconds * 6)
+        # meiga read the text to copy before the title.
+        Start-Sleep -Milliseconds 300
+        if ((Get-Text) -cne 'meiga-check') {
+            throw "A copy with OSC 52 of more than 8 MiB of base64 changed the clipboard: it has $((Get-Text).Length) characters."
+        }
+        Write-Host 'OK: a copy with OSC 52 of up to 8 MiB of base64 copies its text, and a longer one copies nothing.'
     }
     else {
         # meiga read the text to copy before the title.
@@ -1036,11 +1068,16 @@ try {
     $typed = Get-Typed (Read-Keys {
             Send-Key 'Ctrl+V'
             Close-Dialog $IDCANCEL
+            # Cancel pastes nothing: the W that comes next is the first
+            # thing that the program reads. It has to reach the program
+            # before Ctrl+Shift+V changes the modifier keys.
+            Send-Key 'W'
+            Wait-Last 'U+0077 W 0' 'A W after Cancel'
             Send-Key 'Ctrl+Shift+V'
             Close-Dialog $IDOK
         })
-    if ($typed -cne "un`rdous") {
-        throw "Ctrl+V, cancelled, and Ctrl+Shift+V pasted '$(Show-Text $typed)' instead of 'un\rdous'."
+    if ($typed -cne "wun`rdous") {
+        throw "Ctrl+V, cancelled, a W, and Ctrl+Shift+V pasted '$(Show-Text $typed)' instead of 'w' and 'un\rdous'."
     }
     Write-Host 'OK: Ctrl+V and Ctrl+Shift+V ask before pasting more than one line: Cancel pastes nothing, and OK pastes each line with Enter.'
 
@@ -1146,6 +1183,22 @@ try {
     Send-Key 'Ctrl+V'
     Wait-Input $start "`e[200~un`r[31mdous`e[201~" 'Ctrl+V with bracketed paste'
     Write-Host 'OK: with bracketed paste, Ctrl+V pastes more than one line without asking, between its marks and without its control characters.'
+
+    # A long text, of more than 5 120 UTF-16 code units, asks first also
+    # with bracketed paste (ADR 0058). Cancel pastes nothing: the Z that
+    # comes next is the first thing that the program reads, before Ctrl+V
+    # changes the modifier keys.
+    $long = 'meiga ' * 860
+    Set-Text $long
+    $start = @(Get-Lines).Count
+    Send-Key 'Ctrl+V'
+    Close-Dialog $IDCANCEL
+    Send-Key 'Z'
+    Wait-Input $start 'z' 'A Z after Cancel'
+    Send-Key 'Ctrl+V'
+    Close-Dialog $IDOK
+    Wait-Input $start "z`e[200~$long`e[201~" 'Ctrl+V with a long text, cancelled, a Z, and Ctrl+V with a long text, accepted'
+    Write-Host 'OK: also with bracketed paste, Ctrl+V asks before pasting a long text, of more than 5 120 UTF-16 code units: Cancel pastes nothing, and OK pastes it between its marks.'
     Stop-Meiga
     $passed = $true
 }

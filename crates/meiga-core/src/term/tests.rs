@@ -412,6 +412,51 @@ fn osc_52_only_copies() {
 }
 
 #[test]
+fn an_osc_52_longer_than_the_limit_copies_nothing() {
+    // "b2xh" is "ola" in base64: as many as fit in the limit, 8 MiB, with
+    // "52;;", which copies to the clipboard, and one more, in reads of 64
+    // KiB, as the reader thread reads. The limit is written here, and not
+    // as MAX_OSC, so that the test says it. What fits of the longer one is
+    // base64 too: without the `!`, it would copy a piece of the text.
+    let fit = (8 * 1024 * 1024 - b"52;;".len()) / 4;
+    for (count, copied) in [(fit, true), (fit + 1, false)] {
+        let mut terminal = Terminal::new(GridSize::new(10, 3));
+        let output = format!("\x1b]52;;{}\x07ok", "b2xh".repeat(count));
+        for read in output.as_bytes().chunks(64 * 1024) {
+            terminal.feed(read);
+        }
+        let text = terminal.take_clipboard();
+        assert_eq!(text.map(|text| text.len()), copied.then_some(3 * count));
+        // What follows it reaches the screen.
+        assert_eq!(copy(&mut terminal).row_text(0), "ok");
+    }
+}
+
+#[test]
+fn a_read_with_an_osc_beyond_the_limit_keeps_where_the_prompt_ends() {
+    let mut terminal = Terminal::new(GridSize::new(10, 3));
+    let output = format!("\x1b]0;{}\x07$ \x1b]133;B\x07", "x".repeat(MAX_OSC));
+    terminal.feed(output.as_bytes());
+    assert!(terminal.prompt_untouched());
+    assert_eq!(terminal.cursor().column, 2);
+}
+
+#[test]
+fn nothing_after_a_character_split_between_two_reads_is_lost() {
+    // vte 0.15, with the end of a character of two bytes in the next read,
+    // dropped what followed it until a byte from 0x80: the space of "á é",
+    // and the ESC of an OSC, whose text it showed.
+    let mut terminal = Terminal::new(GridSize::new(10, 3));
+    terminal.feed(b"\xc3");
+    terminal.feed(b"\xa1 \xc3\xa9");
+    assert_eq!(copy(&mut terminal).row_text(0), "á é");
+    terminal.feed(b"\r\n\xc3");
+    terminal.feed(b"\xa9\x1b\xc3\x87]0;t\x07");
+    assert_eq!(terminal.title(), Some("t"));
+    assert_eq!(copy(&mut terminal).row_text(1), "é");
+}
+
+#[test]
 fn the_modes_follow_the_program() {
     let mut terminal = Terminal::new(GridSize::new(10, 3));
     let defaults = Modes {

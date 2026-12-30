@@ -272,24 +272,32 @@ impl Scanner {
         &[]
     }
 
-    /// The OSC ended at `end`: what it says goes to `report`, unless it was
-    /// too long; for a mark B of bash, first its distribution of WSL, if it
-    /// says one. The mark is read once, as this runs at the four marks of
-    /// each prompt.
+    /// The OSC ended at `end`: what it says ([`said`]) goes to `report`,
+    /// unless it was too long.
     fn end_text(&mut self, kind: Kind, end: usize, report: &mut impl FnMut(Report, usize)) {
         self.state = State::Ground { escape: false };
-        if !self.too_long
-            && let Some(said) = read(kind, &self.text)
-        {
-            let bash = said == Report::Mark(Mark::Command(Some(IntegratedShell::Bash)));
-            if bash && let Some(distribution) = distribution(&self.text) {
-                report(Report::Distribution(distribution), end);
-            }
-            report(said, end);
+        if !self.too_long {
+            said(kind, &self.text, |said| report(said, end));
         }
         self.text.clear();
         self.text.shrink_to(KEPT_CAPACITY);
     }
+}
+
+/// Gives `report` what the text of an OSC of `kind` says, if it says
+/// something that the terminal keeps: for a mark B of bash, first its
+/// distribution of WSL, if it says one. The mark is read once, as this runs
+/// at the four marks of each prompt.
+fn said(kind: Kind, text: &[u8], mut report: impl FnMut(Report)) {
+    let Some(said) = read(kind, text) else {
+        return;
+    };
+    if said == Report::Mark(Mark::Command(Some(IntegratedShell::Bash)))
+        && let Some(distribution) = distribution(text)
+    {
+        report(Report::Distribution(distribution));
+    }
+    report(said);
 }
 
 /// What the text of an OSC of `kind` says, if it says something that the
@@ -417,5 +425,7 @@ fn exit_code(field: &[u8]) -> Option<i32> {
         .or_else(|| text.parse::<u32>().ok().map(u32::cast_signed))
 }
 
+#[cfg(any(test, feature = "fuzzing"))]
+pub mod reference;
 #[cfg(test)]
 mod tests;

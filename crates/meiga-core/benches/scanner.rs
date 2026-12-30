@@ -1,26 +1,29 @@
 //! What the scanner costs against the time that the terminal takes to read
-//! the same output, which includes it (ADR 0032): it has to stay under 1 %.
+//! the same output, which includes it (ADR 0032): it has to stay under 1 %;
+//! and, since the 8.7, also what the parser reads ([`Intake`]), which the
+//! terminal includes too (ADR 0058).
 //!
 //! ```text
 //! cargo bench -p meiga-core --bench scanner -- [--rounds <n>] [<recording>...]
 //! ```
 //!
-//! It measures five outputs that it makes, of 4 MiB each, in blocks of
+//! It measures six outputs that it makes, of 4 MiB each, in blocks of
 //! 64 KiB, as meiga reads them from ConPTY: text with a colour for each
 //! character, text full of `]`, text without sequences, a prompt with the
-//! marks of OSC 133 and OSC 9;9 every 20 rows, and rows with links (OSC 8);
-//! then the recordings of the tests of meiga-core, and the ones given. Each
-//! round reads each output with a new scanner and then with a new terminal,
-//! of the size of the output, block by block, as the reader of a tab does:
-//! each block is copied first into a buffer, as ReadFile writes it, and the
-//! scanner and the terminal are timed on it there, while it is in the cache.
-//! With small blocks, the clock that times each one weighs more than the
-//! scanner. After a round that is not counted, it shows the median of the
-//! rounds, 11 unless `--rounds` says otherwise, and the time of the scanner
-//! against the time of the terminal: the median of the rounds, and the lowest
-//! and the highest. A relative path of a recording is taken from the folder
-//! of the workspace, where cargo is run: cargo bench runs the benchmark in
-//! the folder of meiga-core.
+//! marks of OSC 133 and OSC 9;9 every 20 rows, rows with links (OSC 8), and
+//! a copy with OSC 52 of all of it; then the recordings of the tests of
+//! meiga-core, and the ones given. Each round reads each output with a new
+//! scanner, then with a new intake, and then with a new terminal, of the
+//! size of the output, block by block, as the reader of a tab does: each
+//! block is copied first into a buffer, as ReadFile writes it, and each one
+//! is timed on it there, while it is in the cache. With small blocks, the
+//! clock that times each one weighs more than they do. After a round that
+//! is not counted, it shows the median of the rounds, 11 unless `--rounds`
+//! says otherwise, and the time of the scanner and of the intake against
+//! the time of the terminal: the median of the rounds, and the lowest and
+//! the highest. A relative path of a recording is taken from the folder of
+//! the workspace, where cargo is run: cargo bench runs the benchmark in the
+//! folder of meiga-core.
 
 use std::fmt::Write as _;
 use std::hint::black_box;
@@ -30,7 +33,7 @@ use std::time::{Duration, Instant};
 
 use meiga_core::geometry::GridSize;
 use meiga_core::term::recording::Recording;
-use meiga_core::term::{Scanner, Terminal};
+use meiga_core::term::{Intake, Scanner, Terminal};
 
 const USAGE: &str = "Usage: scanner [--rounds <n>] [<recording>...]";
 
@@ -158,19 +161,31 @@ fn links(number: usize) -> String {
     )
 }
 
+/// A copy with OSC 52 of 3 MiB of text, in base64, which the output does
+/// not end: what the intake reads whole, looking for its end.
+fn copy(number: usize) -> String {
+    let base64 = "bWVpZ2Eg".repeat(8);
+    if number == 0 {
+        format!("\x1b]52;c;{base64}")
+    } else {
+        base64
+    }
+}
+
 /// The median of `values`, which are not empty.
 fn median<T: Copy + PartialOrd>(values: &mut [T]) -> T {
     values.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
     values[values.len() / 2]
 }
 
-/// What a round measures: the time of the scanner, the time of the
-/// terminal, and how many things the scanner found. Each block goes first
-/// into the buffer of the reader, untimed: in meiga, the scanner reads what
-/// ReadFile has just written, and the parser what the scanner has just read.
-/// Reading the blocks one after another from memory would make the scanner,
-/// the first to touch them, pay for bringing them to the cache.
-fn round(output: &Output) -> (Duration, Duration, usize) {
+/// What a round measures: the time of the scanner, the time of the intake,
+/// the time of the terminal, and how many things the scanner found. Each
+/// block goes first into the buffer of the reader, untimed: in meiga, the
+/// scanner reads what ReadFile has just written, and the parser what the
+/// scanner has just read. Reading the blocks one after another from memory
+/// would make the scanner, the first to touch them, pay for bringing them
+/// to the cache.
+fn round(output: &Output) -> (Duration, Duration, Duration, usize) {
     let mut buffer = vec![0; output.blocks.iter().map(Vec::len).max().unwrap_or(0)];
     let mut scanner = Scanner::new();
     let mut found = 0;
@@ -184,6 +199,15 @@ fn round(output: &Output) -> (Duration, Duration, usize) {
             found += 1;
         });
         scan += start.elapsed();
+    }
+    let mut intake = Intake::new();
+    let mut take = Duration::ZERO;
+    for block in &output.blocks {
+        let read = &mut buffer[..block.len()];
+        read.copy_from_slice(block);
+        let start = Instant::now();
+        black_box(intake.take(black_box(&*read), None));
+        take += start.elapsed();
     }
     let mut terminal = Terminal::new(output.size);
     let mut feed = Duration::ZERO;
@@ -200,7 +224,7 @@ fn round(output: &Output) -> (Duration, Duration, usize) {
         black_box(terminal.end_sync());
     }
     feed += start.elapsed();
-    (scan, feed, found)
+    (scan, take, feed, found)
 }
 
 /// `path`, from the folder of the workspace if it is relative.
@@ -227,6 +251,7 @@ fn main() -> ExitCode {
         Output::made("text", text),
         Output::made("marks", marks),
         Output::made("links", links),
+        Output::made("copy", copy),
     ];
     for (name, data) in RECORDINGS {
         match Recording::from_bytes(data.to_vec()) {
@@ -274,34 +299,43 @@ fn main() -> ExitCode {
     }
 
     println!(
-        "{:<18} {:>11} {:>7} {:>6} {:>12} {:>12}  Scanner/terminal, in % (lowest–highest)",
-        "Output", "Bytes", "Blocks", "Found", "Scanner ms", "Terminal ms"
+        "{:<18} {:>11} {:>7} {:>6} {:>12} {:>12} {:>12}  Scanner/terminal and intake/terminal, in % (lowest–highest)",
+        "Output", "Bytes", "Blocks", "Found", "Scanner ms", "Intake ms", "Terminal ms"
     );
     for output in &outputs {
         // A round that is not counted, to have everything in memory.
         let _ = round(output);
         let mut scans = Vec::with_capacity(rounds);
+        let mut takes = Vec::with_capacity(rounds);
         let mut feeds = Vec::with_capacity(rounds);
-        let mut shares = Vec::with_capacity(rounds);
+        let mut scan_shares = Vec::with_capacity(rounds);
+        let mut take_shares = Vec::with_capacity(rounds);
         let mut found = 0;
         for _ in 0..rounds {
-            let (scan, feed, count) = round(output);
+            let (scan, take, feed, count) = round(output);
             found = count;
             scans.push(scan);
+            takes.push(take);
             feeds.push(feed);
-            shares.push(100.0 * scan.as_secs_f64() / feed.as_secs_f64().max(1e-9));
+            let feed = feed.as_secs_f64().max(1e-9);
+            scan_shares.push(100.0 * scan.as_secs_f64() / feed);
+            take_shares.push(100.0 * take.as_secs_f64() / feed);
         }
-        let share = median(&mut shares);
+        let scan_share = median(&mut scan_shares);
+        let take_share = median(&mut take_shares);
         println!(
-            "{:<18} {:>11} {:>7} {:>6} {:>12.3} {:>12.3}  {share:.2} ({:.2}–{:.2})",
+            "{:<18} {:>11} {:>7} {:>6} {:>12.3} {:>12.3} {:>12.3}  {scan_share:.2} ({:.2}–{:.2}) and {take_share:.2} ({:.2}–{:.2})",
             output.name,
             output.len(),
             output.blocks.len(),
             found,
             milliseconds(median(&mut scans)),
+            milliseconds(median(&mut takes)),
             milliseconds(median(&mut feeds)),
-            shares[0],
-            shares[shares.len() - 1],
+            scan_shares[0],
+            scan_shares[scan_shares.len() - 1],
+            take_shares[0],
+            take_shares[take_shares.len() - 1],
         );
     }
     ExitCode::SUCCESS

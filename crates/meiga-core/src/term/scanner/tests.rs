@@ -1,6 +1,6 @@
-use alacritty_terminal::vte::{Parser, Perform};
 use proptest::prelude::*;
 
+use super::reference::{Agreement, agrees_with_vte};
 use super::*;
 
 /// What the scanner finds in `parts`, read one after the other.
@@ -443,51 +443,6 @@ fn the_text_keeps_the_memory_of_a_usual_path_and_gives_back_the_rest() {
     assert!(scanner.text.capacity() <= 4 * 1024);
 }
 
-/// What vte reads in an output: the OSCs that it ends, with their
-/// parameters, as the scanner has to see them.
-#[derive(Default)]
-struct Reference {
-    found: Vec<Report>,
-    /// An OSC had the 16 parameters that vte keeps at most: the text after
-    /// them is not in them.
-    cut: bool,
-}
-
-impl Perform for Reference {
-    fn osc_dispatch(&mut self, params: &[&[u8]], _bell_terminated: bool) {
-        if params.len() == 16 {
-            self.cut = true;
-        }
-        let kind = match params.first().copied() {
-            Some(b"7") => Kind::Url,
-            Some(b"9") => Kind::ConEmu,
-            Some(b"133") => Kind::Mark,
-            _ => return,
-        };
-        // An OSC with only its number has no text.
-        if params.len() < 2 {
-            return;
-        }
-        let text = params[1..].join(&b';');
-        // A mark B of bash says its distribution of WSL first.
-        if kind == Kind::Mark
-            && let Some(distribution) = distribution(&text)
-        {
-            self.found.push(Report::Distribution(distribution));
-        }
-        if let Some(report) = read(kind, &text) {
-            self.found.push(report);
-        }
-    }
-}
-
-/// The bytes after an ESC that do not end the escape in vte: the controls,
-/// which it runs, except CAN, SUB and ESC, and DEL and the bytes from 0x80,
-/// which it ignores. The scanner misses an OSC after them.
-const fn stays_in_the_escape(byte: u8) -> bool {
-    matches!(byte, 0x00..=0x17 | 0x19 | 0x1c..=0x1f | 0x7f..=0xff)
-}
-
 /// Pieces of output: text, colours, the OSCs that the scanner reads, other
 /// OSCs and strings, the starts and the ends of all of them, and any byte.
 fn part() -> impl Strategy<Value = Vec<u8>> {
@@ -531,6 +486,7 @@ fn part() -> impl Strategy<Value = Vec<u8>> {
         "9;4;1;50",
         "9;hello",
         "133;A",
+        "133;A;wsl=Ubuntu",
         "133;B;k=i",
         "133;B;meiga=cmd",
         "133;B;k=i;meiga=bash",
@@ -569,27 +525,23 @@ proptest! {
         // Short pieces, and long ones, with many ] in a read.
         sizes in prop::collection::vec(prop_oneof![3 => 1usize..24, 1 => 24usize..2048], 1..16),
     ) {
-        let mut output = parts.concat();
-        // Out of what the scanner misses.
-        for at in 1..output.len() {
-            if output[at - 1] == ESC && stays_in_the_escape(output[at]) {
-                output[at] = b'x';
-            }
-        }
-        let mut reference = Reference::default();
-        Parser::new().advance(&mut reference, &output);
-        prop_assume!(!reference.cut);
-        let mut scanner = Scanner::new();
-        let mut found = Vec::new();
-        let mut rest = output.as_slice();
-        for &size in sizes.iter().cycle() {
-            if rest.is_empty() {
-                break;
-            }
-            let (piece, after) = rest.split_at(size.min(rest.len()));
-            scanner.scan(piece, |report, _| found.push(report));
-            rest = after;
-        }
-        prop_assert_eq!(found, reference.found, "{:?}", output);
+        let output = parts.concat();
+        let agreement = agrees_with_vte(&output, &sizes);
+        prop_assume!(agreement != Agreement::Skipped);
+        prop_assert_eq!(agreement, Agreement::Same, "{:?}", output);
+    }
+}
+
+/// The reference reads a distribution of WSL only in a mark B of bash, as
+/// the scanner: the fuzz target `scanner` found that it read one in any
+/// mark 133 (subphase 8.7).
+#[test]
+fn the_reference_reads_a_distribution_only_in_a_mark_b_of_bash() {
+    for output in [
+        &b"\x1b]133;;;;;\0\0\0\xff\xff33;9;wsl=13\x18"[..],
+        b"\x1b]133;A;meiga=bash;wsl=Ubuntu\x07",
+        b"\x1b]133;B;meiga=cmd;wsl=Ubuntu\x07",
+    ] {
+        assert_eq!(agrees_with_vte(output, &[]), Agreement::Same, "{output:?}");
     }
 }
