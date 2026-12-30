@@ -23,7 +23,7 @@ As oito decisións tomáronse de noite, sen ti, coa túa regra para esa noite: s
 5. **Os símbolos** (de noite, sen ti): os de meiga, do `.pdb` do perfil `profiling`, que vai coa traza; os de Microsoft, do seu servidor público, gardados en `.perf\symbols`, fóra de Git.
 6. **Na CI, un *job* que só corre a man** (de noite, sen ti), *Profiles (Windows)*: grava os seis, resúmeos e sube as trazas, cos informes, `meiga.exe` e o seu `.pdb`, para abrilas en WPA. Non é obrigatorio, e non corre en cada PR: os perfís non xulgan nada, e gravalos leva uns 9 minutos.
 7. **O que custa gravar, á parte** (de noite, sen ti): o resumo separa as mostras dos camiños das pilas de ETW, do 3 % das de meiga coa saída masiva ao 40 % co *spinner* de fondo.
-8. **A lista dos puntos quentes** (proposta, para acordar contigo), por orde: gardar o DC da xanela, que agora se pide e se solta en cada fotograma; calcular unha vez a táboa da gama das sombras do texto, que agora se calcula en cada cor nova; presentar menos, coma xa pide a 9.2; e mirar por que a caché dos glifos falla coa saída masiva. Os catro, na 9.2. O parser, na 9.3, co PGO. Ler menos as tabs de fondo, o arranque e o espertar da xanela, nada agora. Os números e o porqué de cada un, en [Subfases › 9.1](../subfases/9.1-perfis.md).
+8. **A lista dos puntos quentes** (proposta, para acordar contigo), por orde: gardar o DC da xanela, que agora se pide e se solta en cada fotograma; calcular unha vez a táboa da gama das sombras do texto, que agora se calcula en cada cor nova; presentar menos, coma xa pide a 9.2; e máis *slots* na caché dos glifos, que coa saída masiva se queda curta: cada bloque do escenario precisa 5 065, e ten 4 096. Os catro, na 9.2. O parser, na 9.3, co PGO. Ler menos as tabs de fondo, o arranque e o espertar da xanela, nada agora. Os números e o porqué de cada un, en [Subfases › 9.1](../subfases/9.1-perfis.md).
 
 ## Alternativas consideradas
 
@@ -43,7 +43,7 @@ As oito decisións tomáronse de noite, sen ti, coa túa regra para esa noite: s
 
 - Hai perfís de todos os escenarios da liña base e do arranque, nunha CI que se pode repetir, e un resumo de cada un, con meiga e os seus nomes.
 - Saben en que vai a CPU de meiga en modo núcleo: presentar cada fotograma, pedir o DC da xanela, espertala e ler a saída.
-- Atoparon dous arranxos pequenos e seguros, o DC e a táboa da gama, e un erro de rendemento por mirar, a caché dos glifos coa saída masiva.
+- Atoparon tres arranxos pequenos e seguros: o DC, a táboa da gama e unha caché dos glifos máis grande para a saída masiva.
 - Nos *runners*, meiga queda moi por debaixo dos seus orzamentos en todos os escenarios.
 
 **Negativas e riscos:**
