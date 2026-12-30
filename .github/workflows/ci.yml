@@ -478,6 +478,54 @@ jobs:
             fuzz/logs
           retention-days: 30
 
+  profiles:
+    name: Profiles (Windows)
+    # Only when the CI runs by hand (subphase 9.1, ADR 0059): a profile of
+    # each load scenario with WPR, which needs the elevation that the runners
+    # have; the report of each one; and the traces, with meiga.exe and its
+    # symbols, to open them in WPA. It judges nothing, and it is not one of
+    # the checks that main requires.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: windows-2025
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        run: rustup toolchain install
+
+      - name: Build meiga with its symbols
+        run: |
+          cargo build --profile profiling --locked -p meiga
+          ./tools/fetch-conpty.ps1 -Destination (Resolve-Path target/profiling).Path
+
+      - name: Create the big file of the scenario bigfile
+        run: ./tools/perf/gen-bigfile.ps1
+
+      - name: Record the profiles
+        run: |
+          foreach ($scenario in 'idle', 'spinner', 'spinner-background', 'ai-stream', 'bigfile', 'startup') {
+            ./tools/perf/profile.ps1 $scenario
+          }
+
+      - name: Summarize the profiles
+        run: ./tools/perf/profile-report.ps1 -Symbols (Join-Path $env:RUNNER_TEMP 'symbols')
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: profiles
+          path: |
+            .perf/profiles
+            target/profiling/meiga.exe
+            target/profiling/meiga.pdb
+          retention-days: 14
+
   scenarios:
     name: Load scenarios (bash)
     if: github.event_name != 'schedule'
