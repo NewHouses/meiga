@@ -1835,12 +1835,13 @@ switch ($Phase) {
                 [Console]::Write("`e]52;c;$text`a")
                 Set-Title 'meiga-mouse-osc52'
             }
-            # L and O: a copy whose base64 fits in the limit of an OSC,
+            # F7 and F8: a copy whose base64 fits in the limit of an OSC,
             # 8 MiB, by 64 KiB, and one that goes over it by as much, which
             # copies nothing (ADR 0058). 49 152 bytes of text are 65 536 of
-            # base64.
-            if ($key.Key -in 'L', 'O') {
-                $parts = if ($key.Key -eq 'L') { 127 } else { 129 }
+            # base64. Keys that a paste cannot give: a pasted character
+            # comes with the key that types it, as the O of "eco".
+            if ($key.Key -in 'F7', 'F8') {
+                $parts = if ($key.Key -eq 'F7') { 127 } else { 129 }
                 $text = 'meiga OSC 52 ' * 3781 + 'fin'
                 $text = $text.Substring(0, 49152) * $parts
                 [Console]::Write("`e]52;c;$([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($text)))`a")
@@ -1855,7 +1856,7 @@ switch ($Phase) {
 - Escribe dúas liñas: `ola mundo C:\x\f.rs:12:5 (ok, si)`, con palabras, unha ruta cunha posición e unhas parénteses; e `áéíóú ñ € 中文 fin`, con letras con acento, o euro e dous caracteres anchos, de dúas celas cada un. Os que non son ASCII van coa secuencia `` `u{…} ``, porque o arquivo só ten caracteres ASCII, coma `terminal-sample.ps1`.
 - Despois le as teclas e escríbeas no rexistro coma `check-keyboard.ps1`, co mesmo formato: o carácter, a tecla e as modificadoras, `U+0003 C 4` para Ctrl+C. O texto que se pega chega tamén coma teclas: o ConPTY convérteo así para os programas da consola de Windows ([Tecnoloxías › Pegar no terminal](../tecnoloxias.md#47-pegar-no-terminal-o-filtro-e-o-bracketed-paste)).
 - Coa Q, copia ao portapapeis `OSC 52 ✓`, que leva un carácter que non é ASCII: escribe a secuencia *OSC 52*, `ESC ] 52 ; c ; texto BEL`, co texto en UTF-8 e en Base64, e despois outro título.
-- Desde a 8.7, coa L e coa O, copia un texto de 127 ou de 129 anacos de 49 152 bytes, que en Base64 son 65 536 cada un: coa L, 8 323 072 bytes de Base64, que coa secuencia caben no límite dunha OSC, 8 MiB, por uns 64 KiB, e coa O, 8 454 144, que o pasan por outro tanto ([ADR 0058](../adr/0058-a-seguridade-fronte-a-saida-e-ao-pegado.md), decisión 7). O anaco sae dunha frase repetida, `meiga OSC 52 `, cortada aos 49 152 bytes. Despois, un título coa letra.
+- Desde a 8.7, coa F7 e coa F8, copia un texto de 127 ou de 129 anacos de 49 152 bytes, que en Base64 son 65 536 cada un: coa F7, 8 323 072 bytes de Base64, que coa secuencia caben no límite dunha OSC, 8 MiB, por uns 64 KiB, e coa F8, 8 454 144, que o pasan por outro tanto ([ADR 0058](../adr/0058-a-seguridade-fronte-a-saida-e-ao-pegado.md), decisión 7). O anaco sae dunha frase repetida, `meiga OSC 52 `, cortada aos 49 152 bytes. Despois, un título co nome da tecla. Son teclas que un pegado non pode dar: o script le as teclas pola súa tecla virtual (`$key.Key`), e un carácter pegado chega coa tecla que o escribe. Ata `390fcea` eran a L e a O, e a O do texto que pega o botón dereito, `eco`, e a das dúas liñas de Ctrl+Maiús+V, `dous`, facían a copia de 8 MiB no medio deses pasos, que entón podían pasar dos seus 10 s (atopado pola revisión do código).
 
 ```powershell
     'Events' {
@@ -2428,7 +2429,7 @@ $passed = $false
 | Comprobación | Que fai a comprobación | Que ten que pasar |
 |---|---|---|
 | OSC 52 | Pon `meiga-check` no portapapeis e teclea Q, coa que o programa copia `OSC 52 ✓`. | En primeiro plano, o portapapeis ten `OSC 52 ✓`; se non, segue con `meiga-check`. |
-| As copias longas, desde a 8.7 | Só en primeiro plano: teclea L, coa que o programa copia 6 MiB de texto, uns 64 KiB de Base64 menos ca o límite; pon `meiga-check` no portapapeis, e teclea O, que copia uns 64 KiB de Base64 máis ca el. | O portapapeis ten os 6 242 304 caracteres da primeira; e, despois da segunda, segue con `meiga-check`. |
+| As copias longas, desde a 8.7 | Só en primeiro plano: teclea F7, coa que o programa copia 6 MiB de texto, uns 64 KiB de Base64 menos ca o límite; pon `meiga-check` no portapapeis, e teclea F8, que copia uns 64 KiB de Base64 máis ca el. | O portapapeis ten os 6 242 304 caracteres da primeira; e, despois da segunda, segue con `meiga-check`. |
 | Dobre clic | Un dobre clic na ruta, outro en `mundo` e outro na primeira paréntese. | O portapapeis ten `C:\x\f.rs:12:5`, `mundo` e `(ok, si)`. |
 | Triplo clic | Un triplo clic na segunda liña. | A liña enteira: `áéíóú ñ € 中文 fin`. |
 | Arrastrar | Arrastra desde `mundo` ata o `ú` da segunda liña, e desde a metade dereita de 中 ata a esquerda de 文. | `mundo C:\x\f.rs:12:5 (ok, si)`, CR LF e `áéíóú`; e `中文`, enteiros. |
@@ -2453,13 +2454,13 @@ Despois, `Stop-Meiga`. As comprobacións que non se explican soas:
         # and one that goes over it, nothing (ADR 0058). ConPTY takes some
         # seconds to pass on each one.
         $long = ('meiga OSC 52 ' * 3781 + 'fin').Substring(0, 49152) * 127
-        Send-Key 'L'
-        Wait-Title 'meiga-mouse-osc52-L' ($TimeoutSeconds * 6)
+        Send-Key 'F7'
+        Wait-Title 'meiga-mouse-osc52-F7' ($TimeoutSeconds * 6)
         Wait-For { (Get-Text) -ceq $long } `
         { "A copy with OSC 52 of $($long.Length) characters, in less than 8 MiB of base64: the clipboard has $((Get-Text).Length) characters." }
         Set-Text 'meiga-check'
-        Send-Key 'O'
-        Wait-Title 'meiga-mouse-osc52-O' ($TimeoutSeconds * 6)
+        Send-Key 'F8'
+        Wait-Title 'meiga-mouse-osc52-F8' ($TimeoutSeconds * 6)
         # meiga read the text to copy before the title.
         Start-Sleep -Milliseconds 300
         if ((Get-Text) -cne 'meiga-check') {
@@ -2523,8 +2524,10 @@ Despois, `Stop-Meiga`. As comprobacións que non se explican soas:
             Send-Key 'Ctrl+V'
             Close-Dialog $IDCANCEL
             # Cancel pastes nothing: the W that comes next is the first
-            # thing that the program reads.
+            # thing that the program reads. It has to reach the program
+            # before Ctrl+Shift+V changes the modifier keys.
             Send-Key 'W'
+            Wait-Last 'U+0077 W 0' 'A W after Cancel'
             Send-Key 'Ctrl+Shift+V'
             Close-Dialog $IDOK
         })
@@ -2533,7 +2536,7 @@ Despois, `Stop-Meiga`. As comprobacións que non se explican soas:
     }
 ```
 
-- **Ctrl+V e Ctrl+Maiús+V** con dúas liñas, nun programa sen *bracketed paste*, preguntan antes de pegar (decisión 6). `Close-Dialog` agarda cada caixa, e preme *Cancel* na primeira e *OK* na segunda; entre as dúas, unha W. Só pega a segunda, despois da W: `w`, e despois `un`, un CR, que é a tecla Intro, e `dous`. Ata a 8.7, sen a W, uns botóns trocados, *Cancel* que pegase e *OK* que non, daban o mesmo texto, e pasaban este paso: unha copia de meiga así fallaba só no seguinte. Se meiga non preguntase, `Close-Dialog` fallaría: `meiga.exe did not ask before pasting.`, desde a 8.7 sen dicir que eran varias liñas.
+- **Ctrl+V e Ctrl+Maiús+V** con dúas liñas, nun programa sen *bracketed paste*, preguntan antes de pegar (decisión 6). `Close-Dialog` agarda cada caixa, e preme *Cancel* na primeira e *OK* na segunda; entre as dúas, unha W. Só pega a segunda, despois da W: `w`, e despois `un`, un CR, que é a tecla Intro, e `dous`. Ata a 8.7, sen a W, uns botóns trocados, *Cancel* que pegase e *OK* que non, daban o mesmo texto, e pasaban este paso: unha copia de meiga así fallaba só no seguinte. A W ten que chegar ao programa antes de que Ctrl+Maiús+V poña as súas modificadoras, coma todas as teclas da comprobación (ver `Set-Modifiers`, máis arriba): `Wait-Last` agarda por ela. Sen iso, meiga podería lela coma Ctrl+Maiús+W, que pecha a tab (atopado pola revisión do código). Se meiga non preguntase, `Close-Dialog` fallaría: `meiga.exe did not ask before pasting.`, desde a 8.7 sen dicir que eran varias liñas.
 
 ```powershell
     # Ctrl+C copies two lines and meiga takes the C; then, with the C still
@@ -2679,13 +2682,15 @@ O arrastre con Maiús non está: con Maiús, o rato é para meiga, que seleccion
 
     # A long text, of more than 5 120 UTF-16 code units, asks first also
     # with bracketed paste (ADR 0058). Cancel pastes nothing: the Z that
-    # comes next is the first thing that the program reads.
+    # comes next is the first thing that the program reads, before Ctrl+V
+    # changes the modifier keys.
     $long = 'meiga ' * 860
     Set-Text $long
     $start = @(Get-Lines).Count
     Send-Key 'Ctrl+V'
     Close-Dialog $IDCANCEL
     Send-Key 'Z'
+    Wait-Input $start 'z' 'A Z after Cancel'
     Send-Key 'Ctrl+V'
     Close-Dialog $IDOK
     Wait-Input $start "z`e[200~$long`e[201~" 'Ctrl+V with a long text, cancelled, a Z, and Ctrl+V with a long text, accepted'
@@ -2696,7 +2701,7 @@ O arrastre con Maiús non está: con Maiús, o rato é para meiga, que seleccion
 
 **O *bracketed paste*.** Coa B, o programa actívao. Con dúas liñas e un ESC no portapapeis, Ctrl+V pega sen preguntar: o programa le o texto entre `ESC [ 200 ~` e `ESC [ 201 ~`, co fin de liña en CR e sen o ESC, que podería pechar as marcas antes de tempo ([Tecnoloxías › Pegar no terminal](../tecnoloxias.md#47-pegar-no-terminal-o-filtro-e-o-bracketed-paste)). Se meiga preguntase, a caixa quedaría aberta e o programa non lería nada.
 
-**O texto longo**, desde a 8.7 ([ADR 0058](../adr/0058-a-seguridade-fronte-a-saida-e-ao-pegado.md), decisión 10): `meiga ` 860 veces, 5 160 caracteres nunha liña, máis dos 5 120 do límite. Co *bracketed paste*, Ctrl+V pregunta igual: con *Cancel* non pega nada, así que o primeiro que le o programa é a Z que vén despois, `z`; e outro Ctrl+V con *OK* pega o texto enteiro entre as súas marcas, tamén co seu espazo do final, que só se quita sen *bracketed paste*. Se os dous botóns estivesen trocados, o programa lería unha vez o texto igual, pero antes da `z`. Despois do último `Stop-Meiga`, `$passed` di que todo foi ben.
+**O texto longo**, desde a 8.7 ([ADR 0058](../adr/0058-a-seguridade-fronte-a-saida-e-ao-pegado.md), decisión 10): `meiga ` 860 veces, 5 160 caracteres nunha liña, máis dos 5 120 do límite. Co *bracketed paste*, Ctrl+V pregunta igual: con *Cancel* non pega nada, así que o primeiro que le o programa é a Z que vén despois, `z`, que a comprobación agarda antes de que Ctrl+V poña as súas modificadoras, porque meiga podería lela coma Ctrl+Z; e outro Ctrl+V con *OK* pega o texto enteiro entre as súas marcas, tamén co seu espazo do final, que só se quita sen *bracketed paste*. Se os dous botóns estivesen trocados, o programa lería unha vez o texto igual, pero antes da `z`. Despois do último `Stop-Meiga`, `$passed` di que todo foi ben.
 
 ```powershell
 finally {
@@ -43985,7 +43990,7 @@ A CI executa este script no *job* do 175 %, antes das comprobacións con xanela,
 
 ## `tools/fuzz.ps1`
 
-Desde a subfase 8.7. Compila os obxectivos de *fuzzing* de `fuzz/` ([Código › fuzz](fuzz.md)) co *nightly*, co AddressSanitizer (ASan) de MSVC e coas *debug assertions*, e córreos á vez o tempo que se lle diga, cada un co seu corpus e co dicionario `fuzz\vt.dict`, nun proceso ou en varios ([ADR 0058](../adr/0058-a-seguridade-fronte-a-saida-e-ao-pegado.md), decisión 1; [Subfases › 8.7](../subfases/8.7-seguridade.md); [Tecnoloxías › A seguridade fronte á saída e ao pegado](../tecnoloxias.md#94-a-seguridade-fronte-á-saída-e-ao-pegado)). Ao final, di cantas entradas probou cada un e a súa cobertura, e se algún fallou, coa orde que repite a entrada que o fixo fallar. Non é unha comprobación con xanela: non arranca meiga, e proba o código de `meiga-core` directamente. Na CI, córreo o *job* *Fuzz (Windows)*: un minuto cada obxectivo en cada PR, e 15 os luns ([Código › .github](github.md#job-fuzz)).
+Desde a subfase 8.7. Compila os obxectivos de *fuzzing* de `fuzz/` ([Código › fuzz](fuzz.md)) co *nightly*, co AddressSanitizer (ASan) de MSVC e coas *debug assertions*, e córreos á vez o tempo que se lle diga, cada un co seu corpus e co dicionario `fuzz\vt.dict`, nun proceso ou en varios ([ADR 0058](../adr/0058-a-seguridade-fronte-a-saida-e-ao-pegado.md), decisión 1; [Subfases › 8.7](../subfases/8.7-seguridade.md); [Tecnoloxías › A seguridade fronte á saída e ao pegado](../tecnoloxias.md#94-a-seguridade-fronte-á-saída-e-ao-pegado)). Ao final, di cantas entradas probou cada un e a súa cobertura, e se algún fallou, coa orde que repite a entrada que o fixo fallar. Non é unha comprobación con xanela: non arranca meiga, e proba o código de `meiga-core` directamente. Na CI, córreo o *job* *Fuzz (Windows)*: un minuto cada obxectivo en cada PR e en cada *push*, e 15 os luns e a man ([Código › .github](github.md#job-fuzz)).
 
 ```powershell
 .\tools\fuzz.ps1                                    # os cinco, 60 s cada un, á vez
@@ -44013,7 +44018,7 @@ link     OK                … inputs, … edges, … features
 ```
 
 - **Cada liña**: o obxectivo; `OK` ou `FAILED`; as entradas que probou, en total; e a súa cobertura, en ramas do código (*edges*) e en *features*, coma as conta libFuzzer.
-- `terminal` proba moitas menos ca os outros: co ASan de Windows, unhas 400 por segundo, fronte ás 12 000 de `paste` e de `link` ([Código › fuzz › `terminal.rs`](fuzz.md#fuzzfuzz_targetsterminalrs)).
+- `terminal` proba moitas menos ca os outros: co ASan de Windows, na primeira tanda longa da 8.7, cos cinco á vez e dous procesos cada un, unhas 140 por segundo, fronte ás 5 900 de `paste` e ás 4 200 de `link` ([Código › fuzz › `terminal.rs`](fuzz.md#fuzzfuzz_targetsterminalrs)).
 
 Se un obxectivo falla, ou deixa unha entrada nos seus artefactos, a súa liña di `FAILED` e, debaixo, en vermello, o código co que rematou, o seu rexistro e a orde que repite cada entrada; e o script remata co código 1:
 

@@ -46,7 +46,7 @@ Un **ADR** (*Architecture Decision Record*) é un documento curto que garda unha
 | [0029](0029-o-titulo-da-tab-e-os-titulos-gardados.md) | O título da tab e os títulos gardados | Aceptado; concretado polo [0032](0032-o-escaner-osc.md) |
 | [0030](0030-o-campo-de-texto.md) | O campo de texto | Aceptado; concretado polo [0031](0031-o-nome-das-tabs.md) |
 | [0031](0031-o-nome-das-tabs.md) | O nome das tabs | Aceptado; concretado polos [0046](0046-a-xestion-dos-grupos.md) e [0049](0049-o-gardado-da-sesion.md) |
-| [0032](0032-o-escaner-osc.md) | O escáner OSC | Aceptado; concretado polos [0041](0041-as-accions-do-explorador.md), [0042](0042-as-rutas-de-wsl.md) e [0058](0058-a-seguridade-fronte-a-saida-e-ao-pegado.md) |
+| [0032](0032-o-escaner-osc.md) | O escáner OSC | Aceptado; concretado polos [0041](0041-as-accions-do-explorador.md), [0042](0042-as-rutas-de-wsl.md) e [0058](0058-a-seguridade-fronte-a-saida-e-ao-pegado.md), que cambia a súa decisión 3 |
 | [0033](0033-a-integracion-de-powershell.md) | A integración de PowerShell | Aceptado; concretado polo [0041](0041-as-accions-do-explorador.md) |
 | [0034](0034-a-integracion-de-cmd.md) | A integración de cmd | Aceptado; concretado polo [0041](0041-as-accions-do-explorador.md) |
 | [0035](0035-a-integracion-de-bash.md) | A integración de bash | Aceptado; concretado polos [0041](0041-as-accions-do-explorador.md) e [0042](0042-as-rutas-de-wsl.md) |

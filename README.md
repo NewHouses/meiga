@@ -262,7 +262,7 @@ cargo install cargo-fuzz --version 0.13.2 --locked
 .\tools\fuzz.ps1 -Target scanner, limit -Seconds 600 -Workers 2
 ```
 
-It prints a line for each target, with the inputs that it ran and its coverage, and, for a failure, how to run its input again. The corpus, the inputs that failed and the logs stay in `fuzz\corpus`, `fuzz\artifacts` and `fuzz\logs`, out of Git. CI fuzzes each target for a minute on every pull request and push, and for a quarter of an hour on Mondays, in a job that is not required, because the nightly toolchain can break on its own.
+It prints a line for each target, with the inputs that it ran and its coverage, and, for a failure, how to run its input again. The corpus, the inputs that failed and the logs stay in `fuzz\corpus`, `fuzz\artifacts` and `fuzz\logs`, out of Git. CI fuzzes each target for a minute on every pull request and push, and for a quarter of an hour on Mondays and when run by hand, in a job that is not required, because the nightly toolchain can break on its own.
 
 ## Measuring
 

@@ -11173,13 +11173,13 @@ mod selection;
 mod shell_state;
 mod title;
 
-pub use link::{Link, MAX_ID, MAX_URI};
-pub use limit::{Intake, MAX_OSC};
 #[cfg(feature = "fuzzing")]
 pub use limit::reference::check_limit;
-pub use scanner::{Report, Scanner};
+pub use limit::{Intake, MAX_OSC};
+pub use link::{Link, MAX_ID, MAX_URI};
 #[cfg(feature = "fuzzing")]
 pub use scanner::reference::{Agreement, agrees_with_vte};
+pub use scanner::{Report, Scanner};
 pub use screen::{Cell, CellFlags, Color, Columns, Cursor, CursorShape, Screen};
 pub use selection::{SelectionKind, Side};
 pub use shell_state::{Folder, IntegratedShell, Mark, ShellState};
@@ -14293,7 +14293,7 @@ fn said(kind: Kind, text: &[u8], mut report: impl FnMut(Report)) {
 }
 ```
 
-Desde a subfase 8.7, onde estaba en `end_text` ([ADR 0058](../adr/0058-a-seguridade-fronte-a-saida-e-ao-pegado.md)): o que di o texto dun OSC de `kind`, se di algo que garda o terminal, vai a `report`. Á parte para que a referencia das probas e do obxectivo de *fuzzing* `scanner` ([`reference.rs`](#cratesmeiga-coresrctermscannerreferencers)) lea o texto coma o escáner, e compare só onde empeza e remata cada OSC e que bytes leva: o obxectivo atopou en 20 s que a referencia, desde a 4.1, lía unha distribución de WSL en calquera marca 133 con `wsl=`, e o escáner, ben, só nun B de bash.
+Desde a subfase 8.7, onde estaba en `end_text` ([ADR 0058](../adr/0058-a-seguridade-fronte-a-saida-e-ao-pegado.md)): o que di o texto dun OSC de `kind`, se di algo que garda o terminal, vai a `report`. Á parte para que a referencia das probas e do obxectivo de *fuzzing* `scanner` ([`reference.rs`](#cratesmeiga-coresrctermscannerreferencers)) lea o texto coma o escáner, e compare só onde empeza e remata cada OSC e que bytes leva: o obxectivo atopou en 20 s que a referencia, desde a 5.6 (`518e2a7`), lía unha distribución de WSL en calquera marca 133 con `wsl=`, e o escáner, ben, só nun B de bash.
 
 - [`read`](#ler-o-texto-read-url_folder-decode-e-hex) di o que di o texto; se non di nada, `let … else` volta.
 - **A distribución, antes do B**, desde a 5.6 ([ADR 0042](../adr/0042-as-rutas-de-wsl.md), decisión 1): se é o B de bash, `Command(Some(Bash))`, e di a súa distribución ([`distribution`](#o-cartafol-de-conemu-e-as-marcas-conemu_folder-mark-e-exit_code)), primeiro `Report::Distribution`, e despois a marca, que no escáner levan o mesmo `end`. O estado da shell garda a distribución ata ese B, que a toma ([`apply`](#o-que-dixo-a-shell-shellstate)); e o terminal, que parte a lectura no último B, ve os dous antes del ([`feed`](#terminal)).
@@ -14673,7 +14673,7 @@ proptest! {
 }
 ```
 
-- **`it_agrees_with_vte`**: 2 000 casos (`with_cases`). Cada un xunta ata 39 anacos nunha saída, e [`agrees_with_vte`](#a-comparación-agreement-e-agrees_with_vte) léa con `vte`, enteira, e co escáner, en anacos de ata 15 tamaños aleatorios, un detrás doutro e outra vez desde o primeiro: tres de cada catro curtos, de 1 a 23 bytes, e un longo, de 24 a 2047 bytes, con moitos `]` nunha lectura. O escáner ten que atopar exactamente o mesmo ca `vte`, na mesma orde (`Agreement::Same`), e a mensaxe dun fallo leva a saída (`{:?}`). `prop_assume!` descarta os casos cun OSC de 16 parámetros (`Skipped`). Ata a 8.7, a referencia e a lectura por partes estaban eiquí; desde entón, compárteas o obxectivo de *fuzzing* `scanner`. Desde a 5.5, o escáner dá tamén onde remata cada OSC, que a comparación ignora: `vte` non o di, e compróbao só `it_says_where_each_osc_ends_in_its_read`, nun caso. E, desde a 5.6, o escáner dá tamén a distribución dun B de bash, que, desde `518e2a7`, dá tamén a referencia, e dous textos levan `wsl=`: así compróbase tamén partida entre lecturas, e antes do seu B. Ata entón, a referencia non a daba, os textos non levaban `wsl=`, e comprobábaa só `the_mark_b_of_bash_says_its_distribution_of_wsl_right_before_it`, nunha lectura. Atopouse ao documentalo.
+- **`it_agrees_with_vte`**: 2 000 casos (`with_cases`). Cada un xunta ata 39 anacos nunha saída, e [`agrees_with_vte`](#a-comparación-agreement-e-agrees_with_vte) léa con `vte`, enteira, e co escáner, en anacos de ata 15 tamaños aleatorios, un detrás doutro e outra vez desde o primeiro: tres de cada catro curtos, de 1 a 23 bytes, e un longo, de 24 a 2047 bytes, con moitos `]` nunha lectura. O escáner ten que atopar exactamente o mesmo ca `vte`, na mesma orde (`Agreement::Same`), e a mensaxe dun fallo leva a saída (`{:?}`). `prop_assume!` descarta os casos cun OSC de 16 parámetros (`Skipped`). Ata a 8.7, a referencia e a lectura por partes estaban eiquí; desde entón, compárteas o obxectivo de *fuzzing* `scanner`. Desde a 5.5, o escáner dá tamén onde remata cada OSC, que a comparación ignora: `vte` non o di, e compróbao só `it_says_where_each_osc_ends_in_its_read`, nun caso. E, desde a 5.6, o escáner dá tamén a distribución dun B de bash, que, desde `518e2a7`, dá tamén a referencia, e dous textos levan `wsl=`, e desde a 8.7 tres, un deles nunha marca A, que non a dá: así compróbase tamén partida entre lecturas, e antes do seu B. Ata entón, a referencia non a daba, os textos non levaban `wsl=`, e comprobábaa só `the_mark_b_of_bash_says_its_distribution_of_wsl_right_before_it`, nunha lectura. Atopouse ao documentalo.
 - **`proptest`** fai os casos ao chou e, se un falla, redúceo (*shrinking*): quita anacos e simplifica os que quedan mentres o caso siga fallando, e mostra o máis pequeno que falla. Ao contrario das outras probas ao chou de meiga, que repiten sempre a mesma secuencia *xorshift*, cada execución proba casos novos.
 
 ## `crates/meiga-core/src/term/limit.rs`
@@ -14848,7 +14848,7 @@ Desde un deses tres bytes, o estado xa non depende do que veu antes. Por iso:
 
 - **`cut`**: primeiro, `go_on` segue a OSC ou o escape que deixou a lectura anterior. Despois, fóra deles, só un ESC, un CAN ou un SUB cambia algo. **Nunha lectura curta**, non máis longa ca o límite, coma as de 64 KiB que le meiga, unha OSC que empeza e remata nela non o pode pasar: só a que deixa aberta, a que empeza despois do seu último ESC, CAN ou SUB. `memrchr3` atópao desde o final, sen parar en cada ESC dunha saída chea de cores, e `go_on` segue desde alí. **Nunha lectura máis longa**, `memchr3` busca o seguinte, e `go_on` segue cada un.
 - `cuts.clear()`: os cortes son os desta lectura.
-- **O que custa**, medido co [*benchmark*](#cratesmeiga-corebenchesscannerrs), coma o le meiga: o 0,1–0,16 % do tempo do terminal con texto, con listas e coa saída máis densa en cores, onde `memrchr3` atopa axiña o último ESC, ou percorre a lectura enteira, sen ningún; o 0,01 % cun *prompt* cada 20 filas e con dúas ligazóns en cada fila; e o 1 % cunha copia con OSC 52 de 4 MiB, onde busca o final da OSC en cada lectura. Parar en cada ESC custaba un 3–5 % co escáner de antes da 4.1, e mirar antes de cada `]`, un 8 % con listas ([ADR 0032](../adr/0032-o-escaner-osc.md)).
+- **O que custa**, medido co [*benchmark*](#cratesmeiga-corebenchesscannerrs), coma o le meiga: o 0,11–0,16 % do tempo do terminal con texto, con listas e coa saída máis densa en cores, onde `memrchr3` atopa axiña o último ESC, ou percorre a lectura enteira, sen ningún; o 0,01 % cun *prompt* cada 20 filas e con dúas ligazóns en cada fila; e o 1 % cunha copia con OSC 52 de 4 MiB, onde busca o final da OSC en cada lectura. Parar en cada ESC custaba un 3–5 % co escáner de antes da 4.1, e mirar antes de cada `]`, un 8 % con listas ([ADR 0032](../adr/0032-o-escaner-osc.md)).
 
 ```rust
 fn go_on(&mut self, bytes: &[u8], mut at: usize, cuts: &mut Vec<Cut>) -> usize {
@@ -15433,7 +15433,7 @@ E despois, para cada bloque:
   - `blocks` dá os bloques en orde (`Block`: o tempo e os bytes, prestados dos datos); `size`, o tamaño da pseudoconsola; `output_len`, os bytes de saída sen as cabeceiras; e `duration`, cando chegou o último bloque.
   - `first_chunk` dá os primeiros bytes como un *array* de tamaño fixo, se os hai, e o patrón `[magic @ .., v0, v1, c0, c1, r0, r1]` sepáraos sen índices: os 8 primeiros en `magic`, e os seguintes un a un.
 
-**Probas.** Cinco, unha desde a 8.7:
+**Probas.** Catro:
 
 | Proba | Que comproba |
 |---|---|
