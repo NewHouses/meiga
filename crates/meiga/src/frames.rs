@@ -197,10 +197,14 @@ impl Frames {
     }
 
     /// The user did something in the window at `now`: the frames come at
-    /// their usual pace for a while, although the output goes by too fast to
-    /// read.
-    pub fn touched(&mut self, now: Instant) {
+    /// their usual pace for a while, also the one that waits, although the
+    /// output goes by too fast to read.
+    pub fn touched(&mut self, window: &Window, now: Instant) -> Result<(), HandlerError> {
         self.flood.touched(now);
+        if let Some(delay) = self.pacer.hurry(now, self.interval(now)) {
+            window.start_frame_timer(delay)?;
+        }
+        Ok(())
     }
 
     /// The interval between frames at `now`.
@@ -983,9 +987,10 @@ mod tests {
         frames.changed(&window, &mut scene).unwrap();
         let soon = drawn + interval();
         assert_eq!(frames.pacer.request(soon, interval()), Pace::Scheduled);
-        // Unless the user does something in the window.
-        frames.touched(drawn);
+        // Unless the user does something in the window: it comes sooner.
+        frames.touched(&window, drawn).unwrap();
         assert_eq!(frames.interval(drawn), interval());
+        assert_eq!(frames.pacer.request(soon, interval()), Pace::Now);
         // Something of the last frame is still there.
         scene.0 = 1;
         frames.update(&window, &mut scene, start, true);

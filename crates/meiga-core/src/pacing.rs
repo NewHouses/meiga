@@ -28,14 +28,14 @@ const ATTENTION: Duration = Duration::from_secs(1);
 
 /// Tells when the output goes by too fast to read, as when a program prints a
 /// big file: some of it was never on the screen in the last frames, and
-/// nothing of each one was in the next one. Fewer frames are enough then: 10
-/// per second, which cost a third of 30 to meiga, to DWM and, above all, to
-/// the Remote Desktop, which send the whole window for each one (ADR 0060).
+/// nothing of each one was in the next one. Then 10 frames per second are
+/// enough. Each one costs the whole window to meiga, to DWM and, above all,
+/// to the Remote Desktop (ADR 0060).
 ///
-/// It is as the `fastScroll` of xterm, which does not draw while the output
-/// scrolls everything out of the screen. The frames come at their usual pace
-/// again as soon as something of the one before is still there, and while
-/// the user does something in the window, such as typing or scrolling.
+/// As the `fastScroll` of xterm, which does not draw while the output scrolls
+/// everything out of the screen. The frames come at their usual pace again as
+/// soon as something of the one before is still there, and while the user
+/// does something in the window, such as typing or scrolling.
 #[derive(Clone, Debug, Default)]
 pub struct Flood {
     /// How many frames in a row came after the output went over the whole
@@ -130,6 +130,18 @@ impl FramePacer {
         Pace::After(due - now)
     }
 
+    /// From `now` on, the frames come at `interval`: if the one that is
+    /// scheduled would come later than that, it comes when it says. Returns
+    /// how long to wait for it now, to start the timer again.
+    pub fn hurry(&mut self, now: Instant, interval: Duration) -> Option<Duration> {
+        let due = self.last_frame?.checked_add(interval)?;
+        if self.due? <= due {
+            return None;
+        }
+        self.due = Some(due);
+        Some(due.saturating_duration_since(now))
+    }
+
     /// Whether a frame is scheduled.
     pub const fn is_scheduled(&self) -> bool {
         self.due.is_some()
@@ -193,6 +205,27 @@ mod tests {
         assert_eq!(flood.interval(start + ms(2000), INTERVAL), INTERVAL);
         // It came after the frame started.
         assert_eq!(flood.interval(start + ms(1400), INTERVAL), INTERVAL);
+    }
+
+    #[test]
+    fn a_frame_that_waits_comes_sooner_with_a_shorter_interval() {
+        let start = Instant::now();
+        let mut pacer = FramePacer::new();
+        assert_eq!(pacer.hurry(start, INTERVAL), None);
+        pacer.updated(start);
+        assert_eq!(pacer.hurry(start, INTERVAL), None);
+        assert!(!pacer.is_scheduled());
+        let wait = pacer.request(start + ms(10), ms(100));
+        assert_eq!(wait, Pace::After(ms(90)));
+        let wait = pacer.hurry(start + ms(20), INTERVAL);
+        assert_eq!(wait, Some(INTERVAL - ms(20)));
+        // It is no longer later than that.
+        assert_eq!(pacer.hurry(start + ms(25), INTERVAL), None);
+        assert_eq!(pacer.request(start + INTERVAL, INTERVAL), Pace::Now);
+        // The moment has already gone by: at once.
+        pacer.updated(start);
+        pacer.request(start + ms(10), ms(100));
+        assert_eq!(pacer.hurry(start + ms(50), INTERVAL), Some(ms(0)));
     }
 
     #[test]

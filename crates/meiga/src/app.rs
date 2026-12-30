@@ -331,7 +331,7 @@ impl Handler for App {
                 | Event::MouseMoved { .. }
                 | Event::Wheel { .. }
         ) {
-            self.frames.touched(Instant::now());
+            self.frames.touched(window, Instant::now())?;
         }
         match event {
             Event::Resized { size, minimized } => {
