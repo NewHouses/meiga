@@ -52,6 +52,13 @@ impl Scene for Content {
         }
     }
 
+    fn screens_passed(&self) -> usize {
+        match self {
+            Content::Terminal(tabs) => tabs.screens_passed(),
+            Content::Bench(_) => 0,
+        }
+    }
+
     fn update_hidden(&mut self, window: &Window, now: Instant) -> Option<Instant> {
         match self {
             Content::Terminal(tabs) => tabs.update_hidden(window, now),
@@ -315,6 +322,16 @@ impl Handler for App {
         };
         if let Some(due) = due {
             self.frames.wake_at(window, due, &mut self.content)?;
+        }
+        if matches!(
+            event,
+            Event::Key(_)
+                | Event::MouseDown { .. }
+                | Event::MouseUp { .. }
+                | Event::MouseMoved { .. }
+                | Event::Wheel { .. }
+        ) {
+            self.frames.touched(Instant::now());
         }
         match event {
             Event::Resized { size, minimized } => {

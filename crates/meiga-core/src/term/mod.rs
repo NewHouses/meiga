@@ -317,6 +317,9 @@ pub struct Terminal {
     /// The most lines of history that it keeps
     /// ([`Terminal::set_history_size`]).
     history_size: usize,
+    /// How many rows went out of the top of the screen since they were last
+    /// taken ([`Terminal::take_scrolled`]).
+    scrolled: usize,
 }
 
 // The reader thread of a tab feeds its terminal, and the window thread copies
@@ -358,6 +361,7 @@ impl Terminal {
             pointer: None,
             shown_link: None,
             history_size: SCROLLBACK_LINES,
+            scrolled: 0,
         }
     }
 
@@ -453,6 +457,7 @@ impl Terminal {
             written: &mut self.written_after_prompt,
             run: &mut self.run,
             history_size: self.history_size,
+            scrolled: &mut self.scrolled,
         };
         match prompt_end {
             Some(end) => {
@@ -474,6 +479,13 @@ impl Terminal {
             None => self.parser.advance(&mut hooked, bytes),
         }
         self.take_changes()
+    }
+
+    /// How many rows the line feeds of the output scrolled out of the top of
+    /// the screen since this was last asked, at least: with more than the
+    /// ones of the screen, nothing that it had then is still there.
+    pub fn take_scrolled(&mut self) -> usize {
+        mem::take(&mut self.scrolled)
     }
 
     /// Moves the answers for the program to the end of `into`, to send them
@@ -618,6 +630,7 @@ impl Terminal {
             written: &mut self.written_after_prompt,
             run: &mut self.run,
             history_size: self.history_size,
+            scrolled: &mut self.scrolled,
         };
         self.parser.stop_sync(&mut hooked);
         self.take_changes()

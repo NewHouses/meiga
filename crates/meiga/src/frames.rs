@@ -9,7 +9,7 @@ use meiga_core::color::Rgb;
 use meiga_core::config::MaxFps;
 use meiga_core::damage::Damage;
 use meiga_core::geometry::{Rect, Size};
-use meiga_core::pacing::{self, FramePacer, Pace};
+use meiga_core::pacing::{self, Flood, FramePacer, Pace};
 use meiga_core::text;
 use meiga_render::{Canvas, Fit, Surface, WindowDc};
 use meiga_win::HDC;
@@ -86,6 +86,12 @@ pub trait Scene {
         false
     }
 
+    /// How many times the output that the last update shows went over the
+    /// whole screen: from two on, some of it was never on the window.
+    fn screens_passed(&self) -> usize {
+        0
+    }
+
     /// While the window is minimized, or cannot be seen (subphase 8.6),
     /// nothing is drawn, and the scene is not brought up to date: does at
     /// `now` only what cannot wait until the user sees it again, such as
@@ -127,6 +133,8 @@ pub struct Frames {
     /// The rows that moved in the last update of the scene.
     moved: Moved,
     pacer: FramePacer,
+    /// Whether the output goes by too fast to read, with fewer frames.
+    flood: Flood,
     /// The scene changed, and it gives the areas when it is brought up to
     /// date: there has to be a frame, even if `damage` is empty.
     changed: bool,
@@ -162,6 +170,7 @@ impl Frames {
             stale: Damage::new(),
             moved: Moved::default(),
             pacer: FramePacer::new(),
+            flood: Flood::new(),
             changed: false,
             due: None,
             minimized: false,
@@ -187,6 +196,18 @@ impl Frames {
         self.minimized || self.unseen
     }
 
+    /// The user did something in the window at `now`: the frames come at
+    /// their usual pace for a while, although the output goes by too fast to
+    /// read.
+    pub fn touched(&mut self, now: Instant) {
+        self.flood.touched(now);
+    }
+
+    /// The interval between frames at `now`.
+    fn interval(&self, now: Instant) -> Duration {
+        self.flood.interval(now, interval())
+    }
+
     /// `area` of the scene changed: the next frame draws it.
     pub fn damage(&mut self, area: Rect) {
         let area = area.intersection(Rect::from_size(self.surface.size()));
@@ -210,7 +231,8 @@ impl Frames {
         if self.damage.is_empty() && !self.changed {
             return self.wait_for_scene(window);
         }
-        match self.pacer.request(Instant::now(), interval()) {
+        let now = Instant::now();
+        match self.pacer.request(now, self.interval(now)) {
             Pace::Now => self.draw(window, scene, Cause::Now),
             Pace::After(delay) => Ok(window.start_frame_timer(delay)?),
             Pace::Scheduled => Ok(()),
@@ -236,7 +258,8 @@ impl Frames {
         if self.is_hidden() {
             return Ok(());
         }
-        let delay = match self.pacer.request(Instant::now(), interval()) {
+        let now = Instant::now();
+        let delay = match self.pacer.request(now, self.interval(now)) {
             Pace::Now => Duration::ZERO,
             Pace::After(delay) => delay,
             Pace::Scheduled => return Ok(()),
@@ -467,7 +490,7 @@ impl Frames {
                 kind: Kind::Frame,
                 cause: Some(cause),
                 at: start,
-                interval: interval(),
+                interval: self.flood.interval(start, interval()),
                 size: self.surface.size(),
                 rects: self.damage.rects(),
                 composed: pixels(self.stale.rects()),
@@ -576,6 +599,7 @@ impl Frames {
             }
         };
         let due = scene.update(window, now, &mut add);
+        self.flood.updated(scene.screens_passed());
         let moves = scene.take_moved(moved);
         if moves && !can_move {
             for &area in moved.changes.rects() {
@@ -910,6 +934,62 @@ mod tests {
         check_pixels(&mut frames.surface, &mut scene, "everything");
         frames.surface.straighten();
         check_pixels(&mut frames.surface, &mut scene, "in order");
+    }
+
+    /// A scene that changes in each frame, after an output that went over
+    /// the whole screen so many times.
+    struct Passing(usize);
+
+    impl Scene for Passing {
+        fn update(
+            &mut self,
+            _window: &Window,
+            _now: Instant,
+            damage: &mut dyn FnMut(Rect),
+        ) -> Option<Instant> {
+            damage(ALL);
+            None
+        }
+
+        fn screens_passed(&self) -> usize {
+            self.0
+        }
+
+        fn draw(&mut self, _canvas: &mut Canvas<'_>) {}
+    }
+
+    #[test]
+    fn the_frames_wait_longer_while_the_output_goes_by_too_fast() {
+        let window = Window::create(&WindowOptions {
+            title: "meiga test",
+            title_bar: false,
+            placement: None,
+        })
+        .unwrap();
+        let mut scene = Passing(0);
+        let mut frames = Frames::new(&window, &mut scene, None, false).unwrap();
+        let start = Instant::now();
+        assert_eq!(frames.interval(start), interval());
+        scene.0 = 40;
+        for _ in 0..3 {
+            assert_eq!(frames.interval(start), interval());
+            frames.update(&window, &mut scene, start, true);
+        }
+        let slow = Duration::from_millis(100);
+        assert_eq!(frames.interval(start), slow);
+        // The next frame waits for it.
+        frames.draw(&window, &mut scene, Cause::Now).unwrap();
+        let drawn = Instant::now();
+        frames.changed(&window, &mut scene).unwrap();
+        let soon = drawn + interval();
+        assert_eq!(frames.pacer.request(soon, interval()), Pace::Scheduled);
+        // Unless the user does something in the window.
+        frames.touched(drawn);
+        assert_eq!(frames.interval(drawn), interval());
+        // Something of the last frame is still there.
+        scene.0 = 1;
+        frames.update(&window, &mut scene, start, true);
+        assert_eq!(frames.interval(drawn + Duration::from_secs(5)), interval());
     }
 
     #[test]

@@ -2374,6 +2374,32 @@ fn ten_lines_text() -> String {
 }
 
 #[test]
+fn the_line_feeds_that_scroll_the_whole_screen_are_counted() {
+    let mut terminal = Terminal::new(GridSize::new(10, 4));
+    // Down to the last row, nothing scrolls.
+    terminal.feed(b"one\r\ntwo\r\nthree\r\nfour");
+    assert_eq!(terminal.take_scrolled(), 0);
+    terminal.feed(b"\r\nfive\x0b\x0csix\x1bDseven\x1bEeight");
+    assert_eq!(terminal.take_scrolled(), 5);
+    assert_eq!(terminal.take_scrolled(), 0);
+    // In a region below the first row, the others stay on the screen; and
+    // from another row, the line feed only moves the cursor.
+    terminal.feed(b"\x1b[2;4r\x1b[4;1H\n\n\x1b[r\x1b[2;1H\n");
+    assert_eq!(terminal.take_scrolled(), 0);
+    // Also with the history full, on the alternate screen, and in a
+    // synchronized update once it ends.
+    terminal.set_history_size(2);
+    terminal.feed(b"\x1b[4;1H\n\n\n\n\n\n");
+    assert_eq!(terminal.take_scrolled(), 6);
+    terminal.feed(b"\x1b[?1049h\x1b[4;1H\n\n\x1b[?1049l");
+    assert_eq!(terminal.take_scrolled(), 2);
+    terminal.feed(b"\x1b[?2026h\x1b[4;1H\n\n\n");
+    assert_eq!(terminal.take_scrolled(), 0);
+    terminal.feed(b"\x1b[?2026l");
+    assert_eq!(terminal.take_scrolled(), 3);
+}
+
+#[test]
 fn the_view_moves_through_the_history() {
     let mut terminal = ten_lines();
     assert_eq!(terminal.history(), History { rows: 7, offset: 0 });

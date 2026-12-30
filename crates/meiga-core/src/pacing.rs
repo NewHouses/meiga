@@ -15,6 +15,71 @@ pub const fn interval(max_fps: MaxFps, remote: bool) -> Duration {
     Duration::from_nanos(1_000_000_000 / max_fps.fps(remote) as u64)
 }
 
+/// The interval between frames while the output goes by too fast to read
+/// ([`Flood`]).
+const FLOOD_INTERVAL: Duration = Duration::from_millis(100);
+/// How many times the output has to go over the whole screen between two
+/// frames, and in how many frames in a row, to go by too fast.
+const FLOOD_SCREENS: usize = 2;
+const FLOOD_FRAMES: u32 = 3;
+/// How long the frames come at their usual pace after the user does
+/// something in the window.
+const ATTENTION: Duration = Duration::from_secs(1);
+
+/// Tells when the output goes by too fast to read, as when a program prints a
+/// big file: some of it was never on the screen in the last frames, and
+/// nothing of each one was in the next one. Fewer frames are enough then: 10
+/// per second, which cost a third of 30 to meiga, to DWM and, above all, to
+/// the Remote Desktop, which send the whole window for each one (ADR 0060).
+///
+/// It is as the `fastScroll` of xterm, which does not draw while the output
+/// scrolls everything out of the screen. The frames come at their usual pace
+/// again as soon as something of the one before is still there, and while
+/// the user does something in the window, such as typing or scrolling.
+#[derive(Clone, Debug, Default)]
+pub struct Flood {
+    /// How many frames in a row came after the output went over the whole
+    /// screen enough times.
+    frames: u32,
+    /// When the user last did something in the window.
+    touched: Option<Instant>,
+}
+
+impl Flood {
+    pub const fn new() -> Self {
+        Self {
+            frames: 0,
+            touched: None,
+        }
+    }
+
+    /// A frame shows an output that went over the whole screen `screens`
+    /// times since the frame before.
+    pub fn updated(&mut self, screens: usize) {
+        self.frames = if screens >= FLOOD_SCREENS {
+            self.frames.saturating_add(1)
+        } else {
+            0
+        };
+    }
+
+    /// The user did something in the window at `now`.
+    pub fn touched(&mut self, now: Instant) {
+        self.touched = Some(now);
+    }
+
+    /// The interval between frames at `now`, which is usually `interval`.
+    pub fn interval(&self, now: Instant, interval: Duration) -> Duration {
+        let attended = (self.touched)
+            .is_some_and(|touched| now.saturating_duration_since(touched) < ATTENTION);
+        if self.frames >= FLOOD_FRAMES && !attended {
+            interval.max(FLOOD_INTERVAL)
+        } else {
+            interval
+        }
+    }
+}
+
 /// What to do after a change.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Pace {
@@ -92,6 +157,42 @@ mod tests {
 
     fn ms(value: u64) -> Duration {
         Duration::from_millis(value)
+    }
+
+    #[test]
+    fn an_output_too_fast_to_read_makes_fewer_frames_from_the_third_one() {
+        let now = Instant::now();
+        let mut flood = Flood::new();
+        for frames in 1..=5 {
+            flood.updated(2 + frames);
+            let wanted = if frames < 3 { INTERVAL } else { ms(100) };
+            assert_eq!(flood.interval(now, INTERVAL), wanted, "{frames}");
+        }
+        // A longer interval stays.
+        assert_eq!(flood.interval(now, ms(200)), ms(200));
+        // Something of the frame before may be still there: it starts again.
+        flood.updated(1);
+        assert_eq!(flood.interval(now, INTERVAL), INTERVAL);
+        flood.updated(9);
+        flood.updated(9);
+        assert_eq!(flood.interval(now, INTERVAL), INTERVAL);
+        flood.updated(9);
+        assert_eq!(flood.interval(now, INTERVAL), ms(100));
+    }
+
+    #[test]
+    fn while_the_user_does_something_the_frames_come_at_their_pace() {
+        let start = Instant::now();
+        let mut flood = Flood::new();
+        (0..5).for_each(|_| flood.updated(9));
+        flood.touched(start);
+        assert_eq!(flood.interval(start, INTERVAL), INTERVAL);
+        assert_eq!(flood.interval(start + ms(999), INTERVAL), INTERVAL);
+        assert_eq!(flood.interval(start + ms(1000), INTERVAL), ms(100));
+        flood.touched(start + ms(1500));
+        assert_eq!(flood.interval(start + ms(2000), INTERVAL), INTERVAL);
+        // It came after the frame started.
+        assert_eq!(flood.interval(start + ms(1400), INTERVAL), INTERVAL);
     }
 
     #[test]

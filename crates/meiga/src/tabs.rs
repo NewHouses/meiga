@@ -3608,6 +3608,10 @@ impl Scene for Tabs {
         self.view.take_moved(moved)
     }
 
+    fn screens_passed(&self) -> usize {
+        self.view.screens_passed()
+    }
+
     fn update_hidden(&mut self, window: &Window, now: Instant) -> Option<Instant> {
         // As in the frames: a bell in a synchronized update that ends now
         // warns now, also in the taskbar.

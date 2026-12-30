@@ -174,6 +174,9 @@ pub struct TerminalView {
     /// The rows that moved in the last update, if some did (subphase 9.2).
     moved: Moved,
     has_moved: bool,
+    /// How many times the output that the last update shows went over the
+    /// whole screen.
+    screens_passed: usize,
 }
 
 /// The terminal of a tab, as the view needs it to show it.
@@ -250,6 +253,7 @@ impl TerminalView {
             flash: None,
             moved: Moved::default(),
             has_moved: false,
+            screens_passed: 0,
         }
     }
 
@@ -1044,6 +1048,12 @@ impl TerminalView {
         true
     }
 
+    /// How many times the output that the last update shows went over the
+    /// whole screen.
+    pub const fn screens_passed(&self) -> usize {
+        self.screens_passed
+    }
+
     /// The rows that moved in the last update, if some did: gives them to
     /// `moved`, and returns `true`.
     pub fn take_moved(&mut self, moved: &mut Moved) -> bool {
@@ -1103,6 +1113,9 @@ impl TerminalView {
             let clipboard = shared.take_clipboard();
             shared.terminal.copy_damage(&mut self.screen);
             shared.screen_changed = false;
+            // A screen has some rows.
+            let rows = usize::from(shared.terminal.size().rows.max(1));
+            self.screens_passed = shared.terminal.take_scrolled() / rows;
             (sync, clipboard, tick, shared.terminal.history())
         };
         self.send();
