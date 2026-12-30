@@ -1617,12 +1617,17 @@ fn draw_cursor(
     } else {
         CursorShape::HollowBlock
     };
+    // Neither is thicker than the cells under it, which are what is drawn
+    // again when it goes.
     match shape {
-        CursorShape::Beam => canvas.fill(Rect::new(x, y, x + thickness, y + height), color),
-        CursorShape::Underline => canvas.fill(
-            Rect::new(x, area.bottom - thickness, area.right, area.bottom),
-            color,
-        ),
+        CursorShape::Beam => {
+            let right = area.right.min(x + thickness);
+            canvas.fill(Rect { right, ..area }, color);
+        }
+        CursorShape::Underline => {
+            let top = area.top.max(area.bottom - thickness);
+            canvas.fill(Rect { top, ..area }, color);
+        }
         CursorShape::HollowBlock => canvas.outline(area, caret.thickness, color),
         CursorShape::Block => {
             // The cells under it, with the colour of their background on the
@@ -1815,6 +1820,30 @@ mod tests {
         caret.editing = false;
         caret.focused = false;
         assert_eq!(draw(&caret), outline);
+    }
+
+    #[test]
+    fn a_cursor_thicker_than_its_cell_stays_in_it() {
+        // 30 pixels thick, a bar and an underline, in the second column of
+        // the second of two rows, in cells of 9 × 19.
+        let fonts = FontSystem::new().unwrap();
+        let mut font = Font::new(&fonts, &FONT_FAMILIES, 12.0, 96).unwrap();
+        let (mut caret, _) = caret(None);
+        caret.thickness = 30;
+        let cell = Rect::new(9, 19, 18, 38);
+        for shape in ["\x1b[6 q", "\x1b[4 q"] {
+            let mut terminal = Terminal::new(GridSize::new(4, 2));
+            terminal.feed(format!("{shape}\x1b[2;2H").as_bytes());
+            let mut screen = Screen::new();
+            terminal.copy_damage(&mut screen);
+            let mut pixels = vec![0; 36 * 38];
+            let mut canvas = Canvas::new(&mut pixels, Size::new(36, 38), 36).unwrap();
+            draw_cursor(&mut canvas, &mut font, &screen, &caret, Size::new(9, 19));
+            for (index, &value) in pixels.iter().enumerate() {
+                let at = Point::new(index as i32 % 36, index as i32 / 36);
+                assert_eq!(value != 0, cell.contains_point(at), "{shape:?} {at:?}");
+            }
+        }
     }
 
     #[test]
