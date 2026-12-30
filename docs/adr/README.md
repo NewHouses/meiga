@@ -19,19 +19,19 @@ Un **ADR** (*Architecture Decision Record*) é un documento curto que garda unha
 | [0002](0002-windows-e-renderizado-cpu.md) | Só Windows, con renderizado por CPU | Aceptado; concretado polos [0009](0009-xanela-que-non-se-ve.md) e [0010](0010-texto-con-directwrite.md) |
 | [0003](0003-nucleo-vt-alacritty-terminal.md) | `alacritty_terminal` como núcleo, detrás dunha fachada | Aceptado; concretado polo [0012](0012-fachada-do-terminal.md) |
 | [0004](0004-conpty-empaquetado.md) | ConPTY empaquetado con meiga | Aceptado; concretado polos [0011](0011-fin-e-peche-das-sesions.md), [0014](0014-o-teclado.md) e [0052](0052-os-grafemas-e-os-emoji-en-cor.md) |
-| [0005](0005-fios-e-fotogramas.md) | Modelo de fíos e fotogramas | Aceptado; concretado polos [0008](0008-temporizador-dos-fotogramas.md), [0011](0011-fin-e-peche-das-sesions.md), [0013](0013-da-saida-a-pantalla.md), [0017](0017-os-fotogramas-por-escritorio-remoto.md), [0019](0019-varias-sesions-e-tabs-en-segundo-plano.md), [0020](0020-a-barra-de-tabs.md), [0024](0024-o-fin-do-programa-e-o-reinicio.md), [0025](0025-moitas-tabs-e-os-indicadores.md) e [0028](0028-as-sesions-fora-do-fio-da-xanela.md) |
+| [0005](0005-fios-e-fotogramas.md) | Modelo de fíos e fotogramas | Aceptado; concretado polos [0008](0008-temporizador-dos-fotogramas.md), [0011](0011-fin-e-peche-das-sesions.md), [0013](0013-da-saida-a-pantalla.md), [0017](0017-os-fotogramas-por-escritorio-remoto.md), [0019](0019-varias-sesions-e-tabs-en-segundo-plano.md), [0020](0020-a-barra-de-tabs.md), [0024](0024-o-fin-do-programa-e-o-reinicio.md), [0025](0025-moitas-tabs-e-os-indicadores.md), [0028](0028-as-sesions-fora-do-fio-da-xanela.md) e [0060](0060-o-desprazamento-eficiente.md) |
 | [0006](0006-licenzas-e-dependencias.md) | Licenzas e dependencias | Aceptado |
 | [0007](0007-integracion-coa-shell.md) | Integración coa shell | Aceptado; concretado polos [0032](0032-o-escaner-osc.md), [0033](0033-a-integracion-de-powershell.md), [0034](0034-a-integracion-de-cmd.md), [0035](0035-a-integracion-de-bash.md) e [0036](0036-o-estado-de-cada-tab.md) |
 | [0008](0008-temporizador-dos-fotogramas.md) | Temporizador dos fotogramas | Aceptado |
 | [0009](0009-xanela-que-non-se-ve.md) | Que se debuxa cando a xanela non se ve | Aceptado; concretado polo [0057](0057-a-robustez-do-contorno.md) |
-| [0010](0010-texto-con-directwrite.md) | Texto con DirectWrite e unha caché de glifos | Aceptado; concretado polos [0016](0016-o-historial-o-tamano-e-o-zoom.md), [0052](0052-os-grafemas-e-os-emoji-en-cor.md), [0053](0053-os-caracteres-de-caixa-debuxados-por-meiga.md), [0054](0054-os-temas-e-a-aparencia.md) e [0055](0055-a-configuracion-completa.md) |
+| [0010](0010-texto-con-directwrite.md) | Texto con DirectWrite e unha caché de glifos | Aceptado; concretado polos [0016](0016-o-historial-o-tamano-e-o-zoom.md), [0052](0052-os-grafemas-e-os-emoji-en-cor.md), [0053](0053-os-caracteres-de-caixa-debuxados-por-meiga.md), [0054](0054-os-temas-e-a-aparencia.md), [0055](0055-a-configuracion-completa.md) e [0060](0060-o-desprazamento-eficiente.md) |
 | [0011](0011-fin-e-peche-das-sesions.md) | Fin e peche das sesións de ConPTY | Aceptado; concretado polos [0024](0024-o-fin-do-programa-e-o-reinicio.md), [0026](0026-o-peche-das-sesions-ao-sair.md) e [0028](0028-as-sesions-fora-do-fio-da-xanela.md) |
 | [0012](0012-fachada-do-terminal.md) | A fachada do terminal | Aceptado; concretado polos [0013](0013-da-saida-a-pantalla.md), [0015](0015-o-rato-a-seleccion-e-o-portapapeis.md), [0016](0016-o-historial-o-tamano-e-o-zoom.md), [0029](0029-o-titulo-da-tab-e-os-titulos-gardados.md), [0032](0032-o-escaner-osc.md) e [0057](0057-a-robustez-do-contorno.md) |
 | [0013](0013-da-saida-a-pantalla.md) | Da saída á pantalla | Aceptado; concretado polos [0016](0016-o-historial-o-tamano-e-o-zoom.md), [0019](0019-varias-sesions-e-tabs-en-segundo-plano.md), [0024](0024-o-fin-do-programa-e-o-reinicio.md), [0028](0028-as-sesions-fora-do-fio-da-xanela.md), [0054](0054-os-temas-e-a-aparencia.md) e [0056](0056-as-ligazons-da-saida-e-os-dialogos.md) |
 | [0014](0014-o-teclado.md) | O teclado | Aceptado; concretado polos [0023](0023-os-atallos-de-teclado.md), [0027](0027-a-barra-de-tabs-coma-barra-de-titulo.md) e [0033](0033-a-integracion-de-powershell.md) |
 | [0015](0015-o-rato-a-seleccion-e-o-portapapeis.md) | O rato, a selección e o portapapeis | Aceptado; concretado polos [0016](0016-o-historial-o-tamano-e-o-zoom.md), [0019](0019-varias-sesions-e-tabs-en-segundo-plano.md), [0023](0023-os-atallos-de-teclado.md), [0054](0054-os-temas-e-a-aparencia.md), [0056](0056-as-ligazons-da-saida-e-os-dialogos.md) e [0058](0058-a-seguridade-fronte-a-saida-e-ao-pegado.md) |
 | [0016](0016-o-historial-o-tamano-e-o-zoom.md) | O historial, o tamaño e o zoom | Aceptado; concretado polos [0019](0019-varias-sesions-e-tabs-en-segundo-plano.md), [0023](0023-os-atallos-de-teclado.md), [0055](0055-a-configuracion-completa.md) e [0057](0057-a-robustez-do-contorno.md) |
-| [0017](0017-os-fotogramas-por-escritorio-remoto.md) | 30 fotogramas por segundo por Escritorio remoto e 60 en local | Aceptado; concretado polo [0055](0055-a-configuracion-completa.md) |
+| [0017](0017-os-fotogramas-por-escritorio-remoto.md) | 30 fotogramas por segundo por Escritorio remoto e 60 en local | Aceptado; concretado polos [0055](0055-a-configuracion-completa.md) e [0060](0060-o-desprazamento-eficiente.md) |
 | [0018](0018-o-modelo-das-tabs.md) | O modelo das tabs | Aceptado; concretado polos [0019](0019-varias-sesions-e-tabs-en-segundo-plano.md), [0020](0020-a-barra-de-tabs.md), [0021](0021-os-menus-e-o-menu-da-tab.md), [0024](0024-o-fin-do-programa-e-o-reinicio.md), [0044](0044-o-modelo-dos-grupos.md), [0049](0049-o-gardado-da-sesion.md) e [0050](0050-a-restauracion-preguiceira.md) |
 | [0019](0019-varias-sesions-e-tabs-en-segundo-plano.md) | Varias sesións e as tabs en segundo plano | Aceptado; concretado polos [0020](0020-a-barra-de-tabs.md), [0021](0021-os-menus-e-o-menu-da-tab.md), [0022](0022-os-perfis-e-a-configuracion.md), [0023](0023-os-atallos-de-teclado.md), [0024](0024-o-fin-do-programa-e-o-reinicio.md) e [0025](0025-moitas-tabs-e-os-indicadores.md) |
 | [0020](0020-a-barra-de-tabs.md) | A barra de tabs | Aceptado; concretado polos [0021](0021-os-menus-e-o-menu-da-tab.md), [0022](0022-os-perfis-e-a-configuracion.md), [0025](0025-moitas-tabs-e-os-indicadores.md), [0027](0027-a-barra-de-tabs-coma-barra-de-titulo.md), [0031](0031-o-nome-das-tabs.md), [0045](0045-a-visualizacion-dos-grupos.md), [0047](0047-o-arrastre-das-tabs.md) e [0054](0054-os-temas-e-a-aparencia.md) |
@@ -74,6 +74,7 @@ Un **ADR** (*Architecture Decision Record*) é un documento curto que garda unha
 | [0057](0057-a-robustez-do-contorno.md) | A robustez do contorno | Aceptado |
 | [0058](0058-a-seguridade-fronte-a-saida-e-ao-pegado.md) | A seguridade fronte á saída e ao pegado | Aceptado |
 | [0059](0059-os-perfis.md) | Os perfís | Aceptado |
+| [0060](0060-o-desprazamento-eficiente.md) | O desprazamento eficiente | Aceptado |
 
 ## Como se relacionan
 
@@ -390,6 +391,11 @@ graph TD
     A2 --> A59["0059 Os perfís"]
     A5 --> A59
     A10 --> A59
+    A2 --> A60["0060 O desprazamento eficiente"]
+    A5 --> A60
+    A10 --> A60
+    A17 --> A60
+    A59 --> A60
 ```
 
 Cada frecha significa «condiciona»: por exemplo, a política de licenzas (0006) limita que núcleo de terminal (0003) e que ConPTY (0004) se poden usar.
