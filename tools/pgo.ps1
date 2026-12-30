@@ -27,7 +27,12 @@ cargo build --release makes a meiga.exe without a profile, and puts it back in
 target\release\. tools\package.ps1 runs this script for the one that it
 packages.
 
-Requires llvm-profdata, from the component llvm-tools of the toolchain:
+The training opens a maximized window of meiga three times, for less than a
+minute in all: do not touch the mouse nor the keyboard meanwhile. And close
+first any meiga that runs from target\release\, which the script replaces.
+
+Requires PowerShell 7.4, as run-scenario.ps1 -Maximized, and llvm-profdata,
+from the component llvm-tools of the toolchain:
     rustup component add llvm-tools
 #>
 [CmdletBinding()]
@@ -44,6 +49,10 @@ if ($PSVersionTable.PSVersion.Major -lt 7) {
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
+
+if ([Environment]::Version.Major -lt 8) {
+    throw 'The training needs PowerShell 7.4 or later, which runs on .NET 8.'
+}
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 
@@ -88,15 +97,18 @@ try {
     $training = Join-Path $folder 'training'
     $merged = Join-Path $folder 'meiga.profdata'
     $optimized = Join-Path $folder 'optimized'
+    $release = Join-Path $metadata.target_directory 'release'
+    $exe = Join-Path $release 'meiga.exe'
+    if (Get-Process -Name meiga -ErrorAction Ignore | Where-Object Path -EQ $exe) {
+        throw "Close the meiga that runs from $exe first: Windows does not let the script replace it."
+    }
 
     Write-Host 'Building meiga with counters...'
     Invoke-Build "-Cprofile-generate=$counts" $counting
     & (Join-Path $PSScriptRoot 'fetch-conpty.ps1') -Destination $instrumented
 
-    # What the last time left: its counts would add to the new ones; and cargo
-    # does not look at the profile that a flag names, so what a build that did
-    # not end left, with another profile, would be good for it.
-    foreach ($old in $counts, $training, $optimized) {
+    # The counts of the last time would add to the new ones.
+    foreach ($old in $counts, $training) {
         if (Test-Path -LiteralPath $old) {
             Remove-Item -LiteralPath $old -Recurse -Force
         }
@@ -109,6 +121,7 @@ try {
     )
     foreach ($load in $loads) {
         Write-Host "Training it with $($load.Name)..."
+        $start = Get-Date
         $log = Join-Path $training "$($load.Name).txt"
         pwsh -NoProfile -File (Join-Path $PSScriptRoot 'perf\run-scenario.ps1') $load.Name @($load.Arguments) `
             -Start (Join-Path $instrumented 'meiga.exe') -Maximized -DrawUnseen `
@@ -116,12 +129,13 @@ try {
         if ($LASTEXITCODE -ne 0) {
             throw "The scenario $($load.Name) failed: see $log"
         }
+        # Each run adds its counts to the same file, when it ends by itself.
+        $files = @(Get-ChildItem -LiteralPath $counts -Filter '*.profraw' -ErrorAction Ignore)
+        if (-not ($files | Where-Object LastWriteTime -GE $start)) {
+            throw "meiga did not write what it counted with $($load.Name): see $log"
+        }
     }
 
-    $files = @(Get-ChildItem -LiteralPath $counts -Filter '*.profraw' -ErrorAction Ignore)
-    if ($files.Count -eq 0) {
-        throw "meiga wrote no counts in $counts."
-    }
     & $profdata merge -sparse -o $merged @($files.FullName)
     if ($LASTEXITCODE -ne 0) {
         throw "llvm-profdata failed with exit code $LASTEXITCODE"
@@ -137,7 +151,6 @@ try {
 
     Write-Host 'Building meiga with its profile...'
     Invoke-Build "-Cprofile-use=$merged" $optimized
-    $release = Join-Path $metadata.target_directory 'release'
     New-Item -ItemType Directory -Force -Path $release | Out-Null
     foreach ($name in 'meiga.exe', 'meiga.pdb') {
         # The one there is a hard link to the one that cargo keeps: writing
@@ -155,5 +168,4 @@ finally {
     Pop-Location
 }
 
-$exe = Get-Item -LiteralPath (Join-Path $release 'meiga.exe')
-Write-Host "Wrote $exe, of $($exe.Length) bytes, with a profile of $((Get-Item -LiteralPath $merged).Length) bytes."
+Write-Host "Wrote $exe, of $((Get-Item -LiteralPath $exe).Length) bytes, with a profile of $((Get-Item -LiteralPath $merged).Length) bytes."

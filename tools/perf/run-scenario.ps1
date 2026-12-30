@@ -56,8 +56,8 @@ With -Start, starts the terminal maximized, as the baseline measured each
 terminal.
 
 .PARAMETER DrawUnseen
-With -Start, starts meiga with --draw-unseen: it draws also while nobody can
-see its window, as while the session is locked or disconnected.
+With -Start, starts meiga with --draw-unseen: it draws also while the session
+is locked or disconnected, and while its window is on another virtual desktop.
 
 .PARAMETER Shell
 Shell of the terminal where the scenario runs: pwsh or wsl. It only changes
@@ -320,6 +320,9 @@ try {
         Write-Host 'Waiting for the scenario. Press Ctrl+C to cancel.'
         $count = -1
         while ($count -lt $Instances) {
+            if ($terminalProcess -and $terminalProcess.HasExited) {
+                throw "$(Split-Path -Leaf $Start) ended with exit code $($terminalProcess.ExitCode) before the scenario started."
+            }
             $now = Get-StartedCount
             if ($now -ne $count) {
                 $count = $now
