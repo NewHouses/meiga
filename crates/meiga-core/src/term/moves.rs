@@ -27,17 +27,19 @@ pub(super) const MIN_COPIED: usize = 4;
 pub struct Moves {
     /// How many rows up the text went, or down if it is negative.
     up: i32,
-    /// For each row, the one whose cells it has now: itself, if it did not
-    /// change, or the one that moved to it; and none if they are new.
+    /// For each row, the one whose cells it has now: itself, if it stays, or
+    /// the one that moved to it; and none if all of it has to be drawn.
     origins: Vec<Option<u16>>,
     /// The columns to draw of each row, once they have moved.
     stale: Vec<Columns>,
     /// The rows that changed, from the first one to the last one, and the
-    /// columns of all of them that did.
+    /// columns of all of them that did: what a window can scroll.
     rows: Range<u16>,
     columns: Columns,
-    /// How many rows moved.
-    moved: usize,
+    /// Whether each row has then the cells that it needs, and the columns of
+    /// it that such a window does not show yet.
+    came: Vec<bool>,
+    unscrolled: Vec<Columns>,
     /// The hashes of the rows, reused at every copy.
     hashes: [Vec<u64>; 2],
     votes: Vec<u16>,
@@ -60,7 +62,8 @@ impl Moves {
             stale: Vec::new(),
             rows: 0..0,
             columns: Columns::new(0, 0),
-            moved: 0,
+            came: Vec::new(),
+            unscrolled: Vec::new(),
             hashes: [const { Vec::new() }; 2],
             votes: Vec::new(),
         }
@@ -73,8 +76,8 @@ impl Moves {
     }
 
     /// For each row of the screen, the one whose cells it has now: itself,
-    /// if it did not change, or the one that moved to it. Each one is there
-    /// once at most; the rows whose cells are new have none.
+    /// if it stays, or the one that moved to it. Each one is there once at
+    /// most; the rows to draw whole, such as the new ones, have none.
     pub fn origins(&self) -> &[Option<u16>] {
         &self.origins
     }
@@ -83,51 +86,36 @@ impl Moves {
     /// whose cells are new, whole, and the cells where the cursor was, which
     /// moved with their row, and where it is.
     pub fn stale(&self) -> impl Iterator<Item = (u16, Columns)> + '_ {
-        (0..)
-            .zip(&self.stale)
-            .filter(|(_, columns)| !columns.is_empty())
-            .map(|(row, &columns)| (row, columns))
+        with_columns(&self.stale)
     }
 
     /// What a window that shows the screen of before can scroll, if it is
     /// worth it: the rows from the first one that changed to the last one.
-    /// After it, some of them are still to be shown
-    /// ([`Screen::unscrolled`](super::Screen::unscrolled)).
+    /// After it, some of them are still to be shown ([`Moves::unscrolled`]).
     pub fn scrolled(&self) -> Option<Scrolled> {
         // Scrolling the window moves all the rows, also the ones that have to
         // be shown again after it: with fewer than half of them in their
         // place, showing all of them at once costs less.
-        (2 * self.moved >= self.rows.len()).then(|| Scrolled {
+        let came = self.came.iter().filter(|&&came| came).count();
+        (2 * came >= self.rows.len()).then(|| Scrolled {
             rows: self.rows.clone(),
             columns: self.columns,
             up: self.up,
         })
     }
 
-    /// The columns of `row` that a window that scrolled as
-    /// [`Moves::scrolled`] says does not show yet, if `changed` are the ones
-    /// that changed.
-    pub(super) fn unscrolled(&self, row: u16, changed: Columns) -> Columns {
-        if !self.rows.contains(&row) {
-            return changed;
-        }
-        let row = usize::from(row);
-        let came = self.origins[row].is_some_and(|from| {
-            // Neither is beyond the rows of a screen.
-            i32::from(from) - row as i32 == self.up
-        });
-        if came {
-            self.stale[row]
-        } else {
-            // The window scrolled its cells away, or others over them.
-            changed.union(self.columns)
-        }
+    /// What a window that shows the screen of before does not show yet once
+    /// it scrolled as [`Moves::scrolled`] says: the rows, with their columns.
+    pub fn unscrolled(&self) -> impl Iterator<Item = (u16, Columns)> + '_ {
+        with_columns(&self.unscrolled)
     }
 
     /// The columns of `row` have to be drawn, once the rows have moved.
     pub(super) fn mark(&mut self, row: u16, columns: Columns) {
-        if let Some(stale) = self.stale.get_mut(usize::from(row)) {
-            *stale = stale.union(columns);
+        for left in [&mut self.stale, &mut self.unscrolled] {
+            if let Some(left) = left.get_mut(usize::from(row)) {
+                *left = left.union(columns);
+            }
         }
     }
 
@@ -145,11 +133,11 @@ impl Moves {
         changed: &[Columns],
         cursor: Cursor,
     ) -> bool {
-        self.moved = 0;
         let has_changed = |row: usize| changed.get(row).is_some_and(|c| !c.is_empty());
-        if (0..changed.len()).filter(|&row| has_changed(row)).count() < MIN_ROWS {
+        let mut rows = (0..changed.len()).filter(|&row| has_changed(row));
+        let (Some(first), Some(last)) = (rows.next(), rows.next_back()) else {
             return false;
-        }
+        };
         let width = usize::from(columns);
         let row_of = |cells: &'_ [Cell], row: usize| -> Range<usize> {
             let start = row * width;
@@ -192,42 +180,68 @@ impl Moves {
         // A screen has fewer rows than u16::MAX.
         self.up = best as i32 - changed.len() as i32;
 
-        // The cells decide: the hash was only of the text.
-        self.origins.clear();
-        self.stale.clear();
-        let mut text = 0;
-        for row in 0..changed.len() {
-            let from = usize::try_from(row as i32 + self.up).unwrap_or(usize::MAX);
-            let origin = if !has_changed(row) {
-                Some(row)
-            } else if has_changed(from) && before[row_of(before, from)] == now[row_of(now, row)] {
-                self.moved += 1;
-                text += usize::from(self.hashes[1][row] != blank);
-                Some(from)
-            } else {
-                None
-            };
-            self.origins.push(origin.map(|row| row as u16));
-            self.stale.push(match origin {
-                Some(from) if from != row && from == usize::from(cursor.row) => {
-                    cursor_cells(cursor, columns)
-                }
-                Some(_) => Columns::default(),
-                None => Columns::new(0, columns),
-            });
-        }
-        if text < MIN_ROWS {
-            return false;
-        }
-        // Some row changed.
-        let first = (0..changed.len()).find(|&row| has_changed(row));
-        let last = (0..changed.len()).rfind(|&row| has_changed(row));
-        self.rows = first.unwrap_or_default() as u16..last.unwrap_or_default() as u16 + 1;
+        let up = self.up;
+        let from = |row: usize| usize::try_from(row as i32 + up).unwrap_or(usize::MAX);
+        let scrolls = first..last + 1;
+        self.rows = first as u16..last as u16 + 1;
         self.columns = changed
             .iter()
             .fold(Columns::default(), |all, &columns| all.union(columns));
-        true
+
+        // The cells decide which ones came from there: the hash was only of
+        // the text. Some of them did not change, such as the blank rows
+        // between two paragraphs, and go with the others, so that the rows
+        // of the framebuffer stay together.
+        self.came.clear();
+        self.came.extend((0..changed.len()).map(|row| {
+            let from = from(row);
+            scrolls.contains(&row)
+                && scrolls.contains(&from)
+                && before[row_of(before, from)] == now[row_of(now, row)]
+        }));
+        let came = &self.came;
+        // The other ones that did not change keep their pixels, so nothing
+        // takes them.
+        let stays = |row: usize| !has_changed(row) && !came[row];
+        self.origins.clear();
+        self.stale.clear();
+        self.unscrolled.clear();
+        let mut text = 0;
+        for row in 0..changed.len() {
+            let from = from(row);
+            // Where the cursor was, which goes with the cells under it.
+            let under = if came[row] && from == usize::from(cursor.row) {
+                cursor_cells(cursor, columns)
+            } else {
+                Columns::default()
+            };
+            let (origin, stale) = if came[row] && !stays(from) {
+                text += usize::from(has_changed(row) && self.hashes[1][row] != blank);
+                (Some(from), under)
+            } else if stays(row) {
+                (Some(row), Columns::default())
+            } else {
+                (None, Columns::new(0, columns))
+            };
+            self.origins.push(origin.map(|row| row as u16));
+            self.stale.push(stale);
+            self.unscrolled
+                .push(if came[row] || !scrolls.contains(&row) {
+                    under
+                } else {
+                    self.columns
+                });
+        }
+        text >= MIN_ROWS
     }
+}
+
+/// The rows of `columns` that have some, with them.
+fn with_columns(columns: &[Columns]) -> impl Iterator<Item = (u16, Columns)> + '_ {
+    (0..)
+        .zip(columns)
+        .filter(|(_, columns)| !columns.is_empty())
+        .map(|(row, &columns)| (row, columns))
 }
 
 /// The columns of the cells that `cursor` is drawn over, if it is, in rows of
@@ -320,17 +334,8 @@ mod tests {
         let scrolled = moves.scrolled().unwrap();
         assert_eq!((scrolled.rows, scrolled.up), (0..4, 1));
         assert_eq!(scrolled.columns, Columns::new(0, 5));
-        let whole = Columns::new(0, 5);
-        let left: Vec<_> = (0..4).map(|row| moves.unscrolled(row, whole)).collect();
-        assert_eq!(
-            left,
-            [
-                Columns::default(),
-                Columns::default(),
-                Columns::default(),
-                whole
-            ]
-        );
+        let left: Vec<_> = moves.unscrolled().collect();
+        assert_eq!(left, [(3, Columns::new(0, 5))]);
     }
 
     #[test]
@@ -346,7 +351,7 @@ mod tests {
     fn the_rows_that_do_not_change_stay_where_they_are() {
         // The text of a program over its last rows, which stay, with a blank
         // row between them.
-        let moves = find(
+        let mut moves = find(
             "title\none\ntwo\nthree\n\n> input\nstatus",
             "title\ntwo\nthree\nfour\n\n> input\nstatus",
             CURSOR,
@@ -358,26 +363,42 @@ mod tests {
         );
         assert_eq!(moves.stale().collect::<Vec<_>>(), [(3, ALL)]);
         assert_eq!(moves.scrolled().unwrap().rows, 1..4);
-        // Out of the rows that scrolled, only what changed since then.
-        assert_eq!(moves.unscrolled(5, Columns::default()), Columns::default());
+        // Out of the rows that scrolled, only what is marked after that, such
+        // as the cells of the cursor.
+        let new = (3, Columns::new(0, 5));
+        assert_eq!(moves.unscrolled().collect::<Vec<_>>(), [new]);
         let cursor = Columns::new(2, 4);
-        assert_eq!(moves.unscrolled(5, cursor), cursor);
+        moves.mark(5, cursor);
+        assert_eq!(moves.unscrolled().collect::<Vec<_>>(), [new, (5, cursor)]);
+        assert_eq!(moves.stale().collect::<Vec<_>>(), [(3, ALL), (5, cursor)]);
     }
 
     #[test]
-    fn a_blank_row_among_the_ones_that_scroll_has_to_be_shown_again() {
-        // The third row is blank before and now: it does not change, but the
-        // window scrolls the text of the fourth one over it.
+    fn a_blank_row_among_the_ones_that_scroll_can_have_to_be_shown_again() {
+        // The third row is blank before and now: it stays, but the window
+        // scrolls the text of the fourth one over it. And the second one is
+        // blank now, as the third one was, whose pixels stay there: it has to
+        // be drawn, but the window scrolls it too.
         let moves = find("a\nb\n\nd\n\nf\ng", "b\n\n\n\nf\ng\nh", CURSOR);
         let moves = moves.unwrap();
         assert_eq!(moves.up(), 1);
-        assert_eq!(moves.origins()[2], Some(2));
+        assert_eq!(moves.origins()[..4], [Some(1), None, Some(2), Some(4)]);
         let whole = Columns::new(0, 1);
-        assert_eq!(moves.unscrolled(2, Columns::default()), whole);
-        // And so has one that changed, but does not come from that far: the
-        // fourth one is blank now, and the fifth one was too.
-        assert_eq!(moves.origins()[3], Some(4));
-        assert_eq!(moves.unscrolled(3, whole), Columns::default());
+        assert_eq!(moves.stale().collect::<Vec<_>>(), [(1, ALL), (6, ALL)]);
+        let left: Vec<_> = moves.unscrolled().collect();
+        assert_eq!(left, [(2, whole), (6, whole)]);
+    }
+
+    #[test]
+    fn the_blank_rows_between_the_ones_that_scroll_go_with_them() {
+        // The second of the blank rows of before does not change, and moves:
+        // all the rows go up together.
+        let moves = find("a\n\n\nd\n\n\ng", "\n\nd\n\n\ng\nh", CURSOR).unwrap();
+        let up = (1..7).map(Some).chain([None]);
+        assert_eq!(moves.origins(), up.collect::<Vec<_>>());
+        assert_eq!(moves.stale().collect::<Vec<_>>(), [(6, ALL)]);
+        let left: Vec<_> = moves.unscrolled().collect();
+        assert_eq!(left, [(6, Columns::new(0, 1))]);
     }
 
     #[test]
@@ -393,7 +414,10 @@ mod tests {
             moves.stale().collect::<Vec<_>>(),
             [(1, Columns::new(5, 7)), (3, ALL)]
         );
-        assert_eq!(moves.unscrolled(1, Columns::new(0, 5)), Columns::new(5, 7));
+        assert_eq!(
+            moves.unscrolled().collect::<Vec<_>>(),
+            [(1, Columns::new(5, 7)), (3, Columns::new(0, 5))]
+        );
         // At the end of the row, it has one cell; and none if it is hidden.
         let last = Cursor {
             column: 7,
@@ -516,7 +540,7 @@ mod tests {
                 }
                 if let Some(Scrolled { rows, columns, up }) = moves.scrolled() {
                     self.scrolled += 1;
-                    shown = screen.unscrolled().collect();
+                    shown = moves.unscrolled().collect();
                     let before = self.window.clone();
                     let columns = usize::from(columns.start)..usize::from(columns.end);
                     for row in rows.clone() {

@@ -1032,7 +1032,7 @@ impl TerminalView {
             let scrolled = area((rows.start, columns)).union(area((rows.end - 1, columns)));
             let (_, height) = cell_size(self.cell);
             moved.scroll = Some((scrolled, height.saturating_mul(-up)));
-            (self.screen.unscrolled().map(area)).for_each(|area| moved.unscrolled.add(area));
+            (moves.unscrolled().map(area)).for_each(|area| moved.unscrolled.add(area));
         }
         // The rows move from one side of the window to the other. On the
         // sides of the grid there is only the background, and the strip of

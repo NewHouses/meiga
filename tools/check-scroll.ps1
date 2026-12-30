@@ -257,8 +257,10 @@ $steps = @(
         }
         $out.Write("`e[${rows};1H$hide")
     },
-    # With a part of the window out of the screen, and with a menu open.
+    # With a part of the window out of the screen, with a menu open, and with
+    # the panel of the explorer.
     { $out.Write($show); Write-Lines 500 6; $out.Write($hide) },
+    { $out.Write($show); Write-Lines 550 6; $out.Write($hide) },
     { $out.Write($show); Write-Lines 600 6; $out.Write($hide) },
     # As fast as it can, for more than a second and a half.
     {
@@ -471,29 +473,35 @@ try {
     $count = @($frames | Where-Object { [long]$_.scrolled -gt 0 }).Count
     Write-Host "OK: with a part of the window out of the screen, the window is right too ($count of $($frames.Count) frames scrolled it)."
 
-    # 6. With the menu of the tab open, over the terminal: a right click on
-    # the tab, which is at 36 pixels from the left at 100 %, and then a click
-    # on the text, which closes it.
-    $start = @(Get-Log).Count
+    # 6. With something over the terminal: the menu of the tab, which opens
+    # with a right click on it, and the panel of the explorer, with a click on
+    # its button. At 100 %, the button is at 4 pixels from the left, and the
+    # tab at 36. A click on the text closes both.
     $scale = $api::GetDpiForWindow($window) / 96
-    $tab = [IntPtr]::new(([int](20 * $scale) -shl 16) -bor [int](60 * $scale))
-    $null = $api::PostMessageW($window, $WM_RBUTTONDOWN, [UIntPtr]::new(2), $tab)
-    $null = $api::PostMessageW($window, $WM_RBUTTONUP, [UIntPtr]::Zero, $tab)
-    if (-not (Wait-Quiet $start | Where-Object kind -EQ 'frame')) { throw 'The menu of the tab did not open.' }
-    $frames = Invoke-Step 'write lines below a menu'
-    if (-not $frames -or ($frames | Where-Object { [long]$_.scrolled -gt 0 })) {
-        Show-Lines $frames
-        throw 'With a menu over the terminal, the window scrolled, or drew nothing.'
-    }
     $client = [Meiga.Tools.ScrollCheck+RECT]::new()
     $null = $api::GetClientRect($window, [ref]$client)
-    $text = [IntPtr]::new((($client.Bottom - 60) -shl 16) -bor ($client.Right - 80))
-    $start = @(Get-Log).Count
-    $null = $api::PostMessageW($window, $WM_LBUTTONDOWN, [UIntPtr]::new(1), $text)
-    $null = $api::PostMessageW($window, $WM_LBUTTONUP, [UIntPtr]::Zero, $text)
-    if (-not (Wait-Quiet $start | Where-Object kind -EQ 'frame')) { throw 'The menu of the tab did not close.' }
-    Test-Picture 'After some lines with a menu open'
-    Write-Host "OK: with a menu over the terminal, its rows do not move, and the window is right once it closes ($($frames.Count) frames)."
+    # Whether something was drawn after a click there.
+    function Send-Click([int]$X, [int]$Y, [switch]$Right) {
+        $start = @(Get-Log).Count
+        $at = [IntPtr]::new(($Y -shl 16) -bor $X)
+        $down, $up, $button = if ($Right) { $WM_RBUTTONDOWN, $WM_RBUTTONUP, 2 } else { $WM_LBUTTONDOWN, $WM_LBUTTONUP, 1 }
+        $null = $api::PostMessageW($window, $down, [UIntPtr]::new($button), $at)
+        $null = $api::PostMessageW($window, $up, [UIntPtr]::Zero, $at)
+        [bool](Wait-Quiet $start | Where-Object kind -EQ 'frame')
+    }
+    foreach ($cover in 'the menu of the tab', 'the panel of the explorer') {
+        $right = $cover -eq 'the menu of the tab'
+        $x = if ($right) { 60 } else { 18 }
+        if (-not (Send-Click ([int]($x * $scale)) ([int](20 * $scale)) -Right:$right)) { throw "$cover did not open." }
+        $frames = Invoke-Step "write lines below $cover"
+        if (-not $frames -or ($frames | Where-Object { [long]$_.scrolled -gt 0 -or [long]$_.composed -lt [long]$_.pixels })) {
+            Show-Lines $frames
+            throw "With $cover over the terminal, its rows moved, or nothing was drawn."
+        }
+        if (-not (Send-Click ($client.Right - 80) ($client.Bottom - 60))) { throw "$cover did not close." }
+        Test-Picture "After some lines with $cover open"
+        Write-Host "OK: with $cover over the terminal, its rows do not move, and the window is right once it closes ($($frames.Count) frames)."
+    }
 
     # 7. As fast as it can. The user has not touched the window for a second.
     Start-Sleep -Milliseconds 1100

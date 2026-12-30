@@ -509,25 +509,22 @@ impl Frames {
     }
 
     /// Moves the rows of `moved` in the framebuffer, and adds to `stale` what
-    /// has to be drawn after that.
+    /// has to be drawn after that: everything, now and then, to put the rows
+    /// back in order.
     fn move_rows(&mut self) {
         let Moved {
             top,
             height,
             origins,
             stale,
-            changes,
             ..
         } = &self.moved;
-        // The rows of a scene are inside it, and each one moves once. If they
-        // did not move, what changed is drawn where it is.
-        let left = if self.surface.move_rows(*top, *height, origins) {
-            stale
+        if self.surface.move_rows(*top, *height, origins) {
+            for &area in stale.rects() {
+                self.stale.add(area);
+            }
         } else {
-            changes
-        };
-        for &area in left.rects() {
-            self.stale.add(area);
+            self.stale.add(Rect::from_size(self.surface.size()));
         }
     }
 

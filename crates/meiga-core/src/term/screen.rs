@@ -280,15 +280,6 @@ impl Screen {
         (self.moved && !self.all_changed).then_some(&self.moves)
     }
 
-    /// What a window that shows the screen of before does not show yet once
-    /// it scrolled as [`Moves::scrolled`] says: the rows, with their columns.
-    pub fn unscrolled(&self) -> impl Iterator<Item = (u16, Columns)> + '_ {
-        (0..self.size.rows)
-            .zip(&self.changed)
-            .map(|(row, &changed)| (row, self.moves.unscrolled(row, changed)))
-            .filter(|(_, columns)| !columns.is_empty())
-    }
-
     /// The terminal is about to copy rows, maybe all of them. If `many`, and
     /// the renderer can move rows, it keeps the cells of now, to look for the
     /// rows that move, unless something changed before and is not drawn yet.
@@ -382,6 +373,14 @@ impl Screen {
     pub fn mark_cursor_changed(&mut self) {
         let cells = moves::cursor_cells(self.cursor, self.size.columns);
         self.mark_changed(self.cursor.row, cells);
+    }
+
+    /// The rows moved, and the cursor is where it was, over the cells that
+    /// came there: it has to be drawn over them, although a window that does
+    /// not scroll already shows it.
+    pub(super) fn mark_cursor_over_moved(&mut self) {
+        let cells = moves::cursor_cells(self.cursor, self.size.columns);
+        self.moves.mark(self.cursor.row, cells);
     }
 
     /// Takes `palette`. If its colours change, every cell changes; if only

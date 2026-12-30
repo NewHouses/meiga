@@ -29,6 +29,12 @@ pub enum Fit {
     Room,
 }
 
+/// The most pieces that the rows of a [`Surface`] can be in, each one with rows
+/// that are together in the memory: a rectangle takes a copy for each one that
+/// it covers. With more than about 13 copies in a frame, DWM draws again the
+/// box of all of them, which can be the whole window (ADR 0060).
+const MAX_PIECES: usize = 6;
+
 /// The framebuffer: pixels in memory, which are drawn with a [`Canvas`] and
 /// copied to a window with GDI.
 ///
@@ -101,8 +107,10 @@ impl Surface {
     /// of the rows that no other took, on which they must be drawn. The
     /// whole rows of pixels move, also what is on the sides of the text.
     ///
-    /// Returns `false`, and moves nothing, if the rows do not fit in the
-    /// size in use, or if two of them have the same origin.
+    /// Returns `false` if the rows do not fit in the size in use, or two of
+    /// them have the same origin, or they would be in too many pieces in the
+    /// memory ([`MAX_PIECES`]): then everything must be drawn again, in order
+    /// ([`Surface::straighten`]).
     pub fn move_rows(&mut self, top: u32, height: u32, origin: &[Option<u16>]) -> bool {
         let count = origin.len();
         let (top, height) = (top as usize, height as usize);
@@ -133,7 +141,8 @@ impl Surface {
             };
             rows.copy_from_slice(&before[from * height..][..height]);
         }
-        true
+        let breaks = self.rows.windows(2).filter(|two| two[0] + 1 != two[1]);
+        breaks.count() < MAX_PIECES
     }
 
     /// Puts the rows that [`Surface::move_rows`] moved back in their order,
@@ -634,9 +643,12 @@ mod tests {
         assert!(surface.rows.is_empty());
         assert_eq!(rows_of(&mut surface), [0, 1, 2, 3, 4, 5, 6]);
         // As many as fit, in the whole surface.
-        let whole: Vec<_> = (0..7).rev().map(Some).collect();
-        assert!(surface.move_rows(0, 1, &whole));
-        assert_eq!(rows_of(&mut surface), [6, 5, 4, 3, 2, 1, 0]);
+        let around: Vec<_> = (0..7).map(|row| Some((row + 3) % 7)).collect();
+        assert!(surface.move_rows(0, 1, &around));
+        assert_eq!(rows_of(&mut surface), [3, 4, 5, 6, 0, 1, 2]);
+        // Backwards, each one is a piece of its own: 7 of them.
+        let back: Vec<_> = (0..7).rev().map(Some).collect();
+        assert!(!surface.move_rows(0, 1, &back));
     }
 
     #[test]
@@ -657,17 +669,47 @@ mod tests {
         assert!(!surface.resize(Size::new(3, 4), Fit::Room).unwrap());
     }
 
+    /// The device context of the memory of `shown`, as the one of a window,
+    /// which must not be released.
+    fn target(shown: &Surface) -> mem::ManuallyDrop<WindowDc> {
+        mem::ManuallyDrop::new(WindowDc {
+            dc: shown.dib.dc,
+            window: ptr::null_mut(),
+        })
+    }
+
+    #[test]
+    fn a_window_shows_what_is_presented_and_its_marks() {
+        let size = Size::new(9, 8);
+        let mut shown = Surface::new(size).unwrap();
+        let (surface, target) = (painted(size), target(&shown));
+        let area = Rect::new(2, 1, 7, 6);
+        surface.present(&target, &[area]).unwrap();
+        surface.mark(&target, &[area], GREEN, 1).unwrap();
+        // SAFETY: GdiFlush has no preconditions.
+        unsafe { GdiFlush() };
+        let inside = Rect::new(3, 2, 6, 5);
+        let canvas = shown.canvas();
+        for y in 0..size.height {
+            for x in 0..size.width {
+                let at = Point::new(x as i32, y as i32);
+                let wanted = if inside.contains_point(at) {
+                    pixel(colour(x, y))
+                } else if area.contains_point(at) {
+                    pixel(GREEN)
+                } else {
+                    0
+                };
+                assert_eq!(canvas.get(x, y), Some(wanted), "({x}, {y})");
+            }
+        }
+    }
+
     /// What a window shows after `rows` of `colour` scroll `by` in `area`,
     /// or `None` if they did not.
     fn scrolled(size: Size, area: Rect, by: i32) -> Option<Vec<u32>> {
         let mut shown = painted(size);
-        // The device context of the memory, as the one of a window, which
-        // must not be released.
-        let target = mem::ManuallyDrop::new(WindowDc {
-            dc: shown.dib.dc,
-            window: ptr::null_mut(),
-        });
-        let scrolled = target.scroll(area, by);
+        let scrolled = target(&shown).scroll(area, by);
         // SAFETY: GdiFlush has no preconditions.
         unsafe { GdiFlush() };
         scrolled.then(|| {

@@ -767,8 +767,7 @@ impl Terminal {
             screen.set_cursor(cursor);
             screen.mark_cursor_changed();
         } else if screen.moves().is_some() {
-            // It is where it was, but over the cells that came there.
-            screen.mark_cursor_changed();
+            screen.mark_cursor_over_moved();
         }
         // When a colour changes, alacritty_terminal damages every row, but
         // the cells keep the index of their colour, so they compare equal:
