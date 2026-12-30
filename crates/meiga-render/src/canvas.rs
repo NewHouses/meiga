@@ -76,7 +76,7 @@ impl Gamma {
 /// It is computed once for each pair of colours, so that drawing a pixel of
 /// text is reading a table.
 #[derive(Clone)]
-pub struct Shades {
+pub(crate) struct Shades {
     pixels: [u32; 256],
 }
 
@@ -396,9 +396,10 @@ impl<'a> Canvas<'a> {
         if area.is_empty() {
             return Canvas::empty();
         }
-        // The area is inside the canvas: its coordinates are not negative,
-        // and its rows fit in the pixels after its first one, as the rows of
-        // the canvas fit in all of them.
+        // The area is inside the canvas: its coordinates are not negative.
+        // With a table of rows, its own is a part of it, on the same pixels;
+        // without one, its rows fit in the pixels after its first one, as
+        // the rows of the canvas fit in all of them.
         let (left, top) = (area.left as usize, area.top as usize);
         let corner = Point::new(-area.left, -area.top);
         let (pixels, rows, left) = match self.rows {
@@ -608,7 +609,7 @@ impl<'a> Canvas<'a> {
     /// `shades`, and the others stay as they are, so they must already be
     /// the background of `shades`. If `ink` is not inside `coverage`,
     /// nothing is drawn.
-    pub fn draw_coverage(
+    pub(crate) fn draw_coverage(
         &mut self,
         at: Point,
         coverage: &[u8],

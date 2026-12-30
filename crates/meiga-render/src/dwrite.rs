@@ -67,8 +67,8 @@ pub struct FontSystem {
     /// among fonts, for example for the CJK ideographs, which Chinese and
     /// Japanese draw differently.
     locale: Rc<[u16]>,
-    /// The last fonts that the fallback chose, the most recent last, with
-    /// their faces ([`FontSystem::fallback_face`]).
+    /// The last fonts that the fallback chose for the first time, in that
+    /// order, with their faces ([`FontSystem::fallback_face`]).
     faces: Rc<RefCell<Vec<FallbackFace>>>,
 }
 
@@ -147,6 +147,8 @@ impl FontSystem {
         // Every font is an IDWriteFont3 since Windows 10. If one were not,
         // it would only cost a new face each time.
         if let Ok(font) = font.cast() {
+            // The oldest one goes away. If the text still uses it, it comes
+            // back with a new face, which is only read again once.
             if faces.len() == MAX_FACES {
                 faces.remove(0);
             }

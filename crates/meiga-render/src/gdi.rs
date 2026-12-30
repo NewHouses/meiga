@@ -45,9 +45,9 @@ const MAX_PIECES: usize = 7;
 /// which `BitBlt` copies them to the window.
 ///
 /// When the text scrolls, its rows move without moving their pixels, which
-/// would cost as much as drawing them again: a table says which row of the
-/// memory each row of pixels is in ([`Surface::move_rows`]), and the canvas
-/// and the copies follow it (subphase 9.2).
+/// would cost more than half as much as drawing them again: a table says which
+/// row of the memory each row of pixels is in ([`Surface::move_rows`]), and
+/// the canvas and the copies follow it (subphase 9.2).
 pub struct Surface {
     dib: Dib,
     size: Size,
@@ -474,7 +474,8 @@ impl WindowDc {
     }
 }
 
-/// The device context of `window`, or null.
+/// The device context of `window`, which is a handle to a window, not null,
+/// for which it would be the one of the screen; or null.
 fn dc_of(window: HWND) -> HDC {
     // SAFETY: GetDC accepts any handle, which is not a pointer to memory of
     // this process, and returns null for one that is not a window.
@@ -578,6 +579,13 @@ mod tests {
     /// A surface of `size` with the pixels of `colour`.
     fn painted(size: Size) -> Surface {
         let mut surface = Surface::new(size).unwrap();
+        paint(&mut surface);
+        surface
+    }
+
+    /// Gives `surface` the pixels of `colour`.
+    fn paint(surface: &mut Surface) {
+        let size = surface.size();
         let mut canvas = surface.canvas();
         for y in 0..size.height {
             for x in 0..size.width {
@@ -585,7 +593,6 @@ mod tests {
                 canvas.fill(at, colour(x, y));
             }
         }
-        surface
     }
 
     /// The row of `colour` that each row of `surface` has, whole.
@@ -613,10 +620,14 @@ mod tests {
     #[test]
     fn rows_that_moved_are_drawn_and_painted_where_they_are_now() {
         // Three rows of text, of two rows of pixels each, from the second row
-        // of pixels, and another row of pixels below them.
+        // of pixels, and another row of pixels below them, in a memory with
+        // more columns and more rows.
         let size = Size::new(5, 8);
-        let mut surface = painted(size);
+        let mut surface = Surface::new(Size::new(4, 7)).unwrap();
         surface.resize(size, Fit::Room).unwrap();
+        let memory = surface.capacity();
+        assert!(memory.width > size.width && memory.height > size.height);
+        paint(&mut surface);
         // The first one goes away, and the third one is new: it takes the
         // pixels of the first one.
         assert!(surface.move_rows(1, 2, &[Some(1), Some(2), None]));
@@ -745,8 +756,9 @@ mod tests {
         }
     }
 
-    /// What a window shows after `rows` of `colour` scroll `by` in `area`,
-    /// or `None` if they did not.
+    /// What a window with the pixels of `colour` shows after `area` scrolls
+    /// `by`, as the row of `colour` that each of its rows has there, or
+    /// `None` if it did not.
     fn scrolled(size: Size, area: Rect, by: i32) -> Option<Vec<u32>> {
         let mut shown = painted(size);
         let scrolled = target(&shown).scroll(area, by);
