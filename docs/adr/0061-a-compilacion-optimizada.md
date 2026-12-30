@@ -4,7 +4,7 @@
 - **Data:** 2026-12-30
 - **Relacionados:** [ADR 0001](0001-rust.md), [ADR 0006](0006-licenzas-e-dependencias.md), [ADR 0059](0059-os-perfis.md), [ADR 0060](0060-o-desprazamento-eficiente.md)
 
-As oito decisións tomounas a sesión o 2026-12-30, mentres non estabas, cada unha coa opción recomendada, para que as revises.
+As oito decisións tomounas a sesión o 2026-12-30, mentres non estabas, cada unha coa opción recomendada, e confirmáchelas ese día, despois de integralas.
 
 ## Contexto
 

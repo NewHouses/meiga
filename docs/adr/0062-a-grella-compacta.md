@@ -4,7 +4,7 @@
 - **Data:** 2026-12-30
 - **Relacionados:** [ADR 0003](0003-nucleo-vt-alacritty-terminal.md), [ADR 0016](0016-o-historial-o-tamano-e-o-zoom.md), [ADR 0019](0019-varias-sesions-e-tabs-en-segundo-plano.md), [ADR 0057](0057-a-robustez-do-contorno.md)
 
-As catro decisións tomounas a sesión o 2026-12-30, mentres non estabas, coa opción recomendada, para que as revises antes de integralas.
+A decisión 1 tomáchela ti nun formulario, o 2026-12-30, cos números de eiquí e coa opción recomendada. As outras tres son da sesión, e van con ela.
 
 ## Contexto
 
@@ -33,7 +33,7 @@ As catro decisións tomounas a sesión o 2026-12-30, mentres non estabas, coa op
 
 ## Decisión
 
-1. **A F4 non se fai:** meiga segue coa grella de `alacritty_terminal`. No uso real aforraría, de media, menos de 20 MB; e unha grella propia sería escribir outra vez o núcleo do terminal, que o [ADR 0003](0003-nucleo-vt-alacritty-terminal.md) escolleu porque é correcto e está probado.
+1. **A F4 non se fai** (decidido contigo): meiga segue coa grella de `alacritty_terminal`. No uso real aforraría, de media, menos de 20 MB; e unha grella propia sería escribir outra vez o núcleo do terminal, que o [ADR 0003](0003-nucleo-vt-alacritty-terminal.md) escolleu porque é correcto e está probado.
 2. **Se a memoria o pide algún día, o que hai que cambiar é o historial, e non a cela.** Cortar cada fila onde remata o seu texto aforra o mesmo ca as celas de 8 bytes cun texto normal, sen tocar ningunha cela, e deixa de depender do ancho da xanela; e gardala coma texto e tramos de atributos, coma o Windows Terminal, ocupa dez veces menos: aforraría 30 dos 31 MB, fronte a 21. Serían un cambio na `Storage` de `alacritty_terminal`, proposto no seu proxecto ou nunha copia nosa.
 3. **Cando miralo outra vez:** se nun día de traballo meiga pasa de media dos 200 MB privados, o que darían entre cinco e sete tabs co historial cheo, ou se o normal pasa a ser traballar con saídas longas en moitas tabs á vez.
 4. **Mentres, abonda con `history_size`,** en `config.toml`, desde a 8.6 ([ADR 0057](0057-a-robustez-do-contorno.md), decisión 3): con 2 000 liñas, o historial dunha tab chea ocupa a quinta parte.
