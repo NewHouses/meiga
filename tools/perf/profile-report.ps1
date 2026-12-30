@@ -99,6 +99,13 @@ $etw = '(?i)^(ntoskrnl|ntkrnlmp)\.exe!(Rtlp?(Walk|xVirtualUnwind|VirtualUnwind|U
 # The stubs that enter the kernel, in ntdll.dll and win32u.dll.
 $syscall = '(?i)^(ntdll|win32u)\.dll!(Nt|Zw)\w+$'
 
+# The weight of some rows, 0 without any: Measure-Object gives nothing then.
+function Get-Weight($Rows) {
+    [long]$sum = 0
+    foreach ($row in $Rows) { $sum += $row.Weight }
+    $sum
+}
+
 function Format-Ms([double]$Microseconds) { ($Microseconds / 1000).ToString('0.0', $invariant) }
 function Format-Pct([double]$Part, [double]$Whole) {
     if ($Whole -le 0) { return '0.0' }
@@ -146,16 +153,13 @@ foreach ($trace in $traces) {
     }
     Remove-Item -LiteralPath $detail -ErrorAction SilentlyContinue
     $busy = @($rows | Where-Object Process -ne 'Idle')
-    $all = ($busy | Measure-Object Weight -Sum).Sum
+    $all = Get-Weight $busy
     $seconds = if ($info) { [double]$info.seconds } else { 0 }
     $meigaRows = @($busy | Where-Object Process -eq 'meiga.exe')
     $pids = @($meigaRows | ForEach-Object Pid | Sort-Object -Unique)
-    $meiga = ($meigaRows | Measure-Object Weight -Sum).Sum
-    if (-not $meiga) { $meiga = 0 }
-    $kernelPart = ($meigaRows | Where-Object { $_.Module -match $kernel } | Measure-Object Weight -Sum).Sum
-    if (-not $kernelPart) { $kernelPart = 0 }
-    $etwPart = ($meigaRows | Where-Object { $_.Function -match $etw } | Measure-Object Weight -Sum).Sum
-    if (-not $etwPart) { $etwPart = 0 }
+    $meiga = Get-Weight $meigaRows
+    $kernelPart = Get-Weight ($meigaRows | Where-Object { $_.Module -match $kernel })
+    $etwPart = Get-Weight ($meigaRows | Where-Object { $_.Function -match $etw })
 
     # The samples of meiga with their stacks: the functions on the stack,
     # inclusive. Each hit is a sample.
@@ -213,9 +217,9 @@ foreach ($trace in $traces) {
     $lines.Add('')
     $lines.Add('| Process | ms | % of one core |')
     $lines.Add('|---|---:|---:|')
-    $byProcess = $busy | Group-Object Process | ForEach-Object { [pscustomobject]@{ Name = $_.Name; Weight = ($_.Group | Measure-Object Weight -Sum).Sum } }
+    $byProcess = $busy | Group-Object Process | ForEach-Object { [pscustomobject]@{ Name = $_.Name; Weight = Get-Weight $_.Group } }
     foreach ($name in 'meiga.exe', 'OpenConsole.exe', 'conhost.exe', 'pwsh.exe', 'dwm.exe') {
-        $weight = ($byProcess | Where-Object Name -eq $name | Measure-Object Weight -Sum).Sum
+        $weight = Get-Weight ($byProcess | Where-Object Name -eq $name)
         if ($weight) {
             $lines.Add("| $name | $(Format-Ms $weight) | $(Format-Pct ($weight / 1000) ($seconds * 1000)) |")
         }
@@ -228,7 +232,7 @@ foreach ($trace in $traces) {
     $lines.Add('')
     $lines.Add('| Module | ms | % |')
     $lines.Add('|---|---:|---:|')
-    $meigaRows | Group-Object Module | ForEach-Object { [pscustomobject]@{ Name = $_.Name; Weight = ($_.Group | Measure-Object Weight -Sum).Sum } } |
+    $meigaRows | Group-Object Module | ForEach-Object { [pscustomobject]@{ Name = $_.Name; Weight = Get-Weight $_.Group } } |
         Sort-Object Weight -Descending | Select-Object -First $Top | ForEach-Object {
             $lines.Add("| $($_.Name) | $(Format-Ms $_.Weight) | $(Format-Pct $_.Weight $meiga) |")
         }

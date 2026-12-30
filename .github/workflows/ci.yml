@@ -507,10 +507,12 @@ jobs:
       - name: Create the big file of the scenario bigfile
         run: ./tools/perf/gen-bigfile.ps1
 
+      # 60 s of each scenario, as each window of the baseline (subphase 0.8),
+      # and 10 start-ups.
       - name: Record the profiles
         run: |
           foreach ($scenario in 'idle', 'spinner', 'spinner-background', 'ai-stream', 'bigfile', 'startup') {
-            ./tools/perf/profile.ps1 $scenario
+            ./tools/perf/profile.ps1 $scenario -Seconds 60 -Runs 10
           }
 
       - name: Summarize the profiles

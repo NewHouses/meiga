@@ -229,11 +229,18 @@ function Invoke-Wpr([string[]]$Arguments) {
     if ($LASTEXITCODE -ne 0) {
         throw "wpr $($Arguments -join ' ') ended with exit code ${LASTEXITCODE}: $(($output | Out-String).Trim())"
     }
-    $output
+    # WPR says it when the trace lost events: then the profile falls short.
+    foreach ($line in $output) {
+        if ("$line" -match '(?i)dropped \d+ events') {
+            Write-Warning ("$line".Trim())
+            $script:dropped = "$line".Trim()
+        }
+    }
 }
 
 $meiga = $null
 $recording = $false
+$dropped = ''
 $pids = [Collections.Generic.List[int]]::new()
 $started = $null
 $stopped = $null
@@ -252,7 +259,7 @@ try {
         Start-Sleep -Seconds $Warmup
     }
 
-    $null = Invoke-Wpr '-start', "$wprp!meiga", '-filemode'
+    Invoke-Wpr '-start', "$wprp!meiga", '-filemode'
     $recording = $true
     $started = Get-Date
     switch ($Scenario) {
@@ -291,7 +298,7 @@ try {
         }
     }
     $stopped = Get-Date
-    $null = Invoke-Wpr '-stop', $etl
+    Invoke-Wpr '-stop', $etl
     $recording = $false
 }
 finally {
@@ -318,6 +325,7 @@ $record = [ordered]@{
     seconds = [Math]::Round(($stopped - $started).TotalSeconds, 3)
     started = $started.ToUniversalTime().ToString('o')
     note = $note
+    dropped = $dropped
     draw_unseen = [bool]$DrawUnseen
     processors = [Environment]::ProcessorCount
     windows = [Environment]::OSVersion.Version.ToString()
