@@ -6,6 +6,7 @@
 //! check the HRESULT and manage the reference counts, but calling them is
 //! still `unsafe`, and every block explains why it is sound.
 
+use std::cell::RefCell;
 use std::mem::{self, ManuallyDrop};
 use std::ptr;
 use std::rc::Rc;
@@ -25,8 +26,8 @@ use windows::Win32::Graphics::DirectWrite::{
     DWRITE_RENDERING_MODE_NATURAL_SYMMETRIC, DWRITE_SCRIPT_ANALYSIS,
     DWRITE_SHAPING_GLYPH_PROPERTIES, DWRITE_SHAPING_TEXT_PROPERTIES,
     DWRITE_TEXT_ANTIALIAS_MODE_GRAYSCALE, DWRITE_TEXTURE_ALIASED_1x1, DWriteCreateFactory,
-    IDWriteFactory2, IDWriteFont, IDWriteFont2, IDWriteFontCollection, IDWriteFontFace,
-    IDWriteFontFallback, IDWriteGlyphRunAnalysis, IDWriteNumberSubstitution,
+    IDWriteFactory2, IDWriteFont, IDWriteFont2, IDWriteFont3, IDWriteFontCollection,
+    IDWriteFontFace, IDWriteFontFallback, IDWriteGlyphRunAnalysis, IDWriteNumberSubstitution,
     IDWriteTextAnalysisSink, IDWriteTextAnalysisSink_Impl, IDWriteTextAnalysisSource,
     IDWriteTextAnalysisSource_Impl, IDWriteTextAnalyzer,
 };
@@ -41,6 +42,10 @@ const LOCALE_NAME_MAX_LENGTH: usize = 85;
 
 /// The font of the emoji in colour of Windows, since Windows 8.1.
 const EMOJI_FAMILY: &str = "Segoe UI Emoji";
+
+/// The faces that a [`FontSystem`] keeps of the fonts that the fallback
+/// chooses: more than the fonts of the text of a screen, in its four styles.
+const MAX_FACES: usize = 32;
 
 /// DirectWrite and the fonts of the system, shared by every `Typeface`.
 ///
@@ -62,6 +67,17 @@ pub struct FontSystem {
     /// among fonts, for example for the CJK ideographs, which Chinese and
     /// Japanese draw differently.
     locale: Rc<[u16]>,
+    /// The last fonts that the fallback chose, the most recent last, with
+    /// their faces ([`FontSystem::fallback_face`]).
+    faces: Rc<RefCell<Vec<FallbackFace>>>,
+}
+
+/// A font that the fallback chose.
+struct FallbackFace {
+    font: IDWriteFont3,
+    face: IDWriteFontFace,
+    /// Whether it has glyphs in colour.
+    colour: bool,
 }
 
 impl FontSystem {
@@ -107,7 +123,40 @@ impl FontSystem {
             analyzer,
             emoji: HSTRING::from(EMOJI_FAMILY),
             locale: user_locale(),
+            faces: Rc::default(),
         })
+    }
+
+    /// The face of `font`, which the fallback chose, and whether it has
+    /// glyphs in colour. The face is the same one each time: DirectWrite
+    /// reads the tables with which it shapes the text of a face (OpenType)
+    /// the first time that it needs them, and forgets them with the face, so
+    /// with a new one for each character it read them again each time, most
+    /// of what a glyph of another font cost (subphase 9.2).
+    fn fallback_face(&self, font: &IDWriteFont) -> Result<(IDWriteFontFace, bool), Error> {
+        let mut faces = self.faces.borrow_mut();
+        // SAFETY: Equals only compares both fonts, which are valid.
+        let known = |known: &&FallbackFace| unsafe { known.font.Equals(font) }.as_bool();
+        if let Some(known) = faces.iter().find(known) {
+            return Ok((known.face.clone(), known.colour));
+        }
+        // SAFETY: CreateFontFace has no parameters.
+        let face = unsafe { font.CreateFontFace() }
+            .map_err(|error| Error::com("IDWriteFont::CreateFontFace", error))?;
+        let colour = is_colour(font);
+        // Every font is an IDWriteFont3 since Windows 10. If one were not,
+        // it would only cost a new face each time.
+        if let Ok(font) = font.cast() {
+            if faces.len() == MAX_FACES {
+                faces.remove(0);
+            }
+            faces.push(FallbackFace {
+                font,
+                face: face.clone(),
+                colour,
+            });
+        }
+        Ok((face, colour))
     }
 }
 
@@ -330,11 +379,9 @@ impl Typeface {
                 let mapped = mapped.clamp(1, rest);
                 match font {
                     Some(font) => {
+                        let (face, colour) = self.system.fallback_face(&font)?;
                         shaped.fallback = true;
-                        shaped.colour |= is_colour(&font);
-                        // SAFETY: CreateFontFace has no parameters.
-                        let face = unsafe { font.CreateFontFace() }
-                            .map_err(|error| Error::com("IDWriteFont::CreateFontFace", error))?;
+                        shaped.colour |= colour;
                         let scale = if scale.is_finite() && scale > 0.0 {
                             scale
                         } else {
@@ -1176,6 +1223,102 @@ mod tests {
         let ideograph = coverage(&mut typeface, "中", 2);
         let columns = inked_columns(&ideograph, 2 * width);
         assert!(columns.first().unwrap() < &width && columns.last().unwrap() >= &width);
+    }
+
+    /// The faces of the runs of `text`, and where each of its glyphs is.
+    fn shape(typeface: &Typeface, text: &str) -> (Vec<IDWriteFontFace>, String) {
+        let shaped = typeface.shape(text).unwrap();
+        let runs: Vec<_> = shaped
+            .runs
+            .iter()
+            .map(|run| (run.em, run.x, &run.glyphs, &run.advances, &run.offsets))
+            .collect();
+        let glyphs = format!("{runs:?} {} {}", shaped.advance, shaped.colour);
+        (
+            shaped.runs.into_iter().map(|run| run.face).collect(),
+            glyphs,
+        )
+    }
+
+    #[test]
+    fn the_fallback_uses_the_same_face_of_a_font_each_time() {
+        let typeface = typeface(120);
+        let (first, _) = shape(&typeface, "\u{4E2D}");
+        let (second, _) = shape(&typeface, "\u{6587}");
+        assert_eq!(first, second);
+        assert_eq!(typeface.system.faces.borrow().len(), 1);
+        // Bold, it is another font, or the same one, thickened: another face,
+        // which does not take the place of the first one.
+        let bold = typeface.styled(true, false).unwrap();
+        let (heavy, _) = shape(&bold, "\u{4E2D}");
+        assert_ne!(first, heavy);
+        assert_eq!(shape(&bold, "\u{6587}").0, heavy);
+        assert_eq!(shape(&typeface, "\u{4E2D}").0, first);
+        assert_eq!(typeface.system.faces.borrow().len(), 2);
+    }
+
+    #[test]
+    fn a_face_that_was_used_shapes_as_a_new_one() {
+        // Ideographs, kana, hangul, symbols and emoji, alone and in clusters,
+        // and what the font of the cells has.
+        let texts = [
+            "\u{4E2D}",
+            "\u{8A9E}",
+            "\u{9AA8}",
+            "\u{3042}",
+            "\u{30AC}",
+            "\u{D55C}",
+            "\u{AC00}",
+            "\u{26A0}",
+            "\u{2714}",
+            "\u{23FA}",
+            "\u{0E01}\u{0E49}",
+            "\u{0915}\u{093F}",
+            "\u{05E9}\u{05C1}",
+            "\u{1F600}",
+            "\u{1F44D}\u{1F3FD}",
+            "\u{2764}\u{FE0F}",
+            "1\u{FE0F}\u{20E3}",
+            "\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}",
+            "e\u{301}",
+            "M",
+        ];
+        let kept = typeface(144);
+        for _ in 0..2 {
+            for text in texts {
+                assert_eq!(
+                    shape(&kept, text).1,
+                    shape(&typeface(144), text).1,
+                    "{text}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn the_faces_that_it_keeps_have_a_limit() {
+        let regular = typeface(96);
+        let styles = [(false, false), (true, false), (false, true), (true, true)]
+            .map(|(bold, italic)| regular.styled(bold, italic).unwrap());
+        // A character of each block of the basic plane, in each style: more
+        // fonts than it keeps.
+        for start in (0x0900..0xd800).step_by(0x40) {
+            let text = char::from_u32(start + 5).unwrap().to_string();
+            for typeface in &styles {
+                typeface.shape(&text).unwrap();
+                assert!(typeface.system.faces.borrow().len() <= MAX_FACES);
+            }
+        }
+        // The last one is still there.
+        let (face, _) = shape(&regular, "\u{4E2D}");
+        assert!(
+            regular
+                .system
+                .faces
+                .borrow()
+                .iter()
+                .any(|kept| kept.face == face[0])
+        );
     }
 
     #[test]
