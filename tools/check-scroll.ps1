@@ -247,11 +247,15 @@ $steps = @(
         $out.Write("`e[r`e[${rows};1H$hide")
     },
     # All the rows but the last one, again and again, each time one row
-    # higher, at once.
+    # higher, at once, with the tenth one on another background, as the line
+    # of the cursor of an editor, which stays in its place.
     {
         $out.Write($show)
         foreach ($first in 400..407) {
-            $text = ($first..($first + $rows - 2) | ForEach-Object { (Get-Line $_) + "`e[K" }) -join "`r`n"
+            $text = ($first..($first + $rows - 2) | ForEach-Object {
+                    $line = Get-Line $_
+                    if ($_ -eq $first + 9) { "`e[44m" + $line.Replace("`e[m", "`e[K`e[m") } else { "$line`e[K" }
+                }) -join "`r`n"
             $out.Write("`e[?2026h`e[H$text`e[?2026l")
             Start-Sleep -Milliseconds 80
         }

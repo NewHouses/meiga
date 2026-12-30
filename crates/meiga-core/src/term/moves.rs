@@ -504,12 +504,14 @@ mod tests {
     }
 
     /// A renderer of cells, instead of pixels: its memory, in which each row
-    /// of the screen is where `rows` says, and its window.
+    /// of the screen is where `rows` says, its window, and another one that
+    /// never scrolls.
     #[derive(Default)]
     struct Renderer {
         memory: Vec<Vec<Drawn>>,
         rows: Vec<usize>,
         window: Vec<Vec<Drawn>>,
+        still: Vec<Vec<Drawn>>,
         moved: usize,
         scrolled: usize,
     }
@@ -524,10 +526,11 @@ mod tests {
                 let blank = vec![(Cell::default(), None); columns];
                 self.memory = vec![blank.clone(); usize::from(size.rows)];
                 self.window = self.memory.clone();
+                self.still = self.memory.clone();
                 self.rows = (0..usize::from(size.rows)).collect();
             }
-            let mut shown: Vec<_> = screen.changes().collect();
-            let mut stale = shown.clone();
+            let changes: Vec<_> = screen.changes().collect();
+            let (mut shown, mut stale) = (changes.clone(), changes.clone());
             if let Some(moves) = screen.moves() {
                 self.moved += 1;
                 stale = moves.stale().collect();
@@ -557,10 +560,12 @@ mod tests {
                 let cells: Vec<_> = (columns.clone()).map(|c| drawn(screen, row, c)).collect();
                 self.memory[self.rows[usize::from(row)]][columns].copy_from_slice(&cells);
             }
-            for (row, columns) in shown {
-                let columns = usize::from(columns.start)..usize::from(columns.end);
-                self.window[usize::from(row)][columns.clone()]
-                    .copy_from_slice(&self.memory[self.rows[usize::from(row)]][columns]);
+            for (window, shown) in [(&mut self.window, shown), (&mut self.still, changes)] {
+                for (row, columns) in shown {
+                    let columns = usize::from(columns.start)..usize::from(columns.end);
+                    window[usize::from(row)][columns.clone()]
+                        .copy_from_slice(&self.memory[self.rows[usize::from(row)]][columns]);
+                }
             }
             screen.clear_changes();
             for row in 0..size.rows {
@@ -571,6 +576,7 @@ mod tests {
                     "memory, row {row}: {what}"
                 );
                 assert_eq!(self.window[at], wanted, "window, row {row}: {what}");
+                assert_eq!(self.still[at], wanted, "still window, row {row}: {what}");
             }
         }
     }

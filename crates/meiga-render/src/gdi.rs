@@ -31,9 +31,11 @@ pub enum Fit {
 
 /// The most pieces that the rows of a [`Surface`] can be in, each one with rows
 /// that are together in the memory: a rectangle takes a copy for each one that
-/// it covers. With more than about 13 copies in a frame, DWM draws again the
-/// box of all of them, which can be the whole window (ADR 0060).
-const MAX_PIECES: usize = 6;
+/// it covers. DWM knows what up to 16 copies of a frame change, and with more
+/// it draws again the box of all of them, which can be the whole window (ADR
+/// 0060). Two parts of the screen that scroll, one above the other, take 7:
+/// each one two, and what is above, between and below them.
+const MAX_PIECES: usize = 7;
 
 /// The framebuffer: pixels in memory, which are drawn with a [`Canvas`] and
 /// copied to a window with GDI.
@@ -130,16 +132,32 @@ impl Surface {
         if self.rows.is_empty() {
             self.rows.extend(0..self.size.height);
         }
-        let rows = &mut self.rows[top..top + count * height];
-        let before = rows.to_vec();
-        // As many rows are free as rows have no origin.
-        let mut free = (0..count).filter(|&row| !taken[row]);
-        for (rows, from) in rows.chunks_exact_mut(height).zip(origin) {
-            let from = match from {
-                Some(from) => usize::from(*from),
-                None => free.next().unwrap_or_default(),
-            };
-            rows.copy_from_slice(&before[from * height..][..height]);
+        let place = |row: usize| top + row * height..top + (row + 1) * height;
+        let before = self.rows[top..top + count * height].to_vec();
+        let of = |row: usize| &before[row * height..][..height];
+        let mut left = Vec::new();
+        for (row, from) in origin.iter().enumerate() {
+            match from {
+                Some(from) => self.rows[place(row)].copy_from_slice(of(usize::from(*from))),
+                None => left.push(row),
+            }
+        }
+        // As many rows are free as rows have no origin. Each of these takes
+        // the free one that follows in the memory the row above it, if there
+        // is one, so that the rows stay in few pieces, and then the others
+        // take the ones that are left.
+        let mut free: Vec<usize> = (0..count).filter(|&row| !taken[row]).collect();
+        for follows in [true, false] {
+            left.retain(|&row| {
+                let next = place(row).start.checked_sub(1).map(|y| self.rows[y] + 1);
+                let found = free
+                    .iter()
+                    .position(|&free| !follows || of(free).first().copied() == next);
+                if let Some(found) = found {
+                    self.rows[place(row)].copy_from_slice(of(free.remove(found)));
+                }
+                found.is_none()
+            });
         }
         let breaks = self.rows.windows(2).filter(|two| two[0] + 1 != two[1]);
         breaks.count() < MAX_PIECES
@@ -646,9 +664,31 @@ mod tests {
         let around: Vec<_> = (0..7).map(|row| Some((row + 3) % 7)).collect();
         assert!(surface.move_rows(0, 1, &around));
         assert_eq!(rows_of(&mut surface), [3, 4, 5, 6, 0, 1, 2]);
-        // Backwards, each one is a piece of its own: 7 of them.
-        let back: Vec<_> = (0..7).rev().map(Some).collect();
-        assert!(!surface.move_rows(0, 1, &back));
+    }
+
+    #[test]
+    fn the_rows_that_move_stay_in_few_pieces() {
+        let size = Size::new(2, 12);
+        // Ten rows go up one again and again, but the line of the cursor of
+        // an editor, in the middle, stays: it and the one above it are new.
+        let line = [1, 2, 3, 4, 10, 10, 7, 8, 9, 10];
+        let origin = line.map(|from| Some(from).filter(|&from| from < 10));
+        let mut surface = painted(size);
+        for _ in 0..30 {
+            assert!(surface.move_rows(1, 1, &origin));
+            let breaks = surface.rows.windows(2).filter(|two| two[0] + 1 != two[1]);
+            assert!(breaks.count() <= 3, "{:?}", surface.rows);
+        }
+        // Two parts, with a row between them that stays.
+        let line = [1, 2, 3, 10, 4, 6, 7, 8, 9, 10];
+        let origin = line.map(|from| Some(from).filter(|&from| from < 10));
+        let mut surface = painted(size);
+        for _ in 0..30 {
+            assert!(surface.move_rows(1, 1, &origin));
+        }
+        // Backwards, each row is a piece of its own: too many.
+        let back: Vec<_> = (0..10).rev().map(Some).collect();
+        assert!(!surface.move_rows(1, 1, &back));
     }
 
     #[test]
