@@ -809,7 +809,7 @@ Desde a subfase 8.1, tamén a de `tests/conpty.rs` que compara as celas de cada 
         run: ./tools/fuzz.ps1 -Seconds ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 900 || 60 }}
 ```
 
-- [`fuzz.ps1`](ferramentas.md#toolsfuzzps1) atopa a DLL do ASan no Visual Studio do *runner*, que o job non instala, compila os cinco obxectivos e córreos á vez, cada un nun proceso, co seu corpus e o dicionario; e remata co código 1, e o paso falla, se algún falla ou deixa unha entrada nos seus artefactos.
+- [`fuzz.ps1`](ferramentas.md#toolsfuzzps1) atopa a DLL do ASan no Visual Studio do *runner*, que o job non instala, compila os cinco obxectivos e córreos á vez, cada un nun proceso, co seu corpus e o dicionario; e remata co código 1, e o paso falla, se algún falla ou deixa unha entrada nos seus artefactos que non sexa só lenta: un *runner* lento non fai fallar o *job*.
 - **`-Seconds`**, cunha expresión: `condición && 900 || 60` é a forma de escoller entre dous valores nas expresións de GitHub: 900 s, un cuarto de hora, nas execucións programadas e nas lanzadas a man (`workflow_dispatch`), e 60 s nas outras, as dos PR e dos *push*. GitHub avalía a expresión antes de correr o paso, e o script recibe o número.
 
 #### Gardar o corpus e subir os fallos

@@ -57,6 +57,7 @@ As doce decisións tomáronse de noite, sen ti, coa túa regra para esa noite: s
 **Positivas:**
 
 - O *fuzzing* atopou, en 20 s, un erro na referencia do proptest do escáner, desde a 5.6 (`518e2a7`): lía unha distribución de WSL en calquera marca 133, e o escáner, ben, só nunha B de bash.
+- Tres horas de *fuzzing* dos cinco obxectivos á vez, con dous procesos cada un, sobre o código final, sen ningún fallo: uns 89,7 millóns de entradas ([Subfases › 8.7](../subfases/8.7-seguridade.md)).
 - Unha saída maliciosa xa non enche a memoria cunha OSC sen fin: `vte` garda como moito 8 MiB por tab.
 - Unha copia cortada con OSC 52 non copia nada, en vez dun anaco.
 - Os dous ConPTY, o empaquetado e o de Windows, deixan pasar enteira e sen cambios unha copia con OSC 52 de 8 MiB, así que o límite que conta é o de meiga: unha sonda copiou os 6 242 304 bytes do texto dunha que cabe, e nada dunha que o pasa ([Subfases › 8.7](../subfases/8.7-seguridade.md)).
