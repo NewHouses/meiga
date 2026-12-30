@@ -132,32 +132,27 @@ impl Surface {
         if self.rows.is_empty() {
             self.rows.extend(0..self.size.height);
         }
-        let place = |row: usize| top + row * height..top + (row + 1) * height;
-        let before = self.rows[top..top + count * height].to_vec();
-        let of = |row: usize| &before[row * height..][..height];
-        let mut left = Vec::new();
-        for (row, from) in origin.iter().enumerate() {
-            match from {
-                Some(from) => self.rows[place(row)].copy_from_slice(of(usize::from(*from))),
-                None => left.push(row),
+        // Each row without an origin takes the pixels of the row that was
+        // below the one whose pixels the row above it takes, if no other
+        // does: a new row among the ones that move goes with them, as the
+        // current line of an editor, so that they stay in few pieces.
+        let mut from: Vec<_> = origin.iter().map(|from| from.map(usize::from)).collect();
+        for row in 1..count {
+            if from[row].is_none()
+                && let Some(below) = from[row - 1].map(|above| above + 1)
+                && taken.get(below) == Some(&false)
+            {
+                taken[below] = true;
+                from[row] = Some(below);
             }
         }
-        // As many rows are free as rows have no origin. Each of these takes
-        // the free one that follows in the memory the row above it, if there
-        // is one, so that the rows stay in few pieces, and then the others
-        // take the ones that are left.
-        let mut free: Vec<usize> = (0..count).filter(|&row| !taken[row]).collect();
-        for follows in [true, false] {
-            left.retain(|&row| {
-                let next = place(row).start.checked_sub(1).map(|y| self.rows[y] + 1);
-                let found = free
-                    .iter()
-                    .position(|&free| !follows || of(free).first().copied() == next);
-                if let Some(found) = found {
-                    self.rows[place(row)].copy_from_slice(of(free.remove(found)));
-                }
-                found.is_none()
-            });
+        // The others take the rows that are left, which are as many as them.
+        let mut free = (0..count).filter(|&row| !taken[row]);
+        let before = self.rows[top..top + count * height].to_vec();
+        for (rows, from) in self.rows[top..].chunks_exact_mut(height).zip(from) {
+            if let Some(from) = from.or_else(|| free.next()) {
+                rows.copy_from_slice(&before[from * height..][..height]);
+            }
         }
         let breaks = self.rows.windows(2).filter(|two| two[0] + 1 != two[1]);
         breaks.count() < MAX_PIECES
@@ -680,23 +675,32 @@ mod tests {
     #[test]
     fn the_rows_that_move_stay_in_few_pieces() {
         let size = Size::new(2, 12);
-        // Ten rows go up one again and again, but the line of the cursor of
-        // an editor, in the middle, stays: it and the one above it are new.
-        let line = [1, 2, 3, 4, 10, 10, 7, 8, 9, 10];
-        let origin = line.map(|from| Some(from).filter(|&from| from < 10));
-        let mut surface = painted(size);
-        for _ in 0..30 {
-            assert!(surface.move_rows(1, 1, &origin));
-            let breaks = surface.rows.windows(2).filter(|two| two[0] + 1 != two[1]);
-            assert!(breaks.count() <= 3, "{:?}", surface.rows);
+        // The rows that ten rows come from, 10 for none; and in how many
+        // pieces they stay, with the one above and the one below them, when
+        // they move so again and again.
+        let moves = [
+            // An editor: its text goes up, but its current line, in the
+            // middle, stays: it and the one above it are new.
+            ([1, 2, 3, 4, 10, 10, 7, 8, 9, 10], 4),
+            // Its text goes down, with its current line near the top.
+            ([10, 0, 1, 10, 10, 4, 5, 6, 7, 8], 4),
+            // Three rows at once, with its current line at an edge.
+            ([10, 4, 5, 6, 7, 8, 9, 10, 10, 10], 4),
+            ([10, 10, 10, 0, 1, 2, 3, 4, 5, 10], 4),
+            // Two parts, with a row between them that stays.
+            ([1, 2, 3, 10, 4, 6, 7, 8, 9, 10], 7),
+            ([10, 0, 1, 2, 4, 10, 5, 6, 7, 8], 7),
+        ];
+        for (line, most) in moves {
+            let origin = line.map(|from| Some(from).filter(|&from| from < 10));
+            let mut surface = painted(size);
+            for _ in 0..30 {
+                assert!(surface.move_rows(1, 1, &origin), "{line:?}");
+                let breaks = surface.rows.windows(2).filter(|two| two[0] + 1 != two[1]);
+                assert!(breaks.count() < most, "{line:?}: {:?}", surface.rows);
+            }
         }
-        // Two parts, with a row between them that stays.
-        let line = [1, 2, 3, 10, 4, 6, 7, 8, 9, 10];
-        let origin = line.map(|from| Some(from).filter(|&from| from < 10));
         let mut surface = painted(size);
-        for _ in 0..30 {
-            assert!(surface.move_rows(1, 1, &origin));
-        }
         // Backwards, each row is a piece of its own: too many.
         let back: Vec<_> = (0..10).rev().map(Some).collect();
         assert!(!surface.move_rows(1, 1, &back));

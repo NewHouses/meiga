@@ -246,12 +246,13 @@ $steps = @(
         Write-Lines 300 8
         $out.Write("`e[r`e[${rows};1H$hide")
     },
-    # All the rows but the last one, again and again, each time one row
-    # higher, at once, with the tenth one on another background, as the line
-    # of the cursor of an editor, which stays in its place.
+    # All the rows but the last one, again and again, at once, each time one
+    # row higher, and then one row lower, with the tenth one on another
+    # background, as the line of the cursor of an editor, which stays in its
+    # place.
     {
         $out.Write($show)
-        foreach ($first in 400..407) {
+        foreach ($first in 400..407 + 406..399) {
             $text = ($first..($first + $rows - 2) | ForEach-Object {
                     $line = Get-Line $_
                     if ($_ -eq $first + 9) { "`e[44m" + $line.Replace("`e[m", "`e[K`e[m") } else { "$line`e[K" }
@@ -457,11 +458,11 @@ try {
     Test-Picture 'After scrolling a region'
     Write-Host "OK: so do the lines in a scrolling region, between rows that stay: $count of $($frames.Count) frames, $share %."
 
-    # 4. All the rows again, one row higher.
+    # 4. All the rows again, one row higher, and then one row lower.
     $frames = Invoke-Step 'write all the rows again'
     $count, $share = Test-Scrolled $frames 'all the rows written again'
     Test-Picture 'After writing all the rows again'
-    Write-Host "OK: and all the rows written again one row higher: $count of $($frames.Count) frames, $share %."
+    Write-Host "OK: and all the rows written again one row higher, or lower: $count of $($frames.Count) frames, $share %."
 
     # 5. A third of the window out of the screen, on its left and below.
     $rect = [Meiga.Tools.ScrollCheck+RECT]::new()
