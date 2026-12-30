@@ -1713,6 +1713,11 @@ impl TabBar {
         self.tip.take_damage(damage);
     }
 
+    /// Whether its tooltip shows, over the terminal.
+    pub const fn shows_tip(&self) -> bool {
+        self.tip.is_shown()
+    }
+
     /// Draws the part of the tooltip that shows, if one does, that is inside
     /// the clip of `canvas`: after what is below it, the terminal.
     pub fn draw_tip(&mut self, canvas: &mut Canvas<'_>) {

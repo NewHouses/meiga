@@ -147,7 +147,7 @@ use meiga_win::window::{self, Pointer, Waker, Window};
 
 use crate::app::{self, TITLE};
 use crate::explorer::{self, Cannot, ExplorerView, Threads};
-use crate::frames::{self, Scene};
+use crate::frames::{self, Moved, Scene};
 use crate::links::LinkTip;
 use crate::menu::MenuView;
 use crate::mouse::Response;
@@ -1087,6 +1087,9 @@ pub struct Tabs {
     rang_at: Option<Instant>,
     /// The tooltip of the link that the pointer is on (subphase 8.5).
     link_tip: LinkTip,
+    /// Whether something was over a part of the terminal when it was last
+    /// drawn ([`Tabs::covers_terminal`]).
+    covered: bool,
 }
 
 impl Tabs {
@@ -1223,6 +1226,7 @@ impl Tabs {
             saver,
             rang_at: None,
             link_tip,
+            covered: false,
         };
         tabs.title_bar(window);
         Ok(tabs)
@@ -3516,26 +3520,32 @@ impl Scene for Tabs {
         // is drawn. The view gives its areas from its own top-left corner,
         // and the whole window when it draws all of it, with the bar: when
         // it shows another tab, or the colours of the terminal change.
+        //
+        // The rows of the text of the terminal only move when nothing covers
+        // them, now or in the last frame, whose pixels would move too.
+        let covered = self.covered || self.covers_terminal();
         let menu = &self.menu;
         let panel = self.explorer.panel();
-        let shown = self.view.update(window, now, &mut |area| {
-            if area == frames::ALL {
-                damage(area);
-                return;
-            }
-            let area = area.offset(Point::new(0, top));
-            let area = match panel {
-                Some(panel) if area.right <= panel.right => return,
-                Some(panel) => Rect {
-                    left: area.left.max(panel.right),
-                    ..area
-                },
-                None => area,
-            };
-            if !menu.covers(area) {
-                damage(area);
-            }
-        });
+        let shown = self
+            .view
+            .update(window, now, (!covered).then_some(top), &mut |area| {
+                if area == frames::ALL {
+                    damage(area);
+                    return;
+                }
+                let area = area.offset(Point::new(0, top));
+                let area = match panel {
+                    Some(panel) if area.right <= panel.right => return,
+                    Some(panel) => Rect {
+                        left: area.left.max(panel.right),
+                        ..area
+                    },
+                    None => area,
+                };
+                if !menu.covers(area) {
+                    damage(area);
+                }
+            });
         // After the view, which may have ended a synchronized update with
         // a title in it.
         self.retitle_active(window);
@@ -3594,6 +3604,10 @@ impl Scene for Tabs {
         )
     }
 
+    fn take_moved(&mut self, moved: &mut Moved) -> bool {
+        self.view.take_moved(moved)
+    }
+
     fn update_hidden(&mut self, window: &Window, now: Instant) -> Option<Instant> {
         // As in the frames: a bell in a synchronized update that ends now
         // warns now, also in the taskbar.
@@ -3629,6 +3643,7 @@ impl Scene for Tabs {
     }
 
     fn draw(&mut self, canvas: &mut Canvas<'_>) {
+        self.covered = self.covers_terminal();
         // Under the menu there is only the menu, which covers all of it, and
         // under the panel of the explorer, only the panel.
         if !self.menu.covers(canvas.clip()) && !self.explorer.covers(canvas.clip()) {
@@ -3662,6 +3677,15 @@ impl Scene for Tabs {
 }
 
 impl Tabs {
+    /// Whether something is drawn over a part of the terminal: the menu, the
+    /// panel of the explorer, or a tooltip.
+    fn covers_terminal(&self) -> bool {
+        self.menu.is_open()
+            || self.explorer.is_open()
+            || self.link_tip.is_shown()
+            || self.bar.shows_tip()
+    }
+
     /// Brings the editing of a name up to date at `now`: its field follows
     /// the place of the title of its tab, or of the name of its group, and
     /// its caret blinks. Returns when to come back.

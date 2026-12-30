@@ -9,8 +9,8 @@ use meiga_core::geometry::{Rect, Size};
 use windows_sys::Win32::Foundation::{COLORREF, HWND, RECT};
 use windows_sys::Win32::Graphics::Gdi::{
     BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BitBlt, CreateCompatibleDC, CreateDIBSection,
-    CreateSolidBrush, DIB_RGB_COLORS, DeleteDC, DeleteObject, FillRect, GdiFlush, GetDC, HBITMAP,
-    HDC, HGDIOBJ, ReleaseDC, SRCCOPY, SelectObject,
+    CreateSolidBrush, DIB_RGB_COLORS, DeleteDC, DeleteObject, FillRect, GdiFlush, GetDC,
+    GetUpdateRect, HBITMAP, HDC, HGDIOBJ, ReleaseDC, SRCCOPY, SelectObject,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::ScrollDC;
 
@@ -420,6 +420,14 @@ impl WindowDc {
             }
         };
         if by == 0 || !area.contains(uncovered) || uncovered == area {
+            return false;
+        }
+        // A part of the window that Windows is about to ask to paint, as when
+        // the window grows, does not have its pixels yet. They would scroll
+        // out of that part, the only one that is going to be painted.
+        // SAFETY: GetUpdateRect accepts any handle, and null to ask only
+        // whether there is such a part.
+        if unsafe { GetUpdateRect(self.window, ptr::null_mut(), 0) } != 0 {
             return false;
         }
         let rect = RECT {

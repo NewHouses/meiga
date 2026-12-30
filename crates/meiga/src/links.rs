@@ -213,6 +213,11 @@ impl LinkTip {
         self.tip.wants_frame()
     }
 
+    /// Whether the tip shows.
+    pub const fn is_shown(&self) -> bool {
+        self.tip.is_shown()
+    }
+
     /// Gives `damage` the areas that changed since the last frame.
     pub fn take_damage(&mut self, damage: &mut dyn FnMut(Rect)) {
         self.tip.take_damage(damage);

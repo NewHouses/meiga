@@ -17,6 +17,7 @@ use meiga_core::input::{ControlKeys, KeyEncoder, KeyEvent, focus_sequence};
 use meiga_core::shortcut::{Action, Chord, Shortcuts};
 use meiga_core::term::{
     Cell, CellFlags, Color, Columns, Cursor, CursorShape, Folder, MIN_SIZE, Screen, Scroll,
+    Scrolled,
 };
 use meiga_core::text::CellChar;
 use meiga_core::theme::{self, Gradient, Ui};
@@ -26,7 +27,7 @@ use meiga_win::conpty::Input;
 use meiga_win::event::Event;
 use meiga_win::window::{self, CaretSettings, Window};
 
-use crate::frames;
+use crate::frames::{self, Moved};
 use crate::mouse::{Context, Mouse, Response};
 use crate::session::{End, NewFolder, Shared, lock, store_title};
 use crate::tabs::TabAction;
@@ -170,6 +171,9 @@ pub struct TerminalView {
     /// When the flash of the bell ends, while the view shows it (subphase
     /// 8.4).
     flash: Option<Instant>,
+    /// The rows that moved in the last update, if some did (subphase 9.2).
+    moved: Moved,
+    has_moved: bool,
 }
 
 /// The terminal of a tab, as the view needs it to show it.
@@ -244,6 +248,8 @@ impl TerminalView {
             gradient: None,
             rows: Vec::new(),
             flash: None,
+            moved: Moved::default(),
+            has_moved: false,
         }
     }
 
@@ -992,14 +998,60 @@ impl TerminalView {
     /// The pixels of `columns` of `row`, from the top-left corner of the
     /// view.
     fn area(&self, row: u16, columns: Columns) -> Rect {
-        let (width, height) = cell_size(self.cell);
-        Rect::new(
-            i32::from(columns.start) * width,
-            i32::from(row) * height,
-            i32::from(columns.end) * width,
-            (i32::from(row) + 1) * height,
-        )
-        .offset(grid_origin(self.dpi))
+        cells_area(self.cell, row, columns).offset(grid_origin(self.dpi))
+    }
+
+    /// Takes the rows of the screen that moved, in a window where the view
+    /// starts at the row of pixels `top`, and what changed with them, for the
+    /// frame to move them ([`TerminalView::take_moved`]). Returns whether some
+    /// did.
+    fn note_moved(&mut self, top: i32) -> bool {
+        let Some(moves) = self.screen.moves() else {
+            return false;
+        };
+        let origin = grid_origin(self.dpi).y.saturating_add(top);
+        let corner = Point::new(grid_origin(self.dpi).x, origin);
+        let area = |(row, columns)| cells_area(self.cell, row, columns).offset(corner);
+        let moved = &mut self.moved;
+        moved.clear();
+        // The view is inside the window.
+        moved.top = origin.max(0) as u32;
+        moved.height = self.cell.height;
+        moved.origins.extend_from_slice(moves.origins());
+        moves
+            .stale()
+            .map(area)
+            .for_each(|area| moved.stale.add(area));
+        (self.screen.changes().map(area)).for_each(|area| moved.changes.add(area));
+        if let Some(Scrolled { rows, columns, up }) = moves.scrolled() {
+            // It has one row at least.
+            let scrolled = area((rows.start, columns)).union(area((rows.end - 1, columns)));
+            let (_, height) = cell_size(self.cell);
+            moved.scroll = Some((scrolled, height.saturating_mul(-up)));
+            (self.screen.unscrolled().map(area)).for_each(|area| moved.unscrolled.add(area));
+        }
+        // The rows move from one side of the window to the other. On the
+        // sides of the grid there is only the background, and the strip of
+        // the scroll bar, which has to be drawn again.
+        let strip = self.mouse.bar().strip().offset(Point::new(0, top));
+        let size = self.screen.size();
+        let last = area((size.rows.saturating_sub(1), Columns::default()));
+        moved.stale.add(strip.intersection(Rect {
+            top: origin,
+            bottom: last.bottom,
+            ..strip
+        }));
+        true
+    }
+
+    /// The rows that moved in the last update, if some did: gives them to
+    /// `moved`, and returns `true`.
+    pub fn take_moved(&mut self, moved: &mut Moved) -> bool {
+        let has_moved = mem::take(&mut self.has_moved);
+        if has_moved {
+            mem::swap(moved, &mut self.moved);
+        }
+        has_moved
     }
 
     /// Ends at `now` the synchronized update that the program left open, if
@@ -1021,12 +1073,22 @@ impl TerminalView {
     /// gives `damage` the areas that changed, from its top-left corner, or
     /// [`frames::ALL`] when all of it did. Returns when it has to be brought
     /// up to date again, if it has to.
+    ///
+    /// If the frame can move its rows of text, `top` is the row of pixels of
+    /// the window where the view starts: when some of them move, `damage`
+    /// does not get what changed in the grid, and
+    /// [`TerminalView::take_moved`] gives it. On the gradient, and with the
+    /// flash of the bell over them, the rows do not move: their background
+    /// depends on where they are.
     pub fn update(
         &mut self,
         window: &Window,
         now: Instant,
+        top: Option<i32>,
         damage: &mut dyn FnMut(Rect),
     ) -> Option<Instant> {
+        let top = top.filter(|_| self.gradient.is_none() && self.flash.is_none());
+        self.screen.follow_moves(top.is_some());
         let resize = self.resize_grid(now);
         let (sync, clipboard, tick, history) = {
             let mut shared = lock(&self.shared);
@@ -1065,10 +1127,13 @@ impl TerminalView {
         if flash.is_none() && self.flash.take().is_some() {
             self.redraw = true;
         }
+        self.has_moved = false;
         if mem::take(&mut self.redraw) || self.screen.all_changed() {
             // Also the margins, which have the colour of the background, and
             // the tab bar, whose active tab has it too.
             damage(frames::ALL);
+        } else if top.is_some_and(|top| self.note_moved(top)) {
+            self.has_moved = true;
         } else {
             for (row, columns) in self.screen.changes() {
                 damage(self.area(row, columns));
@@ -1203,6 +1268,18 @@ pub fn grid_size(client: Size, cell: Size, bar: u32, margin: u32) -> GridSize {
             cell.height,
         )
         .max(MIN_SIZE.rows),
+    )
+}
+
+/// The pixels of `columns` of `row` in a grid of `cell`, from its top-left
+/// corner.
+fn cells_area(cell: Size, row: u16, columns: Columns) -> Rect {
+    let (width, height) = cell_size(cell);
+    Rect::new(
+        i32::from(columns.start) * width,
+        i32::from(row) * height,
+        i32::from(columns.end) * width,
+        (i32::from(row) + 1) * height,
     )
 }
 

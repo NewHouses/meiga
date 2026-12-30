@@ -26,6 +26,40 @@ const MARK_THICKNESS: u32 = 1;
 /// whatever its size.
 pub const ALL: Rect = Rect::new(0, 0, i32::MAX, i32::MAX);
 
+/// Rows of text of a scene that moved since the last frame, one below the
+/// other, as when the text scrolls, and what changed with them (ADR 0060).
+/// All of it is in pixels of the window.
+#[derive(Debug, Default)]
+pub struct Moved {
+    /// The top of the first row, and the height of each one.
+    pub top: u32,
+    pub height: u32,
+    /// For each row, the one whose pixels it takes: itself, if it did not
+    /// move, or none if all of it has to be drawn. The pixels move from one
+    /// side of the window to the other.
+    pub origins: Vec<Option<u16>>,
+    /// What has to be drawn once they have moved.
+    pub stale: Damage,
+    /// What is not as the window shows it.
+    pub changes: Damage,
+    /// The part of the window that can scroll, how many rows of pixels down,
+    /// or up if it is negative, and what is still not as the window shows it
+    /// after that; if it is worth it.
+    pub scroll: Option<(Rect, i32)>,
+    pub unscrolled: Damage,
+}
+
+impl Moved {
+    /// Forgets what moved, and keeps its memory.
+    pub fn clear(&mut self) {
+        self.origins.clear();
+        self.stale.clear();
+        self.changes.clear();
+        self.scroll = None;
+        self.unscrolled.clear();
+    }
+}
+
 /// What the window shows.
 pub trait Scene {
     /// Brings the scene up to date before a frame, at `now`: gives `damage`
@@ -41,6 +75,15 @@ pub trait Scene {
     ) -> Option<Instant> {
         let _ = (window, now, damage);
         None
+    }
+
+    /// The rows of text that moved in the last update, which the frame moves
+    /// instead of drawing them again: if some did, it gives them to `moved`,
+    /// with what changed with them, which the update did not give, and
+    /// returns `true`.
+    fn take_moved(&mut self, moved: &mut Moved) -> bool {
+        let _ = moved;
+        false
     }
 
     /// While the window is minimized, or cannot be seen (subphase 8.6),
@@ -68,6 +111,10 @@ pub trait Scene {
 /// pause at once. Each frame first brings the scene up to date
 /// ([`Scene::update`]), which adds the areas that changed in it, and it
 /// counts for the pacer even if none did.
+///
+/// When the text of the scene scrolled, the frame moves its rows in the
+/// framebuffer, and in the window, and composes and presents only what is new
+/// ([`Scene::take_moved`]).
 pub struct Frames {
     surface: Surface,
     /// Where the frames are presented: the device context of the window,
@@ -75,6 +122,10 @@ pub struct Frames {
     /// gets it again.
     target: Option<WindowDc>,
     damage: Damage,
+    /// What the frame composes: `damage`, or less when rows moved.
+    stale: Damage,
+    /// The rows that moved in the last update of the scene.
+    moved: Moved,
     pacer: FramePacer,
     /// The scene changed, and it gives the areas when it is brought up to
     /// date: there has to be a frame, even if `damage` is empty.
@@ -108,6 +159,8 @@ impl Frames {
             surface: Surface::new(window.client_size()?)?,
             target: None,
             damage: Damage::new(),
+            stale: Damage::new(),
+            moved: Moved::default(),
             pacer: FramePacer::new(),
             changed: false,
             due: None,
@@ -347,6 +400,8 @@ impl Frames {
                 interval: interval(),
                 size: self.surface.size(),
                 rects: &[area],
+                composed: 0,
+                scrolled: 0,
                 compose: Duration::ZERO,
                 present,
             },
@@ -367,32 +422,44 @@ impl Frames {
             return Ok(());
         }
         let start = Instant::now();
-        self.update(window, scene, start);
+        let moved = self.update(window, scene, start, true);
         // The frame counts even if nothing changed: otherwise, output that
         // changes nothing on the screen, such as the same title again and
         // again, would bring the scene up to date each time that it wakes
         // the window up, without the interval in between.
         self.pacer.updated(start);
-        if self.damage.is_empty() {
+        if self.damage.is_empty() && !moved {
             return self.wait_for_scene(window);
         }
 
+        self.stale.clone_from(&self.damage);
+        if moved {
+            self.move_rows();
+        }
+        let everything = Rect::from_size(self.surface.size());
+        if self.stale.rects().contains(&everything) {
+            self.surface.straighten();
+        }
         let mut canvas = self.surface.canvas();
-        for &area in self.damage.rects() {
+        for &area in self.stale.rects() {
             scene.draw(&mut canvas.clipped(area));
         }
-        cover_frame(&mut canvas, window.frame_rows(), self.damage.rects());
+        cover_frame(&mut canvas, window.frame_rows(), self.stale.rects());
         let composed = Instant::now();
 
-        let presented = self.present(window);
+        let presented = self.present(window, moved);
         let present = composed.elapsed();
-        if presented.is_err() {
-            // Windows did not take the pixels, for example because the
-            // session is locked or disconnected: paint the whole window when
-            // it can.
-            self.target = None;
-            window.invalidate(None);
-        }
+        let scrolled = match presented {
+            Ok(scrolled) => scrolled,
+            Err(_) => {
+                // Windows did not take the pixels, for example because the
+                // session is locked or disconnected: paint the whole window
+                // when it can.
+                self.target = None;
+                window.invalidate(None);
+                Rect::EMPTY
+            }
+        };
 
         log(
             &mut self.trace,
@@ -403,6 +470,8 @@ impl Frames {
                 interval: interval(),
                 size: self.surface.size(),
                 rects: self.damage.rects(),
+                composed: pixels(self.stale.rects()),
+                scrolled: scrolled.area(),
                 compose: composed - start,
                 present,
             },
@@ -411,16 +480,58 @@ impl Frames {
         self.wait_for_scene(window)
     }
 
-    /// Copies the areas of `damage`, already composed, to `window`. With the
-    /// marks, it erases the ones of the frame before, and draws the ones of
-    /// this frame.
-    fn present(&mut self, window: &Window) -> Result<(), meiga_render::Error> {
+    /// Moves the rows of `moved` in the framebuffer, and adds to `stale` what
+    /// has to be drawn after that.
+    fn move_rows(&mut self) {
+        let Moved {
+            top,
+            height,
+            origins,
+            stale,
+            changes,
+            ..
+        } = &self.moved;
+        // The rows of a scene are inside it, and each one moves once. If they
+        // did not move, what changed is drawn where it is.
+        let left = if self.surface.move_rows(*top, *height, origins) {
+            stale
+        } else {
+            changes
+        };
+        for &area in left.rects() {
+            self.stale.add(area);
+        }
+    }
+
+    /// Copies the areas of `damage`, already composed, to `window`; if rows
+    /// moved, `moved`, it scrolls the window first, if it is worth it, and
+    /// adds to `damage` what is left to show. With the marks, it erases the
+    /// ones of the frame before, and draws the ones of this frame, and the
+    /// window does not scroll, because they would too. Returns the part of
+    /// the window that scrolled.
+    fn present(&mut self, window: &Window, moved: bool) -> Result<Rect, meiga_render::Error> {
         let target = match &mut self.target {
             Some(target) => target,
             none => none.insert(WindowDc::get(window.handle())?),
         };
         if let Some(marks) = &self.marks {
             erase(&self.surface, target, marks)?;
+        }
+        let mut scrolled = Rect::EMPTY;
+        if moved {
+            let mut left = &self.moved.changes;
+            if let (Some((area, by)), None) = (self.moved.scroll, &self.marks) {
+                if target.scroll(area, by) {
+                    scrolled = area;
+                    left = &self.moved.unscrolled;
+                } else {
+                    // Some of it may have scrolled.
+                    self.damage.add(area);
+                }
+            }
+            for &area in left.rects() {
+                self.damage.add(area);
+            }
         }
         let areas = self.damage.rects();
         self.surface.present(target, areas)?;
@@ -430,11 +541,15 @@ impl Frames {
             // If it fails, the frame is right, only without marks.
             let _ = self.surface.mark(target, marks, MARK_COLOR, MARK_THICKNESS);
         }
-        Ok(())
+        Ok(scrolled)
     }
 
     /// Brings `scene` up to date at `now`, and adds to `damage` the areas
     /// that changed in it.
+    ///
+    /// Returns whether rows of its text moved, `moved`, if the framebuffer
+    /// can move them, `can_move`: without that, or if something that changed
+    /// before is not drawn yet, what changed with them goes to `damage` too.
     ///
     /// First, if the table of grapheme clusters of the thread is full, it
     /// is emptied (ADR 0052): the scene makes again the cells that name
@@ -442,18 +557,33 @@ impl Frames {
     /// cluster did not get a number, and the next frame comes at once, to
     /// empty it; unless it was emptied in this one, so that the scene does
     /// not draw again and again if it shows more clusters than fit.
-    fn update(&mut self, window: &Window, scene: &mut dyn Scene, now: Instant) {
+    fn update(
+        &mut self,
+        window: &Window,
+        scene: &mut dyn Scene,
+        now: Instant,
+        can_move: bool,
+    ) -> bool {
         self.changed = false;
         let renewed = text::renew_clusters();
         let bounds = Rect::from_size(self.surface.size());
-        let damage = &mut self.damage;
-        let due = scene.update(window, now, &mut |area| {
+        let can_move = can_move && self.damage.is_empty();
+        let Self { damage, moved, .. } = self;
+        let mut add = |area: Rect| {
             let area = area.intersection(bounds);
             if !area.is_empty() {
                 damage.add(area);
             }
-        });
+        };
+        let due = scene.update(window, now, &mut add);
+        let moves = scene.take_moved(moved);
+        if moves && !can_move {
+            for &area in moved.changes.rects() {
+                add(area);
+            }
+        }
         self.due = due_after(due, now, renewed, text::clusters_full());
+        moves && can_move
     }
 
     /// While nothing is drawn, does what cannot wait in the scene, and keeps
@@ -488,7 +618,8 @@ impl Frames {
     /// presenting it.
     fn compose_all(&mut self, window: &Window, scene: &mut dyn Scene) -> Result<(), HandlerError> {
         let start = Instant::now();
-        self.update(window, scene, start);
+        self.update(window, scene, start, false);
+        self.surface.straighten();
         let size = self.surface.size();
         let mut canvas = self.surface.canvas();
         scene.draw(&mut canvas);
@@ -503,11 +634,18 @@ impl Frames {
                 interval: interval(),
                 size,
                 rects: &[Rect::from_size(size)],
+                composed: size.area(),
+                scrolled: 0,
                 compose,
                 present: Duration::ZERO,
             },
         )
     }
+}
+
+/// How many pixels `areas` have in all.
+fn pixels(areas: &[Rect]) -> u64 {
+    areas.iter().map(|area| area.area()).sum()
 }
 
 /// The interval between frames now, with the `max_fps` of the configuration
@@ -598,7 +736,181 @@ fn due_after(due: Option<Instant>, now: Instant, renewed: bool, full: bool) -> O
 
 #[cfg(test)]
 mod tests {
+    use std::sync::{Arc, Mutex};
+
+    use meiga_core::geometry::{GridSize, Point};
+    use meiga_core::shortcut::Shortcuts;
+    use meiga_core::term::{Scroll, Terminal};
+    use meiga_render::{Font, FontSystem};
+    use meiga_win::window::WindowOptions;
+
     use super::*;
+    use crate::session::{Shared, lock};
+    use crate::view::{FONT_FAMILIES, FontChoice, TabTerminal, TerminalView};
+
+    /// The terminal of a tab below a band of another colour, as the tabs
+    /// show it below their bar.
+    struct Below {
+        view: TerminalView,
+        band: i32,
+        /// How many times some rows moved.
+        moves: usize,
+    }
+
+    impl Scene for Below {
+        fn update(
+            &mut self,
+            window: &Window,
+            now: Instant,
+            damage: &mut dyn FnMut(Rect),
+        ) -> Option<Instant> {
+            let band = self.band;
+            self.view.update(window, now, Some(band), &mut |area| {
+                damage(match area {
+                    ALL => ALL,
+                    area => area.offset(Point::new(0, band)),
+                });
+            })
+        }
+
+        fn take_moved(&mut self, moved: &mut Moved) -> bool {
+            let has_moved = self.view.take_moved(moved);
+            self.moves += usize::from(has_moved);
+            has_moved
+        }
+
+        fn draw(&mut self, canvas: &mut Canvas<'_>) {
+            let whole = Rect::from_size(canvas.size());
+            let band = Rect {
+                bottom: self.band,
+                ..whole
+            };
+            canvas.fill(band, MARK_COLOR);
+            let mut below = canvas.region(Rect {
+                top: self.band,
+                ..whole
+            });
+            if !below.clip().is_empty() {
+                self.view.draw(&mut below);
+            }
+        }
+    }
+
+    /// Checks that `surface` has the pixels of `scene` drawn whole on a new
+    /// one.
+    fn check_pixels(surface: &mut Surface, scene: &mut dyn Scene, what: &str) {
+        let size = surface.size();
+        let mut whole = Surface::new(size).unwrap();
+        scene.draw(&mut whole.canvas());
+        let (canvas, wanted) = (surface.canvas(), whole.canvas());
+        for y in 0..size.height {
+            for x in 0..size.width {
+                assert_eq!(canvas.get(x, y), wanted.get(x, y), "({x}, {y}): {what}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_frame_that_moves_rows_has_the_pixels_of_drawing_everything() {
+        // A grid of 20 × 9 cells, with the margins and the strip of the scroll
+        // bar, below the band. The window stays hidden: what it shows is
+        // checked with a real one (`tools/check-scroll.ps1`).
+        let shared = Arc::new(Mutex::new(Shared::new(Terminal::new(GridSize::new(20, 9)))));
+        let fonts = FontSystem::new().unwrap();
+        let font = Font::new(&fonts, &FONT_FAMILIES, 12.0, 96).unwrap();
+        let cell = font.cell();
+        let client = Size::new(8 + 20 * cell.width + 12, 8 + 9 * cell.height + 8 + 5);
+        let terminal = TabTerminal {
+            shared: Arc::clone(&shared),
+            input: None,
+        };
+        let mut scene = Below {
+            view: TerminalView::new(
+                terminal,
+                fonts,
+                font,
+                FontChoice::default(),
+                96,
+                client,
+                Shortcuts::new(&[]),
+            ),
+            band: 13,
+            moves: 0,
+        };
+        let window = Window::create(&WindowOptions {
+            title: "meiga test",
+            title_bar: false,
+            placement: None,
+        })
+        .unwrap();
+        let mut frames = Frames::new(&window, &mut scene, None, false).unwrap();
+        let size = Size::new(client.width, client.height + 13);
+        frames.resized(&window, size, false, &mut scene).unwrap();
+
+        // Lines, some of them alike, with colours and wide characters, and
+        // what the programs of the whole screen use; always the same ones.
+        let outputs = [
+            "one\r\n",
+            "two\r\nthree\r\n",
+            "\x1b[31mred\x1b[m and \x1b[4;44mblue\x1b[m\r\n",
+            "中文 wide\r\n\r\n",
+            "a line that is longer than the grid\r\n",
+            "\x1b[2;7r\x1b[7Hregion\r\nof it\r\n",
+            "\x1b[r\x1b[9H",
+            "\x1b[3;5H\x1b[2M",
+            "\x1b[2;3H\x1b[L",
+            "\x1b[2S",
+            "\x1b[T",
+            "\x1b[4;9Hhere",
+            "\x1b[?25l",
+            "\x1b[?25h\x1b[2 q",
+            "\x1b[H1\x1b[K\r\n2\x1b[K\r\n3\x1b[K\r\n4\x1b[K\r\n5\x1b[K\r\n",
+            "\x1b[H2\x1b[K\r\n3\x1b[K\r\n4\x1b[K\r\n5\x1b[K\r\n6\x1b[K\r\n",
+            "\x1b[2J\x1b[H",
+        ];
+        let mut state = 0x9E37_79B9_7F4A_7C15_u64;
+        let mut below = |limit: usize| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 32) as usize % limit
+        };
+        for frame in 0..400 {
+            let mut what = format!("frame {frame}");
+            {
+                let mut shared = lock(&shared);
+                for _ in 0..below(3) {
+                    let output = outputs[below(outputs.len() + 6) % outputs.len()];
+                    what += &format!(" {output:?}");
+                    shared.terminal.feed(output.as_bytes());
+                }
+                match below(10) {
+                    0 => {
+                        shared.terminal.scroll(Scroll::Rows(below(7) as i32 - 3));
+                    }
+                    1 => {
+                        shared.terminal.scroll(Scroll::Bottom);
+                    }
+                    _ => {}
+                }
+            }
+            if below(12) == 0 {
+                // Something that changed before is not drawn yet.
+                frames.damage(Rect::new(20, 40, 90, 100));
+            }
+            frames.changed(&window, &mut scene).unwrap();
+            frames.timer(&window, &mut scene).unwrap();
+            check_pixels(&mut frames.surface, &mut scene, &what);
+        }
+        assert!(scene.moves > 60, "{}", scene.moves);
+        // Everything again leaves the rows in their order.
+        frames.damage(ALL);
+        frames.changed(&window, &mut scene).unwrap();
+        frames.timer(&window, &mut scene).unwrap();
+        check_pixels(&mut frames.surface, &mut scene, "everything");
+        frames.surface.straighten();
+        check_pixels(&mut frames.surface, &mut scene, "in order");
+    }
 
     #[test]
     fn a_table_of_clusters_that_fills_up_asks_for_the_next_frame_at_once() {

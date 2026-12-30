@@ -164,7 +164,7 @@ impl ScrollBar {
 
     /// Whether `at` is on the strip.
     pub fn contains(&self, at: Point) -> bool {
-        let strip = self.strip_rect();
+        let strip = self.strip();
         (strip.left..strip.right).contains(&at.x) && (strip.top..strip.bottom).contains(&at.y)
     }
 
@@ -201,7 +201,7 @@ impl ScrollBar {
     /// [`ScrollBar::update`] in the colours `ui`, inside the clip rectangle
     /// of `canvas`.
     pub fn draw(&self, canvas: &mut Canvas<'_>, background: Ground<'_>, ui: &Ui) {
-        let strip = self.strip_rect();
+        let strip = self.strip();
         if !strip.intersects(canvas.clip()) {
             return;
         }
@@ -297,7 +297,7 @@ impl ScrollBar {
     }
 
     /// The strip, in the window: the right side of its area.
-    fn strip_rect(&self) -> Rect {
+    pub fn strip(&self) -> Rect {
         let area = self.area;
         // The strip is a few dozen pixels.
         let left = area.right.saturating_sub(self.strip as i32).max(area.left);
@@ -336,7 +336,7 @@ impl ScrollBar {
             Look::Thin => self.thin,
             Look::Wide | Look::Dragged => self.wide,
         };
-        let left = self.strip_rect().left + (self.strip.saturating_sub(width) / 2) as i32;
+        let left = self.strip().left + (self.strip.saturating_sub(width) / 2) as i32;
         Rect::new(left, thumb.top, left + width as i32, thumb.bottom)
     }
 

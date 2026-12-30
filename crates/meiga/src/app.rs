@@ -14,7 +14,7 @@ use meiga_win::window::Window;
 
 use crate::bench::Bench;
 use crate::explorer;
-use crate::frames::{Frames, Scene};
+use crate::frames::{Frames, Moved, Scene};
 use crate::mouse::Response;
 use crate::options::{BenchMode, Options};
 use crate::saver::{Saver, SessionFile};
@@ -42,6 +42,13 @@ impl Scene for Content {
         match self {
             Content::Terminal(tabs) => tabs.update(window, now, damage),
             Content::Bench(_) => None,
+        }
+    }
+
+    fn take_moved(&mut self, moved: &mut Moved) -> bool {
+        match self {
+            Content::Terminal(tabs) => tabs.take_moved(moved),
+            Content::Bench(_) => false,
         }
     }
 
