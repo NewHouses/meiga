@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The profile of WPR for the profiles of meiga (subphase 9.1, ADR 0059), which
+  tools/perf/profile.ps1 records: the CPU samples, at 1 kHz, the context
+  switches and the threads made ready, all three with their stacks, and the
+  processes, the threads and the images, to name them. Nothing else: the
+  profiles CPU and GeneralProfile of WPR lost events on a runner of GitHub
+  Actions, with their buffers. To a file, with 128 buffers of 1 MB.
+-->
+<WindowsPerformanceRecorder Version="1.0" Author="meiga">
+  <Profiles>
+    <SystemCollector Id="SystemCollector_meiga" Name="NT Kernel Logger">
+      <BufferSize Value="1024" />
+      <Buffers Value="128" />
+    </SystemCollector>
+
+    <SystemProvider Id="SystemProvider_meiga">
+      <Keywords>
+        <Keyword Value="ProcessThread" />
+        <Keyword Value="Loader" />
+        <Keyword Value="SampledProfile" />
+        <Keyword Value="CSwitch" />
+        <Keyword Value="ReadyThread" />
+      </Keywords>
+      <Stacks>
+        <Stack Value="SampledProfile" />
+        <Stack Value="CSwitch" />
+        <Stack Value="ReadyThread" />
+      </Stacks>
+    </SystemProvider>
+
+    <Profile Id="meiga.Verbose.File" Name="meiga" Description="meiga: the CPU, the waits and the processes" LoggingMode="File" DetailLevel="Verbose">
+      <Collectors>
+        <SystemCollectorId Value="SystemCollector_meiga">
+          <SystemProviderId Value="SystemProvider_meiga" />
+        </SystemCollectorId>
+      </Collectors>
+    </Profile>
+  </Profiles>
+</WindowsPerformanceRecorder>

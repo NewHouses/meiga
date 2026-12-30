@@ -1,8 +1,8 @@
 # Código › medición (`tools/perf/`)
 
-> Estado: subfase 8.6. Na 8.6, [`measure-explorer.ps1`](#toolsperfmeasure-explorerps1) arranca meiga tamén con [`--draw-unseen`](meiga.md#cratesmeigasrcoptionsrs): desde entón, meiga non debuxa nada noutro escritorio virtual nin coa sesión bloqueada ou desconectada, que é cando mide con `-Away` ([ADR 0057](../adr/0057-a-robustez-do-contorno.md), decisión 2); os outros scripts non cambiaron. Na 8.4 e na 8.5 os scripts non cambiaron. Na 8.3, [`measure-frames.ps1`](#toolsperfmeasure-framesps1) ten un modo novo, `gradient`, tamén en `all`: o texto de `text` sobre o degradado de lousa, que abre meiga con `--bench gradient`, para medir o que custa mesturar o texto cunha cor distinta en cada fila de píxeles ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 4); fronte a `text`, un fotograma enteiro de texto custa un 31 % máis co degradado. Os outros scripts non cambiaron. Na 7.3, as dúas sesións de [`tools/perf/sessions/`](#toolsperfsessions) pasan á versión 2 de `session.toml` ([ADR 0051](../adr/0051-a-recuperacion-ante-erros.md), decisión 4), sen os puntos por polgada da xanela, `dpi`, así que meiga non a escala, e abre a mesma xanela ca na 7.2 (decisión 6); e as do *benchmark* do gardado da sesión, que vai co seu crate, gardan tamén os puntos por polgada da xanela e o persoal de Linux das tabs de Ubuntu. Os scripts non cambiaron. Na 7.2, meiga restaura ao arrancar a sesión do seu `LOCALAPPDATA` ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md)): `measure-startup.ps1` borra antes de cada arranque a sesión que gardou o anterior, para que todos empecen coma o primeiro, e, coa opción nova `-Session`, copia no seu sitio un `session.toml`, que meiga restaura en cada arranque, coma as dúas sesións novas de [`tools/perf/sessions/`](#toolsperfsessions), dunha tab e de trinta (decisión 10); `measure-explorer.ps1` borra tamén antes de cada arranque a sesión que gardou o anterior (decisión 11); e o comentario do `LOCALAPPDATA` propio de `measure-startup.ps1`, coma o de `run-scenario.ps1` ([Código › escenarios de carga](escenarios.md#run-scenariops1)), di que tamén evita que meiga restaure a sesión de quen mide. Os outros scripts non cambiaron. Na 7.1, `measure-startup.ps1` dálle a meiga tamén un `LOCALAPPDATA` propio, o mesmo en todos os arranques, para que garde alí a súa sesión, e non no `session.toml` de quen mide, e escriba alí os scripts da súa integración da shell, só no primeiro ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisión 13), e crea os dous cartafoles dentro do `try` que os borra; os outros scripts non cambiaron. Debaixo da táboa nómease tamén o *benchmark* novo do gardado da sesión, que vai co seu crate, coma o do escáner, e que non xulga o tempo. Da 6.1 á 6.5 os scripts non cambiaron. Na 5.7 chegou un script novo, `measure-explorer.ps1`, o kit da porta do explorador, que mide o panel do explorador de meiga da tecla ao fotograma, tamén polo 9P, e o que gasta meiga co panel quedo e despois de pechalo, coa sesión desconectada ou bloqueada; os outros scripts non cambiaron. Debaixo da táboa nómeanse tamén os *benchmarks* do filtro, da 5.3, e da busca, da 5.4, que faltaban, e os tres do explorador fallan desde a 5.7 cando pasan o seu orzamento, e os da listaxe e da busca tamén cando non atopan as súas entradas. Do M3 á 5.6 os scripts non cambiaron. Na 5.1 chegou un *benchmark* novo, o da lectura dos cartafoles, que mide código de `meiga-win`, e non un terminal: coma o do escáner, da 4.1, vai co seu crate, e nómease debaixo da táboa. No M3 os scripts non cambiaron, pero o que mide `measure-startup.ps1` xa non inclúe cargar o ConPTY nin crear a pseudoconsola e a shell, que fai o fío escritor da sesión ([ADR 0028](../adr/0028-as-sesions-fora-do-fio-da-xanela.md)). Na 2.9 e na 2.10 os scripts non cambiaron. No M2, `measure-startup.ps1` agarda 10 s máis a que remate meiga despois de pechar a súa xanela, porque meiga agarda antes de saír a que rematen as sesións das súas tabs; os outros scripts non cambiaron. Na 2.6, na 2.7 e na 2.8 os scripts non cambiaron. Na 2.5, `measure-startup.ps1` arranca meiga cun `APPDATA` baleiro, para que o `config.toml` de quen mide non cambie o resultado; os outros scripts non cambiaron. Na 1.10 os scripts non cambiaron: só chegou a ligazón ao ADR 0017.
+> Estado: subfase 9.1. Na 9.1 chegaron os tres arquivos dos perfís con WPR ([ADR 0059](../adr/0059-os-perfis.md)): [`profile.ps1`](#toolsperfprofileps1), que grava, nunha PowerShell 7.4 ou máis nova, elevada, e co perfil de WPR [`meiga.wprp`](#toolsperfmeigawprp), as mostras da CPU, os cambios de contexto e os fíos listos, coas súas pilas, mentres meiga, compilado co perfil `profiling` de Cargo, corre un escenario de carga da liña base nas súas tabs, ou arranca varias veces; e [`profile-report.ps1`](#toolsperfprofile-reportps1), que resume cada traza con xperf, sen elevación: a CPU do meiga gravado, a dos procesos de debaixo del, a do DWM e a da máquina enteira, a de meiga en modo usuario e en modo núcleo, por módulo e por función, exclusiva e inclusiva, as chamadas ao sistema que custan CPU e o que custa gravar as pilas. Os outros scripts non cambiaron. Na 8.7 os scripts non cambiaron. Na 8.6, [`measure-explorer.ps1`](#toolsperfmeasure-explorerps1) arranca meiga tamén con [`--draw-unseen`](meiga.md#cratesmeigasrcoptionsrs): desde entón, meiga non debuxa nada noutro escritorio virtual nin coa sesión bloqueada ou desconectada, que é cando mide con `-Away` ([ADR 0057](../adr/0057-a-robustez-do-contorno.md), decisión 2); os outros scripts non cambiaron. Na 8.4 e na 8.5 os scripts non cambiaron. Na 8.3, [`measure-frames.ps1`](#toolsperfmeasure-framesps1) ten un modo novo, `gradient`, tamén en `all`: o texto de `text` sobre o degradado de lousa, que abre meiga con `--bench gradient`, para medir o que custa mesturar o texto cunha cor distinta en cada fila de píxeles ([ADR 0054](../adr/0054-os-temas-e-a-aparencia.md), decisión 4); fronte a `text`, un fotograma enteiro de texto custa un 31 % máis co degradado. Os outros scripts non cambiaron. Na 7.3, as dúas sesións de [`tools/perf/sessions/`](#toolsperfsessions) pasan á versión 2 de `session.toml` ([ADR 0051](../adr/0051-a-recuperacion-ante-erros.md), decisión 4), sen os puntos por polgada da xanela, `dpi`, así que meiga non a escala, e abre a mesma xanela ca na 7.2 (decisión 6); e as do *benchmark* do gardado da sesión, que vai co seu crate, gardan tamén os puntos por polgada da xanela e o persoal de Linux das tabs de Ubuntu. Os scripts non cambiaron. Na 7.2, meiga restaura ao arrancar a sesión do seu `LOCALAPPDATA` ([ADR 0050](../adr/0050-a-restauracion-preguiceira.md)): `measure-startup.ps1` borra antes de cada arranque a sesión que gardou o anterior, para que todos empecen coma o primeiro, e, coa opción nova `-Session`, copia no seu sitio un `session.toml`, que meiga restaura en cada arranque, coma as dúas sesións novas de [`tools/perf/sessions/`](#toolsperfsessions), dunha tab e de trinta (decisión 10); `measure-explorer.ps1` borra tamén antes de cada arranque a sesión que gardou o anterior (decisión 11); e o comentario do `LOCALAPPDATA` propio de `measure-startup.ps1`, coma o de `run-scenario.ps1` ([Código › escenarios de carga](escenarios.md#run-scenariops1)), di que tamén evita que meiga restaure a sesión de quen mide. Os outros scripts non cambiaron. Na 7.1, `measure-startup.ps1` dálle a meiga tamén un `LOCALAPPDATA` propio, o mesmo en todos os arranques, para que garde alí a súa sesión, e non no `session.toml` de quen mide, e escriba alí os scripts da súa integración da shell, só no primeiro ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisión 13), e crea os dous cartafoles dentro do `try` que os borra; os outros scripts non cambiaron. Debaixo da táboa nómease tamén o *benchmark* novo do gardado da sesión, que vai co seu crate, coma o do escáner, e que non xulga o tempo. Da 6.1 á 6.5 os scripts non cambiaron. Na 5.7 chegou un script novo, `measure-explorer.ps1`, o kit da porta do explorador, que mide o panel do explorador de meiga da tecla ao fotograma, tamén polo 9P, e o que gasta meiga co panel quedo e despois de pechalo, coa sesión desconectada ou bloqueada; os outros scripts non cambiaron. Debaixo da táboa nómeanse tamén os *benchmarks* do filtro, da 5.3, e da busca, da 5.4, que faltaban, e os tres do explorador fallan desde a 5.7 cando pasan o seu orzamento, e os da listaxe e da busca tamén cando non atopan as súas entradas. Do M3 á 5.6 os scripts non cambiaron. Na 5.1 chegou un *benchmark* novo, o da lectura dos cartafoles, que mide código de `meiga-win`, e non un terminal: coma o do escáner, da 4.1, vai co seu crate, e nómease debaixo da táboa. No M3 os scripts non cambiaron, pero o que mide `measure-startup.ps1` xa non inclúe cargar o ConPTY nin crear a pseudoconsola e a shell, que fai o fío escritor da sesión ([ADR 0028](../adr/0028-as-sesions-fora-do-fio-da-xanela.md)). Na 2.9 e na 2.10 os scripts non cambiaron. No M2, `measure-startup.ps1` agarda 10 s máis a que remate meiga despois de pechar a súa xanela, porque meiga agarda antes de saír a que rematen as sesións das súas tabs; os outros scripts non cambiaron. Na 2.6, na 2.7 e na 2.8 os scripts non cambiaron. Na 2.5, `measure-startup.ps1` arranca meiga cun `APPDATA` baleiro, para que o `config.toml` de quen mide non cambie o resultado; os outros scripts non cambiaron. Na 1.10 os scripts non cambiaron: só chegou a ligazón ao ADR 0017.
 
-Ferramentas para medir canto consome un terminal, sempre da mesma maneira. Non forman parte do programa: serven para comparar meiga co Warp e co Windows Terminal e para comprobar en cada fase que cumpre os orzamentos de rendemento. Os conceptos que se miden (tempo de CPU, ciclos, cambios de contexto, memoria privada…) explícanse en [Tecnoloxías › Medición do rendemento](../tecnoloxias.md#19-medición-do-rendemento).
+Ferramentas para medir canto consome un terminal, sempre da mesma maneira. Non forman parte do programa: serven para comparar meiga co Warp e co Windows Terminal e para comprobar en cada fase que cumpre os orzamentos de rendemento; e, desde a subfase 9.1, os perfís, para ver en que gasta meiga a CPU. Os conceptos que se miden (tempo de CPU, ciclos, cambios de contexto, memoria privada…) explícanse en [Tecnoloxías › Medición do rendemento](../tecnoloxias.md#19-medición-do-rendemento), e os dos perfís, en [Tecnoloxías › Os perfís con WPR](../tecnoloxias.md#95-os-perfís-con-wpr).
 
 | Arquivo | Para que |
 |---|---|
@@ -13,8 +13,11 @@ Ferramentas para medir canto consome un terminal, sempre da mesma maneira. Non f
 | [`sessions/`](#toolsperfsessions) | As dúas sesións que restaura meiga en `measure-startup.ps1 -Session`: unha tab e trinta. |
 | [`measure-frames.ps1`](#toolsperfmeasure-framesps1) | Medir canto custan a meiga e ao sistema os fotogramas parciais, os completos, os completos de texto e os de texto sobre un degradado. |
 | [`measure-explorer.ps1`](#toolsperfmeasure-explorerps1) | Medir o panel do explorador de meiga da tecla ao fotograma, tamén polo 9P, e o que gasta meiga co panel quedo e despois de pechalo, fronte aos orzamentos do explorador, sen ninguén diante. |
+| [`profile.ps1`](#toolsperfprofileps1) | Gravar con WPR un perfil de meiga mentres corre un escenario de carga nas súas tabs, ou mentres arranca. |
+| [`profile-report.ps1`](#toolsperfprofile-reportps1) | Resumir os perfís con xperf: a CPU do meiga gravado, a dos procesos de debaixo del e a da máquina, e a de meiga, en modo usuario e en modo núcleo, por módulo e por función. |
+| [`meiga.wprp`](#toolsperfmeigawprp) | O perfil de WPR que usa `profile.ps1`: as mostras da CPU, os cambios de contexto e os fíos listos, coas súas pilas. |
 
-Os escenarios de carga (`scenarios/`) e os scripts que os usan (`run-scenario.ps1`, `gen-bigfile.ps1` e `test-scenarios.ps1`) explícanse en [Código › escenarios de carga](escenarios.md).
+Os escenarios de carga (`scenarios/`) e os scripts que os usan (`run-scenario.ps1`, `gen-bigfile.ps1` e `test-scenarios.ps1`) explícanse en [Código › escenarios de carga](escenarios.md). Desde a 9.1, [`profile.ps1`](#toolsperfprofileps1) córreos tamén, nas tabs de meiga, mentres grava un perfil.
 
 Os *benchmarks* de Rust, que miden partes do código de meiga e non un terminal, van cos seus crates: o do escáner, desde a 4.1, en [Código › meiga-core › `benches/scanner.rs`](meiga-core.md#cratesmeiga-corebenchesscannerrs); o da lectura dos cartafoles, desde a 5.1, en [Código › meiga-win › `benches/listing.rs`](meiga-win.md#cratesmeiga-winbencheslistingrs); o do filtro do explorador, desde a 5.3, en [Código › meiga-core › `benches/filter.rs`](meiga-core.md#cratesmeiga-corebenchesfilterrs); o da súa busca, desde a 5.4, en [Código › meiga-win › `benches/search.rs`](meiga-win.md#cratesmeiga-winbenchessearchrs); e o do gardado da sesión, desde a 7.1, en [Código › meiga-core › `benches/saved.rs`](meiga-core.md#cratesmeiga-corebenchessavedrs). Desde a 5.7, os tres do explorador saen co código 1, tamén na CI, cando pasan o orzamento da súa subfase; e os da listaxe e da busca, tamén cando non atopan as súas entradas, e xulgan tamén o 9P nunha máquina con WSL ([ADR 0043](../adr/0043-os-orzamentos-do-explorador.md), decisión 7). O da sesión, coma o do escáner, non xulga o tempo, sen orzamento ([ADR 0049](../adr/0049-o-gardado-da-sesion.md), decisión 14), pero sae co código 1 se o texto dunha sesión non se le coma esa sesión. [`measure-explorer.ps1`](#toolsperfmeasure-explorerps1) mide eses orzamentos no `meiga.exe` de verdade, da tecla ao fotograma.
 
@@ -3296,3 +3299,807 @@ exit 0
 Ao final, tamén despois dun erro: desarma `Guard`, pecha os meigas e borra o cartafol temporal e o do 9P; se non pode borrar este, téntao con `rm -rf` dentro da distribución. Despois garda o resumo. O código de saída é 1 se algunha parte non se mediu. O portapapeis xa o devolveu cada parte que pega.
 
 A CI non executa o script: necesita unha sesión sen ninguén diante, e os números dunha máquina compartida non dirían nada. Os *benchmarks* do explorador xulgan os mesmos orzamentos na CI, dentro do proceso; e [`check-powershell.ps1`](ferramentas.md#toolscheck-powershellps1) comproba que o script pide PowerShell 7.
+
+## `tools/perf/profile.ps1`
+
+Desde a subfase 9.1. Grava cun perfil de WPR, o *Windows Performance Recorder*, o que fai a CPU mentres meiga corre un escenario de carga nas súas tabs, ou mentres arranca: as mostras da CPU, os cambios de contexto e os fíos listos, coas súas pilas, e os procesos, os fíos e as imaxes, que lles dan nome ([ADR 0059](../adr/0059-os-perfis.md); [Tecnoloxías › Os perfís con WPR](../tecnoloxias.md#95-os-perfís-con-wpr)). Os outros scripts deste documento din canto gasta un terminal; un perfil di en que o gasta meiga, función a función. Grava co perfil de WPR de meiga, [`meiga.wprp`](#toolsperfmeigawprp), que vai ao lado do script, e deixa a traza para [`profile-report.ps1`](#toolsperfprofile-reportps1), que a resume, ou para WPA, que a abre enteira.
+
+Os escenarios son os da liña base da subfase 0.8, cos scripts de [`scenarios/`](escenarios.md), e o arranque ([ADR 0059](../adr/0059-os-perfis.md), decisión 3): meiga maximizado, con 5 tabs de PowerShell 7 sen os seus perfís, ou 6 co *spinner* de fondo, a primeira diante, e o escenario nelas.
+
+| Escenario | A primeira tab | As tabs de detrás | O que grava |
+|---|---|---|---|
+| `idle` | Nada. | 4, que non fan nada. | `-Seconds`, despois de `-Warmup`. |
+| `spinner` | O *spinner*, 10 veces por segundo ([`spinner.ps1`](escenarios.md#spinnerps1-e-spinnersh)). | 4, que non fan nada. | `-Seconds`, despois de `-Warmup`. |
+| `spinner-background` | Nada. | 5, cada unha co seu *spinner*. | `-Seconds`, despois de `-Warmup`. |
+| `ai-stream` | A IA que responde palabra a palabra ([`ai-stream.ps1`](escenarios.md#ai-streamps1-ai-streamsh-e-ai-streamtxt)). | 4, que non fan nada. | `-Seconds`, despois de `-Warmup`. |
+| `bigfile` | Imprime unha vez `.perf\bigfile.txt` ([`bigfile.ps1`](escenarios.md#bigfileps1-e-bigfilesh)). | 4, que non fan nada. | Desde que empeza a imprimir ata 1 s despois de rematar, `-Seconds` como moito. |
+| `startup` | Nada. | Ningunha. | `-Runs` arranques de meiga, cada un ata a súa xanela, e o seu peche. |
+
+Desde unha PowerShell 7.4 ou máis nova, elevada:
+
+```powershell
+.\tools\perf\profile.ps1 ai-stream                        # 5 s de quecemento e 20 s de perfil
+.\tools\perf\profile.ps1 startup -Runs 10                 # 10 arranques
+.\tools\perf\profile.ps1 spinner -Seconds 60 -Runs 10     # como na CI
+.\tools\perf\profile.ps1 idle -Label idle-antes           # outro nome, para comparalo despois
+```
+
+**O que necesita.** Unha PowerShell 7.4 ou máis nova, que arranca meiga maximizado, e elevada, aberta con «Executar como administrador»: WPR só grava así, porque a sesión do rexistrador do núcleo ve todos os procesos, e os *runners* de Windows de GitHub Actions corren así. Só pode haber unha gravación de cada vez: se WPR xa está a gravar, o script falla. Necesita tamén o `meiga.exe` con símbolos, que fai `cargo build --profile profiling`, e, para `bigfile`, `.perf\bigfile.txt`, que crea [`gen-bigfile.ps1`](escenarios.md#gen-bigfileps1): se falta algo, para antes de arrancar nada, e di como facelo. Co ConPTY de meiga ao lado do `meiga.exe`, coma na CI, que o copia alí con [`fetch-conpty.ps1`](ferramentas.md#toolsfetch-conptyps1), as consolas das tabs son `OpenConsole.exe`, coma no zip; sen el, meiga usa o de Windows, e son `conhost.exe`.
+
+**O que toca.** meiga corre cun `APPDATA` e un `LOCALAPPDATA` propios, no cartafol temporal, cun `config.toml` que escribe o script: a configuración, a sesión e os scripts da integración de quen grava non se tocan. Ao rematar, tamén despois dun erro ou de Ctrl+C, para a gravación se non rematou, pecha meiga coas súas tabs e borra eses cartafoles. A traza e o seu `.json` quedan en `.perf\profiles\`, fóra de Git, coma os resultados das medicións.
+
+Saída:
+
+```text
+meiga.exe (process …) runs ai-stream; recording in 5 s.
+Recorded ai-stream in … s: …\.perf\profiles\ai-stream.etl, … bytes.
+```
+
+En `startup` só sae a segunda liña, que di tamén cantos arranques gravou (`10 starts`, con `-Runs 10`); e en `bigfile`, en canto imprimiu o arquivo (`printed in … s`). Se WPR di ao parar que a traza perdeu eventos, o script avisa con esa liña: entón o perfil queda curto.
+
+| Parámetro | Por defecto | Que fai |
+|---|---|---|
+| `-Scenario` | — | `idle`, `spinner`, `spinner-background`, `ai-stream`, `bigfile` ou `startup`. É o primeiro parámetro, e o único obrigatorio. |
+| `-Path` | `target\profiling\meiga.exe` | O `meiga.exe` que grava. |
+| `-Seconds` | 20 | Canto dura a gravación despois do quecemento, de 1 a 600 s. En `bigfile`, o máximo; en `startup`, nada: grava os arranques. |
+| `-Warmup` | 5 | Os segundos entre que empeza o escenario e a gravación, de 0 a 600. En `startup`, ningún. |
+| `-Runs` | 5 | En `startup`, os arranques, de 1 a 50. |
+| `-Label` | o escenario | O nome dos arquivos. Só letras, números, `_`, `.` e `-`, coma en [`measure.ps1`](#toolsperfmeasureps1). |
+| `-OutDir` | `.perf\profiles\` | O cartafol dos arquivos. |
+| `-DrawUnseen` | — | Arranca meiga con [`--draw-unseen`](meiga.md#cratesmeigasrcoptionsrs), que debuxa tamén coa sesión bloqueada ou desconectada, desde a 8.6. |
+| `-TimeoutSeconds` | 60 | Canto agarda, de 1 a 600 s, pola xanela de meiga, polo escenario nas súas tabs e, en `startup`, polo fin de cada arranque. |
+
+Garda en `-OutDir` dous arquivos: `<label>.etl`, a traza, e `<label>.json`, o que gravou, que le `profile-report.ps1`:
+
+| Campo do `.json` | Que é |
+|---|---|
+| `scenario` e `label` | O escenario e o nome dos arquivos. |
+| `meiga` | A ruta do `meiga.exe` que gravou: `profile-report.ps1` busca no seu cartafol `meiga.pdb`. |
+| `pids` | Os procesos de meiga, cos que `profile-report.ps1` o atopa na traza: un, ou en `startup`, un por arranque. |
+| `below` | Os procesos de debaixo de meiga, co seu PID (`pid`) e o seu nome (`name`), que o script lista ao parar a gravación, mentres meiga aínda corre: as consolas das súas tabs, os seus programas e o que lanzasen. En `startup`, nada: `profile-report.ps1` atópaos na traza. |
+| `tabs` | As tabs: 5; en `spinner-background`, 6, a primeira e as cinco do *spinner*; e en `startup`, 1. |
+| `warmup_s` | O quecemento, `-Warmup`; en `startup`, 0, porque grava desde o primeiro arranque. |
+| `seconds` | Os segundos gravados, desde que WPR empezou a gravar ata que o script lle pediu que parase, con tres decimais. |
+| `started` | Cando empezou a gravación, en UTC, no formato ISO 8601. |
+| `note` | En `bigfile`, en canto imprimiu o arquivo, ou que non o imprimiu en `-Seconds`; en `startup`, cantos arranques; nos outros, nada. |
+| `dropped` | A liña coa que WPR dixo que a traza perdeu eventos, ou nada. |
+| `draw_unseen` | Se meiga arrancou con `--draw-unseen`. |
+| `processors` e `windows` | Os procesadores lóxicos e a versión de Windows. |
+
+Explicación por partes:
+
+```powershell
+$root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
+if (-not $Path) {
+    $Path = Join-Path $root 'target\profiling\meiga.exe'
+}
+$Path = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
+if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+    throw "$Path does not exist. Build it with: cargo build --profile profiling"
+}
+…
+$etl = Join-Path $OutDir "$Label.etl"
+$wprp = Join-Path $PSScriptRoot 'meiga.wprp'
+$wpr = Join-Path $env:SystemRoot 'System32\wpr.exe'
+$bigfile = Join-Path $root '.perf\bigfile.txt'
+if ($Scenario -eq 'bigfile' -and -not (Test-Path -LiteralPath $bigfile -PathType Leaf)) {
+    throw "$bigfile does not exist. Create it with: pwsh -File $(Join-Path $PSScriptRoot 'gen-bigfile.ps1')"
+}
+$principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
+if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    throw 'WPR records only from an elevated PowerShell: run this one as administrator.'
+}
+# Since .NET 8, ProcessStartInfo passes the window style to a process that it
+# starts without the shell, as run-scenario.ps1 says.
+if ([Environment]::Version.Major -lt 8) {
+    throw 'profile.ps1 needs PowerShell 7.4 or later, which runs on .NET 8, to start meiga maximized.'
+}
+```
+
+- O script empeza coma [`measure.ps1`](#toolsperfmeasureps1): a axuda, os parámetros, coa súa validación, e a comprobación da versión de PowerShell. Os valores por defecto van despois dela, e as rutas resólvense contra o cartafol actual de PowerShell; `-OutDir` créase se non existe.
+- **O `meiga.exe` con símbolos**, por defecto o do perfil `profiling` de Cargo: o de *release*, coa mesma optimización, e cos nomes das funcións e os números de liña nun `meiga.pdb` ao seu lado (`debug = "limited"`; ver [Código › configuración do workspace](workspace.md#cargotoml-raíz)). Ao contrario ca [`measure-explorer.ps1`](#toolsperfmeasure-explorerps1), non o compila: di como.
+- **`wpr.exe`**, o de `System32`, que trae Windows desde Windows 10, pola súa ruta enteira; e o perfil, `meiga.wprp`, ao lado do script.
+- **O arquivo de `bigfile`**: ao contrario ca [`run-scenario.ps1`](escenarios.md#run-scenariops1), non o crea: di como.
+- **A elevación.** `IsInRole` mira se o *token* do proceso ten o grupo dos administradores. Co control de contas de usuario (UAC), os programas dun administrador corren cun *token* filtrado, no que ese grupo non conta, salvo os que abre con «Executar como administrador». O script mírao antes de arrancar nada, e sen elevación para coa mensaxe que di que facer.
+- **.NET 8**, coma di o comentario: sen o Explorador, `ProcessStartInfo` só lle pasa o estilo da xanela, maximizada, ao proceso que arranca desde .NET 8, o de PowerShell 7.4, coma en `run-scenario.ps1 -Maximized` ([Código › escenarios › Con `-Start`](escenarios.md#con--start)). Cunha PowerShell 7 máis vella, o script para tamén antes de arrancar nada, e di que versión precisa.
+
+```powershell
+# The programs of the tabs: the PowerShell 7 that runs this script, without
+# its profile, doing nothing or running a scenario.
+$pwsh = (Get-Process -Id $PID).Path
+$scenarios = Join-Path $PSScriptRoot 'scenarios'
+function Get-Program([string]$Script) {
+    $program = @($pwsh, '-NoLogo', '-NoProfile')
+    if ($Script) {
+        $program += '-File', (Join-Path $scenarios $Script)
+    }
+    , $program
+}
+# What the first tab runs; the default profile, what the tabs of the group
+# run; and how many tabs the group has.
+$first, $default, $group = switch ($Scenario) {
+    'idle' { (Get-Program), (Get-Program), 4 }
+    'spinner' { (Get-Program 'spinner.ps1'), (Get-Program), 4 }
+    'spinner-background' { (Get-Program), (Get-Program 'spinner.ps1'), 5 }
+    'ai-stream' { (Get-Program 'ai-stream.ps1'), (Get-Program), 4 }
+    'bigfile' { (Get-Program 'bigfile.ps1'), (Get-Program), 4 }
+    'startup' { (Get-Program), (Get-Program), 0 }
+}
+# How many copies of a scenario say that they started.
+$expected = switch ($Scenario) {
+    'spinner-background' { 5 }
+    { $_ -in 'spinner', 'ai-stream', 'bigfile' } { 1 }
+    default { 0 }
+}
+```
+
+- **O programa das tabs**, coma di o comentario: a PowerShell 7 que corre o script, pola ruta do seu proceso (`$PID`), e non a que atope meiga; sen os perfís de quen grava (`-NoProfile`) nin a mensaxe do seu arranque (`-NoLogo`). Sen `-File`, a tab agarda no seu *prompt*, sen facer nada, coa integración de meiga, coma unha tab de verdade: meiga cárgaa nas PowerShell sen máis argumentos ca `-NoLogo` e `-NoProfile` ([ADR 0033](../adr/0033-a-integracion-de-powershell.md)). Cun escenario, `-File` corre o seu script, sen a integración.
+- `, $program`: a coma devolve a lista coma un só obxecto, sen que PowerShell a desfaga nos seus elementos.
+- **O que corre cada tab**: a primeira, `$first`, vai na liña de comandos de meiga; as do grupo, que son `$group`, corren o perfil por defecto, `$default`. En `spinner-background`, a primeira non fai nada, e as cinco do grupo, detrás dela, corren o *spinner*; en `startup`, só hai unha tab.
+- **`$expected`**, coma di o comentario: as copias do escenario que teñen que dicir que empezaron, cos seus arquivos `started-…` ([Código › escenarios › Como se coordinan](escenarios.md#como-se-coordinan)): as cinco do *spinner* de fondo, a da primeira tab, ou ningunha, en `idle` e en `startup`.
+
+```powershell
+$work = Join-Path ([IO.Path]::GetTempPath()) "meiga-profile-$PID"
+$appdata = Join-Path $work 'appdata'
+$localappdata = Join-Path $work 'local'
+$run = Join-Path $work 'run'
+$null = New-Item -ItemType Directory -Force -Path (Join-Path $appdata 'meiga'), $localappdata, $run
+$null = New-Item -ItemType File -Path (Join-Path $run 'controller')
+# The default profile, with the command line that ProcessStartInfo would
+# give, and without saving the session. A basic string of TOML, with its
+# escapes: a literal one cannot hold an apostrophe of a path, and meiga
+# ignores a config.toml that is not valid.
+$line = ($default | ForEach-Object { if ($_ -match '\s') { "`"$_`"" } else { $_ } }) -join ' '
+$toml = $line.Replace('\', '\\').Replace('"', '\"')
+[IO.File]::WriteAllText((Join-Path $appdata 'meiga\config.toml'), @"
+session = false
+default_profile = "Profile"
+
+[[profiles]]
+name = "Profile"
+command = "$toml"
+"@, [Text.UTF8Encoding]::new($false))
+```
+
+- **Un cartafol propio**, no cartafol temporal, co número do proceso (`$PID`): o `APPDATA` e o `LOCALAPPDATA` de meiga, coma en [`measure-startup.ps1`](#toolsperfmeasure-startupps1), e o dos escenarios, que meiga lles pasa ás súas tabs, en vez de `.perf\run\`. O cartafol `meiga` do `APPDATA` créase co seu pai, para o `config.toml`.
+- **`controller`**: con el, os escenarios din que empezaron, e rematan cando aparece `stop` ([Código › escenarios › Como se coordinan](escenarios.md#como-se-coordinan)).
+- **O `config.toml`**: ao contrario ca `measure-startup.ps1`, que arranca meiga sen ningún, este fai un perfil, `Profile`, o perfil por defecto (`default_profile`), cuxa liña de comandos (`command`) é o programa das tabs do grupo: as tabs que abre `--group` corren o perfil por defecto ([Código › meiga › Os grupos da liña de comandos](meiga.md#os-grupos-da-liña-de-comandos-open_groups)). E `session = false`: meiga nin restaura nin garda a súa sesión, así que cada arranque de `startup` empeza coma o primeiro ([Código › meiga-core › `config.rs`](meiga-core.md#cratesmeiga-coresrcconfigrs)).
+- **`$line`**, coma di o comentario: os argumentos xuntos, coas comiñas dobres arredor dos que teñen espazos, coma a ruta de `pwsh.exe` en `C:\Program Files\PowerShell\7`, coma os xuntaría `ProcessStartInfo`.
+- **`$toml`**, coma di tamén: a liña nun texto básico de TOML, entre comiñas dobres, cos seus escapes: cada barra invertida, dobrada (`\\`), e cada comiña dobre, cunha barra diante (`\"`); primeiro as barras, para non dobrar as que levan diante as comiñas. Un texto literal, entre comiñas simples, levaría as rutas tal cal, pero non podería levar o apóstrofo dunha ruta, coma o dun nome de usuario; e meiga ignoraría un `config.toml` que non fose válido, e seguiría cos seus valores por defecto, sen o perfil nin `session = false`. O arquivo vai en UTF-8 sen BOM.
+
+```powershell
+function Start-Meiga {
+    $info = [Diagnostics.ProcessStartInfo]::new($Path)
+    $info.UseShellExecute = $false
+    $info.WindowStyle = [Diagnostics.ProcessWindowStyle]::Maximized
+    $info.Environment['APPDATA'] = $appdata
+    $info.Environment['LOCALAPPDATA'] = $localappdata
+    $info.Environment['MEIGA_PERF_RUN'] = $run
+    if ($DrawUnseen) {
+        $info.ArgumentList.Add('--draw-unseen')
+    }
+    if ($group -gt 0) {
+        foreach ($argument in '--group', 'profile', 'blue', "$group") {
+            $info.ArgumentList.Add($argument)
+        }
+    }
+    $info.ArgumentList.Add('--')
+    foreach ($argument in $first) {
+        $info.ArgumentList.Add($argument)
+    }
+    $process = [Diagnostics.Process]::Start($info)
+    $opened = $false
+    try {
+        $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
+        while ($true) {
+            $process.Refresh()
+            if ($process.MainWindowHandle -ne [IntPtr]::Zero) { break }
+            if ($process.HasExited) { throw "meiga.exe ended with exit code $($process.ExitCode) before it opened its window." }
+            if ([DateTime]::UtcNow -gt $deadline) { throw "meiga.exe did not open its window within $TimeoutSeconds s." }
+            Start-Sleep -Milliseconds 20
+        }
+        $opened = $true
+    }
+    finally {
+        # Without its window, nothing else would end it. In finally, and not
+        # in catch, which Ctrl+C skips.
+        if (-not $opened) {
+            Stop-Meiga $process
+            $process.Dispose()
+        }
+    }
+    $process
+}
+```
+
+- **Maximizado**, coma se mediu cada terminal na liña base, e coma `run-scenario.ps1 -Maximized`: sen o Explorador (`UseShellExecute = $false`), `WindowStyle` só chega a meiga desde .NET 8, que o script pide ao principio.
+- **O contorno**: o `APPDATA` e o `LOCALAPPDATA` propios, e `MEIGA_PERF_RUN`, o cartafol dos escenarios, que herdan os programas das súas tabs: alí atopan `controller`.
+- **A liña de comandos**: `--draw-unseen`, con `-DrawUnseen`; `--group profile blue <N>`, as tabs de detrás, despois da primeira, nun grupo azul chamado `profile` ([`options.rs`](meiga.md#cratesmeigasrcoptionsrs)); e `--`, que remata as opcións de meiga: o que vai despois, o programa da primeira tab e os seus argumentos, coma `-NoLogo`, é para ese programa. `ArgumentList` ponlle a cada argumento as comiñas que precise, coma en `run-scenario.ps1`.
+- **A xanela**: agarda a que meiga teña a súa xanela principal, a que atopa .NET (`MainWindowHandle`), e mírao cada 20 ms, despois de `Refresh`, que le outra vez o proceso, ata `-TimeoutSeconds`; e para se meiga remata antes. Ao contrario ca `measure-startup.ps1`, que agarda con `WaitForInputIdle` a que estea pintada, eiquí só fai falta saber que xa está.
+- **Sen xanela**, coma di o comentario do `finally`: se meiga remata antes de abrila, ou non a abre a tempo, ou se Ctrl+C para o script mentres agarda, `Stop-Meiga` remátao coa súa árbore, se aínda corre, e o erro segue o seu camiño. `$opened` só é certo cando apareceu a xanela. Vai nun `finally`, e non nun `catch`: cando Ctrl+C para o script, PowerShell non corre os `catch`, só os `finally`. Ninguén máis o remataría: `Start-Meiga` aínda non o devolveu, así que o `finally` do script non o coñece.
+
+```powershell
+# Ends meiga with the programs of its tabs and their consoles: with several
+# tabs, its window would ask before it closes.
+function Stop-Meiga($Process) {
+    if ($Process -and -not $Process.HasExited) {
+        try { $Process.Kill($true) } catch { Write-Host "Could not end meiga.exe: $($_.Exception.Message)" }
+        $null = $Process.WaitForExit(10000)
+    }
+}
+
+function Invoke-Wpr([string[]]$Arguments) {
+    $output = & $wpr @Arguments 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        throw "wpr $($Arguments -join ' ') ended with exit code ${LASTEXITCODE}: $(($output | Out-String).Trim())"
+    }
+    # WPR says it when the trace lost events: then the profile falls short.
+    foreach ($line in $output) {
+        if ("$line" -match '(?i)dropped \d+ events') {
+            Write-Warning ("$line".Trim())
+            $script:dropped = "$line".Trim()
+        }
+    }
+}
+```
+
+- **`Stop-Meiga`** remata con `Kill($true)` a árbore enteira do proceso: meiga, as consolas das súas tabs e os seus programas. Coma di o comentario, pechar a xanela non abondaría: con varias tabs, preguntaría antes. Despois agarda ata 10 s a que remate.
+- **`Invoke-Wpr`** corre `wpr.exe` cos seus argumentos, e garda tamén os seus erros (`2>&1`): se remata con outro código ca 0, coma cando xa hai outra gravación, o script para co que dixo.
+- **Os eventos perdidos**, coma di o comentario: se os búferes non dan abasto, a sesión perde eventos, e WPR dío ao parar, nunha liña con `dropped … events`. O script avisa con ela (`Write-Warning`) e gárdaa en `$dropped`, para o `.json`; `$script:`, porque a asigna dentro dunha función.
+
+```powershell
+# The processes below meiga, while it runs: the consoles of its tabs, their
+# programs and what they started. Each one has to have started after its
+# parent, as Kill(entireProcessTree) checks: a process keeps the PID of its
+# parent after the parent ends, and another process can take that PID.
+function Get-Below([int]$Root) {
+    $all = @(Get-CimInstance -ClassName Win32_Process -Property ProcessId, ParentProcessId, CreationDate, Name)
+    $created = @{}
+    foreach ($process in $all) {
+        $created[[int]$process.ProcessId] = $process.CreationDate
+    }
+    $known = [Collections.Generic.HashSet[int]]::new()
+    $null = $known.Add($Root)
+    $below = [Collections.Generic.List[object]]::new()
+    do {
+        $more = @($all | Where-Object {
+                $known.Contains([int]$_.ParentProcessId) -and -not $known.Contains([int]$_.ProcessId) -and
+                $_.CreationDate -ge $created[[int]$_.ParentProcessId]
+            })
+        foreach ($process in $more) {
+            $null = $known.Add([int]$process.ProcessId)
+            $below.Add([ordered]@{ pid = [int]$process.ProcessId; name = $process.Name })
+        }
+    } while ($more.Count -gt 0)
+    , $below.ToArray()
+}
+```
+
+- **`Get-Below`**, coma di o comentario: os procesos de debaixo de meiga, para o campo `below` do `.json`, cos que [`profile-report.ps1`](#toolsperfprofile-reportps1) os conta á parte. Le dunha vez todos os procesos con CIM (`Win32_Process`), co PID de cada un, o do seu pai e cando se creou; e despois colle os fillos de meiga, os fillos deses, e así ata que non aparece ningún novo.
+- **Cada un, creado despois do seu pai**, coma comproba .NET en `Kill(entireProcessTree)`: un proceso garda o PID do seu pai despois de que o pai remate, e Windows pode darlle ese PID a outro, quizais un de meiga; sen a comprobación, un proceso vello, coma `winlogon.exe`, cuxo pai rematou hai tempo, e o que colgase del, entrarían na lista. Nun *runner*, `winlogon.exe` e `csrss.exe` teñen un pai que xa rematou, cun PID do mesmo rango cós das consolas de meiga.
+- Devolve a lista coma un só obxecto (`, `), tamén baleira ou cun elemento, para que PowerShell non a desfaga.
+
+```powershell
+try {
+    if ($Scenario -ne 'startup') {
+        $meiga = Start-Meiga
+        $pids.Add($meiga.Id)
+        $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
+        while (@(Get-ChildItem -LiteralPath $run -Filter 'started-*').Count -lt $expected) {
+            if ($meiga.HasExited) { throw "meiga.exe ended with exit code $($meiga.ExitCode) before the scenario started." }
+            if ([DateTime]::UtcNow -gt $deadline) { throw "The scenario did not start in its $expected tab(s) within $TimeoutSeconds s." }
+            Start-Sleep -Milliseconds 100
+        }
+        Write-Host "meiga.exe (process $($meiga.Id)) runs $Scenario; recording in $Warmup s."
+        Start-Sleep -Seconds $Warmup
+    }
+
+    Invoke-Wpr '-start', "$wprp!meiga", '-filemode'
+    $recording = $true
+    $started = Get-Date
+```
+
+- Salvo en `startup`: arranca meiga, agarda a que as copias do escenario digan que empezaron, e despois o quecemento, coma en `run-scenario.ps1`: o arranque de meiga, o das súas tabs e o do escenario quedan fóra da gravación.
+- **`wpr -start <meiga.wprp>!meiga -filemode`**: o perfil `meiga` do arquivo `meiga.wprp`, a un arquivo: WPR leva os eventos a el mentres grava. Sen `-filemode`, gardaríaos na memoria, nun búfer circular que só conserva os últimos.
+
+```powershell
+    switch ($Scenario) {
+        'bigfile' {
+            # The scenario prints the file once go-1 appears, and writes how
+            # long it took into finished-1, 1 s after it.
+            $null = New-Item -ItemType File -Path (Join-Path $run 'go-1')
+            $deadline = [DateTime]::UtcNow.AddSeconds($Seconds)
+            $finished = Join-Path $run 'finished-1'
+            while (-not (Test-Path -LiteralPath $finished) -and [DateTime]::UtcNow -lt $deadline) {
+                Start-Sleep -Milliseconds 100
+            }
+            $note = if (Test-Path -LiteralPath $finished) {
+                "printed in $((Get-Content -LiteralPath $finished -Raw).Trim()) s"
+            } else {
+                "not printed within $Seconds s"
+            }
+        }
+        'startup' {
+            for ($i = 1; $i -le $Runs; $i++) {
+                # In $current, so that the finally below also ends it.
+                $current = Start-Meiga
+                $pids.Add($current.Id)
+                # Its first frame, a moment after the window.
+                Start-Sleep -Milliseconds 500
+                $null = $current.CloseMainWindow()
+                if (-not $current.WaitForExit($TimeoutSeconds * 1000)) {
+                    throw "meiga.exe was still running $TimeoutSeconds s after its window closed, in the start $i."
+                }
+                $current.Dispose()
+                $current = $null
+            }
+            $note = "$Runs starts"
+        }
+        default {
+            Start-Sleep -Seconds $Seconds
+        }
+    }
+    $stopped = Get-Date
+    Invoke-Wpr '-stop', $etl
+    $recording = $false
+    if ($meiga) {
+        $below = Get-Below $meiga.Id
+    }
+}
+```
+
+- **`bigfile`**, coma di o comentario, e coma `run-scenario.ps1` cos arquivos de `measure.ps1` (`-StartedFile go-1 -StopFile finished-1`; ver [Código › escenarios › `bigfile.ps1`](escenarios.md#bigfileps1-e-bigfilesh)): o escenario imprime o arquivo en canto aparece `go-1`, e 1 s despois escribe en `finished-1` os segundos que levou, que o script mira cada 0,1 s. A gravación leva a impresión e ese segundo, e `-Seconds` como moito; a nota di en canto imprimiu o arquivo, ou que non o imprimiu.
+- **`startup`**: `-Runs` veces, un meiga cunha tab, sen grupo, ata a súa xanela, e medio segundo máis, coma di o comentario, para o seu primeiro fotograma; despois péchao coma o seu botón (`CloseMainWindow`), e unha tab sen ningunha orde en marcha non pregunta. Se non remata en `-TimeoutSeconds`, o script para, e o `finally` remátao. Cada meiga vai en `$current`, coma di o outro comentario, ata que remata: así o `finally` remata tamén o que estea aberto cando chega un erro ou Ctrl+C. A gravación leva os arranques, cada un desde que se crea o seu proceso ata que remata, e o tempo entre eles.
+- **Os outros escenarios**: dorme `-Seconds`, mentres o escenario corre nas tabs.
+- **`wpr -stop`** para a gravación e escribe a traza en `<label>.etl`. `$stopped` vai antes: os segundos do `.json` non inclúen o que tarda WPR en parar.
+- **Os procesos de debaixo de meiga**, con `Get-Below`, despois de parar a gravación, para que a consulta non conte nela, e mentres meiga e as súas tabs aínda corren. En `startup`, non: cada meiga xa rematou, e `profile-report.ps1` atopa os seus procesos na traza, que ten cando empezou cada un.
+
+```powershell
+finally {
+    if ($recording) {
+        & $wpr -cancel 2>&1 | Out-Null
+    }
+    $null = New-Item -ItemType File -Force -Path (Join-Path $run 'stop')
+    $deadline = [DateTime]::UtcNow.AddSeconds(5)
+    while (@(Get-ChildItem -LiteralPath $run -Filter 'started-*').Count -gt 0 -and [DateTime]::UtcNow -lt $deadline) {
+        Start-Sleep -Milliseconds 250
+    }
+    foreach ($process in $meiga, $current) {
+        Stop-Meiga $process
+        if ($process) { $process.Dispose() }
+    }
+    Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+}
+```
+
+- Tamén despois dun erro ou de Ctrl+C. Se WPR aínda grava, `wpr -cancel` para a gravación sen escribir nada: se non, a sesión do rexistrador do núcleo seguiría gravando despois do script, e a seguinte gravación fallaría.
+- `stop` remata os escenarios, que o miran como moito unha vez por segundo, e o script agarda ata 5 s a que borren os seus `started-…`. Despois remata meiga coas súas tabs, o dos escenarios ou o arranque que estea aberto, e borra o cartafol propio, co `APPDATA`, o `LOCALAPPDATA` e o cartafol dos escenarios.
+
+```powershell
+$record = [ordered]@{
+    scenario = $Scenario
+    label = $Label
+    meiga = $Path
+    pids = @($pids)
+    # Without it, as in startup, profile-report.ps1 finds them in the trace.
+    below = $below
+    tabs = 1 + $group
+    # The start-ups record from the first one, without a warm-up.
+    warmup_s = if ($Scenario -eq 'startup') { 0 } else { $Warmup }
+    seconds = [Math]::Round(($stopped - $started).TotalSeconds, 3)
+    started = $started.ToUniversalTime().ToString('o')
+    note = $note
+    dropped = $dropped
+    draw_unseen = [bool]$DrawUnseen
+    processors = [Environment]::ProcessorCount
+    windows = [Environment]::OSVersion.Version.ToString()
+}
+$json = Join-Path $OutDir "$Label.json"
+[IO.File]::WriteAllText($json, ($record | ConvertTo-Json -Depth 4), [Text.UTF8Encoding]::new($false))
+```
+
+O `.json`, cos campos da táboa de enriba, na súa orde (`[ordered]`), en UTF-8 sen BOM; `below`, coma di o primeiro comentario, sen nada en `startup`; e o quecemento, coma di o outro, 0 s en `startup`, que é o que di despois a cabeceira do informe. `-Depth 4`, para que `ConvertTo-Json` escriba enteiros os procesos de `below`, que van un nivel máis dentro ca os outros campos. Só se escribe se a gravación rematou: un erro para o script antes, despois do `finally`. A última liña da consola di a traza e o seu tamaño.
+
+A CI córreo no job [`profiles`](github.md#job-profiles), só cando se lanza a man, cos seis escenarios, con `-Seconds 60 -Runs 10`: 60 s de cada un, coma cada medición da liña base, e 10 arranques. Na sonda da subfase, nun *runner* con 4 procesadores lóxicos, gravar os seis levou 4 min 54 s, e as trazas mediron de 24 a 114 MB, sen ningún evento perdido. E [`check-powershell.ps1`](ferramentas.md#toolscheck-powershellps1) comproba que o script pide PowerShell 7, co escenario que esixe, `idle`.
+
+## `tools/perf/profile-report.ps1`
+
+Desde a subfase 9.1. Resume as trazas que gravou [`profile.ps1`](#toolsperfprofileps1) con xperf, do *Windows Performance Toolkit*, sen elevación e sen meiga ([ADR 0059](../adr/0059-os-perfis.md), decisión 4): para cada `.etl`, co `.json` que deixou `profile.ps1` ao seu lado, escribe tamén ao seu lado `<label>-report.md`, o informe, e `<label>-functions.csv`, as funcións. Nomea as funcións de meiga co seu `meiga.pdb`, o do `meiga.exe` que di o `.json`, e as de Windows cos símbolos de Microsoft, que descarga do seu servidor de símbolos e garda en `.perf\symbols\`: uns 1 GB a primeira vez; despois xa os ten ([Tecnoloxías › Os perfís con WPR](../tecnoloxias.md#95-os-perfís-con-wpr)).
+
+```powershell
+.\tools\perf\profile-report.ps1                                        # todas as trazas de .perf\profiles
+.\tools\perf\profile-report.ps1 .perf\profiles\ai-stream.etl -Top 40   # unha, con 40 filas en cada táboa
+```
+
+O *Windows Performance Toolkit* é unha parte do Windows SDK, que se escolle ao instalalo, e pon `xperf.exe` en `C:\Program Files (x86)\Windows Kits\10\Windows Performance Toolkit\`, onde o busca o script: sen el, para, e di que o instale. Os *runners* de Windows de GitHub tráeno. As trazas do artefacto da CI levan no seu `.json` a ruta do `meiga.exe` no *runner*: para elas, `-Pdb` di onde quedou o `meiga.pdb` do artefacto.
+
+Saída, dúas liñas por traza:
+
+```text
+Reading ai-stream.etl...
+ai-stream            meiga        … ms,     … % in kernel mode; …\.perf\profiles\ai-stream-report.md
+```
+
+| Parámetro | Por defecto | Que fai |
+|---|---|---|
+| `-Path` | `.perf\profiles\` | Unha traza, ou un cartafol, do que resume todas as trazas, pola orde do nome. É o primeiro parámetro. |
+| `-Pdb` | o cartafol do `meiga.exe` de cada traza | O cartafol de `meiga.pdb`. Sen `-Pdb` nin `.json`, `target\profiling\`. |
+| `-Symbols` | `.perf\symbols\` | O cartafol dos símbolos de Microsoft. |
+| `-Top` | 25 | As filas de cada táboa, de 5 a 500. |
+
+O informe, en inglés, coma a saída dos scripts, cos números coma `…`:
+
+```text
+# Profile: ai-stream
+
+Scenario `ai-stream`, 5 tab(s), … s recorded after 5 s of warm-up; … logical processors, Windows ….
+Trace: ai-stream.etl, … bytes.
+
+## The CPU of the processes
+
+| Process | ms | % of one core |
+|---|---:|---:|
+| meiga.exe | … | … |
+| OpenConsole.exe, below meiga | … | … |
+| pwsh.exe, below meiga | … | … |
+| dwm.exe | … | … |
+| The whole machine | … | … |
+
+## meiga: user mode and kernel mode
+
+meiga.exe: … ms, … in user mode and … in kernel mode (… %), of which … ms are the stack walks and the rest of ETW, which only the recording costs.
+
+| Module | ms | % |
+|---|---:|---:|
+| … | … | … |
+
+## The functions that ran (exclusive)
+…
+## The functions of meiga on the stack (inclusive)
+…
+## The system calls that cost CPU (inclusive)
+…
+```
+
+| Parte | Que di |
+|---|---|
+| A cabeceira | Do `.json`: o escenario, as tabs, os segundos gravados e o quecemento, a nota de `profile.ps1`, os procesadores e a versión de Windows. E a traza, co seu tamaño, e se perdeu eventos: entón os números quedan curtos. Se o `.json` non lista os procesos de debaixo de meiga e meiga xa corría antes de gravar, unha liña dío: entón faltan os que xa corrían; e outra, se un PID de meiga foi tamén outro proceso na traza: as súas pilas quedan fóra das táboas inclusivas. |
+| *The CPU of the processes* | A CPU durante a gravación, en milisegundos e en % dun núcleo: de `meiga.exe`, o do `.json`; dos procesos de debaixo del, os que listou `profile.ps1` ou, sen a lista, os da traza que empezaron mentres corría o seu pai, as consolas das súas tabs, `OpenConsole.exe` co ConPTY de meiga, ou `conhost.exe` co de Windows, e os seus programas, coma `pwsh.exe`, xuntos polo nome (`<nome>, below meiga`), o que máis gastou primeiro; do DWM, `dwm.exe`; e da máquina enteira, sen o tempo libre dos procesadores. |
+| *meiga: user mode and kernel mode* | Os milisegundos de meiga, en modo usuario e en modo núcleo, e deles, os de ETW; e os seus módulos, cos seus milisegundos e a súa parte. |
+| *The functions that ran (exclusive)* | As funcións, de calquera módulo, que corrían nas mostras de meiga, coa súa parte: o tempo exclusivo. |
+| *The functions of meiga on the stack (inclusive)* | As funcións de `meiga.exe` nas pilas das súas mostras, coas mostras nas que están e a súa parte: o tempo inclusivo, o delas e o das que chaman. |
+| *The system calls that cost CPU (inclusive)* | As entradas no núcleo, as funcións `Nt…` e `Zw…` de `ntdll.dll` e `win32u.dll`, nas pilas das mostras de meiga: o que custa cada chamada ao sistema. |
+
+O CSV ten unha fila por función, de calquera módulo, das mostras de meiga, a que corría ou unha da súa pila, coa de máis tempo exclusivo primeiro:
+
+| Columna | Que é |
+|---|---|
+| `module` | O módulo, coma `meiga.exe` ou `ntoskrnl.exe`. |
+| `function` | A función, `módulo!función`. |
+| `exclusive_ms` | Os milisegundos nos que corría, co punto decimal. |
+| `inclusive_samples` | As mostras nas que estaba na pila. |
+
+**Os límites.** O que hai que ter en conta ao ler os números:
+
+- **Sen o `.json`**, meiga son todos os `meiga.exe` da traza, tamén os que non arrancou `profile.ps1`; e, sen os segundos gravados, as porcentaxes dun núcleo son 0.
+- **Os procesos de debaixo de meiga** saen polo seu nome e o seu PID: se, durante a gravación, un remata e outro co mesmo nome colle o seu PID, cóntanse xuntos. Sen a lista do `.json`, só os que empezaron mentres se gravaba.
+- **As pilas van por PID:** un PID de meiga que foi tamén outro proceso na traza queda fóra das táboas inclusivas, e o informe dío.
+- **O DWM**, `dwm.exe`, compón todas as xanelas da máquina, non só a de meiga.
+- **Unha mostra, un milisegundo.** As mostras van a 1 kHz, así que o tempo dunha función con poucas é aproximado; e as porcentaxes inclusivas cóntanas coma milisegundos de meiga.
+- **O que custa gravar.** A parte de meiga en modo núcleo inclúe a de ETW, que o informe di, pero non resta.
+
+Explicación por partes:
+
+```powershell
+$xperf = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\Windows Performance Toolkit\xperf.exe'
+if (-not (Test-Path -LiteralPath $xperf -PathType Leaf)) {
+    throw "xperf.exe is not in $(Split-Path $xperf). Install the Windows Performance Toolkit, a feature of the Windows SDK."
+}
+$traces = @(if (Test-Path -LiteralPath $Path -PathType Container) {
+        Get-ChildItem -LiteralPath $Path -Filter '*.etl' | Sort-Object Name
+    } else {
+        Get-Item -LiteralPath $Path
+    })
+if ($traces.Count -eq 0) {
+    throw "There is no trace in $Path. Record one with profile.ps1."
+}
+```
+
+- O script empeza coma [`profile.ps1`](#toolsperfprofileps1), e resolve `-Path` e `-Symbols` contra o cartafol actual de PowerShell; `-Symbols` créase se non existe.
+- **xperf**, onde o pon o Windows SDK; sen el, o script para antes de ler nada.
+- **As trazas**: as `.etl` dun cartafol, pola orde do nome, ou a que se lle dea; sen ningunha, para, e di que se grave unha con `profile.ps1`.
+
+```powershell
+# The kernel and its drivers: their samples are CPU in kernel mode.
+$kernel = '(?i)^(ntoskrnl\.exe|ntkrnlmp\.exe|hal\.dll|cdd\.dll|.+\.sys)$'
+# What ETW runs to record the stack of each event, which the profile would
+# not have without it: the stack walks, and the rest of ETW in the kernel.
+$etw = '(?i)^(ntoskrnl|ntkrnlmp)\.exe!(Rtlp?(Walk|xVirtualUnwind|VirtualUnwind|UnwindPrologue|LookupFunctionEntryForStackWalks|xLookupFunctionTable|LookupUserFunctionTableInverted|LookupFunctionTable|CaptureStackBackTrace)\w*|Etwp\w*|EtwTrace\w*)$'
+# The stubs that enter the kernel, in ntdll.dll and win32u.dll.
+$syscall = '(?i)^(ntdll|win32u)\.dll!(Nt|Zw)\w+$'
+```
+
+- **`$kernel`**, coma di o comentario: os módulos do modo núcleo, o núcleo (`ntoskrnl.exe`, ou `ntkrnlmp.exe`), a HAL (`hal.dll`), o controlador de pantalla canónico (`cdd.dll`) e os controladores (`.sys`), entre eles `win32kfull.sys`, a parte das xanelas e de GDI no núcleo. As mostras de meiga neles son a súa CPU en modo núcleo.
+- **`$etw`**, coma di o comentario: o que corre ETW para gravar a pila de cada evento, que o perfil non tería sen el: as funcións do núcleo que percorren as pilas, coma `RtlWalkFrameChain`, `RtlpLookupFunctionEntryForStackWalks` ou `RtlpUnwindPrologue`, e as do propio ETW, `Etwp…` e `EtwTrace…`, coma `EtwpExpandedStackWalk`. Ese tempo só existe mentres se grava, e o informe dío á parte ([ADR 0059](../adr/0059-os-perfis.md), decisión 7).
+- **`$syscall`**: as funcións de `ntdll.dll` e `win32u.dll` que entran no núcleo, `Nt…` e `Zw…`, unha por chamada ao sistema; as de `win32u.dll` son as das xanelas e de GDI. As mostras nas que están na pila son o que custa cada chamada.
+
+```powershell
+# The weight of some rows, 0 without any: Measure-Object gives nothing then.
+function Get-Weight($Rows) {
+    [long]$sum = 0
+    foreach ($row in $Rows) { $sum += $row.Weight }
+    $sum
+}
+```
+
+**`Get-Weight`**, coma di o comentario, suma os pesos das filas, e dá 0 sen ningunha. `Measure-Object` non dá nada sen filas, e ler o seu `.Sum` é entón un erro, co `Set-StrictMode`: unha traza sen `conhost.exe` parou así o informe nun *runner*, e desde o segundo *commit* da subfase (`8c65476`) o script suma el mesmo.
+
+```powershell
+# Runs xperf; with -tle again if the trace lost events, and says so.
+function Invoke-Xperf([string]$Trace, [string]$Out, [string[]]$Action) {
+    $output = & $xperf -i $Trace -symbols -o $Out @Action 2>&1 | Out-String
+    if ($LASTEXITCODE -eq 0) { return $false }
+    if ($output -notmatch '(?i)lost') {
+        throw "xperf ended with exit code ${LASTEXITCODE}: $($output.Trim())"
+    }
+    $output = & $xperf -i $Trace -tle -tti -symbols -o $Out @Action 2>&1 | Out-String
+    if ($LASTEXITCODE -ne 0) {
+        throw "xperf ended with exit code ${LASTEXITCODE}: $($output.Trim())"
+    }
+    $true
+}
+```
+
+- **xperf**: `-i`, a traza; `-symbols`, que nomee as funcións cos símbolos de `_NT_SYMBOL_PATH`; `-o`, o arquivo da saída; e despois, a acción.
+- **Os eventos perdidos**, coma di o comentario: xperf non le unha traza que perdeu eventos, e dío ao fallar. Entón o script corre outra vez a mesma acción con `-tle`, que a le igual, e `-tti`, que a le tamén con tempos que van cara atrás, e devolve `$true`: o informe di que os números quedan curtos. Calquera outro fallo para o script co que dixo xperf.
+
+```powershell
+    $label = [IO.Path]::GetFileNameWithoutExtension($trace.Name)
+    $folder = $trace.DirectoryName
+    $jsonPath = Join-Path $folder "$label.json"
+    $info = if (Test-Path -LiteralPath $jsonPath) { Get-Content -LiteralPath $jsonPath -Raw | ConvertFrom-Json } else { $null }
+    $pdbFolder = if ($Pdb) { $Pdb } elseif ($info) { Split-Path -Parent $info.meiga } else { Join-Path $root 'target\profiling' }
+    $env:_NT_SYMBOL_PATH = "$pdbFolder;srv*$Symbols*https://msdl.microsoft.com/download/symbols"
+    Write-Host "Reading $($trace.Name)..."
+
+    # The samples of each process and function, exclusive: the function that
+    # ran. Weight is in microseconds.
+    $detail = Join-Path ([IO.Path]::GetTempPath()) "meiga-profile-$PID-detail.txt"
+    $lost = Invoke-Xperf $trace.FullName $detail @('-target', 'machine', '-a', 'profile', '-detail')
+    $rows = foreach ($text in [IO.File]::ReadLines($detail)) {
+        if ($text -match '^\s*(.+?) \(\s*(\d+)\),\s*(\d+),\s*[\d.]+,\s*(.+?)\s*$') {
+            $function = $Matches[4].Trim('"').Replace('"!"', '!')
+            [pscustomobject]@{
+                Process = $Matches[1].Trim()
+                Pid = [int]$Matches[2]
+                Weight = [long]$Matches[3]
+                Function = $function
+                Module = ($function -split '!', 2)[0]
+            }
+        }
+    }
+    Remove-Item -LiteralPath $detail -ErrorAction SilentlyContinue
+```
+
+- **O `.json`** da traza, se está: del saen a cabeceira do informe, os segundos, os PID de meiga e o cartafol de `meiga.pdb`.
+- **Os símbolos**: `_NT_SYMBOL_PATH` di onde buscan os símbolos xperf e os depuradores de Windows: primeiro no cartafol de `meiga.pdb`, e despois `srv*<caché>*<servidor>`, o servidor de símbolos de Microsoft, cunha caché, `-Symbols`, que garda os `.pdb` de Windows que descarga, para non descargalos outra vez. A variábel queda despois na sesión de PowerShell que corre o script.
+- **As mostras exclusivas**, coma di o comentario: `xperf -a profile -detail`, cos símbolos, dá as mostras de cada proceso e función, e `-target machine`, na forma para programas, unha por liña: o proceso e o seu PID, o peso en microsegundos, outro número, que o script non usa, e a función, `módulo!función`. A expresión regular colle cada liña, sen as comiñas coas que xperf rodea o módulo e a función. O arquivo vai ao cartafol temporal, e bórrase despois de lelo.
+
+```powershell
+    $busy = @($rows | Where-Object Process -ne 'Idle')
+    $all = Get-Weight $busy
+    $seconds = if ($info) { [double]$info.seconds } else { 0 }
+
+    # The processes of the trace, each one with its parent, and when it
+    # started and ended, in µs from the start of the trace: MIN and MAX if it
+    # ran before and after the recording. The trace has the whole machine,
+    # also other meiga.exe, consoles and PowerShells, as the one that runs
+    # profile.ps1; and Windows reuses the PIDs.
+    $tree = Join-Path ([IO.Path]::GetTempPath()) "meiga-profile-$PID-processes.txt"
+    $null = Invoke-Xperf $trace.FullName $tree @('-a', 'process')
+    $processes = @(foreach ($text in [IO.File]::ReadLines($tree)) {
+            if ($text -match '^\s*(\d+|MIN),\s*(\d+|MAX),\s*Process,\s*\S+,\s*(.+?) \(\s*(\d+)\),\s*(\d+),') {
+                [pscustomobject]@{
+                    Start = if ($Matches[1] -eq 'MIN') { [long]::MinValue } else { [long]$Matches[1] }
+                    End = if ($Matches[2] -eq 'MAX') { [long]::MaxValue } else { [long]$Matches[2] }
+                    Name = $Matches[3].Trim()
+                    Pid = [int]$Matches[4]
+                    Parent = [int]$Matches[5]
+                }
+            }
+        })
+    Remove-Item -LiteralPath $tree -ErrorAction SilentlyContinue
+    # The meiga of the profile: the one of the .json, by its PIDs.
+    $pids = @(if ($info -and $info.pids) { $info.pids | ForEach-Object { [int]$_ } } else {
+            $busy | Where-Object Process -eq 'meiga.exe' | ForEach-Object Pid | Sort-Object -Unique
+        })
+    # The processes below it, by name and PID: the ones that profile.ps1
+    # listed while meiga ran; or, without that list, as in startup, the ones
+    # of the trace whose parent was meiga, or a process below it, when they
+    # started. A process keeps the PID of its parent after the parent ends,
+    # and another one can take it: the ones that started before the
+    # recording do not count then, because the trace does not say when.
+    $below = [Collections.Generic.HashSet[string]]::new()
+    $listed = $info -and $info.PSObject.Properties.Name -contains 'below' -and $info.below -is [array]
+    if ($listed) {
+        foreach ($entry in $info.below) {
+            $null = $below.Add("$($entry.name)|$($entry.pid)")
+        }
+    }
+    else {
+        $queue = [Collections.Generic.Queue[object]]::new()
+        foreach ($process in $processes) {
+            if ($process.Name -eq 'meiga.exe' -and $process.Pid -in $pids) { $queue.Enqueue($process) }
+        }
+        while ($queue.Count -gt 0) {
+            $parent = $queue.Dequeue()
+            foreach ($process in $processes) {
+                if ($process.Parent -eq $parent.Pid -and $process.Start -ne [long]::MinValue -and
+                    $process.Start -ge $parent.Start -and $process.Start -le $parent.End -and
+                    $below.Add("$($process.Name)|$($process.Pid)")) {
+                    $queue.Enqueue($process)
+                }
+            }
+        }
+    }
+    $partial = -not $listed -and @($processes | Where-Object { $_.Name -eq 'meiga.exe' -and $_.Pid -in $pids -and $_.Start -eq [long]::MinValue }).Count -gt 0
+    # The PIDs of meiga that were also another process in the trace: the
+    # stacks go by PID alone, so those stay out of the inclusive tables.
+    $shared = @($pids | Where-Object { $id = $_; @($processes | Where-Object { $_.Pid -eq $id -and $_.Name -ne 'meiga.exe' }).Count -gt 0 })
+    $stackPids = @($pids | Where-Object { $_ -notin $shared })
+    $meigaRows = @($busy | Where-Object { $_.Process -eq 'meiga.exe' -and $_.Pid -in $pids })
+    $meiga = Get-Weight $meigaRows
+    $kernelPart = Get-Weight ($meigaRows | Where-Object { $_.Module -match $kernel })
+    $etwPart = Get-Weight ($meigaRows | Where-Object { $_.Function -match $etw })
+```
+
+- **`Idle`**, o tempo libre dos procesadores, que non é de ningún programa, queda fóra da máquina enteira.
+- **Os procesos da traza**, coma di o comentario: `xperf -a process` dá unha liña por proceso, co seu nome, o seu PID, o PID do seu pai, e cando empezou e rematou, en µs desde o principio da traza, ou `MIN` e `MAX` se xa corría antes de gravar ou seguiu despois. A traza ten a máquina enteira, tamén outros `meiga.exe`, consolas e PowerShell, coma a que corre `profile.ps1`; e Windows reutiliza os PID. O arquivo vai ao cartafol temporal, coma o das mostras.
+- **meiga**, o do `.json`, polos seus `pids`: un, ou os dez dos arranques; sen o `.json`, todos os `meiga.exe` da traza. As súas filas son as deses PID que levan tamén o nome `meiga.exe`: noutro momento da traza, o mesmo número pode ser doutro proceso. Delas, a parte en modo núcleo, a dos módulos de `$kernel`, e a de ETW, a das funcións de `$etw`, que vai dentro desa.
+- **Os procesos de debaixo de meiga**, `$below`, coma di o comentario, polo seu nome e o seu PID: os que listou `profile.ps1` no campo `below` do `.json`, mentres meiga corría, cada un creado despois do seu pai. Sen esa lista, coma en `startup`, ou nas trazas de antes de que existise, saen da traza: os fillos de cada meiga, que empezaron mentres el corría, despois os fillos deses, e así ata que non aparece ningún novo. Un proceso garda o PID do seu pai despois de que o pai remate, e Windows pode darlle ese PID a outro: un fillo só conta se o seu pai, con ese PID, xa corría cando el empezou. Os que xa corrían antes de gravar non contan entón, porque a traza non di cando empezaron: `$partial` dío, e o informe tamén.
+- **`$shared`**, coma di o outro comentario: os PID de meiga que foron tamén outro proceso na traza, coma o dun arranque que, despois de rematar, colle o programa da tab doutro. As pilas da vista en bolboreta van só por PID, así que eses quedan fóra das táboas inclusivas (`$stackPids`), e o informe dío.
+- **`$seconds`**, os segundos gravados, do `.json`: sen el, as porcentaxes dun núcleo son 0.
+
+```powershell
+    # The samples of meiga with their stacks: the functions on the stack,
+    # inclusive. Each hit is a sample.
+    $inclusive = @{}
+    if ($stackPids.Count -gt 0) {
+        $html = Join-Path ([IO.Path]::GetTempPath()) "meiga-profile-$PID-butterfly.html"
+        $arguments = @('-a', 'stack', '-butterfly', '1', '-event', 'Sample', '-pid') + @($stackPids | ForEach-Object { "$_" })
+        $null = Invoke-Xperf $trace.FullName $html $arguments
+        $text = [IO.File]::ReadAllText($html)
+        Remove-Item -LiteralPath $html -ErrorAction SilentlyContinue
+        $start = $text.IndexOf("id='TblSI'")
+        $end = $text.IndexOf("id='TblSN'")
+        if ($start -ge 0 -and $end -gt $start) {
+            foreach ($row in [regex]::Matches($text.Substring($start, $end - $start), '<tr[^>]*>(.*?)</tr>', 'Singleline')) {
+                # Only the links: the names keep their generic arguments,
+                # which xperf writes with < and > as they are.
+                $cells = @([regex]::Matches($row.Groups[1].Value, '<td[^>]*>(.*?)</td>', 'Singleline') | ForEach-Object {
+                        [Net.WebUtility]::HtmlDecode([regex]::Replace($_.Groups[1].Value, '</?a(\s[^>]*)?>', '')).Trim()
+                    })
+                if ($cells.Count -ge 4) {
+                    $name = $cells[0] -replace '\s*!\s*', '!' -replace '^ntkrnlmp\.exe!', 'ntoskrnl.exe!'
+                    $inclusive[$name] = [long]$inclusive[$name] + [long]$cells[1]
+                }
+            }
+        }
+    }
+```
+
+- **As mostras inclusivas**, coma di o comentario: `xperf -a stack -butterfly 1` dá a vista das pilas en bolboreta, quen chama a quen, con todas as funcións que están polo menos nunha (por defecto, en 10); `-event Sample`, só as pilas das mostras da CPU, e non as dos cambios de contexto nin as dos fíos listos; e `-pid`, só as dos procesos de meiga, os do `.json` que non foron tamén outro proceso na traza (`$stackPids`). Escribe HTML: a táboa `TblSI` ten unha fila por función, coas mostras nas que está na pila, e o script léa ata a táboa seguinte, `TblSN`, cela a cela, nas filas de catro celas ou máis, as das funcións.
+- **Só as ligazóns**, coma di o comentario: de cada cela quita as etiquetas `<a …>` e `</a>`, e `HtmlDecode` le as entidades de HTML. O resto queda, tamén os argumentos xenéricos dos nomes de Rust, entre `<` e `>`, que xperf escribe tal cal: quitar todas as etiquetas borraríaos, e xuntaría nun só nome as instancias distintas dunha función xenérica.
+- **O nome**, sen espazos arredor do `!`; e o núcleo, que esta vista pode chamar `ntkrnlmp.exe`, co nome do outro informe, `ntoskrnl.exe`, para que o CSV xunte as dúas cifras de cada función. As filas que dan o mesmo nome suman as súas mostras.
+
+```powershell
+    $exclusive = @{}
+    foreach ($row in $meigaRows) {
+        $exclusive[$row.Function] = [long]$exclusive[$row.Function] + $row.Weight
+    }
+    $names = @($exclusive.Keys) + @($inclusive.Keys) | Sort-Object -Unique
+    $csv = foreach ($name in $names) {
+        [pscustomobject]@{
+            module = ($name -split '!', 2)[0]
+            function = $name
+            exclusive_ms = Format-Ms $exclusive[$name]
+            inclusive_samples = [long]$inclusive[$name]
+        }
+    }
+    $csv | Sort-Object { [double]$_.exclusive_ms } -Descending | Export-Csv -LiteralPath (Join-Path $folder "$label-functions.csv") -NoTypeInformation -Encoding utf8NoBOM
+```
+
+- **O tempo exclusivo** de cada función: a suma das súas filas, de todos os procesos de meiga.
+- **O CSV**, coas funcións das dúas listas, a de máis tempo exclusivo primeiro. `Format-Ms` escribe os milisegundos coa cultura invariante, co punto decimal, coma os CSV de [`measure.ps1`](#o-resultado). UTF-8 sen BOM.
+
+```powershell
+    $lines.Add("| meiga.exe | $(Format-Ms $meiga) | $(Format-Pct ($meiga / 1000) ($seconds * 1000)) |")
+    # Below meiga: its consoles and the programs of its tabs, by name.
+    $busy | Where-Object { $below.Contains("$($_.Process)|$($_.Pid)") } | Group-Object Process | ForEach-Object { [pscustomobject]@{ Name = $_.Name; Weight = Get-Weight $_.Group } } |
+        Sort-Object Weight -Descending | ForEach-Object {
+            $lines.Add("| $($_.Name), below meiga | $(Format-Ms $_.Weight) | $(Format-Pct ($_.Weight / 1000) ($seconds * 1000)) |")
+        }
+    $dwm = Get-Weight ($busy | Where-Object Process -eq 'dwm.exe')
+    $lines.Add("| dwm.exe | $(Format-Ms $dwm) | $(Format-Pct ($dwm / 1000) ($seconds * 1000)) |")
+    $lines.Add("| The whole machine | $(Format-Ms $all) | $(Format-Pct ($all / 1000) ($seconds * 1000)) |")
+    …
+    # Each sample is a millisecond of CPU: the samples of meiga are its
+    # milliseconds.
+    $samples = [Math]::Max(1, $meiga / 1000)
+```
+
+- **A táboa dos procesos**: meiga, sempre; despois, coma di o comentario, os procesos de debaixo del que tiveron mostras, xuntos polo nome, o nome que máis gastou primeiro; o DWM, sempre, aínda que non gastase nada; e a máquina enteira. A % dun núcleo son os seus milisegundos entre os da gravación, por cen.
+- **As mostras de meiga**, coma di o comentario: cada mostra é un milisegundo de CPU, así que as mostras de meiga son os seus milisegundos, e as porcentaxes das táboas inclusivas son delas. `Max(1, …)` evita dividir entre 0 sen mostras.
+- O informe vai en UTF-8 sen BOM, coas liñas separadas por LF; e a liña da consola di os milisegundos de meiga, a súa parte en modo núcleo e onde quedou o informe.
+
+A CI córreo no job [`profiles`](github.md#job-profiles), despois de gravar os seis escenarios, cos símbolos de Microsoft no cartafol temporal do *runner*. Na sonda da subfase, nun *runner* con 4 procesadores lóxicos e 60 s por escenario, meiga gastou 1,0 ms de CPU en repouso; 197,7 ms co *spinner*, o 79,7 % en modo núcleo; 80,2 ms co *spinner* en 5 tabs de fondo; 394,1 ms co `ai-stream`, o 56,2 % en modo núcleo; 1 446,1 ms co `bigfile`, que imprimiu o arquivo en 1,381 s; e 818,1 ms nos 10 arranques. O informe das seis trazas levou alí 3 min 45 s, coa descarga dos símbolos. E [`check-powershell.ps1`](ferramentas.md#toolscheck-powershellps1) comproba que o script pide PowerShell 7.
+
+## `tools/perf/meiga.wprp`
+
+Desde a subfase 9.1. O perfil de WPR que grava [`profile.ps1`](#toolsperfprofileps1), no formato XML dos perfís de WPR ([Tecnoloxías › Os perfís con WPR](../tecnoloxias.md#95-os-perfís-con-wpr)): só o que precisa un perfil da CPU ([ADR 0059](../adr/0059-os-perfis.md), decisión 2). Os perfís que trae WPR, `CPU` e `GeneralProfile`, gravan moito máis, e perderon eventos nun *runner* de GitHub Actions, cos seus búferes; con este, as trazas da sonda da subfase non perderon ningún.
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The profile of WPR for the profiles of meiga (subphase 9.1, ADR 0059), which
+  tools/perf/profile.ps1 records: the CPU samples, at 1 kHz, the context
+  switches and the threads made ready, all three with their stacks, and the
+  processes, the threads and the images, to name them. Nothing else: the
+  profiles CPU and GeneralProfile of WPR lost events on a runner of GitHub
+  Actions, with their buffers. To a file, with 128 buffers of 1 MB.
+-->
+<WindowsPerformanceRecorder Version="1.0" Author="meiga">
+  <Profiles>
+    <SystemCollector Id="SystemCollector_meiga" Name="NT Kernel Logger">
+      <BufferSize Value="1024" />
+      <Buffers Value="128" />
+    </SystemCollector>
+```
+
+- **O comentario** di o que grava, e por que nada máis.
+- **O colector** (`SystemCollector`): a sesión do rexistrador do núcleo, *NT Kernel Logger*, a que recibe os eventos do núcleo. Os eventos agardan nos seus búferes da memoria ata que van ao arquivo: 128 (`Buffers`) de 1 MB (`BufferSize`, en KB), 128 MB mentres grava. Cando chegan máis eventos dos que caben neles antes de que se baleiren, a sesión pérdeos.
+
+```xml
+    <SystemProvider Id="SystemProvider_meiga">
+      <Keywords>
+        <Keyword Value="ProcessThread" />
+        <Keyword Value="Loader" />
+        <Keyword Value="SampledProfile" />
+        <Keyword Value="CSwitch" />
+        <Keyword Value="ReadyThread" />
+      </Keywords>
+      <Stacks>
+        <Stack Value="SampledProfile" />
+        <Stack Value="CSwitch" />
+        <Stack Value="ReadyThread" />
+      </Stacks>
+    </SystemProvider>
+```
+
+O provedor do sistema, cos eventos do núcleo que grava, cada un pola súa palabra clave (`Keyword`):
+
+| Palabra clave | Que grava | Para que |
+|---|---|---|
+| `ProcessThread` | Os procesos e os fíos, cando empezan e cando rematan. | O nome de cada proceso, e de quen é cada fío. |
+| `Loader` | As imaxes de cada proceso, o seu `.exe` e as súas DLL, e onde se cargan. | En que módulo cae cada enderezo, e con que `.pdb` se nomea. |
+| `SampledProfile` | Unha mostra por procesador cada milisegundo: o fío que corría e onde. | A CPU de cada proceso, módulo e función. |
+| `CSwitch` | Cada cambio de contexto: o fío que entra nun procesador, o que sae e por que agardaba. | Cando corre e cando agarda cada fío de meiga. |
+| `ReadyThread` | Cada fío que pasa a estar listo para correr, e o que o espertou. | Quen esperta os fíos de meiga. |
+
+- **As pilas** (`Stacks`) dos tres eventos que din o que fai a CPU: as das mostras dan as funcións inclusivas, as que chamaron a que corría; as dos cambios de contexto, onde agarda cada fío; e as dos fíos listos, desde onde se espertou. Cada pila custa: o núcleo percórrea ao gravar o evento, e [`profile-report.ps1`](#toolsperfprofile-reportps1) di á parte canto.
+- **A 1 kHz**, coma di o comentario: o ritmo das mostras por defecto, que o perfil non cambia; cada mostra é un milisegundo de CPU.
+
+```xml
+    <Profile Id="meiga.Verbose.File" Name="meiga" Description="meiga: the CPU, the waits and the processes" LoggingMode="File" DetailLevel="Verbose">
+      <Collectors>
+        <SystemCollectorId Value="SystemCollector_meiga">
+          <SystemProviderId Value="SystemProvider_meiga" />
+        </SystemCollectorId>
+      </Collectors>
+    </Profile>
+  </Profiles>
+</WindowsPerformanceRecorder>
+```
+
+- **O perfil** `meiga`, o que pide `profile.ps1` con `meiga.wprp!meiga`: o colector, co provedor de enriba. Ten unha soa variante, `Verbose`, a que colle WPR cando non se lle di `.light` nin `.verbose`; e só a un arquivo (`LoggingMode="File"`), coma pide `-filemode`. O `Id` ten a forma dos perfís de WPR, `<nome>.<detalle>.<modo>`.
+- **Nada máis**, coma di o comentario: nin os discos, nin a memoria, nin os provedores dos programas.

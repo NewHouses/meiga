@@ -84,6 +84,7 @@ foreach ($parseError in $parseErrors) {
 # Windows PowerShell 5.1 would ask for them before the check runs.
 $arguments = @{
     'measure.ps1'      = @('-Name', 'none')
+    'profile.ps1'      = @('idle')
     'run-scenario.ps1' = @('idle', '-Name', 'none')
     'set-display.ps1'  = @('-Width', '1920', '-Height', '1080', '-Percent', '175')
 }

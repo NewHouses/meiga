@@ -35,7 +35,7 @@ To build the zip file that is distributed (`dist\meiga-<version>-x86_64-pc-windo
 
 The zip file includes the ConPTY of Windows Terminal (`conpty.dll` and `OpenConsole.exe`), which `package.ps1` takes from `tools\fetch-conpty.ps1`.
 
-Every change must pass these checks ([cargo-deny](https://github.com/EmbarkStudios/cargo-deny) is installed with `cargo install --locked cargo-deny`). CI runs them on every pull request: the checks with a window also at a scale of 175 %, on a screen of 1920 × 1080 that `tools\set-display.ps1` sets, which runs only on GitHub Actions, or with `-Force`, because the screen keeps that resolution and that scale after it ends; and the tests of the ConPTY, `check-titlebar.ps1` and `check-away.ps1` also on Windows Server 2022, whose DWM and ConPTY are the ones of Windows 10. A job that is not required also measures the coverage of the tests with [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov) and keeps its report as an artifact. Another one, also not required, fuzzes meiga for a minute on each target (see [Fuzzing](#fuzzing)). Run them from PowerShell 7:
+Every change must pass these checks ([cargo-deny](https://github.com/EmbarkStudios/cargo-deny) is installed with `cargo install --locked cargo-deny`). CI runs them on every pull request: the checks with a window also at a scale of 175 %, on a screen of 1920 × 1080 that `tools\set-display.ps1` sets, which runs only on GitHub Actions, or with `-Force`, because the screen keeps that resolution and that scale after it ends; and the tests of the ConPTY, `check-titlebar.ps1` and `check-away.ps1` also on Windows Server 2022, whose DWM and ConPTY are the ones of Windows 10. A job that is not required also measures the coverage of the tests with [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov) and keeps its report as an artifact. Another one, also not required, fuzzes meiga for a minute on each target (see [Fuzzing](#fuzzing)). A third one, also not required, runs only when CI is run by hand: it records and summarizes profiles of meiga with WPR (see [Measuring](#measuring)). Run them from PowerShell 7:
 
 ```powershell
 cargo fmt --all --check
@@ -326,6 +326,17 @@ cargo bench -p meiga-win --bench listing -- --rounds 41 C:\Windows\WinSxS
 .\tools\perf\measure-explorer.ps1 -Away
 .\tools\perf\measure-explorer.ps1 -Rounds 3 -Unit Open, Filter
 ```
+
+`tools\perf\profile.ps1` records a profile of meiga with WPR, the Windows Performance Recorder, while meiga, maximized, runs a load scenario in its tabs (`idle`, `spinner`, `spinner-background`, `ai-stream` or `bigfile`), or while it starts several times (`startup`): the CPU samples, the context switches and the threads made ready, with their stacks. It needs an elevated PowerShell 7.4 or later and the build of meiga with symbols, and saves the trace in `.perf\profiles\`. `tools\perf\profile-report.ps1` summarizes each trace with xperf, of the Windows Performance Toolkit, a feature of the Windows SDK, without elevation: the CPU of the meiga that was recorded, of the processes below it and of the whole machine, and the one of meiga in user mode and in kernel mode, by module and by function. The first time, it downloads about 1 GB of symbols of Windows to `.perf\symbols\`:
+
+```powershell
+cargo build --profile profiling
+.\tools\perf\gen-bigfile.ps1          # only for bigfile
+.\tools\perf\profile.ps1 ai-stream    # in an elevated PowerShell 7.4 or later
+.\tools\perf\profile-report.ps1
+```
+
+When CI is run by hand, it records and summarizes the six scenarios, and keeps the traces, their reports, `meiga.exe` and `meiga.pdb` as an artifact, to open them in Windows Performance Analyzer.
 
 Run `Get-Help` with `-Detailed` on each script for all the options, for example `Get-Help .\tools\perf\run-scenario.ps1 -Detailed`.
 
