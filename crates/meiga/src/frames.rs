@@ -545,18 +545,18 @@ impl Frames {
         }
         let mut scrolled = Rect::EMPTY;
         if moved {
+            // The grid can be bigger than the window while its size changes.
+            let bounds = Rect::from_size(self.surface.size());
             let mut left = &self.moved.changes;
             if let (Some((area, by)), None) = (self.moved.scroll, &self.marks) {
                 if target.scroll(area, by) {
-                    scrolled = area;
+                    scrolled = area.intersection(bounds);
                     left = &self.moved.unscrolled;
                 } else {
                     // Some of it may have scrolled.
-                    self.damage.add(area);
+                    self.damage.add(area.intersection(bounds));
                 }
             }
-            // The grid can be bigger than the window while its size changes.
-            let bounds = Rect::from_size(self.surface.size());
             for &area in left.rects() {
                 self.damage.add(area.intersection(bounds));
             }
@@ -1051,11 +1051,13 @@ mod tests {
             ..
         } = &mut framed;
         assert!(frames.update(window, scene, Instant::now(), true));
-        // The window does not take the pixels: it is hidden.
-        let _ = frames.present(window, true);
+        // A window that is hidden may not take the pixels, nor scroll.
+        let bounds = Rect::from_size(small);
+        if let Ok(scrolled) = frames.present(window, true) {
+            assert!(bounds.contains(scrolled), "{scrolled:?}");
+        }
         let areas = frames.damage.rects();
         assert!(!areas.is_empty());
-        let bounds = Rect::from_size(small);
         assert!(areas.iter().all(|&area| bounds.contains(area)), "{areas:?}");
     }
 
