@@ -638,7 +638,7 @@ function Get-Lines {
             Height = [long]$fields[6]
             Pixels = [long]$fields[8]
             Full = [long]$fields[8] -gt 0 -and [long]$fields[8] -eq [long]$fields[5] * [long]$fields[6]
-            Areas = $fields[11]
+            Areas = $fields[-1]
         }
     }
 }

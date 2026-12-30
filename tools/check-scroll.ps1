@@ -112,6 +112,9 @@ public static extern bool PostMessageW(IntPtr window, uint message, UIntPtr wPar
 public static extern int GetSystemMetrics(int index);
 
 [DllImport("user32.dll")]
+public static extern uint GetDpiForWindow(IntPtr window);
+
+[DllImport("user32.dll")]
 public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
 
 [DllImport("user32.dll")]
@@ -406,12 +409,19 @@ try {
 
     # That enough of the frames scrolled the window, and each of those ones
     # composed and presented a small part of it. A line can come with the one
-    # before it, in the same frame, on a busy machine.
+    # before it, in the same frame, on a busy machine. Only one frame can
+    # compose much more, the first one, if it does not have the text of the
+    # step before.
     function Test-Scrolled($Frames, [string]$What) {
         $scrolled = @($Frames | Where-Object { [long]$_.scrolled -gt 0 })
         if ($scrolled.Count -lt 4) {
             Show-Lines $Frames
             throw "With $What, only $($scrolled.Count) frames scrolled the window."
+        }
+        $whole = @($Frames | Where-Object { 4 * [long]$_.composed -gt [long]$_.width * [long]$_.height })
+        if ($whole.Count -gt 1) {
+            Show-Lines $Frames
+            throw "With $What, $($whole.Count) frames composed more than a quarter of the window."
         }
         foreach ($frame in $scrolled) {
             $all = [long]$frame.width * [long]$frame.height
@@ -462,9 +472,11 @@ try {
     Write-Host "OK: with a part of the window out of the screen, the window is right too ($count of $($frames.Count) frames scrolled it)."
 
     # 6. With the menu of the tab open, over the terminal: a right click on
-    # the tab, and then a click on the text, which closes it.
+    # the tab, which is at 36 pixels from the left at 100 %, and then a click
+    # on the text, which closes it.
     $start = @(Get-Log).Count
-    $tab = [IntPtr]::new((20 -shl 16) -bor 60)
+    $scale = $api::GetDpiForWindow($window) / 96
+    $tab = [IntPtr]::new(([int](20 * $scale) -shl 16) -bor [int](60 * $scale))
     $null = $api::PostMessageW($window, $WM_RBUTTONDOWN, [UIntPtr]::new(2), $tab)
     $null = $api::PostMessageW($window, $WM_RBUTTONUP, [UIntPtr]::Zero, $tab)
     if (-not (Wait-Quiet $start | Where-Object kind -EQ 'frame')) { throw 'The menu of the tab did not open.' }
