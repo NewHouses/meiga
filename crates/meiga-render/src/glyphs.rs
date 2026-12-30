@@ -12,10 +12,13 @@ use meiga_core::geometry::{Rect, Size};
 use meiga_core::text::CellChar;
 
 /// The slots of a cache, unless it is created with another capacity. At
-/// 150 % (cells of 14 × 28 pixels), 4096 slots are 1.6 MB, but the memory
+/// 150 % (cells of 14 × 28 pixels), 8192 slots are 3.2 MB, but the memory
 /// grows only with the glyphs that are used: a few hundred in a usual
-/// screen, which uses many fewer different characters than cells.
-pub const CAPACITY: usize = 4096;
+/// screen, which uses many fewer different characters than cells. The big
+/// output of the performance scenarios, which has text in Chinese, Japanese
+/// and Korean, needs 5065: with fewer slots, each glyph takes the place of
+/// one that comes back later (subphase 9.2).
+pub const CAPACITY: usize = 8192;
 
 /// The slots of the cache of the glyphs in colour, two for each emoji: four
 /// bytes per pixel, so 1024 slots are also 1.6 MB at 150 %. A screen shows
