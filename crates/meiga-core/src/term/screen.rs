@@ -5,6 +5,7 @@
 use std::mem;
 use std::ops::BitOr;
 
+use super::moves::{self, Moves};
 use crate::color::{Palette, Rgb};
 use crate::geometry::GridSize;
 use crate::text::CellChar;
@@ -157,8 +158,8 @@ impl Columns {
         self.start <= column && column < self.end
     }
 
-    /// The columns of both.
-    fn union(self, other: Columns) -> Columns {
+    /// The columns of both, and the ones between them.
+    pub(super) fn union(self, other: Columns) -> Columns {
         if self.is_empty() {
             other
         } else if other.is_empty() {
@@ -189,6 +190,13 @@ pub struct Screen {
     /// The generation of the table of clusters of the cells
     /// ([`text::clusters_generation`](crate::text::clusters_generation)).
     generation: u32,
+    /// Whether it looks for the rows that move ([`Screen::follow_moves`]).
+    follows: bool,
+    /// The cells of before the last copy that looked for them.
+    before: Vec<Cell>,
+    moves: Moves,
+    /// Whether the last copy found some, which `moves` has.
+    moved: bool,
 }
 
 impl Screen {
@@ -206,6 +214,10 @@ impl Screen {
             },
             palette: crate::theme::DEFAULT.palette,
             generation: 0,
+            follows: false,
+            before: Vec::new(),
+            moves: Moves::new(),
+            moved: false,
         }
     }
 
@@ -250,7 +262,57 @@ impl Screen {
     /// Forgets the changes, once they are drawn.
     pub fn clear_changes(&mut self) {
         self.all_changed = false;
+        self.moved = false;
         self.changed.fill(Columns::default());
+    }
+
+    /// Whether the next copies look for the rows that move ([`Screen::moves`]):
+    /// for a renderer that can move them. At first, they do not.
+    pub fn follow_moves(&mut self, follow: bool) {
+        self.follows = follow;
+    }
+
+    /// The rows that moved in the last copy, if it looked for them, and found
+    /// enough: moving them, and drawing what is [`stale`](Moves::stale) after
+    /// that, gives the same as drawing all the changes. If there were changes
+    /// since before that copy, or every cell changed, there are none.
+    pub fn moves(&self) -> Option<&Moves> {
+        (self.moved && !self.all_changed).then_some(&self.moves)
+    }
+
+    /// What a window that shows the screen of before does not show yet once
+    /// it scrolled as [`Moves::scrolled`] says: the rows, with their columns.
+    pub fn unscrolled(&self) -> impl Iterator<Item = (u16, Columns)> + '_ {
+        (0..self.size.rows)
+            .zip(&self.changed)
+            .map(|(row, &changed)| (row, self.moves.unscrolled(row, changed)))
+            .filter(|(_, columns)| !columns.is_empty())
+    }
+
+    /// The terminal is about to copy rows, maybe all of them. If `many`, and
+    /// the renderer can move rows, it keeps the cells of now, to look for the
+    /// rows that move, unless something changed before and is not drawn yet.
+    /// Returns whether it does.
+    pub(super) fn start_copy(&mut self, many: bool) -> bool {
+        self.moved = false;
+        let drawn = !self.all_changed && self.changed.iter().all(|columns| columns.is_empty());
+        let looks = self.follows && many && drawn;
+        if looks {
+            self.before.clone_from(&self.cells);
+        }
+        looks
+    }
+
+    /// The terminal copied the rows, after [`Screen::start_copy`]: looks for
+    /// the ones that moved. The cursor is still the one of before.
+    pub(super) fn find_moves(&mut self) {
+        self.moved = self.moves.find(
+            &self.before,
+            &self.cells,
+            self.size.columns,
+            &self.changed,
+            self.cursor,
+        );
     }
 
     /// The text of `row`, without the blanks at its end: each cluster once,
@@ -283,6 +345,7 @@ impl Screen {
         self.changed
             .resize(usize::from(size.rows), Columns::default());
         self.all_changed = true;
+        self.moved = false;
     }
 
     /// The cells of `row` from `columns.start`, which have to fit in it.
@@ -296,6 +359,9 @@ impl Screen {
     pub(super) fn mark_changed(&mut self, row: u16, columns: Columns) {
         if let Some(changed) = self.changed.get_mut(usize::from(row)) {
             *changed = changed.union(columns);
+        }
+        if self.moved {
+            self.moves.mark(row, columns);
         }
     }
 
@@ -314,13 +380,8 @@ impl Screen {
     /// case it is over a wide character. For when it changes how it looks
     /// without moving, for example when it blinks.
     pub fn mark_cursor_changed(&mut self) {
-        let Cursor {
-            row, column, shape, ..
-        } = self.cursor;
-        if shape != CursorShape::Hidden {
-            let end = column.saturating_add(2).min(self.size.columns);
-            self.mark_changed(row, Columns::new(column, end));
-        }
+        let cells = moves::cursor_cells(self.cursor, self.size.columns);
+        self.mark_changed(self.cursor.row, cells);
     }
 
     /// Takes `palette`. If its colours change, every cell changes; if only

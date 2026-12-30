@@ -9,6 +9,7 @@ mod cluster;
 mod handler;
 mod limit;
 mod link;
+mod moves;
 pub mod recording;
 mod resize;
 mod scanner;
@@ -38,6 +39,7 @@ use alacritty_terminal::vte::ansi::{self, CursorStyle, NamedColor, Processor};
 pub use limit::reference::check_limit;
 pub use limit::{Intake, MAX_OSC};
 pub use link::{Link, MAX_ID, MAX_URI};
+pub use moves::{Moves, Scrolled};
 /// The check of the scanner against vte, for the fuzz target `scanner`
 /// (subphase 8.7, ADR 0058).
 #[cfg(feature = "fuzzing")]
@@ -690,7 +692,8 @@ impl Terminal {
     /// when that link changes, every row is copied again, since its cells
     /// can be anywhere. When the table of clusters was emptied since the
     /// last copy, every row is copied again too, with the clusters in the
-    /// new one.
+    /// new one. If the renderer can move rows ([`Screen::follow_moves`]),
+    /// `screen` looks for the ones that moved ([`Screen::moves`]).
     pub fn copy_damage(&mut self, screen: &mut Screen) {
         let renewed = screen.set_generation(text::clusters_generation());
         let resized = screen.size() != self.size;
@@ -709,6 +712,8 @@ impl Terminal {
         let selection = self.selection_range();
         let grid = self.term.grid();
         let link = hovered.as_ref();
+        let many = full || self.damaged.len() >= moves::MIN_COPIED;
+        let looks = screen.start_copy(many && !resized && !renewed);
         if full {
             for row in 0..self.size.rows {
                 copy_row(grid, screen, row, selection.as_ref(), link);
@@ -739,10 +744,16 @@ impl Terminal {
         }
         self.shown_selection = selection;
         self.shown_link = hovered;
+        if looks {
+            screen.find_moves();
+        }
         let cursor = self.cursor();
         if cursor != screen.cursor() {
             screen.mark_cursor_changed();
             screen.set_cursor(cursor);
+            screen.mark_cursor_changed();
+        } else if screen.moves().is_some() {
+            // It is where it was, but over the cells that came there.
             screen.mark_cursor_changed();
         }
         // When a colour changes, alacritty_terminal damages every row, but
