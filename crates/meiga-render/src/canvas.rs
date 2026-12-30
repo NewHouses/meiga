@@ -292,6 +292,12 @@ pub struct Canvas<'a> {
     /// Pixels from the start of a row to the start of the next one. It can be
     /// more than the width, when the memory is bigger than what is in use.
     stride: usize,
+    /// The row of the memory where each row of the canvas is, unless they
+    /// are in their order, from the first pixel ([`Canvas::with_rows`]).
+    rows: Option<&'a [u32]>,
+    /// The pixels of each row of the memory before the canvas, if it has
+    /// `rows`.
+    left: usize,
     size: Size,
     clip: Rect,
 }
@@ -316,8 +322,30 @@ impl<'a> Canvas<'a> {
         Some(Self {
             pixels,
             stride,
+            rows: None,
+            left: 0,
             size,
             clip: Rect::from_size(size),
+        })
+    }
+
+    /// The same canvas, with each of its rows in the row of the memory that
+    /// `rows` says, instead of all of them in their order: moving rows of it
+    /// is then changing `rows`, without touching their pixels (subphase
+    /// 9.2). Returns `None` if `rows` does not have all the rows, or if one
+    /// does not fit in the pixels.
+    pub(crate) fn with_rows(self, rows: &'a [u32]) -> Option<Self> {
+        let width = self.size.width as usize;
+        let last = rows.iter().max().map_or(0, |&row| row as usize);
+        let needed = last.checked_mul(self.stride)?.checked_add(width)?;
+        if rows.len() != self.size.height as usize
+            || (!rows.is_empty() && self.pixels.len() < needed)
+        {
+            return None;
+        }
+        Some(Self {
+            rows: Some(rows),
+            ..self
         })
     }
 
@@ -326,8 +354,19 @@ impl<'a> Canvas<'a> {
         Canvas {
             pixels: Default::default(),
             stride: 0,
+            rows: None,
+            left: 0,
             size: Size::default(),
             clip: Rect::EMPTY,
+        }
+    }
+
+    /// Where the row `y` of the canvas starts in the pixels.
+    #[inline]
+    fn row(&self, y: usize) -> usize {
+        match self.rows {
+            Some(rows) => rows[y] as usize * self.stride + self.left,
+            None => y * self.stride,
         }
     }
 
@@ -344,9 +383,8 @@ impl<'a> Canvas<'a> {
     pub fn clipped(&mut self, rect: Rect) -> Canvas<'_> {
         Canvas {
             pixels: &mut *self.pixels,
-            stride: self.stride,
-            size: self.size,
             clip: self.clip.intersection(rect),
+            ..*self
         }
     }
 
@@ -356,21 +394,26 @@ impl<'a> Canvas<'a> {
     pub fn region(&mut self, rect: Rect) -> Canvas<'_> {
         let area = rect.intersection(Rect::from_size(self.size));
         if area.is_empty() {
-            return Canvas {
-                pixels: Default::default(),
-                stride: 0,
-                size: Size::default(),
-                clip: Rect::EMPTY,
-            };
+            return Canvas::empty();
         }
         // The area is inside the canvas: its coordinates are not negative,
         // and its rows fit in the pixels after its first one, as the rows of
         // the canvas fit in all of them.
-        let start = area.top as usize * self.stride + area.left as usize;
+        let (left, top) = (area.left as usize, area.top as usize);
         let corner = Point::new(-area.left, -area.top);
+        let (pixels, rows, left) = match self.rows {
+            Some(rows) => (
+                &mut *self.pixels,
+                Some(&rows[top..area.bottom as usize]),
+                self.left + left,
+            ),
+            None => (&mut self.pixels[top * self.stride + left..], None, 0),
+        };
         Canvas {
-            pixels: &mut self.pixels[start..],
+            pixels,
             stride: self.stride,
+            rows,
+            left,
             size: area.size(),
             clip: self.clip.intersection(area).offset(corner),
         }
@@ -386,7 +429,7 @@ impl<'a> Canvas<'a> {
         // The clip is inside the canvas, so the coordinates are not negative.
         let (left, right) = (area.left as usize, area.right as usize);
         for y in area.top as usize..area.bottom as usize {
-            let row = y * self.stride;
+            let row = self.row(y);
             self.pixels[row + left..row + right].fill(value);
         }
     }
@@ -431,7 +474,7 @@ impl<'a> Canvas<'a> {
         // The clip is inside the canvas, so the coordinates are not negative.
         let (left, right) = (area.left as usize, area.right as usize);
         for y in area.top as usize..area.bottom as usize {
-            let row = y * self.stride;
+            let row = self.row(y);
             for value in &mut self.pixels[row + left..row + right] {
                 *value |= 0xFF00_0000;
             }
@@ -449,7 +492,7 @@ impl<'a> Canvas<'a> {
         // The clip is inside the canvas, so the coordinates are not negative.
         let (left, right) = (area.left as usize, area.right as usize);
         for y in area.top as usize..area.bottom as usize {
-            let row = y * self.stride;
+            let row = self.row(y);
             for value in &mut self.pixels[row + left..row + right] {
                 let below = Rgb::new((*value >> 16) as u8, (*value >> 8) as u8, *value as u8);
                 *value = pixel(below.mix(color, amount));
@@ -551,7 +594,7 @@ impl<'a> Canvas<'a> {
             return;
         }
         // The clip is inside the canvas, so the coordinates are not negative.
-        let index = y as usize * self.stride + x as usize;
+        let index = self.row(y as usize) + x as usize;
         let below = background.unwrap_or_else(|| {
             let value = self.pixels[index];
             Rgb::new((value >> 16) as u8, (value >> 8) as u8, value as u8)
@@ -622,7 +665,7 @@ impl<'a> Canvas<'a> {
         let (from, to) = ((area.left - at.x) as usize, (area.right - at.x) as usize);
         for y in area.top..area.bottom {
             let source = (y - at.y) as usize * width;
-            let target = y as usize * self.stride;
+            let target = self.row(y as usize);
             let row = &glyph[source + from..source + to];
             let pixels =
                 &mut self.pixels[target + area.left as usize..target + area.right as usize];
@@ -637,11 +680,8 @@ impl<'a> Canvas<'a> {
         if x >= self.size.width || y >= self.size.height {
             return None;
         }
-        let index = usize::try_from(y)
-            .ok()?
-            .checked_mul(self.stride)?
-            .checked_add(usize::try_from(x).ok()?)?;
-        self.pixels.get(index).copied()
+        // Inside the canvas, whose rows fit in the pixels.
+        self.pixels.get(self.row(y as usize) + x as usize).copied()
     }
 }
 
@@ -720,6 +760,82 @@ mod tests {
         assert_eq!(outside.size(), Size::default());
         outside.fill(Rect::new(0, 0, 10, 10), BLUE);
         assert_eq!(pixels.iter().filter(|&&p| p != 0).count(), 6);
+    }
+
+    #[test]
+    fn a_canvas_with_its_rows_in_another_order_draws_the_same() {
+        // Everything that a canvas draws, in a clip, in a region and in a
+        // region of it.
+        fn draw(canvas: &mut Canvas<'_>) {
+            let green = Rgb::new(0x20, 0xc0, 0x40);
+            canvas.fill(Rect::new(-3, 1, 7, 9), BLUE);
+            let colors = [RED, BLUE, green, WHITE, BLACK];
+            let ground = Ground::Rows {
+                colors: &colors,
+                top: 2,
+            };
+            let mut clipped = canvas.clipped(Rect::new(1, 0, 11, 8));
+            clipped.fill_ground(Rect::new(6, 2, 20, 20), ground);
+            clipped.outline(Rect::new(2, 2, 9, 7), 1, WHITE);
+            clipped.fill_rounded_over(Rect::new(3, 1, 10, 9), 3, green);
+            clipped.tint(Rect::new(0, 3, 12, 5), RED, 90);
+            let mut region = clipped.region(Rect::new(2, 1, 12, 9));
+            region.opaque(Rect::new(1, 1, 4, 3));
+            region.fill_rounded(Rect::new(4, 2, 9, 7), 2, RED, BLACK);
+            let coverage = [255, 0, 51, 0, 128, 255];
+            let mut inner = region.region(Rect::new(1, 2, 10, 8));
+            inner.draw_coverage(
+                Point::new(1, 1),
+                &coverage,
+                3,
+                Rect::new(0, 0, 3, 2),
+                &shades(WHITE, BLUE, LINEAR),
+            );
+            let colours = [0xffff_0000, 0x8000_4000, 0, 0xff00_00ff];
+            inner.draw_colour(Point::new(5, 3), &colours, 2, Rect::new(0, 0, 2, 2));
+        }
+        let size = Size::new(12, 10);
+        let mut straight = [0; 12 * 10];
+        draw(&mut Canvas::new(&mut straight, size, 12).unwrap());
+        // In rows of 15 pixels of a memory of 13: some of them, and the last
+        // three pixels of each one, belong to nobody.
+        let rows = [4, 3, 0, 9, 11, 5, 6, 12, 2, 1];
+        let mut pixels = [0x0012_3456; 15 * 13];
+        let mut canvas = Canvas::new(&mut pixels, size, 15)
+            .and_then(|canvas| canvas.with_rows(&rows))
+            .unwrap();
+        canvas.fill(Rect::new(0, 0, 12, 10), BLACK);
+        draw(&mut canvas);
+        for y in 0..10 {
+            for x in 0..12 {
+                let wanted = Some(straight[(y * 12 + x) as usize]);
+                assert_eq!(canvas.get(x, y), wanted, "({x}, {y})");
+            }
+        }
+        assert!(straight.iter().filter(|&&value| value != 0).count() > 60);
+        for (index, &value) in pixels.iter().enumerate() {
+            let (row, x) = (index / 15, index % 15);
+            let used = x < 12 && rows.contains(&(row as u32));
+            assert!(used || value == 0x0012_3456, "({x}, {row})");
+        }
+    }
+
+    #[test]
+    fn the_rows_of_a_canvas_must_be_its_rows_and_fit() {
+        let mut pixels = [0; 10 * 4 - 2];
+        let mut fits = |rows: &[u32]| {
+            Canvas::new(&mut pixels, Size::new(8, 3), 10)
+                .and_then(|canvas| canvas.with_rows(rows))
+                .is_some()
+        };
+        assert!(fits(&[3, 0, 2]));
+        assert!(!fits(&[3, 0]));
+        assert!(!fits(&[3, 0, 2, 1]));
+        assert!(!fits(&[4, 0, 2]));
+        assert!(!fits(&[u32::MAX, 0, 2]));
+        // Without rows, there is nothing to draw.
+        let empty = Canvas::empty().with_rows(&[]).unwrap();
+        assert_eq!(empty.get(0, 0), None);
     }
 
     #[test]

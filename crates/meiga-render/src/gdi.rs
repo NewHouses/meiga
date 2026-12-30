@@ -12,6 +12,7 @@ use windows_sys::Win32::Graphics::Gdi::{
     CreateSolidBrush, DIB_RGB_COLORS, DeleteDC, DeleteObject, FillRect, GdiFlush, GetDC, HBITMAP,
     HDC, HGDIOBJ, ReleaseDC, SRCCOPY, SelectObject,
 };
+use windows_sys::Win32::UI::WindowsAndMessaging::ScrollDC;
 
 use crate::Error;
 use crate::canvas::Canvas;
@@ -34,9 +35,17 @@ pub enum Fit {
 /// The pixels are a DIB section (a device-independent bitmap whose memory the
 /// process can write directly), selected in a memory device context, from
 /// which `BitBlt` copies them to the window.
+///
+/// When the text scrolls, its rows move without moving their pixels, which
+/// would cost as much as drawing them again: a table says which row of the
+/// memory each row of pixels is in ([`Surface::move_rows`]), and the canvas
+/// and the copies follow it (subphase 9.2).
 pub struct Surface {
     dib: Dib,
     size: Size,
+    /// The row of the memory where each row of pixels is, or nothing while
+    /// all of them are in their order.
+    rows: Vec<u32>,
 }
 
 impl Surface {
@@ -44,6 +53,7 @@ impl Surface {
         Ok(Self {
             dib: Dib::new(size)?,
             size,
+            rows: Vec::new(),
         })
     }
 
@@ -59,8 +69,9 @@ impl Surface {
 
     /// Changes the size in use.
     ///
-    /// Returns `true` if the memory was allocated again: then its pixels are
-    /// lost, and everything must be drawn again.
+    /// Returns `true` if the pixels are lost, because the memory was
+    /// allocated again, or because rows that had moved go back to their
+    /// order in another size: then everything must be drawn again.
     pub fn resize(&mut self, size: Size, fit: Fit) -> Result<bool, Error> {
         let capacity = self.dib.capacity;
         let fits = size.width <= capacity.width && size.height <= capacity.height;
@@ -76,8 +87,60 @@ impl Surface {
         if let Some(target) = target {
             self.dib = Dib::new(target)?;
         }
+        let moved = !self.rows.is_empty() && size != self.size;
+        if target.is_some() || moved {
+            self.rows.clear();
+        }
         self.size = size;
-        Ok(target.is_some())
+        Ok(target.is_some() || moved)
+    }
+
+    /// Moves rows of text, of `height` rows of pixels each, one after the
+    /// other from the row of pixels `top`: each one takes the pixels that
+    /// the row `origin` of it had, and the ones without an origin, the ones
+    /// of the rows that no other took, on which they must be drawn. The
+    /// whole rows of pixels move, also what is on the sides of the text.
+    ///
+    /// Returns `false`, and moves nothing, if the rows do not fit in the
+    /// size in use, or if two of them have the same origin.
+    pub fn move_rows(&mut self, top: u32, height: u32, origin: &[Option<u16>]) -> bool {
+        let count = origin.len();
+        let (top, height) = (top as usize, height as usize);
+        let end = count
+            .checked_mul(height)
+            .and_then(|pixels| pixels.checked_add(top));
+        if height == 0 || end.is_none_or(|end| end > self.size.height as usize) {
+            return false;
+        }
+        let mut taken = vec![false; count];
+        for &from in origin.iter().flatten() {
+            match taken.get_mut(usize::from(from)) {
+                Some(taken) if !*taken => *taken = true,
+                _ => return false,
+            }
+        }
+        if self.rows.is_empty() {
+            self.rows.extend(0..self.size.height);
+        }
+        let rows = &mut self.rows[top..top + count * height];
+        let before = rows.to_vec();
+        // As many rows are free as rows have no origin.
+        let mut free = (0..count).filter(|&row| !taken[row]);
+        for (rows, from) in rows.chunks_exact_mut(height).zip(origin) {
+            let from = match from {
+                Some(from) => usize::from(*from),
+                None => free.next().unwrap_or_default(),
+            };
+            rows.copy_from_slice(&before[from * height..][..height]);
+        }
+        true
+    }
+
+    /// Puts the rows that [`Surface::move_rows`] moved back in their order,
+    /// in which copying them takes fewer calls: for when everything is drawn
+    /// again, because the pixels stay where they are.
+    pub fn straighten(&mut self) {
+        self.rows.clear();
     }
 
     /// The pixels in use, to draw on them.
@@ -90,8 +153,17 @@ impl Surface {
         // does not use them either: the only GDI calls that read them (the
         // copies in `copy`) are finished with GdiFlush before it returns.
         let pixels = unsafe { slice::from_raw_parts_mut(self.dib.bits.as_ptr(), len) };
-        // The size in use always fits in the memory.
-        Canvas::new(pixels, self.size, stride).unwrap_or_else(Canvas::empty)
+        // The size in use always fits in the memory, and so do the rows,
+        // which are the ones of the size in use in another order.
+        let canvas = Canvas::new(pixels, self.size, stride);
+        let canvas = match self.rows.as_slice() {
+            [] => canvas,
+            rows => canvas.and_then(|canvas| canvas.with_rows(rows)),
+        };
+        match canvas {
+            Some(canvas) => canvas,
+            None => Canvas::empty(),
+        }
     }
 
     /// Copies `rects` of the framebuffer to the same place in the window of
@@ -145,34 +217,53 @@ impl Surface {
         result
     }
 
+    /// The rows of pixels from `top`, before `bottom`, that are together in
+    /// the memory: the first one there, and how many.
+    fn run(&self, top: i32, bottom: i32) -> (i32, i32) {
+        // Both are inside the size in use, which fits in an i32, and so do
+        // the rows of the memory.
+        match self.rows.get(top as usize..bottom as usize) {
+            Some(rows) if !rows.is_empty() => {
+                let together = rows
+                    .iter()
+                    .zip(rows[0]..)
+                    .take_while(|&(&row, next)| row == next)
+                    .count();
+                (rows[0] as i32, together as i32)
+            }
+            _ => (top, bottom - top),
+        }
+    }
+
     /// Copies `rects`, cut to the size in use, to `target`.
     fn copy(&self, target: HDC, rects: &[Rect]) -> Result<(), Error> {
         let bounds = Rect::from_size(self.size);
         let mut result = Ok(());
         for rect in rects {
             let area = rect.intersection(bounds);
-            if area.is_empty() {
-                continue;
-            }
-            // The area is inside the size in use, so its sides fit in an i32.
-            let (width, height) = (area.width() as i32, area.height() as i32);
-            // SAFETY: both DCs are valid, and the area is inside the DIB, so
-            // GDI only reads its pixels.
-            let copied = unsafe {
-                BitBlt(
-                    target,
-                    area.left,
-                    area.top,
-                    width,
-                    height,
-                    self.dib.dc,
-                    area.left,
-                    area.top,
-                    SRCCOPY,
-                )
-            };
-            if copied == 0 && result.is_ok() {
-                result = Err(Error::last("BitBlt"));
+            let mut top = area.top;
+            while top < area.bottom && area.left < area.right {
+                let (from, height) = self.run(top, area.bottom);
+                // SAFETY: both DCs are valid, and the area is inside the
+                // DIB, so GDI only reads its pixels. The area is inside the
+                // size in use, so its sides fit in an i32.
+                let copied = unsafe {
+                    BitBlt(
+                        target,
+                        area.left,
+                        top,
+                        area.width() as i32,
+                        height,
+                        self.dib.dc,
+                        area.left,
+                        from,
+                        SRCCOPY,
+                    )
+                };
+                if copied == 0 && result.is_ok() {
+                    result = Err(Error::last("BitBlt"));
+                }
+                top += height;
             }
         }
         // GDI can queue the copies and do them later. They read the pixels,
@@ -305,6 +396,47 @@ impl WindowDc {
             dc => Ok(Self { dc, window }),
         }
     }
+
+    /// Moves what the window shows in `area` `by` rows of pixels down, or up
+    /// if it is negative, inside `area`: what goes out of it is lost, and
+    /// the rows that nothing comes to keep what they had, to be presented
+    /// next. It is Windows that copies the pixels, for less than what it
+    /// costs to present them again.
+    ///
+    /// Returns whether it moved everything. If not, for example because
+    /// Windows does not have a part of the window, all of `area` must be
+    /// presented.
+    pub fn scroll(&self, area: Rect, by: i32) -> bool {
+        // The rows that nothing comes to.
+        let uncovered = if by < 0 {
+            Rect {
+                top: area.bottom.saturating_add(by),
+                ..area
+            }
+        } else {
+            Rect {
+                bottom: area.top.saturating_add(by),
+                ..area
+            }
+        };
+        if by == 0 || !area.contains(uncovered) || uncovered == area {
+            return false;
+        }
+        let rect = RECT {
+            left: area.left,
+            top: area.top,
+            right: area.right,
+            bottom: area.bottom,
+        };
+        let mut update = RECT::default();
+        // SAFETY: the DC is valid while `self` lives, the rectangles are
+        // valid RECTs, and `update` receives the smallest one with all that
+        // has to be painted. No region is asked for.
+        let scrolled =
+            unsafe { ScrollDC(self.dc, 0, by, &rect, &rect, ptr::null_mut(), &mut update) };
+        let update = Rect::new(update.left, update.top, update.right, update.bottom);
+        scrolled != 0 && uncovered.contains(update)
+    }
 }
 
 /// The device context of `window`, or null.
@@ -356,6 +488,10 @@ const fn colorref(color: Rgb) -> COLORREF {
 
 #[cfg(test)]
 mod tests {
+    use std::mem;
+
+    use meiga_core::geometry::Point;
+
     use super::*;
     use crate::canvas::pixel;
 
@@ -397,6 +533,172 @@ mod tests {
         assert_eq!(canvas.get(19, 14), Some(pixel(GREEN)));
         assert_eq!(canvas.get(20, 14), Some(0));
         assert_eq!(canvas.get(9, 5), Some(0));
+    }
+
+    /// A colour for each row of pixels, and each column a step apart.
+    fn colour(x: u32, y: u32) -> Rgb {
+        Rgb::new(x as u8, y as u8, 0x80)
+    }
+
+    /// A surface of `size` with the pixels of `colour`.
+    fn painted(size: Size) -> Surface {
+        let mut surface = Surface::new(size).unwrap();
+        let mut canvas = surface.canvas();
+        for y in 0..size.height {
+            for x in 0..size.width {
+                let at = Rect::new(x as i32, y as i32, x as i32 + 1, y as i32 + 1);
+                canvas.fill(at, colour(x, y));
+            }
+        }
+        surface
+    }
+
+    /// The row of `colour` that each row of `surface` has, whole.
+    fn rows_of(surface: &mut Surface) -> Vec<u32> {
+        let size = surface.size();
+        let canvas = surface.canvas();
+        (0..size.height)
+            .map(|y| {
+                let row = (canvas.get(0, y).unwrap() >> 8) & 0xff;
+                for x in 0..size.width {
+                    assert_eq!(canvas.get(x, y), Some(pixel(colour(x, row))), "({x}, {y})");
+                }
+                row
+            })
+            .collect()
+    }
+
+    /// What `surface` paints in `area`, on a surface that was empty.
+    fn copied(surface: &Surface, area: Rect) -> Surface {
+        let copy = Surface::new(surface.size()).unwrap();
+        surface.paint(copy.dib.dc, area).unwrap();
+        copy
+    }
+
+    #[test]
+    fn rows_that_moved_are_drawn_and_painted_where_they_are_now() {
+        // Three rows of text, of two rows of pixels each, from the second row
+        // of pixels, and another row of pixels below them.
+        let size = Size::new(5, 8);
+        let mut surface = painted(size);
+        surface.resize(size, Fit::Room).unwrap();
+        // The first one goes away, and the third one is new: it takes the
+        // pixels of the first one.
+        assert!(surface.move_rows(1, 2, &[Some(1), Some(2), None]));
+        let moved = [0, 3, 4, 5, 6, 1, 2, 7];
+        assert_eq!(rows_of(&mut surface), moved);
+        let everything = Rect::from_size(size);
+        assert_eq!(rows_of(&mut copied(&surface, everything)), moved);
+        // A part of it, that starts and ends inside the rows.
+        let part = Rect::new(1, 2, 4, 6);
+        let mut copy = copied(&surface, part);
+        let canvas = copy.canvas();
+        for (y, &row) in (0..).zip(&moved) {
+            for x in 0..5 {
+                let inside = part.contains_point(Point::new(x as i32, y as i32));
+                let wanted = if inside { pixel(colour(x, row)) } else { 0 };
+                assert_eq!(canvas.get(x, y), Some(wanted), "({x}, {y})");
+            }
+        }
+        // They are drawn there too: the new row, on the pixels that it took.
+        surface.canvas().fill(Rect::new(0, 5, 5, 7), GREEN);
+        let canvas = surface.canvas();
+        assert_eq!(canvas.get(4, 6), Some(pixel(GREEN)));
+        assert_eq!(canvas.get(4, 4), Some(pixel(colour(4, 6))));
+        assert_eq!(canvas.get(4, 7), Some(pixel(colour(4, 7))));
+        // They move again from where they are: back down.
+        assert!(surface.move_rows(1, 2, &[None, Some(0), Some(1)]));
+        let canvas = surface.canvas();
+        assert_eq!(canvas.get(4, 1), Some(pixel(GREEN)));
+        assert_eq!(canvas.get(4, 3), Some(pixel(colour(4, 3))));
+        assert_eq!(canvas.get(4, 6), Some(pixel(colour(4, 6))));
+    }
+
+    #[test]
+    fn rows_that_cannot_move_stay() {
+        let mut surface = painted(Size::new(3, 7));
+        // Too many for the size, repeated, or from out of them.
+        assert!(!surface.move_rows(1, 2, &[Some(1), Some(0), None, None]));
+        assert!(!surface.move_rows(1, 2, &[Some(1), Some(1), None]));
+        assert!(!surface.move_rows(1, 2, &[Some(3), Some(1), None]));
+        assert!(!surface.move_rows(1, 0, &[Some(1), Some(0)]));
+        assert!(!surface.move_rows(u32::MAX, 2, &[Some(1), Some(0)]));
+        assert!(surface.rows.is_empty());
+        assert_eq!(rows_of(&mut surface), [0, 1, 2, 3, 4, 5, 6]);
+        // As many as fit, in the whole surface.
+        let whole: Vec<_> = (0..7).rev().map(Some).collect();
+        assert!(surface.move_rows(0, 1, &whole));
+        assert_eq!(rows_of(&mut surface), [6, 5, 4, 3, 2, 1, 0]);
+    }
+
+    #[test]
+    fn rows_go_back_to_their_order_when_everything_is_drawn_again() {
+        let size = Size::new(3, 6);
+        let mut surface = painted(size);
+        assert!(surface.move_rows(0, 2, &[Some(1), Some(2), None]));
+        // The same size, in the same memory: they stay where they are.
+        assert!(!surface.resize(size, Fit::Exact).unwrap());
+        assert_eq!(rows_of(&mut surface), [2, 3, 4, 5, 0, 1]);
+        // In order, the pixels are where they were: they must be drawn.
+        surface.straighten();
+        assert_eq!(rows_of(&mut surface), [0, 1, 2, 3, 4, 5]);
+        // Another size loses them too, also in the same memory.
+        assert!(surface.move_rows(0, 2, &[Some(1), Some(2), None]));
+        assert!(surface.resize(Size::new(3, 5), Fit::Room).unwrap());
+        assert!(surface.rows.is_empty());
+        assert!(!surface.resize(Size::new(3, 4), Fit::Room).unwrap());
+    }
+
+    /// What a window shows after `rows` of `colour` scroll `by` in `area`,
+    /// or `None` if they did not.
+    fn scrolled(size: Size, area: Rect, by: i32) -> Option<Vec<u32>> {
+        let mut shown = painted(size);
+        // The device context of the memory, as the one of a window, which
+        // must not be released.
+        let target = mem::ManuallyDrop::new(WindowDc {
+            dc: shown.dib.dc,
+            window: ptr::null_mut(),
+        });
+        let scrolled = target.scroll(area, by);
+        // SAFETY: GdiFlush has no preconditions.
+        unsafe { GdiFlush() };
+        scrolled.then(|| {
+            let canvas = shown.canvas();
+            (0..size.height)
+                .map(|y| {
+                    for x in 0..size.width {
+                        let inside = area.contains_point(Point::new(x as i32, y as i32));
+                        if !inside {
+                            assert_eq!(canvas.get(x, y), Some(pixel(colour(x, y))));
+                        }
+                    }
+                    let x = area.left as u32;
+                    (canvas.get(x, y).unwrap() >> 8) & 0xff
+                })
+                .collect()
+        })
+    }
+
+    #[test]
+    fn a_window_scrolls_inside_an_area() {
+        let size = Size::new(9, 10);
+        let area = Rect::new(2, 1, 7, 8);
+        // Up, two rows: the last ones of the area keep what they had.
+        assert_eq!(
+            scrolled(size, area, -2).unwrap(),
+            [0, 3, 4, 5, 6, 7, 6, 7, 8, 9]
+        );
+        // Down, three rows: the first ones keep it.
+        assert_eq!(
+            scrolled(size, area, 3).unwrap(),
+            [0, 1, 2, 3, 1, 2, 3, 4, 8, 9]
+        );
+        // Nothing would be left of it, or nothing moves.
+        for by in [7, -7, 8, i32::MIN, i32::MAX, 0] {
+            assert_eq!(scrolled(size, area, by), None, "{by}");
+        }
+        // The rows that come from out of the pixels must be presented.
+        assert_eq!(scrolled(size, Rect::new(2, 5, 7, 14), -2), None);
     }
 
     #[test]
