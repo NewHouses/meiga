@@ -14,7 +14,7 @@ use meiga_win::window::Window;
 
 use crate::bench::Bench;
 use crate::explorer;
-use crate::frames::{Frames, Scene};
+use crate::frames::{Frames, Moved, Scene};
 use crate::mouse::Response;
 use crate::options::{BenchMode, Options};
 use crate::saver::{Saver, SessionFile};
@@ -42,6 +42,20 @@ impl Scene for Content {
         match self {
             Content::Terminal(tabs) => tabs.update(window, now, damage),
             Content::Bench(_) => None,
+        }
+    }
+
+    fn take_moved(&mut self, moved: &mut Moved) -> bool {
+        match self {
+            Content::Terminal(tabs) => tabs.take_moved(moved),
+            Content::Bench(_) => false,
+        }
+    }
+
+    fn screens_passed(&self) -> usize {
+        match self {
+            Content::Terminal(tabs) => tabs.screens_passed(),
+            Content::Bench(_) => 0,
         }
     }
 
@@ -308,6 +322,16 @@ impl Handler for App {
         };
         if let Some(due) = due {
             self.frames.wake_at(window, due, &mut self.content)?;
+        }
+        if matches!(
+            event,
+            Event::Key(_)
+                | Event::MouseDown { .. }
+                | Event::MouseUp { .. }
+                | Event::MouseMoved { .. }
+                | Event::Wheel { .. }
+        ) {
+            self.frames.touched(window, Instant::now())?;
         }
         match event {
             Event::Resized { size, minimized } => {

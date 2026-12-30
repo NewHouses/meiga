@@ -9,8 +9,8 @@ use std::time::{Duration, Instant};
 
 use meiga_core::geometry::{Rect, Size};
 
-const HEADER: &str =
-    "frame,time_ms,kind,cause,interval_ms,width,height,rects,pixels,compose_us,present_us,areas\n";
+const HEADER: &str = "frame,time_ms,kind,cause,interval_ms,width,height,rects,pixels,\
+                      composed,scrolled,compose_us,present_us,areas\n";
 
 /// What drew the frame.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -21,7 +21,7 @@ pub enum Kind {
     /// framebuffer.
     Paint,
     /// The whole framebuffer was composed, without presenting it: at the
-    /// start, and when the window changes size.
+    /// start, when the window changes size, and when it is seen again.
     Compose,
 }
 
@@ -47,6 +47,11 @@ pub struct Record<'a> {
     /// The areas presented (a frame), painted (a paint) or composed (a
     /// compose).
     pub rects: &'a [Rect],
+    /// How many pixels were composed: when the rows of the text move, the new
+    /// ones and the strip of the scroll bar.
+    pub composed: u64,
+    /// How many pixels of the window scrolled, instead of being presented.
+    pub scrolled: u64,
     pub compose: Duration,
     pub present: Duration,
 }
@@ -104,10 +109,12 @@ fn format_line(line: &mut String, number: u64, start: Instant, record: &Record<'
     write_millis(line, record.interval);
     let _ = write!(
         line,
-        ",{},{},{},{pixels},{},{},",
+        ",{},{},{},{pixels},{},{},{},{},",
         record.size.width,
         record.size.height,
         record.rects.len(),
+        record.composed,
+        record.scrolled,
         record.compose.as_micros(),
         record.present.as_micros(),
     );
@@ -152,13 +159,15 @@ mod tests {
                 interval: Duration::from_nanos(33_333_333),
                 size: Size::new(800, 600),
                 rects: &[Rect::new(10, 20, 74, 84), Rect::new(0, 0, 2, 3)],
+                composed: 4000,
+                scrolled: 9000,
                 compose: Duration::from_micros(41),
                 present: Duration::from_micros(120),
             },
         );
         assert_eq!(
             line,
-            "7,1500.250,frame,timer,33.333,800,600,2,4102,41,120,10 20 64 64;0 0 2 3\n"
+            "7,1500.250,frame,timer,33.333,800,600,2,4102,4000,9000,41,120,10 20 64 64;0 0 2 3\n"
         );
         assert_eq!(line.split(',').count(), HEADER.split(',').count());
     }
@@ -178,10 +187,12 @@ mod tests {
                 interval: Duration::from_nanos(16_666_666),
                 size: Size::new(4, 2),
                 rects: &[Rect::new(0, 0, 4, 2)],
+                composed: 0,
+                scrolled: 0,
                 compose: Duration::ZERO,
                 present: Duration::from_micros(9),
             },
         );
-        assert_eq!(line, "1,0.000,paint,,16.667,4,2,1,8,0,9,0 0 4 2\n");
+        assert_eq!(line, "1,0.000,paint,,16.667,4,2,1,8,0,0,0,9,0 0 4 2\n");
     }
 }

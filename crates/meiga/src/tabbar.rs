@@ -1713,6 +1713,11 @@ impl TabBar {
         self.tip.take_damage(damage);
     }
 
+    /// Whether its tooltip shows, over the terminal.
+    pub const fn shows_tip(&self) -> bool {
+        self.tip.is_shown()
+    }
+
     /// Draws the part of the tooltip that shows, if one does, that is inside
     /// the clip of `canvas`: after what is below it, the terminal.
     pub fn draw_tip(&mut self, canvas: &mut Canvas<'_>) {
@@ -4364,12 +4369,12 @@ mod tests {
         let later = now + PAUSE / 2;
         assert_eq!(bar.tick(&tabs, later), Some(later + PAUSE));
         assert_eq!(bar.tick(&tabs, now + PAUSE), Some(later + PAUSE));
-        assert!(tip(&bar).is_none());
+        assert!(!bar.shows_tip());
         // A move to where the pointer already is is not one.
         bar.moved(&tabs, Point::new(774, 12));
         assert!(!bar.wants_frame());
         assert_eq!(bar.tick(&tabs, later + PAUSE), None);
-        assert!(tip(&bar).is_some());
+        assert!(bar.shows_tip());
         // Once the tooltip shows, a move on the button leaves it.
         damage(&mut bar);
         bar.moved(&tabs, Point::new(776, 14));

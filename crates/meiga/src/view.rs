@@ -17,6 +17,7 @@ use meiga_core::input::{ControlKeys, KeyEncoder, KeyEvent, focus_sequence};
 use meiga_core::shortcut::{Action, Chord, Shortcuts};
 use meiga_core::term::{
     Cell, CellFlags, Color, Columns, Cursor, CursorShape, Folder, MIN_SIZE, Screen, Scroll,
+    Scrolled,
 };
 use meiga_core::text::CellChar;
 use meiga_core::theme::{self, Gradient, Ui};
@@ -26,7 +27,7 @@ use meiga_win::conpty::Input;
 use meiga_win::event::Event;
 use meiga_win::window::{self, CaretSettings, Window};
 
-use crate::frames;
+use crate::frames::{self, Moved};
 use crate::mouse::{Context, Mouse, Response};
 use crate::session::{End, NewFolder, Shared, lock, store_title};
 use crate::tabs::TabAction;
@@ -170,6 +171,12 @@ pub struct TerminalView {
     /// When the flash of the bell ends, while the view shows it (subphase
     /// 8.4).
     flash: Option<Instant>,
+    /// The rows that moved in the last update, if some did (subphase 9.2).
+    moved: Moved,
+    has_moved: bool,
+    /// How many times the output that the last update shows went over the
+    /// whole screen.
+    screens_passed: usize,
 }
 
 /// The terminal of a tab, as the view needs it to show it.
@@ -244,6 +251,9 @@ impl TerminalView {
             gradient: None,
             rows: Vec::new(),
             flash: None,
+            moved: Moved::default(),
+            has_moved: false,
+            screens_passed: 0,
         }
     }
 
@@ -992,14 +1002,66 @@ impl TerminalView {
     /// The pixels of `columns` of `row`, from the top-left corner of the
     /// view.
     fn area(&self, row: u16, columns: Columns) -> Rect {
-        let (width, height) = cell_size(self.cell);
-        Rect::new(
-            i32::from(columns.start) * width,
-            i32::from(row) * height,
-            i32::from(columns.end) * width,
-            (i32::from(row) + 1) * height,
-        )
-        .offset(grid_origin(self.dpi))
+        cells_area(self.cell, row, columns).offset(grid_origin(self.dpi))
+    }
+
+    /// Takes the rows of the screen that moved, in a window where the view
+    /// starts at the row of pixels `top`, and what changed with them, for the
+    /// frame to move them ([`TerminalView::take_moved`]). Returns whether some
+    /// did.
+    fn note_moved(&mut self, top: i32) -> bool {
+        let Some(moves) = self.screen.moves() else {
+            return false;
+        };
+        let origin = grid_origin(self.dpi).y.saturating_add(top);
+        let corner = Point::new(grid_origin(self.dpi).x, origin);
+        let area = |(row, columns)| cells_area(self.cell, row, columns).offset(corner);
+        let moved = &mut self.moved;
+        moved.clear();
+        // The view is inside the window.
+        moved.top = origin.max(0) as u32;
+        moved.height = self.cell.height;
+        moved.origins.extend_from_slice(moves.origins());
+        moves
+            .stale()
+            .map(area)
+            .for_each(|area| moved.stale.add(area));
+        (self.screen.changes().map(area)).for_each(|area| moved.changes.add(area));
+        if let Some(Scrolled { rows, columns, up }) = moves.scrolled() {
+            // It has one row at least.
+            let scrolled = area((rows.start, columns)).union(area((rows.end - 1, columns)));
+            let (_, height) = cell_size(self.cell);
+            moved.scroll = Some((scrolled, height.saturating_mul(-up)));
+            (moves.unscrolled().map(area)).for_each(|area| moved.unscrolled.add(area));
+        }
+        // The rows move from one side of the window to the other. On the
+        // sides of the grid there is only the background, and the strip of
+        // the scroll bar, which has to be drawn again.
+        let strip = self.mouse.bar().strip().offset(Point::new(0, top));
+        let size = self.screen.size();
+        let last = area((size.rows.saturating_sub(1), Columns::default()));
+        moved.stale.add(strip.intersection(Rect {
+            top: origin,
+            bottom: last.bottom,
+            ..strip
+        }));
+        true
+    }
+
+    /// How many times the output that the last update shows went over the
+    /// whole screen.
+    pub const fn screens_passed(&self) -> usize {
+        self.screens_passed
+    }
+
+    /// The rows that moved in the last update, if some did: gives them to
+    /// `moved`, and returns `true`.
+    pub fn take_moved(&mut self, moved: &mut Moved) -> bool {
+        let has_moved = mem::take(&mut self.has_moved);
+        if has_moved {
+            mem::swap(moved, &mut self.moved);
+        }
+        has_moved
     }
 
     /// Ends at `now` the synchronized update that the program left open, if
@@ -1021,12 +1083,22 @@ impl TerminalView {
     /// gives `damage` the areas that changed, from its top-left corner, or
     /// [`frames::ALL`] when all of it did. Returns when it has to be brought
     /// up to date again, if it has to.
+    ///
+    /// If the frame can move its rows of text, `top` is the row of pixels of
+    /// the window where the view starts: when some of them move, `damage`
+    /// does not get what changed in the grid, and
+    /// [`TerminalView::take_moved`] gives it. The rows do not move on the
+    /// gradient, because their background depends on where they are, nor for
+    /// the moment that the flash of the bell is over them.
     pub fn update(
         &mut self,
         window: &Window,
         now: Instant,
+        top: Option<i32>,
         damage: &mut dyn FnMut(Rect),
     ) -> Option<Instant> {
+        let top = top.filter(|_| self.gradient.is_none() && self.flash.is_none());
+        self.screen.follow_moves(top.is_some());
         let resize = self.resize_grid(now);
         let (sync, clipboard, tick, history) = {
             let mut shared = lock(&self.shared);
@@ -1041,6 +1113,9 @@ impl TerminalView {
             let clipboard = shared.take_clipboard();
             shared.terminal.copy_damage(&mut self.screen);
             shared.screen_changed = false;
+            // A screen has some rows.
+            let rows = usize::from(shared.terminal.size().rows.max(1));
+            self.screens_passed = shared.terminal.take_scrolled() / rows;
             (sync, clipboard, tick, shared.terminal.history())
         };
         self.send();
@@ -1065,10 +1140,13 @@ impl TerminalView {
         if flash.is_none() && self.flash.take().is_some() {
             self.redraw = true;
         }
+        self.has_moved = false;
         if mem::take(&mut self.redraw) || self.screen.all_changed() {
             // Also the margins, which have the colour of the background, and
             // the tab bar, whose active tab has it too.
             damage(frames::ALL);
+        } else if top.is_some_and(|top| self.note_moved(top)) {
+            self.has_moved = true;
         } else {
             for (row, columns) in self.screen.changes() {
                 damage(self.area(row, columns));
@@ -1203,6 +1281,18 @@ pub fn grid_size(client: Size, cell: Size, bar: u32, margin: u32) -> GridSize {
             cell.height,
         )
         .max(MIN_SIZE.rows),
+    )
+}
+
+/// The pixels of `columns` of `row` in a grid of `cell`, from its top-left
+/// corner.
+fn cells_area(cell: Size, row: u16, columns: Columns) -> Rect {
+    let (width, height) = cell_size(cell);
+    Rect::new(
+        i32::from(columns.start) * width,
+        i32::from(row) * height,
+        i32::from(columns.end) * width,
+        (i32::from(row) + 1) * height,
     )
 }
 
@@ -1527,12 +1617,17 @@ fn draw_cursor(
     } else {
         CursorShape::HollowBlock
     };
+    // Neither is thicker than the cells under it, which are what is drawn
+    // again when it goes.
     match shape {
-        CursorShape::Beam => canvas.fill(Rect::new(x, y, x + thickness, y + height), color),
-        CursorShape::Underline => canvas.fill(
-            Rect::new(x, area.bottom - thickness, area.right, area.bottom),
-            color,
-        ),
+        CursorShape::Beam => {
+            let right = area.right.min(x + thickness);
+            canvas.fill(Rect { right, ..area }, color);
+        }
+        CursorShape::Underline => {
+            let top = area.top.max(area.bottom - thickness);
+            canvas.fill(Rect { top, ..area }, color);
+        }
         CursorShape::HollowBlock => canvas.outline(area, caret.thickness, color),
         CursorShape::Block => {
             // The cells under it, with the colour of their background on the
@@ -1728,6 +1823,36 @@ mod tests {
     }
 
     #[test]
+    fn the_cursor_is_as_thick_as_the_caret_but_stays_in_its_cell() {
+        // A bar and an underline, 2 pixels thick and 30, in the second column
+        // of the second of two rows, in cells of 9 × 19.
+        let fonts = FontSystem::new().unwrap();
+        let mut font = Font::new(&fonts, &FONT_FAMILIES, 12.0, 96).unwrap();
+        let (mut caret, _) = caret(None);
+        let cell = Rect::new(9, 19, 18, 38);
+        for (shape, thickness, drawn) in [
+            ("\x1b[6 q", 2, Rect::new(9, 19, 11, 38)),
+            ("\x1b[4 q", 2, Rect::new(9, 36, 18, 38)),
+            ("\x1b[6 q", 30, cell),
+            ("\x1b[4 q", 30, cell),
+        ] {
+            caret.thickness = thickness;
+            let mut terminal = Terminal::new(GridSize::new(4, 2));
+            terminal.feed(format!("{shape}\x1b[2;2H").as_bytes());
+            let mut screen = Screen::new();
+            terminal.copy_damage(&mut screen);
+            let mut pixels = vec![0; 36 * 38];
+            let mut canvas = Canvas::new(&mut pixels, Size::new(36, 38), 36).unwrap();
+            draw_cursor(&mut canvas, &mut font, &screen, &caret, Size::new(9, 19));
+            for (index, &value) in pixels.iter().enumerate() {
+                let at = Point::new(index as i32 % 36, index as i32 / 36);
+                let wanted = drawn.contains_point(at);
+                assert_eq!(value != 0, wanted, "{shape:?} {thickness} {at:?}");
+            }
+        }
+    }
+
+    #[test]
     fn the_cursor_is_as_wide_as_the_caret_at_the_scale_of_the_window() {
         let (mut caret, _) = caret(None);
         caret.set_dpi(192);
@@ -1805,6 +1930,65 @@ mod tests {
             view.area(1, Columns::new(2, 3)),
             Rect::new(8 + 2 * w, 8 + h, 8 + 3 * w, 8 + 2 * h)
         );
+    }
+
+    #[test]
+    fn the_rows_that_moved_are_given_in_pixels_of_the_window() {
+        // Five rows, in a view that starts at the row of pixels 30 of the
+        // window, as below the tab bar.
+        let mut terminal = Terminal::new(GridSize::new(20, 5));
+        terminal.feed(b"\x1b[?25lone\r\ntwo\r\nthree\r\nfour\r\nfive");
+        let shared = Arc::new(Mutex::new(Shared::new(terminal)));
+        let fonts = FontSystem::new().unwrap();
+        let font = Font::new(&fonts, &FONT_FAMILIES, 12.0, 96).unwrap();
+        let cell = font.cell();
+        let client = Size::new(8 + 20 * cell.width + 12, 8 + 5 * cell.height + 8);
+        let mut view = TerminalView::new(
+            TabTerminal {
+                shared,
+                input: None,
+            },
+            fonts,
+            font,
+            FontChoice::default(),
+            96,
+            client,
+            Shortcuts::new(&[]),
+        );
+        view.screen.follow_moves(true);
+        lock(&view.shared).terminal.copy_damage(&mut view.screen);
+        assert!(!view.note_moved(30));
+        view.screen.clear_changes();
+
+        lock(&view.shared).terminal.feed(b"\r\nsix");
+        lock(&view.shared).terminal.copy_damage(&mut view.screen);
+        assert!(view.note_moved(30));
+        let (w, h) = (cell.width as i32, cell.height as i32);
+        let rows = |rows: Range<i32>, columns: i32| {
+            Rect::new(8, 38 + rows.start * h, 8 + columns * w, 38 + rows.end * h)
+        };
+        assert_eq!((view.moved.top, view.moved.height), (38, cell.height));
+        let up = [Some(1), Some(2), Some(3), Some(4), None];
+        assert_eq!(view.moved.origins, up);
+        // The new row is drawn, and the strip of the scroll bar, beside the
+        // rows. The window scrolls as far as the longest text goes.
+        let right = client.width as i32;
+        let strip = Rect::new(right - 12, 38, right, 38 + 5 * h);
+        assert_eq!(view.moved.stale.rects(), [rows(4..5, 20), strip]);
+        assert_eq!(view.moved.scroll, Some((rows(0..5, 5), -h)));
+        assert_eq!(view.moved.unscrolled.rects(), [rows(4..5, 5)]);
+        view.screen.clear_changes();
+
+        // The view goes up in the history, so the rows go down, and nothing is
+        // left of before.
+        lock(&view.shared).terminal.scroll(Scroll::Rows(1));
+        lock(&view.shared).terminal.copy_damage(&mut view.screen);
+        assert!(view.note_moved(30));
+        let down = [None, Some(0), Some(1), Some(2), Some(3)];
+        assert_eq!(view.moved.origins, down);
+        assert_eq!(view.moved.stale.rects(), [rows(0..1, 20), strip]);
+        assert_eq!(view.moved.scroll, Some((rows(0..5, 5), h)));
+        assert_eq!(view.moved.unscrolled.rects(), [rows(0..1, 5)]);
     }
 
     #[test]

@@ -1024,8 +1024,8 @@ namespace MeigaExplorerKit
 
         static Frame Parse(string line)
         {
-            string[] parts = line.Split(new[] { ',' }, 12);
-            if (parts.Length < 11) return null;
+            string[] parts = line.Split(',');
+            if (parts.Length < 12) return null;
             CultureInfo c = CultureInfo.InvariantCulture;
             var frame = new Frame();
             long.TryParse(parts[0], NumberStyles.Integer, c, out frame.Number);
@@ -1037,9 +1037,12 @@ namespace MeigaExplorerKit
             int.TryParse(parts[6], NumberStyles.Integer, c, out frame.Height);
             int.TryParse(parts[7], NumberStyles.Integer, c, out frame.Rects);
             long.TryParse(parts[8], NumberStyles.Integer, c, out frame.Pixels);
-            long.TryParse(parts[9], NumberStyles.Integer, c, out frame.ComposeUs);
-            long.TryParse(parts[10], NumberStyles.Integer, c, out frame.PresentUs);
-            frame.Areas = parts.Length > 11 ? parts[11] : "";
+            // From the end: before the subphase 9.2, a line has neither what
+            // was composed nor what scrolled.
+            int last = parts.Length - 1;
+            long.TryParse(parts[last - 2], NumberStyles.Integer, c, out frame.ComposeUs);
+            long.TryParse(parts[last - 1], NumberStyles.Integer, c, out frame.PresentUs);
+            frame.Areas = parts[last];
             var boxes = new List<Box>();
             foreach (string area in frame.Areas.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
             {

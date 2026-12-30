@@ -93,6 +93,9 @@ jobs:
       - name: Check that meiga.exe presents only what changes
         run: ./tools/check-present.ps1
 
+      - name: Check that the text that scrolls moves, and that the window shows it right
+        run: ./tools/check-scroll.ps1
+
       - name: Check the keys with the Spanish and US keyboard layouts
         run: |
           ./tools/check-keyboard.ps1 -Layout Spanish
@@ -321,6 +324,7 @@ jobs:
           $checks = @(
             'check-window.ps1'
             'check-present.ps1'
+            'check-scroll.ps1'
             'check-keyboard.ps1 -Layout Spanish'
             'check-keyboard.ps1 -Layout US'
             'check-mouse.ps1'

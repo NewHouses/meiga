@@ -9,6 +9,7 @@ mod cluster;
 mod handler;
 mod limit;
 mod link;
+mod moves;
 pub mod recording;
 mod resize;
 mod scanner;
@@ -38,6 +39,7 @@ use alacritty_terminal::vte::ansi::{self, CursorStyle, NamedColor, Processor};
 pub use limit::reference::check_limit;
 pub use limit::{Intake, MAX_OSC};
 pub use link::{Link, MAX_ID, MAX_URI};
+pub use moves::{Moves, Scrolled};
 /// The check of the scanner against vte, for the fuzz target `scanner`
 /// (subphase 8.7, ADR 0058).
 #[cfg(feature = "fuzzing")]
@@ -315,6 +317,9 @@ pub struct Terminal {
     /// The most lines of history that it keeps
     /// ([`Terminal::set_history_size`]).
     history_size: usize,
+    /// How many rows went out of the top of the screen since they were last
+    /// taken ([`Terminal::take_scrolled`]).
+    scrolled: usize,
 }
 
 // The reader thread of a tab feeds its terminal, and the window thread copies
@@ -356,6 +361,7 @@ impl Terminal {
             pointer: None,
             shown_link: None,
             history_size: SCROLLBACK_LINES,
+            scrolled: 0,
         }
     }
 
@@ -451,6 +457,7 @@ impl Terminal {
             written: &mut self.written_after_prompt,
             run: &mut self.run,
             history_size: self.history_size,
+            scrolled: &mut self.scrolled,
         };
         match prompt_end {
             Some(end) => {
@@ -472,6 +479,15 @@ impl Terminal {
             None => self.parser.advance(&mut hooked, bytes),
         }
         self.take_changes()
+    }
+
+    /// How many rows the line feeds of the output scrolled out of the top of
+    /// the screen since this was last asked: with more than the ones of the
+    /// screen, nothing that it had then is still there. It is only an
+    /// estimate: a line that wraps is not counted, and a line feed below a
+    /// scrolling region, which does nothing, is.
+    pub fn take_scrolled(&mut self) -> usize {
+        mem::take(&mut self.scrolled)
     }
 
     /// Moves the answers for the program to the end of `into`, to send them
@@ -616,6 +632,7 @@ impl Terminal {
             written: &mut self.written_after_prompt,
             run: &mut self.run,
             history_size: self.history_size,
+            scrolled: &mut self.scrolled,
         };
         self.parser.stop_sync(&mut hooked);
         self.take_changes()
@@ -690,7 +707,8 @@ impl Terminal {
     /// when that link changes, every row is copied again, since its cells
     /// can be anywhere. When the table of clusters was emptied since the
     /// last copy, every row is copied again too, with the clusters in the
-    /// new one.
+    /// new one. If the renderer can move rows ([`Screen::follow_moves`]),
+    /// `screen` looks for the ones that moved ([`Screen::moves`]).
     pub fn copy_damage(&mut self, screen: &mut Screen) {
         let renewed = screen.set_generation(text::clusters_generation());
         let resized = screen.size() != self.size;
@@ -709,6 +727,7 @@ impl Terminal {
         let selection = self.selection_range();
         let grid = self.term.grid();
         let link = hovered.as_ref();
+        let looks = screen.start_copy(full || self.damaged.len() >= moves::MIN_COPIED);
         if full {
             for row in 0..self.size.rows {
                 copy_row(grid, screen, row, selection.as_ref(), link);
@@ -739,11 +758,16 @@ impl Terminal {
         }
         self.shown_selection = selection;
         self.shown_link = hovered;
+        if looks {
+            screen.find_moves();
+        }
         let cursor = self.cursor();
         if cursor != screen.cursor() {
             screen.mark_cursor_changed();
             screen.set_cursor(cursor);
             screen.mark_cursor_changed();
+        } else if screen.moves().is_some() {
+            screen.mark_cursor_over_moved();
         }
         // When a colour changes, alacritty_terminal damages every row, but
         // the cells keep the index of their colour, so they compare equal:

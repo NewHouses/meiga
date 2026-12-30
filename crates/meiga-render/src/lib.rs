@@ -18,8 +18,8 @@ mod gdi;
 mod glyphs;
 mod text;
 
-pub use canvas::{Blending, Canvas, Ground, Shades, pixel};
+pub use canvas::{Blending, Canvas, Ground, pixel};
 pub use dwrite::{Decorations, FontSystem, Line};
 pub use error::Error;
-pub use gdi::{Fit, Surface};
+pub use gdi::{Fit, Surface, WindowDc};
 pub use text::{BLENDING, Font, FontStyle};

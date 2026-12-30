@@ -72,6 +72,9 @@ pub(super) struct Hooked<'a> {
     pub run: &'a mut Run,
     /// The most lines of history that the terminal keeps.
     pub history_size: usize,
+    /// How many rows went out of the top of the screen
+    /// ([`super::Terminal::take_scrolled`]).
+    pub scrolled: &'a mut usize,
 }
 
 impl Hooked<'_> {
@@ -148,6 +151,18 @@ impl Hooked<'_> {
         let line = grid.cursor.point.line;
         if grid[line][last].flags.contains(Flags::WRAPLINE) {
             grid[line][last].flags.remove(Flags::WRAPLINE);
+        }
+    }
+
+    /// Counts a line feed that scrolls the whole screen: on its last row,
+    /// with all of it as the scrolling region. The end of the region is not
+    /// known here: with one that ends before the last row, a line feed there
+    /// is counted, although it does nothing.
+    #[inline]
+    fn count_scrolled(&mut self) {
+        let grid = self.term.grid();
+        if !*self.region_below_top && grid.cursor.point.line == grid.bottommost_line() {
+            *self.scrolled = self.scrolled.saturating_add(1);
         }
     }
 
@@ -319,6 +334,7 @@ impl Handler for Hooked<'_> {
         self.run.end();
         *self.written = true;
         self.unwrap_cursor_row();
+        self.count_scrolled();
         let view = self.view_to_keep(*self.region_below_top);
         <Term<Listener> as Handler>::linefeed(self.term);
         self.keep_view(view);
@@ -331,6 +347,7 @@ impl Handler for Hooked<'_> {
         self.run.end();
         *self.written = true;
         self.unwrap_cursor_row();
+        self.count_scrolled();
         let view = self.view_to_keep(*self.region_below_top);
         <Term<Listener> as Handler>::newline(self.term);
         self.keep_view(view);

@@ -12,7 +12,7 @@ use meiga_core::text::CellChar;
 
 use crate::Error;
 use crate::builtin;
-use crate::canvas::{Blending, Canvas, Ground, Ink, Mixer, Shades, pixel};
+use crate::canvas::{Blending, Canvas, Gamma, Ground, Ink, Mixer, Shades, pixel};
 use crate::dwrite::{Decorations, FontSystem, Typeface};
 use crate::glyphs::{CAPACITY, COLOUR_CAPACITY, GlyphCache, SlotId};
 
@@ -96,6 +96,9 @@ pub struct Font {
     /// the text, and for the characters that meiga draws itself.
     shades: Vec<(Rgb, Rgb, Box<Shades>)>,
     linear: Vec<(Rgb, Rgb, Box<Shades>)>,
+    /// The powers of the shades: of `blending`, and of [`LINEAR`].
+    gamma: Box<Gamma>,
+    linear_gamma: Box<Gamma>,
     /// How the text mixes with a background that changes from a row of
     /// pixels to the next, made the first time that it is drawn on one, and
     /// the last colours of its text there, the most recent last.
@@ -134,6 +137,8 @@ impl Font {
             wide_colour: Vec::new(),
             shades: Vec::new(),
             linear: Vec::new(),
+            gamma: Box::new(Gamma::new(BLENDING)),
+            linear_gamma: Box::new(Gamma::new(LINEAR)),
             mixer: None,
             inks: Vec::new(),
             memo: Vec::new(),
@@ -179,6 +184,7 @@ impl Font {
     pub fn set_blending(&mut self, blending: Blending) {
         if blending != self.blending {
             self.blending = blending;
+            *self.gamma = Gamma::new(blending);
             self.shades.clear();
             self.mixer = None;
             self.inks.clear();
@@ -278,6 +284,8 @@ impl Font {
             wide_colour,
             shades,
             linear,
+            gamma,
+            linear_gamma,
             mixer,
             inks,
             memo,
@@ -308,7 +316,7 @@ impl Font {
             match (slot, ground) {
                 (Slot::Grey(slot), Ground::Flat(background)) => {
                     let index = *text_index
-                        .get_or_insert_with(|| shades_index(shades, text, background, *blending));
+                        .get_or_insert_with(|| shades_index(shades, text, background, gamma));
                     let glyph = caches.glyphs.glyph(slot);
                     canvas.draw_coverage(
                         at,
@@ -354,8 +362,9 @@ impl Font {
                     canvas.draw_colour(at, glyph.pixels, cell.width as usize, glyph.ink);
                 }
                 (Slot::Builtin(slot), Ground::Flat(background)) => {
-                    let index = *linear_index
-                        .get_or_insert_with(|| shades_index(linear, text, background, LINEAR));
+                    let index = *linear_index.get_or_insert_with(|| {
+                        shades_index(linear, text, background, linear_gamma)
+                    });
                     let glyph = caches.builtin.glyph(slot);
                     canvas.draw_coverage(
                         at,
@@ -430,12 +439,12 @@ fn typeface_for<'a>(
 }
 
 /// Where the shades of `text` on `background` are in `cache`, computed with
-/// `blending` the first time that the pair is used.
+/// `gamma` the first time that the pair is used.
 fn shades_index(
     cache: &mut Vec<(Rgb, Rgb, Box<Shades>)>,
     text: Rgb,
     background: Rgb,
-    blending: Blending,
+    gamma: &Gamma,
 ) -> usize {
     match cache
         .iter()
@@ -449,7 +458,7 @@ fn shades_index(
             cache.push((
                 text,
                 background,
-                Box::new(Shades::new(text, background, blending)),
+                Box::new(Shades::new(text, background, gamma)),
             ));
             cache.len() - 1
         }
@@ -787,12 +796,13 @@ mod tests {
     #[test]
     fn the_shades_of_the_oldest_pair_are_dropped_first() {
         let mut cache = Vec::new();
+        let gamma = Gamma::new(BLENDING);
         for value in 0..=SHADES as u8 {
-            shades_index(&mut cache, Rgb::new(value, 0, 0), BACKGROUND, BLENDING);
+            shades_index(&mut cache, Rgb::new(value, 0, 0), BACKGROUND, &gamma);
         }
         assert_eq!(cache.len(), SHADES);
         assert_eq!(cache[0].0, Rgb::new(1, 0, 0));
-        let index = shades_index(&mut cache, Rgb::new(5, 0, 0), BACKGROUND, BLENDING);
+        let index = shades_index(&mut cache, Rgb::new(5, 0, 0), BACKGROUND, &gamma);
         assert_eq!(cache[index].2.get(255), pixel(Rgb::new(5, 0, 0)));
         assert_eq!(cache.len(), SHADES);
     }
@@ -1058,7 +1068,7 @@ mod tests {
             half(TEXT.b, BACKGROUND.b),
         ));
         assert!(pixels.iter().all(|&value| value == wanted));
-        assert_ne!(Shades::new(TEXT, BACKGROUND, BLENDING).get(128), wanted);
+        assert_ne!(Shades::new(TEXT, BACKGROUND, &font.gamma).get(128), wanted);
     }
 
     #[test]

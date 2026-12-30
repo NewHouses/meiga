@@ -180,6 +180,11 @@ impl<K: Copy + Eq> Tooltip<K> {
         }
     }
 
+    /// Whether a tip shows.
+    pub const fn is_shown(&self) -> bool {
+        matches!(self.state, State::Shown { .. })
+    }
+
     /// The text and the place of the tip that shows, if one does.
     #[cfg(test)]
     pub fn shown(&self) -> Option<(&str, &Layout)> {
