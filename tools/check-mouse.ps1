@@ -491,12 +491,13 @@ switch ($Phase) {
                 [Console]::Write("`e]52;c;$text`a")
                 Set-Title 'meiga-mouse-osc52'
             }
-            # L and O: a copy whose base64 fits in the limit of an OSC,
+            # F7 and F8: a copy whose base64 fits in the limit of an OSC,
             # 8 MiB, by 64 KiB, and one that goes over it by as much, which
             # copies nothing (ADR 0058). 49 152 bytes of text are 65 536 of
-            # base64.
-            if ($key.Key -in 'L', 'O') {
-                $parts = if ($key.Key -eq 'L') { 127 } else { 129 }
+            # base64. Keys that a paste cannot give: a pasted character
+            # comes with the key that types it, as the O of "eco".
+            if ($key.Key -in 'F7', 'F8') {
+                $parts = if ($key.Key -eq 'F7') { 127 } else { 129 }
                 $text = 'meiga OSC 52 ' * 3781 + 'fin'
                 $text = $text.Substring(0, 49152) * $parts
                 [Console]::Write("`e]52;c;$([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($text)))`a")
@@ -978,13 +979,13 @@ try {
         # and one that goes over it, nothing (ADR 0058). ConPTY takes some
         # seconds to pass on each one.
         $long = ('meiga OSC 52 ' * 3781 + 'fin').Substring(0, 49152) * 127
-        Send-Key 'L'
-        Wait-Title 'meiga-mouse-osc52-L' ($TimeoutSeconds * 6)
+        Send-Key 'F7'
+        Wait-Title 'meiga-mouse-osc52-F7' ($TimeoutSeconds * 6)
         Wait-For { (Get-Text) -ceq $long } `
         { "A copy with OSC 52 of $($long.Length) characters, in less than 8 MiB of base64: the clipboard has $((Get-Text).Length) characters." }
         Set-Text 'meiga-check'
-        Send-Key 'O'
-        Wait-Title 'meiga-mouse-osc52-O' ($TimeoutSeconds * 6)
+        Send-Key 'F8'
+        Wait-Title 'meiga-mouse-osc52-F8' ($TimeoutSeconds * 6)
         # meiga read the text to copy before the title.
         Start-Sleep -Milliseconds 300
         if ((Get-Text) -cne 'meiga-check') {
@@ -1068,8 +1069,10 @@ try {
             Send-Key 'Ctrl+V'
             Close-Dialog $IDCANCEL
             # Cancel pastes nothing: the W that comes next is the first
-            # thing that the program reads.
+            # thing that the program reads. It has to reach the program
+            # before Ctrl+Shift+V changes the modifier keys.
             Send-Key 'W'
+            Wait-Last 'U+0077 W 0' 'A W after Cancel'
             Send-Key 'Ctrl+Shift+V'
             Close-Dialog $IDOK
         })
@@ -1183,13 +1186,15 @@ try {
 
     # A long text, of more than 5 120 UTF-16 code units, asks first also
     # with bracketed paste (ADR 0058). Cancel pastes nothing: the Z that
-    # comes next is the first thing that the program reads.
+    # comes next is the first thing that the program reads, before Ctrl+V
+    # changes the modifier keys.
     $long = 'meiga ' * 860
     Set-Text $long
     $start = @(Get-Lines).Count
     Send-Key 'Ctrl+V'
     Close-Dialog $IDCANCEL
     Send-Key 'Z'
+    Wait-Input $start 'z' 'A Z after Cancel'
     Send-Key 'Ctrl+V'
     Close-Dialog $IDOK
     Wait-Input $start "z`e[200~$long`e[201~" 'Ctrl+V with a long text, cancelled, a Z, and Ctrl+V with a long text, accepted'
