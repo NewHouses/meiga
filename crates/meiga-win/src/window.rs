@@ -2103,7 +2103,7 @@ fn timer_millis(delay: Duration) -> u32 {
 #[cfg(test)]
 mod tests {
     use meiga_core::ui::tabbar::{CaptionButton, Layout};
-    use windows_sys::Win32::Graphics::Gdi::HDC;
+    use windows_sys::Win32::Graphics::Gdi::{GetDC, HDC};
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         HTBOTTOM, HTLEFT, IsWindowVisible, SM_XVIRTUALSCREEN, SPI_GETWORKAREA, SW_SHOW,
         SendMessageW, WM_NCLBUTTONUP,
@@ -2330,6 +2330,23 @@ mod tests {
         };
         let widest = placement(SW_SHOWNORMAL, 0, widest);
         assert_eq!((widest.width, widest.height), (u32::MAX, u32::MAX));
+    }
+
+    #[test]
+    fn a_window_has_a_device_context_of_its_own() {
+        let window = Window::create(&WindowOptions {
+            title: "meiga",
+            title_bar: false,
+            placement: None,
+        })
+        .unwrap();
+        // SAFETY: GetDC accepts any handle, and what it returns goes away
+        // with the window.
+        let get = || unsafe { GetDC(window.handle()) };
+        let first = get();
+        assert!(!first.is_null());
+        // A common one would be another, since the first one is still in use.
+        assert_eq!(get(), first);
     }
 
     #[test]
