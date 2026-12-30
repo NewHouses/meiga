@@ -4,7 +4,7 @@
 - **Data:** 2026-12-30
 - **Relacionados:** [ADR 0002](0002-windows-e-renderizado-cpu.md), [ADR 0005](0005-fios-e-fotogramas.md), [ADR 0010](0010-texto-con-directwrite.md), [ADR 0017](0017-os-fotogramas-por-escritorio-remoto.md), [ADR 0052](0052-os-grafemas-e-os-emoji-en-cor.md), [ADR 0054](0054-os-temas-e-a-aparencia.md), [ADR 0059](0059-os-perfis.md)
 
-As decisións 1, 2, 3, 5, 6 e 7 tomáchelas ti nun formulario, despois do estudo, todas coa opción recomendada; a 8 e a 9 acordáronse na 9.1, coa lista dos puntos quentes ([ADR 0059](0059-os-perfis.md), decisión 8); e a 4 saíu das medicións e das revisións do código. Que a 3 quede coma a decidiches, despois de ver o que custa co polgar da barra, e de onde collen os píxeles as filas novas, na 4, decidiuno a sesión mentres non estabas, coa opción recomendada, e confirmáchelo ese día, despois de integralo.
+As decisións 1, 2, 3, 5, 6 e 7 tomáchelas ti nun formulario, despois do estudo, todas coa opción recomendada; a 8 e a 9 acordáronse na 9.1, coa lista dos puntos quentes ([ADR 0059](0059-os-perfis.md), decisión 8); e a 4 saíu das medicións e das revisións do código. Que a 3 quede coma a decidiches, despois de ver o que custa co polgar da barra, e de onde collen os píxeles as filas novas, na 4, decidiuno a sesión mentres non estabas, coa opción recomendada, e confirmáchelo o 2026-12-31, despois de integralo.
 
 ## Contexto
 

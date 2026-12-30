@@ -4,7 +4,7 @@
 - **Data:** 2026-12-30
 - **Relacionados:** [ADR 0003](0003-nucleo-vt-alacritty-terminal.md), [ADR 0016](0016-o-historial-o-tamano-e-o-zoom.md), [ADR 0019](0019-varias-sesions-e-tabs-en-segundo-plano.md), [ADR 0057](0057-a-robustez-do-contorno.md)
 
-A decisión 1 tomáchela ti nun formulario, o 2026-12-30, cos números de eiquí e coa opción recomendada. As outras tres son da sesión, e van con ela.
+A decisión 1 tomáchela ti nun formulario, o 2026-12-31, cos números de eiquí e coa opción recomendada. As outras tres son da sesión, e van con ela.
 
 ## Contexto
 
