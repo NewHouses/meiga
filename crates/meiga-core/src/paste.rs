@@ -5,9 +5,15 @@
 //! nor end a bracketed paste before its time; each end of line becomes a
 //! CR, the key Enter; and, if the program did not ask for bracketed paste
 //! (`?2004`), a text of a single line loses the blanks at its end, so that
-//! a command copied with its end of line does not run on its own.
+//! a command copied with its end of line does not run on its own. A text
+//! longer than [`LONG_PASTE`] is long ([`Paste::is_long`]), and meiga asks
+//! before pasting it, as Windows Terminal (subphase 8.7, ADR 0058).
 
 use crate::term::Modes;
+
+/// The most UTF-16 code units of a text that is not long, as in Windows
+/// Terminal: 5 KiB of them.
+pub const LONG_PASTE: usize = 5 * 1024;
 
 /// Text ready to paste.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -49,6 +55,12 @@ impl Paste {
     /// runs each line as it reads it.
     pub fn is_multiline(&self) -> bool {
         self.text.contains('\r')
+    }
+
+    /// Whether it has more than [`LONG_PASTE`] UTF-16 code units, as Windows
+    /// counts them: the user may not have meant to paste it.
+    pub fn is_long(&self) -> bool {
+        self.text.encode_utf16().nth(LONG_PASTE).is_some()
     }
 
     /// Whether there is nothing to send. A bracketed paste without text
@@ -134,5 +146,21 @@ mod tests {
         let empty = Paste::new("", &bracketed());
         assert!(!empty.is_empty());
         assert_eq!(bytes("", &bracketed()), b"\x1b[200~\x1b[201~");
+    }
+
+    #[test]
+    fn a_text_of_more_than_5_kib_of_utf16_code_units_is_long() {
+        let long = |text: &str, modes: &Modes| Paste::new(text, modes).is_long();
+        assert!(!long(&"a".repeat(LONG_PASTE), &plain()));
+        assert!(long(&"a".repeat(LONG_PASTE + 1), &bracketed()));
+        // An emoji is two of them.
+        assert!(!long(&"😀".repeat(LONG_PASTE / 2), &plain()));
+        assert!(long(&"😀".repeat(LONG_PASTE / 2 + 1), &plain()));
+        // What does not reach the program does not count.
+        let trimmed = format!("{}  \r\n", "a".repeat(LONG_PASTE));
+        assert!(!long(&trimmed, &plain()));
+        assert!(long(&trimmed, &bracketed()));
+        let controls = format!("{}\x1b\x07", "a".repeat(LONG_PASTE));
+        assert!(!long(&controls, &bracketed()));
     }
 }
