@@ -21,7 +21,7 @@ pub enum Kind {
     /// framebuffer.
     Paint,
     /// The whole framebuffer was composed, without presenting it: at the
-    /// start, and when the window changes size.
+    /// start, when the window changes size, and when it is seen again.
     Compose,
 }
 

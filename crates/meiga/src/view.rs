@@ -1087,9 +1087,9 @@ impl TerminalView {
     /// If the frame can move its rows of text, `top` is the row of pixels of
     /// the window where the view starts: when some of them move, `damage`
     /// does not get what changed in the grid, and
-    /// [`TerminalView::take_moved`] gives it. On the gradient, and with the
-    /// flash of the bell over them, the rows do not move: their background
-    /// depends on where they are.
+    /// [`TerminalView::take_moved`] gives it. The rows do not move on the
+    /// gradient, because their background depends on where they are, nor for
+    /// the moment that the flash of the bell is over them.
     pub fn update(
         &mut self,
         window: &Window,
@@ -1979,7 +1979,8 @@ mod tests {
         assert_eq!(view.moved.unscrolled.rects(), [rows(4..5, 5)]);
         view.screen.clear_changes();
 
-        // The view of the history goes down, and nothing is left of before.
+        // The view goes up in the history, so the rows go down, and nothing is
+        // left of before.
         lock(&view.shared).terminal.scroll(Scroll::Rows(1));
         lock(&view.shared).terminal.copy_damage(&mut view.screen);
         assert!(view.note_moved(30));

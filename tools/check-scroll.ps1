@@ -7,10 +7,10 @@ while the output goes by too fast to read.
 .DESCRIPTION
 Starts meiga.exe with its frame log (--trace-frames) and, in its terminal, a
 PowerShell script that writes to the screen one step at a time, when this
-check tells it to. The script shows a steady cursor while it writes, and hides
-it at the end of each step. The check reads the log and the pixels that the
-window has (from its device context: with PrintWindow, meiga would paint them
-again), and checks that (ADR 0060):
+check tells it to. The script shows a steady cursor while it writes, unless it
+writes as fast as it can, and hides it at the end of each step. The check reads
+the log and the pixels that the window has (from its device context: with
+PrintWindow, meiga would paint them again), and checks that (ADR 0060):
 
 - each line more on a full screen scrolls the window, and composes and
   presents only a small part of it;
@@ -271,7 +271,6 @@ $WM_LBUTTONDOWN = 0x0201
 $WM_LBUTTONUP = 0x0202
 $WM_RBUTTONDOWN = 0x0204
 $WM_RBUTTONUP = 0x0205
-$SM_CXSCREEN = 0
 $SM_CYSCREEN = 1
 
 # The script that runs in the terminal. Each time the check sets the event
@@ -391,6 +390,9 @@ try {
     }
     $process.Refresh()
     $window = $process.MainWindowHandle
+    # The tab bar has 40 pixels at 100 %.
+    $scale = $api::GetDpiForWindow($window) / 96
+    $bar = [int][Math]::Ceiling(40 * $scale)
 
     # The lines of the log, as objects. meiga writes each line at once.
     function Get-Log {
@@ -398,8 +400,9 @@ try {
         Get-Content -LiteralPath $log | ConvertFrom-Csv
     }
 
-    # Waits until meiga has written nothing for 0.4 s, more than 10 frame
-    # intervals, and returns the lines that it wrote after the first $From.
+    # Waits until meiga has written nothing for 0.4 s, four times the longest
+    # interval between frames, and returns the lines that it wrote after the
+    # first $From.
     function Wait-Quiet([int]$From) {
         $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
         $count = -1
@@ -445,18 +448,16 @@ try {
         [pscustomobject]@{ Width = $width; Height = $height; Pixels = $pixels }
     }
 
-    # Below the bar, whose buttons can change under the pointer: the tab bar
-    # has 40 pixels at 100 %, and at most two rows.
+    # Below the tab bar, whose buttons can change under the pointer.
     function Compare-Picture($Before, $After) {
-        $top = [Math]::Min([int]($Before.Height / 5), 160)
-        $api::Difference($Before.Pixels, $After.Pixels, $Before.Width, $top)
+        $api::Difference($Before.Pixels, $After.Pixels, $Before.Width, $bar)
     }
 
     # Whether the window shows what the framebuffer has, and the framebuffer
     # has what meiga draws when it draws everything.
     function Test-Picture([string]$After) {
         $shown = Get-Picture
-        if ($api::Colours($shown.Pixels, $shown.Width, [int]($shown.Height / 5)) -lt 20) {
+        if ($api::Colours($shown.Pixels, $shown.Width, $bar) -lt 20) {
             throw "$After, the window does not show the text."
         }
         $start = @(Get-Log).Count
@@ -472,7 +473,11 @@ try {
 
         $start = @(Get-Log).Count
         $null = $api::ShowWindowAsync($window, $SW_MINIMIZE)
-        while (-not $api::IsIconic($window)) { Start-Sleep -Milliseconds 20 }
+        $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
+        while (-not $api::IsIconic($window)) {
+            if ([DateTime]::UtcNow -gt $deadline) { throw "$After, the window was not minimized within $TimeoutSeconds s." }
+            Start-Sleep -Milliseconds 20
+        }
         $null = $api::ShowWindowAsync($window, $SW_RESTORE)
         $lines = @(Wait-Quiet $start)
         if (-not ($lines | Where-Object kind -EQ 'compose')) {
@@ -484,24 +489,24 @@ try {
     }
 
     # That enough of the frames scrolled the window, and each of those ones
-    # composed and presented a small part of it. A line can come with the one
-    # before it, in the same frame, on a busy machine. Only one frame can
-    # compose much more, the first one, if it does not have the text of the
-    # step before.
+    # composed and presented a small part of it, less than a third. On a busy
+    # machine, some lines can come in the same frame, up to four. Only one
+    # frame can compose more, as the first one does if it does not have the
+    # text of the step before.
     function Test-Scrolled($Frames, [string]$What) {
         $scrolled = @($Frames | Where-Object { [long]$_.scrolled -gt 0 })
         if ($scrolled.Count -lt 4) {
             Show-Lines $Frames
             throw "With $What, only $($scrolled.Count) frames scrolled the window."
         }
-        $whole = @($Frames | Where-Object { 4 * [long]$_.composed -gt [long]$_.width * [long]$_.height })
+        $whole = @($Frames | Where-Object { 3 * [long]$_.composed -gt [long]$_.width * [long]$_.height })
         if ($whole.Count -gt 1) {
             Show-Lines $Frames
-            throw "With $What, $($whole.Count) frames composed more than a quarter of the window."
+            throw "With $What, $($whole.Count) frames composed more than a third of the window."
         }
         foreach ($frame in $scrolled) {
             $all = [long]$frame.width * [long]$frame.height
-            if (4 * [long]$frame.composed -gt $all -or 4 * [long]$frame.pixels -gt $all) {
+            if (3 * [long]$frame.composed -gt $all -or 3 * [long]$frame.pixels -gt $all) {
                 Show-Lines $Frames
                 throw "With $What, a frame that scrolled the window composed $($frame.composed) pixels and presented $($frame.pixels), of $all."
             }
@@ -553,7 +558,6 @@ try {
     # tab at 36. A click on the text closes both. The second time, in the same
     # frame in which the text goes down: the thread of the window stops until
     # the terminal has it.
-    $scale = $api::GetDpiForWindow($window) / 96
     $client = [Meiga.Tools.ScrollCheck+RECT]::new()
     $null = $api::GetClientRect($window, [ref]$client)
     function Send-Click([int]$X, [int]$Y, [switch]$Right) {

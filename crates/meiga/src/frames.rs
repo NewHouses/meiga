@@ -27,8 +27,8 @@ const MARK_THICKNESS: u32 = 1;
 pub const ALL: Rect = Rect::new(0, 0, i32::MAX, i32::MAX);
 
 /// Rows of text of a scene that moved since the last frame, one below the
-/// other, as when the text scrolls, and what changed with them (ADR 0060).
-/// All of it is in pixels of the window.
+/// other, as when the text scrolls, and what changed with them (ADR 0060). All
+/// of it, but the numbers of the rows, is in pixels of the window.
 #[derive(Debug, Default)]
 pub struct Moved {
     /// The top of the first row, and the height of each one.
@@ -532,8 +532,9 @@ impl Frames {
     /// moved, `moved`, it scrolls the window first, if it is worth it, and
     /// adds to `damage` what is left to show. With the marks, it erases the
     /// ones of the frame before, and draws the ones of this frame, and the
-    /// window does not scroll, because they would too. Returns the part of
-    /// the window that scrolled.
+    /// window does not scroll: where it erased them, it shows this frame
+    /// already, which would move. Returns the part of the window that
+    /// scrolled.
     fn present(&mut self, window: &Window, moved: bool) -> Result<Rect, meiga_render::Error> {
         let target = match &mut self.target {
             Some(target) => target,
@@ -554,8 +555,10 @@ impl Frames {
                     self.damage.add(area);
                 }
             }
+            // The grid can be bigger than the window while its size changes.
+            let bounds = Rect::from_size(self.surface.size());
             for &area in left.rects() {
-                self.damage.add(area);
+                self.damage.add(area.intersection(bounds));
             }
         }
         let areas = self.damage.rects();
@@ -1022,6 +1025,40 @@ mod tests {
         assert_eq!(framed.scene.screens_passed(), 3);
     }
 
+    #[test]
+    fn what_moved_is_presented_only_inside_a_window_smaller_than_the_grid() {
+        let mut framed = Framed::new();
+        // The grid keeps its size until the terminal takes the one of the
+        // window.
+        let Size { width, height } = framed.frames.size();
+        let small = Size::new(width - 60, height - 40);
+        let Framed {
+            frames,
+            window,
+            scene,
+            ..
+        } = &mut framed;
+        frames.resized(window, small, false, scene).unwrap();
+        for letter in 'a'..='i' {
+            framed.feed(&format!("\r\n{}", String::from(letter).repeat(19)));
+        }
+        framed.draw();
+        framed.feed("\r\none more");
+        let Framed {
+            frames,
+            window,
+            scene,
+            ..
+        } = &mut framed;
+        assert!(frames.update(window, scene, Instant::now(), true));
+        // The window does not take the pixels: it is hidden.
+        let _ = frames.present(window, true);
+        let areas = frames.damage.rects();
+        assert!(!areas.is_empty());
+        let bounds = Rect::from_size(small);
+        assert!(areas.iter().all(|&area| bounds.contains(area)), "{areas:?}");
+    }
+
     /// A scene that changes in each frame, after an output that went over
     /// the whole screen so many times.
     struct Passing(usize);
@@ -1073,7 +1110,7 @@ mod tests {
         frames.touched(&window, drawn).unwrap();
         assert_eq!(frames.interval(drawn), interval());
         assert_eq!(frames.pacer.request(soon, interval()), Pace::Now);
-        // Something of the last frame is still there.
+        // Fewer screens went by since the last frame.
         scene.0 = 1;
         frames.update(&window, &mut scene, start, true);
         assert_eq!(frames.interval(drawn + Duration::from_secs(5)), interval());

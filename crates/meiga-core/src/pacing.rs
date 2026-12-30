@@ -34,8 +34,8 @@ const ATTENTION: Duration = Duration::from_secs(1);
 ///
 /// As the `fastScroll` of xterm, which does not draw while the output scrolls
 /// everything out of the screen. The frames come at their usual pace again as
-/// soon as something of the one before is still there, and while the user
-/// does something in the window, such as typing or scrolling.
+/// soon as fewer screens go by between two of them, and while the user does
+/// something in the window, such as typing or scrolling.
 #[derive(Clone, Debug, Default)]
 pub struct Flood {
     /// How many frames in a row came after the output went over the whole
@@ -182,7 +182,7 @@ mod tests {
         }
         // A longer interval stays.
         assert_eq!(flood.interval(now, ms(200)), ms(200));
-        // Something of the frame before may be still there: it starts again.
+        // Fewer screens went by: it starts again.
         flood.updated(1);
         assert_eq!(flood.interval(now, INTERVAL), INTERVAL);
         flood.updated(9);
