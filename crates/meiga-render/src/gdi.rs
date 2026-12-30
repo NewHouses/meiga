@@ -700,10 +700,13 @@ mod tests {
                 assert!(breaks.count() < most, "{line:?}: {:?}", surface.rows);
             }
         }
-        let mut surface = painted(size);
-        // Backwards, each row is a piece of its own: too many.
-        let back: Vec<_> = (0..10).rev().map(Some).collect();
-        assert!(!surface.move_rows(1, 1, &back));
+        // Two pairs of rows that change places make seven pieces, and three,
+        // eight: too many.
+        for (swapped, fits) in [([1, 0, 2, 4, 3, 5], true), ([1, 0, 3, 2, 5, 4], false)] {
+            let mut origin: Vec<_> = (0..10).map(Some).collect();
+            origin[..6].copy_from_slice(&swapped.map(Some));
+            assert_eq!(painted(size).move_rows(1, 1, &origin), fits, "{origin:?}");
+        }
     }
 
     #[test]
