@@ -218,7 +218,9 @@ do {
     $stopped = Wait-Snapshot ([math]::Min($SampleInterval, $Duration - $elapsed))
     $current = [Meiga.Perf.ProcessSnapshot]::Take()
     $tracker.Add($current)
-} while (-not $stopped -and $current.SecondsSince($first) -lt $Duration)
+    # With -Id, there is nothing else to measure once the terminal ended.
+    $gone = $Id -and -not (Get-Process -Id $Id -ErrorAction Ignore)
+} while (-not $stopped -and -not $gone -and $current.SecondsSince($first) -lt $Duration)
 $seconds = $current.SecondsSince($first)
 
 # CPU, cycles and context switches of each process and group.

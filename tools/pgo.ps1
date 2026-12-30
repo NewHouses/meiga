@@ -69,14 +69,21 @@ function Invoke-Build([string]$Flag, [string]$Folder) {
     }
 }
 
-# How many times the blocks of a function ran, as the profile counts them.
+# How many times the block of a function that ran most did, in the profile.
 function Get-BlockCount([string]$Function) {
-    $sum = [long]0
+    $most = [long]0
     & $profdata show --counts "--function=$Function" $merged |
         Select-String 'Block counts: \[(.+)\]' |
         ForEach-Object { $_.Matches[0].Groups[1].Value -split ', ' } |
-        ForEach-Object { $sum += [long]$_ }
-    $sum
+        ForEach-Object { $most = [math]::Max($most, [long]$_) }
+    $most
+}
+
+# Fails, after showing what the scenarios said: on CI nobody can open their
+# logs.
+function Stop-Training([string]$Message, [string]$Logs = '*.txt') {
+    Get-ChildItem -LiteralPath $training -Filter $Logs | Get-Content | Out-Host
+    throw $Message
 }
 
 Push-Location $root
@@ -127,12 +134,12 @@ try {
             -Start (Join-Path $instrumented 'meiga.exe') -Maximized -DrawUnseen `
             -Runs 1 -Warmup 1 -OutDir $training *> $log
         if ($LASTEXITCODE -ne 0) {
-            throw "The scenario $($load.Name) failed: see $log"
+            Stop-Training "The scenario $($load.Name) failed: its log, above, is $log" "$($load.Name).txt"
         }
         # Each run adds its counts to the same file, when it ends by itself.
         $files = @(Get-ChildItem -LiteralPath $counts -Filter '*.profraw' -ErrorAction Ignore)
         if (-not ($files | Where-Object LastWriteTime -GE $start)) {
-            throw "meiga did not write what it counted with $($load.Name): see $log"
+            Stop-Training "meiga did not write what it counted with $($load.Name): the log, above, is $log" "$($load.Name).txt"
         }
     }
 
@@ -140,12 +147,13 @@ try {
     if ($LASTEXITCODE -ne 0) {
         throw "llvm-profdata failed with exit code $LASTEXITCODE"
     }
-    # The blocks of output that the terminal reads, and the frames that meiga
-    # presents: some thousands, and some hundreds.
-    foreach ($check in @{ Function = 'Terminal4feed'; Least = 1000 }, @{ Function = 'Surface7present'; Least = 100 }) {
+    # The reads of the output, at least 800 of them of the big one, which has
+    # 50 MB and is read at most 64 KiB at a time: the other two add some
+    # hundreds. And the frames that meiga presents, about 400.
+    foreach ($check in @{ Function = 'Terminal4feed'; Least = 1000 }, @{ Function = 'Surface7present'; Least = 200 }) {
         $count = Get-BlockCount $check.Function
         if ($count -lt $check.Least) {
-            throw "In the training, the blocks of $($check.Function) ran $count times, and not $($check.Least) or more: see the logs in $training."
+            Stop-Training "In the training, $($check.Function) ran $count times, and not $($check.Least) or more: the logs, above, are in $training."
         }
     }
 
@@ -154,8 +162,8 @@ try {
     New-Item -ItemType Directory -Force -Path $release | Out-Null
     foreach ($name in 'meiga.exe', 'meiga.pdb') {
         # The one there is a hard link to the one that cargo keeps: writing
-        # over it would change both, and cargo build would have to build
-        # meiga again, instead of putting its own back.
+        # over it would change both, and cargo build --release would take the
+        # new one as its own, and not put back the one without a profile.
         $there = Join-Path $release $name
         if (Test-Path -LiteralPath $there) {
             Remove-Item -LiteralPath $there -Force

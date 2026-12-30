@@ -319,9 +319,16 @@ try {
         }
         Write-Host 'Waiting for the scenario. Press Ctrl+C to cancel.'
         $count = -1
+        $waiting = [Diagnostics.Stopwatch]::StartNew()
         while ($count -lt $Instances) {
+            # A terminal that this script started runs the scenario by itself,
+            # in some seconds: one that shows an error, or that cannot run its
+            # program, stays open instead.
             if ($terminalProcess -and $terminalProcess.HasExited) {
                 throw "$(Split-Path -Leaf $Start) ended with exit code $($terminalProcess.ExitCode) before the scenario started."
+            }
+            if ($terminalProcess -and $waiting.Elapsed.TotalSeconds -gt 60) {
+                throw "$(Split-Path -Leaf $Start) did not start the scenario within 60 s."
             }
             $now = Get-StartedCount
             if ($now -ne $count) {
@@ -356,6 +363,9 @@ try {
             $parameters.StopFile = $finished
         }
         $rows = @(& $measure @parameters)
+        if ($terminalProcess -and $terminalProcess.HasExited) {
+            throw "$(Split-Path -Leaf $Start) ended with exit code $($terminalProcess.ExitCode) in the middle of the scenario."
+        }
         $terminal = $rows | Where-Object { $_.kind -eq 'group' -and $_.group -eq 'terminal' }
         $window = [pscustomobject]@{
             Rows  = $rows
