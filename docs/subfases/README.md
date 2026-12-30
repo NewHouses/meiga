@@ -71,6 +71,7 @@ O diario do proxecto. meiga avanza en fases pequenas, e cada fase divídese en *
 | 8.7 | Seguridade | [PR #77](https://github.com/NewHouses/meiga/pull/77) | [8.7-seguridade.md](8.7-seguridade.md) |
 | 9.1 | Perfís | [PR #78](https://github.com/NewHouses/meiga/pull/78) | [9.1-perfis.md](9.1-perfis.md) |
 | 9.2 | Desprazamento eficiente | [PR #79](https://github.com/NewHouses/meiga/pull/79) | [9.2-desprazamento.md](9.2-desprazamento.md) |
+| 9.3 | Compilación optimizada | [PR #80](https://github.com/NewHouses/meiga/pull/80) | [9.3-compilacion.md](9.3-compilacion.md) |
 
 ## Mantemento
 
