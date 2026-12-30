@@ -30,7 +30,7 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     TME_NONCLIENT, TRACKMOUSEEVENT, TrackMouseEvent, VK_CONTROL, VK_MENU, VK_SHIFT,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    CW_USEDEFAULT, CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW,
+    CS_OWNDC, CW_USEDEFAULT, CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW,
     EnableMenuItem, FlashWindow, GWLP_USERDATA, GetCaretBlinkTime, GetClientRect, GetCursorPos,
     GetForegroundWindow, GetSystemMenu, GetSystemMetrics, GetWindowLongPtrW, GetWindowPlacement,
     GetWindowRect, HCURSOR, HTCAPTION, HTCLIENT, HTCLOSE, HTMAXBUTTON, HTMINBUTTON, HTTOP,
@@ -216,6 +216,10 @@ impl Window {
         let class_name = wide(CLASS_NAME);
         let class = WNDCLASSEXW {
             cbSize: size_of::<WNDCLASSEXW>() as u32,
+            // The window has a device context of its own: the frames keep
+            // it, instead of getting one and releasing it each time
+            // (subphase 9.2).
+            style: CS_OWNDC,
             lpfnWndProc: Some(window_proc),
             // The flag of the title bar of meiga (CUSTOM_FRAME).
             cbWndExtra: size_of::<isize>() as i32,

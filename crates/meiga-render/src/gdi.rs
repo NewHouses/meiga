@@ -94,13 +94,13 @@ impl Surface {
         Canvas::new(pixels, self.size, stride).unwrap_or_else(Canvas::empty)
     }
 
-    /// Copies `rects` of the framebuffer to the same place in `window`.
-    pub fn present(&self, window: HWND, rects: &[Rect]) -> Result<(), Error> {
+    /// Copies `rects` of the framebuffer to the same place in the window of
+    /// `target`.
+    pub fn present(&self, target: &WindowDc, rects: &[Rect]) -> Result<(), Error> {
         if rects.is_empty() {
             return Ok(());
         }
-        let target = WindowDc::get(window)?;
-        self.copy(target.0, rects)
+        self.copy(target.dc, rects)
     }
 
     /// Copies `rect` of the framebuffer to `dc`, for example the one that
@@ -109,12 +109,12 @@ impl Surface {
         self.copy(dc, &[rect])
     }
 
-    /// Draws in `window`, not in the framebuffer, the border of each of
-    /// `rects`, `thickness` pixels wide. Presenting those rectangles again
-    /// erases it.
+    /// Draws in the window of `target`, not in the framebuffer, the border
+    /// of each of `rects`, `thickness` pixels wide. Presenting those
+    /// rectangles again erases it.
     pub fn mark(
         &self,
-        window: HWND,
+        target: &WindowDc,
         rects: &[Rect],
         color: Rgb,
         thickness: u32,
@@ -123,7 +123,6 @@ impl Surface {
             return Ok(());
         }
         let brush = Brush::new(color)?;
-        let target = WindowDc::get(window)?;
         let bounds = Rect::from_size(self.size);
         let mut result = Ok(());
         for side in rects
@@ -139,7 +138,7 @@ impl Surface {
             };
             // SAFETY: the DC and the brush are valid while `target` and
             // `brush` live, and `side` is a valid RECT.
-            if unsafe { FillRect(target.0, &side, brush.0) } == 0 && result.is_ok() {
+            if unsafe { FillRect(target.dc, &side, brush.0) } == 0 && result.is_ok() {
                 result = Err(Error::last("FillRect"));
             }
         }
@@ -288,25 +287,39 @@ impl Drop for Dib {
     }
 }
 
-/// The device context of a window, released when it is dropped.
-struct WindowDc(HDC, HWND);
+/// The device context of a window, on which a [`Surface`] is presented,
+/// released when it is dropped.
+///
+/// It is meant to be kept while the window lives, if its class has a device
+/// context for each window (`CS_OWNDC`): it is always the same one, and
+/// Windows keeps it up to date when the window moves or changes its size.
+pub struct WindowDc {
+    dc: HDC,
+    window: HWND,
+}
 
 impl WindowDc {
-    fn get(window: HWND) -> Result<Self, Error> {
-        // SAFETY: GetDC accepts any handle and returns null for one that is
-        // not a window.
-        let dc = unsafe { GetDC(window) };
-        if dc.is_null() {
-            return Err(Error::last("GetDC"));
+    pub fn get(window: HWND) -> Result<Self, Error> {
+        match dc_of(window) {
+            dc if dc.is_null() => Err(Error::last("GetDC")),
+            dc => Ok(Self { dc, window }),
         }
-        Ok(Self(dc, window))
     }
+}
+
+/// The device context of `window`, or null.
+fn dc_of(window: HWND) -> HDC {
+    // SAFETY: GetDC accepts any handle, which is not a pointer to memory of
+    // this process, and returns null for one that is not a window.
+    unsafe { GetDC(window) }
 }
 
 impl Drop for WindowDc {
     fn drop(&mut self) {
-        // SAFETY: GetDC returned this device context for this window.
-        unsafe { ReleaseDC(self.1, self.0) };
+        // SAFETY: GetDC returned this device context for this window. If the
+        // window is no longer there, neither is its device context, and
+        // ReleaseDC does nothing.
+        unsafe { ReleaseDC(self.window, self.dc) };
     }
 }
 

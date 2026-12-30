@@ -11,10 +11,10 @@ use meiga_core::damage::Damage;
 use meiga_core::geometry::{Rect, Size};
 use meiga_core::pacing::{self, FramePacer, Pace};
 use meiga_core::text;
-use meiga_render::{Canvas, Fit, Surface};
+use meiga_render::{Canvas, Fit, Surface, WindowDc};
+use meiga_win::HDC;
 use meiga_win::event::HandlerError;
 use meiga_win::window::{self, Window};
-use meiga_win::{HDC, HWND};
 
 use crate::trace::{Cause, Kind, Record, Trace};
 
@@ -70,6 +70,10 @@ pub trait Scene {
 /// counts for the pacer even if none did.
 pub struct Frames {
     surface: Surface,
+    /// Where the frames are presented: the device context of the window,
+    /// from the first frame. If Windows does not take a frame, the next one
+    /// gets it again.
+    target: Option<WindowDc>,
     damage: Damage,
     pacer: FramePacer,
     /// The scene changed, and it gives the areas when it is brought up to
@@ -102,6 +106,7 @@ impl Frames {
     ) -> Result<Self, HandlerError> {
         let mut frames = Self {
             surface: Surface::new(window.client_size()?)?,
+            target: None,
             damage: Damage::new(),
             pacer: FramePacer::new(),
             changed: false,
@@ -379,26 +384,14 @@ impl Frames {
         cover_frame(&mut canvas, window.frame_rows(), self.damage.rects());
         let composed = Instant::now();
 
-        let handle = window.handle();
-        let erased = match &self.marks {
-            Some(marks) => erase(&self.surface, handle, marks),
-            None => Ok(()),
-        };
-        let presented = self.surface.present(handle, self.damage.rects());
+        let presented = self.present(window);
         let present = composed.elapsed();
-        match erased.and(presented) {
-            Ok(()) => {
-                if let Some(marks) = &mut self.marks {
-                    marks.clear();
-                    marks.extend_from_slice(self.damage.rects());
-                    // If it fails, the frame is right, only without marks.
-                    let _ = self.surface.mark(handle, marks, MARK_COLOR, MARK_THICKNESS);
-                }
-            }
+        if presented.is_err() {
             // Windows did not take the pixels, for example because the
             // session is locked or disconnected: paint the whole window when
             // it can.
-            Err(_) => window.invalidate(None),
+            self.target = None;
+            window.invalidate(None);
         }
 
         log(
@@ -416,6 +409,28 @@ impl Frames {
         )?;
         self.damage.clear();
         self.wait_for_scene(window)
+    }
+
+    /// Copies the areas of `damage`, already composed, to `window`. With the
+    /// marks, it erases the ones of the frame before, and draws the ones of
+    /// this frame.
+    fn present(&mut self, window: &Window) -> Result<(), meiga_render::Error> {
+        let target = match &mut self.target {
+            Some(target) => target,
+            none => none.insert(WindowDc::get(window.handle())?),
+        };
+        if let Some(marks) = &self.marks {
+            erase(&self.surface, target, marks)?;
+        }
+        let areas = self.damage.rects();
+        self.surface.present(target, areas)?;
+        if let Some(marks) = &mut self.marks {
+            marks.clear();
+            marks.extend_from_slice(areas);
+            // If it fails, the frame is right, only without marks.
+            let _ = self.surface.mark(target, marks, MARK_COLOR, MARK_THICKNESS);
+        }
+        Ok(())
     }
 
     /// Brings `scene` up to date at `now`, and adds to `damage` the areas
@@ -534,11 +549,11 @@ const fn max_fps_of(fps: u8) -> MaxFps {
     }
 }
 
-/// Presents again, from the framebuffer, the borders of `marks`, which
-/// erases them from the window.
-fn erase(surface: &Surface, window: HWND, marks: &[Rect]) -> Result<(), meiga_render::Error> {
+/// Presents again on `target`, from the framebuffer, the borders of `marks`,
+/// which erases them from the window.
+fn erase(surface: &Surface, target: &WindowDc, marks: &[Rect]) -> Result<(), meiga_render::Error> {
     for mark in marks {
-        surface.present(window, &mark.border(MARK_THICKNESS))?;
+        surface.present(target, &mark.border(MARK_THICKNESS))?;
     }
     Ok(())
 }
