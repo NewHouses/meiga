@@ -12,8 +12,8 @@ use std::ops::Range;
 use super::screen::{Cell, Columns, Cursor, CursorShape};
 use crate::text::CellChar;
 
-/// The fewest rows with text that have to move together: moving one costs as
-/// much as drawing it.
+/// The fewest rows with text that have to move together: moving only one saves
+/// little, and leaves the rows of the framebuffer out of their order.
 const MIN_ROWS: usize = 2;
 
 /// The fewest rows that a copy has to have to look for the ones that moved.
@@ -120,9 +120,11 @@ impl Moves {
     }
 
     /// Finds the rows that moved from `before` to `now`, two screens of rows
-    /// of `columns` cells, among the ones that changed, `changed`: the ones
-    /// that have the cells that another one had, as many rows up as most of
-    /// them. `cursor` is the one of `before`, whose cells were drawn with it.
+    /// of `columns` cells, of which `changed` says the ones that changed: the
+    /// rows, from the first one that changed to the last one, that have the
+    /// cells that another one had, as many rows up as most of the ones that
+    /// changed. `cursor` is the one of `before`, whose cells were drawn with
+    /// it.
     ///
     /// Returns whether it found enough of them.
     pub(super) fn find(
@@ -167,9 +169,9 @@ impl Moves {
                 self.votes[changed.len() + from - row] += 1;
             }
         }
-        // As few rows as possible, if two of them have as many votes. The
-        // rows that did not move changed: nothing voted for 0, but rows with
-        // the same text and other colours.
+        // The nearest place, if two of them have as many votes. 0 is not a
+        // move: only rows with the same text and other colours voted for it,
+        // because the ones that did not change do not vote.
         let far = |place: usize| place.abs_diff(changed.len());
         let best = (0..self.votes.len())
             .filter(|&place| place != changed.len())
@@ -216,7 +218,8 @@ impl Moves {
                 Columns::default()
             };
             let (origin, stale) = if came[row] && !stays(from) {
-                text += usize::from(has_changed(row) && self.hashes[1][row] != blank);
+                // Only the rows that changed have the hash of their text.
+                text += usize::from(self.hashes[1][row] != blank);
                 (Some(from), under)
             } else if stays(row) {
                 (Some(row), Columns::default())
@@ -254,8 +257,8 @@ pub(super) fn cursor_cells(cursor: Cursor, columns: u16) -> Columns {
 }
 
 /// The hash of the text of a row, without the blank cells at its end: a
-/// multiplication for each cell, as in the Fx hash of the Rust compiler. It
-/// is not safe against text that somebody chooses, and does not need it: the
+/// multiplication for each cell, as in the Fx hash of `rustc-hash` 1. It is
+/// not safe against text that somebody chooses, and does not need it: the
 /// rows with the same hash are compared before they are moved.
 fn hash(cells: &[Cell]) -> u64 {
     let end = cells
@@ -391,8 +394,8 @@ mod tests {
 
     #[test]
     fn the_blank_rows_between_the_ones_that_scroll_go_with_them() {
-        // The second of the blank rows of before does not change, and moves:
-        // all the rows go up together.
+        // The first one of each two blank rows of before does not change, and
+        // moves too: all the rows go up together.
         let moves = find("a\n\n\nd\n\n\ng", "\n\nd\n\n\ng\nh", CURSOR).unwrap();
         let up = (1..7).map(Some).chain([None]);
         assert_eq!(moves.origins(), up.collect::<Vec<_>>());

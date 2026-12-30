@@ -14,7 +14,7 @@ window as Windows composes them (PrintWindow), and checks that (ADR 0060):
 - each line more on a full screen scrolls the window, and composes and
   presents only a small part of it;
 - so do the lines in a scrolling region, between rows that stay;
-- and a program that writes all its rows again, one row higher;
+- and a program that writes all its rows again, one row higher or lower;
 - with a part of the window out of the screen, and with a menu over the
   terminal, whose rows do not move then, the window is right too;
 - while a program writes as fast as it can, the frames come every 100 ms, at

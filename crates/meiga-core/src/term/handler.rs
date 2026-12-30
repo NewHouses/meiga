@@ -154,10 +154,10 @@ impl Hooked<'_> {
         }
     }
 
-    /// Counts a line feed that scrolls the whole screen: on
-    /// its last row, with all of it as the scrolling region. The end of the
-    /// region is not known here: with one that ends before the last row, a
-    /// line feed there is counted, although it does nothing.
+    /// Counts a line feed that scrolls the whole screen: on its last row,
+    /// with all of it as the scrolling region. The end of the region is not
+    /// known here: with one that ends before the last row, a line feed there
+    /// is counted, although it does nothing.
     #[inline]
     fn count_scrolled(&mut self) {
         let grid = self.term.grid();
