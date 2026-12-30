@@ -73,6 +73,7 @@ Un **ADR** (*Architecture Decision Record*) é un documento curto que garda unha
 | [0056](0056-as-ligazons-da-saida-e-os-dialogos.md) | As ligazóns da saída e os diálogos dos programas | Aceptado |
 | [0057](0057-a-robustez-do-contorno.md) | A robustez do contorno | Aceptado |
 | [0058](0058-a-seguridade-fronte-a-saida-e-ao-pegado.md) | A seguridade fronte á saída e ao pegado | Aceptado |
+| [0059](0059-os-perfis.md) | Os perfís | Aceptado; a lista dos puntos quentes, pendente de acordar contigo |
 
 ## Como se relacionan
 
@@ -386,6 +387,9 @@ graph TD
     A15 --> A58
     A32 --> A58
     A56 --> A58
+    A2 --> A59["0059 Os perfís"]
+    A5 --> A59
+    A10 --> A59
 ```
 
 Cada frecha significa «condiciona»: por exemplo, a política de licenzas (0006) limita que núcleo de terminal (0003) e que ConPTY (0004) se poden usar.
