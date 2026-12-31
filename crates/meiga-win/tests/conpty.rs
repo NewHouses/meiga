@@ -57,8 +57,9 @@ const TIMEOUT: Duration = Duration::from_secs(60);
 /// closes.
 const CONSOLE_CLOSED: u32 = 0xC000_013A;
 
-/// The exit code of a program that the session ends because it did not end
-/// by itself after the pseudoconsole closed.
+/// The exit code of a program that the session ends: because it had not
+/// finished connecting when the session closed, or because it did not end by
+/// itself after the pseudoconsole closed.
 const KILLED: u32 = 1;
 
 /// `STATUS_DLL_INIT_FAILED`: the exit code of a console program whose
@@ -1051,6 +1052,42 @@ fn a_session_dropped_while_its_program_starts_ends_too() {
 }
 
 #[test]
+fn sessions_dropped_as_their_program_connects_end_at_once() {
+    // ConPTY tells that a program connects before it answers it, and loses a
+    // close that comes in between: the program would go on, and the session
+    // would get stuck for 10 s. So the session ends a program that has just
+    // connected, and has written nothing yet, instead of closing its console.
+    // findstr waits for its input without writing anything, not even a title.
+    let conpty = bundled();
+    let sessions: Vec<_> = (0..20)
+        .map(|index| {
+            let conpty = conpty.clone();
+            thread::spawn(move || {
+                let (pty, mut transcript) = spawn(&conpty, "findstr meiga");
+                transcript.wait_for("\x1b[?9001h");
+                let connected = Instant::now();
+                thread::sleep(Duration::from_millis(2 * index));
+                drop(pty);
+                let dropped = Instant::now();
+                let exit_code = transcript.wait_for_end();
+                (exit_code, dropped - connected, dropped.elapsed())
+            })
+        })
+        .collect();
+    for session in sessions {
+        let (exit_code, after, elapsed) = session.join().unwrap();
+        // On a very busy machine, this test can come late to the drop: then
+        // the program gets the close, as any other.
+        let late = after > Duration::from_millis(200);
+        assert!(
+            exit_code == Some(KILLED) || late && exit_code == Some(CONSOLE_CLOSED),
+            "{exit_code:?}, dropped {after:?} after it connected"
+        );
+        assert!(elapsed < Duration::from_secs(5), "{elapsed:?}");
+    }
+}
+
+#[test]
 fn sessions_dropped_as_soon_as_they_start_end_too() {
     // Closed before the writer creates the pseudoconsole, while it creates it,
     // or while the program starts: the session ends in each case, without a
@@ -1084,18 +1121,19 @@ fn sessions_dropped_as_soon_as_they_start_end_too() {
 fn sessions_dropped_while_the_shell_of_a_launcher_starts_end_too() {
     // The same can happen to a program that the program of the session has
     // just started, here the cmd /k of cmd /c: the session has to end it
-    // too. The moment is narrow, so many sessions close, each at a different
-    // moment after its program starts. One that gets stuck ends after some
-    // seconds.
+    // too. The launcher writes something first: until then, the session ends
+    // its programs at once. The moment is narrow, so many sessions close,
+    // each at a different moment after that. One that gets stuck ends after
+    // some seconds.
     let conpty = bundled();
     let sessions: Vec<_> = (0..20)
         .map(|index| {
             let conpty = conpty.clone();
             thread::spawn(move || {
                 let started = Instant::now();
-                let (pty, mut transcript) = spawn(&conpty, "cmd /c cmd /k");
-                wait_for_program(&pty);
-                thread::sleep(Duration::from_millis(10 + 2 * index));
+                let (pty, mut transcript) = spawn(&conpty, "cmd /c echo launcher& cmd /k");
+                transcript.wait_for("launcher");
+                thread::sleep(Duration::from_millis(2 * index));
                 drop(pty);
                 (transcript.wait_for_end(), started.elapsed())
             })
@@ -1497,15 +1535,11 @@ fn exiter() {
     meiga_win::conpty::wait_for_closed_sessions();
     let waited = closing.elapsed();
     // The writer ends the programs of a session closed before its program
-    // connected once the reader sees it connect, and then waits for them to
-    // end. If this thread fell behind, the program could connect before the
-    // close, which ConPTY then could lose: its writer ends its job 10 s
-    // later, and TerminateJobObject does not wait for the programs to end.
-    // SAFETY: the handle is valid while `program` exists; a program takes
-    // much less than 5 s to end.
-    let ends_within = |ms| unsafe { WaitForSingleObject(program.as_raw_handle(), ms) };
-    let ended = ends_within(0) == WAIT_OBJECT_0
-        || (waited >= Duration::from_secs(10) && ends_within(5_000) == WAIT_OBJECT_0);
+    // connected, or just as it did, once the reader sees it connect, and
+    // then waits for them to end.
+    // SAFETY: the handle is valid while `program` exists; the call only
+    // looks at it.
+    let ended = unsafe { WaitForSingleObject(program.as_raw_handle(), 0) } == WAIT_OBJECT_0;
     assert!(
         ended,
         "the program of a session closed as it started was still running once the wait ended, \
