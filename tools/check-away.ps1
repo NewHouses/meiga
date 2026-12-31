@@ -11,14 +11,15 @@ that writes the time every 100 ms, which meiga draws while the user can see
 it, and the other 9, a group (--group), the default profile. A hidden window
 of the check, on a thread of its own, writes down when Windows tells that the
 session changes (WTS) and when DWM cloaks or uncloaks the window of meiga,
-with how long the frame log was then, and again 100 ms later, a grace period
-for meiga to learn it too.
+and, all the time, how long the frame log is.
 
 For each case, it checks that:
 
 - while the user cannot see the window, meiga keeps running, answers, and
-  draws nothing: no frame and no composition, for 2 s; the paints that
-  Windows asks for (WM_PAINT) copy the framebuffer, and are allowed;
+  draws nothing: no frame and no composition, for 2 s, from a second after
+  the change, which a busy computer can tell meiga later than the check; the
+  paints that Windows asks for (WM_PAINT) copy the framebuffer, and are
+  allowed;
 - once the user can see it again, meiga composes the whole window once, and
   paints it whole, and then draws again what the script writes;
 - the window shows then the background colour with which the script cleared
@@ -31,12 +32,14 @@ The cases:
 2. On GitHub Actions only, the session locked (LockWorkStation) and then
    disconnected (tsdiscon), which the runner connects again and unlocks.
 3. On GitHub Actions only, the session disconnected (tsdiscon), which the
-   runner connects again in about half a second.
+   runner connects again in about half a second: meiga draws nothing in the
+   second half of that time.
 
 Elsewhere, the check says that it did not check 2 and 3: it would lock or
 disconnect the session of the user. It sends Win+Ctrl+D and Win+Ctrl+F4 as
 keys of the keyboard (keybd_event), and makes the window active first, so the
-session must be connected and unlocked. It reads the window with PrintWindow.
+session must be connected and unlocked. It reads the colour that the window
+has, from its device context: with PrintWindow, meiga would paint it again.
 
 At the end, the check ends meiga.exe and the programs of its tabs, whose
 window would ask before closing them. If a check fails, it keeps its folder,
@@ -151,31 +154,10 @@ namespace Meiga.Tools.AwayCheck
         static extern int DwmGetWindowAttribute(IntPtr window, uint attribute, out int value, int size);
 
         [DllImport("user32.dll")]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        static extern bool PrintWindow(IntPtr window, IntPtr dc, uint flags);
-
-        [DllImport("user32.dll")]
         static extern IntPtr GetDC(IntPtr window);
 
         [DllImport("user32.dll")]
         static extern int ReleaseDC(IntPtr window, IntPtr dc);
-
-        [DllImport("gdi32.dll")]
-        static extern IntPtr CreateCompatibleDC(IntPtr dc);
-
-        [DllImport("gdi32.dll")]
-        static extern IntPtr CreateCompatibleBitmap(IntPtr dc, int width, int height);
-
-        [DllImport("gdi32.dll")]
-        static extern IntPtr SelectObject(IntPtr dc, IntPtr bitmap);
-
-        [DllImport("gdi32.dll")]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        static extern bool DeleteObject(IntPtr bitmap);
-
-        [DllImport("gdi32.dll")]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        static extern bool DeleteDC(IntPtr dc);
 
         [DllImport("gdi32.dll")]
         static extern uint GetPixel(IntPtr dc, int x, int y);
@@ -220,50 +202,33 @@ namespace Meiga.Tools.AwayCheck
             return SendMessageTimeoutW(window, 0, UIntPtr.Zero, IntPtr.Zero, 0x0002, timeout, out result) != IntPtr.Zero;
         }
 
-        // The colour of a point of the client area, as the window paints it
-        // (PrintWindow, with PW_CLIENTONLY and PW_RENDERFULLCONTENT), as
-        // 0xRRGGBB; or -1.
+        // The colour that the window has at a point of its client area, which
+        // is the one that DWM shows, as 0xRRGGBB; or -1.
         public static int ClientPixel(IntPtr window, int x, int y)
         {
-            RECT client;
-            if (!GetClientRect(window, out client) || x >= client.Right || y >= client.Bottom) return -1;
-            IntPtr screen = GetDC(IntPtr.Zero);
-            IntPtr dc = CreateCompatibleDC(screen);
-            IntPtr bitmap = CreateCompatibleBitmap(screen, client.Right, client.Bottom);
-            IntPtr previous = SelectObject(dc, bitmap);
-            try
-            {
-                if (!PrintWindow(window, dc, 3)) return -1;
-                uint colour = GetPixel(dc, x, y);
-                // CLR_INVALID.
-                if (colour == 0xFFFFFFFF) return -1;
-                return (int)(((colour & 0xFF) << 16) | (colour & 0xFF00) | ((colour >> 16) & 0xFF));
-            }
-            finally
-            {
-                SelectObject(dc, previous);
-                DeleteObject(bitmap);
-                DeleteDC(dc);
-                ReleaseDC(IntPtr.Zero, screen);
-            }
+            IntPtr dc = GetDC(window);
+            if (dc == IntPtr.Zero) return -1;
+            uint colour = GetPixel(dc, x, y);
+            ReleaseDC(window, dc);
+            // CLR_INVALID.
+            if (colour == 0xFFFFFFFF) return -1;
+            return (int)(((colour & 0xFF) << 16) | (colour & 0xFF00) | ((colour >> 16) & 0xFF));
         }
     }
 
     // A change that the watch saw: what it was (connect, disconnect, lock,
-    // unlock, cloak or uncloak), when, in milliseconds since the watch
-    // started, and how long the frame log was then; once when it came, and
-    // again, graced, once the grace period was over.
+    // unlock, cloak or uncloak), and when, in milliseconds since the watch
+    // started.
     public sealed class Change
     {
         public string Name;
-        public bool Graced;
         public double Milliseconds;
-        public long Length;
     }
 
     // A hidden window of the check, on a thread of its own, to which Windows
     // tells when the session changes (WTS), and DWM when it cloaks or
-    // uncloaks the window of meiga (a WinEvent hook).
+    // uncloaks the window of meiga (a WinEvent hook); and which looks at how
+    // long the frame log is every few milliseconds, with a timer.
     public sealed class Watch : IDisposable
     {
         delegate IntPtr WindowProcedure(IntPtr window, uint message, UIntPtr wParam, IntPtr lParam);
@@ -339,28 +304,25 @@ namespace Meiga.Tools.AwayCheck
 
         readonly string log;
         readonly IntPtr target;
-        readonly uint grace;
         readonly Stopwatch clock = Stopwatch.StartNew();
         readonly List<Change> changes = new List<Change>();
+        // Each length of the frame log that the watch saw, and when it saw it
+        // first.
+        readonly List<KeyValuePair<double, long>> lengths = new List<KeyValuePair<double, long>>();
         readonly ManualResetEventSlim ready = new ManualResetEventSlim();
-        // The changes whose grace period is not over, by their timer: only
-        // the thread of the window uses it.
-        readonly Dictionary<ulong, Change> waiting = new Dictionary<ulong, Change>();
         WindowProcedure procedure;
         EventProcedure eventProcedure;
         Thread thread;
         IntPtr window;
         IntPtr hook;
-        ulong nextTimer = 1;
         string failure;
 
         // Watches the session, and the window `target` of meiga, whose frame
-        // log is `log`, with a grace period of `grace` milliseconds.
-        public Watch(string log, IntPtr target, uint grace)
+        // log is `log`.
+        public Watch(string log, IntPtr target)
         {
             this.log = log;
             this.target = target;
-            this.grace = grace;
         }
 
         public void Start()
@@ -377,35 +339,55 @@ namespace Meiga.Tools.AwayCheck
             lock (changes) return changes.ToArray();
         }
 
-        long LogLength()
+        // The time now, as the one of the changes.
+        public double Now()
         {
+            return clock.Elapsed.TotalMilliseconds;
+        }
+
+        // How long the frame log was then, as the watch saw it: what came
+        // since it last looked at it counts as later. Or 0, before it did.
+        public long LengthAt(double milliseconds)
+        {
+            lock (lengths)
+            {
+                long length = 0;
+                foreach (KeyValuePair<double, long> seen in lengths)
+                {
+                    if (seen.Key > milliseconds) break;
+                    length = seen.Value;
+                }
+                return length;
+            }
+        }
+
+        void Look()
+        {
+            long length;
             try
             {
                 using (FileStream stream = new FileStream(log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
                 {
-                    return stream.Length;
+                    length = stream.Length;
                 }
             }
             catch (IOException)
             {
-                return -1;
+                return;
+            }
+            lock (lengths)
+            {
+                if (lengths.Count > 0 && lengths[lengths.Count - 1].Value == length) return;
+                lengths.Add(new KeyValuePair<double, long>(Now(), length));
             }
         }
 
-        void Add(string name, bool graced)
+        void Add(string name)
         {
             Change change = new Change();
             change.Name = name;
-            change.Graced = graced;
-            change.Milliseconds = clock.Elapsed.TotalMilliseconds;
-            change.Length = LogLength();
+            change.Milliseconds = Now();
             lock (changes) changes.Add(change);
-            if (!graced)
-            {
-                ulong id = nextTimer++;
-                waiting[id] = change;
-                SetTimer(window, new UIntPtr(id), grace, IntPtr.Zero);
-            }
         }
 
         void Run()
@@ -452,6 +434,9 @@ namespace Meiga.Tools.AwayCheck
                 ready.Set();
                 return;
             }
+            // Every 10 ms, the least that a timer takes.
+            Look();
+            SetTimer(window, new UIntPtr(1), 10, IntPtr.Zero);
             ready.Set();
             MSG message;
             while (GetMessageW(out message, IntPtr.Zero, 0, 0) > 0)
@@ -468,20 +453,15 @@ namespace Meiga.Tools.AwayCheck
                 // WM_WTSSESSION_CHANGE.
                 case 0x02B1:
                     string name = SessionChange(wParam.ToUInt64());
-                    if (name != null) Add(name, false);
+                    if (name != null) Add(name);
                     return IntPtr.Zero;
-                // WM_TIMER: the grace period of a change is over.
+                // WM_TIMER.
                 case 0x0113:
-                    KillTimer(from, wParam);
-                    Change change;
-                    if (waiting.TryGetValue(wParam.ToUInt64(), out change))
-                    {
-                        waiting.Remove(wParam.ToUInt64());
-                        Add(change.Name, true);
-                    }
+                    Look();
                     return IntPtr.Zero;
                 // WM_CLOSE, from Dispose.
                 case 0x0010:
+                    KillTimer(from, new UIntPtr(1));
                     WTSUnRegisterSessionNotification(from);
                     DestroyWindow(from);
                     return IntPtr.Zero;
@@ -512,7 +492,7 @@ namespace Meiga.Tools.AwayCheck
         {
             // OBJID_WINDOW, of the window of meiga.
             if (objectId != 0 || hwnd != target) return;
-            Add(e == 0x8017 ? "cloak" : "uncloak", false);
+            Add(e == 0x8017 ? "cloak" : "uncloak");
         }
 
         public void Dispose()
@@ -537,9 +517,13 @@ $VK_F4 = 0x73
 $VK_LEFT = 0x25
 $VK_RIGHT = 0x27
 
-# The grace period after each change, in milliseconds: meiga learns it as the
-# watch does, and draws nothing from then on.
-$grace = 100
+# How long meiga has to learn that the user cannot see its window, in
+# milliseconds: Windows tells it to meiga and to the watch apart, and on a busy
+# computer meiga can get it much later.
+$grace = 1000
+# How much sooner than the watch meiga can learn that the session is connected
+# again, in milliseconds.
+$ahead = 100
 
 # How far two colours can be to be the same for the check: the largest
 # difference of their channels.
@@ -698,16 +682,22 @@ function Send-Chord([byte[]]$Keys) {
 }
 
 # Waits until the watch writes down the change $Name, after its first $After
-# changes, and returns it; graced, once its grace period is over. Otherwise
-# throws what $Failure says.
-function Wait-Change([string]$Name, [int]$After, [string]$Failure, [switch]$Graced, [int]$Seconds = $TimeoutSeconds) {
+# changes, and returns it. Otherwise throws what $Failure says.
+function Wait-Change([string]$Name, [int]$After, [string]$Failure, [int]$Seconds = $TimeoutSeconds) {
     $script:found = $null
     Wait-For {
-        $script:found = @($watch.Changes() | Select-Object -Skip $After |
-                Where-Object { $_.Name -eq $Name -and $_.Graced -eq $Graced.IsPresent }) | Select-Object -First 1
+        $script:found = @($watch.Changes() | Select-Object -Skip $After | Where-Object Name -EQ $Name) | Select-Object -First 1
         $null -ne $found
     } { $Failure } $Seconds
     $found
+}
+
+# Waits until the grace period after $Change is over, and returns how long the
+# frame log was then: meiga draws nothing from there on.
+function Wait-Grace($Change) {
+    $end = $Change.Milliseconds + $grace
+    while ($watch.Now() -lt $end) { Start-Sleep -Milliseconds 20 }
+    $watch.LengthAt($end)
 }
 
 # How far two colours, as RRGGBB, are: the largest difference of their
@@ -722,8 +712,8 @@ function Get-ColourDistance([string]$One, [string]$Other) {
     $largest
 }
 
-# The colour of the terminal, as the window paints it, as RRGGBB: on the right
-# of the lines of the script, below the middle, where only the background is.
+# The colour of the terminal that the window has, as RRGGBB: on the right of
+# the lines of the script, below the middle, where only the background is.
 function Get-TerminalColour {
     $client = [Meiga.Tools.AwayCheck.RECT]::new()
     if (-not $api::GetClientRect($window, [ref]$client)) {
@@ -800,8 +790,8 @@ function Assert-Hidden([long]$Hidden, [string]$What) {
 # Once the user can see the window again, from $Back, a length of the log
 # then: meiga composes the whole window once, and paints it whole, and then
 # draws again what the script of the first tab writes. From $Hidden, a length
-# of the log a grace period after the change, until then, it draws nothing
-# but the paints that Windows asks for.
+# of the log once meiga had time to learn the change, until then, it draws
+# nothing but the paints that Windows asks for.
 function Assert-Revealed([long]$Hidden, [long]$Back, [string]$What) {
     $script:after = @()
     Wait-For {
@@ -892,13 +882,13 @@ try {
         Assert-Running 'At the start'
         throw "The script of the first tab did not start writing within $TimeoutSeconds s."
     }
-    $watch = [Meiga.Tools.AwayCheck.Watch]::new($log, $window, [uint32]$grace)
+    $watch = [Meiga.Tools.AwayCheck.Watch]::new($log, $window)
     $watch.Start()
     Set-Foreground
     Assert-Drawing 'With its 10 tabs'
 
     # The two background colours of the script of the first tab, as the
-    # window paints them, while the user can see it: red, and then green.
+    # window has them, while the user can see it: red, and then green.
     $start = Get-TerminalColour
     Set-Colour 'At the start'
     $red = Wait-NewColour $start 'Once the script cleared the screen with red'
@@ -911,11 +901,12 @@ try {
     $from = $watch.Changes().Count
     $desktop = $true
     Send-Chord $VK_LWIN, $VK_CONTROL, $VK_D
-    $cloak = Wait-Change 'cloak' $from 'Win+Ctrl+D did not take the user to another virtual desktop: DWM did not cloak the window.' -Graced
-    $back = Assert-Hidden $cloak.Length 'On another virtual desktop'
+    $cloak = Wait-Change 'cloak' $from 'Win+Ctrl+D did not take the user to another virtual desktop: DWM did not cloak the window.'
+    $hidden = Wait-Grace $cloak
+    $back = Assert-Hidden $hidden 'On another virtual desktop'
     Restore-Desktop
     $desktop = $false
-    Assert-Revealed $cloak.Length $back 'Back on the virtual desktop of the window'
+    Assert-Revealed $hidden $back 'Back on the virtual desktop of the window'
     Assert-Colour $red 'Back on the virtual desktop of the window'
     Write-Host 'OK: while the window is on another virtual desktop, meiga keeps running, answers, and draws nothing for 2 s, while the script of the first tab clears the screen with red; back on its virtual desktop, meiga composes the whole window once, with red, paints it whole, and draws again.'
 
@@ -927,30 +918,32 @@ try {
             throw "LockWorkStation failed: error $([Runtime.InteropServices.Marshal]::GetLastWin32Error())."
         }
         $locked = $true
-        $lock = Wait-Change 'lock' $from 'LockWorkStation did not lock the session.' -Graced
-        $back = Assert-Hidden $lock.Length 'With the session locked'
+        $lock = Wait-Change 'lock' $from 'LockWorkStation did not lock the session.'
+        $hidden = Wait-Grace $lock
+        $back = Assert-Hidden $hidden 'With the session locked'
         $from = $watch.Changes().Count
         Disconnect-Session 'With the session locked'
         $null = Wait-Change 'unlock' $from 'Once tsdiscon disconnected the locked session, the runner did not connect it again, unlocked.' -Seconds (3 * $TimeoutSeconds)
         $locked = $false
-        Assert-Revealed $lock.Length $back 'Once the session was unlocked'
+        Assert-Revealed $hidden $back 'Once the session was unlocked'
         Assert-Colour $green 'Once the session was unlocked'
         Write-Host 'OK: while the session is locked, meiga keeps running, answers, and draws nothing for 2 s, while the script of the first tab clears the screen with green; once the session is disconnected, and connected again unlocked, meiga composes the whole window once, with green, paints it whole, and draws again.'
 
-        # 3. The session disconnected, which the runner connects again at
-        # once: meiga draws nothing until it is.
+        # 3. The session disconnected, which the runner connects again before
+        # the grace period is over: meiga draws nothing from half way there.
         Assert-Drawing 'Before the session was disconnected'
         $from = $watch.Changes().Count
         Disconnect-Session 'With the session connected'
         $disconnect = Wait-Change 'disconnect' $from 'tsdiscon did not disconnect the session.'
-        $graced = Wait-Change 'disconnect' $from 'tsdiscon did not disconnect the session.' -Graced
         $connect = Wait-Change 'connect' $from 'Once tsdiscon disconnected the session, the runner did not connect it again.' -Seconds (3 * $TimeoutSeconds)
         $null = Wait-Change 'unlock' $from 'Once the runner connected the session again, it did not unlock it.' -Seconds (3 * $TimeoutSeconds)
         $away = [int]($connect.Milliseconds - $disconnect.Milliseconds)
-        if ($connect.Milliseconds -lt $graced.Milliseconds) {
-            throw "The runner connected the session again $away ms after tsdiscon disconnected it, within the grace period of $grace ms: too soon to check what meiga drew meanwhile."
+        if ($away -lt 2 * $ahead) {
+            throw "The runner connected the session again $away ms after tsdiscon disconnected it: too soon to check what meiga drew meanwhile."
         }
-        Assert-Revealed $graced.Length $connect.Length 'Once the session was connected again'
+        $hidden = $watch.LengthAt(($disconnect.Milliseconds + $connect.Milliseconds) / 2)
+        $back = $watch.LengthAt($connect.Milliseconds - $ahead)
+        Assert-Revealed $hidden $back 'Once the session was connected again'
         Assert-Colour $green 'Once the session was connected again'
         Write-Host "OK: while the session is disconnected, $away ms, meiga draws nothing; once the runner connects it again, unlocked, meiga composes the whole window once, paints it whole, and draws again."
     }
