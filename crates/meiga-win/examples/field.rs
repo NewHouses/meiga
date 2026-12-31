@@ -491,6 +491,8 @@ fn key_event(record: &KEY_EVENT_RECORD) -> KeyEvent {
         // SAFETY: ReadConsoleInputW gives the character in UTF-16; any
         // value is a code unit.
         character: unsafe { record.uChar.UnicodeChar },
+        // The console does not say it, and the field does not look at it.
+        unshifted: 0,
         down: record.bKeyDown != 0,
         controls,
         repeat: record.wRepeatCount,

@@ -813,6 +813,7 @@ mod tests {
             key,
             scan: 0,
             character: 0,
+            unshifted: 0,
             down: true,
             controls: ControlKeys::empty(),
             repeat: 1,

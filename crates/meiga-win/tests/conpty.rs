@@ -16,15 +16,17 @@ use std::path::{Path, PathBuf};
 use std::process::{self, Child, Stdio};
 use std::ptr;
 use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use meiga_core::geometry::GridSize;
+use meiga_core::input::{ControlKeys, KeyEncoder, KeyEvent};
 use meiga_core::term::{Screen, Terminal};
 use meiga_core::text::CellChar;
 use meiga_win::conpty::{self, Command, Conpty, Input, Output, Priority, Pty, Source};
 use meiga_win::{Error, profiles};
-use windows_sys::Win32::Foundation::{HWND, TRUE, WAIT_OBJECT_0};
+use windows_sys::Win32::Foundation::{HANDLE, HWND, TRUE, WAIT_OBJECT_0};
 use windows_sys::Win32::System::Console::{
     CONSOLE_SCREEN_BUFFER_INFO, CTRL_CLOSE_EVENT, ENABLE_PROCESSED_OUTPUT,
     ENABLE_VIRTUAL_TERMINAL_INPUT, ENABLE_VIRTUAL_TERMINAL_PROCESSING, ENHANCED_KEY,
@@ -43,7 +45,9 @@ use windows_sys::Win32::System::Threading::{
     PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE, QueryFullProcessImageNameW,
     THREAD_PRIORITY_BELOW_NORMAL, THREAD_PRIORITY_NORMAL, WaitForSingleObject,
 };
-use windows_sys::Win32::UI::Input::KeyboardAndMouse::{VK_CONTROL, VK_MENU, VK_OEM_5};
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+    VK_CONTROL, VK_ESCAPE, VK_MENU, VK_OEM_5, VK_RETURN,
+};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DestroyWindow, GW_OWNER, GetWindow, WS_OVERLAPPED,
 };
@@ -132,6 +136,35 @@ impl Output for Answering {
     fn received(&mut self, bytes: &[u8], input: &Input) {
         if let Some(line) = self.line.take() {
             input.write(line);
+        }
+        self.channel.received(bytes, input);
+    }
+
+    fn ended(&mut self, exit_code: Option<u32>) {
+        self.channel.ended(exit_code);
+    }
+
+    fn failed(&mut self, error: Error) {
+        self.channel.failed(error);
+    }
+}
+
+/// Like [`Channel`], but what the program shows goes first to a terminal of
+/// meiga, whose answers go to the program, as in a tab.
+struct Tab {
+    channel: Channel,
+    terminal: Arc<Mutex<Terminal>>,
+}
+
+impl Output for Tab {
+    fn received(&mut self, bytes: &[u8], input: &Input) {
+        let mut answers = Vec::new();
+        let mut terminal = self.terminal.lock().unwrap();
+        terminal.feed(bytes);
+        terminal.take_responses(&mut answers);
+        drop(terminal);
+        if !answers.is_empty() {
+            input.write(&answers);
         }
         self.channel.received(bytes, input);
     }
@@ -852,6 +885,68 @@ fn a_ctrl_held_before_altgr_gives_its_control_character_to_a_program_that_reads_
 }
 
 #[test]
+fn a_program_that_asks_for_the_kitty_keyboard_protocol_tells_shift_enter_from_enter() {
+    let size = GridSize::new(200, 25);
+    let terminal = Arc::new(Mutex::new(Terminal::new(size)));
+    let (sender, events) = mpsc::channel();
+    let output = Tab {
+        channel: Channel(sender),
+        terminal: Arc::clone(&terminal),
+    };
+    let pty = with_helper("asker", None, |command| {
+        bundled().spawn(command, size, output).unwrap()
+    });
+    let mut transcript = Transcript {
+        events,
+        output: Vec::new(),
+        fell_back: false,
+    };
+    transcript.wait_for("asker-ready");
+    // The program has it on, and ConPTY its own win32-input-mode, in which a
+    // program that reads VT gets the same for both keys.
+    let modes = terminal.lock().unwrap().modes();
+    assert!(modes.kitty_keyboard && modes.win32_input, "{modes:?}");
+    let mut encoder = KeyEncoder::new();
+    let mut keys = Vec::new();
+    for (key, character, unshifted, controls) in [
+        (VK_RETURN, '\r', '\0', ControlKeys::empty()),
+        (VK_RETURN, '\r', '\0', ControlKeys::SHIFT),
+        (VK_RETURN, '\r', '\0', ControlKeys::LEFT_ALT),
+        (VK_RETURN, '\n', '\0', ControlKeys::LEFT_CTRL),
+        (VK_ESCAPE, '\x1b', '\0', ControlKeys::empty()),
+        (u16::from(b'C'), '\x03', 'c', ControlKeys::LEFT_CTRL),
+        (u16::from(b'Q'), 'q', 'q', ControlKeys::empty()),
+    ] {
+        for down in [true, false] {
+            let event = KeyEvent {
+                key,
+                scan: 0,
+                character: u32::from(character) as u16,
+                unshifted: u32::from(unshifted) as u16,
+                down,
+                controls,
+                repeat: 1,
+            };
+            encoder.encode(&event, &modes, &mut keys);
+        }
+    }
+    pty.write(&keys);
+    transcript.wait_for("asker-done");
+    let text = transcript.text();
+    // ConPTY passes the questions and the answers, and the keys, unchanged.
+    assert!(
+        text.contains(r#"answers:"\u{1b}[?0u\u{1b}[?1u""#),
+        "{text:?}"
+    );
+    assert!(
+        text.contains(r#"read:"\r\u{1b}[13;2u\u{1b}[13;3u\u{1b}[13;5u\u{1b}[27u\u{1b}[99;5uq""#),
+        "{text:?}"
+    );
+    let modes = terminal.lock().unwrap().modes();
+    assert!(!modes.kitty_keyboard && modes.win32_input, "{modes:?}");
+}
+
+#[test]
 fn a_line_whose_reading_started_in_the_alternate_screen_is_read_in_the_main_one() {
     let (pty, mut transcript) = spawn_helper(&bundled(), "liner");
     transcript.wait_for("liner-ready");
@@ -1264,6 +1359,7 @@ fn helper() {
         Ok("marker") => marker(),
         Ok("measurer") => measurer(),
         Ok("listener") => listener(),
+        Ok("asker") => asker(),
         Ok("liner") => liner(),
         Ok("owner") => owner(),
         _ => {}
@@ -1288,19 +1384,24 @@ fn spawn_helper_owned(
     size: GridSize,
     owner: Option<HWND>,
 ) -> (Pty, Transcript) {
+    with_helper(role, owner, |command| spawn_sized(conpty, command, size))
+}
+
+/// Gives `run` the command that runs `role` of [`helper`], with the window
+/// `owner` for its console, if there is one.
+fn with_helper<T>(role: &str, owner: Option<HWND>, run: impl FnOnce(&Command<'_>) -> T) -> T {
     let mut environment = profiles::environment();
     environment.set(HELPER, role);
     let block = environment.block();
     let exe = env::current_exe().unwrap();
     let line = format!("\"{}\" {}", exe.display(), HELPER_ARGUMENTS.join(" "));
-    let command = Command {
+    run(&Command {
         line: &line,
         folder: None,
         preferred: None,
         environment: Some(&block),
         owner,
-    };
-    spawn_sized(conpty, &command, size)
+    })
 }
 
 /// A program that, when its console closes, starts another one in it, as
@@ -1414,19 +1515,56 @@ fn cursor_column() -> i16 {
 /// programs of WSL do, and then writes the code of each UTF-16 unit that it
 /// read, until a q.
 fn listener() {
+    let input = raw_input();
+    println!("listener-ready");
+    let codes: Vec<String> = read_until(input, 'q')
+        .iter()
+        .map(|unit| format!("{unit:02x}"))
+        .collect();
+    println!("read:{}", codes.join(" "));
+    println!("listener-done");
+}
+
+/// A program that reads its input as [`listener`], with the kitty keyboard
+/// protocol: it asks the terminal for its flags, turns on the one of the
+/// keys that need a code of their own, and asks again, as Copilot CLI does.
+/// It writes the answers, and what it reads until a q, and turns it off.
+fn asker() {
+    let input = raw_input();
+    let write = |sequences: &str| {
+        write_sequences(sequences);
+        io::stdout().flush().unwrap();
+    };
+    write("\x1b[?u");
+    let mut answers = read_until(input, 'u');
+    write("\x1b[=1;1u\x1b[?u");
+    answers.extend(read_until(input, 'u'));
+    println!("asker-ready");
+    let read = read_until(input, 'q');
+    write("\x1b[=0;1u");
+    println!("answers:{:?}", String::from_utf16_lossy(&answers));
+    println!("read:{:?}", String::from_utf16_lossy(&read));
+    println!("asker-done");
+}
+
+/// The input of this program, in raw mode: only as virtual terminal
+/// sequences, without line input, echo or processed input.
+fn raw_input() -> HANDLE {
     // SAFETY: the handle of the input of this process, which is the console
-    // of its session, and the mode that the call sets: only the input as
-    // virtual terminal sequences, without line input, echo or processed
-    // input, as a program in raw mode.
-    let input = unsafe {
+    // of its session, and the mode that the call sets.
+    unsafe {
         let input = GetStdHandle(STD_INPUT_HANDLE);
         assert_ne!(SetConsoleMode(input, ENABLE_VIRTUAL_TERMINAL_INPUT), 0);
         input
-    };
-    println!("listener-ready");
+    }
+}
+
+/// The UTF-16 units that `input` gives, up to the ones of the read that
+/// brings `last`.
+fn read_until(input: HANDLE, last: char) -> Vec<u16> {
     let mut units = Vec::new();
     let mut buffer = [0_u16; 64];
-    while !units.contains(&u16::from(b'q')) {
+    while !units.contains(&(u32::from(last) as u16)) {
         let mut read = 0;
         // SAFETY: the buffer has room for the units that the call says, and
         // the call writes how many it read.
@@ -1442,9 +1580,7 @@ fn listener() {
         assert_ne!(ok, 0, "{}", io::Error::last_os_error());
         units.extend_from_slice(&buffer[..read as usize]);
     }
-    let codes: Vec<String> = units.iter().map(|unit| format!("{unit:02x}")).collect();
-    println!("read:{}", codes.join(" "));
-    println!("listener-done");
+    units
 }
 
 /// A program that starts to read a line in the alternate screen, and leaves

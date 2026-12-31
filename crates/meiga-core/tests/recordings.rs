@@ -79,6 +79,7 @@ fn blocks(recording: &Recording) -> impl Iterator<Item = &[u8]> {
 /// on when it starts, win32-input-mode and the focus events.
 const MODES_AT_THE_END: Modes = Modes {
     win32_input: false,
+    kitty_keyboard: false,
     focus_events: false,
     bracketed_paste: false,
     app_cursor: false,

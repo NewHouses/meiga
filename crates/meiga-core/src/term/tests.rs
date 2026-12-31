@@ -467,9 +467,10 @@ fn the_modes_follow_the_program() {
     assert_eq!(terminal.modes(), defaults);
 
     terminal.feed(b"\x1b[?9001h\x1b[?1004h\x1b[?2004h\x1b[?1h\x1b=\x1b[?1002h\x1b[?1006h");
-    terminal.feed(b"\x1b[?1049h\x1b[?25l\x1b[20h\x1b[?1007l");
+    terminal.feed(b"\x1b[?1049h\x1b[?25l\x1b[20h\x1b[?1007l\x1b[=1u");
     let modes = Modes {
         win32_input: true,
+        kitty_keyboard: true,
         focus_events: true,
         bracketed_paste: true,
         app_cursor: true,
@@ -600,6 +601,136 @@ fn in_a_synchronized_update_win32_input_mode_changes_when_the_update_is_shown() 
     assert!(!terminal.modes().win32_input);
     terminal.feed(b"\x1b[?2026l");
     assert!(terminal.modes().win32_input);
+}
+
+/// Feeds `output`, and says whether the program has the kitty keyboard
+/// protocol then, which is also what `CSI ? u` answers.
+fn kitty_after(terminal: &mut Terminal, output: &[u8]) -> bool {
+    terminal.feed(output);
+    responses(terminal);
+    let on = terminal.modes().kitty_keyboard;
+    terminal.feed(b"\x1b[?u");
+    let answer: &[u8] = if on { b"\x1b[?1u" } else { b"\x1b[?0u" };
+    assert_eq!(responses(terminal), answer, "after {output:?}");
+    on
+}
+
+#[test]
+fn a_program_learns_that_the_terminal_has_the_kitty_keyboard_protocol() {
+    let mut terminal = Terminal::new(GridSize::new(10, 3));
+    let answers = Changes {
+        responses: true,
+        ..Changes::default()
+    };
+    // A terminal without it only answers the device attributes (DA1), which
+    // the program asks for after it.
+    assert_eq!(terminal.feed(b"\x1b[?u\x1b[c"), answers);
+    assert_eq!(responses(&mut terminal), b"\x1b[?0u\x1b[?6c");
+    // What Copilot CLI writes when it starts, and when it ends.
+    assert_eq!(terminal.feed(b"\x1b[=1;1u\x1b[?u"), answers);
+    assert_eq!(responses(&mut terminal), b"\x1b[?1u");
+    assert!(terminal.modes().kitty_keyboard);
+    assert_eq!(terminal.feed(b"\x1b[=0;1u"), Changes::default());
+    assert!(!terminal.modes().kitty_keyboard);
+}
+
+#[test]
+fn only_the_first_flag_of_the_kitty_keyboard_protocol_is_there() {
+    let mut terminal = Terminal::new(GridSize::new(10, 3));
+    // Replace, add, also when it is on, and take away; each one also with the
+    // other flags, which change nothing.
+    for (output, on) in [
+        (&b"\x1b[=1u"[..], true),
+        (b"\x1b[=30;3u", true),
+        (b"\x1b[=30;2u", true),
+        (b"\x1b[=1;2u", true),
+        (b"\x1b[=31;3u", false),
+        (b"\x1b[=30;2u", false),
+        (b"\x1b[=0;2u", false),
+        (b"\x1b[=31;2u", true),
+        (b"\x1b[=30u", false),
+        (b"\x1b[>31u", true),
+        (b"\x1b[>30u", false),
+        (b"\x1b[>1u", true),
+        (b"\x1b[>u", false),
+    ] {
+        assert_eq!(kitty_after(&mut terminal, output), on, "after {output:?}");
+    }
+}
+
+#[test]
+fn programs_save_and_give_back_the_flags_of_the_keyboard() {
+    let mut terminal = Terminal::new(GridSize::new(10, 3));
+    assert!(kitty_after(&mut terminal, b"\x1b[>1u"));
+    // A change of the flags in use leaves the saved ones.
+    assert!(!kitty_after(&mut terminal, b"\x1b[>1u\x1b[=0u"));
+    assert!(kitty_after(&mut terminal, b"\x1b[<u"));
+    assert!(!kitty_after(&mut terminal, b"\x1b[<1u"));
+    // Several at once, and more than the saved ones.
+    assert!(!kitty_after(&mut terminal, b"\x1b[=1u\x1b[>u\x1b[>u"));
+    assert!(kitty_after(&mut terminal, b"\x1b[>u\x1b[<2u\x1b[<u"));
+    assert!(!kitty_after(&mut terminal, b"\x1b[<u"));
+    assert!(!kitty_after(&mut terminal, b"\x1b[>1u\x1b[>1u\x1b[<9u"));
+    assert!(!kitty_after(&mut terminal, b"\x1b[>1u\x1b[<65535u"));
+
+    // The last 31 ones are kept.
+    let push = |times| b"\x1b[>u".repeat(times);
+    terminal.feed(b"\x1b[=1u");
+    assert!(!kitty_after(&mut terminal, &push(31)));
+    assert!(!kitty_after(&mut terminal, b"\x1b[<30u"));
+    assert!(kitty_after(&mut terminal, b"\x1b[<u"));
+    terminal.feed(&push(32));
+    assert!(!kitty_after(&mut terminal, b"\x1b[<32u"));
+}
+
+#[test]
+fn the_alternate_screen_has_its_own_flags_of_the_keyboard() {
+    let mut terminal = Terminal::new(GridSize::new(10, 3));
+    assert!(kitty_after(&mut terminal, b"\x1b[>1u"));
+    assert!(!kitty_after(&mut terminal, b"\x1b[?1049h"));
+    assert!(kitty_after(&mut terminal, b"\x1b[>1u\x1b[>1u"));
+    // The ones of the primary screen are as they were, and the ones of the
+    // alternate one are gone, also the saved ones.
+    assert!(kitty_after(&mut terminal, b"\x1b[?1049l"));
+    assert!(!kitty_after(&mut terminal, b"\x1b[<u"));
+    assert!(!kitty_after(&mut terminal, b"\x1b[?1049h"));
+    assert!(!kitty_after(&mut terminal, b"\x1b[<u"));
+    // On the primary screen, ?1049l only gives the cursor back.
+    terminal.feed(b"\x1b[?1049l\x1b[=1u");
+    assert!(kitty_after(&mut terminal, b"\x1b[?1049l"));
+}
+
+#[test]
+fn a_reset_and_another_program_start_without_flags_of_the_keyboard() {
+    let on = b"\x1b[>1u\x1b[>1u";
+    for screen in [&b""[..], b"\x1b[?1049h"] {
+        let mut terminal = Terminal::new(GridSize::new(10, 3));
+        terminal.feed(screen);
+        assert!(kitty_after(&mut terminal, on));
+        assert!(!kitty_after(&mut terminal, b"\x1bc"));
+        assert!(!kitty_after(&mut terminal, b"\x1b[<u"));
+
+        terminal.feed(screen);
+        assert!(kitty_after(&mut terminal, on));
+        terminal.restart();
+        assert!(!kitty_after(&mut terminal, b""));
+        assert!(!kitty_after(&mut terminal, b"\x1b[<u"));
+    }
+}
+
+#[test]
+fn in_a_synchronized_update_the_keyboard_changes_when_the_update_is_shown() {
+    let mut terminal = Terminal::new(GridSize::new(10, 3));
+    terminal.feed(b"\x1b[?2026h\x1b[=1u\x1b[?u");
+    assert!(!terminal.modes().kitty_keyboard);
+    assert_eq!(responses(&mut terminal), b"");
+    let answers = Changes {
+        responses: true,
+        ..Changes::default()
+    };
+    assert_eq!(terminal.end_sync(), answers);
+    assert!(terminal.modes().kitty_keyboard);
+    assert_eq!(responses(&mut terminal), b"\x1b[?1u");
 }
 
 fn shell_changed() -> Changes {
