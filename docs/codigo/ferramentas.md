@@ -45989,10 +45989,10 @@ A comprobación só funciona se Windows PowerShell 5.1 chega a executala, e iso 
    }
    ```
 
-`check-powershell.ps1` comproba as dúas cousas en todos os `.ps1` de `tools\`, incluídos os subcartafoles; desde a subfase 9.3, con [`pgo.ps1`](#toolspgops1), son 55. Na 2.7, con [`check-exit.ps1`](#toolscheck-exitps1), eran 28; na 2.8, con [`check-manytabs.ps1`](#toolscheck-manytabsps1), 29; na 2.9, con [`check-titlebar.ps1`](#toolscheck-titlebarps1), 30; na 3.3, con [`check-rename.ps1`](#toolscheck-renameps1), 31; na 4.2, con [`check-shell.ps1`](#toolscheck-shellps1), 32; na 4.4, con [`check-bash.ps1`](#toolscheck-bashps1), 33; na 4.5, con [`check-state.ps1`](#toolscheck-stateps1), 34; na 5.2, con [`check-explorer.ps1`](#toolscheck-explorerps1), 35; na 5.7, con [`perf/measure-explorer.ps1`](perf.md#toolsperfmeasure-explorerps1), 36; na 6.2, con [`check-groups.ps1`](#toolscheck-groupsps1), 37; na 6.3, con [`check-groupmenu.ps1`](#toolscheck-groupmenups1), 38; na 6.4, con [`check-tabdrag.ps1`](#toolscheck-tabdragps1), 39; na 6.5, con [`check-groupdrag.ps1`](#toolscheck-groupdragps1), 40; na 7.1, con [`check-session.ps1`](#toolscheck-sessionps1), 41; na 7.2, con [`check-restore.ps1`](#toolscheck-restoreps1), 42; na 7.3, con [`check-recovery.ps1`](#toolscheck-recoveryps1), 43; na 8.1, con [`check-emoji.ps1`](#toolscheck-emojips1), 44; na 8.2, con [`check-boxes.ps1`](#toolscheck-boxesps1), 45; na 8.3, con [`check-theme.ps1`](#toolscheck-themeps1), 46; na 8.4, con [`check-config.ps1`](#toolscheck-configps1), 47; na 8.5, con [`check-links.ps1`](#toolscheck-linksps1), 48; na 8.6, con [`check-away.ps1`](#toolscheck-awayps1) e [`set-display.ps1`](#toolsset-displayps1), 50; na 8.7, con [`fuzz.ps1`](#toolsfuzzps1), 51; na 9.1, con [`perf/profile.ps1`](perf.md#toolsperfprofileps1) e [`perf/profile-report.ps1`](perf.md#toolsperfprofile-reportps1), 53; e na 9.2, con [`check-scroll.ps1`](#toolscheck-scrollps1), 54:
+`check-powershell.ps1` comproba as dúas cousas en todos os `.ps1` de `tools\`, incluídos os subcartafoles; desde a subfase 9.5, cos tres da comparación ([`perf/compare.ps1`](perf.md#toolsperfcompareps1) e os que o acompañan), son 58. Na 2.7, con [`check-exit.ps1`](#toolscheck-exitps1), eran 28; na 2.8, con [`check-manytabs.ps1`](#toolscheck-manytabsps1), 29; na 2.9, con [`check-titlebar.ps1`](#toolscheck-titlebarps1), 30; na 3.3, con [`check-rename.ps1`](#toolscheck-renameps1), 31; na 4.2, con [`check-shell.ps1`](#toolscheck-shellps1), 32; na 4.4, con [`check-bash.ps1`](#toolscheck-bashps1), 33; na 4.5, con [`check-state.ps1`](#toolscheck-stateps1), 34; na 5.2, con [`check-explorer.ps1`](#toolscheck-explorerps1), 35; na 5.7, con [`perf/measure-explorer.ps1`](perf.md#toolsperfmeasure-explorerps1), 36; na 6.2, con [`check-groups.ps1`](#toolscheck-groupsps1), 37; na 6.3, con [`check-groupmenu.ps1`](#toolscheck-groupmenups1), 38; na 6.4, con [`check-tabdrag.ps1`](#toolscheck-tabdragps1), 39; na 6.5, con [`check-groupdrag.ps1`](#toolscheck-groupdragps1), 40; na 7.1, con [`check-session.ps1`](#toolscheck-sessionps1), 41; na 7.2, con [`check-restore.ps1`](#toolscheck-restoreps1), 42; na 7.3, con [`check-recovery.ps1`](#toolscheck-recoveryps1), 43; na 8.1, con [`check-emoji.ps1`](#toolscheck-emojips1), 44; na 8.2, con [`check-boxes.ps1`](#toolscheck-boxesps1), 45; na 8.3, con [`check-theme.ps1`](#toolscheck-themeps1), 46; na 8.4, con [`check-config.ps1`](#toolscheck-configps1), 47; na 8.5, con [`check-links.ps1`](#toolscheck-linksps1), 48; na 8.6, con [`check-away.ps1`](#toolscheck-awayps1) e [`set-display.ps1`](#toolsset-displayps1), 50; na 8.7, con [`fuzz.ps1`](#toolsfuzzps1), 51; na 9.1, con [`perf/profile.ps1`](perf.md#toolsperfprofileps1) e [`perf/profile-report.ps1`](perf.md#toolsperfprofile-reportps1), 53; na 9.2, con [`check-scroll.ps1`](#toolscheck-scrollps1), 54; e na 9.3, con [`pgo.ps1`](#toolspgops1), 55:
 
 ```text
-OK: the 55 scripts ask for PowerShell 7, and Windows PowerShell 5.1 shows how to run them.
+OK: the 58 scripts ask for PowerShell 7, and Windows PowerShell 5.1 shows how to run them.
 ```
 
 | Comprobación | Como |
@@ -46004,10 +46004,13 @@ OK: the 55 scripts ask for PowerShell 7, and Windows PowerShell 5.1 shows how to
 
 ```powershell
 $arguments = @{
-    'measure.ps1'      = @('-Name', 'none')
-    'profile.ps1'      = @('idle')
-    'run-scenario.ps1' = @('idle', '-Name', 'none')
-    'set-display.ps1'  = @('-Width', '1920', '-Height', '1080', '-Percent', '175')
+    'compare.ps1'        = @('none')
+    'compare-rdp.ps1'    = @('none', '-Meiga', 'none')
+    'compare-report.ps1' = @('none')
+    'measure.ps1'        = @('-Name', 'none')
+    'profile.ps1'        = @('idle')
+    'run-scenario.ps1'   = @('idle', '-Name', 'none')
+    'set-display.ps1'    = @('-Width', '1920', '-Height', '1080', '-Percent', '175')
 }
 ```
 

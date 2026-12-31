@@ -73,6 +73,7 @@ O diario do proxecto. meiga avanza en fases pequenas, e cada fase divídese en *
 | 9.2 | Desprazamento eficiente | [PR #79](https://github.com/NewHouses/meiga/pull/79) | [9.2-desprazamento.md](9.2-desprazamento.md) |
 | 9.3 | Compilación optimizada | [PR #80](https://github.com/NewHouses/meiga/pull/80) | [9.3-compilacion.md](9.3-compilacion.md) |
 | 9.4 | Decisión sobre a grella compacta | [PR #81](https://github.com/NewHouses/meiga/pull/81) | [9.4-grella.md](9.4-grella.md) |
+| 9.5 | Informe final | [PR #86](https://github.com/NewHouses/meiga/pull/86) | [9.5-informe.md](9.5-informe.md) |
 
 ## Mantemento
 
