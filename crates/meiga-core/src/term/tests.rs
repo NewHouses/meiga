@@ -2246,6 +2246,30 @@ fn on_the_alternate_screen_the_primary_one_gets_the_last_size_when_the_program_l
 }
 
 #[test]
+fn a_wider_window_forgets_the_colour_of_a_screen_that_was_cleared() {
+    // alacritty_terminal only clears again the cells of a row that something
+    // wrote on, unless the last one has another colour: the ones that a wider
+    // window adds have none.
+    for (before, after) in [
+        ("\x1b[44m\x1b[2J\x1b[m", "\x1b[2J"),
+        ("\x1b[?1049h\x1b[44m\x1b[2J\x1b[m", "\x1b[2J"),
+        ("\x1b[?1049h\x1b[44m\x1b[2J\x1b[m\x1b[?1049l", "\x1b[?1049h"),
+    ] {
+        let mut terminal = Terminal::new(GridSize::new(4, 2));
+        terminal.set_history_size(0);
+        terminal.feed(before.as_bytes());
+        terminal.resize(GridSize::new(6, 2));
+        terminal.feed(after.as_bytes());
+        let screen = copy(&mut terminal);
+        let blue = (0..2)
+            .flat_map(|row| screen.row(row))
+            .filter(|cell| cell.bg != Color::Default)
+            .count();
+        assert_eq!(blue, 0, "{before:?}, {after:?}");
+    }
+}
+
+#[test]
 fn the_output_after_leaving_the_alternate_screen_reaches_the_primary_one() {
     // In the same read, inside a synchronized update, and in one that ends at
     // its deadline.

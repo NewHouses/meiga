@@ -27,11 +27,14 @@
 //! resizes it once, to the last size, when the program goes back to it.
 //! meiga sets the primary screen aside until then, which also saves reflowing
 //! its history while a full-screen program runs.
+//!
+//! A history also has to take the memory of its cells, and no more, whatever
+//! the sizes that the window had: [`fit_rows`] and [`drop_spare_rows`].
 
 use std::cmp::{Ordering, max, min};
 use std::mem;
 
-use alacritty_terminal::grid::{Dimensions, Grid, Scroll};
+use alacritty_terminal::grid::{Dimensions, Grid, Row, Scroll};
 use alacritty_terminal::index::{Column, Line, Point};
 use alacritty_terminal::term::Term;
 use alacritty_terminal::term::cell::{Cell, Flags};
@@ -51,6 +54,32 @@ const MARK: Flags = Flags::from_bits_retain(0x8000);
 /// cursor.
 const CURSOR: char = '\u{FFFF}';
 
+/// The rows get room for a multiple of these columns: while the edge of the
+/// window is dragged, a column at a time, they are copied only now and then.
+const ROOM_STEP: usize = 16;
+
+/// Gives each row of `grid` the room that a window of `columns` needs. A row
+/// that gets wider without it looks for twice the room that it had, as every
+/// `Vec`, and keeps it: a history would take twice the memory of its cells,
+/// also for a single column more (maintenance M8).
+///
+/// All its cells count as written from then on, and the next time that it is
+/// cleared, all are. alacritty_terminal took for clean a row that was cleared
+/// with a colour and then got wider, and the colour stayed.
+pub(super) fn fit_rows(grid: &mut Grid<Cell>, columns: usize) {
+    let room = columns.next_multiple_of(ROOM_STEP);
+    for line in grid.topmost_line().0..grid.screen_lines() as i32 {
+        let row = &mut grid[Line(line)];
+        let len = row.len();
+        // Its vector only comes out through a split: here, whole.
+        let mut cells = row.front_split_off(len);
+        // With that room already, neither does anything.
+        cells.reserve_exact(room - len);
+        cells.shrink_to(room);
+        *row = Row::from_vec(cells, len);
+    }
+}
+
 /// Changes the size of the screen of `term` to `size`, which is not its size,
 /// on the primary screen. The selection goes away.
 pub(super) fn resize(term: &mut Term<Listener>, size: GridSize) {
@@ -60,8 +89,15 @@ pub(super) fn resize(term: &mut Term<Listener>, size: GridSize) {
     let marks = Marks::set(term.grid_mut());
     // The width first, with the same rows: alacritty_terminal removes no row
     // when it reflows.
-    if usize::from(size.columns) != term.grid().columns() {
+    let columns = usize::from(size.columns);
+    if columns > term.grid().columns() {
+        fit_rows(term.grid_mut(), columns);
+    }
+    if columns != term.grid().columns() {
         term.resize(TermSize(GridSize::new(size.columns, old_rows)));
+        // The rows that continue a long line are new, and the ones of a
+        // narrower screen have room of the wider one.
+        fit_rows(term.grid_mut(), columns);
     }
     if let Some(cursor) = marks.find(term.grid()).cursor {
         term.grid_mut().cursor.point = cursor;
@@ -92,6 +128,23 @@ pub(super) fn resize(term: &mut Term<Listener>, size: GridSize) {
         // Where it was, as long as the history still reaches it.
         Scroll::Delta(0)
     });
+    drop_spare_rows(term);
+}
+
+/// Frees the rows that the two screens of `term` keep ready:
+/// alacritty_terminal adds a thousand when a screen gets taller, also to the
+/// alternate one, which has no history and does not need them.
+pub(super) fn drop_spare_rows(term: &mut Term<Listener>) {
+    term.grid_mut().truncate();
+    // The one that is not shown only comes through swap_alt, which changes
+    // the other one: it goes out before, and comes back after.
+    let columns = term.columns();
+    let shown = mem::replace(term.grid_mut(), Grid::new(1, 1, 0));
+    term.swap_alt();
+    term.grid_mut().truncate();
+    fit_rows(term.grid_mut(), columns);
+    term.swap_alt();
+    *term.grid_mut() = shown;
 }
 
 /// Sets the primary screen of `term` aside, while the alternate one is

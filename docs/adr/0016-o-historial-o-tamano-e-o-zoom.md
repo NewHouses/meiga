@@ -63,7 +63,7 @@ Isto concreta o [ADR 0010](0010-texto-con-directwrite.md): a fonte, de 12 puntos
 
 **Negativas e riscos:**
 
-- **A memoria:** cada cela ocupa 24 bytes, tamén as baleiras. Un historial cheo de 100 columnas son 24 MB máis. A grella compacta (F4) reduciríao.
+- **A memoria:** cada cela ocupa 24 bytes, tamén as baleiras. Un historial cheo de 100 columnas son 24 MB máis. A grella compacta (F4) reduciríao. Desde o [mantemento M8](../subfases/m8-memoria.md), segue sendo así cando a xanela cambia de tamaño: ata entón, ensanchala facía que o historial ocupase o dobre.
 - **Cambiar o ancho reparte o historial enteiro:** canto máis longo é o historial, máis leva. Mentres se arrastra, como moito unha vez por fotograma.
 - A franxa da barra quítalle ao texto unha ou dúas columnas, aínda sen historial.
 - **Casos raros nos que meiga e o ConPTY non coinciden,** que corrixe a seguinte escritura do programa: unha liña que empezaba no historial xúntase coa súa parte da primeira fila ao ensanchar, coma no Windows Terminal, e no ConPTY non, porque non ten historial; os espazos con cor ao final dunha liña ocupan celas en `alacritty_terminal`, e o ConPTY quítaos ao repartir; e un cursor que esperaba despois da última columna para pasar á fila seguinte segue esperando, coma no xterm, e no ConPTY non.
