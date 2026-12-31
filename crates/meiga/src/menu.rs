@@ -24,9 +24,15 @@
 //! close a submenu, as in a menu bar of Windows; → also does it from the
 //! submenu.
 //!
-//! The menu only draws what changed: all of it when it opens and when it
-//! closes, the submenu when it opens and when it closes, and the items whose
-//! highlight changes.
+//! A menu with more entries than the window has room for scrolls them
+//! (subphase 10.1): with the wheel, the lines that Windows says, an item
+//! each, or by pages; and with the keyboard, as far as the item that it
+//! highlights. The list of a setting opens with the value that it has in
+//! view, where the keyboard starts.
+//!
+//! The menu only draws what changed: all of it when it opens, when it
+//! scrolls and when it closes, the submenu when it opens and when it closes,
+//! and the items whose highlight changes.
 
 use std::mem;
 use std::time::{Duration, Instant};
@@ -34,7 +40,7 @@ use std::time::{Duration, Instant};
 use meiga_core::color::Rgb;
 use meiga_core::geometry::{Point, Rect, Size};
 use meiga_core::input::KeyEvent;
-use meiga_core::mouse::Button;
+use meiga_core::mouse::{Button, WheelRows, WheelTurns};
 use meiga_core::shortcut::Chord;
 use meiga_core::text::{self, CellChar};
 use meiga_core::theme::{self, Ui};
@@ -127,18 +133,27 @@ pub struct MenuView<A> {
     /// How long the pointer waits on an item before it opens or closes a
     /// submenu: until the window says what Windows waits, its default value.
     delay: Duration,
+    /// The lines that a notch of the wheel scrolls, or `None` if it scrolls
+    /// by pages: until the window says what Windows does, its default value;
+    /// and the turns that did not make a line, or a notch, yet.
+    wheel_lines: Option<u32>,
+    wheel_rows: WheelRows,
+    wheel_pages: WheelTurns,
     /// The colours of the window, of its theme (ADR 0054).
     ui: Ui,
 }
 
 impl<A: Copy> MenuView<A> {
     /// A closed menu, in the colours of the default theme.
-    pub const fn new() -> Self {
+    pub fn new() -> Self {
         Self {
             shown: None,
             damage: Vec::new(),
             cells: Vec::new(),
             delay: DEFAULT_MENU_DELAY,
+            wheel_lines: Some(3),
+            wheel_rows: WheelRows::new(),
+            wheel_pages: WheelTurns::new(),
             ui: theme::DEFAULT.ui,
         }
     }
@@ -147,6 +162,12 @@ impl<A: Copy> MenuView<A> {
     /// submenu: what Windows waits for its menus.
     pub const fn set_delay(&mut self, delay: Duration) {
         self.delay = delay;
+    }
+
+    /// A notch of the wheel scrolls `lines`, or a page if there are none:
+    /// what Windows says.
+    pub const fn set_wheel(&mut self, lines: Option<u32>) {
+        self.wheel_lines = lines;
     }
 
     /// The colours of the window are `ui` from now on: the menu that is
@@ -179,8 +200,9 @@ impl<A: Copy> MenuView<A> {
 
     /// Opens `menu`, instead of the one that may be open, at `dpi`, with
     /// text in cells of `cell` pixels, where `anchor` says, inside
-    /// `bounds`. The keyboard, which opens it with `keyboard`, highlights
-    /// its first item.
+    /// `bounds`, with the value that its setting has in view, if it is the
+    /// list of one. The keyboard, which opens it with `keyboard`, highlights
+    /// that value, or the first item.
     pub fn open(
         &mut self,
         mut menu: Menu<A>,
@@ -191,9 +213,14 @@ impl<A: Copy> MenuView<A> {
         keyboard: bool,
     ) {
         self.close();
-        let layout = Layout::new(menu.entries(), dpi, cell, anchor, bounds);
-        if keyboard {
+        self.wheel_rows = WheelRows::new();
+        self.wheel_pages.reset();
+        let mut layout = Layout::new(menu.entries(), dpi, cell, anchor, bounds);
+        if keyboard && !menu.hover(menu.current()) {
             menu.step(Step::First);
+        }
+        if let Some(index) = menu.highlighted().or(menu.current()) {
+            layout.reveal(index);
         }
         self.damage(layout.menu());
         self.shown = Some(Shown {
@@ -287,6 +314,46 @@ impl<A: Copy> MenuView<A> {
         self.hover(Which::Sub, None);
         self.hover(Which::First, choosable.or(parent));
         entered
+    }
+
+    /// The wheel turned `delta` 120ths of a notch, forward when positive,
+    /// with the pointer at `at`, at `now`: the menu under it scrolls its
+    /// entries, if they do not fit, the lines that Windows says, an item
+    /// each, or by pages, and the pointer is on another item. The submenu of
+    /// one that moves closes. Returns the same as [`MenuView::moved`].
+    pub fn wheel(&mut self, at: Point, delta: i16, horizontal: bool, now: Instant) -> bool {
+        let Some(shown) = &mut self.shown else {
+            return false;
+        };
+        let in_sub = shown
+            .sub
+            .as_ref()
+            .is_some_and(|sub| sub.level.layout.menu().contains_point(at));
+        let which = if in_sub { Which::Sub } else { Which::First };
+        let Some(level) = shown.level_mut(which) else {
+            return false;
+        };
+        let layout = &mut level.layout;
+        if horizontal || !layout.menu().contains_point(at) {
+            return false;
+        }
+        let (turns, step) = match self.wheel_lines {
+            Some(lines) => (self.wheel_rows.add(delta, lines), layout.item()),
+            None => (self.wheel_pages.add(delta, false), layout.view().height()),
+        };
+        // Forward goes up.
+        let by = i32::try_from(step)
+            .unwrap_or(i32::MAX)
+            .saturating_mul(turns.saturating_neg());
+        if !layout.scroll(by) {
+            return false;
+        }
+        let area = layout.menu();
+        self.damage(area);
+        if !in_sub {
+            self.close_sub();
+        }
+        self.moved(at, now)
     }
 
     /// The pointer left the window: nothing waits any more, and only the
@@ -576,14 +643,20 @@ impl<A: Copy> MenuView<A> {
         }
     }
 
-    /// Moves the highlight of `which` menu as the keyboard asks.
+    /// Moves the highlight of `which` menu as the keyboard asks, and brings
+    /// it into view.
     fn step(&mut self, which: Which, step: Step) {
         let Self { shown, damage, .. } = self;
         let Some(level) = shown.as_mut().and_then(|shown| shown.level_mut(which)) else {
             return;
         };
         let old = level.menu.highlighted();
-        if level.menu.step(step) {
+        let changed = level.menu.step(step);
+        if let Some(index) = level.menu.highlighted()
+            && level.layout.reveal(index)
+        {
+            add_damage(damage, level.layout.menu());
+        } else if changed {
             highlight_changed(damage, level, old);
         }
     }
@@ -595,10 +668,12 @@ impl<A: Copy> MenuView<A> {
     }
 }
 
-/// The highlight of `level` moved from `old`: both items are drawn again.
+/// The highlight of `level` moved from `old`: what shows of both items is
+/// drawn again.
 fn highlight_changed<A: Copy>(damage: &mut Vec<Rect>, level: &Level<A>, old: Option<usize>) {
+    let layout = &level.layout;
     for index in [old, level.menu.highlighted()].into_iter().flatten() {
-        add_damage(damage, level.layout.highlight(index));
+        add_damage(damage, layout.highlight(index).intersection(layout.view()));
     }
 }
 
@@ -611,8 +686,8 @@ fn add_damage(damage: &mut Vec<Rect>, area: Rect) {
 
 /// Draws the part of `level` that is inside the clip of `canvas`, with
 /// `font` and the colours `ui`, keeping the cells of a label in `cells`: its
-/// frame, its entries, its highlight, and the squares of colour and the
-/// chevrons of its items.
+/// frame, the entries that show, its highlight, the squares of colour and the
+/// chevrons of its items, and the mark of a menu that scrolls.
 fn draw_level<A: Copy>(
     canvas: &mut Canvas<'_>,
     font: &mut Font,
@@ -642,8 +717,13 @@ fn draw_level<A: Copy>(
         ui.surface,
         ui.border,
     );
+    canvas.fill(layout.mark(), ui.thumb);
+    let canvas = &mut canvas.clipped(layout.view());
     let cell = font.cell();
     for (index, entry) in menu.entries().iter().enumerate() {
+        if !canvas.clip().intersects(layout.entry(index)) {
+            continue;
+        }
         let (label, enabled, bold) = match entry {
             Entry::Item {
                 label,
@@ -968,6 +1048,157 @@ mod tests {
         // first item.
         assert!(!view.covers(MENU));
         assert!(!view.covers(FIRST));
+    }
+
+    /// A menu of 20 items at (100, 0) of a window 200 pixels high, where 6
+    /// and part of the seventh fit: they are 32 pixels high from y = 3, and
+    /// the view ends at y = 197. The value of its setting is the item 10.
+    fn long(keyboard: bool) -> MenuView<u8> {
+        let entries = (0..20)
+            .map(|index| Entry::item(format!("Font {index}"), index, true))
+            .collect::<Vec<_>>();
+        let mut view = MenuView::new();
+        view.open(
+            Menu::new(entries).with_current(Some(10)),
+            96,
+            Size::new(7, 16),
+            Anchor::At(Point::new(100, 0)),
+            Rect::new(0, 0, 800, 200),
+            keyboard,
+        );
+        view
+    }
+
+    /// The whole of that menu, 7 cells and 32 pixels wide.
+    const LONG: Rect = Rect::new(100, 0, 181, 200);
+
+    #[test]
+    fn the_list_of_a_setting_opens_with_its_value_in_view() {
+        // The value is the last item that shows: from y = 165 to 197.
+        let mut view = long(false);
+        assert_eq!(damage(&mut view), [LONG]);
+        view.down(Button::Left, Point::new(150, 180));
+        assert_eq!(view.up(Button::Left, Point::new(150, 180)), Some(10));
+        // Opened with the mouse, nothing is highlighted, and the keyboard
+        // starts from the first item.
+        let mut view = long(false);
+        assert_eq!(view.key(&key(VK_RETURN)), None);
+        view.key(&key(VK_DOWN));
+        assert_eq!(view.key(&key(VK_RETURN)), Some(0));
+        // Opened with the keyboard, it is highlighted.
+        let mut view = long(true);
+        assert_eq!(view.key(&key(VK_SPACE)), Some(10));
+        let mut view = long(true);
+        view.key(&key(VK_UP));
+        assert_eq!(view.key(&key(VK_SPACE)), Some(9));
+        // If it cannot be chosen, the first item is, in view.
+        let entries = (0..20)
+            .map(|index| Entry::item("Mono", index, index < 5))
+            .collect::<Vec<_>>();
+        let mut view = MenuView::new();
+        view.open(
+            Menu::new(entries).with_current(Some(19)),
+            96,
+            Size::new(7, 16),
+            Anchor::At(Point::new(100, 0)),
+            Rect::new(0, 0, 800, 200),
+            true,
+        );
+        view.down(Button::Left, Point::new(130, 20));
+        assert_eq!(view.up(Button::Left, Point::new(130, 20)), Some(0));
+    }
+
+    #[test]
+    fn the_keyboard_scrolls_a_long_menu_as_far_as_its_highlight() {
+        let mut view = long(true);
+        damage(&mut view);
+        // Up, inside the view: only both items are drawn again.
+        view.key(&key(VK_UP));
+        assert_eq!(
+            damage(&mut view),
+            [Rect::new(105, 167, 176, 195), Rect::new(105, 135, 176, 163)]
+        );
+        // Down to the last item that shows, and past it: the menu scrolls.
+        view.key(&key(VK_DOWN));
+        damage(&mut view);
+        view.key(&key(VK_DOWN));
+        assert_eq!(damage(&mut view), [LONG]);
+        assert_eq!(view.key(&key(VK_RETURN)), Some(11));
+
+        // Home and End go to the first and the last items, and past them it
+        // goes round.
+        let mut view = long(true);
+        view.key(&key(VK_HOME));
+        view.down(Button::Left, Point::new(150, 10));
+        view.key(&key(VK_UP));
+        assert_eq!(view.up(Button::Left, Point::new(150, 190)), Some(19));
+
+        // An item that is cut shows whole, also if the pointer highlighted
+        // it already: the wheel left 2 pixels of the first one.
+        let mut view = long(false);
+        view.wheel(Point::new(150, 4), 160, false, Instant::now());
+        damage(&mut view);
+        view.key(&key(VK_HOME));
+        assert_eq!(damage(&mut view), [LONG]);
+        view.key(&key(VK_HOME));
+        assert!(!view.has_damage());
+        assert_eq!(view.key(&key(VK_RETURN)), Some(0));
+    }
+
+    #[test]
+    fn the_wheel_scrolls_a_long_menu() {
+        let now = Instant::now();
+        let at = Point::new(150, 10);
+        let mut view = long(false);
+        damage(&mut view);
+        // The first item that shows is the fifth one, cut: the view starts
+        // at 158. A notch forward goes up three items, and the pointer is on
+        // another one, for the first time.
+        assert!(view.wheel(at, 120, false, now));
+        assert_eq!(damage(&mut view), [LONG]);
+        assert_eq!(view.key(&key(VK_RETURN)), Some(2));
+
+        let mut view = long(false);
+        view.moved(at, now);
+        damage(&mut view);
+        // Less than a line, sideways, or out of the menu, nothing.
+        assert!(!view.wheel(at, -30, false, now));
+        assert!(!view.wheel(at, -120, true, now));
+        assert!(!view.wheel(Point::new(300, 10), -120, false, now));
+        assert!(!view.has_damage());
+        // With the 30 before, a line: and as far as the last item.
+        assert!(!view.wheel(at, -10, false, now));
+        assert_eq!(damage(&mut view), [LONG]);
+        view.wheel(at, -1200, false, now);
+        view.down(Button::Left, Point::new(150, 190));
+        assert_eq!(view.up(Button::Left, Point::new(150, 190)), Some(19));
+
+        // By pages: 194 pixels.
+        let mut view = long(false);
+        view.set_wheel(None);
+        view.wheel(at, -119, false, now);
+        view.wheel(at, -1, false, now);
+        assert_eq!(view.key(&key(VK_RETURN)), Some(11));
+        // Another menu starts again.
+        let mut view = long(false);
+        view.wheel(at, -30, false, now);
+        view.open(
+            Menu::new(vec![Entry::item("Mono", 1, true); 9]),
+            96,
+            Size::new(7, 16),
+            Anchor::At(Point::new(100, 0)),
+            Rect::new(0, 0, 800, 200),
+            false,
+        );
+        damage(&mut view);
+        view.wheel(at, -10, false, now);
+        assert!(!view.has_damage());
+        // One that fits does not scroll, and a closed one takes nothing.
+        let mut view = open(false);
+        damage(&mut view);
+        assert!(!view.wheel(Point::new(150, 60), -120, false, now));
+        assert!(!view.has_damage());
+        assert!(!MenuView::<u8>::new().wheel(at, -120, false, now));
     }
 
     const BLUE: Rgb = Rgb::new(0xa8, 0xbc, 0xff);
@@ -1417,6 +1648,98 @@ mod tests {
         assert!(text_in(&pixels, 400, layout.text(2), TEXT, BACKGROUND));
         assert!(!text_in(&pixels, 400, layout.text(2), DISABLED, BACKGROUND));
         assert!(text_in(&pixels, 400, layout.text(3), DISABLED, BACKGROUND));
+    }
+
+    #[test]
+    fn a_long_menu_draws_what_shows_and_the_mark_that_says_which_part_it_is() {
+        let fonts = FontSystem::new().unwrap();
+        let mut font = Font::new(&fonts, &FONT_FAMILIES, 9.0, 96).unwrap();
+        let mut view = long(true);
+        let size = Size::new(400, 200);
+        let mut frame = |view: &mut MenuView<u8>| {
+            let mut pixels = vec![0; size.area() as usize];
+            let mut canvas = Canvas::new(&mut pixels, size, 400).unwrap();
+            view.draw(&mut canvas, &mut font);
+            pixels
+        };
+        // The value is the last item that shows, highlighted as far as 2
+        // pixels before the end of the view; and the item 4, cut, does not
+        // reach the padding nor the border above the view.
+        let pixels = frame(&mut view);
+        let at = |pixels: &[u32], x: i32, y: i32| pixels[y as usize * 400 + x as usize];
+        assert_eq!(at(&pixels, 110, 180), pixel(HIGHLIGHT));
+        assert_eq!(at(&pixels, 110, 196), pixel(BACKGROUND));
+        assert_eq!(at(&pixels, 110, 199), pixel(BORDER));
+        assert_eq!(at(&pixels, 110, 0), pixel(BORDER));
+        for y in [1, 2, 197, 198] {
+            assert!((116..165).all(|x| at(&pixels, x, y) == pixel(BACKGROUND)));
+        }
+        // The mark, 194 * 194 / 640 pixels high: at 158 of the 446 that the
+        // entries scroll, its top is 48 below the one of the view.
+        let thumb = pixel(theme::DEFAULT.ui.thumb);
+        let mark = |pixels: &[u32]| {
+            (0..200)
+                .filter(|&y| at(pixels, 177, y) == thumb && at(pixels, 178, y) == thumb)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(mark(&pixels), (51..109).collect::<Vec<_>>());
+        assert_ne!(at(&pixels, 176, 60), thumb);
+        assert_ne!(at(&pixels, 179, 60), thumb);
+        view.key(&key(VK_HOME));
+        assert_eq!(mark(&frame(&mut view)), (3..61).collect::<Vec<_>>());
+        // One that fits has no mark.
+        let pixels = frame(&mut open(false));
+        assert!(!pixels.contains(&thumb));
+    }
+
+    #[test]
+    fn the_wheel_closes_the_submenu_of_an_item_that_moves() {
+        let now = Instant::now();
+        // "Colour" and its colours, in a window where the menu has 74 pixels
+        // of its 131, and the submenu fits.
+        let mut view = MenuView::new();
+        view.open(
+            group(),
+            96,
+            Size::new(7, 16),
+            Anchor::At(Point::new(100, 0)),
+            Rect::new(0, 0, 800, 80),
+            true,
+        );
+        view.key(&key(VK_DOWN));
+        view.key(&key(VK_RIGHT));
+        let colours = Rect::new(240, 20, 280, 40);
+        assert!(view.covers(colours));
+        damage(&mut view);
+        // On the submenu, which fits, it does nothing.
+        view.wheel(Point::new(250, 30), -120, false, now);
+        assert!(view.covers(colours));
+        assert!(!view.has_damage());
+        // On the menu, it scrolls it, and the submenu closes.
+        view.wheel(Point::new(150, 10), -120, false, now);
+        assert!(!view.covers(colours));
+        assert_eq!(
+            damage(&mut view),
+            [Rect::new(100, 0, 232, 80), Rect::new(232, 0, 326, 70)]
+        );
+        // A submenu that does not fit scrolls, and stays open.
+        let groups = (0..9)
+            .map(|index| Entry::item("Group", index, true))
+            .collect::<Vec<_>>();
+        let mut view = MenuView::new();
+        view.open(
+            Menu::new(vec![Entry::submenu("Add tab to group", groups, true)]),
+            96,
+            Size::new(7, 16),
+            Anchor::At(Point::new(0, 0)),
+            Rect::new(0, 0, 800, 100),
+            true,
+        );
+        view.key(&key(VK_RIGHT));
+        let at = Point::new(190, 90);
+        view.wheel(at, -1200, false, now);
+        view.down(Button::Left, at);
+        assert_eq!(view.up(Button::Left, at), Some(8));
     }
 
     #[test]

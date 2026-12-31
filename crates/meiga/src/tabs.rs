@@ -1448,6 +1448,7 @@ impl Tabs {
             self.bar.set_tip_delay(window::hover_time());
             self.link_tip.set_delay(window::hover_time());
             self.menu.set_delay(window::menu_delay());
+            self.menu.set_wheel(mouse.wheel_lines);
             if let Some(editor) = &mut self.editor {
                 editor.set_settings(Settings::read(window.dpi()));
             }
@@ -3425,9 +3426,18 @@ impl Tabs {
                 self.menu.down(button, at);
             }
             Event::MouseUp { button, at, .. } => tab = self.menu.up(button, at),
+            Event::Wheel {
+                at,
+                delta,
+                horizontal,
+                ..
+            } => {
+                if self.menu.wheel(at, delta, horizontal, Instant::now()) {
+                    window.track_mouse_leave();
+                }
+            }
             Event::MouseLeft => self.menu.left(),
             Event::CaptureLost => self.menu.capture_lost(),
-            // The wheel does nothing.
             _ => {}
         }
         match (pressed, self.menu.is_pressed()) {
