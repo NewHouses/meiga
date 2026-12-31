@@ -133,19 +133,22 @@ fn the_rows_written_before_a_resize_that_is_not_wider_get_room_too() {
 
 #[test]
 fn the_rows_of_the_long_lines_get_room_too() {
+    // Each line takes two rows, also in the wider windows.
     let mut tab = Tab::new(130, 0);
-    let line = "x".repeat(1_300) + "\r\n";
-    for _ in 0..HISTORY / 10 + 10 {
+    let line = "x".repeat(250) + "\r\n";
+    for _ in 0..HISTORY {
         tab.terminal.feed(line.as_bytes());
     }
-    // Reflowed, each line still takes ten rows.
-    tab.widen(135);
-    let wide = tab.times();
-    assert!(wide < 1.2, "{wide:.2}");
-    // And one row fewer.
-    tab.widen(150);
-    let wide = tab.times();
-    assert!(wide < 1.2, "{wide:.2}");
+    for columns in [135, 150] {
+        tab.widen(columns);
+        let wide = tab.times();
+        assert!(wide < 1.2, "{columns} columns: {wide:.2}");
+    }
+    // They keep it when the columns are the same.
+    let before = ALLOCATIONS.get();
+    tab.terminal.resize(GridSize::new(150, ROWS - 1));
+    let rows = ALLOCATIONS.get() - before;
+    assert!(rows < 100, "{rows} rows copied");
 }
 
 #[test]
