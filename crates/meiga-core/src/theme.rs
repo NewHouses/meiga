@@ -519,8 +519,9 @@ pub static THEMES: [(&str, &Theme); 4] = [
     ("lousa", &LOUSA),
 ];
 
-/// The theme by default.
+/// The theme by default, and its name.
 pub const DEFAULT: Theme = FRAGA;
+pub const DEFAULT_NAME: &str = "fraga";
 
 /// The theme of meiga called `name`, with its letters in any case.
 pub fn named(name: &str) -> Option<&'static Theme> {
@@ -706,7 +707,7 @@ mod tests {
         assert_eq!(named(""), None);
         assert_eq!(named(" fraga"), None);
         assert_eq!(DEFAULT, FRAGA);
-        assert_eq!(THEMES[0], ("fraga", &DEFAULT));
+        assert_eq!(THEMES[0], (DEFAULT_NAME, &DEFAULT));
     }
 
     #[test]

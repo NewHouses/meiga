@@ -179,6 +179,10 @@ pub struct Config {
     /// The look of meiga, from `[appearance]` (ADR 0054), with the own
     /// themes of `[[themes]]` (ADR 0055).
     pub appearance: Appearance,
+    /// The own themes, from `[[themes]]`, in the order of the file, with
+    /// their names: the ones that the settings page offers after the ones of
+    /// meiga (subphase 10.1).
+    pub own_themes: Vec<(String, Theme)>,
     /// How many frames per second meiga draws at most (ADR 0017), from
     /// `max_fps`: as many as `auto` says, unless the file says 30 or 60.
     pub max_fps: MaxFps,
@@ -198,6 +202,16 @@ pub struct Config {
 impl Config {
     /// The lines of history that `history_size` can say.
     pub const HISTORY_SIZE: RangeInclusive<usize> = 0..=MAX_SCROLLBACK_LINES;
+
+    /// The themes that `theme` can name, each with its name: the ones of
+    /// meiga, and then the own ones.
+    pub fn themes(&self) -> impl Iterator<Item = (&str, &Theme)> {
+        let own = self.own_themes.iter();
+        theme::THEMES
+            .iter()
+            .map(|&(name, theme)| (name, theme))
+            .chain(own.map(|(name, theme)| (name.as_str(), theme)))
+    }
 }
 
 impl Default for Config {
@@ -210,6 +224,7 @@ impl Default for Config {
             shortcuts: Vec::new(),
             explorer_ignore: None,
             appearance: Appearance::default(),
+            own_themes: Vec::new(),
             max_fps: MaxFps::Auto,
             close_on_exit: CloseOnExit::Graceful,
             bell: Bell::TASKBAR,
@@ -300,6 +315,9 @@ pub struct Appearance {
     /// The theme: the default one, `fraga`, unless the file names another
     /// one of meiga, or an own one of `[[themes]]`.
     pub theme: Theme,
+    /// Its name, as meiga or `[[themes]]` writes it, which may not have the
+    /// same capital letters as `theme`.
+    pub theme_name: String,
     /// Whether the background of the terminal is the gradient of its theme:
     /// no, unless the file says `gradient = true`.
     pub gradient: bool,
@@ -339,6 +357,7 @@ impl Default for Appearance {
     fn default() -> Self {
         Self {
             theme: theme::DEFAULT,
+            theme_name: theme::DEFAULT_NAME.to_owned(),
             gradient: false,
             gamma: 1.5,
             contrast: 0.5,
@@ -415,7 +434,6 @@ impl Reader<'_> {
         // `[appearance]` may name an own theme of `[[themes]]`, which comes
         // after it: the name waits until all the themes are read.
         let mut chosen = None;
-        let mut own = Vec::new();
         for (key, value) in table {
             match key.get_ref().as_ref() {
                 "default_profile" => {
@@ -451,23 +469,22 @@ impl Reader<'_> {
                     }
                 }
                 "appearance" => chosen = self.appearance(key, value, &mut config.appearance),
-                "themes" => own = self.themes(key, value),
+                "themes" => config.own_themes = self.themes(key, value),
                 _ => self.unknown(key),
             }
         }
         if let Some((name, span)) = chosen {
-            match theme::named(&name).cloned().or_else(|| {
-                own.iter()
-                    .find(|(own, _)| own.eq_ignore_ascii_case(&name))
-                    .map(|(_, theme)| theme.clone())
-            }) {
-                Some(theme) => config.appearance.theme = theme,
+            let theme = config
+                .themes()
+                .find(|(known, _)| known.eq_ignore_ascii_case(&name))
+                .map(|(name, theme)| (name.to_owned(), theme.clone()));
+            match theme {
+                Some((name, theme)) => {
+                    config.appearance.theme = theme;
+                    config.appearance.theme_name = name;
+                }
                 None => {
-                    let names: Vec<&str> = theme::THEMES
-                        .iter()
-                        .map(|&(name, _)| name)
-                        .chain(own.iter().map(|(name, _)| name.as_str()))
-                        .collect();
+                    let names: Vec<&str> = config.themes().map(|(name, _)| name).collect();
                     let message = match names.split_last() {
                         Some((last, rest)) => {
                             format!("`{name}` is not a theme: {} or {last}", rest.join(", "))
@@ -1434,6 +1451,7 @@ mod tests {
             config.appearance,
             Appearance {
                 theme: theme::NOITE,
+                theme_name: "noite".to_owned(),
                 gradient: true,
                 gamma: 1.8,
                 contrast: 0.25,
@@ -1453,11 +1471,12 @@ mod tests {
         assert_eq!(
             (
                 appearance.theme,
+                appearance.theme_name.as_str(),
                 appearance.gamma,
                 appearance.contrast,
                 appearance.size
             ),
-            (theme::LOUSA, 2.0, 1.0, 6)
+            (theme::LOUSA, "lousa", 2.0, 1.0, 6)
         );
         let (config, problems) = read("[appearance]\ngamma = 1.0\ncontrast = 0.0\nsize = 72");
         assert!(problems.is_empty());
@@ -1660,6 +1679,52 @@ mod tests {
                 Rgb::new(0xe0, 0xe0, 0xe0)
             ))
         );
+    }
+
+    #[test]
+    fn the_themes_to_choose_from_are_the_ones_of_meiga_and_the_own_ones() {
+        let names = |config: &Config| -> Vec<String> {
+            config.themes().map(|(name, _)| name.to_owned()).collect()
+        };
+        let config = Config::default();
+        assert_eq!(names(&config), ["fraga", "noite", "queimada", "lousa"]);
+        assert_eq!(config.appearance.theme_name, theme::DEFAULT_NAME);
+        // The own ones after them, in their order and as the file writes
+        // them; the wrong ones are not there.
+        let (config, problems) = read(
+            "appearance = { theme = \"PEZ\" }\n\
+             [[themes]]\n\
+             name = \"Pez\"\n\
+             background = \"#001020\"\n\
+             foreground = \"#e0e0e0\"\n\
+             [[themes]]\n\
+             name = \"Branco\"\n\
+             background = \"#ffffff\"\n\
+             foreground = \"#000000\"\n\
+             [[themes]]\n\
+             name = \"A noite de San Xo\u{e1}n\"\n\
+             background = \"#000\"\n\
+             foreground = \"#fff\"\n",
+        );
+        assert_eq!(problems.len(), 1);
+        assert_eq!(
+            names(&config),
+            [
+                "fraga",
+                "noite",
+                "queimada",
+                "lousa",
+                "Pez",
+                "A noite de San Xo\u{e1}n"
+            ]
+        );
+        assert_eq!(config.appearance.theme_name, "Pez");
+        let pez = config.themes().find(|(name, _)| *name == "Pez");
+        assert_eq!(pez.map(|(_, theme)| theme), Some(&config.appearance.theme));
+        // An unknown one leaves the one by default, also its name.
+        let (config, problems) = read("appearance = { theme = \"nada\" }");
+        assert_eq!(problems.len(), 1);
+        assert_eq!(config.appearance.theme_name, "fraga");
     }
 
     #[test]

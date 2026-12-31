@@ -397,35 +397,58 @@ pub enum Action {
     OpenConfig,
 }
 
-/// The names of the actions without a number, as `config.toml` writes them.
-const ACTIONS: [(&str, Action); 26] = [
-    ("new_tab", Action::NewTab),
-    ("close_tab", Action::CloseTab),
-    ("next_tab", Action::NextTab),
-    ("previous_tab", Action::PreviousTab),
-    ("last_tab", Action::LastTab),
-    ("profile_menu", Action::ProfileMenu),
-    ("tab_menu", Action::TabMenu),
-    ("rename_tab", Action::RenameTab),
-    ("duplicate_tab", Action::DuplicateTab),
-    ("close_other_tabs", Action::CloseOtherTabs),
-    ("close_tabs_to_the_right", Action::CloseTabsToTheRight),
-    ("explorer", Action::Explorer),
-    ("group_menu", Action::GroupMenu),
-    ("copy", Action::Copy),
-    ("paste", Action::Paste),
-    ("scroll_up", Action::ScrollUp),
-    ("scroll_down", Action::ScrollDown),
-    ("scroll_page_up", Action::ScrollPageUp),
-    ("scroll_page_down", Action::ScrollPageDown),
-    ("scroll_to_top", Action::ScrollToTop),
-    ("scroll_to_bottom", Action::ScrollToBottom),
-    ("zoom_in", Action::ZoomIn),
-    ("zoom_out", Action::ZoomOut),
-    ("zoom_reset", Action::ZoomReset),
-    ("settings", Action::Settings),
-    ("open_config", Action::OpenConfig),
+/// The actions without a number: each one with its name, as `config.toml`
+/// writes it, and with its title, as the settings page shows it (subphase
+/// 10.1).
+const ACTIONS: [(&str, Action, &str); 26] = [
+    ("new_tab", Action::NewTab, "New tab"),
+    ("close_tab", Action::CloseTab, "Close tab"),
+    ("next_tab", Action::NextTab, "Next tab"),
+    ("previous_tab", Action::PreviousTab, "Previous tab"),
+    ("last_tab", Action::LastTab, "Last tab"),
+    ("profile_menu", Action::ProfileMenu, "Menu of the profiles"),
+    ("tab_menu", Action::TabMenu, "Menu of the tab"),
+    ("rename_tab", Action::RenameTab, "Rename tab"),
+    ("duplicate_tab", Action::DuplicateTab, "Duplicate tab"),
+    (
+        "close_other_tabs",
+        Action::CloseOtherTabs,
+        "Close other tabs",
+    ),
+    (
+        "close_tabs_to_the_right",
+        Action::CloseTabsToTheRight,
+        "Close tabs to the right",
+    ),
+    ("explorer", Action::Explorer, "Explorer"),
+    ("group_menu", Action::GroupMenu, "Menu of the group"),
+    ("copy", Action::Copy, "Copy"),
+    ("paste", Action::Paste, "Paste"),
+    ("scroll_up", Action::ScrollUp, "Scroll up"),
+    ("scroll_down", Action::ScrollDown, "Scroll down"),
+    ("scroll_page_up", Action::ScrollPageUp, "Scroll up a page"),
+    (
+        "scroll_page_down",
+        Action::ScrollPageDown,
+        "Scroll down a page",
+    ),
+    ("scroll_to_top", Action::ScrollToTop, "Scroll to the top"),
+    (
+        "scroll_to_bottom",
+        Action::ScrollToBottom,
+        "Scroll to the bottom",
+    ),
+    ("zoom_in", Action::ZoomIn, "Bigger text"),
+    ("zoom_out", Action::ZoomOut, "Smaller text"),
+    ("zoom_reset", Action::ZoomReset, "Text at its size"),
+    ("settings", Action::Settings, "Settings"),
+    ("open_config", Action::OpenConfig, "Open config.toml"),
 ];
+
+/// How many tabs and how many profiles have a shortcut of meiga by their
+/// place: the 9 is for the last tab.
+const TABS: u16 = 8;
+const PROFILES: u16 = 9;
 
 /// The name of the action that frees a chord: the key goes to the program.
 pub const NONE: &str = "none";
@@ -437,7 +460,7 @@ impl Action {
         if name == NONE {
             return Ok(None);
         }
-        if let Some((_, action)) = ACTIONS.iter().find(|(known, _)| *known == name) {
+        if let Some((_, action, _)) = ACTIONS.iter().find(|(known, ..)| *known == name) {
             return Ok(Some(*action));
         }
         let numbered = |prefix: &str, action: fn(u16) -> Self| {
@@ -451,6 +474,47 @@ impl Action {
         numbered("tab_", Self::Tab)
             .or_else(|| numbered("profile_", Self::Profile))
             .unwrap_or(Err(ActionError::Unknown))
+    }
+
+    /// Its name, as `config.toml` writes it, which [`Action::parse`] reads
+    /// back.
+    pub fn name(self) -> String {
+        match self {
+            Self::Tab(place) => format!("tab_{}", u32::from(place) + 1),
+            Self::Profile(place) => format!("profile_{}", u32::from(place) + 1),
+            _ => self.known().0.to_owned(),
+        }
+    }
+
+    /// What it does, as the settings page shows it (subphase 10.1).
+    pub fn title(self) -> String {
+        match self {
+            Self::Tab(place) => format!("Tab {}", u32::from(place) + 1),
+            Self::Profile(place) => {
+                format!("New tab with profile {}", u32::from(place) + 1)
+            }
+            _ => self.known().1.to_owned(),
+        }
+    }
+
+    /// The name and the title of an action without a number.
+    fn known(self) -> (&'static str, &'static str) {
+        ACTIONS
+            .iter()
+            .find(|(_, action, _)| *action == self)
+            .map_or(("", ""), |&(name, _, title)| (name, title))
+    }
+
+    /// All the actions, in the order in which the settings page shows them:
+    /// the ones without a number, the tabs that have a shortcut of meiga by
+    /// their place, and the profiles that do. The ones of a later place,
+    /// which only the file can give a shortcut, are not here.
+    pub fn all() -> impl Iterator<Item = Self> {
+        ACTIONS
+            .iter()
+            .map(|&(_, action, _)| action)
+            .chain((0..TABS).map(Self::Tab))
+            .chain((0..PROFILES).map(Self::Profile))
     }
 
     /// Whether it goes on while its key is held down: the next and the
@@ -554,10 +618,10 @@ impl Shortcuts {
 /// profiles, the menus, copying and pasting, the history, the zoom, its
 /// settings and its file of settings, which opens `config.toml`; the ones of
 /// Chrome to show a tab by its place, the last one, the previous one and the
-/// next one;
-/// Ctrl+Shift+R, which renames the tab that is shown; Ctrl+Shift+E, which
-/// opens the explorer, as in Visual Studio Code; and Ctrl+Shift+G, which
-/// opens the menu of a group of tabs. Ctrl+T and Ctrl+W go to the program.
+/// next one; Ctrl+Shift+R, which renames the tab that is shown;
+/// Ctrl+Shift+E, which opens the explorer, as in Visual Studio Code; and
+/// Ctrl+Shift+G, which opens the menu of a group of tabs. Ctrl+T and Ctrl+W
+/// go to the program.
 fn defaults() -> Vec<(Chord, Action)> {
     const CTRL: u8 = Chord::CTRL;
     const SHIFT: u8 = Chord::SHIFT;
@@ -599,15 +663,9 @@ fn defaults() -> Vec<(Chord, Action)> {
         (Chord::new(CTRL, VK_OEM_COMMA), Action::Settings),
         (Chord::new(CTRL | SHIFT, VK_OEM_COMMA), Action::OpenConfig),
     ];
-    for place in 0..8 {
-        list.push((key(CTRL, b'1' + place), Action::Tab(u16::from(place))));
-    }
-    for place in 0..9 {
-        list.push((
-            key(CTRL | SHIFT, b'1' + place),
-            Action::Profile(u16::from(place)),
-        ));
-    }
+    let digit = |modifiers, place| Chord::new(modifiers, u16::from(b'1') + place);
+    list.extend((0..TABS).map(|place| (digit(CTRL, place), Action::Tab(place))));
+    list.extend((0..PROFILES).map(|place| (digit(CTRL | SHIFT, place), Action::Profile(place))));
     list
 }
 
@@ -769,9 +827,41 @@ mod tests {
         ] {
             assert_eq!(Action::parse(wrong), Err(ActionError::Unknown), "{wrong}");
         }
-        for (name, action) in ACTIONS {
+        for (name, action, _) in ACTIONS {
             assert_eq!(Action::parse(name), Ok(Some(action)));
         }
+    }
+
+    #[test]
+    fn each_action_says_its_name_and_what_it_does() {
+        let actions: Vec<Action> = Action::all().collect();
+        for (index, action) in actions.iter().enumerate() {
+            assert_eq!(Action::parse(&action.name()), Ok(Some(*action)));
+            assert!(!action.title().is_empty(), "{action:?}");
+            // Each one once, and with a title of its own.
+            for other in &actions[index + 1..] {
+                assert_ne!(other, action);
+                assert_ne!(other.title(), action.title());
+            }
+        }
+        // All the ones with a shortcut of meiga are there.
+        for (_, action) in Shortcuts::default().list() {
+            assert!(actions.contains(action), "{action:?}");
+        }
+        assert_eq!(
+            Action::CloseTabsToTheRight.name(),
+            "close_tabs_to_the_right"
+        );
+        assert_eq!(
+            Action::CloseTabsToTheRight.title(),
+            "Close tabs to the right"
+        );
+        // The numbers count from 1, also the ones of a later place.
+        assert_eq!(Action::Tab(0).name(), "tab_1");
+        assert_eq!(Action::Tab(11).title(), "Tab 12");
+        assert_eq!(Action::Profile(8).name(), "profile_9");
+        assert_eq!(Action::Profile(1).title(), "New tab with profile 2");
+        assert_eq!(Action::Tab(u16::MAX).name(), "tab_65536");
     }
 
     #[test]
@@ -914,7 +1004,7 @@ mod tests {
             "zoom_in",
             "zoom_out",
         ];
-        for (name, action) in ACTIONS {
+        for (name, action, _) in ACTIONS {
             assert_eq!(action.repeats(), repeating.contains(&name), "{name}");
         }
         assert!(!Action::Tab(0).repeats());
