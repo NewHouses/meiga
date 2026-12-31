@@ -5,6 +5,7 @@
 pub mod explorer;
 pub mod field;
 pub mod menu;
+pub mod settings;
 pub mod tabbar;
 pub mod titlebar;
 pub mod tooltip;
