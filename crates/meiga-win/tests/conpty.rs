@@ -850,6 +850,16 @@ fn a_ctrl_held_before_altgr_gives_its_control_character_to_a_program_that_reads_
     assert!(text.contains("read:1c 5c 71"), "{text:?}");
 }
 
+#[test]
+fn a_line_whose_reading_started_in_the_alternate_screen_is_read_in_the_main_one() {
+    let (pty, mut transcript) = spawn_helper(&bundled(), "liner");
+    transcript.wait_for("liner-ready");
+    pty.write(b"meiga\r");
+    transcript.wait_for("liner-done");
+    let text = transcript.text();
+    assert!(text.contains(r#"read:"meiga\r\n""#), "{text:?}");
+}
+
 /// A window of this test, which is never shown: a window of meiga.
 struct HiddenWindow(HWND);
 
@@ -1212,6 +1222,7 @@ fn helper() {
         Ok("marker") => marker(),
         Ok("measurer") => measurer(),
         Ok("listener") => listener(),
+        Ok("liner") => liner(),
         Ok("owner") => owner(),
         _ => {}
     }
@@ -1392,6 +1403,44 @@ fn listener() {
     let codes: Vec<String> = units.iter().map(|unit| format!("{unit:02x}")).collect();
     println!("read:{}", codes.join(" "));
     println!("listener-done");
+}
+
+/// A program that starts to read a line in the alternate screen, and leaves
+/// it before the line comes, as when a program that waits for a line opens an
+/// editor in the same console: the read has to go on in the main screen. It
+/// writes what it read.
+fn liner() {
+    let screen = |sequence: &str| {
+        write_sequences(sequence);
+        io::stdout().flush().unwrap();
+    };
+    screen("\x1b[?1049h");
+    let reader = thread::spawn(|| {
+        let mut buffer = [0_u16; 64];
+        let mut read = 0;
+        // Not with the standard library, which reads again, without a word,
+        // if the console cancels the read.
+        // SAFETY: the handle of the input of this process, which is the
+        // console of its session; the buffer has room for the units that the
+        // call says, and the call writes how many it read.
+        let ok = unsafe {
+            ReadConsoleW(
+                GetStdHandle(STD_INPUT_HANDLE),
+                buffer.as_mut_ptr().cast(),
+                buffer.len() as u32,
+                &mut read,
+                ptr::null(),
+            )
+        };
+        assert_ne!(ok, 0, "{}", io::Error::last_os_error());
+        String::from_utf16_lossy(&buffer[..read as usize])
+    });
+    // Until the read starts: nothing tells when.
+    thread::sleep(Duration::from_secs(1));
+    screen("\x1b[?1049l");
+    println!("liner-ready");
+    println!("read:{:?}", reader.join().unwrap());
+    println!("liner-done");
 }
 
 /// A program that writes the owner of the window of its console, the one
