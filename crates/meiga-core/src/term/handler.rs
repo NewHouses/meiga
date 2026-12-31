@@ -56,6 +56,8 @@ const SUBSTITUTE: char = '\u{2426}';
 pub(super) struct Hooked<'a> {
     pub term: &'a mut Term<Listener>,
     pub primary: &'a mut Option<Grid<Cell>>,
+    /// The room of the rows of the primary screen.
+    pub room: &'a mut resize::Room,
     /// The scrolling region of the program starts below the first row of the
     /// screen. `alacritty_terminal` does not tell where it starts: it is
     /// followed here.
@@ -495,7 +497,7 @@ impl Handler for Hooked<'_> {
         }
         if !self.term.mode().contains(TermMode::ALT_SCREEN)
             && let Some(primary) = self.primary.take()
-            && resize::bring_back_primary(self.term, primary)
+            && resize::bring_back_primary(self.term, primary, self.room)
         {
             *self.region_below_top = false;
         }

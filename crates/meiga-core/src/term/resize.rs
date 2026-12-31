@@ -27,11 +27,14 @@
 //! resizes it once, to the last size, when the program goes back to it.
 //! meiga sets the primary screen aside until then, which also saves reflowing
 //! its history while a full-screen program runs.
+//!
+//! Before alacritty_terminal makes the rows wider, they get room for it
+//! ([`Room`]): otherwise, a history would take twice its memory from then on.
 
 use std::cmp::{Ordering, max, min};
 use std::mem;
 
-use alacritty_terminal::grid::{Dimensions, Grid, Scroll};
+use alacritty_terminal::grid::{Dimensions, Grid, Row, Scroll};
 use alacritty_terminal::index::{Column, Line, Point};
 use alacritty_terminal::term::Term;
 use alacritty_terminal::term::cell::{Cell, Flags};
@@ -51,12 +54,47 @@ const MARK: Flags = Flags::from_bits_retain(0x8000);
 /// cursor.
 const CURSOR: char = '\u{FFFF}';
 
+/// The rows get room for a multiple of these columns: while the edge of the
+/// window is dragged, a column at a time, they are copied only now and then.
+const ROOM_STEP: usize = 16;
+
+/// The room of the rows of the primary screen. A row that gets wider without
+/// room for it looks for twice the room that it had, as every `Vec`, and
+/// keeps it: a full history would take twice the memory of its cells, also
+/// for a single column more (maintenance M8).
+#[derive(Clone, Copy, Debug, Default)]
+pub(super) struct Room {
+    /// The columns that the rows have room for.
+    columns: usize,
+    /// How many rows the last resize left. If there are more or fewer now,
+    /// some may be new, with room only for the columns of the grid.
+    rows: usize,
+}
+
+impl Room {
+    /// Gives the rows of `grid` room for `columns`, unless they have it.
+    fn make(&mut self, grid: &mut Grid<Cell>, columns: usize) {
+        let now = grid.columns();
+        if columns <= now || (columns <= self.columns && grid.total_lines() == self.rows) {
+            return;
+        }
+        self.columns = columns.next_multiple_of(ROOM_STEP);
+        for line in -(grid.history_size() as i32)..grid.screen_lines() as i32 {
+            let row = &mut grid[Line(line)];
+            let mut cells = Vec::with_capacity(self.columns);
+            cells.extend(row.into_iter().map(mem::take));
+            *row = Row::from_vec(cells, now);
+        }
+    }
+}
+
 /// Changes the size of the screen of `term` to `size`, which is not its size,
-/// on the primary screen. The selection goes away.
-pub(super) fn resize(term: &mut Term<Listener>, size: GridSize) {
+/// on the primary screen, whose rows have `room`. The selection goes away.
+pub(super) fn resize(term: &mut Term<Listener>, size: GridSize, room: &mut Room) {
     let at_bottom = term.grid().display_offset() == 0;
     let rows = i32::from(size.rows);
     let old_rows = term.grid().screen_lines() as u16;
+    room.make(term.grid_mut(), size.columns.into());
     let marks = Marks::set(term.grid_mut());
     // The width first, with the same rows: alacritty_terminal removes no row
     // when it reflows.
@@ -92,6 +130,7 @@ pub(super) fn resize(term: &mut Term<Listener>, size: GridSize) {
         // Where it was, as long as the history still reaches it.
         Scroll::Delta(0)
     });
+    room.rows = grid.total_lines();
 }
 
 /// Sets the primary screen of `term` aside, while the alternate one is
@@ -112,16 +151,20 @@ pub(super) fn set_aside_primary(term: &mut Term<Listener>) -> Grid<Cell> {
     primary
 }
 
-/// Gives back to `term` the primary screen that was set aside, when the
-/// program has just left the alternate screen. As ConPTY does then, it gets
-/// the size of the terminal. Returns whether its size changed, which also
-/// resets the scrolling region.
-pub(super) fn bring_back_primary(term: &mut Term<Listener>, primary: Grid<Cell>) -> bool {
+/// Gives back to `term` the primary screen that was set aside, whose rows
+/// have `room`, when the program has just left the alternate screen. As
+/// ConPTY does then, it gets the size of the terminal. Returns whether its
+/// size changed, which also resets the scrolling region.
+pub(super) fn bring_back_primary(
+    term: &mut Term<Listener>,
+    primary: Grid<Cell>,
+    room: &mut Room,
+) -> bool {
     let size = GridSize::new(term.columns() as u16, term.screen_lines() as u16);
     let fits = primary.columns() == term.columns() && primary.screen_lines() == term.screen_lines();
     *term.grid_mut() = primary;
     if !fits {
-        resize(term, size);
+        resize(term, size, room);
     }
     !fits
 }
