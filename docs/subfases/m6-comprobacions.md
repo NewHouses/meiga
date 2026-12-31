@@ -30,17 +30,20 @@ Pechar o que quedara apuntado das comprobacións con xanela entre a 8.6 e a 9.2:
 
 **O arranxo.** Nada di cando remata de arrancar un programa, pero un que escribe algo xa corre. Ata entón, e como moito 1 s, meiga remata os programas da sesión no canto de pedirlles que se pechen, coma xa facía desde o M3 cos que aínda non se conectaran. O tempo é para os programas que non escriben nada ao empezar: pasado, péchanse coma sempre.
 
-**Canto pasaba.** Pechando meiga en canto pinta, ou menos dun segundo despois, en catro *runners* da CI, dous con Windows Server 2022 e dous con 2025. Contan as que seguían aos 3 s cun programa aínda vivo; todas tardaron uns 10:
+**Canto pasaba.** Pechando meiga en canto pinta, ou pouco despois, ata 2,5 s con 60 á vez, en catro *runners* da CI, dous con Windows Server 2022 e dous con 2025. Contan as que seguían aos 3 s cun programa aínda vivo; antes, todas tardaron uns 10:
 
 | meigas á vez | Antes | Agora |
 |---|---|---|
 | 1 | 4 de 1 600 (0,3 %) | 0 de 6 000 |
 | 4 | 182 de 8 400 (2,2 %) | 0 de 16 000 |
-| 8 | 137 de 8 000 (1,7 %) | Sen medir |
+| 8 | 137 de 8 000 (1,7 %) | 0 de 16 000 |
 | 12 | 168 de 4 000 (4,2 %) | 0 de 24 000 |
 | 30 | 87 de 4 000 (2,2 %) | 0 de 24 000 |
+| 60 | 257 de 24 000 (1,1 %) | 4 de 24 000 (0,02 %) |
 
-**O límite.** Canto fai falta depende da carga da máquina: con 60 e 120 meigas á vez, sen límite, perdéronse 482 de 48 000 peches. Ningún era dun programa que xa escribira algo; 481 chegaron nos primeiros 75 ms despois do aviso, e un, 505 ms despois. A primeira versión era de 250 ms; a revisión do código atopou que non abondaban cunha máquina moi ocupada.
+As catro de agora pasaron nos mesmos dous segundos, nun *runner* co disco parado. Outras nove saídas pasaron dos 3 s sen ningún programa vivo, naquel mesmo *runner* e en dous intres: nas catro que o depurador puido abrir, meiga agardaba polo disco para gardar a sesión.
+
+**O límite.** Canto fai falta depende da carga da máquina: con 60 e 120 meigas á vez, sen límite, perdéronse 485 de 48 000 peches. Ningún era dun programa que xa escribira algo; 481 chegaron nos primeiros 75 ms despois do aviso, un, 505 ms despois, e tres, antes del (*Pendente*). A primeira versión era de 250 ms; a revisión do código atopou que non abondaban cunha máquina moi ocupada.
 
 **O que custa.** Un programa que se pecha no seu primeiro segundo, e que non escribiu nada, remata sen que ninguén lle avise, co código 1.
 
@@ -93,10 +96,11 @@ Tomounas a sesión a noite do 30 ao 31 de decembro, coa regra desa noite: sen pr
 
    ```powershell
    cargo build --release
+   .\tools\fetch-conpty.ps1 -Destination (Resolve-Path target\release).Path
    .\tools\check-window.ps1
    ```
 
-   **Resultado esperado:** só liñas `OK:`. Abre e pecha dúas xanelas, cunha configuración e unha sesión propias, sen tocar as túas.
+   **Resultado esperado:** as liñas do ConPTY, e despois só liñas `OK:`. Abre e pecha dúas xanelas, cunha configuración e unha sesión propias, sen tocar as túas.
 
 4. **As comprobacións que cambian,** coa sesión conectada e sen tocar o rato nin o teclado mentres corren:
 
@@ -104,7 +108,7 @@ Tomounas a sesión a noite do 30 ao 31 de decembro, coa regra desa noite: sen pr
    foreach ($check in 'scroll', 'boxes', 'emoji', 'theme', 'config', 'links') { & ".\tools\check-$check.ps1" }
    ```
 
-   **Resultado esperado:** só liñas `OK:`, once na primeira. Mentres corren, o punteiro móvese só, e ao final volta onde estaba. `check-away.ps1` tamén corre eiquí, pero só mira o outro escritorio virtual: a sesión bloqueada e a desconectada, só na CI.
+   **Resultado esperado:** liñas `OK:`, once na primeira, e en `boxes`, `emoji` e `links` tamén unha co tamaño das celas. Mentres corren, o punteiro móvese só, e ao final volta onde estaba. `check-away.ps1` tamén corre eiquí, pero só mira o outro escritorio virtual: a sesión bloqueada e a desconectada, só na CI.
 
 5. **Todas as probas:**
 
@@ -121,8 +125,8 @@ Tomounas a sesión a noite do 30 ao 31 de decembro, coa regra desa noite: sen pr
 | fmt, clippy e test | Pasan: 1 347 probas e a ignorada (no M5, 1 345). |
 | Revisión do código | Atopou dúas cousas en `conpty.rs`, arranxadas: o límite curto, e que o lector apuntaba tarde que o programa escribe. Nos scripts, ningunha. |
 | A proba nova | Sen o arranxo, falla as seis veces que se probou, tres con cada ConPTY, o do M4 e o do M5; con el, pasa sempre. |
-| Mutantes | `cargo mutants --in-diff` nas liñas que cambian en `conpty.rs`: 17, 16 collidos e un que non compila. |
-| O peche ao abrir | De 70 000, ningunha sesión atrapada (táboa de enriba). |
+| Mutantes | `cargo mutants --in-diff` nas liñas que cambian en `conpty.rs`: 19, 18 collidos e un que non compila. |
+| O peche ao abrir | De 110 000 peches, catro sesións cun programa vivo aos 3 s, nun *runner* co disco parado (táboa de enriba). |
 | `check-away.ps1` | 240 de 240, en catro *runners*, dous con Windows Server 2022 e dous con 2025. |
 | As outras seis e `check-shell.ps1` | 6 de 6 cada unha ao 100 %, e 6 de 6 ao 175 %. |
 | Copias de meiga estragadas | Sen a descrición das ligazóns, ou sen a da barra, no que tapa o terminal: a `check-scroll.ps1` de antes pasa, e a de agora falla. Se só presenta a primeira parte de cada fotograma, fallan `check-theme.ps1` e `check-links.ps1`; e se non presenta nada despois do primeiro, as cinco e `check-away.ps1`. Coas de antes pasaban todas. |
@@ -130,7 +134,7 @@ Tomounas a sesión a noite do 30 ao 31 de decembro, coa regra desa noite: sen pr
 
 ## Pendente
 
-- **Dúas saídas lentas das 70 000:** unha de 5,6 s e outra de 12,4. Non son sesións atrapadas: aos 3 s xa non quedaba ningún programa, e o proceso de meiga estaba a rematar, tanto que o depurador non o puido abrir. A segunda foi nun parón de todo o *runner*; a primeira, soa. Non se sabe por que.
+- **Un programa que tarda máis dun segundo en conectarse, ou en arrancar despois,** coma cun disco parado, aínda pode perder o peche, e meiga remátao aos 10 s. Pasoulles a tres das 485, e seguramente ás catro de enriba. Agardar máis non é de balde: un programa con xanela propia nunca se conecta, e a súa sesión agarda sempre ese tempo.
 - **Neste ordenador, con moita carga,** unha sesión de cada varios miles non arranca: a consola queda creando a súa xanela agochada, e nunca atende o programa. Viuse coas probas, con 80 sesións á vez, igual co ConPTY do M4 ca co do M5. Nos *runners*, ningunha de 240 000. Se a unha tab lle pasase, quedaría en branco, e abonda con pechala e abrir outra.
 - **O segundo programa dunha tab:** se a sesión se pecha mentres outro programa que lanzou a shell se conecta á consola, coma o `git` dun *prompt*, o peche pódese perder igual, e meiga remátao aos 10 s. Mírao a proba do lanzador. A saída non di cando se conecta ese programa.
 - O demais segue coma na [9.4](9.4-grella.md#pendente), agás a instrución AVX, que pechou o [M5](m5-conpty.md), e o que pecha este mantemento: as comprobacións con `PrintWindow`, as descricións emerxentes, o peche de `check-window.ps1`, as dúas carreiras de `check-away.ps1` e a caixa allea de `check-shell.ps1`.

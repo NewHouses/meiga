@@ -3024,9 +3024,9 @@ mod tests {
             "closed {closed:?} after the drop"
         );
         // cmd got CTRL_CLOSE_EVENT, and the writer did not end it. Only if
-        // cmd took more than that second to finish connecting, on a very busy
-        // machine, could the close be lost: then the writer ends the session
-        // 10 s later, as any that is stuck (ADR 0011).
+        // cmd took more than that second to start, on a very busy machine,
+        // could the close be lost: then the writer ends the session 10 s
+        // later, as any that is stuck (ADR 0011).
         assert!(
             matches!(end, Told::Ended(Some(CONSOLE_CLOSED)))
                 || matches!(end, Told::Ended(Some(KILLED_EXIT_CODE)))
