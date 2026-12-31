@@ -67,6 +67,8 @@
 //! key and each value with its place in the file, and this module takes the
 //! ones that it knows.
 
+pub mod edit;
+
 use std::fmt;
 use std::ops::{Range, RangeInclusive};
 use std::str;
@@ -351,22 +353,8 @@ impl Default for Appearance {
 /// with the problems of what it ignored, in the order of the file; or the
 /// problem that makes it ignore all of it.
 pub fn parse(bytes: &[u8]) -> Result<(Config, Vec<Problem>), Problem> {
-    if bytes.len() > MAX_SIZE {
-        return Err(Problem::new(None, "the file has more than 1 MiB"));
-    }
-    let bytes = bytes.strip_prefix(BOM).unwrap_or(bytes);
-    let text = str::from_utf8(bytes).map_err(|error| {
-        // The text is valid up to where the error is.
-        let valid = str::from_utf8(&bytes[..error.valid_up_to()]).unwrap_or_default();
-        Problem::new(
-            Some(position(valid, valid.len())),
-            "the file is not UTF-8 text",
-        )
-    })?;
-    let table = DeTable::parse(text).map_err(|error| {
-        let at = error.span().map(|span| position(text, span.start));
-        Problem::new(at, error.message())
-    })?;
+    let text = text_of(bytes)?;
+    let table = table_of(text)?;
     let mut reader = Reader {
         text,
         problems: Vec::new(),
@@ -375,6 +363,32 @@ pub fn parse(bytes: &[u8]) -> Result<(Config, Vec<Problem>), Problem> {
     let mut problems = reader.problems;
     sort(&mut problems);
     Ok((config, problems))
+}
+
+/// The text of the file with these `bytes`, without its byte order mark: a
+/// file that is too long, or that is not UTF-8 text, has none.
+fn text_of(bytes: &[u8]) -> Result<&str, Problem> {
+    if bytes.len() > MAX_SIZE {
+        return Err(Problem::new(None, "the file has more than 1 MiB"));
+    }
+    let bytes = bytes.strip_prefix(BOM).unwrap_or(bytes);
+    str::from_utf8(bytes).map_err(|error| {
+        // The text is valid up to where the error is.
+        let valid = str::from_utf8(&bytes[..error.valid_up_to()]).unwrap_or_default();
+        Problem::new(
+            Some(position(valid, valid.len())),
+            "the file is not UTF-8 text",
+        )
+    })
+}
+
+/// The keys and the values of `text`, with their places in it, if it is
+/// TOML.
+fn table_of(text: &str) -> Result<Spanned<DeTable<'_>>, Problem> {
+    DeTable::parse(text).map_err(|error| {
+        let at = error.span().map(|span| position(text, span.start));
+        Problem::new(at, error.message())
+    })
 }
 
 /// Puts `problems` in the order of the file: by their place, and the ones

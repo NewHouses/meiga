@@ -165,6 +165,33 @@ impl Chord {
         }
         Ok(Self::new(modifiers, key))
     }
+
+    /// The chord as `config.toml` writes it, such as `ctrl+shift+t`, which
+    /// [`Chord::parse`] reads back; or `None` if the file cannot have it: its
+    /// key has no name, or the chord is for Windows.
+    pub fn written(self) -> Option<String> {
+        let mut text = String::new();
+        for (modifier, name) in [
+            (Self::CTRL, "ctrl+"),
+            (Self::SHIFT, "shift+"),
+            (Self::ALT, "alt+"),
+        ] {
+            if self.modifiers & modifier != 0 {
+                text.push_str(name);
+            }
+        }
+        match self.key {
+            key @ (0x30..=0x39 | 0x41..=0x5a) => {
+                text.push(char::from(key as u8).to_ascii_lowercase());
+            }
+            key @ VK_F1..=VK_F24 => text.push_str(&format!("f{}", key - VK_F1 + 1)),
+            key @ VK_NUMPAD0..=VK_NUMPAD9 => {
+                text.push_str(&format!("numpad{}", key - VK_NUMPAD0));
+            }
+            key => text.push_str(NAMES.iter().find(|&&(_, code)| code == key)?.0),
+        }
+        (Self::parse(&text) == Ok(self)).then_some(text)
+    }
 }
 
 /// The names with which a chord shows the keys that are not a letter, a

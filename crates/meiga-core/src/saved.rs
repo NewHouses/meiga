@@ -73,6 +73,7 @@ use std::time::{Duration, Instant};
 use toml::Spanned;
 use toml::de::{DeTable, DeValue};
 
+use crate::config::edit::Quoted;
 use crate::config::{self, BOM, MAX_SIZE, Problem, kind, position};
 use crate::model::GroupColor;
 
@@ -265,41 +266,6 @@ impl fmt::Display for Session {
             }
         }
         Ok(())
-    }
-}
-
-/// A text as a string of TOML: between double quotes if it needs no escape;
-/// between single quotes, a literal string, if it has no single quote nor
-/// control character, as a path of Windows; and otherwise between double
-/// quotes, with its escapes.
-struct Quoted<'a>(&'a str);
-
-impl fmt::Display for Quoted<'_> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let text = self.0;
-        if !text.contains(['"', '\\']) && !text.contains(char::is_control) {
-            return write!(f, "\"{text}\"");
-        }
-        if !text.contains('\'') && !text.contains(char::is_control) {
-            return write!(f, "'{text}'");
-        }
-        f.write_str("\"")?;
-        for c in text.chars() {
-            match c {
-                '"' => f.write_str("\\\"")?,
-                '\\' => f.write_str("\\\\")?,
-                '\u{8}' => f.write_str("\\b")?,
-                '\t' => f.write_str("\\t")?,
-                '\n' => f.write_str("\\n")?,
-                '\u{c}' => f.write_str("\\f")?,
-                '\r' => f.write_str("\\r")?,
-                // The control characters, the ones of C0 and C1 and DEL, all
-                // below U+00A0: four digits are enough.
-                c if c.is_control() => write!(f, "\\u{:04X}", u32::from(c))?,
-                c => write!(f, "{c}")?,
-            }
-        }
-        f.write_str("\"")
     }
 }
 
