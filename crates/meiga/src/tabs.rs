@@ -62,6 +62,15 @@
 //! button, with Esc, and after one of its actions. The terminal goes on
 //! below it, and only what changes on its right is drawn.
 //!
+//! Ctrl+Comma, or the gear on the right of the bar, opens the settings page
+//! over the whole terminal (subphase 10.1, ADR 0066), and closes it, as Esc
+//! does. It gets all the keys that go down, and the mouse below the bar; the
+//! bar works as always, and what takes the user to a tab, as a click on it
+//! or a new one, closes the page first, and so does the explorer. Each
+//! change of the page goes to `config.toml` at once, and the window takes
+//! what the file says then, as when it changes in an editor (subphase 8.4).
+//! The programs go on below it, and nothing of theirs is drawn.
+//!
 //! Enter, and Enter with Shift or Ctrl, on the panel ask its tab for an
 //! action (subphase 5.5, ADR 0041): at the prompt of its shell, the command
 //! that takes it to a folder, or a path, written as a paste; or a tab right
@@ -122,7 +131,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use meiga_core::color::Palette;
-use meiga_core::config::{Appearance, Bell, CloseOnExit, Problem};
+use meiga_core::config::{Appearance, Bell, CloseOnExit, Problem, edit};
 use meiga_core::explorer::path::THIS_PC;
 use meiga_core::geometry::{GridSize, Point, Rect, Size};
 use meiga_core::input::{ControlKeys, KeyEncoder, KeyEvent};
@@ -156,6 +165,7 @@ use crate::rename::{Done, Edit, Editor, Owner, Place, Settings};
 use crate::saver::{Saver, SessionFile};
 use crate::scrollbar::ScrollBar;
 use crate::session::{self, AtPrompt, BELL_INTERVAL, End, NewFolder, Shared, lock};
+use crate::settings::{Asked, Now, SettingsView};
 use crate::shells::{Reload, Report, Shells};
 use crate::tabbar::{Edited, Frame, Indicator, Label, TabBar, group_color};
 use crate::view::{self, FontChoice, TabTerminal, TerminalView};
@@ -308,6 +318,60 @@ pub enum TabAction {
     /// bar. The window asks first if the shells of some tabs run a command
     /// ([`Tabs::close_requested`]).
     CloseWindow,
+}
+
+impl TabAction {
+    /// Whether it takes the user to a tab, to its name or to its folder,
+    /// which the settings page covers: the page closes first (subphase
+    /// 10.1). The others leave it open: what they change shows on the bar.
+    const fn leaves_settings(self) -> bool {
+        match self {
+            Self::New
+            | Self::OpenProfile(_)
+            | Self::Profile(_)
+            | Self::Next
+            | Self::Previous
+            | Self::Nth(_)
+            | Self::Last
+            | Self::Activate(_)
+            | Self::NewGroup(_)
+            | Self::RenameGroup(_)
+            | Self::NewTabInGroup(_)
+            | Self::Duplicate(_)
+            | Self::DuplicateActive
+            | Self::Rename(_)
+            | Self::RenameActive
+            | Self::Restart(_)
+            | Self::RestartActive
+            | Self::Explorer => true,
+            Self::ProfileMenu { .. }
+            | Self::Move(..)
+            | Self::MoveGroup(..)
+            | Self::ToggleGroup(_)
+            | Self::ExpandGroup(_)
+            | Self::AddToGroup(..)
+            | Self::RemoveFromGroup(_)
+            | Self::Menu(..)
+            | Self::ActiveMenu
+            | Self::GroupMenu(..)
+            | Self::ActiveGroupMenu
+            | Self::NeighbourGroupMenu(..)
+            | Self::RecolorGroup(..)
+            | Self::Ungroup(_)
+            | Self::Close
+            | Self::CloseTab(_)
+            | Self::CloseOthers(_)
+            | Self::CloseAllButActive
+            | Self::CloseToTheRight(_)
+            | Self::CloseRightOfActive
+            | Self::CloseGroup(_)
+            | Self::Settings
+            | Self::OpenConfig
+            | Self::Minimize
+            | Self::ToggleMaximize
+            | Self::CloseWindow => false,
+        }
+    }
 }
 
 /// What the terminal of a tab that starts gets: its grid, the size of its
@@ -1067,6 +1131,8 @@ pub struct Tabs {
     /// The tab in whose folder the panel of the explorer opened, while it is
     /// open: it closes with the tab.
     explorer_tab: Option<TabId>,
+    /// The settings page, open or closed (subphase 10.1).
+    settings: SettingsView,
     /// The command that waits for the new prompt of the shell of that tab.
     pending: Option<Pending>,
     /// Whether the window has the focus: the caret of a name blinks with it.
@@ -1207,6 +1273,8 @@ impl Tabs {
         let reader = Threads::new(window.waker(), shells.ignored());
         let mut explorer = ExplorerView::new(Box::new(reader));
         explorer.set_ui(ui);
+        let mut settings = SettingsView::new();
+        settings.set_ui(ui);
         let mut link_tip = LinkTip::new();
         link_tip.set_delay(window::hover_time());
         link_tip.set_ui(ui);
@@ -1220,6 +1288,7 @@ impl Tabs {
             editor: None,
             explorer,
             explorer_tab: None,
+            settings,
             pending: None,
             focused: false,
             shells,
@@ -1388,9 +1457,11 @@ impl Tabs {
         if moved {
             self.view.redraw();
         }
-        // The panel of the explorer stays open, in its new place.
-        self.explorer
-            .place(self.terminal_area(), self.view.dpi(), self.bar.cell());
+        // The panel of the explorer, or the settings page, stays open, in
+        // its new place.
+        let (area, dpi, cell) = (self.terminal_area(), self.view.dpi(), self.bar.cell());
+        self.explorer.place(area, dpi, cell);
+        self.settings.place(area, dpi, cell);
         same && moved
     }
 
@@ -1410,8 +1481,9 @@ impl Tabs {
         // The bar can have another height: until the new size comes, the
         // terminal has the rest of the same window.
         self.view.resized(below_bar(self.client, self.bar.height()));
-        self.explorer
-            .place(self.terminal_area(), dpi, self.bar.cell());
+        let (area, cell) = (self.terminal_area(), self.bar.cell());
+        self.explorer.place(area, dpi, cell);
+        self.settings.place(area, dpi, cell);
     }
 
     /// The window moved on the screen: a press of the left button on a tab
@@ -1422,17 +1494,19 @@ impl Tabs {
     }
 
     /// The window gained or lost the focus, at `now`. Without it, the menu
-    /// closes, but not the explorer, and the buttons of the window on the
-    /// bar look dimmer; the editing of a name, and the filter of the
-    /// explorer, go on without their caret until the window gets the focus
-    /// again (ADR 0031). With it, the bar, the editing and the explorer read
-    /// again how fast two clicks are a double click, the bar also how far
-    /// the pointer goes before it drags a tab, and how long it stays on a
-    /// button before its tooltip shows, the explorer how far the wheel
-    /// scrolls, the editing and the explorer how their caret blinks, and
-    /// the menus how long the pointer waits on an item before its submenu
-    /// opens or closes (ADR 0046), which can change while meiga runs; and
-    /// meiga reads `config.toml` again, if it changed (subphase 8.4).
+    /// closes, but not the explorer nor the settings page, which only stops
+    /// waiting for the keys of a shortcut, and closes the list of a setting;
+    /// and the buttons of the window on the bar look dimmer; the editing of a
+    /// name, and the filter of the explorer, go on without their caret until
+    /// the window gets the focus again (ADR 0031). With it, the bar, the
+    /// editing and the explorer read again how fast two clicks are a double
+    /// click, the bar also how far the pointer goes before it drags a tab,
+    /// and how long it stays on a button before its tooltip shows, the
+    /// explorer and the settings page how far the wheel scrolls, the editing
+    /// and the explorer how their caret blinks, and the menus how long the
+    /// pointer waits on an item before its submenu opens or closes (ADR
+    /// 0046), which can change while meiga runs; and meiga reads
+    /// `config.toml` again, if it changed (subphase 8.4).
     /// Returns the text of the problems of the configuration that it read
     /// then, if it has any, and of the file of the session that it took,
     /// which a message box tells.
@@ -1440,6 +1514,7 @@ impl Tabs {
         let mut report = None;
         if !focused {
             self.close_menu(window);
+            self.settings.blur();
         } else if !self.focused {
             let mouse = window::mouse_settings();
             self.bar.set_click_settings(mouse.clicks);
@@ -1456,6 +1531,7 @@ impl Tabs {
                 mouse,
                 caret: window::caret_settings(),
             });
+            self.settings.set_wheel(mouse.wheel_lines);
             report = self.reload();
         }
         self.focused = focused;
@@ -1486,26 +1562,73 @@ impl Tabs {
             Reload::Unchanged => None,
             Reload::Ignored(report) => Some(report.text()),
             Reload::Changed(report) => {
-                let report = self.take_appearance(&before, report);
-                let trouble = self.take_session(saved);
-                let shortcuts = self.shells.shortcuts();
-                self.bar.set_shortcuts(&shortcuts);
-                self.view.set_shortcuts(shortcuts);
-                frames::set_max_fps(self.shells.max_fps());
-                self.explorer.set_ignored(self.shells.ignored());
-                // The bar, and the terminal, with the colours of the theme.
-                self.view.redraw();
+                let (report, trouble) = self.take_config(&before, saved, report);
                 app::one_message(report.map(|report| report.text()), trouble)
             }
         }
     }
 
+    /// Takes the configuration that the shells have now, whose look was
+    /// `before`, and which saved the session if `saved`, wherever the window
+    /// uses it; the settings page shows it, if it is open. Returns `report`,
+    /// the problems of the file, with the ones that the window finds, and
+    /// why it did not restore the file of the session that it took.
+    fn take_config(
+        &mut self,
+        before: &Appearance,
+        saved: bool,
+        report: Option<Report>,
+    ) -> (Option<Report>, Option<String>) {
+        let report = self.take_appearance(before, report);
+        let trouble = self.take_session(saved);
+        let shortcuts = self.shells.shortcuts();
+        self.bar.set_shortcuts(&shortcuts);
+        self.view.set_shortcuts(shortcuts);
+        frames::set_max_fps(self.shells.max_fps());
+        self.explorer.set_ignored(self.shells.ignored());
+        // The bar, and the terminal, with the colours of the theme.
+        self.view.redraw();
+        if self.settings.is_open() {
+            self.settings.refresh(self.settings_now());
+        }
+        (report, trouble)
+    }
+
+    /// Writes `edits`, what the settings page asked for, in `config.toml`,
+    /// and takes what the file says then at once, in all the tabs, as when it
+    /// changes in an editor (subphase 10.1). If meiga cannot write it, the
+    /// page tells why, and all stays as it was. The file may have changed
+    /// since meiga last read it, as when a program writes it while this
+    /// window has the focus: a message box tells the problems of that
+    /// version first, as [`Self::focus`] does, and why meiga did not
+    /// restore the file of the session, if it took it now. Returns whether
+    /// there was one.
+    fn change_config(&mut self, window: &Window, edits: &[edit::Edit]) -> bool {
+        let report = self.reload();
+        let before = self.shells.appearance().clone();
+        let saved = self.shells.session();
+        let trouble = match self.shells.change(edits) {
+            // What else is wrong in the file was told when meiga read it.
+            Ok(()) => self.take_config(&before, saved, None).1,
+            Err(problem) => {
+                self.settings
+                    .say(format!("config.toml did not change: {problem}."));
+                None
+            }
+        };
+        let Some(text) = app::one_message(report, trouble) else {
+            return false;
+        };
+        window.alert(TITLE, &text);
+        true
+    }
+
     /// Takes the look of the configuration, which was `before`, in the bar,
-    /// the menus, the explorer, the view and the terminals of all the tabs,
-    /// which keep the colours that their programs changed; the ends that
-    /// close the tabs; and the lines of history that they keep. Returns
-    /// `report`, the problems of the configuration, with a font that is not
-    /// installed.
+    /// the menus, the explorer, the settings page, the view and the terminals
+    /// of all the tabs, which keep the colours that their programs changed;
+    /// the ends that close the tabs; and the lines of history that they keep.
+    /// Returns `report`, the problems of the configuration, with a font that
+    /// is not installed.
     fn take_appearance(&mut self, before: &Appearance, report: Option<Report>) -> Option<Report> {
         let appearance = self.shells.appearance().clone();
         let theme = &appearance.theme;
@@ -1514,6 +1637,7 @@ impl Tabs {
         self.menu.set_ui(ui);
         self.view.set_ui(ui);
         self.explorer.set_ui(ui);
+        self.settings.set_ui(ui);
         self.link_tip.set_ui(ui);
         let blending = blending(&appearance);
         self.bar.set_blending(blending);
@@ -1530,12 +1654,16 @@ impl Tabs {
             tab.configure(&theme.palette, close_on_exit, history_size);
         }
         // Another font, or the same one that was not installed, which may
-        // be now: DirectWrite looks for the fonts installed meanwhile.
+        // be now: DirectWrite looks for the fonts installed meanwhile, which
+        // takes 20 ms. Another size does not need it, and the settings page
+        // changes it with each repeat of a key.
         let choice = font_choice(&appearance);
+        let old = font_choice(before);
         let missing = font_problem(before, self.view.family()).is_some();
-        if (choice != font_choice(before) || missing)
-            && let Ok(fonts) = FontSystem::with_new_fonts()
-        {
+        let fonts = (choice.family != old.family || missing)
+            .then(|| FontSystem::with_new_fonts().ok())
+            .flatten();
+        if choice != old || fonts.is_some() {
             self.view.set_font(fonts, choice);
         }
         match font_problem(&appearance, self.view.family()) {
@@ -1724,6 +1852,76 @@ impl Tabs {
             .unwrap_or_else(|| THIS_PC.to_owned())
     }
 
+    /// Opens the settings page over the terminal, or closes it if it is open
+    /// (subphase 10.1). The panel of the explorer closes, and the pointer
+    /// leaves the terminal; the bar goes on as it was, also while a button is
+    /// down on it. Returns whether a frame has to show it.
+    fn toggle_settings(&mut self, window: &Window) -> bool {
+        if self.settings.is_open() {
+            return self.close_settings(window);
+        }
+        self.close_explorer(window);
+        // The profiles that the page offers are the ones that are there now.
+        self.shells.refresh();
+        self.view.forget_mouse(window);
+        window.set_pointer(Pointer::Arrow);
+        self.settings
+            .set_wheel(window::mouse_settings().wheel_lines);
+        self.settings.open(
+            self.settings_now(),
+            self.terminal_area(),
+            self.view.dpi(),
+            self.bar.cell(),
+        );
+        self.bar.set_settings(true);
+        true
+    }
+
+    /// Closes the settings page, if it is open, and lets the mouse go if a
+    /// button was down in it. Returns whether it was open: a frame has to
+    /// draw the terminal, which it covered.
+    fn close_settings(&mut self, window: &Window) -> bool {
+        if self.settings.is_pressed() {
+            window.release_mouse();
+        }
+        let closed = self.settings.close();
+        self.settings_closed();
+        closed
+    }
+
+    /// The settings page may have closed: then its button is no longer lit.
+    fn settings_closed(&mut self) {
+        if !self.settings.is_open() {
+            self.bar.set_settings(false);
+        }
+    }
+
+    /// What the settings page shows: the configuration, the profiles, and
+    /// the font of the terminal, as they are now.
+    fn settings_now(&self) -> Now {
+        Now {
+            config: self.shells.config().clone(),
+            profiles: self.shells.profiles().clone(),
+            font: self.view.family().to_owned(),
+        }
+    }
+
+    /// Does what the settings page `asked` the window for, if it asked for
+    /// something after an event.
+    fn answer_settings(&mut self, window: &Window, asked: Option<Asked>) -> Response {
+        let changed = matches!(asked, Some(Asked::Change(_)));
+        let dialog = match asked {
+            Some(Asked::Change(edits)) => self.change_config(window, &edits),
+            Some(Asked::OpenFile) => self.open_config(window),
+            None => false,
+        };
+        Response {
+            redraw: changed || self.settings.has_damage() || self.bar.has_damage(),
+            dialog,
+            ..Response::default()
+        }
+    }
+
     /// The part of the window below the bar, where the terminal is.
     fn terminal_area(&self) -> Rect {
         Rect {
@@ -1888,11 +2086,13 @@ impl Tabs {
     /// menu. While a name is edited, or the explorer is open, the keys are
     /// for them in the same way; and the explorer also gets the ones that go
     /// up, for its filter: Backspace, and Alt, which brings the character of
-    /// the code typed with it on the numeric keypad. While the left button
-    /// drags a tab or a group on the bar, an Esc that goes down puts it
-    /// back, and is for nobody else, neither while it repeats nor when it
-    /// goes up; one that was down before, for the program or for meiga, does
-    /// nothing to the drag while it repeats (subphases 6.4 and 6.5).
+    /// the code typed with it on the numeric keypad. The settings page gets
+    /// them as a menu does, but the menu that opens over it goes first
+    /// (subphase 10.1). While the left button drags a tab or a group on the
+    /// bar, an Esc that goes down puts it back, and is for nobody else,
+    /// neither while it repeats nor when it goes up; one that was down
+    /// before, for the program or for meiga, does nothing to the drag while
+    /// it repeats (subphases 6.4 and 6.5).
     pub fn key(&mut self, window: &Window, event: &KeyEvent) -> Response {
         if event.down
             && event.key == VK_ESCAPE
@@ -1917,6 +2117,10 @@ impl Tabs {
             }
             response.redraw |= self.explorer.wants_frame();
             return response;
+        }
+        // A menu of the bar may be open over the settings page.
+        if self.settings.is_open() && !self.menu.is_open() && event.down {
+            return self.settings_key(window, event);
         }
         if !self.menu.is_open() || !event.down {
             return self.view.key(window, event);
@@ -1976,6 +2180,36 @@ impl Tabs {
             redraw: self.explorer.wants_frame() || self.bar.has_damage() || self.pending.is_some(),
             ..Response::default()
         }
+    }
+
+    /// A key that goes down while the settings page is open: as with the
+    /// menu, it is for the page, and the program does not get it, nor when it
+    /// goes up, and one that was down before does nothing while it repeats.
+    /// The shortcut of the page closes it, unless the page waits for the keys
+    /// of a shortcut, which may be those too; and the other ones do nothing.
+    fn settings_key(&mut self, window: &Window, event: &KeyEvent) -> Response {
+        if self.view.holds_key(event.key) || self.view.took_for_a_shortcut(event.key) {
+            return Response::default();
+        }
+        let repeats = self.view.keys_down().any(|down| down == event.key);
+        self.view.take_key(event);
+        let pressed = self.settings.is_pressed();
+        let mut asked = None;
+        if self.view.action(event) == Some(Action::Settings) && !self.settings.is_waiting() {
+            // The keys that the page just took for its shortcut do not close
+            // it while they repeat.
+            if !repeats {
+                self.settings.close();
+            }
+        } else {
+            asked = self.settings.key(event, repeats);
+        }
+        // Closed with a button down in it: the window lets the mouse go.
+        if pressed && !self.settings.is_pressed() {
+            window.release_mouse();
+        }
+        self.settings_closed();
+        self.answer_settings(window, asked)
     }
 
     /// A key of the window while a name is edited (ADR 0031): as with the
@@ -2340,6 +2574,7 @@ impl Tabs {
     /// reach the tabs: no button of the mouse is followed any more.
     pub fn dialog_closed(&mut self, window: &Window) {
         self.bar.capture_lost(&self.tabs);
+        self.settings.capture_lost();
         self.view.dialog_closed(window);
     }
 
@@ -2347,8 +2582,17 @@ impl Tabs {
     /// `now`. Returns whether a frame has to show it: the window shows
     /// another tab, the bar changed, the menu opened, or the editing of a
     /// name; and whether a message box asked first whether to close tabs
-    /// whose shells run a command (ADR 0036).
+    /// whose shells run a command (ADR 0036). The settings page closes before
+    /// what takes the user to a tab (subphase 10.1).
     pub fn act(&mut self, window: &Window, action: TabAction, now: Instant) -> Response {
+        let closed = action.leaves_settings() && self.close_settings(window);
+        let mut response = self.do_action(window, action, now);
+        response.redraw |= closed;
+        response
+    }
+
+    /// Does `action`, at `now`, for [`Self::act`].
+    fn do_action(&mut self, window: &Window, action: TabAction, now: Instant) -> Response {
         let active = self.tabs.active().id();
         let switch = match action {
             TabAction::New => self.open(window, self.shells.default_launch()),
@@ -2490,7 +2734,8 @@ impl Tabs {
             TabAction::Restart(id) => return redraw(self.restart(window, id, now)),
             TabAction::RestartActive => return redraw(self.restart(window, active, now)),
             TabAction::Explorer => return redraw(self.toggle_explorer(window, now)),
-            TabAction::Settings | TabAction::OpenConfig => {
+            TabAction::Settings => return redraw(self.toggle_settings(window)),
+            TabAction::OpenConfig => {
                 return Response {
                     dialog: self.open_config(window),
                     ..Response::default()
@@ -3219,8 +3464,9 @@ impl Tabs {
         due
     }
 
-    /// A mouse event of the window, for the menu while it is open, and
-    /// otherwise for the bar or for the terminal.
+    /// A mouse event of the window, for the menu while it is open, or the
+    /// panel of the explorer, and otherwise for the bar, or for the terminal
+    /// or the settings page over it.
     pub fn mouse(&mut self, window: &Window, event: &Event) -> Response {
         if self.menu.is_open() {
             return self.menu_mouse(window, event);
@@ -3230,6 +3476,9 @@ impl Tabs {
         }
         if let Some(response) = self.edit_mouse(window, event) {
             return response;
+        }
+        if self.settings.is_open() {
+            return self.settings_mouse(window, event);
         }
         let at = match *event {
             Event::MouseDown { at, .. }
@@ -3289,13 +3538,15 @@ impl Tabs {
     /// Windows drags it, resizes it or maximizes it, or it opens its menu:
     /// as any button that goes down outside them, it closes the menu that
     /// may be open (ADR 0021), and ends the editing of a name that may be
-    /// open with the name (ADR 0031), first. Returns whether a frame has to
-    /// draw it.
+    /// open with the name (ADR 0031), first; and the settings page closes the
+    /// list of a setting, and stops waiting for the keys of a shortcut.
+    /// Returns whether a frame has to draw it.
     pub fn frame_mouse_down(&mut self, window: &Window) -> bool {
         self.bar.forget_clicks();
         let closed = self.close_menu(window);
         self.commit(window);
-        closed || self.bar.has_damage()
+        self.settings.blur();
+        closed || self.bar.has_damage() || self.settings.has_damage()
     }
 
     /// A mouse event while a name is edited (ADR 0031): in its field, and
@@ -3511,6 +3762,72 @@ impl Tabs {
             ..Response::default()
         }
     }
+
+    /// A mouse event while the settings page is open: on the bar, it is for
+    /// the bar, and elsewhere for the page, or for the one of the two where
+    /// a button is down. The window captures the mouse while one is down in
+    /// the page. A button that goes down on the bar leaves the list of a
+    /// setting, and the keys that the page waits for, as one that goes down
+    /// elsewhere on the page.
+    fn settings_mouse(&mut self, window: &Window, event: &Event) -> Response {
+        let at = match *event {
+            Event::MouseDown { at, .. }
+            | Event::MouseUp { at, .. }
+            | Event::MouseMoved { at, .. }
+            | Event::Wheel { at, .. } => at,
+            Event::MouseLeft => {
+                self.bar.left(&self.tabs);
+                self.settings.left();
+                return self.answer_settings(window, None);
+            }
+            Event::CaptureLost => {
+                self.bar.capture_lost(&self.tabs);
+                self.settings.capture_lost();
+                return self.answer_settings(window, None);
+            }
+            _ => return Response::default(),
+        };
+        let pressed = self.settings.is_pressed();
+        if !pressed && (self.bar.is_pressed() || self.bar.contains(at)) {
+            self.settings.left();
+            if let Event::MouseDown { .. } = event {
+                self.settings.blur();
+            }
+            let mut response = self.bar_mouse(window, event, at);
+            response.redraw |= self.settings.has_damage();
+            return response;
+        }
+        self.bar.left(&self.tabs);
+        let now = Instant::now();
+        let mut asked = None;
+        match *event {
+            Event::MouseDown { button, .. } => {
+                self.bar.forget_clicks();
+                self.settings.down(button, at, now);
+            }
+            Event::MouseUp { button, .. } => asked = self.settings.up(button, at),
+            Event::Wheel {
+                delta, horizontal, ..
+            } => self.settings.wheel(at, delta, horizontal, now),
+            _ => {
+                window.set_pointer(Pointer::Arrow);
+                if self.settings.moved(at, now) {
+                    window.track_mouse_leave();
+                }
+            }
+        }
+        match (pressed, self.settings.is_pressed()) {
+            (false, true) => window.capture_mouse(),
+            (true, false) => {
+                window.release_mouse();
+                // Holding the mouse may have ended the tracking of its
+                // leave.
+                window.track_mouse_leave();
+            }
+            _ => {}
+        }
+        self.answer_settings(window, asked)
+    }
 }
 
 impl Scene for Tabs {
@@ -3531,7 +3848,8 @@ impl Scene for Tabs {
         // inside it, is not drawn: it shows when the menu closes, which
         // draws again all that it covered. Under the panel of the explorer,
         // which is as high as the terminal, only what changes on its right
-        // is drawn. The view gives its areas from its own top-left corner,
+        // is drawn, and under the settings page, which covers all of it,
+        // nothing. The view gives its areas from its own top-left corner,
         // and the whole window when it draws all of it, with the bar: when
         // it shows another tab, or the colours of the terminal change.
         //
@@ -3540,11 +3858,15 @@ impl Scene for Tabs {
         let covered = self.covered || self.covers_terminal();
         let menu = &self.menu;
         let panel = self.explorer.panel();
+        let page = self.settings.is_open();
         let shown = self
             .view
             .update(window, now, (!covered).then_some(top), &mut |area| {
                 if area == frames::ALL {
                     damage(area);
+                    return;
+                }
+                if page {
                     return;
                 }
                 let area = area.offset(Point::new(0, top));
@@ -3580,6 +3902,7 @@ impl Scene for Tabs {
         let waiting = self.update_pending(window, now);
         let saving = self.save_if_due(window, now);
         let exploring = self.explorer.update(now);
+        let setting = self.settings.update(now);
         // The link under a still pointer may have changed with the output
         // or the view: its tooltip, inside the terminal (subphase 8.5).
         self.follow_link(None);
@@ -3607,6 +3930,11 @@ impl Scene for Tabs {
                 damage(area);
             }
         });
+        self.settings.take_damage(&mut |area| {
+            if !menu.covers(area) {
+                damage(area);
+            }
+        });
         self.menu.take_damage(damage);
         self.explorer.take_damage(damage);
         earliest(
@@ -3614,7 +3942,10 @@ impl Scene for Tabs {
                 earliest(earliest(shown, hidden), earliest(repeat, link)),
                 editing,
             ),
-            earliest(earliest(earliest(exploring, waiting), submenu), saving),
+            earliest(
+                earliest(earliest(exploring, waiting), earliest(submenu, setting)),
+                saving,
+            ),
         )
     }
 
@@ -3663,8 +3994,9 @@ impl Scene for Tabs {
     fn draw(&mut self, canvas: &mut Canvas<'_>) {
         self.covered = self.covers_terminal();
         // Under the menu there is only the menu, which covers all of it, and
-        // under the panel of the explorer, only the panel.
-        if !self.menu.covers(canvas.clip()) && !self.explorer.covers(canvas.clip()) {
+        // under the panel of the explorer, or the settings page, only them.
+        let clip = canvas.clip();
+        if !self.menu.covers(clip) && !self.explorer.covers(clip) && !self.settings.covers(clip) {
             let Self {
                 editor, tabs, bar, ..
             } = self;
@@ -3681,13 +4013,16 @@ impl Scene for Tabs {
                 ..Rect::from_size(canvas.size())
             };
             let mut terminal = canvas.region(terminal);
-            if !terminal.clip().is_empty() {
+            if !terminal.clip().is_empty() && !self.settings.is_open() {
                 self.view.draw(&mut terminal);
             }
             // Over the terminal (subphase 8.5).
             self.link_tip.draw(canvas, self.bar.font_mut());
         }
         self.explorer.draw(canvas, self.bar.font_mut());
+        if !self.menu.covers(clip) {
+            self.settings.draw(canvas, self.bar.font_mut());
+        }
         // Over the terminal, which is below it (subphase 8.3).
         self.bar.draw_tip(canvas);
         self.menu.draw(canvas, self.bar.font_mut());
@@ -3696,10 +4031,11 @@ impl Scene for Tabs {
 
 impl Tabs {
     /// Whether something is drawn over a part of the terminal: the menu, the
-    /// panel of the explorer, or a tooltip.
+    /// panel of the explorer, the settings page, or a tooltip.
     fn covers_terminal(&self) -> bool {
         self.menu.is_open()
             || self.explorer.is_open()
+            || self.settings.is_open()
             || self.link_tip.is_shown()
             || self.bar.shows_tip()
     }
@@ -4705,6 +5041,30 @@ mod tests {
             close_question(3, false).as_deref(),
             Some("Commands are running in 3 tabs. Close them?")
         );
+    }
+
+    #[test]
+    fn what_goes_to_a_tab_closes_the_settings_page_and_what_shows_on_the_bar_does_not() {
+        let tab = model::Window::new('a').active().id();
+        for action in [
+            TabAction::New,
+            TabAction::Next,
+            TabAction::Activate(tab),
+            TabAction::Rename(tab),
+            TabAction::Explorer,
+        ] {
+            assert!(action.leaves_settings(), "{action:?}");
+        }
+        for action in [
+            TabAction::Move(tab, 0, None),
+            TabAction::CloseTab(tab),
+            TabAction::Menu(tab, Point::new(0, 0)),
+            TabAction::Settings,
+            TabAction::OpenConfig,
+            TabAction::ToggleMaximize,
+        ] {
+            assert!(!action.leaves_settings(), "{action:?}");
+        }
     }
 
     #[test]

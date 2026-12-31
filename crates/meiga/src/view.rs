@@ -266,18 +266,21 @@ impl TerminalView {
     }
 
     /// The font is the one that `choice` asks for from now on, of `fonts`,
-    /// which may have fonts that were installed meanwhile (subphase 8.4).
-    /// The zoom stays, as in Windows Terminal: 12 points and two more become
-    /// 14 and two more, within the sizes of the zoom. The cells change size,
-    /// and with them the grid that fills the window, as with the zoom.
-    /// Returns the family that the view draws with: the one of the choice,
-    /// unless it is not installed.
-    pub fn set_font(&mut self, fonts: FontSystem, choice: FontChoice) -> &str {
+    /// which may have fonts that were installed meanwhile (subphase 8.4), or
+    /// without them, of the ones that the view has. The zoom stays, as in
+    /// Windows Terminal: 12 points and two more become 14 and two more,
+    /// within the sizes of the zoom. The cells change size, and with them the
+    /// grid that fills the window, as with the zoom. Returns the family that
+    /// the view draws with: the one of the choice, unless it is not
+    /// installed.
+    pub fn set_font(&mut self, fonts: Option<FontSystem>, choice: FontChoice) -> &str {
         let zoom = i32::from(self.points) - i32::from(self.choice.size);
         // Between 6 and 72.
         self.points = (i32::from(choice.size) + zoom)
             .clamp(i32::from(MIN_POINTS), i32::from(MAX_POINTS)) as u16;
-        self.fonts = fonts;
+        if let Some(fonts) = fonts {
+            self.fonts = fonts;
+        }
         self.choice = choice;
         self.new_font();
         self.font.family()
@@ -2118,7 +2121,7 @@ mod tests {
             size: 10,
         };
         view.redraw = false;
-        assert_eq!(view.set_font(fonts.clone(), consolas), "Consolas");
+        assert_eq!(view.set_font(Some(fonts.clone()), consolas), "Consolas");
         assert_eq!((view.points, view.family()), (12, "Consolas"));
         assert!(view.redraw);
         assert_eq!(view.font.blending(), blending);
@@ -2129,17 +2132,17 @@ mod tests {
             family: None,
             size: 70,
         };
-        view.set_font(fonts.clone(), big);
+        view.set_font(None, big);
         assert_eq!(view.points, 72);
         view.zoom(-100);
-        view.set_font(fonts.clone(), FontChoice::default());
+        view.set_font(Some(fonts.clone()), FontChoice::default());
         assert_eq!(view.points, 6);
         // A family that is not installed: the ones of meiga.
         let missing = FontChoice {
             family: Some("No Font of meiga".to_owned()),
             size: 12,
         };
-        assert_eq!(view.set_font(fonts, missing), meiga);
+        assert_eq!(view.set_font(Some(fonts), missing), meiga);
         // The look changes once.
         let changes: [fn(&mut TerminalView); 2] = [
             |view| view.set_blending(meiga_render::BLENDING),
