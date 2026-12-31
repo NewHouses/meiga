@@ -95,6 +95,9 @@ jobs:
       - name: Check that meiga.exe opens its window, runs its program and closes cleanly
         run: ./tools/check-window.ps1
 
+      - name: Check the icon of meiga.exe and the one of its window
+        run: ./tools/check-icon.ps1
+
       - name: Check that meiga.exe presents only what changes
         run: ./tools/check-present.ps1
 
@@ -328,6 +331,7 @@ jobs:
         run: |
           $checks = @(
             'check-window.ps1'
+            'check-icon.ps1 -Percent 150'
             'check-present.ps1'
             'check-scroll.ps1'
             'check-keyboard.ps1 -Layout Spanish'

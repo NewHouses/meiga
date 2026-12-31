@@ -100,16 +100,31 @@ impl Drop for Icon {
 #[cfg(test)]
 mod tests {
     use windows_sys::Win32::Graphics::Gdi::{BITMAP, DeleteObject, GetObjectW};
-    use windows_sys::Win32::UI::WindowsAndMessaging::{GetIconInfo, ICONINFO};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetIconInfo, ICONINFO, WM_GETICON};
 
     use super::*;
     use crate::wide;
+    use crate::window::{Window, WindowOptions};
 
-    /// The width and the height of `icon`, as Windows has it.
-    fn size_of_icon(icon: &Icon) -> (i32, i32) {
+    /// The icon of a program for Windows, in user32.dll.
+    fn icon_of_windows(size: i32) -> Icon {
+        let name = wide("user32.dll");
+        // SAFETY: the name is null-terminated, and user32.dll stays loaded:
+        // this program is linked with it.
+        let user32 = unsafe { GetModuleHandleW(name.as_ptr()) };
+        assert!(!user32.is_null());
+        Icon::load(user32, 100, size).unwrap()
+    }
+
+    /// The width and the height of an icon, as Windows has it, or `None` if
+    /// it was destroyed.
+    fn size_of_icon(icon: HICON) -> Option<(i32, i32)> {
         let mut info = ICONINFO::default();
-        // SAFETY: the icon lives, and `info` is a valid ICONINFO to fill in.
-        assert_ne!(unsafe { GetIconInfo(icon.0, &mut info) }, 0);
+        // SAFETY: `info` is a valid ICONINFO to fill in, and GetIconInfo
+        // fails without effects for an icon that is not there.
+        if unsafe { GetIconInfo(icon, &mut info) } == 0 {
+            return None;
+        }
         let mut bitmap = BITMAP::default();
         // SAFETY: the bitmaps of `info` are of this function, which deletes
         // them, and `bitmap` has room for what GetObjectW writes.
@@ -122,7 +137,7 @@ mod tests {
             DeleteObject(info.hbmColor);
             DeleteObject(info.hbmMask);
         }
-        (bitmap.bmWidth, bitmap.bmHeight)
+        Some((bitmap.bmWidth, bitmap.bmHeight))
     }
 
     #[test]
@@ -141,21 +156,42 @@ mod tests {
 
     #[test]
     fn an_icon_loads_at_each_size_and_not_only_at_the_first_one() {
-        // The icon of a program for Windows, in user32.dll.
-        let name = wide("user32.dll");
-        // SAFETY: the name is null-terminated, and user32.dll stays loaded:
-        // this program is linked with it.
-        let user32 = unsafe { GetModuleHandleW(name.as_ptr()) };
-        assert!(!user32.is_null());
-        let icons: Vec<Icon> = [16, 32, 24, 48]
-            .into_iter()
-            .map(|size| {
-                let icon = Icon::load(user32, 100, size).unwrap();
-                assert_eq!(size_of_icon(&icon), (size, size));
-                icon
-            })
-            .collect();
-        drop(icons);
+        // All of them live at once.
+        let sizes = [16, 32, 24, 48];
+        let icons = sizes.map(icon_of_windows);
+        assert_eq!(
+            icons.each_ref().map(|icon| size_of_icon(icon.0)),
+            sizes.map(|size| Some((size, size)))
+        );
+    }
+
+    #[test]
+    fn a_window_has_the_icon_that_it_gets_until_it_is_dropped() {
+        let window = Window::create(&WindowOptions {
+            title: "meiga",
+            title_bar: false,
+            placement: None,
+        })
+        .unwrap();
+        let icon_of_window = |kind: u32| {
+            // SAFETY: the window is of this thread, and the message has no
+            // pointers.
+            unsafe { SendMessageW(window.handle(), WM_GETICON, kind as usize, 0) as HICON }
+        };
+        let (small, large) = (icon_of_windows(16), icon_of_windows(32));
+        small.give(window.handle(), Kind::Small);
+        assert_eq!(icon_of_window(ICON_SMALL), small.0);
+        assert_ne!(icon_of_window(ICON_BIG), small.0);
+        large.give(window.handle(), Kind::Large);
+        assert_eq!(icon_of_window(ICON_SMALL), small.0);
+        assert_eq!(icon_of_window(ICON_BIG), large.0);
+
+        // The window first, as in its fields.
+        drop(window);
+        let handles = [small.0, large.0];
+        assert_eq!(handles.map(size_of_icon), [Some((16, 16)), Some((32, 32))]);
+        drop((small, large));
+        assert_eq!(handles.map(size_of_icon), [None, None]);
     }
 
     #[test]

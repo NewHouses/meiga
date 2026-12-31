@@ -152,7 +152,7 @@ $ico = [IO.File]::ReadAllBytes((Join-Path $root 'assets\icon\meiga.ico'))
 $images = [ordered]@{}
 for ($i = 0; $i -lt [BitConverter]::ToUInt16($ico, 4); $i++) {
     $entry = 6 + 16 * $i
-    $side = $ico[$entry] ? [int]$ico[$entry] : 256
+    $side = if ($ico[$entry]) { [int]$ico[$entry] } else { 256 }
     $start = [BitConverter]::ToInt32($ico, $entry + 12)
     $images["$side"] = [byte[]]$ico[$start..($start + [BitConverter]::ToInt32($ico, $entry + 8) - 1)]
 }
@@ -165,7 +165,7 @@ $count = [BitConverter]::ToUInt16($group, 4)
 if ($count -ne $images.Count) { throw "$exe has $count images of its icon, and not the $($images.Count) of meiga.ico." }
 for ($i = 0; $i -lt $count; $i++) {
     $entry = 6 + 14 * $i
-    $side = $group[$entry] ? [int]$group[$entry] : 256
+    $side = if ($group[$entry]) { [int]$group[$entry] } else { 256 }
     if (-not (Test-Same $api::Resource($Path, 3, [BitConverter]::ToUInt16($group, $entry + 12)) $images["$side"])) {
         throw "The image of $side pixels of $exe is not the one of meiga.ico: build it again."
     }
@@ -231,7 +231,7 @@ try {
         do {
             Start-Sleep -Milliseconds 200
             $moved = [math]::Round($api::GetDpiForWindow($window) * 100 / 96) -eq $Percent
-            $problem = $moved ? (Get-Problem $window) : "the window did not learn the new scale"
+            $problem = if ($moved) { Get-Problem $window } else { 'the window did not learn the new scale' }
         } while ($problem -and [DateTime]::UtcNow -lt $deadline)
         if ($problem) { throw "With the screen at $Percent %, $problem." }
         Write-Host "OK: with another scale, its icons change too, $(Get-Sizes $window)."

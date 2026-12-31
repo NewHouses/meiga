@@ -53,7 +53,7 @@ $onlyExplorer = 30, 42, 60
 
 function Read-Number([Xml.XmlElement]$Element, [string]$Name, [double]$Default = 0) {
     $value = $Element.GetAttribute($Name)
-    $value ? [double]::Parse($value, [cultureinfo]::InvariantCulture) : $Default
+    if ($value) { [double]::Parse($value, [cultureinfo]::InvariantCulture) } else { $Default }
 }
 
 function Read-Color([string]$Value) { [Windows.Media.ColorConverter]::ConvertFromString($Value) }
@@ -87,7 +87,8 @@ function Read-Drawing([Xml.XmlElement]$Parent) {
                 $child = Read-Drawing $element
                 $transform = $element.GetAttribute('transform')
                 if ($transform -notmatch '^translate\((\S+) (\S+)\)(?: scale\((\S+)\))?$') { throw "make-icon.ps1 does not know the transform '$transform'." }
-                $x, $y, $scale = $Matches[1], $Matches[2], ($Matches[3] ?? '1') | ForEach-Object { [double]::Parse($_, [cultureinfo]::InvariantCulture) }
+                $scale = if ($Matches[3]) { $Matches[3] } else { '1' }
+                $x, $y, $scale = $Matches[1], $Matches[2], $scale | ForEach-Object { [double]::Parse($_, [cultureinfo]::InvariantCulture) }
                 $child.Transform = [Windows.Media.MatrixTransform]::new($scale, 0, 0, $scale, $x, $y)
                 $group.Children.Add($child)
             }
@@ -125,7 +126,7 @@ $entries = foreach ($size in $sizes) {
     $visual = [Windows.Media.DrawingVisual]::new()
     $context = $visual.RenderOpen()
     $context.PushTransform([Windows.Media.ScaleTransform]::new($size / 256, $size / 256))
-    $context.DrawDrawing($drawings[$size -le $largestSmall ? 'meiga-small.svg' : 'meiga.svg'])
+    $context.DrawDrawing($drawings[$(if ($size -le $largestSmall) { 'meiga-small.svg' } else { 'meiga.svg' })])
     $context.Close()
     $target = [Windows.Media.Imaging.RenderTargetBitmap]::new($size, $size, 96, 96, [Windows.Media.PixelFormats]::Pbgra32)
     $target.Render($visual)
