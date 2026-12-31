@@ -778,6 +778,7 @@ impl TerminalView {
             Action::ZoomIn => Some(self.zoom(1)),
             Action::ZoomOut => Some(self.zoom(-1)),
             Action::ZoomReset => Some(self.set_points(self.choice.size)),
+            Action::Settings => tab(TabAction::Settings),
             Action::OpenConfig => tab(TabAction::OpenConfig),
         }
     }

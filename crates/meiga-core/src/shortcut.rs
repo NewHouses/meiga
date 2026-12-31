@@ -389,13 +389,16 @@ pub enum Action {
     ZoomIn,
     ZoomOut,
     ZoomReset,
+    /// Open the settings page, or close it, as the button of the bar with a
+    /// gear (subphase 10.1).
+    Settings,
     /// Open `config.toml`, as the menu of the profiles, creating it first
     /// with an example if it is not there (subphase 8.4).
     OpenConfig,
 }
 
 /// The names of the actions without a number, as `config.toml` writes them.
-const ACTIONS: [(&str, Action); 25] = [
+const ACTIONS: [(&str, Action); 26] = [
     ("new_tab", Action::NewTab),
     ("close_tab", Action::CloseTab),
     ("next_tab", Action::NextTab),
@@ -420,6 +423,7 @@ const ACTIONS: [(&str, Action); 25] = [
     ("zoom_in", Action::ZoomIn),
     ("zoom_out", Action::ZoomOut),
     ("zoom_reset", Action::ZoomReset),
+    ("settings", Action::Settings),
     ("open_config", Action::OpenConfig),
 ];
 
@@ -547,9 +551,10 @@ impl Shortcuts {
 }
 
 /// The shortcuts of meiga: the ones of Windows Terminal for the tabs, the
-/// profiles, the menus, copying and pasting, the history, the zoom and its
-/// file of settings, which opens `config.toml`; the ones of Chrome to show a
-/// tab by its place, the last one, the previous one and the next one;
+/// profiles, the menus, copying and pasting, the history, the zoom, its
+/// settings and its file of settings, which opens `config.toml`; the ones of
+/// Chrome to show a tab by its place, the last one, the previous one and the
+/// next one;
 /// Ctrl+Shift+R, which renames the tab that is shown; Ctrl+Shift+E, which
 /// opens the explorer, as in Visual Studio Code; and Ctrl+Shift+G, which
 /// opens the menu of a group of tabs. Ctrl+T and Ctrl+W go to the program.
@@ -591,6 +596,7 @@ fn defaults() -> Vec<(Chord, Action)> {
         (Chord::new(CTRL, VK_SUBTRACT), Action::ZoomOut),
         (key(CTRL, b'0'), Action::ZoomReset),
         (Chord::new(CTRL, VK_NUMPAD0), Action::ZoomReset),
+        (Chord::new(CTRL, VK_OEM_COMMA), Action::Settings),
         (Chord::new(CTRL | SHIFT, VK_OEM_COMMA), Action::OpenConfig),
     ];
     for place in 0..8 {
@@ -807,9 +813,9 @@ mod tests {
         assert_eq!(action("ctrl+numpad_minus"), Some(Action::ZoomOut));
         assert_eq!(action("ctrl+numpad0"), Some(Action::ZoomReset));
         assert_eq!(action("ctrl+shift+plus"), None);
-        // The one of Windows Terminal for its file of settings.
+        // The ones of Windows Terminal for its settings, and for their file.
+        assert_eq!(action("ctrl+comma"), Some(Action::Settings));
         assert_eq!(action("ctrl+shift+comma"), Some(Action::OpenConfig));
-        assert_eq!(action("ctrl+comma"), None);
         // One action for each chord.
         let list = shortcuts.list();
         for (index, (chord, _)) in list.iter().enumerate() {
@@ -861,6 +867,10 @@ mod tests {
         assert_eq!(
             shown(&defaults, Action::OpenConfig).as_deref(),
             Some("Ctrl+Shift+Comma")
+        );
+        assert_eq!(
+            shown(&defaults, Action::Settings).as_deref(),
+            Some("Ctrl+Comma")
         );
         assert_eq!(defaults.chord_of(Action::CloseOtherTabs), None);
         // A chord of the file after the ones of meiga; and the ones that it

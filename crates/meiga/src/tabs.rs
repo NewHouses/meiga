@@ -293,6 +293,9 @@ pub enum TabAction {
     /// Open the explorer in the folder of the tab that is shown, or close
     /// it: its shortcut, or its button on the tab bar (subphase 5.2).
     Explorer,
+    /// Open the settings page, or close it: its shortcut, or its button on
+    /// the tab bar (subphase 10.1).
+    Settings,
     /// Open `config.toml`, creating it first with an example if it is not
     /// there: its shortcut, or the menu of the profiles (subphase 8.4).
     OpenConfig,
@@ -2486,7 +2489,7 @@ impl Tabs {
             TabAction::Restart(id) => return redraw(self.restart(window, id, now)),
             TabAction::RestartActive => return redraw(self.restart(window, active, now)),
             TabAction::Explorer => return redraw(self.toggle_explorer(window, now)),
-            TabAction::OpenConfig => {
+            TabAction::Settings | TabAction::OpenConfig => {
                 return Response {
                     dialog: self.open_config(window),
                     ..Response::default()

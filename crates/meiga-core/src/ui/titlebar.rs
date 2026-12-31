@@ -47,10 +47,10 @@ pub struct TitleBar {
     captions: [Rect; 3],
     /// The parts of the bar that are for meiga below the band, as columns:
     /// the button of the explorer, the buttons that scroll the tabs, the
-    /// row of tabs as far as the strip shows it, and the buttons that open
-    /// a tab and the menu of the profiles. The ones that the bar does not
-    /// have are empty.
-    parts: [Rect; 6],
+    /// row of tabs as far as the strip shows it, the buttons that open a tab
+    /// and the menu of the profiles, and the one of the settings. The ones
+    /// that the bar does not have are empty.
+    parts: [Rect; 7],
     /// A menu of meiga is open: a click anywhere only closes it, so the bar
     /// does not drag the window, and the buttons of the window are for meiga
     /// too, as with the menus of Windows: Windows 11 would open its snap
@@ -74,6 +74,7 @@ impl TitleBar {
                 scroll(Side::Right),
                 layout.new_tab(),
                 layout.profiles(),
+                layout.settings(),
             ],
             menu,
         }
@@ -145,35 +146,38 @@ mod tests {
     use super::*;
     use crate::ui::tabbar::{Item, Part};
 
-    /// Three tabs in a window of 1015 pixels, at 100 %, with a band `band`
+    /// Three tabs in a window of 1047 pixels, at 100 %, with a band `band`
     /// pixels high: as in the tests of the bar.
     fn bar(band: u32, menu: bool) -> TitleBar {
-        TitleBar::new(&Layout::new(96, 1015, 3, band), menu)
+        TitleBar::new(&Layout::new(96, 1047, 3, band), menu)
     }
 
     #[test]
     fn maximized_the_bar_drags_the_window_and_its_top_row_belongs_to_what_is_below() {
         let bar = bar(0, false);
         let hit = |x, y| bar.hit(Point::new(x, y), 10);
-        assert_eq!(hit(877, 0), Hit::Minimize);
-        assert_eq!(hit(923, 31), Hit::Maximize);
+        assert_eq!(hit(909, 0), Hit::Minimize);
+        assert_eq!(hit(955, 31), Hit::Maximize);
         // The last pixel on the right, in the top row: Fitts.
-        assert_eq!(hit(1014, 0), Hit::Close);
+        assert_eq!(hit(1046, 0), Hit::Close);
         // The room to drag the window, the gaps and the bar beside the tabs.
         assert_eq!(hit(832, 10), Hit::Caption);
         assert_eq!(hit(876, 0), Hit::Caption);
+        assert_eq!(hit(908, 0), Hit::Caption);
         assert_eq!(hit(2, 20), Hit::Caption);
         assert_eq!(hit(5, 0), Hit::Client);
-        // The tabs and their buttons, also in the top row, and the button of
-        // the explorer.
+        // The tabs and their buttons, also in the top row, and the buttons of
+        // the explorer and of the settings.
         assert_eq!(hit(100, 0), Hit::Client);
         assert_eq!(hit(252, 10), Hit::Client);
         assert_eq!(hit(762, 0), Hit::Client);
         assert_eq!(hit(792, 20), Hit::Client);
         assert_eq!(hit(20, 31), Hit::Client);
+        assert_eq!(hit(877, 0), Hit::Client);
+        assert_eq!(hit(904, 31), Hit::Client);
         // The terminal.
         assert_eq!(hit(100, 32), Hit::Client);
-        assert_eq!(hit(1015, 10), Hit::Client);
+        assert_eq!(hit(1047, 10), Hit::Client);
     }
 
     #[test]
@@ -185,8 +189,10 @@ mod tests {
         assert_eq!(hit(10, 0), Hit::Top);
         assert_eq!(hit(100, 7), Hit::Top);
         assert_eq!(hit(832, 0), Hit::Top);
-        assert_eq!(hit(877, 0), Hit::Minimize);
-        assert_eq!(hit(1014, 0), Hit::Close);
+        assert_eq!(hit(890, 7), Hit::Top);
+        assert_eq!(hit(890, 8), Hit::Client);
+        assert_eq!(hit(909, 0), Hit::Minimize);
+        assert_eq!(hit(1046, 0), Hit::Close);
         assert_eq!(hit(100, 8), Hit::Client);
         assert_eq!(hit(832, 8), Hit::Caption);
         assert_eq!(hit(2, 8), Hit::Caption);
@@ -201,9 +207,9 @@ mod tests {
         assert_eq!(hit(2, 20), Hit::Client);
         assert_eq!(hit(100, 7), Hit::Top);
         assert_eq!(hit(0, 0), Hit::TopLeft);
-        assert_eq!(hit(877, 20), Hit::Client);
-        assert_eq!(hit(923, 39), Hit::Client);
-        assert_eq!(hit(992, 0), Hit::Client);
+        assert_eq!(hit(909, 20), Hit::Client);
+        assert_eq!(hit(955, 39), Hit::Client);
+        assert_eq!(hit(1024, 0), Hit::Client);
         assert_eq!(hit(100, 20), Hit::Client);
     }
 
@@ -217,9 +223,9 @@ mod tests {
 
     #[test]
     fn the_window_is_at_least_as_big_as_the_narrowest_bar() {
-        assert_eq!(min_client(96, 8), Size::new(427, 40));
-        assert_eq!(min_client(120, 0), Size::new(535, 40));
-        assert_eq!(min_client(144, 11), Size::new(641, 59));
+        assert_eq!(min_client(96, 8), Size::new(459, 40));
+        assert_eq!(min_client(120, 0), Size::new(575, 40));
+        assert_eq!(min_client(144, 11), Size::new(689, 59));
     }
 
     /// What Windows gets for a point, as the layout of the bar says it: the
@@ -264,9 +270,9 @@ mod tests {
             group(4, 1),
             Item::Counter { group: 1, text: 14 },
         ];
-        let mut scrolled = Layout::new(96, 1015, 8, 8);
+        let mut scrolled = Layout::new(96, 1047, 8, 8);
         scrolled.scroll_by(50);
-        let mut grouped = Layout::new(96, 1015, 0, 0);
+        let mut grouped = Layout::new(96, 1047, 0, 0);
         grouped.set_row(groups);
         let mut crowded = Layout::new(120, 1015, 0, 9);
         crowded.set_row(
@@ -276,8 +282,8 @@ mod tests {
         );
         crowded.scroll_by(70);
         for layout in [
-            Layout::new(96, 1015, 3, 0),
-            Layout::new(96, 1015, 3, 8),
+            Layout::new(96, 1047, 3, 0),
+            Layout::new(96, 1047, 3, 8),
             scrolled,
             grouped,
             crowded,
@@ -286,7 +292,7 @@ mod tests {
                 let bar = TitleBar::new(&layout, menu);
                 let height = i32::try_from(layout.height()).unwrap();
                 for y in -1..=height {
-                    for x in -1..=1016 {
+                    for x in -1..=1048 {
                         let at = Point::new(x, y);
                         assert_eq!(
                             bar.hit(at, 10),

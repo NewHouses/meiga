@@ -46,9 +46,13 @@
 //! program rang the bell, or wrote something. Each of them is a symbol that
 //! does not move: the bar has no animation.
 //!
+//! On the right of the bar, a gear is the button of the settings page (ADR
+//! 0066), which stays lit while the page is open, as the button of the
+//! explorer, on the left, while its panel is.
+//!
 //! While the window has the title bar of meiga, the bar is its title bar
-//! (ADR 0027): on its right go the buttons of the window, minimize, maximize
-//! or restore, and close, as in Windows 11. They act as the other buttons,
+//! (ADR 0027): after that button go the ones of the window, minimize,
+//! maximize or restore, and close, as in Windows 11. They act as the other buttons,
 //! when the left button goes up on the same one where it went down, and the
 //! pointer highlights them: the close button, in red. Without the focus,
 //! their glyphs are dimmer. The rest of the bar is the caption of the
@@ -235,6 +239,7 @@ enum Target {
     New,
     Profiles,
     Explorer,
+    Settings,
     Scroll(Side),
     /// A button of the window.
     Caption(CaptionButton),
@@ -250,6 +255,7 @@ impl Target {
             | Target::New
             | Target::Profiles
             | Target::Explorer
+            | Target::Settings
             | Target::Scroll(_)
             | Target::Caption(_) => None,
         }
@@ -266,6 +272,7 @@ impl Target {
             Target::New => Some("New tab"),
             Target::Profiles => Some("Profiles"),
             Target::Explorer => Some("Explorer"),
+            Target::Settings => Some("Settings"),
             Target::Caption(CaptionButton::Minimize) => Some("Minimize"),
             Target::Caption(CaptionButton::Maximize) if maximized => Some("Restore down"),
             Target::Caption(CaptionButton::Maximize) => Some("Maximize"),
@@ -287,6 +294,7 @@ struct Chords {
     new_tab: Option<Chord>,
     profiles: Option<Chord>,
     explorer: Option<Chord>,
+    settings: Option<Chord>,
 }
 
 /// A button of the mouse that went down on the bar, and acts if it goes up
@@ -310,6 +318,8 @@ enum Press {
     Profiles,
     /// The left button, on the button that opens the explorer.
     Explorer,
+    /// The left button, on the button that opens the settings page.
+    Settings,
     /// The left button, on a button that scrolls the tabs: they scrolled,
     /// and scroll again while it stays down.
     Scroll(Side),
@@ -413,6 +423,8 @@ pub struct TabBar {
     focused: bool,
     /// Whether the panel of the explorer is open: its button stays lit.
     explorer: bool,
+    /// Whether the settings page is open: its button stays lit.
+    settings: bool,
     /// When Windows takes two clicks as a double click.
     click_settings: ClickSettings,
     /// How far the pointer goes from where the left button went down on a
@@ -486,6 +498,7 @@ impl TabBar {
             frame,
             focused: false,
             explorer: false,
+            settings: false,
             click_settings: ClickSettings::default(),
             drag_threshold: DragThreshold::default(),
             clicks: Clicks::new(),
@@ -567,6 +580,7 @@ impl TabBar {
             new_tab: shortcuts.chord_of(Action::NewTab),
             profiles: shortcuts.chord_of(Action::ProfileMenu),
             explorer: shortcuts.chord_of(Action::Explorer),
+            settings: shortcuts.chord_of(Action::Settings),
         };
         self.refresh_tip();
     }
@@ -770,6 +784,14 @@ impl TabBar {
     pub fn set_explorer(&mut self, open: bool) {
         if mem::replace(&mut self.explorer, open) != open {
             self.damage(self.layout.explorer());
+        }
+    }
+
+    /// The settings page opened, or closed: its button is lit while it is
+    /// open.
+    pub fn set_settings(&mut self, open: bool) {
+        if mem::replace(&mut self.settings, open) != open {
+            self.damage(self.layout.settings());
         }
     }
 
@@ -1358,6 +1380,7 @@ impl TabBar {
             (Button::Left, Target::New) => Press::New,
             (Button::Left, Target::Profiles) => Press::Profiles,
             (Button::Left, Target::Explorer) => Press::Explorer,
+            (Button::Left, Target::Settings) => Press::Settings,
             (Button::Left, Target::Caption(caption)) => Press::Caption(caption),
             (Button::Left, Target::Scroll(side)) => {
                 if !self.scroll(tabs, side, |layout| layout.step(side)) {
@@ -1455,6 +1478,9 @@ impl TabBar {
                 .then_some(TabAction::ProfileMenu { keyboard: false }),
             (Press::Explorer, Button::Left) => {
                 (self.hover == Some(Target::Explorer)).then_some(TabAction::Explorer)
+            }
+            (Press::Settings, Button::Left) => {
+                (self.hover == Some(Target::Settings)).then_some(TabAction::Settings)
             }
             (Press::Caption(caption), Button::Left) => {
                 (self.hover == Some(Target::Caption(caption))).then_some(match caption {
@@ -1880,6 +1906,9 @@ impl TabBar {
         }
         if clip.intersects(self.layout.explorer()) {
             self.draw_explorer(canvas);
+        }
+        if clip.intersects(self.layout.settings()) {
+            self.draw_settings(canvas);
         }
         if self.frame.buttons {
             for button in CaptionButton::ALL {
@@ -2325,6 +2354,27 @@ impl TabBar {
         draw_folder(canvas, self.layout.folder(), self.layout.stroke(), color);
     }
 
+    /// Draws the button that opens the settings page, lit while it is open.
+    fn draw_settings(&self, canvas: &mut Canvas<'_>) {
+        let fill = self
+            .button_color(Target::Settings, Press::Settings)
+            .or(self.settings.then_some(self.ui.button_hovered));
+        if let Some(fill) = fill {
+            self.fill_button(canvas, self.layout.settings_highlight(), fill);
+        }
+        let color = if self.settings || self.hover == Some(Target::Settings) {
+            self.ui.hovered_text
+        } else {
+            self.ui.tab_text
+        };
+        draw_gear(
+            canvas,
+            self.layout.gear(),
+            color,
+            fill.unwrap_or(self.ui.bar),
+        );
+    }
+
     /// Draws the button `button` of the window: its highlight, as big as
     /// the button, and its glyph, restore while the window is maximized.
     fn draw_caption(&self, canvas: &mut Canvas<'_>, button: CaptionButton) {
@@ -2416,6 +2466,7 @@ impl TabBar {
             Part::New => Some(Target::New),
             Part::Profiles => Some(Target::Profiles),
             Part::Explorer => Some(Target::Explorer),
+            Part::Settings => Some(Target::Settings),
             // A button that cannot scroll the tabs is not highlighted, and a
             // press on it does nothing.
             Part::Scroll(side) => self.layout.can_scroll(side).then_some(Target::Scroll(side)),
@@ -2453,6 +2504,7 @@ impl TabBar {
                 Target::New => self.damage(self.layout.new_tab()),
                 Target::Profiles => self.damage(self.layout.profiles()),
                 Target::Explorer => self.damage(self.layout.explorer()),
+                Target::Settings => self.damage(self.layout.settings()),
                 Target::Scroll(side) => self.damage_scroll(side),
                 Target::Caption(button) => self.damage(self.layout.caption(button)),
                 Target::Tab(_) => {}
@@ -2469,6 +2521,7 @@ impl TabBar {
             Press::New => self.damage(self.layout.new_tab()),
             Press::Profiles => self.damage(self.layout.profiles()),
             Press::Explorer => self.damage(self.layout.explorer()),
+            Press::Settings => self.damage(self.layout.settings()),
             Press::Scroll(side) => self.damage_scroll(side),
             Press::Caption(button) => self.damage(self.layout.caption(button)),
             Press::Tab(..) | Press::Middle(_) | Press::Right(_) | Press::RightGroup(_) => {}
@@ -2549,6 +2602,7 @@ fn tip_content(
         Target::New => (layout.new_tab(), chords.new_tab),
         Target::Profiles => (layout.profiles(), chords.profiles),
         Target::Explorer => (layout.explorer(), chords.explorer),
+        Target::Settings => (layout.settings(), chords.settings),
         Target::Caption(button) => (layout.caption(button), None),
         Target::Tab(_)
         | Target::Close(_)
@@ -2824,6 +2878,58 @@ fn draw_folder(canvas: &mut Canvas<'_>, rect: Rect, stroke: u32, color: Rgb) {
     canvas.fill(Rect::new(tab - thick, rect.top, tab, body), color);
 }
 
+/// Draws a gear in the square `rect`, in `color`, on `background`: a ring
+/// with eight teeth, the straight ones up to the sides of the square.
+fn draw_gear(canvas: &mut Canvas<'_>, rect: Rect, color: Rgb, background: Rgb) {
+    draw_shape(canvas, rect, color, background, |x, y, radius| {
+        let from_centre = x * x + y * y;
+        let within = |percent: i32| from_centre <= (radius * percent / 100).pow(2);
+        // A tooth goes from the centre to the side of the square, and is 18
+        // % of that to each side of its middle. The ones between the
+        // straight ones are the same after a turn of 45 degrees, which
+        // makes the axes longer by the square root of 2.
+        let tooth = |x: i32, y: i32, scale: i32| {
+            let (x, y) = (100 * x.abs(), 100 * y.abs());
+            x.max(y) <= scale * radius && x.min(y) <= scale * (radius * 18 / 100)
+        };
+        !within(46) && (within(74) || tooth(x, y, 100) || tooth(x + y, x - y, 141))
+    });
+}
+
+/// Draws the shape that `covers` says in the square `rect`, in `color`, on
+/// `background`, with smooth edges: each pixel takes as much of the colour
+/// as the shape has of its 16 points, 4 by 4. `covers` gets each point from
+/// the centre of the square, in eighths of a pixel, and half a side of the
+/// square, in eighths too.
+fn draw_shape(
+    canvas: &mut Canvas<'_>,
+    rect: Rect,
+    color: Rgb,
+    background: Rgb,
+    covers: impl Fn(i32, i32, i32) -> bool,
+) {
+    // A glyph is a few pixels.
+    let side = rect.width() as i32;
+    let radius = 4 * side;
+    // The points of the pixel at `at` go from a quarter of a pixel to the
+    // next one, in the middle of each quarter.
+    let point = |at: i32, quarter: i32| 8 * at + 2 * quarter + 1 - radius;
+    for y in 0..side {
+        for x in 0..side {
+            let points = (0..16)
+                .filter(|quarter| covers(point(x, quarter % 4), point(y, quarter / 4), radius))
+                .count();
+            if points > 0 {
+                let (left, top) = (rect.left + x, rect.top + y);
+                canvas.fill(
+                    Rect::new(left, top, left + 1, top + 1),
+                    background.mix(color, (points * 255 / 16) as u8),
+                );
+            }
+        }
+    }
+}
+
 /// Draws the glyph of restore in the square `rect`, as `square` says: a
 /// square in front, in its bottom left corner, and another one behind it,
 /// `offset` pixels up and to the right, without what the one in front
@@ -2876,19 +2982,20 @@ mod tests {
         maximized: true,
     };
 
-    /// The tabs of `programs`, the first one active, in a window of 1015
+    /// The tabs of `programs`, the first one active, in a window of 1047
     /// pixels at 100 %, maximized, with the title bar of meiga, and their
-    /// bar: the button of the explorer on its left, up to 32, the buttons
-    /// of the window on its right, from 877, and 736 pixels for the tabs,
-    /// as the 800 of the bar of 2.8, which had neither of them nor room to
-    /// drag the window. The window does not have the focus.
+    /// bar: the button of the explorer on its left, up to 32, the one of the
+    /// settings on its right, from 877, and then the buttons of the window,
+    /// from 909, and 736 pixels for the tabs, as the 800 of the bar of 2.8,
+    /// which had none of them nor room to drag the window. The window does
+    /// not have the focus.
     fn bar(programs: &[&str]) -> (TabBar, model::Window<String>) {
         let mut tabs = model::Window::new(programs[0].to_owned());
         for program in &programs[1..] {
             tabs.open((*program).to_owned());
         }
         let fonts = FontSystem::new().unwrap();
-        let bar = TabBar::new(&fonts, 96, 1015, tabs.tab_count(), MAXIMIZED).unwrap();
+        let bar = TabBar::new(&fonts, 96, 1047, tabs.tab_count(), MAXIMIZED).unwrap();
         (bar, tabs)
     }
 
@@ -2896,7 +3003,7 @@ mod tests {
         bar(&["pwsh", "cmd", "wsl"])
     }
 
-    /// `count` tabs, the first one active, in a window of 1015 pixels at
+    /// `count` tabs, the first one active, in a window of 1047 pixels at
     /// 100 %. From 8 on, they do not fit even at their narrowest, 100
     /// pixels: the strip, from 60 to 748, is between the buttons that scroll
     /// it, from 36 to 60 and from 748 to 772.
@@ -2934,7 +3041,7 @@ mod tests {
     }
 
     /// The whole bar, as its damage says when it is drawn again.
-    const WHOLE: Rect = Rect::new(0, 0, 1015, 32);
+    const WHOLE: Rect = Rect::new(0, 0, 1047, 32);
 
     #[test]
     fn the_pointer_draws_again_only_what_it_highlights() {
@@ -3219,7 +3326,7 @@ mod tests {
         bar.label_changed(1);
         assert_eq!(damage(&mut bar), [Rect::new(284, 4, 488, 32)]);
         // The same width is no change; another one is.
-        bar.resize(1015, &tabs);
+        bar.resize(1047, &tabs);
         assert!(!bar.has_damage());
         bar.resize(815, &tabs);
         assert_eq!(damage(&mut bar), [Rect::new(0, 0, 815, 32)]);
@@ -3560,7 +3667,7 @@ mod tests {
         tabs.open(Marked("wsl", Some(Indicator::Activity)));
         tabs.open(Marked("ssh", Some(Indicator::Bell)));
         let fonts = FontSystem::new().unwrap();
-        let mut bar = TabBar::new(&fonts, 96, 1015, tabs.tab_count(), MAXIMIZED).unwrap();
+        let mut bar = TabBar::new(&fonts, 96, 1047, tabs.tab_count(), MAXIMIZED).unwrap();
         // A cell is a few pixels.
         let cell = bar.font_mut().cell().width as i32;
         let pixels = draw(&mut bar, &tabs);
@@ -3684,7 +3791,7 @@ mod tests {
         tabs.open(Marked("wsl", Some(Indicator::Activity)));
         tabs.open(Marked("ssh", Some(Indicator::Bell)));
         let fonts = FontSystem::new().unwrap();
-        let bar = TabBar::new(&fonts, 96, 1015, tabs.tab_count(), MAXIMIZED).unwrap();
+        let bar = TabBar::new(&fonts, 96, 1047, tabs.tab_count(), MAXIMIZED).unwrap();
         let cell = bar.cell().width as i32;
         assert_eq!(bar.text_area(0, None), Rect::new(44, 4, 192, 32));
         let ended = Some(Indicator::Ended);
@@ -3707,15 +3814,15 @@ mod tests {
     /// Draws the whole bar of `tabs` on a canvas of its size, and returns
     /// its pixels.
     fn draw<T: Label>(bar: &mut TabBar, tabs: &model::Window<T>) -> Vec<u32> {
-        let size = Size::new(1015, bar.height());
+        let size = Size::new(1047, bar.height());
         let mut pixels = vec![0; size.area() as usize];
-        let mut canvas = Canvas::new(&mut pixels, size, 1015).unwrap();
+        let mut canvas = Canvas::new(&mut pixels, size, 1047).unwrap();
         bar.draw(&mut canvas, tabs, &Palette::default(), None);
         pixels
     }
 
     fn at(pixels: &[u32], x: usize, y: usize) -> u32 {
-        pixels[y * 1015 + x]
+        pixels[y * 1047 + x]
     }
 
     #[test]
@@ -3835,9 +3942,9 @@ mod tests {
             },
             caret: Some(2),
         };
-        let size = Size::new(1015, bar.height());
+        let size = Size::new(1047, bar.height());
         let mut pixels = vec![0; size.area() as usize];
-        let mut canvas = Canvas::new(&mut pixels, size, 1015).unwrap();
+        let mut canvas = Canvas::new(&mut pixels, size, 1047).unwrap();
         bar.draw(
             &mut canvas,
             &tabs,
@@ -3915,9 +4022,9 @@ mod tests {
             },
             caret: None,
         };
-        let size = Size::new(1015, bar.height());
+        let size = Size::new(1047, bar.height());
         let mut pixels = vec![0; size.area() as usize];
-        let mut canvas = Canvas::new(&mut pixels, size, 1015).unwrap();
+        let mut canvas = Canvas::new(&mut pixels, size, 1047).unwrap();
         bar.draw(
             &mut canvas,
             &tabs,
@@ -3988,6 +4095,98 @@ mod tests {
     }
 
     #[test]
+    fn the_button_of_the_settings_opens_them_and_stays_lit_while_they_are_open() {
+        // The button goes from (877, 4) to (905, 32), its highlight from
+        // (879, 6) to (903, 30), and its gear from (884, 11) to (898, 25).
+        let (mut bar, tabs) = three();
+        let button = Rect::new(877, 4, 905, 32);
+        damage(&mut bar);
+        assert!(bar.moved(&tabs, Point::new(892, 20)));
+        assert_eq!(damage(&mut bar), [button]);
+        let pixels = draw(&mut bar, &tabs);
+        assert_eq!(at(&pixels, 883, 6), pixel(BUTTON_HOVERED));
+        assert_eq!(at(&pixels, 879, 6), pixel(BAR));
+        // Its straight teeth, up to its sides, one of the others, and its
+        // ring.
+        for (x, y) in [
+            (890, 11),
+            (891, 11),
+            (890, 24),
+            (884, 17),
+            (897, 18),
+            (886, 13),
+            (891, 13),
+            (886, 18),
+        ] {
+            assert_eq!(at(&pixels, x, y), pixel(HOVERED_TEXT), "({x}, {y})");
+        }
+        // Its hole, between two teeth, and its corners.
+        for (x, y) in [(890, 17), (891, 18), (888, 11), (884, 11), (897, 24)] {
+            assert_eq!(at(&pixels, x, y), pixel(BUTTON_HOVERED), "({x}, {y})");
+        }
+        assert_eq!(down(&mut bar, &tabs, Button::Left), None);
+        assert_eq!(damage(&mut bar), [button]);
+        assert_eq!(at(&draw(&mut bar, &tabs), 883, 6), pixel(BUTTON_PRESSED));
+        assert_eq!(bar.up(&tabs, Button::Left), Some(TabAction::Settings));
+        // Not when it goes up elsewhere, nor with another button.
+        down(&mut bar, &tabs, Button::Left);
+        bar.moved(&tabs, Point::new(100, 20));
+        assert_eq!(bar.up(&tabs, Button::Left), None);
+        bar.moved(&tabs, Point::new(892, 20));
+        down(&mut bar, &tabs, Button::Right);
+        assert_eq!(bar.up(&tabs, Button::Right), None);
+        // Lit while the page is open, also without the pointer.
+        bar.left(&tabs);
+        damage(&mut bar);
+        bar.set_settings(true);
+        assert_eq!(damage(&mut bar), [button]);
+        bar.set_settings(true);
+        assert!(!bar.has_damage());
+        let pixels = draw(&mut bar, &tabs);
+        assert_eq!(at(&pixels, 883, 6), pixel(BUTTON_HOVERED));
+        assert_eq!(at(&pixels, 890, 11), pixel(HOVERED_TEXT));
+        bar.set_settings(false);
+        assert_eq!(damage(&mut bar), [button]);
+        let pixels = draw(&mut bar, &tabs);
+        assert_eq!(at(&pixels, 883, 6), pixel(BAR));
+        assert_eq!(at(&pixels, 890, 11), pixel(TEXT));
+    }
+
+    #[test]
+    fn the_gear_has_eight_teeth_and_is_the_same_from_each_side_at_any_scale() {
+        for side in [14, 18, 21, 25, 28] {
+            let size = Size {
+                width: side,
+                height: side,
+            };
+            let whole = Rect::new(0, 0, side as i32, side as i32);
+            let side = side as usize;
+            let mut pixels = vec![0; side * side];
+            let mut canvas = Canvas::new(&mut pixels, size, side).unwrap();
+            canvas.fill(whole, BAR);
+            draw_gear(&mut canvas, whole, TEXT, BAR);
+            let gear = |x: usize, y: usize| pixels[y * side + x];
+            for y in 0..side {
+                for x in 0..side {
+                    let turned = [gear(side - 1 - x, y), gear(x, side - 1 - y), gear(y, x)];
+                    assert_eq!(turned, [gear(x, y); 3], "({x}, {y}) of {side}");
+                }
+            }
+            // Around its centre, between its ring and its sides, each tooth
+            // is a run of pixels with more of the gear than of the bar.
+            let half = side as f64 / 2.0;
+            let inked = |step: usize| {
+                let angle = (step % 720) as f64 * std::f64::consts::TAU / 720.0;
+                let place = |along: f64| (half + 0.86 * half * along) as usize;
+                let (x, y) = (place(angle.cos()), place(angle.sin()));
+                u32::from(gear(x, y) as u8) * 2 > u32::from(BAR.b) + u32::from(TEXT.b)
+            };
+            let teeth = (0..720).filter(|&step| !inked(step) && inked(step + 1));
+            assert_eq!(teeth.count(), 8, "{side}");
+        }
+    }
+
+    #[test]
     fn buttons_are_highlighted_under_the_pointer_and_while_pressed() {
         // The highlight of the close button of the second tab goes from
         // (490, 8) to (510, 28), the one of the button that opens a tab
@@ -4024,14 +4223,14 @@ mod tests {
 
     #[test]
     fn the_buttons_of_the_window_act_when_the_left_button_goes_up_on_them() {
-        // Minimize from 877 to 923, maximize to 969 and close to 1015, as
+        // Minimize from 909 to 955, maximize to 1001 and close to 1047, as
         // high as the bar: at the top row of the screen, and close at its
         // corner, while the window is maximized.
         let (mut bar, tabs) = three();
         for (at, action) in [
-            (Point::new(892, 20), TabAction::Minimize),
-            (Point::new(932, 0), TabAction::ToggleMaximize),
-            (Point::new(1014, 0), TabAction::CloseWindow),
+            (Point::new(924, 20), TabAction::Minimize),
+            (Point::new(964, 0), TabAction::ToggleMaximize),
+            (Point::new(1046, 0), TabAction::CloseWindow),
         ] {
             bar.moved(&tabs, at);
             assert_eq!(down(&mut bar, &tabs, Button::Left), None);
@@ -4040,15 +4239,15 @@ mod tests {
             assert!(!bar.is_pressed());
         }
         // Moving away takes the click back, also onto another button.
-        bar.moved(&tabs, Point::new(992, 10));
+        bar.moved(&tabs, Point::new(1024, 10));
         down(&mut bar, &tabs, Button::Left);
-        bar.moved(&tabs, Point::new(932, 10));
+        bar.moved(&tabs, Point::new(964, 10));
         assert_eq!(bar.up(&tabs, Button::Left), None);
         // And coming back gives it again.
-        bar.moved(&tabs, Point::new(992, 10));
+        bar.moved(&tabs, Point::new(1024, 10));
         down(&mut bar, &tabs, Button::Left);
-        bar.moved(&tabs, Point::new(992, 100));
-        bar.moved(&tabs, Point::new(1002, 30));
+        bar.moved(&tabs, Point::new(1024, 100));
+        bar.moved(&tabs, Point::new(1034, 30));
         assert_eq!(bar.up(&tabs, Button::Left), Some(TabAction::CloseWindow));
         // The other buttons of the mouse do nothing on them.
         for button in [Button::Middle, Button::Right] {
@@ -4060,12 +4259,12 @@ mod tests {
     #[test]
     fn the_pointer_and_the_press_draw_again_only_the_button_of_the_window() {
         let (mut bar, tabs) = three();
-        let (minimize, maximize) = (Rect::new(877, 0, 923, 32), Rect::new(923, 0, 969, 32));
-        assert!(bar.moved(&tabs, Point::new(892, 20)));
+        let (minimize, maximize) = (Rect::new(909, 0, 955, 32), Rect::new(955, 0, 1001, 32));
+        assert!(bar.moved(&tabs, Point::new(924, 20)));
         assert_eq!(damage(&mut bar), [minimize]);
-        assert!(!bar.moved(&tabs, Point::new(902, 2)));
+        assert!(!bar.moved(&tabs, Point::new(934, 2)));
         assert_eq!(damage(&mut bar), []);
-        bar.moved(&tabs, Point::new(932, 20));
+        bar.moved(&tabs, Point::new(964, 20));
         assert_eq!(damage(&mut bar), [minimize, maximize]);
         down(&mut bar, &tabs, Button::Left);
         assert_eq!(damage(&mut bar), [maximize]);
@@ -4096,7 +4295,7 @@ mod tests {
         };
         bar.set_frame(restored, &tabs);
         assert_eq!(bar.height(), 40);
-        assert_eq!(damage(&mut bar), [Rect::new(0, 0, 1015, 40)]);
+        assert_eq!(damage(&mut bar), [Rect::new(0, 0, 1047, 40)]);
         bar.set_frame(restored, &tabs);
         assert!(!bar.has_damage());
         // The band, which Windows uses to resize the window, is not a part
@@ -4108,10 +4307,10 @@ mod tests {
         bar.moved(&tabs, Point::new(332, 10));
         assert_eq!(damage(&mut bar), [Rect::new(276, 8, 517, 40)]);
         // The buttons of the window are as high as the whole bar.
-        bar.moved(&tabs, Point::new(992, 2));
+        bar.moved(&tabs, Point::new(1024, 2));
         damage(&mut bar);
         down(&mut bar, &tabs, Button::Left);
-        assert_eq!(damage(&mut bar), [Rect::new(969, 0, 1015, 40)]);
+        assert_eq!(damage(&mut bar), [Rect::new(1001, 0, 1047, 40)]);
         assert_eq!(bar.up(&tabs, Button::Left), Some(TabAction::CloseWindow));
         // Without the band again, the tabs keep their width.
         let width = bar.tab(1).width();
@@ -4132,12 +4331,12 @@ mod tests {
         bar.set_frame(windows, &tabs);
         assert_eq!(damage(&mut bar), [WHOLE]);
         bar.set_focused(true);
-        bar.moved(&tabs, Point::new(992, 10));
+        bar.moved(&tabs, Point::new(1024, 10));
         assert!(!bar.has_damage());
         assert_eq!(down(&mut bar, &tabs, Button::Left), None);
         assert!(!bar.is_pressed());
         let pixels = draw(&mut bar, &tabs);
-        for (x, y) in [(897, 15), (943, 11), (987, 11), (992, 10)] {
+        for (x, y) in [(929, 15), (975, 11), (1019, 11), (1024, 10)] {
             assert_eq!(at(&pixels, x, y), pixel(BAR), "({x}, {y})");
         }
         // With it again, they are there, under the pointer.
@@ -4153,50 +4352,50 @@ mod tests {
         let (mut bar, tabs) = three();
         bar.set_focused(true);
         let pixels = draw(&mut bar, &tabs);
-        // Minimize: a line across the middle of its square, from (895, 11)
-        // to (905, 21).
-        for x in 895..905 {
+        // Minimize: a line across the middle of its square, from (927, 11)
+        // to (937, 21).
+        for x in 927..937 {
             assert_eq!(at(&pixels, x, 15), pixel(TEXT));
         }
-        for (x, y) in [(894, 15), (905, 15), (899, 14), (899, 16)] {
+        for (x, y) in [(926, 15), (937, 15), (931, 14), (931, 16)] {
             assert_eq!(at(&pixels, x, y), pixel(BAR), "({x}, {y})");
         }
         // Restore, while the window is maximized: the square in front, from
-        // (941, 13) to (949, 21), and of the one behind, from (943, 11) to
-        // (951, 19), what shows, their corners rounded to 2 pixels, as in
+        // (973, 13) to (981, 21), and of the one behind, from (975, 11) to
+        // (983, 19), what shows, their corners rounded to 2 pixels, as in
         // Windows 11.
         for (x, y) in [
-            (945, 13),
-            (941, 17),
-            (945, 20),
-            (948, 17),
-            (947, 11),
-            (950, 15),
+            (977, 13),
+            (973, 17),
+            (977, 20),
+            (980, 17),
+            (979, 11),
+            (982, 15),
         ] {
             assert_eq!(at(&pixels, x, y), pixel(TEXT), "({x}, {y})");
         }
-        for (x, y) in [(942, 11), (946, 12), (944, 15), (949, 15), (950, 19)] {
+        for (x, y) in [(974, 11), (978, 12), (976, 15), (981, 15), (982, 19)] {
             assert_eq!(at(&pixels, x, y), pixel(BAR), "({x}, {y})");
         }
-        for (x, y) in [(941, 13), (950, 11)] {
+        for (x, y) in [(973, 13), (982, 11)] {
             let corner = at(&pixels, x, y);
             assert!(corner != pixel(TEXT) && corner != pixel(BAR), "({x}, {y})");
         }
-        // Close: a cross, as steps, from (987, 11) to (997, 21).
+        // Close: a cross, as steps, from (1019, 11) to (1029, 21).
         for (x, y) in [
-            (987, 11),
-            (996, 11),
-            (991, 15),
-            (992, 15),
-            (987, 20),
-            (996, 20),
+            (1019, 11),
+            (1028, 11),
+            (1023, 15),
+            (1024, 15),
+            (1019, 20),
+            (1028, 20),
         ] {
             assert_eq!(at(&pixels, x, y), pixel(TEXT), "({x}, {y})");
         }
-        assert_eq!(at(&pixels, 992, 11), pixel(BAR));
+        assert_eq!(at(&pixels, 1024, 11), pixel(BAR));
 
         // Maximize, once the window is restored, below the band: the sides
-        // of its square, from (941, 15) to (951, 25), its corners rounded.
+        // of its square, from (973, 15) to (983, 25), its corners rounded.
         let restored = Frame {
             band: 8,
             maximized: false,
@@ -4204,13 +4403,13 @@ mod tests {
         };
         bar.set_frame(restored, &tabs);
         let pixels = draw(&mut bar, &tabs);
-        for (x, y) in [(945, 15), (941, 20), (950, 20), (945, 24)] {
+        for (x, y) in [(977, 15), (973, 20), (982, 20), (977, 24)] {
             assert_eq!(at(&pixels, x, y), pixel(TEXT), "({x}, {y})");
         }
-        for (x, y) in [(943, 17), (945, 20), (948, 22), (951, 20), (945, 25)] {
+        for (x, y) in [(975, 17), (977, 20), (980, 22), (983, 20), (977, 25)] {
             assert_eq!(at(&pixels, x, y), pixel(BAR), "({x}, {y})");
         }
-        for (x, y) in [(941, 15), (950, 15), (941, 24), (950, 24)] {
+        for (x, y) in [(973, 15), (982, 15), (973, 24), (982, 24)] {
             let corner = at(&pixels, x, y);
             assert!(corner != pixel(TEXT) && corner != pixel(BAR), "({x}, {y})");
         }
@@ -4220,51 +4419,51 @@ mod tests {
     fn the_close_button_of_the_window_is_red_and_the_others_grey() {
         let (mut bar, tabs) = three();
         bar.set_focused(true);
-        bar.moved(&tabs, Point::new(992, 20));
+        bar.moved(&tabs, Point::new(1024, 20));
         let pixels = draw(&mut bar, &tabs);
-        assert_eq!(at(&pixels, 968, 0), pixel(BAR));
-        assert_eq!(at(&pixels, 969, 0), pixel(CLOSE_HOVERED));
-        assert_eq!(at(&pixels, 1014, 31), pixel(CLOSE_HOVERED));
-        assert_eq!(at(&pixels, 987, 11), pixel(CLOSE_GLYPH));
+        assert_eq!(at(&pixels, 1000, 0), pixel(BAR));
+        assert_eq!(at(&pixels, 1001, 0), pixel(CLOSE_HOVERED));
+        assert_eq!(at(&pixels, 1046, 31), pixel(CLOSE_HOVERED));
+        assert_eq!(at(&pixels, 1019, 11), pixel(CLOSE_GLYPH));
         down(&mut bar, &tabs, Button::Left);
         let pixels = draw(&mut bar, &tabs);
-        assert_eq!(at(&pixels, 969, 0), pixel(CLOSE_PRESSED));
-        assert_eq!(at(&pixels, 987, 11), pixel(CLOSE_PRESSED_GLYPH));
+        assert_eq!(at(&pixels, 1001, 0), pixel(CLOSE_PRESSED));
+        assert_eq!(at(&pixels, 1019, 11), pixel(CLOSE_PRESSED_GLYPH));
         assert_eq!(bar.up(&tabs, Button::Left), Some(TabAction::CloseWindow));
 
-        bar.moved(&tabs, Point::new(892, 20));
+        bar.moved(&tabs, Point::new(924, 20));
         let pixels = draw(&mut bar, &tabs);
-        assert_eq!(at(&pixels, 877, 0), pixel(BUTTON_HOVERED));
-        assert_eq!(at(&pixels, 897, 15), pixel(HOVERED_TEXT));
-        assert_eq!(at(&pixels, 969, 0), pixel(BAR));
-        assert_eq!(at(&pixels, 987, 11), pixel(TEXT));
+        assert_eq!(at(&pixels, 909, 0), pixel(BUTTON_HOVERED));
+        assert_eq!(at(&pixels, 929, 15), pixel(HOVERED_TEXT));
+        assert_eq!(at(&pixels, 1001, 0), pixel(BAR));
+        assert_eq!(at(&pixels, 1019, 11), pixel(TEXT));
         down(&mut bar, &tabs, Button::Left);
         let pixels = draw(&mut bar, &tabs);
-        assert_eq!(at(&pixels, 922, 31), pixel(BUTTON_PRESSED));
-        assert_eq!(at(&pixels, 897, 15), pixel(HOVERED_TEXT));
+        assert_eq!(at(&pixels, 954, 31), pixel(BUTTON_PRESSED));
+        assert_eq!(at(&pixels, 929, 15), pixel(HOVERED_TEXT));
         // While it is down, the pointer on another button highlights
         // nothing, and gives its glyph the colour of the hovered text.
-        bar.moved(&tabs, Point::new(992, 20));
+        bar.moved(&tabs, Point::new(1024, 20));
         let pixels = draw(&mut bar, &tabs);
-        assert_eq!(at(&pixels, 877, 0), pixel(BAR));
-        assert_eq!(at(&pixels, 897, 15), pixel(TEXT));
-        assert_eq!(at(&pixels, 969, 0), pixel(BAR));
-        assert_eq!(at(&pixels, 987, 11), pixel(HOVERED_TEXT));
+        assert_eq!(at(&pixels, 909, 0), pixel(BAR));
+        assert_eq!(at(&pixels, 929, 15), pixel(TEXT));
+        assert_eq!(at(&pixels, 1001, 0), pixel(BAR));
+        assert_eq!(at(&pixels, 1019, 11), pixel(HOVERED_TEXT));
     }
 
     #[test]
     fn without_the_focus_the_glyphs_of_the_buttons_of_the_window_are_dimmer() {
         let (mut bar, tabs) = three();
-        let captions = Rect::new(877, 0, 1015, 32);
+        let captions = Rect::new(909, 0, 1047, 32);
         let pixels = draw(&mut bar, &tabs);
-        for (x, y) in [(897, 15), (947, 11), (987, 11)] {
+        for (x, y) in [(929, 15), (979, 11), (1019, 11)] {
             assert_eq!(at(&pixels, x, y), pixel(INACTIVE_GLYPH), "({x}, {y})");
         }
         // The pointer still highlights them.
-        bar.moved(&tabs, Point::new(892, 20));
+        bar.moved(&tabs, Point::new(924, 20));
         let pixels = draw(&mut bar, &tabs);
-        assert_eq!(at(&pixels, 877, 0), pixel(BUTTON_HOVERED));
-        assert_eq!(at(&pixels, 897, 15), pixel(HOVERED_TEXT));
+        assert_eq!(at(&pixels, 909, 0), pixel(BUTTON_HOVERED));
+        assert_eq!(at(&pixels, 929, 15), pixel(HOVERED_TEXT));
         bar.left(&tabs);
         damage(&mut bar);
         // The focus draws the three again, once.
@@ -4272,10 +4471,10 @@ mod tests {
         assert_eq!(damage(&mut bar), [captions]);
         bar.set_focused(true);
         assert!(!bar.has_damage());
-        assert_eq!(at(&draw(&mut bar, &tabs), 897, 15), pixel(TEXT));
+        assert_eq!(at(&draw(&mut bar, &tabs), 929, 15), pixel(TEXT));
         bar.set_focused(false);
         assert_eq!(damage(&mut bar), [captions]);
-        assert_eq!(at(&draw(&mut bar, &tabs), 897, 15), pixel(INACTIVE_GLYPH));
+        assert_eq!(at(&draw(&mut bar, &tabs), 929, 15), pixel(INACTIVE_GLYPH));
     }
 
     // The tooltips (subphase 8.3, ADR 0054).
@@ -4326,9 +4525,10 @@ mod tests {
         for (point, text) in [
             (Point::new(802, 10), "Profiles (Ctrl+Shift+Space)"),
             (Point::new(20, 20), "Explorer (Ctrl+Shift+E)"),
-            (Point::new(892, 20), "Minimize"),
-            (Point::new(932, 0), "Restore down"),
-            (Point::new(1014, 0), "Close"),
+            (Point::new(892, 20), "Settings (Ctrl+Comma)"),
+            (Point::new(924, 20), "Minimize"),
+            (Point::new(964, 0), "Restore down"),
+            (Point::new(1046, 0), "Close"),
         ] {
             stay(&mut bar, &tabs, point, at);
             assert_eq!(tip(&bar).map(|(text, _)| text).as_deref(), Some(text));
@@ -4403,7 +4603,7 @@ mod tests {
         assert_eq!(bar.tick(&tabs, now + 2 * PAUSE), None);
         // On another button, it waits again; and once the pointer leaves the
         // bar, the tooltip hides.
-        stay(&mut bar, &tabs, Point::new(892, 20), now + 3 * PAUSE);
+        stay(&mut bar, &tabs, Point::new(924, 20), now + 3 * PAUSE);
         let (_, place) = tip(&bar).unwrap();
         damage(&mut bar);
         bar.left(&tabs);
@@ -4419,7 +4619,7 @@ mod tests {
         let (mut bar, tabs) = three();
         bar.set_tip_delay(PAUSE);
         let now = Instant::now();
-        stay(&mut bar, &tabs, Point::new(932, 20), now);
+        stay(&mut bar, &tabs, Point::new(964, 20), now);
         let (text, place) = tip(&bar).unwrap();
         assert_eq!(text, "Restore down");
         damage(&mut bar);
@@ -4465,9 +4665,9 @@ mod tests {
         let after = tip(&bar).unwrap().1;
         assert_eq!(after, before.offset(Point::new(0, 8)));
         // It is drawn over what is below it, in the colours of the theme.
-        let size = Size::new(1015, 200);
+        let size = Size::new(1047, 200);
         let mut pixels = vec![0; size.area() as usize];
-        let mut canvas = Canvas::new(&mut pixels, size, 1015).unwrap();
+        let mut canvas = Canvas::new(&mut pixels, size, 1047).unwrap();
         bar.draw_tip(&mut canvas);
         let middle = (after.left + after.right) / 2;
         assert_eq!(
@@ -4532,9 +4732,9 @@ mod tests {
             },
             caret: Some(2),
         };
-        let size = Size::new(1015, bar.height());
+        let size = Size::new(1047, bar.height());
         let mut pixels = vec![0; size.area() as usize];
-        let mut canvas = Canvas::new(&mut pixels, size, 1015).unwrap();
+        let mut canvas = Canvas::new(&mut pixels, size, 1047).unwrap();
         bar.draw(
             &mut canvas,
             &tabs,
@@ -4867,7 +5067,7 @@ mod tests {
         tabs.rename_group(group, "ab").unwrap();
         tabs.collapse_group(group).unwrap();
         let fonts = FontSystem::new().unwrap();
-        let mut bar = TabBar::new(&fonts, 96, 1015, tabs.tab_count(), MAXIMIZED).unwrap();
+        let mut bar = TabBar::new(&fonts, 96, 1047, tabs.tab_count(), MAXIMIZED).unwrap();
         bar.tabs_changed(&tabs);
         let cell = bar.cell().width;
         // The bell, before the activity: its two cells, a blank one and the
@@ -5163,9 +5363,9 @@ mod tests {
         background: Rgb,
         draw: impl FnOnce(&mut TabBar, &mut Canvas<'_>),
     ) -> bool {
-        let size = Size::new(1015, bar.height());
+        let size = Size::new(1047, bar.height());
         let mut expected = vec![0; size.area() as usize];
-        let mut canvas = Canvas::new(&mut expected, size, 1015).unwrap();
+        let mut canvas = Canvas::new(&mut expected, size, 1047).unwrap();
         canvas.fill(area, background);
         draw(bar, &mut canvas);
         (area.top..area.bottom).all(|y| {
@@ -6861,7 +7061,7 @@ mod tests {
         tabs.rename_group(group, "ab").unwrap();
         tabs.activate(id(&tabs, 1)).unwrap();
         let fonts = FontSystem::new().unwrap();
-        let mut bar = TabBar::new(&fonts, 96, 1015, tabs.tab_count(), MAXIMIZED).unwrap();
+        let mut bar = TabBar::new(&fonts, 96, 1047, tabs.tab_count(), MAXIMIZED).unwrap();
         bar.tabs_changed(&tabs);
         let cell = bar.cell().width;
         assert_eq!(bar.layout().label_text(0).unwrap().width(), 2 * cell);
